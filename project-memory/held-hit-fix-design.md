@@ -11,7 +11,9 @@ Thread "Design the held-hit and Fortune whisper fix" (Fable design, 2026-12-08; 
 
 **Not asked of Dustin:** nothing in it changes a rule of his or adds anything at the table, so no grilling round. The
 decisions are the design thread's readings of the code. **Asked (decision card, 12-08 about 1:50 AM ET):** where it
-goes in the queue; recommended next, because a doubled hit can kill a PC wrongly. His answer goes in [[build-queue]].
+goes in the queue; recommended next, because a doubled hit can kill a PC wrongly. **ANSWERED 12-08 4:26 AM ET: "Next
+build"** (the card's words: it builds as soon as practice players Build 1 passes, ahead of their Build 2). Don't
+re-ask; the order is in [[build-queue]].
 
 **What the code showed (main a74a605):**
 - During a hit's wait (15 s, 30 s, 2 min) the engine tells the DM nothing; its line comes only when the hit lands.

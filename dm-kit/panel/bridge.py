@@ -5558,6 +5558,19 @@ def practice_refuse():
 PRACTICE_REFUSED = [None]
 
 
+def practice_fresh(why):
+    """Each run, and the table after a night, starts on a fresh sandbox conversation: the last one's fight desk and
+    its brief go with it (a desk left running turned the next night down)."""
+    d = DMS.get("tutorial")
+    if d is None:
+        return
+    try:
+        d.new_session()
+        practice_log(f"practice: a fresh sandbox conversation ({why})")
+    except Exception as e:
+        practice_log(f"practice: no fresh sandbox conversation ({why}): {e!r}"[:300])
+
+
 def practice_start(data):
     """The button or the macro: start windows.mjs, which then begins the night."""
     global PRACTICE_PROC
@@ -5576,6 +5589,8 @@ def practice_start(data):
         args += ["--only", ",".join(str(x) for x in only)]
     if data.get("cap"):
         args += ["--cap", str(int(data["cap"]))]
+    if data.get("seed") is not None:
+        args += ["--seed", str(int(data["seed"]))]
     try:
         os.makedirs(os.path.join(LOGDIR, "practice"), exist_ok=True)
         out = open(os.path.join(LOGDIR, "practice", "windows.log"), "a", encoding="utf-8")
@@ -5623,7 +5638,10 @@ def practice_op(data):
     if PRACTICE is None:
         return {"ok": False, "why": "no practice night is on"}
     if op == "run-start":
-        return PRACTICE.run_start(data.get("seed"))
+        out = PRACTICE.run_start(data.get("seed"))
+        if out.get("run"):
+            practice_fresh("a practice run starts")
+        return out
     if op == "turn":
         return PRACTICE.turn(str(data.get("login") or ""), data.get("seen") or [], str(data.get("sheet") or ""),
                              [str(b) for b in data.get("buttons") or []], str(data.get("note") or ""))
@@ -5634,7 +5652,9 @@ def practice_op(data):
     if op == "run-end":
         return PRACTICE.run_end(data.get("records") or {}, str(data.get("why") or ""), bool(data.get("cut")), data.get("failed"))
     if op == "end":
-        return PRACTICE.end(data.get("final") or {})
+        out = PRACTICE.end(data.get("final") or {})
+        practice_fresh("the practice night is over")
+        return out
     return {"ok": False, "why": f"unknown op {op!r}"}
 
 

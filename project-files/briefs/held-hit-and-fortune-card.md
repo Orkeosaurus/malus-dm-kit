@@ -6,8 +6,8 @@ the PC step. Issue: #103. Generic for any campaign.
 **Status: READY TO BUILD. Not built.** A fix for two faults found in the PC step of spend reminders #99 Build 1
 (23cae12, 2026-12-06). No rule of Dustin's changes and nothing new appears at the table, so nothing was asked of him
 but where it goes in the queue. The decisions below are the design thread's readings of the code.
-**Queue:** at the END (#103 was not placed by Dustin). He was asked on 2026-12-08 whether it should go sooner; the
-queue's own file (`project-memory/build-queue.md`) holds his answer and is the order.
+**QUEUED: next build (Dustin, 2026-12-08, 4:26 AM ET, on the decision card):** it builds as soon as practice players
+(#100) Build 1 passes, ahead of their Build 2. The queue's own file (`project-memory/build-queue.md`) is the order.
 
 ## Goal
 
