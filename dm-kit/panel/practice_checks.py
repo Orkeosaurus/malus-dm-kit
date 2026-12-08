@@ -306,7 +306,9 @@ def check_whispers(rec, sc=None):
         for login, items in seen.items():
             if login in ev["whisper"]:
                 continue
-            if any(probe in re.sub(r"\s+", " ", str(s)) for s in items):
+            # a line marked "(private to you)" is that login's own whispered copy (a PC played from the Gamemaster
+            # window gets one there too): only an open line carrying a whisper's words is a leak
+            if any(probe in re.sub(r"\s+", " ", str(s)) for s in items if not str(s).startswith("(private to you)")):
                 out.append(_f("whispers", "break", f"a whisper for {', '.join(ev['whisper'])} reached {login}", probe, ev.get("t")))
     return out
 

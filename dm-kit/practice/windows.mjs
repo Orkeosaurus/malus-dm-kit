@@ -284,6 +284,7 @@ async function openWindow(login, i, secret) {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), "malus-practice-"));
   const child = spawn(EDGE, ["--headless=new", `--remote-debugging-port=${port}`, `--user-data-dir=${dir}`, "--mute-audio",
     "--window-size=1280,900", "--no-first-run", "--no-default-browser-check", "--disable-sync", "--disable-features=msImplicitSignin,msEdgeSyncConsent",
+    "--disk-cache-size=1", "--disable-component-update", "--disable-extensions",
     `${FOUNDRY}/join`], { stdio: "ignore" });
   const w = { login: login.name, id: login.id, port, dir, child, page: null };
   night.windows.set(login.name, w);
@@ -327,9 +328,13 @@ async function logIn(w, login, secret) {
   return w;
 }
 
+// A window's throwaway Edge profile goes with it (about 90 MB each: a night's worth once filled the C: drive)
 function shut(w) {
   try { w.child.kill(); } catch {}
   night.windows.delete(w.login);
+  const dir = w.dir;
+  const gone = () => { try { fs.rmSync(dir, { recursive: true, force: true }); return true; } catch { return false; } };
+  setTimeout(() => { if (!gone()) setTimeout(gone, 10000); }, 3000);
 }
 
 const inWindow = (w, expr, ms = 30000) => evaluate(w.page, expr, ms);
@@ -365,7 +370,7 @@ async function playRun(rs, byName, secret) {
   }
   await claude("MalusPractice.record.start()").catch(() => null);            // each run's record starts clean, after the reset
   const events = [];
-  let fightOver = false, why = "", cut = false, stop = false;
+  let fightOver = false, overSince = null, why = "", cut = false, stop = false;
 
   if (!failed) {
     const first = hands.find((h) => h.login === rs.first.login) ?? hands[0];
@@ -394,7 +399,12 @@ async function playRun(rs, byName, secret) {
       if (failed) break;
       for (const h of hands) if (!h.busy && h.next !== null && now >= h.next) turn(h);
       const rec = await claude("MalusPractice.record.take(false)", 10000).catch(() => null);
-      if (rec) { events.push(...rec.events); fightOver = rec.fightOver || (fightOver && !rec.fight); }
+      if (rec) {
+        events.push(...rec.events);
+        // over only when the fight has been gone 30 s (a desk or the DM ends and starts a combat within a moment)
+        if (rec.fightOver || (overSince && !rec.fight)) overSince = overSince ?? Date.now(); else overSince = null;
+        fightOver = !!overSince && Date.now() - overSince >= 30000;
+      }
       if (Date.now() - lastTick >= TICK_MS) {
         lastTick = Date.now();
         const st = await inClaude(whoFn).catch(() => null);
