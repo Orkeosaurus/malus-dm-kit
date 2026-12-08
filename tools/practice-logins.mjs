@@ -42,7 +42,10 @@ function ownsFn(names) {
   const ids = new Set(names.map((n) => game.users.getName(n)?.id).filter(Boolean));
   const out = [];
   for (const c of [game.actors, game.journal, game.items, game.scenes, game.macros, game.playlists, game.tables, game.cards])
-    for (const d of c ?? []) for (const [uid, lvl] of Object.entries(d.ownership ?? {})) if (ids.has(uid) && lvl > 0) out.push(`${d.documentName} ${d.name}`);
+    for (const d of c ?? []) {
+      for (const [uid, lvl] of Object.entries(d.ownership ?? {})) if (ids.has(uid) && lvl > 0) out.push(`${d.documentName} ${d.name}`);
+      for (const pg of d.pages ?? []) for (const [uid, lvl] of Object.entries(pg.ownership ?? {})) if (ids.has(uid) && lvl > 0) out.push(`page ${d.name}/${pg.name}`);
+    }
   return out;
 }
 async function makeFn(names, password) {

@@ -154,6 +154,26 @@ function ownedFn(skip) {
     for (const d of c ?? []) {
       if (skip.includes(d.id)) continue;
       for (const [uid, lvl] of Object.entries(d.ownership ?? {})) if (ids.has(uid) && lvl > 0) out.push(`${d.documentName} ${d.name}: ${game.users.get(uid)?.name}`);
+      for (const pg of d.pages ?? []) for (const [uid, lvl] of Object.entries(pg.ownership ?? {})) if (ids.has(uid) && lvl > 0) out.push(`page ${d.name}/${pg.name}: ${game.users.get(uid)?.name}`);
+    }
+  }
+  return out;
+}
+
+// Access a practice login was given to anything but a sandbox copy is taken back (the wall in practice.js keeps it from
+// happening; this is the belt). It changes ownership only, never deletes a document.
+async function unownFn() {
+  const ids = new Set(game.users.filter((u) => u.getFlag("world", "practice")).map((u) => u.id));
+  const out = [];
+  for (const c of [game.actors, game.journal, game.items, game.scenes, game.macros, game.playlists, game.tables, game.cards]) {
+    for (const d of c ?? []) {
+      if (d.getFlag?.("world", "tutorialCopy")) continue;
+      const take = Object.entries(d.ownership ?? {}).filter(([uid, lvl]) => ids.has(uid) && lvl > 0).map(([uid]) => uid);
+      if (take.length) { await d.update(Object.fromEntries(take.map((uid) => [`ownership.-=${uid}`, null]))); out.push(`${d.documentName} ${d.name}`); }
+      for (const pg of d.pages ?? []) {
+        const tp = Object.entries(pg.ownership ?? {}).filter(([uid, lvl]) => ids.has(uid) && lvl > 0).map(([uid]) => uid);
+        if (tp.length) { await pg.update(Object.fromEntries(tp.map((uid) => [`ownership.-=${uid}`, null]))); out.push(`page ${d.name}/${pg.name}`); }
+      }
     }
   }
   return out;
@@ -409,9 +429,10 @@ async function playRun(rs, byName, secret) {
         lastTick = Date.now();
         const st = await inClaude(whoFn).catch(() => null);
         const foreign = st ? [...st.present, ...st.gms.filter((g) => !night.before.gms.includes(g))] : [];
-        const tk = await bridge({ op: "tick", foundry: { foreign, fight_over: fightOver } });
+        const gmActs = events.filter((e) => e.gm && e.kind !== "chat").length;
+        const tk = await bridge({ op: "tick", foundry: { foreign, fight_over: fightOver, gm_acts: gmActs } });
         if (tk.stop) { why = "stopped"; cut = true; stop = true; stopped.why = tk.stop; log(`stop: ${tk.stop}`); break; }
-        if (tk.end_run) { why = tk.end_run; cut = !!tk.cut; break; }
+        if (tk.end_run) { why = tk.end_run; cut = !!tk.cut; if (tk.failed) failed = tk.failed; break; }
       }
       await sleep(POLL_MS);
     }
@@ -455,6 +476,8 @@ async function finish() {
   await step("Foundry Tube", tubeFn);
   const logins = night.before?.logins ?? (await step("logins", stateFn))?.logins ?? [];
   await step("seats", seatFn, logins.map((l) => ({ user: l.id, copy: null })));
+  const taken = await step("access taken back", unownFn);
+  if (taken?.length) log(`access taken back from the practice logins: ${taken.join("; ")}`);
   if (night.before?.scene) { const t = await step("the table's scene", sceneFn, night.before.scene); if (t) log(`table ${t}`); }
   const after = await step("the state after", stateFn);
   const differences = [];
@@ -489,6 +512,8 @@ async function cleanup() {
   log(`Foundry Tube: ${await step("Foundry Tube", tubeFn)}`);
   const bad = await step("seats", seatFn, s.logins.map((l) => ({ user: l.id, copy: null })));
   log(`seats taken back${bad?.length ? `, except: ${bad.join("; ")}` : ""}`);
+  const taken = await step("access taken back", unownFn);
+  if (taken?.length) log(`access taken back from the practice logins: ${taken.join("; ")}`);
   if (want) {
     const id = await step("scene", (n) => game.scenes.getName(n)?.id ?? null, want);
     log(id ? `table ${await step("the table's scene", sceneFn, id)}` : `FAIL no scene "${want}"`);

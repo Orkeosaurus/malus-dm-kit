@@ -57,3 +57,25 @@ test("a window keeps only messages Foundry shows it, marked as its own, private 
   assert.deepEqual(T.take(), ["DM: The goblin lunges.", "(private to you) DM: Only you see the pin.", "(you) Miri: We go!"]);
   assert.deepEqual(T.take(), []);
 });
+
+test("the wall: a campaign paper never gives a practice login access; a sandbox copy may", () => {
+  const was = game.users;
+  const bo = { id: "bo", name: "Bo", getFlag: (s, k) => (k === "practice" ? true : undefined) };
+  const sable = { id: "s", name: "Sable", getFlag: () => undefined };
+  game.users = { filter: (f) => [bo, sable].filter(f), get: (id) => [bo, sable].find((u) => u.id === id) };
+  try {
+    const paper = { getFlag: () => undefined };
+    const a = { ownership: { s: 2, bo: 2, default: 0 } };
+    assert.deepEqual(T.wallStrip(paper, a), ["bo"]);
+    assert.deepEqual(a.ownership, { s: 2, bo: 0, default: 0 });
+    const b = { "ownership.bo": 3, "ownership.s": 2 };
+    assert.deepEqual(T.wallStrip(paper, b), ["bo"]);
+    assert.equal(b["ownership.bo"], 0);
+    const copy = { getFlag: (s, k) => (k === "tutorialCopy" ? true : undefined) };
+    const c = { "ownership.bo": 3 };
+    assert.deepEqual(T.wallStrip(copy, c), []);
+    assert.equal(c["ownership.bo"], 3);
+    const page = { getFlag: () => undefined, parent: { getFlag: (s, k) => (k === "sandbox" ? true : undefined) } };
+    assert.deepEqual(T.wallStrip(page, { ownership: { bo: 2 } }), [], "a sandbox journal's page may be theirs");
+  } finally { game.users = was; }
+});

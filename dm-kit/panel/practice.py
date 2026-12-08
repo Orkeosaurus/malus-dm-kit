@@ -188,6 +188,9 @@ def cast(sc, pcs, logins, types, traps, seed):
     return [{"login": logins[i], "pc": pcs[i], "type": picked[i], "traps": deal[i]} for i in range(n)]
 
 
+TOOLS_DOWN_TURNS = 10      # DM turns with no GM-made change in Foundry before a run counts as failed
+
+
 def deadline(start, stop_at):
     """The first stop_at ("HH:MM", the PC's clock) after start, as a timestamp."""
     try:
@@ -619,6 +622,10 @@ class Night:
             if r is None:
                 return {"go": True}
             ends = r["sc"].get("ends") or {}
+            # the DM's tools not reaching Foundry (every macro call timing out) is no practice: end the run as failed
+            if r["dm_turns"] >= TOOLS_DOWN_TURNS and fstate.get("gm_acts") == 0:
+                return {"end_run": f"{r['dm_turns']} DM turns and nothing changed in Foundry by a GM hand",
+                        "failed": "the DM's tools did not reach Foundry"}
             if r["dm_turns"] >= int(ends.get("dm_turns") or 45):
                 return {"end_run": f"{r['dm_turns']} DM turns"}
             if ends.get("fight") and fstate.get("fight_over") and r["dm_turns"] >= 2:

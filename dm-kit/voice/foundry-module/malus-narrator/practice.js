@@ -281,8 +281,37 @@ async function mute(on) {
   return volumes();
 }
 
+// ---------- the wall (brief section 9): a practice login never owns a campaign document ----------
+// Code that hands papers, notes and journals to "the PC's players" would count a seated practice login (party.js
+// practiceSeatOf) among them. On every GM window a change that gives a practice login any access to a document is
+// taken out before it is saved, except on a sandbox copy (the run's own seat) and on sandbox-flagged documents.
+const WALL_TYPES = ["JournalEntry", "JournalEntryPage", "Actor", "Item", "Scene", "Macro", "Playlist", "RollTable", "Cards"];
+export function wallStrip(doc, data) {
+  const ids = new Set(game.users.filter((u) => isPracticeLogin(u)).map((u) => u.id));
+  if (!ids.size || !data) return [];
+  const flagOf = (k) => doc?.getFlag?.("world", k) ?? doc?.parent?.getFlag?.("world", k) ?? data?.flags?.world?.[k];
+  if (flagOf("tutorialCopy") || flagOf("sandbox") || flagOf("tutorial")) return [];
+  const out = [];
+  if (data.ownership && typeof data.ownership === "object") {
+    for (const id of Object.keys(data.ownership)) if (ids.has(id) && Number(data.ownership[id]) > 0) { data.ownership[id] = 0; out.push(id); }
+  }
+  for (const k of Object.keys(data)) {
+    const m = /^ownership\.(.+)$/.exec(k);
+    if (m && ids.has(m[1]) && Number(data[k]) > 0) { data[k] = 0; out.push(m[1]); }
+  }
+  return out;
+}
+function initWall() {
+  const warn = (doc, ids) => { if (ids.length) console.warn(`Malus practice | kept ${ids.map((i) => game.users.get(i)?.name).join(", ")} out of ${doc.documentName} ${doc.name}`); };
+  for (const t of WALL_TYPES) {
+    Hooks.on(`preCreate${t}`, (doc, data) => warn(doc, wallStrip(doc, data)));
+    Hooks.on(`preUpdate${t}`, (doc, changes) => warn(doc, wallStrip(doc, changes)));
+  }
+}
+
 let heard = [];
 export function initPractice() {
+  if (game.user.isGM) initWall();
   const api = { build: E.BUILD };
   if (isPracticeLogin(game.user)) {
     Hooks.on("createChatMessage", keepSeen);
@@ -322,4 +351,4 @@ export function initPractice() {
 }
 
 // for tools/test/practice-act.test.mjs (Foundry mocks): the hands and what a window keeps
-export const _test = { act, keepSeen, take: () => { const s = seen; seen = []; return s; } };
+export const _test = { act, keepSeen, wallStrip, take: () => { const s = seen; seen = []; return s; } };

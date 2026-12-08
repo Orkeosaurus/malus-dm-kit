@@ -263,6 +263,15 @@ class Night(NightBase):
         self.dm(45)
         self.assertIn("45 DM turns", self.night.tick()["end_run"])
 
+    def test_a_run_whose_dm_tools_never_reach_foundry_fails(self):
+        self.night.begin(pcs=PCS, only=["melee"])
+        self.night.run_start(seed=1)
+        self.dm(9)
+        self.assertEqual(self.night.tick({"gm_acts": 0}), {"go": True})
+        self.dm(1)
+        self.assertIn("tools", self.night.tick({"gm_acts": 0}).get("failed", ""))
+        self.assertEqual(self.night.tick({"gm_acts": 3}), {"go": True})
+
 
 class Report(unittest.TestCase):
     def runs(self):
