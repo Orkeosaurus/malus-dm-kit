@@ -21,7 +21,10 @@ import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import { spawn } from "node:child_process";
+import { fileURLToPath } from "node:url";
 
+const HERE = path.dirname(fileURLToPath(import.meta.url));    // dm-kit\practice, whatever the working folder
+const PANEL = path.join(HERE, "..", "panel");
 const BRIDGE = "http://127.0.0.1:30777";
 const FOUNDRY = "http://localhost:30000";
 const CLAUDE_PORT = 9333;
@@ -90,7 +93,7 @@ async function relogin() {
   log("the hidden Claude login is not answering: logging it in again (panel\\claude-login.mjs)");
   claudePage = null;
   try {
-    await new Promise((res) => { const c = spawn(process.execPath, [path.resolve("../panel/claude-login.mjs")], { stdio: "ignore", cwd: path.resolve("../panel") });
+    await new Promise((res) => { const c = spawn(process.execPath, [path.join(PANEL, "claude-login.mjs")], { stdio: "ignore", cwd: PANEL });
       c.on("exit", res); c.on("error", res); setTimeout(res, 120000); });
   } catch {}
   for (let i = 0; i < 60; i++) { try { if ((await claude("globalThis.MalusPractice?.build ?? null", 5000)) === BUILD) return true; } catch {} await sleep(1500); }
