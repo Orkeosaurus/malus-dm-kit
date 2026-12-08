@@ -5521,12 +5521,16 @@ def practice_call(system, prompt, timeout, model):
 
 
 def practice_commit():
-    try:
-        p = subprocess.run(["git", "rev-parse", "--short", "HEAD"], cwd=DM_DIR, capture_output=True, text=True, timeout=10,
-                           creationflags=TH.NOWIN)
-        return p.stdout.strip()
-    except Exception:
-        return ""
+    """The commit the kit runs: the DM kit has no .git above it on the PC (a link), so the clone is asked."""
+    for where in (DM_DIR, os.path.join(os.path.expanduser("~"), "repos", "malus-dm-kit")):
+        try:
+            p = subprocess.run(["git", "rev-parse", "--short", "HEAD"], cwd=where, capture_output=True, text=True, timeout=10,
+                               creationflags=TH.NOWIN)
+            if p.returncode == 0 and p.stdout.strip():
+                return p.stdout.strip()
+        except Exception:
+            pass
+    return ""
 
 
 def practice_running():

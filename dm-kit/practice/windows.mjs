@@ -103,7 +103,6 @@ function stateFn() {
     logins: practice.map((u) => ({ id: u.id, name: u.name, active: u.active, role: u.role, character: u.character?.id ?? null })),
     copies: copies.map((a) => ({ id: a.id, name: a.name })),
     campaign: campaign.map((a) => ({ id: a.id, name: a.name, sum: sum(a) })),
-    names: game.actors.filter((a) => !flag(a, "tutorialCopy") && !flag(a, "sandbox") && !flag(a, "tutorialMaster")).map((a) => a.name),
     scene: game.scenes.active?.id ?? null, hub: hub?.id ?? null, macro: !!game.macros.getName("Sandbox setup"),
   };
 }
@@ -173,7 +172,13 @@ async function main() {
     try { await claude("setTimeout(() => location.reload(), 100), 'reloading'", 5000); } catch {}
     claudePage = null;
     await sleep(15000);
-    for (let i = 0; i < 60; i++) { try { s = await inClaude(stateFn); if (s?.build === BUILD) break; } catch {} await sleep(1500); }
+    for (let i = 0; i < 20; i++) { try { s = await inClaude(stateFn); if (s?.build === BUILD) break; } catch {} await sleep(1500); }
+    if (s?.build !== BUILD) {
+      // a reload can leave the hidden login on the join page: log it in again as Start Malus does
+      log("the hidden Claude login did not come back: logging it in again (panel\\claude-login.mjs)");
+      try { await new Promise((res) => { const c = spawn(process.execPath, [path.resolve("../panel/claude-login.mjs")], { stdio: "ignore", cwd: path.resolve("../panel") }); c.on("exit", res); setTimeout(res, 120000); }); } catch {}
+      for (let i = 0; i < 60; i++) { try { s = await inClaude(stateFn); if (s?.build === BUILD) break; } catch {} await sleep(1500); }
+    }
     if (s?.build !== BUILD) return refuse(`the hidden Claude login still runs ${s?.build ?? "no practice.js"} after a reload`);
   }
   if (!s.macro) return refuse("no Sandbox setup macro in the world");
@@ -190,7 +195,7 @@ async function main() {
   log(`the Gamemaster window (${vol.by}) is muted: ${J(vol.practiceVolumes)}`);
 
   const begin = await bridge({ op: "begin", only: ONLY.length ? ONLY : undefined, cap: CAP ?? undefined,
-    pcs: s.copies.map((c) => c.name), campaign: s.names, present: s.present, login_ids: s.logins.map((l) => l.id) });
+    pcs: s.copies.map((c) => c.name), campaign: s.campaign.map((a) => a.name), present: s.present, login_ids: s.logins.map((l) => l.id) });
   if (!begin?.ok) { await sound("unmute"); return refuse(begin?.why ?? "the bridge would not begin"); }
   night.begun = true;
   night.before = s;
@@ -240,7 +245,8 @@ async function openWindow(login, i, secret) {
   const port = FIRST_PORT + (nextPort++ % 40);
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), "malus-practice-"));
   const child = spawn(EDGE, ["--headless=new", `--remote-debugging-port=${port}`, `--user-data-dir=${dir}`, "--mute-audio",
-    "--window-size=1280,900", "--no-first-run", "--no-default-browser-check", `${FOUNDRY}/join`], { stdio: "ignore" });
+    "--window-size=1280,900", "--no-first-run", "--no-default-browser-check", "--disable-sync", "--disable-features=msImplicitSignin,msEdgeSyncConsent",
+    `${FOUNDRY}/join`], { stdio: "ignore" });
   const w = { login: login.name, id: login.id, port, dir, child, page: null };
   night.windows.set(login.name, w);
   try { return await logIn(w, login, secret); }
