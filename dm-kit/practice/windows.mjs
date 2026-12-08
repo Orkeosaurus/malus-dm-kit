@@ -224,8 +224,8 @@ async function sound(what) {
 
 function refuse(why) {
   log(`REFUSED: ${why}`);
-  return bridge({ op: "refused", why }).catch(() => {});
   process.exitCode = 1;
+  return bridge({ op: "refused", why }).catch(() => {});
 }
 
 // ---------- a stand-in's window ----------
@@ -310,7 +310,7 @@ async function playRun(rs, byName, secret) {
       }
     } catch (e) { failed = String(e.message ?? e); }
   }
-  await claude("MalusPractice.record.take(false)").catch(() => null);         // the reset's own changes are not the run's
+  await claude("MalusPractice.record.start()").catch(() => null);            // each run's record starts clean, after the reset
   const events = [];
   let fightOver = false, why = "", cut = false, stop = false;
 
@@ -407,7 +407,9 @@ async function finish() {
   await claude("MalusPractice.record.take(true)").catch(() => {});
   const vol = night.muted ? await sound("unmute") : null;
   const volumes = night.muted ? (vol ? `back to ${J(vol.practiceVolumes)}` : "NOT confirmed back: the Gamemaster window did not answer") : "never muted";
-  const end = await bridge({ op: "end", final: { differences, owners_left: owners, volumes, why: stopped.why ?? night.why } });
+  // the bridge waits for the judges before it writes the report: a long wait is no failure here
+  const end = await bridge({ op: "end", final: { differences, owners_left: owners, volumes, why: stopped.why ?? night.why } })
+    .catch((e) => ({ report: `still being written by the bridge (${e.message})` }));
   log(`report: ${end?.report ?? J(end)}`);
 }
 

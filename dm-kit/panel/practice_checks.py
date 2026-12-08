@@ -216,7 +216,7 @@ def _acted(rec, login, t0, t1, moves_only=False):
         act = a.get("action") or {}
         if "wait" in act:
             continue
-        if moves_only and not any(k in act for k in ("move", "say", "me", "door")):
+        if moves_only and "move" not in act:
             continue
         return True
     return False

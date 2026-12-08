@@ -656,7 +656,8 @@ class Night:
         self._save_run(done, rec)
         self.log(f"practice: run {r['label']} ended ({why or 'done'}{', cut short' if cut else ''}{', FAILED: ' + failed if failed else ''}): "
                  f"{r['dm_turns']} DM turns, {len(findings)} code finding(s)")
-        if r["dm_turns"] and not failed:
+        # a night stopped by a real login gets its table back at once: that cut run is not judged (nothing to wait for)
+        if r["dm_turns"] and not failed and not (cut and "logged in" in str(self.stop_why or "")):
             th = threading.Thread(target=self._judge, args=(done, r["sc"]), daemon=True)
             th.start()
             self.judges.append(th)
