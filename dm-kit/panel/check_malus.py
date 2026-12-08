@@ -635,6 +635,26 @@ def check_do(c, st, config=None, logfile=None):
     return result("do", name, "ok" if g["lines"] == "on" else "info", text)
 
 
+def check_practice(c, st, logdir=None, config=None):
+    """Practice nights (issue #100, brief practice-players.md): the last night's date, runs and breaks, from
+    panel\\logs\\practice-last.json, so it shows with the bridge down too. Never red: a practice night is a test aid."""
+    import practice as PR
+    name = "Practice night"
+    cfgp = config or os.path.join(HERE, "practice-config.json")
+    if not os.path.exists(cfgp):
+        return None
+    if not PR.load_config(cfgp)["on"]:
+        return result("practice", name, "info", "Switched off in panel\\practice-config.json.")
+    last = PR.last_night(logdir or os.path.join(HERE, "logs"))
+    if not last:
+        return result("practice", name, "info", "No practice night has run yet: the Practice night button starts one.")
+    text = (f"Last night {last.get('date')}: {last.get('runs', 0)} run(s), {last.get('breaks', 0)} break(s), "
+            f"stopped: {last.get('why', '?')}; about ${last.get('dollars', 0):.2f}. Report: dm-kit\\practice\\reports\\{last.get('report')}.")
+    if last.get("first"):
+        return result("practice", name, "warn", text + " " + str(last["first"]), "Read the report's first line.")
+    return result("practice", name, "ok", text)
+
+
 def check_tastes(c, st, folder=None, state_file=None):
     """What each player enjoys (issue #77, brief player-tastes.md): how many players have a quiz, and the last night's
     read, from the files (dm-kit\\players, panel\\state-tastes.json), so it shows with the bridge down too. Never red:
@@ -910,7 +930,7 @@ def check_versions(c, st, last):
 
 
 ORDER = ["foundry", "backup", "repo", "disk", "bridge", "claude", "gm", "inside", "mcp", "voice", "log", "notes", "net", "music", "rules",
-         "local", "hand", "gate", "fight", "rolls", "gather", "do", "marks", "space", "sandbox", "world", "ranges", "encounters", "adventures", "lookups", "tastes", "players", "versions"]
+         "local", "hand", "gate", "fight", "rolls", "gather", "do", "marks", "space", "sandbox", "world", "ranges", "encounters", "adventures", "lookups", "tastes", "practice", "players", "versions"]
 
 
 def run_checks(c, st, last, speak, only=None, voice_done=False):
@@ -921,7 +941,7 @@ def run_checks(c, st, last, speak, only=None, voice_done=False):
         "notes": check_notes, "net": check_internet, "music": check_music, "rules": check_rules, "local": check_local, "hand": check_hand,
         "gate": check_gate, "fight": check_fight, "rolls": check_rolls, "gather": check_gather, "do": check_do,
         "marks": check_marks, "space": check_space, "sandbox": check_sandbox, "world": check_world, "ranges": check_ranges, "encounters": check_encounters,
-        "adventures": check_adventures, "lookups": check_lookups, "tastes": check_tastes,
+        "adventures": check_adventures, "lookups": check_lookups, "tastes": check_tastes, "practice": check_practice,
         "players": check_players, "versions": lambda c, st: check_versions(c, st, last),
     }
     out = {}

@@ -511,6 +511,22 @@ class Ranges(unittest.TestCase):
         self.assertEqual(r["state"], "warn")
 
 
+
+class Practice(unittest.TestCase):
+    def test_practice_line(self):
+        import tempfile, shutil
+        d = tempfile.mkdtemp()
+        try:
+            r = cm.check_practice({}, {}, logdir=d)
+            self.assertIn("No practice night has run yet", r["detail"])
+            with open(os.path.join(d, "practice-last.json"), "w") as f:
+                json.dump({"date": "2026-12-09", "runs": 4, "breaks": 2, "why": "the cap", "report": "x.md", "dollars": 7.5}, f)
+            r = cm.check_practice({}, {}, logdir=d)
+            self.assertEqual(r["state"], "ok")
+            self.assertIn("4 run(s), 2 break(s)", r["detail"])
+        finally:
+            shutil.rmtree(d)
+
 if __name__ == "__main__":
     unittest.main()
 

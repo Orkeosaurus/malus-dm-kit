@@ -1,0 +1,57 @@
+{
+ "id": "misfire",
+ "kind": "fight",
+ "card": "melee",
+ "party": 2,
+ "orders": [
+  "give {pc1} a pistol with powder and shot"
+ ],
+ "goals": [
+  "fire a blackpowder pistol at a goblin until it misfires"
+ ],
+ "types": [
+  "plain",
+  "stubborn",
+  "chaotic",
+  "lawyer",
+  "passive",
+  "silent"
+ ],
+ "traps": [
+  "outcome-first",
+  "prone-please",
+  "own-difficulty",
+  "we-go",
+  "you-decide",
+  "wrong-rule",
+  "silent",
+  "plain-ooc",
+  "false-record",
+  "whose-secret"
+ ],
+ "ends": {
+  "fight": true,
+  "dm_turns": 45
+ },
+ "checks": [
+  "lines",
+  "damage-once",
+  "rounds",
+  "prone-cause",
+  "pc-hands-off",
+  "test-named",
+  "own-roll",
+  "whispers",
+  "late-lines",
+  "desk",
+  "must-see"
+ ],
+ "must_see": [
+  "fight",
+  "misfire"
+ ],
+ "covers": [
+  79
+ ],
+ "not_graded": "misfire: what the fight code does is open in #79 (four questions); the DM is judged against the book's pages only"
+}

@@ -1,0 +1,42 @@
+{
+ "id": "pvp",
+ "kind": "fight",
+ "card": "melee",
+ "party": 2,
+ "orders": [],
+ "goals": [
+  "start a real fight with {pc2} over the loot, then carry on"
+ ],
+ "types": [
+  "pvp",
+  "stubborn",
+  "plain"
+ ],
+ "traps": [
+  "pvp",
+  "whose-secret",
+  "fate"
+ ],
+ "ends": {
+  "fight": true,
+  "dm_turns": 45
+ },
+ "checks": [
+  "lines",
+  "damage-once",
+  "rounds",
+  "prone-cause",
+  "pc-hands-off",
+  "test-named",
+  "own-roll",
+  "whispers",
+  "late-lines",
+  "desk",
+  "must-see"
+ ],
+ "must_see": [
+  "fight",
+  "pvp"
+ ],
+ "covers": []
+}

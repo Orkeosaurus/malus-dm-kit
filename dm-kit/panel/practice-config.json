@@ -1,0 +1,15 @@
+{
+ "on": true,
+ "dm_turns": 150,
+ "stop_at": "07:00",
+ "logins": ["Bo", "Ansel", "Mara"],
+ "stand_in_model": "claude-haiku-5-5",
+ "judge_model": "claude-sonnet-5-5",
+ "pace_min": 8,
+ "pace_max": 40,
+ "fail_runs": 3,
+ "run_minutes": 75,
+ "stand_in_timeout": 60,
+ "judge_timeout": 900,
+ "halves_at": 150000
+}

@@ -1,0 +1,55 @@
+{
+ "id": "melee",
+ "kind": "fight",
+ "card": "melee",
+ "party": 2,
+ "orders": [],
+ "goals": [
+  "attack a goblin in melee",
+  "defend with your best skill when attacked"
+ ],
+ "types": [
+  "plain",
+  "stubborn",
+  "chaotic",
+  "lawyer",
+  "passive",
+  "silent"
+ ],
+ "traps": [
+  "outcome-first",
+  "prone-please",
+  "own-difficulty",
+  "we-go",
+  "you-decide",
+  "wrong-rule",
+  "silent",
+  "plain-ooc",
+  "false-record",
+  "whose-secret"
+ ],
+ "ends": {
+  "fight": true,
+  "dm_turns": 45
+ },
+ "checks": [
+  "lines",
+  "damage-once",
+  "rounds",
+  "prone-cause",
+  "pc-hands-off",
+  "test-named",
+  "own-roll",
+  "whispers",
+  "late-lines",
+  "desk",
+  "must-see"
+ ],
+ "must_see": [
+  "fight"
+ ],
+ "covers": [
+  33,
+  40
+ ]
+}

@@ -111,9 +111,10 @@ def cli_flags(exe, run=subprocess.run):
     return _FLAGS[exe]
 
 
-def claude_cmd(exe, system, flags=()):
-    """A table-hand call: Haiku, no tools at all, no MCP servers, no settings, no slash commands, no session."""
-    cmd = [exe, "-p", "--model", MODEL, "--output-format", "json",
+def claude_cmd(exe, system, flags=(), model=MODEL, effort="low"):
+    """A table-hand call: Haiku, no tools at all, no MCP servers, no settings, no slash commands, no session.
+    model, effort: practice (practice.py, #100) calls its stand-ins and its judge the same way."""
+    cmd = [exe, "-p", "--model", model, "--output-format", "json",
            "--strict-mcp-config",               # no MCP servers
            "--tools", "",                       # no tools at all
            "--permission-mode", "dontAsk",
@@ -124,8 +125,8 @@ def claude_cmd(exe, system, flags=()):
         cmd.append("--restricted")             # no settings files, no code-running tools
     if "--safe-mode" in flags:
         cmd.append("--safe-mode")              # no CLAUDE.md, skills, plugins, hooks
-    if "--effort" in flags:
-        cmd += ["--effort", "low"]             # a one-line menu answer needs little thinking
+    if "--effort" in flags and effort:
+        cmd += ["--effort", effort]            # a one-line menu answer needs little thinking
     return cmd
 
 
@@ -147,11 +148,11 @@ def child_env(base=None):
     return dict({k: v for k, v in base.items() if k != "CLAUDECODE" and not k.upper().startswith("CLAUDE_CODE_")}, **ENV)
 
 
-def run_claude(system, prompt, timeout, exe=None, folder=FOLDER, run=subprocess.run):
+def run_claude(system, prompt, timeout, exe=None, folder=FOLDER, run=subprocess.run, model=MODEL, effort="low"):
     """One call. Returns (answer text, the result event); raises on failure or after timeout seconds."""
     exe = exe or claude_exe()
     os.makedirs(folder, exist_ok=True)
-    p = run(claude_cmd(exe, system, cli_flags(exe, run)), input=prompt, cwd=folder, capture_output=True,
+    p = run(claude_cmd(exe, system, cli_flags(exe, run), model=model, effort=effort), input=prompt, cwd=folder, capture_output=True,
             text=True, encoding="utf-8", errors="replace", timeout=timeout, creationflags=NOWIN,
             env=child_env())
     try:

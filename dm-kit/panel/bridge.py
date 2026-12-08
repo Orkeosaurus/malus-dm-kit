@@ -294,6 +294,7 @@ import sandbox_check as SCK  # noqa: E402
 import tastes as TS  # noqa: E402
 import tutorial_run as TU  # noqa: E402
 import awards as AW  # noqa: E402
+import practice as PR  # noqa: E402
 
 PORT = 30777
 STATE_FILES = {"campaign": os.path.join(HERE, "state.json"),
@@ -785,6 +786,8 @@ class DM:
             count = len(self.state["history"])
         if role == "dm":     # the Gamemaster window posts it in Foundry's chat at once (GET /events, chat-story.js)
             HUB.publish("reply", mode=self.mode, count=count)
+        if self.mode == "tutorial" and PRACTICE is not None:   # a practice night's transcript and DM turns (#100)
+            PRACTICE.entry(entry)
         return entry
 
     def snapshot(self, since=0):
@@ -1970,6 +1973,8 @@ class DM:
             return {"ok": True}
         if not uid or not name or name == TS.CLAUDE:
             return {"ok": False, "error": "no player login"}
+        if uid in practice_ids() or name in PR.load_config()["logins"]:   # practice players keep no real note (#100)
+            return {"ok": False, "error": "a practice login keeps no note here"}
         if op == "get":
             note = TASTES.load(name)
             return {"ok": True, "kinds": c["kinds"], "note": TS.note_for_player(note, c["kinds"]),
@@ -5429,7 +5434,7 @@ def tastes_read(mode, date, force=False, ask=None, items=None):
         else:
             items = SCRIBE.read_feed(mode)
             dates = S.session_dates(items)
-        night = TS.night_items(items, dates, date)
+        night = TS.night_items(items, dates, date, skip=PR.load_config()["logins"])   # never a practice login's line
         players = TS.readable(night, int(c["min_lines"]))
         st = _tastes_state()
         rec = st.get(key) or {}
@@ -5496,6 +5501,163 @@ def tastes_status():
     last = max(((k, v) for k, v in st.items() if isinstance(v, dict)), key=lambda kv: kv[1].get("t", 0), default=None)
     return {"on": TASTES.cfg()["on"], **TASTES.summary(),
             "last_read": ({"date": last[0], **last[1]} if last else None)}
+
+
+# ---------- practice nights (practice players, issue #100 Build 1; practice.py, dm-kit/practice/windows.mjs) ----------
+PRACTICE = None                 # PR.Night while one is on or has just ended (made per night)
+PRACTICE_PROC = None            # windows.mjs, started by the button
+PRACTICE_LOG = os.path.join(LOGDIR, "practice.log")
+PRACTICE_WINDOWS = os.path.join(DM_DIR, "practice", "windows.mjs")
+
+
+def practice_log(msg):
+    _append(PRACTICE_LOG, msg)
+    log(msg)
+
+
+def practice_call(system, prompt, timeout, model):
+    """A stand-in's or the judge's one call: no tools, in the table hand's empty folder beside the DM kit."""
+    return TH.run_claude(system, prompt, timeout, model=model, effort="low" if "haiku" in model else None)
+
+
+def practice_commit():
+    try:
+        p = subprocess.run(["git", "rev-parse", "--short", "HEAD"], cwd=DM_DIR, capture_output=True, text=True, timeout=10,
+                           creationflags=TH.NOWIN)
+        return p.stdout.strip()
+    except Exception:
+        return ""
+
+
+def practice_running():
+    return PRACTICE_PROC is not None and PRACTICE_PROC.poll() is None
+
+
+def practice_refuse():
+    """Why a night may not start now, from the bridge's side, or None."""
+    d = DMS.get("tutorial")
+    if d is not None and d.desk is not None:
+        return "the fight desk is running in the sandbox"
+    if d is not None:
+        v = d.ready.view(time.time())
+        if v and v.get("open"):
+            return "a ready check is open in the sandbox"
+    try:
+        missing = PR.rubric()[1]
+    except Exception as e:
+        return f"the judge's checklist cannot be cut from the guide ({e!r})"[:200]
+    if missing:
+        return "the guide no longer has the judge's entries: " + "; ".join(missing)
+    return None
+
+
+def practice_start(data):
+    """The button or the macro: start windows.mjs, which then begins the night."""
+    global PRACTICE_PROC
+    if practice_running() or (PRACTICE is not None and PRACTICE.state != "idle"):
+        return {"ok": False, "why": "a practice night is already on"}
+    c = PR.load_config()
+    if not c.get("on"):
+        return {"ok": False, "why": "practice is switched off (panel\\practice-config.json \"on\")"}
+    why = practice_refuse()
+    if why:
+        return {"ok": False, "why": why}
+    node = shutil.which("node") or "node"
+    args = [node, PRACTICE_WINDOWS]
+    only = data.get("only")
+    if isinstance(only, list) and only:
+        args += ["--only", ",".join(str(x) for x in only)]
+    if data.get("cap"):
+        args += ["--cap", str(int(data["cap"]))]
+    try:
+        os.makedirs(os.path.join(LOGDIR, "practice"), exist_ok=True)
+        out = open(os.path.join(LOGDIR, "practice", "windows.log"), "a", encoding="utf-8")
+        PRACTICE_PROC = subprocess.Popen(args, cwd=os.path.dirname(PRACTICE_WINDOWS), stdout=out, stderr=subprocess.STDOUT,
+                                         creationflags=TH.NOWIN)
+    except Exception as e:
+        return {"ok": False, "why": f"windows.mjs did not start: {e!r}"[:200]}
+    practice_log(f"practice: windows.mjs started (pid {PRACTICE_PROC.pid}){' only ' + ','.join(only) if only else ''}")
+    return {"ok": True, "started": True}
+
+
+def practice_op(data):
+    """POST /practice: {start, only?, cap?} | {stop} | {op: begin | run-start | turn | did | tick | run-end | end | status}."""
+    global PRACTICE
+    if data.get("start"):
+        return practice_start(data)
+    if data.get("stop"):
+        if PRACTICE is not None and PRACTICE.request_stop(str(data.get("why") or "stopped by the button")):
+            return {"ok": True, "stopping": True}
+        return {"ok": False, "why": "no practice night is on"}
+    op = data.get("op") or "status"
+    if op == "status":
+        return {"ok": True, **(PRACTICE.status() if PRACTICE else {"state": "idle"}), "last": PR.last_night(LOGDIR),
+                "windows": practice_running()}
+    if op == "begin":
+        if PRACTICE is not None and PRACTICE.state != "idle":
+            return {"ok": False, "why": "a practice night is already on"}
+        cfg = PR.load_config()
+        if data.get("cap"):
+            cfg["dm_turns"] = int(data["cap"])
+        PRACTICE = PR.Night(cfg=cfg, call=practice_call, log=practice_log, logdir=LOGDIR, usage_log=USAGE_LOG,
+                            commit=practice_commit())
+        out = PRACTICE.begin(only=data.get("only") or None, pcs=[str(x) for x in data.get("pcs") or []],
+                             campaign=[str(x) for x in data.get("campaign") or []],
+                             present=[str(x) for x in data.get("present") or []], refuse=practice_refuse())
+        if out.get("ok"):
+            practice_save_logins(data.get("login_ids") or [])
+        return out
+    if PRACTICE is None:
+        return {"ok": False, "why": "no practice night is on"}
+    if op == "run-start":
+        return PRACTICE.run_start(data.get("seed"))
+    if op == "turn":
+        return PRACTICE.turn(str(data.get("login") or ""), data.get("seen") or [], str(data.get("sheet") or ""),
+                             [str(b) for b in data.get("buttons") or []], str(data.get("note") or ""))
+    if op == "did":
+        return {"ok": PRACTICE.did(str(data.get("login") or ""), data.get("action") or {}, data.get("result") or "")}
+    if op == "tick":
+        return PRACTICE.tick(data.get("foundry") or {})
+    if op == "run-end":
+        return PRACTICE.run_end(data.get("records") or {}, str(data.get("why") or ""), bool(data.get("cut")), data.get("failed"))
+    if op == "end":
+        return PRACTICE.end(data.get("final") or {})
+    return {"ok": False, "why": f"unknown op {op!r}"}
+
+
+PRACTICE_IDS = os.path.join(LOGDIR, "practice-logins.json")
+
+
+def practice_save_logins(ids):
+    """The practice logins' user ids (never a password), so their lines stay out of every real note (#77, #100)."""
+    try:
+        with open(PRACTICE_IDS, "w", encoding="utf-8") as f:
+            json.dump([str(i) for i in ids if i], f)
+    except OSError:
+        pass
+
+
+def practice_ids():
+    try:
+        with open(PRACTICE_IDS, encoding="utf-8") as f:
+            return set(json.load(f))
+    except Exception:
+        return set()
+
+
+def practice_page():
+    """GET /practice-page: the newest report, as plain text in a page."""
+    folder = PR.REPORTS_DIR
+    try:
+        names = sorted(n for n in os.listdir(folder) if n.endswith(".md"))
+    except OSError:
+        names = []
+    if not names:
+        return "<!doctype html><title>Practice night</title><p>No practice night has run yet.</p>"
+    with open(os.path.join(folder, names[-1]), encoding="utf-8") as f:
+        text = f.read()
+    esc = text.replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;")
+    return f"<!doctype html><title>Practice night</title><pre style='white-space:pre-wrap;font:14px/1.4 sans-serif'>{esc}</pre>"
 
 
 def dm_for(mode):
@@ -5878,6 +6040,10 @@ class Handler(BaseHTTPRequestHandler):
             return self._send(200, dm_for(q.get("mode", ["campaign"])[0]).gather_status())
         if self.path.startswith("/hand"):
             return self._send(200, hand_status())
+        if self.path.startswith("/practice-page"):
+            return self._send_html(practice_page())
+        if self.path.startswith("/practice"):
+            return self._send(200, practice_op({"op": "status"}))
         if self.path.startswith("/tastes"):         # Check Malus: counts and the last read, never a note's text
             return self._send(200, tastes_status())
         if self.path.startswith("/do"):
@@ -5932,6 +6098,8 @@ class Handler(BaseHTTPRequestHandler):
             return self._send(200, sandbox_reset(data.get("set")))
         if self.path == "/tutorial":               # the guided tutorial's run (issue #101, tutorial_run.py)
             return self._send(200, tutorial_op(data))
+        if self.path == "/practice":               # practice nights (#100): the button, the macro and windows.mjs, on the PC only
+            return self._send(200, practice_op(data))
         if self.path == "/sandbox-check":
             return self._send(200, sandbox_check_op(data))
         if self.path == "/chores-done":

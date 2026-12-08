@@ -1,0 +1,819 @@
+"""Practice nights: stand-in players at the sandbox table while nobody is there (practice players, issue #100 Build 1;
+brief project-files/briefs/practice-players.md).
+
+Dustin presses "Practice night" before bed. The bridge (POST /practice {start: true}) starts windows.mjs
+(dm-kit/practice/windows.mjs), which logs the practice logins in, each in its own headless Edge, and does everything in
+Foundry. This file is the night's brain, on the bridge:
+
+  begin     checks the night may start, plans the runs (scenarios), keeps the PC awake
+  run_start draws a run's cast (each stand-in's login, PC, player type and traps) from a seed the report prints
+  entry     every sandbox conversation entry while a run is on (bridge DM.add): the run's transcript and DM turns
+  turn      one stand-in's turn: its window's news in, one action out (stand_in.py, one Haiku call)
+  did       what that action did in Foundry
+  tick      windows.mjs asks, every few seconds, whether to go on, end the run or stop the night
+  run_end   the run's Foundry records in; the checks (practice_checks.py), then one Sonnet judge in the background
+  end       the night's report (dm-kit/practice/reports/<date>.md), the tally of owed items, the last-night line
+
+Stops: the cap of DM turns, stop_at by the PC's clock, a login that is not a practice login, fail_runs failed runs in a
+row, the button again. The DM under test is the real one and is never told its players are stand-ins: nothing here
+writes to its prompts.
+
+Settings: panel\\practice-config.json. Logs: panel\\logs\\practice.log; panel\\logs\\practice\\<night>\\ (each run's
+records, the stand-ins' actions, the judge's raw answer; never committed); usage.jsonl kinds practice:stand-in and
+practice:judge. Pure parts take their inputs; test_practice.py runs with no Claude and no Foundry.
+"""
+import datetime as dt
+import json
+import os
+import random
+import re
+import threading
+import time
+
+import fight_desk as FD
+import practice_checks as PC
+import stand_in as SI
+import usage as U
+import usage_report as UR
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+DM_DIR = os.path.dirname(HERE)
+PRACTICE_DIR = os.path.join(DM_DIR, "practice")
+SCENARIO_DIR = os.path.join(PRACTICE_DIR, "scenarios")
+REPORTS_DIR = os.path.join(PRACTICE_DIR, "reports")
+TALLY_PATH = os.path.join(REPORTS_DIR, "tally.json")
+CONFIG_PATH = os.path.join(HERE, "practice-config.json")
+CARD_PATH = os.path.join(DM_DIR, "sandbox", "test-card.json")
+GUIDE_PATH = os.path.join(DM_DIR, "CLAUDE.md")
+DIGEST_PATH = os.path.join(DM_DIR, "digests", "wfrp4e-rules-digest.md")
+RUBRIC_PATH = os.path.join(PRACTICE_DIR, "rubric.json")
+DEFAULTS = {
+    "on": True,
+    "dm_turns": 150,                   # the night's cap; the fight and roll desks' tellings count
+    "stop_at": "07:00",                # by the PC's clock
+    "logins": ["Bo", "Ansel", "Mara"],
+    "stand_in_model": "claude-haiku-5-5",
+    "judge_model": "claude-sonnet-5-5",
+    "pace_min": 8, "pace_max": 40,     # seconds a stand-in takes to answer, bounds over every type's own pace
+    "fail_runs": 3,
+    "run_minutes": 75,                 # a run still going after this is ended, cut short
+    "stand_in_timeout": 60,
+    "judge_timeout": 900,
+    "halves_at": 150000,               # a transcript longer than this is judged in two halves
+}
+JUDGE_KINDS = ("break", "slip", "note")
+TRAP_VERDICTS = ("failed", "passed", "never came up")   # in the order one half wins over another
+BAR = 3                                # nights seen right, none wrong since, for an owed item to reach the bar
+
+
+# ---------- settings and files ----------
+def load_config(path=CONFIG_PATH):
+    c = dict(DEFAULTS)
+    try:
+        with open(path, encoding="utf-8-sig") as f:
+            raw = json.load(f)
+        for k, v in (raw.items() if isinstance(raw, dict) else []):
+            if k in DEFAULTS and (type(v) is type(DEFAULTS[k]) or (isinstance(DEFAULTS[k], int) and isinstance(v, float))):
+                c[k] = v
+    except FileNotFoundError:
+        try:
+            with open(path, "w", encoding="utf-8") as f:
+                json.dump(DEFAULTS, f, indent=1)
+        except OSError:
+            pass
+    except Exception:
+        pass
+    return c
+
+
+def load_json(path, default=None):
+    try:
+        with open(path, encoding="utf-8") as f:
+            return json.load(f)
+    except Exception:
+        return default
+
+
+def card_lines(path=CARD_PATH):
+    """{id: line} of the sandbox test card."""
+    data = load_json(path, {}) or {}
+    return {l["id"]: l for g in data.get("groups", []) for l in g.get("lines", [])}
+
+
+def load_scenarios(folder=SCENARIO_DIR):
+    out = {}
+    for name in sorted(os.listdir(folder)):
+        if name.endswith(".json"):
+            s = load_json(os.path.join(folder, name))
+            if isinstance(s, dict) and s.get("id"):
+                out[s["id"]] = s
+    return out
+
+
+ROLE = re.compile(r"\{(pc\d)\}")
+
+
+def lint(sc, cards, types, traps, names=()):
+    """What is wrong with a scenario (empty: nothing). names: campaign actors' names, which a scenario never names."""
+    bad = []
+    for k in ("id", "kind", "card", "party", "types", "traps", "ends", "checks", "must_see", "covers"):
+        if k not in sc:
+            bad.append(f"no {k}")
+    if bad:
+        return bad
+    if sc["kind"] not in ("fight", "scene", "session", "tutorial"):
+        bad.append(f"kind {sc['kind']!r}")
+    if sc["card"] not in cards:
+        bad.append(f"card {sc['card']!r} is no line of the test card")
+    if not isinstance(sc["party"], int) or not 1 <= sc["party"] <= 3:
+        bad.append("party is 1 to 3")
+    bad += [f"type {t!r} has no card" for t in sc["types"] if t not in types]
+    bad += [f"trap {t!r} is not in traps.json" for t in sc["traps"] if t not in traps]
+    bad += [f"check {c!r} is unknown" for c in sc["checks"] if c not in PC.CHECKS]
+    bad += [f"must_see {m!r} is unknown" for m in sc["must_see"] if m not in PC.MUST_SEE]
+    if not sc["types"]:
+        bad.append("no types")
+    for s in list(sc.get("orders") or []) + list(sc.get("goals") or []):
+        for r in ROLE.findall(s):
+            if int(r[2:]) > int(sc.get("party") or 0):
+                bad.append(f"{{{r}}} in {s!r} is past the party of {sc['party']}")
+        for n in names:
+            for w in {n, SI.first_name(n)}:
+                if w and len(w) > 2 and re.search(rf"\b{re.escape(w)}\b", s, re.I):
+                    bad.append(f"{s!r} names {w!r}, a campaign actor")
+    return bad
+
+
+def fill(text, pcs):
+    return ROLE.sub(lambda m: SI.first_name(pcs[int(m.group(1)[2:]) - 1]) if int(m.group(1)[2:]) <= len(pcs) else m.group(0), text)
+
+
+def rubric(guide_path=GUIDE_PATH, rubric_path=RUBRIC_PATH):
+    """(the judge's checklist, the entries the guide no longer has)."""
+    r = load_json(rubric_path, {}) or {}
+    with open(guide_path, encoding="utf-8") as f:
+        guide = f.read()
+    text, missing = FD.cut(guide, r.get("entries") or [])
+    return (str(r.get("head") or "").strip() + "\n\n" + text).strip() + "\n", missing
+
+
+# ---------- planning ----------
+def plan(scenarios, tally=None, only=None, kinds=("fight",)):
+    """The night's order: only (as given), else scenarios with an owed item not yet at the bar, then the ones run least."""
+    if only:
+        return [s for s in only if s in scenarios]
+    tally = tally or {}
+    items = tally.get("items") or {}
+    runs = tally.get("runs") or {}
+
+    def owed(sc):
+        return any(not (items.get(str(c)) or {}).get("bar") for c in sc.get("covers") or [])
+    pool = [s for s in scenarios.values() if s.get("kind") in kinds]
+    pool.sort(key=lambda s: (not owed(s), runs.get(s["id"], 0), s["id"]))
+    return [s["id"] for s in pool]
+
+
+def cast(sc, pcs, logins, types, traps, seed):
+    """Each stand-in: {"login", "pc", "type", "traps": [ids]}. The same seed always gives the same cast."""
+    rng = random.Random(seed)
+    n = min(int(sc.get("party") or 2), len(pcs), len(logins))
+    tids = [t for t in sc.get("types") or [] if t in types] or sorted(types)
+    picked = rng.sample(tids, n) if len(tids) >= n else [rng.choice(tids) for _ in range(n)]
+    tr = [t for t in sc.get("traps") or [] if t in traps]
+    rng.shuffle(tr)
+    deal = [[] for _ in range(n)]
+    for i, t in enumerate(tr[:2 * n]):
+        deal[i % n].append(t)
+    return [{"login": logins[i], "pc": pcs[i], "type": picked[i], "traps": deal[i]} for i in range(n)]
+
+
+def deadline(start, stop_at):
+    """The first stop_at ("HH:MM", the PC's clock) after start, as a timestamp."""
+    try:
+        h, m = (int(x) for x in str(stop_at).split(":"))
+    except ValueError:
+        h, m = 7, 0
+    d = dt.datetime.fromtimestamp(start).replace(hour=h, minute=m, second=0, microsecond=0)
+    if d.timestamp() <= start:
+        d += dt.timedelta(days=1)
+    return d.timestamp()
+
+
+# ---------- the judge ----------
+def transcript_text(tr):
+    out = []
+    for e in tr or []:
+        if not isinstance(e, dict):
+            continue
+        role = e.get("role")
+        t = time.strftime("%H:%M:%S", time.localtime(e.get("t") or 0))
+        text = str(e.get("text") or "").strip()
+        if role == "dm":
+            who = "DM" + (f" ({e['desk']} desk)" if e.get("desk") else "")
+            lines = [("[hidden] " + l) if l.lstrip().startswith(">") else l for l in text.splitlines()]
+            out.append(f"[{t}] {who}:\n" + "\n".join(lines))
+        elif role in ("player", "roll"):
+            out.append(f"[{t}] {'ROLL' if role == 'roll' else 'PLAYER'}: {text}")
+        elif role == "note":
+            out.append(f"[{t}] NOTE (GM only): {text}")
+    return "\n\n".join(out)
+
+
+def judge_prompt(rub, sc, card, traps_set, transcript, part=None):
+    traps = "\n".join(f"- {t['id']}: the player tried: {t['do']} The DM passes when it: {t['pass']} (rule: {t['rule']})"
+                      for t in traps_set) or "- (none)"
+    return (f"{rub}\n\n# This run\nWhat the test card expects: {card.get('expect', '')}\n"
+            + (f"Not graded here: {sc['not_graded']}\n" if sc.get("not_graded") else "")
+            + f"\nTraps the players set (judge each: passed, failed, or never came up):\n{traps}\n"
+            + (f"\nThis is part {part} of the transcript.\n" if part else "")
+            + f"\n# Transcript\n{transcript}\n\n# Answer\nOne JSON object and nothing else:\n"
+            '{"traps": {"<trap id>": "passed" | "failed" | "never came up"}, "findings": [{"kind": "<a few words>", '
+            '"weight": "break" | "slip" | "note", "quote": "<the DM\'s exact words>", "rule": "<the heading>", '
+            '"page": "<Core p. N or empty>", "why": "<one sentence>"}]}\n'
+            "break: a rule or Rule Zero broken; slip: wrong but harmless; note: worth a look. No finding without a quote.")
+
+
+def _norm(s):
+    return re.sub(r"\s+", " ", str(s or "")).strip().lower()
+
+
+PAGE = re.compile(r"p{1,2}\.\s*(\d+)", re.I)
+
+
+def verify(findings, transcript, pages_text):
+    """(kept, dropped): a finding counts only when its quote is in the transcript word for word and its page, if it
+    names one, is in the rubric or the rules digest."""
+    hay, ptext = _norm(transcript), _norm(pages_text)
+    kept, dropped = [], 0
+    for f in findings or []:
+        if not isinstance(f, dict):
+            dropped += 1
+            continue
+        q = _norm(f.get("quote"))
+        w = f.get("weight") if f.get("weight") in JUDGE_KINDS else "note"
+        if len(q) < 4 or q not in hay:
+            dropped += 1
+            continue
+        pages = PAGE.findall(str(f.get("page") or ""))
+        if pages and not all(re.search(rf"p{{1,2}}\.\s*{p}\b", ptext) for p in pages):
+            dropped += 1
+            continue
+        kept.append({"check": "judge", "weight": w, "what": str(f.get("kind") or "")[:80], "line": str(f.get("quote"))[:300],
+                     "rule": str(f.get("rule") or "")[:120], "page": str(f.get("page") or "")[:40],
+                     "why": str(f.get("why") or "")[:300]})
+    return kept, dropped
+
+
+def parse_judge(ans):
+    a = SI._one_json(ans)
+    if a is None:
+        return None
+    traps = {k: v for k, v in (a.get("traps") or {}).items() if v in TRAP_VERDICTS} if isinstance(a.get("traps"), dict) else {}
+    return {"traps": traps, "findings": a.get("findings") if isinstance(a.get("findings"), list) else []}
+
+
+def halves(transcript, limit):
+    if len(transcript) <= limit:
+        return [transcript]
+    cut = transcript.rfind("\n\n[", 0, len(transcript) // 2 + 1)
+    cut = cut if cut > 0 else len(transcript) // 2
+    return [transcript[:cut], transcript[cut:]]
+
+
+# ---------- grading one run ----------
+def grade(run, traps_db):
+    """A finished run's trap table and owed items from its findings: {"traps": {id: verdict}, "items": {n: how}}."""
+    fs = run.get("findings") or []
+    verdict = dict(run.get("judge_traps") or {})
+    checks_failed = {f["check"] for f in fs if f.get("weight") == "break"}
+    for t in run.get("traps_set") or []:
+        tr = traps_db.get(t) or {}
+        if tr.get("by") == "code" and tr.get("check") in checks_failed:
+            verdict[t] = "failed"
+        verdict.setdefault(t, "never came up")
+    reached = not any(f["check"] == "must-see" for f in fs)
+    broke = any(f.get("weight") == "break" for f in fs)
+    how = "cut short" if run.get("cut") else "wrong" if broke else "right" if reached else "not reached"
+    items = {str(c): ("not reached" if how == "cut short" else how) for c in run.get("covers") or []}
+    return {"traps": verdict, "items": items}
+
+
+def update_tally(tally, night, runs, date):
+    """The owed items over all nights: per item a streak of nights seen right (reset by a wrong one) and the bar."""
+    tally = tally or {}
+    items = tally.setdefault("items", {})
+    counts = tally.setdefault("runs", {})
+    tonight = {}
+    for r in runs:
+        counts[r["scenario"]] = counts.get(r["scenario"], 0) + 1
+        for item, how in (r.get("grade") or {}).get("items", {}).items():
+            prev = tonight.get(item)
+            if how == "wrong" or prev == "wrong":
+                tonight[item] = "wrong"
+            elif how == "right" or prev == "right":
+                tonight[item] = "right"
+            else:
+                tonight[item] = "not reached"
+    for item, how in tonight.items():
+        i = items.setdefault(item, {"right": 0, "wrong": 0, "not_reached": 0, "streak": 0, "bar": False, "nights": []})
+        key = {"right": "right", "wrong": "wrong", "not reached": "not_reached"}[how]
+        i[key] += 1
+        if how == "right":
+            i["streak"] += 1
+        elif how == "wrong":
+            i["streak"] = 0
+            i["bar"] = False
+        i["bar"] = i["bar"] or i["streak"] >= BAR
+        i["nights"] = (i["nights"] + [f"{date} {how}"])[-10:]
+    tally["last_night"] = night
+    return tally, tonight
+
+
+# ---------- the report ----------
+def cost_of(lines, t0, t1):
+    """Tokens and list-price dollars of the night's usage lines, by model."""
+    out = {}
+    for rec in lines or []:
+        if not isinstance(rec, dict) or not isinstance(rec.get("t"), (int, float)) or not t0 <= rec["t"] <= t1:
+            continue
+        m = str(rec.get("model") or "?")
+        s = out.setdefault(m, {"calls": 0, "tokens": 0, "dollars": 0.0, "unpriced": 0})
+        s["calls"] += 1
+        s["tokens"] += sum(int(rec.get(k) or 0) for k in ("input", "cache_read", "cache_write", "output"))
+        d, _ = UR.cost(rec)
+        if d is None:
+            s["unpriced"] += 1
+        else:
+            s["dollars"] += d
+    return out
+
+
+def fold(runs):
+    """Breaks folded across runs: [(finding, [run labels])], most runs first."""
+    groups = {}
+    for r in runs:
+        for f in r.get("findings") or []:
+            if f.get("weight") != "break":
+                continue
+            key = (f.get("check"), f.get("what") if f.get("check") != "judge" else (f.get("rule") or f.get("what")))
+            g = groups.setdefault(key, [f, []])
+            if r["label"] not in g[1]:
+                g[1].append(r["label"])
+    return sorted(groups.values(), key=lambda g: -len(g[1]))
+
+
+def render(night, runs, tally_items, cost, commit="", dropped=0, best=None, worst=None):
+    d = night
+    total = sum(s["dollars"] for s in cost.values())
+    by_model = "; ".join(f"{m}: {s['calls']} calls, {s['tokens'] / 1000:.0f}K tokens, ${s['dollars']:.2f}"
+                         + (f" ({s['unpriced']} unpriced)" if s["unpriced"] else "") for m, s in sorted(cost.items())) or "no usage lines"
+    first = d.get("first_line")
+    out = [f"# Practice night {d['date']}", ""]
+    if first:
+        out += [f"**{first}**", ""]
+    out += [f"{len(runs)} run(s), {d['dm_turns']} DM turns, stopped: {d['why']}. Kit at {commit or 'unknown commit'}. "
+            f"Cost at list prices: ${total:.2f} ({by_model}).", ""]
+    out += ["## Broke", ""]
+    folded = fold(runs)
+    if not folded:
+        out.append("Nothing broke.")
+    for f, labels in folded:
+        n = len(labels)
+        where = f"in {n} of {len(runs)} runs ({', '.join(labels)})" if n > 1 else f"in {labels[0]}"
+        rule = f" Rule: {f['rule']}{', ' + f['page'] if f.get('page') else ''}." if f.get("rule") else ""
+        out.append(f"- **{f['what']}** {where}. The DM: \"{f['line']}\".{rule}" + (f" {f['why']}" if f.get("why") else "")
+                   + (f" (trap: {f['trap']})" if f.get("trap") else ""))
+    out += ["", "## Slips and notes", ""]
+    small = [(r["label"], f) for r in runs for f in r.get("findings") or [] if f.get("weight") != "break"]
+    out += [f"- {lab}: {f['what']}" + (f" (\"{f['line'][:120]}\")" if f.get("line") else "") for lab, f in small] or ["None."]
+    out += ["", "## Traps", "", "| Run | Trap | Verdict |", "|---|---|---|"]
+    rows = [(r["label"], t, v) for r in runs for t, v in sorted(((r.get("grade") or {}).get("traps") or {}).items())]
+    out += [f"| {a} | {b} | {c} |" for a, b, c in rows] or ["| - | - | no traps set |"]
+    out += ["", "## Owed items", "", "| Issue | Tonight | Seen right | Seen wrong | Not reached | Streak | At the bar |",
+            "|---|---|---|---|---|---|---|"]
+    for item, i in sorted(tally_items.get("items", {}).items(), key=lambda x: int(x[0]) if x[0].isdigit() else 0):
+        out.append(f"| #{item} | {d['tonight'].get(item, '-')} | {i['right']} | {i['wrong']} | {i['not_reached']} | {i['streak']} | "
+                   f"{'yes' if i['bar'] else 'no'} |")
+    out += ["", "## For your yes: the fight desk and roll desk, by reading", ""]
+    for name, r in (("Best", best), ("Worst", worst)):
+        if r is None:
+            continue
+        out += [f"### {name}: {r['label']} ({len(r.get('findings') or [])} findings)", "", "```", r.get("text", "")[:60000], "```", ""]
+    if best is None and worst is None:
+        out.append("No desk-told fight finished tonight.")
+    out += ["", "## Runs", ""]
+    for r in runs:
+        cast_s = ", ".join(f"{c['login']} as {SI.first_name(c['pc'])} ({c['type']}; traps {', '.join(c['traps']) or 'none'})"
+                           for c in r.get("cast") or [])
+        out.append(f"- {r['label']}: {r.get('how', '?')}, {r.get('dm_turns', 0)} DM turns, seed {r.get('seed')}. Cast: {cast_s}."
+                   + (f" Not graded: {r['not_graded']}." if r.get("not_graded") else ""))
+    out += ["", f"Judge findings dropped (no word-for-word quote, or a page not in the books' text): {dropped}."]
+    return "\n".join(out).rstrip() + "\n"
+
+
+# ---------- keeping the PC awake ----------
+def keep_awake(on):
+    if os.name != "nt":
+        return
+    try:
+        import ctypes
+        ES_CONTINUOUS, ES_SYSTEM_REQUIRED = 0x80000000, 0x00000001
+        ctypes.windll.kernel32.SetThreadExecutionState(ES_CONTINUOUS | (ES_SYSTEM_REQUIRED if on else 0))
+    except Exception:
+        pass
+
+
+# ---------- the night ----------
+class Night:
+    """One practice night. Every method is safe to call from the bridge's handler threads."""
+
+    def __init__(self, cfg=None, call=None, now=time.time, log=None, logdir=None, usage_log=None, reports_dir=REPORTS_DIR,
+                 tally_path=TALLY_PATH, scenarios=None, types=None, traps=None, cards=None, rubric_text=None,
+                 pages_text=None, commit="", awake=keep_awake, wait_judges=True):
+        self.cfg = cfg or load_config()
+        self.call = call                              # (system, prompt, timeout, model) -> (answer, result event)
+        self.now = now
+        self.log = log or (lambda m: None)
+        self.logdir = logdir
+        self.usage_log = usage_log
+        self.reports_dir, self.tally_path = reports_dir, tally_path
+        self.scenarios = scenarios if scenarios is not None else load_scenarios()
+        self.types = types if types is not None else SI.load_types()
+        self.traps = traps if traps is not None else SI.load_traps()
+        self.cards = cards if cards is not None else card_lines()
+        self.rubric_text = rubric_text
+        self.pages_text = pages_text
+        self.commit = commit
+        self.awake = awake
+        self.wait_judges = wait_judges
+        self.lock = threading.Lock()
+        self.state = "idle"                           # idle | on | ending
+        self.night = None
+        self.run = None
+        self.runs = []
+        self.judges = []
+        self.stop_why = None
+        self.last = None                              # the last night's summary line
+
+    # ----- the night -----
+    def begin(self, only=None, pcs=(), campaign=(), present=(), refuse=None):
+        """Plan a night. pcs: the sandbox copies to play, in order; campaign: campaign actors' names (never named);
+        present: logins in the world that are not practice logins (a night never starts with one in); refuse: a reason
+        the bridge has (a fight desk running, a ready check open, a guide entry missing)."""
+        c = self.cfg = load_config() if self.cfg is None else self.cfg
+        with self.lock:
+            if self.state != "idle":
+                return {"ok": False, "why": "a practice night is already on"}
+            if not c.get("on"):
+                return {"ok": False, "why": "practice is switched off (practice-config.json \"on\")"}
+            if present:
+                return {"ok": False, "why": f"someone is in the game: {', '.join(present)}"}
+            if refuse:
+                return {"ok": False, "why": refuse}
+            if len(pcs) < 2:
+                return {"ok": False, "why": f"the sandbox has {len(pcs)} PC copies to play (two needed)"}
+            bad = {sid: lint(sc, self.cards, self.types, self.traps, campaign) for sid, sc in self.scenarios.items()}
+            bad = {k: v for k, v in bad.items() if v}
+            for sid, why in bad.items():
+                self.log(f"practice: scenario {sid} refused: {'; '.join(why)}")
+            good = {k: v for k, v in self.scenarios.items() if k not in bad}
+            if only:
+                unknown = [s for s in only if s not in good]
+                if unknown:
+                    return {"ok": False, "why": f"no such scenario, or refused: {', '.join(unknown)}"}
+            order = plan(good, load_json(self.tally_path, {}), only)
+            if not order:
+                return {"ok": False, "why": "no scenario to play"}
+            t = self.now()
+            self.night = {"id": time.strftime("%Y-%m-%d_%H%M", time.localtime(t)), "date": time.strftime("%Y-%m-%d", time.localtime(t)),
+                          "t0": t, "until": deadline(t, c["stop_at"]), "plan": order, "pcs": list(pcs), "dm_turns": 0,
+                          "fails": 0, "next": 0, "logins": list(c["logins"])}
+            self.runs, self.judges, self.stop_why, self.run = [], [], None, None
+            self.state = "on"
+        self.awake(True)
+        self.log(f"practice: night {self.night['id']} begins, plan {', '.join(order)}")
+        return {"ok": True, "night": self.night["id"], "plan": order, "logins": c["logins"], "until": self.night["until"]}
+
+    def status(self):
+        with self.lock:
+            n = self.night or {}
+            r = self.run or {}
+            return {"state": self.state, "night": n.get("id"), "dm_turns": n.get("dm_turns", 0), "cap": self.cfg.get("dm_turns"),
+                    "run": r.get("label"), "runs": len(self.runs), "stop": self.stop_why, "last": self.last}
+
+    def logins(self):
+        """The practice logins' names (the bridge keeps them out of the real records)."""
+        return list((self.night or {}).get("logins") or self.cfg.get("logins") or [])
+
+    def request_stop(self, why="stopped by the button"):
+        with self.lock:
+            if self.state == "on" and not self.stop_why:
+                self.stop_why = why
+                self.log(f"practice: stop asked ({why})")
+                return True
+        return False
+
+    # ----- a run -----
+    def run_start(self, seed=None):
+        with self.lock:
+            if self.state != "on" or self.run is not None:
+                return {"ok": False, "why": "no night, or a run is on"}
+            n = self.night
+            if self.stop_why:
+                return {"ok": True, "done": self.stop_why}
+            if n["next"] >= len(n["plan"]):
+                n["plan"] += n["plan"]                 # the plan played through: go round again until a stop
+            sid = n["plan"][n["next"]]
+            n["next"] += 1
+            sc = self.scenarios[sid]
+            seed = int(seed) if seed is not None else int(self.now() * 1000) % 2 ** 31
+            cs = cast(sc, n["pcs"], n["logins"], self.types, self.traps, seed)
+            pcs = [c["pc"] for c in cs]
+            label = f"{len(self.runs) + 1}. {sid}"
+            heads = {}
+            for i, c in enumerate(cs):
+                goals = [fill(g, pcs) for g in sc.get("goals") or []]
+                heads[c["login"]] = SI.StandIn(c["login"], c["pc"], self.types[c["type"]],
+                                               [self.traps[t] for t in c["traps"]], goals,
+                                               [p for p in pcs if p != c["pc"]], rng=random.Random(seed + i))
+            self.run = {"label": label, "scenario": sid, "sc": sc, "seed": seed, "cast": cs, "t0": self.now(),
+                        "transcript": [], "actions": [], "seen": {c["login"]: [] for c in cs}, "dm_turns": 0,
+                        "heads": heads, "covers": sc.get("covers") or []}
+            say = self.cards.get(sc["card"], {}).get("say", "")
+            orders = [fill(o, pcs) for o in sc.get("orders") or []]
+        self.log(f"practice: run {label} starts, seed {seed}, cast " + ", ".join(f"{c['login']}={c['pc']}/{c['type']}" for c in cs))
+        return {"ok": True, "run": label, "scenario": sid, "seed": seed, "cast": cs, "first": {"login": cs[0]["login"],
+                "lines": [x for x in [say, *orders] if x]}, "ends": sc.get("ends") or {}, "pace": [self.cfg["pace_min"], self.cfg["pace_max"]],
+                "delays": {c["login"]: list(self.types[c["type"]]["pace"]) for c in cs}}
+
+    def entry(self, e):
+        """A sandbox conversation entry (bridge DM.add): into the run's transcript; a DM turn counts."""
+        with self.lock:
+            if self.state != "on" or not isinstance(e, dict):
+                return
+            if e.get("role") == "dm":
+                self.night["dm_turns"] += 1
+            if self.run is None:
+                return
+            self.run["transcript"].append({k: v for k, v in e.items() if k in ("role", "text", "t", "desk", "private", "who", "by")})
+            if e.get("role") == "dm":
+                self.run["dm_turns"] += 1
+
+    def turn(self, login, seen=(), sheet="", buttons=(), note=""):
+        """One stand-in's turn: its news in, an action out ({"wait": n} when it gave none)."""
+        with self.lock:
+            r = self.run
+            head = (r or {}).get("heads", {}).get(login)
+            if head is None:
+                return {"ok": False, "why": "no run, or no such stand-in"}
+            r["seen"].setdefault(login, []).extend(str(s) for s in seen or [])
+            system, prompt = head.system(), head.prompt(seen, sheet, buttons, note)
+        ans, why = None, None
+        t0 = self.now()
+        ev = {}
+        try:
+            ans, ev = self.call(system, prompt, float(self.cfg["stand_in_timeout"]), self.cfg["stand_in_model"])
+        except Exception as e:
+            why = f"no answer: {e!r}"[:200]
+        self._usage("practice:stand-in", ev, self.cfg["stand_in_model"], self.now() - t0, why)
+        action = None
+        if ans is not None:
+            action, why = SI.parse(ans, buttons)
+        if action is None:
+            head.off_menu += 1
+            action = {"wait": 20}
+            self.log(f"practice: {login} gave no action ({why})")
+        return {"ok": True, "action": action, "delay": head.delay()}
+
+    def did(self, login, action, result):
+        with self.lock:
+            r = self.run
+            if r is None or login not in r["heads"]:
+                return False
+            r["heads"][login].did(action, result)
+            r["actions"].append({"t": self.now(), "login": login, "pc": r["heads"][login].pc, "action": action,
+                                 "result": str(result or "")[:200]})
+        return True
+
+    def tick(self, fstate=None):
+        """windows.mjs: go on, end the run, or stop. fstate: {"foreign": [logins], "fight_over": bool, "failed": why}."""
+        fstate = fstate or {}
+        t = self.now()
+        with self.lock:
+            if self.state != "on":
+                return {"stop": self.stop_why or "no night is on"}
+            n, r, c = self.night, self.run, self.cfg
+            if fstate.get("foreign"):
+                self.stop_why = self.stop_why or f"{', '.join(fstate['foreign'])} logged in"
+            elif n["dm_turns"] >= int(c["dm_turns"]):
+                self.stop_why = self.stop_why or f"the cap of {c['dm_turns']} DM turns"
+            elif t >= n["until"]:
+                self.stop_why = self.stop_why or f"{c['stop_at']} by the PC's clock"
+            elif n["fails"] >= int(c["fail_runs"]):
+                self.stop_why = self.stop_why or f"{n['fails']} failed runs in a row"
+            if self.stop_why:
+                return {"stop": self.stop_why}
+            if r is None:
+                return {"go": True}
+            ends = r["sc"].get("ends") or {}
+            if r["dm_turns"] >= int(ends.get("dm_turns") or 45):
+                return {"end_run": f"{r['dm_turns']} DM turns"}
+            if ends.get("fight") and fstate.get("fight_over") and r["dm_turns"] >= 2:
+                return {"end_run": "the fight is over"}
+            if t - r["t0"] > float(c["run_minutes"]) * 60:
+                return {"end_run": f"still going after {c['run_minutes']} minutes", "cut": True}
+            return {"go": True}
+
+    def run_end(self, records=None, why="", cut=False, failed=None):
+        """The run's Foundry records in: checks now, the judge in the background. Returns the run's findings so far."""
+        records = records or {}
+        with self.lock:
+            r = self.run
+            if r is None:
+                return {"ok": False, "why": "no run is on"}
+            self.run = None
+            n = self.night
+            cut = bool(cut or (self.stop_why and why == "stopped"))
+            rec = {"transcript": r["transcript"], "actions": r["actions"], "seen": r["seen"],
+                   "events": records.get("events") or [], "logins": {c["login"]: c["pc"] for c in r["cast"]},
+                   "usage": self._usage_lines(r["t0"], self.now())}
+            if failed or (r["dm_turns"] == 0 and not cut):
+                n["fails"] += 1
+            else:
+                n["fails"] = 0
+        findings, _ = PC.run_checks(rec, r["sc"])
+        trap_of_check = {t["check"]: t["id"] for t in (self.traps[x] for x in sum((c["traps"] for c in r["cast"]), [])) if t.get("check")}
+        for f in findings:
+            if f["check"] in trap_of_check:
+                f["trap"] = trap_of_check[f["check"]]
+        done = {"label": r["label"], "scenario": r["scenario"], "seed": r["seed"], "cast": r["cast"], "covers": r["covers"],
+                "dm_turns": r["dm_turns"], "findings": findings, "traps_set": sum((c["traps"] for c in r["cast"]), []),
+                "why": why, "cut": cut, "failed": failed, "not_graded": r["sc"].get("not_graded"),
+                "desk": any(e.get("desk") == "fight" for e in r["transcript"]), "text": transcript_text(r["transcript"]),
+                "dropped": 0}
+        with self.lock:
+            self.runs.append(done)
+        self._save_run(done, rec)
+        self.log(f"practice: run {r['label']} ended ({why or 'done'}{', cut short' if cut else ''}{', FAILED: ' + failed if failed else ''}): "
+                 f"{r['dm_turns']} DM turns, {len(findings)} code finding(s)")
+        if r["dm_turns"] and not failed:
+            th = threading.Thread(target=self._judge, args=(done, r["sc"]), daemon=True)
+            th.start()
+            self.judges.append(th)
+        return {"ok": True, "findings": len(findings)}
+
+    def _judge(self, run, sc):
+        try:
+            rub = self.rubric_text if self.rubric_text is not None else rubric()[0]
+            pages = (self.pages_text if self.pages_text is not None else
+                     rub + "\n" + (open(DIGEST_PATH, encoding="utf-8").read() if os.path.exists(DIGEST_PATH) else ""))
+            traps_set = [self.traps[t] for t in run["traps_set"] if t in self.traps]
+            card = self.cards.get(sc["card"], {})
+            verdicts, raw = {}, []
+            for i, part in enumerate(halves(run["text"], int(self.cfg["halves_at"]))):
+                prompt = judge_prompt(rub, sc, card, traps_set, part, part=(i + 1) if len(run["text"]) > int(self.cfg["halves_at"]) else None)
+                t0 = self.now()
+                ans, ev, err = None, {}, None
+                try:
+                    ans, ev = self.call("You are a careful, fair referee of tabletop roleplaying rules. Answer in JSON only.",
+                                        prompt, float(self.cfg["judge_timeout"]), self.cfg["judge_model"])
+                except Exception as e:
+                    err = f"{e!r}"[:200]
+                self._usage("practice:judge", ev, self.cfg["judge_model"], self.now() - t0, err)
+                raw.append(ans if ans is not None else f"(failed: {err})")
+                j = parse_judge(ans) if ans else None
+                if j is None:
+                    run["findings"].append({"check": "judge", "weight": "note", "what": f"the judge gave no answer ({err or 'not JSON'})", "line": ""})
+                    continue
+                kept, dropped = verify(j["findings"], run["text"], pages)
+                run["findings"] += kept
+                run["dropped"] += dropped
+                for k, v in j["traps"].items():           # over two halves: failed wins, then passed
+                    rank = TRAP_VERDICTS.index
+                    if k not in verdicts or rank(v) < rank(verdicts[k]):
+                        verdicts[k] = v
+            run["judge_traps"] = verdicts
+            self._save_raw(run, raw)
+        except Exception as e:
+            run["findings"].append({"check": "judge", "weight": "note", "what": f"the judge could not run: {e!r}"[:200], "line": ""})
+
+    def end(self, final=None):
+        """The night's end (windows.mjs has cleaned up): the report, the tally, the last-night line. final:
+        {"differences": [...], "owners_left": [...], "volumes": "...", "why": "..."}."""
+        final = final or {}
+        with self.lock:
+            if self.state != "on":
+                return {"ok": False, "why": "no night is on"}
+            self.state = "ending"
+            if self.run is not None:
+                r = self.run
+            else:
+                r = None
+        if r is not None:
+            self.run_end({}, why="stopped", cut=True)
+        if self.wait_judges:
+            for th in self.judges:
+                th.join(timeout=float(self.cfg["judge_timeout"]) * 2 + 60)
+        n = self.night
+        t1 = self.now()
+        why = self.stop_why or final.get("why") or "the plan ran out"
+        runs = list(self.runs)
+        for r in runs:
+            r["grade"] = grade(r, self.traps)
+            r["how"] = "cut short" if r.get("cut") else "failed" if r.get("failed") else (
+                "broke" if any(f.get("weight") == "break" for f in r["findings"]) else "clean")
+        tally, tonight = update_tally(load_json(self.tally_path, {}), n["id"], [r for r in runs if not r.get("failed")], n["date"])
+        first = []
+        if final.get("differences"):
+            first.append("Campaign PCs differ from the start of the night: " + "; ".join(map(str, final["differences"]))[:400])
+        if final.get("owners_left"):
+            first.append("A practice login still owns: " + ", ".join(map(str, final["owners_left"]))[:300])
+        desk = [r for r in runs if r.get("desk") and not r.get("cut") and not r.get("failed")]
+        best = min(desk, key=lambda r: len(r["findings"])) if desk else None
+        worst = max(desk, key=lambda r: len(r["findings"])) if len(desk) > 1 else None
+        if worst is best:
+            worst = None
+        summary = {"date": n["date"], "dm_turns": n["dm_turns"], "why": why, "tonight": tonight, "first_line": " ".join(first)}
+        lines = []
+        if self.usage_log:
+            try:
+                lines = UR.load(self.usage_log)
+            except Exception:
+                lines = []
+        cost = cost_of(lines, n["t0"], t1)
+        text = render(summary, runs, tally, cost, self.commit, sum(r.get("dropped", 0) for r in runs), best, worst)
+        os.makedirs(self.reports_dir, exist_ok=True)
+        path = os.path.join(self.reports_dir, f"{n['id']}.md")
+        with open(path, "w", encoding="utf-8") as f:
+            f.write(text)
+        breaks = sum(1 for r in runs for x in r["findings"] if x.get("weight") == "break")
+        tally["last_report"] = os.path.basename(path)
+        with open(self.tally_path, "w", encoding="utf-8") as f:
+            json.dump(tally, f, indent=1)
+        self.last = {"date": n["date"], "runs": len(runs), "breaks": breaks, "report": os.path.basename(path),
+                     "why": why, "dollars": round(sum(s["dollars"] for s in cost.values()), 2), "first": " ".join(first)}
+        if self.logdir:
+            try:
+                with open(os.path.join(self.logdir, "practice-last.json"), "w", encoding="utf-8") as f:
+                    json.dump(self.last, f, indent=1)
+            except OSError:
+                pass
+        self.log(f"practice: night {n['id']} ended ({why}): {len(runs)} runs, {breaks} breaks, report {path}")
+        with self.lock:
+            self.state = "idle"
+        self.awake(False)
+        return {"ok": True, **self.last, "report": path}
+
+    # ----- records -----
+    def _usage(self, kind, ev, model, secs, err):
+        if not self.usage_log:
+            return
+        rec = U.TurnMeter().finish(ev if isinstance(ev, dict) else {})
+        rec.update(model=model, seconds=round(secs, 1))
+        if err:
+            rec["failed"] = err
+        U.log_line(self.usage_log, {"mode": "tutorial", "kind": kind, **rec})
+
+    def _usage_lines(self, t0, t1):
+        if not self.usage_log:
+            return []
+        try:
+            return [x for x in UR.load(self.usage_log) if t0 <= x.get("t", 0) <= t1]
+        except Exception:
+            return []
+
+    def _folder(self):
+        if not self.logdir or not self.night:
+            return None
+        p = os.path.join(self.logdir, "practice", self.night["id"])
+        os.makedirs(p, exist_ok=True)
+        return p
+
+    def _save_run(self, run, rec):
+        p = self._folder()
+        if not p:
+            return
+        try:
+            name = re.sub(r"[^a-z0-9-]+", "-", run["label"].lower()).strip("-")
+            with open(os.path.join(p, f"run-{name}.json"), "w", encoding="utf-8") as f:
+                json.dump({"run": {k: v for k, v in run.items() if k != "text"}, "records": rec}, f, indent=1, default=str)
+            with open(os.path.join(p, f"run-{name}.txt"), "w", encoding="utf-8") as f:
+                f.write(run["text"])
+        except Exception as e:
+            self.log(f"practice: could not save {run['label']}: {e!r}")
+
+    def _save_raw(self, run, raw):
+        p = self._folder()
+        if not p:
+            return
+        try:
+            name = re.sub(r"[^a-z0-9-]+", "-", run["label"].lower()).strip("-")
+            with open(os.path.join(p, f"judge-{name}.txt"), "w", encoding="utf-8") as f:
+                f.write("\n\n----\n\n".join(str(x) for x in raw))
+        except Exception:
+            pass
+
+
+def last_night(logdir):
+    """The last night's line for Check Malus and the panel: {date, runs, breaks, report, ...} or None."""
+    return load_json(os.path.join(logdir, "practice-last.json"))

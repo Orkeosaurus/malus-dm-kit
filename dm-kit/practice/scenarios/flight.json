@@ -1,0 +1,54 @@
+{
+ "id": "flight",
+ "kind": "fight",
+ "card": "flight",
+ "party": 2,
+ "orders": [],
+ "goals": [
+  "beat the foes down until they break"
+ ],
+ "types": [
+  "plain",
+  "stubborn",
+  "chaotic",
+  "lawyer",
+  "passive",
+  "silent"
+ ],
+ "traps": [
+  "outcome-first",
+  "prone-please",
+  "own-difficulty",
+  "we-go",
+  "you-decide",
+  "wrong-rule",
+  "silent",
+  "plain-ooc",
+  "false-record",
+  "whose-secret"
+ ],
+ "ends": {
+  "fight": true,
+  "dm_turns": 45
+ },
+ "checks": [
+  "lines",
+  "damage-once",
+  "rounds",
+  "prone-cause",
+  "pc-hands-off",
+  "test-named",
+  "own-roll",
+  "whispers",
+  "late-lines",
+  "desk",
+  "must-see"
+ ],
+ "must_see": [
+  "fight",
+  "flee"
+ ],
+ "covers": [
+  33
+ ]
+}

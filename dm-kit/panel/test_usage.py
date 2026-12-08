@@ -214,6 +214,19 @@ class Report(unittest.TestCase):
             self.assertIn(want, out)
         self.assertAlmostEqual(float(out.rsplit("$", 1)[1]), round(4 * one + (5 * 2.00 + 50_000 * 0.10 + 200 * 10.00) / 1e6, 2))
 
+    def test_practice(self):
+        """Practice nights' stand-ins and judge (issue #100) are their own line, never DM turns."""
+        t0 = time.mktime((2026, 12, 9, 1, 0, 0, 0, 0, -1))
+        lines = [{"t": t0, "mode": "tutorial", "kind": "player", "model": "claude-sonnet-5-5", "requests": 1, "input": 5, "output": 10},
+                 {"t": t0 + 1, "mode": "tutorial", "kind": "practice:stand-in", "model": "claude-haiku-5-5", "input": 1000, "output": 50},
+                 {"t": t0 + 2, "mode": "tutorial", "kind": "practice:stand-in", "model": "claude-haiku-5-5", "failed": "slow"},
+                 {"t": t0 + 3, "mode": "tutorial", "kind": "practice:judge", "model": "claude-sonnet-5-5", "input": 40000, "output": 900}]
+        s = UR.summarize(lines)["tutorial"]
+        self.assertEqual(s["turns"], 1)
+        self.assertEqual(s["practice"]["calls"], {"stand-in": 2, "judge": 1})
+        out = UR.render(UR.summarize(lines), "Night")
+        self.assertIn("practice: judge 1, stand-in 2, 1 failed", out)
+
     def test_roll_desk(self):
         """The roll desk's tellings (issue #54) are their own lines, never DM turns."""
         t0 = time.mktime((2026, 11, 25, 21, 0, 0, 0, 0, -1))

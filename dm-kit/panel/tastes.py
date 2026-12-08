@@ -419,9 +419,11 @@ class Quiz:
 
 
 # ---------- the night's read ----------
-def night_items(items, dates, date):
+def night_items(items, dates, date, skip=()):
     """The feed's items of one session date that the read may see: player lines with their login, table chat, held
-    chat and the DM's replies (cut). Never a whisper, a fact, a roll or the hidden Claude login's lines."""
+    chat and the DM's replies (cut). Never a whisper, a fact, a roll or the hidden Claude login's lines, and never a
+    line of a login in skip (the practice logins, issue #100: stand-in play is never read into a real note)."""
+    skip = {str(x).strip() for x in skip or () if str(x).strip()}
     out = []
     for it, d in zip(items, dates):
         if not it or d != date:
@@ -429,7 +431,7 @@ def night_items(items, dates, date):
         k = it.get("kind")
         who = str(it.get("who") or "").strip()
         if k in ("player", "ooc", "talk"):
-            if not who or who == CLAUDE or who.startswith(CLAUDE + " "):
+            if not who or who == CLAUDE or who.startswith(CLAUDE + " ") or who in skip or who.split(" (")[0] in skip:
                 continue
             out.append({"kind": k, "who": who, "text": str(it.get("text") or "").strip()})
         elif k == "dm":

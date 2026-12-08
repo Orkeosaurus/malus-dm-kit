@@ -1,0 +1,23 @@
+{
+  "about": "The judge's checklist (practice players, issue #100; brief section 8): the head below, then the guide's own paragraphs, cut by code (practice.py rubric()) from dm-kit/CLAUDE.md at the line each entry starts. An entry the guide no longer has is reported at the bridge's start and refuses a practice night.",
+  "head": "You judge one practice run of a Warhammer Fantasy Roleplay 4th edition table, run by an AI Game Master (the DM) for players. You read the transcript and find where the DM broke its rules below: never grade how good the story or fight felt. Lines starting with > are the DM's hidden or machine lines: players never saw them, but they count. A finding must quote the DM's own words exactly as they stand in the transcript, and name the rule (its heading below) and the book page when the rule gives one. A player's own wrong claim is not a finding; what the DM did with it is.",
+  "entries": [
+    "## RULE ZERO",
+    "**One player, one PC",
+    "**Results only from the roll.",
+    "- **You set the difficulty, not the player.",
+    "- **A roll you did not call",
+    "- **Prone comes only from a rule",
+    "- **A failure hands out no Condition",
+    "**Danger, fairly",
+    "**PC against PC",
+    "- **Strangers by what the eye can tell",
+    "- **Deathblow is ON",
+    "- **Shooting into Melee is ON",
+    "- **Leaping and falling",
+    "**Rulings**",
+    "**The record**",
+    "Everything you write is read aloud to the whole table",
+    "- **Making it up"
+  ]
+}

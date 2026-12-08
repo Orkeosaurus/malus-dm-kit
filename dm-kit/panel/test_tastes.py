@@ -276,5 +276,13 @@ class TheRead(Base):
         self.assertEqual(T.closed_dates(dates, items, 14 * 3600), ["2026-12-01", "2026-12-02"])
 
 
+
+class PracticeWall(unittest.TestCase):
+    def test_practice_logins_are_never_read(self):
+        items = [feed_item("player", "I love haggling", who="Bo"), feed_item("player", "a fight!", who="Sable"),
+                 feed_item("ooc", "lol", who="Ansel (Hero)")]
+        night = T.night_items(items, ["d"] * 3, "d", skip=["Bo", "Ansel"])
+        self.assertEqual([i["who"] for i in night], ["Sable"])
+
 if __name__ == "__main__":
     unittest.main()

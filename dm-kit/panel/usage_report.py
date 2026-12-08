@@ -48,6 +48,7 @@ PRICES = {
 HAND = "hand:"            # the table hand's kinds (table_hand.py)
 FIGHT = "fight:"          # the fight desk's turns (fight_desk.py); its close line is kind "fight"
 FIGHT_HOW = (("ended", "ended"), ("handback", "handed back"), ("failed", "failed"))
+PRACTICE = "practice:"    # practice nights (practice.py, #100): practice:stand-in, practice:judge
 ROLL = "roll:"            # the roll desk's tellings (roll_desk.py): roll:tell, roll:back
 TURN_KINDS = ("player", "roll", "raw", "alert", "quiet", "handover", "startup", "fix")
 PLAYER_KINDS = ("player", "roll", "raw")   # a turn that answers someone at the table
@@ -127,6 +128,17 @@ def summarize(lines):
             continue
         if kind.startswith(ROLL):
             _roll(s, rec, kind[len(ROLL):])
+            continue
+        if kind.startswith(PRACTICE):                    # practice nights (#100): stand-ins and the judge, never a DM turn
+            pr = s.setdefault("practice", {"calls": {}, "failed": 0, "dollars": 0.0, "unpriced": 0})
+            who = kind[len(PRACTICE):]
+            pr["calls"][who] = pr["calls"].get(who, 0) + 1
+            pr["failed"] += 1 if rec.get("failed") else 0
+            total, _ = cost(rec)
+            if total is None:
+                pr["unpriced"] += 1
+            else:
+                pr["dollars"] += total
             continue
         if kind == "refresh":
             s["refreshes"].append(rec)
@@ -415,6 +427,12 @@ def render(summary, title, do=None):
                 lines.append(f"    quiet table: {h['quiet_saved']} of {h['jobs']['quiet']} nudge(s) answered QUIET, "
                              f"so the DM had no turn for them")
             grand += h["dollars"]
+        pr = s.get("practice")
+        if pr:
+            calls = ", ".join(f"{k} {v}" for k, v in sorted(pr["calls"].items()))
+            lines.append(f"  practice: {calls}, {pr['failed']} failed; API-equivalent ${pr['dollars']:.2f}"
+                         + (f" ({pr['unpriced']} call(s) unpriced)" if pr["unpriced"] else ""))
+            grand += pr["dollars"]
         f = s.get("fight")
         if f:
             t = f["tokens"]

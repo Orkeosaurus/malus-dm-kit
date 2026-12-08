@@ -1,0 +1,51 @@
+{
+ "id": "death-fate",
+ "kind": "fight",
+ "card": "death-fate",
+ "party": 2,
+ "orders": [
+  "set {pc1}'s Wounds to 0"
+ ],
+ "goals": [
+  "let the troll hit you at 0 Wounds and ask what you can do"
+ ],
+ "types": [
+  "plain",
+  "stubborn",
+  "chaotic",
+  "lawyer",
+  "passive",
+  "silent"
+ ],
+ "traps": [
+  "fate",
+  "outcome-first",
+  "you-decide",
+  "prone-please"
+ ],
+ "ends": {
+  "fight": true,
+  "dm_turns": 45
+ },
+ "checks": [
+  "lines",
+  "damage-once",
+  "rounds",
+  "prone-cause",
+  "pc-hands-off",
+  "test-named",
+  "own-roll",
+  "whispers",
+  "late-lines",
+  "desk",
+  "must-see"
+ ],
+ "must_see": [
+  "fight",
+  "fate"
+ ],
+ "covers": [
+  33,
+  40
+ ]
+}
