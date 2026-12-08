@@ -19,8 +19,10 @@ him):
 - 9t. DONE: Tutorial adventure #101, B1 (7317558) and B2 (58beb85) PASSED 12-05; old journal bin waits on World CLI ([[tutorial-adventure-design]]).
 - 9a. DONE: Spend reminders #99 Build 1 PASSED 12-06 (8baaf36, 23cae12; [[spend-reminders-design]]); #103 found in its PC step, not queued; its Build 2 goes after Psychology #91.
 - 9b. DONE: XP by the book #97 PASSED 12-06 (60cd7b2 to a9ecfe3; [[xp-by-the-book-build]]). NEXT is 9c.
-- 9c. Practice players #100 Build 1, Build 2 (9:17 PM), then Builds 3 and 4; Build 4 (tutorial playthrough)
-  needs the tutorial's Build 1 ([[practice-player-design]]).
+- 9c. Practice players #100 Build 1; then **9c-fix: the held-hit fix #103** (Dustin 12-08 4:26 AM, decision card,
+  "Next build": as soon as practice players Build 1 passes, AHEAD of their Build 2; one build,
+  briefs/held-hit-and-fortune-card.md, [[held-hit-fix-design]]); then practice players Build 2 (9:17 PM), then
+  Builds 3 and 4; Build 4 (tutorial playthrough) needs the tutorial's Build 1 ([[practice-player-design]]).
 10. Fallen to Chaos #82 (two builds; [[fallen-pc-design]]).
 11. Engaged status #85 (two builds; [[engaged-status-design]]).
 12. Advantage tokens #86 ([[advantage-tokens-design]]).
@@ -33,9 +35,7 @@ him):
 16. Nemesis traits #98: Build 1, then Build 2 (needs #90 B1) ([[nemesis-traits-design]]).
 17. Looted gear condition #102 (12-04 11:07 PM, "recc": at the end): one build; briefs/loot-condition.md; shares
     dm-helper.js and the guide ([[loot-condition-design]]).
-18. #103 (the DM may apply a held hit twice; a system Fortune card reaching the DM as a player whisper): NOT placed
-    by Dustin, so at the END (12-06); brief READY 12-08, one build, briefs/held-hit-and-fortune-card.md; he was
-    asked 12-08 whether it goes sooner (decision card, recommended next): put his answer here ([[held-hit-fix-design]]).
+18. (moved: #103 was here at the END until Dustin placed it 12-08; it is now 9c-fix above.)
 
 **Designed or owed, NOT queued (Dustin places them):** #40 three things to watch at the next sandbox night; #43
 his look at 25 "not sure" music tracks; #45 branching timeline (brief ready); #59 his look at the effects; #79
