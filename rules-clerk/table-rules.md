@@ -5,11 +5,46 @@ A table rule (marked "table rule") is Dustin's own ruling and overrides the book
 makes a new ruling at the table, the DM adds it here with the date. The rules clerk gets a copy
 automatically.
 
-## Optional rules (book rules this table switched on or off, Dustin, 2026-11-15)
+## Optional rules (book rules this table switched on or off, Dustin, 2026-11-15, 2026-11-27 and 2026-11-28)
 - ON: Winds of Magic Channelling, Overcasting and Malignant Influences (Winds of Magic casting
   rules replace the Core ones; the Winds of Magic miscast tables are used).
 - ON: Up in Arms critical hits, Bleeding and Shields (the Up in Arms critical tables are used).
 - OFF: Group Advantage. Advantage stays with each character (Core rules).
+- ON (Dustin, 2026-11-28): Criticals and Fumbles on every Test (Core p. 152, "Options: Criticals &
+  Fumbles"). Outside an attack too, a test that succeeds on a double (11, 22, 33 ... 88) is a
+  Critical, an Astounding Success whatever its SL, and a test that fails on a double
+  (or a 99 or 100) is a Fumble, an Astounding Failure whatever its SL. Foundry's roll card says so.
+  In a fight an attack's double still works as Core pp. 159-160 say (a Critical Wound or the Oops!
+  table). The SL still decides an Opposed Test and counts toward an Extended Test.
+- ON (Dustin, 2026-11-27): Deathblow (Core p. 160). A character who kills a melee opponent in a
+  single blow may move into the space it held and attack another opponent, if one is there; they
+  may keep doing this as many times as their Weapon Skill Bonus, and never attack the same
+  character twice in one Turn; a Deathblow attack that does not kill ends them for that Turn.
+  "A single blow" (table rule, Dustin, 2026-11-27: "if a character kills a creature in one hit it
+  counts as a deathblow"): one hit takes a foe who had all its Wounds to 0 Wounds (fallen, out of
+  the fight) or dead. A Swarm's successful strike (p. 342) and a strike by a creature larger than
+  its target (Size, p. 341) activate it without a kill. A player character takes the extra attack
+  only if its player says so.
+- ON (Dustin, 2026-11-27): Shooting into Melee (Core p. 162). A ranged attack at a target Engaged
+  in melee with someone else takes -20. If the -20 is what made it fail (it would have hit
+  without it), it hits one of the target's Engaged opponents instead, picked at random. A shooter
+  who does not care whom they hit may shoot into the group instead (Shooting into a Group, Core
+  p. 162): no -20, but +20 for 3-6 targets, +40 for 7-12, +60 for 13 or more, the one it hits
+  picked at random among them, and a hit only that bonus made succeeds with +0 SL.
+
+- ON (Dustin, 2026-11-28): Heroic Death (GM Screen booklet p. 9). Those who saw a character die
+  well gain +20 to Psychology Tests in a like situation.
+- ON (Dustin, 2026-11-28): Ruinous Motivations (GM Screen booklet p. 14). When a character follows
+  their Motivation in a way that seems to serve the Ruinous Powers, the DM may offer, in a whisper,
+  an extra Resolve point for a Corruption point. Always the player's choice; nothing changes without
+  their yes.
+- OFF (Dustin, 2026-11-28): Transitional Status (GM Screen booklet p. 15).
+- Potion spoilage (Winds of Magic; Dustin, 2026-11-28): only for a potion brewed in play by the
+  Winds of Magic brewing rules. The brewer, the brewing SL and the season are noted on the potion
+  when it is made; the DM rolls for spoilage in secret when it is drunk. A potion bought or found
+  works as written.
+- Mutations (Dustin, 2026-11-28): a player character mutates on the Core tables. The Enemy in
+  Shadows expanded tables are only for mutant NPCs the DM makes.
 
 ## How we play
 - Open dice and full lethality (Dustin, 2026-11-12): real rules, real critical wounds, Fate as
@@ -26,6 +61,21 @@ automatically.
   says so (0 Wounds, a Critical Wound, a fall's damage, a spell, talent or trait), never from
   the DM's own ruling: the rulebook's rules are used as written.
 - Fortune points return to equal Fate at the start of each session (Core rule).
+- Ambitions (Core p. 41; Dustin, 2026-11-28): asked after each session. A short-term Ambition
+  achieved is 50 XP, a long-term one 500 XP; a party Ambition gives that to each member. A Dwarf
+  who keeps Grudges instead (Dwarf book): 25 XP a Grudge satisfied, 50 a Blood Grudge; one new Grudge
+  may be added at the end of each session for free, and each more that session costs 1 Fortune at the
+  next session's start (never more than the character has Fortune).
+- XP (Core p. 264; Dustin, 2026-12-04): the DM proposes each night's XP, with a reason for each award,
+  and Dustin approves it before it goes on the sheet; then the DM tells the table. The Dwarf sheet's
+  own "Restitution" button adds XP by itself: let the DM propose a settled Grudge instead.
+- Cost of living (Core pp. 51, 289; Dustin, 2026-11-28, by hand): each week of game time spent in a
+  settlement, keeping up appearances costs about half your Status in coin a day; the player pays
+  from the sheet. Not paying loses 1 Standing a week (down to Brass 0), gained back at 1 a week once
+  paying. Not while travelling or in the wild.
+- Small scenery (Dustin, 2026-11-28): a player may ask whether a small thing is there and be asked
+  to say why it is (GM Screen booklet p. 3). Never anything a book or the map fixes, no person, no
+  way out, no treasure.
 - Fewer rolls (Dustin, 2026-11-17): a test is rolled only when failing would matter and the
   outcome is in doubt; the stakes are said before the roll, and a failed test is not simply
   retried. This does NOT limit Fortune: spending a Fortune point to reroll (Core p. 171) works
@@ -36,3 +86,26 @@ automatically.
   the employer rolls Leadership, one step harder for each further missed payday. Pass: the
   hireling stays and grumbles. Fail: they leave. Fail by -4 SL or worse (or they are a thief or
   con artist): they leave and take valuables with them.
+- Reading (Dustin's design answers of 2026-11-20, built 2026-11-26): a character reads a written
+  paper only with the Read/Write talent, and only in a language they speak (Core p. 142: "You are
+  one of the rare literate individuals in the Old World. You are assumed to be able to read and
+  write (if appropriate) all of the Languages you can speak."). Every character speaks the common
+  tongue (Reikspiel) and their native tongue (Core p. 124). Someone who cannot read a paper may
+  have it read to them by someone who can.
+- Seeing at night (Dustin's house ruling, 2026-11-27; the Core says nothing of sight without Night
+  Vision): under moon or stars, anyone without Night Vision, of any species, sees as far as the land
+  allows, but dimly, with the book's darkness costs (Perception and Stealth by how dark; close combat
+  in darkness -20, shooting -30, Core p. 161). Night Vision (Core p. 141) sees clearly out to 20
+  yards a level and stretches every light 20 yards a level further. Total darkness (underground, a
+  sealed room, no moon or stars) needs a light for everyone.
+- Food and water (Dustin's answers of 2026-11-27, built 2026-12-04; Core p. 181 for the tests and
+  their penalties): away from anywhere that sells food, a day runs dawn to dawn and one day's food
+  comes off each sheet. Water is free from streams and wells unless the DM says it is scarce; then
+  each drinks half a gallon a day (a table rule: the book's gallon is a ship's crew's, kept for a
+  crew), so a full waterskin (1 gallon, Core p. 301) lasts two days, double in Hot or Sweltering
+  weather. The first test against thirst or hunger is Challenging (+0), then 10 harder each test,
+  never past Very Hard (-30) (a reading: the book says only "cumulative -10"); thirst and hunger
+  keep separate counts. A first failed test gives the small penalty, every later one -10 to every
+  characteristic (it does not deepen) and 1d10 Wounds less Toughness Bonus, armour ignored, at least
+  1. The tests stop when they eat and drink again; the penalties lift after one full day of food and
+  water (a table rule).

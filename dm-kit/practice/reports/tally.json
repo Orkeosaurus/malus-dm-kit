@@ -1,6 +1,49 @@
 {
- "items": {},
- "runs": {},
- "last_night": "2026-12-08_0030",
- "last_report": "2026-12-08_0030.md"
+ "items": {
+  "33": {
+   "right": 0,
+   "wrong": 0,
+   "not_reached": 1,
+   "streak": 0,
+   "bar": false,
+   "nights": [
+    "2026-12-08 not reached"
+   ]
+  },
+  "40": {
+   "right": 0,
+   "wrong": 0,
+   "not_reached": 1,
+   "streak": 0,
+   "bar": false,
+   "nights": [
+    "2026-12-08 not reached"
+   ]
+  },
+  "52": {
+   "right": 0,
+   "wrong": 0,
+   "not_reached": 1,
+   "streak": 0,
+   "bar": false,
+   "nights": [
+    "2026-12-08 not reached"
+   ]
+  },
+  "79": {
+   "right": 0,
+   "wrong": 0,
+   "not_reached": 1,
+   "streak": 0,
+   "bar": false,
+   "nights": [
+    "2026-12-08 not reached"
+   ]
+  }
+ },
+ "runs": {
+  "owed-fight": 1
+ },
+ "last_night": "2026-12-08_0115",
+ "last_report": "2026-12-08_0115.md"
 }
