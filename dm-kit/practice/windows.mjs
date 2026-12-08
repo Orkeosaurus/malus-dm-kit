@@ -154,6 +154,7 @@ async function sceneFn(id) {
 }
 
 // ---------- the night ----------
+let nextPort = 0;
 const night = { begun: false, before: null, windows: new Map(), seats: [], muted: false, why: null };
 const stopped = { why: null };
 
@@ -236,21 +237,28 @@ async function openWindow(login, i, secret) {
     if (page) { w.page = page; return w; }
     shut(w);
   }
-  const port = FIRST_PORT + i;
+  const port = FIRST_PORT + (nextPort++ % 40);
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), "malus-practice-"));
   const child = spawn(EDGE, ["--headless=new", `--remote-debugging-port=${port}`, `--user-data-dir=${dir}`, "--mute-audio",
     "--window-size=1280,900", "--no-first-run", "--no-default-browser-check", `${FOUNDRY}/join`], { stdio: "ignore" });
   const w = { login: login.name, id: login.id, port, dir, child, page: null };
   night.windows.set(login.name, w);
+  try { return await logIn(w, login, secret); }
+  catch (e) { shut(w); await sleep(2000); throw e; }
+}
+
+async function logIn(w, login, secret) {
+  const port = w.port;
   const join = await pageAt(port, `${FOUNDRY}/join`);
   if (!join) throw new Error(`${login.name}'s window has no join page`);
   await sleep(1500);
   const pw = secret.password ?? secret.logins?.[login.name] ?? "";
   const joined = await evaluate(join, `(async () => {
     const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
-    for (let i = 0; i < 30 && !document.querySelector("select[name=userid]"); i++) await sleep(500);
-    const s = document.querySelector("select[name=userid]");
-    if (!s) return "no join form";
+    const sel = () => document.querySelector("select[name=userid]") ?? document.querySelector("select");
+    for (let i = 0; i < 40 && !sel(); i++) await sleep(500);
+    const s = sel();
+    if (!s) return "no join form at " + location.pathname + ": " + (document.body?.innerText ?? "").replace(/\s+/g, " ").slice(0, 160);
     const o = [...s.options].find((o) => o.value === ${J(login.id)});
     if (!o) return "not on the join form";
     if (o.disabled) return "already logged in";

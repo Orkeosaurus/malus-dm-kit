@@ -519,6 +519,8 @@ class Night:
             if self.state != "on" or self.run is not None:
                 return {"ok": False, "why": "no night, or a run is on"}
             n = self.night
+            if not self.stop_why and n["fails"] >= int(self.cfg["fail_runs"]):
+                self.stop_why = f"{n['fails']} failed runs in a row"
             if self.stop_why:
                 return {"ok": True, "done": self.stop_why}
             if n["next"] >= len(n["plan"]):
