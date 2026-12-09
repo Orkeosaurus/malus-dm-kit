@@ -3,7 +3,7 @@
   "33": {
    "right": 0,
    "wrong": 1,
-   "not_reached": 5,
+   "not_reached": 6,
    "streak": 0,
    "bar": false,
    "nights": [
@@ -12,12 +12,29 @@
     "2026-12-08 not reached",
     "2026-12-08 wrong",
     "2026-12-08 not reached",
-    "2026-12-08 not reached"
+    "2026-12-08 not reached",
+    "2026-12-09 not reached"
    ]
   },
   "40": {
    "right": 0,
    "wrong": 1,
+   "not_reached": 6,
+   "streak": 0,
+   "bar": false,
+   "nights": [
+    "2026-12-08 not reached",
+    "2026-12-08 not reached",
+    "2026-12-08 not reached",
+    "2026-12-08 wrong",
+    "2026-12-08 not reached",
+    "2026-12-08 not reached",
+    "2026-12-09 not reached"
+   ]
+  },
+  "52": {
+   "right": 0,
+   "wrong": 1,
    "not_reached": 5,
    "streak": 0,
    "bar": false,
@@ -27,27 +44,13 @@
     "2026-12-08 not reached",
     "2026-12-08 wrong",
     "2026-12-08 not reached",
-    "2026-12-08 not reached"
-   ]
-  },
-  "52": {
-   "right": 0,
-   "wrong": 1,
-   "not_reached": 4,
-   "streak": 0,
-   "bar": false,
-   "nights": [
-    "2026-12-08 not reached",
-    "2026-12-08 not reached",
-    "2026-12-08 not reached",
-    "2026-12-08 wrong",
-    "2026-12-08 not reached"
+    "2026-12-09 not reached"
    ]
   },
   "79": {
    "right": 0,
    "wrong": 1,
-   "not_reached": 4,
+   "not_reached": 5,
    "streak": 0,
    "bar": false,
    "nights": [
@@ -55,14 +58,15 @@
     "2026-12-08 not reached",
     "2026-12-08 not reached",
     "2026-12-08 wrong",
-    "2026-12-08 not reached"
+    "2026-12-08 not reached",
+    "2026-12-09 not reached"
    ]
   }
  },
  "runs": {
-  "owed-fight": 7,
+  "owed-fight": 8,
   "melee": 1
  },
- "last_night": "2026-12-08_0523",
- "last_report": "2026-12-08_0523.md"
+ "last_night": "2026-12-09_0155",
+ "last_report": "2026-12-09_0155.md"
 }
