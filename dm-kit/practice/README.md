@@ -9,7 +9,7 @@ players, issue #100; brief `project-files/briefs/practice-players.md`). Build 1:
 - **Stops:** the cap of DM turns, 07:00 by the PC's clock, any real login joining, three failed runs in a row, the
   button. The table, the sound, the sandbox and the logins are put back each time.
 - **Stand-ins** are Haiku, each on its own practice login (Bo, Ansel, Mara; made once by
-  `tools/practice-logins.mjs`; the password lives only in `%LOCALAPPDATA%\MalusPractice\logins.json`). A stand-in is
+  `tools/practice-logins.mjs`; the password lives only in `%USERPROFILE%\MalusPractice\logins.json` (not AppData: the Claude app keeps its own copy of AppData)). A stand-in is
   told its PC, its player type (`types/`), one or two traps to try (`traps.json`) and the run's goals; it sees only
   what its own window shows and answers one action at a time (`HEAD.md`, `panel/stand_in.py`). The DM is never told.
 - **Scenarios** (`scenarios/`): one test card line each, roles `{pc1}` and `{pc2}` for names, what must be seen, which

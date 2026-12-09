@@ -8,7 +8,7 @@
 // changes (docs/agents/world-change.md lists actors, items, journals, scenes, folders, ownership), and the password
 // must be set through Foundry so it is stored hashed.
 // The names come from dm-kit/panel/practice-config.json "logins". One random password for all three is written only to
-// %LOCALAPPDATA%\MalusPractice\logins.json, outside the clone; it is never printed. An existing file keeps its
+// %USERPROFILE%\MalusPractice\logins.json, outside the clone and AppData; it is never printed. An existing file keeps its
 // password (a login made before keeps working). It deletes nothing.
 import fs from "node:fs";
 import os from "node:os";
@@ -22,8 +22,24 @@ const { findGamePage, evaluate } = await import(pathToFileURL(path.resolve("tool
 const CHECK = process.argv.includes("--check");
 const cfg = JSON.parse(fs.readFileSync(path.resolve("dm-kit/panel/practice-config.json"), "utf8"));
 const NAMES = cfg.logins;
-const DIR = path.join(process.env.LOCALAPPDATA ?? path.join(os.homedir(), "AppData", "Local"), "MalusPractice");
-const FILE = path.join(DIR, "logins.json");
+// The logins file lives in %USERPROFILE%\MalusPractice, not under AppData: the Claude desktop app is a packaged app,
+// and Windows hands its processes a private copy of AppData, so a file made from inside the app is unseen by a bridge
+// started outside it (PC step pass 6). Older copies are still found: the plain AppData one, then the app's own.
+const LOGINS_HOME = path.join(os.homedir(), "MalusPractice", "logins.json");
+function loginsFile() {
+  const local = process.env.LOCALAPPDATA ?? path.join(os.homedir(), "AppData", "Local");
+  const seen = [LOGINS_HOME, path.join(local, "MalusPractice", "logins.json")];
+  try { for (const p of fs.readdirSync(path.join(local, "Packages")).filter((d) => /^Claude_/i.test(d)))
+    seen.push(path.join(local, "Packages", p, "LocalCache", "Local", "MalusPractice", "logins.json")); } catch {}
+  return seen.find((f) => fs.existsSync(f)) ?? LOGINS_HOME;
+}
+const FILE = LOGINS_HOME, DIR = path.dirname(FILE);
+// A copy found only in an older place is copied here once, so every bridge sees it; the password stays the same.
+const OLD = loginsFile();
+if (OLD !== FILE && !fs.existsSync(FILE)) {
+  fs.mkdirSync(DIR, { recursive: true }); fs.copyFileSync(OLD, FILE);
+  console.log(`INFO the logins file was copied from ${OLD} to ${FILE} (outside AppData, seen by every process)`);
+}
 let fails = 0;
 const say = (ok, what, got) => { if (!ok) fails++; console.log(`${ok ? "PASS" : "FAIL"} ${what}${!ok && got !== undefined ? `\n     got: ${JSON.stringify(got)}` : ""}`); };
 

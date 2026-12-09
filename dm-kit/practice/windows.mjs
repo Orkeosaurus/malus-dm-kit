@@ -15,7 +15,7 @@
 // shut, the table back on its scene, the campaign PCs compared, the sound back, the report.
 //
 // Self-contained on purpose: dm-kit is a link to the live folder on the PC, so nothing here imports from tools\.
-// The practice logins' password is read from %LOCALAPPDATA%\MalusPractice\logins.json (made by
+// The practice logins' password is read from %USERPROFILE%\MalusPractice\logins.json (made by
 // tools\practice-logins.mjs) and never printed.
 import fs from "node:fs";
 import os from "node:os";
@@ -31,7 +31,18 @@ const CLAUDE_PORT = 9333;
 const FIRST_PORT = 9351;
 const EDGE = "C:\\Program Files (x86)\\Microsoft\\Edge\\Application\\msedge.exe";
 const BUILD = "practice 2026-12-08b";              // practice-engine.js BUILD: the hidden login must run this
-const LOGINS = path.join(process.env.LOCALAPPDATA ?? os.homedir(), "MalusPractice", "logins.json");
+// The logins file lives in %USERPROFILE%\MalusPractice, not under AppData: the Claude desktop app is a packaged app,
+// and Windows hands its processes a private copy of AppData, so a file made from inside the app is unseen by a bridge
+// started outside it (PC step pass 6). Older copies are still found: the plain AppData one, then the app's own.
+const LOGINS_HOME = path.join(os.homedir(), "MalusPractice", "logins.json");
+function loginsFile() {
+  const local = process.env.LOCALAPPDATA ?? path.join(os.homedir(), "AppData", "Local");
+  const seen = [LOGINS_HOME, path.join(local, "MalusPractice", "logins.json")];
+  try { for (const p of fs.readdirSync(path.join(local, "Packages")).filter((d) => /^Claude_/i.test(d)))
+    seen.push(path.join(local, "Packages", p, "LocalCache", "Local", "MalusPractice", "logins.json")); } catch {}
+  return seen.find((f) => fs.existsSync(f)) ?? LOGINS_HOME;
+}
+const LOGINS = loginsFile();
 const POLL_MS = 2500, TICK_MS = 5000, IDLE_S = 120;
 
 const argv = process.argv.slice(2);

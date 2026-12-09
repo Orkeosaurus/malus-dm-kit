@@ -32,7 +32,18 @@ const PLAYER = "Dustin (Player)";
 const PLAYER_PORT = 9349;
 const LOGS = path.resolve("dm-kit/panel/logs");
 const USAGE = path.join(LOGS, "usage.jsonl");
-const LOGINS = path.join(process.env.LOCALAPPDATA ?? os.homedir(), "MalusPractice", "logins.json");
+// The logins file lives in %USERPROFILE%\MalusPractice, not under AppData: the Claude desktop app is a packaged app,
+// and Windows hands its processes a private copy of AppData, so a file made from inside the app is unseen by a bridge
+// started outside it (PC step pass 6). Older copies are still found: the plain AppData one, then the app's own.
+const LOGINS_HOME = path.join(os.homedir(), "MalusPractice", "logins.json");
+function loginsFile() {
+  const local = process.env.LOCALAPPDATA ?? path.join(os.homedir(), "AppData", "Local");
+  const seen = [LOGINS_HOME, path.join(local, "MalusPractice", "logins.json")];
+  try { for (const p of fs.readdirSync(path.join(local, "Packages")).filter((d) => /^Claude_/i.test(d)))
+    seen.push(path.join(local, "Packages", p, "LocalCache", "Local", "MalusPractice", "logins.json")); } catch {}
+  return seen.find((f) => fs.existsSync(f)) ?? LOGINS_HOME;
+}
+const LOGINS = loginsFile();
 const cfg = JSON.parse(fs.readFileSync(path.resolve("dm-kit/panel/practice-config.json"), "utf8"));
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 let fails = 0;
