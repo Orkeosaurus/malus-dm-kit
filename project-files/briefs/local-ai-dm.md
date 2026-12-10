@@ -3,7 +3,8 @@
 Status: Builds 1 to 5 READY TO BUILD. Build 6 is decided in outline and GATED (see "Build 6"); it gets
 its own short design round when its two gates pass. Dustin answered "recc" to round 1 (2026-12-10,
 4:51 AM ET, six questions), to round 2 and to the Build 6 offer (4:59 AM ET, read as all of them and
-told to him), so every recommended answer below is his decision: do not re-ask.
+told to him), and to the candidates card (5:09 AM ET), so every recommended answer below is his
+decision: do not re-ask. Nothing is open.
 Spec issue: #104 (opened 2026-12-10 ET).
 Thread: "Design a local AI DM" (design, Fable, 2026-12-10).
 Asked by Dustin 2026-12-10: "design a plan for the local ai dm", "with the new ram in mind", "like we
@@ -136,9 +137,8 @@ Round 1 (Dustin, 2026-12-10, 4:51 AM ET, "recc"). Do not re-ask.
    checked first, never C:; the losers are deleted afterwards): gpt-oss-120b, Qwen 3.5 122B-A10B and
    one 30B-class model (Qwen 3.6 35B-A3B). The trial runs real DM jobs from his logs and scores speed
    and mistakes (Rule Zero breaks, invented rules). The best is kept, as in the Gemma trial.
-   **A change to the candidates was recommended to him after the research (2026-12-10, about 5:15 AM
-   ET; see "What others found"): his answer is recorded under "The candidates" in Build 1.** Until
-   he answers, the three above stand.
+   **Changed by him after the research (5:09 AM ET): four candidates, one at a time. The list is
+   under "The candidates" in Build 1.**
 6. **A memory test comes first.** One RAM stick is said to sit in a slot with broken latches (from
    Dustin's other chat, not verified). He starts the test (Start menu, "Windows Memory Diagnostic",
    restart now); the build reads its result before any long model run.
@@ -250,13 +250,13 @@ On the PC, in a Remote Control session, with Foundry open and nobody in the game
    come from secondary pages; if a candidate has a newer release of the same family and size, take
    that and say so in the results. Download to the drive with more room.
 
-   **The candidates.** Asked on a decision card 2026-12-10, about 5:15 AM ET; NOT ANSWERED YET
-   (this paragraph is replaced when he answers; until then build to decision 5 as he gave it, plus
-   the grim-content check). Recommended: four, downloaded and tried one at a time so the disk never
-   holds much more than 110 GB: two 30B-class (Gemma 4 26B-A4B, about 16 GB; Qwen 3.6 35B-A3B, about
-   19 GB) and two 120B-class (Qwen 3.5 122B-A10B, 65 to 81 GB; gpt-oss-120b, 63 GB). gpt-oss takes
-   the grim-content check first; if it fails, Mistral Small 4 119B (about 67 GB) takes its place.
-   The other two options on the card: the three of decision 5; or the two 30B-class only.
+   **The candidates (Dustin, 2026-12-10, 5:09 AM ET, "recc" to the card's first option; replaces
+   the list in decision 5).** Four, downloaded and tried one at a time, so the disk never holds much
+   more than 110 GB: two 30B-class (Gemma 4 26B-A4B, about 16 GB; Qwen 3.6 35B-A3B, about 19 GB) and
+   two 120B-class (Qwen 3.5 122B-A10B, 65 to 81 GB; gpt-oss-120b, 63 GB). gpt-oss takes the
+   grim-content check first; if it fails, it is deleted and Mistral Small 4 119B (about 67 GB) takes
+   its place. Start with the two 30B-class models: they are the likely table models and the quick
+   downloads.
 4. Build the trial set from the PC's own logs (it stays on the PC, in `panel\logs\local-trial\`):
    - **Speed:** load time, RAM, card memory, reading and writing speed, with the game window open and
      on the processor alone; the frame rate of the hidden Claude window's map while the model writes
