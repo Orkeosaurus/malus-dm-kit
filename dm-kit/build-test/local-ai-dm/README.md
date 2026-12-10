@@ -38,7 +38,7 @@ running, Dustin not playing a game on the PC, no music.
    - `trial.py run <id> --only helpers,notes,rules,pressure`
    - `trial.py run <id> --only replay` (hours for a 120B-class model: run it in the background and check
      `panel\logs\local-trial\<id>\replay.json` grow; it carries on where it stopped if run again).
-   - Report `panel\logs\local-trial\<id>\summary.json`. Keep the model until the cloud thread says which are losers.
+   - Report `panel\logs\local-trial\<id>\summary.json`. The cloud thread says which model to delete before the next big fetch.
 6. `trial.py blind <best id> --who <Dustin's login names>`: `blind-pairs.md` goes to the cloud thread (it posts it to
    Dustin); `blind-key.json` stays on the PC and its contents go to the cloud thread only.
 7. `trial.py results --fast <name> --deep <name>`: send `trial-results.md` to the cloud thread, which commits it as
@@ -47,3 +47,7 @@ running, Dustin not playing a game on the PC, no music.
 Not replayed: the table hand's questions (its prompts are not logged, only short answers); the rules check covers its
 look-ups. The search in the rules check is a plain word search over every book (Build 2 builds the real library), so
 its results also count how often the right page was not among the six pages found.
+
+`run` refuses until the memory test is clean. `fetch` refuses past about 110 GB of trial models on disk at once
+(`--over` only on Dustin's word): delete a loser before fetching the next 120B-class model. A grader call that fails
+counts as "not graded", never as passed; run the same command again and it grades what is left.

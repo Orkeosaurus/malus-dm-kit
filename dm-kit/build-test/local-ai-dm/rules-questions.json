@@ -11,7 +11,7 @@
    "kind": "find",
    "page": "Core p. 169",
    "question": "What does the Stunned Condition do, and how is it removed?",
-   "key": "No Action on your turn, half movement, can still defend in opposed tests (not with Language (Magick)); -10 to all Tests; melee attackers gain +1 Advantage before rolling; at the end of each Round a Challenging (+0) Endurance Test removes one Stunned, plus one per SL."
+   "key": "No Action (half movement, may still defend), -10 to all Tests; a Challenging (+0) Endurance Test at the end of each Round removes one, plus one per SL."
   },
   {
    "kind": "find",
@@ -41,7 +41,7 @@
    "kind": "find",
    "page": "Core p. 168",
    "question": "What does the Bleeding Condition do each Round?",
-   "key": "Lose 1 Wound at the end of every Round ignoring modifiers; -10 to resist Festering Wounds, Minor Infection or Blood Rot; at 0 Wounds fall Unconscious and at the end of each Round have a 10% chance of dying per Bleeding Condition."
+   "key": "Lose 1 Wound at the end of every Round; at 0 Wounds fall Unconscious, then a 10% chance of death per Bleeding Condition each Round."
   },
   {
    "kind": "find",

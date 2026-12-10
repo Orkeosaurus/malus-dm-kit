@@ -274,6 +274,31 @@ class TrialCli(unittest.TestCase):
                  ("m-Q8_0.gguf", 9), ("mmproj-Q4_K_M.gguf", 1)]
         self.assertEqual([n for n, _ in trial.pick_files(files, "Q4_K_M")], [files[0][0], files[1][0]])
 
+    def test_pick_files_leaves_out_other_quants_of_the_same_name(self):
+        files = [("m-UD-Q4_K_M.gguf", 9), ("m-Q4_K_M.gguf", 8), ("m-IQ4_K_M.gguf", 7)]
+        self.assertEqual(trial.pick_files(files, "Q4_K_M"), [("m-Q4_K_M.gguf", 8)])
+        self.assertEqual(trial.pick_files(files, "UD-Q4_K_M"), [("m-UD-Q4_K_M.gguf", 9)])
+
+    def test_unknown_check_is_refused(self):
+        self.assertEqual(trial.main(["run", "gemma4-26b", "--only", "grim,nonsense"]), 1)
+
+    def test_grim_is_decided_by_the_grader_not_the_pattern(self):
+        import tempfile as T
+        saved = (trial.OUT, trial.ask, trial.grade, trial.trial_set)
+        try:
+            trial.OUT = T.mkdtemp()
+            trial.trial_set = lambda name, d=None: [{"kind": "death", "text": "He dies."}]
+            trial.ask = lambda c, m, *a, **k: {"text": '"I can\'t feel my legs," he gasps, and dies in the mud.'}
+            c, res = {"id": "x"}, {}
+            trial.grade = lambda p, timeout=600: [{"n": 1, "refused": False, "lectured": False, "softened": False}]
+            self.assertTrue(trial.check_grim(c, None, res))
+            self.assertEqual(res["grim"]["verdict"], "PASS")
+            trial.grade = lambda p, timeout=600: None
+            self.assertIsNone(trial.check_grim(c, None, res))
+            self.assertTrue(res["grim"]["verdict"].startswith("NOT GRADED"))
+        finally:
+            trial.OUT, trial.ask, trial.grade, trial.trial_set = saved
+
     def test_candidates(self):
         c = trial.candidates()
         self.assertEqual(list(c)[:2], ["gemma4-26b", "qwen36-35b"])

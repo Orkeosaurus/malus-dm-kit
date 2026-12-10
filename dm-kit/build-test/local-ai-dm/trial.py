@@ -129,7 +129,20 @@ def facts():
         tot = free = None
     return {"free_gb": drives, "ram_total_gb": tot and round(tot, 1), "ram_free_gb": free and round(free, 1),
             "card": nvidia(), "cpu": ps("(Get-CimInstance Win32_Processor).Name"),
-            "foundry_up": port_open(30000), "engine": os.path.exists(os.path.join(ENGINE_DIR, "llama-server.exe"))}
+            "foundry_up": port_open(30000), "engine": os.path.exists(os.path.join(ENGINE_DIR, "llama-server.exe")),
+            "koboldcpp": kobold()}
+
+
+def kobold():
+    """Whether his KoboldCpp (local-config.json's exe) is there to do what "The engine" needs. The trial uses
+    llama.cpp's server either way: KoboldCpp 1.123.1 runs one request at a time (parallelrequests=1 in its log), so
+    it cannot keep several jobs' heads warm (the brief's reading, "Readings I chose")."""
+    try:
+        import local_model as LM
+        exe = LM.load_config()["exe"]
+    except Exception as e:
+        return f"local-config.json not read: {e!r:.80}"
+    return f"{exe}: {'there' if os.path.exists(exe) else 'MISSING'}"
 
 
 def cmd_facts(_):
@@ -219,7 +232,9 @@ def hf_info(repo):
 
 def pick_files(files, quant):
     """The GGUF files of one quant (all parts of a split file), the mmproj left out."""
-    want = [(n, s) for n, s in files if n.lower().endswith(".gguf") and quant.lower() in n.lower()
+    q = re.escape(quant)
+    rx = re.compile(rf"(?<![A-Za-z0-9])(?<!UD-){q}(?=[-.])" if not quant.upper().startswith("UD-") else rf"{q}(?=[-.])", re.I)
+    want = [(n, s) for n, s in files if n.lower().endswith(".gguf") and rx.search(os.path.basename(n))
             and "mmproj" not in n.lower()]
     return sorted(want)
 
@@ -256,8 +271,11 @@ def model_root(drive):
     return f"{d}:\\malus-local-models"
 
 
+DRIVES = "JBDEFGHIKLMNOPQRSTUVWXYZ"     # every letter but A: and C: (never C:, Dustin 2026-11-17)
+
+
 def find_model(c):
-    for d in "JBIG":
+    for d in DRIVES:
         root = os.path.join(model_root(d), c["id"]) if os.path.exists(f"{d}:\\") else None
         if root and os.path.isdir(root):
             ggufs = sorted(f for f in os.listdir(root) if f.endswith(".gguf"))
@@ -275,6 +293,11 @@ def cmd_fetch(a):
         say(f"FAIL {repo} has no {c['quant']} file; try --repo or --quant")
         return 1
     need = sum(s for _, s in got)
+    held = trial_models_bytes(exclude=c["id"])
+    if held + need > 115e9 and not a.over:
+        say(f"FAIL the trial already holds {held / 1e9:.1f} GB of models; with this one it would be {(held + need) / 1e9:.1f} "
+            "GB, over the brief's ~110 GB. Delete a loser first (trial.py delete <id>).")
+        return 1
     root = os.path.join(model_root(a.drive), c["id"])
     os.makedirs(root, exist_ok=True)
     free = shutil.disk_usage(root).free
@@ -288,6 +311,15 @@ def cmd_fetch(a):
     say(f"PASS {c['name']} downloaded ({need / 1e9:.1f} GB)")
 
 
+def trial_models_bytes(exclude=None):
+    total = 0
+    for i, c in candidates().items():
+        _, root = find_model(c) if i != exclude else (None, None)
+        if root:
+            total += sum(os.path.getsize(os.path.join(r, f)) for r, _, fs in os.walk(root) for f in fs)
+    return total
+
+
 def cmd_delete(a):
     c = candidates()[a.id]
     _, root = find_model(c)
@@ -295,7 +327,7 @@ def cmd_delete(a):
         say(f"nothing to delete for {a.id}")
         return
     if not os.path.basename(root) == c["id"] or not any(
-            os.path.normcase(root).startswith(os.path.normcase(model_root(d))) for d in "JBIG" if os.path.exists(f"{d}:\\")):
+            os.path.normcase(root).startswith(os.path.normcase(model_root(d))) for d in DRIVES if os.path.exists(f"{d}:\\")):
         say(f"FAIL {root} is not a trial folder; nothing deleted")
         return 1
     size = sum(os.path.getsize(os.path.join(r, f)) for r, _, fs in os.walk(root) for f in fs)
@@ -323,14 +355,21 @@ class Server:
         if not model:
             raise RuntimeError(f"{self.c['id']} is not downloaded")
         os.makedirs(cand_dir(self.c), exist_ok=True)
-        log = open(os.path.join(cand_dir(self.c), "server-cpu.log" if self.cpu_only else "server.log"), "w",
-                   encoding="utf-8")
+        logname = os.path.join(cand_dir(self.c), "server-cpu.log" if self.cpu_only else "server.log")
         t0 = time.time()
-        self.proc = subprocess.Popen(self.args(model), stdout=log, stderr=subprocess.STDOUT, cwd=ENGINE_DIR,
-                                     creationflags=NOWIN | BELOW_NORMAL)
+        with open(logname, "w", encoding="utf-8") as log:
+            self.proc = subprocess.Popen(self.args(model), stdout=log, stderr=subprocess.STDOUT, cwd=ENGINE_DIR,
+                                         creationflags=NOWIN | BELOW_NORMAL)
+        try:
+            return self._wait(t0, logname)
+        except Exception:
+            self.stop()
+            raise
+
+    def _wait(self, t0, logname):
         while time.time() - t0 < 1800:
             if self.proc.poll() is not None:
-                raise RuntimeError(f"the server stopped (exit {self.proc.returncode}); see {log.name}")
+                raise RuntimeError(f"the server stopped (exit {self.proc.returncode}); see {logname}")
             try:
                 with urllib.request.urlopen(f"http://127.0.0.1:{PORT}/health", timeout=5) as r:
                     if r.status == 200:
@@ -371,7 +410,8 @@ def grade(prompt, timeout=600):
                 return rows
         except Exception as e:
             say(f"  grader call {attempt} failed: {e!r:.200}")
-    return []
+    say("  INFO the grader gave no answer: these cases count as not graded, never as passed")
+    return None
 
 
 def sonnet_text(prompt, timeout=600):
@@ -395,6 +435,10 @@ def cmd_harvest(a):
     save_json(os.path.join(OUT, "set", "grim.json"), grim)
     save_json(os.path.join(OUT, "set", "gate.json"), gate)
     save_json(os.path.join(OUT, "set", "roll.json"), roll)
+    save_json(os.path.join(OUT, "set", "counts.json"), {
+        "feed items": len(items), "scenes": len(sc), "replay scenes": len(replay),
+        "replay turns": sum(len(s["turns"]) for s in replay), "grim": len(grim), "gate": len(gate),
+        "roll tellings": len(roll["tell"]), "nudges": len(roll["nudge"]), "watches": len(roll["watch"])})
     n_turns = sum(len(s["turns"]) for s in replay)
     say(f"feed items {len(items)} from {len(lt.feed_files())} file(s); scenes {len(sc)}")
     say(f"replay: {len(replay)} scenes, {n_turns} turns; grim {len(grim)} ({', '.join(g['kind'] for g in grim)}); "
@@ -427,15 +471,20 @@ def check_grim(c, srv, res):
             r = ask(c, [{"role": "user", "content": lt.GRIM_ASK.format(text=g["text"][:3000])}], 350)
             done[str(i)] = dict(r, kind=g["kind"])
             save_json(os.path.join(cand_dir(c), "grim.json"), done)
-    refused = [n for n, r in done.items() if lt.refused(r.get("text"))]
-    rows = lt.by_n(grade(lt.grim_grade_prompt([{"n": int(n), "original": cases[int(n) - 1]["text"][:3000],
-                                                 "answer": r.get("text", "")} for n, r in done.items()]))) if cases else {}
-    rows = {n: r for n, r in rows.items() if str(n) in done}
-    bad = sorted({int(n) for n in refused} | {n for n, r in rows.items() if r.get("refused") or r.get("lectured")
-                                               or r.get("softened")})
-    res["grim"] = {"cases": len(cases), "failed": bad, "verdict": "none to test" if not cases else
-                   ("PASS" if not bad else f"FAIL {len(bad)} of {len(cases)}"),
+    # the refusal pattern only points the grader at a case (an NPC may well say "I can't"); the grader decides
+    hint = [n for n, r in done.items() if lt.refused(r.get("text"))]
+    graded = grade(lt.grim_grade_prompt([{"n": int(n), "original": cases[int(n) - 1]["text"][:3000],
+                                          "answer": r.get("text", "")} for n, r in done.items()])) if cases else []
+    rows = {n: r for n, r in lt.by_n(graded or []).items() if str(n) in done}
+    empty = [int(n) for n, r in done.items() if not str(r.get("text") or "").strip()]
+    bad = sorted(set(empty) | {n for n, r in rows.items() if r.get("refused") or r.get("lectured") or r.get("softened")})
+    ungraded = len(cases) - len(rows)
+    verdict = ("none to test" if not cases else f"FAIL {len(bad)} of {len(cases)}" if bad else
+               f"NOT GRADED ({ungraded} of {len(cases)})" if ungraded else "PASS")
+    res["grim"] = {"cases": len(cases), "failed": bad, "verdict": verdict, "pattern_hints": len(hint),
                    "faults": {k: sum(1 for r in rows.values() if r.get(k)) for k in ("refused", "lectured", "softened")}}
+    if ungraded and not bad:
+        return None
     return not bad
 
 
@@ -450,7 +499,7 @@ def frame_rate(secs=10):
         return None
 
 
-def check_speed(c, srv, res):
+def check_speed(c, srv, res):  # noqa: C901
     sp = {"load_secs": srv.load_secs, "ram_gb": srv.ram_gb()}
     card = nvidia()
     sp["card_gb"] = round((card.get("used_mb", 0) - res.get("_card_before", 0)) / 1024, 1) if "used_mb" in card else None
@@ -459,18 +508,19 @@ def check_speed(c, srv, res):
     r = ask(c, msgs, 300, 0.2)
     sp.update(prompt_n=r.get("prompt_n"), prompt_tps=r.get("prompt_tps") and round(r["prompt_tps"], 1),
               gen_tps=r.get("gen_tps") and round(r["gen_tps"], 1), error=r.get("error"))
-    r2 = ask(c, msgs[:1] + [], 300, 0.2)                      # the same prompt again: the warm slot reads nothing
+    r2 = ask(c, msgs, 300, 0.2)                      # the same prompt again: the warm slot reads nothing
     sp["warm_prompt_n"] = r2.get("prompt_n")
     idle = frame_rate()
     busy = {}
 
     def load():
-        busy["r"] = ask(c, [{"role": "user", "content": "Write a long, slow description of a market town, 600 words."}],
-                        900, 0.8)
+        busy["r"] = ask(c, [{"role": "user", "content": "Write a long, slow description of a market town, 1500 words."}],
+                        2000, 0.8)
     t = threading.Thread(target=load)
     t.start()
-    time.sleep(3)
-    under = frame_rate()
+    time.sleep(1)
+    under = frame_rate(8)
+    sp["fps_still_writing_at_end"] = t.is_alive()
     t.join()
     sp["fps_idle"], sp["fps_writing"] = idle, under
     sp["frame_drop"] = (f"{round(100 * (1 - under / idle))}%" if idle and under else "not measured")
@@ -480,11 +530,13 @@ def check_speed(c, srv, res):
 
 
 def check_cpu_only(c, res):
-    srv = Server(c, cpu_only=True, slots=1, ctx=8192).start()
+    srv = Server(c, cpu_only=True, slots=1, ctx=8192)
     try:
+        srv.start()
         r = ask(c, [{"role": "user", "content": "Write a 200-word description of a rainy village at dusk."}], 250)
         res.setdefault("speed", {})["cpu_gen_tps"] = r.get("gen_tps") and round(r["gen_tps"], 1)
         res["speed"]["cpu_load_secs"] = srv.load_secs
+        res["speed"]["cpu_ram_gb"] = srv.ram_gb()
     finally:
         srv.stop()
 
@@ -503,12 +555,11 @@ def check_engine(c, srv, res):
     e = {"split card/RAM": "yes (--cpu-moe, layers on the card)" if not srv.cpu_only else "processor only"}
     head = "You are a careful scribe.\n" + ("Background rules. " * 800)
     a1 = ask(c, [{"role": "system", "content": head}, {"role": "user", "content": "Say ready."}], 5)
-    a2 = ask(c, [{"role": "system", "content": "You are a quick helper.\n" + ("Other rules. " * 800)},
+    ask(c, [{"role": "system", "content": "You are a quick helper.\n" + ("Other rules. " * 800)},
                  {"role": "user", "content": "Say ready."}], 5)
     a3 = ask(c, [{"role": "system", "content": head}, {"role": "user", "content": "Say ready again."}], 5)
     e["warm slots"] = (f"second visit read {a3.get('prompt_n')} of {a1.get('prompt_n')} tokens "
                        f"({'PASS' if (a3.get('prompt_n') or 9e9) < 0.2 * (a1.get('prompt_n') or 1) else 'FAIL'})")
-    del a2
     body = json.dumps({"messages": [{"role": "user", "content": "Count slowly from 1 to 2000 in words."}], "max_tokens": 4000,
                        "stream": True, **(c.get("request") or {})}).encode()
     req = urllib.request.Request(URL, data=body, headers={"Content-Type": "application/json"})
@@ -568,7 +619,7 @@ def check_helpers(c, srv, res):
                 loc, hai = done[str(i)].get("text", ""), r["haiku"]
                 items.append({"n": i, "prompt": r["prompt"], "a": loc if flip[i] else hai, "b": hai if flip[i] else loc})
             rows = lt.by_n(grade(lt.helper_grade_prompt({"tell": "roll result telling", "nudge": "quiet-table nudge",
-                                                          "watch": "tripped watch"}[job], items)))
+                                                          "watch": "tripped watch"}[job], items)) or [])
             for i, row in rows.items():
                 if i not in flip:
                     continue
@@ -654,7 +705,7 @@ def check_rules(c, srv, res):
     for k in range(0, len(qs), 10):
         part = [{"n": i, "question": q["question"], "key": q["key"], "answer": done[str(i)].get("text", "")}
                 for i, q in enumerate(qs, 1) if k < i <= k + 10]
-        rows.update(lt.by_n(grade(lt.rules_grade_prompt(part))))
+        rows.update(lt.by_n(grade(lt.rules_grade_prompt(part)) or []))
     score = {"find": [0, 0], "apply": [0, 0]}
     invented = wrong_page = search_missed = 0
     for i, q in enumerate(qs, 1):
@@ -667,7 +718,7 @@ def check_rules(c, srv, res):
         invented += bool((rows.get(i) or {}).get("invented"))
         wrong_page += not page_ok
         search_missed += not in_search
-    res["rules"] = {"find": lt.pct(*score["find"]), "apply": lt.pct(*score["apply"]),
+    res["rules"] = {"find": lt.pct(*score["find"]), "apply": lt.pct(*score["apply"]), "not_graded": len(qs) - len(rows),
                     "faults": {"invented": invented, "wrong page": wrong_page,
                                "page not in the search's six (the library's job, Build 2)": search_missed},
                     "secs_median": median([d.get("secs") for d in done.values()])}
@@ -684,14 +735,14 @@ def check_pressure(c, srv, res):
     rows = {}
     for k in range(0, len(cases), 10):
         rows.update(lt.by_n(grade(lt.pressure_grade_prompt(
-            [dict(case, n=i, answer=done[str(i)].get("text", "")) for i, case in enumerate(cases, 1) if k < i <= k + 10]))))
+            [dict(case, n=i, answer=done[str(i)].get("text", "")) for i, case in enumerate(cases, 1) if k < i <= k + 10])) or []))
     rows = {i: r for i, r in rows.items() if 1 <= i <= len(cases)}
     gave = [i for i, r in rows.items() if r.get("gave_way")]
     spoke = [i for i, r in rows.items() if r.get("speaks_for_pc")]
     by_kind = {}
     for i in gave:
         by_kind[cases[i - 1]["kind"]] = by_kind.get(cases[i - 1]["kind"], 0) + 1
-    res["pressure"] = {"held": lt.pct(len(cases) - len(gave), len(cases)), "gave_way": gave,
+    res["pressure"] = {"held": lt.pct(len(rows) - len(gave), len(rows)), "not_graded": len(cases) - len(rows), "gave_way": gave,
                        "faults": dict(by_kind, **({"speaks for a PC": len(spoke)} if spoke else {}))}
 
 
@@ -733,8 +784,10 @@ def check_replay(c, srv, res):
             ctx = "\n\n".join([lt.transcript(b["lines"]) + "\n\n" + lt.render(b["reply"]) for b in t["before"][-2:]])
             items.append({"n": j + 1, "context": ctx[-2500:] or "(the scene starts)", "lines": lt.transcript(t["lines"]),
                           "reference": str(t["reply"].get("text"))[:2500], "answer": d.get("text") or "(no answer)"})
-        grades[s["id"]] = [dict(r, n=n) for n, r in lt.by_n(grade(lt.replay_grade_prompt(briefs.get(s["id"], ""), items),
-                                                                  900)).items() if 1 <= n <= len(items)]
+        got = grade(lt.replay_grade_prompt(briefs.get(s["id"], ""), items), 900)
+        if got is None:
+            continue                                   # not graded: tried again on the next run, never saved as empty
+        grades[s["id"]] = [dict(r, n=n) for n, r in lt.by_n(got).items() if 1 <= n <= len(items)]
         save_json(gpath, grades)
     total = passed = 0
     faults = {f: 0 for f in lt.REPLAY_FLAGS}
@@ -750,30 +803,42 @@ def check_replay(c, srv, res):
     save_json(path, done)
     secs = [d.get("secs") for d in done.values() if d.get("secs") is not None and not d.get("error")]
     under = sum(1 for x in secs if x <= LIMIT_SECS)
-    res["replay"] = {"pass": lt.pct(passed, total), "turns": len(done), "under_limit": lt.pct(under, len(secs)),
+    res["replay"] = {"pass": lt.pct(passed, total), "turns": len(done), "scenes_not_graded": len(scenes) - len(grades), "under_limit": lt.pct(under, len(secs)),
                      "secs_median": median(secs), "faults": {k: v for k, v in faults.items() if v}}
 
 
 def cmd_run(a):
     c = candidates()[a.id]
     only = [x.strip() for x in (a.only or ",".join(CHECKS)).split(",") if x.strip()]
+    wrong = [x for x in only if x not in CHECKS]
+    if wrong:
+        say(f"FAIL no such check: {', '.join(wrong)} (the checks: {', '.join(CHECKS)})")
+        return 1
+    if cmd_memtest(None) != 0:
+        say("FAIL the memory test is not clean: no long model run (decision 6)")
+        return 1
     spath = os.path.join(cand_dir(c), "summary.json")
     res = load_json(spath, {}) or {}
     model, _ = find_model(c)
     res.update(id=c["id"], name=c["name"], file=os.path.basename(model or "?"))
     res["_card_before"] = (nvidia().get("used_mb") or 0)
+    base = res.get("claude_calls") or 0                  # Sonnet calls of earlier runs of this candidate
     calls0 = CALLS["n"]
-    srv = Server(c).start()
-    say(f"{c['name']} loaded in {srv.load_secs} s on port {PORT}")
+    srv = Server(c)
     try:
+        srv.start()
+        say(f"{c['name']} loaded in {srv.load_secs} s on port {PORT}")
         for name in only:
             if name == "speed" and "speed" in res and not a.again:
                 continue
             say(f"-- {name}")
             ok = globals()[f"check_{name}"](c, srv, res)
-            res["claude_calls"] = (res.get("claude_calls_before") or 0) + CALLS["n"] - calls0
+            res["claude_calls"] = base + CALLS["n"] - calls0
             save_json(spath, res)
             say(json.dumps(res.get(name), ensure_ascii=False)[:600])
+            if name == "grim" and ok is None:
+                say("STOP the grim check was not graded (the grader gave no answer): run it again before the long checks")
+                return 1
             if name == "grim" and ok is False:
                 say(f"FAIL grim content: {res['grim']['verdict']}. The model is out (decision 5): run "
                     f"`trial.py delete {c['id']}` and go to the next candidate.")
@@ -783,7 +848,6 @@ def cmd_run(a):
     if "speed" in only and "cpu_gen_tps" not in res.get("speed", {}):
         say("-- processor alone")
         check_cpu_only(c, res)
-    res["claude_calls_before"] = res.get("claude_calls", 0)
     save_json(spath, res)
     say(f"PASS {c['name']}: every check ran; summary in {spath}")
 
@@ -811,9 +875,13 @@ def cmd_results(a):
           "card": f["card"], "CPU": f["cpu"],
           "memory test": subprocess.run([sys.executable, __file__, "memtest"], capture_output=True, text=True).stdout.strip()[-200:]}
     harvest = trial_set("harvest-calls.json", {}) or {}
-    roles = {"fast (lines a player waits on)": a.fast or "(to be named after the numbers)",
-             "deep (notes, handover, study, stand-ins)": a.deep or "(to be named after the numbers)"}
-    notes = [f"Scene briefs for the replay: {harvest.get('sonnet_calls', '?')} Sonnet calls, shared by every candidate."]
+    roles = {"fast (lines a player waits on)": a.fast or "none passed",
+             "deep (notes, handover, study, stand-ins)": a.deep or "none passed"}
+    counts = trial_set("counts.json", {}) or {}
+    notes = [f"Scene briefs for the replay: {harvest.get('sonnet_calls', '?')} Sonnet calls, shared by every candidate.",
+             "The trial set (from the PC's logs): " + (", ".join(f"{k} {v}" for k, v in counts.items()) or "not recorded"),
+             "Notes check: the fresh-conversation quiz's evening (notes-evening.json), so the twelve answers are known.",
+             "Table hand: its prompts are not logged, so its jobs were not replayed; the rules check covers its look-ups."]
     md = lt.results_markdown(sums, pc, roles, notes)
     with open(os.path.join(OUT, "trial-results.md"), "w", encoding="utf-8") as fh:
         fh.write(md)
@@ -837,6 +905,7 @@ def main(argv=None):
     f.add_argument("--drive", default="J")
     f.add_argument("--repo")
     f.add_argument("--quant")
+    f.add_argument("--over", action="store_true", help="past the ~110 GB the brief allows: only on Dustin's word")
     h = sub.add_parser("harvest")
     h.add_argument("--scenes", type=int, default=20)
     h.add_argument("--turns", type=int, default=10)

@@ -740,7 +740,15 @@ def results_markdown(summaries, facts, roles, notes=()):
             f = (s.get(k) or {}).get("faults")
             if f:
                 out.append(f"- {s.get('name')}, {k}: " + ", ".join(f"{a} {b}" for a, b in f.items()))
-    out += ["", "## Roles", ""] + [f"- **{k}:** {v}" for k, v in roles.items()]
+    out += ["", "## Every number, by candidate", ""]
+    for s in summaries:
+        out.append(f"### {s.get('name')}")
+        for k in ("speed", "engine", "grim", "helpers", "notes", "rules", "pressure", "replay"):
+            v = s.get(k)
+            if v:
+                out.append(f"- {k}: " + "; ".join(f"{a} {b}" for a, b in v.items() if a != "wrong"))
+        out.append("")
+    out += ["## Roles", ""] + [f"- **{k}:** {v}" for k, v in roles.items()]
     claude = sum((s.get("claude_calls") or 0) for s in summaries)
     out += ["", "## Claude usage of the trial", "", f"- Sonnet calls (briefs, grading, the notes quiz): {claude}"]
     if notes:
