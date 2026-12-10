@@ -7,7 +7,7 @@ metadata:
 
 Thread "Design a local AI DM" (Fable, 2026-12-10). Dustin: "design a plan for the local ai dm", "with the new
 ram in mind", "like we said before itll take some burden off claude". OFFLOAD, not replace: Claude stays the DM.
-Brief `project-files/briefs/local-ai-dm.md` (main 38bbfe9), spec issue #104 (ready-for-agent). Numbers and
+Brief `project-files/briefs/local-ai-dm.md` (main f5ad710), spec issue #104 (ready-for-agent). Numbers and
 research: [[local-dm-offload-facts]].
 
 **DECIDED, "recc" 4:51 and 4:59 AM ET (read as every open question; told him). Don't re-ask:**
@@ -16,7 +16,7 @@ research: [[local-dm-offload-facts]].
 2. The processor is allowed for the BIG model only (lifts "no dont put it on the cpu" for it). Gemma unchanged.
 3. A player waits about 10 s at most on a local line, else Claude as today.
 4. Loads with Start Malus, unloads at idle, never while he plays another game.
-5. A trial on his PC with downloads on G: or J: (never C:), losers deleted. Candidates: see OPEN.
+5. A trial on his PC with downloads on G: or J: (never C:), losers deleted. Candidates: see below.
 6. Memory test first; he starts it (Windows Memory Diagnostic).
 7. Order: trial; library; rolls, nudges, watches; notes + handover note; remaining helpers. Fights stay Claude's.
 8. Local off, busy, slow or unsure = Haiku as today; hand-backs to Sonnet.
@@ -38,10 +38,10 @@ may play practice stand-ins (was Haiku only, 12-04).
 proven; Build 6 a guess of 40 to 55% in total. I corrected two of my own guesses in the thread (the memory
 keeper, and rolls as "a quarter of Sonnet's turns").
 
-**OPEN 2026-12-10 about 5:15 AM ET:** decision card on the trial's candidates after his "do some internet
-research": recc four, one at a time (Gemma 4 26B-A4B, Qwen 3.6 35B-A3B, Qwen 3.5 122B-A10B, gpt-oss-120b with a
-grim-content check first, Mistral Small 4 if it fails); or his three of round 1; or the two 30B only. When he
-answers: replace "The candidates" paragraph in the brief's Build 1, then ask the coordinator for the Build 1
-thread (Opus, medium). Ask him before resolving the thread.
+**CANDIDATES DECIDED 5:09 AM ET ("recc" to the card after his "do some internet research"; replaces the list
+in decision 5):** four, tried one at a time (disk never much over 110 GB): Gemma 4 26B-A4B, Qwen 3.6 35B-A3B,
+Qwen 3.5 122B-A10B, gpt-oss-120b with a grim-content check first, Mistral Small 4 in its place if it fails.
+Nothing is open. Build 1's thread was asked of the coordinator the same minute; it waits on the PC being free
+and on his memory test. Ask him before resolving this thread.
 
 Related: [[local-model-design]], [[local-model-vram]], [[dm-usage]], [[build-queue]]
