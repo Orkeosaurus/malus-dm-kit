@@ -20,7 +20,7 @@
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
-import { spawn } from "node:child_process";
+import { spawn, spawnSync } from "node:child_process";
 import { fileURLToPath } from "node:url";
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));    // dm-kit\practice, whatever the working folder
@@ -252,6 +252,11 @@ async function main() {
   if (!s.macro) return refuse("no Sandbox setup macro in the world");
   if (!s.hub) return refuse("no sandbox hub scene");
   if (s.logins.length < 2) return refuse(`${s.logins.length} practice logins in the world (tools\\practice-logins.mjs makes them)`);
+  if (s.logins.some((l) => l.active)) {                         // a window an earlier night left open: ours to close
+    log(`practice logins still in from before (${s.logins.filter((l) => l.active).map((l) => l.name).join(", ")}): closing stray windows`);
+    await sweepStray();
+    for (let i = 0; i < 10 && s.logins.some((l) => l.active); i++) { await sleep(1500); s = await inClaude(stateFn).catch(() => s); }
+  }
   if (s.logins.some((l) => l.active)) return refuse(`a practice login is in already: ${s.logins.filter((l) => l.active).map((l) => l.name).join(", ")}`);
   const left = await inClaude(ownedFn, []);
   if (left.length) return refuse(`a practice login owns something before the night: ${left.join("; ")}`);
@@ -309,7 +314,7 @@ async function openWindow(login, i, secret) {
     const w = night.windows.get(login.name);
     const page = await pageAt(w.port, `${FOUNDRY}/game`, 3);
     if (page) { w.page = page; return w; }
-    shut(w);
+    await shut(w);
   }
   const port = FIRST_PORT + (nextPort++ % 40);
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), "malus-practice-"));
@@ -320,7 +325,7 @@ async function openWindow(login, i, secret) {
   const w = { login: login.name, id: login.id, port, dir, child, page: null };
   night.windows.set(login.name, w);
   try { return await logIn(w, login, secret); }
-  catch (e) { shut(w); await sleep(2000); throw e; }
+  catch (e) { await shut(w); throw e; }
 }
 
 async function logIn(w, login, secret) {
@@ -359,13 +364,60 @@ async function logIn(w, login, secret) {
   return w;
 }
 
-// A window's throwaway Edge profile goes with it (about 90 MB each: a night's worth once filled the C: drive)
-function shut(w) {
-  try { w.child.kill(); } catch {}
+// A window's throwaway Edge profile goes with it (about 90 MB each: a night's worth once filled the C: drive).
+// Killing the spawned pid is not enough: when the bridge runs inside the Claude app, Windows starts the real Edge
+// outside it and the pid we hold is only a launcher (PC step pass 6: two stand-ins stayed logged in). So: ask the
+// browser itself to close over its debug port, kill any msedge.exe still using the profile, wait for the port to go
+// quiet, then delete the profile before we return.
+async function browserClose(port) {
+  try {
+    const v = await (await fetch(`http://127.0.0.1:${port}/json/version`, { signal: AbortSignal.timeout(3000) })).json();
+    await new Promise((res) => {
+      const ws = new WebSocket(v.webSocketDebuggerUrl);
+      const t = setTimeout(() => { try { ws.close(); } catch {} res(); }, 4000);
+      ws.onopen = () => ws.send(J({ id: 1, method: "Browser.close" }));
+      ws.onmessage = ws.onclose = ws.onerror = () => { clearTimeout(t); res(); };
+    });
+  } catch {}
+}
+async function portQuiet(port, ms = 10000) {
+  for (let t = 0; t < ms; t += 500) {
+    try { await fetch(`http://127.0.0.1:${port}/json/version`, { signal: AbortSignal.timeout(1000) }); } catch { return true; }
+    await sleep(500);
+  }
+  return false;
+}
+// every msedge.exe whose command line holds `needle` (a profile folder), stopped; Windows only
+function killEdgeWith(needle) {
+  if (process.platform !== "win32") return;
+  const q = needle.replace(/'/g, "''");
+  spawnSync("powershell", ["-NoProfile", "-Command",
+    `Get-CimInstance Win32_Process -Filter "Name='msedge.exe'" | Where-Object { $_.CommandLine -like '*${q}*' } | ` +
+    `ForEach-Object { Stop-Process -Id $_.ProcessId -Force -ErrorAction SilentlyContinue }`], { stdio: "ignore", timeout: 30000 });
+}
+async function removeDir(dir) {
+  for (let i = 0; i < 10; i++) {
+    try { fs.rmSync(dir, { recursive: true, force: true }); if (!fs.existsSync(dir)) return true; } catch {}
+    await sleep(1000);
+  }
+  log(`the profile ${dir} could not be deleted`);
+  return false;
+}
+async function shut(w) {
   night.windows.delete(w.login);
-  const dir = w.dir;
-  const gone = () => { try { fs.rmSync(dir, { recursive: true, force: true }); return true; } catch { return false; } };
-  setTimeout(() => { if (!gone()) setTimeout(gone, 10000); }, 3000);
+  await browserClose(w.port);
+  try { w.child.kill(); } catch {}
+  if (!(await portQuiet(w.port, 8000))) { killEdgeWith(w.dir); await portQuiet(w.port, 8000); }
+  else killEdgeWith(w.dir);                                     // a child process may outlive the browser's own close
+  await removeDir(w.dir);
+}
+// what an earlier night left behind: any Edge on a practice profile, and the profiles themselves
+async function sweepStray() {
+  killEdgeWith("malus-practice-");
+  let n = 0;
+  for (const d of fs.readdirSync(os.tmpdir()).filter((x) => x.startsWith("malus-practice-")))
+    if (await removeDir(path.join(os.tmpdir(), d))) n++;
+  return n;
 }
 
 const inWindow = (w, expr, ms = 30000) => evaluate(w.page, expr, ms);
@@ -481,7 +533,7 @@ async function playRun(rs, byName, secret) {
 // ---------- the night's end ----------
 async function finish() {
   log(`clean-up (${stopped.why ?? night.why ?? "the plan ran out"})`);
-  for (const w of [...night.windows.values()]) shut(w);
+  for (const w of [...night.windows.values()]) await shut(w);
   const r = await step("sandbox reset", resetFn);
   if (r) log(`sandbox: ${r}`);
   await step("Foundry Tube", tubeFn);
@@ -519,6 +571,7 @@ async function cleanup() {
   const s = await step("the state", stateFn);
   if (!s) { log("FAIL the hidden Claude login does not answer"); process.exitCode = 1; return; }
   if (s.present.length) { log(`FAIL someone is in the game: ${s.present.join(", ")}`); process.exitCode = 1; return; }
+  log(`stray practice windows closed, ${await sweepStray()} old profile(s) deleted`);
   log(`sandbox: ${await step("sandbox reset", resetFn)}`);
   log(`Foundry Tube: ${await step("Foundry Tube", tubeFn)}`);
   const bad = await step("seats", seatFn, s.logins.map((l) => ({ user: l.id, copy: null })));
