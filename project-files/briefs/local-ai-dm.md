@@ -4,7 +4,7 @@ Status: Builds 1 to 5 READY TO BUILD. Build 6 is decided in outline and GATED (s
 its own short design round when its two gates pass. Dustin answered "recc" to round 1 (2026-12-10,
 4:51 AM ET, six questions), to round 2 and to the Build 6 offer (4:59 AM ET, read as all of them and
 told to him), so every recommended answer below is his decision: do not re-ask.
-Spec issue: see the line at the end of this file.
+Spec issue: #104 (opened 2026-12-10 ET).
 Thread: "Design a local AI DM" (design, Fable, 2026-12-10).
 Asked by Dustin 2026-12-10: "design a plan for the local ai dm", "with the new ram in mind", "like we
 said before itll take some burden off claude", then "will you teach it the rules", "it needs to read
@@ -443,4 +443,4 @@ and this section becomes its own brief. The outline he agreed to:
 - Claude Code against a local server (not used here; the DM's 95,000-token start is too slow to read
   locally): https://docs.ollama.com/integrations/claude-code
 
-Spec issue: (added when opened)
+Spec issue: #104, https://github.com/Orkeosaurus/malus-dm-kit/issues/104
