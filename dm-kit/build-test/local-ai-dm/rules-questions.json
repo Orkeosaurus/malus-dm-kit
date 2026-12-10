@@ -1,0 +1,245 @@
+{
+ "note": "Forty rules questions for the local AI DM trial (#104 Build 1): 20 that only need the page found and quoted, 20 that need the rule applied; half from the less-used books (Up in Arms, Winds of Magic, the errata, the Death on the Reik Companion, Tribes and Tribulations). Each gives the page as the trial's splitter cites it (lt.split_book over the DM's books folder; Foundry module texts by journal page). Keys are short paraphrases, never book text. Checked against the cloud copy of the library 2026-12-10.",
+ "questions": [
+  {
+   "kind": "find",
+   "page": "Core p. 153",
+   "question": "What modifiers do the Hard and Very Hard difficulties give?",
+   "key": "Hard -20, Very Hard -30."
+  },
+  {
+   "kind": "find",
+   "page": "Core p. 169",
+   "question": "What does the Stunned Condition do, and how is it removed?",
+   "key": "No Action on your turn, half movement, can still defend in opposed tests (not with Language (Magick)); -10 to all Tests; melee attackers gain +1 Advantage before rolling; at the end of each Round a Challenging (+0) Endurance Test removes one Stunned, plus one per SL."
+  },
+  {
+   "kind": "find",
+   "page": "Core p. 169",
+   "question": "What penalty does the Fatigued Condition give?",
+   "key": "-10 to all Tests."
+  },
+  {
+   "kind": "find",
+   "page": "Core p. 171",
+   "question": "When do Fortune points come back, and up to how many?",
+   "key": "All Fortune points come back at the start of every gaming session, up to the character's current Fate."
+  },
+  {
+   "kind": "find",
+   "page": "Core p. 166",
+   "question": "How much damage does a fall do, and what reduces it?",
+   "key": "1d10 Damage plus 3 per yard fallen, reduced by Toughness Bonus but not by Armour Points."
+  },
+  {
+   "kind": "find",
+   "page": "Core p. 162",
+   "question": "What bonus does outnumbering give in melee?",
+   "key": "+20 to hit when outnumbering 2 to 1, +40 at 3 to 1; outnumbered opponents also lose 1 Advantage at the end of every Round."
+  },
+  {
+   "kind": "find",
+   "page": "Core p. 168",
+   "question": "What does the Bleeding Condition do each Round?",
+   "key": "Lose 1 Wound at the end of every Round ignoring modifiers; -10 to resist Festering Wounds, Minor Infection or Blood Rot; at 0 Wounds fall Unconscious and at the end of each Round have a 10% chance of dying per Bleeding Condition."
+  },
+  {
+   "kind": "find",
+   "page": "Core p. 164",
+   "question": "How much does each point of Advantage add?",
+   "key": "+10 to any appropriate combat Test or Psychology Test per Advantage."
+  },
+  {
+   "kind": "find",
+   "page": "Core p. 166",
+   "question": "How far can a character leap without a Test, and what Test is needed to go farther?",
+   "key": "Their Movement in feet with no Test; farther is an Average (+20) Athletics Test with a run-up of at least Movement in yards, Challenging (+0) without; each SL adds a foot, +0 SL adds 6 inches."
+  },
+  {
+   "kind": "find",
+   "page": "Core p. 155",
+   "question": "How does Assistance work: who rolls and what bonus do helpers give?",
+   "key": "With the GM's permission; the character with the best chance to succeed rolls; each assisting character gives +10."
+  },
+  {
+   "kind": "apply",
+   "page": "Core p. 153",
+   "question": "A character with 45 in a Skill takes a Hard test and rolls 22. Does it pass, and with what SL?",
+   "key": "Hard is -20, so the target is 25; 22 passes with +0 SL (2 minus 2)."
+  },
+  {
+   "kind": "apply",
+   "page": "Core p. 153",
+   "question": "In an Opposed Test both sides fail: one scores -1 SL, the other -3 SL. Who wins?",
+   "key": "The side with -1 SL: the highest SL wins, even when both fail."
+  },
+  {
+   "kind": "apply",
+   "page": "Core p. 153",
+   "question": "In an Opposed Test both sides score +1 SL. One tested a Skill of 40, the other 35. Who wins?",
+   "key": "The one with 40: on equal SL the higher tested Skill or Characteristic wins."
+  },
+  {
+   "kind": "apply",
+   "page": "Core p. 166",
+   "question": "A character with Toughness Bonus 3 wearing 2 Armour Points falls 4 yards and the d10 shows 6. How many Wounds do they lose?",
+   "key": "15: 6 + 12 (3 x 4 yards) = 18, minus Toughness Bonus 3; armour does not count."
+  },
+  {
+   "kind": "apply",
+   "page": "Core p. 166",
+   "question": "A character with Movement 4 has a run-up and wants to leap a 6-foot gap. What Test, and what SL does she need?",
+   "key": "An Average (+20) Athletics Test (she has a run-up); 4 feet is free and each SL adds a foot, so she needs +2 SL."
+  },
+  {
+   "kind": "apply",
+   "page": "Core p. 159",
+   "question": "An attacker with a weapon doing SB+4 (Strength Bonus 3) wins the opposed test by 2 SL and hits a location with 1 Armour Point on a target with Toughness Bonus 3. How many Wounds does the target lose?",
+   "key": "5: Damage = weapon damage 7 + 2 SL = 9; minus Toughness Bonus 3 and 1 Armour Point = 5."
+  },
+  {
+   "kind": "apply",
+   "page": "Core p. 168",
+   "question": "An Unconscious character at 0 Wounds has 3 Bleeding Conditions. What is their chance of dying at the end of the Round?",
+   "key": "30% (they die on 0-30): 10% per Bleeding Condition."
+  },
+  {
+   "kind": "apply",
+   "page": "Core p. 155",
+   "question": "Two characters help a third with a lock. What bonus does the test get, and who rolls?",
+   "key": "+20 (+10 per helper); the character with the best chance to succeed rolls."
+  },
+  {
+   "kind": "apply",
+   "page": "Core p. 162",
+   "question": "Three bandits attack one defender in melee. What bonus do they get to hit?",
+   "key": "+40 (outnumbering 3 to 1)."
+  },
+  {
+   "kind": "apply",
+   "page": "Core p. 160",
+   "question": "Deathblow is in use. A fighter with Weapon Skill 47 kills a foe in one melee blow. What may they do, and how many times at most?",
+   "key": "Step into the fallen foe's space and attack another opponent; up to their Weapon Skill Bonus (4) times, never attacking the same character twice in the Turn."
+  },
+  {
+   "kind": "find",
+   "page": "Up in Arms p. 133",
+   "question": "Under Up in Arms' Group Advantage rules, how much Advantage does a successful Assess give?",
+   "key": "+2 Advantage; +3 if the Test succeeds by 6 SL or more."
+  },
+  {
+   "kind": "find",
+   "page": "Up in Arms p. 89",
+   "question": "What does the Slash (X) weapon quality do?",
+   "key": "On Critical Damage the target also takes a Bleeding Condition; the attacker may spend X Advantage for 1 more Bleeding Condition."
+  },
+  {
+   "kind": "find",
+   "page": "Up in Arms p. 103",
+   "question": "What is the drawback of Aqshy-Infused Powder?",
+   "key": "Any failed Test with an 8 or 9 on either the tens or the units die counts as a Fumble (it wears barrels down faster)."
+  },
+  {
+   "kind": "find",
+   "page": "Winds of Magic: New and Revised Spellcasting Rules",
+   "question": "Under the Winds of Magic rules, what happens when a caster casts a spell from a grimoire?",
+   "key": "They need both hands free to turn the pages, and the spell's CN is doubled; the spell must belong to a Lore they have."
+  },
+  {
+   "kind": "find",
+   "page": "Winds of Magic: New and Revised Spellcasting Rules",
+   "question": "Under the Winds of Magic rules, what happens if a channelling caster is interrupted (takes damage or a Condition)?",
+   "key": "They must pass a Hard (-20) Cool Test; on a failure the channelled SL are lost and they roll on the Minor Miscast Table."
+  },
+  {
+   "kind": "find",
+   "page": "Winds of Magic: New and Revised Spellcasting Rules",
+   "question": "Under the Winds of Magic rules, how does armour affect casting?",
+   "key": "-1 SL to all Casting and Channelling Tests for every Armour Point on the most armoured location; Arcane Magic (Metal) ignores metal armour, (Beasts) leather, Chaos Sorcerers Chaos Armour."
+  },
+  {
+   "kind": "find",
+   "page": "Winds of Magic: New and Revised Spellcasting Rules",
+   "question": "What does Warpstone do for a spellcaster under the Winds of Magic rules?",
+   "key": "Doubles the SL of Casting and Channelling Tests, but counts as a Malignant Influence; 1 gram supplies about 20 CN."
+  },
+  {
+   "kind": "find",
+   "page": "Errata p. 1",
+   "question": "How does the errata change the Magic Resistance talent?",
+   "key": "The SL of any spell affecting you is reduced by 2 per point of the talent; only the highest Magic Resistance in the target area counts."
+  },
+  {
+   "kind": "find",
+   "page": "Errata p. 3",
+   "question": "What does the errata give as Ogres' Wounds?",
+   "key": "W 30."
+  },
+  {
+   "kind": "find",
+   "page": "DotR Companion p. 10",
+   "question": "What does a draught of Agurk do?",
+   "key": "It is a potentially fatal toxin: 2 Poisoned Conditions, resisted with a Difficult (-10) Endurance Test."
+  },
+  {
+   "kind": "apply",
+   "page": "Up in Arms p. 80",
+   "question": "Up in Arms rules: an unconscious character has 3 Bleeding Conditions and rolls 44 at the end of the Round. What happens?",
+   "key": "They live (death only on 0-30), and the double means the wound clots a little: lose 1 Bleeding Condition."
+  },
+  {
+   "kind": "apply",
+   "page": "Up in Arms p. 134",
+   "question": "With Up in Arms' Group Advantage, a character spends 4 Advantage on Additional Effort. What bonus does the Test get?",
+   "key": "+30% (2 Advantage give +10%, each extra Advantage +10% more)."
+  },
+  {
+   "kind": "apply",
+   "page": "Winds of Magic: New and Revised Spellcasting Rules",
+   "question": "Winds of Magic rules: a wizard near a Corrupting Influence rolls a double on a successful Casting Test. Which Miscast Table do they roll on?",
+   "key": "The Major Miscast Table (a Critical Casting would roll Minor; a Malignant Influence makes it Major)."
+  },
+  {
+   "kind": "apply",
+   "page": "Winds of Magic: New and Revised Spellcasting Rules",
+   "question": "Winds of Magic rules: a magic missile with CN 0 is cast with 5 SL, and the caster puts all 5 into Damage. How much extra Damage?",
+   "key": "+4 Damage (the 5 SL row of the Overcast table)."
+  },
+  {
+   "kind": "apply",
+   "page": "Winds of Magic: New and Revised Spellcasting Rules",
+   "question": "Winds of Magic rules: a Bright wizard (Arcane Magic (Fire)) wears 2 Armour Points on the body and 1 on the head. What penalty to Casting Tests?",
+   "key": "-2 SL (the most armoured location has 2 Armour Points)."
+  },
+  {
+   "kind": "apply",
+   "page": "Errata p. 2",
+   "question": "Errata, Shooting into Melee: a ranged test would have succeeded but fails only because of the -20 for an Engaged target. What happens?",
+   "key": "The shot hits one of the target's Engaged opponents instead, chosen at random by the GM."
+  },
+  {
+   "kind": "apply",
+   "page": "Errata p. 2",
+   "question": "Errata: a character spends Resilience and then causes a Critical. What extra does the errata give?",
+   "key": "They may choose the Hit Location struck instead of randomising it."
+  },
+  {
+   "kind": "apply",
+   "page": "DotR Companion p. 12",
+   "question": "A character smeared with Juck makes the Challenging Willpower test with +1 SL. What penalty do they suffer for the next 10 minutes?",
+   "key": "-10 (each SL reduces the -20 penalty by 10; 2 SL would negate it)."
+  },
+  {
+   "kind": "apply",
+   "page": "DotR Companion p. 12",
+   "question": "A wizard takes a third dose of Mage-Leaf today and rolls 2 on the d10. Does it work?",
+   "key": "No: the roll (2) is less than or equal to the doses already taken that day (2), so the dose has no effect."
+  },
+  {
+   "kind": "apply",
+   "page": "Tribes and Tribulations: Introduction: Orc and Goblin Animosity",
+   "question": "Tribes and Tribulations: PCs set a mixed group of Goblins and a Hobgoblin squabbling. The leader tries to stop the violence on the next Round. What test, and with what modifier?",
+   "key": "A Challenging (+0) Leadership Test, at -2 SL because the group includes a Hobgoblin."
+  }
+ ]
+}

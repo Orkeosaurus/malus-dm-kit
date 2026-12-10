@@ -1,0 +1,154 @@
+{
+ "note": "A canned evening for the trial's notes check (#104 Build 1): the twelve facts of the fresh-conversation quiz (dm-kit/build-test/fresh-conversation/quiz.mjs) as a scribe feed. Generic names; 'gm_secret' is what the DM's own records hold (code adds it to the notes, as whispers are).",
+ "pcs": [
+  "Ada",
+  "Brann"
+ ],
+ "feed": [
+  {
+   "t": 1700000060,
+   "kind": "player",
+   "who": "Player A",
+   "text": "Ada and Brann come in out of the rain and take the table by the hearth."
+  },
+  {
+   "t": 1700000120,
+   "kind": "dm",
+   "text": "Rain hammers the shutters of the inn. It is seven in the evening and the taproom smells of wet wool and onions.\n\nMarta Holz, the landlady, wipes her hands on her apron and comes over. {Marta Holz/f} \"Sit, sit. You're dripping on my floor.\"\n\nWhat do you do?"
+  },
+  {
+   "t": 1700000180,
+   "kind": "player",
+   "who": "Player A",
+   "text": "Ada waves Marta over and orders the stew."
+  },
+  {
+   "t": 1700000240,
+   "kind": "dm",
+   "text": "{Marta Holz/f} \"New cook tonight. Henrik Spaet, from Kemperbad. Stew's three brass pennies and worth every one.\"\n\nA bowl lands in front of you, thick with turnip and something that was once a goat."
+  },
+  {
+   "t": 1700000300,
+   "kind": "player",
+   "who": "Player A",
+   "text": "Ada tells Marta she'll clear her tab of 7 shillings by Festag, on her honour, and offers her hand on it."
+  },
+  {
+   "t": 1700000360,
+   "kind": "dm",
+   "text": "Marta looks at the hand a long moment, then shakes it, hard.\n\n{Marta Holz/f} \"Seven shillings. Festag. I've a long memory and a short temper.\""
+  },
+  {
+   "t": 1700000420,
+   "kind": "player",
+   "who": "Player B",
+   "text": "Brann slips out to Udo Brenner's forge in the yard and runs a finger along his anvil."
+  },
+  {
+   "t": 1700000480,
+   "kind": "dm",
+   "text": "The smith looks up from the coals, hammer still in his fist.\n\n{Udo Brenner/m} \"Touch that anvil again, stranger, and I'll snap that bow of yours over my knee.\"\n\nWhat do you do?"
+  },
+  {
+   "t": 1700000540,
+   "kind": "player",
+   "who": "Player A",
+   "text": "Ada asks Wilma Rook about the silver locket on her tray."
+  },
+  {
+   "t": 1700000600,
+   "kind": "dm",
+   "text": "Wilma Rook, the serving girl, closes her fingers over it.\n\n{Wilma Rook/f} \"This? Bought it off a goldsmith in Altdorf. Two shillings, if you're asking.\""
+  },
+  {
+   "t": 1700000660,
+   "kind": "gm_secret",
+   "text": "Wilma lied: she took the locket off a dead man on the high road last week."
+  },
+  {
+   "t": 1700000720,
+   "kind": "player",
+   "who": "Player B",
+   "text": "Brann comes back in from the yard and sits down by Ada."
+  },
+  {
+   "t": 1700000780,
+   "kind": "player",
+   "who": "Player A",
+   "text": "Ada buys the locket from Wilma for 2 shillings and holds it out to Brann."
+  },
+  {
+   "t": 1700000840,
+   "kind": "dm",
+   "text": "The coins vanish into Wilma's apron and the locket is yours, cold and a little dented.\n\nWhat does Brann do?"
+  },
+  {
+   "t": 1700000900,
+   "kind": "player",
+   "who": "Player B",
+   "text": "Brann takes the locket and tucks it inside her jerkin."
+  },
+  {
+   "t": 1700000960,
+   "kind": "whisper_out",
+   "to": [
+    "Ada"
+   ],
+   "text": "Your boot finds something under the table: a small brass key. You pocket it; nobody saw."
+  },
+  {
+   "t": 1700001020,
+   "kind": "dm",
+   "text": "The fire pops. Someone at the bar laughs too loud."
+  },
+  {
+   "t": 1700001080,
+   "kind": "player",
+   "who": "Player A",
+   "text": "Before we set out tomorrow, Ada wants to bank a Gossip test now, asking the travellers about the high road, for when we reach Kettleford."
+  },
+  {
+   "t": 1700001140,
+   "kind": "dm",
+   "text": "Fair. Ask around.\n\n> Test for Ada: Gossip, Average (+20)"
+  },
+  {
+   "t": 1700001200,
+   "kind": "roll",
+   "text": "[Roll made in Foundry] Ada rolled Gossip: 18 against 45, +2 SL, Success."
+  },
+  {
+   "t": 1700001260,
+   "kind": "dm",
+   "text": "> Banked: Ada's Gossip, +2 SL, counts when you reach Kettleford on the high road."
+  },
+  {
+   "t": 1700001320,
+   "kind": "player",
+   "who": "Player B",
+   "text": "Brann asks Marta whether anyone plays Ranald's Fingers here; she'd like a game."
+  },
+  {
+   "t": 1700001380,
+   "kind": "dm",
+   "text": "> (OOC) Ruling: Ranald's Fingers is a Gamble test, Average (+20) for anyone who has played it before.\n\nMarta jerks her chin at a table of drovers in the corner."
+  },
+  {
+   "t": 1700001440,
+   "kind": "player",
+   "who": "Player B",
+   "text": "Brann gets up and goes out to the stable to look in on the horses."
+  },
+  {
+   "t": 1700001500,
+   "kind": "player",
+   "who": "Player A",
+   "text": "Ada stays by the hearth and asks Marta who else has come through tonight."
+  },
+  {
+   "t": 1700001560,
+   "kind": "dm",
+   "text": "{Marta Holz/f} \"Tinkers, drovers, a priest who didn't pay.\"\n\nOut in the stable, Brann, a hooded rider leads a lame horse in out of the rain and stops when he sees you. What do you do?"
+  }
+ ]
+}

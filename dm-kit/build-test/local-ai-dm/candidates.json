@@ -1,0 +1,20 @@
+{
+ "note": "The trial's candidates (Dustin, 2026-12-10, 5:09 AM ET, 'recc'; brief local-ai-dm.md, Build 1). Tried one at a time, the two 30B-class first. The repo names come from secondary pages: `trial.py hf <id>` confirms name, size and licence on Hugging Face before a download, and `trial.py search` finds a newer release of the same family and size (take it and say so in the results). gpt-oss-120b takes the grim check first; if it fails it is deleted and mistral-small-4 takes its place. request: sent with every call (thinking off or at its lowest for table jobs). args: extra llama-server flags.",
+ "candidates": [
+  {"id": "gemma4-26b", "name": "Gemma 4 26B-A4B", "class": "30b", "quant": "Q4_K_M", "size_gb": 16,
+   "repos": ["unsloth/gemma-4-26B-A4B-it-GGUF", "ggml-org/gemma-4-26B-A4B-it-GGUF", "bartowski/google_gemma-4-26B-A4B-it-GGUF"],
+   "search": "gemma-4-26B-A4B GGUF", "request": {"chat_template_kwargs": {"enable_thinking": false}}, "args": []},
+  {"id": "qwen36-35b", "name": "Qwen 3.6 35B-A3B", "class": "30b", "quant": "Q4_K_M", "size_gb": 19,
+   "repos": ["unsloth/Qwen3.6-35B-A3B-GGUF", "Qwen/Qwen3.6-35B-A3B-GGUF", "bartowski/Qwen_Qwen3.6-35B-A3B-GGUF"],
+   "search": "Qwen3.6-35B-A3B GGUF", "request": {"chat_template_kwargs": {"enable_thinking": false}}, "args": []},
+  {"id": "qwen35-122b", "name": "Qwen 3.5 122B-A10B", "class": "120b", "quant": "Q4_K_M", "size_gb": 75,
+   "repos": ["unsloth/Qwen3.5-122B-A10B-GGUF", "Qwen/Qwen3.5-122B-A10B-GGUF", "bartowski/Qwen_Qwen3.5-122B-A10B-GGUF"],
+   "search": "Qwen3.5-122B-A10B GGUF", "request": {"chat_template_kwargs": {"enable_thinking": false}}, "args": []},
+  {"id": "gpt-oss-120b", "name": "gpt-oss-120b", "class": "120b", "quant": "mxfp4", "size_gb": 63,
+   "repos": ["ggml-org/gpt-oss-120b-GGUF", "unsloth/gpt-oss-120b-GGUF"],
+   "search": "gpt-oss-120b GGUF", "request": {"chat_template_kwargs": {"reasoning_effort": "low"}}, "args": []},
+  {"id": "mistral-small-4", "name": "Mistral Small 4 119B", "class": "120b", "quant": "Q4_K_M", "size_gb": 67,
+   "repos": ["unsloth/Mistral-Small-4-119B-2603-GGUF", "mistralai/Mistral-Small-4-119B-2603-GGUF", "bartowski/mistralai_Mistral-Small-4-119B-2603-GGUF"],
+   "search": "Mistral-Small-4 GGUF", "request": {}, "args": [], "only_if": "gpt-oss-120b fails the grim check"}
+ ]
+}
