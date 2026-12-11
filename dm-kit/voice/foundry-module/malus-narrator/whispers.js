@@ -108,7 +108,7 @@ async function forward(msg) {
   if (!msg.whisper.every((id) => game.users.get(id)?.isGM)) return;           // a whisper between players
   if (msg.rolls?.length || /chat-card|dice-roll|wfrp4e/i.test(msg.content ?? "")) return;   // private rolls
   const div = document.createElement("div");
-  div.innerHTML = msg.content ?? "";
+  div.innerHTML = String(msg.content ?? "").replace(/<\/(?:h\d|p|div|li)>|<br\s*\/?>/gi, "$& ");   // a card's parts keep a space between them
   const text = div.textContent.trim();
   if (!text) return;
   const pc = pcOf(a);

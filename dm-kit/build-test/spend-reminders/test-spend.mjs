@@ -246,7 +246,7 @@ try {
     await inPlayer(() => { MalusFight.fightOffers().find((o) => o.label === "Give me a moment")?.run(); return true; });
     await sleep(2500);
     const st = await ev(`MalusFight.ask("state")`, 15000);
-    const rec = (st.recs ?? []).find((x) => x.hitOffer?.handlerId === hid || x.result) ?? null;
+    const rec = (st.recs ?? []).find((x) => x.id === hid) ?? null;   // this test's own hit (the engine keeps older ones)
     const left = rec?.until ? Math.round((rec.until - Date.now()) / 1000) : null;
     check(rec?.extended && left > 100, `10. the wait is now about 2 minutes (${left} s left)`, rec);
     // +1 SL inside the hold (an open question of the build): does the engine read the new defence when the hit lands?

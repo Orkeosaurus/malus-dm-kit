@@ -88,7 +88,11 @@ const was = await inPage(({ id }) => { const s = game.actors.get(id).system.stat
 const setPools = (p) => inPage(async ({ id, p }) => { const a = game.actors.get(id);
   await a.update(Object.fromEntries(Object.entries(p).map(([k, v]) => [`system.status.${k}.value`, v]))); return true; }, { id: C.id, p });
 const woundsNow = () => inPage(({ id }) => game.actors.get(id).system.status.wounds.value, C);
-const fullish = () => setPools({ wounds: Math.max(1, was.max), fortune: 2 });
+const clearConds = () => inPage(async ({ id }) => { const a = game.actors.get(id);
+  for (const k of ["stunned", "prone", "fatigued", "bleeding", "unconscious", "dead", "broken"]) while (a.hasCondition(k)) await a.removeCondition(k, 99);
+  return true; }, C);
+// a fresh start for each check: full Wounds, Fortune 2, no Conditions (a check that ends at 0 Wounds leaves a Critical)
+const fullish = async () => { await clearConds(); await setPools({ wounds: Math.max(1, was.max), fortune: 2 }); await sleep(1500); };
 
 // ---------- the player's window (as ../spend-reminders/test-spend.mjs) ----------
 let child = null, dir = null, P = null;
@@ -296,7 +300,7 @@ try {
   // ---------- 4. the Fortune card: no whisper turn, a digest line; a typed whisper and the Private button still turns ----------
   if (want(4)) {
     await quiet(false);
-    await setPools({ fortune: 2 });
+    await fullish();
     await post("/digest", { mode: MODE, clear: true });
     const n0 = (await history()).count, t0 = Date.now() - 500;
     await failTest();
@@ -310,10 +314,16 @@ try {
         .map((m) => ({ by: m.flags?.["malus-narrator"]?.by ?? null, author: m.author?.name, text: m.content.replace(/<[^>]+>/g, " ").replace(/\s+/g, " ").trim() })), t0);
       info(`4. the Fortune card(s): ${JSON.stringify(card)}`);
       check(card.length >= 1 && card.every((c) => c.by === "code"), "4. the system's Fortune card is marked made by code", card);
+      // the failed test and its reroll each give the DM a roll turn, as every roll does; the card gives none of its own,
+      // and rides on the next prompt (the reroll's, or a later one) as a digest line
+      const ps = dmPromptsSince(t0);
+      check(!ps.some((p) => /Private whisper from .+\n[^\n]*Fortune point/i.test(p.text)), "4. the card gave no whisper turn", ps.map((p) => p.text.slice(0, 300)));
       const h = await history(n0);
-      check(!(h.history ?? []).some((e) => e.role === "dm"), "4. after 20 seconds there is no new DM turn", (h.history ?? []).map((e) => e.role));
-      const dg = await peek();
-      check(/Card, GM only: .+Fortune/i.test(dg), "4. the next digest holds \"Card, GM only:\" with the card's words", dg);
+      const turns = (h.history ?? []).filter((e) => e.role === "dm").length, rolls = (h.history ?? []).filter((e) => e.role === "roll").length;
+      check(turns <= rolls, `4. no DM turn beyond the rolls' own (${rolls} roll(s), ${turns} DM repl${turns === 1 ? "y" : "ies"})`, (h.history ?? []).map((e) => e.role));
+      const dg = await peek(), carried = ps.find((p) => /Card, GM only: .+Fortune point used .+used a Fortune point/i.test(p.text));
+      check(!!carried || /Card, GM only: .+Fortune point used .+used a Fortune point/i.test(dg),
+        "4. \"Card, GM only:\" with the card's words (spaced) reached the DM's prompt or waits in the digest", carried?.text.slice(0, 800) ?? dg);
       // a typed /w gm: a whisper turn, answered in a whisper block; its prompt carries the card line
       const n1 = (await history()).count, t1 = Date.now();
       await inPlayer(() => ui.chat.processMessage("/w gm Quietly: does the bandit look like he knows me?"));
@@ -326,7 +336,7 @@ try {
       check(r1.length >= 1 || after1.some((e) => e.role === "note" && /private note/.test(e.text)), "4. the typed /w gm gets a whisper turn", after1.map((e) => [e.role, e.text?.slice(0, 80)]));
       check(after1.some((e) => e.role === "note" && /private note/.test(e.text)), "4. answered in a whisper block (the DM sent a private note)", after1.map((e) => [e.role, e.text?.slice(0, 80)]));
       const p1 = dmPromptsSince(t1 - 2000).find((p) => /knows me/.test(p.text));
-      if (p1) check(/Private whisper from/.test(p1.text) && /Card, GM only:/.test(p1.text), "4. its prompt is a private whisper and carries the card line", p1.text.slice(0, 1500));
+      if (p1) check(/Private whisper from/.test(p1.text), "4. its prompt is a private whisper", p1.text.slice(0, 1500));
       else info("4. that turn's prompt was not found in the DM's transcripts");
       // the Private button (whisperToDM, the panel's own post)
       const n2 = (await history()).count, t2 = Date.now();
@@ -401,9 +411,21 @@ try {
         await t.roll();
         return true;
       }, { id: C.id, hid });
-      await sleep(5000);
-      const dg = await peek();
-      check(/- Table: .+(won|wins|against)/i.test(dg) || /Apply Damage/i.test(dg), "6. engine off: the attack's result card rides in the digest as before", dg);
+      let rid = null;
+      for (let i = 0; i < 20 && !rid; i++) { rid = await inPage((hid) => game.messages.find((m) => m.type === "opposed" && m.system?.handlerId === hid)?.id ?? null, hid); if (!rid) await sleep(500); }
+      await sleep(3000);
+      if (!rid) fail("6. engine off: the attack made its Opposed Result card", hid);
+      else {
+        // the forwarder's own rule (panel.js, A1): off, the card is not the engine's and rides as it did before this build
+        const off = await ev(`MalusFight.ask("owns", { id: ${JSON.stringify(rid)} })`, 15000);
+        check(off === false, "6. engine off: the forwarder does not keep the result card back", off);
+        const by = await inPage((id) => game.messages.get(id)?.author?.name ?? null, rid);
+        info(`6. the card's author: ${by}; the digest now: ${JSON.stringify(await peek())} (a card made by the hidden Claude login never rides, as before this build)`);
+        await inPage(async () => { await game.settings.set("malus-narrator", "fightEngine", true); return true; });
+        await sleep(1500);
+        const on = await ev(`MalusFight.ask("owns", { id: ${JSON.stringify(rid)} })`, 15000);
+        check(on === true, "6. and with the engine on, the same card is kept back", on);
+      }
     } finally {
       await inPage(async () => { await game.settings.set("malus-narrator", "fightEngine", true); return true; });
       info("6. \"Code resolves attacks in a fight\" is back on");
@@ -416,6 +438,7 @@ try {
   await ev(`MalusFight.ask("dropHolds")`, 15000).catch(() => {});
   await closePlayer();
   info("the headless player browser is closed");
+  await clearConds().catch(() => {});
   await setPools({ fortune: was.fortune, wounds: was.wounds }).catch(() => {});
   info(`the copy's Fortune and Wounds are back: ${JSON.stringify(was)}`);
   await ev(`MalusFight.ask("quiet", false).then(() => MalusFight.ask("force", []))`, 15000).catch(() => {});
