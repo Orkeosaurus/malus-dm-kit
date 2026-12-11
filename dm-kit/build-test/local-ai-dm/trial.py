@@ -171,15 +171,13 @@ def cmd_engine(a):
         say(subprocess.run([os.path.join(ENGINE_DIR, "llama-server.exe"), "--version"], capture_output=True, text=True,
                            creationflags=NOWIN).stderr.strip()[-300:])
         return
-    rel = json.load(urllib.request.urlopen("https://api.github.com/repos/ggml-org/llama.cpp/releases/latest", timeout=60))
-    assets = {x["name"]: x["browser_download_url"] for x in rel["assets"]}
-    rx = re.compile(r"^llama-.*-bin-win-cuda-([\d.]+)-x64\.zip$")
-    builds = sorted(((tuple(int(n) for n in m.group(1).split(".")), name) for name in assets for m in [rx.match(name)] if m),
-                    reverse=True)
-    if a.cuda:
-        builds = [b for b in builds if ".".join(map(str, b[0])).startswith(a.cuda)]
+    # "latest" can be a release with no builds in it (12-11: v1.1.1 held only nightly-tag.txt; the b-builds are
+    # marked prerelease), so take the newest of the recent releases, prereleases too, that has a Windows CUDA build.
+    rels = json.load(urllib.request.urlopen("https://api.github.com/repos/ggml-org/llama.cpp/releases?per_page=30",
+                                            timeout=60))
+    rel, assets, builds = pick_engine_release(rels, a.cuda)
     if not builds:
-        say("FAIL no Windows CUDA build in the latest release:", ", ".join(assets))
+        say("FAIL no Windows CUDA build" + (f" for CUDA {a.cuda}" if a.cuda else "") + " in the last 30 releases")
         return 1
     ver, name = builds[0]
     v = ".".join(map(str, ver))
@@ -198,6 +196,25 @@ def cmd_engine(a):
         for f in os.listdir(sub):
             shutil.move(os.path.join(sub, f), os.path.join(ENGINE_DIR, f))
     say(f"PASS engine in {ENGINE_DIR} ({rel['tag_name']}, CUDA {v})")
+
+
+ENGINE_RX = re.compile(r"^llama-.*-bin-win-cuda-([\d.]+)-x64\.zip$")
+
+
+def pick_engine_release(rels, cuda=None):
+    """The newest release (by publish time, prereleases included) holding a Windows CUDA build; its builds,
+    newest CUDA first, kept to versions starting with `cuda` when given."""
+    for rel in sorted(rels, key=lambda r: r.get("published_at") or "", reverse=True):
+        if rel.get("draft"):
+            continue
+        assets = {x["name"]: x["browser_download_url"] for x in rel.get("assets", [])}
+        builds = sorted(((tuple(int(n) for n in m.group(1).split(".")), name)
+                         for name in assets for m in [ENGINE_RX.match(name)] if m), reverse=True)
+        if cuda:
+            builds = [b for b in builds if ".".join(map(str, b[0])).startswith(cuda)]
+        if builds:
+            return rel, assets, builds
+    return None, {}, []
 
 
 def download(url, dst, size=None):
@@ -894,7 +911,7 @@ def main(argv=None):
     sub.add_parser("memtest")
     sub.add_parser("facts")
     e = sub.add_parser("engine")
-    e.add_argument("--cuda", default="")
+    e.add_argument("--cuda", default="12", help="CUDA version prefix; 12 runs on any recent driver ('' = newest)")
     e.add_argument("--force", action="store_true")
     for n in ("hf", "delete"):
         sub.add_parser(n).add_argument("id")

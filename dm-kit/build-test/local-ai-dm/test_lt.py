@@ -23,6 +23,21 @@ def feed_item(t, kind, text, **kw):
     return dict(t=t, kind=kind, text=text, mode="tutorial", **kw)
 
 
+class EngineRelease(unittest.TestCase):
+    def test_skips_empty_latest_and_takes_prerelease_cuda12(self):
+        rel = lambda tag, when, names, pre=False: {"tag_name": tag, "published_at": when, "prerelease": pre,
+                                                   "assets": [{"name": n, "browser_download_url": "u/" + n} for n in names]}
+        rels = [rel("v1.1.1", "2026-12-10", ["nightly-tag.txt"]),
+                rel("b13146", "2026-12-09", ["llama-b13146-bin-win-cuda-13.5-x64.zip", "llama-b13146-bin-win-cuda-12.4-x64.zip",
+                                             "cudart-llama-bin-win-cuda-12.4-x64.zip"], pre=True),
+                rel("b13100", "2026-12-01", ["llama-b13100-bin-win-cuda-12.4-x64.zip"], pre=True)]
+        r, assets, builds = trial.pick_engine_release(rels, "12")
+        self.assertEqual(r["tag_name"], "b13146")
+        self.assertEqual(builds[0][1], "llama-b13146-bin-win-cuda-12.4-x64.zip")
+        self.assertEqual(trial.pick_engine_release(rels, "")[2][0][1], "llama-b13146-bin-win-cuda-13.5-x64.zip")
+        self.assertEqual(trial.pick_engine_release(rels[:1], "12")[2], [])
+
+
 class Books(unittest.TestCase):
     def test_pdf_pages_take_the_printed_number(self):
         pages = ["Cover", "intro\n\n   2\n", "rules\n\n   3\n", "more rules\n\n  4\n"]
