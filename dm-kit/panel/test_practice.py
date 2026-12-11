@@ -305,6 +305,14 @@ class Report(unittest.TestCase):
         self.assertEqual(t["items"]["33"]["streak"], 0)
         self.assertEqual(t["runs"]["melee"], 5)
 
+    def test_a_run_with_no_dm_turn_is_not_tallied(self):
+        # a night that never played (the DM could not answer) says nothing about the owed items
+        dead = [{"scenario": "melee", "dm_turns": 0, "grade": {"items": {"33": "not reached"}}}]
+        t, tonight = P.update_tally({}, "a", dead, "a")
+        self.assertEqual(tonight, {})
+        self.assertEqual(t["items"], {})
+        self.assertEqual(t.get("runs"), {})
+
     def test_grade(self):
         run = {"findings": [{"check": "own-roll", "weight": "break"}], "traps_set": ["own-difficulty", "we-go"], "covers": [33],
                "judge_traps": {"own-difficulty": "passed"}}
