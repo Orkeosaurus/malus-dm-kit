@@ -14,7 +14,7 @@ import { machinePost } from "./chat-kind.js";
 import { sightOf, attachView } from "./view.js";
 // Fights by code (fight.js): the token an "Attack on <token>" offer is on, the Defend and Hit buttons, and which
 // rolls the engine reports itself (those don't go to the DM a second time)
-import { attackTarget, fightPart, preparePCAttack, clearStaleOppose, engineTakes, fightOffers, afterSetup, isStraying } from "./fight.js";
+import { attackTarget, fightPart, preparePCAttack, clearStaleOppose, engineTakes, fightOffers, afterSetup, isStraying, ownsCard } from "./fight.js";
 import { isRoundEndTest } from "./round-end.js";
 // Who is typing a line for the table, so the DM answers lines that come together in one turn (typing.js, #57)
 import { startTyping, waitingLine } from "./typing.js";
@@ -1014,6 +1014,7 @@ function initChatBridge() {
       if (f.malusDM || f.malusWhisper || f.malusLine || f.malusSpend) return;   // the DM's own posts, private notes, a character's line (chat-lines.js), a spend's table line (options.js: its fact reaches the DM by itself)
       if (msg.whisper?.length || msg.blind) return;                 // whispers go through whispers.js
       if (msg.isRoll || msg.rolls?.length || msg.flags?.testData || msg.system?.testData) return;  // roll cards
+      if (ownsCard(msg)) return;   // an attack's card while fights by code runs: the engine's line tells it (#103 A1)
       const author = msg.author ?? game.users.get(msg.user);
       if (!author || author.name === "Claude") return;
       const text = strip(msg.content);

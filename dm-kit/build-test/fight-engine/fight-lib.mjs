@@ -286,6 +286,9 @@ export const showHidden = () => inPage(async () => {
 // back to the start: the sandbox reset (it takes the Bandit and the fight away), the hidden copies shown again and the
 // scene the table was on
 export async function backToStart(prevScene, { keep = false } = {}) {
+  // hits still held for a player are ended first, so the reset's deleted tokens never give the sandbox DM a line (#103)
+  try { const n = await ev(`MalusFight.ask("dropHolds")`, 15000); if (n) info(`held hits dropped before the reset: ${n}`); }
+  catch (e) { info(`held hits not dropped (an engine from before #103?): ${e?.message ?? e}`); }
   const shown = await showHidden();
   if (shown.length) info(`shown again on the hub: ${shown.join(", ")}`);
   if (!keep) {

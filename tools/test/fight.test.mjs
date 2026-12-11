@@ -874,3 +874,49 @@ test("groupShot: the target and those Engaged with it are the group; which is sh
   assert.deepEqual(alone.info, { bonus: 0, n: 1, of: "Orc 2", pick: "Orc 2", die: null }, "a group of one: nothing to roll");
   delete globalThis.Roll; delete globalThis.ChatMessage; delete globalThis.MalusNPC;
 });
+
+// ---------- a held hit lands once (#103, brief held-hit-and-fortune-card.md) ----------
+test("holdLine: the DM is told a hit waits, on whom, for how long, and to apply and tell nothing", () => {
+  const l = F.holdLine({ pc: "Gundrik", player: "Dustin", seconds: 14.6 });
+  assert.match(l, /^\[Fight, from the DM Helper\.\] A hit on Gundrik waits on Dustin \(they may spend Fortune; up to 15 seconds\)\./);
+  assert.match(l, /apply nothing \(no "> Damage:"\), do not tell the hit, and do not say what a spend would change/);
+  assert.match(F.holdLine({ pc: "Gundrik", player: "Dustin", moment: true }), /\(they asked for a moment; up to 2 minutes\)/);
+});
+
+test("heldHit: refused while a hit waits, or when it landed after the reply began; passes otherwise", () => {
+  const waiting = { held: true, defTokenId: "t1", defActorUuid: "Actor.g" };
+  assert.equal(F.heldHit([waiting], { tokenId: "t1" }), waiting, "waiting now");
+  assert.equal(F.heldHit([waiting], { actorUuid: "Actor.g" }), waiting, "by the actor when the token id differs");
+  const landed = { held: true, endedAt: 2000, defTokenId: "t1" };
+  assert.equal(F.heldHit([landed], { tokenId: "t1", began: 1000 }), landed, "the reply began before it landed");
+  assert.equal(F.heldHit([landed], { tokenId: "t1", began: 3000 }), null, "a reply that began after it landed passes");
+  assert.equal(F.heldHit([landed], { tokenId: "t1", began: null }), null, "no start known: only a waiting hit counts");
+  assert.equal(F.heldHit([{ ...waiting, failed: true }], { tokenId: "t1" }), null, "a record code could not finish never refuses");
+  assert.equal(F.heldHit([{ ...waiting, dropped: true }], { tokenId: "t1" }), null);
+  assert.equal(F.heldHit([waiting], { tokenId: "t2", actorUuid: "Actor.m" }), null, "another token passes");
+  assert.equal(F.heldHit([{ defTokenId: "t1" }], { tokenId: "t1" }), null, "a hit that never waited is not guarded");
+  assert.match(F.heldRefusal("> Damage: Gundrik, 15, body", "Gundrik"),
+    /"> Damage: Gundrik, 15, body" did nothing: the hit on Gundrik was held for its player and code applies it once/);
+});
+
+test("failLine: a hit code cannot finish carries what the card said", () => {
+  const card = { attacker: "Bandit 2", defender: "Gundrik", winner: "attacker", diff: 7, damage: 15, loc: "body" };
+  const l = F.failLine({ error: "skill is not defined", card });
+  assert.match(l, /could not be finished by code \(skill is not defined\)\. The card said: Bandit 2 hit Gundrik, won by 7 SL: 15 damage to the body\. Nothing was applied/);
+  assert.doesNotMatch(F.failLine({ error: "x", applied: true, card }), /The card said/, "applied already: the engine's numbers stand");
+  assert.match(F.failLine({ error: "x", card: null }), /\(x\)\. Nothing was applied/);
+  assert.match(F.cardText({ ...card, winner: "defender" }), /Gundrik won against Bandit 2 by 7 SL/);
+});
+
+test("ownsCard: an attack's cards are the engine's while it runs; off, no attack, or unreadable they are not", () => {
+  foundry({});
+  const atk = { item: { type: "weapon" } };
+  assert.equal(F.ownsCard({ type: "opposed", system: { opposedTest: { attackerTest: atk } } }), true);
+  assert.equal(F.ownsCard({ type: "handler", system: { opposedHandler: { attackerTest: atk } } }), true, "the attack's start card too");
+  assert.equal(F.ownsCard({ type: "opposed", system: { opposedTest: { attackerTest: { item: { type: "skill" } } } } }), false, "Charm against Cool");
+  const gone = { type: "opposed", get system() { return { get opposedTest() { throw new Error("actor gone"); } }; } };
+  assert.equal(F.ownsCard(gone), false, "a card whose actor is gone does not throw");
+  assert.equal(F.ownsCard({ type: "base", content: "hi" }), false);
+  foundry({ engine: false });
+  assert.equal(F.ownsCard({ type: "opposed", system: { opposedTest: { attackerTest: atk } } }), false, "engine switched off");
+});
