@@ -300,8 +300,7 @@ test("a hireling (own linked actor) wears the same picture on every map, by its 
 });
 
 test("beasts, monsters, PCs and anyone already wearing a real picture are left alone", () => {
-  assert.equal(E.plainLook(sil({ species: "Wolf", actorType: "creature" }), L), null);
-  assert.equal(E.plainLook(sil({ species: "Beastman", actorType: "creature" }), L), null);
+  assert.equal(E.plainLook(sil({ name: "Wolf", species: "Wolf", actorType: "creature" }), L), null, "no picture of its kind: left as it is");
   assert.equal(E.plainLook(sil({ species: "", actorType: "creature" }), L), null);
   assert.ok(E.plainLook(sil({ species: "", actorType: "npc" }), L), "an NPC with no species is taken for a human");
   assert.ok(E.plainLook(sil({ species: "Human", actorType: "creature" }), L), "a bestiary Human is a person");
@@ -332,6 +331,20 @@ test("a known daemon with a card and no token: its own picture, never a picked p
   assert.equal(l.how, "own");
   const plan = E.planScene([daemon({ flag: { card: "horror" } })], new Map([["horror", card("horror", { met: true })]]), L);
   assert.ok(plan.rows.every((r) => !r.change?.img || !L.byPath.has(r.change.img)));
+});
+
+test("an enemy creature in a silhouette wears its kind's picture, never a person's (2026-12-11: goblins wore question marks)", () => {
+  const G = E.index({ ...LIST, kinds: { goblin: "t/goblin.webp" } });
+  for (const name of ["Forest Goblin 1", "Goblin archer", "Orc 3"]) {
+    const l = E.plainLook(sil({ name, species: name.startsWith("Orc") ? "Orc" : "Goblin", actorType: "creature" }), G);
+    assert.equal(l?.img, name.startsWith("Orc") ? "t/orc.webp" : "t/goblin.webp", name);
+  }
+  // its actor's own real picture comes first
+  assert.equal(E.plainLook(sil({ name: "Goblin 1", species: "Goblin", actorType: "creature", protoImg: "m/core/goblin-own.webp" }), G).img, "m/core/goblin-own.webp");
+  // and the scene plan dresses it
+  const rows = E.planScene([sil({ id: "g1", name: "Forest Goblin 1", species: "Goblin", actorType: "creature" })], new Map(), G).rows;
+  assert.equal(rows.length, 1);
+  assert.equal(rows[0].change.img, "t/goblin.webp");
 });
 
 test("a Core Human cast as a creature (\"Orc\", \"Daemon\") gets its kind's picture or nothing; a cultist or mutant is still a person", () => {
