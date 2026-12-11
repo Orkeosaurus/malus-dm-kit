@@ -220,7 +220,12 @@ async function nightB() {
   if (!s?.ok) return;
   let run = false;
   for (let i = 0; i < 120 && !run; i++) { await sleep(5000); const st = await bridge({ op: "status" }); if (st.refused?.why) { fail("4. night B began", st.refused.why); return; } run = st.state === "on" && !!st.run && st.dm_turns >= 1; }
-  if (!run) { fail("4. night B reached its first DM turn within 10 minutes"); await bridge({ stop: true }); return; }
+  if (!run) {
+    fail("4. night B reached its first DM turn within 10 minutes");
+    await bridge({ stop: true });
+    for (let i = 0, idle = false; i < 36 && !idle; i++) { await sleep(5000); const st = await bridge({ op: "status" }).catch(() => ({})); idle = st.state === "idle" && !st.windows; }  // its clean-up finishes before check 5
+    return;
+  }
   const dirB = fs.mkdtempSync(path.join(os.tmpdir(), "malus-practice-test-"));
   const child = spawn(EDGE, ["--headless=new", `--remote-debugging-port=${PLAYER_PORT}`, `--user-data-dir=${dirB}`, "--mute-audio", "--no-first-run",
     "--disable-sync", "--disable-features=msImplicitSignin,msEdgeSyncConsent", "--disk-cache-size=1", `${FOUNDRY}/join`], { stdio: "ignore" });

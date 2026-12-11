@@ -309,6 +309,8 @@ def update_tally(tally, night, runs, date):
     counts = tally.setdefault("runs", {})
     tonight = {}
     for r in runs:
+        if r.get("dm_turns", 1) == 0:        # never played (the DM could not answer): says nothing about any item
+            continue
         counts[r["scenario"]] = counts.get(r["scenario"], 0) + 1
         for item, how in (r.get("grade") or {}).get("items", {}).items():
             prev = tonight.get(item)
