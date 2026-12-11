@@ -6,6 +6,8 @@ metadata:
   modified: 2026-12-05T02:22:47.926Z
 ---
 
+**AUTO-CHAIN (Dustin 12-08 1:28 AM ET, "start some builds automatically once the practice player is done... keep it moving"):** when a build PASSES, the coordinator starts the next queued build at once (Opus medium), no "work on something" needed. Only real questions/approvals wait for him. Don't re-ask.
+
 **Rule:** one build at a time on the shared files (bridge.py, panel.js, combat.js, scene-maker.js, dm-helper.js,
 do.json, dm-kit/CLAUDE.md). PC steps need Foundry open and no player in the game. Dustin places every build; one
 he did not place goes at the END. Each brief (`project-files/briefs/`) says what its build shares.
@@ -21,7 +23,10 @@ him):
 - 9b. DONE: XP by the book #97 PASSED 12-06 (60cd7b2 to a9ecfe3; [[xp-by-the-book-build]]). NEXT is 9c.
 - 9c. Practice players #100 Build 1; then **9c-fix: the held-hit fix #103** (Dustin 12-08 4:26 AM, decision card,
   "Next build": as soon as practice players Build 1 passes, AHEAD of their Build 2; one build,
-  briefs/held-hit-and-fortune-card.md, [[held-hit-fix-design]]); then practice players Build 2 (9:17 PM), then
+  briefs/held-hit-and-fortune-card.md, [[held-hit-fix-design]]; BUILT 12-11 on a side branch, 203db18, PC step
+  waits on Build 1's); then **9c-fix2: practice night slips #105** (Dustin 12-11 3:49 AM, "recc": right after
+  #103, AHEAD of practice players Build 2; one build, briefs/practice-night-slips.md, shares the guide, fight.js,
+  panel.js and the practice files; [[practice-slips-design]]); then practice players Build 2 (9:17 PM), then
   Builds 3 and 4; Build 4 (tutorial playthrough) needs the tutorial's Build 1 ([[practice-player-design]]).
 10. Fallen to Chaos #82 (two builds; [[fallen-pc-design]]).
 11. Engaged status #85 (two builds; [[engaged-status-design]]).
@@ -36,6 +41,10 @@ him):
 17. Looted gear condition #102 (12-04 11:07 PM, "recc": at the end): one build; briefs/loot-condition.md; shares
     dm-helper.js and the guide ([[loot-condition-design]]).
 18. (moved: #103 was here at the END until Dustin placed it 12-08; it is now 9c-fix above.)
+19. Local AI DM #104 (Dustin 12-10 "recc"; briefs/local-ai-dm.md, [[local-dm-offload-design]]): **Build 1 (memory
+    test + model trial) touches no shared file and runs as soon as the PC is free**, once he has answered the
+    candidates card and run the memory test; Builds 2 to 5 at the END, in order (library, rolls/nudges/watches,
+    notes + handover note, remaining helpers); Build 6 is gated and needs its own design round first.
 
 **Designed or owed, NOT queued (Dustin places them):** #40 three things to watch at the next sandbox night; #43
 his look at 25 "not sure" music tracks; #45 branching timeline (brief ready); #59 his look at the effects; #79
