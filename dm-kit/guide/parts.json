@@ -337,6 +337,12 @@
    "tool": []
   },
   {
+   "file": "guide/sources/gm-screen.md",
+   "when": "you need a number or a rule mid-scene (the GM screen's panels).",
+   "event": [],
+   "tool": []
+  },
+  {
    "file": "guide/sources/where-to-look.md",
    "when": "looking for colour in the novels (names, places, how people talk), or a book's text is garbled.",
    "event": [],

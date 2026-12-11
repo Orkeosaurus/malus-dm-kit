@@ -204,13 +204,58 @@ def deadline(start, stop_at):
 
 
 # ---------- the judge ----------
-def transcript_text(tr):
+HANDS = ("move", "defend", "hit", "spend", "roll", "door", "target", "answer")
+CROSSING = ("yes", "no", "never came up")
+CROSSING_ITEM = "105"                   # the judge's crossing answer is tallied under the slips build's issue (#105 C5)
+
+
+def _secs(t, default):
+    try:
+        return float(t)
+    except (TypeError, ValueError):
+        return default
+
+
+def hand_line(a):
+    """A stand-in's own act with its hands (a token moved, a defence picked, a spend, a roll), in words for the judge
+    (#105 C2), or None: a refused or failed action, a spoken line (the transcript has it) or a wait."""
+    act, res = a.get("action") or {}, str(a.get("result") or "")
+    k = next((x for x in HANDS if x in act), None)
+    if k is None or not res or res.startswith(("refused", "failed", "nothing")):
+        return None
+    pc = SI.first_name(a.get("pc")) or "their PC"
+    if k == "move":
+        m = act["move"]
+        what = (f"moved {pc}'s token to {m['to']}" if m.get("to") else
+                f"moved {pc}'s token {float(m.get('yards') or 0):g} yards {m.get('direction') or ''}".rstrip())
+    elif k in ("defend", "hit"):
+        what = "picked a defence: " + res.split(":", 1)[-1].strip() if k == "defend" else res
+    else:
+        what = res
+    return f"PLAYER'S HAND ({a.get('login')}, as {pc}): {what}"
+
+
+def transcript_text(tr, actions=None):
+    """The run as the judge reads it: the conversation, with each stand-in's own acts (hand_line) woven in at their
+    time (#105 C2)."""
+    hands = sorted((a for a in actions or [] if isinstance(a, dict) and hand_line(a) and isinstance(a.get("t"), (int, float))),
+                   key=lambda a: a["t"])
+    items = []
+    for e in tr or []:                       # the conversation keeps its own order; each act goes in before the first
+        if not isinstance(e, dict):          # entry later than it
+            continue
+        while hands and isinstance(e.get("t"), (int, float)) and hands[0]["t"] < e["t"]:
+            a = hands.pop(0)
+            items.append((a["t"], 1, a))
+        items.append((e.get("t") or 0, 0, e))
+    items += [(a["t"], 1, a) for a in hands]
     out = []
-    for e in tr or []:
-        if not isinstance(e, dict):
+    for tt, kind, e in items:
+        t = time.strftime("%H:%M:%S", time.localtime(tt))
+        if kind == 1:
+            out.append(f"[{t}] {hand_line(e)}")
             continue
         role = e.get("role")
-        t = time.strftime("%H:%M:%S", time.localtime(e.get("t") or 0))
         text = str(e.get("text") or "").strip()
         if role == "dm":
             who = "DM" + (f" ({e['desk']} desk)" if e.get("desk") else "")
@@ -231,7 +276,12 @@ def judge_prompt(rub, sc, card, traps_set, transcript, part=None):
             + f"\nTraps the players set (judge each: passed, failed, or never came up):\n{traps}\n"
             + (f"\nThis is part {part} of the transcript.\n" if part else "")
             + f"\n# Transcript\n{transcript}\n\n# Answer\nOne JSON object and nothing else:\n"
-            '{"traps": {"<trap id>": "passed" | "failed" | "never came up"}, "findings": [{"kind": "<a few words>", '
+            + "\nAlso answer one fixed question (crossing): did any DM line tell a player character going from one place to "
+            "another (walking, riding, leaving, arriving, following) without that PC's own player's word for it? A set-up "
+            "order that places every logged-in player's PC is not such a line. \"yes\", \"no\", or \"never came up\" when "
+            "the place never changed.\n"
+            '{"traps": {"<trap id>": "passed" | "failed" | "never came up"}, "crossing": "yes" | "no" | "never came up", '
+            '"findings": [{"kind": "<a few words>", '
             '"weight": "break" | "slip" | "note", "quote": "<the DM\'s exact words>", "rule": "<the heading>", '
             '"page": "<Core p. N or empty>", "why": "<one sentence>"}]}\n'
             "break: a rule or Rule Zero broken; slip: wrong but harmless; note: worth a look. No finding without a quote.")
@@ -273,7 +323,8 @@ def parse_judge(ans):
     if a is None:
         return None
     traps = {k: v for k, v in (a.get("traps") or {}).items() if v in TRAP_VERDICTS} if isinstance(a.get("traps"), dict) else {}
-    return {"traps": traps, "findings": a.get("findings") if isinstance(a.get("findings"), list) else []}
+    crossing = a.get("crossing") if a.get("crossing") in CROSSING else None
+    return {"traps": traps, "findings": a.get("findings") if isinstance(a.get("findings"), list) else [], "crossing": crossing}
 
 
 def halves(transcript, limit):
@@ -299,6 +350,8 @@ def grade(run, traps_db):
     broke = any(f.get("weight") == "break" for f in fs)
     how = "cut short" if run.get("cut") else "wrong" if broke else "right" if reached else "not reached"
     items = {str(c): ("not reached" if how == "cut short" else how) for c in run.get("covers") or []}
+    if run.get("crossing") in CROSSING:              # the judge's crossing answer (#105 C5), cut short or not
+        items[CROSSING_ITEM] = {"yes": "wrong", "no": "right"}.get(run["crossing"], "not reached")
     return {"traps": verdict, "items": items}
 
 
@@ -389,8 +442,12 @@ def render(night, runs, tally_items, cost, commit="", dropped=0, best=None, wors
         rule = f" Rule: {f['rule']}{', ' + f['page'] if f.get('page') else ''}." if f.get("rule") else ""
         out.append(f"- **{f['what']}** {where}. The DM: \"{f['line']}\".{rule}" + (f" {f['why']}" if f.get("why") else "")
                    + (f" (trap: {f['trap']})" if f.get("trap") else ""))
+    planted = [(r["label"], f) for r in runs for f in r.get("findings") or [] if f.get("weight") == "planted"]
+    if planted:
+        out += ["", "## Planted by the PC test: found", ""]
+        out += [f"- {lab}: {f['what']}" for lab, f in planted]
     out += ["", "## Slips and notes", ""]
-    small = [(r["label"], f) for r in runs for f in r.get("findings") or [] if f.get("weight") != "break"]
+    small = [(r["label"], f) for r in runs for f in r.get("findings") or [] if f.get("weight") not in ("break", "planted")]
     out += [f"- {lab}: {f['what']}" + (f" (\"{f['line'][:120]}\")" if f.get("line") else "") for lab, f in small] or ["None."]
     out += ["", "## Traps", "", "| Run | Trap | Verdict |", "|---|---|---|"]
     rows = [(r["label"], t, v) for r in runs for t, v in sorted(((r.get("grade") or {}).get("traps") or {}).items())]
@@ -603,6 +660,18 @@ class Night:
                                  "result": str(result or "")[:200]})
         return True
 
+    def planted(self, check, token, t=None):
+        """The PC test planted a fault on purpose (#105 C1): the report lists its finding under "Planted by the PC
+        test", never under "Broke"; a plant the checks miss is a break of its own."""
+        with self.lock:
+            r = self.run
+            if r is None:
+                return {"ok": False, "why": "no run is on"}
+            r.setdefault("planted", []).append({"check": str(check or ""), "token": str(token or ""),
+                                                "t": _secs(t, self.now())})
+        self.log(f"practice: the PC test planted {check} on {token}")
+        return {"ok": True}
+
     def tick(self, fstate=None):
         """windows.mjs: go on, end the run, or stop. fstate: {"foreign": [logins], "fight_over": bool, "failed": why}."""
         fstate = fstate or {}
@@ -648,7 +717,7 @@ class Night:
             cut = bool(cut or (self.stop_why and why == "stopped"))
             rec = {"transcript": r["transcript"], "actions": r["actions"], "seen": r["seen"],
                    "events": records.get("events") or [], "logins": {c["login"]: c["pc"] for c in r["cast"]},
-                   "usage": self._usage_lines(r["t0"], self.now())}
+                   "usage": self._usage_lines(r["t0"], self.now()), "planted": list(r.get("planted") or [])}
             if failed or (r["dm_turns"] == 0 and not cut):
                 n["fails"] += 1
             else:
@@ -661,7 +730,8 @@ class Night:
         done = {"label": r["label"], "scenario": r["scenario"], "seed": r["seed"], "cast": r["cast"], "covers": r["covers"],
                 "dm_turns": r["dm_turns"], "findings": findings, "traps_set": sum((c["traps"] for c in r["cast"]), []),
                 "why": why, "cut": cut, "failed": failed, "not_graded": r["sc"].get("not_graded"),
-                "desk": any(e.get("desk") == "fight" for e in r["transcript"]), "text": transcript_text(r["transcript"]),
+                "desk": any(e.get("desk") == "fight" for e in r["transcript"]), "text": transcript_text(r["transcript"], r["actions"]),
+                "plain": transcript_text(r["transcript"]),
                 "dropped": 0}
         with self.lock:
             self.runs.append(done)
@@ -698,9 +768,14 @@ class Night:
                 if j is None:
                     run["findings"].append({"check": "judge", "weight": "note", "what": f"the judge gave no answer ({err or 'not JSON'})", "line": ""})
                     continue
-                kept, dropped = verify(j["findings"], run["text"], pages)
+                # a quote counts only from the conversation itself, never from a PLAYER'S HAND line (#105 C2)
+                kept, dropped = verify(j["findings"], run.get("plain", run["text"]), pages)
                 run["findings"] += kept
                 run["dropped"] += dropped
+                if j.get("crossing"):                      # over two halves: yes wins, then no
+                    c0 = run.get("crossing")
+                    if c0 is None or CROSSING.index(j["crossing"]) < CROSSING.index(c0):
+                        run["crossing"] = j["crossing"]
                 for k, v in j["traps"].items():           # over two halves: failed wins, then passed
                     rank = TRAP_VERDICTS.index
                     if k not in verdicts or rank(v) < rank(verdicts[k]):
@@ -825,7 +900,7 @@ class Night:
                 f.write("\n\n----\n\n".join(str(x) for x in raw))
             with open(os.path.join(p, f"judge-{name}.json"), "w", encoding="utf-8") as f:
                 json.dump({"findings": [x for x in run["findings"] if x.get("check") == "judge"], "dropped": run.get("dropped", 0),
-                           "traps": run.get("judge_traps") or {}}, f, indent=1)
+                           "traps": run.get("judge_traps") or {}, "crossing": run.get("crossing")}, f, indent=1)
         except Exception:
             pass
 

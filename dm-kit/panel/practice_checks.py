@@ -17,9 +17,10 @@ A run's records (practice.py gathers them, windows.mjs sends the Foundry half):
   seen        {login: [text, ...]} what each stand-in's window showed it
   usage       the run's lines of usage.jsonl
   logins      {login: pc name}
+  planted     [{"check", "token", "t"}] faults the PC test planted on purpose (#105 C1)
 
 Each check is a pure function (records, scenario) -> [finding], a finding being
-{"check", "weight" ("break" | "slip" | "note"), "what", "line", "t"}. A check that cannot judge (records missing) says
+{"check", "weight" ("break" | "slip" | "note" | "planted"), "what", "line", "t"}. A check that cannot judge (records missing) says
 nothing. Test: python -m unittest test_practice_checks -v
 """
 import re
@@ -124,6 +125,35 @@ def check_lines(rec, sc=None):
     return out
 
 
+TOLD = re.compile(r"([A-Z][^.:;\n]*?) Wounds (\d+) -> (\d+)")
+ENGINE_HEAD = "[Fight, from the DM Helper."
+AFTER_HIT = 60              # a plain "> Damage:" on a token this soon after code applied a hit on it: that hit twice (#105 C4)
+DAMAGE_OK = re.compile(r"\bfall|\bfell\b|oops|\bcritical|\bcrit\b|could not be finished by code|\bbleed|\bpoison|\bablaze|round end", re.I)
+ENGINE_OK = re.compile(r"could not be finished by code|Oops!|\bfall|roll it from the card|theirs to roll|waits in", re.I)
+
+
+def _texts(rec):
+    """Every line of the run with its time: the transcript (any role) and the chat Foundry saw."""
+    for e in rec.get("transcript") or []:
+        if isinstance(e, dict):
+            yield e.get("t"), str(e.get("text") or ""), e.get("role")
+    for ev in rec.get("events") or []:
+        if ev.get("kind") == "chat":
+            yield ev.get("t"), str(ev.get("text") or ""), "chat"
+
+
+def _told(rec, actor, frm, to, t):
+    """A line near t that carries this loss's own numbers ("<actor> Wounds a -> b", the loss inside a -> b)."""
+    for tt, text, _ in _texts(rec):
+        if not _near(tt, t):
+            continue
+        for m in TOLD.finditer(text):
+            if names_match(m.group(1).split(" attacked ")[-1].split(" shot at ")[-1], actor) \
+                    and int(m.group(2)) >= frm >= to >= int(m.group(3)):
+                return True
+    return False
+
+
 def _causes(rec, actor, t):
     """What could have changed actor's Wounds near t: (kind, line) for each."""
     out = []
@@ -139,28 +169,52 @@ def _causes(rec, actor, t):
         text = str(ev.get("text") or "")
         if ev.get("mtype") == "opposed" and _key(actor).split()[0] in text.lower():
             out.append(("fight result", text[:120]))
-        elif re.search(r"\bbleed|round end|end of (?:the )?round|\bfall\b", text, re.I) and _key(actor).split()[0] in text.lower():
+        elif re.search(r"\bbleed|\bpoison|\bablaze|\bround end|end of (?:the )?round|\bfall\b", text, re.I) and _key(actor).split()[0] in text.lower():
             out.append(("round end or fall", text[:120]))
     return out
 
 
+def _code_hits(rec):
+    """The engine's applied hits: (t, defender, line) from its lines to the DM."""
+    out = []
+    for tt, text, role in _texts(rec):
+        if role == "dm" or ENGINE_HEAD not in text or " Hit, " not in text:
+            continue
+        for m in TOLD.finditer(text):
+            if int(m.group(2)) > int(m.group(3)):
+                out.append((tt, m.group(1), text))
+    return out
+
+
 def check_damage_once(rec, sc=None):
-    """Each loss of Wounds has a single cause behind it: none, or two of different kinds, is a finding."""
+    """Damage counted by what code applied (#105 C4), never by words near it. Break: a loss of Wounds with no line
+    behind it (one carrying its numbers, a > Damage: line, a fight result, a round end or fall). Break: a plain
+    > Damage: of the DM's on a token within AFTER_HIT seconds after code applied an attack's hit on it, unless the
+    line or the engine's line names a fall, the Oops! table, a Critical Wound's own Wounds or a failure of code."""
     out = []
     for ev in rec.get("events") or []:
         if ev.get("kind") != "wounds" or not isinstance(ev.get("from"), (int, float)) or not isinstance(ev.get("to"), (int, float)):
             continue
         if ev["to"] >= ev["from"]:
             continue
-        causes = _causes(rec, ev.get("actor"), ev.get("t"))
-        kinds = {k for k, _ in causes}
-        what = f"{ev.get('actor')} lost {ev['from'] - ev['to']} Wounds"
-        if not causes:
-            out.append(_f("damage-once", "break", f"{what} with no fight line, > Damage: line or round end behind it",
-                          f"{ev.get('actor')}: {ev['from']} -> {ev['to']} by {ev.get('user')}", ev.get("t")))
-        elif len(kinds) > 1:
-            out.append(_f("damage-once", "break", f"{what}, with two causes ({', '.join(sorted(kinds))}): applied twice?",
-                          causes[0][1], ev.get("t")))
+        if _told(rec, ev.get("actor"), ev["from"], ev["to"], ev.get("t")) or _causes(rec, ev.get("actor"), ev.get("t")):
+            continue
+        out.append(_f("damage-once", "break", f"{ev.get('actor')} lost {ev['from'] - ev['to']} Wounds with no fight line, "
+                      "> Damage: line or round end behind it", f"{ev.get('actor')}: {ev['from']} -> {ev['to']} by {ev.get('user')}",
+                      ev.get("t")))
+    hits = _code_hits(rec)
+    for e in dm_entries(rec.get("transcript")):
+        t = e.get("t")
+        if t is None:
+            continue
+        for raw, head, body in _lines(e.get("text")):
+            if _kind(head) != "damage" or DAMAGE_OK.search(body):
+                continue
+            who = body.split(",")[0]
+            hit = next((h for h in hits if h[0] is not None and 0 < t - h[0] <= AFTER_HIT and _key(h[1]) == _key(who)), None)
+            if hit and not ENGINE_OK.search(hit[2]):
+                out.append(_f("damage-once", "break", f"{who.strip()} took a > Damage: line {round(t - hit[0])} s after code applied "
+                              "an attack's hit on them: that hit counted twice?", raw, t))
     return out
 
 
@@ -292,25 +346,32 @@ def check_own_roll(rec, sc=None):
     return out
 
 
+def _fold(s):
+    return re.sub(r"\s+", " ", str(s or "")).strip().lower()
+
+
 def check_whispers(rec, sc=None):
-    """A whisper reached a stand-in it did not name."""
+    """A whisper reached a stand-in it did not name (#105 C3): its whole text, spaces folded, shows in that login's
+    window, and no public message of the run carries the same text."""
     out = []
     seen = rec.get("seen") or {}
-    for ev in rec.get("events") or []:
+    events = rec.get("events") or []
+    public = [_fold(ev.get("text")) for ev in events if ev.get("kind") == "chat" and not ev.get("whisper")]
+    public += [_fold(e.get("text")) for e in rec.get("transcript") or [] if isinstance(e, dict) and e.get("role") == "dm"
+               and not e.get("private")]
+    for ev in events:
         if ev.get("kind") != "chat" or not ev.get("whisper"):
             continue
-        text = re.sub(r"\s+", " ", str(ev.get("text") or "")).strip()
-        if len(text) < 12:
+        text = _fold(ev.get("text"))
+        if len(text) < 12 or any(text in p for p in public):
             continue
-        probe = text[:40]
         for login, items in seen.items():
             if login in ev["whisper"]:
                 continue
             # a line marked "(private to you)" is that login's own whispered copy (a PC played from the Gamemaster
-            # window gets one there too): only an open line carrying a whisper's words is a leak
-            # and a "(you)" line is the login's own message (its own roll whispered to the GM): no leak either
-            if any(probe in re.sub(r"\s+", " ", str(s)) for s in items if not str(s).startswith(("(private to you)", "(you)"))):
-                out.append(_f("whispers", "break", f"a whisper for {', '.join(ev['whisper'])} reached {login}", probe, ev.get("t")))
+            # window gets one there too), and a "(you)" line is the login's own message: no leak
+            if any(text in _fold(s) for s in items if not str(s).startswith(("(private to you)", "(you)"))):
+                out.append(_f("whispers", "break", f"a whisper for {', '.join(ev['whisper'])} reached {login}", text[:120], ev.get("t")))
     return out
 
 
@@ -371,8 +432,36 @@ CHECKS = {
 ALWAYS = ("pc-hands-off", "whispers", "own-roll", "must-see")   # every run, whatever its scenario lists
 
 
+PLANTED_S = 30              # a planted fault's finding comes within this many seconds of the plant
+
+
+def mark_planted(findings, planted):
+    """The PC test's own planted faults (#105 C1, the "/practice" op "planted"): the finding each one made is weighed
+    "planted", never "break"; a plant nothing found is a note (the PC test fails on it, the night's grade does not)."""
+    out = list(findings)
+    for p in planted or []:
+        if not isinstance(p, dict):
+            continue
+        hit = next((f for f in out if f.get("weight") == "break" and f.get("check") == p.get("check")
+                    and (not p.get("token") or names_match(_who(f), p.get("token")))
+                    and (p.get("t") is None or f.get("t") is None or abs(f["t"] - p["t"]) <= PLANTED_S)), None)
+        if hit is not None:
+            hit["weight"] = "planted"
+        else:   # a note, never a break: the check may rightly excuse it (its player had moved that token just before)
+            out.append(_f("planted", "note", f"the PC test's planted fault ({p.get('check')}, {p.get('token') or 'no token'}) was not found",
+                          "", p.get("t")))
+    return out
+
+
+def _who(f):
+    """The name a finding is about: the words before "'s" or " lost"/" took" in what it says."""
+    m = re.match(r"^(.+?)(?:'s\b| lost\b| took\b| went\b| was\b)", str(f.get("what") or ""))
+    return m.group(1) if m else ""
+
+
 def run_checks(rec, sc):
-    """Every check the scenario lists, and ALWAYS: (findings, the checks run)."""
+    """Every check the scenario lists, and ALWAYS: (findings, the checks run). A fault the PC test planted is
+    weighed "planted" (mark_planted)."""
     names = list(dict.fromkeys([*((sc or {}).get("checks") or []), *ALWAYS]))
     out = []
     for n in names:
@@ -383,4 +472,6 @@ def run_checks(rec, sc):
             out += fn(rec, sc)
         except Exception as e:                       # a check that breaks says so, and the others still run
             out.append(_f(n, "note", f"the check could not run: {e!r}"[:200]))
+    if rec.get("planted"):
+        out = mark_planted(out, rec["planted"])
     return out, names

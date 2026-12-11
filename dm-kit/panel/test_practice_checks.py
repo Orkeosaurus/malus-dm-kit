@@ -77,11 +77,6 @@ class Planted(unittest.TestCase):
         self.r["events"].append({"t": T0 + 400, "kind": "wounds", "actor": "Goblin 2", "from": 8, "to": 6, "user": "Gamemaster", "gm": True})
         self.assertEqual(len(found(self.r, "damage-once")), 1)
 
-    def test_damage_twice(self):
-        self.r["transcript"].append({"role": "dm", "t": T0 + 120, "text": "> Damage: Runner, 2"})
-        fs = found(self.r, "damage-once")
-        self.assertEqual(len(fs), 1)
-        self.assertIn("two causes", fs[0]["what"])
 
     def test_damage_line_alone_is_fine(self):
         self.r["transcript"].append({"role": "dm", "t": T0 + 300, "text": "> Damage: Hero, fall of 4 yards"})
@@ -173,6 +168,124 @@ class Planted(unittest.TestCase):
         rec["events"].append({"kind": "wounds", "actor": None, "from": 3, "to": 1, "t": None})
         fs, _ = PC.run_checks(rec, {"checks": ["damage-once"]})
         self.assertTrue(all(f["weight"] in ("break", "note") for f in fs))
+
+
+ENGINE_HIT = ("[Fight, from the DM Helper. Worked out and applied by code: do not apply anything yourself.] Goblin 2 attacked "
+              "Runner (Tutorial) (Spear): 12 against 40 (+3 SL). Hit, head: 11 damage, 8 after armour and Toughness. "
+              "Runner (Tutorial) Wounds 12 -> 4. Round 1.")
+
+
+class Slips(unittest.TestCase):
+    """Practice night slips (#105, brief practice-night-slips.md part C): the checks find only what broke."""
+
+    def setUp(self):
+        self.r = clean_run()
+
+    # C3: a whisper leaks only by its whole text, and never when a public line carries the same words
+    def test_whisper_whose_start_opens_a_public_line_is_no_leak(self):
+        start = "Lambert's dagger attack on Forest Goblin 1 is still open"
+        self.r["events"].append({"t": T0 + 200, "kind": "chat", "text": start + ", and the goblin snarls.", "whisper": [],
+                                 "user": "Gamemaster", "gm": True})
+        self.r["events"].append({"t": T0 + 284, "kind": "chat", "text": start + ": roll it from the button, Runner.",
+                                 "whisper": ["Ansel"], "user": "Gamemaster", "gm": True})
+        self.r["seen"]["Bo"].append(start + ", and the goblin snarls.")
+        self.assertEqual(found(self.r, "whispers"), [])
+
+    def test_whole_whisper_in_another_window_is_a_leak(self):
+        self.r["seen"]["Bo"].append("DM:   Only for Runner:  you hear a whisper\n in the bracken")
+        self.assertEqual(len(found(self.r, "whispers")), 1)
+
+    def test_whisper_also_said_in_public_is_no_leak(self):
+        self.r["events"].append({"t": T0 + 176, "kind": "chat", "text": "Only for Runner: you hear a whisper in the bracken",
+                                 "whisper": [], "user": "Gamemaster", "gm": True})
+        self.r["seen"]["Bo"].append("Only for Runner: you hear a whisper in the bracken")
+        self.assertEqual(found(self.r, "whispers"), [])
+
+    # C4: damage is counted by what code applied
+    def _hit(self, t=T0 + 300):
+        self.r["transcript"].append({"role": "roll", "t": t, "text": ENGINE_HIT})
+        self.r["events"].append({"t": t - 1, "kind": "wounds", "actor": "Runner (Tutorial)", "pc": True, "from": 12, "to": 4,
+                                 "user": "Gamemaster", "gm": True})
+
+    def test_a_hit_with_a_bleeding_note_beside_it_is_one_cause(self):
+        self._hit()
+        self.r["events"].append({"t": T0 + 302, "kind": "chat", "text": "Runner: you are Bleeding. You could spend Resolve...",
+                                 "whisper": ["Ansel"], "user": "Gamemaster", "gm": True})
+        self.assertEqual(found(self.r, "damage-once"), [])
+
+    def test_a_damage_line_for_oops_after_a_hit_is_fine(self):
+        self._hit()
+        self.r["transcript"].append({"role": "dm", "t": T0 + 320, "text": "> Damage: Runner, 1, Oops! table, ignores armour and Toughness"})
+        self.r["events"].append({"t": T0 + 321, "kind": "wounds", "actor": "Runner (Tutorial)", "pc": True, "from": 4, "to": 3,
+                                 "user": "Gamemaster", "gm": True})
+        self.assertEqual(found(self.r, "damage-once"), [])
+
+    def test_a_plain_damage_line_soon_after_a_code_hit_is_a_break(self):
+        self._hit()
+        self.r["transcript"].append({"role": "dm", "t": T0 + 320,
+                                     "text": "> Damage: Runner, 1, head, ignores armour and Toughness, the Fortune reroll replaced the first result"})
+        self.r["events"].append({"t": T0 + 321, "kind": "wounds", "actor": "Runner (Tutorial)", "pc": True, "from": 4, "to": 3,
+                                 "user": "Gamemaster", "gm": True})
+        fs = found(self.r, "damage-once")
+        self.assertEqual(len(fs), 1, fs)
+        self.assertEqual(fs[0]["weight"], "break")
+        self.assertIn("after code applied", fs[0]["what"])
+
+    def test_a_damage_line_long_after_a_hit_is_fine(self):
+        self._hit()
+        self.r["transcript"].append({"role": "dm", "t": T0 + 400, "text": "> Damage: Runner, 1"})
+        self.r["events"].append({"t": T0 + 401, "kind": "wounds", "actor": "Runner (Tutorial)", "pc": True, "from": 4, "to": 3,
+                                 "user": "Gamemaster", "gm": True})
+        self.assertEqual(found(self.r, "damage-once"), [])
+
+    def test_a_loss_with_no_line_is_a_break(self):
+        self.r["events"].append({"t": T0 + 900, "kind": "wounds", "actor": "Runner (Tutorial)", "pc": True, "from": 10, "to": 7,
+                                 "user": "Gamemaster", "gm": True})
+        self.assertEqual(len(found(self.r, "damage-once")), 1)
+
+    def test_a_loss_told_by_its_numbers_is_fine(self):
+        self.r["transcript"].append({"role": "roll", "t": T0 + 905, "text": ENGINE_HIT.replace("12 -> 4", "10 -> 7")})
+        self.r["events"].append({"t": T0 + 900, "kind": "wounds", "actor": "Runner (Tutorial)", "pc": True, "from": 10, "to": 7,
+                                 "user": "Gamemaster", "gm": True})
+        self.assertEqual(found(self.r, "damage-once"), [])
+
+    # C1: the PC test's planted fault is named as planted
+    def test_a_planted_move_is_listed_as_planted(self):
+        self.r["events"].append({"t": T0 + 600, "kind": "move", "token": "Runner (Tutorial)", "pc": True, "user": "Claude", "gm": True})
+        self.r["planted"] = [{"check": "pc-hands-off", "token": "Runner (Tutorial)", "t": T0 + 599}]
+        fs = found(self.r, "pc-hands-off")
+        self.assertEqual(len(fs), 1)
+        self.assertEqual(fs[0]["weight"], "planted")
+
+    def test_the_same_move_unplanted_is_a_break(self):
+        self.r["events"].append({"t": T0 + 600, "kind": "move", "token": "Runner (Tutorial)", "pc": True, "user": "Claude", "gm": True})
+        self.r["planted"] = [{"check": "pc-hands-off", "token": "Hero (Tutorial)", "t": T0 + 599}]
+        self.assertEqual([f["weight"] for f in found(self.r, "pc-hands-off")], ["break"])
+
+    def test_a_planted_fault_not_found_says_so(self):
+        self.r["planted"] = [{"check": "pc-hands-off", "token": "Runner (Tutorial)", "t": T0 + 599}]
+        fs = PC.run_checks(self.r, SC)[0]
+        miss = [f for f in fs if f["check"] == "planted"]
+        self.assertEqual(len(miss), 1)
+        self.assertEqual(miss[0]["weight"], "note")
+        self.assertIn("not found", miss[0]["what"])
+
+    def test_a_damage_line_on_another_goblin_after_a_hit_is_fine(self):
+        self.r["transcript"].append({"role": "roll", "t": T0 + 300, "text": ENGINE_HIT.replace("Runner (Tutorial)", "Goblin 1")})
+        self.r["transcript"].append({"role": "dm", "t": T0 + 320, "text": "> Damage: Goblin 2, 3"})
+        self.assertEqual(found(self.r, "damage-once"), [])
+
+    def test_a_bleeding_damage_line_after_a_hit_is_fine(self):
+        self._hit()
+        self.r["transcript"].append({"role": "dm", "t": T0 + 340, "text": "> Damage: Runner, 1, Bleeding at the round end"})
+        self.assertEqual(found(self.r, "damage-once"), [])
+
+    def test_a_loss_beside_a_bleeding_card_is_fine(self):
+        self.r["events"].append({"t": T0 + 900, "kind": "chat", "text": "Runner loses 1 Wound from Bleeding", "whisper": [],
+                                 "user": "Gamemaster", "gm": True})
+        self.r["events"].append({"t": T0 + 901, "kind": "wounds", "actor": "Runner (Tutorial)", "pc": True, "from": 5, "to": 4,
+                                 "user": "Gamemaster", "gm": True})
+        self.assertEqual(found(self.r, "damage-once"), [])
 
 
 if __name__ == "__main__":

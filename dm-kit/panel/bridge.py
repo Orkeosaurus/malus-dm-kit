@@ -5653,6 +5653,8 @@ def practice_op(data):
                              [str(b) for b in data.get("buttons") or []], str(data.get("note") or ""))
     if op == "did":
         return {"ok": PRACTICE.did(str(data.get("login") or ""), data.get("action") or {}, data.get("result") or "")}
+    if op == "planted":       # the PC test planted a fault on purpose (#105 C1): listed as planted, never as broke
+        return PRACTICE.planted(data.get("check"), data.get("token"), data.get("t"))
     if op == "tick":
         return PRACTICE.tick(data.get("foundry") or {})
     if op == "run-end":

@@ -119,9 +119,14 @@ never load it whole).
     is answered on `> ` lines alone, and the scene waits for the first line spoken or done in the
     game. The line goes away by itself once a reply with story in it has gone out.
   - A change of place is one reply in two halves. First one line of crossing over, with no
-    question ("You duck under the lintel into the smoke of the taproom."); then the map tool
-    (`open`, `make`, `switch-scene`); then the scene, set from the tool's answer and the In view
-    block, ending on the question.
+    question, that tells the place coming up and has no PC in it (Rule Zero): "Smoke and noise roll
+    out through the taproom's open door.", never "You duck under the lintel". No PC walks, rides,
+    climbs, leaves, arrives or follows in it, by name or as "you". Then the map tool (`open`, `make`,
+    `switch-scene`); then the scene, set from the tool's answer and the In view block, ending on the
+    question. The map changes only when every PC in the scene has its player's word to go (a line,
+    now or earlier, or their own token moved or dropped there). Short of one, call no map tool: tell
+    the speaker as far as the way out and ask the others by name. A PC whose player stays, or whom the
+    others go on without, stays behind (`open`'s `without`); a player not logged in is not waited for.
 - **Strangers by what the eye can tell (Dustin, 2026-11-20).** Until the party knows an NPC (the
   card's `met: true`, see "NPC cards"), call them by a description, the one on their token
   ("Hooded man", "Pedlar woman"), in the story and on `> ` lines alike. Their name, trade,
@@ -553,7 +558,7 @@ When one of these happens, open that file before you answer, then follow it. Cod
 | Records, `guide/records/` | A promise, debt, reward, carried thing or stash: `accounts.md`. World news, a coming event or an anniversary (brought with its line): `world-news.md`. Somewhere new, what happened there: `world-past.md`. A deed that removed what events need, a region's state, a timeline figure, the end: `world-chain.md`. Looking back at exactly what happened: `action-log.md`. With `pass`, or the calendar moved by hand: `time.md`. |
 | DM Helper, `guide/helper/` | A journey of a day or more, the travel check or Stages: `journeys.md`. Session zero, a player joins, a number looks wrong, downtime, settings, a new campaign: `rare-actions.md`. An offstage clock's ops and paces (with `offstage`): `offstage.md`. Away from food, hunger, thirst (with `food`): `food.md`. |
 | DM Tools, `guide/tools/` | An NPC line some PCs shouldn't understand: `languages.md`. The weather on an outdoor scene changes: `weather-fx.md`. A visible countdown for the players: `clocks.md`. A module not named here: `not-for-you.md`. |
-| Sources, `guide/sources/` | Colour from the novels, or a book's text garbled: `where-to-look.md`. |
+| Sources, `guide/sources/` | Colour from the novels, or a book's text garbled: `where-to-look.md`. A number or rule mid-scene: `gm-screen.md`. |
 | Voice, `guide/voice/` | ElevenLabs set up, a cast entry added: `elevenlabs.md`. |
 | Music and sound, `guide/music/` | Asked for music, a search, a preset or a volume: `youtube.md`. The music plainly wrong, a foe or a mood to name: `score.md`. Tagging tracks, a kind Dustin asks for, his switch: `score-more.md`. A scene with no soundscape, a place changing inside one map: `soundscapes.md`. The playlists by hand, levels: `ambience.md`. "waiting: sound is locked", the Tube window: `tube-window.md`. Suno: `suno.md`. |
 
@@ -1231,23 +1236,8 @@ and never changes a stat block.
   Most useful: wfrp_4theditionrulebook.txt (rules, careers, bestiary), wfrp_gmscreen.txt,
   WFRP_Errata_28_Feb.txt (errata overrides the book), upinarms (combat/war),
   roughnightsandharddays / oneshotsofthereikland / nightofblood (ready adventures).
-- **The GM screen (quick reference).** `books/wfrp_gmscreen_panels.txt` holds the panels of the
-  official GM screen and of a fan-made "updated GM screen", checked against the books and set to
-  this table's optional rules of 2026-11-15 (Up in Arms criticals, Bleeding and Shields; Winds of
-  Magic casting; no Group Advantage). Deathblow and Shooting into Melee (ON since 2026-11-27) are
-  not marked in it: `table-rules.md` says how they play. Panels: difficulty, success levels, ranges, Advantage, Fate, Fortune,
-  Resilience, Resolve, hit locations, critical hits and death, healing, Corruption, psychology,
-  every Condition, money, availability, XP, advancement costs, movement, travel, creature size,
-  weapons, armour, casting, channelling and overcasting, the skill list, names, and the trait,
-  motivation and quirk table. When you need a number or a rule mid-scene, Grep it there instead
-  of searching a rulebook: a panel by its heading
-  (`grep -n -A12 "^## Hit Locations" books/wfrp_gmscreen_panels.txt`), and one Condition,
-  Quality, Flaw, Creature Trait or Psychology trait by its name at the start of a line
-  (`grep -n -A6 "^Bleeding" books/wfrp_gmscreen_panels.txt`). Each heading or entry names its book
-  and page: cite that page. It is only a quick reference: the book, the errata and the table's
-  choices in these instructions win where they differ, and anything not in it is still in the
-  books. Never read it whole, and not at the start of a session. (The picture itself is the "GM
-  Screen" scene; leave that scene alone.)
+- **The GM screen (quick reference)** is `books/wfrp_gmscreen_panels.txt`: Grep a number or rule there
+  mid-scene, never read it whole. How, and what it holds: `guide/sources/gm-screen.md`.
 - `digests/library-index.md` says what every book contains and which edition it is. Read it
   before choosing material.
 - **Premium Foundry modules:** see `digests/library-index.md`. Their careers, spells, runes, actors and tables are in the
@@ -1569,7 +1559,8 @@ typed it, so don't answer it as if they had; use it. Your own tool calls are lef
 smaller changes; call status)" means there was more.
 - **A token moved by its player is that PC moving there (Dustin's rule, 2026-11-17).** The same
   goes for a door a player opened. Describe what the PC perceives there (what they see, hear,
-  smell; who notices them). Rule Zero still holds: never add what they intend, say, feel or
+  smell; who notices them), told by where the PC now stands and what meets it, never how it moved
+  ("<PC> is six yards clear to the west", not "his feet slap the mud"). Rule Zero still holds: never add what they intend, say, feel or
   decide. "The GM (<GM login>) moved ..." is the GM's own hand: if that PC's player plays from
   the GM window (see "The party"), treat it the same as the player moving it; anything else is
   the GM setting the table.

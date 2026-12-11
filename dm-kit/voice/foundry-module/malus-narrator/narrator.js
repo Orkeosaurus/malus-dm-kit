@@ -17,6 +17,8 @@ import { registerEffectSettings } from "./effects.js";   // fight effects on the
 import { registerChatSettings } from "./chat-lines.js";   // "Play through": Foundry's chat or the old panel (#25 Build 2)
 import { initMadeBy } from "./made-by.js";   // every chat message says whether a person typed it (#103): its hooks before any other chat hook
 initMadeBy();
+import { initLateSpend } from "./late-spend.js";   // a Fortune spend after the hit landed (#105): its menu hook after the system's
+initLateSpend();
 import { registerTipsSettings } from "./tips.js";   // the tutorial's Tips box (#101 Build 2): its setting, and its chat hook first
 const FEED = "malus-narrator/latest.json";
 const CHANNEL = "module.malus-narrator";

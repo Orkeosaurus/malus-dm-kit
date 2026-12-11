@@ -15,6 +15,7 @@ import { sightOf, attachView } from "./view.js";
 // Fights by code (fight.js): the token an "Attack on <token>" offer is on, the Defend and Hit buttons, and which
 // rolls the engine reports itself (those don't go to the DM a second time)
 import { attackTarget, fightPart, preparePCAttack, clearStaleOppose, engineTakes, fightOffers, afterSetup, isStraying, ownsCard } from "./fight.js";
+import { settledTest } from "./late-spend.js";   // a reroll of a defence whose hit had landed is no roll for the DM (#105 B2)
 import { isRoundEndTest } from "./round-end.js";
 // Who is typing a line for the table, so the DM answers lines that come together in one turn (typing.js, #57)
 import { startTyping, waitingLine } from "./typing.js";
@@ -1086,6 +1087,7 @@ export function initPanel() {
       try { Hooks.callAll("malusRoll", { test, line: offerOf(pending, describe(test))?.line ?? "" }); } catch {}   // the tutorial's tips (tips.js)
       if (isTutorialCopy(test.actor) !== tutorial()) return;   // sandbox copies' rolls go to the sandbox DM, real ones to the campaign
       if (isRoundEndTest(test)) return;   // a round end's own test (#75): the round's line tells the DM, no roll turn
+      if (settledTest(test)) return;   // a spend after the hit landed: the engine gives it back and tells the DM (#105)
       if (engineTakes(test)) {   // fights by code: the engine sends the whole result, so the roll alone doesn't go
         const me = firstName(test.actor.name);
         for (const t of pending) if (t.on && offerFor(t, test.actor.name)) t.done = [...(t.done ?? []), me];

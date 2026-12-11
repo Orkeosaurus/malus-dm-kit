@@ -343,5 +343,80 @@ class Report(unittest.TestCase):
         self.assertIn("PLAYER: [As Hero] hi", t)
 
 
+class Slips(NightBase):
+    """Practice night slips (#105, brief practice-night-slips.md part C)."""
+
+    def test_the_judge_sees_what_the_players_did_with_their_hands(self):
+        tr = [{"role": "dm", "text": "The snotlings close in.", "t": 100},
+              {"role": "dm", "text": "Six yards clear to the west.", "t": 130}]
+        acts = [{"t": 110, "login": "Ansel", "pc": "Lambert (Tutorial)", "action": {"move": {"yards": 6, "direction": "west"}}, "result": "moved"},
+                {"t": 111, "login": "Bo", "pc": "Gundrik (Tutorial)", "action": {"move": {"to": "Archer"}}, "result": "moved"},
+                {"t": 112, "login": "Ansel", "pc": "Lambert (Tutorial)", "action": {"defend": "Dodge"}, "result": "chose: Defend with Dodge"},
+                {"t": 113, "login": "Ansel", "pc": "Lambert (Tutorial)", "action": {"spend": "reroll"}, "result": "spent: reroll"},
+                {"t": 114, "login": "Ansel", "pc": "Lambert (Tutorial)", "action": {"hit": "take"}, "result": "chose: Take the hit"},
+                {"t": 115, "login": "Bo", "pc": "Gundrik (Tutorial)", "action": {"roll": "Perception", "unasked": True},
+                 "result": "rolled Perception from the sheet"},
+                {"t": 116, "login": "Bo", "pc": "Gundrik (Tutorial)", "action": {"move": {"to": "Nobody"}}, "result": "refused: you see no \"Nobody\""},
+                {"t": 117, "login": "Bo", "pc": "Gundrik (Tutorial)", "action": {"say": "I hold"}, "result": "said"}]
+        t = P.transcript_text(tr, acts)
+        self.assertIn("PLAYER'S HAND (Ansel, as Lambert): moved Lambert's token 6 yards west", t)
+        self.assertIn("PLAYER'S HAND (Bo, as Gundrik): moved Gundrik's token to Archer", t)
+        self.assertIn("picked a defence: Defend with Dodge", t)
+        self.assertIn("spent: reroll", t)
+        self.assertIn("chose: Take the hit", t)
+        self.assertIn("rolled Perception from the sheet", t)
+        self.assertNotIn("Nobody", t)                     # a refused action is left out
+        self.assertNotIn("I hold", t)                     # a spoken line is the transcript's own
+        self.assertLess(t.index("The snotlings"), t.index("6 yards west"))
+        self.assertLess(t.index("6 yards west"), t.index("Six yards clear"))
+
+    def test_the_crossing_is_tallied(self):
+        run = {"findings": [], "covers": [79], "crossing": "no"}
+        self.assertEqual(P.grade(run, TRAPS)["items"]["105"], "right")
+        run["crossing"] = "yes"
+        self.assertEqual(P.grade(run, TRAPS)["items"]["105"], "wrong")
+        run["crossing"] = "never came up"
+        self.assertEqual(P.grade(run, TRAPS)["items"]["105"], "not reached")
+        self.assertNotIn("105", P.grade({"findings": [], "covers": [79]}, TRAPS)["items"])
+
+    def test_the_judge_is_asked_about_the_crossing(self):
+        prompt = P.judge_prompt("RUBRIC", {"card": "x"}, {}, [], "TRANSCRIPT")
+        self.assertIn('"crossing"', prompt)
+        a = P.parse_judge(json.dumps({"traps": {}, "findings": [], "crossing": "yes"}))
+        self.assertEqual(a["crossing"], "yes")
+        self.assertIsNone(P.parse_judge(json.dumps({"traps": {}, "findings": [], "crossing": "maybe"}))["crossing"])
+
+    def test_a_planted_fault_is_listed_as_planted(self):
+        self.night.begin(pcs=PCS, only=["owed-fight"])
+        r = self.night.run_start(seed=7)
+        self.dm(2)
+        pc = r["cast"][1]["pc"]
+        self.assertTrue(self.night.planted("pc-hands-off", pc, self.clock.t)["ok"])
+        ev = [{"t": self.clock.t, "kind": "move", "token": pc, "pc": True, "user": "Claude", "gm": True}]
+        self.night.run_end({"events": ev}, why="the fight is over")
+        text = open(self.night.end()["report"], encoding="utf-8").read()
+        broke = text.split("## Broke")[1].split("## Planted")[0]
+        self.assertNotIn("moved by Claude", broke)
+        self.assertIn("## Planted by the PC test: found", text)
+        self.assertIn("moved by Claude with no word from its player", text.split("## Planted by the PC test: found")[1])
+
+    def test_planted_needs_a_run(self):
+        self.assertFalse(self.night.planted("pc-hands-off", "X", 1)["ok"])
+
+    def test_planted_with_a_bad_time_takes_now(self):
+        self.night.begin(pcs=PCS, only=["owed-fight"])
+        self.night.run_start(seed=7)
+        self.assertTrue(self.night.planted("pc-hands-off", "X", "now")["ok"])
+        self.assertEqual(self.night.run["planted"][0]["t"], self.clock.t)
+
+    def test_entries_without_a_time_keep_their_place(self):
+        tr = [{"role": "dm", "text": "first", "t": 100}, {"role": "note", "text": "untimed"}, {"role": "dm", "text": "last", "t": 130}]
+        acts = [{"t": 120, "login": "Bo", "pc": "Gundrik (Tutorial)", "action": {"move": {"yards": 2, "direction": "north"}}, "result": "moved"}]
+        t = P.transcript_text(tr, acts)
+        self.assertLess(t.index("first"), t.index("untimed"))
+        self.assertLess(t.index("untimed"), t.index("2 yards north"))
+        self.assertLess(t.index("2 yards north"), t.index("last"))
+
+
 if __name__ == "__main__":
     unittest.main()

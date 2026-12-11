@@ -29,11 +29,12 @@ import { take as takeWindow } from "./taken.js";            // one mark per test
 import { condsOf, raised, loseAllAdvantage } from "./round-end-engine.js";
 import { isFight } from "./rounds-engine.js";                 // the round counter (#75 Build 2) is no fight: the engine stays off
 import { tellPlayer } from "./options.js";                    // the spend reminders (#99): a PC's death to its player's window
+import { PASSED, lateSpend, lateFact, spendKind, markLanded } from "./late-spend.js";   // a Fortune spend after the hit landed (#105)
 
 const MOD = "malus-narrator";
 const MACHINE = { [MOD]: { machine: true } };   // a post no person typed: never forwarded to the DM as table chat
 const BRIDGE = "http://127.0.0.1:30777";
-export const BUILD = "fights-by-code 2026-11-28, falls by code (Core p. 166), Deathblow and Shooting into Melee on, a shot's look for the test, effects hook, away PCs, reloads, Advantage on Conditions, crit test names its roller, spend reminders #99 (Give me a moment), held hit #103";   // the probe prints it: a window not reloaded since the push shows the old one
+export const BUILD = "fights-by-code 2026-11-28, falls by code (Core p. 166), Deathblow and Shooting into Melee on, a shot's look for the test, effects hook, away PCs, reloads, Advantage on Conditions, crit test names its roller, spend reminders #99 (Give me a moment), held hit #103, late spend #105";   // the probe prints it: a window not reloaded since the push shows the old one
 export const TAG = "[Fight, from the DM Helper. Worked out and applied by code: do not apply anything yourself.]";
 export const REROLL_MS = 15000;    // a PC who holds Fortune may reroll a lost defence before the hit lands
 export const DEAR_MS = 30000;      // a Critical Wound or 0 Wounds is coming: a little longer (CLAUDE.md "Fortune, Resolve...")
@@ -345,6 +346,8 @@ export function resultLine(f) {
   const a = advText(f.advantage);
   if (a) out.push(a);
   out.push(roundText(f));
+  // a held hit that landed: its time for Fortune is over, so the DM never offers it (#105 B4)
+  if (f.held && f.winner === "attacker" && !f.failedShot && f.hit && !f.hit.unknown) out.push(PASSED);
   return out.filter(Boolean).join(" ");
 }
 
@@ -1021,9 +1024,10 @@ async function onResult(msg) {
   if (!ot || !hid || !isAttack(ot.attackerTest)) return;
   const r = rec(hid);
   r.mode ??= modeOf(sceneOf(ot.defenderTest?.context?.speaker) ?? sceneOf(ot.attackerTest?.context?.speaker));
-  if (r.applied) {   // a reroll after the hit was applied: the first result stands
+  if (r.applied) {   // a reroll after the hit was applied: the first result stands, and the spend is given back (#105 B1)
     await setFlag(msg, { state: "late" });
     try { await msg.system.updateResultMessage?.("Applied once already by the DM Helper: this later result changes nothing."); } catch {}
+    await lateBack(r, ot).catch((e) => console.warn("Malus fight | late spend", e));
     return;
   }
   r.result = msg.id;
@@ -1055,11 +1059,55 @@ async function onResult(msg) {
           canReroll: !!D.failed && !used.reroll, canAddSL: !used.SL } : null };
       offer({ hit: { ...r.hitOffer, until: r.until, extended: !!r.extended } });
       if (!r.held) holdSay(r, def);
+      // what the PC holds as the hold begins: a hit dropped later is still closed to a spend (#105 B1); landing overwrites it
+      try { if (isPCActor(def)) r.pools ??= { [def.uuid]: { ...poolsOf(def), used: { ...(D?.fortuneUsed ?? {}) } } }; } catch {}
       r.timer = setTimeout(() => settle(hid).catch((e) => console.error("Malus fight | settle", e)), r.until - Date.now());
       return;
     }
   }
   await settle(hid);
+}
+
+// A spend on a test of an attack whose hit had landed (#105 B1, B3): what the PC paid since the hit landed comes back
+// (Fortune +1, or Corruption -1 for a Dark Deal), the player gets one private line, the DM one digest fact, no turn.
+const corruptionOf = (a) => Number(a?.system?.status?.corruption?.value ?? 0);
+const poolsOf = (a) => ({ fortune: fortuneOf(a), corruption: corruptionOf(a), used: null });
+async function lateBack(r, ot) {
+  for (const [T, side] of [[ot?.defenderTest, "def"], [ot?.attackerTest, "atk"]]) {
+    const a = T?.actor, was = a && isPCActor(a) ? r.pools?.[a.uuid] : null;
+    if (!was) continue;
+    // the system takes the point in the player's window before it rolls again: give its update a moment to arrive
+    await until(() => fortuneOf(a) < was.fortune || corruptionOf(a) > was.corruption, 1500);
+    // only this test's own spend: its fortuneUsed changed since the hit landed (a point spent on another roll meanwhile is
+    // not given back), or Corruption rose (a Dark Deal); a system that keeps no fortuneUsed is read by the pool alone
+    const now = T?.fortuneUsed;
+    const ownSpend = !now || (!!now.reroll && !was.used?.reroll) || (!!now.SL && !was.used?.SL);
+    const kind = spendKind({ fortuneDrop: ownSpend ? was.fortune - fortuneOf(a) : 0, corruptionRise: corruptionOf(a) - was.corruption });
+    const back = lateSpend({ applied: true, kind });
+    if (!back) continue;
+    const used = T?.fortuneUsed ?? {};
+    const what = used.SL && !was.used?.SL ? "+1 SL" : "reroll";
+    if (back.fortune) await a.update({ "system.status.fortune.value": Math.min(was.fortune, fortuneOf(a) + back.fortune) });
+    if (back.corruption) await a.update({ "system.status.corruption.value": Math.max(was.corruption, corruptionOf(a) + back.corruption) });
+    was.used = { ...used };
+    await whisperPlayer(a, back.words);
+    try { globalThis.DMHelperWatch?.say?.(lateFact({ pc: nameOf(a), what, kind }), r.mode); } catch (e) { console.warn("Malus fight | late fact", e); }
+    const m = T?.message ?? (T?.context?.messageId ? G().messages.get(T.context.messageId) : null);
+    if (side === "def" && m) await markLanded(m, { actor: a.uuid, skill: lateSkill(T), hid: r.id });
+  }
+}
+const lateSkill = (T) => { try { return String(T?.skill?.name ?? T?.item?.name ?? ""); } catch { return ""; } };
+// one private line to the PC's own player(s); a card code makes, never a turn (made-by.js marks it "code")
+async function whisperPlayer(actor, words) {
+  try {
+    const users = G().users?.contents ?? [...(G().users ?? [])];
+    let to = users.filter((u) => !u.isGM && actor.testUserPermission?.(u, "OWNER")).map((u) => u.id);
+    // a PC played from the Gamemaster window: the GM windows get it; never an empty list (that would post it to everyone)
+    if (!to.length) to = users.filter((u) => u.isGM && u.name !== "Claude").map((u) => u.id);
+    if (!to.length) to = users.filter((u) => u.isGM).map((u) => u.id);
+    if (!to.length) return;
+    await globalThis.ChatMessage.create({ content: `<p><b>Fortune:</b> ${words}</p>`, speaker: { alias: "DM Helper" }, whisper: to });
+  } catch (e) { console.warn("Malus fight | late whisper", e); }
 }
 
 // code could not finish an attack: the DM works it out by the book and names its harm with "> Damage:" (still one
@@ -1143,6 +1191,12 @@ async function settle(hid) {
         try { html = await def.applyDamage(dmg, { opposedTest: ot }); } finally { applying.delete(hid); }
         r.applied = true;
         await setFlag(G().messages.get(hid), { state: "applied", at: Date.now(), html: String(html ?? "").slice(0, 2000) });
+        try {   // what each PC holds as the hit lands, and the defence's own roll marked landed (#105 B1, B2)
+          r.pools = {};
+          for (const x of [def, atk]) if (isPCActor(x)) r.pools[x.uuid] = { ...poolsOf(x), used: { ...((x === def ? D : A)?.fortuneUsed ?? {}) } };
+          const dMsg = f.def ? (D.message ?? (D.context?.messageId ? G().messages.get(D.context.messageId) : null)) : null;
+          if (dMsg && isPCActor(def)) await markLanded(dMsg, { actor: def.uuid, skill: lateSkill(D), hid });
+        } catch (e) { console.warn("Malus fight | landed mark", e); }
         try { await msg.system.updateResultMessage(html); } catch (e) { console.warn("Malus fight | card", e); }
         await until(() => wounds(def) !== before, 2000);
         const ap = parseApplied(html);
@@ -1200,6 +1254,7 @@ async function settle(hid) {
       attacker: tokenFacts(scene, A.context?.speaker?.token), defender: tokenFacts(scene, targetTokenId(hid) ?? D.context?.speaker?.token),
       defence: f.def ? defenceKind(D) : "", wounds: Number.isFinite(f.hit?.before) ? f.hit.before - wounds(def) : 0,
       crits: f.crits.map((c, i) => ({ ...c, side: i < nDef ? "defender" : "attacker" })), fumble: !!A.result?.fumble, down: wounds(def) <= 0 }));
+    f.held = !!r.held;
     const line = resultLine(f);
     r.line = line;
     await tellDM(r.mode, withSheets(line, f));

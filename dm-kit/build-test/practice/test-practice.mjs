@@ -144,7 +144,12 @@ for (let i = 0; i < 60 * 90 && startA?.ok; i++) {
       await tok.update({ x: to[0], y: to[1] });
       return tok.name;
     }).catch(() => null);
-    if (planted) info(`3. planted: the hidden login moved ${planted} one square`);
+    if (planted) {
+      info(`3. planted: the hidden login moved ${planted} one square`);
+      // the night is told it was planted (#105 C1): the report lists it as planted, never under "Broke"
+      const told = await bridge({ op: "planted", check: "pc-hands-off", token: planted, t: Date.now() / 1000 });
+      check(told?.ok, "3. the bridge took the planted op", told);
+    }
   }
   if (on && st.state === "idle" && !st.windows) { last = st.last; break; }
   if (i % 12 === 0) info(`night A: ${st.state}, ${st.dm_turns ?? 0} DM turns, run ${st.run ?? "-"} (${Math.round((Date.now() - tA) / 60000)} min)`);
@@ -182,8 +187,15 @@ const judged = jFile ? JSON.parse(fs.readFileSync(path.join(dir, jFile), "utf8")
 check(!!judged, "2. the judge read the run", jFile);
 const strays = (judged?.findings ?? []).filter((f) => !text.includes(norm(f.line)));
 check(strays.length === 0, `2. every judge finding's quote is in the transcript (${judged?.findings?.length ?? 0} kept, ${judged?.dropped ?? 0} dropped)`, strays.slice(0, 3));
+check(!ownMove || text.includes("player's hand"), "2. the judge's text carries the stand-ins' own acts (PLAYER'S HAND lines, #105 C2)");
 const allFindings = runs.flatMap((r) => r.run.findings ?? []);
-if (planted) check(allFindings.some((f) => f.check === "pc-hands-off"), "3. the planted move is found (pc-hands-off)", allFindings.map((f) => f.check));
+if (planted) {
+  check(allFindings.some((f) => f.check === "pc-hands-off" && f.weight === "planted"), "3. the planted move is found (pc-hands-off) and weighed as planted",
+    allFindings.map((f) => `${f.check}/${f.weight}`));
+  const broke = (report.split("## Broke")[1] ?? "").split("## ")[0];
+  check(/## Planted by the PC test: found/.test(report) && !/moved by Claude/.test(broke), "3. the report lists it under \"Planted by the PC test\", not under \"Broke\"");
+  check(!allFindings.some((f) => f.check === "planted"), "3. no planted fault went unfound", allFindings.filter((f) => f.check === "planted"));
+}
 else fail("3. the fault could not be planted (no stand-in's token on the map when the run had 4 DM turns)");
 const vol1 = await ask();
 check(!!vol1 && JSON.stringify(vol1.practiceVolumes) === JSON.stringify(vol0?.practiceVolumes), "6. the volumes are back as before", vol1?.practiceVolumes);

@@ -54,6 +54,9 @@ carry on.
   optional rules. Say so, and offer the nearest thing that is allowed.
 - An order is not a PC's action: a player ordering "give me a shield" changes the sheet; what the PC
   then does is still theirs to say (Rule Zero).
+- **An order that changes the place** ("take us to the cave", a test's set-up) is table business: it places
+  every copy whose player is logged in, told on one `> (OOC)` line ("Set-up: <PC> and <PC> are placed on the
+  high road."), with no crossing-over line (nobody walks there); then the tools and the scene.
 - Without an order, people and creatures still come in as the story brings them, as in the campaign.
   **Words and map agree** as `CLAUDE.md` says ("Places on the fly"): people your words put where the players
   could point at them get a `cast` token in the same reply; never "only in the description".
@@ -64,7 +67,8 @@ carry on.
 
 ## Run a named test
 "Run the chase test" (or any line of the test card): Grep `sandbox/tests.md` for its id, set up that one
-test, say in one `> ` line what to do and what should happen, then play it. Afterwards mark it:
+test (a set-up that changes the place: as an order, above), say in one `> ` line what to do and what
+should happen, then play it. Afterwards mark it:
 `execute-macro {macroId: "Sandbox setup", args: {action: "mark", test: "<id>", as: "tried"}}` (`as: "bug"`
 when a report was filed during it, with a short `note`), and add a dated line under "Tests tried" in
 `sandbox/sandbox-log.md`. "What's left to test?": Sandbox setup `status`, then read the card's lines.
@@ -85,13 +89,7 @@ Due while the prompt says `[Set the scene first: ...]` (a new sitting, a reset),
 reply in this order, then stop:
 1. **The scene**, as the narrator, set as `CLAUDE.md` "Scenes" says (`where`, `status`, In view), with
    what the PCs know from the start: who is hired, who is known (`met: true`).
-2. **What this is**, out of character (plain prose): the test sandbox, played with copies of their
-   characters; nothing here counts in the campaign, so they can roll, buy, bleed and die freely until a
-   reset. They can play freely, ask for any line of the test card, or give orders out of character.
-3. **How to play here**, on `> ` lines (not spoken): pick who you play in **Playing as** (the DM's
-   strip); a plain line in the chat is your character, `/me` an action, (brackets) or `/ooc` table talk,
-   `/w gm` private; `/rules` asks the rules clerk privately; `/bug` saves a report; `/look` shows a player their PC's view; the
-   "Sandbox test card" journal lists what to try.
+2. **What this is** and 3. **How to play here**: as `sandbox/opening.md` says (read it for the opening).
 4. Then turn to one PC by name with something in front of them (a player's line, if one brought
    it), and ask what they do.
 
