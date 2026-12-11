@@ -1,10 +1,12 @@
 # Build brief: two tokens never share a square
 
 Design thread "Stop tokens stacking on one square" (Fable, 2026-12-11). One build on Opus in the cloud, then the PC
-step. Issue: #NNN. Generic for any campaign.
+step. Issue: #106. Generic for any campaign.
 
-**Status: DRAFT. Waiting on Dustin's answers to six questions (asked 2026-12-11). Not built.** The decisions below
-are the recommended answers; each is marked with its question's number and is not settled until he answers.
+**Status: READY TO BUILD. Not built.** Dustin answered "ok" to all six questions as recommended (2026-12-11,
+4:10 AM ET): every decision below is his recommended answer. Each is marked with its question's number. Don't re-ask.
+**QUEUED (question 6):** one build, right after the held-hit fix #103 and the practice-night slips fix #105, ahead of
+practice players #100 Build 2.
 
 ## Goal
 

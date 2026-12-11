@@ -26,7 +26,10 @@ him):
   briefs/held-hit-and-fortune-card.md, [[held-hit-fix-design]]; BUILT 12-11 on a side branch, 203db18, PC step
   waits on Build 1's); then **9c-fix2: practice night slips #105** (Dustin 12-11 3:49 AM, "recc": right after
   #103, AHEAD of practice players Build 2; one build, briefs/practice-night-slips.md, shares the guide, fight.js,
-  panel.js and the practice files; [[practice-slips-design]]); then practice players Build 2 (9:17 PM), then
+  panel.js and the practice files; [[practice-slips-design]]); then **9c-fix3: token stacking #106** (Dustin 12-11
+  4:10 AM, "ok": right after #103 and #105, AHEAD of practice players Build 2; one build, briefs/token-stacking.md,
+  shares scene-maker.js, placement.js, sandbox.js, combat.js, watch.py, the guide and the practice files;
+  [[token-stacking-design]]); then practice players Build 2 (9:17 PM), then
   Builds 3 and 4; Build 4 (tutorial playthrough) needs the tutorial's Build 1 ([[practice-player-design]]).
 10. Fallen to Chaos #82 (two builds; [[fallen-pc-design]]).
 11. Engaged status #85 (two builds; [[engaged-status-design]]).

@@ -30,14 +30,18 @@ the Scene Maker steps to the nearest free square by itself, DM told quietly, a P
 does not take its square and is drawn underneath, a PC who is down still takes theirs; 4 a drop onto a hidden
 NPC's square is allowed, DM told quietly, the NPC steps aside before it is shown; 5 only rider + mount and people
 on a cart/coach/boat token may share, no DM override; 6 one build right after #103 and the practice-night slips
-fix, ahead of practice players Build 2. ANSWERS: (none yet).
+fix, ahead of practice players Build 2. **ANSWERS: "ok" to all six as recommended (Dustin 2026-12-11, 4:10 AM ET).
+Don't re-ask.**
 
 **Told, not asked:** code placing an NPC keeps token placement R1-4 (nearest free, said in words); PC tokens always
 drawn above NPCs; a look for old stacks when a map opens and when a fight starts (NPCs step aside, two PCs are told,
 never moved); Dustin's GM hand is never refused; travel/town maps keep their ring; practice report gets a
 "two tokens on one square" check.
 
-Brief: `project-files/briefs/token-stacking.md`, DRAFT on the recommended answers, issue not opened yet (`#NNN`).
-To finish: put his answers in, set READY, open the issue (`ready-for-agent`), add to build-queue.md, mirror memory.
+Brief: `project-files/briefs/token-stacking.md`, READY TO BUILD (12-11), spec issue #106 (`ready-for-agent`), one
+build (Opus), queued in [[build-queue]] as 9c-fix3. Blocked by #103, #105 and #100 Build 1's PC step. Design in
+short: one "stacked" rule in placement.js; `preMoveToken` refuses a player's drop on every window; one watcher
+(new stack.js) makes a stacked NPC step aside and tells the DM on the digest; a look when a map opens, at a fight
+start, after a reset or rebuild; draw order by `sort`; the guide says `cast`, not `manage-actors` place.
 
 Related: [[token-placement-design]], [[square-grid-design]], [[npc-state-movement-design]], [[practice-slips-design]]
