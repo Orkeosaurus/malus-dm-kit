@@ -53,8 +53,15 @@ card "this later result changes nothing". But:
 - at 02:14:33, after another hit had landed, the DM told the player "you can still spend a Fortune point on that
   defence roll ... and the result then changes". Nothing tells the DM that a landed hit is closed.
 
-Lambert lost one Wound and one Fortune point he should not have. The held-hit fix (#103) does not cover it: its guard
-refuses a `> Damage:` line only when the hit landed after the reply began.
+Lambert lost one Wound and one Fortune point he should not have.
+
+**The held-hit fix (#103) does not close it.** Read from its build (203db18, branch `claude/project-thread-pnoh65`,
+not on main on 2026-12-11): its guard (`heldHit`) refuses a plain `> Damage:` line while the hit waits or when the
+hit landed after the reply's turn began. Here every DM turn began after the hit had landed, so the line passes. It
+does not touch `onResult`'s late branch or the roll forwarder, so the point is still spent and the rerolled Dodge
+still reaches the DM as a plain roll. What it does give this build: the second result card no longer rides in the
+digest (`ownsCard`), and the system's Fortune card reaches the DM as a `Card, GM only:` digest line, the route B3
+uses.
 
 Also seen once, 2026-12-08 01:33: "Lambert goes still on the ledge, looking east", a passed Perception test told by
 the PC's posture. Rule Zero as written already forbids it; nothing new is designed for it, the judge keeps watching.
