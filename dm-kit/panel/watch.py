@@ -10,7 +10,7 @@ Nothing here knows Foundry, Claude or any campaign, so it can be unit-tested any
     python -m unittest test_watch      (in the panel folder)
 
 Event fields (all optional except kind):
-    kind   move | door | vital | condition | item | view | activeScene | presence | pause | chat | upkeep
+    kind   move | door | vital | condition | item | view | activeScene | presence | pause | chat | upkeep | hold
     t      seconds since the epoch (the browser's clock)
     by     user name of whoever made the change;  gm  true if a GM login made it
     mode   campaign | tutorial | all;  scene  scene name
@@ -29,6 +29,10 @@ Event fields (all optional except kind):
   upkeep    line   (a ready-made line from the DM Helper's day engine: an offstage clock step, a
             wage due; sent by upkeep.js through watch.js. Printed as given, ahead of the other
             lines, never dropped by the busy rule, exact duplicates printed once.)
+  hold      id, done, line, until   (a hit held for its player, from fight.js through watch.js, #103: the newest
+            event of an id is printed, as an upkeep line, only while it is not done and until has not passed)
+  chat      machine, private: a card code made in a player's window and whispered to the GM (#103) prints as
+            "Card, GM only: <speaker>: <text>"
 """
 import json
 import math
@@ -141,7 +145,7 @@ def keep_event(ev, spans, now=None, grace=2.0):
     """Player-login events are always kept. A GM-login event is dropped if it happened while this
     mode's DM was busy or within `grace` seconds after a turn ended: that's the DM's own tool call.
     spans: [(start, end_or_None), ...] of DM turns, end None while the turn is still running."""
-    if ev.get("kind") == "upkeep":
+    if ev.get("kind") in ("upkeep", "hold"):
         return True                  # the DM Helper's own bookkeeping, whoever moved the clock
     if (ev.get("by") or "") == "Claude":
         return False
@@ -175,9 +179,10 @@ def _q(label):
 UPKEEP = -1      # priority of the DM Helper's upkeep lines: kept first, printed first
 
 
-def coalesce(events):
+def coalesce(events, now=None):
     """Net the events out into digest lines: [(priority, first_t, line)]. Lower priority = more
-    important, kept first when there are too many."""
+    important, kept first when there are too many. now: for a held hit's time (default the clock)."""
+    now = time.time() if now is None else now
     events = [e for e in events if isinstance(e, dict) and e.get("kind")]
     # an NPC's routine walking (routines.js, NPC movement Build 2) is no news: a watch it trips still alerts
     events = [e for e in events if not (e.get("routine") and e["kind"] in ("move", "door"))]
@@ -218,6 +223,8 @@ def coalesce(events):
             group(("help", id(e)), e)
         elif k == "upkeep":
             group(("upkeep", re.sub(r"\s+", " ", str(e.get("line") or "")).strip()), e)
+        elif k == "hold":
+            group(("hold", str(e.get("id") or "")), e)
         elif k == "travel":
             group(("travel", e.get("actorId") or e.get("pc")), e)
 
@@ -311,6 +318,12 @@ def coalesce(events):
         elif k == "upkeep":
             if key[1]:
                 out.append((UPKEEP, t0, key[1]))
+        elif k == "hold":                        # a hit held for its player: said while it still waits (#103)
+            line = re.sub(r"\s+", " ", str(last.get("line") or "")).strip()
+            until = last.get("until")
+            up = isinstance(until, (int, float)) and until <= now
+            if line and not last.get("done") and not up:
+                out.append((UPKEEP, last.get("t") or t0, line))
         elif k == "travel":
             out.append((4, t0, travel_line(first, last)))
         elif k == "help":
@@ -321,6 +334,9 @@ def coalesce(events):
             text = re.sub(r"\s+", " ", str(first.get("text") or "")).strip()
             if text:
                 text = text if len(text) <= 200 else text[:200] + "..."
+                if first.get("machine") and first.get("private"):   # a card code made, whispered to the GM (#103)
+                    out.append((5, t0, f"Card, GM only: {str(first.get('author') or 'the game').strip()}: {text}"))
+                    continue
                 if first.get("machine"):         # a post no person typed (a module's weather, a result card)
                     out.append((5, t0, f"Table: {str(first.get('author') or 'the game').strip()}: {text}"))
                     continue

@@ -325,5 +325,52 @@ class Config(unittest.TestCase):
             self.assertNotIn("bogus", c)
 
 
+class HeldHit(unittest.TestCase):
+    """#103: a hit held for its player is told in the digest while it waits, never once it landed."""
+    LINE = "[Fight, from the DM Helper.] A hit on Gundrik waits on Dustin (they may spend Fortune; up to 15 seconds)."
+
+    def hold(self, t, **kw):
+        return dict({"kind": "hold", "t": t, "by": "DM Helper", "gm": False, "mode": "tutorial", "id": "h1"}, **kw)
+
+    def test_a_hold_prints_its_line(self):
+        lines = [l for _, _, l in W.coalesce([self.hold(100, line=self.LINE, until=115)], now=105)]
+        self.assertEqual(lines, [self.LINE])
+        self.assertTrue(W.keep_event(self.hold(100, line=self.LINE), [(99, None)], now=100), "never the DM's own doing")
+
+    def test_hold_then_done_prints_nothing(self):
+        evs = [self.hold(100, line=self.LINE, until=115), self.hold(110, done=True)]
+        self.assertEqual(W.coalesce(evs, now=111), [])
+        self.assertEqual(W.render_digest([self.hold(110, done=True)]), "", "a lone done")
+
+    def test_the_moment_prints_the_two_minute_words(self):
+        moment = self.LINE.replace("they may spend Fortune; up to 15 seconds", "they asked for a moment; up to 2 minutes")
+        evs = [self.hold(100, line=self.LINE, until=115), self.hold(105, line=moment, until=225)]
+        self.assertEqual([l for _, _, l in W.coalesce(evs, now=120)], [moment])
+
+    def test_past_its_time_prints_nothing(self):
+        self.assertEqual(W.coalesce([self.hold(100, line=self.LINE, until=115)], now=116), [])
+
+    def test_two_hits_each_their_own(self):
+        evs = [self.hold(100, line=self.LINE, until=200), self.hold(101, id="h2", line="other", until=200),
+               self.hold(102, done=True)]
+        self.assertEqual([l for _, _, l in W.coalesce(evs, now=150)], ["other"])
+
+    def test_kept_under_the_line_cap(self):
+        evs = [{"kind": "presence", "t": 90 + i, "who": f"P{i}", "on": True} for i in range(5)]
+        out = W.render_digest(evs + [self.hold(time_now(), line=self.LINE, until=time_now() + 60)], max_lines=2)
+        self.assertIn(self.LINE, out)
+
+
+class CardGMOnly(unittest.TestCase):
+    def test_a_private_machine_post(self):
+        ev = {"kind": "chat", "machine": True, "private": True, "author": "Gundrik", "text": "Fortune use", "t": 1}
+        self.assertEqual([l for _, _, l in W.coalesce([ev])], ["Card, GM only: Gundrik: Fortune use"])
+
+
+def time_now():
+    import time
+    return time.time()
+
+
 if __name__ == "__main__":
     unittest.main()

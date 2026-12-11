@@ -682,5 +682,41 @@ class Machine(Case):
         self.assertIn("machine", self.read("screen.log"))
 
 
+# ---------- a held hit and a card code made (#103) ----------
+class HeldHitBridge(Case):
+    def test_a_private_machine_post_is_a_card_gm_only(self):
+        d = FakeDM()
+        before = d.sched.last_activity
+        d.say("Fortune use Gundrik used a Fortune point", kind="chat", chat="Fortune use Gundrik used a Fortune point",
+              author="Dustin (Player)", machine=True, speaker="Gundrik", private=True)
+        self.assertTrue(d.inbox.empty(), "never a whisper turn")
+        self.assertEqual(d.sched.last_activity, before)
+        self.assertIn("- Card, GM only: Gundrik: Fortune use Gundrik used a Fortune point", W.render_digest(d.events))
+
+    def test_a_dm_reply_carries_when_its_turn_began(self):
+        d = FakeDM("tutorial")
+        d.turn_do_seq, d.turn_seq, d.turn_began = None, 0, 1234.5
+        d.scene_due = d.scene_asked = d.scene_place = None
+        d.scene_since, d.turn_public = 0, []
+        d.feed = lambda *a, **k: None
+        d._render_beats = lambda *a, **k: None
+        d._deliver("The bandit swings.")
+        self.assertEqual(d.state["history"][-1]["began"], 1234.5)
+
+    def test_hold_events_are_no_table_activity(self):
+        d = FakeDM()
+        d.spans, d.arrivals = [], None
+        before = d.sched.last_activity
+        orig = bridge.cfg
+        bridge.cfg = lambda: dict(W.DEFAULTS)
+        try:
+            d.observe([{"kind": "hold", "t": time.time(), "by": "DM Helper", "gm": False, "mode": "campaign", "id": "h1",
+                        "line": "[Fight, from the DM Helper.] A hit on Gundrik waits.", "until": time.time() + 15}])
+        finally:
+            bridge.cfg = orig
+        self.assertEqual(d.sched.last_activity, before, "the quiet-table timer is not reset by code")
+        self.assertIn("A hit on Gundrik waits.", W.render_digest(d.events))
+
+
 if __name__ == "__main__":
     unittest.main()

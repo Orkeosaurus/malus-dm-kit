@@ -13,6 +13,7 @@
 // PC step by dm-kit/build-test/dm-in-chat/test-chat-lines.mjs.
 import { route } from "./chat-route.js";
 import { commonTongue } from "./common-tongue.js";
+import { typedFlags } from "./made-by.js";   // a post for a line a person typed says so (#103)
 
 const MOD = "malus-narrator";
 const THROUGH = "playThrough";
@@ -56,13 +57,13 @@ export function initChatLines(panel) {
     const speaker = ChatMessage.getSpeaker({ actor });
     const content = r.kind === "act" ? `${esc(speaker.alias ?? actor.name)} ${esc(r.text)}` : esc(r.text).replace(/\n/g, "<br>");
     const msg = await ChatMessage.create({ speaker, style: STYLE(r.kind === "act" ? "EMOTE" : "IC"), content,
-      flags: { world: { malusLine: { pc: actor.name, kind: r.kind, mode: panel.mode() } } } },
+      flags: typedFlags({ world: { malusLine: { pc: actor.name, kind: r.kind, mode: panel.mode() } } }) },
       { chatBubble: !!speaker.token });   // a token here: Foundry's own bubble; none: bubbles.js shows the line
     await panel.send(r.text, "player", { act: r.kind === "act", language: languageOf(msg) });   // a dry run stops in send()
   }
 
   async function aside(r) {   // (brackets): out of character, as /ooc would post it; the forwarder screens it
-    await ChatMessage.create({ speaker: { alias: game.user.name }, style: STYLE("OOC"), content: `(${esc(r.text)})` });
+    await ChatMessage.create({ speaker: { alias: game.user.name }, style: STYLE("OOC"), content: `(${esc(r.text)})`, flags: typedFlags() });
   }
 
   Hooks.on("chatMessage", (log, message) => {

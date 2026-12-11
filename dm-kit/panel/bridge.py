@@ -163,7 +163,9 @@ model is off it keeps the scribe's notes. Settings: hand-config.json; logs: logs
   POST /hand-test     {mode?}  one test call (Check Malus): {ok, answer, seconds} or {ok: false, why};
                       {hold_local: seconds} (the PC test) holds the local model off for the scribe, 0 lets go
   POST /say kind "chat" with machine: true  a post no person typed (a module's weather, a result card): never
-                      screened, never a turn; it rides in the next digest as "Table: <speaker>: <text>"
+                      screened, never a turn; it rides in the next digest as "Table: <speaker>: <text>"; with
+                      private: true (a card code made in a player's window, whispered to the GM, #103) as
+                      "Card, GM only: <speaker>: <text>"
 
 The gatekeeper (2026-11-21, brief project-files/briefs/haiku-gatekeeper.md, issue #35; gate.py): every line a person
 types (say kinds "player" and "chat"; never a roll, a whisper, a handover or start-up turn, a huddle or a break) is
@@ -841,7 +843,7 @@ class DM:
                 here = TABLE.get("mode") in (None, self.mode)
                 self.arrivals.presence(e.get("who"), e.get("pc"), bool(e.get("on")), float(e.get("t") or now),
                                        running=here and self.live() and self.scene_due not in SC.OPENINGS)
-        if any(not e.get("gm") and e.get("kind") not in ("pause", "upkeep") for e in kept):
+        if any(not e.get("gm") and e.get("kind") not in ("pause", "upkeep", "hold") for e in kept):
             self.sched.activity(now)              # a player did something: the quiet-table timer starts over
         return [a.get("id") for e in kept for a in (e.get("alerts") or []) if isinstance(a, dict)]
 
@@ -1401,7 +1403,9 @@ class DM:
         text, beats = shown_beats(text, self.mode)
         seq = self.turn_do_seq if self.turn_do_seq is not None and self.turn_do_seq == self.turn_seq else None
         voiced = voiced_beats(beats)
-        self.add("dm", text, clip=clip, beats=beats, voiced=voiced, **({"follows": True} if follows else {}),
+        # began: when this turn started, so the fight engine can tell a "> Damage:" written before a held hit landed (#103)
+        self.add("dm", text, clip=clip, beats=beats, voiced=voiced, began=getattr(self, "turn_began", None) or None,
+                 **({"follows": True} if follows else {}),
                  **({"doSeq": seq} if seq is not None else {}), **(mark or {}))
         if SC.has_story(text):
             self.story_at = time.time()
@@ -3107,7 +3111,7 @@ class DM:
                 "desk": self.desk.view() if self.desk else None, "last": self.desk_last, "check": dict(FIGHT_CHECK)}
 
     def say(self, text, kind="player", who=None, pc=None, in_log=False, chat=None, author=None, user_id=None,
-            machine=False, speaker=None, view=None, roll=None):
+            machine=False, speaker=None, view=None, roll=None, private=False):
         text = (text or "").strip()
         if not text:
             return
@@ -3117,6 +3121,8 @@ class DM:
             line = (chat or text).strip()
             ev = {"kind": "chat", "machine": True, "author": (speaker or author or "the game").strip(), "text": line,
                   "t": time.time(), "by": speaker or author or "the game", "mode": self.mode}
+            if private:                          # a card code made in a player's window, whispered to the GM (#103):
+                ev["private"] = True             # "Card, GM only: <speaker>: <text>" in the digest, never a whisper turn
             with self.ev_lock:
                 self.events.append(ev)
             _append(SCREEN_LOG, f"{self.mode} machine - 0ms hold: {line[:80]}")
@@ -6263,6 +6269,7 @@ class Handler(BaseHTTPRequestHandler):
                     pc=data.get("pc"), in_log=bool(data.get("in_log")),
                     chat=data.get("chat"), author=data.get("author"), user_id=data.get("user_id"),
                     machine=bool(data.get("machine")), speaker=data.get("speaker"), view=data.get("view"),
+                    private=bool(data.get("private")),
                     roll={k: data.get(k) for k in RD.FIELDS} if data.get("kind") == "roll" and data.get("src") else None)
         elif self.path == "/whisper-status":
             write_whisper_status(data.get("status") or {}, set(data.get("done") or []))

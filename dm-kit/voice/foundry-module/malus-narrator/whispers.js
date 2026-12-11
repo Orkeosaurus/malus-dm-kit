@@ -16,6 +16,7 @@ const FLAG = "malusWhisper";
 import { setTimeout, setInterval } from "./clock.js";   // timers that keep time in a covered window (#52)
 import { resolve as resolveParty, pcNameOf } from "./party.js";
 import { hearWhisper } from "./chat-story.js";
+import { whisperBody, typedFlags } from "./made-by.js";   // how a message was made (#103): a card code made is no player's whisper
 // which DM conversation a whisper to the DM goes to: the sandbox's while the writer looks at a sandbox
 // scene (space.js), else the campaign's (2026-11-19: private whispers work in the sandbox too)
 const modeFor = (user) => (game.scenes.get(user?.viewedScene) ?? (user?.isSelf ? canvas?.scene : null))?.getFlag?.("world", "tutorial") ? "tutorial" : "campaign";
@@ -111,9 +112,9 @@ async function forward(msg) {
   const text = div.textContent.trim();
   if (!text) return;
   const pc = pcOf(a);
+  const body = whisperBody(msg, a, text, pc, modeFor(a));
   try {
-    await fetch(BRIDGE + "/say", { method: "POST", headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ mode: modeFor(a), kind: "whisper", text, from: `${a.name} (${pc})`, pc }) });
+    await fetch(BRIDGE + "/say", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
   } catch {
     ui.notifications.warn(`Couldn't pass ${a.name}'s whisper on to the DM: start it with the Start Malus shortcut.`);
   }
@@ -156,7 +157,7 @@ export async function whisperToDM(text, pc) {
     return;
   }
   await ChatMessage.create({ content: `<p>${esc(text)}</p>`, whisper: game.users.filter((u) => u.isGM).map((u) => u.id),
-    speaker: ChatMessage.getSpeaker({ actor: game.user.character }) });
+    speaker: ChatMessage.getSpeaker({ actor: game.user.character }), flags: typedFlags() });
   ui.notifications.info("Whispered to the DM.");
 }
 

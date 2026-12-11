@@ -412,6 +412,15 @@ export function initWatch() {
       push({ kind: "upkeep", t: Date.now() / 1000, by: "DM Helper", gm: false, mode: mode === "tutorial" ? "tutorial" : "campaign", line: text });
       return "queued";
     },
+    // A hit held for its player (fight.js, #103): {id, line, until (ms), mode}, then {id, done: true} when it lands or is
+    // dropped. watch.py prints the line only while the newest event of that id is not done and its time is not up.
+    hold(ev) {
+      if (!ev?.id) return "empty";
+      const until = Number(ev.until);
+      push({ kind: "hold", t: Date.now() / 1000, by: "DM Helper", gm: false, mode: ev.mode === "tutorial" ? "tutorial" : "campaign",
+        id: String(ev.id), done: !!ev.done, ...(ev.line ? { line: String(ev.line) } : {}), ...(Number.isFinite(until) ? { until: until / 1000 } : {}) });
+      return "queued";
+    },
     // A PC's token dropped on a travel map (travel.js, 2026-11-20): worded by the bridge's watch.py, one line per PC.
     travel(ev) {
       if (!ev || typeof ev !== "object") return "empty";

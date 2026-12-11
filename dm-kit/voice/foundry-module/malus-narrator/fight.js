@@ -33,7 +33,7 @@ import { tellPlayer } from "./options.js";                    // the spend remin
 const MOD = "malus-narrator";
 const MACHINE = { [MOD]: { machine: true } };   // a post no person typed: never forwarded to the DM as table chat
 const BRIDGE = "http://127.0.0.1:30777";
-export const BUILD = "fights-by-code 2026-11-28, falls by code (Core p. 166), Deathblow and Shooting into Melee on, a shot's look for the test, effects hook, away PCs, reloads, Advantage on Conditions, crit test names its roller, spend reminders #99 (Give me a moment)";   // the probe prints it: a window not reloaded since the push shows the old one
+export const BUILD = "fights-by-code 2026-11-28, falls by code (Core p. 166), Deathblow and Shooting into Melee on, a shot's look for the test, effects hook, away PCs, reloads, Advantage on Conditions, crit test names its roller, spend reminders #99 (Give me a moment), held hit #103";   // the probe prints it: a window not reloaded since the push shows the old one
 export const TAG = "[Fight, from the DM Helper. Worked out and applied by code: do not apply anything yourself.]";
 export const REROLL_MS = 15000;    // a PC who holds Fortune may reroll a lost defence before the hit lands
 export const DEAR_MS = 30000;      // a Critical Wound or 0 Wounds is coming: a little longer (CLAUDE.md "Fortune, Resolve...")
@@ -263,6 +263,42 @@ export function longerWait(r, now = Date.now()) {
   return r.until;
 }
 
+// ---------------------------------------------------------------- a held hit (#103, brief held-hit-and-fortune-card.md)
+// While a hit waits on its player the DM is told so in its digest (never a turn), and a "> Damage:" line that would
+// apply the same hit a second time is refused. The card that said "Apply Damage" stays out of the digest (ownsCard).
+export const HOLD_HEAD = "[Fight, from the DM Helper.]";
+export function holdLine({ pc, player, seconds, moment = false } = {}) {
+  const why = moment ? "they asked for a moment; up to 2 minutes" : `they may spend Fortune; up to ${Math.max(1, Math.round(Number(seconds) || 0))} seconds`;
+  return `${HOLD_HEAD} A hit on ${pc} waits on ${player} (${why}). Code lands it and tells you what it did. Until that line comes: apply nothing (no "> Damage:"), do not tell the hit, and do not say what a spend would change (their private note says it).`;
+}
+// The held hit a "> Damage:" line on this token would apply again, or null. list: the engine's records ({held, endedAt,
+// failed, dropped, defTokenId, defActorUuid}); began: when the DM's reply's turn began (ms), null when unknown (then only
+// a hit waiting now counts). A record code could not finish never refuses: there the DM's line applies the hit.
+export function heldHit(list, { tokenId = null, actorUuid = null, began = null } = {}) {
+  for (const r of list ?? []) {
+    if (!r?.held || r.failed || r.dropped) continue;
+    const same = (tokenId && r.defTokenId === tokenId) || (actorUuid && r.defActorUuid === actorUuid);
+    if (!same) continue;
+    if (!r.endedAt) return r;                                                  // waiting now
+    if (began != null && Number.isFinite(Number(began)) && r.endedAt > Number(began)) return r;   // landed after that reply began
+  }
+  return null;
+}
+export const heldRefusal = (what, token) => `${HOLD_HEAD} "${what}" did nothing: the hit on ${token} was held for its player and code applies it once (its own line says what it did). For other harm, write the line again.`;
+// What an attack's card said, for the line when code cannot finish it (the card itself stays out of the digest).
+// c: {attacker, defender, winner, diff, damage, loc}
+export function cardText(c) {
+  if (!c?.attacker || !c?.defender) return "";
+  if (c.winner !== "attacker") return `The card said: ${c.defender} won against ${c.attacker}${c.diff ? ` by ${c.diff} SL` : ""}.`;
+  const dmg = c.damage != null && c.damage !== "" ? `: ${c.damage} damage${c.loc ? ` to the ${c.loc}` : ""}` : (c.loc ? `, ${c.loc}` : "");
+  return `The card said: ${c.attacker} hit ${c.defender}${c.diff ? `, won by ${c.diff} SL` : ""}${dmg}.`;
+}
+export function failLine({ error, applied = false, card = null } = {}) {
+  const said = applied ? "" : cardText(card);
+  return `${TAG} An attack could not be finished by code (${error}). ${said ? `${said} ` : ""}${applied
+    ? "Its damage was applied. Work out the rest by the book (a Critical Wound, Advantage)." : "Nothing was applied. Work it out by the book and name its harm with a \"> Damage:\" line."}`;
+}
+
 export function holdFor({ pcDefender, fortune, crit, damage, tb, wounds }) {
   if (!pcDefender) return 0;
   const dear = !!crit || (Number(damage) - (Number(tb) || 0)) >= (Number(wounds) || 0);
@@ -429,6 +465,17 @@ const isTableGM = () => tableGM()?.isSelf ?? false;
 export function engineOn() { try { return G().settings.get(MOD, "fightEngine") !== false; } catch { return true; } }
 // the engine runs on the table GM's client: is one open?
 export const engineRunning = () => engineOn() && !!tableGM();
+// Is this chat card one of an attack the engine resolves (its start card, its Opposed Result)? panel.js then keeps it out
+// of the DM's digest: the engine's own line carries every fact, and the card's "Apply Damage" is not the DM's to act on
+// (#103). Engine off, an Opposed Test that is no attack, or a card that cannot be read (its actor gone): not ours.
+export function ownsCard(msg) {
+  try {
+    if (!msg || !engineRunning()) return false;
+    if (msg.type === "opposed") return isAttack(msg.system?.opposedTest?.attackerTest);
+    if (msg.type === "handler") return isAttack(msg.system?.opposedHandler?.attackerTest);
+  } catch {}
+  return false;
+}
 
 export function registerFightSettings() {
   G().settings.register(MOD, "fightEngine", {
@@ -981,6 +1028,11 @@ async function onResult(msg) {
   }
   r.result = msg.id;
   clearTimeout(r.timer);
+  try {   // for the hold guard and the failure line (#103): whose hit, and what the card says
+    r.defTokenId = targetTokenId(hid) ?? ot.defenderTest?.context?.speaker?.token ?? r.defTokenId ?? null;
+    r.defActorUuid = ot.defenderTest?.actor?.uuid ?? r.defActorUuid ?? null;
+    r.card = cardFacts(ot);
+  } catch {}
   await setFlag(G().messages.get(hid), { state: "pending", at: Date.now() });
   const res = ot.result ?? {};
   const D = ot.defenderTest;
@@ -1002,6 +1054,7 @@ async function onResult(msg) {
         def: dMsg ? { messageId: dMsg, failed: !!D.failed, sl: Number(D.result?.SL ?? 0), target: Number(D.result?.target ?? 0),
           canReroll: !!D.failed && !used.reroll, canAddSL: !used.SL } : null };
       offer({ hit: { ...r.hitOffer, until: r.until, extended: !!r.extended } });
+      if (!r.held) holdSay(r, def);
       r.timer = setTimeout(() => settle(hid).catch((e) => console.error("Malus fight | settle", e)), r.until - Date.now());
       return;
     }
@@ -1011,9 +1064,30 @@ async function onResult(msg) {
 
 // code could not finish an attack: the DM works it out by the book and names its harm with "> Damage:" (still one
 // hand on the numbers; the card's Apply Damage stays refused)
-async function failed(mode, e, applied = false) {
-  await tellDM(mode ?? "campaign", `${TAG} An attack could not be finished by code (${e?.message ?? e}). ${applied
-    ? "Its damage was applied. Work out the rest by the book (a Critical Wound, Advantage)." : "Nothing was applied. Work it out by the book and name its harm with a \"> Damage:\" line."}`);
+async function failed(mode, e, applied = false, card = null) {
+  await tellDM(mode ?? "campaign", failLine({ error: e?.message ?? e, applied, card }));
+}
+// the card's facts, read while they can be (a card whose actor is gone may throw)
+function cardFacts(ot) {
+  try {
+    const A = ot?.attackerTest, D = ot?.defenderTest, res = ot?.result ?? {};
+    const dmg = res.damage?.value;
+    return { attacker: A?.context?.speaker?.alias ?? nameOf(A?.actor), defender: D?.context?.speaker?.alias ?? nameOf(D?.actor),
+      winner: res.winner, diff: Number(res.differenceSL ?? 0) || 0, damage: Number.isFinite(Number(dmg)) && dmg !== null ? Number(dmg) : null,
+      loc: res.hitloc?.value ? locationName(res.hitloc.value) : "" };
+  } catch { return null; }
+}
+// the DM's digest hears of a held hit, and of its end (watch.js "hold" events; watch.py prints only one still waiting)
+const playerName = (a) => String(rollerOf(a)).replace(/\s*\(player\)\s*$/i, "");
+function holdSay(r, def, moment = false) {
+  r.held = true;
+  const line = holdLine({ pc: nameOf(def), player: playerName(def), seconds: (r.until - Date.now()) / 1000, moment });
+  try { globalThis.DMHelperWatch?.hold?.({ id: r.id, line, until: r.until, mode: r.mode }); } catch (e) { console.warn("Malus fight | hold", e); }
+}
+function holdEnd(r) {
+  if (!r.held || r.endedAt) return;
+  r.endedAt = Date.now();
+  try { globalThis.DMHelperWatch?.hold?.({ id: r.id, done: true, mode: r.mode }); } catch (e) { console.warn("Malus fight | hold", e); }
 }
 async function setFlag(m, v) { try { if (m) await m.setFlag(MOD, "fight", v); } catch (e) { console.warn("Malus fight | flag", e); } }
 
@@ -1023,6 +1097,7 @@ async function settle(hid) {
   r.settling = true;
   clearTimeout(r.timer);
   offer({ done: hid });
+  holdEnd(r);
   try {
     const msg = G().messages.get(r.result);
     const ot = msg?.system?.opposedTest;
@@ -1030,6 +1105,11 @@ async function settle(hid) {
     await undoAdvantage(r);                       // an earlier result of this attack (a reroll since) no longer stands
     const A = ot.attackerTest, D = ot.defenderTest, res = ot.result ?? {};
     const atk = A.actor, def = D.actor;
+    if (r.held && defenderGone(def, r.defTokenId ?? targetTokenId(hid), sceneOf(D.context?.speaker) ?? sceneOf(A.context?.speaker))) {
+      r.dropped = r.applied = true;               // a held hit with nobody left to take it (a test's clean-up): dropped, no line (#103 A5)
+      await setFlag(G().messages.get(hid), { state: "dropped", at: Date.now() });
+      return;
+    }
     const scene = sceneOf(D.context?.speaker) ?? sceneOf(A.context?.speaker) ?? playersScene();
     const f = factsOf(ot);
     if (!f.def) f.unopposed = r.unopposed ?? unopposedWhy(def, A.item, r.free, !!r.stray);
@@ -1125,7 +1205,8 @@ async function settle(hid) {
     await tellDM(r.mode, withSheets(line, f));
   } catch (e) {
     console.error("Malus fight | settle", e);
-    await failed(r.mode, e, r.applied);
+    r.failed = true;
+    await failed(r.mode, e, r.applied, r.card);
   } finally { r.settling = false; }
 }
 
@@ -1171,6 +1252,15 @@ export function settledInfo({ handlerId = null, messageId = null, sceneId = null
   };
 }
 const tokenFacts = (scene, id) => { const t = id ? scene?.tokens?.get?.(id) : null; return { tokenId: t ? id : null, hidden: !!t?.hidden }; };
+// the defender of a held hit is gone: its actor deleted, or its token no longer on the fight's scene
+function defenderGone(def, tokenId, scene) {
+  if (!def) return true;
+  try {
+    if (!def.isToken && def.id && G().actors?.get && !G().actors.get(def.id)) return true;
+    if (tokenId && scene?.tokens?.get && !scene.tokens.get(tokenId)) return true;
+  } catch {}
+  return false;
+}
 const targetTokenId = (hid) => { try { return G().messages.get(hid)?.system?.opposedHandler?.target?.id ?? null; } catch { return null; } };
 
 // -------- a failed shot: the system posts "failed" and makes no result (and leaves the target flagged)
@@ -1241,13 +1331,18 @@ export async function npcAttack(a, mode) {
   return test;
 }
 
-export async function namedDamage(d, mode) {
+export async function namedDamage(d, mode, { began = null, line = null } = {}) {
   const scene = playersScene();
   const what = `> Damage: ${d.who}, ${d.amount}`;
   if (!scene) return tellDM(mode, refusedLine(what, "there is no active scene."));
   const tok = tokenNamed(scene.tokens.contents ?? [...scene.tokens], d.who);
   if (!tok?.actor) return tellDM(mode, refusedLine(what, `no single token "${d.who}" on ${scene.name}.`));
   const actor = tok.actor;
+  // a hit held for its player is applied once, by code (#103): a plain line on that token while it waits, or written in a
+  // reply that began before it landed, would apply it twice. A fall is other harm and always passes.
+  if (!d.fall && heldHit([...recs.values()], { tokenId: tok.id, actorUuid: actor.uuid, began })) {
+    return tellDM(mode, heldRefusal(String(line ?? what).trim().replace(/\*+/g, ""), tok.name));
+  }
   // a fall (Core p. 166): Toughness Bonus counts, armour never; by its yards code rolls the 1d10 in the open, and a fall
   // names no hit location, so the system rolls one (only a Critical Wound uses it)
   const fall = d.fall ? { ...d.fall } : null;
@@ -1326,7 +1421,7 @@ async function pollDM() {
           if (a && starting) { starting = false; await until(() => fightOn(playersScene()), 15000, 250); }
           if (a && !moved) { moved = true; try { await globalThis.MalusNPC?.ran?.(e.doSeq, 60000); } catch {} }
           if (a) { await npcAttack(a, mode); continue; }
-          if (d) { await namedDamage(d, mode); continue; }
+          if (d) { await namedDamage(d, mode, { began: e.began != null ? Number(e.began) * 1000 : null, line }); continue; }
           if (on) noteTestLine(line);
         } catch (err) {
           console.error("Malus fight |", line, err);
@@ -1457,6 +1552,8 @@ function onChoice({ handlerId, choice }) {
     clearTimeout(r.timer);
     r.timer = setTimeout(() => settle(handlerId).catch((e) => console.error("Malus fight | settle", e)), r.until - Date.now());
     offer({ hit: { ...r.hitOffer, until: r.until, extended: true } });
+    const def = globalThis.fromUuidSync?.(r.hitOffer.actorUuid);
+    if (def) holdSay(r, def, true);
     return;
   }
   if (choice === "deflect") r.deflect = true;
@@ -1512,8 +1609,21 @@ const TEST_RUNS = {
   force: (list) => { F.forced = Array.isArray(list) ? [...list] : []; F.forcedUntil = Date.now() + FORCED_MS; return F.forced.length; },
   state: () => ({ build: BUILD, quiet: !!F.quiet, user: G().user.name, lines: F.lines, recs: [...recs.values()].map(({ timer, ...x }) => x) }),
   attack: async ({ line, mode }) => { const t = await npcAttack(parseAttackLine(line), mode); return { ok: !!t?.result, messageId: t?.context?.messageId ?? t?.message?.id ?? null, reload: t?.reload ?? null }; },
-  damage: async ({ line, mode }) => { await namedDamage(parseDamageLine(line), mode); return true; },
+  damage: async ({ line, mode, began = null }) => { await namedDamage(parseDamageLine(line), mode, { began, line }); return true; },
   note: ({ line }) => noteTestLine(line),
+  // a test ends the hits still held before it deletes tokens (#103 A5): each is dropped, applied nowhere, told nothing
+  dropHolds: () => {
+    let n = 0;
+    for (const r of recs.values()) {
+      if (!r.held || r.endedAt || r.applied || r.settling) continue;
+      clearTimeout(r.timer);
+      r.dropped = r.applied = true;
+      offer({ done: r.id });
+      holdEnd(r);
+      n++;
+    }
+    return n;
+  },
   // what this window sees for a shot, read only (test-table-rules.mjs, 2026-11-28): the shooter as the system's weapon
   // dialog finds it (its token on the canvas, an attack it is defending against), and whom the engine counts as Engaged
   // with the target, with each token near it and why it is in or out
@@ -1585,7 +1695,13 @@ export function initFight() {
       if (!isTableGM() || !engineOn()) return;
       const mode = () => modeOf(sceneOf(m.speaker));
       if (m.type === "handler") onHandler(m).catch((e) => { console.error("Malus fight | attack", e); failed(mode(), e); });
-      else if (m.type === "opposed") onResult(m).catch((e) => { console.error("Malus fight | result", e); failed(mode(), e); });
+      else if (m.type === "opposed") onResult(m).catch((e) => {
+        console.error("Malus fight | result", e);
+        let r = null;
+        try { r = recs.get(m.system?.handlerId) ?? null; } catch {}
+        if (r) r.failed = true;
+        failed(r?.mode ?? mode(), e, false, r?.card ?? null);
+      });
       else if (m.flags?.["dice-so-nice"]?.linkedTo && strip(m.content) === strip(G().i18n.localize("OPPOSED.FailedRanged")))
         onFailedShot(m).catch((e) => console.error("Malus fight | failed shot", e));
     } catch (e) { console.error("Malus fight |", e); }
@@ -1616,7 +1732,7 @@ export function initFight() {
     offers: () => fightOffers().map((o) => o.label),
     fightOffers,                                     // the offers with their run(), for the spend test (#99)
     attack: (line, mode = "tutorial") => ask("attack", { line, mode }),   // through the engine, wherever it runs
-    damage: (line, mode = "tutorial") => ask("damage", { line, mode }),
+    damage: (line, mode = "tutorial", began = null) => ask("damage", { line, mode, began }),   // began: the reply's turn start (ms), as a DM reply carries it (#103)
     note: noteTestLine, choose, defenceOptions, clearStaleOppose, ask, prepare: preparePCAttack,
     forceHere: (list) => TEST_RUNS.force(list),   // this window's own rolls (a PC's defence the test rolls)
     defend: (actor, optId, handlerId) => rollDefence(actor, defenceOptions(actor).find((o) => o.id === optId || lc(o.name) === lc(optId)), handlerId),
