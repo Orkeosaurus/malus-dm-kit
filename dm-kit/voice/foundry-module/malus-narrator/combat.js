@@ -70,9 +70,22 @@ function drawBanner() {
   el.innerHTML = `
     <div class="mc-head"><span class="mc-swords">⚔</span> Combat<span class="mc-round">Round ${c.round || 1}</span></div>
     <div class="mc-now">${now ? `<b>${esc(nameOf(now))}</b>${isMine(now) ? " · your turn" : "'s turn"}` : ""}</div>
-    <ol class="mc-order">${turns.map((t) => `
-      <li class="${t === now ? "mc-cur" : ""}${t.isDefeated ? " mc-down" : ""}" title="${esc(nameOf(t))}${t.initiative != null && shown(t) ? " · Initiative " + Math.floor(t.initiative) : ""}">
-        <img src="${esc(imgOf(t))}" alt=""><span>${esc(nameOf(t).split(/\s+/)[0])}</span></li>`).join("")}</ol>`;
+    <ol class="mc-order">${foldTurns(turns, now).map(({ t, n, names }) => `
+      <li class="${t === now ? "mc-cur" : ""}${t.isDefeated ? " mc-down" : ""}" title="${esc(names.join(", "))}${n === 1 && t.initiative != null && shown(t) ? " · Initiative " + Math.floor(t.initiative) : ""}">
+        <img src="${esc(imgOf(t))}" alt="">${n > 1 ? `<b class="mc-n">×${n}</b>` : ""}<span>${esc(nameOf(t).split(/\s+/)[0])}</span></li>`).join("")}</ol>`;
+}
+
+// Fighters of one kind side by side in the order (five Snotlings) share one face with a count, so a big fight does not
+// fill the top of the map (Dustin, 2026-12-11: "the fight tracker is too crowded"). The one whose turn it is stands alone.
+export function foldTurns(turns, now) {
+  const out = [];
+  for (const t of turns) {
+    const key = `${nameOf(t).split(/\s+/)[0]}|${imgOf(t)}|${!!t.isDefeated}`;
+    const last = out[out.length - 1];
+    if (last && t !== now && last.t !== now && last.key === key) { last.n++; last.names.push(nameOf(t)); continue; }
+    out.push({ t, key, n: 1, names: [nameOf(t)] });
+  }
+  return out;
 }
 
 // the big card in the middle of the screen when the turn changes
@@ -359,9 +372,10 @@ const CSS = `
   #malus-combat .mc-now{font-size:15px;white-space:nowrap}
   #malus-combat.mc-mine .mc-now{color:#ffd77a}
   #malus-combat .mc-order{display:flex;gap:6px;list-style:none;margin:0;padding:0;overflow:hidden}
-  #malus-combat .mc-order li{display:flex;flex-direction:column;align-items:center;width:46px;opacity:.6;font-size:10px;line-height:1.1}
-  #malus-combat .mc-order li img{width:34px;height:34px;border:1px solid #6a4a3a;border-radius:50%;object-fit:cover;background:#000}
-  #malus-combat .mc-order li span{max-width:46px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  #malus-combat .mc-order li{position:relative;display:flex;flex-direction:column;align-items:center;width:40px;opacity:.6;font-size:10px;line-height:1.1}
+  #malus-combat .mc-order li .mc-n{position:absolute;top:-2px;right:0;padding:0 3px;background:#5a2318;border-radius:6px;color:#ffd9c4;font-size:10px}
+  #malus-combat .mc-order li img{width:30px;height:30px;border:1px solid #6a4a3a;border-radius:50%;object-fit:cover;background:#000}
+  #malus-combat .mc-order li span{max-width:40px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
   #malus-combat .mc-order li.mc-cur{opacity:1;font-weight:bold;color:#ffd77a}
   #malus-combat .mc-order li.mc-cur img{border:2px solid #ffd77a;box-shadow:0 0 8px #ffd77a}
   #malus-combat .mc-order li.mc-down{opacity:.3;text-decoration:line-through}

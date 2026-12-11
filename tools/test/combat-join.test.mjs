@@ -128,3 +128,18 @@ test("readyArms: an NPC's empty Reload weapons are loaded as it joins, a reload 
   for (const w of [pistol, busy]) assert.deepEqual(w.ups, [{ "system.loaded.value": true, "system.loaded.amt": 1 }], w.name);
   for (const w of [bow, full, pcGun]) assert.deepEqual(w.ups, [], w.name);
 });
+
+// Dustin, 2026-12-11: "the fight tracker is too crowded" (ten faces across the top of the map)
+test("the fight bar folds fighters of one kind side by side into one face with a count; the current one stands alone", async () => {
+  world();
+  const { foldTurns } = await import(MOD("combat.js"));
+  const cb = (name, img = `t/${name.split(" ")[0]}.webp`) => ({ name, img, visible: true, hidden: false });
+  const sn = [1, 2, 3, 4, 5].map((i) => cb(`Snotling ${i}`));
+  const turns = [cb("Lambert"), cb("Gundrik"), cb("Forest Goblin 1"), cb("Forest Goblin 2"), cb("Goblin archer"), ...sn];
+  const f = foldTurns(turns, turns[1]);
+  assert.deepEqual(f.map((x) => [x.t.name.split(" ")[0], x.n]), [["Lambert", 1], ["Gundrik", 1], ["Forest", 2], ["Goblin", 1], ["Snotling", 5]]);
+  // the Snotling whose turn it is is not hidden in the pile
+  const g = foldTurns(turns, sn[2]);
+  assert.deepEqual(g.slice(-3).map((x) => x.n), [2, 1, 2]);
+  assert.equal(g[g.length - 2].t, sn[2]);
+});

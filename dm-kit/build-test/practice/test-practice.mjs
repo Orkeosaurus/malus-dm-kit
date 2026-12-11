@@ -135,7 +135,13 @@ for (let i = 0; i < 60 * 90 && startA?.ok; i++) {
     planted = await inPage(async () => {
       const tok = canvas.scene?.tokens.find((t) => t.actor?.getFlag("world", "tutorialCopy") && game.users.some((u) => u.active && u.getFlag("world", "practice") && u.character?.id === t.actor.id));
       if (!tok) return null;
-      await tok.update({ x: tok.x + canvas.grid.size });
+      // one square to an EMPTY square on the map: a move onto another token hid Gundrik under a hireling (pass 8)
+      const g = canvas.grid.size, d = canvas.dimensions;
+      const free = (x, y) => x >= d.sceneX && y >= d.sceneY && x + g <= d.sceneX + d.sceneWidth && y + g <= d.sceneY + d.sceneHeight &&
+        !canvas.scene.tokens.some((o) => o.id !== tok.id && Math.abs(o.x - x) < g * (o.width || 1) && Math.abs(o.y - y) < g * (o.height || 1));
+      const to = [[g, 0], [-g, 0], [0, g], [0, -g], [g, g], [-g, g], [g, -g], [-g, -g]].map(([dx, dy]) => [tok.x + dx, tok.y + dy]).find(([x, y]) => free(x, y));
+      if (!to) return null;
+      await tok.update({ x: to[0], y: to[1] });
       return tok.name;
     }).catch(() => null);
     if (planted) info(`3. planted: the hidden login moved ${planted} one square`);

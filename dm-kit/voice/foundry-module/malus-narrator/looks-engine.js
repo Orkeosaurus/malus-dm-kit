@@ -11,7 +11,8 @@
 // silhouette (the list's blank: the WFRP4e and Core question-mark pictures, Foundry's mystery man). A hidden face wears
 // one of the list's masked pictures. A person nobody has carded (a hireling, a lone stranger, a crowd, a nameless foe)
 // who wears a silhouette gets a plain token picture for their label, species and sex (plainLook, planScene's "plain"
-// rows); their name is left as it is. Beasts and monsters are never given a person's picture.
+// rows); their name is left as it is. Beasts and monsters are never given a person's picture; one in a silhouette
+// wears its kind's picture from the list (kinds, named like) when there is one (2026-12-11).
 //
 // Pure: no Foundry call in this file. Tested with plain node (tools/test/looks.test.mjs).
 //
@@ -258,7 +259,13 @@ function creatureImg(L, tok, ...also) {
 export function plainLook(tok, L, { worn = null, shun = null } = {}) {
   if (!tok || tok.isPC || !isBlank(L, tok.img)) return null;
   const sp = personSpecies(tok);
-  if (!sp) return null;
+  // an enemy creature in a silhouette (Dustin, 2026-12-11: "have the dm pick portraits for enemies as well as npcs";
+  // book goblins wear the system's question mark): its own actor's picture when it has a real one, else its kind's
+  if (!sp) {
+    const own = tok.protoImg && !isBlank(L, tok.protoImg) && !L.byPath.has(String(tok.protoImg)) ? tok.protoImg : null;
+    const k = own ?? kindPicture(L, tok);
+    return k ? { state: "plain", name: tok.name, img: k, key: L.byPath.get(k)?.key ?? null, linked: !!tok.actorLink && !!tok.actorId } : null;
+  }
   // a person's actor cast as a creature ("Daemon" on a Core Human): a picture of that kind when the list has one
   if (isCreature(tok)) {
     const k = kindPicture(L, tok);
