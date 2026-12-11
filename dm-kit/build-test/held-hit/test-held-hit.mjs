@@ -396,13 +396,17 @@ try {
       const aid = await inPage(async ({ foe, token }) => {
         const hub = window.__ft.hub(), ft = hub.tokens.get(foe.token), ct = hub.tokens.find((t) => t.name === token);
         const w = ft.actor.itemTypes.weapon.find((x) => x.system?.isMelee) ?? ft.actor.itemTypes.trait.find((x) => x.system?.rollable?.damage);
-        const t = w.type === "trait" ? await ft.actor.setupTrait(w, { skipDialog: true, skipTargets: true, targets: [ct.object ?? ct] })
-          : await ft.actor.setupWeapon(w, { skipDialog: true, skipTargets: true, targets: [ct.object ?? ct] });
+        // the target as the engine gives it (fight.js targetFor): no skipTargets, or the system drops it and makes no handler
+        const target = ct.object ?? { actor: ct.actor, document: ct, id: ct.id, name: ct.name };
+        const ctx = { skipDialog: true, targets: [target], fields: { rollMode: "publicroll" } };
+        const t = w.type === "trait" ? await ft.actor.setupTrait(w, ctx) : await ft.actor.setupWeapon(w, ctx);
         t.preData.roll = 12;
         await t.roll();
-        return t.context?.messageId ?? t.message?.id ?? null;
+        return { id: t.context?.messageId ?? t.message?.id ?? null, targets: t.context?.targets?.length ?? 0 };
       }, { foe: setup.foe, token: C.token });
-      const hid = await inPlayer(async (aid) => { for (let i = 0; i < 40; i++) { const h = game.messages.find((m) => m.type === "handler" && m.system?.opposedData?.attackerMessageId === aid); if (h) return h.id; await new Promise((r) => setTimeout(r, 500)); } return null; }, aid);
+      info(`6. the Bandit's attack (engine off): ${JSON.stringify(aid)}`);
+      const hid = await inPlayer(async (aid) => { for (let i = 0; i < 40; i++) { const h = game.messages.find((m) => m.type === "handler" && m.system?.opposedData?.attackerMessageId === aid); if (h) return h.id; await new Promise((r) => setTimeout(r, 500)); } return null; }, aid.id);
+      if (!hid) throw new Error(`check 6's attack made no Opposed Test handler (${JSON.stringify(aid)})`);
       await inPlayer(async ({ id, hid }) => {
         const a = game.actors.get(id);
         for (let i = 0; i < 30 && a.flags?.oppose?.opposeMessageId !== hid; i++) await new Promise((r) => setTimeout(r, 200));
