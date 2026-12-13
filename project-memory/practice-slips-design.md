@@ -50,4 +50,6 @@ a PC's Fortune reroll of its own missed attack is ruled late in a fight by code;
 
 Ask Dustin before resolving this thread.
 
+**BUILT: LIVE, PASSED 2026-12-12** (0a99773, 15751f4, fbe4c43, 49824df). As built: [[practice-slips-build]].
+
 Related: [[one-player-one-pc]], [[practice-player-build]], [[held-hit-fix-design]], [[spend-reminders-design]]
