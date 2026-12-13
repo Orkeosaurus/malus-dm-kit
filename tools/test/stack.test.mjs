@@ -282,3 +282,15 @@ test("a rider's mount as WFRP4e 10.1.2 keeps it: on the rider's actor, a token o
   set("r4", { id: "x", mounted: true, isToken: true, tokenData: { scene: "another scene", token: "h" } });
   assert.deepEqual(["r1", "r2", "r3", "r4"].map((id) => dataOf(scene.tokens.get(id)).rides), ["h", "h", null, null]);
 });
+
+test("the draw order sticks: whatever rank Foundry writes to a token's picture, the token's kind is added", () => {
+  const scene = sceneOf([{ id: "p", name: "PC", actorId: "pcA", x: 100, y: 100 }, { id: "n", name: "Bandit", actorId: "npcA", x: 300, y: 100 }]);
+  const pic = (id, rank) => { const td = scene.tokens.get(id); td.sort = rank; return { document: td, mesh: { sort: rank } }; };
+  const pc = pic("p", 1), npc = pic("n", 5);
+  T.drawOrder(pc); T.drawOrder(npc);
+  assert.ok(pc.mesh.sort > npc.mesh.sort, "a PC above an NPC of a higher rank");
+  pc.mesh.sort = 0; npc.mesh.sort = 8;                       // Foundry writes new ranks
+  assert.deepEqual([pc.mesh.sort, npc.mesh.sort], [E.SORT.pc, 8]);
+  pc.mesh.sort = pc.mesh.sort;                               // a read written back is not counted twice
+  assert.equal(pc.mesh.sort, E.SORT.pc);
+});

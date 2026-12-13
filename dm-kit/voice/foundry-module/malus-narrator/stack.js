@@ -270,18 +270,44 @@ async function clear(scene, arrived = [], route = "a move") {
 // token is refreshed its picture's sort is its rank plus what kind of token it is (stack-engine.js SORT). No document
 // is changed.
 const sortField = (td) => { try { return td?.schema?.has?.("sort") || "sort" in (td?._source ?? {}) ? "sort" : null; } catch { return null; } };
+const biasOf = (td) => {
+  try {
+    const ridden = [...(td.parent?.tokens ?? [])].some((o) => o.id !== td.id && mountOf(o) === td.id);
+    return E.sortFor({ ...dataOf(td), mount: ridden });
+  } catch { return 0; }
+};
+// Foundry writes the rank to the picture from more than one place (run 3 of the PC step: an order set after a
+// refresh did not last), so the picture's own `sort` is given a setter that adds the token's kind to whatever rank
+// is written. A value already carrying a kind (a read written back) is taken down to its rank first.
+function arm(token) {
+  const mesh = token?.mesh;
+  if (!mesh || mesh._malusStack === token) return;
+  let desc = null;
+  for (let o = Object.getPrototypeOf(mesh); o && !desc; o = Object.getPrototypeOf(o)) desc = Object.getOwnPropertyDescriptor(o, "sort") ?? null;
+  const acc = desc && (desc.get || desc.set) ? desc : null;
+  let store = Number(mesh.sort) || 0;
+  Object.defineProperty(mesh, "sort", {
+    configurable: true, enumerable: true,
+    get() { return acc?.get ? acc.get.call(this) : store; },
+    set(v) {
+      const n = Number(v) || 0, rank = Math.abs(n) >= E.SORT_STEP / 2 ? n - Math.round(n / E.SORT_STEP) * E.SORT_STEP : n;
+      const w = rank + biasOf(token.document);
+      if (acc?.set) acc.set.call(this, w); else store = w;
+      const prim = globalThis.canvas?.primary;
+      if (prim) prim.sortDirty = true;
+    },
+  });
+  mesh._malusStack = token;
+}
 function drawOrder(token) {
   try {
     const td = token?.document, mesh = token?.mesh;
     if (!td || !mesh || !battleMap(td.parent)) return false;
-    const ridden = [...(td.parent.tokens ?? [])].some((o) => o.id !== td.id && mountOf(o) === td.id);
-    const want = (Number(td.sort) || 0) + E.sortFor({ ...dataOf(td), mount: ridden });
-    if (mesh.sort === want) return false;
-    mesh.sort = want;
-    const prim = globalThis.canvas?.primary;
-    if (prim) prim.sortDirty = true;
-    return true;
-  } catch (e) { return false; }
+    arm(token);
+    const was = mesh.sort;
+    mesh.sort = Number(td.sort) || 0;
+    return mesh.sort !== was;
+  } catch (e) { console.warn("Malus stack | draw order", e); return false; }
 }
 // this window's pictures of a scene's tokens, put in order (only: those token ids)
 function drawScene(scene, only = null) {
@@ -383,6 +409,10 @@ export function initStack() {
   H.on("refreshToken", (token) => { drawOrder(token); });       // every window: Foundry has just set the picture's sort to its own rank
   G().socket?.on?.(SOCKET, (m) => {
     if (m?.stackTell) heard(m.stackTell);
+    // the PC test asks the watcher's window what it did (it has no debug port of its own)
+    if (m?.stackAsk && tableGM()) { try { G().socket.emit(SOCKET, { stackState: { ask: m.stackAsk, user: G().user.name, said: said.slice(-8), log: log.slice(-8),
+      waiting: [...waiting.entries()].map(([id, w]) => ({ scene: id, ids: [...w.ids], tries: w.tries, route: w.route })),
+      moving: [...(globalThis.canvas?.scene?.tokens ?? [])].filter((t) => t.movement?.state && t.movement.state !== "completed").map((t) => `${t.name}: ${t.movement.state}`) } }); } catch {} }
     if (m?.stackDraw) drawScene(G().scenes.get(m.stackDraw.scene), m.stackDraw.only ?? null);
     if (m?.stackSaid?.push && tableGM()) { try { globalThis.DMHelperWatch?.say?.(m.stackSaid.line, m.stackSaid.push); } catch (e) { console.warn("Malus stack | digest", e); } }
   });
@@ -402,4 +432,4 @@ export function initStack() {
 }
 
 // for tools/test/stack.test.mjs (Foundry mocks)
-export const _test = { onPreMove, onPreUpdate, endOfMove, hooks, setRule: (x) => { P = x; }, clear, playersAtTable };
+export const _test = { drawOrder, onPreMove, onPreUpdate, endOfMove, hooks, setRule: (x) => { P = x; }, clear, playersAtTable };

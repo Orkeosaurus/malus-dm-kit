@@ -109,6 +109,7 @@ function install() {
     game.socket.on("module.malus-narrator", (m) => {
       if (m?.stackEvent) window.__st.events.push({ at: Date.now(), ...m.stackEvent });
       if (m?.stackSaid) window.__st.said.push({ ...m.stackSaid, at: Date.now() });
+      if (m?.stackState) window.__st.state = m.stackState;
     });
     Hooks.on("updateToken", (td, ch) => { if ("x" in ch || "y" in ch) window.__st.updates[td.id] = (window.__st.updates[td.id] ?? 0) + 1; });
   }
@@ -325,8 +326,11 @@ try {
     await putTok(PC1.name, 5, 6);
     const t0 = await now();
     const r = await move1([6, 6], "move");
-    await sleep(3000);
-    const a = await since(t0), quiet = SE.hiddenLine(PC1.name, "zz Stack Hidden");
+    const quiet = SE.hiddenLine(PC1.name, "zz Stack Hidden");
+    const heardIn = await inPage(async ({ t0, quiet }) => { const st = window.__st; const u = await st.until(() => st.since(t0).said.includes(quiet), 20000, 250); await st.sleep(1500); return u; }, { t0, quiet }, 60000);
+    info(`5. the quiet line came after ${heardIn.ok ? heardIn.ms + " ms" : "more than 20 s (not at all)"}`);
+    if (!heardIn.ok) info(`5. the watcher's window says: ${J(await inPage(async () => { const st = window.__st; st.state = null; game.socket.emit("module.malus-narrator", { stackAsk: Date.now() }); await st.until(() => !!st.state, 5000); return st.state ?? (globalThis.MalusStack.watcher() ? { local: true, said: MalusStack.said(), log: MalusStack.log() } : "no answer"); }))}`);
+    const a = await since(t0);
     const h0 = await where("zz Stack Hidden");
     check(r.moved && same(r.to, [6, 6]) && same(h0.sq, [6, 6]) && h0.hidden, "5. onto a hidden NPC's square: allowed, the NPC stays hidden where it is", { r, h0 });
     check(a.said.filter((l) => l === quiet).length === 1, `5. the digest has the quiet line once: "${quiet}"`, a.said);

@@ -5,7 +5,7 @@
 // the DM and the players get, and what is drawn on top. Campaign-neutral: no scene, actor or player name here.
 // Test: tools/test/stack.test.mjs.
 
-export const BUILD = "stack #106 2026-12-13c";
+export const BUILD = "stack #106 2026-12-13d";
 
 // ---------------------------------------------------------------- a player's own drop (decision B)
 // mover: the player's token as it would stand at the END of the move; others: every other token on the map, each with
@@ -54,6 +54,7 @@ export function routeOf({ opts = null, user = null, made = false } = {}) {
 // A player's token above every NPC; the living above a body; a rider above its mount; anyone above the cart or boat
 // they ride. t: {pc, body, vehicle, mount (someone rides this token)}
 // added to Foundry's own rank of a token (a small whole number), so the kind always decides first
+export const SORT_STEP = 1000;   // every kind is a whole number of these, a rank is far below half of one
 export const SORT = { vehicle: -3000, body: -2000, mount: -1000, npc: 0, pc: 10000 };
 export function sortFor(t) {
   if (t?.vehicle) return SORT.vehicle;
