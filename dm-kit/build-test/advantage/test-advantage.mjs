@@ -526,7 +526,7 @@ try {
   check(r.result === "ok: zz Adv Foe 2 has 4", "6. a bare number sets it (an unlinked NPC token)", r);
   r = await doLine("> Do: advantage zz Adv Big, +1", { token: "zz Adv Big", by: 1 });
   check(/^refused: zz Adv Big is not in the fight/.test(r.result), "6. a token that is not in the fight is refused", r);
-  r = await doLine(`> Do: advantage zz Adv Foe 1, +${Number(B.max) + 5 > 10 ? 9 : 9}`, { token: "zz Adv Foe 1", by: 9 });
+  r = await doLine(`> Do: advantage zz Adv Foe 1, +9`, { token: "zz Adv Foe 1", by: 9 });
   check(new RegExp(`^ok: zz Adv Foe 1 has ${B.max}$`).test(r.result), `6. the cap stays the system's ${B.max}`, r);
   if (viaBridge) {
     const c = await fetch(`${BRIDGE}/do`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ mode: "campaign", lines: ["> Do: advantage zz Adv Player, +1"] }), signal: AbortSignal.timeout(90000) }).then((x) => x.json()).catch((e) => ({ error: e.message }));

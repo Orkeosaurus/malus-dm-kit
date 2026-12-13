@@ -16,7 +16,7 @@
 // the stop stay. Pure parts: advantage-engine.js (tools/test/advantage.test.mjs); the drawing is proved in the PC step
 // (dm-kit/build-test/advantage/). Campaign-neutral: no scene, actor or player name here.
 import * as E from "./advantage-engine.js";
-import { setInterval, clearInterval } from "./clock.js";   // timers that keep time in a covered window (#52)
+import { setInterval, clearInterval, setTimeout } from "./clock.js";   // timers that keep time in a covered window (#52)
 
 const MOD = "malus-narrator";
 const SETTING = "advantageChips";
@@ -52,6 +52,10 @@ export function wrapSetAdvantage() {
     const done = () => { const n = (inFlight.get(key) ?? 1) - 1; if (n > 0) inFlight.set(key, n); else inFlight.delete(key); };
     let p;
     try { p = orig.apply(this, args); } catch (e) { done(); throw e; }
+    if (typeof p?.then !== "function") {                    // a system that does not hand its update back: hold the mark a moment
+      setTimeout(done, 2000);
+      return p;
+    }
     return Promise.resolve(p).finally(done);
   };
   marked[WRAP] = true;

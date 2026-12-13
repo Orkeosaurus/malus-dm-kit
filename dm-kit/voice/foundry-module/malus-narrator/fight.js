@@ -1626,7 +1626,15 @@ const condsNow = (a) => condsOf([...(a?.effects ?? [])].filter((e) => e.isCondit
 const sameActor = (a, b) => !!a && !!b && (a === b || (!!a.uuid && a.uuid === b.uuid));
 const inFight = (a) => !!a && !!G().combats?.some?.((c) => isFight(c) && c.combatants.some((cb) => sameActor(cb.actor, a)));
 function seeFighter(a) { if (a?.uuid) fightSeen.set(a.uuid, { wounds: wounds(a), conds: condsNow(a) }); }
-export function primeFight(c) { if (isFight(c)) for (const cb of c.combatants ?? []) if (cb.actor && !fightSeen.has(cb.actor.uuid)) seeFighter(cb.actor); }
+export function primeFight(c) {
+  if (!isFight(c)) return;
+  for (const cb of c.combatants ?? []) {
+    if (!cb.actor) continue;
+    if (!fightSeen.has(cb.actor.uuid)) seeFighter(cb.actor);
+    // what a fighter holds when first seen (a reload in the middle of a fight) is not a gain of this Round (#86)
+    if (!advSeen.has(cb.actor.uuid)) advSeen.set(cb.actor.uuid, advOf(cb.actor));
+  }
+}
 export async function advantageLoss(a) {
   if (!a?.uuid) return;
   if (!inFight(a)) { fightSeen.delete(a.uuid); return; }
