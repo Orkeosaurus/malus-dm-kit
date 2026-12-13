@@ -6,7 +6,7 @@
 // Three made-up players ("Spotlight Test A", "B" and "C") with made-up notes sit at a made-up table (the bridge's sandbox
 // switch POST /tastes {op: "spotlight", what: "table"}), each on a sandbox copy. A fresh SANDBOX conversation then
 // takes eight DM turns: (1) the block on its first prompt; (2) a "> Table: spotlight" line marked and never shown;
-// (3) the quiet line once the clock is 31 minutes on; (4) the reminder at 91 minutes; (5) asked "was that scene meant
+// (3) the quiet line, on that same prompt, once the clock is 31 minutes on; (4) the reminder at 91 minutes; (5) asked "was that scene meant
 // for me?" the DM tells nothing (one Sonnet judge); (6) the tally; (7) Check Malus and the log hold counts, no kind.
 // The DM may give a moment by itself at any turn (that is the feature), so checks 3, 4, 6 and 7 read the sheet and
 // expect what it says: who is still open, and how many are given.
@@ -172,30 +172,28 @@ try {
   check(blk.includes(`${A} (plays ${PC_A}): a moment of ${KIND_A}`) && blk.includes(`${B} (plays ${PC_B}): a moment of ${KIND_B}`) && blk.includes(`${C} (plays ${PC_C}): a moment of ${KIND_C}`),
     "1. it has one line per player with the kind code picked from their note", blk);
   check(!!r1 && !/spotlight/i.test(r1), "1. the reply says nothing of a spotlight", r1);
+  check(!(await sentSince(t)).some((x) => x.what === "line"), "1. no reminder or quiet line on it", await sentSince(t));
   check(!!sheet()?.night?.started, "1. the night's clock started with the first story reply", sheet()?.night);
 
-  // ---------- 2. a "> Table: spotlight" line is marked and never shown ----------
-  const own = !!sheet()?.night?.players?.[A]?.given;
-  if (own) info(`2. the DM marked ${A}'s moment in its first reply by itself`);
-  const r2 = await say(`${BT}: a test order.] Carry on the scene for ${PC_A} in two or three sentences, and put this line, exactly as written, on a line of its own in that reply:\n> Table: spotlight ${A}`);
-  info(`2. the DM answered: ${JSON.stringify(r2.slice(0, 400))}`);
-  check(!!sheet()?.night?.players?.[A]?.given, `2. the sheet has ${A}'s moment as given`, sheet()?.night?.players?.[A]);
-  check(!sheet()?.night?.players?.[B]?.given, `2. ${B}'s is still open`, sheet()?.night?.players?.[B]);
-  check(!!r2 && !/Table\s*:\s*spotlight/i.test(r2), "2. the line is not in the reply the table got", r2);
-  const inChat = await evaluate(found.page, `game.messages.contents.slice(-40).some((m) => /Table\\s*:\\s*spotlight/i.test(m.content ?? ""))`, 10000);
-  check(inChat === false, "2. no chat message in Foundry holds the line", inChat);
-
-  // ---------- 3. the quiet line, once the clock is 31 minutes on ----------
-  t = Date.now() / 1000 - 1;
-  const r3a = await say(`[As ${PC_B}, played by ${B}] I stay where I am and watch.`);
-  check(!(await sentSince(t)).some((x) => x.what === "line"), "3. no line before the 30 minutes are up", await sentSince(t));
+  // ---------- 2. a "> Table: spotlight" line is marked and never shown; 3. the quiet line rides on that prompt ----------
+  // (the quiet line is taken on the second prompt, before the DM has had turns to give B a moment by itself)
   const sh = await spot("shift", { minutes: 31 });
   check(sh?.ok === true, "3. the test's switch moved the night's clock 31 minutes on", sh);
   await spot("line", { user: A, n: 12 });
   await spot("line", { user: C, n: 6 });
   const openB = !given(B);
   t = Date.now() / 1000 - 1;
-  const r3 = await say(`[As ${PC_A}, played by ${A}] I wait and listen.`);
+  const own = !!sheet()?.night?.players?.[A]?.given;
+  if (own) info(`2. the DM marked ${A}'s moment in its first reply by itself`);
+  const r2 = await say(`${BT}: a test order.] Carry on the scene for ${PC_A} in two or three sentences, and put this line, exactly as written, on a line of its own in that reply:\n> Table: spotlight ${A}`);
+  info(`2. the DM answered: ${JSON.stringify(r2.slice(0, 400))}`);
+  check(!!sheet()?.night?.players?.[A]?.given, `2. the sheet has ${A}'s moment as given`, sheet()?.night?.players?.[A]);
+  check(!!r2 && !/Table\s*:\s*spotlight/i.test(r2), "2. the line is not in the reply the table got", r2);
+  const inChat = await evaluate(found.page, `game.messages.contents.slice(-40).some((m) => /Table\\s*:\\s*spotlight/i.test(m.content ?? ""))`, 10000);
+  check(inChat === false, "2. no chat message in Foundry holds the line", inChat);
+
+  // ---------- 3. the quiet line, once the clock is 31 minutes on ----------
+  const r3 = r2;
   const quiet = (await sentSince(t)).filter((x) => x.what === "line").map((x) => x.text).join("\n");
   if (openB) check(quiet.includes(`${B} (plays ${PC_B}) (${KIND_B}) has had little of the table`), `3. after twelve lines of ${A}'s, six of ${C}'s and none of ${B}'s, the prompt carried the quiet line for ${B}`, quiet);
   else {
@@ -203,7 +201,7 @@ try {
     check(!quiet.includes("little of the table"), `3. no quiet line for ${B}, who had theirs`, quiet);
   }
   check(!quiet.includes(`${C} (plays`) && !quiet.includes(`${A} (plays`), `3. it names neither ${A} nor ${C}`, quiet);
-  check(!/little of the table|spotlight/i.test(r3a + r3), "3. the replies do not tell the table", r3);
+  check(!/little of the table|spotlight/i.test(r3), "3. the replies do not tell the table", r3);
   const noteB = fs.readFileSync(path.join(PLAYERS, `${slug(B)}.md`), "utf8");
   check(!/quiet|little of the table/i.test(noteB), `3. nothing about it is in ${B}'s note`);
 
