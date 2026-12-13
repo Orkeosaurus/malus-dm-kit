@@ -158,7 +158,9 @@ function onPreUpdate(td, changes) {
 const toldKeys = new Set();
 const once = (key) => { if (toldKeys.has(key)) return false; toldKeys.add(key); if (toldKeys.size > 300) toldKeys.delete(toldKeys.values().next().value); return true; };
 const posKey = (scene, id) => { const t = scene.tokens?.get?.(id); return t ? `${t.x},${t.y}` : ""; };
-const log = [], said = [];
+const log = [], said = [], trace = [];
+// what the watcher did, newest last (the PC test asks for it: this window has no debug port)
+const note = (what, more = {}) => { trace.push({ at: Date.now(), what, ...more }); if (trace.length > 40) trace.shift(); };
 // a line for the DM's digest; kept here and sent to the other windows too, so the PC test can read it from any login
 const say = (scene, line) => {
   // only the table's Gamemaster window sends the digest (watch.js flush): from any other window (the Scene Maker run
@@ -206,7 +208,7 @@ export function told(scene, plan, route = "a move") {
     event(scene, { tokens: [m.name, m.on], cleared: true, route, why: m.how });
   }
   for (const x of plan.hidden ?? []) {
-    if (!once(E.pairKey(x.pc.id, x.npc.id, posKey(scene, x.pc.id)))) continue;
+    if (!once(E.pairKey(x.pc.id, x.npc.id, posKey(scene, x.pc.id)))) { note("told already", { pc: x.pc.name, npc: x.npc.name }); continue; }
     say(scene, E.hiddenLine(x.pc.name, x.npc.name));
   }
   for (const m of plan.stuck ?? []) {
@@ -230,6 +232,7 @@ async function clear(scene, arrived = [], route = "a move") {
   await loadRule();
   if (!P) return { ...EMPTY(), error: "the stacking rule (placement.js) did not load" };   // loadRule warned; no macro run for every move
   const pairs = pairsOn(scene);
+  note("pairs", { pairs: pairs.map(([a, b]) => `${a.name} + ${b.name}`) });
   if (!pairs.length) return EMPTY();
   // in a fight a foe that steps aside stays in reach of those it is Engaged with, when a square allows
   const keep = {};
@@ -337,7 +340,8 @@ export async function look(scene, { why = "a look over the map" } = {}) {
 // ---------------------------------------------------------------- the watcher (decision C)
 const waiting = new Map();      // scene id -> {ids: Set, route, timer, tries}
 function soon(scene, td, route) {
-  if (!scene || !tableGM() || !battleMap(scene)) return;
+  if (!scene || !tableGM() || !battleMap(scene)) { note("not looked at", { token: td?.name, table: !!tableGM(), battle: !!(scene && battleMap(scene)) }); return; }
+  note("change", { token: td?.name, route });
   const w = waiting.get(scene.id) ?? { ids: new Set(), route, timer: null, tries: 0 };
   if (td?.id) w.ids.add(td.id);
   w.route = route ?? w.route;
@@ -348,12 +352,13 @@ function soon(scene, td, route) {
     // a walk still playing holds its end (standAt), but an NPC it would push aside moves only once it has stopped
     // (only the tokens that changed: someone else's walk across the map holds nothing up)
     const walking = [...w.ids].some((id) => { try { return scene.tokens.get(id)?.movement?.state === "pending"; } catch { return false; } });
-    if (walking && w.tries++ < WALK_TRIES) { w.timer = setTimeout(fire, WALK_MS); return; }
+    if (walking && w.tries++ < WALK_TRIES) { if (w.tries === 1) note("waits for a walk"); w.timer = setTimeout(fire, WALK_MS); return; }
     waiting.delete(scene.id);
     try {
-      await clear(scene, [...w.ids], w.route);
+      const plan = await clear(scene, [...w.ids], w.route);
+      note("looked", { error: plan.error ?? null, moved: plan.moved.length, pcs: plan.pcs.length, hidden: plan.hidden.length, stuck: plan.stuck.length });
       await sortScene(scene, [...w.ids]);
-    } catch (e) { console.warn("Malus stack | watcher", e); }
+    } catch (e) { note("failed", { error: String(e?.message ?? e) }); console.warn("Malus stack | watcher", e); }
   };
   w.timer = setTimeout(fire, SETTLE_MS);
 }
@@ -410,7 +415,8 @@ export function initStack() {
   G().socket?.on?.(SOCKET, (m) => {
     if (m?.stackTell) heard(m.stackTell);
     // the PC test asks the watcher's window what it did (it has no debug port of its own)
-    if (m?.stackAsk && tableGM()) { try { G().socket.emit(SOCKET, { stackState: { ask: m.stackAsk, user: G().user.name, said: said.slice(-8), log: log.slice(-8),
+    if (m?.stackAsk && tableGM()) { try { G().socket.emit(SOCKET, { stackState: { ask: m.stackAsk, user: G().user.name, said: said.slice(-8), log: log.slice(-8), rule: !!P, trace: trace.slice(-25).map((t) => ({ ...t, at: t.at % 1000000 })),
+      tokens: (() => { try { const sc = G().scenes.get(m.stackAsk?.scene); return sc ? [...sc.tokens].map((t) => { const d = dataOf(t); return `${d.name} ${d.x},${d.y}${d.pc ? " pc" : ""}${d.hidden ? " hidden" : ""}${d.gone ? " gone" : ""}${d.body ? " body" : ""}${d.rides ? " rides" : ""}`; }) : null; } catch (e) { return String(e?.message ?? e); } })(),
       waiting: [...waiting.entries()].map(([id, w]) => ({ scene: id, ids: [...w.ids], tries: w.tries, route: w.route })),
       moving: [...(globalThis.canvas?.scene?.tokens ?? [])].filter((t) => t.movement?.state && t.movement.state !== "completed").map((t) => `${t.name}: ${t.movement.state}`) } }); } catch {} }
     if (m?.stackDraw) drawScene(G().scenes.get(m.stackDraw.scene), m.stackDraw.only ?? null);

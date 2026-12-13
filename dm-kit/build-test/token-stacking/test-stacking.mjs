@@ -329,7 +329,7 @@ try {
     const quiet = SE.hiddenLine(PC1.name, "zz Stack Hidden");
     const heardIn = await inPage(async ({ t0, quiet }) => { const st = window.__st; const u = await st.until(() => st.since(t0).said.includes(quiet), 20000, 250); await st.sleep(1500); return u; }, { t0, quiet }, 60000);
     info(`5. the quiet line came after ${heardIn.ok ? heardIn.ms + " ms" : "more than 20 s (not at all)"}`);
-    if (!heardIn.ok) info(`5. the watcher's window says: ${J(await inPage(async () => { const st = window.__st; st.state = null; game.socket.emit("module.malus-narrator", { stackAsk: Date.now() }); await st.until(() => !!st.state, 5000); return st.state ?? (globalThis.MalusStack.watcher() ? { local: true, said: MalusStack.said(), log: MalusStack.log() } : "no answer"); }))}`);
+    info(`5. the watcher's window says: ${J(await inPage(async () => { const st = window.__st; st.state = null; game.socket.emit("module.malus-narrator", { stackAsk: { at: Date.now(), scene: st.scene().id } }); await st.until(() => !!st.state, 5000); return st.state ?? (globalThis.MalusStack.watcher() ? { local: true, said: MalusStack.said(), log: MalusStack.log() } : "no answer"); }))}`);
     const a = await since(t0);
     const h0 = await where("zz Stack Hidden");
     check(r.moved && same(r.to, [6, 6]) && same(h0.sq, [6, 6]) && h0.hidden, "5. onto a hidden NPC's square: allowed, the NPC stays hidden where it is", { r, h0 });
