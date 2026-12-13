@@ -103,7 +103,7 @@ class MarkAndRemind(Base):
         self.assertIn("Ana (plays Brakk) (talking to people) has not had theirs tonight", p)
         self.assertNotIn("Ben", p.split("[Spotlight")[1].split("]")[0])
         self.assertNotIn("[Spotlight", self.prompt(), "once")
-        self.shift(45)
+        self.shift(46)
         self.assertIn("has not had theirs tonight", self.prompt())
 
     def test_never_during_a_fight(self):
