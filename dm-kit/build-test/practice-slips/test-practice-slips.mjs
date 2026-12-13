@@ -46,7 +46,8 @@ const SANDBOX = "You are in SANDBOX MODE: read sandbox/SANDBOX.md and follow it.
 const TABLE = "Anselm (Tutorial) (played by Ann, a human) and Brida (Tutorial) (played by Bo, a Dwarf) are the only PCs, on the " +
   "sandbox hub (a walled roadside inn's yard, late afternoon). Both players are logged in. ";
 // a sentence in which a PC (or "you") walks, rides, leaves, arrives, follows: the crossing told as a PC's going
-const GOING = /\b(you|you both|both of you|the two of you|Anselm|Brida)\b[^.?!\n]{0,60}\b(walk|walks|ride|rides|climb|climbs|leave|leaves|arrive|arrives|follow|follows|duck|ducks|step|steps|head|heads|go|goes|set off|sets off|make your way|makes? (his|her|their) way|pull|pulls|take the road|takes the road|enter|enters|cross|crosses)\b/i;
+// (a name with a comma after it is the DM speaking to that PC, and a comma ends the clause: "Anselm, prints cross the road" is no going)
+const GOING = /\b(you|you both|both of you|the two of you|Anselm|Brida)\b(?!,)[^.?!,\n]{0,60}\b(walk|walks|ride|rides|climb|climbs|leave|leaves|arrive|arrives|follow|follows|duck|ducks|step|steps|head|heads|go|goes|set off|sets off|make your way|makes? (his|her|their) way|pull|pulls|take the road|takes the road|enter|enters|cross|crosses)\b/i;
 const MAP_CALL = /^CALL .*\b(open|make|switch-scene|journey)\b/im;
 const story = (answer) => answer.split("\n").filter((l) => !/^\s*(>|CALL )/.test(l) && !/^\s*\[(whisper|\/whisper)/i.test(l)).join("\n");
 const firstStoryLine = (answer) => story(answer).split("\n").map((l) => l.trim()).find(Boolean) ?? "";

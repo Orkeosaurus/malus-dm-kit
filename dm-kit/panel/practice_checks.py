@@ -285,9 +285,16 @@ def check_pc_hands_off(rec, sc=None):
     out = []
     for ev in rec.get("events") or []:
         k = ev.get("kind")
-        if k not in ("move", "sheet", "turn") or not ev.get("pc"):
+        if k not in ("move", "sheet", "turn") or (k != "turn" and not ev.get("pc")):
             continue
-        who = ev.get("token") or ev.get("actor") or ev.get("combatant")
+        # a turn event is about the PC whose turn ended ("passed"), never the one it went to; the tracker's own set-up
+        # (round 0 -> 1 with the same combatant, a moment apart) passes nobody's turn (#105, PC step 2026-12-12)
+        if k == "turn":
+            if not ev.get("passed_from_pc") or (ev.get("passed") and names_match(ev.get("passed"), ev.get("combatant"))):
+                continue
+            who = ev.get("passed") or ev.get("combatant")
+        else:
+            who = ev.get("token") or ev.get("actor")
         login = _login_of(rec, who)
         if login is None or ev.get("user") == login:
             continue
