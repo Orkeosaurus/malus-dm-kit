@@ -213,7 +213,7 @@ never load it whole).
   question. Before a longer scene with one PC, give the others something to decide meanwhile.
   Scenes that don't depend on each other can run side by side, one of them in whispers.
 - Aim scenes at each PC's Motivation and Ambitions in turn (on the sheet) and at what each player
-  enjoys (the `[What each player enjoys ...]` block, never read out). Ask players about their PC's past and
+  enjoys (the `[What each player enjoys ...]` and `[Spotlight tonight ...]` blocks, never read out). Ask players about their PC's past and
   opinions, and use the answers later.
 
 **Hand the description over (Dustin, 2026-11-18)**
@@ -550,7 +550,7 @@ When one of these happens, open that file before you answer, then follow it. Cod
 | Subject | When: file |
 |---|---|
 | Procedures | A player away, back or new; a PC dead: `procedures/whos-at-the-table.md`. The party runs or gives chase: `procedures/pursuit.md`. A journey of more than a few hours: `procedures/travel.md`. An adventure ends, or a week or more free: `procedures/between-adventures.md`. Three weeks or more without play, or "why are we here?": `procedures/where-we-stand.md`. A quiet evening, a wager: `procedures/pub-games.md`. Underground a day or more: `procedures/delve.md`. At sea a day or more: `procedures/sea-voyage.md`. |
-| Sessions, `guide/session/` | A session starts (brought): `start.md`. The players say they are stopping: `closing.md` at the table first (its XP: `xp.md`), then `records.md`, then `recap.md`. Writing or refreshing "Next up": `prep.md`. What each player enjoys, the quiz: `tastes.md`. |
+| Sessions, `guide/session/` | A session starts (brought): `start.md`. The players say they are stopping: `closing.md` at the table first (its XP: `xp.md`), then `records.md`, then `recap.md`. Writing or refreshing "Next up": `prep.md`. What each player enjoys, the quiz: `tastes.md`. The `[Spotlight ...]` block or line: `spotlight.md`. |
 | Hirelings, `guide/hirelings/` | A player wants to hire someone: `hiring.md`. Reaching a place where someone could be hired: `finding.md`. A wage agreed, a job turned dangerous: `wages.md`. Payday or late pay (brought with the `Wages:` line): `payday.md`. With `hire`, `place`: `hiring.md`; with `wages`: `wages.md`. |
 | Maps, `guide/maps/` | A drop on a travel map (brought with its line): `travel-drop.md`. Calling `journey`: `journey.md`. A journey on the travel maps, a book town: `travel-maps.md`. Miles between towns: `miles.md`. Before `make`: `make.md`. Rebuild, reset or fix a map: `rebuild.md` (with `rebuild`). "Open to the sky": `openings.md`. Prep and repair (`theme`, `build`, `places`, `check`): `more-actions.md`. With `open`: `open.md`; `cast`: `cast.md`; `move`: `move.md`; `meet`, `disguise`, `faces`: `meet.md`. |
 | Lights, `guide/lights/` | Somewhere dark, a light lit, how far or long it burns: `sources.md`. A light low (brought), time passing in the dark: `low.md`. A light out (brought), refilled, dropped or soaked: `out.md`. |

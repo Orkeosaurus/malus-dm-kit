@@ -13,6 +13,7 @@ comes with the XP, and everyone points out the night's moments):
    it is with him. An answer that comes later and claims something adds a line.
 4. On `[XP: Dustin approved ...]`, tell the table each award and its reason in one short reply. Write the answers to
    "next time" at the top of "Next up" and prepare those first.
+5. `> Table: spotlight tally` on a line of its own in the closing reply (`guide/session/spotlight.md`).
 If the players leave before answering, or the night ends with no closing, there is no proposal tonight: the next
 session's first prompt says so, and you propose then, from the notes, before the scene opens.
 XP by the tool, only when Do lines are off (after Dustin's yes in a whisper): read `details.experience` first, then set
