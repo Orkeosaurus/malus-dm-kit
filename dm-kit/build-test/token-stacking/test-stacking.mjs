@@ -536,8 +536,17 @@ try {
   const dig = (start, rx) => { const found = []; for (let o = start; o && o !== Object.prototype; o = Object.getPrototypeOf(o)) for (const k of Object.getOwnPropertyNames(o)) {
     if (!rx.test(k)) continue; const d = Object.getOwnPropertyDescriptor(o, k); const src = String(d.get ?? (typeof d.value === "function" ? d.value : "") ?? "");
     if (src) found.push({ cls: o.constructor?.name, k, get: !!d.get, src: src.slice(0, 1500) }); } return found; };
-  r.dig = [...dig(CONFIG.Token.documentClass.prototype, /sort|order|zindex/i), ...dig(CONFIG.Token.objectClass.prototype, /^sort$|zindex|_refreshElevation|_refreshState/i),
-    ...dig(CONFIG.Scene.documentClass.prototype, /sort|order/i), ...dig(Object.getPrototypeOf(canvas.tokens), /sort|order/i), ...dig(Object.getPrototypeOf(canvas.primary), /sort|order/i)];
+  // every line that mentions sort, in every method up these class chains (short matches, not whole bodies)
+  const grep = (start, label) => { const found = []; for (let o = start; o && o !== Object.prototype && o !== Function.prototype; o = Object.getPrototypeOf(o)) for (const k of Object.getOwnPropertyNames(o)) {
+    let d; try { d = Object.getOwnPropertyDescriptor(o, k); } catch { continue; }
+    for (const fn of [d.get, d.set, typeof d.value === "function" ? d.value : null]) { if (!fn) continue; let src = ""; try { src = String(fn); } catch {}
+      for (const line of src.split("\n")) if (/\bsort\b|_sort|sortKey|sortIndex/.test(line) && !/sortRelative|\.sort\(\(|\.sort\(\)/.test(line)) found.push(`${label} ${o.constructor?.name ?? o.name}.${k}: ${line.trim().slice(0, 220)}`); } } return found; };
+  const tok0 = s.tokens.contents[0];
+  r.dig = [];
+  r.grep = [...grep(CONFIG.Token.documentClass.prototype, "doc"), ...grep(CONFIG.Token.documentClass, "docStatic"), ...grep(Object.getPrototypeOf(s.tokens), "collection"),
+    ...grep(CONFIG.Scene.documentClass.prototype, "scene"), ...grep(Object.getPrototypeOf(tok0.schema.fields.sort), "field"), ...grep(Object.getPrototypeOf(canvas.tokens), "layer")].slice(0, 80);
+  r.own = { ownSort: Object.prototype.hasOwnProperty.call(tok0, "sort"), desc: (() => { for (let o = tok0; o; o = Object.getPrototypeOf(o)) { const d = Object.getOwnPropertyDescriptor(o, "sort"); if (d) return { on: o === tok0 ? "the instance" : o.constructor?.name, get: !!d.get, value: d.value ?? null }; } return null; })(),
+    level: tok0.level ?? null, levelKeys: Object.keys(tok0._source).filter((k) => /level|sort|elev|order|depth/i.test(k)), src: Object.fromEntries(s.tokens.map((t) => [t.name, { id: t.id, x: t.x, y: t.y, sort: t._source.sort, rank: t.sort, level: t._source.level ?? null }])) };
   r.docHooks = ["_preUpdate", "_onUpdate", "_preUpdateOperation"].map((k) => { try { const src = String(CONFIG.Token.documentClass.prototype[k] ?? CONFIG.Token.documentClass[k] ?? ""); const m = src.match(/[^\n]*\bsort\b[^\n]*/g); return { k, lines: m ? m.slice(0, 6) : null }; } catch { return { k }; } });
   return r;
 }, null, 120000);
@@ -546,6 +555,8 @@ try {
     info(`sort changes seen: ${JSON.stringify(out.seen)}`);
     info(`layer: ${out.tokenLayerSort}; zIndex lines: ${JSON.stringify(out.placeableSort)}; document: ${JSON.stringify(out.docHooks)}`);
     for (const d of out.dig ?? []) info(`source ${d.cls}.${d.k}${d.get ? " (getter)" : ""}: ${d.src.replace(/\s+/g, " ")}`);
+    for (const l of out.grep ?? []) info(`grep ${l}`);
+    info(`own: ${JSON.stringify(out.own)}`);
     if (out.error) info(`ERROR ${out.error}`);
   }
 } catch (e) {
