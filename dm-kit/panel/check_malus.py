@@ -681,6 +681,13 @@ def check_tastes(c, st, folder=None, state_file=None):
         text += f" Last night's read: {date} ({mode}): {how}."
     else:
         text += " No night read yet."
+    if t.get("spotlight", True):               # spotlight moments (#100 Build 2): counts only, never a kind
+        import spotlight as SP
+        notes = TS.Notes(folder or os.path.join(os.path.dirname(HERE), "players"))
+        for mode, label in (("campaign", "campaign"), ("tutorial", "sandbox")):
+            n = SP.Sheet(os.path.join(notes.folder, f"spotlight-{mode}.json"), notes).counts()
+            if n:
+                text += f" Spotlight, {n['date']} ({label}): {n['planned']} planned, {n['given']} given."
     return result("tastes", name, "ok" if s["quiz"] else "info", text)
 
 

@@ -40,6 +40,12 @@
    "tool": []
   },
   {
+   "file": "guide/session/spotlight.md",
+   "when": "a prompt carries the `[Spotlight tonight ...]` block (read it once a conversation), or a `[Spotlight ...]` line.",
+   "event": [],
+   "tool": []
+  },
+  {
    "file": "guide/session/xp.md",
    "when": "proposing the night's XP at a session's close, or a `[No XP was proposed ...]` line asks for it. With `ambitions`.",
    "event": [],
