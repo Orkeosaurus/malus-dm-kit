@@ -532,6 +532,12 @@ try {
   r.seen = seen;
   r.tokenLayerSort = String(canvas.tokens?.constructor?.name) + " sortableChildren " + (canvas.tokens?.objects?.sortableChildren ?? null);
   r.placeableSort = (() => { try { const src = String(CONFIG.Token.objectClass.prototype._refreshState ?? ""); const m = src.match(/[^\n]*zIndex[^\n]*/g); return m ? m.slice(0, 4) : null; } catch { return null; } })();
+  // where the document's `sort` comes from: every getter or method named like sort or order up the class chains, with its source
+  const dig = (start, rx) => { const found = []; for (let o = start; o && o !== Object.prototype; o = Object.getPrototypeOf(o)) for (const k of Object.getOwnPropertyNames(o)) {
+    if (!rx.test(k)) continue; const d = Object.getOwnPropertyDescriptor(o, k); const src = String(d.get ?? (typeof d.value === "function" ? d.value : "") ?? "");
+    if (src) found.push({ cls: o.constructor?.name, k, get: !!d.get, src: src.slice(0, 1500) }); } return found; };
+  r.dig = [...dig(CONFIG.Token.documentClass.prototype, /sort|order|zindex/i), ...dig(CONFIG.Token.objectClass.prototype, /^sort$|zindex|_refreshElevation|_refreshState/i),
+    ...dig(CONFIG.Scene.documentClass.prototype, /sort|order/i), ...dig(Object.getPrototypeOf(canvas.tokens), /sort|order/i), ...dig(Object.getPrototypeOf(canvas.primary), /sort|order/i)];
   r.docHooks = ["_preUpdate", "_onUpdate", "_preUpdateOperation"].map((k) => { try { const src = String(CONFIG.Token.documentClass.prototype[k] ?? CONFIG.Token.documentClass[k] ?? ""); const m = src.match(/[^\n]*\bsort\b[^\n]*/g); return { k, lines: m ? m.slice(0, 6) : null }; } catch { return { k }; } });
   return r;
 }, null, 120000);
@@ -539,6 +545,7 @@ try {
     for (const st of out.steps ?? []) info(`${st.what}${st.err ? ` (ERROR ${st.err})` : ""}: ${JSON.stringify(st.sorts)}`);
     info(`sort changes seen: ${JSON.stringify(out.seen)}`);
     info(`layer: ${out.tokenLayerSort}; zIndex lines: ${JSON.stringify(out.placeableSort)}; document: ${JSON.stringify(out.docHooks)}`);
+    for (const d of out.dig ?? []) info(`source ${d.cls}.${d.k}${d.get ? " (getter)" : ""}: ${d.src.replace(/\s+/g, " ")}`);
     if (out.error) info(`ERROR ${out.error}`);
   }
 } catch (e) {
