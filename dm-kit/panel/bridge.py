@@ -19,6 +19,9 @@ The panel talks to http://127.0.0.1:30777:
                      saving), "start" | "expect" | "cancel" (the GM windows); "all" (the DM's block) and "read" (a
                      night's read forced, {date}) on the PC itself only, never over the relay (via: "relay").
                      "> Table: quiz" and "> Table: tastes check" in a DM reply start one too. Logs: logs\\tastes.log
+                     {op: "spotlight", what} spotlight moments (spotlight.py, issue #100 Build 2), PC only: "counts",
+                     and for the sandbox's PC test "table", "line", "shift", "sent". "> Table: spotlight <player>" in
+                     a DM reply marks a moment given; "> Table: spotlight tally" asks for the night's tally
   GET  /awards       ?mode=  XP by the book (awards.py, issue #97): the proposal waiting on Dustin's card, and the gate
   POST /awards       {mode, op: "approve", rev, rows: [{id, amount?, struck?}], user, gm, test?} from a human GM login
                      on the PC itself (never over the players' relay, never the Claude login): the kept rows run as Do
@@ -294,6 +297,7 @@ import adventures as AD  # noqa: E402
 import pages as PG  # noqa: E402
 import sandbox_check as SCK  # noqa: E402
 import tastes as TS  # noqa: E402
+import spotlight as SP  # noqa: E402
 import tutorial_run as TU  # noqa: E402
 import awards as AW  # noqa: E402
 import practice as PR  # noqa: E402
@@ -415,6 +419,11 @@ TASTES_TRIED = set()            # (mode, date) tried this bridge run: one try a 
 TASTES_TRIES = 3
 TASTES_READ_SECONDS = 120       # as the scribe stand-in's
 TASTES_LOCK = threading.Lock()  # one read at a time; the note files
+# Spotlight moments (spotlight.py, issue #100 Build 2): the sheet is dm-kit/players/spotlight-<mode>.json, private as
+# the notes are (in the DM's prompts only; a log line holds counts, never a name or a kind)
+SPOT_LOCK = threading.Lock()    # one change to a sheet at a time
+SPOT_TEST_TABLE = {}            # the PC test's made-up table for the sandbox: {mode: {login name: PC}}
+SPOT_LIVE = False               # set by main(): a bridge imported by a unit test never writes a sheet
 HAND_SEEN = {"t": 0.0}          # the last POST /hand-state from any mode: someone is there to post "Table help"
 GATE_TAKE_SECONDS = 10          # a Table help chore hand.js hasn't taken in this long: taken back, the line to the DM
 GATE_DONE_SECONDS = 45          # one taken and not done in this long (a request waits up to 10 s for music): the DM
@@ -1416,6 +1425,8 @@ class DM:
                 self.scene_due = self.scene_place = None    # the table has been told what the characters see
                 log(f"scene set ({self.mode})")
         self.turn_public.append((clip, text))     # what the table read this turn (the table hand's after-reply job)
+        if SC.has_story(text):
+            spot_story(self.mode)                  # the night's first story reply starts the spotlight's clock
         if self.mode == "campaign":
             self.adventures.heard(text)           # a place it names hands that scene's notes on the next prompt
         self.feed("dm", text=text)
@@ -1479,7 +1490,117 @@ class DM:
                 if ok:
                     self.set_table("ready", "the DM")   # while it is open: no quiet nudge, as a ready check
                 tastes_log(f"{self.mode}: {tq} {'opened by the DM' if ok else 'from the DM ignored: ' + no}")
+        return self._take_spot(text)
+
+    # ---------- spotlight moments (spotlight.py, issue #100 Build 2) ----------
+    def _take_spot(self, text):
+        """"> Table: spotlight <player>[, <kind>]" marks a player's moment as given and "> Table: spotlight tally"
+        asks for the night's tally; both are cut and never shown or spoken. The fight desk's are dropped."""
+        text, marks, tally = SP.take_spot_lines(text)
+        if not marks and not tally:
+            return text
+        if self.turn_desk is not None or not spot_on():
+            tastes_log(f"{self.mode}: a spotlight line ignored ({'the fight desk wrote it' if self.turn_desk is not None else 'switched off'})")
+            return text
+        try:
+            now, at = time.time(), spot_players(self.mode)
+            with SPOT_LOCK:
+                sheet = spot_sheet(self.mode)
+                got = [(who, sheet.mark(who, kind, at, now)) for who, kind in marks]
+            bad = [who for who, name in got if not name]
+            with self.lock:
+                if bad:
+                    self.spot_pending = getattr(self, "spot_pending", []) + [sheet.unknown(bad, at)]
+                if tally:
+                    self.spot_tally = True
+            n = sheet.counts() or {}
+            tastes_log(f"{self.mode}: {len(got) - len(bad)} spotlight mark(s) taken, {len(bad)} named nobody at the table"
+                       f" ({n.get('given', 0)} of {n.get('planned', 0)} given tonight)")
+        except Exception as e:
+            log(f"spotlight mark error ({self.mode}): {e!r}")
         return text
+
+    def _spot_block(self, first):
+        """The [Spotlight tonight ...] block: on a night's first prompt and on a fresh conversation's (first)."""
+        if not spot_on():
+            return ""
+        try:
+            with SPOT_LOCK:
+                sheet = spot_sheet(self.mode)
+                block = sheet.block(spot_players(self.mode), time.time(), first=first)
+            if sheet.closed:
+                tastes_log(f"{self.mode}: the spotlight night of {sheet.closed['date']} is closed: "
+                           f"{sheet.closed['planned']} planned, {sheet.closed['given']} given")
+        except Exception as e:
+            log(f"spotlight block error ({self.mode}): {e!r}")
+            return ""
+        if block:
+            self._spot_sent("block", block)
+            tastes_log(f"{self.mode}: the spotlight block went to the DM ({len(block.splitlines()) - 1} player(s))")
+        return block
+
+    def _spot_lines(self, kind):
+        """The private spotlight lines this prompt carries: an answer to a mark that named nobody and the tally the
+        DM asked for (any prompt with a message to answer), and on a player's prompt outside a fight the reminders,
+        the quiet player and a late joiner (spotlight.Sheet.due). Never a turn of its own."""
+        if not spot_on() or kind not in ("player", "raw", "roll"):
+            return ""
+        out = []
+        try:
+            with self.lock:
+                out, self.spot_pending = list(getattr(self, "spot_pending", [])), []
+                tally, self.spot_tally = getattr(self, "spot_tally", False), False
+            now, at = time.time(), spot_players(self.mode)
+            fight = kind == "player" and (getattr(self, "desk", None) is not None
+                                          or getattr(self, "desk_pending", None) is not None or self._fight_on())
+            with SPOT_LOCK:
+                sheet = spot_sheet(self.mode)
+                if tally:
+                    out.append(sheet.tally(at, now))
+                if kind == "player":
+                    due = sheet.due(at, now, fight=fight)
+                    if due:
+                        tastes_log(f"{self.mode}: {len(due)} spotlight reminder line(s) went to the DM")
+                    out += due
+        except Exception as e:
+            log(f"spotlight lines error ({self.mode}): {e!r}")
+        out = [x for x in out if x]
+        for x in out:
+            self._spot_sent("line", x)
+        return "\n".join(out)
+
+    def _spot_sent(self, what, text):
+        """What the last prompts carried, for the PC test (POST /tastes {op: "spotlight", what: "sent"}, PC only)."""
+        self.spot_sent = (getattr(self, "spot_sent", []) + [{"t": round(time.time(), 1), "what": what, "text": text}])[-12:]
+
+    def spot_op(self, data):
+        """POST /tastes {op: "spotlight", what}: the PC test's switches, on the PC itself and in the sandbox only.
+        table: a made-up table {login: PC} (empty clears it); line: n lines counted for a login; shift: the night's
+        clock moved on by minutes; sent: what the last prompts carried; counts: planned and given, never a kind."""
+        what = str(data.get("what") or "counts")
+        if what == "counts":
+            with SPOT_LOCK:
+                return {"ok": True, "on": spot_on(), "counts": spot_sheet(self.mode).counts()}
+        if self.mode != "tutorial":
+            return {"ok": False, "error": "the spotlight's test switches are the sandbox's only"}
+        now = time.time()
+        if what == "table":
+            t = data.get("table")
+            SPOT_TEST_TABLE.pop(self.mode, None)
+            if isinstance(t, dict) and t:
+                SPOT_TEST_TABLE[self.mode] = {str(k)[:60]: str(v or "")[:60] for k, v in list(t.items())[:8]}
+            return {"ok": True, "table": spot_players(self.mode)}
+        if what == "sent":
+            return {"ok": True, "sent": list(getattr(self, "spot_sent", []))}
+        with SPOT_LOCK:
+            sheet = spot_sheet(self.mode)
+            if what == "line":
+                for i in range(max(0, min(int(data.get("n") or 1), 60))):
+                    sheet.line(str(data.get("user") or ""), spot_players(self.mode), now - i)
+                return {"ok": True}
+            if what == "shift":
+                return {"ok": sheet.shift(float(data.get("minutes") or 0))}
+        return {"ok": False, "error": f"no such spotlight switch: {what!r}"}
 
     # ---------- "Who is here" (roster.py, issue #24) ----------
     def _roster_block(self):
@@ -1951,6 +2072,10 @@ class DM:
         name = str(data.get("user") or u.get("name") or "").strip()
         if op in ("all", "read") and relayed:
             return {"ok": False, "error": "only on the PC itself"}
+        if op == "spotlight" and relayed:
+            return {"ok": False, "error": "only on the PC itself"}
+        if op == "spotlight":
+            return self.spot_op(data)
         if op == "all":
             return {"ok": True, "block": tastes_block(self.mode)}
         if op == "read":                 # the PC test: a date of the live feed, or a prepared night's items
@@ -2332,6 +2457,11 @@ class DM:
                     notes = notes.replace("campaign-log.md", "sandbox/sandbox-log.md")
                 prompt = notes + "\n\n" + prompt
                 log(f"scribe notes given to the new {self.mode} conversation ({len(notes)} chars)")
+        if desk is None:                              # spotlight moments (spotlight.py): tonight's block, once a night
+            sb = "\n\n".join(x for x in (self._spot_block(first=not self.state.get("session_id")),   # and a conversation
+                                         self._spot_lines(kind)) if x)
+            if sb:
+                prompt = sb + "\n\n" + prompt
         if desk is None and not self.state.get("session_id"):
             tb = tastes_block(self.mode)              # what each player enjoys (tastes.py): a night's first prompt
             if tb:
@@ -2777,7 +2907,7 @@ class DM:
         self.roll_said_pending = list(jobs) if rolls else False   # (recorded for the new conversation at the turn's end)
         state = self._fetch_state("a fresh conversation")   # the table's state, so the DM need not call status
         prompt = RF.startup_prompt(self.mode, note_text, groups, whispers, why, time.strftime(CLOCK_LINE),
-                                   extras=(npc, self._scribe_block(), tastes_block(self.mode), off, rolls),
+                                   extras=(npc, self._scribe_block(), tastes_block(self.mode), self._spot_block(first=True), off, rolls),
                                    state=state)
         t0 = time.time()
         res = self._quiet_turn("startup", prompt, float(rc["handover_timeout_seconds"]))
@@ -3128,6 +3258,8 @@ class DM:
             _append(SCREEN_LOG, f"{self.mode} machine - 0ms hold: {line[:80]}")
             return
         self.fresh_if_stale()                    # a new night gets a new conversation (the 8-hour rule)
+        if kind in ("player", "roll") and user_id:   # each player's share of the table (spotlight.py)
+            spot_line(self.mode, hand_user(user_id).get("name"))
         self.sched.activity(time.time())         # someone typed or rolled: the quiet-table timer starts over
         wake_local()
         if kind in ("player", "chat", "whisper"):
@@ -5386,6 +5518,53 @@ def tastes_block(mode):
         return ""
 
 
+# ---------- spotlight moments (spotlight.py, issue #100 Build 2) ----------
+def spot_on():
+    if not SPOT_LIVE:
+        return False
+    c = TASTES.cfg()
+    return bool(c["on"] and c["spotlight"])
+
+
+def spot_players(mode):
+    """Who is at the table, {login name: PC}: the logins that play a PC (the PC test's made-up table in its place)."""
+    t = SPOT_TEST_TABLE.get(mode)
+    return dict(t) if t else tastes_players(mode)
+
+
+def spot_sheet(mode):
+    """The mode's sheet. A practice night's is kept apart, in players/practice/, as the practice notes are (#100
+    section 9): a stand-in is never on the real players' sheet."""
+    folder = TASTES.folder
+    if mode == "tutorial" and PRACTICE is not None and getattr(PRACTICE, "state", "idle") != "idle":
+        folder = os.path.join(folder, "practice")
+    return SP.Sheet(os.path.join(folder, f"spotlight-{mode}.json"), TASTES,
+                    gap_seconds=float(do_cfg(mode)["session_gap_hours"]) * 3600)
+
+
+def _spot_counts():
+    with SPOT_LOCK:
+        return {m: spot_sheet(m).counts() for m in ("campaign", "tutorial")}
+
+
+def spot_story(mode):
+    try:
+        if spot_on():
+            with SPOT_LOCK:
+                spot_sheet(mode).story(spot_players(mode), time.time())
+    except Exception as e:
+        log(f"spotlight story error ({mode}): {e!r}")
+
+
+def spot_line(mode, name):
+    try:
+        if name and spot_on():
+            with SPOT_LOCK:
+                spot_sheet(mode).line(name, spot_players(mode), time.time())
+    except Exception as e:
+        log(f"spotlight line error ({mode}): {e!r}")
+
+
 def _tastes_state():
     try:
         with open(TASTES_STATE, encoding="utf-8") as f:
@@ -5506,7 +5685,8 @@ def tastes_status():
     st = _tastes_state()
     last = max(((k, v) for k, v in st.items() if isinstance(v, dict)), key=lambda kv: kv[1].get("t", 0), default=None)
     return {"on": TASTES.cfg()["on"], **TASTES.summary(),
-            "last_read": ({"date": last[0], **last[1]} if last else None)}
+            "last_read": ({"date": last[0], **last[1]} if last else None),
+            "spotlight": _spot_counts() if spot_on() else None}
 
 
 # ---------- practice nights (practice players, issue #100 Build 1; practice.py, dm-kit/practice/windows.mjs) ----------
@@ -6297,7 +6477,8 @@ def main():
     except OSError:
         log("bridge already running")
         return
-    global ENGINE, SCRIBE, NPCS, NPCS_SANDBOX, CLERK, HAND, GATE, ROLL_DESK
+    global ENGINE, SCRIBE, NPCS, NPCS_SANDBOX, CLERK, HAND, GATE, ROLL_DESK, SPOT_LIVE
+    SPOT_LIVE = True                              # the real bridge: the spotlight's sheets are kept (spotlight.py)
     lcfg()                                        # writes local-config.json with the defaults if it's new
     ENGINE = L.Engine(LOCAL_CONFIG, log=log)      # adopts a model server an earlier bridge started
     HAND = TH.Hand(HAND_CONFIG, usage_log=USAGE_LOG, hand_log=HAND_LOG, log=log, on_cap=hand_capped)

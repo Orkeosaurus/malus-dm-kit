@@ -28,6 +28,11 @@ DEFAULTS = {
     "quiz_wait_seconds": 180,
     "min_lines": 5,
     "fade_nights": 6,
+    "spotlight": True,            # spotlight moments (spotlight.py, issue #100 Build 2)
+    "remind_minutes": 90,
+    "again_minutes": 45,
+    "quiet_share": 0.5,
+    "quiet_window": 30,
     "kinds": [
         {"id": "fights", "name": "Fights", "means": "Battles and blows: steel out, dice rolling, someone falls."},
         {"id": "mystery", "name": "Mystery and clues", "means": "Working out what really happened from what you find."},
