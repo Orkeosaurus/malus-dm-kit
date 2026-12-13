@@ -394,6 +394,8 @@ an "Engaged" group there.
   with no fight running answers ok ("nobody is Engaged"), so the sandbox check can send it without a fight;
   `engaged <A> with <B>` has no sandbox check line (it needs a fight). The guide has no new row in the Do-line
   table (the 149,000-byte cap): the two lines are in the Rules bullet "Engaged is code's".
+  After the rebase on Fallen to Chaos Build 1 (12-13) the guide had 10 bytes spare, so that bullet is two lines:
+  the opposed Pistol shot and the Broken rule are told by the fight line and the Round-end line, not the guide.
 - **Other users of every Condition, checked:** `options.js` (only the book's Conditions), `rounds.js` (its
   ticking list), `stack.js` and `pick.js` (dead only), `effects.js` (Ablaze), `ranges.js` (already reads the
   status to mark the actor) are safe as they are. `practice.js` writes every status into a practice night's

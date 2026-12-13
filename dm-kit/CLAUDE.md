@@ -626,17 +626,14 @@ Every action in the world, timestamped, for looking back: `guide/records/action-
   wants: take it with its next `> Attack:` this Turn (a `> Move: <NPC> to <fallen>, not engaged`
   first to step in), or let it go. Send `> Combat: next` only once its Deathblows are done.
 - **Shooting into Melee is ON (Core p. 162; Dustin, 2026-11-27).** Code gives a shot at a target
-  Engaged with someone else -20, so never add a -20 of your own for it. When the -20 alone made
+  Engaged with someone else -20: never add your own. When the -20 alone made
   the shot miss, code rolls which of those Engaged with the target it hits instead and rolls that
   hit; the line says so. A shooter who does not care whom it hits shoots into the group
   (Shooting into a Group, p. 162): `group` on the line, no -20, +20 for 3-6 targets, +40 for 7-12,
   +60 for 13 or more, and code rolls first which of them the shot is at. For a PC that is the
   player's word, never yours.
-- **Engaged is code's (2026-12-13; Core pp. 159, 161).** A melee attack makes two fighters Engaged,
-  and code shows the Engaged icon on both until a Round passes without one, they part or one falls:
-  never set it. An Engaged fighter shoots only a Pistol (a bow's line comes back refused), and that
-  shot's target may defend with a Melee skill. Your rulings: `> Do: engaged <A> with <B>` (a grab),
-  `> Do: not engaged <A>[ with <B>]` (Step Aside, a Grapple broken).
+- **Engaged is code's (Core p. 159):** never set its icon. Engaged, only a Pistol shoots.
+  Rulings: `> Do: engaged <A> with <B>`, `> Do: not engaged <A>[ with <B>]`.
 - `> Damage: <token>, N[, location][, ignores armour | ignores Toughness | ignores both]` for harm
   that is not an attack (`> Damage: <PC>, 1, ignores armour and Toughness, the Oops! table`): code
   applies it. It is the only way Wounds go down; if a line says code could not finish an attack,
@@ -856,7 +853,7 @@ you hear it at once.
 - The system adds Fatigued when the last Bleeding, Broken, Poisoned or Stunned comes off, Prone
   with Unconscious, and Fatigued on waking. Never add them again.
 - "May test" in the line is yours to call: Broken, a Cool Test, its Difficulty by the
-  circumstances. Code leaves out the Engaged: they cannot rally (Core p. 168).
+  circumstances.
 - A PC's Stunned and Fear tests, and a Poisoned PC's Endurance roll, open for their player by
   themselves: don't call them. The player rolls it or closes it, which is their "no" (Rule Zero). A
   roll made after the line went comes as `[Round end, from the DM Helper, after round N: ...]`.
