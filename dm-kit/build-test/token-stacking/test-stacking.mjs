@@ -310,8 +310,11 @@ try {
     const r = await move1([2, 5], "move");
     await sleep(2500);
     const p = await where(PC1.name), b = await where("zz Stack Body"), pairs = await inPage(() => window.__st.pairs());
+    const drawn = await W1.run(({ pc, body }) => ({ pc: MalusStack.drawn(pc), body: MalusStack.drawn(body) }), { pc: PC1.id, body: b.id });
+    const drawnGm = await inPage(({ pc, body }) => ({ pc: MalusStack.drawn(pc), body: MalusStack.drawn(body) }), { pc: PC1.id, body: b.id });
     check(dead.dead && r.moved && same(p.sq, [2, 5]) && same(b.sq, [2, 5]), "4. onto a dead foe's body: allowed, nobody stepped aside", { dead, r, p, b });
-    check(p.sort > b.sort, "4. the PC is drawn above the body", { pc: p.sort, body: b.sort });
+    check(drawn.pc && drawn.body && drawn.pc.mesh > drawn.body.mesh, "4. the PC is drawn above the body in the player's window", drawn);
+    check(drawnGm.pc && drawnGm.body && drawnGm.pc.mesh > drawnGm.body.mesh, "4. and in the Claude login's window", drawnGm);
     check(Array.isArray(pairs) && !pairs.length, "4. the two are not a stack", pairs);
     await putTok(PC1.name, 2, 3);
   }
@@ -502,6 +505,10 @@ try {
   if (want(14)) {
     const end = await inPage(() => ({ pairs: window.__st.pairs(), tokens: window.__st.scene().tokens.map((t) => `${t.name} ${window.__st.sq(t).join(",")}${t.hidden ? " (hidden)" : ""} sort ${t.sort}`) }));
     for (const t of end.tokens) info(`14. ${t}`);
+    const order = await inPage(({ pcs }) => { const st = window.__st; const m = (t) => MalusStack.drawn(t.id)?.mesh ?? null;
+      const all = st.scene().tokens.map((t) => ({ name: t.name, mesh: m(t), pc: pcs.includes(t.id) }));
+      return { all, ok: all.filter((t) => t.pc).every((p) => all.filter((t) => !t.pc).every((n) => p.mesh > n.mesh)) }; }, { pcs: [PC1.id, PC2.id] });
+    check(order.ok, "14. every PC's picture is drawn above every NPC's", order.all);
     check(Array.isArray(end.pairs) && !end.pairs.length, "14. at the end no two tokens share a square on the test scene", end.pairs);
   }
 

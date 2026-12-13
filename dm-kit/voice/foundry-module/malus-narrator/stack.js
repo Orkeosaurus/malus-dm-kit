@@ -264,22 +264,37 @@ async function clear(scene, arrived = [], route = "a move") {
 }
 
 // ---------------------------------------------------------------- what is drawn on top (decision F)
-// the token's draw order field: "sort" in Foundry 14 (the PC step's probe reads the name off the document)
+// Foundry 14.370 keeps a token's own `sort` as a rank it works out itself (read in the PC step, 2026-12-13: a value
+// written to the document is kept in its source but never drawn by), and each token's picture takes that rank
+// (Token#_refreshState: mesh.sort = document.sort). So the order is set where it is drawn, on every window: after a
+// token is refreshed its picture's sort is its rank plus what kind of token it is (stack-engine.js SORT). No document
+// is changed.
 const sortField = (td) => { try { return td?.schema?.has?.("sort") || "sort" in (td?._source ?? {}) ? "sort" : null; } catch { return null; } };
+function drawOrder(token) {
+  try {
+    const td = token?.document, mesh = token?.mesh;
+    if (!td || !mesh || !battleMap(td.parent)) return false;
+    const ridden = [...(td.parent.tokens ?? [])].some((o) => o.id !== td.id && mountOf(o) === td.id);
+    const want = (Number(td.sort) || 0) + E.sortFor({ ...dataOf(td), mount: ridden });
+    if (mesh.sort === want) return false;
+    mesh.sort = want;
+    const prim = globalThis.canvas?.primary;
+    if (prim) prim.sortDirty = true;
+    return true;
+  } catch (e) { return false; }
+}
+// this window's pictures of a scene's tokens, put in order (only: those token ids)
+function drawScene(scene, only = null) {
+  if (!scene || globalThis.canvas?.scene?.id !== scene.id) return 0;
+  let n = 0;
+  for (const t of scene.tokens ?? []) if ((!only || only.includes(t.id)) && t.object && drawOrder(t.object)) n++;
+  return n;
+}
+// every window puts them in order: this one now, the others over the socket
 export async function sortScene(scene, only = null) {
-  if (!G()?.user?.isGM || !battleMap(scene)) return 0;
-  const all = [...(scene.tokens ?? [])];
-  const field = sortField(all[0]);
-  if (!field) return 0;
-  const ridden = new Set(all.map((t) => mountOf(t)).filter(Boolean));
-  const ups = [];
-  for (const t of all) {
-    if (only && !only.includes(t.id)) continue;
-    const want = E.sortFor({ ...dataOf(t), mount: ridden.has(t.id) });
-    if (Number(t[field] ?? 0) !== want) ups.push({ _id: t.id, [field]: want });
-  }
-  if (ups.length) { try { await scene.updateEmbeddedDocuments("Token", ups, { malusStack: true, animate: false }); } catch (e) { console.warn("Malus stack | draw order", e); return 0; } }
-  return ups.length;
+  if (!scene || !battleMap(scene)) return 0;
+  try { G().socket.emit(SOCKET, { stackDraw: { scene: scene.id, only } }); } catch {}
+  return drawScene(scene, only);
 }
 
 // ---------------------------------------------------------------- the look (decision D)
@@ -365,8 +380,10 @@ export function initStack() {
   initStack.done = true;
   H.on("preMoveToken", onPreMove);
   H.on("preUpdateToken", onPreUpdate);
+  H.on("refreshToken", (token) => { drawOrder(token); });       // every window: Foundry has just set the picture's sort to its own rank
   G().socket?.on?.(SOCKET, (m) => {
     if (m?.stackTell) heard(m.stackTell);
+    if (m?.stackDraw) drawScene(G().scenes.get(m.stackDraw.scene), m.stackDraw.only ?? null);
     if (m?.stackSaid?.push && tableGM()) { try { globalThis.DMHelperWatch?.say?.(m.stackSaid.line, m.stackSaid.push); } catch (e) { console.warn("Malus stack | digest", e); } }
   });
   if (G().user.isGM) initWatcher();
@@ -376,6 +393,7 @@ export function initStack() {
     pairs: (sceneId) => { const s = G().scenes.get(sceneId) ?? globalThis.canvas?.scene; return (pairsOn(s) ?? []).map(([a, b]) => [a.name, b.name]); },
     // for the PC step's probe: how often each hook fired here, the last end judged, what was refused and told, the log
     hooks: () => ({ preMove: hooks.preMove, preUpdate: hooks.preUpdate, lastEnd: hooks.lastEnd }),
+    drawn: (id) => { const t = globalThis.canvas?.tokens?.get?.(id); return t?.mesh ? { mesh: t.mesh.sort, rank: t.document.sort } : null; },
     refused: () => hooks.refused.slice(), heard: () => hooks.told.slice(), log: () => log.slice(), said: () => said.slice(),
     sortField: () => sortField([...(globalThis.canvas?.scene?.tokens ?? G().scenes.active?.tokens ?? [])][0]),
     watcher: () => !!tableGM(),
