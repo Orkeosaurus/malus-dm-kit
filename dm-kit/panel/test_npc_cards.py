@@ -181,6 +181,27 @@ class Public(unittest.TestCase):
         self.assertTrue(p["rev"])
 
 
+class Recurring(unittest.TestCase):
+    """GET /recurring (disease and healing, #94): the living cards that name an actor, and nothing else of them."""
+
+    @staticmethod
+    def one(name, status="alive", actor="", met=False):
+        return (f"---\nname: {name}\nstatus: {status}   # alive | dead | gone\nmet: {'true' if met else 'false'}\n"
+                f"actor: {actor}\n---\n## Secrets\n- SECRETSECRET\n## Players know\nseen\n")
+
+    def test_alive_with_an_actor_met_or_not(self):
+        f = Folder({"b-two.md": self.one("B Two", actor="B Two", met=True), "a-one.md": self.one("A One", actor="Captain A"),
+                    "dead.md": self.one("Dead D", status="dead", actor="Dead D"), "gone.md": self.one("Gone G", status="gone", actor="Gone G"),
+                    "nosheet.md": self.one("No Sheet"), "tpl.md": self.one("Tem Plate", actor="<Foundry actor name, if one exists>")})
+        r = N.recurring(N.load(f.dir))
+        self.assertEqual(r["cards"], [{"slug": "a-one", "name": "A One", "actor": "Captain A"},
+                                      {"slug": "b-two", "name": "B Two", "actor": "B Two"}])
+        self.assertNotIn("SECRET", repr(r))
+
+    def test_no_cards(self):
+        self.assertEqual(N.recurring({}), {"cards": []})
+
+
 def age(folder, slug, days_ago):
     """Set a card's file time, so "most recently changed" is not left to the clock's resolution."""
     t = time.time() - days_ago * 86400
