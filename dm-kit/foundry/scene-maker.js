@@ -355,8 +355,13 @@ function shareMarks(scene, t) {
       if (dead || down) out.body = true;
     }
     if (game.actors.get(t.actorId)?.type === "vehicle") out.vehicle = true;
-    const m = t.flags?.wfrp4e?.mount;
-    if (m && scene.tokens.get(m)) out.rides = m;
+    // a rider's mount, as WFRP4e 10.1.2 keeps it: on the rider's actor (system.status.mount), a token of this scene
+    // or the mount's actor id; a token flag is read too (stack.js mountOf is the same rule)
+    const has = id => (id && id !== t.id && scene.tokens.get(id) ? id : null);
+    const sm = t.actor?.system?.status?.mount;
+    const m = has(t.flags?.wfrp4e?.mount) ?? (!sm?.mounted ? null : sm.isToken ? (sm.tokenData?.scene === scene.id ? has(sm.tokenData?.token) : null)
+      : (sm.id ? scene.tokens.find(o => o.id !== t.id && o.actorId === sm.id)?.id ?? null : null));
+    if (m) out.rides = m;
   } catch (e) {}
   return out;
 }

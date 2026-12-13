@@ -422,10 +422,14 @@ try {
   if (want(12)) {
     const g = await inPage(async ({ pc }) => {
       const st = window.__st, C = await import("/modules/malus-narrator/combat.js"), N = globalThis.MalusNPC, s = st.scene(), out = {};
+      // the follower of check 10 stops first: its walk to the PC would have the watcher clear the plant before the start
+      await N.runLine("npc", { text: "> NPC: zz Stack Follower, stop" }, { scene: s });
       await st.put(st.tok(pc), 2, 10);
+      await st.until(() => !s.tokens.some((t) => t.movement?.state === "pending"), 10000, 300);
+      await st.sleep(2500);
       const p = st.tok(pc);
       await st.tok("zz Stack C").update({ x: p.x, y: p.y }, { malusStack: true, animate: false });      // planted: the watcher is told to leave it
-      await st.sleep(800);
+      await st.sleep(300);
       out.planted = st.pairs();
       out.start = String(await C.combatLine("start"));
       await st.sleep(2500);

@@ -77,12 +77,27 @@ function standAt(td) {
   return { x: Number(td.x) || 0, y: Number(td.y) || 0 };
 }
 // at: the token's top-left corner, when it is not where the document has it (the end of a move not made yet)
+// The mount a token's rider sits on, as WFRP4e 10.1.2 keeps it (read in the PC step, 2026-12-13): the rider's ACTOR has
+// system.status.mount {id, mounted, isToken, tokenData: {scene, token}}: a token of this scene when isToken, else the
+// mount's actor id (then its token on this scene). A token flag wfrp4e.mount is read too. -> the mount's token id | null
+export function mountOf(td) {
+  const scene = td?.parent, has = (id) => (id && id !== td.id && scene?.tokens?.get?.(id) ? id : null);
+  try {
+    const flag = has(td.flags?.wfrp4e?.mount);
+    if (flag) return flag;
+    const m = td.actor?.system?.status?.mount;
+    if (!m?.mounted) return null;
+    if (m.isToken) return m.tokenData?.scene === scene?.id ? has(m.tokenData?.token) : null;
+    const t = m.id ? [...(scene?.tokens ?? [])].find((o) => o.id !== td.id && o.actorId === m.id) : null;
+    return t?.id ?? null;
+  } catch { return null; }
+}
 export function dataOf(td, at = null) {
   const S = Number(td.parent?.grid?.size) || 100, w = (Number(td.width) || 1) * S, h = (Number(td.height) || 1) * S, p = at ?? standAt(td);
-  const rides = td.flags?.wfrp4e?.mount ?? null;
+  const rides = mountOf(td);
   return { id: td.id, name: td.name, x: p.x + w / 2, y: p.y + h / 2, w, h, pc: isPlayerToken(td), hidden: !!td.hidden,
     gone: !!td.flags?.world?.malusState?.gone, body: isBody(td), vehicle: (G()?.actors?.get?.(td.actorId) ?? td.actor)?.type === "vehicle",
-    rides: rides && td.parent?.tokens?.get?.(rides) ? rides : null };
+    rides };
 }
 const pairsOn = (scene) => {
   if (!P) return null;
@@ -256,7 +271,7 @@ export async function sortScene(scene, only = null) {
   const all = [...(scene.tokens ?? [])];
   const field = sortField(all[0]);
   if (!field) return 0;
-  const ridden = new Set(all.map((t) => t.flags?.wfrp4e?.mount).filter(Boolean));
+  const ridden = new Set(all.map((t) => mountOf(t)).filter(Boolean));
   const ups = [];
   for (const t of all) {
     if (only && !only.includes(t.id)) continue;

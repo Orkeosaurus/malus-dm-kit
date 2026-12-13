@@ -269,3 +269,16 @@ test("a token as the rule sees it: a vehicle, a rider's mount, a walk's end held
   assert.deepEqual([dataOf(scene.tokens.get("w")).x, dataOf(scene.tokens.get("w")).y], [550, 450], "the end of its walk");
   assert.equal(dataOf(scene.tokens.get("m")).w, 200);
 });
+
+test("a rider's mount as WFRP4e 10.1.2 keeps it: on the rider's actor, a token of this scene or the mount's actor", () => {
+  const mount = (m) => ({ system: { status: { mount: m } } });
+  const scene = sceneOf([{ id: "h", name: "Horse", actorId: "horseA", x: 100, y: 100 }, { id: "r1", name: "By token", actorId: "npcA", x: 100, y: 100 },
+    { id: "r2", name: "By actor", actorId: "npcA", x: 100, y: 100 }, { id: "r3", name: "On foot", actorId: "npcA", x: 100, y: 100 },
+    { id: "r4", name: "Elsewhere", actorId: "npcA", x: 100, y: 100 }]);
+  const set = (id, m) => { scene.tokens.get(id).actor = mount(m); };
+  set("r1", { id: "x", mounted: true, isToken: true, tokenData: { scene: scene.id, token: "h" } });
+  set("r2", { id: "horseA", mounted: true, isToken: false, tokenData: { scene: "", token: "" } });
+  set("r3", { id: "horseA", mounted: false, isToken: false, tokenData: { scene: "", token: "" } });
+  set("r4", { id: "x", mounted: true, isToken: true, tokenData: { scene: "another scene", token: "h" } });
+  assert.deepEqual(["r1", "r2", "r3", "r4"].map((id) => dataOf(scene.tokens.get(id)).rides), ["h", "h", null, null]);
+});

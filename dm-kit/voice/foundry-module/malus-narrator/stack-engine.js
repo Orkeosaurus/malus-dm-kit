@@ -5,7 +5,7 @@
 // the DM and the players get, and what is drawn on top. Campaign-neutral: no scene, actor or player name here.
 // Test: tools/test/stack.test.mjs.
 
-export const BUILD = "stack #106 2026-12-13";
+export const BUILD = "stack #106 2026-12-13b";
 
 // ---------------------------------------------------------------- a player's own drop (decision B)
 // mover: the player's token as it would stand at the END of the move; others: every other token on the map, each with
