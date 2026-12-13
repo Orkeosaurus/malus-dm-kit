@@ -294,3 +294,9 @@ test("the draw order sticks: whatever rank Foundry writes to a token's picture, 
   pc.mesh.sort = pc.mesh.sort;                               // a read written back is not counted twice
   assert.equal(pc.mesh.sort, E.SORT.pc);
 });
+
+test("a token stands where it is saved, not where a window last drew it", () => {
+  const scene = sceneOf([{ id: "p", name: "PC", actorId: "pcA", x: 500, y: 600 }]);
+  scene.tokens.get("p")._source = { x: 600, y: 600 };        // the walk's end is saved; this window never played it
+  assert.deepEqual([dataOf(scene.tokens.get("p")).x, dataOf(scene.tokens.get("p")).y], [650, 650]);
+});

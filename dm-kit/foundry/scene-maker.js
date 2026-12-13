@@ -341,7 +341,10 @@ function standMid(scene, t) {
     const m = t.movement, last = m?.state === "pending" ? (m.pending?.waypoints?.at?.(-1) ?? m.destination ?? null) : null;
     if (last && Number.isFinite(Number(last.x)) && Number.isFinite(Number(last.y))) return { x: Number(last.x) + t.width * gs / 2, y: Number(last.y) + t.height * gs / 2 };
   } catch (e) {}
-  return tokenMid(scene, t);
+  // the saved place, not the drawn one: in a window that is not on screen a walk is never played, and the document's
+  // own x and y stay where it began (PC step, 2026-12-13)
+  const sx = Number(t._source?.x ?? t.x), sy = Number(t._source?.y ?? t.y);
+  return Number.isFinite(sx) && Number.isFinite(sy) ? { x: sx + t.width * gs / 2, y: sy + t.height * gs / 2 } : tokenMid(scene, t);
 }
 // a dead foe's body (the Dead condition, or defeated on a tracker; never a player's token), a cart, coach or boat (an
 // actor of type vehicle), and the mount a rider's token is on (the WFRP4e system keeps its token id in the rider's flag)

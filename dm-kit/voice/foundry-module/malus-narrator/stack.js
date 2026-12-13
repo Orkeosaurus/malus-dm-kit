@@ -74,7 +74,10 @@ function standAt(td) {
     const m = td.movement, last = m?.state === "pending" ? (m.pending?.waypoints?.at?.(-1) ?? m.destination ?? null) : null;
     if (last && Number.isFinite(Number(last.x)) && Number.isFinite(Number(last.y))) return { x: Number(last.x), y: Number(last.y) };
   } catch {}
-  return { x: Number(td.x) || 0, y: Number(td.y) || 0 };
+  // the saved place, not the drawn one: a window that is not on screen plays no walk, and there the document's own x
+  // and y stay where the walk began (the PC step's fourth run: Dustin's Gamemaster window, behind another, saw a
+  // player's token a square short). watch.js reads a move the same way.
+  return { x: Number(td._source?.x ?? td.x) || 0, y: Number(td._source?.y ?? td.y) || 0 };
 }
 // at: the token's top-left corner, when it is not where the document has it (the end of a move not made yet)
 // The mount a token's rider sits on, as WFRP4e 10.1.2 keeps it (read in the PC step, 2026-12-13): the rider's ACTOR has
@@ -151,13 +154,13 @@ function onPreUpdate(td, changes) {
   if (!("x" in (changes ?? {}) || "y" in (changes ?? {}))) return undefined;
   hooks.preUpdate++;
   if (hooks.preMove > 0) return undefined;
-  return judge(td, { x: changes.x ?? td.x, y: changes.y ?? td.y }, "preUpdateToken");
+  return judge(td, { x: changes.x ?? td._source?.x ?? td.x, y: changes.y ?? td._source?.y ?? td.y }, "preUpdateToken");
 }
 
 // ---------------------------------------------------------------- telling (the watcher's window)
 const toldKeys = new Set();
 const once = (key) => { if (toldKeys.has(key)) return false; toldKeys.add(key); if (toldKeys.size > 300) toldKeys.delete(toldKeys.values().next().value); return true; };
-const posKey = (scene, id) => { const t = scene.tokens?.get?.(id); return t ? `${t.x},${t.y}` : ""; };
+const posKey = (scene, id) => { const t = scene.tokens?.get?.(id); return t ? `${t._source?.x ?? t.x},${t._source?.y ?? t.y}` : ""; };
 const log = [], said = [], trace = [];
 // what the watcher did, newest last (the PC test asks for it: this window has no debug port)
 const note = (what, more = {}) => { trace.push({ at: Date.now(), what, ...more }); if (trace.length > 40) trace.shift(); };
