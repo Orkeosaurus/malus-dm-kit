@@ -1036,8 +1036,8 @@ Gamemaster window. One change per line.
 | `> Do: light <light id>, off \| on` | a light that is part of the map (one someone carries is the Scene Maker's `light`) |
 | `> Do: sheet <actor>, <fortune \| fate \| resolve \| resilience \| corruption> <N>` | sets the value; `+N` or `-N` changes it |
 | `> Do: xp <actor>, +<N>, <reason>` | adds XP (total and log entry); in the campaign only once Dustin approves it on his card |
-| `> Do: mutate <PC>[, other][, body \| mind][, choice <name>]` | gives that player the mutation card (`guide/corruption/mutation.md`); never rolls or chooses |
-| `> Do: fall <PC>` | the handover of a PC whose player took the limit-breaking mutation (`guide/corruption/fall.md`) |
+| `> Do: mutate <PC>[, other][, body \| mind][, choice <name>]` | that player's mutation card (`guide/corruption/mutation.md`); never rolls or chooses |
+| `> Do: fall <PC>` | hands over a PC whose player took the limit-breaking mutation (`guide/corruption/fall.md`) |
 | `> Do: options <PC>[, deadly]` | that player sees what they could spend (see "Fortune, Resolve and Resilience") |
 | `> Do: round next[ N]`, `round start <why>`, `round add <token>`, `round end` | the round counter outside a fight (see "Rounds outside a fight") |
 | `> Do: ping <token, door label or light id>[, pull]` | Foundry's map ping on it, seen by everyone on that map; `pull` also slides their view there (see below) |
