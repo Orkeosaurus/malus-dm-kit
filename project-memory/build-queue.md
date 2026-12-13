@@ -33,7 +33,8 @@ him):
   [[token-stacking-design]]; DONE: PASSED 12-13, main 68d05d7 to fd55e86, [[token-stacking-build]]); then practice players Build 2 (DONE: PASSED 12-13, main 97a9d56 to dcac1e7,
   [[spotlight-build]]); NEXT on the PC: #82 B1, then #85 B1 (swarm order); practice players
   Builds 3 and 4 after; Build 4 (tutorial playthrough) needs the tutorial's Build 1 ([[practice-player-design]]).
-10. Fallen to Chaos #82 (two builds; [[fallen-pc-design]]).
+10. Fallen to Chaos #82 (two builds; [[fallen-pc-design]]): Build 1 DONE, PASSED 12-13 (main e27f334 to a606a2a,
+    [[fallen-chaos-build]]); PC free for #85 B1 from 12:07Z; Build 2 not started.
 11. Engaged status #85 (two builds; [[engaged-status-design]]).
 12. Advantage tokens #86 ([[advantage-tokens-design]]).
 13. Routine blows #88 (two builds; briefs/blows-by-code.md).
