@@ -25,6 +25,13 @@ automatically.
   the fight) or dead. A Swarm's successful strike (p. 342) and a strike by a creature larger than
   its target (Size, p. 341) activate it without a kill. A player character takes the extra attack
   only if its player says so.
+- Engaged is kept by code (Dustin, 2026-11-28; Core pp. 159, 161, 168). Two fighters are Engaged
+  when one made a melee attack on the other this Round or last and they are still in reach
+  (standing beside a foe is not Engaged; a fighter who is down is Engaged with nobody). Both
+  tokens then show the Engaged icon, which nobody sets by hand. While Engaged a character cannot
+  shoot a bow, crossbow or other ranged weapon, only one with the Pistol Quality; a Pistol shot at
+  the foe you are Engaged with can be opposed with a Melee skill. A Broken character who is
+  Engaged cannot test to rally. The GM may rule two fighters Engaged, or not, in words.
 - ON (Dustin, 2026-11-27): Shooting into Melee (Core p. 162). A ranged attack at a target Engaged
   in melee with someone else takes -20. If the -20 is what made it fail (it would have hit
   without it), it hits one of the target's Engaged opponents instead, picked at random. A shooter

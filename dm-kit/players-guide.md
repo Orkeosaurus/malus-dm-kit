@@ -402,8 +402,9 @@ running total ever drops below 0, you start again from nothing.
   or Action, no defence, and melee attackers get +20. It ends at the end of the round or after the
   first attack on you.
 - **Initiative order.** Each round every combatant takes a Turn: **one Move and one Action**.
-- **Engaged** means in melee with someone. You can't shoot while Engaged unless your weapon is a
-  pistol.
+- **Engaged** means in melee with someone: one of you attacked the other this round or last and
+  you are still in reach. Your token then shows the Engaged icon (code keeps it). You can't shoot
+  while Engaged unless your weapon is a pistol: a bow or crossbow roll is refused.
 
 ### Hitting and hurting (Core pp. 159-160, 172-174; Up in Arms)
 - **Melee:** an Opposed Test. The winner gets +1 Advantage and, if they were attacking, hits.

@@ -10,6 +10,7 @@
 //   measureMove(...)        what a move of so many yards counts as, and where it must stop (the Turn's tally shared)
 //   engagedWith(...)        who a fighter is Engaged with, as the book has it (Core p. 159): a melee attack this Round or
 //                           the last between two fighters still in reach, never just standing close
+//   engagedPairs(...)       everyone who is Engaged now, as pairs: the record, in reach, nobody who is down (#85)
 //   chargeCheck(...)        a Charge: allowed (not Engaged), and whether it earns +1 Advantage (Core p. 165)
 //   leaveCheck(...)         leaving a foe's reach while Engaged: Disengage or Flee as the DM names it (Core p. 165,
 //                           Relentless p. 142, Size p. 341, Swarm p. 342)
@@ -169,6 +170,48 @@ export function engagedWith(record, id, round, inReachIds) {
     if (other && near.has(other) && num(r) >= num(round) - 1 && num(r) <= num(round)) out.push(other);
   }
   return out;
+}
+
+// ---------------------------------------------------------------- the Engaged set (issue #85 Build 1, brief engaged-status.md)
+// The one answer every rule reads. A pair is Engaged when the record has a melee attack between them this Round or
+// last, the two are in reach of each other, and neither is down (defeated on the tracker, Dead or Unconscious: a fighter
+// who is down is Engaged with nobody, and nobody with it). Standing beside a foe is not Engaged (Core p. 159).
+// record: the Combat's; round: its Round; inReach(a, b): are those two ids in reach now; down: the ids that are down.
+// -> the pairs, each [a, b] with a < b, sorted.
+export function engagedPairs({ record, round, inReach: near, down = [] } = {}) {
+  const out = [], fallen = new Set([...(down ?? [])].map(String));
+  for (const [k, r] of Object.entries(record ?? {})) {
+    const [a, b] = k.split("|");
+    if (!a || !b || a === b || fallen.has(a) || fallen.has(b)) continue;
+    if (!(num(r) >= num(round) - 1 && num(r) <= num(round))) continue;
+    if (near && !near(a, b)) continue;
+    out.push([a, b].sort());
+  }
+  return out.sort((x, y) => (x[0] + "|" + x[1]).localeCompare(y[0] + "|" + y[1]));
+}
+// everyone who is Engaged now: the ids of those pairs, sorted
+export const engagedSet = (pairs) => [...new Set((pairs ?? []).flat().map(String))].sort();
+// The status follows the record: want, the ids that are Engaged; have, the ids that carry the status. Only the
+// difference is changed.
+export function statusDiff(want, have) {
+  const w = new Set([...(want ?? [])].map(String)), h = new Set([...(have ?? [])].map(String));
+  return { add: [...w].filter((id) => !h.has(id)).sort(), remove: [...h].filter((id) => !w.has(id)).sort() };
+}
+// The DM's ruling "not engaged <A>[ with <B>]": A's pairs, or that one pair, out of the record. -> {record, gone: n}
+export function forgetPairs(record, a, b = null) {
+  const out = {};
+  let gone = 0;
+  for (const [k, r] of Object.entries(record ?? {})) {
+    const [x, y] = k.split("|");
+    const hit = b == null ? x === String(a) || y === String(a) : k === pairKey(a, b);
+    if (hit) gone++; else out[k] = r;
+  }
+  return { record: out, gone };
+}
+// Who is Engaged with whom, in words: "Bandit 1 with Ada; Bandit 2 with Ada" or "nobody". name(id) -> the name to say.
+export function engagedWords(pairs, name = (id) => id) {
+  const said = (pairs ?? []).map(([a, b]) => `${name(a)} with ${name(b)}`);
+  return said.length ? said.join("; ") : "nobody";
 }
 
 // ---------------------------------------------------------------- Charge (Core p. 165)

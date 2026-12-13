@@ -92,9 +92,19 @@ function labels() {
   for (const [k, v] of Object.entries(conds)) { try { out[k] = G().i18n.localize(v); } catch { out[k] = v; } }
   return out;
 }
-const condList = (a) => [...(a?.effects ?? [])].filter((e) => e.isCondition && e.conditionId)
+// the system's Engaged status is no Condition of the book (#85): it is left out of every snapshot
+const condList = (a) => [...(a?.effects ?? [])].filter((e) => e.isCondition && e.conditionId && e.conditionId !== "engaged")
   .map((e) => ({ id: e.conditionId, value: e.conditionValue, numbered: !!e.isNumberedCondition }));
-const snapOne = (cb) => ({ name: nameOf(cb, cb.actor), pc: isPCActor(cb.actor), wounds: wounds(cb.actor), conds: E.condsOf(condList(cb.actor)) });
+// Engaged with someone now, by the fight's record (#85, Core p. 168: no rally from Broken while Engaged); null when
+// the Engaged status is switched off or not loaded (the line then says "not if Engaged", as before)
+function engagedNow(cb) {
+  try {
+    const N = globalThis.MalusNPC;
+    if (!N?.engagedStatusOn?.() || !cb?.token) return null;
+    return N.engagedWith(cb.token).length > 0;
+  } catch { return null; }
+}
+const snapOne = (cb) => ({ name: nameOf(cb, cb.actor), pc: isPCActor(cb.actor), wounds: wounds(cb.actor), conds: E.condsOf(condList(cb.actor)), engaged: engagedNow(cb) });
 function snapAll(c) {
   const m = new Map();
   for (const cb of c?.combatants ?? []) if (cb.actor) m.set(cb.id, snapOne(cb));

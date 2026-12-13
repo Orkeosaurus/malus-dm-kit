@@ -172,9 +172,14 @@ function body(people, labels, { mayTest = true } = {}) {
   const said = (people ?? []).map((p) => personText(p, labels)).filter(Boolean);
   const notRolled = (people ?? []).flatMap((p) => (p.notRolled ?? []).map((x) => `${p.name}'s ${x.what} (${x.why})`));
   const notPressed = (people ?? []).flatMap((p) => (p.notPressed ?? []).map((x) => `${p.name}'s ${label(labels, x.cond)} card (${x.why})`));
-  const broken = (people ?? []).filter((p) => has(p.after?.conds, "broken"))
-    .map((p) => `${p.name} (${label(labels, "broken")} ${num(p.after.conds.broken)}, Cool, not if Engaged)`);
+  // Broken (Core p. 168): "You cannot Test to rally from being Broken if you are Engaged with an enemy". after.engaged
+  // is true or false when the fight's record was read (#85), else unset: then the DM judges it, as before.
+  const isBroken = (p) => has(p.after?.conds, "broken");
+  const held = (people ?? []).filter((p) => isBroken(p) && p.after?.engaged === true);
+  const broken = (people ?? []).filter((p) => isBroken(p) && p.after?.engaged !== true)
+    .map((p) => `${p.name} (${label(labels, "broken")} ${num(p.after.conds.broken)}, Cool${p.after?.engaged === false ? "" : ", not if Engaged"})`);
   if (mayTest && broken.length) said.push(`May test: ${join(broken)}.`);
+  if (mayTest) for (const p of held) said.push(`${p.name} is ${label(labels, "broken")} and Engaged: no rally test (Core p. 168).`);
   if (notRolled.length) said.push(`Not rolled: ${join(notRolled)}.`);
   if (notPressed.length) said.push(`Not pressed: ${join(notPressed)}.`);
   return said;

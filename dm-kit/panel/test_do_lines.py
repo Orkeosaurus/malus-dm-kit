@@ -183,6 +183,21 @@ class TestParseShort(unittest.TestCase):
         self.assertIn("error", self.p("xp Gundrik, +100"))
         self.assertIn("error", self.p("xp Gundrik, +0, nothing"))
 
+    def test_engaged(self):
+        self.assertEqual(self.p("engaged Bandit 2 with Ada"), {"form": "engaged", "args": {"a": "Bandit 2", "b": "Ada", "off": False}})
+        self.assertEqual(self.p("engaged **Bandit 2**, the Innkeeper")["args"], {"a": "Bandit 2", "b": "Innkeeper", "off": False})
+        self.assertEqual(self.p("not engaged Bandit 2")["args"], {"a": "Bandit 2", "b": None, "off": True})
+        self.assertEqual(self.p("Not Engaged Bandit 2 with Ada")["args"], {"a": "Bandit 2", "b": "Ada", "off": True})
+        self.assertEqual(self.p("not engaged Man with the Scar with Ada")["args"], {"a": "Man with the Scar", "b": "Ada", "off": True})
+        self.assertIn("error", self.p("engaged Bandit 2"))
+        self.assertIn("error", self.p("engaged Bandit 2 with"))
+        self.assertIn("error", self.p("not engaged"))
+        self.assertIn("error", self.p("engaged Ada with ada"))
+        self.assertIn("error", self.p("engaged A, B, C"))
+        r = self.p("condition Bandit 2, Engaged")
+        self.assertTrue(r["refused"])
+        self.assertIn("not engaged <A>", r["error"])
+
     def test_round(self):
         # the round counter outside a fight (issue #75 Build 2): start <why>, add <token>, next [N], end
         self.assertEqual(self.p("round start picking the lock"), {"form": "round", "args": {"op": "start", "why": "picking the lock"}})

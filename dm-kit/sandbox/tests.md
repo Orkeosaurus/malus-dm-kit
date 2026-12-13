@@ -156,6 +156,13 @@ rating counts when defending with Melee.
 Set up: order "set my Wounds to 2": wfrp4e-update-actor; a foe attacks. Check: Up in Arms criticals and
 Bleeding; at 0 Wounds every hit is a Critical; Bleeding ticks each round.
 
+## engaged
+Set up: a Goblin by order beside a copy; the copy holds a bow and a blade. Check: standing beside it gives no
+Engaged icon; the first melee attack puts it on both tokens, and it goes when a full Round passes without one, they
+part or one falls. The Engaged copy's bow roll is refused (sheet and `> Test for`); the goblin's bow `> Attack:` comes
+back refused. `> Do: not engaged <copy>` takes the icon off, `> Do: engaged <copy> with Goblin` puts it back, and is
+refused when they are not in reach. A Broken, Engaged fighter is not in the Round end's "May test".
+
 ## outnumbering
 Set up: six Goblins by order. Check: +20 for two on one, +40 for three; the outnumbered lose Advantage.
 

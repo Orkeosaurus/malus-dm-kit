@@ -22,6 +22,9 @@
 //                                                secret door; one ping a chore (Dustin 2026-11-26, his four "recc")
 //   round {op: start | add | next | end, why?, token?, n?}   the round counter outside a fight (issue #75 Build 2):
 //                                                rounds.js (MalusRounds) runs it in the active GM's window
+//   engaged {a, b?, off?}                        the DM's ruling on who is Engaged (issue #85): engaged.js writes the
+//                                                pair into the fight's record, or takes A's pairs (or one pair) out,
+//                                                and answers who is Engaged with whom afterwards
 //   options {actor, deadly}                      the spend reminders (issue #99): that PC's player is shown the full
 //                                                options note for the PC's last failed test (options.js MalusOptions.mark;
 //                                                deadly adds Fate); the answer says what was shown, or nothing is held
@@ -38,6 +41,8 @@ import { sceneSpace, isSandboxActor } from "./space.js";
 
 // ---------- pure parts (tools/test/do.test.mjs) ----------
 export const DOOR_STATES = { closed: 0, open: 1, locked: 2 };   // CONST.WALL_DOOR_STATES (the probe checks them)
+// Engaged is the system's marker of the fight's record, kept by code (#85): never set as a Condition
+export const ENGAGED_IS_CODES = 'Engaged is not a Condition to give: code keeps it from the fight\'s record (a melee attack this Round or last, still in reach). To rule on it write "> Do: engaged <A> with <B>" or "> Do: not engaged <A>" ("not engaged <A> with <B>" for one pair)';
 export const SHEET_FIELDS = ["fortune", "fate", "resolve", "resilience", "corruption"];
 const CHARACTER_ONLY = new Set(["fortune", "fate", "resolve", "resilience"]);
 const lc = (s) => String(s ?? "").trim().toLowerCase();
@@ -175,7 +180,7 @@ export async function runLine(line, env) {
   if (scene && sceneSpace(scene) !== space) {
     return `failed: the players are on "${scene.name}", a ${sceneSpace(scene)} scene, and this line is the ${space}'s: nothing was changed`;
   }
-  if (["condition", "hide", "show", "door", "light", "npc", "move", "round", "ping"].includes(form) && !scene) return "failed: no map is up for the players";
+  if (["condition", "hide", "show", "door", "light", "npc", "move", "round", "ping", "engaged"].includes(form) && !scene) return "failed: no map is up for the players";
   const where = scene ? ` on "${scene.name}"` : "";
   const tokens = () => [...(scene?.tokens ?? [])];
   const tokenNamed = (name, npcOnly) => {
@@ -207,6 +212,7 @@ export async function runLine(line, env) {
     const actor = f.hit.actor;
     if (!actor?.addCondition) return `failed: "${f.hit.name}" has no actor to hold a Condition`;
     const eff = conditionFor(env.effects?.(), a.condition);
+    if (eff && lc(eff.id) === "engaged") return `refused: ${ENGAGED_IS_CODES}`;
     if (!eff) return `failed: "${a.condition}" is not a Condition of the system (${list([...(env.effects?.() ?? [])].map((e) => e.id))})`;
     const has = actor.hasCondition?.(eff.id);
     if (a.off) {
@@ -308,6 +314,16 @@ export async function runLine(line, env) {
     const npc = env.npc === undefined ? globalThis.MalusNPC : env.npc;
     if (!npc?.runLine) return "failed: the NPC state is not loaded in the table's window (press F5 there)";
     return String((await npc.runLine(form, a, { scene, macro: env.macro })) ?? "failed: no answer");
+  }
+
+  if (form === "engaged") {                                 // the DM's ruling on the fight's Engaged record (#85)
+    const A = tokenNamed(a.a, false);
+    if (A.error) return `failed: ${A.error}`;
+    const B = a.b ? tokenNamed(a.b, false) : null;
+    if (B?.error) return `failed: ${B.error}`;
+    const npc = env.npc === undefined ? globalThis.MalusNPC : env.npc;
+    if (!npc?.engagedLine) return "failed: the Engaged status is not loaded in the table's window (press F5 there)";
+    return String((await npc.engagedLine({ aId: A.hit.id, bId: B?.hit.id ?? null, off: !!a.off }, { scene })) ?? "failed: no answer");
   }
 
   if (form === "round") {                                   // a PC's token too: the counter holds the PCs in the game

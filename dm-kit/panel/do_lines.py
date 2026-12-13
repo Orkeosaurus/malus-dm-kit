@@ -11,6 +11,10 @@ The story DM writes a small Foundry change as one line in its reply instead of c
 "> Do: ping <token, door label or light id>[, pull]" is Foundry's map ping on it (Dustin 2026-11-26, four "recc"):
 everyone on that map sees it, pull also slides their view there; never a hidden token, one a reply (do.js).
 
+"> Do: engaged <A> with <B>" and "> Do: not engaged <A>[ with <B>]" are the DM's rulings on who is Engaged (issue #85,
+brief project-files/briefs/engaged-status.md): malus-narrator/engaged.js writes the fight's record and answers who is
+Engaged with whom afterwards.
+
 "> Do: round ..." is the round counter outside a fight (issue #75 Build 2, brief project-files/briefs/round-end.md):
 start <why>, add <token>, next [N], end; malus-narrator/rounds.js runs it.
 
@@ -218,11 +222,14 @@ def parse(line, registry=None, mode=None):
     if m:
         return _macro(MACROS[re.sub(r"\s+", " ", m.group(1)).lower()], m.group(2).lower(), m.group(3).strip(),
                       registry if registry is not None else load_registry(), mode)
+    m = re.match(r"^not\s+engaged\b:?\s*(.*)$", body, re.I)
+    if m:
+        return _engaged(m.group(1).strip(), off=True)
     word, _, rest = body.partition(" ")
     form = word.lower().rstrip(":")
     if form in SHORT:
         return SHORT[form](rest.strip())
-    return _err(f'"{word}" is not a Do line: the forms are condition, hide, show, door, light, sheet, xp, round, ping, options, mutate, fall, and a '
+    return _err(f'"{word}" is not a Do line: the forms are condition, hide, show, door, light, sheet, xp, round, ping, options, mutate, fall, engaged, not engaged, and a '
                 'macro action ("DM Helper accounts {...}")')
 
 
@@ -294,6 +301,9 @@ def _condition(rest):
     name, n = clean_name(m.group(1)), m.group(2)
     if not name:
         return _err("the line names no Condition")
+    if name.lower() == "engaged":
+        return _err('Engaged is not a Condition to give: code keeps it from the fight\'s record. To rule on it write '
+                    '"engaged <A> with <B>" or "not engaged <A>" ("not engaged <A> with <B>" for one pair)', True)
     if re.match(r"^wounds?$", name, re.I):
         return _err('Wounds go down only by the fight rules: a "> Damage:" line, never a Do line', True)
     if off and n:
@@ -485,7 +495,27 @@ def _fall(rest):
     return {"form": "fall", "args": {"actor": name}}
 
 
-SHORT = {"condition": _condition, "hide": _token("hide"), "show": _token("show"), "door": _door, "light": _light,
+ENGAGED_FORM = 'write it as "engaged <A> with <B>", "not engaged <A>" or "not engaged <A> with <B>" (token names)'
+
+
+def _engaged(rest, off=False):
+    """The DM's ruling on who is Engaged (issue #85): "engaged <A> with <B>" puts the pair in the fight's record;
+    "not engaged <A>[ with <B>]" takes A's pairs, or that one pair, out. A comma may stand for "with"."""
+    if "," in rest:
+        parts = [p.strip() for p in rest.split(",")]
+    else:
+        parts = [p.strip() for p in re.split(r"\s+with\s+(?!.*\s+with\s+)", rest, maxsplit=1, flags=re.I)]
+    names = [clean_name(p) for p in parts]
+    if len(names) > 2 or not names[0] or (len(names) == 2 and not names[1]):
+        return _err(ENGAGED_FORM)
+    if not off and len(names) != 2:
+        return _err(ENGAGED_FORM)
+    if len(names) == 2 and names[0].lower() == names[1].lower():
+        return _err("the line names the same token twice")
+    return {"form": "engaged", "args": {"a": names[0], "b": names[1] if len(names) == 2 else None, "off": off}}
+
+
+SHORT = {"condition": _condition, "engaged": _engaged, "hide": _token("hide"), "show": _token("show"), "door": _door, "light": _light,
          "sheet": _sheet, "xp": _xp, "round": _round, "ping": _ping, "options": _options, "mutate": _mutate, "fall": _fall}
 
 

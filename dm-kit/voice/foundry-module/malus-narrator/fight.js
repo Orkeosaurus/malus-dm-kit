@@ -34,7 +34,7 @@ import { PASSED, lateSpend, lateFact, spendKind, markLanded } from "./late-spend
 const MOD = "malus-narrator";
 const MACHINE = { [MOD]: { machine: true } };   // a post no person typed: never forwarded to the DM as table chat
 const BRIDGE = "http://127.0.0.1:30777";
-export const BUILD = "fights-by-code 2026-11-28, falls by code (Core p. 166), Deathblow and Shooting into Melee on, a shot's look for the test, effects hook, away PCs, reloads, Advantage on Conditions, crit test names its roller, spend reminders #99 (Give me a moment), held hit #103, late spend #105";   // the probe prints it: a window not reloaded since the push shows the old one
+export const BUILD = "fights-by-code 2026-12-13 Engaged status #85 (no bow from a melee, the opposed Pistol shot), falls by code (Core p. 166), Deathblow and Shooting into Melee on, a shot's look for the test, effects hook, away PCs, reloads, Advantage on Conditions, crit test names its roller, spend reminders #99 (Give me a moment), held hit #103, late spend #105";   // the probe prints it: a window not reloaded since the push shows the old one
 export const TAG = "[Fight, from the DM Helper. Worked out and applied by code: do not apply anything yourself.]";
 export const REROLL_MS = 15000;    // a PC who holds Fortune may reroll a lost defence before the hit lands
 export const DEAR_MS = 30000;      // a Critical Wound or 0 Wounds is coming: a little longer (CLAUDE.md "Fortune, Resolve...")
@@ -187,11 +187,28 @@ export function tokenNamed(tokens, name) {
   return starts.length === 1 ? starts[0] : null;
 }
 
+// The defences that count against an attack: any against a blow; against a shot only a shield of 2 or more, unless the
+// shooter is Engaged with its target (close, #85): "the target may Oppose your attack with any Melee Skill" (Core
+// p. 161), so a melee weapon in hand or a melee trait counts too, never Dodge.
+export const defencesAgainst = (opts, { ranged = false, close = false } = {}) => (opts ?? []).filter((o) => !ranged
+  || (o.kind === "weapon" && Number(o.shield) >= 2) || (close && o.kind !== "dodge"));
+// An Engaged character's shot with no Pistol (Core p. 161: "You cannot make ranged attacks whilst Engaged, unless you are
+// armed with a ranged weapon that has the Pistol Quality"): why the line did nothing, and what would work.
+export const shotRefusal = (who, names = []) => `${who} is Engaged with ${names.length ? names.join(", ") : "a foe"}: no ranged attack without a Pistol (Core p. 161). Disengage first, attack in melee, or "> Do: not engaged ${who}" if you rule otherwise.`;
+// The weapon a PC's "Attack on <token>" rolls, as the panel's button resolves it: the named weapon, else the first one
+// equipped, a Hand Weapon, the first weapon.
+const ATTACK_WORDS = ["attack", "melee attack", "ranged attack"];
+export function attackWeapon(actor, name) {
+  const n = lc(name), weapons = [...(actor?.items ?? [])].filter((i) => i.type === "weapon");
+  if (ATTACK_WORDS.includes(n)) return weapons.find((w) => w.system?.equipped?.value) ?? weapons.find((w) => w.name === "Hand Weapon") ?? weapons[0] ?? null;
+  return weapons.find((i) => lc(i.name) === n) ?? null;
+}
+
 // The defence an NPC makes: the best target of Dodge and the melee weapons (or melee trait) in hand, as the
 // rules let a defender choose (Core p. 159); a shield of 2 or more is the only defence against a shot
 // (Shield quality, Core p. 298). `override` is the DM's "defend:" word. opts: [{id, kind, name, skill, target, shield}]
-export function defenceChoice(opts, { ranged = false, override = "" } = {}) {
-  const list = (opts ?? []).filter((o) => (ranged ? o.kind === "weapon" && Number(o.shield) >= 2 : true));
+export function defenceChoice(opts, { ranged = false, close = false, override = "" } = {}) {
+  const list = defencesAgainst(opts, { ranged, close });
   if (!list.length) return null;
   if (override) {
     const o = normName(override);
@@ -511,6 +528,7 @@ export async function afterCrits(actor, crits, now, ms = 2000) {
 const isPCActor = (a) => !!a && a.type === "character" && !a.getFlag?.("world", "fallen");   // a fallen PC's kept sheet is nobody's (#82)
 const isAttack = (t) => !!t?.item && (t.item.type === "weapon" || (t.item.type === "trait" && !!t.item.system?.rollable?.damage));
 const isRanged = (item) => !!item && (item.system?.isRanged === true || item.isRanged === true || item.system?.attackType === "ranged");
+export const hasPistol = (item) => !!(item?.system?.properties?.qualities?.pistol ?? item?.properties?.qualities?.pistol);
 const sceneOf = (speaker) => G().scenes.get(speaker?.scene) ?? null;
 const modeOf = (scene) => modeOfSpace(sceneSpace(scene ?? G().scenes.active));
 const playersScene = () => G().scenes.active ?? globalThis.canvas?.scene ?? null;
@@ -872,6 +890,46 @@ const tokenDoc = (sp) => (sp?.token ? G().scenes.get(sp.scene)?.tokens?.get(sp.t
 const combatantOf = (td) => fightOn(td?.parent)?.combatants?.find?.((cb) => cb.tokenId === td?.id) ?? null;
 // out of the melee: at 0 Wounds, dead, or down on the tracker
 const isDown = (td) => { const a = td?.actor; return !a || wounds(a) <= 0 || !!a.hasCondition?.("dead") || !!(combatantOf(td)?.isDefeated); };
+// -------- the Engaged status (#85 Build 1, engaged.js): the rules of this build stand back when it is switched off
+const engagedOn = () => { try { return !!globalThis.MalusNPC?.engagedStatusOn?.(); } catch { return false; } };
+const engagedTokens = (td) => { try { return globalThis.MalusNPC?.engagedWith?.(td) ?? []; } catch { return []; } };
+const tokenOf = (actor, scene = playersScene()) => actor?.token ?? [...(scene?.tokens ?? [])].find((t) => t.actorId === actor?.id) ?? null;
+// May this fighter not shoot this weapon now? -> the names it is Engaged with (an empty list when only the status
+// says so), or null when it may. A weapon with Pistol always may. Also when the status alone is on the actor
+// (a pass not run yet): the system's own dialog would abort that roll, and an aborted setup must never be reached.
+export function shotBlocked(td, item, actor = td?.actor) {
+  if (!isRanged(item) || hasPistol(item)) return null;
+  const has = !!(actor?.statuses?.has?.("engaged") || actor?.hasCondition?.("engaged"));
+  const names = engagedOn() && td ? engagedTokens(td).map((o) => o.name) : [];
+  return names.length || has ? names : null;
+}
+// the same for a PC's actor on the players' map (panel.js: no gold button, no roll)
+export const shotBlockedFor = (actor, item) => shotBlocked(tokenOf(actor), item, actor);
+// A shot at a foe the shooter is Engaged with (a Pistol's, Core p. 161): the target may oppose it with a Melee skill
+export function closeShot(item, shooterTokenId, td) {
+  if (!isRanged(item) || !shooterTokenId || !td || !engagedOn()) return false;
+  return engagedTokens(td).some((o) => o.id === shooterTokenId);
+}
+// "> Test for <PC>: Attack on <token>" for a PC who may not shoot: the line to the DM, or null. Nothing is offered in
+// the player's window (panel.js reads shotBlockedFor there).
+export function testShotRefusal(line) {
+  const m = String(line ?? "").trim().replace(/\*+/g, "").match(/^>\s*Test\s+for\s+([^:]+?)\s*:\s*(.+)$/i);
+  if (!m) return null;
+  const [head] = m[2].split(/\s*[,;]\s*(?![^()]*\))/);
+  const { name, on } = attackTarget(head);
+  if (!on) return null;
+  const scene = (() => { try { return playersScene(); } catch { return null; } })();
+  if (!scene) return null;
+  const toks = scene.tokens?.contents ?? [...(scene.tokens ?? [])];
+  const out = [];
+  for (const n of String(m[1]).split(/\s*(?:,|&|\band\b)\s*/i).map((x) => x.trim()).filter(Boolean)) {
+    const td = toks.find((t) => isPCActor(t.actor) && firstName(t.name) === firstName(n));
+    const item = td ? attackWeapon(td.actor, name) : null;
+    const names = td && item ? shotBlocked(td, item) : null;
+    if (names) out.push(`${shotRefusal(td.name, names)} (${item.name} has no Pistol.)`);
+  }
+  return out.length ? refusedLine(String(line).trim().replace(/\*+/g, ""), `${out.join(" ")} Nothing was offered to the player.`) : null;
+}
 // those Engaged with the target (npc.js's record: a melee attack this Round or last, still in reach), the shooter left out
 export function meleeOthers(td, shooterTokenId = null) {
   let all = [];
@@ -907,13 +965,24 @@ export function afterSetup(test, { group = null } = {}) {
       o.malusGroup = group;
       return { group };
     }
-    if (o.engagedModifier || o.malusGroup) return null;
+    if (o.malusGroup) return null;
     const td = tokenDoc(test.context?.targets?.[0]);
-    if (!td) return null;
-    const others = meleeOthers(td, test.context?.speaker?.token ?? null);
+    const others = td ? meleeOthers(td, test.context?.speaker?.token ?? null) : [];
+    if (o.engagedModifier) {
+      // the system's own -20 (the target carries the Engaged status, #85) stands when someone else is in that melee.
+      // When the target is Engaged with nobody but the shooter there is no one else to hit (a Pistol at its own
+      // opponent, Core p. 161): the -20 is taken back out, and no stray shot can follow.
+      if (td && !others.length && !o.malusMelee) {
+        test.preData.testModifier = (Number(test.preData.testModifier) || 0) - Number(o.engagedModifier);
+        o.engagedModifier = 0;
+        return { lone: true };
+      }
+      return null;
+    }
     if (!others.length) return null;
     test.preData.testModifier = (Number(test.preData.testModifier) || 0) + MELEE_SHOT;
     o.engagedModifier = MELEE_SHOT;
+    o.malusMelee = true;   // code's own -20, not the system's
     return { others: others.map((t) => t.name) };
   } catch (e) { console.warn("Malus fight | into melee", e); return null; }
 }
@@ -990,8 +1059,8 @@ async function onHandler(msg) {
   const actor = target.actor;
   const ranged = isRanged(A.item);
   const cannot = r.free || !!r.stray || actor.hasCondition?.("unconscious") || actor.hasCondition?.("surprised");
-  const shields = defenceOptions(actor).filter((o) => o.kind === "weapon" && o.shield >= 2);
-  if (cannot || (ranged && !shields.length)) {
+  const close = closeShot(A.item, r.attackerTokenId, target);   // a Pistol at the foe it is Engaged with: a Melee skill may oppose it
+  if (cannot || !defencesAgainst(defenceOptions(actor), { ranged, close }).length) {
     r.unopposed = unopposedWhy(actor, A.item, r.free, !!r.stray);
     await until(() => actor.flags?.oppose, 3000);
     await ensureOppose(actor, id);
@@ -999,7 +1068,7 @@ async function onHandler(msg) {
     return;
   }
   if (isPCActor(actor)) { r.waitingFor = actor.uuid; return; }   // Rule Zero: their player defends (Defend button or sheet)
-  const choice = defenceChoice(defenceOptions(actor), { ranged, override: w?.defend });
+  const choice = defenceChoice(defenceOptions(actor), { ranged, close, override: w?.defend });
   if (!choice) return;
   await until(() => actor.flags?.oppose, 3000);
   await rollDefence(actor, choice, id, { open: true });
@@ -1365,6 +1434,9 @@ export async function npcAttack(a, mode) {
   item ??= items.find((i) => i.type === "weapon" && i.system?.isEquipped && i.system?.isMelee && !i.system?.offhand?.value)
     ?? items.find((i) => i.type === "weapon" && i.system?.isEquipped) ?? items.find((i) => i.type === "trait") ?? items[0];
   if (!item) return tellDM(mode, refusedLine(what, `${at.name} has no weapon or attack trait.`));
+  // Engaged: no ranged attack without a Pistol (Core p. 161, #85). Before any setup: the system's own refusal aborts it.
+  const blocked = shotBlocked(at, item);
+  if (blocked) return tellDM(mode, refusedLine(what, shotRefusal(at.name, blocked)));
   if (unloaded(item)) {   // no shot: its Action reloads it (never setupWeapon, which throws on an unloaded weapon)
     const r = await reload(actor, item);
     await tellDM(mode, reloadLine({ who: at.name, weapon: item.name, ...r, ...roundAndNext(scene, at.id) }));
@@ -1477,6 +1549,8 @@ async function pollDM() {
           if (a && !moved) { moved = true; try { await globalThis.MalusNPC?.ran?.(e.doSeq, 60000); } catch {} }
           if (a) { await npcAttack(a, mode); continue; }
           if (d) { await namedDamage(d, mode, { began: e.began != null ? Number(e.began) * 1000 : null, line }); continue; }
+          const shut = on ? testShotRefusal(line) : null;   // an Engaged PC's bow: told to the DM, nothing offered (#85)
+          if (shut) { await tellDM(mode, shut); continue; }
           if (on) noteTestLine(line);
         } catch (err) {
           console.error("Malus fight |", line, err);
@@ -1511,7 +1585,8 @@ async function onCombatUpdate(c, changed) {
 // during combat, suffer any Conditions or lose any Wounds, you lose all Advantage"). GM Toolkit's own automation is off
 // (#75), so code does it once, by any route: an attack, a > Damage: line, a round-end card, a > Do: condition line.
 const fightSeen = new Map();  // actor uuid -> {wounds, conds} as last seen while in a started encounter
-const condsNow = (a) => condsOf([...(a?.effects ?? [])].filter((e) => e.isCondition && e.conditionId)
+// (the system's Engaged status is no Condition of the book, #85: gaining it never costs Advantage)
+const condsNow = (a) => condsOf([...(a?.effects ?? [])].filter((e) => e.isCondition && e.conditionId && e.conditionId !== "engaged")
   .map((e) => ({ id: e.conditionId, value: e.conditionValue, numbered: !!e.isNumberedCondition })));
 const sameActor = (a, b) => !!a && !!b && (a === b || (!!a.uuid && a.uuid === b.uuid));
 const inFight = (a) => !!a && !!G().combats?.some?.((c) => isFight(c) && c.combatants.some((cb) => sameActor(cb.actor, a)));
@@ -1621,11 +1696,11 @@ function seeHandler(m) {
   if (!h || d.resultMessageId || d.defenderMessageId || d.unopposed) { if (offers.delete(m.id)) changed(); return; }
   const A = h.attackerTest, t = h.target;
   if (!isAttack(A) || !t?.actor || !mine(t.actor)) return;
-  const shields = defenceOptions(t.actor).filter((o) => o.kind === "weapon" && o.shield >= 2);
   const ranged = isRanged(A.item);
-  if ((ranged && !shields.length) || t.actor.hasCondition?.("surprised") || t.actor.hasCondition?.("unconscious")) return;   // the engine resolves it unopposed
+  const close = closeShot(A.item, A.context?.speaker?.token ?? null, t);
+  if (!defencesAgainst(defenceOptions(t.actor), { ranged, close }).length || t.actor.hasCondition?.("surprised") || t.actor.hasCondition?.("unconscious")) return;   // the engine resolves it unopposed
   if (offers.has(m.id)) return;
-  offers.set(m.id, { kind: "defend", handlerId: m.id, actor: t.actor, ranged, from: A.context?.speaker?.alias ?? nameOf(A.actor), weapon: A.item?.name ?? "" });
+  offers.set(m.id, { kind: "defend", handlerId: m.id, actor: t.actor, ranged, close, from: A.context?.speaker?.alias ?? nameOf(A.actor), weapon: A.item?.name ?? "" });
   try { globalThis.ui?.notifications?.info(`${A.context?.speaker?.alias ?? nameOf(A.actor)} attacks ${t.name}: choose your defence in the Talk to the DM panel, or roll it from your sheet.`); } catch {}
   changed();
 }
@@ -1635,7 +1710,7 @@ export function fightOffers() {
   const out = [];
   for (const o of offers.values()) {
     if (o.kind === "defend") {
-      const opts = defenceOptions(o.actor).filter((x) => (o.ranged ? x.kind === "weapon" && x.shield >= 2 : true));
+      const opts = defencesAgainst(defenceOptions(o.actor), { ranged: o.ranged, close: o.close });
       for (const x of opts) out.push({
         label: `Defend with ${x.name}${x.target ? ` (${x.target})` : ""}`,
         title: `${o.from} attacks you${o.weapon ? ` with ${o.weapon}` : ""}. Your choice and your roll (from your sheet counts the same).`,

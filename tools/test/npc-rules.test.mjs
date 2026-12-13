@@ -461,3 +461,63 @@ test("the age words round up into the next unit, never '60 minutes' or '24 hours
   assert.equal(R.spanWords(3 * 3600 + 100), "3 hours");
   assert.equal(R.spanWords(90), "2 minutes");
 });
+
+// ---------- the Engaged set (issue #85 Build 1, brief project-files/briefs/engaged-status.md)
+const SQ = { square: true, size: 100 };
+const at = (id, x, y) => ({ id, x, y, w: 100, h: 100 });
+const reachOf = (boxes, grid) => (a, b) => R.inReach(boxes[a], boxes[b], grid ? { grid, pxPerYard: 50 } : { pxPerYard: 50 });
+
+test("engagedPairs: a pair that only stands beside each other is not Engaged; a melee attack makes it so", () => {
+  const boxes = { a: at("a", 0, 0), b: at("b", 100, 0) };
+  assert.deepEqual(R.engagedPairs({ record: {}, round: 2, inReach: reachOf(boxes, SQ) }), []);
+  const rec = R.noteMelee({}, "b", "a", 2);
+  assert.deepEqual(R.engagedPairs({ record: rec, round: 2, inReach: reachOf(boxes, SQ) }), [["a", "b"]]);
+  assert.deepEqual(R.engagedSet(R.engagedPairs({ record: rec, round: 2, inReach: reachOf(boxes, SQ) })), ["a", "b"]);
+});
+
+test("engagedPairs: a pair lapses after a full Round without an attack", () => {
+  const boxes = { a: at("a", 0, 0), b: at("b", 100, 0) }, rec = R.noteMelee({}, "a", "b", 2), near = reachOf(boxes, SQ);
+  assert.equal(R.engagedPairs({ record: rec, round: 3, inReach: near }).length, 1, "the Round after: still Engaged");
+  assert.equal(R.engagedPairs({ record: rec, round: 4, inReach: near }).length, 0, "a full Round with no attack: no longer");
+  assert.equal(R.engagedPairs({ record: rec, round: 1, inReach: near }).length, 0, "a record from a later Round counts for nothing");
+});
+
+test("engagedPairs: a fighter who is down drops out and takes its pairs with it", () => {
+  const boxes = { a: at("a", 100, 100), b: at("b", 200, 100), c: at("c", 0, 100) };
+  let rec = R.noteMelee({}, "a", "b", 2);
+  rec = R.noteMelee(rec, "a", "c", 2);
+  const near = reachOf(boxes, SQ);
+  assert.deepEqual(R.engagedSet(R.engagedPairs({ record: rec, round: 2, inReach: near })), ["a", "b", "c"]);
+  assert.deepEqual(R.engagedSet(R.engagedPairs({ record: rec, round: 2, inReach: near, down: ["a"] })), [], "a is down: b and c are Engaged with nobody");
+  assert.deepEqual(R.engagedPairs({ record: rec, round: 2, inReach: near, down: ["c"] }), [["a", "b"]]);
+});
+
+test("engagedPairs: reach on a gridless map is 2 yards between edges; on squares a neighbouring square, corners included", () => {
+  const rec = R.noteMelee({}, "a", "b", 1);
+  const pairs = (boxes, grid) => R.engagedPairs({ record: rec, round: 1, inReach: reachOf(boxes, grid) }).length;
+  assert.equal(pairs({ a: at("a", 0, 0), b: at("b", 200, 0) }, null), 1, "gridless: 2 yards between the edges");
+  assert.equal(pairs({ a: at("a", 0, 0), b: at("b", 260, 0) }, null), 0, "gridless: 3.2 yards between the edges");
+  assert.equal(pairs({ a: at("a", 0, 0), b: at("b", 100, 100) }, SQ), 1, "squares: a corner neighbour");
+  assert.equal(pairs({ a: at("a", 0, 0), b: at("b", 200, 0) }, SQ), 0, "squares: one empty square between");
+});
+
+test("statusDiff: only the difference is changed", () => {
+  assert.deepEqual(R.statusDiff(["a", "b"], ["b", "c"]), { add: ["a"], remove: ["c"] });
+  assert.deepEqual(R.statusDiff(["a"], ["a"]), { add: [], remove: [] });
+  assert.deepEqual(R.statusDiff([], ["x", "y"]), { add: [], remove: ["x", "y"] });
+});
+
+test("forgetPairs: the DM's ruling takes A's pairs, or one pair, out of the record", () => {
+  let rec = R.noteMelee({}, "a", "b", 2);
+  rec = R.noteMelee(rec, "c", "a", 2);
+  rec = R.noteMelee(rec, "b", "c", 2);
+  assert.deepEqual(R.forgetPairs(rec, "a"), { record: { "b|c": 2 }, gone: 2 });
+  assert.deepEqual(R.forgetPairs(rec, "c", "a"), { record: { "a|b": 2, "b|c": 2 }, gone: 1 });
+  assert.deepEqual(R.forgetPairs(rec, "z"), { record: rec, gone: 0 });
+});
+
+test("engagedWords: who is Engaged with whom, by name", () => {
+  const name = (id) => ({ a: "Ada", b: "Bandit 1", c: "Bandit 2" })[id];
+  assert.equal(R.engagedWords([["a", "b"], ["a", "c"]], name), "Ada with Bandit 1; Ada with Bandit 2");
+  assert.equal(R.engagedWords([], name), "nobody");
+});

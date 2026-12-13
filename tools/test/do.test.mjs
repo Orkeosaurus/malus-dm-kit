@@ -280,6 +280,22 @@ test("hand.js's state chore runs the DM Helper's status in the chore's space", a
 });
 
 // ---------- the DM's "> NPC:" and "> Move:" lines (issue #24, brief npc-state-movement.md sections 2 and 4) ----------
+test("engaged lines go to MalusNPC.engagedLine with the tokens' ids; Engaged is never given as a Condition (#85)", async () => {
+  const w = world();
+  const got = [];
+  w.env.npc = { engagedLine: async (args, env) => { got.push({ ...args, scene: env.scene?.name }); return "ok: Engaged now: Bandit 2 with Miri Starling"; } };
+  assert.equal(await run(w, "engaged", { a: "Bandit 2", b: "Miri Starling (Tutorial)", off: false }), "ok: Engaged now: Bandit 2 with Miri Starling");
+  assert.equal(await run(w, "engaged", { a: "Miri", b: null, off: true }), "ok: Engaged now: Bandit 2 with Miri Starling");
+  assert.deepEqual(got, [{ aId: "t2", bId: "t9", off: false, scene: "Old Toll Inn" }, { aId: "t9", bId: null, off: true, scene: "Old Toll Inn" }]);
+  assert.match(await run(w, "engaged", { a: "Nobody", b: "Miri", off: false }), /^failed: no token "Nobody"/);
+  assert.match(await run(w, "engaged", { a: "Bandit", b: "Miri", off: false }), /^failed: 2 tokens answer to "Bandit"/);
+  w.env.npc = {};
+  assert.match(await run(w, "engaged", { a: "Bandit 2", b: "Miri", off: false }), /^failed: the Engaged status is not loaded/);
+  w.env.effects = () => [...EFFECTS, { id: "engaged", name: "Engaged" }];
+  assert.match(await run(w, "condition", { token: "Bandit 2", condition: "Engaged", value: 1, off: false }), /^refused: Engaged is not a Condition to give: .*"> Do: not engaged <A>"/);
+  assert.deepEqual(w.bandit2.conditions, {});
+});
+
 test("npc and move lines go to MalusNPC.runLine with the players' scene, in the line's own space only", async () => {
   const w = world();
   const got = [];

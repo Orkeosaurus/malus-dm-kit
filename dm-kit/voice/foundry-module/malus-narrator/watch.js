@@ -375,6 +375,8 @@ function onEffect(effect, userId, added) {
   const actor = effect.parent;
   if (actor?.documentName !== "Actor") return;
   if (actor.type !== "character" && !watchedActor(actor, "condition")) return;
+  // the system's Engaged status is code's own marker of the fight's record, not a Condition (#85): never a digest fact
+  if (effect.statuses?.has?.("engaged")) return;
   if (!tableGM() || ignored(userId)) return;
   const ev = stamp("condition", userId, { mode: actorMode(actor), actor: actorName(actor), actorId: actor.id, pc: isPC(actor),
     name: effect.name, added });

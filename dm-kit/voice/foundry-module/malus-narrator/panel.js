@@ -14,7 +14,7 @@ import { machinePost } from "./chat-kind.js";
 import { sightOf, attachView } from "./view.js";
 // Fights by code (fight.js): the token an "Attack on <token>" offer is on, the Defend and Hit buttons, and which
 // rolls the engine reports itself (those don't go to the DM a second time)
-import { attackTarget, fightPart, preparePCAttack, clearStaleOppose, engineTakes, fightOffers, afterSetup, isStraying, ownsCard } from "./fight.js";
+import { attackTarget, fightPart, preparePCAttack, clearStaleOppose, engineTakes, fightOffers, afterSetup, isStraying, ownsCard, shotBlockedFor, shotRefusal } from "./fight.js";
 import { settledTest } from "./late-spend.js";   // a reroll of a defence whose hit had landed is no roll for the DM (#105 B2)
 import { isRoundEndTest } from "./round-end.js";
 // Who is typing a line for the table, so the DM answers lines that come together in one turn (typing.js, #57)
@@ -561,6 +561,8 @@ async function rollPreset(t) {
     let test;
     if (r.kind === "weapon") {
       if (!r.item) return ui.notifications.warn("No weapon to attack with.");
+      const shut = t.on ? shotBlockedFor(actor, r.item) : null;   // never into the system's own abort (#85)
+      if (shut) return ui.notifications.error(shotRefusal(actor.name, shut).replace(/,? or "> Do:[^.]*\./, "."));
       test = await actor.setupWeapon(r.item, context);
     } else if (r.kind === "characteristic") test = await actor.setupCharacteristic(r.key, context);
     else test = await actor.setupSkill(r.name, context);
@@ -634,11 +636,21 @@ function drawPending() {
   }
 }
 
+// this window's PC may not make that attack: Engaged, and the weapon it would roll is ranged with no Pistol
+function shotShut(t) {
+  try {
+    const actor = t?.on ? pc() : null;
+    if (!actor) return null;
+    const r = resolve(actor, t.name);
+    return r.kind === "weapon" && r.item ? shotBlockedFor(actor, r.item) : null;
+  } catch { return null; }
+}
 // keep the pending list in step with the conversation: a DM reply sets it, rolling one clears it
 function trackPending(e) {
   if (e.role === "dm" && e.desk === "roll") return;   // the roll desk's telling asks for nothing: other PCs keep their buttons
   if (e.role === "dm") {   // the rest of a reply after its early beat adds to the buttons instead of replacing them
-    const t = parseTests(e.text), w = parseWorldRolls(e.text);
+    // an Engaged PC's bow or crossbow "Attack on" gets no button (Core p. 161, #85): the DM was told why (fight.js)
+    const t = parseTests(e.text).filter((x) => !shotShut(x)), w = parseWorldRolls(e.text);
     pending = e.follows ? [...pending, ...t] : t;
     worldRolls = e.follows ? [...worldRolls, ...w] : w;
   }

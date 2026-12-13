@@ -37,7 +37,7 @@ const lc = (s) => String(s ?? "").trim().toLowerCase();
 const bare = (s) => lc(s).replace(/^the\s+/, "");   // "The Ferryman" and "Ferryman" name the same token
 const num = (v, d = 0) => (Number.isFinite(Number(v)) ? Number(v) : d);
 const G = () => globalThis.game;
-const tableGM = () => (G()?.users?.find?.((u) => u.active && u.isGM && u.name !== "Claude") ?? G()?.users?.activeGM)?.isSelf;
+export const tableGM = () => (G()?.users?.find?.((u) => u.active && u.isGM && u.name !== "Claude") ?? G()?.users?.activeGM)?.isSelf;
 const sceneMode = (scene) => (scene?.getFlag?.("world", "tutorial") ? "tutorial" : "campaign");
 const yardsPerPx = (scene) => num(scene?.grid?.distance, 2) / num(scene?.grid?.size, 100);
 
@@ -61,6 +61,16 @@ export function writeState(td, next) {
 }
 export const isGone = (td) => !!stateOf(td)?.gone;
 export const isPCToken = (td) => !!td?.actor && isPC(td.actor);
+// Down (issue #85): defeated on the tracker, Dead or Unconscious. A fighter who is down is Engaged with nobody, and
+// nobody with it (brief engaged-status.md part 1). At 0 Wounds an NPC is marked defeated by the fight engine; a PC at
+// 0 Wounds who is still awake (Prone, Core p. 172) is not down.
+const hasStatus = (a, id) => { try { return !!(a?.statuses?.has?.(id) || a?.hasCondition?.(id)); } catch { return false; } };
+export function isDown(td) {
+  const a = td?.actor;
+  if (!a) return true;
+  if (hasStatus(a, "dead") || hasStatus(a, "unconscious")) return true;
+  return [...(G()?.combats ?? [])].some((c) => [...(c.combatants ?? [])].some((cb) => cb.tokenId === td.id && (cb.isDefeated ?? cb.defeated)));
+}
 export const npcTokens = (scene) => [...(scene?.tokens ?? [])].filter((t) => t.actor && !isPCToken(t) && !isGone(t));
 export const pcTokens = (scene) => [...(scene?.tokens ?? [])].filter((t) => isPCToken(t) && !t.hidden);
 export function box(td) {
@@ -163,11 +173,11 @@ export function fightOn(scene) {
 }
 const nowOf = (c) => (c ? { combat: c.id, round: num(c.round), turn: num(c.turn) } : null);
 export function engagedRecord(combat) { return combat?.getFlag?.("world", ENGAGED) ?? combat?.flags?.world?.[ENGAGED] ?? {}; }
-// the tokens td is Engaged with now: a melee attack this Round or last, still in reach (Core p. 159)
+// the tokens td is Engaged with now: a melee attack this Round or last, still in reach (Core p. 159), neither down (#85)
 export function engagedWith(td) {
   const c = fightOn(td?.parent);
-  if (!c) return [];
-  const others = [...(td.parent?.tokens ?? [])].filter((o) => o.id !== td.id && !isGone(o) && inReach(td, o));
+  if (!c || isDown(td)) return [];
+  const others = [...(td.parent?.tokens ?? [])].filter((o) => o.id !== td.id && !isGone(o) && !isDown(o) && inReach(td, o));
   const ids = R.engagedWith(engagedRecord(c), td.id, num(c.round), others.map((o) => o.id));
   return others.filter((o) => ids.includes(o.id));
 }
@@ -634,7 +644,7 @@ export function pcMoved(td, yards, fromBox, { now, combat } = {}) {
   if (combat && fromBox) {
     const rec = engagedRecord(combat);
     for (const o of [...(td.parent?.tokens ?? [])]) {
-      if (o.id === td.id || isGone(o) || !foes(td, o) || t.told.has(`left:${o.id}`)) continue;
+      if (o.id === td.id || isGone(o) || isDown(o) || !foes(td, o) || t.told.has(`left:${o.id}`)) continue;
       const wasNear = R.inReach(fromBox, box(o), { pxPerYard: 1 / yardsPerPx(td.parent), grid: gridOf(td.parent) });
       if (!wasNear || inReach(td, o)) continue;
       if (!R.engagedWith(rec, td.id, num(combat.round), [o.id]).length) continue;
@@ -693,7 +703,7 @@ export function initNPC() {
   globalThis.MalusNPC = {
     BUILD, rules: R, stateOf, setState, noteMelee, engagedWith, chargedThisTurn, tally, addMoved, turnSheet, sheetsFor,
     sheetFacts, actorFacts, allowanceOf, runLine, ran, markRan, rosterOf, rosterSoon, noteBy, isPCToken, npcTokens, foes,
-    inReach, gap, planMove, afterMove, putAway, bringBack, freshScene, noteFree, isGone, fightOn,
+    inReach, gap, planMove, afterMove, putAway, bringBack, freshScene, noteFree, isGone, fightOn, isDown, engagedRecord,
     // Build 2: routines, hirelings, people who left, the walks' notes
     writeState, clockNow, helperJournal, hirelingOf, employerToken, routineOf, rememberLeaving, cameBack, personLine, personKey,
     noteWalk, walks, pcTokens, distYards, playersSceneNow,

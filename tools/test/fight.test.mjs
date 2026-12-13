@@ -861,6 +861,87 @@ test("afterSetup: -20 on a shot at a target in a melee, once; none for the group
   delete globalThis.MalusNPC;
 });
 
+// ---------- the Engaged status (#85 Build 1, brief engaged-status.md) ----------
+test("afterSetup: the system's own -20 is taken back when the target is Engaged with nobody but the shooter", () => {
+  meleeScene({ Gundrik: ["Orc 1"], Bandit: ["Goblin Archer"] });
+  let t = shot("Bandit", { mod: -20, options: { engagedModifier: -20 } });   // a Pistol at its own lone opponent
+  assert.deepEqual(F.afterSetup(t), { lone: true });
+  assert.equal(t.preData.testModifier, 0, "no one else to hit: no -20 (Core p. 161)");
+  assert.equal(t.preData.options.engagedModifier, 0, "and no stray shot can follow");
+  assert.equal(F.afterSetup(t), null, "the wrapper's second look leaves it be");
+  assert.equal(t.preData.testModifier, 0);
+  t = shot("Gundrik", { mod: -20, options: { engagedModifier: -20 } });
+  assert.equal(F.afterSetup(t), null, "someone else is in that melee: the system's -20 stands, once");
+  assert.equal(t.preData.testModifier, -20);
+  t = shot("Gundrik");
+  F.afterSetup(t);
+  globalThis.MalusNPC = { engagedWith: () => [] };   // the other fighter fell between the two looks
+  assert.equal(F.afterSetup(t), null, "code's own -20 is never taken back by the second look");
+  assert.equal(t.preData.testModifier, -20);
+  delete globalThis.MalusNPC;
+});
+
+test("shotBlocked: an Engaged fighter may not shoot without a Pistol; the status alone blocks too; the setting off frees it", () => {
+  const tokens = meleeScene({ "Goblin Archer": ["Gundrik"] });
+  const bow = { system: { isRanged: true, properties: { qualities: {} } } };
+  const pistol = { system: { isRanged: true, properties: { qualities: { pistol: { value: null } } } } };
+  const sword = { system: { isRanged: false } };
+  const archer = tokens.get("Goblin Archer");
+  globalThis.MalusNPC.engagedStatusOn = () => true;
+  assert.deepEqual(F.shotBlocked(archer, bow), ["Gundrik"]);
+  assert.equal(F.shotBlocked(archer, pistol), null, "Pistols fire");
+  assert.equal(F.shotBlocked(archer, sword), null);
+  assert.equal(F.shotBlocked(tokens.get("Bandit"), bow), null, "not Engaged");
+  tokens.get("Bandit").actor.statuses = new Set(["engaged"]);
+  assert.deepEqual(F.shotBlocked(tokens.get("Bandit"), bow), [], "the status is on it: the system would abort that roll");
+  globalThis.MalusNPC.engagedStatusOn = () => false;
+  assert.equal(F.shotBlocked(archer, bow), null, "the Engaged status switched off: as before this build");
+  assert.match(F.shotRefusal("Goblin Archer", ["Gundrik"]), /^Goblin Archer is Engaged with Gundrik: no ranged attack without a Pistol \(Core p\. 161\)\. Disengage first, attack in melee, or "> Do: not engaged Goblin Archer" if you rule otherwise\.$/);
+  assert.match(F.shotRefusal("X", []), /Engaged with a foe/);
+  delete globalThis.MalusNPC;
+});
+
+test("closeShot and defencesAgainst: a shot at the foe the shooter is Engaged with may be opposed with a Melee skill, never Dodge", () => {
+  const tokens = meleeScene({ Gundrik: ["Goblin Archer", "Orc 1"] });
+  const gun = { system: { isRanged: true } };
+  assert.equal(F.closeShot(gun, "Goblin Archer", tokens.get("Gundrik")), false, "the Engaged status is not loaded");
+  globalThis.MalusNPC.engagedStatusOn = () => true;
+  assert.equal(F.closeShot(gun, "Goblin Archer", tokens.get("Gundrik")), true);
+  assert.equal(F.closeShot(gun, "Bandit", tokens.get("Gundrik")), false, "a third fighter's shot stays undefended");
+  assert.equal(F.closeShot({ system: { isRanged: false } }, "Goblin Archer", tokens.get("Gundrik")), false);
+  const opts = [
+    { id: "dodge", kind: "dodge", name: "Dodge", target: 60 },
+    { id: "w1", kind: "weapon", name: "Hand Weapon", skill: "Melee (Basic)", target: 42, shield: 0 },
+    { id: "tr", kind: "trait", name: "Weapon", target: 35 },
+  ];
+  assert.deepEqual(F.defencesAgainst(opts, { ranged: true }).map((o) => o.id), [], "a shot from afar: only a shield");
+  assert.deepEqual(F.defencesAgainst(opts, { ranged: true, close: true }).map((o) => o.id), ["w1", "tr"]);
+  assert.deepEqual(F.defencesAgainst(opts).map((o) => o.id), ["dodge", "w1", "tr"], "a blow: anything");
+  assert.equal(F.defenceChoice(opts, { ranged: true, close: true }).id, "w1", "the better Melee target, though Dodge is higher");
+  assert.equal(F.defenceChoice([opts[0]], { ranged: true, close: true }), null, "nothing in hand: undefended");
+  delete globalThis.MalusNPC;
+});
+
+test("testShotRefusal: an Engaged PC's bow \"Attack on\" is refused to the DM; a Pistol, a blade or a PC not Engaged is not", () => {
+  const tokens = meleeScene({ Gundrik: ["Orc 1"] });
+  globalThis.MalusNPC.engagedStatusOn = () => true;
+  const bow = { type: "weapon", name: "Bow", system: { isRanged: true, equipped: { value: true }, properties: { qualities: {} } } };
+  const axe = { type: "weapon", name: "Axe", system: { isRanged: false, equipped: { value: false } } };
+  const g = tokens.get("Gundrik");
+  g.actor.type = "character";
+  g.actor.items = [axe, bow];
+  globalThis.game.scenes.active = g.parent;
+  g.parent.tokens.contents = [...g.parent.tokens.values()];
+  const line = F.testShotRefusal("> Test for Gundrik: Attack on Orc 1, Challenging");
+  assert.match(line, /"> Test for Gundrik: Attack on Orc 1, Challenging" did nothing: Gundrik is Engaged with Orc 1: no ranged attack without a Pistol/);
+  assert.match(line, /\(Bow has no Pistol\.\) Nothing was offered to the player\.$/);
+  assert.equal(F.testShotRefusal("> Test for Gundrik: Axe on Orc 1, Challenging"), null, "a blade");
+  assert.equal(F.testShotRefusal("> Test for Gundrik: Perception, Challenging"), null, "no attack");
+  bow.system.properties.qualities.pistol = {};
+  assert.equal(F.testShotRefusal("> Test for Gundrik: Attack on Orc 1"), null, "Pistols fire");
+  delete globalThis.MalusNPC;
+});
+
 test("groupShot: the target and those Engaged with it are the group; which is shot at is rolled in the open", async () => {
   const tokens = meleeScene({ Gundrik: ["Orc 1", "Bandit"] });
   const said = [];

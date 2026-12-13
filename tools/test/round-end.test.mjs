@@ -144,6 +144,18 @@ test("factsLine: nothing happened, no line; a death; a card nobody pressed; Blin
   assert.equal(E.urgent([{ before: W(0, { unconscious: true }), after: W(0, { unconscious: true, dead: true }) }]), true, "died");
 });
 
+test("factsLine: a Broken fighter who is Engaged is offered no rally test, and the line says why once (#85, Core p. 168)", () => {
+  const B = (engaged) => ({ wounds: 5, conds: { broken: 2 }, ...(engaged === undefined ? {} : { engaged }) });
+  const line = E.factsLine({ round: 2, labels: { broken: "Broken" }, people: [
+    { name: "Thug", before: B(true), after: B(true) },
+    { name: "Cutpurse", before: B(false), after: B(false) },
+    { name: "Lookout", before: B(), after: B() },
+  ] });
+  assert.equal(line, "[Round end, from the DM Helper: round 2 over. May test: Cutpurse (Broken 2, Cool) and Lookout (Broken 2, Cool, not if Engaged). "
+    + "Thug is Broken and Engaged: no rally test (Core p. 168). Already done by code: don't apply any of it again.]");
+  assert.equal(E.loseAllAdvantage({ adv: 3, gained: ["engaged"] }), false, "the Engaged status is no Condition: no Advantage lost");
+});
+
 test("lateLine: a player's round-end roll that came after the round's line", () => {
   const p = [{ name: "Miri", before: W(7, { poisoned: 2 }), after: W(7, { fatigued: true }),
     tests: [{ title: "Endurance Test - Poisoned", roll: 12, target: 40, sl: 2, ok: true }] }];
