@@ -170,10 +170,13 @@ async function pressRoll(actor, s) {
   try { await draw.roll.toMessage({ flavor: table.name, speaker: { alias: `Mutation: ${E.firstName(actor.name)}` }, flags: MACHINE }, { rollMode: "publicroll" }); }
   catch (e) { console.warn("Malus fallen | table roll message", e); }
   const res = draw.results?.[0] ?? null, o = res?.toObject?.() ?? res ?? {};
-  const uuid = o.documentUuid ?? (o.documentCollection && o.documentId ? `Compendium.${o.documentCollection}.${o.documentId}` : null);
+  // only documentUuid: on a text row v14's old documentCollection / documentId read throws (the PC step, 2026-12-13)
+  const uuid = o.documentUuid ?? res?.documentUuid ?? null;
   let item = null;
   try { item = uuid ? await fromUuid(uuid) : null; } catch { item = null; }
-  const text = String(res?.name ?? o.name ?? o.text ?? o.description ?? "").replace(/<[^>]+>/g, " ").replace(/\s+/g, " ").trim();
+  let raw = "";
+  try { raw = o.name ?? o.text ?? o.description ?? res?.name ?? ""; } catch { raw = o.name ?? o.description ?? ""; }
+  const text = String(raw ?? "").replace(/<[^>]+>/g, " ").replace(/\s+/g, " ").trim();
   const base = { ...s, split: { roll: pre.rolls ? split.words.match(/rolled (\d+)/)?.[1] ?? null : null, kind: split.kind, words: split.words } };
   const result = { roll: draw.roll?.total ?? null, table: table.name };
   if (item && (item.type === "mutation" || item.type === "trait")) {

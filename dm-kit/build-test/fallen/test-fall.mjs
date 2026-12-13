@@ -21,7 +21,11 @@
 import fs from "node:fs";
 import path from "node:path";
 import { pathToFileURL } from "node:url";
-import { findGamePage, evaluate } from "../../../tools/claude-login.mjs";
+import os from "node:os";
+
+// from the clone's top folder, not from this file: dm-kit is a link on the PC and a relative import leaves the clone
+const { findGamePage, evaluate } = await import(pathToFileURL(path.join(process.cwd(), "tools", "claude-login.mjs")).href);
+const BEFORE = path.join(os.tmpdir(), "malus-fall-test-before.json");
 
 const BRIDGE = "http://127.0.0.1:30777";
 const CLEANUP_ONLY = process.argv.includes("--cleanup");
@@ -74,7 +78,8 @@ function setup() {
     tableItems: async (key) => {
       const t = game.wfrp4e.tables.findTable(key), out = [];
       for (const r of t?.results ?? []) {
-        const o = r.toObject?.() ?? r, uuid = o.documentUuid ?? (o.documentCollection && o.documentId ? `Compendium.${o.documentCollection}.${o.documentId}` : null);
+        let uuid = null;      // only documentUuid: on a text row v14's old documentCollection read throws
+        try { uuid = r.documentUuid ?? r.toObject?.().documentUuid ?? null; } catch { uuid = null; }
         let it = null;
         try { it = uuid ? await fromUuid(uuid) : null; } catch { it = null; }
         if (it?.type === "mutation") out.push(it);
@@ -143,7 +148,9 @@ try {
 } catch (e) { console.log(`FAIL  world backup: ${e.message}`); process.exit(1); }
 
 if (CLEANUP_ONLY) {
-  const r = await inPage(cleanup, { active: null }, 600000);
+  let was = null;
+  try { was = JSON.parse(fs.readFileSync(BEFORE, "utf8")).active ?? null; } catch { was = null; }
+  const r = await inPage(cleanup, { active: was }, 600000);
   info("clean-up", r.lines.join("\n"));
   check("the sandbox reset ran and nothing of a fall is left", r.ok && !r.left.length && !r.kept.length && !r.marks.length, r);
   process.exit(failed ? 1 : 0);
@@ -151,6 +158,7 @@ if (CLEANUP_ONLY) {
 if (!env0.sandbox || env0.copies.length < 2) { console.log("FAIL  no sandbox or under two (Tutorial) copies: build the sandbox first (Sandbox setup, build)"); process.exit(1); }
 
 const snap0 = await inPage(snapCampaign);
+fs.writeFileSync(BEFORE, JSON.stringify({ at: new Date().toISOString(), active: env0.active?.id ?? null }));   // for --cleanup after a crash
 const d0 = await digest();
 check("0. the bridge answers and its digest look lists the waiting alerts (the new bridge.py: restart-bridge.mjs)", Array.isArray(d0.alerts), d0);
 let said = await inPage(async () => window.__fc.SS({ action: "reset" }), null, 600000);
