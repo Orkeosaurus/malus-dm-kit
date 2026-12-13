@@ -384,7 +384,7 @@ async function handOver(actor) {
     if (v && (v === actor.id || lc(v) === lc(actor.name) || lc(E.firstName(v)) === lc(E.firstName(actor.name))) && !sandbox) gmPlays = v;
   } catch {}
   const tokens = [], combatants = [];
-  for (const sc of spaceScenes(sp)) for (const t of sc.tokens) if (t.actorId === actor.id) tokens.push({ scene: sc.id, id: t.id, link: !!t.actorLink });
+  for (const sc of spaceScenes(sp)) for (const t of sc.tokens) if (t.actorId === actor.id) tokens.push({ scene: sc.id, id: t.id, link: !!t.actorLink, name: t.name, img: t.texture?.src ?? null, look: t.getFlag?.("world", "malusLook") ?? null });
   for (const c of game.combats) for (const cb of c.combatants) if (cb.actorId === actor.id) combatants.push({ combat: c.id, id: cb.id });
   const record = { at: Date.now(), npc: npc.id, name: actor.name, folder: actor.folder?.id ?? null, ownership: { ...(obj.ownership ?? {}) },
     players: playersOf(actor).map((u) => u.id), assigned, gmPlays, tokens, combatants };
@@ -395,7 +395,10 @@ async function handOver(actor) {
   steps.push(`old sheet kept as "${actor.name}" in the same folder, no player's${assigned.length ? `, no longer ${assigned.map((id) => game.users.get(id)?.name).join(" and ")}'s assigned character` : ""}${gmPlays ? ', "PC played from the GM login" cleared' : ""}`);
   // 3 tokens and fight
   const bySc = new Map();
-  for (const t of tokens) bySc.set(t.scene, [...(bySc.get(t.scene) ?? []), { _id: t.id, actorId: npc.id, actorLink: true }]);
+  // everyone knows this face: the token keeps its name and picture (looks.js would show an NPC nobody has met as a
+  // "Stranger" with a plain picture; the PC step of 2026-12-13 saw exactly that)
+  const look = (t) => ({ known: true, name: t.name || npc.name, ...(t.img ? { shown: t.img } : {}), fallen: true });
+  for (const t of tokens) bySc.set(t.scene, [...(bySc.get(t.scene) ?? []), { _id: t.id, actorId: npc.id, actorLink: true, "flags.world.malusLook": look(t) }]);
   for (const [sid, ups] of bySc) { try { await game.scenes.get(sid).updateEmbeddedDocuments("Token", ups); } catch (e) { warn.push(`WARNING: tokens on "${game.scenes.get(sid)?.name}" not changed: ${e.message}`); } }
   const byC = new Map();
   for (const c of combatants) byC.set(c.combat, [...(byC.get(c.combat) ?? []), { _id: c.id, actorId: npc.id }]);
@@ -407,6 +410,13 @@ async function handOver(actor) {
   return `ok: ${[...head, ...warn, ...steps].join(". ")}.`;
 }
 
+// a token going back to the player's sheet: its link, name and picture as recorded (the fall's look mark comes off after)
+function undoToken(t, actor, was) {
+  const up = { _id: t.id, actorId: actor.id, actorLink: was?.link ?? true };
+  if (was?.name) up.name = was.name;
+  if (was?.img) up["texture.src"] = was.img;
+  return up;
+}
 // Put a fall back (a mistake only, on Dustin's out-of-character word; a sandbox reset). remove: delete the NPC sheet
 // instead of binning it, only for a sandbox-flagged one. -> words.
 export async function undo(actor, { remove = false } = {}) {
@@ -427,7 +437,7 @@ export async function undo(actor, { remove = false } = {}) {
   if (actor.getFlag("world", FALLEN)) stayed.push("the fallen mark is still on the sheet");
   if (stayed.length) return `failed: the undo did not take on the sheet (${stayed.join("; ")}${errs.length ? `; ${errs.join("; ")}` : "; Foundry gave no error"}): tokens and the NPC sheet were left as they are`;
   const bySc = new Map(), byC = new Map();
-  for (const sc of game.scenes) for (const t of sc.tokens) if (npc && t.actorId === npc.id) bySc.set(sc.id, [...(bySc.get(sc.id) ?? []), { _id: t.id, actorId: actor.id, actorLink: (rec.tokens ?? []).find((x) => x.id === t.id)?.link ?? true }]);
+  for (const sc of game.scenes) for (const t of sc.tokens) if (npc && t.actorId === npc.id) bySc.set(sc.id, [...(bySc.get(sc.id) ?? []), undoToken(t, actor, (rec.tokens ?? []).find((x) => x.id === t.id))]);
   for (const c of game.combats) for (const cb of c.combatants) if (npc && cb.actorId === npc.id) byC.set(c.id, [...(byC.get(c.id) ?? []), { _id: cb.id, actorId: actor.id }]);
   let n = 0;
   let back = 0;
@@ -437,6 +447,7 @@ export async function undo(actor, { remove = false } = {}) {
     // the fallen had walked out (NPC movement put its token away): the player's token stands on the map again
     for (const u of ups) {
       const td = sc.tokens.get(u._id);
+      if (td?.getFlag?.("world", "malusLook")?.fallen) { try { await td.unsetFlag("world", "malusLook"); } catch (e) { console.warn("Malus fallen | undo, look mark", e); } }
       if (!td?.getFlag?.("world", "malusState")?.gone) continue;
       try {
         if (globalThis.MalusNPC?.bringBack) await globalThis.MalusNPC.bringBack(td, { by: "fallen undo" });

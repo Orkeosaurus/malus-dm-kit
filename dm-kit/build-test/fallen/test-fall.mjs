@@ -180,7 +180,13 @@ const who = await inPage(async () => {
   // a run that stopped after the walk-out may have left the copy's token put away: it stands again before the checks
   let stood = false;
   if (tok?.getFlag("world", "malusState")?.gone && globalThis.MalusNPC?.bringBack) { await globalThis.MalusNPC.bringBack(tok, { by: "fall test" }); stood = true; }
-  return { copy: L.look(c.id), real: real ? L.look(real.id) : null, token: tok ? { id: tok.id, x: tok.x, y: tok.y } : null, stood };
+  // and an earlier run (before the fall kept the token's look) may have left it a "Stranger": its sheet's own token look again
+  if (tok && tok.name === "Stranger") {
+    await tok.update({ name: c.prototypeToken?.name || c.name.replace(/\s*\(Tutorial\)\s*$/i, ""), "texture.src": c.prototypeToken?.texture?.src ?? tok.texture?.src });
+    try { await tok.unsetFlag("world", "malusLook"); } catch {}
+    stood = true;
+  }
+  return { copy: L.look(c.id), real: real ? L.look(real.id) : null, token: tok ? { id: tok.id, x: tok.x, y: tok.y, name: tok.name, img: tok.texture?.src ?? null } : null, stood };
 });
 if (!who?.copy || !who.real) { console.log("FAIL  no (Tutorial) copy with its real PC to test on"); process.exit(1); }
 const COPY = who.copy.name, ID = who.copy.id;
@@ -316,7 +322,7 @@ const look5 = (a) => inPage(({ id, tok }) => {
     chars: Object.fromEntries(Object.entries(npc.system.characteristics).map(([k, v]) => [k, v.value])), wounds: npc.system.status.wounds.value,
     skills: Object.fromEntries(npc.items.filter((i) => i.type === "skill").map((i) => [i.name, i.system?.total?.value ?? null])), items: npc.items.size,
     linked: !!npc.prototypeToken?.actorLink, owners: game.users.filter((u) => !u.isGM && npc.testUserPermission(u, "OWNER")).map((u) => u.name) } : null,
-    token: t ? { actorId: t.actorId, x: t.x, y: t.y, link: t.actorLink, hidden: !!t.hidden, gone: !!t.getFlag("world", "malusState")?.gone } : null };
+    token: t ? { actorId: t.actorId, x: t.x, y: t.y, link: t.actorLink, name: t.name, img: t.texture?.src ?? null, hidden: !!t.hidden, gone: !!t.getFlag("world", "malusState")?.gone } : null };
 }, a);
 let f5 = await look5({ id: ID, tok: who.token?.id ?? null });
 const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
@@ -326,6 +332,11 @@ check("5. its characteristics, Wounds and skill totals match the copy's", !!f5.n
   f5.npc ? `items ${before5.items} -> ${f5.npc.items}` : "no NPC sheet");
 check("5. the copy is renamed, in the folder, with no player owner and nobody's assigned character", /\(before the fall\)$/.test(f5.old?.name ?? "") && f5.old.folder === "Fallen (Sandbox)" && !f5.old.owners.length && !f5.old.assigned.length, f5.old);
 if (who.token) check("5. the token on the hub points at the NPC sheet in the same spot", f5.token?.actorId === f5.npc?.id && f5.token.x === who.token.x && f5.token.y === who.token.y, f5.token);
+if (who.token) {
+  await sleep(4000);   // the looks sync has had its turn
+  const t5 = (await look5({ id: ID, tok: who.token.id })).token;
+  check("5. the fallen's token keeps its name and picture (no \"Stranger\")", t5?.name === who.token.name && t5?.img === who.token.img, { before: who.token, after: t5 });
+}
 else info("5. token", "the copy had no token on the hub: not checked");
 check("5. the answer lists the planted wage line and open account", /zz Fall Test Hand/.test(said) && /zz fall test debt/.test(said), said.match(/Hanging on the character[^.]*\./)?.[0] ?? said);
 
@@ -370,7 +381,7 @@ await sleep(1200);
 f5 = await look5({ id: ID, tok: who.token?.id ?? null });
 const npcLeft = await inPage(() => game.actors.filter((x) => x.getFlag("world", "sandbox") && x.getFlag("world", "fallenFrom")).map((x) => x.name));
 check("10. undo: the copy has its name, folder, owners and token again, and the sandbox NPC sheet is gone", /^Undone: /.test(said) && f5.old?.name === COPY && !f5.old.fallen && same(f5.old.owners, who.copy.owners)
-  && f5.old.folder === who.copy.folder && (!who.token || (f5.token?.actorId === ID && !f5.token.gone && !f5.token.hidden)) && !npcLeft.length, `${said} | token ${JSON.stringify(f5.token)}`);
+  && f5.old.folder === who.copy.folder && (!who.token || (f5.token?.actorId === ID && !f5.token.gone && !f5.token.hidden && f5.token.name === who.token.name && f5.token.img === who.token.img)) && !npcLeft.length, `${said} | token ${JSON.stringify(f5.token)}`);
 
 // 6. the same during a sandbox fight (the copy is still over its limit and still marked falling by the test press)
 if (who.token) {
