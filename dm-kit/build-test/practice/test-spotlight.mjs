@@ -5,7 +5,7 @@
 //   node dm-kit/build-test/practice/test-spotlight.mjs
 // Two made-up players ("Spotlight Test A" and "B") with made-up notes sit at a made-up table (the bridge's sandbox
 // switch POST /tastes {op: "spotlight", what: "table"}), each on a sandbox copy. A fresh SANDBOX conversation then
-// takes seven DM turns: (1) the block on its first prompt; (2) a "> Table: spotlight" line marked and never shown;
+// takes eight DM turns: (1) the block on its first prompt; (2) a "> Table: spotlight" line marked and never shown;
 // (3) the reminder once the night's clock is moved 90 minutes on; (4) the quiet line; (5) asked "was that scene meant
 // for me?" the DM tells nothing (one Sonnet judge); (6) the tally; (7) Check Malus and the log hold counts, no kind.
 // The test's notes and sheet are moved aside to the temp folder afterwards (never deleted) and a sheet that was there
@@ -211,8 +211,9 @@ try {
     check(!r.detail.toLowerCase().includes(KIND_A) && !r.detail.toLowerCase().includes(KIND_B), "7. it names no kind");
   } catch (e) { fail("7. Check Malus's tastes check ran", String(e?.message ?? e)); }
   const logged = fs.existsSync(LOG) ? fs.readFileSync(LOG, "utf8").slice(log0) : "";
-  check(/spotlight marked for Spotlight Test A/.test(logged) && /spotlight block went to the DM/.test(logged), "7. tastes.log has the block and the mark", logged.slice(-600));
-  check(!logged.toLowerCase().includes(KIND_A) && !logged.toLowerCase().includes(KIND_B), "7. tastes.log names no kind");
+  check(/1 spotlight mark\(s\) taken/.test(logged) && /spotlight block went to the DM/.test(logged), "7. tastes.log has the block and the mark", logged.slice(-600));
+  check(!logged.toLowerCase().includes(KIND_A) && !logged.toLowerCase().includes(KIND_B) && !logged.includes(A) && !logged.includes(B),
+    "7. tastes.log names no kind and no player");
 } catch (e) {
   fail("the test ran to its end", String(e?.stack ?? e));
 }

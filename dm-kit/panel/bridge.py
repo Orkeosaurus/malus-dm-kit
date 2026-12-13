@@ -420,7 +420,7 @@ TASTES_TRIES = 3
 TASTES_READ_SECONDS = 120       # as the scribe stand-in's
 TASTES_LOCK = threading.Lock()  # one read at a time; the note files
 # Spotlight moments (spotlight.py, issue #100 Build 2): the sheet is dm-kit/players/spotlight-<mode>.json, private as
-# the notes are (in the DM's prompts only; a log line holds counts and names, never a kind)
+# the notes are (in the DM's prompts only; a log line holds counts, never a name or a kind)
 SPOT_LOCK = threading.Lock()    # one change to a sheet at a time
 SPOT_TEST_TABLE = {}            # the PC test's made-up table for the sandbox: {mode: {login name: PC}}
 SPOT_LIVE = False               # set by main(): a bridge imported by a unit test never writes a sheet
@@ -1425,7 +1425,8 @@ class DM:
                 self.scene_due = self.scene_place = None    # the table has been told what the characters see
                 log(f"scene set ({self.mode})")
         self.turn_public.append((clip, text))     # what the table read this turn (the table hand's after-reply job)
-        spot_story(self.mode)                      # the night's first story reply starts the spotlight's clock
+        if SC.has_story(text):
+            spot_story(self.mode)                  # the night's first story reply starts the spotlight's clock
         if self.mode == "campaign":
             self.adventures.heard(text)           # a place it names hands that scene's notes on the next prompt
         self.feed("dm", text=text)
@@ -1512,8 +1513,9 @@ class DM:
                     self.spot_pending = getattr(self, "spot_pending", []) + [sheet.unknown(bad, at)]
                 if tally:
                     self.spot_tally = True
-            for who, name in got:
-                tastes_log(f"{self.mode}: spotlight marked for {name}" if name else f"{self.mode}: a spotlight mark named nobody at the table")
+            n = sheet.counts() or {}
+            tastes_log(f"{self.mode}: {len(got) - len(bad)} spotlight mark(s) taken, {len(bad)} named nobody at the table"
+                       f" ({n.get('given', 0)} of {n.get('planned', 0)} given tonight)")
         except Exception as e:
             log(f"spotlight mark error ({self.mode}): {e!r}")
         return text
@@ -1524,7 +1526,11 @@ class DM:
             return ""
         try:
             with SPOT_LOCK:
-                block = spot_sheet(self.mode).block(spot_players(self.mode), time.time(), first=first)
+                sheet = spot_sheet(self.mode)
+                block = sheet.block(spot_players(self.mode), time.time(), first=first)
+            if sheet.closed:
+                tastes_log(f"{self.mode}: the spotlight night of {sheet.closed['date']} is closed: "
+                           f"{sheet.closed['planned']} planned, {sheet.closed['given']} given")
         except Exception as e:
             log(f"spotlight block error ({self.mode}): {e!r}")
             return ""
@@ -5536,6 +5542,11 @@ def spot_sheet(mode):
                     gap_seconds=float(do_cfg(mode)["session_gap_hours"]) * 3600)
 
 
+def _spot_counts():
+    with SPOT_LOCK:
+        return {m: spot_sheet(m).counts() for m in ("campaign", "tutorial")}
+
+
 def spot_story(mode):
     try:
         if spot_on():
@@ -5675,7 +5686,7 @@ def tastes_status():
     last = max(((k, v) for k, v in st.items() if isinstance(v, dict)), key=lambda kv: kv[1].get("t", 0), default=None)
     return {"on": TASTES.cfg()["on"], **TASTES.summary(),
             "last_read": ({"date": last[0], **last[1]} if last else None),
-            "spotlight": {m: spot_sheet(m).counts() for m in ("campaign", "tutorial")} if spot_on() else None}
+            "spotlight": _spot_counts() if spot_on() else None}
 
 
 # ---------- practice nights (practice players, issue #100 Build 1; practice.py, dm-kit/practice/windows.mjs) ----------
