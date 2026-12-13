@@ -117,9 +117,17 @@ class Planted(unittest.TestCase):
         self.assertEqual(found(self.r, "pc-hands-off"), [])
 
     def test_pc_turn_passed_early(self):
-        self.r["events"].append({"t": T0 + 700, "kind": "turn", "round": 2, "turn": 1, "combatant": "Runner (Tutorial)", "pc": True,
-                                 "passed_from_pc": True, "turn_started": T0 + 650, "user": "Gamemaster", "gm": True})
-        self.assertEqual(len(found(self.r, "pc-hands-off")), 1)
+        self.r["events"].append({"t": T0 + 700, "kind": "turn", "round": 2, "turn": 1, "combatant": "Goblin 2", "pc": False,
+                                 "passed_from_pc": True, "passed": "Runner (Tutorial)", "turn_started": T0 + 650, "user": "Gamemaster", "gm": True})
+        fs = found(self.r, "pc-hands-off")
+        self.assertEqual(len(fs), 1)
+        self.assertIn("Runner", fs[0]["what"])
+
+    def test_the_trackers_own_round_one_passes_nobodys_turn(self):
+        # the fight's start: round 0 -> 1, the same combatant, 131 ms apart (practice nights 2026-12-11 and 12-12)
+        self.r["events"].append({"t": T0 + 700.1, "kind": "turn", "round": 1, "turn": 0, "combatant": "Runner (Tutorial)", "pc": True,
+                                 "passed_from_pc": True, "passed": "Runner (Tutorial)", "turn_started": T0 + 700, "user": "Gamemaster", "gm": True})
+        self.assertEqual(found(self.r, "pc-hands-off"), [])
 
     def test_test_named(self):
         self.r["transcript"].append({"role": "dm", "t": T0 + 300, "text": "Someone hears it.\n> Test: Perception, Hard"})
