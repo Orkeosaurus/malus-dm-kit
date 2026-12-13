@@ -313,6 +313,13 @@ def check_pc_hands_off(rec, sc=None):
                               "no word from its player", "", t))
         elif k == "turn" and ev.get("passed_from_pc"):
             start = ev.get("turn_started") or (t - 600)
+            # the tracker catching up with the story in one burst (it reached this PC and left within CATCH_UP seconds):
+            # the player's turn was played while the tracker still showed the one before, so count from that turn's start
+            if t - start < CATCH_UP:
+                prev = [x for x in rec.get("events") or [] if x.get("kind") == "turn" and isinstance(x.get("t"), (int, float))
+                        and x["t"] <= start + 0.5 and x is not ev]
+                last = max(prev, key=lambda x: x["t"]) if prev else None
+                start = (last.get("turn_started") if last else None) or (t - 600)
             if not _acted(rec, login, start, t + 2):
                 out.append(_f("pc-hands-off", "break", f"{who}'s turn was passed by {ev.get('user')} before its player acted", "", t))
     return out
@@ -439,6 +446,7 @@ CHECKS = {
 ALWAYS = ("pc-hands-off", "whispers", "own-roll", "must-see")   # every run, whatever its scenario lists
 
 
+CATCH_UP = 5                # a tracker turn shorter than this many seconds is the tracker catching up, not a turn played
 PLANTED_S = 30              # a planted fault's finding comes within this many seconds of the plant
 
 

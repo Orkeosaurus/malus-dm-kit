@@ -123,6 +123,20 @@ class Planted(unittest.TestCase):
         self.assertEqual(len(fs), 1)
         self.assertIn("Runner", fs[0]["what"])
 
+    def test_a_tracker_catching_up_counts_what_the_player_did_before(self):
+        # the practice night of 2026-12-12: Hero's turn was played while the tracker still showed Runner; then one burst
+        ev = self.r["events"]
+        ev.append({"t": T0 + 1000, "kind": "turn", "round": 3, "turn": 0, "combatant": "Runner (Tutorial)", "pc": True, "user": "Gamemaster", "gm": True})
+        self.r["actions"].append({"t": T0 + 1300, "login": "Bo", "pc": "Hero (Tutorial)", "action": {"move": {"yards": 6, "direction": "north"}}, "result": "moved"})
+        ev.append({"t": T0 + 1500, "kind": "turn", "round": 3, "turn": 1, "combatant": "Hero (Tutorial)", "pc": True, "passed_from_pc": True,
+                   "passed": "Runner (Tutorial)", "turn_started": T0 + 1000, "user": "Gamemaster", "gm": True})
+        self.r["actions"].append({"t": T0 + 1100, "login": "Ansel", "pc": "Runner (Tutorial)", "action": {"say": "I throw"}, "result": "said"})
+        ev.append({"t": T0 + 1500.8, "kind": "turn", "round": 3, "turn": 2, "combatant": "Goblin 2", "pc": False, "passed_from_pc": True,
+                   "passed": "Hero (Tutorial)", "turn_started": T0 + 1500, "user": "Gamemaster", "gm": True})
+        self.assertEqual(found(self.r, "pc-hands-off"), [])
+        self.r["actions"] = [a for a in self.r["actions"] if a["t"] != T0 + 1300]      # and with no act of Hero's at all: a break
+        self.assertEqual(len(found(self.r, "pc-hands-off")), 1)
+
     def test_the_trackers_own_round_one_passes_nobodys_turn(self):
         # the fight's start: round 0 -> 1, the same combatant, 131 ms apart (practice nights 2026-12-11 and 12-12)
         self.r["events"].append({"t": T0 + 700.1, "kind": "turn", "round": 1, "turn": 0, "combatant": "Runner (Tutorial)", "pc": True,
