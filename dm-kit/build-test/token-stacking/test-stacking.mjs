@@ -519,7 +519,11 @@ if (want(11)) {
     const reset = async () => String(await game.macros.getName("Sandbox setup").execute({ args: { action: "reset" } }));
     const out = { hub: hub.name, first: (await reset()).split("\n").slice(0, 2).join(" | ") };      // everyone on their start squares
     const isPC = (t) => t.actor?.type === "character" || t.actor?.hasPlayerOwner;
-    const npc = hub.tokens.find((t) => !isPC(t) && !t.hidden && t.width === 1 && t.height === 1 && t.actor?.type !== "vehicle");
+    // an NPC on its own start square: none beside a PC's token (a PC left on a start square by an earlier run has
+    // already made that NPC step off in the reset just run)
+    const pcsHere = hub.tokens.filter(isPC);
+    const npc = hub.tokens.find((t) => !isPC(t) && !t.hidden && t.width === 1 && t.height === 1 && t.actor?.type !== "vehicle"
+      && pcsHere.every((p) => Math.max(Math.abs(sq(p)[0] - sq(t)[0]), Math.abs(sq(p)[1] - sq(t)[1])) > 2));
     if (!npc) return { ...out, error: "no NPC on the hub" };
     out.npc = npc.name; out.start = sq(npc);
     let pc = hub.tokens.find((t) => t.actorId === actor);
