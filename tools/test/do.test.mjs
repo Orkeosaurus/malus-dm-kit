@@ -186,6 +186,23 @@ test("sheet: a value, a change, Corruption without the system's roll and with th
   assert.match(await run(w, "sheet", { actor: "Miri Starling (Tutorial)", field: "wounds", value: 1 }), /^refused: /);
 });
 
+test("mutate and fall (#82): the card and the handover are fallen.js's; the line's space and names are checked here", async () => {
+  const w = world();
+  const asked = [];
+  w.env.fallen = {
+    line: (actor, a) => { asked.push(["line", actor.name, a]); return "ok: the card is up"; },
+    fall: (actor, o) => { asked.push(["fall", actor.name, o]); return "refused: Miri Starling (Tutorial) is not falling"; },
+  };
+  assert.equal(await run(w, "mutate", { actor: "Miri Starling (Tutorial)", other: true, kind: "mind", choice: null }), "ok: the card is up");
+  assert.equal(await run(w, "fall", { actor: "Miri Starling (Tutorial)" }), "refused: Miri Starling (Tutorial) is not falling");
+  assert.deepEqual(asked, [["line", "Miri Starling (Tutorial)", { other: true, kind: "mind", choice: null }], ["fall", "Miri Starling (Tutorial)", { space: "sandbox" }]]);
+  await run(w, "fall", { actor: "Miri Starling" });
+  assert.equal(asked.at(-1)[1], "Miri Starling (Tutorial)", "in the sandbox a PC's name means its copy: a sandbox line never touches the real PC");
+  assert.match(await run(w, "mutate", { actor: "Nobody" }), /^failed: no actor/);
+  w.env.fallen = null;
+  assert.match(await run(w, "fall", { actor: "Miri Starling (Tutorial)" }), /^failed: the mutation card is not loaded/);
+});
+
 test("options (#99): the PC's player is shown the full note by options.js; deadly passes on; a bad name fails", async () => {
   const w = world();
   const asked = [];

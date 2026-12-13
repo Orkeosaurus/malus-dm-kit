@@ -90,7 +90,7 @@ const firstWord = s => String(s ?? "").trim().split(/\s+/)[0];
 
 // the real PCs: the party as Foundry knows it (party.js), plus the ones remembered from also
 function realPCs(alsoIds = []) {
-  const isPC = PARTY?.isPC ?? (x => x.type === "character" && game.users.some(u => !u.isGM && x.testUserPermission(u, "OWNER")));
+  const isPC = PARTY?.isPC ?? (x => x.type === "character" && !x.getFlag?.("world", "fallen") && game.users.some(u => !u.isGM && x.testUserPermission(u, "OWNER")));
   // a binned actor (an old copy in the Build bin, flag buildBin) is never a PC: the second PC step of the bin fix
   // (2026-11-28) copied the three binned copies, still their players', as "(bin) (Tutorial)"
   const list = game.actors.filter(x => x.type === "character" && !isCopy(x) && !x.getFlag?.("world", "buildBin") && isPC(x));
@@ -100,7 +100,7 @@ function realPCs(alsoIds = []) {
   return list.sort((p, q) => order(p) - order(q) || p.name.localeCompare(q.name));
 }
 function findActorNamed(n) {
-  const all = game.actors.filter(x => x.type === "character" && !isCopy(x) && !x.getFlag?.("world", "buildBin"));
+  const all = game.actors.filter(x => x.type === "character" && !isCopy(x) && !x.getFlag?.("world", "buildBin") && !x.getFlag?.("world", "fallen"));
   return all.find(x => lc(x.name) === lc(n)) ?? all.find(x => firstWord(x.name).toLowerCase() === firstWord(n).toLowerCase()) ?? null;
 }
 
@@ -893,6 +893,15 @@ async function tutorialStart(op) {
 async function stockedReset() {
   const S = await json("start.json");
   const j = helper();
+  // a copy that fell to Chaos (#82) is its player's again first: tokens point back, its sandbox NPC sheet is removed
+  // (fallen.js undo; only a sheet carrying the sandbox flag is ever deleted), then any sandbox fallen sheet left over
+  try {
+    const F = globalThis.MalusFallen;
+    for (const c of game.actors.filter(x => isCopy(x) && x.getFlag("world", "fallen"))) say(F?.undo ? await F.undo(c, { remove: true }) : `WARNING: ${c.name} fell to Chaos and fallen.js is not loaded: its fall was not undone`);
+    const left = game.actors.filter(x => x.getFlag("world", "sandbox") && x.getFlag("world", "fallenFrom") && !binned(x));
+    for (const x of left) await x.delete();
+    if (left.length) say(`${left.length} fallen sheet${left.length === 1 ? "" : "s"} of the sandbox removed.`);
+  } catch (e) { say(`WARNING: a fall on a copy could not be undone (${e.message})`); }
   for (const c of game.actors.filter(isCopy)) say(await matchReal(c));
   for (const c of game.combats.filter(c => isSandboxScene(c.scene))) await c.delete();
   for (const s of game.scenes.filter(s => isSandboxScene(s) && s.getFlag("world", FIXED))) say(await restoreScene(s));

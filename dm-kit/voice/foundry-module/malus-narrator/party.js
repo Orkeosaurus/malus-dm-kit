@@ -7,6 +7,7 @@
 //     "PC played from the GM login" (a character's name), else the GM user's assigned character.
 //   - Sandbox copies ("<PC> (Tutorial)"; the test sandbox took over the tutorial, 2026-11-19) are
 //     flagged world.tutorialCopy and point at their PC with world.tutorialOf.
+//   - A PC who fell to Chaos (#82): its kept sheet (flag world.fallen) is never a PC (isFallen).
 //   - The guided tutorial (issue #101): while it runs, each login plays the ready-made character it
 //     claimed: a play copy (world.tutorialPlay, world.tutorialClaim = that login's user id; its
 //     master, world.tutorialMaster, is nobody's). The claim, not the sheet's owners, says whose it is,
@@ -18,8 +19,12 @@ const lc = (s) => String(s ?? "").trim().toLowerCase();
 const firstWord = (s) => lc(s).split(/\s+/)[0];
 
 export const isTutorialCopy = (a) => !!a?.getFlag?.("world", "tutorialCopy");
-// a tutorial master is nobody's character (issue #101): never a PC, never resolved by name
-const chars = (tutorial = false) => game.actors.filter((a) => a.type === "character" && isTutorialCopy(a) === tutorial && !a.getFlag?.("world", "tutorialMaster"));
+// Fallen to Chaos (#82, fallen.js; Core p. 183): the kept sheet of a PC who fell ("<Name> (before the fall)", flag
+// world.fallen) is nobody's PC anywhere: no fight turn, no "PC has no player" warning, no whisper target. The NPC the
+// DM plays is a sheet of its own (flag world.fallenFrom).
+export const isFallen = (a) => !!a?.getFlag?.("world", "fallen");
+// a tutorial master is nobody's character (issue #101): never a PC, never resolved by name; nor is a fallen PC's kept sheet
+const chars = (tutorial = false) => game.actors.filter((a) => a.type === "character" && isTutorialCopy(a) === tutorial && !a.getFlag?.("world", "tutorialMaster") && !isFallen(a));
 
 // ---------- the guided tutorial's claims (issue #101) ----------
 export const isPlayCopy = (a) => !!a?.getFlag?.("world", "tutorialPlay");
@@ -62,11 +67,11 @@ export function gmPC() {
     if (a) return a;
   }
   const c = gmUser()?.character;
-  return c && !isTutorialCopy(c) ? c : null;
+  return c && !isTutorialCopy(c) && !isFallen(c) ? c : null;
 }
 
 export function isPC(actor) {
-  if (actor?.type !== "character") return false;
+  if (actor?.type !== "character" || isFallen(actor)) return false;
   if (isPlayCopy(actor)) return !!claimUserOf(actor);           // the tutorial: claimed is played, by whoever claimed it
   const base = isTutorialCopy(actor) ? game.actors.get(actor.getFlag("world", "tutorialOf")) ?? actor : actor;
   return playersOf(actor).length > 0 || base.id === gmPC()?.id;
@@ -75,7 +80,7 @@ export function isPC(actor) {
 // A PC is in the game when a player of theirs is logged in, or it is the PC played from the Gamemaster window and that
 // window is in. An away player's PC takes no part (procedures/whos-at-the-table.md): it joins no fight by itself.
 export function inGame(actor) {
-  if (actor?.type !== "character") return false;
+  if (actor?.type !== "character" || isFallen(actor)) return false;
   if (isPlayCopy(actor)) return !!claimUserOf(actor)?.active;
   const base = isTutorialCopy(actor) ? game.actors.get(actor.getFlag("world", "tutorialOf")) ?? actor : actor;
   if ([...playersOf(actor), ...playersOf(base)].some((u) => u.active)) return true;
@@ -98,7 +103,7 @@ export const practiceUserOf = (pc) => (pc ? game.users.find((u) => u.active && p
 export function pcOf(user) {
   if (!user || user.name === "Claude") return null;
   const c = user.character;
-  if (c && !isTutorialCopy(c)) return c;
+  if (c && !isTutorialCopy(c) && !isFallen(c)) return c;
   const seat = practiceSeatOf(user);
   if (seat) return seat;
   if (user.isGM) return gmPC();

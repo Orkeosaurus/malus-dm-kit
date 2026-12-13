@@ -43,7 +43,7 @@ role: <what they are, GM's eyes: may be secret>
 place: <where they are usually found>
 status: alive            # alive | dead | gone
 met: false               # true once the party has met them in play
-source: <book and page, or "improvised <date>">
+source: <book and page, "improvised <date>", or for a PC who fell to Chaos "fallen PC, <date>, Core p. 183">
 voice: <cast.json key, if they have one>
 actor: <Foundry actor name, if one exists>
 group:                   # family or faction AS THE PARTY KNOWS IT (shown to players); blank if none or secret

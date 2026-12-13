@@ -90,6 +90,8 @@ if (!globalThis.DMHelperUpkeep) { try { (await import("/modules/malus-narrator/u
 if (!globalThis.MalusLights) { try { (await import("/modules/malus-narrator/lights.js")).initLights(); } catch (e) { /* module not installed */ } }
 // food and water (issue #80, brief briefs/food-and-water.md): malus-narrator's food.js, the same way
 if (!globalThis.MalusFood) { try { (await import("/modules/malus-narrator/food.js")).initFood(); } catch (e) { /* module not installed */ } }
+// a PC falling to Chaos (issue #82, brief briefs/fallen-to-chaos.md): malus-narrator's fallen.js, the same way
+if (!globalThis.MalusFallen) { try { (await import("/modules/malus-narrator/fallen.js")).initFallen(); } catch (e) { /* module not installed */ } }
 // the world timeline (world timeline Build 1, #30, brief briefs/world-timeline.md): malus-narrator's world.js, the same way
 if (!globalThis.MalusWorld) { try { (await import("/modules/malus-narrator/world.js")).initWorld(); } catch (e) { /* module not installed */ } }
 
@@ -545,7 +547,7 @@ async function findRolled(j, who, place) {
 }
 function findCharacter(name) {
   const n = lc(name);
-  const cs = game.actors.filter(x => x.type === "character");
+  const cs = game.actors.filter(x => x.type === "character" && !x.getFlag?.("world", "fallen"));   // a fallen PC's kept sheet is nobody's (#82)
   return cs.find(x => lc(x.name) === n) ?? cs.find(x => lc(x.name).startsWith(n)) ?? cs.find(x => lc(x.name).split(/\s+/)[0] === n.split(/\s+/)[0]) ?? null;
 }
 // tagged: [{d, line}] (the day each line fell on), so pass can put the carried lights' lines among them in date order.
@@ -615,7 +617,7 @@ const centreOf = td => { const g = td.parent?.grid?.size ?? 100, s = td._source 
 const whereIs = td => EYES?.where ? EYES.where(td) : `at (${yds(centreOf(td).x, td.parent)}, ${yds(centreOf(td).y, td.parent)}) yd`;
 const doorName = w => EYES?.doorLabel ? EYES.doorLabel(w)
   : (w.getFlag("world", "dmHelperName") || `door at (${yds((w.c[0] + w.c[2]) / 2, w.parent)}, ${yds((w.c[1] + w.c[3]) / 2, w.parent)})`);
-const isPC = actor => actor?.type === "character" && game.users.some(u => !u.isGM && actor.testUserPermission(u, "OWNER"));
+const isPC = actor => actor?.type === "character" && !actor.getFlag?.("world", "fallen") && game.users.some(u => !u.isGM && actor.testUserPermission(u, "OWNER"));
 function playersScene() {
   const n = {};
   for (const u of game.users) if (u.active && !u.isGM && u.viewedScene && inSpace(game.scenes.get(u.viewedScene))) n[u.viewedScene] = (n[u.viewedScene] ?? 0) + 1;
@@ -769,7 +771,7 @@ function holderCheck(e) {
   if (holder && has(holder)) return "";
   const hired = game.actors.filter(x => lc(x.folder?.name) === "hirelings");
   const tut = holder ? isTut(holder) : false;                // a tutorial copy's things are looked for on the other copies
-  const elsewhere = [...game.actors.filter(x => x.type === "character" && isTut(x) === tut), ...hired].find(x => x.id !== holder?.id && has(x));
+  const elsewhere = [...game.actors.filter(x => x.type === "character" && !x.getFlag?.("world", "fallen") && isTut(x) === tut), ...hired].find(x => x.id !== holder?.id && has(x));
   if (elsewhere) return `now on ${elsewhere.name}'s sheet: run accounts {op: "give", id: "${e.id}", to: "${elsewhere.name}"}`;
   return holder ? `NOT on ${holder.name}'s sheet or anyone else's` : "on no sheet";
 }
@@ -884,6 +886,8 @@ function dueParts(actor, j, { basic = true } = {}) {
     out.push(`Corruption ${cor} of ${th}${cor > th ? " (OVER: Challenging Endurance test or mutate, Core p. 183)" : ""}`);
   }
   try { const fd = globalThis.MalusFood?.dueText?.(actor); if (fd) out.push(fd); } catch (e) { /* food and water not loaded */ }
+  // mutations against the two limits, and a PC whose player took the one that breaks a limit (#82; fallen.js)
+  try { const mt = globalThis.MalusFallen?.dueText?.(actor); if (mt) out.push(mt); } catch (e) { /* fallen.js not loaded */ }
   const now = today();
   for (const e of accOf(j).list.filter(x => isOpen(x) && x.pc && findActor(x.pc)?.id === actor.id)) {
     if (e.kind === "reminder") out.push(`Reminder: ${e.text}${Number.isFinite(e.due) ? `, ${dueWord(e.due, now)}` : ""} [${e.id}]`);
@@ -1444,11 +1448,11 @@ switch (act) {
     out.push(`${SANDBOX ? "SANDBOX. " : ""}Scene "${scene.name}"${scene.active ? " (active)" : ""}. ${when}${clockIsMine() ? "" : ` (the ${SANDBOX ? "campaign" : "sandbox"}'s clock: a ${SPACE} scene is not active)`}. Game ${game.paused ? "PAUSED" : "running"}.`);
     // who plays whom comes from Foundry (assigned character, else the characters a player owns), never from code
     const playsOf = u => {
-      if (u.character) return [u.character.name];
-      return u.isGM ? [] : game.actors.filter(x => x.type === "character" && x.testUserPermission(u, "OWNER")).map(x => x.name);
+      if (u.character && !u.character.getFlag?.("world", "fallen")) return [u.character.name];
+      return u.isGM ? [] : game.actors.filter(x => x.type === "character" && !x.getFlag?.("world", "fallen") && x.testUserPermission(u, "OWNER")).map(x => x.name);
     };
     out.push("Logged in: " + game.users.filter(u => u.active && u.name !== "Claude")
-      .map(u => { const p = playsOf(u); return `${u.name}${u.isGM ? " (GM)" : ""}${p.length ? ` plays ${p.join(" / ")}` : ""} on "${game.scenes.get(u.viewedScene)?.name ?? "?"}"`; })
+      .map(u => { const p = playsOf(u); return `${u.name}${u.isGM ? " (GM)" : ""}${p.length ? ` plays ${p.join(" / ")}` : (u.isGM ? "" : " (no character)")} on "${game.scenes.get(u.viewedScene)?.name ?? "?"}"`; })
       .join("; ") + ".");
     const playerOf = actor => game.users.filter(u => !u.isGM && actor.testUserPermission(u, "OWNER")).map(u => u.name).join(", ");
     const fx = actor => {
@@ -1514,6 +1518,8 @@ switch (act) {
     // food and water, while counted (issue #80; Malus Narrator food.js)
     try { const line = hj && globalThis.MalusFood?.statusLine?.(SPACE, foodCtx(hj)); if (line) out.push(line); }
     catch (e) { /* food and water not loaded */ }
+    // a fallen PC with no NPC card yet (#82; Malus Narrator fallen.js)
+    try { out.push(...(await globalThis.MalusFallen?.reminders?.(SPACE) ?? [])); } catch (e) { /* fallen.js not loaded */ }
     // who holds which papers on this table (handouts, issue #28 Build 2; Malus Narrator handouts.js)
     try { const line = globalThis.MalusPapers?.statusLine?.(SANDBOX); if (line) out.push(line); }
     catch (e) { /* handouts not loaded */ }
@@ -2035,7 +2041,7 @@ switch (act) {
       let party = null, user = null, viaGM = false;
       try { party = await import("/modules/malus-narrator/party.js"); } catch (e) {}
       // an exact name first (tutorial copies included), then the party's own matching
-      let pc = game.actors.find(x => x.type === "character" && lc(x.name) === lc(payerName)) ?? (party ? party.resolve(payerName).pc : findCharacter(payerName)) ?? null;
+      let pc = game.actors.find(x => x.type === "character" && !x.getFlag?.("world", "fallen") && lc(x.name) === lc(payerName)) ?? (party ? party.resolve(payerName).pc : findCharacter(payerName)) ?? null;
       if (!pc) return `no character "${payerName}"`;
       const owners = game.users.filter(u => u.active && !u.isGM && u.name !== "Claude" && pc.testUserPermission(u, "OWNER"));
       user = owners.find(u => u.character?.id === pc.id) ?? owners[0] ?? null;
@@ -2289,6 +2295,7 @@ switch (act) {
     // What is pending on each PC and hireling: conditions, wounds, injuries, timed effects, Corruption, reminders.
     const j = await journal();
     const lines = dueLines(j, a);
+    try { lines.push(...(await globalThis.MalusFallen?.reminders?.(SPACE) ?? []).map(l => `- ${l}`)); } catch (e) { /* fallen.js not loaded */ }
     return lines.length ? `Due (${nowText()}). Apply what the rules say; this only lists:\n${lines.join("\n")}` : "Nothing pending on any PC or hireling.";
   }
 
@@ -2324,6 +2331,21 @@ switch (act) {
     if (party) out.push(`- The party's Ambitions${txt(party.name) ? ` ("${txt(party.name)}")` : ""}, from ${party.from}'s sheet: short-term ${amb(party, "short-term")}; long-term ${amb(party, "long-term")}.`);
     else out.push("- The party's Ambitions: none set.");
     return out.join("\n");
+  }
+
+  case "mutations": {
+    // Each PC's mutations against its two limits (issue #82, Core p. 183). Read-only: changes nothing.
+    const F = globalThis.MalusFallen;
+    if (!F?.list) return "Mutations: not loaded (the Malus Narrator module's fallen.js). Reload the window (F5) after a deploy.";
+    return F.list(SPACE, partyActors(a));
+  }
+
+  case "fallen": {
+    // The PCs who fell to Chaos (issue #82): list | undo {who} (the handover taken back: the sheet is its player's
+    // again, the NPC sheet goes to the Build bin). The handover itself is the Do line "fall <PC>", never this action.
+    const F = globalThis.MalusFallen;
+    if (!F?.action) return "Fallen: not loaded (the Malus Narrator module's fallen.js). Reload the window (F5) after a deploy.";
+    return F.action(a, SPACE);
   }
 
   case "sheet-check": {
@@ -2434,6 +2456,6 @@ switch (act) {
       "travel {region?, days?, hours?, pressure?} or {stages, days?, mounted?} or {stage, of, roll?} or {stage, encounter} | downtime {op: event|income} | spark {kind: tavern|job|contract|npc} | config {set? | reset?} | " +
       "status {scene?} | watch {op: add|list|remove|clear, ...} | name-door {door, name, scene?} | pass {days?, hours?, minutes?} | " +
       "offstage {op: add|list|advance|setback|pause|resume|found|edit|remove|clear, ...} | adventure {op: list|start|part|scene|finish, slug?} | wages {op: employ|list|request|paid|danger|late|raise|dismiss|left|clear, ...} | " +
-      "accounts {op: add|list|due|close|reopen|edit|give|remove|clear, ...} | people {op: list|forget|clear, name?} | who-has {skill} | due | sheet-check | ambitions | pages {op: setup|write} | geo {op: add|list|remove|clear} | " +
+      "accounts {op: add|list|due|close|reopen|edit|give|remove|clear, ...} | people {op: list|forget|clear, name?} | who-has {skill} | due | sheet-check | mutations | fallen {op: list|undo, who?} | ambitions | pages {op: setup|write} | geo {op: add|list|remove|clear} | " +
       "soundscape {op: status|play|resume|stop|set|keep|clear|moods|mood, ...} | table {name, roll?, mod?, from?, all?} or {find}";
 }

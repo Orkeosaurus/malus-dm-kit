@@ -212,7 +212,7 @@ function isPlayerToken(t) {
   const f = globalThis.MalusLooks?.isPlayerToken;
   if (f) return f(t);
   const x = t?.actorId ? game.actors.get(t.actorId) : null;
-  return !!x && (x.type === "character" || x.hasPlayerOwner);
+  return !!x && !x.getFlag?.("world", "fallen") && (x.type === "character" || x.hasPlayerOwner);
 }
 async function scoreNow() {
   try {

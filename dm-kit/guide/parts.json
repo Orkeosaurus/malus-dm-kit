@@ -399,6 +399,28 @@
    "tool": []
   },
   {
+   "file": "guide/corruption/exposure.md",
+   "when": "something corrupting touches a PC and you set the Corruption test and its points.",
+   "event": [],
+   "tool": []
+  },
+  {
+   "file": "guide/corruption/mutation.md",
+   "when": "a PC fails the mutate test, a `[Mutation, from the DM Helper.]` line, or anything else gives a PC a mutation. With `mutations`.",
+   "event": [],
+   "tool": [
+    "DM Helper/mutations"
+   ]
+  },
+  {
+   "file": "guide/corruption/fall.md",
+   "when": "a `[Mutation ...]` line says a PC is FALLING to Chaos, `due` says FALLING or \"Fallen: ... has no card\", or a player has no character. With `fallen`.",
+   "event": [],
+   "tool": [
+    "DM Helper/fallen"
+   ]
+  },
+  {
    "file": "procedures/whos-at-the-table.md",
    "when": "A player is away, comes back, or is new; a PC has died.",
    "event": [],

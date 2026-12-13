@@ -89,7 +89,7 @@ async function call(path, body) {
 // the PC's sheet for a name the DM wrote, in the proposal's space (the sandbox's copies there, the campaign's PCs here)
 function actorFor(name, mode) {
   const n = normName(name);
-  const all = game.actors.filter((a) => a.type === "character" && isSandboxActor(a) === (mode === "tutorial"));
+  const all = game.actors.filter((a) => a.type === "character" && !a.getFlag?.("world", "fallen") && isSandboxActor(a) === (mode === "tutorial"));
   return all.find((a) => normName(a.name) === n) ?? all.find((a) => normName(a.name).startsWith(n)) ?? null;
 }
 const xpOf = (mode) => (pc) => {

@@ -316,7 +316,7 @@ def coalesce(events, now=None):
                 continue                         # paused and unpaused again: nothing to say
             out.append((6, t0, f"The game is now {'paused' if ps[-1] else 'unpaused'}."))
         elif k == "upkeep":
-            if key[1]:
+            if key[1] and not last.get("urgent"):    # an urgent line is the alert itself: not said twice
                 out.append((UPKEEP, t0, key[1]))
         elif k == "hold":                        # a hit held for its player: said while it still waits (#103)
             line = re.sub(r"\s+", " ", str(last.get("line") or "")).strip()
@@ -474,6 +474,10 @@ def alert_items(events, zero_wounds=True):
                 and e["old"] > 0 >= e["new"]):
             out.append({"line": f"{e.get('actor') or 'A PC'} is down to 0 Wounds (was {e['old']}).", "kind": "zero",
                         "pc": pc})
+        # a ready-made line the DM must have at once (watch.js tell: a PC falling to Chaos, #82): the DM's own, never the desk's
+        if e.get("kind") == "upkeep" and e.get("urgent") and str(e.get("line") or "").strip():
+            out.append({"line": re.sub(r"\s+", " ", str(e["line"])).strip(), "kind": "urgent", "id": None,
+                        "name": str(e.get("urgent")), "what": "", "note": "", "mine": True, "pc": None})
     return out
 
 

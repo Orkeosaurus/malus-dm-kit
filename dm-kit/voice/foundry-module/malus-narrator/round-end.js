@@ -55,7 +55,7 @@ const lc = (s) => String(s ?? "").trim().toLowerCase();
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 const rid = () => Math.random().toString(36).slice(2, 10);
 const isActiveGM = () => !!G()?.users?.activeGM?.isSelf;
-const isPCActor = (a) => !!a && a.type === "character";   // Rule Zero covers every character, one with no player yet too
+const isPCActor = (a) => !!a && a.type === "character" && !a.getFlag?.("world", "fallen");   // Rule Zero covers every character, one with no player yet too
 const wounds = (a) => Number(a?.system?.status?.wounds?.value ?? 0);
 const sameActor = (a, b) => !!a && !!b && (a === b || (!!a.uuid && a.uuid === b.uuid));
 const nameOf = (cb, a) => cb?.name ?? a?.token?.name ?? a?.prototypeToken?.name ?? a?.name ?? "someone";

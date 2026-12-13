@@ -17,7 +17,8 @@ export function ownershipUpdate(realOwn = {}, copyOwn = {}) {
 }
 
 const tableGM = () => (game.users.find((u) => u.active && u.isGM && u.name !== "Claude") ?? game.users.activeGM)?.isSelf;
-const copiesOf = (real) => game.actors.filter((a) => isCopy(a) && lc(a.getFlag("world", "tutorialOf")) === real.id);
+// (a copy that fell to Chaos in the sandbox, #82, is nobody's until a reset or an undo: it follows no owner)
+const copiesOf = (real) => game.actors.filter((a) => isCopy(a) && !a.getFlag("world", "fallen") && lc(a.getFlag("world", "tutorialOf")) === real.id);
 
 export async function followOwners(real) {
   if (!real || isCopy(real)) return 0;

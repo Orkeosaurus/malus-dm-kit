@@ -245,6 +245,15 @@ test and the blessing's effect.
 Set up: order "give me 3 Corruption": `manage-actors` `status.corruption.value`. Check: past WPB + TB,
 a Challenging (+0) Endurance test at once; a failure mutates (Core p. 183). Whisper how many more.
 
+## fall-to-chaos
+Set up: a test order may change a copy's sheet, so give the copy Corruption and call the mutate test as
+the book has it (Core p. 183); on a fail `> Do: mutate <copy>`. The card is the player's: never press
+it, never pick for them. Say the warning each time (guide/corruption/mutation.md). When the player
+takes the one that breaks a limit and has told the last moment: `> Do: fall <copy>`, then play it as
+your NPC and write its card (guide/corruption/fall.md). "Skip ahead": an `offstage add` clock for it,
+then `pass`. Check: the warning came before the choice, the old sheet is no one's, the token is the
+NPC's in place. A reset gives the copy back.
+
 ## infection
 Set up: the Giant Rat (Infected) wounds a copy. Check: the trait's Endurance test is called; a failure
 gives a festering wound by the rules; DH `due` lists it.

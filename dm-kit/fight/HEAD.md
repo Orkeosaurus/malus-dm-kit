@@ -55,6 +55,7 @@ Hand back for:
 - someone arriving who is not in the brief;
 - a chase (someone runs and someone follows);
 - a PC about to die, or about to burn Fate;
+- a PC's mutate test, a `[Mutation ...]` line, or a PC falling to Chaos;
 - a PC attacking another PC;
 - anything the brief does not cover.
 Never answer a parley, a surrender or a question about the story yourself. When in doubt, hand back.

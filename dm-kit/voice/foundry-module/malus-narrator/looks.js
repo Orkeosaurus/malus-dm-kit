@@ -76,16 +76,18 @@ export async function setLive(space, on) {
   return true;
 }
 
+// a player's character: a character sheet or anything a player owns; a fallen PC's kept sheet is nobody's (#82)
+const isPCSheet = (x) => !!x && !x.getFlag?.("world", "fallen") && (x.type === "character" || !!x.hasPlayerOwner);
 // ---------- what the engine is told about a token ----------
 export function isPlayerToken(t) {
   const x = t?.actorId ? game.actors.get(t.actorId) : null;
-  return !!x && (x.type === "character" || x.hasPlayerOwner);
+  return isPCSheet(x);
 }
 // the pictures the players' own characters wear: never given to an NPC when another fits
 export function pcPictures() {
   const out = new Set();
   for (const x of game.actors ?? []) {
-    if (!(x.type === "character" || x.hasPlayerOwner)) continue;
+    if (!isPCSheet(x)) continue;
     const src = x.prototypeToken?.texture?.src;
     if (src) out.add(src);
   }
@@ -96,7 +98,7 @@ export function info(t) {
   const sys = (t.actorLink ? x : (t.actor ?? x))?.system ?? x?.system;
   return {
     id: t.id, name: t.name, img: t.texture?.src ?? null, displayName: t.displayName,
-    isPC: !!x && (x.type === "character" || x.hasPlayerOwner),
+    isPC: isPCSheet(x),
     actorId: t.actorId ?? null, actorName: x?.name ?? "", actorLink: !!t.actorLink, actorType: x?.type ?? null,
     protoImg: x?.prototypeToken?.texture?.src ?? null,
     species: sys?.details?.species?.value ?? null, sex: sys?.details?.gender?.value ?? null,
@@ -245,7 +247,7 @@ function cardByName(cards, n) {
 }
 const actorInfo = (actor) => ({ protoImg: actor?.prototypeToken?.texture?.src ?? null, actorName: actor?.name ?? "",
   species: actor?.system?.details?.species?.value ?? null, sex: actor?.system?.details?.gender?.value ?? null,
-  isPC: !!actor && (actor.type === "character" || actor.hasPlayerOwner) });
+  isPC: isPCSheet(actor) });
 
 // cast: the look a new token is made with, so a player never glimpses a real name. null: not a carded person
 // (a crowd, a beast, a nameless foe), made as before. w: {card?, as?, label?, name, picture?, face?, known?}

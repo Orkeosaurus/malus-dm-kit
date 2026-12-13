@@ -223,6 +223,16 @@ class Alerts(unittest.TestCase):
         self.assertEqual(len(lines), 2)
         self.assertEqual(len(W.alert_lines(evs, zero_wounds=False)), 1)
 
+    def test_an_urgent_helper_line_is_an_alert_of_the_dms_own(self):
+        # a PC falling to Chaos (#82, watch.js tell): the line as given, never the roll desk's, and not in the digest too
+        ev = {"kind": "upkeep", "by": "DM Helper", "gm": False, "t": 10.0, "urgent": "falling",
+              "line": "[Mutation, from the DM Helper.] Miri took Horns and is FALLING to Chaos."}
+        items = W.alert_items([ev])
+        self.assertEqual([(a["line"], a["kind"], a["mine"]) for a in items],
+                         [("[Mutation, from the DM Helper.] Miri took Horns and is FALLING to Chaos.", "urgent", True)])
+        self.assertEqual(W.alert_items([{"kind": "upkeep", "line": "Wages: Karl is owed 2 SS."}]), [])
+        self.assertTrue(W.keep_event(ev, [(0.0, None)], now=11.0), "kept whoever's window it came from")
+
     def live(self, s, now, idle=True, paused=False, live=True, cfg=CFG):
         return s.decide(now, cfg, idle=idle, live=live, paused=paused, table_alive=True)
 

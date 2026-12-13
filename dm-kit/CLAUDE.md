@@ -286,18 +286,16 @@ never load it whole).
 
 **Corruption (Core pp. 182-185)**
 - Exposure to a corrupting influence: a Challenging (+0) Endurance (physical) or Cool (spiritual)
-  test, every time. Minor (1 point on a fail): touching a mutant (a shove, a grapple, searching the
-  body), refined warpstone or a Chaos-tainted artefact; seeing a lesser daemon; being near
-  warpstone; long exposure to cultists, a cult temple, Skaven or a mutant lair; giving in to
-  despair, rage or excess. Moderate (2 on a fail, 1 on +0 to +1 SL): several daemons; touching a
-  daemon, warpstone or a profane artefact; brief exposure to dark magic. Major (3 on a fail, 2 on
-  +0 to +1 SL, 1 on +2 to +3 SL, none at +4 SL or more). Set the new total on the sheet.
+  test, every time; what counts and how many points: `guide/corruption/exposure.md`. Set the new
+  total on the sheet.
 - A Dark Deal (a Corruption point to reroll any test, even a rerolled one) is always the player's
   choice. Mention it only when things are desperate, in a whisper to that player.
 - Dark Whispers: in a whisper, ask the player whether they'll let the darkness twist one action
   (let an enemy escape, fall asleep on watch) to lose 1 Corruption point. They may refuse.
 - More Corruption than Willpower Bonus + Toughness Bonus: a Challenging (+0) Endurance test at
-  once; on a fail the PC mutates (p. 183).
+  once; on a fail the PC mutates (p. 183), by the player's mutation card.
+- More body mutations than Toughness Bonus, or mind ones than Willpower Bonus: the PC falls to Chaos
+  and becomes your NPC (Look-ups, Corruption). Warn before, never after.
 - Offer dangerous knowledge or power with its price named before the player chooses ("you can
   take a sample; that is another Corruption test"). After a point is gained, whisper that player
   how many more the PC can take before the mutation test.
@@ -557,6 +555,7 @@ When one of these happens, open that file before you answer, then follow it. Cod
 | Papers, `guide/papers/` | Writing or preparing a paper, a book's own handout: `making.md`. A map piece, a paper on a wall: `map-and-wall.md`. Someone may not read a paper, or notices something on it: `reading.md`. Who holds or read which paper, papers passed: `status.md`. |
 | Records, `guide/records/` | A promise, debt, reward, carried thing or stash: `accounts.md`. World news, a coming event or an anniversary (brought with its line): `world-news.md`. Somewhere new, what happened there: `world-past.md`. A deed that removed what events need, a region's state, a timeline figure, the end: `world-chain.md`. Looking back at exactly what happened: `action-log.md`. With `pass`, or the calendar moved by hand: `time.md`. |
 | DM Helper, `guide/helper/` | A journey of a day or more, the travel check or Stages: `journeys.md`. Session zero, a player joins, a number looks wrong, downtime, settings, a new campaign: `rare-actions.md`. An offstage clock's ops and paces (with `offstage`): `offstage.md`. Away from food, hunger, thirst (with `food`): `food.md`. |
+| Corruption, `guide/corruption/` | A Corruption test's points: `exposure.md`. A PC mutates, a `[Mutation ...]` line (with `mutations`): `mutation.md`. A PC FALLING to Chaos, a fallen with no card, a player with no character (with `fallen`): `fall.md`. |
 | DM Tools, `guide/tools/` | An NPC line some PCs shouldn't understand: `languages.md`. The weather on an outdoor scene changes: `weather-fx.md`. A visible countdown for the players: `clocks.md`. A module not named here: `not-for-you.md`. |
 | Sources, `guide/sources/` | Colour from the novels, or a book's text garbled: `where-to-look.md`. A number or rule mid-scene: `gm-screen.md`. |
 | Voice, `guide/voice/` | ElevenLabs set up, a cast entry added: `elevenlabs.md`. |
@@ -1007,7 +1006,7 @@ Code keeps what each NPC on the map is doing and walks them, so the story and th
     tells the fight in your voice from the first blow to the last, and your next prompt brings it
     back as `[The fight desk's report ...]`: carry on from its last beat and write the records as
     usual. When the fight stops being only a fight (a parley or surrender, a prisoner, a newcomer,
-    a chase, a PC about to die; in the sandbox, a test order), it comes back mid-fight with the
+    a chase, a PC about to die or fall to Chaos; in the sandbox, a test order), it comes back mid-fight with the
     message that caused it: answer that and finish the fight. A fight between PCs stays yours; say
     so in the brief. The brief is all the desk knows of the story: give it what the fight needs, and
     for "Never gives away" name the subject, not the secret.
@@ -1037,6 +1036,8 @@ Gamemaster window. One change per line.
 | `> Do: light <light id>, off \| on` | a light that is part of the map (one someone carries is the Scene Maker's `light`) |
 | `> Do: sheet <actor>, <fortune \| fate \| resolve \| resilience \| corruption> <N>` | sets the value; `+N` or `-N` changes it |
 | `> Do: xp <actor>, +<N>, <reason>` | adds XP (total and log entry); in the campaign only once Dustin approves it on his card |
+| `> Do: mutate <PC>[, other][, body \| mind][, choice <name>]` | gives that player the mutation card (`guide/corruption/mutation.md`); never rolls or chooses |
+| `> Do: fall <PC>` | the handover of a PC whose player took the limit-breaking mutation (`guide/corruption/fall.md`) |
 | `> Do: options <PC>[, deadly]` | that player sees what they could spend (see "Fortune, Resolve and Resilience") |
 | `> Do: round next[ N]`, `round start <why>`, `round add <token>`, `round end` | the round counter outside a fight (see "Rounds outside a fight") |
 | `> Do: ping <token, door label or light id>[, pull]` | Foundry's map ping on it, seen by everyone on that map; `pull` also slides their view there (see below) |

@@ -24,6 +24,9 @@ stand. Then the safety net, one `> ` line each:
 - Fate: spend one for good to cheat death (Core p. 170).
 - Fortune: back up to your Fate every session; reroll a failed test or add +1 SL.
 - Resilience: spend one for good to choose a test's result, or to refuse a mutation.
+- Mutations have a limit: more of the body than your Toughness Bonus, or more of the mind than your
+  Willpower Bonus, and the character falls to Chaos and becomes the DM's for good (Core p. 183).
+  You are warned how close you are each time, before you choose.
 - Resolve: comes back when you act on your Motivation; shake off fear, a Condition or wound
   penalties for a round.
 And one beat in prose: deadly danger is always signalled first, and running, surrendering or

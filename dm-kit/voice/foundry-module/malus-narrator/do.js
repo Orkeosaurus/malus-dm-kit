@@ -25,6 +25,10 @@
 //   options {actor, deadly}                      the spend reminders (issue #99): that PC's player is shown the full
 //                                                options note for the PC's last failed test (options.js MalusOptions.mark;
 //                                                deadly adds Fate); the answer says what was shown, or nothing is held
+//   mutate {actor, other?, kind?, choice?}       fallen to Chaos (#82): that PC's player gets the mutation card (fallen.js
+//                                                MalusFallen.line); the roll and the choice are the player's alone
+//   fall {actor}                                 the handover of a PC who fell (MalusFallen.fall): refused unless its own
+//                                                player took the mutation that breaks a limit and the sheet still does
 // Refused here, where Foundry must be asked (the bridge refuses the rest before a line comes): a player's token (and
 // its sandbox copy) is never hidden or shown by a line (a Condition a rule gives a PC is fine); a line touches only its own space (a
 // sandbox line the sandbox's scenes and copies, a campaign line never them); nothing while the players' map is in the
@@ -325,6 +329,16 @@ export async function runLine(line, env) {
     const o = env.options === undefined ? globalThis.MalusOptions : env.options;
     if (!o?.mark) return "failed: the options note is not loaded in the table's window (press F5 there)";
     return String((await o.mark(f.hit, { deadly: !!a.deadly })) ?? "failed: no answer");
+  }
+
+  if (form === "mutate" || form === "fall") {             // fallen to Chaos (#82): the card, and the handover
+    const f = actorIn(a.actor);
+    if (f.refused) return `refused: ${f.refused}`;
+    if (f.error) return `failed: ${f.error}`;
+    const fallen = env.fallen === undefined ? globalThis.MalusFallen : env.fallen;
+    if (!fallen?.line || !fallen?.fall) return "failed: the mutation card is not loaded in the table's window (press F5 there)";
+    if (form === "fall") return String((await fallen.fall(f.hit, { space })) ?? "failed: no answer");
+    return String((await fallen.line(f.hit, { other: !!a.other, kind: a.kind ?? null, choice: a.choice ?? null })) ?? "failed: no answer");
   }
 
   if (form === "macro") {

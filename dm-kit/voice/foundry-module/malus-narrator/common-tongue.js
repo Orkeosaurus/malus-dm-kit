@@ -56,7 +56,7 @@ export function nativeTongue(actor, g = globalThis.game) {
 }
 
 // A player character: WFRP4e's "character" actors, and anything a player owns.
-export const isPlayerCharacter = (actor) => !!actor && (actor.type === "character" || actor.hasPlayerOwner === true);
+export const isPlayerCharacter = (actor) => !!actor && !actor.getFlag?.("world", "fallen") && (actor.type === "character" || actor.hasPlayerOwner === true);
 
 // Literate by the provider's own rule: it already gave the actor a written language, or (WFRP4e) the actor has
 // the talent Polyglot's "Read/Write Talent" setting names.

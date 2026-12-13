@@ -59,7 +59,7 @@ export function battleMap(scene) {
   return !(sm.journey || sm.town);
 }
 const gridOf = (scene) => (Number(scene?.grid?.type) === 1 ? { square: true, size: Number(scene.grid.size) || 100, x: 0, y: 0 } : null);
-const isPlayerToken = (td) => { const a = G()?.actors?.get?.(td.actorId) ?? td.actor; return !!a && (a.type === "character" || !!a.hasPlayerOwner); };
+const isPlayerToken = (td) => { const a = G()?.actors?.get?.(td.actorId) ?? td.actor; return !!a && !a.getFlag?.("world", "fallen") && (a.type === "character" || !!a.hasPlayerOwner); };
 function isBody(td) {
   if (isPlayerToken(td)) return false;
   try {

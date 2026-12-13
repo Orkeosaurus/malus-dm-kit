@@ -79,7 +79,7 @@ function actorMode(actor) {
 }
 // "PC" = a character owned by at least one player (non-GM) login.
 function isPC(actor) {
-  if (!actor || actor.type !== "character") return false;
+  if (!actor || actor.type !== "character" || actor.getFlag?.("world", "fallen")) return false;
   return game.users.some((u) => !u.isGM && actor.testUserPermission(u, "OWNER"));
 }
 
@@ -411,6 +411,14 @@ export function initWatch() {
       const text = String(line ?? "").trim();
       if (!text) return "empty";
       push({ kind: "upkeep", t: Date.now() / 1000, by: "DM Helper", gm: false, mode: mode === "tutorial" ? "tutorial" : "campaign", line: text });
+      return "queued";
+    },
+    // A line the DM must have at once (fallen.js, #82: a PC is falling to Chaos): the same upkeep line, marked urgent,
+    // so the bridge makes it an alert turn of the DM's own (watch.py alert_items) instead of waiting for a prompt.
+    tell(line, mode = "campaign", why = "urgent") {
+      const text = String(line ?? "").trim();
+      if (!text) return "empty";
+      push({ kind: "upkeep", t: Date.now() / 1000, by: "DM Helper", gm: false, mode: mode === "tutorial" ? "tutorial" : "campaign", line: text, urgent: String(why || "urgent") });
       return "queued";
     },
     // A hit held for its player (fight.js, #103): {id, line, until (ms), mode}, then {id, done: true} when it lands or is

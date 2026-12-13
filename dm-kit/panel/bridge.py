@@ -6109,7 +6109,8 @@ class Handler(BaseHTTPRequestHandler):
                 evs = list(d.events)
                 if data.get("clear"):
                     d.events = []
-            return self._send(200, {"digest": W.render_digest(evs, cfg()["digest_max_lines"]), "events": len(evs)})
+            return self._send(200, {"digest": W.render_digest(evs, cfg()["digest_max_lines"]), "events": len(evs),
+                                    "alerts": [l for _, l in d.sched.pending]})   # the alert lines waiting for the DM (#82's test)
         if self.path == "/local":
             on = bool(data.get("on"))
             c = L.set_config(LOCAL_CONFIG, enabled=on)

@@ -40,7 +40,7 @@ function tableState() {
 export async function healthBlock() {
   const owners = (a) => game.users.filter((u) => !u.isGM && a.testUserPermission(u, "OWNER"));
   const pcOf = (u) => u.character?.name ?? (u.isGM ? null
-    : game.actors.find((a) => a.type === "character" && !a.getFlag?.("world", "tutorialCopy") && a.testUserPermission(u, "OWNER"))?.name ?? null);
+    : game.actors.find((a) => a.type === "character" && !a.getFlag?.("world", "tutorialCopy") && !a.getFlag?.("world", "fallen") && a.testUserPermission(u, "OWNER"))?.name ?? null);
   const ss = globalThis.MalusSoundscape?.state?.();
   return {
     foundry: game.version,
@@ -52,7 +52,7 @@ export async function healthBlock() {
     paused: game.paused,
     audioLocked: !!game.audio?.locked,
     users: game.users.filter((u) => u.name !== "Claude").map((u) => ({ name: u.name, gm: u.isGM, active: u.active, pc: pcOf(u) })),
-    pcsNoPlayer: game.actors.filter((a) => a.type === "character" && !a.getFlag?.("world", "tutorialCopy") && !owners(a).length).map((a) => a.name),
+    pcsNoPlayer: game.actors.filter((a) => a.type === "character" && !a.getFlag?.("world", "tutorialCopy") && !a.getFlag?.("world", "fallen") && !owners(a).length).map((a) => a.name),
     lastClip: globalThis.MalusNarrator?.lastPlayed ?? null,
     sounds: (() => { try { return globalThis.MalusVoice?.sounds?.() ?? null; } catch { return null; } })(),   // each login's sound (chat-story.js)
     soundscape: ss ? { failure: ss.failure, playing: ss.layer2?.playing ? ss.layer2.title : null, tags: ss.tags ?? null } : null,

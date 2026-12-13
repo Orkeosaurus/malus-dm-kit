@@ -222,7 +222,7 @@ def parse(line, registry=None, mode=None):
     form = word.lower().rstrip(":")
     if form in SHORT:
         return SHORT[form](rest.strip())
-    return _err(f'"{word}" is not a Do line: the forms are condition, hide, show, door, light, sheet, xp, round, ping, options, and a '
+    return _err(f'"{word}" is not a Do line: the forms are condition, hide, show, door, light, sheet, xp, round, ping, options, mutate, fall, and a '
                 'macro action ("DM Helper accounts {...}")')
 
 
@@ -451,8 +451,42 @@ def _options(rest):
     return {"form": "options", "args": {"actor": name, "deadly": deadly}}
 
 
+def _mutate(rest):
+    """Fallen to Chaos (#82): "mutate <PC>[, other][, body | mind][, choice <item name>]" gives that PC's player the mutation
+    card (Core p. 183). other: not from the Corruption test, so no Corruption points come off; body or mind: the DM names
+    the kind for a species the book's split does not list; choice: the Mutation or Creature Trait the DM names when the
+    table gave the GM's choice. The roll and the choice on the card are the player's alone (malus-narrator/fallen.js)."""
+    parts = [clean_name(p) for p in rest.split(",")]
+    name, args = (parts[0] if parts else ""), {"other": False, "kind": None, "choice": None}
+    bad = 'write it as "mutate <PC>" (", other" for a cause that is not the Corruption test; ", body" or ", mind" to ' \
+          'name the kind; ", choice <name>" to name the GM\'s choice)'
+    if not name:
+        return _err(bad)
+    for p in parts[1:]:
+        w = p.lower()
+        if w == "other":
+            args["other"] = True
+        elif w in ("body", "mind", "physical", "mental"):
+            args["kind"] = "body" if w in ("body", "physical") else "mind"
+        elif w.startswith("choice ") and p[7:].strip():
+            args["choice"] = p[7:].strip()
+        else:
+            return _err(bad)
+    return {"form": "mutate", "args": {"actor": name, **args}}
+
+
+def _fall(rest):
+    """Fallen to Chaos (#82): "fall <PC>" is the handover, written in the reply after the player's last moment. Code
+    refuses it unless that PC's own player took the mutation that breaks a limit (Core p. 183)."""
+    name = clean_name(rest)
+    if not name or "," in name:
+        return _err('write it as "fall <PC>": one PC, and only after its player took the mutation that breaks the limit and '
+                    'told the last moment')
+    return {"form": "fall", "args": {"actor": name}}
+
+
 SHORT = {"condition": _condition, "hide": _token("hide"), "show": _token("show"), "door": _door, "light": _light,
-         "sheet": _sheet, "xp": _xp, "round": _round, "ping": _ping, "options": _options}
+         "sheet": _sheet, "xp": _xp, "round": _round, "ping": _ping, "options": _options, "mutate": _mutate, "fall": _fall}
 
 
 # ---------- what came back ----------

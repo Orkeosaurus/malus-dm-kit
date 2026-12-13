@@ -161,6 +161,20 @@ class TestParseShort(unittest.TestCase):
         self.assertIn("error", self.p("options"))
         self.assertIn("deadly", self.p("options Miri, Gundrik")["error"], "one PC a line")
 
+    def test_mutate_and_fall(self):
+        # fallen to Chaos (#82): the card's line and the handover's
+        none = {"other": False, "kind": None, "choice": None}
+        self.assertEqual(self.p("mutate Miri"), {"form": "mutate", "args": {"actor": "Miri", **none}})
+        self.assertEqual(self.p("mutate **Miri Starling**, other"), {"form": "mutate", "args": {"actor": "Miri Starling", **none, "other": True}})
+        self.assertEqual(self.p("mutate Miri, Body")["args"]["kind"], "body")
+        self.assertEqual(self.p("mutate Miri, other, mental")["args"], {"actor": "Miri", "other": True, "kind": "mind", "choice": None})
+        self.assertEqual(self.p("mutate Miri, choice Tentacles")["args"]["choice"], "Tentacles")
+        self.assertIn("error", self.p("mutate"))
+        self.assertIn("choice <name>", self.p("mutate Miri, quickly")["error"])
+        self.assertEqual(self.p("fall Miri Starling"), {"form": "fall", "args": {"actor": "Miri Starling"}})
+        self.assertIn("error", self.p("fall"))
+        self.assertIn("one PC", self.p("fall Miri, Gundrik")["error"])
+
     def test_xp(self):
         self.assertEqual(self.p("xp Gundrik, +100, the session, a good one")["args"],
                          {"actor": "Gundrik", "amount": 100, "reason": "the session, a good one"})

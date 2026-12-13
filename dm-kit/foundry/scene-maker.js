@@ -1445,7 +1445,7 @@ async function keepStart(scene, why) {
 async function keepQuiet(scene, why) {   // a failed save never stops open, make, build, journey or town
   try { if (scene) await keepStart(scene, why); } catch (e) { console.warn("Scene Maker | start not kept", e); }
 }
-const isPlayerToken = t => { const x = game.actors.get(t.actorId); return !!x && (x.type === "character" || x.hasPlayerOwner); };
+const isPlayerToken = t => { const x = game.actors.get(t.actorId); return !!x && !x.getFlag?.("world", "fallen") && (x.type === "character" || x.hasPlayerOwner); };
 function builderOf(scene) {
   const b = scene.getFlag("world", "builder");
   if (b?.macro) return { macro: b.macro, rebuilds: b.rebuilds ?? "everything that macro makes" };

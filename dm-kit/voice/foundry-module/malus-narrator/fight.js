@@ -508,7 +508,7 @@ export async function afterCrits(actor, crits, now, ms = 2000) {
 }
 // Rule Zero covers every player character, one whose player has no login yet included: code never rolls its
 // defence, attacks with it, or marks it dead. NPCs and hirelings are "npc" or "creature" actors.
-const isPCActor = (a) => !!a && a.type === "character";
+const isPCActor = (a) => !!a && a.type === "character" && !a.getFlag?.("world", "fallen");   // a fallen PC's kept sheet is nobody's (#82)
 const isAttack = (t) => !!t?.item && (t.item.type === "weapon" || (t.item.type === "trait" && !!t.item.system?.rollable?.damage));
 const isRanged = (item) => !!item && (item.system?.isRanged === true || item.isRanged === true || item.system?.attackType === "ranged");
 const sceneOf = (speaker) => G().scenes.get(speaker?.scene) ?? null;
