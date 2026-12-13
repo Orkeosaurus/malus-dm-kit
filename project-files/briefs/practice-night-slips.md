@@ -3,7 +3,7 @@
 Design thread "Stop the DM moving PCs unasked" (Fable, 2026-12-11). One build on Opus in the cloud, then the PC
 step. Issue: #105. Generic for any campaign.
 
-**Status: READY TO BUILD. Not built.** Dustin answered "recc" to all seven questions (2026-12-11, 3:49 AM ET):
+**Status: BUILT, LIVE, PASSED 2026-12-12 (main 0a99773, 15751f4, fbe4c43, 49824df).** Dustin answered "recc" to all seven questions (2026-12-11, 3:49 AM ET):
 every decision below is his recommended answer. Each is marked with its question's number. Don't re-ask.
 **QUEUED (question 7):** one build, right after the held-hit fix #103 and ahead of practice players #100 Build 2.
 The queue's own file (`project-memory/build-queue.md`) is the order.
