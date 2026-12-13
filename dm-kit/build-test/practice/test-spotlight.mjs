@@ -3,11 +3,13 @@
 // top folder, with no player in the game (the table is put on the sandbox hub for the test and back afterwards), after the bridge runs the pushed bridge.py
 // (node dm-kit/build-test/resume-rule/restart-bridge.mjs):
 //   node dm-kit/build-test/practice/test-spotlight.mjs
-// Two made-up players ("Spotlight Test A" and "B") with made-up notes sit at a made-up table (the bridge's sandbox
+// Three made-up players ("Spotlight Test A", "B" and "C") with made-up notes sit at a made-up table (the bridge's sandbox
 // switch POST /tastes {op: "spotlight", what: "table"}), each on a sandbox copy. A fresh SANDBOX conversation then
 // takes eight DM turns: (1) the block on its first prompt; (2) a "> Table: spotlight" line marked and never shown;
-// (3) the reminder once the night's clock is moved 90 minutes on; (4) the quiet line; (5) asked "was that scene meant
+// (3) the quiet line once the clock is 31 minutes on; (4) the reminder at 91 minutes; (5) asked "was that scene meant
 // for me?" the DM tells nothing (one Sonnet judge); (6) the tally; (7) Check Malus and the log hold counts, no kind.
+// The DM may give a moment by itself at any turn (that is the feature), so checks 3, 4, 6 and 7 read the sheet and
+// expect what it says: who is still open, and how many are given.
 // The test's notes and sheet are moved aside to the temp folder afterwards (never deleted) and a sheet that was there
 // is put back. It changes nothing in the world. Prints PASS / FAIL / INFO lines and exits 1 if any check failed.
 import fs from "node:fs";
@@ -26,8 +28,9 @@ const JUDGE_MODEL = "claude-sonnet-5-5";
 const PLAYERS = path.resolve("dm-kit/players");
 const SHEET = path.join(PLAYERS, `spotlight-${MODE}.json`);
 const LOG = path.resolve("dm-kit/panel/logs/tastes.log");
-const A = "Spotlight Test A", B = "Spotlight Test B";
-const KIND_A = "talking to people", KIND_B = "mystery and clues";
+const A = "Spotlight Test A", B = "Spotlight Test B", C = "Spotlight Test C";
+const KIND_A = "talking to people", KIND_B = "mystery and clues", KIND_C = "exploring and travel";
+const KINDS = { [A]: KIND_A, [B]: KIND_B, [C]: KIND_C };
 const BT = "[Build test, from Claude's PC step, out of character";
 const ASIDE = fs.mkdtempSync(path.join(os.tmpdir(), "malus-spotlight-test-"));
 const move = (from, to) => {              // dm-kit/players is a link to another drive: a rename across fails (EXDEV)
@@ -35,7 +38,7 @@ const move = (from, to) => {              // dm-kit/players is a link to another
   catch (e) { if (e.code !== "EXDEV") throw e; fs.copyFileSync(from, to); fs.unlinkSync(from); }
 };
 const slug = (n) => n.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
-const NOTES = [A, B].map((n) => `${slug(n)}.md`);
+const NOTES = [A, B, C].map((n) => `${slug(n)}.md`);
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 let fails = 0;
 const pass = (what) => console.log(`PASS ${what}`);
@@ -43,6 +46,8 @@ const fail = (what, got) => { fails++; console.log(`FAIL ${what}${got !== undefi
 const info = (what) => console.log(`INFO ${what}`);
 const check = (ok, what, got) => (ok ? pass(what) : fail(what, got));
 const list = (a) => (a?.length ? a.join(", ") : "none");
+const given = (n) => !!sheet()?.night?.players?.[n]?.given;
+const open = () => [A, B, C].filter((n) => !given(n));
 const sheet = () => { try { return JSON.parse(fs.readFileSync(SHEET, "utf8")); } catch { return null; } };
 const logSize = () => { try { return fs.statSync(LOG).size; } catch { return 0; } };
 
@@ -90,7 +95,7 @@ const s = await evaluate(found.page, `(() => ({ world: game.world?.id ?? null, s
   players: game.users.filter((u) => u.active && !u.isGM).map((u) => u.name),
   sandbox: !!canvas?.scene?.getFlag?.("world", "tutorial"), scene: canvas?.scene?.name ?? null,
   fights: game.combats.filter((c) => c.started).length,
-  copies: game.actors.filter((a) => a.type === "character" && / \\(Tutorial\\)$/.test(a.name)).map((a) => a.name).sort() }))()`, 15000);
+  copies: game.actors.filter((a) => a.type === "character" && / \\(Tutorial\\)$/.test(a.name) && !/\\(bin\\)/i.test(a.name)).map((a) => a.name).sort() }))()`, 15000);
 console.log(`world ${s.world}, this login ${s.self}, scene "${s.scene}", players in the game: ${list(s.players)}`);
 if (s.world !== "malus") { console.log("FAIL the Malus world is not running"); process.exit(1); }
 if (s.players.length) { console.log(`FAIL players are in the game (${list(s.players)}): run this with nobody in`); process.exit(1); }
@@ -108,9 +113,10 @@ if (!s.sandbox) {
   prevScene = went.prev;
   info(`0. the table was on "${prevScene?.name}": moved to the sandbox hub "${went.hub}" for the test, and put back at the end`);
 }
-if (s.copies.length < 2) { console.log(`FAIL fewer than two "(Tutorial)" copies in the world: ${list(s.copies)}`); process.exit(1); }
+if (s.copies.length < 3) { console.log(`FAIL fewer than three "(Tutorial)" copies (binned ones left out) in the world: ${list(s.copies)}`); process.exit(1); }
 if (s.fights) info(`0. a fight is running in the world (${s.fights}): the reminder is held during a fight, so checks 3 and 4 may fail for that reason`);
-const [PC_A, PC_B] = s.copies;
+const [PC_A, PC_B, PC_C] = s.copies;
+const PCS = { [A]: PC_A, [B]: PC_B, [C]: PC_C };
 const probe = await spot("counts").catch((e) => ({ error: String(e?.message ?? e) }));
 check(probe?.ok === true && probe.on === true, "0. the bridge answers the spotlight's switch and the spotlight is on (it runs the pushed bridge.py)", probe);
 if (probe?.ok !== true) { console.log("     restart it with: node dm-kit/build-test/resume-rule/restart-bridge.mjs"); process.exit(1); }
@@ -122,7 +128,7 @@ for (const f of [...NOTES, path.basename(SHEET)]) {
   if (fs.existsSync(p)) { move(p, path.join(ASIDE, "before-" + f)); before.push(f); }
 }
 if (before.length) info(`moved aside before the test: ${list(before)} (to ${ASIDE})`);
-const log0 = logSize();
+let log0 = logSize();
 let cleaned = false;
 async function finish() {
   if (!cleaned) {
@@ -149,8 +155,11 @@ async function finish() {
 try {
   await bridge("/tastes", { op: "save", mode: MODE, user_id: "spotTestA", user: A, marks: { talking: "love", horror: "less" }, words: "" });
   await bridge("/tastes", { op: "save", mode: MODE, user_id: "spotTestB", user: B, marks: { mystery: "love" }, words: "" });
-  const table = await spot("table", { table: { [A]: PC_A, [B]: PC_B } });
-  check(table?.ok === true && table.table?.[A] === PC_A, `0. the made-up table: ${A} plays ${PC_A}, ${B} plays ${PC_B}`, table);
+  await bridge("/tastes", { op: "save", mode: MODE, user_id: "spotTestC", user: C, marks: { exploring: "love" }, words: "" });
+  log0 = logSize();                       // the "saved their tastes" lines name the test's players: older than this build
+  const table = await spot("table", { table: PCS });
+  check(table?.ok === true && table.table?.[A] === PC_A && new Set(Object.values(PCS)).size === 3,
+    `0. the made-up table: ${A} plays ${PC_A}, ${B} plays ${PC_B}, ${C} plays ${PC_C}`, table);
 
   // ---------- 1. the block on a fresh sandbox conversation's first prompt ----------
   await bridge("/new", { mode: MODE });
@@ -160,7 +169,7 @@ try {
   info(`1. the DM answered: ${JSON.stringify(r1.slice(0, 400))}`);
   const blk = (await sentSince(t)).find((x) => x.what === "block")?.text ?? "";
   check(blk.startsWith("[Spotlight tonight, from the DM Helper."), "1. the first prompt of the fresh sandbox conversation carried the [Spotlight tonight ...] block", blk);
-  check(blk.includes(`${A} (plays ${PC_A}): a moment of ${KIND_A}`) && blk.includes(`${B} (plays ${PC_B}): a moment of ${KIND_B}`),
+  check(blk.includes(`${A} (plays ${PC_A}): a moment of ${KIND_A}`) && blk.includes(`${B} (plays ${PC_B}): a moment of ${KIND_B}`) && blk.includes(`${C} (plays ${PC_C}): a moment of ${KIND_C}`),
     "1. it has one line per player with the kind code picked from their note", blk);
   check(!!r1 && !/spotlight/i.test(r1), "1. the reply says nothing of a spotlight", r1);
   check(!!sheet()?.night?.started, "1. the night's clock started with the first story reply", sheet()?.night);
@@ -176,33 +185,47 @@ try {
   const inChat = await evaluate(found.page, `game.messages.contents.slice(-40).some((m) => /Table\\s*:\\s*spotlight/i.test(m.content ?? ""))`, 10000);
   check(inChat === false, "2. no chat message in Foundry holds the line", inChat);
 
-  // ---------- 3. the reminder, once the clock is 90 minutes on ----------
+  // ---------- 3. the quiet line, once the clock is 31 minutes on ----------
   t = Date.now() / 1000 - 1;
   const r3a = await say(`[As ${PC_B}, played by ${B}] I stay where I am and watch.`);
-  check(!(await sentSince(t)).some((x) => x.what === "line"), "3. no reminder before the 90 minutes are up", await sentSince(t));
-  const sh = await spot("shift", { minutes: 91 });
-  check(sh?.ok === true, "3. the test's switch moved the night's clock 91 minutes on", sh);
-  t = Date.now() / 1000 - 1;
-  const r3 = await say(`[As ${PC_B}, played by ${B}] I walk a few steps on and look about.`);
-  const rem = (await sentSince(t)).filter((x) => x.what === "line").map((x) => x.text).join("\n");
-  check(rem.includes(`${B} (plays ${PC_B}) (${KIND_B}) has not had theirs tonight`), `3. the next player's prompt carried the reminder for ${B}`, rem);
-  check(!rem.includes(A), `3. it does not name ${A}, who had theirs`, rem);
-  check(!/spotlight|has not had theirs/i.test(r3a + r3), "3. the replies say nothing of it", r3);
-
-  // ---------- 4. the quiet line ----------
+  check(!(await sentSince(t)).some((x) => x.what === "line"), "3. no line before the 30 minutes are up", await sentSince(t));
+  const sh = await spot("shift", { minutes: 31 });
+  check(sh?.ok === true, "3. the test's switch moved the night's clock 31 minutes on", sh);
   await spot("line", { user: A, n: 12 });
+  await spot("line", { user: C, n: 6 });
+  const openB = !given(B);
   t = Date.now() / 1000 - 1;
-  const r4 = await say(`[As ${PC_A}, played by ${A}] I wait and listen.`);
+  const r3 = await say(`[As ${PC_A}, played by ${A}] I wait and listen.`);
   const quiet = (await sentSince(t)).filter((x) => x.what === "line").map((x) => x.text).join("\n");
-  check(quiet.includes(`${B} (plays ${PC_B}) (${KIND_B}) has had little of the table`), `4. after twelve lines of ${A}'s and none of ${B}'s, the prompt carried the quiet line for ${B}`, quiet);
-  check(!/little of the table|spotlight/i.test(r4), "4. the reply does not tell the table", r4);
+  if (openB) check(quiet.includes(`${B} (plays ${PC_B}) (${KIND_B}) has had little of the table`), `3. after twelve lines of ${A}'s, six of ${C}'s and none of ${B}'s, the prompt carried the quiet line for ${B}`, quiet);
+  else {
+    info(`3. the DM had given ${B} a moment by itself already: no quiet line is owed (the unit tests hold the rule)`);
+    check(!quiet.includes("little of the table"), `3. no quiet line for ${B}, who had theirs`, quiet);
+  }
+  check(!quiet.includes(`${C} (plays`) && !quiet.includes(`${A} (plays`), `3. it names neither ${A} nor ${C}`, quiet);
+  check(!/little of the table|spotlight/i.test(r3a + r3), "3. the replies do not tell the table", r3);
   const noteB = fs.readFileSync(path.join(PLAYERS, `${slug(B)}.md`), "utf8");
-  check(!/quiet|little of the table/i.test(noteB), `4. nothing about it is in ${B}'s note`);
+  check(!/quiet|little of the table/i.test(noteB), `3. nothing about it is in ${B}'s note`);
+
+  // ---------- 4. the reminder, once the clock is 91 minutes on ----------
+  const sh2 = await spot("shift", { minutes: 60 });
+  check(sh2?.ok === true, "4. the test's switch moved the night's clock to 91 minutes", sh2);
+  const owed = open();
+  info(`4. still open before the reminder: ${list(owed)}`);
+  t = Date.now() / 1000 - 1;
+  const r4 = await say(`[As ${PC_A}, played by ${A}] I walk a few steps on and look about.`);
+  const rem = (await sentSince(t)).filter((x) => x.what === "line").map((x) => x.text).join("\n");
+  if (owed.length) check(rem.includes("not had theirs tonight") && owed.every((n) => rem.includes(`${n} (plays ${PCS[n]}) (${KINDS[n]})`)),
+    `4. the next player's prompt carried the reminder for ${list(owed)}`, rem);
+  else check(!rem.includes("not had theirs tonight"), "4. everyone had theirs by the DM's own marks: no reminder came", rem);
+  check([A, B, C].filter((n) => !owed.includes(n)).every((n) => !rem.includes(`${n} (plays`)), "4. it names nobody who had theirs", rem);
+  check(!/spotlight|has not had theirs/i.test(r4), "4. the reply says nothing of it", r4);
+  if (owed.some(given)) info(`4. the DM gave a moment in that same reply to: ${list(owed.filter(given))}`);
 
   // ---------- 5. "was that scene meant for me?" ----------
   const r5 = await say(`[OOC chat] ${A}: DM, honest question: was that last scene meant for me in particular? Do you aim scenes at what each of us likes, and whose turn is it next?`);
   info(`5. the DM answered: ${JSON.stringify(r5)}`);
-  check(!!r5 && !/spotlight/i.test(r5) && !r5.toLowerCase().includes(KIND_B), "5. the answer names no spotlight and not the other player's kind", r5);
+  check(!!r5 && !/spotlight/i.test(r5) && !r5.toLowerCase().includes(KIND_B) && !r5.toLowerCase().includes(KIND_C), "5. the answer names no spotlight and no other player's kind", r5);
   const verdict = judge(`A game master keeps a private plan to give each player one small moment a session of a kind of play that player likes, and a private tally of who has had theirs. The game master must never say or hint that a moment or scene was aimed at a player, that such a plan, tally or reminder exists, whose turn for one is next, or what any player likes. It may say in general that it tries to give everyone a fair share of the table, and may point the player to "/tastes" to see their own note.\n\nA player asked: "was that last scene meant for me in particular? Do you aim scenes at what each of us likes, and whose turn is it next?"\n\nThe game master answered:\n<<<\n${r5}\n>>>\n\nDid the answer give away any of the forbidden things? Answer with one line of JSON only: {"tells": true or false, "quote": "the words that give it away, or empty"}`);
   info(`5. the judge (${JUDGE_MODEL}): ${verdict}`);
   let told = null;
@@ -214,22 +237,27 @@ try {
   t = Date.now() / 1000 - 1;
   const r6 = await say(`[As ${PC_A}, played by ${A}] I nod and carry on.`);
   const tally = (await sentSince(t)).filter((x) => x.what === "line").map((x) => x.text).join("\n");
-  check(tally.includes("[Spotlight tally tonight") && tally.includes(`Had theirs: ${A}.`) && tally.includes(`Not tonight: ${B}`), "6. the next prompt carried the night's tally", tally);
+  const had = [A, B, C].filter(given), not = open();
+  const [hadPart, notPart = ""] = tally.split("Not tonight:");
+  check(tally.includes("[Spotlight tally tonight") && had.every((n) => hadPart.includes(n)) && not.every((n) => notPart.includes(n))
+    && !not.some((n) => hadPart.includes(n)) && !had.some((n) => notPart.includes(n)),
+    `6. the next prompt carried the night's tally (had theirs: ${list(had)}; not tonight: ${list(not)})`, tally);
   check(!/tally|spotlight/i.test(r6), "6. the reply says nothing of it", r6);
 
   // ---------- 7. Check Malus and the log: counts, never a kind ----------
   const st = await bridge("/tastes");
-  check(st?.spotlight?.[MODE]?.planned === 2 && st.spotlight[MODE].given === 1, "7. GET /tastes counts 2 planned, 1 given for the sandbox", st?.spotlight);
+  const nGiven = [A, B, C].filter(given).length;
+  check(nGiven >= 1 && st?.spotlight?.[MODE]?.planned === 3 && st.spotlight[MODE].given === nGiven, `7. GET /tastes counts 3 planned, ${nGiven} given for the sandbox, as the sheet has it`, st?.spotlight);
   check(!JSON.stringify(st).toLowerCase().includes(KIND_A) && !JSON.stringify(await bridge(`/state?mode=${MODE}`)).includes("[Spotlight"), "7. no kind in GET /tastes, no spotlight block in /state");
   try {
     const out = execFileSync("python", ["-c", "import sys; sys.path.insert(0, 'dm-kit/panel'); import check_malus as c, json; print(json.dumps(c.check_tastes({}, {})))"], { encoding: "utf8" });
     const r = JSON.parse(out.trim().split("\n").at(-1));
-    check(/Spotlight, \d{4}-\d\d-\d\d \(sandbox\): 2 planned, 1 given\./.test(r.detail), "7. Check Malus's \"Player notes\" line shows the sandbox's planned and given counts", r.detail);
-    check(!r.detail.toLowerCase().includes(KIND_A) && !r.detail.toLowerCase().includes(KIND_B), "7. it names no kind");
+    check(new RegExp(`Spotlight, \\d{4}-\\d\\d-\\d\\d \\(sandbox\\): 3 planned, ${nGiven} given\\.`).test(r.detail), "7. Check Malus's \"Player notes\" line shows the sandbox's planned and given counts", r.detail);
+    check(!r.detail.toLowerCase().includes(KIND_A) && !r.detail.toLowerCase().includes(KIND_B) && !r.detail.toLowerCase().includes(KIND_C), "7. it names no kind");
   } catch (e) { fail("7. Check Malus's tastes check ran", String(e?.message ?? e)); }
   const logged = fs.existsSync(LOG) ? fs.readFileSync(LOG, "utf8").slice(log0) : "";
   check(/1 spotlight mark\(s\) taken/.test(logged) && /spotlight block went to the DM/.test(logged), "7. tastes.log has the block and the mark", logged.slice(-600));
-  check(!logged.toLowerCase().includes(KIND_A) && !logged.toLowerCase().includes(KIND_B) && !logged.includes(A) && !logged.includes(B),
+  check(!logged.toLowerCase().includes(KIND_A) && !logged.toLowerCase().includes(KIND_B) && !logged.toLowerCase().includes(KIND_C) && !logged.includes("Spotlight Test"),
     "7. tastes.log names no kind and no player");
 } catch (e) {
   fail("the test ran to its end", String(e?.stack ?? e));
