@@ -1598,7 +1598,9 @@ async function pollDM() {
 function noteAdvantage(actor) {
   if (!actor?.uuid) return;
   const v = advOf(actor), was = advSeen.get(actor.uuid);
-  if (was !== undefined && v > was) gained.add(actor.uuid);
+  // a fighter not seen before held none (a fight starts at 0): the DM's "> Do: advantage ..., +1" as a fighter's first
+  // change this fight is a gain too, and is not taken back at the Round's end (#86)
+  if (v > (was ?? 0)) gained.add(actor.uuid);
   advSeen.set(actor.uuid, v);
 }
 async function onCombatUpdate(c, changed) {

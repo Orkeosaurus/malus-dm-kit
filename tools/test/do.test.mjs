@@ -378,3 +378,40 @@ test("canvasPing: Foundry's own canvas.ping, only when this window is on the pla
     assert.match(await D.canvasPing(scene, { x: 1, y: 2 }), /no map drawn/);
   } finally { delete globalThis.canvas; delete globalThis.CONFIG; }
 });
+
+// ---------- Advantage by a line (issue #86, brief project-files/briefs/advantage-tokens.md) ----------
+test("advantage: +1, -1 and a number through the system's setAdvantage; the answer is the fact; refused outside a fight", async () => {
+  const w = world();
+  const hold = (a, max = 10) => {
+    a.system.status.advantage = { value: 0, max };
+    a.calls = [];
+    a.setAdvantage = async function (v) { this.calls.push(v); this.system.status.advantage.value = Math.min(v, max); };   // the system holds the cap
+  };
+  hold(w.bandit2); hold(w.miri);
+  const fight = { started: true, scene: { id: "S1" }, combatants: [{ tokenId: "t2" }, { tokenId: "t9" }] };
+  w.env.combats = [];
+  assert.match(await run(w, "advantage", { token: "Bandit 2", by: 1 }), /^refused: Advantage is only held in a fight/);
+  w.env.combats = [{ started: true, scene: { id: "S1" }, combatants: [], flags: { "malus-narrator": { counter: { by: "code" } } } }];
+  assert.match(await run(w, "advantage", { token: "Bandit 2", by: 1 }), /^refused: Advantage is only held in a fight/, "the round counter is no fight");
+  w.env.combats = [{ started: true, scene: { id: "S2" }, combatants: [{ tokenId: "t2" }] }];
+  assert.match(await run(w, "advantage", { token: "Bandit 2", by: 1 }), /^refused/, "a fight on another map");
+  w.env.combats = [fight];
+  assert.match(await run(w, "advantage", { token: "Innkeeper", by: 1 }), /^refused: Innkeeper is not in the fight/);
+  assert.equal(await run(w, "advantage", { token: "Bandit 2", by: 1 }), "ok: Bandit 2 has 1");
+  assert.equal(await run(w, "advantage", { token: "bandit 2", by: 1 }), "ok: Bandit 2 has 2");
+  assert.equal(await run(w, "advantage", { token: "Bandit 2", by: -1 }), "ok: Bandit 2 has 1");
+  assert.equal(await run(w, "advantage", { token: "Bandit 2", by: -5 }), "ok: Bandit 2 has 0", "never below 0");
+  assert.equal(await run(w, "advantage", { token: "Bandit 2", value: 4 }), "ok: Bandit 2 has 4");
+  assert.equal(await run(w, "advantage", { token: "Bandit 2", by: 9 }), "ok: Bandit 2 has 10", "the cap is the system's");
+  assert.deepEqual(w.bandit2.calls, [1, 2, 1, 0, 4, 10]);
+  assert.equal(await run(w, "advantage", { token: "Bandit 2", value: 10 }), "ok: Bandit 2 has 10");
+  assert.equal(w.bandit2.calls.length, 6, "nothing is written when nothing changes");
+  // a PC's token too: a point a rule gives a PC (an Assess) is a rule's result
+  assert.equal(await run(w, "advantage", { token: "Miri Starling (Tutorial)", by: 1 }), "ok: Miri Starling (Tutorial) has 1");
+  assert.match(await run(w, "advantage", { token: "Nobody", by: 1 }), /^failed: no token "Nobody"/);
+  // the other space: a campaign line never touches a sandbox scene
+  w.env.mode = "campaign";
+  assert.match(await run(w, "advantage", { token: "Bandit 2", by: 1 }), /^failed: the players are on/);
+  const none = world(); none.env.scene = null;
+  assert.match(await run(none, "advantage", { token: "Bandit 2", by: 1 }), /^failed: no map is up/);
+});

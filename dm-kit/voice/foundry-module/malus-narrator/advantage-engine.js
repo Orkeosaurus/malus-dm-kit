@@ -42,39 +42,31 @@ export function growAt(ms) {
 }
 export const fadeAt = (ms) => { const t = Number(ms); return !Number.isFinite(t) || t >= GROW_MS ? 0 : t <= 0 ? 1 : 1 - t / GROW_MS; };
 
-// Does this update change Advantage? The change comes nested ({system: {status: {advantage: {value}}}}) or flat
-// ({"system.status.advantage.value": n}, {"system.status.advantage": {value}}), as Foundry and its callers write it.
-const FLAT = [
-  [ADV_PATH, null], ["system.status.advantage", "value"], ["system.status", "advantage.value"], ["system", "status.advantage.value"],
-];
-const dig = (o, path) => path.split(".").reduce((x, k) => (x && typeof x === "object" && k in x ? x[k] : undefined), o);
-const has = (o, path) => {
-  const keys = path.split(".");
-  let x = o;
-  for (const k of keys) { if (!x || typeof x !== "object" || !(k in x)) return false; x = x[k]; }
-  return true;
-};
-export function touchesAdvantage(change) {
-  if (!change || typeof change !== "object") return false;
-  if (has(change, ADV_PATH)) return true;
-  return FLAT.some(([key, rest]) => key in change && (rest === null || has(change[key], rest)));
+// Does this update change Advantage? The change comes nested ({system: {status: {advantage: {value}}}}), flat
+// ({"system.status.advantage.value": n}) or mixed ({"system.status.advantage": {value}}), as Foundry and its callers
+// write it: every way of splitting the path over the object's keys is followed.
+function find(o, path) {
+  if (!o || typeof o !== "object") return [];
+  const out = [];
+  for (const k of Object.keys(o)) {
+    if (k === path) out.push({ at: o, key: k });
+    else if (path.startsWith(k + ".")) out.push(...find(o[k], path.slice(k.length + 1)));
+  }
+  return out;
 }
+export const touchesAdvantage = (change) => find(change, ADV_PATH).length > 0;
 // the number an update would write, or undefined
-export function advantageIn(change) {
-  if (!change || typeof change !== "object") return undefined;
-  if (has(change, ADV_PATH)) return dig(change, ADV_PATH);
-  for (const [key, rest] of FLAT) if (key in change && (rest === null || has(change[key], rest))) return rest === null ? change[key] : dig(change[key], rest);
-  return undefined;
-}
-
-// take a path out of an object, and every parent it leaves empty
-function cut(o, keys) {
+export function advantageIn(change) { const f = find(change, ADV_PATH)[0]; return f ? f.at[f.key] : undefined; }
+// take the path out of an object, and every parent it leaves empty
+function cut(o, path) {
   if (!o || typeof o !== "object") return;
-  const [k, ...rest] = keys;
-  if (!(k in o)) return;
-  if (!rest.length) { delete o[k]; return; }
-  cut(o[k], rest);
-  if (o[k] && typeof o[k] === "object" && !Object.keys(o[k]).length) delete o[k];
+  for (const k of Object.keys(o)) {
+    if (k === path) delete o[k];
+    else if (path.startsWith(k + ".")) {
+      cut(o[k], path.slice(k.length + 1));
+      if (o[k] && typeof o[k] === "object" && !Object.keys(o[k]).length) delete o[k];
+    }
+  }
 }
 
 // A hand's edit in a player's window (decision 3). change: the update as preUpdateActor has it (changed in place);
@@ -84,12 +76,7 @@ function cut(o, keys) {
 export function handEdit(change, options, user) {
   if (!touchesAdvantage(change)) return { stopped: false, empty: false };
   if (user?.isGM || options?.[MARK]) return { stopped: false, empty: false };
-  cut(change, ADV_PATH.split("."));
-  for (const [key, rest] of FLAT) {
-    if (!(key in change)) continue;
-    if (rest === null) delete change[key];
-    else { cut(change[key], rest.split(".")); if (change[key] && typeof change[key] === "object" && !Object.keys(change[key]).length) delete change[key]; }
-  }
+  cut(change, ADV_PATH);
   if (options && typeof options === "object") delete options.deltaAdv;   // the system's floating "+N" for a change not made
   const left = Object.keys(change).filter((k) => k !== "_id" && k !== "_stats");
   return { stopped: true, empty: !left.length };

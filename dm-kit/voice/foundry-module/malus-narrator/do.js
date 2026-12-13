@@ -32,12 +32,17 @@
 //                                                MalusFallen.line); the roll and the choice are the player's alone
 //   fall {actor}                                 the handover of a PC who fell (MalusFallen.fall): refused unless its own
 //                                                player took the mutation that breaks a limit and the sheet still does
+//   advantage {token, by | value}                a fighter's Advantage, by the system's own setAdvantage (issue #86): +N or
+//                                                -N changes it, a number sets it; only in a fight on the players' map
+//                                                and only for a token in it; the answer is the fact "<name> has N"
 // Refused here, where Foundry must be asked (the bridge refuses the rest before a line comes): a player's token (and
 // its sandbox copy) is never hidden or shown by a line (a Condition a rule gives a PC is fine); a line touches only its own space (a
 // sandbox line the sandbox's scenes and copies, a campaign line never them); nothing while the players' map is in the
 // other space. No form moves a token, deletes anything or touches Wounds, a characteristic, a skill, an item or a
 // stat block. Campaign-neutral: no scene, actor or plot name in this file.
 import { sceneSpace, isSandboxActor } from "./space.js";
+import { isFight } from "./rounds-engine.js";
+import { advantageAfter } from "./advantage-engine.js";
 
 // ---------- pure parts (tools/test/do.test.mjs) ----------
 export const DOOR_STATES = { closed: 0, open: 1, locked: 2 };   // CONST.WALL_DOOR_STATES (the probe checks them)
@@ -180,7 +185,7 @@ export async function runLine(line, env) {
   if (scene && sceneSpace(scene) !== space) {
     return `failed: the players are on "${scene.name}", a ${sceneSpace(scene)} scene, and this line is the ${space}'s: nothing was changed`;
   }
-  if (["condition", "hide", "show", "door", "light", "npc", "move", "round", "ping", "engaged"].includes(form) && !scene) return "failed: no map is up for the players";
+  if (["condition", "hide", "show", "door", "light", "npc", "move", "round", "ping", "engaged", "advantage"].includes(form) && !scene) return "failed: no map is up for the players";
   const where = scene ? ` on "${scene.name}"` : "";
   const tokens = () => [...(scene?.tokens ?? [])];
   const tokenNamed = (name, npcOnly) => {
@@ -336,6 +341,23 @@ export async function runLine(line, env) {
     const rounds = env.rounds === undefined ? globalThis.MalusRounds : env.rounds;
     if (!rounds?.line) return "failed: the round counter is not loaded in the table's window (press F5 there)";
     return String((await rounds.line({ op: a.op, why: a.why ?? null, n: a.n ?? null, tokenId, sceneId: scene.id })) ?? "failed: no answer");
+  }
+
+  if (form === "advantage") {                               // a PC's token too: a point a rule gives a PC is a rule's result
+    const f = tokenNamed(a.token, false);
+    if (f.error) return `failed: ${f.error}`;
+    const combats = [...((env.combats === undefined ? globalThis.game?.combats : env.combats) ?? [])];
+    const fight = combats.find((c) => isFight(c) && (c.scene?.id ?? c.sceneId ?? scene.id) === scene.id);
+    if (!fight) return `refused: Advantage is only held in a fight, and none is running${where}`;
+    if (![...(fight.combatants ?? [])].some((cb) => (cb.tokenId ?? cb.token?.id) === f.hit.id)) return `refused: ${f.hit.name} is not in the fight${where} ("> Combat: add ${f.hit.name}" first)`;
+    const actor = f.hit.actor;
+    if (typeof actor?.setAdvantage !== "function") return `failed: "${f.hit.name}" has no actor to hold Advantage`;
+    const st = () => actor.system?.status?.advantage ?? {};
+    const before = Number(st().value ?? 0) || 0;
+    const want = advantageAfter(before, a, st().max);
+    if (want === null) return "failed: no number";
+    if (want !== before) await actor.setAdvantage(want);    // the system's own call: it carries a rule's mark (advantage.js)
+    return `ok: ${f.hit.name} has ${Number(st().value ?? want) || 0}`;
   }
 
   if (form === "options") {

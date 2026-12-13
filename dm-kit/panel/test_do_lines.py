@@ -174,6 +174,17 @@ class TestParseShort(unittest.TestCase):
         self.assertEqual(self.p("fall Miri Starling"), {"form": "fall", "args": {"actor": "Miri Starling"}})
         self.assertIn("error", self.p("fall"))
         self.assertIn("one PC", self.p("fall Miri, Gundrik")["error"])
+    def test_advantage(self):
+        # a fighter's Advantage (issue #86): +N and -N change it, a bare number sets it
+        self.assertEqual(self.p("advantage Bandit 2, +1"), {"form": "advantage", "args": {"token": "Bandit 2", "by": 1}})
+        self.assertEqual(self.p("advantage **Gundrik**, -1")["args"], {"token": "Gundrik", "by": -1})
+        self.assertEqual(self.p("advantage Gundrik, + 2")["args"], {"token": "Gundrik", "by": 2})
+        self.assertEqual(self.p("advantage the Orc, 0")["args"], {"token": "Orc", "value": 0})
+        self.assertEqual(self.p("advantage Orc, to 3")["args"], {"token": "Orc", "value": 3})
+        for bad in ("advantage", "advantage Orc", "advantage Orc, lots", "advantage Orc, +0", "advantage Orc, +11",
+                    "advantage Orc, 11", "advantage Orc, Bandit, +1", "advantage , +1"):
+            self.assertIn("error", self.p(bad), bad)
+        self.assertIn("advantage", self.p("advnatage Orc, +1")["error"], "the list of forms names it")
 
     def test_xp(self):
         self.assertEqual(self.p("xp Gundrik, +100, the session, a good one")["args"],

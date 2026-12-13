@@ -18,6 +18,9 @@ Engaged with whom afterwards.
 "> Do: round ..." is the round counter outside a fight (issue #75 Build 2, brief project-files/briefs/round-end.md):
 start <why>, add <token>, next [N], end; malus-narrator/rounds.js runs it.
 
+"> Do: advantage <token>, +1 | -1 | N" hands a fighter Advantage (issue #86, brief project-files/briefs/
+advantage-tokens.md): +N or -N changes it, a bare number sets it; do.js refuses it outside a fight.
+
 "> NPC: <who>, doing ...; next ...; when ..." and "> Move: <who> to <place>, ..." (issue #24) are cut and sent the same way, in
 the order written, as forms "npc" and "move" that npc.js runs; only their shape is checked here.
 
@@ -229,7 +232,7 @@ def parse(line, registry=None, mode=None):
     form = word.lower().rstrip(":")
     if form in SHORT:
         return SHORT[form](rest.strip())
-    return _err(f'"{word}" is not a Do line: the forms are condition, hide, show, door, light, sheet, xp, round, ping, options, mutate, fall, engaged, not engaged, and a '
+    return _err(f'"{word}" is not a Do line: the forms are condition, hide, show, door, light, sheet, xp, round, ping, options, advantage, mutate, fall, engaged, not engaged, and a '
                 'macro action ("DM Helper accounts {...}")')
 
 
@@ -515,8 +518,30 @@ def _engaged(rest, off=False):
     return {"form": "engaged", "args": {"a": names[0], "b": names[1] if len(names) == 2 else None, "off": off}}
 
 
+ADV_MAX = 10                         # the system's cap (the setting advantagemax; the system holds it)
+
+
+def _advantage(rest):
+    """A fighter's Advantage (issue #86): "advantage <token>, +1 | -1 | N". +N and -N change it, a number sets it."""
+    token, _, what = rest.rpartition(",")
+    m = re.match(r"^(?:to\s+|=\s*)?([+-]?)\s*(\d+)$", what.strip(), re.I)
+    name = clean_name(token)
+    if not name or not m:
+        return _err('write it as "advantage <token>, +1" (or "-1", or a number to set it, "0" to take it all)')
+    if "," in name:
+        return _err("one token per advantage line")
+    sign, n = m.group(1), int(m.group(2))
+    if sign:
+        if not 1 <= n <= ADV_MAX:
+            return _err(f"a change of 1 to {ADV_MAX}")
+        return {"form": "advantage", "args": {"token": name, "by": n if sign == "+" else -n}}
+    if n > ADV_MAX:
+        return _err(f"Advantage is 0 to {ADV_MAX}")
+    return {"form": "advantage", "args": {"token": name, "value": n}}
+
+
 SHORT = {"condition": _condition, "engaged": _engaged, "hide": _token("hide"), "show": _token("show"), "door": _door, "light": _light,
-         "sheet": _sheet, "xp": _xp, "round": _round, "ping": _ping, "options": _options, "mutate": _mutate, "fall": _fall}
+         "sheet": _sheet, "xp": _xp, "round": _round, "ping": _ping, "options": _options, "mutate": _mutate, "fall": _fall, "advantage": _advantage}
 
 
 # ---------- what came back ----------
