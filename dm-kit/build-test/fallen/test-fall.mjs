@@ -171,17 +171,20 @@ const hubAt = await inPage(toHub, null, 120000);
 check("0. the sandbox hub is the active scene", !hubAt.error && hubAt.space === "sandbox", hubAt);
 
 // the copy the test works on: a player's copy with Toughness Bonus of 1 or more; and its real PC
-const who = await inPage(() => {
+const who = await inPage(async () => {
   const L = window.__fc, P = globalThis.MalusFallen;
   const c = L.copies().find((x) => x.hasPlayerOwner && P.counts(x).tb >= 1 && P.counts(x).body === 0) ?? L.copies().find((x) => P.counts(x).tb >= 1);
   if (!c) return null;
   const real = game.actors.get(c.getFlag("world", "tutorialOf"));
   const tok = L.hub()?.tokens.find((t) => t.actorId === c.id) ?? null;
-  return { copy: L.look(c.id), real: real ? L.look(real.id) : null, token: tok ? { id: tok.id, x: tok.x, y: tok.y } : null };
+  // a run that stopped after the walk-out may have left the copy's token put away: it stands again before the checks
+  let stood = false;
+  if (tok?.getFlag("world", "malusState")?.gone && globalThis.MalusNPC?.bringBack) { await globalThis.MalusNPC.bringBack(tok, { by: "fall test" }); stood = true; }
+  return { copy: L.look(c.id), real: real ? L.look(real.id) : null, token: tok ? { id: tok.id, x: tok.x, y: tok.y } : null, stood };
 });
 if (!who?.copy || !who.real) { console.log("FAIL  no (Tutorial) copy with its real PC to test on"); process.exit(1); }
 const COPY = who.copy.name, ID = who.copy.id;
-info("the copy", `${COPY} (${who.copy.species || "no species"}; Toughness Bonus ${who.copy.tb}, Willpower Bonus ${who.copy.wpb}; owners ${who.copy.owners.join(", ") || "none"}; ${who.token ? "token on the hub" : "NO token on the hub"})`);
+info("the copy", `${COPY} (${who.copy.species || "no species"}; Toughness Bonus ${who.copy.tb}, Willpower Bonus ${who.copy.wpb}; owners ${who.copy.owners.join(", ") || "none"}; ${who.token ? "token on the hub" : "NO token on the hub"}${who.stood ? "; its token was left put away by an earlier run and stands again" : ""})`);
 
 // 1. nothing hands over a real PC or a copy that is not over a limit; the test switch is useless on a real PC
 const r1 = await inPage(async ({ realId }) => {
@@ -313,7 +316,7 @@ const look5 = (a) => inPage(({ id, tok }) => {
     chars: Object.fromEntries(Object.entries(npc.system.characteristics).map(([k, v]) => [k, v.value])), wounds: npc.system.status.wounds.value,
     skills: Object.fromEntries(npc.items.filter((i) => i.type === "skill").map((i) => [i.name, i.system?.total?.value ?? null])), items: npc.items.size,
     linked: !!npc.prototypeToken?.actorLink, owners: game.users.filter((u) => !u.isGM && npc.testUserPermission(u, "OWNER")).map((u) => u.name) } : null,
-    token: t ? { actorId: t.actorId, x: t.x, y: t.y, link: t.actorLink } : null };
+    token: t ? { actorId: t.actorId, x: t.x, y: t.y, link: t.actorLink, hidden: !!t.hidden, gone: !!t.getFlag("world", "malusState")?.gone } : null };
 }, a);
 let f5 = await look5({ id: ID, tok: who.token?.id ?? null });
 const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
@@ -353,6 +356,8 @@ if (who.token) {
     const L = window.__fc, N = globalThis.MalusNPC;
     if (!N?.runLine) return { error: "MalusNPC.runLine is not there" };
     const out = [];
+    const t0 = L.hub().tokens.find((x) => x.name === npc || x.actor?.name === npc);
+    out.push(t0 ? `(token "${t0.name}" at ${t0.x},${t0.y}, hidden ${!!t0.hidden}, gone ${!!N.isGone?.(t0)})` : `(no token named ${npc} on the hub)`);
     for (let k = 0; k < 6; k++) { const t = L.hub().tokens.find((x) => x.name === npc || x.actor?.name === npc); if (!t || N.isGone?.(t)) break; out.push(String(await N.runLine("move", { text: `> Move: ${npc} out` }, { scene: L.hub(), verbose: true }))); }
     return { out, people: await L.DH({ action: "people", op: "list" }) };
   }, { npc: NPC }, 300000);
@@ -365,7 +370,7 @@ await sleep(1200);
 f5 = await look5({ id: ID, tok: who.token?.id ?? null });
 const npcLeft = await inPage(() => game.actors.filter((x) => x.getFlag("world", "sandbox") && x.getFlag("world", "fallenFrom")).map((x) => x.name));
 check("10. undo: the copy has its name, folder, owners and token again, and the sandbox NPC sheet is gone", /^Undone: /.test(said) && f5.old?.name === COPY && !f5.old.fallen && same(f5.old.owners, who.copy.owners)
-  && f5.old.folder === who.copy.folder && (!who.token || f5.token?.actorId === ID) && !npcLeft.length, said);
+  && f5.old.folder === who.copy.folder && (!who.token || (f5.token?.actorId === ID && !f5.token.gone && !f5.token.hidden)) && !npcLeft.length, `${said} | token ${JSON.stringify(f5.token)}`);
 
 // 6. the same during a sandbox fight (the copy is still over its limit and still marked falling by the test press)
 if (who.token) {

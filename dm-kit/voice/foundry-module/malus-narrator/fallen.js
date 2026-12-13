@@ -371,7 +371,11 @@ async function handOver(actor) {
   if (!npc) return "failed: the NPC sheet could not be made: nothing was changed";
   await sleep(200);
   const diff = E.compare(was, E.sheetFacts(npc));
-  steps.push(`NPC sheet "${npc.name}" (${npc.id}) in the folder "${folder.name}": ${diff.length ? `DIFFERENCES from the old sheet: ${diff.join("; ")}` : "characteristics, Wounds, Move, Corruption, skills and item count match the old sheet"}; Fate, Fortune, Resilience and Resolve not carried`);
+  // the answer is cut at 600 letters on its way to the DM (do_lines.py): what the DM must act on goes first (warn),
+  // what only records the handover last (steps)
+  const warn = [];
+  if (diff.length) warn.push(`DIFFERENCES between the NPC sheet and the old sheet: ${diff.join("; ")}`);
+  steps.push(`NPC sheet "${npc.name}" (${npc.id}) in "${folder.name}"${diff.length ? "" : ", matching the old sheet"} (Fate, Fortune, Resilience, Resolve not carried)`);
   // 2 the old sheet
   const assigned = game.users.filter((u) => u.character?.id === actor.id).map((u) => u.id);
   let gmPlays = null;
@@ -392,15 +396,15 @@ async function handOver(actor) {
   // 3 tokens and fight
   const bySc = new Map();
   for (const t of tokens) bySc.set(t.scene, [...(bySc.get(t.scene) ?? []), { _id: t.id, actorId: npc.id, actorLink: true }]);
-  for (const [sid, ups] of bySc) { try { await game.scenes.get(sid).updateEmbeddedDocuments("Token", ups); } catch (e) { steps.push(`WARNING: tokens on "${game.scenes.get(sid)?.name}" not changed: ${e.message}`); } }
+  for (const [sid, ups] of bySc) { try { await game.scenes.get(sid).updateEmbeddedDocuments("Token", ups); } catch (e) { warn.push(`WARNING: tokens on "${game.scenes.get(sid)?.name}" not changed: ${e.message}`); } }
   const byC = new Map();
   for (const c of combatants) byC.set(c.combat, [...(byC.get(c.combat) ?? []), { _id: c.id, actorId: npc.id }]);
-  for (const [cid, ups] of byC) { try { await game.combats.get(cid).updateEmbeddedDocuments("Combatant", ups); } catch (e) { steps.push(`WARNING: the fight's order not changed: ${e.message}`); } }
+  for (const [cid, ups] of byC) { try { await game.combats.get(cid).updateEmbeddedDocuments("Combatant", ups); } catch (e) { warn.push(`WARNING: the fight's order not changed: ${e.message}`); } }
   steps.push(`${tokens.length} token${tokens.length === 1 ? "" : "s"} now the NPC's, in place${combatants.length ? `; in the fight it keeps its place in the order and its next turn is an NPC's` : ""}`);
   // 4 what hangs on the character
-  steps.push(hang.length ? `Hanging on the character, yours to settle (its goods and handouts go with it): ${hang.join("; ")}` : "Nothing else hangs on the character (no wages, open accounts, handouts, light or watches in its name)");
-  steps.push(`From now ${npc.name} is your NPC. Write its card in this reply or the next ([card] with actor: ${npc.name}, source: "fallen PC, <date>, Core p. 183"; guide/corruption/fall.md)`);
-  return `ok: ${npc.name} has fallen to Chaos (Core p. 183). ${steps.join(". ")}.`;
+  const head = [`${npc.name} has fallen to Chaos (Core p. 183) and is your NPC from now. Write its card in this reply or the next ([card] with actor: ${npc.name}, source: "fallen PC, <date>, Core p. 183"; guide/corruption/fall.md)`,
+    hang.length ? `Hanging on the character, yours to settle (its goods and handouts go with it): ${hang.join("; ")}` : "Nothing else hangs on the character"];
+  return `ok: ${[...head, ...warn, ...steps].join(". ")}.`;
 }
 
 // Put a fall back (a mistake only, on Dustin's out-of-character word; a sandbox reset). remove: delete the NPC sheet
@@ -426,11 +430,25 @@ export async function undo(actor, { remove = false } = {}) {
   for (const sc of game.scenes) for (const t of sc.tokens) if (npc && t.actorId === npc.id) bySc.set(sc.id, [...(bySc.get(sc.id) ?? []), { _id: t.id, actorId: actor.id, actorLink: (rec.tokens ?? []).find((x) => x.id === t.id)?.link ?? true }]);
   for (const c of game.combats) for (const cb of c.combatants) if (npc && cb.actorId === npc.id) byC.set(c.id, [...(byC.get(c.id) ?? []), { _id: cb.id, actorId: actor.id }]);
   let n = 0;
-  for (const [sid, ups] of bySc) { await game.scenes.get(sid).updateEmbeddedDocuments("Token", ups); n += ups.length; }
+  let back = 0;
+  for (const [sid, ups] of bySc) {
+    const sc = game.scenes.get(sid);
+    await sc.updateEmbeddedDocuments("Token", ups); n += ups.length;
+    // the fallen had walked out (NPC movement put its token away): the player's token stands on the map again
+    for (const u of ups) {
+      const td = sc.tokens.get(u._id);
+      if (!td?.getFlag?.("world", "malusState")?.gone) continue;
+      try {
+        if (globalThis.MalusNPC?.bringBack) await globalThis.MalusNPC.bringBack(td, { by: "fallen undo" });
+        else await td.update({ hidden: false, "flags.world.malusState.gone": false });
+        back++;
+      } catch (e) { console.warn("Malus fallen | undo, token back", e); }
+    }
+  }
   for (const [cid, ups] of byC) await game.combats.get(cid).updateEmbeddedDocuments("Combatant", ups);
   for (const id of rec.assigned ?? []) { const u = game.users.get(id); if (u && !u.character) { try { await u.update({ character: actor.id }); } catch {} } }
   if (rec.gmPlays) { try { await game.settings.set(MOD, "gmPlays", rec.gmPlays); } catch {} }
-  out.push(`${actor.name} is its player's again: name, folder, owners${(rec.assigned ?? []).length ? ", assigned character" : ""} back, ${n} token${n === 1 ? "" : "s"} pointed back`);
+  out.push(`${actor.name} is its player's again: name, folder, owners${(rec.assigned ?? []).length ? ", assigned character" : ""} back, ${n} token${n === 1 ? "" : "s"} pointed back${back ? `, ${back} that had walked out standing on the map again` : ""}`);
   // what a sandbox test put on the copy comes off with it
   const t = actor.getFlag?.("world", "fallenRehearsal");
   if (t && isTutorialCopy(actor)) {
