@@ -43,6 +43,10 @@ The panel talks to http://127.0.0.1:30777:
   POST /adventures   {mode, state}  the DM Helper's copy of which adventures are waiting, started or finished
                      (state-adventures.json). In the campaign the DM's prompt carries a map's scene notes when the table
                      is on a pack's prepared map, or a line names a started adventure's place (adventures.py)
+  GET  /rolled       ?mode=&card=<slug>  what code rolled for that card: {"exists", "value", "lines"} (rolled.py)
+  POST /rolled       {mode, answer}  a DM Helper answer with "Card npcs\\<slug>.md rolled: ..." lines: the bridge sets
+                     the card's `rolled:` line and its "## Rolled" lines (rolled character #96, nemesis traits #98; the
+                     helper posts it itself, so it works however the helper was called); {"ok", "said"}
   GET  /whispers     the DM's private notes to single players that haven't fully arrived yet
   POST /whisper-status  {"status": {id: "where it got to"}, "done": [ids]} -> whispers.json
 
@@ -297,6 +301,7 @@ import tastes as TS  # noqa: E402
 import tutorial_run as TU  # noqa: E402
 import awards as AW  # noqa: E402
 import practice as PR  # noqa: E402
+import rolled as RL  # noqa: E402
 
 PORT = 30777
 STATE_FILES = {"campaign": os.path.join(HERE, "state.json"),
@@ -5705,6 +5710,33 @@ def dm_for(mode):
     return DMS.get(mode) or DMS["campaign"]
 
 
+def _card_paths(mode):
+    if mode == "tutorial":
+        return NT.Paths(SANDBOX_NPC_DIR, SANDBOX_LOG, SANDBOX_HANDOUT_DIR, sandbox=True)
+    return NT.Paths(NPC_DIR, CAMPAIGN_LOG, HANDOUT_DIR)
+
+
+def rolled_get(mode, slug):
+    """GET /rolled?mode=&card=: the card's `rolled:` value and its "## Rolled" lines, for a helper about to roll."""
+    paths = _card_paths(mode)
+    if not NT.SLUG.match(slug or ""):
+        return {"ok": False, "why": "card is a card's slug"}
+    try:
+        value, lines = RL.read(NT._read(os.path.join(paths.cards, slug + ".md")))
+    except OSError:
+        return {"ok": True, "exists": False, "value": "", "lines": []}
+    return {"ok": True, "exists": True, "value": value, "lines": [list(l) for l in lines]}
+
+
+def rolled_post(data):
+    """POST /rolled {mode, answer}: write the card lines a DM Helper answer names (rolled.py), on that space's cards."""
+    mode = "tutorial" if data.get("mode") == "tutorial" else "campaign"
+    said = RL.apply(str(data.get("answer") or ""), _card_paths(mode))
+    if said:
+        log(f"rolled ({mode}): {said}")
+    return {"ok": True, "said": said or ""}
+
+
 def part_test(data):
     """POST /part-test: the PC step's stand-in for the DM's own call (its look-up then comes with that macro's next
     answer), or {forget: [files]}: those parts out of that conversation's memory again (the test puts back what it
@@ -6039,6 +6071,8 @@ class Handler(BaseHTTPRequestHandler):
             return self._send(200, SCK.status(history, LOGDIR))
         if self.path.startswith("/part"):
             return self._send(200, part_get(q))
+        if self.path.startswith("/rolled"):
+            return self._send(200, rolled_get(q.get("mode", ["campaign"])[0], q.get("card", [""])[0]))
         if self.path.startswith("/adventures"):
             return self._send(200, adventures_get(q.get("mode", ["campaign"])[0], q.get("scene", [None])[0]))
         if self.path.startswith("/handouts"):
@@ -6179,6 +6213,8 @@ class Handler(BaseHTTPRequestHandler):
             return self._send(200, gate_kill() if data.get("kill") else gate_status())
         if self.path == "/part-test":              # the PC step's test of the helpers' look-ups (#89 Build 2)
             return self._send(200, part_test(data))
+        if self.path == "/rolled":                 # what code rolled goes on the card (rolled.py, #96 and #98)
+            return self._send(200, rolled_post(data))
         if self.path == "/adventures":             # the DM Helper's adventure action (adventures.py, issue #55)
             code, body = adventures_post(data)
             return self._send(code, body)
