@@ -114,6 +114,8 @@ Table extras (2026-11-18):
   A card a load wrote for an adventure stays out of both while that adventure waits to be started
   and the party has not met them (npc_cards.out_of_play, adventures_in_play; 2026-12-03).
   Switch: "npc_cards" in watch-config.json.
+  GET  /recurring       {cards: [{slug, name, actor}]}: the living NPC cards that name an actor, for the day
+                        engine's healing and illness (#94); ?mode=tutorial reads sandbox\\npcs
   GET  /people          {rev, people: [{name, text, actor, group}]}: the player-safe part of the
                         cards the party has met, for the "People you've met" journal (people.js)
   POST /rules           {text, user_id, user}  a question for the rules clerk (rules_clerk.py);
@@ -6048,6 +6050,9 @@ class Handler(BaseHTTPRequestHandler):
         if self.path.startswith("/people"):
             folder = SANDBOX_NPC_DIR if q.get("mode", ["campaign"])[0] == "tutorial" else NPC_DIR
             return self._send(200, N.people(N.load(folder, log)))
+        if self.path.startswith("/recurring"):     # the living cards with a sheet: who heals on the calendar (#94)
+            folder = SANDBOX_NPC_DIR if q.get("mode", ["campaign"])[0] == "tutorial" else NPC_DIR
+            return self._send(200, N.recurring(N.load(folder, log)))
         if self.path.startswith("/looks"):
             folder = SANDBOX_NPC_DIR if q.get("mode", ["campaign"])[0] == "tutorial" else NPC_DIR
             return self._send(200, N.looks(N.load_cached(folder, log)))

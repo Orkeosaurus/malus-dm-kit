@@ -246,6 +246,17 @@ def people(cards):
     return {"rev": rev, "people": out}
 
 
+def recurring(cards):
+    """GET /recurring: the recurring NPCs the day engine counts (disease and healing, #94; healing answer 6): every
+    card whose status is alive and that names an actor, met or not. GM windows only (an unmet card's real name is in
+    it); nothing else on a card passes through here. Whether that actor is the NPC's own sheet is checked in Foundry."""
+    out = [{"slug": c["slug"], "name": c["name"], "actor": c["actor"].strip()}
+           for c in sorted(cards.values(), key=lambda c: c["slug"])
+           if str(c.get("status") or "alive").strip().lower() == "alive"
+           and c.get("actor", "").strip() and not c["actor"].strip().startswith("<")]
+    return {"cards": out}
+
+
 LOOK_FIELDS = ("slug", "name", "aliases", "met", "seen_as", "seen_token", "token", "actor")
 
 
