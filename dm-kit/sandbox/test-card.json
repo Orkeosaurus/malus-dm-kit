@@ -38,6 +38,7 @@
       { "id": "charge", "try": "A foe charges", "say": "Put a bandit across the yard and start a fight", "expect": "The bandit runs at you no further than the book allows and gets +1 Advantage for the charge." },
       { "id": "leave-fight", "try": "A foe tries to leave a fight", "say": "Fight a bandit until it wants to run", "expect": "It Disengages only with more Advantage, or Flees and you get your free attack first (Core p. 165)." },
       { "id": "criticals", "try": "Criticals and Bleeding", "say": "Set my Wounds to 2 and send the goblin in", "expect": "Hits at 0 Wounds are Criticals; Bleeding ticks each round." },
+      { "id": "engaged", "try": "Engaged in a melee", "say": "Put a goblin beside me; I hit it, then try my bow", "expect": "The Engaged icon shows on both tokens after the first blow, and the bow is refused: only a Pistol fires from inside a melee (Core p. 161)." },
       { "id": "outnumbering", "try": "Outnumbering", "say": "Six goblins on the ridge", "expect": "The DM applies the outnumbering bonus." },
       { "id": "size", "try": "A bigger or smaller foe", "say": "Put a troll in the cave; I shoot it, then fight it", "expect": "Foundry adds the size: +20 to shoot a Large troll, +10 to hit it in melee, -2 SL to parry it." },
       { "id": "surprise", "try": "Surprise", "say": "We ambush them on the High Road", "expect": "Surprised foes lose their first turn." },

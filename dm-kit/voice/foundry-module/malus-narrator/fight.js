@@ -1741,6 +1741,7 @@ const TEST_RUNS = {
   attack: async ({ line, mode }) => { const t = await npcAttack(parseAttackLine(line), mode); return { ok: !!t?.result, messageId: t?.context?.messageId ?? t?.message?.id ?? null, reload: t?.reload ?? null }; },
   damage: async ({ line, mode, began = null }) => { await namedDamage(parseDamageLine(line), mode, { began, line }); return true; },
   note: ({ line }) => noteTestLine(line),
+  engaged: () => globalThis.MalusNPC?.engagedState?.() ?? null,   // the Engaged pass in this window (#85): its passes, last pass and log
   owns: ({ id }) => ownsCard(G().messages.get(id)),   // would the forwarder keep this card out of the digest? (#103)
   // a test ends the hits still held before it deletes tokens (#103 A5): each is dropped, applied nowhere, told nothing
   dropHolds: () => {

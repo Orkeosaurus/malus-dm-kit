@@ -8,6 +8,10 @@ Thread: "Automate the Engaged status in melee" (design, Fable, 2026-11-27).
 Asked by Dustin 2026-11-27: "can melee combat engaged automation work".
 Build: an Opus cloud thread, then the PC step (workflow rules 1, 5, 8 and 9). Two builds, below.
 
+**Build 1 (2026-12-13, thread "Build engaged status Build 1", Fable):** coded and tested in the cloud on branch
+`claude/project-thread-k6peyv` (swarm mode: the PC step waits its turn, then the merge to main). NOT yet tested
+on the PC. See "Choices made in the build (Build 1)" at the end.
+
 ## Goal
 
 The table already keeps the book's record of who is Engaged with whom. Nobody can see it, and the
@@ -367,3 +371,39 @@ an "Engaged" group there.
   skill (p. 161).
 - Chosen in the design, not told: an Engaged shooter's Pistol keeps the system's "no range bonus";
   a ruling to make two fighters Engaged is refused when they are not in reach.
+
+## Choices made in the build (Build 1, 2026-12-13)
+
+- **Where the code is.** The pass, the rulings and the setting are a new file, `malus-narrator/engaged.js`
+  (npc.js stays the record's home; `isDown` and the two changes to `engagedWith` are there). The pure parts are
+  in `npc-rules.js`: `engagedPairs`, `engagedSet`, `statusDiff`, `forgetPairs`, `engagedWords`.
+- **Down** is defeated on the tracker, Dead or Unconscious. A PC at 0 Wounds who is awake (Prone, p. 172) is not
+  down: its player still fights.
+- **The setting off** turns the whole build off: no status, no bow refusal, no opposed Pistol shot, and the
+  Round end says "Cool, not if Engaged" as before. The record, the rulings and Shooting into Melee carry on (a
+  ruling's answer says the status is switched off).
+- **The bow refusal** covers every ranged weapon without Pistol, and also fires when the status alone is on the
+  actor (a pass not run yet), so our code never reaches the system's own abort. A `> Test for <PC>: Attack on`
+  with such a weapon is told to the DM by the engine (`pollDM`), gets no gold button (`panel.js trackPending`),
+  and a preset roll is stopped with the same words.
+- **Code's own mark** is kept in memory while the change is made (`changing` in engaged.js), not as an option on
+  the call: `addCondition("engaged")` is called plain, as the system expects.
+- **Broken.** No code rolls an NPC's rally test today (it is the DM's Cool Test), so there was nothing to skip:
+  the Round-end line leaves the Engaged out of "May test" and says why.
+- **Do lines.** `dm-kit/hand/do.json` is unchanged: the short forms live in `panel/do_lines.py`. `not engaged`
+  with no fight running answers ok ("nobody is Engaged"), so the sandbox check can send it without a fight;
+  `engaged <A> with <B>` has no sandbox check line (it needs a fight). The guide has no new row in the Do-line
+  table (the 149,000-byte cap): the two lines are in the Rules bullet "Engaged is code's".
+- **Other users of every Condition, checked:** `options.js` (only the book's Conditions), `rounds.js` (its
+  ticking list), `stack.js` and `pick.js` (dead only), `effects.js` (Ablaze), `ranges.js` (already reads the
+  status to mark the actor) are safe as they are. `practice.js` writes every status into a practice night's
+  trace; left alone (practice players Build 2 is changing that file), so a practice report may list "engaged".
+- **Sandbox.** A test card line `engaged`, its `tests.md` entry, one `check.json` line, and an entry in
+  `practice/not-practiced.json` (no practice scenario yet). `SANDBOX.md` is untouched.
+- **The PC test** is one script, `dm-kit/build-test/engaged/test-engaged.mjs` (`--probe` runs the probe alone).
+  It uses the sandbox hub and fight-lib's fight, not a "zz" scene. Not in the script: the ruler's "Restricted"
+  label (a look), and the DM's digest (watch.js skips the status in one line; its queue cannot be read from
+  another window). `fight-engine/test-table-rules.mjs` is run in the same PC step as the Shooting into Melee
+  check with the status on.
+- **Still to do after the PC step:** add an "Engaged" group to the future fight test, issue #79.
+

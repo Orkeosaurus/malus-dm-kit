@@ -1,0 +1,590 @@
+// Engaged status (issue #85 Build 1, brief project-files/briefs/engaged-status.md, "The PC step"): the real test in
+// Foundry, for the PC step. Run from the clone's top folder with Foundry up, the DM bridge running, no player in the
+// game and no music, after the push is in and every GM window reloaded (reload-gm.mjs --if-stale):
+//   node dm-kit/build-test/engaged/test-engaged.mjs              the probe, then every check, then the sandbox reset
+//   node dm-kit/build-test/engaged/test-engaged.mjs --probe      the probe only (P1 to P4), then the reset
+//   node dm-kit/build-test/engaged/test-engaged.mjs --keep       no sandbox reset at the end
+//   node dm-kit/build-test/engaged/test-engaged.mjs --no-player  without the player's window (checks 12 and 13 left out)
+// It backs the world up first (tools/world-cli/pc.mjs backupWorld). In the sandbox only: fight-lib's fight on the hub
+// (a sandbox copy a player owns against "Test Bandit") and Core "Human"s cast there by the Scene Maker as "Test Eng ..."
+// (the reset takes every one of them away), a Core Bow and a Core Pistol put in their hands. The engine is quiet (its
+// lines stay in Foundry, no DM turn), the round end too (this login must be Foundry's active GM, as test-round-end.mjs
+// needs), and the dice of the engine's rolls are set. The two ruling lines go through the bridge (POST /do), as the
+// DM's own lines do. Checks 12 and 13 open a headless Edge window logged in as the sandbox copy's player.
+//   P  the probe: the status is a Condition to the system, not numbered, no chat card; a hand's status on someone in no
+//      melee is taken off again; (P4, in check 9) a bow rolled from an Engaged fighter's sheet makes no attack card
+//   1  standing beside a foe is not Engaged          2  a melee attack puts the status on both
+//   3  the two rulings, and Advantage untouched      4  a hand's click is put back
+//   5  moving out of reach and back                  6  the refusals (not in reach, the condition line)
+//   7  a full Round with no attack takes it off      8  a fighter who is down (Unconscious, defeated, felled)
+//   9  an Engaged fighter's bow is refused           10 its Pistol at its own opponent: opposed, no -20
+//   11 a third fighter's shot: -20 once, the stray   12 a player's window sees the icon
+//   13 a player's Defend offer for a close Pistol    14 Broken: no rally for the Engaged
+//   15 a reload in the middle of the fight           16 the setting off, and on again
+//   17 the fight ends                                18 back to the start
+// Not checked here: the ruler's "Restricted" label on a drag (a look in the PC step), and the DM's digest (watch.js
+// leaves the status out by one line; its queue cannot be read from another window).
+// Prints PASS / FAIL / INFO lines and exits 1 if any check failed.
+import fs from "node:fs";
+import os from "node:os";
+import path from "node:path";
+import { spawn } from "node:child_process";
+import { pathToFileURL } from "node:url";
+import { F, sleep, fail, info, check, finish, ev, inPage, install, ready, campaign, setupFight, backToStart, reloadClaude } from "../fight-engine/fight-lib.mjs";
+
+const { evaluate, FOUNDRY } = await import(pathToFileURL(path.resolve("tools/claude-login.mjs")).href);
+const EN = await import(pathToFileURL(path.resolve("dm-kit/voice/foundry-module/malus-narrator/engaged.js")).href).catch(() => null);
+const ENGAGED_BUILD = EN?.BUILD ?? /export const BUILD = "([^"]+)"/.exec(fs.readFileSync(path.resolve("dm-kit/voice/foundry-module/malus-narrator/engaged.js"), "utf8"))?.[1];
+const argv = process.argv.slice(2);
+const KEEP = argv.includes("--keep"), PROBE = argv.includes("--probe"), NO_PLAYER = argv.includes("--no-player");
+const BRIDGE = "http://127.0.0.1:30777", MODE = "tutorial";
+const EDGE = "C:\\Program Files (x86)\\Microsoft\\Edge\\Application\\msedge.exe";
+const J = (x) => JSON.stringify(x);
+
+// ---------- 0. the table ----------
+const { prevScene, st: engine } = await ready();
+try {
+  const bk = (await import(pathToFileURL(path.resolve("tools/world-cli/pc.mjs")).href)).backupWorld();
+  check(!!bk?.path, "0. the world is backed up before the test changes anything", bk);
+  info(`backup: ${bk?.path} (${bk?.files} files)`);
+} catch (e) { console.log(`FAIL world backup: ${e.message}`); process.exit(1); }
+const here = await inPage(() => ({ build: globalThis.MalusEngaged?.BUILD ?? null, on: globalThis.MalusNPC?.engagedStatusOn?.() ?? null,
+  self: game.user.name, activeGM: game.users.activeGM?.name ?? null, roundEnd: !!globalThis.MalusRoundEnd }));
+check(here.build === ENGAGED_BUILD, `0. this login runs ${ENGAGED_BUILD}`, here);
+const pass0 = await ev(`MalusFight.ask("engaged")`, 15000).catch((e) => ({ error: e.message }));
+check(pass0?.build === ENGAGED_BUILD, `0. the engine's window (${engine.user}) runs the Engaged pass of this build`, pass0);
+check(here.on === true, "0. the setting malus-narrator.engagedStatus is on", here.on);
+if (here.activeGM !== here.self) { console.log(`FAIL Foundry's active GM is ${here.activeGM}, not this login: the round end runs there and would tell the DM; run this with the hidden login as the active GM (as test-round-end.mjs needs)`); process.exit(1); }
+if (here.build !== ENGAGED_BUILD || pass0?.build !== ENGAGED_BUILD) finish();
+const before = await campaign();
+const setup = await setupFight();
+if (setup.error) { fail("0. set-up", setup.error); await backToStart(prevScene, { keep: true }); finish(); }
+info(`the fight: ${setup.pc.token} (${setup.pc.weaponName}, played by ${setup.pc.player}) against ${setup.foe.name}, on ${setup.hub}`);
+const quietAll = () => ev(`(async () => { if (globalThis.MalusRoundEnd) { MalusRoundEnd.quiet = true; } if (globalThis.MalusRounds) MalusRounds.hold = true; return MalusFight.ask("quiet", true); })()`, 20000);
+await quietAll();
+
+// ---------- page helpers (as fight-engine/test-table-rules.mjs has them) ----------
+const combatId = await inPage(() => game.combats.find((c) => c.getFlag("world", "fightTest"))?.id ?? null);
+// one Core "Human" on the hub as `as`, its centre at cx, cy, cast hidden and put straight down, then shown; on the tracker
+const cast = (as, cx, cy, maxW = null) => inPage(async ({ as, cx, cy, maxW, combatId }) => {
+  const ft = window.__ft, hub = ft.hub();
+  let t = hub.tokens.find((x) => x.name === as);
+  if (!t) {
+    const said = String(await game.macros.getName("Scene Maker").execute({ args: { action: "cast", place: hub.name, who: [{ name: "Human", as, at: "centre", hidden: true, side: "hostile" }] } }));
+    for (let i = 0; i < 20 && !(t = hub.tokens.find((x) => x.name === as)); i++) await ft.sleep(250);
+    if (!t) return { error: `the Scene Maker put no "${as}" on ${hub.name}: ${said}` };
+  }
+  const s = hub.grid?.size ?? 100, x = Math.round(cx - (t.width * s) / 2), y = Math.round(cy - (t.height * s) / 2);
+  await (hub.tokens.get(t.id) ?? t).update({ x, y }, { animate: false });
+  await (hub.tokens.get(t.id) ?? t).update({ hidden: false });
+  const a = t.actor;
+  if (maxW) await a.update({ "system.settings.autoCalc.wounds": false, "system.status.wounds.max": maxW, "system.status.wounds.value": maxW });
+  const c = game.combats.get(combatId);
+  if (c && !c.combatants.find((k) => k.tokenId === t.id)) {
+    const [cb] = await c.createEmbeddedDocuments("Combatant", [{ tokenId: t.id, sceneId: hub.id, actorId: t.actorId }]);
+    await c.setInitiative(cb.id, 5);
+  }
+  return { id: t.id, uuid: a.uuid, name: t.name, x, y };
+}, { as, cx, cy, maxW, combatId });
+const put = (X, cx, cy) => inPage(async ({ X, cx, cy }) => {
+  const hub = window.__ft.hub(), t = hub.tokens.get(X.id), s = hub.grid?.size ?? 100;
+  await t.update({ x: Math.round(cx - (t.width * s) / 2), y: Math.round(cy - (t.height * s) / 2) }, { animate: false });
+  return true;
+}, { X, cx, cy });
+// an actor back on its feet: no Conditions but Engaged (that one is code's), no Critical Wounds, full Wounds, no Advantage
+const revive = (uuid, w = null) => inPage(async ({ uuid, w, combatId }) => {
+  const a = fromUuidSync(uuid);
+  const fx = a.effects.filter((e) => e.statuses?.size && !e.statuses.has("engaged")).map((e) => e.id);
+  if (fx.length) await a.deleteEmbeddedDocuments("ActiveEffect", fx);
+  const cr = (a.itemTypes?.critical ?? []).map((i) => i.id);
+  if (cr.length) await a.deleteEmbeddedDocuments("Item", cr);
+  await a.update({ "system.status.wounds.value": w ?? a.system.status.wounds.max });
+  await a.setAdvantage?.(0);
+  const cb = game.combats.get(combatId)?.combatants.find((c) => c.actor?.uuid === uuid);
+  if (cb?.isDefeated) await cb.update({ defeated: false });
+  await window.__ft.sleep(300);
+  return true;
+}, { uuid, w, combatId });
+const lines = async (t0) => ((await ev(`MalusFight.ask("state")`, 15000)).lines ?? []).filter((l) => l.at >= t0).map((l) => l.text);
+const force = (list) => ev(`MalusFight.ask("force", ${J(list)})`, 15000);
+async function told(aid, t0, { want = null, ms = 90000 } = {}) {
+  const end = Date.now() + ms;
+  while (Date.now() < end) {
+    await sleep(1000);
+    const h = aid ? await inPage((aid) => window.__ft.handlerFor(aid), aid) : null;
+    if (h?.state === "pending" && h.results) await ev(`MalusFight.choose(${J(h.id)}, "take")`).catch(() => {});
+    const ls = await lines(t0);
+    const hit = want ? ls.find((l) => want.test(l)) : (h && ["applied", "miss"].includes(h.state) ? ls.at(-1) : ls[0]);
+    if (hit) { await sleep(1200); return { line: hit, lines: await lines(t0), h }; }
+  }
+  return { line: null, lines: await lines(t0), h: null };
+}
+const say = (label, r) => info(`${label}: ${String(r?.line ?? "(no line)").replace(F.TAG, "").trim()}`);
+async function npcLine(line, dice) {
+  await force(dice);
+  const t0 = Date.now() - 500;
+  const at = await ev(`MalusFight.ask("attack", ${J({ line, mode: MODE })})`, 30000).catch((e) => ({ error: e.message }));
+  return { at, t0 };
+}
+const card = (aid) => inPage((aid) => {
+  const t = game.messages.get(aid)?.system?.test;
+  if (!t) return null;
+  return { roll: t.result?.roll, target: Number(t.result?.target), outcome: t.result?.outcome, sl: Number(t.result?.SL ?? 0),
+    engaged: t.preData?.options?.engagedModifier ?? null, band: t.preData?.options?.rangeBand ?? null, mod: Number(t.preData?.testModifier ?? 0),
+    mods: String(t.result?.breakdown?.modifiersBreakdown ?? "").replace(/<[^>]*>/g, " ").replace(/\s+/g, " ").trim().slice(0, 300) };
+}, aid);
+// a Core weapon (and its ammunition) in a fighter's hands, loaded
+const arm = (X, weapon) => inPage(async ({ X, weapon }) => {
+  const a = fromUuidSync(X.uuid), pack = game.packs.get("wfrp4e-core.items");
+  if (!pack) return { error: "no wfrp4e-core.items pack" };
+  const idx = await pack.getIndex({ fields: ["type", "system.weaponGroup.value", "system.ammunitionType.value"] });
+  let w = (a.itemTypes?.weapon ?? []).find((x) => x.name === weapon);
+  if (!w) {
+    const e = idx.find((i) => i.type === "weapon" && i.name === weapon);
+    if (!e) return { error: `no ${weapon} in the Core items` };
+    const d = (await pack.getDocument(e._id)).toObject(); delete d._id;
+    [w] = await a.createEmbeddedDocuments("Item", [d]);
+  }
+  const ag = w.system?.ammunitionGroup?.value;
+  let ammo = (a.itemTypes?.ammunition ?? []).find((x) => x.system?.ammunitionType?.value === ag) ?? null;
+  if (!ammo && ag && ag !== "none") {
+    const ae = idx.find((i) => i.type === "ammunition" && i.system?.ammunitionType?.value === ag);
+    if (!ae) return { error: `no ${ag} ammunition in the Core items` };
+    const d = (await pack.getDocument(ae._id)).toObject(); delete d._id; d.system.quantity = { value: 20 };
+    [ammo] = await a.createEmbeddedDocuments("Item", [d]);
+  }
+  await w.update({ "system.equipped.value": true, ...(ammo ? { "system.currentAmmo.value": ammo.id } : {}),
+    ...(w.system?.loading ? { "system.loaded.value": true, "system.loaded.amt": Math.max(1, Number(w.system?.loaded?.amt ?? 0)) } : {}) });
+  return { weapon: w.name, id: w.id, pistol: !!(w.system?.properties?.qualities?.pistol ?? /pistol/i.test(String(w.system?.qualities?.value ?? "") + JSON.stringify(w.system?.qualities ?? ""))) };
+}, { X, weapon });
+const load = (X, wid) => inPage(async ({ X, wid }) => { const w = fromUuidSync(X.uuid).items.get(wid); if (w?.system?.loading) await w.update({ "system.loaded.value": true, "system.loaded.amt": 1 }); return true; }, { X, wid });
+const fresh = (X) => inPage(async (u) => { const a = fromUuidSync(u); if (Number(a?.system?.status?.advantage?.value ?? 0)) { await a.setAdvantage(0); await window.__ft.sleep(800); } return true; }, X.uuid);
+const adv = (xs) => inPage((us) => us.map((u) => Number(fromUuidSync(u)?.system?.status?.advantage?.value ?? 0)), xs.map((x) => x.uuid));
+// who carries the status, and waiting for it to be as wanted
+const has = (xs) => inPage((us) => us.map((u) => { const a = fromUuidSync(u); return !!(a?.statuses?.has?.("engaged") || a?.hasCondition?.("engaged")); }), xs.map((x) => x.uuid));
+async function until(xs, want, ms = 5000) {
+  const t = Date.now();
+  let got = [];
+  while (Date.now() - t < ms) {
+    got = await has(xs);
+    if (got.every((g, i) => g === want[i])) return { ok: true, ms: Date.now() - t, got };
+    await sleep(200);
+  }
+  return { ok: false, ms, got };
+}
+const names = (xs) => xs.map((x) => x.name).join(", ");
+async function expect(xs, want, what, ms = 5000) {
+  const r = await until(xs, want, ms);
+  check(r.ok, `${what} (${r.ok ? `${r.ms} ms` : `not within ${ms} ms`})`, { who: names(xs), want, got: r.got, pass: await ev(`MalusFight.ask("engaged")`, 15000).catch(() => null) });
+  return r.ok;
+}
+// the record written as a melee attack between the two writes it (npc.js noteMelee), without a roll
+const melee = (X, Y) => inPage(async ({ X, Y, combatId }) => {
+  const hub = window.__ft.hub();
+  await MalusNPC.noteMelee(hub.tokens.get(X.id), hub.tokens.get(Y.id), null, game.combats.get(combatId));
+  return true;
+}, { X, Y, combatId });
+// the DM's lines, through the bridge and the table's hand, as a reply's "> Do:" lines go
+async function doLines(list) {
+  try {
+    const r = await fetch(`${BRIDGE}/do`, { method: "POST", headers: { "Content-Type": "application/json" }, body: J({ mode: MODE, lines: list }), signal: AbortSignal.timeout(90000) });
+    if (!r.ok) return list.map((text) => ({ text, result: `failed: POST /do answered HTTP ${r.status}` }));
+    return (await r.json())?.results ?? [];
+  } catch (e) { return list.map((text) => ({ text, result: `failed: the bridge did not answer (${e.message})` })); }
+}
+const doLine = async (line) => { const [r] = await doLines([line]); info(`${line} -> ${r?.result}`); return String(r?.result ?? ""); };
+// one Round forward on the test's fight; the round end's pass waited for, its lines returned
+const nextRound = () => inPage(async (combatId) => {
+  const c = game.combats.get(combatId), R = globalThis.MalusRoundEnd, ended = c.round, n0 = R?.lines?.length ?? 0;
+  await c.nextRound();
+  await window.__ft.sleep(3000);
+  let done = !R;
+  for (let i = 0; i < 160 && !done; i++) { done = R.passes().some((p) => p.combatId === combatId && p.round === ended && p.done); if (!done) await window.__ft.sleep(500); }
+  await window.__ft.sleep(1000);
+  return { ended, round: c.round, done, lines: (R?.lines ?? []).slice(n0).filter((l) => l.combatId === combatId).map((l) => l.text) };
+}, combatId, 150000);
+
+// ---------- a player's window (headless Edge), as token-stacking/test-stacking.mjs opens one ----------
+const windows = [];
+async function openPlayer(name, port) {
+  if (!fs.existsSync(EDGE)) throw new Error(`no Edge at ${EDGE}`);
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), "malus-engaged-test-"));
+  const child = spawn(EDGE, ["--headless=new", `--remote-debugging-port=${port}`, `--user-data-dir=${dir}`, "--mute-audio",
+    "--window-size=1400,900", "--no-first-run", "--no-default-browser-check", `${FOUNDRY}/join`], { stdio: "ignore" });
+  const w = { name, port, dir, child, page: null };
+  windows.push(w);
+  const pageAt = async (prefix) => {
+    for (let i = 0; i < 60; i++) {
+      try { const ps = await (await fetch(`http://127.0.0.1:${port}/json`)).json(); const p = ps.find((x) => x.type === "page" && x.url.startsWith(prefix)); if (p) return p; } catch {}
+      await sleep(1000);
+    }
+    throw new Error(`the headless Edge has no page at ${prefix}`);
+  };
+  const join = await pageAt(`${FOUNDRY}/join`);
+  await sleep(2000);
+  const joined = await evaluate(join, `(async () => {
+    const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+    for (let i = 0; i < 30 && !document.querySelector("select[name=userid], select"); i++) await sleep(500);
+    const s = document.querySelector("select[name=userid]") ?? document.querySelector("select");
+    if (!s) return "no join form at " + location.pathname;
+    const o = [...s.options].find((o) => o.textContent.trim() === ${J(name)});
+    if (!o) return "no " + ${J(name)} + " on the join form";
+    if (o.disabled) return ${J(name)} + " is already logged in";
+    s.value = o.value; s.dispatchEvent(new Event("change", { bubbles: true }));
+    await sleep(300);
+    (document.querySelector("button[name=join]") ?? document.querySelector('button[type="submit"]')).click();
+    return "joining";
+  })()`, 30000).catch(() => "");
+  if (joined && joined !== "joining") throw new Error(joined);
+  w.page = await pageAt(`${FOUNDRY}/game`);
+  w.ev = (expr, ms = 30000) => evaluate(w.page, expr, ms);
+  w.run = (fn, arg = null, ms = 60000) => w.ev(`(${fn.toString()})(${J(arg)})`, ms);
+  let ok = false;
+  for (let i = 0; i < 90 && !ok; i++) { ok = await w.ev("!!globalThis.game?.ready && !!globalThis.canvas?.ready && !!globalThis.MalusFight", 5000).catch(() => false); if (!ok) await sleep(1000); }
+  if (!ok) throw new Error(`${name} did not reach the game (with the fight engine loaded) within 90 s`);
+  await sleep(4000);
+  return w;
+}
+async function closePlayers() {
+  for (const w of windows.splice(0)) {
+    try {
+      const v = await (await fetch(`http://127.0.0.1:${w.port}/json/version`)).json();
+      const ws = new WebSocket(v.webSocketDebuggerUrl);
+      await new Promise((r) => { ws.onopen = () => { ws.send(J({ id: 1, method: "Browser.close" })); setTimeout(r, 1500); }; ws.onerror = r; });
+    } catch {}
+    try { w.child.kill(); } catch {}
+    await sleep(1500);
+    try { fs.rmSync(w.dir, { recursive: true, force: true }); } catch {}
+  }
+}
+
+// ---------- the cast: a melee pair, a loner and an archer, on squares of the hub clear of the fight-lib pair ----------
+const geo = await inPage(() => {
+  const hub = window.__ft.hub(), W = hub.width, H = hub.height, gs = hub.grid?.size ?? 100, py = gs / (hub.grid?.distance || 2);
+  const snap = (v) => Math.floor(v / gs) * gs + gs / 2;
+  const D = Math.round(10 * py / gs) * gs, ax = snap(Math.min(W - 2 * gs, Math.round(W / 2) + 700)), ay = snap(Math.min(H - 2 * gs, Math.round(H / 2) + 450));
+  return { ax, ay, D, gs, ok: ax - D - gs >= 0 && ay - D - gs >= 0, squares: hub.grid?.type === 1 };
+});
+if (!geo.ok) { fail("0. set-up: the hub has room for the test's fighters", geo); await backToStart(prevScene, { keep: KEEP }); finish(); }
+const { ax, ay, D, gs } = geo;
+info(`the hub has ${geo.squares ? "squares" : "no squares"} (${gs} px); in reach is ${geo.squares ? "a neighbouring square" : "2 yd between edges"}`);
+const A = await cast("Test Eng A", ax, ay - D, 20);            // the melee pair: A and B side by side, 10 yd from the archer
+const B = await cast("Test Eng B", ax + gs, ay - D, 20);
+const L = await cast("Test Eng Loner", ax - D, ay, 20);        // alone, 10 yd from the archer
+const S = await cast("Test Eng Archer", ax, ay, 20);
+for (const x of [A, B, L, S]) if (x.error) { fail("0. set-up: the test's fighters are cast", x.error); await backToStart(prevScene, { keep: KEEP }); finish(); }
+const PC = { uuid: setup.pc.uuid, name: setup.pc.token }, FOE = { uuid: setup.foe.uuid, name: setup.foe.name, id: setup.foe.token };
+const ALL = [A, B, L, S, PC, FOE];
+const round = () => inPage((id) => game.combats.get(id)?.round ?? null, combatId);
+
+let settingWas = true;
+async function probe() {
+  // P1. the status as the system has it, on a fighter in no melee: a hand's (this login's) own add
+  const p = await inPage(async (L) => {
+    const a = fromUuidSync(L.uuid), n0 = game.messages.size;
+    let threw = null;
+    try { await a.addCondition("engaged"); } catch (e) { threw = String(e?.message ?? e); }
+    const e = a.effects.find((x) => x.statuses?.has("engaged"));
+    const out = { threw, there: !!e, isCondition: !!e?.isCondition, numbered: !!e?.isNumberedCondition, value: e?.conditionValue ?? null, img: e?.img ?? e?.icon ?? null,
+      listed: !!(game.wfrp4e?.config?.statusEffects ?? CONFIG.statusEffects ?? []).find((s) => s.id === "engaged") };
+    await window.__ft.sleep(400);
+    out.cards = game.messages.size - n0;
+    return out;
+  }, L);
+  info(`P1. the status on ${L.name}: ${J(p)}`);
+  check(p.there && !p.threw, "P1. actor.addCondition(\"engaged\") puts the system's status on", p);
+  info(`P1. the system ${p.isCondition ? "counts it as a Condition (isCondition): our own Condition lists leave it out" : "does not count it as a Condition"}`);
+  check(!p.numbered, "P1. it is not numbered", p);
+  check(p.cards === 0, "P1. adding it posts no chat card", p.cards);
+  // P2. nobody is in a melee with the loner: the pass that the add itself starts takes it off again
+  await expect([L], [false], `P2. a hand's status on ${L.name}, who is in no melee, is taken off again by the pass`);
+}
+
+async function checks() {
+  // 1. standing beside a foe is not Engaged (Core p. 159)
+  await sleep(1500);
+  let got = await has(ALL);
+  check(got.every((g) => !g), `1. nobody carries the status before a blow: ${A.name} and ${B.name} side by side, ${PC.name} and ${FOE.name} side by side`, { who: names(ALL), got });
+
+  // 2. a melee attack puts it on both, and on nobody else
+  let { at, t0 } = await npcLine(`> Attack: ${A.name} on ${B.name}`, [{ roll: 94, hitloc: 50 }, { roll: 20 }]);
+  if (!at?.messageId) { fail("2. the melee attack was rolled from its line", at); return; }
+  let r = await told(at.messageId, t0);
+  say("2", r);
+  await expect([A, B, L, S, PC, FOE], [true, true, false, false, false, false], `2. a melee attack (a miss counts) puts the status on ${A.name} and ${B.name}, and on nobody else`, 4000);
+
+  // 3. the two rulings, and Advantage untouched by the status coming and going
+  await inPage(async ({ A, B }) => { await fromUuidSync(A.uuid).setAdvantage(2); await fromUuidSync(B.uuid).setAdvantage(3); await window.__ft.sleep(800); return true; }, { A, B });
+  let res = await doLine(`> Do: not engaged ${A.name} with ${B.name}`);
+  check(/^ok\b/.test(res) && /not Engaged with each other/.test(res) && /Engaged now: nobody/.test(res), "3. \"> Do: not engaged <A> with <B>\" answers ok and says nobody is Engaged", res);
+  await expect([A, B], [false, false], "3. and the status is off both");
+  let ad = await adv([A, B]);
+  check(ad[0] === 2 && ad[1] === 3, "3. losing the status leaves Advantage alone (2 and 3)", ad);
+  res = await doLine(`> Do: engaged ${A.name} with ${B.name}`);
+  check(/^ok\b/.test(res) && res.includes(`Engaged now: `) && res.includes(A.name) && res.includes(B.name), "3. \"> Do: engaged <A> with <B>\" answers ok and names the pair", res);
+  await expect([A, B], [true, true], "3. and the status is on both");
+  ad = await adv([A, B]);
+  check(ad[0] === 2 && ad[1] === 3, "3. gaining the status leaves Advantage alone (GM Toolkit and our own \"a Condition takes Advantage\" both skip it)", ad);
+  res = await doLine(`> Do: not engaged ${A.name}`);
+  check(/^ok\b/.test(res) && /is Engaged with nobody/.test(res), "3. \"> Do: not engaged <A>\" takes all of A's pairs out", res);
+  await expect([A, B], [false, false], "3. and the status is off both again");
+  await doLine(`> Do: engaged ${A.name} with ${B.name}`);
+  await expect([A, B], [true, true], "3. set-up for the next checks: the pair is Engaged again");
+
+  // 4. a hand's click is put back (decision 3)
+  await inPage(async (B) => { await fromUuidSync(B.uuid).removeCondition("engaged"); return true; }, B);
+  await sleep(300);
+  await expect([A, B], [true, true], `4. the status taken off ${B.name} by hand is put back`);
+  await inPage(async (L) => { await fromUuidSync(L.uuid).addCondition("engaged"); return true; }, L);
+  await sleep(300);
+  await expect([L], [false], `4. the status put on ${L.name} by hand is taken off`);
+
+  // 5. out of reach and back inside the same Round
+  await put(B, ax + 4 * gs, ay - D);
+  await expect([A, B], [false, false], `5. ${B.name} moved three squares off: the status is off both`);
+  await put(B, ax + gs, ay - D);
+  await expect([A, B], [true, true], "5. moved back inside the same Round: on both again");
+
+  // 6. the refusals
+  res = await doLine(`> Do: engaged ${A.name} with ${L.name}`);
+  check(/^refused\b/.test(res) && /not in reach/.test(res) && /\d+(\.\d+)? yd/.test(res), "6. a ruling for two who are not in reach is refused, with the distance", res);
+  res = await doLine(`> Do: condition ${A.name}, Engaged`);
+  check(/^refused\b/.test(res) && /engaged/i.test(res), "6. \"> Do: condition <token>, Engaged\" is refused and names the ruling lines", res);
+  got = await has([A, B, L]);
+  check(got[0] && got[1] && !got[2], "6. and nothing changed", got);
+
+  // 7. a full Round with no attack between them (Core p. 159)
+  const r0 = await round();
+  let nr = await nextRound();
+  info(`7. Round ${nr.ended} ended (the pair's last blow was in Round ${r0})${nr.lines.length ? `: ${nr.lines.join(" | ")}` : ""}`);
+  got = await has([A, B]);
+  check(got[0] && got[1], `7. in Round ${nr.round}, the Round after their last blow, they are still Engaged`, got);
+  nr = await nextRound();
+  await expect([A, B], [false, false], `7. in Round ${nr.round}, a full Round with no attack later, the status is off both`);
+
+  // 8. a fighter who is down is Engaged with nobody
+  await melee(A, B);
+  await expect([A, B], [true, true], "8. set-up: a blow between them again");
+  await inPage(async (B) => { await fromUuidSync(B.uuid).addCondition("unconscious"); return true; }, B);
+  await expect([A, B], [false, false], `8. ${B.name} Unconscious: the status is off both`);
+  await revive(B.uuid);
+  await expect([A, B], [true, true], "8. awake again in the same Round: on both");
+  await inPage(async ({ B, combatId }) => { await game.combats.get(combatId).combatants.find((c) => c.tokenId === B.id).update({ defeated: true }); return true; }, { B, combatId });
+  await expect([A, B], [false, false], `8. ${B.name} marked defeated on the tracker: off both`);
+  await revive(B.uuid);
+  await expect([A, B], [true, true], "8. no longer defeated: on both");
+  await inPage(async (B) => { const a = fromUuidSync(B.uuid); await a.update({ "system.settings.autoCalc.wounds": false, "system.status.wounds.max": 3, "system.status.wounds.value": 3 }); return true; }, B);
+  await fresh(A);
+  ({ at, t0 } = await npcLine(`> Attack: ${A.name} on ${B.name}`, [{ roll: 4, hitloc: 50 }, { roll: 94 }]));
+  r = await told(at?.messageId, t0);
+  say("8", r);
+  const bw = await inPage((u) => window.__ft.snap(u), B.uuid);
+  check(bw.wounds === 0 || bw.dead, `8. ${B.name} fell to the blow (0 Wounds)`, bw);
+  await expect([A, B], [false, false], "8. the foe dropped: both lose the status");
+  await inPage(async (B) => { const a = fromUuidSync(B.uuid); await a.update({ "system.status.wounds.max": 20, "system.status.wounds.value": 20 }); return true; }, B);
+  await revive(B.uuid, 20);
+  await revive(A.uuid);
+  await melee(A, B);
+  await expect([A, B], [true, true], "8. set-up for the next checks: on its feet, a blow between them");
+
+  // 9. no bow shot from inside a melee (Core p. 161)
+  const bow = await arm(A, "Bow");
+  if (bow.error) { fail("9. set-up: a Bow for the Engaged fighter", bow.error); return; }
+  const n0 = await ev("game.messages.size");
+  ({ at, t0 } = await npcLine(`> Attack: ${A.name} on ${L.name}, ${bow.weapon}`, [{ roll: 7, hitloc: 50 }]));
+  r = await told(null, t0, { want: /did nothing/, ms: 20000 });
+  say("9", r);
+  check(!at?.messageId && r.line?.includes(`${A.name} is Engaged with ${B.name}: no ranged attack without a Pistol (Core p. 161)`), `9. ${A.name}'s bow "> Attack:" is refused, with the reason and whom it is Engaged with`, { at, line: r.line });
+  check(/Disengage first, attack in melee/.test(r.line ?? "") && /not engaged/.test(r.line ?? ""), "9. and the line says what would work", r.line);
+  check((await ev("game.messages.size")) === n0, "9. no card was made for it", { before: n0 });
+  // P4. the same bow rolled from its sheet (the system's own dialog script): no attack card, whatever the system answers
+  const sheet = await inPage(async ({ A, L, bow }) => {
+    const a = fromUuidSync(A.uuid), td = window.__ft.hub().tokens.get(L.id), n0 = game.messages.size, notes = [];
+    const was = ui.notifications.error;
+    ui.notifications.error = function (m, ...rest) { notes.push(String(m)); return was.call(this, m, ...rest); };
+    let threw = null, test = null;
+    try { test = await a.setupWeapon(a.items.get(bow.id), { skipDialog: true, targets: [td.object ?? { actor: td.actor, document: td, id: td.id, name: td.name }], fields: { rollMode: "publicroll" } }); }
+    catch (e) { threw = String(e?.message ?? e); }
+    finally { ui.notifications.error = was; }
+    await window.__ft.sleep(500);
+    return { threw, test: !!test, cards: game.messages.size - n0, notes, expected: game.i18n.localize("EFFECT.ShooterEngagedError") };
+  }, { A, L, bow });
+  info(`P4. a bow rolled from the Engaged fighter's sheet: ${J(sheet)}`);
+  check(!sheet.test && sheet.cards === 0, "P4. a bow roll from the sheet of an Engaged fighter makes no test and no card (the system's own refusal)", sheet);
+
+  // 10. a Pistol fires, and its target, the shooter's own opponent, opposes it with a Melee skill; no -20
+  const pistol = await arm(A, "Pistol");
+  if (pistol.error) { fail("10. set-up: a Pistol for the Engaged fighter", pistol.error); return; }
+  await fresh(A);
+  ({ at, t0 } = await npcLine(`> Attack: ${A.name} on ${B.name}, ${pistol.weapon}`, [{ roll: 7, hitloc: 50 }, { roll: 94 }]));
+  let c = at?.messageId ? await card(at.messageId) : null;
+  if (!c) { fail(`10. ${A.name}'s Pistol shot at ${B.name} was rolled`, at); }
+  else {
+    info(`10. the card: target ${c.target}, range band ${c.band ?? "none"}, modifier ${c.mod}, engaged ${c.engaged ?? "none"}; ${c.mods || "(no modifier list)"}`);
+    r = await told(at.messageId, t0);
+    say("10", r);
+    check(!c.engaged && !/engaged/i.test(c.mods), "10. a Pistol at the shooter's own lone opponent carries no -20", c);
+    check(new RegExp(`${B.name} defended with (?!Dodge)`).test(r.line ?? ""), `10. ${B.name} opposed the shot with a Melee skill (Core p. 161)`, r.line);
+  }
+  await load(A, pistol.id);
+
+  // 11. a third fighter's shot at an Engaged target: -20 once, and a miss the -20 alone made strays
+  const sbow = await arm(S, "Bow");
+  if (sbow.error) { fail("11. set-up: a Bow for the archer", sbow.error); return; }
+  for (const x of [A, B]) await revive(x.uuid);
+  await melee(A, B);
+  await expect([A, B], [true, true], "11. set-up: the pair is Engaged, the archer and the loner are not");
+  const shoot = async (on, roll, label) => {
+    await fresh(S);
+    const s = await npcLine(`> Attack: ${S.name} on ${on}, ${sbow.weapon}`, [{ roll, hitloc: 50 }]);
+    s.c = s.at?.messageId ? await card(s.at.messageId) : null;
+    if (s.c) info(`${label}. the card: target ${s.c.target}, range band ${s.c.band ?? "none"}, modifier ${s.c.mod}, engaged ${s.c.engaged ?? "none"}; ${s.c.mods || "(no modifier list)"}`);
+    return s;
+  };
+  let s = await shoot(L.name, 7, "11a");
+  if (!s.c) { fail("11a. the shot at the loner was rolled", s.at); return; }
+  r = await told(s.at.messageId, s.t0);
+  const tL = s.c.target;
+  check(!s.c.engaged, `11a. a shot at ${L.name}, in no melee: no -20 (target ${tL})`, s.c);
+  s = await shoot(B.name, 7, "11b");
+  if (!s.c) { fail("11b. the shot into the melee was rolled", s.at); return; }
+  r = await told(s.at.messageId, s.t0);
+  say("11b", r);
+  const t20 = tL - 20;
+  check(Number(s.c.engaged) === -20 && s.c.target === t20, `11b. a shot at ${B.name}, who carries the status: -20 once (${s.c.target} against the loner's ${tL})`, s.c);
+  const plain = (n) => { n = Math.max(6, Math.min(95, Math.round(n))); while (n % 11 === 0 || n % 10 === 0) n += n < 95 ? 1 : -1; return n; };
+  const stray = plain(t20 + 10);
+  if (!(stray > t20 && stray <= t20 + 20 && stray < 96)) info(`11c. no roll misses ${t20} only by the -20: left out`);
+  else {
+    for (const x of [A, B]) await revive(x.uuid);
+    s = await shoot(B.name, stray, "11c");
+    r = await told(null, s.t0, { want: /Shooting into Melee \(Core p\. 162/ });
+    say("11c", r);
+    check(s.c?.outcome === "failure" && r.line?.includes(`so it hit one of those Engaged with ${B.name} instead`) && r.line.includes(`shot at ${A.name} (`),
+      `11c. ${stray} against ${t20} missed only by the -20: the shot strays to ${A.name}, as before`, { card: s.c, line: r.line });
+  }
+  for (const x of [A, B]) await revive(x.uuid);
+
+  // 14. Broken (Core p. 168): no rally test for the Engaged
+  await melee(A, B);
+  await expect([A, B], [true, true], "14. set-up: the pair is Engaged");
+  await inPage(async ({ A, L }) => { for (const x of [A, L]) await fromUuidSync(x.uuid).addCondition("broken"); await window.__ft.sleep(600); return true; }, { A, L });
+  const nr2 = await nextRound();
+  info(`14. Round ${nr2.ended} ended${nr2.done ? "" : " (the round end's pass did not finish in time)"}: ${nr2.lines.join(" | ") || "(no line)"}`);
+  const text = nr2.lines.join(" ");
+  check(text.includes(`${A.name} is Broken and Engaged: no rally test (Core p. 168).`), `14. ${A.name}, Broken and Engaged, is told as having no rally test`, text);
+  check(new RegExp(`May test: [^.]*${L.name} \\(Broken \\d+, Cool\\)`).test(text) && !new RegExp(`May test: [^.]*${A.name} \\(`).test(text),
+    `14. ${L.name}, Broken and not Engaged, is offered the test; ${A.name} is not`, text);
+  await inPage(async ({ A, L }) => { for (const x of [A, L]) await fromUuidSync(x.uuid).removeCondition("broken"); return true; }, { A, L });
+  for (const x of [A, L]) await revive(x.uuid);
+
+  // 12, 13. a player's window: the icon, and the Defend offer for a close Pistol shot
+  if (NO_PLAYER || !setup.pc.player) info(`12, 13. left out (${NO_PLAYER ? "--no-player" : "the sandbox copy has no player login"})`);
+  else {
+    let W = null;
+    try {
+      W = await openPlayer(setup.pc.player, 9342);
+      res = await doLine(`> Do: engaged ${PC.name} with ${FOE.name}`);
+      check(/^ok\b/.test(res), "12. set-up: the ruling makes the player's PC and its foe Engaged", res);
+      await melee(A, B);
+      await expect([PC, FOE, A, B], [true, true, true, true], "12. the status is on the PC, its foe and the other pair");
+      const seen = await W.run(({ ids, pcId }) => {
+        const tok = (id) => canvas.scene?.tokens?.get(id);
+        const one = (td) => ({ name: td?.name ?? null, status: !!(td?.actor?.statuses?.has?.("engaged") || td?.hasStatusEffect?.("engaged")),
+          icons: td?.object?.effects?.children?.length ?? null });
+        return { scene: canvas.scene?.name ?? null, npcs: ids.map((id) => one(tok(id))), pc: one(canvas.scene?.tokens?.find((t) => t.actorId === pcId)) };
+      }, { ids: [FOE.id, A.id], pcId: setup.pc.id });
+      info(`12. in ${setup.pc.player}'s window: ${J(seen)}`);
+      check(seen.npcs.every((x) => x.status) && seen.pc.status, `12. ${setup.pc.player}'s window sees the status on an NPC's token and on the PC's own`, seen);
+      // 13. the foe's Pistol at the PC it is Engaged with: the player is offered a Melee skill, not only a shield
+      const fp = await arm(FOE, "Pistol");
+      if (fp.error) fail("13. set-up: a Pistol for the PC's foe", fp.error);
+      else {
+        await fresh(FOE);
+        ({ at, t0 } = await npcLine(`> Attack: ${FOE.name} on ${PC.name}, ${fp.weapon}`, [{ roll: 7, hitloc: 50 }]));
+        let labels = [];
+        for (let i = 0; i < 60 && !labels.some((l) => /^Defend with /.test(l)); i++) { await sleep(1000); labels = await W.ev("MalusFight.offers()", 10000).catch(() => []); }
+        info(`13. ${setup.pc.player}'s offers: ${labels.join(" | ") || "(none)"}`);
+        check(labels.some((l) => /^Defend with (?!Dodge)/.test(l)) && !labels.some((l) => /^Defend with Dodge/.test(l)),
+          "13. a close Pistol shot offers the player a Melee skill to oppose it with, and no Dodge (Core p. 161)", labels);
+        const ran = await W.ev(`(async () => { const o = MalusFight.fightOffers().find((o) => /^Defend with (?!Dodge)/.test(o.label)) ?? MalusFight.fightOffers().find((o) => /^Don't defend/.test(o.label)); if (!o) return null; await o.run(); return o.label; })()`, 60000).catch((e) => `error: ${e.message}`);
+        info(`13. the player chose: ${ran}`);
+        c = at?.messageId ? await card(at.messageId) : null;
+        r = await told(at?.messageId, t0, { ms: 120000 });
+        say("13", r);
+        check(!!c && !c.engaged, "13. and the shot at the shooter's own lone opponent carries no -20", c);
+        check(/defended with (?!Dodge)/.test(r.line ?? ""), "13. the line tells the PC's Melee defence", r.line);
+      }
+    } catch (e) { fail("12, 13. the player's window", e?.message ?? String(e)); }
+    finally { await closePlayers(); await sleep(3000); }
+  }
+
+  // 15. a reload in the middle of the fight leaves it right
+  await melee(A, B);
+  await expect([A, B], [true, true], "15. set-up: the pair is Engaged");
+  const back = await reloadClaude();
+  check(back, "15. this login came back after a reload");
+  await inPage(install);
+  await quietAll();
+  await sleep(2500);
+  got = await has([A, B, L, S]);
+  check(got[0] && got[1] && !got[2] && !got[3], "15. after the reload the status is where it was: on the pair, on nobody else", got);
+  info(`15. the pass after the reload: ${J((await ev(`MalusFight.ask("engaged")`, 15000).catch(() => null))?.last ?? null)}`);
+
+  // 16. the setting off: no status anywhere, the bow fires, Shooting into Melee still takes its -20 once
+  settingWas = await ev(`game.settings.get("malus-narrator", "engagedStatus")`);
+  await ev(`game.settings.set("malus-narrator", "engagedStatus", false).then(() => true)`);
+  await expect(ALL, ALL.map(() => false), "16. with the setting off nobody carries the status");
+  res = await doLine(`> Do: engaged ${A.name} with ${B.name}`);
+  check(/^ok\b/.test(res) && /switched off/.test(res), "16. a ruling is still written to the record, and its answer says the status is switched off", res);
+  got = await has([A, B]);
+  check(!got[0] && !got[1], "16. and still no status", got);
+  s = await shoot(B.name, 7, "16");
+  if (!s.c) fail("16. the shot into the melee was rolled", s.at);
+  else {
+    r = await told(s.at.messageId, s.t0);
+    check(Number(s.c.engaged) === -20 && s.c.target === t20, `16. Shooting into Melee still takes -20, once, by code's own record (${s.c.target} against the loner's ${tL})`, s.c);
+  }
+  await fresh(A);
+  ({ at, t0 } = await npcLine(`> Attack: ${A.name} on ${L.name}, ${bow.weapon}`, [{ roll: 94, hitloc: 50 }]));
+  check(!!at?.messageId, "16. with the setting off an Engaged fighter's bow shot is rolled as before this build", at);
+  if (at?.messageId) await told(null, t0, { ms: 20000 });
+  await ev(`game.settings.set("malus-narrator", "engagedStatus", true).then(() => true)`);
+  await expect([A, B, L, S], [true, true, false, false], "16. the setting on again: the status is back on the pair");
+
+  // 17. the fight ends: nobody has it
+  await doLine(`> Do: engaged ${PC.name} with ${FOE.name}`);
+  await expect([A, B, PC, FOE], [true, true, true, true], "17. set-up: both pairs are Engaged");
+  await inPage(async (id) => { await game.combats.get(id)?.delete(); return true; }, combatId);
+  await expect(ALL, ALL.map(() => false), "17. the fight ended: nobody carries the status");
+  res = await doLine(`> Do: not engaged ${A.name}`);
+  check(/^ok\b/.test(res) && /no fight is running/.test(res), "17. \"> Do: not engaged\" with no fight answers ok: nobody is Engaged", res);
+  res = await doLine(`> Do: engaged ${A.name} with ${B.name}`);
+  check(/^refused\b/.test(res) && /no fight is running/.test(res), "17. \"> Do: engaged\" with no fight is refused", res);
+}
+
+try {
+  try { await probe(); } catch (e) { fail("P. the probe ran to its end", e?.message ?? String(e)); }
+  if (!PROBE) { try { await checks(); } catch (e) { fail("the checks ran to their end", e?.stack ?? e?.message ?? String(e)); } }
+} finally {   // the setting as it was, the engine and the round end talking again, no set dice left, no player window
+  await closePlayers().catch(() => {});
+  await ev(`game.settings.set("malus-narrator", "engagedStatus", ${settingWas !== false}).then(() => true)`).catch(() => info("WARNING: the setting malus-narrator.engagedStatus may be off: switch it on in Configure Settings"));
+  await ev(`(async () => { if (globalThis.MalusRoundEnd) MalusRoundEnd.quiet = false; await MalusFight.ask("quiet", false); await MalusFight.ask("force", []); MalusFight.forceHere([]); return true; })()`, 15000)
+    .catch(() => info("WARNING: the engine may still be quiet or hold set dice: reload its window (F5)"));
+}
+
+// ---------- 18. back to the start ----------
+await backToStart(prevScene, { keep: KEEP });
+if (!KEEP) {
+  const left = await inPage(() => window.__ft.hub()?.tokens.filter((t) => /^Test Eng /.test(t.name)).map((t) => t.name) ?? []);
+  check(!left.length, "18. the reset took the cast tokens away", left);
+}
+const stuck = await inPage(() => [...game.actors].filter((a) => a.statuses?.has?.("engaged")).map((a) => a.name)
+  .concat(game.scenes.active?.tokens.filter((t) => !t.actorLink && t.actor?.statuses?.has?.("engaged")).map((t) => t.name) ?? []));
+check(!stuck.length, "18. nobody is left with the status", stuck);
+check((await ev(`game.settings.get("malus-narrator", "engagedStatus")`)) === true, "18. the setting is on");
+const now = await campaign();
+const moved = before.filter((b) => { const n = now.find((x) => x.id === b.id); return !n || n.wounds !== b.wounds || n.adv !== b.adv || n.items !== b.items; });
+check(!moved.length, "18. the campaign's PCs are untouched (Wounds, Advantage, items as before)", moved.map((b) => b.name));
+info("also run in this PC step: node dm-kit/build-test/fight-engine/test-table-rules.mjs (Shooting into Melee and Deathblow with the status on)");
+finish();
