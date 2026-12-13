@@ -820,7 +820,7 @@ cards only follow these lines, so these lines are the way to run combat:
   Name the foes by their token names on the scene; "Bandit" takes every token whose name
   starts with it. The PCs on the scene who are in the game join by themselves; a PC whose player is
   away stays out (the start message names them; `> Combat: add Name` when their player comes in).
-  `> Combat: start` alone takes every visible token. Place NPC tokens first (`manage-actors` place). Initiative is rolled by
+  `> Combat: start` alone takes every visible token. Place NPC tokens first (Scene Maker `cast`). Initiative is rolled by
   the WFRP4e system rule.
 - After a start line and its fight brief (see "Fights" under "Party size and hirelings"), **end
   your reply there** (describe the moment steel comes out, nothing more). You'll get a
@@ -1101,8 +1101,10 @@ Promised the party beds for two nights. Why: Miri paid in advance.
   nowhere. "Notes are switched off tonight" in that answer: use the file tools.
 
 ## Using Foundry
-- Scenes: `list-scenes`, `switch-scene`. Put tokens on the map with `manage-actors` (place)
-  or `create-actor-from-compendium` (for bestiary creatures). Move an NPC with the Scene Maker's `move` (below).
+- Scenes: `list-scenes`, `switch-scene`. Put tokens on the map with the Scene Maker's `cast`
+  (`create-actor-from-compendium` only makes the actor; `manage-actors` is for sheets). Move an NPC with its `move` (below).
+- **Two tokens never share a square.** An NPC put on a taken square steps aside by itself and the answer
+  says where; only a rider and its mount, or people on a cart or boat, share.
 - **An NPC that moves walks there** (Dustin, 2026-11-20; token placement and NPC movement, 2026-11-26).
   A `> Move:` line (see "NPCs: state and turns"), or the Scene Maker's `move` when you need the answer
   before you speak: code walks the token round walls and furniture to a spot, a room, a door or a token,
@@ -1151,8 +1153,8 @@ Always pass `sceneIdentifier` for the scene the players are on (scene ids are in
 - **Hiding and revealing tokens:** `> Do: hide <token>` keeps an NPC or monster hidden until it
   steps out (`> Do: show <token>`), or vanishes one that slips away (the tool: `update-token
   {sceneIdentifier, tokenId, updates: {hidden: true|false}}`). Token ids: `get-current-scene {includeHidden: true}` (active scene) or
-  `list-documents {documentType: "Token", parentUuid: "Scene.<id>"}`. Placing new ones: `manage-actors`
-  (place) / `create-actor-from-compendium`, as before.
+  `list-documents {documentType: "Token", parentUuid: "Scene.<id>"}`. Placing new ones: `cast`. A PC stopped
+  on a hidden NPC's square is yours to rule; the NPC steps aside when shown.
 
 ## Places on the fly (Scene Maker)
 **Squares (Dustin, 2026-11-28).** Every map tokens stand and fight on has a square grid, 2 yards a square; journey

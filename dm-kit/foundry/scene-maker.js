@@ -333,6 +333,54 @@ function pathYards(scene, path, fallback) {
   return fallback;
 }
 const tokenMid = (scene, t) => { const gs = dims(scene).size; return { x: t.x + t.width * gs / 2, y: t.y + t.height * gs / 2 }; };
+// ---------- two tokens never share a square (token stacking, 2026-12-13; brief briefs/token-stacking.md, spec #106) ----------
+// where a token stands for the engine: the end of its walk while one is still playing (Foundry's own movement record)
+function standMid(scene, t) {
+  const gs = dims(scene).size;
+  try {
+    const m = t.movement, last = m?.state === "pending" ? (m.pending?.waypoints?.at?.(-1) ?? m.destination ?? null) : null;
+    if (last && Number.isFinite(Number(last.x)) && Number.isFinite(Number(last.y))) return { x: Number(last.x) + t.width * gs / 2, y: Number(last.y) + t.height * gs / 2 };
+  } catch (e) {}
+  return tokenMid(scene, t);
+}
+// a dead foe's body (the Dead condition, or defeated on a tracker; never a player's token), a cart, coach or boat (an
+// actor of type vehicle), and the mount a rider's token is on (the WFRP4e system keeps its token id in the rider's flag)
+function shareMarks(scene, t) {
+  const out = {};
+  try {
+    if (!isPlayerToken(t)) {
+      const a = t.actor;
+      const dead = !!(a?.hasCondition?.("dead") || a?.statuses?.has?.("dead"));
+      const down = [...(game.combats ?? [])].some(c => [...(c.combatants ?? [])].some(cb => cb.tokenId === t.id && cb.defeated && (cb.sceneId ?? c.scene?.id ?? scene.id) === scene.id));
+      if (dead || down) out.body = true;
+    }
+    if (game.actors.get(t.actorId)?.type === "vehicle") out.vehicle = true;
+    const m = t.flags?.wfrp4e?.mount;
+    if (m && scene.tokens.get(m)) out.rides = m;
+  } catch (e) {}
+  return out;
+}
+// Clears the stacks on a battle map: each NPC the engine's plan moves is put on its square (no walk, option
+// malusStack so nothing reads it as the NPC acting); a player's token is never moved. o: {arrived, showing, keep}
+// (placement.js unstack). -> the plan, or {skip: why} on a map with no fights on it (a travel or town map, the GM screen)
+async function unstackScene(scene, o = {}) {
+  const none = { moved: [], pcs: [], hidden: [], stuck: [] };
+  if (!scene) return { ...none, skip: "no scene" };
+  if (isMapScene(scene) || isGmScreen(scene) || scene.getFlag?.("world", "travel")) return { ...none, skip: "not a battle map" };
+  const cat = await catalogue(), eng = await placer(scene, recOf(cat, scene));
+  const plan = eng.unstack({ arrived: [].concat(o.arrived ?? []).map(String), showing: [].concat(o.showing ?? []).map(String), keep: o.keep ?? {} });
+  const gs = dims(scene).size;
+  for (const m of plan.moved) {
+    const t = scene.tokens.get(m.id);
+    if (t) await putToken(scene, t, Math.round(m.to.x - t.width * gs / 2), Math.round(m.to.y - t.height * gs / 2), { malusStack: true });
+  }
+  return plan;
+}
+const unstackWords = plan => [
+  ...plan.moved.map(m => `${m.name} was on ${m.on}'s square and ${m.how}, ${m.words}.`),
+  ...plan.stuck.map(m => `${m.name} is still on ${m.on}'s square (${m.why}).`),
+  ...plan.pcs.map(x => `${x.a.name} and ${x.b.name} (players' tokens) are on one square: not moved.`),
+  ...plan.hidden.map(x => `${x.pc.name} stands on the square where ${x.npc.name} is hidden: not moved.`)].join(" ");
 // the marks of a place: a ready map's in the catalogue, a made place's in its record, a built place's in its flag
 const marksOf = (scene, rec) => rec?.marks ?? scene.getFlag("world", FLAG)?.marks ?? null;
 // the scene as the engine's plain data
@@ -349,9 +397,11 @@ function placementMap(scene, rec, lib, P) {
     props.push({ id: t.id, kind: f.prop, name: f.prop.replace(/-/g, " "), poly: P.boxPoly(cx, cy, t.width, t.height, t.rotation ?? 0),
       walk: !!pc.walk, spot: pc.spot ?? null, mount: pc.mount ?? null, group: f.group ?? null });
   }
-  // a token that went out (NPC movement, #24: hidden at the way it left by, flag malusState.gone) stands nowhere
-  const tokens = scene.tokens.filter(t => !t.flags?.world?.malusState?.gone).map(t => ({ id: t.id, name: t.name, ...tokenMid(scene, t), w: t.width * gs, h: t.height * gs,
-    pc: isPlayerToken(t), mine: !!t.flags?.world?.[FLAG]?.placed, hidden: !!t.hidden }));
+  // a token that went out (NPC movement, #24: hidden at the way it left by, flag malusState.gone) stands nowhere.
+  // Token stacking (#106): a token that is walking holds the square its walk ends on; a dead foe's body, a vehicle
+  // and a rider's mount are marked for the engine's "may these two share" rule.
+  const tokens = scene.tokens.filter(t => !t.flags?.world?.malusState?.gone).map(t => ({ id: t.id, name: t.name, ...standMid(scene, t), w: t.width * gs, h: t.height * gs,
+    pc: isPlayerToken(t), mine: !!t.flags?.world?.[FLAG]?.placed, hidden: !!t.hidden, ...shareMarks(scene, t) }));
   const marks = marksOf(scene, rec);
   const mk = marks ? P.fromMarks(marks, { x: d.sceneX, y: d.sceneY }, 1) : { rooms: [], areas: [], solids: [], spots: [] };
   const named = new Set(mk.spots.map(x => lc(x.name)));
@@ -459,6 +509,27 @@ async function walkInto(scene, eng, t, spot, opt = {}) {
   const speed = globalThis.MalusNPC?.rules?.paceSpeed?.("walk", rt.yards, scene.grid?.distance || 2);
   await walkToken(scene, t, rt.path, speed ? { ...opt, animation: { movementSpeed: speed } } : opt);
   eng.moveToken(t.id, spot);
+  return null;
+}
+// The last point back along a walk's path where its token may stand (a free square on squares), reached by a route no
+// longer than the walk was. -> {path, doors, yards} | null
+function lastFreeOnPath(eng, path, from, t, ignore, ropt, yards, scene) {
+  const gs = dims(scene).size, step = gs / 2, mover = eng.tokens().find(x => x.id === t.id) ?? null, seen = new Set();
+  for (let i = path.length - 1; i > 0; i--) {
+    const a = path[i], b = path[i - 1], L = Math.hypot(a.x - b.x, a.y - b.y), n = Math.max(1, Math.ceil(L / step));
+    for (let k = 0; k <= n; k++) {
+      const p = eng.snap({ x: a.x + (b.x - a.x) * k / n, y: a.y + (b.y - a.y) * k / n }, t.width), key = `${Math.round(p.x)},${Math.round(p.y)}`;
+      if (seen.has(key)) continue;
+      seen.add(key);
+      if (Math.hypot(p.x - from.x, p.y - from.y) < 2) return null;          // back where it started
+      if (eng.free(p, t.width, { ignore, mover }).length) continue;
+      const r2 = eng.route(from, p, t.width, ropt);
+      if (!r2.ok) continue;
+      const y2 = pathYards(scene, r2.path, r2.yards);
+      if (y2 > yards + 0.05) continue;
+      return { path: r2.path, doors: r2.doors, yards: y2 };
+    }
+  }
   return null;
 }
 const findingLine = (eng, f) => `${f.name}${f.pc ? " (a player's token)" : f.prop ? " (prop)" : ""}: ${f.why.join(", ")} (${eng.describe(f.at)})`;
@@ -1984,8 +2055,18 @@ switch (act) {
       .filter(t => !t.actor?.hasPlayerOwner && !t.flags?.world?.malusState?.gone);   // one that went out comes back by cast
     if (!hits.length) return `No tokens matching ${ids.join(", ")} on "${scene.name}".`;
     const hidden = a.hidden === true;
-    await scene.updateEmbeddedDocuments("Token", hits.map(t => ({ _id: t.id, hidden })));
-    return `${hidden ? "Hidden" : "Revealed"} on "${scene.name}": ${hits.map(t => t.name).join(", ")}`;
+    // one shown while someone stands on its square steps to the nearest free square first, then shows (#106)
+    let stepped = "", looked = false;
+    if (!hidden) {
+      try {
+        const plan = await unstackScene(scene, { showing: hits.filter(t => t.hidden).map(t => t.id) });
+        if (plan.moved.length || plan.stuck.length) stepped = ` ${unstackWords({ ...plan, pcs: [], hidden: [] })}`;
+        try { globalThis.MalusStack?.told?.(scene, plan, "shown"); } catch (e) {}
+        looked = true;
+      } catch (e) { console.warn("Malus Scene Maker | reveal: stacks not looked at", e); }
+    }
+    await scene.updateEmbeddedDocuments("Token", hits.map(t => ({ _id: t.id, hidden })), looked ? { malusStack: true } : {});   // not looked at: the watcher (stack.js) is the net
+    return `${hidden ? "Hidden" : "Revealed"} on "${scene.name}": ${hits.map(t => t.name).join(", ")}${stepped}`;
   }
 
   case "move": {
@@ -2021,7 +2102,7 @@ switch (act) {
         const w = wayFor(eng, rec, from, t.width, { way: a.way ?? null, ignore, pcs, opt: ropt }, roles);
         if (w.error) { lines.push(`${t.name} stays where it is: ${w.error}.`); continue; }
         r = { points: [{ ...w.at, words: w.name }] }; rtOut = w.rt;
-      } else r = eng.place({ at: a.to ?? null, role: a.role ?? null, n: 1, size: t.width, ignore, pcs, of: a.of ?? null }, roles);
+      } else r = eng.place({ at: a.to ?? null, role: a.role ?? null, n: 1, size: t.width, ignore, pcs, of: a.of ?? null, mover: eng.tokens().find(x => x.id === t.id) ?? null }, roles);
       if (r.error || !r.points.length) { lines.push(`${t.name}: ${r.error ?? "no free ground there"}. Not moved.`); continue; }
       const to = r.points[0];
       if (a.force === true) {
@@ -2072,6 +2153,13 @@ switch (act) {
           if (!best || d2 < best.d2) best = { r2, y2, d2 };
         }
         if (best) { short = Math.round((short + yards - best.y2) * 10) / 10; path = best.r2.path; doors = best.r2.doors; yards = best.y2; }
+      }
+      // a walk cut short never ends on a taken square (#106): with no free square inside the allowance, or on a map
+      // with no squares, it ends at the last free point back along its own path; with none the token stays
+      if (short > 0 && eng.free(path[path.length - 1], t.width, { ignore, mover: eng.tokens().find(x => x.id === t.id) ?? null }).length) {
+        const back = lastFreeOnPath(eng, path, from, t, ignore, ropt, yards, scene);
+        if (!back) { lines.push(`${t.name} stays where it is: no free ground on its way.`); continue; }
+        short = Math.round((short + yards - back.yards) * 10) / 10; path = back.path; doors = back.doors; yards = back.yards;
       }
       const end = path[path.length - 1];
       // with open or key, the closed doors on the way are opened first (a locked one only with key), in path order;
@@ -2403,6 +2491,16 @@ switch (act) {
 
   case "squares": return await squaresPass(a);
 
+  case "unstack": {
+    // two tokens never share a square (#106): the narrator module's watcher (stack.js) calls this when a token ends
+    // on a taken square by any route, and for its look over a whole map. json: true answers with the plan as JSON.
+    const scene = sceneFor(a.place);
+    if (!scene) return a.json ? JSON.stringify({ error: "no scene" }) : "unstack: no scene";
+    const plan = await unstackScene(scene, a);
+    if (a.json) return JSON.stringify({ scene: scene.name, ...plan });
+    return plan.skip ? `"${scene.name}": ${plan.skip}, nothing looked at.` : `"${scene.name}": ${unstackWords(plan) || "no two tokens share a square."}`;
+  }
+
   case "rebuild": {
     const out = await rebuildMap(a);
     // a travel map rebuilt keeps its PCs' tokens, pins and legs: they live in the travel state (region travel, 2026-11-20)
@@ -2410,6 +2508,14 @@ switch (act) {
     if (T && scene && T.isTravel(scene) && lc(a.op) !== "list" && a.keep !== true) { try { await T.sync(scene); } catch (e) { /* the rebuild still stands */ } }
     // the people put back wear what the party knows of them again (token looks, 2026-11-20; the sync would within seconds)
     if (scene && globalThis.MalusLooks && lc(a.op) !== "list" && a.keep !== true) { try { await globalThis.MalusLooks.dressScene(scene, {}); } catch (e) { /* the sync does it */ } }
+    // someone put back on a square a player's token now stands on steps aside (#106)
+    if (scene && /^Rebuilt /.test(String(out)) && a.undo !== true) {
+      try {
+        const plan = globalThis.MalusStack?.look ? await globalThis.MalusStack.look(scene, { why: "a map rebuild" }) : await unstackScene(scene);
+        const words = plan && !plan.skip ? unstackWords(plan) : "";
+        if (words) return `${out}\n${words}`;
+      } catch (e) { console.warn("Malus Scene Maker | rebuild: stacks not looked at", e); }
+    }
     return out;
   }
 
@@ -2423,5 +2529,5 @@ switch (act) {
       "build {place, kind: room|yard, rooms?, w?, h?, buildings?, ground?, props?} (ahead of time or in a break only) | " +
       "make {place, kind: cave|tunnel|dungeon|crypt|sewer|mine|village|farm|camp|clearing|road|riverbank|ruin|plains|hills|pass|mountainside|wastes, by?, purpose?, folk?, rooms?: [name | {name, use?, off?, side?, size?, locked?, secret?}], only?, size?, state?, now?, features?: [collapse | no collapse], land?, season?: summer|winter, lit?, go?} | " +
       "light {who, source: candle|lantern|storm lantern|torch|davrich lamp|spell|none, low?, aimed?, shut?, minutes?, as?} | light {who, refill: true, from?} | light {who, down: true} | light {who, pick: true} | light {op: list} | theme {land?} | " +
-      "rebuild {scene?, party?: start, keep?, scenes?, undo?, full?, op?: list} | squares {dry?, undo?, scene?, also?, skip?} (the PC step's, once, after a world backup: not for play)";
+      "unstack {place?, arrived?, showing?, keep?, json?} (clears two tokens on one square: an NPC steps aside, never a PC) | rebuild {scene?, party?: start, keep?, scenes?, undo?, full?, op?: list} | squares {dry?, undo?, scene?, also?, skip?} (the PC step's, once, after a world backup: not for play)";
 }

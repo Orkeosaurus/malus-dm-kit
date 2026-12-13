@@ -73,6 +73,9 @@ function blocked(tok, dest) {
   try { return !!CONFIG.Canvas.polygonBackends.move.testCollision(o, to, { type: "move", mode: "any" }); } catch { return false; }
 }
 
+// who this window's user sees standing where its token would end (stack.js), or null
+const standingAt = (tok, dest) => { try { return globalThis.MalusStack?.wouldRefuse?.(tok.document, dest) ?? null; } catch { return null; } };
+
 async function move(m) {
   const tok = myToken();
   if (!tok) return "refused: your character has no token on this map";
@@ -82,17 +85,29 @@ async function move(m) {
     const i = E.pickName(others.map((t) => t.name), m.to);
     if (i < 0) return `refused: you see no "${m.to}" on the map`;
     const t = others[i];
-    dest = E.besideOf(tok.document.x, tok.document.y, t.document.x, t.document.y, canvas.grid.size);
+    // the free neighbouring square nearest to where it comes from (token stacking, #106)
+    const snapped = (c) => { try { return canvas.grid.getSnappedPoint(c, { mode: CONST.GRID_SNAPPING_MODES.TOP_LEFT_CORNER }); } catch { return c; } };
+    dest = E.besideOf(tok.document.x, tok.document.y, t.document.x, t.document.y, canvas.grid.size,
+      (c) => (c.x === tok.document.x && c.y === tok.document.y ? false : !!standingAt(tok, snapped(c))));
+    if (!dest) return `refused: no free square beside ${t.name}`;
   } else {
     dest = E.moveBy(tok.document.x, tok.document.y, m.yards, m.direction, canvas.grid.size, Number(canvas.scene.grid.distance) || 2);
   }
   if (!dest) return "refused: no such move";
   try { dest = canvas.grid.getSnappedPoint(dest, { mode: CONST.GRID_SNAPPING_MODES.TOP_LEFT_CORNER }); } catch {}
   if (blocked(tok, dest)) return "refused: a wall or a closed door is in the way";
+  // a practice player is a player: a square where someone it can see is standing is refused (#106)
+  const who = standingAt(tok, dest);
+  if (who) return `refused: ${who} is standing there`;
+  const was = { x: tok.document.x, y: tok.document.y };
   try {
     if (typeof tok.document.move === "function") await tok.document.move({ x: dest.x, y: dest.y });
     else await tok.document.update({ x: dest.x, y: dest.y });
   } catch (e) { return `refused: ${e.message ?? e}`; }
+  if (tok.document.x === was.x && tok.document.y === was.y && (dest.x !== was.x || dest.y !== was.y)) {
+    const r = globalThis.MalusStack?.refused?.().at(-1);
+    return r && Date.now() - r.at < 5000 ? `refused: ${r.name} is standing there` : "refused: the move did not happen";
+  }
   return "moved";
 }
 
@@ -224,7 +239,7 @@ function initRecorder() {
   Hooks.on("updateActorDelta", (d, ch, o, uid) => seeActor(d.parent?.actor, null, uid));
   Hooks.on("updateToken", (t, ch, o, uid) => {
     if ("delta" in ch || "actorData" in ch) seeActor(t.actor, null, uid);
-    if ("x" in ch || "y" in ch) push("move", { token: t.name, pc: t.actor?.type === "character" }, uid);
+    if ("x" in ch || "y" in ch) push("move", { token: t.name, pc: t.actor?.type === "character", ...(o?.malusStack ? { aside: true } : {}) }, uid);
   });
   const cond = (on) => (e, o, uid) => {
     const a = e.parent;
@@ -324,9 +339,13 @@ export function initPractice() {
   }
   if (game.user.isGM && game.user.name === "Claude") {
     initRecorder();
-    game.socket.on(SOCKET, (m) => { if (m?.practiceVolumes && m.to === game.user.id) heard.push(m); });
+    game.socket.on(SOCKET, (m) => {
+      if (m?.practiceVolumes && m.to === game.user.id) heard.push(m);
+      if (m?.stackEvent) push("stack", m.stackEvent, null);      // the watcher's window is another one (stack.js, #106)
+    });
     Object.assign(api, {
       role: "recorder",
+      stack: (e) => push("stack", e, null),                      // the watcher is this window
       record: { start: startRecord, take: takeRecord },
       // the Gamemaster window's sound: "mute" | "unmute" | "ask"; its answers come back to this login
       sound: (what) => { heard = []; game.socket.emit(SOCKET, { practiceSound: what, from: game.user.id }); return true; },

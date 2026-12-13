@@ -51,3 +51,25 @@ test("a token across a fence is seen, one standing against a wall is not", () =>
   assert.equal(wallThrough(sc, { x: 2000 - G / 2, y: 1000 }, G, G), false, "a person against the wall");
   assert.equal(wallThrough(scene([], [{ ...fence, move: 0 }]), { x: 2000, y: 1000 }, G, G), false, "a wall that stops only sight");
 });
+
+// ---------- token stacking (issue #106): the search goes on past six rings, and a full map makes no token ----------
+test("six full rings: the seventh ring's square is found", () => {
+  const crowd = [];
+  for (let i = -6; i <= 6; i++) for (let j = -6; j <= 6; j++) crowd.push(tok(i + 10, j + 10));
+  const p = freeSpot(scene(crowd), centre(10, 10), G, G);
+  assert.ok(p, "a square was found");
+  assert.equal(Math.max(Math.abs(p.x - centre(10, 10).x), Math.abs(p.y - centre(10, 10).y)), 7 * G, "on the seventh ring");
+});
+
+test("a full map gives no square at all: the token is not made", () => {
+  const small = (tokens) => ({ d: { size: G, sceneX: 1000, sceneY: 1000, sceneWidth: 3 * G, sceneHeight: 3 * G }, tokens, walls: [] });
+  const all = [];
+  for (let i = 0; i < 3; i++) for (let j = 0; j < 3; j++) all.push(tok(i, j));
+  assert.equal(freeSpot(small(all), centre(1, 1), G, G), null);
+  assert.deepEqual(freeSpot(small(all.slice(1)), centre(1, 1), G, G), centre(0, 0), "one left: found, wherever it is");
+});
+
+test("a token that has gone out stands nowhere", () => {
+  const gone = { ...tok(0, 0), flags: { world: { malusState: { gone: true } } } };
+  assert.deepEqual(freeSpot(scene([gone]), centre(0, 0), G, G), centre(0, 0));
+});

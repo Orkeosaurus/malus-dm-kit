@@ -49,10 +49,19 @@ export function moveBy(x, y, yards, direction, gridSize, gridDistance) {
 }
 
 // The square beside a target, on the side the mover comes from: (fx, fy) the mover's top-left, (tx, ty) the target's.
-export function besideOf(fx, fy, tx, ty, gridSize) {
+// taken(square) says a square is taken (token stacking, #106): then the free neighbouring square nearest to where
+// the mover comes from, or null when all eight are taken.
+export function besideOf(fx, fy, tx, ty, gridSize, taken = null) {
   const dx = Math.sign(fx - tx), dy = Math.sign(fy - ty);
-  if (!dx && !dy) return { x: tx + gridSize, y: ty };
-  return { x: tx + dx * gridSize, y: ty + dy * gridSize };
+  const first = !dx && !dy ? { x: tx + gridSize, y: ty } : { x: tx + dx * gridSize, y: ty + dy * gridSize };
+  if (typeof taken !== "function" || !taken(first)) return first;
+  const rest = [];
+  for (const i of [-1, 0, 1]) for (const j of [-1, 0, 1]) {
+    const c = { x: tx + i * gridSize, y: ty + j * gridSize };
+    if ((i || j) && !(c.x === first.x && c.y === first.y)) rest.push(c);
+  }
+  rest.sort((a, b) => Math.hypot(a.x - fx, a.y - fy) - Math.hypot(b.x - fx, b.y - fy));
+  return rest.find((c) => !taken(c)) ?? null;
 }
 
 const lc = (s) => String(s ?? "").toLowerCase().replace(/\s+/g, " ").trim();

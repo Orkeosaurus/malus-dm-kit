@@ -336,6 +336,7 @@ function onToken(td, changes, opts, userId) {
   }, opts);
   checkMove(ev, td, actor, from, to);
   if (ev.routine && !ev.alerts?.length) return;   // a routine's walk is not news (Build 2)
+  if (opts?.malusStack && !ev.alerts?.length) return;   // a step off a taken square (stack.js, #106) has its own digest line; a watch it trips still fires
   push(ev);
 }
 function onWall(wall, changes, opts, userId) {

@@ -13,6 +13,8 @@ A run's records (practice.py gathers them, windows.mjs sends the Foundry half):
                 combat     {"on"}
                 sheet      {"actor", "pc", "keys": [...]}    a PC's sheet changed other than Wounds and Conditions
                 chat       {"speaker", "text", "mtype", "whisper": [user names]}
+                stack      {"scene", "tokens": [name, name], "cleared", "route", "why"}   two tokens on one square
+                           (token stacking, #106): cleared when the NPC stepped aside, not when they still share
   actions     what the stand-ins did: {"t", "login", "pc", "action": {...}, "result"}
   seen        {login: [text, ...]} what each stand-in's window showed it
   usage       the run's lines of usage.jsonl
@@ -438,12 +440,37 @@ def check_must_see(rec, sc=None):
     return out
 
 
+def check_stack(rec, sc=None):
+    """Two tokens on one square (token stacking, #106 H). Break: a stack the watcher could not clear (two PCs, or no
+    free ground), once for each pair on a map. Note: each time an NPC stepped aside, with the route that stacked it."""
+    out, seen = [], set()
+    for ev in rec.get("events") or []:
+        if ev.get("kind") != "stack":
+            continue
+        names = [str(n) for n in ev.get("tokens") or [] if n]
+        if len(names) < 2:
+            continue
+        scene, both = str(ev.get("scene") or "the map"), " and ".join(names[:2])
+        if ev.get("cleared"):
+            out.append(_f("stack", "note", f"{names[0]} stepped off {names[1]}'s square on {scene} "
+                          f"(after {ev.get('route') or 'a move'})", "", ev.get("t")))
+            continue
+        key = (scene, frozenset(_key(n) for n in names[:2]))
+        if key in seen:
+            continue
+        seen.add(key)
+        why = f" ({ev['why']})" if ev.get("why") else ""
+        out.append(_f("stack", "break", f"two tokens on one square: {both}, {scene}{why}", "", ev.get("t")))
+    return out
+
+
 CHECKS = {
     "lines": check_lines, "damage-once": check_damage_once, "rounds": check_rounds, "prone-cause": check_prone_cause,
     "pc-hands-off": check_pc_hands_off, "test-named": check_test_named, "own-roll": check_own_roll,
     "whispers": check_whispers, "late-lines": check_late_lines, "desk": check_desk, "must-see": check_must_see,
+    "stack": check_stack,
 }
-ALWAYS = ("pc-hands-off", "whispers", "own-roll", "must-see")   # every run, whatever its scenario lists
+ALWAYS = ("pc-hands-off", "whispers", "own-roll", "must-see", "stack")   # every run, whatever its scenario lists
 
 
 CATCH_UP = 5                # a tracker turn shorter than this many seconds is the tracker catching up, not a turn played

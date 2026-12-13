@@ -538,3 +538,59 @@ test("on a square map a cast lands on square centres, none on a wall or each oth
   for (const t of placed) assert.ok(onSq(t), `${t.name} at ${t.x},${t.y}`);
   assert.equal(new Set(placed.map(t => `${t.x},${t.y}`)).size, 5);
 });
+
+// ---------- two tokens never share a square (token stacking, issue #106) ----------
+test("unstack: an NPC on a player's square steps to the nearest free ground, the player's token stays; json gives the plan", async () => {
+  const scene = makeScene(); world(scene);
+  const pc = await tok(scene, "Miri", 600, 600, { actorId: "pcA" });
+  const npc = await tok(scene, "Hildric", 600, 600);
+  const seen = walker(npc);
+  const plan = JSON.parse(await SM({ action: "unstack", place: "The Bell", arrived: [npc.id], json: true }));
+  assert.equal(plan.moved.length, 1, JSON.stringify(plan));
+  assert.equal(plan.moved[0].name, "Hildric");
+  assert.equal(plan.moved[0].on, "Miri");
+  assert.match(plan.moved[0].words, /taproom/);
+  assert.deepEqual(at(scene, "Miri"), { x: O + 600, y: O + 600 });
+  const p = at(scene, "Hildric");
+  assert.ok(Math.abs(p.x - (O + 600)) >= 98 || Math.abs(p.y - (O + 600)) >= 98, `off the square: ${JSON.stringify(p)}`);
+  assert.equal(seen.at(-1).malusStack, true, "the move is marked as the watcher's own");
+  assert.match(await SM({ action: "unstack", place: "The Bell" }), /no two tokens share a square/);
+  assert.equal(pc.x, O + 550);
+});
+
+test("reveal: a hidden NPC with a player's token on its square steps aside first, then shows", async () => {
+  const scene = makeScene(); world(scene);
+  await tok(scene, "Miri", 600, 600, { actorId: "pcA" });
+  const gob = await tok(scene, "Goblin 2", 600, 600);
+  gob.hidden = true;
+  walker(gob);
+  const quiet = JSON.parse(await SM({ action: "unstack", place: "The Bell", json: true }));
+  assert.deepEqual([quiet.moved.length, quiet.hidden.length], [0, 1], "hidden: nobody moves");
+  const r = await SM({ action: "reveal", place: "The Bell", who: ["Goblin 2"] });
+  assert.match(r, /Revealed on "The Bell": Goblin 2 Goblin 2 was on Miri's square and stepped /, r);
+  assert.equal(gob.hidden, false);
+  assert.deepEqual(at(scene, "Miri"), { x: O + 600, y: O + 600 });
+  assert.notDeepEqual(at(scene, "Goblin 2"), { x: O + 600, y: O + 600 });
+});
+
+test("a walk cut short never ends on a taken square: it ends at the last free point of its path, or the token stays", async () => {
+  const scene = makeScene(); world(scene);
+  const npc = await tok(scene, "Barkeep", 500, 500, { flags: { world: { sceneMaker: { placed: 1 } } } });
+  walker(npc);
+  await tok(scene, "Bystander", 800, 500);
+  const cut = (px, yards) => stubNPC({ planMove: (t, rt) => ({ ok: true, path: [rt.path[0], { x: rt.path[0].x + px, y: rt.path[0].y }], yards, doors: [], short: 5, as: "run", speed: 8, notes: ["its Run is short"] }) });
+  cut(300, 6);
+  try {
+    const r = await SM({ action: "move", place: "The Bell", who: "Barkeep", to: "yard", open: true, run: true, line: true, by: "dm" });
+    assert.match(r, /^Barkeep walked 4 yards toward .* and stopped 7 yards short/, r);
+    assert.deepEqual(at(scene, "Barkeep"), { x: O + 700, y: O + 500 });
+  } finally { delete globalThis.MalusNPC; }
+  // boxed in: the only stretch it may walk ends on someone
+  npc.x = O + 650; npc.y = O + 450;
+  cut(100, 2);
+  try {
+    const r = await SM({ action: "move", place: "The Bell", who: "Barkeep", to: "yard", open: true, run: true, line: true, by: "dm" });
+    assert.match(r, /Barkeep stays where it is: no free ground on its way\./, r);
+    assert.deepEqual(at(scene, "Barkeep"), { x: O + 700, y: O + 500 });
+  } finally { delete globalThis.MalusNPC; }
+});

@@ -16,6 +16,7 @@
 // do nothing on a counter: "> Do: round" lines move it.
 const BRIDGE = "http://127.0.0.1:30777";
 const VOICE = "malus-combat/";
+import { leftWords } from "./stack-engine.js";   // a fight's start names two tokens still on one square (#106)
 import { setTimeout, setInterval, clearTimeout } from "./clock.js";   // timers that keep time in a covered window (#52)
 import { isPC as isPartyPC, pcOf, tutorialCopyOf, gmPCPlayerOnline, inGame, claimUserOf, isPlayCopy } from "./party.js";
 import { isCounter, isFight, SCOPE } from "./rounds-engine.js";
@@ -293,6 +294,10 @@ async function run(cmd) {
 
   if (v === "start" || v === "begin") {
     const fresh = !c, counter = isCounter(c);
+    // stacks left from before are cleared first (token stacking, #106): an NPC steps aside, two PCs are told; the
+    // start message names what could not be cleared
+    let stacks = "";
+    try { stacks = leftWords(await globalThis.MalusStack?.look?.(scene, { why: "a fight's start" })); } catch (e) { console.warn("Malus combat | stacks", e); }
     if (!c) c = await Combat.implementation.create({ scene: scene.id, active: true });
     // the round counter becomes the fight: the flag off first, so the banner, the engine and the music take it as one
     if (counter) await c.update({ [`flags.${SCOPE}.counter`]: null });
@@ -309,7 +314,7 @@ async function run(cmd) {
     const miss = missing.length ? ` No token on the scene matched: ${missing.join(", ")} (place it first, then use "> Combat: add Name").` : "";
     const head = fresh ? "Combat started" : counter ? `Combat started on the round counter's encounter (${made.length} joined; its round count carries on)`
       : `Combat was already running; ${made.length} joined`;
-    return `${head}, round ${c.round}. Initiative order: ${order(c)}. It is ${c.combatant?.name}'s turn.${miss}${awayText(away)}${sheetText(c)}`;
+    return `${head}, round ${c.round}. Initiative order: ${order(c)}. It is ${c.combatant?.name}'s turn.${miss}${stacks}${awayText(away)}${sheetText(c)}`;
   }
   if (!c) return `"> Combat: ${cmd}" did nothing: no combat is running on ${scene.name}. Use "> Combat: start ..." first.`;
   if (isCounter(c)) {

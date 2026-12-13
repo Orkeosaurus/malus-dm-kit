@@ -341,6 +341,8 @@ async function person(p) {
 // A token is never put on top of another: if its spot is taken it goes to the nearest free square, reached from the
 // spot without crossing a wall that stops feet (PC step 2026-11-19: the employed hireling stood on two PCs at the way
 // in). A token's x/y is its top-left corner; pt and the answer are its centre, in scene pixels.
+// Token stacking (#106): the search goes on over the whole map, ring by ring, and with no free square anywhere the
+// answer is null: the token is not made. A token that has gone out (malusState.gone) stands nowhere.
 function crossesWall(a, b, [x1, y1, x2, y2]) {
   const side = (p, q, r) => Math.sign((q.x - p.x) * (r.y - p.y) - (q.y - p.y) * (r.x - p.x));
   const c = { x: x1, y: y1 }, e = { x: x2, y: y2 };
@@ -348,13 +350,14 @@ function crossesWall(a, b, [x1, y1, x2, y2]) {
 }
 function freeSpot(scene, pt, w, h) {
   const d = dims(scene), size = d.size;
-  const taken = scene.tokens.map(t => ({ x: t.x, y: t.y, w: (t.width ?? 1) * size, h: (t.height ?? 1) * size }));
+  const taken = scene.tokens.filter(t => !t.flags?.world?.malusState?.gone).map(t => ({ x: t.x, y: t.y, w: (t.width ?? 1) * size, h: (t.height ?? 1) * size }));
   const clear = c => taken.every(r => c.x - w / 2 >= r.x + r.w - 1 || c.x + w / 2 <= r.x + 1 || c.y - h / 2 >= r.y + r.h - 1 || c.y + h / 2 <= r.y + 1);
   const inside = c => c.x - w / 2 >= d.sceneX && c.y - h / 2 >= d.sceneY && c.x + w / 2 <= d.sceneX + d.sceneWidth && c.y + h / 2 <= d.sceneY + d.sceneHeight;
   const walled = c => scene.walls.some(wl => Number(wl.move ?? 1) !== 0 && !(wl.door && wl.ds === 1) && crossesWall(pt, c, wl.c));
   if (clear(pt)) return pt;
   const fenced = c => wallThrough(scene, c, w, h);
-  for (let ring = 1; ring <= 6; ring++) {
+  const rings = Math.max(6, Math.ceil(Math.max(d.sceneWidth, d.sceneHeight) / size));
+  for (let ring = 1; ring <= rings; ring++) {
     const around = [];
     for (let i = -ring; i <= ring; i++) for (let j = -ring; j <= ring; j++)
       if (Math.max(Math.abs(i), Math.abs(j)) === ring) around.push({ x: pt.x + i * size, y: pt.y + j * size });
@@ -362,7 +365,7 @@ function freeSpot(scene, pt, w, h) {
     const c = around.find(c => inside(c) && clear(c) && !walled(c) && !fenced(c));
     if (c) return c;
   }
-  return pt;
+  return null;
 }
 // a wall that stops feet runs through the middle of a token's square (60% of it, so standing against a wall is fine):
 // the token would straddle a wall or fence (a horse half in its pen)
@@ -382,6 +385,7 @@ async function token(scene, actor, at, extra = {}) {
   Object.assign(td, extra);
   const w = (td.width ?? 1) * size, h = (td.height ?? 1) * size;
   const pt = freeSpot(scene, Array.isArray(at) ? fromImg(scene, at) : at, w, h);
+  if (!pt) { say(`LEFT OUT: ${td.name ?? actor.name} has no token on "${scene.name}": no free square on the map`); return null; }
   if (wallThrough(scene, pt, w, h)) say(`WARNING: ${td.name ?? actor.name} at ${Math.round(pt.x)},${Math.round(pt.y)} stands across a wall: fix its spot in start.json`);
   td.x = Math.round(pt.x - (td.width ?? 1) * size / 2); td.y = Math.round(pt.y - (td.height ?? 1) * size / 2);
   const [t] = await scene.createEmbeddedDocuments("Token", [L(scene, td)]);
@@ -443,7 +447,15 @@ async function restoreScene(scene) {
   await scene.update(upd);
   try { if (scene.getFlag("fxmaster", "effects") || scene.getFlag("fxmaster", "presets")) await DT({ action: "fx", scene: scene.name, preset: "off" }); } catch (e) { /* no FX module */ }
   const n = tk.gone - tk.back;
-  return `${scene.name}: ${tk.back} start token(s) back, ${Math.max(0, n)} other token(s) gone; doors, lights, props and pins as they started`;
+  // someone put back on a square a player's copy now stands on steps aside (token stacking, #106)
+  let aside = "";
+  try {
+    const plan = globalThis.MalusStack?.look ? await globalThis.MalusStack.look(scene, { why: "a sandbox reset" })
+      : JSON.parse(String(await SM({ action: "unstack", place: scene.id, json: true })));
+    if (plan?.moved?.length) aside = `; stepped off a taken square: ${plan.moved.map(m => m.name).join(", ")}`;
+    if (plan?.stuck?.length || plan?.pcs?.length) aside += `; STILL ON ONE SQUARE: ${[...(plan.stuck ?? []).map(m => `${m.name} on ${m.on}`), ...(plan.pcs ?? []).map(x => `${x.a.name} and ${x.b.name}`)].join(", ")}`;
+  } catch (e) { aside = `; stacks not looked at (${e.message})`; }
+  return `${scene.name}: ${tk.back} start token(s) back, ${Math.max(0, n)} other token(s) gone; doors, lights, props and pins as they started${aside}`;
 }
 // the sandbox helper's memory (watches, clocks, wages, accounts, places rolled, time) as it started
 const HELPER_KEEP = ["sandbox", "sandboxStart", "sandboxAlso", "sandboxTime", "sandboxMarks", "sandboxStartTime", "sandboxHidClocks"];
@@ -1033,7 +1045,7 @@ case "build": {
     // tied to its card, so the token wears what the party knows of them (token art for known characters, 2026-11-20)
     const t = await token(hub, x, p.img, { rotation: p.rotation ?? 0, ...(p.card ? { flags: { world: { malusLook: { v: 1, card: p.card } } } } : {}) });
     await stand(t, p);
-    if (p.merchant) {
+    if (p.merchant && t) {
       const stock = (await Promise.all((p.stock ?? []).map(async ([n, q]) => { const i = await coreItem(n); if (i) i.system.quantity = { value: q }; return i; }))).filter(Boolean);
       if (stock.length) await x.createEmbeddedDocuments("Item", stock);
       try { await game.itempiles.API.turnTokensIntoItemPiles([t], { pileSettings: { type: "merchant", infiniteQuantity: false, displayFreeMerchantItems: false, closed: false } }); say(`${p.name}'s token is an Item Piles shop (${stock.length} wares).`); }
@@ -1089,11 +1101,15 @@ case "build": {
     for (const k of [1, 2]) await DH({ action: "hire", place: hub.name, who: String(k) });
     const after = helper().pages.find(p => lc(p.name) === lc(hub.name))?.getFlag("world", "dmHelper")?.hirelings ?? [];
     const [emp, free] = after.map(h => game.actors.get(h.actorId));
-    if (emp) { startActors.push(emp.id); await stand(await token(hub, emp, H.employed?.img ?? [3100, 1350]), H.employed); }
-    if (free) { startActors.push(free.id); await stand(await token(hub, free, H.forHire?.img ?? [1997, 1805]), H.forHire); }
-    const w = await DH({ action: "wages", op: "employ", who: after[0].name, place: hub.name, employer: copies[0].name, job: HL.job ?? "porter", per: HL.per ?? "week" });
-    say(`Hireling: ${w.split("\n")[0]}`);
-    say(`For hire on the hub: ${after[1].name} (${after[1].profile}).`);
+    // one left out for want of a free square (token stacking, #106) is neither employed nor offered: token() said so
+    let empTok = null, freeTok = null;
+    if (emp) { startActors.push(emp.id); empTok = await token(hub, emp, H.employed?.img ?? [3100, 1350]); await stand(empTok, H.employed); }
+    if (free) { startActors.push(free.id); freeTok = await token(hub, free, H.forHire?.img ?? [1997, 1805]); await stand(freeTok, H.forHire); }
+    if (empTok) {
+      const w = await DH({ action: "wages", op: "employ", who: after[0].name, place: hub.name, employer: copies[0].name, job: HL.job ?? "porter", per: HL.per ?? "week" });
+      say(`Hireling: ${w.split("\n")[0]}`);
+    } else say(`WARNING: ${after[0].name} has no token on the hub: not put on wages`);
+    if (freeTok) say(`For hire on the hub: ${after[1].name} (${after[1].profile}).`);
   } else say("WARNING: the hireling roll gave fewer than two people (or there is no copy): no hireling on wages");
   for (const c of S.clocks ?? []) {
     const r = await DH({ action: "offstage", op: "add", name: c.name, goal: c.goal, source: c.source, pace: c.pace ?? (c.dated ? "dates" : "dice"), steps: c.steps });

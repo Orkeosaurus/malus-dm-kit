@@ -652,7 +652,8 @@ function onUpdateToken(td, changes, opts, userId) {
   if (!("x" in changes || "y" in changes || "hidden" in changes || foundryHas(changes, `flags.world.${FLAG}`))) return;
   const u = G()?.users?.get?.(userId);
   const by = opts?.malusNpc ? String(opts.malusNpc) : u?.name === "Claude" ? "dm" : u?.isGM ? "gm" : "other";
-  if ("x" in changes || "y" in changes || "hidden" in changes) noteBy(td.id, by);
+  // a step off a taken square (stack.js, #106) is nobody's doing: the roster's "by" stays as it was
+  if ((("x" in changes || "y" in changes) && !opts?.malusStack) || "hidden" in changes) noteBy(td.id, by);
   if (tableGM()) rosterSoon();
   if (!("x" in changes || "y" in changes) || !tableGM() || !isPCToken(td)) return;
   const c = fightOn(td.parent);

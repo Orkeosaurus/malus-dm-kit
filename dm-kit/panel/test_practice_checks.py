@@ -310,5 +310,44 @@ class Slips(unittest.TestCase):
         self.assertEqual(found(self.r, "damage-once"), [])
 
 
+class Stacking(unittest.TestCase):
+    """Token stacking (#106, brief token-stacking.md part H): a stack left standing is a break, a step aside a note."""
+
+    def setUp(self):
+        self.r = clean_run()
+
+    def stack(self, **kw):
+        ev = {"t": T0 + 120, "kind": "stack", "scene": "The Ford", "tokens": ["Goblin 2", "Hero (Tutorial)"],
+              "cleared": True, "route": "a move", "why": "stepped one square east", "user": "Gamemaster", "gm": True}
+        ev.update(kw)
+        self.r["events"].append(ev)
+
+    def found(self):
+        return [f for f in PC.run_checks(self.r, {"checks": []})[0] if f["check"] == "stack"]
+
+    def test_it_runs_every_night(self):
+        self.assertIn("stack", PC.ALWAYS)
+        self.assertEqual(self.found(), [])
+
+    def test_a_step_aside_is_a_note_with_its_route(self):
+        self.stack(route="a sandbox reset")
+        (f,) = self.found()
+        self.assertEqual(f["weight"], "note")
+        self.assertIn("a sandbox reset", f["what"])
+        self.assertIn("Goblin 2 stepped off Hero (Tutorial)'s square", f["what"])
+
+    def test_a_stack_left_standing_is_a_break(self):
+        self.stack(tokens=["Hero (Tutorial)", "Runner (Tutorial)"], cleared=False, why="two player characters")
+        (f,) = self.found()
+        self.assertEqual(f["weight"], "break")
+        self.assertTrue(f["what"].startswith("two tokens on one square: Hero (Tutorial) and Runner (Tutorial), The Ford"))
+
+    def test_the_same_pair_on_a_map_breaks_once(self):
+        self.stack(tokens=["Hero (Tutorial)", "Runner (Tutorial)"], cleared=False)
+        self.stack(tokens=["Runner (Tutorial)", "Hero (Tutorial)"], cleared=False, t=T0 + 150)
+        self.stack(tokens=["Goblin 1", "Goblin 2"], cleared=False, why="no free ground within 10 squares")
+        self.assertEqual([f["weight"] for f in self.found()], ["break", "break"])
+
+
 if __name__ == "__main__":
     unittest.main()

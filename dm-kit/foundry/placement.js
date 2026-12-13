@@ -21,6 +21,12 @@
 //   P.findings()               -> every token (and prop) in a wrong place, with why
 //   P.place(req, roles)        -> the points for a cast or a move: { points: [{x, y, words}], note, error }
 //   P.snap(p, size)            -> where a token of that size centred near p sits on the squares (p itself on a gridless map)
+//   P.stacks()                 -> every pair of tokens stacked on one square
+//   P.unstack(o)               -> the plan that clears them: which NPC steps where, who is only told (a PC is never moved)
+//
+// Two tokens never share a square (token stacking, 2026-12-13; brief project-files/briefs/token-stacking.md, spec
+// #106). The rule lives here once, as the pure functions takesSquare, mayShare, stacked and stackPlan below; the
+// engine's free(), the Scene Maker's unstack and the narrator module's stack.js (every window) all use them.
 //
 // Square maps (square grid build, 2026-11-30; brief project-files/briefs/square-grid.md, spec #83): with map.grid
 // {square: true, x, y} every point place, nearestFree and unseen return is where Foundry snaps a token of that size (a
@@ -113,6 +119,51 @@ function shuffled(list, seed) {
 }
 function hash(str) { let h = 2166136261; for (const ch of String(str)) { h ^= ch.charCodeAt(0); h = Math.imul(h, 16777619); } return h >>> 0; }
 
+// ---------- two tokens never share a square (token stacking, #106) ----------
+// A token here: {id, name, x, y (its CENTRE), w, h (pixels), pc?, hidden?, gone?, body?, vehicle?, rides?: <token id>}.
+// A grid: {square: true, size, x?, y?} (where the lines cross), or null on a map with no squares.
+// A token takes its square unless it has gone out (it stands nowhere) or is a dead foe's body. A player character who
+// is down still takes theirs.
+const takesSquare = t => !!t && !t.gone && !(t.body && !t.pc);
+// Only a rider and its mount, or someone on a cart, coach or boat (a vehicle's token), may share.
+const mayShare = (a, b) => (!!a.vehicle !== !!b.vehicle) || (a.rides != null && a.rides === b.id) || (b.rides != null && b.rides === a.id);
+// the squares a token's box covers; a token smaller than a square takes the whole square it stands in
+function squaresOf(t, grid) {
+  const S = Number(grid.size) || 100, gx = Number(grid.x ?? 0), gy = Number(grid.y ?? 0);
+  const w = Number(t.w) || S, h = Number(t.h) || S;
+  // along each axis: the squares its box covers, or for one narrower than a square the square its centre is in
+  const span = (c, len, g) => (len < S - 1 ? [Math.floor((c - g) / S), Math.floor((c - g) / S)]
+    : [Math.floor((c - len / 2 - g) / S + 0.02), Math.max(Math.floor((c - len / 2 - g) / S + 0.02), Math.ceil((c + len / 2 - g) / S - 0.02) - 1)]);
+  const [i0, i1] = span(t.x, w, gx), [j0, j1] = span(t.y, h, gy);
+  const out = [];
+  for (let i = i0; i <= i1; i++) for (let j = j0; j <= j1; j++) out.push(`${i},${j}`);
+  return out;
+}
+// Stacked: they share a square. With no squares: the centres are closer than 0.6 of the two half widths added (the
+// Scene Maker check's measure).
+function stacked(a, b, grid) {
+  if (!a || !b || a === b || (a.id != null && a.id === b.id)) return false;
+  if (!takesSquare(a) || !takesSquare(b) || mayShare(a, b)) return false;
+  if (grid?.square) { const A = new Set(squaresOf(a, grid)); return squaresOf(b, grid).some(k => A.has(k)); }
+  const r = t => Math.max(Number(t.w) || 100, Number(t.h) || 100) / 2;
+  return dist(a, b) < (r(a) + r(b)) * 0.6;
+}
+// Who steps aside when a and b are stacked. arrived: the ids that just came (the later of two NPCs steps); showing: the
+// ids of hidden NPCs about to be shown (they count as seen). Code never moves a player character.
+//   -> {kind: "pcs"}                       two PCs: nobody moves, both are told
+//      {kind: "hidden", pc, npc}           a PC on a hidden NPC: nobody moves until it is shown
+//      {kind: "npc", step, on}             the NPC `step` moves off `on`
+function stackPlan(a, b, arrived = [], showing = []) {
+  const hid = t => !!t.hidden && !showing.includes(t.id);
+  if (a.pc && b.pc) return { kind: "pcs", a, b };
+  if (a.pc || b.pc) {
+    const pc = a.pc ? a : b, npc = a.pc ? b : a;
+    return hid(npc) ? { kind: "hidden", pc, npc } : { kind: "npc", step: npc, on: pc };
+  }
+  const step = arrived.includes(a.id) && !arrived.includes(b.id) ? a : b;
+  return { kind: "npc", step, on: step === a ? b : a };
+}
+
 // ---------- the map ----------
 // map = {
 //   bounds: {x, y, w, h}            the scene's picture in scene pixels (sceneX, sceneY, sceneWidth, sceneHeight)
@@ -121,7 +172,8 @@ function hash(str) { let h = 2166136261; for (const ch of String(str)) { h ^= ch
 //   solids: [{poly: [{x, y}], name?, wall?}]   furniture nobody stands on (marks, a made map's things, prop tiles);
 //                                        wall: a wall painted on a map whose scene has no wall there, kept clear as a wall
 //   props:  [{id, kind, poly, walk?, mount?, group?, name?}]   prop tiles, for findings (and solids unless walk)
-//   tokens: [{id, name, x, y, w, h, pc?, mine?, hidden?}]       x, y the centre; w, h in pixels
+//   tokens: [{id, name, x, y, w, h, pc?, mine?, hidden?, body?, vehicle?, rides?}]   x, y the centre; w, h in pixels;
+//                                        body: a dead foe (takes no square); vehicle: a cart, coach or boat; rides: its mount's id
 //   rooms:  [{name, at: {x, y}}]    one point inside each enclosed room worth naming
 //   areas:  [{name, poly}]          named open ground (first match wins)
 //   spots:  [{name, at, kind?, cap?, size?, seats?: [{x, y}]}]
@@ -360,8 +412,10 @@ function prepare(map) {
       if (p.x < s.box.x0 - r || p.x > s.box.x1 + r || p.y < s.box.y0 - r || p.y > s.box.y1 + r) continue;
       if (polyDist(p, s.poly) < (s.wall ? Math.max(r * 0.8, r - S * 0.05) : r * 0.7)) { why.push(s.wall ? "on a wall" : `on furniture${s.name ? ` (${s.name})` : ""}`); break; }
     }
+    // a dead foe's body takes no square; a rider stands with its mount and people stand on a cart or a boat (o.mover:
+    // the token being placed, when it is one already on the map)
     for (const t of tokens) {
-      if (o.ignore?.has?.(t.id)) continue;
+      if (o.ignore?.has?.(t.id) || !takesSquare(t) || (o.mover && mayShare(o.mover, t))) continue;
       if (overlaps(p, r, t, t.r)) { why.push(`on ${t.name ?? "another token"}`); break; }
     }
     for (const t of o.taken ?? []) if (overlaps(p, r, t, t.r ?? S / 2)) { why.push("on another one placed now"); break; }
@@ -701,7 +755,7 @@ function prepare(map) {
       const onSpot = sp && ["seat", "bed", "stall"].includes(sp.kind);
       const so = onSpot ? null : solids.find(s => !s.wall && polyDist(t, s.poly) < r * 0.45);
       if (so) why.push(`on furniture${so.name ? ` (${so.name})` : ""}`);
-      const other = tokens.find(x => x !== t && dist(x, t) < (r + x.r) * 0.6);
+      const other = takesSquare(t) ? tokens.find(x => x !== t && takesSquare(x) && !mayShare(x, t) && dist(x, t) < (r + x.r) * 0.6) : null;
       if (other) why.push(`on ${other.name ?? "another token"}`);
       if (!why.includes("off the map")) {
         const k = startCell(t);
@@ -948,7 +1002,7 @@ function prepare(map) {
     const side = lc(req.side ?? "hostile");
     const role = req.role ? roleOf(roles, req.role) : null;
     const spread = req.together === false || (req.together == null && n > 1 && (side === "neutral" || side === "friendly" || !!role?.spread));
-    const base = { ignore: req.ignore, taken: [...(req.taken ?? [])], seed: req.seed, req };
+    const base = { ignore: req.ignore, taken: [...(req.taken ?? [])], seed: req.seed, req, mover: req.mover ?? null };
     const notes = [];
     let pts = [];
     if (req.role && !role) notes.push(`no role "${req.role}" in placement-roles.json`);
@@ -1019,7 +1073,56 @@ function prepare(map) {
     return { points, note: notes.join("; "), name: target?.name ?? (role ? role.key : null) };
   }
 
+  // ---- two tokens never share a square (#106) ----
+  const GRID = SQ ? { square: true, size: S, x: GX, y: GY } : null;
+  function stacks() {
+    const out = [];
+    for (let i = 0; i < tokens.length; i++) for (let j = i + 1; j < tokens.length; j++) if (stacked(tokens[i], tokens[j], GRID)) out.push([tokens[i], tokens[j]]);
+    return out;
+  }
+  const STEP_MAX = 10;                              // squares: past this there is "no free ground" to step to
+  const sqWords = n => (n <= 1 ? "one square" : `${n} squares`);
+  // Where token id steps aside to: the nearest free square in its own room, never across a wall, within STEP_MAX
+  // squares; of the few nearest, one that keeps it in reach of every token in `keep` (those it is Engaged with) first.
+  function stepAside(id, o = {}) {
+    const t = tokens.find(x => x.id === id);
+    if (!t) return { error: "no such token" };
+    const size = (2 * t.r) / S, from = { x: t.x, y: t.y }, home = regionAt(t);
+    const cand = nearestFree(t, 8, size, { region: home >= 0 ? home : undefined, ignore: new Set([t.id]), mover: t, maxSq: STEP_MAX })
+      .filter(c => !crossesFeet(from, c) && dist(c, from) <= (STEP_MAX + 0.5) * S);
+    if (!cand.length) return { error: `no free ground within ${STEP_MAX} squares` };
+    const keep = (o.keep ?? []).map(k => tokens.find(x => x.id === k)).filter(Boolean);
+    const inReach = c => keep.every(k => Math.max(Math.abs(c.x - k.x), Math.abs(c.y - k.y)) <= t.r + k.r + S * 0.55);
+    const d0 = dist(cand[0], from);
+    const to = (keep.length ? cand.find(c => inReach(c) && dist(c, from) <= d0 + S * 1.05) : null) ?? cand[0];
+    const n = Math.max(1, Math.round(Math.max(Math.abs(to.x - from.x), Math.abs(to.y - from.y)) / S));
+    return { to: { x: Math.round(to.x), y: Math.round(to.y) }, from, n, dir: compass(from, to), words: describe(to),
+      how: `stepped ${sqWords(n)} ${compass(from, to)}` };
+  }
+  // The plan that clears every stack: NPCs step aside (moved here in the engine too, so the next one sees them
+  // there), a PC is never moved. o: {arrived: [ids], showing: [ids], keep: {<id>: [ids it is Engaged with]}}
+  //   -> {moved: [{id, name, on, onPc, from, to, n, dir, words, how}], pcs: [{a, b}], hidden: [{pc, npc}],
+  //       stuck: [{id, name, on, why}]}    (a, b, pc, npc: {id, name})
+  function unstack(o = {}) {
+    const arrived = o.arrived ?? [], showing = o.showing ?? [];
+    const out = { moved: [], pcs: [], hidden: [], stuck: [] }, done = new Set();
+    const nm = t => ({ id: t.id, name: t.name ?? "a token" });
+    for (let guard = 0; guard < 60; guard++) {
+      const pair = stacks().find(([a, b]) => !done.has(`${a.id}|${b.id}`));
+      if (!pair) break;
+      const [a, b] = pair, plan = stackPlan(a, b, arrived, showing);
+      if (plan.kind === "pcs") { done.add(`${a.id}|${b.id}`); out.pcs.push({ a: nm(a), b: nm(b) }); continue; }
+      if (plan.kind === "hidden") { done.add(`${a.id}|${b.id}`); out.hidden.push({ pc: nm(plan.pc), npc: nm(plan.npc) }); continue; }
+      const t = plan.step, s = stepAside(t.id, { keep: o.keep?.[t.id] ?? [] });
+      if (s.error) { done.add(`${a.id}|${b.id}`); out.stuck.push({ id: t.id, name: t.name, on: plan.on.name, onPc: !!plan.on.pc, why: s.error }); continue; }
+      t.x = s.to.x; t.y = s.to.y;
+      out.moved.push({ id: t.id, name: t.name, on: plan.on.name, onPc: !!plan.on.pc, ...s });
+    }
+    return out;
+  }
+
   Object.assign(P, {
+    stacks, stepAside, unstack, grid: GRID,
     free, nearestFree, unseen, route, wallSnap, findings, fix, describe, place, resolve, clearSight, snap,
     room: p => roomName(regionAt(p)), regionAt, roomName, areaAt, spotAt, outside, biggest,
     rooms: () => regions.map(r => ({ id: r.id, name: roomName(r.id), named: !!r.name, edge: r.edge, area: r.area, centre: { x: r.cx, y: r.cy } })),
@@ -1052,7 +1155,8 @@ function fromMarks(marks, off = { x: 0, y: 0 }, k = 1) {
   };
 }
 
-const api = { prepare, fromMarks, boxPoly, segDist, segCross, inPoly, polyDist, polyHitsSeg, compass, OPEN, LOCKED, version: 1 };
+const api = { prepare, fromMarks, boxPoly, segDist, segCross, inPoly, polyDist, polyHitsSeg, compass, OPEN, LOCKED, version: 2,
+  takesSquare, mayShare, squaresOf, stacked, stackPlan };
 if (typeof module !== "undefined" && module.exports) module.exports = api;
 root.MalusPlacement = api;
 })(typeof globalThis !== "undefined" ? globalThis : this);
