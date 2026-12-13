@@ -30,8 +30,9 @@ him):
   [[practice-slips-build]]); NEXT: then **9c-fix3: token stacking #106** (Dustin 12-11
   4:10 AM, "ok": right after #103 and #105, AHEAD of practice players Build 2; one build, briefs/token-stacking.md,
   shares scene-maker.js, placement.js, sandbox.js, combat.js, watch.py, the guide and the practice files;
-  [[token-stacking-design]]; DONE: PASSED 12-13, main 68d05d7 to fd55e86, [[token-stacking-build]]); NEXT: then practice players Build 2 (9:17 PM), then
-  Builds 3 and 4; Build 4 (tutorial playthrough) needs the tutorial's Build 1 ([[practice-player-design]]).
+  [[token-stacking-design]]; DONE: PASSED 12-13, main 68d05d7 to fd55e86, [[token-stacking-build]]); then practice players Build 2 (DONE: PASSED 12-13, main 97a9d56 to dcac1e7,
+  [[spotlight-build]]); NEXT on the PC: #82 B1, then #85 B1 (swarm order); practice players
+  Builds 3 and 4 after; Build 4 (tutorial playthrough) needs the tutorial's Build 1 ([[practice-player-design]]).
 10. Fallen to Chaos #82 (two builds; [[fallen-pc-design]]).
 11. Engaged status #85 (two builds; [[engaged-status-design]]).
 12. Advantage tokens #86 ([[advantage-tokens-design]]).

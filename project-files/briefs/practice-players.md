@@ -3,7 +3,10 @@
 Status: READY TO BUILD. Dustin answered "recc" to all fifteen questions (round 1 on 2026-12-04 at
 4:39 AM ET, with "also have them play through the new tutorial thats being designed now"; round 2 at
 9:17 PM ET), so every recommended answer below is his decision: do not re-ask. Queued the same evening
-(decision 15). Nothing built.
+(decision 15).
+Built: Build 1 (practice fights), PC step passed 2026-12-11. Build 2 (spotlight moments at the real table), PC step
+passed 2026-12-13 (main 97a9d56 to dcac1e7; its how-to is the guide part `guide/session/spotlight.md`). Builds 3 and 4
+not built.
 Spec issue: #100 (opened 2026-12-04 ET).
 Thread: "Design practice players and spotlight scenes" (design, Fable, 2026-12-04).
 Asked by Dustin 2026-12-04 in another chat, two ideas he sent on and then merged into one feature:
