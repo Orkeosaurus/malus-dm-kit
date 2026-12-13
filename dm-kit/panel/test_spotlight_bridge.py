@@ -146,8 +146,8 @@ class Walls(Base):
             if name.endswith(".log"):
                 with open(os.path.join(self.tmp, name), encoding="utf-8") as f:
                     logs += f.read()
-        self.assertIn("spotlight marked for Ana", logs)
-        for word in ("talking", "mystery", "any kind"):
+        self.assertIn("1 spotlight mark(s) taken, 0 named nobody at the table (1 of 2 given tonight)", logs)
+        for word in ("talking", "mystery", "any kind", "ana", "ben", "brakk"):
             self.assertNotIn(word, logs.lower())
         self.assertNotIn("talking", json.dumps(bridge.tastes_status()))
         self.assertEqual(bridge.tastes_status()["spotlight"]["tutorial"]["planned"], 2)

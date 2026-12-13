@@ -12,7 +12,7 @@ little of the table, and keeps the tally from night to night so a missed player 
 
 Pure: no bridge imports, no threads, no model call (bridge.py does the wiring). Generic: no player, PC, kind of play or
 campaign is named in code. Private as the notes are: the sheet goes in prompts to the DM only, never in /state, a chat
-message or a log (a log line may hold counts and names, never a kind). Test: test_spotlight.py.
+message or a log (a log line holds counts, never a name or a kind). Test: test_spotlight.py.
 """
 import json
 import os
@@ -130,6 +130,7 @@ class Sheet:
 
     def __init__(self, path, notes, gap_seconds=GAP_SECONDS):
         self.path, self.notes, self.gap = path, notes, float(gap_seconds)
+        self.closed = None                           # the counts of a night this call closed, for the log
 
     # ---------- the file ----------
     def load(self):
@@ -177,7 +178,8 @@ class Sheet:
                     h["kinds"][g["kind"]] = n["date"]
             else:
                 h["missed"] = True
-        s["nights"] = (s["nights"] + [{"date": n["date"], "planned": len(n.get("players") or {}), "given": given}])[-NIGHTS_KEEP:]
+        self.closed = {"date": n["date"], "planned": len(n.get("players") or {}), "given": given}
+        s["nights"] = (s["nights"] + [dict(self.closed)])[-NIGHTS_KEEP:]
 
     def _night(self, s, players, now):
         """Tonight's record, a new one when the last went quiet for the gap; each player at the table is on it, a
@@ -295,7 +297,7 @@ class Sheet:
     def due(self, players, now, fight=False):
         """The private lines the next player's prompt carries, each told once: a player who joined after tonight's
         block, the reminders (remind_minutes after the night's first story reply, or after a late joiner came; once
-        more again_minutes later) and the quiet player (under quiet_share of an even share of the last quiet_window
+        more again_minutes after that one was due, or was told if a fight held it) and the quiet player (under quiet_share of an even share of the last quiet_window
         minutes' lines and rolls, no moment yet). Nothing during a fight, and nothing before the night has begun."""
         c = self.cfg()
         if not c.get("spotlight", True) or fight or not players:
@@ -323,8 +325,9 @@ class Sheet:
                 continue
             base = max(float(n["started"]), float(p.get("arrived") or 0))
             stage = int(p.get("reminded", 0))
-            if (stage == 0 and now - base >= remind) or (stage == 1 and now - base >= remind + again):
-                p["reminded"] = stage + 1
+            if (stage == 0 and now - base >= remind) or (
+                    stage == 1 and now - max(base + remind, float(p.get("reminded_at") or 0)) >= again):
+                p["reminded"], p["reminded_at"] = stage + 1, round(now, 1)
                 late.append(name)
             elif (not p.get("quiet") and len(here) > 1 and now - base >= window and total >= QUIET_MIN_LINES
                   and counts[name] < float(c["quiet_share"]) * total / len(here)):
@@ -357,15 +360,14 @@ class Sheet:
 
     # ---------- for Check Malus, the log and the PC test ----------
     def counts(self):
-        """{"date", "planned", "given"} of the last finished night (else tonight's so far), or None. Never a kind."""
+        """{"date", "planned", "given"} of the newest night that was played (tonight's once its first story reply
+        has gone out, else the last one finished), or None. Never a kind or a name."""
         s = self.load()
-        if s["nights"]:
-            return dict(s["nights"][-1])
         n = s["night"]
-        if n and n.get("players"):
+        if n and n.get("players") and (n.get("started") or not s["nights"]):
             return {"date": n["date"], "planned": len(n["players"]),
                     "given": sum(1 for p in n["players"].values() if p.get("given"))}
-        return None
+        return dict(s["nights"][-1]) if s["nights"] else None
 
     def shift(self, minutes):
         """The PC test's switch: tonight's clock moved on by that many minutes (every time in the night's record is
@@ -382,5 +384,7 @@ class Sheet:
             p["recent"] = [t - d for t in p.get("recent", [])]
             if p.get("given"):
                 p["given"]["t"] = p["given"]["t"] - d
+            if p.get("reminded_at"):
+                p["reminded_at"] = p["reminded_at"] - d
         self.save(s)
         return True

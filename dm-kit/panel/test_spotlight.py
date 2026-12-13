@@ -172,6 +172,14 @@ class Reminders(Base):
         self.assertEqual(self.sheet.due(TABLE, T0 + 95 * MIN, fight=True), [])
         self.assertEqual(len(self.sheet.due(TABLE, T0 + 99 * MIN)), 1)
 
+    def test_a_reminder_a_fight_held_is_not_followed_at_once_by_the_second(self):
+        self.begin()
+        self.assertEqual(self.sheet.due(TABLE, T0 + 100 * MIN, fight=True), [])
+        self.assertEqual(len(self.sheet.due(TABLE, T0 + 140 * MIN)), 1)
+        self.assertEqual(self.sheet.due(TABLE, T0 + 141 * MIN), [])
+        self.assertEqual(self.sheet.due(TABLE, T0 + 184 * MIN), [])
+        self.assertEqual(len(self.sheet.due(TABLE, T0 + 185 * MIN)), 1)
+
     def test_nothing_before_the_first_story_reply(self):
         self.sheet.block(TABLE, T0)
         self.assertEqual(self.sheet.due(TABLE, T0 + 95 * MIN), [])
@@ -281,8 +289,11 @@ class Closing(Base):
         self.begin()
         self.sheet.mark("Ana", "", TABLE, T0 + MIN)
         self.assertEqual(self.sheet.counts(), {"date": T.today(T0), "planned": 3, "given": 1})
-        self.begin(now=T0 + 24 * 3600)
+        self.sheet.block(TABLE, T0 + 24 * 3600)        # the next night's first prompt: last night still shows
         self.assertEqual(self.sheet.counts(), {"date": T.today(T0), "planned": 3, "given": 1})
+        self.assertEqual(self.sheet.closed, {"date": T.today(T0), "planned": 3, "given": 1})
+        self.sheet.story(TABLE, T0 + 24 * 3600)        # and once it is being played, tonight does
+        self.assertEqual(self.sheet.counts(), {"date": T.today(T0 + 24 * 3600), "planned": 3, "given": 0})
 
     def test_check_malus_shows_counts_and_no_kind(self):
         import check_malus as C

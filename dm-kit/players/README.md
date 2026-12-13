@@ -21,6 +21,5 @@ note's text).
 
 **Spotlight moments** (issue #100 Build 2, `panel/spotlight.py`): `spotlight-campaign.json` and
 `spotlight-tutorial.json` here are code's sheets of who was planned which kind of moment tonight, who had theirs, and
-what each had last. Private exactly as the notes are: they go in the DM's prompts only, never in a log, `/state` or a
-chat message. A practice night's sheet is kept in `practice/`. Settings: `spotlight`, `remind_minutes`,
+what each had last. Private exactly as the notes are: they go in the DM's prompts only, never in `/state` or a chat message, and a log line holds counts only. A practice night's sheet is kept in `practice/`. Settings: `spotlight`, `remind_minutes`,
 `again_minutes`, `quiet_share` and `quiet_window` in `panel/tastes-config.json`.
