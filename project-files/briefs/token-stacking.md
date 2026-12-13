@@ -3,7 +3,9 @@
 Design thread "Stop tokens stacking on one square" (Fable, 2026-12-11). One build on Opus in the cloud, then the PC
 step. Issue: #106. Generic for any campaign.
 
-**Status: READY TO BUILD. Not built.** Dustin answered "ok" to all six questions as recommended (2026-12-11,
+**Status: BUILT, LIVE, PASSED 2026-12-13 (main 68d05d7 to fd55e86; PC step run 5: 55 checks passed).** Built on Fable. Found on the way: Foundry 14 ranks a
+token's `sort` itself, so the draw order is set on each window's token pictures; a rider's mount is on the rider's actor.
+Dustin answered "ok" to all six questions as recommended (2026-12-11,
 4:10 AM ET): every decision below is his recommended answer. Each is marked with its question's number. Don't re-ask.
 **QUEUED (question 6):** one build, right after the held-hit fix #103 and the practice-night slips fix #105, ahead of
 practice players #100 Build 2.
