@@ -209,11 +209,11 @@ test("the kept sheet: renamed, in the folder, every player's access none, a GM's
   const p = E.keptPatch(SHEET, { folder: "F1", users, record });
   assert.equal(p.name, "Miri Starling (Tutorial) (before the fall)");
   assert.equal(p.folder, "F1");
-  assert.deepEqual(p.ownership, { default: 0, u1: 0, gm1: 3, u2: 0 });
+  assert.deepEqual(p.ownership, { default: 0, u1: 0, gm1: 3 });   // u2 had no line: the default (none) covers it
   assert.equal(p["flags.world.fallen"], record);
   const u = E.undoPatch(record);
   assert.deepEqual([u.name, u.folder, u.ownership], [SHEET.name, "Fold0", { default: 0, u1: 3, gm1: 3 }]);
-  assert.equal(u["flags.world.-=fallen"], null);
+  assert.deepEqual(Object.keys(u).sort(), ["folder", "name", "ownership"]);   // nothing else rides on that update
 });
 
 // ---------------------------------------------------------------- what hangs on the character

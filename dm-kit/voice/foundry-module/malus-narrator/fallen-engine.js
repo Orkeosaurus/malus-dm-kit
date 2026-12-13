@@ -237,13 +237,12 @@ export function compare(a, b) {
 export function keptPatch(obj, { folder, users = [], record }) {
   const own = { default: 0 };
   for (const [id, lvl] of Object.entries(obj?.ownership ?? {})) if (id !== "default") own[id] = users.find((u) => u.id === id)?.isGM ? lvl : 0;
-  for (const u of users) if (!u.isGM && !(u.id in own)) own[u.id] = 0;
   return { name: `${obj?.name ?? ""}${BEFORE}`, folder, ownership: own, "flags.world.fallen": record };
 }
 // And back (the undo): the name, folder and owners it had.
 export function undoPatch(record) {
   const own = { default: 0, ...(record?.ownership ?? {}) };
-  return { name: record?.name, folder: record?.folder ?? null, ownership: own, "flags.world.-=fallen": null };
+  return { name: record?.name, folder: record?.folder ?? null, ownership: own };   // the fallen mark comes off by unsetFlag (fallen.js undo)
 }
 
 // ---------- what hangs on the character (listed for the DM, never settled by code) ----------

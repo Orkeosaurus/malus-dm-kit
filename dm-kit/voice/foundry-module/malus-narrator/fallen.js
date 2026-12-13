@@ -409,17 +409,25 @@ export async function undo(actor, { remove = false } = {}) {
   const rec = actor?.getFlag?.("world", FALLEN);
   if (!rec) return `${actor?.name ?? "That actor"} has not fallen: nothing to undo`;
   const out = [], npc = game.actors.get(rec.npc) ?? null;
+  // the sheet first, a step at a time, and looked at before anything else is touched (the PC step of 2026-12-13: one
+  // update with the name, the owners and the mark's removal together answered without a word and changed nothing)
+  const patch = E.undoPatch(rec), errs = [];
+  if (patch.folder && !game.folders.get(patch.folder)) patch.folder = null;
+  const step = async (what, fn) => { try { await fn(); } catch (e) { errs.push(`${what}: ${e?.message ?? e}`); } };
+  await step("name, folder, owners", () => actor.update(patch, { malusFallenUndo: true }));   // the owners coming back are no new character (onNewOwner)
+  await step("the fallen mark", () => actor.unsetFlag("world", FALLEN));
+  if (actor.getFlag("world", FALLEN)) await step("the fallen mark, second way", () => actor.update({ [`flags.world.-=${FALLEN}`]: null }, { malusFallenUndo: true }));
+  if (actor.name !== rec.name) await step("the name, second way", () => actor.update({ name: rec.name }, { malusFallenUndo: true, diff: false }));
+  const stayed = [];
+  if (actor.name !== rec.name) stayed.push(`the name is still "${actor.name}"`);
+  if (actor.getFlag("world", FALLEN)) stayed.push("the fallen mark is still on the sheet");
+  if (stayed.length) return `failed: the undo did not take on the sheet (${stayed.join("; ")}${errs.length ? `; ${errs.join("; ")}` : "; Foundry gave no error"}): tokens and the NPC sheet were left as they are`;
   const bySc = new Map(), byC = new Map();
   for (const sc of game.scenes) for (const t of sc.tokens) if (npc && t.actorId === npc.id) bySc.set(sc.id, [...(bySc.get(sc.id) ?? []), { _id: t.id, actorId: actor.id, actorLink: (rec.tokens ?? []).find((x) => x.id === t.id)?.link ?? true }]);
   for (const c of game.combats) for (const cb of c.combatants) if (npc && cb.actorId === npc.id) byC.set(c.id, [...(byC.get(c.id) ?? []), { _id: cb.id, actorId: actor.id }]);
   let n = 0;
   for (const [sid, ups] of bySc) { await game.scenes.get(sid).updateEmbeddedDocuments("Token", ups); n += ups.length; }
   for (const [cid, ups] of byC) await game.combats.get(cid).updateEmbeddedDocuments("Combatant", ups);
-  const patch = E.undoPatch(rec);
-  if (patch.folder && !game.folders.get(patch.folder)) patch.folder = null;
-  // a login the handover set to "none" that had no line of its own before gets none again (its access by the default)
-  for (const id of Object.keys(actor.ownership ?? {})) if (id !== "default" && !(id in (rec.ownership ?? {}))) patch[`ownership.-=${id}`] = null;
-  await actor.update(patch, { malusFallenUndo: true });               // the owners coming back are no new character (onNewOwner)
   for (const id of rec.assigned ?? []) { const u = game.users.get(id); if (u && !u.character) { try { await u.update({ character: actor.id }); } catch {} } }
   if (rec.gmPlays) { try { await game.settings.set(MOD, "gmPlays", rec.gmPlays); } catch {} }
   out.push(`${actor.name} is its player's again: name, folder, owners${(rec.assigned ?? []).length ? ", assigned character" : ""} back, ${n} token${n === 1 ? "" : "s"} pointed back`);

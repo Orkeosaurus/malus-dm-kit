@@ -29,6 +29,8 @@ const BEFORE = path.join(os.tmpdir(), "malus-fall-test-before.json");
 
 const BRIDGE = "http://127.0.0.1:30777";
 const CLEANUP_ONLY = process.argv.includes("--cleanup");
+// --scene "<name>": the scene to leave active at the end (when an earlier run that stopped part-way left another one up)
+const SCENE = process.argv.includes("--scene") ? (process.argv[process.argv.indexOf("--scene") + 1] ?? null) : null;
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
 let page, failed = 0;
@@ -125,7 +127,9 @@ async function cleanup(a) {
   const left = game.actors.filter((x) => x.getFlag("world", "sandbox") && x.getFlag("world", "fallenFrom") && !x.getFlag("world", "buildBin")).map((x) => x.name);
   const kept = game.actors.filter((x) => L.isCopy(x) && x.getFlag("world", "fallen")).map((x) => x.name);
   const marks = L.copies().filter((x) => x.getFlag("world", "falling") || x.getFlag("world", "mutationCard") || x.getFlag("world", "fallenRehearsal")).map((x) => x.name);
-  if (a?.active && game.scenes.active?.id !== a.active) { try { await game.scenes.get(a.active)?.activate(); await L.sleep(1500); out.push("the active scene put back"); } catch (e) { out.push(`scene: ${e.message}`); } }
+  const back = a?.sceneName ? game.scenes.find((x) => x.name === a.sceneName) : game.scenes.get(a?.active);
+  if (a?.sceneName && !back) out.push(`scene: no scene named "${a.sceneName}"`);
+  if (back && game.scenes.active?.id !== back.id) { try { await back.activate(); await L.sleep(1500); out.push(`the active scene put back ("${back.name}")`); } catch (e) { out.push(`scene: ${e.message}`); } }
   return { lines: out, reset, ok: /Sandbox reset to the stocked start/.test(reset), left, kept, marks };
 }
 
@@ -150,7 +154,7 @@ try {
 if (CLEANUP_ONLY) {
   let was = null;
   try { was = JSON.parse(fs.readFileSync(BEFORE, "utf8")).active ?? null; } catch { was = null; }
-  const r = await inPage(cleanup, { active: was }, 600000);
+  const r = await inPage(cleanup, { active: was, sceneName: SCENE }, 600000);
   info("clean-up", r.lines.join("\n"));
   check("the sandbox reset ran and nothing of a fall is left", r.ok && !r.left.length && !r.kept.length && !r.marks.length, r);
   process.exit(failed ? 1 : 0);
@@ -292,7 +296,11 @@ await inPage(async ({ name }) => {
   const acc = foundry.utils.deepClone(j.getFlag("world", "dmHelperAccounts") ?? { list: [] });
   acc.list = [...(acc.list ?? []), { id: "azz", kind: "debt", text: "zz fall test debt", pc: name, state: "open" }];
   await j.setFlag("world", "dmHelperAccounts", acc);
-}, { name: COPY });
+  const has = () => (j.getFlag("world", "dmHelperAccounts")?.list ?? []).some((e) => e.id === "azz");
+  let way = "setFlag";
+  if (!has()) { way = "update, diff off"; await j.update({ "flags.world.dmHelperAccounts": acc }, { diff: false }); }
+  return { way, there: has(), entries: (j.getFlag("world", "dmHelperAccounts")?.list ?? []).length };
+}, { name: COPY }).then((p) => info("5. the planted account", JSON.stringify(p)));
 const before5 = await inPage((id) => { const x = game.actors.get(id); return { chars: Object.fromEntries(Object.entries(x.system.characteristics).map(([k, v]) => [k, v.value])),
   wounds: x.system.status.wounds.value, skills: Object.fromEntries(x.items.filter((i) => i.type === "skill").map((i) => [i.name, i.system?.total?.value ?? null])), items: x.items.size,
   list: (window.__fc.copies().length) }; }, ID);
@@ -391,7 +399,7 @@ if (who.token) {
 } else info("6. a fall during a fight", "not tested: the copy has no token on the hub");
 
 // 10. a sandbox reset after the second fall leaves nothing behind; the campaign is as it was
-const cl = await inPage(cleanup, { active: env0.active?.id ?? null }, 600000);
+const cl = await inPage(cleanup, { active: env0.active?.id ?? null, sceneName: SCENE }, 600000);
 info("10. clean-up", cl.lines.join("\n"));
 check("10. a sandbox reset after a second fall: the copy is back, no NPC sheet, no kept sheet, no mark", cl.ok && !cl.left.length && !cl.kept.length && !cl.marks.length, cl);
 const back = await inPage((n) => { const x = window.__fc.copies().find((c) => c.name === n); return x ? window.__fc.look(x.id) : null; }, COPY);
