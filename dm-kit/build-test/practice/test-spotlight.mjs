@@ -1,6 +1,6 @@
 // Spotlight moments (issue #100 Build 2; brief project-files/briefs/practice-players.md section 10; code
 // dm-kit/panel/spotlight.py and bridge.py): the real test with the sandbox DM, for the PC step. Run from the clone's
-// top folder, with no player in the game and the table on a sandbox scene, after the bridge runs the pushed bridge.py
+// top folder, with no player in the game (the table is put on the sandbox hub for the test and back afterwards), after the bridge runs the pushed bridge.py
 // (node dm-kit/build-test/resume-rule/restart-bridge.mjs):
 //   node dm-kit/build-test/practice/test-spotlight.mjs
 // Two made-up players ("Spotlight Test A" and "B") with made-up notes sit at a made-up table (the bridge's sandbox
@@ -94,7 +94,20 @@ const s = await evaluate(found.page, `(() => ({ world: game.world?.id ?? null, s
 console.log(`world ${s.world}, this login ${s.self}, scene "${s.scene}", players in the game: ${list(s.players)}`);
 if (s.world !== "malus") { console.log("FAIL the Malus world is not running"); process.exit(1); }
 if (s.players.length) { console.log(`FAIL players are in the game (${list(s.players)}): run this with nobody in`); process.exit(1); }
-if (!s.sandbox) { console.log("FAIL the table is not on a sandbox scene: put it on the sandbox hub first (the test talks to the sandbox DM)"); process.exit(1); }
+let prevScene = null;                     // the map the table was on, when the test had to move it to the sandbox hub
+if (!s.sandbox) {
+  const went = await evaluate(found.page, `(async () => {
+    const hub = game.scenes.find((x) => x.getFlag("world", "sandboxFixed") === "hub");
+    if (!hub) return { error: "no sandbox hub scene in the world" };
+    const prev = game.scenes.active ? { id: game.scenes.active.id, name: game.scenes.active.name } : null;
+    await hub.activate();
+    await new Promise((r) => setTimeout(r, 4000));
+    return { prev, hub: hub.name, sandbox: !!canvas?.scene?.getFlag?.("world", "tutorial") };
+  })()`, 60000);
+  if (went?.error || !went?.sandbox) { console.log(`FAIL the table could not be put on the sandbox hub: ${JSON.stringify(went)}`); process.exit(1); }
+  prevScene = went.prev;
+  info(`0. the table was on "${prevScene?.name}": moved to the sandbox hub "${went.hub}" for the test, and put back at the end`);
+}
 if (s.copies.length < 2) { console.log(`FAIL fewer than two "(Tutorial)" copies in the world: ${list(s.copies)}`); process.exit(1); }
 if (s.fights) info(`0. a fight is running in the world (${s.fights}): the reminder is held during a fight, so checks 3 and 4 may fail for that reason`);
 const [PC_A, PC_B] = s.copies;
@@ -123,6 +136,10 @@ async function finish() {
     }
     const back = path.join(ASIDE, "before-" + path.basename(SHEET));
     if (fs.existsSync(back)) move(back, SHEET);
+    if (prevScene) {
+      await evaluate(found.page, `(async () => { await game.scenes.get(${JSON.stringify(prevScene.id)})?.activate(); await new Promise((r) => setTimeout(r, 3000)); return true; })()`, 60000).catch(() => {});
+      info(`8. the table is back on "${prevScene.name}"`);
+    }
     info(`8. the made-up table is cleared, the sandbox conversation is new, and the test's files are moved aside, not deleted: ${list(moved)} -> ${ASIDE}`);
   }
   console.log(fails ? `${fails} check${fails === 1 ? "" : "s"} FAILED` : "All checks passed.");
