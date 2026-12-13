@@ -1,6 +1,8 @@
 # Brief: a PC who falls to Chaos becomes the DM's NPC
 
-Status: READY TO BUILD. Dustin answered "recc" to all seven round 1 questions (2026-11-27, 11:08 PM
+Status: BUILD 1 BUILT AND PASSED in Foundry 2026-12-13 (main e27f334 to a606a2a; PC test
+`dm-kit/build-test/fallen/test-fall.mjs`, 37 checks on sandbox copies; not tested: Character Creation on a
+real player login, check 11). Build 2 (the hook) NOT built. Before that: READY TO BUILD. Dustin answered "recc" to all seven round 1 questions (2026-11-27, 11:08 PM
 ET) and to all eight round 2 questions (2026-11-28, 2:06 AM ET), so every answer under "Decisions" is
 his decision: do not re-ask. Queued at the end of the build queue, after #81 (Dustin, 2026-11-28, 2:10 AM ET: "q it"). Spec issue: #82.
 Thread: "Turn fully corrupted PCs into NPCs" (design, Fable, 2026-11-27).
