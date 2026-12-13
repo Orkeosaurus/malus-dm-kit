@@ -3,12 +3,10 @@
   "33": {
    "right": 0,
    "wrong": 1,
-   "not_reached": 10,
+   "not_reached": 12,
    "streak": 0,
    "bar": false,
    "nights": [
-    "2026-12-08 not reached",
-    "2026-12-08 not reached",
     "2026-12-08 wrong",
     "2026-12-08 not reached",
     "2026-12-08 not reached",
@@ -16,18 +14,18 @@
     "2026-12-11 not reached",
     "2026-12-11 not reached",
     "2026-12-11 not reached",
-    "2026-12-11 not reached"
+    "2026-12-11 not reached",
+    "2026-12-12 not reached",
+    "2026-12-12 not reached"
    ]
   },
   "40": {
    "right": 0,
    "wrong": 1,
-   "not_reached": 10,
+   "not_reached": 12,
    "streak": 0,
    "bar": false,
    "nights": [
-    "2026-12-08 not reached",
-    "2026-12-08 not reached",
     "2026-12-08 wrong",
     "2026-12-08 not reached",
     "2026-12-08 not reached",
@@ -35,13 +33,15 @@
     "2026-12-11 not reached",
     "2026-12-11 not reached",
     "2026-12-11 not reached",
-    "2026-12-11 not reached"
+    "2026-12-11 not reached",
+    "2026-12-12 not reached",
+    "2026-12-12 not reached"
    ]
   },
   "52": {
    "right": 0,
    "wrong": 1,
-   "not_reached": 7,
+   "not_reached": 8,
    "streak": 0,
    "bar": false,
    "nights": [
@@ -52,13 +52,14 @@
     "2026-12-08 not reached",
     "2026-12-09 not reached",
     "2026-12-11 not reached",
-    "2026-12-11 not reached"
+    "2026-12-11 not reached",
+    "2026-12-12 not reached"
    ]
   },
   "79": {
    "right": 0,
    "wrong": 1,
-   "not_reached": 7,
+   "not_reached": 8,
    "streak": 0,
    "bar": false,
    "nights": [
@@ -69,14 +70,25 @@
     "2026-12-08 not reached",
     "2026-12-09 not reached",
     "2026-12-11 not reached",
-    "2026-12-11 not reached"
+    "2026-12-11 not reached",
+    "2026-12-12 not reached"
+   ]
+  },
+  "105": {
+   "right": 1,
+   "wrong": 0,
+   "not_reached": 0,
+   "streak": 1,
+   "bar": false,
+   "nights": [
+    "2026-12-12 right"
    ]
   }
  },
  "runs": {
-  "owed-fight": 10,
-  "melee": 3
+  "owed-fight": 11,
+  "melee": 4
  },
- "last_night": "2026-12-11_0448",
- "last_report": "2026-12-11_0448.md"
+ "last_night": "2026-12-12_1909",
+ "last_report": "2026-12-12_1909.md"
 }
