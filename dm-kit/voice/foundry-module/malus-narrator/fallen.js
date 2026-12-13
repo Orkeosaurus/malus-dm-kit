@@ -111,7 +111,7 @@ export async function open(actor, o = {}) {
   const cause = o.cause === "other" ? "other" : "corruption";
   const took = cause === "corruption" ? Math.max(0, num(o.took)) : 0;
   const state = { id: foundry.utils.randomID(), stage: "roll", cause, forced, took, owe: cause === "corruption" && !took,
-    at: Date.now(), by: game.user.id, ...(o.test ? { test: true } : {}) };
+    at: Date.now(), by: game.user.id, ...(o.test ? { test: true } : {}), ...(o.quiet ? { quiet: true } : {}) };
   // v14 drops a flag update that tries to merge into an old object of another shape: clear the last card first
   if (cur) await actor.unsetFlag("world", CARD);
   await actor.setFlag("world", CARD, state);
@@ -278,7 +278,7 @@ function onCard(actor) {
   const key = `${s.id}:${s.stage}:${s.forced ?? ""}:${s.result?.name ?? ""}`;
   if (told.get(actor.id) === key) return;
   told.set(actor.id, key);
-  if (s.stage === "passed") return;
+  if (s.stage === "passed" || s.quiet) return;      // the Sandbox check's rehearsal tells nobody
   const c = s.stage === "taken" ? s.counts ?? E.countsOf(actor) : null;
   const line = E.dmLine(actor.name, s, c);
   if (line) sayDM(line, modeOf(actor), s.stage === "taken" && !!s.fell);
@@ -289,6 +289,7 @@ function onMutation(item) {
   if (!actor || actor.documentName !== "Actor" || isFallen(actor) || !isPC(actor)) return;
   const flagged = item.getFlag?.("world", "mutation");
   if (item.type !== "mutation" && !flagged) return;
+  if (cardOf(actor)?.quiet) return;                  // the Sandbox check's rehearsal: no whisper, no line
   setTimeout(async () => {
     try {
       const c = E.countsOf(actor);
@@ -307,7 +308,11 @@ function onRollTest(test) {
     if (!actor || actor.type !== "character" || isFallen(actor) || !isPC(actor)) return;
     const cur = cardOf(actor);
     if (test.failed ?? (test.result?.outcome === "failure")) {
-      if (cur && OPEN.includes(cur.stage)) return;                     // a reroll that failed again: the card stands
+      if (cur && OPEN.includes(cur.stage)) {                           // a reroll that failed again: the card stands,
+        // and the system took Willpower Bonus again: remembered, so a denial or a later pass gives all of it back
+        if (cur.cause === "corruption") actor.setFlag("world", CARD, { ...cur, took: num(cur.took) + wpbOf(actor) }).catch((e) => console.warn("Malus fallen | reroll", e));
+        return;
+      }
       open(actor, { cause: "corruption", took: wpbOf(actor) }).catch((e) => console.warn("Malus fallen | card", e));
     } else if (cur && OPEN.includes(cur.stage) && cur.cause === "corruption") {
       // a Fortune reroll of the test passed: the mutation is held off, and what the system took comes back
@@ -343,12 +348,18 @@ export function refusal(actor, space) {
   if (space && spaceOf(actor) !== space) return `${actor.name} is not in the ${space}: a ${space} line never touches the other space's actors`;
   const mark = fallingOf(actor);
   return E.fallRefusal({ name: actor.name, type: actor.type, fallen: isFallen(actor), isPC: isPC(actor), falling: mark,
-    byPlayer: ownPress(actor, mark), counts: E.countsOf(actor) });
+    // the mark counts only while the mutation its card put on is still on the sheet (a sheet put right since is no fall)
+    byPlayer: ownPress(actor, mark) && actor.items.some((i) => i.getFlag?.("world", "mutationCard") === mark.card), counts: E.countsOf(actor) });
 }
 // "> Do: fall <PC>": the moment the character stops being its player's. -> a Do-line answer with every step.
 export async function fall(actor, { space = null } = {}) {
   const why = refusal(actor, space);
   if (why) return `refused: ${why}`;
+  if (S.busy.has(`fall:${actor.id}`)) return "failed: this handover is already running";
+  S.busy.add(`fall:${actor.id}`);
+  try { return await handOver(actor); } finally { S.busy.delete(`fall:${actor.id}`); }
+}
+async function handOver(actor) {
   const sandbox = spaceOf(actor) === "sandbox", sp = spaceOf(actor), steps = [];
   const obj = actor.toObject(), was = E.sheetFacts(actor);
   const folder = await fallenFolder(sandbox);
@@ -396,13 +407,15 @@ export async function undo(actor, { remove = false } = {}) {
   if (!rec) return `${actor?.name ?? "That actor"} has not fallen: nothing to undo`;
   const out = [], npc = game.actors.get(rec.npc) ?? null;
   const bySc = new Map(), byC = new Map();
-  for (const sc of game.scenes) for (const t of sc.tokens) if (npc && t.actorId === npc.id) bySc.set(sc.id, [...(bySc.get(sc.id) ?? []), { _id: t.id, actorId: actor.id, actorLink: true }]);
+  for (const sc of game.scenes) for (const t of sc.tokens) if (npc && t.actorId === npc.id) bySc.set(sc.id, [...(bySc.get(sc.id) ?? []), { _id: t.id, actorId: actor.id, actorLink: (rec.tokens ?? []).find((x) => x.id === t.id)?.link ?? true }]);
   for (const c of game.combats) for (const cb of c.combatants) if (npc && cb.actorId === npc.id) byC.set(c.id, [...(byC.get(c.id) ?? []), { _id: cb.id, actorId: actor.id }]);
   let n = 0;
   for (const [sid, ups] of bySc) { await game.scenes.get(sid).updateEmbeddedDocuments("Token", ups); n += ups.length; }
   for (const [cid, ups] of byC) await game.combats.get(cid).updateEmbeddedDocuments("Combatant", ups);
   const patch = E.undoPatch(rec);
   if (patch.folder && !game.folders.get(patch.folder)) patch.folder = null;
+  // a login the handover set to "none" that had no line of its own before gets none again (its access by the default)
+  for (const id of Object.keys(actor.ownership ?? {})) if (id !== "default" && !(id in (rec.ownership ?? {}))) patch[`ownership.-=${id}`] = null;
   await actor.update(patch, { malusFallenUndo: true });               // the owners coming back are no new character (onNewOwner)
   for (const id of rec.assigned ?? []) { const u = game.users.get(id); if (u && !u.character) { try { await u.update({ character: actor.id }); } catch {} } }
   if (rec.gmPlays) { try { await game.settings.set(MOD, "gmPlays", rec.gmPlays); } catch {} }
@@ -523,7 +536,7 @@ async function testFall(who, space) {
     await copy.setFlag("world", "fallenRehearsal", { items: [], resilience: status(copy, "resilience"), corruption: status(copy, "corruption") });
     const got = [];
     for (let i = 0; i < 12 && !fallingOf(copy); i++) {
-      const o = await open(copy, { cause: "other", test: true });
+      const o = await open(copy, { cause: "other", test: true, quiet: true });
       if (!/^ok/.test(o)) return `FAILED: the card did not open (${o}). ${out.join(" ")}`;
       const r = await press(copy, "roll");
       if (!/^ok/.test(r)) return `FAILED: the roll (${r}). ${out.join(" ")}`;

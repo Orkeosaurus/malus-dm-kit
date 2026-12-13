@@ -192,7 +192,7 @@ const r2 = await inPage(async ({ id }) => {
   for (let i = 0; i < pool.length && P.counts(x).body < P.counts(x).tb; i++) {
     const o = pool[i].toObject(); delete o._id;
     for (const e of o.effects ?? []) if (Array.isArray(e?.system?.scriptData)) e.system.scriptData = e.system.scriptData.filter((s) => !["immediate", "onCreate", "addItems"].includes(s.trigger));
-    o.flags = { ...(o.flags ?? {}), world: { ...(o.flags?.world ?? {}), mutation: "body" } };
+    o.flags = { ...(o.flags ?? {}), world: { ...(o.flags?.world ?? {}), mutation: "physical" } };
     await x.createEmbeddedDocuments("Item", [o], { skipSpecialisationChoice: true });
     added.push(o.name);
     await L.sleep(400);
@@ -200,7 +200,7 @@ const r2 = await inPage(async ({ id }) => {
   let whisper = null;
   for (let i = 0; i < 30 && !whisper; i++) {
     await L.sleep(500);
-    whisper = game.messages.contents.slice(-40).find((m) => m.timestamp >= t0 && (m.whisper?.length ?? 0) > 0 && /can bear|one mutation from a limit/.test(m.content ?? ""))?.content ?? null;
+    whisper = game.messages.contents.slice(-40).findLast((m) => m.timestamp >= t0 && (m.whisper?.length ?? 0) > 0 && /one mutation from a limit/.test(m.content ?? ""))?.content ?? null;
   }
   return { pool: pool.length, added, look: L.look(id), due: await L.DH({ action: "due" }), list: await L.DH({ action: "mutations" }),
     whisper: whisper ? whisper.replace(/<[^>]+>/g, "") : null };
@@ -220,7 +220,7 @@ async function toChoice(first) {
       P.testSwitch = true;
       let c = P.card(x), press = null;
       if (c?.stage === "roll") { press = await P.press(x, "roll"); await window.__fc.sleep(500); c = P.card(x); }
-      const pick = c?.stage === "name" ? (await window.__fc.tableItems(c.split?.kind === "mind" ? "mutatemental" : "mutatephys"))[0]?.name ?? null : null;
+      const pick = c?.stage === "name" ? (await window.__fc.tableItems(c.split?.kind === "mental" ? "mutatemental" : "mutatephys"))[0]?.name ?? null : null;
       return { press, card: c, pick };
     }, { id: ID });
     steps.push(s.press ?? `(${s.card?.stage})`);
@@ -247,9 +247,9 @@ check("3. `> Do: mutate <copy>` posts the mutation card, waiting for the roll", 
 let ch = await toChoice(said);
 const SPLIT = { human: 50, dwarf: 5, halfling: 10 };
 const sp = Object.keys(SPLIT).find((k) => new RegExp(k, "i").test(now.species)) ?? (/elf/i.test(now.species) ? "elf" : null);
-const kindOk = !!ch.card && (sp === "elf" ? ch.card.split?.kind === "mind" : sp ? (ch.card.split?.roll == null || (Number(ch.card.split.roll) <= SPLIT[sp]) === (ch.card.split.kind === "body")) : true);
+const kindOk = !!ch.card && (sp === "elf" ? ch.card.split?.kind === "mental" : sp ? (ch.card.split?.roll == null || (Number(ch.card.split.roll) <= SPLIT[sp]) === (ch.card.split.kind === "physical")) : true);
 check("3. Roll: body or mind by the copy's species, then a mutation from the table", ch.card?.stage === "choice" && !!ch.card.result?.name && kindOk, ch.card ? `${ch.card.split?.words}; rolled ${ch.card.result?.name}; ${ch.steps.join(" > ")}` : ch.steps.join(" > "));
-check("3. the card says whether taking it breaks the limit", !!ch.card && ch.card.falls === (ch.card.split?.kind === "body"), `kind ${ch.card?.split?.kind}, falls ${ch.card?.falls}`);
+check("3. the card says whether taking it breaks the limit", !!ch.card && ch.card.falls === (ch.card.split?.kind === "physical"), `kind ${ch.card?.split?.kind}, falls ${ch.card?.falls}`);
 
 // 4. "I Deny You!", then a second card (of the body, so it breaks the limit) and "Take it"
 const r4a = await inPage(async ({ id }) => {
@@ -263,7 +263,7 @@ const al0 = (await digest()).alerts?.length ?? 0;
 said = await doLine(`> Do: mutate ${COPY}, body`);
 await sleep(1000);
 ch = await toChoice(said);
-check("4. a second card, of the body: it names the fall before the choice", ch.card?.stage === "choice" && ch.card.split?.kind === "body" && ch.card.falls === true, ch.card ? `${ch.card.result?.name}; ${ch.steps.join(" > ")}` : ch.steps.join(" > "));
+check("4. a second card, of the body: it names the fall before the choice", ch.card?.stage === "choice" && ch.card.split?.kind === "physical" && ch.card.falls === true, ch.card ? `${ch.card.result?.name}; ${ch.steps.join(" > ")}` : ch.steps.join(" > "));
 const r4b = await inPage(async ({ id }) => {
   const P = globalThis.MalusFallen, x = game.actors.get(id);
   const press = await P.press(x, "take"); await window.__fc.sleep(1500);
@@ -329,6 +329,7 @@ try {
   const cr = await post("/do", { mode: "tutorial", text: card });
   await sleep(5000);
   const st = await inPage(async () => window.__fc.DH({ action: "status" }));
+  info("8. the test's card", `npcs card "${slug}" was written in the sandbox's records: if the sandbox reset leaves it, remove it in the cloud`);
   check("8. a [card] block naming the NPC sheet clears \"has no card\"", cr?.ok && !/Fallen: .+ has no card/.test(st), `${JSON.stringify(cr?.results ?? cr).slice(0, 200)} | ${st.split("\n").find((l) => /Fallen:/.test(l)) ?? "no Fallen line"}`);
 } catch (e) { check("8. a [card] block naming the NPC sheet clears \"has no card\"", false, e.message); }
 if (who.token) {

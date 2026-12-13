@@ -95,6 +95,11 @@ test("wouldFall: one more of that kind, by the Bonuses as they stand", () => {
   const c = E.counts({ items: [mut("a", "physical"), mut("b", "physical")], tb: 2, wpb: 3 });
   assert.equal(E.wouldFall(c, E.BODY), true);
   assert.equal(E.wouldFall(c, E.MIND), false);
+  // a limit already broken (a Bonus dropped since the last mutation): any mutation taken now is the fall
+  const over = E.counts({ items: [mut("a", "physical"), mut("b", "physical")], tb: 1, wpb: 3 });
+  assert.equal(E.wouldFall(over, E.MIND), true);
+  const npc = E.npcData({ name: "X", system: {}, flags: { core: { sheetClass: "wfrp4e.ActorSheetWFRP4eCharacter", other: 1 } } }, {});
+  assert.deepEqual(npc.flags.core, { other: 1 });
 });
 
 // ---------------------------------------------------------------- the card
@@ -114,7 +119,7 @@ test("the card: one Roll button first; then the result, the fall in plain words,
   assert.doesNotMatch(none, /data-malus-mutation="deny"/, "I Deny You! is shown only with Resilience 1 or more");
   assert.match(none, /data-malus-mutation="take"/);
   const safe = E.cardHtml({ ...st, falls: false, before: E.counts({ items: [mut("a", "physical")], tb: 4, wpb: 3 }) }, { name: "Miri", resilience: 1 });
-  assert.match(safe, /the second of the body \(limit 4\): Miri stays yours/);
+  assert.match(safe, /the second of the body \(limit 4\): by the Bonuses as they stand Miri stays yours/);
 });
 
 test("the card after the choice has no button left, and escapes what it shows", () => {

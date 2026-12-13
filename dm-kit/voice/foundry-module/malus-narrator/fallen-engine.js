@@ -97,6 +97,7 @@ export const ordinal = (n) => ORD[n] ?? `${n}th`;
 // Would one more of this kind break the limit, by the Bonuses as they stand? (The real answer is the recount after it
 // is on the sheet: a mutation may lower its own Bonus.)
 export function wouldFall(c, kind) {
+  if (c?.any) return true;                 // a limit is broken already (a Bonus dropped since): any mutation taken is the fall
   return kind === BODY ? c.body + 1 > c.tb : kind === MIND ? c.mind + 1 > c.wpb : false;
 }
 
@@ -128,7 +129,7 @@ export function cardHtml(state, { name = "", resilience = 0 } = {}) {
     const n = c ? (s.split?.kind === MIND ? c.mind : c.body) + 1 : null, lim = c ? (s.split?.kind === MIND ? c.wpb : c.tb) : null;
     const fall = s.falls
       ? `<p><b>This is the ${n != null ? ordinal(n) : "next"} of the ${k}${lim != null ? ` (limit ${lim})` : ""}. ${who} would fall to Chaos and be lost to you (Core p. 183).</b></p>`
-      : c ? `<p>It would be the ${ordinal(n)} of the ${k} (limit ${lim}): ${who} stays yours.</p>` : "";
+      : c ? `<p>It would be the ${ordinal(n)} of the ${k} (limit ${lim}): by the Bonuses as they stand ${who} stays yours.</p>` : "";
     const deny = num(resilience) >= 1
       ? btn("deny", "I Deny You! (one Resilience, for good; Core p. 171)", "Spend one Resilience point for good: no mutation, and no Corruption points are lost")
       : `<span class="mm-none">No Resilience left to refuse it.</span>`;
@@ -191,7 +192,7 @@ export function npcData(obj, { folder = null, sandbox = false, from = null, at =
   const details = { ...(system.details ?? {}) };
   delete details.experience;
   const w = { ...(src.flags?.world ?? {}) };
-  for (const k of ["tutorialCopy", "tutorialOf", "tutorialPlay", "tutorialClaim", "tutorialMaster", "falling", "fallen", "mutationCard", "fallenTest",
+  for (const k of ["tutorialCopy", "tutorialOf", "tutorialPlay", "tutorialClaim", "tutorialMaster", "falling", "fallen", "mutationCard", "fallenRehearsal",
     "buildBin", "sandboxStartSheet", "malusFood", "malusFoodRolled"]) delete w[k];
   w.fallenFrom = from; w.fallenAt = at;
   if (sandbox) w.sandbox = true;
@@ -199,8 +200,10 @@ export function npcData(obj, { folder = null, sandbox = false, from = null, at =
   const proto = { ...(src.prototypeToken ?? {}), name, actorLink: true };
   return { name, type: "npc", img: src.img, folder, ownership: { default: 0 },
     system: { ...system, status, details }, items: src.items ?? [], effects: src.effects ?? [],
-    prototypeToken: proto, flags: { ...(src.flags ?? {}), world: w } };
+    prototypeToken: proto, flags: { ...(src.flags ?? {}), core: noSheet(src.flags?.core), world: w } };
 }
+// a character's chosen sheet class would not draw an NPC: the NPC sheet takes the system's own
+const noSheet = (core) => { const c = { ...(core ?? {}) }; delete c.sheetClass; return c; };
 // What the comparison reads off a sheet: every characteristic's total, Wounds, Move, each skill's total.
 export function sheetFacts(actor) {
   const ch = actor?.system?.characteristics ?? {}, st = actor?.system?.status ?? {};
