@@ -34,7 +34,7 @@ import { PASSED, lateSpend, lateFact, spendKind, markLanded } from "./late-spend
 const MOD = "malus-narrator";
 const MACHINE = { [MOD]: { machine: true } };   // a post no person typed: never forwarded to the DM as table chat
 const BRIDGE = "http://127.0.0.1:30777";
-export const BUILD = "fights-by-code 2026-12-14 Engaged status #85 (no bow from a melee, the opposed Pistol shot, a setup the system refuses is told), falls by code (Core p. 166), Deathblow and Shooting into Melee on, a shot's look for the test, effects hook, away PCs, reloads, Advantage on Conditions, crit test names its roller, spend reminders #99 (Give me a moment), held hit #103, late spend #105";   // the probe prints it: a window not reloaded since the push shows the old one
+export const BUILD = "fights-by-code 2026-12-14 Engaged status #85 (no bow from a melee, the opposed Pistol shot, a setup the system refuses is told, a -20 taken back leaves the card's list), falls by code (Core p. 166), Deathblow and Shooting into Melee on, a shot's look for the test, effects hook, away PCs, reloads, Advantage on Conditions, crit test names its roller, spend reminders #99 (Give me a moment), held hit #103, late spend #105";   // the probe prints it: a window not reloaded since the push shows the old one
 export const TAG = "[Fight, from the DM Helper. Worked out and applied by code: do not apply anything yourself.]";
 export const REROLL_MS = 15000;    // a PC who holds Fortune may reroll a lost defence before the hit lands
 export const DEAR_MS = 30000;      // a Critical Wound or 0 Wounds is coming: a little longer (CLAUDE.md "Fortune, Resolve...")
@@ -958,6 +958,23 @@ export async function groupShot(tt, shooterTokenId) {
   const { pick, die } = await pickOne(all, `Shooting into a Group: which of ${all.map((t) => t.name).join(", ")} the shot is at`);
   return { token: pick ?? tt, info: { bonus: groupBonus(all.length), n: all.length, of: all.map((t) => t.name).join(", "), pick: (pick ?? tt).name, die } };
 }
+// The system's -20 taken back out of a test: its line on the card's list of modifiers goes too ("Target engaged in
+// melee (-20 Modifier)"), and the card's Modifier figure, so the card does not name a -20 the roll never had
+// (PC step 2026-12-14: the target was right, the list still showed the line).
+export function unsayEngaged(test, m) {
+  try {
+    const b = test?.context?.breakdown;
+    if (!b) return;
+    if (typeof b.modifier === "number") b.modifier -= Number(m) || 0;
+    const key = "EFFECT.ShootingAtEngagedTarget", loc = globalThis.game?.i18n?.localize?.(key);
+    const label = loc && loc !== key ? loc : "Target engaged in melee";
+    if (typeof b.modifiersBreakdown !== "string" || !b.modifiersBreakdown.includes(label)) return;
+    const esc = label.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+    b.modifiersBreakdown = b.modifiersBreakdown
+      .replace(new RegExp(`(?:&#8226;|&bull;|\u2022)?\\s*${esc}\\s*\\([^)]*\\)\\s*(?:<br\\s*/?>|\\n)?`), "")
+      .replace(/<(p|li|div)>\s*<\/\1>/g, "");
+  } catch (e) { console.warn("Malus fight | the card's list of modifiers", e); }
+}
 const straying = new Set();   // weapon uuids whose stray shot is being set up (afterSetup leaves those be)
 // Every ranged test the engine resolves, after the system set it up and before it is rolled (npcAttack, and panel.js for a
 // PC's gold button or sheet roll): the -20 for a target Engaged with someone else, unless the system already gave it
@@ -969,7 +986,7 @@ export function afterSetup(test, { group = null } = {}) {
     if (group) {   // Shooting into a Group: no -20, the system's own (its "engaged" status) taken back too
       // (the line's own malusGroup is already in the options when the system made the test, so it is not what says
       // the -20 was taken back: engagedModifier at 0 is. PC step 2026-12-14: the system's -20 stayed on a group shot.)
-      if (o.engagedModifier) { test.preData.testModifier = (Number(test.preData.testModifier) || 0) - Number(o.engagedModifier); o.engagedModifier = 0; }
+      if (o.engagedModifier) { test.preData.testModifier = (Number(test.preData.testModifier) || 0) - Number(o.engagedModifier); unsayEngaged(test, o.engagedModifier); o.engagedModifier = 0; }
       o.malusGroup = group;
       return { group };
     }
@@ -982,6 +999,7 @@ export function afterSetup(test, { group = null } = {}) {
       // opponent, Core p. 161): the -20 is taken back out, and no stray shot can follow.
       if (td && !others.length && !o.malusMelee) {
         test.preData.testModifier = (Number(test.preData.testModifier) || 0) - Number(o.engagedModifier);
+        unsayEngaged(test, o.engagedModifier);
         o.engagedModifier = 0;
         return { lone: true };
       }

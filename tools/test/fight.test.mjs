@@ -876,6 +876,14 @@ test("afterSetup: the system's own -20 is taken back when the target is Engaged 
   assert.equal(t.preData.options.engagedModifier, 0, "and no stray shot can follow");
   assert.equal(F.afterSetup(t), null, "the wrapper's second look leaves it be");
   assert.equal(t.preData.testModifier, 0);
+  t = shot("Bandit", { mod: -20, options: { engagedModifier: -20 } });   // and the card's list no longer names it
+  t.context.breakdown = { modifier: 0, modifiersBreakdown: "<p>&#8226; Target engaged in melee (-20 Modifier)<br>&#8226; Range - Short Range (+20 Modifier)</p>" };
+  F.afterSetup(t);
+  assert.deepEqual(t.context.breakdown, { modifier: 20, modifiersBreakdown: "<p>&#8226; Range - Short Range (+20 Modifier)</p>" });
+  t = shot("Bandit", { mod: -20, options: { engagedModifier: -20 } });
+  t.context.breakdown = { modifier: -20, modifiersBreakdown: "<p>&#8226; Target engaged in melee (-20 Modifier)</p>" };
+  F.afterSetup(t);
+  assert.deepEqual(t.context.breakdown, { modifier: 0, modifiersBreakdown: "" }, "nothing else on the list: no empty line is left");
   t = shot("Gundrik", { mod: -20, options: { engagedModifier: -20 } });
   assert.equal(F.afterSetup(t), null, "someone else is in that melee: the system's -20 stands, once");
   assert.equal(t.preData.testModifier, -20);

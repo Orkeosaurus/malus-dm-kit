@@ -552,7 +552,7 @@ async function checks() {
         c = at?.messageId ? await card(at.messageId) : null;
         r = await told(at?.messageId, t0, { ms: 120000 });
         say("13", r);
-        check(!!c && !c.engaged, "13. and the shot at the shooter's own lone opponent carries no -20", c);
+        check(!!c && !c.engaged && !/engaged/i.test(c.mods ?? ""), "13. and the shot at the shooter's own lone opponent carries no -20", c);
         check(/defended with (?!Dodge)/.test(r.line ?? ""), "13. the line tells the PC's Melee defence", r.line);
       }
     } catch (e) { fail("12, 13. the player's window", e?.message ?? String(e)); }
