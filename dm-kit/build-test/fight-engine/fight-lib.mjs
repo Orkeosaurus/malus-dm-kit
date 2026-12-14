@@ -272,6 +272,29 @@ export function player(setup, mode = "tutorial") {
   return { PC, pcAttackOffer, attacksOnPC, rollAttack, defend, nextReply, say };
 }
 
+// A block of free squares on the hub, cols x rows, for a test's own fighters (2026-12-14, the Engaged build's first PC
+// step: on the squared hub a spot picked by pixels fell on taken squares and across walls, so the cast tokens were
+// stepped aside by the stacking watcher and were not in reach of each other). No token stands in it or within a
+// square of it, and no wall touches it. -> {x, y, gs, c, r} (the px of its top-left square's corner) or {error}
+export const freeBlock = (cols, rows) => inPage(({ cols, rows }) => {
+  const hub = window.__ft.hub(), gs = hub.grid?.size ?? 100, sr = hub.dimensions?.sceneRect ?? { x: 0, y: 0, width: hub.width, height: hub.height };
+  const toks = hub.tokens.map((t) => ({ x: t.x, y: t.y, w: (t.width ?? 1) * gs, h: (t.height ?? 1) * gs }));
+  const walls = hub.walls.map((w) => w.c);
+  const cross = ([ax, ay, bx, by], [cx, cy, dx, dy]) => { const d = (bx - ax) * (dy - cy) - (by - ay) * (dx - cx); if (!d) return false;
+    const t = ((cx - ax) * (dy - cy) - (cy - ay) * (dx - cx)) / d, u = ((cx - ax) * (by - ay) - (cy - ay) * (bx - ax)) / d; return t >= 0 && t <= 1 && u >= 0 && u <= 1; };
+  const inside = (px, py, x, y, w, h) => px >= x && px <= x + w && py >= y && py <= y + h;
+  const wallIn = (c, x, y, w, h) => inside(c[0], c[1], x, y, w, h) || inside(c[2], c[3], x, y, w, h)
+    || [[x, y, x + w, y], [x + w, y, x + w, y + h], [x, y + h, x + w, y + h], [x, y, x, y + h]].some((e) => cross(c, e));
+  const c0 = Math.ceil(sr.x / gs), r0 = Math.ceil(sr.y / gs), c1 = Math.floor((sr.x + sr.width) / gs) - cols, r1 = Math.floor((sr.y + sr.height) / gs) - rows;
+  for (let r = r0; r <= r1; r++) for (let c = c0; c <= c1; c++) {
+    const x = c * gs, y = r * gs, w = cols * gs, h = rows * gs;
+    if (toks.some((t) => t.x < x + w + gs && t.x + t.w > x - gs && t.y < y + h + gs && t.y + t.h > y - gs)) continue;
+    if (walls.some((k) => wallIn(k, x, y, w, h))) continue;
+    return { x, y, gs, c, r };
+  }
+  return { error: `no ${cols} by ${rows} block of free squares without a wall on ${hub.name}` };
+}, { cols, rows });
+
 // the tokens setupFight hid for a fight the DM starts, shown again where they stood (the sandbox reset leaves the
 // copies' tokens be)
 export const showHidden = () => inPage(async () => {
