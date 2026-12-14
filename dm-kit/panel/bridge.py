@@ -3839,7 +3839,7 @@ class DM:
         if note:
             parts.append(note)
         if ask and not self.blow_book.lines and self.blow_switch() == "code":
-            parts.append(BL.ask_lines([], DM_DIR))
+            parts.append(BL.ask_lines(ask if isinstance(ask, list) else [], DM_DIR))
         return "\n\n".join(parts)
 
     def _blow_take(self, text, blow):
@@ -3872,6 +3872,11 @@ class DM:
         try:
             k = BL.kind_of(blow)
             line = self.blow_book.pick(k[0], k[1]) if k else None
+            if k and line is None and not self.blow_book.lines and BL._norm(k[0]) not in self.blow_book.asked:
+                # a fight code started (no "Combat started" note of the holder's own) or lines never written: the
+                # holder's next prompt asks for some, once a foe
+                self.blow_book.asked.add(BL._norm(k[0]))
+                self.blow_ask = [k[0]] if not isinstance(self.blow_ask, list) else self.blow_ask + [k[0]]
             said = BL.telling(blow, line)
             self.opening_hold()
             self.scene_asked = None                      # a telling never answers "set the scene first" (scene.py)

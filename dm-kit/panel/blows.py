@@ -110,6 +110,7 @@ class Book:
         self.lines = []          # {foe, kind, text, used, turn}
         self.refused = []        # (line, why), until the holder's next prompt names them
         self.short = []          # "<foe> <kind>" that ran out, until the holder's next prompt says so
+        self.asked = set()
         self.said_short = set()
 
     def start(self, turn=None):
@@ -119,6 +120,7 @@ class Book:
 
     def clear(self):
         self.lines, self.refused, self.short, self.said_short = [], [], [], set()
+        self.asked = set()       # foes whose blow met an empty set this fight: the holder is asked for lines once each
 
     def add(self, bodies, turn=None):
         """Blocks' bodies join the set. -> (how many lines joined, how many were refused)."""
