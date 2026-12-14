@@ -73,7 +73,7 @@ const setup = await setupFight({ tracker: false });
 if (setup.error) { fail("set-up", setup.error); await backToStart(prevScene, { keep: true }); finish(); }
 const C = setup.pc, FO = setup.foe;
 info(`the copy: ${C.name} (token ${C.token}), played by ${C.player ?? "nobody"}; the NPC: ${FO.name} on ${setup.hub}`);
-await ask("quiet", true); await ask("reset"); await ask("mute", !SOUND);
+await ask("quiet", true); await ask("reset"); await askT("quiet", true); await ask("mute", !SOUND);
 await askT("quiet", true);
 await ev("(MalusPsych.quiet = true, MalusTests.quiet = true, globalThis.MalusRoundEnd && (MalusRoundEnd.quiet = true), true)");
 
@@ -134,7 +134,9 @@ const clean = () => inPage(async ({ uuids }) => {
   return true;
 }, { uuids: [C.uuid, FO.uuid, ...Object.values(M).filter((x) => x?.uuid).map((x) => x.uuid)] }, 60000);
 const tableLines = async () => (await ask("state")).tableLines.map((l) => l.text);
-const dmLines = async () => (await ask("state")).lines.map((l) => l.text);
+// the DM's lines kept in the table's window: Psychology's own, and the test engine's (a rolled owed test's line carries
+// what the rule's handler answered)
+const dmLines = async () => [...(await ask("state")).lines, ...(await askT("state")).lines].sort((a, b) => a.at - b.at).map((l) => l.text);
 const whispers = (t0) => inPage(({ t0 }) => game.messages.filter((m) => Number(m.timestamp) >= t0 && String(m.speaker?.alias ?? "").toLowerCase() === "fear & terror").length, { t0 });
 
 // ---------- the player's window (as ../tests-by-code) ----------
@@ -276,7 +278,7 @@ try {
   await waitFor(async () => ((await dialogs()).length ? true : null), 15000);
   info(`3. rolled: ${await rollDialog()}`);
   check((await waitFor(async () => ((await myOwed()).length === 0 ? "gone" : null), 20000)) === "gone", "3. rolled by the player: no longer owed", await myOwed());
-  await sleep(2500);
+  await waitFor(async () => ((await dmLines()).some((l) => /overcame the Fear of|is afraid of/.test(l)) ? true : null), 15000);
   sh = await sheet(C.uuid);
   let lines = await dmLines();
   const fearLine = lines.find((l) => /overcame the Fear of|is afraid of/.test(l));
@@ -307,7 +309,7 @@ try {
   // ---------- 4, 18. a Terror by the DM's line, on the copy (the player's roll) ----------
   await clean();
   await show([M.horror.id]);
-  await ask("reset");
+  await ask("reset"); await askT("quiet", true);
   t0 = Date.now();
   const tokBefore = await copyTok();
   said = String((await bridge("/do", { mode: "tutorial", lines: [`> Do: terror 3, ${M.horror.name}, on ${C.token}`] }))?.results?.[0]?.result);
@@ -328,7 +330,7 @@ try {
   info(`the gold button: ${await pressGold()}`);
   await waitFor(async () => ((await dialogs()).length ? true : null), 15000);
   info(`4. rolled: ${await rollDialog()}`);
-  await waitFor(async () => ((await dmLines()).some((l) => /Terror|Broken/.test(l)) ? true : null), 25000);
+  await waitFor(async () => ((await dmLines()).some((l) => /Then Fear 3/.test(l)) ? true : null), 25000);
   await sleep(2500);
   lines = await dmLines();
   const terrorLine = lines.find((l) => /Then Fear 3/.test(l)) ?? "";
@@ -345,7 +347,7 @@ try {
   await closeDialogs();
 
   // ---------- 6. an NPC victim, forced ----------
-  await clean(); await ask("reset");
+  await clean(); await ask("reset"); await askT("quiet", true);
   await ask("forced", [{ roll: 99 }]);
   said = String(await ask("line", { op: "start", kind: "terror", rating: 2, source: M.horror.name, on: [FO.name] }));
   info(`6. ${said}`);
@@ -356,7 +358,7 @@ try {
   await ask("forced", []);
 
   // ---------- 17a. hold and free ----------
-  await clean(); await ask("reset");
+  await clean(); await ask("reset"); await askT("quiet", true);
   said = String((await bridge("/do", { mode: "tutorial", lines: [`> Do: fear hold, ${M.horror.name}`] }))?.results?.[0]?.result);
   check(/held: code starts no Fear or Terror from it/.test(said), `17. > Do: fear hold -> ${said}`, said);
 
@@ -387,7 +389,7 @@ try {
   sh = await sheet(C.uuid);
   check(sh.fears.length === 1, "8. a second creature of the same actor: no second Fear on the copy", sh);
   // 17. the held Horror is freed by the DM's line
-  await ask("reset");
+  await ask("reset"); await askT("quiet", true);
   said = String(await ask("line", { op: "start", kind: "terror", rating: 3, source: M.horror.name, on: [M.friend.name] }));
   check(/^ok: Terror 3/.test(said) && !(await inPage(({ id }) => !!window.__ft.hub().tokens.get(id).getFlag("world", "malusFearHold"), M.horror)), `17. the DM's line starts it and lifts the hold: ${said}`, said);
   // 17. a hidden one
@@ -397,7 +399,7 @@ try {
   await show([M.troll2.id]);
 
   // ---------- 11. the source's Move nearer ----------
-  await ask("reset");
+  await ask("reset"); await askT("quiet", true);
   sh = await sheet(C.uuid);
   if (!sh.fears.some((f) => f.kind === `actor:${M.troll.actor}`)) info("11. the copy overcame its Fear of the Troll at the start: the move check uses the friendly NPC");
   const mv = await inPage(async ({ troll, copy }) => {
@@ -416,18 +418,25 @@ try {
   // ---------- 12. the afraid copy's token dragged nearer ----------
   sh = await sheet(C.uuid);
   if (sh.fears.some((f) => f.kind === `actor:${M.troll.actor}`)) {
-    await closeDialogs().catch(() => 0); await ask("reset");
+    await closeDialogs().catch(() => 0); await ask("reset"); await askT("quiet", true);
     const drag = await inPlayer(async ({ id, troll }) => {
       const t = canvas.scene.tokens.find((x) => x.actorId === id), o = canvas.scene.tokens.get(troll), gs = canvas.scene.grid.size;
-      const x = t.x + Math.sign(o.x - t.x) * gs, y = t.y + Math.sign(o.y - t.y) * gs;
+      // a free neighbouring square that is nearer to the Troll (a taken one is refused: token stacking, #106)
+      const taken = (x, y) => canvas.scene.tokens.some((k) => k.id !== t.id && k.x < x + gs && k.x + (k.width ?? 1) * gs > x && k.y < y + gs && k.y + (k.height ?? 1) * gs > y);
+      const d = (x, y) => Math.hypot(o.x - x, o.y - y);
+      const spots = [[1, 0], [-1, 0], [0, 1], [0, -1], [1, 1], [-1, 1], [1, -1], [-1, -1]].map(([a, b]) => ({ x: t.x + a * gs, y: t.y + b * gs }))
+        .filter((q) => !taken(q.x, q.y) && d(q.x, q.y) < d(t.x, t.y) - 2).sort((a, b) => d(a.x, a.y) - d(b.x, b.y));
+      if (!spots.length) return { error: "no free square nearer to the Troll beside the copy" };
+      const { x, y } = spots[0];
       await t.update({ x, y });
-      return { x, y };
+      await new Promise((r) => setTimeout(r, 1500));
+      return { x, y, from: { x: t._source?.x ?? null, y: t._source?.y ?? null } };
     }, { id: C.id, troll: M.troll.id });
     await sleep(6000);
     lines = await dmLines();
     const close = lines.find((l) => /moved closer to/.test(l));
     info(`12. the player moved the copy's token to ${j(drag)}: ${close ?? "no line"}`);
-    if (!close) info(`12. the table's window's log: ${j((await ask("state")).log.slice(-12).map((l) => l.what))}`);
+    info(`12. the table's window's log: ${j((await ask("state")).log.slice(-12).map((l) => l.what))}`);
     check(/the Challenging Cool Test is open for/.test(close ?? ""), "12. the Cool Test opened and the DM was told", lines);
     const now = await copyTok();
     check(Math.abs(now.x - drag.x) <= 2 && Math.abs(now.y - drag.y) <= 2, "12. the token stays where the player put it", { drag, now });
@@ -444,7 +453,7 @@ try {
 
   // ---------- 9. immune, and away ----------
   await ask("combat", "end"); combatOn = false;
-  await clean(); await ask("reset");
+  await clean(); await ask("reset"); await askT("quiet", true);
   await inPage(async ({ uuid }) => { await fromUuidSync(uuid).createEmbeddedDocuments("Item", [{ name: "Immunity to Psychology", type: "trait", system: {} }]); return true; }, M.friend);
   said = String(await ask("line", { op: "start", kind: "fear", rating: 2, source: M.troll.name, on: [M.friend.name] }));
   check(/is immune \(Immunity to Psychology\)|Immunity to Psychology/.test(said) && (await sheet(M.friend.uuid)).fears.length === 0, `9. Immunity to Psychology is skipped: ${said}`, said);
