@@ -428,10 +428,15 @@ try {
       // a free neighbouring square that is nearer to the Troll (a taken one is refused: token stacking, #106)
       const taken = (x, y) => canvas.scene.tokens.some((k) => k.id !== t.id && k.x < x + gs && k.x + (k.width ?? 1) * gs > x && k.y < y + gs && k.y + (k.height ?? 1) * gs > y);
       const walled = (x, y) => { try { return !!t.object?.checkCollision({ x: x + gs / 2, y: y + gs / 2 }, { type: "move", mode: "any" }); } catch { return false; } };
-      const d = (x, y) => Math.hypot(o.x - x, o.y - y);
-      const all = [[1, 0], [-1, 0], [0, 1], [0, -1], [1, 1], [-1, 1], [1, -1], [-1, -1]].map(([a, b]) => snap({ x: base.x + a * gs, y: base.y + b * gs }));
-      const spots = all.filter((q) => !taken(q.x, q.y) && !walled(q.x, q.y) && d(q.x, q.y) < d(was.x, was.y) - 2).sort((a, b) => d(a.x, a.y) - d(b.x, b.y));
-      if (!spots.length) return { error: "no free square nearer to the Troll beside the copy", was, troll: { x: o.x, y: o.y }, all: all.map((q) => ({ ...q, taken: taken(q.x, q.y), walled: walled(q.x, q.y) })) };
+      // centre to centre, as psych-engine's nearer() measures (the Troll may be larger than a square)
+      const oc = { x: o.x + (o.width ?? 1) * gs / 2, y: o.y + (o.height ?? 1) * gs / 2 };
+      const d = (x, y) => Math.hypot(oc.x - (x + gs / 2), oc.y - (y + gs / 2));
+      // the hub's walls may stand beside the copy: any square within four, the shortest walk first
+      const all = [];
+      for (let a = -4; a <= 4; a++) for (let b = -4; b <= 4; b++) if (a || b) all.push(snap({ x: base.x + a * gs, y: base.y + b * gs }));
+      const walk = (q) => Math.hypot(q.x - was.x, q.y - was.y);
+      const spots = all.filter((q) => d(q.x, q.y) < d(was.x, was.y) - 20 && !taken(q.x, q.y) && !walled(q.x, q.y)).sort((a, b) => walk(a) - walk(b));
+      if (!spots.length) return { error: "no free square nearer to the Troll beside the copy", was, troll: { x: o.x, y: o.y }, all: all.filter((q) => d(q.x, q.y) < d(was.x, was.y) - 20).map((q) => ({ ...q, taken: taken(q.x, q.y), walled: walled(q.x, q.y) })) };
       const { x, y } = spots[0];
       let how = "move", err = null;
       try {
