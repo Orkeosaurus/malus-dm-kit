@@ -24,7 +24,7 @@ import { isSandboxActor, modeOfSpace, sceneSpace } from "./space.js";
 import * as E from "./tests-engine.js";
 import { setTimeout, clearTimeout } from "./clock.js";   // timers that keep time in a covered window (#52)
 
-export const BUILD = "tests-by-code 2026-12-14d";
+export const BUILD = "tests-by-code 2026-12-14e";
 const MOD = "malus-narrator";
 const KEY = "owedTests";
 const CHANNEL = "module.malus-narrator";
@@ -233,7 +233,13 @@ export async function openOwed(id, sent = null) {
   if (!entry) return "not owed";
   const actor = actorOf(entry);
   if (!actor?.isOwner) return "not yours";
-  if (open.has(entry.id)) return "open";
+  // a window closed with its X never settles the system's set-up, so the mark would stay for good and the gold button
+  // would open nothing until F5 (Psychology's PC step, 2026-12-14): the mark counts only while that window is up
+  if (open.has(entry.id)) {
+    const up = [...(globalThis.foundry?.applications?.instances?.values?.() ?? [])].some((a) => typeof a?.bypass === "function" && a.actor?.id === actor.id);
+    if (up) return "open";
+    open.delete(entry.id);
+  }
   open.add(entry.id);
   try {
     const spec = { ...entry.test, why: entry.why };

@@ -33,6 +33,7 @@ const KEEP = process.argv.includes("--keep"), SOUND = process.argv.includes("--s
 const BRIDGE = "http://127.0.0.1:30777";
 const EDGE = "C:\\Program Files (x86)\\Microsoft\\Edge\\Application\\msedge.exe";
 const PORT = 9341;
+const rx = (t) => String(t).replace(/[.*+?^${}()|[\]\\]/g, "\\$&");   // a name inside a pattern ("Gundrik (Tutorial)")
 const j = (x) => { try { return JSON.stringify(x); } catch { return String(x); } };
 
 async function bridge(p, body) {
@@ -204,6 +205,14 @@ const rollDialog = () => inPlayer(async ({ id }) => {
 }, C);
 const goldButtons = () => inPlayer(() => [...document.querySelectorAll(".mdm-preset button, .mdm-chat-preset button")]
   .filter((b) => !b.closest("[hidden]")).map((b) => b.textContent.trim()).filter((t) => /^Roll /.test(t)));
+const pressGold = () => inPlayer(async ({ id }) => {
+  const b = [...document.querySelectorAll(".mdm-preset button, .mdm-chat-preset button")].find((x) => !x.closest("[hidden]") && /^Roll /.test(x.textContent.trim()));
+  if (b) { b.click(); return "clicked"; }
+  const e = MalusTests.owedFor(game.actors.get(id))[0];
+  if (!e) return "nothing owed here";
+  MalusTests.openOwed(e.id);
+  return "opened by the same call (the button is not drawn in this window)";
+}, C);
 const myOwed = async () => (await askT("state")).owed.filter((e) => e.actorId === C.id);
 const helper = (args) => inPage(async (args) => String(await game.macros.getName("DM Helper").execute({ args })), { ...args, space: "sandbox" }, 60000);
 const copyTok = () => inPage(({ id }) => { const t = window.__ft.hub().tokens.find((x) => x.actorId === id); return { id: t.id, x: t.x, y: t.y, name: t.name }; }, C);
@@ -247,7 +256,7 @@ try {
   let t0 = Date.now();
   let said = String((await bridge("/do", { mode: "tutorial", lines: [`> Do: fear 2, ${M.troll.name}`] }))?.results?.[0]?.result);
   info(`2. the line's answer: ${said}`);
-  check(new RegExp(`^ok: Fear 2, ${M.troll.name}: .*${C.token} tests? Cool`).test(said), "2. the DM's line names the copy as tested", said);
+  check(new RegExp(`^ok: Fear 2, ${rx(M.troll.name)}: .*${rx(C.token)} tests? Cool`).test(said), "2. the DM's line names the copy as tested", said);
   let dl = await waitFor(async () => { const d = await dialogs(); return d.length ? d : null; }, 20000);
   check(dl?.length === 1, "2. the Fear's Cool Test opened in the copy's player's window", dl);
   let sh = await sheet(C.uuid);
@@ -256,14 +265,14 @@ try {
   let gold = await waitFor(async () => { const b = await goldButtons(); return b.length ? b : null; }, 8000);
   check(gold?.length === 1, `2. the player has one gold button: ${j(gold)}`, gold);
   let warn = await lastTable();
-  check(!!warn && warn.at >= t0 - 1000 && new RegExp(`${M.troll.name} causes Fear 2: an Extended Cool Test to 2 SL`, "i").test(warn.text), `14. the warning stands in chat: ${warn?.text}`, warn);
+  check(!!warn && warn.at >= t0 - 1000 && new RegExp(`${rx(M.troll.name)} causes Fear 2: an Extended Cool Test to 2 SL`, "i").test(warn.text), `14. the warning stands in chat: ${warn?.text}`, warn);
   check(!!warn && !!dl?.[0] && warn.at <= dl[0].opened, "14. and it was posted before the test window was seen open", { warn, dl });
   check(M.friend && (await sheet(M.friend.uuid)).fears.length === 0, "2. a hidden friendly token was not tested", await sheet(M.friend.uuid));
 
   // ---------- 5 (for a Fear), 3. closed unrolled, then rolled ----------
   await closeDialogs(); await sleep(2000);
   check((await myOwed()).length === 1 && (await sheet(C.uuid)).fears.length === 1, "5. closed unrolled: no error, still owed, the Fear stays", await myOwed());
-  await inPlayer(({ id }) => { const e = MalusTests.owedFor(game.actors.get(id))[0]; if (e) MalusTests.openOwed(e.id); return !!e; }, C);
+  info(`the gold button: ${await pressGold()}`);
   await waitFor(async () => ((await dialogs()).length ? true : null), 15000);
   info(`3. rolled: ${await rollDialog()}`);
   check((await waitFor(async () => ((await myOwed()).length === 0 ? "gone" : null), 20000)) === "gone", "3. rolled by the player: no longer owed", await myOwed());
@@ -303,7 +312,7 @@ try {
   const tokBefore = await copyTok();
   said = String((await bridge("/do", { mode: "tutorial", lines: [`> Do: terror 3, ${M.horror.name}, on ${C.token}`] }))?.results?.[0]?.result);
   info(`4. the line's answer: ${said}`);
-  check(new RegExp(`^ok: Terror 3, ${M.horror.name}: ${C.token} tests Cool`).test(said), "4. the DM's line: the copy tests Cool", said);
+  check(new RegExp(`^ok: Terror 3, ${rx(M.horror.name)}: ${rx(C.token)} tests Cool`).test(said), "4. the DM's line: the copy tests Cool", said);
   dl = await waitFor(async () => { const d = await dialogs(); return d.length ? d : null; }, 20000);
   warn = await lastTable();
   check(!!warn && warn.at >= t0 - 1000 && /causes Terror 3: one Cool Test\. A fail is Broken 3, more for each SL below 0\. Then Fear 3\./.test(warn.text), `14. the Terror's warning: ${warn?.text}`, warn);
@@ -316,7 +325,7 @@ try {
   await closeDialogs(); await sleep(2000);
   sh = await sheet(C.uuid);
   check((await myOwed()).length === 1 && sh.fears.length === 0 && sh.broken === 0, "5. the Terror's window closed unrolled: still owed, nothing applied", { owed: await myOwed(), sh });
-  await inPlayer(({ id }) => { const e = MalusTests.owedFor(game.actors.get(id))[0]; if (e) MalusTests.openOwed(e.id); return !!e; }, C);
+  info(`the gold button: ${await pressGold()}`);
   await waitFor(async () => ((await dialogs()).length ? true : null), 15000);
   info(`4. rolled: ${await rollDialog()}`);
   await waitFor(async () => ((await dmLines()).some((l) => /Terror|Broken/.test(l)) ? true : null), 25000);
@@ -329,7 +338,7 @@ try {
   check(held ? sh.broken === 0 : sh.broken >= 3, held ? "4. a pass: no Broken" : `4. a fail: Broken ${sh.broken} (the rating 3 plus the SL below 0)`, sh);
   check(sh.fears.length === 1 && sh.fears[0].name === M.horror.name && sh.fears[0].target === 3, "4. then the Fear 3 with the creature's name, pass or fail", sh);
   check((await waitFor(async () => { const d = await dialogs(); return d.length ? d : null; }, 15000))?.length === 1, "4. and that Fear's own Cool Test is open for the player", await dialogs());
-  if (!held) check(new RegExp(`${C.token}: Broken ${sh.broken}\\. .*getting away.*${C.player}`).test(terrorLine), "18. the Broken line states the limit and names the copy's player", terrorLine);
+  if (!held) check(new RegExp(`${rx(C.token)}: Broken ${sh.broken}\\. .*getting away.*${rx(C.player)}`).test(terrorLine), "18. the Broken line states the limit and names the copy's player", terrorLine);
   else info("18. the copy passed its Terror test: the Broken limit line is checked on the NPC below");
   const tokAfter = await copyTok();
   check(tokAfter.x === tokBefore.x && tokAfter.y === tokBefore.y, "18. the copy's token has not moved", { tokBefore, tokAfter });
@@ -342,7 +351,7 @@ try {
   info(`6. ${said}`);
   sh = await sheet(FO.uuid);
   check(/^ok: Terror 2/.test(said) && sh.broken >= 2 && sh.fears.length <= 1, `6. the NPC's test was rolled in the open (forced 99): Broken ${sh.broken}, then its Fear`, { said, sh });
-  check(new RegExp(`${FO.name}: Broken ${sh.broken}\\.`).test(said), "6, 18. the answer states the NPC's Broken and its limit", said);
+  check(new RegExp(`${rx(FO.name)}: Broken ${sh.broken}\\.`).test(said), "6, 18. the answer states the NPC's Broken and its limit", said);
   check((await askT("state")).owed.filter((e) => e.name?.startsWith?.(FO.name)).length === 0, "6. nothing is owed for an NPC, no window left", (await askT("state")).owed);
   await ask("forced", []);
 
@@ -362,11 +371,11 @@ try {
   const part = note.includes("Fear and Terror, started by code:") ? note.slice(note.indexOf("Fear and Terror, started by code:")).split("[Turn sheets")[0] : "";
   check(!!part, "7. the Combat started message has the Fear and Terror part", note.slice(0, 600));
   check((await whispers(t0)) === 0, "7. the system's own Fear & Terror whisper was dropped", await whispers(t0));
-  check(new RegExp(`Fear 2, ${M.troll.name}: [^.]*${C.token} tests Cool`).test(part), "7. the Troll's Fear 2: the copy tests", part);
-  check(new RegExp(`Fear 2, ${M.troll.name}: [^.]*${M.friend.name}`).test(part), "16. the friendly NPC beside the copies is tested with them, in the open", part);
-  check(!new RegExp(`Fear 3, ${M.bystander.name}`).test(part) && !new RegExp(`${M.bystander.name} (?:tests|broke|held|is afraid|overcame)`).test(part), "8, 16. the neutral token starts nothing and is not tested", part);
-  check(new RegExp(`Fear 1, ${M.champion.name}: [^.]*(?:${FO.name}|${M.troll.name})`).test(part), "21. the foes in the tracker test against the party's side's Fear", part);
-  check(!part.includes(M.horror.name), "17. the held Terror token: no warning, no test, not named", part);
+  check(new RegExp(`Fear 2, ${rx(M.troll.name)}: [^.]*${rx(C.token)} tests Cool`).test(part), "7. the Troll's Fear 2: the copy tests", part);
+  check(new RegExp(`Fear 2, ${rx(M.troll.name)}: [^.]*${rx(M.friend.name)}`).test(part), "16. the friendly NPC beside the copies is tested with them, in the open", part);
+  check(!new RegExp(`Fear 3, ${rx(M.bystander.name)}`).test(part) && !new RegExp(`${rx(M.bystander.name)} (?:tests|broke|held|is afraid|overcame)`).test(part), "8, 16. the neutral token starts nothing and is not tested", part);
+  check(new RegExp(`Fear 1, ${rx(M.champion.name)}: [^.]*(?:${rx(FO.name)}|${rx(M.troll.name)})`).test(part), "21. the foes in the tracker test against the party's side's Fear", part);
+  check(!part.includes(`Terror 3, ${M.horror.name}`) && !(await tableLines()).some((l) => /causes Terror 3/.test(l)), "17. the held Terror token: no warning and no start from it (it still tests against others' Fear)", part);
   sh = await sheet(C.uuid);
   check(sh.fears.length === 1 && sh.fears[0].name === M.troll.name, "7. the copy was started once", sh);
   await closeDialogs().catch(() => 0);
@@ -418,6 +427,7 @@ try {
     lines = await dmLines();
     const close = lines.find((l) => /moved closer to/.test(l));
     info(`12. the player moved the copy's token to ${j(drag)}: ${close ?? "no line"}`);
+    if (!close) info(`12. the table's window's log: ${j((await ask("state")).log.slice(-12).map((l) => l.what))}`);
     check(/the Challenging Cool Test is open for/.test(close ?? ""), "12. the Cool Test opened and the DM was told", lines);
     const now = await copyTok();
     check(Math.abs(now.x - drag.x) <= 2 && Math.abs(now.y - drag.y) <= 2, "12. the token stays where the player put it", { drag, now });
@@ -426,9 +436,9 @@ try {
 
   // ---------- 13, 15. the helper's facts ----------
   const status = await helper({ action: "status" });
-  check(new RegExp(`${M.troll.name}[^\\n]*Causes Fear 2 \\(trait\\)`).test(status), "15. status carries what a creature causes", status.split("\n").filter((l) => /zz Psych/.test(l)).join(" | "));
+  check(new RegExp(`${rx(M.troll.name)}[^\\n]*Causes Fear 2 \\(trait\\)`).test(status), "15. status carries what a creature causes", status.split("\n").filter((l) => /zz Psych/.test(l)).join(" | "));
   info(`13. status's lines for the copies: ${status.split("\n").filter((l) => l.includes("Psychology:")).join(" | ") || "no copy has a Psychology trait on its sheet"}`);
-  check(!new RegExp(`${M.champion.name}[^\\n]*Causes`).test(status), "15. a friendly creature's line carries none", status.split("\n").filter((l) => /Champion/.test(l)).join(" | "));
+  check(!new RegExp(`${rx(M.champion.name)}[^\\n]*Causes`).test(status), "15. a friendly creature's line carries none", status.split("\n").filter((l) => /Champion/.test(l)).join(" | "));
   const causes = await ask("causes");
   info(`15. causes on the hub: ${j(causes)}`);
 
@@ -447,7 +457,7 @@ try {
   else {
     if (A.hidden) await show([A.id]);
     said = String(await ask("line", { op: "start", kind: "fear", rating: 2, source: M.troll.name, on: [A.name] }));
-    check(new RegExp(`${A.name} not tested \\(no player of theirs in the game\\)`).test(said) && (await sheet(A.uuid)).fears.length === 0, `9. a copy whose player is away is named, not tested: ${said}`, said);
+    check(new RegExp(`${rx(A.name)} not tested \\(no player of theirs in the game\\)`).test(said) && (await sheet(A.uuid)).fears.length === 0, `9. a copy whose player is away is named, not tested: ${said}`, said);
     if (A.hidden) await show([A.id], true);
   }
   const dm1 = await dmState();
