@@ -21,10 +21,11 @@ him):
 - 9t. DONE: Tutorial adventure #101, B1 (7317558) and B2 (58beb85) PASSED 12-05; old journal bin waits on World CLI ([[tutorial-adventure-design]]).
 - 9a. DONE: Spend reminders #99 Build 1 PASSED 12-06 (8baaf36, 23cae12; [[spend-reminders-design]]); #103 found in its PC step, not queued; its Build 2 goes after Psychology #91.
 - 9b. DONE: XP by the book #97 PASSED 12-06 (60cd7b2 to a9ecfe3; [[xp-by-the-book-build]]). NEXT is 9c.
-- 9c. Practice players #100 Build 1; then **9c-fix: the held-hit fix #103** (Dustin 12-08 4:26 AM, decision card,
+- 9c. Practice players #100 Build 1: PC step PASSED 12-11 (pass 8, 3f389b2; its one FAIL was a DM fight stall the
+  night found, see [[practice-player-build]]); PC freed for #103 at 09:55Z; his own button night still owed; then **9c-fix: the held-hit fix #103** (Dustin 12-08 4:26 AM, decision card,
   "Next build": as soon as practice players Build 1 passes, AHEAD of their Build 2; one build,
-  briefs/held-hit-and-fortune-card.md, [[held-hit-fix-design]]; BUILT 12-11 on a side branch, 203db18, PC step
-  waits on Build 1's); then **9c-fix2: practice night slips #105** (Dustin 12-11 3:49 AM, "recc": right after
+  briefs/held-hit-and-fortune-card.md, [[held-hit-fix-design]]; DONE: PASSED 12-11, main 1b74e88 + e39c388 +
+  f2a8b5b); then **9c-fix2: practice night slips #105** (Dustin 12-11 3:49 AM, "recc": right after
   #103, AHEAD of practice players Build 2; one build, briefs/practice-night-slips.md, shares the guide, fight.js,
   panel.js and the practice files; [[practice-slips-design]]; DONE: PASSED 12-12, main 0a99773 to 49824df,
   [[practice-slips-build]]); NEXT: then **9c-fix3: token stacking #106** (Dustin 12-11
@@ -35,7 +36,8 @@ him):
   Builds 3 and 4 after; Build 4 (tutorial playthrough) needs the tutorial's Build 1 ([[practice-player-design]]).
 10. Fallen to Chaos #82 (two builds; [[fallen-pc-design]]): Build 1 DONE, PASSED 12-13 (main e27f334 to a606a2a,
     [[fallen-chaos-build]]); PC free for #85 B1 from 12:07Z; Build 2 not started.
-11. Engaged status #85 (two builds; [[engaged-status-design]]).
+11. Engaged status #85 (two builds; [[engaged-status-design]]): Build 1 DONE, PASSED 12-14 (main 292b595 to
+    fcd471a, [[engaged-status-build]]); PC free from 01:00Z 12-14; Build 2 not started.
 12. Advantage tokens #86 ([[advantage-tokens-design]]): DONE, PASSED 12-14 (main fa4171c to 98e4aa0,
     [[advantage-tokens-build]]); PC free from 01:25Z 12-14. NEXT on the PC: #88 B1.
 13. Routine blows #88 (two builds; briefs/blows-by-code.md): Build 1 DONE, PASSED 12-13 ET (main ba3b2d5 to
