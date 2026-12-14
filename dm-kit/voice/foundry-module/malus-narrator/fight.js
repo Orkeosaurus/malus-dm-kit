@@ -1553,7 +1553,8 @@ export async function npcAttack(a, mode) {
   const notes = [], N = globalThis.ui?.notifications, was = N?.error;
   if (was) N.error = function (m, ...rest) { try { notes.push(strip(String(m?.message ?? m))); } catch {} return was.call(this, m, ...rest); };
   let test;
-  try { test = item.type === "trait" ? await actor.setupTrait(item, ctx) : await actor.setupWeapon(item, ctx); }
+  // a trait's attack does not pass panel.js's wrapper of setupWeapon: Fear's -1 SL is put in here (psych.js, #91)
+  try { test = item.type === "trait" ? await actor.setupTrait(item, globalThis.MalusPsych?.withFear?.(actor, ctx) ?? ctx) : await actor.setupWeapon(item, ctx); }
   finally { if (was) N.error = was; }
   if (!test) return tellDM(mode, refusedLine(what, `the system made no roll for ${at.name}'s ${item.name}${notes.length ? ` ("${notes.join('"; "')}")` : ""}.`));
   forced(test);

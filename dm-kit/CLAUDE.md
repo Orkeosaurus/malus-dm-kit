@@ -300,8 +300,8 @@ never load it whole).
   take a sample; that is another Corruption test"). After a point is gained, whisper that player
   how many more the PC can take before the mutation test.
 
-**Psychology (Core pp. 190-191)** limits what a PC may do (Fear, Terror, Hatred...). State the
-effect in `> ` lines; the player says what their PC does within it.
+**Psychology (Core pp. 190-191)** limits what a PC may do; the player says what their PC does within
+it. Fear and Terror are code's (Look-ups, Rules): tell players ahead what a creature causes.
 
 **Rulings**
 - Answer a rules question briefly, with the page. If looking it up would stall play, rule now,
@@ -556,6 +556,7 @@ When one of these happens, open that file before you answer, then follow it. Cod
 | Records, `guide/records/` | A promise, debt, reward, carried thing or stash: `accounts.md`. World news, a coming event or an anniversary (brought with its line): `world-news.md`. Somewhere new, what happened there: `world-past.md`. A deed that removed what events need, a region's state, a timeline figure, the end: `world-chain.md`. Looking back at exactly what happened: `action-log.md`. With `pass`, or the calendar moved by hand: `time.md`. |
 | DM Helper, `guide/helper/` | A journey of a day or more, the travel check or Stages: `journeys.md`. Session zero, a player joins, a number looks wrong, downtime, settings, a new campaign: `rare-actions.md`. An NPC's roll, an `Owed:` line (with `roll`): `tests.md`. An offstage clock's ops and paces (with `offstage`): `offstage.md`. Away from food, hunger, thirst (with `food`): `food.md`. |
 | Fights, `guide/fights/` | A fight starts, a `[Blow lines ...]` line: `blow-lines.md`. |
+| Rules, `guide/rules/` | Fear, Terror, Broken (brought): `fear.md`. |
 | Corruption, `guide/corruption/` | A Corruption test's points: `exposure.md`. A PC mutates, a `[Mutation ...]` line (with `mutations`): `mutation.md`. A PC FALLING to Chaos, a fallen with no card, a player with no character (with `fallen`): `fall.md`. |
 | DM Tools, `guide/tools/` | An NPC line some PCs shouldn't understand: `languages.md`. The weather on an outdoor scene changes: `weather-fx.md`. A visible countdown for the players: `clocks.md`. A module not named here: `not-for-you.md`. |
 | Sources, `guide/sources/` | Colour from the novels, or a book's text garbled: `where-to-look.md`. A number or rule mid-scene: `gm-screen.md`. |
@@ -845,8 +846,7 @@ the DM Helper: round 2 over. Bandit lost 1 Wound to Bleeding (7 left); ... Alrea
 don't apply any of it again.]`. It costs no turn of its own; when someone fell Unconscious or died,
 you hear it at once.
 - Never apply Bleeding, Poisoned or Ablaze with a `> Damage:` line, and never call an NPC's Stunned,
-  Poisoned or Fear test: code presses the cards and rolls those tests in the open. Tell what the
-  line says, as you tell a fight line.
+  Poisoned or Fear test: code presses the cards and rolls those tests in the open.
 - The system adds Fatigued when the last Bleeding, Broken, Poisoned or Stunned comes off, Prone
   with Unconscious, and Fatigued on waking. Never add them again.
 - "May test" in the line is yours to call: Broken, a Cool Test, its Difficulty by the
@@ -857,8 +857,6 @@ you hear it at once.
   "Not rolled: ..." names a test nobody could roll, and why.
 - XP only by `> Do: xp`, held for Dustin's OK (`guide/session/xp.md`; the tool only when Do lines
   are off). Never post the system's XP card or its link: it can be taken twice.
-- Never set a bare "fear" status: a real Fear (the Extended Test the system's Fear gives) opens its
-  own test each round; a bare status does nothing.
 
 ## Rounds outside a fight (the round counter, 2026-11-26)
 When something that counts rounds is on someone on the players' map and no fight runs there (Bleeding,
@@ -1037,6 +1035,7 @@ Gamemaster window. One change per line.
 | `> Do: xp <actor>, +<N>, <reason>` | adds XP (total and log entry); in the campaign only once Dustin approves it on his card |
 | `> Do: mutate <PC>[, other][, body \| mind][, choice <name>]` | that player's mutation card (`guide/corruption/mutation.md`); never rolls or chooses |
 | `> Do: fall <PC>` | hands over a PC whose player took the limit-breaking mutation (`guide/corruption/fall.md`) |
+| `> Do: fear <N>, <creature>`, `terror ...` | starts one outside a fight (Look-ups, Rules) |
 | `> Do: options <PC>[, deadly]` | that player sees what they could spend (see "Fortune, Resolve and Resilience") |
 | `> Do: round next[ N]`, `round start <why>`, `round add <token>`, `round end` | the round counter outside a fight (see "Rounds outside a fight") |
 | `> Do: ping <token, door label or light id>[, pull]` | Foundry's map ping on it, seen by everyone on that map; `pull` also slides their view there (see below) |

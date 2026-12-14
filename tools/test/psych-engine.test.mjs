@@ -179,7 +179,7 @@ test("a start's line to the DM, and the fight-start part", () => {
   const t = { kind: "terror", rating: 2, why: "size", sourceName: "Giant", away: [], immune: [], fearless: [] };
   const tl = E.startLine(t, [{ id: "g1", state: "rolled", broken: 3 }, { id: "g2", state: "rolled", ok: true }], { g1: "Goblin 1", g2: "Goblin 2" });
   assert.equal(tl, "Terror 2, Giant (Size): Goblin 1 broke (Broken 3); Goblin 2 held.");
-  assert.equal(E.combatPart([line, tl]), ` ${line} ${tl}`);
+  assert.equal(E.combatPart([line, tl]), ` Fear and Terror, started by code: ${line} ${tl}`);
   assert.equal(E.combatPart([]), "");
 });
 

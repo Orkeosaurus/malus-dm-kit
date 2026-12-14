@@ -1878,6 +1878,14 @@ switch (act) {
       const r = await dmHelper({ action: "soundscape", op: "set", mood, scene: scene.id });
       notes.push(`sound: ${String(r).split("\n")[0]}`);
     }
+    // someone brought along who causes Fear or Terror (Psychology, #91): the same fact cast's answer carries
+    try {
+      for (const n of [].concat(a.bring ?? [])) {
+        const x = actorNamed(n), t = x ? scene.tokens.find(k => k.actor?.id === x.id) : null;
+        const f = t ? globalThis.MalusPsych?.causesOf?.(t) : "";
+        if (f) notes.push(`${t.name}: ${f}`);
+      }
+    } catch (e) { /* the module is not loaded in this window */ }
     const doors = scene.walls.filter(w => w.door).length, lights = scene.lights.size;
     const ways = (rec?.ways_in ?? []).map(w => w.name), sp = (rec?.spots ?? []).map(w => w.name);
     // the party has arrived at a place: it is marked visited on the travel maps (region travel, 2026-11-20)
@@ -2041,13 +2049,16 @@ switch (act) {
         try { await NPC.setState(scene, made.length > 1 ? base : made[0].name, { doing: w.doing, next: w.next, when: w.when }, { by: "dm", tokens: made.map(t => scene.tokens.get(t.id) ?? t) }); } catch (e) {}
       }
       const known = await lastKnown(made.map(t => scene.tokens.get(t.id) ?? t), look?.slug ?? w.card);
+      // what it causes, worked out as a start works it out (Psychology, #91): "Causes Terror 3 (trait)"
+      let causes = "";
+      try { const f = made.length ? globalThis.MalusPsych?.causesOf?.(scene.tokens.get(made[0].id) ?? made[0]) : ""; if (f) causes = ` ${f}.`; } catch (e) {}
       out.push((eng ? `${made.length}× ${actor.name}${w.hidden !== false ? ", hidden" : ""}: ` + made.map((t, i) => `${t.name} [${t.id}] ${ptOf(t, i)?.words ?? ""}`).join("; ") +
           (placedAt?.note ? ` (${placedAt.note})` : "") + walked
         : `${made.length}× ${actor.name} at ${pt.name}${w.hidden !== false ? ", hidden" : ""}: ` + made.map(t => `${t.name} [${t.id}]`).join(", ")) +
         (made.length < count ? ` (only room for ${made.length})` : "") +
         (look ? ` (${look.state}${look.slug ? `; card ${look.slug}` : ""}${look.noBridge ? "; bridge not running: from the arguments only" : ""}${look.bad?.length ? `; no picture "${look.bad.join('", "')}"` : ""})` : "") +
         (plain?.[0]?.named ? ` (${plain[0].named} is a named person of a book with no NPC card: shown as "${plain[0].name}" with a stranger's picture. If the party knows them: meet {who: "<id>", known: true}; card them when they meet)`
-          : plain?.length ? ` (picture${plain.length > 1 ? "s" : ""}: ${[...new Set(plain.slice(0, made.length).map(p => p.key ?? p.img))].join(", ")})` : "") + known);
+          : plain?.length ? ` (picture${plain.length > 1 ? "s" : ""}: ${[...new Set(plain.slice(0, made.length).map(p => p.key ?? p.img))].join(", ")})` : "") + known + causes);
     }
     // then the engine dresses the map once: a known person's pick avoids what the others on it wear
     if (tiedHere && globalThis.MalusLooks) { try { await globalThis.MalusLooks.dressScene(scene, {}); } catch (e) { dressed = `looks not applied: ${e.message}`; } }

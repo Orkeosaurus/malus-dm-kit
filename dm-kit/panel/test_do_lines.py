@@ -155,6 +155,20 @@ class TestParseShort(unittest.TestCase):
         self.assertIn("characteristic", r["error"])
         self.assertIn("error", self.p("sheet Gundrik, fortune"))
 
+    def test_fear_and_terror(self):
+        self.assertEqual(self.p("fear 2, Troll"), {"form": "fear", "args": {"op": "start", "kind": "fear", "rating": 2, "source": "Troll",
+                         "on": None, "difficulty": "challenging", "modifier": 0, "reason": ""}})
+        a = self.p("terror 3, the thing in the well, on Miri and Lambert")["args"]
+        self.assertEqual((a["kind"], a["rating"], a["source"], a["on"]), ("terror", 3, "thing in the well", ["Miri", "Lambert"]))
+        a = self.p("fear 1, Ogre Bodyguard, on Goblin 1, Goblin 2, -10 it is chained")["args"]
+        self.assertEqual((a["on"], a["modifier"], a["reason"]), (["Goblin 1", "Goblin 2"], -10, "it is chained"))
+        a = self.p("Fear: 2, **Troll**, Hard (-20)")["args"]
+        self.assertEqual((a["source"], a["difficulty"]), ("Troll", "hard"))
+        self.assertEqual(self.p("fear hold, Hooded man"), {"form": "fear", "args": {"op": "hold", "source": "Hooded man"}})
+        self.assertEqual(self.p("terror free, the Hooded man"), {"form": "fear", "args": {"op": "free", "source": "Hooded man"}})
+        for bad in ("fear", "fear Troll", "fear 2", "fear 0, Troll", "fear 11, Troll", "fear hold", "fear 2, Troll, on", "fear 2, Troll, soon"):
+            self.assertIn("error", self.p(bad), bad)
+
     def test_owed(self):
         self.assertEqual(self.p("owed drop Miri"), {"form": "owed", "args": {"op": "drop", "actor": "Miri", "test": None}})
         self.assertEqual(self.p("owed drop **Miri**, Cool"), {"form": "owed", "args": {"op": "drop", "actor": "Miri", "test": "Cool"}})

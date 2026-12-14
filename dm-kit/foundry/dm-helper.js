@@ -1467,11 +1467,14 @@ switch (act) {
     };
     const wounds = actor => { const w = actor?.system?.status?.wounds; return w ? `Wounds ${w.value}/${w.max}` : ""; };
     const pcs = scene.tokens.filter(t => isPC(t.actor));
+    // Psychology (#91): a PC's own traits and talents, and what each creature causes, from the module (psych.js)
+    const psychOf = actor => { try { const l = globalThis.MalusPsych?.psychTraits?.(actor) ?? []; return l.length ? ` Psychology: ${l.join(", ")}.` : ""; } catch (e) { return ""; } };
+    const causesOf = t => { try { const f = globalThis.MalusPsych?.causesOf?.(t); return f ? ` ${f}.` : ""; } catch (e) { return ""; } };
     out.push(pcs.length ? "PCs:" : "PCs: none on this scene.");
     for (const t of pcs) {
       const st = t.actor.system?.status ?? {};
       out.push(`- ${t.name} (${playerOf(t.actor) || "no player"}): ${whereIs(t)}, ${wounds(t.actor)}, Fortune ${st.fortune?.value ?? "?"}, Fate ${st.fate?.value ?? "?"}, ` +
-        `Corruption ${st.corruption?.value ?? "?"}; ${fx(t.actor)}${t.hidden ? "; token hidden" : ""}.`);
+        `Corruption ${st.corruption?.value ?? "?"}; ${fx(t.actor)}${t.hidden ? "; token hidden" : ""}.${psychOf(t.actor)}`);
     }
     const elsewhere = partyActors().filter(x => !pcs.some(t => t.actor?.id === x.id) && isHere(x));
     if (elsewhere.length) out.push("PCs of logged-in players not on this scene: " + elsewhere.map(x => x.name).join(", ") + ".");
@@ -1490,7 +1493,7 @@ switch (act) {
     for (const { t, near } of others.slice(0, 15)) {
       out.push(`- ${t.name}${t.hidden ? " [hidden]" : unseen(t) ? " [out of every PC's sight]" : ""}: ${whereIs(t)}${near ? `, ${Math.round(near.d)} yd from ${near.n}` : ""}` +
         `${wounds(t.actor) ? `, ${wounds(t.actor)}` : ""}${t.actor?.effects?.size ? `; ${fx(t.actor)}` : ""}.` +
-        stateWords(npcState(t), t));
+        causesOf(t) + stateWords(npcState(t), t));
     }
     // named people who went out of a map, newest first (NPC movement Build 2): how long ago and what they were doing
     const away = game.journal.getName(JOURNAL)?.getFlag("world", PEOPLE) ?? [];

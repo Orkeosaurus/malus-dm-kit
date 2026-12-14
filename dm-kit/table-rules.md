@@ -121,3 +121,11 @@ automatically.
   characteristic (it does not deepen) and 1d10 Wounds less Toughness Bonus, armour ignored, at least
   1. The tests stop when they eat and drink again; the penalties lift after one full day of food and
   water (a table rule).
+- Fear and Terror (Core pp. 190-191, 341; Dustin's answers of 2026-12-03 and 2026-12-04, built
+  2026-12-14): by the book. Players are told what a creature causes before they meet it, unless it is
+  hidden, in ambush or in disguise; then the warning comes when it shows itself, before any test. Who
+  tests: the PCs, their hirelings and friendly NPCs; foes test when the party's side causes it. Size
+  causes it only between sides (one step larger Fear 1, two or more Terror at the number of steps).
+  Several creatures of one kind are one Fear, at the highest rating. A Terror's Cool Test does not
+  count toward the Fear that follows it (a reading). Broken: the DM says what it stops (Core p. 168);
+  how a character runs or hides is their player's.

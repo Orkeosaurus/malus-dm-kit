@@ -11,7 +11,9 @@ what matters on every turn; how-to needed only now and then lives in parts, dm-k
    - travel_drop: the digest's line for a PC's token dropped (or the GM's drag) on a travel map (watch.travel_line);
    - light_low, light_out: the lights' digest lines (malus-narrator lights-engine.js eventLine);
    - payday: the DM Helper's `Wages:` lines (payday tomorrow, owed today, not paid);
-   - world_news: the world timeline's news, coming, today and anniversary lines (world-engine.js).
+   - world_news: the world timeline's news, coming, today and anniversary lines (world-engine.js);
+   - fear: Psychology's lines (#91; psych-engine.js startLine and combatPart, psych.js dmText): a fight's start, a
+     "> Do: fear" line's answer, a result. The bridge also hands in a code-made "roll" prompt for it.
    Only code-made text is read (the digest and the alerts), never a player's line: no matching on words.
 2. Tied to a tool (Build 2). Where the DM calls the DM Helper or the Scene Maker anyway, the answer carries the
    part for that action (parts.json "tool": "DM Helper/hire", "Scene Maker/cast", "DM Helper/world/history" for
@@ -31,7 +33,7 @@ import re
 import threading
 
 MAX_PART_BYTES = 3072        # the brief's 3 KB: the cap test fails a bigger part; this is only the safety cut
-EVENTS = ("session_start", "travel_drop", "light_low", "light_out", "payday", "world_news")
+EVENTS = ("session_start", "travel_drop", "light_low", "light_out", "payday", "world_news", "fear")
 HEADER = ("[Look-up, brought by code for this moment: {file}. Nobody typed this; it is yours alone. "
           "It is the guide's own text: follow it for what has just happened.]")
 TOOL_HEADER = ("[Look-up, brought by code with this answer to your {key} call: {file}. Once a conversation; the "
@@ -44,6 +46,8 @@ TRIGGERS = {
     "light_out": re.compile(r" (?:burnt out|ran dry|faded) at .+; (?:the token is dark|its light is gone)\."),
     "payday": re.compile(r"^(?:- )?Wages: (?:payday tomorrow\.|.+ is owed .+ today, |.+ was not paid on )", re.M),
     "world_news": re.compile(r"^(?:- )?(?:World news \(|World, coming in |World, today, here \(|On this day in \d)", re.M),
+    "fear": re.compile(r"Fear and Terror, (?:started by code:|from the DM Helper:)|\b(?:Fear|Terror) \d+, [^:\n]+: [^\n]*"
+                       r"(?:tests? Cool|not tested \(|nobody to test)"),
 }
 
 

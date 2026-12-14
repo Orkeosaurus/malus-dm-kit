@@ -27,6 +27,9 @@
 //                                                and answers who is Engaged with whom afterwards
 //   owed {op: drop, actor, test?}                the test engine (issue #90): an owed test that no longer applies is taken off
 //                                                the list (tests.js MalusTests.line); the answer says what was dropped
+//   fear {op: start | hold | free, kind, rating, source, on?, difficulty, modifier}
+//                                                Psychology (issue #91): a Fear or a Terror started by the DM outside a
+//                                                fight, or a creature's held back or let go (psych.js MalusPsych.line)
 //   options {actor, deadly}                      the spend reminders (issue #99): that PC's player is shown the full
 //                                                options note for the PC's last failed test (options.js MalusOptions.mark;
 //                                                deadly adds Fate); the answer says what was shown, or nothing is held
@@ -369,6 +372,13 @@ export async function runLine(line, env) {
     const t = env.tests === undefined ? globalThis.MalusTests : env.tests;
     if (!t?.line) return "failed: the test engine is not loaded in the table's window (press F5 there)";
     return String((await t.line({ op: a.op, actor: f.hit, test: a.test ?? null })) ?? "failed: no answer");
+  }
+
+  if (form === "fear") {                                    // a Fear or a Terror started, held or freed by the DM (psych.js, #91)
+    const p = env.psych === undefined ? globalThis.MalusPsych : env.psych;
+    if (!p?.line) return "failed: Fear and Terror are not loaded in the table's window (press F5 there)";
+    if (!scene) return "failed: no map is up for the players";
+    return String((await p.line(a, { scene })) ?? "failed: no answer");
   }
 
   if (form === "options") {
