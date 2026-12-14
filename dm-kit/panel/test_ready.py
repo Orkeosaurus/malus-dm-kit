@@ -89,6 +89,18 @@ class Check(unittest.TestCase):
         self.r.answer(self.id, "uSable", "Sable", "ready", 1002)
         self.assertEqual(self.r.expect(self.id, [MIRI], 1003)[0][0], "done")
 
+    def test_fortune_note_rides_only_on_a_session_start(self):
+        self.r.expect(self.id, [MIRI], 1001, "Fortune reset by code: Miri 3.")
+        self.assertEqual(self.r.fortune_note(), "", "this check is not the session's start")
+        r = R.ReadyCheck()
+        r.start("the session starts", "the DM", 2000, from_dm=True)
+        self.assertEqual(r.fortune_note(), "", "the table's window sent none yet")
+        r.expect(r.cur["id"], [MIRI], 2001, "Fortune reset by code:  Miri 3.")
+        self.assertIn("Fortune reset by code: Miri 3. Done by code", r.fortune_note())
+        self.assertTrue(r.view(2002)["session"])
+        r.expect(r.cur["id"], [MIRI], 2003)
+        self.assertIn("Miri 3", r.fortune_note(), "an expect without the line keeps it")
+
     def test_nobody_expected_stays_open(self):
         self.assertEqual(self.r.expect(self.id, [], 1001), [])
         self.assertTrue(self.r.is_open())

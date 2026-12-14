@@ -21,6 +21,9 @@ start <why>, add <token>, next [N], end; malus-narrator/rounds.js runs it.
 "> Do: advantage <token>, +1 | -1 | N" hands a fighter Advantage (issue #86, brief project-files/briefs/
 advantage-tokens.md): +N or -N changes it, a bare number sets it; do.js refuses it outside a fight.
 
+"> Do: owed drop <PC>[, <test>]" takes an owed test that no longer applies off the test engine's list (issue #90,
+brief project-files/briefs/tests-by-code.md); malus-narrator/tests.js answers what was dropped.
+
 "> NPC: <who>, doing ...; next ...; when ..." and "> Move: <who> to <place>, ..." (issue #24) are cut and sent the same way, in
 the order written, as forms "npc" and "move" that npc.js runs; only their shape is checked here.
 
@@ -232,7 +235,7 @@ def parse(line, registry=None, mode=None):
     form = word.lower().rstrip(":")
     if form in SHORT:
         return SHORT[form](rest.strip())
-    return _err(f'"{word}" is not a Do line: the forms are condition, hide, show, door, light, sheet, xp, round, ping, options, advantage, mutate, fall, engaged, not engaged, and a '
+    return _err(f'"{word}" is not a Do line: the forms are condition, hide, show, door, light, sheet, xp, round, ping, options, owed drop, advantage, mutate, fall, engaged, not engaged, and a '
                 'macro action ("DM Helper accounts {...}")')
 
 
@@ -449,6 +452,20 @@ def _ping(rest):
     return {"form": "ping", "args": {"target": name, "pull": pull}}
 
 
+def _owed(rest):
+    """The test engine (issue #90): "owed drop <PC>[, <test>]" takes an owed test that no longer applies off the list
+    (the troll is dead, the scene is over). Dropping is the only op: an owed test is never rolled or failed by a line."""
+    m = re.match(r"^drop\b:?\s*(.*)$", rest.strip(), re.I)
+    if not m:
+        return _err('write it as "owed drop <PC>" (", <test>" at the end drops only that test)')
+    who, sep, tail = m.group(1).partition(",")
+    name = clean_name(who)
+    test = clean_name(tail) if sep else ""
+    if not name or "," in test:
+        return _err('write it as "owed drop <PC>" (", <test>" at the end drops only that test)')
+    return {"form": "owed", "args": {"op": "drop", "actor": name, "test": test or None}}
+
+
 def _options(rest):
     """The spend reminders (issue #99): "options <PC>[, deadly]" shows that PC's player the full options note for the
     PC's last failed test; deadly adds Fate (Core p. 170)."""
@@ -541,7 +558,7 @@ def _advantage(rest):
 
 
 SHORT = {"condition": _condition, "engaged": _engaged, "hide": _token("hide"), "show": _token("show"), "door": _door, "light": _light,
-         "sheet": _sheet, "xp": _xp, "round": _round, "ping": _ping, "options": _options, "mutate": _mutate, "fall": _fall, "advantage": _advantage}
+         "sheet": _sheet, "xp": _xp, "round": _round, "ping": _ping, "options": _options, "owed": _owed, "mutate": _mutate, "fall": _fall, "advantage": _advantage}
 
 
 # ---------- what came back ----------

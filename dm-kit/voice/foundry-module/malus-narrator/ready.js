@@ -10,7 +10,8 @@
 // Test: tools/test/ready.test.mjs; in Foundry dm-kit/build-test/ready-check/test-ready-check.mjs.
 import { setTimeout, clearTimeout } from "./clock.js";   // timers that keep time in a covered window (#52)
 import { api } from "./panel.js";
-import { pcOf, pcNameOf, gmPC, gmPCPlayerOnline } from "./party.js";
+import { pcOf, pcNameOf, gmPC, gmPCPlayerOnline, isPC, inGame, isTutorialCopy, tutorialRunning, claimedCopies } from "./party.js";
+import * as TE from "./tests-engine.js";   // Fortune at a session's start (issue #90): the sums and the line
 
 const CHIME = "sounds/notify.wav";
 const RX = /^\/ready\b\s*/i;
@@ -120,13 +121,74 @@ function draw(ready) {
   if (!v.open) hideTimer = setTimeout(() => { box.hidden = true; hideTimer = null; shownId = null; }, 3000);
 }
 
+// ---------- Fortune at a session's start (issue #90 Build 1, brief project-files/briefs/tests-by-code.md; Core pp. 140, 170) ----------
+// When the session-start ready check closes, the table's window sets each PC in the game to their maximum Fortune (the
+// system's own maximum where it keeps one, else Fate plus the times Luck was taken), and the prompt that closes the
+// check says so (the line goes to the bridge with who is expected, while the check is open). A PC whose player comes
+// in later the same session gets theirs then, once. Sandbox copies on a sandbox scene, campaign PCs otherwise: never both.
+const MOD = "malus-narrator", SESSION = "fortuneSession", BRIDGE = "http://127.0.0.1:30777";
+const sandbox = () => !!canvas?.scene?.getFlag?.("world", "tutorial");
+export function fortuneMaxOf(actor) {
+  const st = actor?.system?.status ?? {};
+  const lucks = [...(actor?.itemTypes?.talent ?? actor?.items?.filter?.((i) => i.type === "talent") ?? [])].filter((i) => /^luck$/i.test(String(i.name ?? "").trim()));
+  const luck = Math.max(lucks.length, ...lucks.map((i) => Number(i.system?.advances?.value) || 0), 0);
+  return TE.fortuneMax({ fate: st.fate?.value, luck, max: st.fortune?.max });
+}
+// the PCs in the game in this window's space: [{id, name, max}]
+function fortunePlan() {
+  const sb = sandbox();
+  const pcs = sb && tutorialRunning() ? claimedCopies() : game.actors.filter((a) => a.type === "character" && isPC(a) && isTutorialCopy(a) === sb);
+  return pcs.filter((a) => inGame(a)).map((a) => ({ id: a.id, name: a.name, max: fortuneMaxOf(a) }));
+}
+const sessionOf = () => { try { return game.settings.get(MOD, SESSION) ?? {}; } catch { return {}; } };
+const Fo = { last: null, lines: [], quiet: false };   // read by the PC step (MalusReady.fortune); quiet keeps a late joiner's line here
+async function setFortune(people) {
+  for (const p of people) {
+    const a = game.actors.get(p.id);
+    if (a && Number(a.system?.status?.fortune?.value) !== p.max) await a.update({ "system.status.fortune.value": p.max });
+  }
+}
+let fortuneBusy = false;
+async function fortuneStep(ready) {
+  if (fortuneBusy || !tableWindow()) return;
+  fortuneBusy = true;
+  try {
+    const s = sessionOf(), sb = sandbox();
+    if (ready && !ready.open && ["ready", "anyway"].includes(ready.closed) && TE.isSessionStart(ready.reason) && s.id !== ready.id) {
+      const people = fortunePlan();
+      await setFortune(people);
+      await game.settings.set(MOD, SESSION, { id: ready.id, at: Date.now(), sandbox: sb, done: people.map((p) => p.id) });
+      Fo.last = { id: ready.id, people, line: TE.fortuneLine(people) };
+      return;
+    }
+    if (!s.id || !!s.sandbox !== sb) return;
+    const plan = fortunePlan();
+    const ids = TE.lateJoiners(s, plan.map((p) => p.id), Date.now());
+    if (!ids.length) return;
+    const late = plan.filter((p) => ids.includes(p.id));
+    await setFortune(late);
+    await game.settings.set(MOD, SESSION, { ...s, done: [...(s.done ?? []), ...ids] });
+    const text = `[From the DM Helper: ${TE.fortuneLine(late, true)} Done by code: don't set Fortune yourself. Nobody typed this.]`;
+    Fo.last = { id: s.id, people: late, line: text, late: true };
+    Fo.lines = [...Fo.lines, text].slice(-10);
+    if (Fo.quiet) return;
+    try {
+      await fetch(BRIDGE + "/round-end", { method: "POST", headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ text, mode: sb ? "tutorial" : "campaign", now: false }) });   // rides on the DM's next prompt
+    } catch (e) { console.warn("Malus DM | Fortune line", e); }
+  } catch (e) { console.warn("Malus DM | Fortune at the session's start failed", e); }
+  finally { fortuneBusy = false; }
+}
+
 function sendExpected(ready) {
   if (!ready?.open || !tableWindow()) return;
   const people = expectedPeople(game.users.map((u) => ({ id: u.id, name: u.name, active: u.active, isGM: u.isGM, plays: plays(u) })));
-  const key = JSON.stringify(people);
+  let fortune = null;   // a session-start check: what each PC's Fortune goes back to when it closes
+  try { if (TE.isSessionStart(ready.reason)) fortune = TE.fortuneLine(fortunePlan()) ?? ""; } catch (e) { console.warn("Malus DM | Fortune plan", e); }
+  const key = JSON.stringify([people, fortune]);
   if (lastExpect.id === ready.id && lastExpect.key === key && Date.now() - lastExpect.t < 15000) return;
   lastExpect = { id: ready.id, key, t: Date.now() };
-  api("/ready", { op: "expect", id: ready.id, people }).catch(() => {});
+  api("/ready", { op: "expect", id: ready.id, people, ...(fortune !== null ? { fortune } : {}) }).catch(() => {});
 }
 
 export async function startReady(reason = "") {
@@ -137,7 +199,7 @@ export async function startReady(reason = "") {
 
 export function initReady() {
   Hooks.on("malusState", (st) => {
-    try { draw(st?.ready ?? null); sendExpected(st?.ready); } catch (e) { console.warn("Malus DM | ready check failed", e); }
+    try { draw(st?.ready ?? null); sendExpected(st?.ready); fortuneStep(st?.ready ?? null); } catch (e) { console.warn("Malus DM | ready check failed", e); }
   });
   Hooks.on("chatMessage", (log, message) => {
     const m = String(message ?? "").trim();
@@ -147,6 +209,7 @@ export function initReady() {
   });
   globalThis.MalusReady = { build: "ready-check 2026-11-20", start: startReady, answer, view: () => (box && !box.hidden ? box.innerText : null),
     expectedNow: () => expectedPeople(game.users.map((u) => ({ id: u.id, name: u.name, active: u.active, isGM: u.isGM, plays: plays(u) }))),
-    who: () => pcNameOf(game.user) };
+    who: () => pcNameOf(game.user),
+    fortune: Object.assign(Fo, { plan: fortunePlan, session: sessionOf, maxOf: (name) => fortuneMaxOf(game.actors.getName(name)), step: fortuneStep }) };
   console.log("Malus DM | ready check ready");
 }

@@ -22,8 +22,8 @@ When: a session starts: code brings this on a session's first prompt.
    table who isn't under its "Covers these players", read `session-zero.md` and run it now,
    before anything else is played. Then, if the `[What each player enjoys ...]` block says "no quiz yet"
    for a player at the table, send `> Table: quiz` once before play opens (`guide/session/tastes.md`).
-5. Set each PC's Fortune to their Fate if it isn't already (see "Rules: how we resolve
-   things") and say so in one `> ` line.
+5. Fortune is reset by code when the ready check closes; the prompt says so: tell it in one
+   `> ` line then.
 6. Read your "Next up" prep at the end of `campaign-log.md` and refresh it if it's stale.
 7. When you are ready to open, send `> Table: ready check: the session starts` and wait for
    everyone (see "Table care"). Then note the clock time as the session's start (for breaks).

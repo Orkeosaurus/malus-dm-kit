@@ -56,6 +56,11 @@ automatically.
 ## How we play
 - Open dice and full lethality (Dustin, 2026-11-12): real rules, real critical wounds, Fate as
   written. Deaths stand.
+- Owed tests (Dustin, 2026-12-03): a test a rule forces on a PC opens in that player's window and
+  stays owed until they roll it, with a gold button in their panel. It never times out, and nobody
+  and no code rolls or fails it for them. The DM drops one only when it no longer applies.
+- An NPC's roll that is not an attack is made with real dice in Foundry, in the open unless the DM
+  has a reason to hide it (Dustin, 2026-12-03).
 - PC against PC (table rule, Dustin, 2026-11-20): allowed. A player may have their character
   attack or use force on another player's character. It is resolved by the normal rules like any
   other fight (Surprise, Opposed Tests, real damage and critical wounds), with open dice, and

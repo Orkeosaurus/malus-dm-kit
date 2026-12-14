@@ -267,7 +267,7 @@ never load it whole).
 - Lines, veils and "pause" still stop a scene as always (see "Table care").
 
 **Fortune, Resolve and Resilience (Core pp. 170-172)**
-- At the start of each session Fortune goes back up to each PC's Fate (p. 171): say so.
+- Each session code sets Fortune back to its maximum when the ready check closes (p. 171).
 - Say prices in the same words every time. Fortune (back every session): reroll, or +1 SL.
   Resolve (back through Motivation): ignore Psychology or a Critical Wound's penalties for a
   round, or drop a Condition. Resilience (burned for good): choose the die's result. Fate
@@ -554,7 +554,7 @@ When one of these happens, open that file before you answer, then follow it. Cod
 | Lights, `guide/lights/` | Somewhere dark, a light lit, how far or long it burns: `sources.md`. A light low (brought), time passing in the dark: `low.md`. A light out (brought), refilled, dropped or soaked: `out.md`. |
 | Papers, `guide/papers/` | Writing or preparing a paper, a book's own handout: `making.md`. A map piece, a paper on a wall: `map-and-wall.md`. Someone may not read a paper, or notices something on it: `reading.md`. Who holds or read which paper, papers passed: `status.md`. |
 | Records, `guide/records/` | A promise, debt, reward, carried thing or stash: `accounts.md`. World news, a coming event or an anniversary (brought with its line): `world-news.md`. Somewhere new, what happened there: `world-past.md`. A deed that removed what events need, a region's state, a timeline figure, the end: `world-chain.md`. Looking back at exactly what happened: `action-log.md`. With `pass`, or the calendar moved by hand: `time.md`. |
-| DM Helper, `guide/helper/` | A journey of a day or more, the travel check or Stages: `journeys.md`. Session zero, a player joins, a number looks wrong, downtime, settings, a new campaign: `rare-actions.md`. An offstage clock's ops and paces (with `offstage`): `offstage.md`. Away from food, hunger, thirst (with `food`): `food.md`. |
+| DM Helper, `guide/helper/` | A journey of a day or more, the travel check or Stages: `journeys.md`. Session zero, a player joins, a number looks wrong, downtime, settings, a new campaign: `rare-actions.md`. An NPC's roll, an `Owed:` line (with `roll`): `tests.md`. An offstage clock's ops and paces (with `offstage`): `offstage.md`. Away from food, hunger, thirst (with `food`): `food.md`. |
 | Fights, `guide/fights/` | A fight starts, a `[Blow lines ...]` line: `blow-lines.md`. |
 | Corruption, `guide/corruption/` | A Corruption test's points: `exposure.md`. A PC mutates, a `[Mutation ...]` line (with `mutations`): `mutation.md`. A PC FALLING to Chaos, a fallen with no card, a player with no character (with `fallen`): `fall.md`. |
 | DM Tools, `guide/tools/` | An NPC line some PCs shouldn't understand: `languages.md`. The weather on an outdoor scene changes: `weather-fx.md`. A visible countdown for the players: `clocks.md`. A module not named here: `not-for-you.md`. |
@@ -724,10 +724,10 @@ Every action in the world, timestamped, for looking back: `guide/records/action-
   already: no reading. No roll fits (nothing in doubt, failing changes nothing), or you can't
   tell what the PC is doing: leave the result unused, say so in one `> ` line and ask what the
   PC does (Rule Zero: never choose it for them).
-- **NPC rolls**: an attack is an `> Attack:` line; any other you roll yourself (show the roll,
-  target and SL in one line, e.g. "Orc Cool 41: rolled 27, +1 SL"). For hidden rolls (Perception,
-  Intuition vs. a lie) keep the number to yourself and only narrate what the PC notices, inside a
-  whisper to that PC when the others shouldn't know (see "Private whispers").
+- **NPC rolls**: an attack is an `> Attack:` line; any other is DM Helper `roll`, never a die you
+  invent (`guide/helper/tests.md`). A hidden roll (`hidden: true`): narrate only what the PC
+  notices, whispered if need be. `Owed:` in the table state: a PC's test not yet rolled; never
+  narrate its result.
 - **World rolls go to a player.** When the world rolls and the table can know the odds (the
   road's weather, an encounter check, which of them a blind blow goes for), say the table and
   the odds, then give the die to a player: `> Roll for <PC name>: 1d10, the road's luck` (plain

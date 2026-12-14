@@ -162,6 +162,19 @@ Engaged icon; the first melee attack puts it on both tokens, and it goes when a 
 part or one falls. The Engaged copy's bow roll is refused (sheet and `> Test for`); the goblin's bow `> Attack:` comes
 back refused. `> Do: not engaged <copy>` takes the icon off, `> Do: engaged <copy> with Goblin` puts it back, and is
 refused when they are not in reach. A Broken, Engaged fighter is not in the Round end's "May test".
+## owed-tests
+Set up: a rule that forces a test on a copy (a round-end test is the first to use the engine; Fear comes with
+Psychology), or by order "give <copy> a Cool test". Check: the test opens in that player's window; closing it leaves a
+gold "Roll ..." button in their panel and an `Owed:` line in the DM's table state; F5 keeps both; rolling it clears
+them and the DM tells the result once; `> Do: owed drop <copy>` clears one that no longer applies. Nobody rolls it
+for the player.
+## npc-roll
+Set up: "the goblin tries to bluff the guard" or any NPC roll that is not an attack. Check: a real dice card from the
+NPC appears in chat (DM Helper `roll`); a hidden one shows no card to anybody at the table; a copy or an attack is
+refused.
+## fortune-reset
+Set up: `> Table: ready check: the session starts`, everyone presses Ready (or "start anyway"). Check: each copy in
+the game is at Fate plus Luck Fortune, the DM says so once; someone joining later gets theirs once.
 ## advantage
 Set up: a fight by order; a copy wins an attack, then "I feint to wrong-foot him" (an Assess). Check: each
 point is a blue chip over the token for everyone, foes too (six or more: one chip and the number), and a count on

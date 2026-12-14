@@ -17,6 +17,8 @@ import { sightOf, attachView } from "./view.js";
 import { attackTarget, fightPart, preparePCAttack, clearStaleOppose, engineTakes, fightOffers, afterSetup, isStraying, ownsCard, shotBlockedFor, shotRefusal } from "./fight.js";
 import { settledTest } from "./late-spend.js";   // a reroll of a defence whose hit had landed is no roll for the DM (#105 B2)
 import { isRoundEndTest } from "./round-end.js";
+import { isEngineTest, owedFor, openOwed } from "./tests.js";   // the test engine (#90): owed tests
+import { label as owedLabel } from "./tests-engine.js";
 // Who is typing a line for the table, so the DM answers lines that come together in one turn (typing.js, #57)
 import { startTyping, waitingLine } from "./typing.js";
 // the DM's voice plays on each login from its own queue (issue #25 Build 1): the panel's play buttons use it
@@ -510,7 +512,9 @@ function patchSetup() {
       if (kind === "weapon" && isStraying(what)) return orig.call(this, what, context, options);   // the engine's stray shot
       let t = null;
       try {
-        t = context?.malusPreset ?? matchPending(this, kind, nameOf(what));
+        const owed = !!context?.malusOwed;   // an owed test (tests.js, #90) comes set by its rule, never by an offer
+        if (owed) { context = { ...context }; delete context.malusOwed; }
+        t = owed ? null : context?.malusPreset ?? matchPending(this, kind, nameOf(what));
         if (t) {
           const f = context.fields ?? {};
           context = { ...context, fields: { ...f, difficulty: t.difficulty, modifier: (Number(f.modifier) || 0) + t.modifier,
@@ -602,11 +606,15 @@ async function rollWorld(w) {
 function drawPending() {
   const mine = pending.filter(forMe);
   const rolls = worldRolls.filter((w) => { const a = pc(); return !!a && nameMatches(w.who, a.name); });
+  let owedTests = [];   // tests a rule forced on this PC, still unrolled (tests.js, #90): they stay until rolled or dropped
+  try { owedTests = game.user.name === "Claude" ? [] : owedFor(pc()); } catch (e) { console.warn("Malus DM | owed tests", e); }
   let fights = [];
   try { fights = fightOffers(); } catch (e) { console.warn("Malus DM | fight buttons", e); }
   const items = [
     ...fights.map((f) => ({ icon: "fa-shield-alt", label: f.label, title: f.title,
       run: async () => { try { await f.run(); } catch (e) { console.warn("Malus DM | fight button", e); } drawPending(); } })),
+    ...owedTests.map((o) => ({ icon: "fa-dice-d20", label: `Roll ${owedLabel(o)}`,
+      title: "The rules call for this test and it is yours to roll. It stays here until you do.", run: () => openOwed(o.id) })),
     ...rolls.map((w) => ({ icon: "fa-dice", label: `Roll ${w.formula} for ${w.label}`,
       title: "The DM asked you to roll this for the world. The die is shown to everyone.", run: () => rollWorld(w) })),
     ...mine.map((t) => ({ icon: "fa-dice-d20", label: `Roll ${presetLabel(t)}`,
@@ -1092,6 +1100,7 @@ export function initPanel() {
   Hooks.on("canvasReady", () => drawTutorialButton());
   drawTutorialButton();
   Hooks.on("malusFightOffers", () => drawPending());   // a Defend or Hit choice came or went (fight.js)
+  Hooks.on("malusOwed", () => drawPending());           // an owed test came or went (tests.js)
   // Any test a character rolls on this client (panel button or character sheet) goes to the DM.
   Hooks.on("wfrp4e:rollTest", (test) => {
     try {
@@ -1099,6 +1108,7 @@ export function initPanel() {
       try { Hooks.callAll("malusRoll", { test, line: offerOf(pending, describe(test))?.line ?? "" }); } catch {}   // the tutorial's tips (tips.js)
       if (isTutorialCopy(test.actor) !== tutorial()) return;   // sandbox copies' rolls go to the sandbox DM, real ones to the campaign
       if (isRoundEndTest(test)) return;   // a round end's own test (#75): the round's line tells the DM, no roll turn
+      if (isEngineTest(test)) return;     // an owed test (#90): the engine tells the DM its result in one line
       if (settledTest(test)) return;   // a spend after the hit landed: the engine gives it back and tells the DM (#105)
       if (engineTakes(test)) {   // fights by code: the engine sends the whole result, so the roll alone doesn't go
         const me = firstName(test.actor.name);

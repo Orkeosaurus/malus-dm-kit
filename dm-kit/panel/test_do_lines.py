@@ -155,6 +155,13 @@ class TestParseShort(unittest.TestCase):
         self.assertIn("characteristic", r["error"])
         self.assertIn("error", self.p("sheet Gundrik, fortune"))
 
+    def test_owed(self):
+        self.assertEqual(self.p("owed drop Miri"), {"form": "owed", "args": {"op": "drop", "actor": "Miri", "test": None}})
+        self.assertEqual(self.p("owed drop **Miri**, Cool"), {"form": "owed", "args": {"op": "drop", "actor": "Miri", "test": "Cool"}})
+        self.assertIn("error", self.p("owed"))
+        self.assertIn("owed drop", self.p("owed roll Miri")["error"], "dropping is the only op")
+        self.assertIn("error", self.p("owed drop"))
+
     def test_options(self):
         self.assertEqual(self.p("options Miri"), {"form": "options", "args": {"actor": "Miri", "deadly": False}})
         self.assertEqual(self.p("options **Miri**, deadly"), {"form": "options", "args": {"actor": "Miri", "deadly": True}})

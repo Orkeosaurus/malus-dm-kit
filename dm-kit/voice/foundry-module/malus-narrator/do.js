@@ -25,6 +25,8 @@
 //   engaged {a, b?, off?}                        the DM's ruling on who is Engaged (issue #85): engaged.js writes the
 //                                                pair into the fight's record, or takes A's pairs (or one pair) out,
 //                                                and answers who is Engaged with whom afterwards
+//   owed {op: drop, actor, test?}                the test engine (issue #90): an owed test that no longer applies is taken off
+//                                                the list (tests.js MalusTests.line); the answer says what was dropped
 //   options {actor, deadly}                      the spend reminders (issue #99): that PC's player is shown the full
 //                                                options note for the PC's last failed test (options.js MalusOptions.mark;
 //                                                deadly adds Fate); the answer says what was shown, or nothing is held
@@ -358,6 +360,15 @@ export async function runLine(line, env) {
     if (want === null) return "failed: no number";
     if (want !== before) await actor.setAdvantage(want);    // the system's own call: it carries a rule's mark (advantage.js)
     return `ok: ${f.hit.name} has ${Number(st().value ?? want) || 0}`;
+  }
+
+  if (form === "owed") {                                    // an owed test that no longer applies (tests.js, #90)
+    const f = actorIn(a.actor);
+    if (f.refused) return `refused: ${f.refused}`;
+    if (f.error) return `failed: ${f.error}`;
+    const t = env.tests === undefined ? globalThis.MalusTests : env.tests;
+    if (!t?.line) return "failed: the test engine is not loaded in the table's window (press F5 there)";
+    return String((await t.line({ op: a.op, actor: f.hit, test: a.test ?? null })) ?? "failed: no answer");
   }
 
   if (form === "options") {

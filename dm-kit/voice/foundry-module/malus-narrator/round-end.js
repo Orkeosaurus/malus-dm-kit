@@ -36,10 +36,11 @@
 // Pure parts: round-end-engine.js (tools/test/round-end.test.mjs). PC step: dm-kit/build-test/round-end/.
 import { setTimeout, clearTimeout } from "./clock.js";   // timers that keep time in a covered window (#52)
 import { take } from "./taken.js";
-import { inGame, playersOf, gmPC, isTutorialCopy, claimUserOf, isPlayCopy } from "./party.js";
+import { inGame } from "./party.js";
 import { sceneSpace, modeOfSpace } from "./space.js";
 import * as E from "./round-end-engine.js";
 import { isCounter } from "./rounds-engine.js";
+import { windowOf, rollNPC } from "./tests.js";   // the test engine (#90): who plays a PC, an NPC's test rolled by code
 import { initRounds } from "./rounds.js";
 
 export const BUILD = "round-end 2026-11-26, round counter";
@@ -70,19 +71,8 @@ async function until(fn, ms, step = 100) {
 }
 function emit(m) { try { G().socket.emit(CHANNEL, { roundEnd: m }); } catch (e) { console.warn("Malus round end | socket", e); } }
 
-// The window that plays a PC: a player of theirs who is in (their assigned character first), else the Gamemaster
-// window when it plays them (party.js "PC played from the GM login"); null when nobody in the game plays them.
-export function windowOf(actor) {
-  const g = G();
-  if (!isPCActor(actor)) return null;
-  if (isPlayCopy(actor)) { const u = claimUserOf(actor); return u?.active ? u : null; }   // the tutorial: who claimed it (#101)
-  const base = isTutorialCopy(actor) ? g.actors.get(actor.getFlag("world", "tutorialOf")) ?? actor : actor;
-  const ps = [...new Set([...playersOf(actor), ...playersOf(base)])].filter((u) => u.active);
-  const p = ps.find((u) => u.character?.id === actor.id || u.character?.id === base.id) ?? ps[0];
-  if (p) return p;
-  if (base.id === gmPC()?.id) return g.users.find((u) => u.isGM && u.name !== "Claude" && u.active) ?? null;
-  return null;
-}
+// The window that plays a PC lives in the test engine now (tests.js, #90); kept exported here for its callers.
+export { windowOf };
 
 const startedWith = (actor) => G().combats?.find((c) => c.started && c.combatants.some((cb) => sameActor(cb.actor, actor))) ?? null;
 const combatantOf = (c, actor) => c?.combatants?.find?.((cb) => sameActor(cb.actor, actor)) ?? null;
@@ -490,15 +480,12 @@ async function poisoned(p, cb, a, w, me) {
   const title = `${g.i18n.localize("NAME.Endurance")} - ${eff?.name ?? "Poisoned"}`;
   if (!isPCActor(a)) {
     try {
-      const t = await a.setupSkill(g.i18n.localize("NAME.Endurance"), { fields: { difficulty: "challenging", rollMode: "publicroll" },
-        skipTargets: true, skipDialog: true, appendTitle: ` - ${eff?.name ?? "Poisoned"}` });
-      if (!t) return;
       const f = R.forced?.length ? R.forced.shift() : null;
-      if (f?.roll != null && t.preData) t.preData.roll = Number(f.roll);
-      await t.roll();
-      const r = t.result ?? {};
-      me.tests.push({ title: t.context?.title ?? title, roll: r.roll, target: r.target, sl: r.SL, ok: !!t.succeeded });
-      const n = E.shakeOff({ succeeded: t.succeeded, sl: r.SL });
+      const got = await rollNPC(a, { skill: g.i18n.localize("NAME.Endurance"), why: eff?.name ?? "Poisoned" }, { roll: f?.roll });
+      if (got.state !== "rolled") { me.notRolled.push({ what: title, why: got.why ?? "the system set up no test" }); return; }
+      const r = got.result;
+      me.tests.push({ title: r.title || title, roll: r.roll, target: r.target, sl: r.sl, ok: r.ok });
+      const n = E.shakeOff({ succeeded: r.ok, sl: r.sl });
       if (n && a.hasCondition("poisoned")) await a.removeCondition("poisoned", n);
     } catch (e) { me.notRolled.push({ what: title, why: `rolling it failed (${String(e?.message ?? e).slice(0, 100)})` }); }
     return;

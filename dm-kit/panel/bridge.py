@@ -2061,7 +2061,7 @@ class DM:
         elif op == "answer":
             self._ready_events(self.ready.answer(rid, data.get("user_id"), data.get("user"), data.get("answer"), now))
         elif op == "expect":
-            self._ready_events(self.ready.expect(rid, data.get("people"), now))
+            self._ready_events(self.ready.expect(rid, data.get("people"), now, data.get("fortune")))
         elif op == "anyway":
             self._ready_events(self.ready.anyway(data.get("by"), now))
         elif op == "cancel":
@@ -2087,6 +2087,8 @@ class DM:
                 if run is not None:
                     prompt = prompt + "\n" + OP.dm_block(run.text)
                     log(f"opening ({self.mode}) {run.id}: the DM's prompt carries {OP.dm_block(run.text)}")
+            if kind in ("done", "anyway") and self.ready.fortune_note():   # Fortune back at a session's start (#90)
+                prompt = prompt + "\n" + self.ready.fortune_note()
             self.gather.then(("raw", prompt), "a ready check's word", time.time())   # the held lines go first
 
     # ---------- what each player enjoys (tastes.py, issue #77) ----------

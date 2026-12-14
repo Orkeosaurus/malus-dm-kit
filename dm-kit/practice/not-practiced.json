@@ -77,6 +77,9 @@
   "story-music": "a scene (Table): practice scenes come with Build 3",
   "music-dip": "a scene (Table): practice scenes come with Build 3",
   "engaged": "new with the Engaged status (#85 Build 1): a practice scenario for it is left to a practice players build",
+  "owed-tests": "new with tests by code (#90 Build 1): a practice scenario for it is left to a practice players build",
+  "npc-roll": "new with tests by code (#90 Build 1): a practice scenario for it is left to a practice players build",
+  "fortune-reset": "new with tests by code (#90 Build 1): a practice scenario for it is left to a practice players build",
   "elevenlabs": "not set up at the table yet",
   "suno": "not set up at the table yet"
  }

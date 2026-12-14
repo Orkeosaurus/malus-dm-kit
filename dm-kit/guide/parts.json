@@ -291,6 +291,14 @@
    ]
   },
   {
+   "file": "guide/helper/tests.md",
+   "when": "an NPC rolls anything that is not an attack, or the table state carries an `Owed:` line.",
+   "event": [],
+   "tool": [
+    "DM Helper/roll"
+   ]
+  },
+  {
    "file": "guide/helper/rare-actions.md",
    "when": "session zero, a player joins, a number looks wrong, between adventures, campaign settings, a new campaign.",
    "event": [],

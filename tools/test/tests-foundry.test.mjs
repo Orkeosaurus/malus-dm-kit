@@ -1,0 +1,173 @@
+// Tests for the test engine's Foundry half (issue #90 Build 1): malus-narrator/tests.js on a mocked Foundry: an NPC's
+// test rolled by code, a PC's opened in the window that plays them and owed until rolled, an away PC left alone, the
+// owed list kept in a world setting, a rule's handler run once, the fight's end, "> Do: owed drop" (do.js), the DM
+// Helper's roll and its refusals. Run: node --test tools/test/*.test.mjs
+// The real check is the PC step (dm-kit/build-test/tests-by-code/).
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import { fileURLToPath, pathToFileURL } from "node:url";
+import path from "node:path";
+
+const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../..");
+const MOD = (f) => pathToFileURL(path.join(ROOT, "dm-kit/voice/foundry-module/malus-narrator", f)).href;
+
+let HOOKS, SETTINGS, SENT, CHAT, ROLLS, SOCKET;
+class Coll extends Array { get(id) { return this.find((x) => x.id === id); } getName(n) { return this.find((x) => x.name === n); } }
+function actor(o) {
+  const a = { type: "npc", flags: {}, system: { status: { fate: { value: 2 }, fortune: { value: 0 } } }, ...o };
+  a.uuid = `Actor.${a.id}`;
+  a.getFlag = (s, k) => a.flags?.[s]?.[k];
+  a.testUserPermission = (u) => (a.owners ?? []).includes(u.id);
+  a.items = new Coll(...(o.items ?? []));
+  a.itemTypes = { skill: a.items.filter((i) => i.type === "skill"), weapon: a.items.filter((i) => i.type === "weapon"), talent: a.items.filter((i) => i.type === "talent") };
+  a.isOwner = true;
+  a.update = async (u) => { for (const [k, v] of Object.entries(u)) if (k === "system.status.fortune.value") a.system.status.fortune.value = v; };
+  const mk = (kind) => async (what, ctx) => {
+    if (a.closeNext) { a.closeNext = false; return undefined; }   // the dialog closed unrolled
+    const t = { actor: a, preData: {}, context: { title: `${what} Test${ctx.appendTitle ?? ""}` }, ctx, result: {} };
+    t.roll = async () => {
+      const r = t.preData.roll ?? 27;
+      t.result = { roll: r, target: 41, SL: r <= 41 ? "+1" : "-2", outcome: r <= 41 ? "Success" : "Failure" };
+      t.succeeded = r <= 41;
+      ROLLS.push([a.name, kind, what, ctx.fields.difficulty, ctx.fields.rollMode ?? null, !!ctx.skipDialog]);
+      for (const f of HOOKS["wfrp4e:rollTest"] ?? []) f(t);
+    };
+    return t;
+  };
+  a.setupSkill = mk("skill"); a.setupCharacteristic = mk("characteristic");
+  return a;
+}
+async function world({ me = "uG" } = {}) {
+  HOOKS = {}; SETTINGS = {}; SENT = []; CHAT = []; ROLLS = []; SOCKET = [];
+  const users = new Coll(
+    { id: "uG", name: "Gamemaster", isGM: true, active: true }, { id: "uC", name: "Claude", isGM: true, active: true },
+    { id: "uS", name: "Sable", isGM: false, active: true }, { id: "uR", name: "Riki", isGM: false, active: false });
+  const miri = actor({ id: "aM", name: "Miri Starling", type: "character", owners: ["uS"], items: [{ id: "s1", type: "skill", name: "Cool" }] });
+  const lam = actor({ id: "aL", name: "Lambert Georgroch", type: "character", owners: ["uR"] });
+  const orc = actor({ id: "aO", name: "Orc Boss", items: [{ id: "s2", type: "skill", name: "Cool" }, { id: "w1", type: "weapon", name: "Choppa" }] });
+  users.get("uS").character = miri;
+  const reg = {};
+  globalThis.game = {
+    user: users.get(me), users, actors: new Coll(miri, lam, orc),
+    settings: { register: (m, k, d) => { reg[`${m}.${k}`] = d; }, get: (m, k) => SETTINGS[`${m}.${k}`] ?? reg[`${m}.${k}`]?.default,
+      set: async (m, k, v) => { SETTINGS[`${m}.${k}`] = JSON.parse(JSON.stringify(v)); } },
+    socket: { emit: (c, m) => SOCKET.push(m), on: (c, f) => { HOOKS.socket = f; } },
+    scenes: { active: null }, i18n: { localize: (s) => s },
+  };
+  globalThis.Hooks = { on: (h, f) => { (HOOKS[h] ??= []).push(f); }, callAll: (h, ...a) => { for (const f of HOOKS[h] ?? []) f(...a); } };
+  globalThis.fromUuidSync = (u) => game.actors.find((a) => a.uuid === u);
+  globalThis.fetch = async (url, o) => { SENT.push({ url, ...JSON.parse(o.body) }); return { ok: true }; };
+  globalThis.ChatMessage = { getSpeaker: ({ actor }) => ({ actor: actor.id }) };
+  globalThis.Roll = class { constructor(f) { this.f = f; } async evaluate() { this.total = /^\d+$/.test(this.f) ? Number(this.f) : 50; return this; }
+    async toMessage(d, o) { CHAT.push({ ...d, ...o }); } };
+  const T = await import(MOD("tests.js") + `?v=${Math.random()}`);
+  T.registerTestsSettings(); T.initTests();
+  return { T, miri, lam, orc, users };
+}
+const tick = () => new Promise((r) => setTimeout(r, 5));
+
+test("an NPC's test is rolled at once by the system: no dialog, public, the result back to the caller", async () => {
+  const { T, orc } = await world();
+  const r = await T.giveTest(orc, { skill: "Cool", why: "the bluff", asker: "x" });
+  assert.equal(r.state, "rolled");
+  assert.deepEqual(r.result, { roll: 27, target: 41, sl: 1, ok: true, outcome: "Success", title: "Cool Test - the bluff" });
+  assert.deepEqual(ROLLS, [["Orc Boss", "skill", "Cool", "challenging", "publicroll", true]]);
+  assert.equal(T.owed().length, 0, "nothing is owed for an NPC");
+  assert.equal(SENT.length, 0, "the caller has the result: no line to the DM");
+});
+
+test("a PC whose player is in: owed, opened in their window by socket, never rolled here; an away PC: nothing", async () => {
+  const { T, miri, lam } = await world();
+  const r = await T.giveTest(miri, { skill: "Cool", why: "Fear 2: the troll", asker: "fear", scope: "combat:c1" });
+  assert.equal(r.state, "owed");
+  assert.equal(ROLLS.length, 0, "code never rolls a PC's test");
+  assert.equal(T.owed({ actor: miri }).length, 1);
+  assert.equal(SOCKET[0].tests.kind, "open"); assert.equal(SOCKET[0].tests.to, "uS");
+  assert.match(T.owedLine("campaign"), /Miri, Cool for Fear 2 \(the troll\)/);
+  assert.equal(T.owedLine("sandbox"), null);
+  assert.equal((await T.giveTest(miri, { skill: "Cool", why: "Fear 2: the troll", asker: "fear" })).id, r.id, "owed once");
+  assert.deepEqual(await T.giveTest(lam, { skill: "Cool", why: "Fear 2: the troll" }), { state: "away" });
+  assert.equal(T.owed().length, 1);
+  assert.equal((await T.giveTest(miri, { target: 35 })).state, "refused");
+});
+
+test("the player's window: closing leaves it owed; rolling it reports once; the table's window lands it", async () => {
+  const { T, miri } = await world({ me: "uS" });
+  game.user.isGM = false;
+  const entry = { id: "o1", actorId: "aM", actorUuid: "Actor.aM", name: "Miri Starling", space: "campaign", why: "Fear 2: the troll", asker: "fear",
+    test: { skill: "Cool", name: "Cool", difficulty: "hard", modifier: 0, slBonus: 0 }, turn: true };
+  SETTINGS["malus-narrator.owedTests"] = [entry];
+  miri.closeNext = true;
+  assert.equal(await T.openOwed("o1"), "closed");
+  assert.equal(SOCKET.length, 0);
+  let seen = null;
+  Hooks.on("wfrp4e:rollTest", (t) => { seen = T.isEngineTest(t); });   // as panel.js asks
+  assert.equal(await T.openOwed("o1"), "rolled");
+  assert.deepEqual(ROLLS, [["Miri Starling", "skill", "Cool", "hard", null, false]], "the dialog is shown, at the rule's difficulty");
+  assert.equal(seen, true, "no roll turn of its own");
+  assert.equal(SOCKET.length, 1);
+  assert.equal(SOCKET[0].tests.kind, "rolled"); assert.equal(SOCKET[0].tests.result.sl, 1);
+  // the table GM's window
+  const g = await world({ me: "uG" });
+  SETTINGS["malus-narrator.owedTests"] = [entry];
+  const calls = [];
+  g.T.onResult("fear", ({ entry: e, actor, result }) => { calls.push([e.id, actor.name, result.ok]); return "Miri is no longer afraid."; });
+  HOOKS.socket({ tests: { kind: "rolled", id: "o1", result: { roll: 27, target: 21, sl: 1, ok: true, outcome: "Success" } } });
+  HOOKS.socket({ tests: { kind: "rolled", id: "o1", result: { roll: 27, target: 21, sl: 1, ok: true, outcome: "Success" } } });
+  await tick();
+  assert.deepEqual(calls, [["o1", "Miri Starling", true]], "the handler runs once");
+  assert.equal(g.T.owed().length, 0, "the entry goes");
+  assert.equal(SENT.length, 1);
+  assert.equal(SENT[0].now, true); assert.equal(SENT[0].mode, "campaign");
+  assert.match(SENT[0].text, /Miri's Cool for Fear 2 \(the troll\): 27 against 21, \+1 SL, passed\. Miri is no longer afraid\. Already done by code/);
+});
+
+test("a window that is not the table's leaves a result alone; a fight's end drops its scope and says which", async () => {
+  const { T, miri } = await world({ me: "uC" });
+  await T.giveTest(miri, { skill: "Cool", why: "Fear 2: the troll", scope: "combat:c1" });
+  await T.giveTest(miri, { skill: "Endurance", why: "Thirst", asker: "food" });
+  HOOKS.socket({ tests: { kind: "rolled", id: T.owed()[0].id, result: { roll: 1, target: 2, sl: 1, ok: true } } });
+  await tick();
+  assert.equal(T.owed().length, 2, "the Gamemaster login is in: it lands results, not the Claude login");
+  for (const f of HOOKS.deleteCombat) await f({ id: "c1" });
+  assert.equal(SENT.length, 0);
+  game.user = game.users.get("uG");
+  for (const f of HOOKS.deleteCombat) await f({ id: "c1" });
+  assert.deepEqual(T.owed().map((e) => e.test.name), ["Endurance"]);
+  assert.match(SENT[0].text, /the fight is over: Miri's Cool for Fear 2 \(the troll\)/);
+  assert.equal(SENT[0].now, false);
+  assert.equal(await T.line({ op: "drop", actor: miri, test: "Endurance" }), "ok: dropped Miri's Endurance for Thirst");
+  assert.equal(await T.line({ op: "drop", actor: miri }), "ok: Miri owed no such test");
+});
+
+test("the DM Helper's roll: real dice for an NPC, hidden to the Claude login, a bare target, and its refusals", async () => {
+  const { T, orc } = await world();
+  const scene = { tokens: [{ id: "t1", name: "Orc Boss", actor: orc }] };
+  assert.equal(await T.dmRoll({ who: "Orc Boss", test: "Cool", why: "the bluff" }, { scene }), "Orc Boss Cool 41: rolled 27, +1 SL, Success (rolled in the open)");
+  globalThis.MalusTests.forced.push({ roll: 77 });
+  assert.match(await T.dmRoll({ who: "orc", test: "Cool", hidden: true }, { scene }), /rolled 77, -2 SL, Failure \(hidden/);
+  assert.equal(ROLLS[1][4], "gmroll");
+  const doc = { speaker: { actor: "aO" }, updateSource(u) { this.u = u; } };
+  T.rollNPC(orc, { skill: "Cool", hidden: true });   // marks the next card
+  for (const f of HOOKS.preCreateChatMessage) f(doc);
+  assert.deepEqual(doc.u, { whisper: ["uC"], blind: false }, "the card goes to the Claude login alone");
+  await tick();
+  assert.match(await T.dmRoll({ who: "a beggar", target: 35 }, { scene }), /^a beggar d100 35: rolled 50, -2 SL, Failure/);
+  assert.equal(CHAT[0].rollMode, "publicroll");
+  assert.match(await T.dmRoll({ who: "Miri", test: "Cool" }, { scene }), /^refused: Miri Starling is a player's character/);
+  assert.match(await T.dmRoll({ who: "Orc Boss", test: "Melee (Basic)" }, { scene }), /^refused: an attack/);
+  assert.match(await T.dmRoll({ who: "Orc Boss", test: "Choppa" }, { scene }), /^refused: an attack/);
+  assert.match(await T.dmRoll({ who: "Nobody", test: "Cool" }, { scene }), /^refused: no token or actor/);
+  assert.match(await T.dmRoll({ who: "Orc Boss" }, { scene }), /^refused: roll needs test/);
+  assert.match(await T.dmRoll({ who: "Orc Boss", test: "Cool", difficulty: "frosty" }, { scene }), /not a difficulty/);
+});
+
+test("> Do: owed drop (do.js): the engine's answer, a bad name fails, no engine says so", async () => {
+  const { T, miri } = await world();
+  const D = await import(MOD("do.js"));
+  await T.giveTest(miri, { skill: "Cool", why: "Fear 2: the troll" });
+  const env = { mode: "campaign", scene: null, actors: [...game.actors], tests: T };
+  assert.equal(await D.runLine({ form: "owed", args: { op: "drop", actor: "Miri", test: "Cool" } }, env), "ok: dropped Miri's Cool for Fear 2 (the troll)");
+  assert.match(await D.runLine({ form: "owed", args: { op: "drop", actor: "Zed" } }, env), /^failed: no actor/);
+  assert.match(await D.runLine({ form: "owed", args: { op: "drop", actor: "Miri" } }, { ...env, tests: null }), /not loaded/);
+});

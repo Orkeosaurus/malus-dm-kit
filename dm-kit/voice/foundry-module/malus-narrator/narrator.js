@@ -22,6 +22,7 @@ initMadeBy();
 import { initLateSpend } from "./late-spend.js";   // a Fortune spend after the hit landed (#105): its menu hook after the system's
 initLateSpend();
 import { registerTipsSettings } from "./tips.js";   // the tutorial's Tips box (#101 Build 2): its setting, and its chat hook first
+import { registerTestsSettings } from "./tests.js";   // the test engine (#90): the owed list is a world setting
 const FEED = "malus-narrator/latest.json";
 const CHANNEL = "module.malus-narrator";
 let lastId = null;
@@ -31,7 +32,7 @@ globalThis.MalusNarrator = { lastPlayed: null };
 // while the GM login stays open: the GM window keeps running the table but stays quiet, so the
 // voice is heard once. Who that is comes from Foundry (party.js), not from a name in the code.
 const gmWindowQuiet = () => game.user.isGM && game.user.name !== "Claude" && gmPCPlayerOnline();
-Hooks.once("init", () => { registerTipsSettings(); registerPartySettings(); registerFightSettings(); registerEngagedSettings(); registerEffectSettings(); registerChatSettings(); });
+Hooks.once("init", () => { registerTipsSettings(); registerPartySettings(); registerTestsSettings(); registerFightSettings(); registerEngagedSettings(); registerEffectSettings(); registerChatSettings(); });
 
 async function readFeed() {
   try {
@@ -112,6 +113,7 @@ Hooks.once("ready", async () => {
   // two tokens never share a square (#106): a player's drop refused on every window, the watcher on the table GM's
   try { (await import("./stack.js")).initStack(); } catch (e) { console.error("Malus DM | token stacking failed to load", e); }
   try { (await import("./fight.js")).initFight(); } catch (e) { console.error("Malus DM | fights by code failed to load", e); }
+  try { (await import("./tests.js")).initTests(); } catch (e) { console.error("Malus DM | the test engine failed to load", e); }
   try { (await import("./round-end.js")).initRoundEnd(); } catch (e) { console.error("Malus DM | the round end failed to load", e); }
   try { (await import("./effects.js")).initEffects(); } catch (e) { console.error("Malus DM | fight effects failed to load", e); }
   try { (await import("./lights.js")).initLights(); } catch (e) { console.error("Malus DM | lights that burn down failed to load", e); }

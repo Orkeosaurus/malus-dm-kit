@@ -160,8 +160,8 @@ const first = (name) => one(name).replace(/\s*\(Tutorial\)$/i, "").split(/\s+/)[
 export function owedLine(list) {
   const all = [...(list ?? [])];
   if (!all.length) return null;
-  return `Owed tests (the player has not rolled yet; never narrate a result, never roll it for them): ` +
-    all.map((e) => `${first(e.name)}, ${owedText(e)}`).join("; ") + ".";
+  return `Owed: ${all.map((e) => `${first(e.name)}, ${owedText(e)}`).join("; ")} ` +
+    "(not rolled yet: never narrate a result, never roll it for them).";
 }
 
 // ---------------------------------------------------------------- what the dice gave
@@ -184,6 +184,8 @@ export function d100Result(roll, target) {
   return { roll: r, target: t, sl, ok, outcome: ok ? "Success" : "Failure", title: "" };
 }
 const slText = (r) => `${r.sl === 0 ? (r.ok ? "+0" : "-0") : signed(r.sl)} SL`;
+// A bare d100's card: "against 35, -4 SL, Failure"
+export const d100Text = (r) => `against ${r.target}, ${slText(r)}, ${r.outcome}`;
 // What the DM Helper's roll answers: "Orc Boss Cool 41: rolled 27, +1 SL, Success"
 export function npcAnswer({ name, test, result, hidden = false }) {
   return `${name} ${test} ${result.target}: rolled ${result.roll}, ${slText(result)}, ${result.outcome}` +

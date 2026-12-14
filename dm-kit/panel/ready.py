@@ -28,6 +28,8 @@ NUDGE = ("[Ready check: two minutes and still waiting for {names}. Nobody typed 
          "then wait; the check stays open.]")
 ANYWAY = "[Ready check: the GM started anyway. Not ready yet: {names}. Nobody typed this. Play on.]"
 ANYWAY_ALL = "[Ready check: the GM started anyway; everyone had answered. Nobody typed this. Play on.]"
+# Fortune at a session's start (issue #90, Core p. 170): code sets it in Foundry as the check closes (ready.js)
+FORTUNE = "[From the DM Helper: {line} Done by code as the check closed: don't set Fortune yourself. Nobody typed this.]"
 OPEN_NOTE = "[A ready check is open; still waiting for {names}.]"
 # the session's start (issue #27, opening.py): the reason has the words "session" and "start" ("the session starts")
 SESSION_START = (re.compile(r"\bsession\b", re.I), re.compile(r"\bstart", re.I))
@@ -86,11 +88,14 @@ class ReadyCheck:
         c["answers"][str(user_id)] = {"name": str(name or "someone"), "answer": answer, "t": now}
         return self._check_done(now)
 
-    def expect(self, check_id, people, now):
-        """Who should answer: [{id, name}] from the table's GM window. Returns the events it causes."""
+    def expect(self, check_id, people, now, fortune=None):
+        """Who should answer: [{id, name}] from the table's GM window. Returns the events it causes. fortune: the line
+        that window made of what each PC's Fortune goes back to when a session-start check closes (issue #90)."""
         c = self.cur
         if not self.is_open() or check_id not in (None, "", c["id"]) or not isinstance(people, list):
             return []
+        if fortune is not None:
+            c["fortune"] = re.sub(r"\s+", " ", str(fortune or "")).strip()[:300]
         clean = []
         for p in people:
             if isinstance(p, dict) and p.get("id"):
@@ -110,6 +115,14 @@ class ReadyCheck:
         """Closed without a word to the DM (a new conversation, the GM's own cancel)."""
         if self.is_open():
             self._close("cancelled", now)
+
+    def fortune_note(self):
+        """The line a session-start check's closing prompt carries: what code set each PC's Fortune to ("" when the
+        check is not the session's start, or the table's window sent none)."""
+        c = self.cur
+        if not c or not is_session_start(c.get("reason")) or not c.get("fortune"):
+            return ""
+        return FORTUNE.format(line=c["fortune"])
 
     # ---------- the clock ----------
     def tick(self, now):
@@ -147,7 +160,8 @@ class ReadyCheck:
                 "age": round(now - c["started"], 1),
                 "expected": list(c["expected"] or []),
                 "answers": {k: {"name": v["name"], "answer": v["answer"]} for k, v in c["answers"].items()},
-                "missing": [p["name"] for p in self.missing()]}
+                "missing": [p["name"] for p in self.missing()], "session": is_session_start(c["reason"]),
+                "fortune": c.get("fortune") or ""}
 
     # ---------- inside ----------
     def _check_done(self, now):

@@ -48,6 +48,8 @@
 //   people  {op: list | forget | clear, name?}            named people who left a map (NPC movement Build 2, #24): where they
 //                                                         went and what they were doing; status lists them under "Away"
 //   who-has {skill | skills, tutorial?, actors?}          which PCs can roll it, at what, and who is here
+//   roll    {who, test | target, difficulty?, mod?, why?, hidden?}   an NPC's roll that is not an attack, by Foundry's dice (the
+//                                                         test engine, issue #90): in the open, or hidden to the Claude login alone
 //   due     {tutorial?, actors?}                          what is pending on each PC and hireling
 //   sheet-check {tutorial?, actors?}                      Wounds/size/Move/encumbrance/XP/Fortune sanity check, reports only
 //   ambitions {tutorial?, actors?}                        each PC's Ambitions, a Dwarf's open Grudges, XP total/spent, who
@@ -93,6 +95,7 @@ if (!globalThis.MalusFood) { try { (await import("/modules/malus-narrator/food.j
 // a PC falling to Chaos (issue #82, brief briefs/fallen-to-chaos.md): malus-narrator's fallen.js, the same way
 if (!globalThis.MalusFallen) { try { (await import("/modules/malus-narrator/fallen.js")).initFallen(); } catch (e) { /* module not installed */ } }
 // the world timeline (world timeline Build 1, #30, brief briefs/world-timeline.md): malus-narrator's world.js, the same way
+if (!globalThis.MalusTests) { try { (await import("/modules/malus-narrator/tests.js")).initTests(); } catch (e) { /* module not installed */ } }
 if (!globalThis.MalusWorld) { try { (await import("/modules/malus-narrator/world.js")).initWorld(); } catch (e) { /* module not installed */ } }
 
 const rnd = n => Math.floor(Math.random() * n) + 1;          // 1..n
@@ -1520,6 +1523,9 @@ switch (act) {
     catch (e) { /* food and water not loaded */ }
     // a fallen PC with no NPC card yet (#82; Malus Narrator fallen.js)
     try { out.push(...(await globalThis.MalusFallen?.reminders?.(SPACE) ?? [])); } catch (e) { /* fallen.js not loaded */ }
+    // tests a rule forced on a PC that their player has not rolled yet (the test engine, issue #90; Malus Narrator tests.js)
+    try { const line = globalThis.MalusTests?.statusLine?.(SPACE); if (line) out.push(line); }
+    catch (e) { /* the test engine not loaded */ }
     // who holds which papers on this table (handouts, issue #28 Build 2; Malus Narrator handouts.js)
     try { const line = globalThis.MalusPapers?.statusLine?.(SANDBOX); if (line) out.push(line); }
     catch (e) { /* handouts not loaded */ }
@@ -2289,6 +2295,14 @@ switch (act) {
       else if (!trained.length) out.push(`Nobody has ${want} trained.`);
     }
     return out.join("\n");
+  }
+
+  case "roll": {
+    // Any roll of an NPC's that is not an attack (issue #90): the system's own test from the NPC's sheet, real dice, in
+    // the open; hidden: whispered to the hidden Claude login alone. Refuses a PC (theirs to roll) and an attack.
+    const TE = globalThis.MalusTests;
+    if (!TE?.dmRoll) return "the test engine is not loaded (Malus Narrator tests.js): press F5 in the table's window; until then say so and roll nothing by hand";
+    return await TE.dmRoll(a, { scene: playersScene(), space: SPACE });
   }
 
   case "due": {
