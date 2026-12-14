@@ -424,6 +424,7 @@ Hooks.once("ready", () => {
   Hooks.on("updateActorDelta", (d, ch) => { if (touchesAdvantage(ch) && current()) refresh(); });
   Hooks.on("updateToken", (t, ch) => { if (ch?.delta && touchesAdvantage(ch.delta) && current()) refresh(); });
   Hooks.on("updateSetting", (st) => { if (st?.key === "malus-narrator.advantageChips") refresh(); });
+  Hooks.on("malusAdvantageChips", () => refresh());
   setInterval(() => pollDM().catch((e) => console.error("Malus combat | poll", e)), 2000);
   console.log("Malus combat | ready");
 });

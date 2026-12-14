@@ -32,7 +32,9 @@ export function registerAdvantageSettings() {
     name: "Advantage chips on the map",
     hint: "Each fighter's Advantage shows as chips over its token and as a count on the turn-order banner, for everyone who can see that token.",
     scope: "world", config: true, type: Boolean, default: true,
-    onChange: () => { redrawAll(); },
+    // the banner too (combat.js listens): the setting's onChange runs in every window, where "updateSetting" did not
+    // reach a player's (the PC step, 2026-12-14)
+    onChange: () => { redrawAll(); try { globalThis.Hooks?.callAll?.("malusAdvantageChips"); } catch {} },
   });
 }
 
