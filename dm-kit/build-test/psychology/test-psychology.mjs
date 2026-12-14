@@ -321,8 +321,9 @@ try {
   check((await sheet(C.uuid)).fears.length === 0, "4. no Fear yet: the Terror's test comes first", await sheet(C.uuid));
   let fx = await ask("fx");
   info(`19, 20. effects: ${j(fx)}`);
-  check(fx.plays.filter((r) => r.kind === "terror" && !r.skipped).length === 1, "19. one Terror effect was sent for the creature's token", fx.plays);
-  check(fx.plays.filter((r) => r.kind === "sting" && !r.skipped).length === 1, `20. one sting was sent (${SOUND ? "played" : "muted for the test: its record only"})`, fx.plays);
+  const since = fx.plays.filter((r) => Number(r.at) >= t0 - 1000);   // the window keeps earlier runs' plays too
+  check(since.filter((r) => r.kind === "terror" && !r.skipped).length === 1, "19. one Terror effect was sent for the creature's token", since);
+  check(since.filter((r) => r.kind === "sting" && !r.skipped).length === 1, `20. one sting was sent (${SOUND ? "played" : "muted for the test: its record only"})`, since);
   // 5. closed unrolled
   await closeDialogs(); await sleep(2000);
   sh = await sheet(C.uuid);
@@ -420,17 +421,26 @@ try {
   if (sh.fears.some((f) => f.kind === `actor:${M.troll.actor}`)) {
     await closeDialogs().catch(() => 0); await ask("reset"); await askT("quiet", true);
     const drag = await inPlayer(async ({ id, troll }) => {
+      // the way a practice player walks (practice.js): a snapped square, no wall between, the document's own move
       const t = canvas.scene.tokens.find((x) => x.actorId === id), o = canvas.scene.tokens.get(troll), gs = canvas.scene.grid.size;
+      const snap = (c) => { try { return canvas.grid.getSnappedPoint(c, { mode: CONST.GRID_SNAPPING_MODES.TOP_LEFT_CORNER }); } catch { return c; } };
+      const was = { x: t.x, y: t.y }, base = snap(was);
       // a free neighbouring square that is nearer to the Troll (a taken one is refused: token stacking, #106)
       const taken = (x, y) => canvas.scene.tokens.some((k) => k.id !== t.id && k.x < x + gs && k.x + (k.width ?? 1) * gs > x && k.y < y + gs && k.y + (k.height ?? 1) * gs > y);
+      const walled = (x, y) => { try { return !!t.object?.checkCollision({ x: x + gs / 2, y: y + gs / 2 }, { type: "move", mode: "any" }); } catch { return false; } };
       const d = (x, y) => Math.hypot(o.x - x, o.y - y);
-      const spots = [[1, 0], [-1, 0], [0, 1], [0, -1], [1, 1], [-1, 1], [1, -1], [-1, -1]].map(([a, b]) => ({ x: t.x + a * gs, y: t.y + b * gs }))
-        .filter((q) => !taken(q.x, q.y) && d(q.x, q.y) < d(t.x, t.y) - 2).sort((a, b) => d(a.x, a.y) - d(b.x, b.y));
-      if (!spots.length) return { error: "no free square nearer to the Troll beside the copy" };
+      const all = [[1, 0], [-1, 0], [0, 1], [0, -1], [1, 1], [-1, 1], [1, -1], [-1, -1]].map(([a, b]) => snap({ x: base.x + a * gs, y: base.y + b * gs }));
+      const spots = all.filter((q) => !taken(q.x, q.y) && !walled(q.x, q.y) && d(q.x, q.y) < d(was.x, was.y) - 2).sort((a, b) => d(a.x, a.y) - d(b.x, b.y));
+      if (!spots.length) return { error: "no free square nearer to the Troll beside the copy", was, troll: { x: o.x, y: o.y }, all: all.map((q) => ({ ...q, taken: taken(q.x, q.y), walled: walled(q.x, q.y) })) };
       const { x, y } = spots[0];
-      await t.update({ x, y });
-      await new Promise((r) => setTimeout(r, 1500));
-      return { x, y, from: { x: t._source?.x ?? null, y: t._source?.y ?? null } };
+      let how = "move", err = null;
+      try {
+        if (typeof t.move === "function") await t.move({ x, y });
+        else { how = "update"; await t.update({ x, y }); }
+      } catch (e) { err = String(e?.message ?? e); }
+      await new Promise((r) => setTimeout(r, 2500));
+      const refused = globalThis.MalusStack?.refused?.().at(-1) ?? null;
+      return { x, y, was, how, err, after: { x: t.x, y: t.y }, troll: { x: o.x, y: o.y }, owner: t.isOwner, refused: refused && Date.now() - refused.at < 6000 ? refused : null };
     }, { id: C.id, troll: M.troll.id });
     await sleep(6000);
     lines = await dmLines();
