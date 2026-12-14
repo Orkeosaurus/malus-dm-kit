@@ -46,7 +46,8 @@ him):
 14. Automation items ([[automation-items-design]]): tests by code #90 B1 DONE, PASSED 12-14 (main 08d4ae5 to
     051a411, [[tests-by-code-build]]); Psychology #91 DONE, PASSED 12-14 (main 309a0dd to 7c935c2,
     [[psychology-build]]); spend reminders #99 B2 DONE, PASSED 12-14 (main a1830ec to 838a1d8,
-    [[spend-reminders-b2-build]]); PC free from 07:30Z 12-14. NEXT on the PC: **guide room #108 B1** (Dustin
+    [[spend-reminders-b2-build]]); PC free from 07:30Z 12-14. Guide room #108 B1 DONE, PASSED 12-14 (main b3b673a + 959b0b6,
+    [[guide-room-build]]); PC free from 09:20Z 12-14; NEXT on the PC: #108 B2, then #109. Was: **guide room #108 B1** (Dustin
     12-14 2:36 AM ET "recc": right after #99 B2, AHEAD of magic #93; runs alone on the guide; then its B2;
     briefs/guide-room.md, [[guide-room-design]]), then **rules question button #109** (Dustin 12-14 2:41 AM ET,
     decision card "After guide room, before magic"; one build, briefs/rules-button.md, shares panel.js and
