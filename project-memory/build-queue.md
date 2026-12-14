@@ -41,7 +41,9 @@ him):
 13. Routine blows #88 (two builds; briefs/blows-by-code.md): Build 1 DONE, PASSED 12-13 ET (main ba3b2d5 to
     5ed24f7, [[blows-build]]); both switches on `code`; PC free from 02:40Z 12-14. NEXT on the PC: #90 B1.
     Build 2 not started.
-14. Automation items, in this order ([[automation-items-design]]): tests by code #90 B1, Psychology #91, spend
+14. Automation items ([[automation-items-design]]): tests by code #90 B1 DONE, PASSED 12-14 (main 08d4ae5 to
+    051a411, [[tests-by-code-build]]); PC free from 04:15Z 12-14. NEXT on the PC: Psychology #91. In this order:
+    tests by code #90 B1, Psychology #91, spend
     reminders #99 B2, magic #93 B1, magic #93 B2 (a player's caster, placed 12-04: right after B1), Corruption
     #92 (needs #82 B1), disease and healing #94 B1 then B2, tests by code #90 B2, shopping #95.
 15. Rolled character for recurring NPCs #96 (at the END; [[npc-quirks-design]]); it builds before #98 and makes
