@@ -192,6 +192,18 @@ class TestTheBridge(BridgeBase):
         self.assertEqual(self.dm._take_prefix(), "")
         self.assertEqual(bridge.blows_status()["config"]["tutorial"], "code")
 
+    def test_a_blow_told_from_an_empty_set_asks_the_holder_for_lines_once_a_foe(self):
+        # a fight code started (the PC step's played fight, 2026-12-13): no "Combat started" note ever asked
+        for _ in range(2):
+            self.assertEqual(self.dm.say(RESULT_LINE, kind="roll", blow=blow()), "told")
+            self.dm._blow_tell(self.queued()[-1][1])
+        pre = self.dm._take_prefix()
+        self.assertEqual(pre.count("the set has no line for Bandit 2."), 1)
+        self.assertIn("[blow lines]", pre)
+        self.assertEqual(self.dm.say(RESULT_LINE, kind="roll", blow=blow()), "told")
+        self.dm._blow_tell(self.queued()[-1][1])
+        self.assertNotIn("the set has no line", self.dm._take_prefix())
+
     def test_the_switch_on_dm_and_a_blow_that_is_not_routine_go_to_the_holder(self):
         self.assertEqual(self.dm.say(RESULT_LINE, kind="roll", blow=blow(routine=False, why="a Critical")), "dm")
         self.switch("dm")

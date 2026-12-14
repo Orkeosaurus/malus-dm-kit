@@ -281,3 +281,29 @@ Readings the build chose (Dustin's to overrule):
 Test hooks, for the PC step only: `POST /blows {mode, set, seconds}` holds the switch for a while (0 lifts it);
 `mute` keeps the holder's turn back and its text in `GET /blows` `muted`; `clear` empties the lines; `lines` puts a
 block in. `count-blows.mjs` cannot see the third-of-Wounds rule in old logs and says so in its table.
+
+### The count (PC step, step 0, 2026-12-13, `count-blows.mjs`)
+
+Attack results since 2026-11-23, from 69 saved conversations:
+
+| Table | Attack results | Special (the holder tells it) | Routine, a PC next (the turn goes away) | Routine, an NPC next (told at once) | Routine, no fight on the tracker | Routine share |
+|---|---|---|---|---|---|---|
+| campaign | 0 | 0 | 0 | 0 | 0 | - |
+| sandbox | 129 | 18 | 52 | 59 | 0 | 86% |
+| both | 129 | 18 | 52 | 59 | 0 | 86% |
+
+Special, by what made it so: a Critical 10, a Fumble 7, a Deathblow 1. Turns that go away outright (routine, a PC
+next): 52 of 129 (40%). The old logs cannot show the third-of-Wounds rule, so the real routine share is a little
+lower than 86%.
+
+### PC step findings (2026-12-13)
+
+- `test-blows.mjs` passed in full (its check 4b was the test's own mistake on the first pass: the hit took the PC to
+  0 Wounds, which the engine rightly called a Critical Wound).
+- `play-fight.mjs` with the switch held on `code`: passed; 3 routine results told by code in 0.01 s each, a Fumble
+  went to the DM. The fight was started by the test's own code, so no "Combat started" note asked the DM for lines
+  and every telling was the facts alone. Fixed: a blow told from an empty set now asks the holder for lines on its
+  next prompt, once a foe.
+- A `> Damage:` line's result inside a run stops the run like any result that is not a routine blow (the DM's own
+  Oops! damage did, and the DM wrote the rest of the turn again). Kept as the brief says; a later build could let a
+  plain damage result ride in the Told block.
