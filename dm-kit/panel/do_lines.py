@@ -235,7 +235,7 @@ def parse(line, registry=None, mode=None):
     form = word.lower().rstrip(":")
     if form in SHORT:
         return SHORT[form](rest.strip())
-    return _err(f'"{word}" is not a Do line: the forms are condition, hide, show, door, light, sheet, xp, round, ping, options, owed drop, fear, terror, advantage, mutate, fall, engaged, not engaged, and a '
+    return _err(f'"{word}" is not a Do line: the forms are condition, hide, show, door, light, sheet, xp, round, ping, options, owed drop, fear, terror, advantage, influence, mutate, fall, engaged, not engaged, and a '
                 'macro action ("DM Helper accounts {...}")')
 
 
@@ -604,8 +604,23 @@ def _advantage(rest):
     return {"form": "advantage", "args": {"token": name, "value": n}}
 
 
+INFLUENCE_FORM = 'write it as "influence on, <what makes it>" or "influence off"'
+
+
+def _influence(rest):
+    """Malignant Influence (Winds of Magic; magic #93): "influence on, a warpstone shard" sets it on the players' map, so
+    code ticks the system's box on every cast and channel there; "influence off" clears it."""
+    word, _, why = rest.partition(",")
+    word = word.strip().lower()
+    if word == "off" and not why.strip():
+        return {"form": "influence", "args": {"on": False}}
+    if word == "on":
+        return {"form": "influence", "args": {"on": True, "why": why.strip()}}
+    return _err(INFLUENCE_FORM)
+
+
 SHORT = {"condition": _condition, "engaged": _engaged, "hide": _token("hide"), "show": _token("show"), "door": _door, "light": _light,
-         "sheet": _sheet, "xp": _xp, "round": _round, "ping": _ping, "options": _options, "owed": _owed, "fear": _fear("fear"), "terror": _fear("terror"), "mutate": _mutate, "fall": _fall, "advantage": _advantage}
+         "sheet": _sheet, "xp": _xp, "round": _round, "ping": _ping, "options": _options, "owed": _owed, "fear": _fear("fear"), "terror": _fear("terror"), "mutate": _mutate, "fall": _fall, "advantage": _advantage, "influence": _influence}
 
 
 # ---------- what came back ----------

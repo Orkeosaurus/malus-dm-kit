@@ -696,6 +696,14 @@
     "scribe"
    ],
    "tool": []
+  },
+  {
+   "file": "guide/magic/npc-casting.md",
+   "when": "an NPC is about to cast a spell, channel or pray, or a `[Magic, from the DM Helper.` line comes in (code brings this).",
+   "event": [
+    "magic_cast"
+   ],
+   "tool": []
   }
  ]
 }

@@ -37,6 +37,8 @@
 //                                                MalusFallen.line); the roll and the choice are the player's alone
 //   fall {actor}                                 the handover of a PC who fell (MalusFallen.fall): refused unless its own
 //                                                player took the mutation that breaks a limit and the sheet still does
+//   influence {on, why?}                         Malignant Influence on the players' map (magic #93): magic.js sets or clears
+//                                                its flag, and code ticks the system's box on every cast and channel there
 //   advantage {token, by | value}                a fighter's Advantage, by the system's own setAdvantage (issue #86): +N or
 //                                                -N changes it, a number sets it; only in a fight on the players' map
 //                                                and only for a token in it; the answer is the fact "<name> has N"
@@ -379,6 +381,13 @@ export async function runLine(line, env) {
     if (!p?.line) return "failed: Fear and Terror are not loaded in the table's window (press F5 there)";
     if (!scene) return "failed: no map is up for the players";
     return String((await p.line(a, { scene })) ?? "failed: no answer");
+  }
+
+  if (form === "influence") {                               // Malignant Influence on the players' map (magic.js, #93)
+    const g = env.magic === undefined ? globalThis.MalusMagic : env.magic;
+    if (!g?.influence) return "failed: magic by code is not loaded in the table's window (press F5 there)";
+    if (!scene) return "failed: no map is up for the players";
+    return String((await g.influence(!!a.on, a.why ?? "", { scene })) ?? "failed: no answer");
   }
 
   if (form === "options") {

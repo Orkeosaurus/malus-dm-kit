@@ -35,7 +35,7 @@ import { routineWhy, condKey, blowData, stopNote, waitedLine, wakeLine, withNote
 const MOD = "malus-narrator";
 const MACHINE = { [MOD]: { machine: true } };   // a post no person typed: never forwarded to the DM as table chat
 const BRIDGE = "http://127.0.0.1:30777";
-export const BUILD = "fights-by-code 2026-12-14 routine blows #88 (a result goes with its facts, a reply's fight lines play in the order written), Engaged status #85 (no bow from a melee, the opposed Pistol shot, a setup the system refuses is told, a -20 taken back leaves the card's list), falls by code (Core p. 166), Deathblow and Shooting into Melee on, a shot's look for the test, effects hook, away PCs, reloads, Advantage on Conditions, crit test names its roller, spend reminders #99 (Give me a moment), held hit #103, late spend #105";   // the probe prints it: a window not reloaded since the push shows the old one
+export const BUILD = "fights-by-code 2026-12-14 magic #93 B1 (a spell's harm, a touch's Opposed Test, the three magic lines in a run), routine blows #88 (a result goes with its facts, a reply's fight lines play in the order written), Engaged status #85 (no bow from a melee, the opposed Pistol shot, a setup the system refuses is told, a -20 taken back leaves the card's list), falls by code (Core p. 166), Deathblow and Shooting into Melee on, a shot's look for the test, effects hook, away PCs, reloads, Advantage on Conditions, crit test names its roller, spend reminders #99 (Give me a moment), held hit #103, late spend #105";   // the probe prints it: a window not reloaded since the push shows the old one
 export const TAG = "[Fight, from the DM Helper. Worked out and applied by code: do not apply anything yourself.]";
 export const REROLL_MS = 15000;    // a PC who holds Fortune may reroll a lost defence before the hit lands
 export const DEAR_MS = 30000;      // a Critical Wound or 0 Wounds is coming: a little longer (CLAUDE.md "Fortune, Resolve...")
@@ -1127,6 +1127,7 @@ async function onHandler(msg) {
   const w = takeWanted(A.actor, sceneOf(A.context?.speaker)?.tokens?.get(r.attackerTokenId), target);
   r.free = !!w?.free;
   r.stray = w?.stray ?? null;   // Shooting into Melee: a shot that went astray onto this one (strayHit)
+  r.touch = w?.touch ?? null;   // a touch spell's Opposed Melee (Brawling) Test (magic.js, #93): no damage, the spell decides
   const actor = target.actor;
   const ranged = isRanged(A.item);
   const cannot = r.free || !!r.stray || actor.hasCondition?.("unconscious") || actor.hasCondition?.("surprised");
@@ -1317,6 +1318,15 @@ async function settle(hid) {
         f.winner = "defender";
         f.notes.push(`Only the group bonus made the shot hit, so it is a hit at +0 SL (Core p. 162), and at +0 SL ${f.defender}'s defence (${dsl >= 0 ? "+" : ""}${dsl} SL) wins.`);
       }
+    }
+    if (r.touch) {   // a touch spell's Opposed Test (#93): the attack does no harm of its own; magic.js lands the spell or not
+      r.applied = true;
+      await setFlag(G().messages.get(hid), { state: "applied", at: Date.now(), touch: true });
+      await moveAdvantage(r, advantageMoves({ opposed: !!f.def, winner: f.winner, wounded: false }), atk, def);
+      const t = (x) => (x ? `${x.result?.roll ?? "?"} against ${x.result?.target ?? "?"}, ${Number(x.result?.SL ?? 0) >= 0 ? "+" : ""}${Number(x.result?.SL ?? 0)} SL` : "");
+      const text = f.def ? `Brawling ${t(A)}; ${f.defender}'s ${D.item?.name ?? D.result?.skill ?? "defence"} ${t(D)}` : `Brawling ${t(A)}, unopposed (${f.unopposed})`;
+      try { await globalThis.MalusMagic?.touched?.(r.touch, { won: f.winner === "attacker", text }); } catch (e) { console.error("Malus fight | touch", e); }
+      return;
     }
     let woundedDef = false, woundedAtk = false;
     if (f.winner === "attacker") {
@@ -1612,6 +1622,58 @@ export async function namedDamage(d, mode, { began = null, line = null } = {}) {
   await tellDM(mode, damageLine(f));
 }
 
+// A spell's damage (magic.js, #93): the system's own applyDamage with the test and the spell (its armour and Toughness
+// rules: a magic missile ignores neither, other spells as their own text and scripts say), then the same steps as any
+// hit: a Critical Wound the system calls for (and the boon's extra one), all Advantage lost on Wounds lost, 0 Wounds.
+// -> {amount, loc, before, after, lost, ward, crits, notes}; never throws (error: why it was not applied)
+export async function spellHarm(tok, amount, { test = null, item = null, loc = "body", extraCrit = false, scene = playersScene() } = {}) {
+  const actor = tok?.actor, out = { amount, loc: locationName(loc), crits: [], notes: [] };
+  if (!actor) return { ...out, error: "no actor on that token" };
+  try {
+    const before = wounds(actor);
+    const html = await actor.applyDamage(Number(amount), { sourceTest: test, sourceItem: item ?? test?.item, loc });
+    if (html) await globalThis.ChatMessage.create({ content: html, speaker: { alias: tok.name }, flags: MACHINE });
+    await until(() => wounds(actor) !== before, 2000);
+    const ap = parseApplied(html);
+    Object.assign(out, { before, after: wounds(actor), lost: ap.lost ?? Math.max(0, before - wounds(actor)), ward: ap.ward });
+    if (extraCrit && before > wounds(actor)) out.crits.push(await critical(actor, loc, Number(test?.result?.critModifier ?? 0)));
+    if (ap.crit) out.crits.push(await critical(actor, locOfTable(ap.crit.table) ?? loc, ap.crit.modifier));
+    out.after = await afterCrits(actor, out.crits, out.after);
+    if (wounds(actor) < before && advOf(actor)) await actor.setAdvantage(0);   // losing Wounds loses all Advantage (Core p. 164)
+    await atZero(actor, before, out.notes, scene);
+    for (const c of out.crits) if (c.death) out.notes.push(c.pc ? `${c.on}'s Critical Wound is Death: Fate can save them (the player's choice).` : `${c.on}'s Critical Wound is Death: marked dead.`);
+    for (const c of out.crits) if (c.death && c.pc && c.uuid) tellPlayer({ actorUuid: c.uuid, kind: "death", why: `a Critical Wound (${c.name}) is Death` });
+    return out;
+  } catch (e) {
+    console.error("Malus fight | spell harm", e);
+    return { ...out, error: String(e?.message ?? e) };
+  }
+}
+
+// A touch spell on an unwilling target in a fight (Core p. 236): the caster's Opposed Melee (Brawling) Test, rolled by the
+// engine like any NPC attack (a PC target defends by their own choice); settle() hands its result to magic.js by
+// touchId and applies no damage. The caster's own unarmed attack if it has one, else the system's Unarmed item.
+// -> the test, or {error}
+export async function touchAttack(casterTok, targetTok, touchId) {
+  const actor = casterTok?.actor;
+  if (!actor || !targetTok?.actor) return { error: "no caster or target token" };
+  const isUnarmed = (i) => i.type === "weapon" && (lc(i.system?.weaponGroup?.value) === "brawling" || /^unarmed$/i.test(i.name));
+  let item = [...(actor.itemTypes?.weapon ?? [])].find(isUnarmed) ?? null;
+  if (!item) {
+    const src = config().systemItems?.unarmed;
+    if (!src) return { error: "the system has no Unarmed item to roll the touch with" };
+    item = new globalThis.Item.implementation(globalThis.foundry.utils.deepClone(src), { parent: actor });
+  }
+  await clearStaleOppose(actor);
+  want(casterTok.name, targetTok.name, { touch: touchId });
+  const ctx = { skipDialog: true, targets: [targetFor(targetTok)], fields: { rollMode: "publicroll" } };
+  const test = await actor.setupWeapon(item, ctx);
+  if (!test) return { error: `the system made no Brawling roll for ${casterTok.name}` };
+  forced(test);
+  await test.roll();
+  return test;
+}
+
 // "> Test for <PC>: Attack on <token>, ..., defend: <skill> | free | charge": remember the words for that attack
 export function noteTestLine(line) {
   const m = String(line ?? "").trim().replace(/\*+/g, "").match(/^>\s*Test(?:\s+for\s+([^:]+?))?\s*:\s*(.+)$/i);
@@ -1628,6 +1690,15 @@ export function noteTestLine(line) {
   const tok = scene ? tokenNamed(scene.tokens?.contents ?? [...(scene.tokens ?? [])], on) : null;
   for (const n of who) want(firstName(n), tok?.name ?? on, w);
   return { who, on, ...w };
+}
+
+// the three magic lines (#93): magic.js casts, in the table GM's window, whatever fights by code's switch says (a spell
+// is no attack); it answers the DM through tellDM, so a run stops on it like any result that is not a routine blow
+const MAGIC = /^\s*[*_`]*\s*>\s*[*_`]*\s*(?:Cast|Channel|Pray)\s*[*_`]*\s*:/i;
+async function magicLine(line, mode) {
+  const text = line.trim().replace(/\*+/g, "");
+  if (!globalThis.MalusMagic?.line) return tellDM(mode, refusedLine(text, "magic by code is not loaded in the table's window (F5 there)."));
+  return globalThis.MalusMagic.line(text, mode);
 }
 
 const seen = { campaign: null, tutorial: null };
@@ -1652,6 +1723,7 @@ async function pollDM() {
       let moved = e.doSeq == null;     // the same reply's "> Move:" and "> NPC:" lines run first (npc.js ran, issue #24)
       for (const line of String(e.text ?? "").split("\n")) {
         try {
+          if (MAGIC.test(line)) { await magicLine(line, mode); continue; }   // "> Cast:", "> Channel:", "> Pray:" (#93)
           const a = parseAttackLine(line), d = a ? null : parseDamageLine(line);
           if ((a || d) && !on) { await tellDM(mode, offLine(line.trim().replace(/\*+/g, ""))); continue; }
           if (a && starting) { starting = false; await until(() => fightOn(playersScene()), 15000, 250); }
@@ -1703,6 +1775,8 @@ export async function playOrders(e, mode, on, { beat = BEAT_MS, wait = RUN_WAIT_
           const said = String((await globalThis.MalusNPC?.runLine?.("move", { text: line }, { scene: playersScene() })) ?? "failed: the NPC state is not loaded in the table's window");
           if (!/^ok\b/i.test(said)) await tellDM(mode, refusedLine(line.trim().replace(/\*+/g, ""), said.replace(/^(?:failed|refused):\s*/i, "")));
           // (a fact a walk that worked gives, a charge's Advantage, is in the attack's own result line: no turn for it)
+        } else if (k === "cast" || k === "channel" || k === "pray") {
+          await magicLine(line, mode);   // magic.js tells the DM itself (a refusal or its one answer); waited for, in order
         } else if (k === "damage") {
           const d = parseDamageLine(line);
           if (!on) await tellDM(mode, offLine(line.trim().replace(/\*+/g, "")));
@@ -2059,6 +2133,7 @@ export function initFight() {
     damage: (line, mode = "tutorial", began = null) => ask("damage", { line, mode, began }),   // began: the reply's turn start (ms), as a DM reply carries it (#103)
     note: noteTestLine, choose, defenceOptions, clearStaleOppose, ask, prepare: preparePCAttack,
     forceHere: (list) => TEST_RUNS.force(list),   // this window's own rolls (a PC's defence the test rolls)
+    say: tellDM, harm: spellHarm, touch: touchAttack, critical, forcedRoll: forced,   // magic.js (#93) works through these
     defend: (actor, optId, handlerId) => rollDefence(actor, defenceOptions(actor).find((o) => o.id === optId || lc(o.name) === lc(optId)), handlerId),
   });
   console.log("Malus fight | ready");

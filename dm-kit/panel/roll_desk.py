@@ -472,7 +472,7 @@ def unasked_help(pc):
 # a hand-back with its "> " or without (PC step 2, 2026-11-25: Haiku left the "> " off, and code told the table it)
 HANDBACK = re.compile(r"^[ \t]*(?:>[ \t]*)?\**[ \t]*Desk[ \t]*:[ \t]*\**[ \t]*to[ \t]+the[ \t]+DM\b[ \t:,-]*(.*)$", re.I | re.M)
 SELF = re.compile(r"\bDesk[ \t]*:|\bthe[ \t]+DM\b|\broll[ \t]+desk\b", re.I)      # the desk speaking of itself
-MACHINE = re.compile(r"^[ \t]*>[ \t]*\**[ \t]*(Test\b|Roll[ \t]+for\b|Combat\b|Attack\b|Damage\b|Table\b|Do\b|Fight[ \t]*:)",
+MACHINE = re.compile(r"^[ \t]*>[ \t]*\**[ \t]*(Test\b|Roll[ \t]+for\b|Combat\b|Attack\b|Damage\b|Cast\b|Channel\b|Pray\b|Table\b|Do\b|Fight[ \t]*:)",
                      re.I | re.M)
 ANY_BRIEF = re.compile(r"\[\s*/?\s*(?:roll|fight)\s+brief\s*\]|\[\s*/?\s*if\s+quiet\s*\]", re.I)
 WHISPER = re.compile(r"\[whisper\s*(?:to\s+)?([^\]]*)\]\s*(.*?)\s*(?:\[/whisper\]|$)", re.S | re.I)   # bridge.WHISPER_BLOCK

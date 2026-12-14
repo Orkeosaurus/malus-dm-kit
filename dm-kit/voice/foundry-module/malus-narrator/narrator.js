@@ -118,6 +118,8 @@ Hooks.once("ready", async () => {
   try { (await import("./effects.js")).initEffects(); } catch (e) { console.error("Malus DM | fight effects failed to load", e); }
   // Fear and Terror by code (#91): after the test engine and the effects it uses
   try { (await import("./psych.js")).initPsych(); } catch (e) { console.error("Malus DM | Fear and Terror failed to load", e); }
+  // an NPC casts, channels and prays by a line (#93 Build 1): after fights by code and the test engine it works through
+  try { (await import("./magic.js")).initMagic(); } catch (e) { console.error("Malus DM | magic by code failed to load", e); }
   try { (await import("./lights.js")).initLights(); } catch (e) { console.error("Malus DM | lights that burn down failed to load", e); }
   try { (await import("./food.js")).initFood(); } catch (e) { console.error("Malus DM | food and water failed to load", e); }
   try { (await import("./total-dark.js")).initTotalDark(); } catch (e) { console.error("Malus DM | Night Vision in total darkness failed to load", e); }

@@ -282,6 +282,15 @@ class TheTriggers(unittest.TestCase):
         short = "[Round counter, from the DM Helper: moved 2 of the 3 rounds you asked for and stopped at round 4: Miri fell.]"
         self.assertEqual(P.events_in(["- " + short]), ["round_counter"])
 
+    def test_magic_lines_as_magic_engine_writes_them(self):
+        """magic-engine.js TAG (#93): a cast's answer and a refusal both bring the part."""
+        js = source("voice", "foundry-module", "malus-narrator", "magic-engine.js")
+        tag = "[Magic, from the DM Helper. Rolled and applied by code: do not roll or apply any of it again.]"
+        self.assertIn(f'export const TAG = "{tag}";', js, "magic-engine.js changed: update pages.TRIGGERS")
+        self.assertEqual(P.events_in([tag + " Cult Magus cast Dart: 23 against 55, +3 SL, Casting Number 0. It is cast."]), ["magic_cast"])
+        self.assertEqual(P.events_in([tag + ' "> Cast: M, Fireball" did nothing: M has no spell "Fireball" on the sheet.']), ["magic_cast"])
+        self.assertEqual(P.events_in(["Lambert studies magic."]), [])
+
     def test_code_blocks_on_top_raise_their_moments(self):
         import do_lines as DL
         import roll_desk as RD

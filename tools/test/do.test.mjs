@@ -203,6 +203,17 @@ test("mutate and fall (#82): the card and the handover are fallen.js's; the line
   assert.match(await run(w, "fall", { actor: "Miri Starling (Tutorial)" }), /^failed: the mutation card is not loaded/);
 });
 
+test("influence (#93): magic.js sets or clears Malignant Influence on the players' map; not loaded fails", async () => {
+  const w = world();
+  const asked = [];
+  w.env.magic = { influence: (on, why, o) => { asked.push([on, why, o.scene === w.scene]); return on ? "ok: Malignant Influence is on" : "ok: no Malignant Influence"; } };
+  assert.equal(await run(w, "influence", { on: true, why: "a warpstone shard" }), "ok: Malignant Influence is on");
+  assert.equal(await run(w, "influence", { on: false }), "ok: no Malignant Influence");
+  assert.deepEqual(asked, [[true, "a warpstone shard", true], [false, "", true]]);
+  w.env.magic = null;
+  assert.match(await run(w, "influence", { on: true }), /^failed: magic by code is not loaded/);
+});
+
 test("options (#99): the PC's player is shown the full note by options.js; deadly passes on; a bad name fails", async () => {
   const w = world();
   const asked = [];

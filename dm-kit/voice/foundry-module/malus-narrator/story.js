@@ -3,11 +3,11 @@
 // The bridge cuts a reply into beats (dm-kit/panel/beats.py: speaker, text, say, para, rules); here a paragraph of
 // narration becomes one message from the DM, each tagged NPC line ({Otto} "...") its own message under the NPC's name,
 // and "> " lines sit small under their paragraph. Machine lines (> Combat:, > Table:, > Fight:, > Attack:, > Damage:,
-// > Do:, > Desk:) are never shown, and "> (OOC)" answers keep their own route (panel.js posts them). Each message names
+// > Do:, > Desk:, and magic's > Cast:, > Channel:, > Pray:, #93) are never shown, and "> (OOC)" answers keep their own route (panel.js posts them). Each message names
 // the voice clips of its beats (<clip>-b<n>.mp3 in Data\malus-narrator), which every listener plays (voice-queue.js).
 // Pure, no Foundry: chat-story.js posts and plays. Test: tools/test/story.test.mjs.
 
-const MACHINE = /^\s*\**\s*(?:Combat|Table|Fight|Attack|Damage|Do|Desk)\s*\**\s*:/i;
+const MACHINE = /^\s*\**\s*(?:Combat|Table|Fight|Attack|Damage|Cast|Channel|Pray|Do|Desk)\s*\**\s*:/i;
 const OOC = /^\s*\(OOC\)/i;
 
 const esc = (s) => String(s ?? "").replace(/[&<>]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;" }[c]));

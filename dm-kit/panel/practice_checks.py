@@ -27,8 +27,8 @@ nothing. Test: python -m unittest test_practice_checks -v
 """
 import re
 
-LINE_KINDS = ("Combat", "Attack", "Test", "Damage", "Do", "Move", "NPC")
-LINE = re.compile(r"^\s*>\s*\**\s*(Combat|Attack|Test(?:\s+for\s+[^:]+?)?|Damage|Do|Move|NPC)\s*\**\s*:\s*(.*)$", re.I)
+LINE_KINDS = ("Combat", "Attack", "Test", "Damage", "Do", "Move", "NPC", "Cast", "Channel", "Pray")
+LINE = re.compile(r"^\s*>\s*\**\s*(Combat|Attack|Test(?:\s+for\s+[^:]+?)?|Damage|Do|Move|NPC|Cast|Channel|Pray)\s*\**\s*:\s*(.*)$", re.I)
 SHAPE = {
     "combat": re.compile(r"^\S"),
     "attack": re.compile(r"^.+?\s+on\s+\S", re.I),
@@ -37,6 +37,9 @@ SHAPE = {
     "do": re.compile(r"^\S"),
     "move": re.compile(r"^.+?\s+to\s+\S", re.I),
     "npc": re.compile(r"^\S"),
+    "cast": re.compile(r"^[^,]+,\s*\S"),      # magic #93: "<caster>, <spell>[ on <target>]..."
+    "channel": re.compile(r"^[^,]+,\s*\S"),
+    "pray": re.compile(r"^[^,]+,\s*\S"),
 }
 NOT_DONE = "did not happen"
 WINDOW = 90                 # seconds before a change in which its cause may sit
@@ -397,7 +400,7 @@ def check_late_lines(rec, sc=None):
     events = sorted((ev for ev in rec.get("events") or [] if ev.get("gm") and ev.get("kind") != "chat"),
                     key=lambda ev: ev.get("t") or 0)
     for e in dm_entries(rec.get("transcript")):
-        acts = [raw for raw, head, body in _lines(e.get("text")) if _kind(head) in ("attack", "move", "do", "combat", "npc")]
+        acts = [raw for raw, head, body in _lines(e.get("text")) if _kind(head) in ("attack", "move", "do", "combat", "npc", "cast", "channel", "pray")]
         if not acts:
             continue
         t = e.get("t") or 0

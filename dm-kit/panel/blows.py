@@ -276,14 +276,14 @@ def ask_lines(names, kit_dir=None):
 
 # ---------------------------------------------------------------- a reply's fight lines, in the order written
 _MARK = r"[ \t]*[*_`]*[ \t]*>[ \t]*[*_`]*[ \t]*"
-ORDER = re.compile(rf"^{_MARK}(Attack|Damage|Combat|Move)[ \t]*[*_`]*[ \t]*:[ \t]*(.*?)[ \t]*$", re.I | re.M)
+ORDER = re.compile(rf"^{_MARK}(Attack|Damage|Combat|Move|Cast|Channel|Pray)[ \t]*[*_`]*[ \t]*:[ \t]*(.*?)[ \t]*$", re.I | re.M)
 WHISPER = re.compile(r"\[\s*whisper\b[^\]]*\].*?(?:\[\s*/\s*whisper\s*\]|\Z)", re.I | re.S)
 
 
 def orders(text):
-    """The reply's "> Move:", "> Attack:", "> Damage:" and "> Combat:" lines in the order written, as [{k, line}].
-    A Move before the first Attack, Damage or Combat line is left out: it runs with the reply's Do lines, as ever.
-    [] when the reply has no Attack, Damage or Combat line. Lines inside a whisper block are not orders."""
+    """The reply's "> Move:", "> Attack:", "> Damage:", "> Combat:", "> Cast:", "> Channel:" and "> Pray:" lines (magic
+    #93) in the order written, as [{k, line}]. A Move before the first of the others is left out: it runs with the
+    reply's Do lines, as ever. [] when the reply has none but Moves. Lines inside a whisper block are not orders."""
     out, seen = [], False
     for m in ORDER.finditer(WHISPER.sub("", text or "")):
         k = m.group(1).lower()

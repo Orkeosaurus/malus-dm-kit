@@ -155,6 +155,13 @@ class TestParseShort(unittest.TestCase):
         self.assertIn("characteristic", r["error"])
         self.assertIn("error", self.p("sheet Gundrik, fortune"))
 
+    def test_influence(self):   # magic #93: Malignant Influence on the players' map
+        self.assertEqual(self.p("influence on, a warpstone shard"), {"form": "influence", "args": {"on": True, "why": "a warpstone shard"}})
+        self.assertEqual(self.p("influence on"), {"form": "influence", "args": {"on": True, "why": ""}})
+        self.assertEqual(self.p("Influence off"), {"form": "influence", "args": {"on": False}})
+        for bad in ("influence", "influence maybe", "influence off, why"):
+            self.assertIn("influence on, <what makes it>", self.p(bad)["error"], bad)
+
     def test_fear_and_terror(self):
         self.assertEqual(self.p("fear 2, Troll"), {"form": "fear", "args": {"op": "start", "kind": "fear", "rating": 2, "source": "Troll",
                          "on": None, "difficulty": "challenging", "modifier": 0, "reason": ""}})

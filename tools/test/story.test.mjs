@@ -51,7 +51,7 @@ test("an NPC's message knows the name the DM wrote, for finding its token", () =
 test("rules lines sit small under their paragraph; machine lines and OOC answers are never shown", () => {
   const m = S.storyMessages({ ...REPLY, beats: [
     { speaker: null, text: "The bandit lunges.", say: "The bandit lunges.", para: 0,
-      rules: "Test: Miri, Dodge\nCombat: start\nTable: huddle\nFight: to the DM because\nAttack: Bandit on Miri\nDamage: 4\n(OOC) Yes, you can.\nDo: open door" },
+      rules: "Test: Miri, Dodge\nCombat: start\nTable: huddle\nFight: to the DM because\nAttack: Bandit on Miri\nDamage: 4\nCast: Magus, Dart on Miri\n(OOC) Yes, you can.\nDo: open door" },
   ] });
   assert.equal(m.length, 1);
   assert.equal(m[0].html, '<p>The bandit lunges.</p><div class="mdm-chat-rules">Test: Miri, Dodge</div>');

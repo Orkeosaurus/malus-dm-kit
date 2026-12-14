@@ -1521,6 +1521,9 @@ switch (act) {
     // the carried lights burning on this map and their time left (lights that burn down, 2026-11-23; Malus Narrator lights.js)
     try { const line = globalThis.MalusLights?.statusLine?.(scene); if (line) out.push(line); }
     catch (e) { /* lights not loaded */ }
+    // Malignant Influence on this map, set by "> Do: influence on" (magic #93; Malus Narrator magic.js)
+    try { const line = globalThis.MalusMagic?.statusLine?.(scene); if (line) out.push(line + "."); }
+    catch (e) { /* magic not loaded */ }
     // food and water, while counted (issue #80; Malus Narrator food.js)
     try { const line = hj && globalThis.MalusFood?.statusLine?.(SPACE, foodCtx(hj)); if (line) out.push(line); }
     catch (e) { /* food and water not loaded */ }
