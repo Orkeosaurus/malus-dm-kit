@@ -30,7 +30,7 @@ import os from "node:os";
 import path from "node:path";
 import { spawn } from "node:child_process";
 import { pathToFileURL } from "node:url";
-import { F, sleep, fail, info, check, finish, ev, inPage, install, ready, campaign, setupFight, backToStart, reloadClaude } from "../fight-engine/fight-lib.mjs";
+import { F, sleep, fail, info, check, finish, ev, inPage, install, ready, campaign, setupFight, backToStart, reloadClaude, freeBlock } from "../fight-engine/fight-lib.mjs";
 
 const { evaluate, FOUNDRY } = await import(pathToFileURL(path.resolve("tools/claude-login.mjs")).href);
 const EN = await import(pathToFileURL(path.resolve("dm-kit/voice/foundry-module/malus-narrator/engaged.js")).href).catch(() => null);
@@ -86,11 +86,24 @@ const cast = (as, cx, cy, maxW = null) => inPage(async ({ as, cx, cy, maxW, comb
   }
   return { id: t.id, uuid: a.uuid, name: t.name, x, y };
 }, { as, cx, cy, maxW, combatId });
-const put = (X, cx, cy) => inPage(async ({ X, cx, cy }) => {
-  const hub = window.__ft.hub(), t = hub.tokens.get(X.id), s = hub.grid?.size ?? 100;
-  await t.update({ x: Math.round(cx - (t.width * s) / 2), y: Math.round(cy - (t.height * s) / 2) }, { animate: false });
-  return true;
-}, { X, cx, cy });
+// a token put on a square (its centre at cx, cy), and where it then stands: the stacking watcher may step an NPC aside
+const put = async (X, cx, cy) => {
+  const r = await inPage(async ({ X, cx, cy }) => {
+    const hub = window.__ft.hub(), s = hub.grid?.size ?? 100, t = () => hub.tokens.get(X.id);
+    const x = Math.round(cx - (t().width * s) / 2), y = Math.round(cy - (t().height * s) / 2);
+    for (let i = 0; i < 2; i++) {
+      await t().update({ x, y }, { animate: false });
+      await window.__ft.sleep(1500);
+      if (Math.hypot(t().x - x, t().y - y) <= 2) break;
+    }
+    return { want: [x, y], at: [t().x, t().y], ok: Math.hypot(t().x - x, t().y - y) <= 2 };
+  }, { X, cx, cy });
+  if (!r.ok) info(`WARNING ${X.name} was put at ${r.want} and stands at ${r.at}`);
+  return r.ok;
+};
+// what the table's rule says of two tokens, read in this window
+const reach = (X, Y) => inPage(({ X, Y }) => { const hub = window.__ft.hub(), a = hub.tokens.get(X.id), b = hub.tokens.get(Y.id);
+  return { reach: MalusNPC.inReach(a, b), gap: Math.round(MalusNPC.gap(a, b) * 100) / 100, a: [a.x, a.y], b: [b.x, b.y] }; }, { X, Y });
 // an actor back on its feet: no Conditions but Engaged (that one is code's), no Critical Wounds, full Wounds, no Advantage
 const revive = (uuid, w = null) => inPage(async ({ uuid, w, combatId }) => {
   const a = fromUuidSync(uuid);
@@ -259,23 +272,43 @@ async function closePlayers() {
 }
 
 // ---------- the cast: a melee pair, a loner and an archer, on squares of the hub clear of the fight-lib pair ----------
-const geo = await inPage(() => {
-  const hub = window.__ft.hub(), W = hub.width, H = hub.height, gs = hub.grid?.size ?? 100, py = gs / (hub.grid?.distance || 2);
-  const snap = (v) => Math.floor(v / gs) * gs + gs / 2;
-  const D = Math.round(10 * py / gs) * gs, ax = snap(Math.min(W - 2 * gs, Math.round(W / 2) + 700)), ay = snap(Math.min(H - 2 * gs, Math.round(H / 2) + 450));
-  return { ax, ay, D, gs, ok: ax - D - gs >= 0 && ay - D - gs >= 0, squares: hub.grid?.type === 1 };
-});
-if (!geo.ok) { fail("0. set-up: the hub has room for the test's fighters", geo); await backToStart(prevScene, { keep: KEEP }); finish(); }
-const { ax, ay, D, gs } = geo;
-info(`the hub has ${geo.squares ? "squares" : "no squares"} (${gs} px); in reach is ${geo.squares ? "a neighbouring square" : "2 yd between edges"}`);
-const A = await cast("Test Eng A", ax, ay - D, 20);            // the melee pair: A and B side by side, 10 yd from the archer
-const B = await cast("Test Eng B", ax + gs, ay - D, 20);
-const L = await cast("Test Eng Loner", ax - D, ay, 20);        // alone, 10 yd from the archer
-const S = await cast("Test Eng Archer", ax, ay, 20);
+const blk = await freeBlock(8, 6);
+if (blk.error) { fail("0. set-up: the hub has room for the test's fighters", blk.error); await backToStart(prevScene, { keep: KEEP }); finish(); }
+const gs = blk.gs, sq = (c, r) => [blk.x + c * gs + gs / 2, blk.y + r * gs + gs / 2];
+info(`the test's fighters stand on a free 8 by 6 block of squares (${gs} px a square) at column ${blk.c}, row ${blk.r} of the hub`);
+const A = await cast("Test Eng A", ...sq(5, 0), 20);            // the melee pair: A and B side by side, 10 yd from the archer
+const B = await cast("Test Eng B", ...sq(6, 0), 20);
+const L = await cast("Test Eng Loner", ...sq(0, 5), 20);        // alone, 10 yd from the archer
+const S = await cast("Test Eng Archer", ...sq(5, 5), 20);
 for (const x of [A, B, L, S]) if (x.error) { fail("0. set-up: the test's fighters are cast", x.error); await backToStart(prevScene, { keep: KEEP }); finish(); }
 const PC = { uuid: setup.pc.uuid, name: setup.pc.token }, FOE = { uuid: setup.foe.uuid, name: setup.foe.name, id: setup.foe.token };
 const ALL = [A, B, L, S, PC, FOE];
 const round = () => inPage((id) => game.combats.get(id)?.round ?? null, combatId);
+// where everyone stands, checked before anything is tested: the pair side by side, the bandit beside the PC
+await sleep(2000);
+const pcTok = await inPage(async ({ pc, foe }) => {
+  const hub = window.__ft.hub(), s = hub.grid?.size ?? 100, t = hub.tokens.find((x) => x.actorId === pc.id && !x.hidden) ?? hub.tokens.find((x) => x.actorId === pc.id);
+  const f = hub.tokens.get(foe.token);
+  if (!t || !f) return { error: "the PC's or the bandit's token is not on the hub" };
+  if (!MalusNPC.inReach(t, f)) {   // the bandit onto a free neighbouring square of the PC with no wall between
+    const taken = (x, y) => hub.tokens.some((o) => o.id !== f.id && o.x < x + s && o.x + (o.width ?? 1) * s > x && o.y < y + s && o.y + (o.height ?? 1) * s > y);
+    const px = Math.round(t.x / s) * s, py = Math.round(t.y / s) * s;
+    for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1], [1, 1], [-1, 1], [1, -1], [-1, -1]]) {
+      const x = px + dx * s, y = py + dy * s;
+      if (taken(x, y)) continue;
+      await f.update({ x, y }, { animate: false });
+      await window.__ft.sleep(1500);
+      if (MalusNPC.inReach(hub.tokens.get(t.id), hub.tokens.get(f.id))) break;
+    }
+  }
+  const t2 = hub.tokens.get(t.id), f2 = hub.tokens.get(f.id);
+  return { id: t.id, name: t.name, reach: MalusNPC.inReach(t2, f2), gap: Math.round(MalusNPC.gap(t2, f2) * 100) / 100, pc: [t2.x, t2.y], foe: [f2.x, f2.y] };
+}, { pc: setup.pc, foe: setup.foe });
+const g0 = { ab: await reach(A, B), al: await reach(A, L), as: await reach(A, S) };
+info(`where they stand: ${A.name} and ${B.name} ${J(g0.ab)}; ${PC.name} and ${FOE.name} ${J(pcTok)}`);
+check(g0.ab.reach && !g0.al.reach && !g0.as.reach, `0. set-up: ${A.name} and ${B.name} are in reach of each other, the loner and the archer of nobody`, g0);
+check(pcTok.reach === true, `0. set-up: ${FOE.name} stands beside ${PC.name}`, pcTok);
+if (!g0.ab.reach) { await backToStart(prevScene, { keep: KEEP }); finish(); }
 
 let settingWas = true;
 async function probe() {
@@ -340,10 +373,10 @@ async function checks() {
   await expect([L], [false], `4. the status put on ${L.name} by hand is taken off`);
 
   // 5. out of reach and back inside the same Round
-  await put(B, ax + 4 * gs, ay - D);
-  await expect([A, B], [false, false], `5. ${B.name} moved three squares off: the status is off both`);
-  await put(B, ax + gs, ay - D);
-  await expect([A, B], [true, true], "5. moved back inside the same Round: on both again");
+  await put(B, ...sq(7, 2));
+  await expect([A, B], [false, false], `5. ${B.name} moved two squares off: the status is off both`);
+  await put(B, ...sq(6, 0));
+  if (!(await expect([A, B], [true, true], "5. moved back inside the same Round: on both again"))) info(`5. where they stand: ${J(await reach(A, B))}`);
 
   // 6. the refusals
   res = await doLine(`> Do: engaged ${A.name} with ${L.name}`);

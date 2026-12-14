@@ -18,7 +18,7 @@
 // Each shot of part 2 prints first what the engine's window sees (MalusFight.ask("look"): its view of the archer, and who
 // it counts as Engaged with the target, and why each token near is in or out), then the card's range band and modifiers.
 // Prints PASS / FAIL / INFO lines and exits 1 if any check failed.
-import { F, sleep, fail, info, check, finish, ev, inPage, ready, campaign, setupFight, backToStart } from "./fight-lib.mjs";
+import { F, sleep, fail, info, check, finish, ev, inPage, ready, campaign, setupFight, backToStart, freeBlock } from "./fight-lib.mjs";
 
 const KEEP = process.argv.includes("--keep");
 const { prevScene } = await ready();
@@ -193,13 +193,11 @@ async function deathblows() {
 async function shooting() {
   // the archer 10 yards from the target and from the loner, in the middle of a Bow's Short Range (6 to 25 yards): one
   // range band for both, so their targets compare. The brawlers stand either side of the target, one square off.
-  const geo = await inPage(() => {
-    const hub = window.__ft.hub(), W = hub.width, H = hub.height, gs = hub.grid?.size ?? 100, py = gs / (hub.grid?.distance || 2);
-    const D = Math.round(10 * py), ax = Math.min(W - 2 * gs, Math.round(W / 2) + 700), ay = Math.min(H - 2 * gs, Math.round(H / 2) + 450);
-    return { ax, ay, D, gs, ok: ax - D - gs >= 0 && ay - D - gs >= 0, W, H };
-  });
-  if (!geo.ok) { fail("2. set-up: the hub has room for the shooting range", geo); return; }
-  const { ax, ay, D, gs } = geo;
+  // On free squares with no wall across (fight-lib freeBlock; 2026-12-14: a spot picked by pixels on the squared hub
+  // put the brawlers a square away from the target).
+  const blk = await freeBlock(8, 6);
+  if (blk.error) { fail("2. set-up: the hub has room for the shooting range", blk.error); return; }
+  const gs = blk.gs, D = 5 * gs, ax = blk.x + 5 * gs + gs / 2, ay = blk.y + 5 * gs + gs / 2;
   const A = await cast("Test Archer", ax, ay);
   const T = await cast("Test Target", ax, ay - D, 20);
   const R = await cast("Test Brawler", ax + gs, ay - D, 20);
