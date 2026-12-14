@@ -34,7 +34,7 @@ import { PASSED, lateSpend, lateFact, spendKind, markLanded } from "./late-spend
 const MOD = "malus-narrator";
 const MACHINE = { [MOD]: { machine: true } };   // a post no person typed: never forwarded to the DM as table chat
 const BRIDGE = "http://127.0.0.1:30777";
-export const BUILD = "fights-by-code 2026-12-13 Engaged status #85 (no bow from a melee, the opposed Pistol shot), falls by code (Core p. 166), Deathblow and Shooting into Melee on, a shot's look for the test, effects hook, away PCs, reloads, Advantage on Conditions, crit test names its roller, spend reminders #99 (Give me a moment), held hit #103, late spend #105";   // the probe prints it: a window not reloaded since the push shows the old one
+export const BUILD = "fights-by-code 2026-12-14 Engaged status #85 (no bow from a melee, the opposed Pistol shot, a setup the system refuses is told), falls by code (Core p. 166), Deathblow and Shooting into Melee on, a shot's look for the test, effects hook, away PCs, reloads, Advantage on Conditions, crit test names its roller, spend reminders #99 (Give me a moment), held hit #103, late spend #105";   // the probe prints it: a window not reloaded since the push shows the old one
 export const TAG = "[Fight, from the DM Helper. Worked out and applied by code: do not apply anything yourself.]";
 export const REROLL_MS = 15000;    // a PC who holds Fortune may reroll a lost defence before the hit lands
 export const DEAR_MS = 30000;      // a Critical Wound or 0 Wounds is coming: a little longer (CLAUDE.md "Fortune, Resolve...")
@@ -528,7 +528,13 @@ export async function afterCrits(actor, crits, now, ms = 2000) {
 const isPCActor = (a) => !!a && a.type === "character" && !a.getFlag?.("world", "fallen");   // a fallen PC's kept sheet is nobody's (#82)
 const isAttack = (t) => !!t?.item && (t.item.type === "weapon" || (t.item.type === "trait" && !!t.item.system?.rollable?.damage));
 const isRanged = (item) => !!item && (item.system?.isRanged === true || item.isRanged === true || item.system?.attackType === "ranged");
-export const hasPistol = (item) => !!(item?.system?.properties?.qualities?.pistol ?? item?.properties?.qualities?.pistol);
+// the Pistol Quality, where the system's own Engaged script reads it (weapon.properties.qualities.pistol), else in the
+// item's own list of qualities
+export const hasPistol = (item) => {
+  if (item?.system?.properties?.qualities?.pistol ?? item?.properties?.qualities?.pistol) return true;
+  const raw = item?.system?.qualities?.value;
+  return Array.isArray(raw) && raw.some((q) => lc(q?.name ?? q?.key ?? q) === "pistol");
+};
 const sceneOf = (speaker) => G().scenes.get(speaker?.scene) ?? null;
 const modeOf = (scene) => modeOfSpace(sceneSpace(scene ?? G().scenes.active));
 const playersScene = () => G().scenes.active ?? globalThis.canvas?.scene ?? null;
@@ -961,7 +967,9 @@ export function afterSetup(test, { group = null } = {}) {
     const o = test?.preData?.options;
     if (!o || !engineRunning() || !isRanged(test.item) || straying.has(test.item?.uuid)) return null;
     if (group) {   // Shooting into a Group: no -20, the system's own (its "engaged" status) taken back too
-      if (o.engagedModifier && !o.malusGroup) { test.preData.testModifier = (Number(test.preData.testModifier) || 0) - Number(o.engagedModifier); o.engagedModifier = 0; }
+      // (the line's own malusGroup is already in the options when the system made the test, so it is not what says
+      // the -20 was taken back: engagedModifier at 0 is. PC step 2026-12-14: the system's -20 stayed on a group shot.)
+      if (o.engagedModifier) { test.preData.testModifier = (Number(test.preData.testModifier) || 0) - Number(o.engagedModifier); o.engagedModifier = 0; }
       o.malusGroup = group;
       return { group };
     }
@@ -1451,7 +1459,14 @@ export async function npcAttack(a, mode) {
   want(at.name, tt.name, { free: a.free });
   const ctx = { skipDialog: true, targets: [targetFor(tt)], fields: { modifier: a.modifier + b.modifier + (grp?.info.bonus ?? 0), rollMode: "publicroll" },
     ...(grp ? { malusGroup: grp.info } : {}) };   // panel.js's wrapper of setupWeapon reads it: no -20 for this shot
-  const test = item.type === "trait" ? await actor.setupTrait(item, ctx) : await actor.setupWeapon(item, ctx);
+  // the system's own refusals (an arm that cannot be used, no ammunition, a status's dialog script) end the setup with
+  // no test and only an error on that window's screen: the DM is told what it said, never left with silence
+  const notes = [], N = globalThis.ui?.notifications, was = N?.error;
+  if (was) N.error = function (m, ...rest) { try { notes.push(strip(String(m?.message ?? m))); } catch {} return was.call(this, m, ...rest); };
+  let test;
+  try { test = item.type === "trait" ? await actor.setupTrait(item, ctx) : await actor.setupWeapon(item, ctx); }
+  finally { if (was) N.error = was; }
+  if (!test) return tellDM(mode, refusedLine(what, `the system made no roll for ${at.name}'s ${item.name}${notes.length ? ` ("${notes.join('"; "')}")` : ""}.`));
   forced(test);
   afterSetup(test, { group: grp?.info ?? null });   // Shooting into Melee's -20, or the group's marks
   await test?.roll();
