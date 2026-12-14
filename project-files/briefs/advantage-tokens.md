@@ -1,6 +1,7 @@
 # Brief: Advantage tokens on the map
 
-Status: READY TO BUILD. Dustin answered "recc" to all five round 1 questions (2026-11-28, 5:25 AM
+Status: BUILT, PASSED in Foundry 2026-12-14 (main fa4171c to 98e4aa0; the PC test
+`dm-kit/build-test/advantage/test-advantage.mjs`, 56 checks, third run). Was READY TO BUILD. Dustin answered "recc" to all five round 1 questions (2026-11-28, 5:25 AM
 ET), so every answer under "Decisions" is his decision: do not re-ask. Queued at the END of the build queue,
 after #85 (his choice on a card, 2026-11-28, 5:27 AM ET). Spec issue: #86.
 Thread: "Add Advantage tokens on the map" (design, Fable, 2026-11-28).

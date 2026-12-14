@@ -36,7 +36,8 @@ him):
 10. Fallen to Chaos #82 (two builds; [[fallen-pc-design]]): Build 1 DONE, PASSED 12-13 (main e27f334 to a606a2a,
     [[fallen-chaos-build]]); PC free for #85 B1 from 12:07Z; Build 2 not started.
 11. Engaged status #85 (two builds; [[engaged-status-design]]).
-12. Advantage tokens #86 ([[advantage-tokens-design]]).
+12. Advantage tokens #86 ([[advantage-tokens-design]]): DONE, PASSED 12-14 (main fa4171c to 98e4aa0,
+    [[advantage-tokens-build]]); PC free from 01:25Z 12-14. NEXT on the PC: #88 B1.
 13. Routine blows #88 (two builds; briefs/blows-by-code.md).
 14. Automation items, in this order ([[automation-items-design]]): tests by code #90 B1, Psychology #91, spend
     reminders #99 B2, magic #93 B1, magic #93 B2 (a player's caster, placed 12-04: right after B1), Corruption
