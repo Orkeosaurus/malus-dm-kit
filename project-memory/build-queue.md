@@ -42,7 +42,8 @@ him):
     5ed24f7, [[blows-build]]); both switches on `code`; PC free from 02:40Z 12-14. NEXT on the PC: #90 B1.
     Build 2 not started.
 14. Automation items ([[automation-items-design]]): tests by code #90 B1 DONE, PASSED 12-14 (main 08d4ae5 to
-    051a411, [[tests-by-code-build]]); PC free from 04:15Z 12-14. NEXT on the PC: Psychology #91. In this order:
+    051a411, [[tests-by-code-build]]); Psychology #91 DONE, PASSED 12-14 (main 309a0dd to 7c935c2,
+    [[psychology-build]]); PC free from 07:05Z 12-14. NEXT on the PC: spend reminders #99 B2. In this order:
     tests by code #90 B1, Psychology #91, spend
     reminders #99 B2, magic #93 B1, magic #93 B2 (a player's caster, placed 12-04: right after B1), Corruption
     #92 (needs #82 B1), disease and healing #94 B1 then B2, tests by code #90 B2, shopping #95.

@@ -1,6 +1,7 @@
 # Brief: Psychology (Fear and Terror started by code)
 
-Status: READY TO BUILD. Not built. Dustin answered "recc" to all eight round 1 questions
+Status: BUILT AND LIVE. PC step PASSED 2026-12-14 (main 309a0dd to 7c935c2, 60 checks, thread "Build psychology
+rules"; what was checked and what is owed: project-memory/psychology-build.md). Dustin answered "recc" to all eight round 1 questions
 (2026-12-03, 11:57 PM ET) and "recc" to all three round 2 questions (11:58 PM ET), so every answer
 under "Decisions" is his decision: do not re-ask. Spec issue: #91. Decides ticket #69 (the automation map
 #60: ranks 6, 7, 13 and 19 in `research/foundry-automation/takeover-list.md`).
