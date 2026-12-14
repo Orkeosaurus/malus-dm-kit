@@ -24,7 +24,7 @@ import { isSandboxActor, modeOfSpace, sceneSpace } from "./space.js";
 import * as E from "./tests-engine.js";
 import { setTimeout, clearTimeout } from "./clock.js";   // timers that keep time in a covered window (#52)
 
-export const BUILD = "tests-by-code 2026-12-14c";
+export const BUILD = "tests-by-code 2026-12-14d";
 const MOD = "malus-narrator";
 const KEY = "owedTests";
 const CHANNEL = "module.malus-narrator";
@@ -188,6 +188,17 @@ function onRenderCard(msg, el) {
     const node = el?.[0] ?? el;
     if (node?.style) { node.style.display = "none"; node.classList?.add("malus-hidden-roll"); }
   } catch (e) { console.warn("Malus tests | hidden roll card", e); }
+}
+
+// the chat log is drawn before "ready", when this file starts: the cards already there are taken out once
+function sweepHidden() {
+  try {
+    if (G().user?.name === "Claude") return;
+    for (const m of G().messages ?? []) {
+      if (!m?.flags?.[MOD]?.hiddenRoll) continue;
+      for (const node of globalThis.document?.querySelectorAll?.(`[data-message-id="${m.id}"]`) ?? []) onRenderCard(m, node);
+    }
+  } catch (e) { console.warn("Malus tests | hidden roll sweep", e); }
 }
 
 // ---------------------------------------------------------------- giving a test
@@ -377,6 +388,7 @@ export function initTests() {
   H.on("preCreateChatMessage", onPreCreate);
   H.on("preUpdateChatMessage", onPreUpdate);
   H.on("renderChatMessageHTML", onRenderCard);
+  sweepHidden();
   H.on("deleteCombat", onCombatEnd);
   G().socket.on(CHANNEL, onSocket);
   globalThis.MalusTests = Object.assign(T, { ask, giveTest, rollNPC, onResult, owed, owedFor, owedLine, dropOwed, openOwed, windowOf, playerAway,
