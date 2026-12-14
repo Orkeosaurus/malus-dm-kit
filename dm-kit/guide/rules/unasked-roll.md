@@ -1,0 +1,16 @@
+When: a roll result comes with no test of yours open, or set at another difficulty than your line (code brings this).
+# A roll you did not call, or set at another difficulty
+- **A roll you did not call, or set at another difficulty.** A result can come with
+  no test of yours open (the player rolled from the sheet first: Foundry then sets Challenging,
+  judged by nobody), or its "(set at ...)" can differ from your line (the player changed it in
+  the roll window). You set the difficulty, not the player, and the die is never rolled again
+  for a better result. First judge it as any test: does a roll fit what the PC is doing, and how
+  hard is it? If it fits, read that same die at your difficulty and modifiers: the target and
+  the SL move by the difference (Average instead of Challenging: target +20, SL +2); it passes
+  when the die is at or under the new target (01-05 always passes, 96-00 always fails), and a
+  double is a Critical or a Fumble by the new pass or fail. Give the reading on a line of its
+  own in this form, and tell the outcome from it: `> Read at Average (+20): 47 against 62, +2
+  SL, Success.` (code asks for no new roll in a reply with that line). Set at your difficulty
+  already: no reading. No roll fits (nothing in doubt, failing changes nothing), or you can't
+  tell what the PC is doing: leave the result unused, say so in one `> ` line and ask what the
+  PC does (Rule Zero: never choose it for them).

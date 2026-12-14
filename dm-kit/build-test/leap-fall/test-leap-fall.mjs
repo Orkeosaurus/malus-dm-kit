@@ -31,6 +31,7 @@
 import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
+import { guideWithParts } from "../guide-room/with-parts.mjs";
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 const KIT = path.resolve(HERE, "..", "..");
@@ -47,7 +48,7 @@ const read = (...p) => { try { return fs.readFileSync(path.join(...p), "utf8").r
 const done = () => { console.log(failed ? `${failed} check(s) FAILED` : "all checks passed"); process.exit(failed ? 1 : 0); };
 
 // ---------- 1. the files ----------
-const guide = read(KIT, "CLAUDE.md");
+const guide = guideWithParts(KIT);   // the moved rules where they were (guide room #108)
 const rules = guide.slice(guide.indexOf("## Rules: how we resolve things"), guide.indexOf("## The roll brief"));
 const bullet = (() => { const i = rules.indexOf("- **Leaping and falling (Core p. 166).**"); return i < 0 ? "" : rules.slice(i, rules.indexOf("\n- ", i + 3)); })();
 const flat = bullet.replace(/\s+/g, " ");

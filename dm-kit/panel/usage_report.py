@@ -206,8 +206,14 @@ def _lookups(s, rec):
     lk = s.setdefault("lookups", {})
     for how in ("parts_brought", "parts_read"):
         for f in rec.get(how) or []:
-            e = lk.setdefault(f, {"parts_brought": 0, "parts_read": 0, "convs": set()})
+            by = f.get("by") if isinstance(f, dict) else None     # {"file", "by": "words"}: brought by words (#108)
+            f = f.get("file") if isinstance(f, dict) else f
+            if not f:
+                continue
+            e = lk.setdefault(f, {"parts_brought": 0, "parts_read": 0, "by_words": 0, "convs": set()})
             e[how] += 1
+            if by == "words":
+                e["by_words"] += 1
             e["convs"].add(conv)
 
 
@@ -225,7 +231,8 @@ def lookup_lines(s):
         out.append("  look-ups (brought / read / conversations):")
         for f, e in sorted(lk.items(), key=lambda x: (-len(x[1]["convs"]), x[0])):
             back = " MORE THAN HALF: a candidate to move back" if len(convs) >= 4 and len(e["convs"]) * 2 > n else ""
-            out.append(f"    {f}: {e['parts_brought']} / {e['parts_read']} / {len(e['convs'])} of {len(convs)}{back}")
+            words = f" ({e['by_words']} by words)" if e.get("by_words") else ""
+            out.append(f"    {f}: {e['parts_brought']}{words} / {e['parts_read']} / {len(e['convs'])} of {len(convs)}{back}")
     return out
 
 

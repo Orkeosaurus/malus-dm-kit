@@ -55,7 +55,7 @@ class Files(unittest.TestCase):
         self.assertEqual(missing, [])
         self.assertIn("RULE ZERO", text)
         self.assertIn("p. 169", text)
-        self.assertLess(len(text.splitlines()), 260)
+        self.assertLess(len(text.splitlines()), 290)   # 260 before guide room #108 (its stubs and part titles add a few)
 
     def test_types_and_traps_are_generic(self):
         for t in TYPES.values():

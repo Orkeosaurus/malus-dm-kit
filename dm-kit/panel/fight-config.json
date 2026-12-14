@@ -1,5 +1,5 @@
 {
- "note": "The fight desk's switch per mode (haiku: the fight desk tells a fight; sonnet: the DM does) and the sections of dm-kit\\CLAUDE.md its guide is cut from, by the start of a line. Changed by Dustin's word only. Brief project-files/briefs/haiku-fights-and-help.md, issue #33.",
+ "note": "The fight desk's switch per mode (haiku: the fight desk tells a fight; sonnet: the DM does) and the sections of dm-kit\\CLAUDE.md its guide is cut from, by the start of a line, and look-up parts taken whole (\"part:guide/...\", guide room #108: what moved out of the guide that the desk had). Changed by Dustin's word only. Brief project-files/briefs/haiku-fights-and-help.md, issue #33.",
  "campaign": "sonnet",
  "tutorial": "haiku",
  "sections": [
@@ -34,6 +34,12 @@
   "## NPCs: state and turns",
   "| `> Move:",
   "| `> NPC:",
+  "## The round's end",
+  "part:guide/rules/deathblow.md",
+  "part:guide/rules/shooting-melee.md",
+  "part:guide/rules/leap-fall.md",
+  "part:guide/rules/unasked-roll.md",
+  "part:guide/tools/failed-change.md",
   "- **Taking Advantage away",
   "- **A rabble of ten or more",
   "- **No Weapon trait:**",

@@ -43,6 +43,7 @@ import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { dmTurn } from "../gm-screen/dm-turn.mjs";
+import { guideWithParts } from "../guide-room/with-parts.mjs";
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 const KIT = path.resolve(HERE, "..", "..");
@@ -63,7 +64,7 @@ const bullet = (text, start) => {
 };
 
 // ---------- 1. the files ----------
-const guide = read(KIT, "CLAUDE.md");
+const guide = guideWithParts(KIT);   // the moved rules where they were (guide room #108)
 const diff = bullet(guide, "- **You set the difficulty, not the player.**");
 check("DM instructions: the \"You set the difficulty\" bullet", !!diff, "not found");
 for (const [what, re] of [

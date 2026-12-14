@@ -325,7 +325,8 @@ class Prompts(unittest.TestCase):
         # Stunned on, toggle-token-condition answered "still missing" though it was on, the turn took 6 requests,
         # and the table heard "a known quirk I'm noting for the test log"
         with open(GUIDE, encoding="utf-8") as f:
-            guide = " ".join(f.read().split())
+            guide = f.read()
+        guide = " ".join(FD.cut(guide, FD.load_config(CONFIG)["sections"])[0].split())   # the desk's own text, parts too (#108)
         self.assertIn("except an Oops!, which you play", guide)
         self.assertIn("that answer means it is on", guide)
         self.assertIn("no read, no second try", guide)

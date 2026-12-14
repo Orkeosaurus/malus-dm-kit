@@ -154,7 +154,7 @@ def rubric(guide_path=GUIDE_PATH, rubric_path=RUBRIC_PATH):
     r = load_json(rubric_path, {}) or {}
     with open(guide_path, encoding="utf-8") as f:
         guide = f.read()
-    text, missing = FD.cut(guide, r.get("entries") or [])
+    text, missing = FD.cut(guide, r.get("entries") or [], os.path.dirname(os.path.abspath(guide_path)))
     return (str(r.get("head") or "").strip() + "\n\n" + text).strip() + "\n", missing
 
 

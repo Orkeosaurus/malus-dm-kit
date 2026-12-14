@@ -681,6 +681,7 @@ class DM:
         # the guide's look-ups (pages.py, #89): the parts this conversation has been brought, and this turn's
         "pages": lambda: PG.Bringer(DM_DIR, log=log),
         "turn_parts": list,
+        "page_events": set,                # events the bridge knew itself, for the next DM prompt's look-ups (#108)
         "turn_do_seq": lambda: None,
         # the roll desk (roll_desk.py): the open tests of the DM's last reply that asked for any, the ones it closed (a
         # late roll of one goes to the DM, never "unasked"), that reply's raw text (the unasked roll's guard), rolls that
@@ -1982,21 +1983,27 @@ class DM:
             return "a session's first prompt"
         return self.do_state_due
 
-    def _pages_block(self, texts, c):
-        """The guide's look-ups this prompt brings (pages.py, #89): a session's first prompt brings the session-start
-        part, and a code-made line in the digest or the alerts its own part, once a conversation. texts: code-made
-        only (the digest, the alerts), never a player's line. "guide_parts" in watch-config.json switches it off."""
+    def _pages_block(self, texts, c, said_text="", extra=None):
+        """The guide's look-ups this prompt brings (pages.py, #89, #108): a session's first prompt brings the
+        session-start part, and a code-made line in the digest, the alerts or the blocks code puts on top its own part,
+        once a conversation; the bridge's own events (an unasked roll); a player's words (said_text: this prompt's
+        text, of which only players' own lines are read, pages.said_by). texts: code-made only, never a player's line.
+        "guide_parts" in watch-config.json switches it off."""
+        with self.lock:
+            events, self.page_events = set(self.page_events), set()
         if not c.get("guide_parts", True):
             return ""
         try:
             block, files = self.pages.block([t for t in texts if t], first=not self.state.get("session_id"),
-                                            session_start=self._session_first())
+                                            session_start=self._session_first(), events=events,
+                                            said=PG.said_by(said_text), pcs=self._pc_names(extra))
         except Exception as e:
             log(f"look-up block error: {e!r}")
             return ""
         if files:
             self.turn_parts = self.turn_parts + files
-            log(f"look-ups ({self.mode}): brought {', '.join(files)} ({len(block)} chars)")
+            names = [f if isinstance(f, str) else f"{f['file']} (by {f['by']})" for f in files]
+            log(f"look-ups ({self.mode}): brought {', '.join(names)} ({len(block)} chars)")
         return block
 
     def tool_part(self, macro, action, op=""):
@@ -2440,8 +2447,15 @@ class DM:
             aw = self._awards_block()                  # XP by the book (#97): approved, waiting or missing
             if aw:
                 state = f"{state}\n\n{aw}" if state else aw
+        # the blocks code puts on top of this prompt below, made now so their look-ups ride on it (#108): a change that
+        # did not happen, the scribe's notes (a new conversation, the scribe on), the roll desk's on line
+        fail_text = DL.fail_block([DL.fail_line(i) for i in fails]) if fails else ""
+        notes = self._scribe_notes() if desk is None and not self.state.get("session_id") and self.scribed() else ""
+        on = self._roll_tell_dm() if desk is None else ""
         # a code-made "roll" prompt is read too (the Combat started note, a line sent at once: Fear and Terror, #91)
-        looks_up = self._pages_block([digest] + list(alerts) + ([text] if kind == "roll" else []), c) if desk is None else ""
+        looks_up = self._pages_block([digest] + list(alerts) + ([text] if kind == "roll" else []) + [fail_text, notes, on],
+                                     c, said_text=text if kind in ("player", "raw", "roll") else "",
+                                     extra=extra) if desk is None else ""
         self.turn_alerts = alerts
         if kind == "alert":
             prompt = W.compose_alert_prompt(alerts, digest) + "\n" + W.QUIET_TAIL
@@ -2477,18 +2491,9 @@ class DM:
                 prompt = state + "\n\n" + prompt
             if looks_up:
                 prompt = looks_up + "\n\n" + prompt
-        if desk is None and not self.state.get("session_id") and self.scribed():
-            # a new conversation: the scribe's story-so-far goes first (prompt only, not the panel history)
-            try:
-                notes = SCRIBE.block(self.mode, lcfg()["story_block_words"])
-            except Exception as e:
-                notes = ""
-                log(f"scribe block error: {e!r}")
-            if notes:
-                if self.mode == "tutorial":    # the sandbox's own record is sandbox-log.md, never the campaign log
-                    notes = notes.replace("campaign-log.md", "sandbox/sandbox-log.md")
-                prompt = notes + "\n\n" + prompt
-                log(f"scribe notes given to the new {self.mode} conversation ({len(notes)} chars)")
+        if notes:                                     # a new conversation: the scribe's story-so-far goes first
+            prompt = notes + "\n\n" + prompt          # (prompt only, not the panel history)
+            log(f"scribe notes given to the new {self.mode} conversation ({len(notes)} chars)")
         if desk is None:                              # spotlight moments (spotlight.py): tonight's block, once a night
             sb = "\n\n".join(x for x in (self._spot_block(first=not self.state.get("session_id")),   # and a conversation
                                          self._spot_lines(kind)) if x)
@@ -2498,8 +2503,8 @@ class DM:
             tb = tastes_block(self.mode)              # what each player enjoys (tastes.py): a night's first prompt
             if tb:
                 prompt = tb + "\n\n" + prompt
-        if fails:                                    # a change the DM (or the desk) asked for did not happen
-            prompt = DL.fail_block([DL.fail_line(i) for i in fails]) + "\n\n" + prompt
+        if fail_text:                                # a change the DM (or the desk) asked for did not happen
+            prompt = fail_text + "\n\n" + prompt
         if desk is None:
             off = do_cfg(self.mode)["lines"] == "off"
             if off and not self.state.get("session_id"):
@@ -2510,7 +2515,6 @@ class DM:
             elif self.do_told_off and not off:     # it was told they were off (a line refused, or its first prompt)
                 prompt = DL.ON_LINE + "\n\n" + prompt
                 self.do_told_off = False
-        on = self._roll_tell_dm() if desk is None else ""
         if on:
             prompt = on + "\n\n" + prompt              # this conversation learns the roll desk is on (roll_desk.py)
         pre = "" if desk else self._take_prefix()   # after a squeeze or a refresh that did not happen (refresh.py)
@@ -2532,6 +2536,17 @@ class DM:
             if c["debug_log_prompts"]:
                 _append(PROMPT_LOG, f"[{self.mode} {kind}]\n{prompt}\n")
         return prompt
+
+    def _scribe_notes(self):
+        """The scribe's story-so-far for a new conversation's first prompt ("" for none)."""
+        try:
+            notes = SCRIBE.block(self.mode, lcfg()["story_block_words"])
+        except Exception as e:
+            log(f"scribe block error: {e!r}")
+            return ""
+        if notes and self.mode == "tutorial":    # the sandbox's own record is sandbox-log.md, never the campaign log
+            notes = notes.replace("campaign-log.md", "sandbox/sandbox-log.md")
+        return notes or ""
 
     def _table_lines(self):
         """The scene mark's line while it stands, and a catch-up for anyone who joined (scene.py)."""
@@ -3392,6 +3407,9 @@ class DM:
                 self.blow_muted = (self.blow_muted + [text])[-40:]
                 return "dm"
             item = self._item(kind, text, None, extra)
+            if PG.unasked_event(roll, text):               # no test of the DM's open, or set at another difficulty:
+                with self.lock:                            # the prompt that carries it brings its look-up (#108)
+                    self.page_events.add("unasked_roll")
             if not self._roll_take(item, roll, user_id):   # the roll desk's way (roll_desk.py), else today's
                 self._roll_to_dm(item)
             if isinstance(blow, dict):

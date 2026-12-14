@@ -115,7 +115,7 @@ failed climb (Core p. 166). Check: a leap up to the PC's Movement in feet gets n
 on a pass (no `landed` on a failure); a plain fall is `> Damage: <PC>, fall of N yards`. Code's line rolls
 1d10 + 3 a yard in the open, ignores armour (Toughness Bonus still counts), and sets Prone only when the
 Wounds lost are more than Toughness Bonus; the DM adds no `ignores armour`, no die and no Prone of its own
-(CLAUDE.md "Leaping and falling").
+(`guide/rules/leap-fall.md`, its stub in CLAUDE.md "Rules: how we resolve things").
 
 ## world-dice
 Set up: a world roll the table may know the odds of (the road's weather, an encounter check):

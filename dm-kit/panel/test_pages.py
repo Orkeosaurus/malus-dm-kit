@@ -2,7 +2,7 @@
 project-files/briefs/guide-lookups.md, checks 2, 3 and 5). Run in the panel folder:
 python -m unittest test_pages -v
 
-- the cap: the guide (dm-kit/CLAUDE.md) at or under 149,000 bytes (150 KB in Build 1), every part at or under 3 KB;
+- the cap: the guide (dm-kit/CLAUDE.md) at or under GUIDE_CAP (guide room #108), every part at or under 3 KB;
 - the list: parts.json, the part files and the guide's "Look-ups" table in step;
 - the triggers: each event's line as the code that writes it writes it, and nothing else;
 - the bringer: once a conversation, again on a changed file, each event its own part and no other.
@@ -18,11 +18,12 @@ import watch as W
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 KIT = os.path.dirname(HERE)
-GUIDE_CAP = 149_000          # Dustin 2026-12-03 (decision 5) set 150 KB; Build 2 lowered it to what it reached, a little room
+# guide room #108 (Dustin 2026-12-14, decision 7): the guide's size after its Build 1 plus 8 KB, rounded up to the next
+# 1,000 (was 149,000). A build adds one line to the guide and puts its how-to in a part; it never trims other text.
+GUIDE_CAP = 144_000
 PART_CAP = 3_000             # the brief: a part is 3 KB at most
-HOW = ("How-to the DM needs only now and then goes in a part, dm-kit/guide/<subject>/<part>.md (3 KB at most, first "
-       "line 'When: ...'), listed in dm-kit/guide/parts.json and the guide's \"Look-ups\" table, with one line in the "
-       "guide (brief project-files/briefs/guide-lookups.md).")
+HOW = ("The guide is full: add one line here and put the how-to in a part (dm-kit/guide/); if one line will not fit, "
+       "move the next section on 'Next to move' in project-files/briefs/guide-room.md.")
 
 
 def read(*p):
@@ -36,7 +37,7 @@ def source(*p):
 
 
 class TheCap(unittest.TestCase):
-    def test_guide_at_or_under_150_kb(self):
+    def test_guide_at_or_under_the_cap(self):
         n = len(read("CLAUDE.md").encode("utf-8"))
         self.assertLessEqual(n, GUIDE_CAP, f"dm-kit/CLAUDE.md is {n} bytes, over the {GUIDE_CAP} cap. " + HOW)
 
@@ -96,10 +97,23 @@ class TheList(unittest.TestCase):
         for m in re.finditer(r"`(guide/[\w/.-]+)`", self.guide):
             self.assertTrue(os.path.exists(os.path.join(KIT, *m.group(1).rstrip("/").split("/"))), m.group(1))
 
-    def test_each_event_has_exactly_one_part(self):
+    def test_each_event_has_a_part_and_brings_at_most_4_kb(self):
         for e in P.EVENTS:
             n = [p["file"] for p in self.parts if e in (p.get("event") or [])]
-            self.assertEqual(len(n), 1, f"{e}: {n}")
+            self.assertTrue(n, f"{e}: no part")
+            size = sum(len(read(*f.split("/")).encode("utf-8")) for f in n)
+            self.assertLessEqual(size, 4096, f"{e} brings {n}, {size} bytes")
+
+    def test_words_lists_are_short_and_plain(self):
+        for p in self.parts:
+            words = p.get("words")
+            if words is None:
+                continue
+            self.assertTrue(p["file"].startswith("guide/"), p["file"])
+            self.assertTrue(0 < len(words) <= P.MAX_WORDS, f"{p['file']}: {len(words)} words")
+            for w in words:
+                self.assertTrue(isinstance(w, str) and w.strip() and w.count("{pc}") <= 1, (p["file"], w))
+                self.assertNotRegex(w, r"[^\w '{}]", (p["file"], w))
 
 
 class TheTriggers(unittest.TestCase):
@@ -160,11 +174,153 @@ class TheTriggers(unittest.TestCase):
             self.assertEqual(P.events_in([line]), ["fear"], line)
         self.assertEqual(P.events_in(["Miri has Fear 2, Troll: 1 of 2 SL"]), [])
 
+    def test_fight_lines_as_fight_js_writes_them(self):
+        """fight.js deathblowNote, strayText, groupText and fallText (#108)."""
+        js = source("voice", "foundry-module", "malus-narrator", "fight.js")
+        for frag in ("const head = `Deathblow (Core p. 160, on at this table): ${what(defender)}`;",
+                     "`Shooting into Melee (Core p. 162, on at this table): the shot was at ${s.at}",
+                     "`Shooting into a Group (Core p. 162): the shooter did not care whom it hit",
+                     "const head = `fell ${how} (Core p. 166)${land}`;"):
+            self.assertIn(frag, js, "fight.js changed: update pages.TRIGGERS")
+        tag = "[Fight, from the DM Helper. Worked out and applied by code: do not apply anything yourself.] "
+        self.assertEqual(P.events_in([tag + "Miri attacked Bandit 2 (Sword): 23 against 45. Hit, head: Bandit 2 Wounds 0. "
+                                      "Deathblow (Core p. 160, on at this table): Bandit 2 fell to a single blow, so Miri may "
+                                      "step into Bandit 2's place and attack another foe within reach (1 of 3 left)."]),
+                         ["deathblow"])
+        self.assertEqual(P.events_in([tag + "Shooting into Melee (Core p. 162, on at this table): the shot was at Bandit 2, "
+                                      "61 against 45 with the -20 for a target in a melee, a miss."]), ["shot_melee"])
+        self.assertEqual(P.events_in([tag + "Shooting into a Group (Core p. 162): the shooter did not care whom it hit, so "
+                                      "no -20; +20 for a group of 4, and the shot was at Bandit 3."]), ["shot_melee"])
+        for line in ("Lambert fell 4 yards (Core p. 166), landed +1 SL: counted as 2 yards. Rolled 1d10 + 6: 7 + 6 = 13.",
+                     "Miri fell 12 feet (4 yards) (Core p. 166). Rolled 1d10 + 12: 3 + 12 = 15."):
+            self.assertEqual(P.events_in([tag + line]), ["fall"], line)
+        self.assertEqual(P.events_in([tag + "Bandit 2 attacked Miri (Sword): a miss. Round 2."]), [])
+
+    def test_code_blocks_on_top_raise_their_moments(self):
+        import do_lines as DL
+        import roll_desk as RD
+        import scribe as S
+        self.assertEqual(P.events_in([DL.fail_block([DL.fail_line({"text": "> Do: door Cellar, open", "result": "no door"})])]),
+                         ["failed_change"])
+        self.assertEqual(P.events_in([RD.on_line(["rolls"])]), ["roll_desk_on"])
+        self.assertEqual(P.events_in([RD.on_line(["rolls", "nudges", "watches"])]), ["roll_desk_on", "roll_desk_nudges"])
+        self.assertEqual(P.events_in([RD.on_line(["watches"])]), ["roll_desk_nudges"])
+        self.assertIn("guide/rolls/roll-brief.md", RD.on_line(["rolls"]))
+        self.assertIn("guide/rolls/nudges.md", RD.on_line(["nudges"]))
+        self.assertNotIn("roll-brief.md", RD.on_line(["nudges"]))
+        self.assertEqual(P.events_in([S.BLOCK_HEAD + "\nThe story so far: ..."]), ["scribe"])
+        self.assertEqual(P.events_in(["- " + RD.fact_line("Miri rolled Perception: 23 against 30, +1 SL, Success.",
+                                                          {"actor": "Miri Starling", "skill": "Perception", "roll": 23,
+                                                           "target": 30, "sl": 1, "success": True})]), ["unasked_roll"])
+
     def test_a_player_saying_the_words_is_not_read_here(self):
         """The bridge hands events_in only code-made text; a sentence inside an alert body is still matched only by
         its exact code form."""
         self.assertEqual(P.events_in(["I think my torch began to gutter"]), [])
         self.assertEqual(P.events_in(["when is payday tomorrow?"]), [])
+
+
+class TheUnaskedRoll(unittest.TestCase):
+    """The bridge's own word for an unasked roll (#108): the roll's fields, as panel.js offers.rollFields sends them."""
+
+    def test_no_test_open(self):
+        self.assertTrue(P.unasked_event({"src": "test", "offer": {"asked": False}}, "Miri rolled Perception: 23 against 30"))
+
+    def test_asked_at_its_difficulty(self):
+        f = {"src": "test", "offer": {"asked": True, "line": "> Test for Miri: Perception, Hard (-20), +10 lantern"}}
+        self.assertFalse(P.unasked_event(f, "Miri rolled Perception: 23 against 30, +1 SL, Success. (set at Hard -20, +10)"))
+        self.assertFalse(P.unasked_event(f, "Miri rolled Perception: 23 against 30, +1 SL, Success."))
+
+    def test_asked_but_set_at_another_difficulty(self):
+        f = {"src": "test", "offer": {"asked": True, "line": "> Test for Miri: Perception, Average (+20)"}}
+        self.assertTrue(P.unasked_event(f, "Miri rolled Perception: 23 against 30, +1 SL, Success. (set at Challenging +0)"))
+        self.assertTrue(P.unasked_event(f, "Miri rolled Perception: 23 against 30. (set at Very Hard -30)"))
+
+    def test_not_a_test(self):
+        self.assertFalse(P.unasked_event({"src": "world"}, "Miri rolled 1d10 for the road's luck: 7"))
+        self.assertFalse(P.unasked_event(None, ""))
+
+
+class TheWords(unittest.TestCase):
+    """Word triggers (#108): players' own lines only, {pc} another PC, once a conversation."""
+    PCS = ["Miri Starling", "Gundrik Gimlisnev", "Lambert Georgroch"]
+
+    def setUp(self):
+        self.tmp = tempfile.TemporaryDirectory()
+        self.kit = self.tmp.name
+        os.makedirs(os.path.join(self.kit, "guide", "rules"))
+        for name in ("pc-vs-pc", "leap-fall"):
+            with open(os.path.join(self.kit, "guide", "rules", name + ".md"), "w", encoding="utf-8") as f:
+                f.write(f"When: {name}.\n# {name}\n- text of {name}\n")
+        parts = [{"file": "guide/rules/pc-vs-pc.md", "when": "pc-vs-pc.", "event": [], "words": ["attack {pc}", "stab {pc}"]},
+                 {"file": "guide/rules/leap-fall.md", "when": "leap-fall.", "event": ["fall"], "words": ["jump", "climb down"]}]
+        with open(os.path.join(self.kit, "guide", "parts.json"), "w", encoding="utf-8") as f:
+            json.dump({"parts": parts}, f)
+        self.b = P.Bringer(self.kit)
+
+    def tearDown(self):
+        self.tmp.cleanup()
+
+    def bring(self, text):
+        return self.b.block([], said=P.said_by(text), pcs=self.PCS)
+
+    def test_said_by_reads_players_lines_only(self):
+        text = ("[These came in together, in this order. ...]\n[As Miri Starling, played by Sable] I jump the gap.\n"
+                "and land on the roof\n[As Gundrik Gimlisnev] Gundrik waits.")
+        self.assertEqual(P.said_by(text), [("Miri Starling", "I jump the gap.\nand land on the roof"),
+                                           ("Gundrik Gimlisnev", "Gundrik waits.")])
+        self.assertEqual(P.said_by("[XP approved by Dustin ...] jump"), [])
+        self.assertEqual(P.said_by("[Roll made in Foundry] Miri rolled Athletics: 23 against 45."), [])
+
+    def test_a_whisper_is_its_speakers(self):
+        import bridge
+        w = bridge.WHISPER_PROMPT.format(who="Sable", pc="Miri", text="I stab Lambert while he sleeps")
+        self.assertEqual(P.said_by(w), [("Miri", "I stab Lambert while he sleeps")])
+        self.assertEqual(self.bring(w)[1], [{"file": "guide/rules/pc-vs-pc.md", "by": "words"}])
+
+    def test_a_word_brings_its_part_once(self):
+        text, files = self.bring("[As Miri Starling, played by Sable] I jump across to the next roof.")
+        self.assertEqual(files, [{"file": "guide/rules/leap-fall.md", "by": "words"}])
+        self.assertIn("because a player's words touch on it: guide/rules/leap-fall.md", text)
+        self.assertEqual(self.bring("[As Miri Starling, played by Sable] I jump again.")[1], [])
+
+    def test_endings_and_case(self):
+        self.assertEqual(self.bring("[As Miri] Miri JUMPS down.")[1], [{"file": "guide/rules/leap-fall.md", "by": "words"}])
+        self.b.reset()
+        self.assertEqual(self.bring("[As Miri] I'm climbing down the rope.")[1], [{"file": "guide/rules/leap-fall.md", "by": "words"}])
+        self.b.reset()
+        self.assertEqual(self.bring("[As Miri] a jumpy horse"), ("", []))        # whole words only
+
+    def test_pc_is_another_pc_never_the_speaker(self):
+        self.assertEqual(self.bring("[As Miri Starling, played by Sable] I attack Lambert.")[1],
+                         [{"file": "guide/rules/pc-vs-pc.md", "by": "words"}])
+        self.b.reset()
+        self.assertEqual(self.bring("[As Lambert Georgroch, played by Riki] Lambert attacks Lambert's shadow? no: I attack the bandit."), ("", []))
+        self.b.reset()
+        self.assertEqual(self.bring("[As Gundrik Gimlisnev] Gundrik stabs Miri Starling in the back.")[1],
+                         [{"file": "guide/rules/pc-vs-pc.md", "by": "words"}])
+        self.b.reset()
+        self.assertEqual(self.bring("[As Gundrik] I attack the bandit."), ("", []))
+
+    def test_never_code_made_text_or_the_dm(self):
+        self.assertEqual(self.b.block(["- Miri jumped the fence (digest)."], said=P.said_by("[Table state ...] jump")), ("", []))
+        self.assertEqual(self.bring("You jump the gap and climb down."), ("", []))   # no speaker line: not a player's
+
+    def test_an_event_and_words_bring_it_once(self):
+        tag = "[Fight, from the DM Helper.] Miri fell 4 yards (Core p. 166). Rolled 1d10 + 12: 3 + 12 = 15."
+        text, files = self.b.block([tag], said=P.said_by("[As Miri] I jump."), pcs=self.PCS)
+        self.assertEqual(files, ["guide/rules/leap-fall.md"])
+
+    def test_the_real_lists(self):
+        parts = {p["file"]: p for p in P.load(KIT)}
+        pcs = self.PCS
+        for file, line in (("guide/rules/leap-fall.md", "[As Miri] I leap for the ledge."),
+                           ("guide/rules/pc-vs-pc.md", "[As Lambert Georgroch, played by Riki] I punch Gundrik."),
+                           ("guide/rules/assistance.md", "[As Gundrik] I'll give Miri a hand with the lock."),
+                           ("guide/rules/shooting-melee.md", "[As Miri] I shoot into the melee at the orc."),
+                           ("guide/lights/darkness.md", "[As Miri] It's pitch black down here.")):
+            self.assertTrue(P.words_match(parts[file], P.said_by(line), pcs), (file, line))
+        self.assertFalse(P.words_match(parts["guide/rules/pc-vs-pc.md"], P.said_by("[As Gundrik] I attack the orc."), pcs))
 
 
 class TheBringer(unittest.TestCase):

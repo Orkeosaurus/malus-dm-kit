@@ -25,6 +25,7 @@ import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { dmTurn } from "../gm-screen/dm-turn.mjs";
+import { guideWithParts } from "../guide-room/with-parts.mjs";
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 const KIT = path.resolve(HERE, "..", "..");
@@ -36,7 +37,7 @@ const read = (...p) => { try { return fs.readFileSync(path.join(...p), "utf8"); 
 const check = (what, ok, info = "") => (ok ? pass(what) : fail(what, info));
 
 // ---------- 1. the files ----------
-const guide = read(KIT, "CLAUDE.md").replace(/\r\n/g, "\n");
+const guide = guideWithParts(KIT);   // the moved rules where they were (guide room #108)
 const when = guide.slice(guide.indexOf("**When to roll"), guide.indexOf("**Sharing the spotlight"));
 const rule = (() => { const i = when.indexOf("**Assistance (Core p. 155"); return i < 0 ? "" : when.slice(i, when.indexOf("\n- ", i) < 0 ? undefined : when.indexOf("\n- ", i)); })();
 const flatRule = rule.replace(/\s+/g, " ");

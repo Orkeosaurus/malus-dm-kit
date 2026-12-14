@@ -494,8 +494,9 @@ def check_fight(c, st, guide=None, config=None, head=None, get=get_json):
     fc = FD.load_config(config)
     off = "Nothing to do before play: every fight stays with the DM tonight. Tell Claude."
     try:
-        with open(guide or os.path.join(DM_DIR, "CLAUDE.md"), encoding="utf-8") as f:
-            _, missing = FD.cut(f.read(), fc["sections"])
+        gp = guide or os.path.join(DM_DIR, "CLAUDE.md")
+        with open(gp, encoding="utf-8") as f:
+            _, missing = FD.cut(f.read(), fc["sections"], os.path.dirname(os.path.abspath(gp)))
     except OSError as e:
         return result("fight", name, "warn", f"The DM's guide could not be read ({e.__class__.__name__}).", "Tell Claude.")
     if missing:

@@ -47,6 +47,9 @@ SECTIONS = [
     "- **No debuffs.**", "- Open a fight by saying", "- Once blades are out",
     "- **An NPC that moves walks there**", "- **Dead NPCs", "**Status.**", "| `where", "| `cast",
     "| `reveal", "## NPCs: state and turns", "| `> Move:", "| `> NPC:",
+    # guide room #108: what moved out of the guide into look-up parts, taken whole
+    "## The round's end", "part:guide/rules/deathblow.md", "part:guide/rules/shooting-melee.md",
+    "part:guide/rules/leap-fall.md", "part:guide/rules/unasked-roll.md", "part:guide/tools/failed-change.md",
     # the GM guide reread (#87, 2026-12-03): the booklet's ways to take Advantage away, Swarms, no Weapon trait, Helpless
     "- **Taking Advantage away", "- **A rabble of ten or more", "- **No Weapon trait:**", "- **Helpless:**",
 ]
@@ -106,13 +109,41 @@ def _piece(lines, i):
     return range(i, end)
 
 
-def cut(guide, entries):
+KIT_DIR = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))   # the DM kit (Malus DM): the parts' home
+PART = "part:"   # an entry that takes a look-up part whole (guide room #108): "part:guide/rules/deathblow.md"
+
+
+def _parts(entries, kit_dir):
+    """(the parts' texts for the entries that name one, the ones not read), in the entries' order, each once."""
+    out, missing, seen = [], [], set()
+    for entry in entries:
+        e = entry.strip()
+        if not e.startswith(PART) or e in seen:
+            continue
+        seen.add(e)
+        rel = e[len(PART):].strip()
+        try:
+            kit_dir = kit_dir or KIT_DIR
+            if ".." in rel.replace("\\", "/").split("/"):
+                raise OSError(rel)
+            with open(os.path.join(kit_dir, *rel.replace("\\", "/").split("/")), encoding="utf-8-sig") as f:
+                out.append(f.read().strip())
+        except OSError:
+            missing.append(entry)
+    return out, missing
+
+
+def cut(guide, entries, kit_dir=None):
     """(the fight guide, the entries the guide no longer has). Each entry is the start of a line; its piece goes
-    under the heading it came from, in the guide's order, each line once."""
+    under the heading it came from, in the guide's order, each line once. An entry "part:<file>" takes that look-up
+    part (kit_dir/<file>, the guide's folder) whole, after the guide's pieces, under its own first line (#108)."""
     lines = (guide or "").splitlines()
     take, missing = set(), []
+    parts, missing_parts = _parts(entries, kit_dir)
     for entry in entries:
         want = entry.strip()
+        if want.startswith(PART):
+            continue
         i = next((n for n, l in enumerate(lines) if l.strip().startswith(want)), None)
         if i is None:
             missing.append(entry)
@@ -133,7 +164,11 @@ def cut(guide, entries):
         if out and line.startswith(("**", "- ")) and out[-1].strip() and n - 1 not in take:
             out.append("")                              # a piece from further down starts a paragraph of its own
         out.append(line)
-    return "\n".join(out).strip() + "\n", missing
+    if parts:
+        out += ["", "## Look-up parts (the guide's own text, moved out of it)"]
+        for text in parts:
+            out += ["", text]
+    return "\n".join(out).strip() + "\n", missing + missing_parts
 
 
 def build(folder, guide_path, head_path, entries, dm_dir, settings_src=None):
@@ -143,7 +178,7 @@ def build(folder, guide_path, head_path, entries, dm_dir, settings_src=None):
         guide = f.read()
     with open(head_path, encoding="utf-8") as f:
         head = f.read().replace("{dm_dir}", dm_dir)
-    text, missing = cut(guide, entries)
+    text, missing = cut(guide, entries, os.path.dirname(os.path.abspath(guide_path)))
     body = head.rstrip() + "\n\n" + text
     os.makedirs(os.path.join(folder, ".claude"), exist_ok=True)
     path = os.path.join(folder, "CLAUDE.md")

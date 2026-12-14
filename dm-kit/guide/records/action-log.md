@@ -10,7 +10,7 @@ combat rounds and turns, scene switches, journals shown to players, sounds, logi
 Your own Foundry tool calls show up there too, under the GM login they ran through.
 - Use it for looking back, not for keeping up: to check what really happened earlier (who
   rolled what, the exact order of events) instead of guessing, and when writing the
-  after-session update to `campaign-log.md`. The scribe's notes (see "DM Helper: the scribe")
+  after-session update to `campaign-log.md`. The scribe's notes (`guide/helper/scribe.md`)
   are the quick way to look back; the action log is the exact one. For what is happening now you have the table
   digest and `status` (see "DM Helper: eyes on the table").
 - It is big: read the tail of the newest file, or Grep it (e.g. for "TEST" or a name), never

@@ -51,9 +51,15 @@ _Avoid_: chat log, history
 
 **Look-up**:
 A part of the DM's guide kept out of the guide itself and read only when its moment comes:
-brought onto the DM's prompt by code when an event raises it, or opened by the DM from the guide's
-"Look-ups" table.
+brought onto the DM's prompt by code when an event raises it, on the answer to the DM's own tool call, by a
+word trigger, or opened by the DM from the guide's "Look-ups" table.
 _Avoid_: lazy load, appendix
+
+**Word trigger**:
+A part's short list of words (`"words"` in `parts.json`) that brings it when a player's own line or whisper
+matches one, for a moment only a player's words announce (a jump, one PC attacking another). Never read on the DM's
+reply or on code-made text. `{pc}` in a phrase stands for another PC's name.
+_Avoid_: keyword, intent detection
 
 **Part**:
 One look-up file, `dm-kit/guide/<subject>/<part>.md`, 3 KB at most, starting with a "When:" line

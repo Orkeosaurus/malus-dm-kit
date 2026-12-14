@@ -55,7 +55,8 @@ SECTIONS = ["## RULE ZERO", "## Your voice", "- **Strangers by what the eye can 
             "**When to roll", "**Fortune, Resolve and Resilience", "## Private whispers", "## Narrator voice",
             "- **Quiet scenes get a push.**", "**Alerts.**",
             # the GM guide reread (#87, 2026-12-03): the lines of "The GM guide in brief" a telling can use
-            "- **The easy way is unclean.**", "- **Give with one hand", "- **A win gets its moment.**", "- **Doomings.**"]
+            "- **The easy way is unclean.**", "- **Give with one hand", "- **A win gets its moment.**", "- **Doomings.**",
+            "part:guide/rules/assistance.md"]   # guide room #108: Assistance moved out of "When to roll" into its part
 DEFAULTS = {"wait_seconds": 90, "tell_timeout_seconds": 12, "per_hour": 120}
 LIMITS = {"wait_seconds": (0, 600), "tell_timeout_seconds": (1, 60), "per_hour": (0, 1000)}
 SWAP_TELLINGS = 12          # a fresh process takes over after this many tellings ...
@@ -103,7 +104,7 @@ def switch(c, mode, what="rolls"):
     return ((c or {}).get(what) or {}).get(mode, "sonnet")
 
 
-ON_LINE = '[Roll desk: on. Leave a roll brief with each test (guide: "The roll brief").]'
+ON_LINE = "[Roll desk: on. Leave a roll brief with each test (look-up: guide/rolls/roll-brief.md, brought with this line).]"
 JOB_WORDS = {"rolls": ("rolls", "a roll brief with each test"),
              "nudges": ("quiet nudges", "an [if quiet] list when you set a scene"),
              "watches": ("watches", "mine: true on a watch that is yours to tell")}
@@ -118,7 +119,9 @@ def on_line(jobs):
         return ON_LINE
     what = and_list([JOB_WORDS[j][0] for j in jobs])
     leave = and_list([JOB_WORDS[j][1] for j in jobs])
-    return f'[Roll desk: on for {what}. Leave {leave} (guide: "The roll brief").]'
+    parts = and_list((["guide/rolls/roll-brief.md"] if "rolls" in jobs else [])
+                     + (["guide/rolls/nudges.md"] if set(jobs) & {"nudges", "watches"} else []))
+    return f"[Roll desk: on for {what}. Leave {leave} (look-up: {parts}, brought with this line).]"
 
 
 # ---------- the system text ----------
@@ -131,7 +134,7 @@ def system_text(guide_path=GUIDE, head_path=HEAD, sections=SECTIONS, jobs=(NUDGE
     for path in (head_path,) + tuple(jobs or ()):
         with open(path, encoding="utf-8") as f:
             heads.append(f.read().strip())
-    cut, missing = FD.cut(guide, sections)
+    cut, missing = FD.cut(guide, sections, os.path.dirname(os.path.abspath(guide_path)))
     return "\n\n".join(heads) + "\n\n" + cut, missing
 
 

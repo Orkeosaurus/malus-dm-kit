@@ -168,3 +168,71 @@ class UsageLine(Base):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class GuideRoom(Base):
+    """Guide room #108: the moved rules arrive with the code-made line that announces them, or a player's words."""
+
+    def test_a_players_jump_brings_leaping_and_falling(self):
+        p = self.prompt("[As Miri Starling, played by Sable] I jump the gap to the next roof.")
+        self.assertIn("because a player's words touch on it: guide/rules/leap-fall.md", p)
+        self.assertIn("A leap of up to the leaper's Movement in feet needs no", p)
+        self.assertEqual(self.dm.turn_parts, [{"file": "guide/rules/leap-fall.md", "by": "words"}])
+        self.assertNotIn("guide/rules/leap-fall.md", self.prompt("[As Miri] I jump again."), "once a conversation")
+
+    def test_one_pc_attacking_another_brings_pc_against_pc(self):
+        bridge.HAND_STATE["tutorial"] = {"t": time.time(), "users": [{"name": "Sable", "pc": "Miri Starling"},
+                                                                     {"name": "Riki", "pc": "Lambert Georgroch"}]}
+        try:
+            p = self.prompt("[As Miri Starling, played by Sable] I stab Lambert.")
+            self.assertIn("guide/rules/pc-vs-pc.md", p)
+            self.assertNotIn("guide/rules/pc-vs-pc.md", self.prompt("[As Lambert Georgroch] I stab Lambert's attacker? No."),
+                             "once brought")
+        finally:
+            bridge.HAND_STATE.pop("tutorial", None)
+
+    def test_words_in_code_made_text_bring_nothing(self):
+        self.assertNotIn("Look-up, brought by code", self.prompt("[As Miri] I look around.", digest="- Miri jumped the fence."))
+
+    def test_a_failed_change_brings_its_part(self):
+        self.dm._do_take = lambda: ([], [{"text": "> Do: door Cellar, open", "result": "no door by that name"}])
+        p = self.prompt()
+        self.assertIn("[DM Helper: a change you asked for did not happen.", p)
+        self.assertIn("Look-up, brought by code for this moment: guide/tools/failed-change.md", p)
+        self.assertIn("no read, no second try", p)
+
+    def test_the_roll_desk_line_brings_the_roll_brief(self):
+        import roll_desk as RD
+        self.dm._roll_tell_dm = lambda: RD.on_line(["rolls", "nudges"])
+        p = self.prompt()
+        self.assertIn("[Roll desk: on for rolls and quiet nudges.", p)
+        self.assertIn("guide/rolls/roll-brief.md", p)
+        self.assertIn("[roll brief]", p)
+        self.assertIn("guide/rolls/nudges.md", p)
+
+    def test_no_roll_desk_no_roll_brief(self):
+        self.dm._roll_tell_dm = lambda: ""
+        self.assertNotIn("[roll brief]", self.prompt())
+
+    def test_an_unasked_roll_brings_its_part(self):
+        self.dm.say("[Roll made in Foundry] Miri rolled Perception: 23 against 30, +1 SL, Success.", "roll",
+                    roll={"src": "test", "actor": "Miri Starling", "skill": "Perception", "offer": {"asked": False}})
+        self.assertIn("unasked_roll", self.dm.page_events)
+        p = self.prompt()
+        self.assertIn("guide/rules/unasked-roll.md", p)
+        self.assertEqual(self.dm.page_events, set())
+        self.dm.say("[Roll made in Foundry] Miri rolled Perception: 23 against 30, +1 SL, Success.", "roll",
+                    roll={"src": "test", "actor": "Miri Starling", "offer": {"asked": True, "line": "> Test for Miri: Perception, Challenging"}})
+        self.assertEqual(self.dm.page_events, set())
+
+    def test_the_scribes_block_brings_its_part(self):
+        self.dm.state["session_id"] = None
+        self.dm.scribed = lambda: True
+        self.dm._scribe_notes = lambda: "[Scribe's notes, from the DM Helper's scribe. A memory aid.]\nThe story so far: ..."
+        p = self.prompt()
+        self.assertIn("guide/helper/scribe.md", p)
+        self.assertIn("Never read the notes out", p)
+
+    def test_the_switch_turns_it_off(self):
+        self.cfg["guide_parts"] = False
+        self.assertNotIn("Look-up", self.prompt("[As Miri] I jump the gap."))

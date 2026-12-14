@@ -1,5 +1,5 @@
 {
- "note": "Every look-up the DM has (guide look-ups #89, brief project-files/briefs/guide-lookups.md): the guide's parts (dm-kit/guide/<subject>/<part>.md, 3 KB at most, first line 'When: ...') and the procedures, whole. file: from the Malus DM folder. when: the moment (the guide's Look-ups table names each file). event: the moments code brings it on the DM's prompt (panel/pages.py: session_start, travel_drop, light_low, light_out, payday, world_news, fear), once a conversation. tool: the DM Helper and Scene Maker actions whose answer carries it, \"<macro>/<action>[/<op>]\" (Build 2), only when the DM made that call itself. test_pages.py keeps this file, the files and the guide's table in step.",
+ "note": "Every look-up the DM has (guide look-ups #89, brief project-files/briefs/guide-lookups.md): the guide's parts (dm-kit/guide/<subject>/<part>.md, 3 KB at most, first line 'When: ...') and the procedures, whole. file: from the Malus DM folder. when: the moment (the guide's Look-ups table names each file). event: the moments code brings it on the DM's prompt (panel/pages.py: session_start, travel_drop, light_low, light_out, payday, world_news, fear; guide room #108: deathblow, shot_melee, fall, unasked_roll, failed_change, roll_desk_on, roll_desk_nudges, scribe), once a conversation. tool: the DM Helper and Scene Maker actions whose answer carries it, \"<macro>/<action>[/<op>]\" (Build 2), only when the DM made that call itself. test_pages.py keeps this file, the files and the guide's table in step. words (guide room #108, brief project-files/briefs/guide-room.md): plain words or short phrases matched whole-word, an ending allowed, on players' own lines and whispers only; {pc} is another PC's name; ten at most; once a conversation.",
  "parts": [
   {
    "file": "guide/session/closing.md",
@@ -414,7 +414,7 @@
   },
   {
    "file": "guide/corruption/exposure.md",
-   "when": "something corrupting touches a PC and you set the Corruption test and its points.",
+   "when": "something corrupting touches a PC and you set the Corruption test and its points; Dark Whispers; a PC near a Corruption or mutation limit; dangerous knowledge or power on offer.",
    "event": [],
    "tool": []
   },
@@ -493,6 +493,143 @@
    "when": "a creature that causes Fear or Terror is about to be met, a `Fear and Terror` line comes in (code brings this), or someone is Broken.",
    "event": [
     "fear"
+   ],
+   "tool": []
+  },
+  {
+   "file": "guide/rules/deathblow.md",
+   "when": "a fight line says \"Deathblow (Core p. 160 ...)\" (code brings this).",
+   "event": [
+    "deathblow"
+   ],
+   "tool": []
+  },
+  {
+   "file": "guide/rules/shooting-melee.md",
+   "when": "a shot at someone in a melee, a stray shot, or a shooter who does not care whom it hits (code brings this with the fight line, or when a player's words shoot into a fight).",
+   "event": [
+    "shot_melee"
+   ],
+   "tool": [],
+   "words": [
+    "shoot",
+    "shot at",
+    "fire at",
+    "fire into",
+    "loose at",
+    "loose into",
+    "into the melee",
+    "into the fray",
+    "into the fight"
+   ]
+  },
+  {
+   "file": "guide/rules/leap-fall.md",
+   "when": "a PC or NPC leaps, jumps down or falls (code brings this when a player's words speak of it, and with a fall's line).",
+   "event": [
+    "fall"
+   ],
+   "tool": [],
+   "words": [
+    "jump",
+    "leap",
+    "leapt",
+    "climb down",
+    "drop down",
+    "fall",
+    "fell",
+    "vault",
+    "slide down",
+    "lower myself"
+   ]
+  },
+  {
+   "file": "guide/rules/unasked-roll.md",
+   "when": "a roll result comes with no test of yours open, or set at another difficulty than your line (code brings this).",
+   "event": [
+    "unasked_roll"
+   ],
+   "tool": []
+  },
+  {
+   "file": "guide/rules/pc-vs-pc.md",
+   "when": "a player's PC attacks, grapples, shoots, casts at or uses force on another PC (code brings this when a player's words say so).",
+   "event": [],
+   "tool": [],
+   "words": [
+    "attack {pc}",
+    "hit {pc}",
+    "stab {pc}",
+    "shoot {pc}",
+    "punch {pc}",
+    "kill {pc}",
+    "strike {pc}",
+    "grab {pc}",
+    "tackle {pc}",
+    "cast at {pc}"
+   ]
+  },
+  {
+   "file": "guide/rules/assistance.md",
+   "when": "a player offers their PC's help with another's test, or the party works at one task together (code brings this when a player's words offer help).",
+   "event": [],
+   "tool": [],
+   "words": [
+    "help",
+    "assist",
+    "a hand",
+    "a leg up",
+    "boost",
+    "aid"
+   ]
+  },
+  {
+   "file": "guide/lights/darkness.md",
+   "when": "a fight, a test or a look in the dark or at night, Night Vision (code brings this when a light goes out, and when a player's words speak of the dark).",
+   "event": [
+    "light_out"
+   ],
+   "tool": [],
+   "words": [
+    "dark",
+    "darkness",
+    "night",
+    "pitch black",
+    "moonless",
+    "night vision",
+    "can't see",
+    "blind"
+   ]
+  },
+  {
+   "file": "guide/tools/failed-change.md",
+   "when": "a `[DM Helper: a change you asked for did not happen. ...]` block comes in, or `[Do lines are switched off tonight ...]` (code brings this).",
+   "event": [
+    "failed_change"
+   ],
+   "tool": []
+  },
+  {
+   "file": "guide/rolls/roll-brief.md",
+   "when": "a prompt carries `[Roll desk: on ...]` naming rolls (code brings this with that line): a roll brief with each test.",
+   "event": [
+    "roll_desk_on"
+   ],
+   "tool": []
+  },
+  {
+   "file": "guide/rolls/nudges.md",
+   "when": "a prompt carries `[Roll desk: on ...]` naming quiet nudges or watches (code brings this with that line).",
+   "event": [
+    "roll_desk_nudges"
+   ],
+   "tool": []
+  },
+  {
+   "file": "guide/helper/scribe.md",
+   "when": "a prompt starts with `[Scribe's notes, from the DM Helper's scribe. ...]` (code brings this with it).",
+   "event": [
+    "scribe"
    ],
    "tool": []
   }

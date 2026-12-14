@@ -1,0 +1,85 @@
+"""Nothing lost (guide room #108, Build 1, brief project-files/briefs/guide-room.md, checks 1 and 4).
+
+    python3 dm-kit/build-test/guide-room/nothing_lost.py [<git ref of the guide before>]
+
+1. The guide: every sentence of the guide before the build (its date stamps cut the same way, stamps.strip) is in
+   the new guide or a part (guide look-ups #89's nothing_lost.destinations). A sentence found nowhere is listed;
+   reworded.json names those changed on purpose (a stub, a merge) and where their meaning now lives.
+2. The desks: the fight desk's, the roll desk's and the practice judge's whole text before (the old guide, stamps
+   cut, the old config) and after (the new guide, the new config with its "part:" entries) hold the same sentences:
+   every sentence before is there after, except those reworded.json names. Order may change.
+Exit 0 when nothing is missing, else 1. Pure: reads files and git, writes nothing.
+"""
+import json
+import os
+import subprocess
+import sys
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+KIT = os.path.dirname(os.path.dirname(HERE))
+REPO = os.path.dirname(KIT)
+import importlib.util  # noqa: E402
+
+sys.path.insert(0, os.path.join(KIT, "panel"))
+sys.path.insert(0, HERE)
+_spec = importlib.util.spec_from_file_location("lookups_nothing_lost", os.path.join(KIT, "build-test", "guide-lookups",
+                                                                               "nothing_lost.py"))
+NL = importlib.util.module_from_spec(_spec)   # #89's sentences, norm, destinations, check
+_spec.loader.exec_module(NL)
+import stamps  # noqa: E402
+import fight_desk as FD  # noqa: E402
+
+BEFORE = "10e5c6d"           # main before the build (the brief's commit)
+DESKS = {"fight desk": "dm-kit/panel/fight-config.json", "roll desk": "dm-kit/panel/roll-config.json",
+         "practice judge": "dm-kit/practice/rubric.json"}
+
+
+def git_show(ref, path):
+    return subprocess.run(["git", "-C", REPO, "show", f"{ref}:{path}"], capture_output=True, text=True,
+                          encoding="utf-8", check=True).stdout
+
+
+def entries(cfg):
+    return cfg.get("sections") or cfg.get("entries") or []
+
+
+def desk_check(ref, reworded):
+    out = {}
+    old_guide = stamps.strip(git_show(ref, "dm-kit/CLAUDE.md"))[0]
+    with open(os.path.join(KIT, "CLAUDE.md"), encoding="utf-8") as f:
+        new_guide = f.read()
+    for name, path in DESKS.items():
+        old_text, _ = FD.cut(old_guide, entries(json.loads(git_show(ref, path))))
+        with open(os.path.join(REPO, *path.split("/")), encoding="utf-8") as f:
+            new_text, missing = FD.cut(new_guide, entries(json.loads(f.read())), KIT)
+        have = NL.norm(new_text)
+        lost = [s for s in dict.fromkeys(NL.sentences(old_text)) if s not in have and s not in reworded]
+        out[name] = (lost, missing, len(old_text), len(new_text))
+    return out
+
+
+def main(argv):
+    ref = argv[1] if len(argv) > 1 else BEFORE
+    old = stamps.strip(git_show(ref, "dm-kit/CLAUDE.md"))[0]
+    rw_path = os.path.join(HERE, "reworded.json")
+    reworded = json.loads(NL.read(rw_path)) if os.path.isfile(rw_path) else {}
+    missing, doubled = NL.check(old, NL.destinations(), reworded)
+    bad = bool(missing)
+    for s in missing:
+        print("MISSING  " + s[:220])
+    for s, where in doubled:
+        print(f"DOUBLED  ({', '.join(where)})  {s[:160]}")
+    print(f"guide: {len(NL.sentences(old))} sentences before; {len(missing)} missing, {len(doubled)} said twice; "
+          f"{len(reworded)} reworded on purpose (reworded.json)")
+    for name, (lost, gone, a, b) in desk_check(ref, reworded).items():
+        for s in lost:
+            print(f"DESK LOST ({name})  {s[:200]}")
+        for e in gone:
+            print(f"DESK ENTRY NOT FOUND ({name})  {e}")
+        print(f"{name}: {a} -> {b} characters; {len(lost)} sentences lost, {len(gone)} entries not found")
+        bad = bad or bool(lost or gone)
+    return 1 if bad else 0
+
+
+if __name__ == "__main__":
+    sys.exit(main(sys.argv))

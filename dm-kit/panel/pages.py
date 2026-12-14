@@ -14,7 +14,18 @@ what matters on every turn; how-to needed only now and then lives in parts, dm-k
    - world_news: the world timeline's news, coming, today and anniversary lines (world-engine.js);
    - fear: Psychology's lines (#91; psych-engine.js startLine and combatPart, psych.js dmText): a fight's start, a
      "> Do: fear" line's answer, a result. The bridge also hands in a code-made "roll" prompt for it.
-   Only code-made text is read (the digest and the alerts), never a player's line: no matching on words.
+   - deathblow, shot_melee, fall: fight.js's lines for a Deathblow, a shot into a melee or a group, a fall (#108);
+   - unasked_roll: roll_desk's digest fact for a roll nobody asked for, or the bridge's own word for a roll whose
+     fields say no test was open or it came set at another difficulty than the line (unasked_event, #108);
+   - failed_change: do_lines.py's FAIL_HEAD block (#108);
+   - roll_desk_on, roll_desk_nudges: roll_desk.on_line, only while the desk is on (#108);
+   - scribe: scribe.py's BLOCK_HEAD, only while the scribe is on (#108).
+   Only code-made text is read for events (the digest, the alerts, the blocks code puts on top), never a player's line.
+4. Tied to words (guide room #108, brief project-files/briefs/guide-room.md). For a moment only a player's words
+   announce (a jump, one PC attacking another, help offered), parts.json's "words" on a part: plain words or short
+   phrases, matched whole-word and without case on what a player said only (said_by: the "[As <PC>...]" lines and a
+   private whisper's text), never on the DM's reply or code-made text. Each word may take an ending (s, es, ed, d,
+   ing). "{pc}" stands for another PC's name or first name, never the speaker's own. Once a conversation, as events.
 2. Tied to a tool (Build 2). Where the DM calls the DM Helper or the Scene Maker anyway, the answer carries the
    part for that action (parts.json "tool": "DM Helper/hire", "Scene Maker/cast", "DM Helper/world/history" for
    one op only). The macro's loader asks the bridge (GET /part, lookups.js in malus-narrator); the bridge answers
@@ -33,9 +44,13 @@ import re
 import threading
 
 MAX_PART_BYTES = 3072        # the brief's 3 KB: the cap test fails a bigger part; this is only the safety cut
-EVENTS = ("session_start", "travel_drop", "light_low", "light_out", "payday", "world_news", "fear")
+EVENTS = ("session_start", "travel_drop", "light_low", "light_out", "payday", "world_news", "fear",
+          "deathblow", "shot_melee", "fall", "unasked_roll", "failed_change", "roll_desk_on", "roll_desk_nudges", "scribe")
+MAX_WORDS = 10               # the brief: a part's words list has ten entries or fewer
 HEADER = ("[Look-up, brought by code for this moment: {file}. Nobody typed this; it is yours alone. "
           "It is the guide's own text: follow it for what has just happened.]")
+WORDS_HEADER = ("[Look-up, brought by code because a player's words touch on it: {file}. Nobody typed this; it is yours "
+                "alone. It is the guide's own text: use it only if it fits what the player is doing.]")
 TOOL_HEADER = ("[Look-up, brought by code with this answer to your {key} call: {file}. Once a conversation; the "
                "players never see it. It is the guide's own text: follow it for what comes next.]")
 
@@ -48,7 +63,24 @@ TRIGGERS = {
     "world_news": re.compile(r"^(?:- )?(?:World news \(|World, coming in |World, today, here \(|On this day in \d)", re.M),
     "fear": re.compile(r"Fear and Terror, (?:started by code:|from the DM Helper:)|\b(?:Fear|Terror) \d+, [^:\n]+: [^\n]*"
                        r"(?:tests? Cool|not tested \(|nobody to test)"),
+    # fight.js deathblowNote, strayText, groupText, fallText (#108)
+    "deathblow": re.compile(r"Deathblow \(Core p\. 160, on at this table\)"),
+    "shot_melee": re.compile(r"Shooting into (?:Melee \(Core p\. 162, on at this table\)|a Group \(Core p\. 162\))"),
+    "fall": re.compile(r"\bfell \d+ (?:yards?|feet)[^\n]{0,20}\(Core p\. 166\)"),
+    # roll_desk.unasked_fact (the desk on), the bridge's own UNASKED line otherwise (#108)
+    "unasked_roll": re.compile(r" rolled [^\n]+ unasked[:.]|\(unasked\)$", re.M),
+    # do_lines.FAIL_HEAD (#108)
+    "failed_change": re.compile(r"\[DM Helper: (?:a change|\d+ changes) you asked for did not happen\."),
+    # roll_desk.on_line: rolls alone ("on.") or a list that names rolls; nudges or watches (#108)
+    "roll_desk_on": re.compile(r"\[Roll desk: on(?:\.| for rolls\b)"),
+    "roll_desk_nudges": re.compile(r"\[Roll desk: on for [a-z ,]*\b(?:quiet nudges|watches)\b"),
+    # scribe.BLOCK_HEAD (#108)
+    "scribe": re.compile(r"\[Scribe's notes, from the DM Helper's scribe\."),
 }
+DIFFICULTY = re.compile(r"\b(Very Easy|Easy|Average|Challenging|Difficult|Very Hard|Hard)\b", re.I)
+SET_AT = re.compile(r"\(set at ([A-Za-z ]+?)(?: [+-]\d+|,|\))")
+SPEAKER = re.compile(r"^\[As ([^,\]]+)[^\]]*\]\s?(.*)$")
+WHISPER = re.compile(r"^\[Private whisper from .*?Only you and (.+?)'s player can see it;.*?\]\n(.*)\Z", re.S)
 
 
 def load(kit_dir):
@@ -65,6 +97,71 @@ def events_in(texts):
     """The events these code-made texts raise, in EVENTS order (no repeats)."""
     joined = "\n".join(t for t in texts if t)
     return [e for e in EVENTS if e in TRIGGERS and TRIGGERS[e].search(joined)]
+
+
+def unasked_event(fields, text=""):
+    """True when a roll's fields (panel.js offers.rollFields: src "test", offer {asked, line}) say no test of the DM's
+    was open for it, or it came "(set at ...)" another difficulty than the DM's line gave."""
+    if not isinstance(fields, dict) or fields.get("src") != "test":
+        return False
+    offer = fields.get("offer") if isinstance(fields.get("offer"), dict) else {}
+    if not offer.get("asked"):
+        return True
+    m, want = SET_AT.search(str(text or "")), DIFFICULTY.search(str(offer.get("line") or ""))
+    return bool(m and want) and m.group(1).strip().lower() != want.group(1).lower()
+
+
+def said_by(text):
+    """What players said in a prompt's text: [(the speaker's PC or "", their words)]. Only the "[As <PC>...]" lines
+    (with the lines that follow up to the next bracketed line) and a private whisper's own text; nothing code wrote."""
+    out = []
+    t = str(text or "")
+    m = WHISPER.match(t.lstrip())
+    if m:
+        return [(m.group(1).strip(), m.group(2))]
+    cur = None
+    for line in t.splitlines():
+        sp = SPEAKER.match(line)
+        if sp:
+            cur = [sp.group(1).strip(), sp.group(2)]
+            out.append(cur)
+        elif cur is not None and line.strip() and not line.lstrip().startswith("["):
+            cur[1] += "\n" + line
+        else:
+            cur = None
+    return [(a, b) for a, b in out]
+
+
+def _names(pc):
+    pc = re.sub(r"\s*\(Tutorial\)\s*$", "", str(pc or ""), flags=re.I).strip()
+    return {n.lower() for n in (pc, pc.split()[0] if pc.split() else "") if n}
+
+
+def _phrase_re(phrase, others):
+    """A words entry as a pattern: each word whole, an ending allowed; {pc} as any of the other PCs' names."""
+    bits = []
+    for w in str(phrase).split():
+        if w == "{pc}":
+            if not others:
+                return None
+            bits.append("(?:" + "|".join(re.escape(n) for n in sorted(others, key=len, reverse=True)) + ")")
+        else:
+            bits.append(re.escape(w) + "(?:s|es|ed|d|ing)?")
+    return re.compile(r"(?<![\w'])" + r"\s+".join(bits) + r"(?![\w'])", re.I)
+
+
+def words_match(part, said, pcs=()):
+    """True when one of a part's words is in what a player said. said: said_by's pairs; pcs: the PCs' names."""
+    every = set()
+    for p in pcs or ():
+        every |= _names(p)
+    for speaker, words in said or ():
+        others = every - _names(speaker)
+        for phrase in (part.get("words") or [])[:MAX_WORDS]:
+            r = _phrase_re(phrase, others)
+            if r is not None and r.search(words or ""):
+                return True
+    return False
 
 
 def tool_key(macro, action, op=""):
@@ -170,34 +267,45 @@ class Bringer:
                 out.append(TOOL_HEADER.format(file=p["file"], key=hit) + "\n" + text.strip())
             return "\n\n".join(out), files
 
-    def block(self, texts, first=False, session_start=False):
+    def block(self, texts, first=False, session_start=False, events=(), said=(), pcs=()):
         """(the block for this prompt, the files brought). texts: the code-made texts this prompt carries (the
-        digest, the alerts). first: a conversation's first prompt (the memory starts over). session_start: a
-        session's first prompt."""
+        digest, the alerts, the blocks code puts on top). first: a conversation's first prompt (the memory starts
+        over). session_start: a session's first prompt. events: ones the bridge knows itself (unasked_roll).
+        said: what players said (said_by's pairs), for the words; pcs: the PCs' names, for "{pc}". A part brought by
+        words is named {"file", "by": "words"} in the files; one brought by an event by its file alone."""
         if first:
             self.reset()
         with self.lock:
-            return self._block(texts, session_start)
+            return self._block(texts, session_start, events, said, pcs)
 
-    def _block(self, texts, session_start):
+    def _block(self, texts, session_start, extra=(), said=(), pcs=()):
         events = (["session_start"] if session_start else []) + [e for e in events_in(texts) if e != "session_start"]
-        if not events:
-            return "", []
+        events += [e for e in EVENTS if e in (extra or ()) and e not in events]
         parts = load(self.kit_dir)
-        out, files = [], []
+        out, files, done = [], [], set()
+
+        def bring(p, header, by=None):
+            if p["file"] in done:
+                return
+            text = self._read(p["file"])
+            if text is None:
+                return
+            sha = hashlib.sha1(text.encode("utf-8")).hexdigest()
+            if self.brought.get(p["file"]) == sha:
+                return
+            self.brought[p["file"]] = sha
+            done.add(p["file"])
+            files.append({"file": p["file"], "by": by} if by else p["file"])
+            out.append(header.format(file=p["file"]) + "\n" + text.strip())
+
         for ev in events:
             for p in parts:
-                if ev not in (p.get("event") or []) or p["file"] in files:
-                    continue
-                text = self._read(p["file"])
-                if text is None:
-                    continue
-                sha = hashlib.sha1(text.encode("utf-8")).hexdigest()
-                if self.brought.get(p["file"]) == sha:
-                    continue
-                self.brought[p["file"]] = sha
-                files.append(p["file"])
-                out.append(HEADER.format(file=p["file"]) + "\n" + text.strip())
+                if ev in (p.get("event") or []):
+                    bring(p, HEADER)
+        if said:
+            for p in parts:
+                if p.get("words") and words_match(p, said, pcs):
+                    bring(p, WORDS_HEADER, "words")
         return "\n\n".join(out), files
 
     def _read(self, rel):

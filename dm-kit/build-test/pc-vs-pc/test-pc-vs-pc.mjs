@@ -16,6 +16,7 @@ import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { dmTurn } from "../gm-screen/dm-turn.mjs";
+import { guideWithParts } from "../guide-room/with-parts.mjs";
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 const KIT = path.resolve(HERE, "..", "..");
@@ -29,9 +30,9 @@ const check = (what, ok, info = "") => (ok ? pass(what) : fail(what, info));
 // ---------- 1. the files ----------
 // The clerk's folder sits beside the kit: "rules-clerk" in the repo, "Malus Rules" on the PC (node follows the link).
 const CLERK = read(KIT, "..", "rules-clerk", "table-rules.md") || read(KIT, "..", "Malus Rules", "table-rules.md");
-const guide = read(KIT, "CLAUDE.md");
+const guide = guideWithParts(KIT);   // the moved rules where they were (guide room #108)
 const zero = read(KIT, "session-zero.md");
-check("DM instructions carry the rule", /\*\*PC against PC \(Dustin, 2026-11-20: allowed by default\)\*\*/.test(guide),
+check("DM instructions carry the rule", /\*\*PC against PC \(Dustin(?:, 2026-11-20)?: allowed by default\)\*\*/.test(guide),
   "no \"PC against PC\" heading in CLAUDE.md");
 check("DM instructions: the old gate is gone", !/only if the Table agreement allows it/.test(guide),
   "CLAUDE.md still says \"only if the Table agreement allows it\"");
