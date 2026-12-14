@@ -168,6 +168,10 @@ test("the answer: a damaging cast, a failed cast with its miscast, a channel, a 
     outcome: "refused", tables: [{ label: "Wrath of the Gods", roll: 52, modifier: 10, name: "Fickle", text: "x" }], sin: 1 });
   assert.match(pr, /The prayer is refused: nothing happens\. Wrath of the Gods, rolled in the open: rolled 52 \+10: Fickle\. x/);
   assert.match(pr, /Sin is 1 now\./);
+  const base = { kind: "cast", caster: "M", spell: "Burning Touch", test: { roll: 1, target: 50, sl: 4 }, cn: 2, outcome: "cast" };
+  assert.match(E.answerLine({ ...base, targets: [{ name: "Miri", touch: { waiting: true, pc: true } }] }), /Miri: the touch waits on their defence \(their player picks and rolls it\)/);
+  assert.match(E.answerLine({ ...base, targets: [{ name: "Otto", touch: { waiting: true, pc: false } }] }), /Otto: the touch waits on their defence \(still being settled\)/);
+  assert.deepEqual(E.targetsIn("Gundrik and Otto, the Bandit"), ["Gundrik", "Otto", "Bandit"]);
 });
 
 test("the answer: unscripted, no target, effects resisted, owed, touch missed, crits, round", () => {

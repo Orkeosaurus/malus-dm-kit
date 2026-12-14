@@ -206,7 +206,7 @@ test("mutate and fall (#82): the card and the handover are fallen.js's; the line
 test("influence (#93): magic.js sets or clears Malignant Influence on the players' map; not loaded fails", async () => {
   const w = world();
   const asked = [];
-  w.env.magic = { influence: (on, why, o) => { asked.push([on, why, o.scene === w.scene]); return on ? "ok: Malignant Influence is on" : "ok: no Malignant Influence"; } };
+  w.env.magic = { influence: (on, why, o) => { asked.push([on, why, o === undefined]); return on ? "ok: Malignant Influence is on" : "ok: no Malignant Influence"; } };
   assert.equal(await run(w, "influence", { on: true, why: "a warpstone shard" }), "ok: Malignant Influence is on");
   assert.equal(await run(w, "influence", { on: false }), "ok: no Malignant Influence");
   assert.deepEqual(asked, [[true, "a warpstone shard", true], [false, "", true]]);

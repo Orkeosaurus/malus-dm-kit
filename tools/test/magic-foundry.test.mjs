@@ -82,7 +82,7 @@ async function world() {
   globalThis.fromUuid = async (u) => scene.tokens.find((t) => t.uuid === u) ?? null;
   globalThis.MalusTests = { onResult: (name, f) => { HANDLERS[name] = f; },
     giveTest: async (a, spec) => { GIVEN.push({ who: a.name, ...spec }); return a.type === "character" ? { state: "owed", id: "o1" } : { state: "rolled", result: { roll: 70, target: 40, sl: -3, ok: false } }; } };
-  globalThis.MalusFight = { tableGM: () => true, say: async (mode, text) => { SAID.push(text); },
+  globalThis.MalusFight = { tableGM: () => true, running: () => NEXT.engine !== false, say: async (mode, text) => { SAID.push(text); },
     harm: async (tok, amount, o) => { HARM.push({ on: tok.name, amount, loc: o.loc, extraCrit: o.extraCrit }); return { amount, loc: "body", before: 12, after: 12 - amount, crits: [], notes: [] }; },
     touch: async (ct, tok, id) => { TOUCH.push(tok.name); setTimeout(() => globalThis.MalusMagic.touched(id, { won: NEXT.touch ?? true, text: "Brawling 2 SL against 1" }), 5); return {}; } };
   const M = await import(`${MOD("magic.js")}?w=${++n}`);
@@ -194,4 +194,20 @@ test("an unscripted spell says so; a touch on a foe in a fight goes through the 
   NEXT.push({ roll: 10, target: 50, SL: "+4", castOutcome: "success" });
   await w.M.line("> Cast: Cult Magus, Burning Touch on Bandit");
   assert.deepEqual(TOUCH, ["Miri"], "a target on the caster's own side takes no Opposed Test");
+  NEXT.engine = false;   // fights by code off: the touch is the DM's to roll, nothing promised
+  NEXT.push({ roll: 10, target: 50, SL: "+4", castOutcome: "success" });
+  await w.M.line("> Cast: Cult Magus, Burning Touch on Miri");
+  assert.deepEqual(TOUCH, ["Miri"]);
+  assert.match(last(), /Miri: the touch missed \(not rolled: fights by code are off; roll it with "> Attack: Cult Magus, Unarmed on Miri"/);
+  delete NEXT.engine;
+});
+
+test("targets after a comma may be joined by 'and'; a name there that is no token is refused", async () => {
+  const w = await world();
+  NEXT.push({ roll: 23, target: 55, SL: "+3", castOutcome: "success", damage: 5, hitloc: { result: "body" } });
+  await w.M.line("> Cast: Cult Magus, Dart on Miri, Bandit and Priest, the smoke");
+  assert.deepEqual(HARM.map((h) => h.on), ["Miri", "Bandit", "Priest"]);
+  assert.match(last(), /\(the smoke\)/);
+  await w.M.line("> Cast: Cult Magus, Dart on Miri, Bandit and Nobody");
+  assert.match(last(), /no single token "Nobody" on Yard/);
 });

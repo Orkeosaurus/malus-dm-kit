@@ -2133,7 +2133,7 @@ export function initFight() {
     damage: (line, mode = "tutorial", began = null) => ask("damage", { line, mode, began }),   // began: the reply's turn start (ms), as a DM reply carries it (#103)
     note: noteTestLine, choose, defenceOptions, clearStaleOppose, ask, prepare: preparePCAttack,
     forceHere: (list) => TEST_RUNS.force(list),   // this window's own rolls (a PC's defence the test rolls)
-    say: tellDM, harm: spellHarm, touch: touchAttack, critical, forcedRoll: forced,   // magic.js (#93) works through these
+    say: tellDM, harm: spellHarm, touch: touchAttack, critical, forcedRoll: forced, roundAndNext,   // magic.js (#93) works through these
     defend: (actor, optId, handlerId) => rollDefence(actor, defenceOptions(actor).find((o) => o.id === optId || lc(o.name) === lc(optId)), handlerId),
   });
   console.log("Malus fight | ready");

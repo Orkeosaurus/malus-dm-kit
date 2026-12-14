@@ -69,7 +69,7 @@ export function parseMagicLine(line) {
 
 // "Blast on Miri and Gundrik" against the names on the sheet: the whole head first, then each " on " (the longest name first; an exact
 // name before a shortened one), so a name with " on " in it is still found. -> {name, targets: [..]} or null (no such spell: name is the words before " on ")
-const targetsIn = (s) => String(s ?? "").split(/\s*(?:,|&|\band\b)\s*/i).map((x) => x.replace(/^(?:the|at|to)\s+/i, "").trim()).filter(Boolean);
+export const targetsIn = (s) => String(s ?? "").split(/\s*(?:,|&|\band\b)\s*/i).map((x) => x.replace(/^(?:the|at|to)\s+/i, "").trim()).filter(Boolean);
 export function findOnSheet(names, want, { exact = false } = {}) {
   const w = normName(want), all = [...(names ?? [])];
   if (!w) return null;
@@ -215,7 +215,7 @@ const critText = (c) => (c.deflected ? `the Critical Wound was turned by ${c.def
   : `Critical Wound, ${c.loc ?? ""}${c.roll != null ? ` (rolled ${c.roll})` : ""}: ${c.name ?? "?"}${c.wounds ? `, ${c.wounds} Wounds` : ""}${c.waits ? ` (its test waits for ${c.waits})` : ""}`);
 function targetText(t) {
   const out = [];
-  if (t.touch?.waiting) return `${t.name}: the touch waits on their defence (their player picks and rolls it); you get a line when it lands or misses.`;
+  if (t.touch?.waiting) return `${t.name}: the touch waits on their defence (${t.touch.pc ? "their player picks and rolls it" : "still being settled"}); you get a line when it lands or misses.`;
   if (t.touch) out.push(t.touch.won ? `the touch landed (${t.touch.text})` : `the touch missed (${t.touch.text}): nothing lands`);
   if (t.touch && !t.touch.won) return `${t.name}: ${out.join("; ")}.`;
   if (t.damage) {

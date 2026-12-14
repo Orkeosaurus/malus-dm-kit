@@ -134,10 +134,11 @@ async function overcast(test, columns, channelled, power) {
   for (const s of [...plan.spend]) {
     const before = Number(test.result.overcast.available);
     try { await test._overcast(s.column); } catch (e) { console.warn("Malus magic | overcast", e); }
-    if (!(Number(test.result.overcast.available) < before)) {   // the system would not: say so, and give the SL back
+    const took = before - Number(test.result.overcast.available);
+    if (took > 0) s.cost = took;   // what the system charged, whatever table it used
+    else {   // the system would not: say so, and give the SL back
       plan.spend = plan.spend.filter((x) => x !== s);
       plan.skipped.push({ column: s.word, why: "the system would not raise it" });
-      plan.left += s.cost;
     }
   }
   plan.left = Number(test.result.overcast.available) || 0;
@@ -227,7 +228,12 @@ export async function line(text, mode = "campaign") {
   const item = items.find((i) => i.name === head.name);
   // the targets: the head's, then the parts after it that name a token (the rest are notes)
   const names = [...head.targets], notes = [...p.notes];
-  for (const x of p.more) (tokenNamed(toks, x) ? names : notes).push(x);
+  for (const x of p.more) {   // "Gundrik and Otto": each name a token, or the part is a note
+    const parts = E.targetsIn(x), hits = parts.filter((n) => tokenNamed(toks, n));
+    if (!hits.length) { notes.push(x); continue; }
+    if (hits.length < parts.length) return refuse(mode, what, `no single token "${parts.find((n) => !tokenNamed(toks, n))}" on ${scene.name}.`);
+    names.push(...parts);
+  }
   const targets = [];
   for (const n of names) {
     const tt = tokenNamed(toks, n);
@@ -285,6 +291,7 @@ async function cast({ p, what, mode, scene, ct, actor, item, targets, notes }) {
     const n = Number(typeof sin === "object" ? sin?.value : sin);
     if (Number.isFinite(n)) f.sin = n;
   }
+  Object.assign(f, roundOf(ct));
   if (p.kind === "channel") {
     const fresh = actor.items.get(item.id) ?? item;
     f.held = { sl: Number(fresh.system?.cn?.SL ?? 0), cn: f.cn };
@@ -309,6 +316,10 @@ async function cast({ p, what, mode, scene, ct, actor, item, targets, notes }) {
   for (const tok of targets) {
     const needs = E.touchNeedsTest({ touch, inFight: inFight(ct), willing: p.willing, same: tok === ct, casterSide: sideOf(ct), targetSide: sideOf(tok) });
     if (!needs) { f.targets.push(await land(tok, { test, item, mode, msg: u.msg, boon, spell: item.name })); continue; }
+    if (!F().running?.()) {   // the touch's Opposed Test is settled by the fight engine: off, it is the DM's to roll
+      f.targets.push({ name: tok.name, touch: { won: false, text: `not rolled: fights by code are off; roll it with "> Attack: ${ct.name}, Unarmed on ${tok.name}" and apply the spell by its text` } });
+      continue;
+    }
     const id = rid();
     const res = await new Promise((resolve) => {
       touches.set(id, { resolve });
@@ -324,7 +335,7 @@ async function cast({ p, what, mode, scene, ct, actor, item, targets, notes }) {
         t.touch = { won: late.won, text: late.text };
         await say(mode, E.answerLine({ ...f, mods: [], tables: [], nulled: [], overcast: "", critical: false, notes: [], targets: [t] }));
       });
-      f.targets.push({ name: tok.name, touch: { waiting: true } });
+      f.targets.push({ name: tok.name, touch: { waiting: true, pc: isPCActor(tok.actor) } });
       continue;
     }
     const t = res.won ? await land(tok, { test, item, mode, msg: u.msg, boon, spell: item.name }) : { name: tok.name };
@@ -332,6 +343,10 @@ async function cast({ p, what, mode, scene, ct, actor, item, targets, notes }) {
     f.targets.push(t);
   }
   return say(mode, E.answerLine(f));
+}
+// in a fight, the round and whose turn is next, as an attack's answer gives them
+function roundOf(ct) {
+  try { const x = F().roundAndNext?.(ct.parent ?? ct.scene, ct.id) ?? {}; return x.round ? { round: x.round, next: x.next ?? null } : {}; } catch { return {}; }
 }
 const strip = (html) => String(html ?? "").replace(/<br\s*\/?>/gi, " ").replace(/<[^>]*>/g, "").replace(/&nbsp;/g, " ").replace(/\s+/g, " ").trim();
 

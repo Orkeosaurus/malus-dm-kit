@@ -387,7 +387,7 @@ export async function runLine(line, env) {
     const g = env.magic === undefined ? globalThis.MalusMagic : env.magic;
     if (!g?.influence) return "failed: magic by code is not loaded in the table's window (press F5 there)";
     if (!scene) return "failed: no map is up for the players";
-    return String((await g.influence(!!a.on, a.why ?? "", { scene })) ?? "failed: no answer");
+    return String((await g.influence(!!a.on, a.why ?? "")) ?? "failed: no answer");   // on the map casts are rolled on
   }
 
   if (form === "options") {
