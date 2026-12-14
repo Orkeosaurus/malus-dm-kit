@@ -49,6 +49,7 @@ HAND = "hand:"            # the table hand's kinds (table_hand.py)
 FIGHT = "fight:"          # the fight desk's turns (fight_desk.py); its close line is kind "fight"
 FIGHT_HOW = (("ended", "ended"), ("handback", "handed back"), ("failed", "failed"))
 PRACTICE = "practice:"    # practice nights (practice.py, #100): practice:stand-in, practice:judge
+BLOW = "blow"             # routine blows told by code (blows.py, #88): one line per attack result, no tokens
 ROLL = "roll:"            # the roll desk's tellings (roll_desk.py): roll:tell, roll:back
 TURN_KINDS = ("player", "roll", "raw", "alert", "quiet", "handover", "startup", "fix")
 PLAYER_KINDS = ("player", "roll", "raw")   # a turn that answers someone at the table
@@ -128,6 +129,16 @@ def summarize(lines):
             continue
         if kind.startswith(ROLL):
             _roll(s, rec, kind[len(ROLL):])
+            continue
+        if kind == BLOW:                                 # a fight's attack result (#88): told by code, or the holder's
+            b = s.setdefault("blows", {"told": 0, "lines": 0, "holder": 0, "why": {}})
+            if rec.get("told"):
+                b["told"] += 1
+                b["lines"] += 1 if rec.get("line") else 0
+            else:
+                b["holder"] += 1
+                why = str(rec.get("why") or "?")
+                b["why"][why] = b["why"].get(why, 0) + 1
             continue
         if kind.startswith(PRACTICE):                    # practice nights (#100): stand-ins and the judge, never a DM turn
             pr = s.setdefault("practice", {"calls": {}, "failed": 0, "dollars": 0.0, "unpriced": 0})
@@ -447,6 +458,13 @@ def render(summary, title, do=None):
             for why in f["whys"]:
                 lines.append(f"    failed: {why}")
             grand += f["dollars"]
+        b = s.get("blows")
+        if b:
+            n = b["told"] + b["holder"]
+            why = ", ".join(f"{k} {v}" for k, v in sorted(b["why"].items(), key=lambda kv: -kv[1])[:6])
+            lines.append(f"  blows by code: {b['told']} of {n} attack result(s) told by code with no model turn"
+                         f" ({b['lines']} in the DM's own line, {b['told'] - b['lines']} by the facts alone); "
+                         f"{b['holder']} woke the holder" + (f" ({why})" if why else ""))
         r = s.get("rolls")
         if r:
             t = r["tokens"]

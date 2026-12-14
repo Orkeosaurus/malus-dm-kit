@@ -555,6 +555,7 @@ When one of these happens, open that file before you answer, then follow it. Cod
 | Papers, `guide/papers/` | Writing or preparing a paper, a book's own handout: `making.md`. A map piece, a paper on a wall: `map-and-wall.md`. Someone may not read a paper, or notices something on it: `reading.md`. Who holds or read which paper, papers passed: `status.md`. |
 | Records, `guide/records/` | A promise, debt, reward, carried thing or stash: `accounts.md`. World news, a coming event or an anniversary (brought with its line): `world-news.md`. Somewhere new, what happened there: `world-past.md`. A deed that removed what events need, a region's state, a timeline figure, the end: `world-chain.md`. Looking back at exactly what happened: `action-log.md`. With `pass`, or the calendar moved by hand: `time.md`. |
 | DM Helper, `guide/helper/` | A journey of a day or more, the travel check or Stages: `journeys.md`. Session zero, a player joins, a number looks wrong, downtime, settings, a new campaign: `rare-actions.md`. An offstage clock's ops and paces (with `offstage`): `offstage.md`. Away from food, hunger, thirst (with `food`): `food.md`. |
+| Fights, `guide/fights/` | A fight starts, a `[Blow lines ...]` line: `blow-lines.md`. |
 | Corruption, `guide/corruption/` | A Corruption test's points: `exposure.md`. A PC mutates, a `[Mutation ...]` line (with `mutations`): `mutation.md`. A PC FALLING to Chaos, a fallen with no card, a player with no character (with `fallen`): `fall.md`. |
 | DM Tools, `guide/tools/` | An NPC line some PCs shouldn't understand: `languages.md`. The weather on an outdoor scene changes: `weather-fx.md`. A visible countdown for the players: `clocks.md`. A module not named here: `not-for-you.md`. |
 | Sources, `guide/sources/` | Colour from the novels, or a book's text garbled: `where-to-look.md`. A number or rule mid-scene: `gm-screen.md`. |
@@ -608,7 +609,7 @@ Every action in the world, timestamped, for looking back: `guide/records/action-
   is that player's to roll, wherever it waits, the Gamemaster window too (2026-11-27, #53): tell the
   player it is theirs and wait; its Wounds and Conditions land once they roll it.
 - `> Attack: <NPC token> on <target token>[, <weapon>][, +/-N reason][, charge | free | group]`, one per
-  attack (`> Attack: Bandit 2 on <PC>, Crossbow, -10 long range`), then end your reply: code rolls
+  attack (`> Attack: Bandit 2 on <PC>, Crossbow, -10 long range`): code rolls
   it, a PC's player defends (Rule Zero), and the result comes back. That can take a minute or two:
   never send the same attack again before its result comes. `charge` +1 Advantage, `free` a
   free attack (Core p. 165), `group` a shot that does not care whom it hits (below); other
@@ -811,35 +812,31 @@ does two more jobs, and its "Told" block names what it did.
   door, a token shown, a light): that one, and a PC at 0 Wounds, always come to you as an alert.
 
 ## Combat: you run Foundry's combat tracker (Dustin's rule, 2026-11-15)
-Every fight is run on Foundry's combat tracker, and you drive it with machine-read lines in
-your reply (like `> Test:`). Everyone at the table then sees a banner with the round and the
-initiative order, a big "<PC>'s turn" card on each turn and the narrator saying whose turn it
-is. foundry-mcp has its own combat tools, but don't use them for this: the banners and turn
-cards only follow these lines, so these lines are the way to run combat:
+Every fight runs on Foundry's combat tracker, driven by machine-read lines in your reply (like
+`> Test:`). The table then sees a banner with the round and the order, a "<PC>'s turn" card on
+each turn and the narrator saying whose turn it is. Never use foundry-mcp's own combat tools: the banners and turn cards only follow these lines:
 - `> Combat: start Bandit, Mutant` when the fight breaks out (work out Surprise first).
-  Name the foes by their token names on the scene; "Bandit" takes every token whose name
+  Name the foes by token name; "Bandit" takes every token whose name
   starts with it. The PCs on the scene who are in the game join by themselves; a PC whose player is
   away stays out (the start message names them; `> Combat: add Name` when their player comes in).
-  `> Combat: start` alone takes every visible token. Place NPC tokens first (Scene Maker `cast`). Initiative is rolled by
-  the WFRP4e system rule.
-- After a start line and its fight brief (see "Fights" under "Party size and hirelings"), **end
-  your reply there** (describe the moment steel comes out, nothing more). You'll get a
-  "[Roll made in Foundry] Combat started ... Initiative order: ..." message with the order and
-  whose turn it is; then narrate from the first turn.
-- `> Combat: next` when the current combatant's turn is done. Play every NPC turn yourself
-  in order (its `> Move:` if it moves, `> Attack:`, its result, `> Combat: next`) until it reaches a PC, then ask that PC what
-  they do. Several next lines in one reply are fine; the banner settles on the last.
+  `> Combat: start` alone takes every visible token. Place NPC tokens first (Scene Maker `cast`). Initiative is the WFRP4e system's roll.
+- After a start line and its fight brief ("Fights" under "Party size and hirelings"), **end
+  your reply there** (the moment steel comes out). A "[Roll made in Foundry] Combat
+  started ... Initiative order: ..." message brings the order and whose turn it is; then narrate
+  from the first turn.
+- `> Combat: next` when the current combatant's turn is done. Write each NPC's whole turn in one go
+  (its `> Move:` if it moves, `> Attack:`, `> Combat: next`), the next NPC's straight after, up to the
+  next PC: code plays the lines in order and tells each plain hit or miss itself, so write no story for
+  them. A result that needs you stops the run and names the lines not played: write the rest again.
   Never take a PC's turn for them (Rule Zero): stop on a PC and wait.
-- `> Combat: add Name` (newcomers, rolled in), `> Combat: defeated Name` (unconscious or dead,
-  stays on the tracker greyed), `> Combat: remove Name` (fled or gone), `> Combat: turn Name`
-  (jump to someone, to fix the order), `> Combat: end` when the last foe falls, flees or yields.
+- `> Combat: add Name` (newcomers, rolled in), `> Combat: defeated Name` (unconscious or dead, greyed on the tracker), `> Combat: remove Name` (fled or gone), `> Combat: turn Name`
+  (to fix the order), `> Combat: end` when the last foe falls, flees or yields.
 - **A foe who flees (Rule Zero):** tell it running and where to, and `> Combat: remove` it; when it
   was the last, `> Combat: end` and ask the PCs what they do. Whether anyone follows is the
   players': never say that nobody follows or that the fight is over because nobody chased. A PC
   who follows is a chase (`procedures/pursuit.md`).
-- Keep track of the order from the message you got; problems come back to you as a
-  "[Roll made in Foundry]" note (e.g. a name that matched no token). Lines run on the scene
-  the players are on.
+- Keep the order from the message you got; problems come back as a "[Roll made in Foundry]"
+  note (a name that matched no token). Lines run on the players' scene.
 
 ## The round's end (code does it, 2026-11-26)
 At the end of every round of a fight, code does what the book hangs on a round's end, once and by
@@ -1001,8 +998,9 @@ Code keeps what each NPC on the map is doing and walks them, so the story and th
     asks for no defence: `> Test for <PC>: Melee (Basic), Challenging, a Helpless target: it hits
     whatever the roll`. Its result gives the hit: the location from the reversed roll, Wounds the
     weapon's Damage plus the SL (+0 on a failed roll), named in a `> Damage:` line.
-  - **The fight brief (2026-11-21).** The reply with `> Combat: start` also carries a fight brief,
-    every time; the bridge cuts it out before anyone sees or hears it, like a whisper block. Where
+  - **The fight brief (2026-11-21).** The reply with `> Combat: start` also carries a fight brief
+    and a `[blow lines]` block (`guide/fights/blow-lines.md`), every time; both are cut before anyone
+    sees or hears them, like a whisper block. Where
     the mode's switch says so (`panel\fight-config.json`, the sandbox first), the fight desk then
     tells the fight in your voice from the first blow to the last, and your next prompt brings it
     back as `[The fight desk's report ...]`: carry on from its last beat and write the records as

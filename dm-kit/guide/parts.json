@@ -427,6 +427,12 @@
    ]
   },
   {
+   "file": "guide/fights/blow-lines.md",
+   "when": "a fight starts (the `[blow lines]` block goes in the reply with `> Combat: start`), or a `[Blow lines ...]` line asks for lines (code brings this with that line).",
+   "event": [],
+   "tool": []
+  },
+  {
    "file": "procedures/whos-at-the-table.md",
    "when": "A player is away, comes back, or is new; a PC has died.",
    "event": [],

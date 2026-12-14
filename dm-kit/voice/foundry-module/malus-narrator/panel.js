@@ -647,7 +647,7 @@ function shotShut(t) {
 }
 // keep the pending list in step with the conversation: a DM reply sets it, rolling one clears it
 function trackPending(e) {
-  if (e.role === "dm" && e.desk === "roll") return;   // the roll desk's telling asks for nothing: other PCs keep their buttons
+  if (e.role === "dm" && (e.desk === "roll" || e.desk === "blow")) return;   // the roll desk's telling, or a blow code told (#88), asks for nothing: other PCs keep their buttons
   if (e.role === "dm") {   // the rest of a reply after its early beat adds to the buttons instead of replacing them
     // an Engaged PC's bow or crossbow "Attack on" gets no button (Core p. 161, #85): the DM was told why (fight.js)
     const t = parseTests(e.text).filter((x) => !shotShut(x)), w = parseWorldRolls(e.text);

@@ -30,11 +30,12 @@ import { condsOf, raised, loseAllAdvantage } from "./round-end-engine.js";
 import { isFight } from "./rounds-engine.js";                 // the round counter (#75 Build 2) is no fight: the engine stays off
 import { tellPlayer } from "./options.js";                    // the spend reminders (#99): a PC's death to its player's window
 import { PASSED, lateSpend, lateFact, spendKind, markLanded } from "./late-spend.js";   // a Fortune spend after the hit landed (#105)
+import { routineWhy, condKey, blowData, stopNote, waitedLine, wakeLine, withNote, combatRefused, BEAT_MS, RUN_WAIT_MS } from "./blows-engine.js";   // routine blows told by code (#88)
 
 const MOD = "malus-narrator";
 const MACHINE = { [MOD]: { machine: true } };   // a post no person typed: never forwarded to the DM as table chat
 const BRIDGE = "http://127.0.0.1:30777";
-export const BUILD = "fights-by-code 2026-12-14 Engaged status #85 (no bow from a melee, the opposed Pistol shot, a setup the system refuses is told, a -20 taken back leaves the card's list), falls by code (Core p. 166), Deathblow and Shooting into Melee on, a shot's look for the test, effects hook, away PCs, reloads, Advantage on Conditions, crit test names its roller, spend reminders #99 (Give me a moment), held hit #103, late spend #105";   // the probe prints it: a window not reloaded since the push shows the old one
+export const BUILD = "fights-by-code 2026-12-14 routine blows #88 (a result goes with its facts, a reply's fight lines play in the order written), Engaged status #85 (no bow from a melee, the opposed Pistol shot, a setup the system refuses is told, a -20 taken back leaves the card's list), falls by code (Core p. 166), Deathblow and Shooting into Melee on, a shot's look for the test, effects hook, away PCs, reloads, Advantage on Conditions, crit test names its roller, spend reminders #99 (Give me a moment), held hit #103, late spend #105";   // the probe prints it: a window not reloaded since the push shows the old one
 export const TAG = "[Fight, from the DM Helper. Worked out and applied by code: do not apply anything yourself.]";
 export const REROLL_MS = 15000;    // a PC who holds Fortune may reroll a lost defence before the hit lands
 export const DEAR_MS = 30000;      // a Critical Wound or 0 Wounds is coming: a little longer (CLAUDE.md "Fortune, Resolve...")
@@ -554,12 +555,56 @@ function forced(test) {
   if (f.hitloc != null) test.preData.hitloc = Number(f.hitloc);
 }
 
-async function tellDM(mode, text) {
-  F.lines = [...F.lines, { at: Date.now(), mode, text }].slice(-30);
-  if (F.quiet) return;   // the PC step's scripted fight: kept here for its checks, no DM turn
+// A run (#88): the lines of one DM reply played in the order written, each waiting for the one before (playOrders).
+// While it plays, any line that gives the holder a turn (a result that is not routine, a refusal, a failure) stops it
+// and carries the lines not played. n counts the lines sent since it began, so an attack's result can be waited for.
+const RUN = { on: false, mode: null, orders: [], i: 0, n: 0, stopped: false, told: 0, last: null };
+
+// One line to the bridge. blow: an attack result's facts as data (blows-engine.js blowData); the bridge tells a routine
+// one itself where its switch says so and answers {blow: "told"}, else the holder gets its turn as ever ({blow: "dm"}).
+async function tellDM(mode, text, blow = null) {
+  const run = RUN.on && RUN.mode === mode ? RUN : null;
+  if (run && !blow?.routine && !run.stopped) {
+    run.stopped = true;
+    text = withNote(text, stopNote(run.orders, run.i));
+  }
+  F.lines = [...F.lines, { at: Date.now(), mode, text, ...(blow ? { blow } : {}) }].slice(-30);
+  let ans = null;
+  if (!F.quiet) {   // (quiet: the PC step's scripted fight, kept here for its checks, no DM turn)
+    try {
+      const r = await fetch(BRIDGE + "/say", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ text, kind: "roll", mode, ...(blow ? { blow } : {}), ...(run && blow?.routine && !run.stopped ? { stop: stopNote(run.orders, run.i) } : {}) }) });
+      ans = await r.json().catch(() => null);
+    } catch (e) { console.warn("Malus fight | couldn't reach the DM", e); }
+  }
+  if (run) {   // a routine blow the bridge gave to the holder after all (its switch, a failure) stops the run too: the
+    // bridge put the "stop" note on that prompt
+    if (ans?.blow === "told") run.told++; else if (blow?.routine) run.stopped = true;
+    run.last = { blow, ans }; run.n++;
+  }
+  return ans;
+}
+
+// A blow outside a run that code told (a PC's attack from the gold button, as a rule): code moves the tracker on when it
+// was that PC's turn (never after a free attack), and the holder gets its turn only when a foe is to act next.
+async function afterBlow(mode, blow, ans, scene) {
+  if (ans?.blow !== "told" || RUN.on) return;
   try {
-    await fetch(BRIDGE + "/say", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ text, kind: "roll", mode }) });
-  } catch (e) { console.warn("Malus fight | couldn't reach the DM", e); }
+    let c = fightOn(scene);
+    if (!c) return;
+    let moved = false;
+    if (blow.attacker.pc && !blow.free && c.combatant?.tokenId && c.combatant.tokenId === blow.attacker.tokenId) { await c.nextTurn(); moved = true; }
+    await wake(mode, scene, moved);
+  } catch (e) { console.warn("Malus fight | after a told blow", e); }
+}
+// the holder's turn when a foe is to act after blows code told (nothing when it is a PC's turn: their player acts)
+async function wake(mode, scene, moved = false, lastBlow = null) {
+  const c = fightOn(scene), cb = c?.combatant;
+  if (!cb || isPCActor(cb.actor)) return false;
+  let sheets = [];
+  try { sheets = globalThis.MalusNPC?.sheetsFor?.(c, { from: c.turn }) ?? []; } catch (e) { console.warn("Malus fight | turn sheets", e); }
+  const acted = !!lastBlow && !!cb.tokenId && lastBlow.attacker?.tokenId === cb.tokenId;   // an "> Attack:" with no "> Combat: next" after it
+  await tellDM(mode, withSheets(wakeLine({ moved, round: c.round || 1, turn: cb.name, acted }), { sheets }));
+  return true;
 }
 
 // the defences an actor has: Dodge, each melee weapon in hand, its first melee trait (as the system's own card offers)
@@ -670,7 +715,7 @@ function roundAndNext(scene, attackerTokenId) {
   // the foes' turn sheets up to the next PC's turn (npc.js, issue #24): last, under a head private.js cuts for every login
   let sheets = [];
   try { if (k !== null) sheets = globalThis.MalusNPC?.sheetsFor?.(c, { from: k }) ?? []; } catch (e) { console.warn("Malus fight | turn sheets", e); }
-  return { round: c.round || 1, next: k === null ? null : turns[k].name, sheets };
+  return { round: c.round || 1, next: k === null ? null : turns[k].name, nextPC: k === null ? false : isPCActor(c.turns?.[k]?.actor), sheets };
 }
 const withSheets = (line, f) => (f?.sheets?.length
   ? `${line}\n[Turn sheets, from the DM Helper. Yours alone: never read out or shown.]\n${f.sheets.join("\n")}` : line);
@@ -1248,6 +1293,7 @@ async function settle(hid) {
     await undoAdvantage(r);                       // an earlier result of this attack (a reroll since) no longer stands
     const A = ot.attackerTest, D = ot.defenderTest, res = ot.result ?? {};
     const atk = A.actor, def = D.actor;
+    const conds0 = condKey(condsNow(atk)) + "|" + condKey(condsNow(def));   // a Condition that comes or goes makes it no routine blow (#88)
     if (r.held && defenderGone(def, r.defTokenId ?? targetTokenId(hid), sceneOf(D.context?.speaker) ?? sceneOf(A.context?.speaker))) {
       r.dropped = r.applied = true;               // a held hit with nobody left to take it (a test's clean-up): dropped, no line (#103 A5)
       await setFlag(G().messages.get(hid), { state: "dropped", at: Date.now() });
@@ -1352,7 +1398,21 @@ async function settle(hid) {
     f.held = !!r.held;
     const line = resultLine(f);
     r.line = line;
-    await tellDM(r.mode, withSheets(line, f));
+    let blow = null;
+    try {   // the result as data, with the rule that says whether code may tell it (#88); facts that cannot be read wake the holder
+      const aTok = A.context?.speaker?.token ?? null, dTok = targetTokenId(hid) ?? D.context?.speaker?.token ?? null;
+      const hit = f.winner === "attacker" && !!f.hit;
+      blow = blowData({ attacker: { name: f.attacker, tokenId: aTok, pc: isPCActor(atk) }, defender: { name: f.defender, tokenId: dTok, pc: isPCActor(def) },
+        hit, part: f.hit?.loc, lost: f.hit?.wounds, before: f.hit?.before, after: f.hit?.after, max: Number(def?.system?.status?.wounds?.max ?? 0) || null,
+        defence: f.def ? defenceKind(D) : "", ranged: f.ranged, weapon: f.weapon, round: f.round ?? null, next: f.next ?? null, nextPC: f.nextPC, free: !!r.free,
+        why: routineWhy({ hit, unknown: !!f.hit?.unknown, crit: !!(f.atk?.crit || f.def?.crit), fumble: !!(f.atk?.fumble || f.def?.fumble),
+          critWounds: f.crits.length, oops: f.oops.length, ward: !!f.hit?.ward, atkWounds: wounds(atk), defWounds: wounds(def),
+          defPC: isPCActor(def), atkPC: isPCActor(atk), after: f.hit?.after, max: def?.system?.status?.wounds?.max,
+          conds: conds0 !== condKey(condsNow(atk)) + "|" + condKey(condsNow(def)), notes: f.notes.length,
+          atkIn: !!combatantOf(scene?.tokens?.get?.(aTok)), defIn: !!combatantOf(scene?.tokens?.get?.(dTok)) }) });
+    } catch (e) { console.warn("Malus fight | blow facts", e); blow = null; }
+    const ans = await tellDM(r.mode, withSheets(line, f), blow);
+    if (blow) await afterBlow(r.mode, blow, ans, scene);
   } catch (e) {
     console.error("Malus fight | settle", e);
     r.failed = true;
@@ -1438,7 +1498,18 @@ async function onFailedShot(msg) {
     Object.assign(f, roundAndNext(td.parent, A.context?.speaker?.token));
     fightSettled(() => settledInfo({ messageId: aid, sceneId: td.parent?.id ?? null, item: A.item, winner: "defender", fumble: !!A.result?.fumble,
       attacker: tokenFacts(td.parent, A.context?.speaker?.token), defender: tokenFacts(td.parent, td.id) }));
-    await tellDM(modeOf(td.parent), withSheets(resultLine(f), f));
+    let blow = null;
+    try {
+      const aTok = A.context?.speaker?.token ?? null;
+      blow = blowData({ attacker: { name: f.attacker, tokenId: aTok, pc: isPCActor(A.actor) }, defender: { name: f.defender, tokenId: td.id, pc: isPCActor(td.actor) },
+        hit: false, ranged: true, weapon: f.weapon, round: f.round ?? null, next: f.next ?? null, nextPC: f.nextPC, max: Number(td.actor?.system?.status?.wounds?.max ?? 0) || null,
+        why: routineWhy({ hit: false, fumble: !!f.atk?.fumble, oops: f.oops.length, atkWounds: wounds(A.actor), defWounds: wounds(td.actor),
+          defPC: isPCActor(td.actor), atkPC: isPCActor(A.actor), notes: f.notes.length,
+          atkIn: !!combatantOf(td.parent?.tokens?.get?.(aTok)), defIn: !!combatantOf(td) }) });
+    } catch (e) { console.warn("Malus fight | blow facts", e); blow = null; }
+    const mode = modeOf(td.parent);
+    const ans = await tellDM(mode, withSheets(resultLine(f), f), blow);
+    if (blow) await afterBlow(mode, blow, ans, td.parent);
   }
 }
 
@@ -1571,6 +1642,10 @@ async function pollDM() {
     seen[mode] = st.count;
     for (const e of st.history ?? []) {
       if (e.role !== "dm") continue;
+      if (Array.isArray(e.orders) && e.orders.length) {   // #88: in the order written, one reply after the other (a run can take minutes)
+        playing = playing.then(() => playOrders(e, mode, on)).catch((err) => console.error("Malus fight | run", err));
+        continue;
+      }
       // "> Combat: start" before an attack in the same reply: combat.js starts the fight first, so the round counts
       let starting = /^\s*>\s*Combat:\s*start\b/im.test(String(e.text ?? ""));
       let moved = e.doSeq == null;     // the same reply's "> Move:" and "> NPC:" lines run first (npc.js ran, issue #24)
@@ -1591,6 +1666,71 @@ async function pollDM() {
         }
       }
     }
+  }
+}
+
+// A reply's fight lines played in the order written, each waiting for the one before (#88, "Runs"). e.orders comes from
+// the bridge: [{k: "move" | "attack" | "damage" | "combat", line}], the "> Move:" lines written after the first attack
+// or "> Combat:" line among them (the ones before it ran with the reply's Do lines, as ever). A result code told lets
+// the run go on after a beat; anything that gives the holder a turn stops it (tellDM adds the lines not played).
+// At its end the holder gets a turn only if a foe is still to act after blows code told.
+let playing = Promise.resolve();
+export async function playOrders(e, mode, on, { beat = BEAT_MS, wait = RUN_WAIT_MS } = {}) {
+  const orders = e.orders.map((o) => ({ k: String(o.k), line: String(o.line ?? "") }));
+  if (on) for (const line of String(e.text ?? "").split("\n")) {   // the reply's "> Test for <PC>: Attack on ..." lines, as before
+    try {
+      if (parseAttackLine(line) || parseDamageLine(line)) continue;
+      const shut = testShotRefusal(line);
+      if (shut) await tellDM(mode, shut); else noteTestLine(line);
+    } catch (err) { console.error("Malus fight |", line, err); }
+  }
+  if (e.doSeq != null) { try { await globalThis.MalusNPC?.ran?.(e.doSeq, 60000); } catch {} }   // the leading moves first
+  Object.assign(RUN, { on: true, mode, orders, i: 0, n: 0, stopped: false, told: 0, last: null });
+  const notes = [];
+  try {
+    for (let i = 0; i < orders.length && !RUN.stopped; i++) {
+      RUN.i = i;
+      const { k, line } = orders[i];
+      try {
+        if (k === "combat") {
+          const cmd = line.replace(/^\s*>\s*Combat\s*:\s*/i, "").replace(/\*+/g, "").trim();
+          if (cmd && !globalThis.MalusCombat?.line) throw new Error("the combat lines are not loaded in the table's window");
+          const note = cmd ? await globalThis.MalusCombat.line(cmd) : null;
+          if (note && combatRefused(note)) await tellDM(mode, `${note}`);
+          else if (note) notes.push(note);
+        } else if (k === "move") {
+          const said = String((await globalThis.MalusNPC?.runLine?.("move", { text: line }, { scene: playersScene() })) ?? "failed: the NPC state is not loaded in the table's window");
+          if (!/^ok\b/i.test(said)) await tellDM(mode, refusedLine(line.trim().replace(/\*+/g, ""), said.replace(/^(?:failed|refused):\s*/i, "")));
+          // (a fact a walk that worked gives, a charge's Advantage, is in the attack's own result line: no turn for it)
+        } else if (k === "damage") {
+          const d = parseDamageLine(line);
+          if (!on) await tellDM(mode, offLine(line.trim().replace(/\*+/g, "")));
+          else if (d) await namedDamage(d, mode, { began: e.began != null ? Number(e.began) * 1000 : null, line });
+        } else if (k === "attack") {
+          const a = parseAttackLine(line);
+          if (!on) { await tellDM(mode, offLine(line.trim().replace(/\*+/g, ""))); continue; }
+          if (!a) continue;
+          // a "> Combat: start" before it in the same reply: the fight is on first, so the round counts
+          if (orders.slice(0, i).some((o) => o.k === "combat" && /Combat\s*:\s*(?:start|begin)\b/i.test(o.line))) await until(() => fightOn(playersScene()), 15000, 250);
+          const n0 = RUN.n, told0 = RUN.told;
+          await npcAttack(a, mode);
+          if (!(await until(() => RUN.n > n0, wait, 200))) await tellDM(mode, waitedLine(line.replace(/\*+/g, ""), Math.round(wait / 60000)));
+          if (RUN.told > told0 && !RUN.stopped && i < orders.length - 1) await sleep(beat);   // the beat after a blow code told
+        }
+      } catch (err) {
+        console.error("Malus fight |", line, err);
+        await tellDM(mode, refusedLine(line.trim().replace(/^>\s*/, "> "), `it failed in Foundry (${err?.message ?? err}).`));
+      }
+    }
+  } finally {
+    const { told, stopped, last } = RUN;
+    RUN.on = false;
+    try {
+      const SH = "\n[Turn sheets, from the DM Helper.";   // (as combat.js runAll: the sheets go last)
+      const plain = notes.map((n) => (n.includes(SH) ? n.slice(0, n.indexOf(SH)) : n)), sheets = notes.filter((n) => n.includes(SH)).map((n) => n.slice(n.indexOf(SH)));
+      if (notes.length) await tellDM(mode, plain.join(" ") + (sheets.length ? sheets.at(-1) : ""));
+      else if (told && !stopped) await wake(mode, playersScene(), false, last?.blow ?? null);
+    } catch (err) { console.error("Malus fight | run end", err); }
   }
 }
 
@@ -1784,6 +1924,14 @@ const TEST_RUNS = {
   attack: async ({ line, mode }) => { const t = await npcAttack(parseAttackLine(line), mode); return { ok: !!t?.result, messageId: t?.context?.messageId ?? t?.message?.id ?? null, reload: t?.reload ?? null }; },
   damage: async ({ line, mode, began = null }) => { await namedDamage(parseDamageLine(line), mode, { began, line }); return true; },
   note: ({ line }) => noteTestLine(line),
+  // a run as a DM reply would bring it (#88): orders [{k, line}], played after any run still going. It answers at
+  // once (a run can take minutes); runState says how it stands: {on, done (runs ended since the window loaded), ...}
+  run: ({ orders, mode = "tutorial", beat, wait }) => {
+    playing = playing.then(() => playOrders({ orders, text: "", doSeq: null, began: null }, mode, engineOn(), { ...(beat != null ? { beat } : {}), ...(wait != null ? { wait } : {}) }))
+      .catch((e) => console.error("Malus fight | run", e)).then(() => { F.runsDone = (F.runsDone ?? 0) + 1; F.lastRun = { n: RUN.n, told: RUN.told, stopped: RUN.stopped, i: RUN.i }; });
+    return { started: true, done: F.runsDone ?? 0 };
+  },
+  runState: () => ({ on: RUN.on, done: F.runsDone ?? 0, last: F.lastRun ?? null, n: RUN.n, told: RUN.told, stopped: RUN.stopped, i: RUN.i }),
   engaged: () => globalThis.MalusNPC?.engagedState?.() ?? null,   // the Engaged pass in this window (#85): its passes, last pass and log
   owns: ({ id }) => ownsCard(G().messages.get(id)),   // would the forwarder keep this card out of the digest? (#103)
   // a test ends the hits still held before it deletes tokens (#103 A5): each is dropped, applied nowhere, told nothing

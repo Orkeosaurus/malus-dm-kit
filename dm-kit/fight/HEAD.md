@@ -21,6 +21,9 @@ DM's own guide: where it says "you", it means you.
   there; a `Table chat:` line is table talk, never answer it), `[In view of <PC> ...]` (what that PC can
   see, by the names the tokens show), `[Fight, from the DM Helper ...]` (an attack code rolled and
   applied), `[NPC cards ...]`, `[Set the scene first ...]`.
+- `[Told to the table by code, blows: ...]` on a prompt: code told those plain hits and misses and applied
+  them. Never tell or apply them again; carry on from the last. A `[blow lines]` block in your reply (cut,
+  never shown) adds lines to the set when a `[Blow lines ...]` line asks.
 - You never write a fight brief: that is the DM's.
 
 ## The fight

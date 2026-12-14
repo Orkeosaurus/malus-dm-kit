@@ -188,6 +188,7 @@ async function pollDM() {
     seen[mode] = st.count;
     for (const entry of st.history ?? []) {
       if (entry.role !== "dm") continue;
+      if (Array.isArray(entry.orders) && entry.orders.length) continue;   // fight.js plays that reply's lines in order (#88)
       const cmds = [...String(entry.text).matchAll(LINE)].map((m) => m[1].trim()).filter(Boolean);
       // the same reply's "> Move:" and "> NPC:" lines run first (npc.js, issue #24): the bridge marks such a reply doSeq
       if (cmds.length && entry.doSeq != null) { try { await globalThis.MalusNPC?.ran?.(entry.doSeq, 60000); } catch {} }
@@ -426,5 +427,6 @@ Hooks.once("ready", () => {
   Hooks.on("updateSetting", (st) => { if (st?.key === "malus-narrator.advantageChips") refresh(); });
   Hooks.on("malusAdvantageChips", () => refresh());
   setInterval(() => pollDM().catch((e) => console.error("Malus combat | poll", e)), 2000);
+  globalThis.MalusCombat = { line: run };   // one "> Combat:" line, for the run fight.js plays in order (#88)
   console.log("Malus combat | ready");
 });

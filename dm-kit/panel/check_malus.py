@@ -557,6 +557,22 @@ def check_rolls(c, st, guide=None, config=None, head=None, get=get_json):
                   f"{where['campaign']} (a test with no roll brief always goes to the DM); {more}.")
 
 
+def check_blows(c, st, config=None):
+    """Routine blows told by code (brief blows-by-code.md, issue #88): where the switch sends a plain hit or miss, read
+    from panel\\blows-config.json, so it shows with the bridge down too. Never red: every result can go to the DM."""
+    import blows as BL
+    name = "Blows (plain hits and misses told by code)"
+    config = config or os.path.join(HERE, "blows-config.json")
+    if not os.path.exists(config):
+        return None
+    b = BL.load_config(config)["blows"]
+    where = {m: "told by code, no DM turn" if b[m] == "code" else "told by the DM" for m in ("tutorial", "campaign")}
+    on = any(v == "code" for v in b.values())
+    return result("blows", name, "ok" if on else "info",
+                  f"In a fight, a plain hit or miss is {where['tutorial']} in the sandbox and {where['campaign']} in the "
+                  "campaign. Criticals, fumbles and anyone going down always go to the DM.")
+
+
 def check_gather(c, st, config=None, logfile=None):
     """Gathering the table (2026-11-25, brief gather-table.md, issue #57): the wait setting and the last hold, read from
     the files (panel\\gather-config.json, logs\\gather.log), so it shows with the bridge down too. Never red: lines
@@ -937,7 +953,7 @@ def check_versions(c, st, last):
 
 
 ORDER = ["foundry", "backup", "repo", "disk", "bridge", "claude", "gm", "inside", "mcp", "voice", "log", "notes", "net", "music", "rules",
-         "local", "hand", "gate", "fight", "rolls", "gather", "do", "marks", "space", "sandbox", "world", "ranges", "encounters", "adventures", "lookups", "tastes", "practice", "players", "versions"]
+         "local", "hand", "gate", "fight", "rolls", "blows", "gather", "do", "marks", "space", "sandbox", "world", "ranges", "encounters", "adventures", "lookups", "tastes", "practice", "players", "versions"]
 
 
 def run_checks(c, st, last, speak, only=None, voice_done=False):
@@ -946,7 +962,7 @@ def run_checks(c, st, last, speak, only=None, voice_done=False):
         "claude": check_claude, "gm": check_gm, "inside": check_inside, "mcp": check_mcp,
         "voice": lambda c, st: check_voice(c, st, speak and not voice_done), "log": check_action_log,
         "notes": check_notes, "net": check_internet, "music": check_music, "rules": check_rules, "local": check_local, "hand": check_hand,
-        "gate": check_gate, "fight": check_fight, "rolls": check_rolls, "gather": check_gather, "do": check_do,
+        "gate": check_gate, "fight": check_fight, "rolls": check_rolls, "blows": check_blows, "gather": check_gather, "do": check_do,
         "marks": check_marks, "space": check_space, "sandbox": check_sandbox, "world": check_world, "ranges": check_ranges, "encounters": check_encounters,
         "adventures": check_adventures, "lookups": check_lookups, "tastes": check_tastes, "practice": check_practice,
         "players": check_players, "versions": lambda c, st: check_versions(c, st, last),

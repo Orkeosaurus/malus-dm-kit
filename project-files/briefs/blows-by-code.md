@@ -1,6 +1,6 @@
 # Brief: routine blows told by code
 
-Status: DESIGNED 2026-12-03, not built. Dustin answered "recc" to all five questions on 2026-12-03,
+Status: DESIGNED 2026-12-03; Build 1 coded 2026-12-14 (see "Build 1 as built"), PC step owed. Dustin answered "recc" to all five questions on 2026-12-03,
 4:34 AM ET, so every answer under "Decisions" is his decision: do not re-ask.
 Spec issue: #88 (opened 2026-12-03). Queue: at the END (Dustin, 2026-12-03, 4:46 AM ET, "ok" to that pick), after Advantage tokens #86.
 Thread: "Find where the test fight's cost went" (research and design, Fable, 2026-11-30 to 12-03).
@@ -258,3 +258,26 @@ was checked, and the lasting facts are in project memory.
 - A PC "at a third or less" is `after * 3 <= max`, read after the blow.
 - Any note on a result (Deathblow, stray shot, reload) makes it not routine, to keep the rule plain.
 - Two builds, the sheet roll second, because it needs a probe of the system first.
+
+## Build 1 as built (2026-12-14, cloud checks passed, PC step not yet run)
+
+Code: `dm-kit/panel/blows.py` and the bridge (`/blows`, the `blow` inbox item), `blows-engine.js` and `fight.js`
+(`playOrders`), `combat.js` (`MalusCombat.line`), the guide part `dm-kit/guide/fights/blow-lines.md`, the count
+`dm-kit/build-test/blows/count-blows.mjs` and the scripted fight `dm-kit/build-test/blows/test-blows.mjs`
+(`--only hit,miss,told,special,button,run,stop,short,dm`, `--keep`). Both switches in `blows-config.json` stay `dm`
+until the PC step passes.
+
+Readings the build chose (Dustin's to overrule):
+
+- `{pc}` is the PC's first name (the token's name without "(Tutorial)", its first word).
+- An NPC's blow on another NPC is told by its facts alone, with no line from the block.
+- In a run a PC's defence is waited for about 5 minutes, then the run stops and the holder is told.
+- With the switch on `dm` a reply's lines still play in the order written, and the run stops at the first attack
+  result: the holder gets it with the lines not played.
+- A foe's Wounds left are never told (only what it lost); a PC's lost and left both are.
+- The how-to part is brought by code with the "no lines" ask, to the DM and to the fight desk.
+- A walk that worked inside a run makes no turn (a charge's Advantage is in the attack's own result).
+
+Test hooks, for the PC step only: `POST /blows {mode, set, seconds}` holds the switch for a while (0 lifts it);
+`mute` keeps the holder's turn back and its text in `GET /blows` `muted`; `clear` empties the lines; `lines` puts a
+block in. `count-blows.mjs` cannot see the third-of-Wounds rule in old logs and says so in its table.
