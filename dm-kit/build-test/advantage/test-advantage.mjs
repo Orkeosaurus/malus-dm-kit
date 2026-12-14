@@ -69,6 +69,8 @@ class Cdp {
     if (r?.exceptionDetails) throw new Error(r.exceptionDetails.exception?.description ?? r.exceptionDetails.text ?? "page error");
     return r?.result?.value;
   }
+  // for its effect only: a document handed back cannot cross the wire ("Object reference chain is too long")
+  act(expression, ms) { return this.eval(`Promise.resolve(${expression}).then(() => null)`, ms); }
   run(fn, arg = null, ms) { return this.eval(`(${fn.toString()})(${JSON.stringify(arg)})`, ms); }
   errors(from = 0) {
     return this.events.slice(from).flatMap((e) => {
@@ -478,7 +480,7 @@ try {
   info(`the player's banner: ${JSON.stringify(bn)}`);
   check(Array.isArray(bn) && !bn.some((x) => /zz Adv Foe 2/.test(x.who)) && bn.filter((x) => x.adv).length === 1 && bn.find((x) => /zz Adv Foe 1/.test(x.who))?.adv === "6",
     "9. the player's banner shows 6 beside the foe they can see, and no count for anyone else or for the hidden foe", bn);
-  await gm.eval(`game.scenes.get(${JSON.stringify(B.scene)}).tokens.get(${JSON.stringify(T.hid)}).update({ hidden: false })`);
+  await gm.act(`game.scenes.get(${JSON.stringify(B.scene)}).tokens.get(${JSON.stringify(T.hid)}).update({ hidden: false })`);
   await gm.eval(`(async () => { const c = game.combats.find((c) => c.getFlag("world", "advantageTest")); const cb = c.combatants.find((x) => x.tokenId === ${JSON.stringify(T.hid)}); if (cb) await cb.update({ hidden: false }); })()`);
   s = await both({ [T.hid]: 2 });
   check(shownN(s.pl.state[T.hid]) === 2 && s.pl.state[T.hid].visible, "4. once the foe is revealed, the player's window shows its two chips", s.pl.state[T.hid]);
@@ -492,7 +494,7 @@ try {
   s = await both({ [T.big]: 2, [T.pc]: 2 });
   check(s.pl.state[T.big].chips === 2 && s.pl.state[T.big].size === s.pl.state[T.pc].size && s.pl.state[T.pc].size > 0,
     `5. a 2 by 2 creature's chips are the same size as a man's (${s.pl.state[T.pc].size} px on a 100 px square)`, { big: s.pl.state[T.big], pc: s.pl.state[T.pc] });
-  await gm.eval(`game.scenes.get(${JSON.stringify(B.scene)}).tokens.get(${JSON.stringify(T.pc)}).update({ x: 700, y: 900 }, { animate: false })`);
+  await gm.act(`game.scenes.get(${JSON.stringify(B.scene)}).tokens.get(${JSON.stringify(T.pc)}).update({ x: 700, y: 900 }, { animate: false })`);
   await sleep(2500);
   s = await both({ [T.pc]: 2 });
   check(shownN(s.pl.state[T.pc]) === 2 && shownN(s.gm.state[T.pc]) === 2, "5. a token that moved still wears its chips", s);
@@ -541,23 +543,23 @@ try {
   // ---------- 7. a Round's end, a Condition, lost Wounds, the fight's end ----------
   // round 1 so far: the player's fighter got its point from the DM's line, foe 1 was raised too. Next round: foe 1
   // gains nothing, the player's fighter gets another point by the line.
-  await gm.eval(`game.combats.find((c) => c.getFlag("world", "advantageTest")).nextRound()`);
+  await gm.act(`game.combats.find((c) => c.getFlag("world", "advantageTest")).nextRound()`);
   await sleep(9000);
   const afterR1 = { pc: await gm.run(valueOf, { uuid: U.pc }), foe: await gm.run(valueOf, { uuid: U.foe }), hid: await gm.run(valueOf, { uuid: U.hid }) };
   check(afterR1.pc === 1, "7. the point the DM's line gave is still there after that Round's end (it counted as gained this Round)", afterR1);
   r = await doLine("> Do: advantage zz Adv Player, +1", { token: "zz Adv Player", by: 1 });
-  await gm.eval(`game.combats.find((c) => c.getFlag("world", "advantageTest")).nextRound()`);
+  await gm.act(`game.combats.find((c) => c.getFlag("world", "advantageTest")).nextRound()`);
   await sleep(9000);
   const afterR2 = { pc: await gm.run(valueOf, { uuid: U.pc }), foe: await gm.run(valueOf, { uuid: U.foe }), hid: await gm.run(valueOf, { uuid: U.hid }) };
   check(afterR2.foe === afterR1.foe - 1 && afterR2.hid === afterR1.hid - 1, "7. a Round's end takes one point from a fighter who gained none", { afterR1, afterR2 });
   check(afterR2.pc === 2, "7. and none from the fighter the DM's line raised that Round", afterR2);
   s = await both({ [T.pc]: afterR2.pc, [T.foe]: afterR2.foe, [T.hid]: afterR2.hid });
   check([[T.pc, afterR2.pc], [T.foe, afterR2.foe], [T.hid, afterR2.hid]].every(([id, n]) => shownN(s.pl.state[id]) === n), "7. the chips in the player's window follow the Round's end", s.pl.state);
-  await gm.eval(`fromUuidSync(${JSON.stringify(U.foe)}).addCondition("prone")`);
+  await gm.act(`fromUuidSync(${JSON.stringify(U.foe)}).addCondition("prone")`);
   await sleep(4000);
   s = await both({ [T.foe]: 0 });
   check(await gm.run(valueOf, { uuid: U.foe }) === 0 && shownN(s.pl.state[T.foe]) === 0, "7. a Condition takes all: the foe's chips are gone in the player's window", s.pl.state[T.foe]);
-  await gm.eval(`fromUuidSync(${JSON.stringify(U.foe)}).removeCondition("prone")`);
+  await gm.act(`fromUuidSync(${JSON.stringify(U.foe)}).removeCondition("prone")`);
   await gm.eval(`(async () => { const a = fromUuidSync(${JSON.stringify(U.hid)}); await a.update({ "system.status.wounds.value": Math.max(1, a.system.status.wounds.value - 1) }); })()`);
   await sleep(4000);
   s = await both({ [T.hid]: 0 });
@@ -584,7 +586,7 @@ try {
   check(g.value === before8 + 1 && shownN(s.pl.state[T.pc]) === before8 + 1, "8. a Gamemaster's own hand edit (a bare update in a GM window) stands, and shows", { g, pl: s.pl.state[T.pc] });
 
   // ---------- 10. the setting off ----------
-  await gm.eval(`game.settings.set("malus-narrator", "advantageChips", false)`);
+  await gm.act(`game.settings.set("malus-narrator", "advantageChips", false)`);
   await sleep(2500);
   s = await both(Object.fromEntries(IDS.map((id) => [id, 0])), 5000);
   check(IDS.every((id) => shownN(s.pl.state[id]) <= 0 && shownN(s.gm.state[id]) <= 0), "10. with the setting off no token wears a chip, in either window", s);
@@ -595,7 +597,7 @@ try {
   const off = await pl.eval(`(async () => { const a = fromUuidSync(${JSON.stringify(U.pc)}), v = a.system.status.advantage.value, s0 = MalusAdvantage.seen().stopped;
     await a.update({ "system.status.advantage.value": v + 3 }); await new Promise((r) => setTimeout(r, 1200)); return { v, now: a.system.status.advantage.value, stopped: MalusAdvantage.seen().stopped - s0 }; })()`);
   check(off.now === off.v && off.stopped === 1, "10. and a player's hand edit is still stopped", off);
-  await gm.eval(`game.settings.set("malus-narrator", "advantageChips", true)`);
+  await gm.act(`game.settings.set("malus-narrator", "advantageChips", true)`);
   const back = await gm.run(valueOf, { uuid: U.pc });
   s = await both({ [T.pc]: back }, 5000);
   check(shownN(s.pl.state[T.pc]) === back, "10. on again: the chips are back", s.pl.state[T.pc]);
@@ -616,7 +618,7 @@ try {
 
   // ---------- 12. the fight's end ----------
   await gm.run(adv, { uuid: U.foe, op: "set", n: 2 });
-  await gm.eval(`game.combats.find((c) => c.getFlag("world", "advantageTest")).delete()`);
+  await gm.act(`game.combats.find((c) => c.getFlag("world", "advantageTest")).delete()`);
   await sleep(4000);
   s = await both(Object.fromEntries([T.pc, T.foe, T.hid].map((id) => [id, 0])), 5000);
   check([T.pc, T.foe, T.hid].every((id) => shownN(s.pl.state[id]) === 0 && shownN(s.gm.state[id]) === 0 && s.gm.state[id].sheet === 0), "12. the fight's end leaves no chip on any fighter's token", s);

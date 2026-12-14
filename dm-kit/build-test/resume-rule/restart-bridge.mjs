@@ -83,7 +83,9 @@ async function main() {
   const src = fs.readFileSync(BRIDGE_PY, "utf8");
   if (src.includes("def fresh_if_stale") && src.includes("self.fresh_if_stale()")) pass("bridge.py on disk has the 8-hour rule before each prompt");
   else fail("bridge.py on disk has the 8-hour rule before each prompt", "not found: has the push been taken in?");
-  const fileTime = fs.statSync(BRIDGE_PY).mtimeMs;
+  // the newest of bridge.py and the panel .py files it loads (2026-12-14, #86's PC step: do_lines.py had changed, bridge.py
+  // had not, and the check called a bridge with the old Do lines fresh)
+  const fileTime = Math.max(...fs.readdirSync(PANEL).filter((f) => f.endsWith(".py") && !f.startsWith("test_")).map((f) => fs.statSync(path.join(PANEL, f)).mtimeMs));
 
   // 2. the bridge running now
   const oldPid = listener();
