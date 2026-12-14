@@ -20,7 +20,7 @@ import os from "node:os";
 import path from "node:path";
 import { spawn } from "node:child_process";
 import { fileURLToPath, pathToFileURL } from "node:url";
-import { sleep, fail, info, check, finish, ev, inPage, ready, setupFight, backToStart, reloadClaude, campaign, FOE } from "../fight-engine/fight-lib.mjs";
+import { sleep, fail, info, check, finish, ev, inPage, ready, setupFight, backToStart, reloadClaude, campaign, install } from "../fight-engine/fight-lib.mjs";
 
 const { evaluate, FOUNDRY } = await import(pathToFileURL(path.resolve("tools/claude-login.mjs")).href);
 const HERE = path.dirname(fileURLToPath(import.meta.url));
@@ -54,6 +54,7 @@ if (here !== BUILD) {
   if (!(await reloadClaude())) { fail("0. the Claude login came back after a reload"); finish(); }
   here = await ev("globalThis.MalusTests?.build ?? null");
 }
+await inPage(install);   // a reload here wiped the fight library's page helpers (window.__ft)
 check(here === BUILD, `0. this login runs the test engine ${BUILD}`, here);
 if (here !== BUILD) finish();
 const ask = (run, args = null) => ev(`MalusTests.ask(${JSON.stringify(run)}, ${JSON.stringify(args)})`, 30000);
@@ -232,7 +233,9 @@ try {
   await openPlayer(C.player);
   info(`3. ${C.player} is in the game from a headless Edge`);
   check((await pv("globalThis.MalusTests?.build ?? null")) === BUILD, `3. the player's window runs ${BUILD}`);
-  check((await inPlayer(({ id }) => game.messages.has(id), hiddenCard ?? { id: "none" })) === false, "8. the player's window does not have the hidden roll's card");
+  // Foundry gives every login the chat's documents; a whisper to another login is not visible there
+  const seen = await inPlayer(({ id }) => { const m = game.messages.get(id); return m ? { visible: !!m.visible, drawn: !!document.querySelector(`[data-message-id="${id}"]`) } : null; }, hiddenCard ?? { id: "none" });
+  check(!seen || (!seen.visible && !seen.drawn), "8. the player's window does not show the hidden roll's card", seen);
   let g = await give();
   check(g?.state === "owed" && !!g.id, "3. giveTest on the copy: owed, not rolled", g);
   let dl = await waitFor(async () => { const d = await dialogs(); return d.length ? d : null; }, 15000);
@@ -244,7 +247,7 @@ try {
   const status = await helper({ action: "status" });
   check(status.includes(String(line)), "3. the DM Helper's status (the table state) carries it", status.slice(0, 400));
   let gold = await waitFor(async () => { const b = await goldButtons(); return b.length ? b : null; }, 8000);
-  check(gold?.length === 1 && gold[0] === `Roll Cool, ${WHY}`, `3. the player has one gold button: ${j(gold)}`, gold ?? (await inPlayer(() => [...document.querySelectorAll(".mdm-preset button, .mdm-chat-preset button")].map((b) => b.textContent.trim()))));
+  check(gold?.length === 1 && gold[0] === `Roll Cool, Average (+20), ${WHY}`, `3. the player has one gold button: ${j(gold)}`, gold ?? (await inPlayer(() => [...document.querySelectorAll(".mdm-preset button, .mdm-chat-preset button")].map((b) => b.textContent.trim()))));
   const again = await give();
   check(again?.state === "owed" && again.id === g.id && (await myOwed()).length === 1, "3. the same test asked twice is owed once", again);
 
@@ -340,10 +343,16 @@ try {
   await closePlayer();
   info("7. the headless player browser is closed");
   await waitFor(async () => ((await ev(`!game.users.getName(${JSON.stringify(C.player)})?.active`)) ? true : null), 20000);
-  const n0 = (await myOwed()).length;
-  const away = await give({ why: "Fear 2: away" });
-  check(away?.state === "away", "7. a copy whose player is away: the caller is told away", away);
-  check((await myOwed()).length === n0, "7. nothing new is owed, nothing was rolled", await myOwed());
+  // a copy nobody in the game plays (the Gamemaster window, when it is in, plays its own PC's copy: that one is not away)
+  const A = await inPage(() => { const a = game.actors.find((x) => x.type === "character" && x.getFlag("world", "tutorialCopy") && x.hasPlayerOwner && MalusTests.playerAway(x));
+    return a ? { id: a.id, name: a.name } : null; });
+  if (!A) info("7. every sandbox copy is played from a window that is in: the away check was not made");
+  else {
+    const all0 = (await ask("state")).owed.length;
+    const away = await inPage(async ({ id }) => MalusTests.giveTest(game.actors.get(id), { skill: "Cool", difficulty: "average", why: "Fear 2: away", asker: "tests-by-code test" }), A);
+    check(away?.state === "away", `7. ${A.name}, whose player is away: the caller is told away`, away);
+    check((await ask("state")).owed.length === all0, "7. nothing new is owed, nothing was rolled", (await ask("state")).owed);
+  }
 } catch (e) {
   fail("the test ran to its end", String(e?.stack ?? e?.message ?? e));
 } finally {
