@@ -150,7 +150,13 @@ test("the DM Helper's roll: real dice for an NPC, hidden to the Claude login, a 
   const doc = { speaker: { actor: "aO" }, updateSource(u) { this.u = u; } };
   T.rollNPC(orc, { skill: "Cool", hidden: true });   // marks the next card
   for (const f of HOOKS.preCreateChatMessage) f(doc);
-  assert.deepEqual(doc.u, { whisper: ["uC"], blind: false }, "the card goes to the Claude login alone");
+  assert.deepEqual(doc.u, { whisper: ["uC"], blind: false, flags: { "malus-narrator": { hiddenRoll: true } } }, "the card goes to the Claude login alone");
+  const wide = { whisper: ["uC", "uG"], content: "redrawn" };   // a later redraw may not widen who sees it
+  for (const f of HOOKS.preUpdateChatMessage) f({ flags: { "malus-narrator": { hiddenRoll: true } } }, wide);
+  assert.deepEqual(wide.whisper, ["uC"]);
+  const other = { whisper: ["uG"] };
+  for (const f of HOOKS.preUpdateChatMessage) f({ flags: {} }, other);
+  assert.deepEqual(other.whisper, ["uG"], "any other card is left alone");
   await tick();
   assert.match(await T.dmRoll({ who: "a beggar", target: 35 }, { scene }), /^a beggar d100 35: rolled 50, -2 SL, Failure/);
   assert.equal(CHAT[0].rollMode, "publicroll");

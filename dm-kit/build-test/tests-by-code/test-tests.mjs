@@ -234,8 +234,11 @@ try {
   info(`3. ${C.player} is in the game from a headless Edge`);
   check((await pv("globalThis.MalusTests?.build ?? null")) === BUILD, `3. the player's window runs ${BUILD}`);
   // Foundry gives every login the chat's documents; a whisper to another login is not visible there
-  const seen = await inPlayer(({ id }) => { const m = game.messages.get(id); return m ? { visible: !!m.visible, drawn: !!document.querySelector(`[data-message-id="${id}"]`) } : null; }, hiddenCard ?? { id: "none" });
-  check(!seen || (!seen.visible && !seen.drawn), "8. the player's window does not show the hidden roll's card", seen);
+  const look = ({ id }) => { const m = game.messages.get(id); return m ? { visible: !!m.visible, drawn: !!document.querySelector(`[data-message-id="${id}"]`),
+    whisper: m.whisper, blind: !!m.blind, author: m.author?.name ?? null, isAuthor: !!m.isAuthor, me: game.user.id, flags: Object.keys(m.flags ?? {}), type: m.type ?? null,
+    title: String(m.system?.test?.context?.title ?? m.flavor ?? "").slice(0, 60) } : null; };
+  const seen = await inPlayer(look, hiddenCard ?? { id: "none" });
+  check(!seen || (!seen.visible && !seen.drawn), "8. the player's window does not show the hidden roll's card", { player: seen, claude: await inPage(look, hiddenCard ?? { id: "none" }) });
   let g = await give();
   check(g?.state === "owed" && !!g.id, "3. giveTest on the copy: owed, not rolled", g);
   let dl = await waitFor(async () => { const d = await dialogs(); return d.length ? d : null; }, 15000);

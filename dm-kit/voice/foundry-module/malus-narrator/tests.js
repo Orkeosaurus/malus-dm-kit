@@ -24,7 +24,7 @@ import { isSandboxActor, modeOfSpace, sceneSpace } from "./space.js";
 import * as E from "./tests-engine.js";
 import { setTimeout, clearTimeout } from "./clock.js";   // timers that keep time in a covered window (#52)
 
-export const BUILD = "tests-by-code 2026-12-14";
+export const BUILD = "tests-by-code 2026-12-14b";
 const MOD = "malus-narrator";
 const KEY = "owedTests";
 const CHANNEL = "module.malus-narrator";
@@ -167,8 +167,16 @@ function onPreCreate(doc) {
     const key = [sp.token, sp.actor].find((k) => k && hiddenNext.has(k));
     if (!key || Date.now() > hiddenNext.get(key)) return;
     const c = claude();
-    if (c) doc.updateSource({ whisper: [c.id], blind: false });
+    if (c) doc.updateSource({ whisper: [c.id], blind: false, flags: { [MOD]: { hiddenRoll: true } } });
   } catch (e) { console.warn("Malus tests | hidden roll", e); }
+}
+// and it stays so: a later update of that card (the system redraws a test's card) may not widen who sees it
+function onPreUpdate(doc, change) {
+  try {
+    if (!doc.flags?.[MOD]?.hiddenRoll || !change || !("whisper" in change || "blind" in change)) return;
+    const c = claude();
+    if (c) { change.whisper = [c.id]; change.blind = false; }
+  } catch (e) { console.warn("Malus tests | hidden roll kept", e); }
 }
 
 // ---------------------------------------------------------------- giving a test
@@ -356,6 +364,7 @@ export function initTests() {
   const H = globalThis.Hooks;
   H.on("wfrp4e:rollTest", onRollTest);
   H.on("preCreateChatMessage", onPreCreate);
+  H.on("preUpdateChatMessage", onPreUpdate);
   H.on("deleteCombat", onCombatEnd);
   G().socket.on(CHANNEL, onSocket);
   globalThis.MalusTests = Object.assign(T, { ask, giveTest, rollNPC, onResult, owed, owedFor, owedLine, dropOwed, openOwed, windowOf, playerAway,
