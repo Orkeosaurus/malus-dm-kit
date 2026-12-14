@@ -75,7 +75,7 @@ const cast = (as, cx, cy, maxW = null) => inPage(async ({ as, cx, cy, maxW, comb
     if (!t) return { error: `the Scene Maker put no "${as}" on ${hub.name}: ${said}` };
   }
   const s = hub.grid?.size ?? 100, x = Math.round(cx - (t.width * s) / 2), y = Math.round(cy - (t.height * s) / 2);
-  await (hub.tokens.get(t.id) ?? t).update({ x, y }, { animate: false });
+  await ft.place(t, x, y);
   await (hub.tokens.get(t.id) ?? t).update({ hidden: false });
   const a = t.actor;
   if (maxW) await a.update({ "system.settings.autoCalc.wounds": false, "system.status.wounds.max": maxW, "system.status.wounds.value": maxW });
@@ -92,8 +92,8 @@ const put = async (X, cx, cy) => {
     const hub = window.__ft.hub(), s = hub.grid?.size ?? 100, t = () => hub.tokens.get(X.id);
     const x = Math.round(cx - (t().width * s) / 2), y = Math.round(cy - (t().height * s) / 2);
     for (let i = 0; i < 2; i++) {
-      await t().update({ x, y }, { animate: false });
-      await window.__ft.sleep(1500);
+      await window.__ft.place(t(), x, y);
+      await window.__ft.sleep(1200);
       if (Math.hypot(t().x - x, t().y - y) <= 2) break;
     }
     return { want: [x, y], at: [t().x, t().y], ok: Math.hypot(t().x - x, t().y - y) <= 2 };
@@ -296,8 +296,8 @@ const pcTok = await inPage(async ({ pc, foe }) => {
     for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1], [1, 1], [-1, 1], [1, -1], [-1, -1]]) {
       const x = px + dx * s, y = py + dy * s;
       if (taken(x, y)) continue;
-      await f.update({ x, y }, { animate: false });
-      await window.__ft.sleep(1500);
+      await window.__ft.place(f, x, y);
+      await window.__ft.sleep(1200);
       if (MalusNPC.inReach(hub.tokens.get(t.id), hub.tokens.get(f.id))) break;
     }
   }

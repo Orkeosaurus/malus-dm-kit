@@ -45,6 +45,19 @@ export function install() {
         fortune: Number(a?.system?.status?.fortune?.value ?? 0), crits: (a?.itemTypes?.critical ?? []).length,
         prone: !!a?.hasCondition?.("prone"), dead: !!a?.hasCondition?.("dead"), changes: ft.counts.get(uuid) ?? 0 };
     },
+    // a token put on a spot (its top-left corner), walls or not, with no walk: Foundry 14 runs a plain change of x and
+    // y as a move that walls stop (2026-12-14, the Engaged build's third PC step: the Bandit never left the yard), so
+    // it is moved as the Scene Maker's putToken does, and a plain update is only the fall-back
+    async place(t, x, y) {
+      const hub = t.parent, now = () => hub.tokens.get(t.id), there = () => { const n = now(); return !!n && Math.hypot(n.x - x, n.y - y) <= 2; };
+      if (typeof now().move === "function") {
+        try { await now().move([{ x, y }], { method: "api", autoRotate: false, showRuler: false, constrainOptions: { ignoreWalls: true, ignoreCost: true }, animate: false }); } catch {}
+      }
+      if (!there()) { try { await now().update({ x, y }, { animate: false, teleport: true }); } catch {} }
+      if (!there()) await now().update({ x, y }, { animate: false });
+      await sleep(300);
+      return there();
+    },
     handlerFor(aid) {
       const h = game.messages.find((m) => m.type === "handler" && m.system?.opposedData?.attackerMessageId === aid);
       if (!h) return null;
@@ -157,8 +170,8 @@ export const setupFight = ({ tracker = true } = {}) => inPage(async ({ FOE, trac
     for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1], [1, 1], [-1, 1], [1, -1], [-1, -1]]) {
       const x = px + dx * s, y = py + dy * s;
       if (taken(x, y)) continue;
-      await hub.tokens.get(ft2.id).update({ x, y }, { animate: false });
-      await ft.sleep(1200);
+      await ft.place(ft2, x, y);
+      await ft.sleep(1000);
       if ((ok = beside())) break;
     }
     await hub.tokens.get(ft2.id).update({ hidden: false });
