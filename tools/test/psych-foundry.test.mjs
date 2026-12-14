@@ -253,4 +253,11 @@ test("immune by Resolve: a start names them and tests nobody else less; no -1 SL
   assert.equal(w.P.slFix(w.miri, { id: "tT2", name: "Troll 2", actorId: "aT", actor: w.troll, parent: w.scene }).sl, -1);
   await w.P.moved(w.tok("tM"), { x: 0, y: 0, w: 100, h: 100 });
   assert.equal(GIVEN.at(-1)?.asker, "fear-close");
+  // the mark counts by its own encounter's rounds, not by another one's on this map (the round counter elsewhere, say)
+  const own = { id: "cOwn", round: 2, started: true, scene: null, combatants: new Coll() };
+  globalThis.game.combats.push(own);
+  w.miri.effects = [{ ...resolveMark(2), flags: { "malus-narrator": { resolveMark: { use: "psych", until: 2, off: [], combatId: "cOwn" } } } }];
+  assert.equal(w.P.slFix(w.miri, { id: "tT2", name: "Troll 2", actorId: "aT", actor: w.troll, parent: w.scene }).sl, 0, "round 2 of its own: still immune");
+  own.round = 3;
+  assert.equal(w.P.slFix(w.miri, { id: "tT2", name: "Troll 2", actorId: "aT", actor: w.troll, parent: w.scene }).sl, -1);
 });

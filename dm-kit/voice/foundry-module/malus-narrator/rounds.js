@@ -20,13 +20,16 @@
 //     the scene that window looks at.
 // "> Combat: start" on a scene whose counter is open takes that encounter over (combat.js): the flag comes off, initiative
 // is rolled, the round count carries on. DM Helper pass is refused while something ticks (dm-helper.js asks ticking()).
+// Spend reminders #99 Build 2 (brief project-files/briefs/spend-reminders.md): a Resolve spend for a round (its mark,
+// resolve-mark.js) ticks like the rest, so the counter opens for it, with no cost to warn of.
 // Rule Zero: nothing here rolls, acts or decides for a PC. Campaign-neutral: no scene, actor or plot name in this file.
-// Pure parts: rounds-engine.js (tools/test/round-end-counter.test.mjs). PC step: dm-kit/build-test/round-end/.
+// Pure parts: rounds-engine.js (tools/test/round-end-counter.test.mjs). PC step: dm-kit/build-test/round-end/; the
+// Resolve mark's: dm-kit/build-test/spend-reminders/test-timed.mjs.
 import { setTimeout, clearTimeout } from "./clock.js";   // timers that keep time in a covered window (#52)
 import { inGame, isPC } from "./party.js";
 import { sceneSpace, modeOfSpace } from "./space.js";
 import * as K from "./rounds-engine.js";
-import { marksOf } from "./resolve-mark.js";
+import { marksOf } from "./resolve-mark.js";   // spend reminders #99 Build 2: a Resolve spend for a round ticks too
 
 export const BUILD = "rounds 2026-12-14, the round counter, moved by its round alone, Resolve marks tick";
 const CHANNEL = "module.malus-narrator";

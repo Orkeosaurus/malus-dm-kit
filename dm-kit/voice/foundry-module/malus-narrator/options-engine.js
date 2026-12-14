@@ -5,6 +5,7 @@
 // book says it (Core pp. 170-171). Build 2: Resolve's two timed uses (immune to Psychology until the end of next
 // round; ignore every Critical Wound's penalties until the start of next round) are buttons too, where rounds are
 // counted for the PC (resolve-mark.js keeps the spend on the sheet and ends it). Test: tools/test/options.test.mjs.
+import { listWords } from "./psych-engine.js";
 
 export const LEVELS = { all: "All reminders", matters: "Only when it matters", off: "Off" };
 export const MERGE_MS = 2000;          // moments for one PC inside two seconds make one note
@@ -37,7 +38,6 @@ export function plusOneOnDefence({ atkSL, defSL, atkTarget, defTarget }) {
 }
 
 const pool = (pools, k) => Math.max(0, Number(pools?.[k] ?? 0) || 0);
-const listWords = (xs) => { const a = [...new Set((xs ?? []).filter(Boolean))]; return a.length > 1 ? `${a.slice(0, -1).join(", ")} and ${a[a.length - 1]}` : a[0] ?? ""; };
 
 // ---------------------------------------------------------------- Resolve's two timed uses (Build 2)
 // "psych": immune to Psychology until the end of the next round; "crit": ignore all modifiers from all Critical Wounds
@@ -58,8 +58,8 @@ export const markName = (use, until) => (use === "psych" ? `Resolve: immune to P
   : `Resolve: Critical Wound penalties ignored to the start of round ${Number(until) + 1}`);
 // The words after a timed spend: the table's line and the DM's fact (it rides on the DM's next prompt). fears: what the
 // PC's Fears held off are of; traits: their other Psychology (Hatred, Frenzy...: the DM's to play); dropped: owed
-// Psychology tests taken off the list; crits: {off: wounds whose penalties code switched off, words: wounds with
-// nothing to switch off}. Names only, never a pronoun.
+// Psychology tests taken off the list; crits: {off: wounds whose penalties code switched off, words: every wound the
+// PC has, for what each says only in words}. Names only, never a pronoun.
 export function timedSpent({ pc, use, until, resolveLeft, fears = [], traits = [], dropped = [], crits = {} }) {
   const head = `[Spend, from the DM Helper: ${pc} spent 1 Resolve (${resolveLeft} left): `;
   const tail = " Done by code: change nothing.]";
@@ -80,7 +80,7 @@ export function timedSpent({ pc, use, until, resolveLeft, fears = [], traits = [
     table: `${pc} spends a Resolve point: Critical Wound penalties are ignored until the start of round ${start}.`,
     dm: `${head}every Critical Wound's penalties are ignored until the start of round ${start} (Core p. 171).` +
       `${off.length ? ` Code switched off what ${listWords(off)} add${off.length > 1 ? "" : "s"} and puts it back then.` : ""}` +
-      ` What ${words.length ? `${listWords(words)} says only in words, and anything else a wound says only in words,` : "a wound says only in words"} is yours to waive until then.${tail}`,
+      ` What ${words.length ? `${listWords(words)} say${words.length > 1 ? "" : "s"}` : "a wound says"} only in words is yours to waive until then.${tail}`,
   };
 }
 // The words the round end's line says for someone whose timed spend just ended (a verb phrase after the name).
@@ -88,7 +88,7 @@ export function timedEnded({ use, fears = [], why = null }) {
   const ended = why ? "the Resolve spend ended with the encounter" : "the Resolve spend ended";
   if (use === "crit") return `has Critical Wound penalties again (${ended})`;
   return `is no longer immune to Psychology (${ended}): ${fears.length ? `the Fear of ${listWords(fears)} is back; ` : ""}` +
-    "a creature that still causes Fear or Terror in them is yours to start by a line";
+    "a creature that still causes Fear or Terror is yours to start by a line";
 }
 const condName = (c) => c.name ?? (c.key ? c.key[0].toUpperCase() + c.key.slice(1) : "?");
 
@@ -154,6 +154,8 @@ export function momentNote(m, pools) {
       lines.push({ key: `resolve-${c.key}`, text: `Resolve ${resolve}: drop one ${condName(c)}${extra}.`,
         buttons: [{ action: "resolve", condition: c.key, name: condName(c), label: `Spend 1 Resolve: drop one ${condName(c)}` }] });
     }
+    // a Broken: Resolve's immunity to Psychology too (the brief, "Resolve": "At a Psychology test or a Broken")
+    if (resolve > 0 && cs.some((c) => c.key === "broken") && !f.marks?.psych && !f.immune) lines.push(timedLine("psych", resolve, f));
   } else if (kind === "crit") {
     const c = m.crit ?? {};
     head = `A Critical Wound lands on ${who}: ${c.name ?? "?"}${c.loc ? `, ${String(c.loc).toLowerCase()}` : ""}.`;
@@ -200,8 +202,8 @@ export function compose(moments, pools, level = "all") {
 export const buttonsOf = (note) => (note?.lines ?? []).flatMap((l) => l.buttons ?? []);
 
 // Is a button still possible? sheet: {fortune, resolve, conditions: {key: level}, and for the timed uses timed (rounds
-// are counted where the PC stands), marks: {psych, crit} (running), immune (Immunity to Psychology), critOff (Critical
-// Wound effects code could switch off)}; test (for Fortune): {failed, fortuneUsed: {reroll, SL}} as the system has it,
+// are counted where the PC stands), marks: {psych, crit} (running), immune (Immunity to Psychology), crits (how many
+// Critical Wounds the PC has)}; test (for Fortune): {failed, fortuneUsed: {reroll, SL}} as the system has it,
 // or null when the roll is gone
 export function stillPossible(b, sheet, test) {
   if (!b) return false;
@@ -210,7 +212,7 @@ export function stillPossible(b, sheet, test) {
   if (b.action === "resolve") return pool(sheet, "resolve") > 0 && Number(sheet?.conditions?.[b.condition] ?? 0) > 0;
   // Build 2: a timed use while a point is held, rounds are counted where the PC stands, and the same use is not running
   if (b.action === "resolve-psych") return pool(sheet, "resolve") > 0 && sheet?.timed !== false && !sheet?.marks?.psych && !sheet?.immune;
-  if (b.action === "resolve-crit") return pool(sheet, "resolve") > 0 && sheet?.timed !== false && !sheet?.marks?.crit && Number(sheet?.critOff ?? 0) > 0;
+  if (b.action === "resolve-crit") return pool(sheet, "resolve") > 0 && sheet?.timed !== false && !sheet?.marks?.crit && Number(sheet?.crits ?? 0) > 0;
   return false;
 }
 

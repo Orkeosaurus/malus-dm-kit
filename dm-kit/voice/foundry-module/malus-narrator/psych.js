@@ -20,13 +20,16 @@
 // as the test engine's results do. The result handlers are registered in every window, by name.
 // Rule Zero: code never rolls a PC's test, never moves, blocks or turns a PC's token, and says only what Broken stops:
 // how a PC runs or hides is their player's. Campaign-neutral: nothing here knows a campaign, a creature or a PC.
+// Spend reminders #99 Build 2 (brief project-files/briefs/spend-reminders.md): a PC immune by a Resolve spend (its mark,
+// resolve-mark.js) is skipped by a Fear or Terror that starts, and Fear's side rules and -1 SL are off while it lasts;
+// owedOf, dropOwedOf and playedByDM are what the options note's spend asks of this file.
 // Pure parts: psych-engine.js (tools/test/psych-engine.test.mjs); this file on a mock: tools/test/psych-foundry.test.mjs.
-// PC step: dm-kit/build-test/psychology/.
+// PC step: dm-kit/build-test/psychology/; the Resolve immunity's: dm-kit/build-test/spend-reminders/test-timed.mjs.
 import * as E from "./psych-engine.js";
 import { isPC, playersOf } from "./party.js";
 import { sceneSpace, modeOfSpace } from "./space.js";
 import { setTimeout, clearTimeout } from "./clock.js";   // timers that keep time in a covered window (#52)
-import { untilOf } from "./resolve-mark.js";             // a Resolve spend's immunity (spend reminders #99 Build 2)
+import { untilOf, encounterOfMark } from "./resolve-mark.js";   // a Resolve spend's immunity (spend reminders #99 Build 2)
 
 export const BUILD = "psychology 2026-12-14d, Resolve immunity";
 const MOD = "malus-narrator";
@@ -73,9 +76,14 @@ function sizeOf(actor) {
 const cond = (actor, id) => { try { return actor?.hasCondition?.(id) ?? null; } catch { return null; } };
 const playerOf = (actor) => { try { return tests()?.windowOf?.(actor)?.name ?? playersOf(actor).find((u) => u.active)?.name ?? playersOf(actor)[0]?.name ?? null; } catch { return null; } };
 const isPlayers = (actor) => !!actor && actor.type === "character" && !!isPC(actor);
-// immune to Psychology now by a Resolve spend (#99 Build 2): until the end of the round its mark names, in the encounter
-// on that map (none: while the mark stands). The trait is facts()'s.
-export const resolveImmune = (actor, scene = null) => !!E.immuneNow({ immuneUntil: untilOf(actor, "psych") }, encounterOn(scene ?? actor?.token?.parent ?? G().scenes?.active)?.round ?? null);
+// immune to Psychology now by a Resolve spend (#99 Build 2): until the end of the round its mark names, counted by the
+// mark's own encounter (else the one on that map; none: while the mark stands). The trait is facts()'s.
+export function resolveImmune(actor, scene = null) {
+  const until = untilOf(actor, "psych");
+  if (until == null) return false;
+  const c = encounterOfMark(actor, "psych") ?? encounterOn(scene ?? actor?.token?.parent ?? G().scenes?.active);
+  return !!E.immuneNow({ immuneUntil: until }, c?.round ?? null);
+}
 export const memoryOf = (scene) => scene?.getFlag?.("world", MEMORY) ?? scene?.flags?.world?.[MEMORY] ?? E.emptyMemory();
 const setMemory = (scene, m) => scene?.setFlag?.("world", MEMORY, m);
 export const encounterOn = (scene) => G().combats?.find?.((c) => c.scene?.id === scene?.id && c.started) ?? G().combats?.find?.((c) => c.scene?.id === scene?.id) ?? null;
@@ -97,7 +105,8 @@ export function facts(td, { combat = null, memory = null } = {}) {
     hidden: !!td.hidden, held: !!(td.getFlag?.("world", HOLD) ?? td.flags?.world?.[HOLD]),
     down: !a || !!cond(a, "dead") || !!cond(a, "unconscious") || !!globalThis.MalusNPC?.isGone?.(td),
     pc, player: pc ? playerOf(a) : null, away: pc && !!tests()?.playerAway?.(a),
-    immune: im ? "Immunity to Psychology" : null, immuneUntil: untilOf(a, "psych"),   // a Resolve spend's mark (#99 Build 2)
+    // a Resolve spend's mark (#99 Build 2), read by its own encounter's rounds, so the words carry its last round
+    immune: im ? "Immunity to Psychology" : resolveImmune(a, td?.parent) ? E.immuneNow({ immuneUntil: untilOf(a, "psych") }) : null,
     fearless, afraid: fearsOf(a).map((f) => f.kind).filter(Boolean), overcame: mem?.overcame?.[a?.uuid] ?? [],
     inTracker: !!combat?.combatants?.some?.((cb) => cb.tokenId === td.id),
     x: num(td.x), y: num(td.y), w: num(td.width, 1) * size, h: num(td.height, 1) * size,
@@ -126,6 +135,15 @@ export function psychTraits(actor) {
   return [...(actor?.items ?? [])].filter((i) => ["trait", "talent", "psychology"].includes(i.type) && !i.system?.disabled && re.test(String(i.name ?? "")))
     .map((i) => (i.system?.specification?.value && !/\(/.test(i.name) ? `${i.name} (${i.system.specification.value})` : i.name));
 }
+// ---------------------------------------------------------------- for a Resolve spend (spend reminders #99 Build 2)
+// this file's tests in the test engine (#90): a Fear's or a Terror's first Cool Test, and the side rules' Cool Tests
+export const ASKERS = ["fear", "terror", "fear-near", "fear-close"];
+export const owedOf = (actor) => { try { return ASKERS.flatMap((asker) => tests()?.owed?.({ actor, asker }) ?? []); } catch { return []; } };
+export async function dropOwedOf(actor) {
+  for (const asker of ASKERS) { try { await tests()?.dropOwed?.({ actor, asker }); } catch (e) { console.warn("Malus psychology | owed drop", e); } }
+}
+// the Psychology on a sheet that code does not play: immunity holds it off too, and the DM plays it
+export const playedByDM = (actor) => psychTraits(actor).filter((t) => /^(animosity|hatred|prejudice|frenzy)\b/i.test(t));
 
 // ---------------------------------------------------------------- telling the table and the DM
 async function tableLine(text) {
@@ -556,7 +574,7 @@ export function initPsych() {
     if (msg?.psychReply?.to === G().user.id) asked.get(msg.psychReply.id)?.(msg.psychReply);
   });
   globalThis.MalusPsych = Object.assign(P, { ask, line, fightStart, causesOf, causesOn, psychTraits, slFix, withFear, beforeMove, moved, facts, sceneFacts,
-    fearsOf, startFear, startTerror, runStarts, memoryOf, isTable, engine: E });
+    fearsOf, startFear, startTerror, runStarts, memoryOf, isTable, owedOf, dropOwedOf, playedByDM, engine: E });
   if (!G().user?.isGM) return;
   H.on("updateToken", onUpdateToken);
   H.on("createToken", (td) => places.set(td.id, boxOf(td)));

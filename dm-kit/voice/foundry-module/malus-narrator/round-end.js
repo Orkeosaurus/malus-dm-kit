@@ -46,6 +46,8 @@ import { isCounter } from "./rounds-engine.js";
 import { windowOf, rollNPC } from "./tests.js";   // the test engine (#90): who plays a PC, an NPC's test rolled by code
 import { initRounds } from "./rounds.js";
 import { endDue, markedFor } from "./resolve-mark.js";
+// the Resolve marks of this use that encounter c's round end takes off (#99 Build 2); a failure is said, never thrown
+const endMarks = (c, round, use) => endDue(markedFor(c), round, use, c).catch((e) => { console.warn("Malus round end | Resolve marks", e); return []; });
 
 export const BUILD = "round-end 2026-12-14, round counter, Resolve marks";
 const CHANNEL = "module.malus-narrator";
@@ -424,7 +426,7 @@ function startPass(c, ended) {
   const p = { id: rid(), combat: c, round: ended, started: Date.now(), before: snapAll(c), queue: [], pressing: false,
     people: new Map(), done: false, timer: null, after: null };
   // a Resolve spend that ignores Critical Wound penalties ends now, the next round's start (#99 Build 2)
-  p.crits = endDue(markedFor(c), ended, "crit").catch((e) => { console.warn("Malus round end | Resolve marks", e); return []; });
+  p.crits = endMarks(c, ended, "crit");
   passes.set(c.id, p);
   say(`pass for ${c.id}, round ${ended}`);
   bump(p);
@@ -528,8 +530,7 @@ async function finish(p) {
   await sleep(T.settle);
   // Resolve marks (#99 Build 2): the Critical Wound one ended at the pass's start; immunity to Psychology ends now, after
   // the system's round-end scripts (a Fear's test) ran with it still on
-  const ended = [...(await (p.crits ?? Promise.resolve([]))),
-    ...(await endDue(markedFor(p.combat), p.round, "psych").catch((e) => { console.warn("Malus round end | Resolve marks", e); return []; }))];
+  const ended = [...(await (p.crits ?? Promise.resolve([]))), ...(await endMarks(p.combat, p.round, "psych"))];
   const after = snapAll(p.combat);
   p.after = after;
   const people = [];

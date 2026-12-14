@@ -19,8 +19,8 @@
 // when drawn and again when pressed, and works only for the note's own login.
 // Build 2: Resolve's two timed uses are buttons too, where rounds are counted for the PC (an encounter runs for them,
 // or they stand on the players' map, where the round counter opens): "Spend 1 Resolve: immune to Psychology until the
-// end of next round" (a failed Psychology test) and "... ignore Critical Wound penalties until the start of next round"
-// (a Critical Wound with a penalty). The click takes the point and puts the Resolve mark on the PC (resolve-mark.js,
+// end of next round" (a failed Psychology test, a Broken) and "... ignore Critical Wound penalties until the start of
+// next round" (a Critical Wound with a penalty: an effect, or a modifier in words). The click takes the point and puts the Resolve mark on the PC (resolve-mark.js,
 // which ends it at the right round); the table sees one line and the DM's next prompt carries the fact; an owed Fear or
 // Terror test of theirs is dropped from the list in the table GM's window. Elsewhere the line stays "Tell the DM".
 // Each login picks "My reminders": All reminders, Only when it matters, Off. Test: tools/test/options.test.mjs.
@@ -64,7 +64,7 @@ const condName = (key) => { try { return game.i18n.localize(game.wfrp4e.config.c
 function sheetOf(a) {
   const conditions = {};
   for (const e of a?.effects ?? []) { const k = condKey(e); if (k) conditions[k] = (conditions[k] ?? 0) + condLevel(e); }
-  return { ...poolsOf(a), conditions, critOff: M.offFor(a, "crit").length };
+  return { ...poolsOf(a), conditions, crits: M.critsOf(a).length };
 }
 
 // ---------------------------------------------------------------- a failed test, as the note needs it
@@ -187,7 +187,7 @@ async function spend(msg, i) {
   await msg.setFlag(MOD, "optionsNote", { ...f, spent: [...(f.spent ?? []), i] });   // a second click does nothing
   const actor = fromUuidSync(f.actorUuid);
   if (b.action === "reroll" || b.action === "addsl") return testOf(b.messageId)?.useFortune(b.action === "reroll" ? "reroll" : "addSL");
-  if (b.action === "resolve-psych" || b.action === "resolve-crit") return spendTimed(actor, b.action.slice(8));
+  if (b.action === "resolve-psych" || b.action === "resolve-crit") return spendTimed(actor, b.action.replace(/^resolve-/, ""));
   if (b.action !== "resolve") return;
   quietUntil.set(actor.uuid, Date.now() + 3000);   // Fatigued after the last Stunned, say: the system's, no new note
   const eff = actor.hasCondition?.(b.condition);
@@ -200,18 +200,21 @@ async function spend(msg, i) {
     if (Number(w.value) < Number(w.max)) await actor.update({ "system.status.wounds.value": Math.min(Number(w.max), Number(w.value) + 1) });
   }
   const left = sheetOf(actor).conditions[b.condition] ?? 0;
-  const words = resolveSpent({ pc: first(actor), condition: { key: b.condition, name: b.name }, left, resolveLeft });
+  await announce(actor, resolveSpent({ pc: first(actor), condition: { key: b.condition, name: b.name }, left, resolveLeft }));
+}
+// after a spend: the table's one line, and the DM's fact by the table GM's window ({table, dm} words; more: the fact's
+// other parts)
+async function announce(actor, words, more = {}) {
   await ChatMessage.create({ speaker: { alias: actor.name }, content: `<p><i>${esc(words.table)}</i></p>`,
     style: CONST.CHAT_MESSAGE_STYLES?.OOC ?? 1, flags: { world: { malusSpend: true } } });
-  const fact = { line: words.dm, mode: isSandboxActor(actor) ? "tutorial" : "campaign" };
+  const fact = { line: words.dm, mode: isSandboxActor(actor) ? "tutorial" : "campaign", ...more };
   if (tableGM()) onFact(fact); else game.socket.emit(CHANNEL, { optionsFact: fact });
 }
 function sayToDM({ line, mode }) { try { globalThis.DMHelperWatch?.say?.(line, mode); } catch (e) { console.warn("Malus DM | spend fact", e); } }
 // Build 2: a timed Resolve use. use: "psych" | "crit". The point first, then the mark (resolve-mark.js switches off what
-// the spend ignores and ends it at the right round), then the table's line and the DM's fact.
-const PSYCH_ASKERS = ["fear", "terror", "fear-near", "fear-close"];     // psych.js's owed tests (the test engine, #90)
-const owedPsych = (a) => { try { return PSYCH_ASKERS.flatMap((asker) => globalThis.MalusTests?.owed?.({ actor: a, asker }) ?? []); } catch { return []; } };
-const otherPsych = (a) => { try { return (globalThis.MalusPsych?.psychTraits?.(a) ?? []).filter((t) => /^(animosity|hatred|prejudice|frenzy)\b/i.test(t)); } catch { return []; } };
+// the spend ignores and ends it at the right round), then the table's line and the DM's fact. What Psychology owes and
+// plays is psych.js's (MalusPsych): its owed tests, dropped in the table GM's window, and the traits the DM plays.
+const psych = (fn, a, none) => { try { return globalThis.MalusPsych?.[fn]?.(a) ?? none; } catch { return none; } };
 async function spendTimed(actor, use) {
   const resolveLeft = Number(actor.system.status.resolve.value) - 1;
   await actor.update({ "system.status.resolve.value": resolveLeft });
@@ -222,20 +225,17 @@ async function spendTimed(actor, use) {
     ui.notifications?.warn(`The Resolve spend did not go through (${String(e?.message ?? e).slice(0, 80)}). Tell the DM.`);
     return;
   }
-  const owed = use === "psych" ? owedPsych(actor) : [];
-  const words = timedSpent({ pc: first(actor), use, until: made.until, resolveLeft, fears: made.fears, traits: use === "psych" ? otherPsych(actor) : [],
+  const owed = use === "psych" ? psych("owedOf", actor, []) : [];
+  const words = timedSpent({ pc: first(actor), use, until: made.until, resolveLeft, fears: made.fears, traits: use === "psych" ? psych("playedByDM", actor, []) : [],
     dropped: owed.map((e) => `${e.test?.name ?? "test"} for ${e.why ?? "Psychology"}`), crits: { off: made.off, words: made.words } });
-  await ChatMessage.create({ speaker: { alias: actor.name }, content: `<p><i>${esc(words.table)}</i></p>`,
-    style: CONST.CHAT_MESSAGE_STYLES?.OOC ?? 1, flags: { world: { malusSpend: true } } });
-  const fact = { line: words.dm, mode: isSandboxActor(actor) ? "tutorial" : "campaign", ...(owed.length ? { dropPsych: actor.uuid } : {}) };
-  if (tableGM()) onFact(fact); else game.socket.emit(CHANNEL, { optionsFact: fact });
+  await announce(actor, words, owed.length ? { dropPsych: actor.uuid } : {});
 }
 // the table GM's window: the fact to the DM, and an owed Fear or Terror test of an immune PC taken off the list
 function onFact(fact) {
   sayToDM(fact);
   if (!fact.dropPsych) return;
   const a = fromUuidSync(fact.dropPsych);
-  if (a) for (const asker of PSYCH_ASKERS) globalThis.MalusTests?.dropOwed?.({ actor: a, asker })?.catch?.((e) => console.warn("Malus DM | owed drop", e));
+  if (a) Promise.resolve(psych("dropOwedOf", a, null)).catch((e) => console.warn("Malus DM | owed drop", e));
 }
 
 // ---------------------------------------------------------------- moments from other windows
@@ -331,7 +331,9 @@ export function initOptions() {
   Hooks.on("createItem", (item) => {
     try {
       if (item?.type !== "critical" || item.parent?.documentName !== "Actor") return;
-      moment(item.parent, { kind: "crit", crit: { name: item.name, loc: item.system?.location?.value ?? "", penalty: [...(item.effects ?? [])].some(M.switchable) } });
+      // a penalty: an effect on the wound (code switches off what only modifies), or a modifier said in words (the DM's)
+      const penalty = (item.effects?.size ?? 0) > 0 || !!String(item.system?.modifier?.value ?? "").trim();
+      moment(item.parent, { kind: "crit", crit: { name: item.name, loc: item.system?.location?.value ?? "", penalty } });
     } catch (e) { console.warn("Malus DM | options note (crit)", e); }
   });
   Hooks.on("updateCombat", (c, ch) => {

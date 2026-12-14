@@ -273,7 +273,7 @@ _Avoid_: nudge (that is the quiet-table push), reminder (on its own)
 
 **Resolve mark**:
 The effect code puts on a character when their player spends Resolve for a round (immune to Psychology to the end of
-the next round, or Critical Wound penalties ignored to the start of the next). It keeps the last round it covers and
+the next round, or Critical Wound penalties ignored to the start of the next: the two "timed uses" in the code). It keeps the last round it covers and
 what of the character's own Fears or Critical Wounds code switched off for it; the round end takes it off at that
 round and puts back what it switched off. It counts as something that ticks, so the round counter opens for it.
 _Avoid_: buff, Resolve effect (the system's own effects are other things)

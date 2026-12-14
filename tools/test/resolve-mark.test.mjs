@@ -23,8 +23,8 @@ const posted = [];
 globalThis.fetch = async (url, o) => { posted.push({ url, body: JSON.parse(o.body) }); return { json: async () => ({}) }; };
 
 // an item's own effect, as warhammer-lib makes one (transferData.type "document" by default)
-const fx = (id, { disabled = false, statuses = [], type = "document" } = {}) => ({
-  id, disabled, statuses: new Set(statuses), system: { transferData: { type } }, updates: [],
+const fx = (id, { disabled = false, statuses = [], type = "document", triggers = ["dialog"] } = {}) => ({
+  id, disabled, statuses: new Set(statuses), system: { transferData: { type }, scriptData: triggers.map((trigger) => ({ trigger })) }, updates: [],
   async update(d) { this.updates.push(d); Object.assign(this, d); },
 });
 const crit = (id, name, effects = []) => ({ id, type: "critical", name, effects: coll(effects) });
@@ -67,6 +67,11 @@ test("switchable and offFor: a Critical Wound's own effects; never a Condition, 
   assert.deepEqual(M.offFor(pc, "crit").map((x) => x.effect.id), ["e1", "e6"]);
   assert.deepEqual(M.offFor(pc, "psych").map((x) => x.effect.id), ["e7"], "a Fear's one effect holds its -1 SL and its round-end test");
   assert.equal(M.switchable(fx("e8", { statuses: ["dead"] })), false);
+  // a wound's effect that does more than modify (a script at a round's end, on damage, a button) stays on
+  const more = fx("e9", { triggers: ["dialog", "endRound"] }), once = fx("e10", { triggers: ["immediate", "prepareData"] }), bare = fx("e11", { triggers: [] });
+  const pc2 = actor("p1b", "Miri", [crit("i3", "Torn Muscles", [more, once, bare]), fear("i4", "Troll", [fx("e12", { triggers: ["dialog", "immediate", "endRound"] })])]);
+  assert.deepEqual(M.offFor(pc2, "crit").map((x) => x.effect.id), ["e10", "e11"], "changes only, or scripts that modify");
+  assert.deepEqual(M.offFor(pc2, "psych").map((x) => x.effect.id), ["e12"], "a Fear's one effect goes off whole: its round-end test too");
   assert.equal(M.isFear({ type: "extendedTest", flags: { wfrp4e: { fearName: "" } } }), true, "a Fear with no name yet");
   assert.equal(M.isFear({ type: "extendedTest", name: "Pick the lock", flags: {} }), false, "another Extended Test");
 });
@@ -118,12 +123,13 @@ test("make psych: the PC's Fears switched off, the mark to the end of next round
   await assert.rejects(M.make(pc, "luck"), /no such Resolve use/);
 });
 
-test("make crit with no encounter yet: round 1 is the one it covers; a wound with nothing to switch off is named for the DM", async () => {
+test("make crit with no encounter yet: round 1 is the one it covers; every wound is named for what it says in words", async () => {
   const e1 = fx("ce1");
   const pc = actor("p8", "Miri", [crit("i1", "Broken Arm", [e1]), crit("i2", "Torn Ear", [])]);
   setWorld({ active: scene("s4", [pc]) });
   const r = await M.make(pc, "crit");
-  assert.deepEqual(r, { until: 1, off: ["Broken Arm"], words: ["Torn Ear"], fears: [] });
+  assert.deepEqual(r, { until: 1, off: ["Broken Arm"], words: ["Broken Arm", "Torn Ear"], fears: [] });
+  assert.equal(M.markData(M.markOf(pc, "crit")).combatId, null, "no encounter yet");
   assert.equal(M.markOf(pc, "crit").name, "Resolve: Critical Wound penalties ignored to the start of round 2");
   assert.equal(e1.disabled, true);
 });
@@ -151,7 +157,7 @@ test("end: what it switched off goes back on (not what someone else switched bac
   assert.deepEqual(M.marksOf(pc), []);
   assert.equal(r.use, "psych");
   assert.equal(r.words, "is no longer immune to Psychology (the Resolve spend ended): the Fear of Troll and Ghoul is back; " +
-    "a creature that still causes Fear or Terror in them is yours to start by a line");
+    "a creature that still causes Fear or Terror is yours to start by a line");
   assert.equal(await M.end({ flags: {} }), null, "not a mark");
 });
 
@@ -171,6 +177,26 @@ test("endDue: only marks of that use whose last round has ended", async () => {
   c.scene.tokens.push({ actorId: watcher.id, actor: watcher });
   await M.make(watcher, "psych");
   assert.deepEqual(M.markedFor(c).map((a) => a.name), ["Miri", "Lambert"], "and anyone with one on its map");
+});
+
+test("endDue: only the mark's own encounter's rounds count; one spent before any encounter is taken by the first whose round ends", async () => {
+  const pc = actor("p17", "Miri", [crit("i1", "Broken Arm", [fx("ce1")])]);
+  const sa = scene("s8", [pc]), sb = scene("s9", [pc]);
+  const fight = encounter("c8", sa, [pc], 1), elsewhere = encounter("c9", sb, [], 7);
+  setWorld({ combats: [fight, elsewhere] });
+  await M.make(pc, "psych");                                  // the fight's round 1: to the end of round 2
+  assert.equal(M.encounterOfMark(pc, "psych"), fight);
+  assert.deepEqual(await M.endDue([pc], 7, "psych", elsewhere), [], "another map's encounter at round 7 does not end it");
+  assert.equal(M.marksOf(pc).length, 1);
+  assert.equal((await M.endDue([pc], 2, "psych", fight)).length, 1, "its own, at round 2");
+  setWorld({ active: sa });
+  await M.make(pc, "crit");                                   // no encounter: covers round 1
+  const counter = encounter("c10", sa, [pc], 1);
+  setWorld({ active: sa, combats: [counter, elsewhere] });
+  assert.deepEqual(await M.endDue([pc], 0, "crit", counter), [], "round 0 is not the one it covers");
+  assert.equal(M.markData(M.markOf(pc, "crit")).combatId, "c10", "taken by the counter");
+  assert.deepEqual(await M.endDue([pc], 7, "crit", elsewhere), [], "then no other encounter's rounds");
+  assert.equal((await M.endDue([pc], 1, "crit", counter)).length, 1);
 });
 
 test("a mark deleted by hand in this window switches back on what it switched off; code's own end does it once", async () => {
@@ -239,21 +265,22 @@ test("an encounter that ends with no other taking the PC on ends their marks, an
   assert.equal(posted[0].url, "http://127.0.0.1:30777/round-end");
   assert.equal(posted[0].body.text, "[Spend, from the DM Helper: the encounter ended with no round counted after it. " +
     "Miri has Critical Wound penalties again (the Resolve spend ended with the encounter). Miri is no longer immune to Psychology " +
-    "(the Resolve spend ended with the encounter): a creature that still causes Fear or Terror in them is yours to start by a line. " +
+    "(the Resolve spend ended with the encounter): a creature that still causes Fear or Terror is yours to start by a line. " +
     "Done by code: change nothing.]");
   assert.equal(posted[0].body.now, false);
 });
 
-test("an encounter that ends while the round counter has taken the PC on keeps the mark", async () => {
+test("an encounter that ends while the round counter has taken the PC on hands the mark to it", async () => {
   const pc = actor("p16", "Miri", [crit("i1", "Broken Arm", [fx("ce1")])]);
   const sc = scene("s7", [pc]);
   const c = encounter("c6", sc, [pc], 2);
   setWorld({ combats: [c] });
   await M.make(pc, "crit");
   posted.length = 0;
-  setWorld({ combats: [encounter("c7", sc, [pc], 1)] });
+  setWorld({ combats: [encounter("c7", sc, [pc], 2)] });
   await fire("deleteCombat", c);
   await tick(60);
   assert.equal(M.marksOf(pc).length, 1);
+  assert.equal(M.markData(M.markOf(pc, "crit")).combatId, "c7", "its rounds are the counter's now (it carries the fight's count)");
   assert.deepEqual(posted, []);
 });

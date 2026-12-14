@@ -207,13 +207,22 @@ message (which PC, which moment, its facts); the player's window reads its own s
   remove Fear", an endRound script run in the owner's window) in one effect, so switching that effect off stops all
   three; switching it back on at the round's end runs no immediate script again. A Critical Wound's penalties are
   its item's effects (dialog scripts and changes); its free text (`modifier`) is words only.
+- "Switches off what the PC's Critical Wound items add to tests" reads as: an effect of the wound that only modifies
+  (changes, or scripts on a test's dialog, a roll or the sheet's numbers) goes off; one that also does something else
+  (a script at a round's end, on damage, a button) stays on. The DM's fact names every wound the PC has, for what it
+  says only in words. "Immunity to Psychology" is not in the system's code: the trait's effect comes from the core
+  module's compendium, so the PC step's probe prints it; Psychology (#91) already treats the trait as immune by name,
+  and a PC with it gets no immunity button.
 - The mark (`resolve-mark.js`) is an ActiveEffect on the PC with `flags["malus-narrator"].resolveMark`: the use, the
-  last round it covers, which item effects code switched off, the encounter. No status and no duration, so nothing of
-  Foundry's ends it by itself. Spent in round N: "psych" covers N and N+1 and ends with the pass's finish after round
-  N+1 (after the system's own round-end scripts ran); "crit" covers N and ends at the pass's start after round N.
-  With no encounter yet, N is 1 (the round counter opens at round 1 because the mark ticks).
+  last round it covers, which item effects code switched off, the encounter whose rounds it counts by. No status and
+  no duration, so nothing of Foundry's ends it by itself. Spent in round N: "psych" covers N and N+1 and ends with the
+  pass's finish after round N+1 (after the system's own round-end scripts ran); "crit" covers N and ends at the pass's
+  start after round N. With no encounter yet, N is 1 (the round counter opens at round 1 because the mark ticks) and
+  the first encounter whose round ends with the PC on takes it; a fight that ends and hands the PC to the round
+  counter hands the mark too. Another encounter's rounds never end it.
 - The buttons show only where rounds are counted for the PC (an encounter they are in or on their map, or the
-  players' map); elsewhere the line keeps "Tell the DM". A psych spend drops the PC's owed Fear and Terror tests.
+  players' map); elsewhere the line keeps "Tell the DM". A psych spend drops the PC's owed Fear and Terror tests. A
+  Broken brings the immunity button beside "drop one Broken" (the brief: "At a Psychology test or a Broken").
 - A Critical Wound or Fear that lands while a mark of its kind runs is switched off too (the active GM's window).
   A mark the DM deletes by hand puts back what it switched off. An encounter deleted with no other taking the PC on
   ends the mark after 5 seconds and tells the DM.

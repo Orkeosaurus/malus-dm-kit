@@ -606,10 +606,10 @@ test("the player's own close of a round-end window gives its script a test that 
 
 test("factsLine: a Resolve spend that ended is said in its person's line (#99 Build 2)", () => {
   const line = E.factsLine({ round: 4, people: [
-    { name: "Miri", before: W(9), after: W(9), ended: ["is no longer immune to Psychology (the Resolve spend ended): a creature that still causes Fear or Terror in them is yours to start by a line"] },
+    { name: "Miri", before: W(9), after: W(9), ended: ["is no longer immune to Psychology (the Resolve spend ended): a creature that still causes Fear or Terror is yours to start by a line"] },
     { name: "Bandit", before: W(4), after: W(4), ended: [] }] });
   assert.equal(line, "[Round end, from the DM Helper: round 4 over. Miri is no longer immune to Psychology (the Resolve spend ended): " +
-    "a creature that still causes Fear or Terror in them is yours to start by a line. Already done by code: don't apply any of it again.]");
+    "a creature that still causes Fear or Terror is yours to start by a line. Already done by code: don't apply any of it again.]");
 });
 
 test("the pass ends a Resolve spend's mark at the right round: Critical Wound penalties at the next round's start, immunity with its end (#99 Build 2)", async () => {
@@ -620,6 +620,7 @@ test("the pass ends a Resolve spend's mark at the right round: Critical Wound pe
   pc.items = coll([crit, fear]);
   const mark = (id, use, until, off) => {
     const e = { id, name: use, parent: pc, flags: { "malus-narrator": { resolveMark: { use, until, off } } },
+      async update(u) { for (const [k, v] of Object.entries(u)) if (k.endsWith(".combatId")) e.flags["malus-narrator"].resolveMark.combatId = v; },
       async delete() { pc.effects.splice(pc.effects.indexOf(e), 1); } };
     return e;
   };
@@ -634,6 +635,7 @@ test("the pass ends a Resolve spend's mark at the right round: Critical Wound pe
   assert.equal(crit.effects.get("ce1").disabled, false, "the wound's penalty is back");
   assert.equal(fear.effects.get("fe1").disabled, true, "the Fear stays held off through round 2");
   assert.deepEqual(pc.effects.map((e) => e.id), ["m2"]);
+  assert.equal(pc.effects[0].flags["malus-narrator"].resolveMark.combatId, "c9", "a mark spent before any encounter counts by this one now");
   assert.match(lineFor("c9").body.text, /round 1 over\. Miri has Critical Wound penalties again \(the Resolve spend ended\)\./);
   posted.length = 0;
   globalThis.MalusRoundEnd.lines.length = 0;

@@ -134,8 +134,8 @@ Looking at a map with `/map` is never an action: your character hasn't done anyt
   for 1 Corruption point). Your sheet changes by itself.
 - **Spending Resolve to drop a Condition:** the note's "Spend 1 Resolve: drop one Stunned" button.
   The point and one level come off, the table sees one line, and the DM is told.
-- **Spending Resolve for a round:** after a failed Fear or Terror test, the note's "Spend 1 Resolve:
-  immune to Psychology until the end of next round"; when a Critical Wound lands, "Spend 1 Resolve:
+- **Spending Resolve for a round:** after a failed Fear or Terror test or a Broken, the note's "Spend 1
+  Resolve: immune to Psychology until the end of next round"; when a Critical Wound lands, "Spend 1 Resolve:
   ignore Critical Wound penalties until the start of next round". The point comes off, a mark on your
   sheet says until when, and the round's end takes it off by itself. They are buttons where rounds are
   counted (a fight, or the map the table is on); anywhere else, tell the DM.

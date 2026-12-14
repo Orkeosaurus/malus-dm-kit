@@ -14,7 +14,8 @@
 // on the copy, then a Psychology note's "immune to Psychology" button; a Fear started meanwhile; rounds 1, 2 and 3 ended
 // (each mark ends at its round, the wound's penalty back at round 2's start, no Fear test at a round's end while immune,
 // the Fear's own test back at round 3's end); a spend whose encounter is deleted; then outside a fight, the round counter
-// opened by a spend alone and closed when it ends. The copy's Resolve is put back after.
+// opened by a spend alone and closed when it ends. The copy's Resolve and Wounds are put back after; a Broken's note is
+// looked at too (6b: its immunity button beside its own).
 // Prints PASS / FAIL / INFO lines and exits 1 if any check failed.
 import fs from "node:fs";
 import os from "node:os";
@@ -71,19 +72,22 @@ await ev("(MalusPsych.quiet = true, MalusTests.quiet = true, MalusRoundEnd.quiet
 const cid = await inPage(() => game.combats.find((c) => c.getFlag("world", "fightTest") && c.started)?.id ?? null);
 if (!cid) { fail("set-up: the test fight is on the tracker"); await backToStart(prevScene, { keep: true }); finish(); }
 
-// the copy's Resolve as it was, put back at the end; anything an earlier run left is cleared
-const was = await inPage(({ id }) => Number(game.actors.get(id).system.status.resolve.value), C);
+// the copy's Resolve and Wounds as they were, put back at the end (a Critical Wound takes Wounds when it lands); what this
+// test put on the sheet (its flagged wound, the Fears of the Test Bandit, the marks) is taken off, now and at the end
+const was = await inPage(({ id }) => { const s = game.actors.get(id).system.status; return { resolve: Number(s.resolve.value), wounds: Number(s.wounds.value) }; }, C);
 const setResolve = (n) => inPage(async ({ id, n }) => { await game.actors.get(id).update({ "system.status.resolve.value": n }); return true; }, { id: C.id, n });
-const clean = () => inPage(async ({ id }) => {
+const clean = () => inPage(async ({ id, foe }) => {
   const a = game.actors.get(id);
   for (const m of MalusResolve.marksOf(a)) await MalusResolve.end(m);
-  const ids = a.items.filter((i) => i.getFlag("world", "timedTest") || (i.type === "extendedTest" && i.flags?.wfrp4e?.fearName !== undefined)).map((i) => i.id);
+  const ids = a.items.filter((i) => i.getFlag("world", "timedTest") || (i.type === "extendedTest" && i.flags?.wfrp4e?.fearName === foe)).map((i) => i.id);
   if (ids.length) await a.deleteEmbeddedDocuments("Item", ids);
+  for (const k of ["broken", "fatigued"]) for (let n = 0; n < 12 && a.hasCondition?.(k); n++) await a.removeCondition(k, 99);
   try { await MalusTests.dropOwed({ actor: a }); } catch {}
   return ids.length;
-}, C, 60000);
+}, { id: C.id, foe: FO.name }, 60000);
 info(`cleared from an earlier run: ${await clean()} item(s)`);
 await setResolve(3);
+await inPage(async ({ id }) => { const a = game.actors.get(id); await a.update({ "system.status.wounds.value": a.system.status.wounds.max }); return true; }, C);
 
 // the copy's state as the checks read it: marks, the test Critical Wound's and the Fears' effects (and the scripts the
 // system collects from them), Resolve
@@ -189,16 +193,25 @@ try {
     const list = [];
     for (const e of idx.filter((i) => i.type === "critical")) {
       const d = await pack.getDocument(e._id);
-      const fx = [...d.effects].map((x) => ({ type: x.system?.transferData?.type ?? null, statuses: [...(x.statuses ?? [])],
+      const fx = [...d.effects].map((x) => ({ off: MalusResolve.switchable(x, "crit"), statuses: [...(x.statuses ?? [])],
         triggers: (x.system?.scriptData ?? []).map((s) => s.trigger), changes: (x.changes ?? []).length }));
-      const own = fx.filter((x) => ["document", "", null, undefined].includes(x.type) && !x.statuses.length);
-      list.push({ id: e._id, name: d.name, own: own.length, dialog: own.some((x) => x.triggers.includes("dialog")) || own.some((x) => x.changes > 0),
-        immediate: fx.some((x) => x.triggers.includes("immediate")), fx });
+      const wounds = String(d.system?.wounds?.value ?? "");
+      list.push({ id: e._id, name: d.name, wounds, fx, all: fx.length > 0 && fx.every((x) => x.off),
+        dialog: fx.some((x) => x.off && (x.triggers.includes("dialog") || x.changes > 0)), immediate: fx.some((x) => x.triggers.includes("immediate")) });
     }
-    const best = list.find((x) => x.own && x.dialog && !x.immediate) ?? list.find((x) => x.own && !x.immediate) ?? null;
-    return { crits: list.length, withOwn: list.filter((x) => x.own).length, best };
+    const fits = list.filter((x) => x.all && /^\d+$/.test(x.wounds) && Number(x.wounds) <= 3);
+    const best = fits.find((x) => x.dialog && !x.immediate) ?? fits.find((x) => !x.immediate) ?? null;
+    // what the trigger rule leaves on: wounds with an effect that does more than modify (their words are the DM's)
+    const kept = list.filter((x) => x.fx.some((f) => !f.off && !f.statuses.length)).map((x) => `${x.name}: ${[...new Set(x.fx.flatMap((f) => f.triggers))].join("/")}`);
+    // the brief's question 5: what the system's own "Immunity to Psychology" trait does (its effects, from the compendium)
+    let imm = null;
+    try { const t = await game.wfrp4e.utility.findItem("Immunity to Psychology", "trait");
+      imm = t ? { name: t.name, effects: [...t.effects].map((x) => ({ name: x.name, triggers: (x.system?.scriptData ?? []).map((q) => `${q.trigger}: ${String(q.label ?? "").slice(0, 60)}`), changes: (x.changes ?? []).length })) } : null; } catch {}
+    return { crits: list.length, switchable: list.filter((x) => x.fx.some((f) => f.off)).length, kept: kept.slice(0, 12), keptCount: kept.length, best, imm };
   }, null, 180000);
-  info(`1. probe: ${j({ crits: pick.crits, withOwn: pick.withOwn, best: pick.best })}`);
+  info(`1. probe: ${j({ crits: pick.crits, switchable: pick.switchable, best: pick.best })}`);
+  info(`1. wounds with an effect left on (it does more than modify; ${pick.keptCount}): ${j(pick.kept)}`);
+  info(`1. the system's Immunity to Psychology trait: ${j(pick.imm)}`);
   if (!pick.best) throw new Error(`no Critical Wound in wfrp4e-core with an effect code can switch off and no immediate script (${pick.error ?? `${pick.crits} read`})`);
   check(!!pick.best, `1. a Critical Wound to test with: ${pick.best.name}`, pick);
 
@@ -305,6 +318,13 @@ try {
   check(d6?.length >= 1, "6. at round 3's end the Fear's Cool Test opens for the player again", d6);
   await closeDialogs();
 
+  // ---------- 6b. a Broken brings the immunity button beside its own ----------
+  t0 = Date.now() - 500;
+  await inPage(async ({ id }) => { await game.actors.get(id).addCondition("broken"); return true; }, C);
+  const bn = await noteWith(t0, PSYCH_LABEL);
+  check(!!bn && bn.buttons.includes("Spend 1 Resolve: drop one Broken"), "6b. a Broken's note: drop one Broken, and immune to Psychology", bn ?? await notesSince(t0));
+  await inPage(async ({ id }) => { const a = game.actors.get(id); for (const k of ["broken", "fatigued"]) for (let n = 0; n < 12 && a.hasCondition(k); n++) await a.removeCondition(k, 99); return true; }, C);
+
   // ---------- 7. a spend whose encounter ends with none taking the copy on (the counter is held off here) ----------
   t0 = Date.now() - 500;
   await ev(`MalusOptions.tellPlayer({ actorUuid: ${JSON.stringify(C.uuid)}, kind: "crit", crit: { name: ${JSON.stringify(pick.best.name)}, loc: "", penalty: true } })`);
@@ -322,8 +342,8 @@ try {
   } else fail("7. the crit note came again in round 4", await notesSince(t0));
 
   // ---------- 8. outside a fight: a spend alone opens the round counter, its end closes it ----------
-  await inPage(async ({ id }) => { const a = game.actors.get(id); const ids = a.items.filter((i) => i.type === "extendedTest" && i.flags?.wfrp4e?.fearName !== undefined).map((i) => i.id);
-    if (ids.length) await a.deleteEmbeddedDocuments("Item", ids); return true; }, C);
+  await inPage(async ({ id, foe }) => { const a = game.actors.get(id); const ids = a.items.filter((i) => i.type === "extendedTest" && i.flags?.wfrp4e?.fearName === foe).map((i) => i.id);
+    if (ids.length) await a.deleteEmbeddedDocuments("Item", ids); return true; }, { id: C.id, foe: FO.name });
   for (const c of await inPage(() => game.combats.filter((c) => c.getFlag("world", "fightTest")).map((c) => c.id))) await inPage(async (id) => { await game.combats.get(id)?.delete(); return true; }, c);
   const ticks = await ev(`MalusRounds.ticking("sandbox") ?? null`);
   const busy = await inPage(() => game.combats.filter((c) => c.scene?.id === window.__ft.hub().id && c.started).length);
@@ -364,8 +384,9 @@ try {
   info("the headless player browser is closed");
   await ev("(() => { if (window.__timedSay) { DMHelperWatch.say = window.__timedSay; delete window.__timedSay; } return true; })()").catch(() => {});
   await clean().catch(() => {});
-  await setResolve(was).catch(() => {});
-  info(`the copy's Resolve is back at ${was}`);
+  await setResolve(was.resolve).catch(() => {});
+  await inPage(async ({ id, w }) => { await game.actors.get(id).update({ "system.status.wounds.value": w }); return true; }, { id: C.id, w: was.wounds }).catch(() => {});
+  info(`the copy's Resolve and Wounds are back: ${j(was)}`);
   for (const c of await inPage(() => game.combats.filter((c) => c.flags?.["malus-narrator"]?.counter && c.scene?.id === window.__ft.hub()?.id).map((c) => c.id)).catch(() => []))
     await inPage(async (id) => { await game.combats.get(id)?.delete(); return true; }, c).catch(() => {});
   await ev("(MalusPsych.quiet = false, MalusTests.quiet = false, MalusRoundEnd.quiet = false, true)").catch(() => {});
