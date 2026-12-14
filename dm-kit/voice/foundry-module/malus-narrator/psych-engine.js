@@ -174,7 +174,7 @@ export function warning({ kind, rating, name }) {
 export function brokenLimit({ name, n, pc = false, player = null }) {
   const head = `${name}: Broken ${Math.max(1, Math.floor(num(n, 1)))}. Their Move and Action go to getting away from the enemy and into hiding; -10 to any test that is not running or hiding.`;
   if (pc) return `${head} How they run or hide is ${player ? `${player}'s` : "their player's"} to say.`;
-  return `${head} Theirs is yours to move ("> Move:").`;
+  return `${head} How it flees is yours to move ("> Move: ${name} ..., flee").`;
 }
 // One start's outcome as the DM reads it. names: id -> name. tested: [{id, state: "owed" | "rolled" | "away" |
 // "refused", ok?, sl?, broken?, afraid?, overcame?}] what psych.js did for each victim.

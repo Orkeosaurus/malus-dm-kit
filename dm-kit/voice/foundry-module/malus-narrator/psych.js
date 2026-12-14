@@ -27,7 +27,7 @@ import { isPC, playersOf } from "./party.js";
 import { sceneSpace, modeOfSpace } from "./space.js";
 import { setTimeout, clearTimeout } from "./clock.js";   // timers that keep time in a covered window (#52)
 
-export const BUILD = "psychology 2026-12-14";
+export const BUILD = "psychology 2026-12-14b";
 const MOD = "malus-narrator";
 const BRIDGE = "http://127.0.0.1:30777";
 const HOLD = "malusFearHold";        // a token's world flag: the DM holds its Fear or Terror back
@@ -401,6 +401,7 @@ const boxOf = (td) => { const s = num(td?.parent?.grid?.size, 100); return { x: 
 function onMove(td) {
   const now = boxOf(td), was = places.get(td.id);
   places.set(td.id, now);
+  if (isTable()) say(`${td.name} moved${was ? "" : " (no place known before)"}${encounterOn(td.parent) ? "" : ", no encounter on its map"}`);
   if (!was || !isTable() || !encounterOn(td.parent)) return;
   const m = moving.get(td.id);
   if (m) clearTimeout(m.timer);
@@ -416,6 +417,7 @@ export async function moved(td, from) {
   const after = boxOf(td), kind = kindOf(td);
   const lines = [];
   const T = tests();
+  say(`${td.name} ended a move: from ${Math.round(from.x)},${Math.round(from.y)} to ${Math.round(after.x)},${Math.round(after.y)}; its own Fears: ${fearsOf(actor).length}`);
   // 1. the source came closer to someone afraid of its kind: a Challenging Cool Test or 1 Broken, once a move
   for (const o of scene.tokens ?? []) {
     if (o.id === td.id || !o.actor || o.hidden || !fearsOf(o.actor).some((f) => f.kind === kind)) continue;
@@ -434,9 +436,11 @@ export async function moved(td, from) {
   if (mine.length) {
     const feared = [...(scene.tokens ?? [])].filter((o) => o.id !== td.id && o.actor && !o.hidden && mine.some((f) => f.kind === kindOf(o)) && E.nearer(from, after, boxOf(o)));
     const src = feared[0];
+    say(`${td.name} fears ${mine.map((f) => f.name ?? f.kind).join(", ")}: nearer to ${src?.name ?? "none of them"}`);
     if (src && (isPlayers(actor) || !tested.has(td.id))) {
       const r = await T?.giveTest?.(actor, { skill: "Cool", difficulty: "challenging", why: `going closer to ${src.name} (Fear)`, asker: "fear-close",
         data: { sourceName: src.name, sourceKind: kindOf(src), sceneId: scene.id }, ...(scope ? { scope } : {}) });
+      say(`${td.name}'s Cool Test to go closer: ${r?.state ?? "no answer"}${r?.why ? ` (${r.why})` : ""}`);
       if (r?.state === "owed") lines.push(`${td.name} moved closer to ${src.name}, whom they fear: the Challenging Cool Test is open for ${playerOf(actor) ?? "their player"}; its result follows. The token stays where it was put.`);
       else if (r?.state === "rolled") lines.push(r.result.ok ? `${td.name} moved closer to ${src.name}, which it fears: it passed its Cool Test and may.`
         : `${td.name} moved closer to ${src.name}, which it fears, and failed its Cool Test (Core p. 190): it may not close this turn. Move it back ("> Move:").`);

@@ -169,7 +169,7 @@ test("the warning's words for a Fear and for a Terror: the name, the rating, wha
 test("Broken's limit line: the book's terms, the PC's player named, an NPC the DM's to move", () => {
   assert.equal(E.brokenLimit({ name: "Miri", n: 5, pc: true, player: "Sable" }),
     "Miri: Broken 5. Their Move and Action go to getting away from the enemy and into hiding; -10 to any test that is not running or hiding. How they run or hide is Sable's to say.");
-  assert.match(E.brokenLimit({ name: "Goblin 1", n: 1 }), /^Goblin 1: Broken 1\. .* yours to move \("> Move:"\)\.$/);
+  assert.match(E.brokenLimit({ name: "Goblin 1", n: 1 }), /^Goblin 1: Broken 1\. .* How it flees is yours to move \("> Move: Goblin 1 \.\.\., flee"\)\.$/);
 });
 
 test("a start's line to the DM, and the fight-start part", () => {
