@@ -140,12 +140,32 @@ export const setupFight = ({ tracker = true } = {}) => inPage(async ({ FOE, trac
   }
   let ft2 = hub.tokens.find((t) => t.name === FOE);
   if (!ft2) {
-    const said = String(await game.macros.getName("Scene Maker").execute({ args: { action: "cast", place: hub.name, who: [{ name: "Human", as: FOE, at: "centre", hidden: false, side: "hostile" }] } }));
+    // cast hidden, so the Scene Maker puts it straight down: one cast seen by a PC walks in from a way in (NPC
+    // movement, #24), and a token still walking does not stay where an update puts it (2026-12-14, the Engaged
+    // build's PC step: the Bandit ended 37 yards from the copy)
+    const said = String(await game.macros.getName("Scene Maker").execute({ args: { action: "cast", place: hub.name, who: [{ name: "Human", as: FOE, at: "centre", hidden: true, side: "hostile" }] } }));
     for (let i = 0; i < 20 && !(ft2 = hub.tokens.find((t) => t.name === FOE)); i++) await ft.sleep(250);
     if (!ft2) return { error: `the Scene Maker put no "${FOE}" on ${hub.name}: ${said}` };
   }
-  // the token right next to the copy's (melee reach), its stat block as it is
-  await ft2.update({ x: ct.x + 100, y: ct.y, hidden: false });
+  // the token right next to the copy's (melee reach: a free neighbouring square of the copy's, no wall between), its
+  // stat block as it is
+  {
+    const s = hub.grid?.size ?? 100, px = Math.round(ct.x / s) * s, py = Math.round(ct.y / s) * s;
+    const taken = (x, y) => hub.tokens.some((o) => o.id !== ft2.id && o.x < x + s && o.x + (o.width ?? 1) * s > x && o.y < y + s && o.y + (o.height ?? 1) * s > y);
+    const beside = () => { const a = hub.tokens.get(ct.id), b = hub.tokens.get(ft2.id); return globalThis.MalusNPC?.inReach ? MalusNPC.inReach(a, b) : Math.hypot(a.x - b.x, a.y - b.y) <= s * 1.5; };
+    let ok = false;
+    for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1], [1, 1], [-1, 1], [1, -1], [-1, -1]]) {
+      const x = px + dx * s, y = py + dy * s;
+      if (taken(x, y)) continue;
+      await hub.tokens.get(ft2.id).update({ x, y }, { animate: false });
+      await ft.sleep(1200);
+      if ((ok = beside())) break;
+    }
+    await hub.tokens.get(ft2.id).update({ hidden: false });
+    await ft.sleep(800);
+    if (!ok && !beside()) return { error: `no free square beside ${ct.name} for the ${FOE} (it stands at ${hub.tokens.get(ft2.id).x}, ${hub.tokens.get(ft2.id).y}; the copy at ${ct.x}, ${ct.y})` };
+    ft2 = hub.tokens.get(ft2.id);
+  }
   const w = C.itemTypes.weapon.find((x) => x.system?.isMelee && x.system?.isEquipped);
   let hid = [];
   if (!tracker) {

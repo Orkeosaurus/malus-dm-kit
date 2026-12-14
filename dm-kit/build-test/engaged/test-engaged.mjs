@@ -443,7 +443,8 @@ async function checks() {
     return { threw, test: !!test, cards: game.messages.size - n0, notes, expected: game.i18n.localize("EFFECT.ShooterEngagedError") };
   }, { A, L, bow });
   info(`P4. a bow rolled from the Engaged fighter's sheet: ${J(sheet)}`);
-  check(!sheet.test && sheet.cards === 0, "P4. a bow roll from the sheet of an Engaged fighter makes no test and no card (the system's own refusal)", sheet);
+  // (with the dialog skipped the system still hands back a test, unrolled: our own code never goes there)
+  check(sheet.notes.includes(sheet.expected) && sheet.cards === 0 && !sheet.threw, "P4. a bow from the sheet of an Engaged fighter gets the system's own error, no card, and nothing throws", sheet);
 
   // 10. a Pistol fires, and its target, the shooter's own opponent, opposes it with a Melee skill; no -20
   const pistol = await arm(A, "Pistol");
@@ -451,7 +452,13 @@ async function checks() {
   await fresh(A);
   ({ at, t0 } = await npcLine(`> Attack: ${A.name} on ${B.name}, ${pistol.weapon}`, [{ roll: 7, hitloc: 50 }, { roll: 94 }]));
   let c = at?.messageId ? await card(at.messageId) : null;
-  if (!c) { fail(`10. ${A.name}'s Pistol shot at ${B.name} was rolled`, at); }
+  if (!c) {
+    const facts = await inPage(({ A, id }) => { const w = fromUuidSync(A.uuid).items.get(id), keys = (o) => Object.keys(o ?? {});
+      return { name: w?.name, ranged: w?.system?.isRanged ?? null, group: w?.system?.weaponGroup?.value ?? null, loading: w?.system?.loading ?? null, loaded: w?.system?.loaded ?? null,
+        systemQualities: keys(w?.system?.properties?.qualities), itemQualities: keys(w?.properties?.qualities), raw: w?.system?.qualities?.value ?? null,
+        statuses: [...(fromUuidSync(A.uuid).statuses ?? [])] }; }, { A, id: pistol.id }).catch((e) => ({ error: e.message }));
+    fail(`10. ${A.name}'s Pistol shot at ${B.name} was rolled`, { at, lines: await lines(t0), pistol: facts });
+  }
   else {
     info(`10. the card: target ${c.target}, range band ${c.band ?? "none"}, modifier ${c.mod}, engaged ${c.engaged ?? "none"}; ${c.mods || "(no modifier list)"}`);
     r = await told(at.messageId, t0);

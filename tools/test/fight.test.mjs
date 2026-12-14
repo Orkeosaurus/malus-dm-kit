@@ -854,6 +854,12 @@ test("afterSetup: -20 on a shot at a target in a melee, once; none for the group
   F.afterSetup(t, { group: info });
   assert.equal(t.preData.testModifier, 0, "the group shot takes back the system's own -20 too");
   assert.equal(t.preData.options.engagedModifier, 0);
+  t = shot("Gundrik", { mod: 0, options: { engagedModifier: -20, malusGroup: info } });   // the line's malusGroup is in the options from the start
+  F.afterSetup(t, { group: info });
+  assert.equal(t.preData.testModifier, 20, "and when the test already carries the group's mark (PC step 2026-12-14)");
+  assert.equal(t.preData.options.engagedModifier, 0);
+  F.afterSetup(t, { group: info });
+  assert.equal(t.preData.testModifier, 20, "once");
   foundry({ engine: false });
   t = shot("Gundrik");
   assert.equal(F.afterSetup(t), null, "engine off: as before");
