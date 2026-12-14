@@ -25,7 +25,7 @@ what matters on every turn; how-to needed only now and then lives in parts, dm-k
    announce (a jump, one PC attacking another, help offered), parts.json's "words" on a part: plain words or short
    phrases, matched whole-word and without case on what a player said only (said_by: the "[As <PC>...]" lines and a
    private whisper's text), never on the DM's reply or code-made text. Each word may take an ending (s, es, ed, d,
-   ing). "{pc}" stands for another PC's name or first name, never the speaker's own. Once a conversation, as events.
+   ing) and a possessive ('s). "{pc}" stands for another PC's name or first name, never the speaker's own. Once a conversation, as events.
 2. Tied to a tool (Build 2). Where the DM calls the DM Helper or the Scene Maker anyway, the answer carries the
    part for that action (parts.json "tool": "DM Helper/hire", "Scene Maker/cast", "DM Helper/world/history" for
    one op only). The macro's loader asks the bridge (GET /part, lookups.js in malus-narrator); the bridge answers
@@ -144,9 +144,9 @@ def _phrase_re(phrase, others):
         if w == "{pc}":
             if not others:
                 return None
-            bits.append("(?:" + "|".join(re.escape(n) for n in sorted(others, key=len, reverse=True)) + ")")
+            bits.append("(?:" + "|".join(re.escape(n) for n in sorted(others, key=len, reverse=True)) + ")(?:'s|')?")
         else:
-            bits.append(re.escape(w) + "(?:s|es|ed|d|ing)?")
+            bits.append(re.escape(w) + "(?:s|es|ed|d|ing)?(?:'s|')?")     # "the mutant's body" too
     return re.compile(r"(?<![\w'])" + r"\s+".join(bits) + r"(?![\w'])", re.I)
 
 

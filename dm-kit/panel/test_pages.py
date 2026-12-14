@@ -264,6 +264,13 @@ class TheWords(unittest.TestCase):
     def bring(self, text):
         return self.b.block([], said=P.said_by(text), pcs=self.PCS)
 
+    def test_a_possessive_matches(self):
+        part = {"words": ["mutant", "stab {pc}"]}
+        said = [("Gundrik Gimlisnev", "I search the mutant's body.")]
+        self.assertTrue(P.words_match(part, said, self.PCS))
+        self.assertTrue(P.words_match(part, [("Miri Starling", "I stab Gundrik's arm.")], self.PCS))
+        self.assertFalse(P.words_match(part, [("Miri Starling", "the mutantlike thing")], self.PCS))
+
     def test_said_by_reads_players_lines_only(self):
         text = ("[These came in together, in this order. ...]\n[As Miri Starling, played by Sable] I jump the gap.\n"
                 "and land on the roof\n[As Gundrik Gimlisnev] Gundrik waits.")

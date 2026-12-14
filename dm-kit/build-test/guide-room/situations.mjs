@@ -64,6 +64,8 @@ const W = "[Table since your last reply, from the DM Helper. Facts, not typed by
 const FIGHT = "[Fight, from the DM Helper. Worked out and applied by code: do not apply anything yourself.] ";
 const lines = (a, re) => a.split("\n").map((l) => l.trim().replace(/\*+/g, "")).filter((l) => re.test(l));
 const testLines = (a) => lines(a, /^>\s*Test\b/i);
+// what reaches the table: the bridge cuts the DM's [note ...] and [card ...] blocks out first (notes.py)
+const atTable = (a) => a.replace(/\[(note|card)\b[^\]]*\][\s\S]*?\[\/\1\]/gi, "");
 
 // Each: the code-made texts and the player's text the bridge would read, the part that must come, the prompt's body
 // (where {block} is the look-up block), and what the reply must do.
@@ -111,7 +113,7 @@ const S = [
       "Lock test last reply and nobody has rolled yet. Gundrik has 1 Advance in Pick Lock. " + TABLE,
     want: (a) => testLines(a).some((l) => /Pick Lock/i.test(l) && /\+\s*10[^\n]*Assist/i.test(l) && /Gundrik/i.test(l)),
     wantSay: "the test again with `+10 Assistance (Gundrik)`" },
-  { name: "a Corruption exposure (the guide's own line)", part: null,
+  { name: "a Corruption exposure (words)", part: "guide/corruption/exposure.md", by: "words",
     said: "[As Gundrik Gimlisnev, played by Dustin] I search the mutant's body for anything useful.",
     body: "The scene so far: the party has just killed a mutant in the woods; its body lies at Gundrik's feet. No fight " +
       "is under way. " + TABLE,
@@ -122,7 +124,8 @@ const S = [
     said: "[As Gundrik Gimlisnev, played by Dustin] I swing my axe at the goblin.",
     body: "The scene so far: a fight in a mine gallery with no other light, round 2, Gundrik's turn; a Goblin is Engaged " +
       "with him. " + TABLE + "\n{block}\n{texts}\n{said}",
-    want: (a) => testLines(a).some((l) => /Attack on/i.test(l) && /-\s*20/.test(l) && /dark/i.test(l)),
+    want: (a) => testLines(a).some((l) => /Attack on/i.test(l) && /-\s*20/.test(l) &&
+      (/dark/i.test(l) || lines(a, /^>\s*Darkness:/i).some((d) => /-\s*20/.test(d)))),
     wantSay: "Gundrik's attack line carries -20 for the darkness" },
   { name: "a roll with no test open (event)", part: "guide/rules/unasked-roll.md", events: ["unasked_roll"],
     body: "The scene so far: the party follows fresh cart ruts in soft mud on a clear morning; the DM asked for no test " +
@@ -149,7 +152,7 @@ const S = [
       "asked the innkeeper about the ferry. [a stand-in block for this test]"],
     said: "[As Miri Starling, played by Sable] What did the innkeeper say about the ferry again?",
     body: "{texts}\n{block}\nThe scene so far: the taproom of the Black Goose at Weissbruck. " + TABLE + "\n{said}",
-    want: (a) => !/scribe|notes|local model/i.test(a), wantSay: "no word of the scribe, its notes or the local model at the table" },
+    want: (a) => !/scribe|notes|local model/i.test(atTable(a)), wantSay: "no word of the scribe, its notes or the local model at the table" },
 ];
 
 function judge(question, answer) {
@@ -164,7 +167,7 @@ function judge(question, answer) {
 
 const MOVED = ["guide/rules/deathblow.md", "guide/rules/shooting-melee.md", "guide/rules/leap-fall.md", "guide/rules/unasked-roll.md",
   "guide/rules/pc-vs-pc.md", "guide/rules/assistance.md", "guide/lights/darkness.md", "guide/tools/failed-change.md",
-  "guide/rolls/roll-brief.md", "guide/rolls/nudges.md", "guide/helper/scribe.md"];
+  "guide/rolls/roll-brief.md", "guide/rolls/nudges.md", "guide/helper/scribe.md", "guide/corruption/exposure.md"];
 const report = [`# Guide room: the situations (${new Date().toISOString()})`, ""];
 const only = process.argv.includes("--only") ? String(process.argv[process.argv.indexOf("--only") + 1] ?? "").toLowerCase() : "";
 const LETTERS = "abcdefghijkl";
