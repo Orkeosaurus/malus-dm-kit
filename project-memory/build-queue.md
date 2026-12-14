@@ -44,9 +44,11 @@ him):
 14. Automation items ([[automation-items-design]]): tests by code #90 B1 DONE, PASSED 12-14 (main 08d4ae5 to
     051a411, [[tests-by-code-build]]); Psychology #91 DONE, PASSED 12-14 (main 309a0dd to 7c935c2,
     [[psychology-build]]); spend reminders #99 B2 DONE, PASSED 12-14 (main a1830ec to 838a1d8,
-    [[spend-reminders-b2-build]]); PC free from 07:30Z 12-14. NEXT on the PC: magic #93 B1. In this order:
+    [[spend-reminders-b2-build]]); PC free from 07:30Z 12-14. NEXT on the PC: **guide room #108 B1** (Dustin
+    12-14 2:36 AM ET "recc": right after #99 B2, AHEAD of magic #93; runs alone on the guide; then its B2;
+    briefs/guide-room.md, [[guide-room-design]]), then magic #93 B1. In this order:
     tests by code #90 B1, Psychology #91, spend
-    reminders #99 B2, magic #93 B1, magic #93 B2 (a player's caster, placed 12-04: right after B1), Corruption
+    reminders #99 B2, guide room #108 B1 then B2, magic #93 B1, magic #93 B2 (a player's caster, placed 12-04: right after B1), Corruption
     #92 (needs #82 B1), disease and healing #94 B1 then B2, tests by code #90 B2, shopping #95.
 15. Rolled character for recurring NPCs #96 (at the END; [[npc-quirks-design]]); it builds before #98 and makes
     the route to the card marker `rolled:` that #98 reuses.
