@@ -61,7 +61,8 @@ him):
     candidates card and run the memory test; Builds 2 to 5 at the END, in order (library, rolls/nudges/watches,
     notes + handover note, remaining helpers); Build 6 is gated and needs its own design round first.
 
-**Designed or owed, NOT queued (Dustin places them):** #40 three things to watch at the next sandbox night; #43
+**Designed or owed, NOT queued (Dustin places them):** #109 rules question button (brief rules-button.md READY
+12-14, one build, shares panel.js and bridge.py; place asked 12-14, [[rules-button-design]]); #40 three things to watch at the next sandbox night; #43
 his look at 25 "not sure" music tracks; #45 branching timeline (brief ready); #59 his look at the effects; #79
 future fight test; #84 walk-in still playing in the Gamemaster window (needs-triage); a real fight still owed for
 the fight desk (#33) and the hidden-window fix (#52); #107 future fix (Dustin 12-14 "file that as a future fix", not placed): the
