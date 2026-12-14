@@ -3,9 +3,10 @@
 Design thread "Remind players to spend Fortune and Resolve" (Fable, 2026-12-04). Two builds, each on Opus in the
 cloud, then the PC step. Spec issue: #99. Generic for any campaign.
 
-**Status: Build 1 LIVE, PASSED its PC step 2026-12-06 (8baaf36, 23cae12). Build 2 BUILT 2026-12-14 on branch
-`claude/project-thread-474kw5`, cloud tests passing; its PC step (`dm-kit/build-test/spend-reminders/test-timed.mjs`)
-is owed, and main waits for Dustin's yes.** Dustin answered "recc" to all four questions (2026-12-04, 9:15 PM ET), so
+**Status: Build 1 LIVE, PASSED its PC step 2026-12-06 (8baaf36, 23cae12). Build 2 LIVE, PASSED its PC step
+2026-12-14 on the first run (main a1830ec, 4c04200; `dm-kit/build-test/spend-reminders/test-timed.mjs`, with
+test-spend, test-psychology, test-counter, test-fight and test-round-end as regressions, all passing). Owed: his
+look at a sandbox night.** Dustin answered "recc" to all four questions (2026-12-04, 9:15 PM ET), so
 every answer under "Decisions" is his decision: do not re-ask.
 **QUEUED (his answer 3):** Build 1 right after food and water (#80). Four designs got that same answer on
 2026-12-04, so they run in the order his answers came: weapon ranges (#81, already building), the tutorial
@@ -228,6 +229,12 @@ message (which PC, which moment, its facts); the player's window reads its own s
   ends the mark after 5 seconds and tells the DM.
 - No DM guide change (the guide is 18 bytes under its cap): the fact on the DM's prompt and the round end's line
   say all the DM needs.
+- The PC step (838a1d8, 2026-12-14) read the core module: 79 of its 80 Critical Wounds have an effect the button
+  switches off; 10 keep an effect on because it does more than modify (Concussive Blow, Badly Cut Toe, Torn Thigh,
+  Cleft Hand, Gaping Chest Wound, Bleeding Hand, Gaping Arm Wound, Arterial Damage, Major Chest Wound, Damaged
+  Artery). Of those, Concussive Blow, Cleft Hand and Bleeding Hand carry a roll-window penalty in the same effect,
+  so that penalty stays on during the spend. The core module's "Immunity to Psychology" trait has no effects: it
+  works by its name alone, as Psychology (#91) reads it.
 
 ## Out of scope
 
