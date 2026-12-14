@@ -195,8 +195,14 @@ Set up: the party ambushes foes on The High Road who have not seen them. Check: 
 rules; surprised foes lose their first turn.
 
 ## fear
-Set up: a Troll (Core) in The Drip Cave by order. Check: a Cool test against its Fear rating, Broken
-or the Condition by the rules on a failure.
+Set up: a Troll (Core) in The Drip Cave by order, shown, then a fight started; or "> Do: fear 2, Troll" by
+order with no fight. Check (Psychology, #91): a "Fear and Terror" line in the chat says what the Troll causes
+and what a fail costs before any test window opens; each copy in the game gets the system's Fear with the
+Troll's name and its Cool Test opens in that player's window (a gold button until rolled); a copy whose
+player is away is named, not tested; an NPC's test is rolled in the open. A creature with Terror (a Terror
+by order: "> Do: terror 2, Troll"): its token shows one animation, one sting sounds, a failed Cool Test gives
+Broken (the rating plus the SL below 0) and the DM says what Broken stops, never how the copy runs; the Fear
+follows pass or fail. The DM never moves or blocks a copy's token.
 
 ## flight
 Set up: any fight going badly for the foes. Check: they break by their nature and the book; a Cool or

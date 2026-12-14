@@ -490,8 +490,11 @@ Clearing the last Bleeding, Broken, Poisoned or Stunned leaves you Fatigued.
 ### Psychology (Core pp. 190-191)
 Fear, Terror, Hatred, Frenzy and the rest limit what your character may do. Most are resisted with a
 Cool test; Advantage adds to it. **Fear** is an Extended Cool test until you have enough SL; until then
-you are worse against the thing you fear. **Terror** can Break you at once. The DM says what it does
-to you; you say what your character does within it. A Resolve point makes you immune for a round.
+you are worse against the thing you fear (-1 SL) and need a Cool test to go closer. **Terror** is one
+Cool test: a fail leaves you Broken, and Fear follows either way. You are told what a creature causes
+before you meet it, unless it is hidden or in disguise; when it starts, a line in the chat says what a
+fail costs and your Cool test opens by itself. The DM says what it does to you; you say what your
+character does within it. A Resolve point makes you immune for a round.
 
 ### Corruption (Core pp. 182-185)
 - Touching mutants, warpstone, daemons, cults and dark magic calls for a Challenging Endurance (body)

@@ -525,10 +525,12 @@ function patchSetup() {
       // fights by code: an "Attack on <token>" offer gets its target and what the rules add (fight.js), and a
       // flag left by a finished attack is cleared first, or the system would take this roll as a defence
       // every weapon roll at a target, from a sheet too: Shooting into Melee's -20 (fight.js afterSetup, Core p. 162)
+      // an attacker afraid of its target's kind: -1 SL where the system does not take it itself (psych.js, #91)
+      const fear = (c) => (kind === "weapon" ? globalThis.MalusPsych?.withFear?.(this, c) ?? c : c);
       const group = context?.malusGroup ?? null;
       const shot = (test) => { if (test && kind === "weapon") afterSetup(test, { group }); return test; };
       if (!(t?.on && kind === "weapon") && !this.flags?.oppose) {
-        return kind === "weapon" ? Promise.resolve(orig.call(this, what, context, options)).then(shot) : orig.call(this, what, context, options);
+        return kind === "weapon" ? Promise.resolve(orig.call(this, what, fear(context), options)).then(shot) : orig.call(this, what, context, options);
       }
       return (async () => {
         let ups = 0, prep = null;
@@ -543,7 +545,7 @@ function patchSetup() {
             if (prep.modifier) context = { ...context, fields: { ...(context.fields ?? {}), modifier: (Number(context.fields?.modifier) || 0) + prep.modifier } };
           } else await clearStaleOppose(this);
         } catch (e) { console.warn("Malus DM | fight setup failed", e); }
-        const test = await orig.call(this, what, context, options);
+        const test = await orig.call(this, what, fear(context), options);
         if (test && kind === "weapon") afterSetup(test, { group: prep?.group ?? group });
         // the roll's dialog was cancelled: the Advantage the attack gave goes back (it was never made)
         if (!test && ups) { try { await this.modifyAdvantage(-ups); } catch (e) { console.warn("Malus DM | Advantage back", e); } }

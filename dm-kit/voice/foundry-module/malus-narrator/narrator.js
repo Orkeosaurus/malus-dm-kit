@@ -116,6 +116,8 @@ Hooks.once("ready", async () => {
   try { (await import("./tests.js")).initTests(); } catch (e) { console.error("Malus DM | the test engine failed to load", e); }
   try { (await import("./round-end.js")).initRoundEnd(); } catch (e) { console.error("Malus DM | the round end failed to load", e); }
   try { (await import("./effects.js")).initEffects(); } catch (e) { console.error("Malus DM | fight effects failed to load", e); }
+  // Fear and Terror by code (#91): after the test engine and the effects it uses
+  try { (await import("./psych.js")).initPsych(); } catch (e) { console.error("Malus DM | Fear and Terror failed to load", e); }
   try { (await import("./lights.js")).initLights(); } catch (e) { console.error("Malus DM | lights that burn down failed to load", e); }
   try { (await import("./food.js")).initFood(); } catch (e) { console.error("Malus DM | food and water failed to load", e); }
   try { (await import("./total-dark.js")).initTotalDark(); } catch (e) { console.error("Malus DM | Night Vision in total darkness failed to load", e); }

@@ -1,5 +1,5 @@
 {
- "note": "Every look-up the DM has (guide look-ups #89, brief project-files/briefs/guide-lookups.md): the guide's parts (dm-kit/guide/<subject>/<part>.md, 3 KB at most, first line 'When: ...') and the procedures, whole. file: from the Malus DM folder. when: the moment (the guide's Look-ups table names each file). event: the moments code brings it on the DM's prompt (panel/pages.py: session_start, travel_drop, light_low, light_out, payday, world_news), once a conversation. tool: the DM Helper and Scene Maker actions whose answer carries it, \"<macro>/<action>[/<op>]\" (Build 2), only when the DM made that call itself. test_pages.py keeps this file, the files and the guide's table in step.",
+ "note": "Every look-up the DM has (guide look-ups #89, brief project-files/briefs/guide-lookups.md): the guide's parts (dm-kit/guide/<subject>/<part>.md, 3 KB at most, first line 'When: ...') and the procedures, whole. file: from the Malus DM folder. when: the moment (the guide's Look-ups table names each file). event: the moments code brings it on the DM's prompt (panel/pages.py: session_start, travel_drop, light_low, light_out, payday, world_news, fear), once a conversation. tool: the DM Helper and Scene Maker actions whose answer carries it, \"<macro>/<action>[/<op>]\" (Build 2), only when the DM made that call itself. test_pages.py keeps this file, the files and the guide's table in step.",
  "parts": [
   {
    "file": "guide/session/closing.md",
@@ -486,6 +486,14 @@
    "file": "procedures/sea-voyage.md",
    "when": "A voyage at sea of a day or more.",
    "event": [],
+   "tool": []
+  },
+  {
+   "file": "guide/rules/fear.md",
+   "when": "a creature that causes Fear or Terror is about to be met, a `Fear and Terror` line comes in (code brings this), or someone is Broken.",
+   "event": [
+    "fear"
+   ],
    "tool": []
   }
  ]

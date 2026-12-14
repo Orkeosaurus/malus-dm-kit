@@ -216,8 +216,14 @@ export const NAMED = {
   glow: { file: "jb2a.markers.light.complete.blue", scale: 1.5 },
 };
 
+// ---------------------------------------------------------------- Psychology (#91): a Terror's start
+// On the creature, once for a source in an encounter: a ring under its token and a mark over it, sized to the token.
+// stings: the one sound tied to an effect, the first of these that the PC has (Foundry's own sounds); a Fear has neither.
+export const TERROR = { over: "jb2a.icon.horror.purple", under: "jb2a.extras.tmfx.outpulse.circle.02.normal", overScale: 1.1, underScale: 3,
+  ms: 2600, fadeOut: 600, stings: ["sounds/combat/epic-start-3hit.ogg", "sounds/drums.wav"], volume: 0.6 };
+
 export const DATA = { ANIMS, NAME_WORDS, TRAIT_WORDS, TRAIT_DEFAULT, GROUPS, WEAPON_DEFAULT, PIECES, SHAKE, TIMING,
-  LORES, LORE_DEFAULT, ARCANE_DEFAULT, FILTERS, PRAYER, MISCAST, ABLAZE, NAMED };
+  LORES, LORE_DEFAULT, ARCANE_DEFAULT, FILTERS, PRAYER, MISCAST, ABLAZE, NAMED, TERROR };
 
 // Every Sequencer database name the table uses (the probe asks Sequencer about each one).
 export function databaseNames(data = DATA) {
@@ -227,5 +233,6 @@ export function databaseNames(data = DATA) {
   for (const L of Object.values(data.LORES ?? {})) for (const f of [L.circle, L.cast, L.hit]) if (f) out.add(f);
   for (const f of [...Object.values(data.PRAYER ?? {}), ...Object.values(data.MISCAST ?? {}), data.ABLAZE?.file]) if (f) out.add(f);
   for (const n of Object.values(data.NAMED ?? {})) for (const f of [n.file, n.line]) if (f) out.add(f);
+  for (const f of [data.TERROR?.over, data.TERROR?.under]) if (f) out.add(f);
   return [...out];
 }

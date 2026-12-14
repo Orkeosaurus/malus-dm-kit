@@ -314,6 +314,14 @@ export function planNamed({ name, at, to } = {}, data = DATA) {
     : { part: "named", file: entry.file, at: "at", scale: entry.scale, ...(aimed ? { towards: "to" } : {}), ...(entry.spin ? { spin: true } : {}) };
   return { name: key, entry, plan: [piece] };
 }
+// A Terror's start on its creature (Psychology, #91): a ring under the token, a mark over it. No shake, no sound here.
+export function planTerror(data = DATA) {
+  const T = data.TERROR;
+  return [
+    { part: "terror", file: T.under, at: "at", scale: T.underScale, below: true, ms: T.ms, fadeOut: T.fadeOut },
+    { part: "terror", file: T.over, at: "at", scale: T.overScale, ms: T.ms, fadeOut: T.fadeOut },
+  ];
+}
 // A spot the DM gives, in yards from the map's top-left as the DM Helper's cast takes it: [x, y], "x,y" or {x, y};
 // null for anything else (a token's name)
 export function spotOf(at) {
@@ -677,6 +685,64 @@ export function hideNotMine(e, me = G()?.user) {
   return true;
 }
 
+// ---------------------------------------------------------------- Psychology (#91): a Terror's start (table GM)
+// The effect on the creature's token. Every effects rule holds: nothing at a hidden token, each player's own switch,
+// walls and darkness hide it, no shake, nothing waits for it. -> what it did, kept on MalusEffects.plays.
+export function terrorHere(td) {
+  const base = { at: Date.now(), key: `terror:${td?.id ?? ""}`, kind: "terror", sceneId: td?.parent?.id ?? null };
+  if (!effectsOn()) return record({ ...base, skipped: "Effects on the map is off" });
+  if (noSequencer(globalThis.Sequence)) return record({ ...base, skipped: "Sequencer is not active" });
+  if (!td || td.hidden) return record({ ...base, skipped: "the token is hidden" });
+  const scene = globalThis.canvas?.scene;
+  if (!scene || scene.id !== td.parent?.id) return record({ ...base, skipped: "this window shows another scene" });
+  const who = audience(G().users).effects;
+  if (!who.length) return record({ ...base, skipped: "every user has effects off" });
+  const plan = planTerror();
+  const r = record({ ...base, plan, users: who.length });
+  try {
+    const here = show({ key: base.key, sceneId: scene.id, plan, refs: { at: tokenRef(td) }, users: who, shake: [],
+      grid: Number(scene.grid?.size ?? scene.dimensions?.size ?? 100), seed: newSeed() });
+    r.here = here.skipped ?? "played";
+    if (here.going) Promise.resolve(here.going).catch((e) => { r.error = String(e?.message ?? e); });
+  } catch (e) { r.error = String(e?.message ?? e); }
+  return r;
+}
+// The sting: one short sound, once, on top of whatever plays; it touches no playlist. Each window plays its own copy
+// through Foundry's own sound (that player's volume), and a player's all-effects switch silences it.
+let stingFile;                               // undefined: not looked for yet; null: none of the files is on this PC
+async function stingSrc(data = DATA) {
+  if (stingFile !== undefined) return stingFile;
+  stingFile = null;
+  for (const src of data.TERROR.stings) {
+    try { const r = await fetch(src, { method: "HEAD" }); if (r.ok) { stingFile = src; break; } } catch {}
+  }
+  return stingFile;
+}
+function stingHere(msg) {
+  const me = G()?.user?.id;
+  const out = (r) => { S.stings = [...(S.stings ?? []), { at: Date.now(), src: msg?.src ?? null, ...r }].slice(-20); return r; };
+  if (!me || !(msg?.users ?? []).includes(me)) return out({ skipped: "not for this user" });
+  if (setting("effectsMine", true) === false) return out({ skipped: "this screen's own switch is off" });
+  if (S.mute) return out({ skipped: "muted for a test" });
+  try {
+    const H = globalThis.foundry?.audio?.AudioHelper ?? globalThis.AudioHelper;
+    H?.play({ src: msg.src, volume: Number(msg.volume) || 0.6, autoplay: true, loop: false, channel: "environment" }, false);
+    return out({ played: true });
+  } catch (e) { return out({ skipped: "the sound did not play", error: String(e?.message ?? e) }); }
+}
+export async function stingNow(scene) {
+  const base = { at: Date.now(), key: "terror:sting", kind: "sting", sceneId: scene?.id ?? null };
+  if (!effectsOn()) return record({ ...base, skipped: "Effects on the map is off" });
+  const src = await stingSrc();
+  if (!src) return record({ ...base, skipped: "no sting file on this PC" });
+  const who = audience(G().users).effects;
+  if (!who.length) return record({ ...base, skipped: "every user has effects off" });
+  const msg = { src, volume: DATA.TERROR.volume, users: who, from: G()?.user?.id ?? null };
+  try { G()?.socket?.emit?.(CHANNEL, { effectsSting: msg }); } catch (e) { console.warn("Malus effects | the sting", e); }
+  const here = stingHere(msg);
+  return record({ ...base, src, users: who.length, here: here.skipped ?? "played" });
+}
+
 // ---------------------------------------------------------------- Build 2: the DM's named effects (table GM)
 // One line back: what played where, or why nothing did (the Do lines read "Refused", "no ..." and "FAILED" as failures)
 export async function namedHere({ name, at, to } = {}) {
@@ -789,6 +855,7 @@ export function initEffects() {
   H.on("updateCombat", (c, ch) => { if (isTableGM() && effectsOn() && c?.started && ("round" in (ch ?? {}))) preload((c.combatants ?? []).map((x) => x.actor)); });
   H.on("createCombatant", (cb) => { if (isTableGM() && effectsOn() && cb?.combat?.started) preload([cb.actor]); });
   G().socket.on(CHANNEL, (msg) => {
+    if (msg?.effectsSting && G().users?.get?.(msg.effectsSting.from)?.isGM) { try { stingHere(msg.effectsSting); } catch (e) { console.warn("Malus effects | the sting", e); } }
     if (msg?.effectsShow && G().users?.get?.(msg.effectsShow.from)?.isGM) {   // the engine's effect, played on this screen for this user
       try { const r = showHere(msg.effectsShow); if (r.going) Promise.resolve(r.going).catch((e) => console.warn("Malus effects | show", e)); }
       catch (e) { console.warn("Malus effects | show", e); }
@@ -815,6 +882,7 @@ export function initEffects() {
   globalThis.MalusEffects = Object.assign(S, { play: (i) => play(i), names: () => databaseNames(), plan: planFor, pick: pickAttack,
     files: filesFor, audience: () => audience(G().users), ask, tableGM: isTableGM, on: effectsOn,
     magic: planMagic, facts: magicFacts, effects: () => Object.keys(DATA.NAMED),
+    terror: terrorHere, sting: stingNow, planTerror,
     named: (args) => ask("named", args ?? {}).catch((e) => `FAILED: ${e?.message ?? e}`) });
   console.log("Malus effects | ready");
 }

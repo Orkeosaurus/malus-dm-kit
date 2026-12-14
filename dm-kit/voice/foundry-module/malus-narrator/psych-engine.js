@@ -16,7 +16,7 @@
 
 export const FRIENDLY = 1, HOSTILE = -1, NEUTRAL = 0;
 // the system's size keys (game.wfrp4e.config.actorSizeNums), for a sheet read without the system's own number
-export const SIZE_NUMS = { tiny: 1, ltl: 2, sml: 3, avg: 3, lrg: 4, enor: 5, mnst: 6 };
+export const SIZE_NUMS = { tiny: 0, ltl: 1, sml: 2, avg: 3, lrg: 4, enor: 5, mnst: 6 };
 const num = (v, d = 0) => { const n = Number(v); return Number.isFinite(n) ? n : d; };
 const lc = (s) => String(s ?? "").trim().toLowerCase();
 export const cap = (s) => { const t = String(s ?? "").trim(); return t ? t[0].toUpperCase() + t.slice(1) : t; };
@@ -201,7 +201,7 @@ export function rolledWords(s, t, name) {
   return t.overcame ? `${name} overcame it at once` : `${name} is afraid`;
 }
 // The part the "Combat started" message gains: each start's line, one after the other.
-export const combatPart = (lines) => { const l = (lines ?? []).filter(Boolean); return l.length ? ` ${l.join(" ")}` : ""; };
+export const combatPart = (lines) => { const l = (lines ?? []).filter(Boolean); return l.length ? ` Fear and Terror, started by code: ${l.join(" ")}` : ""; };
 
 // The fact the helper's answers carry for a creature (status, cast, open's bring), worked out the way a start is, so
 // the two never disagree. party: the party's side on the scene. -> "" for a creature that causes nothing.

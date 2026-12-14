@@ -235,7 +235,7 @@ def parse(line, registry=None, mode=None):
     form = word.lower().rstrip(":")
     if form in SHORT:
         return SHORT[form](rest.strip())
-    return _err(f'"{word}" is not a Do line: the forms are condition, hide, show, door, light, sheet, xp, round, ping, options, owed drop, advantage, mutate, fall, engaged, not engaged, and a '
+    return _err(f'"{word}" is not a Do line: the forms are condition, hide, show, door, light, sheet, xp, round, ping, options, owed drop, fear, terror, advantage, mutate, fall, engaged, not engaged, and a '
                 'macro action ("DM Helper accounts {...}")')
 
 
@@ -466,6 +466,53 @@ def _owed(rest):
     return {"form": "owed", "args": {"op": "drop", "actor": name, "test": test or None}}
 
 
+FEAR_FORM = ('write it as "fear <N>, <what causes it>[, on <who> and <who>][, <difficulty>][, +/-N <why>]" (terror the same), '
+             '"fear hold, <token>" or "fear free, <token>"')
+FEAR_DIFFICULTY = {"very easy": "veasy", "easy": "easy", "average": "average", "challenging": "challenging",
+                   "difficult": "difficult", "hard": "hard", "very hard": "vhard"}
+
+
+def _fear(kind):
+    """Psychology (issue #91): "fear 2, Troll" and "terror 3, the thing in the well, on Miri and Lambert" start one
+    (code warns the table, then opens each test); ", Hard" or ", -10 it is chained" set the Cool Test; "fear hold,
+    <token>" keeps a disguised creature's back until a line starts it or "fear free, <token>"."""
+    def read(rest):
+        parts = [x.strip() for x in rest.strip().split(",")]
+        m = re.match(r"^(hold|free)\b:?\s*(.*)$", parts[0], re.I)
+        if m:
+            name = clean_name(", ".join(x for x in [m.group(2)] + parts[1:] if x))
+            if not name:
+                return _err(FEAR_FORM)
+            return {"form": "fear", "args": {"op": m.group(1).lower(), "source": name}}
+        if len(parts) < 2 or not re.fullmatch(r"\d{1,2}", parts[0]) or not clean_name(parts[1]):
+            return _err(FEAR_FORM)
+        args = {"op": "start", "kind": kind, "rating": int(parts[0]), "source": clean_name(parts[1]), "on": None,
+                "difficulty": "challenging", "modifier": 0, "reason": ""}
+        if not 1 <= args["rating"] <= 10:
+            return _err("a Fear or Terror rating is a number from 1 to 10")
+        on = None
+        for part in parts[2:]:
+            low = re.sub(r"\s*\([+-]?\d+\)\s*$", "", part).strip().lower()
+            mm = re.match(r"^([+-]\s*\d+)\b\s*(.*)$", part)
+            mo = re.match(r"^on\b:?\s*(.+)$", part, re.I)
+            if mo:
+                on = [clean_name(x) for x in re.split(r"\s+and\s+|\s*&\s*", mo.group(1)) if clean_name(x)]
+            elif mm:
+                args["modifier"] += int(mm.group(1).replace(" ", ""))
+                args["reason"] = (args["reason"] + " " + mm.group(2)).strip()
+            elif low in FEAR_DIFFICULTY:
+                args["difficulty"] = FEAR_DIFFICULTY[low]
+            elif on is not None and not args["modifier"] and args["difficulty"] == "challenging" and clean_name(part):
+                on += [clean_name(x) for x in re.split(r"\s+and\s+|\s*&\s*", part) if clean_name(x)]   # "on A, B and C"
+            else:
+                return _err(FEAR_FORM)
+        if on is not None and not on:
+            return _err(FEAR_FORM)
+        args["on"] = on
+        return {"form": "fear", "args": args}
+    return read
+
+
 def _options(rest):
     """The spend reminders (issue #99): "options <PC>[, deadly]" shows that PC's player the full options note for the
     PC's last failed test; deadly adds Fate (Core p. 170)."""
@@ -558,7 +605,7 @@ def _advantage(rest):
 
 
 SHORT = {"condition": _condition, "engaged": _engaged, "hide": _token("hide"), "show": _token("show"), "door": _door, "light": _light,
-         "sheet": _sheet, "xp": _xp, "round": _round, "ping": _ping, "options": _options, "owed": _owed, "mutate": _mutate, "fall": _fall, "advantage": _advantage}
+         "sheet": _sheet, "xp": _xp, "round": _round, "ping": _ping, "options": _options, "owed": _owed, "fear": _fear("fear"), "terror": _fear("terror"), "mutate": _mutate, "fall": _fall, "advantage": _advantage}
 
 
 # ---------- what came back ----------

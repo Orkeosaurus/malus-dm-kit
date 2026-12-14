@@ -2440,7 +2440,8 @@ class DM:
             aw = self._awards_block()                  # XP by the book (#97): approved, waiting or missing
             if aw:
                 state = f"{state}\n\n{aw}" if state else aw
-        looks_up = self._pages_block([digest] + list(alerts), c) if desk is None else ""
+        # a code-made "roll" prompt is read too (the Combat started note, a line sent at once: Fear and Terror, #91)
+        looks_up = self._pages_block([digest] + list(alerts) + ([text] if kind == "roll" else []), c) if desk is None else ""
         self.turn_alerts = alerts
         if kind == "alert":
             prompt = W.compose_alert_prompt(alerts, digest) + "\n" + W.QUIET_TAIL

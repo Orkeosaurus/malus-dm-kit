@@ -254,6 +254,11 @@ export async function addTokens(c, scene, names, all) {
   const made = add.length ? await c.createEmbeddedDocuments("Combatant", add) : [];
   return { made, missing, away: away.filter((t) => !want.has(t.id) && !have.has(t.id)).map((t) => t.name) };
 }
+// what psych.js started at a fight's start or for a joiner (#91): "" when it is not loaded or nothing starts
+async function psychPart(c, scene, made) {
+  try { return String((await globalThis.MalusPsych?.fightStart?.(c, scene, made)) ?? ""); }
+  catch (e) { console.warn("Malus combat | Fear and Terror", e); return ""; }
+}
 export const awayText = (away) => (away.length
   ? ` Not in the fight, no player of theirs in the game: ${away.join(", ")} ("> Combat: add Name" when their player comes in).` : "");
 
@@ -321,7 +326,9 @@ async function run(cmd) {
     const miss = missing.length ? ` No token on the scene matched: ${missing.join(", ")} (place it first, then use "> Combat: add Name").` : "";
     const head = fresh ? "Combat started" : counter ? `Combat started on the round counter's encounter (${made.length} joined; its round count carries on)`
       : `Combat was already running; ${made.length} joined`;
-    return `${head}, round ${c.round}. Initiative order: ${order(c)}. It is ${c.combatant?.name}'s turn.${miss}${stacks}${awayText(away)}${sheetText(c)}`;
+    // Fear and Terror (#91): code starts what the creatures here cause, the warning to the table first
+    const psych = await psychPart(c, scene, fresh || counter ? null : made);
+    return `${head}, round ${c.round}. Initiative order: ${order(c)}. It is ${c.combatant?.name}'s turn.${miss}${stacks}${awayText(away)}${psych}${sheetText(c)}`;
   }
   if (!c) return `"> Combat: ${cmd}" did nothing: no combat is running on ${scene.name}. Use "> Combat: start ..." first.`;
   if (isCounter(c)) {
@@ -349,7 +356,8 @@ async function run(cmd) {
       await readyArms(actorsOf(made));
       await rollFor(c, made.map((cb) => cb.id));
       const miss = missing.length ? ` No token on the scene matched: ${missing.join(", ")}.` : "";
-      return made.length || miss ? `Added to the combat: ${made.map((cb) => cb.name).join(", ") || "nobody"}. Initiative order now: ${order(c)}.${miss}` : null;
+      const psych = made.length ? await psychPart(c, scene, made) : "";   // a joiner's Fear or Terror, and what it now faces
+      return made.length || miss ? `Added to the combat: ${made.map((cb) => cb.name).join(", ") || "nobody"}. Initiative order now: ${order(c)}.${miss}${psych}` : null;
     }
     case "remove": case "flee": case "fled": case "drop": {
       const ids = words(arg).flatMap((n) => tokensFor(scene, n)).map((t) => c.combatants.find((cb) => cb.tokenId === t.id)?.id).filter(Boolean);

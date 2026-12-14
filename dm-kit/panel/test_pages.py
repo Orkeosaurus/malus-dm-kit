@@ -149,6 +149,17 @@ class TheTriggers(unittest.TestCase):
                      "- World, today, here (e-4): ...", "- On this day in 2502: ..."):
             self.assertEqual(P.events_in([line]), ["world_news"], line)
 
+    def test_fear_lines_as_psych_writes_them(self):
+        """psych-engine.js startLine and combatPart, psych.js dmText (tools/test/psych-engine.test.mjs holds the words)."""
+        for line in ("[Roll made in Foundry] Combat started, round 1. Initiative order: Troll, Miri. It is Troll's turn. "
+                     "Fear and Terror, started by code: Fear 2, Troll: Miri tests Cool.",
+                     "[Fear and Terror, from the DM Helper: Miri overcame the Fear of Troll at once. Already done by code: "
+                     "don't apply any of it again. Nobody typed this.]",
+                     "- Do: fear 2, Troll: Fear 2, Troll: Miri tests Cool; Lambert not tested (no player of theirs in the game).",
+                     "- Terror 3, the thing in the well: nobody to test."):
+            self.assertEqual(P.events_in([line]), ["fear"], line)
+        self.assertEqual(P.events_in(["Miri has Fear 2, Troll: 1 of 2 SL"]), [])
+
     def test_a_player_saying_the_words_is_not_read_here(self):
         """The bridge hands events_in only code-made text; a sentence inside an alert body is still matched only by
         its exact code form."""

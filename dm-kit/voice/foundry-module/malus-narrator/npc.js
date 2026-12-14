@@ -555,6 +555,13 @@ export async function runLine(form, args, env = {}) {
     if (!p) return `failed: not a Move line ("> Move: <who> to <place>[, walk | run | charge | disengage | flee | fly][, then <doing>]")`;
     const m = env.macro?.("Scene Maker") ?? G()?.macros?.getName?.("Scene Maker");
     if (!m) return "failed: no Scene Maker macro";
+    // an afraid NPC sent at the creature it fears tests first (Core p. 190; psych.js, #91): a fail refuses the move
+    try {
+      const ps = env.psych === undefined ? globalThis.MalusPsych : env.psych;
+      const mover = ps?.beforeMove ? [...(scene.tokens ?? [])].find((t) => String(t.name ?? "").toLowerCase() === String(p.who ?? "").toLowerCase()) : null;
+      const no = mover ? await ps.beforeMove(scene, mover, p.to) : null;
+      if (no) return `failed: [Move] refused: ${no}`;
+    } catch (e) { console.warn("Malus NPC | Fear before a move", e); }
     // "by": who moved it (the DM); "way": the route the line named ("by the back stairs")
     // quiet (Build 2): a walk that did what the line said answers "ok" alone, so it sends nothing back (brief section 4);
     // only the rules' facts it changed (Advantage) come on the DM's next prompt. env.verbose (a PC test): the walk words.
