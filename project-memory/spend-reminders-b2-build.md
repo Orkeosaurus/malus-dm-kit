@@ -22,7 +22,7 @@ yielded regardless of disabled; the Fear item has ONE effect (dialog -1 SL, imme
 scripts run in the PC's player's window; a Critical Wound's `modifier.value` is free text (words only).
 On the PC: 79 of the core module's 80 Critical Wounds have an effect the button switches off; 10 keep one on
 (it does more than modify); Concussive Blow, Cleft Hand and Bleeding Hand keep their roll-window penalty on during
-the spend for that reason (told to him, a possible later fix). The core "Immunity to Psychology" trait has no
+the spend for that reason (filed as issue #107 on his word, "file that as a future fix"; not placed). The core "Immunity to Psychology" trait has no
 effects: by name only. test-round-end's repeated "RE Fear: Cannot read properties of undefined (reading 'roll')" is
 the system's own Fear script, caught, expected (same as #90's PC step).
 
