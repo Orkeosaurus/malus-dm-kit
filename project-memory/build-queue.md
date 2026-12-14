@@ -46,9 +46,11 @@ him):
     [[psychology-build]]); spend reminders #99 B2 DONE, PASSED 12-14 (main a1830ec to 838a1d8,
     [[spend-reminders-b2-build]]); PC free from 07:30Z 12-14. NEXT on the PC: **guide room #108 B1** (Dustin
     12-14 2:36 AM ET "recc": right after #99 B2, AHEAD of magic #93; runs alone on the guide; then its B2;
-    briefs/guide-room.md, [[guide-room-design]]), then magic #93 B1. In this order:
+    briefs/guide-room.md, [[guide-room-design]]), then **rules question button #109** (Dustin 12-14 2:41 AM ET,
+    decision card "After guide room, before magic"; one build, briefs/rules-button.md, shares panel.js and
+    bridge.py, not the guide; [[rules-button-design]]), then magic #93 B1. In this order:
     tests by code #90 B1, Psychology #91, spend
-    reminders #99 B2, guide room #108 B1 then B2, magic #93 B1, magic #93 B2 (a player's caster, placed 12-04: right after B1), Corruption
+    reminders #99 B2, guide room #108 B1 then B2, rules button #109, magic #93 B1, magic #93 B2 (a player's caster, placed 12-04: right after B1), Corruption
     #92 (needs #82 B1), disease and healing #94 B1 then B2, tests by code #90 B2, shopping #95.
 15. Rolled character for recurring NPCs #96 (at the END; [[npc-quirks-design]]); it builds before #98 and makes
     the route to the card marker `rolled:` that #98 reuses.
@@ -61,8 +63,7 @@ him):
     candidates card and run the memory test; Builds 2 to 5 at the END, in order (library, rolls/nudges/watches,
     notes + handover note, remaining helpers); Build 6 is gated and needs its own design round first.
 
-**Designed or owed, NOT queued (Dustin places them):** #109 rules question button (brief rules-button.md READY
-12-14, one build, shares panel.js and bridge.py; place asked 12-14, [[rules-button-design]]); #40 three things to watch at the next sandbox night; #43
+**Designed or owed, NOT queued (Dustin places them):** #40 three things to watch at the next sandbox night; #43
 his look at 25 "not sure" music tracks; #45 branching timeline (brief ready); #59 his look at the effects; #79
 future fight test; #84 walk-in still playing in the Gamemaster window (needs-triage); a real fight still owed for
 the fight desk (#33) and the hidden-window fix (#52); #107 future fix (Dustin 12-14 "file that as a future fix", not placed): the

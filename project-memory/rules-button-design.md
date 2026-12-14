@@ -7,7 +7,8 @@ metadata:
 
 Thread "Design a rules question button for players" (design, 2026-12-14). Dustin picked the idea in his main
 chat 12-14 2:32 AM ET ("Rules question button"). Brief `project-files/briefs/rules-button.md` READY, spec #109,
-one build. Queue place: asked 12-14, see [[build-queue]].
+one build. QUEUED (Dustin 12-14 2:41 AM ET, card): after guide room #108 (both builds), before
+magic #93 B1 ([[build-queue]]).
 
 **Found in the repo (main 1c8c874):** the clerk is LIVE since 11-18 ([[table-extras-design]]): `rules-clerk/`,
 `dm-kit/panel/rules_clerk.py` (Haiku one-shot, 120 words + Source, 500 chars, 10 s gap, queue 5), malus-narrator

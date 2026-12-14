@@ -1,8 +1,8 @@
 # Build brief: a rules question button for players
 
 Status: READY, 2026-12-14. One build. Design thread "Design a rules question button for players"
-(Dustin's six answers: "recc" to all, 2026-12-14 2:37 AM ET). Place in the queue: Dustin's word, see the
-issue. Build on Fable at medium effort (workflow rule 1), following the implement skill's steps (rule 9).
+(Dustin's six answers: "recc" to all, 2026-12-14 2:37 AM ET). Spec #109. Queued by Dustin
+(2026-12-14, 2:41 AM ET, decision card): right after guide room #108, ahead of magic #93 Build 1. Build on Fable at medium effort (workflow rule 1), following the implement skill's steps (rule 9).
 
 ## Goal
 
