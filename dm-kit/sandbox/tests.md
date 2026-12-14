@@ -162,6 +162,11 @@ Engaged icon; the first melee attack puts it on both tokens, and it goes when a 
 part or one falls. The Engaged copy's bow roll is refused (sheet and `> Test for`); the goblin's bow `> Attack:` comes
 back refused. `> Do: not engaged <copy>` takes the icon off, `> Do: engaged <copy> with Goblin` puts it back, and is
 refused when they are not in reach. A Broken, Engaged fighter is not in the Round end's "May test".
+## advantage
+Set up: a fight by order; a copy wins an attack, then "I feint to wrong-foot him" (an Assess). Check: each
+point is a blue chip over the token for everyone, foes too (six or more: one chip and the number), and a count on
+the turn banner; the Assess's +1 comes by `> Do: advantage <copy>, +1` and stays past the Round's end; a number
+a player types on their sheet, token or roll window is not written; no chip is left when the fight ends.
 
 ## outnumbering
 Set up: six Goblins by order. Check: +20 for two on one, +40 for three; the outnumbered lose Advantage.

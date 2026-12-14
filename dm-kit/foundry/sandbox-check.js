@@ -267,7 +267,8 @@ case "run": {
         if (!r.ok) { fail(`the bridge did not run the line: ${r.error}${r.data?.why ? ` (${r.data.why})` : ""}`); continue; }
         const res = r.data?.results ?? [];
         text = res.map(x => `${x.text}: ${x.result}`).join("\n");
-        if (!res.length || res.some(x => /^(failed|refused)\b/i.test(String(x.result ?? "")))) { fail(short(text || "no result came back"), "Do lines run in the table's Gamemaster window (do.js): is it open on the hub?"); continue; }
+        // refusal: true (check.json): the line is meant to be refused here (Advantage with no fight on, #86); expect says how
+        if (!res.length || (!line.refusal && res.some(x => /^(failed|refused)\b/i.test(String(x.result ?? ""))))) { fail(short(text || "no result came back"), "Do lines run in the table's Gamemaster window (do.js): is it open on the hub?"); continue; }
       }
       // what the call made is the check's to take out at the end, whatever its answer said
       const sv = saves(text, line.save);

@@ -8,9 +8,10 @@ Thread: "Automate the Engaged status in melee" (design, Fable, 2026-11-27).
 Asked by Dustin 2026-11-27: "can melee combat engaged automation work".
 Build: an Opus cloud thread, then the PC step (workflow rules 1, 5, 8 and 9). Two builds, below.
 
-**Build 1 (2026-12-13, thread "Build engaged status Build 1", Fable):** coded and tested in the cloud on branch
-`claude/project-thread-k6peyv` (swarm mode: the PC step waits its turn, then the merge to main). NOT yet tested
-on the PC. See "Choices made in the build (Build 1)" at the end.
+**Build 1 (2026-12-13, thread "Build engaged status Build 1", Fable): LIVE, PASSED in Foundry 2026-12-14** (main
+292b595 to fcd471a; fifth PC run: `test-engaged.mjs` 77 of 77, `test-table-rules.mjs` 37 of 37, on sandbox copies,
+campaign PCs untouched). Build 2 (outnumbering, Swarm, Unstable) not started. See "Choices made in the build
+(Build 1)" at the end.
 
 ## Goal
 
@@ -409,3 +410,8 @@ an "Engaged" group there.
   check with the status on.
 - **Still to do after the PC step:** add an "Engaged" group to the future fight test, issue #79.
 
+**What the PC runs showed (2026-12-14):** the system's -20 for a target with the status lands in
+`preData.options.engagedModifier` and on the card's list of modifiers; when code takes it back (a Pistol at its own
+lone opponent, Shooting into a Group) the line leaves the list too. A bow rolled from an Engaged fighter's sheet
+gets the system's own error and no card. The fight tests place tokens with a move that ignores walls
+(`ft.place`, `freeBlock` in fight-lib.mjs): on Foundry 14 a plain change of x and y is stopped by walls.

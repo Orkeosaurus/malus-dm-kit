@@ -18,6 +18,7 @@
     "made": "a scene the call makes: it must be a sandbox scene afterwards, and the check deletes it at its end (its own, same run)",
     "temp": "{actor: \"{id}\"}: an actor the call makes, deleted at the end when it carries the sandbox flag",
     "state": "checked in the world after the call: {door: [label, open|closed|locked]}, {token: [name, hidden true|false]}, {light: [id, hidden true|false]}",
+    "refusal": "true, on a do line: the line is meant to be refused here (its expect says how), so a refused answer is not red",
     "seconds": "how long the call may take (default 60)"
   },
   "notFired": {
@@ -172,6 +173,7 @@
     { "id": "do-light-on", "group": "Doors, lights, tokens", "name": "a Do line lights it again", "do": ["> Do: light {light}, on"], "state": { "light": ["{light}", false] } },
     { "id": "do-options", "group": "Doors, lights, tokens", "name": "a Do line asks for a copy's spend note (#99); nobody plays it during the check", "do": ["> Do: options {copy}"], "expect": "not in the game: nothing was shown|shown the full note|holds nothing to spend" },
     { "id": "do-not-engaged", "group": "Doors, lights, tokens", "name": "a Do line rules a fighter not Engaged (#85); with no fight on the hub nobody is (\"engaged <A> with <B>\" needs a fight: dm-kit/build-test/engaged)", "do": ["> Do: not engaged {copy}"], "expect": "nobody is Engaged|Engaged now" },
+    { "id": "do-advantage", "group": "Doors, lights, tokens", "name": "a Do line hands out Advantage (#86); no fight runs during the check, so it is refused and nothing changes", "do": ["> Do: advantage {hidden}, +1"], "refusal": true, "expect": "refused: Advantage is only held in a fight", "bad": "no such form|not a Do line" },
     { "id": "do-show", "group": "Doors, lights, tokens", "name": "a Do line shows the hidden creature", "do": ["> Do: show {hidden}"], "state": { "token": ["{hidden}", false] } },
     { "id": "do-hide", "group": "Doors, lights, tokens", "name": "a Do line hides it again", "do": ["> Do: hide {hidden}"], "state": { "token": ["{hidden}", true] } }
   ],

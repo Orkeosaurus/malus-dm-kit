@@ -746,9 +746,9 @@ Every action in the world, timestamped, for looking back: `guide/records/action-
   conditions, wounds, injuries, timed effects, Corruption against its limit, reminders, tainted
   things carried. It only lists; you apply what the rules say.
 - Advantage (Core pp. 164-165): +10 a point to combat and Psychology tests; more than your foes
-  lets you Disengage. Code moves it for attacks and rounds, and takes it all when a Condition comes
-  on or Wounds are lost. Yours by hand: +1 for an Assess or defeating an important NPC, -1 for
-  ending a round outnumbered.
+  lets you Disengage. Code moves it for attacks and rounds, and takes it all on a Condition or
+  lost Wounds. Yours: `> Do: advantage <token>, +1` for an Assess or an important NPC
+  defeated, `-1` for ending a round outnumbered.
 - **Rounds outside a fight** are the round counter's (see "Rounds outside a fight"), never a fight.
 - **A round's end is code's (2026-11-26):** it presses the Bleeding, Poisoned and Ablaze cards and
   rolls each NPC's Stunned, Poisoned and Fear test in the open, and a `[Round end, from the DM

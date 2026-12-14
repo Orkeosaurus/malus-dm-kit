@@ -16,6 +16,7 @@
 // do nothing on a counter: "> Do: round" lines move it.
 const BRIDGE = "http://127.0.0.1:30777";
 const VOICE = "malus-combat/";
+import { bannerCount, touchesAdvantage } from "./advantage-engine.js";   // each fighter's Advantage on the banner (#86)
 import { leftWords } from "./stack-engine.js";   // a fight's start names two tokens still on one square (#106)
 import { setTimeout, setInterval, clearTimeout } from "./clock.js";   // timers that keep time in a covered window (#52)
 import { isPC as isPartyPC, pcOf, tutorialCopyOf, gmPCPlayerOnline, inGame, claimUserOf, isPlayCopy } from "./party.js";
@@ -40,6 +41,10 @@ function current() {
 const shown = (cb) => cb.visible !== false && !(cb.hidden && !game.user.isGM);
 const nameOf = (cb) => (shown(cb) ? cb.name : "Someone unseen");
 const imgOf = (cb) => (shown(cb) ? (cb.token?.texture?.src || cb.img || cb.actor?.img) : "icons/svg/mystery-man.svg");
+
+// A fighter's Advantage as the banner shows it (#86): above 0, for a fighter this window may see, while the chips are on.
+const advChips = () => { try { return game.settings.get("malus-narrator", "advantageChips") !== false; } catch { return true; } };
+export const advOfTurn = (cb) => (advChips() ? bannerCount(cb?.actor?.system?.status?.advantage?.value, shown(cb)) : null);
 
 function isMine(cb) {
   if (!cb?.actor) return false;
@@ -71,9 +76,9 @@ function drawBanner() {
   el.innerHTML = `
     <div class="mc-head"><span class="mc-swords">⚔</span> Combat<span class="mc-round">Round ${c.round || 1}</span></div>
     <div class="mc-now">${now ? `<b>${esc(nameOf(now))}</b>${isMine(now) ? " · your turn" : "'s turn"}` : ""}</div>
-    <ol class="mc-order">${foldTurns(turns, now).map(({ t, n, names }) => `
-      <li class="${t === now ? "mc-cur" : ""}${t.isDefeated ? " mc-down" : ""}" title="${esc(names.join(", "))}${n === 1 && t.initiative != null && shown(t) ? " · Initiative " + Math.floor(t.initiative) : ""}">
-        <img src="${esc(imgOf(t))}" alt="">${n > 1 ? `<b class="mc-n">×${n}</b>` : ""}<span>${esc(nameOf(t).split(/\s+/)[0])}</span></li>`).join("")}</ol>`;
+    <ol class="mc-order">${foldTurns(turns, now).map(({ t, n, names, adv }) => `
+      <li class="${t === now ? "mc-cur" : ""}${t.isDefeated ? " mc-down" : ""}" title="${esc(names.join(", "))}${n === 1 && t.initiative != null && shown(t) ? " · Initiative " + Math.floor(t.initiative) : ""}${adv ? ` · Advantage ${adv}${n > 1 ? " each" : ""}` : ""}">
+        <img src="${esc(imgOf(t))}" alt="">${n > 1 ? `<b class="mc-n">×${n}</b>` : ""}${adv ? `<b class="mc-adv">${adv}</b>` : ""}<span>${esc(nameOf(t).split(/\s+/)[0])}</span></li>`).join("")}</ol>`;
 }
 
 // Fighters of one kind side by side in the order (five Snotlings) share one face with a count, so a big fight does not
@@ -81,10 +86,11 @@ function drawBanner() {
 export function foldTurns(turns, now) {
   const out = [];
   for (const t of turns) {
-    const key = `${nameOf(t).split(/\s+/)[0]}|${imgOf(t)}|${!!t.isDefeated}`;
+    const adv = advOfTurn(t);                         // fighters fold only while they hold the same Advantage (#86)
+    const key = `${nameOf(t).split(/\s+/)[0]}|${imgOf(t)}|${!!t.isDefeated}|${adv ?? 0}`;
     const last = out[out.length - 1];
     if (last && t !== now && last.t !== now && last.key === key) { last.n++; last.names.push(nameOf(t)); continue; }
-    out.push({ t, key, n: 1, names: [nameOf(t)] });
+    out.push({ t, key, n: 1, names: [nameOf(t)], adv });
   }
   return out;
 }
@@ -379,6 +385,7 @@ const CSS = `
   #malus-combat .mc-order{display:flex;gap:6px;list-style:none;margin:0;padding:0;overflow:hidden}
   #malus-combat .mc-order li{position:relative;display:flex;flex-direction:column;align-items:center;width:40px;opacity:.6;font-size:10px;line-height:1.1}
   #malus-combat .mc-order li .mc-n{position:absolute;top:-2px;right:0;padding:0 3px;background:#5a2318;border-radius:6px;color:#ffd9c4;font-size:10px}
+  #malus-combat .mc-order li .mc-adv{position:absolute;top:-3px;left:1px;min-width:13px;height:13px;padding:0 1px;box-sizing:border-box;background:#6666ff;border:1px solid #e8d28a;border-radius:7px;color:#fff;font-size:9px;font-weight:bold;line-height:11px;text-align:center}
   #malus-combat .mc-order li img{width:30px;height:30px;border:1px solid #6a4a3a;border-radius:50%;object-fit:cover;background:#000}
   #malus-combat .mc-order li span{max-width:40px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
   #malus-combat .mc-order li.mc-cur{opacity:1;font-weight:bold;color:#ffd77a}
@@ -412,6 +419,11 @@ Hooks.once("ready", () => {
   for (const h of ["createCombat", "updateCombat", "deleteCombat", "createCombatant", "updateCombatant", "deleteCombatant", "canvasReady"]) {
     Hooks.on(h, refresh);
   }
+  // the banner's Advantage counts follow the sheets and the chips' switch (#86)
+  Hooks.on("updateActor", (a, ch) => { if (touchesAdvantage(ch) && current()) refresh(); });
+  Hooks.on("updateActorDelta", (d, ch) => { if (touchesAdvantage(ch) && current()) refresh(); });
+  Hooks.on("updateToken", (t, ch) => { if (ch?.delta && touchesAdvantage(ch.delta) && current()) refresh(); });
+  Hooks.on("updateSetting", (st) => { if (st?.key === "malus-narrator.advantageChips") refresh(); });
   setInterval(() => pollDM().catch((e) => console.error("Malus combat | poll", e)), 2000);
   console.log("Malus combat | ready");
 });

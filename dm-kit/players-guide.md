@@ -435,7 +435,9 @@ running total ever drops below 0, you start again from nothing.
 
 ### Advantage (Core pp. 164-165)
 Advantage is momentum. **Each point is +10 to your combat tests and Psychology tests.** Code keeps it
-for you in a fight.
+for you in a fight, and everyone sees it: one blue chip over a token for each point (six or more show
+as one chip with the number), foes included, and a count on the turn banner. Only the rules and the
+DM hand it out: a number you type on your sheet, your token or a roll window is not kept.
 - **You gain +1** for winning an Opposed Test in a fight, hitting with a shot, charging, attacking a
   Surprised foe, wounding someone without an Opposed Test, defeating an important foe (+2 for a
   nemesis), and for using a skill cleverly to gain a tactical edge (an "Assess": describe it to the

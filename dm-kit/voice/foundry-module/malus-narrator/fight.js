@@ -1598,7 +1598,9 @@ async function pollDM() {
 function noteAdvantage(actor) {
   if (!actor?.uuid) return;
   const v = advOf(actor), was = advSeen.get(actor.uuid);
-  if (was !== undefined && v > was) gained.add(actor.uuid);
+  // a fighter not seen before held none (a fight starts at 0): the DM's "> Do: advantage ..., +1" as a fighter's first
+  // change this fight is a gain too, and is not taken back at the Round's end (#86)
+  if (v > (was ?? 0)) gained.add(actor.uuid);
   advSeen.set(actor.uuid, v);
 }
 async function onCombatUpdate(c, changed) {
@@ -1624,7 +1626,15 @@ const condsNow = (a) => condsOf([...(a?.effects ?? [])].filter((e) => e.isCondit
 const sameActor = (a, b) => !!a && !!b && (a === b || (!!a.uuid && a.uuid === b.uuid));
 const inFight = (a) => !!a && !!G().combats?.some?.((c) => isFight(c) && c.combatants.some((cb) => sameActor(cb.actor, a)));
 function seeFighter(a) { if (a?.uuid) fightSeen.set(a.uuid, { wounds: wounds(a), conds: condsNow(a) }); }
-export function primeFight(c) { if (isFight(c)) for (const cb of c.combatants ?? []) if (cb.actor && !fightSeen.has(cb.actor.uuid)) seeFighter(cb.actor); }
+export function primeFight(c) {
+  if (!isFight(c)) return;
+  for (const cb of c.combatants ?? []) {
+    if (!cb.actor) continue;
+    if (!fightSeen.has(cb.actor.uuid)) seeFighter(cb.actor);
+    // what a fighter holds when first seen (a reload in the middle of a fight) is not a gain of this Round (#86)
+    if (!advSeen.has(cb.actor.uuid)) advSeen.set(cb.actor.uuid, advOf(cb.actor));
+  }
+}
 export async function advantageLoss(a) {
   if (!a?.uuid) return;
   if (!inFight(a)) { fightSeen.delete(a.uuid); return; }

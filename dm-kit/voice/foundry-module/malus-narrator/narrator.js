@@ -8,6 +8,7 @@ import { gmPCPlayerOnline, registerPartySettings } from "./party.js";
 import "./worldcli-quiet.js";   // World CLI connects only from the hidden Claude login
 import "./welcome-quiet.js";    // modules' welcome windows (Isometric Perspective) stay shut on load
 import "./common-tongue.js";    // every PC speaks Reikspiel in Polyglot's chat languages (Core pp. 35, 124)
+import "./advantage.js";       // Advantage chips on tokens, a rule's mark, a player's hand edit stopped (#86), every login
 import "./ranges.js";          // weapon ranges on the map (#81): band gap fix at init, Range Finder's WFRP4e adapter at setup
 import "./copy-owners.js";     // a sandbox copy follows its real PC's owners (#37)
 import "./template-auto.js";   // a hireling template applies in full, its choices picked by dice (#37)
