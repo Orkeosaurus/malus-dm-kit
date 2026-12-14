@@ -1,0 +1,246 @@
+# Brief: free up room in the DM guide (rare rules, fight how-to and switched-off features become look-ups)
+
+Status: READY TO BUILD. Dustin answered "recc" to all eight questions of round 1 on 2026-12-14 (2:36 AM ET), so
+every recommended answer below is his decision: do not re-ask.
+Spec issue: #108 (opened 2026-12-14).
+Queue: next on the PC after spend reminders #99 Build 2, ahead of magic #93 Build 1 (his answer 8). Two builds.
+Thread: "Free up room in the DM guide" (design, 2026-12-14). Asked by Dustin 2026-12-14 in his main chat ("1", to
+"Free up the DM guide: it's at 148,995 of its 149,000 bytes, so the next build that adds a line has no room. Moving
+rarely used rules into look-ups would make room for everything still queued"), to be designed and queued like
+other new ideas, without changing what the DM knows. Builds on guide look-ups #89 (`guide-lookups.md`).
+
+## Goal
+
+The DM's guide (`dm-kit/CLAUDE.md`) gets back about 28 KB of room, and keeps it. No rule of the game and no rule
+of Dustin's changes, and the DM still has every line when it needs it: what moves goes word for word into a
+look-up part, and code brings that part at the moment it matters wherever code can tell. Every DM request reads
+about a tenth less.
+
+## Why
+
+Measured 2026-12-14 on `main` (838a1d8):
+
+- The guide is 148,982 of its 149,000 bytes (`test_pages.py`). Since 2026-12-13 every build that touched it
+  (#82, #85, #86, #88, #90, #91) got its lines in by trimming other guide text; #85 went over (149,373) and had to
+  be cut back. The builds still queued (#93 B1 and B2, #92, #94, #90 B2, #95, #96, #98, #102, #85 B2, #88 B2, #82
+  B2, #100 B3 and B4) need about 6 KB between them at one line each, and more if any needs a paragraph.
+- 69 look-up files (125 KB) are out already (#89). What is left is mostly what the brief of #89 kept on purpose:
+  "every rule of the game", fights and rolls. Dustin's answer 1 now lets rare rules move.
+- 1 KB of guide is about 340 tokens on every DM request (my estimate from #89's measurement: 21 KB out was 21,157
+  tokens off a start, and the guide is re-read, cached, on every request). 28 KB is about 9,500 tokens a request.
+
+## The cost rule (from #89, unchanged)
+
+A section in the guide costs its size on every request. A part the DM opens itself costs one extra request and
+then stays in the conversation. A part that rides on a prompt or a tool answer the DM was getting anyway costs no
+extra request. So only what most conversations never need moves, and code brings it wherever it can. Text needed
+in nearly every conversation never moves: bringing it every time is a cap raise in disguise.
+
+## Decisions (Dustin, 2026-12-14, "recc" to all eight)
+
+1. **Rare rules may move.** This revises his 2026-12-03 "every rule of the game stays" (#89 decision 2). Rules
+   needed in few conversations move word for word into parts, each leaving a stub of one line in the guide where
+   it was (what the rule is called, its page, where the part is). **Never moves:** Rule Zero and "One player, one
+   PC", how the DM talks (In character, Your voice, Narrator voice), calling tests and setting difficulty ("When
+   to roll", "You set the difficulty", the `> Test` line), the Outcomes and Opposed rules, "Danger, fairly",
+   Fortune, Resolve and Resilience, Private whispers, NPC cards, the campaign spine, Running a loaded adventure.
+2. **How they arrive.** Code brings a rule's part on the code-made line that announces the moment (a fight line
+   that says Deathblow, a failed Do line, a roll with no test open), so it costs no extra request. The DM opens the
+   rest from the guide's Look-ups table, as now.
+3. **Word triggers.** For a moment only a player's words announce (a jump, one PC attacking another, helping
+   another PC), code brings the part when a player's line matches a short list of words for it. A wrong match
+   costs at most one part (3 KB at most), once a conversation. This lifts #89's "no matching on words".
+4. **Fight how-to arrives at a fight's start, as Build 2.** About 10 KB that matters only once a fight runs (the
+   tracker lines after the start, the round's end, turn sheets, NPC limits in a fight, attack line detail) rides
+   on the "Combat started" message. How to size, start and brief a fight stays in the guide. The fight desk still
+   gets every line it gets today. Build 2 passes only after a whole practice-night fight.
+5. **Switched-off features.** The roll brief and quiet nudges (3.3 KB; the roll desk is off in the campaign) and
+   the scribe (1.1 KB; it cannot start, KoboldCpp is gone) come only while the feature is on: on the
+   `[Roll desk: on ...]` line and the `[Scribe's notes ...]` block, which code writes only then.
+6. **Tidying.** The date stamps ("(Dustin, 2026-11-20)", about 55, 1.5 KB) leave the guide and are kept, by
+   heading and line, in `docs/guide-history.md` (repo only, the DM never reads it). A stamp that holds Dustin's
+   words defining the rule keeps the words, without the date. What the guide says twice is said once (about 3 KB),
+   and every merge is listed in the build's report.
+7. **Afterwards.** The cap drops to the guide's new size plus 8 KB (Build 1 sets it; Build 2 lowers it again). A
+   build adds at most one line to the guide, puts its how-to in a part, and never trims other text to fit. When
+   the cap is reached again, the next section on "Next to move" below moves, without a new design round.
+8. **Queue.** Next on the PC after spend reminders #99 Build 2, ahead of magic #93 Build 1.
+
+Decided earlier, kept: the DM never speaks, acts, thinks or chooses for a PC; owned books only; sandbox and
+campaign follow one guide; DM tools are generic; parts are 3 KB at most, first line "When: ...", listed in
+`guide/parts.json`; a part is brought once a conversation and again only when its file changed; the
+`"guide_parts"` switch turns bringing off; the move-back rule (a part brought or read in more than half of the
+conversations over two weeks of real play moves back, on Dustin's word).
+
+## The design
+
+### Build 1: rare rules, switched-off features, tidying, the cap
+
+**What moves** (sizes from 838a1d8, approximate; the build cuts parts by moment):
+
+| Guide text | Part | Reaches the DM | Stub in the guide |
+| --- | --- | --- | --- |
+| Rules: Deathblow (0.9 KB) | `guide/rules/deathblow.md` | event `deathblow`: a fight line that says "Deathblow" (blows-engine.js, fight.js) | Deathblow is ON (p. 160): the fight line says so; part |
+| Rules: Shooting into Melee and into a Group (0.6 KB) | `guide/rules/shooting-melee.md` | event `shot_melee`: a fight line for a shot at an Engaged target or a stray shot (fight.js); words: a player shooting into a fight | ON (p. 162), code gives the -20; `group` for a group; part |
+| Rules: Leaping and falling (1.4 KB) | `guide/rules/leap-fall.md` | words: jump, leap, climb down, drop down, fall; the DM's own `fall of` Damage line's answer (fight.js) | a leap or fall (p. 166): part, before the roll |
+| Rules: A roll you did not call (1.3 KB) | `guide/rules/unasked-roll.md` | event `unasked_roll`: the result line with no test open, or a "(set at ...)" that differs (bridge.py, offers.js) | you set the difficulty; read it at yours; part |
+| Running the table: PC against PC (2.0 KB) | `guide/rules/pc-vs-pc.md` | words: an attack word in one player's line naming another PC (code knows the PCs' names); a `> Combat: start` naming a PC | allowed, never refused, by the normal rules; part |
+| Running the table: Assistance, the detail (1.8 KB) | `guide/rules/assistance.md` | words: help, assist, give a hand, a leg up; the DM's list | +10 a helper, best chance rolls, the player's choice; part |
+| Running the table: Corruption, all but the exposure test line (1.2 KB) | into `guide/corruption/` (the parts there now) | as those parts are brought today; event: `due` says Corruption against its limit | exposure is a test every time; Dark Deals are the player's |
+| Lights: Darkness (1.3 KB) | `guide/lights/darkness.md` | event `light_out`, `light_low`; a fight started on a map with darkness (scene.py's start note); the list | dark is Hard to hit (-20), Very Hard to shoot (p. 161); part |
+| Changes by a line: A change that did not happen (0.8 KB) | `guide/tools/failed-change.md` | event `failed_change`: do_lines.py's `FAIL_HEAD` line | the failed line comes back to you; never tell the table |
+| The roll brief and Quiet nudges and watches (3.3 KB) | `guide/rolls/roll-brief.md`, `guide/rolls/nudges.md` | event `roll_desk_on`: the `[Roll desk: on ...]` line (roll_desk.py), each part only for the jobs the line names | none: the line itself says "Leave a roll brief" and names the part |
+| DM Helper: the scribe (1.1 KB) | `guide/helper/scribe.md` | event `scribe`: the `[Scribe's notes ...]` block (scribe.py `BLOCK_HEAD`) | none |
+| Date stamps (1.5 KB), twice-said text (about 3 KB) | `docs/guide-history.md` for the stamps | (not for the DM) | (gone or said once) |
+
+About 19 KB out and 2.5 KB of stubs in: about 16 KB back. The build may move a line the table does not name, or
+keep one it names, where reading the text shows the table wrong, and lists each choice in its report.
+
+The desks' lines move with care: the fight desk's guide is cut by line starts from `## Rules: how we resolve
+things` whole, `**Psychology`, `**Fortune, Resolve and Resilience` and others (`panel/fight-config.json`, 35
+entries); the roll desk's from 14 (`panel/roll-config.json`). See "The desks" below.
+
+**Word triggers** (kind 4 of look-up, new in `pages.py`):
+
+- `parts.json` gains `words` on a part: a list of plain words or short phrases, matched whole-word and without
+  case on the text of a player's line only (the `[As <PC>, played by <player>]` lines and private whispers to the
+  DM), never on the DM's own reply or on code-made text. `{pc}` in a phrase stands for any other PC's name or
+  first name, so `attack {pc}` matches "I attack Lambert" from Miri's player but not from Lambert's own.
+- A match brings the part once a conversation, as an event does, on that same prompt. No part has words unless
+  this brief or a later one gives them; the build starts with the lists in the table above and keeps each to ten
+  entries or fewer.
+- `usage.jsonl` marks a part brought by words (`parts_brought` gains `"by": "words"`), so the move-back count and
+  a wrong-match count can be read later.
+
+**Switched-off features:** `roll_desk.py`'s on line and the scribe's block are already written only while the
+feature is on. The part rides on them as an event does. With the feature off, the DM never sees the text, as
+today it never sees the line.
+
+**Tidying:** the build strips stamps with a script that writes `docs/guide-history.md` (heading, the stamp, the
+line's first words) and checks no desk line start changes (a desk entry that starts with a stamped heading keeps
+working: the stamps are at the end of headings). Twice-said text: the build finds the pairs (for example "An NPC
+that moves walks there" under Using Foundry and `> Move:` under NPCs; "Doors, lights and hidden things" and the
+Do line table; "A round's end is code's" in Rules and its own section; the round-counter bullet and its section),
+keeps the fuller one where the DM acts, and leaves a pointer of a few words at the other.
+
+**The cap:** `test_pages.py`'s cap becomes the guide's size after Build 1 plus 8,192 bytes, rounded up to the next
+1,000. Its failure message says: "the guide is full: add one line here and put the how-to in a part
+(dm-kit/guide/); if one line will not fit, move the next section on 'Next to move' in
+project-files/briefs/guide-room.md". The repo `CLAUDE.md`'s cap line is changed to the new number and the rule.
+
+### Build 2: fight how-to at a fight's start
+
+**What moves** (about 10 KB; the build cuts by moment):
+
+| Guide text | Part |
+| --- | --- |
+| Combat: every line after the start line and "end your reply there" (`> Combat: next`, add, defeated, remove, turn, end, a foe who flees, the order) (1.6 KB) | `guide/fights/tracker.md` |
+| Rules: "In a fight code does the sums", the `> Attack:` line's detail and reloading, the map shows each blow (2.0 KB) | `guide/fights/attacks.md` |
+| The round's end (1.4 KB) and the Rules bullet that repeats it | `guide/fights/round-end.md` |
+| Rounds outside a fight (2.1 KB) | `guide/fights/round-counter.md`, event `round_counter`: the `[Round counter, from the DM Helper` line (rounds-engine.js) |
+| NPCs: "In a fight code holds the book's limits", Turn sheets, "A fight stops every routine", a PC moving past their Run (1.4 KB) | `guide/fights/npc-turns.md` |
+| Rules: Engaged's ruling lines, Advantage's own Do line (0.4 KB) | `guide/fights/engaged-advantage.md` |
+| The fight brief's how-to beyond its block (fight desk switch, coming back mid-fight) (0.8 KB) | `guide/fights/desk.md` |
+
+Stays in the guide: Combat's first two bullets (`> Combat: start`, end the reply there), "Fights" under Party size
+(book fights, made-up fights, no debuffs, preparedness, the fight brief's block), `> Damage:`, Prone, the `>
+Attack:` line's one-line form, Helpless, and a stub "A fight's running lines come with the Combat started message:
+`guide/fights/`".
+
+**How they arrive:** a new event `fight_start` on the "Combat started ... Initiative order" message
+(`scene.py FIGHT_STARTED`, already read by the bridge) brings `tracker.md`, `attacks.md`, `round-end.md` and
+`npc-turns.md` on that one prompt (about 7 KB), once a conversation. A fight the DM starts later in the same
+conversation has them already. A round counter brings `round-counter.md` on its own line. The fight desk's own
+build reads the parts (below), so it is brought nothing.
+
+**The proof** (Dustin's answer 4): Build 2 passes only after a whole practice-night fight on the practice players
+(#100), from `> Combat: start` to `> Combat: end`, with no wrong tracker line, no double Bleeding or Fatigued, no
+NPC moved past its limit and no PC's turn taken, read by code from the night's own checks (`practice_checks.py`)
+and by a short read of the transcript.
+
+### The desks (both builds)
+
+`fight_desk.cut` and `roll_desk.system_text` cut from the guide by line starts. A config entry may also be a part:
+`"part:guide/fights/tracker.md"` takes that part whole, after the guide's pieces, under its first line. When a
+build moves a line a desk's entry names, it puts the part in that desk's config in the same commit. The check:
+the desk's whole text before the build and after it hold the same sentences (order may change), so the fight
+desk and the roll desk lose nothing; Check Malus's two desk checks stay green. Changing the desk configs here is
+covered by Dustin's answer 4 ("the fight desk still gets every line"); the desks' mode switches do not change.
+
+## Next to move (decision 7: the order when the cap is reached again)
+
+1. Places on the fly (Scene Maker): the action table's long rows, "Words and map agree", the travel-map bullets
+   (about 4 KB), into `guide/maps/`, tied to the Scene Maker answers as #89 Build 2 did.
+2. DM Helper: eyes on the table, the watches table and the `item` kind's detail (about 3 KB), into
+   `guide/helper/watches.md`, tied to `watch`.
+3. NPC cards: "Strangers and known people on the map" (3.4 KB), into `guide/tools/token-looks.md`, tied to
+   `meet` and `disguise`.
+4. Changes by a line: the macro actions paragraph and "Pointing at the map" (about 1 KB), into
+   `guide/tools/do-lines.md`.
+5. Running the table: the ready check and huddle detail (about 1.3 KB), into `guide/session/`.
+
+A move from this list follows Build 1's rules (word for word, a stub, a trigger where code can tell, the desks
+checked, the cap lowered to the new size plus 8 KB) and needs no new round with Dustin; it is a small build of its
+own and goes into the queue at the front.
+
+## Out of scope
+
+- Any change to a rule, a table choice, what the DM does or the desks' mode switches. A sentence is moved,
+  merged with its double, or loses its date stamp; nothing else.
+- Rewriting the guide for length beyond the merges above.
+- What #89 left out of scope (scene desks, a shorter tool list, the adventure packs, the rules clerk).
+- Raising the cap.
+
+## What it touches
+
+- `dm-kit/CLAUDE.md` (shared; each build rewrites much of it, so it runs alone on the guide and starts from it as
+  the last build left it; #99 Build 2 does not touch the guide).
+- New parts in `dm-kit/guide/rules/`, `rolls/`, `fights/`, `tools/`, `helper/`, `lights/`, `corruption/`;
+  `dm-kit/guide/parts.json` (`event`, `words`).
+- `dm-kit/panel/pages.py` and `test_pages.py` (new events, word triggers, the cap), `bridge.py` (shared: player
+  lines to the word matcher, the new events' texts, `by` on `parts_brought`), `usage_report.py` (words counts).
+- `dm-kit/panel/fight_desk.py`, `roll_desk.py`, `fight-config.json`, `roll-config.json` (the `part:` entries),
+  `check_malus.py` (its desk checks read parts too).
+- `dm-kit/build-test/guide-room/` (the proofs), `dm-kit/build-test/guide-lookups/nothing_lost.py` (reused).
+- `docs/guide-history.md` (new), the repo `CLAUDE.md` (the cap line), `CONTEXT.md` ("word trigger").
+- `dm-kit/sandbox/SANDBOX.md` and `tests.md` where they name a moved section.
+
+## How to check it worked
+
+In the cloud, before each push:
+
+1. Nothing is lost: `nothing_lost.py` (from #89) compares the guide before the build with the new guide plus the
+   parts plus `docs/guide-history.md`. Every sentence is somewhere; stubs, merges and stamp cuts are listed and
+   read by the build.
+2. The cap: at or under the new cap, each part at or under 3 KB, the failure message as above.
+3. The list: every part in `parts.json` exists and is in the guide's Look-ups table; every `guide/` path named
+   exists; every `words` list has ten entries or fewer.
+4. The desks: the fight desk's and the roll desk's whole text hold the same sentences as before the build.
+5. `pages.py` tests: each new event brings its part and no other; words match a player's line and never the DM's
+   reply or code-made text; `{pc}` matches another PC's name and not the speaker's own; once a conversation.
+6. The whole panel suite and the node tests.
+
+On the PC (`docs/agents/pc-step.md`), nobody in the game:
+
+7. Sync green, deploy clean, the bridge restarted, the panel tests there, Check Malus green (desk checks too).
+8. Build 1's situations, `node dm-kit/build-test/guide-room/situations.mjs`, on the sandbox DM in a fresh
+   conversation, about twelve: a leap across a gap; a fall; a Deathblow fight line; a shot into a melee; one PC
+   attacking another (two practice players); a player offering help; a Corruption exposure; a fight in the dark; a
+   roll with no test open; a Do line that failed; the roll desk on (sandbox) with a test; the scribe block (a
+   stand-in block if the scribe cannot start). For each: the part was brought (the usage line, with `by`) and the
+   DM did what the part asks (a named line or call, read by code; a short Haiku judgement only where code cannot
+   tell). No Rule Zero breach.
+9. The size: the conversation's start in `usage.jsonl` against the last start before the build. Report both.
+10. Build 2: the situations again for the fight parts, then the whole practice-night fight (decision 4).
+
+A build is finished when its checks have a written result, the push is on `main`, and the reply to Dustin gives
+the guide's size before and after, the new cap, and the start's size before and after.
+
+## Choices of mine, his to overrule
+
+- The table of what moves and the "Next to move" order.
+- The word lists, and that words are read only on players' lines and whispers.
+- `docs/guide-history.md` as the stamps' home (outside the DM's folder).
+- Desk configs taking a part whole (`part:`), rather than the desks reading the old guide.
+- Build 2's four fight parts brought together on "Combat started" (about 7 KB once), rather than one by one.
+- The cap's 8 KB rounded up to the next 1,000.
