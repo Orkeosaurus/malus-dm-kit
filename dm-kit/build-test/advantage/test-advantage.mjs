@@ -492,7 +492,7 @@ try {
   s = await both({ [T.big]: 2, [T.pc]: 2 });
   check(s.pl.state[T.big].chips === 2 && s.pl.state[T.big].size === s.pl.state[T.pc].size && s.pl.state[T.pc].size > 0,
     `5. a 2 by 2 creature's chips are the same size as a man's (${s.pl.state[T.pc].size} px on a 100 px square)`, { big: s.pl.state[T.big], pc: s.pl.state[T.pc] });
-  await gm.eval(`game.scenes.get(${JSON.stringify(B.scene)}).tokens.get(${JSON.stringify(T.pc)}).update({ x: 700, y: 900 })`);
+  await gm.eval(`game.scenes.get(${JSON.stringify(B.scene)}).tokens.get(${JSON.stringify(T.pc)}).update({ x: 700, y: 900 }, { animate: false })`);
   await sleep(2500);
   s = await both({ [T.pc]: 2 });
   check(shownN(s.pl.state[T.pc]) === 2 && shownN(s.gm.state[T.pc]) === 2, "5. a token that moved still wears its chips", s);
@@ -603,7 +603,7 @@ try {
   // ---------- 11. one real attack by the fight engine (reported; the engine's own tests prove its rules) ----------
   try {
     await gm.run(adv, { uuid: U.foe, op: "set", n: 0 }); await gm.run(adv, { uuid: U.hid, op: "set", n: 0 });
-    await gm.eval(`(async () => { const s = game.scenes.get(${JSON.stringify(B.scene)}); await s.tokens.get(${JSON.stringify(T.hid)}).update({ x: 1200, y: 700 }); })()`);
+    await gm.eval(`(async () => { const s = game.scenes.get(${JSON.stringify(B.scene)}); await s.tokens.get(${JSON.stringify(T.hid)}).update({ x: 1200, y: 700 }, { animate: false }); })()`);
     await sleep(2500);
     const res = await gm.eval(`Promise.race([MalusFight.attack("> Attack: zz Adv Foe 1 on zz Adv Foe 2", "tutorial"), new Promise((r) => setTimeout(() => r("no answer in 90 s"), 90000))])`, 120000);
     await sleep(5000);
