@@ -24,7 +24,7 @@ import { isSandboxActor, modeOfSpace, sceneSpace } from "./space.js";
 import * as E from "./tests-engine.js";
 import { setTimeout, clearTimeout } from "./clock.js";   // timers that keep time in a covered window (#52)
 
-export const BUILD = "tests-by-code 2026-12-14b";
+export const BUILD = "tests-by-code 2026-12-14c";
 const MOD = "malus-narrator";
 const KEY = "owedTests";
 const CHANNEL = "module.malus-narrator";
@@ -140,7 +140,7 @@ export async function rollNPC(actor, given, { roll: dice = null } = {}) {
       const alias = nameOf(actor) === "someone" ? String(given?.who ?? "Someone") : nameOf(actor);
       const flavor = `${alias}${spec.why ? `, ${spec.why}` : ""}: ${E.d100Text(result)}`;
       await roll.toMessage({ speaker: actor ? globalThis.ChatMessage.getSpeaker({ actor }) : { alias }, flavor,
-        ...(hide ? { whisper: [claude().id] } : {}) }, { rollMode: hide ? "gmroll" : "publicroll" });
+        ...(hide ? { whisper: [claude().id], flags: { [MOD]: { hiddenRoll: true } } } : {}) }, { rollMode: hide ? "gmroll" : "publicroll" });
       return { state: "rolled", result };
     }
     if (!actor) return { state: "refused", why: "no sheet to roll on: give target" };
@@ -177,6 +177,17 @@ function onPreUpdate(doc, change) {
     const c = claude();
     if (c) { change.whisper = [c.id]; change.blind = false; }
   } catch (e) { console.warn("Malus tests | hidden roll kept", e); }
+}
+
+// Foundry draws a whispered roll for every login as a "private roll" card with its numbers covered (ChatMessage
+// #visible is true for any roll); a hidden roll is to leave no card at the table at all, so every other window takes
+// the card's element out of its chat log (PC step, 2026-12-14)
+function onRenderCard(msg, el) {
+  try {
+    if (!msg?.flags?.[MOD]?.hiddenRoll || G().user?.name === "Claude") return;
+    const node = el?.[0] ?? el;
+    if (node?.style) { node.style.display = "none"; node.classList?.add("malus-hidden-roll"); }
+  } catch (e) { console.warn("Malus tests | hidden roll card", e); }
 }
 
 // ---------------------------------------------------------------- giving a test
@@ -365,6 +376,7 @@ export function initTests() {
   H.on("wfrp4e:rollTest", onRollTest);
   H.on("preCreateChatMessage", onPreCreate);
   H.on("preUpdateChatMessage", onPreUpdate);
+  H.on("renderChatMessageHTML", onRenderCard);
   H.on("deleteCombat", onCombatEnd);
   G().socket.on(CHANNEL, onSocket);
   globalThis.MalusTests = Object.assign(T, { ask, giveTest, rollNPC, onResult, owed, owedFor, owedLine, dropOwed, openOwed, windowOf, playerAway,

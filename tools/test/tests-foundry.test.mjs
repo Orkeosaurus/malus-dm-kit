@@ -154,6 +154,9 @@ test("the DM Helper's roll: real dice for an NPC, hidden to the Claude login, a 
   const wide = { whisper: ["uC", "uG"], content: "redrawn" };   // a later redraw may not widen who sees it
   for (const f of HOOKS.preUpdateChatMessage) f({ flags: { "malus-narrator": { hiddenRoll: true } } }, wide);
   assert.deepEqual(wide.whisper, ["uC"]);
+  const el = { style: {}, classList: { add() {} } };   // and no other window draws it
+  for (const f of HOOKS.renderChatMessageHTML) f({ flags: { "malus-narrator": { hiddenRoll: true } } }, el);
+  assert.equal(el.style.display, "none");
   const other = { whisper: ["uG"] };
   for (const f of HOOKS.preUpdateChatMessage) f({ flags: {} }, other);
   assert.deepEqual(other.whisper, ["uG"], "any other card is left alone");
