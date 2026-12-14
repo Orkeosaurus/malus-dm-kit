@@ -38,7 +38,9 @@ him):
 11. Engaged status #85 (two builds; [[engaged-status-design]]).
 12. Advantage tokens #86 ([[advantage-tokens-design]]): DONE, PASSED 12-14 (main fa4171c to 98e4aa0,
     [[advantage-tokens-build]]); PC free from 01:25Z 12-14. NEXT on the PC: #88 B1.
-13. Routine blows #88 (two builds; briefs/blows-by-code.md).
+13. Routine blows #88 (two builds; briefs/blows-by-code.md): Build 1 DONE, PASSED 12-13 ET (main ba3b2d5 to
+    5ed24f7, [[blows-build]]); both switches on `code`; PC free from 02:40Z 12-14. NEXT on the PC: #90 B1.
+    Build 2 not started.
 14. Automation items, in this order ([[automation-items-design]]): tests by code #90 B1, Psychology #91, spend
     reminders #99 B2, magic #93 B1, magic #93 B2 (a player's caster, placed 12-04: right after B1), Corruption
     #92 (needs #82 B1), disease and healing #94 B1 then B2, tests by code #90 B2, shopping #95.

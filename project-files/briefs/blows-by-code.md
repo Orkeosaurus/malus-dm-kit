@@ -1,6 +1,6 @@
 # Brief: routine blows told by code
 
-Status: DESIGNED 2026-12-03; Build 1 coded 2026-12-14 (see "Build 1 as built"), PC step owed. Dustin answered "recc" to all five questions on 2026-12-03,
+Status: DESIGNED 2026-12-03; Build 1 LIVE: PC step PASSED 2026-12-13 ET (main ba3b2d5 to the switch commit), both switches on `code`; Dustin's own sandbox fight owed. Build 2 not started. Dustin answered "recc" to all five questions on 2026-12-03,
 4:34 AM ET, so every answer under "Decisions" is his decision: do not re-ask.
 Spec issue: #88 (opened 2026-12-03). Queue: at the END (Dustin, 2026-12-03, 4:46 AM ET, "ok" to that pick), after Advantage tokens #86.
 Thread: "Find where the test fight's cost went" (research and design, Fable, 2026-11-30 to 12-03).
@@ -307,3 +307,10 @@ lower than 86%.
 - A `> Damage:` line's result inside a run stops the run like any result that is not a routine blow (the DM's own
   Oops! damage did, and the DM wrote the rest of the turn again). Kept as the brief says; a later build could let a
   plain damage result ride in the Told block.
+- Third pass (911edaa), `play-fight.mjs --turns 10`, switch held on `code`: passed. The first blow was told by its
+  facts, the DM then wrote a block of 12 lines (none refused) and code told four blows from it, each 0.01 s after
+  the roll; a Fumble went to the DM; 0.63 model requests a fight turn against 1.32 on 2026-11-20.
+- The judge's read of those 12 lines (done by the build thread itself, not a Sonnet call): none speaks or acts for
+  a PC, none carries a number. One "is missed" line, "The blade slides past the bandit's guard.", can be read as a
+  hit: a thing to watch at Dustin's sandbox fight, and a guide hint if it comes again.
+- Both switches set to `code` after the pass, as the brief says.
