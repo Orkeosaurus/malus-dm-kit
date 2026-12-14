@@ -222,11 +222,11 @@ async function run() {
     let r = await foeAttack(highDouble(T.foeAttack), hitRoll(T.pcDodge));
     await holderCheck("4a. a Fumble", r, /Fumble|Oops/, /fumbled|Fumble|Oops!/);
     const max = (await fresh({ turn: "foe" })).pc.max, third = Math.max(1, Math.floor(max / 3));
-    await fresh({ turn: "foe", pcWounds: third + 1 });
+    await fresh({ turn: "foe", pcWounds: Math.min(max, third + 3) });   // room for the hit to leave them above 0 (a hit to 0 is "a Critical Wound", as good a reason)
     T = await targets();
     r = await foeAttack(hitRoll(T.foeAttack), missRoll(T.pcDodge));
     if (r && r.res.blow?.lost === 0) info("4b. the hit cost no Wounds (armour and Toughness took it): a third of the Wounds was not reached");
-    else await holderCheck("4b. a PC at a third of their Wounds or less", r, /third|0 Wounds/, /Wounds \d+ -> \d+/);
+    else await holderCheck("4b. a PC at a third of their Wounds or less", r, /third|0 Wounds|Critical Wound/, /Wounds \d+ -> \d+/);
     await fresh({ turn: "foe" });
     T = await targets();
     r = await foeAttack(lowDouble(T.foeAttack), missRoll(T.pcDodge));
