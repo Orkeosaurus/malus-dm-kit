@@ -27,7 +27,7 @@ import { isPC, playersOf } from "./party.js";
 import { sceneSpace, modeOfSpace } from "./space.js";
 import { setTimeout, clearTimeout } from "./clock.js";   // timers that keep time in a covered window (#52)
 
-export const BUILD = "psychology 2026-12-14b";
+export const BUILD = "psychology 2026-12-14c";
 const MOD = "malus-narrator";
 const BRIDGE = "http://127.0.0.1:30777";
 const HOLD = "malusFearHold";        // a token's world flag: the DM holds its Fear or Terror back
@@ -397,24 +397,27 @@ export function withFear(actor, context = {}) {
 const places = new Map();            // token id -> its box where it last stood
 const moving = new Map();            // token id -> {from, timer}: a walk under way
 const tested = new Set();            // NPC token ids whose "> Move:" was tested before it began (beforeMove)
-const boxOf = (td) => { const s = num(td?.parent?.grid?.size, 100); return { x: num(td.x), y: num(td.y), w: num(td.width, 1) * s, h: num(td.height, 1) * s }; };
-function onMove(td) {
-  const now = boxOf(td), was = places.get(td.id);
+// Where a token stands is its stored place (_source), not td.x: in a window nobody sees (the table's, covered) a walk's
+// td.x stayed one move behind (PC step, run 5). A move's own change is the newest word of all.
+const boxOf = (td, at = null) => { const s = num(td?.parent?.grid?.size, 100);
+  return { x: num(at?.x ?? td?._source?.x ?? td.x), y: num(at?.y ?? td?._source?.y ?? td.y), w: num(td.width, 1) * s, h: num(td.height, 1) * s }; };
+function onMove(td, changes = null) {
+  const now = boxOf(td, changes), was = places.get(td.id);
   places.set(td.id, now);
   if (isTable()) say(`${td.name} moved${was ? "" : " (no place known before)"}${encounterOn(td.parent) ? "" : ", no encounter on its map"}`);
   if (!was || !isTable() || !encounterOn(td.parent)) return;
   const m = moving.get(td.id);
   if (m) clearTimeout(m.timer);
   const from = m?.from ?? was;
-  moving.set(td.id, { from, timer: setTimeout(() => { moving.delete(td.id); moved(td, from).catch((e) => console.warn("Malus psychology | a move", e)); }, MOVE_QUIET_MS) });
+  moving.set(td.id, { from, timer: setTimeout(() => { moving.delete(td.id); moved(td, from, places.get(td.id)).catch((e) => console.warn("Malus psychology | a move", e)); }, MOVE_QUIET_MS) });
 }
-// One move, ended. from: the box it started in.
-export async function moved(td, from) {
+// One move, ended. from: the box it started in; to: the box it ended in (the last change's), else where it stands.
+export async function moved(td, from, to = null) {
   const scene = td.parent, actor = td.actor;
   if (!scene || !actor || td.hidden) return;
   const combat = encounterOn(scene);
   const scope = combat ? `combat:${combat.id}` : null;
-  const after = boxOf(td), kind = kindOf(td);
+  const after = to ?? boxOf(td), kind = kindOf(td);
   const lines = [];
   const T = tests();
   say(`${td.name} ended a move: from ${Math.round(from.x)},${Math.round(from.y)} to ${Math.round(after.x)},${Math.round(after.y)}; its own Fears: ${fearsOf(actor).length}`);
@@ -479,7 +482,7 @@ function dropWhisper(doc) {
 }
 function onUpdateToken(td, changes) {
   try {
-    if ("x" in changes || "y" in changes) onMove(td);
+    if ("x" in changes || "y" in changes) onMove(td, changes);
     if ("hidden" in changes && changes.hidden === false && isTable()) onShown(td).catch((e) => console.warn("Malus psychology | a token shown", e));
   } catch (e) { console.warn("Malus psychology | token", e); }
 }

@@ -215,5 +215,15 @@ test("Fear's side rules on a move: the source nearer opens an owed Cool Test, a 
   await w.P.moved(miri, { x: 0, y: 0, w: 100, h: 100 });
   assert.equal(GIVEN.at(-1).asker, "fear-close");
   assert.equal(miri.x, 200);
+  // a covered window's td.x lags a walk: the stored place and the move's own end are what count
+  GIVEN.length = 0;
+  miri._source = { x: 200, y: 0 }; miri.x = 0;
+  await w.P.moved(miri, { x: 0, y: 0, w: 100, h: 100 });
+  assert.equal(GIVEN.at(-1)?.asker, "fear-close", "the stored place, not the lagging td.x");
+  GIVEN.length = 0;
+  miri._source = { x: 0, y: 0 };
+  await w.P.moved(miri, { x: 0, y: 0, w: 100, h: 100 }, { x: 200, y: 0, w: 100, h: 100 });
+  assert.equal(GIVEN.at(-1)?.asker, "fear-close", "the move's own end");
+  delete miri._source; miri.x = 200;
   assert.match(await HANDLERS["fear-close"]({ entry: { name: "Miri Starling", data: GIVEN.at(-1).data }, actor: w.miri, result: { ok: false, sl: -1 } }), /cannot go closer to Troll this turn .* Code did not move the token\./);
 });

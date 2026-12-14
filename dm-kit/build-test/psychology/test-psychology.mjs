@@ -451,10 +451,16 @@ try {
     lines = await dmLines();
     const close = lines.find((l) => /moved closer to/.test(l));
     info(`12. the player moved the copy's token to ${j(drag)}: ${close ?? "no line"}`);
-    info(`12. the table's window's log: ${j((await ask("state")).log.slice(-12).map((l) => l.what))}`);
+    const tlog = (await ask("state")).log.slice(-12).map((l) => l.what);
     check(/the Challenging Cool Test is open for/.test(close ?? ""), "12. the Cool Test opened and the DM was told", lines);
     const now = await copyTok();
+    info(`12. the table's window's log: ${j(tlog)}`);
+    const ended = tlog.filter((l) => /ended a move: from/.test(l)).at(-1) ?? "";
+    check(ended.includes(`from ${Math.round(drag.was?.x)},${Math.round(drag.was?.y)} to ${Math.round(drag.x)},${Math.round(drag.y)}`), "12. the table's window saw the move as it was made (not one move behind)", ended);
     check(Math.abs(now.x - drag.x) <= 2 && Math.abs(now.y - drag.y) <= 2, "12. the token stays where the player put it", { drag, now });
+    // back to where it stood, by the GM's hand (away from the Troll: no test)
+    if (drag.was) await inPage(async ({ id, was }) => { const t = window.__ft.hub().tokens.find((x) => x.actorId === id); await window.__ft.place(t, was.x, was.y); return true; }, { id: C.id, was: drag.was }).catch(() => 0);
+    await sleep(2500);
     await closeDialogs().catch(() => 0);
   } else info("12. the copy is not afraid of the Troll now (it overcame the Fear with its own dice): the drag check was not made this run");
 
