@@ -114,11 +114,27 @@ test("Resolve: a button per Condition, Prone's Wound, Unconscious's warning, the
   assert.deepEqual(O.buttonsOf(n).map((b) => b.label), ["Spend 1 Resolve: drop one Stunned", "Spend 1 Resolve: drop one Prone"]);
   assert.match(text(n), /drop one Prone and regain 1 Wound/);
   assert.match(text(O.compose([{ kind: "condition", pc: "Miri", conditions: [{ key: "unconscious", name: "Unconscious" }] }], ALL)), /comes back at the round's end/);
-  const crit = O.compose([MOMENTS.crit], ALL);
-  assert.match(text(crit), /ignore every Critical Wound's penalties until the start of next round\. Tell the DM\./);
-  assert.equal(O.buttonsOf(crit).length, 0, "the timed uses have no button in Build 1");
   assert.equal(O.compose([{ ...MOMENTS.crit, crit: { ...MOMENTS.crit.crit, penalty: false } }], ALL), null);
-  assert.match(text(O.compose([MOMENTS.psych], ALL)), /immune to Psychology until the end of next round\. Tell the DM\./);
+});
+
+test("Build 2: the two timed Resolve uses are buttons where rounds are counted, else told", () => {
+  const crit = O.compose([MOMENTS.crit], ALL);
+  assert.match(text(crit), /^Resolve 1: ignore every Critical Wound's penalties until the start of next round\.$/m);
+  assert.deepEqual(O.buttonsOf(crit), [{ action: "resolve-crit", label: "Spend 1 Resolve: ignore Critical Wound penalties until the start of next round" }]);
+  const psych = O.compose([MOMENTS.psych], ALL);
+  assert.match(text(psych), /^Resolve 1: immune to Psychology until the end of next round\.$/m);
+  assert.deepEqual(O.buttonsOf(psych).map((b) => b.action), ["resolve-psych"]);
+  assert.equal(O.buttonsOf(psych)[0].label, "Spend 1 Resolve: immune to Psychology until the end of next round");
+  // no rounds counted where the PC stands: the words of Build 1, no button
+  const away = { ...ALL, timed: false };
+  assert.match(text(O.compose([MOMENTS.crit], away)), /until the start of next round\. Tell the DM\./);
+  assert.match(text(O.compose([MOMENTS.psych], away)), /until the end of next round\. Tell the DM\./);
+  assert.equal(O.buttonsOf(O.compose([MOMENTS.psych], away)).length, 0);
+  // already running, or immune by a trait: no Resolve line for it (Resilience stays at a failed Psychology test)
+  assert.ok(!keys(O.compose([MOMENTS.psych], { ...ALL, marks: { psych: true } })).includes("resolve-psych"));
+  assert.ok(!keys(O.compose([MOMENTS.psych], { ...ALL, immune: true })).includes("resolve-psych"));
+  assert.equal(O.compose([MOMENTS.crit], { ...ALL, marks: { crit: true } }), null);
+  assert.ok(O.compose([MOMENTS.crit], { ...ALL, marks: { psych: true } }), "one use running does not stop the other");
 });
 
 test("never a Dark Deal, never advice, every full note ends on the player's choice, no button for Fate or Resilience", () => {
@@ -128,7 +144,7 @@ test("never a Dark Deal, never advice, every full note ends on the player's choi
     assert.doesNotMatch(t, /dark deal/i);
     assert.doesNotMatch(t, /\byou should\b|\bbest\b|\brecommend/i);
     if (n.full) assert.equal(n.end, "Your choice. None of it is needed.");
-    for (const b of O.buttonsOf(n)) assert.ok(["reroll", "addsl", "resolve"].includes(b.action));
+    for (const b of O.buttonsOf(n)) assert.ok(["reroll", "addsl", "resolve", "resolve-psych", "resolve-crit"].includes(b.action));
   }
 });
 
@@ -161,6 +177,62 @@ test("a button is still possible only while the sheet and the roll allow it", ()
   assert.equal(O.stillPossible({ action: "resolve", condition: "stunned" }, { ...sheet, resolve: 0 }), false);
   assert.equal(O.stillPossible({ action: "resolve", condition: "prone" }, sheet), false);
   assert.equal(O.stillPossible({ action: "fate" }, sheet), false);
+  // Build 2: a timed use while a point is held, rounds are counted where the PC stands, and it is not running yet
+  const timed = { resolve: 1, timed: true, marks: {}, immune: false, critOff: 2 };
+  assert.equal(O.stillPossible({ action: "resolve-psych" }, timed), true);
+  assert.equal(O.stillPossible({ action: "resolve-psych" }, { ...timed, resolve: 0 }), false);
+  assert.equal(O.stillPossible({ action: "resolve-psych" }, { ...timed, timed: false }), false, "no rounds counted where they stand");
+  assert.equal(O.stillPossible({ action: "resolve-psych" }, { ...timed, marks: { psych: true } }), false, "a second click, or already immune");
+  assert.equal(O.stillPossible({ action: "resolve-psych" }, { ...timed, immune: true }), false, "Immunity to Psychology already");
+  assert.equal(O.stillPossible({ action: "resolve-crit" }, timed), true);
+  assert.equal(O.stillPossible({ action: "resolve-crit" }, { ...timed, critOff: 0 }), false, "no wound has a penalty to switch off");
+  assert.equal(O.stillPossible({ action: "resolve-crit" }, { ...timed, marks: { crit: true } }), false);
+  assert.equal(O.stillPossible({ action: "resolve-crit" }, { ...timed, marks: { psych: true } }), true);
+});
+
+test("Build 2: the rounds a timed spend covers, and when it ends (Core p. 171)", () => {
+  // immune until the END of next round: spent in round 3, it covers rounds 3 and 4 and ends with round 4's end
+  assert.equal(O.timedUntil("psych", 3), 4);
+  // penalties ignored until the START of next round: spent in round 3, it ends with round 3's end
+  assert.equal(O.timedUntil("crit", 3), 3);
+  // no encounter yet: the round counter opens at round 1
+  assert.equal(O.timedUntil("psych", null), 2);
+  assert.equal(O.timedUntil("crit", 0), 1);
+  assert.equal(O.timedEnds(4, 3), false);
+  assert.equal(O.timedEnds(4, 4), true);
+  assert.equal(O.timedEnds(4, 6), true, "a round moved by hand past it");
+  assert.equal(O.timedEnds(null, 9), false);
+  assert.equal(O.markName("psych", 4), "Resolve: immune to Psychology to the end of round 4");
+  assert.equal(O.markName("crit", 3), "Resolve: Critical Wound penalties ignored to the start of round 4");
+});
+
+test("Build 2: a timed spend's table line and DM fact", () => {
+  const p = O.timedSpent({ pc: "Miri", use: "psych", until: 4, resolveLeft: 1, fears: ["the Troll"], traits: ["Hatred (Greenskins)"],
+    dropped: ["Cool for Fear 2 (the Troll)"] });
+  assert.equal(p.table, "Miri spends a Resolve point: immune to Psychology until the end of round 4.");
+  assert.equal(p.dm, "[Spend, from the DM Helper: Miri spent 1 Resolve (1 left): immune to Psychology until the end of round 4 " +
+    "(Core p. 171). Code holds off Miri's Fear of the Troll until then (no -1 SL, no Cool Test to go closer, no round-end test), " +
+    "dropped the owed Cool for Fear 2 (the Troll), and skips Miri in any Fear or Terror that starts. Hatred (Greenskins) is off " +
+    "until then too: yours to play. Done by code: change nothing.]");
+  const bare = O.timedSpent({ pc: "Miri", use: "psych", until: 2, resolveLeft: 0 });
+  assert.equal(bare.dm, "[Spend, from the DM Helper: Miri spent 1 Resolve (0 left): immune to Psychology until the end of round 2 " +
+    "(Core p. 171). Code skips Miri in any Fear or Terror that starts. Done by code: change nothing.]");
+  const c = O.timedSpent({ pc: "Miri", use: "crit", until: 3, resolveLeft: 2, crits: { off: ["Broken Arm", "Torn Muscles"], words: ["Cracked Ribs"] } });
+  assert.equal(c.table, "Miri spends a Resolve point: Critical Wound penalties are ignored until the start of round 4.");
+  assert.equal(c.dm, "[Spend, from the DM Helper: Miri spent 1 Resolve (2 left): every Critical Wound's penalties are ignored " +
+    "until the start of round 4 (Core p. 171). Code switched off what Broken Arm and Torn Muscles add and puts it back then. " +
+    "What Cracked Ribs says only in words, and anything else a wound says only in words, is yours to waive until then. " +
+    "Done by code: change nothing.]");
+  assert.doesNotMatch(p.dm + c.dm, /\b(she|he|her|his|him)\b/i, "no pronouns: the name");
+});
+
+test("Build 2: the words when a timed spend ends", () => {
+  assert.equal(O.timedEnded({ use: "psych", fears: ["the Troll"] }),
+    "is no longer immune to Psychology (the Resolve spend ended): the Fear of the Troll is back; a creature that still causes Fear or Terror in them is yours to start by a line");
+  assert.equal(O.timedEnded({ use: "psych" }),
+    "is no longer immune to Psychology (the Resolve spend ended): a creature that still causes Fear or Terror in them is yours to start by a line");
+  assert.equal(O.timedEnded({ use: "crit" }), "has Critical Wound penalties again (the Resolve spend ended)");
+  assert.equal(O.timedEnded({ use: "crit", why: "the encounter ended" }), "has Critical Wound penalties again (the Resolve spend ended with the encounter)");
 });
 
 test("a Resolve spend: the table's line and the DM's fact", () => {

@@ -267,9 +267,16 @@ _Avoid_: secret roll, hidden roll (that is an NPC's roll kept from the table), b
 **Options note**:
 A private note made by code in one player's own chat at a moment a point could change what is happening to their
 character: what the character holds (Fortune, Resolve, Resilience, Fate) and what each spend would do right there, in
-the book's words. Facts, never advice; never a Dark Deal. It may carry spend buttons for Fortune and for Resolve on a
-Condition; Fate and Resilience are told, "Tell the DM".
+the book's words. Facts, never advice; never a Dark Deal. It may carry spend buttons for Fortune, for Resolve on a
+Condition and for Resolve's two uses for a round; Fate and Resilience are told, "Tell the DM".
 _Avoid_: nudge (that is the quiet-table push), reminder (on its own)
+
+**Resolve mark**:
+The effect code puts on a character when their player spends Resolve for a round (immune to Psychology to the end of
+the next round, or Critical Wound penalties ignored to the start of the next). It keeps the last round it covers and
+what of the character's own Fears or Critical Wounds code switched off for it; the round end takes it off at that
+round and puts back what it switched off. It counts as something that ticks, so the round counter opens for it.
+_Avoid_: buff, Resolve effect (the system's own effects are other things)
 
 **Short note**:
 The one-line options note under an ordinary failed test: the roll, and Fortune's Reroll and +1 SL. Sent only at the

@@ -26,8 +26,9 @@ import { setTimeout, clearTimeout } from "./clock.js";   // timers that keep tim
 import { inGame, isPC } from "./party.js";
 import { sceneSpace, modeOfSpace } from "./space.js";
 import * as K from "./rounds-engine.js";
+import { marksOf } from "./resolve-mark.js";
 
-export const BUILD = "rounds 2026-11-26, the round counter, moved by its round alone";
+export const BUILD = "rounds 2026-12-14, the round counter, moved by its round alone, Resolve marks tick";
 const CHANNEL = "module.malus-narrator";
 const BRIDGE = "http://127.0.0.1:30777";
 // soon: a look at a scene this long after the last change; pass: a round's end not finished by then stops a "next N";
@@ -49,7 +50,7 @@ function condsOf(a) {
   return out;
 }
 const fearsOf = (a) => [...(a?.items ?? [])].filter((i) => i.type === "extendedTest" && i.flags?.wfrp4e?.fear).length;
-export const ticksOf = (a) => K.ticksOf({ conds: condsOf(a), fears: fearsOf(a) });
+export const ticksOf = (a) => K.ticksOf({ conds: condsOf(a), fears: fearsOf(a), resolve: marksOf(a).length });
 // effects timed in rounds (answer 9: they never open the counter or hold it open, but its strip names them)
 function timedOf(a) {
   const out = [];
@@ -69,6 +70,7 @@ function labels() {
   const g = G(), L = {};
   try { for (const [id, k] of Object.entries(g.wfrp4e?.config?.conditions ?? {})) L[id] = g.i18n.localize(k); } catch {}
   try { L.fear = g.i18n.localize("NAME.Fear"); } catch {}
+  L.resolve = "Resolve spent";
   return L;
 }
 // a token that goes on the counter: an NPC, or a PC whose player is in the game (#66 answer 8)

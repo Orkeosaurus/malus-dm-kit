@@ -123,7 +123,8 @@ export function raised(before, after) {
 // ---------------------------------------------------------------- the DM's line
 // One person's round, as the pass saw it:
 //   {name, before: {wounds, conds}, after: {wounds, conds}, losses: [{cond, n}], tests: [{title, roll, target, sl, ok}],
-//    open: ["an Endurance roll for Poisoned"], notRolled: [{what, why}], notPressed: [{cond, why}]}
+//    open: ["an Endurance roll for Poisoned"], notRolled: [{what, why}], notPressed: [{cond, why}],
+//    ended: ["is no longer immune to Psychology (the Resolve spend ended): ..."] (a Resolve spend that ended, #99 Build 2)}
 // conds: {<condition id>: value} (a number for a numbered Condition, true for the rest). labels: id -> the system's name.
 const label = (labels, id) => labels?.[id] ?? cap(id);
 const has = (conds, id) => num(conds?.[id]) > 0;
@@ -163,6 +164,7 @@ export function personText(p, labels = {}) {
   }
   parts.push(...condChanges(p, labels, new Set(down ? [down] : [])));
   for (const o of p.open ?? []) parts.push(`has ${o} open`);
+  for (const w of p.ended ?? []) if (w) parts.push(w);
   return parts.length ? `${p.name} ${parts.join("; ")}.` : null;
 }
 

@@ -603,3 +603,43 @@ test("the player's own close of a round-end window gives its script a test that 
   d.resolve(undefined);   // the player closed it
   assert.equal((await proxy._setupTest()).notRolled, true);
 });
+
+test("factsLine: a Resolve spend that ended is said in its person's line (#99 Build 2)", () => {
+  const line = E.factsLine({ round: 4, people: [
+    { name: "Miri", before: W(9), after: W(9), ended: ["is no longer immune to Psychology (the Resolve spend ended): a creature that still causes Fear or Terror in them is yours to start by a line"] },
+    { name: "Bandit", before: W(4), after: W(4), ended: [] }] });
+  assert.equal(line, "[Round end, from the DM Helper: round 4 over. Miri is no longer immune to Psychology (the Resolve spend ended): " +
+    "a creature that still causes Fear or Terror in them is yours to start by a line. Already done by code: don't apply any of it again.]");
+});
+
+test("the pass ends a Resolve spend's mark at the right round: Critical Wound penalties at the next round's start, immunity with its end (#99 Build 2)", async () => {
+  const pc = actor("p9", "Miri", { type: "character", wounds: 9 });
+  const fx = (id, disabled) => ({ id, disabled, async update(d) { Object.assign(this, d); } });
+  const crit = { id: "i1", type: "critical", name: "Broken Arm", effects: coll([fx("ce1", true)]) };
+  const fear = { id: "i2", type: "extendedTest", name: "Fear (Troll)", flags: { wfrp4e: { fear: true, fearName: "Troll" } }, effects: coll([fx("fe1", true)]) };
+  pc.items = coll([crit, fear]);
+  const mark = (id, use, until, off) => {
+    const e = { id, name: use, parent: pc, flags: { "malus-narrator": { resolveMark: { use, until, off } } },
+      async delete() { pc.effects.splice(pc.effects.indexOf(e), 1); } };
+    return e;
+  };
+  // spent in round 1: penalties ignored to the start of round 2, immune to the end of round 2
+  pc.effects.push(mark("m1", "crit", 1, [{ itemId: "i1", effectId: "ce1", name: "Broken Arm" }]),
+    mark("m2", "psych", 2, [{ itemId: "i2", effectId: "fe1", name: "Troll" }]));
+  const c = encounter("c9", [["cb9", pc]], 1);
+  setWorld({ me: "claude", users: [CLAUDE(), GM()], actors: [pc], combat: c });
+  init();
+  nextRound(c);
+  assert.ok(await until(() => lineFor("c9")), "round 1's line went");
+  assert.equal(crit.effects.get("ce1").disabled, false, "the wound's penalty is back");
+  assert.equal(fear.effects.get("fe1").disabled, true, "the Fear stays held off through round 2");
+  assert.deepEqual(pc.effects.map((e) => e.id), ["m2"]);
+  assert.match(lineFor("c9").body.text, /round 1 over\. Miri has Critical Wound penalties again \(the Resolve spend ended\)\./);
+  posted.length = 0;
+  globalThis.MalusRoundEnd.lines.length = 0;
+  nextRound(c);
+  assert.ok(await until(() => lineFor("c9")), "round 2's line went");
+  assert.equal(fear.effects.get("fe1").disabled, false, "the Fear is back after round 2's end");
+  assert.deepEqual(pc.effects, []);
+  assert.match(lineFor("c9").body.text, /round 2 over\. Miri is no longer immune to Psychology \(the Resolve spend ended\): the Fear of Troll is back; /);
+});

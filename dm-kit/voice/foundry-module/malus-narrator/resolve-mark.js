@@ -1,0 +1,213 @@
+// Malus Narrator: the Resolve mark (issue #99 Build 2, brief project-files/briefs/spend-reminders.md, "Build 2").
+// A player's click on the options note's "Spend 1 Resolve: immune to Psychology until the end of next round" or "Spend
+// 1 Resolve: ignore Critical Wound penalties until the start of next round" (options.js) puts one marked effect on their
+// PC. It keeps the spend, the last round it covers (options-engine.js timedUntil) and which of the PC's own item effects
+// code switched off for it:
+//   - "psych": the PC's Fears. The system's Fear (an Extended Test item) keeps its -1 SL and its round-end test in one
+//     effect on the item; WFRP4e 10.1.2 with warhammer-lib 3.5.1 runs no script of a disabled effect (getScripts), so
+//     with it switched off neither runs. psych.js reads the mark (psych-engine.js immuneNow): a Fear or Terror that
+//     starts skips the PC, and Fear's side rules and our own -1 SL are off while it lasts.
+//   - "crit": the effects on the PC's Critical Wound items (what each adds to tests, Core p. 171 "all modifiers"). A
+//     Critical Wound's immediate scripts ran when it landed and do not run again when it is switched back on.
+// Never switched off: an effect that is a Condition, or one that reaches beyond the PC (target, aura, area, zone).
+// The mark counts as something that ticks (rounds.js), so the round counter opens outside a fight. The round end's pass
+// (round-end.js, the active GM's window) ends it: "crit" at the pass's start (the start of the next round), "psych" at the
+// pass's finish (with the next round's end, after the system's own round-end scripts ran), and its line says so.
+// Ending deletes the mark; whoever deletes it (code here, or the DM on the sheet) switches back on what it switched off.
+// An encounter that ends with no other one taking the PC on ends the mark with it (the DM is told). A Critical Wound or a
+// Fear that lands while a mark of its kind runs is switched off too.
+// Rule Zero: only the PC's own player's click makes one (options.js checks it again at the click). Campaign-neutral.
+// Pure parts: options-engine.js (tools/test/options.test.mjs); this file on a mock: tools/test/resolve-mark.test.mjs.
+// PC step: dm-kit/build-test/spend-reminders/test-timed.mjs.
+import { timedUntil, timedEnds, markName, timedEnded } from "./options-engine.js";
+import { BOOK_CONDITIONS } from "./round-end-engine.js";
+import { sceneSpace, modeOfSpace } from "./space.js";
+import { setTimeout } from "./clock.js";   // timers that keep time in a covered window (#52)
+
+export const BUILD = "resolve-mark 2026-12-14";
+const MOD = "malus-narrator";
+const KEY = "resolveMark";
+const BRIDGE = "http://127.0.0.1:30777";
+const IMG = { psych: "icons/svg/aura.svg", crit: "icons/svg/regen.svg" };   // Foundry's own icons
+export const T = { late: 5000 };   // after an encounter ends: another (the round counter) has taken the PC on by then
+const G = () => globalThis.game;
+const isActiveGM = () => !!G()?.users?.activeGM?.isSelf;
+// read by the PC step (globalThis.MalusResolve): what code did, and the lines it sent the DM
+const R = { build: BUILD, log: [], lines: [] };
+const say = (what) => { R.log = [...R.log, { at: Date.now(), what }].slice(-60); };
+
+// ---------------------------------------------------------------- reading the mark
+export const markData = (e) => e?.flags?.[MOD]?.[KEY] ?? null;
+export const marksOf = (actor) => [...(actor?.effects ?? [])].filter((e) => markData(e));
+export const markOf = (actor, use) => marksOf(actor).find((e) => markData(e).use === use) ?? null;
+// the last round a spend of this use covers, or null when none runs
+export const untilOf = (actor, use) => { const m = markOf(actor, use); return m ? Number(markData(m).until) : null; };
+export const running = (actor) => ({ psych: !!markOf(actor, "psych"), crit: !!markOf(actor, "crit") });
+export const immuneByTrait = (actor) => [...(actor?.items ?? [])].some((i) => i.type === "trait" && !i.system?.disabled
+  && /^immunity to psychology\b/i.test(String(i.name ?? "")));
+
+// ---------------------------------------------------------------- what a use switches off
+export const isFear = (i) => i?.type === "extendedTest" && !!(i.flags?.wfrp4e?.fear || i.flags?.wfrp4e?.fearName !== undefined || i.flags?.[MOD]?.fearKind);
+const itemsFor = (actor, use) => [...(actor?.items ?? [])].filter((i) => (use === "crit" ? i.type === "critical" : isFear(i)));
+const OWN = [undefined, null, "", "document"];          // warhammer-lib's transferData.type for an effect on its own bearer
+export function switchable(e) {
+  if (!e || e.disabled) return false;
+  if ([...(e.statuses ?? [])].some((s) => BOOK_CONDITIONS.includes(s) || s === "dead")) return false;
+  return OWN.includes(e.system?.transferData?.type);
+}
+// the item effects a use would switch off now: [{item, effect}]
+export function offFor(actor, use) {
+  const out = [];
+  for (const i of itemsFor(actor, use)) for (const e of i.effects ?? []) if (switchable(e)) out.push({ item: i, effect: e });
+  return out;
+}
+const itemName = (i, use) => (use === "psych" ? i.flags?.wfrp4e?.fearName || i.name : i.name);
+
+// ---------------------------------------------------------------- where rounds are counted for a PC
+const sceneOf = (c) => c?.scene ?? G()?.scenes?.get?.(c?.sceneId) ?? null;
+const started = () => [...(G()?.combats ?? [])].filter((c) => c?.started);
+const sameActor = (a, b) => !!a && !!b && (a === b || (!!a.uuid && a.uuid === b.uuid));
+export const isIn = (c, actor) => !!c?.combatants?.some?.((cb) => sameActor(cb.actor, actor));
+export function standsOn(actor, scene) {
+  if (!actor || !scene) return false;
+  if (actor.isToken) return actor.token?.parent?.id === scene.id;
+  return [...(scene.tokens ?? [])].some((t) => t.actorId === actor.id || sameActor(t.actor, actor));
+}
+// the started encounter (a fight or the round counter) that counts this PC's rounds: one they are in, else one on a map
+// they stand on; null when none runs yet
+export function encounterFor(actor) {
+  const list = started();
+  return list.find((c) => isIn(c, actor)) ?? list.find((c) => standsOn(actor, sceneOf(c))) ?? null;
+}
+// rounds are counted for them now, or will be: an encounter runs for them, or they stand on the players' map, where the
+// round counter opens once the mark ticks (rounds.js)
+export const timedHere = (actor) => !!encounterFor(actor) || standsOn(actor, G()?.scenes?.active);
+
+// ---------------------------------------------------------------- making and ending
+// -> {until, off: [names whose effects went off], words: [Critical Wounds with nothing to switch off], fears: [names]}
+export async function make(actor, use) {
+  if (!actor || !["psych", "crit"].includes(use)) throw new Error("no such Resolve use");
+  if (markOf(actor, use)) throw new Error("that spend already runs");
+  const enc = encounterFor(actor);
+  const until = timedUntil(use, enc?.round ?? null);
+  const done = [];
+  for (const { item, effect } of offFor(actor, use)) {
+    try { await effect.update({ disabled: true }); done.push({ itemId: item.id, effectId: effect.id, name: itemName(item, use) }); }
+    catch (e) { console.warn("Malus Resolve | switching off", item?.name, e); }
+  }
+  const data = { name: markName(use, until), img: IMG[use], flags: { [MOD]: { [KEY]: { use, until, off: done, combatId: enc?.id ?? null, at: Date.now() } } } };
+  try { await actor.createEmbeddedDocuments("ActiveEffect", [data]); }
+  catch (e) { await restore(actor, done); throw e; }
+  say(`${actor.name}: ${use} until round ${until}${enc ? ` (${enc.id}, round ${enc.round})` : " (no encounter yet)"}; off: ${done.map((d) => d.name).join(", ") || "nothing"}`);
+  const names = [...new Set(done.map((d) => d.name))];
+  const words = use === "crit" ? [...new Set(itemsFor(actor, "crit").filter((i) => !done.some((d) => d.itemId === i.id)).map((i) => i.name))] : [];
+  return { until, off: use === "crit" ? names : [], words, fears: use === "psych" ? names : [] };
+}
+// switch back on what a mark switched off (only what is still there and still off)
+export async function restore(actor, off) {
+  for (const o of off ?? []) {
+    const e = actor?.items?.get?.(o.itemId)?.effects?.get?.(o.effectId);
+    if (!e?.disabled) continue;
+    try { await e.update({ disabled: false }); } catch (x) { console.warn("Malus Resolve | switching back on", o.name, x); }
+  }
+}
+// end one mark: what it switched off goes back on, the mark goes. -> {use, words} for the DM's line, or null
+export async function end(effect, { why = null } = {}) {
+  const d = markData(effect), actor = effect?.parent;
+  if (!d || !actor) return null;
+  await restore(actor, d.off);
+  try { await effect.delete({ malusRestored: true }); } catch (e) { console.warn("Malus Resolve | ending", e); return null; }
+  say(`${actor.name}: ${d.use} ended${why ? ` (${why})` : ""}`);
+  return { use: d.use, words: timedEnded({ use: d.use, fears: d.use === "psych" ? [...new Set((d.off ?? []).map((o) => o.name))] : [], why }) };
+}
+// the round end's pass: every mark of this use on these actors that the ended round covers last ends.
+// -> [{actor, use, words}]
+export async function endDue(actors, endedRound, use) {
+  const out = [];
+  for (const a of actors ?? []) {
+    for (const m of marksOf(a)) {
+      const d = markData(m);
+      if (d.use !== use || !timedEnds(d.until, endedRound)) continue;
+      const r = await end(m);
+      if (r) out.push({ actor: a, ...r });
+    }
+  }
+  return out;
+}
+// the actors an encounter's round end looks at for marks: its combatants, and anyone with a mark on its map
+export function markedFor(c) {
+  const out = new Map();
+  for (const cb of c?.combatants ?? []) if (cb.actor && marksOf(cb.actor).length) out.set(cb.actor.uuid, cb.actor);
+  for (const t of sceneOf(c)?.tokens ?? []) if (t.actor && marksOf(t.actor).length && !out.has(t.actor.uuid)) out.set(t.actor.uuid, t.actor);
+  return [...out.values()];
+}
+
+// ---------------------------------------------------------------- telling the DM (an encounter's end)
+async function tell(text, scene) {
+  let mode = "campaign";
+  try { mode = modeOfSpace(sceneSpace(scene ?? G().scenes?.active)); } catch {}
+  R.lines = [...R.lines, { at: Date.now(), mode, text }].slice(-30);
+  if (globalThis.MalusRoundEnd?.quiet) return;     // the PC step's scripted rounds: kept here for its checks
+  try {
+    await fetch(BRIDGE + "/round-end", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ text, mode, now: false }) });
+  } catch (e) { console.warn("Malus Resolve | couldn't reach the DM", e); }
+}
+
+// ---------------------------------------------------------------- hooks
+// a mark deleted by hand (the DM on the sheet): what it switched off goes back on, in the window that deleted it
+function onDelete(effect, options, userId) {
+  try {
+    const d = markData(effect);
+    if (!d || options?.malusRestored || userId !== G().user?.id) return;
+    restore(effect.parent, d.off).catch((e) => console.warn("Malus Resolve | restore", e));
+    say(`${effect.parent?.name}: ${d.use} mark deleted by hand: switched back on`);
+  } catch (e) { console.warn("Malus Resolve | a mark deleted", e); }
+}
+// a Critical Wound or a Fear that lands while a mark of its kind runs: switched off too (the active GM's window)
+async function onNewItem(item) {
+  try {
+    if (!isActiveGM()) return;
+    const actor = item?.parent;
+    if (actor?.documentName !== "Actor") return;
+    const use = item.type === "critical" ? "crit" : isFear(item) ? "psych" : null;
+    const m = use ? markOf(actor, use) : null;
+    if (!m) return;
+    const add = [];
+    for (const e of item.effects ?? []) {
+      if (!switchable(e)) continue;
+      try { await e.update({ disabled: true }); add.push({ itemId: item.id, effectId: e.id, name: itemName(item, use) }); }
+      catch (x) { console.warn("Malus Resolve | switching off", item.name, x); }
+    }
+    if (add.length) await m.update({ [`flags.${MOD}.${KEY}.off`]: [...(markData(m).off ?? []), ...add] });
+    say(`${actor.name}: ${item.name} came while ${use} runs: ${add.length ? "switched off" : "nothing to switch off"}`);
+  } catch (e) { console.warn("Malus Resolve | a new item", e); }
+}
+// an encounter's end: a PC that no other encounter took on (the round counter opens at once when something ticks) has
+// no rounds counted any more, so the mark ends with it
+function onCombatGone(c) {
+  try {
+    if (!isActiveGM()) return;
+    const who = [...(c?.combatants ?? [])].filter((cb) => cb.actor && marksOf(cb.actor).length).map((cb) => ({ actor: cb.actor, name: cb.name ?? cb.actor.name }));
+    if (!who.length) return;
+    const scene = sceneOf(c);
+    setTimeout(async () => {
+      const said = [];
+      for (const { actor, name } of who) {
+        if (started().some((x) => isIn(x, actor))) continue;
+        for (const m of marksOf(actor)) { const r = await end(m, { why: "the encounter ended" }); if (r) said.push(`${name} ${r.words}.`); }
+      }
+      if (said.length) await tell(`[Spend, from the DM Helper: the encounter ended with no round counted after it. ${said.join(" ")} Done by code: change nothing.]`, scene);
+    }, T.late);
+  } catch (e) { console.warn("Malus Resolve | an encounter's end", e); }
+}
+
+let on = false;
+export function initMarks() {
+  if (on) return;
+  on = true;
+  const H = globalThis.Hooks;
+  H.on("deleteActiveEffect", onDelete);
+  H.on("createItem", (item) => { onNewItem(item); });
+  H.on("deleteCombat", onCombatGone);
+  globalThis.MalusResolve = Object.assign(R, { markOf, marksOf, untilOf, running, offFor, encounterFor, timedHere, make, end, endDue });
+}

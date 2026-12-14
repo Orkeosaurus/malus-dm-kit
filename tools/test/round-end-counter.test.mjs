@@ -352,3 +352,17 @@ test("do.js: a round line goes to the round counter with the token it names; an 
   assert.match(await D.runLine({ form: "round", args: { op: "next" } }, { ...env, rounds: null }), /not loaded/);
   assert.equal(await D.runLine({ form: "round", args: { op: "next" } }, { ...env, scene: null }), "failed: no map is up for the players");
 });
+
+test("a Resolve spend that lasts a round ticks (#99 Build 2), costs nothing to warn of, and is named plainly", () => {
+  assert.deepEqual(K.ticksOf({ conds: {}, resolve: 1 }), [{ id: "resolve", n: null }]);
+  assert.deepEqual(K.ticksOf({ conds: { dead: true }, resolve: 1 }), [], "a dead body ticks no more");
+  const L = { ...LBL, resolve: "Resolve spent" };
+  const p = [{ name: "Miri", ticks: [{ id: "resolve", n: null }] }];
+  assert.equal(K.whyWords(p, L), "Miri has spent Resolve for a round");
+  assert.equal(K.tickWords(p, L), "Miri (Resolve spent)");
+  assert.equal(K.stripText({ round: 1, people: p, labels: L }), "Round 1 · Miri: Resolve spent");
+  const opened = K.openedLine({ scene: "Yard", round: 1, on: ["Miri"], why: "Miri has spent Resolve for a round", pcs: [{ name: "Miri", wounds: 9, max: 12, ticks: p[0].ticks }], labels: L });
+  assert.doesNotMatch(opened, /Fair warning/, "nothing a round costs them");
+  const both = K.openedLine({ scene: "Yard", round: 1, on: ["Miri"], why: "x", pcs: [{ name: "Miri", wounds: 9, max: 12, ticks: [{ id: "bleeding", n: 1 }, { id: "resolve", n: null }] }], labels: L });
+  assert.match(both, /A PC ticks: Miri, 9 of 12 Wounds, Bleeding\. Fair warning/);
+});

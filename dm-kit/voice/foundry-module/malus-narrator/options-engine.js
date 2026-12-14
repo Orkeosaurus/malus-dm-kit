@@ -1,8 +1,10 @@
-// Malus Narrator: what the options note says (issue #99 Build 1, brief project-files/briefs/spend-reminders.md).
+// Malus Narrator: what the options note says (issue #99 Builds 1 and 2, brief project-files/briefs/spend-reminders.md).
 // Pure, no Foundry: from plain data (the moments, what the PC holds, the player's level) it returns the note's head,
 // its lines and its buttons. options.js keeps the hooks, the settings, the whisper and the clicks.
 // Facts, never advice; never a Dark Deal; Fate and Resilience get no button ("Tell the DM"). Each use is said as the
-// book says it (Core pp. 170-171). Test: tools/test/options.test.mjs.
+// book says it (Core pp. 170-171). Build 2: Resolve's two timed uses (immune to Psychology until the end of next
+// round; ignore every Critical Wound's penalties until the start of next round) are buttons too, where rounds are
+// counted for the PC (resolve-mark.js keeps the spend on the sheet and ends it). Test: tools/test/options.test.mjs.
 
 export const LEVELS = { all: "All reminders", matters: "Only when it matters", off: "Off" };
 export const MERGE_MS = 2000;          // moments for one PC inside two seconds make one note
@@ -35,8 +37,67 @@ export function plusOneOnDefence({ atkSL, defSL, atkTarget, defTarget }) {
 }
 
 const pool = (pools, k) => Math.max(0, Number(pools?.[k] ?? 0) || 0);
+const listWords = (xs) => { const a = [...new Set((xs ?? []).filter(Boolean))]; return a.length > 1 ? `${a.slice(0, -1).join(", ")} and ${a[a.length - 1]}` : a[0] ?? ""; };
+
+// ---------------------------------------------------------------- Resolve's two timed uses (Build 2)
+// "psych": immune to Psychology until the end of the next round; "crit": ignore all modifiers from all Critical Wounds
+// until the start of the next round (Core p. 171). A spend covers rounds up to and including `until`, and ends with that
+// round's end: spent in round 3, "psych" covers 3 and 4, "crit" covers 3 alone. round: the encounter's round where the
+// PC stands; none yet (null or 0): the round counter opens at round 1.
+export const TIMED_LABEL = {
+  psych: "Spend 1 Resolve: immune to Psychology until the end of next round",
+  crit: "Spend 1 Resolve: ignore Critical Wound penalties until the start of next round",
+};
+export function timedUntil(use, round) {
+  const r = Math.max(1, Math.trunc(Number(round)) || 1);
+  return use === "psych" ? r + 1 : r;
+}
+export const timedEnds = (until, endedRound) => until != null && Number.isFinite(Number(until)) && Number(endedRound) >= Number(until);
+// the name of the effect that keeps the spend on the sheet (resolve-mark.js)
+export const markName = (use, until) => (use === "psych" ? `Resolve: immune to Psychology to the end of round ${until}`
+  : `Resolve: Critical Wound penalties ignored to the start of round ${Number(until) + 1}`);
+// The words after a timed spend: the table's line and the DM's fact (it rides on the DM's next prompt). fears: what the
+// PC's Fears held off are of; traits: their other Psychology (Hatred, Frenzy...: the DM's to play); dropped: owed
+// Psychology tests taken off the list; crits: {off: wounds whose penalties code switched off, words: wounds with
+// nothing to switch off}. Names only, never a pronoun.
+export function timedSpent({ pc, use, until, resolveLeft, fears = [], traits = [], dropped = [], crits = {} }) {
+  const head = `[Spend, from the DM Helper: ${pc} spent 1 Resolve (${resolveLeft} left): `;
+  const tail = " Done by code: change nothing.]";
+  if (use === "psych") {
+    const parts = [];
+    if (fears.length) parts.push(`holds off ${pc}'s Fear of ${listWords(fears)} until then (no -1 SL, no Cool Test to go closer, no round-end test)`);
+    if (dropped.length) parts.push(`dropped the owed ${listWords(dropped)}`);
+    parts.push(`skips ${pc} in any Fear or Terror that starts`);
+    const said = parts.length > 1 ? `${parts.slice(0, -1).join(", ")}, and ${parts[parts.length - 1]}` : parts[0];
+    return {
+      table: `${pc} spends a Resolve point: immune to Psychology until the end of round ${until}.`,
+      dm: `${head}immune to Psychology until the end of round ${until} (Core p. 171). Code ${said}.` +
+        `${traits.length ? ` ${listWords(traits)} ${traits.length > 1 ? "are" : "is"} off until then too: yours to play.` : ""}${tail}`,
+    };
+  }
+  const start = Number(until) + 1, off = crits.off ?? [], words = crits.words ?? [];
+  return {
+    table: `${pc} spends a Resolve point: Critical Wound penalties are ignored until the start of round ${start}.`,
+    dm: `${head}every Critical Wound's penalties are ignored until the start of round ${start} (Core p. 171).` +
+      `${off.length ? ` Code switched off what ${listWords(off)} add${off.length > 1 ? "" : "s"} and puts it back then.` : ""}` +
+      ` What ${words.length ? `${listWords(words)} says only in words, and anything else a wound says only in words,` : "a wound says only in words"} is yours to waive until then.${tail}`,
+  };
+}
+// The words the round end's line says for someone whose timed spend just ended (a verb phrase after the name).
+export function timedEnded({ use, fears = [], why = null }) {
+  const ended = why ? "the Resolve spend ended with the encounter" : "the Resolve spend ended";
+  if (use === "crit") return `has Critical Wound penalties again (${ended})`;
+  return `is no longer immune to Psychology (${ended}): ${fears.length ? `the Fear of ${listWords(fears)} is back; ` : ""}` +
+    "a creature that still causes Fear or Terror in them is yours to start by a line";
+}
 const condName = (c) => c.name ?? (c.key ? c.key[0].toUpperCase() + c.key.slice(1) : "?");
 
+// A timed Resolve use's line: a button where rounds are counted for the PC (pools.timed), else "Tell the DM" (Build 1)
+function timedLine(use, n, f) {
+  const what = use === "psych" ? "immune to Psychology until the end of next round" : "ignore every Critical Wound's penalties until the start of next round";
+  if (f.timed === false) return { key: `resolve-${use}`, text: `Resolve ${n}: ${what}. Tell the DM.` };
+  return { key: `resolve-${use}`, text: `Resolve ${n}: ${what}.`, buttons: [{ action: `resolve-${use}`, label: TIMED_LABEL[use] }] };
+}
 const RESILIENCE = (n) => ({ key: "resilience", text: `Resilience ${n}: I Will Not Fail!: you choose this roll's number, and in an Opposed Test you win by at least 1 SL. Burned for good. Tell the DM.` });
 const FATE = (n) => ({ key: "fate", text: `Fate ${n}: Die Another Day: alive, out of this encounter. How Did That Miss?: it never landed, you carry on. Burned for good. Tell the DM which.` });
 
@@ -96,10 +157,10 @@ export function momentNote(m, pools) {
   } else if (kind === "crit") {
     const c = m.crit ?? {};
     head = `A Critical Wound lands on ${who}: ${c.name ?? "?"}${c.loc ? `, ${String(c.loc).toLowerCase()}` : ""}.`;
-    if (resolve > 0 && c.penalty) lines.push({ key: "resolve-crit", text: `Resolve ${resolve}: ignore every Critical Wound's penalties until the start of next round. Tell the DM.` });
+    if (resolve > 0 && c.penalty && !f.marks?.crit) lines.push(timedLine("crit", resolve, f));
   } else if (kind === "psych") {
     head = `${who} failed a ${m.what ?? "Psychology"} test.`;
-    if (resolve > 0) lines.push({ key: "resolve-psych", text: `Resolve ${resolve}: immune to Psychology until the end of next round. Tell the DM.` });
+    if (resolve > 0 && !f.marks?.psych && !f.immune) lines.push(timedLine("psych", resolve, f));
     if (resilience > 0) lines.push(RESILIENCE(resilience));
   } else if (kind === "death") {
     head = `${who} would die${m.why ? `: ${m.why}` : ""}.`;
@@ -138,13 +199,18 @@ export function compose(moments, pools, level = "all") {
 // The buttons of a note, numbered as drawn (the chat message keeps them in its flags)
 export const buttonsOf = (note) => (note?.lines ?? []).flatMap((l) => l.buttons ?? []);
 
-// Is a button still possible? sheet: {fortune, resolve, conditions: {key: level}}; test (for Fortune): {failed,
-// fortuneUsed: {reroll, SL}} as the system has it, or null when the roll is gone
+// Is a button still possible? sheet: {fortune, resolve, conditions: {key: level}, and for the timed uses timed (rounds
+// are counted where the PC stands), marks: {psych, crit} (running), immune (Immunity to Psychology), critOff (Critical
+// Wound effects code could switch off)}; test (for Fortune): {failed, fortuneUsed: {reroll, SL}} as the system has it,
+// or null when the roll is gone
 export function stillPossible(b, sheet, test) {
   if (!b) return false;
   if (b.action === "reroll") return !!test && pool(sheet, "fortune") > 0 && !!test.failed && !test.fortuneUsed?.reroll;
   if (b.action === "addsl") return !!test && pool(sheet, "fortune") > 0 && !test.fortuneUsed?.SL;
   if (b.action === "resolve") return pool(sheet, "resolve") > 0 && Number(sheet?.conditions?.[b.condition] ?? 0) > 0;
+  // Build 2: a timed use while a point is held, rounds are counted where the PC stands, and the same use is not running
+  if (b.action === "resolve-psych") return pool(sheet, "resolve") > 0 && sheet?.timed !== false && !sheet?.marks?.psych && !sheet?.immune;
+  if (b.action === "resolve-crit") return pool(sheet, "resolve") > 0 && sheet?.timed !== false && !sheet?.marks?.crit && Number(sheet?.critOff ?? 0) > 0;
   return false;
 }
 

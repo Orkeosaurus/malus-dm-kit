@@ -227,3 +227,30 @@ test("Fear's side rules on a move: the source nearer opens an owed Cool Test, a 
   delete miri._source; miri.x = 200;
   assert.match(await HANDLERS["fear-close"]({ entry: { name: "Miri Starling", data: GIVEN.at(-1).data }, actor: w.miri, result: { ok: false, sl: -1 } }), /cannot go closer to Troll this turn .* Code did not move the token\./);
 });
+
+// spend reminders #99 Build 2: the Resolve mark (resolve-mark.js) on a PC, as a player's click leaves it
+const resolveMark = (until) => ({ id: "e1", name: "Resolve: immune to Psychology", flags: { "malus-narrator": { resolveMark: { use: "psych", until, off: [] } } } });
+
+test("immune by Resolve: a start names them and tests nobody else less; no -1 SL and no side rules while it lasts", async () => {
+  const w = await world();
+  w.tok("tW").hidden = true; w.tok("tH").hidden = true;
+  w.miri.effects = [resolveMark(2)];
+  const part = await w.P.fightStart(w.combat, w.scene);
+  assert.match(part, /Fear 2, Troll: .*Miri is immune until the end of round 2 \(Resolve\)/);
+  assert.equal(GIVEN.filter((g) => g.who === "Miri Starling").length, 0, "no test for an immune PC");
+  assert.equal(w.miri.items.length, 0, "and no Fear on the sheet");
+  // a Fear they already had: no -1 SL from code, no Cool Test when the source comes closer or they go closer
+  w.miri.items.push({ id: "f1", type: "extendedTest", system: { SL: { current: 0, target: 2 } }, flags: { wfrp4e: { fearName: "Troll" }, "malus-narrator": { fearKind: "actor:aT" } } });
+  assert.equal(w.P.slFix(w.miri, { id: "tT2", name: "Troll 2", actorId: "aT", actor: w.troll, parent: w.scene }).sl, 0);
+  GIVEN.length = 0;
+  w.tok("tT").x = 400;
+  await w.P.moved(w.tok("tT"), { x: 1000, y: 0, w: 200, h: 200 });
+  w.tok("tM").x = 200;
+  await w.P.moved(w.tok("tM"), { x: 0, y: 0, w: 100, h: 100 });
+  assert.deepEqual(GIVEN, [], "no side rule test while immune");
+  // the round passes the mark's last: the mark no longer counts (the round end takes it off)
+  w.combat.round = 3;
+  assert.equal(w.P.slFix(w.miri, { id: "tT2", name: "Troll 2", actorId: "aT", actor: w.troll, parent: w.scene }).sl, -1);
+  await w.P.moved(w.tok("tM"), { x: 0, y: 0, w: 100, h: 100 });
+  assert.equal(GIVEN.at(-1)?.asker, "fear-close");
+});

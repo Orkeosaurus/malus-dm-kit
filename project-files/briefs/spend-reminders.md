@@ -3,7 +3,9 @@
 Design thread "Remind players to spend Fortune and Resolve" (Fable, 2026-12-04). Two builds, each on Opus in the
 cloud, then the PC step. Spec issue: #99. Generic for any campaign.
 
-**Status: READY TO BUILD. Not built.** Dustin answered "recc" to all four questions (2026-12-04, 9:15 PM ET), so
+**Status: Build 1 LIVE, PASSED its PC step 2026-12-06 (8baaf36, 23cae12). Build 2 BUILT 2026-12-14 on branch
+`claude/project-thread-474kw5`, cloud tests passing; its PC step (`dm-kit/build-test/spend-reminders/test-timed.mjs`)
+is owed, and main waits for Dustin's yes.** Dustin answered "recc" to all four questions (2026-12-04, 9:15 PM ET), so
 every answer under "Decisions" is his decision: do not re-ask.
 **QUEUED (his answer 3):** Build 1 right after food and water (#80). Four designs got that same answer on
 2026-12-04, so they run in the order his answers came: weapon ranges (#81, already building), the tutorial
@@ -198,6 +200,25 @@ message (which PC, which moment, its facts); the player's window reads its own s
   off what the PC's Critical Wound items add to tests, and puts it back at the next round's start. Whatever a wound
   says only in words is named in the DM's fact, for the DM to waive.
 - Each gets the table's line and the DM's fact, as in Build 1.
+
+**Build 2 as built (2026-12-14), what the system showed (WFRP4e 10.1.2, warhammer-lib 3.5.1, read from source):**
+- A disabled effect runs no script (`getScripts` skips it unless `runIfDisabled`) and Foundry applies none of its
+  changes. The system's Fear item keeps its -1 SL (a dialog script), its name and its round-end test ("Roll to
+  remove Fear", an endRound script run in the owner's window) in one effect, so switching that effect off stops all
+  three; switching it back on at the round's end runs no immediate script again. A Critical Wound's penalties are
+  its item's effects (dialog scripts and changes); its free text (`modifier`) is words only.
+- The mark (`resolve-mark.js`) is an ActiveEffect on the PC with `flags["malus-narrator"].resolveMark`: the use, the
+  last round it covers, which item effects code switched off, the encounter. No status and no duration, so nothing of
+  Foundry's ends it by itself. Spent in round N: "psych" covers N and N+1 and ends with the pass's finish after round
+  N+1 (after the system's own round-end scripts ran); "crit" covers N and ends at the pass's start after round N.
+  With no encounter yet, N is 1 (the round counter opens at round 1 because the mark ticks).
+- The buttons show only where rounds are counted for the PC (an encounter they are in or on their map, or the
+  players' map); elsewhere the line keeps "Tell the DM". A psych spend drops the PC's owed Fear and Terror tests.
+- A Critical Wound or Fear that lands while a mark of its kind runs is switched off too (the active GM's window).
+  A mark the DM deletes by hand puts back what it switched off. An encounter deleted with no other taking the PC on
+  ends the mark after 5 seconds and tells the DM.
+- No DM guide change (the guide is 18 bytes under its cap): the fact on the DM's prompt and the round end's line
+  say all the DM needs.
 
 ## Out of scope
 

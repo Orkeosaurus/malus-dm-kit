@@ -30,8 +30,9 @@ Source line for an answer from here: `Source: table how-to`.
 - A roll goes to the DM by itself; you don't need to type the result.
 - Fortune: the "Reroll" or "+1 SL" button on your private spend note, or right-click your roll's card in the chat.
 - Your private spend note says what you hold and what each spend would do at that moment. "Spend 1 Resolve: drop one
-  <Condition>" is a button on it; other Resolve uses, Resilience and Fate: tell the DM. How often it comes:
-  Configure Settings > Malus Narrator > "My reminders".
+  <Condition>" is a button on it, and so are Resolve's two uses for a round (immune to Psychology after a failed Fear or
+  Terror test; Critical Wound penalties ignored when one lands) where rounds are counted; elsewhere, and for Resilience
+  and Fate: tell the DM. How often it comes: Configure Settings > Malus Narrator > "My reminders".
 
 ## Fights
 - To attack, use the gold "Attack on ..." button when the DM offers one: it picks the target for you.

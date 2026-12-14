@@ -137,7 +137,9 @@ to one PC. Check: only that player sees and hears it.
 Set up: any failed test by a copy (the short note), a hit held on it, a Condition (`> Do: condition <copy>, Stunned`),
 and `> Do: options <copy>` after a failed test (the full note). Check: only that player sees each note; its buttons
 spend Fortune (Reroll, +1 SL) or 1 Resolve for one Condition, and a spent or stale button greys out. "My reminders"
-at Only when it matters drops the short note; Off drops them all.
+at Only when it matters drops the short note; Off drops them all. In a fight, a Critical Wound on the copy and a failed
+Fear test bring the two Resolve buttons for a round: the mark lands on the sheet, a Fear started meanwhile skips the
+copy, and the round end that the mark names takes it off and says so.
 
 # Fights
 

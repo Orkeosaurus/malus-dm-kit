@@ -26,8 +26,9 @@ import * as E from "./psych-engine.js";
 import { isPC, playersOf } from "./party.js";
 import { sceneSpace, modeOfSpace } from "./space.js";
 import { setTimeout, clearTimeout } from "./clock.js";   // timers that keep time in a covered window (#52)
+import { untilOf } from "./resolve-mark.js";             // a Resolve spend's immunity (spend reminders #99 Build 2)
 
-export const BUILD = "psychology 2026-12-14c";
+export const BUILD = "psychology 2026-12-14d, Resolve immunity";
 const MOD = "malus-narrator";
 const BRIDGE = "http://127.0.0.1:30777";
 const HOLD = "malusFearHold";        // a token's world flag: the DM holds its Fear or Terror back
@@ -72,6 +73,9 @@ function sizeOf(actor) {
 const cond = (actor, id) => { try { return actor?.hasCondition?.(id) ?? null; } catch { return null; } };
 const playerOf = (actor) => { try { return tests()?.windowOf?.(actor)?.name ?? playersOf(actor).find((u) => u.active)?.name ?? playersOf(actor)[0]?.name ?? null; } catch { return null; } };
 const isPlayers = (actor) => !!actor && actor.type === "character" && !!isPC(actor);
+// immune to Psychology now by a Resolve spend (#99 Build 2): until the end of the round its mark names, in the encounter
+// on that map (none: while the mark stands). The trait is facts()'s.
+export const resolveImmune = (actor, scene = null) => !!E.immuneNow({ immuneUntil: untilOf(actor, "psych") }, encounterOn(scene ?? actor?.token?.parent ?? G().scenes?.active)?.round ?? null);
 export const memoryOf = (scene) => scene?.getFlag?.("world", MEMORY) ?? scene?.flags?.world?.[MEMORY] ?? E.emptyMemory();
 const setMemory = (scene, m) => scene?.setFlag?.("world", MEMORY, m);
 export const encounterOn = (scene) => G().combats?.find?.((c) => c.scene?.id === scene?.id && c.started) ?? G().combats?.find?.((c) => c.scene?.id === scene?.id) ?? null;
@@ -93,7 +97,7 @@ export function facts(td, { combat = null, memory = null } = {}) {
     hidden: !!td.hidden, held: !!(td.getFlag?.("world", HOLD) ?? td.flags?.world?.[HOLD]),
     down: !a || !!cond(a, "dead") || !!cond(a, "unconscious") || !!globalThis.MalusNPC?.isGone?.(td),
     pc, player: pc ? playerOf(a) : null, away: pc && !!tests()?.playerAway?.(a),
-    immune: im ? "Immunity to Psychology" : null, immuneUntil: null,   // spend reminders Build 2 (#99) sets its Resolve mark here
+    immune: im ? "Immunity to Psychology" : null, immuneUntil: untilOf(a, "psych"),   // a Resolve spend's mark (#99 Build 2)
     fearless, afraid: fearsOf(a).map((f) => f.kind).filter(Boolean), overcame: mem?.overcame?.[a?.uuid] ?? [],
     inTracker: !!combat?.combatants?.some?.((cb) => cb.tokenId === td.id),
     x: num(td.x), y: num(td.y), w: num(td.width, 1) * size, h: num(td.height, 1) * size,
@@ -374,7 +378,7 @@ export async function line(a, env = {}) {
 // What code adds to the SL of actor's roll against the token target: -1 when actor fears target's kind and the system
 // will not take it itself; else 0. {sl, why}
 export function slFix(actor, targetTd) {
-  if (!actor || !targetTd) return { sl: 0, why: "" };
+  if (!actor || !targetTd || resolveImmune(actor, targetTd.parent)) return { sl: 0, why: "" };
   const sl = E.slAgainst(fearsOf(actor), { kind: kindOf(targetTd), name: targetTd.name }, { systemTakes: SYSTEM_TAKES_SL });
   return { sl, why: sl ? `-1 SL Fear of ${targetTd.name}'s kind` : "" };
 }
@@ -423,7 +427,7 @@ export async function moved(td, from, to = null) {
   say(`${td.name} ended a move: from ${Math.round(from.x)},${Math.round(from.y)} to ${Math.round(after.x)},${Math.round(after.y)}; its own Fears: ${fearsOf(actor).length}`);
   // 1. the source came closer to someone afraid of its kind: a Challenging Cool Test or 1 Broken, once a move
   for (const o of scene.tokens ?? []) {
-    if (o.id === td.id || !o.actor || o.hidden || !fearsOf(o.actor).some((f) => f.kind === kind)) continue;
+    if (o.id === td.id || !o.actor || o.hidden || !fearsOf(o.actor).some((f) => f.kind === kind) || resolveImmune(o.actor, scene)) continue;
     if (cond(o.actor, "dead") || cond(o.actor, "unconscious") || !E.nearer(from, after, boxOf(o))) continue;
     const r = await T?.giveTest?.(o.actor, { skill: "Cool", difficulty: "challenging", why: `${td.name} comes closer (Fear)`, asker: "fear-near",
       data: { sourceName: td.name, sourceKind: kind, sceneId: scene.id }, ...(scope ? { scope } : {}) });
@@ -435,7 +439,7 @@ export async function moved(td, from, to = null) {
   // 2. an afraid character went closer to what it fears. A PC's test opens at once and the DM gets the result; the
   //    token stays where its player put it. An NPC moved closer is tested here too, after the fact (a "> Move:" at a
   //    feared token is tested first, npc.js beforeMove): on a fail the DM moves it back.
-  const mine = fearsOf(actor);
+  const mine = resolveImmune(actor, scene) ? [] : fearsOf(actor);   // immune by Resolve: no side rule while it lasts
   if (mine.length) {
     const feared = [...(scene.tokens ?? [])].filter((o) => o.id !== td.id && o.actor && !o.hidden && mine.some((f) => f.kind === kindOf(o)) && E.nearer(from, after, boxOf(o)));
     const src = feared[0];

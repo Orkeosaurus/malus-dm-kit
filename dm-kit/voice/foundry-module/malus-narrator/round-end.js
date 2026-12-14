@@ -32,6 +32,9 @@
 // Endurance Test (the system never asks for it) and opening a relayed Stunned or Fear test in the PC's own window.
 // The round counter outside a fight (Build 2, rounds.js) is an encounter like any other to this file: its rounds end here
 // the same way, the DM's line says "on the round counter", and the hook "malusRoundEnd" tells rounds.js each pass is done.
+// A Resolve spend's mark (spend reminders #99 Build 2, resolve-mark.js) ends here too, in the active GM's window: one that
+// ignores Critical Wound penalties at the pass's start (the start of the next round), one that makes a PC immune to
+// Psychology at its finish (with the next round's end, after the system's own round-end scripts ran); the line says so.
 // Rule Zero: no PC's test is ever rolled by code. Dice are open. Campaign-neutral: no scene, actor or plot name here.
 // Pure parts: round-end-engine.js (tools/test/round-end.test.mjs). PC step: dm-kit/build-test/round-end/.
 import { setTimeout, clearTimeout } from "./clock.js";   // timers that keep time in a covered window (#52)
@@ -42,8 +45,9 @@ import * as E from "./round-end-engine.js";
 import { isCounter } from "./rounds-engine.js";
 import { windowOf, rollNPC } from "./tests.js";   // the test engine (#90): who plays a PC, an NPC's test rolled by code
 import { initRounds } from "./rounds.js";
+import { endDue, markedFor } from "./resolve-mark.js";
 
-export const BUILD = "round-end 2026-11-26, round counter";
+export const BUILD = "round-end 2026-12-14, round counter, Resolve marks";
 const CHANNEL = "module.malus-narrator";
 const BRIDGE = "http://127.0.0.1:30777";
 // the times the pass keeps (the node tests shorten them): quiet, ask, press from the engine; cap: a pass ends by then
@@ -419,6 +423,8 @@ function startPass(c, ended) {
   if (old && !old.done) finish(old).catch(() => {});
   const p = { id: rid(), combat: c, round: ended, started: Date.now(), before: snapAll(c), queue: [], pressing: false,
     people: new Map(), done: false, timer: null, after: null };
+  // a Resolve spend that ignores Critical Wound penalties ends now, the next round's start (#99 Build 2)
+  p.crits = endDue(markedFor(c), ended, "crit").catch((e) => { console.warn("Malus round end | Resolve marks", e); return []; });
   passes.set(c.id, p);
   say(`pass for ${c.id}, round ${ended}`);
   bump(p);
@@ -520,12 +526,26 @@ async function finish(p) {
   p.done = true;
   clearTimeout(p.timer);
   await sleep(T.settle);
+  // Resolve marks (#99 Build 2): the Critical Wound one ended at the pass's start; immunity to Psychology ends now, after
+  // the system's round-end scripts (a Fear's test) ran with it still on
+  const ended = [...(await (p.crits ?? Promise.resolve([]))),
+    ...(await endDue(markedFor(p.combat), p.round, "psych").catch((e) => { console.warn("Malus round end | Resolve marks", e); return []; }))];
   const after = snapAll(p.combat);
   p.after = after;
   const people = [];
+  const endedOf = (uuid) => ended.filter((x) => x.actor?.uuid === uuid).map((x) => x.words);
+  const seen = new Set();
   for (const [id, b] of p.before) {
     const x = p.people.get(id) ?? {};
-    people.push({ ...x, name: b.name, before: b, after: after.get(id) ?? b });
+    const uuid = p.combat.combatants?.get?.(id)?.actor?.uuid;
+    if (uuid) seen.add(uuid);
+    people.push({ ...x, name: b.name, before: b, after: after.get(id) ?? b, ended: uuid ? endedOf(uuid) : [] });
+  }
+  for (const x of ended) {        // a mark on someone on the map who is not on the tracker
+    if (!x.actor?.uuid || seen.has(x.actor.uuid)) continue;
+    seen.add(x.actor.uuid);
+    const snap = { name: x.actor.token?.name ?? x.actor.prototypeToken?.name ?? x.actor.name, wounds: wounds(x.actor), conds: {} };
+    people.push({ name: snap.name, before: snap, after: snap, ended: endedOf(x.actor.uuid) });
   }
   const line = E.factsLine({ round: p.round, people, labels: labels(), counter: isCounter(p.combat) });
   say(`finished round ${p.round}: ${line ?? "no line"}`);

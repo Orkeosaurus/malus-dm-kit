@@ -6,7 +6,9 @@
 
 export const SCOPE = "malus-narrator";        // the counter's flag: flags["malus-narrator"].counter = {by, why, at}
 // What ticks (the brief, "What ticks"): a Condition the book hangs on a round's end, or a real Fear (the Extended Test
-// the system's Fear makes, Core p. 190). A dead body ticks no more. An effect timed in rounds does not tick (answer 9).
+// the system's Fear makes, Core p. 190), or a Resolve spend that lasts a round (spend reminders #99 Build 2: its mark,
+// resolve-mark.js, ends at a round's end, so it is counted). A dead body ticks no more. An effect timed in rounds does
+// not tick (answer 9).
 export const TICKING = ["bleeding", "poisoned", "ablaze", "stunned", "broken", "blinded", "deafened"];
 export const MAX_ROUNDS = 10;                  // one "> Do: round next N" moves at most this many
 
@@ -22,11 +24,13 @@ export const isCounter = (c) => !!counterOf(c);
 export const isFight = (c) => !!c?.started && !isCounter(c);
 
 // ---------------------------------------------------------------- what ticks
-// conds: {id: value | true}; fears: how many real Fears they have. [{id, n}] (n: a numbered Condition's level, else null)
-export function ticksOf({ conds, fears = 0 } = {}) {
+// conds: {id: value | true}; fears: how many real Fears they have; resolve: how many Resolve marks run on them.
+// [{id, n}] (n: a numbered Condition's level, else null)
+export function ticksOf({ conds, fears = 0, resolve = 0 } = {}) {
   if (num(conds?.dead) > 0) return [];
   const out = TICKING.filter((id) => num(conds?.[id]) > 0).map((id) => ({ id, n: typeof conds[id] === "number" ? conds[id] : null }));
   if (num(fears) > 0) out.push({ id: "fear", n: null });
+  if (num(resolve) > 0) out.push({ id: "resolve", n: null });
   return out;
 }
 const label = (labels, id) => labels?.[id] ?? cap(id);
@@ -41,8 +45,9 @@ export function tickWords(people, labels = {}) {
 // "Bandit 2 is Bleeding 2 and Miri has a Fear": why the counter opened, for the DM's line.
 export function whyWords(people, labels = {}) {
   return join((people ?? []).filter((p) => (p.ticks ?? []).length).map((p) => {
-    const conds = p.ticks.filter((t) => t.id !== "fear").map((t) => tickText(t, labels));
-    const bits = [...(conds.length ? [`is ${join(conds)}`] : []), ...(p.ticks.some((t) => t.id === "fear") ? ["has a Fear"] : [])];
+    const conds = p.ticks.filter((t) => t.id !== "fear" && t.id !== "resolve").map((t) => tickText(t, labels));
+    const bits = [...(conds.length ? [`is ${join(conds)}`] : []), ...(p.ticks.some((t) => t.id === "fear") ? ["has a Fear"] : []),
+      ...(p.ticks.some((t) => t.id === "resolve") ? ["has spent Resolve for a round"] : [])];
     return `${p.name} ${bits.join(" and ")}`;
   }));
 }
@@ -95,9 +100,11 @@ const HEAD = "[Round counter, from the DM Helper";
 // warning comes before the line that moves a round (the PC step, 2026-11-26: a DM moved three rounds on a PC at 2 Wounds
 // with no word of the cost)
 export function openedLine({ scene, round, on, why, carried = false, pcs = [], labels = {} }) {
-  const at = (pcs ?? []).filter((p) => (p.ticks ?? []).length).map((p) =>
+  // a Resolve spend costs nothing a round: it is no cost to warn of
+  const costs = (p) => (p.ticks ?? []).filter((t) => t.id !== "resolve");
+  const at = (pcs ?? []).filter((p) => costs(p).length).map((p) =>
     `${p.name}, ${Number.isFinite(Number(p.wounds)) && Number(p.max) > 0 ? `${num(p.wounds)} of ${num(p.max)} Wounds, ` : ""}` +
-    join(p.ticks.map((t) => (t.id === "fear" ? "a Fear" : tickText(t, labels)))));
+    join(costs(p).map((t) => (t.id === "fear" ? "a Fear" : tickText(t, labels)))));
   const warn = at.length ? ` A PC ticks: ${at.join("; ")}. Fair warning first: before a line moves a round, say in one "> " ` +
     "line what each round costs them, and let the players act." : "";
   return `${HEAD}: open on "${scene}" at round ${round}${carried ? ", carrying on from the fight's count" : ""}, because ${why}. ` +
