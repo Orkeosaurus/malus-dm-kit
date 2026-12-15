@@ -322,25 +322,28 @@ function propKey(word, table) {
 // The system's item card (WFRP4e 10.1.2: Item#postItem hands its second argument to the ITEM's data and creates the
 // message itself, public, with no speaker; PC step 12-15). So the card is made by the system's own model, and the
 // message is given our whisper, speaker, flavour and flags as it is created (preCreateChatMessage, matched by the offer
-// mark on its item). A card that still came out unwhispered is taken back at once. -> "ok" or why not
+// mark on its item). The model's create does not wait for its own ChatMessage.create (PC step 2, 12-15), so the hook
+// stays on until the card is in the chat. A card that still came out unwhispered is taken back at once. -> "ok" or why not
 async function postCard(data, id, msg) {
   const g = G(), H = globalThis.Hooks;
   const ours = (doc) => doc?.type === "item" && doc?.system?.itemData?.flags?.world?.[OFFER]?.id === id;
   const hook = H.on("preCreateChatMessage", (doc) => { if (ours(doc)) doc.updateSource(msg); });
-  try {
-    const item = new globalThis.Item.implementation(data);
-    const Model = globalThis.CONFIG?.ChatMessage?.dataModels?.item;
-    if (typeof Model?.create === "function") await Model.create(item, 1);
-    else await item.postItem(1);
-  } catch (e) {
-    console.error("Malus shop | the item card", e);
-    return `the system's item card could not be posted (${e?.message ?? e})`;
-  } finally { H.off("preCreateChatMessage", hook); }
   let m = null;
-  for (let i = 0; i < 20 && !m; i++) {
-    m = [...(g.messages?.contents ?? [])].reverse().find(ours) ?? null;
-    if (!m) await new Promise((r) => setTimeout(r, 150));
-  }
+  try {
+    try {
+      const item = new globalThis.Item.implementation(data);
+      const Model = globalThis.CONFIG?.ChatMessage?.dataModels?.item;
+      if (typeof Model?.create === "function") await Model.create(item, 1);
+      else await item.postItem(1);
+    } catch (e) {
+      console.error("Malus shop | the item card", e);
+      return `the system's item card could not be posted (${e?.message ?? e})`;
+    }
+    for (let i = 0; i < 20 && !m; i++) {
+      m = [...(g.messages?.contents ?? [])].reverse().find(ours) ?? null;
+      if (!m) await new Promise((r) => setTimeout(r, 150));
+    }
+  } finally { H.off("preCreateChatMessage", hook); }
   if (!m) return "the system's item card did not appear in the chat";
   const w = [...(m.whisper ?? [])];
   if (!msg.whisper.every((u) => w.includes(u)) || !m.flags?.world?.malusOfferCard) {
