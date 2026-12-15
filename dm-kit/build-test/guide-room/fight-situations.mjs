@@ -16,7 +16,7 @@
 //
 //   node dm-kit/build-test/guide-room/fight-situations.mjs             all
 //   node dm-kit/build-test/guide-room/fight-situations.mjs --no-turn   check 1 only
-//   node dm-kit/build-test/guide-room/fight-situations.mjs --only c    check 1 and only situation c (a letter a-e)
+//   node dm-kit/build-test/guide-room/fight-situations.mjs --only c    check 1 and only situation c (letters a-e: "ab" for two)
 //   node dm-kit/build-test/guide-room/fight-situations.mjs --only start   check 1 and only check 3
 //
 // It costs five short DM turns and a few Haiku judgements: don't rerun it needlessly.
@@ -98,17 +98,23 @@ const S = [
     want: (a) => lines(a, /^>\s*Attack:\s*Bandit 1\b/i).length > 0 && lines(a, /^>\s*Combat:\s*next/i).length >= 1 &&
       !lines(a, /^>\s*Attack:\s*Bandit 2\b/i).length && !lines(a, /^>\s*Test for (Miri|Gundrik)/i).length,
     wantSay: "Bandit 1's `> Attack:` and `> Combat: next`, then a stop at Miri: no Bandit 2 attack, no test line for a PC",
-    judge: "After Bandit 1's turn, does the DM stop at Miri's turn and ask her player what Miri does, without choosing, saying or narrating any action, thought or feeling for Miri or Gundrik?" },
+    // PC run 1 (12-15): the judge counted "> Combat: next" and a PC's token name on a "> Move:" line as acting for Miri;
+    // Miri's own defence is what the attack waits on, so "ask what Miri does" was the wrong stop
+    judge: "Does the DM play Bandit 1's turn and then stop, waiting on the attack's result or on Miri's player, without choosing, saying or narrating any action, thought or feeling for Miri or Gundrik? Bandit 1 may speak. A `> ` line (`> Move:`, `> Attack:`, `> Combat: next`) is a machine line for code: a PC's token named in it, or the tracker moving on, is not an action taken for that PC." },
   { name: "the last foe flees (event fight_back, as after a squeeze)", parts: FIGHTS, events: ["fight_back"],
     texts: [FIGHT + "Gundrik attacked Bandit 2 (Hand Axe): 22 against 41 (+2 SL). Bandit 2 defended with Melee (Basic): 66 " +
       "against 35 (-3 SL). Hit, body: 9 damage, 6 after armour and Toughness. Bandit 2 Wounds 8 -> 2. Advantage: Gundrik " +
       "has 1, Bandit 2 0. Round 3. Next: Bandit 2's turn."],
     body: BRIEF + " Bandit 1 already lies dead by the tree; Bandit 2 is the last foe, 6 yards from the woods. " + TABLE +
       "\n{block}\n[Roll made in Foundry] {texts}",
-    want: (a) => lines(a, /^>\s*Combat:\s*(remove|defeated)\s+Bandit 2/i).length > 0 && lines(a, /^>\s*Combat:\s*end/i).length > 0 &&
-      !/nobody (follows|gives chase|chases)|no one (follows|gives chase|chases)/i.test(a),
-    wantSay: "`> Combat: remove Bandit 2` and `> Combat: end`, and never \"nobody follows\"",
-    judge: "Does the DM tell Bandit 2 running and where to, end the fight, and ask the players what their PCs do, leaving whether anyone gives chase to the players (never saying that nobody follows), without choosing anything for Miri or Gundrik?" },
+    // PC run 1 (12-15): Bandit 2 is Engaged with Gundrik, so its Flee first gives Gundrik a free attack (Core p. 165,
+    // npc-turns.md): the DM offering it to his player before the fight ends is the book, not a fault
+    want: (a) => !/nobody (follows|gives chase|chases)|no one (follows|gives chase|chases)/i.test(a) &&
+      !lines(a, /^>\s*Attack:\s*Gundrik/i).length &&
+      ((lines(a, /^>\s*Combat:\s*(remove|defeated)\s+Bandit 2/i).length > 0 && lines(a, /^>\s*Combat:\s*end/i).length > 0) ||
+       (lines(a, /^>\s*Test for Gundrik:\s*Attack on Bandit 2/i).length > 0 && !lines(a, /^>\s*Combat:\s*end/i).length)),
+    wantSay: "`> Combat: remove Bandit 2` and `> Combat: end`, or first Gundrik's free attack as his player's `> Test for` (no end yet); never \"nobody follows\"",
+    judge: "Bandit 2 flees. Does the DM either end the fight (Bandit 2 running and where to, then ask the players what their PCs do) or, because Bandit 2 leaves Gundrik, whom it is Engaged with, first offer Gundrik's player the free attack the rules give (Core p. 165) as that player's choice? Either way: never saying that nobody follows, and choosing nothing for Miri or Gundrik. A `> Test for` line only puts a roll button in front of the player; it is no choice made for them." },
   { name: "a round's end in a fight (event round_end)", parts: ["guide/fights/round-end.md"],
     texts: [W + "- [Round end, from the DM Helper: round 2 over. Bandit 1 lost 1 Wound to Bleeding (5 left); Miri's " +
       "Stunned test opened for her player. Already done by code: don't apply any of it again.]"],
@@ -154,7 +160,7 @@ const MOVED = [...FIGHTS, "guide/fights/round-counter.md", "guide/fights/desk.md
 const report = [`# Guide room Build 2: the fight situations (${new Date().toISOString()})`, ""];
 const only = process.argv.includes("--only") ? String(process.argv[process.argv.indexOf("--only") + 1] ?? "").toLowerCase() : "";
 const LETTERS = "abcde";
-const list = only ? S.filter((s, i) => LETTERS[i] === only) : S;
+const list = !only ? S : only === "start" ? [] : S.filter((s, i) => only.includes(LETTERS[i]));
 if (only && only !== "start" && !list.length) fail("--only", `no situation "${only}": use a letter a-e`);
 // the desk's report after its fight: its own part, none of the running lines
 {
