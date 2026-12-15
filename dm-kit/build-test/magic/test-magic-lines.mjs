@@ -125,6 +125,19 @@ try {
       const fx = [...(d.targetEffects ?? [])].find((f) => f.system?.transferData?.avoidTest?.value === "custom" && f.system?.transferData?.avoidTest?.prevention);
       if (fx) { out.resist = { id: (await give(B, e)).id, name: e.name, effect: fx.name, avoid: fx.system.transferData.avoidTest }; break; }
     }
+    if (!out.resist) {   // no Core spell outside touch has one (PC step 12-15): a copy of one with a target effect, its test made a Willpower Test
+      for (const e of spells.filter((x) => !/^touch/i.test(String(x.system?.range?.value ?? "")) && !x.system?.magicMissile?.value).sort(byCn)) {
+        const d = await doc(e);
+        const fx = [...(d.targetEffects ?? [])].find((f) => f.system?.transferData?.avoidTest);
+        if (!fx) continue;
+        const data = d.toObject(); delete data._id;
+        const ef = data.effects.find((x) => x._id === fx.id);
+        Object.assign(ef.system.transferData.avoidTest, { value: "custom", prevention: true, skill: "", characteristic: "wp", difficulty: "average", opposed: false, reversed: false });
+        const [m] = await B.createEmbeddedDocuments("Item", [data]);
+        out.resist = { id: m.id, name: m.name, effect: fx.name, avoid: ef.system.transferData.avoidTest, made: true };
+        break;
+      }
+    }
     if (!out.resist) out.missing.push("a spell whose effect has its own test");
     for (const e of spells.filter((x) => /^touch/i.test(String(x.system?.range?.value ?? ""))).sort(byCn)) {
       out.touch = { id: (await give(B, e)).id, name: e.name, cn: e.system.cn.value }; break;
@@ -234,7 +247,7 @@ try {
   }
   // ---------- 10. a prayer's Wrath ----------
   if (probe.prayer) {
-    await inPage((foe) => fromUuidSync(foe.uuid).update({ "system.status.sin": 1 }), setup.foe);
+    await inPage((foe) => fromUuidSync(foe.uuid).update({ "system.status.sin.value": 1 }), setup.foe);
     const said = await line(`> Pray: ${CASTER}, ${probe.prayer.name} on ${TARGET}`, [91]);
     info(`10. ${said}`);
     check(/The prayer is refused/.test(said) && /Wrath of the Gods, rolled in the open: rolled \d+ \+10/.test(said), "10. a forced Wrath with Sin 1 is rolled with +10", said);
