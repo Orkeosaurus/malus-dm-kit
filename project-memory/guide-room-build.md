@@ -29,4 +29,15 @@ practice judge.
 **PC proof:** `node dm-kit/build-test/guide-room/situations.mjs` (12 situations + start A/B; --only a-l, --no-turn).
 All passed (run 1: 9/12, two checks too strict, fixed; rerun g, h, l passed). Rule Zero clean. 1,336 panel tests.
 
-**B2 (not started):** fight how-to on "Combat started", passes only after a whole practice-night fight.
+**B2 LIVE on main 09aa405 (+ test fixes 3e12b0e, 0c0701e), NOT YET PASSED** (thread "Build guide room Build 2",
+Opus 5.5 medium; Dustin's card yes 04:57Z 12-15). PC 12-15: 1,354 tests OK; start A/B 83,758 -> 80,839 (-2,919);
+situations pass (a's Haiku judge misread twice, read clean). Night 2026-12-15_0002 ($2.09, cap 60): every check
+passed (parts brought, no wrong tracker line, no Condition twice, no NPC past Run, no PC turn taken) but NO fight
+reached its end (run 1 45 turns in round 3, PCs 60 yd off; run 2 cut by cap). Card asked 12-15 ~06:10Z: another
+night `fight-night.mjs --cap 90` (recc) / count it / hold. Seen, not B2's: the DM chose Lambert's Fate option
+("Die Another Day", Core p. 170) for his player and removed him from the tracker. Guide 135,272 -> 127,622; cap 136,000. Parts guide/fights/ tracker, attacks,
+engaged-advantage, npc-turns, round-end (on "Combat started" AND any prompt while the DM's fight is on, bridge
+`_fight_events`: covers squeeze, fresh conv, restart, hand-started fight), round-counter (counter lines), desk (desk
+report). Blocks on a prompt's top are read only for fight_back/desk_report (never squeeze quotes). XP bullet stayed in
+Rules. Proof: fight-situations.mjs, then fight-night.mjs (melee night, sandbox fights held with the DM via POST
+/fight; hidden login records NPC moves vs Run). Details: brief "Build 2 as built".
