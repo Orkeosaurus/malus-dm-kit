@@ -14,7 +14,9 @@
 // sync job run in that window, its next run commits the file back as it was.
 // The test's own line in dm-kit/panel/rules-gaps.jsonl is moved aside to the temp folder at the end (not deleted);
 // every other line stays. Its chat posts stay in the chat (whispers to Dustin (Player), and two "Dustin (Player)
-// asked:" answers for everyone). It changes nothing else in the world. Prints PASS / FAIL / INFO lines and exits 1 if
+// asked:" answers for everyone). With --dm it makes a sandbox scene the active one for the run (one with his sandbox
+// copy when there is one) and puts the old active scene back at the end, also when the run crashes (the world backup
+// Start Malus takes covers it). It changes nothing else in the world. Prints PASS / FAIL / INFO lines and exits 1 if
 // any check failed.
 import fs from "node:fs";
 import os from "node:os";
@@ -128,14 +130,42 @@ async function typed(q) {
   return waitFor(async () => { const v = await view(); return v?.current?.question === q && !v.waiting ? v.current : null; }, ANSWER_MS, 1500);
 }
 
+// --dm: the table on a sandbox scene for the run, so "Ask the DM" reaches the sandbox DM; the old one back at the end.
+const TO_SANDBOX = `(async () => {
+  const ok = (x) => x.getFlag("world", "tutorial") && !x.getFlag("world", "buildBin") && !x.getFlag("world", "inViewTest");
+  const u = game.users.getName(${JSON.stringify(PLAYER)});
+  const his = new Set(game.actors.filter((a) => a.getFlag("world", "tutorialCopy") && u && a.testUserPermission(u, "OWNER")).map((a) => a.id));
+  const was = game.scenes.active ? { id: game.scenes.active.id, name: game.scenes.active.name } : null;
+  const sc = game.scenes.active && ok(game.scenes.active) ? game.scenes.active
+    : game.scenes.find((x) => ok(x) && x.tokens.some((t) => his.has(t.actorId))) ?? game.scenes.find(ok);
+  if (!sc) return { error: "no sandbox scene" };
+  if (!sc.active) await sc.activate();
+  return { was, id: sc.id, name: sc.name, his: sc.tokens.some((t) => his.has(t.actorId)) };
+})()`;
+let moved = null;
+async function sceneBack() {
+  if (!moved?.was || moved.was.id === moved.id) return;
+  const r = await cv(`(async () => { const x = game.scenes.get(${JSON.stringify(moved.was.id)});
+    if (x && !x.active) { await x.activate(); return "active scene back to '" + x.name + "'"; }
+    return x ? "'" + x.name + "' is still the active scene" : "the old active scene is gone: left as it is"; })()`, 20000)
+    .catch((e) => `the old active scene could not be put back: ${e?.message ?? e}`);
+  info(r);
+}
+
 try {
   if (!s.playerId) throw new Error(`no user "${PLAYER}" in the world`);
+  if (DM) {
+    moved = await cv(TO_SANDBOX, 20000);
+    if (moved?.error) info(`5. ${moved.error}: check 5 will fail`);
+    else info(`5. the sandbox scene "${moved.name}" is the active one for the run${moved.his ? ", with his sandbox copy on it" : " (none holds his sandbox copy)"}`);
+  }
   await openPlayer();
   await checks();
 } catch (e) {
   fail("the player checks ran", String(e?.stack ?? e?.message ?? e));
 } finally {
   await closePlayer();
+  await sceneBack();
   const kept = gapLines(), mine = kept.filter((l) => { try { return JSON.parse(l).question === Q_GAP; } catch { return false; } });
   if (mine.length) {
     fs.writeFileSync(path.join(ASIDE, "rules-gaps-test-lines.jsonl"), mine.map((l) => l + "\n").join(""), "utf8");
