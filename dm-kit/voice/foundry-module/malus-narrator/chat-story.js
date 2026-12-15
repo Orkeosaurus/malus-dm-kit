@@ -8,7 +8,8 @@
 //     never the Claude login, nor the Gamemaster window while its PC's player is on their own login (party.js). A
 //     whisper's clips play for its recipient alone (whispers.js calls hearWhisper).
 //   - Controls on each login: Hush, Skip, "DM voice: on/off", a play button on each DM message (hear it again, mine
-//     only); the Gamemaster login also has "Hush for everyone". While the browser holds sound back, a banner asks for a
+//     only); the Gamemaster login also has "Hush for everyone", and every one of them "Rules" (the rules clerk's window,
+//     rules.js, #109). While the browser holds sound back, a banner asks for a
 //     click; then what is more than 20 s old is dropped. Each login tells the Gamemaster window whether its sound is
 //     on (health.js gives it to Check Malus).
 // Pure parts are tested in tools/test/story.test.mjs and voice-queue.test.mjs; the rest in the PC step
@@ -177,7 +178,8 @@ function buildBar() {
     <button class="mdm-v-hush" title="Stop the DM's voice and drop what waits (only on this computer)">Hush</button>
     <button class="mdm-v-skip" title="Jump to the DM's newest reply">Skip</button>
     <button class="mdm-v-on"></button>
-    ${game.user.isGM ? `<button class="mdm-v-all" title="Stop the DM's voice on every computer">Hush for everyone</button>` : ""}`;
+    ${game.user.isGM ? `<button class="mdm-v-all" title="Stop the DM's voice on every computer">Hush for everyone</button>` : ""}
+    <button class="mdm-v-rules" title="Ask the rules clerk how a rule works. Only you see the answer, and the DM isn't told."><i class="fas fa-book"></i> Rules</button>`;
   document.body.appendChild(bar);
   const onBtn = bar.querySelector(".mdm-v-on");
   const label = () => { onBtn.textContent = voiceOn() ? "DM voice: on" : "DM voice: off"; };
@@ -186,6 +188,7 @@ function buildBar() {
   bar.querySelector(".mdm-v-hush").onclick = () => Q.hush();
   bar.querySelector(".mdm-v-skip").onclick = () => Q.skip();
   bar.querySelector(".mdm-v-all")?.addEventListener("click", hushAll);
+  bar.querySelector(".mdm-v-rules").onclick = () => globalThis.MalusRules?.open?.();   // the window is rules.js's (#109)
 }
 
 // a small play button on each DM message with a voice: hear it again, on this computer only

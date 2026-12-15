@@ -573,3 +573,69 @@ class Lookups(unittest.TestCase):
             r = cm.check_lookups({}, {}, kit=kit)
             self.assertEqual(r["state"], "fail")
             self.assertIn("guide/lights/low.md", r["detail"])
+
+
+class RulesClerk(unittest.TestCase):
+    """The Rules clerk line: library count, questions the books couldn't answer (14 days, newest five, never red),
+    and a warning when a one-click answer could not be made (#109)."""
+
+    def setUp(self):
+        self.d = tempfile.mkdtemp()
+        os.makedirs(os.path.join(self.d, "books", "core"))
+        for name in ("p1.txt", "p2.txt"):
+            open(os.path.join(self.d, "books", "core", name), "w").close()
+        with open(os.path.join(self.d, "CLAUDE.md"), "w") as f:
+            f.write("clerk")
+        self.gaps = os.path.join(self.d, "rules-gaps.jsonl")
+        self.c = {"rules_dir": self.d, "rules_gaps": self.gaps}
+        self.today = datetime.date(2026, 12, 15)
+
+    def write_gaps(self, rows):
+        with open(self.gaps, "w", encoding="utf-8") as f:
+            for date, q in rows:
+                f.write(json.dumps({"date": date, "question": q}) + "\n")
+
+    def test_ready_with_no_gaps(self):
+        r = cm.check_rules(self.c, {}, today=self.today)
+        self.assertEqual(r["state"], "ok")
+        self.assertIn("2 rulebook pages", r["detail"])
+        self.assertNotIn("couldn't answer", r["detail"])
+
+    def test_gaps_of_the_last_14_days_newest_five_never_red(self):
+        rows = [("2026-11-20", "too old"), ("2026-12-01", "15 days back"), ("2026-12-02", "Q1"), ("2026-12-03", "Q2"),
+                ("2026-12-04", "Q3"), ("2026-12-05", "Q4"), ("2026-12-06", "Q5"), ("2026-12-15", "Q6")]
+        self.write_gaps(rows)
+        r = cm.check_rules(self.c, {}, today=self.today)
+        self.assertEqual(r["state"], "ok")
+        self.assertIn("6 questions the books couldn't answer in the last 14 days", r["detail"])
+        for q in ("Q2", "Q3", "Q4", "Q5", "Q6"):
+            self.assertIn(q, r["detail"])
+        self.assertNotIn("Q1", r["detail"])
+        self.assertNotIn("too old", r["detail"])
+        self.assertNotIn("15 days back", r["detail"])
+        self.assertLess(r["detail"].index("Q6"), r["detail"].index("Q5"), "newest first")
+
+    def test_one_gap_reads_as_one(self):
+        self.write_gaps([("2026-12-15", "How do I play a game of Blood Bowl?")])
+        r = cm.check_rules(self.c, {}, today=self.today)
+        self.assertIn("1 question the books couldn't answer", r["detail"])
+
+    def test_a_bad_line_is_skipped(self):
+        with open(self.gaps, "w", encoding="utf-8") as f:
+            f.write("not json\n" + json.dumps({"date": "2026-12-15", "question": "Q"}) + "\n")
+        r = cm.check_rules(self.c, {}, today=self.today)
+        self.assertIn("1 question the books couldn't answer", r["detail"])
+
+    def test_a_failed_one_click_answer_warns(self):
+        with open(os.path.join(self.d, "quick-answers.json"), "w", encoding="utf-8") as f:
+            json.dump({"answers": {}, "failed": {"turn": {"question": "What can I do on my turn?", "why": "the clerk said FOR THE DM"}}}, f)
+        self.write_gaps([("2026-12-15", "Q")])
+        r = cm.check_rules(self.c, {}, today=self.today)
+        self.assertEqual(r["state"], "warn")
+        self.assertIn("What can I do on my turn?", r["detail"])
+        self.assertIn("FOR THE DM", r["detail"])
+
+    def test_missing_library_still_fails(self):
+        self.write_gaps([("2026-12-15", "Q")])
+        os.remove(os.path.join(self.d, "CLAUDE.md"))
+        self.assertEqual(cm.check_rules(self.c, {}, today=self.today)["state"], "fail")

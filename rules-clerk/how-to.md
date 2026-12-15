@@ -74,8 +74,16 @@ Source line for an answer from here: `Source: table how-to`.
   the DM see it; mark each kind of play and save.
 
 ## Asking about rules
-- `/rules <question>` in the chat asks the rules clerk; only you see the answer,
-  and the game isn't interrupted. A rules question typed anywhere else may be answered in the chat for everyone.
+- The "Rules" button on the small bar beside the chat (next to Hush and Skip) opens the "Ask the rules clerk"
+  window. Type a question and press Enter or "Ask": the answer shows in the window and comes to you alone as a
+  whisper in the chat. It takes 10 to 60 seconds, and the game isn't interrupted.
+- The window's ready questions (my turn in a fight, Conditions, Fortune and Resolve, Advantage, healing, casting a
+  spell) answer at once. "Asked tonight" lists what you asked tonight; click one to see its answer again.
+- Under an answer: "Ask the DM" sends the question and the clerk's answer to the DM as your private line, for a
+  ruling (it costs the DM a turn); "Show the table" posts the answer in the chat for everyone.
+- The clerk can't see your character sheet: name the talent, spell or Condition you mean.
+- `/rules <question>` in the chat asks the rules clerk too, and `/rules` alone opens the window. A rules question
+  typed anywhere else may be answered in the chat for everyone.
 
 ## Sound and music
 - No sound at all: click once anywhere in the Foundry window. The browser holds sound back until you click.

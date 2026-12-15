@@ -26,7 +26,7 @@ globalThis.fetch = async (url, opts) => {
   calls.push({ url, body: opts?.body ? JSON.parse(opts.body) : undefined });
   return { json: async () => (String(url).includes("/state") ? { busy: false, count: HISTORY.length, history: HISTORY } : { ok: true }) };
 };
-const { initRelay } = await import(pathToFileURL(path.join(ROOT, "dm-kit/voice/foundry-module/malus-narrator/panel.js")).href);
+const { initRelay, relayLocal, api } = await import(pathToFileURL(path.join(ROOT, "dm-kit/voice/foundry-module/malus-narrator/panel.js")).href);
 initRelay();
 
 async function ask(from, p, body) {
@@ -74,4 +74,37 @@ test("a relayed /typing carries the socket's sender and their login's name (gath
   await ask("uGM", "/typing", { on: false, pc: "Gundrik Gimlisnev", user: "Gundrik" });
   const g = calls.find((c) => c.url.endsWith("/typing"));
   assert.deepEqual([g.body.user_id, g.body.user], ["uGM", "Gundrik"], "a GM login names the PC it plays");
+});
+
+test("a relayed /rules-show goes to the GM window's own handler with the socket's sender, never the bridge (#109)", async () => {
+  const got = [];
+  relayLocal("/rules-show", async (body, sender) => { got.push({ body, sender }); return { ok: true }; });
+  calls.length = 0;
+  const r = await ask("uSable", "/rules-show", { id: "r1", user_id: "uRiki", user: "Riki", answer: "forged words" });
+  assert.equal(calls.length, 0, "the bridge is not called");
+  assert.deepEqual(r.result, { ok: true });
+  assert.equal(got[0].sender.id, "uSable");
+  assert.deepEqual([got[0].body.user_id, got[0].body.user], ["uSable", "Sable"]);
+});
+
+test("the GM window's own /rules-show runs at once, with itself as the sender", async () => {
+  const got = [];
+  relayLocal("/rules-show", async (body, sender) => { got.push(sender.id); return { ok: true }; });
+  USERS.get("uGM").active = true;
+  globalThis.canvas ??= { scene: null };
+  calls.length = 0; sent.length = 0;
+  assert.deepEqual(await api("/rules-show", { key: "turn" }), { ok: true });
+  assert.deepEqual(got, ["uGM"]);
+  assert.equal(calls.length, 0);
+  assert.equal(sent.length, 0, "nothing over the socket");
+  delete USERS.get("uGM").active;
+});
+
+test("a relayed /rules-quick reaches the bridge as a GET", async () => {
+  calls.length = 0;
+  const r = await ask("uSable", "/rules-quick");
+  assert.ok(r.result);
+  assert.equal(calls.length, 1);
+  assert.ok(calls[0].url.endsWith("/rules-quick"));
+  assert.equal(calls[0].body, undefined);
 });

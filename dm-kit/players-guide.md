@@ -21,7 +21,8 @@ Page numbers are the WFRP 4th edition Core Rulebook unless a line says otherwise
   and running, surrendering and talking are always real ways out.
 - **Fortune comes back every session.** Right-click a roll in the chat to reroll it or add +1 SL.
 - **Handy commands:** `/look` (what your character sees), `/map` (the travel map), `/rules <question>`
-  (a private rules answer), `/papers` (your papers), `/bug <problem>` (report something broken).
+  or the "Rules" button beside the chat (a private rules answer), `/papers` (your papers), `/bug <problem>`
+  (report something broken).
 - **Say "pause"** at any time and the scene stops, no reason needed.
 - **Never change your sheet by hand** for a hit or a spend: the game and the DM do it.
 - **Player against player is allowed**, by the normal rules.
@@ -72,6 +73,11 @@ Good to know:
   in a fight, for a whisper or for a roll.
 - **Rules and how-to questions get quick answers.** "How do I target?" or "how many Wounds do I have
   left?" are answered in the chat by "Table help" or the rules clerk, often before the DM sees them.
+  For a private answer, press "Rules" on the small bar beside the chat: ask the rules clerk there, or
+  click one of its ready questions (your turn in a fight, Conditions, Fortune and Resolve, Advantage,
+  healing, casting) for an answer at once. Under an answer, "Ask the DM" sends the question and the
+  clerk's answer to the DM as your private line for a ruling, and "Show the table" posts the answer
+  for everyone. The clerk can't see your character, so name the talent, spell or Condition you mean.
 - **Huddles.** Before a big talk, a plan or a risky move the DM may call a huddle: it says what your
   characters know and the question in front of you, and the world waits while you talk it over. Tell
   the DM what you do when you are ready.
@@ -94,7 +100,7 @@ hear the DM" at the top of the screen means your browser is holding the sound ba
 | `/map out`, `/map in` | A wider or closer map | Only you |
 | `/map <name>` | A map by name ("reikland", "empire") | Only you |
 | `/map back` | Back to the scene the table is on | Only you |
-| `/rules <question>` | Asks the rules clerk, which reads the rulebooks and the table rules | Only you; the DM isn't told |
+| `/rules <question>` | Asks the rules clerk, which reads the rulebooks and the table rules. `/rules` alone, or the "Rules" button beside the chat, opens its window | Only you; the DM isn't told |
 | `/papers` | Lists the papers your character holds or has read | Only you |
 | `/bug <what went wrong>` | Saves a bug report for fixing later. Costs no turn | Only you; the DM isn't told |
 | `/w gm <text>` | A private line to the DM | You and the DM |
@@ -526,7 +532,7 @@ the witch hunters.
 ## 10. What you can ask for, and what the DM won't do
 
 **You can ask for**
-- A rules answer: `/rules` for a private one, or ask the DM. A rule nobody can find quickly gets a
+- A rules answer: the "Rules" button or `/rules` for a private one, or ask the DM. A rule nobody can find quickly gets a
   ruling on the spot, checked in the book after the session.
 - What your character would plainly see, hear or know. The DM gives the obvious freely.
 - Music from the table's own login: next song, louder, quieter, "something calmer", the score back on,

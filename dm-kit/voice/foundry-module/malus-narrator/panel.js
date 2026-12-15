@@ -105,8 +105,16 @@ async function direct(path, body) {
   return r.json();
 }
 
+// the window a player's call is relayed to: the table's own GM login, else any GM window
+const relayGM = () => game.users.find((u) => u.active && u.isGM && u.name !== "Claude") ?? game.users.find((u) => u.active && u.isGM);
+
+// Paths that window answers itself, never the bridge (rules.js's /rules-show, #109): fn(body, sender) is registered by
+// its own file, and gets the socket's sender, never who the body says.
+const local = new Map();
+export function relayLocal(path, fn) { local.set(path, fn); }
+
 function relayed(path, body) {
-  const gm = game.users.find((u) => u.active && u.isGM && u.name !== "Claude") ?? game.users.find((u) => u.active && u.isGM);
+  const gm = relayGM();
   if (!gm) return Promise.reject(new Error("no GM online"));
   const id = foundry.utils.randomID();
   return new Promise((resolve, reject) => {
@@ -118,6 +126,8 @@ function relayed(path, body) {
 
 export async function api(path, body) {
   if (body !== undefined) body = { ...body, mode: mode() };
+  const own = local.get(path.split("?")[0]);
+  if (own) return relayGM()?.id === game.user.id ? own(body, game.user) : relayed(path, body);
   // a player's tastes always go through the GM window, which stamps who asked from the socket's sender: a player
   // login running on the PC itself (it can reach the bridge) must not get another's note or the DM's block (#77)
   if (/^\/tastes(?![\w-])/.test(path) && !game.user.isGM) return relayed(path, body);
@@ -139,9 +149,9 @@ export function initRelay() {   // exported for tools/test/panel-relay.test.mjs
     }
     if (q && q.to === game.user.id) {
       // only the bridge's own calls, only from a logged-in user of this world
-      if (!/^\/(state|say|new|stop-voice|rules|bug|ready|typing|tastes)(?![\w-])/.test(q.path) || !game.users.get(q.from)) return;
+      if (!/^\/(state|say|new|stop-voice|rules|rules-quick|rules-show|bug|ready|typing|tastes)(?![\w-])/.test(q.path) || !game.users.get(q.from)) return;
       // a rules question, a bug report or a ready check answer: the sender is whoever sent it over the socket, never what the body says
-      if (/^\/(rules|bug|ready)(?![\w-])/.test(q.path)) q.body = { ...(q.body ?? {}), user_id: q.from, user: game.users.get(q.from).name };
+      if (/^\/(rules|rules-show|bug|ready)(?![\w-])/.test(q.path)) q.body = { ...(q.body ?? {}), user_id: q.from, user: game.users.get(q.from).name };
       // from a player's computer a ready check can only be answered (ready.js); the GM windows start and close it
       if (/^\/ready(?![\w-])/.test(q.path) && q.body.op !== "answer" && !game.users.get(q.from).isGM) return;
       // what each player enjoys (tastes.js, #77): the sender is the socket's, and the bridge knows it came over the
@@ -161,7 +171,9 @@ export function initRelay() {   // exported for tools/test/panel-relay.test.mjs
         q.body = { ...(q.body ?? {}), user_id: q.from, ...(u.isGM ? {} : { user: u.name }) };
       }
       let reply;
-      try { reply = { result: await direct(q.path, q.body) }; } catch (e) { reply = { error: String(e?.message ?? e) }; }
+      const own = local.get(q.path.split("?")[0]);
+      try { reply = { result: own ? await own(q.body, game.users.get(q.from)) : await direct(q.path, q.body) }; }
+      catch (e) { reply = { error: String(e?.message ?? e) }; }
       // the conversation as the asking player may see it: never another player's private message to the DM
       // (this answer goes out over the socket to every window, so it is filtered here, before it leaves)
       if (reply.result && /^\/state(?![\w-])/.test(q.path)) reply.result = stateForViewer(reply.result, game.users.get(q.from));

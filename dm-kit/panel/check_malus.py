@@ -412,14 +412,59 @@ def check_music(c, st):
                   "Nothing to do before play. The DM tags the ones it knows; tell Claude which tracks fit what.")
 
 
-def check_rules(c, st):
+GAP_DAYS = 14
+
+
+def rules_gaps(path, today=None, days=GAP_DAYS):
+    """The questions the books couldn't answer in the last `days` days (rules_clerk.py writes them, no names),
+    newest first."""
+    today = today or datetime.date.today()
+    out = []
+    try:
+        with open(path, encoding="utf-8-sig") as f:
+            lines = f.readlines()
+    except OSError:
+        return out
+    for line in lines:
+        try:
+            g = json.loads(line)
+            day = datetime.date.fromisoformat(str(g["date"])[:10])
+        except Exception:
+            continue
+        if 0 <= (today - day).days < days and str(g.get("question") or "").strip():
+            out.append(str(g["question"]).strip())
+    return out[::-1]
+
+
+def check_rules(c, st, today=None):
     d = c["rules_dir"]
     if not os.path.isdir(d):
         return result("rules", "Rules clerk", "fail", "The rules clerk's folder is missing.", "Tell Claude.")
     pages = sum(len(fs) for _, _, fs in os.walk(os.path.join(d, "books")))
     if not os.path.exists(os.path.join(d, "CLAUDE.md")) or pages == 0:
         return result("rules", "Rules clerk", "fail", "The rules clerk's instructions or library are missing.", "Tell Claude.")
-    return result("rules", "Rules clerk", "ok", f"Ready, with {pages} rulebook pages.")
+    detail, fixes, state = [f"Ready, with {pages} rulebook pages."], [], "ok"
+    # the rules button's one-click questions (#109): one the clerk could not answer has no button
+    try:
+        with open(os.path.join(d, "quick-answers.json"), encoding="utf-8-sig") as f:
+            failed = (json.load(f).get("failed") or {}).values()
+    except Exception:
+        failed = []
+    failed = [f for f in failed if isinstance(f, dict)]
+    if failed:
+        state = "warn"
+        detail.append(f"{len(failed)} one-click question{'s' if len(failed) != 1 else ''} on the Rules button "
+                      f"could not be answered: " + "; ".join(f'"{f.get("question", "?")}" ({f.get("why", "no answer")})'
+                                                            for f in failed) + ".")
+        fixes.append("Nothing to do before play: that button stays hidden. Tell Claude to reword the question.")
+    # questions the books couldn't answer (never red: a list for Dustin's table rules)
+    gaps = rules_gaps(c.get("rules_gaps") or os.path.join(HERE, "rules-gaps.jsonl"), today)
+    if gaps:
+        n = len(gaps)
+        detail.append(f"{n} question{'s' if n != 1 else ''} the books couldn't answer in the last {GAP_DAYS} days"
+                      f"{', newest first' if n > 1 else ''}: " + "; ".join(f'"{q}"' for q in gaps[:5]) + ".")
+        fixes.append("Nothing to do before play. Tell Claude which of them should get a table rule.")
+    return result("rules", "Rules clerk", state, " ".join(detail), " ".join(fixes))
 
 
 def check_local(c, st):

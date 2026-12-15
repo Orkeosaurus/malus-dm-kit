@@ -122,6 +122,9 @@ Table extras (2026-11-18):
   POST /rules           {text, user_id, user}  a question for the rules clerk (rules_clerk.py);
                         returns {ok, id}. The DM is not told and spends no turn.
   GET  /rules-out       answers waiting for delivery;  POST /rules-delivered {ids: [...]}
+  GET  /rules-quick     {questions: [{key, label, question, answer, made}]}: the one-click questions of the rules
+                        button (#109), each answer only while its stamp matches (rules_clerk.py); a look also queues
+                        the stale ones. Questions the books couldn't answer go in rules-gaps.jsonl, no names.
   POST /health-report   {health: {...}}  from health.js on the table GM's client (every 20 s)
   GET  /health          {table_seen_seconds, health, health_seconds, dm: {busy, last_reply_seconds}}
                         for the pre-session check (check_malus.py). No turn, no model.
@@ -385,6 +388,7 @@ FINDINGS_LOCK = threading.Lock()
 CLERK = None     # the rules clerk (rules_clerk.Clerk), made in main()
 RULES_LOG = os.path.join(LOGDIR, "rules.log")
 RULES_STORE = os.path.join(HERE, "rules.json")
+RULES_GAPS = os.path.join(HERE, "rules-gaps.jsonl")   # questions the books couldn't answer, no names (#109)
 TABLE_RULES = os.path.join(DM_DIR, "table-rules.md")
 LOOKS = {"campaign": LK.Checker("campaign"), "tutorial": LK.Checker("tutorial")}   # the token-looks safety net
 HEALTH = {"t": 0.0, "health": None}   # the last health block from health.js
@@ -6484,6 +6488,8 @@ class Handler(BaseHTTPRequestHandler):
             return self._send(200, N.looks(N.load_cached(folder, log)))
         if self.path.startswith("/rules-out"):
             return self._send(200, {"answers": CLERK.pending() if CLERK else []})
+        if self.path.startswith("/rules-quick"):   # the rules button's one-click questions (#109)
+            return self._send(200, CLERK.quick() if CLERK else {"questions": []})
         if self.path.startswith("/roster"):        # what npc.js last posted, nothing handed (the PC step's test, #24)
             return self._send(200, dm_for(q.get("mode", ["campaign"])[0]).roster.peek())
         if self.path.startswith("/health"):
@@ -6747,7 +6753,7 @@ def main():
     NPCS = N.Recall(NPC_DIR, log=log)
     NPCS_SANDBOX = N.Recall(SANDBOX_NPC_DIR, log=log)
     adventures_load_state()                       # which adventures are started, as the DM Helper last said
-    CLERK = R.Clerk(RULES_STORE, log=lambda m: _append(RULES_LOG, m), table_rules_src=TABLE_RULES)
+    CLERK = R.Clerk(RULES_STORE, log=lambda m: _append(RULES_LOG, m), table_rules_src=TABLE_RULES, gaps=RULES_GAPS)
     ROLL_DESK = RD.Desk(system=roll_system, log=lambda m: (log(m), RD.log_line(ROLL_LOG, {"note": m})),
                         per_hour=lambda: RD.load_config(ROLL_CONFIG)["per_hour"])
     roll_build()                                  # the roll desk's instructions, cut from the guide (its start-up check)

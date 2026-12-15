@@ -1,0 +1,11 @@
+{
+ "note": "The rules button's one-click questions (spec #109, brief project-files/briefs/rules-button.md). The rules clerk answers each one the normal way; its answers wait in quick-answers.json, made on the PC by the bridge and re-made when the clerk's CLAUDE.md, table-rules.md, rules-manifest.json or the question changes. Code never writes an answer.",
+ "questions": [
+  {"key": "turn", "label": "My turn in a fight", "question": "What can I do on my turn in a fight: my Move and my Action?"},
+  {"key": "conditions", "label": "Conditions", "question": "How do Conditions work, and how do I lose them?"},
+  {"key": "fortune", "label": "Fortune and Resolve", "question": "What can I spend Fortune and Resolve on?"},
+  {"key": "advantage", "label": "Advantage", "question": "How does Advantage work at this table?"},
+  {"key": "healing", "label": "Healing", "question": "How do I heal Wounds and Critical Wounds?"},
+  {"key": "casting", "label": "Casting a spell", "question": "How do I cast a spell?"}
+ ]
+}

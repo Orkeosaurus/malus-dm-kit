@@ -1,6 +1,7 @@
 """Unit tests for rules_clerk.py (queue, limits, follow-ups and delivery; no Claude needed).
 Run in the panel folder:  python -m unittest test_rules_clerk -v
 """
+import json
 import os
 import tempfile
 import unittest
@@ -23,7 +24,8 @@ def clerk(run=None, clock=None):
     def fake(prompt):
         asked.append(prompt)
         return "Fortune points let you reroll a failed test (Core p. 171)."
-    c = R.Clerk(os.path.join(d, "rules.json"), run=run or fake, now=clock or Clock(), start=False, folder=d)
+    c = R.Clerk(os.path.join(d, "rules.json"), run=run or fake, now=clock or Clock(), start=False, folder=d,
+                gaps=os.path.join(d, "rules-gaps.jsonl"))
     return c, asked
 
 
@@ -208,3 +210,239 @@ class FromTheGate(unittest.TestCase):
         p = c.pending()
         self.assertEqual(p[0]["answer"], R.NOT_RULES)
         self.assertFalse(p[0]["public"])
+
+
+GAP_ANSWER = "That isn't in the rulebooks I can open. Ask the DM.\nSource: Core index p. 347"
+
+
+class Kinds(unittest.TestCase):
+    """Each answer says what kind it is, so the window offers "Show the table" only under a real answer (#109)."""
+
+    def test_kinds(self):
+        clock = Clock()
+        cases = [("Rerolls are Fortune's job.\nSource: Core p. 171", "answer"), (GAP_ANSWER, "gap"), ("FOR THE DM", "not_rules")]
+        for answer, kind in cases:
+            c, _ = clerk(run=lambda p, a=answer: a, clock=clock)
+            c.ask("q?", "u1", "Sable")
+            c.answer_one(c.q.get())
+            self.assertEqual(c.pending()[0]["kind"], kind, answer)
+
+    def test_failed_and_refused(self):
+        def boom(prompt):
+            raise TimeoutError("90 s")
+        c, _ = clerk(run=boom)
+        c.ask("q?", "u1", "x")
+        c.answer_one(c.q.get())
+        self.assertEqual(c.pending()[0]["kind"], "failed")
+        c2, _ = clerk()
+        c2.ask("x" * (R.MAX_LEN + 1), "u1", "Sable")
+        self.assertEqual(c2.pending()[0]["kind"], "refused")
+
+
+class Gaps(unittest.TestCase):
+    """Questions the books couldn't answer go in rules-gaps.jsonl with no name and no user id (#109 D)."""
+
+    def read(self, c):
+        if not os.path.exists(c.gaps):
+            return []
+        with open(c.gaps, encoding="utf-8") as f:
+            return [json.loads(line) for line in f if line.strip()]
+
+    def test_a_gap_is_kept_without_a_name(self):
+        c, _ = clerk(run=lambda p: GAP_ANSWER)
+        c.ask("How do I play a game of Blood Bowl?", "uSable", "Sable")
+        c.answer_one(c.q.get())
+        lines = self.read(c)
+        self.assertEqual(len(lines), 1)
+        self.assertEqual(lines[0]["question"], "How do I play a game of Blood Bowl?")
+        self.assertRegex(lines[0]["date"], r"^\d{4}-\d\d-\d\d$")
+        blob = json.dumps(lines)
+        self.assertNotIn("Sable", blob)
+        self.assertNotIn("uSable", blob)
+        self.assertEqual(set(lines[0]), {"date", "question"})
+
+    def test_a_curly_apostrophe_is_a_gap_too(self):
+        c, _ = clerk(run=lambda p: "That isn’t in the rulebooks I can open.")
+        c.ask("q?", "u1", "x")
+        c.answer_one(c.q.get())
+        self.assertEqual(len(self.read(c)), 1)
+
+    def test_a_public_gap_counts(self):
+        c, _ = clerk(run=lambda p: GAP_ANSWER)
+        c.ask("q?", "u1", "Dana", public=True, on_pass=lambda w: None, on_answer=lambda a: None)
+        c.answer_one(c.q.get())
+        self.assertEqual(len(self.read(c)), 1)
+
+    def test_refusals_failures_and_for_the_dm_are_not_gaps(self):
+        c, _ = clerk(run=lambda p: "FOR THE DM")
+        c.ask("What is behind the cellar door?", "u1", "x")
+        c.answer_one(c.q.get())
+        c.ask("y" * (R.MAX_LEN + 1), "u2", "x")
+
+        def boom(prompt):
+            raise RuntimeError("x")
+        c.run = boom
+        c.ask("q?", "u3", "x")
+        c.answer_one(c.q.get())
+        self.assertEqual(self.read(c), [])
+
+    def test_a_good_answer_is_not_a_gap(self):
+        c, _ = clerk()
+        c.ask("How does Fortune work?", "u1", "x")
+        c.answer_one(c.q.get())
+        self.assertEqual(self.read(c), [])
+
+
+def quick_clerk(answers=None):
+    """A clerk whose folder holds quick.json and the three stamped files; answers: question -> answer text."""
+    c, asked = clerk(run=lambda p: (asked.append(p), (answers or {}).get(p.split("\n")[-1], "Do it so.\nSource: Core p. 1"))[1])
+    for name, text in (("CLAUDE.md", "clerk rules"), ("table-rules.md", "table rule one"), ("rules-manifest.json", "{}")):
+        with open(os.path.join(c.folder, name), "w", encoding="utf-8") as f:
+            f.write(text)
+    with open(os.path.join(c.folder, "quick.json"), "w", encoding="utf-8") as f:
+        json.dump({"questions": [{"key": "turn", "label": "My turn in a fight", "question": "What can I do on my turn?"},
+                                 {"key": "fortune", "label": "Fortune and Resolve", "question": "What can I spend Fortune on?"}]}, f)
+    return c, asked
+
+
+def drain_low(c):
+    while True:
+        item = c._take_low()
+        if item is None:
+            return
+        c.answer_one(item)
+
+
+class QuickAnswers(unittest.TestCase):
+    """One-click questions answered at once from answers the clerk wrote earlier, stamped by its files (#109 B)."""
+
+    def test_refresh_asks_each_missing_question_once_at_low_priority(self):
+        c, asked = quick_clerk()
+        self.assertEqual(c.refresh_quick(), 2)
+        self.assertEqual(c.refresh_quick(), 0, "already queued: not queued twice")
+        self.assertEqual(c.q.qsize(), 0, "not in the players' queue")
+        drain_low(c)
+        self.assertEqual(len(asked), 2)
+        self.assertEqual(c.refresh_quick(), 0, "fresh answers: nothing to ask")
+        self.assertEqual(c.pending(), [], "a quick answer is never whispered")
+
+    def test_a_players_question_goes_first(self):
+        c, _ = quick_clerk()
+        c.refresh_quick()
+        c.ask("How does Fortune work?", "u1", "Sable")
+        first = c._next(wait=0)
+        self.assertEqual(first["user_id"], "u1")
+        self.assertTrue(c._next(wait=0).get("quick"))
+
+    def test_quick_serves_only_fresh_answers(self):
+        c, _ = quick_clerk()
+        r = c.quick()
+        self.assertEqual([q["key"] for q in r["questions"]], ["turn", "fortune"])
+        self.assertTrue(all(q["answer"] is None and not q["made"] for q in r["questions"]))
+        drain_low(c)
+        r = c.quick()
+        self.assertTrue(all(q["answer"] and q["made"] for q in r["questions"]), r)
+        self.assertIn("Source: Core p. 1", r["questions"][0]["answer"])
+        self.assertEqual(r["questions"][0]["label"], "My turn in a fight")
+
+    def test_a_changed_table_rule_makes_every_answer_stale_and_none_is_served(self):
+        c, asked = quick_clerk()
+        c.refresh_quick()
+        drain_low(c)
+        with open(os.path.join(c.folder, "table-rules.md"), "a", encoding="utf-8") as f:
+            f.write("\nrule two")
+        r = c.quick()
+        self.assertTrue(all(q["answer"] is None and q["made"] for q in r["questions"]), "stale: kept but never served")
+        n = len(asked)
+        drain_low(c)
+        self.assertEqual(len(asked), n + 2, "both re-asked")
+        self.assertTrue(all(q["answer"] for q in c.quick()["questions"]))
+
+    def test_a_stale_stamp_re_asks_only_that_question(self):
+        c, asked = quick_clerk()
+        c.refresh_quick()
+        drain_low(c)
+        with open(c.quick_answers) as f:
+            data = json.load(f)
+        data["answers"]["fortune"]["stamp"] = "old"
+        with open(c.quick_answers, "w") as f:
+            json.dump(data, f)
+        self.assertEqual(c.refresh_quick(), 1)
+        item = c._take_low()
+        self.assertEqual(item["quick"], "fortune")
+
+    def test_for_the_dm_and_no_answer_are_not_stored_and_not_retried_until_something_changes(self):
+        c, asked = quick_clerk({"What can I do on my turn?": "FOR THE DM", "What can I spend Fortune on?": GAP_ANSWER})
+        c.refresh_quick()
+        drain_low(c)
+        r = c.quick()
+        self.assertTrue(all(q["answer"] is None and not q["made"] for q in r["questions"]))
+        with open(c.quick_answers) as f:
+            data = json.load(f)
+        self.assertEqual(data["answers"], {})
+        self.assertEqual(set(data["failed"]), {"turn", "fortune"})
+        self.assertEqual(c.refresh_quick(), 0, "same stamp: not asked again on every look")
+        self.assertEqual(c.refresh_quick(retry_failed=True), 2, "a bridge start tries again")
+        self.assertFalse(os.path.exists(c.gaps), "a quick question is never a player's gap")
+
+    def test_a_failure_is_recorded_and_a_later_good_answer_clears_it(self):
+        c, _ = quick_clerk()
+
+        def boom(prompt):
+            raise TimeoutError("90 s")
+        good = c.run
+        c.run = boom
+        c.refresh_quick()
+        drain_low(c)
+        with open(c.quick_answers) as f:
+            self.assertEqual(set(json.load(f)["failed"]), {"turn", "fortune"})
+        c.run = good
+        c.refresh_quick(retry_failed=True)
+        drain_low(c)
+        with open(c.quick_answers) as f:
+            data = json.load(f)
+        self.assertEqual(data["failed"], {})
+        self.assertEqual(set(data["answers"]), {"turn", "fortune"})
+
+    def test_the_question_is_asked_the_normal_way(self):
+        c, asked = quick_clerk()
+        c.refresh_quick()
+        drain_low(c)
+        self.assertEqual(asked[0], R.make_prompt("What can I do on my turn?"))
+
+    def test_no_quick_file_no_questions(self):
+        c, _ = clerk()
+        self.assertEqual(c.quick(), {"questions": []})
+        self.assertEqual(c.refresh_quick(), 0)
+
+    def test_a_newer_dm_table_rules_copied_in_re_asks(self):
+        c, asked = quick_clerk()
+        c.refresh_quick()
+        drain_low(c)
+        src = os.path.join(c.folder, "dm-table-rules.md")
+        with open(src, "w", encoding="utf-8") as f:
+            f.write("a newer table rule")
+        os.utime(src, (2e9, 2e9))
+        c.table_rules_src = src
+        n = len(asked)
+        c.ask("How does Fortune work?", "u1", "Sable")
+        c.answer_one(c.q.get())
+        self.assertGreaterEqual(len(c.low), 2, "the copy made both stale, so both are queued again")
+        drain_low(c)
+        self.assertEqual(len(asked), n + 3)
+
+
+class Stamp(unittest.TestCase):
+    def test_stamp_covers_the_three_files_and_the_question(self):
+        d = tempfile.mkdtemp()
+        for name in R.STAMP_FILES:
+            with open(os.path.join(d, name), "w") as f:
+                f.write(name)
+        a = R.stamp(d, "q?")
+        self.assertNotEqual(a, R.stamp(d, "other?"))
+        for name in R.STAMP_FILES:
+            with open(os.path.join(d, name), "a") as f:
+                f.write("!")
+            b = R.stamp(d, "q?")
+            self.assertNotEqual(a, b, name)
+            a = b

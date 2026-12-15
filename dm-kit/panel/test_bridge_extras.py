@@ -263,9 +263,27 @@ class Endpoints(unittest.TestCase):
                 break
             time.sleep(0.1)
         self.assertEqual(out[0]["user_id"], "u1")
+        self.assertEqual(out[0]["kind"], "answer")
         self.assertIn("Source: Core p. 171", out[0]["answer"])
         self.post("/rules-delivered", {"ids": [out[0]["id"]]})
         self.assertEqual(self.get("/rules-out")["answers"], [])
+
+    def test_rules_quick(self):
+        """The rules button's one-click questions (#109): an answer is served once the clerk has made it."""
+        with open(os.path.join(self.tmp.name, "quick.json"), "w", encoding="utf-8") as f:
+            json.dump({"questions": [{"key": "fortune", "label": "Fortune", "question": "What can I spend Fortune on?"}]}, f)
+        try:
+            first = self.get("/rules-quick")["questions"]
+            self.assertEqual([q["key"] for q in first], ["fortune"])
+            for _ in range(50):
+                q = self.get("/rules-quick")["questions"][0]
+                if q["answer"]:
+                    break
+                time.sleep(0.1)
+            self.assertIn("Source: Core p. 171", q["answer"])
+            self.assertEqual(self.get("/rules-out")["answers"], [], "a one-click answer is never whispered")
+        finally:
+            os.remove(os.path.join(self.tmp.name, "quick.json"))
 
     def test_health(self):
         self.post("/health-report", {"health": {"foundry": "14.370", "lastClip": "abc"}})
