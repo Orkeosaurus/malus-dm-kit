@@ -1,6 +1,6 @@
 # Brief: routine blows told by code
 
-Status: DESIGNED 2026-12-03; Build 1 LIVE: PC step PASSED 2026-12-13 ET (main ba3b2d5 to the switch commit), both switches on `code`; Dustin's own sandbox fight owed. Build 2 CODED 2026-12-15 (cloud checks passed, PC step not yet run; Dustin's card 12-15 "Yes, all three in order": after rules button #109 and magic #93 B1). See "Build 2 as built" at the end. Dustin answered "recc" to all five questions on 2026-12-03,
+Status: DESIGNED 2026-12-03; Build 1 LIVE: PC step PASSED 2026-12-13 ET (main ba3b2d5 to the switch commit), both switches on `code`; Dustin's own sandbox fight owed. Build 2 LIVE: PC step PASSED 2026-12-15 (main ec5fd8e; Dustin's card 12-15 "Yes, all three in order", run on his "Yes, run them now"). See "Build 2 as built" at the end. Dustin answered "recc" to all five questions on 2026-12-03,
 4:34 AM ET, so every answer under "Decisions" is his decision: do not re-ask.
 Spec issue: #88 (opened 2026-12-03). Queue: at the END (Dustin, 2026-12-03, 4:46 AM ET, "ok" to that pick), after Advantage tokens #86.
 Thread: "Find where the test fight's cost went" (research and design, Fable, 2026-11-30 to 12-03).
@@ -315,7 +315,7 @@ lower than 86%.
   hit: a thing to watch at Dustin's sandbox fight, and a guide hint if it comes again.
 - Both switches set to `code` after the pass, as the brief says.
 
-## Build 2 as built (2026-12-15, cloud checks passed, PC step not yet run)
+## Build 2 as built (2026-12-15, PC step PASSED 2026-12-15 at main ec5fd8e)
 
 Thread "Build the oldest open specs" (Opus 5.5 medium, the model it started on). Branch `claude/project-thread-m4qmlp`.
 
@@ -353,3 +353,11 @@ Readings the build chose (Dustin's to overrule):
   refusal with the roll.
 - The fact added when nothing is kept reads like ` (From the sheet on Gundrik's turn, at no target. Could be meant:
   Bandit 1 or Thug, each Engaged with Gundrik. Code resolved nothing: read the roll as one you did not call.)`
+
+PC step, 2026-12-15 (main ec5fd8e, first run, the hidden Claude login as the table GM, no Gamemaster window open):
+sync green, deploy clean, the bridge already up and not restarted. `test-blows.mjs --only sheet`: checks 12 to 16 all
+PASS, "all checks passed"; the test reloaded the login's old fight build itself. Check 14's fact, word for word:
+` (From the sheet on Gundrik's turn, at no target. Could be meant: Test Bandit or Test Thug, each Engaged with
+Gundrik. Code resolved nothing: read the roll as one you did not call.)` Build 1 regression `--only hit,miss,run`: all
+PASS. Nothing left in the sandbox (Bandit and Thug gone, table back on The High Road, the test's switch lifted).
+Owed: Dustin's own sandbox fight (from Build 1), where a player's sheet attack can be seen in a real window.
