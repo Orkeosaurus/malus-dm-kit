@@ -25,6 +25,13 @@ automatically.
   the fight) or dead. A Swarm's successful strike (p. 342) and a strike by a creature larger than
   its target (Size, p. 341) activate it without a kill. A player character takes the extra attack
   only if its player says so.
+- Engaged is kept by code (Dustin, 2026-11-28; Core pp. 159, 161, 168). Two fighters are Engaged
+  when one made a melee attack on the other this Round or last and they are still in reach
+  (standing beside a foe is not Engaged; a fighter who is down is Engaged with nobody). Both
+  tokens then show the Engaged icon, which nobody sets by hand. While Engaged a character cannot
+  shoot a bow, crossbow or other ranged weapon, only one with the Pistol Quality; a Pistol shot at
+  the foe you are Engaged with can be opposed with a Melee skill. A Broken character who is
+  Engaged cannot test to rally. The GM may rule two fighters Engaged, or not, in words.
 - ON (Dustin, 2026-11-27): Shooting into Melee (Core p. 162). A ranged attack at a target Engaged
   in melee with someone else takes -20. If the -20 is what made it fail (it would have hit
   without it), it hits one of the target's Engaged opponents instead, picked at random. A shooter
@@ -49,6 +56,11 @@ automatically.
 ## How we play
 - Open dice and full lethality (Dustin, 2026-11-12): real rules, real critical wounds, Fate as
   written. Deaths stand.
+- Owed tests (Dustin, 2026-12-03): a test a rule forces on a PC opens in that player's window and
+  stays owed until they roll it, with a gold button in their panel. It never times out, and nobody
+  and no code rolls or fails it for them. The DM drops one only when it no longer applies.
+- An NPC's roll that is not an attack is made with real dice in Foundry, in the open unless the DM
+  has a reason to hide it (Dustin, 2026-12-03).
 - PC against PC (table rule, Dustin, 2026-11-20): allowed. A player may have their character
   attack or use force on another player's character. It is resolved by the normal rules like any
   other fight (Surprise, Opposed Tests, real damage and critical wounds), with open dice, and
@@ -109,3 +121,11 @@ automatically.
   characteristic (it does not deepen) and 1d10 Wounds less Toughness Bonus, armour ignored, at least
   1. The tests stop when they eat and drink again; the penalties lift after one full day of food and
   water (a table rule).
+- Fear and Terror (Core pp. 190-191, 341; Dustin's answers of 2026-12-03 and 2026-12-04, built
+  2026-12-14): by the book. Players are told what a creature causes before they meet it, unless it is
+  hidden, in ambush or in disguise; then the warning comes when it shows itself, before any test. Who
+  tests: the PCs, their hirelings and friendly NPCs; foes test when the party's side causes it. Size
+  causes it only between sides (one step larger Fear 1, two or more Terror at the number of steps).
+  Several creatures of one kind are one Fear, at the highest rating. A Terror's Cool Test does not
+  count toward the Fear that follows it (a reading). Broken: the DM says what it stops (Core p. 168);
+  how a character runs or hides is their player's.

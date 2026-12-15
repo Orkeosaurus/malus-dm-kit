@@ -1,0 +1,54 @@
+{
+ "night": {
+  "date": "2026-12-15",
+  "started": 1797311011.892005,
+  "last": 1797311358.6168475,
+  "told": true,
+  "players": {
+   "Gamemaster": {
+    "pc": "Gundrik Gimlisnev",
+    "kind": null,
+    "arrived": 1797311011.892005,
+    "given": null,
+    "lines": 0,
+    "recent": [],
+    "reminded": 0,
+    "quiet": false,
+    "told": true
+   },
+   "Ansel": {
+    "pc": "Lambert Georgroch",
+    "kind": null,
+    "arrived": 1797311011.892005,
+    "given": null,
+    "lines": 1,
+    "recent": [
+     1797311334.3
+    ],
+    "reminded": 0,
+    "quiet": false,
+    "told": true
+   },
+   "Bo": {
+    "pc": "Gundrik Gimlisnev",
+    "kind": null,
+    "arrived": 1797311011.892005,
+    "given": null,
+    "lines": 6,
+    "recent": [
+     1797310990.2,
+     1797311005.9,
+     1797311160.8,
+     1797311187.5,
+     1797311240.5,
+     1797311354.6
+    ],
+    "reminded": 0,
+    "quiet": false,
+    "told": true
+   }
+  }
+ },
+ "had": {},
+ "nights": []
+}
