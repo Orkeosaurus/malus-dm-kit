@@ -321,6 +321,10 @@ roll it; two players each with an owed test do not see each other's buttons.
 - An Extended Test's total stops at 0, never below (Core p. 154, read as the system has it).
 - The unseen roll spends no Fortune and cannot be rerolled.
 - A hireling is rolled by code like any NPC.
+- (Build 2) PC against PC runs one side after the other: the line's PC rolls first, and the other player's gold button
+  comes when that roll lands. Neither side is rolled by code.
+- (Build 2) Several PCs on one line against the same NPC meet one roll of the NPC's (the watchman makes one Perception
+  test against each sneaker's Stealth), and a Fortune reroll meets the same roll.
 
 ## As built: Build 2 (2026-12-15, thread "Build tests by code Build 2", branch `claude/project-thread-eeuxbo`)
 
@@ -336,8 +340,10 @@ actor; `target` for a bare number) and sends one roll turn, `src: "opposed"`, wi
 (`opposedOutcome`, `opposedText`). The other side is rolled once a line and a reply (kept 30 minutes): several PCs on one
 line and a Fortune reroll meet the same roll. The system's own Opposed Test is not used outside a fight (it starts from a
 target or a message; the PC step's probe reports it). Size goes into the outcome only when both sides test Strength.
-`hidden` cuts the other side's numbers and the outcome out of every login's panel history (`private.js`), the bridge's
-prompt keeps them.
+`hidden` cuts the other side's numbers and the outcome out of every login's panel history (`private.js`) and out of
+what Table help reads (`table_hand.py`); the bridge's prompt keeps them. The words both look for are exported by
+`tests-engine.js` (`OPPOSED_BY_CODE`, `HIDDEN_SIDE`; `test_table_hand.py` keeps the Python copy in step). The tie-break
+for a skill the NPC lacks is the characteristic the system rolled (its target less the line's difficulty and modifier).
 
 **PC against PC.** Sequential, never rolled by code: when the line's PC has rolled, the table window gives the other PC
 an owed test (asker `"opposed"`, the first side kept on the entry) and the DM is told to wait; that player's roll brings
@@ -346,8 +352,11 @@ other player's gold button therefore appears once the first side is rolled (read
 the DM is told to rule it another way.
 
 **Extended Tests.** The system's own `extendedTest` item (target N, failing decreases, no negative totals, removed on
-completion), made on the sheet by the player's first click in their own window (the owner may make items; no bridge or
-GM step), our flag `malus-narrator.extended` holding the line's name, test, modifier and SL bonus. The sheet's Extended
+completion), our flag `malus-narrator.extended` holding the line's name, test, modifier and SL bonus. The table GM's
+window puts it on each PC the line names as the reply comes in (`panel.js putExtended`, `tests.js extendedFromLine`:
+once a line, the key kept in that browser; a line older than 10 minutes, a reload replaying the history, makes nothing;
+`everyone` is each PC whose player is in). Where the table's window shows another mode than the reply's, the player's
+first click makes it in their own window (the owner may make items). The sheet's Extended
 Tests are gold buttons in that player's panel ("Pick Lock: the strongroom lock, 2 of 5") across sessions; the line's
 own button hides once the item is there. Each roll's turn (`src: "extended"`) ends "Extended Test, Pick Lock, the
 strongroom lock: +2 SL, 2 of 5." `> Do: extended drop <PC>[, <name>]` (`do_lines.py`, `do.js`, `tests.js extendedLine`).

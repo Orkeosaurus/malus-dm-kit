@@ -297,7 +297,7 @@ const critOf = (s) => !!s?.critical || (!!s?.ok && Number(s?.roll) % 11 === 0 &&
 // when both sides test Strength. -> {winner: "a" | "b" | null, by, why: "sl" | "skill" | "stalemate" | "size", steps?}
 export function opposedOutcome(a, b, { size = null } = {}) {
   const sa = Number(a?.sl) || 0, sb = Number(b?.sl) || 0;
-  if (size && sizeStep(size.a) >= 0 && sizeStep(size.b) >= 0 && size.a !== size.b) {
+  if (size && sizeStep(size.a) >= 0 && sizeStep(size.b) >= 0 && sizeStep(size.a) !== sizeStep(size.b)) {
     const d = sizeStep(size.a) - sizeStep(size.b), big = d > 0 ? "a" : "b", small = d > 0 ? b : a;
     if (Math.abs(d) >= 2 || !critOf(small)) return { winner: big, by: Math.abs(sa - sb), why: "size", steps: Math.abs(d), crit: false };
     const o = opposedOutcome(a, b);
@@ -310,12 +310,15 @@ export function opposedOutcome(a, b, { size = null } = {}) {
 }
 const slOf = (n) => `${Number(n) === 0 ? "+0" : signed(n)} SL`;
 const shortName = (n) => first(n) || "Someone";
+// The words private.js looks for: an other side code rolled hidden is the DM's alone, cut from every login's panel.
+export const OPPOSED_BY_CODE = "[Opposed Test, Core p. 153: code rolled ";
+export const HIDDEN_SIDE = "(hidden: the Claude login's alone";
 // The DM's line. byCode: code rolled b (an NPC, or a bare number); hidden: b's roll went to the Claude login alone.
 export function opposedText({ a, b, out, byCode = false, hidden = false, size = null }) {
   const A = shortName(a.name), B = byCode ? one(b.name) || "the other side" : shortName(b.name);
   const what = b.bare ? `a d100 against ${b.target} for the other side` : `${B}'s ${b.test}${Number.isFinite(Number(b.target)) ? ` ${b.target}` : ""}`;
   const head = byCode
-    ? `[Opposed Test, Core p. 153: code rolled ${what}: rolled ${b.roll}, ${slOf(b.sl)}, ${b.outcome ?? (b.ok ? "Success" : "Failure")}${critOf(b) ? " (a Critical)" : ""} ${hidden ? "(hidden: the Claude login's alone; never read its numbers out)" : "(in the open)"}.`
+    ? `${OPPOSED_BY_CODE}${what}: rolled ${b.roll}, ${slOf(b.sl)}, ${b.outcome ?? (b.ok ? "Success" : "Failure")}${critOf(b) ? " (a Critical)" : ""} ${hidden ? `${HIDDEN_SIDE}; never read its numbers out)` : "(in the open)"}.`
     : `[Opposed Test, Core p. 153: ${A}'s ${a.test} ${slOf(a.sl)} against ${B}'s ${b.test} ${slOf(b.sl)}.`;
   const winner = out.winner === "a" ? A : out.winner === "b" ? B : null;
   let tail;
@@ -381,7 +384,7 @@ export function noticeRefusal({ cost } = {}) {
   if (cost === undefined || cost === null || cost === "") return "say cost: false (failing it costs the character nothing but not noticing)";
   return "never for a test whose failing costs the character anything (damage, a Condition, Corruption, a lost thing): call it as a > Test line";
 }
-// "everyone", "Miri and Gundrik", "Miri, Gundrik", ["Miri", "Gundrik"] -> {everyone, names}
+// "everyone", "Anna and Bruno", "Anna, Bruno", ["Anna", "Bruno"] -> {everyone, names}
 export function whoList(who) {
   const parts = (Array.isArray(who) ? who : String(who ?? "").split(/\s*(?:,|&|\band\b)\s*/i)).map(one).filter(Boolean);
   if (parts.some((p) => /^(?:every(?:one|body)|all|the party|each)$/i.test(p))) return { everyone: true, names: [] };

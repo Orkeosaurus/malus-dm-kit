@@ -126,7 +126,7 @@ Looking at a map with `/map` is never an action: your character hasn't done anyt
   skill the DM asked *you* for, that is their own doing, not the answer to your test.
 - **Rolls for the world.** Sometimes the DM gives one of you the world's dice (the road's weather, an
   encounter): a gold "Roll" button for a 1d10 or similar. Just click it.
-- **Hidden rolls.** Some rolls are made out of sight: an NPC's, and now and then your character's own
+- **Rolls out of sight.** Some rolls are made where you cannot see them: an NPC's, and now and then your character's own
   Perception or Intuition, when the only thing at stake is noticing something hidden (the ambush in the
   trees, the lie in a calm voice), never when failing would cost you anything. It uses your character's
   real numbers and spends no Fortune; you hear only what your character notices, sometimes in a whisper,

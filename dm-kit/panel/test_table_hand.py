@@ -222,6 +222,19 @@ class Reading(Case):
         self.assertIn("ended by asking: Miri, what do you do?", p)
         self.assertIn("quiet for 5 minutes", p)
 
+    def test_an_opposed_tests_hidden_side_is_the_dms_alone(self):
+        # tests by code #90 Build 2: "hidden" on the line keeps the NPC's numbers and the outcome from the table
+        mine = "Miri rolled Stealth: 22 against 45, +2 SL, Success."
+        hidden = (mine + "\n[Opposed Test, Core p. 153: code rolled the watchman's Perception 38: rolled 51, -1 SL, Failure "
+                  "(hidden: the Claude login's alone; never read its numbers out). Miri wins by 3 SL.]")
+        self.assertEqual(TH.line_of({"role": "roll", "text": hidden}), "Roll: " + mine)
+        shown = mine + "\n[Opposed Test, Core p. 153: code rolled Orc Boss's Cool 41: rolled 27, +1 SL, Success (in the open).]"
+        self.assertIn("Orc Boss", TH.line_of({"role": "roll", "text": shown}))
+        eng = open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "voice", "foundry-module", "malus-narrator",
+                                 "tests-engine.js"), encoding="utf-8").read()
+        self.assertIn(f'export const OPPOSED_BY_CODE = "{TH.OPPOSED_BY_CODE.lstrip()}";', eng, "the same words as the engine writes")
+        self.assertIn(f'export const HIDDEN_SIDE = "{TH.HIDDEN_SIDE}";', eng)
+
     def test_a_fight_line_is_the_dms_alone(self):
         # fights by code (malus-narrator/fight.js) tells the DM an NPC's Wounds: GM logins see it, players don't
         fight = {"role": "roll", "text": "[Fight, from the DM Helper. Worked out and applied by code: do not apply "

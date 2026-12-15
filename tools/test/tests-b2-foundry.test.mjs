@@ -272,3 +272,44 @@ test("an NPC's rule window: rolled as it stands in the table's window; a sheet's
   game.user = game.users.get("uS");
   assert.equal(T.onRuleWindow(app(orc, "Endurance Test - Black Lotus")), false, "a player's window never");
 });
+
+test("the table's window puts a new line's Extended Test on the sheets it names, once a line; an old line makes nothing", async () => {
+  const { T, miri, lam } = await world();
+  const x = { name: "the strongroom lock", test: "Pick Lock", target: 5, difficulty: "hard" };
+  const at = Date.now() / 1000;
+  assert.deepEqual(await T.extendedFromLine({ at, line: "> Test for Miri: Pick Lock, extended 5, the strongroom lock", put: [{ actor: miri, x }] }), ["Miri Starling"]);
+  assert.equal(T.extendedOn(miri).length, 1);
+  assert.equal(T.extendedFind(miri, "strongroom lock").system.SL.target, 5);
+  assert.deepEqual(await T.extendedFromLine({ at, line: "> Test for Miri: Pick Lock, extended 5, the strongroom lock", put: [{ actor: miri, x }] }), [],
+    "the same line again (the history read twice) makes nothing");
+  assert.deepEqual(await T.extendedFromLine({ at: at + 1, line: "> Test for Miri: Pick Lock, extended 5, the strongroom lock", put: [{ actor: miri, x }] }), [],
+    "a second line of the same name carries the one on the sheet on");
+  assert.equal(T.extendedOn(miri).length, 1);
+  assert.deepEqual(await T.extendedFromLine({ at: at - 3600, line: "> Test for Lambert: Research, extended 3", put: [{ actor: lam, x: { test: "Research", target: 3 } }] }), [],
+    "a line an hour old (a reload replaying the history) makes nothing");
+  const w = await world({ me: "uS" });
+  assert.deepEqual(await w.T.extendedFromLine({ at, line: "l2", put: [{ actor: w.miri, x }] }), [], "a player's window makes nothing: the table's does");
+});
+
+test("Opposed: the tie-break for a skill the NPC lacks is the characteristic it rolled, not the target with the difficulty", async () => {
+  const { T, miri } = await world();
+  game.wfrp4e = { config: { difficultyModifiers: { challenging: 0, hard: -20, average: 20 } } };
+  // the Orc Boss has no Intimidate: the system rolls its characteristic, target 41 in the mock; the line set Average (+20)
+  await T.opposed({ ...rolled(miri, { roll: 30, target: 44, sl: 1 }), context: { title: "Cool Test" } },
+    offer({ at: 31, against: { who: "Orc Boss", test: "Intimidate" }, them: { difficulty: "average", modifier: 0 } }), { text: "x", fields: { skill: "Cool" } });
+  assert.match(SENT.at(-1).text, /Equal SL \(\+1\): Miri wins on the higher Cool \(44 against 21\)/);
+});
+
+test("Opposed Strength between two PCs: a second PC on the line meets the owed side with Size too", async () => {
+  const { T, lam, miri } = await world();
+  miri.system.details.size.value = "sml";
+  const o = { line: "> Test for Lambert: Strength, against Miri's Strength", at: 41, difficulty: "challenging", against: { who: "Miri", test: "Strength" } };
+  const str = (a, r) => ({ ...rolled(a, r), context: { title: "Strength Test" } });
+  await T.opposed(str(lam, { roll: 30, sl: 0 }), o, { text: "Lambert rolled Strength.", fields: { skill: "Strength" } });
+  const e = T.owed({ actor: miri })[0];
+  HOOKS.socket({ tests: { kind: "rolled", id: e.id, result: { roll: 10, target: 44, sl: 3, ok: true, outcome: "Success" } } });
+  await tick();
+  assert.match(SENT.at(-1).text, /Size \(Core p\. 341\): Lambert is 1 Size step larger/);
+  await T.opposed(str(lam, { roll: 20, sl: 1 }), o, { text: "Lambert rolled Strength again.", fields: { skill: "Strength" }, reroll: true });
+  assert.match(SENT.at(-1).text, /Size \(Core p\. 341\): Lambert is 1 Size step larger/, "the reroll meets Miri's roll with the Size rule");
+});

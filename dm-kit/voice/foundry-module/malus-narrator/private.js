@@ -9,6 +9,7 @@
 // empty placeholder in its place, so the indexes the panel replays by stay the same.
 // The GM client filters what it relays to players on their own computers (panel.js initRelay), and every panel
 // filters what it reads from the bridge itself. Test: tools/test/private.test.mjs.
+import { OPPOSED_BY_CODE, HIDDEN_SIDE } from "./tests-engine.js";   // the words of an Opposed Test's hidden other side (#90 Build 2)
 export const SECRET_NOTE = /^The DM sent .+ a private note\.$/;
 // fights by code (fight.js) tells the DM what an attack did, an NPC's Wounds included: for GM logins only
 export const FIGHT_LINE = /^\[Fight, from the DM Helper\./;
@@ -19,15 +20,14 @@ const placeholder = (e) => ({ role: "hidden", text: "", t: e?.t });
 export const SHEETS = "\n[Turn sheets, from the DM Helper.";
 // An Opposed Test whose other side code rolled hidden (tests.js, #90 Build 2, "hidden" on the line): the NPC's numbers
 // and the outcome are the DM's alone, cut for every login like the sheets; the player's own roll line stays.
-export const HIDDEN_OPPOSED = "\n[Opposed Test, Core p. 153: code rolled ";
-const HIDDEN_MARK = "(hidden: the Claude login's alone";
+const HIDDEN_OPPOSED = `\n${OPPOSED_BY_CODE}`;
 const noSheets = (e) => {
   if (e?.role !== "roll") return e;
   let t = String(e?.text ?? "");
   const i = t.indexOf(SHEETS);
   if (i >= 0) t = t.slice(0, i).trimEnd();
   const j = t.indexOf(HIDDEN_OPPOSED);
-  if (j >= 0 && t.indexOf(HIDDEN_MARK, j) > j) t = t.slice(0, j).trimEnd();
+  if (j >= 0 && t.indexOf(HIDDEN_SIDE, j) > j) t = t.slice(0, j).trimEnd();
   return t === String(e?.text ?? "") ? e : { ...e, text: t };
 };
 

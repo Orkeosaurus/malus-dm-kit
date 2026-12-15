@@ -304,9 +304,22 @@ def public_entries(history):
     return out
 
 
+# An Opposed Test whose other side code rolled hidden (malus-narrator/tests-engine.js OPPOSED_BY_CODE, HIDDEN_SIDE, #90
+# Build 2): its numbers and the outcome are the DM's alone, cut as private.js cuts them from every login's panel.
+OPPOSED_BY_CODE = "\n[Opposed Test, Core p. 153: code rolled "
+HIDDEN_SIDE = "(hidden: the Claude login's alone"
+
+
+def roll_public(text):
+    """A roll entry as the table reads it: a hidden other side of an Opposed Test cut off."""
+    t = str(text or "")
+    i = t.find(OPPOSED_BY_CODE)
+    return t[:i].rstrip() if i >= 0 and t.find(HIDDEN_SIDE, i) > i else t
+
+
 def line_of(e, cut=300):
     who = {"player": "Player", "roll": "Roll", "dm": "DM"}[e["role"]]
-    text = render_public(e["text"]) if e["role"] == "dm" else str(e["text"])
+    text = render_public(e["text"]) if e["role"] == "dm" else roll_public(e["text"]) if e["role"] == "roll" else str(e["text"])
     text = re.sub(r"\s+", " ", text).strip()
     return f"{who}: {text if len(text) <= cut else text[:cut] + '...'}"
 

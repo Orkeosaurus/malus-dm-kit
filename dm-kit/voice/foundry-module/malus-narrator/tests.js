@@ -27,8 +27,8 @@
 //                           (unseen-rolls.json), with the PC's real numbers, to the hidden Claude login alone.
 //   NPC rule windows        a test window a rule's script opens for an NPC in the table GM's window (its title names an
 //                           effect on it) is rolled as it stands, in the open; one a person opens from a sheet is left.
-// Rule Zero: no PC's test is ever rolled or failed by code. Dice are open unless the DM says hidden. An unseen roll is a
-// GM's secret roll the book allows (Core pp. 140, 145), only for noticing, and decides only what the DM tells.
+// Rule Zero: no PC's test is ever rolled or failed by code. Dice are open unless the DM says hidden. An unseen roll is the
+// GM's roll out of the player's sight the book allows (Core pp. 140, 145), only for noticing, and decides only what the DM tells.
 // Campaign-neutral: no scene, actor or plot name here. Pure parts: tests-engine.js (tools/test/tests-engine.test.mjs);
 // this file on a mock: tools/test/tests-foundry.test.mjs. PC step: dm-kit/build-test/tests-by-code/.
 import { inGame, playersOf, gmPC, isPC, isTutorialCopy, claimUserOf, isPlayCopy } from "./party.js";
@@ -74,6 +74,7 @@ export const playerAway = (actor) => isPlayers(actor) && !windowOf(actor);
 const tableUser = () => G().users.find((u) => u.active && u.isGM && u.name !== "Claude") ?? G().users.find((u) => u.active && u.name === "Claude") ?? null;
 const isTable = () => tableUser()?.id === G().user.id;
 const spaceOf = (actor) => (isSandboxActor(actor) ? "sandbox" : "campaign");
+const firstOf = (name) => String(name ?? "").split(/\s+/)[0];   // "Miri Starling (Tutorial)" -> "Miri"
 const nameOf = (a) => a?.token?.name ?? a?.name ?? "someone";
 const actorOf = (e) => { try { return (e.actorUuid ? globalThis.fromUuidSync?.(e.actorUuid) : null) ?? G().actors.get(e.actorId) ?? null; } catch { return G().actors.get(e.actorId) ?? null; } };
 
@@ -450,6 +451,13 @@ function sideKept(key) {
 const aSide = (m) => ({ name: m.name, test: m.test, sl: m.result.sl, ok: m.result.ok, roll: m.result.roll, target: m.result.target,
   value: m.value, critical: m.result.critical, size: m.size });
 const strength = (name) => E.charKey(name) === "s";
+// the Skill or Characteristic a roll was tested on, from its target (a skill the NPC lacks: the system rolled its
+// characteristic): the target less the difficulty and the modifier the line set (Core p. 153's tie-break)
+function baseOf(target, { difficulty, modifier } = {}) {
+  const d = Number(G()?.wfrp4e?.config?.difficultyModifiers?.[difficulty]) || 0;
+  const v = Number(target) - d - (Number(modifier) || 0);
+  return Number.isFinite(v) ? v : target;
+}
 async function takeOpposed(m) {
   try { if (m.by && m.by !== G().user.id) G().socket.emit(CHANNEL, { tests: { kind: "opposedTaken", id: m.id, to: m.by } }); } catch {}
   const fields = { ...(m.fields ?? {}), src: "opposed" };
@@ -470,16 +478,16 @@ async function takeOpposed(m) {
         if (who.error) return fail(who.error);
         if (isPlayers(who.actor)) return pcAgainstPc(m, a, who);
         actor = who.actor; name = who.name;
-        const r = await rollNPC(actor, { skill: ag.test, ...them, hidden: m.offer.hidden, why: `against ${String(m.name).split(/\s+/)[0]}'s ${m.test}` });
+        const r = await rollNPC(actor, { skill: ag.test, ...them, hidden: m.offer.hidden, why: `against ${firstOf(m.name)}'s ${m.test}` });
         if (r.state !== "rolled") return fail(r.why);
-        b = { name, test: E.testName(E.cleanSpec({ skill: ag.test })), ...r.result, value: testedValue(actor, ag.test) ?? r.result.target };
+        b = { name, test: E.testName(E.cleanSpec({ skill: ag.test })), ...r.result, value: testedValue(actor, ag.test) ?? baseOf(r.result.target, them) };
       }
       const size = actor && strength(m.test) && strength(ag.test) ? { a: m.size, b: sizeOf(actor) } : null;
       kept = { at: Date.now(), b, hidden: !!m.offer.hidden, byCode: true, size };
       otherSides.set(key, kept);
     }
     const out = E.opposedOutcome(a, kept.b, kept.size ? { size: kept.size } : {});
-    const again = m.reroll ? ` (A Fortune reroll of ${String(m.name).split(/\s+/)[0]}'s side: the other side's roll stands.)` : "";
+    const again = m.reroll ? ` (A Fortune reroll of ${firstOf(m.name)}'s side: the other side's roll stands.)` : "";
     say(`opposed ${m.name}: ${m.test} ${a.sl} against ${kept.b.name} ${kept.b.sl}`);
     return sendRoll(`${m.text}\n${E.opposedText({ a, b: kept.b, out, byCode: kept.byCode, hidden: kept.hidden, size: kept.size })}${again}`, fields, m.by, m.space);
   } catch (e) {
@@ -491,16 +499,17 @@ async function takeOpposed(m) {
 // line: a second named PC joins the standing entry), and the rule's handler gives the outcome when they roll it.
 async function pcAgainstPc(m, a, who) {
   const key = keyOf(m.offer), ag = m.offer.against ?? {}, fields = { ...(m.fields ?? {}), src: "opposed" };
-  const B = String(who.name).split(/\s+/)[0], A = String(m.name).split(/\s+/)[0];
+  const B = firstOf(who.name), A = firstOf(m.name);
   const done = sideKept(`${key}|pc`);
   if (done) {
-    const out = E.opposedOutcome(a, done.b, done.size ? { size: done.size } : {});
-    return sendRoll(`${m.text}\n${E.opposedText({ a, b: done.b, out })}`, fields, m.by, m.space);
+    const size = strength(a.test) && strength(done.b.test) ? { a: a.size, b: done.b.size } : null;
+    const out = E.opposedOutcome(a, done.b, size ? { size } : {});
+    return sendRoll(`${m.text}\n${E.opposedText({ a, b: done.b, out, size })}`, fields, m.by, m.space);
   }
   const standing = owed({ actor: who.actor, asker: "opposed" }).find((e) => e.data?.key === key);
   if (standing) {
     const sides = [...(standing.data.sides ?? []).filter((s) => s.name !== m.name), a];
-    await save(list().map((e) => (e.id === standing.id ? { ...e, why: `Opposed Test: against ${sides.map((s) => `${String(s.name).split(/\s+/)[0]}'s`).join(" and ")} ${m.test}`, data: { ...e.data, sides } } : e)));
+    await save(list().map((e) => (e.id === standing.id ? { ...e, why: `Opposed Test: against ${sides.map((s) => `${firstOf(s.name)}'s`).join(" and ")} ${m.test}`, data: { ...e.data, sides } } : e)));
   } else {
     const r = await giveTest(who.actor, { skill: ag.test, difficulty: m.offer.them?.difficulty ?? m.offer.difficulty ?? "challenging",
       modifier: m.offer.them?.modifier ?? 0, why: `Opposed Test: against ${A}'s ${m.test}`, asker: "opposed", data: { key, sides: [a] } });
@@ -518,7 +527,7 @@ async function onOpposedRolled({ entry, actor, result }) {
     const size = strength(a.test) && strength(b.test) ? { a: a.size, b: b.size } : null;
     return E.opposedText({ a, b, out: E.opposedOutcome(a, b, size ? { size } : {}), size });
   });
-  if (entry.data?.key) otherSides.set(`${entry.data.key}|pc`, { at: Date.now(), b, size: null });
+  if (entry.data?.key) otherSides.set(`${entry.data.key}|pc`, { at: Date.now(), b });
   return lines.join(" ") || "Nobody's side waited on it: tell what it shows.";
 }
 
@@ -535,6 +544,38 @@ export const extendedFind = (actor, name) => extendedOn(actor).find((i) => E.sam
 export function extendedLabel(item) {
   const f = item.flags[MOD][XFLAG], name = E.sameExtended(f.name, f.test) ? "" : `: ${f.name}`;
   return `${f.test}${name}, ${Number(item.system?.SL?.current) || 0} of ${Number(item.system?.SL?.target) || 1}`;
+}
+// The table GM's window, as the DM's reply comes in (panel.js trackPending): a line "extended N, <name>" puts the system's
+// item on each PC it names at once, so the test waits on the sheet (a gold button there) whatever the next reply says.
+// Once a line: its key is kept in this browser, and a line older than 10 minutes (a reload replaying the history) makes
+// nothing. A PC who already has one of that name carries it on. put: [{actor, x}], each PC the line names with its
+// extendedItem spec. -> the names it was put on
+const MADE_KEY = "malus-narrator.extendedMade";
+const madeHere = new Set();
+function madeBefore(key) {
+  if (madeHere.has(key)) return true;
+  madeHere.add(key);
+  try {
+    const all = JSON.parse(globalThis.localStorage?.getItem(MADE_KEY) ?? "[]");
+    if (all.includes(key)) return true;
+    globalThis.localStorage?.setItem(MADE_KEY, JSON.stringify([...all, key].slice(-100)));
+  } catch {}
+  return false;
+}
+export async function extendedFromLine({ at = null, line = "", put: each = [] } = {}) {
+  if (!isTable() || !each.length) return [];
+  const sec = Number(at) > 1e12 ? Number(at) / 1000 : Number(at);
+  if (Number.isFinite(sec) && sec > 0 && Date.now() / 1000 - sec > 600) return [];
+  if (madeBefore(`${at}|${String(line).replace(/\s+/g, " ").trim()}`)) return [];
+  const put = [];
+  for (const { actor, x } of each) {
+    if (!actor || !x?.test || !x?.target || extendedFind(actor, x.name || x.test)) continue;
+    try { const [item] = await actor.createEmbeddedDocuments("Item", [E.extendedItem(x)]); if (item) put.push(actor.name); }
+    catch (e) { console.warn("Malus tests | extended", e); }
+    extendedOn(actor);
+  }
+  if (put.length) say(`extended ${each[0].x.name || each[0].x.test}: on ${put.join(", ")}`);
+  return put;
 }
 // The player's window (the button): the named Extended Test on this sheet, made from the line when it is not there yet
 // (a second line of the same name carries it on), then rolled by the system with no dialog at the line's settings.
@@ -583,7 +624,7 @@ export async function extendedResult(test, { ms = 1500 } = {}) {
 export async function extendedLine({ op, actor, name }) {
   if (op !== "drop") return `failed: "${op}" is not an extended op (drop)`;
   if (!actor) return "failed: the line names no PC";
-  const all = extendedOn(actor), who = String(actor.name).split(/\s+/)[0];
+  const all = extendedOn(actor), who = firstOf(actor.name);
   const hit = name ? all.filter((i) => E.sameExtended(i.flags[MOD][XFLAG].name, name) || E.sameExtended(i.name, name)) : all;
   if (!hit.length) return `ok: ${who} has no such Extended Test${all.length ? ` (on the sheet: ${all.map((i) => i.flags[MOD][XFLAG].name).join(", ")})` : ""}`;
   if (!name && hit.length > 1) return `failed: ${who} has ${hit.length} (${hit.map((i) => i.flags[MOD][XFLAG].name).join(", ")}): name one`;
@@ -722,7 +763,7 @@ export function initTests() {
   G().socket.on(CHANNEL, onSocket);
   globalThis.MalusTests = Object.assign(T, { ask, giveTest, rollNPC, onResult, owed, owedFor, owedLine, dropOwed, openOwed, windowOf, playerAway,
     isEngineTest, dmRoll, line, label: E.label, statusLine: (space) => owedLine(space), handlers: () => [...handlers.keys()],
-    isUnseen, opposed, extendedOn, extendedFind, extendedLabel, extendedRoll, isExtended, extendedResult, extendedLine, extendedText: E.extendedText,
+    isUnseen, opposed, extendedOn, extendedFind, extendedLabel, extendedRoll, extendedFromLine, isExtended, extendedResult, extendedLine, extendedText: E.extendedText,
     notice, testedValue,
     table: () => tableUser()?.name ?? null });
   console.log("Malus tests | ready");

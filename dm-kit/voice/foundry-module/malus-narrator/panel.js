@@ -17,7 +17,7 @@ import { sightOf, attachView } from "./view.js";
 import { attackTarget, fightPart, preparePCAttack, clearStaleOppose, engineTakes, fightOffers, afterSetup, isStraying, ownsCard, shotBlockedFor, shotRefusal } from "./fight.js";
 import { settledTest } from "./late-spend.js";   // a reroll of a defence whose hit had landed is no roll for the DM (#105 B2)
 import { isRoundEndTest } from "./round-end.js";
-import { isEngineTest, owedFor, openOwed, isUnseen, opposed, extendedOn, extendedLabel, extendedRoll, isExtended, extendedResult } from "./tests.js";   // the test engine (#90): owed tests
+import { isEngineTest, owedFor, openOwed, isUnseen, opposed, extendedOn, extendedLabel, extendedRoll, extendedFromLine, isExtended, extendedResult, windowOf } from "./tests.js";   // the test engine (#90): owed tests
 import { label as owedLabel, lineEnds, sameExtended, extendedText } from "./tests-engine.js";   // Build 2: against, extended N
 // Who is typing a line for the table, so the DM answers lines that come together in one turn (typing.js, #57)
 import { startTyping, waitingLine } from "./typing.js";
@@ -593,8 +593,7 @@ async function rollPreset(t) {
   if (!actor) return ui.notifications.warn(NO_PC);
   const r = resolve(actor, t.name);
   if (t.extended) {   // #90 Build 2: the line's Extended Test, made on the sheet once and carried on by its name
-    const test = r.kind === "characteristic" ? (game.i18n.localize(game.wfrp4e?.config?.characteristics?.[r.key] ?? "") || t.name) : r.name ?? t.name;
-    const got = await extendedRoll(actor, { name: t.xname ?? t.name, test, target: t.extended, difficulty: t.difficulty, modifier: t.modifier, slBonus: t.slBonus });
+    const got = await extendedRoll(actor, extendedSpec(actor, t));
     if (got !== "rolled" && got !== "closed") ui.notifications.warn(`Extended Test: ${got}`);
     return;
   }
@@ -610,6 +609,22 @@ async function rollPreset(t) {
     else test = await actor.setupSkill(r.name, context);
     await test?.roll();   // the wfrp4e:rollTest hook sends the result to the DM
   } catch (err) { if (err) console.warn("Malus DM | preset roll failed", err); }
+}
+
+// #90 Build 2: a line's Extended Test as the system's item for this PC (tests-engine.js extendedItem): the test by the
+// sheet's own name, a characteristic by its label
+function extendedSpec(actor, t) {
+  const r = resolve(actor, t.name);
+  const test = r.kind === "characteristic" ? (game.i18n.localize(game.wfrp4e?.config?.characteristics?.[r.key] ?? "") || t.name) : r.name ?? t.name;
+  return { name: t.xname ?? t.name, test, target: t.extended, difficulty: t.difficulty, modifier: t.modifier, slBonus: t.slBonus };
+}
+// the table GM's window puts a new reply's Extended Tests on the sheets it names at once (tests.js extendedFromLine):
+// "everyone" is each PC whose player is in the game
+function putExtended(x, e) {
+  const pcs = game.actors.filter((a) => a.type === "character" && a.hasPlayerOwner && isTutorialCopy(a) === tutorial()
+    && offerFor(x, a.name) && (!x.everyone || !!windowOf(a)));
+  extendedFromLine({ at: e.t ?? null, line: x.line, put: pcs.map((actor) => ({ actor, x: extendedSpec(actor, x) })) })
+    .catch((err) => console.warn("Malus DM | Extended Test", err));
 }
 
 // World rolls the DM hands to a player (CLAUDE.md "World rolls go to a player"):
@@ -707,6 +722,7 @@ function trackPending(e) {
     // an Engaged PC's bow or crossbow "Attack on" gets no button (Core p. 161, #85): the DM was told why (fight.js)
     const t = parseTests(e.text).filter((x) => !shotShut(x)), w = parseWorldRolls(e.text);
     for (const x of t) x.at = e.t ?? null;   // which reply: the same words later are a new Opposed Test (#90 Build 2)
+    for (const x of t) if (x.extended) putExtended(x, e);
     pending = e.follows ? [...pending, ...t] : t;
     worldRolls = e.follows ? [...worldRolls, ...w] : w;
   }
@@ -1136,9 +1152,11 @@ function initChatBridge() {
 const lastAgainst = new Map();
 function againAgainst(test) {
   const x = lastAgainst.get(test?.actor?.id);
+  if (!x || Date.now() - x.at > 30 * 60000) return null;
+  if (!norm(skillOf(test)).includes(norm(resolve(test.actor, x.offer.name).name ?? x.offer.name))) return null;
   const reroll = !!(test?.context?.fortuneUsedReroll || test?.context?.fortuneUsedAddSL || test?.context?.reroll);
-  if (!x || !reroll || Date.now() - x.at > 30 * 60000) return null;
-  return norm(skillOf(test)).includes(norm(resolve(test.actor, x.offer.name).name ?? x.offer.name)) ? x.offer : null;
+  if (!reroll) lastAgainst.delete(test.actor.id);   // a fresh roll of that skill: the Opposed Test is behind it
+  return reroll ? x.offer : null;
 }
 
 export function initPanel() {
@@ -1194,7 +1212,8 @@ export function initPanel() {
       // #90 Build 2: a line "against <someone>'s <test>": the table GM's window rolls the other side and sends both; a
       // Fortune reroll of this side meets the same roll of the other
       const o = offerOf(pending, text);
-      const opp = o?.against ? o : againAgainst(test);
+      const again = o?.against ? null : againAgainst(test);   // a Fortune reroll meets the same other side
+      const opp = o?.against ? o : again;
       if (opp) {
         if (o?.against) lastAgainst.set(test.actor.id, { offer: o, at: Date.now() });
         opposed(test, opp, { text, fields, reroll: !o || !!fields.reroll })

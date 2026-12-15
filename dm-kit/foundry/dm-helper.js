@@ -50,7 +50,7 @@
 //   who-has {skill | skills, tutorial?, actors?}          which PCs can roll it, at what, and who is here
 //   roll    {who, test | target, difficulty?, mod?, why?, hidden?}   an NPC's roll that is not an attack, by Foundry's dice (the
 //                                                         test engine, issue #90): in the open, or hidden to the Claude login alone
-//   notice  {who, test, why?, difficulty?, mod?}          the unseen roll (#90 Build 2): a PC's Perception, Intuition or a
+//   notice  {who, test, cost: false, why?, difficulty?, mod?}   the unseen roll (#90 Build 2): a PC's Perception, Intuition or a
 //                                                         listed talent's test, real numbers, to the hidden Claude login alone;
 //                                                         who: a PC, several, or "everyone"; the list is dm-helper/unseen-rolls.json
 //   due     {tutorial?, actors?}                          what is pending on each PC and hireling
@@ -2482,7 +2482,7 @@ switch (act) {
   default:
     return "actions: place {name, size, extra?, more?, reroll?, kind?} | hire {place, who} | places | forget {name | all} | " +
       "travel {region?, days?, hours?, pressure?} or {stages, days?, mounted?} or {stage, of, roll?} or {stage, encounter} | downtime {op: event|income} | spark {kind: tavern|job|contract|npc} | config {set? | reset?} | " +
-      "status {scene?} | watch {op: add|list|remove|clear, ...} | name-door {door, name, scene?} | pass {days?, hours?, minutes?} | " +
+      "status {scene?} | roll {who, test | target, difficulty?, mod?, why?, hidden?} | notice {who, test, cost: false, why?, difficulty?, mod?} | watch {op: add|list|remove|clear, ...} | name-door {door, name, scene?} | pass {days?, hours?, minutes?} | " +
       "offstage {op: add|list|advance|setback|pause|resume|found|edit|remove|clear, ...} | adventure {op: list|start|part|scene|finish, slug?} | wages {op: employ|list|request|paid|danger|late|raise|dismiss|left|clear, ...} | " +
       "accounts {op: add|list|due|close|reopen|edit|give|remove|clear, ...} | people {op: list|forget|clear, name?} | who-has {skill} | due | sheet-check | mutations | fallen {op: list|undo, who?} | ambitions | pages {op: setup|write} | geo {op: add|list|remove|clear} | " +
       "soundscape {op: status|play|resume|stop|set|keep|clear|moods|mood, ...} | table {name, roll?, mod?, from?, all?} or {find}";

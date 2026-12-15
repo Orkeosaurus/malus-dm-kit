@@ -452,32 +452,27 @@ def _ping(rest):
     return {"form": "ping", "args": {"target": name, "pull": pull}}
 
 
-def _owed(rest):
-    """The test engine (issue #90): "owed drop <PC>[, <test>]" takes an owed test that no longer applies off the list
-    (the troll is dead, the scene is over). Dropping is the only op: an owed test is never rolled or failed by a line."""
-    m = re.match(r"^drop\b:?\s*(.*)$", rest.strip(), re.I)
-    if not m:
-        return _err('write it as "owed drop <PC>" (", <test>" at the end drops only that test)')
-    who, sep, tail = m.group(1).partition(",")
-    name = clean_name(who)
-    test = clean_name(tail) if sep else ""
-    if not name or "," in test:
-        return _err('write it as "owed drop <PC>" (", <test>" at the end drops only that test)')
-    return {"form": "owed", "args": {"op": "drop", "actor": name, "test": test or None}}
+def _drop(form, what, field):
+    """"<form> drop <PC>[, <what>]": a thing that no longer applies taken off, the only op (nothing is rolled or failed
+    by a line). The test engine's owed tests (issue #90: the troll is dead, the scene is over) and its Extended Tests
+    (#90 Build 2: the door was smashed, the deadline passed)."""
+    usage = f'write it as "{form} drop <PC>" (", <{what}>" at the end drops only that one)'
+
+    def parse(rest):
+        m = re.match(r"^drop\b:?\s*(.*)$", rest.strip(), re.I)
+        if not m:
+            return _err(usage)
+        who, sep, tail = m.group(1).partition(",")
+        name = clean_name(who)
+        thing = clean_name(tail) if sep else ""
+        if not name or "," in thing:
+            return _err(usage)
+        return {"form": form, "args": {"op": "drop", "actor": name, field: thing or None}}
+    return parse
 
 
-def _extended(rest):
-    """Extended Tests (issue #90 Build 2): "extended drop <PC>[, <name>]" takes an Extended Test the story ended off the
-    PC's sheet (the door was smashed, the deadline passed). Dropping is the only op: progress is only ever rolled."""
-    m = re.match(r"^drop\b:?\s*(.*)$", rest.strip(), re.I)
-    if not m:
-        return _err('write it as "extended drop <PC>" (", <name>" at the end drops only that one)')
-    who, sep, tail = m.group(1).partition(",")
-    name = clean_name(who)
-    what = clean_name(tail) if sep else ""
-    if not name or "," in what:
-        return _err('write it as "extended drop <PC>" (", <name>" at the end drops only that one)')
-    return {"form": "extended", "args": {"op": "drop", "actor": name, "name": what or None}}
+_owed = _drop("owed", "test", "test")
+_extended = _drop("extended", "name", "name")
 
 
 FEAR_FORM = ('write it as "fear <N>, <what causes it>[, on <who> and <who>][, <difficulty>][, +/-N <why>]" (terror the same), '

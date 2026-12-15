@@ -302,7 +302,22 @@ GROUP_WORDS = re.compile(r"\b(?:every(?:one|body)|all of you|each of you|you all
 RESULT = re.compile(r"^\s*(\S+) rolled (.+?): (\d+) against (\d+), ([+-]?\d+) SL\b")
 # An Opposed or an Extended Test on a test line (tests-engine.js lineEnds, #90 Build 2): code rolls the other side or keeps
 # the running total, and the roll goes to the DM with it, never to the desk.
-DM_ENDS = re.compile(r"^(?:against\s+\S.*|extended\s+\d{1,2}(?:\s*SL)?)$", re.I)
+# The same grammar as lineEnds: "against N" (1 to 200), "against <who>'s <test>" (or "<who>s' <test>"), "extended N" (1 to 30).
+AGAINST_N = re.compile(r"^against\s+(\d{1,3})\s*%?$", re.I)
+AGAINST_WHO = re.compile(r"^against\s+.+?(?:'s|s')\s+\S", re.I)
+EXTENDED_N = re.compile(r"^extended\s+(\d{1,2})(?:\s*SL)?$", re.I)
+
+
+def dm_end(part):
+    """Is this part of a test line one of the DM's endings (an Opposed or an Extended Test)?"""
+    p = str(part or "").strip()
+    m = AGAINST_N.match(p)
+    if m:
+        return 1 <= int(m.group(1)) <= 200
+    if AGAINST_WHO.match(p):
+        return True
+    m = EXTENDED_N.match(p)
+    return bool(m) and 1 <= int(m.group(1)) <= 30
 
 
 def first_name(s):
@@ -358,7 +373,8 @@ def guess_who(para, pcs):
 
 def test_lines(raw, pcs=()):
     """The DM's test lines in a reply, in order: [{line, who, skill, names, everyone}]. "Attack on <token>" lines are
-    the fight engine's, never the desk's, and are left out, and so are Opposed and Extended Tests (the DM's). An unnamed line goes to the one PC its paragraph names."""
+    the fight engine's, never the desk's, and are left out, and so are Opposed and Extended Tests (the DM's). An unnamed
+    line goes to the one PC its paragraph names."""
     text = str(raw or "")
     lines = text.splitlines()
     out = []
@@ -366,11 +382,11 @@ def test_lines(raw, pcs=()):
         m = TEST_LINE.match(line)
         if not m:
             continue
-        skill = re.split(r"\s*[,;]\s*(?![^()]*\))", m.group(2).replace("*", "").strip())[0].strip()
+        parts = re.split(r"\s*[,;]\s*(?![^()]*\))", m.group(2).replace("*", "").replace("\u2019", "'").strip())
+        skill = parts[0].strip()
         if re.search(r"\battack\b|\s+on\s+\S", skill, re.I):
             continue                     # "Attack on Bandit 2", "Sword on Bandit 2": fights by code
-        parts = re.split(r"\s*[,;]\s*(?![^()]*\))", m.group(2).replace("*", "").replace("\u2019", "'").strip())
-        if any(DM_ENDS.match(p.strip()) for p in parts[1:]):
+        if any(dm_end(p) for p in parts[1:]):
             continue                     # "Cool, against the Orc's Intimidate", "Pick Lock, extended 5": the DM's
         everyone, names = names_in(m.group(1))
         if not everyone and not names:

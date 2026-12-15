@@ -291,8 +291,14 @@ try {
   // ---------- 5. an Extended Test ----------
   await dryClear();
   t0 = Date.now() - 500;
-  fed = await feed(`> Test for ${PCNAME}: Cool, Challenging, extended 5, ${XNAME}`);
+  const xline = `> Test for ${PCNAME}: Cool, Challenging, extended 5, ${XNAME}`;
+  fed = await feed(xline);
   check(fed.buttons.some((b) => /extended 5 SL/.test(b) && b.includes(XNAME)), `5. the line's button: ${j(fed.buttons)}`, fed.buttons);
+  // the table's window puts it on the sheet as the reply comes in (panel.js putExtended): fed to this login's panel too
+  await ev(`(globalThis.MalusOffers.feed({ role: "dm", text: ${JSON.stringify(xline)}, t: ${Date.now() / 1000} }), true)`);
+  const onSheet = await waitFor(() => inPage(({ id, n }) => !!MalusTests.extendedFind(game.actors.get(id), n), { id: C.id, n: XNAME }), 8000);
+  if (tw.user === "Claude") check(!!onSheet, "5. the table's window put the line's Extended Test on the sheet as the reply came in", onSheet);
+  else info(`5. the table's window is ${tw.user}'s, not this login's: the line was not fed there, so the player's first roll makes the item (${onSheet ? "it is there" : "not there yet"})`);
   const T = targets.cool;
   const maxSL = Math.min(Math.floor(T / 10), 5);
   const plan = [];

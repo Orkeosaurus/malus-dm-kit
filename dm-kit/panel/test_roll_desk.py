@@ -150,6 +150,10 @@ class TestLines(unittest.TestCase):
                "> Test for Gundrik: Cool, hidden")
         got = RD.test_lines(raw, self.PCS)
         self.assertEqual([(t["skill"], t["names"]) for t in got], [("Perception", ["miri"]), ("Cool", ["gundrik"])])
+        # what the engine does not read as an ending stays the desk's, as the player's button rolls it as a plain test
+        got = RD.test_lines("> Test for Miri: Cool, against the odds\n> Test for Lambert: Research, extended 40\n"
+                            "> Test for Gundrik: Strength, against 250", self.PCS)
+        self.assertEqual([t["skill"] for t in got], ["Cool", "Research", "Strength"])
 
     def test_briefs_pair_by_their_test_line_else_in_order(self):
         tests = RD.test_lines("> Test for Miri: Climb\n> Test for Lambert: Perception", self.PCS)
