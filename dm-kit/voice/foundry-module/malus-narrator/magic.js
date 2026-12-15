@@ -18,7 +18,7 @@ import * as E from "./magic-engine.js";
 import { tokenNamed, openTable, locationName } from "./fight.js";
 import { setTimeout, clearTimeout } from "./clock.js";   // timers that keep time in a covered window (#52)
 
-export const BUILD = "magic 2026-12-15 #93 B1 r4 (an NPC casts, channels and prays by a line; Sin after a Wrath, an effect aimed at items, a script's dialog)";   // change it with every push: the PC test reloads a login that runs another
+export const BUILD = "magic 2026-12-15 #93 B1 r5 (an NPC casts, channels and prays by a line; Sin after a Wrath, an effect aimed at items, a script's dialog)";   // change it with every push: the PC test reloads a login that runs another
 const MOD = "malus-narrator";
 const CHANNEL = "module.malus-narrator";
 const G = () => globalThis.game;
@@ -269,6 +269,7 @@ async function cast({ p, what, mode, scene, ct, actor, item, targets, notes }) {
   const influenced = p.kind !== "pray" && E.ticksInfluence({ flag, lores, winds });
   if (influenced) mods.push(E.influenceWords(flag));
   const channelledBefore = p.kind === "cast" ? Number(item.system?.cn?.SL ?? 0) : 0;
+  const heldBefore = Number(item.system?.cn?.SL ?? 0);
   const ctx = { skipDialog: true, targets: targets.filter((t) => t !== ct).map((t) => t.object ?? t),
     fields: { modifier: p.modifier, slBonus, rollMode: "publicroll", ...(influenced ? { malignantInfluence: true } : {}) } };
   const setup = p.kind === "pray" ? "setupPrayer" : p.kind === "channel" ? "setupChannell" : "setupCast";
@@ -304,8 +305,10 @@ async function cast({ p, what, mode, scene, ct, actor, item, targets, notes }) {
   }
   Object.assign(f, roundOf(ct));
   if (p.kind === "channel") {
-    const fresh = actor.items.get(item.id) ?? item;
-    f.held = { sl: Number(fresh.system?.cn?.SL ?? 0), cn: f.cn };
+    // the system writes the held SL by an update it does not wait for: up to 2 s for it to show (PC step 12-15 read 0 once)
+    const heldNow = () => Number((actor.items.get(item.id) ?? item).system?.cn?.SL ?? 0);
+    for (let i = 0; ok && heldNow() === heldBefore && i < 20; i++) await new Promise((res) => setTimeout(res, 100));
+    f.held = { sl: heldNow(), cn: f.cn };
     return say(mode, E.answerLine(f));
   }
   // 2. a Critical Casting's boon, an overcast
