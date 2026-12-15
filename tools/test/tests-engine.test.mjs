@@ -38,6 +38,17 @@ test("cleanSpec: one thing to roll, the system's difficulty keys, a characterist
   assert.match(E.cleanSpec({ characteristic: "luck" }).error, /not a characteristic/);
 });
 
+test("cleanSpec and entryOf: a rule's own options for the system's test (Corruption #92), only the known ones", () => {
+  const s = E.cleanSpec({ skill: "Endurance", why: "Corruption (Minor): the shard", asker: "corruption", options: { corruption: "Minor", evil: 1 } });
+  assert.deepEqual(s.options, { corruption: "minor" }, "a strength the system knows, lower case; nothing else rides");
+  assert.deepEqual(E.cleanSpec({ skill: "Endurance", options: { mutate: true } }).options, { mutate: true });
+  assert.equal(E.cleanSpec({ skill: "Endurance" }).options, undefined, "none given: none kept");
+  assert.equal(E.cleanSpec({ skill: "Endurance", options: { corruption: "dire" } }).options, undefined);
+  const e = JSON.parse(JSON.stringify(entry("o9", gun, s)));
+  assert.deepEqual(e.test.options, { corruption: "minor" }, "kept on the owed entry, so the gold button opens the same test");
+  assert.equal(entry("o8", gun, fear()).test.options, undefined);
+});
+
 test("difficultyKey, charKey, isAttack, skillOn", () => {
   assert.equal(E.difficultyKey(""), "challenging");
   assert.equal(E.difficultyKey("Average (+20)"), "average");

@@ -14,3 +14,7 @@ When: a roll result comes with no test of yours open, or set at another difficul
   already: no reading. No roll fits (nothing in doubt, failing changes nothing), or you can't
   tell what the PC is doing: leave the result unused, say so in one `> ` line and ask what the
   PC does (Rule Zero: never choose it for them).
+- **In a fight, a PC's attack from the sheet** on their own turn at no target is kept by code when
+  one foe could be meant (the one their player targets, else the only foe Engaged with the PC): the
+  same die becomes the attack on that foe, and its result comes as a fight line like any other.
+  Otherwise the roll comes here with "Could be meant:" naming the foes, and nothing was resolved.

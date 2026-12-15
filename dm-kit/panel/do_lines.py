@@ -21,6 +21,10 @@ start <why>, add <token>, next [N], end; malus-narrator/rounds.js runs it.
 "> Do: advantage <token>, +1 | -1 | N" hands a fighter Advantage (issue #86, brief project-files/briefs/
 advantage-tokens.md): +N or -N changes it, a bare number sets it; do.js refuses it outside a fight.
 
+"> Do: coin <PC>[ and <PC>], +<amount>, <reason>" puts coin a PC earned on the sheet (issue #95, brief project-files/briefs/
+shopping.md): malus-narrator/shop.js adds it by the system's own credit and whispers that player; a minus is refused here
+(coin leaves a sheet only by its player's own Pay), and a hireling or an NPC in do.js.
+
 "> Do: owed drop <PC>[, <test>]" takes an owed test that no longer applies off the test engine's list (issue #90,
 brief project-files/briefs/tests-by-code.md); malus-narrator/tests.js answers what was dropped.
 
@@ -235,7 +239,7 @@ def parse(line, registry=None, mode=None):
     form = word.lower().rstrip(":")
     if form in SHORT:
         return SHORT[form](rest.strip())
-    return _err(f'"{word}" is not a Do line: the forms are condition, hide, show, door, light, sheet, xp, round, ping, options, owed drop, extended drop, fear, terror, advantage, mutate, fall, engaged, not engaged, and a '
+    return _err(f'"{word}" is not a Do line: the forms are condition, hide, show, door, light, sheet, xp, coin, round, ping, options, owed drop, extended drop, fear, terror, corruption, advantage, influence, mutate, fall, engaged, not engaged, and a '
                 'macro action ("DM Helper accounts {...}")')
 
 
@@ -398,6 +402,56 @@ def _xp(rest):
                                    "reason": re.sub(r"\s+", " ", parts[2]).strip()}}
 
 
+COIN_MAX = 1000 * 240                # 1000 GC in brass pennies: one line adds at most this (a typo guard)
+COIN_FORM = 'write it as "coin <PC>, +<amount>, <reason>" (names joined by "and"; the amount as "+2gc 10ss", "+15/-" or "+6d")'
+
+
+def parse_coin(text):
+    """The kit's and the book's coin words -> brass pennies (1 GC = 20/- = 240d), or None: "2gc 10ss", "3 SS", "15d",
+    "15bp", "12/-", "22/6", "2 crowns", close up too ("2gc10ss", the system's "1gc2ss6bp"). As shop-engine.js parseCoin
+    reads them, except that a bare number is no coin here: a line names its unit."""
+    s = str(text or "").strip().lower()
+    if not s:
+        return None
+    total, found = 0, False
+
+    def shillings(m):
+        nonlocal total, found
+        found = True
+        d = m.group(2)
+        total += int(m.group(1)) * 12 + (int(d) if d.isdigit() else 0)
+        return " "
+    s = re.sub(r"(\d+)\s*/\s*(\d+|-|\u2013|\u2014)", shillings, s)
+    s = re.sub(r"shillings?|silver", "ss", s)
+    s = re.sub(r"crowns?|gold", "gc", s)
+    s = re.sub(r"pennies|penny|pence|brass", "bp", s)
+    for m in re.finditer(r"(\d+(?:\.\d+)?)\s*(gc|ss|bp|g|s|d|p)(?![a-z])", s):
+        found = True
+        n = float(m.group(1))
+        total += n * 240 if m.group(2).startswith("g") else n * 12 if m.group(2).startswith("s") else n
+    return int(round(total)) if found else None
+
+
+def _coin(rest):
+    """Coin a PC earned onto the sheet (issue #95): "coin Gundrik, +2gc 10ss, the reeve's bounty", "coin Miri and Lambert,
+    +15ss, their share". Never a minus: coin leaves a sheet only by its player's own Pay (shop bill)."""
+    parts = rest.split(",", 2)
+    if len(parts) < 3 or not parts[0].strip() or not parts[1].strip() or not parts[2].strip():
+        return _err(COIN_FORM)
+    amt = parts[1].strip()
+    if amt.startswith(("-", "\u2212", "\u2013")):
+        return _err("Coin leaves a sheet by its player's Pay. Use shop bill.", True)
+    bp = parse_coin(amt.lstrip("+ "))
+    if bp is None or bp <= 0:
+        return _err(COIN_FORM)
+    if bp > COIN_MAX:
+        return _err("one line adds at most 1000 GC (a typo guard)")
+    names = [clean_name(n) for n in re.split(r"\s+and\s+|\s*&\s*", parts[0].strip()) if clean_name(n)]
+    if not names:
+        return _err(COIN_FORM)
+    return {"form": "coin", "args": {"actors": names, "bp": bp, "reason": re.sub(r"\s+", " ", parts[2]).strip()}}
+
+
 ROUND_MAX = 10                       # rounds one line moves at most (rounds-engine.js MAX_ROUNDS)
 ROUND_FORM = ('write it as "round start <why>", "round add <token>", "round next" (or "round next 3") or "round end"')
 
@@ -537,6 +591,33 @@ def _options(rest):
     return {"form": "options", "args": {"actor": name, "deadly": deadly}}
 
 
+CORRUPTION_FORM = ('write it as "corruption <minor | moderate | major>, <endurance | cool>, <PC>[ and <PC>] | everyone, '
+                   '<the source in a few words>"')
+
+
+def _corruption(rest):
+    """Corruption (#92): "corruption minor, endurance, everyone, the warpstone shard" or "corruption moderate, cool, Miri
+    and Lambert, the daemon's gaze": each PC named (everyone: each PC on the players' map) gets the system's own test in
+    their player's window (malus-narrator/corruption.js); the source is shown on the test. An NPC named is refused there."""
+    parts = [x.strip() for x in rest.split(",")]
+    if len(parts) < 4:
+        return _err(CORRUPTION_FORM)
+    strength, skill = parts[0].lower(), parts[1].lower()
+    source = re.sub(r"\s+", " ", re.sub(r"[*_`\"“”]", "", parts[-1])).strip().rstrip(".").strip()   # its "the" kept: it is shown
+    if strength not in ("minor", "moderate", "major"):
+        return _err(f'"{parts[0]}" is not a strength: minor, moderate or major (Core p. 182)')
+    if skill not in ("endurance", "cool"):
+        return _err(f'"{parts[1]}" is not the test: endurance (a bodily taint) or cool (a spiritual one), Core p. 182')
+    names = [clean_name(x) for part in parts[2:-1] for x in re.split(r"\s+and\s+|\s*&\s*", part, flags=re.I)]
+    if not source or not names or not all(names):
+        return _err(CORRUPTION_FORM)
+    if any(n.lower() == "everyone" for n in names):
+        if len(names) > 1:
+            return _err('"everyone" stands alone: each PC on the players\' map, or name them')
+        return {"form": "corruption", "args": {"strength": strength, "skill": skill, "who": "everyone", "source": source}}
+    return {"form": "corruption", "args": {"strength": strength, "skill": skill, "who": names, "source": source}}
+
+
 def _mutate(rest):
     """Fallen to Chaos (#82): "mutate <PC>[, other][, body | mind][, choice <item name>]" gives that PC's player the mutation
     card (Core p. 183). other: not from the Corruption test, so no Corruption points come off; body or mind: the DM names
@@ -613,8 +694,23 @@ def _advantage(rest):
     return {"form": "advantage", "args": {"token": name, "value": n}}
 
 
+INFLUENCE_FORM = 'write it as "influence on, <what makes it>" or "influence off"'
+
+
+def _influence(rest):
+    """Malignant Influence (Winds of Magic; magic #93): "influence on, a warpstone shard" sets it on the players' map, so
+    code ticks the system's box on every cast and channel there; "influence off" clears it."""
+    word, _, why = rest.partition(",")
+    word = word.strip().lower()
+    if word == "off" and not why.strip():
+        return {"form": "influence", "args": {"on": False}}
+    if word == "on":
+        return {"form": "influence", "args": {"on": True, "why": why.strip()}}
+    return _err(INFLUENCE_FORM)
+
+
 SHORT = {"condition": _condition, "engaged": _engaged, "hide": _token("hide"), "show": _token("show"), "door": _door, "light": _light,
-         "sheet": _sheet, "xp": _xp, "round": _round, "ping": _ping, "options": _options, "owed": _owed, "extended": _extended, "fear": _fear("fear"), "terror": _fear("terror"), "mutate": _mutate, "fall": _fall, "advantage": _advantage}
+         "sheet": _sheet, "xp": _xp, "coin": _coin, "round": _round, "ping": _ping, "options": _options, "owed": _owed, "extended": _extended, "fear": _fear("fear"), "terror": _fear("terror"), "corruption": _corruption, "mutate": _mutate, "fall": _fall, "advantage": _advantage, "influence": _influence}
 
 
 # ---------- what came back ----------

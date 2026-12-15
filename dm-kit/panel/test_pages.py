@@ -203,6 +203,15 @@ class TheTriggers(unittest.TestCase):
             self.assertEqual([e for e in P.events_in([line]) if e != "fight_start"], ["fear"], line)
         self.assertEqual(P.events_in(["Miri has Fear 2, Troll: 1 of 2 SL"]), [])
 
+    def test_tainted_line_as_corruption_writes_it(self):
+        """corruption-engine.js taintedLine (#92; tools/test/corruption-engine.test.mjs holds the words)."""
+        js = source("voice", "foundry-module", "malus-narrator", "corruption-engine.js")
+        self.assertIn("[Fight's end, from the DM Helper: Tainted: ${list}.", js, "corruption-engine.js changed: update pages.TRIGGERS")
+        line = ("[Fight's end, from the DM Helper: Tainted: Mutant 1 and Mutant 2 (Corruption, Minor). Gundrik traded melee "
+                "blows with Mutant 1. Lambert: no contact. Nothing was started by code. Nobody typed this.]")
+        self.assertEqual(P.events_in([line]), ["tainted"])
+        self.assertEqual(P.events_in(["[Corruption, from the DM Helper: Minor, the shard (Endurance): Miri passed (+1 SL), none."]), [])
+
     def test_fight_lines_as_fight_js_writes_them(self):
         """fight.js deathblowNote, strayText, groupText and fallText (#108)."""
         js = source("voice", "foundry-module", "malus-narrator", "fight.js")
@@ -281,6 +290,15 @@ class TheTriggers(unittest.TestCase):
                                                                                      "rounds-engine.js"))
         short = "[Round counter, from the DM Helper: moved 2 of the 3 rounds you asked for and stopped at round 4: Miri fell.]"
         self.assertEqual(P.events_in(["- " + short]), ["round_counter"])
+
+    def test_magic_lines_as_magic_engine_writes_them(self):
+        """magic-engine.js TAG (#93): a cast's answer and a refusal both bring the part."""
+        js = source("voice", "foundry-module", "malus-narrator", "magic-engine.js")
+        tag = "[Magic, from the DM Helper. Rolled and applied by code: do not roll or apply any of it again.]"
+        self.assertIn(f'export const TAG = "{tag}";', js, "magic-engine.js changed: update pages.TRIGGERS")
+        self.assertEqual(P.events_in([tag + " Cult Magus cast Dart: 23 against 55, +3 SL, Casting Number 0. It is cast."]), ["magic_cast"])
+        self.assertEqual(P.events_in([tag + ' "> Cast: M, Fireball" did nothing: M has no spell "Fireball" on the sheet.']), ["magic_cast"])
+        self.assertEqual(P.events_in(["Lambert studies magic."]), [])
 
     def test_code_blocks_on_top_raise_their_moments(self):
         import do_lines as DL

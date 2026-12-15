@@ -164,7 +164,9 @@ Looking at a map with `/map` is never an action: your character hasn't done anyt
 - **Every fight runs on Foundry's combat tracker.** A banner at the top shows the round and the
   order; on your turn a gold "Your turn" card appears and the narrator says it. You can turn the
   narrator's turn calls off: Configure Settings > Malus Narrator > "Narrator announces combat turns".
-- **On your turn you get one Move and one Action.** Say what your character does.
+- **On your turn you get one Move and one Action.** Say what your character does. Your turn ends
+  when you roll your Action, say "done", or click **End my turn** on the banner; the DM never ends it
+  for you, and moving or talking does not end it.
 - **To attack:** click the gold "Attack on ..." button when the DM offers one (it picks the target
   for you). Otherwise target the enemy (hover over its token and press T) and click the weapon on your
   sheet's Combat tab.
@@ -229,6 +231,11 @@ Looking at a map with `/map` is never an action: your character hasn't done anyt
   find them and approach them. You agree the job and the wage; payday is every Bezahltag, when a pay
   card comes to the employer's player with a Pay button. Hirelings are people with their own minds:
   they want paying on time, may refuse some work, and help rather than lead.
+- **Buying and selling.** Prices and what is in stock are the book's. When you buy, the trader's card
+  comes to your chat with the price on it: press **Pay** and the coin and the item change on your
+  sheet. When you sell, a card with a **Sell** button comes to you. Only you press them; the DM never
+  takes coin off your sheet. Coin you earn (pay, a reward, Income) is put on your sheet for you: don't
+  press the sheet's Income button as well. Haggling is a Haggle test against the trader's.
 - **Strangers** are shown and called by what the eye can tell ("Hooded man") until the party learns a
   name or has real dealings with them. Then their token changes to the name and picture the party
   knows, on every map.
@@ -236,7 +243,8 @@ Looking at a map with `/map` is never an action: your character hasn't done anyt
 ## 7. Moving and maps
 
 - **Move your own token** by dragging it, or with the arrow keys once you have clicked it. The DM never
-  moves your character's token. Where your token stands is where your character is: the DM reads what
+  moves your character's token (code stops its tools from doing it): if a drag will not take, say where
+  you go and type `/bug`. Where your token stands is where your character is: the DM reads what
   your character can see from it.
 - **Distances are in yards.** Battle maps are gridless today; a square grid at 2 yards a square is on
   the way for maps you fight on. Travel maps and town maps stay gridless.
@@ -518,9 +526,10 @@ character does within it. A Resolve point makes you immune for a round.
 ### Corruption (Core pp. 182-185)
 - Touching mutants, warpstone, daemons, cults and dark magic calls for a Challenging Endurance (body)
   or Cool (mind) test, or you gain Corruption. The DM says the price before you choose to touch, take or
-  read something dangerous.
-- More Corruption points than your Willpower Bonus + Toughness Bonus: a Challenging Endurance test, and
-  on a failure you mutate. A Resilience point can refuse a mutation.
+  read something dangerous. The test opens in your window (a gold button until you roll it), your sheet
+  changes by itself, and you are told privately how many more points you can take.
+- More Corruption points than your Willpower Bonus + Toughness Bonus: a Challenging Endurance test opens
+  in your window at once, and on a failure you mutate. A Resilience point can refuse a mutation.
 - **Dark Deal:** take 1 Corruption point to reroll any test (right-click the roll).
 - **Dark Whispers:** the DM may whisper you a chance to lose a Corruption point by letting the
   darkness twist one action. You may refuse.

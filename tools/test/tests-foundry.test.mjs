@@ -180,3 +180,36 @@ test("> Do: owed drop (do.js): the engine's answer, a bad name fails, no engine 
   assert.match(await D.runLine({ form: "owed", args: { op: "drop", actor: "Zed" } }, env), /^failed: no actor/);
   assert.match(await D.runLine({ form: "owed", args: { op: "drop", actor: "Miri" } }, { ...env, tests: null }), /not loaded/);
 });
+
+test("a rule's options ride on the system's test (Corruption #92); a forced die reaches a player's owed test; a quiet handler tells the DM itself", async () => {
+  const { T, orc, miri } = await world({ me: "uG" });
+  let ctx = null;
+  const real = orc.setupSkill;
+  orc.setupSkill = async (what, c) => { ctx = c; return real(what, c); };
+  await T.giveTest(orc, { skill: "Cool", why: "Corruption (Minor): the shard", options: { corruption: "Minor" } });
+  assert.equal(ctx.corruption, "minor", "the system reads the strength from the test's context");
+  assert.equal(ctx.fields.difficulty, "challenging");
+  // the player's window: a die the PC step forces (empty in play)
+  const p = await world({ me: "uS" });
+  game.user.isGM = false;
+  const entry = { id: "o2", actorId: "aM", actorUuid: "Actor.aM", name: "Miri Starling", space: "sandbox", why: "Corruption (Minor): the shard", asker: "q",
+    test: { skill: "Cool", name: "Cool", difficulty: "challenging", modifier: 0, slBonus: 0, options: { corruption: "minor" } }, turn: true };
+  SETTINGS["malus-narrator.owedTests"] = [entry];
+  let pctx = null;
+  const mreal = p.miri.setupSkill;
+  p.miri.setupSkill = async (what, c) => { pctx = c; return mreal(what, c); };
+  globalThis.MalusTests.forced.push({ roll: 88 });
+  assert.equal(await p.T.openOwed("o2"), "rolled");
+  assert.equal(pctx.corruption, "minor", "the gold button opens the same test, its options kept");
+  assert.equal(SOCKET[0].tests.result.roll, 88);
+  assert.equal(SOCKET[0].tests.result.ok, false);
+  // the table's window: the rule's code sends its own line, so the engine sends none
+  const g = await world({ me: "uG" });
+  SETTINGS["malus-narrator.owedTests"] = [entry];
+  g.T.onResult("q", () => ({ quiet: true }));
+  HOOKS.socket({ tests: { kind: "rolled", id: "o2", result: { roll: 88, target: 41, sl: -4, ok: false, outcome: "Failure" } } });
+  await tick();
+  assert.equal(g.T.owed().length, 0);
+  assert.equal(SENT.length, 0, "no engine line: the rule's code tells the DM");
+  void miri;
+});

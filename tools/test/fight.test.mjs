@@ -491,6 +491,89 @@ test("preparePCAttack: the named token, the player's own target from the sheet, 
   delete globalThis.canvas;
 });
 
+// ---------- the sheet-rolled attack is kept (#88 Build 2) ----------
+// A mock of what keepSheetAttack reads: the PC's token on a scene with a fight, the roll's card with the system's test
+// on it (createOpposedMessage as the system's "Start Opposed" calls it), the player's targets, the Engaged record.
+function sheetWorld({ turn = "p1", targets = [], engaged = [], ranged = false, opened = null, system = true, card = true, foes = null } = {}) {
+  const scene = { id: "s1" };
+  const tok = (id, name, side) => ({ id, name, parent: scene, side, actor: { speakerData: (t) => ({ token: t.id, scene: "s1" }) } });
+  const toks = [tok("p1", "Gundrik (Tutorial)", 1), tok("b1", "Bandit 1", -1), tok("b2", "Bandit 2", -1), tok("p2", "Lambert", 1)];
+  const byId = new Map(toks.map((t) => [t.id, t]));
+  scene.tokens = { get: (id) => byId.get(id), contents: toks, [Symbol.iterator]: () => toks[Symbol.iterator]() };
+  const item = { type: "weapon", name: ranged ? "Bow" : "Hand Weapon", system: { isRanged: ranged, properties: { qualities: {} } } };
+  const actor = { type: "character", name: "Gundrik (Tutorial)", isOpposing: false, flags: {}, getFlag: () => undefined, statuses: new Set() };
+  const onCard = { item, actor, context: { targets: [], opposedMessageIds: [] },
+    async createOpposedMessage(td) { (opened ?? []).push(td.name); if (system) this.context.opposedMessageIds.push(`h-${td.id}`); } };
+  const msg = { id: "m1", system: { test: onCard } };
+  foundry({ messages: card ? [msg] : [] });
+  Object.assign(globalThis.game, {
+    scenes: { get: (id) => (id === "s1" ? scene : null), active: scene },
+    combats: [{ started: true, scene, combatant: { tokenId: turn }, flags: {}, getFlag: () => undefined }],
+    user: { targets: new Set(targets.map((id) => ({ document: byId.get(id) }))) },
+  });
+  globalThis.MalusNPC = { foes: foes ?? ((a, b) => a.side !== b.side), engagedWith: () => engaged.map((id) => byId.get(id)), engagedStatusOn: () => true };
+  const test = { item, actor, context: { speaker: { scene: "s1", token: "p1" }, targets: [], messageId: "m1" } };
+  return { test, onCard };
+}
+
+test("sheetCaseOf: a PC's own-turn attack from the sheet at no target, in a fight; anything else says why not", () => {
+  let { test } = sheetWorld();
+  assert.deepEqual([F.sheetCaseOf(test).why, F.sheetCaseOf(test).td?.id], [null, "p1"]);
+  ({ test } = sheetWorld({ turn: "b1" }));
+  assert.equal(F.sheetCaseOf(test).why, "not the PC's turn");
+  ({ test } = sheetWorld());
+  test.context.targets = [{ token: "b1" }];
+  assert.equal(F.sheetCaseOf(test).why, "the system has its target");
+  ({ test } = sheetWorld());
+  test.actor.isOpposing = true;
+  assert.equal(F.sheetCaseOf(test).why, "a defence");
+  ({ test } = sheetWorld());
+  test.context.fortuneUsedReroll = true;
+  assert.equal(F.sheetCaseOf(test).why, "a reroll");
+  ({ test } = sheetWorld());
+  test.item = { type: "skill", name: "Dodge" };
+  assert.equal(F.sheetCaseOf(test).why, "not an attack");
+  ({ test } = sheetWorld());
+  globalThis.game.combats = [];
+  assert.equal(F.sheetCaseOf(test).why, "no fight on the PC's map");
+  assert.equal(F.sheetRoll(test), null, "not the case: panel.js sends the roll as ever");
+  ({ test } = sheetWorld());
+  globalThis.game.settings = { get: () => false };
+  assert.equal(F.sheetCaseOf(test).why, "the fight engine is off");
+  delete globalThis.MalusNPC;
+});
+
+test("keepSheetAttack: the one foe gets the same test by the system's own route; none, many or a refusal stay the DM's", async () => {
+  let opened = [];
+  let { test, onCard } = sheetWorld({ engaged: ["b1"], opened });
+  let r = await F.sheetRoll(test);
+  assert.deepEqual(r, { carried: "Bandit 1", by: "engaged" }, "the only foe Engaged");
+  assert.deepEqual(opened, ["Bandit 1"]);
+  assert.deepEqual(onCard.context.targets, [{ token: "b1", scene: "s1" }], "the test's targets, as the chat card's Start Opposed sets them");
+  opened = [];
+  ({ test } = sheetWorld({ targets: ["b2"], engaged: ["b1"], opened }));
+  assert.deepEqual(await F.sheetRoll(test), { carried: "Bandit 2", by: "target" }, "the foe the player targets wins");
+  opened = [];
+  ({ test } = sheetWorld({ engaged: ["b1", "b2"], opened }));
+  r = await F.sheetRoll(test);
+  assert.deepEqual(opened, [], "two foes Engaged: nothing opened");
+  assert.match(r.fact, /Could be meant: Bandit 1 or Bandit 2, each Engaged with Gundrik\./);
+  ({ test } = sheetWorld({ targets: ["p2"], engaged: ["b1"], opened }));
+  assert.match((await F.sheetRoll(test)).fact, /Could be meant: Lambert, whom Gundrik's player targets now/, "an ally targeted: never resolved on them");
+  ({ test } = sheetWorld({ engaged: [], opened }));
+  assert.match((await F.sheetRoll(test)).fact, /Could be meant: no foe/);
+  ({ test } = sheetWorld({ engaged: ["b1"], ranged: true, opened }));
+  r = await F.sheetRoll(test);
+  assert.match(r.fact, /At Bandit 1, the only foe Engaged with Gundrik, but Gundrik is Engaged with Bandit 1: no ranged attack without a Pistol/);
+  assert.deepEqual(opened, [], "a bow from a melee (#85): nothing opened");
+  ({ test } = sheetWorld({ engaged: ["b1"], system: false, opened }));
+  assert.match((await F.sheetRoll(test)).fact, /but code could not set the attack up \(the system opened no attack\)/);
+  ({ test, onCard } = sheetWorld({ engaged: ["b1"], opened }));
+  onCard.context.opposedMessageIds = ["h-x"];
+  assert.deepEqual(await F.sheetRoll(test), { fact: "" }, "the system opened an attack itself after all: the roll goes as it is");
+  delete globalThis.MalusNPC;
+});
+
 // ---------- effects on the map (issue #50): what the "malusFightSettled" hook carries to effects.js ----------
 test("defenceKind: what the defender rolled, as effects.js reads it (a parry sparks)", () => {
   assert.equal(F.defenceKind(null), "", "unopposed");

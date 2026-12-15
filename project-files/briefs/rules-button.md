@@ -208,7 +208,7 @@ In the PC step (Foundry running, no player in the game, on a player login such a
 
 ## As built (2026-12-15, thread "Build the rules question button", on Opus 5.5, the model the thread started on)
 
-Branch `claude/project-thread-fewv0l`; not on `main` until Dustin's yes. What the build chose where the brief left room:
+On `main` (550a5d1, d71b00c; PC-test fixes 1dd6131, 452c765), **PASSED on the PC 2026-12-15**. What the build chose where the brief left room:
 - **Answer kinds.** Each clerk answer carries `kind` (answer, gap, not_rules, failed, refused). "Show the table" shows
   only under a real answer; "Ask the DM" under every one (it is the way on from a refusal or "Ask the DM" line).
 - **The whisper carries the words.** `rulesMessage()` adds `malusRulesId` and `malusRulesText {question, answer, kind}`
@@ -233,3 +233,15 @@ parsed. PC test: `node dm-kit/build-test/rules-button/test-rules-button.mjs` (ch
 sandbox scene, one sandbox DM turn). Check 1's Gamemaster login is read from code (the desktop window has no debug
 port); check 2's "another player sees nothing" from the whisper's recipients; check 8's gatekeeper line from the unit
 tests. Check 3 adds a comment line to the DM kit's `table-rules.md` for about two minutes and puts it back.
+
+**PC step, 2026-12-15 (Dustin's card "Yes, main and full PC test").** Sync green, deploy clean, bridge restarted on the
+pushed code, 1,383 unit tests OK. His Gamemaster window logged out on `reload-gm.mjs --if-stale` and did not come back,
+so the hidden Claude login stood in as the table GM (Dustin: "You know you can log into the Gm account yourself"); the
+rules code falls back to the active GM by design. Run 1 at 1dd6131 with `--dm` on the sandbox scene "The High Road":
+every check passed, check 5 included (the sandbox DM answered the "Ask the DM" line privately), except check 6: the
+clerk sorted "How do I play a game of Blood Bowl?" as not a rules question, so no gap was written. 452c765 makes check
+6 try three rules questions outside the clerk's library in turn. Run 2 at 452c765 without `--dm`: every check passed
+("What are the spells of the Lore of Hashut?" came back as a gap, written with date and question only, and shown on
+Check Malus's Rules clerk line). `dm-kit/table-rules.md` came back byte for byte both times. The socket probe in check 4
+showed Foundry v14 passes the real sender's user id to a module socket handler, so the relay's trust in the message's
+`from` field (every relay path, older than this build) can be fixed later by checking against it.

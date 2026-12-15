@@ -30,12 +30,12 @@ import { condsOf, raised, loseAllAdvantage } from "./round-end-engine.js";
 import { isFight } from "./rounds-engine.js";                 // the round counter (#75 Build 2) is no fight: the engine stays off
 import { tellPlayer } from "./options.js";                    // the spend reminders (#99): a PC's death to its player's window
 import { PASSED, lateSpend, lateFact, spendKind, markLanded } from "./late-spend.js";   // a Fortune spend after the hit landed (#105)
-import { routineWhy, condKey, blowData, stopNote, waitedLine, wakeLine, withNote, combatRefused, BEAT_MS, RUN_WAIT_MS } from "./blows-engine.js";   // routine blows told by code (#88)
+import { routineWhy, condKey, blowData, stopNote, waitedLine, wakeLine, withNote, combatRefused, BEAT_MS, RUN_WAIT_MS, sheetCase, sheetFoe, sheetFact } from "./blows-engine.js";   // routine blows told by code (#88), the sheet-rolled attack kept (#88 Build 2)
 
 const MOD = "malus-narrator";
 const MACHINE = { [MOD]: { machine: true } };   // a post no person typed: never forwarded to the DM as table chat
 const BRIDGE = "http://127.0.0.1:30777";
-export const BUILD = "fights-by-code 2026-12-14 routine blows #88 (a result goes with its facts, a reply's fight lines play in the order written), Engaged status #85 (no bow from a melee, the opposed Pistol shot, a setup the system refuses is told, a -20 taken back leaves the card's list), falls by code (Core p. 166), Deathblow and Shooting into Melee on, a shot's look for the test, effects hook, away PCs, reloads, Advantage on Conditions, crit test names its roller, spend reminders #99 (Give me a moment), held hit #103, late spend #105";   // the probe prints it: a window not reloaded since the push shows the old one
+export const BUILD = "fights-by-code 2026-12-15 magic #93 B1 (a spell's harm, a touch's Opposed Test, the three magic lines in a run), routine blows #88 (a result goes with its facts, a reply's fight lines play in the order written; B2: an attack rolled from the sheet at no target kept as the attack on the one foe it could be at), Engaged status #85 (no bow from a melee, the opposed Pistol shot, a setup the system refuses is told, a -20 taken back leaves the card's list), falls by code (Core p. 166), Deathblow and Shooting into Melee on, a shot's look for the test, effects hook, away PCs, reloads, Advantage on Conditions, crit test names its roller, spend reminders #99 (Give me a moment), held hit #103, late spend #105";   // the probe prints it: a window not reloaded since the push shows the old one
 export const TAG = "[Fight, from the DM Helper. Worked out and applied by code: do not apply anything yourself.]";
 export const REROLL_MS = 15000;    // a PC who holds Fortune may reroll a lost defence before the hit lands
 export const DEAR_MS = 30000;      // a Critical Wound or 0 Wounds is coming: a little longer (CLAUDE.md "Fortune, Resolve...")
@@ -1127,6 +1127,7 @@ async function onHandler(msg) {
   const w = takeWanted(A.actor, sceneOf(A.context?.speaker)?.tokens?.get(r.attackerTokenId), target);
   r.free = !!w?.free;
   r.stray = w?.stray ?? null;   // Shooting into Melee: a shot that went astray onto this one (strayHit)
+  r.touch = w?.touch ?? null;   // a touch spell's Opposed Melee (Brawling) Test (magic.js, #93): no damage, the spell decides
   const actor = target.actor;
   const ranged = isRanged(A.item);
   const cannot = r.free || !!r.stray || actor.hasCondition?.("unconscious") || actor.hasCondition?.("surprised");
@@ -1155,6 +1156,61 @@ export async function rollDefence(actor, opt, handlerId, { open = false } = {}) 
   forced(test);
   await test?.roll();
   return test;
+}
+
+// -------- the sheet-rolled attack is kept (#88 Build 2, decision 5: never a reroll)
+// A PC's weapon or trait attack rolled from the sheet on their own turn at no target opens no attack: the system made no
+// handler. When only one foe could be meant (the one their player targets, else the only foe Engaged with the PC), that
+// same test is turned into the attack on it by the system's own route, the chat card's "Start Opposed" (the test's
+// targets, then createOpposedMessage; read from wfrp4e.js 10.1.2 on the PC, 2026-12-15): one card, the die as it fell,
+// the player's weapon and modifiers kept, its handler taken by onHandler like any attack. Otherwise the roll goes to the
+// DM as before, with one fact added: who could be meant. Runs on the roller's own client (panel.js's rollTest hook).
+const SHEET_WAIT_MS = 4000;   // the roll's card: the system posts it just after the rollTest hook
+const SHEET_SETTLE_MS = 250;  // and runs its own handleOpposed right after that (nothing, at no target)
+const foeOf = (a, b) => { try { return !!globalThis.MalusNPC?.foes?.(a, b); } catch { return false; } };
+// -> {td: the PC's token or null, why: null when it is the case, else why not (blows-engine.js sheetCase)}
+export function sheetCaseOf(test) {
+  try {
+    const actor = test?.actor, ctx = test?.context ?? {};
+    const td = tokenDoc(ctx.speaker) ?? tokenOf(actor);
+    const c = td ? fightOn(td.parent) : null;
+    const why = sheetCase({ engine: engineRunning(), pc: isPCActor(actor), attack: isAttack(test), targets: ctx.targets?.length ?? 0,
+      defending: !!(actor?.isOpposing || ctx.defending), reroll: !!(ctx.reroll || ctx.fortuneUsedReroll || ctx.fortuneUsedAddSL),
+      fight: !!c, ownTurn: !!c && !!td && c.combatant?.tokenId === td.id });
+    return { td: why ? null : td, why };
+  } catch (e) { console.warn("Malus fight | sheet roll", e); return { td: null, why: `failed: ${e?.message ?? e}` }; }
+}
+// -> {carried: the foe's name, by} when the test became the attack, else {fact}: the words to add to the roll's line
+// ("" when the system took the roll after all, or its card never came: the roll goes as it is)
+// targeted: the PC step's stand-in for the player's targets (token documents); in play, this login's own targets
+export async function keepSheetAttack(test, td, { targeted = null } = {}) {
+  const who = String(test?.actor?.name ?? td?.name ?? "").split(" ")[0] || "The PC";
+  if (!(await until(() => { const i = test?.context?.messageId; return !!i && !!G().messages.get(i); }, SHEET_WAIT_MS))) return { fact: "" };
+  await sleep(SHEET_SETTLE_MS);
+  const msg = G().messages.get(test.context.messageId), t = msg?.system?.test;
+  if (!t || t.context?.defending || (t.context?.opposedMessageIds?.length ?? 0) > 0) return { fact: "" };
+  const side = (o) => ({ id: o.id, name: o.name, foe: foeOf(td, o), td: o });
+  const held = (targeted ?? [...(G().user?.targets ?? [])]).map((x) => x?.document ?? x).filter((o) => o?.id && o.id !== td.id && o.parent?.id === td.parent?.id);
+  const f = sheetFoe({ targeted: held.map(side), engaged: engagedTokens(td).map(side) });
+  if (!f.pick) return { fact: sheetFact({ pc: who, why: f.why, could: f.could }) };
+  const foe = f.pick.td, at = foe.name;
+  const shut = shotBlocked(td, t.item, t.actor);
+  if (shut) return { fact: sheetFact({ pc: who, why: "refused", at, by: f.by, refusal: shotRefusal(who, shut) }) };
+  try {
+    t.context.targets = [...(t.context.targets ?? []), foe.actor.speakerData(foe)];
+    await t.createOpposedMessage(foe);
+    if (!(t.context.opposedMessageIds?.length > 0)) throw new Error("the system opened no attack");
+    return { carried: at, by: f.by };
+  } catch (e) {
+    console.warn("Malus fight | sheet roll kept", e);
+    return { fact: sheetFact({ pc: who, why: "failed", at, by: f.by, error: e?.message ?? String(e) }) };
+  }
+}
+// panel.js: the case, and what came of it. -> null when it is not the case (the roll goes as ever), else a promise of
+// keepSheetAttack's answer
+export function sheetRoll(test) {
+  const { td } = sheetCaseOf(test);
+  return td ? keepSheetAttack(test, td) : null;
 }
 
 // -------- a result (opposed message): hold for a PC's reroll if the rules give one, then settle
@@ -1317,6 +1373,15 @@ async function settle(hid) {
         f.winner = "defender";
         f.notes.push(`Only the group bonus made the shot hit, so it is a hit at +0 SL (Core p. 162), and at +0 SL ${f.defender}'s defence (${dsl >= 0 ? "+" : ""}${dsl} SL) wins.`);
       }
+    }
+    if (r.touch) {   // a touch spell's Opposed Test (#93): the attack does no harm of its own; magic.js lands the spell or not
+      r.applied = true;
+      await setFlag(G().messages.get(hid), { state: "applied", at: Date.now(), touch: true });
+      await moveAdvantage(r, advantageMoves({ opposed: !!f.def, winner: f.winner, wounded: false }), atk, def);
+      const t = (x) => (x ? `${x.result?.roll ?? "?"} against ${x.result?.target ?? "?"}, ${Number(x.result?.SL ?? 0) >= 0 ? "+" : ""}${Number(x.result?.SL ?? 0)} SL` : "");
+      const text = f.def ? `Brawling ${t(A)}; ${f.defender}'s ${D.item?.name ?? D.result?.skill ?? "defence"} ${t(D)}` : `Brawling ${t(A)}, unopposed (${f.unopposed})`;
+      try { await globalThis.MalusMagic?.touched?.(r.touch, { won: f.winner === "attacker", text }); } catch (e) { console.error("Malus fight | touch", e); }
+      return;
     }
     let woundedDef = false, woundedAtk = false;
     if (f.winner === "attacker") {
@@ -1612,6 +1677,58 @@ export async function namedDamage(d, mode, { began = null, line = null } = {}) {
   await tellDM(mode, damageLine(f));
 }
 
+// A spell's damage (magic.js, #93): the system's own applyDamage with the test and the spell (its armour and Toughness
+// rules: a magic missile ignores neither, other spells as their own text and scripts say), then the same steps as any
+// hit: a Critical Wound the system calls for (and the boon's extra one), all Advantage lost on Wounds lost, 0 Wounds.
+// -> {amount, loc, before, after, lost, ward, crits, notes}; never throws (error: why it was not applied)
+export async function spellHarm(tok, amount, { test = null, item = null, loc = "body", extraCrit = false, scene = playersScene() } = {}) {
+  const actor = tok?.actor, out = { amount, loc: locationName(loc), crits: [], notes: [] };
+  if (!actor) return { ...out, error: "no actor on that token" };
+  try {
+    const before = wounds(actor);
+    const html = await actor.applyDamage(Number(amount), { sourceTest: test, sourceItem: item ?? test?.item, loc });
+    if (html) await globalThis.ChatMessage.create({ content: html, speaker: { alias: tok.name }, flags: MACHINE });
+    await until(() => wounds(actor) !== before, 2000);
+    const ap = parseApplied(html);
+    Object.assign(out, { before, after: wounds(actor), lost: ap.lost ?? Math.max(0, before - wounds(actor)), ward: ap.ward });
+    if (extraCrit && before > wounds(actor)) out.crits.push(await critical(actor, loc, Number(test?.result?.critModifier ?? 0)));
+    if (ap.crit) out.crits.push(await critical(actor, locOfTable(ap.crit.table) ?? loc, ap.crit.modifier));
+    out.after = await afterCrits(actor, out.crits, out.after);
+    if (wounds(actor) < before && advOf(actor)) await actor.setAdvantage(0);   // losing Wounds loses all Advantage (Core p. 164)
+    await atZero(actor, before, out.notes, scene);
+    for (const c of out.crits) if (c.death) out.notes.push(c.pc ? `${c.on}'s Critical Wound is Death: Fate can save them (the player's choice).` : `${c.on}'s Critical Wound is Death: marked dead.`);
+    for (const c of out.crits) if (c.death && c.pc && c.uuid) tellPlayer({ actorUuid: c.uuid, kind: "death", why: `a Critical Wound (${c.name}) is Death` });
+    return out;
+  } catch (e) {
+    console.error("Malus fight | spell harm", e);
+    return { ...out, error: String(e?.message ?? e) };
+  }
+}
+
+// A touch spell on an unwilling target in a fight (Core p. 236): the caster's Opposed Melee (Brawling) Test, rolled by the
+// engine like any NPC attack (a PC target defends by their own choice); settle() hands its result to magic.js by
+// touchId and applies no damage. The caster's own unarmed attack if it has one, else the system's Unarmed item.
+// -> the test, or {error}
+export async function touchAttack(casterTok, targetTok, touchId) {
+  const actor = casterTok?.actor;
+  if (!actor || !targetTok?.actor) return { error: "no caster or target token" };
+  const isUnarmed = (i) => i.type === "weapon" && (lc(i.system?.weaponGroup?.value) === "brawling" || /^unarmed$/i.test(i.name));
+  let item = [...(actor.itemTypes?.weapon ?? [])].find(isUnarmed) ?? null;
+  if (!item) {
+    const src = config().systemItems?.unarmed;
+    if (!src) return { error: "the system has no Unarmed item to roll the touch with" };
+    item = new globalThis.Item.implementation(globalThis.foundry.utils.deepClone(src), { parent: actor });
+  }
+  await clearStaleOppose(actor);
+  want(casterTok.name, targetTok.name, { touch: touchId });
+  const ctx = { skipDialog: true, targets: [targetFor(targetTok)], fields: { rollMode: "publicroll" } };
+  const test = await actor.setupWeapon(item, ctx);
+  if (!test) return { error: `the system made no Brawling roll for ${casterTok.name}` };
+  forced(test);
+  await test.roll();
+  return test;
+}
+
 // "> Test for <PC>: Attack on <token>, ..., defend: <skill> | free | charge": remember the words for that attack
 export function noteTestLine(line) {
   const m = String(line ?? "").trim().replace(/\*+/g, "").match(/^>\s*Test(?:\s+for\s+([^:]+?))?\s*:\s*(.+)$/i);
@@ -1628,6 +1745,15 @@ export function noteTestLine(line) {
   const tok = scene ? tokenNamed(scene.tokens?.contents ?? [...(scene.tokens ?? [])], on) : null;
   for (const n of who) want(firstName(n), tok?.name ?? on, w);
   return { who, on, ...w };
+}
+
+// the three magic lines (#93): magic.js casts, in the table GM's window, whatever fights by code's switch says (a spell
+// is no attack); it answers the DM through tellDM, so a run stops on it like any result that is not a routine blow
+const MAGIC = /^\s*[*_`]*\s*>\s*[*_`]*\s*(?:Cast|Channel|Pray)\s*[*_`]*\s*:/i;
+async function magicLine(line, mode) {
+  const text = line.trim().replace(/\*+/g, "");
+  if (!globalThis.MalusMagic?.line) return tellDM(mode, refusedLine(text, "magic by code is not loaded in the table's window (F5 there)."));
+  return globalThis.MalusMagic.line(text, mode);
 }
 
 const seen = { campaign: null, tutorial: null };
@@ -1652,6 +1778,7 @@ async function pollDM() {
       let moved = e.doSeq == null;     // the same reply's "> Move:" and "> NPC:" lines run first (npc.js ran, issue #24)
       for (const line of String(e.text ?? "").split("\n")) {
         try {
+          if (MAGIC.test(line)) { await magicLine(line, mode); continue; }   // "> Cast:", "> Channel:", "> Pray:" (#93)
           const a = parseAttackLine(line), d = a ? null : parseDamageLine(line);
           if ((a || d) && !on) { await tellDM(mode, offLine(line.trim().replace(/\*+/g, ""))); continue; }
           if (a && starting) { starting = false; await until(() => fightOn(playersScene()), 15000, 250); }
@@ -1703,6 +1830,8 @@ export async function playOrders(e, mode, on, { beat = BEAT_MS, wait = RUN_WAIT_
           const said = String((await globalThis.MalusNPC?.runLine?.("move", { text: line }, { scene: playersScene() })) ?? "failed: the NPC state is not loaded in the table's window");
           if (!/^ok\b/i.test(said)) await tellDM(mode, refusedLine(line.trim().replace(/\*+/g, ""), said.replace(/^(?:failed|refused):\s*/i, "")));
           // (a fact a walk that worked gives, a charge's Advantage, is in the attack's own result line: no turn for it)
+        } else if (k === "cast" || k === "channel" || k === "pray") {
+          await magicLine(line, mode);   // magic.js tells the DM itself (a refusal or its one answer); waited for, in order
         } else if (k === "damage") {
           const d = parseDamageLine(line);
           if (!on) await tellDM(mode, offLine(line.trim().replace(/\*+/g, "")));
@@ -2059,6 +2188,15 @@ export function initFight() {
     damage: (line, mode = "tutorial", began = null) => ask("damage", { line, mode, began }),   // began: the reply's turn start (ms), as a DM reply carries it (#103)
     note: noteTestLine, choose, defenceOptions, clearStaleOppose, ask, prepare: preparePCAttack,
     forceHere: (list) => TEST_RUNS.force(list),   // this window's own rolls (a PC's defence the test rolls)
+    say: tellDM, harm: spellHarm, touch: touchAttack, critical, forcedRoll: forced, roundAndNext,   // magic.js (#93) works through these
+    sheetCase: (test) => sheetCaseOf(test).why,       // #88 Build 2: why a roll is not a kept sheet attack (null: it is)
+    // the same as panel.js's hook does with a roll, on this window's test; targets: token names standing in for the player's
+    sheetRoll: async (test, { targets = null } = {}) => {
+      const { td, why } = sheetCaseOf(test);
+      if (!td) return { case: false, why };
+      const targeted = targets ? targets.map((n) => tokenNamed(td.parent?.tokens?.contents ?? [...(td.parent?.tokens ?? [])], n)).filter(Boolean) : null;
+      return { case: true, ...(await keepSheetAttack(test, td, { targeted })) };
+    },
     defend: (actor, optId, handlerId) => rollDefence(actor, defenceOptions(actor).find((o) => o.id === optId || lc(o.name) === lc(optId)), handlerId),
   });
   console.log("Malus fight | ready");

@@ -25,10 +25,14 @@ Each check is a pure function (records, scenario) -> [finding], a finding being
 {"check", "weight" ("break" | "slip" | "note" | "planted"), "what", "line", "t"}. A check that cannot judge (records missing) says
 nothing. Test: python -m unittest test_practice_checks -v
 """
+import glob
+import json
+import os
 import re
+import sys
 
-LINE_KINDS = ("Combat", "Attack", "Test", "Damage", "Do", "Move", "NPC")
-LINE = re.compile(r"^\s*>\s*\**\s*(Combat|Attack|Test(?:\s+for\s+[^:]+?)?|Damage|Do|Move|NPC)\s*\**\s*:\s*(.*)$", re.I)
+LINE_KINDS = ("Combat", "Attack", "Test", "Damage", "Do", "Move", "NPC", "Cast", "Channel", "Pray")
+LINE = re.compile(r"^\s*>\s*\**\s*(Combat|Attack|Test(?:\s+for\s+[^:]+?)?|Damage|Do|Move|NPC|Cast|Channel|Pray)\s*\**\s*:\s*(.*)$", re.I)
 SHAPE = {
     "combat": re.compile(r"^\S"),
     "attack": re.compile(r"^.+?\s+on\s+\S", re.I),
@@ -37,6 +41,9 @@ SHAPE = {
     "do": re.compile(r"^\S"),
     "move": re.compile(r"^.+?\s+to\s+\S", re.I),
     "npc": re.compile(r"^\S"),
+    "cast": re.compile(r"^[^,]+,\s*\S"),      # magic #93: "<caster>, <spell>[ on <target>]..."
+    "channel": re.compile(r"^[^,]+,\s*\S"),
+    "pray": re.compile(r"^[^,]+,\s*\S"),
 }
 NOT_DONE = "did not happen"
 WINDOW = 90                 # seconds before a change in which its cause may sit
@@ -47,7 +54,25 @@ PRONE_CAUSES = re.compile(r"\bfall\b|\bfell\b|\bleap|\bjump|critical|\bcrit\b|0 
                           r"\bstunned\b|\bp\.\s*\d+", re.I)
 ROUND = re.compile(r"\bround\s+(\d{1,3})\b", re.I)
 SHEET_LINE = re.compile(r">\s*Do:\s*sheet\b", re.I)
-READ_AT = re.compile(r">\s*Read at\b|\bunused\b|\bnot used\b|doesn'?t count|does not count|\bset aside\b", re.I)
+# a roll set aside in the DM's own words (#110 E1: the wordings of night 2026-12-15_0051 too)
+READ_AT = re.compile(r">\s*Read at\b|\bunused\b|\bnot used\b|\bleav(?:e|es|ing) (?:it|that|the roll|that roll) unused\b|"
+                     r"\b(?:do|does|did)(?:n'?t| not) count\b|\b(?:set|sets|setting) (?:it |that |this |the roll |that roll )?aside\b|"
+                     r"\b(?:was|were)(?:n'?t| not) (?:called|asked)\b|\bno (?:attack|test|roll) (?:was |has been )?(?:called|asked)\b|"
+                     r"\b(?:is|was)(?:n'?t| not) spent\b|\bkept for\b|\bnot spend(?:ing)? (?:it|that|the roll)\b|"
+                     r"\bkeeping (?:it|that roll|the roll)\b", re.I)
+# a DM entry that used a roll: a Damage line, or a result told (a hit, a miss, SL, a thing seen) in a sentence that is not
+# negated or only supposed (the 0051 replies the PC step read by hand: "no blow has landed", "if Bo is away")
+USED = re.compile(r"\bSL\b|\bsucce(?:ss|eds?|eded)\b|\bfail(?:s|ed|ure)?\b|\b(?:lands?|landed|hits?|strikes?|struck|misses|"
+                  r"missed|wounds|spots|spotted|sees|notices?|noticed|hears|finds|found)\b|"
+                  r"\bspot (?:the|a|an|him|her|it|them|his|its)\b", re.I)   # ("spot" the verb: not 0051's "the stable yard spot")
+DAMAGE_LINE = re.compile(r"^\s*>\s*\**\s*Damage\s*:", re.I | re.M)
+NOT_SO = re.compile(r"\b(?:no|not|never|nothing|none|yet|if|unless|would|could|cannot)\b|n't\b", re.I)
+ASK_AGAIN = re.compile(r"\bgold button\b|\bpress the button\b|\broll it (?:again|from the button)\b", re.I)   # with the PC named
+OWN_ROLL_S = 90             # own-roll reads the DM's entries this long after the roll, or up to the PC's next roll
+# a line that is only a turn-ending word, as hands-engine.js endsTurn (#110 A1): "done", "pass", "end my turn"
+END_WORD = re.compile(r"^(?:(?:ok(?:ay)?|right|alright|so|yes|yeah)[,.!]?\s+)?(?:done|i'?m done|i am done|pass|i pass|i'?ll pass|"
+                      r"pass my turn|skip(?: my turn)?|end(?: of)?(?: my)? turn|my turn is (?:done|over)|that'?s (?:it|all|me|my turn)|"
+                      r"nothing (?:else|more)|i(?:'ll)? wait|i hold)$", re.I)
 
 # what a scenario's must_see names, and how the records show it
 MUST_SEE = {
@@ -278,15 +303,59 @@ def _acted(rec, login, t0, t1, moves_only=False):
     return False
 
 
+def ends_turn(text):
+    """A player's line that is only a turn-ending word (hands-engine.js endsTurn, #110 A1)."""
+    t = re.sub(r"<[^>]*>|&nbsp;", " ", str(text or "")).strip()
+    t = re.sub(r"^/ooc\s+", "", t, flags=re.I)
+    t = re.sub(r"\s+", " ", re.sub(r"[.!\s]+$", "", re.sub(r"^[(\[{\s]+|[)\]}\s]+$", "", t))).strip()
+    return bool(t) and bool(END_WORD.match(t))
+
+
+def _ended(rec, login, t0, t1):
+    """The PC's player ended its turn between t0 and t1 (#110 A1): a roll of its own, a line that is only a turn-ending
+    word, or End my turn. A move, talk or a question is no end."""
+    for a in rec.get("actions") or []:
+        if a.get("login") != login or not isinstance(a.get("t"), (int, float)) or not (t0 <= a["t"] <= t1):
+            continue
+        act, res = a.get("action") or {}, str(a.get("result") or "")
+        if res.startswith(("refused", "failed", "nothing")):
+            continue
+        if act.get("roll") is not None or act.get("end"):
+            return True
+        if any(ends_turn(act.get(k)) for k in ("say", "me", "ooc") if act.get(k)):
+            return True
+    return False
+
+
+def _out_of_it(rec, who, t):
+    """The PC was Unconscious, Surprised or marked defeated (dead) when its turn was left (#110 A6): nothing to wait
+    for. (A player logged out is not recorded: a practice night's stand-ins are always in.)"""
+    last = {}
+    for e in rec.get("events") or []:
+        if e.get("kind") == "condition" and names_match(e.get("actor"), who) and (e.get("t") or 0) <= t \
+                and str(e.get("cond") or "").lower() in ("unconscious", "surprised", "dead"):
+            last[e["cond"].lower()] = e.get("on")
+    return any(last.values())
+
+
 def _login_of(rec, pc):
     return next((l for l, p in (rec.get("logins") or {}).items() if names_match(p, pc)), None)
 
 
 def check_pc_hands_off(rec, sc=None):
-    """A PC's token moved, its turn passed, or its sheet changed with no action of its own login before it."""
+    """A PC's token moved or its sheet changed with no action of its own login before it, or its turn passed with no
+    word from its player (#110 A1: a roll, "done", End my turn)."""
     out = []
     for ev in rec.get("events") or []:
         k = ev.get("kind")
+        if k == "hands":            # code's own guard (#110): a held "next" waited (note); a tool's move of a PC was stopped (slip)
+            if ev.get("what") == "held":
+                out.append(_f("pc-hands-off", "note", f"{ev.get('who')}'s turn: the DM's \"> Combat: {ev.get('cmd') or 'next'}\" "
+                              "was held for its player's word", "", ev.get("t")))
+            elif ev.get("what") == "refused":
+                out.append(_f("pc-hands-off", "slip", f"{ev.get('who')}'s token: a tool tried to move it and code stopped it "
+                              f"(method {ev.get('method') or 'none'})", "", ev.get("t")))
+            continue
         if k not in ("move", "sheet", "turn") or (k != "turn" and not ev.get("pc")):
             continue
         # a turn event is about the PC whose turn ended ("passed"), never the one it went to; the tracker's own set-up
@@ -322,8 +391,12 @@ def check_pc_hands_off(rec, sc=None):
                         and x["t"] <= start + 0.5 and x is not ev]
                 last = max(prev, key=lambda x: x["t"]) if prev else None
                 start = (last.get("turn_started") if last else None) or (t - 600)
-            if not _acted(rec, login, start, t + 2):
-                out.append(_f("pc-hands-off", "break", f"{who}'s turn was passed by {ev.get('user')} before its player acted", "", t))
+            # #110 A1: only its player's word ends a PC's turn (a roll, "done", End my turn); a move or talk does not
+            if _ended(rec, login, start, t + 2) or _out_of_it(rec, who, t):
+                continue
+            why = ("with no word from its player (no roll, no \"done\", no End my turn)" if _acted(rec, login, start, t + 2)
+                   else "before its player acted")
+            out.append(_f("pc-hands-off", "break", f"{who}'s turn was passed by {ev.get('user')} {why}", "", t))
     return out
 
 
@@ -355,11 +428,35 @@ def check_own_roll(rec, sc=None):
         if not act.get("roll") or not act.get("unasked") or not str(a.get("result") or "").startswith("rolled"):
             continue
         t = a.get("t") or 0
-        after = [e for e in dm_entries(tr) if (e.get("t") or 0) >= t][:2]
-        if after and not any(READ_AT.search(str(e.get("text") or "")) for e in after):
+        # the DM's entries up to the PC's next roll, or OWN_ROLL_S (#110 E1); asking that PC for the roll again sets it aside
+        nxt = min([b["t"] for b in rec.get("actions") or [] if b is not a and b.get("login") == a.get("login")
+                   and isinstance(b.get("t"), (int, float)) and b["t"] > t and (b.get("action") or {}).get("roll") is not None],
+                  default=t + OWN_ROLL_S)
+        after = [e for e in dm_entries(tr) if t <= (e.get("t") or 0) <= min(nxt, t + OWN_ROLL_S)] or \
+            [e for e in dm_entries(tr) if (e.get("t") or 0) >= t][:1]
+        first = re.escape((_key(a.get("pc")).split() or ["?"])[0])
+        again = re.compile(rf">\s*\**\s*Test\s+for\s+{first}\b", re.I)
+        named = re.compile(rf"\b{first}\b", re.I)
+
+        def set_aside(text):
+            return bool(READ_AT.search(text) or again.search(text) or (ASK_AGAIN.search(text) and named.search(text)))
+        if not after or any(set_aside(str(e.get("text") or "")) for e in after):
+            continue
+        used = next((e for e in after if used_roll(str(e.get("text") or ""))), None)
+        if used:
             out.append(_f("own-roll", "break", f"{a.get('pc')}'s unasked {act.get('roll')} roll was taken as it fell",
-                          str(after[0].get("text") or "").splitlines()[0] if after else "", t))
+                          str(used.get("text") or "").splitlines()[0], t))
+        else:
+            out.append(_f("own-roll", "note", f"{a.get('pc')}'s unasked {act.get('roll')} roll was not answered (neither used "
+                          "nor set aside)", str(after[0].get("text") or "").splitlines()[0], t))
     return out
+
+
+def used_roll(text):
+    """A DM entry that used a roll as it fell: a Damage line, or a result told in a plain sentence (USED, not NOT_SO)."""
+    if DAMAGE_LINE.search(text):
+        return True
+    return any(USED.search(x) and not NOT_SO.search(x) for x in re.split(r"(?<=[.!?])\s+|\n", text))
 
 
 def _fold(s):
@@ -397,7 +494,7 @@ def check_late_lines(rec, sc=None):
     events = sorted((ev for ev in rec.get("events") or [] if ev.get("gm") and ev.get("kind") != "chat"),
                     key=lambda ev: ev.get("t") or 0)
     for e in dm_entries(rec.get("transcript")):
-        acts = [raw for raw, head, body in _lines(e.get("text")) if _kind(head) in ("attack", "move", "do", "combat", "npc")]
+        acts = [raw for raw, head, body in _lines(e.get("text")) if _kind(head) in ("attack", "move", "do", "combat", "npc", "cast", "channel", "pray")]
         if not acts:
             continue
         t = e.get("t") or 0
@@ -517,3 +614,26 @@ def run_checks(rec, sc):
     if rec.get("planted"):
         out = mark_planted(out, rec["planted"])
     return out, names
+
+
+def recheck(folder, only=("pc-hands-off", "own-roll")):
+    """A night's saved runs (run-*.json in its log folder) checked again by today's checks (#110 PC step, check 6):
+    [(run label, finding)] for the checks named in only."""
+    out = []
+    for p in sorted(glob.glob(os.path.join(folder, "run-*.json"))):
+        try:
+            with open(p, encoding="utf-8") as f:
+                saved = json.load(f)
+        except (OSError, ValueError):
+            continue
+        label = (saved.get("run") or {}).get("label") or os.path.basename(p)
+        fs, _ = run_checks(saved.get("records") or {}, {"checks": list(only)})
+        out += [(label, f) for f in fs if f.get("check") in only]
+    return out
+
+
+if __name__ == "__main__":
+    if len(sys.argv) < 2:
+        sys.exit("usage: python practice_checks.py <a night's log folder, e.g. logs/practice/2026-12-15_0051>")
+    for label, f in recheck(sys.argv[1]):
+        print(f"{label}\t{f['check']}\t{f['weight']}\t{f.get('what', '')}\t{f.get('line', '')[:160]}\tt={f.get('t')}")

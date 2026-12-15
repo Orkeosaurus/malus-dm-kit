@@ -52,8 +52,18 @@ export function skillOn(names, want) {
 }
 
 // ---------------------------------------------------------------- a test's spec
+// A rule's own options for the system's test, the ones the system reads from a test's context (Corruption #92):
+// corruption: the exposure's strength, so the system works out and writes the points (test-wfrp4e.js
+// handleCorruptionResult); mutate: the test for mutation over the limit (handleMutationResult). Nothing else rides.
+const STRENGTHS = ["minor", "moderate", "major"];
+export function cleanOptions(o) {
+  const out = {};
+  if (STRENGTHS.includes(lc(o?.corruption))) out.corruption = lc(o.corruption);
+  if (o?.mutate === true) out.mutate = true;
+  return Object.keys(out).length ? out : undefined;
+}
 // What a caller hands giveTest, made plain: {skill | characteristic | extended | target, difficulty, modifier, slBonus,
-// why, asker, data, scope, hidden, turn}, or {error}. Exactly one of the four says what is rolled.
+// why, asker, data, scope, hidden, turn, options}, or {error}. Exactly one of the four says what is rolled.
 export function cleanSpec(spec) {
   const s = spec ?? {};
   const what = ["skill", "characteristic", "extended", "target"].filter((k) => s[k] !== undefined && s[k] !== null && s[k] !== "");
@@ -65,6 +75,8 @@ export function cleanSpec(spec) {
   out.difficulty = difficulty;
   out.modifier = Math.trunc(Number(s.modifier ?? s.mod) || 0);
   out.slBonus = Math.trunc(Number(s.slBonus) || 0);
+  const options = cleanOptions(s.options);
+  if (options) out.options = options;
   if (what[0] === "skill") {
     const key = charKey(s.skill);
     if (key) out.characteristic = key; else out.skill = one(s.skill).replace(/\s+test$/i, "");
@@ -109,10 +121,11 @@ export function whoRolls({ pc, window: w }) {
 
 // ---------------------------------------------------------------- the owed list
 // An entry: {id, actorId, actorUuid, name, space, test: {skill | characteristic | extended, name, difficulty, modifier,
-// slBonus}, why, asker, data, scope, turn, at}. The list is a world setting (tests.js), so it survives a reload.
+// slBonus, options?}, why, asker, data, scope, turn, at}. The list is a world setting (tests.js), so it survives a reload.
 export function entryOf({ id, actor, spec, space = "campaign", at = 0, extendedName = null }) {
   const test = { difficulty: spec.difficulty, modifier: spec.modifier, slBonus: spec.slBonus };
   for (const k of ["skill", "characteristic", "extended"]) if (spec[k] != null) test[k] = spec[k];
+  if (spec.options) test.options = { ...spec.options };
   test.name = testName(test, extendedName);
   return { id: String(id), actorId: actor.id, actorUuid: actor.uuid ?? null, name: one(actor.name), space, test, why: spec.why ?? "",
     asker: spec.asker ?? null, data: spec.data ?? null, scope: spec.scope ?? null, turn: spec.turn !== false, at: Number(at) || 0 };

@@ -71,7 +71,8 @@ function sayDM(line, mode, urgent = false) {
   } catch (e) { console.warn("Malus fallen | to the DM", e); }
   return null;
 }
-async function whisperPlayers(actor, text, alias = "Mutations") {
+// also Corruption's private line (corruption.js, #92): the same players, the same way
+export async function whisperPlayers(actor, text, alias = "Mutations") {
   const to = [...playersOf(actor).map((u) => u.id)];
   const base = isTutorialCopy(actor) ? game.actors.get(actor.getFlag("world", "tutorialOf")) : actor;
   if (base && base.id === gmPC()?.id && !playersOf(base).some((p) => p.active) && gmUser()) to.push(gmUser().id);
@@ -443,6 +444,7 @@ export async function undo(actor, { remove = false } = {}) {
   let back = 0;
   for (const [sid, ups] of bySc) {
     const sc = game.scenes.get(sid);
+    for (const u of ups) globalThis.MalusHands?.allow?.(u._id);   // the player's token put back is code's (#110)
     await sc.updateEmbeddedDocuments("Token", ups); n += ups.length;
     // the fallen had walked out (NPC movement put its token away): the player's token stands on the map again
     for (const u of ups) {

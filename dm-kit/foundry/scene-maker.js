@@ -430,10 +430,15 @@ async function placer(scene, rec, o = {}) {
   eng.setPlayed(playedSpots(scene).map(x => ({ ...x, at: fromYards(scene, x.at) })));
   return eng;
 }
+// The Scene Maker's own moves are code's, never the DM's hand on a PC (Rule Zero slips, #110): the table GM window's
+// guard on PC tokens (malus-narrator/hands.js) lets this token's moves through for the next 10 seconds (a walk is one
+// move: Foundry asks the guard once, as it starts).
+const allowMove = t => { try { globalThis.MalusHands?.allow?.(t?.id, 10000); } catch (e) {} };
 // Puts a token at x, y (its top-left) without walking. In v14.370 a plain update({x, y}) is cut at
 // the first wall like move() (NPC movement's probe, 2026-11-26), so it goes by move() with walls
 // ignored, and by a plain update only where move() is missing or did not get there.
 async function putToken(scene, t, x, y, opt = {}) {
+  allowMove(t);
   if (typeof t.move === "function") {
     try { await t.move([{ x, y, ...(isSquare(scene) ? { snapped: true } : {}) }], { method: "api", autoRotate: false, showRuler: false, constrainOptions: { ignoreWalls: true, ignoreCost: true }, animate: false, ...opt }); } catch (e) {}
     const now = scene.tokens.get(t.id);
@@ -447,6 +452,7 @@ async function putToken(scene, t, x, y, opt = {}) {
 // covered window plays it slowly), and each walk is noted (MalusNPC.noteWalk, posted in the health report) with what
 // move() answered and the state of the token's movement, so a walk that was finished by a plain move says why.
 async function walkToken(scene, t, path, opt = {}) {
+  allowMove(t);
   const gs = dims(scene).size, w = t.width * gs, h = t.height * gs;
   const wps = path.slice(1).map(p => ({ x: Math.round(p.x - w / 2), y: Math.round(p.y - h / 2) }));
   const end = wps[wps.length - 1];

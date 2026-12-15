@@ -179,11 +179,27 @@ test("sheet: a value, a change, Corruption without the system's roll and with th
   assert.equal(w.miri.system.status.resolve.value, 0);
   assert.equal(await run(w, "sheet", { actor: "Miri Starling (Tutorial)", field: "resolve", by: -1 }), "ok", "never below 0");
   assert.equal(w.miri.system.status.resolve.value, 0);
+  w.env.corruption = null;                                   // Corruption's code (#92) not loaded: the old answer
   const r = await run(w, "sheet", { actor: "Miri Starling (Tutorial)", field: "corruption", by: 2 });
   assert.match(r, /^ok: Miri Starling \(Tutorial\)'s Corruption is 7, over the limit of 6: a Challenging \(\+0\) Endurance test/);
-  assert.deepEqual(w.miri.updates.at(-1).options, { skipCorruption: true });
+  assert.deepEqual(w.miri.updates.at(-1).options, { skipCorruption: true, malusCorruption: true });
+  const after = [];
+  w.env.corruption = { afterSheet: (actor, before, now) => { after.push([actor.name, before, now]); return "ok: told and opened"; } };
+  assert.equal(await run(w, "sheet", { actor: "Miri Starling (Tutorial)", field: "corruption", by: 1 }), "ok: told and opened");
+  assert.deepEqual(after, [["Miri Starling (Tutorial)", 7, 8]], "Corruption's code answers: the player told, the limit checked");
   assert.match(await run(w, "sheet", { actor: "Innkeeper", field: "fortune", value: 1 }), /^failed: Innkeeper has no fortune/);
   assert.match(await run(w, "sheet", { actor: "Miri Starling (Tutorial)", field: "wounds", value: 1 }), /^refused: /);
+});
+
+test("corruption (#92): the line goes to Corruption's code with the players' scene and the space; not loaded says so", async () => {
+  const w = world();
+  const asked = [];
+  w.env.corruption = { line: (a, o) => { asked.push([a, o.scene?.name, o.space]); return "ok: Corruption tests open for Miri"; } };
+  const a = { strength: "minor", skill: "endurance", who: "everyone", source: "the shard" };
+  assert.equal(await run(w, "corruption", a), "ok: Corruption tests open for Miri");
+  assert.deepEqual(asked, [[a, "Old Toll Inn", w.env.mode === "tutorial" ? "sandbox" : "campaign"]]);
+  w.env.corruption = null;
+  assert.match(await run(w, "corruption", a), /^failed: Corruption is not loaded/);
 });
 
 test("mutate and fall (#82): the card and the handover are fallen.js's; the line's space and names are checked here", async () => {
@@ -201,6 +217,17 @@ test("mutate and fall (#82): the card and the handover are fallen.js's; the line
   assert.match(await run(w, "mutate", { actor: "Nobody" }), /^failed: no actor/);
   w.env.fallen = null;
   assert.match(await run(w, "fall", { actor: "Miri Starling (Tutorial)" }), /^failed: the mutation card is not loaded/);
+});
+
+test("influence (#93): magic.js sets or clears Malignant Influence on the players' map; not loaded fails", async () => {
+  const w = world();
+  const asked = [];
+  w.env.magic = { influence: (on, why, o) => { asked.push([on, why, o === undefined]); return on ? "ok: Malignant Influence is on" : "ok: no Malignant Influence"; } };
+  assert.equal(await run(w, "influence", { on: true, why: "a warpstone shard" }), "ok: Malignant Influence is on");
+  assert.equal(await run(w, "influence", { on: false }), "ok: no Malignant Influence");
+  assert.deepEqual(asked, [[true, "a warpstone shard", true], [false, "", true]]);
+  w.env.magic = null;
+  assert.match(await run(w, "influence", { on: true }), /^failed: magic by code is not loaded/);
 });
 
 test("options (#99): the PC's player is shown the full note by options.js; deadly passes on; a bad name fails", async () => {

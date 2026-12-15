@@ -125,6 +125,12 @@ class TestOrders(unittest.TestCase):
         self.assertEqual(o[2]["line"], "> Attack: Bandit 2 -> Gundrik, Hand Weapon")
         self.assertEqual(BL.orders("> Move: Bandit 1 to Miri\nHe waits."), [])
 
+    def test_magic_lines_are_orders_too(self):   # #93: a cast plays in its place among the attacks
+        o = BL.orders("> Move: Cult Magus to the altar\n> **Cast:** Cult Magus, Dart on Miri\n> Attack: Bandit on Miri\n"
+                      "> Channel: Cult Magus, Blast\n> Pray: Priest, Blessing of Healing on Bandit")
+        self.assertEqual([x["k"] for x in o], ["cast", "attack", "channel", "pray"])
+        self.assertEqual(o[0]["line"], "> Cast: Cult Magus, Dart on Miri")
+
     def test_the_do_chore_keeps_only_the_leading_move(self):
         lines = ["> Move: Bandit 1 to Miri", "> Do: light torch, on", "> Move: Bandit 2 to Gundrik"]
         self.assertEqual(BL.keep_do(lines, BL.orders(self.REPLY)), lines[:2])

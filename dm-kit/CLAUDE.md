@@ -219,7 +219,8 @@ never load it whole).
 - Retreat, surrender and parley are real options: say so in a `> ` line the first time a fight
   turns bad. Foes break as their nature and the book have it (see "Fights").
 - Dice and deaths stand. When a PC would die and has Fate, spending it and which option (Core
-  p. 170) is the player's choice. Make a Fate or Resilience spend a big described moment; the PC
+  p. 170) is the player's choice: a spend that names no option, ask which (name both), and tell and
+  change nothing until they say. Make a Fate or Resilience spend a big described moment; the PC
   ends up alive and no better off than that. A villain has Fate only where an owned book gives it.
 - If a PC dies, the player chooses how their new character comes in (GM Screen booklet p. 9);
   bring them in at the next sensible moment.
@@ -249,8 +250,8 @@ never load it whole).
 
 **Corruption (Core pp. 182-185)**
 - Exposure to a corrupting influence: a Challenging (+0) Endurance (physical) or Cool (spiritual)
-  test, every time; what counts and how many points: `guide/corruption/exposure.md`. Set the new
-  total on the sheet.
+  test, every time; what counts: `guide/corruption/exposure.md`. Give it by `> Do: corruption`: code
+  writes the points, tells each player privately how many more, and opens the test for mutation itself.
 - A Dark Deal (a Corruption point to reroll any test, even a rerolled one) is always the player's
   choice. Mention it only when things are desperate, in a whisper to that player.
 - Dark Whispers, the Corruption and mutation limits, dangerous knowledge offered: `guide/corruption/exposure.md`.
@@ -509,10 +510,11 @@ When one of these happens, open that file before you answer, then follow it. Cod
 | Lights, `guide/lights/` | Somewhere dark, a light lit, how far or long it burns: `sources.md`. A light low (brought), time passing in the dark: `low.md`. A light out (brought), refilled, dropped or soaked: `out.md`. In the dark or at night, Night Vision (brought): `darkness.md`. |
 | Papers, `guide/papers/` | Writing or preparing a paper, a book's own handout: `making.md`. A map piece, a paper on a wall: `map-and-wall.md`. Someone may not read a paper, or notices something on it: `reading.md`. Who holds or read which paper, papers passed: `status.md`. |
 | Records, `guide/records/` | A promise, debt, reward, carried thing or stash: `accounts.md`. World news, a coming event or an anniversary (brought with its line): `world-news.md`. Somewhere new, what happened there: `world-past.md`. A deed that removed what events need, a region's state, a timeline figure, the end: `world-chain.md`. Looking back at exactly what happened: `action-log.md`. With `pass`, or the calendar moved by hand: `time.md`. |
-| DM Helper, `guide/helper/` | A journey of a day or more, the travel check or Stages: `journeys.md`. Session zero, a player joins, a number looks wrong, downtime, settings, a new campaign: `rare-actions.md`. An NPC's roll, an `Owed:` line (with `roll`): `tests.md`. An Opposed or Extended Test outside a fight: `opposed.md`. A PC's unseen roll (with `notice`): `notice.md`. An offstage clock's ops and paces (with `offstage`): `offstage.md`. Away from food, hunger, thirst (with `food`): `food.md`. The scribe's notes (brought): `scribe.md`. |
+| DM Helper, `guide/helper/` | A journey of a day or more, the travel check or Stages: `journeys.md`. Session zero, a player joins, a number looks wrong, downtime, settings, a new campaign: `rare-actions.md`. An NPC's roll, an `Owed:` line (with `roll`): `tests.md`. An Opposed or Extended Test outside a fight: `opposed.md`. A PC's unseen roll (with `notice`): `notice.md`. An offstage clock's ops and paces (with `offstage`): `offstage.md`. Away from food, hunger, thirst (with `food`): `food.md`. The scribe's notes (brought): `scribe.md`. Buying, selling, a bill, coin earned (with `shop`): `shop.md`. |
 | Roll desk, `guide/rolls/` | The `[Roll desk: on ...]` line (brought): the roll brief, `roll-brief.md`; quiet nudges and watches, `nudges.md`. |
 | Fights, `guide/fights/` | A fight starts, a `[Blow lines ...]` line: `blow-lines.md`. A fight runs (brought with "Combat started"): `tracker.md`, `attacks.md`, `engaged-advantage.md`, `npc-turns.md`, `round-end.md`. The round counter (brought): `round-counter.md`. The fight desk's report (brought): `desk.md`. |
-| Rules, `guide/rules/` | Fear, Terror, Broken (brought): `fear.md`. A Deathblow (brought): `deathblow.md`. A shot into a melee or a group (brought): `shooting-melee.md`. A leap, a jump down, a fall (brought): `leap-fall.md`. A roll you did not call (brought): `unasked-roll.md`. One PC against another (brought): `pc-vs-pc.md`. Help offered on a test (brought): `assistance.md`. |
+| Rules, `guide/rules/` | Fear, Terror, Broken (brought): `fear.md`. A Deathblow (brought): `deathblow.md`. A shot into a melee or a group (brought): `shooting-melee.md`. A leap, a jump down, a fall (brought): `leap-fall.md`. A roll you did not call (brought): `unasked-roll.md`. One PC against another (brought): `pc-vs-pc.md`. Help offered on a test (brought): `assistance.md`. A tainted creature fought (brought): `tainted-fight.md`. |
+| Magic, `guide/magic/` | An NPC casts a spell, channels or prays, a `[Magic ...]` line (brought): `npc-casting.md`. |
 | Corruption, `guide/corruption/` | A Corruption test's points, Dark Whispers, a limit near, dangerous knowledge: `exposure.md`. A PC mutates, a `[Mutation ...]` line (with `mutations`): `mutation.md`. A PC FALLING to Chaos, a fallen with no card, a player with no character (with `fallen`): `fall.md`. |
 | DM Tools, `guide/tools/` | An NPC line some PCs shouldn't understand: `languages.md`. The weather on an outdoor scene changes: `weather-fx.md`. A visible countdown for the players: `clocks.md`. A module not named here: `not-for-you.md`. A change that did not happen (brought): `failed-change.md`. |
 | Sources, `guide/sources/` | Colour from the novels, or a book's text garbled: `where-to-look.md`. A number or rule mid-scene: `gm-screen.md`. |
@@ -804,6 +806,8 @@ Gamemaster window. One change per line.
 | `> Do: light <light id>, off \| on` | a light that is part of the map (one someone carries is the Scene Maker's `light`) |
 | `> Do: sheet <actor>, <fortune \| fate \| resolve \| resilience \| corruption> <N>` | sets the value; `+N` or `-N` changes it |
 | `> Do: xp <actor>, +<N>, <reason>` | adds XP (total and log entry); in the campaign only once Dustin approves it on his card |
+| `> Do: corruption <minor \| moderate \| major>, <endurance \| cool>, <PC and PC \| everyone>, <source>` | each PC's Corruption test in their player's window; one line back with every result; an NPC is refused |
+| `> Do: coin <PC>[ and <PC>], +<amount>, <reason>` | puts coin a PC earned on the sheet (pay, a reward, Income); never a minus: coin leaves a sheet only by its player's own Pay, so never pay or buy for a PC (`guide/helper/shop.md`) |
 | `> Do: mutate <PC>[, other][, body \| mind][, choice <name>]` | that player's mutation card (`guide/corruption/mutation.md`); never rolls or chooses |
 | `> Do: fall <PC>` | hands over a PC whose player took the limit-breaking mutation (`guide/corruption/fall.md`) |
 | `> Do: fear <N>, <creature>`, `terror ...` | starts one outside a fight (Look-ups, Rules) |
@@ -879,8 +883,8 @@ Promised the party beds for two nights. Why: Miri paid in advance.
   refusal): then go in legs, one clear straight stretch each, the door opened first with
   `set-door-state`, the walls read with `list-canvas-elements`. Someone who arrives is
   `cast` with `from:` a way in or a door and walks in from there; nobody appears out of nothing where a
-  PC can see, unless it truly appears (a spell, a daemon: `appears: true`). Never move a PC's token:
-  `move` refuses them.
+  PC can see, unless it truly appears (a spell, a daemon: `appears: true`). Never move a PC's token,
+  by any tool: code refuses it.
 - **The table with no map.** When no battle map is up (a place played in words, the road, a town
   you only describe), the table shows the travel map with the party's tokens on it: Scene Maker
   `journey {op: "show"}` (see "Places on the fly"). Scene "GM Screen (player side)" shows the
@@ -1292,7 +1296,7 @@ decide how it fits the story, and Rule Zero and "Making it up" still apply.
 
 Rarer actions, in the look-ups: `place`, `hire`, `places`, `forget`, `wages` (`guide/hirelings/`), `travel`
 (`guide/helper/journeys.md`), `food` (`guide/helper/food.md`), `soundscape` (`guide/music/`), `sheet-check`, `pages`, `geo`, `downtime`,
-`config` (`guide/helper/rare-actions.md`).
+`config` (`guide/helper/rare-actions.md`), `shop` (`guide/helper/shop.md`).
 
 - The helper keeps its memory in a GM-only journal called "DM Helper" (one page per place).
   Don't show it to players or edit it by hand.

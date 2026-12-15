@@ -402,6 +402,7 @@ async function syncTokens(scene, st, space, { only = null, fanned = true } = {})
     creates.push(o);
   }
   if (creates.length) await scene.createEmbeddedDocuments("Token", creates, { malusTravel: true });
+  for (const u of updates) globalThis.MalusHands?.allow?.(u._id);   // code's own placing of the party (#110)
   if (updates.length) await scene.updateEmbeddedDocuments("Token", updates, { malusTravel: true, animate: false, animation: { duration: 0 } });
   return { made: creates.length, moved: updates.length };
 }

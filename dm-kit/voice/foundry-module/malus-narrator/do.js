@@ -39,6 +39,15 @@
 //                                                MalusFallen.line); the roll and the choice are the player's alone
 //   fall {actor}                                 the handover of a PC who fell (MalusFallen.fall): refused unless its own
 //                                                player took the mutation that breaks a limit and the sheet still does
+//   influence {on, why?}                         Malignant Influence on the players' map (magic #93): magic.js sets or clears
+//                                                its flag, and code ticks the system's box on every cast and channel there
+//   corruption {strength, skill, who, source}    Corruption (issue #92): each PC named (everyone: each PC's token on the
+//                                                players' map) gets the system's own Corruption test in their player's
+//                                                window, owed until rolled (corruption.js MalusCorruption.line); NPCs refused
+//   coin {actors, bp, reason}                    coin a PC earned onto the sheet (issue #95, shop.js MalusShop.coin): the
+//                                                system's own credit, a whisper to that player; every named actor must be a
+//                                                PC of the line's space first, or nothing is added. Never a minus (the
+//                                                bridge refuses it): coin leaves a sheet only by its player's own Pay
 //   advantage {token, by | value}                a fighter's Advantage, by the system's own setAdvantage (issue #86): +N or
 //                                                -N changes it, a number sets it; only in a fight on the players' map
 //                                                and only for a token in it; the answer is the fact "<name> has N"
@@ -287,9 +296,12 @@ export async function runLine(line, env) {
     const value = Math.max(0, a.by !== undefined ? before + Number(a.by) : Number(a.value));
     if (!Number.isFinite(value)) return "failed: no number";
     if (value === before) return "ok";
-    // skipCorruption: the system would roll the mutation test in this window (a dialog nobody sees); the DM calls it
-    await x.update({ [`system.status.${field}.value`]: value }, field === "corruption" ? { skipCorruption: true } : {});
+    // skipCorruption: the system would roll the test for mutation in this window (a dialog nobody sees); Corruption's
+    // code (#92, corruption.js afterSheet) tells the player and opens that test in the player's own window instead
+    await x.update({ [`system.status.${field}.value`]: value }, field === "corruption" ? { skipCorruption: true, malusCorruption: true } : {});
     if (field === "corruption") {
+      const k = env.corruption === undefined ? globalThis.MalusCorruption : env.corruption;
+      if (k?.afterSheet) return String((await k.afterSheet(x, before, value)) ?? "ok");
       const max = Number(x.system?.status?.corruption?.max ?? 0);
       if (max && value > max) return `ok: ${x.name}'s Corruption is ${value}, over the limit of ${max}: a Challenging (+0) Endurance test for mutation now (Core p. 183)`;
     }
@@ -385,11 +397,42 @@ export async function runLine(line, env) {
     return String((await t.extendedLine({ op: a.op, actor: f.hit, name: a.name ?? null })) ?? "failed: no answer");
   }
 
+  if (form === "coin") {                                    // coin a PC earned (shop.js, #95): every name checked first, then one by one
+    const names = Array.isArray(a.actors) ? a.actors : [a.actor].filter(Boolean);
+    if (!names.length) return "failed: the line names no PC";
+    if (!(Number(a.bp) > 0)) return "refused: Coin leaves a sheet by its player's Pay. Use shop bill.";
+    const shop = env.shop === undefined ? globalThis.MalusShop : env.shop;
+    if (!shop?.coin) return "failed: shopping is not loaded in the table's window (press F5 there)";
+    const hits = [];
+    for (const n of names) {
+      const f = actorIn(n);
+      if (f.refused) return `refused: ${f.refused}`;
+      if (f.error) return `failed: ${f.error}`;
+      if (hits.includes(f.hit)) continue;
+      if (f.hit.type !== "character" || (env.isPC && !env.isPC(f.hit))) return `refused: ${f.hit.name} is no player's character: a hireling's or an NPC's coin is not tracked`;
+      hits.push(f.hit);
+    }
+    const out = [];
+    for (const x of hits) {
+      const r = String((await shop.coin(x, Number(a.bp), a.reason ?? "")) ?? "failed: no answer");
+      if (!/^ok/.test(r)) return out.length ? `${r} (already added: ${out.join("; ")})` : r;
+      out.push(r.replace(/^ok:\s*/, ""));
+    }
+    return `ok: ${out.join("; ")}`;
+  }
+
   if (form === "fear") {                                    // a Fear or a Terror started, held or freed by the DM (psych.js, #91)
     const p = env.psych === undefined ? globalThis.MalusPsych : env.psych;
     if (!p?.line) return "failed: Fear and Terror are not loaded in the table's window (press F5 there)";
     if (!scene) return "failed: no map is up for the players";
     return String((await p.line(a, { scene })) ?? "failed: no answer");
+  }
+
+  if (form === "influence") {                               // Malignant Influence on the players' map (magic.js, #93)
+    const g = env.magic === undefined ? globalThis.MalusMagic : env.magic;
+    if (!g?.influence) return "failed: magic by code is not loaded in the table's window (press F5 there)";
+    if (!scene) return "failed: no map is up for the players";
+    return String((await g.influence(!!a.on, a.why ?? "")) ?? "failed: no answer");   // on the map casts are rolled on
   }
 
   if (form === "options") {
@@ -399,6 +442,12 @@ export async function runLine(line, env) {
     const o = env.options === undefined ? globalThis.MalusOptions : env.options;
     if (!o?.mark) return "failed: the options note is not loaded in the table's window (press F5 there)";
     return String((await o.mark(f.hit, { deadly: !!a.deadly })) ?? "failed: no answer");
+  }
+
+  if (form === "corruption") {                            // exposure tests for PCs, given by code (corruption.js, #92)
+    const k = env.corruption === undefined ? globalThis.MalusCorruption : env.corruption;
+    if (!k?.line) return "failed: Corruption is not loaded in the table's window (press F5 there)";
+    return String((await k.line(a, { scene, space })) ?? "failed: no answer");
   }
 
   if (form === "mutate" || form === "fall") {             // fallen to Chaos (#82): the card, and the handover

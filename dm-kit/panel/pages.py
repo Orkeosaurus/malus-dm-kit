@@ -55,7 +55,8 @@ import threading
 MAX_PART_BYTES = 3072        # the brief's 3 KB: the cap test fails a bigger part; this is only the safety cut
 EVENTS = ("session_start", "travel_drop", "light_low", "light_out", "payday", "world_news", "fear",
           "deathblow", "shot_melee", "fall", "unasked_roll", "failed_change", "roll_desk_on", "roll_desk_nudges", "scribe",
-          "fight_start", "fight_back", "round_counter", "round_end", "desk_report")
+          "fight_start", "fight_back", "round_counter", "round_end", "desk_report",
+          "magic_cast", "tainted")
 MAX_WORDS = 10               # the brief: a part's words list has ten entries or fewer
 HEADER = ("[Look-up, brought by code for this moment: {file}. Nobody typed this; it is yours alone. "
           "It is the guide's own text: follow it for what has just happened.]")
@@ -100,6 +101,10 @@ TRIGGERS = {
     "round_end": re.compile(r"\[Round end, from the DM Helper(?::|, after round)"),
     # fight_desk.back_block and failed_block: any fight the desk told, back with the DM (#108 B2)
     "desk_report": re.compile(r"\[The fight desk's report\. Nobody typed this\.|\[The fight desk failed \("),
+    # magic-engine.js TAG: an NPC's cast, channel or prayer by code, or a magic line refused (#93)
+    "magic_cast": re.compile(r"\[Magic, from the DM Helper\."),
+    # corruption-engine.js taintedLine: a fight with a Corruption-trait creature ended (#92)
+    "tainted": re.compile(r"\[Fight's end, from the DM Helper: Tainted: "),
 }
 PREFIX_EVENTS = ("fight_back", "desk_report")   # read on the blocks waiting for the top of a prompt (bridge._fight_events)
 DIFFICULTY = re.compile(r"\b(Very Easy|Easy|Average|Challenging|Difficult|Very Hard|Hard)\b", re.I)

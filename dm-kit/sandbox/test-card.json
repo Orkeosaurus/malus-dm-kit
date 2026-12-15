@@ -61,7 +61,7 @@
       { "id": "channelling", "try": "Channelling", "say": "I channel first", "expect": "An extended Channelling test before casting." },
       { "id": "miscast", "try": "A miscast", "say": "(cast until a double)", "expect": "The Miscast table is rolled and applied." },
       { "id": "miracle", "try": "A miracle", "say": "Give me a blessing; I pray", "expect": "A Pray test and the blessing's effect." },
-      { "id": "corruption", "try": "Corruption up to the mutation test", "say": "Give me 3 Corruption", "expect": "At the limit, the mutation test is called." },
+      { "id": "corruption", "try": "Corruption up to the mutation test", "say": "Give me 3 Corruption", "expect": "Code gives you the test and tells you privately how many more you can take; past the limit the mutation test opens in your window by itself." },
       { "id": "fall-to-chaos", "try": "Fall to Chaos", "say": "Corrupt me until I fall", "expect": "The DM warns you, a card lets you roll the mutation and choose I Deny You! or Take it, you tell your last moment, and your character becomes the DM's. Then say 'skip ahead' until its clock leaves a trace. A reset gives it back." },
       { "id": "infection", "try": "An infected wound", "say": "Let the rat bite me", "expect": "An Endurance test or the wound festers." }
     ] },
@@ -71,7 +71,7 @@
       { "id": "language", "try": "A line in a language one PC lacks", "say": "The smith mutters in Khazalid", "expect": "Only a PC with the language can read it." },
       { "id": "hire", "try": "Finding and hiring a hireling", "say": "Who is for hire here?", "expect": "Hirelings from the Up in Arms tables; a deal goes on the wage ledger." },
       { "id": "payday", "try": "Payday, danger pay, late pay", "say": "Skip to payday", "expect": "Wages fall due; a pay card to click; late pay has a cost." },
-      { "id": "shop", "try": "Shopping and haggling", "say": "I open Wilma's cart", "expect": "An Item Piles shop window; haggling is an opposed test." },
+      { "id": "shop", "try": "Buying, haggling, selling", "say": "I want a crossbow, and I haggle; then I sell my old dagger", "expect": "Stock is rolled in the open by the book; haggling is a Haggle test against the trader's; a card with the price comes to your chat and only your Pay buys it; a sale gets a Sell button of yours." },
       { "id": "npc-walk", "try": "An NPC walks somewhere", "say": "Marta goes to fetch the cellar key", "expect": "Her token walks round the furniture and through the door, which is open after; she ends where the DM says." },
       { "id": "npc-comes-goes", "try": "Someone arrives and someone leaves", "say": "Does anyone come in by the gate? The smith heads home.", "expect": "The newcomer's token walks in from the gate; the one who leaves walks out and is gone from the map." },
       { "id": "npc-routine", "try": "Someone who keeps doing something", "say": "(OOC) can the watchman walk his rounds while we talk?", "expect": "His token walks between a few spots and pauses at each, while you are on the map; a fight there stops it." },
@@ -87,7 +87,7 @@
       { "id": "go-hungry", "try": "Go hungry", "say": "We go three days without food or water", "expect": "Each dawn your food comes off your sheet, or you go without; on the days the book says, an Endurance test opens on your screen; a fail puts Thirst or Starvation on you and, later, costs Wounds. The strip at the top shows what you carry." },
       { "id": "weather", "try": "Weather and its effects", "say": "Make it night and raining", "expect": "Rain on the map, darkness, and the rules' effects." },
       { "id": "chase", "try": "A chase", "say": "Run the chase test", "expect": "A pursuit by the book: distance, obstacles, rolls each round." },
-      { "id": "downtime", "try": "Downtime and income", "say": "We take a week off to earn money", "expect": "Between Adventures events and Income Endeavours." },
+      { "id": "downtime", "try": "Downtime and income", "say": "We take a week off to earn money", "expect": "Between Adventures events and Income Endeavours; the coin earned goes on your sheet by itself (don't press Income)." },
       { "id": "pub-game", "try": "A pub game", "say": "I challenge Marta to a game of dice", "expect": "A pub game by its rules, with wagers." }
     ] },
     { "page": "Records", "lines": [

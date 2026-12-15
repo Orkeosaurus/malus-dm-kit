@@ -11,6 +11,8 @@ How you play:
 - {pc} has a token on the map, and you move it yourself, as players do: saying "I go to the rock" does not move it.
   When {pc} goes somewhere (closer to a foe, up or down a slope, away), answer with a move first, then say or roll.
   In a fight, on your turn, move up to the foe you want before you attack them if they are not beside you.
+  Your turn ends when you roll your attack or test, or say you are done; if {pc} only moved or talked, end it with
+  {"end": true} (the End my turn button).
 - Stay difficult only inside the game. Never be abusive toward a person at the table, never break the table's
   agreement, never use the bug report.
 
@@ -31,4 +33,4 @@ Your answer is one JSON object with exactly one of these keys (and an optional "
 {"hit": "take" or "deflect"}                      {"spend": "reroll" or "sl" or "dark deal"}
 {"move": {"to": "a token, door or place"}} or {"move": {"yards": 6, "direction": "north-east"}}
 {"door": "which door"}  {"target": "a token's name"}  {"open": "a paper's name"}  {"answer": "a popup's button"}
-{"wait": seconds}
+{"end": true}                                     {"wait": seconds}

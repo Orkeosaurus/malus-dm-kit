@@ -14,7 +14,7 @@ import { machinePost } from "./chat-kind.js";
 import { sightOf, attachView } from "./view.js";
 // Fights by code (fight.js): the token an "Attack on <token>" offer is on, the Defend and Hit buttons, and which
 // rolls the engine reports itself (those don't go to the DM a second time)
-import { attackTarget, fightPart, preparePCAttack, clearStaleOppose, engineTakes, fightOffers, afterSetup, isStraying, ownsCard, shotBlockedFor, shotRefusal } from "./fight.js";
+import { attackTarget, fightPart, preparePCAttack, clearStaleOppose, engineTakes, fightOffers, afterSetup, isStraying, ownsCard, shotBlockedFor, shotRefusal, sheetRoll } from "./fight.js";
 import { settledTest } from "./late-spend.js";   // a reroll of a defence whose hit had landed is no roll for the DM (#105 B2)
 import { isRoundEndTest } from "./round-end.js";
 import { isEngineTest, owedFor, openOwed, isUnseen, opposed, extendedOn, extendedLabel, extendedRoll, extendedFromLine, isExtended, extendedResult, windowOf } from "./tests.js";   // the test engine (#90): owed tests
@@ -1190,13 +1190,14 @@ export function initPanel() {
       if (isRoundEndTest(test)) return;   // a round end's own test (#75): the round's line tells the DM, no roll turn
       if (isEngineTest(test)) return;     // an owed test (#90): the engine tells the DM its result in one line
       if (settledTest(test)) return;   // a spend after the hit landed: the engine gives it back and tells the DM (#105)
-      if (engineTakes(test)) {   // fights by code: the engine sends the whole result, so the roll alone doesn't go
+      // fights by code: the engine sends the whole result, so the roll alone doesn't go
+      const engineHas = () => {
         const me = firstName(test.actor.name);
         for (const t of pending) if (t.on && offerFor(t, test.actor.name)) t.done = [...(t.done ?? []), me];
         pending = markRolled(pending, describe(test)).filter((t) => t.everyone || !t.on || (t.names ?? []).some((n) => !(t.done ?? []).includes(firstName(n))));
         drawPending();
-        return;
-      }
+      };
+      if (engineTakes(test)) return engineHas();
       const text = describe(test);
       let fields = {};
       try {   // what the dice gave, for the roll desk (roll_desk.py); without them the roll goes to the DM as before
@@ -1219,6 +1220,14 @@ export function initPanel() {
         opposed(test, opp, { text, fields, reroll: !o || !!fields.reroll })
           .then((r) => { if (r !== "taken") send(`${text} (Against ${opp.against.target ?? `${opp.against.who}'s ${opp.against.test}`}: the table's window did not take it, so compare by hand.)`, "roll", fields); })
           .catch((e) => { console.warn("Malus DM | Opposed Test", e); send(text, "roll", fields); });
+        return;
+      }
+      // an attack rolled from the sheet on the PC's own turn at no target (#88 Build 2): kept as the attack on the one
+      // foe it could be at (the engine then tells its result), else it goes as ever with who could be meant
+      const kept = sheetRoll(test);
+      if (kept) {
+        kept.then((r) => (r?.carried ? engineHas() : send(text + (r?.fact ?? ""), "roll", fields)))
+          .catch((e) => { console.warn("Malus DM | sheet roll", e); send(text, "roll", fields); });
         return;
       }
       send(text, "roll", fields);

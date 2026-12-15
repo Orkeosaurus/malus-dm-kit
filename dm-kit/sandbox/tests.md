@@ -288,8 +288,10 @@ Set up: order a blessing (the Bless talent and a blessing) onto a copy; the play
 test and the blessing's effect.
 
 ## corruption
-Set up: order "give me 3 Corruption": `manage-actors` `status.corruption.value`. Check: past WPB + TB,
-a Challenging (+0) Endurance test at once; a failure mutates (Core p. 183). Whisper how many more.
+Set up: order "give me 3 Corruption": `> Do: corruption <strength>, endurance, <copy>, <a source>` (code gives the
+test, the system writes the points), or `> Do: sheet <copy>, corruption +3`. Check: one line back with the result;
+the player is told privately how many more; past WPB + TB the test for mutation opens in their window by itself
+and its result comes to you; a failure brings the mutation card (Core p. 183). Never set the count or whisper it.
 
 ## fall-to-chaos
 Set up: a test order may change a copy's sheet, so give the copy Corruption and call the mutate test as
@@ -347,8 +349,11 @@ Set up: a carded NPC (or the hireling) `> Move: <them> out by <a way in>`, then 
 DH `status` lists them under "Away" with how long ago; the cast's answer gives the last known line.
 
 ## shop
-Set up: the pedlar's token is an Item Piles shop (double-click it). Haggle first if they want. Check:
-the shop opens, coin leaves the copy, the item arrives.
+Set up: read `guide/helper/shop.md`; DH `shop {op: "find"}`, `{op: "stock"}` for what is not Common, a Haggle test
+against the trader's if they want, then `{op: "offer", to: <copy>, items}`; for a sale `{op: "buyer"}` then
+`{op: "sale"}`; a room `{op: "bill"}`. Check: book prices and Availability, rolls in the open by "The market"; the
+card reaches that player's chat alone, without Haggle or Roll Availability buttons; only their Pay or Sell moves
+coin and item; the DM's digest says when it lands. (Wilma's token is still an Item Piles shop from the sandbox's set-up.)
 
 # Time and travel
 
@@ -397,7 +402,7 @@ or lost by the book.
 
 ## downtime
 Set up: read `procedures/between-adventures.md`; DH `downtime {op: "event"}`, `{op: "income", pc}`.
-Check: Between Adventures events and Income by the book (Core p. 198).
+Check: Between Adventures events and Income by the book (Core p. 198); the coin goes on by `> Do: coin`.
 
 ## pub-game
 Set up: read `procedures/pub-games.md`; a game with the innkeeper. Check: its rules and the wager.

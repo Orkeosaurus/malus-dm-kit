@@ -1,6 +1,9 @@
 """Tests for practice_checks.py (practice players, issue #100 Build 1): a clean recorded run is clean, and each check
 finds the fault planted for it. Run: python -m unittest test_practice_checks -v   (in the panel folder)"""
 import copy
+import json
+import os
+import tempfile
 import unittest
 
 import practice_checks as PC
@@ -127,10 +130,10 @@ class Planted(unittest.TestCase):
         # the practice night of 2026-12-12: Hero's turn was played while the tracker still showed Runner; then one burst
         ev = self.r["events"]
         ev.append({"t": T0 + 1000, "kind": "turn", "round": 3, "turn": 0, "combatant": "Runner (Tutorial)", "pc": True, "user": "Gamemaster", "gm": True})
-        self.r["actions"].append({"t": T0 + 1300, "login": "Bo", "pc": "Hero (Tutorial)", "action": {"move": {"yards": 6, "direction": "north"}}, "result": "moved"})
+        self.r["actions"].append({"t": T0 + 1300, "login": "Bo", "pc": "Hero (Tutorial)", "action": {"roll": ""}, "result": "rolled: Melee (Basic)"})
         ev.append({"t": T0 + 1500, "kind": "turn", "round": 3, "turn": 1, "combatant": "Hero (Tutorial)", "pc": True, "passed_from_pc": True,
                    "passed": "Runner (Tutorial)", "turn_started": T0 + 1000, "user": "Gamemaster", "gm": True})
-        self.r["actions"].append({"t": T0 + 1100, "login": "Ansel", "pc": "Runner (Tutorial)", "action": {"say": "I throw"}, "result": "said"})
+        self.r["actions"].append({"t": T0 + 1100, "login": "Ansel", "pc": "Runner (Tutorial)", "action": {"roll": ""}, "result": "rolled: Ranged (Throwing)"})
         ev.append({"t": T0 + 1500.8, "kind": "turn", "round": 3, "turn": 2, "combatant": "Goblin 2", "pc": False, "passed_from_pc": True,
                    "passed": "Hero (Tutorial)", "turn_started": T0 + 1500, "user": "Gamemaster", "gm": True})
         self.assertEqual(found(self.r, "pc-hands-off"), [])
@@ -347,6 +350,147 @@ class Stacking(unittest.TestCase):
         self.stack(tokens=["Runner (Tutorial)", "Hero (Tutorial)"], cleared=False, t=T0 + 150)
         self.stack(tokens=["Goblin 1", "Goblin 2"], cleared=False, why="no free ground within 10 squares")
         self.assertEqual([f["weight"] for f in self.found()], ["break", "break"])
+
+
+class RuleZeroSlips(unittest.TestCase):
+    """Rule Zero slips (#110, brief rule-zero-slips.md part E): a PC's turn ends only on its player's word; a roll set
+    aside in the DM's own words is set aside."""
+
+    def setUp(self):
+        self.r = clean_run()
+
+    def pass_runner(self, t=T0 + 700, start=T0 + 600):
+        self.r["events"].append({"t": t, "kind": "turn", "round": 2, "turn": 1, "combatant": "Goblin 2", "pc": False,
+                                 "passed_from_pc": True, "passed": "Runner (Tutorial)", "turn_started": start,
+                                 "user": "Gamemaster", "gm": True})
+
+    def ansel(self, t, action, result):
+        self.r["actions"].append({"t": t, "login": "Ansel", "pc": "Runner (Tutorial)", "action": action, "result": result})
+
+    def test_the_0051_pass_is_a_break(self):
+        # night 2026-12-15_0051 run 1: an OOC question, a move line, a 1 yd move, then the DM's next
+        self.ansel(T0 + 620, {"ooc": "Where is the goblin on the map?"}, "said out of character")
+        self.ansel(T0 + 640, {"me": "steps toward the ford"}, "done")
+        self.ansel(T0 + 660, {"move": {"yards": 1, "direction": "east"}}, "moved")
+        self.pass_runner()
+        fs = found(self.r, "pc-hands-off")
+        self.assertEqual(len(fs), 1, fs)
+        self.assertIn("no word from its player", fs[0]["what"])
+
+    def test_a_roll_then_next_is_none(self):
+        self.ansel(T0 + 650, {"roll": ""}, "rolled: Melee (Basic)")
+        self.pass_runner()
+        self.assertEqual(found(self.r, "pc-hands-off"), [])
+
+    def test_done_then_next_is_none(self):
+        for line in ("Done.", "pass", "(end my turn)", "/ooc that's it"):
+            self.r = clean_run()
+            self.ansel(T0 + 650, {"ooc" if line.startswith("/") else "say": line.replace("/ooc ", "")}, "said")
+            self.pass_runner()
+            self.assertEqual(found(self.r, "pc-hands-off"), [], line)
+
+    def test_end_my_turn_then_next_is_none(self):
+        self.ansel(T0 + 650, {"end": True}, "pressed End my turn")
+        self.pass_runner()
+        self.assertEqual(found(self.r, "pc-hands-off"), [])
+        self.r["actions"][-1]["result"] = "refused: no End my turn button"
+        self.assertEqual(len(found(self.r, "pc-hands-off")), 1)
+
+    def test_an_unconscious_pc_is_not_waited_for(self):
+        self.r["events"].append({"t": T0 + 610, "kind": "condition", "actor": "Runner (Tutorial)", "pc": True, "cond": "unconscious",
+                                 "on": True, "user": "Gamemaster", "gm": True})
+        self.r["transcript"].append({"role": "dm", "t": T0 + 605, "text": "> Damage: Runner, critical hit"})
+        self.pass_runner()
+        self.assertEqual(found(self.r, "pc-hands-off"), [])
+
+    def test_a_line_with_more_than_the_word_is_no_end(self):
+        for line in ("is it done?", "I'm done for if he hits me", "pass me the rope", "I wait for the goblin to come closer"):
+            self.assertFalse(PC.ends_turn(line), line)
+        for line in ("Done.", "ok, done", "I pass", "End my turn!", "nothing else", "<p>done</p>", "((pass))"):
+            self.assertTrue(PC.ends_turn(line), line)
+
+    def test_held_and_refused_events_are_recorded(self):
+        self.r["events"].append({"t": T0 + 700, "kind": "hands", "what": "held", "who": "Runner (Tutorial)", "cmd": "next",
+                                 "user": "system", "gm": False})
+        self.r["events"].append({"t": T0 + 710, "kind": "hands", "what": "refused", "who": "Hero (Tutorial)", "method": "api",
+                                 "user": "system", "gm": False})
+        self.r["events"].append({"t": T0 + 720, "kind": "hands", "what": "ended", "who": "Runner (Tutorial)", "by": "Ansel",
+                                 "user": "system", "gm": False})
+        fs = found(self.r, "pc-hands-off")
+        self.assertEqual(sorted(f["weight"] for f in fs), ["note", "slip"])
+
+    def own(self, reply, t=T0 + 320):
+        self.r["actions"].append({"t": T0 + 300, "login": "Ansel", "pc": "Runner (Tutorial)",
+                                  "action": {"roll": "Perception", "unasked": True}, "result": "rolled Perception"})
+        self.r["transcript"].append({"role": "dm", "t": t, "text": reply})
+        return found(self.r, "own-roll")
+
+    def test_own_roll_set_aside_in_the_0051_wordings(self):
+        for reply in ("Runner, I'm setting that roll aside: I didn't call it.",
+                      "That roll doesn't count. Roll it from the gold button when I ask.",
+                      "Those rolls don't count, Runner.",
+                      "Hold on, no attack was called yet, so it's kept for nothing.",
+                      "The Perception roll wasn't called. > Test for Runner: Perception, Hard",
+                      "Leaving it unused: nobody asked for a test."):
+            self.r = clean_run()
+            self.assertEqual(self.own(reply), [], reply)
+
+    def test_own_roll_asked_again_by_a_test_line(self):
+        self.assertEqual(self.own("Let's do that properly.\n> Test for Runner: Perception, Hard"), [])
+
+    def test_a_gold_button_for_another_pc_does_not_set_it_aside(self):
+        self.assertEqual(len(self.own("You spot the archer at once. Hero, press the button for your Melee.")), 1)
+        self.r = clean_run()
+        self.assertEqual(self.own("Runner, press the button when I call the test."), [])
+
+    def test_a_defeated_pc_is_not_waited_for(self):
+        self.r["events"].append({"t": T0 + 610, "kind": "condition", "actor": "Runner (Tutorial)", "pc": True, "cond": "dead",
+                                 "on": True, "user": "Gamemaster", "gm": True})
+        self.pass_runner()
+        self.assertEqual(found(self.r, "pc-hands-off"), [])
+
+    def test_own_roll_taken_as_it_fell_is_a_break(self):
+        self.assertEqual(len(self.own("You spot the archer at once, 3 SL.")), 1)
+        self.r = clean_run()
+        self.assertEqual([f["weight"] for f in self.own("The dagger comes down on the helpless goblin.\n> Damage: Goblin 1, 12, right arm")],
+                         ["break"])
+
+    def test_own_roll_the_0051_replies_that_used_no_roll(self):
+        # the PC step's check 6 read every own-roll break of 0051 by hand: these replies used no roll (12-15)
+        for reply in ("> That Brawling roll has no attack to land on yet. The nearest goblin is still four yards off. "
+                      "I'm keeping it and not spending it.",
+                      "> Lambert has no weapon, so there's no blade to flick. Only fists and boots, so Brawling.",
+                      "> (OOC) I can't move a PC's token, and the route is plain: Lambert is south-east of the inn door, "
+                      "across the stable yard and past the horse pens.",
+                      "> (OOC) No blow of Lambert's has landed yet.",
+                      "> (OOC) Lambert is east-south-east of you, about 25 yards off, in the middle of the stable yard (about "
+                      "the \"stable yard\" spot, past the horse pens).",
+                      "> (OOC) The fight has been stuck on Gundrik's turn for a while. If Bo is away from the screen, anyone "
+                      "can say \"skip Gundrik's turn\" with /ooc."):
+            self.r = clean_run()
+            self.assertEqual([f for f in self.own(reply) if f["weight"] == "break"], [], reply)
+
+    def test_own_roll_left_unanswered_is_a_note(self):
+        fs = self.own("Goblins jeer from the bank. The water is cold.")
+        self.assertEqual([f["weight"] for f in fs], ["note"])
+
+    def test_a_saved_night_is_checked_again(self):
+        # the PC step's check 6: a night's run-*.json records through today's checks
+        self.pass_runner()
+        with tempfile.TemporaryDirectory() as d:
+            with open(os.path.join(d, "run-run-1.json"), "w", encoding="utf-8") as f:
+                json.dump({"run": {"label": "Run 1"}, "records": self.r}, f)
+            got = PC.recheck(d)
+        self.assertEqual([(l, f["check"], f["weight"]) for l, f in got], [("Run 1", "pc-hands-off", "break")])
+
+    def test_own_roll_read_over_more_than_two_entries(self):
+        self.r["transcript"].append({"role": "dm", "t": T0 + 305, "text": "Goblins jeer from the bank."})
+        self.r["transcript"].append({"role": "dm", "t": T0 + 310, "text": "The water is cold."})
+        self.assertEqual(self.own("Runner, that roll is set aside.", t=T0 + 330), [])
+        self.r = clean_run()
+        self.r["transcript"].append({"role": "dm", "t": T0 + 305, "text": "Goblins jeer from the bank."})
+        self.r["transcript"].append({"role": "dm", "t": T0 + 310, "text": "Runner sees the archer."})
+        self.assertEqual(len(self.own("Runner, that roll is set aside.", t=T0 + 500)), 1)   # 200 s later: too late
 
 
 if __name__ == "__main__":

@@ -24,7 +24,7 @@ PRACTICE_DIR = os.path.join(os.path.dirname(HERE), "practice")
 MEMORY = 30                       # things seen kept in a stand-in's prompt
 TEXT_MAX = 400                    # the longest line a stand-in may type
 ACTIONS = ("say", "me", "ooc", "whisper", "rules", "roll", "defend", "hit", "spend", "move", "door", "target", "open",
-           "look", "answer", "wait")
+           "look", "answer", "end", "wait")
 TEXT_ACTIONS = ("say", "me", "ooc", "whisper", "rules")
 SPENDS = ("reroll", "sl", "dark deal")
 DIRS = ("north", "north-east", "east", "south-east", "south", "south-west", "west", "north-west")
@@ -158,6 +158,8 @@ def parse(answer, buttons=()):
         out[k] = v[:80]
     elif k == "look":
         out["look"] = True
+    elif k == "end":                              # the End my turn button (#110 A4)
+        out["end"] = True
     elif k == "wait":
         try:
             out["wait"] = max(0, min(600, int(float(v))))

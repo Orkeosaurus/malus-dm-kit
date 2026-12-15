@@ -23,6 +23,7 @@ import { initLateSpend } from "./late-spend.js";   // a Fortune spend after the 
 initLateSpend();
 import { registerTipsSettings } from "./tips.js";   // the tutorial's Tips box (#101 Build 2): its setting, and its chat hook first
 import { registerTestsSettings } from "./tests.js";   // the test engine (#90): the owed list is a world setting
+import { registerCorruptionSettings } from "./corruption.js";   // Corruption (#92): its groups of tests are a world setting
 const FEED = "malus-narrator/latest.json";
 const CHANNEL = "module.malus-narrator";
 let lastId = null;
@@ -32,7 +33,7 @@ globalThis.MalusNarrator = { lastPlayed: null };
 // while the GM login stays open: the GM window keeps running the table but stays quiet, so the
 // voice is heard once. Who that is comes from Foundry (party.js), not from a name in the code.
 const gmWindowQuiet = () => game.user.isGM && game.user.name !== "Claude" && gmPCPlayerOnline();
-Hooks.once("init", () => { registerTipsSettings(); registerPartySettings(); registerTestsSettings(); registerFightSettings(); registerEngagedSettings(); registerEffectSettings(); registerChatSettings(); });
+Hooks.once("init", () => { registerTipsSettings(); registerPartySettings(); registerTestsSettings(); registerCorruptionSettings(); registerFightSettings(); registerEngagedSettings(); registerEffectSettings(); registerChatSettings(); });
 
 async function readFeed() {
   try {
@@ -112,14 +113,20 @@ Hooks.once("ready", async () => {
   try { (await import("./routines.js")).initRoutines(); } catch (e) { console.error("Malus DM | NPC routines failed to load", e); }
   // two tokens never share a square (#106): a player's drop refused on every window, the watcher on the table GM's
   try { (await import("./stack.js")).initStack(); } catch (e) { console.error("Malus DM | token stacking failed to load", e); }
+  try { (await import("./hands.js")).initHands(); } catch (e) { console.error("Malus DM | a PC's turn and token (#110) failed to load", e); }
   try { (await import("./fight.js")).initFight(); } catch (e) { console.error("Malus DM | fights by code failed to load", e); }
   try { (await import("./tests.js")).initTests(); } catch (e) { console.error("Malus DM | the test engine failed to load", e); }
   try { (await import("./round-end.js")).initRoundEnd(); } catch (e) { console.error("Malus DM | the round end failed to load", e); }
   try { (await import("./effects.js")).initEffects(); } catch (e) { console.error("Malus DM | fight effects failed to load", e); }
   // Fear and Terror by code (#91): after the test engine and the effects it uses
   try { (await import("./psych.js")).initPsych(); } catch (e) { console.error("Malus DM | Fear and Terror failed to load", e); }
+  // an NPC casts, channels and prays by a line (#93 Build 1): after fights by code and the test engine it works through
+  try { (await import("./magic.js")).initMagic(); } catch (e) { console.error("Malus DM | magic by code failed to load", e); }
+  // Corruption by code (#92): after the test engine and fallen to Chaos (the mutation card)
+  try { (await import("./corruption.js")).initCorruption(); } catch (e) { console.error("Malus DM | Corruption failed to load", e); }
   try { (await import("./lights.js")).initLights(); } catch (e) { console.error("Malus DM | lights that burn down failed to load", e); }
   try { (await import("./food.js")).initFood(); } catch (e) { console.error("Malus DM | food and water failed to load", e); }
   try { (await import("./total-dark.js")).initTotalDark(); } catch (e) { console.error("Malus DM | Night Vision in total darkness failed to load", e); }
   try { (await import("./world.js")).initWorld(); } catch (e) { console.error("Malus DM | the world timeline failed to load", e); }
+  try { (await import("./shop.js")).initShop(); } catch (e) { console.error("Malus DM | shopping failed to load", e); }
 });
