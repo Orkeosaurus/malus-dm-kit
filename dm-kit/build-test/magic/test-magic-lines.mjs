@@ -122,13 +122,14 @@ try {
     // a scripted spell whose effect asks its target for a custom test (Cool, Endurance, Willpower ...)
     for (const e of spells.filter((x) => !/^touch/i.test(String(x.system?.range?.value ?? ""))).sort(byCn)) {
       const d = await doc(e);
-      const fx = [...(d.targetEffects ?? [])].find((f) => f.system?.transferData?.avoidTest?.value === "custom" && f.system?.transferData?.avoidTest?.prevention);
+      const fx = [...(d.targetEffects ?? [])].find((f) => f.system?.transferData?.avoidTest?.value === "custom" && f.system?.transferData?.avoidTest?.prevention && f.system?.transferData?.documentType !== "Item");
       if (fx) { out.resist = { id: (await give(B, e)).id, name: e.name, effect: fx.name, avoid: fx.system.transferData.avoidTest }; break; }
     }
     if (!out.resist) {   // no Core spell outside touch has one (PC step 12-15): a copy of one with a target effect, its test made a Willpower Test
       for (const e of spells.filter((x) => !/^touch/i.test(String(x.system?.range?.value ?? "")) && !x.system?.magicMissile?.value).sort(byCn)) {
         const d = await doc(e);
-        const fx = [...(d.targetEffects ?? [])].find((f) => f.system?.transferData?.avoidTest);
+        // aimed at the actor: one aimed at items is refused by the system when the target has none to work on (PC step 12-15, Rot)
+        const fx = [...(d.targetEffects ?? [])].find((f) => f.system?.transferData?.avoidTest && f.system?.transferData?.documentType !== "Item");
         if (!fx) continue;
         const data = d.toObject(); delete data._id;
         const ef = data.effects.find((x) => x._id === fx.id);
