@@ -3,8 +3,8 @@
 Design thread "Design a fix for the DM's Rule Zero slips" (Opus 5.5, 2026-12-15; Fable not used). One build in the
 cloud, then the PC step. Issue: #110. Generic for any campaign.
 
-**Status: DRAFT.** Round 1 (four questions) asked 2026-12-15; every decision below is written on the recommended
-answer and marked with its question's number until Dustin answers. A different answer changes that section only.
+**Status: READY, built.** Round 1 (four questions) asked 2026-12-15; Dustin answered "Yes to all four" (2026-12-15,
+about 12:47 PM ET): every decision below is the recommended answer, as built on branch claude/project-thread-pq73t6.
 **QUEUED (Dustin 2026-12-15 4:15 AM ET, card "Yes, all three in order"):** after rules button #109, magic #93 B1
 and routine blows #88 B2. It may be coded in the cloud beside them; its PC step and merge wait their turn.
 
