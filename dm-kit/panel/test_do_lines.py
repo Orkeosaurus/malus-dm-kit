@@ -176,6 +176,14 @@ class TestParseShort(unittest.TestCase):
         self.assertIn("owed drop", self.p("owed roll Miri")["error"], "dropping is the only op")
         self.assertIn("error", self.p("owed drop"))
 
+    def test_extended(self):
+        self.assertEqual(self.p("extended drop Miri"), {"form": "extended", "args": {"op": "drop", "actor": "Miri", "name": None}})
+        self.assertEqual(self.p("extended drop **Miri**, the strongroom lock"),
+                         {"form": "extended", "args": {"op": "drop", "actor": "Miri", "name": "strongroom lock"}})
+        self.assertIn("extended drop", self.p("extended roll Miri")["error"], "dropping is the only op")
+        self.assertIn("error", self.p("extended drop"))
+        self.assertIn("error", self.p("extended drop Miri, a, b"))
+
     def test_options(self):
         self.assertEqual(self.p("options Miri"), {"form": "options", "args": {"actor": "Miri", "deadly": False}})
         self.assertEqual(self.p("options **Miri**, deadly"), {"form": "options", "args": {"actor": "Miri", "deadly": True}})

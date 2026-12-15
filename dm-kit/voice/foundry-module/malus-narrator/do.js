@@ -27,6 +27,8 @@
 //                                                and answers who is Engaged with whom afterwards
 //   owed {op: drop, actor, test?}                the test engine (issue #90): an owed test that no longer applies is taken off
 //                                                the list (tests.js MalusTests.line); the answer says what was dropped
+//   extended {op: drop, actor, name?}            an Extended Test the DM ends (#90 Build 2): the sheet's item of that name
+//                                                goes (tests.js MalusTests.extendedLine); no name: the only one there is
 //   fear {op: start | hold | free, kind, rating, source, on?, difficulty, modifier}
 //                                                Psychology (issue #91): a Fear or a Terror started by the DM outside a
 //                                                fight, or a creature's held back or let go (psych.js MalusPsych.line)
@@ -372,6 +374,15 @@ export async function runLine(line, env) {
     const t = env.tests === undefined ? globalThis.MalusTests : env.tests;
     if (!t?.line) return "failed: the test engine is not loaded in the table's window (press F5 there)";
     return String((await t.line({ op: a.op, actor: f.hit, test: a.test ?? null })) ?? "failed: no answer");
+  }
+
+  if (form === "extended") {                                // the DM ends an Extended Test (tests.js, #90 Build 2)
+    const f = actorIn(a.actor);
+    if (f.refused) return `refused: ${f.refused}`;
+    if (f.error) return `failed: ${f.error}`;
+    const t = env.tests === undefined ? globalThis.MalusTests : env.tests;
+    if (!t?.extendedLine) return "failed: Extended Tests are not loaded in the table's window (press F5 there)";
+    return String((await t.extendedLine({ op: a.op, actor: f.hit, name: a.name ?? null })) ?? "failed: no answer");
   }
 
   if (form === "fear") {                                    // a Fear or a Terror started, held or freed by the DM (psych.js, #91)

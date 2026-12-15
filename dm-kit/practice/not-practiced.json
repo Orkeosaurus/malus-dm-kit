@@ -80,6 +80,9 @@
   "owed-tests": "new with tests by code (#90 Build 1): a practice scenario for it is left to a practice players build",
   "npc-roll": "new with tests by code (#90 Build 1): a practice scenario for it is left to a practice players build",
   "fortune-reset": "new with tests by code (#90 Build 1): a practice scenario for it is left to a practice players build",
+  "opposed-test": "new with tests by code (#90 Build 2): a practice scenario for it is left to a practice players build",
+  "extended-test": "new with tests by code (#90 Build 2): a practice scenario for it is left to a practice players build",
+  "unseen-roll": "new with tests by code (#90 Build 2): a practice scenario for it is left to a practice players build",
   "elevenlabs": "not set up at the table yet",
   "suno": "not set up at the table yet"
  }

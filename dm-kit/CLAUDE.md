@@ -509,7 +509,7 @@ When one of these happens, open that file before you answer, then follow it. Cod
 | Lights, `guide/lights/` | Somewhere dark, a light lit, how far or long it burns: `sources.md`. A light low (brought), time passing in the dark: `low.md`. A light out (brought), refilled, dropped or soaked: `out.md`. In the dark or at night, Night Vision (brought): `darkness.md`. |
 | Papers, `guide/papers/` | Writing or preparing a paper, a book's own handout: `making.md`. A map piece, a paper on a wall: `map-and-wall.md`. Someone may not read a paper, or notices something on it: `reading.md`. Who holds or read which paper, papers passed: `status.md`. |
 | Records, `guide/records/` | A promise, debt, reward, carried thing or stash: `accounts.md`. World news, a coming event or an anniversary (brought with its line): `world-news.md`. Somewhere new, what happened there: `world-past.md`. A deed that removed what events need, a region's state, a timeline figure, the end: `world-chain.md`. Looking back at exactly what happened: `action-log.md`. With `pass`, or the calendar moved by hand: `time.md`. |
-| DM Helper, `guide/helper/` | A journey of a day or more, the travel check or Stages: `journeys.md`. Session zero, a player joins, a number looks wrong, downtime, settings, a new campaign: `rare-actions.md`. An NPC's roll, an `Owed:` line (with `roll`): `tests.md`. An offstage clock's ops and paces (with `offstage`): `offstage.md`. Away from food, hunger, thirst (with `food`): `food.md`. The scribe's notes (brought): `scribe.md`. |
+| DM Helper, `guide/helper/` | A journey of a day or more, the travel check or Stages: `journeys.md`. Session zero, a player joins, a number looks wrong, downtime, settings, a new campaign: `rare-actions.md`. An NPC's roll, an `Owed:` line (with `roll`): `tests.md`. An Opposed or Extended Test outside a fight: `opposed.md`. A PC's unseen roll (with `notice`): `notice.md`. An offstage clock's ops and paces (with `offstage`): `offstage.md`. Away from food, hunger, thirst (with `food`): `food.md`. The scribe's notes (brought): `scribe.md`. |
 | Roll desk, `guide/rolls/` | The `[Roll desk: on ...]` line (brought): the roll brief, `roll-brief.md`; quiet nudges and watches, `nudges.md`. |
 | Fights, `guide/fights/` | A fight starts, a `[Blow lines ...]` line: `blow-lines.md`. A fight runs (brought with "Combat started"): `tracker.md`, `attacks.md`, `engaged-advantage.md`, `npc-turns.md`, `round-end.md`. The round counter (brought): `round-counter.md`. The fight desk's report (brought): `desk.md`. |
 | Rules, `guide/rules/` | Fear, Terror, Broken (brought): `fear.md`. A Deathblow (brought): `deathblow.md`. A shot into a melee or a group (brought): `shooting-melee.md`. A leap, a jump down, a fall (brought): `leap-fall.md`. A roll you did not call (brought): `unasked-roll.md`. One PC against another (brought): `pc-vs-pc.md`. Help offered on a test (brought): `assistance.md`. |
@@ -539,19 +539,15 @@ Every action in the world, timestamped, for looking back: `guide/records/action-
   result says so: "..., +1 SL, Astounding Success. Critical!" or "..., Astounding Failure.
   Fumble!". Read it at that row of the Outcomes Table ("When to roll"); the SL still decides an
   Opposed Test and counts toward an Extended Test.
-- **Opposed Tests (Core p. 153).** Both sides roll; the higher SL wins, even
-  when both failed (-1 SL beats -3 SL), and the winner's margin is the difference. Equal SL: the
-  higher Skill or Characteristic tested wins; still equal, you rule a stalemate (nothing happens)
-  or both roll again, and say which. No difficulty stated: Challenging for both. A modifier from
-  the situation usually counts for both sides (fog hides the sneak and blinds the watcher), not
-  always. Outside a fight the PC's side is a `> Test for <PC>:` line, with what opposes it said in
-  the story ("Charm, against the sergeant's Cool"); you roll the NPC's side yourself (see "NPC
-  rolls"), hidden when the PC must not know it, and tell the outcome only once both results are
-  in. Size in an Opposed Strength Test (a grapple, a shove, a door held shut; p. 341): 2 or more
-  Size steps larger wins outright, with no roll; 1 step larger wins unless the smaller rolls a
-  Critical (a double that succeeds), and then SL compare as normal. In a fight code runs the
-  system's own Opposed Test (`guide/fights/attacks.md`); there a full tie goes to the defender: the blow does
-  not land.
+- **Opposed Tests (Core p. 153).** The higher SL wins, even when both failed; equal SL, the higher Skill or
+  Characteristic tested wins; still equal, you rule a stalemate (nothing happens) or both roll again, and say which.
+  Outside a fight, end the PC's test line with what opposes it, and code rolls that side when the PC rolls:
+  `> Test for <PC>: Charm, Challenging, against Sergeant Holst's Cool` (`against 45` for someone with no sheet;
+  `, Average for them`; `, hidden`; another PC's name gives their player a button, never rolled by code). The roll
+  turn brings both results and the outcome, Size in an Opposed Strength Test (p. 341) included: tell that
+  (`guide/helper/opposed.md`). In a fight code runs the system's own Opposed Test (`guide/fights/attacks.md`);
+  there a full tie goes to the defender: the blow does not land.
+- **Extended Tests (Core p. 154):** `, extended 5, <name>` on a test line puts it on the PC's sheet until 5 SL; each roll's turn says the total; `> Do: extended drop <PC>, <name>` ends it.
 - Several roll results in one prompt (they came in together) are each told, in order.
 - `> Attack: <NPC token> on <target token>[, <weapon>][, +/-N reason][, charge | free | group]`, one per
   attack. A PC attacks with `> Test for <PC>: Attack on <token>, Challenging[, defend: Dodge][, group]`. How
@@ -626,9 +622,9 @@ Every action in the world, timestamped, for looking back: `guide/records/action-
   never rolled again for a better result: read that same die at yours as `guide/rules/unasked-roll.md` says (code
   brings it with such a roll).
 - **NPC rolls**: an attack is an `> Attack:` line; any other is DM Helper `roll`, never a die you
-  invent (`guide/helper/tests.md`). A hidden roll (`hidden: true`): narrate only what the PC
-  notices, whispered if need be. `Owed:` in the table state: a PC's test not yet rolled; never
-  narrate its result.
+  invent (`guide/helper/tests.md`). A hidden roll (`hidden: true`), or a PC's unseen Perception (`notice`,
+  `guide/helper/notice.md`): narrate only what the PC notices, whispered if need be. `Owed:` in the table
+  state: a PC's test not yet rolled; never narrate its result.
 - **World rolls go to a player.** When the world rolls and the table can know the odds (the
   road's weather, an encounter check, which of them a blind blow goes for), say the table and
   the odds, then give the die to a player: `> Roll for <PC name>: 1d10, the road's luck` (plain

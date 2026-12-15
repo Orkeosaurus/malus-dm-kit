@@ -17,8 +17,8 @@ import { sightOf, attachView } from "./view.js";
 import { attackTarget, fightPart, preparePCAttack, clearStaleOppose, engineTakes, fightOffers, afterSetup, isStraying, ownsCard, shotBlockedFor, shotRefusal } from "./fight.js";
 import { settledTest } from "./late-spend.js";   // a reroll of a defence whose hit had landed is no roll for the DM (#105 B2)
 import { isRoundEndTest } from "./round-end.js";
-import { isEngineTest, owedFor, openOwed } from "./tests.js";   // the test engine (#90): owed tests
-import { label as owedLabel } from "./tests-engine.js";
+import { isEngineTest, owedFor, openOwed, isUnseen, opposed, extendedOn, extendedLabel, extendedRoll, isExtended, extendedResult } from "./tests.js";   // the test engine (#90): owed tests
+import { label as owedLabel, lineEnds, sameExtended, extendedText } from "./tests-engine.js";   // Build 2: against, extended N
 // Who is typing a line for the table, so the DM answers lines that come together in one turn (typing.js, #57)
 import { startTyping, waitingLine } from "./typing.js";
 // the DM's voice plays on each login from its own queue (issue #25 Build 1): the panel's play buttons use it
@@ -325,6 +325,8 @@ async function send(text, kind = "player", { act = false, language = "", ...more
   const sight = kind === "player" || kind === "whisper" ? sightOf(pc()) : null;   // what this PC can see (view.js)
   const dry = globalThis.MalusChatLines;   // the PC test's dry run (chat-lines.js): the line as it would go, no DM turn
   if (dry?.dryRun && kind === "player") { dry.sent.push({ line: text, mode: mode(), sight: !!sight }); return; }
+  const dryRolls = globalThis.MalusRollsDry;   // the tests-by-code PC step (#90 Build 2): a roll as it would go, no DM turn
+  if (dryRolls?.on && kind === "roll") { dryRolls.sent.push({ text, mode: mode(), ...more }); return; }
   try { await api("/say", { ...more, text, kind, ...extra, ...(sight ? { sight } : {}) }); poll(); }
   catch { ui.notifications.warn("The DM isn't running. Use the Start Malus shortcut."); }
 }
@@ -418,7 +420,14 @@ function parseTests(text) {
       line: line.trim() };   // the line as the DM wrote it: the roll desk finds its test by it (offers.js rollFields)
     const at = attackTarget(t.name);   // "Attack on Bandit 2": fights by code resolves it against that token
     if (at.on && isAttackName(at.name)) { t.name = at.name; t.on = at.on; }
-    for (let p of parts) {
+    // #90 Build 2: "against <someone>'s <test>", "against 45", "<Difficulty> for them", "hidden", "extended N[, name]"
+    // (tests-engine.js lineEnds); an attack's line keeps its own parts
+    const ends = t.on ? { rest: parts } : lineEnds(parts);
+    if (!t.on) {
+      if (ends.against) Object.assign(t, { against: ends.against, them: ends.them, hidden: ends.hidden });
+      if (ends.extended) Object.assign(t, { extended: ends.extended, xname: ends.xname });
+    }
+    for (let p of ends.rest) {
       p = p.replace(/[−–]/g, "-").trim();
       const fp = t.on ? fightPart(p) : null;   // defend: <skill> (the engine reads it), free, charge
       if (fp) { Object.assign(t, fp); continue; }
@@ -479,6 +488,8 @@ function presetLabel(t) {
   if (t.free) s += ", a free attack (+20, +1 Advantage)";
   if (t.charge) s += ", charging (+1 Advantage)";
   if (t.group) s += ", into the group (no -20; whom it hits is rolled)";
+  if (t.extended) s += `, extended ${t.extended} SL${t.xname ? `: ${t.xname}` : ""}`;
+  if (t.against) s += `, against ${t.against.target != null ? t.against.target : `${t.against.who}'s ${t.against.test}`}`;
   return s;
 }
 
@@ -504,6 +515,7 @@ function matchPending(actor, kind, name) {
   if (!mine && !(game.user.isGM && isPC(actor) && isTutorialCopy(actor) === tutorial())) return null;
   const n = norm(name);
   return pending.find((t) => {
+    if (t.extended) return false;      // an Extended Test is rolled through its item on the sheet (#90 Build 2)
     if (!offerFor(t, actor.name)) return false;
     const r = resolve(actor, t.name);
     if (r.kind !== kind) return false;
@@ -522,6 +534,12 @@ function patchSetup() {
     const orig = proto[fn];
     proto[fn] = function (what, context = {}, options) {
       if (kind === "weapon" && isStraying(what)) return orig.call(this, what, context, options);   // the engine's stray shot
+      if (context?.malusForce != null) {   // the PC step's forced die (tests.js extendedRoll): on the test before it is rolled
+        const die = Number(context.malusForce);
+        context = { ...context };
+        delete context.malusForce;
+        return Promise.resolve(proto[fn].call(this, what, context, options)).then((test) => { if (test?.preData) test.preData.roll = die; return test; });
+      }
       let t = null;
       try {
         const owed = !!context?.malusOwed;   // an owed test (tests.js, #90) comes set by its rule, never by an offer
@@ -574,6 +592,12 @@ async function rollPreset(t) {
   const actor = pc();
   if (!actor) return ui.notifications.warn(NO_PC);
   const r = resolve(actor, t.name);
+  if (t.extended) {   // #90 Build 2: the line's Extended Test, made on the sheet once and carried on by its name
+    const test = r.kind === "characteristic" ? (game.i18n.localize(game.wfrp4e?.config?.characteristics?.[r.key] ?? "") || t.name) : r.name ?? t.name;
+    const got = await extendedRoll(actor, { name: t.xname ?? t.name, test, target: t.extended, difficulty: t.difficulty, modifier: t.modifier, slBonus: t.slBonus });
+    if (got !== "rolled" && got !== "closed") ui.notifications.warn(`Extended Test: ${got}`);
+    return;
+  }
   const context = { malusPreset: t, skipDialog: true, malusButton: true };
   try {
     let test;
@@ -624,14 +648,23 @@ function drawPending() {
   try { owedTests = game.user.name === "Claude" ? [] : owedFor(pc()); } catch (e) { console.warn("Malus DM | owed tests", e); }
   let fights = [];
   try { fights = fightOffers(); } catch (e) { console.warn("Malus DM | fight buttons", e); }
+  // the DM's Extended Tests on this PC's sheet (#90 Build 2): a button each until it is done or the DM ends it; the
+  // line's own button gives way to it once the item is there
+  let xs = [];
+  try { xs = game.user.name === "Claude" || !pc() ? [] : extendedOn(pc()); } catch (e) { console.warn("Malus DM | Extended Tests", e); }
+  const xName = (i) => i.flags?.["malus-narrator"]?.extended?.name ?? i.name;
+  const lines = mine.filter((t) => !(t.extended && xs.some((i) => sameExtended(xName(i), t.xname ?? t.name))));
   const items = [
     ...fights.map((f) => ({ icon: "fa-shield-alt", label: f.label, title: f.title,
       run: async () => { try { await f.run(); } catch (e) { console.warn("Malus DM | fight button", e); } drawPending(); } })),
     ...owedTests.map((o) => ({ icon: "fa-dice-d20", label: `Roll ${owedLabel(o)}`,
       title: "The rules call for this test and it is yours to roll. It stays here until you do.", run: () => openOwed(o.id) })),
+    ...xs.map((i) => ({ icon: "fa-dice-d20", label: `Roll ${extendedLabel(i)}`,
+      title: "An Extended Test the DM set: each roll adds its SL toward the total, a failure takes SL off. It stays until it is done or the DM ends it.",
+      run: () => extendedRoll(pc(), { name: xName(i) }) })),
     ...rolls.map((w) => ({ icon: "fa-dice", label: `Roll ${w.formula} for ${w.label}`,
       title: "The DM asked you to roll this for the world. The die is shown to everyone.", run: () => rollWorld(w) })),
-    ...mine.map((t) => ({ icon: "fa-dice-d20", label: `Roll ${presetLabel(t)}`,
+    ...lines.map((t) => ({ icon: "fa-dice-d20", label: `Roll ${presetLabel(t)}`,
       title: "The DM set this test" + (t.notes.length ? ` (${t.notes.join("; ")})` : "") + ". Click to roll it.", run: () => rollPreset(t) })),
   ];
   const paint = (box) => {
@@ -673,6 +706,7 @@ function trackPending(e) {
   if (e.role === "dm") {   // the rest of a reply after its early beat adds to the buttons instead of replacing them
     // an Engaged PC's bow or crossbow "Attack on" gets no button (Core p. 161, #85): the DM was told why (fight.js)
     const t = parseTests(e.text).filter((x) => !shotShut(x)), w = parseWorldRolls(e.text);
+    for (const x of t) x.at = e.t ?? null;   // which reply: the same words later are a new Opposed Test (#90 Build 2)
     pending = e.follows ? [...pending, ...t] : t;
     worldRolls = e.follows ? [...worldRolls, ...w] : w;
   }
@@ -1097,6 +1131,16 @@ function initChatBridge() {
   document.head.appendChild(css);
 }
 
+// the Opposed Test a PC last rolled here (#90 Build 2): a Fortune reroll of it, half an hour at most, meets the same
+// other side (its share of the offer is already marked rolled)
+const lastAgainst = new Map();
+function againAgainst(test) {
+  const x = lastAgainst.get(test?.actor?.id);
+  const reroll = !!(test?.context?.fortuneUsedReroll || test?.context?.fortuneUsedAddSL || test?.context?.reroll);
+  if (!x || !reroll || Date.now() - x.at > 30 * 60000) return null;
+  return norm(skillOf(test)).includes(norm(resolve(test.actor, x.offer.name).name ?? x.offer.name)) ? x.offer : null;
+}
+
 export function initPanel() {
   initRelay();
   initChatBridge();
@@ -1115,10 +1159,14 @@ export function initPanel() {
   drawTutorialButton();
   Hooks.on("malusFightOffers", () => drawPending());   // a Defend or Hit choice came or went (fight.js)
   Hooks.on("malusOwed", () => drawPending());           // an owed test came or went (tests.js)
+  for (const h of ["createItem", "updateItem", "deleteItem"]) Hooks.on(h, (it) => {   // an Extended Test of this PC's (#90 Build 2)
+    try { if (it?.type === "extendedTest" && it.parent?.id === pc()?.id) drawPending(); } catch {}
+  });
   // Any test a character rolls on this client (panel button or character sheet) goes to the DM.
   Hooks.on("wfrp4e:rollTest", (test) => {
     try {
       if (test.actor?.type !== "character" || game.user.name === "Claude") return;   // only the player's own rolls
+      if (isUnseen(test)) return;   // the DM's unseen roll (#90 Build 2): the Claude login's alone, no tip, no turn
       try { Hooks.callAll("malusRoll", { test, line: offerOf(pending, describe(test))?.line ?? "" }); } catch {}   // the tutorial's tips (tips.js)
       if (isTutorialCopy(test.actor) !== tutorial()) return;   // sandbox copies' rolls go to the sandbox DM, real ones to the campaign
       if (isRoundEndTest(test)) return;   // a round end's own test (#75): the round's line tells the DM, no roll turn
@@ -1137,6 +1185,23 @@ export function initPanel() {
         fields = rollFields({ actor: test.actor.name, skill: skillOf(test), result: test.result, offer: offerOf(pending, text), allTests: critsAll(),
           reroll: !!(test.context?.fortuneUsedReroll || test.context?.fortuneUsedAddSL || test.context?.reroll) });
       } catch (e) { console.warn("Malus DM | roll fields", e); }
+      // #90 Build 2: one of the DM's Extended Tests: its running total rides on the roll (the DM's turn, never the desk's)
+      if (isExtended(test)) {
+        extendedResult(test).then((x) => send(x ? `${text}\n${extendedText(x)}` : text, "roll", { ...fields, src: "extended" }))
+          .catch((e) => { console.warn("Malus DM | Extended Test", e); send(text, "roll", fields); });
+        return;
+      }
+      // #90 Build 2: a line "against <someone>'s <test>": the table GM's window rolls the other side and sends both; a
+      // Fortune reroll of this side meets the same roll of the other
+      const o = offerOf(pending, text);
+      const opp = o?.against ? o : againAgainst(test);
+      if (opp) {
+        if (o?.against) lastAgainst.set(test.actor.id, { offer: o, at: Date.now() });
+        opposed(test, opp, { text, fields, reroll: !o || !!fields.reroll })
+          .then((r) => { if (r !== "taken") send(`${text} (Against ${opp.against.target ?? `${opp.against.who}'s ${opp.against.test}`}: the table's window did not take it, so compare by hand.)`, "roll", fields); })
+          .catch((e) => { console.warn("Malus DM | Opposed Test", e); send(text, "roll", fields); });
+        return;
+      }
       send(text, "roll", fields);
     } catch (e) { console.warn("Malus DM | couldn't send roll", e); }
   });

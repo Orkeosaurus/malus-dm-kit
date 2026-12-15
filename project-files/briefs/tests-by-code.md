@@ -321,3 +321,56 @@ roll it; two players each with an owed test do not see each other's buttons.
 - An Extended Test's total stops at 0, never below (Core p. 154, read as the system has it).
 - The unseen roll spends no Fortune and cannot be rerolled.
 - A hireling is rolled by code like any NPC.
+
+## As built: Build 2 (2026-12-15, thread "Build tests by code Build 2", branch `claude/project-thread-eeuxbo`)
+
+**The line.** `tests-engine.js` `lineEnds` reads a test line's endings: `against <who>'s <test>` (also `<who>s' <test>`),
+`against N` (1 to 200), `<Difficulty> for them` or `+/-N for them`, `hidden`, `extended N[ SL]` (1 to 30) and the
+Extended Test's name (the plain part after `extended N`, else the one before it). The roll desk leaves `against` and
+`extended` lines to the DM (`roll_desk.py` `test_lines`); `gate.py` needed no change.
+
+**Opposed Tests.** The player's roll goes as today; `panel.js` hands it to `MalusTests.opposed`, which the table GM's
+window takes (an 8-second answer, else the panel sends the plain roll with a "compare by hand" note). The table window
+rolls the other side with the engine (`rollNPC`: the NPC's sheet by a token on the players' map first, then a world
+actor; `target` for a bare number) and sends one roll turn, `src: "opposed"`, with both results and the outcome
+(`opposedOutcome`, `opposedText`). The other side is rolled once a line and a reply (kept 30 minutes): several PCs on one
+line and a Fortune reroll meet the same roll. The system's own Opposed Test is not used outside a fight (it starts from a
+target or a message; the PC step's probe reports it). Size goes into the outcome only when both sides test Strength.
+`hidden` cuts the other side's numbers and the outcome out of every login's panel history (`private.js`), the bridge's
+prompt keeps them.
+
+**PC against PC.** Sequential, never rolled by code: when the line's PC has rolled, the table window gives the other PC
+an owed test (asker `"opposed"`, the first side kept on the entry) and the DM is told to wait; that player's roll brings
+the outcome through Build 1's `[Owed test rolled ...]` line. A second PC on the same line joins the same owed entry. The
+other player's gold button therefore appears once the first side is rolled (reading told to Dustin). A player away:
+the DM is told to rule it another way.
+
+**Extended Tests.** The system's own `extendedTest` item (target N, failing decreases, no negative totals, removed on
+completion), made on the sheet by the player's first click in their own window (the owner may make items; no bridge or
+GM step), our flag `malus-narrator.extended` holding the line's name, test, modifier and SL bonus. The sheet's Extended
+Tests are gold buttons in that player's panel ("Pick Lock: the strongroom lock, 2 of 5") across sessions; the line's
+own button hides once the item is there. Each roll's turn (`src: "extended"`) ends "Extended Test, Pick Lock, the
+strongroom lock: +2 SL, 2 of 5." `> Do: extended drop <PC>[, <name>]` (`do_lines.py`, `do.js`, `tests.js extendedLine`).
+
+**The unseen roll.** DM Helper `notice {who, test, why?, difficulty?, mod?, cost: false}`; `who` a PC, several or
+`everyone` (in the game, with a token on the players' map). The allow-list is `dm-kit/foundry/unseen-rolls.json`
+(Perception, Intuition; Sixth Sense and Nose for Trouble as Intuition, only for a PC with the talent), deployed beside
+the DM Helper; `tests.js` keeps the same list if the file is missing. Rolled by `rollNPC` hidden with the PC's sheet;
+`isUnseen(test)` keeps it from the panel (no tip, no turn) and from the spend reminders (`options.js`).
+
+**NPC rule windows.** `tests.js onRuleWindow` on `renderApplicationV2`: a GM window that is the table's or the Claude
+login's, an actor no player owns, a title whose ` - ` tail names one of the actor's effects (`namesEffect`, the round
+end's): marked with `taken.js` (round-end.js and fight.js take theirs first) and submitted public.
+
+**Guide.** The Opposed bullet is shorter (code compares); one new line for Extended Tests; the NPC rolls bullet names
+`notice`. Parts `guide/helper/opposed.md` (in the Look-ups table) and `guide/helper/notice.md` (tool `DM Helper/notice`).
+Guide 127,665 bytes.
+
+**PC step.** `node dm-kit/build-test/tests-by-code/test-tests-b2.mjs` (checks 1 to 8; the player's rolls are kept from
+the bridge by `globalThis.MalusRollsDry`, a dry run in `panel.js send`), then `node dm-kit/build-test/sandbox/test-check.mjs`
+(new lines dh-notice-refused, dh-notice-cost, do-extended-drop). It settles: whether `setupExtendedTest` passes our
+context through (the forced die, `malusOwed`), the Extended Test item's field names, the system's Opposed Test outside a
+fight.
+
+**For shopping #95's haggle:** an Opposed Test between a PC and a seller is a test line `against <seller>'s Haggle`;
+code that needs the comparison itself can call `opposedOutcome` / `opposedText` in `tests-engine.js`.

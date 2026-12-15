@@ -61,6 +61,12 @@ automatically.
   and no code rolls or fails it for them. The DM drops one only when it no longer applies.
 - An NPC's roll that is not an attack is made with real dice in Foundry, in the open unless the DM
   has a reason to hide it (Dustin, 2026-12-03).
+- Unseen rolls (Dustin, 2026-12-03): a PC's Perception or Intuition (or a talent whose text says the
+  GM rolls) may be rolled unseen, with the PC's real numbers, to the DM alone: only for noticing
+  something hidden, never where failing costs the PC. No Fortune, no reroll; the action log keeps it.
+- Opposed Tests outside a fight: code rolls the NPC's side when the PC rolls, at the PC's difficulty
+  unless the DM says otherwise; another PC's side is that player's own roll. An Extended Test's total
+  never falls below 0 (Core p. 154).
 - PC against PC (table rule, Dustin, 2026-11-20): allowed. A player may have their character
   attack or use force on another player's character. It is resolved by the normal rules like any
   other fight (Surprise, Opposed Tests, real damage and critical wounds), with open dice, and

@@ -17,9 +17,18 @@ const placeholder = (e) => ({ role: "hidden", text: "", t: e?.t });
 // The NPC turn sheets combat.js puts under a fight's start note (issue #24, npc.js): the foes' plans, the DM's alone,
 // cut for every login, GM ones too (whoever plays from the Gamemaster window is a player); the bridge's prompt keeps them.
 export const SHEETS = "\n[Turn sheets, from the DM Helper.";
+// An Opposed Test whose other side code rolled hidden (tests.js, #90 Build 2, "hidden" on the line): the NPC's numbers
+// and the outcome are the DM's alone, cut for every login like the sheets; the player's own roll line stays.
+export const HIDDEN_OPPOSED = "\n[Opposed Test, Core p. 153: code rolled ";
+const HIDDEN_MARK = "(hidden: the Claude login's alone";
 const noSheets = (e) => {
-  const t = String(e?.text ?? ""), i = e?.role === "roll" ? t.indexOf(SHEETS) : -1;
-  return i < 0 ? e : { ...e, text: t.slice(0, i).trimEnd() };
+  if (e?.role !== "roll") return e;
+  let t = String(e?.text ?? "");
+  const i = t.indexOf(SHEETS);
+  if (i >= 0) t = t.slice(0, i).trimEnd();
+  const j = t.indexOf(HIDDEN_OPPOSED);
+  if (j >= 0 && t.indexOf(HIDDEN_MARK, j) > j) t = t.slice(0, j).trimEnd();
+  return t === String(e?.text ?? "") ? e : { ...e, text: t };
 };
 
 // The desks' own lines: the bridge cuts the DM's [fight brief] block (issue #33, dm-kit/panel/fight_desk.py) and its

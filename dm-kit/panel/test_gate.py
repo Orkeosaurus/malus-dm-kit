@@ -167,6 +167,8 @@ class TestPrompt(unittest.TestCase):
         self.assertEqual(G.roll_names(reply), ["Brakka", "Ysolde"])
         self.assertEqual(G.roll_names("> Test for everyone: Cool, Challenging"), ["everyone"])
         self.assertEqual(G.roll_names("> Test: Perception, Hard"), [])
+        self.assertEqual(G.roll_names("> Test for Gundrik: Charm, against Miri's Cool\n> Test for Miri: Pick Lock, extended 5, the lock"),
+                         ["Gundrik", "Miri"], "Build 2's endings (#90): only the line's own roller is asked")
         self.assertEqual(G.state_line(roll_pending=True, roll_for=["Brakka", "Ysolde"]),
                          "The game master asked for a roll from Brakka and Ysolde that hasn't come back yet.")
         self.assertEqual(G.state_line(roll_pending=True), "The game master asked for a roll that hasn't come back yet.")

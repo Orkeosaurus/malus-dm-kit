@@ -300,6 +300,9 @@ GROUP_WORDS = re.compile(r"\b(?:every(?:one|body)|all of you|each of you|you all
                          r"the group|all (?:two|three|four|five|six) of you|the (?:two|three|four|five|six) of you|"
                          r"each of them|all of them)\b", re.I)
 RESULT = re.compile(r"^\s*(\S+) rolled (.+?): (\d+) against (\d+), ([+-]?\d+) SL\b")
+# An Opposed or an Extended Test on a test line (tests-engine.js lineEnds, #90 Build 2): code rolls the other side or keeps
+# the running total, and the roll goes to the DM with it, never to the desk.
+DM_ENDS = re.compile(r"^(?:against\s+\S.*|extended\s+\d{1,2}(?:\s*SL)?)$", re.I)
 
 
 def first_name(s):
@@ -355,7 +358,7 @@ def guess_who(para, pcs):
 
 def test_lines(raw, pcs=()):
     """The DM's test lines in a reply, in order: [{line, who, skill, names, everyone}]. "Attack on <token>" lines are
-    the fight engine's, never the desk's, and are left out. An unnamed line goes to the one PC its paragraph names."""
+    the fight engine's, never the desk's, and are left out, and so are Opposed and Extended Tests (the DM's). An unnamed line goes to the one PC its paragraph names."""
     text = str(raw or "")
     lines = text.splitlines()
     out = []
@@ -366,6 +369,9 @@ def test_lines(raw, pcs=()):
         skill = re.split(r"\s*[,;]\s*(?![^()]*\))", m.group(2).replace("*", "").strip())[0].strip()
         if re.search(r"\battack\b|\s+on\s+\S", skill, re.I):
             continue                     # "Attack on Bandit 2", "Sword on Bandit 2": fights by code
+        parts = re.split(r"\s*[,;]\s*(?![^()]*\))", m.group(2).replace("*", "").replace("\u2019", "'").strip())
+        if any(DM_ENDS.match(p.strip()) for p in parts[1:]):
+            continue                     # "Cool, against the Orc's Intimidate", "Pick Lock, extended 5": the DM's
         everyone, names = names_in(m.group(1))
         if not everyone and not names:
             g = guess_who(_paragraph(lines, i), pcs)

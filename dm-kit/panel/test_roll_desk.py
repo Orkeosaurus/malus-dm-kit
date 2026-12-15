@@ -143,6 +143,14 @@ class TestLines(unittest.TestCase):
                           ("Listen", [], True), ("Read/Write", ["lambert"], False)])
         self.assertEqual(got[0]["line"], "> Test for Miri: Pick Lock, Challenging")
 
+    def test_opposed_and_extended_lines_are_the_dms(self):
+        raw = ("> Test for Miri: Cool, against the Orc Boss’s Intimidate\n> Test for Gundrik: Charm, against Miri's Cool\n"
+               "> Test for Lambert: Strength, against 45, Hard for them\n> Test for Miri: Pick Lock, extended 5, the strongroom lock\n"
+               "> Test for Lambert: Research, Hard, extended 3 SL\n> Test for Miri: Perception, Hard (-20, against the wind)\n"
+               "> Test for Gundrik: Cool, hidden")
+        got = RD.test_lines(raw, self.PCS)
+        self.assertEqual([(t["skill"], t["names"]) for t in got], [("Perception", ["miri"]), ("Cool", ["gundrik"])])
+
     def test_briefs_pair_by_their_test_line_else_in_order(self):
         tests = RD.test_lines("> Test for Miri: Climb\n> Test for Lambert: Perception", self.PCS)
         a, b = "Test: Lambert: Perception\nPass: x\nFail: y", "Test: Miri: Climb\nPass: up\nFail: down"

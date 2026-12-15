@@ -139,3 +139,14 @@ test("the turn sheets on a fight's start note are never shown, whoever looks (is
   }
   assert.equal(forViewer([{ role: "roll", text: "Miri rolled 34.", t: 2 }], SABLE)[0].text, "Miri rolled 34.");
 });
+
+test("an Opposed Test's hidden other side is never shown, whoever looks (#90 Build 2)", () => {
+  const mine = "Miri rolled Stealth: 22 against 45, +2 SL, Success.";
+  const hidden = `${mine}\n[Opposed Test, Core p. 153: code rolled the watchman's Perception 38: rolled 51, -1 SL, Failure (hidden: the Claude login's alone; never read its numbers out). Miri wins by 3 SL. Tell the outcome; nobody rolls this again. Nobody typed this.]`;
+  for (const viewer of [SABLE, GM, null]) {
+    const got = forViewer([{ role: "roll", text: hidden, t: 1 }], viewer)[0];
+    assert.equal(got.text, mine);
+  }
+  const open = `${mine}\n[Opposed Test, Core p. 153: code rolled Orc Boss's Cool 41: rolled 27, +1 SL, Success (in the open). Miri wins by 1 SL.]`;
+  assert.equal(forViewer([{ role: "roll", text: open, t: 2 }], SABLE)[0].text, open, "rolled in the open: everyone may read it");
+});

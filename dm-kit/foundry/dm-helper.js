@@ -50,6 +50,9 @@
 //   who-has {skill | skills, tutorial?, actors?}          which PCs can roll it, at what, and who is here
 //   roll    {who, test | target, difficulty?, mod?, why?, hidden?}   an NPC's roll that is not an attack, by Foundry's dice (the
 //                                                         test engine, issue #90): in the open, or hidden to the Claude login alone
+//   notice  {who, test, why?, difficulty?, mod?}          the unseen roll (#90 Build 2): a PC's Perception, Intuition or a
+//                                                         listed talent's test, real numbers, to the hidden Claude login alone;
+//                                                         who: a PC, several, or "everyone"; the list is dm-helper/unseen-rolls.json
 //   due     {tutorial?, actors?}                          what is pending on each PC and hireling
 //   sheet-check {tutorial?, actors?}                      Wounds/size/Move/encumbrance/XP/Fortune sanity check, reports only
 //   ambitions {tutorial?, actors?}                        each PC's Ambitions, a Dwarf's open Grudges, XP total/spent, who
@@ -2306,6 +2309,14 @@ switch (act) {
     const TE = globalThis.MalusTests;
     if (!TE?.dmRoll) return "the test engine is not loaded (Malus Narrator tests.js): press F5 in the table's window; until then say so and roll nothing by hand";
     return await TE.dmRoll(a, { scene: playersScene(), space: SPACE });
+  }
+
+  case "notice": {
+    // The unseen roll (#90 Build 2, decision 6): only noticing something hidden, never where failing costs the PC. The
+    // PC's own numbers, rolled by Foundry's dice and whispered to the hidden Claude login; no player sees a die.
+    const TE = globalThis.MalusTests;
+    if (!TE?.notice) return "the unseen roll is not loaded (Malus Narrator tests.js): press F5 in the table's window; until then ask for the test in the open";
+    return await TE.notice(a, { scene: playersScene(), space: SPACE });
   }
 
   case "due": {

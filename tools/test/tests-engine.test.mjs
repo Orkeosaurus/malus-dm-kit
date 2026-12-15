@@ -122,3 +122,135 @@ test("Fortune at a session's start: Fate plus Luck, the line, who joined late", 
   assert.deepEqual(E.lateJoiners(null, ["aG"], 2000), []);
   assert.ok(E.isSessionStart("the session starts")); assert.ok(!E.isSessionStart("back from the break"));
 });
+
+// ---------------------------------------------------------------- Build 2 (issue #90): Opposed, Extended, the unseen roll
+test("lineEnds: against an NPC's test, a bare number, the other side's difficulty, hidden; the rest left to the panel", () => {
+  let x = E.lineEnds(["Challenging", "against Sergeant Holst's Cool"]);
+  assert.deepEqual(x.against, { who: "Sergeant Holst", test: "Cool" });
+  assert.deepEqual(x.rest, ["Challenging"]);
+  assert.equal(x.hidden, false);
+  x = E.lineEnds(["Hard (-20)", "against the watchman’s Perception test", "Average for them", "hidden"]);
+  assert.deepEqual(x.against, { who: "the watchman", test: "Perception" });
+  assert.deepEqual(x.them, { difficulty: "average", modifier: 0 });
+  assert.equal(x.hidden, true);
+  assert.deepEqual(x.rest, ["Hard (-20)"]);
+  assert.deepEqual(E.lineEnds(["against 45"]).against, { target: 45 });
+  assert.deepEqual(E.lineEnds(["against the guards' Perception"]).against, { who: "the guards", test: "Perception" });
+  assert.deepEqual(E.lineEnds(["against Gundrik's Weapon Skill", "-10 for them"]).them, { difficulty: null, modifier: -10 });
+  assert.deepEqual(E.lineEnds(["Very Hard (-30) for them", "against Orc's Cool"]).them, { difficulty: "vhard", modifier: 0 });
+  assert.equal(E.lineEnds(["against the odds"]).against, null, "no possessive and no number: a note, left alone");
+  assert.deepEqual(E.lineEnds(["against the odds"]).rest, ["against the odds"]);
+  assert.equal(E.lineEnds(["+10 good lantern light"]).against, null);
+  assert.deepEqual(E.lineEnds(["+10 good lantern light"]).rest, ["+10 good lantern light"]);
+});
+
+test("lineEnds: extended N and the name after it; a second plain part stays a note", () => {
+  let x = E.lineEnds(["Hard (-20)", "extended 5", "the strongroom lock"]);
+  assert.equal(x.extended, 5); assert.equal(x.xname, "the strongroom lock");
+  assert.deepEqual(x.rest, ["Hard (-20)"]);
+  x = E.lineEnds(["extended 3 SL", "+10 good picks", "the iron gate"]);
+  assert.equal(x.extended, 3); assert.equal(x.xname, "the iron gate");
+  assert.deepEqual(x.rest, ["+10 good picks"]);
+  x = E.lineEnds(["the iron gate", "extended 4"]);
+  assert.equal(x.xname, "the iron gate", "a plain part before it names it when none comes after");
+  assert.equal(E.lineEnds(["extended 4"]).xname, null);
+  assert.equal(E.lineEnds(["extended 0"]).extended, null, "0 SL is no Extended Test");
+  assert.deepEqual(E.lineEnds(["extended 0"]).rest, ["extended 0"]);
+  assert.equal(E.lineEnds(["extended 99"]).extended, null);
+});
+
+test("opposedOutcome: Core p. 153, the higher SL wins even when both failed, by the difference", () => {
+  const a = { name: "Gundrik Gimlisnev", test: "Charm", sl: 1, ok: true, roll: 40, target: 52, value: 52 };
+  const b = { name: "Sergeant Holst", test: "Cool", sl: -1, ok: false, roll: 55, target: 46, value: 46 };
+  let o = E.opposedOutcome(a, b);
+  assert.deepEqual([o.winner, o.by, o.why], ["a", 2, "sl"]);
+  o = E.opposedOutcome({ ...a, sl: -1, ok: false }, { ...b, sl: -3 });
+  assert.deepEqual([o.winner, o.by], ["a", 2], "-1 SL beats -3 SL");
+  o = E.opposedOutcome({ ...a, sl: 0 }, { ...b, sl: 2, ok: true });
+  assert.deepEqual([o.winner, o.by], ["b", 2]);
+});
+
+test("opposedOutcome: equal SL goes to the higher Skill or Characteristic tested, then a stalemate", () => {
+  const a = { name: "Miri", test: "Stealth", sl: 1, ok: true, roll: 30, target: 45, value: 45 };
+  const b = { name: "the watchman", test: "Perception", sl: 1, ok: true, roll: 20, target: 35, value: 35 };
+  let o = E.opposedOutcome(a, b);
+  assert.deepEqual([o.winner, o.by, o.why], ["a", 0, "skill"]);
+  o = E.opposedOutcome(a, { ...b, value: 45 });
+  assert.deepEqual([o.winner, o.why], [null, "stalemate"]);
+  o = E.opposedOutcome({ ...a, value: undefined }, { ...b, value: undefined });
+  assert.equal(o.winner, "a", "no values: the targets are compared");
+});
+
+test("opposedOutcome: Size in an Opposed Strength Test (Core p. 341)", () => {
+  const a = { name: "Gundrik", test: "Strength", sl: -2, ok: false, roll: 70, target: 40, value: 40 };
+  const b = { name: "Ogre", test: "Strength", sl: 3, ok: true, roll: 20, target: 55, value: 55 };
+  let o = E.opposedOutcome(a, b, { size: { a: "avg", b: "lrg" } });
+  assert.deepEqual([o.winner, o.why], ["b", "size"], "one step larger and no Critical: the larger wins");
+  o = E.opposedOutcome({ ...a, sl: 3, ok: true, roll: 33 }, { ...b, sl: 1 }, { size: { a: "avg", b: "lrg" } });
+  assert.deepEqual([o.winner, o.why], ["a", "sl"], "the smaller rolled a Critical: the SL decide");
+  o = E.opposedOutcome({ ...a, sl: 5, ok: true, roll: 11 }, b, { size: { a: "sml", b: "lrg" } });
+  assert.deepEqual([o.winner, o.why], ["b", "size"], "two steps larger wins outright, a Critical or not");
+  o = E.opposedOutcome(a, b, { size: { a: "avg", b: "avg" } });
+  assert.equal(o.why, "sl", "the same Size: the dice");
+  assert.equal(E.sizeStep("enor") - E.sizeStep("avg"), 2);
+});
+
+test("opposedText: one line the DM reads, the other side's roll and the outcome", () => {
+  const a = { name: "Gundrik Gimlisnev", test: "Charm", sl: 1, ok: true, roll: 40, target: 52, value: 52 };
+  const b = { name: "Sergeant Holst", test: "Cool", sl: -1, ok: false, roll: 55, target: 46, value: 46, outcome: "Failure" };
+  const t = E.opposedText({ a, b, out: E.opposedOutcome(a, b), byCode: true });
+  assert.match(t, /^\[Opposed Test, Core p\. 153: code rolled Sergeant Holst's Cool 46: rolled 55, -1 SL, Failure \(in the open\)\. Gundrik wins by 2 SL \(\+1 against -1\)\./);
+  assert.match(E.opposedText({ a, b, out: E.opposedOutcome(a, b), byCode: true, hidden: true }), /\(hidden: the Claude login's alone; never read its numbers out\)/);
+  const tie = E.opposedText({ a, b: { ...b, sl: 1, ok: true }, out: E.opposedOutcome(a, { ...b, sl: 1, ok: true }), byCode: true });
+  assert.match(tie, /Equal SL \(\+1\): Gundrik wins on the higher Charm \(52 against 46\)/);
+  const st = E.opposedText({ a, b: { ...b, sl: 1, value: 52 }, out: E.opposedOutcome(a, { ...b, sl: 1, value: 52 }) });
+  assert.match(st, /a stalemate: rule that nothing happens, or both roll again, and say which/);
+  const pcs = E.opposedText({ a, b: { ...b, name: "Miri Starling (Tutorial)" }, out: E.opposedOutcome(a, { ...b, name: "Miri" }) });
+  assert.match(pcs, /Gundrik.s Charm \+1 SL against Miri.s Cool -1 SL\. Gundrik wins by 2 SL/);
+  const sz = E.opposedOutcome({ ...a, test: "Strength" }, { ...b, test: "Strength" }, { size: { a: "avg", b: "enor" } });
+  assert.match(E.opposedText({ a: { ...a, test: "Strength" }, b: { ...b, test: "Strength" }, out: sz, byCode: true }), /Size \(Core p\. 341\): Sergeant Holst is 2 Size steps larger: wins outright, whatever the dice/);
+});
+
+test("extendedAfter: the system's running total, a fail takes off, never below 0 (Core p. 154)", () => {
+  assert.deepEqual(E.extendedAfter({ current: 0, target: 5, sl: 2, ok: true }), { total: 2, done: false });
+  assert.deepEqual(E.extendedAfter({ current: 2, target: 5, sl: -1, ok: false }), { total: 1, done: false });
+  assert.deepEqual(E.extendedAfter({ current: 1, target: 5, sl: -3, ok: false }), { total: 0, done: false }, "never below 0");
+  assert.deepEqual(E.extendedAfter({ current: 1, target: 5, sl: 4, ok: true }), { total: 5, done: true });
+  assert.deepEqual(E.extendedAfter({ current: 2, target: 5, sl: -1, ok: false, failingDecreases: false }), { total: 2, done: false });
+});
+
+test("extendedItem and extendedText: the system's item, the DM's line, the player's button", () => {
+  const it = E.extendedItem({ name: "the strongroom lock", test: "Pick Lock", target: 5, difficulty: "hard", modifier: -10 });
+  assert.equal(it.name, "The strongroom lock"); assert.equal(it.type, "extendedTest");
+  assert.deepEqual(it.system.SL, { current: 0, target: 5 });
+  assert.equal(it.system.test.value, "Pick Lock"); assert.equal(it.system.difficulty.value, "hard");
+  assert.equal(it.system.completion.value, "remove");
+  assert.equal(it.system.failingDecreases.value, true); assert.equal(it.system.negativePossible.value, false);
+  assert.deepEqual(it.flags["malus-narrator"].extended, { name: "the strongroom lock", test: "Pick Lock", modifier: -10, slBonus: 0 });
+  assert.equal(E.extendedItem({ test: "Pick Lock", target: 3 }).name, "Pick Lock", "no name: the test's");
+  assert.equal(E.extendedText({ test: "Pick Lock", name: "the strongroom lock", sl: 2, total: 2, target: 5 }), "Extended Test, Pick Lock, the strongroom lock: +2 SL, 2 of 5.");
+  assert.equal(E.extendedText({ test: "Pick Lock", name: "Pick Lock", sl: -1, total: 1, target: 5 }), "Extended Test, Pick Lock: -1 SL, 1 of 5.");
+  assert.match(E.extendedText({ test: "Pick Lock", name: "x", sl: 3, total: 5, target: 5, done: true }), /5 of 5: done, it is off the sheet\.$/);
+  assert.ok(E.sameExtended("The Strongroom Lock", "the strongroom lock"));
+  assert.ok(E.sameExtended("strongroom lock", "The strongroom lock"));
+  assert.ok(!E.sameExtended("the gate", "the strongroom lock"));
+});
+
+test("the unseen roll: the allow-list, a talent whose text says the GM rolls, cost: false, who", () => {
+  const allow = { tests: ["Perception", "Intuition"], talents: [{ name: "Sixth Sense", test: "Intuition" }, { name: "Nose for Trouble", test: "Intuition" }] };
+  assert.deepEqual(E.unseenTest("perception test", allow), { test: "Perception", talent: null });
+  assert.deepEqual(E.unseenTest("Sixth Sense", allow), { test: "Intuition", talent: "Sixth Sense" });
+  assert.match(E.unseenTest("Endurance", allow).error, /only for noticing something hidden: Perception, Intuition, Sixth Sense, Nose for Trouble/);
+  assert.match(E.unseenTest("", allow).error, /needs test/);
+  assert.equal(E.noticeRefusal({ cost: false }), null);
+  assert.match(E.noticeRefusal({}), /cost: false/);
+  assert.match(E.noticeRefusal({ cost: true }), /never for a test whose failing costs/);
+  assert.deepEqual(E.whoList("everyone"), { everyone: true, names: [] });
+  assert.deepEqual(E.whoList("Miri and Gundrik"), { everyone: false, names: ["Miri", "Gundrik"] });
+  assert.deepEqual(E.whoList(["Miri", "Lambert"]), { everyone: false, names: ["Miri", "Lambert"] });
+  const res = (roll, ok, sl) => ({ roll, target: 45, sl, ok, outcome: ok ? "Success" : "Failure", title: "" });
+  const t = E.noticeAnswer({ test: "Perception", why: "the tripwire", rows: [{ name: "Miri Starling", result: res(34, true, 1) },
+    { name: "Gundrik", result: res(78, false, -3) }, { name: "Lambert", state: "away" }, { name: "Zed", why: "no PC by that name" }] });
+  assert.match(t, /^Unseen Perception, the tripwire \(the Claude login's alone: no player saw a die\): Miri 34 against 45, \+1 SL, passed; Gundrik 78 against 45, -3 SL, failed; Lambert: away, not rolled; Zed: no PC by that name\./);
+  assert.match(t, /Tell each only what their PC notices/);
+});

@@ -126,8 +126,11 @@ Looking at a map with `/map` is never an action: your character hasn't done anyt
   skill the DM asked *you* for, that is their own doing, not the answer to your test.
 - **Rolls for the world.** Sometimes the DM gives one of you the world's dice (the road's weather, an
   encounter): a gold "Roll" button for a 1d10 or similar. Just click it.
-- **Hidden rolls.** Some tests the DM rolls out of sight (spotting a lie, noticing something). You
-  hear only what your character notices, sometimes in a whisper.
+- **Hidden rolls.** Some rolls are made out of sight: an NPC's, and now and then your character's own
+  Perception or Intuition, when the only thing at stake is noticing something hidden (the ambush in the
+  trees, the lie in a calm voice), never when failing would cost you anything. It uses your character's
+  real numbers and spends no Fortune; you hear only what your character notices, sometimes in a whisper,
+  and the action log keeps every one.
 - **Spend reminders.** At the moments a point could help, you get a private note in the chat (only you
   see it): what your character holds and what each spend would do right there. After an ordinary
   failed roll it is one short line ("Failed, 62 against 43. Fortune 2: Reroll (you pass on 43 or
@@ -363,10 +366,15 @@ up), never a Condition the rules don't give.
 - The winner's margin is the difference in SL.
 - With no Difficulty named, an Opposed Test is Challenging (+0).
 - Every melee attack is an Opposed Test: your Melee against their defence.
+- Outside a fight you roll your side with the DM's button as usual, and code rolls the other side at
+  once; the DM tells the outcome. Against another player's character, that player gets a button too:
+  nobody's side is ever rolled for them.
 
 ### Extended Tests (Core p. 154)
 For long jobs: roll again and again and add up the SL until you reach the target the DM set. If the
 running total ever drops below 0, you start again from nothing.
+In Foundry it sits on your sheet with its name and a gold button in your panel, and each roll says
+where you stand ("2 of 5"), until you reach the target or the DM ends it.
 
 ### Helping each other: Assistance (Core p. 155)
 - With the DM's leave, characters can help one who is about to test. Each helper gives +10.

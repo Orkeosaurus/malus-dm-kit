@@ -299,6 +299,20 @@
    ]
   },
   {
+   "file": "guide/helper/opposed.md",
+   "when": "an Opposed or an Extended Test outside a fight (a line ending `against ...` or `extended N`).",
+   "event": [],
+   "tool": []
+  },
+  {
+   "file": "guide/helper/notice.md",
+   "when": "a PC might notice something hidden that they are not looking for (with `notice`).",
+   "event": [],
+   "tool": [
+    "DM Helper/notice"
+   ]
+  },
+  {
    "file": "guide/helper/rare-actions.md",
    "when": "session zero, a player joins, a number looks wrong, between adventures, campaign settings, a new campaign.",
    "event": [],

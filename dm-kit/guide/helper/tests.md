@@ -14,6 +14,8 @@ When: an NPC rolls anything that is not an attack, or the table state carries an
 - The answer comes back in the same turn: "Orc Boss Cool 41: rolled 27, +1 SL, Success". Tell the
   outcome from that.
 - It refuses a PC (a PC's test is the player's: ask for it as always) and an attack (an `> Attack:` line).
+  A PC's unseen Perception or Intuition is `notice` (`guide/helper/notice.md`); an NPC's side of an
+  Opposed Test is rolled by code from the PC's line (`guide/helper/opposed.md`).
 
 **Owed tests.** A rule's code that needs a PC's test opens it in that player's window. Until they roll
 it, it is owed: the player keeps a gold button for it, and your table state says

@@ -1,0 +1,8 @@
+{
+ "note": "The unseen roll (tests by code #90 Build 2, brief project-files/briefs/tests-by-code.md, decision 6): the only tests the DM Helper's notice action rolls for a PC unseen, with the PC's real numbers, whispered to the hidden Claude login alone. Only noticing something hidden, never where failing costs the PC. tests: skills or characteristics anyone may be rolled for. talents: a talent whose own text says the GM rolls for it, and the test it rolls (Core, Talents: Sixth Sense and Nose for Trouble). Deployed to the world's dm-helper folder (tools/deploy-map.json), where the Malus Narrator module's tests.js reads it; its own copy of this list stands in when the file is missing.",
+ "tests": ["Perception", "Intuition"],
+ "talents": [
+  {"name": "Sixth Sense", "test": "Intuition"},
+  {"name": "Nose for Trouble", "test": "Intuition"}
+ ]
+}

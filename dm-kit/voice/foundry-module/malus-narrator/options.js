@@ -30,6 +30,7 @@ import { compose, levelOf, buttonsOf, stillPossible, resolveSpent, markedAnswer,
 import { BOOK_CONDITIONS } from "./round-end-engine.js";
 import { setTimeout, clearTimeout } from "./clock.js";   // timers that keep time in a covered window (#52)
 import * as M from "./resolve-mark.js";
+import { isUnseen } from "./tests.js";                // an unseen roll (#90 Build 2): the player never learns of it
 
 const MOD = "malus-narrator";
 const CHANNEL = "module.malus-narrator";
@@ -303,7 +304,7 @@ export function initOptions() {
   Hooks.on("wfrp4e:rollTest", (test) => {
     try {
       const actor = test?.actor;
-      if (!actor || !myPC(actor) || !failedOf(test)) return;
+      if (!actor || !myPC(actor) || !failedOf(test) || isUnseen(test)) return;
       const id = test.context?.messageId ?? test.message?.id;
       const psych = psychOf(test);
       if (psych) return moment(actor, { kind: "psych", what: psych });

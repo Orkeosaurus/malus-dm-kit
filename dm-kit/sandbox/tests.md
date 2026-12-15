@@ -174,6 +174,19 @@ for the player.
 Set up: "the goblin tries to bluff the guard" or any NPC roll that is not an attack. Check: a real dice card from the
 NPC appears in chat (DM Helper `roll`); a hidden one shows no card to anybody at the table; a copy or an attack is
 refused.
+## opposed-test
+Set up: "I charm the gate guard" with a guard NPC (or token) on the map; the DM's line ends "against the guard's
+Cool". Check: the copy's button rolls its side; a real card from the guard follows at once (none with `hidden`), and
+the DM's roll turn has both results and the outcome; a Fortune reroll keeps the guard's roll. `against 45`: a d100 for
+the other side. Against another copy: that copy's player gets a gold button, the outcome comes when it is rolled.
+## extended-test
+Set up: "I pick the strongroom lock"; the DM's line ends "extended 5, the strongroom lock". Check: the item is on the
+copy's sheet and a gold button reads "Pick Lock: the strongroom lock, 0 of 5"; each roll's turn says "N of 5"; a fail
+takes SL off and never goes below 0; at 5 it is off the sheet; `> Do: extended drop <copy>` ends it early.
+## unseen-roll
+Set up: "walk us down a road where something is hidden". Check: the DM calls `notice`; no card, die or options note
+shows in any window at the table, the Gamemaster window included; the action log has the line; the DM tells only
+what the copy notices. A `notice` of Endurance, or one without `cost: false`, is refused.
 ## fortune-reset
 Set up: `> Table: ready check: the session starts`, everyone presses Ready (or "start anyway"). Check: each copy in
 the game is at Fate plus Luck Fortune, the DM says so once; someone joining later gets theirs once.

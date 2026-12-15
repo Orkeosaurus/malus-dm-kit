@@ -235,7 +235,7 @@ def parse(line, registry=None, mode=None):
     form = word.lower().rstrip(":")
     if form in SHORT:
         return SHORT[form](rest.strip())
-    return _err(f'"{word}" is not a Do line: the forms are condition, hide, show, door, light, sheet, xp, round, ping, options, owed drop, fear, terror, advantage, mutate, fall, engaged, not engaged, and a '
+    return _err(f'"{word}" is not a Do line: the forms are condition, hide, show, door, light, sheet, xp, round, ping, options, owed drop, extended drop, fear, terror, advantage, mutate, fall, engaged, not engaged, and a '
                 'macro action ("DM Helper accounts {...}")')
 
 
@@ -466,6 +466,20 @@ def _owed(rest):
     return {"form": "owed", "args": {"op": "drop", "actor": name, "test": test or None}}
 
 
+def _extended(rest):
+    """Extended Tests (issue #90 Build 2): "extended drop <PC>[, <name>]" takes an Extended Test the story ended off the
+    PC's sheet (the door was smashed, the deadline passed). Dropping is the only op: progress is only ever rolled."""
+    m = re.match(r"^drop\b:?\s*(.*)$", rest.strip(), re.I)
+    if not m:
+        return _err('write it as "extended drop <PC>" (", <name>" at the end drops only that one)')
+    who, sep, tail = m.group(1).partition(",")
+    name = clean_name(who)
+    what = clean_name(tail) if sep else ""
+    if not name or "," in what:
+        return _err('write it as "extended drop <PC>" (", <name>" at the end drops only that one)')
+    return {"form": "extended", "args": {"op": "drop", "actor": name, "name": what or None}}
+
+
 FEAR_FORM = ('write it as "fear <N>, <what causes it>[, on <who> and <who>][, <difficulty>][, +/-N <why>]" (terror the same), '
              '"fear hold, <token>" or "fear free, <token>"')
 FEAR_DIFFICULTY = {"very easy": "veasy", "easy": "easy", "average": "average", "challenging": "challenging",
@@ -605,7 +619,7 @@ def _advantage(rest):
 
 
 SHORT = {"condition": _condition, "engaged": _engaged, "hide": _token("hide"), "show": _token("show"), "door": _door, "light": _light,
-         "sheet": _sheet, "xp": _xp, "round": _round, "ping": _ping, "options": _options, "owed": _owed, "fear": _fear("fear"), "terror": _fear("terror"), "mutate": _mutate, "fall": _fall, "advantage": _advantage}
+         "sheet": _sheet, "xp": _xp, "round": _round, "ping": _ping, "options": _options, "owed": _owed, "extended": _extended, "fear": _fear("fear"), "terror": _fear("terror"), "mutate": _mutate, "fall": _fall, "advantage": _advantage}
 
 
 # ---------- what came back ----------
