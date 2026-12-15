@@ -49,7 +49,8 @@ const ENTRIES = [
   { _id: "i5", name: "Crossbow Pistol", type: "weapon", system: { price: { gc: 6 }, availability: { value: "scarce" }, encumbrance: { value: 0 }, quantity: { value: 1 } } },
   { _id: "s1", name: "Charm", type: "skill", system: {} },
 ];
-async function world({ me = "uG", creditOk = true } = {}) {
+async function world({ me = "uG", creditOk = true, hooklessCard = false } = {}) {
+  const opts = { hooklessCard };
   HOOKS = {}; CHAT = []; ROLLS = []; POSTED = []; PAYS = []; SAID = []; CREDITS = [];
   const users = new Coll(
     { id: "uG", name: "Gamemaster", isGM: true, active: true }, { id: "uC", name: "Claude", isGM: true, active: true },
@@ -81,10 +82,19 @@ async function world({ me = "uG", creditOk = true } = {}) {
         return inv;
       } } },
   };
-  globalThis.Hooks = { on: (h, f) => { (HOOKS[h] ??= []).push(f); } };
+  globalThis.Hooks = { on: (h, f) => { (HOOKS[h] ??= []).push(f); return f; }, off: (h, f) => { HOOKS[h] = (HOOKS[h] ?? []).filter((x) => x !== f); } };
   globalThis.ChatMessage = { create: async (m) => { CHAT.push(m); return m; } };
-  globalThis.CONFIG = { ChatMessage: { dataModels: { pay: { createPayMessage: (amt, o, extra) => PAYS.push({ amt, ...o, ...extra }) } } } };
-  globalThis.Item = { implementation: class { constructor(d) { this.data = d; } async postItem(q, merge) { POSTED.push({ data: this.data, q, merge }); } } };
+  // the system's item card as WFRP4e 10.1.2 makes it: public, no speaker; the module's own preCreate hook dresses it
+  const itemModel = { create: async (item, q) => {
+    const msg = { type: "item", speaker: {}, whisper: [], flavor: "", flags: {}, system: { itemData: item.data, postQuantity: q },
+      updateSource(u) { for (const [k, v] of Object.entries(u)) this[k] = k === "flags" ? { ...this.flags, ...v } : v; },
+      delete: async () => { game.messages.contents.splice(game.messages.contents.indexOf(msg), 1); msg.deleted = true; } };
+    if (!opts.hooklessCard) for (const f of HOOKS.preCreateChatMessage ?? []) f(msg, {}, {}, me);
+    game.messages.contents.push(msg);
+    POSTED.push({ data: item.data, q, msg });
+  } };
+  globalThis.CONFIG = { ChatMessage: { dataModels: { pay: { createPayMessage: (amt, o, extra) => PAYS.push({ amt, ...o, ...extra }) }, item: itemModel } } };
+  globalThis.Item = { implementation: class { constructor(d) { this.data = d; } async postItem(q, merge) { assert.fail("postItem is not used: it puts its second argument into the item"); } } };
   globalThis.Roll = class { constructor(f) { this.f = f; } async evaluate() { this.total = /^\d+$/.test(this.f) ? Number(this.f) : 3; ROLLS.push(this.f); return this; }
     async toMessage(d, o) { CHAT.push({ roll: this.f, total: this.total, ...d, ...o }); } };
   globalThis.DMHelperWatch = { say: (line, mode) => SAID.push([line, mode]) };
@@ -137,8 +147,12 @@ test("offer: the system's item card, its price set and marked, whispered to the 
   const [c, b] = POSTED;
   assert.deepEqual(c.data.system.price, { gc: 6, ss: 6, bp: 0 });
   assert.equal(c.q, 1, "one purchase a card");
-  assert.ok(c.merge.whisper.includes("uS"));
-  assert.equal(c.merge.speaker.alias, "The market");
+  assert.ok(c.msg.whisper.includes("uS"), "whispered on the message itself");
+  assert.equal(c.msg.speaker.alias, "The market");
+  assert.equal(c.msg.flavor, "For Miri");
+  assert.equal(c.msg.flags.world.malusOfferCard.buyer, "aM");
+  assert.equal(c.data.flags.world.malusOfferCard, undefined, "nothing of the message's lands in the item");
+  assert.deepEqual(HOOKS.preCreateChatMessage, [], "the one-off hook is gone again");
   assert.equal(c.data.flags.world.malusOffer.buyer, "aM");
   assert.equal(b.data.system.quantity.value, 24, "two bundles of the listed 12");
   assert.deepEqual(b.data.system.price, { gc: 0, ss: 9, bp: 0 });
@@ -151,6 +165,13 @@ test("offer: the system's item card, its price set and marked, whispered to the 
   assert.match(await S.act("campaign", { op: "offer", to: "Otto", items: [{ item: "Crossbow" }] }, ctx()), /needs to: a PC of the campaign/);
   assert.match(await S.act("campaign", { op: "offer", to: "Miri", items: [{ item: "Crossbow", price: "5 GC" }] }, ctx()), /Crossbow for 5 GC\./);
   assert.equal(POSTED.length, 4);
+});
+
+test("a card the system still posts to everyone is taken back, and nothing is offered", async () => {
+  const { S } = await world({ hooklessCard: true });
+  assert.match(await S.act("campaign", { op: "offer", to: "Miri", items: [{ item: "Crossbow" }] }, ctx()), /came out to everyone, so it was taken back; nothing was offered/);
+  assert.ok(POSTED[0].msg.deleted);
+  assert.equal(game.messages.contents.length, 0);
 });
 
 test("Pay lands: the bought item carries the mark; the table GM's window tells the DM once and takes the mark off", async () => {

@@ -32,6 +32,7 @@ import * as E from "./shop-engine.js";
 import { playersOf, gmPC, isPC, isTutorialCopy, isFallen, isPlayCopy, claimUserOf } from "./party.js";
 import { helperJournalName, isSandboxActor, modeOfSpace } from "./space.js";
 import { windowOf } from "./tests.js";
+import { setTimeout } from "./clock.js";
 
 export const BUILD = E.BUILD;
 const MOD = "malus-narrator";
@@ -318,6 +319,36 @@ function propKey(word, table) {
   for (const [k, v] of Object.entries(table)) if (lc(k) === w || lc(G().i18n?.localize?.(v) ?? v) === w) return k;
   return null;
 }
+// The system's item card (WFRP4e 10.1.2: Item#postItem hands its second argument to the ITEM's data and creates the
+// message itself, public, with no speaker; PC step 12-15). So the card is made by the system's own model, and the
+// message is given our whisper, speaker, flavour and flags as it is created (preCreateChatMessage, matched by the offer
+// mark on its item). A card that still came out unwhispered is taken back at once. -> "ok" or why not
+async function postCard(data, id, msg) {
+  const g = G(), H = globalThis.Hooks;
+  const ours = (doc) => doc?.type === "item" && doc?.system?.itemData?.flags?.world?.[OFFER]?.id === id;
+  const hook = H.on("preCreateChatMessage", (doc) => { if (ours(doc)) doc.updateSource(msg); });
+  try {
+    const item = new globalThis.Item.implementation(data);
+    const Model = globalThis.CONFIG?.ChatMessage?.dataModels?.item;
+    if (typeof Model?.create === "function") await Model.create(item, 1);
+    else await item.postItem(1);
+  } catch (e) {
+    console.error("Malus shop | the item card", e);
+    return `the system's item card could not be posted (${e?.message ?? e})`;
+  } finally { H.off("preCreateChatMessage", hook); }
+  let m = null;
+  for (let i = 0; i < 20 && !m; i++) {
+    m = [...(g.messages?.contents ?? [])].reverse().find(ours) ?? null;
+    if (!m) await new Promise((r) => setTimeout(r, 150));
+  }
+  if (!m) return "the system's item card did not appear in the chat";
+  const w = [...(m.whisper ?? [])];
+  if (!msg.whisper.every((u) => w.includes(u)) || !m.flags?.world?.malusOfferCard) {
+    try { await m.delete(); } catch (e) { console.warn("Malus shop | taking back an open card", e); }
+    return "the system's item card came out to everyone, so it was taken back; nothing was offered";
+  }
+  return "ok";
+}
 async function offer(space, a) {
   const buyer = pcNamed(a.to, space);
   if (!buyer) return `offer needs to: a PC of the ${space}${a.to ? ` (no "${a.to}")` : ""}`;
@@ -362,11 +393,9 @@ async function offer(space, a) {
     const label = `${it.name}${n > 1 || it.qty > 1 ? ` (${(Number(it.qty) || 1) * n})` : ""}`;
     const why = exact !== null ? "" : a.off ? ` (${E.coinText(listed)} less ${a.off}%)` : "";
     const to = [...new Set([user.id, ...readersOf(buyer)])];
-    try {
-      const item = new globalThis.Item.implementation(data);
-      await item.postItem(1, { speaker: { alias: ALIAS }, whisper: to, flavor: `For ${first(buyer.name)}`,
-        flags: { world: { malusOfferCard: { id, buyer: buyer.id } } } });
-    } catch (e) { console.error("Malus shop | the item card", e); out.push(`${it.name}: the system's item card could not be posted (${e?.message ?? e})`); continue; }
+    const posted = await postCard(data, id, { whisper: to, speaker: { alias: ALIAS }, flavor: `For ${first(buyer.name)}`,
+      flags: { world: { malusOfferCard: { id, buyer: buyer.id } } } });
+    if (posted !== "ok") { out.push(`${it.name}: ${posted}`); continue; }
     st.offers.push({ id, buyer: buyer.id, who: buyer.name, name: it.name, label, bp, t: Date.now(), paid: false });
     out.push(`${first(buyer.name)}'s card: ${label} for ${E.coinText(bp)}${why}${made.note ? `, ${made.note.replace(/ \(Core.*$/, "")}` : ""}.`);
   }

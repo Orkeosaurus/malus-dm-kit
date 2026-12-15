@@ -153,8 +153,8 @@ const press = (id, re) => inPlayer(({ id, re }) => {
 try {
   // ---------- 1. the probe ----------
   const probe = await inPage(async () => {
-    const m = game.wfrp4e?.market ?? {};
-    const names = new Set([...Object.keys(m), ...Object.getOwnPropertyNames(Object.getPrototypeOf(m) ?? {})].filter((k) => { try { return typeof m[k] === "function"; } catch { return false; } }));
+    const m = game.wfrp4e?.market ?? {};   // a class: its functions are statics (PC step 12-15)
+    const names = new Set(Object.getOwnPropertyNames(m).filter((k) => { try { return typeof m[k] === "function" && k !== "constructor"; } catch { return false; } }));
     const dm = CONFIG.ChatMessage?.dataModels ?? {};
     const idx = await MalusShop.itemIndex();
     const packs = {};
@@ -224,7 +224,7 @@ try {
   const r6b = await doLine(`> Do: coin ${C.name}, -1ss, the PC step`);
   check(/^refused.*Pay/.test(r6b), "6. a minus is refused", r6b);
   const r6c = await doLine(`> Do: coin ${FO.name}, +1ss, the PC step`);
-  check(/^refused.*no player's character/.test(r6c), "6. a coin line for an NPC (the Test Bandit) is refused", r6c);
+  check(/^refused/.test(r6c), "6. a coin line for an NPC (the Test Bandit) is refused (in the sandbox the space guard answers first)", r6c);
   const c2 = await sheet(C.id, ITEM);
   check(c2.bp === c1.bp, "6. and neither changed the purse", { c1: c1.bp, c2: c2.bp });
 
@@ -233,11 +233,14 @@ try {
   const price = E.parseCoin(/card: .*? for (.+?) \(/.exec(o4)?.[1] ?? "");
   check(/card: .* less 10%\)/.test(o4) && price > 0, "4. offer with off: 10: the card is up, the price less 10%", o4);
   const k4 = await waitFor(() => cardIn(inPlayer, "world.malusOfferCard"), 15000);
+  const open4 = await inPage(() => game.messages.contents.filter((m) => m.type === "item" && !(m.whisper ?? []).length && m.system?.itemData?.flags?.world?.malusOffer).map((m) => m.id));
+  check(!open4.length, "4. no offered card went out to everyone", open4);
   check(!!k4?.buttons, "4. the card reached the player's window", k4);
   check(!!k4?.buttons && !k4.buttons.some((b) => /haggle|avail/i.test(b)), "4. without Haggle or Roll Availability buttons", k4?.buttons);
   check(!!k4?.buttons?.some((b) => /pay/i.test(b)), "4. with the system's Pay button", k4?.buttons);
   const g4 = await cardIn(inPage, "world.malusOfferCard");
   check(!!g4 && !(g4.buttons ?? []).some((b) => /haggle|avail/i.test(b)), "4. nor in this GM login's window (an offered card)", g4?.buttons);
+  if (!k4?.id) throw new Error("no offered card in the player's window, so nothing to press");
   const before4 = await sheet(C.id, ITEM);
   const dd4 = await digestNow();
   info(`4. Pay: ${await press(k4.id, "pay")}`);
