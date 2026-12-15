@@ -285,3 +285,15 @@ the desk tells sandbox fights.
 a whole fight, all five parts brought, no wrong tracker line, no Condition given twice, no NPC past its Run in a turn
 (the hidden login's own move record), no PC's turn taken, every other break; `--seed N`, `--desk`, `--records
 <night>`); it writes `report-night.md` with the fight's transcript for the short read.
+
+**PC step: PASSED 2026-12-15 (Dustin's card, "Pass it, file the slips").** Main 09aa405, test fixes 3e12b0e,
+0c0701e, 4265d3d. 1,354 panel tests OK. Fight situations passed (three checks too strict on run 1, fixed; a's Haiku
+judge misread twice, read clean). Conversation start A/B (`fight-situations.mjs`): 83,758 -> 80,839 tokens (-2,919);
+real starts in the nights 91,597, 88,830 and 89,636 against 97,465 before Build 1. Night `2026-12-15_0002` (cap 60):
+no fight reached its end. Night `2026-12-15_0051` (cap 90, seed 16, $3.30): run 1 was a whole fight, the DM's
+`> Combat: start` to `> Combat: end` in 3 rounds, all five parts brought, no wrong tracker line, no Condition given
+twice, no NPC past its Run, no PC moved by the GM. Check 1 at first read the run's why ("45 DM turns", 18 s after the
+DM's end); it now reads the DM's lines and the tracker (4265d3d), and `--records 2026-12-15_0051` passes it.
+Left as findings, not this build's text, filed as #110 (not placed): the DM passed a quiet player's turn and, in
+run 2, moved a PC's token itself; the night's `own-roll` check flags rolls the DM set aside; practice.js's recorder
+counts the round counter's Combat as a fight (watch.js and the bridge use `isFight`, unaffected).
