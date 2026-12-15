@@ -174,7 +174,7 @@ test("the answer: a damaging cast, a failed cast with its miscast, a channel, a 
   assert.deepEqual(E.targetsIn("Gundrik and Otto, the Bandit"), ["Gundrik", "Otto", "Bandit"]);
   const zero = E.answerLine({ ...base, spell: "Dart", targets: [{ name: "Otto", damage: { amount: 3, loc: "body", before: 3, after: 0, crits: [],
     notes: ["Otto is at 0 Wounds: Prone, and marked defeated on the tracker (Core p. 172)."] } }], round: 1 });
-  assert.match(zero, /\(Core p\. 172\)\. Round 1\./, "a fight note's full stop is not doubled");
+  assert.match(zero, /\(Core p\. 172\)\. No scripted/, "a fight note's full stop is not doubled");
 });
 
 test("the answer: unscripted, no target, effects resisted, owed, touch missed, crits, round", () => {
