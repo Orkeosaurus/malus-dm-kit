@@ -129,7 +129,8 @@ try {
       for (const e of spells.filter((x) => !/^touch/i.test(String(x.system?.range?.value ?? "")) && !x.system?.magicMissile?.value).sort(byCn)) {
         const d = await doc(e);
         // aimed at the actor: one aimed at items is refused by the system when the target has none to work on (PC step 12-15, Rot)
-        const fx = [...(d.targetEffects ?? [])].find((f) => f.system?.transferData?.avoidTest && f.system?.transferData?.documentType !== "Item");
+        const fx = [...(d.targetEffects ?? [])].find((f) => f.system?.transferData?.avoidTest && f.system?.transferData?.documentType !== "Item"
+          && !(f.system?.scriptData ?? []).length);   // and no script of its own: Twitch's opens a Dexterity Test dialog nobody answers here
         if (!fx) continue;
         const data = d.toObject(); delete data._id;
         const ef = data.effects.find((x) => x._id === fx.id);

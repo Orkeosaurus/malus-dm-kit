@@ -18,13 +18,14 @@ import * as E from "./magic-engine.js";
 import { tokenNamed, openTable, locationName } from "./fight.js";
 import { setTimeout, clearTimeout } from "./clock.js";   // timers that keep time in a covered window (#52)
 
-export const BUILD = "magic 2026-12-15 #93 B1 r3 (an NPC casts, channels and prays by a line; Sin after a Wrath, an effect aimed at items)";   // change it with every push: the PC test reloads a login that runs another
+export const BUILD = "magic 2026-12-15 #93 B1 r4 (an NPC casts, channels and prays by a line; Sin after a Wrath, an effect aimed at items, a script's dialog)";   // change it with every push: the PC test reloads a login that runs another
 const MOD = "malus-narrator";
 const CHANNEL = "module.malus-narrator";
 const G = () => globalThis.game;
 const F = () => globalThis.MalusFight ?? {};
 const lc = (s) => String(s ?? "").trim().toLowerCase();
 const rid = () => Math.random().toString(36).slice(2, 10);
+const APPLY_MS = 8000;       // an effect's own script may open a dialog (Twitch's Dexterity Test): the answer does not wait on it
 const TOUCH_MS = 20000;      // an NPC's defence against a touch is rolled at once: a PC's may take longer (a line follows)
 const RESIST = "spell-resist";   // the test engine's handler name for a PC's owed test against a spell
 
@@ -144,6 +145,13 @@ async function overcast(test, columns, channelled, power) {
   plan.left = Number(test.result.overcast.available) || 0;
   return { text: E.overcastText(plan, spare), plan };
 }
+// the system's applyEffect, or "held" when it has not finished in APPLY_MS (its script waits on a dialog in the GM window)
+async function apply(actor, effectData, messageId) {
+  let timer;
+  const held = new Promise((r) => { timer = setTimeout(() => r("held"), M.applyMs ?? APPLY_MS); });
+  try { return await Promise.race([Promise.resolve(actor.applyEffect({ effectData, messageId })).then(() => "done"), held]); }
+  finally { clearTimeout(timer); }
+}
 // a scripted effect on one target: put on, or its own test first
 async function putEffect(effect, tok, { test, mode, msg, casterSl, spell }) {
   const out = { name: effect.name ?? spell };
@@ -152,11 +160,11 @@ async function putEffect(effect, tok, { test, mode, msg, casterSl, spell }) {
     const avoid = E.avoidSpec(data?.system?.transferData?.avoidTest ?? effect.system?.transferData?.avoidTest);
     const dur = data?.duration?.rounds ? `${data.duration.rounds} Rounds` : "";
     if (avoid?.system) {   // only the system can run a script's test: its own route, in the owner's window
-      await tok.actor.applyEffect({ effectData: [data], messageId: msg?.id });
+      if (await apply(tok.actor, [data], msg?.id) === "held") return { ...out, state: "held" };
       return { ...out, state: "system" };
     }
     if (!avoid) {
-      await tok.actor.applyEffect({ effectData: [data], messageId: msg?.id });
+      if (await apply(tok.actor, [data], msg?.id) === "held") return { ...out, state: "held" };
       return { ...out, state: "on", duration: dur };
     }
     const T = globalThis.MalusTests;
@@ -173,7 +181,7 @@ async function putEffect(effect, tok, { test, mode, msg, casterSl, spell }) {
     const res = r.result;
     const test1 = `${res.roll} against ${res.target}, ${res.sl >= 0 ? "+" : ""}${res.sl} SL`;
     if (E.avoided({ succeeded: res.ok, sl: res.sl, casterSl, reversed: avoid.reversed, opposed: avoid.opposed })) return { ...out, state: "resisted", test: test1 };
-    await tok.actor.applyEffect({ effectData: [plain], messageId: msg?.id });
+    if (await apply(tok.actor, [plain], msg?.id) === "held") return { ...out, state: "held", test: test1 };
     return { ...out, state: "failed", test: test1, duration: dur };
   } catch (e) {
     console.warn("Malus magic | effect", e);
@@ -361,7 +369,9 @@ async function onResist({ entry, result }) {
   const tok = d.tokenUuid ? await globalThis.fromUuid?.(d.tokenUuid) : null;
   const actor = tok?.actor;
   if (!actor || !d.effect) return `${d.name} could not be put on (no token now): apply it by the spell's text.`;
-  try { await actor.applyEffect({ effectData: [d.effect], messageId: d.messageId ?? undefined }); }
+  try {
+    if (await apply(actor, [d.effect], d.messageId ?? undefined) === "held") return `${tok.name} did not resist ${d.name} (${test}); its script now waits on a dialog in the Gamemaster window (a test it asks for): answer it there.`;
+  }
   catch (e) { return `${d.name} could not be put on (${String(e?.message ?? e).slice(0, 80)}): apply it by the spell's text.`; }
   return `${tok.name} did not resist ${d.name} (${test}): it is on them.`;
 }

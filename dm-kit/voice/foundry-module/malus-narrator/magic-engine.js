@@ -232,6 +232,7 @@ function targetText(t) {
           : e.state === "owed" ? `${e.name} waits on their ${e.test}, owed in their player's window: it lands or not when they roll`
             : e.state === "away" ? `${e.name} not applied: their player is away, so their ${e.test} cannot be rolled`
               : e.state === "system" ? `${e.name} given to the system's own card (its test is a script's)`
+              : e.state === "held" ? `${e.test ? `did not resist ${e.name} (${e.test}); ` : ""}${e.name}'s script waits on a dialog in the Gamemaster window (a test it asks for): answer it there`
                 : `${e.name} could not be put on (${e.why ?? "?"}): apply it by the spell's text`);
   }
   return `${t.name}: ${out.length ? out.join("; ") : "nothing to apply by code"}.`;

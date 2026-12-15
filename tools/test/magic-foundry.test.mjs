@@ -182,6 +182,16 @@ test("an effect's own test: an NPC's rolled now, a PC's owed and put on by the h
   assert.equal(ok, "Miri Starling resisted Sleepy (12 against 45, +3 SL).");
 });
 
+test("an effect whose own script waits on a dialog does not hold the answer", async () => {
+  const w = await world();
+  globalThis.MalusMagic.applyMs = 20;
+  w.bandit.applyEffect = () => new Promise(() => {});   // Twitch's script asks for a Dexterity Test in a dialog nobody answers
+  NEXT.push({ roll: 10, target: 50, SL: "+4", castOutcome: "success" });
+  await w.M.line("> Cast: Cult Magus, Burning Touch on Bandit");
+  assert.match(last(), /Bandit: Glow's script waits on a dialog in the Gamemaster window \(a test it asks for\): answer it there\./);
+  delete globalThis.MalusMagic.applyMs;
+});
+
 test("an unscripted spell says so; a touch on a foe in a fight goes through the fight engine first", async () => {
   const w = await world();
   NEXT.push({ roll: 10, target: 50, SL: "+4", castOutcome: "success" });
