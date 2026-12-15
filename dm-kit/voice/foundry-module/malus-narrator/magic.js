@@ -18,7 +18,7 @@ import * as E from "./magic-engine.js";
 import { tokenNamed, openTable, locationName } from "./fight.js";
 import { setTimeout, clearTimeout } from "./clock.js";   // timers that keep time in a covered window (#52)
 
-export const BUILD = "magic 2026-12-14 #93 B1 (an NPC casts, channels and prays by a line)";
+export const BUILD = "magic 2026-12-15 #93 B1 r3 (an NPC casts, channels and prays by a line; Sin after a Wrath, an effect aimed at items)";   // change it with every push: the PC test reloads a login that runs another
 const MOD = "malus-narrator";
 const CHANNEL = "module.malus-narrator";
 const G = () => globalThis.game;
@@ -177,7 +177,9 @@ async function putEffect(effect, tok, { test, mode, msg, casterSl, spell }) {
     return { ...out, state: "failed", test: test1, duration: dur };
   } catch (e) {
     console.warn("Malus magic | effect", e);
-    return { ...out, state: "other", why: String(e?.message ?? e).slice(0, 120) };
+    // warhammer-lib throws this when an effect aimed at items finds none of the target's items to work on
+    const why = String(e?.message ?? e) === "Failed to apply Effect" ? "the system found none of their items for it to work on" : String(e?.message ?? e).slice(0, 120);
+    return { ...out, state: "other", why };
   }
 }
 // what lands on one target: damage, then each scripted effect
