@@ -109,7 +109,7 @@ async function direct(path, body) {
 const relayGM = () => game.users.find((u) => u.active && u.isGM && u.name !== "Claude") ?? game.users.find((u) => u.active && u.isGM);
 
 // Paths that window answers itself, never the bridge (rules.js's /rules-show, #109): fn(body, sender) is registered by
-// its own file, and gets the socket's sender, never who the body says.
+// its own file, and gets the sender the relay names (the message's "from", as for /rules), never who the body says.
 const local = new Map();
 export function relayLocal(path, fn) { local.set(path, fn); }
 

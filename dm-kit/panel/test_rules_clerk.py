@@ -446,3 +446,44 @@ class Stamp(unittest.TestCase):
             b = R.stamp(d, "q?")
             self.assertNotEqual(a, b, name)
             a = b
+
+
+class Ids(unittest.TestCase):
+    def test_an_answer_id_cannot_be_guessed_from_the_clock(self):
+        c, _ = clerk()
+        a = c.ask("q?", "u1", "x")["id"]
+        b = c.ask("q?", "u2", "x")["id"]
+        self.assertNotEqual(a, b)
+        self.assertRegex(a, r"^r\d+-[0-9a-f]{8}$")
+
+
+class Wording(unittest.TestCase):
+    def test_the_gap_words_are_the_clerks_own(self):
+        """NOT_IN_BOOKS reads the sentence the clerk's CLAUDE.md tells it to say (repo, or the PC's live folder)."""
+        here = os.path.dirname(os.path.abspath(__file__))
+        for p in (os.path.join(here, "..", "..", "rules-clerk", "CLAUDE.md"), os.path.join(here, "..", "..", "Malus Rules", "CLAUDE.md")):
+            if os.path.exists(p):
+                with open(p, encoding="utf-8") as f:
+                    text = f.read()
+                said = text[text.index('say: "') + 6:].split('"')[0]
+                self.assertTrue(R.NOT_IN_BOOKS.match(said), said)
+                return
+        self.skipTest("the clerk's CLAUDE.md is not beside the panel folder")
+
+
+class QuickEdges(unittest.TestCase):
+    def test_an_empty_answer_is_a_failure(self):
+        c, _ = quick_clerk({"What can I do on my turn?": "  "})
+        c.refresh_quick()
+        drain_low(c)
+        with open(c.quick_answers) as f:
+            data = json.load(f)
+        self.assertIn("turn", data["failed"])
+        self.assertNotIn("turn", data["answers"])
+
+    def test_failed_and_recent_gaps_readers(self):
+        c, _ = quick_clerk({"What can I do on my turn?": "FOR THE DM"})
+        c.refresh_quick()
+        drain_low(c)
+        self.assertEqual([f["question"] for f in R.failed_quick(c.folder)], ["What can I do on my turn?"])
+        self.assertEqual(R.failed_quick(tempfile.mkdtemp()), [])

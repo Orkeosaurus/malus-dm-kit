@@ -129,8 +129,9 @@ export function showMessage(found, asker) {
   return rulesMessage({ id: found.id, user: asker.name, question: found.question, answer: found.answer, kind: "answer", public: true }, null);
 }
 
-// The table GM's window answers /rules-show (the relay names the sender from the socket). body: {id} for a typed
-// question, {key} for a one-click one; anything else the body carries is ignored. Once a question.
+// The table GM's window answers /rules-show (the relay names the sender, as it does for /rules). body: {id} for a typed
+// question (an id holds a random part, so only its asker knows it), {key} for a one-click one; anything else the body
+// carries is ignored. Once a question.
 const shown = new Set();
 export async function showForTable(body, asker, deps = {}) {
   const { messages = globalThis.game?.messages?.contents ?? [], quick = fetchQuick, create = (m) => ChatMessage.create(m) } = deps;
@@ -297,6 +298,16 @@ async function askDM() {
 async function showTable() {
   if (!cur || cur.kind !== "answer" || ss.get(SS_DONE, {})[`show:${cur.id}`]) return;
   const a = cur;
+  if (a.quick) {                       // the table gets the clerk's answer as it stands now: the one shown here, or none
+    const fresh = quickFound({ questions: await loadQuick() }, a.key);
+    if (!fresh) return ui.notifications.info("The clerk is answering that one again for a new table rule. Click it again in a minute.");
+    if (fresh.answer !== a.answer) {
+      cur = { ...fresh, t: Date.now() };
+      ss.set(SS_QUICK, [...ss.get(SS_QUICK, []).filter((e) => e.id !== fresh.id), cur]);
+      render();
+      return ui.notifications.info("The clerk's answer changed with a new table rule. Read it, then show it again.");
+    }
+  }
   try {
     const r = await api("/rules-show", a.quick ? { key: a.key } : { id: a.id });
     if (r?.ok === false) throw new Error(r.error);

@@ -205,3 +205,31 @@ In the PC step (Foundry running, no player in the game, on a player login such a
 - One-click answers are kept by stamp and re-made by the bridge, not hand-checked by Dustin first.
 - "Ask the DM" carries the clerk's answer along, so the DM rules knowing what the player was told.
 - The gap list is committed by the sync job, so a cloud thread can turn it into table rules on his word.
+
+## As built (2026-12-15, thread "Build the rules question button", on Opus 5.5, the model the thread started on)
+
+Branch `claude/project-thread-fewv0l`; not on `main` until Dustin's yes. What the build chose where the brief left room:
+- **Answer kinds.** Each clerk answer carries `kind` (answer, gap, not_rules, failed, refused). "Show the table" shows
+  only under a real answer; "Ask the DM" under every one (it is the way on from a refusal or "Ask the DM" line).
+- **The whisper carries the words.** `rulesMessage()` adds `malusRulesId` and `malusRulesText {question, answer, kind}`
+  to the world flags (gatekeeper's public answers too, text unchanged). The window, "Asked tonight" and the table GM's
+  "Show the table" read those, from a GM-made whisper to that user only.
+- **Answer ids hold a random part** (`r<ms>-<8 hex>`): the relay names a sender by the message's `from`, as it does for
+  `/rules`, `/say` and `/tastes`; the id is what keeps one player from showing another's private answer. Whether
+  Foundry v14 hands module socket handlers the real sender is probed (INFO) by the PC test, for a later look.
+- **`/rules-show` is answered in the table GM's window**, not the bridge: `panel.js` gained `relayLocal(path, fn)` (the
+  GM window's own handler; a GM login calls it directly, a player always relays) besides the two paths.
+- **Re-making one-click answers:** at bridge start (a failed one is tried again), after a newer `table-rules.md` is
+  copied in, and on any `GET /rules-quick` that finds one stale (it also copies a newer `table-rules.md` in first). A
+  failure with the same stamp is not re-asked until something changes or the bridge starts. Each round is six Haiku
+  calls at most. A button shows once its answer was good at least once; a stale one asks the clerk like a typed one.
+- **"Show the table" on a one-click answer** looks again first: changed by a new table rule, the window shows the new
+  answer and asks the player to show it again; being re-made, it says so.
+- **Gaps** match the clerk's sentence with any spacing or a curly apostrophe; a unit test ties the pattern to the
+  clerk's `CLAUDE.md`. Check Malus reads gaps and failed one-click answers through `rules_clerk.py`.
+
+Checks in the cloud: 1,383 panel tests, the timeline and adventure tests, 1,482 node tests, `node --check`, quick.json
+parsed. PC test: `node dm-kit/build-test/rules-button/test-rules-button.mjs` (checks 1-4, 6-9; `--dm` adds 5 on a
+sandbox scene, one sandbox DM turn). Check 1's Gamemaster login is read from code (the desktop window has no debug
+port); check 2's "another player sees nothing" from the whisper's recipients; check 8's gatekeeper line from the unit
+tests. Check 3 adds a comment line to the DM kit's `table-rules.md` for about two minutes and puts it back.

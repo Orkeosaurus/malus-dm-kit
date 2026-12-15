@@ -37,6 +37,7 @@ import re
 import json
 import os
 import queue
+import secrets
 import shutil
 import subprocess
 import threading
@@ -55,9 +56,11 @@ TOO_FAST = "One question at a time, please: ask again in a few seconds."
 TOO_LONG = f"That question is too long for the rules clerk. Keep it under {MAX_LEN} characters."
 NOT_RULES = "I only know the rules and how this table works. Ask the DM."
 FOR_DM = re.compile(r"^\W*for the dm\W*$", re.I)
-NOT_IN_BOOKS = re.compile(r"^\W*that isn['\u2019]?t in the rulebooks i can open", re.I)   # the clerk's CLAUDE.md wording
+NOT_IN_BOOKS = re.compile(r"^\W*that\s+isn['\u2019]?t\s+in\s+the\s+rulebooks\s+i\s+can\s+open", re.I)   # the clerk's CLAUDE.md wording
 QUICK_FILE = "quick.json"              # the one-click questions (in the repo)
 QUICK_ANSWERS = "quick-answers.json"   # the clerk's answers to them (made on the PC, committed by the sync job)
+GAPS_FILE = "rules-gaps.jsonl"         # in the panel folder: questions the books couldn't answer (no names)
+GAP_DAYS = 14                          # Check Malus shows the last two weeks
 STAMP_FILES = ("CLAUDE.md", "table-rules.md", "rules-manifest.json")
 SYSTEM = ("You are the rules clerk for a Warhammer Fantasy Roleplay 4th edition table. Follow CLAUDE.md in "
           "your folder. Answer only from the files in books\\ and table-rules.md in your folder, never from "
@@ -95,9 +98,8 @@ def run_claude(prompt, folder=RULES_DIR, timeout=TIMEOUT, exe=None):
     return str(data["result"]).strip()
 
 
-def stamp(folder, question):
-    """What a quick answer was made from: the clerk's instructions, the table rules, the library's manifest and the
-    question. Any change to one of them makes the answer stale."""
+def files_hash(folder):
+    """The three files every quick answer is made from: the clerk's instructions, the table rules, the manifest."""
     h = hashlib.sha256()
     for name in STAMP_FILES:
         try:
@@ -106,8 +108,45 @@ def stamp(folder, question):
         except OSError:
             h.update(b"-missing-")
         h.update(b"\0")
+    return h.hexdigest()
+
+
+def stamp(folder, question, files=None):
+    """What a quick answer was made from: the three files and the question. Any change to one makes it stale.
+    files: files_hash(folder), when the caller stamps several questions at once."""
+    h = hashlib.sha256((files or files_hash(folder)).encode("ascii"))
     h.update(" ".join(str(question).split()).encode("utf-8"))
     return h.hexdigest()[:16]
+
+
+def recent_gaps(path, today=None, days=GAP_DAYS):
+    """The questions the books couldn't answer in the last `days` days, newest first (Check Malus)."""
+    today = today or datetime.date.today()
+    out = []
+    try:
+        with open(path, encoding="utf-8-sig") as f:
+            lines = f.readlines()
+    except OSError:
+        return out
+    for line in lines:
+        try:
+            g = json.loads(line)
+            day = datetime.date.fromisoformat(str(g["date"])[:10])
+        except Exception:
+            continue
+        if 0 <= (today - day).days < days and str(g.get("question") or "").strip():
+            out.append(str(g["question"]).strip())
+    return out[::-1]
+
+
+def failed_quick(folder):
+    """The one-click questions the clerk could not answer: [{question, why, ...}] (Check Malus)."""
+    try:
+        with open(os.path.join(folder, QUICK_ANSWERS), encoding="utf-8-sig") as f:
+            failed = (json.load(f).get("failed") or {}).values()
+    except Exception:
+        return []
+    return [f for f in failed if isinstance(f, dict)]
 
 
 def make_prompt(question, previous=None):
@@ -131,6 +170,7 @@ class Clerk:
         self.quick_answers = os.path.join(folder, QUICK_ANSWERS)
         self.lock = threading.Lock()
         self.qlock = threading.Lock()           # the quick answers' file and the low-priority queue
+        self.copy_lock = threading.Lock()       # one table-rules.md copy at a time (the worker and GET /rules-quick)
         self.q = queue.Queue()                  # players' questions
         self.low = collections.deque()          # quick questions to (re)make: only when no player waits
         self.quick_queued = set()
@@ -172,7 +212,8 @@ class Clerk:
         if not text or not user_id:
             return {"ok": False, "error": "empty question"}
         now = self.now()
-        qid = f"r{int(now * 1000)}-{len(self.items) % 100:02d}"
+        # the random part: "Show the table" finds an answer by its id, so nobody can guess another player's (#109)
+        qid = f"r{int(now * 1000)}-{secrets.token_hex(4)}"
         base = {"id": qid, "user_id": user_id, "user": user, "question": text[:MAX_LEN], "t": now, "done": False,
                 "public": bool(public)}
         refused = ("too long" if len(text) > MAX_LEN else "too soon after the last" if now - self.last_ask.get(user_id, -1e9) < USER_GAP
@@ -196,12 +237,13 @@ class Clerk:
         if not src or not os.path.exists(src):
             return False
         dst = os.path.join(self.folder, "table-rules.md")
-        try:
-            if not os.path.exists(dst) or os.path.getmtime(dst) < os.path.getmtime(src):
-                shutil.copy2(src, dst)
-                return True
-        except OSError:
-            pass
+        with self.copy_lock:
+            try:
+                if not os.path.exists(dst) or os.path.getmtime(dst) < os.path.getmtime(src):
+                    shutil.copy2(src, dst)
+                    return True
+            except OSError:
+                pass
         return False
 
     def answer_one(self, item):
@@ -289,10 +331,11 @@ class Clerk:
         with the same stamp waits for something to change, or for the bridge to start again (retry_failed).
         Returns how many were queued."""
         n = 0
+        files = files_hash(self.folder)
         with self.qlock:
             data = self._quick_load()
             for q in self.quick_list():
-                key, st = q["key"], stamp(self.folder, q["question"])
+                key, st = q["key"], stamp(self.folder, q["question"], files)
                 if key in self.quick_queued or (data["answers"].get(key) or {}).get("stamp") == st:
                     continue
                 if not retry_failed and (data["failed"].get(key) or {}).get("stamp") == st:
@@ -312,10 +355,11 @@ class Clerk:
         self.refresh_quick()
         with self.qlock:
             data = self._quick_load()
+        files = files_hash(self.folder)
         out = []
         for q in self.quick_list():
             a = data["answers"].get(q["key"]) or {}
-            fresh = bool(a.get("answer")) and a.get("stamp") == stamp(self.folder, q["question"])
+            fresh = bool(a.get("answer")) and a.get("stamp") == stamp(self.folder, q["question"], files)
             out.append({"key": q["key"], "label": q["label"], "question": q["question"],
                         "answer": a["answer"] if fresh else None, "made": bool(a.get("answer"))})
         return {"questions": out}
@@ -324,8 +368,10 @@ class Clerk:
         key = item["quick"]
         st = stamp(self.folder, item["question"])        # what this answer is made from, read before asking
         try:
-            answer, why = self.run(make_prompt(item["question"])), None
-            if FOR_DM.match(answer):
+            answer, why = str(self.run(make_prompt(item["question"])) or "").strip(), None
+            if not answer:
+                why = "the clerk gave no answer"
+            elif FOR_DM.match(answer):
                 why = "the clerk said FOR THE DM"
             elif NOT_IN_BOOKS.match(answer):
                 why = "the clerk found it in none of its books"

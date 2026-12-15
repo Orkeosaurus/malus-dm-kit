@@ -8,11 +8,14 @@
 // It logs "Dustin (Player)" in from a brand-new headless Edge profile and drives his window: the bar's Rules button, a
 // typed question, the one-click questions, "Show the table", a question the books can't answer, a story question,
 // /rules in the chat, and the window closed and opened again. Every clerk call is Haiku; the DM gets no turn (checked
-// on both conversations) unless --dm. For check 3 it adds one comment line to the clerk's table-rules.md and puts the
-// file back byte for byte at once (the six one-click answers are made again twice, in the background at the end).
-// The test's own line in dm-kit/panel/rules-gaps.jsonl is taken out again at the end; every other line stays. Its
-// chat posts stay in the chat (whispers to Dustin (Player), and two "Dustin (Player) asked:" answers for everyone).
-// It changes nothing else in the world. Prints PASS / FAIL / INFO lines and exits 1 if any check failed.
+// on both conversations) unless --dm. For check 3 it adds one comment line to the DM kit's table-rules.md, so the
+// bridge copies it into the clerk's folder as it does for a new table rule, and puts the file back byte for byte once
+// the first answer is made again (about two minutes; the bridge copies it back in and the answers follow). Should the
+// sync job run in that window, its next run commits the file back as it was.
+// The test's own line in dm-kit/panel/rules-gaps.jsonl is moved aside to the temp folder at the end (not deleted);
+// every other line stays. Its chat posts stay in the chat (whispers to Dustin (Player), and two "Dustin (Player)
+// asked:" answers for everyone). It changes nothing else in the world. Prints PASS / FAIL / INFO lines and exits 1 if
+// any check failed.
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
@@ -31,7 +34,10 @@ const SETTLE_MS = 6000;
 const ANSWER_MS = 150000;                 // a clerk answer takes 10 to 60 s
 const MAKE_MS = 9 * 60000;                // six one-click answers, one at a time
 const GAP_S = 11;                         // rules_clerk.USER_GAP is 10 s between two questions from one person
-const TABLE_RULES = path.resolve("rules-clerk/table-rules.md");
+const DM_RULES = path.resolve("dm-kit/table-rules.md");          // the DM kit's, copied in by the bridge when newer
+const CLERK_RULES = path.resolve("rules-clerk/table-rules.md");   // the clerk's copy
+const TEST_LINE = "<!-- rules button PC test: this line is taken out again at once -->";
+const ASIDE = fs.mkdtempSync(path.join(os.tmpdir(), "malus-rules-test-aside-"));
 const QUICK_ANSWERS = path.resolve("rules-clerk/quick-answers.json");
 const GAPS = path.resolve("dm-kit/panel/rules-gaps.jsonl");
 const Q_TYPED = "How does Fortune work?";
@@ -132,8 +138,9 @@ try {
   await closePlayer();
   const kept = gapLines(), mine = kept.filter((l) => { try { return JSON.parse(l).question === Q_GAP; } catch { return false; } });
   if (mine.length) {
-    fs.writeFileSync(GAPS, kept.filter((l) => !mine.includes(l)).map((l) => l + "\n").join(""), "utf8");
-    info(`the test's ${mine.length} line(s) in rules-gaps.jsonl are taken out again; ${kept.length - mine.length} other(s) stay`);
+    fs.writeFileSync(path.join(ASIDE, "rules-gaps-test-lines.jsonl"), mine.map((l) => l + "\n").join(""), "utf8");
+    fs.writeFileSync(GAPS, gapLines().filter((l) => !mine.includes(l)).map((l) => l + "\n").join(""), "utf8");
+    info(`the test's ${mine.length} line(s) in rules-gaps.jsonl are moved aside to ${ASIDE}; ${kept.length - mine.length} other(s) stay`);
   }
   console.log(fails ? `${fails} check${fails === 1 ? "" : "s"} FAILED` : "All checks passed.");
   process.exit(fails ? 1 : 0);
@@ -211,28 +218,35 @@ async function checks() {
   info(`4. a module socket handler's second argument on the receiving window: ${JSON.stringify(probe)} (Dustin (Player) is ${s.playerId}; for a later look at the relay's "from")`);
   await noTurn("4. Show the table");
 
-  // ---------- 3b. a changed table rule: none served, a click asks the clerk, the six are made again ----------
-  const orig = fs.readFileSync(TABLE_RULES);
+  // ---------- 3b. a new table rule: none served, a click asks the clerk, the answers are made again ----------
+  const dmOrig = fs.readFileSync(DM_RULES), clerkOrig = fs.readFileSync(CLERK_RULES);
+  if (!dmOrig.equals(clerkOrig)) info("3. the clerk's table-rules.md was not yet the DM kit's: the bridge copies the DM kit's in, as it would at the next question");
+  const fq = quick0.questions.find((x) => x.key === "fortune").question;
   let restored = false;
   try {
-    fs.writeFileSync(TABLE_RULES, Buffer.concat([orig, Buffer.from("\n<!-- rules button PC test: this line is taken out again at once -->\n")]));
+    fs.writeFileSync(DM_RULES, Buffer.concat([dmOrig, Buffer.from(`\n${TEST_LINE}\n`)]));
     const stale = await bridge("/rules-quick");
-    check(stale.questions.every((x) => x.answer === null && x.made), "3. after a change to the clerk's table-rules.md no one-click answer is served (all stale)",
+    check(fs.readFileSync(CLERK_RULES, "utf8").includes(TEST_LINE), "3. the bridge copied the newer table-rules.md into the clerk's folder");
+    check(stale.questions.every((x) => x.answer === null && x.made), "3. after the new table rule no one-click answer is served (all stale)",
       stale.questions.map((x) => `${x.key}:${x.answer ? "fresh" : x.made ? "stale" : "none"}`));
     await spaced();
     await pv(`MalusRules.quick("fortune")`, 15000);
-    const fq = quick0.questions.find((x) => x.key === "fortune").question;
     const v3 = await view();
     check(!!v3?.waiting && v3.waiting.question === fq, "3. a click in between asks the clerk instead (the window waits for the clerk)", v3?.waiting ?? v3?.current);
     const a3 = await waitFor(async () => { const v = await view(); return v?.current?.question === fq && !v.waiting && !v.current.quick ? v.current : null; }, ANSWER_MS, 1500);
     check(!!a3 && a3.kind === "answer", "3. ... and its answer came as a whisper, like a typed question", a3);
-    const again = await waitFor(async () => { const q = await bridge("/rules-quick"); return q.questions.every((x) => x.answer) ? q : null; }, MAKE_MS, 10000);
-    check(!!again, "3. the six one-click answers were made again for the changed rules");
+    const one = await waitFor(async () => { const q = await bridge("/rules-quick"); return q.questions.some((x) => x.answer) ? q : null; }, ANSWER_MS * 2, 5000);
+    check(!!one, "3. the clerk makes the one-click answers again for the new rule (the first is in)",
+      one?.questions.map((x) => `${x.key}:${x.answer ? "fresh" : "stale"}`));
   } finally {
-    fs.writeFileSync(TABLE_RULES, orig);
-    restored = fs.readFileSync(TABLE_RULES).equals(orig);
+    fs.writeFileSync(DM_RULES, dmOrig);
+    restored = fs.readFileSync(DM_RULES).equals(dmOrig);
   }
-  check(restored, "3. rules-clerk/table-rules.md is back byte for byte (the bridge makes the six answers once more, in the background)");
+  check(restored, "3. the DM kit's table-rules.md is back byte for byte");
+  await bridge("/rules-quick");                      // the bridge copies the restored file in
+  check(fs.readFileSync(CLERK_RULES).equals(dmOrig), "3. ... and the clerk's copy is the same again");
+  const again = await waitFor(async () => { const q = await bridge("/rules-quick"); return q.questions.every((x) => x.answer) ? q : null; }, MAKE_MS, 10000);
+  check(!!again, "3. all six one-click answers are served again (those made under the test line were made once more)");
 
   // ---------- 6. a question the books can't answer: a gap with no name; Check Malus shows it ----------
   const a6 = await typed(Q_GAP);
