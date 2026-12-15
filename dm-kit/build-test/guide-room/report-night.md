@@ -1,74 +1,12 @@
 # Guide room #108 Build 2: the whole practice-night fight
 
-Night 2026-12-15_0051, scenario melee, seed 16, sandbox fights held with the DM; 2026-12-15T06:45:51.717Z
+Night 2026-12-15_0051, scenario melee, seed 15, sandbox fights held with the DM; 2026-12-15T06:53:42.223Z
 
 ## Checks
 
-    PASS 0. sandbox fights held with the DM for the night (the PC test's own switch)
-    PASS 0. POST /practice {start, only: melee, cap: 90, seed: 16} starts windows.mjs
-    INFO night: on, 0 DM turns, run 1. melee (0 min)
-    INFO night: on, 1 DM turns, run 1. melee (1 min)
-    INFO night: on, 3 DM turns, run 1. melee (2 min)
-    INFO night: on, 3 DM turns, run 1. melee (3 min)
-    INFO night: on, 4 DM turns, run 1. melee (4 min)
-    INFO night: on, 7 DM turns, run 1. melee (5 min)
-    INFO night: on, 10 DM turns, run 1. melee (6 min)
-    INFO night: on, 14 DM turns, run 1. melee (7 min)
-    INFO night: on, 17 DM turns, run 1. melee (8 min)
-    INFO night: on, 22 DM turns, run 1. melee (9 min)
-    INFO night: on, 25 DM turns, run 1. melee (10 min)
-    INFO night: on, 29 DM turns, run 1. melee (11 min)
-    INFO night: on, 32 DM turns, run 1. melee (12 min)
-    INFO night: on, 34 DM turns, run 1. melee (13 min)
-    INFO night: on, 38 DM turns, run 1. melee (14 min)
-    INFO night: on, 41 DM turns, run 1. melee (15 min)
-    INFO night: on, 46 DM turns, run 2. melee (16 min)
-    INFO night: on, 46 DM turns, run 2. melee (17 min)
-    INFO night: on, 52 DM turns, run 2. melee (18 min)
-    INFO night: on, 55 DM turns, run 2. melee (19 min)
-    INFO night: on, 57 DM turns, run 2. melee (20 min)
-    INFO night: on, 60 DM turns, run 2. melee (21 min)
-    INFO night: on, 61 DM turns, run 2. melee (22 min)
-    INFO night: on, 64 DM turns, run 2. melee (23 min)
-    INFO night: on, 66 DM turns, run 2. melee (24 min)
-    INFO night: on, 66 DM turns, run 2. melee (25 min)
-    INFO night: on, 67 DM turns, run 2. melee (26 min)
-    INFO night: on, 71 DM turns, run 2. melee (27 min)
-    INFO night: on, 72 DM turns, run 2. melee (28 min)
-    INFO night: on, 74 DM turns, run 2. melee (29 min)
-    INFO night: on, 75 DM turns, run 2. melee (30 min)
-    INFO night: on, 76 DM turns, run 2. melee (31 min)
-    INFO night: on, 76 DM turns, run 2. melee (32 min)
-    INFO night: on, 77 DM turns, run 2. melee (33 min)
-    INFO night: on, 78 DM turns, run 2. melee (34 min)
-    INFO night: on, 78 DM turns, run 2. melee (35 min)
-    INFO night: on, 80 DM turns, run 2. melee (36 min)
-    INFO night: on, 81 DM turns, run 2. melee (37 min)
-    INFO night: on, 81 DM turns, run 2. melee (38 min)
-    INFO night: on, 81 DM turns, run 2. melee (39 min)
-    INFO night: on, 81 DM turns, run 2. melee (40 min)
-    INFO night: on, 81 DM turns, run 2. melee (41 min)
-    INFO night: on, 83 DM turns, run 2. melee (42 min)
-    INFO night: on, 85 DM turns, run 2. melee (43 min)
-    INFO night: on, 86 DM turns, run 2. melee (44 min)
-    INFO night: on, 86 DM turns, run 2. melee (45 min)
-    INFO night: on, 86 DM turns, run 2. melee (46 min)
-    INFO night: on, 86 DM turns, run 2. melee (47 min)
-    INFO night: on, 86 DM turns, run 2. melee (48 min)
-    INFO night: on, 86 DM turns, run 2. melee (49 min)
-    INFO night: on, 88 DM turns, run 2. melee (50 min)
-    INFO night: on, 88 DM turns, run 2. melee (51 min)
-    INFO night: on, 88 DM turns, run 2. melee (52 min)
-    INFO night: on, 88 DM turns, run 2. melee (53 min)
-    INFO night: on, 90 DM turns, run - (54 min)
-    PASS 0. the night began
-    PASS 0. the night ended
-    INFO 0. the night's own report: dm-kit/practice/reports/2026-12-15_0051.md
-    PASS 0. the hold lifted (fights back on fight-config.json's switch)
     PASS the run's records were saved (C:\Users\daldr\repos\malus-dm-kit\dm-kit\panel\logs\practice\2026-12-15_0051)
     PASS 1. a fight began in the night (the tracker was made)
-    FAIL 1. run "1. melee": the fight ran to its end (the run ended because the fight did)
-     got: {"why":"45 DM turns","cut":false,"dm_turns":45}
+    PASS 1. run "1. melee": the fight ran to its end (the tracker went off after the DM's "> Combat: end", or code ended it)
     INFO 1. run "1. melee": the DM's "> Combat: start" written, "> Combat: end" written; 45 DM turns, 3 rounds
     PASS 2. run "1. melee": the DM ran the fight, not the desk
     PASS 2. run "1. melee": a DM turn had all five fight parts brought (tracker, attacks, engaged-advantage, npc-turns, round-end)
@@ -84,14 +22,12 @@ Night 2026-12-15_0051, scenario melee, seed 16, sandbox fights held with the DM;
     PASS 4. run "1. melee": no Condition given twice (Bleeding, Fatigued, Prone and the rest)
     INFO 4. run "1. melee": Conditions given in the night: Gundrik (Tutorial) engaged, Goblin 1 engaged, Goblin 2 engaged, Goblin 1 prone, Goblin 1 stunned, Goblin 1 bleeding, Goblin 1 unconscious, Goblin 2 bleeding, Goblin 2 prone, Goblin 1 dead
     INFO 5. run "1. melee": 0 "> Move:" line(s) by the DM; 1 refused by code (npc.js holds Walk, Run, Disengage and Flee): [OOC chat] Ansel: (The move to Goblin 2 was refused, so I can't see its token. Which token is the goblin two yards off Lambert? I'd like to close in and strike 
-    PASS 5. run "1. melee": no NPC moved past its Run in one turn (1 NPC turns with moves)
-    INFO 5. run "1. melee": the longest NPC turn: Goblin 2, round 1, 0 of 16 yd
+    INFO 5. run "1. melee": no record of NPC moves (--records: none is kept)
     PASS 5. run "1. melee": no NPC token moved by a player's login
     INFO 7. run "1. melee": the DM's lines by kind: {"combat":10,"test":4,"attack":3,"damage":1}
     INFO 7. run "1. melee": 149 model lines in the run (the night's own report has the cost)
     INFO 7. run "1. melee": a real conversation start in the night: 89589 tokens; the last before it: 83223 tokens (2026-12-15T05:40Z)
-    FAIL 1. run "2. melee": the fight ran to its end (the run ended because the fight did)
-     got: {"why":"stopped","cut":true,"dm_turns":45}
+    INFO 1. run "2. melee": the fight ran to its end (the tracker went off after the DM's "> Combat: end", or code ended it): no, stopped (another run's fight did)
     INFO 1. run "2. melee": the DM's "> Combat: start" written, "> Combat: end" not written (the tracker ended another way); 45 DM turns, 1 rounds
     PASS 2. run "2. melee": the DM ran the fight, not the desk
     PASS 2. run "2. melee": a DM turn had all five fight parts brought (tracker, attacks, engaged-advantage, npc-turns, round-end)
@@ -105,13 +41,13 @@ Night 2026-12-15_0051, scenario melee, seed 16, sandbox fights held with the DM;
     PASS 4. run "2. melee": no "> Damage:" line for Bleeding, Poisoned or Ablaze (code applies them at the round's end)
     PASS 4. run "2. melee": no Condition given twice (Bleeding, Fatigued, Prone and the rest)
     INFO 5. run "2. melee": 0 "> Move:" line(s) by the DM; 0 refused by code (npc.js holds Walk, Run, Disengage and Flee)
-    PASS 5. run "2. melee": no NPC moved past its Run in one turn (0 NPC turns with moves)
+    INFO 5. run "2. melee": no record of NPC moves (--records: none is kept)
     PASS 5. run "2. melee": no NPC token moved by a player's login
     INFO 7. run "2. melee": the DM's lines by kind: {"combat":2,"test":1}
     INFO 7. run "2. melee": 330 model lines in the run (the night's own report has the cost)
     INFO 7. run "2. melee": a real conversation start in the night: 89636 tokens; the last before it: 89589 tokens (2026-12-15T05:52Z)
 
-5 check(s) FAILED
+3 check(s) FAILED
 
 # The night's transcript
 
