@@ -240,6 +240,12 @@ Branch `claude/project-thread-dgvt4c`; not on `main` until Dustin's yes. What th
   line, cap 136,000 bytes); the brief's "no net bytes" was written while the guide sat at its old cap.
 - **Found, not changed:** the sandbox's pedlar (Wilma) is still an Item Piles shop from the sandbox's set-up; buying
   there skips the book's Availability. Whether to retire it is Dustin's call.
+- **Found in the PC step (12-15):** WFRP4e 10.1.2's `Item#postItem(qty, mergeData)` puts its second argument into the
+  ITEM, and the item model's `create` makes the card public with no speaker, without waiting for its own
+  `ChatMessage.create`. So an offer posts the card through the model and dresses the message in a
+  `preCreateChatMessage` hook (matched by the offer mark) that stays on until the card is in the chat; a card that
+  still came out to everyone is deleted at once and the offer refused. Bump `BUILD` in `shop-engine.js` with each push:
+  the PC test reloads the Claude login only when it differs.
 - **For the PC step to settle:** whether `createPayMessage` keeps our flags (the bill's guard and the paid line need
   them), what the posted item card's Pay does with a quantity above 1, and whether buying an item the sheet already
   holds makes a new item (the paid line watches for one).

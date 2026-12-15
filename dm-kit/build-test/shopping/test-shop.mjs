@@ -76,6 +76,7 @@ if (here !== BUILD) finish();
 const table = await ev(`game.users.find((u) => u.active && u.isGM && u.name !== "Claude")?.name ?? "this login (no Gamemaster window is in)"`);
 info(`the table's window (paid and sold notices): ${table}`);
 const before = await purses();
+const oldCards = await inPage(() => game.messages.contents.map((m) => m.id)); // a card left from an earlier run is not this run's
 
 const setup = await setupFight({ tracker: false });
 if (setup.error) { fail("set-up", setup.error); await backToStart(prevScene, { keep: true }); finish(); }
@@ -233,7 +234,7 @@ try {
   const price = E.parseCoin(/card: .*? for (.+?) \(/.exec(o4)?.[1] ?? "");
   check(/card: .* less 10%\)/.test(o4) && price > 0, "4. offer with off: 10: the card is up, the price less 10%", o4);
   const k4 = await waitFor(() => cardIn(inPlayer, "world.malusOfferCard"), 15000);
-  const open4 = await inPage(() => game.messages.contents.filter((m) => m.type === "item" && !(m.whisper ?? []).length && m.system?.itemData?.flags?.world?.malusOffer).map((m) => m.id));
+  const open4 = await inPage((old) => game.messages.contents.filter((m) => !old.includes(m.id) && m.type === "item" && !(m.whisper ?? []).length && m.system?.itemData?.flags?.world?.malusOffer).map((m) => m.id), oldCards);
   check(!open4.length, "4. no offered card went out to everyone", open4);
   check(!!k4?.buttons, "4. the card reached the player's window", k4);
   check(!!k4?.buttons && !k4.buttons.some((b) => /haggle|avail/i.test(b)), "4. without Haggle or Roll Availability buttons", k4?.buttons);

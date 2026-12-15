@@ -84,14 +84,17 @@ async function world({ me = "uG", creditOk = true, hooklessCard = false } = {}) 
   };
   globalThis.Hooks = { on: (h, f) => { (HOOKS[h] ??= []).push(f); return f; }, off: (h, f) => { HOOKS[h] = (HOOKS[h] ?? []).filter((x) => x !== f); } };
   globalThis.ChatMessage = { create: async (m) => { CHAT.push(m); return m; } };
-  // the system's item card as WFRP4e 10.1.2 makes it: public, no speaker; the module's own preCreate hook dresses it
+  // the system's item card as WFRP4e 10.1.2 makes it: public, no speaker, and its ChatMessage.create neither awaited
+  // nor returned, so the preCreate hooks run after the model's create has resolved; the module's own hook dresses it
   const itemModel = { create: async (item, q) => {
     const msg = { type: "item", speaker: {}, whisper: [], flavor: "", flags: {}, system: { itemData: item.data, postQuantity: q },
       updateSource(u) { for (const [k, v] of Object.entries(u)) this[k] = k === "flags" ? { ...this.flags, ...v } : v; },
       delete: async () => { game.messages.contents.splice(game.messages.contents.indexOf(msg), 1); msg.deleted = true; } };
-    if (!opts.hooklessCard) for (const f of HOOKS.preCreateChatMessage ?? []) f(msg, {}, {}, me);
-    game.messages.contents.push(msg);
     POSTED.push({ data: item.data, q, msg });
+    setTimeout(() => {
+      if (!opts.hooklessCard) for (const f of HOOKS.preCreateChatMessage ?? []) f(msg, {}, {}, me);
+      game.messages.contents.push(msg);
+    }, 20);
   } };
   globalThis.CONFIG = { ChatMessage: { dataModels: { pay: { createPayMessage: (amt, o, extra) => PAYS.push({ amt, ...o, ...extra }) }, item: itemModel } } };
   globalThis.Item = { implementation: class { constructor(d) { this.data = d; } async postItem(q, merge) { assert.fail("postItem is not used: it puts its second argument into the item"); } } };
