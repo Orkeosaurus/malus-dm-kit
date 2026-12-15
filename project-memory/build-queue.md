@@ -48,7 +48,8 @@ him):
     [[psychology-build]]); spend reminders #99 B2 DONE, PASSED 12-14 (main a1830ec to 838a1d8,
     [[spend-reminders-b2-build]]); PC free from 07:30Z 12-14. Guide room #108 B1 DONE, PASSED 12-14 (main b3b673a + 959b0b6,
     [[guide-room-build]]); PC free from 09:20Z 12-14. #108 B2 DONE, PASSED 12-15 (main 09aa405 to 4265d3d; Dustin "Pass it, file the
-    slips"); PC free from 07:30Z 12-15. NEXT on the PC: #109. Was: **guide room #108 B1** (Dustin
+    slips"); PC free from 07:30Z 12-15. Rules button #109 DONE, PASSED 12-15 (main 550a5d1 to 452c765,
+    [[rules-button-build]]); PC free from 18:00Z 12-15. NEXT on the PC: magic #93 B1. Was: **guide room #108 B1** (Dustin
     12-14 2:36 AM ET "recc": right after #99 B2, AHEAD of magic #93; runs alone on the guide; then its B2;
     briefs/guide-room.md, [[guide-room-design]]), then **rules question button #109** (Dustin 12-14 2:41 AM ET,
     decision card "After guide room, before magic"; one build, briefs/rules-button.md, shares panel.js and
@@ -73,5 +74,23 @@ future fight test; #84 walk-in still playing in the Gamemaster window (needs-tri
 the fight desk (#33) and the hidden-window fix (#52); #107 future fix (Dustin 12-14 "file that as a future fix", not placed): the
 wound spend leaves the roll penalty of Concussive Blow, Cleft Hand and Bleeding Hand on ([[spend-reminders-b2-build]]);
 #110 (Dustin 12-15 "file the slips", not placed): the DM's Rule Zero slips in practice fights and three practice-check gaps ([[guide-room-build]]).
+
+**Finished issues CLOSED 12-15 (Dustin "close the finished builds"):** 32 built-and-passed issues closed as
+completed, no comment: #2, #20, #22, #24, #25, #27, #28, #30, #31, #37, #38 (music B2 was built in the four small
+fixes 11-27), #50, #53-#56, #75-#77, #81, #83, #86, #87, #89, #91, #97, #99, #101, #103, #105, #106, #108. Threads
+should close a spec when its last build passes (Claude's practice, not his rule). Left open: maps #3/#60 and their tickets, owed checks (#40, #43, #59,
+#79), partly built specs (#82, #85, #88, #90, #100, #104), unbuilt ones. Of the early specs only #45 is unbuilt.
+Branches with real unmerged work: magic #93 B1 (4yp37w), nemesis #98 (27ndmg), rolled NPC #96 (fqixtu), healing
+#94 B1 stub (c4nsmu). **NEW ORDER, Dustin 12-15 4:15 AM ET (card "Yes, all three in order", don't re-ask):** after rules button #109:
+magic #93 B1 (finish), then blows #88 B2 (sheet-rolled attack kept), then Rule Zero slips #110 (short design, then a
+small fix). Offered next if room: Corruption #92 or shopping #95. Corruption #92 CODED 12-15 (branch pf133b, b983697, cloud
+checks green, reviewed; [[corruption-build]]); Dustin's YES 12-15 17:47Z ("Yes to all four"), waits only for its PC turn after #110. Shopping #95 CODED 12-15 (branch dgvt4c, d5656f7 + b76c062
+review fixes, cloud checks green; [[shopping-build]]): Dustin's YES 12-15 12:47 PM ET; goes on main with its PC test in its turn after Corruption #92, tonight when he is in Foundry. Tests by code #90 B2 CODED 12-15 (branch eeuxbo, 831e833 + 0966f66
+review fixes, cloud checks green; [[tests-by-code-b2-build]]), his yes given 12-15 ("Yes to all four"); waits for its PC turn after shopping #95. Held for now (my picks, he agreed on the card):
+magic B2 (no PC caster), #94, #45, #96, #98. Blows B2 CODED 12-15 (branch m4qmlp, b489852), waits for its PC turn after magic B1. #110 is owned by its own design
+thread "Design a fix for the DM's Rule Zero slips": CODED 12-15 on the recommended answers (branch pq73t6, 5745e16 to
+68aa902, cloud checks green, reviewed; answers "Yes to all four" 12-15, brief READY), waits for its PC turn after
+blows #88 B2, tonight when Dustin is in Foundry
+([[rule-zero-slips-design]]).
 
 Related: [[sandbox-design]], [[pc-step]]

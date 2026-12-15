@@ -32,4 +32,10 @@ notice), window reloaded normally. Left optional, don't push him on it; cloud te
 surprised him, a longer or louder notice is the follow-up. The hidden Claude login can be down even with Foundry up
 (game-on prints unknown): `node dm-kit/panel/claude-login.mjs` starts it (asks approval once).
 
+**Logs out on reload, seen twice (11-27, 12-15 #109 PC step):** `--if-stale` reloaded his window, it came back on
+the join page, the command FAILed after 120 s, and only Dustin logging in by hand at the PC brought it back (we
+never use his password). Cause not looked into. **Dustin 12-15 (from work): "You know you can log into the Gm account yourself."** So
+a PC test does NOT wait for his window: the hidden "Claude" GM login (blank password) stands in as the table GM (code
+falls back to the active GM when no other GM is on). Never use his own GM login or password.
+
 Related: [[pc-step]], [[foundry-claude-gm-login]], [[tube-window]], [[build-queue]]
