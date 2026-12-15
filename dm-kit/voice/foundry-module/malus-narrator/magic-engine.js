@@ -223,7 +223,7 @@ function targetText(t) {
     out.push(d.error ? `damage not applied (${d.error}): write "> Damage: ${t.name}, ${d.amount}${d.loc ? `, ${d.loc}` : ""}"`
       : `${d.amount} damage${d.loc ? `, ${d.loc}` : ""}: Wounds ${d.before} -> ${d.after}${d.ward ? " (a Ward saved them)" : ""}`);
     for (const c of d.crits ?? []) out.push(critText(c));
-    for (const n of d.notes ?? []) out.push(n);
+    for (const n of d.notes ?? []) out.push(String(n).replace(/\.\s*$/, ""));   // the line ends them
   }
   for (const e of t.effects ?? []) {
     out.push(e.state === "on" ? `${e.name} is on them${e.duration ? ` (${e.duration})` : ""}`

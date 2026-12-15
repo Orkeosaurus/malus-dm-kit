@@ -265,6 +265,8 @@ async function cast({ p, what, mode, scene, ct, actor, item, targets, notes }) {
   if (typeof actor[setup] !== "function") return refuse(mode, what, `the system has no ${setup} for ${ct.name}.`);
   const test = await actor[setup](item, ctx);
   if (!test) return refuse(mode, what, `the system made no roll for ${ct.name}'s ${item.name}.`);
+  const sinOf = () => { const s = actor.system?.status?.sin; const n = Number(typeof s === "object" ? s?.value : s); return Number.isFinite(n) ? n : null; };
+  const sinBefore = p.kind === "pray" ? sinOf() : null;
   forcedDie(test);
   await test.roll();
   const r = test.result ?? {};
@@ -286,10 +288,9 @@ async function cast({ p, what, mode, scene, ct, actor, item, targets, notes }) {
         : { label: t.label, error: `there is no ${t.key} table` });
     } catch (e) { f.tables.push({ label: t.label, error: String(e?.message ?? e) }); }
   }
-  if (p.kind === "pray") {   // as the sheet has it after the system's own Sin step
-    const sin = actor.system?.status?.sin;
-    const n = Number(typeof sin === "object" ? sin?.value : sin);
-    if (Number.isFinite(n)) f.sin = n;
+  if (p.kind === "pray") {
+    // the system takes 1 Sin after a Wrath without waiting for its update (prayer-test.js), so it is worked out here
+    if (sinBefore != null) f.sin = r.wrath ? Math.max(0, sinBefore - 1) : sinBefore;
   }
   Object.assign(f, roundOf(ct));
   if (p.kind === "channel") {

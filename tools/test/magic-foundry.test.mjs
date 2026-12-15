@@ -163,7 +163,7 @@ test("a channel says the power held; a prayer's Wrath with its modifier, and Sin
   assert.equal(SETUPS[1].kind, "pray"); assert.equal(SETUPS[1].ctx.fields.slBonus, 0, "no armour penalty on a prayer");
   assert.deepEqual(TABLES, ["wrath"]);
   assert.match(last(), /The prayer is refused: nothing happens\. Wrath of the Gods, rolled in the open: rolled 37 \+10/);
-  assert.match(last(), /Sin is 1 now\./);
+  assert.match(last(), /Sin is 0 now\./, "the system takes 1 Sin after its Wrath");
 });
 
 test("an effect's own test: an NPC's rolled now, a PC's owed and put on by the handler when it fails", async () => {
