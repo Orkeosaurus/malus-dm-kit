@@ -39,7 +39,7 @@ import { setTimeout, clearTimeout } from "./clock.js";   // timers that keep tim
 import { namesEffect } from "./round-end-engine.js";
 import { take } from "./taken.js";                       // one mark per test window, shared with round-end.js and fight.js
 
-export const BUILD = "tests-by-code 2026-12-15 b2, Corruption options";
+export const BUILD = "tests-by-code 2026-12-15 b2r2, Corruption options";
 const MOD = "malus-narrator";
 const KEY = "owedTests";
 const CHANNEL = "module.malus-narrator";
@@ -126,7 +126,10 @@ export function isEngineTest(test) {
   if (!test) return false;
   if (engineTests.has(test)) return true;
   const x = expecting.get(test.actor?.uuid);
-  return !!x && Date.now() <= x.until;
+  if (!x || Date.now() > x.until) return false;
+  // just after an owed roll only that same roll counts (another hook's copy of it), never the PC's next test (an
+  // Extended Test rolled 0.6 s after an owed one went untold, #90 Build 2 PC step)
+  return !!x.id || x.roll == null || Number(test.result?.roll) === x.roll;
 }
 const claude = () => G().users.find((u) => u.name === "Claude") ?? null;
 const forcedDie = () => (T.forced?.length ? T.forced.shift() : null);
@@ -284,9 +287,9 @@ function onRollTest(test) {
     const a = test?.actor;
     const x = a?.uuid ? expecting.get(a.uuid) : null;
     if (!x || Date.now() > x.until || !x.id) return;
-    expecting.set(a.uuid, { until: Date.now() + 3000 });   // the panel's own hook may run after this one: still the engine's
-    engineTests.add(test);
     const r = test.result ?? {};
+    expecting.set(a.uuid, { until: Date.now() + 3000, roll: r.roll == null ? null : Number(r.roll) });   // the panel's hook may run after this one
+    engineTests.add(test);
     const m = { kind: "rolled", id: x.id, result: E.resultOf({ ...r, succeeded: test.succeeded, title: test.context?.title }), by: G().user.id };
     if (isTable()) land(m).catch((e) => console.warn("Malus tests | land", e));
     else emit(m);
@@ -598,7 +601,10 @@ export async function extendedRoll(actor, x = {}, { roll = null } = {}) {
     extendedOn(actor);
   }
   const f = item.flags[MOD][XFLAG];
-  const ctx = { skipDialog: true, skipTargets: true, malusOwed: true, fields: { modifier: Number(f.modifier) || 0, ...(f.slBonus ? { slBonus: f.slBonus } : {}) } };
+  // the system's setupExtendedTest replaces context.fields (difficulty from the item): the line's modifier and SL bonus ride
+  // in malusFields, which panel.js patchSetup puts back into the fields (#90 Build 2 PC step, system 10.1.2)
+  const more = { modifier: Number(f.modifier) || 0, ...(f.slBonus ? { slBonus: f.slBonus } : {}) };
+  const ctx = { skipDialog: true, skipTargets: true, malusOwed: true, fields: { ...more }, malusFields: more };
   const die = roll ?? forcedDie()?.roll ?? null;
   if (die != null) ctx.malusForce = Number(die);   // panel.js puts it on the test before the system rolls it
   try { await actor.setupExtendedTest(item, ctx); return "rolled"; }

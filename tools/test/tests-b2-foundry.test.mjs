@@ -40,7 +40,7 @@ function actor(o) {
   // the system's own: it rolls the test it sets up and returns nothing, then keeps the item's running total
   a.setupExtendedTest = async (item, ctx) => {
     ctx.extended = item.uuid;
-    ctx.fields = { difficulty: item.system.difficulty.value, ...(ctx.fields ?? {}) };
+    ctx.fields = { difficulty: item.system.difficulty.value || "challenging", rollMode: "publicroll" };   // set anew, as 10.1.2 does
     a.lastExtended = ctx;
     const t = await a.setupSkill(item.system.test.value, ctx);
     if (ctx.malusForce != null) t.preData.roll = ctx.malusForce;
@@ -189,7 +189,8 @@ test("the Extended Test: made from the line once, carried on by name, the system
   assert.equal(items.length, 1);
   assert.equal(items[0].name, "The strongroom lock"); assert.equal(items[0].system.difficulty.value, "hard");
   assert.equal(miri.lastExtended.malusOwed, true, "never the panel's preset on top"); assert.equal(miri.lastExtended.skipDialog, true);
-  assert.equal(miri.lastExtended.fields.modifier, -10); assert.equal(miri.lastExtended.fields.difficulty, "hard");
+  assert.deepEqual(miri.lastExtended.malusFields, { modifier: -10 }, "the line's modifier rides past the system's new fields (panel.js puts it back)");
+  assert.equal(miri.lastExtended.fields.difficulty, "hard");
   await tick(20);
   assert.deepEqual(seen[0], { name: "the strongroom lock", test: "Pick Lock", sl: 1, total: 1, target: 5, done: false });
   assert.equal(T.extendedLabel(T.extendedFind(miri, "The Strongroom Lock")), "Pick Lock: the strongroom lock, 1 of 5");
@@ -312,4 +313,21 @@ test("Opposed Strength between two PCs: a second PC on the line meets the owed s
   assert.match(SENT.at(-1).text, /Size \(Core p\. 341\): Lambert is 1 Size step larger/);
   await T.opposed(str(lam, { roll: 20, sl: 1 }), o, { text: "Lambert rolled Strength again.", fields: { skill: "Strength" }, reroll: true });
   assert.match(SENT.at(-1).text, /Size \(Core p\. 341\): Lambert is 1 Size step larger/, "the reroll meets Miri's roll with the Size rule");
+});
+
+test("just after an owed roll, the PC's next test is not the engine's: an Extended Test rolled 0.6 s later still goes to the DM", async () => {
+  const { T, miri } = await world({ me: "uS" });
+  game.user.isGM = false;
+  const entry = { id: "o1", actorId: "aM", actorUuid: "Actor.aM", name: "Miri Starling", space: "campaign", why: "Opposed Test", asker: "opposed",
+    test: { skill: "Cool", name: "Cool", difficulty: "challenging", modifier: 0, slBonus: 0 }, turn: true };
+  SETTINGS["malus-narrator.owedTests"] = [entry];
+  const seen = [];
+  Hooks.on("wfrp4e:rollTest", (t) => seen.push([t.result.roll, T.isEngineTest(t)]));   // as panel.js asks
+  assert.equal(await T.openOwed("o1"), "rolled");
+  const copy = { actor: miri, result: { roll: 27 } };   // another hook's copy of that same roll
+  assert.equal(T.isEngineTest(copy), true, "the owed roll itself stays the engine's");
+  const t = await miri.setupSkill("Pick Lock", { fields: {} });
+  t.preData.roll = 55;
+  await t.roll();
+  assert.deepEqual(seen, [[27, true], [55, false]], "the next test, a different roll, is the player's own and goes to the DM");
 });

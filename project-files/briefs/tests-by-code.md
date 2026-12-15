@@ -381,5 +381,13 @@ the bridge by `globalThis.MalusRollsDry`, a dry run in `panel.js send`), then `n
 context through (the forced die, `malusOwed`), the Extended Test item's field names, the system's Opposed Test outside a
 fight.
 
+**PC step run 1 (12-15, a138592): 10 FAIL, three found in the build, the rest in the test.** Found: (1) just after an
+owed roll the engine took ANY test of that PC as its own for 3 s, so an Extended roll 0.6 s later went untold; the mark
+now holds only that same roll. (2) WFRP4e 10.1.2's `setupExtendedTest` sets `context.fields` anew (difficulty from the
+item, the rollMode): a line's modifier and SL bonus now ride in `malusFields`, which `panel.js patchSetup` puts back.
+(3) Probes: the Extended Test item's fields are as written; `game.wfrp4e.opposedHandler` needs a target or a message, so
+our comparison stands. The test now reads the gold buttons on the DM's chat message too, counts the NPC's cards by id,
+reads each Extended roll's own send, and checks a modifier on an Extended line.
+
 **For shopping #95's haggle:** an Opposed Test between a PC and a seller is a test line `against <seller>'s Haggle`;
 code that needs the comparison itself can call `opposedOutcome` / `opposedText` in `tests-engine.js`.

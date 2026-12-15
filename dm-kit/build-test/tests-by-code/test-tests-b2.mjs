@@ -90,7 +90,7 @@ const fortuneWas = await inPage(({ id }) => game.actors.get(id).system.status.fo
 const helper = (args) => inPage(async (args) => String(await game.macros.getName("DM Helper").execute({ args })), { ...args, space: "sandbox" }, 60000);
 const cardsSince = (t0) => inPage(({ t0 }) => game.messages.filter((m) => Number(m.timestamp) >= t0).map((m) => ({ id: m.id, whisper: m.whisper, blind: !!m.blind,
   token: m.speaker?.token ?? null, actor: m.speaker?.actor ?? null, alias: m.speaker?.alias ?? null, rolls: m.rolls?.length ?? 0, test: !!m.system?.test,
-  hidden: !!m.flags?.["malus-narrator"]?.hiddenRoll, options: !!m.flags?.["malus-narrator"]?.optionsNote, text: String(m.flavor ?? m.content ?? "").replace(/<[^>]+>/g, " ").slice(0, 160) })), { t0 });
+  hidden: !!m.flags?.["malus-narrator"]?.hiddenRoll, options: !!m.flags?.["malus-narrator"]?.optionsNote, text: String(m.flavor || m.content || "").replace(/<[^>]+>/g, " ").slice(0, 160) })), { t0 });
 const claudeId = await ev("game.users.getName('Claude')?.id ?? null");
 const tableRolls = async (src) => (await ask("state")).rolls.filter((r) => !src || r.src === src);
 const lastTableRoll = async (src, after) => (await tableRolls(src)).filter((r) => r.at >= after).at(-1) ?? null;
@@ -149,8 +149,13 @@ async function closePlayer() {
   await sleep(2500);
   try { if (dir) fs.rmSync(dir, { recursive: true, force: true, maxRetries: 5, retryDelay: 1000 }); } catch {}
 }
-// a DM reply as the player's panel would read it (no DM turn): its test lines become the player's gold buttons
-const feed = (text) => inPlayer(({ text }) => { const at = Date.now(); globalThis.MalusOffers.feed({ role: "dm", text, t: at }); return { at, buttons: MalusOffers.buttons() }; }, { text });
+// a DM reply as the player's panel would read it (no DM turn): its test lines become the player's gold buttons, in the
+// panel's box or, when the window plays through chat, on the DM's story message (panel.js drawPending): both are read
+const feed = async (text, want = null) => {
+  const at = await inPlayer(({ text }) => { const at = Date.now(); globalThis.MalusOffers.feed({ role: "dm", text, t: at }); return at; }, { text });
+  const buttons = (want && await waitFor(async () => { const b = await goldButtons(); return b.some((x) => want.test(x)) ? b : null; }, 5000)) || await goldButtons();
+  return { at, buttons };
+};
 // the player's own roll of a skill from the sheet (the line's settings come with it, panel.js patchSetup), a forced die
 const rollSkill = (skill, die = null) => inPlayer(async ({ id, skill, die }) => {
   const a = game.actors.get(id), ctx = { skipDialog: true, ...(die != null ? { malusForce: die } : {}) };
@@ -204,7 +209,7 @@ try {
 
   // ---------- 2. against an NPC's skill: the player's roll, the NPC's in the open, one turn with both and the outcome ----------
   let t0 = Date.now() - 500;
-  let fed = await feed(`> Test for ${PCNAME}: Cool, Challenging, against ${FO.name}'s Cool`);
+  let fed = await feed(`> Test for ${PCNAME}: Cool, Challenging, against ${FO.name}'s Cool`, new RegExp(`against ${FO.name}'s Cool`));
   check(fed.buttons.some((b) => new RegExp(`Cool.*against ${FO.name}'s Cool`).test(b)), `2. the player's gold button names what opposes it: ${j(fed.buttons)}`, fed.buttons);
   const dieA = dieFor(targets.cool, 0), dieB = dieFor(foeCool ?? 0, 0);
   if (dieB != null) await ask("force", [dieB]);
@@ -226,10 +231,13 @@ try {
   const msgId = mine?.message;
   if (msgId && (await inPlayer(({ id }) => game.actors.get(id).system.status.fortune.value, C)) > 0) {
     const t1 = Date.now() - 200;
+    const had = new Set((await cardsSince(t0)).map((m) => m.id));   // the cards of the first roll, made a moment ago
     const rr = await inPlayer(async ({ id }) => { const m = game.messages.get(id); const t = m?.system?.test; if (!t) return "no test on the card"; await t.useFortune("reroll"); return "rerolled"; }, { id: msgId });
     const again = await waitFor(async () => { const r = await lastTableRoll("opposed", t1); return r && r.at > (opp?.at ?? 0) ? r : null; }, 15000);
     check(rr === "rerolled" && !!again && /A Fortune reroll of .*the other side's roll stands/.test(again.text), `2. a Fortune reroll meets the same roll of ${FO.name}'s: ${again?.text?.split("\n").slice(1).join(" ").slice(0, 200)}`, { rr, again });
-    check(!(await cardsSince(t1)).some((m) => m.token === FO.token && m.test), `2. ${FO.name} was not rolled again`, await cardsSince(t1));
+    await sleep(1500);
+    const newCards = (await cardsSince(t0)).filter((m) => !had.has(m.id));
+    check(!newCards.some((m) => m.token === FO.token && m.test), `2. ${FO.name} was not rolled again`, newCards);
   } else info("2. no Fortune on the copy or no card id: the reroll was not checked");
 
   // hidden: the NPC's card is the Claude login's alone; the player's panel never shows its numbers
@@ -292,7 +300,7 @@ try {
   await dryClear();
   t0 = Date.now() - 500;
   const xline = `> Test for ${PCNAME}: Cool, Challenging, extended 5, ${XNAME}`;
-  fed = await feed(xline);
+  fed = await feed(xline, /extended 5 SL/);
   check(fed.buttons.some((b) => /extended 5 SL/.test(b) && b.includes(XNAME)), `5. the line's button: ${j(fed.buttons)}`, fed.buttons);
   // the table's window puts it on the sheet as the reply comes in (panel.js putExtended): fed to this login's panel too
   await ev(`(globalThis.MalusOffers.feed({ role: "dm", text: ${JSON.stringify(xline)}, t: ${Date.now() / 1000} }), true)`);
@@ -311,12 +319,15 @@ try {
   }
   info(`5. the plan (SL each roll, Cool ${T}): ${plan.join(", ")}`);
   let total = 0, rolled = 0, done = false;
+  // roll 1 comes a moment after check 4's owed roll, as a player's next roll can: it must still reach the DM (run 1 lost it)
   for (const sl of plan) {
     const die = dieFor(T, sl);
+    const sentBefore = (await drySent()).length;
     const r = await inPlayer(async ({ id, x, die }) => MalusTests.extendedRoll(game.actors.get(id), x, { roll: die }),
       { id: C.id, x: { name: XNAME, test: "Cool", target: 5, difficulty: "challenging" }, die });
     rolled++;
-    const msg = await waitFor(async () => { const s = (await drySent()).filter((x) => x.src === "extended"); return s.length >= rolled ? s.at(-1) : null; }, 15000);
+    const msg = await waitFor(async () => (await drySent()).slice(sentBefore).find((x) => x.src === "extended") ?? null, 15000);
+    if (!msg) info(`5. roll ${rolled}: what the player's window sent instead: ${j((await drySent()).slice(sentBefore))}`);
     const got = /: ([+-]?\d+) SL, (?:(\d+) of 5\.|5 of 5: done)/.exec(msg?.text ?? "");
     const sl2 = got ? Number(got[1]) : null;
     if (sl2 != null && sl2 !== sl) info(`5. the forced die gave ${sl2} SL, not ${sl} (the system's own modifiers): the totals follow what was rolled`);
@@ -341,9 +352,22 @@ try {
   const did = (await bridge("/do", { mode: "tutorial", lines: [`> Do: extended drop ${PCNAME}, ${XNAME}`] }))?.results?.[0]?.result;
   check(new RegExp(`^ok: dropped ${PCNAME}'s ${XNAME} \\(\\d+ of 5\\)`).test(String(did)), `5. > Do: extended drop -> ${did}`, did);
   check(await waitFor(() => inPlayer(({ id, n }) => !MalusTests.extendedFind(game.actors.get(id), n), { id: C.id, n: XNAME }), 8000), "5. and it is off the sheet");
+  // the line's modifier reaches the roll: the system's setupExtendedTest sets its fields anew, panel.js puts it back (run 1)
+  const XMOD = "the PC step bar";
+  const modTarget = await inPlayer(async ({ id, n }) => {
+    const a = game.actors.get(id), since = Date.now();
+    await MalusTests.extendedRoll(a, { name: n, test: "Cool", target: 30, difficulty: "average", modifier: 20 }, { roll: 1 });
+    await new Promise((r) => setTimeout(r, 2000));
+    const m = game.messages.contents.filter((x) => x.system?.test && x.speaker?.actor === id && Number(x.timestamp) >= since).at(-1);
+    return m?.system?.test?.result?.target ?? null;
+  }, { id: C.id, n: XMOD });
+  check(Number(modTarget) === T + 40, `5. an Extended line's +20 counts on the roll (Average +20 and +20: ${T + 40}): ${modTarget}`, modTarget);
+  await bridge("/do", { mode: "tutorial", lines: [`> Do: extended drop ${PCNAME}, ${XMOD}`] });
 
   // ---------- 6. the unseen roll ----------
+  await sleep(4000);   // the spend note of check 5's last (unforced) roll lands first (options.js waits ~2.5 s)
   t0 = Date.now() - 500;
+  const sent6 = (await drySent()).length;
   await ev("(MalusTests.forced = [{ roll: 97 }], true)");
   let said = await helper({ action: "notice", who: C.name, test: "Perception", difficulty: "hard", why: "the PC step", cost: false });
   check(new RegExp(`^Unseen Perception, the PC step \\(the Claude login's alone: no player saw a die\\): ${PCNAME} 97 against \\d+, [+-]?\\d+ SL, failed`).test(said), `6. notice: ${said.slice(0, 200)}`, said);
@@ -353,9 +377,9 @@ try {
   check(!!unseen && j(unseen.whisper) === j([claudeId]), "6. the card is whispered to the Claude login alone", cards);
   const seenU = unseen ? await inPlayer(look, { id: unseen.id }) : null;
   check(!seenU || (!seenU.drawn && !seenU.content), "6. the player's window shows nothing of it", seenU);
-  check(!cards.some((m) => m.options), "6. no spend reminder anywhere for the failed unseen roll", cards.filter((m) => m.options));
+  check(!cards.some((m) => m.options && /Perception|97 against/.test(m.text)), "6. no spend reminder anywhere for the failed unseen roll", cards.filter((m) => m.options));
   sent = await drySent();
-  check(!sent.some((s) => /Perception/.test(s.text) && s.at >= t0), "6. no roll turn for the DM from any window", sent);
+  check(!sent.slice(sent6).some((s) => /Perception/.test(s.text)), "6. no roll turn for the DM from any window", sent.slice(sent6));
   said = await helper({ action: "notice", who: C.name, test: "Endurance", cost: false });
   check(/^refused: "Endurance" is never rolled unseen/.test(said), `6. Endurance is refused: ${said}`, said);
   said = await helper({ action: "notice", who: C.name, test: "Perception", cost: true });
