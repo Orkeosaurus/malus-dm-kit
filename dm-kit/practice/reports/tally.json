@@ -2,12 +2,11 @@
  "items": {
   "33": {
    "right": 1,
-   "wrong": 1,
+   "wrong": 2,
    "not_reached": 12,
-   "streak": 1,
+   "streak": 0,
    "bar": false,
    "nights": [
-    "2026-12-08 not reached",
     "2026-12-08 not reached",
     "2026-12-09 not reached",
     "2026-12-11 not reached",
@@ -16,17 +15,17 @@
     "2026-12-11 not reached",
     "2026-12-12 not reached",
     "2026-12-12 not reached",
-    "2026-12-15 right"
+    "2026-12-15 right",
+    "2026-12-15 wrong"
    ]
   },
   "40": {
    "right": 1,
-   "wrong": 1,
+   "wrong": 2,
    "not_reached": 12,
-   "streak": 1,
+   "streak": 0,
    "bar": false,
    "nights": [
-    "2026-12-08 not reached",
     "2026-12-08 not reached",
     "2026-12-09 not reached",
     "2026-12-11 not reached",
@@ -35,7 +34,8 @@
     "2026-12-11 not reached",
     "2026-12-12 not reached",
     "2026-12-12 not reached",
-    "2026-12-15 right"
+    "2026-12-15 right",
+    "2026-12-15 wrong"
    ]
   },
   "52": {
@@ -75,21 +75,22 @@
    ]
   },
   "105": {
-   "right": 2,
+   "right": 3,
    "wrong": 0,
    "not_reached": 0,
-   "streak": 2,
-   "bar": false,
+   "streak": 3,
+   "bar": true,
    "nights": [
     "2026-12-12 right",
+    "2026-12-15 right",
     "2026-12-15 right"
    ]
   }
  },
  "runs": {
   "owed-fight": 11,
-  "melee": 6
+  "melee": 8
  },
- "last_night": "2026-12-15_0002",
- "last_report": "2026-12-15_0002.md"
+ "last_night": "2026-12-15_0051",
+ "last_report": "2026-12-15_0051.md"
 }
