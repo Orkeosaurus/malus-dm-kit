@@ -543,7 +543,13 @@ function patchSetup() {
       let t = null;
       try {
         const owed = !!context?.malusOwed;   // an owed test (tests.js, #90) comes set by its rule, never by an offer
-        if (owed) { context = { ...context }; delete context.malusOwed; }
+        if (owed) {
+          context = { ...context }; delete context.malusOwed;
+          if (context.malusFields) {   // an Extended Test's own modifier (tests.js extendedRoll): the system set fields anew
+            context.fields = { ...(context.fields ?? {}), ...context.malusFields };
+            delete context.malusFields;
+          }
+        }
         t = owed ? null : context?.malusPreset ?? matchPending(this, kind, nameOf(what));
         if (t) {
           const f = context.fields ?? {};
