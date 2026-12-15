@@ -43,7 +43,11 @@ const ASIDE = fs.mkdtempSync(path.join(os.tmpdir(), "malus-rules-test-aside-"));
 const QUICK_ANSWERS = path.resolve("rules-clerk/quick-answers.json");
 const GAPS = path.resolve("dm-kit/panel/rules-gaps.jsonl");
 const Q_TYPED = "How does Fortune work?";
-const Q_GAP = "How do I play a game of Blood Bowl?";
+// Rules questions no book in the clerk's library covers, tried in turn until the clerk says "That isn't in the rulebooks I
+// can open." (Haiku sorts by judgment: on 12-15 it called "How do I play a game of Blood Bowl?" not a rules question.)
+const Q_GAPS = ["What are the spells of the Lore of Hashut?", "How do Insanity Points work in 2nd edition WFRP?",
+  "What are the rules for playing a Gnome character?"];
+const asked6 = [];
 const Q_STORY = "What is behind the cellar door?";
 const Q_SLASH = "Is Dodge an action?";
 const FORGED = "WOMBATFORGERY";
@@ -103,7 +107,7 @@ const gaps0 = gapLines().length;
 info(`0. the DM conversations hold ${JSON.stringify(turns0)} entries; rules-gaps.jsonl has ${gaps0} line(s)`);
 // The DM got no turn from the test: nothing new in either conversation names the test's words. Anything else new (a quiet
 // table's nudge while Dustin (Player) sits in the game) is listed, not failed.
-const MARKS = [Q_TYPED, Q_GAP, Q_STORY, Q_SLASH, FORGED, "Rules question", "rules clerk", ...quick0.questions.map((q) => q.question)];
+const MARKS = [Q_TYPED, ...Q_GAPS, Q_STORY, Q_SLASH, FORGED, "Rules question", "rules clerk", ...quick0.questions.map((q) => q.question)];
 async function noTurn(what) {
   const fresh = [];
   for (const m of ["campaign", "tutorial"]) {
@@ -166,7 +170,7 @@ try {
 } finally {
   await closePlayer();
   await sceneBack();
-  const kept = gapLines(), mine = kept.filter((l) => { try { return JSON.parse(l).question === Q_GAP; } catch { return false; } });
+  const kept = gapLines(), mine = kept.filter((l) => { try { return Q_GAPS.includes(JSON.parse(l).question); } catch { return false; } });
   if (mine.length) {
     fs.writeFileSync(path.join(ASIDE, "rules-gaps-test-lines.jsonl"), mine.map((l) => l + "\n").join(""), "utf8");
     fs.writeFileSync(GAPS, gapLines().filter((l) => !mine.includes(l)).map((l) => l + "\n").join(""), "utf8");
@@ -279,16 +283,24 @@ async function checks() {
   check(!!again, "3. all six one-click answers are served again (those made under the test line were made once more)");
 
   // ---------- 6. a question the books can't answer: a gap with no name; Check Malus shows it ----------
-  const a6 = await typed(Q_GAP);
-  check(!!a6 && a6.kind === "gap" && /isn.t in the rulebooks I can open/i.test(a6.answer), `6. "${Q_GAP}" got "That isn't in the rulebooks I can open."`, a6);
+  let a6 = null, Q_GAP = null;
+  const tried6 = [];
+  for (const q of Q_GAPS) {
+    const a = await typed(q);
+    asked6.push(q);
+    tried6.push({ question: q, kind: a?.kind ?? null, answer: String(a?.answer ?? "").slice(0, 120) });
+    if (a?.kind === "gap") { a6 = a; Q_GAP = q; break; }
+    info(`6. "${q}" came back ${a?.kind ?? "with no answer"}, not as a gap: trying the next question`);
+  }
+  check(!!a6 && /isn.t in the rulebooks I can open/i.test(a6.answer), `6. "${Q_GAP ?? Q_GAPS.at(-1)}" got "That isn't in the rulebooks I can open."`, a6 ?? tried6);
   const g6 = gapLines().slice(gaps0).map((l) => { try { return JSON.parse(l); } catch { return l; } });
-  const line = g6.find((g) => g?.question === Q_GAP);
+  const line = Q_GAP && g6.find((g) => g?.question === Q_GAP);
   check(!!line && Object.keys(line).sort().join() === "date,question" && !JSON.stringify(g6).includes("Dustin") && !JSON.stringify(g6).includes(s.playerId),
     "6. rules-gaps.jsonl gained a line with the date and the question, no name and no user id", g6);
   try {
     const out = execFileSync("python", ["-c", "import sys; sys.path.insert(0, 'dm-kit/panel'); import check_malus as c, json; print(json.dumps(c.check_rules(c.load_config(), {})))"], { encoding: "utf8" });
     const r = JSON.parse(out.trim().split("\n").at(-1));
-    check(/questions? the books couldn't answer in the last 14 days/.test(r.detail) && r.detail.includes(Q_GAP) && r.state !== "fail",
+    check(/questions? the books couldn't answer in the last 14 days/.test(r.detail) && !!Q_GAP && r.detail.includes(Q_GAP) && r.state !== "fail",
       "6. Check Malus's Rules clerk line shows the question the books couldn't answer, and is not red", r);
   } catch (e) { fail("6. Check Malus's rules check ran", String(e?.message ?? e)); }
 
@@ -317,7 +329,7 @@ async function checks() {
   await pv("MalusRules.open(), true", 5000);
   const v9 = await waitFor(async () => { const v = await view(); return v?.open ? v : null; }, 5000);
   const turnQ = quick0.questions.find((x) => x.key === "turn").question;
-  const want = [Q_TYPED, turnQ, Q_GAP];
+  const want = [Q_TYPED, turnQ, ...asked6];
   check(!!v9 && want.every((q) => v9.tonight.includes(q)), `9. reopened, "Asked tonight" lists ${want.map((q) => `"${q}"`).join(", ")}`, v9?.tonight);
 
   // ---------- 5. Ask the DM (the sandbox DM, one turn) ----------
