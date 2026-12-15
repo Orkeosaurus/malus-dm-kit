@@ -407,11 +407,14 @@ try {
   check(!!ruled && !ruled.whisper?.length, `7. a window a rule opened (its title names "${POISON}") was rolled as it stands, in the open`, await cardsSince(t0));
   const openNow = () => inPage(({ uuid }) => [...(foundry.applications.instances?.values?.() ?? [])].filter((a) => typeof a?.bypass === "function" && a.actor?.uuid === uuid).map((a) => a.title), FO);
   check((await openNow()).length === 0, "7. no window is left open", await openNow());
+  // the rule window's own card may fall in t0's margin (run 3): only a card that is new since then counts
+  const hadCards = new Set((await cardsSince(t0)).map((m) => m.id));
   t0 = Date.now() - 500;
   await inPage(({ uuid }) => { fromUuidSync(uuid).setupCharacteristic("t", {}).catch(() => {}); return true; }, FO);
   await sleep(3000);
   const left = await openNow();
-  check(left.length === 1 && !(await cardsSince(t0)).some((m) => m.token === FO.token && m.test), "7. a window opened from the sheet (no effect in its title) is left alone", { left, cards: await cardsSince(t0) });
+  const sheetCards = (await cardsSince(t0)).filter((m) => !hadCards.has(m.id) && m.token === FO.token && m.test);
+  check(left.length === 1 && !sheetCards.length, "7. a window opened from the sheet (no effect in its title) is left alone", { left, cards: sheetCards });
   await inPage(async ({ uuid }) => { for (const a of [...(foundry.applications.instances?.values?.() ?? [])]) if (typeof a?.bypass === "function" && a.actor?.uuid === uuid) await a.close(); return true; }, FO);
 
   const dm1 = await dmState();

@@ -392,6 +392,8 @@ reads each Extended roll's own send, and checks a modifier on an Extended line.
 keeps its setup context as `test.options` (`preData.options`); `context.extended` is only the other class's, so the
 engine never knew its own Extended rolls and they went to the DM as plain tests: `itemRef` now reads `test.options`
 first. The test's chat read crashed on an old card (reading `system.test` rebuilds a test): speaker and time first.
+**Run 3 (64b8187):** all of the build's checks passed (Extended rolls told with their totals, +20 counted, no spend note
+for the unseen roll); one FAIL was the test's own time margin in check 7, now counted by card id.
 
 **For shopping #95's haggle:** an Opposed Test between a PC and a seller is a test line `against <seller>'s Haggle`;
 code that needs the comparison itself can call `opposedOutcome` / `opposedText` in `tests-engine.js`.
