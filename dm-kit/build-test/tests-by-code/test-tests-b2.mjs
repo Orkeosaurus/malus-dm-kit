@@ -358,8 +358,9 @@ try {
     const a = game.actors.get(id), since = Date.now();
     await MalusTests.extendedRoll(a, { name: n, test: "Cool", target: 30, difficulty: "average", modifier: 20 }, { roll: 1 });
     await new Promise((r) => setTimeout(r, 2000));
-    const m = game.messages.contents.filter((x) => x.system?.test && x.speaker?.actor === id && Number(x.timestamp) >= since).at(-1);
-    return m?.system?.test?.result?.target ?? null;
+    // speaker and time first: reading system.test rebuilds a test, and an old card whose actor is gone throws (run 2)
+    const m = game.messages.contents.filter((x) => x.speaker?.actor === id && Number(x.timestamp) >= since).at(-1);
+    try { return m?.system?.test?.result?.target ?? null; } catch (e) { return `error: ${e?.message ?? e}`; }
   }, { id: C.id, n: XMOD });
   check(Number(modTarget) === T + 40, `5. an Extended line's +20 counts on the roll (Average +20 and +20: ${T + 40}): ${modTarget}`, modTarget);
   await bridge("/do", { mode: "tutorial", lines: [`> Do: extended drop ${PCNAME}, ${XMOD}`] });

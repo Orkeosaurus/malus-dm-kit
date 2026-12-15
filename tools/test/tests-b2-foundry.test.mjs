@@ -26,7 +26,9 @@ function actor(o) {
   a.createEmbeddedDocuments = async (kind, data) => data.map((d) => { const it = { ...structuredClone(d), id: `x${++n}` }; it.uuid = `${a.uuid}.Item.${it.id}`; a.items.push(it); return it; });
   a.deleteEmbeddedDocuments = async (kind, ids) => { for (const id of ids) { const i = a.items.findIndex((x) => x.id === id); const [it] = a.items.splice(i, 1); for (const f of HOOKS.deleteItem ?? []) f(it); } };
   const mk = (kind) => async (what, ctx) => {
-    const t = { actor: a, preData: {}, context: { title: `${what} Test${ctx.appendTitle ?? ""}`, extended: ctx.extended }, ctx, result: {} };
+    // as 10.1.2's SkillTest: the setup context kept whole as preData.options, read as test.options (no context.extended)
+    const t = { actor: a, preData: { options: ctx }, context: { title: `${what} Test${ctx.appendTitle ?? ""}` }, ctx, result: {} };
+    Object.defineProperty(t, "options", { get: () => t.preData.options });
     t.roll = async () => {
       const r = t.preData.roll ?? 27;
       t.result = { roll: r, target: 41, SL: r <= 41 ? "+1" : "-2", outcome: r <= 41 ? "Success" : "Failure" };

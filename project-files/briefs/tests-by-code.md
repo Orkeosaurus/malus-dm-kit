@@ -388,6 +388,10 @@ item, the rollMode): a line's modifier and SL bonus now ride in `malusFields`, w
 (3) Probes: the Extended Test item's fields are as written; `game.wfrp4e.opposedHandler` needs a target or a message, so
 our comparison stands. The test now reads the gold buttons on the DM's chat message too, counts the NPC's cards by id,
 reads each Extended roll's own send, and checks a modifier on an Extended line.
+**Run 2 (bb07ba6):** the modifier fix works (Cool 46 + Average 20 + 20 = 86). Found: 10.1.2's SkillTest (class TestWFRP)
+keeps its setup context as `test.options` (`preData.options`); `context.extended` is only the other class's, so the
+engine never knew its own Extended rolls and they went to the DM as plain tests: `itemRef` now reads `test.options`
+first. The test's chat read crashed on an old card (reading `system.test` rebuilds a test): speaker and time first.
 
 **For shopping #95's haggle:** an Opposed Test between a PC and a seller is a test line `against <seller>'s Haggle`;
 code that needs the comparison itself can call `opposedOutcome` / `opposedText` in `tests-engine.js`.

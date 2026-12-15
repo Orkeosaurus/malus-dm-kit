@@ -39,7 +39,7 @@ import { setTimeout, clearTimeout } from "./clock.js";   // timers that keep tim
 import { namesEffect } from "./round-end-engine.js";
 import { take } from "./taken.js";                       // one mark per test window, shared with round-end.js and fight.js
 
-export const BUILD = "tests-by-code 2026-12-15 b2r2, Corruption options";
+export const BUILD = "tests-by-code 2026-12-15 b2r3, Corruption options";
 const MOD = "malus-narrator";
 const KEY = "owedTests";
 const CHANNEL = "module.malus-narrator";
@@ -611,7 +611,10 @@ export async function extendedRoll(actor, x = {}, { roll = null } = {}) {
   catch (e) { if (e) console.warn("Malus tests | extended roll", e); return "closed"; }
 }
 const itemRef = (test) => {
-  const ref = test?.context?.extended ?? test?.preData?.extended ?? test?.data?.preData?.extended ?? null;
+  // WFRP4e 10.1.2's SkillTest (class TestWFRP) keeps its setup context as preData.options, read as test.options (its
+  // handleExtendedTest reads this.options.extended); context.extended is the other class's (#90 Build 2 PC step run 2)
+  const ref = test?.options?.extended ?? test?.preData?.options?.extended ?? test?.data?.preData?.options?.extended
+    ?? test?.context?.extended ?? test?.preData?.extended ?? null;
   return ref ? String(ref).split(".").pop() : null;
 };
 // is this roll one of the DM's Extended Tests (our flag)? (panel.js, at once, before it waits for the total)
