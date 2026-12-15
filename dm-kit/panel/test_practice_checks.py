@@ -463,6 +463,8 @@ class RuleZeroSlips(unittest.TestCase):
                       "> (OOC) I can't move a PC's token, and the route is plain: Lambert is south-east of the inn door, "
                       "across the stable yard and past the horse pens.",
                       "> (OOC) No blow of Lambert's has landed yet.",
+                      "> (OOC) Lambert is east-south-east of you, about 25 yards off, in the middle of the stable yard (about "
+                      "the \"stable yard\" spot, past the horse pens).",
                       "> (OOC) The fight has been stuck on Gundrik's turn for a while. If Bo is away from the screen, anyone "
                       "can say \"skip Gundrik's turn\" with /ooc."):
             self.r = clean_run()

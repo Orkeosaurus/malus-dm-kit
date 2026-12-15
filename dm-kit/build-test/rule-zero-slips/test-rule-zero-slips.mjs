@@ -42,7 +42,8 @@ const MODE = "tutorial";
 const EDGE = "C:\\Program Files (x86)\\Microsoft\\Edge\\Application\\msedge.exe";
 const PORT = 9343;
 const KIT = path.resolve("dm-kit");
-const BUILD = "hands #110 2026-12-15";
+// the build the windows must run: hands-engine.js's own, so a change to hands.js (BUILD bumped) reloads a stale login
+const { BUILD } = await import(pathToFileURL(path.resolve("dm-kit/voice/foundry-module/malus-narrator/hands-engine.js")).href);
 const HELD = /did nothing: it is still (.+?)'s turn/;
 const J = (x) => JSON.stringify(x);
 
@@ -262,7 +263,8 @@ try {
     check(clicked === "clicked" && f2?.who === setup.foe.name, "1. the click moved the tracker on to the Bandit", { clicked, f2 });
     await sleep(1500);
     const ended = (await linesSince(t1)).find((l) => /ended .+'s turn/.test(l)) ?? "";
-    check(new RegExp(`${C.player} ended ${C.token.replace(/[()]/g, "\\$&")}'s turn\\. It is ${setup.foe.name}'s turn: play it\\.`).test(ended),
+    const esc = (x) => String(x).replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+    check(new RegExp(`${esc(C.player)} ended ${esc(C.token)}'s turn\\. It is ${esc(setup.foe.name)}'s turn: play it\\.`).test(ended),
       "1. the DM's line: who ended whose turn, and whose it is now", ended || (await linesSince(t1)));
   }
 

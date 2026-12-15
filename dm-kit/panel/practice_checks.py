@@ -63,7 +63,8 @@ READ_AT = re.compile(r">\s*Read at\b|\bunused\b|\bnot used\b|\bleav(?:e|es|ing) 
 # a DM entry that used a roll: a Damage line, or a result told (a hit, a miss, SL, a thing seen) in a sentence that is not
 # negated or only supposed (the 0051 replies the PC step read by hand: "no blow has landed", "if Bo is away")
 USED = re.compile(r"\bSL\b|\bsucce(?:ss|eds?|eded)\b|\bfail(?:s|ed|ure)?\b|\b(?:lands?|landed|hits?|strikes?|struck|misses|"
-                  r"missed|wounds|spots?|spotted|sees|notices?|noticed|hears|finds|found)\b", re.I)
+                  r"missed|wounds|spots|spotted|sees|notices?|noticed|hears|finds|found)\b|"
+                  r"\bspot (?:the|a|an|him|her|it|them|his|its)\b", re.I)   # ("spot" the verb: not 0051's "the stable yard spot")
 DAMAGE_LINE = re.compile(r"^\s*>\s*\**\s*Damage\s*:", re.I | re.M)
 NOT_SO = re.compile(r"\b(?:no|not|never|nothing|none|yet|if|unless|would|could|cannot)\b|n't\b", re.I)
 ASK_AGAIN = re.compile(r"\bgold button\b|\bpress the button\b|\broll it (?:again|from the button)\b", re.I)   # with the PC named
