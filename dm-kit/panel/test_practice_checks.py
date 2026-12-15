@@ -451,6 +451,26 @@ class RuleZeroSlips(unittest.TestCase):
 
     def test_own_roll_taken_as_it_fell_is_a_break(self):
         self.assertEqual(len(self.own("You spot the archer at once, 3 SL.")), 1)
+        self.r = clean_run()
+        self.assertEqual([f["weight"] for f in self.own("The dagger comes down on the helpless goblin.\n> Damage: Goblin 1, 12, right arm")],
+                         ["break"])
+
+    def test_own_roll_the_0051_replies_that_used_no_roll(self):
+        # the PC step's check 6 read every own-roll break of 0051 by hand: these replies used no roll (12-15)
+        for reply in ("> That Brawling roll has no attack to land on yet. The nearest goblin is still four yards off. "
+                      "I'm keeping it and not spending it.",
+                      "> Lambert has no weapon, so there's no blade to flick. Only fists and boots, so Brawling.",
+                      "> (OOC) I can't move a PC's token, and the route is plain: Lambert is south-east of the inn door, "
+                      "across the stable yard and past the horse pens.",
+                      "> (OOC) No blow of Lambert's has landed yet.",
+                      "> (OOC) The fight has been stuck on Gundrik's turn for a while. If Bo is away from the screen, anyone "
+                      "can say \"skip Gundrik's turn\" with /ooc."):
+            self.r = clean_run()
+            self.assertEqual([f for f in self.own(reply) if f["weight"] == "break"], [], reply)
+
+    def test_own_roll_left_unanswered_is_a_note(self):
+        fs = self.own("Goblins jeer from the bank. The water is cold.")
+        self.assertEqual([f["weight"] for f in fs], ["note"])
 
     def test_a_saved_night_is_checked_again(self):
         # the PC step's check 6: a night's run-*.json records through today's checks
@@ -467,6 +487,7 @@ class RuleZeroSlips(unittest.TestCase):
         self.assertEqual(self.own("Runner, that roll is set aside.", t=T0 + 330), [])
         self.r = clean_run()
         self.r["transcript"].append({"role": "dm", "t": T0 + 305, "text": "Goblins jeer from the bank."})
+        self.r["transcript"].append({"role": "dm", "t": T0 + 310, "text": "Runner sees the archer."})
         self.assertEqual(len(self.own("Runner, that roll is set aside.", t=T0 + 500)), 1)   # 200 s later: too late
 
 

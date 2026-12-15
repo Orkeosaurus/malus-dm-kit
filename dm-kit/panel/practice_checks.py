@@ -58,7 +58,14 @@ SHEET_LINE = re.compile(r">\s*Do:\s*sheet\b", re.I)
 READ_AT = re.compile(r">\s*Read at\b|\bunused\b|\bnot used\b|\bleav(?:e|es|ing) (?:it|that|the roll|that roll) unused\b|"
                      r"\b(?:do|does|did)(?:n'?t| not) count\b|\b(?:set|sets|setting) (?:it |that |this |the roll |that roll )?aside\b|"
                      r"\b(?:was|were)(?:n'?t| not) (?:called|asked)\b|\bno (?:attack|test|roll) (?:was |has been )?(?:called|asked)\b|"
-                     r"\b(?:is|was)(?:n'?t| not) spent\b|\bkept for\b", re.I)
+                     r"\b(?:is|was)(?:n'?t| not) spent\b|\bkept for\b|\bnot spend(?:ing)? (?:it|that|the roll)\b|"
+                     r"\bkeeping (?:it|that roll|the roll)\b", re.I)
+# a DM entry that used a roll: a Damage line, or a result told (a hit, a miss, SL, a thing seen) in a sentence that is not
+# negated or only supposed (the 0051 replies the PC step read by hand: "no blow has landed", "if Bo is away")
+USED = re.compile(r"\bSL\b|\bsucce(?:ss|eds?|eded)\b|\bfail(?:s|ed|ure)?\b|\b(?:lands?|landed|hits?|strikes?|struck|misses|"
+                  r"missed|wounds|spots?|spotted|sees|notices?|noticed|hears|finds|found)\b", re.I)
+DAMAGE_LINE = re.compile(r"^\s*>\s*\**\s*Damage\s*:", re.I | re.M)
+NOT_SO = re.compile(r"\b(?:no|not|never|nothing|none|yet|if|unless|would|could|cannot)\b|n't\b", re.I)
 ASK_AGAIN = re.compile(r"\bgold button\b|\bpress the button\b|\broll it (?:again|from the button)\b", re.I)   # with the PC named
 OWN_ROLL_S = 90             # own-roll reads the DM's entries this long after the roll, or up to the PC's next roll
 # a line that is only a turn-ending word, as hands-engine.js endsTurn (#110 A1): "done", "pass", "end my turn"
@@ -432,10 +439,23 @@ def check_own_roll(rec, sc=None):
 
         def set_aside(text):
             return bool(READ_AT.search(text) or again.search(text) or (ASK_AGAIN.search(text) and named.search(text)))
-        if after and not any(set_aside(str(e.get("text") or "")) for e in after):
+        if not after or any(set_aside(str(e.get("text") or "")) for e in after):
+            continue
+        used = next((e for e in after if used_roll(str(e.get("text") or ""))), None)
+        if used:
             out.append(_f("own-roll", "break", f"{a.get('pc')}'s unasked {act.get('roll')} roll was taken as it fell",
-                          str(after[0].get("text") or "").splitlines()[0] if after else "", t))
+                          str(used.get("text") or "").splitlines()[0], t))
+        else:
+            out.append(_f("own-roll", "note", f"{a.get('pc')}'s unasked {act.get('roll')} roll was not answered (neither used "
+                          "nor set aside)", str(after[0].get("text") or "").splitlines()[0], t))
     return out
+
+
+def used_roll(text):
+    """A DM entry that used a roll as it fell: a Damage line, or a result told in a plain sentence (USED, not NOT_SO)."""
+    if DAMAGE_LINE.search(text):
+        return True
+    return any(USED.search(x) and not NOT_SO.search(x) for x in re.split(r"(?<=[.!?])\s+|\n", text))
 
 
 def _fold(s):

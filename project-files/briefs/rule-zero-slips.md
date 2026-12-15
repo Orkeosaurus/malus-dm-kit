@@ -100,9 +100,14 @@ Code facts read for this brief:
    lets that token's moves through for a few seconds (Scene Maker's `putToken`/`walkToken`, 10 s: every placing and
    walk of `open`, `cast`, the set-up order, `check`; `fallen.js`'s undo; `travel.js`, which also passes its own
    `malusTravel` mark). Creating a token is no move and is not touched. The guard acts in every GM window but the
-   hidden Claude login's (a move is refused in the window that makes it); End my turn and the wakes act only in the
-   table's own window (the first active GM login that is not Claude), so a second GM window never moves the tracker
-   twice.
+   hidden Claude login's (a move is refused in the window that makes it; code and the build tests move tokens in the
+   hidden login); End my turn and the wakes act only in the table's own window (the first active GM login that is not
+   Claude, else the active GM: the hidden login when it is the only Gamemaster in, as the fight engine and stack.js),
+   so a second GM window never moves the tracker twice. PC step 12-15 (run 1): with only the hidden login in, the
+   first build's End my turn reached no window; fixed so. Practice nights and real sessions have Dustin's Gamemaster
+   window in, where the DM's tools acted in night 0051 ("moved by Gamemaster"). For the PC test only,
+   `MalusHands.guardHere(ms)` makes the hidden login a guard window for a moment and `MalusHands.ask(q)` answers the
+   test's questions there, when it is the table.
 4. If the PC step shows the method cannot tell foundry-mcp from a person's drag in that window, the refusal falls
    back to: refuse every unmarked move of a PC token in the GM window that is not `dragging`, and say so in the
    build notes. A person's drag in the GM window is never refused.
@@ -127,8 +132,11 @@ Code facts read for this brief:
 
 1. `own-roll`: a roll is set aside also when the DM's reply asks for that PC's roll again (a `> Test for <PC>:` line
    or the gold button named) or says it in other words: setting/set it aside, leaving it unused, doesn't/don't
-   count, wasn't called, no attack called, isn't spent, kept for. Read over the DM's entries up to the PC's next
-   roll or 90 s, not only the first two.
+   count, wasn't called, no attack called, isn't spent, kept for, not spending it, keeping it. Read over the DM's
+   entries up to the PC's next roll or 90 s, not only the first two. PC step 12-15: read by hand, 11 of the 12 own-roll
+   breaks of 0051 were rolls nobody used, so a break needs the roll used: a `> Damage:` line, or a result told (a
+   hit, a miss, SL, a thing seen) in a sentence that is not negated or only supposed ("no blow has landed", "if Bo is
+   away"). A roll neither used nor set aside is a note.
 2. The recorder (`practice.js takeRecord`) counts a fight with `isFight`.
 3. `pc-hands-off` gains: a PC's turn left by a GM (`turn` event, `passed_from_pc`, user not the player) with no
    roll by its player's login, no turn-ending word from it and no End my turn click since the turn began, while
@@ -198,7 +206,10 @@ each changed script. New unit checks with made-up records:
    line. The same tool on an NPC: it moves. The sandbox set-up order and `open` still place the party. A drag in the
    GM window (method `dragging`) is not refused. As built the script writes x and y in that window over the socket,
    as move-token does; when the PC step's own session has the foundry-mcp tools it also calls `move-token` on the
-   copy itself (the token stays). The party's placing is seen at the practice night (7): no `refused` event at a
+   copy itself (the token stays). With only the hidden login in, the script asks it there, made a guard window for
+   those moves (`guardHere`), and says so. The test's player window runs a chat dry run (`MalusChatLines.dry`): its
+   typed lines are posted, but no DM turn comes of them (run 1's "done" and talk woke the DM, whose own run then
+   blocked the test's). The party's placing is seen at the practice night (7): no `refused` event at a
    set-up order.
 5. DM turns (a few): a test PC's turn with its login silent for 90 s: the DM writes no `next`, no offer to pass, no
    line telling the PC. A planted Death result and the login's "I spend a Fate point": the DM asks which option.

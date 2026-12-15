@@ -124,13 +124,14 @@ function actor(id, name, owners, flags = {}, type = "character", statuses = []) 
 }
 const sent = { socket: [], bridge: [], said: [] };
 const practice = () => sent.socket.filter((m) => m.handsEvent).map((m) => m.handsEvent);
-function world({ me = "gm", away = [], statuses = [] } = {}) {
+function world({ me = "gm", away = [], statuses = [], gmIn = true } = {}) {
   const users = list([
-    { id: "gm", name: "Gamemaster", isGM: true, active: true },
+    { id: "gm", name: "Gamemaster", isGM: true, active: gmIn },
     { id: "claude", name: "Claude", isGM: true, active: true },
     { id: "riki", name: "Riki", isGM: false, active: !away.includes("riki") },
     { id: "bo", name: "Bo", isGM: false, active: true },
   ]);
+  Object.defineProperty(users, "activeGM", { get: () => users.find((u) => u.active && u.isGM) ?? null });   // Foundry's designated GM
   const lambert = actor("l", "Lambert", ["riki"]);
   const copy = actor("lt", "Lambert (Tutorial)", ["riki", "bo"], { world: { tutorialCopy: true, tutorialOf: "l" } }, "character", statuses);
   const goblin = actor("g1", "Goblin 1", [], {}, "npc");
@@ -142,6 +143,7 @@ function world({ me = "gm", away = [], statuses = [] } = {}) {
     settings: { get: () => "" }, socket: { emit: (_s, m) => sent.socket.push(m), on() {} } };
   globalThis.fetch = async (url, o) => { sent.bridge.push({ url, body: JSON.parse(o.body) }); return { ok: true }; };
   globalThis.DMHelperWatch = { say: (line) => sent.said.push(line) };
+  delete globalThis.MalusPractice;
   for (const k of Object.keys(sent)) sent[k].length = 0;
   return { c, copy, goblin, users };
 }
@@ -253,6 +255,35 @@ test("End my turn: a second GM window never moves the tracker too", async () => 
   assert.equal(c.turn, 1);
 });
 
+test("End my turn: with only the hidden Claude login in as Gamemaster, it is the table and moves the tracker on", async () => {
+  const { c } = world({ me: "claude", gmIn: false });
+  await H._test.onEndTurn({ combat: "fight", round: 3, turn: 0, combatant: "c0", from: "riki" });
+  assert.equal(c.turn, 1);
+  assert.match(sent.bridge.at(-1).body.text, /Riki ended Lambert \(Tutorial\)'s turn/);
+  // with the Gamemaster window in, the hidden login leaves it to that window
+  const w = world({ me: "claude" });
+  await H._test.onEndTurn({ combat: "fight", round: 3, turn: 0, combatant: "c0", from: "riki" });
+  assert.equal(w.c.turn, 0);
+});
+
+test("the practice record: a held turn in the hidden login's own window reaches its recorder there too", async () => {
+  const { c } = world({ me: "claude", gmIn: false });
+  const got = [];
+  globalThis.MalusPractice = { hands: (e) => got.push(e) };
+  assert.match(await H.holdFor(c, "next"), /did nothing: it is still Lambert \(Tutorial\)'s turn/);
+  assert.equal(got.at(-1)?.what, "held");
+  assert.equal(practice().at(-1)?.what, "held");   // and over the socket, for a recorder in another window
+});
+
+test("the PC test's questions: the table's window answers over the socket, or in the hidden login when it is the table", async () => {
+  const { users } = world({ me: "claude", gmIn: false });
+  const st = await H.ask({ op: "state" });
+  assert.equal(st.build, E.BUILD);
+  assert.equal(st.user, "Claude");
+  game.user = users.get("gm");
+  assert.equal((await H.ask({ op: "state" })).user, "Gamemaster");
+});
+
 test("End my turn: a stale ask or one from a login that does not play the PC does nothing", async () => {
   const { c } = world({ me: "gm" });
   await H._test.onEndTurn({ combat: "fight", round: 3, turn: 0, combatant: "c0", from: "claude" });
@@ -277,7 +308,18 @@ test("guard: the Gamemaster window refuses a tool's move of a PC's token and tel
   H._test.allowed.clear();
   assert.equal(H.onPreMove({ id: "g", name: "Goblin 1", actor: goblin }, { method: "api" }, {}), undefined);
   game.user = game.users.get("claude");
-  assert.equal(H.onPreMove(td, { method: "api" }, {}), undefined);   // not the table's window: not this guard's
+  assert.equal(H.onPreMove(td, { method: "api" }, {}), undefined);   // the hidden login: code and the build tests act there
+});
+
+test("guard: the hidden login is never a guard window, even as the table, unless the PC test asks for a moment", () => {
+  const { copy } = world({ me: "claude", gmIn: false });
+  const td = { id: "tk", name: "Lambert (Tutorial)", actor: copy, parent: { getFlag: () => false } };
+  assert.equal(H.onPreMove(td, { method: "api" }, {}), undefined);
+  H.guardHere(10000);
+  assert.equal(H.onPreMove(td, { method: "api" }, {}), false);
+  assert.equal(H.onPreMove(td, { method: "dragging" }, {}), undefined);
+  H.guardHere(0);
+  assert.equal(H.onPreMove(td, { method: "api" }, {}), undefined);
 });
 
 test("noteTurn: a player ending their own PC's turn on Foundry's tracker wakes the DM", async () => {

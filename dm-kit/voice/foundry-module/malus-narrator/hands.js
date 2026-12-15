@@ -17,11 +17,16 @@ const MOD = "malus-narrator";
 const SOCKET = `module.${MOD}`;
 const BRIDGE = "http://127.0.0.1:30777";
 const G = () => globalThis.game;
-// the table's own window: the first active GM login that is not the hidden Claude login (as combat.js and fight.js), so a
-// second GM window never moves the tracker twice
-const tableGM = () => { const u = G()?.users?.find?.((x) => x.active && x.isGM && x.name !== "Claude"); return !!u && u.id === G()?.user?.id; };
-// any GM window a person or the DM's tools act in (the token guard: a move is refused in the window that makes it)
-const gmWindow = () => !!G()?.user?.isGM && G().user.name !== "Claude";
+// the table's own window: the first active GM login that is not the hidden Claude login, else the active GM (the hidden
+// login when it is the only Gamemaster in), as fight.js and stack.js, so the window that plays the fight also ends a
+// turn on End my turn; a second GM window never moves the tracker twice
+const tableGM = () => { const us = G()?.users; const u = us?.find?.((x) => x.active && x.isGM && x.name !== "Claude") ?? us?.activeGM;
+  return !!u && u.id === G()?.user?.id; };
+// any GM window a person or the DM's tools act in (the token guard: a move is refused in the window that makes it). Never
+// the hidden Claude login, where code and the build tests move tokens, unless the PC test asks for a moment (guardHere)
+let guardUntil = 0;
+const gmWindow = () => !!G()?.user?.isGM && (G().user.name !== "Claude" || now() < guardUntil);
+export function guardHere(ms = 10000) { guardUntil = ms > 0 ? now() + ms : 0; return guardUntil > 0; }
 const sceneMode = (scene) => modeOfSpace(sceneSpace(scene ?? G()?.scenes?.active));   // the bridge's conversation, as fight.js
 const now = () => Date.now();
 
@@ -197,16 +202,20 @@ export function onPreMove(td, movement, operation) {
 }
 
 // ---------------------------------------------------------------- the practice night's record
-// held, ended and refused go to the hidden Claude login's recorder (practice.js): always another window than this one
+// held, ended and refused go to the hidden Claude login's recorder (practice.js): over the socket from another window, or
+// straight to it when this window is the hidden login itself (the table when it is the only Gamemaster in), as stack.js
 function event(e) {
-  try { G().socket.emit(SOCKET, { handsEvent: { ...e, at: now() / 1000 } }); } catch {}
+  const ev = { ...e, at: now() / 1000 };
+  try { globalThis.MalusPractice?.hands?.(ev); } catch {}
+  try { G().socket.emit(SOCKET, { handsEvent: ev }); } catch {}
 }
 
 // ---------------------------------------------------------------- the PC step's questions
 // The table's window has no debug port (the desktop app), so the PC test asks over the socket, from the hidden Claude
 // login only: "state" (this build, what was held and refused), or "move" a token here as a tool would ("update": x and
-// y written, as foundry-mcp's move-token does) or as a hand would ("dragging"), and where it stands after.
-async function answerTest(q) {
+// y written, as foundry-mcp's move-token does) or as a hand would ("dragging"), and where it stands after. When the
+// hidden login is the table itself (no other Gamemaster in) the test asks it here, with MalusHands.ask.
+export async function ask(q = {}) {
   let did = null;
   if (q.op === "move") {
     const td = G().scenes?.get?.(q.scene)?.tokens?.get?.(q.token);
@@ -222,8 +231,9 @@ async function answerTest(q) {
       did = { ...did, from: at, to, moved: to.x !== at.x || to.y !== at.y };
     }
   }
-  G().socket.emit(SOCKET, { handsState: { id: q.id, build: E.BUILD, user: G().user.name, held: held.slice(), refused: refused.slice(), did } });
+  return { id: q.id ?? null, build: E.BUILD, user: G().user.name, held: held.slice(), refused: refused.slice(), did };
 }
+const answerTest = async (q) => G().socket.emit(SOCKET, { handsState: await ask(q) });
 
 export function initHands(H = globalThis.Hooks) {
   H.on("preMoveToken", onPreMove);
@@ -243,7 +253,7 @@ export function initHands(H = globalThis.Hooks) {
     lastCb.set(c.id, cbOf(c));
   }
   globalThis.MalusHands = { build: E.BUILD, allow, endMyTurn, held: () => held.slice(), refused: () => refused.slice(),
-    starts: () => Object.fromEntries(starts) };
+    starts: () => Object.fromEntries(starts), ask, guardHere };   // (ask, guardHere: the PC test's, in the hidden login)
   console.log("Malus DM | hands ready");
 }
 

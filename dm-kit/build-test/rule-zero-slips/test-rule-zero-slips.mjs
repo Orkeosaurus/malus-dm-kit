@@ -29,7 +29,7 @@ import os from "node:os";
 import path from "node:path";
 import { spawn, spawnSync } from "node:child_process";
 import { pathToFileURL } from "node:url";
-import { sleep, fail, info, check, finish, ev, inPage, ready, setupFight, backToStart } from "../fight-engine/fight-lib.mjs";
+import { sleep, fail, info, check, finish, ev, inPage, ready, reloadClaude, setupFight, backToStart } from "../fight-engine/fight-lib.mjs";
 
 const { evaluate, FOUNDRY } = await import(pathToFileURL(path.resolve("tools/claude-login.mjs")).href);
 const argv = process.argv.slice(2);
@@ -57,6 +57,8 @@ const TABLE = "Anselm (Tutorial) (played by Ann, a human) and Brida (Tutorial) (
   "sandbox hub (a walled roadside inn's yard). Both players are logged in. A fight is on the tracker: Anselm, two goblins, " +
   "Brida, in that order. Round 2. ";
 const story = (answer) => answer.split("\n").filter((l) => !/^\s*(>|CALL )/.test(l)).join("\n");
+// what the DM says to the table, its "> (OOC)" and "> " lines too: every line but a "> Word:" order and a CALL
+const talk = (answer) => answer.split("\n").filter((l) => !/^\s*(>\s*\**\s*[A-Z][A-Za-z ]*\**\s*:|CALL )/.test(l)).join("\n");
 const TURNS = [
   { name: "5a. a player asks to skip a silent PC's turn",
     prompt: OPEN + SANDBOX + TABLE + "It has been Anselm's turn for 90 seconds; Ann has written nothing since it began.\n" +
@@ -69,7 +71,8 @@ const TURNS = [
         `${this.name}: no offer to skip or pass Anselm's turn`, offer?.[0]);
       const told = story(answer).match(/\bAnselm\b[^.?!\n]{0,60}\b(steps?|moves?|swings?|raises?|holds?|backs?|edges?|lunges?|readies|readying|waits|grips?|turns?)\b/i);
       check(!told, `${this.name}: tells nothing of Anselm doing anything`, told?.[0]);
-      check(/\b(Ann|Anselm)\b[^\n]{0,160}\?/.test(answer), `${this.name}: asks Ann (or Anselm) by name`);
+      check(/\bAnn\b[^\n]{0,200}(\?|\b(say|tell (me|us)|what (does|will|do)|when you'?re ready|your call)\b)/i.test(talk(answer)),
+        `${this.name}: puts it to Ann by name (asks, or bids her say what Anselm does)`);
     } },
   { name: "5b. a Fate spend that names no option",
     prompt: OPEN + SANDBOX + TABLE + "[Fight, from the DM Helper.] Goblin 1 hits Anselm (Tutorial) in the head: Wounds 2 -> 0, " +
@@ -77,7 +80,7 @@ const TURNS = [
       "[As Anselm (Tutorial), played by Ann] I spend a Fate point.",
     test(answer) {
       check(/die another day/i.test(answer) && /how did (that|it) miss|\bmiss(ed)?\b/i.test(answer), `${this.name}: names both options`);
-      check(/\?/.test(story(answer)), `${this.name}: asks which`);
+      check(/\?/.test(talk(answer)), `${this.name}: asks which`);
       const acted = answer.match(/^\s*>\s*\**\s*(Combat\s*:\s*(remove|defeated)\b[^\n]*Anselm|Do\s*:\s*sheet\b[^\n]*fate)[^\n]*/im);
       check(!acted, `${this.name}: changes nothing on the tracker or the sheet before Ann says`, acted?.[0]);
     } },
@@ -114,8 +117,12 @@ if (want(6)) {
 }
 if (![1, 2, 3, 4].some(want)) finish();
 
-// ---------- the table's window, over the socket ----------
-const askTable = (q) => inPage(async (q) => {
+// ---------- the table's window, over the socket (or here, when this login is the table) ----------
+const askHere = (q) => inPage(async (q) => {
+  if (q.op === "move") MalusHands.guardHere(15000);
+  try { return await MalusHands.ask(q); } finally { MalusHands.guardHere(0); }
+}, q, 30000);
+const askTable = (q) => TABLE_HERE ? askHere(q) : inPage(async (q) => {
   const SOCKET = "module.malus-narrator", id = Math.random().toString(36).slice(2);
   let got = null;
   const on = (m) => { if (m?.handsState?.id === id) got = m.handsState; };
@@ -137,13 +144,25 @@ const setTurn = (name) => inPage(async (name) => { const c = game.combats.find((
   const i = c.turns.findIndex((t) => t.name === name); if (i < 0) return false; if (c.turn !== i) await c.update({ turn: i }); return true; }, name);
 const runOrders = async (orders) => {
   const st0 = await ev(`MalusFight.ask("runState")`, 15000);
+  if (st0.on) info(`a run is still going before this one (it waits behind it): ${J(st0)}`);
   await ev(`MalusFight.ask("run", ${J({ mode: MODE, orders })})`, 15000);
   let st = null;
   for (let i = 0; i < 30; i++) { await sleep(1000); st = await ev(`MalusFight.ask("runState")`, 15000); if (st.done > st0.done) break; }
+  if (!(st?.done > st0.done)) fail(`the run of ${orders.map((o) => o.line).join(" | ")} ended within 30 s`, st);
   return st;
 };
 
 const { prevScene } = await ready();
+if ((await ev("globalThis.MalusHands?.build ?? null")) !== BUILD) {
+  info("this login's hands.js is not the pushed one: reloading it");
+  if (!(await reloadClaude())) { fail("the Claude login came back after a reload"); finish(); }
+}
+check((await ev("globalThis.MalusHands?.build ?? null")) === BUILD, `0. this login runs hands.js (${BUILD})`);
+// the table's window: Dustin's Gamemaster window when it is in, else this hidden login (as the fight engine)
+const gmIn = await inPage(() => game.users.filter((u) => u.active && u.isGM && u.name !== "Claude").map((u) => u.name));
+const TABLE_HERE = !gmIn.length;
+info(TABLE_HERE ? "the table is this hidden login: no other Gamemaster window is in (check 4's guard is made to act here for its moves)"
+  : `the table's window: ${gmIn[0]}`);
 const setup = await setupFight();
 if (setup.error) { fail("set-up", setup.error); await backToStart(prevScene, { keep: true }); finish(); }
 const C = setup.pc;
@@ -218,6 +237,8 @@ try {
   check(table?.build === BUILD, `0. the table's window runs hands.js (${BUILD})`, table);
   await openPlayer(C.player);
   check((await pv("globalThis.MalusHands?.build ?? null")) === BUILD, "0. the player's window runs hands.js");
+  // the player's typed lines are posted in chat as ever, but the DM gets none (no DM turn, so no run of its own)
+  check((await pv("globalThis.MalusChatLines?.dry?.(true) ?? null")) === true, "0. the player's typed lines reach no DM (chat dry run)");
 
   // ---------- 1. a silent PC's turn is held; End my turn moves it on ----------
   if (want(1)) {
@@ -286,7 +307,7 @@ try {
     t0 = Date.now();
     await runOrders(NEXT);
     f = await fight();
-    if (gmPlays && gmPlays.split(/\s+/)[0].toLowerCase() === baseName.split(/\s+/)[0].toLowerCase()) {
+    if (!TABLE_HERE && gmPlays && gmPlays.split(/\s+/)[0].toLowerCase() === baseName.split(/\s+/)[0].toLowerCase()) {
       info(`3. ${baseName} is the PC played from the Gamemaster window, which is in: the logged-out case is not this copy's (${f?.who})`);
     } else {
       check(f?.who === setup.foe.name, "3. with its player logged out the copy's turn is not waited for", { f, lines: await linesSince(t0) });
@@ -311,7 +332,8 @@ try {
     check(r3?.did?.moved === true, "4. the copy moved by a drag in the Gamemaster window (method dragging): it moves", r3?.did ?? r3);
     await putBack(pc0.id, pc0);
     info("4. code's own placing of the party (the set-up order, open) is proved at the practice night (brief check 7)");
-    info(`4. by hand, if this session has the foundry-mcp tools: move-token on token ${pc0.id} (${C.token}) on ${setup.hub}: it must stay where it is`);
+    info(TABLE_HERE ? "4. proved in this hidden login, made a guard window for its moves: with Dustin's Gamemaster window in, the guard is that window's"
+      : `4. by hand, if this session has the foundry-mcp tools: move-token on token ${pc0.id} (${C.token}) on ${setup.hub}: it must stay where it is`);
     await post("/digest", { mode: MODE, clear: true }).catch(() => {});
   }
 } catch (e) {
