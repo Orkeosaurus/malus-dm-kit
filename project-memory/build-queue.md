@@ -84,8 +84,8 @@ Branches with real unmerged work: magic #93 B1 (4yp37w), nemesis #98 (27ndmg), r
 #94 B1 stub (c4nsmu). **NEW ORDER, Dustin 12-15 4:15 AM ET (card "Yes, all three in order", don't re-ask):** after rules button #109:
 magic #93 B1 (finish), then blows #88 B2 (sheet-rolled attack kept), then Rule Zero slips #110 (short design, then a
 small fix). Offered next if room: Corruption #92 or shopping #95. Corruption #92 DONE, PASSED 12-15 (main 8d2436b + test fix
-772d447; [[corruption-build]]); #92 closed; PC free from ~21:40Z 12-15 for shopping #95. Shopping #95 CODED 12-15 (branch dgvt4c, d5656f7 + b76c062
-review fixes, cloud checks green; [[shopping-build]]): Dustin's YES 12-15 12:47 PM ET; goes on main with its PC test in its turn after Corruption #92, tonight when he is in Foundry. Tests by code #90 B2 CODED 12-15 (branch eeuxbo, 831e833 + 0966f66
+772d447; [[corruption-build]]); #92 closed; PC free from ~21:40Z 12-15 for shopping #95. Shopping #95 DONE, PASSED 12-15 (main 1a02029 to d33b017,
+brief 2ac60da; [[shopping-build]]); #95 closed; PC free from ~22:00Z 12-15 for tests by code #90 B2 (its thread told). Tests by code #90 B2 CODED 12-15 (branch eeuxbo, 831e833 + 0966f66
 review fixes, cloud checks green; [[tests-by-code-b2-build]]), his yes given 12-15 ("Yes to all four"); waits for its PC turn after shopping #95. Held for now (my picks, he agreed on the card):
 magic B2 (no PC caster), #94, #45, #96, #98. Blows #88 B2 DONE, PASSED 12-15 (main ec5fd8e, brief 46ae81b; [[blows-build]]); #88 closed; PC free from ~20:05Z 12-15 for #110. #110 is owned by its own design
 thread "Design a fix for the DM's Rule Zero slips": DONE, PC step PASSED 12-15 (main 9ce3af4 to bfa4794, on
