@@ -3,8 +3,12 @@
 Design thread "Design a fix for the DM's Rule Zero slips" (Opus 5.5, 2026-12-15; Fable not used). One build in the
 cloud, then the PC step. Issue: #110. Generic for any campaign.
 
-**Status: READY, built.** Round 1 (four questions) asked 2026-12-15; Dustin answered "Yes to all four" (2026-12-15,
-about 12:47 PM ET): every decision below is the recommended answer, as built on branch claude/project-thread-pq73t6.
+**Status: LIVE, PC step PASSED 2026-12-15 (checks 0 to 6; check 7, one practice night, owed: it needs Dustin's
+Gamemaster window).** Main 9ce3af4 (build), 4dc2613 and 723bdb0 (PC step fixes); Dustin's "Yes, run them now"
+(19:16 UTC) for the waiting PC tests, run on the hidden Claude login. Pass 3 at 723bdb0: `test-rule-zero-slips.mjs`
+all checks passed in one full run (the table was the hidden login: no other Gamemaster in); 1,405 unit tests OK.
+Round 1 (four questions) asked 2026-12-15; Dustin answered "Yes to all four" (2026-12-15,
+about 12:47 PM ET): every decision below is the recommended answer.
 **QUEUED (Dustin 2026-12-15 4:15 AM ET, card "Yes, all three in order"):** after rules button #109, magic #93 B1
 and routine blows #88 B2. It may be coded in the cloud beside them; its PC step and merge wait their turn.
 

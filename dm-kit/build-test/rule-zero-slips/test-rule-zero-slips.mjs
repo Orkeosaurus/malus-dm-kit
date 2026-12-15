@@ -29,7 +29,7 @@ import os from "node:os";
 import path from "node:path";
 import { spawn, spawnSync } from "node:child_process";
 import { pathToFileURL } from "node:url";
-import { sleep, fail, info, check, finish, ev, inPage, ready, reloadClaude, setupFight, backToStart } from "../fight-engine/fight-lib.mjs";
+import { sleep, fail, info, check, finish, ev, inPage, ready, reloadClaude, install, setupFight, backToStart } from "../fight-engine/fight-lib.mjs";
 
 const { evaluate, FOUNDRY } = await import(pathToFileURL(path.resolve("tools/claude-login.mjs")).href);
 const argv = process.argv.slice(2);
@@ -157,6 +157,7 @@ const { prevScene } = await ready();
 if ((await ev("globalThis.MalusHands?.build ?? null")) !== BUILD) {
   info("this login's hands.js is not the pushed one: reloading it");
   if (!(await reloadClaude())) { fail("the Claude login came back after a reload"); finish(); }
+  await inPage(install);   // the reload took away what ready() put in the page (window.__ft)
 }
 check((await ev("globalThis.MalusHands?.build ?? null")) === BUILD, `0. this login runs hands.js (${BUILD})`);
 // the table's window: Dustin's Gamemaster window when it is in, else this hidden login (as the fight engine)
