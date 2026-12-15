@@ -19,7 +19,16 @@ what matters on every turn; how-to needed only now and then lives in parts, dm-k
      fields say no test was open or it came set at another difficulty than the line (unasked_event, #108);
    - failed_change: do_lines.py's FAIL_HEAD block (#108);
    - roll_desk_on, roll_desk_nudges: roll_desk.on_line, only while the desk is on (#108);
-   - scribe: scribe.py's BLOCK_HEAD, only while the scribe is on (#108).
+   - scribe: scribe.py's BLOCK_HEAD, only while the scribe is on (#108);
+   - fight_start: combat.js's "Combat started ..." (or "Combat was already running; N joined") note for the DM's
+     "> Combat: start": a fight's running lines come together, about 7 KB once (#108 Build 2);
+   - fight_back: the same lines when a fight is the DM's and on: fight_desk's hand-back and failure heads, or the
+     bridge's own word on any prompt while the table's fight runs (after a squeeze, a fresh conversation, a restart,
+     a fight begun by hand in Foundry: still once a conversation);
+   - round_counter: rounds-engine.js's lines while the counter runs (open, rounds stopped short, a round's end on
+     it), or do_lines' fact for the DM's own "> Do: round start" (#108 B2);
+   - round_end: round-end-engine.js's "[Round end, from the DM Helper" lines, in a fight or on the counter (#108 B2);
+   - desk_report: fight_desk's report and failure heads, the fight back with the DM (#108 B2).
    Only code-made text is read for events (the digest, the alerts, the blocks code puts on top), never a player's line.
 4. Tied to words (guide room #108, brief project-files/briefs/guide-room.md). For a moment only a player's words
    announce (a jump, one PC attacking another, help offered), parts.json's "words" on a part: plain words or short
@@ -45,7 +54,8 @@ import threading
 
 MAX_PART_BYTES = 3072        # the brief's 3 KB: the cap test fails a bigger part; this is only the safety cut
 EVENTS = ("session_start", "travel_drop", "light_low", "light_out", "payday", "world_news", "fear",
-          "deathblow", "shot_melee", "fall", "unasked_roll", "failed_change", "roll_desk_on", "roll_desk_nudges", "scribe")
+          "deathblow", "shot_melee", "fall", "unasked_roll", "failed_change", "roll_desk_on", "roll_desk_nudges", "scribe",
+          "fight_start", "fight_back", "round_counter", "round_end", "desk_report")
 MAX_WORDS = 10               # the brief: a part's words list has ten entries or fewer
 HEADER = ("[Look-up, brought by code for this moment: {file}. Nobody typed this; it is yours alone. "
           "It is the guide's own text: follow it for what has just happened.]")
@@ -76,7 +86,22 @@ TRIGGERS = {
     "roll_desk_nudges": re.compile(r"\[Roll desk: on for [a-z ,]*\b(?:quiet nudges|watches)\b"),
     # scribe.BLOCK_HEAD (#108)
     "scribe": re.compile(r"\[Scribe's notes, from the DM Helper's scribe\."),
+    # combat.js "> Combat: start": its note's head, at a line's start or after "[Roll made in Foundry] " (#108 B2)
+    "fight_start": re.compile(r"(?:^|\] )Combat (?:started\b|was already running; \d+ joined\b)", re.M),
+    # fight_desk.back_block ("handback") and failed_block: the fight is the DM's again, still on (#108 B2)
+    "fight_back": re.compile(r"The fight is still on and it is yours to finish\.|, so the fight is yours again, still on\."),
+    # rounds-engine.js openedLine and its line for rounds stopped short; round-end-engine.js's round's end on the
+    # counter (a counter that outlived a squeeze brings its part again with its next line); do_lines.fact_line for the
+    # DM's "> Do: round start" (#108 B2)
+    "round_counter": re.compile(r"\[Round counter, from the DM Helper: (?:open on \"|moved \d+ of )"
+                               r"|\[Round end, from the DM Helper: round \d+ on the round counter"
+                               r"|^- Your line \"\s*>\s*Do:\s*round start\b", re.M | re.I),
+    # round-end-engine.js: a round's end in a fight or on the counter, and a roll made after its line (#108 B2)
+    "round_end": re.compile(r"\[Round end, from the DM Helper(?::|, after round)"),
+    # fight_desk.back_block and failed_block: any fight the desk told, back with the DM (#108 B2)
+    "desk_report": re.compile(r"\[The fight desk's report\. Nobody typed this\.|\[The fight desk failed \("),
 }
+PREFIX_EVENTS = ("fight_back", "desk_report")   # read on the blocks waiting for the top of a prompt (bridge._fight_events)
 DIFFICULTY = re.compile(r"\b(Very Easy|Easy|Average|Challenging|Difficult|Very Hard|Hard)\b", re.I)
 SET_AT = re.compile(r"\(set at ([A-Za-z ]+?)(?: [+-]\d+|,|\))")
 SPEAKER = re.compile(r"^\[As ([^,\]]+)[^\]]*\]\s?(.*)$")

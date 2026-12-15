@@ -47,9 +47,11 @@ SECTIONS = [
     "- **No debuffs.**", "- Open a fight by saying", "- Once blades are out",
     "- **An NPC that moves walks there**", "- **Dead NPCs", "**Status.**", "| `where", "| `cast",
     "| `reveal", "## NPCs: state and turns", "| `> Move:", "| `> NPC:",
-    # guide room #108: what moved out of the guide into look-up parts, taken whole
-    "## The round's end", "part:guide/rules/deathblow.md", "part:guide/rules/shooting-melee.md",
+    # guide room #108: what moved out of the guide into look-up parts, taken whole (Build 2: a fight's running lines)
+    "part:guide/rules/deathblow.md", "part:guide/rules/shooting-melee.md",
     "part:guide/rules/leap-fall.md", "part:guide/rules/unasked-roll.md", "part:guide/tools/failed-change.md",
+    "part:guide/fights/tracker.md", "part:guide/fights/attacks.md", "part:guide/fights/engaged-advantage.md",
+    "part:guide/fights/npc-turns.md", "part:guide/fights/round-end.md",
     # the GM guide reread (#87, 2026-12-03): the booklet's ways to take Advantage away, Swarms, no Weapon trait, Helpless
     "- **Taking Advantage away", "- **A rabble of ten or more", "- **No Weapon trait:**", "- **Helpless:**",
 ]

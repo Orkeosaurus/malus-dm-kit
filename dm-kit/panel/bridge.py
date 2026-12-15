@@ -1983,6 +1983,18 @@ class DM:
             return "a session's first prompt"
         return self.do_state_due
 
+    def _fight_events(self, pre):
+        """Guide room #108 B2: a fight on the table that is the DM's (not the desk's) brings its running lines, once a
+        conversation, so a squeeze, a fresh conversation, a bridge restart or a fight begun by hand in Foundry still
+        has them (event fight_back); and the waiting blocks' own code-made heads (the fight desk's report, hand-back
+        or failure) bring theirs. Never a word of the exchanges a squeeze block quotes: players' lines are among them."""
+        found = {e for e in PG.PREFIX_EVENTS if pre and PG.TRIGGERS[e].search(pre)}
+        if self.desk is None and self._fight_on():
+            found.add("fight_back")
+        if found:
+            with self.lock:
+                self.page_events |= found
+
     def _pages_block(self, texts, c, said_text="", extra=None):
         """The guide's look-ups this prompt brings (pages.py, #89, #108): a session's first prompt brings the
         session-start part, and a code-made line in the digest, the alerts or the blocks code puts on top its own part,
@@ -2452,6 +2464,10 @@ class DM:
         fail_text = DL.fail_block([DL.fail_line(i) for i in fails]) if fails else ""
         notes = self._scribe_notes() if desk is None and not self.state.get("session_id") and self.scribed() else ""
         on = self._roll_tell_dm() if desk is None else ""
+        pre = "" if desk else self._take_prefix()   # after a squeeze or a refresh that did not happen (refresh.py), the
+        # fight desk's report (taken here so its head brings its look-up, #108 B2)
+        if desk is None:
+            self._fight_events(pre)
         # a code-made "roll" prompt is read too (the Combat started note, a line sent at once: Fear and Terror, #91)
         looks_up = self._pages_block([digest] + list(alerts) + ([text] if kind == "roll" else []) + [fail_text, notes, on],
                                      c, said_text=text if kind in ("player", "raw", "roll") else "",
@@ -2517,7 +2533,6 @@ class DM:
                 self.do_told_off = False
         if on:
             prompt = on + "\n\n" + prompt              # this conversation learns the roll desk is on (roll_desk.py)
-        pre = "" if desk else self._take_prefix()   # after a squeeze or a refresh that did not happen (refresh.py)
         if pre:
             prompt = pre + "\n\n" + prompt
         if desk is None and self.mode == "tutorial" and kind != "fix":
@@ -3157,11 +3172,11 @@ class DM:
                                                     "timeout": f"it took longer than {FD.TURN_SECONDS} s",
                                                     "died": "its process stopped",
                                                     "empty": "it gave no answer"}.get(res, res))
-            self._dm_turn(kind, self._with_prefix(body), whisper_pc, c)    # the DM answers the same message
+            self._dm_turn(kind, self._with_prefix(body, c), whisper_pc, c)    # the DM answers the same message
             return True
         if desk.back:
             self._desk_close(desk, how="handback", cut=cut, report=self._desk_report(desk, "handback", desk.back))
-            self._dm_turn(kind, self._with_prefix(body), whisper_pc, c)
+            self._dm_turn(kind, self._with_prefix(body, c), whisper_pc, c)
             return True
         if desk.ended:
             self._desk_close(desk, how="ended", report=self._desk_report(desk, "ended"))
@@ -3176,9 +3191,14 @@ class DM:
             log(f"fight desk ({self.mode}): {RF.k(ctx)}, the GM logins were told")
         return True
 
-    def _with_prefix(self, prompt):
-        """A prompt composed for the desk, given to the DM: its waiting blocks go under the clock line."""
+    def _with_prefix(self, prompt, c):
+        """A prompt composed for the desk, given to the DM: its waiting blocks go under the clock line, and the look-ups
+        their heads bring after them (the desk's hand-back or failure: a fight's running lines, guide room #108 B2)."""
         pre = self._take_prefix()
+        if pre:
+            self._fight_events(pre)
+        looks_up = self._pages_block([], c) if pre else ""
+        pre = "\n\n".join(x for x in (pre, looks_up) if x)
         if not pre:
             return prompt
         clock, _, rest = prompt.partition("\n")

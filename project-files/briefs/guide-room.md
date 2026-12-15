@@ -244,3 +244,44 @@ the guide's size before and after, the new cap, and the start's size before and 
 - Desk configs taking a part whole (`part:`), rather than the desks reading the old guide.
 - Build 2's four fight parts brought together on "Combat started" (about 7 KB once), rather than one by one.
 - The cap's 8 KB rounded up to the next 1,000.
+
+## Build 2 as built (2026-12-15, thread "Build guide room Build 2", Opus 5.5 medium)
+
+**Size:** guide 135,272 -> 127,622 bytes (-7,650); cap 144,000 -> 136,000 (127,622 + 8,192, rounded up). The
+conversation's start: measured in the PC step (`fight-situations.mjs` A/B against 4380bd3, and a real start in the
+practice night from `usage.jsonl`, `fight-night.mjs` check 7).
+
+**Moved word for word** (stubs and pointers listed in `dm-kit/build-test/guide-room/reworded-b2.json`):
+
+| Part | What | Brought by |
+|---|---|---|
+| `guide/fights/tracker.md` 1.4 KB | Combat's running lines: next, add, defeated, remove, turn, end, a foe who flees, keep the order | `fight_start`, `fight_back` |
+| `guide/fights/attacks.md` 2.3 KB | code does the sums, a Critical Wound's own test (#53), the whole `> Attack:` bullet, the map shows each blow | `fight_start`, `fight_back` |
+| `guide/fights/engaged-advantage.md` 0.6 KB | Engaged and Advantage, whole bullets (stub left in Rules) | `fight_start`, `fight_back` |
+| `guide/fights/npc-turns.md` 1.2 KB | the book's limits on moves, turn sheets, a PC's own moves, routines stopped | `fight_start`, `fight_back` |
+| `guide/fights/round-end.md` 1.4 KB | "The round's end" whole, but its XP bullet (not about rounds: it stayed in Rules) | `fight_start`, `fight_back`, `round_counter`, `round_end` |
+| `guide/fights/round-counter.md` 2.3 KB | "Rounds outside a fight" whole | `round_counter` |
+| `guide/fights/desk.md` 0.7 KB | the fight brief's sentences on what the desk does and its report | `desk_report` |
+
+**Triggers (pages.py):** `fight_start` combat.js's "Combat started" (or "already running; N joined") note;
+`fight_back` fight_desk's hand-back and failure heads, and the bridge's own word on any prompt while the table's fight
+runs and is the DM's (`_fight_events`: after a squeeze, a fresh conversation, a bridge restart, a fight begun by hand
+in Foundry; still once a conversation); `round_counter` the counter's open and stopped-short lines, a round's end on
+the counter, the DM's own `> Do: round start` fact; `round_end` any round-end line; `desk_report` the desk's report
+and failure heads. The blocks waiting for the top of a prompt are read only for `fight_back` and `desk_report`
+(`PREFIX_EVENTS`), never for the exchanges a squeeze block quotes. The fight desk takes the four fight parts and
+round-end whole (`part:` in fight-config.json): 0 sentences lost (`nothing_lost.py --b2`), roll desk and practice
+judge unchanged.
+
+**Choices the build made, his to overrule:** five parts on "Combat started", not four (Engaged and Advantage came
+whole, 0.6 KB, so the stub stays one line); round-end also comes with the counter and any round-end line; the XP
+bullet stayed in the guide; the Critical Wound test bullet went with the attack how-to; `fight_back` on any prompt
+while the DM's fight is on (the spec named only the hand-back); the desk's part with its report. The practice-night
+proof holds sandbox fights with the DM for its length (POST /fight, the PC test's own switch, lifted at the end), since
+the desk tells sandbox fights.
+
+**PC proof:** `node dm-kit/build-test/guide-room/fight-situations.mjs` (check 1 files, five DM turns a-e, start A/B;
+`--no-turn`, `--only a-e|start`), then `node dm-kit/build-test/guide-room/fight-night.mjs` (one melee practice night:
+a whole fight, all five parts brought, no wrong tracker line, no Condition given twice, no NPC past its Run in a turn
+(the hidden login's own move record), no PC's turn taken, every other break; `--seed N`, `--desk`, `--records
+<night>`); it writes `report-night.md` with the fight's transcript for the short read.

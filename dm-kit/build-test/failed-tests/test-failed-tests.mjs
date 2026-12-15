@@ -19,6 +19,7 @@ import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { dmTurn } from "../gm-screen/dm-turn.mjs";
+import { guideWithParts } from "../guide-room/with-parts.mjs";
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 const KIT = path.resolve(HERE, "..", "..");
@@ -32,7 +33,7 @@ const check = (what, ok, info = "") => (ok ? pass(what) : fail(what, info));
 // ---------- 1. the files ----------
 // The clerk's folder sits beside the kit: "rules-clerk" in the repo, "Malus Rules" on the PC (node follows the link).
 const CLERK = read(KIT, "..", "rules-clerk", "table-rules.md") || read(KIT, "..", "Malus Rules", "table-rules.md");
-const guide = read(KIT, "CLAUDE.md");
+const guide = guideWithParts(KIT);   // the moved lines where they were (guide room #108, Builds 1 and 2)
 check("DM instructions: a failure hands out no Condition", /\*\*A failure hands out no Condition and no Wounds by itself/.test(guide),
   "no \"A failure hands out no Condition\" rule in CLAUDE.md");
 // the rule became "code does the sums" (fights by code, 2026-11-21): the system's own results, applied once, nothing added

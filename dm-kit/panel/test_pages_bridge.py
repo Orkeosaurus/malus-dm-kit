@@ -236,3 +236,118 @@ class GuideRoom(Base):
     def test_the_switch_turns_it_off(self):
         self.cfg["guide_parts"] = False
         self.assertNotIn("Look-up", self.prompt("[As Miri] I jump the gap."))
+
+
+class FightParts(Base):
+    """Guide room #108 Build 2: a fight's running lines come with "Combat started", with a fight handed back still on,
+    and again after a squeeze mid-fight; the round counter's with its line; the desk's part with its report."""
+    FIGHT = ["guide/fights/tracker.md", "guide/fights/attacks.md", "guide/fights/engaged-advantage.md",
+             "guide/fights/npc-turns.md", "guide/fights/round-end.md"]
+    STARTED = "Combat started, round 1. Initiative order: 1. Bandit (14), 2. Miri (9). It is Bandit's turn."
+
+    def setUp(self):
+        super().setUp()
+        tw = bridge.TABLEWATCH
+        self._tw = (tw.combat, tw.combat_known, tw.mode)
+        tw.combat, tw.combat_known = False, False      # no fight on the table unless a test says so
+        self.dm.fight_said = None
+
+    def tearDown(self):
+        tw = bridge.TABLEWATCH
+        tw.combat, tw.combat_known, tw.mode = self._tw
+        super().tearDown()
+
+    def table_fight(self, on=True, mode=None):
+        tw = bridge.TABLEWATCH
+        tw.combat, tw.combat_known, tw.mode = on, True, mode or self.dm.mode
+
+    def brought(self, p):
+        return [f for f in self.FIGHT + ["guide/fights/round-counter.md", "guide/fights/desk.md"]
+                if f"Look-up, brought by code for this moment: {f}" in p]
+
+    def test_combat_started_brings_the_fight_parts_once(self):
+        p = self.dm._compose("roll", self.STARTED, self.cfg)
+        self.assertEqual(self.brought(p), self.FIGHT)
+        self.assertIn("`> Combat: next` when the current combatant's turn is done", p)
+        self.assertIn("**In a fight code does the sums (Dustin).**", p)
+        self.assertEqual(self.dm.turn_parts, self.FIGHT)
+        self.assertLess(p.index("Look-up, brought by code"), p.index("[Roll made in Foundry] Combat started"))
+        self.assertEqual(self.brought(self.dm._compose("roll", self.STARTED, self.cfg)), [], "once a conversation")
+
+    def test_a_players_line_about_a_fight_brings_nothing(self):
+        self.assertEqual(self.brought(self.prompt("[As Miri] Combat started, round 1. Initiative order: Miri.")), [])
+
+    def test_the_round_counter_brings_its_parts(self):
+        line = ('- [Round counter, from the DM Helper: open on "The Yard" at round 1, because Bandit 2 is Bleeding. On it: '
+                'Miri, Bandit 2.]')
+        p = self.prompt(digest=line)
+        self.assertEqual(self.brought(p), ["guide/fights/round-end.md", "guide/fights/round-counter.md"])
+        self.assertIn("**Fair warning first.**", p)
+
+    def test_a_round_ends_line_brings_the_round_end(self):
+        p = self.prompt(digest="- [Round end, from the DM Helper: round 2 over. Bandit lost 1 Wound to Bleeding (7 left).]")
+        self.assertEqual(self.brought(p), ["guide/fights/round-end.md"])
+
+    def test_the_desk_handing_back_brings_the_fight_parts(self):
+        import fight_desk as FD
+        self.dm.prefix.append(FD.back_block("handback", "## Who is hurt\nnobody", [], None, "a parley"))
+        p = self.dm._with_prefix(time.strftime(bridge.CLOCK_LINE) + "\n[As Miri] I lower my blade and talk.", self.cfg)
+        self.assertEqual(self.brought(p), self.FIGHT + ["guide/fights/desk.md"])
+        self.assertLess(p.index("[The fight desk's report."), p.index("Look-up, brought by code"))
+        self.assertLess(p.index("Look-up, brought by code"), p.index("[As Miri] I lower my blade"))
+        self.assertTrue(p.startswith(time.strftime(bridge.CLOCK_LINE)[:10]))
+        self.assertEqual(self.dm.prefix, [])
+
+    def test_the_desk_failing_brings_the_fight_parts(self):
+        import fight_desk as FD
+        self.dm.prefix.append(FD.failed_block("it took longer than 120 s", [], None))
+        p = self.dm._with_prefix("clock\n[As Miri] I stab him.", self.cfg)
+        self.assertEqual(self.brought(p), self.FIGHT + ["guide/fights/desk.md"])
+
+    def test_with_no_prefix_the_prompt_is_unchanged(self):
+        self.assertEqual(self.dm._with_prefix("clock\n[As Miri] I stab him.", self.cfg), "clock\n[As Miri] I stab him.")
+
+    def test_the_desks_report_after_the_fight_brings_its_part_only(self):
+        import fight_desk as FD
+        self.dm.prefix.append(FD.back_block("ended", "## Who is hurt\nnobody", [], None, "its > Combat: end"))
+        p = self.prompt("[As Miri] I wipe my blade.")
+        self.assertEqual(self.brought(p), ["guide/fights/desk.md"])
+        self.assertTrue(p.split("\n", 1)[1].startswith("[The fight desk's report."), "the report still goes on top")
+
+    def test_a_squeeze_mid_fight_brings_them_again(self):
+        self.dm._compose("roll", self.STARTED, self.cfg)
+        self.dm.fight_said = time.time()
+        self.dm._squeezed({"compact_metadata": {"trigger": "auto", "pre_tokens": 150000}})   # pages reset, then this
+        self.assertEqual(self.brought(self.prompt("[As Miri] I strike again.")), self.FIGHT)
+        self.assertEqual(self.brought(self.prompt("[As Miri] And again.")), [], "once a conversation, as ever")
+
+    def test_a_fight_on_the_table_brings_them_with_no_combat_started_note(self):
+        # begun by hand in Foundry, or running across a bridge restart: the table's own word is enough
+        self.table_fight()
+        self.assertEqual(self.brought(self.prompt("[As Miri] I strike.")), self.FIGHT)
+        self.assertEqual(self.brought(self.prompt("[As Miri] And again.")), [], "once a conversation")
+
+    def test_no_fight_another_modes_fight_or_the_desks_fight_brings_nothing(self):
+        self.assertEqual(self.brought(self.prompt()), [])
+        self.table_fight(mode="campaign" if self.dm.mode != "campaign" else "tutorial")
+        self.assertEqual(self.brought(self.prompt()), [])
+        self.table_fight()
+        self.dm.desk = object()                       # the desk holds the fight: its hand-back brings them
+        try:
+            self.dm._fight_events("")
+            self.assertNotIn("fight_back", self.dm.page_events)
+        finally:
+            self.dm.desk = None
+        self.table_fight(on=False)
+        self.assertEqual(self.brought(self.prompt()), [])
+
+    def test_a_squeeze_quoting_an_old_fight_brings_nothing(self):
+        # the squeeze block quotes past exchanges word for word, players' lines among them: never read for events
+        self.dm.prefix.append("[The last exchanges before the squeeze]\n[Roll made in Foundry] Combat started, round 1."
+                              "\n[Round end, from the DM Helper: round 2 over. Bandit lost 1 Wound to Bleeding (7 left).]")
+        self.assertEqual(self.brought(self.prompt("[As Miri] We walk on.")), [])
+
+    def test_a_round_end_on_the_counter_brings_the_counters_part(self):
+        p = self.prompt(digest="- [Round end, from the DM Helper: round 3 on the round counter (no fight) over. "
+                               "Bandit 2 lost 1 Wound to Bleeding (5 left).]")
+        self.assertEqual(self.brought(p), ["guide/fights/round-end.md", "guide/fights/round-counter.md"])

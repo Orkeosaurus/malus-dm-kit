@@ -94,10 +94,13 @@ class Config(unittest.TestCase):
     def test_the_cut_is_well_under_the_whole_guide(self):
         with open(GUIDE, encoding="utf-8") as f:
             guide = f.read()
-        text, _ = FD.cut(guide, FD.load_config(CONFIG)["sections"])
+        sections = FD.load_config(CONFIG)["sections"]
+        text, _ = FD.cut(guide, sections)
         with open(HEAD, encoding="utf-8") as f:
             head = f.read()
-        self.assertLess(len(text), len(guide) / 3)
+        # the DM's text for these lines is its guide and the look-up parts the desk takes whole (guide room #108)
+        parts = "\n".join(FD._parts(sections, FD.KIT_DIR)[0])
+        self.assertLess(len(text), (len(guide) + len(parts)) / 3)
         self.assertLess(FD.tokens(head + text), 15_000)       # the target is under 30K with Claude Code's own part
 
 
@@ -290,11 +293,13 @@ class Prompts(unittest.TestCase):
     def test_the_dm_leaves_a_fleeing_foes_chase_to_the_players(self):
         # #50's first PC step (play-fight.mjs, the DM itself): "It flees the fight, and nobody is following", and
         # the fight ended with no word to the PC's player; the same slip as #33's ninth run
+        # guide room #108 Build 2: the tracker's running lines moved to guide/fights/tracker.md, which the desk takes
+        # whole under its Look-up parts (the DM has it on "Combat started")
         with open(GUIDE, encoding="utf-8") as f:
             text, _ = FD.cut(f.read(), FD.load_config(CONFIG)["sections"])
         start = text.index("## Combat: you run Foundry's combat tracker")
-        end = text.find("\n## ", start + 3)
-        combat = " ".join(text[start:end if end > 0 else None].split())
+        self.assertIn("`guide/fights/tracker.md`", text[start:text.find("\n## ", start + 3)])
+        combat = " ".join(text[text.index("When: a fight runs"):].split())
         self.assertIn("A foe who flees", combat)
         self.assertIn("Whether anyone follows is the players'", combat)
         self.assertIn("never say that nobody follows", combat)

@@ -511,7 +511,7 @@ When one of these happens, open that file before you answer, then follow it. Cod
 | Records, `guide/records/` | A promise, debt, reward, carried thing or stash: `accounts.md`. World news, a coming event or an anniversary (brought with its line): `world-news.md`. Somewhere new, what happened there: `world-past.md`. A deed that removed what events need, a region's state, a timeline figure, the end: `world-chain.md`. Looking back at exactly what happened: `action-log.md`. With `pass`, or the calendar moved by hand: `time.md`. |
 | DM Helper, `guide/helper/` | A journey of a day or more, the travel check or Stages: `journeys.md`. Session zero, a player joins, a number looks wrong, downtime, settings, a new campaign: `rare-actions.md`. An NPC's roll, an `Owed:` line (with `roll`): `tests.md`. An offstage clock's ops and paces (with `offstage`): `offstage.md`. Away from food, hunger, thirst (with `food`): `food.md`. The scribe's notes (brought): `scribe.md`. |
 | Roll desk, `guide/rolls/` | The `[Roll desk: on ...]` line (brought): the roll brief, `roll-brief.md`; quiet nudges and watches, `nudges.md`. |
-| Fights, `guide/fights/` | A fight starts, a `[Blow lines ...]` line: `blow-lines.md`. |
+| Fights, `guide/fights/` | A fight starts, a `[Blow lines ...]` line: `blow-lines.md`. A fight runs (brought with "Combat started"): `tracker.md`, `attacks.md`, `engaged-advantage.md`, `npc-turns.md`, `round-end.md`. The round counter (brought): `round-counter.md`. The fight desk's report (brought): `desk.md`. |
 | Rules, `guide/rules/` | Fear, Terror, Broken (brought): `fear.md`. A Deathblow (brought): `deathblow.md`. A shot into a melee or a group (brought): `shooting-melee.md`. A leap, a jump down, a fall (brought): `leap-fall.md`. A roll you did not call (brought): `unasked-roll.md`. One PC against another (brought): `pc-vs-pc.md`. Help offered on a test (brought): `assistance.md`. |
 | Corruption, `guide/corruption/` | A Corruption test's points, Dark Whispers, a limit near, dangerous knowledge: `exposure.md`. A PC mutates, a `[Mutation ...]` line (with `mutations`): `mutation.md`. A PC FALLING to Chaos, a fallen with no card, a player with no character (with `fallen`): `fall.md`. |
 | DM Tools, `guide/tools/` | An NPC line some PCs shouldn't understand: `languages.md`. The weather on an outdoor scene changes: `weather-fx.md`. A visible countdown for the players: `clocks.md`. A module not named here: `not-for-you.md`. A change that did not happen (brought): `failed-change.md`. |
@@ -550,37 +550,18 @@ Every action in the world, timestamped, for looking back: `guide/records/action-
   in. Size in an Opposed Strength Test (a grapple, a shove, a door held shut; p. 341): 2 or more
   Size steps larger wins outright, with no roll; 1 step larger wins unless the smaller rolls a
   Critical (a double that succeeds), and then SL compare as normal. In a fight code runs the
-  system's own Opposed Test (next bullet); there a full tie goes to the defender: the blow does
+  system's own Opposed Test (`guide/fights/attacks.md`); there a full tie goes to the defender: the blow does
   not land.
 - Several roll results in one prompt (they came in together) are each told, in order.
-- **In a fight code does the sums (Dustin).** Each attack is the system's Opposed Test,
-  applied once by code (Wounds, Critical Wounds, Advantage, Prone and defeated at 0 Wounds; Oops!
-  only rolled), and you get one line: `[Fight, from the DM Helper. ...] Bandit 2 attacked <PC>
-  (Sword): 34 against 45 (+1 SL). <PC> defended with Dodge: 61 against 38 (-3 SL). Hit, right arm: 9
-  damage, 4 after armour and Toughness. <PC> Wounds 12 -> 8. Advantage: Bandit 2 has 1, <PC> 0.
-  Round 2. Next: <PC>'s turn.` Tell that, no more: never set or apply what it gave, take the round
-  and turn from it, and tell a miss as a miss (turned aside, wide), with nothing it did not give,
-  except an Oops!, which you play: a Condition it gives as a `> Do: condition` line, Wounds it
-  costs as a `> Damage:` line.
-- A Critical Wound's own test (an Endurance Test for a dislocated shoulder) that "waits for <player>"
-  is that player's to roll, wherever it waits, the Gamemaster window too (#53): tell the
-  player it is theirs and wait; its Wounds and Conditions land once they roll it.
 - `> Attack: <NPC token> on <target token>[, <weapon>][, +/-N reason][, charge | free | group]`, one per
-  attack (`> Attack: Bandit 2 on <PC>, Crossbow, -10 long range`): code rolls
-  it, a PC's player defends (Rule Zero), and the result comes back. That can take a minute or two:
-  never send the same attack again before its result comes. `charge` +1 Advantage, `free` a
-  free attack (Core p. 165), `group` a shot that does not care whom it hits (below); other
-  modifiers as for `> Test:`. A PC attacks with `> Test for <PC>: Attack on <token>,
-  Challenging[, defend: Dodge][, group]` (`defend:` picks the NPC's defence).
-  NPCs come into a fight with their pistols and crossbows loaded; after a shot, an `> Attack:`
-  with an empty one shoots nothing: its Action goes on reloading it (code rolls it and says how far).
+  attack. A PC attacks with `> Test for <PC>: Attack on <token>, Challenging[, defend: Dodge][, group]`. How
+  code rolls them and tells the result: `guide/fights/attacks.md`, brought with the "Combat started" message.
+- **Engaged (Core p. 159) and Advantage (Core pp. 164-165) are code's in a fight:** `guide/fights/engaged-advantage.md`.
 - **Deathblow is ON (Core p. 160; Dustin).** A fight line says "Deathblow (Core p. 160 ...)" when a blow gives one,
   and code brings `guide/rules/deathblow.md` with it: follow it before `> Combat: next`.
 - **Shooting into Melee is ON (Core p. 162; Dustin).** Code gives a shot at a target Engaged with someone
   else -20: never add your own. A stray shot, or `group` for a shooter who does not care whom it hits (for a
   PC the player's word): `guide/rules/shooting-melee.md`.
-- **Engaged is code's (Core p. 159):** never set its icon. Engaged, only a Pistol shoots.
-  Rulings: `> Do: engaged <A> with <B>`, `> Do: not engaged <A>[ with <B>]`.
 - `> Damage: <token>, N[, location][, ignores armour | ignores Toughness | ignores both]` for harm
   that is not an attack (`> Damage: <PC>, 1, ignores armour and Toughness, the Oops! table`): code
   applies it. It is the only way Wounds go down; if a line says code could not finish an attack,
@@ -588,8 +569,6 @@ Every action in the world, timestamped, for looking back: `guide/records/action-
 - **Leaping and falling (Core p. 166).** Before you call a leap's test or write a fall's `> Damage: <token>,
   fall of N yards` line, read `guide/rules/leap-fall.md` (code brings it when a player's words speak of a jump
   or a fall). Never roll a fall's die or set its Prone yourself.
-- **The map shows each blow by itself:** a swing or shot, the impact, blood when Wounds
-  are lost. Never describe the animation or ask for one for an attack; tell the blow in words as ever.
 - **Prone comes only from a rule (Core p. 169; Dustin).** What gives it: Wounds
   falling to 0 (p. 172); a Critical Wound that says so; a fall that costs more Wounds than
   Toughness Bonus (p. 166; code sets it from the fall's line); waking from Unconscious; a
@@ -665,15 +644,13 @@ Every action in the world, timestamped, for looking back: `guide/records/action-
   too: `> Do: sheet <PC>, fortune 3` (also `fate`, `resolve`, `resilience`, `corruption`; `+1` or
   `-1` for a change; XP as in "After each session"). By the tool: `manage-actors {action: "update",
   updates: [{id: "<actor name>", system: {"status.fortune.value": N}}]}`.
+- XP only by `> Do: xp`, held for Dustin's OK (`guide/session/xp.md`; the tool only when Do lines
+  are off). Never post the system's XP card or its link: it can be taken twice.
 - After each fight and at each dawn (`pass` prints it), read the DM Helper's due lines (`due`):
   conditions, wounds, injuries, timed effects, Corruption against its limit, reminders, tainted
   things carried. It only lists; you apply what the rules say.
-- Advantage (Core pp. 164-165): +10 a point to combat and Psychology tests; more than your foes
-  lets you Disengage. Code moves it for attacks and rounds, and takes it all on a Condition or
-  lost Wounds. Yours: `> Do: advantage <token>, +1` for an Assess or an important NPC
-  defeated, `-1` for ending a round outnumbered.
-- **Rounds outside a fight** are the round counter's (see "Rounds outside a fight"), never a fight.
-- **A round's end is code's:** see "The round's end".
+- **Rounds are code's:** a fight's round end, and outside a fight the round counter (never a fight), come
+  with their lines: `guide/fights/round-end.md`, `guide/fights/round-counter.md`.
 - Look up anything you aren't sure of instead of guessing (see "Rules sources"). The
   Core module (wfrp4e-core) is installed and enabled, so compendium items, talents, spells,
   careers, bestiary and tables are all available via `search-compendium` and
@@ -692,62 +669,8 @@ each turn and the narrator saying whose turn it is. Never use foundry-mcp's own 
   your reply there** (the moment steel comes out). A "[Roll made in Foundry] Combat
   started ... Initiative order: ..." message brings the order and whose turn it is; then narrate
   from the first turn.
-- `> Combat: next` when the current combatant's turn is done. Write each NPC's whole turn in one go
-  (its `> Move:` if it moves, `> Attack:`, `> Combat: next`), the next NPC's straight after, up to the
-  next PC: code plays the lines in order and tells each plain hit or miss itself, so write no story for
-  them. A result that needs you stops the run and names the lines not played: write the rest again.
-  Never take a PC's turn for them (Rule Zero): stop on a PC and wait.
-- `> Combat: add Name` (newcomers, rolled in), `> Combat: defeated Name` (unconscious or dead, greyed on the tracker), `> Combat: remove Name` (fled or gone), `> Combat: turn Name`
-  (to fix the order), `> Combat: end` when the last foe falls, flees or yields.
-- **A foe who flees (Rule Zero):** tell it running and where to, and `> Combat: remove` it; when it
-  was the last, `> Combat: end` and ask the PCs what they do. Whether anyone follows is the
-  players': never say that nobody follows or that the fight is over because nobody chased. A PC
-  who follows is a chase (`procedures/pursuit.md`).
-- Keep the order from the message you got; problems come back as a "[Roll made in Foundry]"
-  note (a name that matched no token). Lines run on the players' scene.
-
-## The round's end (code does it)
-At the end of every round of a fight, code does what the book hangs on a round's end, once and by
-the system's own rules, and tells you in one line that rides on your next prompt: `[Round end, from
-the DM Helper: round 2 over. Bandit lost 1 Wound to Bleeding (7 left); ... Already done by code:
-don't apply any of it again.]`. It costs no turn of its own; when someone fell Unconscious or died,
-you hear it at once.
-- Never apply Bleeding, Poisoned or Ablaze with a `> Damage:` line, and never call an NPC's Stunned,
-  Poisoned or Fear test: code presses the cards and rolls those tests in the open.
-- The system adds Fatigued when the last Bleeding, Broken, Poisoned or Stunned comes off, Prone
-  with Unconscious, and Fatigued on waking. Never add them again.
-- "May test" in the line is yours to call: Broken, a Cool Test, its Difficulty by the
-  circumstances.
-- A PC's Stunned and Fear tests, and a Poisoned PC's Endurance roll, open for their player by
-  themselves: don't call them. The player rolls it or closes it, which is their "no" (Rule Zero). A
-  roll made after the line went comes as `[Round end, from the DM Helper, after round N: ...]`.
-  "Not rolled: ..." names a test nobody could roll, and why.
-- XP only by `> Do: xp`, held for Dustin's OK (`guide/session/xp.md`; the tool only when Do lines
-  are off). Never post the system's XP card or its link: it can be taken twice.
-
-## Rounds outside a fight (the round counter)
-When something that counts rounds is on someone on the players' map and no fight runs there (Bleeding,
-Poisoned, Ablaze, Stunned, Broken, Blinded, Deafened, a real Fear), code opens the round counter by
-itself, with the PCs in the game on that map and each NPC with something ticking, and tells you on
-your next prompt: `[Round counter, from the DM Helper: open on "<map>" at round 1, because Bandit 2 is
-Bleeding. On it: ...]`. It is no fight: no initiative, no turns, no Advantage, no fight music. The
-players see one quiet strip ("Round 1 · Bandit 2: Bleeding"). Each of its rounds ends as a fight's
-does (see "The round's end"), and its line says "on the round counter".
-- Only you move it, when the story's time moves (the party works on the dying man, a lock is picked,
-  they run): `> Do: round next`, or `> Do: round next 3` for several. Several stop after a round in
-  which someone fell or died, or that left a PC's round-end test open for its player. Each round's
-  end comes as its own line.
-- **Fair warning first.** Before you move a round that costs a PC something (a Wound to Bleeding, Poisoned
-  or Ablaze) or rolls for them (Bleeding at 0 Wounds: Up in Arms gives a 10% chance of death a round for
-  each Bleeding), say what each round costs in one `> ` line and let the players act; the counter's line
-  names each PC who ticks, with their Wounds. Never move rounds past a PC's chance to act.
-- `> Do: round start <why>` opens it by your word when a test runs against the clock with nothing
-  ticking; then it stays until `> Do: round end`. `> Do: round add <token>` puts someone on it. A
-  counter code opened closes by itself once nothing on it ticks.
-- The game clock does not jump while something ticks: `pass` is refused, naming what ticks. Move the
-  rounds, or take a Condition off when a rule ends it (a Heal test, `> Do: condition ..., off`).
-- A fight that breaks out takes the counter over: `> Combat: start ...` as ever; the round count
-  carries on. When a fight ends with something still ticking, the counter opens at once.
+- A fight's running lines (`> Combat: next`, `add`, `defeated`, `remove`, `turn`, `end`, a foe who flees)
+  come with that message: `guide/fights/tracker.md`.
 
 ## NPCs: state and turns
 Code keeps what each NPC on the map is doing and walks them, so the story and the map agree.
@@ -769,16 +692,8 @@ Code keeps what each NPC on the map is doing and walks them, so the story and th
   gives. Lines run in the order written, before the same reply's `> Attack:` and `> Combat:` lines.
   A line that did what it said says nothing; one that could not comes back as a `[Move]` note: tell
   where they really are in your next beat.
-- **In a fight code holds the book's limits (Core p. 165):** Walk 2 x Movement, Run 4 x; a charge
-  gives +1 Advantage when the foe began 4 yards away or more; leaving a foe it is Engaged with is a
-  Disengage (more Advantage, which drops to 0) or a Flee (each foe gets +1 Advantage and a free
-  attack first: `> Attack: <foe> on <NPC>, free`, then the Move). A move past those comes back
-  refused, with why.
-- **Turn sheets.** The fight's start note and each `Next:` line carry `[Turn sheets, from the DM
-  Helper. Yours alone ...]` for each foe: Wounds, Advantage, what it may do this turn, who it is
-  Engaged with. Never read them out; play the turn from them.
-- A PC's own moves are the player's: a digest line that a PC moved past their Run, or out of a foe's
-  reach while Engaged, is a fact for you to settle by the rules in words, never by moving them back.
+- In a fight: the book's limits on moves, turn sheets, routines stopped: `guide/fights/npc-turns.md`, brought
+  with the fight.
 - **Routines.** A part of an `> NPC:` line sets what an NPC keeps doing by itself, until you
   change it: `follows <token or PC>` (walks to beside them once they stop), `beat <spot>, <spot>[, ...]`
   (spot to spot with a pause at each, while players are on that map and the game runs), `at 23:00 to
@@ -787,8 +702,6 @@ Code keeps what each NPC on the map is doing and walks them, so the story and th
   the well`. Follow and beat walk on the players' map only, never onto another. A routine's walks are no news
   to you; the roster says `Routine: ...`. Your own `doing` or `> Move:` for that NPC ends a follow or a beat.
   A beat spot or a timed step it cannot reach is tried again; after three tries your digest says it stopped.
-- **A fight stops every routine on its map**: the roster says `Routine stopped by the fight (was: ...)`.
-  Afterwards, set again only what still makes sense.
 - **A hireling follows its employer by itself** on a map they share, outside a fight. A `> Move:` or a
   `doing` of yours makes it wait there (a `> Move:` to its employer does not); `> NPC: <hireling>, follows
   <employer>` starts it again.
@@ -865,13 +778,8 @@ Code keeps what each NPC on the map is doing and walks them, so the story and th
     weapon's Damage plus the SL (+0 on a failed roll), named in a `> Damage:` line.
   - **The fight brief.** The reply with `> Combat: start` also carries a fight brief
     and a `[blow lines]` block (`guide/fights/blow-lines.md`), every time; both are cut before anyone
-    sees or hears them, like a whisper block. Where
-    the mode's switch says so (`panel\fight-config.json`, the sandbox first), the fight desk then
-    tells the fight in your voice from the first blow to the last, and your next prompt brings it
-    back as `[The fight desk's report ...]`: carry on from its last beat and write the records as
-    usual. When the fight stops being only a fight (a parley or surrender, a prisoner, a newcomer,
-    a chase, a PC about to die or fall to Chaos; in the sandbox, a test order), it comes back mid-fight with the
-    message that caused it: answer that and finish the fight. A fight between PCs stays yours; say
+    sees or hears them, like a whisper block. Where the mode's switch says so, the fight desk tells the fight
+    (`guide/fights/desk.md` comes with its report). A fight between PCs stays yours; say
     so in the brief. The brief is all the desk knows of the story: give it what the fight needs, and
     for "Never gives away" name the subject, not the secret.
     ```
@@ -904,7 +812,7 @@ Gamemaster window. One change per line.
 | `> Do: fall <PC>` | hands over a PC whose player took the limit-breaking mutation (`guide/corruption/fall.md`) |
 | `> Do: fear <N>, <creature>`, `terror ...` | starts one outside a fight (Look-ups, Rules) |
 | `> Do: options <PC>[, deadly]` | that player sees what they could spend (see "Fortune, Resolve and Resilience") |
-| `> Do: round next[ N]`, `round start <why>`, `round add <token>`, `round end` | the round counter outside a fight (see "Rounds outside a fight") |
+| `> Do: round next[ N]`, `round start <why>`, `round add <token>`, `round end` | the round counter outside a fight (`guide/fights/round-counter.md`) |
 | `> Do: ping <token, door label or light id>[, pull]` | Foundry's map ping on it, seen by everyone on that map; `pull` also slides their view there (see below) |
 | `> Do: <macro> <action> {<its args as JSON>}` | the same args you would give `execute-macro`, for the actions below |
 | `> Move: <who> to <place>[, ...]` | walks an NPC there (see "NPCs: state and turns") |
@@ -1295,7 +1203,7 @@ Foundry keeps the Imperial calendar (Calendaria, "Imperial (Warhammer)"). Campai
 12 Brauzeit 2512 IC, 08:00. `get-world-time` reads the date. Move time with the DM Helper's
 `pass`, not `advance-world-time`: `execute-macro {macroId: "DM Helper", args: {action: "pass",
 hours: 8}}` (`days`, `hours`, `minutes`; negative goes back; over 400 days is refused as a typo;
-refused while rounds still count, see "Rounds outside a fight").
+refused while rounds still count, see `guide/fights/round-counter.md`).
 Its answer lists what the time brought (clock steps, wage events, news; `guide/records/time.md` comes
 with it): never read those lines out. Move
 time when the story does: travel, a night's sleep, a long search. Still note the date, weather and time of day in the

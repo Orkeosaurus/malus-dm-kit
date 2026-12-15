@@ -1,6 +1,6 @@
-// The DM's guide as it read before guide room #108 moved its rare rules into look-up parts: each stub that names a
-// moved part is put back as that part's own text (without its "When:" line and title). For the older builds' file
-// checks (leap-fall, pc-vs-pc, assistance, difficulty, ...), which read the rule where the guide used to have it.
+// The DM's guide as it read before guide room #108 moved its rare rules (Build 1) and a fight's running lines (Build 2)
+// into look-up parts: each stub that names a moved part is put back as that part's own text (without its "When:" line
+// and title). For the older builds' file checks (leap-fall, pc-vs-pc, assistance, difficulty, ...), which read the rule where the guide used to have it.
 //   import { guideWithParts } from "../guide-room/with-parts.mjs";  const guide = guideWithParts(KIT);
 import fs from "node:fs";
 import path from "node:path";
@@ -16,11 +16,20 @@ export const STUBS = [
   ["- **A change that did not happen**", "guide/tools/failed-change.md"],
   ["- **Darkness**", "guide/lights/darkness.md"],
   ["- Dark Whispers, the Corruption", "guide/corruption/exposure.md", "## Dark Whispers"],
+  // Build 2: a fight's running lines
+  ["- `> Attack: <NPC token> on <target token>", "guide/fights/attacks.md"],
+  ["- A fight's running lines (", "guide/fights/tracker.md"],
+  ["- In a fight: the book's limits on moves", "guide/fights/npc-turns.md"],
+  ["- **Engaged (Core p. 159) and Advantage", "guide/fights/engaged-advantage.md"],
 ];
 
 // whole sections that moved with no stub: put back at the end, under their own titles
 export const SECTIONS = [["## The roll brief", "guide/rolls/roll-brief.md"], ["", "guide/rolls/nudges.md"],
-  ["## DM Helper: the scribe", "guide/helper/scribe.md"]];
+  ["## DM Helper: the scribe", "guide/helper/scribe.md"],
+  // Build 2
+  ["## The round's end (code does it)", "guide/fights/round-end.md"],
+  ["## Rounds outside a fight (the round counter)", "guide/fights/round-counter.md"],
+  ["", "guide/fights/desk.md"]];
 
 const read = (p) => fs.readFileSync(p, "utf8").replace(/\r\n/g, "\n");
 const indent = (l) => l.length - l.trimStart().length;

@@ -18,9 +18,10 @@ import watch as W
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 KIT = os.path.dirname(HERE)
-# guide room #108 (Dustin 2026-12-14, decision 7): the guide's size after its Build 1 plus 8 KB, rounded up to the next
-# 1,000 (was 149,000). A build adds one line to the guide and puts its how-to in a part; it never trims other text.
-GUIDE_CAP = 144_000
+# guide room #108 (Dustin 2026-12-14, decision 7): the guide's size plus 8 KB, rounded up to the next 1,000. Build 1 set
+# 144,000 (was 149,000); Build 2 lowered it to its own size (127,622 bytes) plus 8 KB. A build adds one line to the guide
+# and puts its how-to in a part; it never trims other text.
+GUIDE_CAP = 136_000
 PART_CAP = 3_000             # the brief: a part is 3 KB at most
 HOW = ("The guide is full: add one line here and put the how-to in a part (dm-kit/guide/); if one line will not fit, "
        "move the next section on 'Next to move' in project-files/briefs/guide-room.md.")
@@ -98,11 +99,38 @@ class TheList(unittest.TestCase):
             self.assertTrue(os.path.exists(os.path.join(KIT, *m.group(1).rstrip("/").split("/"))), m.group(1))
 
     def test_each_event_has_a_part_and_brings_at_most_4_kb(self):
+        # guide room #108 Build 2 (the brief, "How they arrive"): a fight's start, or a fight handed back still on,
+        # brings the fight's running lines together, about 7 KB once a conversation
+        big = {"fight_start": 8192, "fight_back": 8192}
         for e in P.EVENTS:
             n = [p["file"] for p in self.parts if e in (p.get("event") or [])]
             self.assertTrue(n, f"{e}: no part")
             size = sum(len(read(*f.split("/")).encode("utf-8")) for f in n)
-            self.assertLessEqual(size, 4096, f"{e} brings {n}, {size} bytes")
+            self.assertLessEqual(size, big.get(e, 4096), f"{e} brings {n}, {size} bytes")
+
+    def test_a_fights_start_brings_its_running_lines(self):
+        """Build 2: what moved out of the guide for a running fight comes with "Combat started" and with a fight
+        handed back still on; the round's end with the round counter too."""
+        fight = ["guide/fights/tracker.md", "guide/fights/attacks.md", "guide/fights/engaged-advantage.md",
+                 "guide/fights/npc-turns.md", "guide/fights/round-end.md"]
+        for e in ("fight_start", "fight_back"):
+            self.assertEqual(sorted(p["file"] for p in self.parts if e in (p.get("event") or [])), sorted(fight), e)
+        self.assertEqual(sorted(p["file"] for p in self.parts if "round_counter" in (p.get("event") or [])),
+                         ["guide/fights/round-counter.md", "guide/fights/round-end.md"])
+        self.assertEqual([p["file"] for p in self.parts if "round_end" in (p.get("event") or [])], ["guide/fights/round-end.md"])
+        self.assertEqual([p["file"] for p in self.parts if "desk_report" in (p.get("event") or [])], ["guide/fights/desk.md"])
+
+    def test_the_guide_points_at_the_fight_parts(self):
+        """Build 2: the stubs stay where the moved text was; the start of a fight stays whole."""
+        for want in ("`> Combat: start Bandit, Mutant` when the fight breaks out", "your reply there** (the moment steel",
+                     "come with that message: `guide/fights/tracker.md`", "`guide/fights/npc-turns.md`",
+                     "`guide/fights/round-end.md`, `guide/fights/round-counter.md`", "`guide/fights/desk.md` comes with its report",
+                     "- `> Attack: <NPC token> on <target token>", "**Helpless:**", "**The fight brief.**",
+                     "Never post the system's XP card"):
+            self.assertIn(want, self.guide, want)
+        for gone in ("## The round's end", "## Rounds outside a fight", "**Turn sheets.**", "**A foe who flees",
+                     "**In a fight code does the sums", "**Engaged is code's", "**The map shows each blow by itself"):
+            self.assertNotIn(gone, self.guide, gone)
 
     def test_words_lists_are_short_and_plain(self):
         for p in self.parts:
@@ -171,7 +199,8 @@ class TheTriggers(unittest.TestCase):
                      "don't apply any of it again. Nobody typed this.]",
                      "- Do: fear 2, Troll: Fear 2, Troll: Miri tests Cool; Lambert not tested (no player of theirs in the game).",
                      "- Terror 3, the thing in the well: nobody to test."):
-            self.assertEqual(P.events_in([line]), ["fear"], line)
+            self.assertIn("fear", P.events_in([line]), line)
+            self.assertEqual([e for e in P.events_in([line]) if e != "fight_start"], ["fear"], line)
         self.assertEqual(P.events_in(["Miri has Fear 2, Troll: 1 of 2 SL"]), [])
 
     def test_fight_lines_as_fight_js_writes_them(self):
@@ -195,6 +224,63 @@ class TheTriggers(unittest.TestCase):
                      "Miri fell 12 feet (4 yards) (Core p. 166). Rolled 1d10 + 12: 3 + 12 = 15."):
             self.assertEqual(P.events_in([tag + line]), ["fall"], line)
         self.assertEqual(P.events_in([tag + "Bandit 2 attacked Miri (Sword): a miss. Round 2."]), [])
+
+    def test_combat_started_as_combat_js_writes_it(self):
+        """combat.js "> Combat: start": a fight's start, the round counter's encounter made a fight, joiners (#108 B2)."""
+        js = source("voice", "foundry-module", "malus-narrator", "combat.js")
+        for frag in ('const head = fresh ? "Combat started" : counter ? `Combat started on the round counter\'s encounter',
+                     ': `Combat was already running; ${made.length} joined`;',
+                     'return `${head}, round ${c.round}. Initiative order: ${order(c)}.'):
+            self.assertIn(frag, js, "combat.js changed: update pages.TRIGGERS")
+        for line in ("Combat started, round 1. Initiative order: 1. Bandit (14), 2. Miri (9). It is Bandit's turn.",
+                     "[Roll made in Foundry] Combat started, round 1. Initiative order: Miri, Bandit. It is Miri's turn.",
+                     "Combat started on the round counter's encounter (2 joined; its round count carries on), round 3. "
+                     "Initiative order: Miri, Bandit 2. It is Miri's turn.",
+                     "Combat was already running; 1 joined, round 2. Initiative order: Miri, Bandit. It is Miri's turn."):
+            self.assertEqual(P.events_in([line]), ["fight_start"], line)
+        for line in ("Combat could not start: no tokens on the scene matched.",
+                     "\"> Combat: next\" did nothing: no combat is running on Yard. Use \"> Combat: start ...\" first.",
+                     "Added to the combat: Bandit 3. Initiative order now: Miri, Bandit 3."):
+            self.assertEqual(P.events_in([line]), [], line)
+
+    def test_the_fight_desk_handing_back(self):
+        """fight_desk.back_block and failed_block: a fight still on brings its running lines; any report the desk part."""
+        import fight_desk as FD
+        back = FD.back_block("handback", "## Who is hurt\nnobody", [], None, "a parley")
+        self.assertEqual(P.events_in([back]), ["fight_back", "desk_report"])
+        ended = FD.back_block("ended", "## Who is hurt\nnobody", [], None, "its > Combat: end")
+        self.assertEqual(P.events_in([ended]), ["desk_report"])
+        failed = FD.failed_block("it took longer than 120 s", [], None)
+        self.assertEqual(P.events_in([failed]), ["fight_back", "desk_report"])
+
+    def test_round_lines_as_the_engines_write_them(self):
+        """rounds-engine.js openedLine (the round counter opens), do_lines.fact_line for "> Do: round start",
+        round-end-engine.js (a round's end, in a fight or on the counter)."""
+        import do_lines as DL
+        js = source("voice", "foundry-module", "malus-narrator", "rounds-engine.js")
+        self.assertIn('const HEAD = "[Round counter, from the DM Helper";', js)
+        self.assertIn("return `${HEAD}: open on \"${scene}\" at round ${round}", js)
+        js = source("voice", "foundry-module", "malus-narrator", "round-end-engine.js")
+        self.assertIn("return `[Round end, from the DM Helper: round ${round}", js)
+        self.assertIn("return `[Round end, from the DM Helper, after round ${round}: ", js)
+        opened = ('[Round counter, from the DM Helper: open on "The Yard" at round 1, because Bandit 2 is Bleeding. On it: '
+                  'Miri, Bandit 2. Only your line moves it: "> Do: round next" (or "next 3").]')
+        self.assertEqual(P.events_in(["- " + opened]), ["round_counter"])
+        self.assertEqual(P.events_in(["- [Round counter, from the DM Helper: closed after round 4: nothing ticks.]"]), [])
+        started = DL.fact_line({"text": "> Do: round start picking the lock against the guard's round", "result": "ok: Round 1. On it: Miri."})
+        self.assertEqual(P.events_in([started]), ["round_counter"])
+        self.assertEqual(P.events_in([DL.fact_line({"text": "> Do: round next", "result": "ok: round 2"})]), [])
+        for line in ("[Round end, from the DM Helper: round 2 over. Bandit lost 1 Wound to Bleeding (7 left). Already done by "
+                     "code: don't apply any of it again.]",
+                     "[Round end, from the DM Helper, after round 2: Miri passed her Stunned test. Already done by code.]"):
+            self.assertEqual(P.events_in(["- " + line]), ["round_end"], line)
+        # the counter's own lines while it runs bring its part too (a counter that outlived a squeeze)
+        on_counter = "[Round end, from the DM Helper: round 3 on the round counter (no fight) over. Miri lost 1 Wound to Bleeding.]"
+        self.assertEqual(P.events_in(["- " + on_counter]), ["round_counter", "round_end"])
+        self.assertIn("`${HEAD}: moved ${moved} of the ${asked} rounds", source("voice", "foundry-module", "malus-narrator",
+                                                                                     "rounds-engine.js"))
+        short = "[Round counter, from the DM Helper: moved 2 of the 3 rounds you asked for and stopped at round 4: Miri fell.]"
+        self.assertEqual(P.events_in(["- " + short]), ["round_counter"])
 
     def test_code_blocks_on_top_raise_their_moments(self):
         import do_lines as DL

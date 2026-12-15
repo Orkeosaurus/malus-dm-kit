@@ -1,6 +1,7 @@
-"""Nothing lost (guide room #108, Build 1, brief project-files/briefs/guide-room.md, checks 1 and 4).
+"""Nothing lost (guide room #108, Builds 1 and 2, brief project-files/briefs/guide-room.md, checks 1 and 4).
 
-    python3 dm-kit/build-test/guide-room/nothing_lost.py [<git ref of the guide before>]
+    python3 dm-kit/build-test/guide-room/nothing_lost.py [<git ref of the guide before>]   Build 1 (reworded.json)
+    python3 dm-kit/build-test/guide-room/nothing_lost.py --b2                            Build 2 (reworded-b2.json)
 
 1. The guide: every sentence of the guide before the build (its date stamps cut the same way, stamps.strip) is in
    the new guide or a part (guide look-ups #89's nothing_lost.destinations). A sentence found nowhere is listed;
@@ -30,6 +31,7 @@ import stamps  # noqa: E402
 import fight_desk as FD  # noqa: E402
 
 BEFORE = "10e5c6d"           # main before the build (the brief's commit)
+BEFORE_B2 = "4380bd3"        # main before Build 2 (Build 1 passed, its report pushed)
 DESKS = {"fight desk": "dm-kit/panel/fight-config.json", "roll desk": "dm-kit/panel/roll-config.json",
          "practice judge": "dm-kit/practice/rubric.json"}
 
@@ -59,9 +61,11 @@ def desk_check(ref, reworded):
 
 
 def main(argv):
-    ref = argv[1] if len(argv) > 1 else BEFORE
+    b2 = "--b2" in argv
+    args = [a for a in argv[1:] if a != "--b2"]
+    ref = args[0] if args else (BEFORE_B2 if b2 else BEFORE)
     old = stamps.strip(git_show(ref, "dm-kit/CLAUDE.md"))[0]
-    rw_path = os.path.join(HERE, "reworded.json")
+    rw_path = os.path.join(HERE, "reworded-b2.json" if b2 else "reworded.json")
     reworded = json.loads(NL.read(rw_path)) if os.path.isfile(rw_path) else {}
     missing, doubled = NL.check(old, NL.destinations(), reworded)
     bad = bool(missing)
@@ -70,7 +74,7 @@ def main(argv):
     for s, where in doubled:
         print(f"DOUBLED  ({', '.join(where)})  {s[:160]}")
     print(f"guide: {len(NL.sentences(old))} sentences before; {len(missing)} missing, {len(doubled)} said twice; "
-          f"{len(reworded)} reworded on purpose (reworded.json)")
+          f"{len(reworded)} reworded on purpose ({os.path.basename(rw_path)})")
     for name, (lost, gone, a, b) in desk_check(ref, reworded).items():
         for s in lost:
             print(f"DESK LOST ({name})  {s[:200]}")
