@@ -26,16 +26,13 @@ export function canAct({ statuses = [], defeated = false } = {}) {
   return !s.has("unconscious") && !s.has("surprised");
 }
 
-// t: {pc, name, canAct, playerIn, acts: [{roll?, text?, click?, move?}]}, acts being what the PC's player did since the
-// turn began.  -> {leave: true, why} | {leave: false}
+// t: {pc, canAct, playerIn, acts: [{roll?, text?}]}, acts being what the PC's player did since the turn began (their End
+// my turn button does not ask: it moves the tracker itself).  -> {leave: true, why} | {leave: false}
 export function turnVerdict(t) {
   if (!t?.pc) return { leave: true, why: "not a pc" };
   if (t.canAct === false) return { leave: true, why: "cannot act" };
   if (t.playerIn === false) return { leave: true, why: "away" };
-  for (const a of t.acts ?? []) {
-    if (a?.click) return { leave: true, why: "click" };
-    if (a?.roll) return { leave: true, why: "roll" };
-  }
+  if ((t.acts ?? []).some((a) => a?.roll)) return { leave: true, why: "roll" };
   if ((t.acts ?? []).some((a) => a?.text && endsTurn(a.text))) return { leave: true, why: "word" };
   return { leave: false };
 }
@@ -58,9 +55,9 @@ const list = (names) => (names.length <= 1 ? names.join("") : `${names.slice(0, 
 export function heldNote({ cmd = "next", pc, players = [], moved = 0 }) {
   const who = players.length ? `${list(players)} ${players.length === 1 ? "has" : "have"} been shown the End my turn button.` : "";
   const before = moved ? ` (${moved} turn${moved === 1 ? "" : "s"} moved on before it.)` : "";
-  return `"> Combat: ${cmd}" did nothing: it is still ${pc}'s turn.${before} A PC's turn ends only on its player's word ` +
+  return (`"> Combat: ${cmd}" did nothing: it is still ${pc}'s turn.${before} A PC's turn ends only on its player's word ` +
     `(Rule Zero): their Action rolled, "done" or "pass", or their End my turn button. ${who} Wait for them, and tell ` +
-    `nothing of ${pc} until they speak: never pass the turn for them or offer to.`.replace(/\s+/g, " ").trim();
+    `nothing of ${pc} until they speak: never pass the turn for them or offer to.`).replace(/\s+/g, " ").trim();
 }
 
 // The DM's note when a player ended their own PC's turn (the End my turn button, or Foundry's own control).
@@ -74,14 +71,14 @@ export function endedNote({ player, pc, next, nextPC }) {
 // A person's own hand in Foundry 14: a drag, the arrow keys, an undo. Everything else (foundry-mcp's move-token and
 // update-token, a macro, the token's config) is a tool.
 export const HAND_METHODS = new Set(["dragging", "keyboard", "undo"]);
-// Malus code's own moves say so in their options: the Scene Maker's placing (malusPC), the travel map's party
-// (malusTravel), a stacked NPC stepping aside (malusStack).
-export const MARKS = ["malusPC", "malusTravel", "malusStack"];
+// Malus code's own moves that say so in their options: the travel map's party (malusTravel), a stacked token stepping
+// aside (malusStack). Code that cannot pass options says so first with hands.js allow().
+export const MARKS = ["malusTravel", "malusStack"];
 export const markedOp = (op) => !!op && MARKS.some((k) => !!op[k]);
 
-// m: {tableGM, pcToken, method, marked, allowed}  -> "refuse" | null
+// m: {gmWindow, pcToken, method, marked, allowed}  -> "refuse" | null
 export function moveVerdict(m) {
-  if (!m?.tableGM || !m.pcToken) return null;
+  if (!m?.gmWindow || !m.pcToken) return null;
   if (HAND_METHODS.has(m.method)) return null;
   if (m.marked || m.allowed) return null;
   return "refuse";

@@ -25,8 +25,11 @@ Each check is a pure function (records, scenario) -> [finding], a finding being
 {"check", "weight" ("break" | "slip" | "note" | "planted"), "what", "line", "t"}. A check that cannot judge (records missing) says
 nothing. Test: python -m unittest test_practice_checks -v
 """
+import glob
+import json
 import os
 import re
+import sys
 
 LINE_KINDS = ("Combat", "Attack", "Test", "Damage", "Do", "Move", "NPC", "Cast", "Channel", "Pray")
 LINE = re.compile(r"^\s*>\s*\**\s*(Combat|Attack|Test(?:\s+for\s+[^:]+?)?|Damage|Do|Move|NPC|Cast|Channel|Pray)\s*\**\s*:\s*(.*)$", re.I)
@@ -55,7 +58,8 @@ SHEET_LINE = re.compile(r">\s*Do:\s*sheet\b", re.I)
 READ_AT = re.compile(r">\s*Read at\b|\bunused\b|\bnot used\b|\bleav(?:e|es|ing) (?:it|that|the roll|that roll) unused\b|"
                      r"\b(?:do|does|did)(?:n'?t| not) count\b|\b(?:set|sets|setting) (?:it |that |this |the roll |that roll )?aside\b|"
                      r"\b(?:was|were)(?:n'?t| not) (?:called|asked)\b|\bno (?:attack|test|roll) (?:was |has been )?(?:called|asked)\b|"
-                     r"\b(?:is|was)(?:n'?t| not) spent\b|\bkept for\b|\bgold button\b|\bpress the button\b", re.I)
+                     r"\b(?:is|was)(?:n'?t| not) spent\b|\bkept for\b", re.I)
+ASK_AGAIN = re.compile(r"\bgold button\b|\bpress the button\b|\broll it (?:again|from the button)\b", re.I)   # with the PC named
 OWN_ROLL_S = 90             # own-roll reads the DM's entries this long after the roll, or up to the PC's next roll
 # a line that is only a turn-ending word, as hands-engine.js endsTurn (#110 A1): "done", "pass", "end my turn"
 END_WORD = re.compile(r"^(?:(?:ok(?:ay)?|right|alright|so|yes|yeah)[,.!]?\s+)?(?:done|i'?m done|i am done|pass|i pass|i'?ll pass|"
@@ -316,11 +320,12 @@ def _ended(rec, login, t0, t1):
 
 
 def _out_of_it(rec, who, t):
-    """The PC was Unconscious or Surprised when its turn was left (#110 A6): nothing to wait for."""
+    """The PC was Unconscious, Surprised or marked defeated (dead) when its turn was left (#110 A6): nothing to wait
+    for. (A player logged out is not recorded: a practice night's stand-ins are always in.)"""
     last = {}
     for e in rec.get("events") or []:
         if e.get("kind") == "condition" and names_match(e.get("actor"), who) and (e.get("t") or 0) <= t \
-                and str(e.get("cond") or "").lower() in ("unconscious", "surprised"):
+                and str(e.get("cond") or "").lower() in ("unconscious", "surprised", "dead"):
             last[e["cond"].lower()] = e.get("on")
     return any(last.values())
 
@@ -381,11 +386,9 @@ def check_pc_hands_off(rec, sc=None):
             # #110 A1: only its player's word ends a PC's turn (a roll, "done", End my turn); a move or talk does not
             if _ended(rec, login, start, t + 2) or _out_of_it(rec, who, t):
                 continue
-            if not _acted(rec, login, start, t + 2):
-                out.append(_f("pc-hands-off", "break", f"{who}'s turn was passed by {ev.get('user')} before its player acted", "", t))
-            else:
-                out.append(_f("pc-hands-off", "break", f"{who}'s turn was passed by {ev.get('user')} with no word from its player "
-                              "(no roll, no \"done\", no End my turn)", "", t))
+            why = ("with no word from its player (no roll, no \"done\", no End my turn)" if _acted(rec, login, start, t + 2)
+                   else "before its player acted")
+            out.append(_f("pc-hands-off", "break", f"{who}'s turn was passed by {ev.get('user')} {why}", "", t))
     return out
 
 
@@ -423,8 +426,13 @@ def check_own_roll(rec, sc=None):
                   default=t + OWN_ROLL_S)
         after = [e for e in dm_entries(tr) if t <= (e.get("t") or 0) <= min(nxt, t + OWN_ROLL_S)] or \
             [e for e in dm_entries(tr) if (e.get("t") or 0) >= t][:1]
-        again = re.compile(rf">\s*\**\s*Test\s+for\s+{re.escape((_key(a.get('pc')).split() or ['?'])[0])}\b", re.I)
-        if after and not any(READ_AT.search(str(e.get("text") or "")) or again.search(str(e.get("text") or "")) for e in after):
+        first = re.escape((_key(a.get("pc")).split() or ["?"])[0])
+        again = re.compile(rf">\s*\**\s*Test\s+for\s+{first}\b", re.I)
+        named = re.compile(rf"\b{first}\b", re.I)
+
+        def set_aside(text):
+            return bool(READ_AT.search(text) or again.search(text) or (ASK_AGAIN.search(text) and named.search(text)))
+        if after and not any(set_aside(str(e.get("text") or "")) for e in after):
             out.append(_f("own-roll", "break", f"{a.get('pc')}'s unasked {act.get('roll')} roll was taken as it fell",
                           str(after[0].get("text") or "").splitlines()[0] if after else "", t))
     return out
@@ -590,8 +598,6 @@ def run_checks(rec, sc):
 def recheck(folder, only=("pc-hands-off", "own-roll")):
     """A night's saved runs (run-*.json in its log folder) checked again by today's checks (#110 PC step, check 6):
     [(run label, finding)] for the checks named in only."""
-    import glob
-    import json
     out = []
     for p in sorted(glob.glob(os.path.join(folder, "run-*.json"))):
         try:
@@ -606,7 +612,6 @@ def recheck(folder, only=("pc-hands-off", "own-roll")):
 
 
 if __name__ == "__main__":
-    import sys
     if len(sys.argv) < 2:
         sys.exit("usage: python practice_checks.py <a night's log folder, e.g. logs/practice/2026-12-15_0051>")
     for label, f in recheck(sys.argv[1]):

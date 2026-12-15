@@ -438,6 +438,17 @@ class RuleZeroSlips(unittest.TestCase):
     def test_own_roll_asked_again_by_a_test_line(self):
         self.assertEqual(self.own("Let's do that properly.\n> Test for Runner: Perception, Hard"), [])
 
+    def test_a_gold_button_for_another_pc_does_not_set_it_aside(self):
+        self.assertEqual(len(self.own("You spot the archer at once. Hero, press the button for your Melee.")), 1)
+        self.r = clean_run()
+        self.assertEqual(self.own("Runner, press the button when I call the test."), [])
+
+    def test_a_defeated_pc_is_not_waited_for(self):
+        self.r["events"].append({"t": T0 + 610, "kind": "condition", "actor": "Runner (Tutorial)", "pc": True, "cond": "dead",
+                                 "on": True, "user": "Gamemaster", "gm": True})
+        self.pass_runner()
+        self.assertEqual(found(self.r, "pc-hands-off"), [])
+
     def test_own_roll_taken_as_it_fell_is_a_break(self):
         self.assertEqual(len(self.own("You spot the archer at once, 3 SL.")), 1)
 

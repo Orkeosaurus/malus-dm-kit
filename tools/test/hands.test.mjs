@@ -40,10 +40,9 @@ test("a move, talk or a question from the player still holds it (0051 run 1, rou
   assert.deepEqual(E.turnVerdict(pcTurn({ acts })), { leave: false });
 });
 
-test("a roll by its player, a turn-ending word or the End my turn click lets it go", () => {
+test("a roll by its player or a turn-ending word lets it go", () => {
   assert.deepEqual(E.turnVerdict(pcTurn({ acts: [{ roll: true }] })), { leave: true, why: "roll" });
   assert.deepEqual(E.turnVerdict(pcTurn({ acts: [{ text: "Lambert waits" }, { text: "done" }] })), { leave: true, why: "word" });
-  assert.deepEqual(E.turnVerdict(pcTurn({ acts: [{ click: true }] })), { leave: true, why: "click" });
 });
 
 test("an NPC's turn, a PC who cannot act and a PC whose player is away are not waited for", () => {
@@ -87,7 +86,7 @@ test("the ended note names who ended it and whose turn it is now", () => {
 });
 
 // ---------------------------------------------------------------- the GM window's guard on a PC's token (decision B)
-const mv = (more = {}) => ({ tableGM: true, pcToken: true, method: "api", marked: false, allowed: false, ...more });
+const mv = (more = {}) => ({ gmWindow: true, pcToken: true, method: "api", marked: false, allowed: false, ...more });
 
 test("the DM's tools moving a PC's token in the Gamemaster window are refused", () => {
   assert.equal(E.moveVerdict(mv()), "refuse");
@@ -100,11 +99,11 @@ test("a person's hand, code's own mark, an NPC and any other window are let thro
   assert.equal(E.moveVerdict(mv({ marked: true })), null);
   assert.equal(E.moveVerdict(mv({ allowed: true })), null);
   assert.equal(E.moveVerdict(mv({ pcToken: false })), null);
-  assert.equal(E.moveVerdict(mv({ tableGM: false })), null);
+  assert.equal(E.moveVerdict(mv({ gmWindow: false })), null);
 });
 
 test("code's marks on a move's options", () => {
-  for (const k of ["malusPC", "malusTravel", "malusStack"]) assert.equal(E.markedOp({ [k]: true }), true, k);
+  for (const k of ["malusTravel", "malusStack"]) assert.equal(E.markedOp({ [k]: true }), true, k);
   assert.equal(E.markedOp({ animate: false }), false);
   assert.equal(E.markedOp(null), false);
 });
@@ -123,7 +122,8 @@ function actor(id, name, owners, flags = {}, type = "character", statuses = []) 
   return { id, name, type, flags, statuses: new Set(statuses), getFlag: (s, k) => flags[s]?.[k],
     testUserPermission: (u) => owners.includes(u.id) };
 }
-const sent = { socket: [], bridge: [], practice: [], said: [] };
+const sent = { socket: [], bridge: [], said: [] };
+const practice = () => sent.socket.filter((m) => m.handsEvent).map((m) => m.handsEvent);
 function world({ me = "gm", away = [], statuses = [] } = {}) {
   const users = list([
     { id: "gm", name: "Gamemaster", isGM: true, active: true },
@@ -141,7 +141,6 @@ function world({ me = "gm", away = [], statuses = [] } = {}) {
   globalThis.game = { users, user: users.get(me), actors: list([lambert, copy, goblin]), messages: list([]), combats: list([c]),
     settings: { get: () => "" }, socket: { emit: (_s, m) => sent.socket.push(m), on() {} } };
   globalThis.fetch = async (url, o) => { sent.bridge.push({ url, body: JSON.parse(o.body) }); return { ok: true }; };
-  globalThis.MalusPractice = { hands: (e) => sent.practice.push(e) };
   globalThis.DMHelperWatch = { say: (line) => sent.said.push(line) };
   for (const k of Object.keys(sent)) sent[k].length = 0;
   return { c, copy, goblin, users };
@@ -161,8 +160,29 @@ test("hold: the 0051 shape (a question, a move line) on Lambert's turn holds the
   const note = await H.holdFor(c, "next");
   assert.ok(H.isHeld(note), note);
   assert.match(note, /Riki and Bo have been shown the End my turn button|Riki has been shown/);
-  assert.equal(sent.practice.at(-1).what, "held");
+  assert.equal(practice().at(-1).what, "held");
   assert.deepEqual(sent.socket.find((m) => m.malusTurnHeld)?.malusTurnHeld.pc, "Lambert (Tutorial)");
+});
+
+test("hold: a roll's card (marked code's by made-by.js) counts; a defence roll is no Action", async () => {
+  let { c } = world();
+  H._test.starts.delete("fight"); H.noteTurn(c); H._test.starts.get("fight").at -= 60_000;
+  say("riki", "<div>Dodge</div>", { isRoll: true, flags: { "malus-narrator": { by: "code" } }, system: { test: { context: { defending: true } } } });
+  assert.ok(H.isHeld(await H.holdFor(c, "next")));
+  say("riki", "<div>Melee (Basic)</div>", { type: "test", flags: { "malus-narrator": { by: "code" } }, system: { test: { context: {} } } });
+  assert.equal(await H.holdFor(c, "next"), null);
+});
+
+test("hold: 'next 2' from the goblin stops at the PC even when the PC defended on the goblin's turn", async () => {
+  const { c } = world();
+  game.scenes = { active: c.scene };
+  c.turn = 1; H._test.starts.delete("fight"); H.noteTurn(c); H._test.starts.get("fight").at -= 30_000;
+  const t = Date.now() - 10_000;                                                           // on the goblin's turn:
+  say("riki", "", { isRoll: true, timestamp: t, system: { test: { context: { defending: true } } } });   // Lambert's Dodge
+  say("riki", "Done.", { timestamp: t });                                                  // ... and a word
+  const two = await C.combatLine("next 2");
+  assert.ok(H.isHeld(two), two);
+  assert.equal(c.turn, 0);
 });
 
 test("hold: a roll by its player, or 'done', lets the next through", async () => {
@@ -219,7 +239,18 @@ test("End my turn: the player's window asks, the Gamemaster window moves the tra
   await H._test.onEndTurn(ask);
   assert.equal(c.turn, 1);
   assert.match(sent.bridge.at(-1).body.text, /Riki ended Lambert \(Tutorial\)'s turn\. It is Goblin 1's turn: play it\./);
-  assert.equal(sent.practice.at(-1).what, "ended");
+  assert.equal(practice().at(-1).what, "ended");
+});
+
+test("End my turn: a second GM window never moves the tracker too", async () => {
+  const { c, users } = world({ me: "gm" });
+  users.push({ id: "gm2", name: "Assistant GM", isGM: true, active: true });
+  game.user = users.get("gm2");
+  await H._test.onEndTurn({ combat: "fight", round: 3, turn: 0, combatant: "c0", from: "riki" });
+  assert.equal(c.turn, 0);
+  game.user = users.get("gm");
+  await H._test.onEndTurn({ combat: "fight", round: 3, turn: 0, combatant: "c0", from: "riki" });
+  assert.equal(c.turn, 1);
 });
 
 test("End my turn: a stale ask or one from a login that does not play the PC does nothing", async () => {
@@ -238,9 +269,9 @@ test("guard: the Gamemaster window refuses a tool's move of a PC's token and tel
   const td = { id: "tk", name: "Lambert (Tutorial)", actor: copy, parent: { getFlag: () => false } };
   assert.equal(H.onPreMove(td, { method: "api" }, {}), false);
   assert.match(sent.said.at(-1), /Code stopped your tools moving Lambert \(Tutorial\)'s token/);
-  assert.equal(sent.practice.at(-1).what, "refused");
+  assert.equal(practice().at(-1).what, "refused");
   assert.equal(H.onPreMove(td, { method: "dragging" }, {}), undefined);
-  assert.equal(H.onPreMove(td, { method: "api" }, { malusPC: "set-up" }), undefined);
+  assert.equal(H.onPreMove(td, { method: "api" }, { malusTravel: true }), undefined);
   H.allow("tk");
   assert.equal(H.onPreMove(td, { method: "api" }, {}), undefined);
   H._test.allowed.clear();

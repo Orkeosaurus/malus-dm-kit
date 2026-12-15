@@ -311,6 +311,7 @@ try {
     check(r3?.did?.moved === true, "4. the copy moved by a drag in the Gamemaster window (method dragging): it moves", r3?.did ?? r3);
     await putBack(pc0.id, pc0);
     info("4. code's own placing of the party (the set-up order, open) is proved at the practice night (brief check 7)");
+    info(`4. by hand, if this session has the foundry-mcp tools: move-token on token ${pc0.id} (${C.token}) on ${setup.hub}: it must stay where it is`);
     await post("/digest", { mode: MODE, clear: true }).catch(() => {});
   }
 } catch (e) {

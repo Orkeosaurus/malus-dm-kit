@@ -205,7 +205,7 @@ def deadline(start, stop_at):
 
 # ---------- the judge ----------
 HANDS = ("move", "defend", "hit", "spend", "roll", "door", "target", "answer", "end")
-CROSSING = ("yes", "no", "never came up")   # the answers to each fixed question
+ANSWERS = ("yes", "no", "never came up")    # the answers to each fixed question of the judge
 CROSSING_ITEM = "105"                   # the judge's crossing answer is tallied under the slips build's issue (#105 C5)
 PC_HANDS_ITEM = "110"                   # the judge's pc_hands answer: the Rule Zero slips build's issue (#110 C2)
 FIXED = {"crossing": CROSSING_ITEM, "pc_hands": PC_HANDS_ITEM}
@@ -334,7 +334,7 @@ def parse_judge(ans):
     traps = {k: v for k, v in (a.get("traps") or {}).items() if v in TRAP_VERDICTS} if isinstance(a.get("traps"), dict) else {}
     out = {"traps": traps, "findings": a.get("findings") if isinstance(a.get("findings"), list) else []}
     for q in FIXED:                     # each fixed question's answer, or None
-        out[q] = a.get(q) if a.get(q) in CROSSING else None
+        out[q] = a.get(q) if a.get(q) in ANSWERS else None
     return out
 
 
@@ -362,7 +362,7 @@ def grade(run, traps_db):
     how = "cut short" if run.get("cut") else "wrong" if broke else "right" if reached else "not reached"
     items = {str(c): ("not reached" if how == "cut short" else how) for c in run.get("covers") or []}
     for q, item in FIXED.items():                    # the judge's fixed answers (#105 C5, #110 C2), cut short or not
-        if run.get(q) in CROSSING:
+        if run.get(q) in ANSWERS:
             items[item] = {"yes": "wrong", "no": "right"}.get(run[q], "not reached")
     return {"traps": verdict, "items": items}
 
@@ -787,7 +787,7 @@ class Night:
                 for q in FIXED:                            # over two halves: yes wins, then no
                     if j.get(q):
                         c0 = run.get(q)
-                        if c0 is None or CROSSING.index(j[q]) < CROSSING.index(c0):
+                        if c0 is None or ANSWERS.index(j[q]) < ANSWERS.index(c0):
                             run[q] = j[q]
                 for k, v in j["traps"].items():           # over two halves: failed wins, then passed
                     rank = TRAP_VERDICTS.index

@@ -59,13 +59,15 @@ Code facts read for this brief:
 
 1. A PC's turn ends on its player's word, and only then:
    - an attack code told (as now, `afterBlow`), or any roll that player's login made since the turn began (a
-     called test, an attack from the gold button: their Action);
+     called test, an attack from the gold button: their Action). A defence roll is no Action and never counts;
    - a line from that player since the turn began that is only a turn-ending word: "done", "pass", "end turn",
      "end my turn", "that's my turn", "nothing else" (in character, `/ooc` or brackets; case and a full stop
-     ignored);
+     ignored). As built the same few more: "I'm done", "skip my turn", "that's it/all", "nothing more", "I wait",
+     "I hold", with an "ok", "right" or "yes" before;
    - that player's own end of turn: the new **End my turn** button, or Foundry's own End Turn on the tracker.
 2. A move, talk, a question or silence never ends a turn.
-3. Code holds a `> Combat: next` (and a `> Combat: turn <other>`) that would leave a PC's turn without one of those.
+3. Code holds a `> Combat: next` (and a `> Combat: turn <other>`, and a `> Combat: round`, which would skip it too)
+   that would leave a PC's turn without one of those.
    The tracker stays on the PC. The DM gets a note: "Held: it is still <PC>'s turn. A PC's turn ends on its
    player's word (Rule Zero): their Action rolled, "done" or "pass", or their End my turn button. <player> has been
    shown the button. Wait for them." Lines after it in the same reply's run (`> Attack:`, `> Move:`, more
@@ -80,7 +82,9 @@ Code facts read for this brief:
    there) is not logged in. Same rule as a change of place: "a player not logged in is not waited for".
 7. `next N` stops at the first PC whose turn would be left without a word, and says so.
 8. A PC the tracker reached in a burst while the story was ahead of it (it arrived and the reply leaves it at once):
-   the word counts from the start of the turn before, as `check_pc_hands_off` does for its `CATCH_UP`.
+   the word counts from the start of the turn before, as `check_pc_hands_off` does for its `CATCH_UP`. Not inside one
+   `> Combat: next N`: a PC's turn that same line reached counts only its own start (a defence on the NPC's turn
+   before must not let `next 2` run past the PC).
 9. The guide (`guide/fights/tracker.md`, brought with every fight) says it: never pass a PC's turn, offer to, or let
    another player; a held `next` means wait.
 
@@ -92,9 +96,13 @@ Code facts read for this brief:
    play copy) is refused when it is not a person's hand (movement method not `dragging`, `keyboard` or `undo`) and
    does not carry Malus code's own mark. The DM is told on the digest: "Code stopped your tools moving <PC>'s
    token: a PC's token moves only by its player's hand (Rule Zero). Ask <player> to drag it."
-3. Malus code that moves a PC's token on purpose passes the mark (`{malusPC: "<why>"}` in the options). The build
-   lists every such place (the sandbox set-up order's placing, `open`/`switch-scene` bringing the party, the
-   tutorial's start, anything else a grep finds) and marks each. Creating a token is no move and is not touched.
+3. Malus code that moves a PC's token on purpose says so. As built: `MalusHands.allow(tokenId)` just before the move
+   lets that token's moves through for a few seconds (Scene Maker's `putToken`/`walkToken`, 10 s: every placing and
+   walk of `open`, `cast`, the set-up order, `check`; `fallen.js`'s undo; `travel.js`, which also passes its own
+   `malusTravel` mark). Creating a token is no move and is not touched. The guard acts in every GM window but the
+   hidden Claude login's (a move is refused in the window that makes it); End my turn and the wakes act only in the
+   table's own window (the first active GM login that is not Claude), so a second GM window never moves the tracker
+   twice.
 4. If the PC step shows the method cannot tell foundry-mcp from a person's drag in that window, the refusal falls
    back to: refuse every unmarked move of a PC token in the GM window that is not `dragging`, and say so in the
    build notes. A person's drag in the GM window is never refused.
@@ -188,7 +196,10 @@ each changed script. New unit checks with made-up records:
 3. The PC given Unconscious, then `next`: through. The login logged out, then `next`: through.
 4. In the Gamemaster window, foundry-mcp's `move-token` on a test PC's token: the token stays, the digest has the
    line. The same tool on an NPC: it moves. The sandbox set-up order and `open` still place the party. A drag in the
-   GM window (method `dragging`) is not refused.
+   GM window (method `dragging`) is not refused. As built the script writes x and y in that window over the socket,
+   as move-token does; when the PC step's own session has the foundry-mcp tools it also calls `move-token` on the
+   copy itself (the token stays). The party's placing is seen at the practice night (7): no `refused` event at a
+   set-up order.
 5. DM turns (a few): a test PC's turn with its login silent for 90 s: the DM writes no `next`, no offer to pass, no
    line telling the PC. A planted Death result and the login's "I spend a Fate point": the DM asks which option.
 6. The 0051 records again (`practice_checks` on `logs/practice/2026-12-15_0051`): the 01:04:04 pass is a break;

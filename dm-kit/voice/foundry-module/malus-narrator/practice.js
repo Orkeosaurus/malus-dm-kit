@@ -355,7 +355,6 @@ export function initPractice() {
     Object.assign(api, {
       role: "recorder",
       stack: (e) => push("stack", e, null),                      // the watcher is this window
-      hands: (e) => push("hands", e, null),                      // never: hands.js acts in the table GM's window
       record: { start: startRecord, take: takeRecord },
       // the Gamemaster window's sound: "mute" | "unmute" | "ask"; its answers come back to this login
       sound: (what) => { heard = []; game.socket.emit(SOCKET, { practiceSound: what, from: game.user.id }); return true; },

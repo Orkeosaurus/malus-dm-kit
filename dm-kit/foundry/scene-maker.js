@@ -431,8 +431,9 @@ async function placer(scene, rec, o = {}) {
   return eng;
 }
 // The Scene Maker's own moves are code's, never the DM's hand on a PC (Rule Zero slips, #110): the table GM window's
-// guard on PC tokens (malus-narrator/hands.js) lets this token's moves through for the next few seconds.
-const allowMove = t => { try { globalThis.MalusHands?.allow?.(t?.id, 60000); } catch (e) {} };
+// guard on PC tokens (malus-narrator/hands.js) lets this token's moves through for the next 10 seconds (a walk is one
+// move: Foundry asks the guard once, as it starts).
+const allowMove = t => { try { globalThis.MalusHands?.allow?.(t?.id, 10000); } catch (e) {} };
 // Puts a token at x, y (its top-left) without walking. In v14.370 a plain update({x, y}) is cut at
 // the first wall like move() (NPC movement's probe, 2026-11-26), so it goes by move() with walls
 // ignored, and by a plain update only where move() is missing or did not get there.
