@@ -1,6 +1,7 @@
-// Routine blows told by code (#88 Build 1, brief project-files/briefs/blows-by-code.md): the pure parts.
+// Routine blows told by code (#88, brief project-files/briefs/blows-by-code.md): the pure parts.
 // fight.js settles every attack; here is the rule that says whether its result is routine (code tells it, no model
-// turn) and the words the fight engine adds when a run of a reply's lines stops or ends. No Foundry, no bridge:
+// turn), the words the fight engine adds when a run of a reply's lines stops or ends, and (Build 2) whether a PC's
+// attack rolled from the sheet is kept as the attack on one foe. No Foundry, no bridge:
 // tested in tools/test/blows.test.mjs. Campaign-neutral: nothing here knows a campaign, a place, a PC or a player.
 
 export const BEAT_MS = 2000;            // the beat between one told blow of a run and the next line
@@ -84,3 +85,54 @@ export function withNote(text, note) {
 
 // One "> Combat:" line's note: does it say the line did nothing (a refused line stops a run)?
 export const combatRefused = (note) => /did nothing|failed in Foundry|wasn't understood|nobody of that name|could not start/i.test(String(note ?? ""));
+
+// ---------------------------------------------------------------- Build 2: the sheet-rolled attack is kept
+// Decision 5 (Dustin, 2026-12-03): an attack a PC rolls from the sheet is kept, never rolled again; code resolves that
+// die as the attack when only one foe could be meant, otherwise the DM decides as for any roll nobody called.
+
+// Why a PC's roll is not the case Build 2 keeps, or null when it is. f, plain values:
+//   engine     the fight engine runs (the table's Gamemaster window is open, its switch on)
+//   pc         the roller is a PC; attack: a weapon, or a trait with damage
+//   targets    how many targets the test itself carries (the system then opened the attack itself)
+//   defending  the actor is opposing an attack, or the test is a defence
+//   reroll     a Fortune reroll or added SL (the first roll already went where it went)
+//   fight      a fight runs on the PC's map; ownTurn: the tracker stands on the PC's token
+export function sheetCase(f) {
+  if (!f) return "no facts";
+  if (!f.engine) return "the fight engine is off";
+  if (!f.pc) return "not a PC";
+  if (!f.attack) return "not an attack";
+  if (Number(f.targets) > 0) return "the system has its target";
+  if (f.defending) return "a defence";
+  if (f.reroll) return "a reroll";
+  if (!f.fight) return "no fight on the PC's map";
+  if (!f.ownTurn) return "not the PC's turn";
+  return null;
+}
+
+// Which foe it was at: the one the player targets, else the only foe Engaged with the PC. targeted, engaged:
+// [{id, name, foe}] (foe: on the other side from the PC). What the player targets wins even when it is not one foe:
+// their pointing is the fact, and the DM gets it. -> {pick, by: "target" | "engaged"} or {could: [names], why}
+export function sheetFoe({ targeted = [], engaged = [] } = {}) {
+  const t = (targeted ?? []).filter((x) => x?.id);
+  if (t.length === 1 && t[0].foe) return { pick: t[0], by: "target" };
+  if (t.length) return { could: t.map((x) => String(x.name ?? "")), why: "targets" };
+  const e = (engaged ?? []).filter((x) => x?.id && x.foe);
+  if (e.length === 1) return { pick: e[0], by: "engaged" };
+  return { could: e.map((x) => String(x.name ?? "")), why: e.length ? "many" : "none" };
+}
+
+const orList = (names) => (names.length <= 1 ? names.join("") : `${names.slice(0, -1).join(", ")} or ${names[names.length - 1]}`);
+
+// The one fact added to the roll's line when code keeps nothing (why: many, none, targets, refused, failed). It says who
+// could be meant and never what the PC does (Rule Zero). at, by: the foe code meant, and how it was found.
+export function sheetFact({ pc = "", why = "", could = [], at = "", by = "engaged", refusal = "", error = "" } = {}) {
+  const head = ` (From the sheet on ${pc}'s turn, at no target.`;
+  const tail = " Code resolved nothing: read the roll as one you did not call.)";
+  const found = by === "target" ? `the foe ${pc}'s player targets` : `the only foe Engaged with ${pc}`;
+  if (why === "many") return `${head} Could be meant: ${orList(could)}, each Engaged with ${pc}.${tail}`;
+  if (why === "targets") return `${head} Could be meant: ${orList(could)}, whom ${pc}'s player targets now (code takes only one foe targeted).${tail}`;
+  if (why === "refused") return `${head} At ${at}, ${found}, but ${String(refusal).trim()}${tail}`;
+  if (why === "failed") return `${head} At ${at}, ${found}, but code could not set the attack up (${error}).${tail}`;
+  return `${head} Could be meant: no foe, as ${pc} is Engaged with none and targets none.${tail}`;
+}

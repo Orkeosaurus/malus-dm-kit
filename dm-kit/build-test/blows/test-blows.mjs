@@ -1,9 +1,10 @@
-// Routine blows told by code (#88 Build 1, brief project-files/briefs/blows-by-code.md): the PC step's scripted
+// Routine blows told by code (#88, brief project-files/briefs/blows-by-code.md): the PC step's scripted
 // fight. In the sandbox, no player in the game: one sandbox copy a player owns against a Core "Human" cast as "Test
 // Bandit", the dice set, the bridge's own test switch on (POST /blows: "code", with its mute, so what the fight engine
 // sends for the holder is kept for this test and no model takes a turn). It checks what code tells and what it leaves
-// to the holder, the "Told" block, runs, and the switch on "dm".
-//   node dm-kit/build-test/blows/test-blows.mjs [--only hit,miss,told,special,button,run,stop,short,dm] [--keep]
+// to the holder, the "Told" block, runs, and the switch on "dm". Build 2 (--only sheet): an attack rolled from the
+// sheet at no target is kept as the attack on the one foe it could be at (a second Human, "Test Thug", for two foes).
+//   node dm-kit/build-test/blows/test-blows.mjs [--only hit,miss,told,special,button,run,stop,short,dm,sheet] [--keep]
 // Run from the clone's top folder. --keep leaves the Bandit and the fight for a look; the next run takes them over.
 import fs from "node:fs";
 import path from "node:path";
@@ -151,6 +152,53 @@ async function pcAttack(roll, defRoll) {
   if (a.error || !a.aid) { fail("the PC's attack was rolled", a); return null; }
   return after({ since, n0, t0, u0 });
 }
+// ---------- Build 2: an attack rolled from the sheet ----------
+const THUG = "Test Thug";
+// the test fight's Engaged record: cleared, then the PC with these tokens (a melee this Round, as the engine notes one)
+const engage = (names) => inPage(async ({ pc, names }) => {
+  const c = game.combats.find((x) => x.getFlag("world", "fightTest")), hub = window.__ft.hub();
+  await c.unsetFlag("world", "malusEngaged");
+  const me = hub.tokens.find((t) => t.actorId === pc.id);
+  for (const n of names) await MalusNPC.noteMelee(me, hub.tokens.find((t) => t.name === n), c.round, c);
+  return MalusNPC.engagedWith(hub.tokens.get(me.id)).map((t) => t.name).sort();
+}, { pc: setup.pc, names });
+// a second foe beside the copy, cast hidden (no walk-in) as setupFight casts the Bandit, then shown
+const castThug = () => inPage(async ({ pc, THUG }) => {
+  const ft = window.__ft, hub = ft.hub();
+  let tt = hub.tokens.find((t) => t.name === THUG);
+  if (!tt) {
+    const said = String(await game.macros.getName("Scene Maker").execute({ args: { action: "cast", place: hub.name, who: [{ name: "Human", as: THUG, at: "centre", hidden: true, side: "hostile" }] } }));
+    for (let i = 0; i < 20 && !(tt = hub.tokens.find((t) => t.name === THUG)); i++) await ft.sleep(250);
+    if (!tt) return { error: `the Scene Maker put no "${THUG}" on ${hub.name}: ${said}` };
+  }
+  const ct = hub.tokens.find((t) => t.actorId === pc.id), s = hub.grid?.size ?? 100, px = Math.round(ct.x / s) * s, py = Math.round(ct.y / s) * s;
+  const taken = (x, y) => hub.tokens.some((o) => o.id !== tt.id && o.x < x + s && o.x + (o.width ?? 1) * s > x && o.y < y + s && o.y + (o.height ?? 1) * s > y);
+  for (const [dx, dy] of [[0, 1], [0, -1], [1, 1], [-1, 1], [1, -1], [-1, -1], [1, 0], [-1, 0]]) {
+    const x = px + dx * s, y = py + dy * s;
+    if (taken(x, y)) continue;
+    await ft.place(tt, x, y);
+    await ft.sleep(1000);
+    if (MalusNPC.inReach(hub.tokens.get(ct.id), hub.tokens.get(tt.id))) { await hub.tokens.get(tt.id).update({ hidden: false }); await ft.sleep(800); return { ok: true }; }
+  }
+  return { error: `no free square beside ${ct.name} for the ${THUG}` };
+}, { pc: setup.pc, THUG });
+// one PC attack as a sheet rolls it: no gold button, no offer, no target at the roll (skipTargets: the system opens
+// nothing itself); then what panel.js's hook does with it (MalusFight.sheetRoll), targets standing in for the player's
+const sheetAttack = (roll, targets = null) => inPage(async ({ pc, roll, targets }) => {
+  const C = game.actors.get(pc.id), w = C.items.get(pc.weapon);
+  const t = await C.setupWeapon(w, { skipDialog: true, skipTargets: true, fields: { rollMode: "publicroll" } });
+  t.preData.roll = roll;
+  t.preData.hitloc = 50;
+  await t.roll();
+  const r = await MalusFight.sheetRoll(t, { targets });
+  const m = game.messages.get(t.context.messageId);
+  const hids = m?.system?.test?.context?.opposedMessageIds ?? [];
+  const h = hids.length ? game.messages.get(hids[0]) : null;
+  return { r, aid: m?.id ?? null, hids, attackerOf: h?.system?.opposedData?.attackerMessageId ?? h?.system?.opposedHandler?.data?.attackerMessageId ?? null,
+    on: h?.system?.opposedHandler?.target?.name ?? null };
+}, { pc: setup.pc, roll, targets });
+const mark = async () => ({ since: (await state(MODE)).count, n0: logCount(), t0: Date.now() - 300, u0: Date.now() / 1000 - 1 });
+
 // wait for the engine's result line, then for what the bridge did with it
 async function after({ since, n0, t0, u0 }) {
   let res = null;
@@ -315,6 +363,49 @@ async function run() {
     const all = (await state(MODE, 0)).history.filter((x) => x.role === "dm" && x.desk === "blow" && x.t >= started).map((x) => x.text.split("\n")[0]).filter((t) => !t.startsWith("> "));
     check(new Set(all).size === all.length, `8. no line of the set was told twice (${all.length} told)`, all);
   }
+  if (want("sheet")) {
+    // a. one foe targeted after the roll, none Engaged: the same die becomes the attack on it
+    await fresh({ turn: "pc" });
+    T = await targets();
+    check((await engage([])).length === 0, "12. the Engaged record is clear for the first sheet roll", null);
+    let m0 = await mark();
+    await ev(`MalusFight.ask("force", ${JSON.stringify([{ roll: missRoll(T.foeDefence) }])})`, 15000);
+    const a = await sheetAttack(hitRoll(T.pcAttack), [setup.foe.name]);
+    check(a.r?.case === true && a.r.carried === setup.foe.name && a.r.by === "target", "12. a sheet roll with one foe targeted is kept as the attack on it", a);
+    check(a.hids.length === 1 && a.attackerOf === a.aid && a.on === setup.foe.name, "12. one attack opened, on the sheet roll's own card: the same die, no second roll", a);
+    let res = await after(m0);
+    check(!!res?.res?.blow && res.res.blow.attacker?.name && res.res.blow.defender?.name === setup.foe.name, "12. the engine settled it like any attack, with its facts", res?.res ?? null);
+    // b. none targeted, the Bandit the only foe Engaged
+    await fresh({ turn: "pc" });
+    T = await targets();
+    const e1 = await engage([setup.foe.name]);
+    check(e1.length === 1 && e1[0] === setup.foe.name, "13. the PC is Engaged with the Bandit alone", e1);
+    m0 = await mark();
+    await ev(`MalusFight.ask("force", ${JSON.stringify([{ roll: missRoll(T.foeDefence) }])})`, 15000);
+    const b = await sheetAttack(hitRoll(T.pcAttack));
+    check(b.r?.case === true && b.r.carried === setup.foe.name && b.r.by === "engaged", "13. a sheet roll at no target is kept as the attack on the only foe Engaged", b);
+    check(b.hids.length === 1 && b.attackerOf === b.aid, "13. on the sheet roll's own card: the same die", b);
+    res = await after(m0);
+    check(!!res?.res?.blow, "13. the engine settled it like any attack", res?.res ?? null);
+    // c. two foes Engaged, none targeted: nothing opened, the DM gets the roll with both named
+    const th = await castThug();
+    if (th.error) fail("14. a second foe beside the copy", th.error);
+    else {
+      await fresh({ turn: "pc" });
+      const e2 = await engage([setup.foe.name, THUG]);
+      check(e2.length === 2, "14. the PC is Engaged with the Bandit and the Thug", e2);
+      const c = await sheetAttack(hitRoll(T.pcAttack));
+      check(c.r?.case === true && !c.r.carried && c.hids.length === 0, "14. two foes Engaged: no attack opened", c);
+      check(new RegExp(`Could be meant: (${setup.foe.name} or ${THUG}|${THUG} or ${setup.foe.name}), each Engaged with`).test(c.r?.fact ?? ""), "14. the roll's line names both foes for the DM", c.r?.fact);
+      info(`14. the fact: "${c.r?.fact ?? ""}"`);
+    }
+    // d. off the PC's turn: as before the build
+    await fresh({ turn: "foe" });
+    await engage([setup.foe.name]);
+    const d = await sheetAttack(hitRoll(T.pcAttack));
+    check(d.r?.case === false && d.r.why === "not the PC's turn" && d.hids.length === 0, "15. a sheet roll off the PC's turn: unchanged", d);
+    await ev(`MalusFight.ask("force", [])`, 15000).catch(() => 0);
+  }
   if (want("dm")) {
     await hold("dm");
     await fresh({ turn: "foe" });
@@ -343,6 +434,10 @@ finally {
 
 // ---------- back to the start ----------
 await backToStart(prevScene, { keep: KEEP });
+if (!KEEP && want("sheet")) {
+  const thugs = await inPage((THUG) => window.__ft.hub()?.tokens.filter((t) => t.name === THUG).length ?? 0, THUG);
+  check(thugs === 0, `16. the reset took the ${THUG} away`, thugs);
+}
 const now = await campaign();
 const moved = before.filter((x) => { const n = now.find((y) => y.id === x.id); return !n || n.wounds !== x.wounds || n.adv !== x.adv || n.items !== x.items; });
 check(!moved.length, "11. the campaign's PCs are untouched (Wounds, Advantage, items as before)", moved.map((x) => x.name));

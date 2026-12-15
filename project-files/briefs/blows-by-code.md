@@ -1,6 +1,6 @@
 # Brief: routine blows told by code
 
-Status: DESIGNED 2026-12-03; Build 1 LIVE: PC step PASSED 2026-12-13 ET (main ba3b2d5 to the switch commit), both switches on `code`; Dustin's own sandbox fight owed. Build 2 not started. Dustin answered "recc" to all five questions on 2026-12-03,
+Status: DESIGNED 2026-12-03; Build 1 LIVE: PC step PASSED 2026-12-13 ET (main ba3b2d5 to the switch commit), both switches on `code`; Dustin's own sandbox fight owed. Build 2 CODED 2026-12-15 (cloud checks passed, PC step not yet run; Dustin's card 12-15 "Yes, all three in order": after rules button #109 and magic #93 B1). See "Build 2 as built" at the end. Dustin answered "recc" to all five questions on 2026-12-03,
 4:34 AM ET, so every answer under "Decisions" is his decision: do not re-ask.
 Spec issue: #88 (opened 2026-12-03). Queue: at the END (Dustin, 2026-12-03, 4:46 AM ET, "ok" to that pick), after Advantage tokens #86.
 Thread: "Find where the test fight's cost went" (research and design, Fable, 2026-11-30 to 12-03).
@@ -314,3 +314,42 @@ lower than 86%.
   a PC, none carries a number. One "is missed" line, "The blade slides past the bandit's guard.", can be read as a
   hit: a thing to watch at Dustin's sandbox fight, and a guide hint if it comes again.
 - Both switches set to `code` after the pass, as the brief says.
+
+## Build 2 as built (2026-12-15, cloud checks passed, PC step not yet run)
+
+Thread "Build the oldest open specs" (Opus 5.5 medium, the model it started on). Branch `claude/project-thread-m4qmlp`.
+
+**The route, picked by reading the system's code instead of the probe.** The installed `wfrp4e.js` (10.1.2, read from
+the PC 2026-12-15) has the chat card's own "Start Opposed" menu entry: with a token targeted it adds the target to the
+rolled test's `context.targets` and calls `test.createOpposedMessage(token)`, which makes the handler message from the
+test's own card (`setAttacker(this.message)`) and flags the defender (through the GM by socket from a player's window).
+So the kept attack is that same card and die: no second card, no "carried over" mark, never a new roll. `fight.js`
+`onHandler` takes the handler like any attack. The PC step's checks 12 and 13 prove that last part; the read-only
+probe is folded into them. Also read there: `wfrp4e:rollTest` fires before the system posts the card, so code waits
+for the card (up to 4 s) and reads the test from the message, as the menu entry does.
+
+Code: `blows-engine.js` (`sheetCase`, `sheetFoe`, `sheetFact`, tested in `tools/test/blows.test.mjs`), `fight.js`
+(`sheetCaseOf`, `keepSheetAttack`, `sheetRoll`, tested on a mock in `tools/test/fight.test.mjs`; `MalusFight.sheetCase`
+and `MalusFight.sheetRoll(test, {targets})` for the PC step), `panel.js` (its `wfrp4e:rollTest` hook: a kept roll goes
+like an attack the engine took, else the roll goes as ever with the fact added), the guide part
+`guide/rules/unasked-roll.md` (one bullet; the guide itself unchanged). PC step: `test-blows.mjs --only sheet`
+(checks 12 to 16: one foe targeted, the only foe Engaged, two foes Engaged with a second Human "Test Thug", off the
+PC's turn, the Thug gone after the reset). Restart nothing but F5 the Gamemaster window and the hidden login
+(fight.js and panel.js changed; `fight-lib` checks the build string).
+
+Readings the build chose (Dustin's to overrule):
+
+- It runs in the window the roll was made in (the player's, or the Gamemaster window when a PC is rolled there), so
+  the kept attack is the player's own card. Nothing new runs in the engine's window.
+- What the player targets wins over the Engaged ones even when it is not one foe (an ally, two tokens): the DM gets
+  the roll with those named. An attack is never resolved on an ally or another PC by code.
+- A foe is a token on the other side (`MalusNPC.foes`, by disposition; PCs are friendly). A PC Engaged only with
+  another PC has no foe: the DM gets it.
+- A Fortune reroll of a sheet roll is never kept (the first roll already went where it went).
+- No switch of its own: the fight engine's switch covers it. With the blows switch on `dm`, the kept attack's result
+  goes to the holder like any result.
+- The die and the modifiers stay as rolled (decision 5), so what a target adds at setup (a Surprised foe's +20,
+  Shooting into Melee's -20, a charge's Advantage) is not added. A bow from a melee (#85) is never kept: the DM gets the
+  refusal with the roll.
+- The fact added when nothing is kept reads like ` (From the sheet on Gundrik's turn, at no target. Could be meant:
+  Bandit 1 or Thug, each Engaged with Gundrik. Code resolved nothing: read the roll as one you did not call.)`
