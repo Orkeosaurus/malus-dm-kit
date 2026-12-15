@@ -7,13 +7,15 @@ args: {action: "shop", op: ...}}`:
 1. `find {item, qualities?, flaws?}`: the exact name, price, Availability, Enc from the owned books.
    Never a listed thing at another price. Not found: no book lists it; its price is yours (a ruling).
 2. `stock {item, size?, mod?, why?}` when it is not Common in a town: rolled in the open, "The market".
-   Size defaults to the place's; `mod` 10 or 20 for a good word or a market day. One roll stands for
-   that item there (the same day; a week in a town or city; a village's fail until another settlement).
+   Size defaults to the place's; `mod` 10 or 20 for a diligent shopper, a fitting career (Merchant,
+   Fence) or a day spent asking around. One roll stands for that item there (the same day; a week in
+   a town or city; a village's fail until another settlement).
 3. Haggling is an Opposed Haggle Test: `> Test for <PC>: Haggle, against the trader's Haggle`, and the
    trader's roll with `roll`. Then `haggle {pc, sl, vs, trader?}` (both SLs) says what is off by the book.
-4. `offer {to, items: [{item, qty?}], off?}`: the system's item card in that player's window, its price
-   set (`off: 10` after a won haggle, or `price` agreed in the story). Several items: one offer. The
-   player presses Pay; your digest says when it lands. Don't narrate the purchase before that.
+4. `offer {to, items: [{item, qty?}], off?}` (`qty` counts lots as the book lists them): the system's
+   item card in that player's window, its price set (`off: 10` after a won haggle, or `price` agreed in
+   the story). Several items: one offer. The player presses Pay; your digest says when it lands. Don't
+   narrate the purchase before that.
 5. No item (a room, a toll, a fine, a healer): `bill {to, amount, for}`: the system's pay card.
 
 **Selling.** `buyer {item, size?, asking?}`: the base is half the listed price; each halving of the
@@ -27,4 +29,5 @@ downtime: the `downtime` answer gives the line; players don't press the sheet's 
 
 - A player who is not in the game gets no card: the answer says so; ask again when they are on.
 - Dealmaker: the PC may put a lower limit on prices, a seller refusing below cost (Core p. 135).
-- A lost haggle by 3 SL or more: the trader distrusts that PC's coin (story, Core p. 291).
+- A lost haggle: the listed price, and the trader is wary (Core p. 291).
+- Pay works only in the buyer's own player's window (the GM window for the PC played there).

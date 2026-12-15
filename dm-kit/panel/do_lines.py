@@ -408,7 +408,8 @@ COIN_FORM = 'write it as "coin <PC>, +<amount>, <reason>" (names joined by "and"
 
 def parse_coin(text):
     """The kit's and the book's coin words -> brass pennies (1 GC = 20/- = 240d), or None: "2gc 10ss", "3 SS", "15d",
-    "15bp", "12/-", "22/6", "2 crowns". The same reading as shop-engine.js parseCoin."""
+    "15bp", "12/-", "22/6", "2 crowns", close up too ("2gc10ss", the system's "1gc2ss6bp"). As shop-engine.js parseCoin
+    reads them, except that a bare number is no coin here: a line names its unit."""
     s = str(text or "").strip().lower()
     if not s:
         return None
@@ -424,7 +425,7 @@ def parse_coin(text):
     s = re.sub(r"shillings?|silver", "ss", s)
     s = re.sub(r"crowns?|gold", "gc", s)
     s = re.sub(r"pennies|penny|pence|brass", "bp", s)
-    for m in re.finditer(r"(\d+(?:\.\d+)?)\s*(gc|ss|bp|g|s|d|p)\b", s):
+    for m in re.finditer(r"(\d+(?:\.\d+)?)\s*(gc|ss|bp|g|s|d|p)(?![a-z])", s):
         found = True
         n = float(m.group(1))
         total += n * 240 if m.group(2).startswith("g") else n * 12 if m.group(2).startswith("s") else n

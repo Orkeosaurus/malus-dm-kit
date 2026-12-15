@@ -23,7 +23,7 @@ export function parseCoin(v) {
   // the book's shillings/pence: "12/-", "22/6", "10/–"
   const s1 = s0.replace(/(\d+)\s*\/\s*(\d+|-|–|—)/g, (m, sh, d) => { any = true; total += Number(sh) * SS + (/^\d+$/.test(d) ? Number(d) : 0); return " "; });
   const s = s1.replace(/shillings?|silver/g, "ss").replace(/crowns?|gold/g, "gc").replace(/pennies|penny|pence|brass/g, "bp");
-  for (const m of s.matchAll(/(\d+(?:\.\d+)?)\s*(gc|ss|bp|g|s|d|p)\b/g)) {
+  for (const m of s.matchAll(/(\d+(?:\.\d+)?)\s*(gc|ss|bp|g|s|d|p)(?![a-z])/g)) {   // "2gc10ss", "1gc2ss6bp", "2s6d" too
     any = true;
     const n = Number(m[1]);
     total += m[2].startsWith("g") ? n * GC : m[2].startsWith("s") ? n * SS : n;
@@ -41,7 +41,8 @@ export function coinText(bp) {
   return [g ? `${g} GC` : "", sd].filter(Boolean).join(" ");
 }
 // the WFRP4e system's own money string (its pay card and credit): "1gc2ss7bp"
-export const payString = (bp) => { const v = Math.max(0, Math.round(Number(bp) || 0)); return `${Math.floor(v / GC)}gc${Math.floor((v % GC) / SS)}ss${v % SS}bp`; };
+export const splitCoin = (bp) => { const v = Math.max(0, Math.round(Number(bp) || 0)); return { gc: Math.floor(v / GC), ss: Math.floor((v % GC) / SS), bp: v % SS }; };
+export const payString = (bp) => { const c = splitCoin(bp); return `${c.gc}gc${c.ss}ss${c.bp}bp`; };
 
 // ---------------------------------------------------------------- rarity, size, price (Core p. 292)
 export function rarityOf(v) {
@@ -156,7 +157,7 @@ export function halvingsOf(asking, baseBp = null) {
   if (!s || s === "base" || s === "full") return 0;
   const words = { half: 1, halved: 1, quarter: 2, eighth: 3 };
   if (words[s] !== undefined) return words[s];
-  if (/^\d+$/.test(s) && Number(s) <= 3) return Number(s);
+  if (/^\d+$/.test(s)) return Number(s) <= 6 ? Number(s) : null;   // a bare number counts halvings; coin needs its unit
   const bp = parseCoin(asking);
   if (bp === null || !(bp > 0) || !(Number(baseBp) > 0)) return null;
   let n = 0;
@@ -189,15 +190,15 @@ export function haggle({ pc = "The PC", trader = "the trader", sl, vs, skill = n
   }
   const by = Math.abs(a - b);
   if (winner === "trader") {
-    return { winner, off: 0, text: `${lead || `${cap(trader)} wins by ${by}: `}the ${selling ? "trader's price" : "listed price"} (Core p. 291; a bad loss usually means the trader distrusts the ${selling ? "seller's goods" : "buyer's coin"}).` };
+    return { winner, off: 0, text: `${lead || `${cap(trader)} wins by ${by}: `}the ${selling ? "trader's price" : "listed price"}, and the trader is wary (Core p. 291).` };
   }
   const word = selling ? "more" : "off";
   const tail = (n) => selling ? `Sell it with price: <the price plus ${n}%>.` : `Offer it with off: ${n}.`;
   if (dealmaker) {
     return { winner, off: 20, text: `${lead ? `${lead}${pc} has` : `${pc} wins by ${by} and has`} Dealmaker: 20% ${word} (Core pp. 135, 291). ${tail(20)}` };
   }
-  if (a >= 6) {
-    return { winner, off: 10, upTo: 20, text: `${lead || `${pc} wins by ${by} `}with an Astounding Success (+${a} SL): 10% ${word}, up to 20% at your call (Core p. 291). ${tail(10)}${selling ? "" : " (or up to 20)"}` };
+  if (by >= 6) {
+    return { winner, off: 10, upTo: 20, text: `${pc} wins by ${by}, a very large win: 10% ${word}, up to 20% at your call (Core p. 291). ${tail(10)}${selling ? "" : " (or up to 20)"}` };
   }
   return { winner, off: 10, text: `${lead || `${pc} wins by ${by}: `}10% ${word} (Core p. 291). ${tail(10)}` };
 }

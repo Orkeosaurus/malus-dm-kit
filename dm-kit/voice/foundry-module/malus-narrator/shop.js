@@ -89,6 +89,9 @@ function mine(actor) {
   const base = isTutorialCopy(actor) ? G().actors.get(actor.getFlag("world", "tutorialOf")) : actor;
   return !!base && base.id === gmPC()?.id && !playersOf(base).some((p) => p.active);
 }
+// a PC whose coin is tracked (the PC step's switch adds an unplayed sandbox copy), and the login its cards go to
+const tracked = (actor) => isPC(actor) || (S.test && isTutorialCopy(actor));
+const cardWindow = (actor) => windowOf(actor) ?? (S.test && isTutorialCopy(actor) ? G().user : null);
 function sayDM(line, mode) {
   note(line);
   try { return globalThis.DMHelperWatch?.say?.(line, mode); } catch (e) { console.warn("Malus shop | to the DM", e); }
@@ -110,13 +113,18 @@ async function saveStore(space, s, today = null) {
     offers: s.offers.filter((o) => now - Number(o.t ?? 0) < 14 * 86400000),
     bills: s.bills.filter((b) => now - Number(b.t ?? 0) < 14 * 86400000),
   };
-  await j.update({ [`flags.world.${STORE}`]: keep });     // arrays: each is replaced whole, never merged
+  // The Claude login (the ops) and the table's window (paid, settled) both write here: what the other saved since this
+  // one read is kept, by id; an entry this one holds wins.
+  const fresh = j.getFlag?.("world", STORE) ?? {};
+  const merge = (mine, theirs, key) => { const have = new Set(mine.map((x) => x[key])); return [...mine, ...(theirs ?? []).filter((x) => !have.has(x[key]))]; };
+  const out = { stock: merge(keep.stock, fresh.stock, "key"), offers: merge(keep.offers, fresh.offers, "id"), bills: merge(keep.bills, fresh.bills, "id") };
+  await j.update({ [`flags.world.${STORE}`]: out });     // arrays: each is replaced whole
   return true;
 }
 
 // ---------------------------------------------------------------- money
 export const priceOf = (p) => Math.round((Number(p?.gc) || 0) * E.GC + (Number(p?.ss) || 0) * E.SS + (Number(p?.bp) || 0));
-const priceData = (bp) => { const v = Math.max(0, Math.round(bp)); return { gc: Math.floor(v / E.GC), ss: Math.floor((v % E.GC) / E.SS), bp: v % E.SS }; };
+const priceData = (bp) => E.splitCoin(bp);
 const coinValue = (i) => Number(i?.system?.coinValue?.value ?? i?.system?.coinValue ?? 0) || 0;
 const qtyOf = (i) => Number(i?.system?.quantity?.value ?? 0) || 0;
 export function purse(actor) {
@@ -128,6 +136,16 @@ export function purse(actor) {
 export async function addCoin(actor, bp) {
   const before = purse(actor);
   const want = before + bp;
+  const had = new Map([...actor.items].filter((i) => i.type === "money").map((i) => [i.id, qtyOf(i)]));
+  const undo = async (why) => {                  // a part-way credit is taken back: the purse is as it was, or the answer says not
+    const now = [...actor.items].filter((i) => i.type === "money");
+    const ups = now.filter((i) => had.has(i.id) && qtyOf(i) !== had.get(i.id)).map((i) => ({ _id: i.id, "system.quantity.value": had.get(i.id) }));
+    const gone = now.filter((i) => !had.has(i.id)).map((i) => i.id);
+    try { if (ups.length) await actor.updateEmbeddedDocuments("Item", ups); if (gone.length) await actor.deleteEmbeddedDocuments("Item", gone); }
+    catch (e) { console.warn("Malus shop | putting the purse back", e); }
+    const back = purse(actor) === before;
+    return { ok: false, before, after: purse(actor), why: back ? why : `${why}; the purse could not be put back (${E.coinText(before)} -> ${E.coinText(purse(actor))})` };
+  };
   const M = G().wfrp4e?.market;
   if (typeof M?.creditCommand === "function") {
     try {
@@ -136,17 +154,18 @@ export async function addCoin(actor, bp) {
       const ups = list.map((x) => (x?.toObject ? { _id: x.id ?? x._id, "system.quantity.value": qtyOf(x) } : x)).filter((x) => x?._id);
       if (ups.length) await actor.updateEmbeddedDocuments("Item", ups, { diff: false });
       if (purse(actor) === want) return { ok: true, before, after: want, how: "the system's credit" };
-      if (purse(actor) !== before) return { ok: false, before, after: purse(actor), why: `the system's credit gave ${E.coinText(purse(actor) - before)}, not ${E.coinText(bp)}` };
+      if (purse(actor) !== before) return await undo(`the system's credit gave ${E.coinText(purse(actor) - before)}, not ${E.coinText(bp)}`);
     } catch (e) { console.warn("Malus shop | the system's credit", e); }
   }
   const coins = [...actor.items].filter((i) => i.type === "money");
   const of = (v) => coins.find((i) => coinValue(i) === v);
   const gc = of(E.GC), ss = of(E.SS), d = of(1);
   if (!gc || !ss || !d) return { ok: false, before, after: purse(actor), why: `${actor.name} has no Gold Crown, Silver Shilling and Brass Penny items on the sheet` };
-  const left = Math.round(bp);
-  const n ={ [gc.id]: Math.floor(left / E.GC), [ss.id]: Math.floor((left % E.GC) / E.SS), [d.id]: left % E.SS };
+  const c = E.splitCoin(bp);
+  const n = { [gc.id]: c.gc, [ss.id]: c.ss, [d.id]: c.bp };
   await actor.updateEmbeddedDocuments("Item", [gc, ss, d].filter((i) => n[i.id]).map((i) => ({ _id: i.id, "system.quantity.value": qtyOf(i) + n[i.id] })));
-  return { ok: purse(actor) === want, before, after: purse(actor), how: "the sheet's coin items", why: purse(actor) === want ? undefined : "the purse did not add up" };
+  if (purse(actor) === want) return { ok: true, before, after: want, how: "the sheet's coin items" };
+  return await undo("the purse did not add up");
 }
 
 // ---------------------------------------------------------------- the owned item compendia
@@ -302,11 +321,11 @@ function propKey(word, table) {
 async function offer(space, a) {
   const buyer = pcNamed(a.to, space);
   if (!buyer) return `offer needs to: a PC of the ${space}${a.to ? ` (no "${a.to}")` : ""}`;
-  if (!isPC(buyer) && !(S.test && isTutorialCopy(buyer))) return `${buyer.name} is no player's character: coin is tracked for PCs only`;
+  if (!tracked(buyer)) return `${buyer.name} is no player's character: coin is tracked for PCs only`;
   const list = Array.isArray(a.items) ? a.items : a.item ? [{ item: a.item, qty: a.qty, price: a.price, qualities: a.qualities, flaws: a.flaws }] : [];
   if (!list.length) return 'offer needs items: [{item: "<name>", qty?, price?, qualities?, flaws?}]';
   if (a.off !== undefined && E.checkOff(a.off)) return E.checkOff(a.off);
-  const user = windowOf(buyer) ?? (S.test && isTutorialCopy(buyer) ? G().user : null);
+  const user = cardWindow(buyer);
   if (!user) return `No player of ${buyer.name} is in the game, so no card was posted. Offer again when they are on.`;
   const out = [], st = storeOf(space);
   for (const x of list) {
@@ -359,20 +378,21 @@ async function offer(space, a) {
 async function bill(space, a) {
   const pc = pcNamed(a.to, space);
   if (!pc) return `bill needs to: a PC of the ${space}${a.to ? ` (no "${a.to}")` : ""}`;
-  if (!isPC(pc) && !(S.test && isTutorialCopy(pc))) return `${pc.name} is no player's character: coin is tracked for PCs only`;
+  if (!tracked(pc)) return `${pc.name} is no player's character: coin is tracked for PCs only`;
   const bp = E.parseCoin(a.amount);
   if (!(bp > 0)) return 'bill needs amount: coin, like "3ss" or "1 GC 4/-"';
   const what = String(a.for ?? "").trim();
-  if (!what) return 'bill needs for: what it pays for ("a week at the Red Moon")';
-  const user = windowOf(pc) ?? (S.test && isTutorialCopy(pc) ? G().user : null);
+  if (!what) return 'bill needs for: what it pays for ("a week at the inn")';
+  const user = cardWindow(pc);
   if (!user) return `No player of ${pc.name} is in the game, so no pay card was posted. Ask again when they are on.`;
   const PayMsg = globalThis.CONFIG?.ChatMessage?.dataModels?.pay;
   if (!PayMsg?.createPayMessage) return "the WFRP4e pay request card isn't available in this system version";
   const id = rid();
+  try { await PayMsg.createPayMessage(E.payString(bp), { product: what, player: user.name }, { flags: { world: { malusBill: { id, bp, actor: pc.id } } } }); }
+  catch (e) { console.error("Malus shop | the pay card", e); return `the system's pay card could not be posted (${e?.message ?? e}); no bill is open`; }
   const st = storeOf(space);
   st.bills.push({ id, user: user.id, payer: pc.name, bp, for: what, t: Date.now(), paid: false });
   await saveStore(space, st);
-  PayMsg.createPayMessage(E.payString(bp), { product: what, player: user.name }, { flags: { world: { malusBill: { id, bp, actor: pc.id } } } });
   return `Pay card for ${E.coinText(bp)} ("${what}") whispered to ${user.name}${user.isGM ? " (the Gamemaster window, where they play)" : ""}. ` +
     "When they press Pay your digest says so. Never take the coin yourself.";
 }
@@ -380,7 +400,7 @@ async function bill(space, a) {
 async function sale(space, a) {
   const pc = pcNamed(a.from, space);
   if (!pc) return `sale needs from: a PC of the ${space}${a.from ? ` (no "${a.from}")` : ""}`;
-  if (!isPC(pc) && !(S.test && isTutorialCopy(pc))) return `${pc.name} is no player's character: coin is tracked for PCs only`;
+  if (!tracked(pc)) return `${pc.name} is no player's character: coin is tracked for PCs only`;
   const n = norm(a.item);
   if (!n) return 'sale needs item: the thing on the seller\'s sheet';
   const items = [...pc.items].filter((i) => i.type !== "money" && ITEM_TYPES.has(i.type));
@@ -390,7 +410,7 @@ async function sale(space, a) {
   if (new Set(hits.map((i) => i.name)).size > 1) return `${hits.length} things on ${pc.name}'s sheet answer to "${a.item}": ${hits.map((i) => i.name).join(", ")}. Name one exactly`;
   const bp = E.parseCoin(a.price);
   if (!(bp > 0)) return 'sale needs price: the agreed price, like "12/-"';
-  const user = windowOf(pc) ?? (S.test && isTutorialCopy(pc) ? G().user : null);
+  const user = cardWindow(pc);
   if (!user) return `No player of ${pc.name} is in the game, so no card was posted. Ask again when they are on.`;
   const it = hits[0], id = rid();
   const list = [...(pc.getFlag("world", SALES) ?? [])].filter((s) => s.stage === "open" || Date.now() - Number(s.at ?? 0) < 7 * 86400000);
@@ -468,7 +488,7 @@ export async function act(space, a = {}, ctx = {}) {
 export async function coin(actor, bp, reason = "") {
   if (!actor) return "failed: no such character";
   if (!(Number(bp) > 0)) return "refused: Coin leaves a sheet by its player's Pay. Use shop bill.";
-  if (actor.type !== "character" || isFallen(actor) || (!isPC(actor) && !(S.test && isTutorialCopy(actor)))) {
+  if (actor.type !== "character" || isFallen(actor) || !tracked(actor)) {
     return `refused: ${actor.name} is no player's character: a hireling's or an NPC's coin is not tracked`;
   }
   const r = await addCoin(actor, Math.round(bp));
@@ -486,7 +506,7 @@ export async function coin(actor, bp, reason = "") {
 
 // ---------------------------------------------------------------- paid notices (the table GM's window)
 export const openBills = (space = null) => (space ? [space] : ["campaign", "sandbox"]).some((s) => storeOf(s).bills.some((b) => !b.paid));
-// a "Paid by" card (upkeep.js): the oldest open bill of ours for that login and amount -> the DM's line, or ""
+// a "Paid by" card (upkeep.js): the oldest open bill of ours for that login and amount -> {line, space} for the DM, or null
 export async function settle({ user, bp } = {}) {
   for (const space of ["campaign", "sandbox"]) {
     const st = storeOf(space);
@@ -498,14 +518,16 @@ export async function settle({ user, bp } = {}) {
   }
   return null;
 }
-async function onItem(item) {
+async function onItem(item, userId = null) {
   if (!isTable()) return;
   const actor = item?.parent;
   if (!actor || actor.documentName !== "Actor" || actor.type !== "character") return;
   const mark = item.flags?.world?.[OFFER] ?? null;
   const space = spaceOf(actor);
   const st = storeOf(space);
-  const o = mark ? st.offers.find((x) => x.id === mark.id && !x.paid) : st.offers.find((x) => !x.paid && x.buyer === actor.id && norm(x.name) === norm(item.name) && Date.now() - x.t < 86400000);
+  const byPlayer = !!userId && G().users.get(userId)?.isGM === false;   // loot or a give from a GM window is no Pay
+  const o = mark ? st.offers.find((x) => x.id === mark.id && !x.paid)
+    : byPlayer ? st.offers.find((x) => !x.paid && x.buyer === actor.id && norm(x.name) === norm(item.name) && Date.now() - x.t < 86400000) : null;
   if (mark) { try { await item.update({ [`flags.world.-=${OFFER}`]: null }); } catch (e) { /* the mark stays: harmless */ } }
   if (!o) return;
   o.paid = Date.now();
@@ -538,8 +560,9 @@ export function trimItemCard(msg, el, isGM) {
 }
 // The system's Pay charges the clicker's selected token, else a player's assigned character (research, Money). A sandbox
 // copy's player has the campaign PC assigned, and the Gamemaster window plays with no character: so on our offered card
-// and our bill, before the system sees the click, the buyer's own token is selected where the clicker owns one on the
-// map; else the click is stopped and the clicker told. A card that is not ours is left alone.
+// and our bill, before the system sees the click, Pay goes on only for the buyer's own player (Rule Zero: a GM window
+// sees every whisper, and owns every token), with the buyer's token selected where it is on the map; else the click is
+// stopped and the clicker told. A card that is not ours is left alone.
 export function payerOk(buyerId, { controlled = [], character = null, isGM = false } = {}) {
   const payer = controlled.length ? controlled[0] : isGM ? null : character;
   return !!buyerId && payer === buyerId;
@@ -554,13 +577,14 @@ export function guardPay(msg, el) {
     const words = `${b.dataset?.action ?? ""} ${b.className ?? ""} ${b.textContent ?? ""}`;
     if (!/pay/i.test(words) || /haggle|avail/i.test(words) || !b.addEventListener) continue;
     b.addEventListener("click", (ev) => {
-      const g = G(), cv = globalThis.canvas;
+      const g = G(), cv = globalThis.canvas, buyer = g.actors.get(buyerId);
+      const stop = (why) => { ev.preventDefault(); ev.stopImmediatePropagation(); ev.stopPropagation(); globalThis.ui?.notifications?.warn(why); };
+      if (!mine(buyer)) return stop(`This card is for ${buyer?.name ?? "another character"}: only their own player pays it.`);
       const now = () => ({ controlled: (cv?.tokens?.controlled ?? []).map((t) => t.actor?.id), character: g.user?.character?.id ?? null, isGM: !!g.user?.isGM });
       if (payerOk(buyerId, now())) return;
       const tok = (cv?.tokens?.placeables ?? []).find((t) => t.actor?.id === buyerId && t.isOwner);
       if (tok) { try { tok.control({ releaseOthers: true }); } catch {} if (payerOk(buyerId, now())) return; }
-      ev.preventDefault(); ev.stopImmediatePropagation(); ev.stopPropagation();
-      globalThis.ui?.notifications?.warn(`This card is for ${g.actors.get(buyerId)?.name ?? "another character"}: select their token on the map, then press Pay.`);
+      stop(`This card is for ${buyer?.name ?? "another character"}: select their token on the map, then press Pay.`);
     }, { capture: true });
     n++;
   }
@@ -591,7 +615,7 @@ export function initShop() {
   Hooks.on("renderChatMessageHTML", (msg, el) => {
     try { trimItemCard(msg, el, !!G().user?.isGM); guardPay(msg, el); drawSale(msg, el); } catch (e) { console.warn("Malus shop | a card", e); }
   });
-  Hooks.on("createItem", (item) => { onItem(item).catch((e) => console.warn("Malus shop | a paid item", e)); });
+  Hooks.on("createItem", (item, options, userId) => { onItem(item, userId).catch((e) => console.warn("Malus shop | a paid item", e)); });
   Hooks.on("updateActor", (actor, change) => {
     try { onActor(actor, change); } catch (e) { console.warn("Malus shop | a sale", e); }
     if (change?.flags?.world?.[SALES]) {        // the Sell card follows its sale in every window

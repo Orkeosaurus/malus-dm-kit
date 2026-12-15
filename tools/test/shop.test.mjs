@@ -277,8 +277,8 @@ test("the Haggle and Roll Availability buttons: off in a player's window; off an
   assert.equal(S.trimItemCard({ flags: { world: { malusOfferCard: { id: "x" } } } }, c, true), 2, "an offered card: in every window");
 });
 
-test("Pay on our cards charges the buyer: their token is selected first, else the click is stopped", async () => {
-  const { S } = await world();
+test("Pay on our cards: the buyer's own player only, with the buyer's token selected first; else the click is stopped", async () => {
+  const { S, users } = await world({ me: "uS" });
   assert.equal(S.payerOk("aM", { controlled: [], character: "aM" }), true, "a player with their own PC assigned");
   assert.equal(S.payerOk("aCopy", { controlled: [], character: "aM" }), false, "a sandbox copy's player: the campaign PC is assigned");
   assert.equal(S.payerOk("aCopy", { controlled: ["aCopy"], character: "aM" }), true);
@@ -292,27 +292,46 @@ test("Pay on our cards charges the buyer: their token is selected first, else th
   };
   const none = card({});
   assert.equal(S.guardPay(none.msg, none.el), 0, "a card that is not ours is left alone");
-  const c = card({ world: { malusOfferCard: { id: "o1", buyer: "aCopy" } } });
+  const c = card({ world: { malusOfferCard: { id: "o1", buyer: "aM" } } });
   assert.equal(S.guardPay(c.msg, c.el), 1);
   assert.equal(c.heard[0].o.capture, true);
-  const ev = () => { const e = { stopped: 0 }; e.preventDefault = () => e.stopped++; e.stopImmediatePropagation = () => e.stopped++; e.stopPropagation = () => e.stopped++; return e; };
+  const click = () => { const e = { stopped: 0 }; e.preventDefault = () => e.stopped++; e.stopImmediatePropagation = () => e.stopped++; e.stopPropagation = () => e.stopped++; c.heard[0].fn(e); return e.stopped; };
   const warns = [];
   globalThis.ui = { notifications: { warn: (m) => warns.push(m) } };
-  game.actors.get = ((orig) => (id) => (id === "aCopy" ? { id: "aCopy", name: "Miri Starling (Tutorial)" } : orig(id)))(game.actors.get.bind(game.actors));
-  const copyTok = { actor: { id: "aCopy" }, isOwner: true, control() { globalThis.canvas.tokens.controlled = [copyTok]; } };
-  globalThis.canvas = { tokens: { controlled: [], placeables: [copyTok] } };
-  const e1 = ev();
-  c.heard[0].fn(e1);
-  assert.equal(e1.stopped, 0, "the copy's own token on the map is selected and the click goes through");
-  assert.deepEqual(globalThis.canvas.tokens.controlled, [copyTok]);
-  globalThis.canvas = { tokens: { controlled: [], placeables: [] } };
-  const e2 = ev();
-  c.heard[0].fn(e2);
-  assert.ok(e2.stopped > 0, "no token of the buyer's on the map: stopped");
-  assert.match(warns.at(-1), /This card is for Miri Starling \(Tutorial\): select their token/);
+  const hire = { actor: { id: "aHire" }, isOwner: true };
+  const miriTok = { actor: { id: "aM" }, isOwner: true, control() { globalThis.canvas.tokens.controlled = [miriTok]; } };
+  globalThis.canvas = { tokens: { controlled: [], placeables: [miriTok] } };
+  assert.equal(click(), 0, "Miri's player with nothing selected: her assigned PC pays");
+  globalThis.canvas.tokens.controlled = [hire];
+  assert.equal(click(), 0, "a hireling selected: Miri's token is selected instead and the click goes through");
+  assert.deepEqual(globalThis.canvas.tokens.controlled, [miriTok]);
+  globalThis.canvas = { tokens: { controlled: [hire], placeables: [hire] } };
+  assert.ok(click() > 0, "her token not on the map and another selected: stopped");
+  assert.match(warns.at(-1), /This card is for Miri Starling: select their token on the map/);
+  game.user = users.get("uG");
+  globalThis.canvas = { tokens: { controlled: [], placeables: [miriTok] } };
+  assert.ok(click() > 0, "a Gamemaster window that does not play Miri: stopped (Rule Zero)");
+  assert.match(warns.at(-1), /only their own player pays it/);
+  assert.deepEqual(globalThis.canvas.tokens.controlled, [], "and it selected nothing");
   const b = card({ world: { malusBill: { id: "b1", bp: 36, actor: "aM" } } });
   assert.equal(S.guardPay(b.msg, b.el), 1, "our bill is guarded too");
   delete globalThis.canvas; delete globalThis.ui;
+});
+
+test("a part-way credit is taken back; the paid notice by name only for an item a player's window made", async () => {
+  const { S, miri } = await world();
+  const before = purse(miri);
+  game.wfrp4e.market.creditCommand = () => miri.items.filter((i) => i.type === "money" && i.system.coinValue.value === 12)
+    .map((i) => ({ _id: i.id, toObject: () => ({}), id: i.id, system: { quantity: { value: i.system.quantity.value + 1 } } }));
+  assert.match(await S.coin(miri, 600, "x"), /^failed: the system's credit gave 1\/-, not 2 GC 10\/-/);
+  assert.equal(purse(miri), before, "the purse is as it was");
+  await S.act("campaign", { op: "offer", to: "Miri", items: [{ item: "Crossbow" }] }, ctx());
+  for (const f of HOOKS.createItem) await f(item({ id: "loot", name: "Crossbow", type: "weapon", flags: {} }, miri), {}, "uG");
+  await new Promise((r) => setTimeout(r, 5));
+  assert.equal(SAID.length, 0, "a Crossbow a GM window gave is no Pay");
+  for (const f of HOOKS.createItem) await f(item({ id: "paid", name: "Crossbow", type: "weapon", flags: {} }, miri), {}, "uS");
+  await new Promise((r) => setTimeout(r, 5));
+  assert.equal(SAID.length, 1, "Miri's player's own window made it: paid");
 });
 
 test("the act's ops line and the sandbox's own journal", async () => {

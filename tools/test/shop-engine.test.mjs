@@ -17,6 +17,9 @@ test("coin is read in the book's and the kit's ways, in brass pennies", () => {
   assert.equal(E.parseCoin("+2gc 10ss"), 600);
   assert.equal(E.parseCoin("3ss"), 36);
   assert.equal(E.parseCoin("-3ss"), null);
+  assert.equal(E.parseCoin("2gc10ss"), 600, "written close up");
+  assert.equal(E.parseCoin("1gc2ss6bp"), 240 + 24 + 6, "the system's own money string");
+  assert.equal(E.parseCoin("2s6d"), 30);
   assert.equal(E.parseCoin("\u2212 1 GC"), null);
   assert.equal(E.parseCoin("3 SS"), 36);
   assert.equal(E.parseCoin("1 GC 4 SS 6 BP"), 240 + 48 + 6);
@@ -183,13 +186,16 @@ test("a buyer: half the listed price; each halving of the asking price a step ea
   assert.equal(E.halvingsOf("50GC", 50 * 240), 0);
   assert.equal(E.halvingsOf("30GC", 50 * 240), 0, "less than a half is no step");
   assert.equal(E.halvingsOf("nonsense", 100), null);
+  assert.equal(E.halvingsOf("2"), 2, "a bare number counts halvings");
+  assert.equal(E.halvingsOf("4"), 4);
+  assert.equal(E.halvingsOf("40", 100), null, "never read as 40 pennies");
   const b = E.buyerAsk(100 * 240, 2);
   assert.equal(b.base, 50 * 240);
   assert.equal(b.asking, 12 * 240 + 120);
 });
 
 // ---------- haggling (Core p. 291, Dealmaker p. 135) ----------
-test("a haggle won: 10% off; Dealmaker 20%; an Astounding Success up to 20% at the DM's call", () => {
+test("a haggle won: 10% off; Dealmaker 20%; a win by 6 or more up to 20% at the DM's call", () => {
   const w = E.haggle({ pc: "Gundrik", sl: 3, vs: 0 });
   assert.equal(w.winner, "pc");
   assert.equal(w.off, 10);
@@ -197,16 +203,17 @@ test("a haggle won: 10% off; Dealmaker 20%; an Astounding Success up to 20% at t
   const d = E.haggle({ pc: "Gundrik", sl: 1, vs: 0, dealmaker: true });
   assert.equal(d.off, 20);
   assert.match(d.text, /Dealmaker: 20% off \(Core pp\. 135, 291\)\. Offer it with off: 20\./);
-  const a = E.haggle({ pc: "Gundrik", sl: 6, vs: 2 });
+  const a = E.haggle({ pc: "Gundrik", sl: 6, vs: 0 });
   assert.equal(a.off, 10);
   assert.equal(a.upTo, 20);
-  assert.match(a.text, /Astounding Success \(\+6 SL\): 10% off, up to 20% at your call/);
+  assert.match(a.text, /^Gundrik wins by 6, a very large win: 10% off, up to 20% at your call/);
+  assert.equal(E.haggle({ pc: "Gundrik", sl: 6, vs: 2 }).upTo, undefined, "a win by 4 is 10%");
 });
 test("a haggle lost, tied or a sale", () => {
   const l = E.haggle({ pc: "Gundrik", sl: -1, vs: 1, trader: "the armourer" });
   assert.equal(l.winner, "trader");
   assert.equal(l.off, 0);
-  assert.match(l.text, /^The armourer wins by 2: the listed price \(Core p\. 291; a bad loss usually means the trader distrusts/);
+  assert.match(l.text, /^The armourer wins by 2: the listed price, and the trader is wary \(Core p\. 291\)\.$/);
   const t1 = E.haggle({ pc: "Gundrik", sl: 2, vs: 2, skill: 45, vsSkill: 40 });
   assert.equal(t1.winner, "pc", "equal SL: the higher Haggle wins (Core p. 153)");
   assert.match(t1.text, /^Equal SL; Gundrik's Haggle 45 beats 40: /);

@@ -386,7 +386,7 @@ export async function runLine(line, env) {
     return String((await t.line({ op: a.op, actor: f.hit, test: a.test ?? null })) ?? "failed: no answer");
   }
 
-  if (form === "coin") {                                    // coin a PC earned (shop.js, #95); all named, or none
+  if (form === "coin") {                                    // coin a PC earned (shop.js, #95): every name checked first, then one by one
     const names = Array.isArray(a.actors) ? a.actors : [a.actor].filter(Boolean);
     if (!names.length) return "failed: the line names no PC";
     if (!(Number(a.bp) > 0)) return "refused: Coin leaves a sheet by its player's Pay. Use shop bill.";

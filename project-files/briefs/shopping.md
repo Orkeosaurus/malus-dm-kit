@@ -1,6 +1,7 @@
 # Brief: shopping and coin (availability, the item's card, Pay, coin by a line)
 
-Status: READY TO BUILD. Not built. Dustin answered "recc" to all eight round 1 questions
+Status: BUILT 2026-12-15 on branch `claude/project-thread-dgvt4c` (cloud checks passed; see "As built"); waits on Dustin's
+yes for `main` and the PC step. Dustin answered "recc" to all eight round 1 questions
 (2026-12-03, 11:57 PM ET) and "recc" to all three round 2 questions (11:58 PM ET), so every answer
 under "Decisions" is his decision: do not re-ask. Spec issue: #95. Decides the money rows of ticket #73 (the
 automation map #60: rank 21 in `research/foundry-automation/takeover-list.md`). The test rows of #73 are
@@ -212,19 +213,31 @@ Branch `claude/project-thread-dgvt4c`; not on `main` until Dustin's yes. What th
 - **A stock roll stands** for that item in that place the same game day always, a week in a town or a city (Core
   p. 291, "try again next week"), and a village's fail until another settlement. Kept on the space's DM Helper journal
   (`flags.world.malusShop`), so the sandbox has its own.
+- **Availability** is rolled with Foundry's dice in the open ("The market") against the system's own Availability
+  table (`game.wfrp4e.config.availabilityTable`; the book's numbers if it is missing), not by the market's own roll
+  function: so the PC step can force the dice and one roll can stand for the place. Check 1 lists the market's
+  functions; switching to its own roll is a small change if Dustin wants it.
 - **Haggle.** Tests by code Build 2 (#90: the `against` line) is not built, so `shop {op: "haggle", pc, sl, vs}` reads
-  the two SLs the DM gives by the book (win 10%, Astounding or Dealmaker 20%, Dealmaker's lower limit, a loss by 3 SL
-  or more: the trader distrusts that coin). The panel's own haggle words wait for #90 Build 2.
+  the two SLs the DM gives by the book (a win: 10%; a win by 6 or more: up to 20% at the DM's call; Dealmaker: 20% and
+  its lower limit; a loss: the listed price, and the trader is wary). The panel's own haggle words wait for #90 B2.
 - **Coin.** `> Do: coin <PC>[ and <PC>], +<amount>, <reason>`: parsed by `do_lines.py` (a minus is refused there and
-  in `do.js`; at most 1000 GC a line), added by the system's `creditCommand` and checked on the sheet afterwards; a
-  whisper tells the player. Only a PC (a played sandbox copy counts); a hireling, an NPC or a fallen PC is refused.
+  in `do.js`; at most 1000 GC a line, a typo guard), added by the system's `creditCommand` and checked on the sheet
+  afterwards; if that function is missing or adds nothing, the sheet's own coin items are counted up instead. A
+  part-way credit is taken back, so a purse changes by the whole sum or not at all. A whisper tells the player. Only a
+  PC (a played sandbox copy counts); a hireling, an NPC or a fallen PC is refused.
 - **Pay on our cards charges the buyer.** The system's Pay charges the clicker's selected token, else a player's
   assigned character: a sandbox copy's player has the campaign PC assigned, and the Gamemaster window plays with no
-  character. So on an offered card and on our bill the buyer's own token is selected before the system sees the
-  click, where the clicker owns one on the map; else the click is stopped with a word why (`guardPay`).
+  character. So on an offered card and on our bill Pay goes on only in the buyer's own player's window (the Gamemaster
+  window for the PC played there while its player is away: a GM window sees every whisper and owns every token), with
+  the buyer's token selected first where it is on the map; else the click is stopped with a word why (`guardPay`).
 - **Paid and sold notices.** The table's window tells the DM's digest: an offered item that lands on the buyer's sheet
-  (it carries the offer's mark), a bill answered by the system's "Paid by" card (`upkeep.js` hands it over), a Sell
-  pressed. The Sell card is ours (one button, the seller's own player only); the item leaves and the coin comes in.
+  (by the offer's mark; failing that, by name only for an item a player's own window made: a GM's give or loot is no
+  Pay), a bill answered by the system's "Paid by" card (`upkeep.js` hands it over), a Sell pressed. The store on the
+  journal is written by two windows (the ops in the Claude login, the notices in the table's); each keeps, by id, what
+  the other saved meanwhile. The Sell card is ours (one button, the seller's own player only); the item leaves and the coin comes in.
+- **The guide** grew 331 bytes: one new Do-table line (it also carries "never pay or buy for a PC"), and the Look-ups
+  row and the rarer-actions list name the part. That is the repo's rule since guide room #108 (a build adds at most one
+  line, cap 136,000 bytes); the brief's "no net bytes" was written while the guide sat at its old cap.
 - **Found, not changed:** the sandbox's pedlar (Wilma) is still an Item Piles shop from the sandbox's set-up; buying
   there skips the book's Availability. Whether to retire it is Dustin's call.
 - **For the PC step to settle:** whether `createPayMessage` keeps our flags (the bill's guard and the paid line need

@@ -424,14 +424,7 @@
    "file": "guide/corruption/exposure.md",
    "when": "something corrupting touches a PC and you call the Corruption test; Dark Whispers; a PC near a Corruption or mutation limit; dangerous knowledge or power on offer.",
    "event": [],
-   "words": [
-    "mutant",
-    "warpstone",
-    "daemon",
-    "beastman",
-    "beastmen",
-    "cultist"
-   ],
+   "words": ["mutant", "warpstone", "daemon", "beastman", "beastmen", "cultist"],
    "tool": []
   },
   {

@@ -258,6 +258,10 @@ class TestParseShort(unittest.TestCase):
         self.assertFalse(self.p("coin Gundrik, +1001gc, a typo")["refused"])
         self.assertEqual(DL.parse_coin("12GC 10/–"), 12 * 240 + 120, "the book's own en dash")
         self.assertIsNone(DL.parse_coin("a lot"))
+        self.assertEqual(self.p("coin Gundrik, +2gc10ss, close up")["args"]["bp"], 600, "written close up")
+        self.assertEqual(DL.parse_coin("1gc2ss6bp"), 270, "the system's own money string")
+        self.assertEqual(DL.parse_coin("2s6d"), 30)
+        self.assertIsNone(DL.parse_coin("5"), "a line names its unit")
 
     def test_engaged(self):
         self.assertEqual(self.p("engaged Bandit 2 with Ada"), {"form": "engaged", "args": {"a": "Bandit 2", "b": "Ada", "off": False}})
