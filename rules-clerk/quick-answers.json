@@ -3,39 +3,39 @@
  "answers": {
   "turn": {
    "question": "What can I do on my turn in a fight: my Move and my Action?",
-   "answer": "On your Turn you get one Move and one Action, in any order. You may skip either.\n\n**Move:** Cover ground up to your Movement characteristic. Climbing or jumping to hard-to-reach places uses your Action if it needs a Test. If you aren't already fighting anyone, you can use your Move to Charge into close combat for +1 Advantage.\n\n**Action:** Whatever takes effort or a Test, such as attacking, using a Skill, or casting a spell. Choosing a Skill to defend gives +20 to defensive Tests with it until your next Turn.\n\nQuick acts like shouting or drawing a weapon may be Free Actions. The GM decides.\n\nThe GM rules what fits the scene.\n\nSource: Core p. 157; Core p. 158",
-   "stamp": "d45f50bf5bc8eb09",
-   "made": "2026-12-15 13:00"
+   "answer": "On your Turn you get one Move and one Action. You can take them in either order, or skip either one, but a skipped one isn't recovered until the next Round.\n\n**Move:** You can cover ground up to your Movement characteristic. The GM says if a move takes more than one Turn. Climbing or jumping that needs a Test uses your Action. If you aren't already fighting, you can Charge into close combat for +1 Advantage.\n\n**Action:** Use it to do something, such as attack, cast, pray, or use a Skill that needs a Test. You can instead go On the Defensive: choose a Skill, and you get +20 to defensive Tests with it until your next Turn. Some small acts, like shouting a warning, drawing a weapon, or drinking a potion, may be Free Actions. The GM decides which.\n\nSource: Core p. 157; Core p. 158",
+   "stamp": "b9570ac0faf8b2f5",
+   "made": "2026-12-15 15:51"
   },
   "conditions": {
    "question": "How do Conditions work, and how do I lose them?",
-   "answer": "Conditions with the same name stack: three Bleeding means three Wounds a Round. Different Conditions don't stack, and the worst penalty applies. Gaining any Condition costs you all Advantage.\n\nWays out:\n- **Blinded, Deafened:** one removed every other Round.\n- **Surprised:** at the end of the Round, or after the first attack on you.\n- **Prone:** stand up on your turn.\n- **Stunned, Poisoned:** an Endurance test each Round.\n- **Entangled:** win an Opposed Strength test against its source.\n- **Ablaze:** Athletics test. **Bleeding:** Heal test or healing magic.\n- **Broken:** Cool test each unengaged Round, or a full Round hidden.\n- **Fatigued:** rest, a spell or a divine effect.\n- **Unconscious:** see Injury, p. 172.\n- **Any:** spend a Resolve point to remove one.\n\nSource: Core p. 167; Core pp. 168-171",
-   "stamp": "f018937d56ae3456",
-   "made": "2026-12-15 13:00"
+   "answer": "Conditions (Bleeding, Blinded, Broken, Fatigued, Poisoned, Prone, Stunned and others) stack when they are the same kind. Different ones don't stack: you suffer only the worst penalty. Gaining any Condition costs you all Advantage.\n\nTo lose them:\n- Spend a Resolve point to remove one Condition.\n- Bleeding: a Heal Test, with each SL removing one.\n- Blinded, Deafened: one is removed every other Round.\n- Broken: Cool Test at the end of a Round, if not Engaged.\n- Entangled: win an Opposed Strength Test as your Action.\n- Poisoned, Stunned: Endurance Test each Round.\n- Prone: stand up on your turn.\n- Fatigued: rest, a spell or a divine effect. The GM sets how much rest.\n\nTable rule: a failed test never gives a Condition by itself.\n\nSource: Core p. 167; Core p. 168; Core p. 169; Core p. 171; table rule",
+   "stamp": "7fc9cb7f015fc6a5",
+   "made": "2026-12-15 15:51"
   },
   "fortune": {
    "question": "What can I spend Fortune and Resolve on?",
-   "answer": "**Fortune** (from your Fate pool) can be spent to:\n- Reroll a failed Test.\n- Add +1 SL to a Test after it is rolled.\n- Choose when to act in the Round, ignoring Initiative order.\n\n**Resolve** (from your Resilience pool) can be spent to:\n- Become immune to Psychology until the end of the next Round.\n- Ignore all modifiers from Critical Wounds until the start of the next Round.\n- Remove one Condition. If it is Prone, you also regain 1 Wound.\n\nFortune refills to your current Fate at the start of each session. This table plays Fortune as written.\n\nSource: Core p. 170; Core p. 171",
-   "stamp": "aab4298d23e126d2",
-   "made": "2026-12-15 12:59"
+   "answer": "**Fortune** (spend one point from your Fortune pool) gives three options:\n- Reroll a failed Test.\n- Add +1 SL to a Test after it is rolled.\n- At the start of a Round, choose when to act in that Round, ignoring Initiative order.\n\n**Resolve** (spend one point from your Resolve pool) gives three options:\n- Become immune to Psychology until the end of the next Round.\n- Ignore all modifiers from Critical Wounds until the start of the next Round.\n- Remove one Condition. If you remove Prone, you also regain 1 Wound.\n\nAt this table, the Fewer Rolls rule does not limit Fortune rerolls.\n\nSource: Core p. 170; Core p. 171; table rule",
+   "stamp": "ed12469e671efbab",
+   "made": "2026-12-15 15:52"
   },
   "advantage": {
    "question": "How does Advantage work at this table?",
-   "answer": "Advantage is each character's own combat momentum. You gain it, then lose it.\n\n**Gaining (+1 each):** win an Opposed Test in combat, wound an opponent without an Opposed Test, attack a Surprised enemy, charge, use a Skill to assess the battlefield, or defeat an important NPC (a party nemesis may grant +2).\n\n**Using:** each Advantage adds +10 to appropriate combat Tests and Psychology Tests.\n\n**Losing:** lose an Opposed Test in combat, suffer a Condition, or lose Wounds, and all your Advantage goes. It also ends when combat ends. If you gain none in a Round, or end it outnumbered, you lose 1.\n\nTable rule: Group Advantage is off, so each character keeps their own.\n\nSource: Core p. 164; table rule",
-   "stamp": "40a6f1a0447cc065",
-   "made": "2026-12-15 12:59"
+   "answer": "Advantage is each character's own combat momentum, and each point adds +10 to any appropriate combat Test or Psychology Test. Group Advantage is off at this table, so every character keeps their own pool.\n\n**Gained by:**\n- Winning an Opposed Test in combat: +1\n- Attacking a Surprised enemy: +1\n- Charging: +1\n- Using a Skill to secure a tactical advantage: +1\n- Defeating an important NPC: +1 (a party nemesis may give +2)\n- Wounding an opponent without an Opposed Test: +1\n\n**Lost:** Losing an Opposed Test in combat, suffering a Condition, or losing any Wounds clears all of it, as does the end of combat. A character who gains none in a Round, or ends one outnumbered, loses 1 point.\n\nSource: Core p. 164; table rule",
+   "stamp": "2c7d4bb2d9c0e988",
+   "made": "2026-12-15 15:52"
   },
   "healing": {
    "question": "How do I heal Wounds and Critical Wounds?",
-   "answer": "**Wounds:** Without medical help, make an Average (+20) Endurance Test once a day after a good sleep. Heal Wounds equal to the SL plus your Toughness Bonus. Each day spent taking it easy adds your Toughness Bonus more. For more healing, you need a Heal skill test, bandages, a healing poultice, or a spell or prayer that heals Wounds.\n\n**Critical Wounds:** A Critical Wound counts as healed only when its Conditions are removed and its non-permanent modifiers are resolved. Medical attention does this: a successful Heal test, bandages or a poultice, or a healing spell or prayer. Wounds marked Surgery also need a surgeon. You can heal Wounds normally meanwhile.\n\n**Bleeding** (Up in Arms rule, on at this table): an Average (+20) Heal test removes a Bleeding Condition, and each extra SL removes one more.\n\nSource: Core p. 181; Up in Arms p. 80; table rule",
-   "stamp": "c25ca3f0ef539585",
-   "made": "2026-12-15 12:59"
+   "answer": "**Wounds:** Without medical attention, make an Average (+20) Endurance Test after a good sleep, once a day. If you pass, heal Wounds equal to the SL + your Toughness Bonus. Each day spent taking it easy adds your Toughness Bonus again. Healing more than that needs a successful Heal test, bandages, a healing poultice, or a healing spell or prayer.\n\n**Critical Wounds:** You still heal Wounds normally. A Critical Wound counts as healed only when its Conditions are removed and its penalties resolved. Many need medical attention (a Heal test, bandage, or healing spell or prayer). Surgery-marked wounds need a barber-surgeon.\n\n**Bleeding** (Up in Arms rules, used at this table): an Average (+20) Heal test removes Bleeding Conditions, one more for each SL.\n\nSource: Core p. 181; Up in Arms p. 80; table rule",
+   "stamp": "2b476429fc0386f1",
+   "made": "2026-12-15 15:52"
   },
   "casting": {
    "question": "How do I cast a spell?",
-   "answer": "To cast a spell, you need to have memorised it or be able to read it from a grimoire. A grimoire doubles the spell's CN and needs both hands free.\n\n1. Speak or sing the spell.\n2. Make a Language (Magick) Test, the Casting Test.\n3. If it succeeds, its SL must equal or beat the spell's CN, or the spell fails.\n4. Doubles on success is a Critical Casting: roll on the Minor Miscast table, then pick one extra effect. Doubles on failure is a Fumbled Casting: roll on the Minor Miscast table.\n\nOr channel first with an Extended Channelling Test. Each SL lowers the spell's CN by 1, but a failed Casting Test loses the stored power.\n\nWinds of Magic casting rules are on at this table.\n\nSource: Winds of Magic, 'New and Revised Spellcasting Rules'; table rule",
-   "stamp": "783eafa92b7a9b32",
-   "made": "2026-12-15 12:59"
+   "answer": "To cast a spell, you must have it memorised (XP in a Petty or Arcane Magic Talent) or read it from a grimoire, which doubles its CN.\n\n1. Make a Language (Magick) Test: the Casting Test.\n2. If it succeeds and its SL equal or exceed the spell's Casting Number (CN), the spell works.\n3. Doubles on a success: Critical Casting (Minor Miscast roll, plus an optional extra effect). Doubles on a failure: Fumble (Minor Miscast roll).\n\nYou must speak or sing, and need Line of Sight unless the spell says otherwise.\n\nTable rule: the Winds of Magic casting rules replace Core. Channelling builds SL to lower a spell's CN.\n\nSource: Winds of Magic, 'New and Revised Spellcasting Rules'; table rule",
+   "stamp": "8791d1702083141d",
+   "made": "2026-12-15 15:52"
   }
  },
  "failed": {}
