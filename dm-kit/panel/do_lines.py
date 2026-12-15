@@ -21,6 +21,10 @@ start <why>, add <token>, next [N], end; malus-narrator/rounds.js runs it.
 "> Do: advantage <token>, +1 | -1 | N" hands a fighter Advantage (issue #86, brief project-files/briefs/
 advantage-tokens.md): +N or -N changes it, a bare number sets it; do.js refuses it outside a fight.
 
+"> Do: coin <PC>[ and <PC>], +<amount>, <reason>" puts coin a PC earned on the sheet (issue #95, brief project-files/briefs/
+shopping.md): malus-narrator/shop.js adds it by the system's own credit and whispers that player; a minus is refused here
+(coin leaves a sheet only by its player's own Pay), and a hireling or an NPC in do.js.
+
 "> Do: owed drop <PC>[, <test>]" takes an owed test that no longer applies off the test engine's list (issue #90,
 brief project-files/briefs/tests-by-code.md); malus-narrator/tests.js answers what was dropped.
 
@@ -235,7 +239,7 @@ def parse(line, registry=None, mode=None):
     form = word.lower().rstrip(":")
     if form in SHORT:
         return SHORT[form](rest.strip())
-    return _err(f'"{word}" is not a Do line: the forms are condition, hide, show, door, light, sheet, xp, round, ping, options, owed drop, fear, terror, corruption, advantage, influence, mutate, fall, engaged, not engaged, and a '
+    return _err(f'"{word}" is not a Do line: the forms are condition, hide, show, door, light, sheet, xp, coin, round, ping, options, owed drop, fear, terror, corruption, advantage, influence, mutate, fall, engaged, not engaged, and a '
                 'macro action ("DM Helper accounts {...}")')
 
 
@@ -396,6 +400,56 @@ def _xp(rest):
         return _err('the amount is +1 to +1000, as "+100"')
     return {"form": "xp", "args": {"actor": clean_name(parts[0]), "amount": int(m.group(1)),
                                    "reason": re.sub(r"\s+", " ", parts[2]).strip()}}
+
+
+COIN_MAX = 1000 * 240                # 1000 GC in brass pennies: one line adds at most this (a typo guard)
+COIN_FORM = 'write it as "coin <PC>, +<amount>, <reason>" (names joined by "and"; the amount as "+2gc 10ss", "+15/-" or "+6d")'
+
+
+def parse_coin(text):
+    """The kit's and the book's coin words -> brass pennies (1 GC = 20/- = 240d), or None: "2gc 10ss", "3 SS", "15d",
+    "15bp", "12/-", "22/6", "2 crowns", close up too ("2gc10ss", the system's "1gc2ss6bp"). As shop-engine.js parseCoin
+    reads them, except that a bare number is no coin here: a line names its unit."""
+    s = str(text or "").strip().lower()
+    if not s:
+        return None
+    total, found = 0, False
+
+    def shillings(m):
+        nonlocal total, found
+        found = True
+        d = m.group(2)
+        total += int(m.group(1)) * 12 + (int(d) if d.isdigit() else 0)
+        return " "
+    s = re.sub(r"(\d+)\s*/\s*(\d+|-|\u2013|\u2014)", shillings, s)
+    s = re.sub(r"shillings?|silver", "ss", s)
+    s = re.sub(r"crowns?|gold", "gc", s)
+    s = re.sub(r"pennies|penny|pence|brass", "bp", s)
+    for m in re.finditer(r"(\d+(?:\.\d+)?)\s*(gc|ss|bp|g|s|d|p)(?![a-z])", s):
+        found = True
+        n = float(m.group(1))
+        total += n * 240 if m.group(2).startswith("g") else n * 12 if m.group(2).startswith("s") else n
+    return int(round(total)) if found else None
+
+
+def _coin(rest):
+    """Coin a PC earned onto the sheet (issue #95): "coin Gundrik, +2gc 10ss, the reeve's bounty", "coin Miri and Lambert,
+    +15ss, their share". Never a minus: coin leaves a sheet only by its player's own Pay (shop bill)."""
+    parts = rest.split(",", 2)
+    if len(parts) < 3 or not parts[0].strip() or not parts[1].strip() or not parts[2].strip():
+        return _err(COIN_FORM)
+    amt = parts[1].strip()
+    if amt.startswith(("-", "\u2212", "\u2013")):
+        return _err("Coin leaves a sheet by its player's Pay. Use shop bill.", True)
+    bp = parse_coin(amt.lstrip("+ "))
+    if bp is None or bp <= 0:
+        return _err(COIN_FORM)
+    if bp > COIN_MAX:
+        return _err("one line adds at most 1000 GC (a typo guard)")
+    names = [clean_name(n) for n in re.split(r"\s+and\s+|\s*&\s*", parts[0].strip()) if clean_name(n)]
+    if not names:
+        return _err(COIN_FORM)
+    return {"form": "coin", "args": {"actors": names, "bp": bp, "reason": re.sub(r"\s+", " ", parts[2]).strip()}}
 
 
 ROUND_MAX = 10                       # rounds one line moves at most (rounds-engine.js MAX_ROUNDS)
@@ -647,7 +701,7 @@ def _influence(rest):
 
 
 SHORT = {"condition": _condition, "engaged": _engaged, "hide": _token("hide"), "show": _token("show"), "door": _door, "light": _light,
-         "sheet": _sheet, "xp": _xp, "round": _round, "ping": _ping, "options": _options, "owed": _owed, "fear": _fear("fear"), "terror": _fear("terror"), "corruption": _corruption, "mutate": _mutate, "fall": _fall, "advantage": _advantage, "influence": _influence}
+         "sheet": _sheet, "xp": _xp, "coin": _coin, "round": _round, "ping": _ping, "options": _options, "owed": _owed, "fear": _fear("fear"), "terror": _fear("terror"), "corruption": _corruption, "mutate": _mutate, "fall": _fall, "advantage": _advantage, "influence": _influence}
 
 
 # ---------- what came back ----------

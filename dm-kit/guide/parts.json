@@ -327,6 +327,14 @@
    ]
   },
   {
+   "file": "guide/helper/shop.md",
+   "when": "a PC buys, sells or pays for something, a trader haggles, or a PC earns coin.",
+   "event": [],
+   "tool": [
+    "DM Helper/shop"
+   ]
+  },
+  {
    "file": "guide/tools/clocks.md",
    "when": "a visible countdown for the players is wanted, or one ticks.",
    "event": [],

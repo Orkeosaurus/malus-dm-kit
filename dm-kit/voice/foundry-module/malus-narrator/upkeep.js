@@ -6,7 +6,8 @@
 // its lines to watch.js, so they reach the DM in the next digest. Each game day is processed once:
 // the helper keeps the last day done on the "DM Helper" journal (flag world.dmHelperTime).
 // It also notices when a player pays one of the helper's wage pay-request cards: the WFRP4e
-// system then posts its own "Paid by" chat card, and the payment is recorded in the ledger.
+// system then posts its own "Paid by" chat card, and the payment is recorded in the ledger. A shop bill
+// (shop.js, issue #95: a room, a toll, a fine) is the same pay card: one it answers is marked paid and told.
 // Players never see any of this. Campaign-neutral: no scene, actor or plot name in this file.
 // The test sandbox (2026-11-19) has its own helper journal and its own date (space.js): the world
 // clock belongs to the space of the ACTIVE scene, so the engine runs for that space only, its lines
@@ -73,12 +74,18 @@ function paidAmount(content) {
 }
 const openRequests = () => (game.journal.getName(journalName())?.getFlag("world", "dmHelperLedger") ?? []).some((h) => h.requests?.length);
 async function onChat(msg) {
-  if (!tableGM() || !openRequests()) return;
+  if (!tableGM()) return;
+  const wages = openRequests(), shop = globalThis.MalusShop;
+  const bills = !!shop?.openBills?.();
+  if (!wages && !bills) return;
   if (msg.flavor !== game.i18n.localize("MARKET.PayCommand")) return;
   const bp = paidAmount(msg.content);
   if (bp === null) return;
-  const line = await helper({ action: "wages", op: "settle", user: msg.author?.id ?? msg.user?.id, amount: bp, by: msg.speaker?.alias ?? "", msg: msg.id });
-  if (line) { say([line]); console.log("Malus DM | upkeep: wage payment recorded"); }
+  const user = msg.author?.id ?? msg.user?.id;
+  const line = wages ? await helper({ action: "wages", op: "settle", user, amount: bp, by: msg.speaker?.alias ?? "", msg: msg.id }) : "";
+  if (line) { say([line]); console.log("Malus DM | upkeep: wage payment recorded"); return; }
+  const paid = bills ? await shop.settle({ user, bp }) : null;
+  if (paid?.line) { say([paid.line], paid.space); console.log("Malus DM | upkeep: a bill paid"); }
 }
 
 export function initUpkeep() {

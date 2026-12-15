@@ -1,6 +1,6 @@
 # Brief: Corruption (exposure tests, the limit, the fight's end)
 
-Status: READY TO BUILD. Not built. Dustin answered "recc" to all eight round 1 questions
+Status: BUILT, PC step PASSED 2026-12-15 (main 8d2436b + test fix 772d447); issue #92 closed. Was READY TO BUILD: Dustin answered "recc" to all eight round 1 questions
 (2026-12-03, 11:57 PM ET) and "recc" to all three round 2 questions (11:58 PM ET), so every answer
 under "Decisions" is his decision: do not re-ask. Spec issue: #92. Decides ticket #70 (the automation map
 #60: ranks 5, 10 and 13 in `research/foundry-automation/takeover-list.md`), less the mutation card, which

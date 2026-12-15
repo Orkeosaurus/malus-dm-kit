@@ -228,6 +228,11 @@ Looking at a map with `/map` is never an action: your character hasn't done anyt
   find them and approach them. You agree the job and the wage; payday is every Bezahltag, when a pay
   card comes to the employer's player with a Pay button. Hirelings are people with their own minds:
   they want paying on time, may refuse some work, and help rather than lead.
+- **Buying and selling.** Prices and what is in stock are the book's. When you buy, the trader's card
+  comes to your chat with the price on it: press **Pay** and the coin and the item change on your
+  sheet. When you sell, a card with a **Sell** button comes to you. Only you press them; the DM never
+  takes coin off your sheet. Coin you earn (pay, a reward, Income) is put on your sheet for you: don't
+  press the sheet's Income button as well. Haggling is a Haggle test against the trader's.
 - **Strangers** are shown and called by what the eye can tell ("Hooded man") until the party learns a
   name or has real dealings with them. Then their token changes to the name and picture the party
   knows, on every map.

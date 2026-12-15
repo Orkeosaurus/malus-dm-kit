@@ -85,6 +85,9 @@ automatically.
   settlement, keeping up appearances costs about half your Status in coin a day; the player pays
   from the sheet. Not paying loses 1 Standing a week (down to Brass 0), gained back at 1 a week once
   paying. Not while travelling or in the wild.
+- Shopping (Core pp. 288-292; Dustin, 2026-12-03, #95): a trader's prices are the book's, and
+  Availability is rolled by the book. Haggling is an Opposed Haggle Test (10% off, up to 20% with an
+  Astounding Success or Dealmaker). Coin leaves a sheet only by its player's own Pay or Sell.
 - Small scenery (Dustin, 2026-11-28): a player may ask whether a small thing is there and be asked
   to say why it is (GM Screen booklet p. 3). Never anything a book or the map fixes, no person, no
   way out, no treasure.
