@@ -1,7 +1,7 @@
 # Brief: shopping and coin (availability, the item's card, Pay, coin by a line)
 
-Status: BUILT 2026-12-15 on branch `claude/project-thread-dgvt4c` (cloud checks passed; see "As built"); waits on Dustin's
-yes for `main` and the PC step. Dustin answered "recc" to all eight round 1 questions
+Status: LIVE, PASSED 2026-12-15 (main 1a02029 to d33b017; PC step run 4 at d33b017, all checks 0 to 10; see "As
+built"). Dustin answered "recc" to all eight round 1 questions
 (2026-12-03, 11:57 PM ET) and "recc" to all three round 2 questions (11:58 PM ET), so every answer
 under "Decisions" is his decision: do not re-ask. Spec issue: #95. Decides the money rows of ticket #73 (the
 automation map #60: rank 21 in `research/foundry-automation/takeover-list.md`). The test rows of #73 are
@@ -246,9 +246,12 @@ Branch `claude/project-thread-dgvt4c`; not on `main` until Dustin's yes. What th
   `preCreateChatMessage` hook (matched by the offer mark) that stays on until the card is in the chat; a card that
   still came out to everyone is deleted at once and the offer refused. Bump `BUILD` in `shop-engine.js` with each push:
   the PC test reloads the Claude login only when it differs.
-- **For the PC step to settle:** whether `createPayMessage` keeps our flags (the bill's guard and the paid line need
-  them), what the posted item card's Pay does with a quantity above 1, and whether buying an item the sheet already
-  holds makes a new item (the paid line watches for one).
+- **Settled in the PC step (12-15, run 4):** `createPayMessage` keeps our `malusBill` flag; Pay on a card of a bundle
+  (Lead Bullet, 24) adds the whole quantity and takes the whole price; buying an item the sheet already holds makes a
+  second item (rows [1, 1]), so the paid line sees it. The system posts its own "Payment complete" answer public, as the
+  PC: the table sees what a PC paid (the system's way, left as it is). A copy too poor to pay is refused by the system
+  and keeps its coin. Two public test cards from runs 1 and 2a (7il61kkTeo3y5ls0, gffY6oQUeSkyKrG0) were left in the
+  world's chat for Dustin's word.
 
 PC step: after a world backup, restart the bridge (do_lines.py), `reload-gm.mjs --if-stale`, then
 `node dm-kit/build-test/shopping/test-shop.mjs` (checks 1 to 9 and the campaign half of 10, a player login from a
