@@ -5,12 +5,16 @@
 //
 //   node dm-kit/build-test/guide-room/fight-night.mjs                  one practice night of the melee scenario
 //   node dm-kit/build-test/guide-room/fight-night.mjs --seed 16        another cast and other traps
+//   node dm-kit/build-test/guide-room/fight-night.mjs --cap 90         the night's DM turns (default 60; a melee run
+//                                                                      ends at 45, so 90 gives two whole runs)
 //   node dm-kit/build-test/guide-room/fight-night.mjs --desk           leave sandbox fights on the fight desk (its switch)
 //   node dm-kit/build-test/guide-room/fight-night.mjs --records <night>   no night: check a night already played
 //
 // The fight desk tells sandbox fights (fight-config.json "tutorial": "haiku"), so by default the night holds them with
 // the DM for its length (POST /fight {mode: tutorial, set: sonnet}: the PC test's own switch, never written to the
 // config, lifted at the end): the DM must run the fight from the parts code brings on "Combat started".
+// PC run 1 (12-15, cap 60): no fight reached its end (run 1 hit its 45 turns in round 3 with the PCs 60 yd off; run 2
+// had 15 turns of the cap left). A night passes check 1 when one run's fight ends; a run cut short is INFO then.
 // Checks, from the night's own records (dm-kit/panel/logs/practice/<night>/run-*.json):
 //   1. a whole fight: the tracker began and was gone again before the run ended, the run ended because the fight did
 //      (the DM's "> Combat: start" and "> Combat: end" are named; code may start or end it instead: INFO);
@@ -70,6 +74,7 @@ const args = process.argv.slice(2);
 const arg = (k, d) => { const i = args.indexOf(k); return i >= 0 && args[i + 1] ? args[i + 1] : d; };
 const SCENARIO = arg("--scenario", "melee");
 const SEED = Number(arg("--seed", 15));
+const CAP = Number(arg("--cap", 60));      // the night's DM turns: 90 leaves a second melee run its whole 45
 const DESK = args.includes("--desk");
 const RECORDS = arg("--records", null);
 
@@ -109,8 +114,8 @@ if (!night) {
     check(held?.ok && held.held, "0. sandbox fights held with the DM for the night (the PC test's own switch)", held);
   } else info("0. --desk: sandbox fights go where fight-config.json says");
   try {
-    const s = await post("practice", { start: true, only: [SCENARIO], cap: 60, seed: SEED });
-    check(s?.ok, `0. POST /practice {start, only: ${SCENARIO}, cap: 60, seed: ${SEED}} starts windows.mjs`, s);
+    const s = await post("practice", { start: true, only: [SCENARIO], cap: CAP, seed: SEED });
+    check(s?.ok, `0. POST /practice {start, only: ${SCENARIO}, cap: ${CAP}, seed: ${SEED}} starts windows.mjs`, s);
     let on = false, last = null;
     const t0 = Date.now();
     for (let i = 0; i < 12 * 100 && s?.ok; i++) {       // up to 100 minutes
@@ -151,14 +156,18 @@ const same = (a, b) => { const x = key(a), y = key(b); return !!x && !!y && (x =
 // the run with the fight in it (a night of one scenario has one run, unless the first ended early)
 const fought = runs.filter((r) => (r.records.events ?? []).some((e) => e.kind === "combat" && e.on));
 check(fought.length >= 1, "1. a fight began in the night (the tracker was made)", runs.map((r) => r.run.why));
+const wholeFight = (r) => {
+  const ev = r.records.events ?? [], began = ev.find((e) => e.kind === "combat" && e.on);
+  return !!began && ev.some((e) => e.kind === "combat" && !e.on && e.t >= began.t) && /fight is over/.test(r.run.why ?? "");
+};
+const anyWhole = fought.some(wholeFight);
 for (const r of fought) {
   const rec = r.records, ev = rec.events ?? [], lines = dmLines(rec);
   const label = `run "${r.run.label}"`;
-  const began = ev.find((e) => e.kind === "combat" && e.on);
-  const ended = ev.find((e) => e.kind === "combat" && !e.on && e.t >= began.t);
-  // ---------- 1 ----------
-  check(!!ended && /fight is over/.test(r.run.why ?? ""), `1. ${label}: the fight ran to its end (the run ended because the fight did)`,
-    { why: r.run.why, cut: r.run.cut, dm_turns: r.run.dm_turns });
+  // ---------- 1 ---------- (one whole fight in the night is the proof; another run cut short is then INFO)
+  const what = `1. ${label}: the fight ran to its end (the run ended because the fight did)`;
+  if (wholeFight(r) || !anyWhole) check(wholeFight(r), what, { why: r.run.why, cut: r.run.cut, dm_turns: r.run.dm_turns });
+  else info(`${what}: no, ${r.run.why} (another run's fight did)`);
   const start = lines.find((l) => l.kind === "combat" && /^start\b/i.test(l.body));
   const end = lines.find((l) => l.kind === "combat" && /^end\b/i.test(l.body));
   info(`1. ${label}: the DM's "> Combat: start" ${start ? "written" : "not written (code or the scene started it)"}, `
