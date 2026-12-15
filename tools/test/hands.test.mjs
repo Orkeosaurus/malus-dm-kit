@@ -116,3 +116,149 @@ test("the refused line tells the DM to ask the player, and the move stands as th
   assert.match(l, /Ask Bo to drag it/);
   assert.match(l, /\/bug/);
 });
+
+// ---------------------------------------------------------------- hands.js against Foundry mocks
+function list(xs) { const a = [...xs]; a.get = (id) => a.find((x) => x.id === id); a.contents = a; return a; }
+function actor(id, name, owners, flags = {}, type = "character", statuses = []) {
+  return { id, name, type, flags, statuses: new Set(statuses), getFlag: (s, k) => flags[s]?.[k],
+    testUserPermission: (u) => owners.includes(u.id) };
+}
+const sent = { socket: [], bridge: [], practice: [], said: [] };
+function world({ me = "gm", away = [], statuses = [] } = {}) {
+  const users = list([
+    { id: "gm", name: "Gamemaster", isGM: true, active: true },
+    { id: "claude", name: "Claude", isGM: true, active: true },
+    { id: "riki", name: "Riki", isGM: false, active: !away.includes("riki") },
+    { id: "bo", name: "Bo", isGM: false, active: true },
+  ]);
+  const lambert = actor("l", "Lambert", ["riki"]);
+  const copy = actor("lt", "Lambert (Tutorial)", ["riki", "bo"], { world: { tutorialCopy: true, tutorialOf: "l" } }, "character", statuses);
+  const goblin = actor("g1", "Goblin 1", [], {}, "npc");
+  const cbs = [{ id: "c0", name: "Lambert (Tutorial)", actor: copy, isDefeated: false }, { id: "c1", name: "Goblin 1", actor: goblin, isDefeated: false }];
+  const c = { id: "fight", started: true, round: 3, turn: 0, flags: {}, turns: cbs, scene: { id: "s", getFlag: () => false },
+    get combatant() { return this.turns[this.turn]; }, active: true,
+    nextTurn: async function () { this.turn = (this.turn + 1) % this.turns.length; } };
+  globalThis.game = { users, user: users.get(me), actors: list([lambert, copy, goblin]), messages: list([]), combats: list([c]),
+    settings: { get: () => "" }, socket: { emit: (_s, m) => sent.socket.push(m), on() {} } };
+  globalThis.fetch = async (url, o) => { sent.bridge.push({ url, body: JSON.parse(o.body) }); return { ok: true }; };
+  globalThis.MalusPractice = { hands: (e) => sent.practice.push(e) };
+  globalThis.DMHelperWatch = { say: (line) => sent.said.push(line) };
+  for (const k of Object.keys(sent)) sent[k].length = 0;
+  return { c, copy, goblin, users };
+}
+const say = (user, content, more = {}) => game.messages.push({ timestamp: Date.now(), author: game.users.get(user), content, ...more });
+
+globalThis.Hooks = { on() {}, once() {} };
+const H = await import(MOD("hands.js"));
+const C = await import(MOD("combat.js"));
+
+test("hold: the 0051 shape (a question, a move line) on Lambert's turn holds the DM's next, and tells the player", async () => {
+  const { c } = world();
+  H.noteTurn(c);
+  H._test.starts.get("fight").at -= 60_000;            // the turn began a minute ago
+  say("riki", "(Which token is the goblin two yards off Lambert?)");
+  say("riki", "Lambert keeps his timber up and heads round the path");
+  const note = await H.holdFor(c, "next");
+  assert.ok(H.isHeld(note), note);
+  assert.match(note, /Riki and Bo have been shown the End my turn button|Riki has been shown/);
+  assert.equal(sent.practice.at(-1).what, "held");
+  assert.deepEqual(sent.socket.find((m) => m.malusTurnHeld)?.malusTurnHeld.pc, "Lambert (Tutorial)");
+});
+
+test("hold: a roll by its player, or 'done', lets the next through", async () => {
+  let { c } = world();
+  H.noteTurn(c); H._test.starts.get("fight").at -= 60_000;
+  say("riki", "<div>Melee (Basic)</div>", { isRoll: true });
+  assert.equal(await H.holdFor(c, "next"), null);
+  ({ c } = world()); H._test.starts.delete("fight"); H.noteTurn(c); H._test.starts.get("fight").at -= 60_000;
+  say("bo", "Done.");
+  assert.equal(await H.holdFor(c, "next"), null);
+});
+
+test("hold: the DM's own posts from the Gamemaster window are no word of the player's", async () => {
+  const { c } = world();
+  H._test.starts.delete("fight"); H.noteTurn(c); H._test.starts.get("fight").at -= 60_000;
+  say("gm", "done", { speaker: { actor: "g1" } });
+  say("gm", "", { isRoll: true, speaker: { actor: "g1" } });
+  assert.ok(H.isHeld(await H.holdFor(c, "next")));
+});
+
+test("hold: an Unconscious PC, a PC whose players are away and an NPC's turn are not waited for", async () => {
+  let { c } = world({ statuses: ["unconscious"] });
+  assert.equal(await H.holdFor(c, "next"), null);
+  ({ c } = world({ away: ["riki"] }));
+  game.users.get("bo").active = false;
+  assert.equal(await H.holdFor(c, "next"), null);
+  ({ c } = world()); c.turn = 1;
+  assert.equal(await H.holdFor(c, "next"), null);
+});
+
+test("combat.js: '> Combat: next' on a silent PC's turn leaves the tracker; 'next 2' from the goblin stops at the PC", async () => {
+  const { c } = world();
+  game.scenes = { active: c.scene };
+  H._test.starts.delete("fight"); H.noteTurn(c); H._test.starts.get("fight").at -= 60_000;
+  const note = await C.combatLine("next");
+  assert.ok(H.isHeld(note), note);
+  assert.equal(c.turn, 0);
+  c.turn = 1; H.noteTurn(c);                            // the goblin's turn: next 2 goes to Lambert, then holds there
+  const two = await C.combatLine("next 2");
+  assert.ok(H.isHeld(two), two);
+  assert.match(two, /1 turn moved on before it/);
+  assert.equal(c.turn, 0);
+  say("riki", "", { isRoll: true });                    // Lambert's Action rolled: the next goes through
+  assert.equal(await C.combatLine("next"), null);
+  assert.equal(c.turn, 1);
+});
+
+test("End my turn: the player's window asks, the Gamemaster window moves the tracker on and wakes the DM", async () => {
+  let { c } = world({ me: "riki" });
+  assert.equal(H.endMyTurn(), "asked");
+  const ask = sent.socket.find((m) => m.malusEndTurn)?.malusEndTurn;
+  assert.equal(ask.from, "riki");
+  ({ c } = world({ me: "gm" }));
+  await H._test.onEndTurn(ask);
+  assert.equal(c.turn, 1);
+  assert.match(sent.bridge.at(-1).body.text, /Riki ended Lambert \(Tutorial\)'s turn\. It is Goblin 1's turn: play it\./);
+  assert.equal(sent.practice.at(-1).what, "ended");
+});
+
+test("End my turn: a stale ask or one from a login that does not play the PC does nothing", async () => {
+  const { c } = world({ me: "gm" });
+  await H._test.onEndTurn({ combat: "fight", round: 3, turn: 0, combatant: "c0", from: "claude" });
+  assert.equal(c.turn, 0);
+  await H._test.onEndTurn({ combat: "fight", round: 2, turn: 0, combatant: "c0", from: "riki" });
+  assert.equal(c.turn, 0);
+  game.user = game.users.get("bo");
+  c.turn = 1;
+  assert.equal(H.endMyTurn(), "refused: it is not your turn");
+});
+
+test("guard: the Gamemaster window refuses a tool's move of a PC's token and tells the DM; a drag, a mark, an NPC go", () => {
+  const { copy, goblin } = world({ me: "gm" });
+  const td = { id: "tk", name: "Lambert (Tutorial)", actor: copy, parent: { getFlag: () => false } };
+  assert.equal(H.onPreMove(td, { method: "api" }, {}), false);
+  assert.match(sent.said.at(-1), /Code stopped your tools moving Lambert \(Tutorial\)'s token/);
+  assert.equal(sent.practice.at(-1).what, "refused");
+  assert.equal(H.onPreMove(td, { method: "dragging" }, {}), undefined);
+  assert.equal(H.onPreMove(td, { method: "api" }, { malusPC: "set-up" }), undefined);
+  H.allow("tk");
+  assert.equal(H.onPreMove(td, { method: "api" }, {}), undefined);
+  H._test.allowed.clear();
+  assert.equal(H.onPreMove({ id: "g", name: "Goblin 1", actor: goblin }, { method: "api" }, {}), undefined);
+  game.user = game.users.get("claude");
+  assert.equal(H.onPreMove(td, { method: "api" }, {}), undefined);   // not the table's window: not this guard's
+});
+
+test("noteTurn: a player ending their own PC's turn on Foundry's tracker wakes the DM", async () => {
+  const { c } = world({ me: "gm" });
+  H._test.starts.delete("fight"); H._test.lastCb.delete("fight");
+  H.noteTurn(c);
+  c.turn = 1;
+  H.noteTurn(c, "riki");
+  await new Promise((r) => setTimeout(r, 0));
+  assert.match(sent.bridge.at(-1)?.body.text ?? "", /Riki ended Lambert \(Tutorial\)'s turn/);
+  c.turn = 0; c.round = 4;
+  H.noteTurn(c, "gm");                                 // the GM's own (code's) moves tell nothing
+  await new Promise((r) => setTimeout(r, 0));
+  assert.equal(sent.bridge.length, 1);
+});

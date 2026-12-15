@@ -10,6 +10,7 @@
 import * as E from "./hands-engine.js";
 import { isPC, inGame, playersOf, gmPC, gmUser, isTutorialCopy, isPlayCopy, claimUserOf } from "./party.js";
 import { isFight } from "./rounds-engine.js";
+import { setTimeout } from "./clock.js";   // timers that keep time in a covered window (#52)
 
 const MOD = "malus-narrator";
 const SOCKET = `module.${MOD}`;
@@ -81,7 +82,7 @@ export async function holdFor(c, cmd = "next", moved = 0) {
   if (v.leave) return null;
   const active = users.filter((u) => u.active);
   shown(c, active, cb.name);
-  event({ what: "held", pc: cb.name, cmd });
+  event({ what: "held", who: cb.name, cmd });
   return E.heldNote({ cmd, pc: cb.name, players: active.map((u) => u.name), moved });
 }
 export const isHeld = (note) => /did nothing: it is still .+'s turn/.test(String(note ?? ""));
@@ -131,14 +132,17 @@ async function onEndTurn(m) {
 async function tellEnded(c, u, pc, how) {
   const nx = c.combatant;
   const line = E.endedNote({ player: u.name, pc, next: nx?.name ?? null, nextPC: !!nx?.actor && isPC(nx.actor) });
-  event({ what: "ended", pc, by: u.name, how });
+  event({ what: "ended", who: pc, by: u.name, how });
   let sheets = [];
   try { if (nx && !isPC(nx.actor)) sheets = globalThis.MalusNPC?.sheetsFor?.(c) ?? []; } catch {}
   const text = `[Fight, from the DM Helper.] ${line}` +
     (sheets.length ? `\n[Turn sheets, from the DM Helper. Yours alone: never read out or shown.]\n${sheets.join("\n")}` : "");
+  const mode = sceneMode(c.scene);
+  const F = globalThis.MalusFight;
+  if (F?.quiet) { F.lines = [...(F.lines ?? []), { at: now(), mode, text }].slice(-30); return; }   // a PC step's scripted fight: no DM turn
   try {
     await fetch(BRIDGE + "/say", { method: "POST", headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ text, kind: "roll", mode: sceneMode(c.scene ?? G().scenes?.get?.(c.scene?.id)) }) });
+      body: JSON.stringify({ text, kind: "roll", mode }) });
   } catch (e) { console.warn("Malus hands | couldn't reach the DM", e); }
 }
 
@@ -165,7 +169,7 @@ export function onPreMove(td, movement, operation) {
   const players = playersAt(actor).filter((u) => !u.isGM).map((u) => u.name);
   refused.push({ at: now(), token: td.name, method: method ?? null });
   if (refused.length > 20) refused.shift();
-  event({ what: "refused", pc: td.name, method: method ?? null });
+  event({ what: "refused", who: td.name, method: method ?? null });
   const last = toldAt.get(td.id) ?? 0;
   if (now() - last > 20000) {
     toldAt.set(td.id, now());
@@ -182,6 +186,29 @@ function event(e) {
   try { G().socket.emit(SOCKET, { handsEvent: ev }); } catch {}
 }
 
+// ---------------------------------------------------------------- the PC step's questions
+// The table's window has no debug port (the desktop app), so the PC test asks over the socket, from the hidden Claude
+// login only: "state" (this build, what was held and refused), or "move" a token here as a tool would ("update": x and
+// y written, as foundry-mcp's move-token does) or as a hand would ("dragging"), and where it stands after.
+async function answerTest(q) {
+  let did = null;
+  if (q.op === "move") {
+    const td = G().scenes?.get?.(q.scene)?.tokens?.get?.(q.token);
+    if (!td) did = { error: "no such token" };
+    else {
+      const at = { x: td._source.x, y: td._source.y };
+      try {
+        if (q.how === "update") await td.update({ x: q.x, y: q.y }, { animate: false });
+        else await td.move([{ x: q.x, y: q.y }], { method: q.how, animate: false, showRuler: false, constrainOptions: { ignoreWalls: true, ignoreCost: true } });
+      } catch (e) { did = { error: String(e?.message ?? e) }; }
+      await new Promise((r) => setTimeout(r, 800));
+      const to = { x: td._source.x, y: td._source.y };
+      did = { ...did, from: at, to, moved: to.x !== at.x || to.y !== at.y };
+    }
+  }
+  G().socket.emit(SOCKET, { handsState: { id: q.id, build: E.BUILD, user: G().user.name, held: held.slice(), refused: refused.slice(), did } });
+}
+
 export function initHands(H = globalThis.Hooks) {
   H.on("preMoveToken", onPreMove);
   H.on("updateCombat", (c, ch, o, uid) => { if (("turn" in (ch ?? {})) || ("round" in (ch ?? {}))) noteTurn(c, uid); });
@@ -190,6 +217,7 @@ export function initHands(H = globalThis.Hooks) {
     G().socket.on(SOCKET, (m) => {
       if (m?.malusTurnHeld) heldHere(m.malusTurnHeld);
       if (m?.malusEndTurn) onEndTurn(m.malusEndTurn).catch((e) => console.warn("Malus hands | end turn", e));
+      if (m?.handsAsk && tableGM() && G().users?.get?.(m.handsAsk.from)?.name === "Claude") answerTest(m.handsAsk).catch((e) => console.warn("Malus hands | test", e));
     });
   } catch (e) { console.warn("Malus hands | socket", e); }
   // a reload in the middle of a fight: the turn's start is not known, so the player's word counts from ten minutes back

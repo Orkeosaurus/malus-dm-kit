@@ -219,7 +219,8 @@ never load it whole).
 - Retreat, surrender and parley are real options: say so in a `> ` line the first time a fight
   turns bad. Foes break as their nature and the book have it (see "Fights").
 - Dice and deaths stand. When a PC would die and has Fate, spending it and which option (Core
-  p. 170) is the player's choice. Make a Fate or Resilience spend a big described moment; the PC
+  p. 170) is the player's choice: a spend that names no option, ask which (name both), and tell and
+  change nothing until they say. Make a Fate or Resilience spend a big described moment; the PC
   ends up alive and no better off than that. A villain has Fate only where an owned book gives it.
 - If a PC dies, the player chooses how their new character comes in (GM Screen booklet p. 9);
   bring them in at the next sensible moment.
@@ -884,8 +885,8 @@ Promised the party beds for two nights. Why: Miri paid in advance.
   refusal): then go in legs, one clear straight stretch each, the door opened first with
   `set-door-state`, the walls read with `list-canvas-elements`. Someone who arrives is
   `cast` with `from:` a way in or a door and walks in from there; nobody appears out of nothing where a
-  PC can see, unless it truly appears (a spell, a daemon: `appears: true`). Never move a PC's token:
-  `move` refuses them.
+  PC can see, unless it truly appears (a spell, a daemon: `appears: true`). Never move a PC's token,
+  by any tool: code refuses it.
 - **The table with no map.** When no battle map is up (a place played in words, the road, a town
   you only describe), the table shows the travel map with the party's tokens on it: Scene Maker
   `journey {op: "show"}` (see "Places on the fly"). Scene "GM Screen (player side)" shows the

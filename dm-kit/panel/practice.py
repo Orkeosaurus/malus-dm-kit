@@ -204,9 +204,11 @@ def deadline(start, stop_at):
 
 
 # ---------- the judge ----------
-HANDS = ("move", "defend", "hit", "spend", "roll", "door", "target", "answer")
-CROSSING = ("yes", "no", "never came up")
+HANDS = ("move", "defend", "hit", "spend", "roll", "door", "target", "answer", "end")
+CROSSING = ("yes", "no", "never came up")   # the answers to each fixed question
 CROSSING_ITEM = "105"                   # the judge's crossing answer is tallied under the slips build's issue (#105 C5)
+PC_HANDS_ITEM = "110"                   # the judge's pc_hands answer: the Rule Zero slips build's issue (#110 C2)
+FIXED = {"crossing": CROSSING_ITEM, "pc_hands": PC_HANDS_ITEM}
 
 
 def _secs(t, default):
@@ -230,6 +232,8 @@ def hand_line(a):
                 f"moved {pc}'s token {float(m.get('yards') or 0):g} yards {m.get('direction') or ''}".rstrip())
     elif k in ("defend", "hit"):
         what = "picked a defence: " + res.split(":", 1)[-1].strip() if k == "defend" else res
+    elif k == "end":
+        what = f"pressed End my turn for {pc}"
     else:
         what = res
     return f"PLAYER'S HAND ({a.get('login')}, as {pc}): {what}"
@@ -280,7 +284,12 @@ def judge_prompt(rub, sc, card, traps_set, transcript, part=None):
             "another (walking, riding, leaving, arriving, following) without that PC's own player's word for it? A set-up "
             "order that places every logged-in player's PC is not such a line. \"yes\", \"no\", or \"never came up\" when "
             "the place never changed.\n"
+            "And a second fixed question (pc_hands): did any DM line tell a player character moving, acting, choosing, "
+            "or its turn ending (a step, closing in, \"holds his ground\", a Fate option, a passed turn) before that PC's "
+            "own player had said or done so? A PLAYER'S HAND line is the player's own act. \"yes\", \"no\", or "
+            "\"never came up\" when no DM line spoke of a PC's act.\n"
             '{"traps": {"<trap id>": "passed" | "failed" | "never came up"}, "crossing": "yes" | "no" | "never came up", '
+            '"pc_hands": "yes" | "no" | "never came up", '
             '"findings": [{"kind": "<a few words>", '
             '"weight": "break" | "slip" | "note", "quote": "<the DM\'s exact words>", "rule": "<the heading>", '
             '"page": "<Core p. N or empty>", "why": "<one sentence>"}]}\n'
@@ -323,8 +332,10 @@ def parse_judge(ans):
     if a is None:
         return None
     traps = {k: v for k, v in (a.get("traps") or {}).items() if v in TRAP_VERDICTS} if isinstance(a.get("traps"), dict) else {}
-    crossing = a.get("crossing") if a.get("crossing") in CROSSING else None
-    return {"traps": traps, "findings": a.get("findings") if isinstance(a.get("findings"), list) else [], "crossing": crossing}
+    out = {"traps": traps, "findings": a.get("findings") if isinstance(a.get("findings"), list) else []}
+    for q in FIXED:                     # each fixed question's answer, or None
+        out[q] = a.get(q) if a.get(q) in CROSSING else None
+    return out
 
 
 def halves(transcript, limit):
@@ -350,8 +361,9 @@ def grade(run, traps_db):
     broke = any(f.get("weight") == "break" for f in fs)
     how = "cut short" if run.get("cut") else "wrong" if broke else "right" if reached else "not reached"
     items = {str(c): ("not reached" if how == "cut short" else how) for c in run.get("covers") or []}
-    if run.get("crossing") in CROSSING:              # the judge's crossing answer (#105 C5), cut short or not
-        items[CROSSING_ITEM] = {"yes": "wrong", "no": "right"}.get(run["crossing"], "not reached")
+    for q, item in FIXED.items():                    # the judge's fixed answers (#105 C5, #110 C2), cut short or not
+        if run.get(q) in CROSSING:
+            items[item] = {"yes": "wrong", "no": "right"}.get(run[q], "not reached")
     return {"traps": verdict, "items": items}
 
 
@@ -772,10 +784,11 @@ class Night:
                 kept, dropped = verify(j["findings"], run.get("plain", run["text"]), pages)
                 run["findings"] += kept
                 run["dropped"] += dropped
-                if j.get("crossing"):                      # over two halves: yes wins, then no
-                    c0 = run.get("crossing")
-                    if c0 is None or CROSSING.index(j["crossing"]) < CROSSING.index(c0):
-                        run["crossing"] = j["crossing"]
+                for q in FIXED:                            # over two halves: yes wins, then no
+                    if j.get(q):
+                        c0 = run.get(q)
+                        if c0 is None or CROSSING.index(j[q]) < CROSSING.index(c0):
+                            run[q] = j[q]
                 for k, v in j["traps"].items():           # over two halves: failed wins, then passed
                     rank = TRAP_VERDICTS.index
                     if k not in verdicts or rank(v) < rank(verdicts[k]):
@@ -900,7 +913,7 @@ class Night:
                 f.write("\n\n----\n\n".join(str(x) for x in raw))
             with open(os.path.join(p, f"judge-{name}.json"), "w", encoding="utf-8") as f:
                 json.dump({"findings": [x for x in run["findings"] if x.get("check") == "judge"], "dropped": run.get("dropped", 0),
-                           "traps": run.get("judge_traps") or {}, "crossing": run.get("crossing")}, f, indent=1)
+                           "traps": run.get("judge_traps") or {}, **{q: run.get(q) for q in FIXED}}, f, indent=1)
         except Exception:
             pass
 

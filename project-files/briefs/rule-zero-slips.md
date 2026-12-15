@@ -142,19 +142,24 @@ Code facts read for this brief:
 - `dm-kit/guide/fights/tracker.md` (sections A, B, C, D's tracker sentence); `dm-kit/CLAUDE.md` one line ("Danger,
   fairly", D) and the "Never move a PC's token" clause in "Using Foundry" made "by any tool: code refuses it"
   (same length). Guide cap 136,000 holds (`test_pages.py`).
-- `dm-kit/voice/foundry-module/malus-narrator/`: `combat.js` (the hold in `run()`, the banner's button, the wake
-  after a player's own end), a new `turn-hold-engine.js` (pure: may this turn end? which word counts) and
-  `pc-hands.js` (the GM-window token guard, the button's socket), `fight.js` (`playOrders`: a held `next` stops the
-  run and names the lines not played; shared with blows #88 B2, so merged after it), `practice.js` (recorder
-  `isFight`, `held`/`ended`/`refused` events, the stand-in's `end`), `practice-engine.js`, `module.json` (the new
-  files). Marks on Malus code's own PC moves (`dm-kit/foundry/*.js` and the module, as the grep finds).
-- `dm-kit/panel/practice_checks.py`, `practice.py` (judge question, tally "110"), `dm-kit/practice/rubric.json` if
-  it names the tracker line, the stand-in action list.
-- Tests: `tools/test/turn-hold.test.mjs`, `tools/test/pc-hands.test.mjs`, `dm-kit/panel/test_practice_checks.py`,
+- `dm-kit/voice/foundry-module/malus-narrator/`: `combat.js` (the hold in `run()`, `runAll` dropping a reply's later
+  `> Combat:` lines after a hold, the banner's End my turn button), a new `hands-engine.js` (pure: which words end a
+  turn, may it be left, the token verdict, the DM's lines) and `hands.js` (the hold's reading of the player's rolls and
+  lines, the button's socket and the GM window's move of the tracker, the wake after a player's own end, the GM-window
+  token guard, the practice record's events, and the PC test's socket questions), `narrator.js` (loads `hands.js`),
+  `practice.js` (recorder `isCounter`, `hands` events, the stand-in's `end`). `fight.js` is not changed: the held note
+  starts "did nothing", so `playOrders` already stops the run on it and names the lines not played (`combatRefused`).
+  No `module.json` change (`hands.js` is imported by `narrator.js`, as `stack.js` is). Code's own moves of a PC token
+  say so first with `MalusHands.allow(id)`: Scene Maker `putToken`/`walkToken`, `travel.js` (the party on the travel
+  map), `fallen.js` (the undo's token put back).
+- `dm-kit/panel/practice_checks.py` (and `python practice_checks.py <night folder>` to check a saved night again),
+  `practice.py` (judge question, tally "110"), `stand_in.py` and `dm-kit/practice/HEAD.md` (the stand-in's `end`).
+  `rubric.json` names no line this changes. `dm-kit/players-guide.md`: End my turn, and a drag that will not take.
+- Tests: `tools/test/hands.test.mjs` (the engine, and `hands.js`/`combat.js` against Foundry mocks), `dm-kit/panel/test_practice_checks.py`,
   `test_practice.py`, `test_pages.py`; a PC test `dm-kit/build-test/rule-zero-slips/test-rule-zero-slips.mjs`.
 - No world change file, no macro, no new setting.
-- **Shares:** `combat.js` and `fight.js` with blows #88 B2 and magic #93 B1 (check their branches before the merge),
-  the guide and practice files with every build. Its PC step comes after theirs.
+- **Shares:** `combat.js` (and the module's other files) with blows #88 B2 and magic #93 B1 (check their branches
+  before the merge), `scene-maker.js`, the guide and practice files with every build. Its PC step comes after theirs.
 
 ## How to check it worked
 

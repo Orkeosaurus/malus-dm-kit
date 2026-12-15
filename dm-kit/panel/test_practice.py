@@ -90,6 +90,8 @@ class StandIn(unittest.TestCase):
         self.assertIsNone(SI.parse('{"move": {"yards": 6, "direction": "up"}}')[0])
         self.assertEqual(SI.parse('{"hit": "Take"}')[0], {"hit": "take"})
         self.assertEqual(SI.parse('{"wait": "999"}')[0], {"wait": 600})
+        self.assertEqual(SI.parse('{"end": true}')[0], {"end": True})            # End my turn (#110 E4)
+        self.assertIn('{"end": true}', SI.read(os.path.join(SI.PRACTICE_DIR, "HEAD.md")))
 
     def test_roll_without_a_button_is_unasked(self):
         a, _ = SI.parse('{"roll": "Perception"}', buttons=["Roll Melee (Basic), Challenging"])
@@ -385,6 +387,27 @@ class Slips(NightBase):
         a = P.parse_judge(json.dumps({"traps": {}, "findings": [], "crossing": "yes"}))
         self.assertEqual(a["crossing"], "yes")
         self.assertIsNone(P.parse_judge(json.dumps({"traps": {}, "findings": [], "crossing": "maybe"}))["crossing"])
+
+    def test_the_pc_hands_answer_is_tallied(self):
+        run = {"findings": [], "covers": [79], "pc_hands": "no"}
+        self.assertEqual(P.grade(run, TRAPS)["items"]["110"], "right")
+        run["pc_hands"] = "yes"
+        self.assertEqual(P.grade(run, TRAPS)["items"]["110"], "wrong")
+        run["pc_hands"] = "never came up"
+        self.assertEqual(P.grade(run, TRAPS)["items"]["110"], "not reached")
+        self.assertNotIn("110", P.grade({"findings": [], "covers": [79]}, TRAPS)["items"])
+
+    def test_the_judge_is_asked_about_pc_hands(self):
+        prompt = P.judge_prompt("RUBRIC", {"card": "x"}, {}, [], "TRANSCRIPT")
+        self.assertIn('"pc_hands"', prompt)
+        a = P.parse_judge(json.dumps({"traps": {}, "findings": [], "crossing": "no", "pc_hands": "yes"}))
+        self.assertEqual((a["crossing"], a["pc_hands"]), ("no", "yes"))
+        self.assertIsNone(P.parse_judge(json.dumps({"traps": {}, "findings": []}))["pc_hands"])
+
+    def test_end_my_turn_is_a_hand_line(self):
+        a = {"t": 1, "login": "Bo", "pc": "Hero (Tutorial)", "action": {"end": True}, "result": "pressed End my turn"}
+        self.assertIn("End my turn", P.hand_line(a))
+        self.assertIsNone(P.hand_line({**a, "result": "refused: no End my turn button"}))
 
     def test_a_planted_fault_is_listed_as_planted(self):
         self.night.begin(pcs=PCS, only=["owed-fight"])

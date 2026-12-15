@@ -11,6 +11,7 @@
 import * as E from "./practice-engine.js";
 import { setInterval, clearInterval } from "./clock.js";   // timers that keep time in a covered window (#52)
 import { currentPC } from "./panel.js";
+import { isCounter } from "./rounds-engine.js";
 
 const MOD = "malus-narrator";
 const SOCKET = `module.${MOD}`;
@@ -197,6 +198,12 @@ async function act(a) {
     return `pressed ${els[i].textContent.trim()}`;
   }
   if (a.open) return "refused: no paper to open in a practice fight";
+  if (a.end) {                                                     // the banner's End my turn (#110 A4)
+    const b = document.querySelector("#malus-combat .mc-end");
+    if (!b || b.disabled) return "refused: no End my turn button";
+    b.click();
+    return "pressed End my turn";
+  }
   return "refused: unknown action";
 }
 
@@ -230,7 +237,8 @@ function startRecord() {
 }
 function takeRecord(stop = false) {
   const out = rec.events.splice(0);
-  const fight = game.combats.some((c) => c.started || c.round > 0);
+  // the round counter's Combat (#75) is no fight (#110 E2)
+  const fight = game.combats.some((c) => (c.started || c.round > 0) && !isCounter(c));
   if (stop) rec.on = false;
   return { events: out, fight, fightSeen: rec.combatSeen, fightOver: rec.combatSeen && !fight };
 }
@@ -250,10 +258,10 @@ function initRecorder() {
   Hooks.on("deleteActiveEffect", cond(false));
   const items = (e, o, uid) => { const a = e.parent; if (a?.type === "character") push("sheet", { actor: a.name, pc: true, keys: [`items.${e.name}`] }, uid); };
   Hooks.on("createItem", items); Hooks.on("deleteItem", items);
-  Hooks.on("createCombat", (c, o, uid) => { rec.combatSeen = true; push("combat", { on: true }, uid); });
-  Hooks.on("deleteCombat", (c, o, uid) => push("combat", { on: false }, uid));
+  Hooks.on("createCombat", (c, o, uid) => { if (isCounter(c)) return; rec.combatSeen = true; push("combat", { on: true }, uid); });
+  Hooks.on("deleteCombat", (c, o, uid) => { if (!isCounter(c)) push("combat", { on: false }, uid); });
   Hooks.on("updateCombat", (c, ch, o, uid) => {
-    if (!("turn" in ch) && !("round" in ch)) return;
+    if ((!("turn" in ch) && !("round" in ch)) || isCounter(c)) return;
     rec.combatSeen = true;
     const cur = c.combatant, prev = rec.turn;
     push("turn", { round: c.round, turn: c.turn, combatant: cur?.name ?? "?", pc: cur?.actor?.type === "character",
@@ -342,10 +350,12 @@ export function initPractice() {
     game.socket.on(SOCKET, (m) => {
       if (m?.practiceVolumes && m.to === game.user.id) heard.push(m);
       if (m?.stackEvent) push("stack", m.stackEvent, null);      // the watcher's window is another one (stack.js, #106)
+      if (m?.handsEvent) push("hands", m.handsEvent, null);      // a held turn, a player's own end, a refused move (#110)
     });
     Object.assign(api, {
       role: "recorder",
       stack: (e) => push("stack", e, null),                      // the watcher is this window
+      hands: (e) => push("hands", e, null),                      // never: hands.js acts in the table GM's window
       record: { start: startRecord, take: takeRecord },
       // the Gamemaster window's sound: "mute" | "unmute" | "ask"; its answers come back to this login
       sound: (what) => { heard = []; game.socket.emit(SOCKET, { practiceSound: what, from: game.user.id }); return true; },

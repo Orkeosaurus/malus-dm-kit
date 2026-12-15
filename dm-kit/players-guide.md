@@ -161,7 +161,9 @@ Looking at a map with `/map` is never an action: your character hasn't done anyt
 - **Every fight runs on Foundry's combat tracker.** A banner at the top shows the round and the
   order; on your turn a gold "Your turn" card appears and the narrator says it. You can turn the
   narrator's turn calls off: Configure Settings > Malus Narrator > "Narrator announces combat turns".
-- **On your turn you get one Move and one Action.** Say what your character does.
+- **On your turn you get one Move and one Action.** Say what your character does. Your turn ends
+  when you roll your Action, say "done", or click **End my turn** on the banner; the DM never ends it
+  for you, and moving or talking does not end it.
 - **To attack:** click the gold "Attack on ..." button when the DM offers one (it picks the target
   for you). Otherwise target the enemy (hover over its token and press T) and click the weapon on your
   sheet's Combat tab.
@@ -233,7 +235,8 @@ Looking at a map with `/map` is never an action: your character hasn't done anyt
 ## 7. Moving and maps
 
 - **Move your own token** by dragging it, or with the arrow keys once you have clicked it. The DM never
-  moves your character's token. Where your token stands is where your character is: the DM reads what
+  moves your character's token (code stops its tools from doing it): if a drag will not take, say where
+  you go and type `/bug`. Where your token stands is where your character is: the DM reads what
   your character can see from it.
 - **Distances are in yards.** Battle maps are gridless today; a square grid at 2 yards a square is on
   the way for maps you fight on. Travel maps and town maps stay gridless.
