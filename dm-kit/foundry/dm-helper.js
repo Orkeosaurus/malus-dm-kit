@@ -50,6 +50,9 @@
 //   who-has {skill | skills, tutorial?, actors?}          which PCs can roll it, at what, and who is here
 //   roll    {who, test | target, difficulty?, mod?, why?, hidden?}   an NPC's roll that is not an attack, by Foundry's dice (the
 //                                                         test engine, issue #90): in the open, or hidden to the Claude login alone
+//   shop    {op: find | stock | offer | bill | buyer | sale | haggle, ...}   buying and selling on the system's own market
+//                                                         (issue #95): malus-narrator's shop.js answers it (MalusShop.act); coin
+//                                                         leaves a PC's sheet only by its player's own Pay or Sell
 //   due     {tutorial?, actors?}                          what is pending on each PC and hireling
 //   sheet-check {tutorial?, actors?}                      Wounds/size/Move/encumbrance/XP/Fortune sanity check, reports only
 //   ambitions {tutorial?, actors?}                        each PC's Ambitions, a Dwarf's open Grudges, XP total/spent, who
@@ -97,6 +100,8 @@ if (!globalThis.MalusFallen) { try { (await import("/modules/malus-narrator/fall
 // the world timeline (world timeline Build 1, #30, brief briefs/world-timeline.md): malus-narrator's world.js, the same way
 if (!globalThis.MalusTests) { try { (await import("/modules/malus-narrator/tests.js")).initTests(); } catch (e) { /* module not installed */ } }
 if (!globalThis.MalusWorld) { try { (await import("/modules/malus-narrator/world.js")).initWorld(); } catch (e) { /* module not installed */ } }
+// shopping and coin (issue #95, brief briefs/shopping.md): malus-narrator's shop.js, the same way
+if (!globalThis.MalusShop) { try { (await import("/modules/malus-narrator/shop.js")).initShop(); } catch (e) { /* module not installed */ } }
 
 const rnd = n => Math.floor(Math.random() * n) + 1;          // 1..n
 const pick = list => {                                        // weighted [[item, weight], ...]
@@ -2311,6 +2316,21 @@ switch (act) {
     return await TE.dmRoll(a, { scene: playersScene(), space: SPACE });
   }
 
+  case "shop": {
+    // Shopping and coin (issue #95, brief briefs/shopping.md): find, stock, offer, bill, buyer, sale, haggle on the WFRP4e
+    // system's own market (Malus Narrator shop.js and shop-engine.js). The place's size on record (place {name, size})
+    // is the default size; the game day keeps one stock roll for an item in a place.
+    const SH = globalThis.MalusShop;
+    if (!SH?.act) return "Shopping: not loaded (the Malus Narrator module's shop.js). Reload the window (F5) after a deploy.";
+    const j = await journal();
+    const scene = playersScene();
+    const placeName = String(a.place ?? scene?.name ?? "").trim() || null;
+    const rec = placeName ? pageFor(j, placeName)?.getFlag("world", "dmHelper") : null;
+    const now = today();
+    const { action, space, ...rest } = a;
+    return String(await SH.act(SPACE, rest, { today: now, dateText: dateText(now), placeName, placeSize: rec?.size ?? null }));
+  }
+
   case "due": {
     // What is pending on each PC and hireling: conditions, wounds, injuries, timed effects, Corruption, reminders.
     const j = await journal();
@@ -2466,7 +2486,8 @@ switch (act) {
       const sk = earningSkill(x);
       return `Income Endeavour for ${x.name} (${st.tier} ${n}; Core p. 198, amounts as Earning p. 51): ${coin(amount)} [${how}] on a passed ` +
         `${sk ? `${sk} test (the career's Earning skill)` : "test with the career's Earning skill (in italics in the career's first level)"}; ` +
-        `half (${coin(Math.floor(amount / 2))}) on a fail; nothing on an Astounding Failure (-6 SL). The player rolls; the player adds the coin to the sheet.`;
+        `half (${coin(Math.floor(amount / 2))}) on a fail; nothing on an Astounding Failure (-6 SL). The player rolls; then put what they earned on the sheet ` +
+        `with "> Do: coin ${x.name.split(/\s+/)[0]}, +<amount>, Income" (never the sheet's own Income button as well).`;
     }
     return "downtime ops: event {roll?} | income {pc}";
   }
@@ -2476,6 +2497,6 @@ switch (act) {
       "travel {region?, days?, hours?, pressure?} or {stages, days?, mounted?} or {stage, of, roll?} or {stage, encounter} | downtime {op: event|income} | spark {kind: tavern|job|contract|npc} | config {set? | reset?} | " +
       "status {scene?} | watch {op: add|list|remove|clear, ...} | name-door {door, name, scene?} | pass {days?, hours?, minutes?} | " +
       "offstage {op: add|list|advance|setback|pause|resume|found|edit|remove|clear, ...} | adventure {op: list|start|part|scene|finish, slug?} | wages {op: employ|list|request|paid|danger|late|raise|dismiss|left|clear, ...} | " +
-      "accounts {op: add|list|due|close|reopen|edit|give|remove|clear, ...} | people {op: list|forget|clear, name?} | who-has {skill} | due | sheet-check | mutations | fallen {op: list|undo, who?} | ambitions | pages {op: setup|write} | geo {op: add|list|remove|clear} | " +
+      "accounts {op: add|list|due|close|reopen|edit|give|remove|clear, ...} | shop {op: find|stock|offer|bill|buyer|sale|haggle, ...} | people {op: list|forget|clear, name?} | who-has {skill} | due | sheet-check | mutations | fallen {op: list|undo, who?} | ambitions | pages {op: setup|write} | geo {op: add|list|remove|clear} | " +
       "soundscape {op: status|play|resume|stop|set|keep|clear|moods|mood, ...} | table {name, roll?, mod?, from?, all?} or {find}";
 }

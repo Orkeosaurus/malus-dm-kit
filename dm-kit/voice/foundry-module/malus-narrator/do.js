@@ -42,6 +42,10 @@
 //   corruption {strength, skill, who, source}    Corruption (issue #92): each PC named (everyone: each PC's token on the
 //                                                players' map) gets the system's own Corruption test in their player's
 //                                                window, owed until rolled (corruption.js MalusCorruption.line); NPCs refused
+//   coin {actors, bp, reason}                    coin a PC earned onto the sheet (issue #95, shop.js MalusShop.coin): the
+//                                                system's own credit, a whisper to that player; every named actor must be a
+//                                                PC of the line's space first, or nothing is added. Never a minus (the
+//                                                bridge refuses it): coin leaves a sheet only by its player's own Pay
 //   advantage {token, by | value}                a fighter's Advantage, by the system's own setAdvantage (issue #86): +N or
 //                                                -N changes it, a number sets it; only in a fight on the players' map
 //                                                and only for a token in it; the answer is the fact "<name> has N"
@@ -380,6 +384,30 @@ export async function runLine(line, env) {
     const t = env.tests === undefined ? globalThis.MalusTests : env.tests;
     if (!t?.line) return "failed: the test engine is not loaded in the table's window (press F5 there)";
     return String((await t.line({ op: a.op, actor: f.hit, test: a.test ?? null })) ?? "failed: no answer");
+  }
+
+  if (form === "coin") {                                    // coin a PC earned (shop.js, #95); all named, or none
+    const names = Array.isArray(a.actors) ? a.actors : [a.actor].filter(Boolean);
+    if (!names.length) return "failed: the line names no PC";
+    if (!(Number(a.bp) > 0)) return "refused: Coin leaves a sheet by its player's Pay. Use shop bill.";
+    const shop = env.shop === undefined ? globalThis.MalusShop : env.shop;
+    if (!shop?.coin) return "failed: shopping is not loaded in the table's window (press F5 there)";
+    const hits = [];
+    for (const n of names) {
+      const f = actorIn(n);
+      if (f.refused) return `refused: ${f.refused}`;
+      if (f.error) return `failed: ${f.error}`;
+      if (hits.includes(f.hit)) continue;
+      if (f.hit.type !== "character" || (env.isPC && !env.isPC(f.hit))) return `refused: ${f.hit.name} is no player's character: a hireling's or an NPC's coin is not tracked`;
+      hits.push(f.hit);
+    }
+    const out = [];
+    for (const x of hits) {
+      const r = String((await shop.coin(x, Number(a.bp), a.reason ?? "")) ?? "failed: no answer");
+      if (!/^ok/.test(r)) return out.length ? `${r} (already added: ${out.join("; ")})` : r;
+      out.push(r.replace(/^ok:\s*/, ""));
+    }
+    return `ok: ${out.join("; ")}`;
   }
 
   if (form === "fear") {                                    // a Fear or a Terror started, held or freed by the DM (psych.js, #91)

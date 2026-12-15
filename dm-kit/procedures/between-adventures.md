@@ -21,7 +21,8 @@ included (2026-11-18). Use only Endeavours from books he owns.
 4. **Spend money** by the normal rules (shopping, lodging, debts in `accounts`).
 5. **Endeavours.** At most one per week not adventuring, three at most in all (p. 195), with the
    Elves' own rule. Each player picks theirs; you run each one's test. `downtime {op: "income",
-   pc}` gives the Income Endeavour (p. 198) for that PC's Status.
+   pc}` gives the Income Endeavour (p. 198) for that PC's Status; its answer gives the `> Do: coin`
+   line that puts it on the sheet. The players don't press the sheet's own Income button as well.
 6. **Money to Burn.** All coin still on the sheets is spent: ask each player what it went on (a
    good story about the PC, p. 195). Banked or stashed coin goes in `accounts` as a `stash`. The
    players change their own sheets; never take coin off a sheet yourself.

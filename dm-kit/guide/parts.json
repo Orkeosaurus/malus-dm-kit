@@ -327,6 +327,14 @@
    ]
   },
   {
+   "file": "guide/helper/shop.md",
+   "when": "a PC buys, sells or pays for something, a trader haggles, or a PC earns coin.",
+   "event": [],
+   "tool": [
+    "DM Helper/shop"
+   ]
+  },
+  {
    "file": "guide/tools/clocks.md",
    "when": "a visible countdown for the players is wanted, or one ticks.",
    "event": [],
@@ -416,7 +424,14 @@
    "file": "guide/corruption/exposure.md",
    "when": "something corrupting touches a PC and you call the Corruption test; Dark Whispers; a PC near a Corruption or mutation limit; dangerous knowledge or power on offer.",
    "event": [],
-   "words": ["mutant", "warpstone", "daemon", "beastman", "beastmen", "cultist"],
+   "words": [
+    "mutant",
+    "warpstone",
+    "daemon",
+    "beastman",
+    "beastmen",
+    "cultist"
+   ],
    "tool": []
   },
   {

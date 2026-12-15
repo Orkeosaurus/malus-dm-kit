@@ -238,6 +238,27 @@ class TestParseShort(unittest.TestCase):
         self.assertIn("error", self.p("xp Gundrik, +100"))
         self.assertIn("error", self.p("xp Gundrik, +0, nothing"))
 
+    def test_coin(self):
+        # coin a PC earned (issue #95, brief project-files/briefs/shopping.md): never a minus
+        self.assertEqual(self.p("coin Gundrik, +2gc 10ss, the reeve's bounty"),
+                         {"form": "coin", "args": {"actors": ["Gundrik"], "bp": 600, "reason": "the reeve's bounty"}})
+        self.assertEqual(self.p("coin Miri and Lambert, +15ss, their share, from the reeve")["args"],
+                         {"actors": ["Miri", "Lambert"], "bp": 180, "reason": "their share, from the reeve"})
+        self.assertEqual(self.p("coin **Gundrik**, 22/6, sold the crossbow")["args"]["bp"], 270, "the book's 22/6")
+        self.assertEqual(self.p("coin Gundrik, +12/-, a sale")["args"]["bp"], 144)
+        self.assertEqual(self.p("coin Gundrik, +6d, a tip")["args"]["bp"], 6)
+        self.assertEqual(self.p("coin Gundrik, +2 crowns, the bounty")["args"]["bp"], 480)
+        r = self.p("coin Gundrik, -2gc, the fine")
+        self.assertTrue(r["refused"])
+        self.assertIn("Use shop bill", r["error"])
+        self.assertIn("error", self.p("coin Gundrik, +2gc"), "a reason is needed")
+        self.assertIn("error", self.p("coin Gundrik, lots, the bounty"))
+        self.assertIn("error", self.p("coin Gundrik, +0gc, nothing"))
+        self.assertIn("error", self.p("coin Gundrik, +1001gc, a typo"))
+        self.assertFalse(self.p("coin Gundrik, +1001gc, a typo")["refused"])
+        self.assertEqual(DL.parse_coin("12GC 10/–"), 12 * 240 + 120, "the book's own en dash")
+        self.assertIsNone(DL.parse_coin("a lot"))
+
     def test_engaged(self):
         self.assertEqual(self.p("engaged Bandit 2 with Ada"), {"form": "engaged", "args": {"a": "Bandit 2", "b": "Ada", "off": False}})
         self.assertEqual(self.p("engaged **Bandit 2**, the Innkeeper")["args"], {"a": "Bandit 2", "b": "Innkeeper", "off": False})

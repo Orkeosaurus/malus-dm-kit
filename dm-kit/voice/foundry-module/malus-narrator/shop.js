@@ -1,0 +1,602 @@
+// Malus Narrator: shopping and coin, the Foundry part (2026-12-15, issue #95, brief project-files/briefs/shopping.md).
+// Buying and selling run on the WFRP4e system's own market; nobody reads prices off the GM screen or does coin sums.
+//   act(space, args, ctx)   the DM Helper's `shop` action (dm-helper.js hands it over, answered in the same turn):
+//     find   {item, qualities?, flaws?, from?}      the owned item compendia: exact name, listed price, rarity, Enc,
+//                                                   Qualities and Flaws; qualities: N / flaws: N work out a better or
+//                                                   worse one (Core p. 292). Nothing found: it says so.
+//     stock  {item, size?, mod?, why?, place?}      Availability and the number in stock, rolled in the open with
+//                                                   Foundry's dice, speaker "The market"; one roll for an item in a place
+//                                                   stands (the same day always; a week in a town or city; a village's
+//                                                   fail until another settlement: Core p. 291)
+//     offer  {to, items: [{item, qty?, price?, qualities?, flaws?}], off?}   the system's own item card for each item,
+//                                                   whispered to the buyer's window, its price set; the buyer presses Pay
+//     bill   {to, amount, for}                     the system's pay request card for what is no item (a room, a toll)
+//     buyer  {item, size?, asking?, mod?, why?}     selling: a roll for a buyer, a step easier for each halving of the
+//                                                   asking price; the base is half the listed price (Core p. 291)
+//     sale   {from, item, price}                   our own small card to the seller's window: one Sell button; pressed,
+//                                                   one of the item leaves their sheet and the coin is added
+//     haggle {pc, sl, vs, trader?, vsSkill?, selling?}   an Opposed Haggle Test's result by the book (Core p. 291,
+//                                                   Dealmaker p. 135): what to put in the offer. Until tests by code's
+//                                                   Build 2 (#90) reads the opposed line itself, the DM gives both SLs.
+//   coin(actor, bp, reason)  the "> Do: coin" line (do.js): coin a PC earned onto the sheet by the system's own credit,
+//                            and a whisper to that player. Never a minus: coin leaves a sheet only by its player's click.
+//   settle({user, bp, ...})  upkeep.js hands over a "Paid by" card: a bill of ours that it answers is marked paid.
+// In every player's window the Haggle and Roll Availability buttons come off any posted item card (pressed freely they
+// would move the price), and off an offered card in every window. When Pay lands (the item comes onto the buyer's sheet
+// carrying the offer's mark) or Sell is pressed, the table GM's window tells the DM in the digest. Pay on our cards
+// charges the buyer's own sheet: their token is selected first, or the click is stopped (guardPay).
+// Rule Zero: code never pays, buys or sells for a PC; coin leaves a sheet only by its player's own click.
+// Campaign-neutral: no scene, actor or plot name here. Pure parts: shop-engine.js (tools/test/shop-engine.test.mjs);
+// this file on a mock: tools/test/shop.test.mjs. PC step: dm-kit/build-test/shopping/.
+import * as E from "./shop-engine.js";
+import { playersOf, gmPC, isPC, isTutorialCopy, isFallen, isPlayCopy, claimUserOf } from "./party.js";
+import { helperJournalName, isSandboxActor, modeOfSpace } from "./space.js";
+import { windowOf } from "./tests.js";
+
+export const BUILD = E.BUILD;
+const MOD = "malus-narrator";
+const STORE = "malusShop";        // the space's DM Helper journal: {stock: [], offers: [], bills: []}
+const SALES = "malusSales";       // a seller's actor: [{id, itemId, name, bp, stage, by?, at}]
+const OFFER = "malusOffer";       // on an offered item's data (flags.world): {id, buyer}; the bought item carries it
+const ALIAS = "The market";
+const ITEM_TYPES = new Set(["weapon", "armour", "trapping", "ammunition", "container"]);
+const MACHINE = { [MOD]: { machine: true } };   // a post no person typed: never forwarded to the DM as table chat
+const KEEP_DAYS = 60;
+const G = () => globalThis.game;
+const lc = (s) => String(s ?? "").trim().toLowerCase();
+const esc = (s) => String(s ?? "").replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+const rid = () => Math.random().toString(36).slice(2, 10);
+const first = (s) => String(s ?? "").replace(/\s*\(tutorial\)\s*$/i, "").split(/\s+/)[0];
+// read and set by the PC step (globalThis.MalusShop.S): test lets a GM login press Sell on a sandbox copy; forced sets
+// the d100 of the next market rolls; both empty in play
+const S = { build: BUILD, test: false, forced: [], log: [] };
+const note = (what) => { S.log = [...S.log, { at: Date.now(), what }].slice(-60); };
+
+// ---------------------------------------------------------------- who
+const spaceOf = (actor) => (isSandboxActor(actor) ? "sandbox" : "campaign");
+const tableUser = () => G().users.find((u) => u.active && u.isGM && u.name !== "Claude") ?? G().users.find((u) => u.active && u.name === "Claude") ?? null;
+const isTable = () => tableUser()?.id === G().user?.id;
+// a PC of this space by the name the DM wrote: the exact name, the name without "(Tutorial)", else the one first name
+export function pcNamed(name, space) {
+  const n = lc(name).replace(/^the\s+/, "");
+  if (!n) return null;
+  const pool = [...G().actors].filter((a) => a.type === "character" && !isFallen(a) && (space === "sandbox") === !!isSandboxActor(a));
+  const bare = (a) => lc(a.name).replace(/\s*\(tutorial\)\s*$/, "");
+  const exact = pool.find((a) => lc(a.name) === n) ?? pool.find((a) => bare(a) === n);
+  if (exact) return exact;
+  const byFirst = pool.filter((a) => lc(first(a.name)) === lc(first(n)));
+  return byFirst.length === 1 ? byFirst[0] : null;
+}
+// the logins that read a PC's whispers: its players (and its sandbox copy's base's), the GM window for the PC played there
+function readersOf(actor) {
+  const g = G();
+  const base = isTutorialCopy(actor) ? g.actors.get(actor.getFlag("world", "tutorialOf")) ?? actor : actor;
+  const ids = [...playersOf(actor), ...playersOf(base)].map((u) => u.id);
+  const claim = isPlayCopy(actor) ? claimUserOf(actor) : null;
+  if (claim) ids.push(claim.id);
+  if (base.id === gmPC()?.id) { const gm = g.users.find((u) => u.isGM && u.name !== "Claude"); if (gm) ids.push(gm.id); }
+  return [...new Set(ids)];
+}
+// this window plays the PC (its own player; the Gamemaster window for the PC played there while its player is off), or
+// the PC step's switch lets a GM login press for a sandbox copy
+function mine(actor) {
+  const u = G().user;
+  if (!actor || u.name === "Claude" || actor.type !== "character" || isFallen(actor)) return false;
+  if (S.test && u.isGM && isTutorialCopy(actor)) return true;
+  if (!isPC(actor)) return false;
+  if (isPlayCopy(actor)) return claimUserOf(actor)?.id === u.id;
+  if (!u.isGM) return actor.testUserPermission(u, "OWNER");
+  const base = isTutorialCopy(actor) ? G().actors.get(actor.getFlag("world", "tutorialOf")) : actor;
+  return !!base && base.id === gmPC()?.id && !playersOf(base).some((p) => p.active);
+}
+function sayDM(line, mode) {
+  note(line);
+  try { return globalThis.DMHelperWatch?.say?.(line, mode); } catch (e) { console.warn("Malus shop | to the DM", e); }
+  return null;
+}
+
+// ---------------------------------------------------------------- the store on the space's DM Helper journal
+const journalOf = (space) => G().journal?.getName?.(helperJournalName(space)) ?? null;
+function storeOf(space) {
+  const s = journalOf(space)?.getFlag?.("world", STORE) ?? {};
+  return { stock: [...(s.stock ?? [])], offers: [...(s.offers ?? [])], bills: [...(s.bills ?? [])] };
+}
+async function saveStore(space, s, today = null) {
+  const j = journalOf(space);
+  if (!j) return false;
+  const now = Date.now();
+  const keep = {
+    stock: s.stock.filter((r) => today === null || !Number.isFinite(Number(r.day)) || today - r.day <= KEEP_DAYS),
+    offers: s.offers.filter((o) => now - Number(o.t ?? 0) < 14 * 86400000),
+    bills: s.bills.filter((b) => now - Number(b.t ?? 0) < 14 * 86400000),
+  };
+  await j.update({ [`flags.world.${STORE}`]: keep });     // arrays: each is replaced whole, never merged
+  return true;
+}
+
+// ---------------------------------------------------------------- money
+export const priceOf = (p) => Math.round((Number(p?.gc) || 0) * E.GC + (Number(p?.ss) || 0) * E.SS + (Number(p?.bp) || 0));
+const priceData = (bp) => { const v = Math.max(0, Math.round(bp)); return { gc: Math.floor(v / E.GC), ss: Math.floor((v % E.GC) / E.SS), bp: v % E.SS }; };
+const coinValue = (i) => Number(i?.system?.coinValue?.value ?? i?.system?.coinValue ?? 0) || 0;
+const qtyOf = (i) => Number(i?.system?.quantity?.value ?? 0) || 0;
+export function purse(actor) {
+  return [...(actor?.items ?? [])].filter((i) => i.type === "money").reduce((s, i) => s + qtyOf(i) * coinValue(i), 0);
+}
+// Coin onto a sheet: the system's own credit (market.creditCommand works on copies of the coin items and returns them for
+// the caller to save; suppressMessage keeps its public chat card away), checked by the purse; else by the sheet's own
+// Gold Crown, Silver Shilling and Brass Penny items. -> {ok, before, after, how, why?}
+export async function addCoin(actor, bp) {
+  const before = purse(actor);
+  const want = before + bp;
+  const M = G().wfrp4e?.market;
+  if (typeof M?.creditCommand === "function") {
+    try {
+      const r = await M.creditCommand(E.payString(bp), actor, { suppressMessage: true });
+      const list = Array.isArray(r) ? r : r ? [r] : [];
+      const ups = list.map((x) => (x?.toObject ? { _id: x.id ?? x._id, "system.quantity.value": qtyOf(x) } : x)).filter((x) => x?._id);
+      if (ups.length) await actor.updateEmbeddedDocuments("Item", ups, { diff: false });
+      if (purse(actor) === want) return { ok: true, before, after: want, how: "the system's credit" };
+      if (purse(actor) !== before) return { ok: false, before, after: purse(actor), why: `the system's credit gave ${E.coinText(purse(actor) - before)}, not ${E.coinText(bp)}` };
+    } catch (e) { console.warn("Malus shop | the system's credit", e); }
+  }
+  const coins = [...actor.items].filter((i) => i.type === "money");
+  const of = (v) => coins.find((i) => coinValue(i) === v);
+  const gc = of(E.GC), ss = of(E.SS), d = of(1);
+  if (!gc || !ss || !d) return { ok: false, before, after: purse(actor), why: `${actor.name} has no Gold Crown, Silver Shilling and Brass Penny items on the sheet` };
+  const left = Math.round(bp);
+  const n ={ [gc.id]: Math.floor(left / E.GC), [ss.id]: Math.floor((left % E.GC) / E.SS), [d.id]: left % E.SS };
+  await actor.updateEmbeddedDocuments("Item", [gc, ss, d].filter((i) => n[i.id]).map((i) => ({ _id: i.id, "system.quantity.value": qtyOf(i) + n[i.id] })));
+  return { ok: purse(actor) === want, before, after: purse(actor), how: "the sheet's coin items", why: purse(actor) === want ? undefined : "the purse did not add up" };
+}
+
+// ---------------------------------------------------------------- the owned item compendia
+let INDEX = null;
+const packTitle = (p) => {
+  const m = G().modules?.get?.(p.metadata?.packageName);
+  const t = String(m?.title ?? (p.metadata?.packageType === "system" ? "WFRP4e system" : p.metadata?.label ?? p.collection));
+  return t.replace(/^(?:WFRP4e|Warhammer Fantasy Roleplay(?: 4th Ed(?:ition|\.)?)?)\s*[-:–]\s*/i, "").trim();
+};
+// The item packs of the system and the WFRP4e modules installed (the modules Dustin owns), by the fields find needs.
+export async function itemIndex() {
+  if (INDEX) return INDEX;
+  const out = [];
+  for (const p of G().packs ?? []) {
+    if (p.documentName !== "Item" || !/^wfrp4e/.test(String(p.metadata?.packageName ?? p.metadata?.package ?? ""))) continue;
+    let idx;
+    try { idx = await p.getIndex({ fields: ["system.price", "system.availability", "system.encumbrance", "system.quantity", "system.qualities", "system.flaws"] }); }
+    catch (e) { console.warn("Malus shop | an item pack", p.collection, e); continue; }
+    for (const e of idx) {
+      if (!ITEM_TYPES.has(e.type)) continue;
+      out.push({ id: e._id, pack: p.collection, from: packTitle(p), name: e.name, type: e.type, bp: priceOf(e.system?.price),
+        rarity: E.rarityOf(e.system?.availability?.value ?? e.system?.availability), enc: Number(e.system?.encumbrance?.value ?? 0) || 0,
+        qty: Number(e.system?.quantity?.value ?? 1) || 1, qualities: propNames(e.system?.qualities), flaws: propNames(e.system?.flaws) });
+    }
+  }
+  return (INDEX = out);
+}
+function propNames(p) {
+  const list = Array.isArray(p?.value) ? p.value : Array.isArray(p) ? p : [];
+  const cfg = G().wfrp4e?.config ?? {};
+  const all = { ...(cfg.weaponQualities ?? {}), ...(cfg.weaponFlaws ?? {}), ...(cfg.armorQualities ?? {}), ...(cfg.armorFlaws ?? {}),
+    ...(cfg.itemQualities ?? {}), ...(cfg.itemFlaws ?? {}) };
+  return list.map((q) => {
+    const key = typeof q === "string" ? q : q?.name;
+    const word = all[key] ? (G().i18n?.localize?.(all[key]) ?? all[key]) : key;
+    return `${word}${q?.value ? ` ${q.value}` : ""}`;
+  }).filter(Boolean);
+}
+const norm = (s) => lc(s).replace(/[’']/g, "'").replace(/\s+/g, " ");
+// the entries a name means: exact names first, else names that start with it, else names holding every word
+export async function lookUp(name, from = "") {
+  const all = (await itemIndex()).filter((e) => !from || lc(e.from).includes(lc(from)) || lc(e.pack).includes(lc(from)));
+  const n = norm(name);
+  if (!n) return [];
+  const exact = all.filter((e) => norm(e.name) === n);
+  if (exact.length) return exact;
+  const starts = all.filter((e) => norm(e.name).startsWith(n));
+  if (starts.length) return starts;
+  const words = n.split(" ").filter(Boolean);
+  return all.filter((e) => words.every((w) => norm(e.name).includes(w)));
+}
+// one entry for a name, or {error}; several exact ones with the same price and rarity count as one (Core first)
+async function oneItem(a) {
+  const hits = await lookUp(a.item, a.from);
+  if (!hits.length) return { error: `no "${a.item}" in the owned books' item lists${a.from ? ` from "${a.from}"` : ""}: an item no book lists is yours to price (give price and rarity where the action takes them)` };
+  const same = hits.every((h) => norm(h.name) === norm(hits[0].name) && h.bp === hits[0].bp && h.rarity === hits[0].rarity);
+  if (hits.length > 1 && !same) {
+    return { error: `${hits.length} items answer to "${a.item}": ${hits.slice(0, 8).map((h) => `${h.name} (${E.coinText(h.bp)}, ${h.from})`).join("; ")}${hits.length > 8 ? "; ..." : ""}. Name one exactly (from: "<book>" picks the book)` };
+  }
+  const core = hits.find((h) => /core/i.test(h.from)) ?? hits[0];
+  return { hit: core };
+}
+
+// ---------------------------------------------------------------- the open market roll (stock and buyer)
+async function marketRoll(flavor) {
+  const f = S.forced.length ? S.forced.shift() : null;
+  const roll = await new globalThis.Roll(f !== null ? String(Number(f)) : "1d100").evaluate();
+  await roll.toMessage({ speaker: { alias: ALIAS }, flavor, flags: MACHINE }, { rollMode: "publicroll" });
+  return roll.total;
+}
+async function stockRoll(formula, flavor) {
+  if (formula === null || formula === undefined) return null;
+  if (/^\d+$/.test(String(formula))) return Number(formula);
+  const roll = await new globalThis.Roll(String(formula)).evaluate();
+  await roll.toMessage({ speaker: { alias: ALIAS }, flavor, flags: MACHINE }, { rollMode: "publicroll" });
+  return roll.total;
+}
+const table = () => E.tableFrom(G().wfrp4e?.config?.availabilityTable) ?? E.BOOK_TABLE;
+function sizeFor(a, ctx) {
+  const s = E.sizeOf(a.size) ?? (a.size ? null : E.sizeOf(ctx?.placeSize));
+  return s ? { size: s } : { error: a.size ? `size is village, town or city (a hamlet or farm counts as a village)` : `size needed: village, town or city${ctx?.placeName ? ` ("${ctx.placeName}" has no size on record)` : ""}` };
+}
+// stock and buyer share this: the item, the size, the place, one roll standing
+async function availability(space, a, ctx, { buyer = false } = {}) {
+  const f = await oneItem(a);
+  if (f.error && !(E.rarityOf(a.rarity) && a.item)) return f.error;
+  const it = f.hit ?? { name: String(a.item), bp: E.parseCoin(a.price) ?? 0, rarity: E.rarityOf(a.rarity), from: "" };
+  const z = sizeFor(a, ctx);
+  if (z.error) return `${buyer ? "buyer" : "stock"} needs ${z.error}`;
+  const bad = E.checkMod(a.mod);
+  if (bad) return bad;
+  const mod = Number(a.mod ?? 0);
+  const made = E.craft({ bp: it.bp, rarity: it.rarity, qualities: a.qualities, flaws: a.flaws });
+  if (!made.rarity) return `${it.name} has no Availability in the book: not sold on the market (yours to rule)`;
+  let rarity = made.rarity, head = made.note ? `${made.note}. ` : "", h = 0, ask = null;
+  if (buyer) {
+    h = E.halvingsOf(a.asking ?? "", Math.round(made.bp / 2));
+    if (h === null) return 'asking is "half", "quarter", "eighth" or a coin amount below the base (half the listed price)';
+    ask = E.buyerAsk(made.bp, h);
+    rarity = E.buyerRarity(made.rarity, h);
+    head += `Selling ${it.name} (listed ${E.coinText(made.bp)}): the base is half, ${E.coinText(ask.base)} (Core p. 291)` +
+      (h ? `; asking ${E.coinText(ask.asking)}, halved ${h === 1 ? "once" : `${h} times`}, makes a buyer ${rarity[0].toUpperCase() + rarity.slice(1)}.` : ".") + " ";
+  }
+  const place = String(a.place ?? ctx?.placeName ?? "here");
+  const key = (buyer ? `buyer:${h}|` : "") + E.stockKey(place, it.name, rarity);
+  const st = storeOf(space);
+  const old = st.stock.find((r) => r.key === key);
+  const today = Number(ctx?.today);
+  if (old && Number.isFinite(today) && E.stands(old, today)) {
+    return `${head}${old.text} (Rolled on ${old.date ?? `day ${old.day}`}: that roll stands for ${place}; Core p. 291.)`.trim();
+  }
+  const c = E.chanceOf(table(), z.size, rarity, mod);
+  let roll = null, stock = c.stock;
+  if (!c.auto) roll = await marketRoll(`${buyer ? `A buyer for ${it.name}` : `Availability: ${it.name}`} (${rarity}) in a ${z.size}, ${c.chance}%`);
+  const okRoll = c.auto === "in" || (roll !== null && roll <= c.chance);
+  if (!buyer && okRoll && stock !== null && stock !== undefined && c.stock !== "0") stock = await stockRoll(c.stock, `In stock: ${it.name}`);
+  const r = E.stockResult({ item: it.name, rarity, size: z.size, chance: c.chance, base: c.base, mod, why: a.why, roll, stock, auto: c.auto, buyer });
+  st.stock = st.stock.filter((x) => x.key !== key);
+  st.stock.push({ key, day: Number.isFinite(today) ? today : null, date: ctx?.dateText ?? null, size: z.size, inStock: r.inStock, text: r.text, t: Date.now() });
+  await saveStore(space, st, Number.isFinite(today) ? today : null);
+  const next = buyer ? (r.inStock ? ` Then sale {from, item: "${it.name}", price: "<the agreed price>"}; a Fence or Merchant who spends time on Gossip may find up to 80% of the listed price (your call, Core p. 291).` : "")
+    : (r.inStock ? ` Then offer {to, items: [{item: "${it.name}"}]}${rarity !== "common" ? " (haggle first if the player wants to)" : ""}.` : "");
+  return `${head}${r.text}${next}`.trim();
+}
+
+// ---------------------------------------------------------------- the ops
+async function find(a) {
+  if (!a.item) return 'find needs item: "<name>"';
+  const hits = await lookUp(a.item, a.from);
+  if (!hits.length) {
+    const n = (await itemIndex()).length;
+    return `No "${a.item}" in the owned books' item lists (${n} items searched${a.from ? `, from "${a.from}"` : ""}). Never give it a listed thing's price; an item no book lists is yours to price.`;
+  }
+  const line = (h) => E.itemLine({ name: h.name, bp: h.bp, rarity: h.rarity, enc: h.enc, qualities: h.qualities, flaws: h.flaws, pack: h.from, qty: h.qty });
+  const extra = (h) => {
+    if (!Number(a.qualities) && !Number(a.flaws)) return "";
+    const m = E.craft({ bp: h.bp, rarity: h.rarity, qualities: a.qualities, flaws: a.flaws });
+    return `\n  With ${m.note.replace(/ \(Core.*$/, "")}: ${E.coinText(m.bp)}, ${m.rarity ? m.rarity[0].toUpperCase() + m.rarity.slice(1) : "no Availability"} (Core p. 292).`;
+  };
+  if (hits.length === 1) return `${line(hits[0])}${extra(hits[0])}`;
+  return `${hits.length} items answer to "${a.item}"${hits.length > 10 ? " (the first 10)" : ""}:\n` +
+    hits.slice(0, 10).map((h) => `- ${line(h)}${extra(h)}`).join("\n");
+}
+
+const QUALITY_WORDS = () => ({ ...(G().wfrp4e?.config?.itemQualities ?? {}) });
+const FLAW_WORDS = () => ({ ...(G().wfrp4e?.config?.itemFlaws ?? {}) });
+// "fine", "Durable" -> the system's key, or null
+function propKey(word, table) {
+  const w = lc(word);
+  for (const [k, v] of Object.entries(table)) if (lc(k) === w || lc(G().i18n?.localize?.(v) ?? v) === w) return k;
+  return null;
+}
+async function offer(space, a) {
+  const buyer = pcNamed(a.to, space);
+  if (!buyer) return `offer needs to: a PC of the ${space}${a.to ? ` (no "${a.to}")` : ""}`;
+  if (!isPC(buyer) && !(S.test && isTutorialCopy(buyer))) return `${buyer.name} is no player's character: coin is tracked for PCs only`;
+  const list = Array.isArray(a.items) ? a.items : a.item ? [{ item: a.item, qty: a.qty, price: a.price, qualities: a.qualities, flaws: a.flaws }] : [];
+  if (!list.length) return 'offer needs items: [{item: "<name>", qty?, price?, qualities?, flaws?}]';
+  if (a.off !== undefined && E.checkOff(a.off)) return E.checkOff(a.off);
+  const user = windowOf(buyer) ?? (S.test && isTutorialCopy(buyer) ? G().user : null);
+  if (!user) return `No player of ${buyer.name} is in the game, so no card was posted. Offer again when they are on.`;
+  const out = [], st = storeOf(space);
+  for (const x of list) {
+    const f = await oneItem({ item: x.item, from: x.from });
+    if (f.error) { out.push(`${x.item}: ${f.error}`); continue; }
+    const it = f.hit;
+    const doc = await G().packs.get(it.pack)?.getDocument?.(it.id);
+    if (!doc) { out.push(`${it.name}: could not be loaded from ${it.from}`); continue; }
+    const data = doc.toObject();
+    delete data._id;
+    const qs = [].concat(x.qualities ?? []).filter((q) => typeof q === "string" && q.trim());
+    const fs = [].concat(x.flaws ?? []).filter((q) => typeof q === "string" && q.trim());
+    if ((x.qualities && !qs.length && Number(x.qualities)) || (x.flaws && !fs.length && Number(x.flaws))) {
+      out.push(`${it.name}: name the Item Qualities or Flaws (qualities: ["fine"]), so the card's item has them`); continue;
+    }
+    const qk = qs.map((q) => propKey(q, QUALITY_WORDS())), fk = fs.map((q) => propKey(q, FLAW_WORDS()));
+    if (qk.includes(null) || fk.includes(null)) { out.push(`${it.name}: "${[...qs, ...fs][[...qk, ...fk].indexOf(null)]}" is no Item Quality or Flaw of the system`); continue; }
+    if ((qk.length && !Array.isArray(data.system?.qualities?.value)) || (fk.length && !Array.isArray(data.system?.flaws?.value))) {
+      out.push(`${it.name}: this kind of item holds no Item Qualities or Flaws in the system`); continue;
+    }
+    for (const k of qk) data.system.qualities.value.push({ name: k, value: null });
+    for (const k of fk) data.system.flaws.value.push({ name: k, value: null });
+    const made = E.craft({ bp: it.bp, rarity: it.rarity, qualities: qk.length, flaws: fk.length });
+    const n = Math.max(1, Math.floor(Number(x.qty ?? 1) || 1));
+    const listed = made.bp * n;
+    const exact = x.price !== undefined ? E.parseCoin(x.price) : null;
+    if (x.price !== undefined && exact === null) { out.push(`${it.name}: price needs coin, like "6 GC 6/-" or "12ss"`); continue; }
+    const bp = exact ?? E.offPrice(listed, a.off ?? 0);
+    if (!(bp > 0)) { out.push(`${it.name}: no price in the book; give price`); continue; }
+    const id = rid();
+    data.system.price = priceData(bp);
+    if (data.system.quantity && typeof data.system.quantity === "object") data.system.quantity.value = (Number(it.qty) || 1) * n;
+    data.flags = { ...(data.flags ?? {}), world: { ...(data.flags?.world ?? {}), [OFFER]: { id, buyer: buyer.id } } };
+    const label = `${it.name}${n > 1 || it.qty > 1 ? ` (${(Number(it.qty) || 1) * n})` : ""}`;
+    const why = exact !== null ? "" : a.off ? ` (${E.coinText(listed)} less ${a.off}%)` : "";
+    const to = [...new Set([user.id, ...readersOf(buyer)])];
+    try {
+      const item = new globalThis.Item.implementation(data);
+      await item.postItem(1, { speaker: { alias: ALIAS }, whisper: to, flavor: `For ${first(buyer.name)}`,
+        flags: { world: { malusOfferCard: { id, buyer: buyer.id } } } });
+    } catch (e) { console.error("Malus shop | the item card", e); out.push(`${it.name}: the system's item card could not be posted (${e?.message ?? e})`); continue; }
+    st.offers.push({ id, buyer: buyer.id, who: buyer.name, name: it.name, label, bp, t: Date.now(), paid: false });
+    out.push(`${first(buyer.name)}'s card: ${label} for ${E.coinText(bp)}${why}${made.note ? `, ${made.note.replace(/ \(Core.*$/, "")}` : ""}.`);
+  }
+  await saveStore(space, st);
+  const posted = out.filter((l) => /card: /.test(l)).length;
+  return `${out.join("\n")}${posted ? `\nWhispered to ${user.name}${user.isGM ? " (the Gamemaster window, where they play)" : ""}. Pay is the player's own press; your digest says when it lands. Never take the coin yourself.` : ""}`;
+}
+
+async function bill(space, a) {
+  const pc = pcNamed(a.to, space);
+  if (!pc) return `bill needs to: a PC of the ${space}${a.to ? ` (no "${a.to}")` : ""}`;
+  if (!isPC(pc) && !(S.test && isTutorialCopy(pc))) return `${pc.name} is no player's character: coin is tracked for PCs only`;
+  const bp = E.parseCoin(a.amount);
+  if (!(bp > 0)) return 'bill needs amount: coin, like "3ss" or "1 GC 4/-"';
+  const what = String(a.for ?? "").trim();
+  if (!what) return 'bill needs for: what it pays for ("a week at the Red Moon")';
+  const user = windowOf(pc) ?? (S.test && isTutorialCopy(pc) ? G().user : null);
+  if (!user) return `No player of ${pc.name} is in the game, so no pay card was posted. Ask again when they are on.`;
+  const PayMsg = globalThis.CONFIG?.ChatMessage?.dataModels?.pay;
+  if (!PayMsg?.createPayMessage) return "the WFRP4e pay request card isn't available in this system version";
+  const id = rid();
+  const st = storeOf(space);
+  st.bills.push({ id, user: user.id, payer: pc.name, bp, for: what, t: Date.now(), paid: false });
+  await saveStore(space, st);
+  PayMsg.createPayMessage(E.payString(bp), { product: what, player: user.name }, { flags: { world: { malusBill: { id, bp, actor: pc.id } } } });
+  return `Pay card for ${E.coinText(bp)} ("${what}") whispered to ${user.name}${user.isGM ? " (the Gamemaster window, where they play)" : ""}. ` +
+    "When they press Pay your digest says so. Never take the coin yourself.";
+}
+
+async function sale(space, a) {
+  const pc = pcNamed(a.from, space);
+  if (!pc) return `sale needs from: a PC of the ${space}${a.from ? ` (no "${a.from}")` : ""}`;
+  if (!isPC(pc) && !(S.test && isTutorialCopy(pc))) return `${pc.name} is no player's character: coin is tracked for PCs only`;
+  const n = norm(a.item);
+  if (!n) return 'sale needs item: the thing on the seller\'s sheet';
+  const items = [...pc.items].filter((i) => i.type !== "money" && ITEM_TYPES.has(i.type));
+  const exact = items.filter((i) => norm(i.name) === n);
+  const hits = exact.length ? exact : items.filter((i) => norm(i.name).startsWith(n));
+  if (!hits.length) return `${pc.name} has no "${a.item}" on the sheet`;
+  if (new Set(hits.map((i) => i.name)).size > 1) return `${hits.length} things on ${pc.name}'s sheet answer to "${a.item}": ${hits.map((i) => i.name).join(", ")}. Name one exactly`;
+  const bp = E.parseCoin(a.price);
+  if (!(bp > 0)) return 'sale needs price: the agreed price, like "12/-"';
+  const user = windowOf(pc) ?? (S.test && isTutorialCopy(pc) ? G().user : null);
+  if (!user) return `No player of ${pc.name} is in the game, so no card was posted. Ask again when they are on.`;
+  const it = hits[0], id = rid();
+  const list = [...(pc.getFlag("world", SALES) ?? [])].filter((s) => s.stage === "open" || Date.now() - Number(s.at ?? 0) < 7 * 86400000);
+  list.push({ id, itemId: it.id, name: it.name, bp, stage: "open", at: Date.now() });
+  await pc.update({ [`flags.world.${SALES}`]: list });
+  await globalThis.ChatMessage.create({ content: saleHtml(pc, list.at(-1)), speaker: { alias: ALIAS }, whisper: [...new Set([user.id, ...readersOf(pc)])],
+    flags: { [MOD]: { machine: true, saleCard: { actor: pc.id, id } } } });
+  return `${first(pc.name)}'s Sell card: ${it.name} for ${E.coinText(bp)}, whispered to ${user.name}. Nothing leaves the sheet until they press Sell; your digest says when they do.`;
+}
+function saleHtml(actor, s, { can = false } = {}) {
+  if (!s) return `<div class="malus-sale"><p><i>This sale is closed.</i></p></div>`;
+  if (s.stage === "sold") return `<div class="malus-sale"><p><b>Sold:</b> ${esc(s.name)} for ${esc(E.coinText(s.bp))}.</p></div>`;
+  return `<div class="malus-sale"><p><b>Sell:</b> ${esc(s.name)} for ${esc(E.coinText(s.bp))}</p>` +
+    `<p>Press Sell and one ${esc(s.name)} leaves ${esc(first(actor.name))}'s sheet and the coin goes into the purse.</p>` +
+    `<button type="button" data-malus-sale="${esc(s.id)}"${can ? "" : " disabled"}>Sell</button></div>`;
+}
+// the seller's own press, in their window: the coin in, one of the thing out, the card closed
+export async function pressSell(actor, id) {
+  if (!mine(actor)) return `refused: only ${first(actor?.name)}'s own player sells their things`;
+  const list = [...(actor.getFlag("world", SALES) ?? [])];
+  const s = list.find((x) => x.id === id);
+  if (!s || s.stage !== "open") return "failed: this sale is closed";
+  const item = actor.items.get(s.itemId) ?? [...actor.items].find((i) => norm(i.name) === norm(s.name));
+  if (!item) return `failed: ${s.name} is no longer on the sheet`;
+  const snap = item.toObject();
+  const q = qtyOf(item);
+  if (q > 1) await item.update({ "system.quantity.value": q - 1 });
+  else await item.delete();
+  const r = await addCoin(actor, s.bp);
+  if (!r.ok) {                                   // the coin did not go in: put the thing back as it was
+    if (q > 1) await item.update({ "system.quantity.value": q }).catch(() => {});
+    else await actor.createEmbeddedDocuments("Item", [snap], { keepId: true }).catch(() => {});
+    return `failed: ${r.why ?? "the coin could not be added"}`;
+  }
+  s.stage = "sold"; s.by = G().user.id; s.done = Date.now();
+  await actor.update({ [`flags.world.${SALES}`]: list });
+  return "ok";
+}
+
+async function haggleOp(space, a) {
+  const pc = pcNamed(a.pc ?? a.to ?? a.from, space);
+  if (!pc) return `haggle needs pc: the PC who haggled${a.pc ? ` (no "${a.pc}")` : ""}`;
+  const skillOf = (actor) => {
+    const s = [...(actor?.items ?? [])].find((i) => i.type === "skill" && lc(i.name) === "haggle");
+    return s ? Number(s.system?.total?.value ?? 0) || null : Number(actor?.system?.characteristics?.fel?.value ?? 0) || null;
+  };
+  const trader = a.trader ? [...G().actors].find((x) => lc(x.name) === lc(a.trader)) ?? null : null;
+  const dealmaker = [...pc.items].some((i) => i.type === "talent" && lc(i.name) === "dealmaker");
+  const r = E.haggle({ pc: first(pc.name), trader: a.trader ? `the ${String(a.trader).replace(/^the\s+/i, "")}` : "the trader", sl: a.sl, vs: a.vs,
+    skill: skillOf(pc), vsSkill: a.vsSkill ?? (trader ? skillOf(trader) : null), dealmaker, selling: !!a.selling });
+  if (r.error) return r.error;
+  return r.text + (dealmaker && r.winner === "pc" ? " (Dealmaker: you may put a lower limit on prices, a seller refusing to sell below cost.)" : "");
+}
+
+// ---------------------------------------------------------------- the DM Helper's action
+export async function act(space, a = {}, ctx = {}) {
+  const op = lc(a.op ?? "");
+  try {
+    if (op === "find") return await find(a);
+    if (op === "stock") return a.item ? await availability(space, a, ctx) : 'stock needs item and size (village, town or city)';
+    if (op === "buyer") return a.item ? await availability(space, a, ctx, { buyer: true }) : 'buyer needs item, size and asking ("half", "quarter" or a coin amount)';
+    if (op === "offer") return await offer(space, a);
+    if (op === "bill") return await bill(space, a);
+    if (op === "sale") return await sale(space, a);
+    if (op === "haggle") return await haggleOp(space, a);
+  } catch (e) {
+    console.error("Malus shop | act", e);
+    return `error: ${e?.message ?? e}`;
+  }
+  return 'shop ops: find {item, qualities?, flaws?} | stock {item, size, mod?, why?} | offer {to, items: [{item, qty?, price?}], off?} | ' +
+    'bill {to, amount, for} | buyer {item, size, asking?} | sale {from, item, price} | haggle {pc, sl, vs, trader?}';
+}
+
+// ---------------------------------------------------------------- the coin line (do.js)
+export async function coin(actor, bp, reason = "") {
+  if (!actor) return "failed: no such character";
+  if (!(Number(bp) > 0)) return "refused: Coin leaves a sheet by its player's Pay. Use shop bill.";
+  if (actor.type !== "character" || isFallen(actor) || (!isPC(actor) && !(S.test && isTutorialCopy(actor)))) {
+    return `refused: ${actor.name} is no player's character: a hireling's or an NPC's coin is not tracked`;
+  }
+  const r = await addCoin(actor, Math.round(bp));
+  if (!r.ok) return `failed: ${r.why ?? "the coin could not be added"}`;
+  const to = readersOf(actor);
+  const why = String(reason ?? "").trim();
+  if (to.length) {
+    try {
+      await globalThis.ChatMessage.create({ content: `<p><b>+${esc(E.coinText(bp))}</b> into ${esc(first(actor.name))}'s purse${why ? `: ${esc(why)}` : ""}.</p>`,
+        speaker: { alias: ALIAS }, whisper: to, flags: MACHINE });
+    } catch (e) { console.warn("Malus shop | the coin whisper", e); }
+  }
+  return `ok: ${first(actor.name)}'s purse ${E.coinText(r.before)} -> ${E.coinText(r.after)}`;
+}
+
+// ---------------------------------------------------------------- paid notices (the table GM's window)
+export const openBills = (space = null) => (space ? [space] : ["campaign", "sandbox"]).some((s) => storeOf(s).bills.some((b) => !b.paid));
+// a "Paid by" card (upkeep.js): the oldest open bill of ours for that login and amount -> the DM's line, or ""
+export async function settle({ user, bp } = {}) {
+  for (const space of ["campaign", "sandbox"]) {
+    const st = storeOf(space);
+    const b = st.bills.filter((x) => !x.paid && x.user === user && Math.abs(Number(x.bp) - Number(bp)) < 0.5).sort((x, y) => x.t - y.t)[0];
+    if (!b) continue;
+    b.paid = Date.now();
+    await saveStore(space, st);
+    return { line: `Bill: ${first(b.payer)} paid ${E.coinText(b.bp)} for ${b.for}.`, space };
+  }
+  return null;
+}
+async function onItem(item) {
+  if (!isTable()) return;
+  const actor = item?.parent;
+  if (!actor || actor.documentName !== "Actor" || actor.type !== "character") return;
+  const mark = item.flags?.world?.[OFFER] ?? null;
+  const space = spaceOf(actor);
+  const st = storeOf(space);
+  const o = mark ? st.offers.find((x) => x.id === mark.id && !x.paid) : st.offers.find((x) => !x.paid && x.buyer === actor.id && norm(x.name) === norm(item.name) && Date.now() - x.t < 86400000);
+  if (mark) { try { await item.update({ [`flags.world.-=${OFFER}`]: null }); } catch (e) { /* the mark stays: harmless */ } }
+  if (!o) return;
+  o.paid = Date.now();
+  await saveStore(space, st);
+  sayDM(`${first(actor.name)} paid ${E.coinText(o.bp)} for ${o.label ?? o.name} (their own Pay on the market card).`, modeOfSpace(space));
+}
+const toldSales = new Set();
+function onActor(actor, change) {
+  if (!isTable() || !change?.flags?.world?.[SALES]) return;
+  for (const s of actor.getFlag("world", SALES) ?? []) {
+    if (s.stage !== "sold" || toldSales.has(s.id)) continue;
+    toldSales.add(s.id);
+    sayDM(`${first(actor.name)} sold ${s.name} for ${E.coinText(s.bp)} (their own Sell).`, modeOfSpace(spaceOf(actor)));
+  }
+}
+
+// ---------------------------------------------------------------- the cards, in every window
+// Haggle and Roll Availability come off a posted item card in a player's window, and off an offered card in every window
+export function trimItemCard(msg, el, isGM) {
+  const root = el?.querySelector?.(".message-content") ?? el;
+  if (!root?.querySelectorAll) return 0;
+  const offered = !!msg?.flags?.world?.malusOfferCard;
+  if (isGM && !offered) return 0;
+  let n = 0;
+  for (const b of root.querySelectorAll("button, a[data-action], [data-action]")) {
+    const words = `${b.dataset?.action ?? ""} ${b.getAttribute?.("data-action") ?? ""} ${b.className ?? ""} ${b.textContent ?? ""}`;
+    if (/haggle|avail/i.test(words)) { b.remove(); n++; }
+  }
+  return n;
+}
+// The system's Pay charges the clicker's selected token, else a player's assigned character (research, Money). A sandbox
+// copy's player has the campaign PC assigned, and the Gamemaster window plays with no character: so on our offered card
+// and our bill, before the system sees the click, the buyer's own token is selected where the clicker owns one on the
+// map; else the click is stopped and the clicker told. A card that is not ours is left alone.
+export function payerOk(buyerId, { controlled = [], character = null, isGM = false } = {}) {
+  const payer = controlled.length ? controlled[0] : isGM ? null : character;
+  return !!buyerId && payer === buyerId;
+}
+export function guardPay(msg, el) {
+  const w = msg?.flags?.world ?? {};
+  const buyerId = w.malusOfferCard?.buyer ?? w.malusBill?.actor ?? null;
+  const root = el?.querySelector?.(".message-content") ?? el;
+  if (!buyerId || !root?.querySelectorAll) return 0;
+  let n = 0;
+  for (const b of root.querySelectorAll("button, a[data-action], [data-action]")) {
+    const words = `${b.dataset?.action ?? ""} ${b.className ?? ""} ${b.textContent ?? ""}`;
+    if (!/pay/i.test(words) || /haggle|avail/i.test(words) || !b.addEventListener) continue;
+    b.addEventListener("click", (ev) => {
+      const g = G(), cv = globalThis.canvas;
+      const now = () => ({ controlled: (cv?.tokens?.controlled ?? []).map((t) => t.actor?.id), character: g.user?.character?.id ?? null, isGM: !!g.user?.isGM });
+      if (payerOk(buyerId, now())) return;
+      const tok = (cv?.tokens?.placeables ?? []).find((t) => t.actor?.id === buyerId && t.isOwner);
+      if (tok) { try { tok.control({ releaseOthers: true }); } catch {} if (payerOk(buyerId, now())) return; }
+      ev.preventDefault(); ev.stopImmediatePropagation(); ev.stopPropagation();
+      globalThis.ui?.notifications?.warn(`This card is for ${g.actors.get(buyerId)?.name ?? "another character"}: select their token on the map, then press Pay.`);
+    }, { capture: true });
+    n++;
+  }
+  return n;
+}
+function drawSale(msg, el) {
+  const f = msg?.flags?.[MOD]?.saleCard;
+  if (!f) return;
+  const root = el?.querySelector?.(".message-content") ?? el;
+  const actor = G().actors.get(f.actor);
+  const s = (actor?.getFlag("world", SALES) ?? []).find((x) => x.id === f.id) ?? null;
+  const can = !!actor && s?.stage === "open" && mine(actor);
+  root.innerHTML = saleHtml(actor ?? { name: "?" }, s, { can });
+  const b = root.querySelector("button[data-malus-sale]");
+  if (!b || !can) { if (b) b.title = `Only ${first(actor?.name)}'s own player sells their things.`; return; }
+  b.addEventListener("click", async (ev) => {
+    ev.preventDefault();
+    b.disabled = true;
+    const r = await pressSell(actor, f.id);
+    if (!/^ok/.test(String(r))) { globalThis.ui?.notifications?.warn(String(r).replace(/^\w+: /, "")); b.disabled = false; }
+    else { try { globalThis.ui?.chat?.updateMessage?.(msg); } catch {} }
+  });
+}
+
+export function initShop() {
+  if (globalThis.MalusShop) return;
+  globalThis.MalusShop = { BUILD, S, act, coin, settle, openBills, purse, addCoin, itemIndex, lookUp, pressSell, pcNamed };
+  Hooks.on("renderChatMessageHTML", (msg, el) => {
+    try { trimItemCard(msg, el, !!G().user?.isGM); guardPay(msg, el); drawSale(msg, el); } catch (e) { console.warn("Malus shop | a card", e); }
+  });
+  Hooks.on("createItem", (item) => { onItem(item).catch((e) => console.warn("Malus shop | a paid item", e)); });
+  Hooks.on("updateActor", (actor, change) => {
+    try { onActor(actor, change); } catch (e) { console.warn("Malus shop | a sale", e); }
+    if (change?.flags?.world?.[SALES]) {        // the Sell card follows its sale in every window
+      for (const m of (G().messages?.contents ?? []).slice(-80)) if (m.flags?.[MOD]?.saleCard?.actor === actor.id) { try { globalThis.ui?.chat?.updateMessage?.(m); } catch {} }
+    }
+  });
+  console.log(`Malus DM | shopping ready (${BUILD})`);
+}

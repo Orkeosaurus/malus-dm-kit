@@ -202,3 +202,35 @@ three players at once.
 - A sale is the player's click, as a purchase is.
 - The DM never invents a price for something the owned books list.
 - A trader with no sheet haggles on a number the DM gives from the book's nearest profile.
+
+## As built (2026-12-15, thread "Build shopping by code", on Opus 5.5, the model the thread started on)
+
+Branch `claude/project-thread-dgvt4c`; not on `main` until Dustin's yes. What the build chose where the brief left room:
+- **Files.** `malus-narrator/shop-engine.js` (pure: coin reading and writing in the book's way, Quality and Flaw prices,
+  the Availability table, the buyer's steps, the haggle outcome; `tools/test/shop-engine.test.mjs`) and `shop.js` (the
+  ops, the cards, the notices; `tools/test/shop.test.mjs` on a mock). DM Helper `shop` hands over to `MalusShop.act`.
+- **A stock roll stands** for that item in that place the same game day always, a week in a town or a city (Core
+  p. 291, "try again next week"), and a village's fail until another settlement. Kept on the space's DM Helper journal
+  (`flags.world.malusShop`), so the sandbox has its own.
+- **Haggle.** Tests by code Build 2 (#90: the `against` line) is not built, so `shop {op: "haggle", pc, sl, vs}` reads
+  the two SLs the DM gives by the book (win 10%, Astounding or Dealmaker 20%, Dealmaker's lower limit, a loss by 3 SL
+  or more: the trader distrusts that coin). The panel's own haggle words wait for #90 Build 2.
+- **Coin.** `> Do: coin <PC>[ and <PC>], +<amount>, <reason>`: parsed by `do_lines.py` (a minus is refused there and
+  in `do.js`; at most 1000 GC a line), added by the system's `creditCommand` and checked on the sheet afterwards; a
+  whisper tells the player. Only a PC (a played sandbox copy counts); a hireling, an NPC or a fallen PC is refused.
+- **Pay on our cards charges the buyer.** The system's Pay charges the clicker's selected token, else a player's
+  assigned character: a sandbox copy's player has the campaign PC assigned, and the Gamemaster window plays with no
+  character. So on an offered card and on our bill the buyer's own token is selected before the system sees the
+  click, where the clicker owns one on the map; else the click is stopped with a word why (`guardPay`).
+- **Paid and sold notices.** The table's window tells the DM's digest: an offered item that lands on the buyer's sheet
+  (it carries the offer's mark), a bill answered by the system's "Paid by" card (`upkeep.js` hands it over), a Sell
+  pressed. The Sell card is ours (one button, the seller's own player only); the item leaves and the coin comes in.
+- **Found, not changed:** the sandbox's pedlar (Wilma) is still an Item Piles shop from the sandbox's set-up; buying
+  there skips the book's Availability. Whether to retire it is Dustin's call.
+- **For the PC step to settle:** whether `createPayMessage` keeps our flags (the bill's guard and the paid line need
+  them), what the posted item card's Pay does with a quantity above 1, and whether buying an item the sheet already
+  holds makes a new item (the paid line watches for one).
+
+PC step: after a world backup, restart the bridge (do_lines.py), `reload-gm.mjs --if-stale`, then
+`node dm-kit/build-test/shopping/test-shop.mjs` (checks 1 to 9 and the campaign half of 10, a player login from a
+headless Edge) and `node dm-kit/build-test/sandbox/test-check.mjs` (its shop and coin lines).
