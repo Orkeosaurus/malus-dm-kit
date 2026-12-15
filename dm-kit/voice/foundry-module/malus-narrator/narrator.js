@@ -112,6 +112,7 @@ Hooks.once("ready", async () => {
   try { (await import("./routines.js")).initRoutines(); } catch (e) { console.error("Malus DM | NPC routines failed to load", e); }
   // two tokens never share a square (#106): a player's drop refused on every window, the watcher on the table GM's
   try { (await import("./stack.js")).initStack(); } catch (e) { console.error("Malus DM | token stacking failed to load", e); }
+  try { (await import("./hands.js")).initHands(); } catch (e) { console.error("Malus DM | a PC's turn and token (#110) failed to load", e); }
   try { (await import("./fight.js")).initFight(); } catch (e) { console.error("Malus DM | fights by code failed to load", e); }
   try { (await import("./tests.js")).initTests(); } catch (e) { console.error("Malus DM | the test engine failed to load", e); }
   try { (await import("./round-end.js")).initRoundEnd(); } catch (e) { console.error("Malus DM | the round end failed to load", e); }

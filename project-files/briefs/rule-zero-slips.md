@@ -43,6 +43,15 @@ Code facts read for this brief:
   refuses nobody in a GM window ("the Gamemaster's own hand is never refused").
 - `preMoveToken` fires on the mover's window for move(), arrow keys, a drag and a plain update; `false` refuses
   (Foundry 14.370, found in #106).
+- The DM's process is started with `--allowedTools mcp__foundry-mcp,...` (`bridge.py`): every foundry-mcp tool,
+  `move-token` included, and only the fight desk gets a deny list. The guide still names `move-token` as the DM's
+  fall-back for an NPC when a `> Move:` cannot run at all, so the tool cannot simply be taken away: the cut is on PC
+  tokens only (B).
+- Spend reminders #99 already show the player, privately, both Fate options at a Death result ("Fate N: Die Another
+  Day: alive, out of this encounter. How Did That Miss?: ...", "tell the DM"). The player in 0002 had that note and
+  still said only "spending one Fate point"; the DM picked. So D is the DM's side only.
+- Scene Maker moves tokens with `move(..., {method: "api"})` too (`putToken`, `walkToken`), so the method alone
+  cannot tell Malus code from foundry-mcp: code's own PC moves carry a mark (B3).
 
 ## Decisions
 

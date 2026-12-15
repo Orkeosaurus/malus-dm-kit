@@ -1,0 +1,207 @@
+// Malus Narrator: a PC's turn and token are its player's (Rule Zero slips, issue #110; brief
+// project-files/briefs/rule-zero-slips.md, decisions A and B). The pure half is hands-engine.js.
+//   A. The table GM's window: a "> Combat: next" (turn, round) that would leave a PC's turn with no word from its
+//      player is held (combat.js asks holdFor), the player is shown it, and a player who ends their own turn (the
+//      banner's End my turn button, or Foundry's own control) moves the tracker on and wakes the DM.
+//   B. The table GM's window: a move of a PC's token there that is no person's hand (foundry-mcp's move-token or
+//      update-token, a macro) and carries no Malus code mark is refused, and the DM is told on its digest.
+// Every window: the End my turn button's click, and the line a held player sees.
+// Test: tools/test/hands.test.mjs.
+import * as E from "./hands-engine.js";
+import { isPC, inGame, playersOf, gmPC, gmUser, isTutorialCopy, isPlayCopy, claimUserOf } from "./party.js";
+import { isFight } from "./rounds-engine.js";
+
+const MOD = "malus-narrator";
+const SOCKET = `module.${MOD}`;
+const BRIDGE = "http://127.0.0.1:30777";
+const G = () => globalThis.game;
+const tableGM = () => !!G()?.user?.isGM && G().user.name !== "Claude";
+const sceneMode = (scene) => (scene?.getFlag?.("world", "tutorial") ? "tutorial" : "campaign");
+const now = () => Date.now();
+
+// ---------------------------------------------------------------- who plays a PC
+// Every login that plays this PC: its owners (and its real PC's owners for a sandbox copy), the claim for a tutorial
+// play copy, and the table's Gamemaster login for the PC played from that window. Never the hidden Claude login.
+export function playersAt(actor) {
+  if (!actor) return [];
+  if (isPlayCopy(actor)) { const u = claimUserOf(actor); return u ? [u] : []; }
+  const base = isTutorialCopy(actor) ? G().actors?.get?.(actor.getFlag("world", "tutorialOf")) ?? actor : actor;
+  const out = [...playersOf(actor), ...(base !== actor ? playersOf(base) : [])];
+  if (base?.id && base.id === gmPC()?.id) { const gm = gmUser(); if (gm) out.push(gm); }
+  return [...new Map(out.filter((u) => u && u.name !== "Claude").map((u) => [u.id, u])).values()];
+}
+
+// ---------------------------------------------------------------- A. a PC's turn
+// when each combat's current turn began (this window's clock), and the one before it: hands-engine's sinceOf
+const starts = new Map();
+const lastCb = new Map();   // combat id -> the combatant whose turn it was, as last seen
+export function noteTurn(c, userId = null) {
+  if (!c?.id) return;
+  const key = `${c.round}:${c.turn}`, was = starts.get(c.id);
+  if (was?.key === key) return;
+  starts.set(c.id, { key, at: now(), prevAt: was?.at ?? null });
+  const before = lastCb.get(c.id);
+  lastCb.set(c.id, c.combatant ? { id: c.combatant.id, name: c.combatant.name, actor: c.combatant.actor } : null);
+  // a player ended their own PC's turn with Foundry's own control (the button's route tells the DM itself)
+  if (!tableGM() || !userId || !before?.actor || !isFight(c)) return;
+  const u = G().users?.get?.(userId);
+  if (!u || u.isGM || !playersAt(before.actor).some((p) => p.id === u.id)) return;
+  tellEnded(c, u, before.name, "tracker").catch((e) => console.warn("Malus hands | ended", e));
+}
+
+// what the PC's players did since `since` (ms): their rolls, and their lines that are not code's
+function actsSince(actor, users, since) {
+  const ids = new Set(users.map((u) => u.id));
+  const base = isTutorialCopy(actor) ? actor.getFlag("world", "tutorialOf") : null;
+  const out = [];
+  for (const m of G().messages?.contents ?? []) {
+    if (!(Number(m.timestamp) >= since)) continue;
+    const author = m.author ?? G().users?.get?.(m.user);
+    if (!author || !ids.has(author.id)) continue;
+    // from the Gamemaster window only what that PC itself said or rolled: the DM's own posts come from that login too
+    if (author.isGM && ![actor.id, base].includes(m.speaker?.actor)) continue;
+    if (m.flags?.[MOD]?.by === "code" || m.flags?.[MOD]?.machine) continue;
+    const roll = !!(m.isRoll || m.type === "test" || m.system?.test || (m.rolls?.length ?? 0) > 0);
+    out.push(roll ? { roll: true } : { text: String(m.content ?? "") });
+  }
+  return out;
+}
+
+// The note combat.js returns instead of moving the tracker, or null when the turn may be left.
+export async function holdFor(c, cmd = "next", moved = 0) {
+  const cb = c?.combatant, a = cb?.actor;
+  if (!a || !isFight(c)) return null;
+  const pc = isPC(a);
+  if (!pc) return null;
+  const users = playersAt(a);
+  const statuses = [...(a.statuses ?? [])];
+  const v = E.turnVerdict({ pc, name: cb.name, playerIn: inGame(a),
+    canAct: E.canAct({ statuses, defeated: !!(cb.isDefeated ?? cb.defeated) }),
+    acts: actsSince(a, users, E.sinceOf(starts.get(c.id) ?? null, now()) - 2000) });
+  if (v.leave) return null;
+  const active = users.filter((u) => u.active);
+  shown(c, active, cb.name);
+  event({ what: "held", pc: cb.name, cmd });
+  return E.heldNote({ cmd, pc: cb.name, players: active.map((u) => u.name), moved });
+}
+export const isHeld = (note) => /did nothing: it is still .+'s turn/.test(String(note ?? ""));
+
+// the held player's window: a line and the banner's button lit
+function shown(c, users, pc) {
+  const ids = users.map((u) => u.id);
+  if (!ids.length) return;
+  const msg = { malusTurnHeld: { to: ids, pc, combat: c.id } };
+  try { G().socket.emit(SOCKET, msg); } catch {}
+  if (ids.includes(G().user.id)) heldHere(msg.malusTurnHeld);
+}
+function heldHere(m) {
+  if (!m?.to?.includes?.(G().user.id)) return;
+  const line = `The DM is ready to move on from ${m.pc}'s turn. Press End my turn on the banner when you are done, or say what ${m.pc} does.`;
+  try { globalThis.ui?.notifications?.info?.(line); } catch {}
+  try { document.querySelector("#malus-combat .mc-end")?.classList.add("mc-asked"); } catch {}
+  held.push({ at: now(), ...m });
+  if (held.length > 20) held.shift();
+}
+const held = [];
+
+// The banner's End my turn: this window's player ends their own PC's turn. The table GM's window does the move.
+export function endMyTurn() {
+  const c = currentFight(), cb = c?.combatant;
+  if (!cb?.actor) return "refused: no fight";
+  if (!playersAt(cb.actor).some((u) => u.id === G().user.id)) return "refused: it is not your turn";
+  const m = { malusEndTurn: { combat: c.id, round: c.round, turn: c.turn, combatant: cb.id, from: G().user.id } };
+  if (tableGM()) onEndTurn(m.malusEndTurn).catch((e) => console.warn("Malus hands | end turn", e));
+  else try { G().socket.emit(SOCKET, m); } catch (e) { return `refused: ${e.message ?? e}`; }
+  return "asked";
+}
+const currentFight = () => G().combats?.find?.((x) => x.active && isFight(x)) ?? G().combats?.find?.((x) => isFight(x) && x.scene?.id === globalThis.canvas?.scene?.id) ?? null;
+
+async function onEndTurn(m) {
+  if (!tableGM()) return;
+  const c = G().combats?.get?.(m.combat), cb = c?.combatant;
+  // the same turn still, and the asker plays it
+  if (!cb || c.round !== m.round || c.turn !== m.turn || cb.id !== m.combatant) return;
+  const u = G().users?.get?.(m.from);
+  if (!u || !playersAt(cb.actor).some((p) => p.id === u.id)) return;
+  const name = cb.name;
+  await c.nextTurn();   // (its updateCombat comes from this GM login: noteTurn tells nothing for it)
+  await tellEnded(c, u, name, "button");
+}
+
+async function tellEnded(c, u, pc, how) {
+  const nx = c.combatant;
+  const line = E.endedNote({ player: u.name, pc, next: nx?.name ?? null, nextPC: !!nx?.actor && isPC(nx.actor) });
+  event({ what: "ended", pc, by: u.name, how });
+  let sheets = [];
+  try { if (nx && !isPC(nx.actor)) sheets = globalThis.MalusNPC?.sheetsFor?.(c) ?? []; } catch {}
+  const text = `[Fight, from the DM Helper.] ${line}` +
+    (sheets.length ? `\n[Turn sheets, from the DM Helper. Yours alone: never read out or shown.]\n${sheets.join("\n")}` : "");
+  try {
+    await fetch(BRIDGE + "/say", { method: "POST", headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ text, kind: "roll", mode: sceneMode(c.scene ?? G().scenes?.get?.(c.scene?.id)) }) });
+  } catch (e) { console.warn("Malus hands | couldn't reach the DM", e); }
+}
+
+// ---------------------------------------------------------------- B. a PC's token
+// Malus code that moves a PC's token on purpose says so first (Scene Maker, the travel map, a fallen PC's undo):
+// MalusHands.allow(tokenId) lets the next few seconds' moves of that token through, whatever their options carry.
+const allowed = new Map();
+export function allow(id, ms = 5000) { if (id) allowed.set(String(id), now() + ms); return true; }
+const isAllowed = (id) => { const t = allowed.get(String(id)); if (!t) return false; if (t < now()) { allowed.delete(String(id)); return false; } return true; };
+
+const refused = [];
+const toldAt = new Map();
+// preMoveToken(document, movement, operation): false refuses (Foundry 14.370, found in #106). In v14 it fires for
+// move(), a drag, the arrow keys and a plain update of x and y.
+export function onPreMove(td, movement, operation) {
+  if (!tableGM()) return undefined;
+  const actor = td?.actor;
+  const pcToken = !!actor && isPC(actor);
+  if (!pcToken) return undefined;
+  const method = movement?.method ?? operation?.movement?.[td.id]?.method ?? operation?.method;
+  const marked = [operation, movement, movement?.options, operation?.options].some((o) => E.markedOp(o));
+  const v = E.moveVerdict({ tableGM: true, pcToken, method, marked, allowed: isAllowed(td.id) });
+  if (v !== "refuse") return undefined;
+  const players = playersAt(actor).filter((u) => !u.isGM).map((u) => u.name);
+  refused.push({ at: now(), token: td.name, method: method ?? null });
+  if (refused.length > 20) refused.shift();
+  event({ what: "refused", pc: td.name, method: method ?? null });
+  const last = toldAt.get(td.id) ?? 0;
+  if (now() - last > 20000) {
+    toldAt.set(td.id, now());
+    try { globalThis.DMHelperWatch?.say?.(E.refusedMoveLine({ pc: td.name, players }), sceneMode(td.parent)); } catch {}
+  }
+  return false;
+}
+
+// ---------------------------------------------------------------- the practice night's record
+// held, ended and refused go to the hidden Claude login's recorder (practice.js), wherever it is
+function event(e) {
+  const ev = { ...e, at: now() / 1000 };
+  try { globalThis.MalusPractice?.hands?.(ev); } catch {}
+  try { G().socket.emit(SOCKET, { handsEvent: ev }); } catch {}
+}
+
+export function initHands(H = globalThis.Hooks) {
+  H.on("preMoveToken", onPreMove);
+  H.on("updateCombat", (c, ch, o, uid) => { if (("turn" in (ch ?? {})) || ("round" in (ch ?? {}))) noteTurn(c, uid); });
+  H.on("createCombat", (c) => noteTurn(c));
+  try {
+    G().socket.on(SOCKET, (m) => {
+      if (m?.malusTurnHeld) heldHere(m.malusTurnHeld);
+      if (m?.malusEndTurn) onEndTurn(m.malusEndTurn).catch((e) => console.warn("Malus hands | end turn", e));
+    });
+  } catch (e) { console.warn("Malus hands | socket", e); }
+  // a reload in the middle of a fight: the turn's start is not known, so the player's word counts from ten minutes back
+  for (const c of G().combats ?? []) {
+    if (!c?.id) continue;
+    starts.set(c.id, { key: `${c.round}:${c.turn}`, at: NaN, prevAt: null });
+    lastCb.set(c.id, c.combatant ? { id: c.combatant.id, name: c.combatant.name, actor: c.combatant.actor } : null);
+  }
+  globalThis.MalusHands = { build: E.BUILD, allow, endMyTurn, held: () => held.slice(), refused: () => refused.slice(),
+    starts: () => Object.fromEntries(starts) };
+  console.log("Malus DM | hands ready");
+}
+
+// for tools/test/hands.test.mjs (Foundry mocks)
+export const _test = { actsSince, starts, lastCb, allowed, refused, held, onEndTurn };

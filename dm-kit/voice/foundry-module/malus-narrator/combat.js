@@ -21,6 +21,7 @@ import { leftWords } from "./stack-engine.js";   // a fight's start names two to
 import { setTimeout, setInterval, clearTimeout } from "./clock.js";   // timers that keep time in a covered window (#52)
 import { isPC as isPartyPC, pcOf, tutorialCopyOf, gmPCPlayerOnline, inGame, claimUserOf, isPlayCopy } from "./party.js";
 import { isCounter, isFight, SCOPE } from "./rounds-engine.js";
+import { holdFor, isHeld, endMyTurn } from "./hands.js";   // a PC's turn ends only on its player's word (#110)
 // Turn clips: turn-<first name>.mp3 for each PC (foundry\build-combat-voice.py <first names> makes them);
 // a PC without one gets the card only. Who is a PC comes from Foundry (party.js).
 const LINE = /^\s*>\s*Combat\s*:\s*(.*)$/gim;
@@ -65,6 +66,15 @@ function bar() {
   return el;
 }
 
+// A PC's turn ends on its player's word (#110): the player sees End my turn on the banner on their PC's turn (never the
+// hidden Claude login; the Gamemaster window only for the PC played from it, as isMine says)
+const endButton = (now) => (now && isMine(now) && game.user.name !== "Claude"
+  ? `<button type="button" class="mc-end" title="Your turn is done: the fight moves on">End my turn</button>` : "");
+function wireEnd(el) {
+  const b = el.querySelector(".mc-end");
+  if (b) b.onclick = (ev) => { ev.preventDefault(); const r = endMyTurn(); if (r !== "asked") ui.notifications?.info?.(r.replace(/^refused: /, "")); else b.disabled = true; };
+}
+
 function drawBanner() {
   const c = current();
   const el = bar();
@@ -75,10 +85,11 @@ function drawBanner() {
   el.classList.toggle("mc-mine", isMine(now));
   el.innerHTML = `
     <div class="mc-head"><span class="mc-swords">⚔</span> Combat<span class="mc-round">Round ${c.round || 1}</span></div>
-    <div class="mc-now">${now ? `<b>${esc(nameOf(now))}</b>${isMine(now) ? " · your turn" : "'s turn"}` : ""}</div>
+    <div class="mc-now">${now ? `<b>${esc(nameOf(now))}</b>${isMine(now) ? " · your turn" : "'s turn"}` : ""}</div>${endButton(now)}
     <ol class="mc-order">${foldTurns(turns, now).map(({ t, n, names, adv }) => `
       <li class="${t === now ? "mc-cur" : ""}${t.isDefeated ? " mc-down" : ""}" title="${esc(names.join(", "))}${n === 1 && t.initiative != null && shown(t) ? " · Initiative " + Math.floor(t.initiative) : ""}${adv ? ` · Advantage ${adv}${n > 1 ? " each" : ""}` : ""}">
         <img src="${esc(imgOf(t))}" alt="">${n > 1 ? `<b class="mc-n">×${n}</b>` : ""}${adv ? `<b class="mc-adv">${adv}</b>` : ""}<span>${esc(nameOf(t).split(/\s+/)[0])}</span></li>`).join("")}</ol>`;
+  wireEnd(el);
 }
 
 // Fighters of one kind side by side in the order (five Snotlings) share one face with a count, so a big fight does not
@@ -199,9 +210,16 @@ async function pollDM() {
 
 async function runAll(mode, cmds) {
   const notes = [];
-  for (const cmd of cmds) {
-    try { const n = await run(cmd); if (n) notes.push(n); }
+  for (let k = 0; k < cmds.length; k++) {
+    const cmd = cmds[k];
+    let n = null;
+    try { n = await run(cmd); if (n) notes.push(n); }
     catch (e) { console.error("Malus combat |", cmd, e); notes.push(`"> Combat: ${cmd}" failed in Foundry (${e?.message ?? e}).`); }
+    // a PC's turn held (#110): the reply's later Combat lines wait for the player's word too
+    if (isHeld(n) && k < cmds.length - 1) {
+      notes.push(`These lines after it were not played and are dropped (write them again once the turn is over): ${cmds.slice(k + 1).map((x) => `> Combat: ${x}`).join(" | ")}`);
+      break;
+    }
   }
   // turn sheets go last, below everything the table may read (private.js cuts from their head on)
   const SHEETS = "\n[Turn sheets, from the DM Helper.";
@@ -338,16 +356,22 @@ async function run(cmd) {
 
   switch (v) {
     case "next": {
+      // a PC's turn is left only on its player's word (#110): the first such turn stops it, and says so
       const n = Math.min(Math.max(parseInt(arg) || 1, 1), 20);
-      for (let i = 0; i < n; i++) await c.nextTurn();
+      for (let i = 0; i < n; i++) {
+        const held = await holdFor(c, cmd.trim(), i);
+        if (held) return held;
+        await c.nextTurn();
+      }
       return null;
     }
     case "previous": case "back": await c.previousTurn(); return null;
-    case "round": await c.nextRound(); return null;
+    case "round": { const held = await holdFor(c, cmd.trim()); if (held) return held; await c.nextRound(); return null; }
     case "turn": {
       const t = tokensFor(scene, arg)[0];
       const i = c.turns.findIndex((cb) => cb.tokenId === t?.id);
       if (i < 0) return `"> Combat: turn ${arg}": nobody of that name is in the combat.`;
+      if (i !== c.turn) { const held = await holdFor(c, cmd.trim()); if (held) return held; }
       await c.update({ turn: i });
       return null;
     }
@@ -398,6 +422,11 @@ const CSS = `
   #malus-combat .mc-order li img{width:30px;height:30px;border:1px solid #6a4a3a;border-radius:50%;object-fit:cover;background:#000}
   #malus-combat .mc-order li span{max-width:40px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
   #malus-combat .mc-order li.mc-cur{opacity:1;font-weight:bold;color:#ffd77a}
+  #malus-combat .mc-end{flex:none;width:auto;height:26px;margin:0;padding:0 10px;line-height:22px;font-size:13px;white-space:nowrap;
+    background:#5a2318;color:#ffd77a;border:1px solid #e0b252;border-radius:6px;cursor:pointer}
+  #malus-combat .mc-end:hover{background:#7a3020}
+  #malus-combat .mc-end.mc-asked{animation:mcAsk 1.2s ease-in-out 3;box-shadow:0 0 10px #e0b252}
+  @keyframes mcAsk{50%{background:#8e3b2c}}
   #malus-combat .mc-order li.mc-cur img{border:2px solid #ffd77a;box-shadow:0 0 8px #ffd77a}
   #malus-combat .mc-order li.mc-down{opacity:.3;text-decoration:line-through}
   #malus-combat-flash{position:fixed;top:28%;left:50%;transform:translate(-50%,-50%) scale(.9);z-index:80;pointer-events:none;text-align:center;
