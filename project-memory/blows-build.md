@@ -15,6 +15,10 @@ metadata:
 
 **Readings the build chose (told to Dustin in the brief, his to overrule):** `{pc}` = PC's first name; NPC-on-NPC blows by facts alone; a PC's defence in a run is waited for 5 min; a foe's Wounds left are never told; a `> Damage:` result inside a run stops the run.
 
-**Owed:** Dustin's own sandbox fight (his look at how it reads); watch for a DM "is missed" line that reads like a hit (one of 12 did: "The blade slides past the bandit's guard."); the brief's Sonnet judge call was done by the build thread's own read instead; the fight-desk path was covered by unit tests and the sandbox holder, not by a separate desk run. Build 2 (sheet-rolled attack) not started.
+**Owed:** Dustin's own sandbox fight (his look at how it reads); watch for a DM "is missed" line that reads like a hit (one of 12 did: "The blade slides past the bandit's guard."); the brief's Sonnet judge call was done by the build thread's own read instead; the fight-desk path was covered by unit tests and the sandbox holder, not by a separate desk run. **Build 2 (sheet-rolled attack) LIVE, PC step PASSED 12-15 ~20:05Z** (main ec5fd8e, brief marked 46ae81b; thread
+"Keep sheet-rolled attacks in fights"; run on Dustin's "Yes, run them now"): `test-blows.mjs --only sheet` checks
+12-16 and the B1 regression `--only hit,miss,run` all passed on the first run. Spec #88 CLOSED (both builds done). Route: the system's own "Start Opposed"
+(test.context.targets + createOpposedMessage, read from wfrp4e.js on the PC), same card and die; runs in the roller's
+window (panel.js hook), so the Claude login's own rolls are never kept (the test calls MalusFight.sheetRoll).
 
 **Gotcha:** the DM's uncut replies (with `[blow lines]`) are only in the DM's Claude Code transcript on the PC (`C:\Users\daldr\.claude\projects\J--warhammer-fantasy-roleplay-Malus-DM\*.jsonl`); the panel keeps the cut text.

@@ -87,7 +87,7 @@ small fix). Offered next if room: Corruption #92 or shopping #95. Corruption #92
 checks green, reviewed; [[corruption-build]]); Dustin's YES 12-15 17:47Z ("Yes to all four"), waits only for its PC turn after #110. Shopping #95 CODED 12-15 (branch dgvt4c, d5656f7 + b76c062
 review fixes, cloud checks green; [[shopping-build]]): Dustin's YES 12-15 12:47 PM ET; goes on main with its PC test in its turn after Corruption #92, tonight when he is in Foundry. Tests by code #90 B2 CODED 12-15 (branch eeuxbo, 831e833 + 0966f66
 review fixes, cloud checks green; [[tests-by-code-b2-build]]), his yes given 12-15 ("Yes to all four"); waits for its PC turn after shopping #95. Held for now (my picks, he agreed on the card):
-magic B2 (no PC caster), #94, #45, #96, #98. Blows B2 CODED 12-15 (branch m4qmlp, b489852), waits for its PC turn after magic B1. #110 is owned by its own design
+magic B2 (no PC caster), #94, #45, #96, #98. Blows #88 B2 DONE, PASSED 12-15 (main ec5fd8e, brief 46ae81b; [[blows-build]]); #88 closed; PC free from ~20:05Z 12-15 for #110. #110 is owned by its own design
 thread "Design a fix for the DM's Rule Zero slips": CODED 12-15 on the recommended answers (branch pq73t6, 5745e16 to
 68aa902, cloud checks green, reviewed; answers "Yes to all four" 12-15, brief READY), waits for its PC turn after
 blows #88 B2, tonight when Dustin is in Foundry
