@@ -1,0 +1,42 @@
+{
+ "note": "The rules clerk's own answers to the one-click questions in quick.json (spec #109). Written by the bridge; a stamp that no longer matches is re-asked, never served.",
+ "answers": {
+  "turn": {
+   "question": "What can I do on my turn in a fight: my Move and my Action?",
+   "answer": "On your Turn you get a Move and an Action.\n\n**Move:** You can cover about your Movement characteristic in ground. The GM says if the move takes more than one Turn. Reaching a difficult place, such as by climbing or jumping, uses your Action if it needs a Test. If you are not already fighting, you can use your Move to Charge into close combat, gaining +1 Advantage.\n\n**Action:** Your Action is what your Character does in the fight, such as attacking. You can also choose a Skill to use defensively, which gives +20 to defensive Tests with that Skill until your next Turn. Anything that needs a Test is an Action. Some things are Free Actions, such as shouting a warning, drawing a weapon or drinking a potion. The GM decides what counts as a Free Action.\n\nSource: Core p. 158",
+   "stamp": "d45f50bf5bc8eb09",
+   "made": "2026-12-15 04:23"
+  },
+  "conditions": {
+   "question": "How do Conditions work, and how do I lose them?",
+   "answer": "Conditions are effects that stay on you until removed. Gaining one costs all your Advantage. Identical Conditions stack (three Bleeding means 3 Wounds a Round). Different ones don't stack; you take the worst penalty.\n\n**Ways to lose them:**\n- **Resolve:** spend a Resolve point to remove one Condition (removing Prone also regains 1 Wound).\n- **Rest or time:** Blinded and Deafened lose one every other Round. Stunned and Poisoned allow an Endurance Test each Round. Fatigued needs rest, a spell or a divine effect.\n- **Tests:** Ablaze (Athletics), Bleeding (Heal Test or healing spell), Broken (Cool Test, if unengaged), Entangled (Opposed Strength).\n- **Other:** Prone ends when you stand up. Surprised ends at the end of the Round. Unconscious follows Injury.\n\nTable rule: a failed test never gives a Condition by itself.\n\nSource: Core pp. 167-169, 171; table rule",
+   "stamp": "f018937d56ae3456",
+   "made": "2026-12-15 04:23"
+  },
+  "fortune": {
+   "question": "What can I spend Fortune and Resolve on?",
+   "answer": "**Fortune** (spend from your pool):\n- Reroll a failed Test.\n- Add +1 SL to a Test after it is rolled.\n- At the start of a Round, choose when you act, ignoring Initiative order.\n\n**Resolve** (spend from your pool):\n- Become immune to Psychology until the end of the next Round.\n- Ignore all Critical Wound modifiers until the start of the next Round.\n- Remove one Condition. Removing Prone also regains 1 Wound.\n\nRemoving Unconscious this way returns it at the end of the Round unless its cause is resolved.\n\nSource: Core p. 170; Core p. 171; Core p. 169",
+   "stamp": "aab4298d23e126d2",
+   "made": "2026-12-15 04:23"
+  },
+  "advantage": {
+   "question": "How does Advantage work at this table?",
+   "answer": "Each character keeps their own Advantage. Group Advantage is switched off at this table.\n\n- **Gaining:** +1 for winning an Opposed Test in combat, attacking a Surprised enemy, charging, using a Skill to assess the battlefield, or wounding an opponent without an Opposed Test. The GM may also award it, e.g. +1 for defeating an important NPC (+2 for a party nemesis).\n- **Using:** each point adds +10 to a combat Test or Psychology Test.\n- **Losing:** all of it goes if you lose an Opposed Test in combat, suffer a Condition, or lose any Wounds, and when combat ends. If you gained none this Round, or end it outnumbered, you lose 1.\n\nSource: Core p. 164; table rule",
+   "stamp": "40a6f1a0447cc065",
+   "made": "2026-12-15 04:23"
+  },
+  "healing": {
+   "question": "How do I heal Wounds and Critical Wounds?",
+   "answer": "**Wounds:** Once a day, after a good sleep, make an Average (+20) Endurance Test and heal Wounds equal to your SL plus Toughness Bonus. Each day spent taking it easy adds your Toughness Bonus. For more, you need a Heal test or bandages, which take a successful Heal or Dexterity Test.\n\n**Critical Wounds:** You still heal Wounds normally. A Critical Wound counts as healed only when its conditions are removed. Many need medical attention: a successful Heal test, a bandage, or a healing spell or prayer. Surgery-marked wounds need a surgeon's Heal test or a magical or divine equivalent. For Bleeding, an Average (+20) Heal test removes it, and each SL removes one more.\n\nTable: Up in Arms critical tables and Bleeding are in use.\n\nSource: Core p. 181; Core p. 146; Core p. 309; Errata p. 2; Up in Arms p. 80",
+   "stamp": "c25ca3f0ef539585",
+   "made": "2026-12-15 04:24"
+  },
+  "casting": {
+   "question": "How do I cast a spell?",
+   "answer": "To cast a spell, you need to have it memorised (paid for with XP from your Petty or Arcane Magic Talent) or be reading it from a grimoire with both hands free, which doubles its CN. Speak or sing the spell, then make a Language (Magick) Test, the Casting Test.\n\n- **Success:** compare your SL with the spell's CN. SL equal to or greater than CN casts the spell; otherwise it fails.\n- **Doubles on a success:** a Critical Casting. Roll on the Minor Miscast Table unless you have Instinctive Diction, then choose one extra effect.\n- **Doubles on a failure:** a Fumble. Roll on the Minor Miscast Table.\n- **Extra SL:** can be spent on Overcasting.\n\nThis table uses the Winds of Magic casting rules, so you may also Channel first to lower the CN.\n\nSource: Winds of Magic, 'New and Revised Spellcasting Rules'; table rule",
+   "stamp": "783eafa92b7a9b32",
+   "made": "2026-12-15 04:24"
+  }
+ },
+ "failed": {}
+}
