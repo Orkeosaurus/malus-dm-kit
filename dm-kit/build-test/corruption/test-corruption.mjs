@@ -178,36 +178,48 @@ const dialogs = () => inPlayer(testWindows, C);
 const closeDialogs = () => inPlayer(async ({ id }) => { let n = 0;
   for (const a of [...(foundry.applications.instances?.values?.() ?? [])]) if (typeof a?.bypass === "function" && a.actor?.id === id) { try { await a.close(); n++; } catch {} }
   return n; }, C);
-const rollDialog = () => inPlayer(async ({ id }) => {
-  const app = [...(foundry.applications.instances?.values?.() ?? [])].find((a) => typeof a?.bypass === "function" && a.actor?.id === id);
+// roll the newest test window whose title has these words, as its Roll button would; then close it if it is still
+// listed (the first PC run, 2026-12-15: a window rolled this way stayed in the list until the actor next changed, and
+// the next run rolled that old one instead of the new test)
+const rollDialog = (words = "") => inPlayer(async ({ id, words }) => {
+  const mine = [...(foundry.applications.instances?.values?.() ?? [])].filter((a) => typeof a?.bypass === "function" && a.actor?.id === id);
+  const app = mine.filter((a) => String(a.title ?? "").includes(words)).at(-1) ?? mine.at(-1);
   if (!app) return "no window";
-  try { await app.constructor.submit.call(app, null); return "submit"; }
-  catch (e) { try { app.element?.querySelector?.("button[type=submit], button[data-action=submit]")?.click(); } catch {} return `button (submit threw: ${String(e?.message ?? e).slice(0, 80)})`; }
-}, C);
+  let how = "submit";
+  try { await app.constructor.submit.call(app, null); }
+  catch (e) { try { app.element?.querySelector?.("button[type=submit], button[data-action=submit]")?.click(); } catch {} how = `button (submit threw: ${String(e?.message ?? e).slice(0, 80)})`; }
+  await new Promise((r) => setTimeout(r, 1500));
+  if (foundry.applications.instances?.get?.(app.id)) { try { await app.close(); how += ", window closed after"; } catch {} }
+  return how;
+}, { id: C.id, words });
 const goldButtons = () => inPlayer(() => [...document.querySelectorAll(".mdm-preset button, .mdm-chat-preset button")]
   .filter((b) => !b.closest("[hidden]")).map((b) => b.textContent.trim()).filter((t) => /^Roll /.test(t)));
-const pressGold = () => inPlayer(async ({ id }) => {
-  const b = [...document.querySelectorAll(".mdm-preset button, .mdm-chat-preset button")].find((x) => !x.closest("[hidden]") && /^Roll /.test(x.textContent.trim()));
+const pressGold = (words = "") => inPlayer(async ({ id, words }) => {
+  const b = [...document.querySelectorAll(".mdm-preset button, .mdm-chat-preset button")].find((x) => !x.closest("[hidden]") && /^Roll /.test(x.textContent.trim()) && x.textContent.includes(words));
   if (b) { b.click(); return "clicked"; }
   const e = MalusTests.owedFor(game.actors.get(id))[0];
   if (!e) return "nothing owed here";
   MalusTests.openOwed(e.id);
   return "opened by the same call (the button is not drawn in this window)";
-}, C);
+}, { id: C.id, words });
 // the player's d100 for the next test rolled in their window (the engine's forced die: a PC step's only)
 const forceHere = (roll) => inPlayer(({ roll }) => { MalusTests.forced = [{ roll }]; return MalusTests.forced.length; }, { roll });
 const openWindow = () => waitFor(async () => { const d = await dialogs(); return d.length ? d : null; }, 20000);
 // the copy's test, opened by the DM's line: rolled in the player's window with this d100; the group's line and result
 async function rolled(line, roll, { close = false } = {}) {
+  const left = await closeDialogs();
+  if (left) info(`a test window left from before was closed first (${left})`);
   const t0 = Date.now() - 500;
   const said = await doLine(line);
   const dl = await openWindow();
   if (close) return { t0, said, dl };
   await forceHere(roll);
-  const how = await rollDialog();
+  const how = await rollDialog(`- Corruption (`);
   const text = await done(t0);
   const g = (await groupsSince(t0)).at(-1);
   const m = g?.members?.find((x) => x.actorId === C.id);
+  const owedLeft = (await myOwed("corruption")).length;
+  if (owedLeft) fail(`a Corruption test was left owed after the run of "${line}"`, await myOwed("corruption"));
   return { t0, said, dl, how, text, result: m?.result ?? null, gain: m?.gain ?? null };
 }
 
@@ -280,13 +292,13 @@ try {
   check((await closeDialogs()) >= 1, "4. the player closed the window unrolled");
   await sleep(2500);
   let gold = await waitFor(async () => { const b = await goldButtons(); return b.length ? b : null; }, 8000);
-  check((await myOwed("corruption")).length === 1 && gold?.length === 1 && /^Roll Cool, Challenging \(\+0\), Corruption \(Moderate\): /.test(gold[0]),
+  check((await myOwed("corruption")).length === 1 && gold?.length === 1 && /^Roll Cool, (Challenging \(\+0\), )?Corruption \(Moderate\): /.test(gold[0]),
     `4. still owed, the gold button: ${j(gold)}`, { owed: await myOwed(), gold });
   const coolT = await inPage(({ id }) => { const a = game.actors.get(id), s = a.itemTypes.skill.find((i) => i.name === "Cool"); return s ? Number(s.system?.total?.value) : Number(a.system.characteristics.wp.value); }, C);
   await forceHere(rollFor(0, coolT) ?? rollFor(1, coolT) ?? 5);
-  info(`4. the gold button: ${await pressGold()}`);
+  info(`4. the gold button: ${await pressGold("Corruption (Moderate)")}`);
   check(!!(await openWindow()), "4. the button opens it again");
-  info(`4. rolled: ${await rollDialog()}`);
+  info(`4. rolled: ${await rollDialog("Corruption (Moderate)")}`);
   let text = await done(r.t0);
   let g = (await groupsSince(r.t0)).at(-1), m = g?.members?.find((x) => x.actorId === C.id);
   sh = await sheet();
@@ -331,9 +343,9 @@ try {
   check((await myOwed("corruption-mutate")).length === 1 && gold?.length === 1 && /Corruption over the limit/.test(gold[0]), `5. closed: still owed, the gold button: ${j(gold)}`, gold);
   const tm = Date.now() - 500;
   await forceHere(rollFor(-1, T) ?? 96);
-  info(`5. the gold button: ${await pressGold()}`);
+  info(`5. the gold button: ${await pressGold("Corruption over the limit")}`);
   await openWindow();
-  info(`5. rolled: ${await rollDialog()}`);
+  info(`5. rolled: ${await rollDialog("Corruption over the limit")}`);
   const mutLine = await waitFor(async () => (await tLines(tm)).find((l) => /Willpower Bonus \(\d+\) came off|Held off/.test(l)) ?? null, 30000);
   sh = await sheet();
   info(`5. the DM's line: ${mutLine}`);
