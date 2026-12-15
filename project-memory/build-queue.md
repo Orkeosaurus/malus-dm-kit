@@ -88,9 +88,8 @@ checks green, reviewed; [[corruption-build]]); Dustin's YES 12-15 17:47Z ("Yes t
 review fixes, cloud checks green; [[shopping-build]]): Dustin's YES 12-15 12:47 PM ET; goes on main with its PC test in its turn after Corruption #92, tonight when he is in Foundry. Tests by code #90 B2 CODED 12-15 (branch eeuxbo, 831e833 + 0966f66
 review fixes, cloud checks green; [[tests-by-code-b2-build]]), his yes given 12-15 ("Yes to all four"); waits for its PC turn after shopping #95. Held for now (my picks, he agreed on the card):
 magic B2 (no PC caster), #94, #45, #96, #98. Blows #88 B2 DONE, PASSED 12-15 (main ec5fd8e, brief 46ae81b; [[blows-build]]); #88 closed; PC free from ~20:05Z 12-15 for #110. #110 is owned by its own design
-thread "Design a fix for the DM's Rule Zero slips": CODED 12-15 on the recommended answers (branch pq73t6, 5745e16 to
-68aa902, cloud checks green, reviewed; answers "Yes to all four" 12-15, brief READY), waits for its PC turn after
-blows #88 B2, tonight when Dustin is in Foundry
-([[rule-zero-slips-design]]).
+thread "Design a fix for the DM's Rule Zero slips": DONE, PC step PASSED 12-15 (main 9ce3af4 to bfa4794, on
+Dustin's "Yes, run them now" 19:16 UTC; [[rule-zero-slips-build]]); PC free from ~21:00Z 12-15 for Corruption #92.
+#110 stays open for brief check 7: one practice night, which needs Dustin's Gamemaster window (tonight).
 
 Related: [[sandbox-design]], [[pc-step]]
