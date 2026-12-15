@@ -1,6 +1,7 @@
 # Brief: tests by code (owed tests, NPC dice, Opposed and Extended Tests, Fortune at session start)
 
-Status: READY TO BUILD. Not built. Dustin answered "recc" to all eight round 1 questions
+Status: BOTH BUILDS PASSED. Build 1 PASSED 2026-12-14 (main 08d4ae5 to 051a411); Build 2 PASSED its PC step 2026-12-15
+(run 4 at 80c81fe; main a138592 to 80c81fe; see "As built: Build 2"). Was: READY TO BUILD. Dustin answered "recc" to all eight round 1 questions
 (2026-12-03, 11:57 PM ET) and "recc" to all three round 2 questions (11:58 PM ET), so every answer
 under "Decisions" is his decision: do not re-ask. Spec issue: #90.
 QUEUED (his round 2 answer 3): at the end of the build queue, after routine blows (#88). Build 1 is the
@@ -394,6 +395,9 @@ engine never knew its own Extended rolls and they went to the DM as plain tests:
 first. The test's chat read crashed on an old card (reading `system.test` rebuilds a test): speaker and time first.
 **Run 3 (64b8187):** all of the build's checks passed (Extended rolls told with their totals, +20 counted, no spend note
 for the unseen roll); one FAIL was the test's own time margin in check 7, now counted by card id.
+**Run 4 (80c81fe): PASSED.** `test-tests-b2.mjs` all checks passed; the Sandbox check 184 of 185 green, its one red line
+the known do-options (no player in the game for the copy during the check), the three new lines green. Owed: Dustin's own
+look at a sandbox night (test card lines opposed-test, extended-test, unseen-roll).
 
 **For shopping #95's haggle:** an Opposed Test between a PC and a seller is a test line `against <seller>'s Haggle`;
 code that needs the comparison itself can call `opposedOutcome` / `opposedText` in `tests-engine.js`.
