@@ -39,7 +39,7 @@
 - LOOTED GEAR CONDITION #102 (Dustin 12-04, "recc" x5, don't re-ask): brief READY, one build queued at the END after #98; code rolls book Flaws by the owner's row, never marks gear cursed. See loot-condition-design.md, loot-owner-rows.md
 - MONEY REWARDS (Dustin 12-06, "recc" x4, don't re-ask): a foe's purse by Status and a pay table from his adventures, folded into #102; thread resolved on his ok (money-rewards-design.md).
 - HEALING (Dustin 12-04, seven answers, don't re-ask): folded into #94's brief; recurring NPCs heal too, Critical Wound penalties kept, healers at book prices (disease-healing-design.md).
-- TRAILER dropped, don't re-propose. Branching timeline #45 brief ready, not queued.
+- TRAILER dropped, don't re-propose. RULES INDEX dropped 12-14 (rules-index-eval.md). Branching timeline #45 brief ready, not queued.
 - PSYCHOLOGY #91 round 3 (12-04): his five Fear and Terror answers are in the brief (warned before meeting, friendly NPCs test, Broken limit told, Terror effect + sting); follow-ups ANSWERED "recc" 12-04, nothing open (psychology-design.md). LIVE, PASSED 12-14 (main 309a0dd to 7c935c2): Fear and Terror started by code, warning line, owed tests, `> Do: fear|terror`, Terror effect + sting. Guide 148,982 bytes. Owed: his ears on the sting, his look at a sandbox night. See psychology-build.md
 - AUTO-CHAIN BUILDS (Dustin 12-08): when a build passes, start the next queued one without waiting (build-queue.md). NO MUSIC in PC tests (youtube-music.md). PC tests pause while he plays a game on the PC; resume only on his word.
 - RIGHT-SIDE BUTTONS missing in his GM window (11-27, 12-05): window size, Calendaria, modules ruled out; cause unknown; his window (desktop app) has no debug port (right-side-buttons.md).
