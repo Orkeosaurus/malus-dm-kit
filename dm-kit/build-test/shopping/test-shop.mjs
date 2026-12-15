@@ -176,7 +176,8 @@ try {
     const scarce = core.find((i) => i.rarity === "scarce" && i.bp >= 240 && i.bp <= 2400 && i.qty === 1 && !/\(/.test(i.name)) ?? null;
     const arms = idx.find((i) => /arms/i.test(i.from) && i.bp > 0) ?? null;
     const dear = [...core].filter((i) => i.bp > 0).sort((a, b) => b.bp - a.bp)[0] ?? null;
-    return { scarce, arms, dear };
+    const bundle = core.find((i) => i.qty > 1 && i.bp > 0 && i.bp <= 240 && !/\(/.test(i.name)) ?? null;   // sold by the dozen or so
+    return { scarce, arms, dear, bundle };
   });
   if (!pick.scarce) { fail("1. a Scarce Core item between 1 and 10 GC to shop for", pick); throw new Error("nothing to buy"); }
   const ITEM = pick.scarce.name;
@@ -230,6 +231,16 @@ try {
   check(c2.bp === c1.bp, "6. and neither changed the purse", { c1: c1.bp, c2: c2.bp });
 
   // ---------- 4. offer, the card in the player's window, Pay ----------
+  // The copy starts with a few pennies (run 3: 648 bp after check 6, too little for a 9 GC Zweihander): give it enough
+  // for two of the item, two of the bundle and the bill first, by the coin line, so the system's Pay can go through.
+  const want = pick.scarce.bp * 2 + (pick.bundle?.bp ?? 0) * 2 + 36 + 240;
+  const have = (await sheet(C.id)).bp;
+  if (want > have) {
+    const gc = Math.ceil((want - have) / 240);
+    const r4c = await doLine(`> Do: coin ${C.name}, +${gc}gc, the PC step's shopping money`);
+    const got = await waitFor(async () => { const s = await sheet(C.id); return s.bp >= have + gc * 240 ? s : null; }, 15000);
+    check(/^ok/.test(r4c) && !!got, `4. > Do: coin +${gc}gc for the buys: the purse can pay`, { r4c, have, want, got });
+  }
   const o4 = await shop({ op: "offer", to: C.name, items: [{ item: ITEM }], off: 10 });
   const price = E.parseCoin(/card: .*? for (.+?) \(/.exec(o4)?.[1] ?? "");
   check(/card: .* less 10%\)/.test(o4) && price > 0, "4. offer with off: 10: the card is up, the price less 10%", o4);
@@ -251,9 +262,39 @@ try {
   info(`4. the player's selected token at Pay: ${j(sel)}`);
   const l4 = await newDigest(dd4, new RegExp(`${FIRST} paid .* \\(their own Pay`));
   check(!!l4, "4. the DM's digest says so", l4);
+  const seen = new Set([k4.id]);
+  const nextCard = () => waitFor(async () => { const k = await cardIn(inPlayer, "world.malusOfferCard"); return k && !seen.has(k.id) ? k : null; }, 15000);
+  // the same item again, now that the sheet holds one: does the system's Pay make a new item (the paid line watches for one)?
+  const o4r = await shop({ op: "offer", to: C.name, items: [{ item: ITEM }] });
+  const k4r = await nextCard();
+  if (k4r) seen.add(k4r.id);
+  const b4r = await sheet(C.id, ITEM);
+  const dd4r = await digestNow();
+  info(`4. again (the sheet holds one): ${o4r.split("\n")[0]}; Pay: ${k4r ? await press(k4r.id, "pay") : "no card"}`);
+  const a4r = await waitFor(async () => { const s = await sheet(C.id, ITEM); return s.n > b4r.n ? s : null; }, 20000) ?? await sheet(C.id, ITEM);
+  const rows = await inPage(({ id, name }) => game.actors.get(id).items.filter((i) => i.name === name).map((i) => i.system?.quantity?.value ?? 1), { id: C.id, name: ITEM });
+  info(`4. again: the sheet's ${ITEM} rows after Pay: ${j(rows)} (one row a buy = a new item; one row of 2 = a stack)`);
+  check(a4r.n === b4r.n + 1 && b4r.bp - a4r.bp === pick.scarce.bp, `4. again: Pay took ${E.coinText(pick.scarce.bp)} and added a second ${ITEM}`, { before: b4r, after: a4r });
+  const l4r = await newDigest(dd4r, new RegExp(`${FIRST} paid .*${ITEM.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}.* \\(their own Pay`));
+  check(!!l4r, "4. again: the DM's digest says so (the paid line sees a buy of a thing the sheet holds)", l4r);
+  // a bundle of more than one on one card (two of the listed bundle)
+  if (pick.bundle) {
+    const B = pick.bundle;
+    const o4q = await shop({ op: "offer", to: C.name, items: [{ item: B.name, qty: 2 }] });
+    const k4q = await nextCard();
+    if (k4q) seen.add(k4q.id);
+    const b4q = await sheet(C.id, B.name);
+    const dd4q = await digestNow();
+    info(`4. a bundle: ${o4q.split("\n")[0]}; Pay: ${k4q ? await press(k4q.id, "pay") : "no card"}`);
+    const a4q = await waitFor(async () => { const s = await sheet(C.id, B.name); return s.n > b4q.n ? s : null; }, 20000) ?? await sheet(C.id, B.name);
+    info(`4. a bundle: ${B.name} on the sheet went from ${b4q.n} to ${a4q.n}; coin from ${b4q.bp} to ${a4q.bp} bp`);
+    check(a4q.n - b4q.n === B.qty * 2 && b4q.bp - a4q.bp === B.bp * 2, `4. a bundle: Pay took ${E.coinText(B.bp * 2)} for ${B.qty * 2} ${B.name}`, { before: b4q, after: a4q, listed: B });
+    const l4q = await newDigest(dd4q, new RegExp(`${FIRST} paid .* \\(their own Pay`));
+    check(!!l4q, "4. a bundle: the DM's digest says so", l4q);
+  } else info("4. no Core bundle (quantity above 1) between 1 penny and 1 GC to buy");
   if (pick.dear && pick.dear.bp > after4.bp) {
     const o4b = await shop({ op: "offer", to: C.name, items: [{ item: pick.dear.name }] });
-    const k4b = await waitFor(async () => { const k = await cardIn(inPlayer, "world.malusOfferCard"); return k && k.id !== k4.id ? k : null; }, 15000);
+    const k4b = await nextCard();
     const b4b = await sheet(C.id, pick.dear.name);
     info(`4. too dear (${pick.dear.name}): ${o4b.split("\n")[0]}; Pay: ${k4b ? await press(k4b.id, "pay") : "no card"}`);
     await sleep(5000);
