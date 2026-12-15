@@ -172,6 +172,9 @@ test("the answer: a damaging cast, a failed cast with its miscast, a channel, a 
   assert.match(E.answerLine({ ...base, targets: [{ name: "Miri", touch: { waiting: true, pc: true } }] }), /Miri: the touch waits on their defence \(their player picks and rolls it\)/);
   assert.match(E.answerLine({ ...base, targets: [{ name: "Otto", touch: { waiting: true, pc: false } }] }), /Otto: the touch waits on their defence \(still being settled\)/);
   assert.deepEqual(E.targetsIn("Gundrik and Otto, the Bandit"), ["Gundrik", "Otto", "Bandit"]);
+  const zero = E.answerLine({ ...base, spell: "Dart", targets: [{ name: "Otto", damage: { amount: 3, loc: "body", before: 3, after: 0, crits: [],
+    notes: ["Otto is at 0 Wounds: Prone, and marked defeated on the tracker (Core p. 172)."] } }], round: 1 });
+  assert.match(zero, /\(Core p\. 172\)\. Round 1\./, "a fight note's full stop is not doubled");
 });
 
 test("the answer: unscripted, no target, effects resisted, owed, touch missed, crits, round", () => {

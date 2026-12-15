@@ -123,7 +123,7 @@ try {
     for (const e of spells.filter((x) => !/^touch/i.test(String(x.system?.range?.value ?? ""))).sort(byCn)) {
       const d = await doc(e);
       const fx = [...(d.targetEffects ?? [])].find((f) => f.system?.transferData?.avoidTest?.value === "custom" && f.system?.transferData?.avoidTest?.prevention && f.system?.transferData?.documentType !== "Item");
-      if (fx) { out.resist = { id: (await give(B, e)).id, name: e.name, effect: fx.name, avoid: fx.system.transferData.avoidTest }; break; }
+      if (fx) { out.resist = { id: (await give(B, e)).id, name: e.name, cn: Number(e.system?.cn?.value ?? 0), effect: fx.name, avoid: fx.system.transferData.avoidTest }; break; }
     }
     if (!out.resist) {   // no Core spell outside touch has one (PC step 12-15): a copy of one with a target effect, its test made a Willpower Test
       for (const e of spells.filter((x) => !/^touch/i.test(String(x.system?.range?.value ?? "")) && !x.system?.magicMissile?.value).sort(byCn)) {
@@ -136,7 +136,7 @@ try {
         const ef = data.effects.find((x) => x._id === fx.id);
         Object.assign(ef.system.transferData.avoidTest, { value: "custom", prevention: true, skill: "", characteristic: "wp", difficulty: "average", opposed: false, reversed: false });
         const [m] = await B.createEmbeddedDocuments("Item", [data]);
-        out.resist = { id: m.id, name: m.name, effect: fx.name, avoid: ef.system.transferData.avoidTest, made: true };
+        out.resist = { id: m.id, name: m.name, cn: Number(e.system?.cn?.value ?? 0), effect: fx.name, avoid: ef.system.transferData.avoidTest, made: true };
         break;
       }
     }
@@ -217,7 +217,7 @@ try {
   }
   // ---------- 8. an effect's own test ----------
   if (probe.resist) {
-    const said = await line(`> Cast: ${CASTER}, ${probe.resist.name} on ${PC} and ${TARGET}`, [5]);
+    const said = await line(`> Cast: ${CASTER}, ${probe.resist.name} on ${PC} and ${TARGET}${probe.resist.cn ? `, +${probe.resist.cn} SL so the cast is sure (the check is the effect's test)` : ""}`, [5]);   // Starcrossed is CN 7 (PC step 12-15)
     info(`8. ${said}`);
     check(new RegExp(`${rx(PC)}: ${rx(probe.resist.effect)} (?:waits on their|not applied: their player is away)`).test(said), "8. the copy's test is owed in its player's window (or its player is away)", said);
     check(new RegExp(`${rx(TARGET)}: (?:resisted|did not resist) ${rx(probe.resist.effect)} \\(\\d+ against \\d+`).test(said), "8. the Target's test is rolled in the open", said);
