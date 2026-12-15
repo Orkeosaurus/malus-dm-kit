@@ -71,7 +71,8 @@ function sayDM(line, mode, urgent = false) {
   } catch (e) { console.warn("Malus fallen | to the DM", e); }
   return null;
 }
-async function whisperPlayers(actor, text, alias = "Mutations") {
+// also Corruption's private line (corruption.js, #92): the same players, the same way
+export async function whisperPlayers(actor, text, alias = "Mutations") {
   const to = [...playersOf(actor).map((u) => u.id)];
   const base = isTutorialCopy(actor) ? game.actors.get(actor.getFlag("world", "tutorialOf")) : actor;
   if (base && base.id === gmPC()?.id && !playersOf(base).some((p) => p.active) && gmUser()) to.push(gmUser().id);

@@ -129,3 +129,10 @@ automatically.
   Several creatures of one kind are one Fear, at the highest rating. A Terror's Cool Test does not
   count toward the Fear that follows it (a reading). Broken: the DM says what it stops (Core p. 168);
   how a character runs or hides is their player's.
+- Corruption (Core pp. 182-183, 339; Enemy in Shadows, "How Much Corruption?"; Dustin's answers of 2026-12-03, built
+  2026-12-15): by the book. A Corruption test is the player's own, in their window; the system works out and writes the
+  points, and each player is told privately how many more they can take before the test for mutation. A character
+  over the limit gets that test at once; a pass leaves the count where it is, and the next gain brings the test
+  again. Fighting a tainted creature calls for a test only for real contact: trading melee blows with it, being
+  wounded by it in melee, grappling it, searching the body. Shooting one, or standing in the same yard, is not
+  contact. Dark Deals and Dark Whispers stay the player's choice.

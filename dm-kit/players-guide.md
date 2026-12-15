@@ -513,9 +513,10 @@ character does within it. A Resolve point makes you immune for a round.
 ### Corruption (Core pp. 182-185)
 - Touching mutants, warpstone, daemons, cults and dark magic calls for a Challenging Endurance (body)
   or Cool (mind) test, or you gain Corruption. The DM says the price before you choose to touch, take or
-  read something dangerous.
-- More Corruption points than your Willpower Bonus + Toughness Bonus: a Challenging Endurance test, and
-  on a failure you mutate. A Resilience point can refuse a mutation.
+  read something dangerous. The test opens in your window (a gold button until you roll it), your sheet
+  changes by itself, and you are told privately how many more points you can take.
+- More Corruption points than your Willpower Bonus + Toughness Bonus: a Challenging Endurance test opens
+  in your window at once, and on a failure you mutate. A Resilience point can refuse a mutation.
 - **Dark Deal:** take 1 Corruption point to reroll any test (right-click the roll).
 - **Dark Whispers:** the DM may whisper you a chance to lose a Corruption point by letting the
   darkness twist one action. You may refuse.

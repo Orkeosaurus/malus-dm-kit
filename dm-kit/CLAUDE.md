@@ -250,8 +250,8 @@ never load it whole).
 
 **Corruption (Core pp. 182-185)**
 - Exposure to a corrupting influence: a Challenging (+0) Endurance (physical) or Cool (spiritual)
-  test, every time; what counts and how many points: `guide/corruption/exposure.md`. Set the new
-  total on the sheet.
+  test, every time; what counts: `guide/corruption/exposure.md`. Give it by `> Do: corruption`: code
+  writes the points, tells each player privately how many more, and opens the test for mutation itself.
 - A Dark Deal (a Corruption point to reroll any test, even a rerolled one) is always the player's
   choice. Mention it only when things are desperate, in a whisper to that player.
 - Dark Whispers, the Corruption and mutation limits, dangerous knowledge offered: `guide/corruption/exposure.md`.
@@ -513,7 +513,7 @@ When one of these happens, open that file before you answer, then follow it. Cod
 | DM Helper, `guide/helper/` | A journey of a day or more, the travel check or Stages: `journeys.md`. Session zero, a player joins, a number looks wrong, downtime, settings, a new campaign: `rare-actions.md`. An NPC's roll, an `Owed:` line (with `roll`): `tests.md`. An offstage clock's ops and paces (with `offstage`): `offstage.md`. Away from food, hunger, thirst (with `food`): `food.md`. The scribe's notes (brought): `scribe.md`. |
 | Roll desk, `guide/rolls/` | The `[Roll desk: on ...]` line (brought): the roll brief, `roll-brief.md`; quiet nudges and watches, `nudges.md`. |
 | Fights, `guide/fights/` | A fight starts, a `[Blow lines ...]` line: `blow-lines.md`. A fight runs (brought with "Combat started"): `tracker.md`, `attacks.md`, `engaged-advantage.md`, `npc-turns.md`, `round-end.md`. The round counter (brought): `round-counter.md`. The fight desk's report (brought): `desk.md`. |
-| Rules, `guide/rules/` | Fear, Terror, Broken (brought): `fear.md`. A Deathblow (brought): `deathblow.md`. A shot into a melee or a group (brought): `shooting-melee.md`. A leap, a jump down, a fall (brought): `leap-fall.md`. A roll you did not call (brought): `unasked-roll.md`. One PC against another (brought): `pc-vs-pc.md`. Help offered on a test (brought): `assistance.md`. |
+| Rules, `guide/rules/` | Fear, Terror, Broken (brought): `fear.md`. A Deathblow (brought): `deathblow.md`. A shot into a melee or a group (brought): `shooting-melee.md`. A leap, a jump down, a fall (brought): `leap-fall.md`. A roll you did not call (brought): `unasked-roll.md`. One PC against another (brought): `pc-vs-pc.md`. Help offered on a test (brought): `assistance.md`. A tainted creature fought (brought): `tainted-fight.md`. |
 | Magic, `guide/magic/` | An NPC casts a spell, channels or prays, a `[Magic ...]` line (brought): `npc-casting.md`. |
 | Corruption, `guide/corruption/` | A Corruption test's points, Dark Whispers, a limit near, dangerous knowledge: `exposure.md`. A PC mutates, a `[Mutation ...]` line (with `mutations`): `mutation.md`. A PC FALLING to Chaos, a fallen with no card, a player with no character (with `fallen`): `fall.md`. |
 | DM Tools, `guide/tools/` | An NPC line some PCs shouldn't understand: `languages.md`. The weather on an outdoor scene changes: `weather-fx.md`. A visible countdown for the players: `clocks.md`. A module not named here: `not-for-you.md`. A change that did not happen (brought): `failed-change.md`. |
@@ -810,6 +810,7 @@ Gamemaster window. One change per line.
 | `> Do: light <light id>, off \| on` | a light that is part of the map (one someone carries is the Scene Maker's `light`) |
 | `> Do: sheet <actor>, <fortune \| fate \| resolve \| resilience \| corruption> <N>` | sets the value; `+N` or `-N` changes it |
 | `> Do: xp <actor>, +<N>, <reason>` | adds XP (total and log entry); in the campaign only once Dustin approves it on his card |
+| `> Do: corruption <minor \| moderate \| major>, <endurance \| cool>, <PC and PC \| everyone>, <source>` | each PC's Corruption test in their player's window; one line back with every result; an NPC is refused |
 | `> Do: mutate <PC>[, other][, body \| mind][, choice <name>]` | that player's mutation card (`guide/corruption/mutation.md`); never rolls or chooses |
 | `> Do: fall <PC>` | hands over a PC whose player took the limit-breaking mutation (`guide/corruption/fall.md`) |
 | `> Do: fear <N>, <creature>`, `terror ...` | starts one outside a fight (Look-ups, Rules) |

@@ -1,5 +1,5 @@
 {
- "note": "Every look-up the DM has (guide look-ups #89, brief project-files/briefs/guide-lookups.md): the guide's parts (dm-kit/guide/<subject>/<part>.md, 3 KB at most, first line 'When: ...') and the procedures, whole. file: from the Malus DM folder. when: the moment (the guide's Look-ups table names each file). event: the moments code brings it on the DM's prompt (panel/pages.py: session_start, travel_drop, light_low, light_out, payday, world_news, fear; guide room #108: deathblow, shot_melee, fall, unasked_roll, failed_change, roll_desk_on, roll_desk_nudges, scribe; Build 2: fight_start, fight_back, round_counter, round_end, desk_report), once a conversation. tool: the DM Helper and Scene Maker actions whose answer carries it, \"<macro>/<action>[/<op>]\" (Build 2), only when the DM made that call itself. test_pages.py keeps this file, the files and the guide's table in step. words (guide room #108, brief project-files/briefs/guide-room.md): plain words or short phrases matched whole-word, an ending allowed, on players' own lines and whispers only; {pc} is another PC's name; ten at most; once a conversation.",
+ "note": "Every look-up the DM has (guide look-ups #89, brief project-files/briefs/guide-lookups.md): the guide's parts (dm-kit/guide/<subject>/<part>.md, 3 KB at most, first line 'When: ...') and the procedures, whole. file: from the Malus DM folder. when: the moment (the guide's Look-ups table names each file). event: the moments code brings it on the DM's prompt (panel/pages.py: session_start, travel_drop, light_low, light_out, payday, world_news, fear; guide room #108: deathblow, shot_melee, fall, unasked_roll, failed_change, roll_desk_on, roll_desk_nudges, scribe; Build 2: fight_start, fight_back, round_counter, round_end, desk_report; Corruption #92: tainted), once a conversation. tool: the DM Helper and Scene Maker actions whose answer carries it, \"<macro>/<action>[/<op>]\" (Build 2), only when the DM made that call itself. test_pages.py keeps this file, the files and the guide's table in step. words (guide room #108, brief project-files/briefs/guide-room.md): plain words or short phrases matched whole-word, an ending allowed, on players' own lines and whispers only; {pc} is another PC's name; ten at most; once a conversation.",
  "parts": [
   {
    "file": "guide/session/closing.md",
@@ -414,7 +414,7 @@
   },
   {
    "file": "guide/corruption/exposure.md",
-   "when": "something corrupting touches a PC and you set the Corruption test and its points; Dark Whispers; a PC near a Corruption or mutation limit; dangerous knowledge or power on offer.",
+   "when": "something corrupting touches a PC and you call the Corruption test; Dark Whispers; a PC near a Corruption or mutation limit; dangerous knowledge or power on offer.",
    "event": [],
    "words": ["mutant", "warpstone", "daemon", "beastman", "beastmen", "cultist"],
    "tool": []
@@ -646,6 +646,14 @@
     "boost",
     "aid"
    ]
+  },
+  {
+   "file": "guide/rules/tainted-fight.md",
+   "when": "a fight with a creature that has the Corruption trait ended and a `[Fight's end, ... Tainted:` line names who had contact (code brings this).",
+   "event": [
+    "tainted"
+   ],
+   "tool": []
   },
   {
    "file": "guide/lights/darkness.md",

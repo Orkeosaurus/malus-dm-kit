@@ -5,7 +5,8 @@
 //                           the game opens in the window that plays them and is OWED until they roll it; a PC's whose
 //                           player is away is neither opened nor rolled ("away").
 //   onResult(asker, fn)     a rule's code registers by name what to do when its owed test is rolled (a name, not a
-//                           closure, so it survives a reload); it runs once, in the table GM's window.
+//                           closure, so it survives a reload); it runs once, in the table GM's window. A string it
+//                           answers rides on the DM's line; {quiet: true}: the rule's code tells the DM itself.
 //   owed / dropOwed         the owed list: a world setting, so it survives a reload. While an entry stands the player has
 //                           a gold button (panel.js) that opens the test again, and the DM's table state says who owes
 //                           what (the DM Helper's status). Nothing times out. A fight's end drops what was asked with
@@ -24,7 +25,7 @@ import { isSandboxActor, modeOfSpace, sceneSpace } from "./space.js";
 import * as E from "./tests-engine.js";
 import { setTimeout, clearTimeout } from "./clock.js";   // timers that keep time in a covered window (#52)
 
-export const BUILD = "tests-by-code 2026-12-14e";
+export const BUILD = "tests-by-code 2026-12-15, Corruption options";
 const MOD = "malus-narrator";
 const KEY = "owedTests";
 const CHANNEL = "module.malus-narrator";
@@ -112,9 +113,11 @@ export function isEngineTest(test) {
 }
 const claude = () => G().users.find((u) => u.name === "Claude") ?? null;
 const forcedDie = () => (T.forced?.length ? T.forced.shift() : null);
+// a rule's own options (tests-engine.js cleanOptions: corruption, mutate) go in the context's top level, where the system
+// reads them into the test's options (Corruption #92: the system then works out and writes the points itself)
 function context(spec, extra = {}) {
   return { fields: { difficulty: spec.difficulty, modifier: spec.modifier, ...(spec.slBonus ? { slBonus: spec.slBonus } : {}), ...(extra.fields ?? {}) },
-    skipTargets: true, malusOwed: true, ...(spec.why ? { appendTitle: ` - ${spec.why}` } : {}), ...(extra.rest ?? {}) };
+    skipTargets: true, malusOwed: true, ...(spec.why ? { appendTitle: ` - ${spec.why}` } : {}), ...(spec.options ?? {}), ...(extra.rest ?? {}) };
 }
 async function setup(actor, spec, extra) {
   const ctx = context(spec, extra);
@@ -248,6 +251,8 @@ export async function openOwed(id, sent = null) {
     if (!t) return "closed";         // closed unrolled: still owed, the button stays
     engineTests.add(t);
     expecting.set(actor.uuid, { id: entry.id, until: Date.now() + ROLL_MS });
+    const f = forcedDie();           // the PC step's die in this window (empty in play: the player's own dice)
+    if (f?.roll != null && t.preData && !t.result?.roll) t.preData.roll = Number(f.roll);
     if (!t.result?.roll) await t.roll?.();
     return "rolled";
   } catch (e) {
@@ -280,14 +285,17 @@ async function land(m) {
   await save(list().filter((e) => e.id !== m.id));
   const actor = actorOf(entry);
   const fn = entry.asker ? handlers.get(entry.asker) : null;
-  let extra = "", handled = false;
+  let extra = "", handled = false, quiet = false;
   if (fn) {
-    try { const out = await fn({ entry, actor, result: m.result }); handled = true; if (typeof out === "string") extra = out; }
-    catch (e) { console.error("Malus tests | a rule's handler failed", e); extra = `The rule's code failed on it (${String(e?.message ?? e).slice(0, 100)}): apply it yourself.`; }
+    try {
+      const out = await fn({ entry, actor, result: m.result }); handled = true;
+      if (typeof out === "string") extra = out;
+      else if (out?.quiet) quiet = true;      // the rule's code tells the DM itself (Corruption #92: one line for a group)
+    } catch (e) { console.error("Malus tests | a rule's handler failed", e); extra = `The rule's code failed on it (${String(e?.message ?? e).slice(0, 100)}): apply it yourself.`; }
   }
   say(`rolled ${entry.name}: ${E.owedText(entry)} ${m.result.roll}/${m.result.target}`);
   try { globalThis.Hooks.callAll("malusOwedRolled", { entry, actor, result: m.result }); } catch {}
-  await tell(E.resultLine({ entry, result: m.result, extra, handled }), entry.space, entry.turn !== false);
+  if (!quiet) await tell(E.resultLine({ entry, result: m.result, extra, handled }), entry.space, entry.turn !== false);
 }
 function onSocket(msg) {
   try {

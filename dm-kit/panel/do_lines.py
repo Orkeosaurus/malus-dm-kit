@@ -235,7 +235,7 @@ def parse(line, registry=None, mode=None):
     form = word.lower().rstrip(":")
     if form in SHORT:
         return SHORT[form](rest.strip())
-    return _err(f'"{word}" is not a Do line: the forms are condition, hide, show, door, light, sheet, xp, round, ping, options, owed drop, fear, terror, advantage, influence, mutate, fall, engaged, not engaged, and a '
+    return _err(f'"{word}" is not a Do line: the forms are condition, hide, show, door, light, sheet, xp, round, ping, options, owed drop, fear, terror, corruption, advantage, influence, mutate, fall, engaged, not engaged, and a '
                 'macro action ("DM Helper accounts {...}")')
 
 
@@ -528,6 +528,33 @@ def _options(rest):
     return {"form": "options", "args": {"actor": name, "deadly": deadly}}
 
 
+CORRUPTION_FORM = ('write it as "corruption <minor | moderate | major>, <endurance | cool>, <PC>[ and <PC>] | everyone, '
+                   '<the source in a few words>"')
+
+
+def _corruption(rest):
+    """Corruption (#92): "corruption minor, endurance, everyone, the warpstone shard" or "corruption moderate, cool, Miri
+    and Lambert, the daemon's gaze": each PC named (everyone: each PC on the players' map) gets the system's own test in
+    their player's window (malus-narrator/corruption.js); the source is shown on the test. An NPC named is refused there."""
+    parts = [x.strip() for x in rest.split(",")]
+    if len(parts) < 4:
+        return _err(CORRUPTION_FORM)
+    strength, skill = parts[0].lower(), parts[1].lower()
+    source = re.sub(r"\s+", " ", re.sub(r"[*_`\"“”]", "", parts[-1])).strip().rstrip(".").strip()   # its "the" kept: it is shown
+    if strength not in ("minor", "moderate", "major"):
+        return _err(f'"{parts[0]}" is not a strength: minor, moderate or major (Core p. 182)')
+    if skill not in ("endurance", "cool"):
+        return _err(f'"{parts[1]}" is not the test: endurance (a bodily taint) or cool (a spiritual one), Core p. 182')
+    names = [clean_name(x) for part in parts[2:-1] for x in re.split(r"\s+and\s+|\s*&\s*", part, flags=re.I)]
+    if not source or not names or not all(names):
+        return _err(CORRUPTION_FORM)
+    if any(n.lower() == "everyone" for n in names):
+        if len(names) > 1:
+            return _err('"everyone" stands alone: each PC on the players\' map, or name them')
+        return {"form": "corruption", "args": {"strength": strength, "skill": skill, "who": "everyone", "source": source}}
+    return {"form": "corruption", "args": {"strength": strength, "skill": skill, "who": names, "source": source}}
+
+
 def _mutate(rest):
     """Fallen to Chaos (#82): "mutate <PC>[, other][, body | mind][, choice <item name>]" gives that PC's player the mutation
     card (Core p. 183). other: not from the Corruption test, so no Corruption points come off; body or mind: the DM names
@@ -620,7 +647,7 @@ def _influence(rest):
 
 
 SHORT = {"condition": _condition, "engaged": _engaged, "hide": _token("hide"), "show": _token("show"), "door": _door, "light": _light,
-         "sheet": _sheet, "xp": _xp, "round": _round, "ping": _ping, "options": _options, "owed": _owed, "fear": _fear("fear"), "terror": _fear("terror"), "mutate": _mutate, "fall": _fall, "advantage": _advantage, "influence": _influence}
+         "sheet": _sheet, "xp": _xp, "round": _round, "ping": _ping, "options": _options, "owed": _owed, "fear": _fear("fear"), "terror": _fear("terror"), "corruption": _corruption, "mutate": _mutate, "fall": _fall, "advantage": _advantage, "influence": _influence}
 
 
 # ---------- what came back ----------

@@ -189,6 +189,22 @@ class TestParseShort(unittest.TestCase):
         self.assertIn("error", self.p("options"))
         self.assertIn("deadly", self.p("options Miri, Gundrik")["error"], "one PC a line")
 
+    def test_corruption(self):
+        """Corruption (#92): strength, the test, who (names with "and", or everyone), the source last."""
+        self.assertEqual(self.p("corruption minor, endurance, everyone, the warpstone shard"),
+                         {"form": "corruption", "args": {"strength": "minor", "skill": "endurance", "who": "everyone", "source": "the warpstone shard"}})
+        self.assertEqual(self.p("corruption Moderate, Cool, **Miri** and Lambert, the daemon's gaze")["args"],
+                         {"strength": "moderate", "skill": "cool", "who": ["Miri", "Lambert"], "source": "the daemon's gaze"})
+        self.assertEqual(self.p("corruption major, endurance, Miri, Gundrik and Lambert, contact with Mutant 1 and Mutant 2")["args"]["who"],
+                         ["Miri", "Gundrik", "Lambert"])
+        self.assertEqual(self.p("corruption minor, cool, Miri And Lambert, x")["args"]["who"], ["Miri", "Lambert"])
+        self.assertEqual(self.p("corruption major, endurance, Gundrik, contact with Mutant 1 and Mutant 2")["args"]["source"],
+                         "contact with Mutant 1 and Mutant 2")
+        for bad in ("corruption", "corruption minor", "corruption minor, endurance, everyone", "corruption dire, cool, Miri, x",
+                    "corruption minor, willpower, Miri, x", "corruption minor, cool, , x", "corruption minor, cool, everyone and Miri, x"):
+            self.assertIn("error", self.p(bad), bad)
+        self.assertIn('write it as "corruption', self.p("corruption minor")["error"])
+
     def test_mutate_and_fall(self):
         # fallen to Chaos (#82): the card's line and the handover's
         none = {"other": False, "kind": None, "choice": None}

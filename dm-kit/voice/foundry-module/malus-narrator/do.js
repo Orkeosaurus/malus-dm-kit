@@ -39,6 +39,9 @@
 //                                                player took the mutation that breaks a limit and the sheet still does
 //   influence {on, why?}                         Malignant Influence on the players' map (magic #93): magic.js sets or clears
 //                                                its flag, and code ticks the system's box on every cast and channel there
+//   corruption {strength, skill, who, source}    Corruption (issue #92): each PC named (everyone: each PC's token on the
+//                                                players' map) gets the system's own Corruption test in their player's
+//                                                window, owed until rolled (corruption.js MalusCorruption.line); NPCs refused
 //   advantage {token, by | value}                a fighter's Advantage, by the system's own setAdvantage (issue #86): +N or
 //                                                -N changes it, a number sets it; only in a fight on the players' map
 //                                                and only for a token in it; the answer is the fact "<name> has N"
@@ -287,9 +290,12 @@ export async function runLine(line, env) {
     const value = Math.max(0, a.by !== undefined ? before + Number(a.by) : Number(a.value));
     if (!Number.isFinite(value)) return "failed: no number";
     if (value === before) return "ok";
-    // skipCorruption: the system would roll the mutation test in this window (a dialog nobody sees); the DM calls it
-    await x.update({ [`system.status.${field}.value`]: value }, field === "corruption" ? { skipCorruption: true } : {});
+    // skipCorruption: the system would roll the test for mutation in this window (a dialog nobody sees); Corruption's
+    // code (#92, corruption.js afterSheet) tells the player and opens that test in the player's own window instead
+    await x.update({ [`system.status.${field}.value`]: value }, field === "corruption" ? { skipCorruption: true, malusCorruption: true } : {});
     if (field === "corruption") {
+      const k = env.corruption === undefined ? globalThis.MalusCorruption : env.corruption;
+      if (k?.afterSheet) return String((await k.afterSheet(x, before, value)) ?? "ok");
       const max = Number(x.system?.status?.corruption?.max ?? 0);
       if (max && value > max) return `ok: ${x.name}'s Corruption is ${value}, over the limit of ${max}: a Challenging (+0) Endurance test for mutation now (Core p. 183)`;
     }
@@ -397,6 +403,12 @@ export async function runLine(line, env) {
     const o = env.options === undefined ? globalThis.MalusOptions : env.options;
     if (!o?.mark) return "failed: the options note is not loaded in the table's window (press F5 there)";
     return String((await o.mark(f.hit, { deadly: !!a.deadly })) ?? "failed: no answer");
+  }
+
+  if (form === "corruption") {                            // exposure tests for PCs, given by code (corruption.js, #92)
+    const k = env.corruption === undefined ? globalThis.MalusCorruption : env.corruption;
+    if (!k?.line) return "failed: Corruption is not loaded in the table's window (press F5 there)";
+    return String((await k.line(a, { scene, space })) ?? "failed: no answer");
   }
 
   if (form === "mutate" || form === "fall") {             // fallen to Chaos (#82): the card, and the handover

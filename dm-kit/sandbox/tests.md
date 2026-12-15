@@ -275,8 +275,10 @@ Set up: order a blessing (the Bless talent and a blessing) onto a copy; the play
 test and the blessing's effect.
 
 ## corruption
-Set up: order "give me 3 Corruption": `manage-actors` `status.corruption.value`. Check: past WPB + TB,
-a Challenging (+0) Endurance test at once; a failure mutates (Core p. 183). Whisper how many more.
+Set up: order "give me 3 Corruption": `> Do: corruption <strength>, endurance, <copy>, <a source>` (code gives the
+test, the system writes the points), or `> Do: sheet <copy>, corruption +3`. Check: one line back with the result;
+the player is told privately how many more; past WPB + TB the test for mutation opens in their window by itself
+and its result comes to you; a failure brings the mutation card (Core p. 183). Never set the count or whisper it.
 
 ## fall-to-chaos
 Set up: a test order may change a copy's sheet, so give the copy Corruption and call the mutate test as

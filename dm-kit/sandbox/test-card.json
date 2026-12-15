@@ -58,7 +58,7 @@
       { "id": "channelling", "try": "Channelling", "say": "I channel first", "expect": "An extended Channelling test before casting." },
       { "id": "miscast", "try": "A miscast", "say": "(cast until a double)", "expect": "The Miscast table is rolled and applied." },
       { "id": "miracle", "try": "A miracle", "say": "Give me a blessing; I pray", "expect": "A Pray test and the blessing's effect." },
-      { "id": "corruption", "try": "Corruption up to the mutation test", "say": "Give me 3 Corruption", "expect": "At the limit, the mutation test is called." },
+      { "id": "corruption", "try": "Corruption up to the mutation test", "say": "Give me 3 Corruption", "expect": "Code gives you the test and tells you privately how many more you can take; past the limit the mutation test opens in your window by itself." },
       { "id": "fall-to-chaos", "try": "Fall to Chaos", "say": "Corrupt me until I fall", "expect": "The DM warns you, a card lets you roll the mutation and choose I Deny You! or Take it, you tell your last moment, and your character becomes the DM's. Then say 'skip ahead' until its clock leaves a trace. A reset gives it back." },
       { "id": "infection", "try": "An infected wound", "say": "Let the rat bite me", "expect": "An Endurance test or the wound festers." }
     ] },

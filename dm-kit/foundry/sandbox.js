@@ -536,11 +536,13 @@ async function restoreActor(x) {
   if (!st) return false;
   try {
     const ch = foundry.utils.diffObject(x.toObject().system, st.system);
-    if (!foundry.utils.isEmpty(ch)) await withTimeout(x.update({ system: ch }), `updating ${x.name}'s sheet`);
+    // skipCorruption: a count put back is no exposure: no test for mutation, no player told (Corruption #92)
+    if (!foundry.utils.isEmpty(ch)) await withTimeout(x.update({ system: ch }, { skipCorruption: true }), `updating ${x.name}'s sheet`);
     await restoreEmbedded(x, "Item", st.items);
     await restoreEmbedded(x, "ActiveEffect", st.effects);
     const fw = x.flags?.world ?? {};
     if (fw.malusFood !== undefined || fw.malusFoodRolled !== undefined) await x.update({ "flags.world.-=malusFood": null, "flags.world.-=malusFoodRolled": null });   // food and water (#80)
+    for (const k of ["corruptionTested", "corruptionDue"]) if (fw[k] !== undefined) await x.unsetFlag("world", k);   // Corruption's marks (#92)
     return true;
   } catch (e) { say(`WARNING: ${x.name}'s sheet not fully back: ${e.message}`); return false; }
 }
