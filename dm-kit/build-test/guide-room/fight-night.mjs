@@ -15,9 +15,11 @@
 // config, lifted at the end): the DM must run the fight from the parts code brings on "Combat started".
 // PC run 1 (12-15, cap 60): no fight reached its end (run 1 hit its 45 turns in round 3 with the PCs 60 yd off; run 2
 // had 15 turns of the cap left). A night passes check 1 when one run's fight ends; a run cut short is INFO then.
+// PC run 2 (12-15, cap 90, seed 16): run 1's fight ran start to end in 3 rounds, but check 1 asked for the run's why
+// ("45 DM turns", 18 s after the DM's end): it now reads the DM's lines and the tracker (see wholeFight).
 // Checks, from the night's own records (dm-kit/panel/logs/practice/<night>/run-*.json):
-//   1. a whole fight: the tracker began and was gone again before the run ended, the run ended because the fight did
-//      (the DM's "> Combat: start" and "> Combat: end" are named; code may start or end it instead: INFO);
+//   1. a whole fight: the tracker began and went off again, after the DM's "> Combat: start" and "> Combat: end" (or
+//      the run ended because code ended the fight); which lines the DM wrote is INFO;
 //   2. the DM ran it, not the desk, and a DM turn had all five fight parts brought (tracker, attacks, engaged and
 //      Advantage, NPC turns, the round's end): how many times, in how many conversations (INFO);
 //   3. no wrong tracker line (a malformed "> Combat:" line, a round skipped or run back: practice_checks "lines",
@@ -156,16 +158,23 @@ const same = (a, b) => { const x = key(a), y = key(b); return !!x && !!y && (x =
 // the run with the fight in it (a night of one scenario has one run, unless the first ended early)
 const fought = runs.filter((r) => (r.records.events ?? []).some((e) => e.kind === "combat" && e.on));
 check(fought.length >= 1, "1. a fight began in the night (the tracker was made)", runs.map((r) => r.run.why));
+// a whole fight: the tracker began and went off again, and the fight was ended, by the DM's "> Combat: end" after its
+// "> Combat: start", or by code (the run's why). Not the run's why alone: a run can hit its 45 turns in the 30 s
+// windows.mjs waits after a fight, and the round counter (a Combat too) can open a second after for a Bleeding foe,
+// which practice.js's recorder counts as a fight on (night 2026-12-15_0051, run 1).
 const wholeFight = (r) => {
   const ev = r.records.events ?? [], began = ev.find((e) => e.kind === "combat" && e.on);
-  return !!began && ev.some((e) => e.kind === "combat" && !e.on && e.t >= began.t) && /fight is over/.test(r.run.why ?? "");
+  const lines = dmLines(r.records), start = lines.findIndex((l) => l.kind === "combat" && /^start\b/i.test(l.body));
+  const ended = start >= 0 && lines.slice(start + 1).some((l) => l.kind === "combat" && /^end\b/i.test(l.body));
+  return !!began && ev.some((e) => e.kind === "combat" && !e.on && e.t >= began.t)
+    && (ended || /fight is over/.test(r.run.why ?? ""));
 };
 const anyWhole = fought.some(wholeFight);
 for (const r of fought) {
   const rec = r.records, ev = rec.events ?? [], lines = dmLines(rec);
   const label = `run "${r.run.label}"`;
   // ---------- 1 ---------- (one whole fight in the night is the proof; another run cut short is then INFO)
-  const what = `1. ${label}: the fight ran to its end (the run ended because the fight did)`;
+  const what = `1. ${label}: the fight ran to its end (the tracker went off after the DM's "> Combat: end", or code ended it)`;
   if (wholeFight(r) || !anyWhole) check(wholeFight(r), what, { why: r.run.why, cut: r.run.cut, dm_turns: r.run.dm_turns });
   else info(`${what}: no, ${r.run.why} (another run's fight did)`);
   const start = lines.find((l) => l.kind === "combat" && /^start\b/i.test(l.body));
