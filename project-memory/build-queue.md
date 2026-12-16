@@ -96,8 +96,8 @@ brief 2ac60da; [[shopping-build]]); #95 closed; PC free from ~22:00Z 12-15 for t
 magic B2 (no PC caster), #94, #45, #96, #98. Blows #88 B2 DONE, PASSED 12-15 (main ec5fd8e, brief 46ae81b; [[blows-build]]); #88 closed; PC free from ~20:05Z 12-15 for #110. #110 is owned by its own design
 thread "Design a fix for the DM's Rule Zero slips": DONE, PC step PASSED 12-15 (main 9ce3af4 to bfa4794, on
 Dustin's "Yes, run them now" 19:16 UTC; [[rule-zero-slips-build]]); PC free from ~21:00Z 12-15 for Corruption #92.
-Disease and healing #94 B1 DONE, PASSED 12-15 ET (main 17f3e74 to d599bb7; [[disease-healing-build]]); PC free from 02:15Z 12-16; its B2 is
-coded on branch c4nsmu and waits Dustin's yes for its PC test; #94 stays open until B2 passes.
+Disease and healing #94 B1 DONE, PASSED 12-15 ET (main 17f3e74 to d599bb7; [[disease-healing-build]]); its B2 DONE, PASSED 12-15 ET (main c10d03f to
+1e6b7c1); PC free from 02:55Z 12-16; #94 stays open for one piece (a PC's poison resist as an owed test), not placed.
 #110 stays open for brief check 7: one practice night, which needs Dustin's Gamemaster window (tonight).
 
 Related: [[sandbox-design]], [[pc-step]]
