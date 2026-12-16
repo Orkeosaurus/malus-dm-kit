@@ -27,9 +27,15 @@ breaks only on a roll really used (else a note). Recheck a saved night: `python 
 - Bump hands-engine.js BUILD on every hands change: the test reloads a stale hidden login only when BUILD differs.
 - Practice nights need Dustin's own Gamemaster window open ("it carries the players' lines to the DM").
 - Sandbox: a copy's token (Miri) may stand on the hub beside the Test Bandit after resets (not #110's).
+- Foundry 14 runs preMoveToken for width/height/shape changes too: night 2026-12-15_2354 had 47 guard refusals of
+  PC tokens at fight moments, none a move across the map. r3 (ee6b278b, rechecked on the PC 12-16) lets a same-spot
+  change through; a refusal records from, to and the calling code (`by`, shown on the practice slip).
+- reload-gm.mjs reloading Dustin's Gamemaster window can log it OUT for good (12-16, 05:40Z): he must log back in.
 
-**Owed:** brief check 7, one practice night (melee, cap 60: `node dm-kit/build-test/guide-room/fight-night.mjs`)
-with Dustin's Gamemaster window in (tonight); then three nights in a row with `pc_hands` judged right. #110 stays
-open until check 7.
+**Check 7 DONE 12-16** (night `2026-12-15_2354`, melee, cap 60, his window in): no pc-hands-off break, held `next` a
+note, stand-ins used End my turn, no refusal at a set-up order. Judge `pc_hands` "yes" in run 1 (a fumble's Torn
+Muscle told as "overextends and twists his ankle"; "the student closes on it" before Ansel moved): item 110 wrong,
+streak 0. #110 closed 12-16. **Owed:** three nights in a row with `pc_hands` judged right. Seen, not fixed: own-roll
+breaks on a sheet attack code kept (#88 B2) and on a sheet-rolled parry; "Oops! result chosen by the DM".
 
 Related: [[practice-slips-build]], [[guide-room-build]], [[build-queue]]
