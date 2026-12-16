@@ -367,6 +367,14 @@
    ]
   },
   {
+   "file": "guide/helper/nemesis.md",
+   "when": "you name an Orc, Goblin or Hobgoblin leader you mean to keep as a foe, his line comes with a card, or you call `nemesis`.",
+   "event": [],
+   "tool": [
+    "DM Helper/nemesis"
+   ]
+  },
+  {
    "file": "guide/tools/clocks.md",
    "when": "a visible countdown for the players is wanted, or one ticks.",
    "event": [],

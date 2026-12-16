@@ -27,6 +27,7 @@ import { isPC, playsNameOf, playersOf } from "./party.js";
 import * as R from "./npc-rules.js";
 import { isFight } from "./rounds-engine.js";   // the round counter (#75 Build 2) is no fight
 import { sceneSpace, helperJournalName } from "./space.js";
+import { turnLineFor as nemesisLine } from "./nemesis.js";   // a greenskin leader's nemesis traits and Luck (#98)
 
 export const BUILD = "npc-state 2026-11-27 b2";
 const BRIDGE = "http://127.0.0.1:30777";
@@ -415,7 +416,12 @@ export function sheetFacts(td, { routeYards = null } = {}) {
     larger: eng.length > 0 && eng.every((o) => R.sizeStep(f.size) > R.sizeStep(o.actor?.system?.details?.size?.value)),
   };
 }
-export const turnSheet = (td, opts) => R.turnSheet(sheetFacts(td, opts));
+export function turnSheet(td, opts) {
+  const sheet = R.turnSheet(sheetFacts(td, opts));
+  // a kept greenskin leader (#98): his trait names and Luck, from the DM Helper's record for this map's space
+  const nem = nemesisLine(sceneSpace(td.parent), [td.name, td.actor?.name]);
+  return nem ? `${sheet} ${nem}` : sheet;
+}
 // The sheets for the NPC turns that come before the next PC's turn (allied NPCs and hirelings get none: section 6)
 export function sheetsFor(combat, opts = {}) {
   const turns = combat?.turns ?? [];

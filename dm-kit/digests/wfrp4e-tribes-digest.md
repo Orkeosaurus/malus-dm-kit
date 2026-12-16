@@ -31,9 +31,8 @@ greenskins and Chaos, name tables, mounts (wolves, boars, spiders, squigs, Mourn
 
 ## 4. Nemeses
 Every Orc or Goblin leader you name and mean to keep as a foe gets Nemesis Traits when you make
-them: one roll on each of Cunning, Brutality and Ambition, kept secret on their NPC card
-(`digests/tables-index.md`, "Tribes and Tribulations": how to roll, and the three effects: an
-asset, Luck, a week free of Animosity). Famous: Skarsnik and Gorfang Rotgut (the book lists their
+them, rolled and kept in secret by the DM Helper's `nemesis` action (`guide/helper/nemesis.md`: the
+traits, an asset, Luck, a week free of Animosity). Famous: Skarsnik and Gorfang Rotgut (the book lists their
 traits), Sog'Kog (statted; keep big names offstage or distant).
 
 ## 5. The tribes (each with disposition, uniform, encounters, NPCs, "Olde Weirde's Incunabulum")

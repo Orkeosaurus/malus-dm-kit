@@ -1122,6 +1122,8 @@ case "build": {
     } else say(`WARNING: ${after[0].name} has no token on the hub: not put on wages`);
     if (freeTok) say(`For hire on the hub: ${after[1].name} (${after[1].profile}).`);
   } else say("WARNING: the hireling roll gave fewer than two people (or there is no copy): no hireling on wages");
+  // nemesis traits (#98): the new journal has none, and this tells the bridge so (its copy outlives the old journal)
+  try { await DH({ action: "nemesis", op: "list" }); } catch (e) { /* the bridge hears at the next nemesis call */ }
   for (const c of S.clocks ?? []) {
     const r = await DH({ action: "offstage", op: "add", name: c.name, goal: c.goal, source: c.source, pace: c.pace ?? (c.dated ? "dates" : "dice"), steps: c.steps });
     say(`Offstage clock: ${r.split("\n")[0]}`);

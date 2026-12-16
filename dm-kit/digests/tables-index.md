@@ -61,23 +61,10 @@ A table not in this file is for making characters or belongs to one spell or ite
 - The players set Orcs or Goblins squabbling and the leader fails a Challenging Leadership Test:
   "Orc and Goblin Animosity" (not with clear danger at hand, a Hated or feared character near, or
   a Black Orc leading).
-- Every Orc, Goblin or Hobgoblin leader you name and mean to keep as a foe (a tribe's chief,
-  warlord or head shaman; not the nameless boss of one fight, never an Ogre or a Troll), when you
-  make them and before the party meets them: "Orc and Goblin Nemesis Traits - Cunning", "Orc and
-  Goblin Nemesis Traits - Brutality", "Orc and Goblin Nemesis Traits - Ambition", one roll each
-  (`all: true` on "Orc and Goblin Nemesis Traits"); a Warlord gets a second roll on each. Always,
-  not only when you think of it (Dustin, 2026-12-04). The GM's secret: write them on the leader's
-  NPC card under Secrets and play the tribe by them; the party learns them in play, never from a
-  roll shown in chat. A leader whose traits the book lists (journal `Orc and Goblin Nemeses`)
-  keeps the book's; any other leader a book names gets the traits the book's own words support,
-  and a roll on each column it is silent on. He has no Fate points: killed, he stays dead.
-- The book's three effects of those traits are yours to keep on the card until code keeps them: a
-  Cunning trait gives the leader one asset to use (from the books Dustin owns; a book fight is never
-  changed); an important step towards the Ambition gives one level of Luck, never more than his
-  Fellowship Bonus (Core p. 140: one Fortune point a session each, a reroll or +1 SL, spent in the
-  open), and the Ambition runs as a hidden clock of 3 or 4 steps (`offstage`), a Luck a step; a
-  satisfying use of the Brutality trait frees his forces from Animosity for a week (8 days), so
-  the Animosity table above is not rolled for them until the date you noted.
+- Every Orc, Goblin or Hobgoblin leader you name and mean to keep as a foe (a tribe's chief, warlord or head
+  shaman; not the nameless boss of one fight, never an Ogre or a Troll): the DM Helper's `nemesis` action rolls and
+  keeps his Nemesis Traits as he is made, and keeps the asset, the Luck and the week free of Animosity
+  (`guide/helper/nemesis.md`). Never roll these three tables by hand or in chat: they are the GM's secret.
 
 ## Winds of Magic
 - The party finds a scroll: "Scroll - Lore", then "Scroll - Max CN"; you pick a spell of that

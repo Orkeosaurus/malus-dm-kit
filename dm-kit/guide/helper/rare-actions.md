@@ -8,7 +8,7 @@ When: session zero, a player joins, a number looks wrong, between adventures, ca
 | Campaign settings | `args: {action: "config"}` to read; `{action: "config", set: {...}}` to change; `{action: "config", reset: true}` to clear | The only campaign-specific part, and it lives in Foundry, not in the code. `pressure: N` makes travel events likelier everywhere (the party is hunted, the land is at war): raise it as the campaign's danger rises. `regions: {"<name>": {eventOn: [8, 9], table: "<world roll table>"}}` gives a region its own odds and, if you made one with `create-roll-table`, its own event table instead of the Core one. `hirelingWeights: {town: [["Seasoned Mercenary", 6], ["Porter", 2]]}` changes who turns up. |
 
 - New campaign: `config {reset: true}`, `forget {all: true}`, `watch {op: "clear"}`,
-  `offstage {op: "clear"}`, `wages {op: "clear"}`, `accounts {op: "clear"}`, `geo {op: "clear"}` and `people {op: "clear"}`, then set
+  `offstage {op: "clear"}`, `wages {op: "clear"}`, `accounts {op: "clear"}`, `geo {op: "clear"}`, `people {op: "clear"}` and `nemesis {op: "clear"}`, then set
   that campaign's regions and pressure. Nothing else needs changing. The world timeline carries over
   with its date and all it holds: leave it.
 - Code: `foundry/dm-helper.js` (the copy that runs is

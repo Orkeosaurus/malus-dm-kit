@@ -65,6 +65,10 @@
 //                                                         is here: read-only, for the night's XP proposal (issue #97)
 //   pages   {op: setup | write, ...}                      player notes journals and pages the DM writes for players
 //   geo     {op: add | list | remove | clear, ...}        the player-visible "Places you know" page
+//   nemesis {op: make | list | get | asset | brutal | known | luck | card | end | forget | clear, ...}
+//                                                         nemesis traits for a named Orc or Goblin leader (Tribes and Tribulations, issue
+//                                                         #98): rolled hidden, kept on the journal; his Ambition is an offstage clock
+//                                                         (offstage add with nemesis: "<name>"), each step a level of Luck
 //   table   {name, roll?, mod?, from?, all?} | {find}     draws any roll table by name and changes nothing (GM guide reread,
 //                                                         #87): dm-kit/digests/tables-index.md says when to roll which
 //   soundscape {op?: status | play | resume | stop | set | keep | clear | moods | mood, ...}
@@ -103,6 +107,8 @@ if (!globalThis.MalusLights) { try { (await import("/modules/malus-narrator/ligh
 if (!globalThis.MalusFood) { try { (await import("/modules/malus-narrator/food.js")).initFood(); } catch (e) { /* module not installed */ } }
 // a rolled character for recurring NPCs (issue #96, brief briefs/npc-quirks.md): malus-narrator's quirks.js, the same way
 if (!globalThis.MalusQuirks) { try { (await import("/modules/malus-narrator/quirks.js")).initQuirks(); } catch (e) { /* module not installed */ } }
+// nemesis traits for Orc and Goblin leaders (issue #98, brief briefs/nemesis-traits.md): malus-narrator's nemesis.js, the same way
+if (!globalThis.MalusNemesis) { try { (await import("/modules/malus-narrator/nemesis.js")).initNemesis(); } catch (e) { /* module not installed */ } }
 // a PC falling to Chaos (issue #82, brief briefs/fallen-to-chaos.md): malus-narrator's fallen.js, the same way
 if (!globalThis.MalusFallen) { try { (await import("/modules/malus-narrator/fallen.js")).initFallen(); } catch (e) { /* module not installed */ } }
 // the world timeline (world timeline Build 1, #30, brief briefs/world-timeline.md): malus-narrator's world.js, the same way
@@ -372,7 +378,26 @@ async function ensureTime(j) { if (!Number.isFinite(timeOf(j)?.lastDay)) await s
 // ---------- offstage clocks (flag world.dmHelperClocks): a faction or NPC, a goal, ordered steps ----------
 const SPEED = { slow: 10, steady: 8, fast: 6 };   // dice pace: a step on these faces of the day's d10 (table rule)
 const clockTotal = c => c.steps?.length || Number(c.size) || 0;
-function reach(c, d) {
+// ---------- nemesis traits (issue #98): the records live on this space's journal (flag world.dmHelperNemeses) ----------
+const nemsOf = j => foundry.utils.deepClone(j?.getFlag?.("world", "dmHelperNemeses") ?? []);
+const felBonusOf = name => { const b = findActor(name)?.system?.characteristics?.fel?.bonus; return Number.isFinite(Number(b)) && b !== null && b !== undefined ? Number(b) : null; };
+const worldTablesForNemesis = () => (game.tables?.contents ?? []).map(t => ({ id: t.id, name: t.name, key: t.flags?.wfrp4e?.key ?? "", column: t.flags?.wfrp4e?.column ?? "",
+  results: (t.results?.contents ?? t.results ?? []).map(r => ({ id: r.id ?? r._id, lo: r.range?.[0], hi: r.range?.[1], html: r.description || r.text || r.name || "" })) }));
+function nemesisCtx(j) {
+  return { sandbox: SANDBOX, bridgeJSON, day: today(), dateText, week: weekLength(), tables: worldTablesForNemesis,
+    load: () => nemsOf(j), save: list => j.update({ "flags.world.dmHelperNemeses": [...list] }),
+    die: async () => (await new Roll("1d10").evaluate()).total,          // Foundry's dice, shown nowhere
+    clocks: () => foundry.utils.deepClone(j.getFlag("world", "dmHelperClocks") ?? []), saveClocks: l => j.update({ "flags.world.dmHelperClocks": l }),
+    actorName: name => findActor(name)?.name ?? null, felBonus: felBonusOf,
+    traitText: (tid, rid) => { const r = (game.tables?.get?.(tid)?.results?.contents ?? []).find(x => (x.id ?? x._id) === rid); return r ? strip(r.description || r.text || r.name) : ""; } };
+}
+// after a change to the records made outside the nemesis action (a clock's step, a week's end): save, and the bridge's copy
+async function nemesisSave(j, nems) {
+  await j.update({ "flags.world.dmHelperNemeses": [...nems] });
+  try { await globalThis.MalusNemesis?.tell(nemesisCtx(j), nems); } catch (e) { /* the bridge is told again at the next nemesis list */ }
+}
+// nems: the space's nemesis records (a copy the caller saves when nems.changed): a step of a leader's Ambition gives Luck
+function reach(c, d, nems) {
   c.done = (c.done ?? 0) + 1;
   c.lastStepDay = d;
   const n = clockTotal(c);
@@ -382,20 +407,24 @@ function reach(c, d) {
     s.reached = d;
     line = `Offstage "${c.name}" (${c.id}): step ${c.done} of ${n} on ${dateText(d)}: ${s.text}${s.trace ? `${/[.!?]$/.test(s.text) ? "" : "."} Trace: ${s.trace}` : ""}`;
   } else line = `Offstage "${c.name}" (${c.id}): segment ${c.done} of ${n} on ${dateText(d)}.`;
+  if (c.nemesis && nems && globalThis.MalusNemesis) {
+    const luck = globalThis.MalusNemesis.reached(nems, c, d, felBonusOf);
+    if (luck) { line += `${/[.!?]$/.test(line) ? "" : "."}${luck}`; nems.changed = true; }
+  }
   if (c.done >= n) { c.finished = true; c.finishedOn = d; line += `${/[.!?]$/.test(line) ? "" : "."} This was its last step: the clock is finished.`; }
   return line;
 }
-function clockDay(c, d, die) {
+function clockDay(c, d, die, nems) {
   if (c.paused || c.finished || d <= c.start || clockTotal(c) === 0) return [];
   if (c.hold != null && d < c.hold) return [];
   const out = [];
   const pace = c.pace ?? "dice";
   if (pace === "dates") {
-    while (!c.finished && c.steps?.[c.done ?? 0]?.day != null && d >= c.steps[c.done ?? 0].day) out.push(reach(c, d));
+    while (!c.finished && c.steps?.[c.done ?? 0]?.day != null && d >= c.steps[c.done ?? 0].day) out.push(reach(c, d, nems));
   } else if (pace === "every") {
-    if (d >= (c.nextAt ?? c.start + Number(c.every || 1))) { out.push(reach(c, d)); c.nextAt = d + Number(c.every || 1); }
+    if (d >= (c.nextAt ?? c.start + Number(c.every || 1))) { out.push(reach(c, d, nems)); c.nextAt = d + Number(c.every || 1); }
   } else if (pace === "dice") {
-    if (c.lastStepDay !== d && die() >= (SPEED[c.speed] ?? 8)) out.push(reach(c, d));   // at most one step a day
+    if (c.lastStepDay !== d && die() >= (SPEED[c.speed] ?? 8)) out.push(reach(c, d, nems));   // at most one step a day
   }
   return out;
 }
@@ -581,19 +610,22 @@ async function runDays(j, from, to, rolls, tagged = false, world = true) {
   const accounts = foundry.utils.deepClone(accOf(j));
   const dated = accounts.list.some(e => isOpen(e) && Number.isFinite(e.due));
   const wl = world ? await worldDays(from, to) : [];
-  if (!clocks.length && !ledger.length && !dated) return tagged ? wl.map(line => ({ d: to, line })) : wl;
+  const nems = globalThis.MalusNemesis ? nemsOf(j) : [];             // nemesis traits (#98): Luck from a step, a calm week's end
+  if (!clocks.length && !ledger.length && !dated && !nems.length) return tagged ? wl.map(line => ({ d: to, line })) : wl;
   const cfg = cfgOf(j);
   const forced = Array.isArray(rolls) ? rolls.map(Number) : null;
   const die = () => (forced?.length ? forced.shift() : rnd(10));    // the rolls are made here and shown nowhere
   const out = [], days = [];
   for (let d = from + 1; d <= to; d++) {
     const n = out.length;
-    for (const c of clocks) out.push(...clockDay(c, d, die));
+    for (const c of clocks) out.push(...clockDay(c, d, die, nems));
+    if (nems.length) for (const x of globalThis.MalusNemesis.engine.calmEnds(nems, d - 1, d, dateText)) { out.push(x.line); nems.changed = true; }
     for (const h of ledger) out.push(...wageDay(h, d, cfg));
     for (const e of accounts.list) out.push(...accountDay(e, d));
     for (let i = n; i < out.length; i++) days.push(d);
   }
   await j.update({ "flags.world.dmHelperClocks": clocks, "flags.world.dmHelperLedger": ledger });
+  if (nems.changed) await nemesisSave(j, nems);
   if (dated) await accSave(j, accounts);
   for (const line of wl) { out.push(line); days.push(to); }
   return tagged ? out.map((line, i) => ({ d: days[i], line })) : out;
@@ -1169,7 +1201,15 @@ async function tableAction(a) {
   if (hits.length === 1) {
     const t = await hits[0].get();
     if (!t) return `"${a.name}" is listed in ${hits[0].src} but could not be read.`;
-    return (await drawTableLines(t, a, cat)).join("\n") + `\nSource: ${hits[0].src}. Nothing was changed: tell it in your own words, or keep it if it is the GM's secret.`;
+    let calm = "";                                   // a leader's week free of Animosity (nemesis traits, #98)
+    try {
+      const N = globalThis.MalusNemesis;
+      if (N?.engine.isAnimosityTable({ key: t.flags?.wfrp4e?.key, name: t.name })) {
+        const lines = N.engine.animosityLines(nemsOf(game.journal.getName(JOURNAL)), today(), dateText);
+        if (lines.length) calm = lines.join("\n") + "\n";
+      }
+    } catch (e) { /* nemesis traits not loaded */ }
+    return calm + (await drawTableLines(t, a, cat)).join("\n") + `\nSource: ${hits[0].src}. Nothing was changed: tell it in your own words, or keep it if it is the GM's secret.`;
   }
   // a set: tables whose names start with it
   const n = tnorm(a.name), f = a.from ? tnorm(a.from) : null;
@@ -1529,6 +1569,9 @@ switch (act) {
     const hj = game.journal.getName(JOURNAL);
     const clocks = hj?.getFlag("world", "dmHelperClocks") ?? [];
     const run = clocks.filter(c => !c.finished && !c.paused);
+    // living nemeses: names and numbers only, never a trait (nemesis traits, #98)
+    try { const line = globalThis.MalusNemesis?.engine.statusLine(nemsOf(hj), today(), dateText); if (line) out.push(line + "."); }
+    catch (e) { /* nemesis traits not loaded */ }
     const unfound = clocks.reduce((s, c) => s + (c.steps ?? []).filter(x => x.reached != null && !x.found && x.trace).length, 0);
     try { const line = await soundscape({ op: "statusline" }, 4000); if (typeof line === "string") out.push(line); }
     catch (e) { /* soundscapes not loaded */ }
@@ -1834,18 +1877,28 @@ switch (act) {
       const made = newClock(list, a);
       if (made.error) return made.error;
       const c = made.clock;
+      let tied = "";
+      if (a.nemesis !== undefined) {                 // a leader's Ambition (nemesis traits, #98): three or four steps, one clock
+        if (!globalThis.MalusNemesis) return "nemesis: needs the Malus Narrator module (nemesis.js did not load)";
+        const nems = nemsOf(j), t = globalThis.MalusNemesis.tie(nems, a.nemesis, c, list);
+        if (t.error) return `Refused: ${t.error}.`;
+        await nemesisSave(j, nems);
+        tied = `\nThis is ${t.rec.name}'s Ambition: each step reached gives him one level of Luck, up to his Fellowship Bonus.`;
+      }
       list.push(c);
       await ensureTime(j);
       await save(list);
-      return `added ${clockText(c)}\nHidden from every player. It moves when game time passes (use pass); you hear its steps in pass answers and your digest.`;
+      return `added ${clockText(c)}${tied}\nHidden from every player. It moves when game time passes (use pass); you hear its steps in pass answers and your digest.`;
     }
     const c = find(String(a.id ?? ""));
     if (!c) return `no offstage clock "${a.id ?? ""}"; ids: ${list.map(x => `${x.id} "${x.name}"`).join(", ") || "none"}`;
     const by = Math.max(1, Number(a.by ?? 1) || 1);
     if (op === "advance") {
       const lines = [];
-      for (let i = 0; i < by && !c.finished; i++) lines.push(reach(c, today()));
+      const nems = c.nemesis ? nemsOf(j) : null;
+      for (let i = 0; i < by && !c.finished; i++) lines.push(reach(c, today(), nems));
       await save(list);
+      if (nems?.changed) await nemesisSave(j, nems);
       return lines.join("\n") || `${c.id} is already finished`;
     }
     if (op === "setback") {
@@ -1883,6 +1936,7 @@ switch (act) {
       c.steps = (c.steps ?? []).slice(0, c.done ?? 0).concat(parsed.steps);
       c.size = c.steps.length ? null : c.size;
       c.finished = (c.done ?? 0) >= clockTotal(c) && clockTotal(c) > 0;
+      { const bad = globalThis.MalusNemesis?.stepsError(c); if (bad) return `Refused: ${bad}.`; }
       await save(list);
       return `edited: ${clockText(c)}`;
     }
@@ -2520,6 +2574,15 @@ switch (act) {
 
   case "table": return await tableAction(a);
 
+  case "nemesis": {
+    // Nemesis traits for a named Orc, Goblin or Hobgoblin leader (Tribes and Tribulations; issue #98): the rules are
+    // nemesis-engine.js's, the action nemesis.js's. Hidden from every player: nothing goes to chat.
+    if (!globalThis.MalusNemesis) return "nemesis needs the Malus Narrator module (nemesis.js did not load): reload the window (F5) after a deploy";
+    const j = await journal();
+    await ensureTime(j);
+    return await globalThis.MalusNemesis.action(a, nemesisCtx(j));
+  }
+
   case "quirks": {
     // A rolled character for a recurring NPC (issue #96): the tables, the rules and the card route are quirks.js's.
     if (!globalThis.MalusQuirks) return "quirks needs the Malus Narrator module (quirks.js did not load)";
@@ -2572,5 +2635,6 @@ switch (act) {
       "status {scene?} | roll {who, test | target, difficulty?, mod?, why?, hidden?} | notice {who, test, cost: false, why?, difficulty?, mod?} | watch {op: add|list|remove|clear, ...} | name-door {door, name, scene?} | pass {days?, hours?, minutes?} | " +
       "offstage {op: add|list|advance|setback|pause|resume|found|edit|remove|clear, ...} | adventure {op: list|start|part|scene|finish, slug?} | wages {op: employ|list|request|paid|danger|late|raise|dismiss|left|clear, ...} | " +
       "accounts {op: add|list|due|close|reopen|edit|give|remove|clear, ...} | shop {op: find|stock|offer|bill|buyer|sale|haggle, ...} | people {op: list|forget|clear, name?} | who-has {skill} | due | sheet-check | mutations | fallen {op: list|undo, who?} | ambitions | pages {op: setup|write} | geo {op: add|list|remove|clear} | " +
-      "soundscape {op: status|play|resume|stop|set|keep|clear|moods|mood, ...} | table {name, roll?, mod?, from?, all?} or {find}";
+      "soundscape {op: status|play|resume|stop|set|keep|clear|moods|mood, ...} | table {name, roll?, mod?, from?, all?} or {find} | " +
+      "nemesis {op: make|list|get|asset|brutal|known|luck|card|end|forget|clear, ...}";
 }

@@ -46,6 +46,10 @@ The panel talks to http://127.0.0.1:30777:
   POST /adventures   {mode, state}  the DM Helper's copy of which adventures are waiting, started or finished
                      (state-adventures.json). In the campaign the DM's prompt carries a map's scene notes when the table
                      is on a pack's prepared map, or a line names a started adventure's place (adventures.py)
+  GET  /nemeses      ?mode=&text=  the bridge's copy of the living nemeses (nemeses.py, issue #98); text: also the block
+                     a prompt with that text would carry, using nothing up (the PC test)
+  POST /nemeses      {mode, list}  the DM Helper's copy of each living Orc or Goblin leader's line, after each change
+                     (state-nemeses.json): it rides after the NPC cards block when a prompt names him or his forces
   GET  /rolled       ?mode=&card=<slug>  what code rolled for that card: {"exists", "value", "lines"} (rolled.py)
   POST /rolled       {mode, answer}  a DM Helper answer with "Card npcs\\<slug>.md rolled: ..." lines: the bridge sets
                      the card's `rolled:` line and its "## Rolled" lines (rolled character #96, nemesis traits #98; the
@@ -315,6 +319,7 @@ import tutorial_run as TU  # noqa: E402
 import awards as AW  # noqa: E402
 import practice as PR  # noqa: E402
 import rolled as RL  # noqa: E402
+import nemeses as NM  # noqa: E402
 import quirks as QK  # noqa: E402
 
 PORT = 30777
@@ -380,6 +385,9 @@ NPCS = None      # the campaign conversation's card recall (npc_cards.Recall), m
 # waiting, started or finished (POST /adventures), kept on disk so a restarted bridge knows. Campaign only.
 ADVENTURE_DIR = os.path.join(DM_DIR, "adventures")
 ADVENTURE_STATE_FILE = os.path.join(HERE, "state-adventures.json")
+NEMESIS_STATE_FILE = os.path.join(HERE, "state-nemeses.json")   # the DM Helper's copy of the living nemeses (nemeses.py, #98)
+NEMESIS_STATE = {"campaign": [], "tutorial": []}
+NEMESIS_LOCK = threading.Lock()
 ADVENTURE_STATE = {}   # mode -> {slug: {state, part, visited, startedOn}}
 ADVENTURE_LOCK = threading.Lock()
 # The test sandbox's own files (never the campaign's): cards, handouts, its log, the stocked start, findings
@@ -2695,7 +2703,30 @@ class DM:
         if block:
             n = sum(1 for l in block.splitlines() if l.startswith("Card:") or "| Card: " in l)
             log(f"NPC cards: {n} card(s) handed to the DM{' and the list of names' if first else ''}")
-        return block
+        nem = self._nemesis_block(texts, first, desk)
+        return "\n".join(x for x in (block, nem) if x)
+
+    def _nemesis_block(self, texts, first=False, desk=False):
+        """A named Orc or Goblin leader's line (nemeses.py, #98), after the cards: "" unless the prompt names one.
+        The fight desk has its own conversation and no memory here: it is handed the line each time."""
+        try:
+            with NEMESIS_LOCK:
+                leaders = list(NEMESIS_STATE.get(self.mode) or [])
+            if not leaders:
+                return ""
+            if desk:
+                rec = NM.Recall()
+            else:
+                rec = getattr(self, "nemesis_recall", None)
+                if rec is None:
+                    rec = self.nemesis_recall = NM.Recall()
+            out = rec.block([t for t in texts if t], leaders, first=first, sandbox=self.mode == "tutorial")
+        except Exception as e:
+            log(f"nemesis block error: {e!r}")
+            return ""
+        if out:
+            log(f"nemeses ({self.mode}): {len(out.splitlines()) - 1} line(s) handed to {'the fight desk' if desk else 'the DM'}")
+        return out
 
     def _worker(self):
         while True:
@@ -6187,6 +6218,51 @@ def dm_for(mode):
     return DMS.get(mode) or DMS["campaign"]
 
 
+# ---------- nemesis traits for Orc and Goblin leaders (issue #98 Build 1; nemeses.py) ----------
+def nemeses_load_state():
+    """The DM Helper's last copy of each mode's living nemeses, from state-nemeses.json."""
+    try:
+        with open(NEMESIS_STATE_FILE, encoding="utf-8") as f:
+            raw = json.load(f)
+    except (OSError, ValueError):
+        raw = {}
+    with NEMESIS_LOCK:
+        for m in ("campaign", "tutorial"):
+            NEMESIS_STATE[m] = NM.clean((raw or {}).get(m) if isinstance(raw, dict) else None)
+
+
+def nemeses_get(mode, text=None):
+    """GET /nemeses?mode=&text=: the copy the bridge holds; with text, the block a prompt carrying it would get
+    (nothing remembered: the PC test)."""
+    mode = "tutorial" if mode == "tutorial" else "campaign"
+    with NEMESIS_LOCK:
+        leaders = list(NEMESIS_STATE.get(mode) or [])
+    out = {"ok": True, "list": leaders}
+    if text is not None:
+        out["block"] = NM.Recall().block([text], leaders, sandbox=mode == "tutorial", peek=True)
+    return out
+
+
+def nemeses_post(data):
+    """POST /nemeses {mode, list}: the DM Helper's copy, after each change."""
+    mode = "tutorial" if data.get("mode") == "tutorial" else "campaign"
+    if not isinstance(data.get("list"), list):
+        return 400, {"ok": False, "why": "list is [{id, name, aliases, card, line}]"}
+    leaders = NM.clean(data["list"])
+    with NEMESIS_LOCK:
+        NEMESIS_STATE[mode] = leaders
+        snap = {m: list(v) for m, v in NEMESIS_STATE.items()}
+    try:
+        tmp = NEMESIS_STATE_FILE + ".tmp"
+        with open(tmp, "w", encoding="utf-8") as f:
+            json.dump(snap, f, indent=1)
+        os.replace(tmp, NEMESIS_STATE_FILE)
+    except OSError as e:
+        log(f"nemesis state not saved: {e!r}")
+    log(f"nemeses ({mode}): " + (", ".join(r["name"] for r in leaders) or "none"))
+    return 200, {"ok": True, "n": len(leaders)}
+
+
 def _card_paths(mode):
     if mode == "tutorial":
         return NT.Paths(SANDBOX_NPC_DIR, SANDBOX_LOG, SANDBOX_HANDOUT_DIR, sandbox=True)
@@ -6551,6 +6627,8 @@ class Handler(BaseHTTPRequestHandler):
         if self.path.startswith("/quirks"):       # a card, for the DM Helper's quirks action (quirks.py, #96)
             return self._send(200, QK.card_info(_card_paths("tutorial" if q.get("mode", [""])[0] == "tutorial" else "campaign"),
                                                 q.get("card", [""])[0]))
+        if self.path.startswith("/nemeses"):
+            return self._send(200, nemeses_get(q.get("mode", ["campaign"])[0], q.get("text", [None])[0]))
         if self.path.startswith("/rolled"):
             return self._send(200, rolled_get(q.get("mode", ["campaign"])[0], q.get("card", [""])[0]))
         if self.path.startswith("/adventures"):
@@ -6704,6 +6782,9 @@ class Handler(BaseHTTPRequestHandler):
         if self.path == "/quirks":                 # the helper will not roll this card after all (quirks.py, #96)
             paths = _card_paths("tutorial" if data.get("mode") == "tutorial" else "campaign")
             return self._send(200, {"ok": True, "cleared": bool(data.get("clear")) and QK.clear_owed(paths, str(data.get("card") or ""))})
+        if self.path == "/nemeses":                # the DM Helper's nemesis action (nemeses.py, issue #98)
+            code, body = nemeses_post(data)
+            return self._send(code, body)
         if self.path == "/rolled":                 # what code rolled goes on the card (rolled.py, #96 and #98)
             return self._send(200, rolled_post(data))
         if self.path == "/adventures":             # the DM Helper's adventure action (adventures.py, issue #55)
@@ -6840,6 +6921,7 @@ def main():
     NPCS = N.Recall(NPC_DIR, log=log)
     NPCS_SANDBOX = N.Recall(SANDBOX_NPC_DIR, log=log)
     adventures_load_state()                       # which adventures are started, as the DM Helper last said
+    nemeses_load_state()                          # the living nemeses' lines, as the DM Helper last said
     CLERK = R.Clerk(RULES_STORE, log=lambda m: _append(RULES_LOG, m), table_rules_src=TABLE_RULES, gaps=RULES_GAPS)
     ROLL_DESK = RD.Desk(system=roll_system, log=lambda m: (log(m), RD.log_line(ROLL_LOG, {"note": m})),
                         per_hour=lambda: RD.load_config(ROLL_CONFIG)["per_hour"])

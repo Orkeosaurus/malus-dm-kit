@@ -11,7 +11,8 @@
    "wages": {"ops": ["employ", "paid", "late", "left", "raise"]},
    "offstage": {"ops": ["found", "advance", "setback", "pause", "resume"]},
    "adventure": {"ops": ["scene"]}, "world": {"ops": ["heard"]},
-   "food": {"ops": ["on", "off", "water", "fill", "stock", "fed", "forage", "skip", "share", "animal", "grazing"]}
+   "food": {"ops": ["on", "off", "water", "fill", "stock", "fed", "forage", "skip", "share", "animal", "grazing"]},
+   "nemesis": {"ops": ["brutal", "known", "asset"]}
   },
   "Scene Maker": {
    "meet": {},
