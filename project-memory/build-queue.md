@@ -57,8 +57,10 @@ him):
     tests by code #90 B1, Psychology #91, spend
     reminders #99 B2, guide room #108 B1 then B2, rules button #109, magic #93 B1, magic #93 B2 (a player's caster, placed 12-04: right after B1), Corruption
     #92 (needs #82 B1), disease and healing #94 B1 then B2, tests by code #90 B2, shopping #95.
-15. Rolled character for recurring NPCs #96 (at the END; [[npc-quirks-design]]); it builds before #98 and makes
-    the route to the card marker `rolled:` that #98 reuses.
+15. Rolled character for recurring NPCs #96: DONE, PASSED 12-16 (main 0342f40 to b9c62ba; [[npc-quirks-build]]);
+    #96 closed; PC free from 06:25Z 12-16 (the #110 thread has a 2-minute recheck owed once Dustin's Gamemaster
+    window is in). The card route `rolled:` (rolled.py) is on main for #98. NEXT (Dustin 12-16 "go on the next
+    builds"): nemesis #98, then loot #102, then mounts #111.
 16. Nemesis traits #98: Build 1, then Build 2 (needs #90 B1) ([[nemesis-traits-design]]).
 17. Looted gear condition #102 (12-04 11:07 PM, "recc": at the end): one build; briefs/loot-condition.md; shares
     dm-helper.js and the guide ([[loot-condition-design]]).

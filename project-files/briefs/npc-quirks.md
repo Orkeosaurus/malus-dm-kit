@@ -257,3 +257,7 @@ Built on branch `claude/project-thread-fqixtu`; the PC step is `node dm-kit/buil
   block and no Do line passed the bridge). The pass now marks any improvised, living person's card whose `rolled:`
   line is there and blank; the template carries that line, cards from before the build have none and are left alone.
   A creature's card loses the line when the helper clears `owed`, so it is not marked again.
+
+**PC step PASSED 2026-12-16** (run 3 at b9c62ba, `node dm-kit/build-test/npc-quirks/test-quirks.mjs`, all checks 0 to 7,
+sandbox only, hidden Claude login as the table). Run 1 failed on the test's own card reader; run 2 on check 6 (the
+card written by hand, above). In check 6 the DM played a rolled "Missing an eye" as something seen, read nothing out.

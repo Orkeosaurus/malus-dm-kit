@@ -6,7 +6,7 @@ metadata:
   modified: 2026-12-05T02:16:16.263Z
 ---
 
-Thread "Roll quirks for recurring NPCs" (Fable design, 2026-12-04). Brief `project-files/briefs/npc-quirks.md`,
+**BUILT, PASSED 2026-12-16: see [[npc-quirks-build]].** Thread "Roll quirks for recurring NPCs" (Fable design, 2026-12-04). Brief `project-files/briefs/npc-quirks.md`,
 spec #96 (`ready-for-agent`). READY, NOT BUILT; one build (Opus), at the END of the queue, before #98.
 
 **Dustin (2026-12-04):** "are you using the character tables for npcs"; "would a dm do that" to rolling everyone;
