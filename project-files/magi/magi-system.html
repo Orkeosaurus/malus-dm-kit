@@ -1,0 +1,425 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>MAGI system</title>
+<meta name="claude:search" content="A live status board for three AI helpers named after the MAGI supercomputers: Melchior 1, Balthasar 2 and Casper 3. Each block lights up while that helper works, says what it is doing and what it did last, and dims or turns red when it is idle or offline, with a feed of recent jobs below. Styled after a sci-fi command-centre computer display in black, signal orange and red. Also called a MAGI monitor or an AI status overlay.">
+<script type="application/json" id="claude-artifacts-manifest">{"permissions":["full-access","overlay"]}</script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;800&family=JetBrains+Mono:wght@500&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:dark;--bg:#050607;--panel:#0c0e10;--line:#ff8a1f;--hot:#ffb15c;--ink:#f4ead9;--dim:#8f7c66;--red:#ff3b2f;--teal:#3fe0c5;--f:"Barlow Condensed","Arial Narrow",Arial,sans-serif;--m:"JetBrains Mono",ui-monospace,Consolas,monospace}
+:root[data-theme=light],:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:500 17px/1.4 var(--f);overflow-x:clip;
+ background-image:repeating-linear-gradient(0deg,rgba(255,138,31,.035) 0 1px,transparent 1px 4px),radial-gradient(120% 80% at 50% 0%,#1a0f05 0%,var(--bg) 60%)}
+header{display:flex;align-items:center;gap:10px;padding:10px max(16px,4vw);border-bottom:2px solid var(--line);app-region:drag;-webkit-app-region:drag}
+header h1{margin:0;font:800 34px/1.05 var(--f);letter-spacing:.04em;color:var(--line)}
+header p{margin:0;color:var(--dim);font-size:16px;flex:1}
+header button,footer button{app-region:no-drag;-webkit-app-region:no-drag}
+button{font:600 16px var(--f);color:var(--ink);background:transparent;border:1.5px solid var(--line);min-height:44px;padding:0 14px;cursor:pointer;clip-path:polygon(8px 0,100% 0,100% calc(100% - 8px),calc(100% - 8px) 100%,0 100%,0 8px)}
+button:hover{background:rgba(255,138,31,.14)}
+button:focus-visible,input:focus-visible{outline:2px solid var(--hot);outline-offset:2px}
+button[hidden]{display:none}
+main{padding:16px max(16px,4vw) 8px;max-width:980px;margin:0 auto}
+#tri{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:14px}
+.blk{--c:var(--line);background:var(--c);padding:2px;clip-path:polygon(16px 0,100% 0,100% calc(100% - 16px),calc(100% - 16px) 100%,0 100%,0 16px);position:relative}
+.blk .in{background:var(--panel);height:100%;padding:14px 16px 14px 20px;clip-path:inherit;position:relative;overflow:hidden}
+#m-balthasar{grid-column:1/3;justify-self:center;width:min(100%,66%)}
+.nm{font:800 clamp(30px,6vw,44px)/1.05 var(--f);letter-spacing:.03em;color:var(--c);display:flex;gap:6px;align-items:baseline;flex-wrap:wrap}
+.nm i{font-style:normal;font-weight:600;font-size:.62em;color:var(--ink)}
+.who{color:var(--dim);font-size:15px;margin-bottom:8px}
+.st{font:800 24px/1.1 var(--f);letter-spacing:.06em;color:var(--c)}
+.do{font-size:17px;margin-top:2px}
+.last{color:var(--dim);font-size:15px;margin-top:6px}
+.chip{display:inline-block;margin-top:8px;padding:2px 8px;border:1px dashed var(--hot);color:var(--hot);font-size:14px}
+.chip[hidden]{display:none}
+.blk[data-s=working]{--c:var(--line)}
+.blk[data-s=working] .in{background:linear-gradient(180deg,#3a1d05,#160b03)}
+.blk[data-s=working] .in::after{content:"";position:absolute;inset:0;background:linear-gradient(90deg,transparent,rgba(255,138,31,.22),transparent);transform:translateX(-100%);animation:sweep 1.6s linear infinite}
+.blk[data-s=ready]{--c:var(--teal)}
+.blk[data-s=idle],.blk[data-s=unknown]{--c:#6b5a47}
+.blk[data-s=off]{--c:var(--red)}
+.blk[data-s=off] .in{background:repeating-linear-gradient(135deg,#1a0605 0 10px,#0c0e10 10px 20px)}
+.blk[data-s=stale]{--c:#6b5a47;opacity:.75}
+@keyframes sweep{to{transform:translateX(100%)}}
+#hub{grid-column:1/3;display:flex;align-items:center;gap:12px;color:var(--line)}
+#hub::before,#hub::after{content:"";flex:1;height:2px;background:var(--line)}
+#hub b{font:800 30px/1 var(--f);letter-spacing:.12em}
+#hub span{font:500 14px var(--m);color:var(--ink)}
+#feedwrap{margin-top:20px;border-top:2px solid var(--line);padding-top:10px}
+#feedwrap h2{margin:0 0 6px;font:800 22px/1.1 var(--f);color:var(--line)}
+#feed{list-style:none;margin:0;padding:0}
+#feed li{display:grid;grid-template-columns:6.6em 7.4em minmax(0,1fr) auto;gap:8px;padding:6px 0;border-bottom:1px solid #2a2118;font-size:16px;align-items:baseline}
+#feed time{font:500 13px var(--m);color:var(--dim);white-space:nowrap}
+#feed b{font-weight:800;letter-spacing:.04em}
+#feed li[data-m=melchior] b{color:#ffd08a}#feed li[data-m=balthasar] b{color:var(--teal)}#feed li[data-m=casper] b{color:var(--line)}
+#feed em{font-style:normal;color:var(--dim);font-size:14px}
+#feed .none{display:block;color:var(--dim)}
+.note{color:var(--dim);font-size:15px;margin:10px 0 0}
+footer{padding:10px max(16px,4vw) 18px;max-width:980px;margin:0 auto;display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+#src{flex:1 1 220px;font:500 14px/1.5 var(--m);color:var(--ink)}
+#src::before{content:"";display:inline-block;width:9px;height:9px;margin-right:8px;background:var(--dim);vertical-align:1px}
+#src[data-k=live]::before,#src[data-k=mirror]::before{background:var(--teal)}
+#src[data-k=down]::before{background:var(--red)}
+#src[data-k=sample]::before{background:var(--line)}
+#set{margin:0 max(16px,4vw) 18px;border:1.5px solid var(--line);padding:12px 14px;max-width:980px}
+#set[hidden]{display:none}
+#set label{display:block;color:var(--dim);font-size:15px;margin-top:8px}
+#set input{width:100%;font:500 16px var(--m);background:#000;color:var(--ink);border:1px solid #5a4632;padding:10px;min-height:44px}
+#set .row{display:flex;gap:10px;margin-top:12px;flex-wrap:wrap}
+@media(max-width:420px){#tri{grid-template-columns:minmax(0,1fr)}#m-balthasar{grid-column:auto;width:100%}#hub{grid-column:auto}#feed li{grid-template-columns:6.6em minmax(0,1fr);}#feed li span{grid-column:1/3}#feed li em{display:none}}
+@media(prefers-reduced-motion:reduce){.blk[data-s=working] .in::after{animation:none;transform:none;opacity:.5}}
+</style>
+</head>
+<body>
+<header>
+ <h1>MAGI</h1>
+ <p>Three minds, one table</p>
+ <button id="pin" type="button" hidden>Pin on top</button>
+ <button id="gear" type="button" aria-expanded="false" aria-controls="set">Settings</button>
+</header>
+<main>
+ <section id="tri" aria-label="The three MAGI">
+  <div class="blk" id="m-balthasar" data-s="unknown"><div class="in">
+   <div class="nm">BALTHASAR<i>· 2</i></div><div class="who">The mother · Haiku 5.5 · players, pace, fairness</div>
+   <div class="st">NO SIGNAL</div><div class="do">Waiting for data</div><div class="last"></div><span class="chip" hidden>Standing in for Melchior</span>
+  </div></div>
+  <div id="hub"><b>MAGI</b><span id="linked">0 of 3 online</span></div>
+  <div class="blk" id="m-casper" data-s="unknown"><div class="in">
+   <div class="nm">CASPER<i>· 3</i></div><div class="who">The woman · Sonnet 5.5 · drama, voices, twists</div>
+   <div class="st">NO SIGNAL</div><div class="do">Waiting for data</div><div class="last"></div><span class="chip" hidden></span>
+  </div></div>
+  <div class="blk" id="m-melchior" data-s="unknown"><div class="in">
+   <div class="nm">MELCHIOR<i>· 1</i></div><div class="who">The scientist · local model · rules, dice, notes</div>
+   <div class="st">NO SIGNAL</div><div class="do">Waiting for data</div><div class="last"></div><span class="chip" hidden></span>
+  </div></div>
+ </section>
+ <section id="feedwrap" aria-label="Recent jobs">
+  <h2>Recent jobs</h2>
+  <ul id="feed"><li class="none">No jobs yet.</li></ul>
+  <p class="note" id="note">Live on the PC once installed: Casper's thinking shows as it happens; the others show their last job until the bridge's MAGI feed lands (build 2 of #112). Whispers and secrets never show here.</p>
+ </section>
+</main>
+<footer>
+ <div id="src" data-k="none">No data yet</div>
+ <button id="inst" type="button" hidden>Install as app</button>
+ <button id="conn" type="button" hidden>Connect to the PC</button>
+ <button id="demo" type="button">Sample run</button>
+</footer>
+<form id="set" hidden>
+ <label for="cfg-bridge">Bridge address on the PC</label>
+ <input id="cfg-bridge" autocomplete="off" spellcheck="false">
+ <label for="cfg-logs">The DM's panel logs folder on the PC</label>
+ <input id="cfg-logs" autocomplete="off" spellcheck="false">
+ <div class="row"><button type="submit">Save</button><button type="button" id="cfg-reset">Defaults</button></div>
+</form>
+<script>
+{
+const $ = (s) => document.querySelector(s);
+const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+const KEYS = ["melchior", "balthasar", "casper"];
+const NAMES = { melchior: "MELCHIOR", balthasar: "BALTHASAR", casper: "CASPER" };
+const WORD = { working: "WORKING", ready: "READY", idle: "IDLE", off: "OFF", stale: "LAST SEEN", unknown: "NO SIGNAL" };
+const JOBS = { player: "answered the table", raw: "answered the table", chat: "answered the table", roll: "read a roll",
+  alert: "a watch tripped", quiet: "quiet-table check", handover: "wrote the handover note", startup: "started up",
+  fix: "fixed a reply", refresh: "fresh conversation", squeeze: "squeezed its notes", whisper: "answered a private line",
+  test: "a test turn", gate: "sorted a typed line", help: "Table help", fight: "closed a fight",
+  "roll:tell": "told a roll", "roll:nudge": "wrote a quiet nudge", "roll:watch": "told a tripped watch", "roll:back": "handed a roll back" };
+const HAND = { quiet: "quiet-table check", score: "picked the music", music: "picked the music", meet: "spotted a new face",
+  reply: "Table help", help: "Table help", tastes: "read a player's tastes", scribe: "wrote notes for Melchior",
+  notes: "wrote notes for Melchior", story: "wrote the story so far" };
+const DEF = { bridge: "http://127.0.0.1:30777", logs: "J:\\warhammer fantasy roleplay\\Malus DM\\panel\\logs" };
+const store = { get(k, d) { try { const v = localStorage.getItem("magi." + k); return v === null ? d : JSON.parse(v); } catch { return d; } },
+  set(k, v) { try { localStorage.setItem("magi." + k, JSON.stringify(v)); } catch {} } };
+let CFG = { ...DEF, ...store.get("cfg", {}) };
+const use = (n) => (window.claude && window.claude.use ? window.claude.use(n).catch(() => null) : Promise.resolve(null));
+
+const S = { src: "none", srcText: "No data yet", minds: {}, recent: [] };
+let D = null, live = false, docRef = null, lastWrite = 0, lastSent = "", demoOn = false, usageM = 0, tail = [];
+
+function jobOf(kind) {
+  const k = String(kind || "");
+  if (JOBS[k]) return JOBS[k];
+  const [a, b] = k.split(":");
+  if (a === "hand") return HAND[b] || "table hand job";
+  if (a === "fight") return "fight desk turn";
+  return k.replace(/[:_-]+/g, " ") || "a job";
+}
+function mindOf(model) {
+  const m = String(model || "").toLowerCase();
+  if (!m) return null;
+  if (m.includes("haiku")) return "balthasar";
+  if (/sonnet|opus|fable/.test(m)) return "casper";
+  return "melchior";
+}
+const modeWord = (m) => (m === "tutorial" ? "sandbox" : m === "campaign" ? "campaign" : "");
+function clock(t) { const d = new Date(t * 1000); return isNaN(d) ? "" : d.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit", second: "2-digit" }); }
+function ago(t) {
+  const s = Math.max(0, Math.round(Date.now() / 1000 - t));
+  if (s < 60) return s + " s ago";
+  if (s < 3600) return Math.round(s / 60) + " min ago";
+  return clock(t);
+}
+
+function parseUsage(text) {
+  const out = [];
+  for (const line of String(text).split(/\r?\n/)) {
+    let r; try { r = JSON.parse(line); } catch { continue; }
+    if (!r || typeof r !== "object") continue;
+    const kind = String(r.kind || "");
+    if (kind.startsWith("practice") || kind === "blow") continue;     // practice players and code are outside the MAGI
+    const mind = mindOf(r.model);
+    if (!mind || typeof r.t !== "number") continue;
+    out.push({ t: r.t, mind, job: jobOf(kind), mode: modeWord(r.mode) });
+  }
+  return out.reverse().slice(0, 14);
+}
+
+function render() {
+  let on = 0;
+  for (const k of KEYS) {
+    const m = S.minds[k] || { s: "unknown" };
+    const el = $("#m-" + k);
+    el.dataset.s = m.s in WORD ? m.s : "unknown";
+    if (m.s !== "off" && m.s !== "unknown" && m.s !== "stale") on++;
+    el.querySelector(".st").textContent = WORD[el.dataset.s];
+    el.querySelector(".do").textContent = m.doing || "";
+    el.querySelector(".last").textContent = m.last ? `Last: ${m.last.job} · ${ago(m.last.t)}${m.last.mode ? " · " + m.last.mode : ""}` : "";
+    const chip = el.querySelector(".chip");
+    chip.hidden = !m.chip; chip.textContent = m.chip || "";
+  }
+  $("#linked").textContent = `${on} of 3 online`;
+  $("#feed").innerHTML = S.recent.length
+    ? S.recent.map((r) => `<li data-m="${esc(r.mind)}"><time>${esc(clock(r.t))}</time><b>${esc(NAMES[r.mind] || "")}</b><span>${esc(r.job)}</span><em>${esc(r.mode || "")}</em></li>`).join("")
+    : '<li class="none">No jobs yet.</li>';
+  const src = $("#src"); src.dataset.k = S.src; src.textContent = S.srcText;
+}
+
+function compute(sc, st, gate, feed) {
+  const now = Date.now() / 1000, M = {};
+  const lastOf = (k) => S.recent.find((r) => r.mind === k) || null;
+  if (!sc && !st) {
+    M.casper = { s: "off", doing: "The DM isn't running" };
+    M.balthasar = { s: "off", doing: "The bridge isn't answering" };
+    M.melchior = { s: "off", doing: "The bridge isn't answering" };
+  } else {
+    const busy = [["campaign", sc], ["sandbox", st]].filter(([, x]) => x && x.busy);
+    M.casper = busy.length ? { s: "working", doing: `${busy[0][1].status || "thinking"} · ${busy[0][0]}` } : { s: "ready", doing: "Waiting for the table" };
+    const loc = (sc || st).local || {}, ls = loc.state || "off", why = String(loc.reason || "");
+    if (ls === "ready") M.melchior = { s: "ready", doing: why.startsWith("on the ") ? "Running " + why : "Running" };
+    else if (ls === "starting") M.melchior = { s: "working", doing: "Starting up" };
+    else M.melchior = { s: "off", doing: why ? "Not available: " + why : "Starts when someone talks to the DM", chip: "Balthasar standing in" };
+    const lb = lastOf("balthasar");
+    if (lb && now - lb.t < 6) M.balthasar = { s: "working", doing: lb.job };
+    else if (gate && gate.ready) M.balthasar = { s: "ready", doing: "Gatekeeper warm" };
+    else M.balthasar = { s: "idle", doing: gate ? "Gatekeeper warming up" : "No word from the gatekeeper" };
+    if (M.melchior.s === "off") M.balthasar.chip = "Standing in for Melchior";
+  }
+  if (feed && feed.minds && typeof feed.minds === "object") {           // the bridge's own MAGI feed (build 2) wins
+    for (const k of KEYS) {
+      const f = feed.minds[k];
+      if (f && typeof f === "object") M[k] = { ...M[k], s: WORD[f.state] ? String(f.state) : M[k].s, doing: f.doing ? String(f.doing) : M[k].doing,
+        chip: f.standin ? `Standing in for ${String(f.standin)}` : M[k].chip };
+    }
+  }
+  for (const k of KEYS) { const l = lastOf(k); M[k].last = l ? { job: l.job, t: l.t, mode: l.mode } : null; }
+  return M;
+}
+
+async function sh(cmd, timeout = 6000) {
+  const r = await D.childProcess.exec(cmd, { timeout });
+  return String(r.stdout || "");
+}
+const okUrl = (u) => /^https?:\/\/[\w.-]+(:\d+)?$/.test(u);
+const okPath = (p) => /^[^"&|<>^%`]+$/.test(p);
+
+async function tick() {
+  if (!live) return;
+  const u = okUrl(CFG.bridge) ? CFG.bridge : DEF.bridge, logs = okPath(CFG.logs) ? CFG.logs : DEF.logs;
+  let parts = [];
+  try {
+    const out = await sh(`curl.exe -s -m 2 "${u}/state?mode=campaign&since=999999" & echo @@MAGI@@ & curl.exe -s -m 2 "${u}/state?mode=tutorial&since=999999" & echo @@MAGI@@ & curl.exe -s -m 2 "${u}/gate"`);
+    parts = out.split("@@MAGI@@").map((p) => { try { return JSON.parse(p.trim()); } catch { return null; } });
+  } catch (e) { parts = []; }
+  const usage = logs + "\\usage.jsonl";
+  try {
+    const st = await D.fs.stat(usage);
+    if (st.mtimeMs !== usageM) {
+      usageM = st.mtimeMs;
+      tail = parseUsage(await sh(`powershell -NoProfile -Command "Get-Content -Tail 80 -LiteralPath '${usage.replace(/'/g, "''")}'"`, 10000));
+    }
+  } catch (e) {}
+  let feed = null;
+  try {
+    const raw = JSON.parse(await D.fs.readFile(logs + "\\magi.json", "utf8"));
+    if (raw && raw.t > Date.now() / 1000 - 15) feed = raw;
+  } catch (e) {}
+  if (!demoOn) {
+    S.recent = feed && Array.isArray(feed.recent)
+      ? feed.recent.filter((r) => r && KEYS.includes(r.mind)).slice(0, 14).map((r) => ({ t: +r.t, mind: r.mind, job: String(r.job || ""), mode: String(r.mode || "") }))
+      : tail;
+    const [sc, st, gate] = parts;
+    S.minds = compute(sc, st, gate, feed);
+    const up = !!(sc || st);
+    S.src = up ? "live" : "down";
+    S.srcText = up ? `Live from the PC · ${u.replace(/^https?:\/\//, "")}` : "The bridge isn't answering on the PC: is the DM started?";
+    render();
+    mirror();
+  }
+  setTimeout(tick, 2000);
+}
+
+function mirror() {
+  if (!docRef) return;
+  const body = { minds: S.minds, recent: S.recent.slice(0, 12), up: S.src === "live" };
+  const json = JSON.stringify(body), now = Date.now();
+  if ((json === lastSent && now - lastWrite < 60000) || now - lastWrite < 3000) return;
+  lastSent = json; lastWrite = now;
+  docRef.set({ ...body, t: now / 1000 }).catch(() => {});
+}
+
+function applyMirror(d) {
+  if (live || demoOn || !d || typeof d !== "object") return;
+  const age = Date.now() / 1000 - (+d.t || 0), fresh = age < 120;
+  const minds = {};
+  for (const k of KEYS) {
+    const m = (d.minds && d.minds[k]) || {};
+    minds[k] = { s: fresh ? (WORD[m.s] ? m.s : "unknown") : "stale", doing: String(m.doing || ""), chip: m.chip ? String(m.chip) : "",
+      last: m.last && typeof m.last === "object" ? { job: String(m.last.job || ""), t: +m.last.t, mode: String(m.last.mode || "") } : null };
+  }
+  S.minds = minds;
+  S.recent = Array.isArray(d.recent) ? d.recent.filter((r) => r && KEYS.includes(r.mind)).map((r) => ({ t: +r.t, mind: r.mind, job: String(r.job || ""), mode: String(r.mode || "") })) : [];
+  S.src = fresh ? (d.up ? "mirror" : "down") : "none";
+  S.srcText = fresh ? (d.up ? "Live from the PC, through Claude" : "The PC's bridge isn't answering") : `PC last seen ${clock(+d.t)}: open the MAGI app on the PC`;
+  render();
+}
+
+// A sample run: made-up jobs to show the look. Clearly marked while it plays.
+const SAMPLE = [
+  [0, { casper: ["working", "thinking · campaign"], balthasar: ["ready", "Gatekeeper warm"], melchior: ["off", "Starts when someone talks to the DM"] }],
+  [2, { balthasar: ["working", "sorted a typed line"] }, ["balthasar", "sorted a typed line"]],
+  [3.5, { balthasar: ["ready", "Gatekeeper warm"], casper: ["ready", "Waiting for the table"] }, ["casper", "answered the table"]],
+  [5, { melchior: ["working", "Starting up"] }],
+  [8, { melchior: ["ready", "Running on the graphics card"] }],
+  [10, { balthasar: ["working", "told a roll"] }, ["balthasar", "told a roll"]],
+  [11.5, { balthasar: ["ready", "Gatekeeper warm"], melchior: ["working", "writing the night's notes"] }],
+  [14, { melchior: ["ready", "Running on the graphics card"], casper: ["working", "thinking · campaign"] }, ["melchior", "wrote the night's notes"]],
+  [17, { casper: ["ready", "Waiting for the table"] }, ["casper", "answered a private line"]],
+  [19.5, null]
+];
+function runSample() {
+  if (demoOn) return;
+  demoOn = true;
+  const keep = { minds: S.minds, recent: S.recent, src: S.src, srcText: S.srcText };
+  const start = Date.now() / 1000;
+  S.recent = []; S.minds = {};
+  S.src = "sample"; S.srcText = "Sample run: made-up jobs, not your table";
+  for (const [at, set, job] of SAMPLE) {
+    setTimeout(() => {
+      if (!set) { demoOn = false; Object.assign(S, keep); render(); return; }
+      for (const [k, [s, doing]] of Object.entries(set)) {
+        S.minds[k] = { ...(S.minds[k] || {}), s, doing, chip: k === "melchior" && s === "off" ? "Balthasar standing in" : k === "balthasar" && S.minds.melchior?.s === "off" ? "Standing in for Melchior" : "" };
+      }
+      if (S.minds.melchior?.s !== "off" && S.minds.balthasar) S.minds.balthasar.chip = "";
+      if (job) { const r = { t: start + at, mind: job[0], job: job[1], mode: "campaign" }; S.recent.unshift(r); S.minds[job[0]] = { ...S.minds[job[0]], last: r }; }
+      render();
+    }, at * 1000);
+  }
+}
+
+function drawIcon() {
+  const c = document.createElement("canvas"); c.width = c.height = 256;
+  const g = c.getContext("2d");
+  g.fillStyle = "#050607"; g.fillRect(0, 0, 256, 256);
+  const blk = (x, y, w, h, fill) => {
+    const k = 14; g.beginPath();
+    g.moveTo(x + k, y); g.lineTo(x + w, y); g.lineTo(x + w, y + h - k); g.lineTo(x + w - k, y + h); g.lineTo(x, y + h); g.lineTo(x, y + k); g.closePath();
+    g.lineWidth = 8; g.strokeStyle = "#ff8a1f"; g.stroke(); if (fill) { g.fillStyle = "#ff8a1f"; g.fill(); }
+  };
+  blk(68, 30, 120, 70, true); blk(22, 150, 96, 70, false); blk(138, 150, 96, 70, false);
+  g.fillStyle = "#ff8a1f"; g.fillRect(22, 122, 212, 6);
+  return c.toDataURL("image/png");
+}
+
+async function applyWindow() {
+  if (!D || !D.window || !D.permissions) return;
+  try {
+    if ((await D.permissions.state("overlay")) !== "granted") return;
+    $("#pin").hidden = false;
+    const pin = store.get("pin", true);
+    $("#pin").textContent = pin ? "Unpin" : "Pin on top";
+    const { applied } = await D.window.getOptions();
+    if (applied && applied.frame === false && !!applied.alwaysOnTop === pin) return;
+    await D.window.setOptions({ frame: false, dragHeight: 0, alwaysOnTop: pin, width: 460, height: 720, minWidth: 340, minHeight: 420 });
+  } catch (e) {}
+}
+
+function start() {
+  if (live) return;
+  live = true;
+  $("#conn").hidden = true;
+  S.src = "live"; S.srcText = "Connecting to the bridge…"; render();
+  tick();
+}
+
+async function bootDesktop() {
+  D = await use("desktop");
+  if (D && D.fs) {
+    try { D.app.dock.setIcon(drawIcon()).catch(() => {}); } catch (e) {}
+    let ps = {};
+    try { ps = await D.permissions.state(); } catch (e) {}
+    if (ps["full-access"] === "granted") { start(); applyWindow(); }
+    else { $("#conn").hidden = false; S.srcText = "Press Connect to the PC to read the bridge"; render(); }
+    return;
+  }
+  let st = "unavailable";
+  try { st = D && D.install ? await D.install.state() : "unavailable"; } catch (e) {}
+  if (st === "available" || (st === "installed" && D.install.open)) {
+    const b = $("#inst"); b.hidden = false; b.textContent = st === "installed" ? "Open the MAGI app" : "Install as app";
+    b.onclick = async () => { try { const r = await D.install[st === "installed" ? "open" : "request"](); if (r === "installed") b.textContent = "Open the MAGI app"; } catch (e) {} };
+  }
+}
+
+async function bootDb() {
+  const db = await use("db");
+  if (!db) { if (!live && S.src === "none") { S.srcText = "Install it on the PC to see the MAGI live"; render(); } return; }
+  docRef = db.doc("magi/now");
+  if (live) return;
+  const timer = setTimeout(() => { if (!live && S.src === "none") { S.srcText = "No word from the PC yet: open the MAGI app there"; render(); } }, 10000);
+  docRef.onSnapshot((snap) => { clearTimeout(timer); if (snap.exists) applyMirror(snap.data()); else if (!live && !demoOn) { S.srcText = "No word from the PC yet: install the MAGI app there"; render(); } },
+    () => { clearTimeout(timer); });
+}
+
+$("#conn").addEventListener("click", async () => {
+  try { await D.permissions.request(["full-access", "overlay"]); } catch (e) {}
+  let ps = {};
+  try { ps = await D.permissions.state(); } catch (e) {}
+  if (ps["full-access"] === "granted") { start(); applyWindow(); }
+  else { S.src = "down"; S.srcText = "Without full access the app can't read the bridge on this PC"; render(); }
+});
+$("#pin").addEventListener("click", () => { store.set("pin", !store.get("pin", true)); applyWindow(); });
+$("#demo").addEventListener("click", runSample);
+$("#gear").addEventListener("click", () => {
+  const f = $("#set"); f.hidden = !f.hidden; $("#gear").setAttribute("aria-expanded", String(!f.hidden));
+  $("#cfg-bridge").value = CFG.bridge; $("#cfg-logs").value = CFG.logs;
+});
+$("#set").addEventListener("submit", (e) => {
+  e.preventDefault();
+  const b = $("#cfg-bridge").value.trim().replace(/\/+$/, ""), l = $("#cfg-logs").value.trim().replace(/\\+$/, "");
+  CFG = { bridge: okUrl(b) ? b : DEF.bridge, logs: okPath(l) ? l : DEF.logs };
+  store.set("cfg", CFG); usageM = 0; $("#set").hidden = true; $("#gear").setAttribute("aria-expanded", "false");
+});
+$("#cfg-reset").addEventListener("click", () => { $("#cfg-bridge").value = DEF.bridge; $("#cfg-logs").value = DEF.logs; });
+
+setInterval(() => { if (S.src !== "none") render(); }, 1000);
+render();
+bootDesktop().catch(() => {});
+bootDb().catch(() => {});
+}
+</script>
+</body>
+</html>

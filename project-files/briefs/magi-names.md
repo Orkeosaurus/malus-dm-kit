@@ -1,8 +1,9 @@
 # Build brief: the AI parts get the MAGI's names
 
-Status: DRAFT, 2026-12-16. Written on my recommended answers to round 1 while Dustin reads them; becomes READY
-when he answers. One build. Design thread "Rename the AI parts after the MAGI" (on Opus 5.5, not Fable; told
-him). The 2-of-3 vote is NOT this build: see "The vote (a later build)" at the end.
+Status: READY, 2026-12-16. One build. Design thread "Rename the AI parts after the MAGI" (on Opus 5.5, not
+Fable; told him). Dustin's six answers: "recc" to all (2026-12-16, 1:05 AM ET). Placed by Dustin (answer 6): the
+next free build slot. Build on Fable at medium effort (workflow rule 1), following the implement skill's steps
+(rule 9). The 2-of-3 vote is NOT this build: see "The vote (a later build)" at the end.
 
 ## Goal
 
@@ -41,16 +42,16 @@ Code (blows, tests, Fear, food, the DM Helper) is code, not a mind, and keeps it
 Mismatches, told to Dustin: Balthasar does rules-and-dice work today (the clerk, the roll desk) until #104 moves it
 to Melchior; Casper still makes rulings until the vote build takes the big ones.
 
-## Decisions (pending: Dustin's round 1, 2026-12-16; the recommended answer is written in)
+## Decisions (Dustin, 2026-12-16 1:05 AM ET, "recc" to all six; don't re-ask)
 
-1. Names follow the model (above). *Recommended.*
-2. Practice stand-ins and the practice judge stay outside the MAGI. *Recommended.*
+1. Names follow the model (above).
+2. Practice stand-ins and the practice judge stay outside the MAGI.
 3. Names show on Dustin's side only: a MAGI board in Check Malus, the usage report. Players keep "The DM",
-   "Rules clerk", "Table help" until the vote build decides what a split shows. *Recommended.*
+   "Rules clerk", "Table help" until the vote build decides what a split shows.
 4. No behaviour change: no new line in the DM's guide (`dm-kit/CLAUDE.md`), the desks' heads, the clerk's
-   CLAUDE.md or `gate.md`. The vote build writes the temperaments. *Recommended.*
-5. The vote is filed now as its own spec issue, unqueued, with his words; designed when he places it. *Recommended.*
-6. This build goes in the next free build slot. *Recommended.*
+   CLAUDE.md or `gate.md`. The vote build writes the temperaments.
+5. The vote is filed now as its own spec issue, unqueued, with his words; designed when he places it.
+6. This build goes in the next free build slot.
 
 ## How it works
 
@@ -88,6 +89,38 @@ The chat speakers ("The DM", "The DM (Sandbox)", "Rules clerk", "Table help", "D
 file a model reads; file and module names; switches and config keys (`"haiku"`/`"sonnet"` values in
 `roll-config.json`, `fight-config.json` stay, since the PC's configs and Dustin's words use them).
 
+## The MAGI board (artifact "MAGI system", made 2026-12-16)
+
+Dustin, 2026-12-16 1:05 to 1:07 AM ET: "also create an overlay that shows the MAGI and what theyre doing", "no dont
+put it in the game", "i mean an overlay here on claude", "design an artifact for it", "base it off that video" (YouTube
+"HACK:MAGI / Re:WORK" by UNKNOWNMAER; the thread could not watch it, so the look is a homage to the MAGI screen:
+black, signal orange, teal for ready, red for off, Balthasar at the apex above Casper and Melchior).
+
+- Artifact: https://claude.ai/artifact/63wUeypEtrhqdon9qabcJQ (private to Dustin; source kept in
+  `project-files/magi/magi-system.html`; republish from that file). Capabilities: `desktop` (permissions
+  `full-access`, `overlay`) and `db`.
+- On the PC it is installed as an app from the Claude desktop app ("Install as app"), then "Connect to the PC".
+  Every 2 s it runs, read-only: `curl.exe` on the bridge's `GET /state?mode=campaign|tutorial&since=999999` and
+  `GET /gate`; when `panel\logs\usage.jsonl` changes, PowerShell `Get-Content -Tail 80` of it; and it reads
+  `panel\logs\magi.json` if the bridge writes one (Build 2). Window: frameless, pinned on top (Unpin button).
+- It mirrors what it shows to its own database (`magi/now`: states, job words, times; no names typed by players,
+  no text of any line), so the same artifact opened in the Claude project or on a phone shows the MAGI live while
+  the PC app runs, and "PC last seen" when it doesn't.
+- What it can tell today with no repo change: Casper's thinking live (`busy`, `status`), Melchior's engine state
+  (`local`), the gatekeeper warm or not, and each mind's last jobs from `usage.jsonl` (kind and model; practice
+  players and code left out). Not yet: what Balthasar and Melchior are doing this second (Build 2).
+- "Sample run" plays made-up jobs, marked as such while it plays.
+
+## Build 2 (proposed 2026-12-16, waiting on Dustin's word): the bridge's MAGI feed
+
+The bridge writes `panel\logs\magi.json` (atomic replace, at most twice a second, only on change):
+`{"t": <epoch s>, "minds": {"melchior"|"balthasar"|"casper": {"state": "working|ready|idle|off", "doing": "<a few
+words>", "standin": "<mind or null>"}}, "recent": [{"t", "mind", "job", "mode"}]}`. "doing" is set when a job
+starts and cleared when it ends: Casper's turns by kind, the gate's verdict, the table hand's jobs, the roll and fight
+desks, the rules clerk's answers, the scribe's passes (Melchior or Balthasar standing in). Words only, never a line's
+text, a whisper or a brief; a player's name only where the job is theirs ("telling Miri's roll"). Shares `bridge.py`
+(one build at a time on it). The board already reads the file; nothing else changes.
+
 ## Out of scope
 
 - The 2-of-3 vote, the temperaments in instructions, anything players see: the vote build.
@@ -120,7 +153,7 @@ it goes after such a build, never beside it.
 
 ## The vote (a later build, not designed)
 
-Filed as its own spec issue with his words above. What the design round starts from, all standing rules, not new
+Filed as spec #113 (needs-triage, not queued) with his words above. What the design round starts from, all standing rules, not new
 decisions: Rule Zero is above the vote (his words); dice, stat blocks and the books are above it too (DM rules: "rules,
 stat blocks and dice stay by the book, code never invents"); what the DM makes up is still logged. Open for that
 round: which calls are "big", what each mind sees, what a split shows the players and when, cost and wait per
