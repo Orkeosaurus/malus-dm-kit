@@ -31,8 +31,8 @@ import os
 import re
 import sys
 
-LINE_KINDS = ("Combat", "Attack", "Test", "Damage", "Do", "Move", "NPC", "Cast", "Channel", "Pray")
-LINE = re.compile(r"^\s*>\s*\**\s*(Combat|Attack|Test(?:\s+for\s+[^:]+?)?|Damage|Do|Move|NPC|Cast|Channel|Pray)\s*\**\s*:\s*(.*)$", re.I)
+LINE_KINDS = ("Combat", "Attack", "Test", "Damage", "Heal", "Do", "Move", "NPC", "Cast", "Channel", "Pray")
+LINE = re.compile(r"^\s*>\s*\**\s*(Combat|Attack|Test(?:\s+for\s+[^:]+?)?|Damage|Heal|Do|Move|NPC|Cast|Channel|Pray)\s*\**\s*:\s*(.*)$", re.I)
 SHAPE = {
     "combat": re.compile(r"^\S"),
     "attack": re.compile(r"^.+?\s+on\s+\S", re.I),

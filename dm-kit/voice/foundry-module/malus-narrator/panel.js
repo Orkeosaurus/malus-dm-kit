@@ -18,7 +18,8 @@ import { attackTarget, fightPart, preparePCAttack, clearStaleOppose, engineTakes
 import { settledTest } from "./late-spend.js";   // a reroll of a defence whose hit had landed is no roll for the DM (#105 B2)
 import { isRoundEndTest } from "./round-end.js";
 import { isEngineTest, owedFor, openOwed, isUnseen, opposed, extendedOn, extendedLabel, extendedRoll, extendedFromLine, isExtended, extendedResult, windowOf } from "./tests.js";   // the test engine (#90): owed tests
-import { label as owedLabel, lineEnds, sameExtended, extendedText } from "./tests-engine.js";   // Build 2: against, extended N
+import { label as owedLabel, lineEnds, sameExtended, extendedText } from "./tests-engine.js";
+import { healEnds } from "./sick-engine.js";   // disease and healing (#94): a Heal line's endings   // Build 2: against, extended N
 // Who is typing a line for the table, so the DM answers lines that come together in one turn (typing.js, #57)
 import { startTyping, waitingLine } from "./typing.js";
 // the DM's voice plays on each login from its own queue (issue #25 Build 1): the panel's play buttons use it
@@ -427,6 +428,8 @@ function parseTests(text) {
       if (ends.against) Object.assign(t, { against: ends.against, them: ends.them, hidden: ends.hidden });
       if (ends.extended) Object.assign(t, { extended: ends.extended, xname: ends.xname });
     }
+    // #94: a Heal test's own endings: "on <patient>", staunch, dressed, tend, what was used (sick-engine.js healEnds)
+    if (!t.on && norm(t.name) === "heal") { const h = healEnds(ends.rest); if (h) { t.heal = { on: h.on, mode: h.mode, used: h.used }; ends.rest = h.rest; } }
     for (let p of ends.rest) {
       p = p.replace(/[−–]/g, "-").trim();
       const fp = t.on ? fightPart(p) : null;   // defend: <skill> (the engine reads it), free, charge
@@ -489,6 +492,7 @@ function presetLabel(t) {
   if (t.charge) s += ", charging (+1 Advantage)";
   if (t.group) s += ", into the group (no -20; whom it hits is rolled)";
   if (t.extended) s += `, extended ${t.extended} SL${t.xname ? `: ${t.xname}` : ""}`;
+  if (t.heal) s += `, on ${t.heal.on}${t.heal.mode !== "heal" ? `, ${t.heal.mode}` : ""}`;
   if (t.against) s += `, against ${t.against.target != null ? t.against.target : `${t.against.who}'s ${t.against.test}`}`;
   return s;
 }
@@ -1219,6 +1223,14 @@ export function initPanel() {
       // #90 Build 2: a line "against <someone>'s <test>": the table GM's window rolls the other side and sends both; a
       // Fortune reroll of this side meets the same roll of the other
       const o = offerOf(pending, text);
+      // #94: a Heal line "on <patient>": the table GM's window applies it and sends the roll with what it did
+      const hl = globalThis.MalusSick?.healOffer?.(test, o, fields) ?? null;
+      if (hl) {
+        globalThis.MalusSick.healRolled(test, hl.offer, { text, fields, reroll: hl.reroll })
+          .then((r) => { if (r !== "taken") send(`${text} (Heal on ${hl.offer.heal.on}: the table's window did not take it, so apply it by hand.)`, "roll", fields); })
+          .catch((e) => { console.warn("Malus DM | Heal", e); send(text, "roll", fields); });
+        return;
+      }
       const again = o?.against ? null : againAgainst(test);   // a Fortune reroll meets the same other side
       const opp = o?.against ? o : again;
       if (opp) {

@@ -1756,6 +1756,17 @@ async function magicLine(line, mode) {
   return globalThis.MalusMagic.line(text, mode);
 }
 
+// "> Heal: <token>, N[, reason]" (#94): sick.js gives the Wounds back whatever fights by code's switch says; a line that
+// worked is one digest line (no turn), one that could not is told like any refused line
+const HEAL = /^\s*[*_`]*\s*>\s*[*_`]*\s*Heal\s*[*_`]*\s*:/i;
+async function healLine(line, mode) {
+  const text = line.trim().replace(/\*+/g, "");
+  if (!globalThis.MalusSick?.healLine) return tellDM(mode, refusedLine(text, "disease and healing is not loaded in the table's window (F5 there)."));
+  const r = await globalThis.MalusSick.healLine(text, mode);
+  if (!r?.ok) return tellDM(mode, refusedLine(text, `${r?.why ?? "it failed"}.`));
+  return null;
+}
+
 const seen = { campaign: null, tutorial: null };
 // with the engine switched off the DM's attack and damage lines do nothing: the DM is told so and works it out
 export const offLine = (line) => `[Fight, from the DM Helper.] "${line}" did nothing: fights by code is switched off in this world (Malus Narrator setting "Code resolves attacks in a fight"). Work it out by the book: roll it yourself, and set Wounds with wfrp4e-update-actor.`;
@@ -1779,6 +1790,7 @@ async function pollDM() {
       for (const line of String(e.text ?? "").split("\n")) {
         try {
           if (MAGIC.test(line)) { await magicLine(line, mode); continue; }   // "> Cast:", "> Channel:", "> Pray:" (#93)
+          if (HEAL.test(line)) { await healLine(line, mode); continue; }     // "> Heal: <token>, N" (#94)
           const a = parseAttackLine(line), d = a ? null : parseDamageLine(line);
           if ((a || d) && !on) { await tellDM(mode, offLine(line.trim().replace(/\*+/g, ""))); continue; }
           if (a && starting) { starting = false; await until(() => fightOn(playersScene()), 15000, 250); }
@@ -1805,6 +1817,9 @@ async function pollDM() {
 let playing = Promise.resolve();
 export async function playOrders(e, mode, on, { beat = BEAT_MS, wait = RUN_WAIT_MS } = {}) {
   const orders = e.orders.map((o) => ({ k: String(o.k), line: String(o.line ?? "") }));
+  for (const line of String(e.text ?? "").split("\n")) {      // "> Heal:" lines (#94): no part of the run's order
+    if (HEAL.test(line)) { try { await healLine(line, mode); } catch (err) { console.error("Malus fight |", line, err); } }
+  }
   if (on) for (const line of String(e.text ?? "").split("\n")) {   // the reply's "> Test for <PC>: Attack on ..." lines, as before
     try {
       if (parseAttackLine(line) || parseDamageLine(line)) continue;

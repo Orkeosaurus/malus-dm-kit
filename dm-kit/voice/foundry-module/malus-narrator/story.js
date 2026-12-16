@@ -7,7 +7,7 @@
 // the voice clips of its beats (<clip>-b<n>.mp3 in Data\malus-narrator), which every listener plays (voice-queue.js).
 // Pure, no Foundry: chat-story.js posts and plays. Test: tools/test/story.test.mjs.
 
-const MACHINE = /^\s*\**\s*(?:Combat|Table|Fight|Attack|Damage|Cast|Channel|Pray|Do|Desk)\s*\**\s*:/i;
+const MACHINE = /^\s*\**\s*(?:Combat|Table|Fight|Attack|Damage|Heal|Cast|Channel|Pray|Do|Desk)\s*\**\s*:/i;
 const OOC = /^\s*\(OOC\)/i;
 
 const esc = (s) => String(s ?? "").replace(/[&<>]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;" }[c]));

@@ -102,6 +102,8 @@ if (!globalThis.MalusFood) { try { (await import("/modules/malus-narrator/food.j
 if (!globalThis.MalusFallen) { try { (await import("/modules/malus-narrator/fallen.js")).initFallen(); } catch (e) { /* module not installed */ } }
 // the world timeline (world timeline Build 1, #30, brief briefs/world-timeline.md): malus-narrator's world.js, the same way
 if (!globalThis.MalusTests) { try { (await import("/modules/malus-narrator/tests.js")).initTests(); } catch (e) { /* module not installed */ } }
+// disease, injuries and healing (issue #94, brief briefs/disease-and-healing.md): malus-narrator's sick.js, after the test engine
+if (!globalThis.MalusSick) { try { (await import("/modules/malus-narrator/sick.js")).initSick(); } catch (e) { /* module not installed */ } }
 if (!globalThis.MalusWorld) { try { (await import("/modules/malus-narrator/world.js")).initWorld(); } catch (e) { /* module not installed */ } }
 // shopping and coin (issue #95, brief briefs/shopping.md): malus-narrator's shop.js, the same way
 if (!globalThis.MalusShop) { try { (await import("/modules/malus-narrator/shop.js")).initShop(); } catch (e) { /* module not installed */ } }
@@ -897,6 +899,8 @@ function dueParts(actor, j, { basic = true } = {}) {
     out.push(`Corruption ${cor} of ${th}${cor > th ? " (OVER: Challenging Endurance test or mutate, Core p. 183)" : ""}`);
   }
   try { const fd = globalThis.MalusFood?.dueText?.(actor); if (fd) out.push(fd); } catch (e) { /* food and water not loaded */ }
+  // Wounds the book holds back, a rest roll offered, a day's care given (#94; sick.js)
+  try { const sk = globalThis.MalusSick?.dueText?.(actor); if (sk) out.push(sk); } catch (e) { /* sick.js not loaded */ }
   // mutations against the two limits, and a PC whose player took the one that breaks a limit (#82; fallen.js)
   try { const mt = globalThis.MalusFallen?.dueText?.(actor); if (mt) out.push(mt); } catch (e) { /* fallen.js not loaded */ }
   const now = today();
@@ -915,7 +919,7 @@ function foodCtx(j) {
   const ledger = (j?.getFlag("world", "dmHelperLedger") ?? []).filter(h => h.status === "employed");
   const hirelings = ledger.map(h => ({ actor: (h.actorId && game.actors.get(h.actorId)) || findActor(h.name), employer: h.employer ? findCharacter(h.employer) : null }))
     .filter(x => x.actor).map(x => ({ actor: x.actor, employer: x.employer ?? x.actor }));
-  return { pcs: partyActors({}), here: isHere, hirelings, S: DAYS.S, off: DAYS.off, sph: DAYS.sph, now: game.time.worldTime, dateOf: t => dateText(dayOf(t)) };
+  return { pcs: partyActors({}), here: isHere, hirelings, S: DAYS.S, off: DAYS.off, sph: DAYS.sph, spm: DAYS.spm, now: game.time.worldTime, dateOf: t => dateText(dayOf(t)) };
 }
 function dueLines(j, opts = {}) {
   const out = [];
@@ -1696,6 +1700,22 @@ switch (act) {
           `Still to pass: ${span(rest).replace(/^on /, "")} (pass {days, hours, minutes} again once it is rolled).`;
       }
     }
+    // disease and healing (issue #94): the rest word (refused across a dawn with someone wounded and no word), a PC's
+    // Lingering or symptom test still owed, and the stop at the first dawn one falls due
+    const SK = globalThis.MalusSick;
+    let sickStop = "";
+    if (SK?.plan && secs > 0) {
+      let pl = { stop: null };
+      try { pl = await SK.plan(SPACE, from, from + secs, foodCtx(j), a); } catch (e) { pl = { stop: null }; }
+      if (pl.refuse) return pl.refuse;
+      if (pl.stop && pl.stop < from + secs) {
+        const rest = from + secs - pl.stop;
+        secs = pl.stop - from;
+        foodStop = "";
+        sickStop = `Stopped at dawn: an Endurance test from an illness fell due for a player (above), and time waits until it is rolled. ` +
+          `Still to pass: ${span(rest).replace(/^on /, "")} (pass {days, hours, minutes${a.rest ? `, rest: "${a.rest}"` : ""}} again once it is rolled).`;
+      }
+    }
     let closed = null;
     try { if (secs > 0 && RD?.closeIdle) closed = await RD.closeIdle(SPACE); } catch (e) { /* nothing to close */ }
     const toDay = dayOf(from + secs);
@@ -1715,7 +1735,10 @@ switch (act) {
     let food = [];
     try { if (FD?.days && secs > 0) food = (await FD.days(SPACE, from, from + secs, foodCtx(j))).map(x => ({ d: dayOf(x.t), t: x.t, line: x.line, light: true })); }
     catch (e) { food = [{ d: toDay, t: from + secs, line: `Food and water: not counted for this stretch (${e.message}); food {op: "status"} shows them.`, light: true }]; }
-    const lines = [...dayLines, ...lit, ...food].sort((x, y) => x.d - y.d || (x.light ? 1 : 0) - (y.light ? 1 : 0) || (x.t ?? 0) - (y.t ?? 0)).map(x => x.line);
+    let sick = [];
+    try { if (SK?.days && secs > 0) sick = (await SK.days(SPACE, from, from + secs, foodCtx(j), a)).map(x => ({ d: dayOf(x.t), t: x.t, line: x.line, light: true })); }
+    catch (e) { sick = [{ d: toDay, t: from + secs, line: `Sickness, injuries and rest: not counted for this stretch (${e.message}); due shows where each stands.`, light: true }]; }
+    const lines = [...dayLines, ...lit, ...food, ...sick].sort((x, y) => x.d - y.d || (x.light ? 1 : 0) - (y.light ? 1 : 0) || (x.t ?? 0) - (y.t ?? 0)).map(x => x.line);
     await setTime(j, toDay);              // before the clock moves, so upkeep.js finds nothing left to report
     await game.time.advance(secs);
     const dawn = (() => {                       // did the move cross 06:00 (or start the day exactly at it)?
@@ -1729,7 +1752,7 @@ switch (act) {
     const busy = (j.getFlag("world", "dmHelperClocks") ?? []).length || (j.getFlag("world", "dmHelperLedger") ?? []).length;
     return [`Now ${nowText()} (moved ${span(secs)}).${through ? ` Lit through this: ${through}.` : ""}`, ...note, ...lines,
       ...(!dayLines.length && !due.length && !note.length && busy && toDay > last ? ["Offstage clocks and wages: nothing new."] : []),
-      ...(foodStop ? [foodStop] : [])].join("\n");
+      ...(foodStop ? [foodStop] : []), ...(sickStop ? [sickStop] : [])].join("\n");
   }
 
   case "tick": {
@@ -1747,6 +1770,9 @@ switch (act) {
     let food = [];
     try { if (globalThis.MalusFood?.days) food = (await globalThis.MalusFood.days(SPACE, null, game.time.worldTime, foodCtx(j))).map(x => x.line); }
     catch (e) { food = [`Food and water: not counted for the time that passed (${e.message}).`]; }
+    // disease and healing (issue #94): the same dawns; a hand move carries no rest word, so nobody heals and it says so
+    try { if (globalThis.MalusSick?.days) food.push(...(await globalThis.MalusSick.days(SPACE, null, game.time.worldTime, foodCtx(j), { hand: true })).map(x => x.line)); }
+    catch (e) { food.push(`Sickness, injuries and rest: not counted for the time that passed (${e.message}).`); }
     const t = timeOf(j), now = today();
     if (!Number.isFinite(t?.lastDay)) { await setTime(j, now); return food.join("\n"); }
     if (now === t.lastDay) return food.join("\n");
@@ -2316,6 +2342,12 @@ switch (act) {
     // the open; hidden: whispered to the hidden Claude login alone. Refuses a PC (theirs to roll) and an attack.
     const TE = globalThis.MalusTests;
     if (!TE?.dmRoll) return "the test engine is not loaded (Malus Narrator tests.js): press F5 in the table's window; until then say so and roll nothing by hand";
+    // an NPC healer (#94): roll {who, test: "Heal", on: "<patient>", ending?: "staunch" | "dressed" | "tend"}: code applies it
+    if (a.on != null && String(a.on).trim()) {
+      if (!/^heal$/i.test(String(a.test ?? (a.target != null ? "heal" : "")).trim())) return 'refused: on names a patient, so the test is "Heal" (or target and ib for a healer with no sheet)';
+      if (!globalThis.MalusSick?.npcHeal) return "disease and healing is not loaded (Malus Narrator sick.js): press F5 in the table's window";
+      return await globalThis.MalusSick.npcHeal(a, { space: SPACE });
+    }
     return await TE.dmRoll(a, { scene: playersScene(), space: SPACE });
   }
 
