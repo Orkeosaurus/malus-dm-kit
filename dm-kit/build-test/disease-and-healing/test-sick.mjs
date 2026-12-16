@@ -538,7 +538,7 @@ try {
     await setWounds(NP.id, 1);
     await put(NP.id, { name: "Test Fever N", inc: 6, dur: 5, active: false, symptoms: "Malaise" });
     const t0 = Date.now();
-    const seenBefore = await inPlayer((id) => game.messages.filter((x) => x.speaker?.actor === id).length, NP.id);
+    const seenBefore = await inPlayer((id) => game.messages.filter((x) => x.speaker?.actor === id && x.visible).length, NP.id);
     const said = await pass({ days: 2, rest: "rough" });
     const l = await look(NP.id);
     const inc = () => String(l.items.find((i) => i.name === "Test Fever N")?.inc);
@@ -546,8 +546,12 @@ try {
     const cards = await inPage(({ t0, id }) => window.__sk.cards(t0, id), { t0, id: NP.id });
     check(cards.length >= 1 && cards.every((c) => c.whisper?.length === 1 && c.whisper[0] === claudeId), "13. its rolls reach the Claude login alone", cards);
     await sleep(1500);
-    const seen = await inPlayer((id) => game.messages.filter((x) => x.speaker?.actor === id).length, NP.id);
-    check(seen === seenBefore, "13. and the player's window sees nothing of them", { seenBefore, seen });
+    const seen = await inPlayer((id) => game.messages.filter((x) => x.speaker?.actor === id && x.visible).length, NP.id);
+    // what the player's window shows, not what its client holds: Foundry hands every client the whispers too and
+    // each window hides the ones not for it (the second PC step counted the held ones, 2026-12-16)
+    const held = await inPlayer(({ id, t0 }) => game.messages.filter((x) => x.speaker?.actor === id && Number(x.timestamp) >= t0).map((x) => ({ visible: x.visible, whisper: x.whisper?.length ?? 0 })), { id: NP.id, t0 });
+    info(`13. the player's client holds ${held.length} of its cards since the pass: ${j(held)}`);
+    check(seen === seenBefore && held.every((x) => !x.visible), "13. and the player's window shows none of them", { seenBefore, seen, held });
     await ev(`MalusSick.test.recurring("down")`);
     await evening();
     const down = await night({ rest: "rough" });
