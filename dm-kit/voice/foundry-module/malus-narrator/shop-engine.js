@@ -4,7 +4,7 @@
 // long one stock roll for an item in a place stands, a buyer for a sale (p. 291), an Opposed Haggle Test's result (p. 291,
 // Dealmaker p. 135) and the answer lines. shop.js does the Foundry part (the DM Helper's `shop`, the cards, the coin line).
 // Campaign-neutral: no scene, actor or plot name here. Tests: tools/test/shop-engine.test.mjs.
-export const BUILD = "shopping 2026-12-15b";
+export const BUILD = "shopping 2026-12-16 (seller, #102)";
 export const GC = 240, SS = 12;                       // 1 GC = 20/- = 240d (Core p. 289)
 export const RARITIES = ["common", "scarce", "rare", "exotic"];
 export const SIZES = ["village", "town", "city"];

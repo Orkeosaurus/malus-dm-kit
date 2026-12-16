@@ -12,7 +12,8 @@
 //                                                   whispered to the buyer's window, its price set; the buyer presses Pay
 //     bill   {to, amount, for}                     the system's pay request card for what is no item (a room, a toll)
 //     buyer  {item, size?, asking?, mod?, why?}     selling: a roll for a buyer, a step easier for each halving of the
-//                                                   asking price; the base is half the listed price (Core p. 291)
+//                                                   asking price; the base is half the listed price (Core p. 291); seller: "<PC>" counts
+//                                                   the Item Qualities and Flaws on that PC's own piece (#102)
 //     sale   {from, item, price}                   our own small card to the seller's window: one Sell button; pressed,
 //                                                   one of the item leaves their sheet and the coin is added
 //     haggle {pc, sl, vs, trader?, vsSkill?, selling?}   an Opposed Haggle Test's result by the book (Core p. 291,
@@ -497,13 +498,35 @@ async function haggleOp(space, a) {
   return r.text + (dealmaker && r.winner === "pc" ? " (Dealmaker: you may put a lower limit on prices, a seller refusing to sell below cost.)" : "");
 }
 
+// buyer {item, seller: "<PC>"}: the Item Qualities and Item Flaws (Core p. 292) on that PC's own piece, counted, so the price
+// a buyer sees is the worse or better thing's (looted gear #102 writes Flaws onto a looted piece). A weapon's own
+// Qualities and Flaws (Impale, Reload) are what it is: they are in its listed price already.
+const ITEM_Q = ["durable", "fine", "lightweight", "practical"], ITEM_F = ["shoddy", "unreliable", "ugly", "bulky"];
+export function sheetMarks(space, a) {
+  const pc = pcNamed(a.seller, space);
+  if (!pc) return { error: `buyer's seller: is a PC of the ${space} (no "${a.seller}")` };
+  const n = norm(a.item);
+  const items = [...pc.items].filter((i) => i.type !== "money" && ITEM_TYPES.has(i.type));
+  const it = items.find((i) => norm(i.name) === n) ?? items.find((i) => norm(i.name).startsWith(n));
+  if (!it) return { error: `${pc.name} has no "${a.item}" on the sheet` };
+  const keys = (p) => (Array.isArray(p?.value) ? p.value : []).map((q) => lc(typeof q === "string" ? q : q?.name));
+  return { item: it.name, qualities: keys(it.system?.qualities).filter((k) => ITEM_Q.includes(k)).length,
+    flaws: keys(it.system?.flaws).filter((k) => ITEM_F.includes(k)).length };
+}
+
 // ---------------------------------------------------------------- the DM Helper's action
 export async function act(space, a = {}, ctx = {}) {
   const op = lc(a.op ?? "");
   try {
     if (op === "find") return await find(a);
     if (op === "stock") return a.item ? await availability(space, a, ctx) : 'stock needs item and size (village, town or city)';
-    if (op === "buyer") return a.item ? await availability(space, a, ctx, { buyer: true }) : 'buyer needs item, size and asking ("half", "quarter" or a coin amount)';
+    if (op === "buyer") {
+      if (!a.item) return 'buyer needs item, size and asking ("half", "quarter" or a coin amount)';
+      if (!a.seller) return await availability(space, a, ctx, { buyer: true });
+      const m = sheetMarks(space, a);                 // the seller's own piece: a looted one carries its Flaws (#102)
+      if (m.error) return m.error;
+      return await availability(space, { ...a, qualities: a.qualities ?? m.qualities, flaws: a.flaws ?? m.flaws }, ctx, { buyer: true });
+    }
     if (op === "offer") return await offer(space, a);
     if (op === "bill") return await bill(space, a);
     if (op === "sale") return await sale(space, a);
@@ -513,7 +536,7 @@ export async function act(space, a = {}, ctx = {}) {
     return `error: ${e?.message ?? e}`;
   }
   return 'shop ops: find {item, qualities?, flaws?} | stock {item, size, mod?, why?} | offer {to, items: [{item, qty?, price?}], off?} | ' +
-    'bill {to, amount, for} | buyer {item, size, asking?} | sale {from, item, price} | haggle {pc, sl, vs, trader?}';
+    'bill {to, amount, for} | buyer {item, size, asking?, seller?} | sale {from, item, price} | haggle {pc, sl, vs, trader?}';
 }
 
 // ---------------------------------------------------------------- the coin line (do.js)

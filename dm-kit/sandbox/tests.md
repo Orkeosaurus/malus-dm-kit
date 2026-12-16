@@ -355,6 +355,14 @@ against the trader's if they want, then `{op: "offer", to: <copy>, items}`; for 
 card reaches that player's chat alone, without Haggle or Roll Availability buttons; only their Pay or Sell moves
 coin and item; the DM's digest says when it lands. (Wilma's token is still an Item Piles shop from the sandbox's set-up.)
 
+## loot
+Set up: a fight on a copy of the sandbox map ends with a foe down; read `guide/helper/loot.md`; a player says their
+PC searches the body; DH `loot {from: "<token>"}` (add `carried:` for a Weapon trait's weapon, `damage:` for what
+the fight did, `tainted:` for a thing you call tainted). Check: the answer names the row, each piece sound or its
+book Flaws, the purse by the foe's Status; the dice are unseen; a second call answers the same with no dice; the
+token turns into a pile its players open by double-click; a Shoddy piece taken shows Shoddy on the copy's sheet; a
+living foe, a PC and a hireling are refused; `shop buyer {item, seller: <copy>}` prices a flawed piece lower.
+
 # Time and travel
 
 ## pass-time

@@ -221,6 +221,17 @@ test("buyer: half the listed price, a step easier per halving, rolled in the ope
   assert.match(await S.act("campaign", { op: "buyer", item: "Hochland Long Rifle", size: "city" }, ctx()), /A buyer for Hochland Long Rifle \(Exotic\): none in a city/);
 });
 
+test("buyer with seller: the Flaws on the seller's own piece set the price (a looted one, #102)", async () => {
+  const { S, miri } = await world();
+  miri.items.get("w1").system.flaws = { value: [{ name: "reload", value: 2 }, { name: "shoddy" }] };
+  globalThis.MalusShop.S.forced = [40];
+  const r = await S.act("campaign", { op: "buyer", item: "Crossbow", seller: "Miri", size: "city" }, ctx());
+  assert.match(r, /^1 Flaw \(Core p\. 292/);
+  assert.match(r, /Selling Crossbow \(listed 3 GC 10\/-\): the base is half, 1 GC 15\/-/);
+  assert.match(await S.act("campaign", { op: "buyer", item: "Rope", seller: "Miri", size: "city" }, ctx()), /has no "Rope" on the sheet/);
+  assert.match(await S.act("campaign", { op: "buyer", item: "Crossbow", seller: "Nobody", size: "city" }, ctx()), /seller: is a PC/);
+});
+
 test("sale: the Sell card to the seller; only their press sells: one off the sheet, the coin in, the DM told", async () => {
   const { S, miri } = await world({ me: "uC" });
   const r = await S.act("campaign", { op: "sale", from: "Miri", item: "crossbow", price: "12/-" }, ctx());

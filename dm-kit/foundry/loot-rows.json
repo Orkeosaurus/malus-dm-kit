@@ -1,0 +1,34 @@
+{
+  "note": "The condition of looted gear and a foe's purse (issue #102, brief project-files/briefs/loot-condition.md; Dustin's 'recc' 2026-12-04 and 2026-12-06). Read by the Malus Narrator module's loot.js (loot-engine.js does the rules) from the world's dm-helper folder; tools/deploy.ps1 copies it there. rows: how well each kind of owner keeps its gear: one d100 a weapon or armour piece; 01 to sound is sound, sound+1 to one is one Item Flaw, above one is two (one 100 means never two). label: the row's name in the DM's answer. rusty: the Flaw table 'rusty' (no Bulky) instead of 'most'. words: the DM's words for a flawed piece; god: other words for the Chaos row by the god named (god: on the call), which only colours the words. match: in order, the first row whose words are found whole in the sheet's species, the creature's name, the token's name or a trait's name (traits only for 'traits'); Status comes after (Gold or Silver is 'kept', Brass 'ordinary'), then 'ordinary'. flaws: the Flaw table, [system key, highest d100] in order (Core p. 292); two Flaws: roll twice, a repeat or a Flaw the piece has is rolled again. purse: the Status tier's coin per Status level (Core p. 51-52, Starting Wealth and Earning): dice of a coin, or a fixed number of it. The odds and the words are Dustin's table rule, not a book's; every Flaw is the book's.",
+  "rows": {
+    "kept":      { "label": "well kept",          "sound": 90, "one": 100, "words": "worn, old-fashioned" },
+    "vampire":   { "label": "vampires",           "sound": 90, "one": 100, "words": "antique but cared for" },
+    "ordinary":  { "label": "ordinary",           "sound": 70, "one": 95,  "words": "nicked, patched" },
+    "chaos":     { "label": "Chaos followers",    "sound": 45, "one": 85,  "rusty": true, "words": "foul, ill-kept",
+                   "god": { "nurgle": "rusted, rotten", "khorne": "blood-crusted, rust-pitted" } },
+    "greenskin": { "label": "greenskins",         "sound": 40, "one": 80,  "words": "crude, scavenged, chipped" },
+    "skaven":    { "label": "Skaven",             "sound": 40, "one": 80,  "rusty": true, "words": "rusty, filthy" },
+    "beast":     { "label": "beastmen and mutants", "sound": 40, "one": 80, "words": "stolen, ill-kept" },
+    "dead":      { "label": "the mindless dead",  "sound": 30, "one": 75,  "rusty": true, "words": "brittle, green with age" }
+  },
+  "match": [
+    { "row": "vampire",   "words": ["vampire", "vampyre", "strigoi", "necrarch", "lahmia", "lahmian", "von carstein"] },
+    { "row": "dead",      "words": ["skeleton", "zombie", "wight", "mummy", "revenant", "deathless", "grave guard"], "traits": ["undead"] },
+    { "row": "skaven",    "words": ["skaven", "clanrat", "stormvermin", "gutter runner", "skavenslave", "warlock engineer", "rat ogre", "plague monk"] },
+    { "row": "greenskin", "words": ["orc", "orcs", "goblin", "goblins", "hobgoblin", "snotling", "black orc", "savage orc", "night goblin", "forest goblin", "gnoblar", "greenskin"] },
+    { "row": "beast",     "words": ["beastman", "beastmen", "gor", "ungor", "bestigor", "minotaur", "centigor", "bray-shaman", "mutant"] },
+    { "row": "chaos",     "words": ["cultist", "chaos", "marauder", "norse", "norscan", "warrior of chaos", "dark disciple"] },
+    { "row": "kept",      "words": ["dwarf", "dwarfs", "knight", "soldier", "state trooper", "halberdier", "pikeman", "spearman", "handgunner", "crossbowman", "templar", "watchman"] }
+  ],
+  "status": { "gold": "kept", "silver": "kept", "brass": "ordinary" },
+  "fallback": "ordinary",
+  "flaws": {
+    "most":  [["unreliable", 40], ["shoddy", 70], ["ugly", 90], ["bulky", 100]],
+    "rusty": [["unreliable", 50], ["shoddy", 90], ["ugly", 100]]
+  },
+  "purse": {
+    "brass":  { "dice": "2d10", "coin": "bp" },
+    "silver": { "dice": "1d10", "coin": "ss" },
+    "gold":   { "fixed": 1, "coin": "gc" }
+  }
+}

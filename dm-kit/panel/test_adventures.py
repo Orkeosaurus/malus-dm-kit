@@ -64,6 +64,18 @@ class Load(Base):
         self.assertNotIn("made-up room", s)
         self.assertEqual(out[1]["scenes"][0], {"id": "gate", "part": 1, "place": "The Old Mill", "file": "scenes/01-gate.md"})
 
+    def test_served_names_a_module_adventures_module(self):
+        # the looted gear build (#102) tells a module adventure's own sheets by it: never rolled
+        pj = os.path.join(self.root, "bog", "pack.json")
+        with open(pj, encoding="utf-8") as f:
+            pack = json.load(f)
+        pack.update(kind="module", module="wfrp4e-test")
+        with open(pj, "w", encoding="utf-8") as f:
+            json.dump(pack, f)
+        out = {p["slug"]: p for p in A.served(A.load(self.root))}
+        self.assertEqual(out["bog"]["module"], "wfrp4e-test")
+        self.assertIsNone(out["mill"]["module"], "a book pack names no module")
+
     def test_a_broken_pack_is_skipped(self):
         os.makedirs(os.path.join(self.root, "broken"))
         with open(os.path.join(self.root, "broken", "pack.json"), "w") as f:

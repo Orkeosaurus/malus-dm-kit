@@ -236,6 +236,10 @@ Looking at a map with `/map` is never an action: your character hasn't done anyt
   sheet. When you sell, a card with a **Sell** button comes to you. Only you press them; the DM never
   takes coin off your sheet. Coin you earn (pay, a reward, Income) is put on your sheet for you: don't
   press the sheet's Income button as well. Haggling is a Haggle test against the trader's.
+- **Searching the fallen.** When your character searches a body, the DM says what is there, and the body
+  becomes a pile you open (double-click it, close enough to it). Take what your character takes:
+  nobody takes or shares for you. Looted gear is often worn: a weapon or armour piece may carry a book
+  Flaw (Shoddy, Unreliable, Ugly or Bulky, on its sheet), and each Flaw halves its price.
 - **Strangers** are shown and called by what the eye can tell ("Hooded man") until the party learns a
   name or has real dealings with them. Then their token changes to the name and picture the party
   knows, on every map.

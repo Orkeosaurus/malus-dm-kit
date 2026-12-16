@@ -119,7 +119,8 @@ def load(folder, log=None):
                 if not isinstance(clocks, list):
                     raise ValueError("clocks.json is not a list")
             packs[slug] = {"slug": slug, "title": str(meta.get("title") or slug), "edition": meta.get("edition"),
-                           "kind": meta.get("kind"), "parts": parts, "scenes": scenes, "clocks": clocks}
+                           "kind": meta.get("kind"), "module": str(meta.get("module") or "") or None,
+                           "parts": parts, "scenes": scenes, "clocks": clocks}
         except (OSError, ValueError, TypeError) as e:
             if log:
                 log(f"adventure pack {name} skipped: {e!r}")
@@ -128,7 +129,8 @@ def load(folder, log=None):
 
 def served(packs):
     """GET /adventures: the packs' machine data, with no path on this PC and no notes text."""
-    return [{"slug": p["slug"], "title": p["title"], "edition": p["edition"], "kind": p["kind"], "parts": p["parts"],
+    return [{"slug": p["slug"], "title": p["title"], "edition": p["edition"], "kind": p["kind"],
+             "module": p.get("module"), "parts": p["parts"],
              "scenes": [{k: s[k] for k in ("id", "part", "place", "file")} for s in p["scenes"]],
              "clocks": p["clocks"]} for p in packs.values()]
 

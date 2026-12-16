@@ -248,6 +248,12 @@
    ]
   },
   {
+   "file": "guide/records/pay.md",
+   "when": "you name a payment, a fee, a bounty or a reward that no book gives.",
+   "event": [],
+   "tool": []
+  },
+  {
    "file": "guide/records/action-log.md",
    "when": "looking back at exactly what happened (who rolled what, the order of events).",
    "event": [],
@@ -372,6 +378,14 @@
    "event": [],
    "tool": [
     "DM Helper/nemesis"
+   ]
+  },
+  {
+   "file": "guide/helper/loot.md",
+   "when": "a player says their PC searches a fallen foe, or you call `loot`.",
+   "event": [],
+   "tool": [
+    "DM Helper/loot"
    ]
   },
   {

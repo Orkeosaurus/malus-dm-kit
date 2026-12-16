@@ -69,6 +69,10 @@
 //                                                         nemesis traits for a named Orc or Goblin leader (Tribes and Tribulations, issue
 //                                                         #98): rolled hidden, kept on the journal; his Ambition is an offstage clock
 //                                                         (offstage add with nemesis: "<name>"), each step a level of Luck
+//   loot    {from, owner?, god?, carried?, damage?, tainted?, coin?, asis?, pile?, check?}   searching a fallen foe (issue
+//                                                         #102): each weapon and armour piece's condition rolled once on its owner's
+//                                                         row (book Flaws only), the purse by Status, the body an Item Piles pile;
+//                                                         malus-narrator's loot.js answers it (MalusLoot.action)
 //   table   {name, roll?, mod?, from?, all?} | {find}     draws any roll table by name and changes nothing (GM guide reread,
 //                                                         #87): dm-kit/digests/tables-index.md says when to roll which
 //   soundscape {op?: status | play | resume | stop | set | keep | clear | moods | mood, ...}
@@ -118,6 +122,8 @@ if (!globalThis.MalusSick) { try { (await import("/modules/malus-narrator/sick.j
 if (!globalThis.MalusWorld) { try { (await import("/modules/malus-narrator/world.js")).initWorld(); } catch (e) { /* module not installed */ } }
 // shopping and coin (issue #95, brief briefs/shopping.md): malus-narrator's shop.js, the same way
 if (!globalThis.MalusShop) { try { (await import("/modules/malus-narrator/shop.js")).initShop(); } catch (e) { /* module not installed */ } }
+// the condition of looted gear and a foe's purse (issue #102, brief briefs/loot-condition.md): malus-narrator's loot.js, the same way
+if (!globalThis.MalusLoot) { try { (await import("/modules/malus-narrator/loot.js")).initLoot(); } catch (e) { /* module not installed */ } }
 
 const rnd = n => Math.floor(Math.random() * n) + 1;          // 1..n
 const pick = list => {                                        // weighted [[item, weight], ...]
@@ -2583,6 +2589,18 @@ switch (act) {
     return await globalThis.MalusNemesis.action(a, nemesisCtx(j));
   }
 
+  case "loot": {
+    // Searching a fallen foe (issue #102): the condition of its weapons and armour, its purse, the body a pile. The rows, the
+    // rolls and the answer are loot.js's and loot-engine.js's; nothing goes to chat. A PC or a hireling is refused.
+    if (!globalThis.MalusLoot) return "loot needs the Malus Narrator module (loot.js did not load): reload the window (F5) after a deploy";
+    const hj = game.journal.getName(JOURNAL);
+    const ledger = hj?.getFlag("world", "dmHelperLedger") ?? [];
+    const hiredIds = new Set([...ledger.map(h => h.actorId), ...(hj?.pages ?? []).flatMap(p => (p.getFlag("world", "dmHelper")?.hirelings ?? []).map(h => h.actorId))].filter(Boolean));
+    const isHireling = x => !!x && (hiredIds.has(x.id) || lc(x.folder?.name) === "hirelings" || ledger.some(h => lc(h.name) === lc(x.name)));
+    const { action, space, ...rest } = a;
+    return await globalThis.MalusLoot.action(rest, { sandbox: SANDBOX, scene: playersScene(), bridgeJSON, isHireling });
+  }
+
   case "quirks": {
     // A rolled character for a recurring NPC (issue #96): the tables, the rules and the card route are quirks.js's.
     if (!globalThis.MalusQuirks) return "quirks needs the Malus Narrator module (quirks.js did not load)";
@@ -2636,5 +2654,5 @@ switch (act) {
       "offstage {op: add|list|advance|setback|pause|resume|found|edit|remove|clear, ...} | adventure {op: list|start|part|scene|finish, slug?} | wages {op: employ|list|request|paid|danger|late|raise|dismiss|left|clear, ...} | " +
       "accounts {op: add|list|due|close|reopen|edit|give|remove|clear, ...} | shop {op: find|stock|offer|bill|buyer|sale|haggle, ...} | people {op: list|forget|clear, name?} | who-has {skill} | due | sheet-check | mutations | fallen {op: list|undo, who?} | ambitions | pages {op: setup|write} | geo {op: add|list|remove|clear} | " +
       "soundscape {op: status|play|resume|stop|set|keep|clear|moods|mood, ...} | table {name, roll?, mod?, from?, all?} or {find} | " +
-      "nemesis {op: make|list|get|asset|brutal|known|luck|card|end|forget|clear, ...}";
+      "nemesis {op: make|list|get|asset|brutal|known|luck|card|end|forget|clear, ...} | loot {from, owner?, god?, carried?, damage?, tainted?, coin?, asis?, pile?, check?}";
 }
