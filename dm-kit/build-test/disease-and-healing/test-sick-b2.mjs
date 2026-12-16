@@ -105,7 +105,9 @@ await inPage(({ NPC }) => {
     const src = await fromPacks(o.type ?? "disease", o.from ?? (o.type === "injury" ? null : "Minor Infection"));
     if (!src) return { error: `no ${o.type ?? "disease"} in the compendia` };
     delete src._id;
-    const [it] = await act(id).createEmbeddedDocuments("Item", [src]);
+    const made = await Promise.race([act(id).createEmbeddedDocuments("Item", [src]), new Promise((r) => setTimeout(() => r(null), 20000))]);
+    if (!made?.[0]) return { error: `putting ${src.name} on the sheet did not come back in 20 s (it asks a question on this login)` };
+    const [it] = made;
     await new Promise((r) => setTimeout(r, 800));       // the system rolls its incubation at once
     const up = { name: o.name ?? it.name };
     if (o.inc !== undefined) up["system.incubation.value"] = String(o.inc);
@@ -273,7 +275,11 @@ await inPage(() => {
     const src = await S.find(type, re);
     if (!a || !src) return { error: `no ${type} named like /${re}/ in the compendia` };
     delete src._id;
-    const [it] = await a.createEmbeddedDocuments("Item", [src]);
+    // a question left open on the hidden login (an injury or a Critical Wound with no location asks where) ends the
+    // step, not the run; how each is to be made without one is the probe's finding
+    const made = await Promise.race([a.createEmbeddedDocuments("Item", [src]), new Promise((r) => setTimeout(() => r(null), 20000))]);
+    if (!made?.[0]) return { error: `putting ${src.name} on the sheet did not come back in 20 s (it asks a question on this login)` };
+    const [it] = made;
     await new Promise((r) => setTimeout(r, 1200));
     if (Object.keys(up).length) await a.items.get(it.id)?.update(up);
     return { id: it.id, name: src.name };

@@ -26,6 +26,19 @@ const sys = await inPage(async () => {
   const D = CONFIG.Item.dataModels?.disease?.prototype, I = CONFIG.Item.dataModels?.injury?.prototype, C = CONFIG.Item.dataModels?.critical?.prototype;
   const fns = (p) => (p ? Object.getOwnPropertyNames(p).filter((k) => typeof Object.getOwnPropertyDescriptor(p, k)?.value === "function" && k !== "constructor") : []);
   out.disease = fns(D); out.injury = fns(I); out.critical = fns(C);
+  // how an injury or a Critical Wound is made on a sheet: the code that may ask a question (the Build 1 PC step's
+  // probe hung putting a compendium injury on a copy, 2026-12-16)
+  out.src = {};
+  for (const [k, proto] of [["injury", I], ["critical", C]]) {
+    for (let q = proto; q && q !== Object.prototype; q = Object.getPrototypeOf(q)) {
+      for (const n of Object.getOwnPropertyNames(q)) {
+        const f = Object.getOwnPropertyDescriptor(q, n)?.value;
+        if (typeof f !== "function" || n === "constructor") continue;
+        const t = f.toString();
+        if (/^_?(pre|on)Create$/.test(n) || /location/i.test(t) && /Dialog|prompt|wait/i.test(t)) out.src[`${k}.${q.constructor?.name}.${n}`] = t.slice(0, 1200);
+      }
+    }
+  }
   out.pay = typeof CONFIG.ChatMessage?.dataModels?.pay?.createPayMessage === "function";
   out.version = game.system.version;
   return out;
@@ -36,6 +49,7 @@ info(`language keys about infection, disease, corruption: ${JSON.stringify(sys.i
 info(`disease model functions: ${sys.disease.join(", ")}`);
 info(`injury model functions: ${sys.injury.join(", ")}`);
 info(`critical model functions: ${sys.critical.join(", ")}`);
+for (const [k, t] of Object.entries(sys.src)) info(`how it is made | ${k} | ${t.replace(/\s+/g, " ")}`);
 check(sys.disease.includes("decrement"), "1. a disease item has the system's own decrement()", sys.disease);
 check(sys.injury.includes("decrement"), "1. an injury item has decrement() too (else code counts the number itself)", sys.injury);
 check(sys.pay, "1. the system's pay card (createPayMessage) is there for a sum that is no wage");
