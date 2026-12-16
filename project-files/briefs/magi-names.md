@@ -7,8 +7,12 @@ next free build slot. Build on Fable at medium effort (workflow rule 1), followi
 
 ## Build 1 as built (2026-12-16, thread "Build MAGI names Build 1", on Opus 5.5)
 
-Pushed to main; PC step owed (Check Malus once with the DM up, the usage report on the real usage.jsonl). Readings
-the build made, the brief's words otherwise:
+**PC step PASSED 2026-12-16 at a05d9c3** (build 8de5062, test script a05d9c3:
+`node dm-kit/build-test/magi-names/test-magi.mjs`, all checks passed; panel tests 1490 OK on the PC). The page read
+"MELCHIOR 1 off: Balthasar standing in · BALTHASAR 2 ready · CASPER 3 ready." with KoboldCpp gone; check-last.json
+kept no MAGI row and no names; the usage report on the real usage.jsonl printed the MAGI, By mind, Melchior and
+practice lines, adding up to the night's total within a cent. Seen, not this build's: Check Malus's own table-hand
+ping is counted as one campaign Haiku call in the usage report. Readings the build made, the brief's words otherwise:
 - The names and the MAGI row are on the Check Malus page only. `check-last.json` keeps the rows as they were (no
   MAGI row, no mind's name): the DM reads it at a session's start and tells the table a red row (decision 3).
 - "MELCHIOR 1 off: Balthasar standing in" only when the stand-in can happen (table_hand.standin_due's switches on,

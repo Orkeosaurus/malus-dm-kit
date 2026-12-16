@@ -5,9 +5,11 @@ description: MAGI names #112 Build 1 as built (Check Malus MAGI row, usage repor
 
 Thread "Build MAGI names Build 1" (2026-12-16, ran on Opus 5.5, not Fable: told him). Design: [[magi-design]].
 
-**Pushed to main 8de5062 (12-16 ~06:50 UTC); PC step OWED, waits for Dustin's yes** (PC tests one at a time; nemesis
-#98 B1 also waits for his yes). Cloud checks green: panel 1478, node 1689, timeline, adventure. A cloud run of
-`check_malus.main(["--once","--no-voice"])` into /tmp drew the page and check-last.json as meant.
+**LIVE, PC step PASSED 12-16 ~08:55Z at a05d9c3** (build 8de5062, test script a05d9c3; after Dustin's "go ahead"
+08:13Z, once nemesis #98 B2 freed the PC). PC free from ~08:55Z 12-16. #112 stays OPEN: Build 2 waits on his word.
+Rerun: `node dm-kit/build-test/magi-names/test-magi.mjs` (allow-listed; needs the bridge up; runs Check Malus once
+with no voice and the usage report, changes nothing). Seen on the PC: "MELCHIOR 1 off: Balthasar standing in ·
+BALTHASAR 2 ready · CASPER 3 ready." (KoboldCpp gone); panel tests 1490 OK.
 
 **What it does:** `check_malus.py` `board(res)`: the page's first row "MAGI" (magi_row) plus "<mind>: <row name>"
 titles from one table `MAGI_ROWS` (local=Melchior 1; hand, gate, rules, rolls, fight=Balthasar 2; claude=Casper 3).
@@ -22,10 +24,8 @@ DM turn (Sonnet, as price_of). `cost()` unchanged (build-test scripts import it)
 are on (read from hand-config/local-config, never written), the bridge is up and the hand row isn't in trouble; a
 sign-in warning leaves Casper ready; with the bridge down Balthasar and Casper are off.
 
-**PC step to run:** sync-to-repo pull/deploy as docs/agents/pc-step.md; Check Malus once with the DM up (`python
-dm-kit\panel\check_malus.py --once --no-voice`), read logs\check-report.html: MAGI row first, MELCHIOR 1 off
-(Balthasar standing in) while KoboldCpp is gone, BALTHASAR 2 and CASPER 3 ready; check-last.json has no "magi" and
-no mind names; `python dm-kit\panel\usage_report.py` on the real usage.jsonl prints the MAGI and By mind lines.
-No Foundry or world change, no DM turn, no bridge restart needed (Check Malus and the report are not the bridge).
+**Seen in the PC step, not this build's (told him, not filed):** Check Malus's own table-hand ping shows in the usage
+report as one campaign Haiku call; the Action log row says "Not written for 22 minutes ago"; the Do lines row's
+detail is cut mid-quote; newest world backup was 56 h old.
 
 Build 2 (bridge writes magi.json) waits on his word; not started.
