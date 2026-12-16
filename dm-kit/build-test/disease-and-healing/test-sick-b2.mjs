@@ -15,6 +15,7 @@
 // #90 Build 2's rule windows and its own PC step), and a Critical Wound's penalty put in a roll by code (check 7's
 // second half: not built until the probe has filled injuries.json). The sandbox clock moves about forty days.
 // Prints PASS / FAIL / INFO lines and exits 1 if any check failed.
+import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import { spawn } from "node:child_process";
