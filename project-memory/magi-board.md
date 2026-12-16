@@ -31,3 +31,7 @@ Claude signed out, a Check Malus fail < 6 h old, repo sync red. Alarm switch in 
 **Alarm sound** (his "the exact beep from the show", then "i dont have it", 12-16): no show audio in the page; built-in
 alert = 3 bursts of 3 pips in Web Audio, show-style, told him it isn't the real sound. Settings: Test, "Use a sound
 file" (his own clip, kept in the app's IndexedDB, never uploaded, plays up to 12 s), back to built-in.
+**Sample copy for others** (his "Make a sample magi I can send to sable", 12-16): artifact "MAGI system (sample)"
+https://claude.ai/artifact/8yDcTg1nABLX4rnAxbkKXH (slug 408964ce-9559-40f8-8910-0c6dcabeb95c), from
+`project-files/magi/make-demo.py` -> `magi-demo.html` (rerun after a board change, republish). Reads and sends nothing;
+jobs loop; "Emergency drill" button. He shares it himself.

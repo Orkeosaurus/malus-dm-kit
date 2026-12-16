@@ -146,6 +146,10 @@ black, signal orange, teal for ready, red for off, Balthasar at the apex above C
   of three sharp pips made in Web Audio, in the style of the show, not its real sound. Settings has Test, "Use a
   sound file" (a clip of his own, kept in the app's IndexedDB on that computer, never uploaded, played up to 12 s)
   and "Back to the built-in alert". gabriellsdev/MAGI-System (the repo he linked) has no audio files either.
+- Sample copy (his "Make a sample magi I can send to sable without it actually needing to connect to his pc", 12-16):
+  artifact "MAGI system (sample)", made by `project-files/magi/make-demo.py` from the real board into
+  `magi-demo.html` (rerun it after a change to the board). No permissions, no PC code, no shared status; made-up jobs
+  loop and an "Emergency drill" button shows the red screen and alarm. The real board is untouched.
 
 ## Build 2 (proposed 2026-12-16, waiting on Dustin's word): the bridge's MAGI feed
 

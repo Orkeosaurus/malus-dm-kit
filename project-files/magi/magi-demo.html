@@ -1,0 +1,507 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>MAGI system (sample)</title>
+<meta name="claude:search" content="A sample of a status board for three AI helpers named after the MAGI supercomputers from a classic anime: Balthasar 2 above, Casper 3 and Melchior 1 below, drawn as the familiar blue blocks with orange kanji headers, a CODE:473 readout and access code and question lines. CODE counts tonight's jobs and EXTENTION shows the storyteller's conversation size. Each block pulses while that helper works and flashes approval, opposite, reservation or discussion as jobs finish, dark when off, with a readout and a feed of recent jobs below. A striped red emergency banner and alarm appear when something breaks, and it can loop music the viewer picks from their own files. Also called a MAGI monitor or AI status overlay.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Arimo:wght@400;700&family=Share+Tech+Mono&family=Tinos:wght@700&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+JP:wght@900&text=%E6%8F%90%E8%A8%B4%E6%B1%BA%E8%AD%B0%E6%83%85%E5%A0%B1%E7%B7%8A%E6%80%A5%E6%89%BF%E8%AA%8D%E5%90%A6%E5%AE%9A%E4%BF%9D%E7%95%99%E5%AF%A9%E8%AD%B0%E4%B8%AD&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:dark;--bg:#000;--or:#f28a1e;--ink:#ece3d3;--dim:#9a8670;--red:#ff2a1a;--blue:#48b6de;--grn:#3fd47a;--mono:"Share Tech Mono",ui-monospace,Consolas,monospace;--sans:Arimo,Arial,Helvetica,sans-serif}
+:root[data-theme=light],:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.45 var(--sans);overflow-x:clip}
+#top{display:flex;justify-content:flex-end;gap:10px;padding:8px max(12px,2vw) 0;app-region:drag;-webkit-app-region:drag;min-height:12px}
+#top button,footer button,#music a{app-region:no-drag;-webkit-app-region:no-drag}
+#screen{max-width:1000px;margin:0 auto;padding:6px max(8px,2vw)}
+#magi{display:block;width:100%;height:auto}
+.frame{fill:none;stroke:var(--or);stroke-width:1.5}
+.gl{stroke:#1d8a45;stroke-width:2}
+.kj{font:900 46px "Noto Sans JP","Yu Gothic","Meiryo",sans-serif;fill:var(--or);text-anchor:middle;letter-spacing:16px}
+.cd{font:25px var(--mono);fill:var(--or)}
+.sm{font:12px var(--mono);fill:var(--or)}
+.ib{fill:none;stroke:var(--blue);stroke-width:2}
+.ik{font:900 28px "Noto Sans JP","Yu Gothic","Meiryo",sans-serif;fill:var(--blue);text-anchor:middle}
+.cn{stroke:var(--or);stroke-width:5;fill:none}
+.mg{font:700 34px Tinos,"Times New Roman",serif;fill:var(--or);text-anchor:middle;letter-spacing:2px}
+.bk{stroke:var(--or);stroke-width:1.5}
+.fl{fill:#fff;opacity:0;pointer-events:none}
+g[data-s=working] .fl{animation:pulse 1.1s ease-in-out infinite}
+g[data-s=discussion] .fl{animation:pulse .6s ease-in-out infinite}
+@keyframes pulse{50%{opacity:.24}}
+.nm{font:700 27px var(--sans);fill:#000;text-anchor:middle}
+.st{font:700 18px var(--sans);fill:#000;text-anchor:middle;letter-spacing:2px}
+.dt{font:400 15px var(--sans);fill:#04141a;text-anchor:middle}
+g[data-s=stale] text,g[data-s=unknown] text{fill:#a9d3e2}
+.dl{font:900 24px "Noto Sans JP","Yu Gothic",sans-serif;fill:var(--blue);text-anchor:middle;letter-spacing:4px;animation:blink 1.2s steps(2,start) infinite}
+.st{font-family:Arimo,"Noto Sans JP",Arial,sans-serif}
+g[data-s=off] text{fill:#ff6a5a}
+.lb,.fd{font:11px var(--mono);fill:var(--or)}
+.fb{fill:none;stroke:var(--or);stroke-width:1}
+#magi.alarm .frame,#magi.alarm .fb,#magi.alarm .bk,#magi.alarm .cn,#magi.alarm .ib{stroke:var(--red)}
+#magi.alarm .kj,#magi.alarm .mg,#magi.alarm .cd,#magi.alarm .sm,#magi.alarm .lb,#magi.alarm .fd{fill:var(--red)}
+#magi.alarm .ik{fill:var(--red);animation:blink 1s steps(2,start) infinite}
+@keyframes blink{to{visibility:hidden}}
+@media(max-width:560px){.dt{display:none}}
+main{max-width:1000px;margin:0 auto;padding:4px max(16px,2vw) 8px}
+#emerg{margin:6px 0 12px;padding:6px;background:repeating-linear-gradient(-45deg,var(--red) 0 14px,#000 14px 28px)}
+#emerg[hidden]{display:none}
+#emerg div{background:#0a0000;padding:10px 14px}
+#emerg b{display:block;font:700 clamp(30px,7vw,48px)/1 var(--sans);letter-spacing:.1em;color:var(--red);animation:blink 1s steps(2,start) infinite}
+#emerg ul{margin:8px 0 0;padding-left:18px;font-size:17px}
+#read{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;border-top:1px solid var(--or);padding-top:10px}
+.rd{border:1px solid #4a3416;padding:10px 12px;display:flex;flex-direction:column;gap:2px}
+.rd b{font:700 19px var(--sans);color:var(--blue)}
+.rd[data-s=working] b,.rd[data-s=working] .st{color:var(--grn)}
+.rd[data-s=off] b,.rd[data-s=off] .st,.rd[data-s=opposite] .st{color:var(--red)}
+.rd[data-s=approval] .st{color:var(--grn)}.rd[data-s=reservation] .st{color:#f2b81e}.rd[data-s=discussion] .st{color:var(--blue)}
+.rd[data-s=stale] b,.rd[data-s=unknown] b{color:#5f8fa0}
+.rd .who,.rd .last{color:var(--dim);font-size:14px}
+.rd .st{font:16px var(--mono);color:var(--blue)}
+.rd .chip{align-self:flex-start;margin-top:4px;padding:1px 8px;border:1px dashed var(--or);color:var(--or);font-size:14px}
+.rd .chip[hidden]{display:none}
+#feedwrap{margin-top:14px;border-top:1px solid var(--or);padding-top:8px}
+#feedwrap h2{margin:0 0 4px;font:16px var(--mono);color:var(--or)}
+#feed{list-style:none;margin:0;padding:0}
+#feed li{display:grid;grid-template-columns:7em 7.6em minmax(0,1fr) auto auto;gap:8px;padding:5px 0;border-bottom:1px solid #22180c;font-size:15px;align-items:baseline}
+#feed time{font:13px var(--mono);color:var(--dim);white-space:nowrap}
+#feed b{font-weight:700}
+#feed li[data-m=melchior] b{color:#ffd08a}#feed li[data-m=balthasar] b{color:var(--blue)}#feed li[data-m=casper] b{color:var(--or)}
+#feed i{font-style:normal;font:13px var(--mono);padding:0 5px;border:1px solid currentColor}
+#feed i.approval{color:var(--grn)}#feed i.opposite{color:var(--red)}#feed i.reservation{color:#f2b81e}#feed i.discussion{color:var(--blue)}
+#feed em{font-style:normal;color:var(--dim);font-size:13px}
+#feed .none{display:block;color:var(--dim)}
+.note{color:var(--dim);font-size:14px;margin:8px 0 0}
+button{font:15px var(--mono);color:var(--or);background:#000;border:1px solid var(--or);min-height:44px;padding:0 14px;cursor:pointer}
+button:hover{background:#1c1206}
+button:focus-visible,input:focus-visible,a:focus-visible{outline:2px solid var(--blue);outline-offset:2px}
+button[hidden]{display:none}
+footer{max-width:1000px;margin:0 auto;padding:10px max(16px,2vw) 18px;display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+#src{flex:1 1 220px;font:14px/1.5 var(--mono);color:var(--ink)}
+#src::before{content:"";display:inline-block;width:9px;height:9px;margin-right:8px;background:var(--dim);vertical-align:1px}
+#src[data-k=live]::before,#src[data-k=mirror]::before{background:var(--grn)}
+#src[data-k=down]::before{background:var(--red)}
+#src[data-k=sample]::before{background:var(--or)}
+#music{display:flex;flex-wrap:wrap;gap:10px;align-items:center;flex:1 1 100%}
+#music [hidden]{display:none}
+#vol{accent-color:var(--or);width:120px;min-height:44px}
+#now{color:var(--dim);font-size:14px;flex:1 1 140px}
+#vid{color:var(--or);font:15px var(--mono);min-height:44px;display:inline-flex;align-items:center}
+#set{margin:0 auto 18px;border:1px solid var(--or);padding:12px 14px;max-width:960px;width:calc(100% - 32px)}
+#set[hidden]{display:none}
+#set label{display:block;color:var(--dim);font-size:14px;margin-top:8px}
+#set input{width:100%;font:16px var(--mono);background:#000;color:var(--ink);border:1px solid #5a4632;padding:10px;min-height:44px}
+#set .chk{display:flex;gap:10px;align-items:center;color:var(--ink);min-height:44px}
+#set .chk input{width:22px;min-height:22px}
+#set .row{display:flex;gap:10px;margin-top:12px;flex-wrap:wrap;align-items:center}
+#sndname{color:var(--ink);font:15px var(--mono);flex:1 1 100%}
+@media(max-width:640px){#read{grid-template-columns:minmax(0,1fr)}#feed li{grid-template-columns:6.6em minmax(0,1fr)}#feed li span{grid-column:1/3}#feed li em{display:none}}
+@media(prefers-reduced-motion:reduce){g[data-s=working] .fl{animation:none;opacity:.12}#emerg b,#magi.alarm .ik,.dl{animation:none}}
+</style>
+</head>
+<body>
+<div id="top"><button id="gear" type="button" aria-expanded="false" aria-controls="set">Settings</button></div>
+<div id="screen">
+ <svg id="magi" viewBox="0 0 800 460" role="img" aria-label="The MAGI: Balthasar 2 at the top, Casper 3 and Melchior 1 below">
+  <defs><pattern id="hz" width="10" height="10" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect width="5" height="10" fill="#21160a"/></pattern></defs>
+  <rect width="800" height="460" fill="#000"/><rect width="800" height="460" fill="url(#hz)"/>
+  <rect class="frame" x="8" y="8" width="784" height="444"/>
+  <path class="gl" d="M22 34H276M22 39H276M22 100H276M22 105H276M526 34H778M526 39H778M526 100H778M526 105H778"/>
+  <text x="149" y="88" class="kj">提訴</text><text x="652" y="88" class="kj">決議</text>
+  <text x="34" y="134" class="cd" id="code">CODE:000</text>
+  <text x="62" y="150" class="sm" id="file">FILE:MAGI_SYS</text><text x="62" y="162" class="sm" id="ext">EXTENTION:000</text>
+  <text x="62" y="174" class="sm" id="exmode">EX_MODE:OFF</text><text x="62" y="186" class="sm" id="prio">PRIORITY:AAA</text>
+  <text x="62" y="198" class="sm" id="online">ONLINE:0/3</text>
+  <rect class="ib" x="682" y="142" width="86" height="48"/><text x="725" y="177" class="ik" id="infotx">情報</text>
+  <path class="cn" d="M298 226L312 266M502 226L488 266M338 322H463"/>
+  <text x="400" y="292" class="mg">MAGI</text><text x="400" y="360" class="dl" id="delib"></text>
+  <g id="g-balthasar" data-s="unknown"><polygon id="p-balthasar" class="bk" points="279,33 523,33 523,212 464,253 338,253 279,212" fill="#1d4a5c"/><polygon class="fl" points="279,33 523,33 523,212 464,253 338,253 279,212"/>
+   <text x="401" y="128" class="nm">BALTHASAR • 2</text><text x="401" y="162" class="st" id="t-balthasar-st">NO SIGNAL</text><text x="401" y="188" class="dt" id="t-balthasar-do">Starting the sample</text></g>
+  <g id="g-casper" data-s="unknown"><polygon id="p-casper" class="bk" points="34,211 232,211 338,287 338,388 34,388" fill="#1d4a5c"/><polygon class="fl" points="34,211 232,211 338,287 338,388 34,388"/>
+   <text x="186" y="298" class="nm">CASPER • 3</text><text x="186" y="332" class="st" id="t-casper-st">NO SIGNAL</text><text x="186" y="358" class="dt" id="t-casper-do">Starting the sample</text></g>
+  <g id="g-melchior" data-s="unknown"><polygon id="p-melchior" class="bk" points="463,287 568,211 768,211 768,388 463,388" fill="#1d4a5c"/><polygon class="fl" points="463,287 568,211 768,211 768,388 463,388"/>
+   <text x="615" y="298" class="nm">MELCHIOR • 1</text><text x="615" y="332" class="st" id="t-melchior-st">NO SIGNAL</text><text x="615" y="358" class="dt" id="t-melchior-do">Starting the sample</text></g>
+  <text x="18" y="422" class="lb">access code:</text><rect class="fb" x="96" y="411" width="686" height="14"/>
+  <text x="100" y="422" class="fd">••••••••••••••••••••••••••••••••••••••••••••••••••••••••••••••••</text>
+  <text x="18" y="440" class="lb">question:</text><rect class="fb" x="96" y="429" width="686" height="14"/>
+  <text x="100" y="440" class="fd" id="qst">awaiting query |</text>
+ </svg>
+</div>
+<main>
+ <section id="emerg" role="alert" hidden><div><b>EMERGENCY</b><ul id="emlist"></ul></div></section>
+ <section id="read" aria-label="What each of the MAGI is doing">
+  <div class="rd" id="r-balthasar" data-s="unknown"><b>BALTHASAR • 2</b><span class="who">The mother · Haiku 5.5 · players, pace, fairness</span><span class="st">NO SIGNAL</span><span class="do"></span><span class="last"></span><span class="chip" hidden></span></div>
+  <div class="rd" id="r-casper" data-s="unknown"><b>CASPER • 3</b><span class="who">The woman · Sonnet 5.5 · drama, voices, twists</span><span class="st">NO SIGNAL</span><span class="do"></span><span class="last"></span><span class="chip" hidden></span></div>
+  <div class="rd" id="r-melchior" data-s="unknown"><b>MELCHIOR • 1</b><span class="who">The scientist · local model · rules, dice, notes</span><span class="st">NO SIGNAL</span><span class="do"></span><span class="last"></span><span class="chip" hidden></span></div>
+ </section>
+ <section id="feedwrap" aria-label="Recent jobs">
+  <h2>LOG</h2>
+  <ul id="feed"><li class="none">No jobs yet.</li></ul>
+  <p class="note">A sample: the jobs are made up and play on a loop. This page reads nothing from any computer and sends nothing anywhere.</p>
+ </section>
+</main>
+<footer>
+ <div id="src" data-k="sample">Sample: made-up jobs, not a real table</div>
+ <button id="demo" type="button">Emergency drill</button>
+ <div id="music">
+  <button id="mus" type="button">Music</button>
+  <button id="pick" type="button" hidden>Pick tracks</button>
+  <input id="vol" type="range" min="0" max="1" step="0.05" aria-label="Music volume" hidden>
+  <input id="musf" type="file" accept="audio/*,.mp3,.ogg,.wav,.flac,.m4a" multiple hidden>
+  <span id="now"></span>
+  <a id="vid" href="https://youtu.be/3slBNCESP7k" target="_blank" rel="noopener">HACK:MAGI video</a>
+ </div>
+</footer>
+<form id="set" hidden>
+ <div hidden>
+ <label for="cfg-bridge">Bridge address on the PC</label>
+ <input id="cfg-bridge" autocomplete="off" spellcheck="false">
+ <label for="cfg-logs">The DM's panel logs folder on the PC</label>
+ <input id="cfg-logs" autocomplete="off" spellcheck="false">
+ <label for="cfg-foundry">Foundry's address on the PC</label>
+ <input id="cfg-foundry" autocomplete="off" spellcheck="false">
+ </div>
+ <label class="chk" for="cfg-alarm"><input id="cfg-alarm" type="checkbox"> Sound an alarm on a new emergency</label>
+ <div class="row" id="snd"><span id="sndname">Alarm sound: the built-in MAGI alert</span>
+  <button type="button" id="sndtest">Test</button><button type="button" id="sndpick">Use a sound file</button><button type="button" id="sndclear" hidden>Back to the built-in alert</button></div>
+ <input id="sndf" type="file" accept="audio/*,.mp3,.ogg,.wav,.flac,.m4a" hidden>
+ <p class="note">The built-in alert is made in the style of the show, not its real sound. If you ever have a clip of your own, pick it here: it stays in this app on this computer and is never uploaded.</p>
+ <div class="row"><button type="submit">Save</button><button type="button" id="cfg-reset" hidden>Defaults</button></div>
+</form>
+<script>
+{
+const $ = (s) => document.querySelector(s);
+const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+const KEYS = ["melchior", "balthasar", "casper"];
+const NAMES = { melchior: "MELCHIOR", balthasar: "BALTHASAR", casper: "CASPER" };
+const WORD = { working: "WORKING", ready: "READY", idle: "IDLE", off: "OFF", stale: "LAST SEEN", unknown: "NO SIGNAL",
+  approval: "承認 APPROVAL", opposite: "否定 OPPOSITE", reservation: "保留 RESERVATION", discussion: "審議 DISCUSSION" };
+const VERD = ["approval", "opposite", "reservation", "discussion"];
+let codes = { code: 0, file: "MAGI_SYS", ext: null };
+const JOBS = { player: "answered the table", raw: "answered the table", chat: "answered the table", roll: "read a roll",
+  alert: "a watch tripped", quiet: "quiet-table check", handover: "wrote the handover note", startup: "started up",
+  fix: "fixed a reply", refresh: "fresh conversation", squeeze: "squeezed its notes", whisper: "answered a private line",
+  test: "a test turn", gate: "sorted a typed line", help: "Table help", fight: "closed a fight",
+  "roll:tell": "told a roll", "roll:nudge": "wrote a quiet nudge", "roll:watch": "told a tripped watch", "roll:back": "handed a roll back" };
+const HAND = { quiet: "quiet-table check", score: "picked the music", music: "picked the music", meet: "spotted a new face",
+  reply: "Table help", help: "Table help", tastes: "read a player's tastes", scribe: "wrote notes for Melchior",
+  notes: "wrote notes for Melchior", story: "wrote the story so far" };
+const DEF = { bridge: "", logs: "", foundry: "", alarm: true };
+const store = { get(k, d) { try { const v = localStorage.getItem("magi." + k); return v === null ? d : JSON.parse(v); } catch { return d; } },
+  set(k, v) { try { localStorage.setItem("magi." + k, JSON.stringify(v)); } catch {} } };
+let CFG = { ...DEF, ...store.get("cfg", {}) };
+const use = (n) => (window.claude && window.claude.use ? window.claude.use(n).catch(() => null) : Promise.resolve(null));
+
+const S = { src: "none", srcText: "No data yet", minds: {}, recent: [], emerg: [], codes: { code: 0, file: "MAGI_SYS", ext: null } };
+let busySince = 0, downFor = 0, lastSign = 0, signedOut = false, lastSlow = 0, slow = {}, known = new Set(), actx = null;
+let D = null, live = false, docRef = null, lastWrite = 0, lastSent = "", demoOn = false, usageM = 0, tail = [];
+
+function jobOf(kind) {
+  const k = String(kind || "");
+  if (JOBS[k]) return JOBS[k];
+  const [a, b] = k.split(":");
+  if (a === "hand") return HAND[b] || "table hand job";
+  if (a === "fight") return "fight desk turn";
+  return k.replace(/[:_-]+/g, " ") || "a job";
+}
+function mindOf(model) {
+  const m = String(model || "").toLowerCase();
+  if (!m) return null;
+  if (m.includes("haiku")) return "balthasar";
+  if (/sonnet|opus|fable/.test(m)) return "casper";
+  return "melchior";
+}
+const modeWord = (m) => (m === "tutorial" ? "sandbox" : m === "campaign" ? "campaign" : "");
+function clock(t) { const d = new Date(t * 1000); return isNaN(d) ? "" : d.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit", second: "2-digit" }); }
+function ago(t) {
+  const s = Math.max(0, Math.round(Date.now() / 1000 - t));
+  if (s < 60) return s + " s ago";
+  if (s < 3600) return Math.round(s / 60) + " min ago";
+  return clock(t);
+}
+
+function nightStart() {
+  const d = new Date();
+  if (d.getHours() < 6) d.setDate(d.getDate() - 1);
+  d.setHours(6, 0, 0, 0);
+  return d.getTime() / 1000;
+}
+// What each finished job counts as on the board (Claude's reading, told to Dustin): a job done is approval; a failure
+// or refusal is opposite; something held for later is reservation; a job passed from one MAGI to another is discussion.
+function verdictOf(r, kind) {
+  if (r.failed || kind === "refused" || r.how === "failed") return ["opposite", ""];
+  if (kind === "gate") {
+    const v = String(r.answer || "").trim().split(/\s+/)[0].toUpperCase();
+    if (v === "DM") return ["discussion", "casper"];
+    if (v === "TALK") return ["reservation", ""];
+    return ["approval", ""];
+  }
+  if (kind === "roll:back" || r.how === "handback" || kind === "fight:report") return ["discussion", "casper"];
+  return ["approval", ""];
+}
+function parseUsage(text) {
+  const out = [];
+  let ext = null, file = "";
+  for (const line of String(text).split(/\r?\n/)) {
+    let r; try { r = JSON.parse(line); } catch { continue; }
+    if (!r || typeof r !== "object") continue;
+    const kind = String(r.kind || "");
+    if (kind.startsWith("practice") || kind === "blow") continue;     // practice players and code are outside the MAGI
+    let mind = mindOf(r.model);
+    if (!mind && kind === "fight") mind = "balthasar";                // the fight desk's closing line carries no model
+    if (!mind || typeof r.t !== "number") continue;
+    const [v, w] = verdictOf(r, kind);
+    out.push({ t: r.t, mind, job: jobOf(kind), mode: modeWord(r.mode), v, w });
+    if (mind === "casper" && +r.ctx > 0) ext = Math.round(+r.ctx / 1000);
+    if (r.mode === "tutorial") file = "MAGI_SBX"; else if (r.mode === "campaign") file = "MAGI_CMP";
+  }
+  const ns = nightStart();
+  codes = { code: out.filter((r) => r.t >= ns).length, file: file || "MAGI_SYS", ext };
+  return out.reverse().slice(0, 14);
+}
+
+const COL = { working: "#48b6de", ready: "#48b6de", idle: "#3a8eae", off: "#2a0907", stale: "#1d4a5c", unknown: "#1d4a5c",
+  approval: "#3fd47a", opposite: "#e8412e", reservation: "#f2b81e", discussion: "#7fd8f2" };
+const pad = (n) => String(Math.max(0, Math.min(999, Math.round(+n || 0)))).padStart(3, "0");
+const clip = (t, n) => { t = String(t || ""); return t.length > n ? t.slice(0, n - 1) + "\u2026" : t; };
+function render() {
+  let on = 0;
+  for (const k of KEYS) {
+    const m = S.minds[k] || { s: "unknown" };
+    const s = m.s in WORD ? m.s : "unknown";
+    if (s !== "off" && s !== "unknown" && s !== "stale") on++;
+    $("#g-" + k).dataset.s = s;
+    $("#p-" + k).setAttribute("fill", COL[s]);
+    $("#t-" + k + "-st").textContent = WORD[s];
+    $("#t-" + k + "-do").textContent = clip(m.doing, k === "balthasar" ? 30 : 36);
+    const r = $("#r-" + k);
+    r.dataset.s = s;
+    r.querySelector(".st").textContent = WORD[s];
+    r.querySelector(".do").textContent = m.doing || "";
+    r.querySelector(".last").textContent = m.last ? `Last: ${m.last.job} \u00b7 ${ago(m.last.t)}${m.last.mode ? " \u00b7 " + m.last.mode : ""}` : "Last: nothing yet";
+    const chip = r.querySelector(".chip");
+    chip.hidden = !m.chip; chip.textContent = m.chip || "";
+  }
+  const em = S.emerg || [];
+  $("#online").textContent = `ONLINE:${on}/3`;
+  const c = S.codes || {};
+  $("#code").textContent = `CODE:${c.code > 999 ? "999+" : pad(c.code)}`;
+  $("#file").textContent = `FILE:${String(c.file || "MAGI_SYS")}`;
+  $("#ext").textContent = `EXTENTION:${c.ext == null ? "---" : pad(c.ext)}`;
+  $("#delib").textContent = KEYS.some((k) => (S.minds[k] || {}).s === "discussion") ? "審議中" : "";
+  $("#exmode").textContent = `EX_MODE:${em.length ? "ON" : "OFF"}`;
+  $("#prio").textContent = `PRIORITY:${em.length ? "EMERGENCY" : "AAA"}`;
+  $("#infotx").textContent = em.length ? "\u7dca\u6025" : "\u60c5\u5831";
+  $("#magi").classList.toggle("alarm", em.length > 0);
+  const q = S.recent[0];
+  $("#qst").textContent = (q ? `${(NAMES[q.mind] || "").toLowerCase()} > ${q.job}` : "awaiting query") + " |";
+  $("#feed").innerHTML = S.recent.length
+    ? S.recent.map((r) => `<li data-m="${esc(r.mind)}"><time>${esc(clock(r.t))}</time><b>${esc(NAMES[r.mind] || "")}</b><span>${esc(r.job)}</span>${VERD.includes(r.v) ? `<i class="${r.v}">${esc(WORD[r.v].split(" ")[0])}</i>` : "<i hidden></i>"}<em>${esc(r.mode || "")}</em></li>`).join("")
+    : '<li class="none">No jobs yet.</li>';
+  const src = $("#src"); src.dataset.k = S.src; src.textContent = S.srcText;
+  $("#emerg").hidden = !em.length;
+  $("#emlist").innerHTML = em.map((e) => `<li>${esc(e.text)}</li>`).join("");
+}
+function ctx() {
+  try { actx = actx || new (window.AudioContext || window.webkitAudioContext)(); if (actx.state === "suspended") actx.resume().catch(() => {}); } catch (e) { actx = null; }
+  return actx;
+}
+// The alarm: the built-in MAGI alert (three bursts of three sharp pips, drawn in Web Audio), or a clip the
+// viewer picked from their own files, kept in this browser's IndexedDB and never uploaded.
+const CLIP_MAX = 12, CLIP_BYTES = 15e6;
+let sndClip = null, clipBuf = null;
+function pip(a, out, t, f, len) {
+  const g = a.createGain();
+  g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(1, t + 0.004);
+  g.gain.setValueAtTime(1, t + len - 0.012); g.gain.linearRampToValueAtTime(0, t + len);
+  g.connect(out);
+  for (const [type, mul, lvl] of [["square", 1, 0.35], ["sine", 1, 0.65], ["sine", 2, 0.18]]) {
+    const o = a.createOscillator(), m = a.createGain();
+    o.type = type; o.frequency.value = f * mul; m.gain.value = lvl;
+    o.connect(m); m.connect(g); o.start(t); o.stop(t + len + 0.01);
+  }
+}
+function alarm(force) {
+  if (!CFG.alarm && !force) return;
+  const a = ctx(); if (!a) return;
+  const t0 = a.currentTime + 0.05, out = a.createGain();
+  out.connect(a.destination);
+  if (clipBuf) {
+    const s = a.createBufferSource(); out.gain.value = 0.9;
+    s.buffer = clipBuf; s.connect(out); s.start(t0); s.stop(t0 + CLIP_MAX); return;
+  }
+  out.gain.value = 0.11;
+  for (let b = 0; b < 3; b++) for (let i = 0; i < 3; i++) pip(a, out, t0 + b * 0.62 + i * 0.13, 1210, 0.085);
+}
+const idb = () => new Promise((ok, no) => {
+  try { const r = indexedDB.open("magi", 1); r.onupgradeneeded = () => r.result.createObjectStore("kv"); r.onsuccess = () => ok(r.result); r.onerror = () => no(r.error); }
+  catch (e) { no(e); }
+});
+async function kv(op, key, val) {
+  const db = await idb();
+  return new Promise((ok, no) => {
+    const os = db.transaction("kv", op === "get" ? "readonly" : "readwrite").objectStore("kv");
+    const r = op === "get" ? os.get(key) : op === "del" ? os.delete(key) : os.put(val, key);
+    r.onsuccess = () => ok(r.result); r.onerror = () => no(r.error);
+  });
+}
+async function useClip(c, note) {
+  const a = ctx(); if (!a) throw new Error("no audio");
+  clipBuf = await a.decodeAudioData(c.data.slice(0));
+  sndClip = c;
+  $("#sndname").textContent = "Alarm sound: " + c.name.replace(/\.[^.]+$/, "") + (note || "");
+  $("#sndclear").hidden = false;
+}
+function raise(list) {
+  const fresh = list.filter((e) => !known.has(e.id));
+  known = new Set(list.map((e) => e.id));
+  S.emerg = list;
+  if (!fresh.length) return;
+  alarm();
+  if (D && D.notification) D.notification.show({ body: ("MAGI emergency: " + fresh[0].text).slice(0, 300) }).catch(() => {});
+}
+
+const okUrl = (u) => /^https?:\/\/[\w.-]+(:\d+)?$/.test(u);
+const okPath = (p) => /^[^"&|<>^%`]+$/.test(p);
+
+// The sample: made-up jobs on a loop. This page reads nothing and sends nothing.
+const LOOP = [
+  [2, { casper: ["ready", "Waiting for the table"], balthasar: ["ready", "Gatekeeper warm"], melchior: ["ready", "Running on the graphics card"] }],
+  [1.5, { balthasar: ["working", "sorting a typed line"] }],
+  [2, { balthasar: ["discussion", "passed a line to Casper"], casper: ["discussion", "taking it from Balthasar"] }, ["balthasar", "sorted a typed line", "discussion", "casper"]],
+  [3, { balthasar: ["ready", "Gatekeeper warm"], casper: ["working", "thinking \u00b7 campaign"] }],
+  [2.5, { casper: ["approval", "answered the table"] }, ["casper", "answered the table", "approval"]],
+  [1.5, { casper: ["ready", "Waiting for the table"], balthasar: ["working", "reading a roll"] }],
+  [2, { balthasar: ["approval", "told a roll"] }, ["balthasar", "told a roll", "approval"]],
+  [2, { balthasar: ["ready", "Gatekeeper warm"], melchior: ["working", "looking up a rule"] }],
+  [2, { melchior: ["approval", "found the rule"] }, ["melchior", "looked up a rule", "approval"]],
+  [1.5, { melchior: ["ready", "Running on the graphics card"], balthasar: ["working", "sorting table talk"] }],
+  [2.5, { balthasar: ["reservation", "held table talk for later"] }, ["balthasar", "held table talk", "reservation"]],
+  [3, { balthasar: ["working", "running a fight turn"], casper: ["working", "thinking \u00b7 campaign"] }],
+  [2, { balthasar: ["discussion", "handed the fight back"], casper: ["discussion", "taking the fight back"] }, ["balthasar", "handed a fight back", "discussion", "casper"]],
+  [2.5, { balthasar: ["ready", "Gatekeeper warm"], casper: ["approval", "told how the fight ended"] }, ["casper", "told how the fight ended", "approval"]],
+  [2.5, { casper: ["ready", "Waiting for the table"], melchior: ["working", "writing the night's notes"] }],
+  [2, { melchior: ["approval", "wrote the night's notes"] }, ["melchior", "wrote the night's notes", "approval"]],
+  [1.5, { melchior: ["ready", "Running on the graphics card"], balthasar: ["working", "telling a roll"] }],
+  [2.5, { balthasar: ["opposite", "a roll it could not tell"] }, ["balthasar", "failed to tell a roll", "opposite"]],
+  [2, { balthasar: ["ready", "Gatekeeper warm"], melchior: ["off", "Resting"] }],
+  [1.5, { balthasar: ["working", "picking the music"] }],
+  [2.5, { balthasar: ["approval", "picked the music"] }, ["balthasar", "picked the music", "approval"]]
+];
+// A few earlier jobs, so the log isn't empty when the page opens.
+const EARLIER = [[240, "melchior", "looked up a rule", "approval"], [185, "balthasar", "sorted a typed line", "discussion", "casper"],
+  [150, "casper", "answered the table", "approval"], [95, "balthasar", "told a roll", "approval"], [40, "casper", "answered the table", "approval"]];
+function seed() {
+  const now = Date.now() / 1000;
+  for (const [ago, mind, job, v, w] of EARLIER) {
+    const r = { t: now - ago, mind, job, mode: "campaign", v, w: w || "" };
+    S.recent.unshift(r); S.minds[mind] = { ...(S.minds[mind] || {}), last: r };
+  }
+}
+let li = 0, drillOn = false, drillN = 0;
+function stepLoop() {
+  const [wait, set, job] = LOOP[li];
+  li = (li + 1) % LOOP.length;
+  if (!drillOn) {
+    for (const [k, [s, doing]] of Object.entries(set)) S.minds[k] = { ...(S.minds[k] || {}), s, doing };
+    const mOff = S.minds.melchior?.s === "off";
+    for (const k of KEYS) S.minds[k] = { ...(S.minds[k] || {}), chip: k === "melchior" && mOff ? "Balthasar standing in" : k === "balthasar" && mOff ? "Standing in for Melchior" : "" };
+    if (job) {
+      const r = { t: Date.now() / 1000, mind: job[0], job: job[1], mode: "campaign", v: job[2] || "", w: job[3] || "" };
+      S.recent.unshift(r); S.recent.length = Math.min(S.recent.length, 14);
+      S.minds[job[0]] = { ...S.minds[job[0]], last: r };
+      const ext = S.codes.ext + (job[0] === "casper" ? 4 : 0);
+      S.codes = { ...S.codes, code: S.codes.code + 1, ext: ext > 160 ? 42 : ext };
+    }
+    render();
+  }
+  setTimeout(stepLoop, wait * 1000);
+}
+function runSample() {
+  if (drillOn) return;
+  drillOn = true; drillN++;
+  ctx();
+  const keep = JSON.parse(JSON.stringify(S.minds));
+  S.emerg = [{ id: "drill" + drillN, text: "Drill: Foundry is running but the DM's bridge isn't answering: the table has no DM." }];
+  for (const k of KEYS) S.minds[k] = { ...(S.minds[k] || {}), s: "off", doing: "The bridge isn't answering", chip: "" };
+  alarm(); render();
+  setTimeout(() => { S.emerg = []; S.minds = keep; drillOn = false; render(); }, 8000);
+}
+
+$("#demo").addEventListener("click", runSample);
+document.addEventListener("pointerdown", () => { if (CFG.alarm) ctx(); }, { once: true });
+$("#gear").addEventListener("click", () => {
+  const f = $("#set"); f.hidden = !f.hidden; $("#gear").setAttribute("aria-expanded", String(!f.hidden));
+  $("#cfg-bridge").value = CFG.bridge; $("#cfg-logs").value = CFG.logs; $("#cfg-foundry").value = CFG.foundry; $("#cfg-alarm").checked = CFG.alarm !== false;
+});
+$("#set").addEventListener("submit", (e) => {
+  e.preventDefault();
+  const b = $("#cfg-bridge").value.trim().replace(/\/+$/, ""), l = $("#cfg-logs").value.trim().replace(/\\+$/, "");
+  const fo = $("#cfg-foundry").value.trim().replace(/\/+$/, "");
+  CFG = { bridge: okUrl(b) ? b : DEF.bridge, logs: okPath(l) ? l : DEF.logs, foundry: okUrl(fo) ? fo : DEF.foundry, alarm: $("#cfg-alarm").checked };
+  if (CFG.alarm) ctx();
+  store.set("cfg", CFG); usageM = 0; $("#set").hidden = true; $("#gear").setAttribute("aria-expanded", "false");
+});
+$("#cfg-reset").addEventListener("click", () => { $("#cfg-bridge").value = DEF.bridge; $("#cfg-logs").value = DEF.logs; $("#cfg-foundry").value = DEF.foundry; $("#cfg-alarm").checked = true; });
+
+// Music from the viewer's own files: nothing is uploaded or kept, and it stops when the page closes.
+const audio = new Audio();
+audio.volume = store.get("vol", 0.4);
+let tracks = [], ti = 0, url = "";
+function playTrack() {
+  const f = tracks[ti];
+  if (!f) return;
+  if (url) URL.revokeObjectURL(url);
+  url = URL.createObjectURL(f);
+  audio.src = url;
+  audio.play().then(() => { $("#mus").textContent = "Stop music"; }).catch(() => { $("#mus").textContent = "Music"; });
+  $("#now").textContent = "Playing " + f.name.replace(/\.[^.]+$/, "");
+}
+audio.addEventListener("ended", () => { if (tracks.length) { ti = (ti + 1) % tracks.length; playTrack(); } });
+$("#mus").addEventListener("click", () => {
+  if (!audio.paused) { audio.pause(); $("#mus").textContent = "Music"; return; }
+  if (tracks.length) { audio.play().then(() => { $("#mus").textContent = "Stop music"; }).catch(() => {}); return; }
+  $("#musf").click();
+});
+$("#pick").addEventListener("click", () => $("#musf").click());
+$("#musf").addEventListener("change", (e) => {
+  const got = [...(e.target.files || [])].filter((f) => /^audio\//.test(f.type) || /\.(mp3|ogg|wav|flac|m4a)$/i.test(f.name));
+  e.target.value = "";
+  if (!got.length) return;
+  tracks = got; ti = 0;
+  $("#vol").hidden = false; $("#vol").value = audio.volume; $("#pick").hidden = false;
+  playTrack();
+});
+$("#vol").addEventListener("input", (e) => { audio.volume = +e.target.value; store.set("vol", audio.volume); });
+
+$("#sndtest").addEventListener("click", () => alarm(true));
+$("#sndpick").addEventListener("click", () => $("#sndf").click());
+$("#sndf").addEventListener("change", async (e) => {
+  const f = (e.target.files || [])[0]; e.target.value = "";
+  if (!f) return;
+  if (f.size > CLIP_BYTES) { $("#sndname").textContent = "That file is too big for an alarm: pick a clip under 15 MB"; return; }
+  const c = { name: f.name, data: await f.arrayBuffer() };
+  try { await useClip(c); } catch (err) { $("#sndname").textContent = "That file won't play here: pick an MP3, OGG, WAV or M4A"; return; }
+  try { await kv("put", "alarm", c); } catch (err) { $("#sndname").textContent += " (this visit only: the app couldn't save it)"; }
+  alarm(true);
+});
+$("#sndclear").addEventListener("click", () => {
+  sndClip = null; clipBuf = null; $("#sndclear").hidden = true;
+  $("#sndname").textContent = "Alarm sound: the built-in MAGI alert";
+  kv("del", "alarm").catch(() => {});
+});
+kv("get", "alarm").then((c) => { if (c && c.data) return useClip(c); }).catch(() => {});
+
+setInterval(() => { if (S.src !== "none") render(); }, 1000);
+render();
+demoOn = true;
+S.src = "sample"; S.srcText = "Sample: made-up jobs, not a real table"; S.codes = { code: 41, file: "MAGI_CMP", ext: 96 };
+seed();
+stepLoop();
+}
+</script>
+</body>
+</html>
