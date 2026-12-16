@@ -1,6 +1,6 @@
 # Brief: nemesis traits for Orc and Goblin leaders
 
-Status: READY TO BUILD. Not built. Dustin answered "recc" to all seven round 1 questions
+Status: BUILD 1 LIVE, PC step PASSED 2026-12-16 at 631e719 (49 checks, `dm-kit/build-test/nemesis/test-nemesis.mjs`); Build 2 (Fortune spent by line) not built. Departures in Build 1: the rolls are kept in the record on the GM-only DM Helper journal, not in the action log; a token is the leader by his name, his card or a linked sheet (a shared stat block is not him); code holds no book list (the DM gives Skarsnik's or Gorfang's as `traits:`). Was: READY TO BUILD. Dustin answered "recc" to all seven round 1 questions
 (2026-12-04, 4:49 AM ET), so every answer under "Decisions" is his decision: do not re-ask.
 Spec issue: #98. Queued at the end of the build queue (decision 7), after the rolled character
 for recurring NPCs (#96).
