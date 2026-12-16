@@ -9,7 +9,7 @@
 import { coinText, parseCoin, splitCoin, GC, SS, ITEM_QUALITIES, ITEM_FLAWS } from "./shop-engine.js";
 export { ITEM_QUALITIES, ITEM_FLAWS };
 
-export const BUILD = "loot 2026-12-16b";
+export const BUILD = "loot 2026-12-16c";
 // Core p. 292: the Item Qualities and Item Flaws (the system's keys). A piece that already has one of them was kept or
 // made so on purpose: it is listed as written, never rolled. A weapon's own Qualities and Flaws (Impale, Reload, ...)
 // are what the weapon is, not how it was kept: they do not stop the roll.
@@ -66,7 +66,9 @@ export function statusFrom(s) {
   const word = /(brass|silver|gold)/i.exec(String(s.value ?? s ?? ""))?.[1];
   const tier = tierKey ?? (word ? cap(lc(word)) : null);
   if (!tier) return null;
-  const standing = Number(s.standing ?? /(\d+)/.exec(String(s.value ?? ""))?.[1] ?? 0) || 0;
+  // a standing of its own when the sheet has one; 10.1.2 keeps a hand-set Status as value "Brass 2" with standing ""
+  const own = Number(s.standing);
+  const standing = (own > 0 ? own : Number(/(\d+)/.exec(String(s.value ?? s ?? ""))?.[1] ?? 0)) || 0;
   return { tier, standing };
 }
 const wordIn = (text, w) => new RegExp(`(^|[^a-z])${reEsc(fold(w))}($|[^a-z])`).test(fold(text));

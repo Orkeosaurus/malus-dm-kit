@@ -211,7 +211,10 @@ async function oneBody(tok, a, ctx, data) {
   const book = await bookOf(tok, ctx);
   const species = String(actor.system?.details?.species?.value ?? "");
   const status = E.statusFrom(actor.system?.details?.status);
-  const row = E.pickRow(data, { owner: a.owner, species, names: [base?.name, tok.name, actor.name].filter(Boolean), traits: traitNames(actor), status });
+  // a body searched before keeps the row it was rolled on (an owner: on that call), unless this call names one
+  const kept = body.row && data.rows?.[body.row] && !String(a.owner ?? "").trim()
+    ? { key: body.row, row: data.rows[body.row], why: body.why ?? "as searched before" } : null;
+  const row = kept ?? E.pickRow(data, { owner: a.owner, species, names: [base?.name, tok.name, actor.name].filter(Boolean), traits: traitNames(actor), status });
   if (row.error) return `${name}: refused, ${row.error}. Nothing changed.`;
   const words = E.wordsOf(row.row, a.god);
   const asis = a.asis === true;
@@ -324,7 +327,7 @@ async function oneBody(tok, a, ctx, data) {
   const line = E.bodyLine({ name, row: asWritten ? null : row.row, why: row.why, book: book || (asis ? "asis: as written" : ""),
     pieces, none: empty?.none ?? "", notRolled: empty?.note ? [empty.note] : [], tainted, purse: purseText, pile: pileText,
     again: again > 0 && !rolled && !adds.length });
-  await actor.update({ [`flags.world.${FLAG}`]: { at: body.at ?? Date.now(), row: asWritten ? null : row.key, book, purse: purseText, line } });
+  await actor.update({ [`flags.world.${FLAG}`]: { at: body.at ?? Date.now(), row: asWritten ? null : row.key, why: asWritten ? null : row.why, book, purse: purseText, line } });
   note(line);
   return line;
 }

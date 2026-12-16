@@ -96,6 +96,9 @@ const castBody = (o) => inPage(async (o) => {
   if (o.status) upd["system.details.status.value"] = o.status;
   await a.update(upd);
   if (o.flag) await a.setFlag("world", "adventure", o.flag);
+  // the Core Human carries 1 GC 1/1 of its own (run 3): a body starts with none, so a purse is what the test puts or rolls
+  const coins = a.items.filter((i) => i.type === "money").map((i) => ({ _id: i.id, "system.quantity.value": 0 }));
+  if (coins.length) await a.updateEmbeddedDocuments("Item", coins);
   if (o.coinBp) await MalusLoot.putCoin(a, { gc: 0, ss: 0, bp: o.coinBp });
   return { id: t.id, made, status: a.system?.details?.status ?? null, read: MalusLoot.engine.statusFrom(a.system?.details?.status) };
 }, o, 120000).catch((e) => ({ error: String(e?.message ?? e) }));
@@ -476,15 +479,19 @@ try {
         bp: a.items.filter((i) => i.type === "money").reduce((s, i) => s + Number(i.system?.coinValue?.value ?? 0) * Number(i.system?.quantity?.value ?? 0), 0) }; }, { id: C.id });
       try {
         await openPlayer(C.player);
-        const opened = await inPlayer(async ({ token }) => {
+        const opened = await inPlayer(async ({ token, copy }) => {
           const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
           const t = canvas.scene.tokens.find((x) => x.name === token);
           if (!t) return { error: `the player's map has no ${token}` };
-          try { await game.itempiles.API.renderItemPileInterface(t, { inspectingTarget: game.user.character ?? null }); } catch (e) { return { error: `open: ${e?.message ?? e}` }; }
+          // the interface's promise ends only when the window closes (run 3: a CDP timeout): open it, do not wait on it
+          let err = null;
+          Promise.resolve().then(() => game.itempiles.API.renderItemPileInterface(t, { inspectingTarget: game.actors.get(copy) ?? game.user.character ?? null }))
+            .catch((e) => { err = e; });
           await sleep(2500);
+          if (err) return { error: `open: ${err?.message ?? err}` };
           const el = [...document.querySelectorAll(".item-piles, [id*='item-pile'], .item-piles-app, .app")].find((x) => /item.?pile/i.test(`${x.id} ${x.className}`));
           return { open: !!el, title: el?.querySelector(".window-title, header h1, header h4")?.textContent?.trim() ?? null };
-        }, { token: FOE });
+        }, { token: FOE, copy: C.id });
         check(opened.open, "9. the pile opens in the player's window", opened);
         const took = await inPlayer(async ({ token, spear, copy }) => {
           const sleep = (ms) => new Promise((r) => setTimeout(r, ms));

@@ -93,6 +93,9 @@ test("Status as 10.1.2 may keep it", () => {
   assert.deepEqual(E.statusFrom({ tier: "b", standing: 2 }), { tier: "Brass", standing: 2 });
   assert.deepEqual(E.statusFrom({ value: "gold 1" }), { tier: "Gold", standing: 1 });
   assert.equal(E.statusFrom({ value: "" }), null);
+  // 10.1.2 keeps a hand-set Status in value with standing "" and tier 0 (PC step, run 3): the number is value's
+  assert.deepEqual(E.statusFrom({ value: "Brass 2", standing: "", tier: 0, modifier: 0 }), { tier: "Brass", standing: 2 });
+  assert.deepEqual(E.statusFrom({ value: "Silver 3", standing: 0, tier: 0 }), { tier: "Silver", standing: 3 });
   assert.equal(E.statusFrom(null), null);
 });
 

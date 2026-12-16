@@ -339,6 +339,15 @@ Choices the brief left open, and where it was read one way:
   name alone.
 - `adventures.py` serves an adventure pack's `module`, so a module adventure's own sheets are found by their
   compendium source.
+- **Status** is read from the sheet's `system.details.status`: its tier letter or the word in `value`, and its
+  `standing` when that is above 0, else the number in `value` (10.1.2 keeps a hand-set "Brass 2" with standing "").
+- **A second search** names the row the first one rolled on (kept on the body as `row` and `why`), unless the call
+  names `owner:`.
+- PC step findings (2026-12-16): run 2 found the helper's hireling check calling `flatMap` on the journal's pages (a
+  Foundry Collection, not an Array; now spread first, with `tools/test/dm-helper-loot.test.mjs` on a Collection-shaped
+  mock); run 3 found the Status read above, Core Human sheets carrying 1 GC 1/1 of their own (the test's bodies now
+  start with none), and Item Piles' `renderItemPileInterface` promise ending only when its window closes (the test
+  opens it without waiting).
 - Not proved in the cloud, for the PC step's probe: the 10.1.2 paths `system.damageToItem.value`,
   `system.AP` / `system.APdamage`, a Core bestiary creature's items and Status, `turnTokensIntoItemPiles` on the
   Claude login, and a player's take from the pile.

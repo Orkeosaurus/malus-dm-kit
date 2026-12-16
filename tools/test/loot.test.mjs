@@ -173,6 +173,14 @@ test("owner: chaos with god: nurgle: the Chaos odds and rust words, never Bulky"
   for (const i of W.goblin.items) assert.ok(!(i.system.flaws?.value ?? []).some((f) => f.name === "bulky"));
 });
 
+test("a second search names the row the first one rolled on, not the one the sheet would pick now", async () => {
+  const W = world();
+  await L.action({ from: "Goblin 2", owner: "chaos", god: "nurgle", pile: false }, W.ctx([46, 95, 86, 99, 40, 30]));
+  const again = await L.action({ from: "Goblin 2", pile: false }, W.ctx([]));
+  assert.match(again, /\(Chaos followers: owner: on the call\), searched before/);
+  assert.doesNotMatch(again, /greenskins/);
+});
+
 test("never rolled: a book adventure's sheet, a named book NPC, a book card, a piece with an Item Quality, asis", async () => {
   const W = world();
   const book = await L.action({ from: "Cultist 1", pile: false }, W.ctx());
