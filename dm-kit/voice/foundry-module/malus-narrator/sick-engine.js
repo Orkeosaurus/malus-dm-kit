@@ -437,13 +437,16 @@ export function surgeryHelp(target, t, { surgeon = false } = {}) {
 export const boneLoss = (grade) => { const n = (BONE[grade] ?? BONE.minor).loss; return `a permanent loss by the book (Core p. 179): -${n} to Agility Tests with a damaged arm, -${n} to the Agility characteristic for a body or leg break, or -${n} to spoken Language Tests for a head break`; };
 export const injuryEndNote = (k) => (k.kind === "torn" && k.grade === "major" ? " (a major torn muscle: by the book its penalty now drops to -10 and it heals fully after 30 less Toughness Bonus days more, Core p. 180: yours to set)" : "");
 // "Lambert: Torn Muscle (Minor), 19 days left" / "Miri: Severed Hand, for good, 1 Wound stays open until a surgeon treats it"
+// what the item's own effect does with its penalty (injuries.json's effect, read by the PC step's probe): so it is
+// counted once
+const CARRY_HOW = { applies: " [the sheet applies it by itself: never add it]", choice: " [the roll's window offers it: counted there, never add it again]" };
 export function carryText(i) {
   const bits = [i.name];
   if (i.kind === "amputation") bits.push(i.treated ? "for good" : "for good; 1 Wound stays open until a surgeon treats it");
   else if (i.permanent) bits.push("for good");
   else if (i.left != null) bits.push(`${plural(i.left, "day")} left`);
   if (i.kind === "broken" && !i.permanent) bits.push(i.set ? "set" : "not set");
-  if (i.penalty) bits.push(i.penalty);
+  if (i.penalty) bits.push(i.penalty + (CARRY_HOW[i.effect] ?? ""));
   return bits.join(", ");
 }
 

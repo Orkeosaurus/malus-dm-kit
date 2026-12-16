@@ -93,7 +93,7 @@ function injuryOf(i) {
   const k = E.injuryKind(i.name, injRows()), f = injFlag(i), n = Number(i.system?.duration?.value);
   const row = injRows().find((r) => lc(r.name) === lc(i.name)) ?? injRows().find((r) => !r.name && r.kind === k.kind && (r.grade ?? null) === (k.grade ?? null)) ?? null;
   return { id: i.id, name: i.name, ...k, t: Number.isFinite(Number(f.t)) ? Number(f.t) : null, set: !!f.set, helped: !!f.helped, treated: !!f.treated,
-    permanent: !!f.permanent || k.kind === "amputation" || !!row?.permanent, left: Number.isFinite(n) && String(i.system?.duration?.value ?? "") !== "" ? n : null, penalty: row?.penalty ?? "" };
+    permanent: !!f.permanent || k.kind === "amputation" || !!row?.permanent, left: Number.isFinite(n) && String(i.system?.duration?.value ?? "") !== "" ? n : null, penalty: row?.penalty ?? "", effect: row?.effect ?? "" };
 }
 const injuriesOf = (a) => itemsOf(a, "injury").map(injuryOf);
 const stumpsOf = (a) => injuriesOf(a).filter((i) => i.kind === "amputation" && !i.treated).length;
@@ -262,7 +262,7 @@ async function applyBone(a, itemId, name, grade, result) {
 // What someone carries: each Critical Wound and injury on the sheet, in words
 function carrying(a) {
   const out = injuriesOf(a).map((i) => E.carryText(i));
-  for (const c of itemsOf(a, "critical")) { const row = injRows().find((r) => lc(r.name) === lc(c.name)); out.push(E.carryText({ name: `${c.name} (Critical Wound)`, kind: "critical", penalty: row?.penalty ?? "" })); }
+  for (const c of itemsOf(a, "critical")) { const row = injRows().find((r) => lc(r.name) === lc(c.name)) ?? injRows().find((r) => !r.name && r.kind === "critical"); out.push(E.carryText({ name: `${c.name} (Critical Wound)`, kind: "critical", penalty: row?.penalty ?? "" })); }
   return out;
 }
 const dailyText = (t, result) => `${t.symptom} (${t.disease}), ${t.test} ${E.DIFF_TEXT[t.difficulty] ?? t.difficulty} (${resultText(result)})${result.ok ? ": holds" : `: ${t.fail}`}`;

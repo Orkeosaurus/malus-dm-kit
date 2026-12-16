@@ -9,7 +9,8 @@
 // sandbox copy's player login without a password), and works the same way: the sandbox only, after a world backup, no
 // DM turn (MalusTests and MalusSick keep their lines), forced dice. Its fights are two tokens on the hub's tracker
 // (the copy "C" and the Test Bandit), flagged world.fightTest and taken off by the test itself. Injuries, Critical
-// Wounds, traits and the Surgery Talent come from the owned compendia, picked by name; a kind the compendia do not
+// Wounds and traits come from the owned compendia, picked by name (a Critical Wound with no script that runs as it
+// lands: Minor Arm Cut; most of the others ask or roll at once); a kind the compendia do not
 // hold is an INFO line and its check is skipped. Not driven here: a poisoned blade on an NPC (check 6: tests by code
 // #90 Build 2's rule windows and its own PC step), and a Critical Wound's penalty put in a roll by code (check 7's
 // second half: not built until the probe has filled injuries.json). The sandbox clock moves about forty days.
@@ -275,9 +276,17 @@ await inPage(() => {
     const src = await S.find(type, re);
     if (!a || !src) return { error: `no ${type} named like /${re}/ in the compendia` };
     delete src._id;
+    // An injury or a Critical Wound with no location key asks "Left or Right?" when it lands on a sheet (the system's
+    // LocationalItemModel._preCreate, read by the probe 2026-12-16): the key and its words are given here, as its own
+    // dialog would write them, so nothing is asked.
+    if ((type === "injury" || type === "critical") && !src.system?.location?.key) {
+      const v = String(src.system?.location?.value ?? "");
+      const sided = /^(arm|leg|hand|foot|eye|ear)$/i.test(v);
+      src.system.location = { ...(src.system.location ?? {}), key: sided ? `l${v}` : v.toLowerCase() || "body", value: sided ? `Left ${v}` : v || "Body" };
+    }
     // a question left open on the hidden login (an injury or a Critical Wound with no location asks where) ends the
     // step, not the run; how each is to be made without one is the probe's finding
-    const made = await Promise.race([a.createEmbeddedDocuments("Item", [src]), new Promise((r) => setTimeout(() => r(null), 20000))]);
+    const made = await Promise.race([a.createEmbeddedDocuments("Item", [src], { skipLocationValue: true }), new Promise((r) => setTimeout(() => r(null), 20000))]);
     if (!made?.[0]) return { error: `putting ${src.name} on the sheet did not come back in 20 s (it asks a question on this login)` };
     const [it] = made;
     await new Promise((r) => setTimeout(r, 1200));
@@ -341,7 +350,7 @@ try {
   let crit2 = null;
   {
     const f = await startFight();
-    crit2 = await give(C, "critical", ".");
+    crit2 = await give(C, "critical", "^Minor Arm Cut$");
     if (crit2.error) fail("2. a Critical Wound from the compendia", crit2);
     const rec = await waitFor(async () => { const r = await recOf(f.id); return r.crits.includes(f.ct) ? r : null; }, 10000);
     check(!!rec, `2. the fight's record has the copy's Critical Wound (${crit2.name})`, await recOf(f.id));
@@ -363,7 +372,7 @@ try {
   // ---------- 3. clean dressings before the roll ----------
   {
     const f = await startFight();
-    await give(C, "critical", ".");
+    await give(C, "critical", "^Minor Arm Cut$");
     await waitFor(async () => (await recOf(f.id)).crits.includes(f.ct), 10000);
     await endFight(f.id);
     const owed = await waitFor(async () => { const o = await owedOf(C.id, "sick-infection"); return o.length ? o : null; }, 15000) ?? [];
@@ -432,7 +441,7 @@ try {
 
   // ---------- 7. a torn muscle carried ----------
   {
-    const tm = await give(C, "injury", "torn muscle.*minor|minor.*torn muscle", { "system.duration.value": "12" }).then((r) => (r.error ? give(C, "injury", "torn", { "system.duration.value": "12" }) : r));
+    const tm = await give(C, "injury", "^Torn Arm Muscle \\(Minor\\)$", { "system.duration.value": "12" });
     if (tm.error) info(`7. skipped: ${tm.error}`);
     else {
       const t0 = Date.now();
@@ -443,7 +452,25 @@ try {
       const carry = st.split("\n").find((x) => /^Carrying /.test(x)) ?? "";
       check(carry.includes(FIRST) && carry.includes(tm.name), "7. the table state has the Carrying line", carry || st.slice(0, 400));
       info(`7. the Carrying line: ${carry}`);
-      info("7. NOT BUILT YET: the penalty put in a roll by code and the word \"counted\" (it waits on the probe's injuries.json rows)");
+      // the probe the "counted" step waits on: the same Melee roll by code with the torn arm on the sheet, and what
+      // the system's roll says it counted (the item's effect is a script in the roll's window)
+      const rp = await inPage(async ({ id }) => {
+        const a = game.actors.get(id), out = {};
+        try {
+          MalusTests.forced.push({ roll: 50 });
+          const r = await MalusTests.rollNPC(a, { skill: "Melee (Basic)", difficulty: "challenging", why: "the torn arm probe", hidden: true });
+          out.state = r.state; out.result = r.result ?? r.why;
+          const m = [...game.messages.contents].reverse().find((x) => x.speaker?.actor === id && x.system?.test);
+          const t = m?.system?.test;
+          out.keys = t ? { data: Object.keys(t.data ?? {}), pre: Object.keys(t.data?.preData ?? t.preData ?? {}), ctx: Object.keys(t.data?.context ?? t.context ?? {}) } : null;
+          out.breakdown = t?.data?.result?.breakdown ?? t?.result?.breakdown ?? null;
+          out.modifiers = t?.data?.preData?.dialogModifiers ?? t?.preData?.dialogModifiers ?? t?.data?.context?.breakdown ?? null;
+          out.target = t?.data?.result?.target ?? t?.result?.target ?? null;
+        } catch (e) { out.error = String(e?.message ?? e); }
+        return out;
+      }, { id: C.id }).catch((e) => ({ error: e.message }));
+      info(`7. probe: a Melee roll by code with ${tm.name} on the sheet: ${j(rp).slice(0, 1500)}`);
+      info("7. NOT BUILT YET: the word \"counted\" in the roll's turn (it waits on the line above: what the system's roll records of the injury's own modifier)");
       await evening();
     }
     await wipe(C.id);
@@ -451,7 +478,7 @@ try {
 
   // ---------- 8. a broken bone's end ----------
   {
-    const br = await give(C, "injury", "broken", { "system.duration.value": "1" });
+    const br = await give(C, "injury", "^Broken Arm \\(Minor\\)$", { "system.duration.value": "1" });
     if (br.error) info(`8. skipped: ${br.error}`);
     else {
       const said = await night({ rest: "rough" });
@@ -467,7 +494,7 @@ try {
       await wipe(C.id);
       // set inside the week
       await evening();
-      const b2 = await give(C2, "injury", "broken", { "system.duration.value": "2" });
+      const b2 = await give(C2, "injury", "^Broken Arm \\(Minor\\)$", { "system.duration.value": "2" });
       const h = await playerHeal(C2.name, "injury", 5, { what: b2.name });
       const set = (await sickItem(C2.id, "broken"))?.flag?.set === true;
       check(set, "8. an injury Heal passed inside the week sets the bone", { h, line: await tableLine(), things: await things(C2.id) });
@@ -477,7 +504,7 @@ try {
       await wipe(C2.id);
       if (HI) {
         await evening();
-        await give(HI, "injury", "broken", { "system.duration.value": "1" });
+        await give(HI, "injury", "^Broken Arm \\(Minor\\)$", { "system.duration.value": "1" });
         await force(96);
         const sh = await night({ rest: "rough" });
         check(!!(await sickItem(HI.id, "badly healed")), "8. the hireling's end test is rolled by code (a forced fail: healed badly)", { things: await things(HI.id), said: sh.split("\n").filter((x) => /broken|badly/i.test(x)) });
@@ -489,7 +516,7 @@ try {
   // ---------- 9. a severed hand ----------
   {
     await evening();
-    const am = await give(C, "injury", "amputat|severed|lost|missing");
+    const am = await give(C, "injury", "^Amputated Hand$");
     if (am.error) info(`9. skipped: ${am.error}`);
     else {
       const m = (await look(C.id)).max;
