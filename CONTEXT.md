@@ -292,3 +292,32 @@ level "All reminders", and only when the character holds Fortune.
 The options note at a moment that matters: a held hit, a Condition or Critical Wound landing, a failed Psychology
 test, a death, or a failure the DM marks with `> Do: options <PC>`. It opens with the moment in plain words and ends
 "Your choice. None of it is needed."
+
+## The MAGI (the AI minds)
+
+**The MAGI**:
+The kit's three AI minds, named after Evangelion's MAGI, one name per model: a job takes the name of the mind that
+runs it (spec #112). The names are Dustin's alone (Check Malus, the usage report); players see "The DM", "Rules
+clerk" and "Table help". The practice stand-ins and judge are outside the MAGI, and code is no mind.
+_Avoid_: the AIs, the models, the helpers
+
+**Melchior 1**:
+The local model on Dustin's PC; the scientist (reason: rules and dice, quick calls, strict). Today the chat screen
+and the scribe notes (`dm-kit/panel/local_model.py`, `scribe.py`); it costs no Claude usage.
+_Avoid_: the AI, the bot, the helpers, the scribe (one of its jobs)
+
+**Balthasar 2**:
+Haiku 5.5; the mother (balance: the players, pacing, fairness; settles a split). Today the gatekeeper, the table
+hand, the rules clerk and the roll and fight desks (`gate.py`, `table_hand.py`, `rules_clerk.py`, `roll_desk.py`,
+`fight_desk.py`).
+_Avoid_: the AI, the bot, the helpers, Haiku (the model, not the mind)
+
+**Casper 3**:
+Sonnet 5.5, the story DM (`bridge.py` `DM_MODEL`, the guide `dm-kit/CLAUDE.md`); the woman (drive: drama, NPC
+voices, twists).
+_Avoid_: the AI, the bot, the helpers, Sonnet (the model, not the mind)
+
+**Standing in**:
+One mind doing another's job while that one is off: today Balthasar keeps the scribe notes while Melchior is not
+running and the table hand's stand-in switch is on, and hands back the moment Melchior is ready.
+_Avoid_: fallback (plain code or the DM taking a job back), backup

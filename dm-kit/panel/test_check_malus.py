@@ -639,3 +639,120 @@ class RulesClerk(unittest.TestCase):
         self.write_gaps([("2026-12-15", "Q")])
         os.remove(os.path.join(self.d, "CLAUDE.md"))
         self.assertEqual(cm.check_rules(self.c, {}, today=self.today)["state"], "fail")
+
+
+
+class Magi(unittest.TestCase):
+    """The MAGI board (spec #112, brief project-files/briefs/magi-names.md): a first row built from the rows the check
+    already made, no new calls. Melchior 1 is the local model, Balthasar 2 the Haiku jobs, Casper 3 the Sonnet DM."""
+
+    def rows(self, **states):
+        base = {"local": "info", "hand": "ok", "gate": "ok", "rules": "ok", "rolls": "ok", "fight": "ok",
+                "claude": "ok", "bridge": "ok", "foundry": "ok"}
+        base.update(states)
+        return {k: cm.result(k, f"Row {k}", s, "d") for k, s in base.items() if s is not None}
+
+    def test_local_off_balthasar_stands_in(self):
+        r = cm.magi_row(self.rows())
+        self.assertEqual((r["id"], r["name"], r["state"]), ("magi", "MAGI", "ok"))
+        self.assertEqual(r["detail"], "MELCHIOR 1 off: Balthasar standing in · BALTHASAR 2 ready · CASPER 3 ready.")
+
+    def test_local_ready(self):
+        r = cm.magi_row(self.rows(local="ok"))
+        self.assertEqual((r["state"], r["detail"]), ("ok", "MELCHIOR 1 ready · BALTHASAR 2 ready · CASPER 3 ready."))
+
+    def test_no_local_config_is_off(self):
+        r = cm.magi_row(self.rows(local=None))
+        self.assertTrue(r["detail"].startswith("MELCHIOR 1 off: Balthasar standing in · "), r["detail"])
+        self.assertEqual(r["state"], "ok", "Melchior off is no trouble: the DM plays fine without it")
+
+    def test_no_stand_in_when_its_switches_are_off_or_the_hand_cannot(self):
+        self.assertTrue(cm.magi_row(self.rows(), standin=False)["detail"].startswith("MELCHIOR 1 off · BALTHASAR 2 ready"))
+        r = cm.magi_row(self.rows(hand="warn"))
+        self.assertTrue(r["detail"].startswith("MELCHIOR 1 off · BALTHASAR 2 trouble (table hand)"), r["detail"])
+        with tempfile.TemporaryDirectory() as d:
+            self.assertTrue(cm.standin_switches(d), "no files: the defaults, all on")
+            with open(os.path.join(d, "hand-config.json"), "w", encoding="utf-8") as f:
+                json.dump({"on": True, "scribe_standin": False}, f)
+            self.assertFalse(cm.standin_switches(d))
+            with open(os.path.join(d, "hand-config.json"), "w", encoding="utf-8") as f:
+                json.dump({"on": True}, f)
+            with open(os.path.join(d, "local-config.json"), "w", encoding="utf-8") as f:
+                json.dump({"enabled": True, "scribe": False}, f)
+            self.assertFalse(cm.standin_switches(d), "the Scribe's notes off: nobody keeps them")
+            self.assertEqual(sorted(os.listdir(d)), ["hand-config.json", "local-config.json"], "nothing written")
+        self.assertTrue(cm.standin_switches(), "the kit's own settings")
+
+    def test_a_haiku_row_in_warn_is_balthasar_trouble(self):
+        r = cm.magi_row(self.rows(rules="warn", rolls="warn"))
+        self.assertEqual(r["state"], "warn")
+        self.assertIn("BALTHASAR 2 trouble (rules clerk, roll desk)", r["detail"])
+        self.assertIn("MELCHIOR 1 off: Balthasar standing in", r["detail"])
+        self.assertIn("CASPER 3 ready", r["detail"])
+        self.assertTrue(r["fix"])
+
+    def test_a_switched_off_job_is_not_trouble(self):
+        r = cm.magi_row(self.rows(gate="info", hand="info"))
+        self.assertEqual((r["state"], "BALTHASAR 2 ready" in r["detail"]), ("ok", True))
+
+    def test_claude_signed_out_is_casper_trouble_a_warning_is_not(self):
+        r = cm.magi_row(self.rows(claude="fail"))
+        self.assertEqual(r["state"], "fail")
+        self.assertIn("CASPER 3 trouble (Claude sign-in)", r["detail"])
+        self.assertIn("BALTHASAR 2 ready", r["detail"])
+        r = cm.magi_row(self.rows(claude="warn"))           # signed in, running out in 2 days
+        self.assertEqual((r["state"], "CASPER 3 ready" in r["detail"]), ("ok", True))
+
+    def test_the_bridge_down_is_all_three_off(self):
+        r = cm.magi_row(self.rows(bridge="wait", hand="info", gate="info"))
+        self.assertEqual(r["state"], "wait")
+        self.assertTrue(r["detail"].startswith("MELCHIOR 1 off · BALTHASAR 2 off · CASPER 3 off."), r["detail"])
+        self.assertIn("isn't running", r["detail"])
+        final = cm.render([r], final=True)
+        self.assertIn('<div class="row fail">', final, "a wait left at the end is red, as on every row")
+
+    def test_trouble_wins_over_off(self):
+        r = cm.magi_row(self.rows(bridge="wait", claude="fail", fight="warn"))
+        self.assertTrue(r["detail"].startswith("MELCHIOR 1 off · BALTHASAR 2 trouble (fight desk)"), "no stand-in: no bridge")
+        self.assertIn("CASPER 3 trouble (Claude sign-in)", r["detail"])
+        self.assertEqual(r["state"], "fail")
+
+    def test_first_on_the_page_and_never_counted_twice(self):
+        res = self.rows(claude="fail")
+        page = cm.board(res, standin=True)
+        self.assertEqual(page[0]["id"], "magi")
+        self.assertEqual([r["id"] for r in page[1:]], [k for k in cm.ORDER if k in res])
+        self.assertEqual(cm.summary_line(page, True), ("1 thing needs fixing", "fail"))
+        self.assertEqual(cm.summary_line(cm.board(self.rows(), standin=True), True), ("Ready to play", "ok"))
+        self.assertNotIn("magi", cm.ORDER, "row ids stay: the board is made from them, not run")
+
+    def test_each_mind_in_front_of_its_rows_on_the_page_only(self):
+        res = self.rows()
+        names = {r["id"]: r["name"] for r in cm.board(res, standin=True)}
+        self.assertEqual((names["local"], names["hand"], names["gate"], names["rules"], names["rolls"], names["fight"],
+                          names["claude"]),
+                         ("Melchior 1: Row local", "Balthasar 2: Row hand", "Balthasar 2: Row gate",
+                          "Balthasar 2: Row rules", "Balthasar 2: Row rolls", "Balthasar 2: Row fight",
+                          "Casper 3: Row claude"))
+        self.assertEqual((names["bridge"], names["foundry"]), ("Row bridge", "Row foundry"), "no mind: no name")
+        self.assertEqual(res["claude"]["name"], "Row claude", "the check's own row is not changed")
+
+    def test_check_last_keeps_no_magi_row_and_no_names(self):
+        """The DM reads check-last.json at a session's start and tells the table a red row: the names stay off it."""
+        res = self.rows(claude="fail")
+        with tempfile.TemporaryDirectory() as d:
+            report, last = cm.REPORT, cm.LAST
+            cm.REPORT, cm.LAST = os.path.join(d, "check-report.html"), os.path.join(d, "check-last.json")
+            try:
+                cm.write(res, True, {})
+                with open(cm.LAST, encoding="utf-8") as f:
+                    saved = json.load(f)["results"]
+                with open(cm.REPORT, encoding="utf-8") as f:
+                    page = f.read()
+            finally:
+                cm.REPORT, cm.LAST = report, last
+        self.assertEqual([r["id"] for r in saved], [k for k in cm.ORDER if k in res])
+        self.assertNotIn("Casper", json.dumps(saved))
+        self.assertNotIn("MAGI", json.dumps(saved))
+        self.assertIn("CASPER 3 trouble", page)
+        self.assertIn("Casper 3: Row claude", page)

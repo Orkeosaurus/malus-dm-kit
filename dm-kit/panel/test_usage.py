@@ -276,6 +276,54 @@ class Report(unittest.TestCase):
         only = UR.render({}, "Night", UR.do_summary(do[:1]))          # do.log alone still reports
         self.assertIn("changes by code: 1 Do line(s), 1 ok", only)
 
+    def test_the_minds_by_name(self):
+        """The MAGI (spec #112): each line's mind comes from its model (MINDS, one table), the dollars still from the
+        model; the practice stand-ins and judge are outside the MAGI; Melchior's work costs no Claude usage."""
+        self.assertEqual(UR.mind_of("claude-sonnet-5-5"), "Casper 3 (Sonnet)")
+        self.assertEqual(UR.mind_of("claude-haiku-5-5"), "Balthasar 2 (Haiku)")
+        self.assertIsNone(UR.mind_of(None))
+        self.assertIsNone(UR.mind_of("claude-mystery-1"))
+        night = UR.night_lines(self.lines(), UR.night_of(self.lines()[0]["t"]))[1]
+        s = UR.summarize(night)["campaign"]
+        m = s["minds"]
+        self.assertEqual((m["Casper 3 (Sonnet)"]["calls"], m["Balthasar 2 (Haiku)"]["calls"]), (4, 3))
+        self.assertAlmostEqual(m["Casper 3 (Sonnet)"]["dollars"], s["dollars"])
+        self.assertAlmostEqual(m["Balthasar 2 (Haiku)"]["dollars"], s["hand"]["dollars"])
+        self.assertEqual((m["claude-mystery-1"]["calls"], m["claude-mystery-1"]["unpriced"]), (1, 1))
+        out = UR.render(UR.summarize(night), "Night")
+        c, b = m["Casper 3 (Sonnet)"]["dollars"], m["Balthasar 2 (Haiku)"]["dollars"]
+        for want in (f"campaign: 5 turns, 13 requests, 23:30 to 00:36\n  MAGI: Casper 3 (Sonnet) 4 call(s), ${c:.2f}; "
+                     f"Balthasar 2 (Haiku) 3 call(s), ${b:.2f}; claude-mystery-1 1 call(s), unpriced\n",
+                     f"By mind, API-equivalent: Casper 3 (Sonnet) ${c:.2f}; Balthasar 2 (Haiku) ${b:.2f}; "
+                     f"claude-mystery-1 unpriced\n",
+                     "Melchior 1 (local model): runs on the PC, so its work costs no Claude usage.\n"
+                     "Night total, API-equivalent: $"):
+            self.assertIn(want, out)
+
+    def test_desks_are_balthasar_and_practice_is_outside(self):
+        t0 = time.mktime((2026, 12, 9, 1, 0, 0, 0, 0, -1))
+        mk = lambda dt, **kw: {"t": t0 + dt, "mode": "tutorial", **kw}
+        haiku = {"model": "claude-haiku-5-5", "requests": 1, "input": 1_000_000, "output": 0}
+        lines = [mk(0, kind="player", model="claude-sonnet-5-5", requests=1, input=1_000_000, output=0),
+                 mk(1, kind="fight:player", desk="f", ctx=8_000, **haiku),
+                 mk(2, kind="fight", desk="f", how="ended", start_ctx=8_000),      # a fight's close: no call
+                 mk(3, kind="roll:tell", rolls=1, since_roll=2.0, **haiku),
+                 mk(4, kind="roll:nudge", did="quiet", **haiku),
+                 mk(4.5, kind="roll:back", rolls=1, failed="the desk's hourly cap"),   # no call made: no model
+                 mk(4.6, kind="player", requests=1, input=1_000_000, output=0),       # a DM turn from before models
+                 mk(5, kind="gate", **haiku),
+                 mk(6, kind="blow", told=True, line=True),                         # code: no mind
+                 mk(7, kind="practice:stand-in", model="claude-haiku-5-5", input=1_000_000, output=0),
+                 mk(8, kind="practice:judge", model="claude-sonnet-5-5", input=1_000_000, output=0)]
+        m = UR.summarize(lines)["tutorial"]["minds"]
+        self.assertEqual({k: v["calls"] for k, v in m.items()}, {"Casper 3 (Sonnet)": 2, "Balthasar 2 (Haiku)": 4})
+        self.assertAlmostEqual(m["Balthasar 2 (Haiku)"]["dollars"], 4 * 0.10)
+        self.assertAlmostEqual(m["Casper 3 (Sonnet)"]["dollars"], 4.00)
+        out = UR.render(UR.summarize(lines), "Night")
+        self.assertIn("By mind, API-equivalent: Casper 3 (Sonnet) $4.00; Balthasar 2 (Haiku) $0.40\n", out)
+        self.assertIn("Outside the MAGI: practice $2.10\n", out)
+        self.assertIn("Night total, API-equivalent: $6.50", out)
+
     def test_empty(self):
         self.assertIn("no lines", UR.render({}, "Night"))
 

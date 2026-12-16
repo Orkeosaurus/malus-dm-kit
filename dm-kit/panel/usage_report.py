@@ -33,6 +33,12 @@ kind "roll:tell" (told to the table) or "roll:back" (handed back or refused: the
 tokens and the dollars; none of it counts as a DM turn. Build 2 (2026-11-26): "roll:nudge" (a quiet table's nudge,
 "did" quiet, ask/push told as "tell", dm, bad, woke) and "roll:watch" (a tripped watch, "did" tell, quiet, back, bad):
 one line each with what was done and the dollars.
+
+The MAGI (2026-12-16, spec #112, brief project-files/briefs/magi-names.md): each call is named by the mind whose
+model ran it (MINDS: Casper 3 is Sonnet, the story DM; Balthasar 2 is Haiku, the table hand, gatekeeper and desks).
+Under each mode's heading a "MAGI:" line gives each mind's calls and dollars, and the end gives the night by mind.
+Melchior 1, the local model, runs on the PC and costs no Claude usage. The practice stand-ins and judge are outside
+the MAGI, and code (blows) is no mind. usage.jsonl is unchanged: its lines already carry the model.
 """
 import datetime as dt
 import json
@@ -45,6 +51,10 @@ PRICES = {
     "sonnet": {"input": 2.00, "output": 10.00, "cache_read": 0.10, "cache_write_1h": 4.00, "cache_write_5m": 2.50},
     "haiku": {"input": 0.10, "output": 0.50, "cache_read": 0.01, "cache_write_1h": 0.20, "cache_write_5m": 0.125},
 }
+# The mind that runs each model (the MAGI, spec #112): a job takes the name of the mind that runs it, so a job moved to
+# another model changes name by itself, and a model change is one line here. A model with no row keeps its own name.
+MINDS = {"sonnet": "Casper 3 (Sonnet)", "haiku": "Balthasar 2 (Haiku)"}
+MELCHIOR = "Melchior 1 (local model)"     # runs on the PC: no Claude usage, no line in usage.jsonl
 HAND = "hand:"            # the table hand's kinds (table_hand.py)
 FIGHT = "fight:"          # the fight desk's turns (fight_desk.py); its close line is kind "fight"
 FIGHT_HOW = (("ended", "ended"), ("handback", "handed back"), ("failed", "failed"))
@@ -93,6 +103,40 @@ def night_lines(lines, date=None):
 def price_of(model):
     m = str(model or "sonnet").lower()
     return next((p for k, p in PRICES.items() if k in m), None)
+
+
+def mind_of(model):
+    """The MAGI mind a model's calls belong to, or None for a model with no row in MINDS (or no model)."""
+    m = str(model or "").lower()
+    return next((n for k, n in MINDS.items() if m and k in m), None)
+
+
+def _tally_mind(s, rec, total, default=None):
+    """One call into its mode's tally by mind (the MAGI line): calls and dollars, or unpriced. A line with no model
+    counts under default's mind (a DM turn: Sonnet, as price_of has it); with no default it made no call (a desk's
+    hourly cap, a telling that never got its turn) and is not counted."""
+    model = rec.get("model") or default
+    if not model:
+        return
+    key = mind_of(model) or str(model)
+    m = s.setdefault("minds", {}).setdefault(key, {"calls": 0, "dollars": 0.0, "unpriced": 0})
+    m["calls"] += 1
+    if total is None:
+        m["unpriced"] += 1
+    else:
+        m["dollars"] += total
+
+
+def _mind_dollars(v):
+    """A mind's dollars as the MAGI lines say them: unpriced when no call of it had a price."""
+    if v["unpriced"] == v["calls"]:
+        return "unpriced"
+    return f"${v['dollars']:.2f}" + (f" ({v['unpriced']} unpriced)" if v["unpriced"] else "")
+
+
+def _mind_order(key):
+    names = list(MINDS.values())
+    return (names.index(key) if key in names else len(names), key)
 
 
 def cost(rec):
@@ -173,6 +217,7 @@ def summarize(lines):
             h = dt.datetime.fromtimestamp(rec["t"]).strftime("%H:00")
             s["hours"].setdefault(h, []).append(rec["ctx"])
         total, parts = cost(rec)
+        _tally_mind(s, rec, total, default="sonnet")
         if total is None:
             s["unpriced"][rec.get("model") or "?"] = s["unpriced"].get(rec.get("model") or "?", 0) + 1
         else:
@@ -276,6 +321,7 @@ def _hand(s, rec, job):
     if job == "quiet" and str(rec.get("answer") or "").strip().upper().startswith("QUIET"):
         h["quiet_saved"] += 1
     total, _ = cost(rec)
+    _tally_mind(s, rec, total)
     if total is None:
         h["unpriced"] += 1
     else:
@@ -303,6 +349,7 @@ def _fight(s, rec, kind):
     if isinstance(rec.get("ctx"), (int, float)):
         f["peak"] = max(f["peak"], rec["ctx"])
     total, _ = cost(rec)
+    _tally_mind(s, rec, total)
     if total is None:
         f["unpriced"] += 1
     else:
@@ -319,6 +366,7 @@ def _roll(s, rec, how):
         if rec.get("failed"):
             j["whys"].append(f"{_hm(rec['t'])} {rec['failed']}")
         total, _ = cost(rec)
+        _tally_mind(s, rec, total)
         if total is None:
             j["unpriced"] += 1
         else:
@@ -337,6 +385,7 @@ def _roll(s, rec, how):
     if isinstance(rec.get("ctx"), (int, float)):
         r["peak"] = max(r["peak"], rec["ctx"])
     total, _ = cost(rec)
+    _tally_mind(s, rec, total)
     if total is None:
         r["unpriced"] += 1
     else:
@@ -362,6 +411,8 @@ def render(summary, title, do=None):
     if not summary and not do:
         return title + "\n(no lines: nothing was logged for this night)"
     grand = 0.0
+    by_mind = {}          # the night by mind, across the modes (the MAGI)
+    outside = None        # the practice stand-ins and judge, outside the MAGI
     for mode in sorted(set(summary) | set(do), key=lambda m: (m != "campaign", m)):
         s = summary.get(mode) or {"turns": 0, "requests": 0, "kinds": {}, "tokens": {"input": 0, "cache_read": 0,
                                   "cache_write": 0, "output": 0}, "sizes": [], "refreshes": [], "squeezes": [],
@@ -370,6 +421,14 @@ def render(summary, title, do=None):
         lines.append("")
         lines.append(f"{MODE_NAMES.get(mode, mode)}: {s['turns']} turns, {s['requests']} requests, "
                      f"{_hm(s['first'])} to {_hm(s['last'])}")
+        minds = s.get("minds") or {}
+        if minds:
+            lines.append("  MAGI: " + "; ".join(f"{k} {v['calls']} call(s), {_mind_dollars(v)}"
+                                                for k, v in sorted(minds.items(), key=lambda kv: _mind_order(kv[0]))))
+            for k, v in minds.items():
+                total = by_mind.setdefault(k, {"calls": 0, "dollars": 0.0, "unpriced": 0})
+                for field in total:
+                    total[field] += v[field]
         kinds = ", ".join(f"{k} {v[0]} ({v[1]} req)" for k, v in sorted(s["kinds"].items(), key=lambda x: -x[1][0]))
         lines.append(f"  by kind: {kinds}")
         t = s["tokens"]
@@ -451,6 +510,7 @@ def render(summary, title, do=None):
             lines.append(f"  practice: {calls}, {pr['failed']} failed; API-equivalent ${pr['dollars']:.2f}"
                          + (f" ({pr['unpriced']} call(s) unpriced)" if pr["unpriced"] else ""))
             grand += pr["dollars"]
+            outside = (outside or 0.0) + pr["dollars"]
         f = s.get("fight")
         if f:
             t = f["tokens"]
@@ -494,6 +554,12 @@ def render(summary, title, do=None):
                 lines.append(f"    not told: {why}")
             grand += j["dollars"]
     lines.append("")
+    if by_mind:
+        lines.append("By mind, API-equivalent: " + "; ".join(f"{k} {_mind_dollars(by_mind[k])}"
+                                                             for k in sorted(by_mind, key=_mind_order)))
+    lines.append(f"{MELCHIOR}: runs on the PC, so its work costs no Claude usage.")
+    if outside is not None:
+        lines.append(f"Outside the MAGI: practice ${outside:.2f}")
     lines.append(f"Night total, API-equivalent: ${grand:.2f}")
     return "\n".join(lines)
 

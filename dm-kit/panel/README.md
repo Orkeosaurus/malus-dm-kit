@@ -84,6 +84,9 @@ answers in the chat and out loud through the narrator voice (issue #25, Builds 1
 - **Check Malus** (desktop shortcut; Start Malus runs it too): checks Foundry, the DM, the
   voice (one short test line, never during a game), the backup, disk space, the rules clerk and
   the rest, and opens a page with a green tick or a red cross and a plain-words fix for each.
+  Its first row is the MAGI (below): each mind ready, off, standing in or in trouble, read off the
+  rows under it, which carry the mind's name in front (on the page only: `check-last.json`, which the
+  DM reads at a session's start, keeps the plain names and no MAGI row).
   It changes nothing. Page: `panel\logs\check-report.html`; settings: `panel\check-config.json`.
 - **People you've met** (Journal > Handouts): the DM's NPC cards (`npcs\`), only the part the
   players have learned, for every NPC the party has met. It updates by itself.
@@ -165,6 +168,16 @@ answers in the chat and out loud through the narrator voice (issue #25, Builds 1
   `POST /fight {"mode": "tutorial", "set": "sonnet", "seconds": 600}` holds a switch for a while (never
   written to the file) and `POST /fight {"mode": "tutorial", "kill": true}` ends the desk's process
   mid-fight, so the DM takes the fight back.
+
+**The MAGI (since 2026-12-16, spec #112, brief `project-files/briefs/magi-names.md`):** the three AI minds, named
+by the model that runs them, on your side only (Check Malus, `usage_report.py`); players still see "The DM",
+"Rules clerk" and "Table help". A job takes the name of the mind that runs it. Words: `CONTEXT.md`, "The MAGI".
+
+| Mind | Model | Its files here |
+| --- | --- | --- |
+| Melchior 1 | the local model (Gemma 4 E4B) | `local_model.py`, `scribe.py`, `local-config.json` |
+| Balthasar 2 | Haiku 5.5 | `gate.py`, `table_hand.py` (and the scribe's stand-in), `rules_clerk.py`, `roll_desk.py`, `fight_desk.py` |
+| Casper 3 | Sonnet 5.5 | `bridge.py` (`DM_MODEL`), the DM's guide `..\CLAUDE.md` |
 
 How it works: `bridge.py` runs on 127.0.0.1:30777 and keeps Claude Code running headless in
 the Malus DM folder on your Claude subscription (no API key). The panel code is `panel.js` in

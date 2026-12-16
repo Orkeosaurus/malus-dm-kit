@@ -9,6 +9,9 @@ no restarts, no logins, no fixes. Its only writes are logs\\check-report.html, l
 and the one spoken test line. While something is still starting up (Foundry, the GM login) it
 looks again every few seconds for up to three minutes, then writes the final page.
 Settings: check-config.json. Works even when the DM bridge is down (that is one of the findings).
+The page's first row is the MAGI board (spec #112): Melchior 1, Balthasar 2 and Casper 3, each ready, off, standing in
+or in trouble, read off the rows under it, which carry their mind's name in front. Both are the page's only:
+check-last.json (which the DM reads at a session's start) keeps the rows as they were, with no mind in them.
 """
 import datetime
 import glob
@@ -998,11 +1001,85 @@ def run_checks(c, st, last, speak, only=None, voice_done=False):
     return out
 
 
+# ---------- the MAGI board (spec #112, brief project-files/briefs/magi-names.md) ----------
+# The kit's three AI minds, one name per model: Melchior 1 the local model, Balthasar 2 Haiku 5.5, Casper 3 Sonnet 5.5.
+# The names show on Dustin's page only; players (and the DM, through check-last.json) keep "The DM", "Rules clerk",
+# "Table help". Code (blows, Do lines, gather) is no mind; the practice stand-ins and judge are outside the MAGI.
+MELCHIOR, BALTHASAR, CASPER = "Melchior 1", "Balthasar 2", "Casper 3"
+MAGI_ROWS = {             # row id: (the mind that runs it, the job's short name on the MAGI row)
+    "local": (MELCHIOR, "scribe"),
+    "hand": (BALTHASAR, "table hand"), "gate": (BALTHASAR, "gatekeeper"), "rules": (BALTHASAR, "rules clerk"),
+    "rolls": (BALTHASAR, "roll desk"), "fight": (BALTHASAR, "fight desk"),
+    "claude": (CASPER, "Claude sign-in"),
+}
+TROUBLE = ("fail", "wait", "warn")       # worst first; info is no trouble (a switched-off job, a can't-tell)
+
+
+def worst(states):
+    return next((s for s in TROUBLE if s in states), "ok")
+
+
+def standin_switches(here=HERE):
+    """Are the switches that let Balthasar keep the scribe's notes while Melchior is off all on (table_hand.standin_due:
+    the table hand and its scribe_standin, the Scribe and its notes)? Read from hand-config.json and local-config.json,
+    never written; a missing file or key counts as on, its default."""
+    def read(name):
+        try:
+            with open(os.path.join(here, name), encoding="utf-8-sig") as f:
+                d = json.load(f)
+            return d if isinstance(d, dict) else {}
+        except (OSError, ValueError):
+            return {}
+    hand, local = read("hand-config.json"), read("local-config.json")
+    return all(cfg.get(k, True) is not False
+               for cfg, k in ((hand, "on"), (hand, "scribe_standin"), (local, "enabled"), (local, "scribe")))
+
+
+def magi_row(res, standin=True):
+    """The MAGI row: each mind ready, off, standing in or in trouble, read off the rows this check already made (res,
+    by id), no new calls. Every Haiku and Sonnet job runs inside the bridge, so with the bridge down Balthasar and
+    Casper are off. Balthasar 2 is in trouble when one of its rows is; Casper 3 when Claude is signed out (a sign-in
+    running out soon is still ready). Melchior 1 is ready only while the local model runs; off, it says Balthasar
+    stands in when standin (its switches, standin_switches) is on and the table hand can. The row's mark is the
+    worst of Balthasar's and Casper's; Melchior off is no trouble."""
+    state_of = lambda k: (res.get(k) or {}).get("state")
+    bridge = state_of("bridge")
+    off = ("off", bridge if bridge in TROUBLE else "wait")
+    bad = {job: state_of(k) for k, (mind, job) in MAGI_ROWS.items() if mind == BALTHASAR and state_of(k) in TROUBLE}
+    if bad:
+        balthasar = (f"trouble ({', '.join(bad)})", worst(bad.values()))
+    else:
+        balthasar = ("ready", "ok") if bridge == "ok" else off
+    if state_of("claude") == "fail":
+        casper = ("trouble (Claude sign-in)", "fail")
+    else:
+        casper = ("ready", "ok") if bridge == "ok" else off
+    if state_of("local") == "ok":
+        melchior = "ready"
+    elif standin and bridge == "ok" and state_of("hand") not in TROUBLE:
+        melchior = "off: Balthasar standing in"
+    else:
+        melchior = "off"
+    detail = f"MELCHIOR 1 {melchior} · BALTHASAR 2 {balthasar[0]} · CASPER 3 {casper[0]}."
+    if bridge != "ok":
+        detail += " Balthasar and Casper run inside the DM's bridge, which isn't running."
+    state = worst([balthasar[1], casper[1]])
+    return result("magi", "MAGI", state, detail, "The rows below say what to do." if state != "ok" else "")
+
+
+def board(res, standin=None):
+    """The page's rows: the MAGI row first, then each check in ORDER with its mind's name in front of its title."""
+    rows = [dict(r, name=f"{MAGI_ROWS[r['id']][0]}: {r['name']}") if r["id"] in MAGI_ROWS else r
+            for r in (res[k] for k in ORDER if k in res)]
+    return [magi_row(res, standin_switches() if standin is None else standin)] + rows
+
+
 # ---------- the report ----------
 MARK = {"ok": ("&#10004;", "ok"), "warn": ("!", "warn"), "fail": ("&#10008;", "fail"), "wait": ("&#8230;", "wait"), "info": ("i", "info")}
 
 
 def summary_line(results, final):
+    results = [r for r in results if r["id"] != "magi"]          # the MAGI row repeats the rows under it
     bad = [r for r in results if r["state"] == "fail" or (final and r["state"] == "wait")]
     waiting = [r for r in results if r["state"] == "wait"]
     warns = [r for r in results if r["state"] == "warn"]
@@ -1050,14 +1127,17 @@ h1.ok{{color:var(--ok)}} h1.warn{{color:var(--warn)}} h1.fail{{color:var(--fail)
 </main></body></html>"""
 
 
-def write(results, final, st):
+def write(res, final, st):
+    """The page (board: the MAGI row and the minds' names) and, when final, check-last.json: the rows as they are,
+    with no MAGI row and no mind's name (the DM reads it at a session's start, and the names are Dustin's alone)."""
     os.makedirs(os.path.dirname(REPORT), exist_ok=True)
     tmp = REPORT + ".tmp"
     with open(tmp, "w", encoding="utf-8") as f:
-        f.write(render(results, final))
+        f.write(render(board(res), final))
     os.replace(tmp, REPORT)
     if final:
-        data = {"t": time.time(), "when": time.strftime("%Y-%m-%d %H:%M"), "results": results,
+        data = {"t": time.time(), "when": time.strftime("%Y-%m-%d %H:%M"),
+                "results": [res[k] for k in ORDER if k in res],
                 "versions": st.get("versions") or (load_last() or {}).get("versions")}
         with open(LAST, "w", encoding="utf-8") as f:
             json.dump(data, f, indent=1)
@@ -1086,7 +1166,7 @@ def main(argv):
     st = {}
     res = run_checks(c, st, last, speak)
     voice_done = res.get("voice", {}).get("state") not in ("wait",)
-    write([res[k] for k in ORDER if k in res], once, st)
+    write(res, once, st)
     if want_open:
         open_page()
     end = time.time() + c["retry_for_seconds"]
@@ -1104,9 +1184,9 @@ def main(argv):
         res.update(new)
         if "voice" in new and new["voice"]["state"] != "wait":
             voice_done = True
-        write([res[k] for k in ORDER if k in res], False, st)
+        write(res, False, st)
     final = [res[k] for k in ORDER if k in res]
-    write(final, True, st)
+    write(res, True, st)
     bad = any(r["state"] in ("fail", "wait") for r in final)
     if if_problems and bad and not want_open:
         open_page()
