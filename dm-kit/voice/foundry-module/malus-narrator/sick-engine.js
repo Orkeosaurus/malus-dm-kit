@@ -439,7 +439,27 @@ export const injuryEndNote = (k) => (k.kind === "torn" && k.grade === "major" ? 
 // "Lambert: Torn Muscle (Minor), 19 days left" / "Miri: Severed Hand, for good, 1 Wound stays open until a surgeon treats it"
 // what the item's own effect does with its penalty (injuries.json's effect, read by the PC step's probe): so it is
 // counted once
-const CARRY_HOW = { applies: " [the sheet applies it by itself: never add it]", choice: " [the roll's window offers it: counted there, never add it again]" };
+// (PC step 2026-12-16: a roll made by code, with no window, does not count a penalty the window offers)
+const CARRY_HOW = { applies: " [the sheet applies it by itself: never add it]",
+  choice: " [a player's own roll window offers it and they tick it there: never put it in a PC's test line too; a roll made by code does not count it: put it in that roll's modifier]" };
+// What a roll's own list of modifiers says it counted of what the roller carries. html: the system's
+// context.breakdown.modifiersBreakdown ("&#8226; Label (-10 Modifier)<br>..."); names: the roller's injury and Critical
+// Wound items, their effects and their scripts' labels -> "counted: Torn Arm Muscle -10" | ""
+export function countedText(html, names = []) {
+  const want = (names ?? []).map((n) => lc(n).replace(/\s*\((minor|major)\)$/, "")).filter((n) => n.length > 2);
+  if (!want.length) return "";
+  const out = [];
+  for (const raw of String(html ?? "").split(/<br\s*\/?>|\n|<\/(?:p|li|div)>/i)) {
+    const line = raw.replace(/<[^>]+>/g, " ").replace(/&#8226;|&bull;|\u2022/g, " ").replace(/&amp;/g, "&").replace(/\s+/g, " ").trim();
+    if (!line) continue;
+    const m = /^(.*?)\s*\(\s*([+-]?\d+)\b[^)]*\)\s*$/.exec(line);
+    const label = (m ? m[1] : line).trim();
+    if (!want.some((n) => lc(label).includes(n) || n.includes(lc(label)) && label.length > 4)) continue;
+    const text = m ? `${label} ${Number(m[2]) > 0 ? "+" : ""}${Number(m[2])}` : label;
+    if (!out.includes(text)) out.push(text);
+  }
+  return out.length ? `counted: ${out.join(", ")}` : "";
+}
 export function carryText(i) {
   const bits = [i.name];
   if (i.kind === "amputation") bits.push(i.treated ? "for good" : "for good; 1 Wound stays open until a surgeon treats it");

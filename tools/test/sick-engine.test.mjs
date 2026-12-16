@@ -308,6 +308,15 @@ test("a healer for hire: the book's fee for each kind, the doktor's range, a tem
 
 test("what someone carries says how its penalty is counted, so it is counted once", () => {
   assert.match(E.carryText({ name: "Broken Body (Minor)", kind: "broken", left: 12, penalty: "-30 Strength and Agility", effect: "applies" }), /-30 Strength and Agility \[the sheet applies it by itself: never add it\]$/);
-  assert.match(E.carryText({ name: "Torn Arm Muscle (Minor)", kind: "torn", left: 9, penalty: "-10 to tests with that arm", effect: "choice" }), /9 days left, -10 to tests with that arm \[the roll's window offers it/);
+  assert.match(E.carryText({ name: "Torn Arm Muscle (Minor)", kind: "torn", left: 9, penalty: "-10 to tests with that arm", effect: "choice" }), /9 days left, -10 to tests with that arm \[a player's own roll window offers it/);
   assert.equal(E.carryText({ name: "Deep Cut", kind: "other", left: 2, penalty: "-10", effect: "not probed" }), "Deep Cut, 2 days left, -10");
+});
+
+test("what a roll's own list of modifiers counted of what the roller carries", () => {
+  const html = "&#8226; Torn Arm Muscle (-10 Modifier)<br>&#8226; Outnumbering (+20 Modifier)<br>";
+  assert.equal(E.countedText(html, ["Torn Arm Muscle (Minor)", "Torn Arm Muscle"]), "counted: Torn Arm Muscle -10");
+  assert.equal(E.countedText("<p>• Tests involving the arm (-10 Modifier)</p>", ["Torn Arm Muscle (Minor)", "Tests involving the arm"]), "counted: Tests involving the arm -10");
+  assert.equal(E.countedText(html, ["Broken Leg (Minor)"]), "");
+  assert.equal(E.countedText("", ["Torn Arm Muscle"]), "");
+  assert.equal(E.countedText(html, []), "");
 });

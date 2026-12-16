@@ -24,7 +24,7 @@ import { isFight } from "./rounds-engine.js";
 import { parseCoin, coinText } from "./shop-engine.js";
 import { playersOf, gmPC, gmUser, isTutorialCopy, claimUserOf, isPC } from "./party.js";
 
-export const BUILD = "sick 2026-12-16 b2a";
+export const BUILD = "sick 2026-12-16 b2b";
 const BRIDGE = "http://127.0.0.1:30777";
 const CHANNEL = "module.malus-narrator";
 const MACHINE = { "malus-narrator": { machine: true } };   // a post no person typed (chat-kind.js)
@@ -919,6 +919,21 @@ async function onCatchRolled({ entry, actor, result }) {
 
 // The table state's "Carrying" line (the DM Helper's status): each one on that map who carries a Critical Wound or an
 // injury, so the penalty is in front of the DM before a test line is written. "" when nobody does.
+// The roll's turn says what the roll's own window counted of what the roller carries (panel.js describe): "" when
+// nothing of theirs is on the roll's list of modifiers.
+export function counted(test) {
+  try {
+    const a = test?.actor;
+    const html = test?.context?.breakdown?.modifiersBreakdown ?? test?.data?.context?.breakdown?.modifiersBreakdown;
+    if (!a || !html) return "";
+    const names = [];
+    for (const i of [...itemsOf(a, "injury"), ...itemsOf(a, "critical")]) {
+      names.push(i.name);
+      for (const e of i.effects ?? []) { names.push(e.name); for (const sc of e.system?.scriptData ?? e.flags?.wfrp4e?.scriptData ?? []) if (sc?.label) names.push(sc.label); }
+    }
+    return E.countedText(html, names);
+  } catch (e) { console.warn("Malus DM | sick: counted", e); return ""; }
+}
 export function carryLine(scene) {
   const seen = new Set(), out = [];
   for (const t of scene?.tokens ?? []) {
@@ -996,7 +1011,7 @@ export async function billPaid(paid = {}) {
 // ---------- wiring ----------
 export function initSick() {
   if (globalThis.MalusSick) return;
-  globalThis.MalusSick = { build: BUILD, plan, days, dueText, healLine, healOffer, healRolled, npcHeal, people, spaceState, diseaseLine, fightEnd, fightRecord: recOf, healer, billPaid, carrying, carryLine, engine: E, log: LOG,
+  globalThis.MalusSick = { build: BUILD, plan, days, dueText, healLine, healOffer, healRolled, npcHeal, people, spaceState, diseaseLine, fightEnd, fightRecord: recOf, healer, billPaid, carrying, carryLine, counted, engine: E, log: LOG,
     // the PC step (dm-kit/build-test/disease-and-healing): sandbox copies counted as at the table, a stand-in for the
     // bridge's list, forced d10s, nothing to the DM
     test: { here: async (ids) => { const sp = spaceState("sandbox"); sp.testHere = (ids ?? []).map(String); await saveSpace("sandbox", sp); return sp.testHere; },

@@ -26,6 +26,9 @@ const { evaluate, FOUNDRY } = await import(pathToFileURL(path.resolve("tools/cla
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 const BUILD = /export const BUILD = "([^"]+)"/.exec(fs.readFileSync(path.join(HERE, "..", "..", "voice", "foundry-module", "malus-narrator", "sick.js"), "utf8"))?.[1] ?? null;
 const KEEP = process.argv.includes("--keep");
+// --only 7 (or --only 7,10): just those checks, after the same set-up and with the same clean-up
+const ONLY = (() => { const i = process.argv.indexOf("--only"); return i < 0 ? null : String(process.argv[i + 1] ?? "").split(",").map(Number).filter(Boolean); })();
+const want = (n) => !ONLY || ONLY.includes(n);
 const BRIDGE = "http://127.0.0.1:30777";
 const EDGE = "C:\\Program Files (x86)\\Microsoft\\Edge\\Application\\msedge.exe";
 const PORT = 9339;
@@ -348,10 +351,9 @@ try {
   check(dep2.healers >= 5 && dep2.injuries >= 1 && dep2.healer === "function" && dep2.shop === "function", "0. Build 2's deploy is in: healers.json and injuries.json in the world folder, the healer hand, shopping loaded", dep2);
 
   // ---------- 2. a Critical Wound in a fight ----------
-  let crit2 = null;
-  {
+  if (want(2)) {
     const f = await startFight();
-    crit2 = await give(C, "critical", "^Minor Arm Cut$");
+    const crit2 = await give(C, "critical", "^Minor Arm Cut$");
     if (crit2.error) fail("2. a Critical Wound from the compendia", crit2);
     const rec = await waitFor(async () => { const r = await recOf(f.id); return r.crits.includes(f.ct) ? r : null; }, 10000);
     check(!!rec, `2. the fight's record has the copy's Critical Wound (${crit2.name})`, await recOf(f.id));
@@ -371,7 +373,7 @@ try {
   }
 
   // ---------- 3. clean dressings before the roll ----------
-  {
+  if (want(3)) {
     const f = await startFight();
     await give(C, "critical", "^Minor Arm Cut$");
     await waitFor(async () => (await recOf(f.id)).crits.includes(f.ct), 10000);
@@ -387,7 +389,7 @@ try {
   }
 
   // ---------- 4. a creature with Infected ----------
-  {
+  if (want(4)) {
     const tr = await give({ tokenId: setup.foe.token }, "trait", "^Infected$");
     if (tr.error) info(`4. skipped: ${tr.error}`);
     else {
@@ -411,7 +413,7 @@ try {
   }
 
   // ---------- 5. the disease line ----------
-  {
+  if (want(5)) {
     const names = await inPage(async () => { const out = []; for (const p of game.packs.filter((p) => p.documentName === "Item")) { try { for (const e of await p.getIndex({ fields: ["type"] })) if (e.type === "disease") out.push(e.name); } catch {} } return out; });
     const D = names.find((n) => /ratte fever/i.test(n)) ?? names.find((n) => /flux|pox/i.test(n)) ?? names[0];
     const r5 = await doLine(`> Do: disease ${FIRST}, ${D}, test endurance, challenging`);
@@ -441,7 +443,7 @@ try {
   await evening();
 
   // ---------- 7. a torn muscle carried ----------
-  {
+  if (want(7)) {
     const tm = await give(C, "injury", "^Torn Arm Muscle \\(Minor\\)$", { "system.duration.value": "12" });
     if (tm.error) info(`7. skipped: ${tm.error}`);
     else {
@@ -471,14 +473,44 @@ try {
         return out;
       }, { id: C.id }).catch((e) => ({ error: e.message }));
       info(`7. probe: a Melee roll by code with ${tm.name} on the sheet: ${j(rp).slice(0, 1500)}`);
-      info("7. NOT BUILT YET: the word \"counted\" in the roll's turn (it waits on the line above: what the system's roll records of the injury's own modifier)");
+      // the same roll in the player's own window, with the injury's line ticked: the roll's turn says what was counted
+      const wr = await inPlayer(async ({ id }) => {
+        const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+        const a = game.actors.get(id), out = {};
+        try {
+          const find = () => [...(foundry.applications.instances?.values?.() ?? [])].find((x) => typeof x?.bypass === "function" && x.actor?.id === id);
+          const skill = a.itemTypes.skill.find((x) => /^Melee \(Basic\)$/i.test(x.name)) ?? "Melee (Basic)";
+          const p = a.setupSkill(skill, {});
+          let app = null;
+          for (let i = 0; i < 40 && !(app = find()); i++) await sleep(250);
+          if (!app) return { error: "no roll window opened" };
+          await sleep(800);
+          const els = [...app.element.querySelectorAll("*")].filter((el) => /torn/i.test(el.textContent ?? "") && ![...el.children].some((c) => /torn/i.test(c.textContent ?? "")));
+          out.offered = els.map((el) => el.outerHTML.replace(/\s+/g, " ").slice(0, 300));
+          out.scripts = { selected: app.selectedScripts ?? null, unselected: app.unselectedScripts ?? null, n: app.data?.scripts?.length ?? null };
+          const el = els[0];
+          if (el) { (el.closest("[data-index], li, .dialog-modifier, label") ?? el).click(); await sleep(600); }
+          out.after = { selected: app.selectedScripts ?? null, modifier: app.fields?.modifier ?? null };
+          MalusTests.forced.push({ roll: 50 });
+          try { await app.constructor.submit.call(app, null); } catch (e) { out.submit = String(e?.message ?? e).slice(0, 100); }
+          let t = await Promise.race([p, sleep(8000).then(() => null)]);
+          if (t && t.result?.roll === undefined && typeof t.roll === "function") await t.roll();
+          out.target = t?.result?.target ?? null;
+          out.breakdown = t?.context?.breakdown?.modifiersBreakdown ?? null;
+          out.counted = t ? MalusSick.counted(t) : null;
+        } catch (e) { out.error = String(e?.message ?? e).slice(0, 200); }
+        return out;
+      }, { id: C.id }).catch((e) => ({ error: e.message }));
+      info(`7. the same roll in the player's own window, the injury's line ticked: ${j(wr).slice(0, 1800)}`);
+      check(/^counted: .*-10/.test(wr.counted ?? "") && Number(wr.target) === Number(rp.result?.target) - 10, "7. ticked in the player's own roll window the torn arm's -10 is in the roll once, and the roll's turn says what was counted", { counted: wr.counted, target: wr.target, bare: rp.result?.target, breakdown: wr.breakdown });
+      await closeDialogs();
       await evening();
     }
     await wipe(C.id);
   }
 
   // ---------- 8. a broken bone's end ----------
-  {
+  if (want(8)) {
     const br = await give(C, "injury", "^Broken Arm \\(Minor\\)$", { "system.duration.value": "1" });
     if (br.error) info(`8. skipped: ${br.error}`);
     else {
@@ -515,7 +547,7 @@ try {
   }
 
   // ---------- 9. a severed hand ----------
-  {
+  if (want(9)) {
     await evening();
     const am = await give(C, "injury", "^Amputated Hand$");
     if (am.error) info(`9. skipped: ${am.error}`);
@@ -550,7 +582,7 @@ try {
   }
 
   // ---------- 10. a healer for hire ----------
-  {
+  if (want(10)) {
     const m = (await look(C.id)).max;
     await setWounds(C.id, 1);
     const coin = await doLine(`> Do: coin ${C.name}, +1gc, the disease and healing PC step`);

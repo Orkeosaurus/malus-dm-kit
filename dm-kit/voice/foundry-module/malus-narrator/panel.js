@@ -386,6 +386,9 @@ function describe(test) {
   if (r.fumble || d === "fumble") s += " Fumble!";
   if (r.damage !== undefined && r.outcome === "success") s += ` Damage ${r.damage}.`;
   if (r.hitloc?.description) s += ` Hit location: ${r.hitloc.description}.`;
+  // an injury's or a Critical Wound's penalty the roll's own window counted (disease and healing #94 Build 2)
+  const cnt = globalThis.MalusSick?.counted?.(test) ?? "";
+  if (cnt) s += ` (${cnt})`;
   return s;
 }
 

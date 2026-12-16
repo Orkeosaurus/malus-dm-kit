@@ -4,9 +4,12 @@ Wounds lost carry no penalty. A Critical Wound and its injury do, until they are
 
 **The `Carrying` line** in the table state names each one on the map with a Critical Wound or an injury, its days
 and what it bears on. Read it before you write a test line for them.
-- A penalty the item's own effect already puts on the sheet is in the roll by itself: never add it again.
-- Otherwise put it in the test line as its modifier when the test uses that arm, leg or sense, and say so in the
-  roll's turn: "counted: Torn Muscle (Minor) -10". A test it does not bear on is not changed.
+- The line says how each penalty is counted. "The sheet applies it by itself": it is in every roll already, never
+  add it.
+- "A player's own roll window offers it": the player ticks it in their own roll when the test uses that arm, leg
+  or sense, so never put it in a PC's test line as well. Say it bears on the test when it does. The roll's turn then
+  reads "(counted: Torn Arm Muscle -10)".
+- A roll made by code (an NPC's `roll`) has no window and does not count it: put it in that roll's modifier.
 - Each player gets a private morning line about what their own character carries. Don't repeat it aloud.
 
 **Days.** Code counts an injury's days at each dawn. A lost part (an eye, a hand, a leg) and a badly healed bone
