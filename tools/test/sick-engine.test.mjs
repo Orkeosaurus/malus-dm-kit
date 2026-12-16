@@ -184,3 +184,46 @@ test("state on a sheet is read safely", () => {
   assert.deepEqual(E.norm(null), { day: null, offer: null, heal: null, tend: null, clock: {} });
   assert.deepEqual(E.norm({ day: "5", offer: { k: 3, easy: 1 }, heal: 7, tend: 9, clock: { a: 4, b: "x" } }), { day: 5, offer: { k: 3, easy: true }, heal: 7, tend: 9, clock: { a: 4 } });
 });
+
+// ---------- Build 2: a fight's end, the disease line ----------
+test("a fight's end: a Critical Wound, an Infected creature's Wounds, a Disease trait", () => {
+  const people = [{ id: "t1", name: "Miri", kind: "pc" }, { id: "t2", name: "Gundrik", kind: "pc" }, { id: "t3", name: "Otto", kind: "hireling" }];
+  const r = E.fightEnd({ people, crits: ["t1", "t9"], infected: [{ d: "t2", by: "Giant Rat 1" }, { d: "t2", by: "Giant Rat 1" }, { d: "t2", by: "Giant Rat 2" }, { d: "t9", by: "Giant Rat 1" }],
+    diseased: [{ d: "t3", by: "Plague Rat", what: "The Black Plague" }, { d: "t1", by: "Plague Rat", what: "The Black Plague" }, { d: "t9", by: "Plague Rat", what: "" }] });
+  assert.deepEqual(r.tests.map((t) => [t.name, t.cause, t.difficulty, t.adds, t.by]), [["Miri", "crit", "veasy", "Minor Infection", []], ["Gundrik", "infected", "easy", "Festering Wound", ["Giant Rat 1", "Giant Rat 2"]]]);
+  assert.deepEqual(r.diseases, [{ by: "Plague Rat", what: "The Black Plague", names: ["Otto", "Miri"] }]);
+  assert.deepEqual(E.fightEnd({ people, crits: [], infected: [], diseased: [] }), { tests: [], diseases: [] });
+  const both = E.fightEnd({ people, crits: ["t1"], infected: [{ d: "t1", by: "Ghoul" }] });
+  assert.equal(both.tests.length, 2, "a Critical Wound and an Infected creature are two tests");
+});
+test("a fight's end in words: owed, away, rolled, and nothing when nothing is asked", () => {
+  const crit = { name: "Miri", cause: "crit", by: [], ...E.INFECTIONS.crit }, inf = { name: "Otto", cause: "infected", by: ["Ghoul 1", "Ghoul 2"], ...E.INFECTIONS.infected };
+  assert.match(E.infectionLine(crit, { state: "owed" }), /^Miri, a Critical Wound: owes a Very Easy \(\+60\) Endurance Test, open in their player's window; a fail adds Minor Infection\. A Heal test with clean dressings before it is rolled drops it$/);
+  assert.match(E.infectionLine(crit, { state: "away" }), /their player is away/);
+  assert.match(E.infectionLine(inf, { state: "rolled", result: { roll: 97, target: 75, sl: -2, ok: false }, added: true }), /^Otto, wounded by Ghoul 1 and Ghoul 2, Infected: Easy \(\+40\) Endurance Test \(97 against 75, -2 SL\), failed: Festering Wound added, its incubation running$/);
+  assert.match(E.infectionLine(inf, { state: "rolled", result: { roll: 12, target: 75, sl: 6, ok: true }, hidden: true }), /passed, no infection \(to you alone\)$/);
+  assert.match(E.infectionLine(inf, { state: "rolled", result: { roll: 97, target: 75, sl: -2, ok: false }, added: false }), /could not find that illness/);
+  assert.match(E.infectionLine(inf, { state: "refused", why: "no window" }), /not asked \(no window\); ask it yourself$/);
+  assert.equal(E.fightEndText([], []), "");
+  const text = E.fightEndText([E.infectionLine(crit, { state: "owed" })], [{ by: "Plague Rat", what: "The Black Plague", names: ["Miri", "Otto"] }]);
+  assert.match(text, /^\[Fight's end, from the DM Helper: Infection: Miri, .*drops it\. Disease: Plague Rat has the Disease trait \(The Black Plague\) and wounded Miri and Otto\..*`> Do: disease <name>, The Black Plague, test endurance, <difficulty>`\. The tests are given by code \(Core p\. 187\): don't ask them again\.\]$/);
+  assert.match(E.fightEndText([], [{ by: "Plague Rat", what: "", names: ["Miri"] }]), /^\[Fight's end, from the DM Helper: Disease: Plague Rat has the Disease trait and wounded Miri\..*<the disease>, test endurance, <difficulty>`\.\]$/);
+  assert.equal(E.diseaseOfTrait("Disease (Ratte Fever)"), "Ratte Fever");
+  assert.equal(E.diseaseOfTrait("Disease", "Packer's Pox"), "Packer's Pox");
+  assert.equal(E.diseaseOfTrait("Disease"), "");
+  assert.equal(E.isTraitNamed({ type: "trait", name: "Infected" }, "Infected"), true);
+  assert.equal(E.isTraitNamed({ type: "trait", name: "Infestation" }, "Infected"), false);
+  assert.equal(E.isTraitNamed({ type: "talent", name: "Infected" }, "Infected"), false);
+});
+test("the disease line: near names for a wrong one, days up and down", () => {
+  const names = ["Ratte Fever", "The Black Plague", "Blood Rot", "Bloody Flux", "Minor Infection", "Festering Wound", "Packer's Pox"];
+  assert.deepEqual(E.nearNames("Rat Fever", names), ["Ratte Fever"]);
+  assert.deepEqual(E.nearNames("Black Plague", names), ["The Black Plague"]);
+  assert.deepEqual(E.nearNames("Blood Fever", names).slice(0, 2), ["Blood Rot", "Ratte Fever"]);
+  assert.deepEqual(E.nearNames("Zzz", names), []);
+  assert.deepEqual(E.daysChange({ incubation: { value: "0" }, duration: { value: "6", active: true } }, -2), { path: "system.duration.value", value: "4", phase: "duration", left: 4, was: 6 });
+  assert.equal(E.daysChange({ incubation: { value: "0" }, duration: { value: "2", active: true } }, -5).left, 1, "a treatment never ends it");
+  assert.equal(E.daysChange({ incubation: { value: "3" }, duration: { value: "1d10", active: false } }, 2).value, "5");
+  assert.equal(E.daysChange({ incubation: { value: "1" }, duration: { value: "1d10", active: false } }, -4).left, 0);
+  assert.match(E.daysChange({ incubation: { value: "0" }, duration: { value: "1d10", active: true } }, -1).refused, /not a number of days/);
+});

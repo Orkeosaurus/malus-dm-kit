@@ -25,6 +25,10 @@ advantage-tokens.md): +N or -N changes it, a bare number sets it; do.js refuses 
 shopping.md): malus-narrator/shop.js adds it by the system's own credit and whispers that player; a minus is refused here
 (coin leaves a sheet only by its player's own Pay), and a hireling or an NPC in do.js.
 
+"> Do: disease <who>, <disease>[, test <skill>, <difficulty> | days +N | days -N | cured]" is catching, treating and ending
+an illness (issue #94 Build 2, brief project-files/briefs/disease-and-healing.md): malus-narrator/sick.js adds the owned
+compendium's disease item (at once, or on a failed test that a PC's player rolls), changes its days or ends it.
+
 "> Do: owed drop <PC>[, <test>]" takes an owed test that no longer applies off the test engine's list (issue #90,
 brief project-files/briefs/tests-by-code.md); malus-narrator/tests.js answers what was dropped.
 
@@ -239,7 +243,7 @@ def parse(line, registry=None, mode=None):
     form = word.lower().rstrip(":")
     if form in SHORT:
         return SHORT[form](rest.strip())
-    return _err(f'"{word}" is not a Do line: the forms are condition, hide, show, door, light, sheet, xp, coin, round, ping, options, owed drop, extended drop, fear, terror, corruption, advantage, influence, mutate, fall, engaged, not engaged, and a '
+    return _err(f'"{word}" is not a Do line: the forms are condition, hide, show, door, light, sheet, xp, coin, round, ping, options, owed drop, extended drop, fear, terror, corruption, disease, advantage, influence, mutate, fall, engaged, not engaged, and a '
                 'macro action ("DM Helper accounts {...}")')
 
 
@@ -618,6 +622,48 @@ def _corruption(rest):
     return {"form": "corruption", "args": {"strength": strength, "skill": skill, "who": names, "source": source}}
 
 
+DISEASE_FORM = ('write it as "disease <who>, <the disease\'s name>" (they have it now), with ", test <skill>, <difficulty>" (they '
+                'catch it on a fail), ", days +N" or ", days -N" (what is left), or ", cured"')
+DISEASE_SKILLS = ("endurance", "cool")
+
+
+def _disease(rest):
+    """Disease and healing (#94 Build 2): "disease Gundrik, Ratte Fever, test endurance, challenging" (a PC's test is owed, a
+    hireling's or an NPC's rolled; a fail adds the disease from an owned compendium), "disease Miri, The Black Plague" (added
+    at once), "disease Gundrik, Ratte Fever, days -2" (a healer's treatment, Core p. 188), "disease Gundrik, Ratte Fever,
+    cured" (malus-narrator/sick.js diseaseLine). The name must be a disease item Dustin owns: checked in Foundry."""
+    parts = [x.strip() for x in rest.split(",")]
+    if len(parts) < 2:
+        return _err(DISEASE_FORM)
+    who = clean_name(parts[0])
+    name = re.sub(r"\s+", " ", re.sub(r"[*_`\"“”]", "", parts[1])).strip().rstrip(".").strip()   # its "The" kept: it is the item's name
+    if not who or not name:
+        return _err(DISEASE_FORM)
+    args = {"actor": who, "disease": name, "op": "add"}
+    tail = [x for x in parts[2:] if x]
+    if not tail:
+        return {"form": "disease", "args": args}
+    low = re.sub(r"\s+", " ", tail[0].lower()).rstrip(".")
+    if low == "cured" and len(tail) == 1:
+        return {"form": "disease", "args": {**args, "op": "cured"}}
+    m = re.match(r"^days\s*([+-])\s*(\d+)$", low)
+    if m and len(tail) == 1:
+        n = int(m.group(2))
+        if not n:
+            return _err("days +0 changes nothing")
+        return {"form": "disease", "args": {**args, "op": "days", "by": n if m.group(1) == "+" else -n}}
+    m = re.match(r"^test\s+([a-z ]+)$", low)
+    if m and len(tail) <= 2:
+        skill = m.group(1).strip()
+        if skill not in DISEASE_SKILLS:
+            return _err(f'"{skill}" is not the test to resist a disease: endurance or cool, as the disease\'s own text says')
+        diff = re.sub(r"\s*\([^)]*\)\s*$", "", re.sub(r"\s+", " ", tail[1].lower())).rstrip(".").strip() if len(tail) == 2 else "challenging"
+        if diff not in FEAR_DIFFICULTY:
+            return _err(f'"{tail[1]}" is not a difficulty: {", ".join(FEAR_DIFFICULTY)}')
+        return {"form": "disease", "args": {**args, "op": "test", "skill": skill, "difficulty": FEAR_DIFFICULTY[diff]}}
+    return _err(DISEASE_FORM)
+
+
 def _mutate(rest):
     """Fallen to Chaos (#82): "mutate <PC>[, other][, body | mind][, choice <item name>]" gives that PC's player the mutation
     card (Core p. 183). other: not from the Corruption test, so no Corruption points come off; body or mind: the DM names
@@ -710,7 +756,7 @@ def _influence(rest):
 
 
 SHORT = {"condition": _condition, "engaged": _engaged, "hide": _token("hide"), "show": _token("show"), "door": _door, "light": _light,
-         "sheet": _sheet, "xp": _xp, "coin": _coin, "round": _round, "ping": _ping, "options": _options, "owed": _owed, "extended": _extended, "fear": _fear("fear"), "terror": _fear("terror"), "corruption": _corruption, "mutate": _mutate, "fall": _fall, "advantage": _advantage, "influence": _influence}
+         "sheet": _sheet, "xp": _xp, "coin": _coin, "round": _round, "ping": _ping, "options": _options, "owed": _owed, "extended": _extended, "fear": _fear("fear"), "terror": _fear("terror"), "corruption": _corruption, "disease": _disease, "mutate": _mutate, "fall": _fall, "advantage": _advantage, "influence": _influence}
 
 
 # ---------- what came back ----------

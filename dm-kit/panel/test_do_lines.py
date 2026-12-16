@@ -197,6 +197,22 @@ class TestParseShort(unittest.TestCase):
         self.assertIn("error", self.p("options"))
         self.assertIn("deadly", self.p("options Miri, Gundrik")["error"], "one PC a line")
 
+    def test_disease(self):
+        """Disease and healing (#94 Build 2): who, the disease's name as written, then nothing, a test, days or cured."""
+        self.assertEqual(self.p("disease Miri, The Black Plague"),
+                         {"form": "disease", "args": {"actor": "Miri", "disease": "The Black Plague", "op": "add"}})
+        self.assertEqual(self.p("disease **Gundrik**, Ratte Fever, test endurance, challenging")["args"],
+                         {"actor": "Gundrik", "disease": "Ratte Fever", "op": "test", "skill": "endurance", "difficulty": "challenging"})
+        self.assertEqual(self.p("disease Gundrik, Ratte Fever, test Endurance, Very Easy (+60)")["args"]["difficulty"], "veasy")
+        self.assertEqual(self.p("disease Gundrik, Ratte Fever, test cool")["args"]["difficulty"], "challenging")
+        self.assertEqual(self.p("disease Gundrik, Ratte Fever, days -2")["args"], {"actor": "Gundrik", "disease": "Ratte Fever", "op": "days", "by": -2})
+        self.assertEqual(self.p("disease Gundrik, Ratte Fever, days +3")["args"]["by"], 3)
+        self.assertEqual(self.p("disease Gundrik, Ratte Fever, cured.")["args"]["op"], "cured")
+        for bad in ("disease", "disease Miri", "disease Miri, ", "disease Miri, Ratte Fever, days 2", "disease Miri, Ratte Fever, days +0",
+                    "disease Miri, Ratte Fever, test melee, easy", "disease Miri, Ratte Fever, test endurance, simple",
+                    "disease Miri, Ratte Fever, gone"):
+            self.assertIn("error", self.p(bad), bad)
+
     def test_corruption(self):
         """Corruption (#92): strength, the test, who (names with "and", or everyone), the source last."""
         self.assertEqual(self.p("corruption minor, endurance, everyone, the warpstone shard"),

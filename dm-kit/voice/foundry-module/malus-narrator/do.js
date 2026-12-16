@@ -41,6 +41,9 @@
 //                                                player took the mutation that breaks a limit and the sheet still does
 //   influence {on, why?}                         Malignant Influence on the players' map (magic #93): magic.js sets or clears
 //                                                its flag, and code ticks the system's box on every cast and channel there
+//   disease {actor, disease, op, skill?, difficulty?, by?}   an illness (issue #94 Build 2): op add puts the owned compendium's
+//                                                disease item on the sheet, test gives the resist test first (a PC's owed, a
+//                                                fail adds it), days changes what is left, cured ends it (sick.js diseaseLine)
 //   corruption {strength, skill, who, source}    Corruption (issue #92): each PC named (everyone: each PC's token on the
 //                                                players' map) gets the system's own Corruption test in their player's
 //                                                window, owed until rolled (corruption.js MalusCorruption.line); NPCs refused
@@ -448,6 +451,12 @@ export async function runLine(line, env) {
     const k = env.corruption === undefined ? globalThis.MalusCorruption : env.corruption;
     if (!k?.line) return "failed: Corruption is not loaded in the table's window (press F5 there)";
     return String((await k.line(a, { scene, space })) ?? "failed: no answer");
+  }
+
+  if (form === "disease") {                               // catching, treating and ending an illness (sick.js, #94 Build 2)
+    const k = env.sick === undefined ? globalThis.MalusSick : env.sick;
+    if (!k?.diseaseLine) return "failed: disease and healing is not loaded in the table's window (press F5 there)";
+    return String((await k.diseaseLine(a, { scene, space })) ?? "failed: no answer");
   }
 
   if (form === "mutate" || form === "fall") {             // fallen to Chaos (#82): the card, and the handover

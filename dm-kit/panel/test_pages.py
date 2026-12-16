@@ -212,6 +212,24 @@ class TheTriggers(unittest.TestCase):
         self.assertEqual(P.events_in([line]), ["tainted"])
         self.assertEqual(P.events_in(["[Corruption, from the DM Helper: Minor, the shard (Endurance): Miri passed (+1 SL), none."]), [])
 
+    def test_infection_and_sickness_lines_as_sick_writes_them(self):
+        """sick-engine.js fightEndText and sick.js's dawn lines (#94 B2; tools/test/sick-*.test.mjs hold the words)."""
+        js = source("voice", "foundry-module", "malus-narrator", "sick-engine.js")
+        self.assertIn("""export const FIGHT_TAG = "[Fight's end, from the DM Helper: ";""", js, "sick-engine.js changed: update pages.TRIGGERS")
+        self.assertIn("`Infection: ${l}.`", js)
+        self.assertIn("`Disease: ${diseaseTraitLine(d)}.`", js)
+        hands = source("voice", "foundry-module", "malus-narrator", "sick.js")
+        self.assertIn("Sickness and injuries", hands, "sick.js changed: update pages.TRIGGERS")
+        self.assertEqual(P.events_in(["[Fight's end, from the DM Helper: Infection: Miri, a Critical Wound: owes a Very Easy (+60) "
+                                      "Endurance Test, open in their player's window; a fail adds Minor Infection.]"]), ["infection"])
+        self.assertEqual(P.events_in(["[Fight's end, from the DM Helper: Disease: Giant Rat has the Disease trait and wounded Miri.]"]), ["infection"])
+        for line in ("Sickness and injuries at dawn (12 Sigmarzeit): Miri: Ratte Fever, 3 days left.",
+                     "- Sickness and injuries: Ada: Galloping Trots, 2 hours left.",
+                     '- Your line "> Do: disease Gundrik, Ratte Fever, days -2": Gundrik\'s Ratte Fever: 6 to 4 days left.'):
+            self.assertEqual(P.events_in([line]), ["sickness"], line)
+        self.assertEqual(P.events_in(["Miri says she fears sickness and injuries on the road"]), [])
+        self.assertEqual(P.events_in(["[Fight's end, from the DM Helper: Tainted: Mutant 1 (Corruption, Minor)."]), ["tainted"])
+
     def test_fight_lines_as_fight_js_writes_them(self):
         """fight.js deathblowNote, strayText, groupText and fallText (#108)."""
         js = source("voice", "foundry-module", "malus-narrator", "fight.js")

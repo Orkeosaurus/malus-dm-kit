@@ -19,10 +19,11 @@
 import { setTimeout, clearTimeout } from "./clock.js";   // timers that keep time in a covered window (#52)
 import * as E from "./sick-engine.js";
 import { dawnsIn, DAWN_HOUR } from "./food-engine.js";
-import { modeOfSpace, helperJournalName, isSandboxActor } from "./space.js";
+import { modeOfSpace, helperJournalName, isSandboxActor, sceneSpace } from "./space.js";
+import { isFight } from "./rounds-engine.js";
 import { playersOf, gmPC, gmUser, isTutorialCopy, claimUserOf, isPC } from "./party.js";
 
-export const BUILD = "sick 2026-12-16 b1";
+export const BUILD = "sick 2026-12-16 b2";
 const BRIDGE = "http://127.0.0.1:30777";
 const CHANNEL = "module.malus-narrator";
 const MACHINE = { "malus-narrator": { machine: true } };   // a post no person typed (chat-kind.js)
@@ -515,6 +516,12 @@ async function applyHeal(m) {
       Object.assign(more, { after: w.value, max: w.max });
       const st2 = stateOf(a); st2.heal = w.value; await save(a, st2);   // their one Heal roll, until they lose Wounds again
       if (o.infection) { try { more.infected = await addDisease(a, "Minor Infection"); } catch (e) { more.infected = false; } }
+      if (o.dressed) {   // clean dressings: the owed test against a Minor Infection goes (not one for an Infected creature's wound)
+        try {
+          more.dropped = 0;
+          for (const e of TS()?.owed?.({ actor: a, asker: ASK_INF }) ?? []) if (e.data?.cause === "crit") more.dropped += (await TS().dropOwed({ id: e.id })).length;
+        } catch (e) { console.warn("Malus DM | sick: dressed", e); }
+      }
       if (o.dressed && m.healer) {
         more.used = [];
         for (const u of m.used ?? []) {
@@ -617,10 +624,194 @@ export function dueText(actor) {
   return out.join("; ");
 }
 
+// ====================================================================================================================
+// Build 2 (2026-12-16): infection at a fight's end, and catching a disease by the DM's line.
+//   - While a fight runs, the table GM's window keeps on the fight who took a Critical Wound (any critical item made on
+//     a fighter's sheet, so one a player put on counts too) and who lost Wounds to a creature with the Infected or the
+//     Disease trait (fight.js's settled blows).
+//   - At the fight's end: the system's Infections and Diseases whispers are dropped before they are made; each PC,
+//     employed hireling and recurring NPC on the record gets the book's Endurance Test (a PC's owed, the others'
+//     rolled; a recurring NPC's to the DM alone); a fail adds the illness. The DM gets one line.
+//   - "> Do: disease <who>, <disease>[, test ... | days +N | cured]" (do.js): diseaseLine().
+// ====================================================================================================================
+const FIGHT = "malusSickFight";      // on the fight: {crits: [token id], infected: [{d, by}], diseased: [{d, by, what}]}
+const ASK_INF = "sick-infection", ASK_CATCH = "sick-catch";
+const recOf = (c) => { const r = c?.getFlag?.("world", FIGHT) ?? c?.flags?.world?.[FIGHT] ?? {}; return { crits: [...(r.crits ?? [])], infected: [...(r.infected ?? [])], diseased: [...(r.diseased ?? [])] }; };
+const fights = () => [...(game.combats ?? [])].filter((c) => isFight(c));
+const traitOf = (a, word) => [...(a?.items ?? [])].find((i) => E.isTraitNamed(i, word)) ?? null;
+let recording = Promise.resolve();
+function record(c, change) {
+  recording = recording.then(async () => {
+    const r = recOf(c);
+    if (change(r) !== false) await c.setFlag("world", FIGHT, r);
+  }).catch((e) => console.warn("Malus DM | sick: the fight's record", e));
+  return recording;
+}
+function onCritical(item) {
+  try {
+    if (item?.type !== "critical" || !tableGM()) return;
+    const a = item.parent;
+    if (!a) return;
+    for (const c of fights()) {
+      const cb = [...(c.combatants ?? [])].find((x) => x.actor && (x.actor === a || (x.actor.uuid && x.actor.uuid === a.uuid)));
+      const id = cb?.tokenId ?? cb?.token?.id;
+      if (id) record(c, (r) => { if (r.crits.includes(id)) return false; r.crits.push(id); });
+    }
+  } catch (e) { console.warn("Malus DM | sick: a Critical Wound", e); }
+}
+function onSettled(info) {
+  try {
+    if (!tableGM() || !(Number(info?.wounds) > 0)) return;
+    const scene = game.scenes?.get?.(info.sceneId);
+    const ta = scene?.tokens?.get?.(info.attacker?.tokenId), td = scene?.tokens?.get?.(info.defender?.tokenId);
+    if (!ta?.actor || !td) return;
+    const inf = traitOf(ta.actor, "Infected"), dis = traitOf(ta.actor, "Disease");
+    if (!inf && !dis) return;
+    const c = fights().find((x) => (x.scene?.id ?? x.sceneId) === scene.id);
+    if (!c) return;
+    record(c, (r) => {
+      let changed = false;
+      if (inf && !r.infected.some((x) => x.d === td.id && x.by === ta.name)) { r.infected.push({ d: td.id, by: ta.name }); changed = true; }
+      if (dis && !r.diseased.some((x) => x.d === td.id && x.by === ta.name)) { r.diseased.push({ d: td.id, by: ta.name, what: E.diseaseOfTrait(dis.name, dis.system?.specification?.value) }); changed = true; }
+      return changed;
+    });
+  } catch (e) { console.warn("Malus DM | sick: a blow", e); }
+}
+// the system's whispers at a fight's end (system/combat.js): nobody presses their links, and ours replace them
+function dropWhisper(doc) {
+  try {
+    if (!/^End Combat - (?:Infections?|Diseases?)$/i.test(String(doc?.speaker?.alias ?? ""))) return true;
+    LOG.dropped = (LOG.dropped ?? 0) + 1;
+    return false;
+  } catch { return true; }
+}
+async function tell(text, space, now = false) {
+  LOG.lines = [...LOG.lines, { at: Date.now(), space, text }].slice(-40);
+  if (LOG.quiet) return;
+  try { await fetch(BRIDGE + "/round-end", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ text, mode: modeOfSpace(space), now: !!now }) }); }
+  catch (e) { console.warn("Malus DM | sick: couldn't reach the DM", e); }
+}
+// who a sheet is to the kit: a PC, an employed hireling, a recurring NPC, or nobody counted (null)
+function hirelingIds(space) {
+  const led = journalOf(space)?.getFlag?.("world", "dmHelperLedger") ?? [];
+  return led.filter((h) => h.status === "employed").map((h) => (h.actorId && game.actors.get(h.actorId)) || game.actors.find((x) => lc(x.name) === lc(h.name))).filter(Boolean).map((x) => x.id);
+}
+async function kinds(space) {
+  const hired = new Set(hirelingIds(space));
+  let cards = [];
+  try { cards = await recurringCards(space); } catch { cards = []; }
+  const names = new Set(cards.map((c) => lc(c.actor)));
+  return (a) => {
+    if (!a) return null;
+    if (isPC(a)) return "pc";
+    if (hired.has(a.id)) return "hireling";
+    if (a.prototypeToken?.actorLink === true && (names.has(lc(a.name)) || names.has(a.id))) return "npc";
+    return null;
+  };
+}
+// one infection test's fail: the illness goes on the sheet and starts its own incubation
+async function infect(a, adds) { try { return await addDisease(a, adds); } catch (e) { console.warn("Malus DM | sick: add", adds, e); return false; } }
+export async function fightEnd(c) {
+  const rec = recOf(c);
+  if (!rec.crits.length && !rec.infected.length && !rec.diseased.length) return "";
+  const scene = c.scene ?? game.scenes?.get?.(c.sceneId);
+  const space = scene ? sceneSpace(scene) : "campaign";
+  const kindOf = await kinds(space), T = TS();
+  const people = [], by = new Map();
+  for (const cb of c.combatants ?? []) {
+    const a = cb.actor ?? cb.token?.actor, id = cb.tokenId ?? cb.token?.id;
+    const kind = kindOf(a);
+    if (!a || !id || !kind || by.has(id)) continue;
+    by.set(id, { actor: a, kind });
+    people.push({ id, name: kind === "pc" ? E.first(a.name) : noCopy(cb.token?.name ?? cb.name ?? a.name), kind });
+  }
+  const r = E.fightEnd({ people, ...rec });
+  const lines = [];
+  for (const t of r.tests) {
+    const p = by.get(t.id), a = p.actor;
+    const spec = { skill: "Endurance", difficulty: t.difficulty, why: `Infection (${E.infectionWhy(t)})` };
+    if (p.kind === "pc") {
+      const g = await T?.giveTest?.(a, { ...spec, asker: ASK_INF, data: { name: t.name, cause: t.cause, by: t.by, difficulty: t.difficulty, adds: t.adds } }) ?? { state: "refused", why: "the test engine is not loaded" };
+      if (g.state === "rolled") lines.push(E.infectionLine(t, { state: "rolled", result: g.result, added: g.result.ok ? null : await infect(a, t.adds) }));
+      else lines.push(E.infectionLine(t, { state: g.state, why: g.why }));
+    } else {
+      const g = await rollFor(p, spec);
+      if (g.state === "rolled") lines.push(E.infectionLine(t, { state: "rolled", result: g.result, added: g.result.ok ? null : await infect(a, t.adds), hidden: p.kind === "npc" }));
+      else lines.push(E.infectionLine(t, { state: "refused", why: g.why }));
+    }
+  }
+  const text = E.fightEndText(lines, r.diseases);
+  if (text) await tell(text, space, false);
+  return text;
+}
+async function onInfectionRolled({ entry, actor, result }) {
+  if (!actor) return "";
+  const d = entry.data ?? {};
+  const t = { name: d.name ?? E.first(actor.name), cause: d.cause, by: d.by ?? [], difficulty: d.difficulty, adds: d.adds };
+  return `Infection: ${E.infectionLine(t, { state: "rolled", result, added: result.ok ? null : await infect(actor, d.adds) })}.`;
+}
+
+// ---------- "> Do: disease ..." (do.js, the table GM's window) ----------
+async function diseaseNames() {
+  const out = new Set();
+  for (const i of game.items ?? []) if (i.type === "disease") out.add(i.name);
+  for (const p of game.packs ?? []) {
+    if (p.documentName !== "Item") continue;
+    try { for (const e of await p.getIndex({ fields: ["type"] })) if (e.type === "disease") out.add(e.name); } catch {}
+  }
+  return [...out];
+}
+const onSheet = (a, name) => itemsOf(a, "disease").find((i) => lc(i.name) === lc(name) || lc(i.name).replace(/^the\s+/, "") === lc(name).replace(/^the\s+/, "")) ?? null;
+// a = {actor: name, disease, op: "add" | "test" | "days" | "cured", skill?, difficulty?, by?}; env = {space}
+export async function diseaseLine(a = {}, env = {}) {
+  const space = env.space ?? "campaign";
+  const pt = someone(a.actor, space);
+  if (!pt) return `refused: no single token on the players' map and no sheet answers to "${a.actor}"`;
+  const x = pt.actor, who = isPC(x) ? E.first(x.name) : pt.name;
+  if (a.op === "days" || a.op === "cured") {
+    const it = onSheet(x, a.disease);
+    if (!it) { const has = itemsOf(x, "disease").map((i) => i.name); return `refused: ${who} has no "${a.disease}" on the sheet${has.length ? ` (they have: ${has.join(", ")})` : " (no illness at all)"}`; }
+    if (a.op === "cured") { await it.delete(); return `ok: ${who}'s ${it.name} is cured and off the sheet, its symptoms with it`; }
+    const ch = E.daysChange(viewOf(it), a.by);
+    if (ch.refused) return `refused: ${it.name}: ${ch.refused}`;
+    await it.update({ [ch.path]: ch.value });
+    return `ok: ${who}'s ${it.name}: ${ch.phase === "incubation" ? "incubation " : ""}${ch.was} to ${ch.left} day${ch.left === 1 ? "" : "s"} left${a.by < 0 && ch.left > ch.was + a.by ? " (a treatment never takes the last day: `cured` ends it)" : ""}`;
+  }
+  const names = await diseaseNames();
+  const want = lc(a.disease).replace(/^the\s+/, "");
+  const real = names.find((n) => lc(n) === lc(a.disease)) ?? names.find((n) => lc(n).replace(/^the\s+/, "") === want);
+  if (!real) { const near = E.nearNames(a.disease, names); return `refused: "${a.disease}" is no disease in the books Dustin owns${near.length ? `; near names: ${near.join(", ")}` : ""}`; }
+  if (onSheet(x, real)) return `refused: ${who} already has ${real}`;
+  if (a.op === "test") {
+    const T = TS();
+    if (!T?.giveTest) return "failed: the test engine is not loaded in the table's window (press F5 there)";
+    const kindOf = await kinds(space), kind = kindOf(x) ?? "other";
+    const skill = lc(a.skill) === "cool" ? "Cool" : "Endurance";
+    const spec = { skill, difficulty: a.difficulty ?? "challenging", why: `${real}: resist it` };
+    const head = `${who}, ${real}, ${skill} ${E.DIFF_TEXT[spec.difficulty] ?? spec.difficulty}`;
+    const done = async (res, hidden) => `ok: ${head} (${resultText(res)}): ${res.ok ? "not caught" : (await infect(x, real)) ? `caught: ${real} added to the sheet, its incubation running` : `caught, but code could not add ${real}: add it to the sheet`}${hidden ? " (rolled to you alone)" : ""}`;
+    if (kind === "pc") {
+      const g = await T.giveTest(x, { ...spec, asker: ASK_CATCH, data: { who, disease: real, head } });
+      if (g.state === "owed") return `ok: ${head}: owed, open in their player's window; a fail adds ${real}`;
+      if (g.state === "away") return `refused: ${who}'s player is away, so the test is not asked; write the line again when they are back`;
+      if (g.state === "rolled") return done(g.result, false);
+      return `failed: ${g.why}`;
+    }
+    const g = await T.rollNPC(x, { ...spec, hidden: kind === "npc" });
+    return g.state === "rolled" ? done(g.result, kind === "npc") : `failed: ${g.why}`;
+  }
+  return (await infect(x, real)) ? `ok: ${who} has ${real}: added to the sheet, its incubation running` : `failed: code could not add ${real} to ${who}'s sheet`;
+}
+async function onCatchRolled({ entry, actor, result }) {
+  if (!actor) return "";
+  const d = entry.data ?? {};
+  return `${d.head} (${resultText(result)}): ${result.ok ? "not caught" : (await infect(actor, d.disease)) ? `caught: ${d.disease} added to the sheet, its incubation running` : `caught, but code could not add ${d.disease}: add it to the sheet`}.`;
+}
+
 // ---------- wiring ----------
 export function initSick() {
   if (globalThis.MalusSick) return;
-  globalThis.MalusSick = { build: BUILD, plan, days, dueText, healLine, healOffer, healRolled, npcHeal, people, spaceState, engine: E, log: LOG,
+  globalThis.MalusSick = { build: BUILD, plan, days, dueText, healLine, healOffer, healRolled, npcHeal, people, spaceState, diseaseLine, fightEnd, fightRecord: recOf, engine: E, log: LOG,
     // the PC step (dm-kit/build-test/disease-and-healing): sandbox copies counted as at the table, a stand-in for the
     // bridge's list, forced d10s, nothing to the DM
     test: { here: async (ids) => { const sp = spaceState("sandbox"); sp.testHere = (ids ?? []).map(String); await saveSpace("sandbox", sp); return sp.testHere; },
@@ -629,6 +820,12 @@ export function initSick() {
   const T = TS();
   T?.onResult?.(ASK, onSickRolled);
   T?.onResult?.(ASK_REST, onRestRolled);
+  T?.onResult?.(ASK_INF, onInfectionRolled);
+  T?.onResult?.(ASK_CATCH, onCatchRolled);
+  Hooks.on("createItem", onCritical);
+  Hooks.on("malusFightSettled", onSettled);
+  Hooks.on("preCreateChatMessage", dropWhisper);
+  Hooks.on("deleteCombat", (c) => { if (tableGM() && isFight(c)) fightEnd(c).catch((e) => console.warn("Malus DM | sick: a fight's end", e)); });
   // losing Wounds frees the one Heal roll (Core p. 123): written in the same change, in whichever window makes it
   Hooks.on("preUpdateActor", (a, ch) => {
     try {

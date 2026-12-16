@@ -277,7 +277,7 @@ export function healLine(healer, patient, t, o, w = {}) {
   if (w.after != null) bits.push(`${patient} ${woundsText(w.after, w.max)}`);
   if (w.held) bits.push(w.held);
   if (o.infection) bits.push(w.infected ? `an Astounding Failure: ${patient} gains a Minor Infection (added)` : `an Astounding Failure: ${patient} gains a Minor Infection (code could not add it: add it to the sheet)`);
-  if (o.dressed) bits.push(`clean dressings: no Infection comes of these wounds${w.used?.length ? `; used: ${w.used.join(", ")}` : ""}`);
+  if (o.dressed) bits.push(`clean dressings: no Infection comes of these wounds${w.dropped ? ` (the owed Endurance Test against infection is dropped)` : ""}${w.used?.length ? `; used: ${w.used.join(", ")}` : ""}`);
   return `${head}: ${bits.join(". ")}. This was ${patient}'s one Heal roll until they lose Wounds again (Core p. 123).`;
 }
 export const itemLine = (name, s, unit = "day") => (s.do === "skip" ? "" : s.phase === "start" ? `${name}: its days are now counted`
@@ -289,4 +289,92 @@ export function dueText(st0, { now = null, S = 86400 } = {}) {
   if (st.offer) out.push("a rest roll offered, not yet rolled (code rolls it at the next sleep)");
   if (st.tend !== null && (now === null || now - st.tend < S)) out.push("tended today (no Endurance Test for a Wounded sore at the next dawn)");
   return out.join("; ");
+}
+
+// ====================================================================================================================
+// Build 2 (2026-12-16): infection at a fight's end, catching a disease by the DM's line.
+//   - Core p. 187 (our words): after a fight, anyone who took a Critical Wound takes a Very Easy (+60) Endurance Test or
+//     gains a Minor Infection; anyone who lost Wounds to a creature with the Infected trait (pp. 187, 340) takes an Easy
+//     (+40) Endurance Test or gains a Festering Wound. A creature with the Disease trait may pass its illness on: how is
+//     that disease's own text (pp. 186-189), so code only names it.
+// ====================================================================================================================
+export const INFECTIONS = {
+  crit: { difficulty: "veasy", adds: "Minor Infection", page: 187 },
+  infected: { difficulty: "easy", adds: "Festering Wound", page: 340 },
+};
+// What a fight's end asks. people: [{id (token id), name, kind: "pc" | "hireling" | "npc"}] (only those who are counted);
+// crits: [token id] who took a Critical Wound; infected: [{d, by}] Wounds lost to an Infected creature; diseased:
+// [{d, by, what}] Wounds lost to a creature with the Disease trait (what: the illness its trait names, "" when none).
+// -> {tests: [{id, name, kind, cause: "crit" | "infected", by: [names], difficulty, adds}], diseases: [{by, what, names}]}
+export function fightEnd({ people = [], crits = [], infected = [], diseased = [] } = {}) {
+  const tests = [], diseases = [];
+  for (const p of people) {
+    if (crits.includes(p.id)) tests.push({ id: p.id, name: p.name, kind: p.kind, cause: "crit", by: [], ...INFECTIONS.crit });
+    const by = [...new Set(infected.filter((x) => x.d === p.id).map((x) => x.by))];
+    if (by.length) tests.push({ id: p.id, name: p.name, kind: p.kind, cause: "infected", by, ...INFECTIONS.infected });
+  }
+  for (const x of diseased) {
+    const p = people.find((q) => q.id === x.d);
+    if (!p) continue;
+    let row = diseases.find((r) => r.by === x.by && r.what === (x.what ?? ""));
+    if (!row) diseases.push((row = { by: x.by, what: x.what ?? "", names: [] }));
+    if (!row.names.includes(p.name)) row.names.push(p.name);
+  }
+  return { tests, diseases };
+}
+const list = (names) => (names.length <= 1 ? names.join("") : `${names.slice(0, -1).join(", ")} and ${names.at(-1)}`);
+export const infectionWhy = (t) => (t.cause === "crit" ? "a Critical Wound" : `wounded by ${list(t.by)}, Infected`);
+export const infectionTest = (t) => `${DIFF_TEXT[t.difficulty]} Endurance Test`;
+// One test's words for the DM. state: "owed" | "away" | "rolled" | "refused"; result: {roll, target, sl, ok}; added:
+// the illness was put on the sheet (a fail), false when code could not find it
+export function infectionLine(t, { state, result = null, added = null, why = "", hidden = false } = {}) {
+  const head = `${t.name}, ${infectionWhy(t)}`;
+  const test = infectionTest(t);
+  if (state === "owed") return `${head}: owes ${/^[AEIOU]/.test(test) ? "an" : "a"} ${test}, open in their player's window; a fail adds ${t.adds}${t.cause === "crit" ? ". A Heal test with clean dressings before it is rolled drops it" : ""}`;
+  if (state === "away") return `${head}: their player is away, so the ${test} is not asked; ask it when they are back`;
+  if (state === "rolled" && result) {
+    const dice = `${result.roll} against ${result.target}, ${result.sl >= 0 ? "+" : ""}${result.sl} SL`;
+    const end = result.ok ? "passed, no infection" : added === false ? `failed: ${t.adds} (code could not find that illness: add it to the sheet)` : `failed: ${t.adds} added, its incubation running`;
+    return `${head}: ${test} (${dice}), ${end}${hidden ? " (to you alone)" : ""}`;
+  }
+  return `${head}: the ${test} was not asked (${why || "the test engine did not answer"}); ask it yourself`;
+}
+export function diseaseTraitLine(d) {
+  return `${d.by} has the Disease trait${d.what ? ` (${d.what})` : ""} and wounded ${list(d.names)}. Whether and how it is caught is that illness's own text: your call. To give the test: \`> Do: disease <name>, ${d.what || "<the disease>"}, test endurance, <difficulty>\``;
+}
+export const FIGHT_TAG = "[Fight's end, from the DM Helper: ";
+export function fightEndText(lines, diseases = []) {
+  const out = [...lines.map((l) => `Infection: ${l}.`), ...diseases.map((d) => `Disease: ${diseaseTraitLine(d)}.`)];
+  return out.length ? `${FIGHT_TAG}${out.join(" ")}${lines.length ? " The tests are given by code (Core p. 187): don't ask them again." : ""}]` : "";
+}
+// The illness a Disease trait names: "Disease (Ratte Fever)" or its specification
+export function diseaseOfTrait(name, spec = "") {
+  const s = String(spec ?? "").trim();
+  if (s) return s;
+  const m = String(name ?? "").match(/\(([^)]+)\)/);
+  return m ? m[1].trim() : "";
+}
+export const isTraitNamed = (item, word) => item?.type === "trait" && new RegExp(`^${word}\\b`, "i").test(String(item?.name ?? "").trim());
+
+// ---------- the disease line ----------
+// The names nearest to one the DM wrote, for a refusal: a shared word first, then a shared start
+export function nearNames(name, names, max = 4) {
+  const n = lc(name).replace(/^the\s+/, ""), words = n.split(/\s+/).filter((w) => w.length > 2);
+  const score = (x) => {
+    const y = lc(x).replace(/^the\s+/, "");
+    if (y.includes(n) || n.includes(y)) return 3;
+    const shared = words.filter((w) => y.split(/\s+/).includes(w)).length;
+    if (shared) return 1 + shared / 10;
+    return y.slice(0, 3) === n.slice(0, 3) && n.length >= 3 ? 1 : 0;
+  };
+  return [...new Set(names ?? [])].map((x) => ({ x, s: score(x) })).filter((r) => r.s > 0).sort((a, b) => b.s - a.s || a.x.localeCompare(b.x)).slice(0, max).map((r) => r.x);
+}
+// "days +N | -N" on one illness. view: {incubation: {value}, duration: {value, active}} -> {path, value, phase, left} | {refused}
+export function daysChange(view, by) {
+  const active = !!view?.duration?.active;
+  const phase = active ? "duration" : "incubation";
+  const cur = Number(active ? view?.duration?.value : view?.incubation?.value);
+  if (!Number.isFinite(cur)) return { refused: `its ${phase} is not a number of days on the sheet ("${active ? view?.duration?.value : view?.incubation?.value}"), so code cannot change it: change it on the sheet` };
+  const left = Math.max(active ? 1 : 0, cur + num(by));   // a treatment never ends an illness by itself (Core p. 123: never below one; "cured" ends it)
+  return { path: `system.${phase}.value`, value: String(left), phase, left, was: cur };
 }

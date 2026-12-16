@@ -35,7 +35,7 @@ class Coll extends Array {
   get(id) { return this.find((x) => x.id === id); }
   get contents() { return [...this]; }
 }
-let HOOKS = {}, CHAT = [], SAID = [], N = 0, SENT = [], T = null;
+let HOOKS = {}, CHAT = [], SAID = [], N = 0, SENT = [], TOLD = [], T = null;
 class Doc {
   constructor(o) { Object.assign(this, clone(o)); this.flags ??= {}; }
   getFlag(s, k) { return this.flags?.[s]?.[k]; }
@@ -93,13 +93,13 @@ function engine() {
     return { state: "owed", id: e.id };
   };
   t.owed = ({ actor: a, asker }) => t.list.filter((e) => e.actorId === a.id && (!asker || e.asker === asker));
-  t.dropOwed = async ({ actor: a, asker }) => { const d = t.owed({ actor: a, asker }); t.list = t.list.filter((e) => !d.includes(e)); t.dropped.push(...d); return d; };
+  t.dropOwed = async ({ actor: a, asker, id }) => { const d = id ? t.list.filter((e) => e.id === id) : t.owed({ actor: a, asker }); t.list = t.list.filter((e) => !d.includes(e)); t.dropped.push(...d); return d; };
   t.land = async (e) => { t.list = t.list.filter((x) => x !== e); return t.handlers[e.asker]({ entry: e, actor: game.actors.get(e.actorId), result: result(e.spec) }); };
   return t;
 }
 
 async function world({ cards = [] } = {}) {
-  HOOKS = {}; CHAT = []; SAID = []; N = 0; SENT = [];
+  HOOKS = {}; CHAT = []; SAID = []; N = 0; SENT = []; TOLD = [];
   const ada = actor({ id: "aA", name: "Ada Quick", owner: "uA" });
   const bo = actor({ id: "aB", name: "Bo", owner: "uB" });
   const cy = actor({ id: "aC", name: "Cy", owner: "uC", wounds: 5 });            // Cy's player is away
@@ -118,6 +118,7 @@ async function world({ cards = [] } = {}) {
   globalThis.fetch = async (url, o) => {
     if (String(url).includes("/recurring")) { if (cards === "down") throw new Error("down"); return { ok: true, json: async () => ({ cards }) }; }
     if (String(url).includes("/say")) { SENT.push(JSON.parse(o.body)); return { ok: true, json: async () => ({}) }; }
+    if (String(url).includes("/round-end")) { TOLD.push(JSON.parse(o.body)); return { ok: true, json: async () => ({}) }; }
     return { ok: false };
   };
   delete globalThis.MalusSick; delete globalThis.MalusSpace;
@@ -383,4 +384,109 @@ test("Foundry: a Fortune reroll of a Heal takes the first result back; an NPC he
   assert.equal((await MS.healLine("> Heal: Ada, 9", "campaign")).text, "Heal line: Ada healed 2, now 12 of 12. Already at full Wounds for the rest.");
   assert.equal((await MS.healLine("> Heal: Nobody, 2", "campaign")).ok, false);
   assert.equal((await MS.healLine("> Heal: Ada", "campaign")).ok, false);
+});
+
+// ---------- Build 2: a fight's end, the disease line ----------
+// a started fight on one scene: tokens t<actor id>, the record kept on the fight as the hooks write it
+function fight(w, actors) {
+  const tokens = new Coll(...actors.map((a) => ({ id: `t${a.id}`, name: a.name, actor: a })));
+  const scene = { id: "s1", tokens, getFlag: () => undefined };
+  const c = new Doc({ id: "c1", started: true, sceneId: "s1" });
+  c.scene = scene;
+  c.combatants = actors.map((a) => ({ actor: a, tokenId: `t${a.id}`, token: tokens.get(`t${a.id}`), name: a.name }));
+  game.scenes.push(scene); game.scenes.get = (id) => game.scenes.find((x) => x.id === id);
+  game.combats = [c];
+  return c;
+}
+const settle = async () => { for (let i = 0; i < 5; i++) await new Promise((r) => setTimeout(r, 0)); };
+
+test("Foundry: a fight's end gives the infection tests: a PC's owed, a hireling's rolled, a recurring NPC's hidden; the system's whispers dropped", async () => {
+  const w = await world({ cards: [{ name: "Rolf", actor: "Rolf Brandt" }] });
+  w.journals["DM Helper"].flags = { world: { dmHelperLedger: [{ status: "employed", actorId: "aH", name: "Porter" }] } };
+  const rat = Object.assign(actor({ id: "aR", name: "Giant Rat", type: "creature" }), { prototypeToken: { actorLink: false } });
+  rat.items.push(item(rat, { name: "Infected", type: "trait", system: {} }), item(rat, { name: "Disease", type: "trait", system: { specification: { value: "Ratte Fever" } } }));
+  game.actors.push(rat);
+  const c = fight(w, [w.ada, w.bo, w.hire, w.vil, w.thug, rat]);
+  // Ada and the thug take a Critical Wound; the rat wounds Bo, the hireling and Rolf; a miss on Ada records nothing
+  HOOKS.createItem({ type: "critical", parent: w.ada });
+  HOOKS.createItem({ type: "critical", parent: w.ada });
+  HOOKS.createItem({ type: "critical", parent: w.thug });
+  HOOKS.createItem({ type: "injury", parent: w.bo });
+  for (const d of ["aB", "aH", "aV"]) HOOKS.malusFightSettled({ sceneId: "s1", attacker: { tokenId: "taR" }, defender: { tokenId: `t${d}` }, wounds: 3 });
+  HOOKS.malusFightSettled({ sceneId: "s1", attacker: { tokenId: "taR" }, defender: { tokenId: "taA" }, wounds: 0 });
+  HOOKS.malusFightSettled({ sceneId: "s1", attacker: { tokenId: "taB" }, defender: { tokenId: "taR" }, wounds: 5 });
+  await settle();
+  assert.deepEqual(globalThis.MalusSick.fightRecord(c), { crits: ["taA", "taT"], infected: [{ d: "taB", by: "Giant Rat" }, { d: "taH", by: "Giant Rat" }, { d: "taV", by: "Giant Rat" }],
+    diseased: [{ d: "taB", by: "Giant Rat", what: "Ratte Fever" }, { d: "taH", by: "Giant Rat", what: "Ratte Fever" }, { d: "taV", by: "Giant Rat", what: "Ratte Fever" }] });
+  assert.equal(HOOKS.preCreateChatMessage({ speaker: { alias: "End Combat - Infections" }, content: "x" }), false);
+  assert.equal(HOOKS.preCreateChatMessage({ speaker: { alias: "End Combat - Diseases" }, content: "x" }), false);
+  assert.equal(HOOKS.preCreateChatMessage({ speaker: { alias: "Ada" }, content: "x" }), true);
+  T.forced.push(99, 10);                                   // the hireling fails, Rolf passes
+  HOOKS.deleteCombat(c);
+  await settle();
+  const told = TOLD.at(-1);
+  assert.equal(told.mode, "campaign"); assert.equal(told.now, false);
+  assert.match(told.text, /^\[Fight's end, from the DM Helper: Infection: Ada, a Critical Wound: owes a Very Easy \(\+60\) Endurance Test/);
+  assert.match(told.text, /Infection: Bo, wounded by Giant Rat, Infected: owes an Easy \(\+40\) Endurance Test, open in their player's window; a fail adds Festering Wound\./);
+  assert.match(told.text, /Infection: Porter, wounded by Giant Rat, Infected: Easy \(\+40\) Endurance Test \(99 against 80, -1 SL\), failed: Festering Wound added, its incubation running\./);
+  assert.match(told.text, /Infection: Rolf Brandt, wounded by Giant Rat, Infected: .*passed, no infection \(to you alone\)\./);
+  assert.match(told.text, /Disease: Giant Rat has the Disease trait \(Ratte Fever\) and wounded Bo, Porter and Rolf Brandt\./);
+  assert.doesNotMatch(told.text, /Bandit/, "a nameless foe is not counted");
+  assert.ok(itemOf(w.hire, "Festering Wound"));
+  assert.equal(T.rolls.find((r) => r.who === "Rolf Brandt").hidden, true);
+  assert.equal(T.rolls.find((r) => r.who === "Porter").hidden, false);
+  // Bo fails the owed test: the Festering Wound goes on; Ada's is dropped by clean dressings
+  const bo = T.list.find((e) => e.actorId === "aB");
+  T.forced.push(98);
+  assert.match(await T.land(bo), /^Infection: Bo, wounded by Giant Rat, Infected: Easy \(\+40\) Endurance Test \(98 against 80, -1 SL\), failed: Festering Wound added, its incubation running\.$/);
+  assert.ok(itemOf(w.bo, "Festering Wound"));
+  w.ada.system.status.wounds.value = 6;
+  const MS = globalThis.MalusSick;
+  const t1 = { actor: w.bo, succeeded: true, context: { title: "Heal" }, result: { SL: 1, roll: 30, target: 45 } };
+  await MS.healRolled(t1, MS.healOffer(t1, { heal: { on: "Ada", mode: "dressed", used: [] } }, {}).offer, { text: "heal", fields: {} });
+  assert.equal(T.list.filter((e) => e.actorId === "aA").length, 0, "the owed test is gone");
+  assert.match(SENT.at(-1).text, /clean dressings: no Infection comes of these wounds \(the owed Endurance Test against infection is dropped\)/);
+});
+
+test("Foundry: a fight with no Critical Wound and no Infected creature tells nothing", async () => {
+  const w = await world();
+  const c = fight(w, [w.ada, w.thug]);
+  HOOKS.malusFightSettled({ sceneId: "s1", attacker: { tokenId: "taT" }, defender: { tokenId: "taA" }, wounds: 4 });
+  await settle();
+  HOOKS.deleteCombat(c);
+  await settle();
+  assert.equal(TOLD.length, 0);
+  assert.equal(T.list.length, 0);
+});
+
+test("Foundry: the disease line: at once, by a test (owed for a PC, rolled for another), days, cured, a wrong name, an away player", async () => {
+  const w = await world();
+  game.items.push(item({ items: [] }, disease("Ratte Fever", "3d10", "1d10", false, "Fever")), item({ items: [] }, disease("The Black Plague", "1d10", "1d10", false, "Blight")));
+  const MS = globalThis.MalusSick, line = (a) => MS.diseaseLine(a, { space: "campaign" });
+  assert.equal(await line({ actor: "Ada", disease: "Black Plague", op: "add" }), "ok: Ada has The Black Plague: added to the sheet, its incubation running");
+  assert.ok(itemOf(w.ada, "The Black Plague"));
+  assert.equal(await line({ actor: "Ada", disease: "The Black Plague", op: "add" }), "refused: Ada already has The Black Plague");
+  assert.equal(await line({ actor: "Ada", disease: "Rat Fever", op: "add" }), 'refused: "Rat Fever" is no disease in the books Dustin owns; near names: Ratte Fever');
+  assert.match(await line({ actor: "Nobody", disease: "Ratte Fever", op: "add" }), /^refused: no single token/);
+  // a test: owed, then failed
+  assert.equal(await line({ actor: "Bo", disease: "Ratte Fever", op: "test", skill: "endurance", difficulty: "challenging" }),
+    "ok: Bo, Ratte Fever, Endurance Challenging (+0): owed, open in their player's window; a fail adds Ratte Fever");
+  assert.equal(itemOf(w.bo, "Ratte Fever"), undefined);
+  T.forced.push(77);
+  assert.equal(await T.land(T.list.at(-1)), "Bo, Ratte Fever, Endurance Challenging (+0) (77 against 40, -3 SL, failed): caught: Ratte Fever added to the sheet, its incubation running.");
+  assert.ok(itemOf(w.bo, "Ratte Fever"));
+  // someone code rolls for; a pass catches nothing
+  T.forced.push(5);
+  assert.equal(await line({ actor: "Porter", disease: "Ratte Fever", op: "test", skill: "endurance", difficulty: "easy" }), "ok: Porter, Ratte Fever, Endurance Easy (+40) (5 against 80, +8 SL, passed): not caught");
+  assert.equal(itemOf(w.hire, "Ratte Fever"), undefined);
+  assert.match(await line({ actor: "Cy", disease: "Ratte Fever", op: "test", skill: "endurance", difficulty: "easy" }), /^refused: Cy's player is away/);
+  // days and cured
+  const it = itemOf(w.bo, "Ratte Fever");
+  it.system.incubation.value = "0"; it.system.duration = { value: "6", unit: "days", active: true };
+  assert.equal(await line({ actor: "Bo", disease: "Ratte Fever", op: "days", by: -2 }), "ok: Bo's Ratte Fever: 6 to 4 days left");
+  assert.equal(await line({ actor: "Bo", disease: "ratte fever", op: "days", by: -9 }), "ok: Bo's Ratte Fever: 4 to 1 day left (a treatment never takes the last day: `cured` ends it)");
+  assert.equal(await line({ actor: "Bo", disease: "Ratte Fever", op: "days", by: 3 }), "ok: Bo's Ratte Fever: 1 to 4 days left");
+  assert.equal(await line({ actor: "Bo", disease: "Ratte Fever", op: "cured" }), "ok: Bo's Ratte Fever is cured and off the sheet, its symptoms with it");
+  assert.equal(itemOf(w.bo, "Ratte Fever"), undefined);
+  assert.equal(await line({ actor: "Bo", disease: "Ratte Fever", op: "cured" }), 'refused: Bo has no "Ratte Fever" on the sheet (no illness at all)');
 });
