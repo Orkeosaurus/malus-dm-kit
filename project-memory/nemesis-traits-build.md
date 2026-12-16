@@ -34,3 +34,11 @@ moving days posts the calendar's weather line to chat (a "nothing in chat" check
 switched off the leader's line is not handed. Luck shows on the turn sheet; spending it by line is Build 2.
 
 Related: [[nemesis-traits-design]], [[npc-quirks-build]], [[build-queue]]
+
+**Build 2 (Fortune by the DM's line): LIVE, PC step PASSED 2026-12-16 at f8df89f, pass 2 (34 PASS, 0 FAIL; main
+10474a6 + test fix f8df89f). #98 closed.** `> Do: luck <leader>, reroll | sl | act` (do_lines.py, do.js, nemesis.js
+`luck`); Fortune left = Luck minus spends under the current `fortuneSession` id; fight.js holds a leader's lost
+defence (`luckHold`), the bridge sends one `luck {pass}` chore when the reply to the "Held for a nemesis's
+Fortune:" prompt ends (5 min fallback). Proved on the PC: `test.reroll()` and `test.addSL(1)` work on an NPC's test
+in 10.1.2; a Fortune reroll posts a NEW test card, +1 SL keeps the card; Advantage won earlier moves a target by 10.
+Not tested on the PC, only in the bridge's unit test: the real reply-end chore.
