@@ -195,11 +195,11 @@ class TheBridgeSide(Base):
         p = DL.parse(Q.do_line("rolf-brandt"), DL.load_registry(), mode="tutorial")
         self.assertEqual((p.get("macro"), p.get("action"), p.get("args")), ("DM Helper", "quirks", {"card": "rolf-brandt", "owed": True}))
 
-    def test_clear_owed_blanks_only_an_owed_line(self):
+    def test_clear_owed_takes_only_an_owed_line_off(self):
         self.put("grukk", card(name="Grukk", rolled="owed"))
         self.put("ada", card(name="Ada", rolled="none"))
         self.assertTrue(Q.clear_owed(self.paths, "grukk"))
-        self.assertEqual(self.get("grukk"), card(name="Grukk", rolled="owed").replace("rolled: owed", "rolled:"))
+        self.assertEqual(self.get("grukk"), card(name="Grukk"), "the line goes, every other byte stays")
         self.assertFalse(Q.clear_owed(self.paths, "ada"))
         self.assertFalse(Q.clear_owed(self.paths, "nobody"))
 
@@ -241,6 +241,25 @@ class ThePass(Base):
         self.assertIn("Rolled by code for Rolf Brandt", out[0])
         self.assertEqual(p.run(self.paths, None, self.helper(), 101), [])
         self.assertEqual(self.calls, [], "nothing owed: no chore")
+
+    def test_a_card_written_by_hand_from_the_template_is_marked_and_rolled(self):
+        self.put("hanna-kopp", card(name="Hanna Kopp", rolled="", met="true"))
+        self.put("old-otto", card(name="Old Otto").replace("rolled:\n", ""))          # from before #96: no line
+        self.put("book-man", card(name="Book Man", rolled="", source="Enemy in Shadows p. 30"))
+        self.assertIn("\nrolled:", self.get("hanna-kopp"))
+        self.assertNotIn("rolled", self.get("old-otto").split("---")[1])
+        out = Q.Pass().run(self.paths, None, self.helper("hanna-kopp"), 100)
+        self.assertEqual(self.calls, [['> Do: DM Helper quirks {"card": "hanna-kopp", "owed": true}']])
+        self.assertIn("Rolled by code for Hanna Kopp", out[0])
+        self.assertNotIn("rolled", self.get("old-otto").split("---")[1])
+        self.assertEqual(RL.read(self.get("book-man"))[0], "")
+
+    def test_a_cleared_card_is_not_marked_again(self):
+        self.put("rolf-brandt", card(rolled="owed"))
+        self.assertTrue(Q.clear_owed(self.paths, "rolf-brandt"))
+        self.assertEqual(Q.mark_new(self.paths), [])
+        self.assertEqual(Q.owed_slugs(self.paths), [])
+        self.assertIn("rolled: nemesis", RL.write(self.get("rolf-brandt"), "nemesis", [("Nemesis traits (Tribes)", "Cunning")]))
 
     def test_a_card_refused_three_times_is_left_to_the_dm(self):
         self.put("rolf-brandt", card(rolled="owed"))

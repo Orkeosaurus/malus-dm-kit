@@ -99,8 +99,9 @@ section `## Rolled` holds the lines. Only code writes either (`panel\rolled.py`)
 
 | `rolled:` | Means |
 |---|---|
-| blank | nothing asked: book NPCs, and every card made before 2026-12-16 |
-| `owed` | code rolls at the DM's next prompt. Code sets it on a `[card]` block for an improvised person and on a first `meet`; the DM writes it on a prep card |
+| no line | every card made before 2026-12-16: left alone |
+| blank | a book NPC, or a creature. On an improvised living person's card code turns it to `owed` before the next prompt, however the card was written |
+| `owed` | code rolls at the DM's next prompt. Code sets it on a `[card]` block for an improvised person, on a first `meet`, and on a blank line as above |
 | `character` | rolled: Trait, Motivation, Ambition, Quirk, Looks, Manner, Status, and by species Eyes, Hair, Dooming (Humans), Feature and From (Dwarfs) |
 | `hireling` | the lines their hire rolled, copied: Template, Looks, Work ethic, Manner |
 | `nemesis` | a greenskin leader's nemesis traits (issue #98) |

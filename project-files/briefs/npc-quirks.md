@@ -253,3 +253,7 @@ Built on branch `claude/project-thread-fqixtu`; the PC step is `node dm-kit/buil
 - **Left out:** the Dwarf homeland's +/-5 on hair and eyes (the tables are drawn plain); a guard against the pass and
   the DM's own call rolling the same card in the same few seconds (the later write wins, line by line).
 - Check 1's "real entry" test reads the world's tables in the hidden login's page, not with `world-change.mjs`.
+- **A card written by hand** (PC step run 2: the DM used the Write tool and a `meet` by tool call, so no `[card]`
+  block and no Do line passed the bridge). The pass now marks any improvised, living person's card whose `rolled:`
+  line is there and blank; the template carries that line, cards from before the build have none and are left alone.
+  A creature's card loses the line when the helper clears `owed`, so it is not marked again.

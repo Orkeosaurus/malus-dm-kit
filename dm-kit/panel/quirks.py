@@ -53,6 +53,25 @@ def owed_slugs(paths):
     return [c["slug"] for c in sorted(cards, key=lambda c: (c.get("mtime", 0), c["slug"]))]
 
 
+def mark_new(paths):
+    """A card written from the template by hand (the Write tool, no [card] block, a meet by tool call) has a blank
+    `rolled:` line: when it is owed a character (npc_cards.owed), say so on it. A card from before #96 has no such
+    line and is left alone: people already in play keep what they are. The slugs marked."""
+    done = []
+    for c in _cards(paths).values():
+        if not c.get("rolled_blank") or not N.owed(c):
+            continue
+        path = os.path.join(paths.cards, c["slug"] + ".md")
+        try:
+            new = NT.set_meta(NT._read(path), {"rolled": "owed"})
+            if new is not None:
+                NT.write_whole(path, new)
+                done.append(c["slug"])
+        except Exception:
+            continue
+    return done
+
+
 def taken(paths, but=None):
     """What the other living cards of this space already hold on the no-doubles lines: {line: [plain text]}."""
     out = {k: [] for k in UNIQUE}
@@ -115,15 +134,16 @@ def told_line(paths, slug):
 
 
 def clear_owed(paths, slug):
-    """Take `owed` off a card the helper will not roll (a creature by its actor): the line goes blank, never "none",
+    """Take `owed` off a card the helper will not roll (a creature by its actor): the line goes, never "none",
     so the nemesis build may still write its own. True when the card was changed."""
     path = os.path.join(paths.cards, slug + ".md")
     try:
         text = NT._read(path)
         if RL.read(text)[0] != "owed":
             return False
-        new = NT.set_meta(text, {"rolled": ""})
-        if new is None:
+        # the whole line goes: a blank one would be marked owed again by mark_new; rolled.py puts the line back
+        new, n = re.subn(r"(?mi)^rolled[ \t]*:[ \t]*owed[^\n]*\n", "", text, count=1)
+        if not n:
             return False
         NT.write_whole(path, new)
         return True
@@ -151,6 +171,9 @@ class Pass:
             return []
 
     def _run(self, paths, blocked, run_chore, now):
+        marked = mark_new(paths)
+        if marked:
+            self.log(f"quirks: marked owed (a card written by hand): {', '.join(marked)}")
         owed = owed_slugs(paths)
         if not owed and not self.seen:
             return []

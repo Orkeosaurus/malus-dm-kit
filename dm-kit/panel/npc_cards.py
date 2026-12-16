@@ -100,6 +100,8 @@ def parse(text, path="card.md"):
         # what code rolled for them (rolled character #96, nemesis traits #98; rolled.py writes it): "", "owed",
         # "character", "hireling", "nemesis" or "none"; the lines themselves are the "rolled" section
         "rolled": _plain(meta.get("rolled")).lower(),
+        # the card has the line and it is blank: a card made from the template since #96 (older cards have no line)
+        "rolled_blank": any(str(k).lower() == "rolled" for k in meta) and not _plain(meta.get("rolled")),
         "sections": sections,
     }
 
