@@ -56,7 +56,7 @@ const helper = (args) => inPage(async (args) => String(await game.macros.getName
 // the DM Helper with set d10s: Foundry's own dice, fed these faces in order (put back whatever happens)
 const helperDice = (args, dice) => inPage(async ({ args, dice }) => {
   const was = CONFIG.Dice.randomUniform, left = [...dice];
-  CONFIG.Dice.randomUniform = () => (left.length ? (left.shift() - 0.5) / 10 : was());
+  CONFIG.Dice.randomUniform = () => (left.length ? 1 - (left.shift() - 0.5) / 10 : was());   // Foundry: face = ceil((1 - u) * faces), seen on the PC 12-16
   try { return { said: String(await game.macros.getName("DM Helper").execute({ args })), unused: left.length }; }
   finally { CONFIG.Dice.randomUniform = was; }
 }, { args: { ...args, space: "sandbox" }, dice }, 120000).catch((e) => ({ said: `failed: ${e?.message ?? e}`, unused: -1 }));
