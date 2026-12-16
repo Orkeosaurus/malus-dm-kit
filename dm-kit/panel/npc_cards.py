@@ -97,6 +97,9 @@ def parse(text, path="card.md"):
         # foundry/token-pictures.json, or a file path for a woodcut)
         "seen_as": _plain(meta.get("seen_as")), "seen_token": _plain(meta.get("seen_token")),
         "token": _plain(meta.get("token")),
+        # what code rolled for them (rolled character #96, nemesis traits #98; rolled.py writes it): "", "owed",
+        # "character", "hireling", "nemesis" or "none"; the lines themselves are the "rolled" section
+        "rolled": _plain(meta.get("rolled")).lower(),
         "sections": sections,
     }
 
@@ -107,6 +110,56 @@ def _plain(v):
         return ""
     v = str(v).strip()
     return "" if v.startswith("<") else v
+
+
+# ---------- a rolled character for recurring NPCs (#96, brief project-files/briefs/npc-quirks.md) ----------
+# Never rolled here: greenskins (theirs are the nemesis traits, #98), beasts, monsters, daemons and the undead. The DM
+# Helper's quirks action keeps the same words for an actor's species (malus-narrator/quirks.js, NOT_PEOPLE; a trade named for a creature, a rat catcher, is a person).
+NOT_PEOPLE = re.compile(
+    r"\b(?:orcs?|orruks?|goblins?|hobgoblins?|snotlings?|gnoblars?|greenskins?|trolls?|giants?|beastm[ae]n|gors?|ungors?|bray-?shaman|"
+    r"minotaurs?|skaven|ratm[ae]n|rat ogres?|daemons?|demons?|daemonettes?|bloodletters?|plaguebearers?|horrors?|"
+    r"zombies?|skeletons?|ghouls?|ghosts?|wraiths?|wights?|vampires?|mumm(?:y|ies)|spectres?|banshees?|undead|spirits?|"
+    r"wol(?:f|ves)|bears?|boars?|dogs?|hounds?|horses?|pon(?:y|ies)|mules?|rats?|bats?|spiders?|snakes?|squigs?|"
+    r"dragons?|wyverns?|griffons?|hydras?|harp(?:y|ies)|fimirs?|basilisks?|manticores?|chimeras?|cockatrices?|"
+    r"chaos spawn|spawn|beasts?|monsters?|creatures?|swarms?|familiars?)\b"
+    r"(?!['\u2019]?s?[ -]?(?:catcher|handler|trader|coper|tamer|hunter|breeder|keeper|master|dealer|slayer|killer|"
+    r"herd|herder|man|boy|girl|wife|doctor|leech|groom|trainer|seller|thief|rustler)s?\b)", re.I)
+ROLLED_SUMMARY = ("trait", "motivation", "ambition", "quirk", "looks", "manner")   # the lines the summary carries
+ROLLED_SUMMARY_CHARS = 800                                                         # the summary's room when it has them
+
+
+def owed(card):
+    """Is this card owed a rolled character? An improvised person (`source:` starts "improvised"), alive, with no
+    `rolled:` value yet, and no greenskin or creature word in their role, `seen_as` or name. Book NPCs, the dead and
+    gone, and a card anyone already wrote a value on (a "none" too) are never owed. Species read off an actor is the
+    DM Helper's check at the roll; this is what the card alone can say."""
+    if not str(card.get("source") or "").strip().lower().startswith("improvised"):
+        return False
+    if str(card.get("status") or "alive").strip().lower() != "alive" or card.get("rolled"):
+        return False
+    return not NOT_PEOPLE.search(" . ".join(str(card.get(k) or "") for k in ("role", "seen_as", "name")))
+
+
+def rolled_lines(card):
+    """[(label, text)] under the card's "## Rolled", as code wrote them."""
+    out = []
+    for line in ((card.get("sections") or {}).get("rolled") or "").splitlines():
+        m = re.match(r"^\s*-\s+([^:]+):\s*(.+?)\s*$", line)
+        if m:
+            out.append((m.group(1).strip(), m.group(2).strip()))
+    return out
+
+
+def _rolled_piece(card):
+    """"Rolled: Trait Gloomy; Motivation Revenge; ..." for the summary: the six character lines (a hireling's Template
+    and Work ethic too), each in a few words, without its book and roll; "" when the card has none."""
+    bits = []
+    for label, text in rolled_lines(card):
+        if label.lower() not in ROLLED_SUMMARY + ("template", "work ethic"):
+            continue
+        text = re.sub(r"\s*\((?:Up in Arms|Core|GM Screen)[^)]*\)\s*$", "", text)
+        bits.append(f"{label} {_clip(text, 60)}")
+    return "Rolled (true, yours alone): " + "; ".join(bits) if bits else ""
 
 
 def load(folder, log=None):
@@ -197,7 +250,11 @@ def _newest_notes(body, n):
 
 def summary(card, limit=SUMMARY_CHARS):
     """About 600 characters: who they are, what they want and know, how they feel about each PC,
-    the two newest things that happened, the two newest notes from play not yet filed, and where the card is."""
+    the two newest things that happened, the two newest notes from play not yet filed, and where the card is.
+    A card with a rolled character carries its main lines too, and may then run to 800 (#96)."""
+    rolled = _rolled_piece(card)
+    if rolled and limit == SUMMARY_CHARS:
+        limit = ROLLED_SUMMARY_CHARS
     s = card["sections"]
     head = card["name"]
     bits = [x for x in (card["role"], card["place"], card["status"] if card["status"] != "alive" else "") if x]
@@ -213,7 +270,7 @@ def summary(card, limit=SUMMARY_CHARS):
     noted = "; ".join(_newest_notes(s.get(NOTES_SECTION), 2))
     tail = f"Card: npcs\\{card['slug']}.md"
     fixed = [f"Feels: {' | '.join(feels)}" if feels else "", f"Lately: {news}" if news else "",
-             _clip(f"Noted in play, to file: {noted}", 240) if noted else "", tail]
+             _clip(f"Noted in play, to file: {noted}", 240) if noted else "", _clip(rolled, 420), tail]
     fixed = [x for x in fixed if x]
     room = limit - len(head) - sum(len(x) + 3 for x in fixed) - 6
     for label, val in (("Wants", want), ("Knows", know)):

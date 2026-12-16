@@ -1,0 +1,168 @@
+"""A rolled character for recurring NPCs, the bridge's side (issue #96, brief project-files/briefs/npc-quirks.md).
+
+An improvised NPC who gets a card is rolled a small character once, from the books' own tables, by the DM Helper's
+`quirks` action in the table GM's window. This file is what the bridge needs for it; pure apart from the card files
+it reads and the one line it blanks (no Foundry, no Claude; test_quirks.py):
+
+- notes.py marks a card `rolled: owed` when it files a `[card]` block for an improvised person, and on a first
+  `meet` (npc_cards.owed decides).
+- Pass.run, before a DM prompt: the `owed` cards of that conversation's own card folder go to the helper as Do lines
+  in one chore (the bridge's run_chore). The helper rolls and posts its answer to POST /rolled itself, so rolled.py
+  writes the card. No GM window: the cards stay `owed` and are tried at the next prompt. The pass then reads the cards
+  again and gives one line a rolled card for the DM Helper's block of that prompt (told_line).
+- card_info, GET /quirks?mode=&card=: what the helper must know of a card before it rolls (it cannot read files):
+  the name, the actor, the words that say what they are, what is rolled already, and what is taken on the other
+  living cards of that space (no doubles).
+- clear_owed, POST /quirks {mode, card, clear: true}: the helper found the person is a creature by their actor, so
+  the card is owed nothing after all.
+
+A card with any `rolled:` value but `owed` is never rolled by code; whoever writes first wins (rolled.py).
+"""
+import os
+import re
+
+import notes as NT
+import npc_cards as N
+import rolled as RL
+
+ACTION = "quirks"
+UNIQUE = ("trait", "motivation", "ambition", "quirk", "looks", "manner")    # no doubles on these lines
+BACKOFF_SECONDS = 300          # after a chore nobody answered, the next prompts do not wait again for this long
+WAIT_SECONDS = 12              # how long a prompt waits for the roll (a card not rolled in time is told next prompt)
+MAX_A_PASS = 4                 # owed cards rolled before one prompt; the rest at the next
+TOLD = "Rolled by code for {name} ({rel}), true and yours alone, never read out: {lines}. What the table has already seen of them stands."
+TOLD_HIRELING = "{name}'s card ({rel}) now carries the lines their hire rolled, yours alone: {lines}."
+
+
+def plain(text):
+    """A rolled line's text without its book and roll: "Gloomy (Up in Arms p. 116, roll 68)" -> "gloomy"."""
+    return re.sub(r"\s+", " ", re.sub(r"\s*\([^()]*\broll \d+[^()]*\)\s*$|\s*\((?:Up in Arms|Core|GM Screen)[^()]*\)\s*$", "",
+                                      str(text or ""))).strip().lower()
+
+
+def _cards(paths):
+    return N.load(paths.cards)
+
+
+def owed_slugs(paths):
+    """The slugs whose card says `rolled: owed`, oldest file first."""
+    cards = [c for c in _cards(paths).values() if c.get("rolled") == "owed"]
+    return [c["slug"] for c in sorted(cards, key=lambda c: (c.get("mtime", 0), c["slug"]))]
+
+
+def taken(paths, but=None):
+    """What the other living cards of this space already hold on the no-doubles lines: {line: [plain text]}."""
+    out = {k: [] for k in UNIQUE}
+    for c in _cards(paths).values():
+        if c["slug"] == but or str(c.get("status") or "alive").strip().lower() != "alive":
+            continue
+        for label, text in N.rolled_lines(c):
+            if label.lower() in out and plain(text) and plain(text) not in out[label.lower()]:
+                out[label.lower()].append(plain(text))
+    return out
+
+
+def card_info(paths, slug):
+    """GET /quirks: what the helper needs of one card. {"ok": False, "why"} for no slug; {"exists": False} for no card."""
+    slug = str(slug or "").strip().lower()
+    if not NT.SLUG.match(slug):
+        return {"ok": False, "why": "card is a card's slug (lower case letters, digits and hyphens)"}
+    path = os.path.join(paths.cards, slug + ".md")
+    try:
+        text = NT._read(path)
+        card = N.parse(text, path)
+    except OSError:
+        return {"ok": True, "exists": False, "slug": slug, "rel": paths.card_rel(slug)}
+    except Exception as e:
+        return {"ok": False, "why": f"{paths.card_rel(slug)} does not read as a card ({e})"}
+    value, lines = RL.read(text)
+    return {"ok": True, "exists": True, "slug": slug, "rel": paths.card_rel(slug), "sandbox": bool(paths.sandbox),
+            "name": card["name"], "aliases": card["aliases"], "role": card["role"], "seen_as": card["seen_as"],
+            "actor": "" if card["actor"].startswith("<") else card["actor"], "source": card["source"],
+            "status": card["status"], "met": card["met"], "value": value, "lines": [list(l) for l in lines],
+            "improvised": card["source"].strip().lower().startswith("improvised"),
+            "creature_words": bool(N.NOT_PEOPLE.search(" . ".join((card["role"], card["seen_as"], card["name"])))),
+            "taken": taken(paths, but=slug)}
+
+
+def do_line(slug):
+    """The Do line that has the helper roll one owed card."""
+    return f'> Do: DM Helper {ACTION} {{"card": "{slug}", "owed": true}}'
+
+
+def told_line(paths, slug):
+    """The DM's line for a card code has just rolled, or None (no card, or no lines on it)."""
+    path = os.path.join(paths.cards, slug + ".md")
+    try:
+        text = NT._read(path)
+        card = N.parse(text, path)
+    except Exception:
+        return None
+    value, lines = RL.read(text)
+    if value not in ("character", "hireling") or not lines:
+        return None
+    mine = [(k, v) for k, v in lines if not k.lower().startswith("nemesis")]
+    if not mine:
+        return None
+    form = TOLD_HIRELING if value == "hireling" else TOLD
+    return "- " + form.format(name=card["name"], rel=paths.card_rel(slug), lines="; ".join(f"{k}: {v}" for k, v in mine))
+
+
+def clear_owed(paths, slug):
+    """Take `owed` off a card the helper will not roll (a creature by its actor): the line goes blank, never "none",
+    so the nemesis build may still write its own. True when the card was changed."""
+    path = os.path.join(paths.cards, slug + ".md")
+    try:
+        text = NT._read(path)
+        if RL.read(text)[0] != "owed":
+            return False
+        new = NT.set_meta(text, {"rolled": ""})
+        if new is None:
+            return False
+        NT.write_whole(path, new)
+        return True
+    except Exception:
+        return False
+
+
+class Pass:
+    """The owed pass of one DM conversation's mode. run() before a prompt: the lines to tell the DM (may be [])."""
+
+    def __init__(self, log=None):
+        self.log = log or (lambda s: None)
+        self.seen = set()          # slugs seen owed and not yet told: a roll that lands after the wait is still told
+        self.after = 0.0           # no chore before this time (a chore nobody answered)
+
+    def run(self, paths, blocked, run_chore, now):
+        """paths: the conversation's own records. blocked: why no change can reach the table now, or None.
+        run_chore(lines, wait) -> one result a line ("ok: ...", "failed: ..."), or None when nobody answered.
+        Never raises."""
+        try:
+            return self._run(paths, blocked, run_chore, now)
+        except Exception as e:
+            self.log(f"quirks: the owed pass failed: {e!r}")
+            return []
+
+    def _run(self, paths, blocked, run_chore, now):
+        owed = owed_slugs(paths)
+        if not owed and not self.seen:
+            return []
+        self.seen.update(owed)
+        todo = owed[:MAX_A_PASS]
+        if todo and blocked is None and now >= self.after:
+            res = run_chore([do_line(s) for s in todo], WAIT_SECONDS)
+            if res is None:
+                self.after = now + BACKOFF_SECONDS
+                self.log(f"quirks: nobody answered for {', '.join(todo)}: they stay owed; no wait for {BACKOFF_SECONDS} s")
+            else:
+                for slug, r in zip(todo, res):
+                    if not str(r or "").lower().startswith("ok"):
+                        self.log(f"quirks: {slug} stays owed: {str(r)[:200]}")
+        out = []
+        still = set(owed_slugs(paths))
+        for slug in sorted(self.seen - still):
+            line = told_line(paths, slug)
+            if line:
+                out.append(line)
+            self.seen.discard(slug)
+        return out

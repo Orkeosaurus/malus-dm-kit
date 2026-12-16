@@ -262,9 +262,11 @@ def _card(block, paths):
     if not re.search(r"^##\s", body, re.M):
         return "failed: the card has no sections: copy the template's form, from --- to \"## Players know\""
     try:
-        N.parse(body, path)
+        card = N.parse(body, path)
     except Exception as e:
         return f"failed: the card does not read as a card ({e}): copy the template's form, from --- to \"## Players know\""
+    if N.owed(card):                 # an improvised person gets a rolled character at the next prompt (#96)
+        body = set_meta(body, {"rolled": "owed"}) or body
     write_whole(path, body)
     return "ok"
 
@@ -365,7 +367,14 @@ def set_card_lines(answer, paths):
     rel = paths.card_rel(slug)
     path = os.path.join(paths.cards, slug + ".md")
     try:
-        new = set_meta(_read(path), vals)
+        old = _read(path)
+        if str(vals.get("met") or "").lower() == "true":      # a first meet: an improvised person is owed a roll (#96)
+            try:
+                if N.owed(N.parse(old, path)):
+                    vals = {**vals, "rolled": "owed"}
+            except Exception:
+                pass
+        new = set_meta(old, vals)
         if new is None:
             return None
         write_whole(path, new)

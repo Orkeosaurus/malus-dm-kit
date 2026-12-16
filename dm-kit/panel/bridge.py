@@ -50,6 +50,9 @@ The panel talks to http://127.0.0.1:30777:
   POST /rolled       {mode, answer}  a DM Helper answer with "Card npcs\\<slug>.md rolled: ..." lines: the bridge sets
                      the card's `rolled:` line and its "## Rolled" lines (rolled character #96, nemesis traits #98; the
                      helper posts it itself, so it works however the helper was called); {"ok", "said"}
+  GET  /quirks       ?mode=&card=<slug>  what the DM Helper's quirks action must know of a card before it rolls a
+                     character for it (quirks.py, rolled character #96): its name, actor, what is rolled, what is taken
+  POST /quirks       {mode, card, clear: true}  the helper found a creature behind an owed card: `owed` comes off
   GET  /whispers     the DM's private notes to single players that haven't fully arrived yet
   POST /whisper-status  {"status": {id: "where it got to"}, "done": [ids]} -> whispers.json
 
@@ -312,6 +315,7 @@ import tutorial_run as TU  # noqa: E402
 import awards as AW  # noqa: E402
 import practice as PR  # noqa: E402
 import rolled as RL  # noqa: E402
+import quirks as QK  # noqa: E402
 
 PORT = 30777
 STATE_FILES = {"campaign": os.path.join(HERE, "state.json"),
@@ -1871,6 +1875,24 @@ class DM:
             return NT.Paths(SANDBOX_NPC_DIR, SANDBOX_LOG, SANDBOX_HANDOUT_DIR, sandbox=True)
         return NT.Paths(NPC_DIR, CAMPAIGN_LOG, HANDOUT_DIR)
 
+    def _quirks_pass(self):
+        """A rolled character for recurring NPCs (quirks.py, #96): this conversation's cards that say `rolled: owed`
+        are rolled by the DM Helper in the table's window before the prompt, and each one rolled is a line in the DM
+        Helper's block. No window: they stay owed for the next prompt."""
+        if getattr(self, "quirks", None) is None:
+            self.quirks = QK.Pass(lambda m: log(f"{m} ({self.mode})"))
+
+        def chore(lines, wait):
+            res = self.run_lines(lines, by="dm", kind="test", wait=True) or []
+            got = [str(r.get("result") or "") for r in res]
+            return None if got and all(DL.outcome(g) == "failed" for g in got) else got
+
+        facts = self.quirks.run(self._note_paths(), self._do_blocked(), chore, time.time())
+        if facts:
+            log(f"quirks ({self.mode}): told the DM of {len(facts)} rolled card(s)")
+            with self.lock:
+                self.do_facts.extend(facts)
+
     def _meet_card(self, answer):
         """The card lines a meet's answer names as not yet there, set by code: the line for the DM, or None."""
         said = NT.set_card_lines(answer, self._note_paths())
@@ -2456,6 +2478,8 @@ class DM:
             return None
         if kind == "fix":
             return self._fix_prompt()
+        if desk is None:
+            self._quirks_pass()                    # cards owed a rolled character (#96): rolled before this prompt
         alerts, digest = self._context(c, alerts=desk is None)
         looks = self._looks_lines()
         if looks:                       # the token-looks safety net rides in the DM Helper's block
@@ -6508,6 +6532,9 @@ class Handler(BaseHTTPRequestHandler):
             return self._send(200, SCK.status(history, LOGDIR))
         if self.path.startswith("/part"):
             return self._send(200, part_get(q))
+        if self.path.startswith("/quirks"):       # a card, for the DM Helper's quirks action (quirks.py, #96)
+            return self._send(200, QK.card_info(_card_paths("tutorial" if q.get("mode", [""])[0] == "tutorial" else "campaign"),
+                                                q.get("card", [""])[0]))
         if self.path.startswith("/rolled"):
             return self._send(200, rolled_get(q.get("mode", ["campaign"])[0], q.get("card", [""])[0]))
         if self.path.startswith("/adventures"):
@@ -6658,6 +6685,9 @@ class Handler(BaseHTTPRequestHandler):
             return self._send(200, gate_kill() if data.get("kill") else gate_status())
         if self.path == "/part-test":              # the PC step's test of the helpers' look-ups (#89 Build 2)
             return self._send(200, part_test(data))
+        if self.path == "/quirks":                 # the helper will not roll this card after all (quirks.py, #96)
+            paths = _card_paths("tutorial" if data.get("mode") == "tutorial" else "campaign")
+            return self._send(200, {"ok": True, "cleared": bool(data.get("clear")) and QK.clear_owed(paths, str(data.get("card") or ""))})
         if self.path == "/rolled":                 # what code rolled goes on the card (rolled.py, #96 and #98)
             return self._send(200, rolled_post(data))
         if self.path == "/adventures":             # the DM Helper's adventure action (adventures.py, issue #55)

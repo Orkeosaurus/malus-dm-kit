@@ -101,6 +101,8 @@ if (!globalThis.DMHelperUpkeep) { try { (await import("/modules/malus-narrator/u
 if (!globalThis.MalusLights) { try { (await import("/modules/malus-narrator/lights.js")).initLights(); } catch (e) { /* module not installed */ } }
 // food and water (issue #80, brief briefs/food-and-water.md): malus-narrator's food.js, the same way
 if (!globalThis.MalusFood) { try { (await import("/modules/malus-narrator/food.js")).initFood(); } catch (e) { /* module not installed */ } }
+// a rolled character for recurring NPCs (issue #96, brief briefs/npc-quirks.md): malus-narrator's quirks.js, the same way
+if (!globalThis.MalusQuirks) { try { (await import("/modules/malus-narrator/quirks.js")).initQuirks(); } catch (e) { /* module not installed */ } }
 // a PC falling to Chaos (issue #82, brief briefs/fallen-to-chaos.md): malus-narrator's fallen.js, the same way
 if (!globalThis.MalusFallen) { try { (await import("/modules/malus-narrator/fallen.js")).initFallen(); } catch (e) { /* module not installed */ } }
 // the world timeline (world timeline Build 1, #30, brief briefs/world-timeline.md): malus-narrator's world.js, the same way
@@ -2517,6 +2519,23 @@ switch (act) {
   }
 
   case "table": return await tableAction(a);
+
+  case "quirks": {
+    // A rolled character for a recurring NPC (issue #96): the tables, the rules and the card route are quirks.js's.
+    if (!globalThis.MalusQuirks) return "quirks needs the Malus Narrator module (quirks.js did not load)";
+    const mineActor = x => !!(x.getFlag?.("world", "sandbox") || x.getFlag?.("world", "tutorialNPC")) === SANDBOX;
+    return await globalThis.MalusQuirks.action(a, {
+      sandbox: SANDBOX, bridgeJSON, tableCatalog, tableTiers, now: nowText,
+      roll: async f => (await new Roll(f).evaluate()).total,
+      actors: [...game.actors.filter(x => x.type !== "character" && mineActor(x)), ...game.actors.filter(x => x.type !== "character" && !mineActor(x))],
+      tokens: game.scenes.filter(inSpace).flatMap(sc => sc.tokens?.contents ?? []),
+      hireRecord: async name => {
+        const j = game.journal.getName(JOURNAL);
+        const rec = j ? (await findRolled(j, name))?.rec : null;
+        return rec && lc(rec.name) === lc(name) && (rec.template || rec.physical || rec.personality) ? rec : null;
+      },
+    });
+  }
 
   case "downtime": {
     // Core chapter 6 helpers: the Events table (pp. 192-194) and the Income Endeavour (p. 198).

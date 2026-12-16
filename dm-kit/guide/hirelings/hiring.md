@@ -18,3 +18,4 @@ When: a player wants to hire someone, or a hire is agreed.
 | What | Call | When |
 |---|---|---|
 | Build a hireling's actor | `args: {action: "hire", place: "<place>", who: "<name or number>"}` | When the party is about to meet or talks to one. Copies the Up in Arms profile into Actors > Hirelings under their name, applies the rolled template, and puts the quirks in the GM notes. Then put the token on the map with the Scene Maker's `cast` (their name). |
+- A hired hireling's card (`source: improvised ...`) gets the lines `hire` rolled by code, under "## Rolled" (`rolled: hireling`): no new dice, nothing for you to copy.

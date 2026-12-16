@@ -50,6 +50,7 @@ group:                   # family or faction AS THE PARTY KNOWS IT (shown to pla
 seen_as: <how the party would describe them before they know them: "Hooded man", "Innkeeper">
 seen_token:              # optional: a plain picture key for the stranger look ("watchman"), or "unknown" (face hidden: a masked picture, never a question mark)
 token:                   # the known picture: a key from foundry\token-pictures.json ("pedlar") or a file path (a woodcut)
+rolled:                  # what code rolled: blank, owed, character, hireling, nemesis or none (see "A rolled character")
 ---
 ## At the table
 - Spelled and addressed as: ...
@@ -89,3 +90,21 @@ retired and ignored.
 - Book NPCs: a few of your own words plus the page. Never copy book text into a card.
 - Dead and departed NPCs keep their card with the new `status`.
 - A new campaign: move `npcs\` to `npcs-archive\<campaign name>\` and start empty.
+
+## A rolled character (2026-12-16, issue #96)
+
+An improvised NPC who gets a card is rolled a small character once, from the books' own tables, by code
+(`panel\quirks.py`, the DM Helper's `quirks` action). The frontmatter line `rolled:` says where that stands, and the
+section `## Rolled` holds the lines. Only code writes either (`panel\rolled.py`); no player ever sees them.
+
+| `rolled:` | Means |
+|---|---|
+| blank | nothing asked: book NPCs, and every card made before 2026-12-16 |
+| `owed` | code rolls at the DM's next prompt. Code sets it on a `[card]` block for an improvised person and on a first `meet`; the DM writes it on a prep card |
+| `character` | rolled: Trait, Motivation, Ambition, Quirk, Looks, Manner, Status, and by species Eyes, Hair, Dooming (Humans), Feature and From (Dwarfs) |
+| `hireling` | the lines their hire rolled, copied: Template, Looks, Work ethic, Manner |
+| `nemesis` | a greenskin leader's nemesis traits (issue #98) |
+| `none` | the DM's word: no roll for this one |
+
+A card with any value but `owed` is never rolled by code. The card's summary carries the main lines; the DM's how-to
+is `guide\people\rolled.md`.

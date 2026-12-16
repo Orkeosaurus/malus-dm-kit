@@ -5,6 +5,7 @@
    "accounts": {"ops": ["add", "close", "edit", "give"]},
    "watch": {"ops": ["add"]},
    "name-door": {},
+   "quirks": {"keys": ["card", "owed", "again", "drop", "species", "none"], "one_of": ["card"]},
    "soundscape": {"ops": ["set", "play", "resume", "stop"]},
    "geo": {"ops": ["add"]},
    "wages": {"ops": ["employ", "paid", "late", "left", "raise"]},

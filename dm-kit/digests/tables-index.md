@@ -17,6 +17,9 @@ A table not in this file is for making characters or belongs to one spell or ite
   "- Why"; "Job Generator - Location", "- Objective", "- Personality"; kind `npc`: "Character
   Trait", "Character Motivation", "Character Quirk", "Character Ambition".
 - `place` and `hire`: "Hireling Templates", "Physical Quirks", "Work Ethic", "Personality Quirks".
+- `quirks` (by code, for an improvised NPC who gets a card; `guide/people/rolled.md`): the four "Character"
+  tables, "Physical Quirks", "Personality Quirks", "Beyond the Social Norm", "Eye Colour" and "Hair Colour" by
+  species (a Dwarf: the Dwarf book's), "Dooming" (Humans), "Distinguishing Features - Dwarf", "Place of Origin".
 
 ## Core Rulebook and the GM Screen booklet
 - A new PC, or ties in session zero: "How Do I Know You Again?" (an offer to the players only).

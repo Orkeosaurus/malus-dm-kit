@@ -12,6 +12,7 @@ group:                   # family or faction AS THE PARTY KNOWS IT (shown to pla
 seen_as: <how the party would describe them before they know them: "Hooded man", "Innkeeper">
 seen_token:              # optional: a plain picture key for the stranger look ("watchman"), or "unknown" (face hidden)
 token:                   # the known picture: a key from foundry\token-pictures.json ("pedlar") or a file path (a woodcut)
+rolled:                  # code's: leave blank. In prep, for an improvised person who will matter: owed (code then rolls their character)
 ---
 ## At the table
 - Spelled and addressed as: <name as written; how they want to be called>

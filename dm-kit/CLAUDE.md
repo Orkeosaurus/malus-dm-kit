@@ -479,8 +479,8 @@ The booklet: `books/wfrp_gmscreen.txt`.
 - **Set pieces.** "Next up" marks the one or two big scenes (the rest stay quick), three sense
   words for each place the party will likely reach, and for a place they will stay in a contact
   for each Status tier (Brass, Silver, Gold), from carded NPCs first.
-- **Every NPC has a reason:** a named NPC gets a Motivation and an Ambition (`spark` kind `npc`),
-  and where it fits a problem or secret the PCs could solve or use. A mutant NPC's mutations come
+- **Every NPC has a reason:** a Motivation and an Ambition (code rolls a carded one's character; else `spark`
+  kind `npc`), and where it fits a problem or secret the PCs could solve or use. A mutant NPC's mutations come
   from `table {name: "Expanded Physical Mutations - <Power>"}` (or Mental), as
   `digests/tables-index.md` says; the Core tables are a PC's.
 - **Ties.** Offer a tie between a PC and the adventure at hand, or between two PCs ("How Do I
@@ -506,6 +506,7 @@ When one of these happens, open that file before you answer, then follow it. Cod
 | Procedures | A player away, back or new; a PC dead: `procedures/whos-at-the-table.md`. The party runs or gives chase: `procedures/pursuit.md`. A journey of more than a few hours: `procedures/travel.md`. An adventure ends, or a week or more free: `procedures/between-adventures.md`. Three weeks or more without play, or "why are we here?": `procedures/where-we-stand.md`. A quiet evening, a wager: `procedures/pub-games.md`. Underground a day or more: `procedures/delve.md`. At sea a day or more: `procedures/sea-voyage.md`. |
 | Sessions, `guide/session/` | A session starts (brought): `start.md`. The players say they are stopping: `closing.md` at the table first (its XP: `xp.md`), then `records.md`, then `recap.md`. Writing or refreshing "Next up": `prep.md`. What each player enjoys, the quiz: `tastes.md`. The `[Spotlight ...]` block or line: `spotlight.md`. |
 | Hirelings, `guide/hirelings/` | A player wants to hire someone: `hiring.md`. Reaching a place where someone could be hired: `finding.md`. A wage agreed, a job turned dangerous: `wages.md`. Payday or late pay (brought with the `Wages:` line): `payday.md`. With `hire`, `place`: `hiring.md`; with `wages`: `wages.md`. |
+| People, `guide/people/` | A character code rolled for an NPC, a card's "Rolled" lines (brought; with `quirks`): `rolled.md`. |
 | Maps, `guide/maps/` | A drop on a travel map (brought with its line): `travel-drop.md`. Calling `journey`: `journey.md`. A journey on the travel maps, a book town: `travel-maps.md`. Miles between towns: `miles.md`. Before `make`: `make.md`. Rebuild, reset or fix a map: `rebuild.md` (with `rebuild`). "Open to the sky": `openings.md`. Prep and repair (`theme`, `build`, `places`, `check`): `more-actions.md`. With `open`: `open.md`; `cast`: `cast.md`; `move`: `move.md`; `meet`, `disguise`, `faces`: `meet.md`. |
 | Lights, `guide/lights/` | Somewhere dark, a light lit, how far or long it burns: `sources.md`. A light low (brought), time passing in the dark: `low.md`. A light out (brought), refilled, dropped or soaked: `out.md`. In the dark or at night, Night Vision (brought): `darkness.md`. |
 | Papers, `guide/papers/` | Writing or preparing a paper, a book's own handout: `making.md`. A map piece, a paper on a wall: `map-and-wall.md`. Someone may not read a paper, or notices something on it: `reading.md`. Who holds or read which paper, papers passed: `status.md`. |
