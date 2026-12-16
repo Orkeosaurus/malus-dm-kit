@@ -110,12 +110,28 @@ black, signal orange, teal for ready, red for off, Balthasar at the apex above C
   (`local`), the gatekeeper warm or not, and each mind's last jobs from `usage.jsonl` (kind and model; practice
   players and code left out). Not yet: what Balthasar and Melchior are doing this second (Build 2).
 - "Sample run" plays made-up jobs, marked as such while it plays.
+- Redrawn 2026-12-16 from Dustin's two pictures of the MAGI screen ("make it actually look like the magi system"):
+  blue blocks, Balthasar on top, 提訴 and 決議, the CODE readout, the 情報 box, the access code and question lines.
+- States (his words "discussion", "approval", "opposite", "reservation"; what each means is my pick, told him): a job's
+  verdict flashes on its block for 8 s: 承認 APPROVAL done, 否定 OPPOSITE failed or refused, 保留 RESERVATION held for
+  later (the gate's TALK), 審議 DISCUSSION a job passed from one MAGI to another (the gate's DM, a roll or fight handed
+  back) or two at work at once (審議中 under MAGI). The vote (#113) uses the same four words for real votes.
+- Numbers ("ill let you decide on what the numbers mean"): CODE = MAGI jobs tonight (a night from 06:00), FILE =
+  MAGI_CMP or MAGI_SBX, EXTENTION = Casper's conversation size in thousands of tokens, EX_MODE = ON in an emergency,
+  PRIORITY = AAA or EMERGENCY, ONLINE = how many of the three are up, question = the latest job.
+- Emergencies (his "could it show emergencies"): red frame, 緊急, a striped banner with the reason, an alarm (Settings
+  can turn it off) and a Windows notice, when Foundry answers but the bridge doesn't for 10 s, Casper thinks over 5
+  minutes, `claude auth status` says signed out, Check Malus has a FAIL under 6 hours old, or the repo sync is red.
+  Build 2's feed may add game emergencies (`"emergencies": ["..."]` in magi.json).
+- Music ("could it play evangelion music"): a Music button loops tracks the viewer picks from their own files; no
+  soundtrack is in the page.
 
 ## Build 2 (proposed 2026-12-16, waiting on Dustin's word): the bridge's MAGI feed
 
 The bridge writes `panel\logs\magi.json` (atomic replace, at most twice a second, only on change):
-`{"t": <epoch s>, "minds": {"melchior"|"balthasar"|"casper": {"state": "working|ready|idle|off", "doing": "<a few
-words>", "standin": "<mind or null>"}}, "recent": [{"t", "mind", "job", "mode"}]}`. "doing" is set when a job
+`{"t": <epoch s>, "minds": {"melchior"|"balthasar"|"casper": {"state": "working|ready|idle|off|approval|opposite|
+reservation|discussion", "doing": "<a few words>", "standin": "<mind or null>"}}, "recent": [{"t", "mind", "job", "mode",
+"v": "<verdict>", "w": "<the other mind in a discussion>"}], "emergencies": ["<text>"]}`. "doing" is set when a job
 starts and cleared when it ends: Casper's turns by kind, the gate's verdict, the table hand's jobs, the roll and fight
 desks, the rules clerk's answers, the scribe's passes (Melchior or Balthasar standing in). Words only, never a line's
 text, a whisper or a brief; a player's name only where the job is theirs ("telling Miri's roll"). Shares `bridge.py`
