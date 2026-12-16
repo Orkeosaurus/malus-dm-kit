@@ -134,6 +134,12 @@ async function attack(by, on, dice) {
   const tests = await inPage((aid) => { const h = window.__ft.handlerFor(aid); const ot = game.messages.get(h?.result)?.system?.opposedTest; const t = (T) => (T ? { roll: T.result?.roll, target: T.result?.target, sl: T.result?.SL, failed: !!T.failed } : null); return { atk: t(ot?.attackerTest), def: t(ot?.defenderTest) }; }, at.messageId);
   return { aid: at.messageId, h, ...tests };
 }
+// the same by the handler's own id: the system's Fortune reroll posts a NEW test card, so the attack's first card no longer finds it (PC pass 1)
+const handlerById = (hid) => inPage((hid) => { const h = game.messages.get(hid); if (!h) return null; const results = game.messages.filter((m) => m.type === "opposed" && m.system?.handlerId === h.id);
+  const t = game.messages.get(h.system?.opposedData?.attackerMessageId)?.system?.test;
+  return { id: h.id, aid: h.system?.opposedData?.attackerMessageId ?? null, state: h.getFlag("malus-narrator", "fight")?.state ?? null, results: results.length, roll: t?.result?.roll ?? null,
+    used: !!t?.context?.fortuneUsedReroll, whisper: game.messages.get(h.system?.opposedData?.attackerMessageId)?.whisper?.length ?? 0 }; }, hid);
+const advOf = (uuid) => inPage((uuid) => Number(fromUuidSync(uuid)?.system?.status?.advantage?.value ?? 0) || 0, uuid);
 const settled = async (aid, ms = 40000) => { let h = null; for (let i = 0; i < ms / 500; i++) { h = await handler(aid); if (h?.state && h.state !== "pending") return h; await sleep(500); } return h; };
 // a roll under target T with that SL and no double (a double is a Critical or a Fumble); null when there is none
 const pick = (T, sl) => { for (let r = Math.min(T, 95); r > 5; r--) if (Math.floor(T / 10) - Math.floor(r / 10) === sl && r % 11 !== 0) return r; return null; };
@@ -158,9 +164,9 @@ try {
     info(`1. ${out}`);
     check(/^ok: .*spent Fortune \(a reroll\).*; 1 left this session/.test(out), "1. the luck line rerolled it: one Fortune fewer (1 left)", out);
     await sleep(6000);
-    const h1 = await settled(first.aid), b1 = await snap(setup.bandit.uuid);
-    const again = await inPage((aid) => { const t = game.messages.get(aid)?.system?.test; return { roll: t?.result?.roll, used: !!t?.context?.fortuneUsedReroll, whisper: game.messages.get(aid)?.whisper?.length ?? 0 }; }, first.aid);
-    info(`1. the new roll: ${again.roll} (was 97); the attack is now "${h1?.state}", results on the card: ${h1?.results}; the Bandit's Wounds changed ${b1.changes} time(s)`);
+    await sleep(4000);
+    const h1 = await handlerById(first.h.id), b1 = await snap(setup.bandit.uuid), again = h1 ?? {};
+    info(`1. the new roll: ${again.roll} (was 97)${h1?.aid !== first.aid ? ", on a new card" : ""}; the attack is now "${h1?.state}", results on the card: ${h1?.results}; the Bandit's Wounds changed ${b1.changes} time(s)`);
     check(again.used && again.whisper === 0, "1. the second roll is the system's own Fortune reroll, in the open", again);
     check((h1?.state === "miss" && b1.changes === 0) || (h1?.state === "applied" && b1.changes <= 1), "1. what the new dice say stands, landed at most once", { state: h1?.state, changes: b1.changes });
     const said = await spendLines(chat0);
@@ -172,8 +178,10 @@ try {
   {
     await heal(setup.bandit.uuid);
     // lost by one SL when the attacker's target is the higher (a tie is then his), else a tie he loses
-    const a = pick(Ta, 1), d = pick(Td, Ta > Td ? 2 : 1);
-    if (!a || !d) fail("2. dice for a miss by one SL exist for these two targets", { Ta, Td });
+    // Advantage from the fight so far moves both targets by 10 each (PC pass 1: the Bandit had won one)
+    const Ta2 = Ta + 10 * (await advOf(setup.orc.uuid)), Td2 = Td + 10 * (await advOf(setup.bandit.uuid));
+    const a = pick(Ta2, 1), d = pick(Td2, Ta2 > Td2 ? 2 : 1);
+    if (!a || !d) fail("2. dice for a miss by one SL exist for these two targets", { Ta2, Td2 });
     else {
       const r = await attack(ORC, BANDIT, [{ roll: a, hitloc: 50 }, { roll: d, hitloc: 50 }]);
       const h0 = await settled(r.aid), b0 = await snap(setup.bandit.uuid);
