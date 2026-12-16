@@ -2134,6 +2134,8 @@ switch (act) {
     const NPC = globalThis.MalusNPC, out = lc(a.to) === "out", waits = [], facts = [];
     for (const t of hits) {
       if (isPlayerToken(t)) { lines.push(`${t.name}: players move their own tokens. Not moved.`); continue; }
+      const pcOn = scene.tokens.find(o => o.id !== t.id && isPlayerToken(o) && mountedOn(scene, o)?.id === t.id);   // mounts #111
+      if (pcOn) { lines.push(`${t.name} carries ${pcOn.name}: a PC's mount moves only with its player's hand (Rule Zero). Not moved.`); continue; }
       if (NPC?.isGone?.(t)) { lines.push(`${t.name} has gone out: cast it to bring it back. Not moved.`); continue; }
       // a mounted NPC (mounts #111): the pair walks as its mount, by the mount's size (a horse does not squeeze through
       // a one-square door); the table's window carries the rider along (malus-narrator/mount.js)

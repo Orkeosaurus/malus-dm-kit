@@ -391,7 +391,7 @@
   {
    "file": "guide/mounts/riding.md",
    "when": "a player buys, rides, leads, leaves or sells a horse or other mount, a mount's care, a mounted journey, or an NPC getting on or off.",
-   "event": [],
+   "event": ["mount"],
    "tool": [
     "DM Helper/food/care"
    ],

@@ -146,6 +146,23 @@ test("a mounted NPC walks as its mount, by the mount's size: no horse through a 
   assert.match(walk, /Outrider moved [\d.]+ yards to .*yard/, walk);
 });
 
+test("a horse a PC rides is never walked by the Scene Maker: the PC would go with it (Rule Zero, mounts #111)", async () => {
+  const scene = makeScene(); world(scene);
+  game.actors.push(doc({ id: "hackA", name: "Hack", type: "creature", hasPlayerOwner: false, system: {} }));
+  const pc = game.actors.get("pcA");
+  pc.system = { ...(pc.system ?? {}), status: { mount: { id: "hackA", mounted: true, isToken: false } } };
+  const [hack] = await scene.createEmbeddedDocuments("Token", [{ name: "Hack", x: O + 500, y: O + 500, width: 2, height: 2, actorId: "hackA", flags: {} }]);
+  const miri = await tok(scene, "Miri", 500, 500, { actorId: "pcA" });
+  hack.actor = game.actors.get("hackA"); miri.actor = pc;
+  const before = { x: hack.x, y: hack.y };
+  const out = await SM({ action: "move", place: "The Bell", who: "Hack", to: [6, 12] });
+  assert.match(out, /Hack carries Miri: .*Rule Zero.*Not moved/, out);
+  assert.deepEqual({ x: hack.x, y: hack.y }, before);
+  pc.system.status.mount.mounted = false;
+  const free = await SM({ action: "move", place: "The Bell", who: "Hack", to: [6, 12] });
+  assert.match(free, /Hack moved/, free);
+});
+
 test("check finds and fixes the Scene Maker's own, lists the rest; where says each token's place", async () => {
   const scene = makeScene(); world(scene);
   await tok(scene, "On the bar", 450, 360, { flags: { world: { sceneMaker: { placed: 1 } } } });

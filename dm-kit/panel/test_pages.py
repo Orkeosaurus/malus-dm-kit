@@ -236,6 +236,19 @@ class TheTriggers(unittest.TestCase):
         self.assertEqual(P.events_in(["Miri is carrying a torn muscle"]), [])
         self.assertEqual(P.events_in(["[Fight's end, from the DM Helper: Tainted: Mutant 1 (Corruption, Minor)."]), ["tainted"])
 
+    def test_mount_lines_as_mount_engine_writes_them(self):
+        """mount-engine.js L.paid and L.digestLeft, the digest lines of a mount bought or left outside (mounts #111)."""
+        js = source("voice", "foundry-module", "malus-narrator", "mount-engine.js")
+        self.assertIn("is theirs: \"${animal}\" was made from the ${from} sheet", js, "mount-engine.js changed: update pages.TRIGGERS")
+        self.assertIn("went onto a map indoors or underground, where no mount goes.", js, "mount-engine.js changed: update pages.TRIGGERS")
+        self.assertEqual(P.events_in(['- Miri\'s Riding Horse is theirs: "Miri\'s Riding Horse" was made from the Enemy in Shadows Companion sheet, '
+                                      'owned by their player, linked to Miri\'s sheet (not mounted).']), ["mount"])
+        self.assertEqual(P.events_in(["- Miri's Riding Horse (Miri's) waits outside The Field: Miri went onto a map indoors or underground, "
+                                      "where no mount goes."]), ["mount"])
+        self.assertEqual(P.events_in(["Miri says the horse is theirs now"]), [])
+        riding = [p for p in P.load(KIT) if p["file"] == "guide/mounts/riding.md"][0]
+        self.assertIn("mount", riding["event"])
+
     def test_fight_lines_as_fight_js_writes_them(self):
         """fight.js deathblowNote, strayText, groupText and fallText (#108)."""
         js = source("voice", "foundry-module", "malus-narrator", "fight.js")

@@ -8,7 +8,9 @@
 //   node dm-kit/build-test/mounts/test-mounts.mjs --cleanup  bins the test's scenes with their tokens (nothing deleted)
 // It backs the world up first (tools/world-cli/pc.mjs backupWorld) and works in the sandbox only: three scenes of its
 // own (flag world.mountsTest): "zz Mounts test" (outdoors, squares of 2 yd, a wall across it with one open door one
-// square wide), "zz Mounts test field" (outdoors) and "zz Mounts test cellar" (Scene Maker flag indoor and underground);
+// square wide), "zz Mounts test field" and "zz Mounts test lane" (outdoors) and "zz Mounts test cellar" (Scene Maker
+// flag indoor and underground). A new map is the copy's token made on it, the moment mount.js answers (Scene Maker's
+// open ends the same way, but it also sets the scene's sound, and a PC step plays none);
 // one sandbox copy, played from a headless Edge window logged in as its player (the way ../shopping/ does); a Core
 // "Human" and a horse cast by the Scene Maker as the DM's NPC rider. The copy buys a Riding Horse through the market
 // card and its own Pay, mounts and rides by its panel, and sells it at the end (the sheet goes to the Build bin).
@@ -27,7 +29,7 @@ const BUILD = E.BUILD;
 const argv = process.argv.slice(2);
 const KEEP = argv.includes("--keep");
 const CLEANUP = argv.includes("--cleanup");
-const YARD = "zz Mounts test", FIELD = "zz Mounts test field", CELLAR = "zz Mounts test cellar";
+const YARD = "zz Mounts test", FIELD = "zz Mounts test field", CELLAR = "zz Mounts test cellar", LANE = "zz Mounts test lane";
 const RIDER = "zz Mount Rider", STEED = "zz Mount Horse";
 const BRIDGE = "http://127.0.0.1:30777";
 const EDGE = "C:\\Program Files (x86)\\Microsoft\\Edge\\Application\\msedge.exe";
@@ -147,7 +149,7 @@ async function cleanup({ by }) {
 }
 
 // the three scenes and the copy's token on the yard -> {copy: {id, name, player, token}, error?}
-async function setup({ YARD, FIELD, CELLAR }) {
+async function setup({ YARD, FIELD, CELLAR, LANE }) {
   const mt = window.__mt;
   const make = async (key, name, w, h, more = {}) => mt.scene(key) ?? Scene.create({ name, width: w, height: h, padding: 0, backgroundColor: "#6f7a52",
     tokenVision: false, navigation: false, grid: { type: CONST.GRID_TYPES.SQUARE, size: 100, distance: 2, units: "yd" },
@@ -158,6 +160,7 @@ async function setup({ YARD, FIELD, CELLAR }) {
     await yard.createEmbeddedDocuments("Wall", [{ c: [X, Y, X, Y + 700] }, { c: [X, Y + 700, X, Y + 800], door: 1, ds: 1 }, { c: [X, Y + 800, X, Y + 1600] }]);
   }
   await make("field", FIELD, 2000, 1400);
+  await make("lane", LANE, 2000, 1400);
   await make("cellar", CELLAR, 1400, 1000, { sceneMaker: { place: CELLAR, indoor: true, underground: true } });
   if (!yard.active) {
     await yard.activate();
@@ -210,7 +213,7 @@ const campaign = () => inPage(() => game.actors.filter((a) => a.type === "charac
 await ev("(globalThis.J = (x) => { try { return JSON.stringify(x); } catch { return String(x); } }, true)");
 const before = await campaign();
 
-const set = await inPage(setup, { YARD, FIELD, CELLAR });
+const set = await inPage(setup, { YARD, FIELD, CELLAR, LANE });
 if (set.error) { fail("set-up", set.error); finish(); }
 const C = set.copy;
 const FIRST = E.first(C.name);
@@ -301,6 +304,21 @@ try {
   check(l3?.mounted && l3?.id === animalId, "3. Mount: the copy's sheet says mounted on the horse", l3);
   check(seated(p3b) && p3b.rider.flag === p3b.mount.id, "3. the rider stands on the horse's corner, the system's token flag set", p3b);
   check((await animal()).flag?.state === "ridden", "3. the horse's state is ridden", (await animal()).flag);
+  // the brief: the carry holds with the table's Gamemaster window on another scene (the system's own hook runs only in
+  // Foundry's activeGM window while it views the scene). Dustin's window is pulled to the field for the drags; with
+  // only this login, it views the field itself.
+  const away = await inPage(async ({ FIELD }) => {
+    const mt = window.__mt, f = mt.scene("field"), u = game.users.find((x) => x.active && x.isGM && x.name !== "Claude");
+    if (u) {
+      try { game.socket.emit("pullToScene", f.id, u.id); } catch (e) { return { who: u.name, error: String(e?.message ?? e) }; }
+      const r = await mt.until(() => game.users.get(u.id)?.viewedScene === f.id, 6000);
+      return { who: u.name, on: game.scenes.get(game.users.get(u.id)?.viewedScene)?.name ?? null, ok: r.ok };
+    }
+    await f.view();
+    await mt.sleep(1500);
+    return { who: game.user.name, on: canvas.scene?.name ?? null, ok: canvas.scene?.id === f.id };
+  }, { FIELD });
+  check(!!away.ok, `3. the table's window (${away.who}) views another scene for the drags`, away);
   const drag = (who, dx, dy) => inPlayer(async ({ id, dx, dy }) => {
     const td = canvas.scene.tokens.find((t) => t.actorId === id && !t.hidden);
     if (!td) return "no token";
@@ -327,6 +345,63 @@ try {
   check(p3e.rider?.x === p3d.rider.x - S && seated(p3e), "3. an arrow key's step: the horse followed", p3e);
   const s3 = await ev(STATE);
   info(`3. the window that carried: ${s3.table}${s3.tableScene ? ` (viewing "${s3.tableScene}")` : ""}; this login carried ${await ev("MalusMount.test.carried()")} time(s)`);
+  const back = await inPage(async ({ id }) => {
+    const mt = window.__mt, y = mt.scene("yard");
+    if (id) { try { game.socket.emit("pullToScene", y.id, id); } catch {} await mt.until(() => game.users.get(id)?.viewedScene === y.id, 6000); }
+    else if (canvas.scene?.id !== y.id) { await y.view(); await mt.sleep(1500); }
+    return true;
+  }, { id: away.who && away.who !== "Claude" ? (await inPage((n) => game.users.getName(n)?.id ?? null, away.who)) : null });
+  void back;
+
+  // ---------- 8. Rule Zero: no tool of the DM's moves the horse while the copy rides it ----------
+  const HORSE = E.animalName(C.name, "Riding Horse");
+  const p8 = await pair("yard");
+  const w8 = await SM({ action: "move", who: HORSE, to: [6, 4] });
+  check(/Not moved/.test(w8), "8. a Scene Maker walk of the horse the copy rides is refused", w8);
+  const t8 = await inPage(async ({ horse }) => {
+    const mt = window.__mt, s = mt.scene("yard"), m = mt.of(s, horse);
+    try { await m.move([{ x: m.x + 300, y: m.y }], { method: "api" }); } catch (e) { return `threw: ${e.message}`; }
+    return "tried";
+  }, { horse: animalId });
+  await sleep(1500);
+  const p8b = await pair("yard");
+  check(p8b.mount?.x === p8.mount?.x && p8b.rider?.x === p8.rider?.x, "8. a tool's move of the horse from a GM window (foundry-mcp's move-token way) is refused: neither moved", { t8, p8, p8b });
+
+  // ---------- 1. the system's own HUD horse button: code sees that link too ----------
+  info(`1. Dismount by the panel first: ${await pressPanel("dismount", animalId)}`);
+  await waitFor(async () => !(await copyLink())?.mounted, 8000);
+  const hud = await inPlayer(async ({ pc, horse }) => {
+    const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+    const r = canvas.tokens.placeables.find((t) => t.document.actorId === pc && !t.document.hidden);
+    const m = canvas.tokens.placeables.find((t) => t.document.actorId === horse && !t.document.hidden);
+    if (!r || !m) return { found: false, error: `tokens: rider ${!!r}, horse ${!!m}` };
+    m.control({ releaseOthers: true }); r.control({ releaseOthers: false });
+    await sleep(300);
+    const h = canvas.tokens.hud;
+    await h.bind(r);
+    await sleep(800);
+    const root = h.element instanceof HTMLElement ? h.element : h.element?.[0];
+    const all = root ? [...root.querySelectorAll(".control-icon, button, [data-action]")] : [];
+    const b = all.find((x) => x.querySelector?.(".fa-horse, .fa-horse-head") || /mount/i.test(`${x.dataset?.action ?? ""} ${x.title ?? ""} ${x.dataset?.tooltip ?? ""}`));
+    const seen = [...new Set(all.map((x) => x.dataset?.action ?? x.title ?? ""))].filter(Boolean).slice(0, 30);
+    if (b) { b.click(); await sleep(2000); }
+    try { await h.close?.(); } catch {}
+    r.release?.(); m.release?.();
+    return { found: !!b, action: b?.dataset?.action ?? null, seen };
+  }, { pc: C.id, horse: animalId });
+  info(`1. the HUD's horse button: ${J(hud)}`);
+  const l1 = await copyLink(), p1 = await pair("yard");
+  info(`1. after it: the link ${J(l1)}; the rider's token flag ${p1.rider?.flag ?? "none"}; the horse's token ${p1.mount?.id ?? "none"}`);
+  if (hud.found && l1?.mounted && l1?.id === animalId) {
+    check((await panelOps()).some((o) => o.startsWith("dismount:")), "1. after the HUD's button the panel shows Dismount (code reads the system's link)", await panelOps());
+    const d1 = await inPlayer(async ({ id, S }) => { const td = canvas.scene.tokens.find((t) => t.actorId === id && !t.hidden); await td.move([{ x: td.x, y: td.y + S }], { method: "dragging" }); return "moved"; }, { id: C.id, S });
+    const p1b = await waitFor(async () => { const p = await pair("yard"); return p.rider?.y === p1.rider.y + S && seated(p) ? p : null; }, 10000) ?? await pair("yard");
+    check(p1b.rider?.y === p1.rider.y + S && seated(p1b), "1. a mount linked by the HUD's button follows its rider's drag too", { d1, p1b });
+  } else {
+    info("1. the HUD's button did not link the copy on the horse: the probe's facts are above; the panel mounts it again");
+    info(`1. Mount: ${await pressPanel("mount", animalId)}`);
+    await waitFor(async () => (await copyLink())?.mounted, 8000);
+  }
 
   // ---------- 4. the DM's NPC rider: a Scene Maker walk by the horse's size; > Do: mount and dismount ----------
   const c4 = await SM({ action: "cast", who: [{ name: "Human", as: RIDER, at: [16, 21], hidden: false, side: "neutral" }] });
@@ -386,6 +461,11 @@ try {
   check(!!w5, "5. the player is told in one line", w5);
   const l5d = await newDigest(d5, /went onto a map indoors or underground/);
   check(!!l5d, "5. the DM's digest says where it waits", l5d);
+  await inPage(async ({ pc }) => { const mt = window.__mt, s = mt.scene("lane"), a = game.actors.get(pc);
+    if (!mt.of(s, pc, false)) await s.createEmbeddedDocuments("Token", [(await a.getTokenDocument({ ...mt.px(s, 6, 6), hidden: false }, { parent: s })).toObject()]); return true; }, { pc: C.id });
+  const p5l = await waitFor(async () => { const p = await pair("lane"); return p.mount ? p : null; }, 15000) ?? await pair("lane");
+  const st5l = (await animal()).flag;
+  check(!!p5l.mount && touchingNow(p5l) && st5l?.state === "led", "5. the next map outdoors: the horse that waited outside is beside the copy again, led (as the player's line said)", { p5l, st5l });
   info(`5. Lead again (back on the yard): ${await pressPanel("lead", animalId)}`);
   await waitFor(async () => (await animal()).flag?.state === "led", 8000);
 

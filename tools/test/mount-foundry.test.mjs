@@ -82,8 +82,9 @@ globalThis.CONST = { DOCUMENT_OWNERSHIP_LEVELS: { OWNER: 3 } };
 globalThis.DMHelperWatch = { say: (line) => said.push(line) };
 const rolled = [], given = [];
 let dice = [];
+const handlers = {};
 globalThis.MalusTests = {
-  onResult() {},
+  onResult(asker, fn) { handlers[asker] = fn; },
   rollNPC: async (a, spec) => { rolled.push(`${a.name}: ${spec.skill}`); const ok = dice.length ? dice.shift() : true; return { state: "rolled", result: { ok } }; },
   giveTest: async (a, spec) => { given.push(`${a.name}: ${spec.skill} ${spec.difficulty} (${spec.asker})`); return { state: "owed", id: "o1" }; },
 };
@@ -110,17 +111,36 @@ test("the carry: the horse follows its rider's drag, and a dragged horse brings 
   await fire("updateToken", r, { x: 800, y: 400 }, {});
   assert.deepEqual([h.x, h.y], [800, 400], "a larger mount sits at its rider's corner");
   await h.update({ x: 1000, y: 600 });
-  await fire("updateToken", h, { x: 1000, y: 600 }, {});
-  assert.deepEqual([r.x, r.y], [1000, 600], "the rider comes to the mount's corner");
+  await fire("updateToken", h, { x: 1000, y: 600 }, { movement: { [h.id]: { method: "dragging" } } }, "u1");
+  assert.deepEqual([r.x, r.y], [1000, 600], "her player's drag of the horse: the rider comes to the mount's corner");
   moves.length = 0;
   await fire("updateToken", r, { x: 1000, y: 600 }, { malusMount: true });
-  await fire("updateToken", h, { x: 1000, y: 600 }, {});
+  await fire("updateToken", h, { x: 1000, y: 600 }, {}, "u1");
   assert.equal(moves.length, 0, "in place: nothing moves");
+  // Rule Zero: a tool's move of the horse from a GM window (the DM's) never carries the PC
+  said.length = 0;
+  await h.update({ x: 1400, y: 600 });
+  await fire("updateToken", h, { x: 1400, y: 600 }, { movement: { [h.id]: { method: "api" } } }, "gm");
+  assert.deepEqual([r.x, r.y], [1000, 600], "the PC is not moved by code");
+  assert.match(said.at(-1), /Miri's Riding Horse moved without Miri.*code never moves a PC/);
+  // the Gamemaster's own hand (a drag in the GM window) carries, as the #110 guard lets that hand move a PC
+  await fire("updateToken", h, { x: 1400, y: 600 }, { movement: { [h.id]: { method: "dragging" } } }, "gm");
+  assert.deepEqual([r.x, r.y], [1400, 600]);
+  // the guard before the move: a tool's move of a PC's mount from a GM window is refused; a drag, a marked move pass
+  const pre = (opts, method) => { let v; for (const f of hooks.preMoveToken ?? []) { const x = f(h, { method, origin: { x: 1400, y: 600 }, destination: { x: 1600, y: 600 } }, opts); if (x === false) v = false; } return v; };
+  assert.equal(pre({}, "api"), false, "the DM's tool move of a horse a PC rides: refused");
+  assert.equal(pre({}, "dragging"), undefined);
+  assert.equal(pre({ malusMount: true }, "api"), undefined);
+  const seatMove = () => { let v; for (const f of hooks.preMoveToken ?? []) { const x = f(h, { method: "api", origin: { x: 1500, y: 700 }, destination: { x: 1400, y: 600 } }, {}); if (x === false) v = false; } return v; };
+  assert.equal(seatMove(), undefined, "a move to its rider's seat (the system's own hook after the rider moved) goes by");
+  await miri.update({ "system.status.mount.mounted": false });
+  assert.equal(pre({}, "api"), undefined, "not ridden: the guard has nothing to say");
+  await miri.update({ "system.status.mount.mounted": true });
   // not mounted (a stale token flag): no carry
   await miri.update({ "system.status.mount.mounted": false });
   await r.update({ x: 200, y: 200 });
   await fire("updateToken", r, { x: 200, y: 200 }, {});
-  assert.deepEqual([h.x, h.y], [1000, 600]);
+  assert.deepEqual([h.x, h.y], [1400, 600]);
   field.tokens.length = 0;
 });
 
@@ -189,8 +209,9 @@ test("a new map: outdoors the led horse comes beside its PC; indoors it waits ou
 
 test("buying: Pay makes the animal from its owned sheet, the player's, linked, four-legged; a look-alike with no sheet is refused", async () => {
   reset();
-  const pack = { getIndex: async () => [{ _id: "rh", name: "Riding Horse", type: "creature" }],
-    getDocument: async () => ({ toObject: () => ({ _id: "rh", name: "Riding Horse", type: "creature", system: { details: { size: { value: "lrg" } } }, prototypeToken: {} }) }) };
+  const sheet = { rh: ["Riding Horse", "lrg"], dg: ["Dog", "sml"] };
+  const pack = { getIndex: async () => Object.entries(sheet).map(([k, [n]]) => ({ _id: k, name: n, type: "creature" })),
+    getDocument: async (k) => ({ toObject: () => ({ _id: k, name: sheet[k][0], type: "creature", system: { details: { size: { value: sheet[k][1] } } }, prototypeToken: {} }) }) };
   game.packs.set("wfrp4e-eis.actors", pack);
   const lambert = actor("Lambert Georgroch", { type: "character", owners: ["u1"] });
   const item = { id: "i1", name: "Riding Horse", type: "container", async update(p) { apply(this, p); }, flags: {} };
@@ -263,5 +284,88 @@ test("the DM's NPC riders: an NPC gets on beside its mount; a PC, or a player's 
   assert.match(await api.line("dismount", { rider: "Goblin" }, { scene: field, isPlayerToken, pick }), /^ok: Goblin got off Giant Wolf/);
   assert.equal(gob.system.status.mount.mounted, false);
   assert.ok(!E.overlaps({ x: g.x, y: g.y, w: 100, h: 100 }, { x: 300, y: 200, w: 200, h: 200 }));
+  assert.match(await api.line("mount", { rider: "Goblin", mount: "Giant Wolf" }, { scene: field, pick }), /^failed: /, "no way to tell a PC: refused, never let through");
   void m; void hh;
+});
+
+test("getting off by any road clears the ride: the sheet, the system's token flag, the state (a lame horse, a thrown rider)", async () => {
+  reset();
+  const mare = actor("Miri's Mare", { size: "lrg", owners: ["u1"], move: 7, tb: 3, proto: { width: 2, height: 2 }, flags: { malusMount: { owner: miri.id, state: "ridden", carer: "owner" } } });
+  await miri.update({ "system.status.mount.id": mare.id, "system.status.mount.mounted": true });
+  const r = token(field, miri, 400, 400), h = token(field, mare, 400, 400);
+  r.flags.wfrp4e = { mount: h.id };
+  dice = [false];
+  mare.createEmbeddedDocuments = async () => [];
+  const lines = await api.pace({ pcs: [miri], pace: "canter", hours: 2, drawMishap: async () => "Lame: the horse pulls up lame" });
+  assert.match(lines.join("\n"), /lame: half its Walk and it can carry no rider/);
+  assert.equal(miri.system.status.mount.mounted, false);
+  assert.equal(r.flags.wfrp4e?.mount, undefined, "the system's token flag goes too, or its own hook would still carry them");
+  assert.equal(api.state(mare.id).state, "led");
+  // a thrown rider (the owed Ride test failed): the same
+  await miri.update({ "system.status.mount.mounted": true });
+  await mare.update({ "flags.world.malusMount.state": "ridden" });
+  r.flags.wfrp4e = { mount: h.id };
+  const res = await handlers.mountMishap({ entry: { data: { animal: mare.id, yards: 3 } }, actor: miri, result: { ok: false, outcome: "Failure" } });
+  assert.match(res, /falls/);
+  assert.equal(miri.system.status.mount.mounted, false);
+  assert.equal(r.flags.wfrp4e?.mount, undefined);
+  assert.equal(api.state(mare.id).state, "led");
+  field.tokens.length = 0;
+  await miri.update({ "system.status.mount.id": horse.id, "system.status.mount.mounted": false });
+});
+
+test("a horse ridden to death: one line to the DM, not two", async () => {
+  reset();
+  const kat = actor("Kat Vogel", { type: "character", owners: ["u1"] });
+  const nag = actor("Kat's Nag", { size: "lrg", owners: ["u1"], move: 6, tb: 1, flags: { malusMount: { owner: kat.id, state: "led", carer: "owner" } } });
+  // as in Foundry: the hook's handler is not awaited, and an update lands a moment later (a round trip to the server)
+  nag.addCondition = async function (c) { this.conditions.push(c); if (c === "dead") void fire("createActiveEffect", { parent: this, statuses: new Set(["dead"]) }); };
+  const upd = nag.update.bind(nag);
+  nag.update = async (p) => { await wait(5); return upd(p); };
+  dice = [true, true, false];
+  const lines = await api.pace({ pcs: [kat], pace: "canter", hours: 3 });
+  assert.match(lines.join("\n"), /Kat's Nag is dead/);
+  await wait(20);
+  assert.equal(said.filter((l) => /Kat's Nag.*is dead/.test(l)).length, 1);
+});
+
+test("a new map brings only what is the PC's: an NPC's horse merely linked stays; one waiting outside comes back outdoors", async () => {
+  reset();
+  const stray = actor("Stable Hack", { size: "lrg", proto: { width: 2, height: 2 } });
+  await miri.update({ "system.status.mount.id": stray.id, "system.status.mount.mounted": false });
+  await horse.update({ "flags.world.malusMount.state": "led" });
+  const r = token(field, miri, 600, 600);
+  await api.arrive(r);
+  assert.ok(!field.tokens.some((t) => t.actorId === stray.id), "an NPC's horse the sheet only links to is not brought");
+  assert.ok(field.tokens.some((t) => t.actorId === horse.id), "her own led horse is");
+  assert.equal(api.mountFor(miri), null, "nor does it make her a rider on a journey");
+  // indoors: her horse waits outside; the next map outdoors brings it back, as the player's line says
+  await miri.update({ "system.status.mount.id": horse.id });
+  await api.arrive(token(inn, miri, 300, 300));
+  assert.equal(api.state(horse.id).state, "left");
+  assert.equal(api.state(horse.id).auto, true);
+  const yard = scene("The Yard", { sceneMaker: { place: "The Yard" } });
+  await api.arrive(token(yard, miri, 600, 600));
+  assert.ok(yard.tokens.some((t) => t.actorId === horse.id && !t.hidden), "back beside her on the next map outdoors");
+  assert.equal(api.state(horse.id).state, "led");
+  // one the player left by Leave stays where she left it
+  game.user = sable; gm.isSelf = false; sable.isSelf = true; canvas.scene = yard;
+  assert.match(await api.press(miri, "leave", { animal: horse.id, place: "stabled at the Red Moon" }), /left/);
+  game.user = gm; gm.isSelf = true; sable.isSelf = false;
+  const yard2 = scene("The Lane", { sceneMaker: { place: "The Lane" } });
+  await api.arrive(token(yard2, miri, 600, 600));
+  assert.ok(!yard2.tokens.some((t) => t.actorId === horse.id && !t.hidden), "stabled: it stays at the stable");
+  // the stable cares for it: no test at dawn, whoever the carer was
+  assert.deepEqual(await api.careDawn({ people: [{ actor: horse, kind: "animal", here: true }] }), []);
+  field.tokens.length = 0; inn.tokens.length = 0;
+  await horse.update({ "flags.world.malusMount.state": "led", "flags.world.malusMount.place": "" });
+});
+
+test("buying a dog: owned and fed like any animal, but never linked as the PC's mount", async () => {
+  reset();
+  const anna = actor("Anna Weiss", { type: "character", owners: ["u1"] });
+  const dog = await api.paid(anna, { id: "i9", name: "Hunting Dog", type: "trapping", async update(p) { apply(this, p); }, flags: {} });
+  assert.ok(dog, "the dog is made");
+  assert.equal(anna.system.status.mount.id, "", "a dog is smaller than its PC: not linked as a mount");
+  assert.equal(api.mountFor(anna), null);
 });

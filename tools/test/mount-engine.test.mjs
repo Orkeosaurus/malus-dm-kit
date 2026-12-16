@@ -75,7 +75,8 @@ test("the carry: the mount follows its rider, and a moved mount brings its rider
   assert.deepEqual(E.carry({ moved: "rider", rider: { x: 600, y: 200 }, mount: { x: 200, y: 200 }, sameSize: true, S }), [{ who: "mount", x: 625, y: 225 }]);
   assert.deepEqual(E.carry({ moved: "mount", rider: { x: 200, y: 200 }, mount: { x: 400, y: 200 }, sameSize: false, S }), [{ who: "rider", x: 400, y: 200 }]);
   assert.deepEqual(E.carry({ moved: "mount", rider: { x: 200, y: 200 }, mount: { x: 400, y: 200 }, sameSize: true, S }),
-    [{ who: "rider", x: 400, y: 200 }, { who: "mount", x: 425, y: 225 }]);
+    [{ who: "rider", x: 375, y: 175 }], "one size: the mount stays where it was dropped, the rider a quarter square up and left of it");
+  assert.deepEqual(E.carry({ moved: "mount", rider: { x: 375, y: 175 }, mount: { x: 400, y: 200 }, sameSize: true, S }), [], "then in place: no second step");
   assert.deepEqual(E.carry({ moved: "rider", rider: { x: 600, y: 200 }, mount: { x: 600, y: 200 }, sameSize: false, S }), [], "in place: nothing (no loop)");
   assert.deepEqual(E.carry({ moved: "mount", rider: { x: 600, y: 200 }, mount: { x: 625, y: 225 }, sameSize: true, S }), []);
 });
@@ -126,6 +127,9 @@ test("an animal's state: led by default, its carer its owner, and the buttons a 
   assert.deepEqual(ops(E.buttons({ animals: [{ ...horse, beside: false }] })), ["leave:h", "care:h"], "not beside: no Mount");
   assert.deepEqual(ops(E.buttons({ animals: [horse], outdoors: false })), ["leave:h", "care:h"], "indoors: no Mount");
   assert.deepEqual(ops(E.buttons({ animals: [{ ...horse, dead: true }] })), []);
+  assert.deepEqual(ops(E.buttons({ animals: [{ ...horse, rideable: false }] })), ["leave:h", "care:h"], "smaller than its PC (a dog): led, never Mount");
+  assert.equal(E.stateOf({ state: "left", auto: true }).auto, true, "left by code at an indoor map");
+  assert.equal(E.stateOf({ state: "left" }).auto, undefined);
   assert.match(E.buttons({ riding: horse })[0].title, /uses your Move/);
   assert.equal(E.leftPlace("  stabled at the Red Moon ", "the market"), "stabled at the Red Moon");
   assert.equal(E.leftPlace("", "the market"), "at the market");
@@ -141,6 +145,10 @@ test("a day's care by the book: the stable, an Animal Care advance, an onerous d
   assert.equal(E.careOf({ carer: "nobody", has: true }).kind, "endurance");
   assert.equal(E.careOf({ carer: "owner", state: "left", has: true }).kind, "endurance", "left with nobody: neglected");
   assert.equal(E.careOf({ carer: "Hans", state: "left", has: true }).kind, "ok", "left with a hireling who cares for it");
+  assert.deepEqual(E.careOf({ carer: "owner", state: "left", place: "stabled at the Red Moon" }), { kind: "stable" }, "a stabled animal is cared for by the stable");
+  assert.deepEqual(E.careOf({ carer: "nobody", state: "left", place: "Stabled at the mill" }), { kind: "stable" });
+  assert.equal(E.careOf({ carer: "owner", state: "led", place: "stabled at the Red Moon" }).kind, "endurance", "led again: the stable no longer has it");
+  assert.deepEqual(E.careOf({ carer: "owner", state: "left", auto: true, has: true }), { kind: "ok" }, "waiting outside while its PC is indoors: its owner is close by");
   assert.deepEqual(E.neglectStep(0, true), { neglect: 0, fatigued: false, worse: false });
   assert.deepEqual(E.neglectStep(0, false), { neglect: 1, fatigued: true, worse: false }, "Fatigued on the first failure");
   assert.deepEqual(E.neglectStep(1, false), { neglect: 2, fatigued: false, worse: true }, "worse after");
@@ -168,7 +176,8 @@ test("a pushed hour: Fatigued and the test; a failure another Fatigued and a mis
   assert.equal(E.mishapKind("Lame"), "lame");
   assert.equal(E.mishapKind("Broken Leg"), "leg");
   assert.equal(E.mishapKind("Being Dragged"), null);
-  assert.deepEqual(E.MISHAP_RIDE, { skill: "Ride", difficulty: "difficult", fall: 2 });
+  assert.deepEqual(E.MISHAP_RIDE, { skill: "Ride", difficulty: "difficult" }, "the fall's height is fallYards, by the mount's size");
+  assert.equal(E.HARD, undefined);
 });
 
 test("a journey's riders: the slowest sets the pace, and the Stages halve only when everyone rides at Move 6 or more", () => {

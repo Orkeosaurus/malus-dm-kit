@@ -21,7 +21,8 @@ export const first = (s) => String(s ?? "").replace(/\s*\(tutorial\)\s*$/i, "").
 // Each animal comes from its owned sheet: Enemy in Shadows for those on the price list, Up in Arms for the Destrier (only
 // there), the Core bestiary last. An item bought at the market (the Core container, or the Enemy in Shadows trapping) is
 // an animal when one of these packs has a creature sheet of exactly its name.
-export const SHEET_PACKS = ["wfrp4e-eis.actors", "wfrp4e-up-in-arms.actors", "wfrp4e-core.actors"];
+export const PACK_TITLE = { "wfrp4e-eis.actors": "Enemy in Shadows Companion", "wfrp4e-up-in-arms.actors": "Up in Arms", "wfrp4e-core.actors": "Core Rulebook" };
+export const SHEET_PACKS = Object.keys(PACK_TITLE);   // in this order: the first pack with the name wins
 // a market name that is not a sheet's own: Core's "Hunting Dog" is Enemy in Shadows' "Dog"
 // and Enemy in Shadows' trapping "Donkey or Mule" is its Donkey (the Core list sells the Mule by its own name)
 export const ALIASES = { "hunting dog": "dog", "donkey or mule": "donkey" };
@@ -81,14 +82,14 @@ export function inPlace(rider, mount, sameSize, S) {
 }
 // After one of the two moved (by a drag, the arrow keys, a walk, code): the moves that put them together again, in order.
 //   moved "rider": the mount comes to the rider's seat.
-//   moved "mount": the rider comes to the mount's corner, then the mount to the rider's seat (one size: a quarter in).
+//   moved "mount": the mount stays where it was put and the rider comes to the corner whose seat it is (one size: a
+//   quarter square up and left of the mount), so a dragged mount never creeps off its square.
 // -> [] when they are in place, else [{who: "rider" | "mount", x, y}]
 export function carry({ moved, rider, mount, sameSize, S }) {
   if (inPlace(rider, mount, sameSize, S)) return [];
   if (moved === "rider") { const s = seat(rider, sameSize, S); return [{ who: "mount", x: s.x, y: s.y }]; }
-  const out = [{ who: "rider", x: Number(mount.x), y: Number(mount.y) }];
-  if (sameSize) { const s = seat(mount, true, S); out.push({ who: "mount", x: s.x, y: s.y }); }
-  return out;
+  const k = sameSize ? (Number(S) || 100) / 4 : 0;
+  return [{ who: "rider", x: Number(mount.x) - k, y: Number(mount.y) - k }];
 }
 
 // ---------------------------------------------------------------- beside
@@ -157,7 +158,7 @@ export function stateOf(flag) {
   return { owner: f.owner ?? null, state: STATES.includes(f.state) ? f.state : "led", place: String(f.place ?? ""),
     carer: String(f.carer ?? "owner") || "owner", item: f.item ?? null, space: f.space === "sandbox" ? "sandbox" : "campaign",
     neglect: Math.max(0, Number(f.neglect) || 0), made: Number(f.made) || 0, ...(f.lastAt ? { lastAt: String(f.lastAt) } : {}),
-    ...(f.dead ? { dead: true } : {}) };
+    ...(f.auto ? { auto: true } : {}), ...(f.dead ? { dead: true } : {}) };
 }
 // What the player's panel shows for their PC: riding -> Dismount; each animal beside them -> Mount <name> (only one at a
 // time is the PC's linked mount: Mount on another switches it); each led one -> Leave <name>; each left one -> Lead <name>
@@ -169,7 +170,7 @@ export function buttons({ riding = null, animals = [], outdoors = true } = {}) {
   for (const a of animals) {
     if (a.dead) continue;
     if (riding?.id !== a.id) {
-      if (!riding && a.beside && outdoors) out.push({ op: "mount", id: a.id, label: `Mount ${a.name}`, title: `Climb onto ${a.name}. In a fight it uses your Move (table rule).` });
+      if (!riding && a.beside && outdoors && a.rideable !== false) out.push({ op: "mount", id: a.id, label: `Mount ${a.name}`, title: `Climb onto ${a.name}. In a fight it uses your Move (table rule).` });
       if (a.state === "left") out.push({ op: "lead", id: a.id, label: `Lead ${a.name}`, title: `${a.name} is ${a.place || "left behind"}: take it along again${outdoors ? " (it comes beside you here)" : " (it comes along on the next map outdoors)"}.` });
       else if (a.state === "led") out.push({ op: "leave", id: a.id, label: `Leave ${a.name}`, title: `Leave ${a.name} at a place you name (stabled, tied up, with someone).` });
     }
@@ -200,6 +201,10 @@ export const L = {
   carer: (pc, animal, carer) => `${animal} (${first(pc)}'s) is looked after by ${carer === "owner" ? first(pc) : carer === "stable" ? "the stable" : carer === "nobody" ? "nobody" : carer} from now.`,
   sold: (pc, animal) => `${animal} is sold: ${first(pc)}'s link to it is cleared and its sheet went to the Build bin (never deleted).`,
   dead: (pc, animal) => `${animal} (${first(pc)}'s) is dead: its sheet is marked dead and ${first(pc)}'s link to it cleared; its packs stay on ${first(pc)}'s sheet.`,
+  carryRefused: (pc, animal) => `${animal} moved without ${first(pc)}, who is on it (code never moves a PC: Rule Zero). Only ${first(pc)}'s ` +
+    `player moves them; their drag of ${first(pc)} brings ${animal} back under them, or they Dismount.`,
+  moveRefused: (pc, animal) => `Code stopped a tool moving ${animal}: ${first(pc)} rides it, and a PC's mount moves only by its player's hand ` +
+    `(Rule Zero). Ask the player; to get ${first(pc)} off, their panel's Dismount.`,
   npcMounted: (rider, animal) => `${rider} is on ${animal}: the pair moves as one.`,
   npcDismounted: (rider, animal) => `${rider} got off ${animal}.`,
 };
@@ -209,12 +214,14 @@ export const L = {
 // poor grazing), the carer makes one Animal Care test that day, average or challenging. Each day care is neglected the
 // mount makes a Challenging (+0) Endurance Test: Fatigued on the first failure, worse problems after.
 //   state: the animal's; carer: "owner" | "stable" | "nobody" | a hireling's name; has: the carer has Animal Care;
-//   hard: null | "average" | "challenging"
+//   hard: null | "average" | "challenging"; place: where a left one is ("stabled at ..." is the stable's care);
+//   auto: left by code outside while its PC is on a map indoors (its owner is close by: as led)
 //   -> {kind: "stable"} cared for by the stable | {kind: "ok"} | {kind: "test", difficulty} the carer's test |
 //      {kind: "endurance", why} the animal's test
-export function careOf({ state = "led", carer = "owner", has = false, hard = null } = {}) {
+export function careOf({ state = "led", carer = "owner", has = false, hard = null, place = "", auto = false } = {}) {
   const c = lc(carer) || "owner";
-  if (c === "stable") return { kind: "stable" };
+  if (c === "stable" || (state === "left" && /^stabled\b/i.test(String(place ?? "").trim()))) return { kind: "stable" };
+  if (state === "left" && auto) state = "led";
   if (c === "nobody") return { kind: "endurance", why: "nobody looks after it" };
   if (c === "owner" && state === "left") return { kind: "endurance", why: "it was left and nobody looks after it" };
   if (!has) return { kind: "endurance", why: "its carer has no Animal Care" };
@@ -229,7 +236,6 @@ export function neglectStep(neglect, passed) {
   return { neglect: n + 1, fatigued: n === 0, worse: n > 0 };
 }
 export const WORSE = "disease, a cast shoe, parasites or running off";
-export const HARD = ["average", "challenging"];
 
 // ---------------------------------------------------------------- riding pace (Enemy in Shadows Companion)
 // Each point of Movement is 1 mph at a walk, 1.5 at a trot, 2 at a canter. A walk lasts 12 hours, then an hour's pause
@@ -255,7 +261,8 @@ export function pushHour({ fatigued = 0, tb = 0, passed = true } = {}) {
   return { fatigued: f, mishap: !passed, collapse: f > (Number(tb) || 0) };
 }
 // a Riding Mishap's result by its heading (Enemy in Shadows): tack and shoe ask the rider for a Difficult (-10) Ride test
-// or a 2-yard fall; lame and leg are the animal's
+// or a fall, its height by the mount's size (fallYards: Up in Arms' Expanded Mounted Combat is on at this table, 3 yards
+// from a Large horse); lame and leg are the animal's
 export function mishapKind(text) {
   const t = lc(text);
   if (/broken tack/.test(t)) return "tack";
@@ -264,7 +271,7 @@ export function mishapKind(text) {
   if (/\blame\b/.test(t)) return "lame";
   return null;
 }
-export const MISHAP_RIDE = { skill: "Ride", difficulty: "difficult", fall: 2 };
+export const MISHAP_RIDE = { skill: "Ride", difficulty: "difficult" };
 
 // ---------------------------------------------------------------- a journey's riders
 // pcs: [{name, move, mount: {name, move} | null}] (a mount ridden or led). -> {all: every PC rides, slowest: {who, move,

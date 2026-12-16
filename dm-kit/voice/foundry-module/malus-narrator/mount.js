@@ -4,7 +4,9 @@
 //   - the carry (the table GM's window, else the Claude login): when a rider's token moves the mount's follows it to the
 //     WFRP4e system's own seat, and when the mount's moves its rider comes along, on any scene, whether the system's own
 //     hook (one window viewing that scene) runs or not. The link is read from the rider's actor (system.status.mount)
-//     and our code sets the system's token flag too, so where both carry the second finds the token in place.
+//     and our code sets the system's token flag too, so where both carry the second finds the token in place. A PC rides
+//     along only when its own player moved the mount, or the Gamemaster's own hand did (Rule Zero, as the #110 guard
+//     has it); a GM window's tool cannot move a mount a PC rides (preMoveToken), and a code move that does gets a line.
 //   - the panel (each player's window, for the PC it plays): Mount <name> beside one of their own animals, Dismount,
 //     Leave and Lead, and who cares for it. The player's own click on their own PC and animal, so code moves no PC.
 //   - new maps (the table GM's window): a PC's token put on a map brings its ridden mount under it and a led one beside
@@ -20,6 +22,7 @@ import { playersOf, gmPC, gmUser, isPC, isTutorialCopy, isPlayCopy, claimUserOf,
 import { isSandboxActor, modeOfSpace } from "./space.js";
 import { mountOf } from "./stack.js";
 import { currentPC } from "./panel.js";
+import { HAND_METHODS, markedOp } from "./hands-engine.js";
 
 const MOD = "malus-narrator";
 const SOCKET = `module.${MOD}`;
@@ -47,12 +50,13 @@ export function linkOf(actor) {
 }
 const stateOf = (animal) => E.stateOf(animal?.getFlag?.("world", FLAG));
 const owned = (animal) => !!animal?.getFlag?.("world", FLAG);
-// a PC's own animals (bought through the shop), and the mount its sheet links to (a sheet's mount box, the HUD's button)
+// a PC's own animals (bought through the shop), and a mount someone else's that it rides now (the system's HUD button,
+// a sheet's mount box): a mount merely linked and not ridden is not the PC's to bring along or to lead
 export function animalsOf(pc) {
   if (!pc) return [];
   const out = G().actors.filter((a) => a.getFlag?.("world", FLAG)?.owner === pc.id && !a.getFlag?.("world", "buildBin"));
   const l = linkOf(pc);
-  if (l.id && !l.isToken) { const m = G().actors.get(l.id); if (m && m.type !== "character" && !out.includes(m)) out.push(m); }
+  if (l.id && l.mounted && !l.isToken) { const m = G().actors.get(l.id); if (m && m.type !== "character" && !out.includes(m)) out.push(m); }
   return out;
 }
 const ridden = (pc, animal) => { const l = linkOf(pc); return l.mounted && l.id === animal?.id; };
@@ -69,13 +73,13 @@ const sizeBox = (scene, actor) => { const S = S_OF(scene), p = actor?.prototypeT
 const inFight = (scene, actor) => [...(G().combats ?? [])].some((c) => c.started && (c.scene?.id ?? c.sceneId) === scene?.id && [...(c.combatants ?? [])].some((cb) => cb.actorId === actor?.id));
 
 // ---------------------------------------------------------------- telling
-// the DM's digest: only the table's Gamemaster window sends it (watch.js); from any other window it goes over the socket
+// the DM's digest: only the table's Gamemaster window sends it (watch.js), and every line here is written there (a
+// player's click asks that window to word it: onAsk), so a line from another window is kept for the test log only
 function say(line, space) {
   T.said.push({ at: Date.now(), line });
   if (T.said.length > 30) T.said.shift();
-  const mode = modeOfSpace(space);
-  if (tableGM()) { try { globalThis.DMHelperWatch?.say?.(line, mode); } catch (e) { console.warn("Malus mount | digest", e); } }
-  else { try { G().socket.emit(SOCKET, { mountSaid: { line, mode } }); } catch {} }
+  if (!tableGM()) return;
+  try { globalThis.DMHelperWatch?.say?.(line, modeOfSpace(space)); } catch (e) { console.warn("Malus mount | digest", e); }
 }
 // who reads a PC's private lines: its players, a copy's player, the claimer of a play copy, the GM window for its PC
 function readersOf(pc) {
@@ -127,11 +131,13 @@ function pathOf(td) {
 }
 
 // ---------------------------------------------------------------- the carry (the table GM's window)
-async function carryPair(rider, mount, moved) {
+// -> "in place" | "refused" (the rider would have to move and may not) | "carried"
+async function carryPair(rider, mount, moved, { mayMoveRider = true } = {}) {
   const scene = rider.parent, S = S_OF(scene);
   const same = sizeOf(rider.actor) === sizeOf(mount.actor);
   const plan = E.carry({ moved, rider: posOf(rider), mount: posOf(mount), sameSize: same, S });
-  if (!plan.length) return;
+  if (!plan.length) return "in place";
+  if (!mayMoveRider && plan.some((p) => p.who === "rider")) return "refused";
   const k = same ? S / 4 : 0;
   for (const step of plan) {
     const td = step.who === "rider" ? rider : mount;
@@ -140,17 +146,63 @@ async function carryPair(rider, mount, moved) {
   }
   T.carried++;
   note("carried", { rider: rider.name, mount: mount.name, moved });
+  return "carried";
 }
-async function onUpdateToken(td, ch, opts) {
+// the token riding this mount on its scene, if any
+const riderOf = (td) => [...(td?.parent?.tokens ?? [])].find((r) => r.id !== td.id && ridesOn(r) === td.id) ?? null;
+const methodOf = (td, opts, movement = null) => movement?.method ?? opts?.movement?.[td?.id]?.method ?? opts?.method ?? null;
+// may this move of a mount carry the PC on it? Its own player's move (any way), or the Gamemaster's own hand in a GM
+// window (a drag, the arrow keys, an undo: #110's rule for a PC's token); never the Claude login, never a tool
+function carriesPC(pc, user, method) {
+  if (!user) return false;
+  if (playedBy(pc, user)) return true;
+  return !!user.isGM && user.name !== "Claude" && HAND_METHODS.has(method);
+}
+async function onUpdateToken(td, ch, opts, userId) {
   if (opts?.malusMount || !("x" in (ch ?? {}) || "y" in (ch ?? {})) || !tableGM()) return;
   const scene = td.parent;
   if (!scene) return;
   try {
     const on = ridesOn(td);
     if (on) { const m = scene.tokens.get(on); if (m) await carryPair(td, m, "rider"); return; }
-    const rider = [...scene.tokens].find((r) => r.id !== td.id && ridesOn(r) === td.id);
-    if (rider) await carryPair(rider, td, "mount");
+    const rider = riderOf(td);
+    if (!rider) return;
+    const pc = playsPC(rider.actor);
+    const done = await carryPair(rider, td, "mount", { mayMoveRider: !pc || carriesPC(rider.actor, G().users.get(userId), methodOf(td, opts)) });
+    if (done === "refused") {
+      note("carry refused (Rule Zero)", { rider: rider.name, mount: td.name, by: G().users.get(userId)?.name ?? null });
+      say(E.L.carryRefused(rider.name, td.name), spaceOf(rider.actor));
+    }
   } catch (e) { note("carry failed", { token: td.name, error: String(e?.message ?? e) }); console.warn("Malus mount | carry", e); }
+}
+// before a move (every GM window): a tool's move of a mount a PC rides is refused, as hands.js refuses a tool's move
+// of the PC's own token (#110). A drag or arrow key in the GM window, and Malus code's marked moves, go by.
+function onPreMove(td, movement, operation) {
+  const u = G().user;
+  if (!u?.isGM) return undefined;
+  const rider = riderOf(td);
+  if (!rider || !playsPC(rider.actor)) return undefined;
+  const from = movement?.origin ?? posOf(td), to = movement?.destination;
+  if (to && from && Number(to.x) === Number(from.x) && Number(to.y) === Number(from.y)) return undefined;
+  // a move that brings the mount to its rider's seat keeps the pair together (the system's own hook after its rider
+  // moved, our carry): never a PC moved by it
+  if (to && E.inPlace(posOf(rider), to, sizeOf(rider.actor) === sizeOf(td.actor), S_OF(td.parent))) return undefined;
+  const method = methodOf(td, operation, movement);
+  if ([operation, movement, movement?.options, operation?.options].some((o) => markedOp(o))) return undefined;
+  if (carriesPC(rider.actor, u, method)) return undefined;
+  note("move refused (Rule Zero)", { mount: td.name, rider: rider.name, method });
+  if (tableGM()) say(E.L.moveRefused(rider.name, td.name), spaceOf(rider.actor));
+  return false;
+}
+
+// ---------------------------------------------------------------- getting off (every road: the panel, an indoor map,
+// a lame or broken-legged mount, a thrown rider, a sale or death): the sheet's link not mounted, the system's token flag
+// gone from the PC's tokens on every map (the system's own hook carries by that flag alone), an owned animal led
+async function getOff(pc, animal = null) {
+  if (!pc) return;
+  if (linkOf(pc).mounted) await pc.update({ "system.status.mount.mounted": false });
+  for (const s of G().scenes) for (const t of s.tokens) if (t.actorId === pc.id && t.flags?.wfrp4e?.mount) await t.update({ "flags.wfrp4e.-=mount": null }, { malusMount: true });
+  if (animal && owned(animal) && stateOf(animal).state === "ridden") await setState(animal, { state: "led" });
 }
 
 // ---------------------------------------------------------------- an animal's token on a map
@@ -208,11 +260,12 @@ async function arrive(tdIn) {
   const pc = td.actor, here = E.mapPlace(scene.name, flags), space = spaceOf(pc);
   for (const animal of animalsOf(pc)) {
     const st = stateOf(animal), rides = ridden(pc, animal);
-    if (st.dead || (owned(animal) && st.state === "left")) { await stow(scene, animal); continue; }
+    // one left by the player stays where they left it; one code left outside an indoor map comes back outdoors
+    if (st.dead || (owned(animal) && st.state === "left" && !(st.auto && kind === "outdoor"))) { await stow(scene, animal); continue; }
     if (kind === "indoor") {
       const place = E.outsidePlace(st.lastAt);
-      if (rides) { await pc.update({ "system.status.mount.mounted": false }); await td.update({ "flags.wfrp4e.-=mount": null }, { malusMount: true }); }
-      if (owned(animal)) await setState(animal, { state: "left", place });
+      if (rides) await getOff(pc, animal);
+      if (owned(animal)) await setState(animal, { state: "left", place, auto: true });
       await stow(scene, animal);
       setTimeout(() => stow(scene, animal).catch(() => {}), 2500);   // a token the system's own hook makes a moment later
       await whisper(pc, E.L.leftIndoors(animal.name, place));
@@ -222,16 +275,15 @@ async function arrive(tdIn) {
     }
     const m = rides ? await seatUnder(scene, td, animal) : await bringBeside(scene, td, animal);
     if (!m) { say(`${animal.name} (${first(pc.name)}'s) found no free square beside ${first(pc.name)} on "${scene.name}": it waits off the map until there is room (the player's Lead brings it).`, space); continue; }
-    if (owned(animal)) await setState(animal, { state: rides ? "ridden" : "led", place: "", lastAt: here });
+    if (owned(animal)) await setState(animal, { state: rides ? "ridden" : "led", place: "", lastAt: here, auto: false });
     note("came along", { pc: pc.name, animal: animal.name, scene: scene.name, rides });
   }
 }
 
 // ---------------------------------------------------------------- the player's own clicks
-// this window plays the PC (its player; the Gamemaster window for the PC played there; the PC step's switch for a copy)
-function mayAct(pc) {
-  const u = G().user;
-  if (!pc) return false;
+// this user plays the PC (its player; the Gamemaster window for the PC played there; the PC step's switch for a copy)
+function playedBy(pc, u) {
+  if (!pc || !u) return false;
   if (T.test && u.isGM && isTutorialCopy(pc)) return true;   // the PC step's switch, for a sandbox copy only
   if (u.name === "Claude") return false;
   if (isPlayCopy(pc)) return claimUserOf(pc)?.id === u.id;
@@ -239,6 +291,7 @@ function mayAct(pc) {
   const base = isTutorialCopy(pc) ? G().actors.get(pc.getFlag("world", "tutorialOf")) : pc;
   return !!base && base.id === gmPC()?.id;
 }
+const mayAct = (pc) => playedBy(pc, G().user);
 function ask(m) {
   const msg = { ...m, user: G().user.id };
   if (tableGM()) return onAsk(msg);
@@ -266,7 +319,7 @@ export async function press(pc, op, args = {}) {
     for (const o of animalsOf(pc)) if (o !== animal && owned(o) && stateOf(o).state === "ridden") await setState(o, { state: "led" });
     await pc.update({ "system.status.mount.id": animal.id, "system.status.mount.mounted": true, "system.status.mount.isToken": false });
     await td.update({ "flags.wfrp4e.mount": m.id }, { malusMount: true });
-    await moveTo(scene.tokens.get(td.id) ?? td, posOf(m).x, posOf(m).y);   // the rider on the mount's corner; the carry seats the mount
+    await moveTo(scene.tokens.get(td.id) ?? td, posOf(m).x, posOf(m).y);   // the rider on the mount's corner (the HUD button's place; within the seat's tolerance)
     if (owned(animal)) await setState(animal, { state: "ridden", place: "", lastAt: E.mapPlace(scene.name, scene.flags?.world) });
     ask({ op: "tell", what: "mounted", pc: pc.id, animal: animal.id, fight });
     return fight ? `${E.L.mounted(pc.name, animal.name, false)} ${E.L.yourMove}` : E.L.mounted(pc.name, animal.name, false);
@@ -280,10 +333,8 @@ export async function press(pc, op, args = {}) {
       spot = E.freeBeside({ box: boxOf(m), size: { w: boxOf(td).w, h: boxOf(td).h }, S: S_OF(scene), bounds: boundsOf(scene), taken, walls: wallsOf(scene), rings: 2 });
       if (!spot) return `No free square beside ${animal.name} to get down on: make room first.`;
     }
-    await pc.update({ "system.status.mount.mounted": false });
-    if (td) await td.update({ "flags.wfrp4e.-=mount": null }, { malusMount: true });
+    await getOff(pc, animal);
     if (td && spot) await moveTo(scene.tokens.get(td.id) ?? td, spot.x, spot.y);
-    if (owned(animal)) await setState(animal, { state: "led" });
     ask({ op: "tell", what: "dismounted", pc: pc.id, animal: animal.id, fight });
     return fight ? `${E.L.dismounted(pc.name, animal.name, false)} ${E.L.yourMove}` : E.L.dismounted(pc.name, animal.name, false);
   }
@@ -291,13 +342,13 @@ export async function press(pc, op, args = {}) {
   if (op === "leave") {
     if (ridden(pc, animal)) return `${first(pc.name)} is riding ${animal.name}: Dismount first.`;
     const place = E.leftPlace(args.place, scene ? E.mapPlace(scene.name, scene.flags?.world) : "");
-    await setState(animal, { state: "left", place });
+    await setState(animal, { state: "left", place, auto: false });
     ask({ op: "stow", animal: animal.id, scene: scene?.id ?? null });
     ask({ op: "tell", what: "left", pc: pc.id, animal: animal.id, place });
     return E.L.left(pc.name, animal.name, place);
   }
   if (op === "lead") {
-    await setState(animal, { state: "led", place: "" });
+    await setState(animal, { state: "led", place: "", auto: false });
     const td = pcToken(scene, pc);
     if (td && E.mapKind(scene.flags?.world ?? {}, scene.name) === "outdoor") ask({ op: "bring", animal: animal.id, pc: pc.id, scene: scene.id });
     ask({ op: "tell", what: "led", pc: pc.id, animal: animal.id });
@@ -306,7 +357,6 @@ export async function press(pc, op, args = {}) {
   if (op === "care") {
     const carer = String(args.carer ?? "owner").trim().slice(0, 60) || "owner";
     await setState(animal, { carer });
-    ask({ op: "tell", what: "care", pc: pc.id, animal: animal.id, carer });
     return E.L.carer(pc.name, animal.name, carer);
   }
   return `No such button "${op}".`;
@@ -327,7 +377,7 @@ async function onAsk(m) {
     }
     if (m.op === "tell" && pc) {
       const L = { mounted: () => E.L.mounted(pc.name, animal.name, !!m.fight), dismounted: () => E.L.dismounted(pc.name, animal.name, !!m.fight),
-        left: () => E.L.left(pc.name, animal.name, String(m.place ?? "")), led: () => E.L.led(pc.name, animal.name), care: () => E.L.carer(pc.name, animal.name, String(m.carer ?? "owner")) }[m.what];
+        left: () => E.L.left(pc.name, animal.name, String(m.place ?? "")), led: () => E.L.led(pc.name, animal.name) }[m.what];
       if (L) say(L(), spaceOf(pc));
     }
   } catch (e) { console.warn("Malus mount | ask", m.op, e); }
@@ -352,7 +402,8 @@ export function rowFor(pc, scene = globalThis.canvas?.scene) {
   const view = animals.map((a) => {
     const t = scene ? tokenOn(scene, a, { live: true }) : null, st = stateOf(a);
     return { id: a.id, name: a.name, state: ridden(pc, a) ? "ridden" : st.state, place: st.place, carer: st.carer,
-      carerName: st.carer === "owner" ? first(pc.name) : st.carer, beside: !!(td && t && E.touching(boxOf(td), boxOf(t), S)) };
+      carerName: st.carer === "owner" ? first(pc.name) : st.carer, beside: !!(td && t && E.touching(boxOf(td), boxOf(t), S)),
+      rideable: E.mayRide(sizeOf(pc), sizeOf(a)) };
   });
   const riding = view.find((v) => v.state === "ridden" && ridden(pc, G().actors.get(v.id))) ?? null;
   const outdoors = !!scene && E.mapKind(scene.flags?.world ?? {}, scene.name) === "outdoor";
@@ -409,7 +460,6 @@ async function run(op, args) {
 }
 
 // ---------------------------------------------------------------- buying, selling, a dead mount (the table GM's window)
-const PACK_TITLE = { "wfrp4e-eis.actors": "Enemy in Shadows Companion", "wfrp4e-up-in-arms.actors": "Up in Arms", "wfrp4e-core.actors": "Core Rulebook" };
 let SHEETS = null;
 async function sheetIndex() {
   if (SHEETS) return SHEETS;
@@ -449,9 +499,10 @@ export async function paid(pc, item) {
   data.flags = { ...(data.flags ?? {}), world: { ...(data.flags?.world ?? {}), ...(space === "sandbox" ? { sandbox: true } : {}),
     [FLAG]: { owner: pc.id, state: "led", carer: "owner", item: item.id, space, made: Date.now(), sheet: sheet.name, from: sheet.pack } } };
   const animal = await globalThis.Actor.create(data);
-  if (!linkOf(pc).id || !G().actors.get(linkOf(pc).id)) await pc.update({ "system.status.mount.id": animal.id, "system.status.mount.mounted": false, "system.status.mount.isToken": false });
+  const rideable = E.mayRide(sizeOf(pc), String(data.system?.details?.size?.value ?? sizeOf(animal)));   // a dog is owned, fed and led, never ridden
+  if (rideable && (!linkOf(pc).id || !G().actors.get(linkOf(pc).id))) await pc.update({ "system.status.mount.id": animal.id, "system.status.mount.mounted": false, "system.status.mount.isToken": false });
   try { await item.update({ "flags.world.malusMountOf": animal.id }); } catch (e) { console.warn("Malus mount | the packs' mark", e); }
-  const line = E.L.paid({ pc: pc.name, animal: name, sheet: sheet.name, from: PACK_TITLE[sheet.pack] ?? sheet.pack, item: item.name, quad });
+  const line = E.L.paid({ pc: pc.name, animal: name, sheet: sheet.name, from: E.PACK_TITLE[sheet.pack] ?? sheet.pack, item: item.name, quad });
   say(line, space);
   await whisper(pc, `${name} is yours. Rename it on its sheet if you like. When ${first(pc.name)} stands beside it on a map outdoors, your panel shows Mount.`);
   note("paid", { pc: pc.name, animal: name });
@@ -471,8 +522,8 @@ async function bin(d, by) {
 }
 async function unlink(pc, animal) {
   if (linkOf(pc).id !== animal.id) return;
-  await pc.update({ "system.status.mount.id": "", "system.status.mount.mounted": false });
-  for (const s of G().scenes) for (const t of s.tokens) if (t.actorId === pc.id && t.flags?.wfrp4e?.mount) await t.update({ "flags.wfrp4e.-=mount": null }, { malusMount: true });
+  await getOff(pc, animal);
+  await pc.update({ "system.status.mount.id": "" });
 }
 // a sale went through (shop.js onActor, after the player's own Sell): the animal whose packs were sold is binned
 export async function sold(pc, sale) {
@@ -485,12 +536,16 @@ export async function sold(pc, sale) {
   say(E.L.sold(pc.name, animal.name), spaceOf(pc));
   return animal;
 }
+const dying = new Set();   // a death being written: the Dead condition's hook and a collapse's own call come together
 async function onDead(animal) {
   const f = animal?.getFlag?.("world", FLAG);
-  if (!f || f.dead || !tableGM()) return;
-  await animal.update({ [`flags.world.${FLAG}.dead`]: true });
-  const pc = G().actors.get(f.owner);
-  if (pc) { await unlink(pc, animal); say(E.L.dead(pc.name, animal.name), spaceOf(pc)); }
+  if (!f || f.dead || dying.has(animal.id) || !tableGM()) return;
+  dying.add(animal.id);
+  try {
+    await animal.update({ [`flags.world.${FLAG}.dead`]: true });
+    const pc = G().actors.get(f.owner);
+    if (pc) { await unlink(pc, animal); say(E.L.dead(pc.name, animal.name), spaceOf(pc)); }
+  } finally { dying.delete(animal.id); }
 }
 
 // ---------------------------------------------------------------- a day's care (food.js, at each counted dawn)
@@ -521,7 +576,7 @@ export async function careDawn({ people = [], hard = null } = {}) {
     const st = stateOf(animal);
     if (st.dead) continue;
     const owner = G().actors.get(st.owner), space = spaceOf(animal), carer = carerOf(st, owner, space);
-    const c = E.careOf({ state: st.state, carer: st.carer, has: hasSkill(carer, "Animal Care"), hard });
+    const c = E.careOf({ state: st.state, carer: st.carer, has: hasSkill(carer, "Animal Care"), hard, place: st.place, auto: !!st.auto });
     if (c.kind === "stable" || c.kind === "ok") { if (st.neglect) await setState(animal, { neglect: 0 }); continue; }
     if (c.kind === "endurance") { out.push(await neglected(animal, c.why)); continue; }
     const why = `${animal.name}'s care today (onerous going)`;
@@ -546,13 +601,15 @@ async function onCareResult({ entry, result }) {
 }
 
 // ---------------------------------------------------------------- journeys (the DM Helper's travel)
-// what a PC rides on a journey: the mount it is on, or the one its sheet links to that walks beside it (not left, not
-// dead); else nothing (on foot)
+// what a PC rides on a journey: the mount it is on, or its own linked one that walks beside it (not left, not dead, big
+// enough to carry it); else nothing (on foot)
 export function mountFor(pc) {
   const l = linkOf(pc), m = l.id && !l.isToken ? G().actors.get(l.id) : null;
   if (!m) return null;
   const st = stateOf(m);
-  if (st.dead || (owned(m) && st.state === "left" && !l.mounted)) return null;
+  if (st.dead || !E.mayRide(sizeOf(pc), sizeOf(m))) return null;
+  if (!owned(m) || st.owner !== pc.id) return l.mounted ? m : null;
+  if (st.state === "left" && !l.mounted) return null;
   return m;
 }
 const moveOf = (a) => Number(a?.system?.details?.move?.value ?? 4) || 0;
@@ -592,13 +649,13 @@ export async function pace({ pcs = [], pace: p = "walk", hours = 0, rests = 0, d
           if (kind === "lame") {
             await animal.createEmbeddedDocuments("ActiveEffect", [{ name: "Lame (Riding Mishap)", img: "icons/svg/downgrade.svg", description: text,
               changes: [{ key: "system.details.move.value", mode: 1, value: "0.5" }], flags: { world: { malusMountLame: true } } }]).catch(() => {});
-            if (rider) await pc.update({ "system.status.mount.mounted": false });
+            if (rider) await getOff(pc, animal);
             bit += `; lame: half its Walk and it can carry no rider, set on its sheet`;
           }
           if (kind === "leg") {
             try { const bone = await globalThis.fromUuid(BROKEN_BONE); if (bone) await animal.createEmbeddedDocuments("Item", [bone.toObject()]); bit += "; Broken Bone (Major) put on its sheet"; }
             catch { bit += "; put Broken Bone (Major) on its sheet yourself"; }
-            if (rider) await pc.update({ "system.status.mount.mounted": false });
+            if (rider) await getOff(pc, animal);
           }
         }
         lines.push(bit);
@@ -620,7 +677,7 @@ export async function pace({ pcs = [], pace: p = "walk", hours = 0, rests = 0, d
 async function onMishapResult({ entry, actor, result }) {
   if (result?.ok) return `${first(actor?.name)} stays in the saddle.`;
   const yards = Number(entry?.data?.yards) || 2, animal = G().actors.get(entry?.data?.animal);
-  if (actor && animal && ridden(actor, animal)) { await actor.update({ "system.status.mount.mounted": false }); if (owned(animal)) await setState(animal, { state: "led" }); }
+  if (actor && animal && ridden(actor, animal)) await getOff(actor, animal);
   const scene = G().scenes.active, td = scene ? tokenOn(scene, actor, { live: true }) : null;
   const dragged = /astounding/i.test(String(result?.outcome ?? "")) ? " An Astounding Failure: the book's Being Dragged applies (Enemy in Shadows), yours to run." : "";
   if (td && globalThis.MalusFight?.damage) {
@@ -634,11 +691,12 @@ async function onMishapResult({ entry, actor, result }) {
 // form "mount" {rider, mount} | "dismount" {rider}; env: {scene, isPlayerToken, pick (do.js's name finder)}
 export async function line(form, a, { scene, isPlayerToken, pick } = {}) {
   if (!scene) return "failed: no map is up for the players";
+  if (typeof isPlayerToken !== "function" || typeof pick !== "function") return "failed: no way to tell a player's token here (Rule Zero): nothing done";
   const find = (name) => pick([...scene.tokens], name, "token", ` on "${scene.name}"`);
   const r = find(a.rider);
   if (r.error) return `failed: ${r.error}`;
   const rider = r.hit;
-  if (isPlayerToken?.(rider)) return `refused: ${E.L.ruleZero(rider.name)}`;
+  if (isPlayerToken(rider)) return `refused: ${E.L.ruleZero(rider.name)}`;
   if (form === "dismount") {
     const on = ridesOn(rider) ?? rider.flags?.wfrp4e?.mount, m = on ? scene.tokens.get(on) : null;
     if (!m) return `refused: ${rider.name} is on no mount`;
@@ -654,7 +712,7 @@ export async function line(form, a, { scene, isPlayerToken, pick } = {}) {
   if (f.error) return `failed: ${f.error}`;
   const m = f.hit;
   if (m.id === rider.id) return "failed: a token cannot ride itself";
-  if (isPlayerToken?.(m) || owned(m.actor)) return `refused: ${m.name} is a player's animal: only its own player's PC rides it (Rule Zero)`;
+  if (isPlayerToken(m) || owned(m.actor)) return `refused: ${m.name} is a player's animal: only its own player's PC rides it (Rule Zero)`;
   if (!E.mayRide(sizeOf(rider.actor), sizeOf(m.actor))) return `refused: ${m.name} is smaller than ${rider.name}: a mount is never smaller than its rider`;
   if (!E.touching(boxOf(rider), boxOf(m), S_OF(scene))) return `refused: ${rider.name} is not beside ${m.name}: walk them there first ("> Move: ${rider.name} to ${m.name}")`;
   await rider.actor.update({ "system.status.mount.id": m.actorLink ? m.actorId : m.actor?.id ?? m.actorId, "system.status.mount.mounted": true,
@@ -672,19 +730,17 @@ export function initMount() {
   initMount.done = true;
   const d = globalThis.document;
   if (d) { const st = d.createElement("style"); st.textContent = CSS; d.head.appendChild(st); }
-  H.on("updateToken", (td, ch, opts) => { onUpdateToken(td, ch, opts); if ("x" in (ch ?? {}) || "y" in (ch ?? {}) || "hidden" in (ch ?? {})) drawSoon(); });
+  H.on("updateToken", (td, ch, opts, userId) => { onUpdateToken(td, ch, opts, userId); if ("x" in (ch ?? {}) || "y" in (ch ?? {}) || "hidden" in (ch ?? {})) drawSoon(); });
   H.on("createToken", (td, opts) => {
     drawSoon();
     if (opts?.malusMount || !tableGM() || !playsPC(td.actor)) return;
     if (!animalsOf(td.actor).length) return;
     setTimeout(() => arrive(td).catch((e) => { note("arrive failed", { error: String(e?.message ?? e) }); console.warn("Malus mount | a new map", e); }), ARRIVE_MS);
   });
+  H.on("preMoveToken", onPreMove);
   for (const h of ["deleteToken", "updateActor", "canvasReady", "updateCombat", "deleteCombat", "updateJournalEntry"]) H.on(h, drawSoon);
   H.on("createActiveEffect", (e) => { const a = e?.parent; if (a?.documentName === "Actor" && e.statuses?.has?.("dead") && owned(a)) onDead(a).catch((x) => console.warn("Malus mount | dead", x)); });
-  G().socket?.on?.(SOCKET, (m) => {
-    if (m?.mountAsk) onAsk(m.mountAsk);
-    if (m?.mountSaid && tableGM()) { try { globalThis.DMHelperWatch?.say?.(m.mountSaid.line, m.mountSaid.mode); } catch {} }
-  });
+  G().socket?.on?.(SOCKET, (m) => { if (m?.mountAsk) onAsk(m.mountAsk); });
   try { tests()?.onResult?.("mountCare", onCareResult); tests()?.onResult?.("mountMishap", onMishapResult); } catch (e) { console.warn("Malus mount | test handlers", e); }
   globalThis.MalusMount = {
     build: E.BUILD, engine: E, linkOf, animalsOf, rowFor, press, paid, sold, careDawn, ridersOf, mountFor, pace, line, arrive,

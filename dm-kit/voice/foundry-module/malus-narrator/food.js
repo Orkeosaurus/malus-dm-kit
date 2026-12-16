@@ -18,6 +18,7 @@
 // the sandbox. Campaign-neutral: no scene, actor or plot name.
 import { setTimeout } from "./clock.js";   // timers that keep time in a covered window (#52)
 import * as E from "./food-engine.js";
+import { FLAG as MOUNT_FLAG } from "./mount-engine.js";
 import { activeSpace, modeOfSpace, helperJournalName, isSandboxActor } from "./space.js";
 import { playersOf, gmPC, gmUser, gmPCPlayerOnline, isTutorialCopy, claimUserOf } from "./party.js";
 
@@ -77,7 +78,7 @@ export function people(space, ctx, sp = spaceState(space)) {
     const m = mountOf(a);
     if (m) add({ actor: m, kind: "animal", feeder: a, here: here(a) });
     // the animals it owns besides (mounts #111: a pack mule bought at the market), wherever they wait
-    for (const o of game.actors.filter((x) => x.getFlag?.("world", "malusMount")?.owner === a.id && !x.getFlag("world", "malusMount")?.dead && !x.getFlag?.("world", "buildBin")))
+    for (const o of game.actors.filter((x) => x.getFlag?.("world", MOUNT_FLAG)?.owner === a.id && !x.getFlag("world", MOUNT_FLAG)?.dead && !x.getFlag?.("world", "buildBin")))
       add({ actor: o, kind: "animal", feeder: a, here: here(a) });
   }
   for (const x of sp.animals) {
