@@ -1,0 +1,186 @@
+// Tests for disease and healing (issue #94 Build 1, 2026-12-16; brief project-files/briefs/disease-and-healing.md):
+// the engine (malus-narrator/sick-engine.js) on made-up people. Run anywhere with Node 18+:
+//   node --test tools/test/sick-engine.test.mjs
+// The real check is the PC step (dm-kit/build-test/disease-and-healing/).
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+import { fileURLToPath, pathToFileURL } from "node:url";
+import path from "node:path";
+
+const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../..");
+const MOD = path.join(ROOT, "dm-kit/voice/foundry-module/malus-narrator");
+const E = await import(pathToFileURL(path.join(MOD, "sick-engine.js")).href);
+
+// ---------- the data file ----------
+test("symptoms.json parses and the engine's fallback table is the same rows", () => {
+  const f = JSON.parse(readFileSync(path.join(ROOT, "dm-kit/foundry/symptoms.json"), "utf8"));
+  assert.deepEqual(f.symptoms, E.DEFAULT_SYMPTOMS);
+  for (const r of f.symptoms) assert.ok(r.name && r.page && r.daily?.test && r.daily?.fail, r.name);
+  const map = JSON.parse(readFileSync(path.join(ROOT, "tools/deploy-map.json"), "utf8"));
+  assert.ok(JSON.stringify(map).includes("symptoms.json"), "deploy-map.json carries symptoms.json to Foundry");
+});
+
+// ---------- the rest word ----------
+test("rest word: three kinds, names for the easy day, a wrong word says so", () => {
+  assert.deepEqual(E.restOf({}), { word: null, easy: [] });
+  assert.equal(E.restOf({ rest: "Easy" }).word, "easy");
+  assert.equal(E.restOf({ rest: "sleep" }).word, "sleep");
+  assert.equal(E.restOf({ rest: "rough" }).word, "rough");
+  assert.deepEqual(E.restOf({ rest: "sleep", easy: "Miri and Lambert" }).easy, ["miri", "lambert"]);
+  assert.match(E.restOf({ rest: "nap" }).error, /not a kind of night/);
+  assert.ok(E.namedIn(["miri"], "Miri Starling (Tutorial)"));
+  assert.ok(!E.namedIn(["miri"], "Gundrik Gimlisnev"));
+});
+test("a pass over a dawn with someone wounded and no rest word is refused; otherwise not", () => {
+  assert.match(E.refusal({ dawns: 1, word: null, wounded: ["Miri"] }), /this crosses a dawn and Miri is wounded\. Say rest: easy, sleep or rough/);
+  assert.match(E.refusal({ dawns: 2, word: null, wounded: ["Miri", "Otto"] }), /Miri and Otto are wounded/);
+  assert.equal(E.refusal({ dawns: 0, word: null, wounded: ["Miri"] }), null);
+  assert.equal(E.refusal({ dawns: 1, word: "rough", wounded: ["Miri"] }), null);
+  assert.equal(E.refusal({ dawns: 1, word: null, wounded: [] }), null);
+});
+
+// ---------- Wounds ----------
+test("Wounds given back stop at max less what the book holds back", () => {
+  assert.deepEqual(E.giveWounds({ value: 7, max: 12, held: 1, amount: 9 }), { after: 11, healed: 4, short: 1 });
+  assert.deepEqual(E.giveWounds({ value: 7, max: 12, amount: 2 }), { after: 9, healed: 2, short: 0 });
+  assert.deepEqual(E.giveWounds({ value: 12, max: 12, held: 1, amount: 3 }), { after: 12, healed: 0, short: 1 }, "never takes Wounds away");
+  assert.equal(E.heldBack({ wounded: 2, amputations: 1 }), 3);
+  assert.ok(E.isWounded({ value: 10, max: 12, held: 1 }));
+  assert.ok(!E.isWounded({ value: 11, max: 12, held: 1 }));
+  assert.equal(E.restHeal({ sl: 2, tb: 3 }), 5);
+  assert.equal(E.restHeal({ sl: -5, tb: 3 }), 0, "a bad night heals nothing, never harms");
+});
+
+// ---------- one night ----------
+const hurt = { value: 5, max: 12, tb: 3, held: 0 };
+test("a night: who rolls, how, and who heals nothing", () => {
+  assert.equal(E.night({ kind: "pc", here: false, ...hurt }, { word: "sleep" }).why, "away");
+  assert.equal(E.night({ kind: "pc", here: true, ...hurt }, { hand: true }).why, "hand");
+  assert.equal(E.night({ kind: "pc", here: true, ...hurt }, { word: null }).why, "no word");
+  assert.equal(E.night({ kind: "pc", here: true, ...hurt }, { word: "rough" }).why, "rough");
+  assert.equal(E.night({ kind: "pc", here: true, ...hurt, fasting: true }, { word: "easy" }).why, "fasting");
+  assert.equal(E.night({ kind: "pc", here: true, value: 12, max: 12, tb: 3 }, { word: "easy" }).why, "full");
+  assert.deepEqual(E.night({ kind: "pc", here: true, ...hurt }, { word: "sleep", dawns: 1 }), { why: null, first: false, roll: "offer", easy: 0 });
+  assert.deepEqual(E.night({ kind: "pc", here: true, ...hurt }, { word: "easy", dawns: 3 }), { why: null, first: false, roll: "open", easy: 3 });
+  assert.equal(E.night({ kind: "pc", here: true, ...hurt, offer: { k: 1, easy: false } }, { word: "sleep", dawns: 1 }).first, true);
+  assert.equal(E.night({ kind: "hireling", ...hurt }, { word: "sleep", dawns: 1 }).roll, "open");
+  assert.equal(E.night({ kind: "pc", here: true, ...hurt, easyNamed: true }, { word: "sleep", dawns: 1 }).easy, 3, "easy: names give the easy day beside another word");
+  assert.equal(E.night({ kind: "pc", here: true, ...hurt, easyNamed: true }, { word: "rough", dawns: 1 }).why, "rough");
+});
+test("a recurring NPC sleeps each night whatever the party did; easy only when named; rolled hidden", () => {
+  assert.deepEqual(E.night({ kind: "npc", ...hurt }, { word: "rough", dawns: 1 }), { why: null, first: false, roll: "hidden", easy: 0 });
+  assert.equal(E.night({ kind: "npc", ...hurt }, { word: null, dawns: 1 }).roll, "hidden");
+  assert.equal(E.night({ kind: "npc", ...hurt, easyNamed: true }, { word: "sleep" }).easy, 3);
+  assert.equal(E.night({ kind: "npc", ...hurt }, { hand: true }).why, "hand");
+});
+
+// ---------- the days of an illness ----------
+test("an item's next count: incubation, duration, the last day, dice not yet rolled, nothing to count", () => {
+  const dis = (o) => ({ type: "disease", incubation: { value: "3", unit: "days" }, duration: { value: "5", unit: "days", active: false }, symptoms: "Fever, Lingering (Challenging)", ...o });
+  assert.deepEqual(E.itemStep(dis()), { do: "click", phase: "incubation", unit: "days", left: 2 });
+  assert.deepEqual(E.itemStep(dis({ incubation: { value: "1d10", unit: "days" } })), { do: "click", phase: "start", unit: "days" });
+  assert.equal(E.itemStep(dis({ incubation: { value: "Instant", unit: "" } })).do, "skip");
+  assert.deepEqual(E.itemStep(dis({ duration: { value: "5", unit: "days", active: true } })), { do: "click", phase: "duration", unit: "days", left: 4 });
+  assert.deepEqual(E.itemStep(dis({ duration: { value: "1", unit: "days", active: true } })), { do: "last", unit: "days", lingering: "challenging" });
+  assert.deepEqual(E.itemStep(dis({ duration: { value: "1", unit: "days", active: true }, symptoms: "Fever" })), { do: "last", unit: "days", lingering: null });
+  assert.equal(E.itemStep(dis({ duration: { value: "1d10", unit: "days", active: true } })).phase, "start");
+  assert.deepEqual(E.itemStep({ type: "injury", duration: { value: "12", unit: "days" } }), { do: "click", phase: "duration", unit: "days", left: 11 });
+  assert.equal(E.itemStep({ type: "injury", duration: { value: "0", unit: "days" } }).do, "skip");
+  assert.equal(E.itemStep({ type: "injury", permanent: true, duration: { value: "3" } }).why, "permanent");
+  assert.equal(E.itemStep({ type: "injury", duration: { value: "", unit: "" } }).do, "skip");
+});
+test("units: days count at dawn, hours and weeks by the clock, rounds are left alone", () => {
+  assert.equal(E.unitOf("Days"), "dawn");
+  assert.equal(E.unitOf(""), "dawn");
+  assert.equal(E.unitOf("hours"), 3600);
+  assert.equal(E.unitOf("weeks"), 7 * 86400);
+  assert.equal(E.unitOf("rounds"), null);
+  assert.deepEqual(E.clockClicks(0, 3 * 3600 + 10, 3600), { clicks: 3, at: 3 * 3600 });
+  assert.deepEqual(E.clockClicks(NaN, 500, 3600), { clicks: 0, at: 500 });
+  assert.deepEqual(E.clockClicks(100, 50, 3600), { clicks: 0, at: 100 });
+});
+
+// ---------- symptoms ----------
+test("symptoms are read from the disease's own text", () => {
+  assert.deepEqual(E.symptomsOf("Fever, Lingering (Challenging), Malaise, Wounded"),
+    [{ name: "fever", grade: "" }, { name: "lingering", grade: "challenging" }, { name: "malaise", grade: "" }, { name: "wounded", grade: "" }]);
+  assert.deepEqual(E.symptomsOf("<p>Blight (Moderate), Coughs and Sneezes</p>")[0], { name: "blight", grade: "moderate" });
+  assert.equal(E.lingeringOf("Malaise, Lingering (Very Hard)"), "vhard");
+  assert.equal(E.lingeringOf("Malaise"), null);
+});
+test("daily tests: Blight by its grade, Gangrene, a Wounded sore unless tended or already festering", () => {
+  const ds = [{ name: "Minor Infection", active: true, symptoms: "Lingering (Easy), Malaise, Wounded" },
+    { name: "The Black Plague", active: true, symptoms: "Blight (Severe), Buboes" },
+    { name: "Ratte Fever", active: false, symptoms: "Wounded" }];
+  const t = E.dailyTests(ds);
+  assert.deepEqual(t.map((x) => [x.disease, x.symptom, x.difficulty]), [["Minor Infection", "Wounded", "average"], ["The Black Plague", "Blight", "average"]]);
+  assert.match(t[0].fail, /Festering Wound/);
+  assert.deepEqual(E.dailyTests(ds, { tended: true }).map((x) => x.symptom), ["Blight"]);
+  assert.deepEqual(E.dailyTests(ds, { hasFestering: true }).map((x) => x.symptom), ["Blight"]);
+  assert.equal(E.dailyTests([{ name: "X", active: true, symptoms: "Blight" }])[0].difficulty, "veasy");
+  assert.equal(E.dailyTests([{ name: "X", active: true, symptoms: "Blight (Moderate)" }])[0].difficulty, "easy");
+  assert.deepEqual(E.woundedSores([...ds, { name: "Rot", active: true, symptoms: "Gangrene" }]).map((s) => s.disease), ["Minor Infection", "Rot"]);
+  assert.equal(E.heldText(E.woundedSores(ds)), "1 Wound stays open: Wounded (Minor Infection)");
+});
+test("the Lingering test by the book (Core p. 189)", () => {
+  assert.deepEqual(E.lingering({ ok: true, sl: 0 }), { end: true });
+  assert.deepEqual(E.lingering({ ok: false, sl: 0 }), { extend: true });
+  assert.deepEqual(E.lingering({ ok: false, sl: -1 }), { extend: true });
+  assert.deepEqual(E.lingering({ ok: false, sl: -2 }), { end: true, add: "Festering Wound" });
+  assert.deepEqual(E.lingering({ ok: false, sl: -5 }), { end: true, add: "Festering Wound" });
+  assert.deepEqual(E.lingering({ ok: false, sl: -6 }), { end: true, add: "Blood Rot" });
+});
+
+// ---------- the Heal skill ----------
+test("a Heal test line's endings: the patient, the ending, what was used", () => {
+  assert.deepEqual(E.healEnds(["on Miri"]), { on: "Miri", mode: "heal", used: [], rest: [] });
+  assert.deepEqual(E.healEnds(["on Miri", "staunch"]), { on: "Miri", mode: "staunch", used: [], rest: [] });
+  assert.deepEqual(E.healEnds(["on Miri", "dressed with a healing poultice", "+10 good light"]), { on: "Miri", mode: "dressed", used: ["a healing poultice"], rest: ["+10 good light"] });
+  assert.deepEqual(E.healEnds(["on Miri", "dressed", "with bandages"]).used, ["bandages"]);
+  assert.equal(E.healEnds(["on Miri", "tend"]).mode, "tend");
+  assert.equal(E.healEnds(["+10 good light"]), null);
+});
+test("what a Heal roll does: Intelligence Bonus plus SL, a cost below 0, one roll each, the endings", () => {
+  assert.deepEqual(E.healOutcome({ ok: true, sl: 2 }, { ib: 3 }), { mode: "heal", heal: 5, cost: 0, infection: false, bleedOff: 0, tend: false, dressed: false });
+  assert.equal(E.healOutcome({ ok: false, sl: -2 }, { ib: 3 }).heal, 0);
+  assert.equal(E.healOutcome({ ok: false, sl: -2 }, { ib: 3 }).cost, 0);
+  assert.equal(E.healOutcome({ ok: false, sl: -5 }, { ib: 3 }).cost, 2);
+  const bad = E.healOutcome({ ok: false, sl: -6 }, { ib: 3 });
+  assert.equal(bad.cost, 3);
+  assert.equal(bad.infection, true);
+  assert.equal(E.healOutcome({ ok: false, sl: -1, fumble: true }, { ib: 3 }).infection, true);
+  assert.match(E.healOutcome({ ok: true, sl: 2 }, { ib: 3, had: true }).refused, /one Heal roll/);
+  assert.equal(E.healOutcome({ ok: true, sl: 2 }, { ib: 3, mode: "staunch", bleeding: 5 }).bleedOff, 3);
+  assert.equal(E.healOutcome({ ok: true, sl: 4 }, { ib: 3, mode: "staunch", bleeding: 2 }).bleedOff, 2);
+  assert.equal(E.healOutcome({ ok: true, sl: 4 }, { ib: 3, mode: "staunch", bleeding: 2, had: true }).bleedOff, 2, "staunching is not the one Heal roll");
+  assert.equal(E.healOutcome({ ok: false, sl: -1 }, { ib: 3, mode: "staunch", bleeding: 2 }).bleedOff, 0);
+  assert.equal(E.healOutcome({ ok: true, sl: 0 }, { mode: "tend" }).tend, true);
+  assert.equal(E.healOutcome({ ok: true, sl: 1 }, { ib: 3, mode: "dressed" }).dressed, true);
+  assert.equal(E.healOutcome({ ok: false, sl: -1 }, { ib: 3, mode: "dressed" }).dressed, false);
+});
+test("the Heal line: a token, a number, a reason", () => {
+  assert.deepEqual(E.parseHealLine("> Heal: Miri, 4, a healing draught"), { who: "Miri", amount: 4, reason: "a healing draught" });
+  assert.deepEqual(E.parseHealLine("> Heal: Bandit 2, +3"), { who: "Bandit 2", amount: 3, reason: "" });
+  assert.equal(E.parseHealLine("> Heal: Miri"), null);
+  assert.equal(E.parseHealLine("> Heal: Miri, 0"), null);
+  assert.equal(E.parseHealLine("> Damage: Miri, 4"), null);
+});
+
+// ---------- words ----------
+test("the lines the DM reads", () => {
+  assert.equal(E.restLine("Miri", { nights: 3, healed: 9, after: 12, max: 12 }), "Miri: 3 nights, healed 9, now 12 of 12.");
+  assert.equal(E.restLine("Miri", { nights: 1, healed: 4, after: 11, max: 12, held: "1 Wound stays open: Wounded (Minor Infection)" }),
+    "Miri: 1 night, healed 4, now 11 of 12. 1 Wound stays open: Wounded (Minor Infection).");
+  assert.match(E.restLine("Otto", { nights: 1, healed: 5, after: 9, max: 13, rolls: [{ roll: 23, target: 55, sl: 3 }], easy: 3, hidden: true }), /23 against 55, \+3 SL; 3 for the easy day\)\. \(to you alone\)$/);
+  assert.match(E.healLine("Lambert", "Miri", { ok: true, sl: 2 }, E.healOutcome({ ok: true, sl: 2 }, { ib: 3 }), { ib: 3, healed: 5, after: 10, max: 12 }), /healed 5 \(Intelligence Bonus 3 \+ 2 SL\)\. Miri now 10 of 12\. This was Miri's one Heal roll/);
+  assert.match(E.healLine("Lambert", "Miri", { ok: true, sl: 2 }, { refused: "they have had their one Heal roll" }), /they have had their one Heal roll\.$/);
+  assert.equal(E.itemLine("Minor Infection", { do: "click", phase: "duration", left: 2 }), "Minor Infection, 2 days left");
+  assert.equal(E.itemLine("Ratte Fever", { do: "click", phase: "incubation", left: 0 }), "Ratte Fever takes hold: its symptoms are on");
+  assert.match(E.dueText({ offer: { k: 5 } }), /rest roll offered/);
+  assert.equal(E.dueText({}), "");
+});
+test("state on a sheet is read safely", () => {
+  assert.deepEqual(E.norm(null), { day: null, offer: null, heal: null, tend: null, clock: {} });
+  assert.deepEqual(E.norm({ day: "5", offer: { k: 3, easy: 1 }, heal: 7, tend: 9, clock: { a: 4, b: "x" } }), { day: 5, offer: { k: 3, easy: true }, heal: 7, tend: 9, clock: { a: 4 } });
+});

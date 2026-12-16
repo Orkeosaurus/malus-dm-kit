@@ -1,0 +1,46 @@
+{
+  "_about": "Symptoms with a step each day (Core Rulebook pp. 188-190), read by malus-narrator/sick.js for disease and healing (#94). daily: the test a dawn asks and what a failure means (told to the DM, who applies it); held: Wounds the symptom keeps from healing; saved_by 'tend': a passed tend Heal saves that day's test; unless 'festering': no test while they already carry a Festering Wound; also: symptoms this one carries. Rules in our own words, no book text.",
+  "symptoms": [
+    {
+      "name": "Blight",
+      "page": 188,
+      "daily": {
+        "test": "Endurance",
+        "difficulty": {
+          "": "veasy",
+          "moderate": "easy",
+          "severe": "average"
+        },
+        "fail": "by the book they die (Core p. 188). It is yours to tell and to apply; a PC's last moment is the player's"
+      }
+    },
+    {
+      "name": "Gangrene",
+      "page": 189,
+      "also": [
+        "Wounded"
+      ],
+      "daily": {
+        "test": "Endurance",
+        "difficulty": {
+          "": "average"
+        },
+        "fail": "the gangrene grows worse: count this failure on their card or in a note. More failures than their Toughness Bonus and the part is lost for good, as an amputation (Core pp. 189, 180)"
+      }
+    },
+    {
+      "name": "Wounded",
+      "page": 189,
+      "held": 1,
+      "saved_by": "tend",
+      "unless": "festering",
+      "daily": {
+        "test": "Endurance",
+        "difficulty": {
+          "": "average"
+        },
+        "fail": "the sore festers: they gain a Festering Wound (Core pp. 189, 187). Add it to the sheet"
+      }
+    }
+  ]
+}
