@@ -97,7 +97,7 @@ magic B2 (no PC caster), #94, #45, #96, #98. Blows #88 B2 DONE, PASSED 12-15 (ma
 thread "Design a fix for the DM's Rule Zero slips": DONE, PC step PASSED 12-15 (main 9ce3af4 to bfa4794, on
 Dustin's "Yes, run them now" 19:16 UTC; [[rule-zero-slips-build]]); PC free from ~21:00Z 12-15 for Corruption #92.
 Disease and healing #94 B1 DONE, PASSED 12-15 ET (main 17f3e74 to d599bb7; [[disease-healing-build]]); its B2 DONE, PASSED 12-15 ET (main c10d03f to
-1e6b7c1); PC free from 02:55Z 12-16; #94 stays open for one piece (a PC's poison resist as an owed test), not placed.
+1e6b7c1); PC free from 02:55Z 12-16; its poison piece DONE, PASSED 12-16 (main 7c12d8a to a9acbf1); #94 closed; PC free from 04:40Z 12-16.
 #110 stays open for brief check 7: one practice night, which needs Dustin's Gamemaster window (tonight).
 
 Related: [[sandbox-design]], [[pc-step]]
