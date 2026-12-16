@@ -227,3 +227,53 @@ test("the disease line: near names for a wrong one, days up and down", () => {
   assert.equal(E.daysChange({ incubation: { value: "1" }, duration: { value: "1d10", active: false } }, -4).left, 0);
   assert.match(E.daysChange({ incubation: { value: "0" }, duration: { value: "1d10", active: true } }, -1).refused, /not a number of days/);
 });
+
+// ---------- Build 2: injuries ----------
+test("an injury by its name: broken, torn, an amputation; the Heal line's two endings", () => {
+  assert.deepEqual(E.injuryKind("Broken Bone (Minor)"), { kind: "broken", grade: "minor" });
+  assert.deepEqual(E.injuryKind("Broken Bone (Major)"), { kind: "broken", grade: "major" });
+  assert.deepEqual(E.injuryKind("Torn Muscle (Major)"), { kind: "torn", grade: "major" });
+  assert.deepEqual(E.injuryKind("Severed Hand"), { kind: "amputation", grade: null });
+  assert.deepEqual(E.injuryKind("Amputated Leg"), { kind: "amputation", grade: null });
+  assert.deepEqual(E.injuryKind("Lost Eye"), { kind: "amputation", grade: null });
+  assert.deepEqual(E.injuryKind("Odd Thing"), { kind: "other", grade: null });
+  assert.deepEqual(E.injuryKind("Odd Thing", [{ name: "odd thing", kind: "amputation" }]), { kind: "amputation", grade: null });
+  assert.deepEqual(E.healEnds(["on Gundrik", "injury Broken Arm"]), { on: "Gundrik", mode: "injury", used: [], rest: [], what: "Broken Arm" });
+  assert.deepEqual(E.healEnds(["on Miri", "surgery on the Severed Hand", "Challenging"]), { on: "Miri", mode: "surgery", used: [], rest: ["Challenging"], what: "Severed Hand" });
+  assert.deepEqual(E.healOutcome({ ok: true, sl: 2 }, { mode: "injury", had: true }), { mode: "injury", heal: 0, cost: 0, infection: false, bleedOff: 0, tend: false, dressed: false, ok: true, sl: 2 });
+});
+test("an injury Heal: a bone set within the week, a minor torn muscle once, nothing for a major one", () => {
+  const bone = { kind: "broken", grade: "minor", set: false };
+  assert.deepEqual(E.injuryHelp(bone, { ok: true, sl: 1 }, { age: 3 }), { set: true });
+  assert.match(E.injuryHelp(bone, { ok: false, sl: -1 }, { age: 3 }).told, /not set/);
+  assert.match(E.injuryHelp(bone, { ok: true, sl: 1 }, { age: 8 }).told, /8 days old/);
+  assert.deepEqual(E.injuryHelp(bone, { ok: true, sl: 1 }, { age: null }), { set: true });
+  assert.match(E.injuryHelp({ ...bone, set: true }, { ok: true, sl: 1 }).told, /already set/);
+  assert.deepEqual(E.injuryHelp({ kind: "torn", grade: "minor" }, { ok: true, sl: 3 }), { daysOff: 4 });
+  assert.deepEqual(E.injuryHelp({ kind: "torn", grade: "minor" }, { ok: true, sl: 0 }), { daysOff: 1 });
+  assert.match(E.injuryHelp({ kind: "torn", grade: "minor", helped: true }, { ok: true, sl: 3 }).told, /once already/);
+  assert.match(E.injuryHelp({ kind: "torn", grade: "major" }, { ok: true, sl: 3 }).told, /does nothing for a major/);
+  assert.match(E.injuryHelp({ kind: "other" }, { ok: true, sl: 3 }).told, /your ruling/);
+});
+test("surgery: refused without the Talent; an amputation treated on a pass; the Endurance Test after either way", () => {
+  assert.match(E.surgeryHelp({ kind: "amputation" }, { ok: true }, { surgeon: false }).refused, /no Surgery Talent/);
+  assert.deepEqual(E.surgeryHelp({ kind: "amputation" }, { ok: true }, { surgeon: true }), { treated: true, told: "the stump is treated: the Wound it held back can heal now", after: true });
+  const f = E.surgeryHelp({ kind: "amputation" }, { ok: false }, { surgeon: true });
+  assert.equal(f.treated, false); assert.equal(f.after, true);
+  assert.match(E.surgeryHelp({ kind: "amputation", treated: true }, { ok: true }, { surgeon: true }).refused, /already/);
+  const c = E.surgeryHelp({ kind: "critical" }, { ok: true }, { surgeon: true });
+  assert.equal(c.after, true); assert.match(c.told, /your ruling/);
+  assert.equal(E.heldBack({ wounded: 1, amputations: 2 }), 3);
+});
+test("a broken bone's last day is its end test; set, it only ends; a permanent injury is never counted", () => {
+  const inj = (v, extra = {}) => ({ type: "injury", duration: { value: v, unit: "days", active: true }, ...extra });
+  assert.deepEqual(E.itemStep(inj("1", { bone: { grade: "major", set: false } })), { do: "last", unit: "days", lingering: null, bone: { grade: "major", set: false } });
+  assert.equal(E.itemStep(inj("2", { bone: { grade: "minor", set: false } })).do, "click");
+  assert.equal(E.itemStep(inj("1")).do, "click");
+  assert.deepEqual(E.itemStep(inj("5", { permanent: true })), { do: "skip", why: "permanent" });
+  assert.equal(E.BONE.minor.difficulty, "average"); assert.equal(E.BONE.major.difficulty, "challenging");
+  assert.match(E.boneLoss("major"), /-10 to Agility Tests with a damaged arm/);
+  assert.equal(E.carryText({ name: "Torn Muscle (Minor)", kind: "torn", left: 19, penalty: "-10 to tests with that location" }), "Torn Muscle (Minor), 19 days left, -10 to tests with that location");
+  assert.equal(E.carryText({ name: "Severed Hand", kind: "amputation" }), "Severed Hand, for good; 1 Wound stays open until a surgeon treats it");
+  assert.equal(E.carryText({ name: "Broken Bone (Minor)", kind: "broken", left: 30, set: true }), "Broken Bone (Minor), 30 days left, set");
+});

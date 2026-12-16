@@ -139,12 +139,12 @@ const T0 = dawnAt(1) - 20 * H;
 
 test("Foundry: an illness in incubation loses a day a dawn, takes hold at 0, then its days run down; an injury's days too", async () => {
   const w = await world();
-  w.ada.items.push(item(w.ada, disease("Ratte Fever", "2", "3", false, "Fever")), item(w.ada, injury("Broken Arm", "2")));
+  w.ada.items.push(item(w.ada, disease("Ratte Fever", "2", "3", false, "Fever")), item(w.ada, injury("Deep Cut", "2")));
   assert.deepEqual(await w.K.days("campaign", null, T0, w.ctx()), [], "the first look counts nothing");
   let lines = await w.K.days("campaign", T0, dawnAt(1), w.ctx());
-  assert.match(text(lines), /^Sickness and injuries at dawn \(day 1\): Ada: Ratte Fever, incubation 1 day left, Broken Arm, 1 day left\./);
+  assert.match(text(lines), /^Sickness and injuries at dawn \(day 1\): Ada: Ratte Fever, incubation 1 day left, Deep Cut, 1 day left\./);
   lines = await w.K.days("campaign", dawnAt(1), dawnAt(2), w.ctx());
-  assert.match(text(lines), /Ratte Fever takes hold: its symptoms are on, Broken Arm has run its days/);
+  assert.match(text(lines), /Ratte Fever takes hold: its symptoms are on, Deep Cut has run its days/);
   assert.equal(itemOf(w.ada, "Ratte Fever").system.duration.active, true);
   lines = await w.K.days("campaign", dawnAt(2), dawnAt(4), w.ctx());
   assert.match(text(lines), /2 dawns counted\): Ada: Ratte Fever, 1 day left\./, "only where it stands now");
@@ -411,7 +411,8 @@ test("Foundry: a fight's end gives the infection tests: a PC's owed, a hireling'
   HOOKS.createItem({ type: "critical", parent: w.ada });
   HOOKS.createItem({ type: "critical", parent: w.ada });
   HOOKS.createItem({ type: "critical", parent: w.thug });
-  HOOKS.createItem({ type: "injury", parent: w.bo });
+  const stamped = item(w.bo, injury("Deep Cut", "3"));
+  HOOKS.createItem(Object.assign(stamped, { parent: w.bo }));
   for (const d of ["aB", "aH", "aV"]) HOOKS.malusFightSettled({ sceneId: "s1", attacker: { tokenId: "taR" }, defender: { tokenId: `t${d}` }, wounds: 3 });
   HOOKS.malusFightSettled({ sceneId: "s1", attacker: { tokenId: "taR" }, defender: { tokenId: "taA" }, wounds: 0 });
   HOOKS.malusFightSettled({ sceneId: "s1", attacker: { tokenId: "taB" }, defender: { tokenId: "taR" }, wounds: 5 });
@@ -489,4 +490,70 @@ test("Foundry: the disease line: at once, by a test (owed for a PC, rolled for a
   assert.equal(await line({ actor: "Bo", disease: "Ratte Fever", op: "cured" }), "ok: Bo's Ratte Fever is cured and off the sheet, its symptoms with it");
   assert.equal(itemOf(w.bo, "Ratte Fever"), undefined);
   assert.equal(await line({ actor: "Bo", disease: "Ratte Fever", op: "cured" }), 'refused: Bo has no "Ratte Fever" on the sheet (no illness at all)');
+});
+
+// ---------- Build 2: injuries ----------
+test("Foundry: a broken bone: its end test is owed and pass stops there; failed, the loss stays for good; set in time, no test", async () => {
+  const w = await world();
+  const MS = globalThis.MalusSick;
+  w.ada.items.push(item(w.ada, injury("Broken Bone (Minor)", "2")));
+  w.hire.items.push(item(w.hire, injury("Broken Bone (Major)", "1")));
+  w.bo.items.push(item(w.bo, injury("Broken Bone (Minor)", "1")));
+  await w.K.days("campaign", null, T0, w.ctx());
+  // Bo's is set by a healer within the week
+  HOOKS.createItem(Object.assign(itemOf(w.bo, "Broken Bone (Minor)"), { parent: w.bo }));
+  await settle();
+  const t1 = { actor: w.ada, succeeded: true, context: { title: "Heal" }, result: { SL: 1, roll: 30, target: 65 } };
+  await MS.healRolled(t1, MS.healOffer(t1, { heal: { on: "Bo", mode: "injury", what: "Broken Bone", used: [] } }, {}).offer, { text: "heal", fields: {} });
+  assert.match(SENT.at(-1).text, /Heal by Ada on Bo, injury \(Broken Bone\): Broken Bone \(Minor\) is set \(passed, \+1 SL\): no Endurance Test at its end/);
+  assert.equal((await w.K.plan("campaign", T0, dawnAt(5), w.ctx(), {})).stop, dawnAt(2), "Ada's end test falls due at the second dawn");
+  T.forced.push(95);                                     // the hireling's is rolled at once, and fails
+  let lines = await w.K.days("campaign", T0, dawnAt(1), w.ctx());
+  assert.match(text(lines), /Bo: Broken Bone \(Minor\): set in time and healed well, off the sheet/);
+  assert.equal(itemOf(w.bo, "Broken Bone (Minor)"), undefined);
+  assert.match(text(lines), /Porter \(hireling\): Broken Bone \(Major\), Endurance Test at its end \(95 against 40, -5 SL, failed\): it has healed badly: a permanent loss by the book \(Core p\. 179\): -10 to Agility Tests/);
+  const bad = itemOf(w.hire, "Broken Bone (Major), badly healed");
+  assert.ok(bad); assert.equal(bad.flags.world.malusInjury.permanent, true);
+  lines = await w.K.days("campaign", dawnAt(1), dawnAt(2), w.ctx());
+  assert.match(text(lines), /Ada: Broken Bone \(Minor\) has run its days: the Endurance Test, Average \(\+20\): owed/);
+  assert.match((await w.K.plan("campaign", dawnAt(2), dawnAt(3), w.ctx(), {})).refuse, /still owed/);
+  T.forced.push(20);
+  assert.match(await T.land(T.list.at(-1)), /it has set well and is healed, off the sheet\. Time can pass again\.$/);
+  assert.equal(itemOf(w.ada, "Broken Bone (Minor)"), undefined);
+  lines = await w.K.days("campaign", dawnAt(2), dawnAt(40), w.ctx());
+  assert.ok(itemOf(w.hire, "Broken Bone (Major), badly healed"), "thirty days on it is still there");
+  assert.doesNotMatch(text(lines), /badly healed/);
+  assert.match(MS.dueText(w.hire), /carrying Broken Bone \(Major\), badly healed, for good/);
+});
+
+test("Foundry: a minor torn muscle takes the Heal skill's days once; a severed hand holds one Wound until a surgeon treats it, then the Endurance Test", async () => {
+  const w = await world();
+  const MS = globalThis.MalusSick;
+  w.bo.items.push(item(w.bo, injury("Torn Muscle (Minor)", "20")), item(w.bo, injury("Severed Hand", "")));
+  w.bo.system.status.wounds.value = 5;
+  const heal = async (healer, what, mode, res) => {
+    const t = { actor: healer, succeeded: res.ok, context: { title: "Heal" }, result: { SL: res.sl, roll: res.roll ?? 20, target: 45 } };
+    await MS.healRolled(t, MS.healOffer(t, { heal: { on: "Bo", mode, what, used: [] } }, {}).offer, { text: "heal", fields: {} });
+    return SENT.at(-1).text;
+  };
+  assert.match(await heal(w.ada, "Torn Muscle", "injury", { ok: true, sl: 3 }), /Torn Muscle \(Minor\): 4 days off \(1 and one for each SL, once: Core p\. 180\), 16 left/);
+  assert.equal(itemOf(w.bo, "Torn Muscle (Minor)").system.duration.value, "16");
+  assert.match(await heal(w.ada, "Torn Muscle", "injury", { ok: true, sl: 3 }), /once already/);
+  assert.match(await heal(w.ada, "Wooden Leg", "injury", { ok: true, sl: 3 }), /Bo has no single "Wooden Leg" on the sheet \(Torn Muscle \(Minor\), Severed Hand\)/);
+  // the hand: one Wound stays open
+  await MS.healLine("> Heal: Bo, 20", "campaign");
+  assert.equal(wounds(w.bo), 11);
+  assert.match(MS.dueText(w.bo), /1 Wound stays open: 1 untreated amputation; carrying Torn Muscle \(Minor\), 16 days left; Severed Hand, for good; 1 Wound stays open until a surgeon treats it/);
+  assert.match(await heal(w.ada, "Severed Hand", "surgery", { ok: true, sl: 1 }), /refused: the healer has no Surgery Talent/);
+  w.ada.items.push(item(w.ada, { name: "Surgery", type: "talent", system: {} }));
+  assert.match(await heal(w.ada, "Severed Hand", "surgery", { ok: true, sl: 1 }),
+    /surgery \(Severed Hand\): Severed Hand: the stump is treated: the Wound it held back can heal now\. Bo, after surgery: owes an Average \(\+20\) Endurance Test, open in their player's window; a fail adds Minor Infection\./);
+  await MS.healLine("> Heal: Bo, 5", "campaign");
+  assert.equal(wounds(w.bo), 12);
+  T.forced.push(99);
+  assert.match(await T.land(T.list.at(-1)), /^Infection: Bo, after surgery: Average \(\+20\) Endurance Test \(99 against 60, -3 SL\), failed: Minor Infection added/);
+  // an NPC healer with no Surgery is refused before any roll
+  const n = T.rolls.length;
+  assert.match(await MS.npcHeal({ who: "Rolf", test: "Heal", on: "Bo", ending: "surgery Severed Hand" }, { space: "campaign" }), /^refused: Rolf Brandt has no Surgery Talent/);
+  assert.equal(T.rolls.length, n);
 });

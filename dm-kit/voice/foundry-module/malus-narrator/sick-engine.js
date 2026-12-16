@@ -130,6 +130,7 @@ export function itemStep(it) {
     return { do: "click", phase: "duration", unit: d.unit, left: n - 1 };
   }
   if (n <= 0) return { do: "skip", why: "run out" };
+  if (n <= 1 && it?.bone) return { do: "last", unit: d.unit, lingering: null, bone: it.bone };   // {grade, set}: its end test (Build 2)
   return { do: "click", phase: "duration", unit: d.unit, left: n - 1 };
 }
 // How many counts a span in hours, minutes or weeks gets for the time that passed: {clicks, at}
@@ -205,7 +206,7 @@ export function lingering({ ok, sl }) {
 }
 
 // ---------- the Heal skill ----------
-export const HEAL_MODES = ["heal", "staunch", "dressed", "tend"];
+export const HEAL_MODES = ["heal", "staunch", "dressed", "tend", "injury", "surgery"];
 // The parts of a "> Test for <healer>: Heal, ..." line that are not the test's own: "on <patient>", an ending, what was
 // used. -> {on, mode, used: [names], rest: [the other parts]} or null when the line names no patient.
 export function healEnds(parts) {
@@ -217,6 +218,7 @@ export function healEnds(parts) {
     if (/^staunch(?:es|ing)?(?:\s+the\s+bleeding)?$/i.test(p)) { out.mode = "staunch"; continue; }
     if ((m = p.match(/^(?:dressed|clean dressings?|dressings?)(?:\s+(?:with|using)\s+(.+))?$/i))) { out.mode = "dressed"; if (m[1]) out.used.push(m[1].trim()); continue; }
     if (/^tend(?:s|ed|ing)?$/i.test(p)) { out.mode = "tend"; continue; }
+    if ((m = p.match(/^(injury|surgery)\s+(?:on\s+)?(?:the\s+|their\s+|a\s+)?(.+)$/i))) { out.mode = m[1].toLowerCase(); out.what = m[2].trim(); continue; }
     if ((m = p.match(/^(?:with|using)\s+(?:a\s+|an\s+|the\s+)?(bandages?|(?:healing\s+)?poultices?)$/i))) { out.used.push(m[1].trim()); continue; }
     out.rest.push(p);
   }
@@ -232,6 +234,7 @@ export function healOutcome(t, p = {}) {
   const out = { mode, heal: 0, cost: 0, infection: false, bleedOff: 0, tend: false, dressed: false };
   if (mode === "staunch") { if (ok) out.bleedOff = Math.min(Math.max(0, num(p.bleeding)), 1 + Math.max(0, sl)); return out; }
   if (mode === "tend") { out.tend = ok; return out; }
+  if (mode === "injury" || mode === "surgery") return { ...out, ok, sl };   // what it does hangs on the injury: injuryHelp, surgeryHelp
   if (p.had) return { refused: "they have had their one Heal roll since they last lost Wounds (Core p. 123): nothing was healed" };
   const total = Math.max(0, num(p.ib)) + sl;
   if (ok) { out.heal = Math.max(0, total); out.dressed = mode === "dressed"; }
@@ -323,7 +326,7 @@ export function fightEnd({ people = [], crits = [], infected = [], diseased = []
   return { tests, diseases };
 }
 const list = (names) => (names.length <= 1 ? names.join("") : `${names.slice(0, -1).join(", ")} and ${names.at(-1)}`);
-export const infectionWhy = (t) => (t.cause === "crit" ? "a Critical Wound" : `wounded by ${list(t.by)}, Infected`);
+export const infectionWhy = (t) => (t.cause === "crit" ? "a Critical Wound" : t.cause === "surgery" ? "after surgery" : `wounded by ${list(t.by)}, Infected`);
 export const infectionTest = (t) => `${DIFF_TEXT[t.difficulty]} Endurance Test`;
 // One test's words for the DM. state: "owed" | "away" | "rolled" | "refused"; result: {roll, target, sl, ok}; added:
 // the illness was put on the sheet (a fail), false when code could not find it
@@ -377,4 +380,69 @@ export function daysChange(view, by) {
   if (!Number.isFinite(cur)) return { refused: `its ${phase} is not a number of days on the sheet ("${active ? view?.duration?.value : view?.incubation?.value}"), so code cannot change it: change it on the sheet` };
   const left = Math.max(active ? 1 : 0, cur + num(by));   // a treatment never ends an illness by itself (Core p. 123: never below one; "cured" ends it)
   return { path: `system.${phase}.value`, value: String(left), phase, left, was: cur };
+}
+
+// ====================================================================================================================
+// Build 2: injuries while they heal (Core pp. 179-181, 146; our words).
+//   - Broken bone: 30+1d10 days (a major one 10 more). At the end an Endurance Test, Average (+20) for a minor break,
+//     Challenging (+0) for a major one: passed, it set well; failed, a permanent loss (-5, major -10). A Heal test at
+//     the same Difficulty within a week of the break saves that test.
+//   - Torn muscle: a minor one heals in 30 less Toughness Bonus days and the Heal skill takes off a day plus one for
+//     each SL, once. For a major one the Heal skill does nothing; after the first stretch its penalty drops to -10 and
+//     it heals fully after as long again.
+//   - An amputated part is lost for good, and one Wound cannot heal until a surgeon treats it with a Heal test.
+//   - Surgery (a Talent): treats what is marked Surgery; afterwards the patient takes an Average (+20) Endurance Test
+//     or gains a Minor Infection.
+// ====================================================================================================================
+export const ITEM_FLAG = "malusInjury";  // on an injury item: {t (game seconds it came), set, helped, treated, permanent}
+export const BONE = { minor: { difficulty: "average", loss: 5 }, major: { difficulty: "challenging", loss: 10 } };
+export const SURGERY_AFTER = { difficulty: "average", adds: "Minor Infection", page: 146 };
+// What an injury item is, by its name; rows (injuries.json) may say it outright: [{name, kind, grade}]
+export function injuryKind(name, rows = []) {
+  const n = lc(name);
+  const row = (rows ?? []).find((r) => lc(r.name) === n);
+  const grade = row?.grade ?? (/\bmajor\b/.test(n) ? "major" : /\bminor\b/.test(n) ? "minor" : null);
+  if (row?.kind) return { kind: row.kind, grade };
+  if (/\bbroken\b|\bfractur/.test(n)) return { kind: "broken", grade: grade ?? "minor" };
+  if (/\btorn\b|\bsprain/.test(n)) return { kind: "torn", grade: grade ?? "minor" };
+  if (/\bamputat|\bsevered\b|\blost\b|\bmissing\b/.test(n)) return { kind: "amputation", grade: null };
+  return { kind: "other", grade };
+}
+// An "injury <name>" Heal on one injury. inj: {kind, grade, set, helped}; t: {ok, sl}; age: whole days since it came
+// (null: not known) -> {set} | {daysOff} | {told: why nothing was changed}
+export function injuryHelp(inj, t, { age = null } = {}) {
+  if (inj.kind === "broken") {
+    if (inj.set) return { told: "it is already set: keep it bound until it heals" };
+    if (age !== null && age > 7) return { told: `the break is ${plural(age, "day")} old: a bone is set within a week or not at all (Core p. 179), so its Endurance Test at the end stands` };
+    return t.ok ? { set: true } : { told: "failed: the bone is not set, and its Endurance Test at the end stands; another healer may try within the week" };
+  }
+  if (inj.kind === "torn" && inj.grade !== "major") {
+    if (inj.helped) return { told: "it has had the Heal skill's help once already (Core p. 180)" };
+    return t.ok ? { daysOff: 1 + Math.max(0, Math.trunc(num(t.sl))) } : { told: "failed: no days come off" };
+  }
+  if (inj.kind === "torn") return { told: "the Heal skill does nothing for a major torn muscle but say not to use the limb (Core p. 180)" };
+  return { told: `${t.ok ? "passed" : "failed"}: the book gives the Heal skill no set effect on this injury, so what it does is your ruling` };
+}
+// A "surgery <name>" Heal. target: {kind} (an injury or a Critical Wound on the patient); surgeon: has the Talent
+// -> {refused} | {treated: bool, told, after: true (the Endurance Test the patient takes either way)}
+export function surgeryHelp(target, t, { surgeon = false } = {}) {
+  if (!surgeon) return { refused: "the healer has no Surgery Talent (Core p. 146): find a doktor or a barber-surgeon" };
+  if (target.kind === "amputation") {
+    if (target.treated) return { refused: "a surgeon has treated it already" };
+    return { treated: !!t.ok, told: t.ok ? "the stump is treated: the Wound it held back can heal now" : "failed: it is not treated, and its Wound stays open", after: true };
+  }
+  return { treated: false, told: `${t.ok ? "passed: take off what the book says this surgery ends (the Critical Wound's own entry)" : "failed: nothing is ended"}; that part is your ruling`, after: true };
+}
+// the book's loss for a badly set bone, in words (which one applies hangs on where the break is)
+export const boneLoss = (grade) => { const n = (BONE[grade] ?? BONE.minor).loss; return `a permanent loss by the book (Core p. 179): -${n} to Agility Tests with a damaged arm, -${n} to the Agility characteristic for a body or leg break, or -${n} to spoken Language Tests for a head break`; };
+export const injuryEndNote = (k) => (k.kind === "torn" && k.grade === "major" ? " (a major torn muscle: by the book its penalty now drops to -10 and it heals fully after 30 less Toughness Bonus days more, Core p. 180: yours to set)" : "");
+// "Lambert: Torn Muscle (Minor), 19 days left" / "Miri: Severed Hand, for good, 1 Wound stays open until a surgeon treats it"
+export function carryText(i) {
+  const bits = [i.name];
+  if (i.kind === "amputation") bits.push(i.treated ? "for good" : "for good; 1 Wound stays open until a surgeon treats it");
+  else if (i.permanent) bits.push("for good");
+  else if (i.left != null) bits.push(`${plural(i.left, "day")} left`);
+  if (i.kind === "broken" && !i.permanent) bits.push(i.set ? "set" : "not set");
+  if (i.penalty) bits.push(i.penalty);
+  return bits.join(", ");
 }

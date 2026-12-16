@@ -51,6 +51,18 @@ export async function loadTable() {
   return TABLE;
 }
 const table = () => TABLE ?? E.DEFAULT_SYMPTOMS;
+// the injuries table (dm-kit/foundry/injuries.json, Build 2): what each injury and Critical Wound is and bears on
+let INJ = null;
+export async function loadInjuries() {
+  if (INJ) return INJ;
+  try {
+    const r = await fetch(`worlds/${game.world.id}/dm-helper/injuries.json?t=${Date.now()}`, { cache: "no-store" });
+    const j = r.ok ? await r.json() : null;
+    INJ = Array.isArray(j?.injuries) ? j.injuries : [];
+  } catch { INJ = []; }
+  return INJ;
+}
+const injRows = () => INJ ?? [];
 
 // ---------- the states ----------
 const journalOf = (space) => game.journal.getName(helperJournalName(space));
@@ -73,12 +85,24 @@ const ibOf = (a) => Number(a?.system?.characteristics?.int?.bonus ?? 0);
 const itemsOf = (a, type) => [...(a?.items ?? [])].filter((i) => i.type === type);
 const diseasesOf = (a) => itemsOf(a, "disease").map((i) => ({ id: i.id, name: i.name, active: !!i.system?.duration?.active, symptoms: i.system?.symptoms?.value ?? "" }));
 const soresOf = (a) => E.woundedSores(diseasesOf(a), table());
-const heldOf = (a) => E.heldBack({ wounded: soresOf(a).length });
+// an injury as code reads it: {id, name, kind, grade, t, set, helped, treated, permanent, left}
+const injFlag = (i) => i?.getFlag?.("world", E.ITEM_FLAG) ?? i?.flags?.world?.[E.ITEM_FLAG] ?? {};
+function injuryOf(i) {
+  const k = E.injuryKind(i.name, injRows()), f = injFlag(i), n = Number(i.system?.duration?.value);
+  const row = injRows().find((r) => lc(r.name) === lc(i.name)) ?? injRows().find((r) => !r.name && r.kind === k.kind && (r.grade ?? null) === (k.grade ?? null)) ?? null;
+  return { id: i.id, name: i.name, ...k, t: Number.isFinite(Number(f.t)) ? Number(f.t) : null, set: !!f.set, helped: !!f.helped, treated: !!f.treated,
+    permanent: !!f.permanent || k.kind === "amputation" || !!row?.permanent, left: Number.isFinite(n) && String(i.system?.duration?.value ?? "") !== "" ? n : null, penalty: row?.penalty ?? "" };
+}
+const injuriesOf = (a) => itemsOf(a, "injury").map(injuryOf);
+const stumpsOf = (a) => injuriesOf(a).filter((i) => i.kind === "amputation" && !i.treated).length;
+const heldOf = (a) => E.heldBack({ wounded: soresOf(a).length, amputations: stumpsOf(a) });
+const heldWords = (a) => E.heldText(soresOf(a), stumpsOf(a));
 const hasFestering = (a) => itemsOf(a, "disease").some((i) => /^festering wound/i.test(i.name));
 // going without food or water (food and water #80's own state on the sheet)
 const fasting = (a) => { const f = a?.getFlag?.("world", "malusFood"); return !!f && (Number(f.noFood) > 0 || Number(f.noWater) > 0); };
 const label = (p) => (p.kind === "pc" ? E.first(p.actor.name) : noCopy(p.actor.name));
-const viewOf = (i) => ({ type: i.type, symptoms: i.system?.symptoms?.value ?? "", permanent: !!(i.system?.duration?.permanent),
+const viewOf = (i) => ({ type: i.type, symptoms: i.system?.symptoms?.value ?? "", permanent: !!(i.system?.duration?.permanent) || (i.type === "injury" && injuryOf(i).permanent),
+  bone: i.type === "injury" && injuryOf(i).kind === "broken" ? { grade: injuryOf(i).grade, set: injuryOf(i).set } : null,
   incubation: { value: i.system?.incubation?.value, unit: i.system?.incubation?.unit },
   duration: { value: i.system?.duration?.value, unit: i.type === "injury" ? (i.system?.duration?.unit || "days") : i.system?.duration?.unit, active: i.type === "injury" ? true : !!i.system?.duration?.active } });
 
@@ -137,9 +161,9 @@ async function whisper(a, text) {
 // give Wounds back, never past what the book holds back: {before, after, healed, max, held: text}
 async function heal(a, amount) {
   const w = woundsOf(a), sores = soresOf(a);
-  const g = E.giveWounds({ value: w.value, max: w.max, held: sores.length, amount });
+  const g = E.giveWounds({ value: w.value, max: w.max, held: heldOf(a), amount });
   if (g.after !== w.value) await a.update({ "system.status.wounds.value": g.after });
-  return { before: w.value, after: g.after, healed: g.healed, max: w.max, held: g.short ? E.heldText(sores) : "" };
+  return { before: w.value, after: g.after, healed: g.healed, max: w.max, held: g.short ? heldWords(a) : "" };
 }
 async function lose(a, amount) {
   const w = woundsOf(a), after = Math.max(0, w.value - Math.max(0, amount));
@@ -223,13 +247,29 @@ async function applyLingering(a, itemId, diseaseName, result, { hidden = false }
   await item.delete();   // as the system does when an illness has run its days
   return `${head}: ${diseaseName} is over${added}`;
 }
+// A broken bone's end test (Core p. 179): passed, it is healed; failed, the loss is for good
+async function applyBone(a, itemId, name, grade, result) {
+  const item = a.items.get(itemId);
+  const head = `${name}, Endurance Test at its end (${resultText(result)})`;
+  if (!item) return `${head}: the injury is no longer on the sheet`;
+  if (result.ok) { await item.delete(); return `${head}: it has set well and is healed, off the sheet`; }
+  await item.update({ name: `${name}, badly healed`, "system.duration.value": "", [`flags.world.${E.ITEM_FLAG}`]: { ...injFlag(item), permanent: true, grade } });
+  await whisper(a, `${E.first(a.name)}'s ${name} has healed badly: ${E.boneLoss(grade)}. It stays on your sheet for good.`);
+  return `${head}: it has healed badly: ${E.boneLoss(grade)}. It stays on the sheet for good ("${name}, badly healed"); which loss applies is yours to say, once, to the player`;
+}
+// What someone carries: each Critical Wound and injury on the sheet, in words
+function carrying(a) {
+  const out = injuriesOf(a).map((i) => E.carryText(i));
+  for (const c of itemsOf(a, "critical")) { const row = injRows().find((r) => lc(r.name) === lc(c.name)); out.push(E.carryText({ name: `${c.name} (Critical Wound)`, kind: "critical", penalty: row?.penalty ?? "" })); }
+  return out;
+}
 const dailyText = (t, result) => `${t.symptom} (${t.disease}), ${t.test} ${E.DIFF_TEXT[t.difficulty] ?? t.difficulty} (${resultText(result)})${result.ok ? ": holds" : `: ${t.fail}`}`;
 
 // ---------- the walk ----------
 const easyWord = (p, rest, hand) => !hand && (p.kind === "npc" ? E.namedIn(rest.easy, p.actor.name) : (rest.word === "easy" || (E.namedIn(rest.easy, p.actor.name) && !!rest.word && rest.word !== "rough")));
 // Count a stretch for real. Returns {lines: [{t, line}]}.
 async function walk(space, start, to, ctx, rest, { hand = false } = {}) {
-  await loadTable();
+  await loadTable(); await loadInjuries();
   const S = ctx.S ?? 86400, sph = ctx.sph ?? 3600, spm = ctx.spm ?? 60, off = ctx.off ?? 0;
   const dawns = (a, b) => dawnsIn(a, b, S, off, DAWN_HOUR, sph);
   const ks = dawns(start, to);
@@ -267,6 +307,14 @@ async function walk(space, start, to, ctx, rest, { hand = false } = {}) {
         const step = E.itemStep(viewOf(item));
         if (step.do === "skip" || E.unitOf(step.unit, { S, sph, spm }) !== "dawn") continue;
         const name = item.name;
+        if (step.do === "last" && step.bone) {              // a broken bone has run its days (Core p. 179)
+          counts.delete(item.id);
+          if (step.bone.set) { await item.delete(); bits.push(`${name}: set in time and healed well, off the sheet`); continue; }
+          const b = E.BONE[step.bone.grade] ?? E.BONE.minor;
+          bits.push(await tested({ skill: "Endurance", difficulty: b.difficulty, why: `${name}: has it set well?` }, { kind: "bone", item: item.id, name, grade: step.bone.grade },
+            (res) => applyBone(a, item.id, name, step.bone.grade, res), `${name} has run its days: the Endurance Test, ${E.DIFF_TEXT[b.difficulty]}`));
+          continue;
+        }
         if (step.do === "last" && step.lingering) {
           counts.delete(item.id);
           bits.push(await tested({ skill: "Endurance", difficulty: step.lingering, why: `Lingering (${name})` }, { kind: "lingering", item: item.id, disease: name },
@@ -279,7 +327,7 @@ async function walk(space, start, to, ctx, rest, { hand = false } = {}) {
           const again = E.itemStep(viewOf(a.items.get(item.id) ?? item));
           if (again.do === "click" && again.phase === "duration") { await click(a.items.get(item.id) ?? item, again); s = again; more = " (tended: a day more off)"; }
         }
-        const text = E.itemLine(name, s) + more;
+        const text = E.itemLine(name, s) + more + (item.type === "injury" && s.left === 0 ? E.injuryEndNote(E.injuryKind(name, injRows())) : "");
         if (text) counts.set(item.id, text);                  // only where it stands now
       }
       // the night's rest
@@ -339,12 +387,17 @@ async function walk(space, start, to, ctx, rest, { hand = false } = {}) {
     for (const id of Object.keys(st.clock)) if (!ids.has(id)) delete st.clock[id];
     bits.push(...counts.values());
     if (myKs.length) { st.day = myKs.at(-1); if (tend) st.tend = null; }
+    if (p.kind === "pc" && myKs.length) {                     // the morning line: what they carry, to their player alone
+      const live = injuriesOf(a).filter((i) => !i.permanent).map((i) => E.carryText(i));
+      for (const c of itemsOf(a, "critical")) live.push(`${c.name} (Critical Wound)`);
+      if (live.length) await whisper(a, `${E.first(a.name)} this morning: ${live.join("; ")}.`);
+    }
     if (JSON.stringify(st) !== st0) await save(a, st);
     const tag = p.kind === "hireling" ? " (hireling)" : p.kind === "npc" ? " (recurring NPC, yours alone)" : "";
     if (bits.length) sick.push(`${label(p)}${tag}: ${bits.join(", ")}`);
     if (rec.nights || rec.healed || rec.offered || rec.notes.length) {
-      const w = woundsOf(a), sores = soresOf(a);
-      const held = w.value >= w.max - sores.length && sores.length ? E.heldText(sores) : "";
+      const w = woundsOf(a);
+      const held = heldOf(a) && w.value >= w.max - heldOf(a) ? heldWords(a) : "";
       const parts = [];
       if (rec.nights || rec.healed) parts.push(E.restLine(label(p) + tag, { nights: Math.max(1, rec.nights), healed: rec.healed, after: w.value, max: w.max, held, rolls: rec.rolls, easy: rec.easy }).replace(/\.$/, ""));
       if (rec.offered) parts.push(`${parts.length ? "" : `${label(p)}: `}a rest roll is offered in their player's window (an offer, never a demand: an owed "Rest" test that heals SL plus Toughness Bonus by code when rolled; unrolled, code rolls it at the next sleep)`);
@@ -396,7 +449,7 @@ export async function plan(space, from, to, ctx = {}, args = {}) {
         if (d.gone) continue;
         const step = E.itemStep(d);
         if (step.do === "skip" || E.unitOf(step.unit, { S, sph, spm }) !== "dawn") continue;
-        if (step.do === "last") { if (step.lingering) due = true; d.gone = true; continue; }
+        if (step.do === "last") { if (step.lingering || (step.bone && !step.bone.set)) due = true; d.gone = true; continue; }
         if (step.phase === "start") continue;               // dice not yet rolled: nothing to foresee
         if (step.phase === "incubation") { d.incubation = { ...d.incubation, value: String(step.left) }; if (step.left === 0) d.duration = { ...d.duration, active: true }; }
         else d.duration = { ...d.duration, value: String(tend && easy && d.type === "disease" && step.left >= 2 ? step.left - 1 : step.left) };   // a tended easy day takes one more
@@ -431,6 +484,7 @@ async function onSickRolled({ entry, actor, result }) {
   if (!actor) return "";
   const d = entry.data ?? {};
   if (d.kind === "lingering") return `${await applyLingering(actor, d.item, d.disease, result)}. Time can pass again.`;
+  if (d.kind === "bone") return `${await applyBone(actor, d.item, d.name, d.grade, result)}. Time can pass again.`;
   if (d.kind === "daily") return `${dailyText(d, result)}.${result.ok ? "" : " That consequence is yours to apply."} Time can pass again.`;
   return "";
 }
@@ -509,6 +563,11 @@ async function applyHeal(m) {
       more.bleeding = bleedingOf(a);
     } else if (o.mode === "tend") {
       if (o.tend) { st.tend = game.time.worldTime; await save(a, st); }
+    } else if (o.mode === "injury" || o.mode === "surgery") {
+      const text = await specialHeal(a, patient, m, t, space);
+      const line2 = `Heal by ${healer} on ${patient}, ${o.mode} (${m.what ?? "?"}): ${text}.${m.reroll ? " (A Fortune reroll: what the first roll changed on the injury was not taken back; say so if it matters.)" : ""}`;
+      LOG.lines = [...LOG.lines, { at: Date.now(), space, text: line2 }].slice(-40);
+      return line2;
     } else {
       if (o.heal) { const h = await heal(a, o.heal); Object.assign(more, { healed: h.healed, held: h.held }); }
       if (o.cost) await lose(a, o.cost);
@@ -537,6 +596,47 @@ async function applyHeal(m) {
   LOG.lines = [...LOG.lines, { at: Date.now(), space, text: line }].slice(-40);
   return line;
 }
+const hasTalent = (actor, name) => [...(actor?.items ?? [])].some((i) => i.type === "talent" && lc(i.name) === lc(name));
+// The "injury <name>" and "surgery <name>" endings (Core pp. 179-180, 146). Returns the words for the DM.
+async function specialHeal(a, patient, m, t, space) {
+  await loadInjuries();
+  const things = [...itemsOf(a, "injury"), ...(m.mode === "surgery" ? itemsOf(a, "critical") : [])];
+  const want = lc(m.what);
+  const it = pickOne(things, m.what) ?? (want ? things.filter((i) => lc(i.name).includes(want)) : []).find((x, k, all) => all.length === 1) ?? null;
+  if (!it) return `${patient} has no single "${m.what ?? ""}" on the sheet (${things.map((i) => i.name).join(", ") || "nothing of the kind"}): nothing was changed`;
+  const flag = async (f) => it.update({ [`flags.world.${E.ITEM_FLAG}`]: { ...injFlag(it), ...f } });
+  if (m.mode === "injury") {
+    const inj = injuryOf(it);
+    const age = inj.t === null ? null : Math.max(0, Math.floor((game.time.worldTime - inj.t) / 86400));
+    const r = E.injuryHelp(inj, t, { age });
+    if (r.set) { await flag({ set: true }); return `${it.name} is set (${resultText2(t)}): no Endurance Test at its end, as long as it stays bound (Core p. 179). By the book this Heal test is ${E.DIFF_TEXT[(E.BONE[inj.grade] ?? E.BONE.minor).difficulty]}`; }
+    if (r.daysOff) {
+      const left = inj.left === null ? null : Math.max(1, inj.left - r.daysOff);
+      await it.update({ ...(left === null ? {} : { "system.duration.value": String(left) }), [`flags.world.${E.ITEM_FLAG}`]: { ...injFlag(it), helped: true } });
+      return `${it.name}: ${r.daysOff} day${r.daysOff === 1 ? "" : "s"} off (1 and one for each SL, once: Core p. 180)${left === null ? "; its days are not a number on the sheet, so take them off there" : `, ${left} left`}`;
+    }
+    return `${it.name}: ${r.told}`;
+  }
+  const surgeon = m.surgeon === true || hasTalent(m.healer, "Surgery");
+  const target = it.type === "injury" ? injuryOf(it) : { kind: "critical" };
+  const r = E.surgeryHelp(target, t, { surgeon });
+  if (r.refused) return `refused: ${r.refused}. Nothing was changed`;
+  if (r.treated) await flag({ treated: true });
+  // afterwards the patient's Endurance Test, or a Minor Infection (Core p. 146)
+  const spec = { skill: "Endurance", difficulty: E.SURGERY_AFTER.difficulty, why: "After surgery: infection" };
+  const tt = { name: patient, cause: "surgery", by: [], difficulty: spec.difficulty, adds: E.SURGERY_AFTER.adds };
+  const kind = (await kinds(space))(a) ?? "other";
+  let after;
+  if (kind === "pc") {
+    const g = await TS()?.giveTest?.(a, { ...spec, asker: ASK_INF, data: tt }) ?? { state: "refused", why: "the test engine is not loaded" };
+    after = g.state === "rolled" ? E.infectionLine(tt, { state: "rolled", result: g.result, added: g.result.ok ? null : await infect(a, tt.adds) }) : E.infectionLine(tt, { state: g.state, why: g.why });
+  } else {
+    const g = await TS()?.rollNPC?.(a, { ...spec, hidden: kind === "npc" }) ?? { state: "refused", why: "the test engine is not loaded" };
+    after = g.state === "rolled" ? E.infectionLine(tt, { state: "rolled", result: g.result, added: g.result.ok ? null : await infect(a, tt.adds), hidden: kind === "npc" }) : E.infectionLine(tt, { state: "refused", why: g.why });
+  }
+  return `${it.name}: ${r.told}. ${after}`;
+}
+const resultText2 = (t) => `${t.ok ? "passed" : "failed"}, ${t.sl >= 0 ? "+" : ""}${t.sl} SL`;
 async function sendRoll(text, fields, userId, space) {
   LOG.rolls = [...LOG.rolls, { at: Date.now(), space, text }].slice(-30);
   if (LOG.quiet) return;
@@ -567,7 +667,7 @@ export async function healRolled(test, offer, { text, fields = {}, reroll = fals
   const a = test?.actor, r = test?.result ?? {};
   if (!a || !offer?.heal?.on) return "none";
   const sl = Number(String(r.SL ?? 0).replace(/^\+/, ""));
-  const m = { kind: "heal", id: Math.random().toString(36).slice(2, 10), by: game.user.id, healerId: a.id, healerUuid: a.uuid, on: offer.heal.on, mode: offer.heal.mode,
+  const m = { kind: "heal", id: Math.random().toString(36).slice(2, 10), by: game.user.id, healerId: a.id, healerUuid: a.uuid, on: offer.heal.on, mode: offer.heal.mode, what: offer.heal.what,
     used: offer.heal.used ?? [], result: { ok: !!test.succeeded, sl: Number.isFinite(sl) ? sl : 0, roll: Number(r.roll), target: Number(r.target) }, text, fields, reroll: !!reroll,
     space: spaceOfActor(a) };
   if (tableGM()) { await takeHeal(m); return "taken"; }
@@ -590,10 +690,11 @@ export async function npcHeal(a = {}, { space = "campaign" } = {}) {
   if (h?.actor && isPC(h.actor)) return `refused: ${h.name} is a player's character: their Heal is the player's own roll (a \`> Test for ${E.first(h.name)}: Heal, <difficulty>, on ${a.on}\` line)`;
   if (!h && a.target == null) return `refused: no token or actor "${who}": for a healer with no sheet give target (their Heal chance) and ib (their Intelligence Bonus)`;
   if (!h && !Number.isFinite(Number(a.ib))) return "refused: a healer with no sheet needs ib (their Intelligence Bonus) beside target";
+  if (ends.mode === "surgery" && !(a.surgeon === true || hasTalent(h?.actor, "Surgery"))) return `refused: ${h ? h.name : who} has no Surgery Talent (Core p. 146): find a doktor or a barber-surgeon`;
   const spec = { ...(h ? { skill: "Heal" } : { target: a.target }), difficulty: a.difficulty ?? "challenging", modifier: a.mod ?? a.modifier, why: `Heal on ${a.on}`, hidden: !!a.hidden, who };
   const r = await T.rollNPC(h?.actor ?? null, spec);
   if (r.state !== "rolled") return `failed: ${r.why}`;
-  const line = await applyHeal({ healer: h?.actor ?? null, healerName: h ? h.name : who, on: ends.on, mode: ends.mode, used: ends.used, result: r.result, space, ib: h ? undefined : Number(a.ib) });
+  const line = await applyHeal({ healer: h?.actor ?? null, healerName: h ? h.name : who, on: ends.on, mode: ends.mode, what: ends.what, surgeon: a.surgeon === true ? true : undefined, used: ends.used, result: r.result, space, ib: h ? undefined : Number(a.ib) });
   return `${h ? h.name : who} rolled Heal${a.hidden ? " (hidden)" : ""}: ${resultText(r.result)}.\n${line}`;
 }
 
@@ -617,8 +718,9 @@ export async function healLine(line, mode = "campaign") {
 // ---------- the DM Helper's due line ----------
 export function dueText(actor) {
   const out = [];
-  const sores = soresOf(actor);
-  if (sores.length) out.push(E.heldText(sores));
+  if (heldOf(actor)) out.push(heldWords(actor));
+  const carried = carrying(actor);
+  if (carried.length) out.push(`carrying ${carried.join("; ")}`);
   const own = E.dueText(stateOf(actor));
   if (own) out.push(own);
   return out.join("; ");
@@ -649,6 +751,9 @@ function record(c, change) {
 }
 function onCritical(item) {
   try {
+    if (item?.type === "injury" && tableGM() && item.parent && injFlag(item).t === undefined) {   // when it came: a bone is set within a week
+      item.update({ [`flags.world.${E.ITEM_FLAG}`]: { ...injFlag(item), t: game.time.worldTime } }).catch((e) => console.warn("Malus DM | sick: an injury's day", e));
+    }
     if (item?.type !== "critical" || !tableGM()) return;
     const a = item.parent;
     if (!a) return;

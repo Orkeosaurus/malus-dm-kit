@@ -429,7 +429,7 @@ function parseTests(text) {
       if (ends.extended) Object.assign(t, { extended: ends.extended, xname: ends.xname });
     }
     // #94: a Heal test's own endings: "on <patient>", staunch, dressed, tend, what was used (sick-engine.js healEnds)
-    if (!t.on && norm(t.name) === "heal") { const h = healEnds(ends.rest); if (h) { t.heal = { on: h.on, mode: h.mode, used: h.used }; ends.rest = h.rest; } }
+    if (!t.on && norm(t.name) === "heal") { const h = healEnds(ends.rest); if (h) { t.heal = { on: h.on, mode: h.mode, used: h.used, ...(h.what ? { what: h.what } : {}) }; ends.rest = h.rest; } }
     for (let p of ends.rest) {
       p = p.replace(/[−–]/g, "-").trim();
       const fp = t.on ? fightPart(p) : null;   // defend: <skill> (the engine reads it), free, charge
@@ -492,7 +492,7 @@ function presetLabel(t) {
   if (t.charge) s += ", charging (+1 Advantage)";
   if (t.group) s += ", into the group (no -20; whom it hits is rolled)";
   if (t.extended) s += `, extended ${t.extended} SL${t.xname ? `: ${t.xname}` : ""}`;
-  if (t.heal) s += `, on ${t.heal.on}${t.heal.mode !== "heal" ? `, ${t.heal.mode}` : ""}`;
+  if (t.heal) s += `, on ${t.heal.on}${t.heal.mode !== "heal" ? `, ${t.heal.mode}${t.heal.what ? ` ${t.heal.what}` : ""}` : ""}`;
   if (t.against) s += `, against ${t.against.target != null ? t.against.target : `${t.against.who}'s ${t.against.test}`}`;
   return s;
 }
