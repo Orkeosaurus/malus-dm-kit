@@ -435,7 +435,7 @@ try {
     const hire = await inPage(async (as) => {
       const hub = window.__ft.hub();
       const j = game.journal.getName("DM Helper (Sandbox)");   // the sandbox's own records: the campaign's are not this space's
-      const ids = new Set([...(j?.getFlag("world", "dmHelperLedger") ?? []).map((h) => h.actorId), ...(j?.pages ?? []).flatMap((p) => (p.getFlag("world", "dmHelper")?.hirelings ?? []).map((h) => h.actorId))].filter(Boolean));
+      const ids = new Set([...(j?.getFlag("world", "dmHelperLedger") ?? []).map((h) => h.actorId), ...[...(j?.pages ?? [])].flatMap((p) => (p.getFlag("world", "dmHelper")?.hirelings ?? []).map((h) => h.actorId))].filter(Boolean));
       const A = game.actors.find((a) => ids.has(a.id)) ?? game.actors.find((a) => String(a.folder?.name ?? "").toLowerCase() === "hirelings");
       if (!A) return { none: true };
       let t = hub.tokens.find((x) => x.name === as);
@@ -501,7 +501,7 @@ try {
         const copy1 = await inPage(({ id }) => { const a = game.actors.get(id); const s = a.items.filter((i) => i.name === "Spear");
           return { spears: s.length, flaws: s.map((i) => (i.system?.flaws?.value ?? []).map((f) => f.name)), bp: a.items.filter((i) => i.type === "money").reduce((t, i) => t + Number(i.system?.coinValue?.value ?? 0) * Number(i.system?.quantity?.value ?? 0), 0) }; }, { id: C.id });
         check(copy1.spears === copy0.spears + 1 && copy1.flaws.some((f) => f.includes("shoddy")), "9. taking it puts a Shoddy Spear on the copy's sheet", [copy0, copy1, took]);
-        check(copy1.bp >= copy0.bp + 100, "10. the player takes the coin from the pile", [copy0.bp, copy1.bp, took]);
+        check(a9.pile && copy1.bp >= copy0.bp + 100, "10. the player takes the coin from the pile", [a9.pile, copy0.bp, copy1.bp, took]);   // a pile first: Item Piles moves coin off any actor
       } catch (e) { fail("9. the player's window (try at the table)", String(e?.message ?? e)); }
       finally { await closePlayer(); }
     }

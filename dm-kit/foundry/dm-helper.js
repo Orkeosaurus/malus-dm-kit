@@ -2595,9 +2595,9 @@ switch (act) {
     if (!globalThis.MalusLoot) return "loot needs the Malus Narrator module (loot.js did not load): reload the window (F5) after a deploy";
     const hj = game.journal.getName(JOURNAL);
     const ledger = hj?.getFlag("world", "dmHelperLedger") ?? [];
-    const hiredIds = new Set([...ledger.map(h => h.actorId), ...(hj?.pages ?? []).flatMap(p => (p.getFlag("world", "dmHelper")?.hirelings ?? []).map(h => h.actorId))].filter(Boolean));
+    const hiredIds = new Set([...ledger.map(h => h.actorId), ...[...(hj?.pages ?? [])].flatMap(p => (p.getFlag("world", "dmHelper")?.hirelings ?? []).map(h => h.actorId))].filter(Boolean));
     // by the sheet only (an id in the ledger or a place's record, or the Hirelings folder): a foe who shares a hireling's
-    // name is still a foe
+    // name is still a foe. The pages are a Foundry Collection, not an Array: spread before flatMap.
     const isHireling = x => !!x && (hiredIds.has(x.id) || lc(x.folder?.name) === "hirelings");
     const { action, space, ...rest } = a;
     return await globalThis.MalusLoot.action(rest, { sandbox: SANDBOX, scene: playersScene(), bridgeJSON, isHireling });
