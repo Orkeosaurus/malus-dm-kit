@@ -311,7 +311,8 @@ if (want(6) && !has("--no-dm")) {
     check(r1.ok && slug, `6. the DM made a card for ${DM_NAME}`, { ok: r1.ok, why: r1.why, text: r1.text?.slice(0, 400) });
     if (slug) {
       info(`6. the card: sandbox/npcs/${slug}.md, rolled: ${meta(card(slug), "rolled") || "blank"} after the first turn`);
-      check(["owed", "character"].includes(meta(card(slug), "rolled")), "6. code marked the DM's new card", meta(card(slug), "rolled"));
+      // a card the DM wrote with the Write tool is marked by the pass before the next prompt, a [card] block at once
+      check(["owed", "character"].includes(meta(card(slug), "rolled")) || meta(card(slug), "rolled") === "", "6. the DM's new card is marked, or has the blank line the pass marks", meta(card(slug), "rolled"));
       const r2 = await say(`(Test order) I ask ${DM_NAME} which road she came in by.`);
       await idle();
       const c = card(slug), got = rolled(c);
