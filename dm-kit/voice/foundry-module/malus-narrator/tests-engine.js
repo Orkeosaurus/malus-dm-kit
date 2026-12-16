@@ -213,6 +213,45 @@ export function resultLine({ entry, result, extra = "", handled = false }) {
   return `[Owed test rolled, from the DM Helper: ${first(entry.name)}'s ${owedText(entry)}: ${result.roll} against ${result.target}, ` +
     `${slText(result)}, ${result.ok ? "passed" : "failed"}.${tail}${handled ? " Already done by code: don't apply it again." : ""} Nobody typed this.]`;
 }
+// ---------------------------------------------------------------- a rule's test window for a PC (#94: a poison's resist)
+// A script's test window is titled "<what> Test - <effect>" (some modules write a long dash). {head, tail} or null.
+export function ruleTitle(title) {
+  const t = one(title);
+  const i = Math.max(t.lastIndexOf(" - "), t.lastIndexOf(" \u2014 "));
+  if (i < 0) return null;
+  const head = t.slice(0, i).trim(), tail = t.slice(i + 3).trim();
+  return head && tail ? { head, tail } : null;
+}
+// Does the window's title name one of these effects (the target's own, or one on anyone on the map: a poisoned blade's
+// effect is on the attacker's weapon)? The effect's name as written there, or null.
+export function ruleEffect(title, names) {
+  const t = ruleTitle(title);
+  if (!t) return null;
+  return (names ?? []).map(one).find((n) => n && lc(n) === lc(t.tail)) ?? null;
+}
+// The test such a window asks for, as giveTest takes it: what the window itself holds, else its title's first words.
+// null when neither says (the window is then left alone).
+export function ruleSpec(title, { skill = null, characteristic = null, difficulty = null } = {}, effect = "") {
+  const t = ruleTitle(title);
+  const named = one(skill) || one(characteristic) || one(t?.head).replace(/\s+test$/i, "");
+  if (!named) return null;
+  return { skill: named, difficulty: difficultyKey(difficulty) ?? "challenging", why: `resisting ${one(effect) || t?.tail || "it"}`,
+    asker: "rule", data: { effect: one(effect) || t?.tail || "" }, turn: true };
+}
+// The DM's line when the PC's player is not in: nothing was rolled, nothing is owed.
+export function ruleAwayLine(name, spec) {
+  return `[A rule's test, from the DM Helper: ${first(name)}'s ${spec.skill} for ${spec.why} was not rolled: their player is not in the game, ` +
+    `and nobody rolls it for them. Its window was closed unrolled; it is theirs to roll when they are back (a > Test line). Nobody typed this.]`;
+}
+// The DM's line when the owed resist is rolled. Code cannot run the rule's own script again, and never guesses what it gives.
+export function ruleResultLine({ entry, result }) {
+  const fx = one(entry.data?.effect) || "the rule";
+  const head = `[Owed test rolled, from the DM Helper: ${first(entry.name)}'s ${owedText(entry)}: ${result.roll} against ${result.target}, ` +
+    `${slText(result)}, ${result.ok ? "passed" : "failed"}.`;
+  return result.ok ? `${head} Resisted: ${fx} gives them nothing. Nobody typed this.]`
+    : `${head} Not resisted, and this roll put nothing on by code: unless their sheet already shows it, put on what ${fx}'s own entry gives (a Condition by \`> Do:\`), by the book and nothing more. Nobody typed this.]`;
+}
+
 // The DM's line when owed tests are dropped by code (a fight's end).
 export function dropLine(dropped, why) {
   if (!dropped?.length) return null;

@@ -50,3 +50,15 @@ Readings made in the build (the brief left them open; told to Dustin in the thre
 - A day is 86,400 seconds when an injury's age is counted for "within a week".
 
 Next: the PC's poison resist, if Dustin wants it built; his look at a sandbox night.
+
+## The poison piece (2026-12-16)
+
+What the PC showed (probe-poison.mjs, read-only): the named poisons either put Poisoned on with no test (Heartkill,
+Black Lotus, the Venom trait) or ask an Endurance test from their own script, titled "Endurance Test - <effect>" (some
+with a long dash), in the window where the script runs: a GM's. Built in `tests.js` (`onRuleWindow`, build b2r4) and
+`tests-engine.js` (`ruleTitle`, `ruleEffect`, `ruleSpec`, the two DM lines): such a window for a PC, in a GM's window
+that does not play them, is closed unrolled (round-end.js's closer, so the script gets an empty test) and the test is
+owed in their player's window (asker `rule`). When it is rolled the DM gets one line; code does not run the poison's
+script again and puts nothing on. An NPC's window now also counts an effect on anyone on the map (the attacker's
+weapon). Known limit: two module scripts test `!test.succeeded`, so they put their Poisoned on when the window is
+closed; the DM's line says to check the sheet first. Guide: `guide/rules/sickness.md`. PC check: `test-sick-b2.mjs --only 12`.

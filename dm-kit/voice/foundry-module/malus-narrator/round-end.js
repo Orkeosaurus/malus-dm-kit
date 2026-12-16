@@ -43,7 +43,7 @@ import { inGame } from "./party.js";
 import { sceneSpace, modeOfSpace } from "./space.js";
 import * as E from "./round-end-engine.js";
 import { isCounter } from "./rounds-engine.js";
-import { windowOf, rollNPC } from "./tests.js";   // the test engine (#90): who plays a PC, an NPC's test rolled by code
+import { windowOf, rollNPC, setRuleCloser } from "./tests.js";   // the test engine (#90): who plays a PC, an NPC's test rolled by code
 import { initRounds } from "./rounds.js";
 import { endDue, markedFor } from "./resolve-mark.js";
 // the Resolve marks of this use that encounter c's round end takes off (#99 Build 2); a failure is said, never thrown
@@ -650,6 +650,7 @@ function onSocket(msg) {
   } catch (e) { console.warn("Malus round end | socket", e); }
 }
 export function initRoundEnd() {
+  setRuleCloser(closeUnrolled);   // a PC's rule window in a GM's window (#94): closed the same way, then owed
   const H = globalThis.Hooks;
   H.on("renderApplicationV2", onRender);
   H.on("wfrp4e:rollTest", onRollTest);

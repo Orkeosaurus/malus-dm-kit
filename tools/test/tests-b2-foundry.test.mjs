@@ -265,7 +265,23 @@ test("an NPC's rule window: rolled as it stands in the table's window; a sheet's
   const w2 = app(orc, "Cool Test");
   assert.equal(T.onRuleWindow(w2), false, "Dustin's own click on the sheet names no effect");
   miri.effects = [{ name: "Black Lotus" }];
-  assert.equal(T.onRuleWindow(app(miri, "Endurance Test - Black Lotus")), false, "a PC's is their player's");
+  // a PC's (#94, a poison's resist): never rolled in a GM's window; closed unrolled and owed in their player's window
+  const closed = [];
+  T.setRuleCloser(async (a) => { closed.push(a.title); });
+  const wp = app(miri, "Endurance Test \u2014 Spider Venom Arrow");
+  wp.fields.difficulty = "difficult";
+  assert.equal(T.onRuleWindow(wp), false, "an effect nobody on the map has: left alone");
+  globalThis.canvas = { scene: { tokens: [{ actor: { uuid: "Actor.arch", items: [{ effects: [{ name: "Spider Venom Arrow" }] }] } }] } };
+  assert.equal(T.onRuleWindow(wp), true, "the attacker's arrow names it");
+  await tick(); await tick();
+  assert.deepEqual(closed, ["Endurance Test \u2014 Spider Venom Arrow"]);
+  assert.equal(wp.sent, undefined, "never submitted for them");
+  const o = T.owed({ actor: miri, asker: "rule" });
+  assert.equal(o.length, 1);
+  assert.equal(o[0].test.name, "Endurance"); assert.equal(o[0].test.difficulty, "difficult"); assert.equal(o[0].data.effect, "Spider Venom Arrow");
+  assert.equal(T.onRuleWindow(app(miri, "Endurance Test")), false, "a sheet's own click names no effect");
+  assert.equal(T.onRuleWindow(app(miri, "Weapon Test - Hand Weapon")), false, "an item, not an effect on the map");
+  delete globalThis.canvas;
   const { take } = await import(MOD("taken.js"));
   const w3 = app(orc, "Endurance Test - Black Lotus");
   assert.equal(T.onRuleWindow(w3), true);

@@ -31,3 +31,8 @@ beyond `tend` and `days`, and anything the disease's text leaves to the GM. A da
 
 **At the table.** An incubating illness shows nothing: say nothing of it. When it takes hold, describe the symptoms
 the sheet now shows, and remind the player of them when a test they bear on comes up.
+
+**A poison's resist test** (a poisoned blade, arrow or drink whose own rule calls for one): an NPC's is rolled by
+code in the open. A PC's is never rolled for them: it is owed in their player's window (a gold button), and a line
+tells you when they roll. Passed: nothing lands. Failed: that roll put nothing on by code, so put on what the
+poison's own entry gives with `> Do:`, unless their sheet already shows it. Player away: not rolled, you are told.

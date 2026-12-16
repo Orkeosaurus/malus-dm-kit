@@ -39,7 +39,7 @@ import { setTimeout, clearTimeout } from "./clock.js";   // timers that keep tim
 import { namesEffect } from "./round-end-engine.js";
 import { take } from "./taken.js";                       // one mark per test window, shared with round-end.js and fight.js
 
-export const BUILD = "tests-by-code 2026-12-15 b2r3, Corruption options";
+export const BUILD = "tests-by-code 2026-12-16 b2r4, a PC's rule window owed (#94)";
 const MOD = "malus-narrator";
 const KEY = "owedTests";
 const CHANNEL = "module.malus-narrator";
@@ -714,15 +714,61 @@ function submitOpen(app) {
     else app.constructor?.submit?.call(app, null);
   } catch (e) { console.warn("Malus tests | a rule's window", e); }
 }
+// The map's effects: a poisoned blade's effect is on the attacker's weapon, so the target's own effects do not name it.
+function mapEffectNames() {
+  const out = [];
+  const seen = new Set();
+  try {
+    const g = G();
+    const actors = [...(globalThis.canvas?.scene?.tokens ?? []).map((t) => t.actor), ...[...(g.combat?.combatants ?? [])].map((c) => c.actor)];
+    for (const a of actors) {
+      if (!a || seen.has(a.uuid ?? a.id)) continue;
+      seen.add(a.uuid ?? a.id);
+      for (const e of effectNames(a)) out.push(e.name);
+    }
+  } catch {}
+  return out;
+}
+// round-end.js hands its closer over at start (it imports this file): the window answered empty, so its script ends
+let closeUnrolled = null;
+export function setRuleCloser(fn) { closeUnrolled = typeof fn === "function" ? fn : null; }
+// A PC's rule window (a poison's resist, #94) that opened in a GM's window which does not play them: never rolled
+// there. It is closed unrolled (the script then does nothing) and the test is owed in their player's window.
+async function owePCRule(app, a, title, effect) {
+  const spec = E.ruleSpec(title, { skill: app.skill?.name ?? app.data?.skill?.name, characteristic: app.characteristic ?? app.data?.characteristic,
+    difficulty: app.fields?.difficulty }, effect);
+  if (!spec || !closeUnrolled) return;
+  await closeUnrolled(app);
+  const r = await giveTest(a, spec);
+  say(`a PC's rule window closed unrolled: ${a.name}, ${title} (${r.state}${r.why ? `: ${r.why}` : ""})`);
+  if (r.state === "away") await tell(E.ruleAwayLine(a.name, spec), spaceOf(a), false);
+  else if (r.state === "refused") await tell(`[A rule's test, from the DM Helper: ${firstOf(a.name)}'s ${title} could not be given (${r.why}): call it as their own > Test line. Nobody typed this.]`, spaceOf(a), false);
+}
+async function onRuleRolled({ entry, result }) {
+  await tell(E.ruleResultLine({ entry, result }), entry.space, entry.turn !== false);
+  return { quiet: true };
+}
 export function onRuleWindow(app) {
   try {
     if (typeof app?.bypass !== "function" || !app.actor) return false;
     const g = G();
     if (!g.user?.isGM || !(isTable() || g.user.name === "Claude")) return false;
     const a = app.actor;
-    if (isPlayers(a) || playerOwned(a)) return false;
     const title = String(app.title ?? app.options?.window?.title ?? "");
-    if (!namesEffect(title, effectNames(a))) return false;
+    const pc = isPlayers(a) || playerOwned(a);
+    if (pc) {
+      if (windowOf(a)?.id === g.user.id) return false;      // this window plays them: theirs to roll here
+      const x = expecting.get(a.uuid);
+      if (x && Date.now() <= x.until) return false;         // a test this engine opened
+      const effect = E.ruleEffect(title, [...effectNames(a).map((e) => e.name), ...mapEffectNames()]);
+      if (!effect) return false;
+      setTimeout(() => {
+        if (!take(app)) return;        // round-end.js or fight.js has it
+        owePCRule(app, a, title, effect).catch((e) => console.warn("Malus tests | a PC's rule window", e));
+      }, 0);
+      return true;
+    }
+    if (!namesEffect(title, effectNames(a)) && !E.ruleEffect(title, mapEffectNames())) return false;
     setTimeout(() => {
       if (!take(app)) return;          // round-end.js or fight.js has it
       say(`rolled ${a.name}'s rule window: ${title}`);
@@ -777,11 +823,12 @@ export function initTests() {
   H.on("deleteCombat", onCombatEnd);
   H.on("renderApplicationV2", onRuleWindow);
   onResult("opposed", onOpposedRolled);
+  onResult("rule", onRuleRolled);
   G().socket.on(CHANNEL, onSocket);
   globalThis.MalusTests = Object.assign(T, { ask, giveTest, rollNPC, onResult, owed, owedFor, owedLine, dropOwed, openOwed, windowOf, playerAway,
     isEngineTest, dmRoll, line, label: E.label, statusLine: (space) => owedLine(space), handlers: () => [...handlers.keys()],
     isUnseen, opposed, extendedOn, extendedFind, extendedLabel, extendedRoll, extendedFromLine, isExtended, extendedResult, extendedLine, extendedText: E.extendedText,
-    notice, testedValue,
+    notice, testedValue, onRuleWindow,
     table: () => tableUser()?.name ?? null });
   console.log("Malus tests | ready");
 }

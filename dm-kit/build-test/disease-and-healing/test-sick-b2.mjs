@@ -13,7 +13,9 @@
 // lands: Minor Arm Cut; most of the others ask or roll at once); a kind the compendia do not
 // hold is an INFO line and its check is skipped. Not driven here: a poisoned blade on an NPC (check 6: tests by code
 // #90 Build 2's rule windows and its own PC step), and a Critical Wound's penalty put in a roll by code (check 7's
-// second half: not built until the probe has filled injuries.json). The sandbox clock moves about forty days.
+// second half: not built until the probe has filled injuries.json). Check 12 (--only 12) is the last piece: a PC's
+// poison resist asked in a GM's window is closed unrolled there and owed in their player's window (a stand-in effect
+// on the copy, taken off again). The sandbox clock moves about forty days.
 // Prints PASS / FAIL / INFO lines and exits 1 if any check failed.
 import fs from "node:fs";
 import os from "node:os";
@@ -439,6 +441,41 @@ try {
 
   // ---------- 6. poison ----------
   info("6. a poisoned blade on a sandbox NPC is not driven here: an NPC's resist window is rolled by tests by code #90 Build 2 (its own PC step passed 12-15)");
+
+  // ---------- 12. a PC's poison resist is owed, never rolled in a GM's window ----------
+  if (want(12)) {
+    const FX = "zz Test Venom";
+    const tb = await ask("state");
+    check(/b2r4/.test(tb.build ?? ""), "12. the table's window runs the test engine with the PC rule window (b2r4)", tb.build);
+    // the poison stands in as an effect on the copy (a drunk poison's own way); its test is asked as a module's script asks it
+    const once = async (sep, difficulty, roll) => {
+      const got = await inPage(async ({ id, FX, sep, difficulty }) => {
+        const a = game.actors.get(id);
+        if (!a.effects.find((e) => e.name === FX)) await a.createEmbeddedDocuments("ActiveEffect", [{ name: FX, img: "icons/svg/poison.svg" }]);
+        const t = await Promise.race([a.setupSkill(game.i18n.localize("NAME.Endurance"), { skipTargets: true, appendTitle: `${sep}${FX}`, fields: { difficulty } }),
+          new Promise((r) => setTimeout(() => r("hung"), 15000))]);
+        const open = [...(foundry.applications.instances?.values?.() ?? [])].filter((x) => typeof x?.bypass === "function" && x.actor?.id === id).length;
+        return { back: t === "hung" ? "hung" : t?.notRolled ? "not rolled" : t ? "a test" : "nothing", open, poisoned: Number(a.hasCondition?.("poisoned")?.conditionValue ?? 0) };
+      }, { id: C.id, FX, sep, difficulty }, 40000);
+      check(got.back === "not rolled" && got.open === 0, `12. asked in the Claude login for ${first(C.name)} ("${sep.trim()}" title, ${difficulty}): its window closed unrolled there, the script got an empty test`, got);
+      const o = await waitFor(async () => (await owedOf(C.id, "rule"))[0], 8000);
+      check(o?.test?.name === "Endurance" && o?.test?.difficulty === difficulty && o?.data?.effect === FX, "12. the resist is owed on the copy: Endurance at the window's own difficulty, for the poison", o ?? null);
+      const dl = await waitFor(async () => { const d = await dialogs(); return d.length ? d : null; }, 8000);
+      check(!!dl?.[0] && /Endurance/.test(dl[0].title) && dl[0].difficulty === difficulty, "12. it is open in the copy's player's window", dl ?? null);
+      const how = await rollOwed("rule", roll);
+      const line = await waitFor(async () => (await ask("state")).lines.map((l) => l.text).reverse().find((t) => t.includes(`resisting ${FX}`) && t.includes(`: ${roll} against`)), 12000);
+      const left = await owedOf(C.id, "rule");
+      return { how, line, left: left.length };
+    };
+    const a1 = await once(" - ", "difficult", 99);
+    check(/failed\. Not resisted, and this roll put nothing on by code/.test(a1.line ?? "") && a1.left === 0, "12. rolled 99 by the player: the DM's line says not resisted and that code put nothing on; no longer owed", a1);
+    const a2 = await once(" \u2014 ", "challenging", 1);
+    check(/passed\. Resisted: zz Test Venom gives them nothing/.test(a2.line ?? "") && a2.left === 0, "12. a long-dash title, rolled 01: the DM's line says resisted", a2);
+    const gone = await inPage(async ({ id, FX }) => { const a = game.actors.get(id); const ids = a.effects.filter((e) => e.name === FX).map((e) => e.id); if (ids.length) await a.deleteEmbeddedDocuments("ActiveEffect", ids);
+      return { off: ids.length, poisoned: Number(a.hasCondition?.("poisoned")?.conditionValue ?? 0) }; }, { id: C.id, FX });
+    check(gone.poisoned === 0, "12. no Poisoned went on the copy by code; the stand-in effect is off again", gone);
+    await closeDialogs();
+  }
 
   await evening();
 

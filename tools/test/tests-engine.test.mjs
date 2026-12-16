@@ -265,3 +265,20 @@ test("the unseen roll: the allow-list, a talent whose text says the GM rolls, co
   assert.match(t, /^Unseen Perception, the tripwire \(the Claude login's alone: no player saw a die\): Miri 34 against 45, \+1 SL, passed; Gundrik 78 against 45, -3 SL, failed; Lambert: away, not rolled; Zed: no PC by that name\./);
   assert.match(t, /Tell each only what their PC notices/);
 });
+
+test("a rule's window for a PC (#94): its title's effect, the test it asks for, and the DM's lines", () => {
+  assert.deepEqual(E.ruleTitle("Endurance Test - Spite"), { head: "Endurance Test", tail: "Spite" });
+  assert.deepEqual(E.ruleTitle("Endurance Test \u2014 Spider Venom Arrow"), { head: "Endurance Test", tail: "Spider Venom Arrow" });
+  assert.equal(E.ruleTitle("Endurance Test"), null);
+  assert.equal(E.ruleEffect("Endurance Test - spite", ["Venom", "Spite"]), "Spite");
+  assert.equal(E.ruleEffect("Weapon Test - Hand Weapon", ["Venom", "Spite"]), null);
+  const spec = E.ruleSpec("Endurance Test - Spite", { difficulty: "difficult" }, "Spite");
+  assert.equal(spec.skill, "Endurance"); assert.equal(spec.difficulty, "difficult"); assert.equal(spec.asker, "rule");
+  assert.equal(spec.why, "resisting Spite");
+  assert.equal(E.ruleSpec("Toughness Test - Bite", {}, "Bite").difficulty, "challenging", "a window that names none is Challenging");
+  assert.equal(E.cleanSpec(spec).error, undefined);
+  assert.match(E.ruleAwayLine("Miri Starling", spec), /Miri's Endurance for resisting Spite was not rolled: their player is not in the game/);
+  const entry = E.entryOf({ id: "1", actor: { id: "a", name: "Miri Starling" }, spec: E.cleanSpec(spec) });
+  assert.match(E.ruleResultLine({ entry, result: { roll: 20, target: 40, sl: 2, ok: true } }), /passed\. Resisted: Spite gives them nothing/);
+  assert.match(E.ruleResultLine({ entry, result: { roll: 90, target: 40, sl: -5, ok: false } }), /failed\. Not resisted, and this roll put nothing on by code/);
+});
