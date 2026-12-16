@@ -2,7 +2,7 @@
  "night": {
   "date": "2026-12-15",
   "started": null,
-  "last": 1797388980.8697402,
+  "last": 1797389422.9982514,
   "told": false,
   "players": {
    "Gamemaster": {
@@ -21,9 +21,10 @@
     "kind": null,
     "arrived": 1797388980.8697402,
     "given": null,
-    "lines": 1,
+    "lines": 2,
     "recent": [
-     1797388980.9
+     1797388980.9,
+     1797389423.0
     ],
     "reminded": 0,
     "quiet": false,
