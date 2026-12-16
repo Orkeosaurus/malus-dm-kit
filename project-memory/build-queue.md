@@ -68,7 +68,13 @@ him):
     candidates card and run the memory test; Builds 2 to 5 at the END, in order (library, rolls/nudges/watches,
     notes + handover note, remaining helpers); Build 6 is gated and needs its own design round first.
 
-**Designed or owed, NOT queued (Dustin places them):** #40 three things to watch at the next sandbox night; #43
+20. Mounts and skycraft #111 (Dustin 12-15 9:11 PM ET, "recc": three builds at the END, in order; brief
+    briefs/mounts.md, [[mounts-design]]): B1 owning a mount (shares stack.js, placement.js, scene-maker.js, food.js,
+    shop.js, panel.js, dm-helper.js, the guide); B2 mounted fights + NPC riders (combat.js, fight.js, engaged.js,
+    advantage.js, psych.js, tests.js, the #110 guard); B3 skycraft (lights.js, ranges, shop.js).
+
+**Designed or owed, NOT queued (Dustin places them):** carts, wagons, coaches and boats as driven vehicles (later
+idea from #111's design, 12-15; EiS Companion has the sheets and rules); #40 three things to watch at the next sandbox night; #43
 his look at 25 "not sure" music tracks; #45 branching timeline (brief ready); #59 his look at the effects; #79
 future fight test; #84 walk-in still playing in the Gamemaster window (needs-triage); a real fight still owed for
 the fight desk (#33) and the hidden-window fix (#52); #107 future fix (Dustin 12-14 "file that as a future fix", not placed): the
