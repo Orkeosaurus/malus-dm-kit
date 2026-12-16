@@ -132,7 +132,9 @@ function sandboxLeftovers(alsoIds = []) {
   const flagged = d => SB_ACTOR_FLAGS.some(k => !!d.getFlag?.("world", k));
   const party = new Set([...realPCs(alsoIds).map(x => x.id), ...alsoIds]);
   const actors = game.actors.filter(x => flagged(x) && !binned(x));
-  const blocked = actors.filter(x => party.has(x.id) || playedBy(x) || (!isCopy(x) && ownedByPlayer(x)));
+  // an animal bought in the sandbox (mounts #111: flag malusMount, its buyer's player owns it) is the sandbox's like a copy
+  const sandboxAnimal = x => x.type !== "character" && !!x.getFlag?.("world", "malusMount");
+  const blocked = actors.filter(x => party.has(x.id) || playedBy(x) || (!isCopy(x) && !sandboxAnimal(x) && ownedByPlayer(x)));
   const journals = game.journal.filter(j => !binned(j) && (SB_JOURNAL_FLAGS.some(k => !!j.getFlag?.("world", k))
     || String(j.getFlag?.("world", "handout")?.id ?? "").startsWith("sandbox-") || SB_JOURNAL_NAMES.includes(j.name)));
   // what sits in a sandbox folder without a flag is left, and named, so nothing goes unseen

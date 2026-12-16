@@ -434,6 +434,17 @@ async function placer(scene, rec, o = {}) {
 // guard on PC tokens (malus-narrator/hands.js) lets this token's moves through for the next 10 seconds (a walk is one
 // move: Foundry asks the guard once, as it starts).
 const allowMove = t => { try { globalThis.MalusHands?.allow?.(t?.id, 10000); } catch (e) {} };
+// The mount token a mounted NPC rides on this scene (mounts #111): the rider's actor link (WFRP4e 10.1.2
+// system.status.mount) says mounted, and its token flag wfrp4e.mount, or the link's token, or the mount actor's token here.
+function mountedOn(scene, t) {
+  try {
+    const m = t?.actor?.system?.status?.mount;
+    if (!m?.mounted) return null;
+    const id = t.flags?.wfrp4e?.mount ?? (m.isToken ? (m.tokenData?.scene === scene.id ? m.tokenData.token : null) : scene.tokens.find(o => o.id !== t.id && o.actorId === m.id)?.id);
+    const s = id ? scene.tokens.get(id) : null;
+    return s && s.id !== t.id ? s : null;
+  } catch (e) { return null; }
+}
 // Puts a token at x, y (its top-left) without walking. In v14.370 a plain update({x, y}) is cut at
 // the first wall like move() (NPC movement's probe, 2026-11-26), so it goes by move() with walls
 // ignored, and by a plain update only where move() is missing or did not get there.
@@ -1825,7 +1836,8 @@ switch (act) {
       if (daylit(rec)) data.environment = foundry.utils.mergeObject(data.environment ?? {},
         { globalLight: { enabled: true, darkness: { min: 0, max: DAYLIGHT_MAX } } }, { inplace: false });
       data.flags = foundry.utils.mergeObject(data.flags ?? {}, { world: { [FLAG]: {
-        place: name, map: rec.id, floor: a.floor ?? null, source: doc.uuid, made: Date.now(), dateMade: now.month || null } } });
+        place: name, map: rec.id, floor: a.floor ?? null, source: doc.uuid, made: Date.now(), dateMade: now.month || null,
+        indoor: !!rec.indoor, underground: !!rec.underground } } });   // a map indoors or underground takes no mount (#111)
       scene = await Scene.create(marked(data));
       made = true;
     }
@@ -1839,6 +1851,8 @@ switch (act) {
       upd["environment.globalLight.darkness.max"] = DAYLIGHT_MAX;
     }
     if (flag.place) upd[`flags.world.${FLAG}.lastOpened`] = Date.now();
+    // a map opened before mounts (#111) learns whether it is indoors or underground: no mount goes there
+    if (flag.place && rec && flag.indoor === undefined) { upd[`flags.world.${FLAG}.indoor`] = !!rec.indoor; upd[`flags.world.${FLAG}.underground`] = !!rec.underground; }
     if (a.mood) upd[`flags.world.${FLAG}.mood`] = String(a.mood);
     if (Object.keys(upd).length) await scene.update(upd);
     if (made) await keepQuiet(scene, "made by open");   // its start, before anyone is placed
@@ -2121,20 +2135,25 @@ switch (act) {
     for (const t of hits) {
       if (isPlayerToken(t)) { lines.push(`${t.name}: players move their own tokens. Not moved.`); continue; }
       if (NPC?.isGone?.(t)) { lines.push(`${t.name} has gone out: cast it to bring it back. Not moved.`); continue; }
-      const from = tokenMid(scene, t), gs = dims(scene).size, ignore = new Set([t.id]);
+      // a mounted NPC (mounts #111): the pair walks as its mount, by the mount's size (a horse does not squeeze through
+      // a one-square door); the table's window carries the rider along (malus-narrator/mount.js)
+      if (hits.some(o => o.id !== t.id && mountedOn(scene, o)?.id === t.id)) continue;   // its rider's walk takes it
+      const steed = mountedOn(scene, t), w = steed ?? t;
+      const from = tokenMid(scene, w), gs = dims(scene).size, ignore = new Set([t.id, w.id]);
       let r, rtOut = null;
       if (out) {
-        const w = wayFor(eng, rec, from, t.width, { way: a.way ?? null, ignore, pcs, opt: ropt }, roles);
-        if (w.error) { lines.push(`${t.name} stays where it is: ${w.error}.`); continue; }
-        r = { points: [{ ...w.at, words: w.name }] }; rtOut = w.rt;
-      } else r = eng.place({ at: a.to ?? null, role: a.role ?? null, n: 1, size: t.width, ignore, pcs, of: a.of ?? null, mover: eng.tokens().find(x => x.id === t.id) ?? null }, roles);
+        const wo = wayFor(eng, rec, from, w.width, { way: a.way ?? null, ignore, pcs, opt: ropt }, roles);
+        if (wo.error) { lines.push(`${t.name} stays where it is: ${wo.error}.`); continue; }
+        r = { points: [{ ...wo.at, words: wo.name }] }; rtOut = wo.rt;
+      } else r = eng.place({ at: a.to ?? null, role: a.role ?? null, n: 1, size: w.width, ignore, pcs, of: a.of ?? null, mover: eng.tokens().find(x => x.id === w.id) ?? null }, roles);
       if (r.error || !r.points.length) { lines.push(`${t.name}: ${r.error ?? "no free ground there"}. Not moved.`); continue; }
       const to = r.points[0];
       if (a.force === true) {
-        await putToken(scene, t, Math.round(to.x - t.width * gs / 2), Math.round(to.y - t.height * gs / 2), opt);
-        eng.moveToken(t.id, to);
+        await putToken(scene, w, Math.round(to.x - w.width * gs / 2), Math.round(to.y - w.height * gs / 2), opt);
+        eng.moveToken(w.id, to);
+        if (steed) eng.moveToken(t.id, to);
         if (out) {
-          try { if (typeof NPC?.putAway !== "function") throw new Error("the Malus Narrator module is not loaded in this window"); await NPC.putAway(t, { by: a.by ?? "dm", way: to.words }); }
+          try { if (typeof NPC?.putAway !== "function") throw new Error("the Malus Narrator module is not loaded in this window"); await NPC.putAway(t, { by: a.by ?? "dm", way: to.words }); if (steed) await NPC.putAway(steed, { by: a.by ?? "dm", way: to.words }); }
           catch (e) { lines.push(`${t.name} put at ${to.words} (force) but not put away (${e.message}).`); continue; }
         }
         // the state the line set (then <doing>), and a hireling the DM put somewhere waits there (Build 2)
@@ -2151,10 +2170,10 @@ switch (act) {
         const wv = eng.resolve(a.way);
         const wp = wv?.door ? { x: (wv.door.c[0] + wv.door.c[2]) / 2, y: (wv.door.c[1] + wv.door.c[3]) / 2 } : (wv?.spot?.at ?? wv?.p ?? null);
         if (!wp) { lines.push(`${t.name} stays where it is: ${wv?.error ?? `no way called "${a.way}"`}.`); continue; }
-        const r1 = eng.route(from, wp, t.width, ropt), r2 = r1.ok ? eng.route(wp, to, t.width, ropt) : r1;
+        const r1 = eng.route(from, wp, w.width, ropt), r2 = r1.ok ? eng.route(wp, to, w.width, ropt) : r1;
         rt = r1.ok && r2.ok ? { ok: true, path: [...r1.path, ...r2.path.slice(1)], yards: Math.round((r1.yards + r2.yards) * 10) / 10,
           doors: [...r1.doors, ...r2.doors.filter(d => !r1.doors.some(x => x.id === d.id))] } : (r1.ok ? r2 : r1);
-      } else rt = eng.route(from, to, t.width, ropt);
+      } else rt = eng.route(from, to, w.width, ropt);
       // on squares the yards are the ruler's (a diagonal step every second time costs two squares)
       if (rt.ok) rt = { ...rt, yards: pathYards(scene, rt.path, rt.yards) };
       if (!rt.ok) {
@@ -2171,8 +2190,8 @@ switch (act) {
       // a walk cut short on squares stops on a free square within its allowance, by the ruler's count, nearest the goal
       if (short > 0 && isSquare(scene)) {
         let best = null;
-        for (const c of eng.nearestFree(path[path.length - 1], 24, t.width, { ignore, maxSq: 6 })) {
-          const r2 = eng.route(from, c, t.width, ropt); if (!r2.ok) continue;
+        for (const c of eng.nearestFree(path[path.length - 1], 24, w.width, { ignore, maxSq: 6 })) {
+          const r2 = eng.route(from, c, w.width, ropt); if (!r2.ok) continue;
           const y2 = pathYards(scene, r2.path, r2.yards); if (y2 > yards + 0.05) continue;
           const d2 = Math.hypot(c.x - to.x, c.y - to.y);
           if (!best || d2 < best.d2) best = { r2, y2, d2 };
@@ -2181,8 +2200,8 @@ switch (act) {
       }
       // a walk cut short never ends on a taken square (#106): with no free square inside the allowance, or on a map
       // with no squares, it ends at the last free point back along its own path; with none the token stays
-      if (short > 0 && eng.free(path[path.length - 1], t.width, { ignore, mover: eng.tokens().find(x => x.id === t.id) ?? null }).length) {
-        const back = lastFreeOnPath(eng, path, from, t, ignore, ropt, yards, scene);
+      if (short > 0 && eng.free(path[path.length - 1], w.width, { ignore, mover: eng.tokens().find(x => x.id === w.id) ?? null }).length) {
+        const back = lastFreeOnPath(eng, path, from, w, ignore, ropt, yards, scene);
         if (!back) { lines.push(`${t.name} stays where it is: no free ground on its way.`); continue; }
         short = Math.round((short + yards - back.yards) * 10) / 10; path = back.path; doors = back.doors; yards = back.yards;
       }
@@ -2194,9 +2213,10 @@ switch (act) {
       if (opened.length) await scene.updateEmbeddedDocuments("Wall", opened.map(w => ({ _id: w.id, ds: OPEN })), opt);
       // each token's walk and what follows it run together with the others' (a group walks at once); the answer
       // waits for them all. The engine takes the end now, so the next token's route sees it there.
-      eng.moveToken(t.id, end);
+      eng.moveToken(w.id, end);
+      if (steed) eng.moveToken(t.id, end);
       waits.push((async () => {
-        const how = await walkToken(scene, t, path, plan?.speed ? { ...opt, animation: { movementSpeed: plan.speed } } : opt);
+        const how = await walkToken(scene, w, path, plan?.speed ? { ...opt, animation: { movementSpeed: plan.speed } } : opt);
         if (opened.length && a.shut === true) await scene.updateEmbeddedDocuments("Wall", opened.map(w => ({ _id: w.id, ds: SHUT })), opt);
         let after = "";
         if (plan) { try { after = await NPC.afterMove(t, plan, a); } catch (e) { after = `(the fight's tally was not kept: ${e.message})`; } }
@@ -2210,7 +2230,7 @@ switch (act) {
         }
         if (out) {
           const why = typeof NPC?.putAway !== "function" ? "the Malus Narrator module is not loaded in this window" : null;
-          try { if (why) throw new Error(why); await NPC.putAway(t, { by: a.by ?? "dm", way: to.words }); }
+          try { if (why) throw new Error(why); await NPC.putAway(t, { by: a.by ?? "dm", way: to.words }); if (steed) await NPC.putAway(steed, { by: a.by ?? "dm", way: to.words }); }
           catch (e) { lines.push(`${t.name} walked ${yards} yards to ${to.words} but was not put away (${e.message}).`); return; }
         }
         done.push(`${t.name} ${how} ${yards} yards to ${to.words}${thru}${out ? ", and went out (hidden, off the tracker)" : ""}.${r.note ? ` ${r.note}.` : ""}${tail}`);

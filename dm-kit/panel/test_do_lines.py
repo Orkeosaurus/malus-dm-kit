@@ -242,6 +242,15 @@ class TestParseShort(unittest.TestCase):
         self.assertEqual(self.p("fall Miri Starling"), {"form": "fall", "args": {"actor": "Miri Starling"}})
         self.assertIn("error", self.p("fall"))
         self.assertIn("one PC", self.p("fall Miri, Gundrik")["error"])
+    def test_mount_and_dismount(self):
+        # mounts #111 Build 1: the DM's NPC riders; mount.js refuses a PC (Rule Zero)
+        self.assertEqual(DL.parse("> Do: mount Goblin 2 on Giant Wolf 1"), {"form": "mount", "args": {"rider": "Goblin 2", "mount": "Giant Wolf 1"}})
+        self.assertEqual(DL.parse("> Do: mount the Road Warden onto **Riding Horse**"), {"form": "mount", "args": {"rider": "Road Warden", "mount": "Riding Horse"}})
+        self.assertEqual(DL.parse("> Do: dismount Goblin 2"), {"form": "dismount", "args": {"rider": "Goblin 2"}})
+        self.assertEqual(DL.parse("> Do: dismount Goblin 2 from Giant Wolf 1"), {"form": "dismount", "args": {"rider": "Goblin 2"}})
+        for bad in ("> Do: mount Goblin 2", "> Do: mount Goblin 2, Goblin 3 on Giant Wolf", "> Do: dismount"):
+            self.assertIn("error", DL.parse(bad), bad)
+
     def test_advantage(self):
         # a fighter's Advantage (issue #86): +N and -N change it, a bare number sets it
         self.assertEqual(self.p("advantage Bandit 2, +1"), {"form": "advantage", "args": {"token": "Bandit 2", "by": 1}})

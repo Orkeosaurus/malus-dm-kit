@@ -591,6 +591,8 @@ async function onItem(item, userId = null) {
   o.paid = Date.now();
   await saveStore(space, st);
   sayDM(`${first(actor.name)} paid ${E.coinText(o.bp)} for ${o.label ?? o.name} (their own Pay on the market card).`, modeOfSpace(space));
+  // an animal bought (mounts #111): its creature made from the owned sheet, the player's, linked to the PC (mount.js)
+  try { await globalThis.MalusMount?.paid?.(actor, item); } catch (e) { console.warn("Malus shop | an animal bought", e); }
 }
 const toldSales = new Set();
 function onActor(actor, change) {
@@ -599,6 +601,8 @@ function onActor(actor, change) {
     if (s.stage !== "sold" || toldSales.has(s.id)) continue;
     toldSales.add(s.id);
     sayDM(`${first(actor.name)} sold ${s.name} for ${E.coinText(s.bp)} (their own Sell).`, modeOfSpace(spaceOf(actor)));
+    // an animal's packs sold (mounts #111): the animal goes with them, its sheet binned (mount.js)
+    Promise.resolve(globalThis.MalusMount?.sold?.(actor, s)).catch((e) => console.warn("Malus shop | an animal sold", e));
   }
 }
 

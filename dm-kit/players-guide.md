@@ -260,6 +260,13 @@ Looking at a map with `/map` is never an action: your character hasn't done anyt
   except in the middle of a fight there.
 - **Underground and in sealed rooms** nobody sees without a light. At night under moon or stars you
   see dimly, with the book's darkness penalties, unless your character has Night Vision (part 8).
+- **Your horse (or mule, or pony).** Buy one from a trader like any item: once you Pay, the animal is
+  yours, with its own sheet (rename it there). Your panel then shows a row for it: **Mount** when your
+  token stands beside it on a map outdoors, **Dismount** while you ride, **Lead** to have it walk with
+  you to the next map, **Leave** to leave it somewhere (type where: "stabled at the inn"), and who looks
+  after it. Riding, your token stands on your mount and the two move together: drag either. Getting on
+  or off in a fight uses your Move (part 8). Mounts never go indoors or underground: there yours waits
+  outside, and your panel says where. Selling it is the trader's Sell, as for any item.
 
 ## 8. The table's own rules
 
@@ -296,6 +303,9 @@ These are Dustin's decisions for this table. Where they differ from the book, th
 - ON: Shooting into Melee (Core p. 162). -20 to shoot at someone Engaged with someone else; a miss the
   -20 caused hits one of the others in that melee at random. Or shoot into the group: no -20, +20 for
   3 to 6 targets, +40 for 7 to 12, +60 for 13 or more, and the one you hit is random.
+- ON: Up in Arms Expanded Mounted Combat. You steer your mount with your Move; spurring it to Run, or
+  directing an untrained mount, is your Action and a Ride test (Roughrider: neither). From the saddle
+  you shoot forward or to your weapon's side (Trick Riding: any way); the DM rules it in words.
 
 **Table rulings**
 - **Hirelings** follow Up in Arms; wages follow Core p. 309, paid every Bezahltag. **Late pay** (a table
@@ -308,6 +318,8 @@ These are Dustin's decisions for this table. Where they differ from the book, th
   shooting -30). Night Vision sees clearly to 20 yards a level. Total darkness needs a light for
   everyone.
 - **How long lights burn** for candles and torches is a table rule (the 4e books give no time).
+- **Getting on or off a mount** uses your Move (a table rule; no book gives a time). No book prices
+  stabling: the DM names an inn's price, and it stays the same.
 
 **Experience, absence and death**
 - **XP at the end of each session**: 75, 100 or 125 for a poor, good or exceptional session, more at

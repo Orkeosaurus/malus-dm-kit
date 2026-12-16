@@ -1,0 +1,297 @@
+// Malus Narrator: owning and riding a mount, the pure half (mounts and skycraft #111, Build 1; brief
+// project-files/briefs/mounts.md). No Foundry: mount.js passes everything in. Campaign-neutral: no scene, actor or
+// player name here. Test: tools/test/mount-engine.test.mjs.
+//   - which owned sheet an animal bought at the market is made from, and its name
+//   - the seat: where a mount's token stands under its rider's (the WFRP4e system's own rule), and the carry that keeps
+//     the two together when either is moved
+//   - the squares beside a token, and whether two tokens touch (the panel's Mount button)
+//   - an owned animal's state (ridden, led, left at a place) and the panel's buttons for it
+//   - a day's care by the book (Up in Arms, "Mounted Combat": Animal Care, neglect)
+//   - the riding pace and how long an animal keeps it (Enemy in Shadows Companion, "Driving and Riding"), and a journey's
+//     riders (who rides, the slowest, whether the Stages halve)
+
+export const BUILD = "mounts B1 2026-12-16";
+export const FLAG = "malusMount";      // on an owned animal's actor: {owner, state, place, carer, item, space, neglect, made}
+export const STATES = ["ridden", "led", "left"];
+const lc = (s) => String(s ?? "").trim().toLowerCase();
+export const norm = (s) => lc(s).replace(/[’']/g, "'").replace(/\s+/g, " ");
+export const first = (s) => String(s ?? "").replace(/\s*\(tutorial\)\s*$/i, "").trim().split(/\s+/)[0] || "Someone";
+
+// ---------------------------------------------------------------- the animal's sheet (decision: by name)
+// Each animal comes from its owned sheet: Enemy in Shadows for those on the price list, Up in Arms for the Destrier (only
+// there), the Core bestiary last. An item bought at the market (the Core container, or the Enemy in Shadows trapping) is
+// an animal when one of these packs has a creature sheet of exactly its name.
+export const SHEET_PACKS = ["wfrp4e-eis.actors", "wfrp4e-up-in-arms.actors", "wfrp4e-core.actors"];
+// a market name that is not a sheet's own: Core's "Hunting Dog" is Enemy in Shadows' "Dog"
+// and Enemy in Shadows' trapping "Donkey or Mule" is its Donkey (the Core list sells the Mule by its own name)
+export const ALIASES = { "hunting dog": "dog", "donkey or mule": "donkey" };
+// index: [{pack, id, name, type}] (the owned Actor packs' indexes) -> the entry the animal is made from, or null
+export function sheetFor(name, index) {
+  const n = ALIASES[norm(name)] ?? norm(name);
+  if (!n) return null;
+  for (const pack of SHEET_PACKS) {
+    const hit = (index ?? []).find((e) => e.pack === pack && e.type === "creature" && norm(e.name) === n);
+    if (hit) return hit;
+  }
+  return null;
+}
+// a thing bought: an animal when it is a container or a trapping with a sheet of its name
+export const ANIMAL_ITEM_TYPES = new Set(["container", "trapping"]);
+export function animalOf(item, index) {
+  if (!item || !ANIMAL_ITEM_TYPES.has(item.type)) return null;
+  return sheetFor(item.name, index);
+}
+// "Did you mean": the sheets whose name holds a word of this one (a refusal names them)
+export function nearSheets(name, index) {
+  const words = norm(name).split(/[^a-z]+/).filter((w) => w.length > 2 && !["the", "and"].includes(w));
+  return [...new Set((index ?? []).filter((e) => SHEET_PACKS.includes(e.pack) && e.type === "creature"
+    && words.some((w) => norm(e.name).includes(w))).map((e) => e.name))].slice(0, 6);
+}
+export const animalName = (pc, sheet) => `${first(pc)}'s ${sheet}`;
+// a thing bought that reads as an animal but has no sheet: refused, and the digest says so
+export const ANIMAL_WORDS = /\b(horse|pony|mule|donkey|destrier|warhorse|ox|oxen|dog|hound|boar|wolf|demigryph|griffon|pegasus|squig|spider|camel|mount)\b/i;
+export const looksAnimal = (item) => !!item && ANIMAL_ITEM_TYPES.has(item.type) && ANIMAL_WORDS.test(String(item.name ?? "")) && !/\b(saddle|harness|barding|feed|fodder|shoe|whistle|collar|leash)\b/i.test(String(item.name ?? ""));
+// The Up in Arms "Hit Location - Quadruped" table (the system key `quadruped`) is for an animal on four legs
+export const FOUR_LEGS = /\b(horse|pony|mule|donkey|destrier|warhorse|ox|dog|boar|hog|wolf|demigryph)\b/i;
+export const fourLegged = (name) => FOUR_LEGS.test(String(name ?? ""));
+export const QUADRUPED = "quadruped";
+
+// ---------------------------------------------------------------- sizes (game.wfrp4e.config.actorSizeNums)
+export const SIZES = ["tiny", "ltl", "sml", "avg", "lrg", "enor", "mnst"];
+export const sizeStep = (key) => { const i = SIZES.indexOf(String(key ?? "avg")); return i < 0 ? 3 : i; };
+// a mount must not be smaller than its rider (the system's sheet drop refuses it too)
+export const mayRide = (riderSize, mountSize) => sizeStep(mountSize) >= sizeStep(riderSize);
+// A fall from a mount (Up in Arms, "My Province for a Horse!"): 2 yards, and 1 more for each size step above Average
+// (a Large horse: 3 yards)
+export const fallYards = (mountSize) => 2 + Math.max(0, sizeStep(mountSize) - sizeStep("avg"));
+
+// ---------------------------------------------------------------- the seat and the carry
+// WFRP4e's own rule (its createToken and updateToken hooks, and the token HUD's horse button): the rider's token is at
+// the mount's top-left corner; when rider and mount are one size the mount stands a quarter square down and right of
+// it. The rider's corner is the pair's anchor. A, B: top-left corners in pixels; S the square's size.
+export function seat(rider, sameSize, S) {
+  const k = sameSize ? (Number(S) || 100) / 4 : 0;
+  return { x: Number(rider.x) + k, y: Number(rider.y) + k };
+}
+// Are the two where the seat puts them? Within a third of a square: the system's own carry (its hook may run on another
+// window, one update before or after ours) and the HUD's button (rider on the mount's corner) count as in place.
+export function inPlace(rider, mount, sameSize, S) {
+  const s = seat(rider, sameSize, S), tol = (Number(S) || 100) / 3;
+  return Math.abs(Number(mount.x) - s.x) <= tol && Math.abs(Number(mount.y) - s.y) <= tol;
+}
+// After one of the two moved (by a drag, the arrow keys, a walk, code): the moves that put them together again, in order.
+//   moved "rider": the mount comes to the rider's seat.
+//   moved "mount": the rider comes to the mount's corner, then the mount to the rider's seat (one size: a quarter in).
+// -> [] when they are in place, else [{who: "rider" | "mount", x, y}]
+export function carry({ moved, rider, mount, sameSize, S }) {
+  if (inPlace(rider, mount, sameSize, S)) return [];
+  if (moved === "rider") { const s = seat(rider, sameSize, S); return [{ who: "mount", x: s.x, y: s.y }]; }
+  const out = [{ who: "rider", x: Number(mount.x), y: Number(mount.y) }];
+  if (sameSize) { const s = seat(mount, true, S); out.push({ who: "mount", x: s.x, y: s.y }); }
+  return out;
+}
+
+// ---------------------------------------------------------------- beside
+// box: a token's {x, y, w, h} (top-left and size in pixels); size: {w, h} of the token to put beside it. The top-left
+// corners on the squares round the box, nearest first (ring 1: touching it; then ring 2), each side's middle first.
+export function besideSpots(box, size, S, rings = 2) {
+  const s = Number(S) || 100, w = Number(size?.w) || s, h = Number(size?.h) || s;
+  const bx = Number(box.x), by = Number(box.y), bw = Number(box.w) || s, bh = Number(box.h) || s;
+  const cx = bx + bw / 2, cy = by + bh / 2, out = [], seen = new Set();
+  for (let r = 1; r <= rings; r++) {
+    const x0 = bx - w - (r - 1) * s, x1 = bx + bw + (r - 1) * s, y0 = by - h - (r - 1) * s, y1 = by + bh + (r - 1) * s;
+    const ring = [];
+    for (let x = x0; x <= x1; x += s) for (let y = y0; y <= y1; y += s) {
+      const edge = x === x0 || x === x1 || y === y0 || y === y1;
+      if (!edge) continue;
+      const k = `${x},${y}`;
+      if (seen.has(k)) continue;
+      seen.add(k);
+      ring.push({ x, y, d: Math.hypot(x + w / 2 - cx, y + h / 2 - cy) });
+    }
+    ring.sort((a, b) => a.d - b.d || a.y - b.y || a.x - b.x);
+    out.push(...ring.map(({ x, y }) => ({ x, y })));
+  }
+  return out;
+}
+// two boxes overlap (a token on a square another's box covers)
+export const overlaps = (a, b) => Number(a.x) < Number(b.x) + Number(b.w) - 1 && Number(b.x) < Number(a.x) + Number(a.w) - 1
+  && Number(a.y) < Number(b.y) + Number(b.h) - 1 && Number(b.y) < Number(a.y) + Number(a.h) - 1;
+// beside: the boxes touch or overlap, a diagonal corner too (no square between them)
+export function touching(a, b, S) {
+  const s = (Number(S) || 100) * 0.5;
+  return Number(a.x) <= Number(b.x) + Number(b.w) + s && Number(b.x) <= Number(a.x) + Number(a.w) + s
+    && Number(a.y) <= Number(b.y) + Number(b.h) + s && Number(b.y) <= Number(a.y) + Number(a.h) + s;
+}
+
+// Does a wall that stops feet stand between two points? walls: Foundry's wall data ({c: [x1, y1, x2, y2], move, door,
+// ds}); an open door lets feet through (CONST.WALL_DOOR_STATES: 0 closed, 1 open, 2 locked)
+const cross = (p, q, c) => {
+  const [x1, y1, x2, y2] = c.map(Number), d = (ax, ay, bx, by) => ax * by - ay * bx;
+  const rx = q.x - p.x, ry = q.y - p.y, sx = x2 - x1, sy = y2 - y1, den = d(rx, ry, sx, sy);
+  if (Math.abs(den) < 1e-9) return false;
+  const t = d(x1 - p.x, y1 - p.y, sx, sy) / den, u = d(x1 - p.x, y1 - p.y, rx, ry) / den;
+  return t > 1e-6 && t < 1 - 1e-6 && u >= -1e-6 && u <= 1 + 1e-6;
+};
+export const stopsFeet = (w) => !!w && Number(w.move ?? 20) !== 0 && !(Number(w.door) && Number(w.ds) === 1);
+export const wallBetween = (p, q, walls = []) => walls.some((w) => stopsFeet(w) && Array.isArray(w.c) && cross(p, q, w.c));
+// The nearest free spot beside a box for a token of `size`: inside the map's bounds, on no other token's squares
+// (taken: their boxes), with no wall between the box's middle and the spot's. -> {x, y} (top-left) | null
+export function freeBeside({ box, size, S, bounds = null, taken = [], walls = [], rings = 3 }) {
+  const s = Number(S) || 100, w = Number(size?.w) || s, h = Number(size?.h) || s;
+  const mid = { x: Number(box.x) + (Number(box.w) || s) / 2, y: Number(box.y) + (Number(box.h) || s) / 2 };
+  for (const p of besideSpots(box, { w, h }, s, rings)) {
+    const b = { x: p.x, y: p.y, w, h };
+    if (bounds && (p.x < bounds.x || p.y < bounds.y || p.x + w > bounds.x + bounds.w || p.y + h > bounds.y + bounds.h)) continue;
+    if (taken.some((t) => overlaps(b, t))) continue;
+    if (wallBetween(mid, { x: p.x + w / 2, y: p.y + h / 2 }, walls)) continue;
+    return { x: p.x, y: p.y };
+  }
+  return null;
+}
+
+// ---------------------------------------------------------------- an owned animal's state
+// {owner, state, place, carer, item, space, neglect, made}; a state no one set is "led" (it walks beside its PC)
+export function stateOf(flag) {
+  const f = flag ?? {};
+  return { owner: f.owner ?? null, state: STATES.includes(f.state) ? f.state : "led", place: String(f.place ?? ""),
+    carer: String(f.carer ?? "owner") || "owner", item: f.item ?? null, space: f.space === "sandbox" ? "sandbox" : "campaign",
+    neglect: Math.max(0, Number(f.neglect) || 0), made: Number(f.made) || 0, ...(f.lastAt ? { lastAt: String(f.lastAt) } : {}),
+    ...(f.dead ? { dead: true } : {}) };
+}
+// What the player's panel shows for their PC: riding -> Dismount; each animal beside them -> Mount <name> (only one at a
+// time is the PC's linked mount: Mount on another switches it); each led one -> Leave <name>; each left one -> Lead <name>
+// (it comes to its PC on this map); each one -> Care. animals: [{id, name, state, beside, place, here (a token on this
+// map)}]; outdoors: the map takes a mount.
+export function buttons({ riding = null, animals = [], outdoors = true } = {}) {
+  const out = [];
+  if (riding) out.push({ op: "dismount", id: riding.id, label: "Dismount", title: `Get off ${riding.name} onto a free square beside it. In a fight it uses your Move (table rule).` });
+  for (const a of animals) {
+    if (a.dead) continue;
+    if (riding?.id !== a.id) {
+      if (!riding && a.beside && outdoors) out.push({ op: "mount", id: a.id, label: `Mount ${a.name}`, title: `Climb onto ${a.name}. In a fight it uses your Move (table rule).` });
+      if (a.state === "left") out.push({ op: "lead", id: a.id, label: `Lead ${a.name}`, title: `${a.name} is ${a.place || "left behind"}: take it along again${outdoors ? " (it comes beside you here)" : " (it comes along on the next map outdoors)"}.` });
+      else if (a.state === "led") out.push({ op: "leave", id: a.id, label: `Leave ${a.name}`, title: `Leave ${a.name} at a place you name (stabled, tied up, with someone).` });
+    }
+    out.push({ op: "care", id: a.id, label: `Care: ${a.carerName ?? "owner"}`, title: `Who looks after ${a.name}: you, a hireling, the stable, or nobody.` });
+  }
+  return out;
+}
+// the places a "left" animal can be, as the player types them; nothing typed: where the PC is
+export const leftPlace = (typed, here) => String(typed ?? "").trim().slice(0, 80) || (here ? `at ${here}` : "left behind");
+// where an animal waits when its PC goes indoors: outside the last place it stood on a map
+export const outsidePlace = (lastAt) => (String(lastAt ?? "").trim() ? `outside ${String(lastAt).trim()}` : "outside");
+
+// ---------------------------------------------------------------- the lines
+export const L = {
+  ruleZero: (pc) => `${pc} is a player's character: their player gets on and off with the panel's Mount and Dismount buttons (Rule Zero).`,
+  paid: ({ pc, animal, sheet, from, item, quad }) => `${first(pc)}'s ${sheet} is theirs: "${animal}" was made from the ${from} sheet, owned by their player, ` +
+    `linked to ${first(pc)}'s sheet (not mounted)${quad ? ", hit locations by the four-legged table" : ""}; its packs are the "${item}" on ${first(pc)}'s sheet. ` +
+    `The player can rename it on its sheet and gets on with the panel's Mount button.`,
+  noSheet: (pc, name, near) => `${first(pc)} paid for a "${name}" but no owned book has a creature sheet of that name, so no animal was made` +
+    `${near.length ? ` (sheets with a like name: ${near.join(", ")})` : ""}. Offer one by a sheet's own name, or make its actor yourself.`,
+  mounted: (pc, animal, fight) => `${first(pc)} got on ${animal}${fight ? " (in a fight: that was their Move, table rule)" : ""}.`,
+  dismounted: (pc, animal, fight) => `${first(pc)} got off ${animal}${fight ? " (in a fight: that was their Move, table rule)" : ""}.`,
+  yourMove: "That was your Move (table rule: getting on or off a mount uses your Move).",
+  leftIndoors: (animal, place) => `${animal} waits ${place}: it comes with you again on the next map outdoors, or press Lead.`,
+  digestLeft: (pc, animal, place) => `${animal} (${first(pc)}'s) waits ${place}: ${first(pc)} went onto a map indoors or underground, where no mount goes.`,
+  left: (pc, animal, place) => `${first(pc)} left ${animal} ${place}.`,
+  led: (pc, animal) => `${first(pc)} leads ${animal} again.`,
+  carer: (pc, animal, carer) => `${animal} (${first(pc)}'s) is looked after by ${carer === "owner" ? first(pc) : carer === "stable" ? "the stable" : carer === "nobody" ? "nobody" : carer} from now.`,
+  sold: (pc, animal) => `${animal} is sold: ${first(pc)}'s link to it is cleared and its sheet went to the Build bin (never deleted).`,
+  dead: (pc, animal) => `${animal} (${first(pc)}'s) is dead: its sheet is marked dead and ${first(pc)}'s link to it cleared; its packs stay on ${first(pc)}'s sheet.`,
+  npcMounted: (rider, animal) => `${rider} is on ${animal}: the pair moves as one.`,
+  npcDismounted: (rider, animal) => `${rider} got off ${animal}.`,
+};
+
+// ---------------------------------------------------------------- a day's care (Up in Arms, "Mounted Combat")
+// One Animal Care advance covers a mount's basic needs. When the going is onerous (the DM's care {hard}: a long campaign,
+// poor grazing), the carer makes one Animal Care test that day, average or challenging. Each day care is neglected the
+// mount makes a Challenging (+0) Endurance Test: Fatigued on the first failure, worse problems after.
+//   state: the animal's; carer: "owner" | "stable" | "nobody" | a hireling's name; has: the carer has Animal Care;
+//   hard: null | "average" | "challenging"
+//   -> {kind: "stable"} cared for by the stable | {kind: "ok"} | {kind: "test", difficulty} the carer's test |
+//      {kind: "endurance", why} the animal's test
+export function careOf({ state = "led", carer = "owner", has = false, hard = null } = {}) {
+  const c = lc(carer) || "owner";
+  if (c === "stable") return { kind: "stable" };
+  if (c === "nobody") return { kind: "endurance", why: "nobody looks after it" };
+  if (c === "owner" && state === "left") return { kind: "endurance", why: "it was left and nobody looks after it" };
+  if (!has) return { kind: "endurance", why: "its carer has no Animal Care" };
+  if (hard === "average" || hard === "challenging") return { kind: "test", difficulty: hard };
+  return { kind: "ok" };
+}
+// The animal's Endurance after a neglected day: neglect is how many such tests it has failed in a row.
+//   passed -> {neglect: same, fatigued: false, worse: false}; first failure -> Fatigued; later failures -> worse
+export function neglectStep(neglect, passed) {
+  const n = Math.max(0, Number(neglect) || 0);
+  if (passed) return { neglect: n, fatigued: false, worse: false };
+  return { neglect: n + 1, fatigued: n === 0, worse: n > 0 };
+}
+export const WORSE = "disease, a cast shoe, parasites or running off";
+export const HARD = ["average", "challenging"];
+
+// ---------------------------------------------------------------- riding pace (Enemy in Shadows Companion)
+// Each point of Movement is 1 mph at a walk, 1.5 at a trot, 2 at a canter. A walk lasts 12 hours, then an hour's pause
+// restores it for TB hours (rests: how many such pauses); a trot lasts TB hours; a canter half TB hours.
+export const PACE = { walk: 1, trot: 1.5, canter: 2 };
+export function paceLimit(pace, tb, rests = 0) {
+  const t = Math.max(0, Number(tb) || 0);
+  if (pace === "trot") return t;
+  if (pace === "canter") return t / 2;
+  return 12 + Math.max(0, Math.floor(Number(rests) || 0)) * t;
+}
+// -> {mph, limit, over: whole hours pushed past the limit (each starts once the limit is passed), miles}
+export function paceHours({ pace = "walk", hours = 0, tb = 0, move = 4, rests = 0 } = {}) {
+  const p = PACE[pace] ? pace : "walk", h = Math.max(0, Number(hours) || 0);
+  const limit = paceLimit(p, tb, rests), mph = (Number(move) || 0) * PACE[p];
+  return { pace: p, mph, limit, over: Math.max(0, Math.ceil(h - limit - 1e-9)), miles: Math.round(mph * h * 10) / 10 };
+}
+// One hour pushed past the limit: Fatigued and a Challenging (+0) Endurance test; a failure adds Fatigued and a Riding
+// Mishap. Fatigued past TB: the animal collapses (Stunned, Prone) and a final Challenging Endurance test, failure its
+// death. fatigued: its Fatigued count before the hour; passed: the hour's test; -> {fatigued, mishap, collapse}
+export function pushHour({ fatigued = 0, tb = 0, passed = true } = {}) {
+  const f = Math.max(0, Number(fatigued) || 0) + 1 + (passed ? 0 : 1);
+  return { fatigued: f, mishap: !passed, collapse: f > (Number(tb) || 0) };
+}
+// a Riding Mishap's result by its heading (Enemy in Shadows): tack and shoe ask the rider for a Difficult (-10) Ride test
+// or a 2-yard fall; lame and leg are the animal's
+export function mishapKind(text) {
+  const t = lc(text);
+  if (/broken tack/.test(t)) return "tack";
+  if (/cast shoe/.test(t)) return "shoe";
+  if (/broken leg/.test(t)) return "leg";
+  if (/\blame\b/.test(t)) return "lame";
+  return null;
+}
+export const MISHAP_RIDE = { skill: "Ride", difficulty: "difficult", fall: 2 };
+
+// ---------------------------------------------------------------- a journey's riders
+// pcs: [{name, move, mount: {name, move} | null}] (a mount ridden or led). -> {all: every PC rides, slowest: {who, move,
+// on}, halve: all ride at Move 6 or more (Enemy in Shadows Travel), riders: names}
+export function riders(pcs = []) {
+  const list = pcs.map((p) => ({ who: first(p.name), move: Number(p.mount ? p.mount.move : p.move) || 0, on: p.mount?.name ?? null }));
+  if (!list.length) return { all: false, slowest: null, halve: false, riders: [] };
+  const slow = list.reduce((a, b) => (b.move < a.move ? b : a));
+  const all = list.every((x) => x.on);
+  return { all, slowest: slow, halve: all && slow.move >= 6, riders: list.filter((x) => x.on).map((x) => x.who) };
+}
+export function ridersLine(r) {
+  if (!r?.slowest) return "";
+  const s = r.slowest, pace = s.on ? `${s.who}'s ${s.on.replace(/^.*?'s\s+/, "")} at Move ${s.move}` : `${s.who} on foot at Move ${s.move}`;
+  if (r.halve) return `everyone rides (${r.riders.join(", ")}), the slowest ${pace}: halved (Move 6 or more)`;
+  if (r.all) return `everyone rides, but the slowest is ${pace}: not halved (the book needs Move 6 or more)`;
+  return r.riders.length ? `${r.riders.join(", ")} ride${r.riders.length === 1 ? "s" : ""}, but the slowest is ${pace}` : `the slowest is ${pace}`;
+}
+
+// ---------------------------------------------------------------- where a mount may go
+// A Scene Maker map that is a building's inside, a dungeon or a cave (its flag says indoor or underground) never takes a
+// mount; nor a travel map, a journey map or the GM screen (no PC stands there in person).
+//   -> "none" (a travel or journey map, the GM screen: nothing happens), "indoor" (the mount waits outside), "outdoor"
+export function mapKind(flags = {}, sceneName = "") {
+  const sm = flags?.sceneMaker ?? {};
+  if (flags?.travel || flags?.gmScreen || sm.journey || /^GM Screen\b/i.test(String(sceneName ?? ""))) return "none";
+  return sm.indoor || sm.underground ? "indoor" : "outdoor";
+}
+export const mapTakesMount = (flags = {}, sceneName = "") => mapKind(flags, sceneName) === "outdoor";
+export const mapPlace = (sceneName, flags = {}) => String(flags.sceneMaker?.place ?? sceneName ?? "").trim();

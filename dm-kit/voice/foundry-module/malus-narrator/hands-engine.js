@@ -72,8 +72,9 @@ export function endedNote({ player, pc, next, nextPC }) {
 // update-token, a macro, the token's config) is a tool.
 export const HAND_METHODS = new Set(["dragging", "keyboard", "undo"]);
 // Malus code's own moves that say so in their options: the travel map's party (malusTravel), a stacked token stepping
-// aside (malusStack). Code that cannot pass options says so first with hands.js allow().
-export const MARKS = ["malusTravel", "malusStack"];
+// aside (malusStack), a rider carried with the mount its player moved (malusMount, mounts #111). Code that cannot pass
+// options says so first with hands.js allow().
+export const MARKS = ["malusTravel", "malusStack", "malusMount"];
 export const markedOp = (op) => !!op && MARKS.some((k) => !!op[k]);
 
 // m: {gmWindow, pcToken, method, marked, allowed}  -> "refuse" | null

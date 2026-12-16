@@ -289,3 +289,9 @@ test("every food op a Do line may run is fired by the Sandbox check, or named in
   const src = readFileSync(path.join(MOD, "food.js"), "utf8");
   for (const op of ops) assert.ok(src.includes(`case "${op}":`), `food.js answers op ${op}`);
 });
+
+test("the DM's onerous going for the animals is kept on the space (mounts #111: food {op: care})", () => {
+  assert.equal(E.normSpace({}).care, null);
+  assert.equal(E.normSpace({ care: "challenging", careWhy: "poor grazing" }).care, "challenging");
+  assert.equal(E.normSpace({ care: "very hard" }).care, null, "only Average or Challenging (Up in Arms)");
+});

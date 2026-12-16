@@ -102,9 +102,11 @@ export function dataOf(td, at = null) {
     gone: !!td.flags?.world?.malusState?.gone, body: isBody(td), vehicle: (G()?.actors?.get?.(td.actorId) ?? td.actor)?.type === "vehicle",
     rides };
 }
+// a rider stands on its mount's squares (mounts #111: placement.js pairUp; an older placement.js without it: as before)
+const paired = (list, moved = null) => (P?.pairUp ? P.pairUp(list, moved) : list);
 const pairsOn = (scene) => {
   if (!P) return null;
-  const list = [...(scene.tokens ?? [])].map((t) => dataOf(t)), grid = gridOf(scene), out = [];
+  const list = paired([...(scene.tokens ?? [])].map((t) => dataOf(t))), grid = gridOf(scene), out = [];
   for (let i = 0; i < list.length; i++) for (let j = i + 1; j < list.length; j++) if (P.stacked(list[i], list[j], grid)) out.push([list[i], list[j]]);
   return out;
 };
@@ -121,8 +123,10 @@ function seenHere(o) {
 export function verdict(td, end) {
   const scene = td?.parent;
   if (!P || !scene || !battleMap(scene)) return null;
-  const others = [...(scene.tokens ?? [])].filter((o) => o.id !== td.id).map((o) => ({ ...dataOf(o), seen: seenHere(o) }));
-  return E.dropVerdict(P, dataOf(td, { x: Number(end.x), y: Number(end.y) }), others, gridOf(scene));
+  const all = paired([dataOf(td, { x: Number(end.x), y: Number(end.y) }), ...[...(scene.tokens ?? [])].filter((o) => o.id !== td.id).map((o) => ({ ...dataOf(o), seen: seenHere(o) }))], td.id);
+  // a mount dragged with its rider on: the rider comes along (mount.js), so it is no one standing there
+  const others = all.slice(1).filter((o) => o.rides !== td.id);
+  return E.dropVerdict(P, all[0], others, gridOf(scene));
 }
 // the name of the one standing where this user's token would end, or null: for a practice player's own check
 export const wouldRefuse = (td, end) => (G()?.user?.isGM ? null : verdict(td, end)?.refuse ?? null);

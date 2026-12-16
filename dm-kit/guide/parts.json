@@ -389,6 +389,15 @@
    ]
   },
   {
+   "file": "guide/mounts/riding.md",
+   "when": "a player buys, rides, leads, leaves or sells a horse or other mount, a mount's care, a mounted journey, or an NPC getting on or off.",
+   "event": [],
+   "tool": [
+    "DM Helper/food/care"
+   ],
+   "words": ["horse", "horseback", "pony", "mule", "mount", "dismount", "saddle", "ride", "riding", "stabling"]
+  },
+  {
    "file": "guide/tools/clocks.md",
    "when": "a visible countdown for the players is wanted, or one ticks.",
    "event": [],

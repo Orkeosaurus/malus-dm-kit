@@ -89,6 +89,17 @@ test("a flagged actor that a player owns or plays, or that is a party PC, stops 
   assert.equal(W.isCopy(W.game.actors.get("pc2")), false);
 });
 
+test("an animal bought in the sandbox is binned with it, though its buyer's player owns it (mounts #111)", () => {
+  const W = world();
+  W.game.actors.push(doc("horse", "First's Riding Horse", { type: "creature", folder: "Sandbox", owners: ["u1"], flags: { sandbox: true, malusMount: { owner: "c1", state: "led" } } }));
+  W.game.actors.push(doc("stray", "A player's own creature", { type: "creature", owners: ["u1"], flags: { sandbox: true } }));
+  const L = W.sandboxLeftovers([]);
+  assert.ok(ids(L.actors).includes("horse"));
+  assert.deepEqual(ids(L.blocked), ["stray"], "only a bought animal goes; any other owned sheet still stops the build");
+  W.game.actors.push(doc("pc4", "A PC with the flag", { type: "character", owners: ["u2"], flags: { sandbox: true, malusMount: { owner: "x" } } }));
+  assert.ok(ids(W.sandboxLeftovers([]).blocked).includes("pc4"), "a character is never let by");
+});
+
 test("a copy a user plays as their character stops the build too", () => {
   const W = world();
   W.game.users.get("u1").character = { id: "c1" };

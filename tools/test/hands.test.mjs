@@ -103,7 +103,7 @@ test("a person's hand, code's own mark, an NPC and any other window are let thro
 });
 
 test("code's marks on a move's options", () => {
-  for (const k of ["malusTravel", "malusStack"]) assert.equal(E.markedOp({ [k]: true }), true, k);
+  for (const k of ["malusTravel", "malusStack", "malusMount"]) assert.equal(E.markedOp({ [k]: true }), true, k);   // malusMount: a rider carried (#111)
   assert.equal(E.markedOp({ animate: false }), false);
   assert.equal(E.markedOp(null), false);
 });

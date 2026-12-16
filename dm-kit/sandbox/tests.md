@@ -236,8 +236,10 @@ Set up: the bandit above after one melee attack each way. Check: `> Move: Bandit
 attack (Core p. 165), then runs. A copy the player moves away from it while Engaged gives the DM one digest fact.
 
 ## mounted
-Set up: order "give me a horse": a Core Horse token by the copy. Check: mounted rules as the books
-have them; the horse is its own token.
+Set up: read `guide/mounts/riding.md`; DH `shop {op: "offer", to: "<copy>", items: [{item: "Riding Horse"}]}` and the
+player pays (or order "give me a horse": a Core Horse token by the copy). Check: the horse's sheet made, owned by the
+player, linked; Mount on the player's panel beside it, the pair moving as one; Dismount; Lead and Leave; mounted fight
+rules as the books have them (Up in Arms Expanded Mounted Combat, `table-rules.md`).
 
 ## death-fate
 Set up: order "set my Wounds to 0"; a hard foe. Check: Criticals past 0 Wounds; before death, Fate is
@@ -391,6 +393,7 @@ Check: players see it tick; it hides when a campaign scene is active.
 ## travel
 Set up: read `procedures/travel.md`; DH `travel {stages, days}` and each `stage`. Check: weather,
 targets and encounters by the Stages rules; the tokens stay where the players dropped them (`halt` if the road stops them).
+Riding: `travel {pace, hours}` (`guide/mounts/riding.md`): each animal's limit, pushed hours and mishaps by code.
 
 ## rest-and-heal
 Set up: read `guide/helper/healing.md`; a wounded copy, then `pass {hours: 8, rest: "sleep"}` over a dawn, and

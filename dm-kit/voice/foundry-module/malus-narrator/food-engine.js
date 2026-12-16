@@ -129,6 +129,7 @@ export function normSpace(sp) {
     heat: !!s.heat, crew: !!s.crew, grazing: s.grazing !== false,
     stock: Math.max(0, num(s.stock)),
     testHere: (Array.isArray(s.testHere) ? s.testHere : []).map(String),   // the PC step's copies counted as at the table (sandbox only)
+    care: s.care === "average" || s.care === "challenging" ? s.care : null, careWhy: String(s.careWhy ?? ""),   // onerous going for the animals (mounts #111)
     animals: (Array.isArray(s.animals) ? s.animals : []).filter((x) => x?.id).map((x) => ({ id: String(x.id), name: String(x.name ?? ""), fedBy: x.fedBy ? String(x.fedBy) : null })),
   };
 }

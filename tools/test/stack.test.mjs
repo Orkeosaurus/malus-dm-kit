@@ -300,3 +300,18 @@ test("a token stands where it is saved, not where a window last drew it", () => 
   scene.tokens.get("p")._source = { x: 600, y: 600 };        // the walk's end is saved; this window never played it
   assert.deepEqual([dataOf(scene.tokens.get("p")).x, dataOf(scene.tokens.get("p")).y], [650, 650]);
 });
+
+// mounts #111 Build 1: a rider stands on every square of its mount (placement.js pairUp)
+test("a rider stands on all its mount's squares: a drop on any of them is a drop on the rider too", () => {
+  const horse = { id: "h", name: "horse", x: 300, y: 300, w: 200, h: 200 };
+  const rider = { id: "r", name: "rider", x: 250, y: 250, w: 100, h: 100, rides: "h" };
+  const [r2, h2] = P.pairUp([rider, horse]);
+  assert.deepEqual([r2.x, r2.y, r2.w, r2.h], [300, 300, 200, 200]);
+  assert.equal(h2, horse);
+  assert.equal(P.stacked(r2, tok("a", 3, 3), GRID), true, "the horse's far square holds its rider too");
+  assert.equal(P.stacked(r2, h2, GRID), false, "a rider and its mount share");
+  // a drop judged at a new place: the rider's corner goes there with its mount's size
+  const [moved] = P.pairUp([{ ...rider, x: 650, y: 250 }, horse], "r");
+  assert.deepEqual([moved.x, moved.y, moved.w, moved.h], [700, 300, 200, 200]);
+  assert.deepEqual(P.pairUp([{ id: "x", x: 1, y: 1, w: 100, h: 100, rides: "gone" }])[0].x, 1, "a mount not on the map: as it is");
+});

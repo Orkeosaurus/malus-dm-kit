@@ -76,6 +76,9 @@ export function people(space, ctx, sp = spaceState(space)) {
   for (const a of ctx.pcs ?? []) {
     const m = mountOf(a);
     if (m) add({ actor: m, kind: "animal", feeder: a, here: here(a) });
+    // the animals it owns besides (mounts #111: a pack mule bought at the market), wherever they wait
+    for (const o of game.actors.filter((x) => x.getFlag?.("world", "malusMount")?.owner === a.id && !x.getFlag("world", "malusMount")?.dead && !x.getFlag?.("world", "buildBin")))
+      add({ actor: o, kind: "animal", feeder: a, here: here(a) });
   }
   for (const x of sp.animals) {
     const a = game.actors.get(x.id);
@@ -209,6 +212,10 @@ async function walk(space, from, to, ctx, { dry = false } = {}) {
         out.waits.push(nameOf(a));
       }
       if (p.kind === "pc") await whisper(a, E.playerLine(nameOf(a), r, left, waits));
+    }
+    // a day's care for each owned animal (mounts #111, Up in Arms): with the food count, at the same dawn (mount.js)
+    if (counting && !dry && globalThis.MalusMount?.careDawn) {
+      try { bits.push(...(await globalThis.MalusMount.careDawn({ people: list, hard: sp.care }))); } catch (e) { console.warn("Malus DM | food: animal care", e); }
     }
     if (bits.length && !dry) out.lines.push({ t: k, line: `Food and water at dawn (${ctx.dateOf ? ctx.dateOf(k) : "06:00"}): ${bits.join("; ")}.` });
     if (dry && out.stop !== null) break;
@@ -480,7 +487,7 @@ export function travelLines(space, ctx, days = 0, { arrival = false } = {}) {
 }
 
 const OPS = "food ops: status | on {why} | off {why} | water {scarce, why, heat?, crew?} | fill {who?, days?} | stock {water: gallons (adds), set?: gallons} | " +
-  "fed {who: \"all\" | [names], why, water?} | forage {kind: forage | hunt | camp, sl} | skip {who} | share {from, to, days} | animal {who, fed_by, stop?} | grazing {on}";
+  "fed {who: \"all\" | [names], why, water?} | forage {kind: forage | hunt | camp, sl} | skip {who} | share {from, to, days} | animal {who, fed_by, stop?} | grazing {on} | care {hard: average | challenging | off, why}";
 // act(space, args, ctx): ctx as people() takes, plus now (game seconds)
 export async function act(space, a = {}, ctx = {}) {
   await loadItems();
@@ -585,6 +592,15 @@ export async function act(space, a = {}, ctx = {}) {
       sp.animals.push({ id: actor.id, name: actor.name, fedBy: feeder?.actor.id ?? null });
       await saveSpace(space, sp);
       return `${actor.name} is counted${feeder ? `, fed from ${nameOf(feeder.actor)}'s sheet` : ""} when grazing is off (Enemy in Shadows: characters and their mounts eat 1 Encumbrance of food a day). Grazing is ${sp.grazing ? "on" : "off"}.`;
+    }
+    case "care": {                          // onerous going for the animals (mounts #111, Up in Arms "Mounted Combat")
+      const h = lc(a.hard ?? "");
+      if (!["average", "challenging", "off", "none", ""].includes(h)) return 'care: hard is "average" or "challenging" (a long campaign, poor grazing: each owned animal\'s carer owes one Animal Care test a day), or "off".';
+      sp.care = h === "average" || h === "challenging" ? h : null;
+      sp.careWhy = String(a.why ?? "");
+      await saveSpace(space, sp);
+      return sp.care ? `The going is onerous for the animals${sp.careWhy ? ` (${sp.careWhy})` : ""}: at each dawn each owned animal's carer owes an ${sp.care === "average" ? "Average (+20)" : "Challenging (+0)"} Animal Care test (Up in Arms); a failure, or no carer with Animal Care, is the animal's Challenging (+0) Endurance test.`
+        : "The going is easy again: an Animal Care advance covers each owned animal's needs, with no test.";
     }
     case "grazing": {
       if (a.on === undefined) return `grazing: on: true where there is grass, false where nothing grows (underground, snow, at sea, a siege). Now ${sp.grazing ? "on" : "off"}.`;

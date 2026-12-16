@@ -54,13 +54,16 @@
 //                                                system's own credit, a whisper to that player; every named actor must be a
 //                                                PC of the line's space first, or nothing is added. Never a minus (the
 //                                                bridge refuses it): coin leaves a sheet only by its player's own Pay
+//   mount {rider, mount} | dismount {rider}      an NPC rider and its mount (mounts #111): mount.js (MalusMount.line) links
+//                                                them, seats the rider on the mount's corner (the pair then moves as one)
+//                                                or sets it down beside; a PC is refused (Rule Zero), and a player's animal
 //   advantage {token, by | value}                a fighter's Advantage, by the system's own setAdvantage (issue #86): +N or
 //                                                -N changes it, a number sets it; only in a fight on the players' map
 //                                                and only for a token in it; the answer is the fact "<name> has N"
 // Refused here, where Foundry must be asked (the bridge refuses the rest before a line comes): a player's token (and
 // its sandbox copy) is never hidden or shown by a line (a Condition a rule gives a PC is fine); a line touches only its own space (a
 // sandbox line the sandbox's scenes and copies, a campaign line never them); nothing while the players' map is in the
-// other space. No form moves a token, deletes anything or touches Wounds, a characteristic, a skill, an item or a
+// other space. No form moves a token (but mount and dismount seat an NPC on its mount or beside it), deletes anything or touches Wounds, a characteristic, a skill, an item or a
 // stat block. Campaign-neutral: no scene, actor or plot name in this file.
 import { sceneSpace, isSandboxActor } from "./space.js";
 import { isFight } from "./rounds-engine.js";
@@ -207,7 +210,7 @@ export async function runLine(line, env) {
   if (scene && sceneSpace(scene) !== space) {
     return `failed: the players are on "${scene.name}", a ${sceneSpace(scene)} scene, and this line is the ${space}'s: nothing was changed`;
   }
-  if (["condition", "hide", "show", "door", "light", "npc", "move", "round", "ping", "engaged", "advantage"].includes(form) && !scene) return "failed: no map is up for the players";
+  if (["condition", "hide", "show", "door", "light", "npc", "move", "round", "ping", "engaged", "advantage", "mount", "dismount"].includes(form) && !scene) return "failed: no map is up for the players";
   const where = scene ? ` on "${scene.name}"` : "";
   const tokens = () => [...(scene?.tokens ?? [])];
   const tokenNamed = (name, npcOnly) => {
@@ -383,6 +386,12 @@ export async function runLine(line, env) {
     if (want === null) return "failed: no number";
     if (want !== before) await actor.setAdvantage(want);    // the system's own call: it carries a rule's mark (advantage.js)
     return `ok: ${f.hit.name} has ${Number(st().value ?? want) || 0}`;
+  }
+
+  if (form === "mount" || form === "dismount") {           // the DM's NPC riders (mount.js, #111)
+    const k = env.mount === undefined ? globalThis.MalusMount : env.mount;
+    if (!k?.line) return "failed: mounts are not loaded in the table's window (press F5 there)";
+    return String((await k.line(form, a, { scene, isPlayerToken: env.isPlayerToken, pick })) ?? "failed: no answer");
   }
 
   if (form === "luck") {                                    // a nemesis's Fortune (nemesis.js, fight.js; #98 Build 2)

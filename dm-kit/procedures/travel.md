@@ -15,7 +15,8 @@ Travel rules, as written (journal "Travel" in the Enemy in Shadows module; text 
    break it into legs with stops. +1 to 2 if the slowest Move is 3 or less; halved (minimum 1)
    if everyone rides at Move 6 or more. One Challenging Navigation or Lore (region) test may cut
    one Stage (Average with a proper map). Say the number. `travel {stages: N, days: D}` does the
-   arithmetic and lists what falls due on the way (promises, paydays).
+   arithmetic (it reads who rides from the sheets) and lists what falls due on the way (promises,
+   paydays). A long or hard ride: `travel {pace, hours}` (`guide/mounts/riding.md`).
 2. **Each Stage, in this order:**
    - **Weather.** `travel {stage: k, of: N}` draws it from the module's Weather table (or give
      the die to a player first: `> Roll for <PC>: 1d100, the weather`, then `roll: <result>`).

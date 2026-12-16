@@ -133,4 +133,5 @@ Hooks.once("ready", async () => {
   try { (await import("./total-dark.js")).initTotalDark(); } catch (e) { console.error("Malus DM | Night Vision in total darkness failed to load", e); }
   try { (await import("./world.js")).initWorld(); } catch (e) { console.error("Malus DM | the world timeline failed to load", e); }
   try { (await import("./shop.js")).initShop(); } catch (e) { console.error("Malus DM | shopping failed to load", e); }
+  try { (await import("./mount.js")).initMount(); } catch (e) { console.error("Malus DM | mounts failed to load", e); }
 });

@@ -20,6 +20,7 @@
 //   forget  {name} | {all: true}                          drop a place (or all) from memory; actors stay
 //   travel  {region?, days?, hours?, pressure?}           Core travel check per day (p.262-263)
 //   travel  {stages, days?, mounted?, slow?, to?}         Enemy in Shadows Travel: the journey plan (2026-11-18)
+//   travel  {pace: walk|trot|canter, hours, rests?}       Enemy in Shadows riding pace: each animal's limit and pushed hours (mounts #111)
 //           {stage, of, roll?, shift?}                    a Stage: Weather with its rule, each PC's Endeavour targets
 //           {stage, encounter: positive|coincidental|harmful, roll?}   one Encounter draw
 //   downtime {op: event, roll?} | {op: income, pc}        Core Between Adventures: Events table, Income Endeavour
@@ -1281,6 +1282,23 @@ function paydaysWithin(j, from, to) {
     for (let d = from + 1; d <= to; d++) if (isPayday(h, d, cfg)) out.push(`payday for ${h.name}, ${dateText(d)}`);
   return out;
 }
+// travel {pace: walk | trot | canter, hours, rests?}: each animal's limit by its TB and each hour pushed past it, by the
+// Enemy in Shadows riding rules (mounts #111): Fatigued, its Endurance test in the open, a Riding Mishap on a failure.
+// The narrator module's MalusMount does it; the Riding Mishap table is found here like any other.
+async function travelPace(a) {
+  const M = globalThis.MalusMount;
+  if (!M?.pace) return "travel pace: the mounts code (malus-narrator) is not loaded in this window: press F5, or run it by the book (Enemy in Shadows, Driving and Riding).";
+  const pace = String(a.pace ?? "walk").toLowerCase();
+  if (!["walk", "trot", "canter"].includes(pace)) return 'travel pace: pace is "walk", "trot" or "canter"; hours: how long they ride at it (rests: hour-long pauses after a 12-hour walk).';
+  const hours = Math.max(0, Number(a.hours) || 0);
+  if (!hours) return "travel pace: give hours (how long they ride at that pace).";
+  const { list: pcs, note } = travellers(a);
+  const drawMishap = async () => { const t = await tableBy("ridingmishap", ["Riding Mishaps", "Riding Mishap", "Riding Mishap Table"]); const r = t ? await rollOn(t, a.mishap_roll) : null; return r ? `${r.text} (${r.total})` : ""; };
+  const lines = await M.pace({ pcs, pace, hours, rests: Number(a.rests) || 0, drawMishap, mode: SPACE === "sandbox" ? "tutorial" : "campaign" });
+  if (!lines.length) return `travel pace: nobody rides or leads an animal${note}; the walkers go at their own Move (Core p. 262).`;
+  return [`Riding at a ${pace} for ${hours} h (Enemy in Shadows, Driving and Riding: per point of Move 1 mph walking, 1.5 trotting, 2 cantering)${note}:`, ...lines,
+    "Animals' tests are rolled in the open; a rider's Ride test is owed in their player's window. Lame and Broken Leg are on the animal's sheet."].join("\n");
+}
 async function travelStages(a) {
   const j = game.journal.getName(JOURNAL);
   const { list: pcs, note } = travellers(a);
@@ -1289,12 +1307,15 @@ async function travelStages(a) {
     const base = Math.max(1, Math.round(Number(a.stages) || 1));
     let n = base;
     const why = [`${base} by the book's guidance (neighbouring settlements 1, important cities 2 to 4)`];
-    if (a.mounted) { n = Math.max(1, Math.ceil(n / 2)); why.push(`halved for everyone riding at Move 6 or more (rounded up), now ${n}`); }
+    // who rides is read from the sheets (mounts #111: each PC's mount, ridden or led; MalusMount in the narrator module)
+    const rid = (() => { try { return globalThis.MalusMount?.ridersOf?.(pcs) ?? null; } catch (e) { return null; } })();
+    if (a.mounted || rid?.halve) { n = Math.max(1, Math.ceil(n / 2)); why.push(`halved for everyone riding at Move 6 or more (rounded up), now ${n}${rid?.halve ? ` (${rid.line})` : ""}`); }
     else if (pcs.length) {
-      const slow = Math.min(...pcs.map(moveOf));
-      const who = pcs.filter(x => moveOf(x) === slow).map(x => firstName(x.name)).join(", ");
+      const mv = x => (rid ? (globalThis.MalusMount.mountFor(x) ? moveOf(globalThis.MalusMount.mountFor(x)) : moveOf(x)) : moveOf(x));
+      const slow = Math.min(...pcs.map(mv));
+      const who = pcs.filter(x => mv(x) === slow).map(x => firstName(x.name)).join(", ");
       if (slow <= 3) { const add = Number(a.slow ?? 1) >= 2 ? 2 : 1; n += add; why.push(`+${add} for the slowest Move ${slow} (${who}; the book says +1 to 2), now ${n}`); }
-      else why.push(`slowest Move ${slow} (${who}), no change; if all ride at Move 6+, ask again with mounted: true to halve`);
+      else why.push(`slowest Move ${slow} (${who}), no change${rid?.riders?.length ? ` (${rid.line})` : ""}`);
     }
     const days = Number(a.days) > 0 ? Math.round(Number(a.days)) : null;
     const out = [`Journey${a.to ? ` to ${a.to}` : ""}: ${n} Stage${n === 1 ? "" : "s"}. ${why.join("; ")}.`];
@@ -1450,6 +1471,7 @@ switch (act) {
 
   case "travel": {
     if (a.stages !== undefined || a.stage !== undefined) return await travelStages(a);   // Enemy in Shadows Stage mode
+    if (a.pace !== undefined) return await travelPace(a);                                // Enemy in Shadows riding pace (mounts #111)
     // Core p.262-263: "roll 1d10 per day of travel and have an event occur on the roll of an 8",
     // then the Travel Events table. Settings may tune it per region:
     //   config set {regions: {"<name>": {eventOn: [8, 9], table: "<world roll table name>"}}, pressure: 1}
@@ -2651,7 +2673,7 @@ switch (act) {
 
   default:
     return "actions: place {name, size, extra?, more?, reroll?, kind?} | hire {place, who} | places | forget {name | all} | " +
-      "travel {region?, days?, hours?, pressure?} or {stages, days?, mounted?} or {stage, of, roll?} or {stage, encounter} | downtime {op: event|income} | spark {kind: tavern|job|contract|npc} | config {set? | reset?} | " +
+      "travel {region?, days?, hours?, pressure?} or {stages, days?, mounted?} (who rides is read from the sheets) or {pace: walk|trot|canter, hours, rests?} or {stage, of, roll?} or {stage, encounter} | downtime {op: event|income} | spark {kind: tavern|job|contract|npc} | config {set? | reset?} | " +
       "status {scene?} | roll {who, test | target, difficulty?, mod?, why?, hidden?} | notice {who, test, cost: false, why?, difficulty?, mod?} | watch {op: add|list|remove|clear, ...} | name-door {door, name, scene?} | pass {days?, hours?, minutes?} | " +
       "offstage {op: add|list|advance|setback|pause|resume|found|edit|remove|clear, ...} | adventure {op: list|start|part|scene|finish, slug?} | wages {op: employ|list|request|paid|danger|late|raise|dismiss|left|clear, ...} | " +
       "accounts {op: add|list|due|close|reopen|edit|give|remove|clear, ...} | shop {op: find|stock|offer|bill|buyer|sale|haggle, ...} | people {op: list|forget|clear, name?} | who-has {skill} | due | sheet-check | mutations | fallen {op: list|undo, who?} | ambitions | pages {op: setup|write} | geo {op: add|list|remove|clear} | " +

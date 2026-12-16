@@ -52,6 +52,12 @@ automatically.
   works as written.
 - Mutations (Dustin, 2026-11-28): a player character mutates on the Core tables. The Enemy in
   Shadows expanded tables are only for mutant NPCs the DM makes.
+- ON (Dustin, 2026-12-15): Expanded Mounted Combat (Up in Arms). A mount has a Move and an Action:
+  the rider spends their Move to steer it, and their Action and a Ride test to spur it to Run or to
+  direct an untrained mount (Roughrider: neither). A Trained (War) mount attacks as its rider sees
+  fit; an untrained one as the GM sees fit, seldom unless attacked. Shooting from the saddle goes only
+  forward or to the weapon's side (Trick Riding: any way); the DM rules that in words, as no facing is
+  tracked on the map.
 
 ## How we play
 - Open dice and full lethality (Dustin, 2026-11-12): real rules, real critical wounds, Fate as
@@ -94,6 +100,12 @@ automatically.
 - Shopping (Core pp. 288-292; Dustin, 2026-12-03, #95): a trader's prices are the book's, and
   Availability is rolled by the book. Haggling is an Opposed Haggle Test (10% off, up to 20% with an
   Astounding Success or Dealmaker). Coin leaves a sheet only by its player's own Pay or Sell.
+- Mounts (Dustin, 2026-12-15, #111): an animal is bought at its book price and belongs to its buyer;
+  its player gets on, off, leads it and leaves it, from their panel. Getting on or off a mount uses
+  your Move (a table rule; no book gives a time). A mount goes on maps outdoors only: indoors or
+  underground it waits outside. Its care is by the book (Up in Arms: Animal Care; a neglected day, the
+  animal's Endurance test). No owned book prices stabling, so an inn's price is the DM's, kept the
+  same once named. Riding pace, pushed hours and the Riding Mishap table: Enemy in Shadows.
 - Small scenery (Dustin, 2026-11-28): a player may ask whether a small thing is there and be asked
   to say why it is (GM Screen booklet p. 3). Never anything a book or the map fixes, no person, no
   way out, no treasure.

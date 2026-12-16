@@ -33,6 +33,10 @@ shopping.md): malus-narrator/shop.js adds it by the system's own credit and whis
 an illness (issue #94 Build 2, brief project-files/briefs/disease-and-healing.md): malus-narrator/sick.js adds the owned
 compendium's disease item (at once, or on a failed test that a PC's player rolls), changes its days or ends it.
 
+"> Do: mount <NPC token> on <mount token>" and "> Do: dismount <NPC token>" are the DM's NPC riders (mounts and skycraft
+#111 Build 1, brief project-files/briefs/mounts.md): malus-narrator/mount.js links and seats them, and refuses a PC
+(Rule Zero: their player gets on and off by the panel) or a player's animal.
+
 "> Do: owed drop <PC>[, <test>]" takes an owed test that no longer applies off the test engine's list (issue #90,
 brief project-files/briefs/tests-by-code.md); malus-narrator/tests.js answers what was dropped.
 
@@ -247,7 +251,7 @@ def parse(line, registry=None, mode=None):
     form = word.lower().rstrip(":")
     if form in SHORT:
         return SHORT[form](rest.strip())
-    return _err(f'"{word}" is not a Do line: the forms are condition, hide, show, door, light, sheet, xp, coin, round, ping, options, owed drop, extended drop, fear, terror, corruption, disease, advantage, luck, influence, mutate, fall, engaged, not engaged, and a '
+    return _err(f'"{word}" is not a Do line: the forms are condition, hide, show, door, light, sheet, xp, coin, round, ping, options, owed drop, extended drop, fear, terror, corruption, disease, advantage, luck, influence, mutate, fall, engaged, not engaged, mount, dismount, and a '
                 'macro action ("DM Helper accounts {...}")')
 
 
@@ -759,6 +763,29 @@ def _luck(rest):
     return {"form": "luck", "args": {"who": name, "how": how}}
 
 
+MOUNT_FORM = 'write it as "mount <NPC token> on <mount token>" or "dismount <NPC token>" (a PC gets on and off by their own panel)'
+
+
+def _mount(rest):
+    """An NPC gets on a mount (mounts #111 Build 1): "mount <NPC token> on <mount token>". malus-narrator/mount.js
+    links the two, seats the rider and refuses a PC (Rule Zero) or a player's animal."""
+    m = re.match(r"^(.+?)\s+on(?:to)?\s+(.+)$", rest, re.I)
+    if not m:
+        return _err(MOUNT_FORM)
+    rider, steed = clean_name(m.group(1)), clean_name(m.group(2))
+    if not rider or not steed or "," in rider or "," in steed:
+        return _err(MOUNT_FORM)
+    return {"form": "mount", "args": {"rider": rider, "mount": steed}}
+
+
+def _dismount(rest):
+    """An NPC gets off its mount (mounts #111 Build 1): "dismount <NPC token>"."""
+    rider = clean_name(re.sub(r"\s+(?:from|off)\s+.+$", "", rest, flags=re.I))
+    if not rider or "," in rider:
+        return _err(MOUNT_FORM)
+    return {"form": "dismount", "args": {"rider": rider}}
+
+
 INFLUENCE_FORM = 'write it as "influence on, <what makes it>" or "influence off"'
 
 
@@ -775,7 +802,7 @@ def _influence(rest):
 
 
 SHORT = {"condition": _condition, "engaged": _engaged, "hide": _token("hide"), "show": _token("show"), "door": _door, "light": _light,
-         "sheet": _sheet, "xp": _xp, "coin": _coin, "round": _round, "ping": _ping, "options": _options, "owed": _owed, "extended": _extended, "fear": _fear("fear"), "terror": _fear("terror"), "corruption": _corruption, "disease": _disease, "mutate": _mutate, "fall": _fall, "advantage": _advantage, "influence": _influence, "luck": _luck}
+         "sheet": _sheet, "xp": _xp, "coin": _coin, "round": _round, "ping": _ping, "options": _options, "owed": _owed, "extended": _extended, "fear": _fear("fear"), "terror": _fear("terror"), "corruption": _corruption, "disease": _disease, "mutate": _mutate, "fall": _fall, "advantage": _advantage, "influence": _influence, "luck": _luck, "mount": _mount, "dismount": _dismount}
 
 
 # ---------- what came back ----------

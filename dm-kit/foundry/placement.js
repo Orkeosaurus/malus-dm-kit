@@ -127,6 +127,23 @@ function hash(str) { let h = 2166136261; for (const ch of String(str)) { h ^= ch
 const takesSquare = t => !!t && !t.gone && !(t.body && !t.pc);
 // Only a rider and its mount, or someone on a cart, coach or boat (a vehicle's token), may share.
 const mayShare = (a, b) => (!!a.vehicle !== !!b.vehicle) || (a.rides != null && a.rides === b.id) || (b.rides != null && b.rides === a.id);
+// A rider stands on every square of its mount (mounts #111, Build 1): each token whose `rides` names a token in the list
+// takes that mount's box, so reach, stacking and a drop measure from the mount's squares. moved: the id of a token
+// judged at a new place (a drop still to come); when that is the rider, the pair is where the rider's corner goes (its
+// mount follows it there, at the system's seat).
+function pairUp(tokens, moved = null) {
+  const byId = new Map((tokens ?? []).map(t => [t.id, t]));
+  return (tokens ?? []).map(t => {
+    const m = t.rides != null ? byId.get(t.rides) : null;
+    if (!m || m === t) return t;
+    const S = Number(m.w) || 100, H = Number(m.h) || S;
+    if (t.id === moved) {
+      const left = Number(t.x) - (Number(t.w) || S) / 2, top = Number(t.y) - (Number(t.h) || H) / 2;
+      return { ...t, x: left + S / 2, y: top + H / 2, w: S, h: H };
+    }
+    return { ...t, x: Number(m.x), y: Number(m.y), w: S, h: H };
+  });
+}
 // the squares a token's box covers; a token smaller than a square takes the whole square it stands in
 function squaresOf(t, grid) {
   const S = Number(grid.size) || 100, gx = Number(grid.x ?? 0), gy = Number(grid.y ?? 0);
@@ -1156,7 +1173,7 @@ function fromMarks(marks, off = { x: 0, y: 0 }, k = 1) {
 }
 
 const api = { prepare, fromMarks, boxPoly, segDist, segCross, inPoly, polyDist, polyHitsSeg, compass, OPEN, LOCKED, version: 2,
-  takesSquare, mayShare, squaresOf, stacked, stackPlan };
+  takesSquare, mayShare, squaresOf, stacked, stackPlan, pairUp };
 if (typeof module !== "undefined" && module.exports) module.exports = api;
 root.MalusPlacement = api;
 })(typeof globalThis !== "undefined" ? globalThis : this);

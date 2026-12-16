@@ -125,6 +125,27 @@ test("move walks an NPC round the bar and out of the open door; a locked door st
   assert.match(role, /behind the bar/, role);
 });
 
+test("a mounted NPC walks as its mount, by the mount's size: no horse through a one-square door (mounts #111)", async () => {
+  const scene = makeScene(); world(scene);
+  game.actors.push(doc({ id: "horseA", name: "Riding Horse", type: "creature", hasPlayerOwner: false, system: {} }),
+    doc({ id: "riderA", name: "Outrider", type: "npc", hasPlayerOwner: false, system: { status: { mount: { id: "horseA", mounted: true, isToken: false } } } }));
+  const [horse] = await scene.createEmbeddedDocuments("Token", [{ name: "Riding Horse", x: O + 500, y: O + 500, width: 2, height: 2, actorId: "horseA", flags: {} }]);
+  const rider = await tok(scene, "Outrider", 550, 550, { actorId: "riderA" });
+  horse.actor = game.actors.get("horseA"); rider.actor = game.actors.get("riderA");
+  const before = { rx: rider.x, ry: rider.y, hx: horse.x, hy: horse.y };
+  const out = await SM({ action: "move", place: "The Bell", who: "Outrider", to: "yard" });
+  assert.match(out, /Outrider stays where it is/, out);
+  assert.deepEqual({ rx: rider.x, ry: rider.y, hx: horse.x, hy: horse.y }, before, "neither token moved");
+  const inside = await SM({ action: "move", place: "The Bell", who: "Outrider", to: [6, 12] });
+  assert.match(inside, /Outrider moved [\d.]+ yards/, inside);
+  assert.notDeepEqual({ x: horse.x, y: horse.y }, { x: before.hx, y: before.hy }, "the horse walks");
+  assert.deepEqual({ x: rider.x, y: rider.y }, { x: before.rx, y: before.ry }, "the rider is carried by the table's window (mount.js), not walked here");
+  // on foot the same NPC goes through the door
+  game.actors.get("riderA").system.status.mount.mounted = false;
+  const walk = await SM({ action: "move", place: "The Bell", who: "Outrider", to: "yard" });
+  assert.match(walk, /Outrider moved [\d.]+ yards to .*yard/, walk);
+});
+
 test("check finds and fixes the Scene Maker's own, lists the rest; where says each token's place", async () => {
   const scene = makeScene(); world(scene);
   await tok(scene, "On the bar", 450, 360, { flags: { world: { sceneMaker: { placed: 1 } } } });
