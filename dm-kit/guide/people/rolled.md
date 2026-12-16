@@ -27,7 +27,7 @@ the book's character; a hireling keeps what `hire` rolled; a greenskin boss has 
 - **A dark secret is not a plot to run.** It is there to be found, with fair warning, when a PC looks closely.
 - A roll never touches a stat block, an item or a book fight.
 
-`quirks` (DM Helper): `{card: "<slug>"}` rolls now for a card with none (a prep card, a book NPC the book only names);
+`quirks` (DM Helper; `again` and `drop` by tool call): `{card: "<slug>"}` rolls now for a card with none (a prep card, a book NPC the book only names);
 `{card, species: "Dwarf"}` adds the species lines when code could not read the species; `{card, none: true}` marks
 someone as not rolled. Lines: trait, motivation, ambition, quirk, looks, manner, status, eyes, hair, dooming, feature,
 from. `spark {kind: "npc"}` stays for ideas about someone who has no card.

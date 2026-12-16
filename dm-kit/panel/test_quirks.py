@@ -242,6 +242,29 @@ class ThePass(Base):
         self.assertEqual(p.run(self.paths, None, self.helper(), 101), [])
         self.assertEqual(self.calls, [], "nothing owed: no chore")
 
+    def test_a_card_refused_three_times_is_left_to_the_dm(self):
+        self.put("rolf-brandt", card(rolled="owed"))
+        self.put("anna-weber", card(name="Anna Weber", rolled="owed"))
+        p = Q.Pass()
+        asked = []
+
+        def run(lines, wait):
+            asked.append(len(lines))
+            for line in lines:
+                if "anna-weber" in line:
+                    self.roll("anna-weber")
+            return ["failed: Refused" if "rolf-brandt" in ln else "ok" for ln in lines]
+        told = [p.run(self.paths, None, run, 100 + i) for i in range(5)]
+        self.assertEqual(asked, [2, 1, 1], "three tries, then no chore for it")
+        self.assertEqual(sum(len(t) for t in told), 1, "the other card is rolled and told all the same")
+        self.assertEqual(RL.read(self.get("rolf-brandt"))[0], "owed")
+
+    def test_the_line_says_when_no_species_line_was_rolled(self):
+        self.put("rolf-brandt", card(rolled="owed"))
+        out = Q.Pass().run(self.paths, None, self.helper("rolf-brandt"), 100)
+        has = any(w in out[0] for w in ("Eyes:", "Hair:", "Dooming:"))
+        self.assertEqual("species: \"<species>\"" in out[0], not has)
+
     def test_no_window_leaves_it_owed_and_asks_nobody(self):
         self.put("rolf-brandt", card(rolled="owed"))
         p = Q.Pass()

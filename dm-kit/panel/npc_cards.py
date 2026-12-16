@@ -115,29 +115,46 @@ def _plain(v):
 # ---------- a rolled character for recurring NPCs (#96, brief project-files/briefs/npc-quirks.md) ----------
 # Never rolled here: greenskins (theirs are the nemesis traits, #98), beasts, monsters, daemons and the undead. The DM
 # Helper's quirks action keeps the same words for an actor's species (malus-narrator/quirks.js, NOT_PEOPLE; a trade named for a creature, a rat catcher, is a person).
+_TRADE = (r"(?!['\u2019]?s?[ -]?(?:catcher|handler|trader|coper|tamer|hunter|breeder|keeper|master|dealer|slayer|killer|"
+          r"herd|herder|man|boy|girl|wife|doctor|leech|groom|trainer|seller|thief|rustler)s?\b)(?!-)")
+# Unmistakable anywhere in a role or a description: "Orc boss", "a ghoul in the crypt".
 NOT_PEOPLE = re.compile(
-    r"\b(?:orcs?|orruks?|goblins?|hobgoblins?|snotlings?|gnoblars?|greenskins?|trolls?|giants?|beastm[ae]n|gors?|ungors?|bray-?shaman|"
-    r"minotaurs?|skaven|ratm[ae]n|rat ogres?|daemons?|demons?|daemonettes?|bloodletters?|plaguebearers?|horrors?|"
-    r"zombies?|skeletons?|ghouls?|ghosts?|wraiths?|wights?|vampires?|mumm(?:y|ies)|spectres?|banshees?|undead|spirits?|"
-    r"wol(?:f|ves)|bears?|boars?|dogs?|hounds?|horses?|pon(?:y|ies)|mules?|rats?|bats?|spiders?|snakes?|squigs?|"
-    r"dragons?|wyverns?|griffons?|hydras?|harp(?:y|ies)|fimirs?|basilisks?|manticores?|chimeras?|cockatrices?|"
-    r"chaos spawn|spawn|beasts?|monsters?|creatures?|swarms?|familiars?)\b"
-    r"(?!['\u2019]?s?[ -]?(?:catcher|handler|trader|coper|tamer|hunter|breeder|keeper|master|dealer|slayer|killer|"
-    r"herd|herder|man|boy|girl|wife|doctor|leech|groom|trainer|seller|thief|rustler)s?\b)", re.I)
+    r"\b(?:orcs?|orruks?|goblins?|hobgoblins?|snotlings?|gnoblars?|greenskins?|trolls?|beastm[ae]n|ungors?|bray-?shaman|"
+    r"minotaurs?|skaven|ratm[ae]n|rat ogres?|daemons?|demons?|daemonettes?|bloodletters?|plaguebearers?|"
+    r"zombies?|skeletons?|ghouls?|ghosts?|wraiths?|wights?|vampires?|mumm(?:y|ies)|spectres?|banshees?|undead|"
+    r"squigs?|wyverns?|griffons?|hydras?|harp(?:y|ies)|fimirs?|basilisks?|manticores?|chimeras?|cockatrices?|"
+    r"chaos spawn)\b" + _TRADE, re.I)
+# Everyday words that are a creature only as what the card is ("the miller's dog"), never in "Man with a dog",
+# "Bear of a man", "landlord of the Dancing Bear", "spirits merchant".
+_ANIMAL_HEAD = re.compile(
+    r"^(?!.*\b(?:with|on|of|at|in|by|from)\b).*\b(?:gors?|giants?|horrors?|spirits?|wol(?:f|ves)|bears?|boars?|dogs?|hounds?|"
+    r"horses?|pon(?:y|ies)|mules?|rats?|bats?|spiders?|snakes?|dragons?|spawn|beasts?|monsters?|creatures?|swarms?|"
+    r"familiars?)\s*(?:\([^()]*\))?\s*$", re.I)
+
+
+def creature_words(card):
+    """Do the card's own words (role, seen_as; never the name) say this is no person of the Empire's peoples?"""
+    for k in ("role", "seen_as"):
+        t = str(card.get(k) or "").strip()
+        if t and (NOT_PEOPLE.search(t) or _ANIMAL_HEAD.search(t)):
+            return True
+    return False
+
+
 ROLLED_SUMMARY = ("trait", "motivation", "ambition", "quirk", "looks", "manner")   # the lines the summary carries
 ROLLED_SUMMARY_CHARS = 800                                                         # the summary's room when it has them
 
 
 def owed(card):
     """Is this card owed a rolled character? An improvised person (`source:` starts "improvised"), alive, with no
-    `rolled:` value yet, and no greenskin or creature word in their role, `seen_as` or name. Book NPCs, the dead and
+    `rolled:` value yet, and no greenskin or creature word in their role or `seen_as`. Book NPCs, the dead and
     gone, and a card anyone already wrote a value on (a "none" too) are never owed. Species read off an actor is the
     DM Helper's check at the roll; this is what the card alone can say."""
     if not str(card.get("source") or "").strip().lower().startswith("improvised"):
         return False
     if str(card.get("status") or "alive").strip().lower() != "alive" or card.get("rolled"):
         return False
-    return not NOT_PEOPLE.search(" . ".join(str(card.get(k) or "") for k in ("role", "seen_as", "name")))
+    return not creature_words(card)
 
 
 def rolled_lines(card):

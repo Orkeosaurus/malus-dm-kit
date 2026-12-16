@@ -1883,11 +1883,27 @@ class DM:
             self.quirks = QK.Pass(lambda m: log(f"{m} ({self.mode})"))
 
         def chore(lines, wait):
-            res = self.run_lines(lines, by="dm", kind="test", wait=True) or []
-            got = [str(r.get("result") or "") for r in res]
-            return None if got and all(DL.outcome(g) == "failed" for g in got) else got
+            # Its own chore, not run_lines: a prompt waits `wait` seconds for it at most, taken or not. The helper
+            # writes the card itself (POST /rolled), so a roll that lands later is told with the next prompt.
+            if do_cfg(self.mode)["lines"] == "off":
+                return None
+            reg = DL.load_registry()
+            parsed = [DL.parse(ln, reg, mode=self.mode) for ln in lines]
+            if any("error" in p for p in parsed):
+                log(f"quirks ({self.mode}): the owed line does not parse: {[p.get('error') for p in parsed]}")
+                return None
+            with self.lock:
+                seq = self.turn_seq
+            body = [dict(p, n=n, text=DL.line_text(ln)) for n, (p, ln) in enumerate(zip(parsed, lines), 1)]
+            ch = CHORES.add(self.mode, "do", {"lines": body, "by": "dm", "seq": seq}, why=f"{len(body)} rolled character(s) owed")
+            ans, _miss = CHORES.wait_answer(ch["id"], wait, alive=hand_alive, total=wait)
+            return DL.results_of(ans, len(lines)) if ans is not None else None
 
-        facts = self.quirks.run(self._note_paths(), self._do_blocked(), chore, time.time())
+        try:
+            facts = self.quirks.run(self._note_paths(), self._do_blocked(), chore, time.time())
+        except Exception as e:
+            log(f"quirks ({self.mode}): the owed pass failed: {e!r}")
+            return
         if facts:
             log(f"quirks ({self.mode}): told the DM of {len(facts)} rolled card(s)")
             with self.lock:

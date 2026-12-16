@@ -1,3 +1,5 @@
+> BUILT in the cloud 2026-12-16; this pause note is history. The state of the build is in `npc-quirks.md`, "Build notes".
+
 # Handoff: rolled character for recurring NPCs (#96)
 
 Paused 2026-12-13 03:05Z on the coordinator's word (three builds at a time). Branch `claude/project-thread-fqixtu`.

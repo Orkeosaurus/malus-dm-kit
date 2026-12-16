@@ -230,3 +230,26 @@ The PC step, on the sandbox only, nobody in the game (`docs/agents/pc-step.md`):
 7. Cleanup moves the test cards out (cards are files: moved aside, not deleted) and bins the test actors.
 
 A pass is recorded here, in the issue and in project memory.
+
+## Build notes (2026-12-16, thread "Build rolled character for recurring NPCs")
+
+Built on branch `claude/project-thread-fqixtu`; the PC step is `node dm-kit/build-test/npc-quirks/test-quirks.mjs`
+(after the deploy, a bridge restart and the Gamemaster window's reload). Where the build differs from the text above:
+
+- **The route.** The card writing is `panel/rolled.py` (`GET`/`POST /rolled`), shared with nemesis traits #98. The
+  helper itself posts its card line there, so a tool call and a Do line write the same way. The bridge side of this
+  build is `panel/quirks.py` (`GET /quirks` for what the helper needs of a card, the owed pass before a prompt).
+- **The pass** waits 12 seconds at most for the table's window, rolls four cards a prompt, backs off five minutes when
+  no window answers, and leaves a card the helper refused three times to the DM's own call. A roll that lands late is
+  told with the next prompt.
+- **Who is a creature.** A card with no token is judged by its `role` and `seen_as` only (never the name): greenskins,
+  the undead, daemons and monsters anywhere in them; an everyday animal only as what the card is ("the miller's dog",
+  not "Man with a dog"). With a token or `actor:`, the sheet's species decides. `quirks {card, species: "Human"}` on a
+  card with no roll rolls the full set as that species, whatever the card's words say.
+- **Do lines.** Only `{card}`, `{card, species}` and `{card, none}` run as a Do line; `again` and `drop` are tool calls,
+  because their answer (the old line) is what the DM needs.
+- **A hireling's card** is found by the card's name or an alias in the DM Helper's hire records; `quirks {card}` on one
+  copies the hire's lines (it does not refuse).
+- **Left out:** the Dwarf homeland's +/-5 on hair and eyes (the tables are drawn plain); a guard against the pass and
+  the DM's own call rolling the same card in the same few seconds (the later write wins, line by line).
+- Check 1's "real entry" test reads the world's tables in the hidden login's page, not with `world-change.mjs`.

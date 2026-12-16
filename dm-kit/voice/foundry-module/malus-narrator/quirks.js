@@ -10,7 +10,8 @@
 //   quirks {card}                 roll now for a card with no roll (a prep card, a book NPC the book only names)
 //   quirks {card, again: "looks"} draw that one line again; the old result is in the answer, not on the card
 //   quirks {card, drop: "hair"}   take one line off the card
-//   quirks {card, species: "Dwarf"}  add the species lines for someone whose species code could not read
+//   quirks {card, species: "Dwarf"}  add the species lines for someone whose species code could not read (a card with
+//                                 no roll yet: the full roll as that species, whatever the card's words say)
 //   quirks {card, none: true}     write `rolled: none`: no roll for this one
 // One roll set per NPC: a hireling keeps what `hire` rolled (copied, no new dice); greenskins (the nemesis traits,
 // #98), beasts, monsters, daemons and the undead are never rolled here. Generic: the set is one list by table name,
@@ -228,13 +229,13 @@ export async function action(a, ctx) {
     if (a.owed) { await ctx.bridgeJSON("/quirks", { mode, card: slug, clear: true }); return `Not rolled: ${info.name} is no person of the Empire's peoples (a greenskin leader's are the nemesis traits).`; }
     return `Refused: ${info.name} is no person of the Empire's peoples by ${a.species ? "that species" : actor ? "their sheet" : "their card's words"}: greenskin leaders get the nemesis traits, beasts, monsters, daemons and the undead nothing; nothing changed.`;
   }
-  if (a.species !== undefined) {
-    if (!species) return `Refused: "${a.species}" is no species with lines of its own (${FIVE.join(", ")}); nothing changed.`;
-    if (has !== "character") return `Refused: ${info.rel} has no rolled character yet (rolled: ${has || "blank"}): quirks {card: "${slug}", species: "${species}"} adds lines only to one that has; roll it first with quirks {card: "${slug}"}; nothing changed.`;
-  } else {
+  if (a.species !== undefined && !FIVE.includes(species)) return `Refused: "${a.species}" is no species with lines of its own (${FIVE.join(", ")}); nothing changed.`;
+  const adding = a.species !== undefined && has === "character";      // species lines onto a roll that stands
+  if (!adding) {
     if (a.owed && has !== "owed") return `Nothing owed: ${info.rel} says rolled: ${has || "blank"}.`;
     if (!a.owed && has && has !== "owed") return `Refused: ${info.rel} already has a roll (rolled: ${has}): one roll set per NPC. Use again: "<line>" for one line that cannot stand; nothing changed.`;
-    const h = ctx.hireRecord ? await ctx.hireRecord(info.name) : null;
+    let h = null;
+    for (const n of ctx.hireRecord ? [info.name, ...(info.aliases ?? [])] : []) if (n && (h = await ctx.hireRecord(n))) break;
     if (h) {
       const lines = hirelingLines(h);
       if (!lines.length) return `Refused: ${info.name} is a hireling, but their hire record holds no rolled lines; nothing changed.`;
@@ -243,7 +244,7 @@ export async function action(a, ctx) {
       return `${info.name} is a hireling: their card now carries the lines their hire rolled, no new dice. ${shown(lines)}. ${r.said}.`;
     }
   }
-  const defs = linesFor(species).filter((d) => (a.species !== undefined ? d.species && !mine.some(([k]) => lc(k) === lc(d.label)) : true));
+  const defs = linesFor(species).filter((d) => (adding ? d.species && !mine.some(([k]) => lc(k) === lc(d.label)) : true));
   if (!defs.length) return `Nothing to add: ${info.name} already has every line a ${species} gets.`;
   const lines = [], missing = [];
   for (const def of defs) {
@@ -254,7 +255,7 @@ export async function action(a, ctx) {
   const r = await post("character", lines);
   if (!r.ok) return `Refused: ${r.said}; nothing changed${a.owed ? " (the card stays owed)" : ""}.`;
   const noted = await notes(merged(lines));
-  const out = [`Rolled for ${info.name} (${info.rel}), true and yours alone, never read out: ${shown(lines)}.`];
+  const out = [`Rolled for ${info.name} (${info.rel}), true and yours alone, never read out:`, `${shown(lines)}.`];
   if (!species && a.species === undefined) out.push(`Their species is not known to code, so no Eyes, Hair, Dooming, Feature or From line: quirks {card: "${slug}", species: "<species>"} adds them.`);
   else if (species && !FIVE.includes(species) && a.species === undefined) out.push(`${species === "Elf" ? "An elf of no named kind" : `A ${species}`} has no tables of their own: the lines everyone gets.`);
   if (missing.length) out.push(`Not in this world, so left out: ${missing.join(", ")}.`);

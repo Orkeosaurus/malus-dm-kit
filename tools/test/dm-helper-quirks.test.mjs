@@ -130,7 +130,7 @@ test("an owed Human card gets the ten Human lines, one draw a table, written by 
   assert.deepEqual(labels(w), ["Trait", "Motivation", "Ambition", "Quirk", "Looks", "Manner", "Status", "Eyes", "Hair", "Dooming"]);
   assert.equal(rolls(w), 10, "one draw a table");
   assert.equal(w.posts.length, 1);
-  assert.match(said, /^Rolled for Hilda Braun \(npcs\/hilda\.md\), true and yours alone, never read out: Trait: Greedy; /);
+  assert.match(said, /^Rolled for Hilda Braun \(npcs\/hilda\.md\), true and yours alone, never read out:\nTrait: Greedy; /);
   assert.match(said, /What the table has already seen of them stands\.$/);
   const by = Object.fromEntries(w.card.lines);
   assert.equal(by.Looks, "Scarred: A long scar runs from brow to jaw (Up in Arms p. 116, roll 7)");
@@ -189,6 +189,10 @@ test("a greenskin, a beast: never rolled; the owed mark comes off so the nemesis
   w = world({ value: "", creature_words: true });
   assert.match(await action({ card: "hilda" }, w.ctx), /^Refused: .*nothing changed\.$/);
   assert.equal(w.posts.length, 0);
+  // the DM's word wins over the card's words: "Bat" the pedlar is a Human
+  assert.match(await action({ card: "hilda", species: "Human" }, w.ctx), /^Rolled for Hilda Braun/);
+  assert.equal(labels(w).length, 10);
+  assert.match(await action({ card: "hilda", species: "Ogre" }, world({ value: "" }).ctx), /^Refused: "Ogre" is no species with lines of its own/);
 });
 
 test("one roll set per NPC: a card that has a roll is refused, and a nemesis card is left alone", async () => {
@@ -211,6 +215,9 @@ test("a hireling keeps what their hire rolled: copied, no new dice", async () =>
   assert.equal(rolls(w) + w.dice.length, 0, "no new dice");
   assert.match(said, /is a hireling: their card now carries the lines their hire rolled, no new dice/);
   assert.match(await action({ card: "hilda", again: "looks" }, w.ctx), /^Refused: .*a hireling keeps the lines their hire rolled; nothing changed\.$/);
+  const w2 = world({ name: "Hilda", aliases: ["Hilda Braun"] }, { hire });
+  await action({ card: "hilda", owed: true }, w2.ctx);
+  assert.equal(w2.card.value, "hireling", "a hireling carded under a shorter name is found by the card's aliases");
 });
 
 test("again draws one line, drop takes one off, every other line stands", async () => {

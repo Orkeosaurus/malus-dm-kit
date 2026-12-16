@@ -29,9 +29,12 @@ ACTION = "quirks"
 UNIQUE = ("trait", "motivation", "ambition", "quirk", "looks", "manner")    # no doubles on these lines
 BACKOFF_SECONDS = 300          # after a chore nobody answered, the next prompts do not wait again for this long
 WAIT_SECONDS = 12              # how long a prompt waits for the roll (a card not rolled in time is told next prompt)
+MAX_TRIES = 3                  # refusals before the pass leaves a card to the DM's own call
 MAX_A_PASS = 4                 # owed cards rolled before one prompt; the rest at the next
 TOLD = "Rolled by code for {name} ({rel}), true and yours alone, never read out: {lines}. What the table has already seen of them stands."
 TOLD_HIRELING = "{name}'s card ({rel}) now carries the lines their hire rolled, yours alone: {lines}."
+NO_SPECIES = (' No eyes, hair or Dooming line: code read no species with tables of its own off a token tied to the card. '
+              'DM Helper quirks {{card: "{slug}", species: "<species>"}} adds them when it matters.')
 
 
 def plain(text):
@@ -81,7 +84,7 @@ def card_info(paths, slug):
             "actor": "" if card["actor"].startswith("<") else card["actor"], "source": card["source"],
             "status": card["status"], "met": card["met"], "value": value, "lines": [list(l) for l in lines],
             "improvised": card["source"].strip().lower().startswith("improvised"),
-            "creature_words": bool(N.NOT_PEOPLE.search(" . ".join((card["role"], card["seen_as"], card["name"])))),
+            "creature_words": N.creature_words(card),
             "taken": taken(paths, but=slug)}
 
 
@@ -105,7 +108,10 @@ def told_line(paths, slug):
     if not mine:
         return None
     form = TOLD_HIRELING if value == "hireling" else TOLD
-    return "- " + form.format(name=card["name"], rel=paths.card_rel(slug), lines="; ".join(f"{k}: {v}" for k, v in mine))
+    line = "- " + form.format(name=card["name"], rel=paths.card_rel(slug), lines="; ".join(f"{k}: {v}" for k, v in mine))
+    if value == "character" and not any(k.lower() in ("eyes", "hair", "feature", "dooming") for k, _ in mine):
+        line += NO_SPECIES.format(slug=slug)
+    return line
 
 
 def clear_owed(paths, slug):
@@ -132,6 +138,7 @@ class Pass:
         self.log = log or (lambda s: None)
         self.seen = set()          # slugs seen owed and not yet told: a roll that lands after the wait is still told
         self.after = 0.0           # no chore before this time (a chore nobody answered)
+        self.tries = {}            # slug -> refusals: after MAX_TRIES the card waits for the DM's own call
 
     def run(self, paths, blocked, run_chore, now):
         """paths: the conversation's own records. blocked: why no change can reach the table now, or None.
@@ -148,7 +155,7 @@ class Pass:
         if not owed and not self.seen:
             return []
         self.seen.update(owed)
-        todo = owed[:MAX_A_PASS]
+        todo = [s for s in owed if self.tries.get(s, 0) < MAX_TRIES][:MAX_A_PASS]
         if todo and blocked is None and now >= self.after:
             res = run_chore([do_line(s) for s in todo], WAIT_SECONDS)
             if res is None:
@@ -157,7 +164,9 @@ class Pass:
             else:
                 for slug, r in zip(todo, res):
                     if not str(r or "").lower().startswith("ok"):
-                        self.log(f"quirks: {slug} stays owed: {str(r)[:200]}")
+                        self.tries[slug] = self.tries.get(slug, 0) + 1
+                        last = " (not tried again by itself: the DM's own quirks call still rolls it)" if self.tries[slug] >= MAX_TRIES else ""
+                        self.log(f"quirks: {slug} stays owed{last}: {str(r)[:200]}")
         out = []
         still = set(owed_slugs(paths))
         for slug in sorted(self.seen - still):

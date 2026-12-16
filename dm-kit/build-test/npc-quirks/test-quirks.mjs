@@ -319,7 +319,7 @@ if (want(6) && !has("--no-dm")) {
       const turns = dmTurns(t);
       const told = turns.find((x) => new RegExp(`Rolled by code for ${DM_NAME}`).test(x.prompt));
       check(!!told, "6. a prompt told the DM what code rolled, in one hidden line", turns.map((x) => x.prompt.slice(0, 200)));
-      const real = await realEntries(got, null);
+      const real = await realEntries(got, got.some(([k]) => k === "Feature") ? "Dwarf" : got.some(([k]) => k === "Dooming") ? "Human" : null);
       check(real.every((x) => x.ok), "6. every line is a real entry of its own table", real.filter((x) => !x.ok));
       const hist = (await state(MODE, 0)).history.filter((e) => e.t >= t / 1000);
       check(!hist.some((e) => e.role !== "prompt" && /Rolled by code|## Rolled|rolled: (owed|character)/.test(e.text ?? "")), "6. nothing of the roll's bookkeeping reached the panel's history",
