@@ -43,7 +43,7 @@ const card = (slug) => read(path.join(CARDS, `${slug}.md`));
 const meta = (text, k) => new RegExp(`^${k}:[ \\t]*([^#\\n]*?)[ \\t]*(?:#.*)?$`, "m").exec(text ?? "")?.[1] ?? null;
 // the lines under a card's "## Rolled": [[label, text]]
 const rolled = (text) => {
-  const m = /^## Rolled[ \t]*\n([\s\S]*?)(?=\n## |\s*$)/m.exec(text ?? "");
+  const m = /(?:^|\n)## Rolled[ \t]*\n([\s\S]*?)(?=\n## |$)/.exec(text ?? "");      // no m flag: $ is the card's end
   return (m ? m[1] : "").split("\n").map((l) => /^\s*-\s+([^:]+):\s*(.+?)\s*$/.exec(l)).filter(Boolean).map((x) => [x[1], x[2]]);
 };
 const labels = (text) => rolled(text).map(([k]) => k);
@@ -96,8 +96,9 @@ async function cleanup() {
 }
 if (has("--cleanup")) { await cleanup(); done(); }
 
-// the hidden login's page must run the deployed module files (quirks.js, do.js)
-{
+// the hidden login's page must run the deployed module files (quirks.js, do.js): reloaded only when it runs another
+// build (a reload lost the login once, 2026-12-16; `node tools/start-foundry.mjs` brings it back)
+if ((await f.ev("globalThis.MalusQuirks?.BUILD ?? null").catch(() => null)) !== Q.BUILD) {
   let was = null;
   try { was = await f.ev("performance.timeOrigin", 5000); } catch {}
   try { await f.ev("setTimeout(() => location.reload(), 100), 'reloading'", 5000); } catch {}
@@ -114,7 +115,7 @@ if (has("--cleanup")) { await cleanup(); done(); }
       back = true;
     } catch {}
   }
-  if (!back) { fail("0. the hidden Claude login came back after a reload"); done(); }
+  if (!back) { fail("0. the hidden Claude login came back after a reload (run node tools/start-foundry.mjs, then this again)"); done(); }
   await sleep(8000);                                    // its table hand starts asking for chores
 }
 const usage = await helper({ action: "quirks" }).catch((e) => `failed: ${e?.message ?? e}`);
@@ -253,8 +254,7 @@ if (want(4)) {
   }, place);
   if (!rec) fail("4. a city has someone for hire", listed.slice(0, 400));
   else {
-    const hired = await helper({ action: "hire", place, who: 1 });
-    info(`4. hire: ${hired.split("\n")[0].slice(0, 200)}`);
+    info(`4. the hire record: ${rec.name} (${rec.profile}); no actor is built, the record is what the card copies`);
     const rs = await blocks(`[card ${HIRE}]\n${cardText({ name: rec.name, role: `${rec.profile ?? "hireling"} (PC step test)` })}\n[/card]`);
     check(rs?.results?.[0]?.result === "ok" && meta(card(HIRE), "rolled") === "owed", "4. the hireling's card is filed and owed", rs?.results);
     const dice0 = (await chatIds()).length;
