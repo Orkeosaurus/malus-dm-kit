@@ -311,6 +311,24 @@ test("guard: the Gamemaster window refuses a tool's move of a PC's token and tel
   assert.equal(H.onPreMove(td, { method: "api" }, {}), undefined);   // the hidden login: code and the build tests act there
 });
 
+test("guard: a change that leaves a PC's token on its spot (its size, its shape) is no move and passes, without a word", () => {
+  // practice night 2026-12-15_2354: 47 refusals at fight moments (a blow's result, a defence, a turn's change), none a
+  // move across the map: Foundry 14 runs preMoveToken for width, height and shape as well as x and y
+  const { copy } = world({ me: "gm" });
+  const td = { id: "tk2", name: "Lambert (Tutorial)", actor: copy, parent: { getFlag: () => false }, _source: { x: 200, y: 300 } };
+  const here = { x: 200, y: 300, width: 1, height: 1 };
+  assert.equal(H.onPreMove(td, { method: "api", origin: here, destination: { ...here, width: 2, height: 2 } }, {}), undefined);
+  assert.equal(H.onPreMove(td, { method: "api", destination: { x: 200, y: 300, elevation: 0 } }, {}), undefined);
+  assert.equal(sent.said.length, 0);
+  assert.equal(practice().length, 0);
+  // across the map: refused, and the record says from where to where and which code asked
+  assert.equal(H.onPreMove(td, { method: "api", origin: here, destination: { ...here, x: 240 } }, {}), false);
+  const r = H._test.refused.at(-1);
+  assert.deepEqual([r.from, r.to], [{ x: 200, y: 300 }, { x: 240, y: 300 }]);
+  assert.equal(typeof r.by, "string");
+  assert.deepEqual(practice().at(-1).to, { x: 240, y: 300 });
+});
+
 test("guard: the hidden login is never a guard window, even as the table, unless the PC test asks for a moment", () => {
   const { copy } = world({ me: "claude", gmIn: false });
   const td = { id: "tk", name: "Lambert (Tutorial)", actor: copy, parent: { getFlag: () => false } };

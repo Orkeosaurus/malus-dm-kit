@@ -185,20 +185,36 @@ export function onPreMove(td, movement, operation) {
   const actor = td?.actor;
   const pcToken = !!actor && isPC(actor);
   if (!pcToken) return undefined;
+  // Foundry 14 runs this hook for width, height and shape too: a change that leaves the token on its spot is no move
+  // (practice night 2026-12-15_2354: 47 such refusals at fight moments, none a move across the map)
+  const from = spot(movement?.origin) ?? spot(td?._source), to = spot(movement?.destination);
+  if (to && from && to.x === from.x && to.y === from.y) return undefined;
   const method = movement?.method ?? operation?.movement?.[td.id]?.method ?? operation?.method;
   const marked = [operation, movement, movement?.options, operation?.options].some((o) => E.markedOp(o));
   const v = E.moveVerdict({ gmWindow: true, pcToken, method, marked, allowed: isAllowed(td.id) });
   if (v !== "refuse") return undefined;
   const players = playersAt(actor).filter((u) => !u.isGM).map((u) => u.name);
-  refused.push({ at: now(), token: td.name, method: method ?? null });
+  const by = caller();
+  refused.push({ at: now(), token: td.name, method: method ?? null, from, to, by });
   if (refused.length > 20) refused.shift();
-  event({ what: "refused", who: td.name, method: method ?? null });
+  event({ what: "refused", who: td.name, method: method ?? null, from, to, by });
   const last = toldAt.get(td.id) ?? 0;
   if (now() - last > 20000) {
     toldAt.set(td.id, now());
     try { globalThis.DMHelperWatch?.say?.(E.refusedMoveLine({ pc: td.name, players }), sceneMode(td.parent)); } catch {}
   }
   return false;
+}
+
+const spot = (p) => (p && Number.isFinite(Number(p.x)) && Number.isFinite(Number(p.y)) ? { x: Number(p.x), y: Number(p.y) } : null);
+// which code asked for a refused move: the first frames of the stack that are a module's or the system's, for the
+// practice record (a tool's call shows none of them)
+function caller() {
+  try {
+    return String(new Error().stack ?? "").split("\n").map((l) => l.trim())
+      .filter((l) => /\/(modules|systems)\//.test(l) && !/malus-narrator\/hands\.js/.test(l)).slice(0, 3)
+      .map((l) => l.replace(/^at\s+/, "").replace(/https?:\/\/[^/]+\//, "")).join(" < ");
+  } catch { return ""; }
 }
 
 // ---------------------------------------------------------------- the practice night's record
