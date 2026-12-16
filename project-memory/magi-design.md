@@ -24,5 +24,10 @@ the NEXT FREE SLOT: brief `project-files/briefs/magi-names.md` READY, spec #112 
 **OPEN (asked 12-16 ~06:15 UTC):** Build 2 of #112, the bridge writes `panel\logs\magi.json` (format in the brief)
 so the board shows what Balthasar and Melchior are doing live; recc yes, right after Build 1.
 
+**For the vote's design round (#113):** Dustin linked github.com/gabriellsdev/MAGI-System 12-16. MIT, three LLM
+agents debate software decisions (Gemini/Groq/Ollama/OpenAI-style, no Claude); 278 tests pass, offline mock gives
+canned answers; not usable as-is. Idea worth weighing: no blind 2-of-3, a strong objection can carry, and a
+"minority report" keeps the dissent and what would reverse it. In the brief's vote section.
+
 #104 Build 6 stays as decided and gated; its own design round looks at it under the MAGI roles.
 Related: [[magi-board]], [[local-dm-offload-design]], [[local-model-design]], [[build-queue]]

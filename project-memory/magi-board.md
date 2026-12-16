@@ -28,3 +28,6 @@ tonight (from 06:00), FILE = MAGI_CMP/MAGI_SBX, EXTENTION = Casper's conversatio
 emergency, PRIORITY AAA/EMERGENCY, ONLINE n/3, question = latest job.
 **Emergencies** (red frame, banner, alarm, Windows notice): Foundry up + bridge down 10 s, Casper thinking > 5 min,
 Claude signed out, a Check Malus fail < 6 h old, repo sync red. Alarm switch in Settings.
+**Alarm sound** (his "the exact beep from the show", then "i dont have it", 12-16): no show audio in the page; built-in
+alert = 3 bursts of 3 pips in Web Audio, show-style, told him it isn't the real sound. Settings: Test, "Use a sound
+file" (his own clip, kept in the app's IndexedDB, never uploaded, plays up to 12 s), back to built-in.

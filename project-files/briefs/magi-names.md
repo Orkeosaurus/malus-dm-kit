@@ -125,6 +125,10 @@ black, signal orange, teal for ready, red for off, Balthasar at the apex above C
   Build 2's feed may add game emergencies (`"emergencies": ["..."]` in magi.json).
 - Music ("could it play evangelion music"): a Music button loops tracks the viewer picks from their own files; no
   soundtrack is in the page.
+- Alarm sound ("could it be the exact beep from the show", then "i dont have it"): the built-in alert is three bursts
+  of three sharp pips made in Web Audio, in the style of the show, not its real sound. Settings has Test, "Use a
+  sound file" (a clip of his own, kept in the app's IndexedDB on that computer, never uploaded, played up to 12 s)
+  and "Back to the built-in alert". gabriellsdev/MAGI-System (the repo he linked) has no audio files either.
 
 ## Build 2 (proposed 2026-12-16, waiting on Dustin's word): the bridge's MAGI feed
 
@@ -173,5 +177,8 @@ Filed as spec #113 (needs-triage, not queued) with his words above. What the des
 decisions: Rule Zero is above the vote (his words); dice, stat blocks and the books are above it too (DM rules: "rules,
 stat blocks and dice stay by the book, code never invents"); what the DM makes up is still logged. Open for that
 round: which calls are "big", what each mind sees, what a split shows the players and when, cost and wait per
-vote, and whether Balthasar's vote needs a bigger model than Haiku. #104 Build 6 (the local model talks from
+vote, and whether Balthasar's vote needs a bigger model than Haiku. An idea to weigh there, from the open-source
+gabriellsdev/MAGI-System that Dustin linked 12-16 (MIT; three LLM agents debate software decisions, no Claude support,
+its offline mode gives canned answers): it does not count 2-of-3 blindly, a strong enough objection from one mind
+can carry, and the loser's case is kept as a "minority report" with what would reverse the call. #104 Build 6 (the local model talks from
 Sonnet's brief) stays as decided and gated; its own design round looks at it under the MAGI roles.
