@@ -227,17 +227,63 @@ export function statusLine(list, day, dateText = (d) => `day ${d}`) {
   return "Nemeses: " + live.map((r) => `${r.name} (Luck ${r.luck ?? 0}${calm(r, day) ? `; no Animosity until ${dateText(r.calmUntil)}` : ""})`).join(", ");
 }
 // what the DM is handed when a prompt names him (the bridge keeps it beside his card's summary)
-export function shortLine(r, { day, dateText = (d) => `day ${d}`, max } = {}) {
+export function shortLine(r, opts = {}) {
+  const { day, dateText = (d) => `day ${d}`, max } = opts;
   const parts = [`${r.name}, a nemesis (Tribes; the GM's secret): ${traitsText(r)}`];
   if (r.assets?.length) parts.push(`Assets: ${r.assets.map((x) => `${x.trait}: ${x.text}`).join("; ")}`);
-  parts.push(`${luckText(r, max)}${r.luck ? ` (${r.luck} Fortune a session, spent in the open)` : ""}`);
+  parts.push(`${luckText(r, max)}${r.luck ? ` (${r.luck} Fortune a session, spent in the open${opts?.session !== undefined ? `; ${fortuneLeft(r, opts.session)} left` : ""})` : ""}`);
   if (calm(r, day)) parts.push(`his forces are free of Animosity until the end of ${dateText(r.calmUntil)}`);
   parts.push(r.known?.length ? `The party knows: ${r.known.join(", ")}` : "The party knows none of his traits");
   if (!alive(r)) parts.push(`He is ${r.status}`);
   return parts.join(". ") + ".";
 }
-// his turn sheet in a fight
-export const turnLine = (r) => `Nemesis (Tribes): ${traitsText(r)}. Luck ${r.luck ?? 0}${r.luck ? `: ${r.luck} Fortune this session, spent in the open, and you keep the count` : ""}.`;
+// his turn sheet in a fight; session: the table's session id (Build 2), so the line says what is left
+export const turnLine = (r, session) => `Nemesis (Tribes): ${traitsText(r)}. Luck ${r.luck ?? 0}${r.luck
+  ? `: Fortune left this session ${fortuneLeft(r, session)} of ${r.luck} ("> Do: luck ${r.name}, reroll | sl | act", as he would, in the open)` : ""}.`;
+
+// ---------- Fortune (Build 2): a living leader has as many Fortune points a session as his Luck (Core p. 140) ----------
+// The count spent is kept with the session it was spent in (the id of the session-start ready check, tests by code
+// #90), so a new session starts full with nothing to reset.
+export const SPENDS = { reroll: "a reroll", sl: "+1 SL", act: "to choose when he acts this Round" };
+const spentIn = (r, session) => (r?.spent && r.spent.session === String(session ?? "") ? Number(r.spent.n) || 0 : 0);
+export const fortuneLeft = (r, session) => (alive(r) ? Math.max(0, (Number(r.luck) || 0) - spentIn(r, session)) : 0);
+export function spendFortune(r, session, how, day = null) {
+  if (!alive(r)) return { error: `${r.name} is ${r.status}` };
+  if (!SPENDS[how]) return { error: "luck is reroll, sl or act" };
+  if (fortuneLeft(r, session) <= 0) return { error: `${r.name} has no Fortune left this session (Luck ${r.luck ?? 0})` };
+  r.spent = { session: String(session ?? ""), n: spentIn(r, session) + 1 };
+  r.spentLog = (r.spentLog ?? []).concat({ how, day, session: String(session ?? "") }).slice(-20);
+  return { left: fortuneLeft(r, session) };
+}
+// a spend the system could not carry out: the point comes back
+export function unspendFortune(r, session) {
+  const n = spentIn(r, session);
+  if (n > 0) { r.spent = { session: String(session ?? ""), n: n - 1 }; r.spentLog = (r.spentLog ?? []).slice(0, -1); }
+}
+// May this test take the spend? t: {failed, usedReroll, usedSL, landed} -> "" or why not (Core p. 171: a reroll is for
+// a failed Test; one of each a Test; a hit that has landed stands)
+export function spendRefusal(how, t) {
+  if (how === "act") return "";
+  if (!t) return "there is no roll of his in the chat to spend it on (a hidden roll cannot be rerolled in the open)";
+  if (t.landed) return "that hit has landed: the dice stand";
+  if (how === "reroll" && !t.failed) return "a Fortune reroll is for a failed Test, and his latest succeeded (sl adds +1 SL)";
+  if (how === "reroll" && t.usedReroll) return "that Test was rerolled with Fortune already";
+  if (how === "sl" && t.usedSL) return "that Test has its +1 SL from Fortune already";
+  return "";
+}
+// the session's first prompt: who has how many ("" when nobody has any)
+export function fortuneNames(list, session) {
+  const have = list.filter((r) => fortuneLeft(r, session) > 0);
+  return have.length ? `Nemeses' Fortune this session: ${have.map((r) => `${r.name} ${fortuneLeft(r, session)}`).join(", ")}.` : "";
+}
+// a lost defence held for his Fortune: the DM's line. f: {attacker, token, damage, loc, crit, defRoll, defTarget, defSL, atkSL}
+export function holdLine(r, session, f) {
+  const sl = (n) => `${Number(n) >= 0 ? "+" : ""}${Number(n) || 0} SL`;
+  return `Held for a nemesis's Fortune: ${f.attacker}'s hit on ${f.token} (${f.damage} damage to the ${f.loc}${f.crit ? ", a Critical" : ""}) has NOT landed yet. ` +
+    `${r.name} lost his defence (${f.defRoll} against ${f.defTarget}, ${sl(f.defSL)}; the attack ${sl(f.atkSL)}) and has ${fortuneLeft(r, session)} Fortune left this session. ` +
+    `As he himself would, never to save him or the fight: "> Do: luck ${r.name}, reroll"${f.defFailed ? "" : " (not open: his defence did not fail)"} or "> Do: luck ${r.name}, sl" ` +
+    "spends one in the open and code works the result out again; written FIRST in your reply. Any reply without a luck line lets the hit land as rolled.";
+}
 // the card: the names only; the changing numbers stay in the record
 export const cardText = (r) => traitsText(r);
 // which leader a token is: the tied actor's name or his own

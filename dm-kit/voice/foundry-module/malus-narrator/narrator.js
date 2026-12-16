@@ -126,6 +126,8 @@ Hooks.once("ready", async () => {
   try { (await import("./corruption.js")).initCorruption(); } catch (e) { console.error("Malus DM | Corruption failed to load", e); }
   try { (await import("./lights.js")).initLights(); } catch (e) { console.error("Malus DM | lights that burn down failed to load", e); }
   try { (await import("./food.js")).initFood(); } catch (e) { console.error("Malus DM | food and water failed to load", e); }
+  // nemesis traits (#98): the DM Helper loads it too; here so a fight and the session's start have it before any call
+  try { (await import("./nemesis.js")).initNemesis(); } catch (e) { console.error("Malus DM | nemesis traits failed to load", e); }
   // disease, injuries and healing (#94): after the test engine it gives its tests through, beside food and water
   try { (await import("./sick.js")).initSick(); } catch (e) { console.error("Malus DM | disease and healing failed to load", e); }
   try { (await import("./total-dark.js")).initTotalDark(); } catch (e) { console.error("Malus DM | Night Vision in total darkness failed to load", e); }

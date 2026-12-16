@@ -67,5 +67,23 @@ class TestNemesesInTheBridge(unittest.TestCase):
         self.assertIn("Grukk", fake_dm("tutorial", session="s1")._npc_block(["Grukk"], {"npc_cards": True}))
 
 
+    def test_the_reply_to_a_held_hit_ends_with_one_pass_chore(self):
+        """Build 2: only a turn whose prompt carried the hold line tells the engine when its reply has ended."""
+        dm = fake_dm("campaign")
+        added = []
+        real_add, real_sleep = B.CHORES.add, B.time.sleep
+        B.CHORES.add = lambda mode, kind, args, why="": added.append((mode, kind, args))
+        B.time.sleep = lambda s: None
+        try:
+            dm._luck_pass()
+        finally:
+            B.CHORES.add, B.time.sleep = real_add, real_sleep
+        self.assertEqual(len(added), 1)
+        self.assertEqual(added[0][:2], ("campaign", "do"))
+        self.assertEqual(added[0][2]["lines"], [NM.PASS_LINE])
+        src = open(B.__file__, encoding="utf-8").read()
+        self.assertEqual(src.count("self.turn_luck = NM.HOLD_MARK in str(prompt or \"\")"), 2)   # the DM's turn and the fight desk's
+
+
 if __name__ == "__main__":
     unittest.main()

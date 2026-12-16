@@ -2706,6 +2706,16 @@ class DM:
         nem = self._nemesis_block(texts, first, desk)
         return "\n".join(x for x in (block, nem) if x)
 
+    def _luck_pass(self):
+        """The reply to a "Held for a nemesis's Fortune" prompt has ended (nemesis traits #98 Build 2): one chore after
+        the reply's own Do lines tells the fight engine, which lets the hit land unless a luck line took it."""
+        try:
+            time.sleep(1.5)                          # the reply's own Do chores are queued first (run_lines threads)
+            CHORES.add(self.mode, "do", {"lines": [dict(NM.PASS_LINE)], "by": "code", "seq": None}, why="a held hit: the reply ended")
+            log(f"nemeses ({self.mode}): the reply to a held hit ended: the engine is told")
+        except Exception as e:
+            log(f"nemesis hold error: {e!r}")
+
     def _nemesis_block(self, texts, first=False, desk=False):
         """A named Orc or Goblin leader's line (nemeses.py, #98), after the cards: "" unless the prompt names one.
         The fight desk has its own conversation and no memory here: it is handed the line each time."""
@@ -2851,6 +2861,9 @@ class DM:
 
     def _end_turn(self, kind, c):
         end = time.time()
+        if getattr(self, "turn_luck", False) and not getattr(self, "lost", False):
+            self.turn_luck = False
+            threading.Thread(target=self._luck_pass, daemon=True).start()
         with self.ev_lock:
             self.spans[-1][1] = end
         if kind in ("alert", "quiet") or self.turn_alerts:
@@ -2885,6 +2898,7 @@ class DM:
         """One turn the table may see: send the prompt, wait for the reply."""
         self._begin_turn(kind, whisper_pc)
         self.seams, self.lost = {}, False          # a new turn: earlier seams have passed
+        self.turn_luck = NM.HOLD_MARK in str(prompt or "")   # a hit held for a nemesis's Fortune (#98 B2): see _luck_pass
         try:
             if self.proc is None or self.proc.poll() is not None:
                 self._start()
@@ -3293,6 +3307,7 @@ class DM:
         with self.lock:
             self.turn_desk = desk
         res = "died"
+        self.turn_luck = NM.HOLD_MARK in str(prompt or "")
         try:
             if desk.proc is None or desk.proc.poll() is not None:
                 if desk.turns:

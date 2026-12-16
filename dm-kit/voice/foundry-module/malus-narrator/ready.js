@@ -184,7 +184,9 @@ function sendExpected(ready) {
   if (!ready?.open || !tableWindow()) return;
   const people = expectedPeople(game.users.map((u) => ({ id: u.id, name: u.name, active: u.active, isGM: u.isGM, plays: plays(u) })));
   let fortune = null;   // a session-start check: what each PC's Fortune goes back to when it closes
-  try { if (TE.isSessionStart(ready.reason)) fortune = TE.fortuneLine(fortunePlan()) ?? ""; } catch (e) { console.warn("Malus DM | Fortune plan", e); }
+  try {   // with the kept greenskin leaders who hold Fortune (nemesis traits #98 Build 2: theirs is counted by session, so nothing is set)
+    if (TE.isSessionStart(ready.reason)) fortune = [TE.fortuneLine(fortunePlan()) ?? "", globalThis.MalusNemesis?.fortuneNames?.(sandbox() ? "sandbox" : "campaign") ?? ""].filter(Boolean).join(" ");
+  } catch (e) { console.warn("Malus DM | Fortune plan", e); }
   const key = JSON.stringify([people, fortune]);
   if (lastExpect.id === ready.id && lastExpect.key === key && Date.now() - lastExpect.t < 15000) return;
   lastExpect = { id: ready.id, key, t: Date.now() };

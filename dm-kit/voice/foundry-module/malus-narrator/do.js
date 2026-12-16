@@ -25,6 +25,9 @@
 //   engaged {a, b?, off?}                        the DM's ruling on who is Engaged (issue #85): engaged.js writes the
 //                                                pair into the fight's record, or takes A's pairs (or one pair) out,
 //                                                and answers who is Engaged with whom afterwards
+//   luck {who, how: reroll|sl|act}               nemesis Fortune (#98 B2): a leader spends one of his Fortune points on his latest
+//                                                test or to choose when he acts (nemesis.js luck); {pass: true} is code's own, it
+//                                                lets a held hit land when the reply had no luck line
 //   owed {op: drop, actor, test?}                the test engine (issue #90): an owed test that no longer applies is taken off
 //                                                the list (tests.js MalusTests.line); the answer says what was dropped
 //   extended {op: drop, actor, name?}            an Extended Test the DM ends (#90 Build 2): the sheet's item of that name
@@ -382,6 +385,11 @@ export async function runLine(line, env) {
     return `ok: ${f.hit.name} has ${Number(st().value ?? want) || 0}`;
   }
 
+  if (form === "luck") {                                    // a nemesis's Fortune (nemesis.js, fight.js; #98 Build 2)
+    if (a.pass) { try { globalThis.MalusFight?.luckPass?.(null, env.mode); } catch (e) { return `failed: ${one(e?.message ?? e)}`; } return "ok"; }
+    const N = globalThis.MalusNemesis ?? (await import("./nemesis.js")).initNemesis();
+    return await N.luck(scene, String(a.who ?? ""), String(a.how ?? ""));
+  }
   if (form === "owed") {                                    // an owed test that no longer applies (tests.js, #90)
     const f = actorIn(a.actor);
     if (f.refused) return `refused: ${f.refused}`;

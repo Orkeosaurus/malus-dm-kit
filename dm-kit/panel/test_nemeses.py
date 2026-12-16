@@ -57,3 +57,20 @@ class Block(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class Luck(unittest.TestCase):
+    """Build 2: the "> Do: luck" line and the mark of a held hit."""
+
+    def test_luck_lines_parse(self):
+        import do_lines as DL
+        self.assertEqual(DL.parse("> Do: luck Grukk the Red, reroll"), {"form": "luck", "args": {"who": "Grukk the Red", "how": "reroll"}})
+        self.assertEqual(DL.parse("> Do: luck Grukk, +1 SL")["args"], {"who": "Grukk", "how": "sl"})
+        self.assertEqual(DL.parse("> Do: luck Grukk, act")["args"]["how"], "act")
+        for bad in ("> Do: luck Grukk", "> Do: luck Grukk, fate", "> Do: luck , reroll", "> Do: luck Grukk, Snik, reroll"):
+            self.assertIn("error", DL.parse(bad), bad)
+
+    def test_pass_line_is_a_luck_line_do_js_reads(self):
+        self.assertEqual(NM.PASS_LINE["form"], "luck")
+        self.assertIs(NM.PASS_LINE["args"]["pass"], True)
+        self.assertTrue(NM.HOLD_MARK.endswith(":"))

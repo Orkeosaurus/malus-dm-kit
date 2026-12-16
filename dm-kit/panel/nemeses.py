@@ -17,6 +17,13 @@ REHAND_TURNS = 12
 SLUG = re.compile(r"^[a-z0-9][a-z0-9-]{0,79}$")
 
 
+# A lost defence held for a leader's Fortune (Build 2): the fight engine's line to the holder starts with this
+# (nemesis-engine.js holdLine; test_nemeses.py keeps the two in step). The bridge lets the hit land when the reply to
+# that prompt has ended: a "> Do: luck" line of the reply has run by then, and without one the dice stand.
+HOLD_MARK = "Held for a nemesis's Fortune:"
+PASS_LINE = {"form": "luck", "args": {"pass": True}, "n": 1, "text": "(code) a reply ended: a hit held for a nemesis's Fortune lands unless a luck line took it"}
+
+
 def clean(raw):
     """The helper's list as the bridge keeps it: [{id, name, aliases, card, line}], bad entries left out."""
     out = []

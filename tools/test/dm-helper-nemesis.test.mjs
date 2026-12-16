@@ -237,7 +237,7 @@ test("a tied clock's step gives Luck and stops at the maximum; the line says so"
   assert.match(rest, /step 2 of 3[^\n]*Luck now 2 of 2[^\n]*\n[^\n]*step 3 of 3[^\n]*Grukk's Luck stays at 2 of 2, its maximum \(Core p\. 140\)\. This was its last step/);
   assert.equal(w.recs()[0].luck, 2);
   assert.deepEqual(w.recs()[0].luckLog.map(l => l.step), [1, 2]);
-  assert.match(w.posts.at(-1).body.list[0].line, /Luck 2 of 2 \(2 Fortune a session, spent in the open\)/);
+  assert.match(w.posts.at(-1).body.list[0].line, /Luck 2 of 2 \(2 Fortune a session, spent in the open; 2 left\)/);
 });
 
 test("the day engine gives the Luck too (pass), and an untied clock gives none", async () => {
@@ -346,5 +346,5 @@ test("the turn sheet's line and whose token it is", () => {
   assert.equal(E.forToken([r], ["Grukk"]), r);
   assert.equal(E.forToken([r], ["Orc"]), null);
   assert.equal(E.forToken([{ ...r, status: "dead" }], ["Grukk"]), null);
-  assert.equal(E.turnLine(r), "Nemesis (Tribes): Cunning Sly; Brutality Raider; Ambition Waaagh!. Luck 1: 1 Fortune this session, spent in the open, and you keep the count.");
+  assert.equal(E.turnLine(r, "s1"), 'Nemesis (Tribes): Cunning Sly; Brutality Raider; Ambition Waaagh!. Luck 1: Fortune left this session 1 of 1 ("> Do: luck Grukk, reroll | sl | act", as he would, in the open).');
 });

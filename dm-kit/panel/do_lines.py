@@ -21,6 +21,10 @@ start <why>, add <token>, next [N], end; malus-narrator/rounds.js runs it.
 "> Do: advantage <token>, +1 | -1 | N" hands a fighter Advantage (issue #86, brief project-files/briefs/
 advantage-tokens.md): +N or -N changes it, a bare number sets it; do.js refuses it outside a fight.
 
+"> Do: luck <leader>, reroll | sl | act" spends a Fortune point of a kept greenskin leader's (nemesis traits, issue #98
+Build 2, brief project-files/briefs/nemesis-traits.md): malus-narrator/nemesis.js rerolls his latest failed Test or adds
++1 SL through the system's own test, in the open, and counts it against his Luck for the session.
+
 "> Do: coin <PC>[ and <PC>], +<amount>, <reason>" puts coin a PC earned on the sheet (issue #95, brief project-files/briefs/
 shopping.md): malus-narrator/shop.js adds it by the system's own credit and whispers that player; a minus is refused here
 (coin leaves a sheet only by its player's own Pay), and a hireling or an NPC in do.js.
@@ -243,7 +247,7 @@ def parse(line, registry=None, mode=None):
     form = word.lower().rstrip(":")
     if form in SHORT:
         return SHORT[form](rest.strip())
-    return _err(f'"{word}" is not a Do line: the forms are condition, hide, show, door, light, sheet, xp, coin, round, ping, options, owed drop, extended drop, fear, terror, corruption, disease, advantage, influence, mutate, fall, engaged, not engaged, and a '
+    return _err(f'"{word}" is not a Do line: the forms are condition, hide, show, door, light, sheet, xp, coin, round, ping, options, owed drop, extended drop, fear, terror, corruption, disease, advantage, luck, influence, mutate, fall, engaged, not engaged, and a '
                 'macro action ("DM Helper accounts {...}")')
 
 
@@ -740,6 +744,21 @@ def _advantage(rest):
     return {"form": "advantage", "args": {"token": name, "value": n}}
 
 
+LUCK_HOWS = ("reroll", "sl", "act")
+
+
+def _luck(rest):
+    """A nemesis's Fortune (issue #98 Build 2): "luck <leader>, reroll | sl | act"."""
+    who, _, how = rest.rpartition(",")
+    name, how = clean_name(who), how.strip().lower().lstrip("+").replace("1 sl", "sl")
+    if not name or how not in LUCK_HOWS:
+        return _err('write it as "luck <leader>, reroll" (his failed Test again), "luck <leader>, sl" (+1 SL on his latest Test) '
+                    'or "luck <leader>, act" (he chooses when he acts this Round)')
+    if "," in name:
+        return _err("one leader per luck line")
+    return {"form": "luck", "args": {"who": name, "how": how}}
+
+
 INFLUENCE_FORM = 'write it as "influence on, <what makes it>" or "influence off"'
 
 
@@ -756,7 +775,7 @@ def _influence(rest):
 
 
 SHORT = {"condition": _condition, "engaged": _engaged, "hide": _token("hide"), "show": _token("show"), "door": _door, "light": _light,
-         "sheet": _sheet, "xp": _xp, "coin": _coin, "round": _round, "ping": _ping, "options": _options, "owed": _owed, "extended": _extended, "fear": _fear("fear"), "terror": _fear("terror"), "corruption": _corruption, "disease": _disease, "mutate": _mutate, "fall": _fall, "advantage": _advantage, "influence": _influence}
+         "sheet": _sheet, "xp": _xp, "coin": _coin, "round": _round, "ping": _ping, "options": _options, "owed": _owed, "extended": _extended, "fear": _fear("fear"), "terror": _fear("terror"), "corruption": _corruption, "disease": _disease, "mutate": _mutate, "fall": _fall, "advantage": _advantage, "influence": _influence, "luck": _luck}
 
 
 # ---------- what came back ----------

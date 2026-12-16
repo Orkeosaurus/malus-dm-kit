@@ -11,9 +11,9 @@
 // The helper's own hooks use the rest: tie (offstage add with nemesis:), reached (a tied clock's step), tell (the
 // bridge's copy, which hands the DM his line when a prompt names him: panel/nemeses.py).
 import * as E from "./nemesis-engine.js";
-import { helperJournalName } from "./space.js";
+import { helperJournalName, sceneSpace } from "./space.js";
 
-export const BUILD = "nemesis 2026-12-16c";
+export const BUILD = "nemesis 2026-12-16 B2";
 export const FLAG = "dmHelperNemeses";
 const lc = (s) => String(s ?? "").trim().toLowerCase();
 const mode = (ctx) => (ctx.sandbox ? "tutorial" : "campaign");
@@ -23,7 +23,7 @@ const OPS = 'nemesis ops: make {name, aliases?, card?, actor?, source?, rolls?, 
 
 // The bridge's copy, after each change: "" or why it did not take it.
 export async function tell(ctx, list) {
-  const copy = E.bridgeCopy(list, { day: ctx.day, dateText: ctx.dateText, maxOf: maxOf(ctx) });
+  const copy = E.bridgeCopy(list, { day: ctx.day, dateText: ctx.dateText, maxOf: maxOf(ctx), session: sessionId() });
   const r = await ctx.bridgeJSON("/nemeses", { mode: mode(ctx), list: copy });
   return r?.ok ? "" : `\nThe bridge did not take the change (${r?.error ?? r?.why ?? "no answer"}), so his line may not reach you with his card: call nemesis {op: "list"} again once it is up.`;
 }
@@ -208,15 +208,89 @@ export function reached(list, clock, day, felBonus) {
 }
 
 // ---------- a fight's turn sheet (npc.js): the leader's line, read from the space's journal ----------
+// The table's session (tests by code #90: the id of the session-start ready check that last closed); "" before any.
+export const sessionId = () => { try { return String(game.settings.get("malus-narrator", "fortuneSession")?.id ?? ""); } catch (e) { return ""; } };
+const journalOf = (space) => game.journal?.getName?.(helperJournalName(space)) ?? null;
+const listOf = (space) => { try { return foundry.utils.deepClone(journalOf(space)?.getFlag?.("world", FLAG) ?? []); } catch (e) { return []; } };
+const tieOf = (td) => ({ card: td?.flags?.world?.malusLook?.card, actor: td?.actorLink ? td?.actor?.name : "" });
 export function turnLineFor(space, names, tie = {}) {
   try {
-    const list = game.journal?.getName?.(helperJournalName(space))?.getFlag?.("world", FLAG) ?? [];
-    const r = E.forToken(list, names, tie);
-    return r ? E.turnLine(r) : "";
+    const r = E.forToken(listOf(space), names, tie);
+    return r ? E.turnLine(r, sessionId()) : "";
   } catch (e) { return ""; }
 }
 
+// ---------- Fortune in play (Build 2): fight.js asks who a token is; do.js runs the DM's "> Do: luck" line ----------
+// The leader a token is, with his Fortune left this session, or null.
+export function fortuneFor(td) {
+  try {
+    const r = td ? E.forToken(listOf(sceneSpace(td.parent)), [td.name], tieOf(td)) : null;
+    return r ? { id: r.id, name: r.name, luck: r.luck ?? 0, left: E.fortuneLeft(r, sessionId()), rec: r } : null;
+  } catch (e) { return null; }
+}
+// The session's first prompt (ready.js): the space's leaders who hold Fortune, "" when none.
+export function fortuneNames(space) { try { return E.fortuneNames(listOf(space), "\u0000new"); } catch (e) { return ""; } }
+// His latest test in the chat: the newest message carrying a test rolled for this token.
+function latestTest(td) {
+  const all = game.messages?.contents ?? [];
+  for (let i = all.length - 1; i >= 0 && i >= all.length - 60; i--) {
+    const m = all[i], t = m?.system?.test;
+    if (!t || m.type === "opposed" || m.type === "handler") continue;
+    const sp = t.context?.speaker ?? m.speaker ?? {};
+    if (sp.token === td.id && (!sp.scene || sp.scene === td.parent?.id)) return { m, t };
+  }
+  return null;
+}
+const failedTest = (t) => { try { return t.failed === true || t.result?.outcome === "failure"; } catch (e) { return false; } };
+// "> Do: luck <leader>, reroll | sl | act" on the table GM's window. -> "ok: ...", "refused: ..." or "failed: ..."
+export async function luck(scene, who, how, { fight = globalThis.MalusFight } = {}) {
+  how = lc(how);
+  if (!E.SPENDS[how]) return 'failed: luck is "reroll", "sl" or "act"';
+  if (!scene) return "failed: no map is up for the players";
+  const space = sceneSpace(scene), j = journalOf(space), list = listOf(space), session = sessionId();
+  const tokens = [...(scene.tokens ?? [])];
+  let r = E.find(list, who);
+  let td = r ? tokens.find((t) => E.forToken([r], [t.name], tieOf(t))) ?? null : null;
+  if (!r) {   // by the name his token shows
+    td = tokens.find((t) => lc(t.name) === lc(who)) ?? null;
+    r = td ? E.forToken(list, [td.name], tieOf(td)) : null;
+  }
+  if (!r || !j) return `refused: no nemesis "${who}" here (Fortune by this line is a kept greenskin leader's; nothing was spent)`;
+  if (E.fortuneLeft(r, session) <= 0) return `refused: ${E.alive(r) ? `${r.name} has no Fortune left this session (Luck ${r.luck ?? 0})` : `${r.name} is ${r.status}`}; nothing changed`;
+  const save = async () => { await j.update({ [`flags.world.${FLAG}`]: [...list] }); try { await game.macros?.getName?.("DM Helper")?.execute?.({ args: { action: "nemesis", op: "list", space } }); } catch (e) { /* the bridge hears at the next nemesis call */ } };
+  const said = async (what) => { try { await ChatMessage.create({ content: `<p><b>Fortune:</b> ${td?.name ?? "A foe"} spends a Fortune point: ${what}.</p>`, speaker: { alias: "DM Helper" }, flags: { world: { malusSpend: true, malusNemesis: true } } }); } catch (e) { console.warn("Malus nemesis | chat line", e); } };
+  if (how === "act") {
+    const c = game.combats?.find?.((x) => x.started && (x.scene?.id ?? x.sceneId) === scene.id) ?? null;
+    if (!c || !td || !c.combatants.some((cb) => cb.tokenId === td.id)) return `refused: "act" is for the start of a Round of a fight ${r.name} is in; nothing was spent`;
+    const sp = E.spendFortune(r, session, how, null);
+    if (sp.error) return `refused: ${sp.error}`;
+    await save();
+    await said("he chooses when he acts this Round");
+    return `ok: ${r.name} spent Fortune to choose when he acts this Round (Core p. 171); ${sp.left} left this session. Give him his turn with "> Combat: turn ${td.name}" when he takes it.`;
+  }
+  if (!td) return `refused: ${r.name} has no token on "${scene.name}", so no roll of his to spend it on; nothing was spent`;
+  const got = latestTest(td), t = got?.t ?? null;
+  const held = t ? fight?.luckFor?.(got.m.id, td.id) ?? null : null;   // {hid, landed, held} when it is a side of an attack
+  const no = E.spendRefusal(how, t ? { failed: failedTest(t), usedReroll: !!t.context?.fortuneUsedReroll, usedSL: !!t.context?.fortuneUsedAddSL, landed: !!held?.landed } : null);
+  if (no) return `refused: ${no}; nothing was spent`;
+  const sp = E.spendFortune(r, session, how, null);
+  if (sp.error) return `refused: ${sp.error}`;
+  try {
+    if (held?.held) fight?.luckTaken?.(held.hid);          // the held hit waits for the new result, not for the clock
+    // as the system's own Fortune does (Actor#useFortuneOnRoll), without the sheet's pool: his Fortune is his Luck's
+    t.context.fortuneUsedAddSL = true;
+    if (how === "reroll") { t.context.fortuneUsedReroll = true; await t.reroll(); } else await t.addSL(1);
+  } catch (e) {
+    E.unspendFortune(r, session);
+    if (held?.held) fight?.luckPass?.(held.hid);
+    return `failed: the system could not ${how === "reroll" ? "reroll" : "add the SL to"} that Test (${String(e?.message ?? e).slice(0, 160)}); nothing was spent and the first result stands`;
+  }
+  await save();
+  await said(E.SPENDS[how]);
+  return `ok: ${r.name} spent Fortune (${E.SPENDS[how]}) on his latest Test; ${sp.left} left this session. The new result follows by code.`;
+}
+
 export function initNemesis() {
-  globalThis.MalusNemesis = { BUILD, FLAG, action, tell, tie, stepsError, reached, turnLineFor, engine: E };
+  globalThis.MalusNemesis = { BUILD, FLAG, action, tell, tie, stepsError, reached, turnLineFor, fortuneFor, fortuneNames, luck, sessionId, engine: E };
   return globalThis.MalusNemesis;
 }

@@ -35,7 +35,7 @@ import { routineWhy, condKey, blowData, stopNote, waitedLine, wakeLine, withNote
 const MOD = "malus-narrator";
 const MACHINE = { [MOD]: { machine: true } };   // a post no person typed: never forwarded to the DM as table chat
 const BRIDGE = "http://127.0.0.1:30777";
-export const BUILD = "fights-by-code 2026-12-15 magic #93 B1 (a spell's harm, a touch's Opposed Test, the three magic lines in a run), routine blows #88 (a result goes with its facts, a reply's fight lines play in the order written; B2: an attack rolled from the sheet at no target kept as the attack on the one foe it could be at), Engaged status #85 (no bow from a melee, the opposed Pistol shot, a setup the system refuses is told, a -20 taken back leaves the card's list), falls by code (Core p. 166), Deathblow and Shooting into Melee on, a shot's look for the test, effects hook, away PCs, reloads, Advantage on Conditions, crit test names its roller, spend reminders #99 (Give me a moment), held hit #103, late spend #105";   // the probe prints it: a window not reloaded since the push shows the old one
+export const BUILD = "fights-by-code 2026-12-16 nemesis Fortune #98 B2 (a lost defence held for the DM), magic #93 B1 (a spell's harm, a touch's Opposed Test, the three magic lines in a run), routine blows #88 (a result goes with its facts, a reply's fight lines play in the order written; B2: an attack rolled from the sheet at no target kept as the attack on the one foe it could be at), Engaged status #85 (no bow from a melee, the opposed Pistol shot, a setup the system refuses is told, a -20 taken back leaves the card's list), falls by code (Core p. 166), Deathblow and Shooting into Melee on, a shot's look for the test, effects hook, away PCs, reloads, Advantage on Conditions, crit test names its roller, spend reminders #99 (Give me a moment), held hit #103, late spend #105";   // the probe prints it: a window not reloaded since the push shows the old one
 export const TAG = "[Fight, from the DM Helper. Worked out and applied by code: do not apply anything yourself.]";
 export const REROLL_MS = 15000;    // a PC who holds Fortune may reroll a lost defence before the hit lands
 export const DEAR_MS = 30000;      // a Critical Wound or 0 Wounds is coming: a little longer (CLAUDE.md "Fortune, Resolve...")
@@ -1238,6 +1238,8 @@ async function onResult(msg) {
   const D = ot.defenderTest;
   if (res.winner === "attacker" && Number.isFinite(Number(res.damage?.value)) && res.damage?.value !== null) {
     const def = D?.actor;
+    // a kept greenskin leader who lost a defence and holds Fortune (nemesis traits #98 Build 2): the hit waits for the DM
+    if (await luckHold(r, hid, ot)) return;
     const ms = holdFor({ pcDefender: isPCActor(def), fortune: fortuneOf(def), crit: !!ot.attackerTest?.result?.critical,
       damage: res.damage.value, tb: tbOf(def), wounds: wounds(def) });
     if (ms && !r.take) {
@@ -1264,6 +1266,63 @@ async function onResult(msg) {
   await settle(hid);
 }
 
+// -------- a nemesis's Fortune (nemesis traits #98 Build 2, brief nemesis-traits.md): a leader with Fortune left who
+// lost a defence has the hit held, as a PC's is, and the DM's next prompt says so. "> Do: luck <leader>, reroll | sl"
+// spends (nemesis.js runs the system's own reroll, and the new result settles here as any result does); any other
+// reply lets the hit land as rolled: the bridge sends one chore when the reply to that prompt has ended, after the
+// reply's own Do lines (bridge.py _luck_pass; do.js hands it to luckPass), or LUCK_MS with no reply at all. Nothing
+// is held when he has none left, or when there was no defence to roll again.
+export const LUCK_MS = 300000;
+async function luckHold(r, hid, ot) {
+  if (r.luck?.done || r.take) return false;
+  if (r.luck) {                                   // another result of the same attack came while it waits (a PC's own spend)
+    r.timer = setTimeout(() => luckPass(hid), Math.max(1000, r.luck.until - Date.now()));
+    return true;
+  }
+  const N = globalThis.MalusNemesis;
+  const D = ot.defenderTest, A = ot.attackerTest, res = ot.result ?? {};
+  if (!N?.fortuneFor || !D || D.context?.unopposed || isPCActor(D.actor)) return false;
+  const scene = sceneOf(D.context?.speaker) ?? sceneOf(A?.context?.speaker);
+  const td = scene?.tokens?.get?.(targetTokenId(hid) ?? D.context?.speaker?.token) ?? null;
+  const who = td ? N.fortuneFor(td) : null;
+  if (!who || who.left <= 0) return false;
+  r.luck = { at: Date.now(), until: Date.now() + LUCK_MS, tokenId: td.id, done: false };
+  r.timer = setTimeout(() => luckPass(hid), LUCK_MS);
+  const failedDef = D.failed === true || D.result?.outcome === "failure";
+  await tellDM(r.mode, N.engine.holdLine(who.rec, N.sessionId(), { attacker: A?.context?.speaker?.alias ?? nameOf(A?.actor), token: td.name,
+    damage: res.damage.value, loc: locationName(res.hitloc?.value ?? "body"), crit: !!A?.result?.critical, defRoll: D.result?.roll ?? "?",
+    defTarget: D.result?.target ?? "?", defSL: Number(D.result?.SL ?? 0), atkSL: Number(A?.result?.SL ?? 0), defFailed: failedDef }));
+  return true;
+}
+// no spend: the hit lands as rolled (hid: one attack; none: every one waiting in that mode)
+function luckPass(hid = null, mode = null) {
+  for (const r of hid ? [recs.get(hid)] : [...recs.values()]) {
+    if (!r?.luck || r.luck.done || (mode && r.mode !== mode)) continue;
+    r.luck.done = true;
+    clearTimeout(r.timer);
+    settle(r.id).catch((e) => console.error("Malus fight | settle", e));
+  }
+}
+// a luck line took it: the new result settles it; should the system post none, the first lands after all
+function luckTaken(hid) {
+  const r = recs.get(hid);
+  if (!r?.luck || r.luck.done) return false;
+  r.luck.done = r.luck.spent = true;
+  clearTimeout(r.timer);
+  r.timer = setTimeout(() => settle(hid).catch((e) => console.error("Malus fight | settle", e)), 20000);
+  return true;
+}
+// Is this test a side of an attack the engine knows? -> {hid, landed, held} or null (nemesis.js, before a spend)
+function luckFor(testMessageId, tokenId = null) {
+  const idOf = (T) => T?.message?.id ?? T?.context?.messageId ?? null;
+  for (const r of [...recs.values()].reverse()) {
+    let ot = null;
+    try { ot = G().messages.get(r.result)?.system?.opposedTest ?? null; } catch {}
+    const mine = ot && [idOf(ot.attackerTest), idOf(ot.defenderTest)].includes(testMessageId);
+    if (mine || (r.luck && !r.luck.done && tokenId && r.luck.tokenId === tokenId)) return { hid: r.id, landed: !!r.applied, held: !!r.luck && !r.luck.done };
+  }
+  return null;
+}
 // A spend on a test of an attack whose hit had landed (#105 B1, B3): what the PC paid since the hit landed comes back
 // (Fortune +1, or Corruption -1 for a Dark Deal), the player gets one private line, the DM one digest fact, no turn.
 const corruptionOf = (a) => Number(a?.system?.status?.corruption?.value ?? 0);
@@ -2083,7 +2142,9 @@ const TEST_RUNS = {
   dropHolds: () => {
     let n = 0;
     for (const r of recs.values()) {
-      if (!r.held || r.endedAt || r.applied || r.settling) continue;
+      const luck = !!r.luck && !r.luck.done;      // a hit waiting for a nemesis's Fortune (#98 Build 2) is dropped the same way
+      if (luck) r.luck.done = true;
+      if ((!r.held && !luck) || r.endedAt || r.applied || r.settling) continue;
       clearTimeout(r.timer);
       r.dropped = r.applied = true;
       offer({ done: r.id });
@@ -2092,6 +2153,7 @@ const TEST_RUNS = {
     }
     return n;
   },
+  luckPass: ({ mode = null } = {}) => { luckPass(null, mode); return true; },   // as the bridge's chore does when a reply ended
   // what this window sees for a shot, read only (test-table-rules.mjs, 2026-11-28): the shooter as the system's weapon
   // dialog finds it (its token on the canvas, an attack it is defending against), and whom the engine counts as Engaged
   // with the target, with each token near it and why it is in or out
@@ -2203,6 +2265,7 @@ export function initFight() {
     damage: (line, mode = "tutorial", began = null) => ask("damage", { line, mode, began }),   // began: the reply's turn start (ms), as a DM reply carries it (#103)
     note: noteTestLine, choose, defenceOptions, clearStaleOppose, ask, prepare: preparePCAttack,
     forceHere: (list) => TEST_RUNS.force(list),   // this window's own rolls (a PC's defence the test rolls)
+    luckFor, luckTaken, luckPass,                     // a nemesis's Fortune (#98 Build 2): nemesis.js and the PC step
     say: tellDM, harm: spellHarm, touch: touchAttack, critical, forcedRoll: forced, roundAndNext,   // magic.js (#93) works through these
     sheetCase: (test) => sheetCaseOf(test).why,       // #88 Build 2: why a roll is not a kept sheet attack (null: it is)
     // the same as panel.js's hook does with a roll, on this window's test; targets: token names standing in for the player's
