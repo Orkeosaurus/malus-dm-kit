@@ -6,6 +6,7 @@
 // (node dm-kit/build-test/resume-rule/restart-bridge.mjs):
 //   node dm-kit/build-test/disease-and-healing/test-sick.mjs           all checks, then the sandbox reset
 //   node dm-kit/build-test/disease-and-healing/test-sick.mjs --keep    the same, without the reset at the end
+//   node dm-kit/build-test/disease-and-healing/test-sick.mjs --only 13  one check alone (set-up and clean-up as ever)
 // Needs: Foundry up with the Malus world and the test sandbox, the hidden Claude login (Edge, CDP 9333), the DM bridge,
 // and the sandbox copy's player login without a password (it logs that player in from a brand-new headless Edge, as
 // ../tests-by-code/ does: the "player's window").
@@ -28,6 +29,10 @@ const { evaluate, FOUNDRY } = await import(pathToFileURL(path.resolve("tools/cla
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 const BUILD = /export const BUILD = "([^"]+)"/.exec(fs.readFileSync(path.join(HERE, "..", "..", "voice", "foundry-module", "malus-narrator", "sick.js"), "utf8"))?.[1] ?? null;
 const KEEP = process.argv.includes("--keep");
+// --only 13 (or --only 3,13): just those checks, after the same set-up and with the same clean-up; for a second look
+// at one red line. A check is named by the first number in its heading.
+const ONLY = (() => { const i = process.argv.indexOf("--only"); return i < 0 ? null : String(process.argv[i + 1] ?? "").split(",").map(Number).filter(Boolean); })();
+const want = (n) => !ONLY || ONLY.includes(n);
 const BRIDGE = "http://127.0.0.1:30777";
 const EDGE = "C:\\Program Files (x86)\\Microsoft\\Edge\\Application\\msedge.exe";
 const PORT = 9339;
@@ -262,7 +267,7 @@ const tableLine = async () => (await ev("MalusSick.log.rolls.at(-1)?.text ?? nul
 
 try {
   // ---------- 1. probe ----------
-  {
+  if (want(1)) {
     const pr = await inPage(async ({ c2 }) => {
       const out = { units: {}, symptoms: [], names: [] };
       for (const p of game.packs.filter((p) => p.documentName === "Item")) {
@@ -307,7 +312,7 @@ try {
   await evening();
 
   // ---------- 2. incubation ----------
-  {
+  if (want(2)) {
     await put(C2.id, { name: "Test Fever A", inc: 4, dur: 5, active: false, symptoms: "Malaise" });
     await put(C2.id, { name: "Test Fever B", inc: 1, dur: 5, active: false, symptoms: "Malaise" });
     const said = await night({ rest: "rough" });
@@ -323,7 +328,7 @@ try {
   }
 
   // ---------- 4. an injury's days ----------
-  {
+  if (want(4)) {
     await evening();
     const inj = await put(C2.id, { type: "injury", name: "Test Injury", dur: 2 });
     if (inj.error) info(`4. skipped: ${inj.error}`);
@@ -341,7 +346,7 @@ try {
   check(true, `the player's window: ${C.player} is in`);
 
   // ---------- 3. the last day: the Lingering test ----------
-  {
+  if (want(3)) {
     await evening();
     await put(C.id, { name: "Test Infection", inc: 0, dur: 2, active: true, symptoms: "Lingering (Easy), Malaise" });
     if (HI) { await put(HI.id, { name: "Test Infection", inc: 0, dur: 1, active: true, symptoms: "Lingering (Easy), Malaise" }); await force(3); }
@@ -371,7 +376,7 @@ try {
   }
 
   // ---------- 5. one dawn: the rest offer ----------
-  {
+  if (want(5)) {
     await evening();
     const max = (await look(C.id)).max;
     await setWounds(C.id, 1);
@@ -389,7 +394,7 @@ try {
   }
 
   // ---------- 11. an offer left unrolled ----------
-  {
+  if (want(11)) {
     await evening();
     await setWounds(C.id, 1);
     await night({ rest: "sleep" });
@@ -411,7 +416,7 @@ try {
   }
 
   // ---------- 6, 7. several dawns, the refusal, rough, easy for one ----------
-  {
+  if (want(6)) {
     await evening();
     const m2 = (await look(C2.id)).max;
     await setWounds(C2.id, 1);
@@ -447,7 +452,7 @@ try {
   }
 
   // ---------- 8. the Heal skill ----------
-  {
+  if (want(8)) {
     const p0 = await look(C2.id), ib = (await look(C.id)).ib;
     await setWounds(C2.id, 1);
     const r1 = await playerHeal(first(C2.name), "heal", 1);
@@ -485,7 +490,7 @@ try {
   }
 
   // ---------- 9. the Heal line ----------
-  {
+  if (want(9)) {
     const m = (await look(C2.id)).max;
     await setWounds(C2.id, m - 6);
     const r = await ev(`MalusSick.healLine(${JSON.stringify(`> Heal: ${first(C2.name)}, 4, the PC step`)}, "tutorial")`);
@@ -497,7 +502,7 @@ try {
   }
 
   // ---------- 12. a Wounded sore: a Wound held back, the day's care ----------
-  {
+  if (want(12)) {
     await evening();
     await put(C.id, { name: "Test Sore", inc: 0, dur: 9, active: true, symptoms: "Lingering (Easy), Malaise, Wounded" });
     const m = (await look(C.id)).max;
@@ -527,7 +532,7 @@ try {
   }
 
   // ---------- 13. a recurring NPC ----------
-  {
+  if (want(13)) {
     let real = null;
     try { real = await (await fetch(`${BRIDGE}/recurring?mode=tutorial`, { cache: "no-store" })).json(); } catch (e) { real = { error: e.message }; }
     check(Array.isArray(real?.cards), `13. the bridge lists the sandbox's living cards with an actor (${real?.cards?.length ?? "?"} now)`, real);
@@ -538,7 +543,7 @@ try {
     await setWounds(NP.id, 1);
     await put(NP.id, { name: "Test Fever N", inc: 6, dur: 5, active: false, symptoms: "Malaise" });
     const t0 = Date.now();
-    const seenBefore = await inPlayer((id) => game.messages.filter((x) => x.speaker?.actor === id).length, NP.id);
+    const seenBefore = await inPlayer((id) => game.messages.filter((x) => x.speaker?.actor === id && x.visible).length, NP.id);
     const said = await pass({ days: 2, rest: "rough" });
     const l = await look(NP.id);
     const inc = () => String(l.items.find((i) => i.name === "Test Fever N")?.inc);
@@ -546,8 +551,14 @@ try {
     const cards = await inPage(({ t0, id }) => window.__sk.cards(t0, id), { t0, id: NP.id });
     check(cards.length >= 1 && cards.every((c) => c.whisper?.length === 1 && c.whisper[0] === claudeId), "13. its rolls reach the Claude login alone", cards);
     await sleep(1500);
-    const seen = await inPlayer((id) => game.messages.filter((x) => x.speaker?.actor === id).length, NP.id);
-    check(seen === seenBefore, "13. and the player's window sees nothing of them", { seenBefore, seen });
+    const seen = await inPlayer((id) => game.messages.filter((x) => x.speaker?.actor === id && x.visible).length, NP.id);
+    // What the player's window draws, not what its client holds: Foundry hands every client a whispered roll and calls
+    // it visible; the test engine's hiddenRoll flag is what keeps its card out of every window but the Claude login's
+    // (tests.js; the tests-by-code PC step checks it the same way). The first passes counted held cards (2026-12-16).
+    const held = await inPlayer(({ id, t0 }) => game.messages.filter((x) => x.speaker?.actor === id && Number(x.timestamp) >= t0).map((x) => ({ hidden: !!x.flags?.["malus-narrator"]?.hiddenRoll, whisper: x.whisper?.length ?? 0,
+      drawn: [...document.querySelectorAll(`[data-message-id="${x.id}"]`)].some((el) => getComputedStyle(el).display !== "none") })), { id: NP.id, t0 });
+    info(`13. the player's client holds ${held.length} of its cards since the pass (${seenBefore} to ${seen} by Foundry's own count): ${j(held)}`);
+    check(held.every((x) => x.hidden && !x.drawn), "13. and the player's window draws none of them (each is a hidden roll, kept out of its chat log)", held);
     await ev(`MalusSick.test.recurring("down")`);
     await evening();
     const down = await night({ rest: "rough" });
@@ -560,7 +571,7 @@ try {
   }
 
   // ---------- 10. a hand on the calendar ----------
-  {
+  if (want(10)) {
     await evening();
     await ev("MalusSick.test.recurring([])");
     await put(C2.id, { name: "Test Fever H", inc: 5, dur: 5, active: false, symptoms: "Malaise" });

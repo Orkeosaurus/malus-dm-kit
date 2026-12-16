@@ -1,7 +1,8 @@
 # Handoff: disease and healing (#94) Build 1
 
-Where it stands (2026-12-16): Build 1 is coded on branch `claude/project-thread-c4nsmu`, rebased on main, and passes
-the cloud checks. It has NOT had its PC step and is not on main. Brief: `project-files/briefs/disease-and-healing.md`.
+Where it stands (2026-12-16): DONE. Build 1 is on main (17f3e74) and its PC step PASSED on 2026-12-15 ET: all 60
+checks of `test-sick.mjs`, the sandbox check 188 of 188, the campaign untouched. This note is kept for what the
+build chose. Build 2's note is `handoff-disease-healing-b2.md` (on its branch until its PC step).
 
 What is there:
 - `dm-kit/voice/foundry-module/malus-narrator/sick-engine.js` (pure rules) and `sick.js` (its hands in Foundry;
@@ -14,7 +15,7 @@ What is there:
 - Tests: `tools/test/sick-engine.test.mjs`, `tools/test/sick-foundry.test.mjs` (a mocked Foundry and test engine),
   `dm-kit/panel/test_npc_cards.py`.
 - The PC step's script: `dm-kit/build-test/disease-and-healing/test-sick.mjs` (the brief's checks 1 to 13 and 14's
-  campaign half; written in the cloud, never run).
+  campaign half; passed on the PC 2026-12-15 ET).
 
 Choices made in the build (the brief left them open; told to Dustin in the thread):
 - The Lingering test goes through the test engine and code applies the book's result, in place of the system's own
@@ -29,4 +30,3 @@ What the PC step's probe must confirm (the system calls were read from research 
 disease and an injury, the field names (`system.incubation`, `system.duration`, `system.symptoms.value`), the units
 the compendia use, and that a change written in `preUpdateActor` is kept.
 
-Build 2 (infection, poison, catching a disease, Critical Wounds while they heal, healers for hire) is not started.
