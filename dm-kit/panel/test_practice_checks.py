@@ -419,6 +419,14 @@ class RuleZeroSlips(unittest.TestCase):
         fs = found(self.r, "pc-hands-off")
         self.assertEqual(sorted(f["weight"] for f in fs), ["note", "slip"])
 
+    def test_a_refused_move_says_where_to_and_which_code_asked(self):
+        self.r["events"].append({"t": T0 + 710, "kind": "hands", "what": "refused", "who": "Hero (Tutorial)", "method": "api",
+                                 "from": {"x": 200, "y": 300}, "to": {"x": 240, "y": 300},
+                                 "by": "systems/wfrp4e/wfrp4e.js:1:2", "user": "system", "gm": False})
+        f = found(self.r, "pc-hands-off")[0]
+        self.assertIn("from 200,300 to 240,300", f["what"])
+        self.assertEqual(f["line"], "systems/wfrp4e/wfrp4e.js:1:2")
+
     def own(self, reply, t=T0 + 320):
         self.r["actions"].append({"t": T0 + 300, "login": "Ansel", "pc": "Runner (Tutorial)",
                                   "action": {"roll": "Perception", "unasked": True}, "result": "rolled Perception"})

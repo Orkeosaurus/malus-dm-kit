@@ -353,8 +353,11 @@ def check_pc_hands_off(rec, sc=None):
                 out.append(_f("pc-hands-off", "note", f"{ev.get('who')}'s turn: the DM's \"> Combat: {ev.get('cmd') or 'next'}\" "
                               "was held for its player's word", "", ev.get("t")))
             elif ev.get("what") == "refused":
+                where = ""
+                if isinstance(ev.get("from"), dict) and isinstance(ev.get("to"), dict):
+                    where = f", from {ev['from'].get('x')},{ev['from'].get('y')} to {ev['to'].get('x')},{ev['to'].get('y')}"
                 out.append(_f("pc-hands-off", "slip", f"{ev.get('who')}'s token: a tool tried to move it and code stopped it "
-                              f"(method {ev.get('method') or 'none'})", "", ev.get("t")))
+                              f"(method {ev.get('method') or 'none'}{where})", str(ev.get("by") or ""), ev.get("t")))
             continue
         if k not in ("move", "sheet", "turn") or (k != "turn" and not ev.get("pc")):
             continue

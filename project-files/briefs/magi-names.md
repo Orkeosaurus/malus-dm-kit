@@ -1,0 +1,128 @@
+# Build brief: the AI parts get the MAGI's names
+
+Status: DRAFT, 2026-12-16. Written on my recommended answers to round 1 while Dustin reads them; becomes READY
+when he answers. One build. Design thread "Rename the AI parts after the MAGI" (on Opus 5.5, not Fable; told
+him). The 2-of-3 vote is NOT this build: see "The vote (a later build)" at the end.
+
+## Goal
+
+The kit's three AI minds get the names of Evangelion's MAGI, so Dustin can see at a glance which mind did
+what, which is running, and which is standing in for which. The names come with temperaments that a later build
+(the vote) writes into the minds' instructions. This build changes names only: no job moves, and the DM plays
+exactly as before.
+
+## Where it came from
+
+Dustin, 2026-12-16 (from another chat, sent to this project with his Allow): "Rename the AI systems after
+Evangelion's MAGI: Melchior 1, Balthasar 2, Casper 3. The local AI is Melchior 1." With it, a design idea that
+also ties to Rush's Hemispheres:
+
+- Melchior, the scientist (Apollo, reason): rules and dice, quick calls the code doesn't settle. Strict.
+- Casper, the woman (Dionysus, drive): drama, NPC voices, twists, the exciting choice.
+- Balthasar, the mother (Cygnus, balance): looks after the players, pacing and fairness, and settles splits
+  between the other two.
+
+Small calls go to Melchior alone; big calls (a PC's death, a ruling the rules don't cover, a major plot turn)
+go to a 2-of-3 vote, and a split can show the players ("Casper dissents"). Rule Zero stays above the vote.
+"Please suggest which current systems become Balthasar and Casper, and treat the vote as its own later build."
+
+## The three minds (one name per model)
+
+| Name | Model | Its jobs today | Moving in later (already decided elsewhere) |
+| --- | --- | --- | --- |
+| **MELCHIOR 1**, the scientist | the local model on the PC (today Gemma 4 E4B; the big model of #104 once its trial passes) | the chat screen and the scribe's notes (`local_model.py`, `scribe.py`). It cannot start today: the KoboldCpp folder is gone, and the #104 trial is on hold | #104 B3 roll tellings, nudges, watches; B4 the night's notes and the handover note; B5 the table hand's one-line jobs and the rules clerk's quote-the-page answers |
+| **BALTHASAR 2**, the mother | Haiku 5.5 | the gatekeeper (`gate.py`), the table hand (`table_hand.py`: Table help, quiet check, music mood, meet, tastes), the rules clerk (`rules_clerk.py`), the roll desk (`roll_desk.py`, sandbox), the fight desk (`fight_desk.py`, sandbox), the scribe's stand-in when Melchior is off | keeps the gate (B5 may keep it on Haiku for speed), the fight desk (#104 keeps fights on Claude), and stands in for every Melchior job when the local model is off, busy, slow or unsure (#104 decision 8) |
+| **CASPER 3**, the woman | Sonnet 5.5 (`bridge.py` `DM_MODEL`) | the story DM: scenes, NPC voices, twists, rulings, fight briefs, whispers, records, recaps, the handover note | gives the big calls to the vote (later build); gives the handover note to Melchior (#104 B4) |
+
+A job takes the name of the mind that runs it and changes name when it moves. Outside the MAGI: the practice
+stand-ins (Haiku playing PCs: the MAGI never play a PC, Rule Zero) and the practice judge (Sonnet, a test tool).
+Code (blows, tests, Fear, food, the DM Helper) is code, not a mind, and keeps its names.
+
+Mismatches, told to Dustin: Balthasar does rules-and-dice work today (the clerk, the roll desk) until #104 moves it
+to Melchior; Casper still makes rulings until the vote build takes the big ones.
+
+## Decisions (pending: Dustin's round 1, 2026-12-16; the recommended answer is written in)
+
+1. Names follow the model (above). *Recommended.*
+2. Practice stand-ins and the practice judge stay outside the MAGI. *Recommended.*
+3. Names show on Dustin's side only: a MAGI board in Check Malus, the usage report. Players keep "The DM",
+   "Rules clerk", "Table help" until the vote build decides what a split shows. *Recommended.*
+4. No behaviour change: no new line in the DM's guide (`dm-kit/CLAUDE.md`), the desks' heads, the clerk's
+   CLAUDE.md or `gate.md`. The vote build writes the temperaments. *Recommended.*
+5. The vote is filed now as its own spec issue, unqueued, with his words; designed when he places it. *Recommended.*
+6. This build goes in the next free build slot. *Recommended.*
+
+## How it works
+
+### A. Check Malus: the MAGI board (`check_malus.py`)
+
+- A first row, "MAGI", built from rows Check Malus already makes (no new calls):
+  `MELCHIOR 1 off: Balthasar standing in · BALTHASAR 2 ready · CASPER 3 ready`, each one of ready, off,
+  standing in, or trouble.
+  - MELCHIOR 1 from `check_local`: ready = running; anything else = off, and the line says Balthasar stands in.
+  - BALTHASAR 2 from `check_hand`, `check_gate`, `check_rules`, `check_rolls`, `check_fight`: the worst of them
+    (a switched-off job is not trouble).
+  - CASPER 3 from `check_claude` and `check_bridge`: signed in and the bridge up = ready.
+- Each existing row's title gets its mind in front: "Melchior 1: scribe (local model)", "Balthasar 2: table hand
+  (small chores)", "Balthasar 2: gatekeeper (sorts typed lines)", "Balthasar 2: rules clerk", the desks the same,
+  "Casper 3: Claude sign-in". Row ids (`"local"`, `"hand"`, ...) stay, so `check-last.json` readers don't break.
+- Generic: no campaign, PC or player in any of it.
+
+### B. The usage report (`usage_report.py`)
+
+- Its tables say "Casper 3 (Sonnet)" and "Balthasar 2 (Haiku)" where they say the model today; a line under
+  them says Melchior's work costs no Claude usage. `usage.jsonl` is unchanged: each line already carries its
+  model, and the report maps model to name in one table (`MINDS`), so a model change later is one line.
+
+### C. The glossary and the docs
+
+- `CONTEXT.md`: a "The MAGI" section: each name, its model, its temperament in one line, its files, and
+  "_Avoid_: the AI, the bot, the helpers" for the minds. Also "Standing in" (a mind doing another's job when
+  that one is off).
+- `dm-kit/panel/README.md`: one short table, name to files.
+- Briefs and memory use the names from now on; old briefs are not rewritten.
+
+### D. What does not change
+
+The chat speakers ("The DM", "The DM (Sandbox)", "Rules clerk", "Table help", "DM Helper"); every instruction
+file a model reads; file and module names; switches and config keys (`"haiku"`/`"sonnet"` values in
+`roll-config.json`, `fight-config.json` stay, since the PC's configs and Dustin's words use them).
+
+## Out of scope
+
+- The 2-of-3 vote, the temperaments in instructions, anything players see: the vote build.
+- Moving any job between minds: #104's builds.
+- Renaming files, modules, switches or chat speakers.
+- Getting Gemma (or any local model) running again: #104 Build 1, which replaces KoboldCpp with llama-server.
+
+## What it touches
+
+`dm-kit/panel/check_malus.py`, `dm-kit/panel/test_check_malus.py`, `dm-kit/panel/usage_report.py`,
+`dm-kit/panel/test_usage.py`, `dm-kit/panel/README.md`, `CONTEXT.md`. Not the guide, `bridge.py`, `panel.js` or
+any shared file in `build-queue.md`'s rule. Shares `check_malus.py` with any build that adds a Check Malus row:
+it goes after such a build, never beside it.
+
+## How to check it worked
+
+- Cloud: `test_check_malus.py` cases for the board: local ready / off / missing config; a Haiku row in warn; a
+  switched-off gate; Claude signed out (CASPER 3 trouble). `test_usage.py`: the report names both minds and still
+  prices by model. The panel suite and the node tests pass.
+- PC step: Check Malus run once with the DM up: the MAGI row shows MELCHIOR 1 off (Balthasar standing in) while
+  the local model is down, BALTHASAR 2 and CASPER 3 ready; the usage report run on the real `usage.jsonl` prints
+  the names. No Foundry change, no world change, no DM turn.
+
+## Readings I chose (mine, not Dustin's)
+
+- Code file names stay; the glossary maps names to files.
+- "Logs split by name" (as I put it to him) is done by the report, not by new fields in the logs: the logs already
+  carry the model.
+- Melchior's number and order follow the anime: MELCHIOR-1, BALTHASAR-2, CASPER-3, written "Melchior 1" in text.
+
+## The vote (a later build, not designed)
+
+Filed as its own spec issue with his words above. What the design round starts from, all standing rules, not new
+decisions: Rule Zero is above the vote (his words); dice, stat blocks and the books are above it too (DM rules: "rules,
+stat blocks and dice stay by the book, code never invents"); what the DM makes up is still logged. Open for that
+round: which calls are "big", what each mind sees, what a split shows the players and when, cost and wait per
+vote, and whether Balthasar's vote needs a bigger model than Haiku. #104 Build 6 (the local model talks from
+Sonnet's brief) stays as decided and gated; its own design round looks at it under the MAGI roles.

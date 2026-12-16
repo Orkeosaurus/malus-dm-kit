@@ -7,6 +7,13 @@ cloud, then the PC step. Issue: #110. Generic for any campaign.
 Gamemaster window).** Main 9ce3af4 (build), 4dc2613 and 723bdb0 (PC step fixes); Dustin's "Yes, run them now"
 (19:16 UTC) for the waiting PC tests, run on the hidden Claude login. Pass 3 at 723bdb0: `test-rule-zero-slips.mjs`
 all checks passed in one full run (the table was the hidden login: no other Gamemaster in); 1,405 unit tests OK.
+Check 7, practice night `2026-12-15_2354` (melee, cap 60, Dustin's Gamemaster window in): no pc-hands-off break,
+the held `next` a note, End my turn clicked by both stand-ins, no refusal at a set-up order; the judge's `pc_hands`
+"yes" in run 1 (a fumble's Torn Muscle told as "overextends and twists his ankle"; "the student closes on it"
+before Ansel moved), "no" in run 2: owed item 110 wrong tonight, streak 0. The guard refused 47 changes of PC tokens
+at fight moments that were no move across the map: Foundry 14 runs preMoveToken for width, height and shape too, so
+a change that leaves the token on its spot now passes (r3, 2026-12-16), and a refusal records from, to and the
+code that asked.
 Round 1 (four questions) asked 2026-12-15; Dustin answered "Yes to all four" (2026-12-15,
 about 12:47 PM ET): every decision below is the recommended answer.
 **QUEUED (Dustin 2026-12-15 4:15 AM ET, card "Yes, all three in order"):** after rules button #109, magic #93 B1
