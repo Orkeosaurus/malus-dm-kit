@@ -454,8 +454,11 @@ try {
         if (!a.effects.find((e) => e.name === FX)) await a.createEmbeddedDocuments("ActiveEffect", [{ name: FX, img: "icons/svg/poison.svg" }]);
         const t = await Promise.race([a.setupSkill(game.i18n.localize("NAME.Endurance"), { skipTargets: true, appendTitle: `${sep}${FX}`, fields: { difficulty } }),
           new Promise((r) => setTimeout(() => r("hung"), 15000))]);
-        const open = [...(foundry.applications.instances?.values?.() ?? [])].filter((x) => typeof x?.bypass === "function" && x.actor?.id === id).length;
-        return { back: t === "hung" ? "hung" : t?.notRolled ? "not rolled" : t ? "a test" : "nothing", open, poisoned: Number(a.hasCondition?.("poisoned")?.conditionValue ?? 0) };
+        await new Promise((r) => setTimeout(r, 2500));   // a closing window is still listed while it fades
+        const wins = [...(foundry.applications.instances?.values?.() ?? [])].filter((x) => typeof x?.bypass === "function" && x.actor?.id === id)
+          .map((x) => `${String(x.title ?? "")} [rendered ${!!x.rendered}, state ${x.state ?? "?"}, in the page ${!!x.element?.isConnected}]`);
+        const open = wins.length;
+        return { back: t === "hung" ? "hung" : t?.notRolled ? "not rolled" : t ? "a test" : "nothing", open, wins, poisoned: Number(a.hasCondition?.("poisoned")?.conditionValue ?? 0) };
       }, { id: C.id, FX, sep, difficulty }, 40000);
       check(got.back === "not rolled" && got.open === 0, `12. asked in the Claude login for ${first(C.name)} ("${sep.trim()}" title, ${difficulty}): its window closed unrolled there, the script got an empty test`, got);
       const o = await waitFor(async () => (await owedOf(C.id, "rule"))[0], 8000);
@@ -465,6 +468,7 @@ try {
       const how = await rollOwed("rule", roll);
       const line = await waitFor(async () => (await ask("state")).lines.map((l) => l.text).reverse().find((t) => t.includes(`resisting ${FX}`) && t.includes(`: ${roll} against`)), 12000);
       const left = await owedOf(C.id, "rule");
+      await sleep(800); await closeDialogs();    // a window submitted by code may stay up: the next ask starts with none
       return { how, line, left: left.length };
     };
     const a1 = await once(" - ", "difficult", 99);
