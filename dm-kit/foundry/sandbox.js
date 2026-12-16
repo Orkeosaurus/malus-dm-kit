@@ -919,6 +919,8 @@ async function stockedReset() {
   for (const x of own.actors.filter(x => !own.blocked.includes(x) && x.getFlag("world", "sandboxStartSheet"))) if (await restoreActor(x)) people++;
   say(`${people} start people's sheets as they started.`);
   say(await restoreHelper());
+  // nemesis traits (#98): the journal has none again, and this tells the bridge so (its copy outlives the reset)
+  try { await DH({ action: "nemesis", op: "list" }); } catch (e) { /* the bridge hears at the next nemesis call */ }
   const files = await bridge("/sandbox-reset", {});
   say("Files: " + (files.ok ? files.done.join("; ") : files.error));
   say(await dressLooks(game.scenes.filter(s => isSandboxScene(s) && s.getFlag("world", FIXED))));

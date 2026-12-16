@@ -13,7 +13,7 @@
 import * as E from "./nemesis-engine.js";
 import { helperJournalName } from "./space.js";
 
-export const BUILD = "nemesis 2026-12-16";
+export const BUILD = "nemesis 2026-12-16b";
 export const FLAG = "dmHelperNemeses";
 const lc = (s) => String(s ?? "").trim().toLowerCase();
 const mode = (ctx) => (ctx.sandbox ? "tutorial" : "campaign");
@@ -208,10 +208,10 @@ export function reached(list, clock, day, felBonus) {
 }
 
 // ---------- a fight's turn sheet (npc.js): the leader's line, read from the space's journal ----------
-export function turnLineFor(space, names) {
+export function turnLineFor(space, names, tie = {}) {
   try {
     const list = game.journal?.getName?.(helperJournalName(space))?.getFlag?.("world", FLAG) ?? [];
-    const r = E.forToken(list, names);
+    const r = E.forToken(list, names, tie);
     return r ? E.turnLine(r) : "";
   } catch (e) { return ""; }
 }

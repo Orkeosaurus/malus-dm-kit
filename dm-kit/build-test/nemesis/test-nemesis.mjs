@@ -130,8 +130,10 @@ if (testCards().length || ((await record("sandbox")).list ?? []).some((r) => /^Z
 const camp0 = await record("campaign");
 const chatIds = () => inPage(() => game.messages.contents.map((m) => m.id));
 const chat0 = await chatIds();
-const newChat = () => inPage((old) => game.messages.contents.filter((m) => !old.includes(m.id))
-  .map((m) => ({ id: m.id, text: String(m.content ?? "").replace(/<[^>]+>/g, " ").replace(/\s+/g, " ").slice(0, 200) })), chat0);
+// the calendar's own weather line on a new day is not the build's
+const newChat = async () => (await inPage((old) => game.messages.contents.filter((m) => !old.includes(m.id))
+  .map((m) => ({ id: m.id, text: String(m.content ?? "").replace(/<[^>]+>/g, " ").replace(/\s+/g, " ").slice(0, 200) })), chat0))
+  .filter((m) => !/^\s*-?\d+°[FC] - /.test(m.text));
 // the sandbox hub active, so the helper's clock is the sandbox's
 const hub = await inPage(async () => {
   const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
@@ -168,11 +170,11 @@ const orc = await inPage(async ({ hub, as, slug }) => {
     who: [{ name: "Orc", as, card: slug, at: "centre", hidden: false, side: "hostile" }] } }));
   for (let i = 0; i < 20 && !(t = h.tokens.find((x) => x.name === as)); i++) await sleep(250);
   if (!t) return { error: said };
-  return { id: t.id, actor: t.actor?.name ?? null, fel: t.actor?.system?.characteristics?.fel?.bonus ?? null, notes: String(t.actor?.system?.details?.gmnotes?.value ?? "") };
+  return { id: t.id, actor: t.actor?.name ?? null, base: game.actors.get(t.actorId)?.name ?? null, link: !!t.actorLink, card: t.flags?.world?.malusLook?.card ?? null, fel: t.actor?.system?.characteristics?.fel?.bonus ?? null, notes: String(t.actor?.system?.details?.gmnotes?.value ?? "") };
 }, { hub: hub.id, as: "Zz Scarred Orc", slug: ONE }, 120000).catch((e) => ({ error: String(e?.message ?? e) }));
 if (orc.error) fail("2. an Orc from an owned book's stat block stands on the hub", orc);
 else info(`2. the Orc: ${JSON.stringify({ ...orc, notes: orc.notes.length })}`);
-const mk = await helperDice({ action: "nemesis", op: "make", name: A, aliases: [ALIAS], card: ONE, ...(orc.actor ? { actor: orc.actor } : {}) }, [3, 5, 7]);
+const mk = await helperDice({ action: "nemesis", op: "make", name: A, aliases: [ALIAS], card: ONE, ...(orc.base ? { actor: orc.base } : {}) }, [3, 5, 7]);
 info(`2. ${mk.said.replace(/\n/g, " | ")}`);
 const rA = await rec(A);
 check(/^Nemesis made: /.test(mk.said) && names(rA).length === 3, "2. make gave three traits, one a column", names(rA));
@@ -278,11 +280,17 @@ if (!orc.error) {
       await c.createEmbeddedDocuments("Combatant", [{ tokenId: td.id, sceneId: s.id, actorId: td.actorId }]);
       await c.startCombat();
       await sleep(800);
-      return { sheet: globalThis.MalusNPC.turnSheet(td), other: null };
+      // another Orc of the same stat block, with no card: not him
+      await game.macros.getName("Scene Maker").execute({ args: { action: "cast", space: "sandbox", place: s.name,
+        who: [{ name: "Orc", as: "Zz Plain Orc", at: "centre", hidden: false, side: "hostile" }] } });
+      let o = null;
+      for (let i = 0; i < 20 && !(o = s.tokens.find((x) => x.name === "Zz Plain Orc")); i++) await sleep(250);
+      return { sheet: globalThis.MalusNPC.turnSheet(td), other: o ? globalThis.MalusNPC.turnSheet(o) : null };
     } finally { try { await c.delete(); } catch (e) {} }
   }, { hub: hub.id, id: orc.id }, 60000).catch((e) => ({ error: String(e?.message ?? e) }));
   info(`9. ${String(ts.sheet ?? ts.error).slice(-300)}`);
   check(String(ts.sheet ?? "").includes("Nemesis (Tribes): ") && names(rA).every((n) => ts.sheet.includes(n)) && /Luck 0/.test(ts.sheet), "9. his turn sheet carries the line: the trait names and his Luck", ts);
+  check(ts.other && !/Nemesis/.test(ts.other), "9. another Orc of the same stat block, with no card, has no such line", ts.other?.slice(-200) ?? ts);
 } else fail("9. his turn sheet in a fight (no Orc token to test with)");
 
 // ---------- 10. the end ----------

@@ -339,7 +339,9 @@ test("forget and clear take records away and leave the clocks, tied to nobody", 
 
 test("the turn sheet's line and whose token it is", () => {
   const r = { name: "Grukk", actor: "Orc Boss", status: "alive", luck: 1, traits: { cunning: [{ name: "Sly" }], brutality: [{ name: "Raider" }], ambition: [{ name: "Waaagh!" }] } };
-  assert.equal(E.forToken([r], ["Orc Boss (Sandbox)", "orc boss"]), r);
+  assert.equal(E.forToken([r], ["Scarred Orc"], { actor: "orc boss" }), r);          // a linked token of his sheet
+  assert.equal(E.forToken([r], ["Scarred Orc", "orc boss"]), null);                 // an unlinked token of a shared sheet
+  assert.equal(E.forToken([{ ...r, card: "grukk" }], ["Scarred Orc"], { card: "Grukk" })?.name, "Grukk");
   assert.equal(E.forToken([r], ["Grukk"]), r);
   assert.equal(E.forToken([r], ["Orc"]), null);
   assert.equal(E.forToken([{ ...r, status: "dead" }], ["Grukk"]), null);

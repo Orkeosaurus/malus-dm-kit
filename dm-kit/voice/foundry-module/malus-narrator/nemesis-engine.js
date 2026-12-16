@@ -241,9 +241,11 @@ export const turnLine = (r) => `Nemesis (Tribes): ${traitsText(r)}. Luck ${r.luc
 // the card: the names only; the changing numbers stay in the record
 export const cardText = (r) => traitsText(r);
 // which leader a token is: the tied actor's name or his own
-export function forToken(list, names = []) {
-  const ns = names.map(norm).filter(Boolean);
-  return list.find((r) => alive(r) && ns.some((n) => n === norm(r.name) || (r.actor && n === norm(r.actor)))) ?? null;
+// A stat block is shared: an unlinked token of the same sheet is not him. tie: {card: the token's card, actor: the
+// actor's name of a LINKED token only}.
+export function forToken(list, names = [], tie = {}) {
+  const ns = names.map(norm).filter(Boolean), card = lc(tie.card), actor = norm(tie.actor ?? "");
+  return list.find((r) => alive(r) && (ns.includes(norm(r.name)) || (card && lc(r.card) === card) || (actor && r.actor && actor === norm(r.actor)))) ?? null;
 }
 // the bridge's copy: what it needs to hand the line over when a prompt names him or his forces
 export function bridgeCopy(list, opts = {}) {

@@ -419,7 +419,7 @@ export function sheetFacts(td, { routeYards = null } = {}) {
 export function turnSheet(td, opts) {
   const sheet = R.turnSheet(sheetFacts(td, opts));
   // a kept greenskin leader (#98): his trait names and Luck, from the DM Helper's record for this map's space
-  const nem = nemesisLine(sceneSpace(td.parent), [td.name, td.actor?.name]);
+  const nem = nemesisLine(sceneSpace(td.parent), [td.name], { card: td.flags?.world?.malusLook?.card, actor: td.actorLink ? td.actor?.name : "" });
   return nem ? `${sheet} ${nem}` : sheet;
 }
 // The sheets for the NPC turns that come before the next PC's turn (allied NPCs and hirelings get none: section 6)
