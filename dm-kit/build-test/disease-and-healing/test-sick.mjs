@@ -106,10 +106,17 @@ await inPage(({ NPC }) => {
   };
   // an illness or an injury put on a sheet as the check needs it (from the owned compendia, so the system's own model)
   S.put = async (id, o) => {
-    const src = await fromPacks(o.type ?? "disease", o.from ?? (o.type === "injury" ? null : "Minor Infection"));
+    // An injury is made from data with its location given: a compendium injury with no location asks "where" when it
+    // lands on a sheet, and nobody answers on the hidden login (docs/agents/world-change.md; the first PC step hung
+    // here, 2026-12-16). Whatever is made, a question left open ends the step, not the run.
+    const src = o.type === "injury" ? { name: o.name ?? "Test Injury", type: "injury", system: { location: { value: "Left Arm" }, duration: { value: String(o.dur ?? "") } } }
+      : await fromPacks(o.type ?? "disease", o.from ?? "Minor Infection");
     if (!src) return { error: `no ${o.type ?? "disease"} in the compendia` };
+    const from = o.type === "injury" ? "data (Left Arm)" : src.name;
     delete src._id;
-    const [it] = await act(id).createEmbeddedDocuments("Item", [src]);
+    const made = await Promise.race([act(id).createEmbeddedDocuments("Item", [src]), new Promise((r) => setTimeout(() => r(null), 20000))]);
+    if (!made?.[0]) return { error: `putting ${src.name} on the sheet did not come back in 20 s (it asks a question on this login)` };
+    const [it] = made;
     await new Promise((r) => setTimeout(r, 800));       // the system rolls its incubation at once
     const up = { name: o.name ?? it.name };
     if (o.inc !== undefined) up["system.incubation.value"] = String(o.inc);
@@ -118,7 +125,7 @@ await inPage(({ NPC }) => {
     if (o.symptoms !== undefined) up["system.symptoms.value"] = o.symptoms;
     if (o.type !== "injury") { up["system.incubation.unit"] = o.unit ?? "days"; up["system.duration.unit"] = o.unit ?? "days"; }
     await act(id).items.get(it.id).update(up);
-    return { id: it.id, from: src.name };
+    return { id: it.id, from };
   };
   S.clear = async (id) => { const a = act(id); const ids = a.items.filter((i) => i.type === "disease" || i.type === "injury").map((i) => i.id); if (ids.length) await a.deleteEmbeddedDocuments("Item", ids); await a.unsetFlag("world", "malusSick"); return ids.length; };
   S.DH = async (args) => String(await game.macros.getName("DM Helper").execute({ args: { space: "sandbox", ...args } }));
@@ -270,6 +277,7 @@ try {
       out.config = Object.keys(game.wfrp4e?.config?.symptoms ?? {}).length;
       const a = game.actors.get(c2);
       const d = await window.__sk.put(c2, { name: "Probe Fever", inc: 3, dur: 4, active: false, symptoms: "Malaise" });
+      if (d.error) return { ...out, err: d.error, disease: { before: null, after: {} }, injury: { error: "not tried" }, wounded: { symptoms: null, effects: [] } };
       const it = () => a.items.get(d.id);
       out.decrement = typeof it()?.system?.decrement; out.finish = typeof it()?.system?.finishDuration;
       const b = { inc: it().system.incubation.value, dur: it().system.duration.value, active: it().system.duration.active };
@@ -283,10 +291,10 @@ try {
         out.injury.after = i2()?.system?.duration?.value;
       } else out.injury = inj;
       const mi = await window.__sk.put(c2, { name: "Probe Sore", inc: 0, dur: 5, active: true });
-      out.wounded = { symptoms: a.items.get(mi.id).system.symptoms.value, effects: a.effects.map((e) => e.name).slice(0, 12) };
+      out.wounded = mi.error ? { symptoms: mi.error, effects: [] } : { symptoms: a.items.get(mi.id).system.symptoms.value, effects: a.effects.map((e) => e.name).slice(0, 12) };
       await window.__sk.clear(c2);
       return out;
-    }, { c2: C2.id });
+    }, { c2: C2.id }, 150000);
     info(`1. probe: disease units (incubation / duration): ${j(pr.units)}; ${pr.names.length} diseases in the compendia; the system's symptom table has ${pr.config} keys`);
     info(`1. probe: decrement is a ${pr.decrement}, finishDuration a ${pr.finish}; one press on incubation 3: ${j(pr.disease)}${pr.err ? ` (threw: ${pr.err})` : ""}`);
     info(`1. probe: an injury: ${j(pr.injury)}`);
