@@ -1,8 +1,9 @@
 # Handoff: disease and healing (#94) Build 2
 
-Where it stands (2026-12-16): Build 2 is coded on branch `claude/project-thread-c4nsmu` on top of Build 1, and passes
-the cloud checks. It is NOT on main and has had no PC step. Build 1 went to main at 17f3e74 on Dustin's yes (12-15
-7:53 PM ET) and its PC step is under way. Brief: `project-files/briefs/disease-and-healing.md`.
+Where it stands (2026-12-16): DONE but for one piece. Build 2 is on main (c10d03f to 1e6b7c1) and its PC step PASSED
+on 2026-12-15 ET (12-16 02:55Z): all 44 checks of `test-sick-b2.mjs` (it takes `--only <n>`), the sandbox check 191 of
+191, the campaign untouched. Still open: a PC's poison resist as an owed test (below). Brief:
+`project-files/briefs/disease-and-healing.md`.
 
 What is coded:
 - **Infection at a fight's end** (`sick.js` `fightEnd`, on `deleteCombat` in the table's window): the fight's record
@@ -24,13 +25,19 @@ What is coded:
   (the brief's checks 2 to 5 and 7 to 11). Written in the cloud, never run.
 
 NOT built, and why:
-- **A Critical Wound's penalty put in a roll by code** (the brief's "Applying", the word "counted"). It needs the
-  probe's findings first: which injury items change a roll by themselves. `injuries.json` holds generic rows by kind
-  with `effect: "not probed"`. Until then the Carrying line tells the DM to count it.
-- **A PC's poison resist as an owed test.** An NPC's resist window is rolled by tests by code #90 Build 2. Check 6 of
-  the PC step is an INFO line.
+- **A PC's poison resist as an owed test.** An NPC's resist window is rolled by tests by code #90 Build 2. A PC's
+  opens in their player's window as the system has it, but is not yet kept as an owed test. Check 6 of the PC step
+  is an INFO line.
 
-Read from notes, to be confirmed by the probe before the test is trusted:
+What the PC step found and the build did with it (2026-12-16):
+- A roll made by code (no window) does not count an injury's penalty that the roll's window offers: target 42 with a
+  torn arm. In the player's own window the system lists it ("Using Torn Muscle (Left Arm)", ticked by itself) and
+  the target is 32. So code never adds such a penalty to a PC's roll; the Carrying line says where each is counted,
+  and the roll's turn carries "(counted: ...)" read from the roll's own list (`sick.js` `counted`, `panel.js`
+  `describe`). Choosing a penalty by code where a test names the limb was not built: the system's window does it.
+- `injuries.json` holds the 27 injury items by name with what each item's own effect does.
+
+Read from notes, all confirmed by the probe and the test:
 - The alias of the system's End Combat whispers (`End Combat - Infections`, `- Diseases`).
 - The names of injury items in the compendia (the kind is read from the name: broken, torn, amputated or severed).
 - Whether a `critical` item is created on the actor when a Critical Wound lands (the fight's record hangs on it).
@@ -42,5 +49,4 @@ Readings made in the build (the brief left them open; told to Dustin in the thre
 - A permanent loss stays as the renamed injury item; which book loss applies is the DM's to say once.
 - A day is 86,400 seconds when an injury's age is counted for "within a week".
 
-Next: after Build 1's PC step passes, ask Dustin's yes, rebase on main, push, run `probe-b2.mjs`, fill
-`injuries.json` and build the penalty step from what it finds, then `test-sick-b2.mjs` and the sandbox check.
+Next: the PC's poison resist, if Dustin wants it built; his look at a sandbox night.
