@@ -445,6 +445,10 @@ try {
   // ---------- 12. a PC's poison resist is owed, never rolled in a GM's window ----------
   if (want(12)) {
     const FX = "zz Test Venom";
+    // an earlier run's owed resist would stand in for this one (the same test for the same reason is owed once)
+    const stale = await inPage(async ({ id }) => (await MalusTests.dropOwed({ actor: game.actors.get(id) })).length, C).catch(() => "?");
+    if (stale) info(`12. dropped ${stale} owed test(s) an earlier run left on the copy`);
+    await closeDialogs();
     const tb = await ask("state");
     check(/b2r5/.test(tb.build ?? ""), "12. the table's window runs the test engine with the PC rule window (b2r5)", tb.build);
     // the poison stands in as an effect on the copy (a drunk poison's own way); its test is asked as a module's script asks it
@@ -479,6 +483,7 @@ try {
       return { off: ids.length, poisoned: Number(a.hasCondition?.("poisoned")?.conditionValue ?? 0) }; }, { id: C.id, FX });
     check(gone.poisoned === 0, "12. no Poisoned went on the copy by code; the stand-in effect is off again", gone);
     await closeDialogs();
+    await inPage(async ({ id }) => (await MalusTests.dropOwed({ actor: game.actors.get(id) })).length, C).catch(() => {});
   }
 
   await evening();
