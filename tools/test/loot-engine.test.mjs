@@ -66,7 +66,9 @@ test("the row from the call, the sheet, Status, else ordinary", () => {
   assert.deepEqual(E.pickRow(DATA, { species: "Goblin", names: ["Goblin 2"] }).why, "species Goblin");
   assert.equal(E.pickRow(DATA, { names: ["Orc Boss"] }).key, "greenskin");
   assert.equal(E.pickRow(DATA, { names: ["Skeleton 3"], traits: ["Undead", "Construct"] }).key, "dead");
-  assert.equal(E.pickRow(DATA, { names: ["Wight"], traits: [] }).key, "dead");
+  assert.equal(E.pickRow(DATA, { names: ["Wight"], traits: ["Undead"] }).key, "dead", "any Undead sheet: the mindless dead's row (by the trait)");
+  assert.equal(E.pickRow(DATA, { names: ["Countess Ilse"], species: "Human", traits: ["Undead", "Vampiric"] }).key, "vampire", "a vampire by the Vampiric trait, before Undead");
+  assert.equal(E.pickRow(DATA, { names: ["Norscan trader"] }).key, "ordinary", "a Norscan is no Chaos follower by name");
   assert.equal(E.pickRow(DATA, { names: ["Bone thing"], traits: ["Undead"] }).why, "the Undead trait");
   assert.equal(E.pickRow(DATA, { names: ["Vampire"], traits: ["Undead"] }).key, "vampire");
   assert.equal(E.pickRow(DATA, { names: ["Clanrat"] }).key, "skaven");
@@ -133,7 +135,15 @@ test("the purse: each tier times the level, money on the sheet kept, no Status n
   assert.match(E.pursePlan(DATA, { money: 30 }).text, /2\/6 on the sheet/);
   assert.equal(E.pursePlan(DATA, {}).text, "No purse: no Status on the sheet.");
   assert.equal(E.pursePlan(DATA, { book: "a book's own sheet (Enemy in Shadows)", status: { tier: "Silver", standing: 1 } }).kind, "none");
-  assert.equal(E.pursePlan(DATA, { asis: true, status: { tier: "Silver", standing: 1 } }).kind, "none");
+  assert.equal(E.pursePlan(DATA, { asis: true, status: { tier: "Silver", standing: 1 } }).kind, "roll", "asis is for the gear only");
+  for (const k of ["greenskin", "beast", "dead"]) {
+    const p = E.pursePlan(DATA, { row: R[k], status: { tier: "Brass", standing: 2 } });
+    assert.equal(p.kind, "none", `${k}: carries none, Status or not (money answer 1)`);
+    assert.match(p.text, new RegExp(`^No purse: ${R[k].label} carry none`));
+    assert.equal(E.pursePlan(DATA, { row: R[k], coin: "3bp" }).kind, "given", `${k}: the DM's coin: still goes on`);
+    assert.equal(E.pursePlan(DATA, { row: R[k], money: 5 }).kind, "kept", `${k}: money on the sheet stays`);
+  }
+  assert.equal(E.pursePlan(DATA, { row: R.chaos, status: { tier: "Brass", standing: 1 } }).kind, "roll", "a cultist with a Status has a purse");
   assert.equal(E.pursePlan(DATA, { status: { tier: "Brass", standing: 0 } }).kind, "none");
   const given = E.pursePlan(DATA, { coin: "8ss 4bp", status: { tier: "Brass", standing: 2 } });
   assert.deepEqual(given.parts, { gc: 0, ss: 8, bp: 4 });
@@ -143,7 +153,7 @@ test("the purse: each tier times the level, money on the sheet kept, no Status n
   assert.deepEqual(E.coinParts("12/6"), { gc: 0, ss: 12, bp: 6 });
   assert.deepEqual(E.coinParts("2 crowns"), { gc: 2, ss: 0, bp: 0 });
   assert.equal(E.partsBp({ gc: 1, ss: 2, bp: 3 }), 267);
-  assert.equal(E.purseRolled({ tier: "Brass", standing: 2, coin: "bp", formula: "4d10" }, 14).text, "Purse: 14 brass pennies (Brass 2, 4d10).");
+  assert.equal(E.purseRolled({ tier: "Brass", standing: 2, coin: "bp", formula: "4d10" }, 14).text, "Purse: 14 brass pennies (Brass 2).");
   assert.equal(E.purseRolled({ tier: "Gold", standing: 1, coin: "gc", formula: null }, 1).text, "Purse: 1 gold crown (Gold 1).");
 });
 

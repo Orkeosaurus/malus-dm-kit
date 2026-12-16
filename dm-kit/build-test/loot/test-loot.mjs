@@ -193,6 +193,7 @@ try {
         const items = a.items.contents;
         bestiary.push({ name: a.name, type: a.type, species: a.system?.details?.species?.value ?? "", status: JSON.stringify(a.system?.details?.status ?? null),
           gear: items.filter((i) => ["weapon", "armour"].includes(i.type)).map((i) => i.name), weaponTrait: items.some((i) => i.type === "trait" && /^weapon\b/i.test(i.name)),
+          bestial: items.some((i) => i.type === "trait" && /^bestial\b/i.test(i.name)),
           money: items.filter((i) => i.type === "money").length });
       }
     }
@@ -227,10 +228,12 @@ try {
   check([240, 12, 1].every((v) => probe.packMoney.some((m) => m.endsWith(`(${v})`)) || probe.worldMoney.some((m) => m.endsWith(`(${v})`))),
     "1. a money item for each of 240, 12 and 1 pennies is there to put coin on a body", [probe.worldMoney, probe.packMoney]);
   check(Object.values(probe.piles).every((t) => t === "function"), "1. Item Piles answers: turnTokensIntoItemPiles, isValidItemPile, transferItems, transferAllCurrencies, renderItemPileInterface", probe.piles);
-  const bareFrom = (probe.bestiary.find((b) => /^orc$/i.test(b.name) && !b.gear.length && b.weaponTrait)
-    ?? probe.bestiary.find((b) => !b.gear.length && b.weaponTrait && /goblin|orc|gor|skaven|clanrat|zombie|skeleton/i.test(b.name))
-    ?? probe.bestiary.find((b) => !b.gear.length && b.weaponTrait))?.name ?? null;
-  info(`1. a Core sheet with a Weapon trait and no weapon item: ${bareFrom ?? "none"}`);
+  const armed = (b) => !b.gear.length && b.weaponTrait && !b.bestial;
+  const bareFrom = (probe.bestiary.find((b) => /^orc$/i.test(b.name) && armed(b))
+    ?? probe.bestiary.find((b) => armed(b) && /goblin|orc|gor|skaven|clanrat|zombie|skeleton/i.test(b.name))
+    ?? probe.bestiary.find(armed))?.name ?? null;
+  const beastFrom = (probe.bestiary.find((b) => /^(bear|wolf)$/i.test(b.name) && b.bestial && !b.gear.length) ?? probe.bestiary.find((b) => b.bestial && !b.gear.length))?.name ?? null;
+  info(`1. a Core sheet with a Weapon trait and no weapon item: ${bareFrom ?? "none"}; a beast (Bestial): ${beastFrom ?? "none"}`);
 
   // ---------- 2. a fallen greenskin: three pieces, sound, one Flaw, two Flaws; unseen ----------
   const o1 = await castBody({ from: "Orc", as: ORC, pieces: [{ name: "Hand Weapon" }, { name: "Dagger" }, { name: "Leather Jack" }] });
@@ -258,8 +261,7 @@ try {
     "2. the sheet shows them: the system's own properties list the Flaws", [g(a1, DG.id).shows, g(a1, LJ.id).shows]);
   check(l1.chat === 0, "2. unseen: no chat card for any of it", l1.chat);
   check(a1.pile, "2. the body is an Item Piles pile now", a1);
-  check(/No purse: no Status on the sheet|on the sheet, as written/.test(l1.said) || purse1.length, "2. a greenskin with no Status gets no purse", l1.said);
-  if (purse1.length) info(`2. the Core Orc has a Status on its sheet (${j(a1.status)}): it got a purse`);
+  check(/No purse: greenskins carry none|on the sheet, as written/.test(l1.said) && !purse1.length, "2. a greenskin carries no purse, Status or not (money answer 1)", [l1.said, a1.status]);
 
   // ---------- 3. a second loot: the same answer, no dice ----------
   const l1b = await loot({ from: ORC });
@@ -284,12 +286,26 @@ try {
       check(/Not rolled: the Weapon trait and no weapon item/.test(l4.said) && l4.left === 0, "4. the Weapon trait alone: nothing rolled, the answer says to name what it carried", l4.said);
       const s4b = await body(BARE);
       const R4 = ROWS.rows[rowOf(l4.said) ?? "ordinary"];
-      const l4b = await loot({ from: BARE, pile: false, carried: ["Spear"] }, [R4.sound]);
+      const l4b = await loot({ from: BARE, pile: false, carried: ["Spear"], damage: { Spear: 1 } }, [R4.sound]);
       info(`4. ${l4b.said}`);
       const s4c = await body(BARE);
       const spear = s4c.gear.find((x) => x.name === "Spear");
       check(!!spear && spear.loot?.rolls?.[0] === R4.sound && !spear.flaws.length && l4b.left === 0, "4. carried: [\"Spear\"] puts a real Spear on the body and rolls it (sound)", spear ?? s4c.gear);
+      check(spear?.damage === 1 && /1 Damage lost in the fight/.test(l4b.said), "5. damage: on a piece carried: names, in the same call", [spear, l4b.said]);
       check(s4b.flag?.purse && s4c.flag?.purse === s4b.flag.purse, "4. the purse was settled once (coin: false) and not again", [s4b.flag?.purse, s4c.flag?.purse]);
+    }
+  }
+
+  // ---------- 4b. a beast (the Bestial trait): carried nothing ----------
+  if (!beastFrom) info("4. no Core beast with the Bestial trait and no gear to test with");
+  else {
+    const o4b = await castBody({ from: beastFrom, as: "Zz Loot Beast", pieces: [] });
+    if (o4b.error) fail(`4. ${o4b.error}`);
+    else {
+      const lb = await loot({ from: "Zz Loot Beast", pile: false });
+      info(`4. ${lb.said}`);
+      check(/carried nothing: claws and teeth are the creature/.test(lb.said) && !/Not rolled/.test(lb.said) && lb.left === 0, `4. a ${beastFrom} (Bestial) carried nothing, no carried: asked for`, lb.said);
+      check(/No purse/.test(lb.said), `4. a ${beastFrom} carries no purse`, lb.said);
     }
   }
 
@@ -375,9 +391,9 @@ try {
       const lb = await loot({ from: BRASS, pile: false }, [...diceFor(bb), 13]);
       info(`10. ${lb.said}`);
       const ab = await body(BRASS);
-      check(/\(Brass 2, 4d10\)/.test(lb.said) && ab.bp === bb.bp + 13 && lb.left === 0, "10. Brass 2 with no money: 2 x 2d10 pennies (4d10, set to 13) as money items", [bb.bp, ab.bp, lb.said]);
+      check(/\(Brass 2\)\./.test(lb.said) && ab.bp === bb.bp + 13 && lb.left === 0, "10. Brass 2 with no money: 2 x 2d10 pennies (set to 13) as money items", [bb.bp, ab.bp, lb.said]);
       const lb2 = await loot({ from: BRASS, pile: false });
-      check((await body(BRASS)).bp === ab.bp && lb2.said.includes("(Brass 2, 4d10)"), "10. a second call rolls no purse again", lb2.said);
+      check((await body(BRASS)).bp === ab.bp && lb2.said.includes("13 brass pennies (Brass 2)"), "10. a second call rolls no purse again", lb2.said);
     }
     const os2 = await castBody({ from: "Human", as: SILVER, status: "Silver 3" });
     if (os2.error || !os2.read) fail("10. a Silver 3 body", os2);
@@ -386,7 +402,7 @@ try {
       const ls = await loot({ from: SILVER, pile: false }, [...diceFor(bs), 17]);
       info(`10. ${ls.said}`);
       const as = await body(SILVER);
-      check(/\(Silver 3, 3d10\)/.test(ls.said) && as.bp === bs.bp + 17 * 12 && ls.left === 0, "10. Silver 3: 3 x 1d10 shillings (set to 17)", [bs.bp, as.bp, ls.said]);
+      check(/\(Silver 3\)\./.test(ls.said) && as.bp === bs.bp + 17 * 12 && ls.left === 0, "10. Silver 3: 3 x 1d10 shillings (set to 17)", [bs.bp, as.bp, ls.said]);
       check(/\(well kept: Status Silver 3\)/.test(ls.said), "10. a Silver person's gear is on the well kept row", ls.said);
     }
     const om = await castBody({ from: "Human", as: RICH, status: "Silver 1", coinBp: 5 });

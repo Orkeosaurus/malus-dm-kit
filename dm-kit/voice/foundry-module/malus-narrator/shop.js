@@ -451,7 +451,10 @@ async function sale(space, a) {
   await pc.update({ [`flags.world.${SALES}`]: list });
   await globalThis.ChatMessage.create({ content: saleHtml(pc, list.at(-1)), speaker: { alias: ALIAS }, whisper: [...new Set([user.id, ...readersOf(pc)])],
     flags: { [MOD]: { machine: true, saleCard: { actor: pc.id, id } } } });
-  return `${first(pc.name)}'s Sell card: ${it.name} for ${E.coinText(bp)}, whispered to ${user.name}. Nothing leaves the sheet until they press Sell; your digest says when they do.`;
+  // a looted piece carries its Flaws (#102): the DM's price should be the one buyer {item, seller} gave, each Flaw halving it
+  const fl = itemFlawsOf(it);
+  const flawNote = fl.length ? ` It carries ${fl.map((k) => k[0].toUpperCase() + k.slice(1)).join(" and ")}: each Flaw halves the price (Core p. 292), as buyer {item, seller: "${first(pc.name)}"} counts it.` : "";
+  return `${first(pc.name)}'s Sell card: ${it.name} for ${E.coinText(bp)}, whispered to ${user.name}. Nothing leaves the sheet until they press Sell; your digest says when they do.${flawNote}`;
 }
 function saleHtml(actor, s, { can = false } = {}) {
   if (!s) return `<div class="malus-sale"><p><i>This sale is closed.</i></p></div>`;
@@ -501,7 +504,8 @@ async function haggleOp(space, a) {
 // buyer {item, seller: "<PC>"}: the Item Qualities and Item Flaws (Core p. 292) on that PC's own piece, counted, so the price
 // a buyer sees is the worse or better thing's (looted gear #102 writes Flaws onto a looted piece). A weapon's own
 // Qualities and Flaws (Impale, Reload) are what it is: they are in its listed price already.
-const ITEM_Q = ["durable", "fine", "lightweight", "practical"], ITEM_F = ["shoddy", "unreliable", "ugly", "bulky"];
+const markKeys = (p) => (Array.isArray(p?.value) ? p.value : []).map((q) => lc(typeof q === "string" ? q : q?.name));
+const itemFlawsOf = (it) => markKeys(it?.system?.flaws).filter((k) => E.ITEM_FLAWS.includes(k));
 export function sheetMarks(space, a) {
   const pc = pcNamed(a.seller, space);
   if (!pc) return { error: `buyer's seller: is a PC of the ${space} (no "${a.seller}")` };
@@ -509,9 +513,8 @@ export function sheetMarks(space, a) {
   const items = [...pc.items].filter((i) => i.type !== "money" && ITEM_TYPES.has(i.type));
   const it = items.find((i) => norm(i.name) === n) ?? items.find((i) => norm(i.name).startsWith(n));
   if (!it) return { error: `${pc.name} has no "${a.item}" on the sheet` };
-  const keys = (p) => (Array.isArray(p?.value) ? p.value : []).map((q) => lc(typeof q === "string" ? q : q?.name));
-  return { item: it.name, qualities: keys(it.system?.qualities).filter((k) => ITEM_Q.includes(k)).length,
-    flaws: keys(it.system?.flaws).filter((k) => ITEM_F.includes(k)).length };
+  return { item: it.name, qualities: markKeys(it.system?.qualities).filter((k) => E.ITEM_QUALITIES.includes(k)).length,
+    flaws: itemFlawsOf(it).length };
 }
 
 // ---------------------------------------------------------------- the DM Helper's action

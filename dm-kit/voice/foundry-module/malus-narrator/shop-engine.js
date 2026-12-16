@@ -6,6 +6,10 @@
 // Campaign-neutral: no scene, actor or plot name here. Tests: tools/test/shop-engine.test.mjs.
 export const BUILD = "shopping 2026-12-16 (seller, #102)";
 export const GC = 240, SS = 12;                       // 1 GC = 20/- = 240d (Core p. 289)
+// the Item Qualities and Item Flaws (Core p. 292), as the system keys them: on a piece they change its price, and a looted
+// piece gets its Flaws from looted gear #102 (loot-engine.js). A weapon's own Qualities and Flaws (Impale, Reload) are no item's.
+export const ITEM_QUALITIES = ["durable", "fine", "lightweight", "practical"];
+export const ITEM_FLAWS = ["shoddy", "unreliable", "ugly", "bulky"];
 export const RARITIES = ["common", "scarce", "rare", "exotic"];
 export const SIZES = ["village", "town", "city"];
 const cap = (s) => String(s ?? "").charAt(0).toUpperCase() + String(s ?? "").slice(1);

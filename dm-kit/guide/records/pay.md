@@ -6,7 +6,6 @@ No code and no dice: the kind of work picks the line. Checked against the book t
 |---|---|---|
 | An errand, a moment's help | 1 shilling each | Enemy in Shadows, Ch. 6 The Schaffenfest, "Primary Locations" |
 | A small job, a day or so | 2 to 5 GC split; or 10/- each, up to 1 GC each by a Haggle | EiS Ch. 6 (2 GC, 5 GC), Ch. 8 "The Adel Ring" (5 GC); If Looks Could Kill (10/- + 2/- a SL, 1 GC at most) |
-| Work by the day | 2/- a day each | EiS Ch. 3, "The Boatman Inn" (crew) |
 | A risky job with a deadline | 15 GC split | EiS, The Pandemonium Carnival, "Adventure Hooks" |
 | A big, dangerous or dirty job | 15 GC each, 20 GC each with a Haggle | EiS Ch. 8, "The Steinhäger Offices" |
 | A grateful person's gift, a guild's reward, a standing bounty | 20 to 60 GC split | Middenheim, "The Vittalers' Guild" (20), "The Mercers' Guild" (50); EiS Ch. 8 (25); "On The Road" (four rubies, 15 GC each) |

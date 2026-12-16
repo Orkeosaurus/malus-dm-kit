@@ -14,12 +14,14 @@
 // tools/test/loot-engine.test.mjs; this file on a mock: tools/test/loot.test.mjs. PC step: dm-kit/build-test/loot/.
 import * as E from "./loot-engine.js";
 import { lookUp, purse } from "./shop.js";
+import { GC, SS } from "./shop-engine.js";
 import { index as lookIndex, namedOf, FLAG as LOOK } from "./looks-engine.js";
 
 export const BUILD = E.BUILD;
 const FLAG = "malusLoot";
 const G = () => globalThis.game;
 const lc = (s) => String(s ?? "").trim().toLowerCase();
+const cap = (s) => String(s ?? "").charAt(0).toUpperCase() + String(s ?? "").slice(1);
 const norm = (s) => lc(s).replace(/[’']/g, "'").replace(/\s+/g, " ");
 const GEAR = new Set(["weapon", "armour"]);
 // read and set by the PC step (globalThis.MalusLoot.S): forced sets the totals of the next rolls (a d100 or a purse's
@@ -116,6 +118,14 @@ function findPiece(actor, name, types = null) {
   return exact.length ? exact : items.filter((i) => norm(i.name).startsWith(n));
 }
 const weaponTrait = (actor) => [...(actor?.items ?? [])].some((i) => i.type === "trait" && /^weapon\b/i.test(String(i.name)));
+// a beast (the Bestial trait, Core p. 338): a bear, a wolf. Its claws and teeth are the creature, not gear (the brief)
+const bestial = (actor) => [...(actor?.items ?? [])].some((i) => i.type === "trait" && /^bestial\b/i.test(String(i.name)));
+// the answer's words for a body with no weapon or armour: a beast carried nothing; a Weapon trait waits for carried:
+function bare(actor) {
+  if (bestial(actor)) return { none: "carried nothing: claws and teeth are the creature", note: "" };
+  if (weaponTrait(actor)) return { none: "", note: "the Weapon trait and no weapon item: name what it carried with carried:, and it is rolled then" };
+  return { none: "carried nothing", note: "" };
+}
 const traitNames = (actor) => [...(actor?.items ?? [])].filter((i) => i.type === "trait").map((i) => i.name);
 
 // carried: one owned item, weapon or armour, a name means; {hit} or {error}
@@ -130,7 +140,7 @@ async function carriedItem(name) {
 // ---------------------------------------------------------------- the purse onto the body: the world's own coin items
 const coinValue = (i) => Number(i?.system?.coinValue?.value ?? i?.system?.coinValue ?? 0) || 0;
 const qtyOf = (i) => Number(i?.system?.quantity?.value ?? 0) || 0;
-const VALUES = { gc: 240, ss: 12, bp: 1 };
+const VALUES = { gc: GC, ss: SS, bp: 1 };
 async function moneyItem(v) {
   const w = [...(G().items ?? [])].find((i) => i.type === "money" && coinValue(i) === v);
   for (const p of G().packs ?? []) {
@@ -170,7 +180,6 @@ async function oneBody(tok, a, ctx, data) {
   if (ctx?.isHireling?.(base ?? actor) || ctx?.isHireling?.(actor)) return `${name}: refused, a hireling: their gear is what their sheet says.`;
   if (!isDown(tok)) return `${name}: refused, still standing (Wounds above 0 and not dead): search a body once it has fallen.`;
   const body = flagOf(actor) ?? {};
-  const check = a.check === true;
 
   // the DM's words for this body, checked before anything changes
   const carried = E.carriedList(a.carried);
@@ -180,13 +189,15 @@ async function oneBody(tok, a, ctx, data) {
   if (dmg.error) return `${name}: refused, ${dmg.error}. Nothing changed.`;
   const dmgOn = [];
   for (const d of dmg) {
-    const hits = findPiece(actor, d.name, GEAR);
-    if (!hits.length) return `${name}: refused, no weapon or armour "${d.name}" on the body for damage:. Nothing changed.`;
-    const it = hits[0];
-    if (flagOf(it)) return `${name}: refused, ${it.name} was searched already: damage: goes on before the search. Nothing changed.`;
-    if (d.loc && it.type !== "armour") return `${name}: refused, ${it.name} is no armour: its damage is a number. Nothing changed.`;
-    if (d.n && it.type === "armour") return `${name}: refused, ${it.name} is armour: say where, {"${it.name}": {"body": ${d.n}}}. Nothing changed.`;
-    dmgOn.push({ it, d });
+    const it = findPiece(actor, d.name, GEAR)[0] ?? null;
+    // a piece carried: names is on the body only once it is made, below: its damage goes on then
+    const add = it ? null : adds.find((h) => norm(h.name) === norm(d.name)) ?? adds.find((h) => norm(h.name).startsWith(norm(d.name))) ?? null;
+    if (!it && !add) return `${name}: refused, no weapon or armour "${d.name}" on the body for damage:. Nothing changed.`;
+    if (it && flagOf(it)) return `${name}: refused, ${it.name} was searched already: damage: goes on before the search. Nothing changed.`;
+    const type = it?.type ?? add.type, label = it?.name ?? add.name;
+    if (d.loc && type !== "armour") return `${name}: refused, ${label} is no armour: its damage is a number. Nothing changed.`;
+    if (d.n && type === "armour") return `${name}: refused, ${label} is armour: say where, {"${label}": {"body": ${d.n}}}. Nothing changed.`;
+    dmgOn.push({ it, add, d });
   }
   const taint = [];
   for (const t of [].concat(a.tainted ?? []).map((s) => String(s ?? "").trim()).filter(Boolean)) {
@@ -194,8 +205,8 @@ async function oneBody(tok, a, ctx, data) {
     if (!hits.length && !carried.some((c) => norm(c) === norm(t))) return `${name}: refused, nothing called "${t}" on the body for tainted:. Nothing changed.`;
     taint.push(t);
   }
-  const purse0 = body.purse ? null : E.pursePlan(data, { coin: a.coin });
-  if (purse0?.error) return `${name}: refused, ${purse0.error}. Nothing changed.`;
+  const coinCheck = body.purse ? null : E.pursePlan(data, { coin: a.coin });
+  if (coinCheck?.error) return `${name}: refused, ${coinCheck.error}. Nothing changed.`;
 
   const book = await bookOf(tok, ctx);
   const species = String(actor.system?.details?.species?.value ?? "");
@@ -204,31 +215,38 @@ async function oneBody(tok, a, ctx, data) {
   if (row.error) return `${name}: refused, ${row.error}. Nothing changed.`;
   const words = E.wordsOf(row.row, a.god);
   const asis = a.asis === true;
+  const asWritten = !!book || asis;                  // nothing rolled for any piece: a book's sheet, or the DM's asis
+  const purseOf = () => E.pursePlan(data, { coin: a.coin, money: purse(actor), book, row: row.row, status });
 
-  if (check) {
+  if (a.check === true) {
     const roll = [], written = [], done = [];
     for (const i of gearOf(actor)) {
       const p = pieceOf(i), w = E.writtenWhy(p);
-      if (flagOf(i)) done.push(i.name); else if (book || asis) written.push(i.name); else if (w) written.push(`${i.name} (${w})`); else roll.push(i.name);
+      if (flagOf(i)) done.push(i.name); else if (asWritten) written.push(i.name); else if (w) written.push(`${i.name} (${w})`); else roll.push(i.name);
     }
     for (const h of adds) roll.push(`${h.name} (carried:)`);
-    const plan = body.purse ? { text: `Purse settled before: ${body.purse}` }
-      : E.pursePlan(data, { coin: a.coin, money: purse(actor), book, asis, status });
-    const trait = !gearOf(actor).length && !adds.length && weaponTrait(actor) ? " The Weapon trait and no weapon item: nothing to roll until carried: names what it carried." : "";
+    const plan = body.purse ? { text: `Purse settled before: ${body.purse}` } : purseOf();
+    const empty = !gearOf(actor).length && !adds.length ? bare(actor) : null;
+    const trait = empty ? ` ${empty.note ? `${cap(empty.note)}.` : `It ${empty.none}.`}` : "";
     return `${name}, a check (nothing rolled, nothing changed): ${book ? `${book}, so nothing is rolled` : `row ${row.row.label} (${row.why})`}. ` +
       `Would roll: ${roll.join(", ") || "nothing"}. As written: ${written.join(", ") || "nothing"}.${done.length ? ` Searched before: ${done.join(", ")}.` : ""}` +
       `${trait} ${plan.text ?? (plan.kind === "roll" ? `Purse: would roll ${plan.formula ?? plan.fixed} ${plan.coin} (${plan.tier} ${plan.standing}).` : "")}`.trimEnd();
   }
 
   // the changes: carried pieces onto the body, the DM's damage onto its pieces
+  const made = new Map();
   for (const h of adds) {
     const doc = await G().packs.get(h.pack)?.getDocument?.(h.id);
     if (!doc) return `${name}: ${h.name} could not be read from ${h.from}. Nothing rolled.`;
     const o = doc.toObject();
     delete o._id;
-    await actor.createEmbeddedDocuments("Item", [o]);
+    const got = await actor.createEmbeddedDocuments("Item", [o]);
+    const it = Array.isArray(got) ? got[0] : null;
+    if (it && !made.has(h)) made.set(h, it);
   }
-  for (const { it, d } of dmgOn) {
+  for (const { it: had, add, d } of dmgOn) {
+    const it = had ?? made.get(add) ?? findPiece(actor, add.name, GEAR)[0];
+    if (!it) continue;
     if (d.n) await it.update({ "system.damageToItem.value": (Number(it.system?.damageToItem?.value) || 0) + d.n });
     else {
       const was = it.system?.APdamage ?? {};
@@ -246,7 +264,7 @@ async function oneBody(tok, a, ctx, data) {
     const had = flagOf(i);
     if (had && (had.rolls || had.asis || had.written)) { again++; pieces.push(E.pieceText(p, had, had.words ?? words)); continue; }
     let r;
-    if (book || asis) r = { asis: true };
+    if (asWritten) r = { asis: true };
     else {
       const w = E.writtenWhy(p);
       if (w) r = { written: w };
@@ -259,12 +277,11 @@ async function oneBody(tok, a, ctx, data) {
         }
       }
     }
-    const rec = { row: book || asis ? null : row.key, words, at: Date.now(), ...r, tainted: had?.tainted ?? false };
+    const rec = { row: asWritten ? null : row.key, words, at: Date.now(), ...r, tainted: had?.tainted ?? false };
     await i.update({ [`flags.world.${FLAG}`]: rec });
     pieces.push(E.pieceText(p, rec, words));
   }
-  const notRolled = [];
-  if (!gearOf(actor).length && weaponTrait(actor)) notRolled.push("the Weapon trait and no weapon item: name what it carried with carried:, and it is rolled then");
+  const empty = gearOf(actor).length ? null : bare(actor);
 
   // tainted: the DM's word, a flag no player sees
   const tainted = [];
@@ -278,7 +295,7 @@ async function oneBody(tok, a, ctx, data) {
   // the purse: once
   let purseText = body.purse ?? "";
   if (!body.purse) {
-    const plan = E.pursePlan(data, { coin: a.coin, money: purse(actor), book, asis, status });
+    const plan = purseOf();
     let parts = null;
     if (plan.kind === "given") { parts = plan.parts; purseText = plan.text; }
     else if (plan.kind === "roll") {
@@ -294,7 +311,7 @@ async function oneBody(tok, a, ctx, data) {
 
   // the pile: each player opens it and takes what their PC takes
   let pileText = "";
-  if (a.pile !== false && !check) {
+  if (a.pile !== false) {
     const IP = G().itempiles?.API;
     if (!IP?.turnTokensIntoItemPiles) pileText = "No pile: Item Piles is not running; hand things over with give as the players take them.";
     else if (IP.isValidItemPile?.(tok)) pileText = "The body is a pile already.";
@@ -304,9 +321,10 @@ async function oneBody(tok, a, ctx, data) {
     }
   }
 
-  const line = E.bodyLine({ name, row: book || asis ? null : row.row, why: row.why, book: book || (asis ? "asis: as written" : ""),
-    pieces, notRolled, tainted, purse: purseText, pile: pileText, again: again > 0 && !rolled && !adds.length });
-  await actor.update({ [`flags.world.${FLAG}`]: { at: body.at ?? Date.now(), row: book || asis ? null : row.key, book, purse: purseText, line } });
+  const line = E.bodyLine({ name, row: asWritten ? null : row.row, why: row.why, book: book || (asis ? "asis: as written" : ""),
+    pieces, none: empty?.none ?? "", notRolled: empty?.note ? [empty.note] : [], tainted, purse: purseText, pile: pileText,
+    again: again > 0 && !rolled && !adds.length });
+  await actor.update({ [`flags.world.${FLAG}`]: { at: body.at ?? Date.now(), row: asWritten ? null : row.key, book, purse: purseText, line } });
   note(line);
   return line;
 }

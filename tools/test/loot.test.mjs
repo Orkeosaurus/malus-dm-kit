@@ -29,7 +29,7 @@ function actor(o) {
   a.getFlag = (s, k) => a.flags?.[s]?.[k];
   a.update = async (u) => { for (const [k, v] of Object.entries(u)) setPath(a, k, clone(v)); };
   a.updateEmbeddedDocuments = async (t, ups) => { for (const u of ups) { const i = a.items.get(u._id); for (const [k, v] of Object.entries(u)) if (k !== "_id") setPath(i, k, v); } };
-  a.createEmbeddedDocuments = async (t, list) => { for (const d of list) a.items.push(item({ ...d, id: undefined }, a)); };
+  a.createEmbeddedDocuments = async (t, list) => list.map((d) => { const i = item({ ...d, id: undefined }, a); a.items.push(i); return i; });
   return a;
 }
 const token = (id, name, act, o = {}) => ({ id, name, actorId: act.id, actor: act, flags: {}, getFlag(s, k) { return this.flags?.[s]?.[k]; }, ...o });
@@ -53,7 +53,9 @@ function world({ piles = true } = {}) {
   const goblin = actor({ id: "aG", name: "Goblin", system: { status: { wounds: { value: 0 } }, details: { species: { value: "Goblin" }, status: {} } },
     items: [SPEAR, SHIELD, JERKIN] });
   const living = actor({ id: "aL", name: "Goblin", system: { status: { wounds: { value: 7 } }, details: { species: { value: "Goblin" } } }, items: [SPEAR] });
-  const bear = actor({ id: "aB", name: "Bear", items: [{ name: "Weapon", type: "trait" }, { name: "Bite", type: "trait" }] });
+  const bear = actor({ id: "aB", name: "Bear", items: [{ name: "Weapon", type: "trait" }, { name: "Bite", type: "trait" }, { name: "Bestial", type: "trait" }] });
+  const orc = actor({ id: "aO", name: "Orc", system: { status: { wounds: { value: 0 } }, details: { species: { value: "Orc" }, status: {} } },
+    items: [{ name: "Weapon", type: "trait" }, { name: "Armour", type: "trait" }] });
   const bandit = actor({ id: "aD", name: "Human", system: { status: { wounds: { value: 0 } }, details: { species: { value: "Human" }, status: { value: "Brass 2" } } }, items: [] });
   const rich = actor({ id: "aR", name: "Merchant", system: { status: { wounds: { value: 0 } }, details: { species: { value: "Human" }, status: { value: "Silver 3" } } },
     items: [{ ...MONEY[1], id: "mm", system: { coinValue: { value: 12 }, quantity: { value: 4 } } }] });
@@ -65,13 +67,13 @@ function world({ piles = true } = {}) {
   const scene = { name: "The Ditch", tokens: new Coll(
     token("t1", "Goblin 2", goblin), token("t2", "Goblin 3", living), token("t3", "Bear", bear), token("t4", "Bandit 1", bandit),
     token("t5", "Merchant", rich), token("t6", "Cultist 1", book), token("t7", "Dwarf", named), token("t8", "Miri", pc), token("t9", "Porter", hire),
-    token("t10", "Twin", bandit), token("t11", "Twin", bandit)) };
+    token("t10", "Twin", bandit), token("t11", "Twin", bandit), token("t12", "Orc 1", orc)) };
   const packs = Object.assign([pack("wfrp4e-core.items", ENTRIES), pack("wfrp4e-core.money", MONEY)], { get(id) { return this.find((p) => p.collection === id); } });
-  globalThis.game = { world: { id: "malus" }, actors: new Coll(goblin, living, bear, bandit, rich, book, named, pc, hire), packs, items: new Coll(),
+  globalThis.game = { world: { id: "malus" }, actors: new Coll(goblin, living, bear, orc, bandit, rich, book, named, pc, hire), packs, items: new Coll(),
     modules: { get: () => ({ title: "WFRP4e - Core Rulebook" }) }, i18n: { localize: (s) => s }, wfrp4e: { config: {} },
     itempiles: piles ? { API: { isValidItemPile: (t) => pile.has(t.id), turnTokensIntoItemPiles: async (list, o) => { for (const t of list) { pile.add(t.id); t.pileOpts = o; } } } } : undefined };
   const rolled = [];
-  const W = { scene, goblin, bear, bandit, rich, book, named, pile, rolled, bridge: [] };
+  const W = { scene, goblin, bear, orc, bandit, rich, book, named, pile, rolled, bridge: [] };
   W.ctx = (dice = [], more = {}) => {
     const q = [...dice];
     return {
@@ -94,7 +96,7 @@ test("a fallen goblin: sound, one Flaw, two Flaws; the Flaws written into the it
   assert.match(out, /Spear, sound \(rolled 20\)/);
   assert.match(out, /Shield, Shoddy \(crude, scavenged, chipped; rolled 60, 55\)/);
   assert.match(out, /Leather Jerkin, Unreliable and Ugly \(crude, scavenged, chipped; rolled 95, 10, 30, 75\)/);
-  assert.match(out, /No purse: no Status on the sheet/);
+  assert.match(out, /No purse: greenskins carry none/);
   assert.match(out, /The body is a pile now/);
   assert.deepEqual(flawsOn(W.goblin, "Spear"), []);
   assert.deepEqual(flawsOn(W.goblin, "Shield"), ["undamaging", "shoddy"], "the weapon's own Flaw stays, the book Flaw is added");
@@ -124,18 +126,24 @@ test("refused: a living token, a PC, a hireling, no such token, two of one name"
   assert.equal(W.rolled.length, 0);
 });
 
-test("a Weapon trait and no weapon: nothing rolled until carried: names it; a made-up name refused", async () => {
+test("a Weapon trait and no weapon: nothing rolled until carried: names it; a made-up name refused; a beast carried nothing", async () => {
   const W = world();
-  const first = await L.action({ from: "Bear", pile: false }, W.ctx());
+  const first = await L.action({ from: "Orc 1", pile: false }, W.ctx());
   assert.match(first, /carried no weapon or armour/);
   assert.match(first, /Not rolled: the Weapon trait and no weapon item/);
   assert.equal(W.rolled.length, 0);
-  assert.match(await L.action({ from: "Bear", carried: ["Vorpal Blade"] }, W.ctx()), /refused, "Vorpal Blade" is no weapon or armour/);
-  assert.match(await L.action({ from: "Bear", carried: ["Rope"] }, W.ctx()), /refused, "Rope" is no weapon or armour/);
-  assert.equal(W.bear.items.filter((i) => i.type === "weapon").length, 0, "nothing added by a refused call");
-  const out = await L.action({ from: "Bear", carried: ["Spear"], pile: false }, W.ctx([80, 20]));
-  assert.match(out, /Spear, Unreliable \(nicked, patched; rolled 80, 20\)/, "a bear is no row: the fallback, ordinary");
-  assert.equal(W.bear.items.getName("Spear").type, "weapon");
+  assert.match(await L.action({ from: "Orc 1", carried: ["Vorpal Blade"] }, W.ctx()), /refused, "Vorpal Blade" is no weapon or armour/);
+  assert.match(await L.action({ from: "Orc 1", carried: ["Rope"] }, W.ctx()), /refused, "Rope" is no weapon or armour/);
+  assert.equal(W.orc.items.filter((i) => i.type === "weapon").length, 0, "nothing added by a refused call");
+  const out = await L.action({ from: "Orc 1", carried: ["Spear"], pile: false }, W.ctx([50, 60]));
+  assert.match(out, /Spear, Shoddy \(crude, scavenged, chipped; rolled 50, 60\)/);
+  assert.equal(W.orc.items.getName("Spear").type, "weapon");
+  // a beast (the Bestial trait): claws and teeth are the creature, nothing to name
+  const bear = await L.action({ from: "Bear", pile: false }, W.ctx());
+  assert.match(bear, /^Bear \(ordinary: [^)]*\): carried nothing: claws and teeth are the creature\./);
+  assert.doesNotMatch(bear, /Not rolled/);
+  assert.match(await L.action({ from: "Bear", check: true }, W.ctx()), /It carried nothing: claws and teeth are the creature\./);
+  assert.equal(W.rolled.length, 2);
 });
 
 test("damage: adds the DM's points, kept and named as the book names it", async () => {
@@ -147,6 +155,13 @@ test("damage: adds the DM's points, kept and named as the book names it", async 
   assert.match(out, /Spear, sound \(rolled 10\); 4 Damage lost in the fight \(Core p\. 296\): it counts as an Improvised Weapon/);
   assert.match(out, /Leather Jerkin, sound \(rolled 10\); 1 AP lost at the body in the fight: useless there/);
   assert.match(await L.action({ from: "Goblin 2", damage: { Spear: 1 } }, W.ctx()), /searched already/);
+  // a piece carried: names takes damage: in the same call, once it is on the body
+  assert.match(await L.action({ from: "Orc 1", carried: ["Leather Jerkin"], damage: { "Leather Jerkin": 1 } }, W.ctx()), /is armour: say where/);
+  assert.equal(W.orc.items.filter((i) => i.type === "armour").length, 0, "nothing added by a refused call");
+  const orc = await L.action({ from: "Orc 1", carried: ["Spear", "Leather Jerkin"], damage: { Spear: 2, "Leather Jerkin": { body: 1 } }, pile: false }, W.ctx([10, 10]));
+  assert.match(orc, /Spear, sound \(rolled 10\); 2 Damage lost in the fight/);
+  assert.match(orc, /Leather Jerkin, sound \(rolled 10\); 1 AP lost at the body in the fight: useless there/);
+  assert.equal(W.orc.items.getName("Spear").system.damageToItem.value, 2);
 });
 
 test("owner: chaos with god: nurgle: the Chaos odds and rust words, never Bulky", async () => {
@@ -201,7 +216,7 @@ test("the purse: Brass by dice as pennies, money on the sheet kept, coin: given,
   const W = world();
   const out = await L.action({ from: "Bandit 1", pile: false }, W.ctx([14]));
   assert.match(out, /\(ordinary: Status Brass 2\)/);
-  assert.match(out, /Purse: 14 brass pennies \(Brass 2, 4d10\)/);
+  assert.match(out, /Purse: 14 brass pennies \(Brass 2\)\./);
   assert.deepEqual(W.rolled, ["4d10"]);
   const pennies = W.bandit.items.find((i) => i.type === "money");
   assert.equal(pennies.name, "Brass Penny");

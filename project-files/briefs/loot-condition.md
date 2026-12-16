@@ -1,6 +1,7 @@
 # Build brief: the condition of looted gear, a foe's purse and what jobs pay
 
-Status: READY TO BUILD. Not built. Dustin answered "recc" (2026-12-04, 11:07 PM ET) to the five points on gear
+Status: BUILT in the cloud 2026-12-16 (thread "Build looted gear condition", on Opus 5.5), held on branch
+`claude/project-thread-dvyj61` until its PC step; see "As built" at the end. Dustin answered "recc" (2026-12-04, 11:07 PM ET) to the five points on gear
 and "recc" (2026-12-06, 1:58 AM ET) to the four on money, so every answer under "Decisions" is his decision: do
 not re-ask.
 QUEUED (his answer 5): at the END of the build queue, after nemesis traits (#98).
@@ -305,3 +306,39 @@ The PC step, in the sandbox on copies, after a world backup, with forced dice:
 12. A living token, a PC and a hireling are refused. The "Sandbox check" macro is green. No campaign actor changed.
 
 Watch list (a real table): three players at one pile; a Shoddy weapon breaking on a failed double in a fight.
+
+## As built (2026-12-16, thread "Build looted gear condition", on Opus 5.5, the model the thread started on)
+
+Files: `malus-narrator/loot-engine.js` (pure: rows, rolls, skips, purse, the answer line) and `loot.js` (the Foundry
+half, `globalThis.MalusLoot`; `S.forced` sets the next dice for the PC step); `dm-kit/foundry/loot-rows.json`
+(deployed beside the helper's other data); `dm-helper.js` `case "loot"`; `guide/helper/loot.md`,
+`guide/records/pay.md`; tests `tools/test/loot-engine.test.mjs`, `loot.test.mjs`; PC test
+`dm-kit/build-test/loot/test-loot.mjs` (checks 1 to 12; check 12's macro is `../sandbox/test-check.mjs`).
+
+Choices the brief left open, and where it was read one way:
+- **The guide** gained one line and two Look-ups row entries (276 bytes): the repo's rule changed after this brief
+  (guide room #108: "a build adds at most one line, never trims"), so "no net bytes" no longer applies.
+- **`shop buyer {item, seller: "<PC>"}`**, not `from:` (`from` already filters by book in shop.js). It counts the
+  piece's Item Qualities too (each doubles the price, Core p. 292). `shop sale` takes the DM's agreed price, so it
+  only names a sold piece's Flaws in its answer.
+- **"A Quality or Flaw already"** means the Core p. 292 Item Qualities and Flaws only; a weapon's own (Impale,
+  Undamaging) are what it is, so a Spear is still rolled.
+- **No coin** for the greenskins, beasts and dead rows (`coin: false` in the rows file), Status or not: his money
+  answer 1. Money on the sheet and the DM's `coin:` still go on. `asis` is for the gear only; the purse goes as ever.
+  The vampire row keeps the Status rule (a vampire is no mindless dead).
+- **A beast** (the Bestial trait, a bear, a wolf) "carried nothing: claws and teeth are the creature"; a sheet with a
+  Weapon trait and not Bestial gets the "name what it carried with carried:" note. `carried:` is still allowed on
+  any body (the DM's word).
+- **Match words** kept to the brief's rows: the dead row matches skeleton, zombie and the Undead trait; the vampire
+  row also the Vampiric trait (Core), so a vampire with Undead is not the mindless dead.
+- **`damage:`** may name a piece `carried:` adds in the same call.
+- **The answer** keeps the dice ("rolled 60, 55") beside each rolled piece, for the DM's eyes only.
+- **Item Piles** piles are made with `deleteWhenEmpty: false`, so an emptied body stays on the map.
+- **A linked token's sheet** is that person's own: loot changes it (its Flaws, coin, pile) as it would a token's.
+- **Hirelings** are known by the sheet (an id in the ledger or a place record, or the Hirelings folder), never by a
+  name alone.
+- `adventures.py` serves an adventure pack's `module`, so a module adventure's own sheets are found by their
+  compendium source.
+- Not proved in the cloud, for the PC step's probe: the 10.1.2 paths `system.damageToItem.value`,
+  `system.AP` / `system.APdamage`, a Core bestiary creature's items and Status, `turnTokensIntoItemPiles` on the
+  Claude login, and a player's take from the pile.

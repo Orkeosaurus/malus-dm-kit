@@ -6,14 +6,13 @@
 // are data: dm-kit/foundry/loot-rows.json. This file reads them and words the DM's answer; loot.js does the Foundry part.
 // Nothing here invents: every result is a Core Item Flaw or the book's coin; the odds are Dustin's own table rule.
 // Campaign-neutral: no scene, actor or plot name here. Tests: tools/test/loot-engine.test.mjs.
-import { coinText, parseCoin, splitCoin, GC, SS } from "./shop-engine.js";
+import { coinText, parseCoin, splitCoin, GC, SS, ITEM_QUALITIES, ITEM_FLAWS } from "./shop-engine.js";
+export { ITEM_QUALITIES, ITEM_FLAWS };
 
-export const BUILD = "loot 2026-12-16a";
+export const BUILD = "loot 2026-12-16b";
 // Core p. 292: the Item Qualities and Item Flaws (the system's keys). A piece that already has one of them was kept or
 // made so on purpose: it is listed as written, never rolled. A weapon's own Qualities and Flaws (Impale, Reload, ...)
 // are what the weapon is, not how it was kept: they do not stop the roll.
-export const ITEM_QUALITIES = ["durable", "fine", "lightweight", "practical"];
-export const ITEM_FLAWS = ["shoddy", "unreliable", "ugly", "bulky"];
 export const FLAW_WORDS = { shoddy: "Shoddy", unreliable: "Unreliable", ugly: "Ugly", bulky: "Bulky" };
 export const QUALITY_WORDS = { durable: "Durable", fine: "Fine", lightweight: "Lightweight", practical: "Practical" };
 const LOCS = { head: "the head", body: "the body", lArm: "the left arm", rArm: "the right arm", lLeg: "the left leg", rLeg: "the right leg" };
@@ -253,9 +252,10 @@ export function partsText(c) {
   return and(bits) || "nothing";
 }
 // What the search does about coin. coin: the call's word (a purse string, false, or undefined); money: brass pennies the
-// sheet holds now; book: why it is a book's own sheet ("" if not); asis: the call's asis; status: statusFrom().
+// sheet holds now; book: why it is a book's own sheet ("" if not); row: the owner's row (coin: false on it means that
+// kind carries none, money answer 1); status: statusFrom(). asis touches the gear only: the purse goes as ever.
 // -> {kind: "off" | "given" | "kept" | "none" | "roll", ...} or {error}
-export function pursePlan(data, { coin, money = 0, book = "", asis = false, status = null } = {}) {
+export function pursePlan(data, { coin, money = 0, book = "", row = null, status = null } = {}) {
   if (coin === false || lc(coin) === "false" || lc(coin) === "none") return { kind: "off", text: "No purse rolled (coin: false)." };
   if (coin !== undefined && coin !== null && coin !== true && String(coin).trim()) {
     const c = coinParts(coin);
@@ -264,7 +264,7 @@ export function pursePlan(data, { coin, money = 0, book = "", asis = false, stat
   }
   if (money > 0) return { kind: "kept", text: `Purse: ${coinText(money)} on the sheet, as written.` };
   if (book) return { kind: "none", text: `No purse: ${book}, and its sheet lists none.` };
-  if (asis) return { kind: "none", text: "No purse: asis, and the sheet lists none." };
+  if (row?.coin === false) return { kind: "none", text: `No purse: ${row.label} carry none (the table's rule), and the sheet lists none.` };
   if (!status?.tier) return { kind: "none", text: "No purse: no Status on the sheet." };
   const p = data?.purse?.[lc(status.tier)];
   const n = Number(status.standing) || 0;
@@ -277,16 +277,17 @@ export function pursePlan(data, { coin, money = 0, book = "", asis = false, stat
 export function purseRolled(plan, total) {
   const parts = { gc: 0, ss: 0, bp: 0 };
   parts[plan.coin] = Number(total) || 0;
-  return { parts, text: `Purse: ${partsText(parts)} (${plan.tier} ${plan.standing}${plan.formula ? `, ${plan.formula}` : ""}).` };
+  return { parts, text: `Purse: ${partsText(parts)} (${plan.tier} ${plan.standing}).` };
 }
 
 // ---------------------------------------------------------------- the answer
 // one hidden line a body: who, the row and why, each piece, what was not rolled, the purse, the pile
-export function bodyLine({ name, row = null, why = "", book = "", pieces = [], notRolled = [], tainted = [], purse = "", pile = "", again = false }) {
+// none: the words when it carried no weapon or armour ("carried nothing: claws and teeth are the creature" for a beast)
+export function bodyLine({ name, row = null, why = "", book = "", pieces = [], none = "", notRolled = [], tainted = [], purse = "", pile = "", again = false }) {
   const head = `${name}${row ? ` (${row.label}: ${why})` : book ? ` (${book})` : ""}${again ? ", searched before: as found then" : ""}:`;
   const bits = [];
   if (pieces.length) bits.push(pieces.join(". "));
-  else bits.push("carried no weapon or armour");
+  else bits.push(none || "carried no weapon or armour");
   if (notRolled.length) bits.push(`Not rolled: ${notRolled.join("; ")}`);
   if (tainted.length) bits.push(`Tainted by your word: ${and(tainted)}; touching it is a Minor exposure (Core p. 182): ` +
     "`> Do: corruption minor, ...` when a PC does");
