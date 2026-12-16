@@ -384,6 +384,12 @@ Check: players see it tick; it hides when a campaign scene is active.
 Set up: read `procedures/travel.md`; DH `travel {stages, days}` and each `stage`. Check: weather,
 targets and encounters by the Stages rules; the tokens stay where the players dropped them (`halt` if the road stops them).
 
+## rest-and-heal
+Set up: read `guide/helper/healing.md`; a wounded copy, then `pass {hours: 8, rest: "sleep"}` over a dawn, and
+`> Test for <PC>: Heal, Challenging, on <PC>` when a player has their character treat another. Check: `pass` with no
+rest word is refused while someone is wounded; the rest offer in the player's window heals by code when rolled; the
+Heal roll's turn says what code did; `> Heal: <token>, N` gives Wounds back; an illness's days come off at dawn.
+
 ## go-hungry
 Set up: read `guide/helper/food.md`; DH `food {op: "on", why: "..."}` (and `{op: "water", scarce: true, why: "..."}`
 when water is short too), then `pass` a day at a time. Check: a day's food off each sheet at dawn, the player's private line

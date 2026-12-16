@@ -130,6 +130,18 @@ automatically.
   characteristic (it does not deepen) and 1d10 Wounds less Toughness Bonus, armour ignored, at least
   1. The tests stop when they eat and drink again; the penalties lift after one full day of food and
   water (a table rule).
+- Healing, illness and injuries (Dustin's answers of 2026-12-03 and 2026-12-04, built 2026-12-16;
+  Core pp. 123, 181, 186-190): by the book, and the days count by themselves at each dawn. A night's
+  rest is one of three kinds: a day taking it easy (the Average (+20) Endurance roll, and Toughness
+  Bonus more), a good sleep after a day on the road or at work (the roll alone), or no good sleep
+  (nothing). A player's rest roll is an offer; one left unrolled is rolled in the open at the next
+  sleep. Over several days at once the rolls are made by code in the open. Hirelings and recurring
+  NPCs heal on the same clock (an NPC's rolls are the DM's alone). Nobody heals while going without
+  food or water. One Wound stays open for each Wounded symptom (Core p. 189). A Wounded sore's daily
+  Endurance Test is at +20 (a reading: the book prints "Easy (+20)"; Dustin's "ok", 2026-12-14). One
+  Heal roll for a patient until they lose Wounds again; Intelligence Bonus plus SL below 0 costs the
+  patient that many Wounds, and an Astounding Failure gives a Minor Infection (the brief's reading
+  of Core p. 123).
 - Fear and Terror (Core pp. 190-191, 341; Dustin's answers of 2026-12-03 and 2026-12-04, built
   2026-12-14): by the book. Players are told what a creature causes before they meet it, unless it is
   hidden, in ambush or in disguise; then the warning comes when it shows itself, before any test. Who

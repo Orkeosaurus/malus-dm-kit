@@ -537,8 +537,19 @@ character does within it. A Resolve point makes you immune for a round.
 ### Healing (Core p. 181)
 - Once a day after a good sleep, an Average (+20) Endurance test heals Wounds equal to your SL +
   Toughness Bonus. A day taking it easy heals another Toughness Bonus.
-- More needs someone with Heal, bandages, a poultice, a draught or magic. Critical Wounds and broken
-  bones take their own time and treatment.
+- **The rest roll is an offer.** After a night's sleep, if you are wounded, a "Rest" Endurance test
+  opens in your window (and has a gold button): roll it and the Wounds go on your sheet by
+  themselves. Leave it and it is rolled for you, in the open, at your next sleep; it can only help.
+  Over several days at once the rolls are made for you, in the open. No good sleep, or going
+  without food or water: no healing.
+- **Heal** (Core p. 123): say whom your character treats. Your Heal roll heals Intelligence Bonus +
+  SL, once for a patient until they lose Wounds again; a bad failure costs the patient Wounds. It
+  can also stop Bleeding, or be a day's care for someone sick.
+- **Illnesses and injuries** count their days by themselves as game days pass. On an illness's last
+  day, or each morning with a festering sore, an Endurance test may open in your window: time waits
+  for it. One Wound stays open while a sore is Wounded.
+- More needs bandages, a poultice, a draught or magic. Critical Wounds and broken bones take their
+  own time and treatment.
 
 ### Magic (Core pp. 233-257 and Winds of Magic)
 Casting is a Language (Magick) test; you need SL equal to the spell's Casting Number. This table uses

@@ -625,14 +625,14 @@ export function initSick() {
     // bridge's list, forced d10s, nothing to the DM
     test: { here: async (ids) => { const sp = spaceState("sandbox"); sp.testHere = (ids ?? []).map(String); await saveSpace("sandbox", sp); return sp.testHere; },
       recurring: (v) => { TEST.recurring = v; return v; }, d10: (list) => { TEST.d10.length = 0; TEST.d10.push(...(list ?? [])); return TEST.d10.length; },
-      quiet: (on) => { LOG.quiet = !!on; return LOG.quiet; }, state: (a) => stateOf(a), table: () => table() } };
+      quiet: (on) => { LOG.quiet = !!on; try { game.socket.emit(CHANNEL, { sick: { kind: "quiet", on: !!on } }); } catch {} return LOG.quiet; }, state: (a) => stateOf(a), table: () => table() } };
   const T = TS();
   T?.onResult?.(ASK, onSickRolled);
   T?.onResult?.(ASK_REST, onRestRolled);
   // losing Wounds frees the one Heal roll (Core p. 123): written in the same change, in whichever window makes it
   Hooks.on("preUpdateActor", (a, ch) => {
     try {
-      const nv = ch?.system?.status?.wounds?.value;
+      const nv = ch?.system?.status?.wounds?.value ?? ch?.["system.status.wounds.value"];
       if (nv === undefined || nv === null) return;
       const st = a.getFlag?.("world", E.FLAG);
       if (st && st.heal !== null && st.heal !== undefined && Number(nv) < Number(a.system?.status?.wounds?.value ?? 0)) {
@@ -645,6 +645,7 @@ export function initSick() {
   game.socket?.on?.(CHANNEL, (msg) => {
     const m = msg?.sick;
     if (!m) return;
+    if (m.kind === "quiet") { LOG.quiet = !!m.on; return; }
     if (m.kind === "heal") { if (tableGM()) takeHeal(m).catch((e) => console.warn("Malus DM | sick: Heal", e)); }
     else if (m.kind === "healTaken" && m.to === game.user.id) acks.get(m.id)?.();
   });

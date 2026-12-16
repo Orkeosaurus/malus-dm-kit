@@ -2,7 +2,7 @@
 // project-files/briefs/dm-in-chat.md, "Build 1: the DM speaks in chat, and each listener plays the voice").
 // The bridge cuts a reply into beats (dm-kit/panel/beats.py: speaker, text, say, para, rules); here a paragraph of
 // narration becomes one message from the DM, each tagged NPC line ({Otto} "...") its own message under the NPC's name,
-// and "> " lines sit small under their paragraph. Machine lines (> Combat:, > Table:, > Fight:, > Attack:, > Damage:,
+// and "> " lines sit small under their paragraph. Machine lines (> Combat:, > Table:, > Fight:, > Attack:, > Damage:, > Heal:,
 // > Do:, > Desk:, and magic's > Cast:, > Channel:, > Pray:, #93) are never shown, and "> (OOC)" answers keep their own route (panel.js posts them). Each message names
 // the voice clips of its beats (<clip>-b<n>.mp3 in Data\malus-narrator), which every listener plays (voice-queue.js).
 // Pure, no Foundry: chat-story.js posts and plays. Test: tools/test/story.test.mjs.

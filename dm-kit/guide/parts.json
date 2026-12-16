@@ -341,6 +341,14 @@
    ]
   },
   {
+   "file": "guide/helper/healing.md",
+   "when": "a night passes with someone wounded, a `Sickness and injuries` or `Rest` line comes, someone uses the Heal skill, or Wounds are given back.",
+   "event": [],
+   "tool": [
+    "DM Helper/pass"
+   ]
+  },
+  {
    "file": "guide/helper/shop.md",
    "when": "a PC buys, sells or pays for something, a trader haggles, or a PC earns coin.",
    "event": [],
