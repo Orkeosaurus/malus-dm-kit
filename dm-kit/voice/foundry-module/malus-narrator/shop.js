@@ -546,7 +546,7 @@ export async function settle({ user, bp } = {}) {
     if (!b) continue;
     b.paid = Date.now();
     await saveStore(space, st);
-    return { line: `Bill: ${first(b.payer)} paid ${E.coinText(b.bp)} for ${b.for}.`, space };
+    return { line: `Bill: ${first(b.payer)} paid ${E.coinText(b.bp)} for ${b.for}.`, space, for: b.for };
   }
   return null;
 }

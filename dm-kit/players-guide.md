@@ -548,8 +548,17 @@ character does within it. A Resolve point makes you immune for a round.
 - **Illnesses and injuries** count their days by themselves as game days pass. On an illness's last
   day, or each morning with a festering sore, an Endurance test may open in your window: time waits
   for it. One Wound stays open while a sore is Wounded.
-- More needs bandages, a poultice, a draught or magic. Critical Wounds and broken bones take their
-  own time and treatment.
+- **After a fight**, a Critical Wound or a bite from something foul can turn bad: an Endurance test
+  opens in your window (gold button). Clean dressings from a healer before you roll take the
+  Critical Wound's test away.
+- **A Critical Wound or injury you carry** is told to you privately each morning, with its days
+  left. Its penalty counts in the tests it bears on. A broken bone ends with an Endurance test
+  unless a healer set it within a week; a lost part is for good, and needs a surgeon before your
+  last Wound can heal.
+- **A healer's fee is yours to pay.** A doktor's visit is 5 shillings, a barber-surgeon's 3; the
+  temple of Shallya asks nothing but hopes for a donation. A pay card comes to your window: press
+  Pay and the healer goes to work; without the coin, they do not.
+- More needs bandages, a poultice, a draught or magic.
 
 ### Magic (Core pp. 233-257 and Winds of Magic)
 Casting is a Language (Magick) test; you need SL equal to the spell's Casting Number. This table uses

@@ -1,0 +1,10 @@
+{
+  "_about": "Injuries and Critical Wounds while they heal (disease and healing #94 Build 2), read by malus-narrator/sick.js. A row with a name is one item of the owned compendia; a row with no name stands for every injury of that kind and grade. kind: broken | torn | amputation | other; penalty: what it bears on, in our own words with the page (shown in the Carrying line and the due line); permanent: never counted down; effect: what the PC step's probe found the item's own effect does (applies: by itself, never add it again | choice: a choice in the roll's window | nothing | not probed). The item-by-item rows are filled from the probe (dm-kit/build-test/disease-and-healing/probe-injuries.mjs). Rules in our own words, no book text.",
+  "injuries": [
+    { "kind": "broken", "grade": "minor", "penalty": "the location is unusable until it heals: an arm or a leg as if lost, a head -30 to Language Tests, a body -30 Strength and Agility and half Move (Core p. 179)", "effect": "not probed" },
+    { "kind": "broken", "grade": "major", "penalty": "as a minor break, 10 days longer, its tests Challenging, a failed end test's loss -10 (Core p. 179)", "effect": "not probed" },
+    { "kind": "torn", "grade": "minor", "penalty": "-10 to tests with that location; a leg: half Move (Core p. 179)", "effect": "not probed" },
+    { "kind": "torn", "grade": "major", "penalty": "-20 to tests with that location; a leg: half Move (Core pp. 179-180)", "effect": "not probed" },
+    { "kind": "amputation", "permanent": true, "penalty": "the book's loss for that part (Core p. 180)", "effect": "not probed" }
+  ]
+}

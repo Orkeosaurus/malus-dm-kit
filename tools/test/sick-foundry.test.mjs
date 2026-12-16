@@ -77,7 +77,7 @@ const itemOf = (a, name) => a.items.find((i) => i.name === name);
 function engine() {
   const t = { handlers: {}, list: [], forced: [], rolls: [], dropped: [] };
   const result = (spec) => {
-    const f = t.forced.length ? t.forced.shift() : 50, target = 40 + ({ veasy: 60, easy: 40, average: 20, challenging: 0 }[spec.difficulty] ?? 0);
+    const f = t.forced.length ? t.forced.shift() : 50, target = (Number.isFinite(Number(spec.target)) && spec.target != null ? Number(spec.target) : 40) + ({ veasy: 60, easy: 40, average: 20, challenging: 0 }[spec.difficulty] ?? 0);
     const roll = typeof f === "object" ? f.roll : f;
     return { roll, target, sl: typeof f === "object" ? f.sl : Math.floor(target / 10) - Math.floor(roll / 10), ok: roll <= target };
   };
@@ -556,4 +556,49 @@ test("Foundry: a minor torn muscle takes the Heal skill's days once; a severed h
   const n = T.rolls.length;
   assert.match(await MS.npcHeal({ who: "Rolf", test: "Heal", on: "Bo", ending: "surgery Severed Hand" }, { space: "campaign" }), /^refused: Rolf Brandt has no Surgery Talent/);
   assert.equal(T.rolls.length, n);
+});
+
+// ---------- Build 2: a healer for hire ----------
+test("Foundry: a healer for hire: the fee's pay card first, the roll only when paid; a temple heals with no card; a PC pays for a hireling", async () => {
+  const w = await world();
+  const MS = globalThis.MalusSick;
+  const bills = [];
+  globalThis.MalusShop = { act: async (space, a) => { bills.push({ space, ...a }); return a.to === "Nobody" ? "bill needs to: a PC of the campaign" : `Pay card for ${a.amount} ("${a.for}") whispered to PB. When they press Pay your digest says so. Never take the coin yourself.`; } };
+  w.bo.system.status.wounds.value = 2;
+  const n = T.rolls.length;
+  const ans = await MS.healer("campaign", { kind: "doktor", patient: "Bo", for: "heal" });
+  assert.match(ans, /^a Guild doktor asks 5\/- \(Core p\. 309 .*\)\. Pay card for 60bp \("a Guild doktor: healing for Bo"\) whispered to PB\..* Nothing is rolled until it is paid/);
+  assert.deepEqual(bills.at(-1), { space: "campaign", op: "bill", to: "Bo", amount: "60bp", for: "a Guild doktor: healing for Bo" });
+  assert.equal(T.rolls.length, n, "nothing rolled"); assert.equal(wounds(w.bo), 2);
+  assert.equal(MS.spaceState("campaign").jobs.length, 1);
+  assert.equal(await MS.billPaid({ for: "a week at the inn", space: "campaign" }), null, "another bill is not ours");
+  T.forced.push(21);                                     // 21 against 51: +3 SL, Intelligence Bonus 4
+  const line = await MS.billPaid({ for: "a Guild doktor: healing for Bo", space: "campaign" });
+  assert.match(line, /^\[Healer, from the DM Helper: a Guild doktor: healing for Bo is paid\. a Guild doktor rolled Heal: 21 against 51, \+3 SL, passed\. Heal by a Guild doktor on Bo: healed 7 /);
+  assert.equal(wounds(w.bo), 9);
+  assert.equal(TOLD.at(-1).now, true);
+  assert.equal(MS.spaceState("campaign").jobs.length, 0);
+  assert.equal(await MS.billPaid({ for: "a Guild doktor: healing for Bo", space: "campaign" }), null, "paid once");
+  // the barber asks 3 shillings; a fee outside the book is refused; an apprentice does no surgery
+  assert.match(await MS.healer("campaign", { kind: "barber", patient: "Bo", for: "tend", name: "Gotthard Neuber" }), /^Gotthard Neuber asks 3\/- \(Core pp\. 57, 309\)/);
+  assert.match(await MS.healer("campaign", { kind: "doktor", patient: "Bo", fee: "1gc" }), /^refused: the book's fee .* from 4 to 6 shillings/);
+  assert.match(await MS.healer("campaign", { kind: "apprentice", patient: "Bo", for: "surgery Severed Hand" }), /^refused: a physician's apprentice has no Surgery Talent/);
+  // the temple: no card, healed at once; with a donation, the card for that sum
+  w.ada.system.status.wounds.value = 4;
+  const b0 = bills.length;
+  T.forced.push(10);
+  const temple = await MS.healer("campaign", { kind: "temple", patient: "Ada", for: "heal" });
+  assert.match(temple, /^No fee \(Core pp\. 58, 189, 204, 210 .*\): no fee: a donation is expected, never demanded\..*\na priestess of Shallya rolled Heal: 10 against 40, \+3 SL, passed\.\nHeal by a priestess of Shallya on Ada: healed 6 /);
+  assert.equal(bills.length, b0); assert.equal(wounds(w.ada), 10);
+  await MS.healer("campaign", { kind: "temple", patient: "Ada", for: "tend", donation: "2ss" });
+  assert.equal(bills.at(-1).amount, "24bp");
+  // a hireling's fee: the DM says who pays
+  w.hire.system.status.wounds.value = 3;
+  assert.match(await MS.healer("campaign", { kind: "doktor", patient: "Porter" }), /^The fee is 5\/- .* Porter is no player's character, so code tracks no coin for them: say who pays\..* Nothing was rolled\.$/);
+  await MS.healer("campaign", { kind: "doktor", patient: "Porter", payer: "Ada" });
+  assert.equal(bills.at(-1).to, "Ada"); assert.equal(bills.at(-1).for, "a Guild doktor: healing for Porter");
+  T.forced.push(30);
+  assert.match(await MS.healer("campaign", { kind: "doktor", patient: "Porter", free: true }), /^The fee is 5\/- .*settled in the story, so no card was posted\.\na Guild doktor rolled Heal/);
+  assert.equal(wounds(w.hire), 9);
+  assert.match(await MS.healer("campaign", { kind: "doktor", patient: "Nobody" }), /^refused: no single token/);
 });

@@ -56,7 +56,7 @@ MAX_PART_BYTES = 3072        # the brief's 3 KB: the cap test fails a bigger par
 EVENTS = ("session_start", "travel_drop", "light_low", "light_out", "payday", "world_news", "fear",
           "deathblow", "shot_melee", "fall", "unasked_roll", "failed_change", "roll_desk_on", "roll_desk_nudges", "scribe",
           "fight_start", "fight_back", "round_counter", "round_end", "desk_report",
-          "magic_cast", "tainted", "infection", "sickness")
+          "magic_cast", "tainted", "infection", "sickness", "carrying")
 MAX_WORDS = 10               # the brief: a part's words list has ten entries or fewer
 HEADER = ("[Look-up, brought by code for this moment: {file}. Nobody typed this; it is yours alone. "
           "It is the guide's own text: follow it for what has just happened.]")
@@ -109,6 +109,8 @@ TRIGGERS = {
     "infection": re.compile(r"\[Fight's end, from the DM Helper: (?:Infection|Disease): "),
     # sick.js's dawn and clock lines when a hand moved the calendar (the digest), and do_lines.fact_line for the
     # DM's "> Do: disease" (#94 B2)
+    # sick.js carryLine (the DM Helper's status), its morning line's head in the dawn lines, a bone's end test (#94 B2)
+    "carrying": re.compile(r"^(?:- )?Carrying \(count it in a test it bears on|: the Endurance Test at its end\b|, Endurance Test at its end \(", re.M),
     "sickness": re.compile(r"^(?:- )?Sickness and injuries(?: at dawn)?[ :(]|^- Your line \"\s*>\s*Do:\s*disease\b", re.M | re.I),
 }
 PREFIX_EVENTS = ("fight_back", "desk_report")   # read on the blocks waiting for the top of a prompt (bridge._fight_events)

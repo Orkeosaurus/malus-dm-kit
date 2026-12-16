@@ -1,0 +1,19 @@
+{
+  "_about": "Healers for hire (disease and healing #94 Build 2), read by malus-narrator/sick.js for the DM Helper's healer action. fee: brass pennies for one visit (fee_min and fee_max: the range the book prints; the DM may name a fee inside it). heal: the number their Heal test is rolled against; ib: their Intelligence Bonus. The Doktor's numbers are the Up in Arms hireling's own. The others are worked out by the Core Rulebook's quick hireling rule (p. 309: 5 Advances to every Career Characteristic and Skill for each level of the Career hired, one Talent a level) on the book's standard Human, 30 in every Characteristic (p. 311); worked: shows the sum. Fees: the Doktor's visit is printed (p. 309); anyone else is paid coin equal to their Status for a quick job (p. 309). The book prints no fee for a temple: Shallya's remedies are free, a donation expected (pp. 189, 204, 210). Rules in our own words, no book text.",
+  "healers": [
+    { "kind": "doktor", "name": "a Guild doktor", "status": "Silver 5", "fee": 60, "fee_min": 48, "fee_max": 72, "heal": 51, "ib": 4, "surgery": true,
+      "worked": "Up in Arms hireling profile: Intelligence 41, Heal 51, Surgery, Field Dressing", "page": "Core p. 309 (a single visit costs 4 to 6 shillings); Up in Arms p. 113" },
+    { "kind": "barber", "name": "a barber-surgeon", "status": "Silver 3", "fee": 36, "heal": 50, "ib": 4, "surgery": true,
+      "worked": "Physician, the Career's second level: Intelligence 30 + 10 = 40, Heal 40 + 10 = 50; Talents Field Dressing and Surgery", "page": "Core pp. 57, 309" },
+    { "kind": "apprentice", "name": "a physician's apprentice", "status": "Brass 4", "fee": 4, "heal": 40, "ib": 3, "surgery": false,
+      "worked": "Physician's Apprentice, the first level: Intelligence 30 + 5 = 35, Heal 35 + 5 = 40; Talent Field Dressing", "page": "Core pp. 57, 309" },
+    { "kind": "apothecary", "name": "an apothecary's apprentice", "status": "Brass 3", "fee": 3, "heal": 40, "ib": 3, "surgery": false,
+      "worked": "Apothecary's Apprentice, the first level: Intelligence 30 + 5 = 35, Heal 35 + 5 = 40", "page": "Core pp. 53, 309" },
+    { "kind": "hedge", "name": "a hedge witch", "status": "Brass 2", "fee": 2, "heal": 40, "ib": 3, "surgery": false,
+      "worked": "Hedge Witch, the Career's second level: Intelligence 30 (not one of the Career's Characteristics), Heal 30 + 10 = 40", "page": "Core pp. 78, 309" },
+    { "kind": "temple", "name": "a priestess of Shallya", "status": "Silver 1", "fee": 0, "heal": 40, "ib": 3, "surgery": false, "donation": true,
+      "worked": "Priest, the Career's second level: Intelligence 30 (not one of the Career's Characteristics), Heal 30 + 10 = 40", "page": "Core pp. 58, 189, 204, 210 (no fee; a donation is expected, never demanded)" },
+    { "kind": "printed", "name": "a healer with a printed price", "printed": true, "surgery": false,
+      "worked": "a place's own healer in a book Dustin owns: the DM gives fee, target (their Heal) and ib as printed, and source (the book and page)", "page": "that book" }
+  ]
+}

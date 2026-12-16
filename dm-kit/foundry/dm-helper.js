@@ -56,6 +56,9 @@
 //   shop    {op: find | stock | offer | bill | buyer | sale | haggle, ...}   buying and selling on the system's own market
 //                                                         (issue #95): malus-narrator's shop.js answers it (MalusShop.act); coin
 //                                                         leaves a PC's sheet only by its player's own Pay or Sell
+//   healer  {kind: doktor | barber | apprentice | apothecary | hedge | temple | printed, patient, for?, name?, fee?,
+//            donation?, payer?, free?}                    a healer for hire (issue #94 Build 2): the book's fee on a pay card to
+//                                                         the patient's player; paid, code rolls the healer's Heal and applies it
 //   due     {tutorial?, actors?}                          what is pending on each PC and hireling
 //   sheet-check {tutorial?, actors?}                      Wounds/size/Move/encumbrance/XP/Fortune sanity check, reports only
 //   ambitions {tutorial?, actors?}                        each PC's Ambitions, a Dwarf's open Grudges, XP total/spent, who
@@ -1539,6 +1542,8 @@ switch (act) {
     // food and water, while counted (issue #80; Malus Narrator food.js)
     try { const line = hj && globalThis.MalusFood?.statusLine?.(SPACE, foodCtx(hj)); if (line) out.push(line); }
     catch (e) { /* food and water not loaded */ }
+    // who on this map carries a Critical Wound or an injury (disease and healing #94 Build 2; Malus Narrator sick.js)
+    try { const line = globalThis.MalusSick?.carryLine?.(scene); if (line) out.push(line); } catch (e) { /* sick.js not loaded */ }
     // a fallen PC with no NPC card yet (#82; Malus Narrator fallen.js)
     try { out.push(...(await globalThis.MalusFallen?.reminders?.(SPACE) ?? [])); } catch (e) { /* fallen.js not loaded */ }
     // tests a rule forced on a PC that their player has not rolled yet (the test engine, issue #90; Malus Narrator tests.js)
@@ -2357,6 +2362,13 @@ switch (act) {
     const TE = globalThis.MalusTests;
     if (!TE?.notice) return "the unseen roll is not loaded (Malus Narrator tests.js): press F5 in the table's window; until then ask for the test in the open";
     return await TE.notice(a, { scene: playersScene(), space: SPACE });
+  }
+
+  case "healer": {
+    // A healer for hire (issue #94 Build 2, brief briefs/disease-and-healing.md): the book's fee on the system's pay card
+    // first (shop.js's bill), the healer's Heal test rolled by code only once it is paid (Malus Narrator sick.js).
+    if (!globalThis.MalusSick?.healer) return "disease and healing is not loaded (Malus Narrator sick.js): press F5 in the table's window";
+    return await globalThis.MalusSick.healer(SPACE, a);
   }
 
   case "shop": {

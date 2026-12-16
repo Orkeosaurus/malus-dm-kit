@@ -228,6 +228,12 @@ class TheTriggers(unittest.TestCase):
                      '- Your line "> Do: disease Gundrik, Ratte Fever, days -2": Gundrik\'s Ratte Fever: 6 to 4 days left.'):
             self.assertEqual(P.events_in([line]), ["sickness"], line)
         self.assertEqual(P.events_in(["Miri says she fears sickness and injuries on the road"]), [])
+        self.assertIn('return out.length ? `Carrying (count it in a test it bears on;', hands, "sick.js changed: update pages.TRIGGERS")
+        self.assertIn("the Endurance Test, ${E.DIFF_TEXT[b.difficulty]}", hands)
+        self.assertEqual(P.events_in(["Carrying (count it in a test it bears on; say \"counted: <injury> <penalty>\" in the roll's turn): "
+                                      "Lambert: Torn Muscle (Minor), 19 days left."]), ["carrying"])
+        self.assertEqual(P.events_in(["Broken Bone (Minor), Endurance Test at its end (95 against 60, -3 SL, failed): it has healed badly"]), ["carrying"])
+        self.assertEqual(P.events_in(["Miri is carrying a torn muscle"]), [])
         self.assertEqual(P.events_in(["[Fight's end, from the DM Helper: Tainted: Mutant 1 (Corruption, Minor)."]), ["tainted"])
 
     def test_fight_lines_as_fight_js_writes_them(self):

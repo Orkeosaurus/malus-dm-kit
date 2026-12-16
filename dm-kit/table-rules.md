@@ -142,6 +142,20 @@ automatically.
   Heal roll for a patient until they lose Wounds again; Intelligence Bonus plus SL below 0 costs the
   patient that many Wounds, and an Astounding Failure gives a Minor Infection (the brief's reading
   of Core p. 123).
+- Infection, catching an illness, injuries and healers for hire (Dustin's answers of 2026-12-03 and
+  2026-12-04, Build 2 of disease and healing; Core pp. 146, 179-181, 186-189, 309): by the book and
+  given by code. After a fight, a Critical Wound is a Very Easy (+60) Endurance Test against a Minor
+  Infection and Wounds lost to an Infected creature an Easy (+40) one against a Festering Wound; a
+  PC's test is the player's own roll, never rolled or failed for them. A creature with the Disease
+  trait is only named: how its illness is caught is that disease's own text and the DM's call. A
+  broken bone's end test is Average (+20), Challenging (+0) for a major break, and a failed one is
+  a loss for good; a lost part is for good and holds one Wound until a surgeon treats it; after
+  surgery the patient takes an Average (+20) Endurance Test against a Minor Infection. A Critical
+  Wound's penalty is reminded to its player each morning and counted in the tests it bears on.
+  Healers: a doktor's visit 5 shillings (the book's 4 to 6), a barber-surgeon 3 shillings and an
+  apprentice or hedge healer coin equal to their Status (the book's hireling rule), Shallya's
+  infirmary free with a donation expected; no other temple sells healing in the owned books, and
+  no price is made up. Coin leaves a sheet only by its player's Pay; code rolls the healer after.
 - Fear and Terror (Core pp. 190-191, 341; Dustin's answers of 2026-12-03 and 2026-12-04, built
   2026-12-14): by the book. Players are told what a creature causes before they meet it, unless it is
   hidden, in ambush or in disguise; then the warning comes when it shows itself, before any test. Who

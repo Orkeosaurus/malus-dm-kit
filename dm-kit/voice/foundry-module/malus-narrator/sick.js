@@ -21,6 +21,7 @@ import * as E from "./sick-engine.js";
 import { dawnsIn, DAWN_HOUR } from "./food-engine.js";
 import { modeOfSpace, helperJournalName, isSandboxActor, sceneSpace } from "./space.js";
 import { isFight } from "./rounds-engine.js";
+import { parseCoin, coinText } from "./shop-engine.js";
 import { playersOf, gmPC, gmUser, isTutorialCopy, claimUserOf, isPC } from "./party.js";
 
 export const BUILD = "sick 2026-12-16 b2";
@@ -68,7 +69,8 @@ const injRows = () => INJ ?? [];
 const journalOf = (space) => game.journal.getName(helperJournalName(space));
 export function spaceState(space) {
   const s = journalOf(space)?.getFlag?.("world", E.SPACE_FLAG) ?? {};
-  return { last: Number.isFinite(Number(s.last)) && s.last !== null ? Number(s.last) : null, testHere: [...(s.testHere ?? [])].map(String), told: [...(s.told ?? [])].map(String) };
+  return { last: Number.isFinite(Number(s.last)) && s.last !== null ? Number(s.last) : null, testHere: [...(s.testHere ?? [])].map(String), told: [...(s.told ?? [])].map(String),
+    jobs: [...(s.jobs ?? [])] };   // jobs: healers' visits billed and not yet paid (Build 2)
 }
 async function saveSpace(space, sp) {
   const j = journalOf(space);
@@ -913,10 +915,86 @@ async function onCatchRolled({ entry, actor, result }) {
   return `${d.head} (${resultText(result)}): ${result.ok ? "not caught" : (await infect(actor, d.disease)) ? `caught: ${d.disease} added to the sheet, its incubation running` : `caught, but code could not add ${d.disease}: add it to the sheet`}.`;
 }
 
+// The table state's "Carrying" line (the DM Helper's status): each one on that map who carries a Critical Wound or an
+// injury, so the penalty is in front of the DM before a test line is written. "" when nobody does.
+export function carryLine(scene) {
+  const seen = new Set(), out = [];
+  for (const t of scene?.tokens ?? []) {
+    const a = t.actor;
+    if (!a || seen.has(a.uuid ?? a.id)) continue;
+    seen.add(a.uuid ?? a.id);
+    const c = carrying(a);
+    if (c.length) out.push(`${isPC(a) ? E.first(a.name) : t.name}: ${c.join("; ")}`);
+  }
+  return out.length ? `Carrying (count it in a test it bears on; say "counted: <injury> <penalty>" in the roll's turn): ${out.join(". ")}.` : "";
+}
+
+// ---------- a healer for hire (the DM Helper's healer action; Core p. 309) ----------
+let HEALERS = null;
+async function loadHealers() {
+  if (HEALERS) return HEALERS;
+  try {
+    const r = await fetch(`worlds/${game.world.id}/dm-helper/healers.json?t=${Date.now()}`, { cache: "no-store" });
+    const j = r.ok ? await r.json() : null;
+    HEALERS = Array.isArray(j?.healers) && j.healers.length ? j.healers : E.DEFAULT_HEALERS;
+  } catch { HEALERS = E.DEFAULT_HEALERS; }
+  return HEALERS;
+}
+const JOB_KEEP_MS = 14 * 86400000;
+// the visit itself: the healer's Heal test in the open, applied as a PC healer's would be
+async function runJob(job, space) {
+  return npcHeal({ who: job.name, target: job.heal, ib: job.ib, on: job.patient, ...(job.mode === "heal" ? {} : { ending: job.what ? `${job.mode} ${job.what}` : job.mode }),
+    surgeon: job.surgery ? true : undefined }, { space });
+}
+// a = {kind, patient, for, name?, fee?, donation?, payer?, free?, target?, ib?, source?, surgery?}. Returns the answer.
+export async function healer(space, a = {}) {
+  const table = await loadHealers();
+  const coinOf = (v) => (v == null || v === "" ? undefined : parseCoin(v) ?? -1);
+  const fee = coinOf(a.fee), donation = coinOf(a.donation);
+  if (fee === -1 || donation === -1) return 'refused: a fee or a donation is coin, like "5ss" or "2/-"';
+  const plan = E.healerPlan({ ...a, fee, donation }, table);
+  if (plan.refused) return `refused: ${plan.refused}`;
+  const pt = someone(a.patient, space);
+  if (!pt) return `refused: no single token on the players' map and no sheet answers to "${a.patient}"`;
+  const patient = isPC(pt.actor) ? E.first(pt.actor.name) : pt.name;
+  const what = E.healerJob(plan, patient);
+  const job = { id: Math.random().toString(36).slice(2, 10), for: what, name: plan.name, patient: a.patient, mode: plan.mode, what: plan.what, heal: plan.heal, ib: plan.ib,
+    surgery: plan.surgery, bp: plan.bp, t: Date.now() };
+  if (!(plan.bp > 0) || a.free === true) {
+    const why = plan.bp > 0 ? `The fee is ${coinText(plan.bp)} (${plan.page}); you said it is settled in the story, so no card was posted.` : `No fee (${plan.page}): ${plan.note}.`;
+    return `${why}\n${await runJob(job, space)}`;
+  }
+  const payerName = String(a.payer ?? "").trim() || (isPC(pt.actor) ? pt.actor.name : "");
+  if (!payerName) return `The fee is ${coinText(plan.bp)} (${plan.page}). ${patient} is no player's character, so code tracks no coin for them: say who pays. A PC who pays gets the card (add payer: "<PC>"); if the fee is settled in the story, add free: true. Nothing was rolled.`;
+  const shop = globalThis.MalusShop;
+  if (!shop?.act) return "failed: shopping is not loaded in the table's window (press F5 there), so no pay card could be posted";
+  const ans = String(await shop.act(space, { op: "bill", to: payerName, amount: `${plan.bp}bp`, for: what }, {}) ?? "");
+  if (!/^Pay card for /.test(ans)) return `No pay card was posted, so nothing was rolled: ${ans}`;
+  const sp = spaceState(space);
+  sp.jobs = [...sp.jobs.filter((j) => Date.now() - Number(j.t ?? 0) < JOB_KEEP_MS), job];
+  await saveSpace(space, sp);
+  return `${plan.name} asks ${coinText(plan.bp)} (${plan.page})${plan.note ? `: ${plan.note}` : ""}. ${ans} Nothing is rolled until it is paid: then code rolls the healer's Heal test in the open, applies it and tells you. Never roll or heal for this visit yourself.`;
+}
+// upkeep.js: a bill of the shop's was paid ({for, space}); one of ours is the visit it pays for
+export async function billPaid(paid = {}) {
+  if (!tableGM() || !paid.for) return null;
+  const space = paid.space ?? "campaign";
+  const sp = spaceState(space);
+  const job = sp.jobs.filter((j) => j.for === paid.for).sort((x, y) => x.t - y.t)[0];
+  if (!job) return null;
+  sp.jobs = sp.jobs.filter((j) => j !== job);
+  await saveSpace(space, sp);
+  let text;
+  try { text = await runJob(job, space); } catch (e) { console.error("Malus DM | sick: a healer's visit", e); text = `code failed on it (${String(e?.message ?? e).slice(0, 100)}): roll the healer with roll {who, target, ib, on}`; }
+  const line = `[Healer, from the DM Helper: ${job.for} is paid. ${text.replace(/\n/g, " ")}]`;
+  await tell(line, space, true);
+  return line;
+}
+
 // ---------- wiring ----------
 export function initSick() {
   if (globalThis.MalusSick) return;
-  globalThis.MalusSick = { build: BUILD, plan, days, dueText, healLine, healOffer, healRolled, npcHeal, people, spaceState, diseaseLine, fightEnd, fightRecord: recOf, engine: E, log: LOG,
+  globalThis.MalusSick = { build: BUILD, plan, days, dueText, healLine, healOffer, healRolled, npcHeal, people, spaceState, diseaseLine, fightEnd, fightRecord: recOf, healer, billPaid, carrying, carryLine, engine: E, log: LOG,
     // the PC step (dm-kit/build-test/disease-and-healing): sandbox copies counted as at the table, a stand-in for the
     // bridge's list, forced d10s, nothing to the DM
     test: { here: async (ids) => { const sp = spaceState("sandbox"); sp.testHere = (ids ?? []).map(String); await saveSpace("sandbox", sp); return sp.testHere; },
@@ -951,6 +1029,6 @@ export function initSick() {
     if (m.kind === "heal") { if (tableGM()) takeHeal(m).catch((e) => console.warn("Malus DM | sick: Heal", e)); }
     else if (m.kind === "healTaken" && m.to === game.user.id) acks.get(m.id)?.();
   });
-  loadTable();
+  loadTable(); loadInjuries();
   console.log("Malus DM | disease and healing ready");
 }

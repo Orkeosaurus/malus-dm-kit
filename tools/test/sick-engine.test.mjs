@@ -277,3 +277,31 @@ test("a broken bone's last day is its end test; set, it only ends; a permanent i
   assert.equal(E.carryText({ name: "Severed Hand", kind: "amputation" }), "Severed Hand, for good; 1 Wound stays open until a surgeon treats it");
   assert.equal(E.carryText({ name: "Broken Bone (Minor)", kind: "broken", left: 30, set: true }), "Broken Bone (Minor), 30 days left, set");
 });
+
+// ---------- Build 2: healers for hire ----------
+test("a healer for hire: the book's fee for each kind, the doktor's range, a temple's donation, a printed price, surgery only by a surgeon", () => {
+  const file = JSON.parse(readFileSync(path.join(ROOT, "dm-kit/foundry/healers.json"), "utf8")).healers;
+  assert.deepEqual(E.DEFAULT_HEALERS, file, "healers.json and the engine's defaults are the same rows");
+  const plan = (a) => E.healerPlan(a);
+  const d = plan({ kind: "doktor", patient: "Miri", for: "heal" });
+  assert.deepEqual([d.bp, d.heal, d.ib, d.surgery, d.mode], [60, 51, 4, true, "heal"]);
+  assert.equal(plan({ kind: "doktor", patient: "Miri", for: "heal", fee: 72 }).bp, 72);
+  assert.match(plan({ kind: "doktor", patient: "Miri", for: "heal", fee: 96 }).refused, /from 4 to 6 shillings/);
+  const b = plan({ kind: "barber", patient: "Gundrik", for: "surgery Severed Hand", name: "Gotthard Neuber" });
+  assert.deepEqual([b.bp, b.heal, b.ib, b.mode, b.what, b.name], [36, 50, 4, "surgery", "Severed Hand", "Gotthard Neuber"]);
+  assert.match(plan({ kind: "barber", patient: "Gundrik", fee: 12 }).refused, /fixed/);
+  assert.equal(plan({ kind: "apprentice", patient: "Miri" }).bp, 4);
+  assert.match(plan({ kind: "apprentice", patient: "Miri", for: "surgery Severed Hand" }).refused, /no Surgery Talent/);
+  assert.equal(plan({ kind: "hedge", patient: "Miri", for: "tend" }).mode, "tend");
+  const t = plan({ kind: "temple", patient: "Lambert", for: "tend" });
+  assert.equal(t.bp, 0); assert.match(t.note, /a donation is expected, never demanded/);
+  assert.equal(plan({ kind: "temple", patient: "Lambert", donation: 24 }).bp, 24);
+  assert.match(plan({ kind: "printed", patient: "Miri" }).refused, /Never make a price up/);
+  const p = plan({ kind: "printed", patient: "Miri", fee: 24, target: 45, ib: 3, source: "Middenheim: City of the White Wolf" });
+  assert.deepEqual([p.bp, p.heal, p.ib, p.page], [24, 45, 3, "Middenheim: City of the White Wolf"]);
+  assert.match(plan({ kind: "wizard", patient: "Miri" }).refused, /kind: doktor \| barber/);
+  assert.match(plan({ kind: "doktor" }).refused, /patient/);
+  assert.match(plan({ kind: "doktor", patient: "Miri", for: "a chat" }).refused, /needs for/);
+  assert.equal(E.healerJob(b, "Gundrik"), "Gotthard Neuber: surgery (Severed Hand) for Gundrik");
+  assert.equal(E.healerJob(d, "Miri"), "a Guild doktor: healing for Miri");
+});

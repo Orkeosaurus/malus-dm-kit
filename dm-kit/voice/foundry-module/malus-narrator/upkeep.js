@@ -85,7 +85,11 @@ async function onChat(msg) {
   const line = wages ? await helper({ action: "wages", op: "settle", user, amount: bp, by: msg.speaker?.alias ?? "", msg: msg.id }) : "";
   if (line) { say([line]); console.log("Malus DM | upkeep: wage payment recorded"); return; }
   const paid = bills ? await shop.settle({ user, bp }) : null;
-  if (paid?.line) { say([paid.line], paid.space); console.log("Malus DM | upkeep: a bill paid"); }
+  if (paid?.line) {
+    say([paid.line], paid.space); console.log("Malus DM | upkeep: a bill paid");
+    // a healer's visit (disease and healing #94 Build 2): paid, code rolls the healer and applies it
+    try { await globalThis.MalusSick?.billPaid?.(paid); } catch (e) { console.warn("Malus DM | upkeep: a healer's visit", e); }
+  }
 }
 
 export function initUpkeep() {

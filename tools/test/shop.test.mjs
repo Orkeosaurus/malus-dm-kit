@@ -206,7 +206,7 @@ test("bill: the system's pay card to the PC's window; a Paid by card settles it 
   assert.equal(PAYS[0].player, "Sable");
   assert.equal(S.openBills(), true);
   assert.equal(await S.settle({ user: "uS", bp: 35 }), null, "another amount is not ours");
-  assert.deepEqual(await S.settle({ user: "uS", bp: 36 }), { line: "Bill: Miri paid 3/- for a week at the Red Moon.", space: "campaign" });
+  assert.deepEqual(await S.settle({ user: "uS", bp: 36 }), { line: "Bill: Miri paid 3/- for a week at the Red Moon.", space: "campaign", for: "a week at the Red Moon" });
   assert.equal(await S.settle({ user: "uS", bp: 36 }), null, "settled once");
   assert.equal(S.openBills(), false);
   assert.match(await S.act("campaign", { op: "bill", to: "Miri", amount: "-3ss", for: "x" }, ctx()), /needs amount/);

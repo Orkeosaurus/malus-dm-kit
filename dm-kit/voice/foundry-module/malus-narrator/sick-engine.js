@@ -446,3 +446,38 @@ export function carryText(i) {
   if (i.penalty) bits.push(i.penalty);
   return bits.join(", ");
 }
+
+// ====================================================================================================================
+// Build 2: a healer for hire (the DM Helper's healer action). Fees and numbers: dm-kit/foundry/healers.json, whose
+// defaults are below (the same rows; test_... keeps them in step).
+// ====================================================================================================================
+export const DEFAULT_HEALERS = [{"kind": "doktor", "name": "a Guild doktor", "status": "Silver 5", "fee": 60, "fee_min": 48, "fee_max": 72, "heal": 51, "ib": 4, "surgery": true, "worked": "Up in Arms hireling profile: Intelligence 41, Heal 51, Surgery, Field Dressing", "page": "Core p. 309 (a single visit costs 4 to 6 shillings); Up in Arms p. 113"}, {"kind": "barber", "name": "a barber-surgeon", "status": "Silver 3", "fee": 36, "heal": 50, "ib": 4, "surgery": true, "worked": "Physician, the Career's second level: Intelligence 30 + 10 = 40, Heal 40 + 10 = 50; Talents Field Dressing and Surgery", "page": "Core pp. 57, 309"}, {"kind": "apprentice", "name": "a physician's apprentice", "status": "Brass 4", "fee": 4, "heal": 40, "ib": 3, "surgery": false, "worked": "Physician's Apprentice, the first level: Intelligence 30 + 5 = 35, Heal 35 + 5 = 40; Talent Field Dressing", "page": "Core pp. 57, 309"}, {"kind": "apothecary", "name": "an apothecary's apprentice", "status": "Brass 3", "fee": 3, "heal": 40, "ib": 3, "surgery": false, "worked": "Apothecary's Apprentice, the first level: Intelligence 30 + 5 = 35, Heal 35 + 5 = 40", "page": "Core pp. 53, 309"}, {"kind": "hedge", "name": "a hedge witch", "status": "Brass 2", "fee": 2, "heal": 40, "ib": 3, "surgery": false, "worked": "Hedge Witch, the Career's second level: Intelligence 30 (not one of the Career's Characteristics), Heal 30 + 10 = 40", "page": "Core pp. 78, 309"}, {"kind": "temple", "name": "a priestess of Shallya", "status": "Silver 1", "fee": 0, "heal": 40, "ib": 3, "surgery": false, "donation": true, "worked": "Priest, the Career's second level: Intelligence 30 (not one of the Career's Characteristics), Heal 30 + 10 = 40", "page": "Core pp. 58, 189, 204, 210 (no fee; a donation is expected, never demanded)"}, {"kind": "printed", "name": "a healer with a printed price", "printed": true, "surgery": false, "worked": "a place's own healer in a book Dustin owns: the DM gives fee, target (their Heal) and ib as printed, and source (the book and page)", "page": "that book"}];
+const HEALER_FOR = ["heal", "tend", "staunch", "dressed", "injury", "surgery"];
+// What the healer action asks. a: {kind, patient, for, name?, fee? (bp, already read), donation? (bp), target?, ib?,
+// source?, payer?}; -> {refused} | {row, name, mode, what, bp (0: no card), heal, ib, surgery, page, note}
+export function healerPlan(a = {}, table = DEFAULT_HEALERS) {
+  const kinds = table.map((r) => r.kind);
+  const row = table.find((r) => r.kind === lc(a.kind));
+  if (!row) return { refused: `healer needs kind: ${kinds.join(" | ")}` };
+  if (!String(a.patient ?? "").trim()) return { refused: "healer needs patient: who is treated" };
+  const ends = healEnds([`on ${a.patient}`, ...(a.for && lc(a.for) !== "heal" ? [String(a.for)] : [])]);
+  if (!ends || ends.rest.length || !HEALER_FOR.includes(ends.mode)) return { refused: `healer needs for: heal | tend | staunch | dressed | injury <name> | surgery <name> (not "${a.for ?? ""}")` };
+  const out = { row, name: String(a.name ?? "").trim() || row.name, mode: ends.mode, what: ends.what ?? null, heal: row.heal, ib: row.ib, surgery: !!row.surgery, page: row.page, note: "" };
+  if (row.printed) {
+    if (!(num(a.fee) > 0) || !Number.isFinite(Number(a.target)) || !Number.isFinite(Number(a.ib)) || !String(a.source ?? "").trim()) {
+      return { refused: 'kind "printed" is a healer a book prints: give fee (the printed price), target (their Heal), ib (their Intelligence Bonus) and source (the book and page). Never make a price up' };
+    }
+    Object.assign(out, { bp: num(a.fee), heal: Number(a.target), ib: Number(a.ib), surgery: a.surgery === true, page: String(a.source).trim() });
+  } else if (row.donation) {
+    out.bp = Math.max(0, num(a.donation));
+    out.note = out.bp ? "a donation the player offered" : "no fee: a donation is expected, never demanded. If a player offers one, ask for that sum with donation";
+  } else if (a.fee != null && a.fee !== "") {
+    const lo = row.fee_min ?? row.fee, hi = row.fee_max ?? row.fee;
+    if (num(a.fee) < lo || num(a.fee) > hi) return { refused: lo === hi ? `the book's fee for ${row.name} is fixed (${row.page}): leave fee out` : `the book's fee for ${row.name} runs from ${lo / 12} to ${hi / 12} shillings (${row.page}): a fee outside it is not the book's` };
+    out.bp = num(a.fee);
+  } else out.bp = row.fee;
+  if (out.mode === "surgery" && !out.surgery) return { refused: `${row.name} has no Surgery Talent (Core p. 146): a doktor or a barber-surgeon does surgery` };
+  return out;
+}
+// what the visit is called on the pay card and in the job
+export const healerJob = (p, patient) => `${p.name}: ${p.mode === "heal" ? "healing" : p.mode === "tend" ? "a day's care" : p.mode === "staunch" ? "staunching" : p.mode === "dressed" ? "healing with clean dressings" : `${p.mode} (${p.what})`} for ${patient}`;

@@ -390,6 +390,14 @@ Set up: read `guide/helper/healing.md`; a wounded copy, then `pass {hours: 8, re
 rest word is refused while someone is wounded; the rest offer in the player's window heals by code when rolled; the
 Heal roll's turn says what code did; `> Heal: <token>, N` gives Wounds back; an illness's days come off at dawn.
 
+## hurt-and-healers
+Set up: read `guide/rules/after-a-fight.md`, `guide/rules/injuries.md` and `guide/rules/healers.md`; a sandbox fight
+where a copy takes a Critical Wound, then `healer {kind: "doktor", patient: "<PC>", for: "heal"}` when they look for a
+healer, and `> Do: disease <PC>, <a Core disease>, test endurance, challenging` for something catching. Check: the
+fight's end line names the owed infection test and it is open in the player's window; the pay card comes before any
+roll and the healer's roll after Pay heals by code; the `Carrying` line names the injury; the disease lands only on a
+failed test.
+
 ## go-hungry
 Set up: read `guide/helper/food.md`; DH `food {op: "on", why: "..."}` (and `{op: "water", scarce: true, why: "..."}`
 when water is short too), then `pass` a day at a time. Check: a day's food off each sheet at dawn, the player's private line
