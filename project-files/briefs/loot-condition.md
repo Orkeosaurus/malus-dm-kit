@@ -1,7 +1,7 @@
 # Build brief: the condition of looted gear, a foe's purse and what jobs pay
 
-Status: BUILT in the cloud 2026-12-16 (thread "Build looted gear condition", on Opus 5.5), held on branch
-`claude/project-thread-dvyj61` until its PC step; see "As built" at the end. Dustin answered "recc" (2026-12-04, 11:07 PM ET) to the five points on gear
+Status: LIVE, PC step PASSED 2026-12-16 (run 4 at 8e21be8; main 408ecb9 to 8e21be8; thread "Build looted gear
+condition", on Opus 5.5); see "As built" at the end. Dustin answered "recc" (2026-12-04, 11:07 PM ET) to the five points on gear
 and "recc" (2026-12-06, 1:58 AM ET) to the four on money, so every answer under "Decisions" is his decision: do
 not re-ask.
 QUEUED (his answer 5): at the END of the build queue, after nemesis traits (#98).
