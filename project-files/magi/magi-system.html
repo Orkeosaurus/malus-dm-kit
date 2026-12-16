@@ -4,109 +4,143 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>MAGI system</title>
-<meta name="claude:search" content="A live status board for three AI helpers named after the MAGI supercomputers: Melchior 1, Balthasar 2 and Casper 3. Each block lights up while that helper works, says what it is doing and what it did last, and dims or turns red when it is idle or offline, with a feed of recent jobs below. Styled after a sci-fi command-centre computer display in black, signal orange and red, and it can loop music the viewer picks from their own files. Also called a MAGI monitor or an AI status overlay.">
-<script type="application/json" id="claude-artifacts-manifest">{"permissions":["full-access","overlay"]}</script>
+<meta name="claude:search" content="A live status board for three AI helpers named after the MAGI supercomputers from a classic anime: Balthasar 2 above, Casper 3 and Melchior 1 below, drawn as the familiar blue blocks with orange kanji headers, a CODE:473 readout and access code and question lines. CODE counts tonight's jobs and EXTENTION shows the storyteller's conversation size. Each block pulses while that helper works and flashes approval, opposite, reservation or discussion as jobs finish, dark when off, with a readout and a feed of recent jobs below. A striped red emergency banner and alarm appear when something breaks, and it can loop music the viewer picks from their own files. Also called a MAGI monitor or AI status overlay.">
+<script type="application/json" id="claude-artifacts-manifest">{"permissions":["full-access","overlay","notifications"]}</script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;800&family=JetBrains+Mono:wght@500&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Arimo:wght@400;700&family=Share+Tech+Mono&family=Tinos:wght@700&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+JP:wght@900&text=%E6%8F%90%E8%A8%B4%E6%B1%BA%E8%AD%B0%E6%83%85%E5%A0%B1%E7%B7%8A%E6%80%A5%E6%89%BF%E8%AA%8D%E5%90%A6%E5%AE%9A%E4%BF%9D%E7%95%99%E5%AF%A9%E8%AD%B0%E4%B8%AD&display=swap" rel="stylesheet">
 <style>
-:root{color-scheme:dark;--bg:#050607;--panel:#0c0e10;--line:#ff8a1f;--hot:#ffb15c;--ink:#f4ead9;--dim:#8f7c66;--red:#ff3b2f;--teal:#3fe0c5;--f:"Barlow Condensed","Arial Narrow",Arial,sans-serif;--m:"JetBrains Mono",ui-monospace,Consolas,monospace}
+:root{color-scheme:dark;--bg:#000;--or:#f28a1e;--ink:#ece3d3;--dim:#9a8670;--red:#ff2a1a;--blue:#48b6de;--grn:#3fd47a;--mono:"Share Tech Mono",ui-monospace,Consolas,monospace;--sans:Arimo,Arial,Helvetica,sans-serif}
 :root[data-theme=light],:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
-html,body{height:100%}
-body{margin:0;background:var(--bg);color:var(--ink);font:500 17px/1.4 var(--f);overflow-x:clip;
- background-image:repeating-linear-gradient(0deg,rgba(255,138,31,.035) 0 1px,transparent 1px 4px),radial-gradient(120% 80% at 50% 0%,#1a0f05 0%,var(--bg) 60%)}
-header{display:flex;align-items:center;gap:10px;padding:10px max(16px,4vw);border-bottom:2px solid var(--line);app-region:drag;-webkit-app-region:drag}
-header h1{margin:0;font:800 34px/1.05 var(--f);letter-spacing:.04em;color:var(--line)}
-header p{margin:0;color:var(--dim);font-size:16px;flex:1}
-header button,footer button{app-region:no-drag;-webkit-app-region:no-drag}
-button{font:600 16px var(--f);color:var(--ink);background:transparent;border:1.5px solid var(--line);min-height:44px;padding:0 14px;cursor:pointer;clip-path:polygon(8px 0,100% 0,100% calc(100% - 8px),calc(100% - 8px) 100%,0 100%,0 8px)}
-button:hover{background:rgba(255,138,31,.14)}
-button:focus-visible,input:focus-visible{outline:2px solid var(--hot);outline-offset:2px}
-button[hidden]{display:none}
-main{padding:16px max(16px,4vw) 8px;max-width:980px;margin:0 auto}
-#tri{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:14px}
-.blk{--c:var(--line);background:var(--c);padding:2px;clip-path:polygon(16px 0,100% 0,100% calc(100% - 16px),calc(100% - 16px) 100%,0 100%,0 16px);position:relative}
-.blk .in{background:var(--panel);height:100%;padding:14px 16px 14px 20px;clip-path:inherit;position:relative;overflow:hidden}
-#m-balthasar{grid-column:1/3;justify-self:center;width:min(100%,66%)}
-.nm{font:800 clamp(30px,6vw,44px)/1.05 var(--f);letter-spacing:.03em;color:var(--c);display:flex;gap:6px;align-items:baseline;flex-wrap:wrap}
-.nm i{font-style:normal;font-weight:600;font-size:.62em;color:var(--ink)}
-.who{color:var(--dim);font-size:15px;margin-bottom:8px}
-.st{font:800 24px/1.1 var(--f);letter-spacing:.06em;color:var(--c)}
-.do{font-size:17px;margin-top:2px}
-.last{color:var(--dim);font-size:15px;margin-top:6px}
-.chip{display:inline-block;margin-top:8px;padding:2px 8px;border:1px dashed var(--hot);color:var(--hot);font-size:14px}
-.chip[hidden]{display:none}
-.blk[data-s=working]{--c:var(--line)}
-.blk[data-s=working] .in{background:linear-gradient(180deg,#3a1d05,#160b03)}
-.blk[data-s=working] .in::after{content:"";position:absolute;inset:0;background:linear-gradient(90deg,transparent,rgba(255,138,31,.22),transparent);transform:translateX(-100%);animation:sweep 1.6s linear infinite}
-.blk[data-s=ready]{--c:var(--teal)}
-.blk[data-s=idle],.blk[data-s=unknown]{--c:#6b5a47}
-.blk[data-s=off]{--c:var(--red)}
-.blk[data-s=off] .in{background:repeating-linear-gradient(135deg,#1a0605 0 10px,#0c0e10 10px 20px)}
-.blk[data-s=stale]{--c:#6b5a47;opacity:.75}
-@keyframes sweep{to{transform:translateX(100%)}}
-#hub{grid-column:1/3;display:flex;align-items:center;gap:12px;color:var(--line)}
-#hub::before,#hub::after{content:"";flex:1;height:2px;background:var(--line)}
-#hub b{font:800 30px/1 var(--f);letter-spacing:.12em}
-#hub span{font:500 14px var(--m);color:var(--ink)}
-#feedwrap{margin-top:20px;border-top:2px solid var(--line);padding-top:10px}
-#feedwrap h2{margin:0 0 6px;font:800 22px/1.1 var(--f);color:var(--line)}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.45 var(--sans);overflow-x:clip}
+#top{display:flex;justify-content:flex-end;gap:10px;padding:8px max(12px,2vw) 0;app-region:drag;-webkit-app-region:drag;min-height:12px}
+#top button,footer button,#music a{app-region:no-drag;-webkit-app-region:no-drag}
+#screen{max-width:1000px;margin:0 auto;padding:6px max(8px,2vw)}
+#magi{display:block;width:100%;height:auto}
+.frame{fill:none;stroke:var(--or);stroke-width:1.5}
+.gl{stroke:#1d8a45;stroke-width:2}
+.kj{font:900 46px "Noto Sans JP","Yu Gothic","Meiryo",sans-serif;fill:var(--or);text-anchor:middle;letter-spacing:16px}
+.cd{font:25px var(--mono);fill:var(--or)}
+.sm{font:12px var(--mono);fill:var(--or)}
+.ib{fill:none;stroke:var(--blue);stroke-width:2}
+.ik{font:900 28px "Noto Sans JP","Yu Gothic","Meiryo",sans-serif;fill:var(--blue);text-anchor:middle}
+.cn{stroke:var(--or);stroke-width:5;fill:none}
+.mg{font:700 34px Tinos,"Times New Roman",serif;fill:var(--or);text-anchor:middle;letter-spacing:2px}
+.bk{stroke:var(--or);stroke-width:1.5}
+.fl{fill:#fff;opacity:0;pointer-events:none}
+g[data-s=working] .fl{animation:pulse 1.1s ease-in-out infinite}
+g[data-s=discussion] .fl{animation:pulse .6s ease-in-out infinite}
+@keyframes pulse{50%{opacity:.24}}
+.nm{font:700 27px var(--sans);fill:#000;text-anchor:middle}
+.st{font:700 18px var(--sans);fill:#000;text-anchor:middle;letter-spacing:2px}
+.dt{font:400 15px var(--sans);fill:#04141a;text-anchor:middle}
+g[data-s=stale] text,g[data-s=unknown] text{fill:#a9d3e2}
+.dl{font:900 24px "Noto Sans JP","Yu Gothic",sans-serif;fill:var(--blue);text-anchor:middle;letter-spacing:4px;animation:blink 1.2s steps(2,start) infinite}
+.st{font-family:Arimo,"Noto Sans JP",Arial,sans-serif}
+g[data-s=off] text{fill:#ff6a5a}
+.lb,.fd{font:11px var(--mono);fill:var(--or)}
+.fb{fill:none;stroke:var(--or);stroke-width:1}
+#magi.alarm .frame,#magi.alarm .fb,#magi.alarm .bk,#magi.alarm .cn,#magi.alarm .ib{stroke:var(--red)}
+#magi.alarm .kj,#magi.alarm .mg,#magi.alarm .cd,#magi.alarm .sm,#magi.alarm .lb,#magi.alarm .fd{fill:var(--red)}
+#magi.alarm .ik{fill:var(--red);animation:blink 1s steps(2,start) infinite}
+@keyframes blink{to{visibility:hidden}}
+@media(max-width:560px){.dt{display:none}}
+main{max-width:1000px;margin:0 auto;padding:4px max(16px,2vw) 8px}
+#emerg{margin:6px 0 12px;padding:6px;background:repeating-linear-gradient(-45deg,var(--red) 0 14px,#000 14px 28px)}
+#emerg[hidden]{display:none}
+#emerg div{background:#0a0000;padding:10px 14px}
+#emerg b{display:block;font:700 clamp(30px,7vw,48px)/1 var(--sans);letter-spacing:.1em;color:var(--red);animation:blink 1s steps(2,start) infinite}
+#emerg ul{margin:8px 0 0;padding-left:18px;font-size:17px}
+#read{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;border-top:1px solid var(--or);padding-top:10px}
+.rd{border:1px solid #4a3416;padding:10px 12px;display:flex;flex-direction:column;gap:2px}
+.rd b{font:700 19px var(--sans);color:var(--blue)}
+.rd[data-s=working] b,.rd[data-s=working] .st{color:var(--grn)}
+.rd[data-s=off] b,.rd[data-s=off] .st,.rd[data-s=opposite] .st{color:var(--red)}
+.rd[data-s=approval] .st{color:var(--grn)}.rd[data-s=reservation] .st{color:#f2b81e}.rd[data-s=discussion] .st{color:var(--blue)}
+.rd[data-s=stale] b,.rd[data-s=unknown] b{color:#5f8fa0}
+.rd .who,.rd .last{color:var(--dim);font-size:14px}
+.rd .st{font:16px var(--mono);color:var(--blue)}
+.rd .chip{align-self:flex-start;margin-top:4px;padding:1px 8px;border:1px dashed var(--or);color:var(--or);font-size:14px}
+.rd .chip[hidden]{display:none}
+#feedwrap{margin-top:14px;border-top:1px solid var(--or);padding-top:8px}
+#feedwrap h2{margin:0 0 4px;font:16px var(--mono);color:var(--or)}
 #feed{list-style:none;margin:0;padding:0}
-#feed li{display:grid;grid-template-columns:6.6em 7.4em minmax(0,1fr) auto;gap:8px;padding:6px 0;border-bottom:1px solid #2a2118;font-size:16px;align-items:baseline}
-#feed time{font:500 13px var(--m);color:var(--dim);white-space:nowrap}
-#feed b{font-weight:800;letter-spacing:.04em}
-#feed li[data-m=melchior] b{color:#ffd08a}#feed li[data-m=balthasar] b{color:var(--teal)}#feed li[data-m=casper] b{color:var(--line)}
-#feed em{font-style:normal;color:var(--dim);font-size:14px}
+#feed li{display:grid;grid-template-columns:7em 7.6em minmax(0,1fr) auto auto;gap:8px;padding:5px 0;border-bottom:1px solid #22180c;font-size:15px;align-items:baseline}
+#feed time{font:13px var(--mono);color:var(--dim);white-space:nowrap}
+#feed b{font-weight:700}
+#feed li[data-m=melchior] b{color:#ffd08a}#feed li[data-m=balthasar] b{color:var(--blue)}#feed li[data-m=casper] b{color:var(--or)}
+#feed i{font-style:normal;font:13px var(--mono);padding:0 5px;border:1px solid currentColor}
+#feed i.approval{color:var(--grn)}#feed i.opposite{color:var(--red)}#feed i.reservation{color:#f2b81e}#feed i.discussion{color:var(--blue)}
+#feed em{font-style:normal;color:var(--dim);font-size:13px}
 #feed .none{display:block;color:var(--dim)}
-.note{color:var(--dim);font-size:15px;margin:10px 0 0}
-footer{padding:10px max(16px,4vw) 18px;max-width:980px;margin:0 auto;display:flex;flex-wrap:wrap;gap:10px;align-items:center}
-#src{flex:1 1 220px;font:500 14px/1.5 var(--m);color:var(--ink)}
+.note{color:var(--dim);font-size:14px;margin:8px 0 0}
+button{font:15px var(--mono);color:var(--or);background:#000;border:1px solid var(--or);min-height:44px;padding:0 14px;cursor:pointer}
+button:hover{background:#1c1206}
+button:focus-visible,input:focus-visible,a:focus-visible{outline:2px solid var(--blue);outline-offset:2px}
+button[hidden]{display:none}
+footer{max-width:1000px;margin:0 auto;padding:10px max(16px,2vw) 18px;display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+#src{flex:1 1 220px;font:14px/1.5 var(--mono);color:var(--ink)}
 #src::before{content:"";display:inline-block;width:9px;height:9px;margin-right:8px;background:var(--dim);vertical-align:1px}
-#src[data-k=live]::before,#src[data-k=mirror]::before{background:var(--teal)}
+#src[data-k=live]::before,#src[data-k=mirror]::before{background:var(--grn)}
 #src[data-k=down]::before{background:var(--red)}
-#src[data-k=sample]::before{background:var(--line)}
+#src[data-k=sample]::before{background:var(--or)}
 #music{display:flex;flex-wrap:wrap;gap:10px;align-items:center;flex:1 1 100%}
-#music[hidden],#music [hidden]{display:none}
-#vol{accent-color:var(--line);width:120px;min-height:44px}
-#now{color:var(--dim);font-size:15px;flex:1 1 140px}
-#vid{color:var(--hot);font-size:16px;min-height:44px;display:inline-flex;align-items:center}
-#set{margin:0 max(16px,4vw) 18px;border:1.5px solid var(--line);padding:12px 14px;max-width:980px}
+#music [hidden]{display:none}
+#vol{accent-color:var(--or);width:120px;min-height:44px}
+#now{color:var(--dim);font-size:14px;flex:1 1 140px}
+#vid{color:var(--or);font:15px var(--mono);min-height:44px;display:inline-flex;align-items:center}
+#set{margin:0 auto 18px;border:1px solid var(--or);padding:12px 14px;max-width:960px;width:calc(100% - 32px)}
 #set[hidden]{display:none}
-#set label{display:block;color:var(--dim);font-size:15px;margin-top:8px}
-#set input{width:100%;font:500 16px var(--m);background:#000;color:var(--ink);border:1px solid #5a4632;padding:10px;min-height:44px}
+#set label{display:block;color:var(--dim);font-size:14px;margin-top:8px}
+#set input{width:100%;font:16px var(--mono);background:#000;color:var(--ink);border:1px solid #5a4632;padding:10px;min-height:44px}
+#set .chk{display:flex;gap:10px;align-items:center;color:var(--ink);min-height:44px}
+#set .chk input{width:22px;min-height:22px}
 #set .row{display:flex;gap:10px;margin-top:12px;flex-wrap:wrap}
-@media(max-width:420px){#tri{grid-template-columns:minmax(0,1fr)}#m-balthasar{grid-column:auto;width:100%}#hub{grid-column:auto}#feed li{grid-template-columns:6.6em minmax(0,1fr);}#feed li span{grid-column:1/3}#feed li em{display:none}}
-@media(prefers-reduced-motion:reduce){.blk[data-s=working] .in::after{animation:none;transform:none;opacity:.5}}
+@media(max-width:640px){#read{grid-template-columns:minmax(0,1fr)}#feed li{grid-template-columns:6.6em minmax(0,1fr)}#feed li span{grid-column:1/3}#feed li em{display:none}}
+@media(prefers-reduced-motion:reduce){g[data-s=working] .fl{animation:none;opacity:.12}#emerg b,#magi.alarm .ik,.dl{animation:none}}
 </style>
 </head>
 <body>
-<header>
- <h1>MAGI</h1>
- <p>Three minds, one table</p>
- <button id="pin" type="button" hidden>Pin on top</button>
- <button id="gear" type="button" aria-expanded="false" aria-controls="set">Settings</button>
-</header>
+<div id="top"><button id="pin" type="button" hidden>Pin on top</button><button id="gear" type="button" aria-expanded="false" aria-controls="set">Settings</button></div>
+<div id="screen">
+ <svg id="magi" viewBox="0 0 800 460" role="img" aria-label="The MAGI: Balthasar 2 at the top, Casper 3 and Melchior 1 below">
+  <defs><pattern id="hz" width="10" height="10" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect width="5" height="10" fill="#21160a"/></pattern></defs>
+  <rect width="800" height="460" fill="#000"/><rect width="800" height="460" fill="url(#hz)"/>
+  <rect class="frame" x="8" y="8" width="784" height="444"/>
+  <path class="gl" d="M22 34H276M22 39H276M22 100H276M22 105H276M526 34H778M526 39H778M526 100H778M526 105H778"/>
+  <text x="149" y="88" class="kj">提訴</text><text x="652" y="88" class="kj">決議</text>
+  <text x="34" y="134" class="cd" id="code">CODE:000</text>
+  <text x="62" y="150" class="sm" id="file">FILE:MAGI_SYS</text><text x="62" y="162" class="sm" id="ext">EXTENTION:000</text>
+  <text x="62" y="174" class="sm" id="exmode">EX_MODE:OFF</text><text x="62" y="186" class="sm" id="prio">PRIORITY:AAA</text>
+  <text x="62" y="198" class="sm" id="online">ONLINE:0/3</text>
+  <rect class="ib" x="682" y="142" width="86" height="48"/><text x="725" y="177" class="ik" id="infotx">情報</text>
+  <path class="cn" d="M298 226L312 266M502 226L488 266M338 322H463"/>
+  <text x="400" y="292" class="mg">MAGI</text><text x="400" y="360" class="dl" id="delib"></text>
+  <g id="g-balthasar" data-s="unknown"><polygon id="p-balthasar" class="bk" points="279,33 523,33 523,212 464,253 338,253 279,212" fill="#1d4a5c"/><polygon class="fl" points="279,33 523,33 523,212 464,253 338,253 279,212"/>
+   <text x="401" y="128" class="nm">BALTHASAR • 2</text><text x="401" y="162" class="st" id="t-balthasar-st">NO SIGNAL</text><text x="401" y="188" class="dt" id="t-balthasar-do">Waiting for the MAGI app on the PC</text></g>
+  <g id="g-casper" data-s="unknown"><polygon id="p-casper" class="bk" points="34,211 232,211 338,287 338,388 34,388" fill="#1d4a5c"/><polygon class="fl" points="34,211 232,211 338,287 338,388 34,388"/>
+   <text x="186" y="298" class="nm">CASPER • 3</text><text x="186" y="332" class="st" id="t-casper-st">NO SIGNAL</text><text x="186" y="358" class="dt" id="t-casper-do">Waiting for the MAGI app on the PC</text></g>
+  <g id="g-melchior" data-s="unknown"><polygon id="p-melchior" class="bk" points="463,287 568,211 768,211 768,388 463,388" fill="#1d4a5c"/><polygon class="fl" points="463,287 568,211 768,211 768,388 463,388"/>
+   <text x="615" y="298" class="nm">MELCHIOR • 1</text><text x="615" y="332" class="st" id="t-melchior-st">NO SIGNAL</text><text x="615" y="358" class="dt" id="t-melchior-do">Waiting for the MAGI app on the PC</text></g>
+  <text x="18" y="422" class="lb">access code:</text><rect class="fb" x="96" y="411" width="686" height="14"/>
+  <text x="100" y="422" class="fd">••••••••••••••••••••••••••••••••••••••••••••••••••••••••••••••••</text>
+  <text x="18" y="440" class="lb">question:</text><rect class="fb" x="96" y="429" width="686" height="14"/>
+  <text x="100" y="440" class="fd" id="qst">awaiting query |</text>
+ </svg>
+</div>
 <main>
- <section id="tri" aria-label="The three MAGI">
-  <div class="blk" id="m-balthasar" data-s="unknown"><div class="in">
-   <div class="nm">BALTHASAR<i>· 2</i></div><div class="who">The mother · Haiku 5.5 · players, pace, fairness</div>
-   <div class="st">NO SIGNAL</div><div class="do">Waiting for the MAGI app on the PC</div><div class="last"></div><span class="chip" hidden>Standing in for Melchior</span>
-  </div></div>
-  <div id="hub"><b>MAGI</b><span id="linked">0 of 3 online</span></div>
-  <div class="blk" id="m-casper" data-s="unknown"><div class="in">
-   <div class="nm">CASPER<i>· 3</i></div><div class="who">The woman · Sonnet 5.5 · drama, voices, twists</div>
-   <div class="st">NO SIGNAL</div><div class="do">Waiting for the MAGI app on the PC</div><div class="last"></div><span class="chip" hidden></span>
-  </div></div>
-  <div class="blk" id="m-melchior" data-s="unknown"><div class="in">
-   <div class="nm">MELCHIOR<i>· 1</i></div><div class="who">The scientist · local model · rules, dice, notes</div>
-   <div class="st">NO SIGNAL</div><div class="do">Waiting for the MAGI app on the PC</div><div class="last"></div><span class="chip" hidden></span>
-  </div></div>
+ <section id="emerg" role="alert" hidden><div><b>EMERGENCY</b><ul id="emlist"></ul></div></section>
+ <section id="read" aria-label="What each of the MAGI is doing">
+  <div class="rd" id="r-balthasar" data-s="unknown"><b>BALTHASAR • 2</b><span class="who">The mother · Haiku 5.5 · players, pace, fairness</span><span class="st">NO SIGNAL</span><span class="do"></span><span class="last"></span><span class="chip" hidden></span></div>
+  <div class="rd" id="r-casper" data-s="unknown"><b>CASPER • 3</b><span class="who">The woman · Sonnet 5.5 · drama, voices, twists</span><span class="st">NO SIGNAL</span><span class="do"></span><span class="last"></span><span class="chip" hidden></span></div>
+  <div class="rd" id="r-melchior" data-s="unknown"><b>MELCHIOR • 1</b><span class="who">The scientist · local model · rules, dice, notes</span><span class="st">NO SIGNAL</span><span class="do"></span><span class="last"></span><span class="chip" hidden></span></div>
  </section>
  <section id="feedwrap" aria-label="Recent jobs">
-  <h2>Recent jobs</h2>
+  <h2>LOG</h2>
   <ul id="feed"><li class="none">No jobs yet.</li></ul>
-  <p class="note" id="note">Live on the PC once installed: Casper's thinking shows as it happens; the others show their last job until the bridge's MAGI feed lands (build 2 of #112). Whispers and secrets never show here.</p>
+  <p class="note">Live on the PC once installed: Casper's thinking shows as it happens; the others show their last job until the bridge's MAGI feed lands (build 2 of #112). Whispers and secrets never show here.</p>
  </section>
 </main>
 <footer>
@@ -128,6 +162,9 @@ footer{padding:10px max(16px,4vw) 18px;max-width:980px;margin:0 auto;display:fle
  <input id="cfg-bridge" autocomplete="off" spellcheck="false">
  <label for="cfg-logs">The DM's panel logs folder on the PC</label>
  <input id="cfg-logs" autocomplete="off" spellcheck="false">
+ <label for="cfg-foundry">Foundry's address on the PC</label>
+ <input id="cfg-foundry" autocomplete="off" spellcheck="false">
+ <label class="chk" for="cfg-alarm"><input id="cfg-alarm" type="checkbox"> Sound an alarm on a new emergency</label>
  <div class="row"><button type="submit">Save</button><button type="button" id="cfg-reset">Defaults</button></div>
 </form>
 <script>
@@ -136,7 +173,10 @@ const $ = (s) => document.querySelector(s);
 const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 const KEYS = ["melchior", "balthasar", "casper"];
 const NAMES = { melchior: "MELCHIOR", balthasar: "BALTHASAR", casper: "CASPER" };
-const WORD = { working: "WORKING", ready: "READY", idle: "IDLE", off: "OFF", stale: "LAST SEEN", unknown: "NO SIGNAL" };
+const WORD = { working: "WORKING", ready: "READY", idle: "IDLE", off: "OFF", stale: "LAST SEEN", unknown: "NO SIGNAL",
+  approval: "承認 APPROVAL", opposite: "否定 OPPOSITE", reservation: "保留 RESERVATION", discussion: "審議 DISCUSSION" };
+const VERD = ["approval", "opposite", "reservation", "discussion"];
+let codes = { code: 0, file: "MAGI_SYS", ext: null };
 const JOBS = { player: "answered the table", raw: "answered the table", chat: "answered the table", roll: "read a roll",
   alert: "a watch tripped", quiet: "quiet-table check", handover: "wrote the handover note", startup: "started up",
   fix: "fixed a reply", refresh: "fresh conversation", squeeze: "squeezed its notes", whisper: "answered a private line",
@@ -145,13 +185,14 @@ const JOBS = { player: "answered the table", raw: "answered the table", chat: "a
 const HAND = { quiet: "quiet-table check", score: "picked the music", music: "picked the music", meet: "spotted a new face",
   reply: "Table help", help: "Table help", tastes: "read a player's tastes", scribe: "wrote notes for Melchior",
   notes: "wrote notes for Melchior", story: "wrote the story so far" };
-const DEF = { bridge: "http://127.0.0.1:30777", logs: "J:\\warhammer fantasy roleplay\\Malus DM\\panel\\logs" };
+const DEF = { bridge: "http://127.0.0.1:30777", logs: "J:\\warhammer fantasy roleplay\\Malus DM\\panel\\logs", foundry: "http://localhost:30000", alarm: true };
 const store = { get(k, d) { try { const v = localStorage.getItem("magi." + k); return v === null ? d : JSON.parse(v); } catch { return d; } },
   set(k, v) { try { localStorage.setItem("magi." + k, JSON.stringify(v)); } catch {} } };
 let CFG = { ...DEF, ...store.get("cfg", {}) };
 const use = (n) => (window.claude && window.claude.use ? window.claude.use(n).catch(() => null) : Promise.resolve(null));
 
-const S = { src: "none", srcText: "No data yet", minds: {}, recent: [] };
+const S = { src: "none", srcText: "No data yet", minds: {}, recent: [], emerg: [], codes: { code: 0, file: "MAGI_SYS", ext: null } };
+let busySince = 0, downFor = 0, lastSign = 0, signedOut = false, lastSlow = 0, slow = {}, known = new Set(), actx = null;
 let D = null, live = false, docRef = null, lastWrite = 0, lastSent = "", demoOn = false, usageM = 0, tail = [];
 
 function jobOf(kind) {
@@ -178,38 +219,110 @@ function ago(t) {
   return clock(t);
 }
 
+function nightStart() {
+  const d = new Date();
+  if (d.getHours() < 6) d.setDate(d.getDate() - 1);
+  d.setHours(6, 0, 0, 0);
+  return d.getTime() / 1000;
+}
+// What each finished job counts as on the board (Claude's reading, told to Dustin): a job done is approval; a failure
+// or refusal is opposite; something held for later is reservation; a job passed from one MAGI to another is discussion.
+function verdictOf(r, kind) {
+  if (r.failed || kind === "refused" || r.how === "failed") return ["opposite", ""];
+  if (kind === "gate") {
+    const v = String(r.answer || "").trim().split(/\s+/)[0].toUpperCase();
+    if (v === "DM") return ["discussion", "casper"];
+    if (v === "TALK") return ["reservation", ""];
+    return ["approval", ""];
+  }
+  if (kind === "roll:back" || r.how === "handback" || kind === "fight:report") return ["discussion", "casper"];
+  return ["approval", ""];
+}
 function parseUsage(text) {
   const out = [];
+  let ext = null, file = "";
   for (const line of String(text).split(/\r?\n/)) {
     let r; try { r = JSON.parse(line); } catch { continue; }
     if (!r || typeof r !== "object") continue;
     const kind = String(r.kind || "");
     if (kind.startsWith("practice") || kind === "blow") continue;     // practice players and code are outside the MAGI
-    const mind = mindOf(r.model);
+    let mind = mindOf(r.model);
+    if (!mind && kind === "fight") mind = "balthasar";                // the fight desk's closing line carries no model
     if (!mind || typeof r.t !== "number") continue;
-    out.push({ t: r.t, mind, job: jobOf(kind), mode: modeWord(r.mode) });
+    const [v, w] = verdictOf(r, kind);
+    out.push({ t: r.t, mind, job: jobOf(kind), mode: modeWord(r.mode), v, w });
+    if (mind === "casper" && +r.ctx > 0) ext = Math.round(+r.ctx / 1000);
+    if (r.mode === "tutorial") file = "MAGI_SBX"; else if (r.mode === "campaign") file = "MAGI_CMP";
   }
+  const ns = nightStart();
+  codes = { code: out.filter((r) => r.t >= ns).length, file: file || "MAGI_SYS", ext };
   return out.reverse().slice(0, 14);
 }
 
+const COL = { working: "#48b6de", ready: "#48b6de", idle: "#3a8eae", off: "#2a0907", stale: "#1d4a5c", unknown: "#1d4a5c",
+  approval: "#3fd47a", opposite: "#e8412e", reservation: "#f2b81e", discussion: "#7fd8f2" };
+const pad = (n) => String(Math.max(0, Math.min(999, Math.round(+n || 0)))).padStart(3, "0");
+const clip = (t, n) => { t = String(t || ""); return t.length > n ? t.slice(0, n - 1) + "\u2026" : t; };
 function render() {
   let on = 0;
   for (const k of KEYS) {
     const m = S.minds[k] || { s: "unknown" };
-    const el = $("#m-" + k);
-    el.dataset.s = m.s in WORD ? m.s : "unknown";
-    if (m.s !== "off" && m.s !== "unknown" && m.s !== "stale") on++;
-    el.querySelector(".st").textContent = WORD[el.dataset.s];
-    el.querySelector(".do").textContent = m.doing || "";
-    el.querySelector(".last").textContent = m.last ? `Last: ${m.last.job} · ${ago(m.last.t)}${m.last.mode ? " · " + m.last.mode : ""}` : "";
-    const chip = el.querySelector(".chip");
+    const s = m.s in WORD ? m.s : "unknown";
+    if (s !== "off" && s !== "unknown" && s !== "stale") on++;
+    $("#g-" + k).dataset.s = s;
+    $("#p-" + k).setAttribute("fill", COL[s]);
+    $("#t-" + k + "-st").textContent = WORD[s];
+    $("#t-" + k + "-do").textContent = clip(m.doing, k === "balthasar" ? 30 : 36);
+    const r = $("#r-" + k);
+    r.dataset.s = s;
+    r.querySelector(".st").textContent = WORD[s];
+    r.querySelector(".do").textContent = m.doing || "";
+    r.querySelector(".last").textContent = m.last ? `Last: ${m.last.job} \u00b7 ${ago(m.last.t)}${m.last.mode ? " \u00b7 " + m.last.mode : ""}` : "Last: nothing yet";
+    const chip = r.querySelector(".chip");
     chip.hidden = !m.chip; chip.textContent = m.chip || "";
   }
-  $("#linked").textContent = `${on} of 3 online`;
+  const em = S.emerg || [];
+  $("#online").textContent = `ONLINE:${on}/3`;
+  const c = S.codes || {};
+  $("#code").textContent = `CODE:${c.code > 999 ? "999+" : pad(c.code)}`;
+  $("#file").textContent = `FILE:${String(c.file || "MAGI_SYS")}`;
+  $("#ext").textContent = `EXTENTION:${c.ext == null ? "---" : pad(c.ext)}`;
+  $("#delib").textContent = KEYS.some((k) => (S.minds[k] || {}).s === "discussion") ? "審議中" : "";
+  $("#exmode").textContent = `EX_MODE:${em.length ? "ON" : "OFF"}`;
+  $("#prio").textContent = `PRIORITY:${em.length ? "EMERGENCY" : "AAA"}`;
+  $("#infotx").textContent = em.length ? "\u7dca\u6025" : "\u60c5\u5831";
+  $("#magi").classList.toggle("alarm", em.length > 0);
+  const q = S.recent[0];
+  $("#qst").textContent = (q ? `${(NAMES[q.mind] || "").toLowerCase()} > ${q.job}` : "awaiting query") + " |";
   $("#feed").innerHTML = S.recent.length
-    ? S.recent.map((r) => `<li data-m="${esc(r.mind)}"><time>${esc(clock(r.t))}</time><b>${esc(NAMES[r.mind] || "")}</b><span>${esc(r.job)}</span><em>${esc(r.mode || "")}</em></li>`).join("")
+    ? S.recent.map((r) => `<li data-m="${esc(r.mind)}"><time>${esc(clock(r.t))}</time><b>${esc(NAMES[r.mind] || "")}</b><span>${esc(r.job)}</span>${VERD.includes(r.v) ? `<i class="${r.v}">${esc(WORD[r.v].split(" ")[0])}</i>` : "<i hidden></i>"}<em>${esc(r.mode || "")}</em></li>`).join("")
     : '<li class="none">No jobs yet.</li>';
   const src = $("#src"); src.dataset.k = S.src; src.textContent = S.srcText;
+  $("#emerg").hidden = !em.length;
+  $("#emlist").innerHTML = em.map((e) => `<li>${esc(e.text)}</li>`).join("");
+}
+function ctx() {
+  try { actx = actx || new (window.AudioContext || window.webkitAudioContext)(); if (actx.state === "suspended") actx.resume().catch(() => {}); } catch (e) { actx = null; }
+  return actx;
+}
+function alarm() {
+  if (!CFG.alarm) return;
+  const a = ctx(); if (!a) return;
+  const t0 = a.currentTime + 0.05, g = a.createGain();
+  g.gain.value = 0.12; g.connect(a.destination);
+  for (let i = 0; i < 6; i++) {
+    const o = a.createOscillator();
+    o.type = "square"; o.frequency.value = i % 2 ? 660 : 880;
+    o.connect(g); o.start(t0 + i * 0.28); o.stop(t0 + i * 0.28 + 0.24);
+  }
+}
+function raise(list) {
+  const fresh = list.filter((e) => !known.has(e.id));
+  known = new Set(list.map((e) => e.id));
+  S.emerg = list;
+  if (!fresh.length) return;
+  alarm();
+  if (D && D.notification) D.notification.show({ body: ("MAGI emergency: " + fresh[0].text).slice(0, 300) }).catch(() => {});
 }
 
 function compute(sc, st, gate, feed) {
@@ -226,9 +339,7 @@ function compute(sc, st, gate, feed) {
     if (ls === "ready") M.melchior = { s: "ready", doing: why.startsWith("on the ") ? "Running " + why : "Running" };
     else if (ls === "starting") M.melchior = { s: "working", doing: "Starting up" };
     else M.melchior = { s: "off", doing: why ? "Not available: " + why : "Starts when someone talks to the DM", chip: "Balthasar standing in" };
-    const lb = lastOf("balthasar");
-    if (lb && now - lb.t < 6) M.balthasar = { s: "working", doing: lb.job };
-    else if (gate && gate.ready) M.balthasar = { s: "ready", doing: "Gatekeeper warm" };
+    if (gate && gate.ready) M.balthasar = { s: "ready", doing: "Gatekeeper warm" };
     else M.balthasar = { s: "idle", doing: gate ? "Gatekeeper warming up" : "No word from the gatekeeper" };
     if (M.melchior.s === "off") M.balthasar.chip = "Standing in for Melchior";
   }
@@ -240,6 +351,7 @@ function compute(sc, st, gate, feed) {
     }
   }
   for (const k of KEYS) { const l = lastOf(k); M[k].last = l ? { job: l.job, t: l.t, mode: l.mode } : null; }
+  overlay(M, now);
   return M;
 }
 
@@ -250,20 +362,70 @@ async function sh(cmd, timeout = 6000) {
 const okUrl = (u) => /^https?:\/\/[\w.-]+(:\d+)?$/.test(u);
 const okPath = (p) => /^[^"&|<>^%`]+$/.test(p);
 
+// A job's verdict shows on its block for 8 seconds; a job passed between two MAGI, or two at work at once, is discussion.
+function overlay(M, now) {
+  for (const r of S.recent.filter((x) => now - x.t < 8).reverse()) {
+    const m = M[r.mind];
+    if (m && m.s !== "working" && m.s !== "off" && VERD.includes(r.v)) { m.s = r.v; m.doing = r.job; }
+    const o = r.v === "discussion" && M[r.w];
+    if (o && o.s !== "off") { o.s = o.s === "working" ? "discussion" : o.s === "ready" || o.s === "idle" ? "discussion" : o.s; if (o.s === "discussion" && !o.doing.includes("from")) o.doing = `taking it from ${NAMES[r.mind].charAt(0) + NAMES[r.mind].slice(1).toLowerCase()}`; }
+  }
+  const busy = KEYS.filter((k) => M[k].s === "working");
+  if (busy.length >= 2) for (const k of busy) M[k].s = "discussion";
+}
+
+// What counts as an emergency (the PC app only; each one also shows on the phone through the mirror).
+function emergencies(sc, st, up, foundryUp, feed) {
+  const now = Date.now() / 1000, out = [];
+  downFor = !up && foundryUp ? downFor + 2 : 0;
+  if (downFor >= 10) out.push({ id: "bridge", text: "Foundry is running but the DM's bridge isn't answering: the table has no DM." });
+  const busy = !!((sc && sc.busy) || (st && st.busy));
+  busySince = busy ? busySince || now : 0;
+  if (busySince && now - busySince > 300) out.push({ id: "stuck", text: `Casper has been thinking for ${Math.round((now - busySince) / 60)} minutes: the DM may be stuck.` });
+  if (signedOut) out.push({ id: "signin", text: "Claude Code is signed out on the PC, so the DM can't think. Run: claude auth login" });
+  for (const [id, text] of Object.entries(slow)) out.push({ id, text });
+  if (feed && Array.isArray(feed.emergencies)) feed.emergencies.slice(0, 5).forEach((e, i) => out.push({ id: "feed" + i + String(e).slice(0, 40), text: String(e).slice(0, 200) }));
+  return out;
+}
+async function slowChecks(logs) {
+  const now = Date.now() / 1000;
+  if (now - lastSign > 300) {
+    lastSign = now;
+    try { const r = JSON.parse(await sh("claude auth status --json", 20000)); signedOut = r && r.loggedIn === false; } catch (e) {}
+  }
+  if (now - lastSlow < 60) return;
+  lastSlow = now;
+  const next = {};
+  try {
+    const c = JSON.parse(await D.fs.readFile(logs + "\\check-last.json", "utf8"));
+    const bad = (c.results || []).filter((r) => r && r.state === "fail").map((r) => String(r.name || r.id));
+    if (bad.length && now - (+c.t || 0) < 6 * 3600) next.check = `Check Malus (${String(c.when || "")}) failed: ${bad.slice(0, 4).join(", ")}.`;
+  } catch (e) {}
+  try {
+    const y = JSON.parse(await D.fs.readFile("~/AppData/Local/MalusRepoSync/status.json", "utf8"));
+    if (y && y.state === "red") next.sync = "Repo sync is red: " + String(y.message || "see sync.log").slice(0, 160);
+  } catch (e) {}
+  slow = next;
+}
+
 async function tick() {
   if (!live) return;
-  const u = okUrl(CFG.bridge) ? CFG.bridge : DEF.bridge, logs = okPath(CFG.logs) ? CFG.logs : DEF.logs;
+  const u = okUrl(CFG.bridge) ? CFG.bridge : DEF.bridge, logs = okPath(CFG.logs) ? CFG.logs : DEF.logs, fu = okUrl(CFG.foundry) ? CFG.foundry : DEF.foundry;
   let parts = [];
   try {
-    const out = await sh(`curl.exe -s -m 2 "${u}/state?mode=campaign&since=999999" & echo @@MAGI@@ & curl.exe -s -m 2 "${u}/state?mode=tutorial&since=999999" & echo @@MAGI@@ & curl.exe -s -m 2 "${u}/gate"`);
-    parts = out.split("@@MAGI@@").map((p) => { try { return JSON.parse(p.trim()); } catch { return null; } });
+    const out = await sh(`curl.exe -s -m 2 "${u}/state?mode=campaign&since=999999" & echo @@MAGI@@ & curl.exe -s -m 2 "${u}/state?mode=tutorial&since=999999" & echo @@MAGI@@ & curl.exe -s -m 2 "${u}/gate" & echo @@MAGI@@ & curl.exe -s -o NUL -m 2 -w F%{http_code} "${fu}"`);
+    const bits = out.split("@@MAGI@@");
+    parts = bits.slice(0, 3).map((p) => { try { return JSON.parse(p.trim()); } catch { return null; } });
+    const fc = /F(\d{3})/.exec(bits[3] || "");
+    parts[3] = !!(fc && fc[1] !== "000");
   } catch (e) { parts = []; }
+  await slowChecks(logs);
   const usage = logs + "\\usage.jsonl";
   try {
     const st = await D.fs.stat(usage);
     if (st.mtimeMs !== usageM) {
       usageM = st.mtimeMs;
-      tail = parseUsage(await sh(`powershell -NoProfile -Command "Get-Content -Tail 80 -LiteralPath '${usage.replace(/'/g, "''")}'"`, 10000));
+      tail = parseUsage(await sh(`powershell -NoProfile -Command "Get-Content -Tail 600 -LiteralPath '${usage.replace(/'/g, "''")}'"`, 10000));
     }
   } catch (e) {}
   let feed = null;
@@ -273,11 +435,13 @@ async function tick() {
   } catch (e) {}
   if (!demoOn) {
     S.recent = feed && Array.isArray(feed.recent)
-      ? feed.recent.filter((r) => r && KEYS.includes(r.mind)).slice(0, 14).map((r) => ({ t: +r.t, mind: r.mind, job: String(r.job || ""), mode: String(r.mode || "") }))
+      ? feed.recent.filter((r) => r && KEYS.includes(r.mind)).slice(0, 14).map((r) => ({ t: +r.t, mind: r.mind, job: String(r.job || ""), mode: String(r.mode || ""), v: VERD.includes(r.v) ? r.v : "", w: KEYS.includes(r.w) ? r.w : "" }))
       : tail;
-    const [sc, st, gate] = parts;
+    const [sc, st, gate, foundryUp] = parts;
+    S.codes = codes;
     S.minds = compute(sc, st, gate, feed);
     const up = !!(sc || st);
+    raise(emergencies(sc, st, up, foundryUp, feed));
     S.src = up ? "live" : "down";
     S.srcText = up ? `Live from the PC · ${u.replace(/^https?:\/\//, "")}` : "The bridge isn't answering on the PC: is the DM started?";
     render();
@@ -288,7 +452,7 @@ async function tick() {
 
 function mirror() {
   if (!docRef) return;
-  const body = { minds: S.minds, recent: S.recent.slice(0, 12), up: S.src === "live" };
+  const body = { minds: S.minds, recent: S.recent.slice(0, 12), up: S.src === "live", emerg: S.emerg || [], codes: S.codes };
   const json = JSON.stringify(body), now = Date.now();
   if ((json === lastSent && now - lastWrite < 60000) || now - lastWrite < 3000) return;
   lastSent = json; lastWrite = now;
@@ -305,7 +469,13 @@ function applyMirror(d) {
       last: m.last && typeof m.last === "object" ? { job: String(m.last.job || ""), t: +m.last.t, mode: String(m.last.mode || "") } : null };
   }
   S.minds = minds;
-  S.recent = Array.isArray(d.recent) ? d.recent.filter((r) => r && KEYS.includes(r.mind)).map((r) => ({ t: +r.t, mind: r.mind, job: String(r.job || ""), mode: String(r.mode || "") })) : [];
+  S.recent = Array.isArray(d.recent) ? d.recent.filter((r) => r && KEYS.includes(r.mind)).map((r) => ({ t: +r.t, mind: r.mind, job: String(r.job || ""), mode: String(r.mode || ""), v: VERD.includes(r.v) ? r.v : "", w: KEYS.includes(r.w) ? r.w : "" })) : [];
+  const dc = d.codes && typeof d.codes === "object" ? d.codes : {};
+  S.codes = { code: +dc.code || 0, file: /^MAGI_[A-Z]{3}$/.test(dc.file) ? dc.file : "MAGI_SYS", ext: dc.ext == null ? null : +dc.ext };
+  const em = fresh && Array.isArray(d.emerg) ? d.emerg.filter((e) => e && e.id).map((e) => ({ id: String(e.id), text: String(e.text || "") })) : [];
+  const fr = em.filter((e) => !known.has(e.id));
+  known = new Set(em.map((e) => e.id)); S.emerg = em;
+  if (fr.length) alarm();
   S.src = fresh ? (d.up ? "mirror" : "down") : "none";
   S.srcText = fresh ? (d.up ? "Live from the PC, through Claude" : "The PC's bridge isn't answering") : `PC last seen ${clock(+d.t)}: open the MAGI app on the PC`;
   render();
@@ -313,32 +483,39 @@ function applyMirror(d) {
 
 // A sample run: made-up jobs to show the look. Clearly marked while it plays.
 const SAMPLE = [
-  [0, { casper: ["working", "thinking · campaign"], balthasar: ["ready", "Gatekeeper warm"], melchior: ["off", "Starts when someone talks to the DM"] }],
-  [2, { balthasar: ["working", "sorted a typed line"] }, ["balthasar", "sorted a typed line"]],
-  [3.5, { balthasar: ["ready", "Gatekeeper warm"], casper: ["ready", "Waiting for the table"] }, ["casper", "answered the table"]],
-  [5, { melchior: ["working", "Starting up"] }],
-  [8, { melchior: ["ready", "Running on the graphics card"] }],
-  [10, { balthasar: ["working", "told a roll"] }, ["balthasar", "told a roll"]],
-  [11.5, { balthasar: ["ready", "Gatekeeper warm"], melchior: ["working", "writing the night's notes"] }],
-  [14, { melchior: ["ready", "Running on the graphics card"], casper: ["working", "thinking · campaign"] }, ["melchior", "wrote the night's notes"]],
-  [17, { casper: ["ready", "Waiting for the table"] }, ["casper", "answered a private line"]],
-  [19.5, null]
+  [0, { casper: ["ready", "Waiting for the table"], balthasar: ["ready", "Gatekeeper warm"], melchior: ["off", "Starts when someone talks to the DM"] }],
+  [1.5, { balthasar: ["working", "sorting a typed line"] }],
+  [3, { balthasar: ["discussion", "passed a line to Casper"], casper: ["discussion", "taking it from Balthasar"] }, ["balthasar", "sorted a typed line", "discussion", "casper"]],
+  [5, { balthasar: ["ready", "Gatekeeper warm"], casper: ["working", "thinking \u00b7 campaign"] }],
+  [8, { casper: ["approval", "answered the table"] }, ["casper", "answered the table", "approval"]],
+  [10, { casper: ["ready", "Waiting for the table"], melchior: ["working", "Starting up"], balthasar: ["reservation", "held table talk for later"] }, ["balthasar", "held table talk", "reservation"]],
+  [12.5, { balthasar: ["ready", "Gatekeeper warm"], melchior: ["approval", "wrote the night's notes"] }, ["melchior", "wrote the night's notes", "approval"]],
+  [15, { melchior: ["ready", "Running on the graphics card"], balthasar: ["opposite", "a roll it could not tell"] }, ["balthasar", "failed to tell a roll", "opposite"]],
+  [17.5, { balthasar: ["ready", "Gatekeeper warm"] }],
+  [18.5, "emergency"],
+  [23, null]
 ];
 function runSample() {
   if (demoOn) return;
   demoOn = true;
-  const keep = { minds: S.minds, recent: S.recent, src: S.src, srcText: S.srcText };
+  const keep = { minds: S.minds, recent: S.recent, src: S.src, srcText: S.srcText, emerg: S.emerg, codes: S.codes };
+  ctx();
   const start = Date.now() / 1000;
-  S.recent = []; S.minds = {};
+  S.recent = []; S.minds = {}; S.emerg = []; S.codes = { code: 46, file: "MAGI_CMP", ext: 118 };
   S.src = "sample"; S.srcText = "Sample run: made-up jobs, not your table";
   for (const [at, set, job] of SAMPLE) {
     setTimeout(() => {
       if (!set) { demoOn = false; Object.assign(S, keep); render(); return; }
+      if (set === "emergency") {
+        S.emerg = [{ id: "sample", text: "Sample: Foundry is running but the DM's bridge isn't answering: the table has no DM." }];
+        for (const k of KEYS) S.minds[k] = { ...(S.minds[k] || {}), s: "off", doing: "The bridge isn't answering", chip: "" };
+        alarm(); render(); return;
+      }
       for (const [k, [s, doing]] of Object.entries(set)) {
         S.minds[k] = { ...(S.minds[k] || {}), s, doing, chip: k === "melchior" && s === "off" ? "Balthasar standing in" : k === "balthasar" && S.minds.melchior?.s === "off" ? "Standing in for Melchior" : "" };
       }
       if (S.minds.melchior?.s !== "off" && S.minds.balthasar) S.minds.balthasar.chip = "";
-      if (job) { const r = { t: start + at, mind: job[0], job: job[1], mode: "campaign" }; S.recent.unshift(r); S.minds[job[0]] = { ...S.minds[job[0]], last: r }; }
+      if (job) { const r = { t: start + at, mind: job[0], job: job[1], mode: "campaign", v: job[2] || "", w: job[3] || "" }; S.recent.unshift(r); S.minds[job[0]] = { ...S.minds[job[0]], last: r }; S.codes = { ...S.codes, code: S.codes.code + 1 }; }
       render();
     }, at * 1000);
   }
@@ -351,10 +528,10 @@ function drawIcon() {
   const blk = (x, y, w, h, fill) => {
     const k = 14; g.beginPath();
     g.moveTo(x + k, y); g.lineTo(x + w, y); g.lineTo(x + w, y + h - k); g.lineTo(x + w - k, y + h); g.lineTo(x, y + h); g.lineTo(x, y + k); g.closePath();
-    g.lineWidth = 8; g.strokeStyle = "#ff8a1f"; g.stroke(); if (fill) { g.fillStyle = "#ff8a1f"; g.fill(); }
+    g.fillStyle = "#48b6de"; g.fill(); g.lineWidth = 4; g.strokeStyle = "#f28a1e"; g.stroke();
   };
   blk(68, 30, 120, 70, true); blk(22, 150, 96, 70, false); blk(138, 150, 96, 70, false);
-  g.fillStyle = "#ff8a1f"; g.fillRect(22, 122, 212, 6);
+  g.fillStyle = "#f28a1e"; g.fillRect(100, 128, 56, 8);
   return c.toDataURL("image/png");
 }
 
@@ -408,7 +585,8 @@ async function bootDb() {
 }
 
 $("#conn").addEventListener("click", async () => {
-  try { await D.permissions.request(["full-access", "overlay"]); } catch (e) {}
+  ctx();
+  try { await D.permissions.request(["full-access", "overlay", "notifications"]); } catch (e) {}
   let ps = {};
   try { ps = await D.permissions.state(); } catch (e) {}
   if (ps["full-access"] === "granted") { start(); applyWindow(); }
@@ -416,17 +594,20 @@ $("#conn").addEventListener("click", async () => {
 });
 $("#pin").addEventListener("click", () => { store.set("pin", !store.get("pin", true)); applyWindow(); });
 $("#demo").addEventListener("click", runSample);
+document.addEventListener("pointerdown", () => { if (CFG.alarm) ctx(); }, { once: true });
 $("#gear").addEventListener("click", () => {
   const f = $("#set"); f.hidden = !f.hidden; $("#gear").setAttribute("aria-expanded", String(!f.hidden));
-  $("#cfg-bridge").value = CFG.bridge; $("#cfg-logs").value = CFG.logs;
+  $("#cfg-bridge").value = CFG.bridge; $("#cfg-logs").value = CFG.logs; $("#cfg-foundry").value = CFG.foundry; $("#cfg-alarm").checked = CFG.alarm !== false;
 });
 $("#set").addEventListener("submit", (e) => {
   e.preventDefault();
   const b = $("#cfg-bridge").value.trim().replace(/\/+$/, ""), l = $("#cfg-logs").value.trim().replace(/\\+$/, "");
-  CFG = { bridge: okUrl(b) ? b : DEF.bridge, logs: okPath(l) ? l : DEF.logs };
+  const fo = $("#cfg-foundry").value.trim().replace(/\/+$/, "");
+  CFG = { bridge: okUrl(b) ? b : DEF.bridge, logs: okPath(l) ? l : DEF.logs, foundry: okUrl(fo) ? fo : DEF.foundry, alarm: $("#cfg-alarm").checked };
+  if (CFG.alarm) ctx();
   store.set("cfg", CFG); usageM = 0; $("#set").hidden = true; $("#gear").setAttribute("aria-expanded", "false");
 });
-$("#cfg-reset").addEventListener("click", () => { $("#cfg-bridge").value = DEF.bridge; $("#cfg-logs").value = DEF.logs; });
+$("#cfg-reset").addEventListener("click", () => { $("#cfg-bridge").value = DEF.bridge; $("#cfg-logs").value = DEF.logs; $("#cfg-foundry").value = DEF.foundry; $("#cfg-alarm").checked = true; });
 
 // Music from the viewer's own files: nothing is uploaded or kept, and it stops when the page closes.
 const audio = new Audio();
