@@ -219,6 +219,7 @@ test("asset notes it, and list then has nothing still to do for that trait; Unim
   await w.nem("make", { name: "Dull" });
   assert.doesNotMatch(await w.nem("list"), /an asset for Unimaginative/);
   assert.match(await w.nem("asset", { name: "Dull", trait: "Unimaginative" }), /Unimaginative brings no asset/);
+  assert.match(await w.nem("asset", { name: "Dull", trait: "Unimaginative", asset: "a tower", source: "no numbers" }), /^Refused: Unimaginative brings no asset/);
 });
 
 // ---------- the Ambition's clock and Luck ----------

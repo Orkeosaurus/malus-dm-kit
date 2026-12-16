@@ -142,7 +142,7 @@ export const clockOf = (r, clocks = []) => clocks.find((c) => c.id === r.clock &
 export function asset(r, a) {
   const t = hasTrait(r, "cunning", a.trait);
   if (!t) return { error: `${r.name} has no Cunning trait "${a.trait ?? ""}"; his are: ${columnText(r, "cunning")}` };
-  if (norm(t.name) === NO_ASSET && !a.asset) return { error: "Unimaginative brings no asset (his only plan is a frontal charge); name one with asset: if the story has it" };
+  if (norm(t.name) === NO_ASSET) return { error: "Refused: Unimaginative brings no asset (Tribes: his only plan is a frontal charge); nothing was noted" };
   const text = String(a.asset ?? "").trim(), source = String(a.source ?? "").trim();
   if (!text) return { error: 'asset needs asset: "<people, a place, a thing or knowledge>"' };
   if (!source) return { error: 'asset needs source: the owned book and page its people or numbers come from, or "no numbers" (a place, a thing, knowledge). A stat block is never changed, and a book fight stays as written.' };

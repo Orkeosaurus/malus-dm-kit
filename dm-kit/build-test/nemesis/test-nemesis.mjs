@@ -224,6 +224,12 @@ if (!need.length) {
   check(/Noted/.test(as) && !/asset/i.test(lineOf(list1)), "5. after asset, list has nothing still to do for that trait", { as: as.slice(0, 200), line: lineOf(list1) });
 }
 
+{ // both ways whatever the dice gave: Gorfang's Fortifier takes an asset, and list then asks for one fewer
+  const as = await helper({ action: "nemesis", op: "asset", name: G, trait: "Fortifier", asset: "a test asset (PC step)", source: "PC step, no book" });
+  const line = (await helper({ action: "nemesis", op: "list" })).split("\n").find((l) => l.includes(G)) ?? "";
+  check(/Noted/.test(as) && E.needsAsset((await rec(G)) ?? { traits: {} }).map((t) => t.name).join() === "Preferred Enemy", "5. an asset for a trait that brings one is noted (Gorfang's Fortifier), and only the other is still to do", { as: as.slice(0, 200), line });
+}
+
 // ---------- 6. the Ambition's clock and Luck ----------
 const step = (n) => ({ text: `Zz step ${n}`, trace: `zz trace ${n}` });
 const five = await helper({ action: "offstage", op: "add", nemesis: B, name: "Zz Probe Ambition", goal: "to be tested", source: "made up", pace: "every", every: 1, steps: [1, 2, 3, 4, 5].map(step) });

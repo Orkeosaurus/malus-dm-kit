@@ -13,7 +13,7 @@
 import * as E from "./nemesis-engine.js";
 import { helperJournalName } from "./space.js";
 
-export const BUILD = "nemesis 2026-12-16b";
+export const BUILD = "nemesis 2026-12-16c";
 export const FLAG = "dmHelperNemeses";
 const lc = (s) => String(s ?? "").trim().toLowerCase();
 const mode = (ctx) => (ctx.sandbox ? "tutorial" : "campaign");
