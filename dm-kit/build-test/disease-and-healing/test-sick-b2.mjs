@@ -446,7 +446,7 @@ try {
   if (want(12)) {
     const FX = "zz Test Venom";
     const tb = await ask("state");
-    check(/b2r4/.test(tb.build ?? ""), "12. the table's window runs the test engine with the PC rule window (b2r4)", tb.build);
+    check(/b2r5/.test(tb.build ?? ""), "12. the table's window runs the test engine with the PC rule window (b2r5)", tb.build);
     // the poison stands in as an effect on the copy (a drunk poison's own way); its test is asked as a module's script asks it
     const once = async (sep, difficulty, roll) => {
       const got = await inPage(async ({ id, FX, sep, difficulty }) => {

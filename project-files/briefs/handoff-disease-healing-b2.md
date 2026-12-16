@@ -55,7 +55,7 @@ Next: the PC's poison resist, if Dustin wants it built; his look at a sandbox ni
 
 What the PC showed (probe-poison.mjs, read-only): the named poisons either put Poisoned on with no test (Heartkill,
 Black Lotus, the Venom trait) or ask an Endurance test from their own script, titled "Endurance Test - <effect>" (some
-with a long dash), in the window where the script runs: a GM's. Built in `tests.js` (`onRuleWindow`, build b2r4) and
+with a long dash), in the window where the script runs: a GM's. Built in `tests.js` (`onRuleWindow`, build b2r5) and
 `tests-engine.js` (`ruleTitle`, `ruleEffect`, `ruleSpec`, the two DM lines): such a window for a PC, in a GM's window
 that does not play them, is closed unrolled (round-end.js's closer, so the script gets an empty test) and the test is
 owed in their player's window (asker `rule`). When it is rolled the DM gets one line; code does not run the poison's

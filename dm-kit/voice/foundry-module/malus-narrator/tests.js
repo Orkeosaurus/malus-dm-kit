@@ -39,7 +39,7 @@ import { setTimeout, clearTimeout } from "./clock.js";   // timers that keep tim
 import { namesEffect } from "./round-end-engine.js";
 import { take } from "./taken.js";                       // one mark per test window, shared with round-end.js and fight.js
 
-export const BUILD = "tests-by-code 2026-12-16 b2r4, a PC's rule window owed (#94)";
+export const BUILD = "tests-by-code 2026-12-16 b2r5, a PC's rule window owed (#94)";
 const MOD = "malus-narrator";
 const KEY = "owedTests";
 const CHANNEL = "module.malus-narrator";
@@ -739,6 +739,7 @@ async function owePCRule(app, a, title, effect) {
     difficulty: app.fields?.difficulty }, effect);
   if (!spec || !closeUnrolled) return;
   await closeUnrolled(app);
+  if (app.rendered) { try { await app.close({ animate: false }); } catch (e) { console.warn("Malus tests | a PC's rule window would not close", e); } }
   const r = await giveTest(a, spec);
   say(`a PC's rule window closed unrolled: ${a.name}, ${title} (${r.state}${r.why ? `: ${r.why}` : ""})`);
   if (r.state === "away") await tell(E.ruleAwayLine(a.name, spec), spaceOf(a), false);
