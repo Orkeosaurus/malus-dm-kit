@@ -273,7 +273,7 @@ await inPage(() => {
     return null;
   };
   S.give = async (target, type, re, up = {}) => {
-    const a = target.token ? window.__ft.hub().tokens.get(target.token)?.actor : act(target.id);
+    const a = target.tokenId ? window.__ft.hub().tokens.get(target.tokenId)?.actor : act(target.id);
     const src = await S.find(type, re);
     if (!a || !src) return { error: `no ${type} named like /${re}/ in the compendia` };
     delete src._id;
@@ -294,7 +294,7 @@ await inPage(() => {
     if (Object.keys(up).length) await a.items.get(it.id)?.update(up);
     return { id: it.id, name: src.name };
   };
-  S.take = async (target, id) => { const a = target.token ? window.__ft.hub().tokens.get(target.token)?.actor : act(target.id); try { await a.items.get(id)?.delete(); } catch {} return true; };
+  S.take = async (target, id) => { const a = target.tokenId ? window.__ft.hub().tokens.get(target.tokenId)?.actor : act(target.id); try { await a.items.get(id)?.delete(); } catch {} return true; };
   S.wipe = async (id) => {
     const a = act(id);
     const ids = a.items.filter((i) => KINDS.includes(i.type)).map((i) => i.id);
@@ -361,7 +361,7 @@ try {
     info(`2. End Combat whispers dropped by this login so far: ${await ev("MalusSick.log.dropped ?? 0")} (0 when the system posts none here, or posts them in the table's own window)`);
     const owed = await waitFor(async () => { const o = await owedOf(C.id, "sick-infection"); return o.length ? o : null; }, 15000) ?? [];
     check(owed.length === 1 && owed[0].test?.difficulty === "veasy", "2. the copy owes one Very Easy Endurance Test", owed);
-    const ls = await lastLines(n0);
+    const ls = await waitFor(async () => { const l = await lastLines(n0); return l.length ? l : null; }, 10000) ?? [];
     check(ls.some((x) => /^\[Fight's end, from the DM Helper: /.test(x) && x.includes(FIRST)), "2. the DM's line names the copy", ls);
     info(`2. the roll: ${await rollOwed("sick-infection", 96)}`);
     const got = await waitFor(() => sickItem(C.id, "^Minor Infection$"), 15000);
@@ -388,7 +388,7 @@ try {
 
   // ---------- 4. a creature with Infected ----------
   {
-    const tr = await give({ token: setup.foe.token }, "trait", "^Infected$");
+    const tr = await give({ tokenId: setup.foe.token }, "trait", "^Infected$");
     if (tr.error) info(`4. skipped: ${tr.error}`);
     else {
       const f = await startFight();
@@ -404,7 +404,7 @@ try {
       info(`4. the roll: ${await rollOwed("sick-infection", 96)}`);
       const got = await waitFor(() => sickItem(C.id, "^(a |the )?Festering Wound$"), 15000);
       check(!!got, "4. a forced fail adds Festering Wound", got ?? await things(C.id));
-      await take({ token: setup.foe.token }, tr.id);
+      await take({ tokenId: setup.foe.token }, tr.id);
       await closeDialogs();
       await wipe(C.id);
     }
@@ -566,12 +566,12 @@ try {
     if (k1) {
       seen.push(k1.id);
       const n0 = await nLines();
-      await force(10);
+      await ask("force", [10]);                        // the visit is rolled in the table's window, where the Paid card is read
       info(`10. Pay: ${await press(k1.id)}`);
       const w = await waitFor(async () => { const l = await look(C.id); return l.wounds > 1 ? l.wounds : null; }, 25000);
       const paid = b0 - (await bp(C.id));
       check(paid === 60 && w > 1, `10. paid (60 brass pennies left the purse): the healer's Heal is rolled and the copy heals (1 to ${w})`, { paid, w });
-      const ls = await lastLines(n0);
+      const ls = await waitFor(async () => { const l = await lastLines(n0); return l.some((x) => /^\[Healer, from the DM Helper: /.test(x)) ? l : null; }, 10000) ?? await lastLines(n0);
       const hl = ls.find((x) => /^\[Healer, from the DM Helper: /.test(x));
       check(!!hl, "10. the DM is told, with the roll", ls);
       const sl = /\+(\d+) SL/.exec(hl ?? "");
@@ -613,6 +613,7 @@ try {
     for (const e of MalusTests.owed({}).filter((e) => /^sick/.test(e.asker ?? ""))) { try { await MalusTests.dropOwed({ id: e.id }); } catch {} }
     return true;
   }, { ids: [C.id, C2.id, C3?.id, HI?.id].filter(Boolean), by: "disease and healing Build 2 PC step", foe: setup.foe.token }).catch((e) => info(`clean-up: ${e.message}`));
+  await ask("force", []).catch(() => {});
   await ask("quiet", false).catch(() => {});
   await backToStart(prevScene, { keep: KEEP });
   const after = await campaign();

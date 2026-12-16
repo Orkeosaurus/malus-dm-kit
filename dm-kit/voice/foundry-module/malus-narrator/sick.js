@@ -24,7 +24,7 @@ import { isFight } from "./rounds-engine.js";
 import { parseCoin, coinText } from "./shop-engine.js";
 import { playersOf, gmPC, gmUser, isTutorialCopy, claimUserOf, isPC } from "./party.js";
 
-export const BUILD = "sick 2026-12-16 b2";
+export const BUILD = "sick 2026-12-16 b2a";
 const BRIDGE = "http://127.0.0.1:30777";
 const CHANNEL = "module.malus-narrator";
 const MACHINE = { "malus-narrator": { machine: true } };   // a post no person typed (chat-kind.js)
@@ -794,7 +794,9 @@ function dropWhisper(doc) {
 }
 async function tell(text, space, now = false) {
   LOG.lines = [...LOG.lines, { at: Date.now(), space, text }].slice(-40);
-  if (LOG.quiet) return;
+  // quiet (a PC step): the DM is told nothing, and the line is shown to the other GM windows' logs, so a test in the
+  // hidden login can read a line the table's window made
+  if (LOG.quiet) { try { game.socket.emit(CHANNEL, { sick: { kind: "line", at: Date.now(), space, text } }); } catch {} return; }
   try { await fetch(BRIDGE + "/round-end", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ text, mode: modeOfSpace(space), now: !!now }) }); }
   catch (e) { console.warn("Malus DM | sick: couldn't reach the DM", e); }
 }
@@ -1026,6 +1028,7 @@ export function initSick() {
     const m = msg?.sick;
     if (!m) return;
     if (m.kind === "quiet") { LOG.quiet = !!m.on; return; }
+    if (m.kind === "line") { if (LOG.quiet && game.user?.isGM) LOG.lines = [...LOG.lines, { at: m.at, space: m.space, text: String(m.text ?? "") }].slice(-40); return; }
     if (m.kind === "heal") { if (tableGM()) takeHeal(m).catch((e) => console.warn("Malus DM | sick: Heal", e)); }
     else if (m.kind === "healTaken" && m.to === game.user.id) acks.get(m.id)?.();
   });
