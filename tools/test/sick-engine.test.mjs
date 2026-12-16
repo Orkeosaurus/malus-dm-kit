@@ -317,6 +317,9 @@ test("what a roll's own list of modifiers counted of what the roller carries", (
   assert.equal(E.countedText(html, ["Torn Arm Muscle (Minor)", "Torn Arm Muscle"]), "counted: Torn Arm Muscle -10");
   assert.equal(E.countedText("<p>• Tests involving the arm (-10 Modifier)</p>", ["Torn Arm Muscle (Minor)", "Tests involving the arm"]), "counted: Tests involving the arm -10");
   assert.equal(E.countedText(html, ["Broken Leg (Minor)"]), "");
+  // as the system's own window words it (PC step 2026-12-16)
+  assert.equal(E.countedText("<p>&#8226; Using Torn Muscle (Left Arm) (-10 Modifier)</p>", ["Torn Arm Muscle (Minor)", "Torn Arm Muscle"]), "counted: Using Torn Muscle (Left Arm) -10");
+  assert.equal(E.countedText("<p>&#8226; Using Torn Muscle (Left Arm) (-10 Modifier)</p>", ["Torn Leg Muscle (Minor)"]), "");
   assert.equal(E.countedText("", ["Torn Arm Muscle"]), "");
   assert.equal(E.countedText(html, []), "");
 });

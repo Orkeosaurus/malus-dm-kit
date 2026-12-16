@@ -441,7 +441,7 @@ export const injuryEndNote = (k) => (k.kind === "torn" && k.grade === "major" ? 
 // counted once
 // (PC step 2026-12-16: a roll made by code, with no window, does not count a penalty the window offers)
 const CARRY_HOW = { applies: " [the sheet applies it by itself: never add it]",
-  choice: " [a player's own roll window offers it and they tick it there: never put it in a PC's test line too; a roll made by code does not count it: put it in that roll's modifier]" };
+  choice: " [a player's own roll window offers it, ticked by itself or by the player: never put it in a PC's test line too; a roll made by code does not count it: put it in that roll's modifier]" };
 // What a roll's own list of modifiers says it counted of what the roller carries. html: the system's
 // context.breakdown.modifiersBreakdown ("&#8226; Label (-10 Modifier)<br>..."); names: the roller's injury and Critical
 // Wound items, their effects and their scripts' labels -> "counted: Torn Arm Muscle -10" | ""
@@ -454,7 +454,11 @@ export function countedText(html, names = []) {
     if (!line) continue;
     const m = /^(.*?)\s*\(\s*([+-]?\d+)\b[^)]*\)\s*$/.exec(line);
     const label = (m ? m[1] : line).trim();
-    if (!want.some((n) => lc(label).includes(n) || n.includes(lc(label)) && label.length > 4)) continue;
+    // the window's own words differ from the item's ("Using Torn Muscle (Left Arm)" for Torn Arm Muscle, PC step
+    // 12-16): a line is theirs when it holds the name, or every word of the name
+    const words = new Set(lc(label).split(/[^a-z]+/).filter(Boolean));
+    const whole = (n) => { const w = n.split(/[^a-z]+/).filter((x) => x.length > 2); return w.length > 1 && w.every((x) => words.has(x)); };
+    if (!want.some((n) => lc(label).includes(n) || (n.includes(lc(label)) && label.length > 4) || whole(n))) continue;
     const text = m ? `${label} ${Number(m[2]) > 0 ? "+" : ""}${Number(m[2])}` : label;
     if (!out.includes(text)) out.push(text);
   }

@@ -6,9 +6,9 @@ Wounds lost carry no penalty. A Critical Wound and its injury do, until they are
 and what it bears on. Read it before you write a test line for them.
 - The line says how each penalty is counted. "The sheet applies it by itself": it is in every roll already, never
   add it.
-- "A player's own roll window offers it": the player ticks it in their own roll when the test uses that arm, leg
+- "A player's own roll window offers it": it is on their own roll's list, ticked by itself or by the player, when the test uses that arm, leg
   or sense, so never put it in a PC's test line as well. Say it bears on the test when it does. The roll's turn then
-  reads "(counted: Torn Arm Muscle -10)".
+  reads "(counted: Using Torn Muscle (Left Arm) -10)".
 - A roll made by code (an NPC's `roll`) has no window and does not count it: put it in that roll's modifier.
 - Each player gets a private morning line about what their own character carries. Don't repeat it aloud.
 
