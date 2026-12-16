@@ -547,11 +547,13 @@ try {
     check(cards.length >= 1 && cards.every((c) => c.whisper?.length === 1 && c.whisper[0] === claudeId), "13. its rolls reach the Claude login alone", cards);
     await sleep(1500);
     const seen = await inPlayer((id) => game.messages.filter((x) => x.speaker?.actor === id && x.visible).length, NP.id);
-    // what the player's window shows, not what its client holds: Foundry hands every client the whispers too and
-    // each window hides the ones not for it (the second PC step counted the held ones, 2026-12-16)
-    const held = await inPlayer(({ id, t0 }) => game.messages.filter((x) => x.speaker?.actor === id && Number(x.timestamp) >= t0).map((x) => ({ visible: x.visible, whisper: x.whisper?.length ?? 0 })), { id: NP.id, t0 });
-    info(`13. the player's client holds ${held.length} of its cards since the pass: ${j(held)}`);
-    check(seen === seenBefore && held.every((x) => !x.visible), "13. and the player's window shows none of them", { seenBefore, seen, held });
+    // What the player's window draws, not what its client holds: Foundry hands every client a whispered roll and calls
+    // it visible; the test engine's hiddenRoll flag is what keeps its card out of every window but the Claude login's
+    // (tests.js; the tests-by-code PC step checks it the same way). The first passes counted held cards (2026-12-16).
+    const held = await inPlayer(({ id, t0 }) => game.messages.filter((x) => x.speaker?.actor === id && Number(x.timestamp) >= t0).map((x) => ({ hidden: !!x.flags?.["malus-narrator"]?.hiddenRoll, whisper: x.whisper?.length ?? 0,
+      drawn: [...document.querySelectorAll(`[data-message-id="${x.id}"]`)].some((el) => getComputedStyle(el).display !== "none") })), { id: NP.id, t0 });
+    info(`13. the player's client holds ${held.length} of its cards since the pass (${seenBefore} to ${seen} by Foundry's own count): ${j(held)}`);
+    check(held.every((x) => x.hidden && !x.drawn), "13. and the player's window draws none of them (each is a hidden roll, kept out of its chat log)", held);
     await ev(`MalusSick.test.recurring("down")`);
     await evening();
     const down = await night({ rest: "rough" });
