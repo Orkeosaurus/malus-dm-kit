@@ -385,7 +385,7 @@ export async function plan(space, from, to, ctx = {}, args = {}) {
   // the first dawn a PC's test falls due: the illnesses as they would stand, dawn by dawn
   let stop = null;
   for (const p of list.filter((x) => x.kind === "pc" && x.here)) {
-    const tend = stateOf(p.actor).tend !== null;
+    const tend = stateOf(p.actor).tend !== null, easy = easyWord(p, rest, false);
     const sim = [...itemsOf(p.actor, "disease"), ...itemsOf(p.actor, "injury")].map((i) => ({ name: i.name, ...viewOf(i) }));
     for (const k of ks) {
       if (stop !== null && k >= stop) break;
@@ -398,7 +398,7 @@ export async function plan(space, from, to, ctx = {}, args = {}) {
         if (step.do === "last") { if (step.lingering) due = true; d.gone = true; continue; }
         if (step.phase === "start") continue;               // dice not yet rolled: nothing to foresee
         if (step.phase === "incubation") { d.incubation = { ...d.incubation, value: String(step.left) }; if (step.left === 0) d.duration = { ...d.duration, active: true }; }
-        else d.duration = { ...d.duration, value: String(step.left) };
+        else d.duration = { ...d.duration, value: String(tend && easy && d.type === "disease" && step.left >= 2 ? step.left - 1 : step.left) };   // a tended easy day takes one more
       }
       if (due) { stop = k; break; }
     }
