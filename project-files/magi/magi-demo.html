@@ -14,8 +14,10 @@
 :root[data-theme=light],:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.45 var(--sans);overflow-x:clip}
-#top{display:flex;justify-content:flex-end;gap:10px;padding:8px max(12px,2vw) 0;app-region:drag;-webkit-app-region:drag;min-height:12px}
-#top button,footer button,#music a{app-region:no-drag;-webkit-app-region:no-drag}
+#top{display:flex;justify-content:flex-end;gap:10px;padding:8px max(12px,2vw) 0;min-height:12px}
+/* Only the installed app's frameless window is dragged by its top strip; elsewhere a drag strip can swallow the Settings click. */
+.frameless #top{app-region:drag;-webkit-app-region:drag}
+.frameless #top button,.frameless footer button,.frameless #music a{app-region:no-drag;-webkit-app-region:no-drag}
 #screen{max-width:1000px;margin:0 auto;padding:6px max(8px,2vw)}
 #magi{display:block;width:100%;height:auto}
 .frame{fill:none;stroke:var(--or);stroke-width:1.5}
