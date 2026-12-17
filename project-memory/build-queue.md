@@ -103,3 +103,8 @@ Disease and healing #94 B1 DONE, PASSED 12-15 ET (main 17f3e74 to d599bb7; [[dis
 #110 stays open for brief check 7: one practice night, which needs Dustin's Gamemaster window (tonight).
 
 Related: [[sandbox-design]], [[pc-step]]
+22. World cards and scene summaries #114 (Dustin 12-17 3:27 AM ET, "recc" to all 15: at the END, after mounts #111 B3;
+    brief briefs/world-cards.md READY, [[world-cards-design]]): B1 world cards to the DM + scene summaries + the
+    scribe's head (notes.py, refresh.py, scribe.py, bridge.py, the guide); B2 players' "What we know" journal, the log's
+    Places/rulings onto cards, NPC "How they talk", the Tone line (bridge.py, panel.js, npc_cards.py, campaign-log.md);
+    B3 matching by meaning (fastembed install on the PC; bridge.py). In that order; B2 and B3 need B1.

@@ -31,8 +31,26 @@ _Avoid_: index, name list
 
 **Card**:
 A record about one thing in the campaign, kept the same from session to session and handed to the DM
-when its name comes up. Today only NPCs have cards.
+when its name comes up. People have NPC cards; once world cards are built (brief `world-cards.md`), places,
+groups, things, lore and settled rulings have world cards. No PC ever has a card.
 _Avoid_: profile, sheet (a sheet is a Foundry character sheet)
+
+**World card**:
+A card for anything the DM keeps that is not a person: a place, a group, a thing, lore (a rumour, custom, legend
+or past event, with what people say and the truth) or a settled ruling. Brought to the DM by its name, by a few
+words at its place, on arrival, or tied to another card one step away. Its "Players know" is the only part players
+may see.
+_Avoid_: lorebook, world info, lore entry
+
+**Scene summary**:
+Two to four lines the DM writes when a scene ends, filed by code into that night's file. The record of the night
+that a refresh, the write-up, the recap and the local model start from; the scribe's notes are only its backup.
+_Avoid_: recap (a recap is the players' handout), scribe notes
+
+**Tone line**:
+One short line Dustin sets in his Gamemaster window that ends every prompt to the story DM until he clears it.
+Mood only, never above Rule Zero, the rules or a book.
+_Avoid_: author's note
 
 **Compaction**:
 Claude Code shortening the DM's conversation on its own when it grows too long, which can drop

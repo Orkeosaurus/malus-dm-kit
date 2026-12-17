@@ -336,6 +336,9 @@ unchanged; only who words the lines changes. Sandbox on, campaign untouched.
   the fresh conversation from that note, the last ten exchanges and tonight's whispers word for
   word, and the fresh DM writes the owed records at its first seam. The outgoing DM's handover turn
   is skipped.
+- **Scene summaries (brief `world-cards.md`, #114, 2026-12-17).** Once that brief's Build 1 is in, the running note starts
+  from the night's scene summaries (the story DM's own, filed in `scenes\<night>.md`) plus the transcript since the
+  last one; the story DM keeps writing the summaries.
 - **The bar.** The quiz that passed the refresh (12 of 12, no "not in my notes") must pass the same
   from the local note. If it does not, the switch stays on `sonnet` for the note and only the notes
   move.
