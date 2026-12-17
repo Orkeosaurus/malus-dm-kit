@@ -54,6 +54,8 @@ if ((await ev("globalThis.MalusMoveLimit?.build ?? null")) !== BUILD) {
   if (!(await reloadClaude())) { fail("the Claude login came back after a reload"); finish(); }
   await inPage(install);
 }
+// the login answers "ready" a few seconds before the narrator module's late imports are in (seen in #82 B2's PC step)
+for (let i = 0; i < 30 && (await ev("globalThis.MalusMoveLimit?.build ?? null").catch(() => null)) !== BUILD; i++) await sleep(1000);
 check((await ev("globalThis.MalusMoveLimit?.build ?? null")) === BUILD, `0. this login runs move-limit.js (${BUILD})`);
 check((await ev("globalThis.MalusMoveLimit?.patched ?? null")) === true, "0. this login keeps a fighter's path for the Round (Foundry's turn-start clearing found and narrowed)");
 const gmIn = await inPage(() => game.users.filter((u) => u.active && u.isGM && u.name !== "Claude").map((u) => u.name));
