@@ -46,6 +46,15 @@ def cap(s):
     return s[:1].upper() + s[1:]
 
 
+def clip(text, n):
+    """text cut to about n characters at a word, with "..." (never mid-word, never on an open quote or a comma)."""
+    text = str(text)
+    if len(text) <= n:
+        return text
+    cut = text[:n + 1].rsplit(" ", 1)[0] if " " in text[:n + 1] else text[:n]
+    return cut.rstrip(" ,;:(\"'") + "..."
+
+
 def result(cid, name, state, detail, fix=""):
     assert state in STATES
     return {"id": cid, "name": name, "state": state, "detail": detail, "fix": fix}
@@ -229,7 +238,7 @@ def check_gm(c, st):
     if seen is None or seen > c["table_alive_seconds"]:
         return result("gm", "Gamemaster login", "wait", "Nobody is logged into Malus as Gamemaster.",
                       "Log into Malus as Gamemaster in the Foundry window.")
-    return result("gm", "Gamemaster login", "ok", f"The Gamemaster window is connected (heard from {ago(seen)}).")
+    return result("gm", "Gamemaster login", "ok", f"The Gamemaster window is connected (it last checked in {ago(seen)}).")
 
 
 def check_inside(c, st):
@@ -366,7 +375,7 @@ def check_action_log(c, st):
     if fresh_health(c, st) is None:
         return result("log", "Action log", "info", f"Last written {ago(age)} ({os.path.basename(newest)}).")
     if age > c["action_log_minutes"] * 60 and age > 15 * 60:
-        return result("log", "Action log", "warn", f"Not written for {ago(age)} although the Gamemaster is on.", "Press F5 in the Foundry Gamemaster window.")
+        return result("log", "Action log", "warn", f"Last written {ago(age)}, although the Gamemaster is on.", "Press F5 in the Foundry Gamemaster window.")
     return result("log", "Action log", "ok", f"Being written ({os.path.basename(newest)}, {ago(age)}).")
 
 
@@ -666,7 +675,7 @@ def check_do(c, st, config=None, logfile=None):
     if isinstance(last, dict) and last.get("t"):
         mode = {"tutorial": "sandbox", "campaign": "campaign"}.get(last.get("mode"), last.get("mode") or "?")
         text += (f" Last one that did not happen: {time.strftime('%a %H:%M', time.localtime(last['t']))} ({mode}), "
-                 f"{str(last.get('line'))[:80]}: {str(last.get('result'))[:120]}")
+                 f"{clip(last.get('line'), 80)}: {clip(last.get('result'), 120)}")
     else:
         text += " None has failed yet."
     return result("do", name, "ok" if g["lines"] == "on" else "info", text)
