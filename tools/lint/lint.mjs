@@ -6,10 +6,12 @@
 //   node tools/lint/lint.mjs              every .js and .mjs git tracks or would add
 //   node tools/lint/lint.mjs <file> ...   only these (a scratch file outside the repo works too)
 // Prints `file:line:column rule message` for each slip. Exit 0 clean, 1 slips, 2 it could not run.
+// It reads .js and .mjs; any other file it is handed is a slip ("not-read"), never a silent pass.
 // The node tests run it over every script too (tools/test/lint.test.mjs).
 //
-// A macro body (foundry-macros/*.js, or any script with a top-level `return`) is not a whole script: Foundry
-// makes an async function of it, with `scope` and `args`. It is read that way, and its lines keep their numbers.
+// A macro body (foundry-macros/*.js, or any .js with a top-level `return`) is not a whole script: Foundry 14 makes
+// an async function of it and hands it `speaker`, `actor`, `token`, `character`, `scope` and each key of the scope
+// (client/documents/macro.mjs; ours pass `args`). It is read that way, and its lines keep their numbers.
 import { execFileSync } from "node:child_process";
 import { existsSync, readFileSync } from "node:fs";
 import path from "node:path";
@@ -41,19 +43,22 @@ async function engine() {
   return eslint;
 }
 
-const MACRO_HEAD = "/* global scope, args */(async function(){";
+const MACRO_HEAD = "/* global speaker, actor, token, character, scope, args */(async function(){";
 const MACRO_TAIL = "\n})();\n";
 const isMacroPath = (rel) => rel.startsWith("foundry-macros/");
 
-// Where the checker files a script: its own place in the repo, or a made-up one for a file outside it.
-function place(file) {
+// The path the rules see for a script: its own place in the repo, or a made-up one for a file outside it.
+function repoPath(file) {
   const rel = path.relative(ROOT, path.resolve(ROOT, file)).split(path.sep).join("/");
   return rel.startsWith("..") ? `outside/${path.basename(file)}` : rel;
 }
 
-async function run(text, rel, asMacro) {
+async function check(text, rel, asMacro) {
+  // the rules cover .js and .mjs only: a file that was not read must not count as clean
+  const notRead = [{ line: 1, column: 1, rule: "not-read", message: "the checker reads only .js and .mjs files" }];
+  if (!/\.m?js$/.test(rel)) return notRead;
   const [r] = await (await engine()).lintText(asMacro ? MACRO_HEAD + text + MACRO_TAIL : text, { filePath: path.join(ROOT, rel) });
-  if (!r) throw new Error(`the checker's rules do not cover ${rel}`);
+  if (!r || r.messages.some((m) => !m.ruleId && !m.fatal)) return notRead;   // ESLint's own "file ignored" notice
   return r.messages.filter((m) => m.fatal || m.severity === 2).map((m) => ({
     line: m.line ?? 1,
     column: asMacro && m.line === 1 ? Math.max(1, (m.column ?? 1) - MACRO_HEAD.length) : (m.column ?? 1),
@@ -64,9 +69,11 @@ async function run(text, rel, asMacro) {
 
 // The slips in one script's text. `file` (repo-relative, or anywhere) names it in the result and picks how it is read.
 export async function lintText(text, file) {
-  const rel = place(file);
-  let found = await run(text, rel, isMacroPath(rel));
-  if (!isMacroPath(rel) && found.some((p) => p.rule === "syntax" && /'return' outside of function/.test(p.message))) found = await run(text, rel, true);
+  const rel = repoPath(file);
+  let found = await check(text, rel, isMacroPath(rel));
+  // a .js kept elsewhere (dm-kit/foundry/) is a macro body when it returns at its top level; a .mjs never is
+  if (!isMacroPath(rel) && rel.endsWith(".js") && found.some((p) => p.rule === "syntax" && /'return' outside of function/.test(p.message)))
+    found = await check(text, rel, true);
   return found.map((p) => ({ file, ...p }));
 }
 
@@ -76,13 +83,23 @@ export async function lintFiles(files) {
   return all;
 }
 
+export const format = (p) => `${p.file}:${p.line}:${p.column} ${p.rule} ${p.message}`;
+
+// A file named on the command line, from where the command was typed: repo-relative when inside the repo.
+function fromHere(arg) {
+  const abs = path.resolve(process.cwd(), arg), rel = path.relative(ROOT, abs);
+  return rel.startsWith("..") || path.isAbsolute(rel) ? abs : rel.split(path.sep).join("/");
+}
+
 async function main(args) {
-  const files = args.length ? args : tracked();
-  const missing = files.filter((f) => !existsSync(path.resolve(ROOT, f)));
-  if (missing.length) { console.error(`not found: ${missing.join(", ")}`); return 2; }
-  let problems;
-  try { problems = await lintFiles(files); } catch (e) { console.error(e.message); return 2; }
-  for (const p of problems) console.log(`${p.file}:${p.line}:${p.column} ${p.rule} ${p.message}`);
+  let problems, files;
+  try {
+    files = args.length ? args.map(fromHere) : tracked();
+    const missing = files.filter((f) => !existsSync(path.resolve(ROOT, f)));
+    if (missing.length) { console.error(`not found: ${missing.join(", ")}`); return 2; }
+    problems = await lintFiles(files);
+  } catch (e) { console.error(e.message); return 2; }
+  for (const p of problems) console.log(format(p));
   const n = files.length, s = n === 1 ? "script" : "scripts";
   console.log(problems.length ? `${problems.length} ${problems.length === 1 ? "slip" : "slips"} in ${n} ${s}` : `${n} ${s} clean`);
   return problems.length ? 1 : 0;

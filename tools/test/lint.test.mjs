@@ -11,16 +11,17 @@ import { mkdtempSync, writeFileSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
-import { installed, ignored, tracked, lintText, lintFiles, INSTALL } from "../lint/lint.mjs";
+import { installed, ignored, tracked, lintText, lintFiles, format, INSTALL } from "../lint/lint.mjs";
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../..");
 const CLI = path.join(ROOT, "tools/lint/lint.mjs");
 const MODULE = "dm-kit/voice/foundry-module/malus-narrator";
-const onPC = process.platform === "win32";
-const skip = installed() ? false : (onPC ? "the code checker is not installed on the PC (it is a cloud check)" : false);
+// Not installed on the PC, by design: every test that needs the checker skips there. In a cloud clone nothing
+// skips, so a clone that never ran the install fails the first test with the command to run.
+const skip = !installed() && process.platform === "win32" ? "the code checker is not installed on the PC (it is a cloud check)" : false;
 const rules = (problems) => problems.map((p) => p.rule);
 
-test("the code checker is installed in a cloud clone", { skip: onPC && !installed() ? "not installed on the PC, by design" : false }, () => {
+test("the code checker is installed in a cloud clone", { skip }, () => {
   assert.ok(installed(), `the code checker is not installed in this clone. Run: ${INSTALL}`);
 });
 
@@ -46,8 +47,8 @@ test("a key written twice in one object is reported", { skip }, async () => {
   assert.deepEqual(p.map((x) => [x.line, x.rule]), [[4, "no-dupe-keys"]]);
 });
 
-test("a macro body is read as the function Foundry makes of it: return, await, scope and args", { skip }, async () => {
-  const body = "const a = await fromUuid(scope.uuid);\nif (!a) return;\nreturn a.name + args[0];\n";
+test("a macro body is read as the function Foundry makes of it: return, await, and the names it is handed", { skip }, async () => {
+  const body = "const a = await fromUuid(scope.uuid) ?? actor ?? token?.actor ?? character;\nif (!a) return;\nreturn a.name + args[0] + speaker.alias;\n";
   assert.deepEqual(await lintText(body, "foundry-macros/x.js"), []);
   assert.deepEqual(await lintText(body, "dm-kit/foundry/x.js"), [], "a body kept elsewhere is known by its top-level return");
 });
@@ -59,6 +60,28 @@ test("a slip in a macro body keeps its true line and column", { skip }, async ()
 
 test("scope and args mean nothing outside a macro body", { skip }, async () => {
   assert.deepEqual(rules(await lintText("export const x = scope.y + args[0];\n", `${MODULE}/x.js`)), ["no-undef", "no-undef"]);
+});
+
+test("a stray top-level return in a Node script is a slip, not a macro body", { skip }, async () => {
+  assert.deepEqual(rules(await lintText("const a = 1;\nif (a) return;\nconsole.log(a);\n", "tools/x.mjs")), ["syntax"]);
+});
+
+test("code for Foundry's page may not use Node's names; a tool may", { skip }, async () => {
+  const text = "export const a = process.argv.length + Buffer.from('x').length;\n";
+  assert.deepEqual(rules(await lintText(text, `${MODULE}/x.js`)), ["no-undef", "no-undef"]);
+  assert.deepEqual(await lintText(text, "tools/x.mjs"), []);
+  assert.deepEqual(await lintText("if (typeof module !== 'undefined' && module.exports) module.exports = {};\n", "dm-kit/foundry/x.js"), [],
+    "the guard that lets a Node test load a page script");
+});
+
+test("the browser's everyday-named globals do not hide a forgotten declaration", { skip }, async () => {
+  const p = await lintText("export const label = name + ': ' + status;\nexport const w = window.name;\n", `${MODULE}/x.js`);
+  assert.deepEqual(p.map((x) => [x.line, x.rule]), [[1, "no-restricted-globals"], [1, "no-restricted-globals"]]);
+});
+
+test("a file the checker cannot read is a slip, never a silent pass", { skip }, async () => {
+  assert.deepEqual(rules(await lintText("const a = gmae;\n", "tools/x.cjs")), ["not-read"]);
+  assert.deepEqual(rules(await lintText("const a: number = 1;\n", "tools/x.ts")), ["not-read"]);
 });
 
 test("a script that does not parse is reported, not passed over", { skip }, async () => {
@@ -102,7 +125,7 @@ test("the list of scripts is git's: every .js and .mjs it tracks or would add, m
 
 test("every script in the repo passes the code checker", { skip }, async () => {
   const problems = await lintFiles(tracked());
-  assert.deepEqual(problems.map((p) => `${p.file}:${p.line}:${p.column} ${p.rule} ${p.message}`), []);
+  assert.deepEqual(problems.map(format), []);
 });
 
 test("the command names file and line and exits 1 on a slip, 0 on a clean file, 2 on a file that is not there", { skip }, (t) => {
@@ -111,13 +134,17 @@ test("the command names file and line and exits 1 on a slip, 0 on a clean file, 
   const bad = path.join(dir, "bad.mjs"), good = path.join(dir, "good.mjs");
   writeFileSync(bad, "export const a = 1;\nexport const b = notThere + a;\n");
   writeFileSync(good, "export const a = 1;\n");
-  const run = (...args) => spawnSync(process.execPath, [CLI, ...args], { cwd: ROOT, encoding: "utf8" });
-  const r1 = run(bad, good);
+  const cli = (...args) => spawnSync(process.execPath, [CLI, ...args], { cwd: ROOT, encoding: "utf8" });
+  const r1 = cli(bad, good);
   assert.equal(r1.status, 1, r1.stdout + r1.stderr);
   assert.match(r1.stdout, /bad\.mjs:2:18 no-undef .*notThere/);
   assert.match(r1.stdout, /1 slip in 2 scripts/);
-  const r0 = run(good, "tools/lint/lint.mjs");
+  const r0 = cli(good, "tools/lint/lint.mjs");
   assert.equal(r0.status, 0, r0.stdout + r0.stderr);
   assert.match(r0.stdout, /2 scripts clean/);
-  assert.equal(run(path.join(dir, "none.mjs")).status, 2);
+  assert.equal(cli(path.join(dir, "none.mjs")).status, 2);
+  // a path is taken from where the command is typed, not from the repo's top folder
+  const rHere = spawnSync(process.execPath, [CLI, "lint.mjs", "../game-on.mjs"], { cwd: path.join(ROOT, "tools/lint"), encoding: "utf8" });
+  assert.equal(rHere.status, 0, rHere.stdout + rHere.stderr);
+  assert.match(rHere.stdout, /2 scripts clean/);
 });
