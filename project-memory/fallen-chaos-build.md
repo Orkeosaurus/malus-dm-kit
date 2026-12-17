@@ -12,6 +12,24 @@ checks, 0 FAIL, on sandbox copies; campaign unchanged). PC test: `node dm-kit/bu
 [--scene "<name>"] [--cleanup]`. Build 2 (clock fields, the fallen's own mutate, hireling takeover, "no clock"
 reminder) NOT started.
 
+**Build 2 (the hook): LIVE, PASSED in Foundry 2026-12-17** (main 5d3eb50, on Dustin's "Yes, run it now"; 64 checks,
+0 FAIL, sandbox copies and a sandbox hireling; campaign unchanged; #82 closed). Thread "Build fallen to Chaos Build 2".
+PC lesson: just after `claude-login.mjs` the hidden login is "ready" a few seconds before the module's late imports
+(`MalusFallen` was null twice at check 0); a test's first check should wait and retry (test-fall.mjs now does). What it adds:
+- `offstage add` with `fallen: "<NPC name>"`: 3 to 5 steps each with a trace (refused otherwise), one clock per fallen,
+  source defaults to "fallen PC (Core p. 183)"; `lastWaitsFor` is set by code to the old player's login (kept sheet's
+  record) and holds the LAST step (days and `advance`) until `MalusFallen.hasPC(login, space)`; only
+  `offstage edit {id, lastWaitsFor: ""}` lifts it.
+- "Fallen: X has no clock" in due/status until a clock, dead (sheet or card) or `fallen {op: "caught", who}`.
+- `> Do: mutate <the fallen>, body|mind[, choice <name>]`: table rolled hidden, on the NPC sheet, no card.
+- `fallen {op: "takeover", hireling, player, extraFate, extraResilience}`: only a hireling on the wage ledger, only a
+  player with no PC; first call asks how the player places the Extra Points (Core p. 33 table in `ATTRS`; Gnome from
+  Rough Nights); new character sheet flag `world.takenOver`, old NPC sheet to the Build bin, wage line closed "left".
+  `fallen {op: "untake", who}` puts it back; the sandbox reset does too.
+- Guide part `guide/corruption/hook.md`; PC test check 9 in test-fall.mjs.
+- Reading told to Dustin: a taken-over hireling in the SANDBOX is only proved as a sheet change (it is no "(Tutorial)"
+  copy, so sandbox play with it is not supported).
+
 **Owed / not tested:** check 11, Character Creation on a real player login (needs a player); Dustin's own look at the
 mutation card at a sandbox night (test card line `fall-to-chaos`, "Corrupt me until I fall").
 
