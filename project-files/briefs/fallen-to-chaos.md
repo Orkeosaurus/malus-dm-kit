@@ -2,7 +2,10 @@
 
 Status: BUILD 1 BUILT AND PASSED in Foundry 2026-12-13 (main e27f334 to a606a2a; PC test
 `dm-kit/build-test/fallen/test-fall.mjs`, 37 checks on sandbox copies; not tested: Character Creation on a
-real player login, check 11). Build 2 (the hook) NOT built. Before that: READY TO BUILD. Dustin answered "recc" to all seven round 1 questions (2026-11-27, 11:08 PM
+real player login, check 11). BUILD 2 (the hook) BUILT AND PASSED in Foundry 2026-12-17 (main 5d3eb50; the same PC test, 64
+checks with check 9, on sandbox copies and a sandbox hireling; campaign unchanged; check 11 still not tested). Build 2's
+readings: only a hireling on the wage ledger is taken over; a fallen caught alive is marked with `fallen {op: "caught"}`;
+in the sandbox a taken-over hireling is proved as a sheet change only. Before that: READY TO BUILD. Dustin answered "recc" to all seven round 1 questions (2026-11-27, 11:08 PM
 ET) and to all eight round 2 questions (2026-11-28, 2:06 AM ET), so every answer under "Decisions" is
 his decision: do not re-ask. Queued at the end of the build queue, after #81 (Dustin, 2026-11-28, 2:10 AM ET: "q it"). Spec issue: #82.
 Thread: "Turn fully corrupted PCs into NPCs" (design, Fable, 2026-11-27).
