@@ -240,3 +240,100 @@ test("the reminder: a fallen with no card is named until a card's actor names it
   assert.deepEqual(E.reminders(npcs, [{ name: "Miri Starling" }, { actor: "karl brandt" }]), []);
   assert.deepEqual(E.reminders(npcs, null), []);
 });
+
+// ================================================================ Build 2: the hook
+test("Build 2, the reminders: no clock until one is tied, the fallen is dead (sheet or card) or marked caught", () => {
+  const npcs = [{ name: "Miri Starling", id: "N1" }, { name: "Karl Brandt", id: "N2", caught: true }, { name: "Old Dead", id: "N3", dead: true }, { name: "Uwe", id: "N4" }];
+  const cards = [{ actor: "Miri Starling" }, { actor: "Karl Brandt" }, { actor: "Uwe", status: "dead" }];
+  const lines = E.reminders(npcs, cards, []);
+  assert.equal(lines.length, 1);
+  assert.match(lines[0], /^Fallen: Miri Starling has no clock \(.*offstage add with fallen: "Miri Starling".*fallen \{op: "caught", who\}/);
+  assert.deepEqual(E.reminders(npcs, cards, [{ id: "c1", fallen: "miri starling" }]), []);
+  assert.deepEqual(E.reminders(npcs, cards, [{ id: "c1", fallen: "Renamed", fallenActor: "N1", finished: true }]), [], "a finished clock still counts: it had one");
+  assert.deepEqual(E.reminders(npcs, cards, [{ id: "c1", name: "Miri Starling" }]).length, 1, "a clock that only shares the name is not tied");
+  // no bridge: nothing is said of cards, the clock is still asked for
+  assert.deepEqual(E.reminders([npcs[0]], null, []).map((l) => l.slice(0, 34)), ["Fallen: Miri Starling has no clock"]);
+  // Build 1's callers, with no clocks asked: unchanged
+  assert.deepEqual(E.reminders([{ name: "Miri Starling" }], []), ["Fallen: Miri Starling has no card (write its [card] with actor: Miri Starling; guide/corruption/fall.md)"]);
+});
+
+test("Build 2, a fallen's clock: three to five steps, each with a trace", () => {
+  const step = (t = "a trace") => ({ text: "does a thing", trace: t });
+  assert.equal(E.clockError({ steps: [step()] }), null, "not a fallen's clock: any shape");
+  assert.match(E.clockError({ fallen: "Miri", steps: [step(), step()] }), /three to five steps \(this one has 2\)/);
+  assert.match(E.clockError({ fallen: "Miri", steps: Array.from({ length: 6 }, () => step()) }), /this one has 6/);
+  assert.match(E.clockError({ fallen: "Miri", size: 4, steps: [] }), /this one has 0/);
+  assert.match(E.clockError({ fallen: "Miri", steps: [step(), step(""), step(" ")] }), /step 2, 3 has none/);
+  assert.equal(E.clockError({ fallen: "Miri", steps: [step(), step(), step()] }), null);
+  assert.equal(E.clockError({ fallen: "Miri", steps: Array.from({ length: 5 }, () => step()) }), null);
+});
+
+test("Build 2, the held last step: only the last, only while that player has no PC", () => {
+  const c = { fallen: "Miri", lastWaitsFor: "Sable", steps: [{}, {}, {}], done: 1 };
+  assert.equal(E.lastHeld(c, false), false, "the second of three is not the last");
+  assert.equal(E.lastHeld({ ...c, done: 2 }, false), true);
+  assert.equal(E.lastHeld({ ...c, done: 2 }, true), false, "a new character lets it come");
+  assert.equal(E.lastHeld({ ...c, done: 3, finished: true }, false), false);
+  assert.equal(E.lastHeld({ steps: [{}], done: 0 }, false), false, "no lastWaitsFor: never held");
+  assert.match(E.heldWords(c), /^waiting for Sable's new character/);
+});
+
+test("Build 2, a hireling taken over: Fate and Resilience as a new character of its species (Core p. 33), the Extra Points the player's", () => {
+  assert.deepEqual([E.ATTRS.human, E.ATTRS.dwarf, E.ATTRS.halfling, E.ATTRS.elf].map((t) => [t.fate, t.resilience, t.extra]), [[2, 1, 3], [0, 2, 2], [0, 2, 3], [0, 0, 2]]);
+  assert.deepEqual([E.ATTRS.gnome.fate, E.ATTRS.gnome.resilience, E.ATTRS.gnome.extra], [2, 0, 2]);
+  const ask = E.takeoverPoints("Human (Reiklander)", {});
+  assert.match(ask.ask, /Ask the player how they place the 3 Extra Points: a new Human starts with Fate 2, Resilience 1.*never yours/);
+  assert.match(E.takeoverPoints("Human", { extraFate: 1 }).ask, /Ask the player/, "half an answer is no answer");
+  const h = E.takeoverPoints("Human", { extraFate: 1, extraResilience: 2 });
+  assert.deepEqual([h.fate, h.resilience], [3, 3]);
+  assert.match(h.words, /Fate 3, Resilience 3 \(Human: 2 and 1, the 3 Extra Points placed 1 and 2 by the player; Core p\. 33\)/);
+  assert.match(E.takeoverPoints("Dwarf", { extraFate: 2, extraResilience: 2 }).error, /is not 2/);
+  assert.deepEqual([E.takeoverPoints("Wood Elf", { extraFate: 0, extraResilience: 2 }).fate, E.takeoverPoints("Wood Elf", { extraFate: 0, extraResilience: 2 }).resilience], [0, 2]);
+  assert.equal(E.takeoverPoints("Gnome", { extraFate: 2, extraResilience: 0 }).fate, 4);
+  assert.match(E.takeoverPoints("Halfling", { extraFate: -1, extraResilience: 4 }).ask, /Ask the player/, "no negative placing");
+  assert.match(E.takeoverPoints("Ogre", {}).error, /no owned Attributes table lists "Ogre": give fate and resilience/);
+  assert.deepEqual([E.takeoverPoints("Ogre", { fate: 0, resilience: 1 }).fate, E.takeoverPoints("Ogre", { fate: 0, resilience: 1 }).resilience], [0, 1]);
+});
+
+test("Build 2, every refusal of a takeover", () => {
+  const ok = { asked: "Karl", askedPlayer: "Sable", found: true, name: "Karl Brandt", type: "npc", fallen: false, player: "Sable", hasPC: false, employed: true };
+  assert.equal(E.takeoverRefusal(ok), null);
+  assert.match(E.takeoverRefusal({ ...ok, found: false }), /no NPC called "Karl"/);
+  assert.match(E.takeoverRefusal({ ...ok, type: "character" }), /a character sheet already/);
+  assert.match(E.takeoverRefusal({ ...ok, fallen: true }), /never returned to a player \(Core p\. 183\)/);
+  assert.match(E.takeoverRefusal({ ...ok, player: null }), /no player login called "Sable"/);
+  assert.match(E.takeoverRefusal({ ...ok, hasPC: true }), /Sable has a character already/);
+  assert.match(E.takeoverRefusal({ ...ok, employed: false }), /not on the party's wages.*Core p\. 309/);
+});
+
+test("Build 2, the hireling's sheet as a character: everything carried, the player's, Fortune and Resolve from the new points", () => {
+  const npc = { name: "Karl Brandt", type: "npc", img: "k.webp", ownership: { default: 0, gm1: 3 },
+    system: { characteristics: { ws: { initial: 31, advances: 4 } }, status: { wounds: { value: 9, max: 12 }, corruption: { value: 1 } }, details: { species: { value: "Human" }, move: { value: 4 } } },
+    items: [{ type: "skill", name: "Dodge" }, { type: "trapping", name: "Rope" }], effects: [{ name: "Bleeding" }],
+    prototypeToken: { name: "Karl", actorLink: false, texture: { src: "k-token.webp" } },
+    flags: { core: { sheetClass: "wfrp4e.ActorSheetWFRP4eNPC" }, world: { malusLook: { known: true }, malusState: { gone: true }, sandboxStartSheet: { a: 1 }, buildBin: { x: 1 } } } };
+  const d = E.pcData(npc, { folder: "F1", owner: "u1", sandbox: true, from: "N9", at: 5, fate: 3, resilience: 3 });
+  assert.deepEqual([d.type, d.name, d.folder, d.img], ["character", "Karl Brandt", "F1", "k.webp"]);
+  assert.deepEqual(d.ownership, { default: 0, u1: 3 });
+  assert.deepEqual([d.system.status.fate.value, d.system.status.fortune.value, d.system.status.resilience.value, d.system.status.resolve.value], [3, 3, 3, 3]);
+  assert.deepEqual(d.system.status.wounds, { value: 9, max: 12 });
+  assert.equal(d.system.status.corruption.value, 1);
+  assert.deepEqual(d.system.details.experience, { total: 0, spent: 0, current: 0 });
+  assert.deepEqual(d.system.characteristics, npc.system.characteristics);
+  assert.deepEqual([d.items.length, d.effects.length], [2, 1]);
+  assert.deepEqual([d.prototypeToken.actorLink, d.prototypeToken.texture.src], [true, "k-token.webp"]);
+  assert.equal(d.flags.core.sheetClass, undefined, "an NPC's sheet class would not draw a character");
+  assert.deepEqual(d.flags.world, { malusLook: { known: true }, takenOver: { from: "N9", at: 5 }, sandbox: true });
+  assert.deepEqual(E.pcData(npc, { owner: null }).ownership, { default: 0 }, "the PC played from the Gamemaster window has no player owner");
+  assert.equal(npc.flags.world.buildBin.x, 1, "the source is not changed");
+});
+
+test("Build 2, the fallen's own mutation: only a fallen PC's NPC sheet, the table named, a choice only after a GM's choice row", () => {
+  const ok = { name: "Miri Starling", fallenNpc: true, kind: E.BODY, choice: null, pending: null };
+  assert.equal(E.fallenMutateRefusal(ok), null);
+  assert.match(E.fallenMutateRefusal({ ...ok, fallenNpc: false }), /only a fallen PC's NPC sheet mutates by this line/);
+  assert.match(E.fallenMutateRefusal({ ...ok, kind: null }), /name the table: "> Do: mutate Miri Starling, body" or ", mind"/);
+  assert.match(E.fallenMutateRefusal({ ...ok, choice: "Horns" }), /no roll of Miri Starling's waits for a GM's choice of the body/);
+  assert.match(E.fallenMutateRefusal({ ...ok, choice: "Horns", pending: E.MIND }), /waits for a GM's choice of the body/);
+  assert.equal(E.fallenMutateRefusal({ ...ok, choice: "Horns", pending: E.BODY }), null);
+});

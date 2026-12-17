@@ -17,11 +17,15 @@
 //     keeps the old sheet there too ("<Name> (before the fall)", no player's), points its tokens and combatants at the
 //     NPC sheet in place, and lists what hangs on the character. undo() puts it back (a mistake only; Dustin's word).
 //   5 A player with no character who now owns one: the sheet becomes their assigned character and the DM is told.
+//   6 Build 2, the hook: the "no clock" reminder and the clock's tie (clockTie, hasPC: the DM Helper's offstage add
+//     with fallen: and lastWaitsFor:), the fallen's own later mutation ("> Do: mutate <the fallen>, body | mind": the
+//     book's table rolled hidden, on the NPC sheet, no card and no limit), and a hireling taken over by a player with
+//     no character (takeover / untake; Core p. 309).
 // Nothing here acts for a PC: code only rolls when its player presses, and only hands over after its player took it.
 // Campaign-neutral: no scene, actor, player or plot name in this file.
 import { setTimeout } from "./clock.js";   // timers that keep time in a covered window (#52)
 import * as E from "./fallen-engine.js";
-import { isPC, isFallen, playersOf, isTutorialCopy, gmPC, gmUser } from "./party.js";
+import { isPC, isFallen, playersOf, isTutorialCopy, gmPC, gmUser, pcOf, sandboxPCOf } from "./party.js";
 import { sceneSpace, isSandboxActor, modeOfSpace, helperJournalName } from "./space.js";
 import { myPC } from "./options.js";
 
@@ -97,7 +101,7 @@ async function postCard(actor, state) {
 export async function open(actor, o = {}) {
   if (!actor) return "failed: no such character";
   if (isFallen(actor) || actor.type !== "character" || !isPC(actor)) {
-    return `refused: ${actor.name} is not a player's character: the mutation card is a PC's (a fallen character's later mutations are Build 2's)`;
+    return `refused: ${actor.name} is not a player's character: the mutation card is a PC's (a fallen one's later mutation: "> Do: mutate <its name>, body" or ", mind")`;
   }
   const cur = cardOf(actor), forced = o.forced ?? null;
   if (cur && OPEN.includes(cur.stage)) {
@@ -478,14 +482,14 @@ export async function undo(actor, { remove = false } = {}) {
   return `Undone: ${out.join("; ")}.`;
 }
 // to the Build bin, as World CLI and the sandbox bin (sandbox.js binPatch): renamed, GM only, its world flags kept in the flag
-async function bin(d) {
+async function bin(d, by = "fallen undo") {
   const all = game.folders.filter((f) => f.type === "Actor" && f.name === "Build bin");
   const folder = (all.find((f) => f.getFlag?.("world", "buildBin")) ?? all[0]
     ?? await Folder.create({ name: "Build bin", type: "Actor", color: "#5a3a1a", flags: { world: { buildBin: true } } })).id;
   const world = { ...(d.flags?.world ?? {}) };
   delete world.buildBin;
   const own = { ...(d.ownership ?? {}) };
-  const flag = { name: d.name, folder: d.folder?.id ?? null, by: "fallen undo", at: new Date().toISOString().slice(0, 10), world, ownership: own };
+  const flag = { name: d.name, folder: d.folder?.id ?? null, by, at: new Date().toISOString().slice(0, 10), world, ownership: own };
   const p = { name: `(bin) ${d.name}`, folder, "flags.world.buildBin": flag,
     ownership: Object.fromEntries([["default", 0], ...Object.keys(own).filter((k) => k !== "default").map((k) => [k, 0])]) };
   for (const k of Object.keys(world)) p[`flags.world.-=${k}`] = null;
@@ -529,17 +533,60 @@ async function cardList(mode) {
 }
 const isDead = (a) => !!a?.statuses?.has?.("dead") || !!a?.hasCondition?.("dead");
 // "Fallen: <Name> has no card", until a card names the NPC sheet or it is dead (the "no clock" reminder is Build 2's)
+const clocksOf = (space) => game.journal.getName(helperJournalName(space))?.getFlag("world", "dmHelperClocks") ?? [];
+const isCaught = (n) => !!n?.getFlag?.("world", "fallenCaught");
 export async function reminders(space) {
   const npcs = fallenNpcs(space);
   if (!npcs.length) return [];
-  return E.reminders(npcs.map((n) => ({ name: n.name, dead: isDead(n) })), await cardList(modeOfSpace(space)));
+  return E.reminders(npcs.map((n) => ({ name: n.name, id: n.id, dead: isDead(n), caught: isCaught(n) })), await cardList(modeOfSpace(space)), clocksOf(space));
+}
+// ---------------------------------------------------------------- the clock's tie (Build 2; the DM Helper's offstage)
+const findFallenNpc = (who, space) => {
+  const w = lc(who), all = fallenNpcs(space);
+  return all.find((n) => n.id === who || lc(n.name) === w) ?? all.find((n) => lc(E.firstName(n.name)) === lc(E.firstName(who))) ?? null;
+};
+const findUser = (login) => game.users.find((u) => u.name !== "Claude" && lc(u.name) === lc(login)) ?? null;
+// does this login own a PC in this space right now? (the held last step of a fallen's clock asks)
+export function hasPC(login, space) {
+  const u = findUser(login);
+  if (!u) return false;
+  const own = (a) => a.type === "character" && !isFallen(a) && !a.getFlag?.("world", "buildBin") && !a.getFlag?.("world", "tutorialMaster");
+  if (space === "sandbox") {
+    const c = sandboxPCOf(u);
+    if (c && own(c)) return true;
+    return game.actors.some((a) => own(a) && a.getFlag?.("world", "sandbox") && a.testUserPermission(u, "OWNER") && !u.isGM);
+  }
+  const pc = pcOf(u);
+  if (pc && own(pc) && !isSandboxActor(pc)) return true;
+  // (pcOf may have met a sandbox sheet of theirs first: any campaign character they own counts)
+  return !u.isGM && game.actors.some((a) => own(a) && !isSandboxActor(a) && a.testUserPermission(u, "OWNER"));
+}
+// offstage add with fallen: "<NPC name>": the fallen it is tied to and the login its last step waits for (the old
+// character's player, unless the line names one). -> {name, id, waitsFor} | {error}
+export function clockTie(who, space, waitsFor = null) {
+  const npc = findFallenNpc(String(who ?? ""), space);
+  if (!npc) return { error: `no fallen called "${who}" in the ${space} (${fallenNpcs(space).map((n) => n.name).join(", ") || "nobody has fallen"})` };
+  if (isDead(npc)) return { error: `${npc.name} is dead: no clock (set its card to status: dead)` };
+  let login = null;
+  if (waitsFor) {
+    const u = findUser(waitsFor);
+    if (!u) return { error: `no login called "${waitsFor}" (lastWaitsFor is the old character's player)` };
+    login = u.name;
+  } else {
+    const rec = game.actors.get(npc.getFlag("world", "fallenFrom"))?.getFlag?.("world", FALLEN) ?? {};
+    const u = (rec.players ?? []).map((id) => game.users.get(id)).find(Boolean) ?? (rec.gmPlays ? gmUser() : null);
+    login = u?.name ?? null;
+  }
+  return { name: npc.name, id: npc.id, waitsFor: login };
 }
 export function fallenList(space) {
   const kept = keptSheets(space);
   if (!kept.length) return `Nobody has fallen to Chaos in the ${space}.`;
   return `Fallen to Chaos in the ${space} (${kept.length}):\n` + kept.map((a) => {
     const r = a.getFlag("world", FALLEN), npc = game.actors.get(r.npc);
-    return `- ${r.name}: ${npc ? `the DM's NPC "${npc.name}" (${npc.id})` : "its NPC sheet is gone"}; the kept sheet is "${a.name}"; fell ${new Date(r.at).toISOString().slice(0, 10)}`;
+    const clock = npc ? clocksOf(space).find((c) => E.clockIsOf(c, npc)) : null;
+    const hook = !npc ? "" : isDead(npc) ? "; dead" : isCaught(npc) ? "; caught" : clock ? `; clock ${clock.id}${clock.finished ? " (finished)" : ""}` : "; no clock";
+    return `- ${r.name}: ${npc ? `the DM's NPC "${npc.name}" (${npc.id})` : "its NPC sheet is gone"}; the kept sheet is "${a.name}"; fell ${new Date(r.at).toISOString().slice(0, 10)}${hook}`;
   }).join("\n");
 }
 const findKept = (who, space) => {
@@ -557,7 +604,161 @@ export async function action(a = {}, space = "campaign") {
     return undo(x, { remove: space === "sandbox" });
   }
   if (op === "test") return testFall(a.who ?? a.name ?? "", space);
-  return "fallen ops: list | undo {who}";
+  if (op === "caught") {
+    const n = findFallenNpc(a.who ?? a.name ?? "", space);
+    if (!n) return `fallen caught: no fallen called "${a.who ?? a.name ?? ""}" in the ${space} (fallen {op: "list"})`;
+    const free = a.free === true || lc(a.free) === "true";
+    if (free) await n.unsetFlag("world", "fallenCaught"); else await n.setFlag("world", "fallenCaught", true);
+    return free ? `${n.name} is loose again: it needs a clock (offstage add with fallen: "${n.name}").` : `${n.name} is marked caught: no clock is asked for (it got away after all: fallen {op: "caught", who, free: true}).`;
+  }
+  if (op === "takeover") return (await takeover(a, space)).text;
+  if (op === "untake") {
+    const w = lc(a.who ?? a.name ?? "");
+    const c = game.actors.find((x) => x.type === "character" && x.getFlag?.("world", "takenOver") && !x.getFlag("world", "buildBin") && inSpace(x, space) && (x.id === (a.who ?? "") || lc(x.name) === w || lc(E.firstName(x.name)) === lc(E.firstName(w))));
+    if (!c) return `fallen untake: no taken-over hireling called "${a.who ?? a.name ?? ""}" in the ${space}`;
+    return untake(c, { remove: space === "sandbox" });
+  }
+  return "fallen ops: list | undo {who} | caught {who, free?} | takeover {hireling, player, extraFate, extraResilience} | untake {who}";
+}
+
+// ---------------------------------------------------------------- the fallen's own mutation (Build 2; decision 12)
+// "> Do: mutate <the fallen>, body | mind[, choice <name>]": only when a clock step says it changes. The book's table
+// is rolled here and shown nowhere (the clock is hidden from every player, Dustin included); the result goes on the NPC
+// sheet. No card, no Resilience, no limit: it is already lost.
+async function mutateFallen(npc, { kind = null, choice = null } = {}) {
+  const isNpc = npc?.type !== "character" && !!npc?.getFlag?.("world", "fallenFrom") && !npc.getFlag("world", "buildBin");
+  const pending = npc?.getFlag?.("world", "fallenChoice")?.kind ?? null;
+  const why = E.fallenMutateRefusal({ name: npc?.name, fallenNpc: isNpc, kind, choice, pending });
+  if (why) return `refused: ${why}`;
+  let item = null, how = "";
+  if (choice) {
+    item = await findNamed(choice);
+    if (!item) return `failed: no Mutation or Creature Trait called "${choice}" in the world or its compendia (the exact name, from an owned book)`;
+    how = `the GM's choice on the ${E.TABLE_NAME[kind]}`;
+  } else {
+    const key = E.TABLE_KEY[kind], table = game.wfrp4e?.tables?.findTable?.(key);
+    if (!table?.roll) return `failed: no "${key}" roll table in this world (the system's Table Settings name it)`;
+    const draw = await table.roll();
+    const res = draw.results?.[0] ?? null, o = res?.toObject?.() ?? res ?? {};
+    const uuid = o.documentUuid ?? res?.documentUuid ?? null;      // only documentUuid (v14; see pressRoll)
+    try { item = uuid ? await fromUuid(uuid) : null; } catch { item = null; }
+    how = `rolled ${draw.roll?.total ?? "?"} on the ${E.TABLE_NAME[kind]}, hidden`;
+    if (!item || (item.type !== "mutation" && item.type !== "trait")) {
+      let raw = "";
+      try { raw = o.name ?? o.text ?? o.description ?? res?.name ?? ""; } catch { raw = ""; }
+      await npc.setFlag("world", "fallenChoice", { kind, at: Date.now() });
+      return `ok: ${npc.name} ${how}: "${String(raw).replace(/<[^>]+>/g, " ").replace(/\s+/g, " ").trim() || "the GM's choice"}". Nothing is on the sheet yet: name a Mutation or Creature Trait ` +
+        `from an owned book with "> Do: mutate ${npc.name}, ${E.KIND_WORD[kind]}, choice <its name>"`;
+    }
+  }
+  const obj = quiet(item.toObject());            // no creation script: a dialog in a window nobody watches would hang, or show
+  delete obj._id;
+  obj.flags = { ...(obj.flags ?? {}), world: { ...(obj.flags?.world ?? {}), mutation: kind, fallenLater: true } };
+  const made = await npc.createEmbeddedDocuments("Item", [obj], { skipSpecialisationChoice: true });
+  if (!made?.length) return "failed: the mutation did not go on the sheet";
+  if (pending) { try { await npc.unsetFlag("world", "fallenChoice"); } catch (e) { console.warn("Malus fallen | choice mark", e); } }
+  await sleep(150);
+  const c = E.countsOf(npc), does = doesOf(item);
+  return `ok: ${npc.name} ${how}: ${item.name} is on its sheet (no card, no limit: it is already lost; players see nothing). ` +
+    `Now body ${c.body}, mind ${c.mind}. Its creation scripts were not run: apply by hand anything its text asks you to choose or roll. ${does ? `It does: ${does.slice(0, 220)}` : ""}`.trim();
+}
+
+// ---------------------------------------------------------------- a hireling taken over (Build 2; decision 6, Core p. 309)
+// fallen {op: "takeover", hireling, player, extraFate, extraResilience}: on Dustin's or the player's out-of-character
+// word. The hireling's NPC sheet becomes a character sheet owned by that player, by the same copy-and-compare as the
+// handover; its tokens point at the new sheet in place; the NPC sheet goes to the Build bin (nothing is deleted).
+// -> {ok, text, name, npc: the old sheet's id} (the DM Helper closes the wage line when ok)
+const employedLine = (npc, space) => (game.journal.getName(helperJournalName(space))?.getFlag("world", "dmHelperLedger") ?? [])
+  .find((h) => h?.status === "employed" && (h.actorId === npc.id || lc(h.name) === lc(npc.name))) ?? null;
+export async function takeover(a = {}, space = "campaign") {
+  const asked = String(a.hireling ?? a.who ?? "").trim(), askedPlayer = String(a.player ?? "").trim();
+  const pool = game.actors.filter((x) => !x.getFlag?.("world", "buildBin") && inSpace(x, space) && !isFallen(x));
+  const npc = pool.find((x) => x.id === asked || lc(x.name) === lc(asked)) ?? pool.find((x) => x.type !== "character" && asked && lc(E.firstName(x.name)) === lc(E.firstName(asked))) ?? null;
+  const user = askedPlayer ? findUser(askedPlayer) : null;
+  const why = E.takeoverRefusal({ asked, askedPlayer, found: !!npc, name: npc?.name, type: npc?.type, fallen: !!npc?.getFlag?.("world", "fallenFrom"),
+    player: user?.name ?? null, hasPC: user ? hasPC(user.name, space) : false, employed: npc ? !!employedLine(npc, space) : false });
+  if (why) return { ok: false, text: `Refused: ${why}.` };
+  if (user.isGM && space === "sandbox") return { ok: false, text: "Refused: in the sandbox a hireling is taken over by a player login, not the Gamemaster's." };
+  // an unlinked token carries the hireling's own Wounds and Conditions: the sheet is read through it
+  const tokens = [];
+  for (const sc of spaceScenes(space)) for (const t of sc.tokens) if (t.actorId === npc.id) tokens.push(t);
+  const loose = tokens.filter((t) => !t.actorLink);
+  if (loose.length > 1) return { ok: false, text: `Refused: ${npc.name} has ${loose.length} unlinked tokens (each its own Wounds): leave one on the maps, then run it again.` };
+  const srcActor = loose[0]?.actor ?? npc;
+  const pts = E.takeoverPoints(srcActor.system?.details?.species?.value ?? "", a);
+  if (pts.error) return { ok: false, text: `Refused: ${pts.error}.` };
+  if (pts.ask) return { ok: false, text: `Not done yet. ${pts.ask}.` };
+  if (S.busy.has(`take:${npc.id}`)) return { ok: false, text: "failed: this takeover is already running" };
+  S.busy.add(`take:${npc.id}`);
+  try {
+    const sandbox = space === "sandbox", was = E.sheetFacts(srcActor), steps = [], warn = [];
+    const folder = game.actors.find((x) => x.type === "character" && isPC(x) && inSpace(x, space))?.folder?.id ?? null;
+    const record = { at: Date.now(), from: npc.id, user: user.id, tokens: tokens.map((t) => ({ scene: t.parent.id, id: t.id, link: !!t.actorLink })), assigned: false, gmPlays: false };
+    const data = E.pcData(srcActor.toObject(), { folder, owner: user.isGM ? null : user.id, sandbox, from: npc.id, at: record.at, fate: pts.fate, resilience: pts.resilience });
+    data.flags.world.takenOver = record;
+    const pc = await Actor.create(data, { skipItems: true, skipSpecialisationChoice: true });
+    if (!pc) return { ok: false, text: "failed: the character sheet could not be made: nothing was changed" };
+    await sleep(200);
+    const diff = E.compare(was, E.sheetFacts(pc));
+    if (diff.length) warn.push(`DIFFERENCES between the character sheet and the hireling's: ${diff.join("; ")}`);
+    steps.push(`character sheet "${pc.name}" (${pc.id})${diff.length ? "" : ", matching the hireling's sheet"}, ${user.name}'s; ${pts.words}; Fortune and Resolve the same; its XP starts at 0`);
+    const bySc = new Map();
+    for (const t of tokens) bySc.set(t.parent.id, [...(bySc.get(t.parent.id) ?? []), { _id: t.id, actorId: pc.id, actorLink: true }]);
+    for (const [sid, ups] of bySc) { try { await game.scenes.get(sid).updateEmbeddedDocuments("Token", ups); } catch (e) { warn.push(`WARNING: tokens on "${game.scenes.get(sid)?.name}" not changed: ${e.message}`); } }
+    const byC = new Map();
+    for (const c of game.combats) for (const cb of c.combatants) if (cb.actorId === npc.id) byC.set(c.id, [...(byC.get(c.id) ?? []), { _id: cb.id, actorId: pc.id }]);
+    for (const [cid, ups] of byC) { try { await game.combats.get(cid).updateEmbeddedDocuments("Combatant", ups); } catch (e) { warn.push(`WARNING: the fight's order not changed: ${e.message}`); } }
+    // a PC's token walks no NPC routine: what NPC movement kept on it (a routine, "waits here") comes off (Rule Zero)
+    for (const t of tokens) { try { if (t.getFlag("world", "malusState")) await t.unsetFlag("world", "malusState"); } catch (e) { warn.push(`WARNING: ${t.name}'s NPC routine could not be cleared: ${e.message}`); } }
+    steps.push(`${tokens.length} token${tokens.length === 1 ? "" : "s"} now the character's, in place`);
+    if (!sandbox) {                                     // a sandbox run never changes a login's real assigned character
+      if (user.isGM) { try { if (!String(game.settings.get(MOD, "gmPlays") ?? "").trim()) { await game.settings.set(MOD, "gmPlays", pc.name); record.gmPlays = true; } } catch (e) { console.warn("Malus fallen | gmPlays", e); } }
+      else if (!user.character || isFallen(user.character)) { try { await user.update({ character: pc.id }); record.assigned = true; } catch (e) { console.warn("Malus fallen | assigned character", e); } }
+      if (record.assigned || record.gmPlays) { await pc.setFlag("world", "takenOver", record); steps.push(record.assigned ? `${user.name}'s assigned character` : '"PC played from the GM login" set'); }
+    }
+    await bin(npc, "hireling takeover");
+    steps.push("the hireling's NPC sheet is in the Build bin (nothing deleted)");
+    const head = `${pc.name} is ${user.name}'s character now (a hireling taken over, Core p. 309). Its Motivation and Ambitions are the player's to write; bring it in the way the player chooses`;
+    return { ok: true, name: pc.name, npc: npc.id, text: `Taken over: ${[head, ...warn, ...steps].join(". ")}.` };
+  } finally { S.busy.delete(`take:${npc.id}`); }
+}
+// out of the Build bin, as it was (the record bin() kept), a step at a time and looked at (the v14 lesson of the undo)
+async function unbin(d) {
+  const b = d?.getFlag?.("world", "buildBin");
+  if (!b) return false;
+  await d.update({ name: b.name, folder: b.folder && game.folders.get(b.folder) ? b.folder : null });
+  await d.update({ ownership: { default: 0, ...(b.ownership ?? {}) } });
+  for (const [k, v] of Object.entries(b.world ?? {})) await d.setFlag("world", k, v);
+  await d.unsetFlag("world", "buildBin");
+  return d.name === b.name && !d.getFlag("world", "buildBin");
+}
+// A takeover put back (a mistake only; a sandbox reset): the hireling's NPC sheet out of the bin, its tokens pointed
+// back, the character sheet binned (remove: deleted, only a sandbox-flagged one). The wage line is not reopened.
+export async function untake(pc, { remove = false } = {}) {
+  const rec = pc?.getFlag?.("world", "takenOver");
+  if (!rec?.from) return `${pc?.name ?? "That actor"} is not a taken-over hireling: nothing to undo`;
+  const npc = game.actors.get(rec.from) ?? null, out = [];
+  if (!npc) return `failed: ${pc.name}'s hireling sheet is gone from the Build bin: nothing was changed`;
+  if (npc.getFlag("world", "buildBin") && !(await unbin(npc))) return `failed: ${pc.name}'s hireling sheet did not come out of the Build bin: nothing else was changed`;
+  let n = 0;
+  for (const sc of game.scenes) {
+    const ups = sc.tokens.filter((t) => t.actorId === pc.id).map((t) => ({ _id: t.id, actorId: npc.id, actorLink: (rec.tokens ?? []).find((x) => x.id === t.id)?.link ?? !!npc.prototypeToken?.actorLink }));
+    if (!ups.length) continue;
+    for (const u of ups) globalThis.MalusHands?.allow?.(u._id);
+    await sc.updateEmbeddedDocuments("Token", ups); n += ups.length;
+  }
+  for (const c of game.combats) {
+    const ups = c.combatants.filter((cb) => cb.actorId === pc.id).map((cb) => ({ _id: cb.id, actorId: npc.id }));
+    if (ups.length) await c.updateEmbeddedDocuments("Combatant", ups);
+  }
+  const u = game.users.get(rec.user);
+  if (rec.assigned && u?.character?.id === pc.id) { try { await u.update({ character: null }); } catch {} }
+  if (rec.gmPlays) { try { await game.settings.set(MOD, "gmPlays", ""); } catch {} }
+  out.push(`${npc.name} is an NPC hireling again, ${n} token${n === 1 ? "" : "s"} pointed back`);
+  if (remove && pc.getFlag("world", "sandbox")) { await pc.delete(); out.push("the sandbox character sheet removed"); }
+  else { await bin(pc, "takeover undone"); out.push("the character sheet is in the Build bin"); }
+  out.push('its wage line stays closed (wages {op: "employ"} again if the party still pays them)');
+  return `Undone: ${out.join("; ")}.`;
 }
 
 // ---------------------------------------------------------------- the sandbox's rehearsal (the test switch)
@@ -607,6 +808,7 @@ async function testFall(who, space) {
 const noticed = new Set();
 function onNewOwner(actor) {
   if (!tableGM() || actor?.type !== "character" || isFallen(actor) || isTutorialCopy(actor) || actor.getFlag?.("world", "tutorialMaster")) return;
+  if (actor.getFlag?.("world", "takenOver") || actor.getFlag?.("world", "buildBin")) return;   // a hireling taken over: the takeover's own answer tells the DM
   for (const u of playersOf(actor)) {
     if (u.isGM || noticed.has(`${u.id}:${actor.id}`)) continue;
     const others = game.actors.filter((a) => a.id !== actor.id && a.type === "character" && !isFallen(a) && !isTutorialCopy(a) && a.testUserPermission(u, "OWNER"));
@@ -632,12 +834,17 @@ export function initFallen() {
   if (globalThis.MalusFallen) return;
   const byName = (n) => game.actors.get(n) ?? game.actors.getName(n) ?? null;
   globalThis.MalusFallen = {
-    build: "fallen to Chaos #82 Build 1",
+    build: "fallen to Chaos #82 Build 2",
     counts: (a) => E.countsOf(typeof a === "string" ? byName(a) : a), dueText, list, reminders, fallenList, action,
     open, press: (a, act) => press(typeof a === "string" ? byName(a) : a, act), mayPress: (a) => mayPress(typeof a === "string" ? byName(a) : a),
     fall, undo, refusal, card: (a) => cardOf(typeof a === "string" ? byName(a) : a),
     // "> Do: mutate" (do.js): a = {other, kind: "body" | "mind", choice}
-    line: (actor, a = {}) => open(actor, { cause: a.other ? "other" : "corruption", forced: E.kindWord(a.kind), choice: a.choice ?? null }),
+    // a fallen PC's NPC sheet: its own later mutation, no card (Build 2)
+    line: (actor, a = {}) => (actor && actor.type !== "character" && actor.getFlag?.("world", "fallenFrom")
+      ? mutateFallen(actor, { kind: E.kindWord(a.kind), choice: a.choice ?? null })
+      : open(actor, { cause: a.other ? "other" : "corruption", forced: E.kindWord(a.kind), choice: a.choice ?? null })),
+    hasPC, clockTie, clockError: E.clockError, lastHeld: (c, space) => E.lastHeld(c, hasPC(c?.lastWaitsFor, space)), heldWords: E.heldWords,
+    takeover, untake,
     // the PC step's test switch: lets a GM login press the card for a sandbox-flagged copy only, in this window only
     get testSwitch() { return S.test; },
     set testSwitch(v) { S.test = !!v; },

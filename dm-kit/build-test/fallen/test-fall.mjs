@@ -1,6 +1,7 @@
-// Fallen to Chaos (issue #82) Build 1: the real test in Foundry, for the PC step.
-// Brief: project-files/briefs/fallen-to-chaos.md ("How to check it worked", "The PC step": checks 1 to 8, 10, 11;
-// 9 is Build 2's).
+// Fallen to Chaos (issue #82) Builds 1 and 2: the real test in Foundry, for the PC step.
+// Brief: project-files/briefs/fallen-to-chaos.md ("How to check it worked", "The PC step": checks 1 to 11; 9 is
+// Build 2's: the fallen's clock and its held last step, a sandbox hireling taken over by the copy's player, the
+// fallen's own mutation by a Do line, and the takeover put back).
 //
 //   node dm-kit/build-test/fallen/test-fall.mjs             every check, then the clean-up (check 10)
 //   node dm-kit/build-test/fallen/test-fall.mjs --cleanup   only the clean-up: after a run that stopped part-way
@@ -99,7 +100,7 @@ async function deployed() {
   const get = async (u) => { try { const r = await fetch(`${u}?t=${Date.now()}`, { cache: "no-store" }); return r.ok ? await r.text() : ""; } catch { return ""; } };
   const w = `worlds/${game.world.id}/dm-helper`;
   const [dh, sb, ck] = await Promise.all([get(`${w}/dm-helper.js`), get(`${w}/sandbox.js`), get(`${w}/sandbox/check.json`)]);
-  return { dmHelper: dh.includes('case "fallen"') && dh.includes("MalusFallen"), sandbox: sb.includes("MalusFallen"), check: ck.includes("dh-fallen-test") };
+  return { dmHelper: dh.includes('case "fallen"') && dh.includes("MalusFallen") && dh.includes("lastWaitsFor"), sandbox: sb.includes("MalusFallen") && sb.includes("untake"), check: ck.includes("dh-fallen-test") && ck.includes("dh-fallen-clock") };
 }
 // the campaign as it stands: what nothing in this test may change
 function snapCampaign() {
@@ -127,6 +128,10 @@ async function cleanup(a) {
   const left = game.actors.filter((x) => x.getFlag("world", "sandbox") && x.getFlag("world", "fallenFrom") && !x.getFlag("world", "buildBin")).map((x) => x.name);
   const kept = game.actors.filter((x) => L.isCopy(x) && x.getFlag("world", "fallen")).map((x) => x.name);
   const marks = L.copies().filter((x) => x.getFlag("world", "falling") || x.getFlag("world", "mutationCard") || x.getFlag("world", "fallenRehearsal")).map((x) => x.name);
+  // Build 2: no taken-over sheet, no hireling of the test left in the bin, no clock of a fallen
+  for (const x of game.actors.filter((y) => y.type === "character" && y.getFlag("world", "takenOver") && y.getFlag("world", "sandbox"))) left.push(`${x.name} (a taken-over sheet)`);
+  for (const x of game.actors.filter((y) => y.getFlag("world", "buildBin")?.by === "hireling takeover" && y.getFlag("world", "buildBin")?.world?.sandbox)) left.push(`${x.name} (a sandbox hireling still in the bin)`);
+  for (const c of L.journal()?.getFlag("world", "dmHelperClocks") ?? []) if (c.fallen) left.push(`clock ${c.id} of the fallen ${c.fallen}`);
   const back = a?.sceneName ? game.scenes.find((x) => x.name === a.sceneName) : game.scenes.get(a?.active);
   if (a?.sceneName && !back) out.push(`scene: no scene named "${a.sceneName}"`);
   if (back && game.scenes.active?.id !== back.id) { try { await back.activate(); await L.sleep(1500); out.push(`the active scene put back ("${back.name}")`); } catch (e) { out.push(`scene: ${e.message}`); } }
@@ -138,7 +143,7 @@ const found = await findGamePage();
 if (!found.page) { console.log(`FAIL  ${found.why}`); process.exit(1); }
 page = found.page;
 const env0 = await inPage(setup);
-check("0. the Claude login is a GM in the world and runs the fall (fallen.js), with the urgent line to the DM (watch.js)", env0.ready && env0.gm && !!env0.build && env0.tell, env0);
+check("0. the Claude login is a GM in the world and runs the fall (fallen.js, Build 2), with the urgent line to the DM (watch.js)", env0.ready && env0.gm && /Build 2/.test(env0.build ?? "") && env0.tell, env0);
 if (!env0.build) { console.log("      reload the Claude login after the deploy (the PC step's reload) and run again"); process.exit(1); }
 if (env0.players?.length) { console.log(`FAIL  players are logged in (${env0.players.join(", ")}): the PC step waits until they leave`); process.exit(1); }
 info("0. table GM (the Do lines, the whispers and the DM's lines run in its window)", env0.tableGM === "Claude" ? "the Claude login" : `${env0.tableGM}'s window (it must run the new module: reload-gm.mjs --if-stale)`);
@@ -373,6 +378,112 @@ if (who.token) {
     return { out, people: await L.DH({ action: "people", op: "list" }) };
   }, { npc: NPC }, 300000);
   check("8. the fallen walks out by a way out and `people` has it with its last known place", !r8.error && new RegExp(NPC.split(/\s+/)[0]).test(r8.people) && /^Away/.test(r8.people), r8.error ?? `${(r8.out ?? []).join(" > ")} | ${r8.people}`);
+}
+
+// 9. Build 2, the hook: the clock and its held last step, a hireling taken over, the fallen's own mutation
+const LOGIN = who.copy.owners[0] ?? null;
+{
+  const DH = (a) => inPage(async (a) => window.__fc.DH(a), a);
+  const steps = [{ text: "zz hides", trace: "zz a first trace" }, { text: "zz gathers", trace: "zz a second trace" }, { text: "zz comes for the party", trace: "zz a third trace" }];
+  let st = await DH({ action: "status" });
+  check("9. `status` says the fallen has no clock", new RegExp(`Fallen: ${NPC} has no clock`).test(st), st.split("\n").filter((l) => /Fallen:/.test(l)).join(" | ") || "no Fallen line");
+  said = await DH({ action: "offstage", op: "add", fallen: NPC, goal: "zz the fall's PC test", pace: "manual", steps: steps.slice(0, 2) });
+  check("9. a fallen's clock with two steps is refused (three to five, each with a trace)", /^Refused: a fallen's clock has three to five steps/.test(said), said);
+  said = await DH({ action: "offstage", op: "add", fallen: NPC, goal: "zz the fall's PC test", pace: "manual", steps });
+  const CL = said.match(/^added (c\d+)/)?.[1] ?? null;
+  check(`9. \`offstage add\` with fallen: tied, sourced "fallen PC (Core p. 183)"${LOGIN ? `, its last step waiting for ${LOGIN}` : " (the copy has no player login: nothing waits)"}`,
+    !!CL && /Source: fallen PC \(Core p\. 183\)/.test(said) && (!LOGIN || said.includes(`waits until ${LOGIN} has a new character`)), said);
+  st = await DH({ action: "status" });
+  check("9. the clock clears \"has no clock\"", !/has no clock/.test(st), st.split("\n").filter((l) => /Fallen:/.test(l)).join(" | ") || "no Fallen line");
+  if (CL && LOGIN) {
+    said = await DH({ action: "offstage", op: "advance", id: CL, by: 5 });
+    const lst = await DH({ action: "offstage", op: "list" });
+    check("9. the clock walks to the step before the last and waits there; the list says who for", /step 2 of 3/.test(said) && !/step 3 of 3/.test(said) && /its last step is held/.test(said)
+      && lst.includes(`waiting for ${LOGIN}'s new character`), `${said} | ${lst.split("\n")[0]}`);
+    // days pass: still held (the hidden die is not asked on a manual clock; the hold is checked on a dated run by the cloud tests)
+    // a sandbox hireling, hired by another copy, taken over by the fallen copy's player
+    const hired = await inPage(async ({ id }) => {
+      const L = window.__fc, tag = `zzfall${Date.now() % 100000}`;
+      const emp = L.copies().find((x) => x.id !== id);
+      const place = await L.DH({ action: "place", name: `${tag} town`, size: "town", reroll: true });
+      const name = place.match(/\n1\. (.+?) \([mf]\), /)?.[1] ?? null;
+      const built = await L.DH({ action: "hire", place: `${tag} town`, who: "1" });
+      const hid = built.match(/Actor\.(\w+)/)?.[1] ?? null, h = hid ? game.actors.get(hid) : null;
+      const wage = emp && name ? await L.DH({ action: "wages", op: "employ", who: name, place: `${tag} town`, employer: emp.name, job: "the fall's PC test", wage: "1 SS", per: "day" }) : "(no employer or no name)";
+      return { tag, name, hid, built: built.split("\n")[0], wage: wage.split("\n")[0], employer: emp?.name ?? null,
+        facts: h ? { species: h.system?.details?.species?.value ?? "", chars: Object.fromEntries(Object.entries(h.system.characteristics).map(([k, v]) => [k, v.value])), wounds: h.system.status.wounds.value,
+          skills: Object.fromEntries(h.items.filter((i) => i.type === "skill").map((i) => [i.name, i.system?.total?.value ?? null])), items: h.items.size, folder: h.folder?.name ?? null } : null };
+    }, { id: ID }, 300000);
+    const okHire = !!hired.hid && /^Employed /.test(hired.wage);
+    check("9. a sandbox hireling is built and on another copy's wages", okHire, hired);
+    if (okHire) {
+      const H = hired.name;
+      said = await doLine(`> Do: mutate ${H}, body`);
+      check("9. `> Do: mutate` on an NPC who is no fallen PC is refused", /^refused: /i.test(said), said);
+      said = await DH({ action: "fallen", op: "takeover", hireling: H, player: LOGIN });
+      const ask = said.match(/place the (\d+) Extra Points: a new (\w+) starts with Fate (\d+), Resilience (\d+)/);
+      const still = await inPage((hid) => game.actors.get(hid)?.type === "npc" && !game.actors.get(hid).getFlag("world", "buildBin"), hired.hid);
+      if (!ask) {
+        check("9. takeover: asks how the player places the Extra Points (Core p. 33) and changes nothing", false, `${said} (species "${hired.facts?.species}": a species no owned Attributes table lists cannot be tested here)`);
+      } else {
+        check("9. takeover: first it asks how the player places the Extra Points (Core p. 33) and changes nothing", /^Not done yet\. Ask the player/.test(said) && still, said);
+        const extra = Number(ask[1]), f0 = Number(ask[3]), r0 = Number(ask[4]);
+        said = await DH({ action: "fallen", op: "takeover", hireling: H, player: LOGIN, extraFate: extra, extraResilience: 1 });
+        check("9. takeover: Extra Points that do not add up are refused", /^Refused: extraFate/.test(said), said);
+        said = await DH({ action: "fallen", op: "takeover", hireling: H, player: LOGIN, extraFate: 1, extraResilience: extra - 1 });
+        await sleep(1500);
+        const t9 = await inPage(({ hid, login }) => {
+          const L = window.__fc, old = game.actors.get(hid), u = game.users.getName(login);
+          const pc = game.actors.find((x) => x.type === "character" && x.getFlag("world", "takenOver")?.from === hid && !x.getFlag("world", "buildBin"));
+          const st = pc?.system?.status ?? {}, line = (L.journal().getFlag("world", "dmHelperLedger") ?? []).find((h) => h.actorId === hid);
+          return { old: old ? { name: old.name, folder: old.folder?.name ?? null, bin: old.getFlag("world", "buildBin")?.by ?? null } : null,
+            pc: pc ? { id: pc.id, name: pc.name, type: pc.type, sandbox: !!pc.getFlag("world", "sandbox"), owner: !!u && pc.testUserPermission(u, "OWNER"),
+              owners: game.users.filter((x) => !x.isGM && pc.testUserPermission(x, "OWNER")).map((x) => x.name), fate: st.fate?.value, fortune: st.fortune?.value, resilience: st.resilience?.value, resolve: st.resolve?.value,
+              chars: Object.fromEntries(Object.entries(pc.system.characteristics).map(([k, v]) => [k, v.value])), wounds: st.wounds?.value,
+              skills: Object.fromEntries(pc.items.filter((i) => i.type === "skill").map((i) => [i.name, i.system?.total?.value ?? null])), items: pc.items.size,
+              isPC: globalThis.MalusFallen.hasPC(login, "sandbox") } : null,
+            line: line ? { status: line.status, note: line.note ?? null } : null, assigned: u?.character?.id ?? null };
+        }, { hid: hired.hid, login: LOGIN });
+        check("9. takeover done: no differences reported, the wage line closed in the answer", /^Taken over: /.test(said) && !/DIFFERENCES|WARNING/.test(said) && /Wage line h\d+ closed/.test(said), said);
+        check(`9. the new sheet is a character, ${LOGIN}'s alone, flagged the sandbox's, with Fate ${f0 + 1} and Resilience ${r0 + extra - 1} (Fortune and Resolve the same)`,
+          t9.pc?.type === "character" && t9.pc.owner && same(t9.pc.owners, [LOGIN]) && t9.pc.sandbox && t9.pc.fate === f0 + 1 && t9.pc.fortune === f0 + 1 && t9.pc.resilience === r0 + extra - 1 && t9.pc.resolve === r0 + extra - 1, t9.pc);
+        check("9. its characteristics, Wounds and skill totals match the hireling's", !!t9.pc && same(t9.pc.chars, hired.facts.chars) && t9.pc.wounds === hired.facts.wounds && same(t9.pc.skills, hired.facts.skills),
+          t9.pc ? `items ${hired.facts.items} -> ${t9.pc.items}` : "no character sheet");
+        check("9. the hireling's NPC sheet is in the Build bin (not deleted), its wage line closed, and no login's assigned character changed in the sandbox",
+          t9.old?.bin === "hireling takeover" && t9.old.folder === "Build bin" && t9.line?.status === "left" && t9.assigned !== t9.pc?.id, { old: t9.old, line: t9.line });
+        check(`9. ${LOGIN} has a character in the sandbox again`, t9.pc?.isPC === true, t9.pc?.isPC);
+        said = await DH({ action: "offstage", op: "advance", id: CL });
+        check("9. now the fallen's last step comes", /step 3 of 3/.test(said) && /clock is finished/.test(said), said);
+        // the takeover put back
+        said = await DH({ action: "fallen", op: "untake", who: H });
+        await sleep(800);
+        const u9 = await inPage(({ hid, pcid }) => { const old = game.actors.get(hid); return { old: old ? { name: old.name, type: old.type, folder: old.folder?.name ?? null, bin: !!old.getFlag("world", "buildBin"), sandbox: !!old.getFlag("world", "sandbox") } : null, pc: !!game.actors.get(pcid) }; },
+          { hid: hired.hid, pcid: t9.pc?.id ?? "" });
+        check("9. untake: the hireling is an NPC again under its own name and folder, the sandbox character sheet gone", /^Undone: /.test(said) && u9.old?.name === H && u9.old.type === "npc" && !u9.old.bin && u9.old.sandbox
+          && u9.old.folder === hired.facts.folder && !u9.pc, `${said} | ${JSON.stringify(u9)}`);
+      }
+    }
+  } else info("9. the held last step and the takeover", CL ? "NOT TESTED: the copy has no player login as its owner, so nothing waits and nobody can take a hireling over" : "not run: the clock was not added");
+  // the fallen's own mutation: no card, no public roll, on the NPC sheet
+  const m0 = await inPage(({ npc }) => { const x = game.actors.get(npc), c = globalThis.MalusFallen.counts(x); return { t: Date.now(), body: c.body, mind: c.mind, msgs: game.messages.size }; }, { npc: f5.npc?.id });
+  said = await doLine(`> Do: mutate ${NPC}`);
+  check("9. `> Do: mutate <the fallen>` without body or mind is refused", /^refused: name the table/i.test(said), said);
+  said = await doLine(`> Do: mutate ${NPC}, body`);
+  let viaChoice = false;
+  if (/GM's choice|Nothing is on the sheet yet/.test(said)) {
+    viaChoice = true;
+    const pick = await inPage(async () => (await window.__fc.tableItems("mutatephys")).at(-1)?.name ?? null);
+    info("9. the table gave the GM's choice", said);
+    said = await doLine(`> Do: mutate ${NPC}, body, choice ${pick}`);
+  }
+  await sleep(1200);
+  const m1 = await inPage(({ npc, t }) => { const x = game.actors.get(npc), c = globalThis.MalusFallen.counts(x);
+    const seen = game.messages.contents.filter((m) => m.timestamp >= t && (!(m.whisper?.length) || /Mutation/.test(m.speaker?.alias ?? ""))).map((m) => `${m.speaker?.alias ?? "?"}: ${(m.content ?? "").replace(/<[^>]+>/g, " ").slice(0, 80)}`);
+    return { body: c.body, mind: c.mind, seen, later: x.items.filter((i) => i.getFlag("world", "fallenLater")).map((i) => i.name), card: x.getFlag("world", "mutationCard") ?? null }; }, { npc: f5.npc?.id, t: m0.t });
+  check(`9. \`> Do: mutate <the fallen>, body\`${viaChoice ? " (then the named choice)" : ""}: one more mutation of the body on the NPC sheet, no card`, /^ok: /i.test(said) && m1.body === m0.body + 1 && m1.later.length === 1 && !m1.card, `${said} | ${JSON.stringify(m1.later)}`);
+  check("9. nothing of it reached the table's chat (no public roll, no card, no whisper to a player)", !m1.seen.length, m1.seen);
+  said = await DH({ action: "fallen", op: "caught", who: NPC });
+  check("9. `fallen caught` marks it, and `fallen list` shows its clock", /is marked caught/.test(said) && /clock c\d+|caught/.test(await DH({ action: "fallen", op: "list" })), said);
 }
 
 // 10. undo puts the copy back as it was

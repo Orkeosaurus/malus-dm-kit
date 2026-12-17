@@ -901,6 +901,8 @@ async function stockedReset() {
   // (fallen.js undo; only a sheet carrying the sandbox flag is ever deleted), then any sandbox fallen sheet left over
   try {
     const F = globalThis.MalusFallen;
+    // a sandbox hireling a player took over (#82 Build 2) is an NPC hireling again, its sandbox character sheet removed
+    for (const c of game.actors.filter(x => x.type === "character" && x.getFlag("world", "sandbox") && x.getFlag("world", "takenOver") && !binned(x))) say(F?.untake ? await F.untake(c, { remove: true }) : `WARNING: ${c.name} is a taken-over hireling and fallen.js is not loaded: it was not put back`);
     for (const c of game.actors.filter(x => isCopy(x) && x.getFlag("world", "fallen"))) say(F?.undo ? await F.undo(c, { remove: true }) : `WARNING: ${c.name} fell to Chaos and fallen.js is not loaded: its fall was not undone`);
     const left = game.actors.filter(x => x.getFlag("world", "sandbox") && x.getFlag("world", "fallenFrom") && !binned(x));
     for (const x of left) await x.delete();
