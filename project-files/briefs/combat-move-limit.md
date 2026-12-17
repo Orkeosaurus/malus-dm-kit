@@ -3,7 +3,9 @@
 Thread "Stop PCs moving past their combat move" (Fable, 2026-12-17), design and build in one thread. One build in
 the cloud, then the PC step. Issue: #115. Generic for any campaign.
 
-**Status: CODED, PC STEP NEXT (2026-12-17).** Dustin's words, 2026-12-17 3:37 AM ET: "could you make it a change so
+**Status: LIVE, PC STEP PASSED 2026-12-17** (run 2 at 45f32c3, all 44 checks; run 1 at 866f411 failed two, see
+Facts: a late undo, and Stunned cut twice). Main 7bf06c2 to 71197d1. Owed: Dustin's look at a real mouse drag and the
+ruler's colours at a sandbox night; a mounted PC rides with mounts #111 Build 2's PC test. Dustin's words, 2026-12-17 3:37 AM ET: "could you make it a change so
 that a player cant move their character when theyve gone as far as they can in combat". Four questions were put to
 him the same hour, each with a recommendation (Q1 to Q4 below). **Answered 4:26 AM ET:** he chose "Yes, test it now"
 on the card that said the build goes onto the PC with the four recommended answers. They stand; don't re-ask.
