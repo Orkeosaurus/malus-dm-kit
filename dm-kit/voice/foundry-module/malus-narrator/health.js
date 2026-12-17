@@ -7,7 +7,7 @@
 // Posted to the bridge (POST /health-report); the check reads it at GET /health.
 // It reads only; it never changes anything in the world.
 const BRIDGE = "http://127.0.0.1:30777";
-export const HEALTH_BUILD = "health 2026-12-05";
+export const HEALTH_BUILD = "health 2026-12-17";
 const tableGM = () => (game.users.find((u) => u.active && u.isGM && u.name !== "Claude") ?? game.users.activeGM)?.isSelf;
 import { setTimeout, setInterval, clockReport } from "./clock.js";   // timers that keep time in a covered window (#52)
 import { spaceHealth } from "./space.js";
@@ -45,7 +45,6 @@ export async function healthBlock() {
   return {
     foundry: game.version,
     system: { id: game.system.id, version: game.system.version },
-    world: game.world.id,
     modules: Object.fromEntries(game.modules.filter((m) => m.active).map((m) => [m.id, { version: m.version }])),
     macros: game.macros.map((m) => m.name),
     dmHelperScript: await helperScript(),

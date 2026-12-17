@@ -246,6 +246,7 @@ function drawn() {
 }
 // The tag that sits over each token (the plate's bottom centre is just above the token's top).
 function tagsByToken(names) {
+  /* global drawnFn */   // put on the page beside this function (PAGE_HELPERS below)
   const d = (window.__rdrawn = drawnFn());
   const out = {};
   for (const n of names) {

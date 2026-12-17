@@ -186,7 +186,7 @@ try {
     const W = game.wfrp4e ?? {}, schema = CONFIG.Item?.dataModels?.extendedTest?.schema?.fields ?? null;
     const keys = (o) => (o ? Object.keys(o) : null);
     return { system: game.system.version,
-      opposed: { handler: typeof W.opposedHandler, OpposedHandler: typeof W.OpposedHandler ?? null, keys: Object.keys(W).filter((k) => /oppos/i.test(k)),
+      opposed: { handler: typeof W.opposedHandler, OpposedHandler: typeof W.OpposedHandler, keys: Object.keys(W).filter((k) => /oppos/i.test(k)),
         rolls: Object.keys(W.rolls ?? {}).filter((k) => /oppos/i.test(k)) },
       extended: schema ? { top: keys(schema), SL: keys(schema.SL?.fields), test: keys(schema.test?.fields), difficulty: keys(schema.difficulty?.fields),
         completion: keys(schema.completion?.fields), failingDecreases: keys(schema.failingDecreases?.fields), negativePossible: keys(schema.negativePossible?.fields) } : null };
