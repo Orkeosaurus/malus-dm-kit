@@ -42,6 +42,8 @@ Check in the cloud before the push, so the PC step is one pass:
 `python3 -m unittest discover -s dm-kit/panel -p "test_*.py"` (needs no Foundry),
 `python3 -m unittest discover -s tools/timeline -p "test_*.py"` (the world timeline's finder and build),
 `python3 -m unittest discover -s tools/adventure -p "test_*.py"` (the adventure loader's book finder),
+`npm ci --prefix tools/lint` once per clone (the code checker, ESLint: the node tests then read every script for slips;
+`node tools/lint/lint.mjs [file ...]` names each one, and a new Foundry name goes in `tools/lint/eslint.config.mjs`),
 `node --test tools/test/*.test.mjs` (Foundry mocks, e.g. the narrator module's soundscape.js),
 `node --check <file>` on each changed script, and a parse of each changed JSON file (the node tests
 also lint every file in `world-changes/`).

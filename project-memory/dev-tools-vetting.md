@@ -17,7 +17,8 @@ of the cloud container. Verdicts, so none is vetted twice:
   macro bodies (`foundry-macros/*.js`, `dm-kit/foundry/*.js` with a top-level `return` and `await`) do not
   parse as files; lint them wrapped in `(async function(){ ... })()`, with `args` and `scope` as globals.
   Needs a package.json + lockfile + `node_modules/` in .gitignore, one line in the repo CLAUDE.md check
-  list. Waits on Dustin's yes (card sent 12-17).
+  list. CHOSEN by Dustin 12-17 ("Add the code checker") and built in `tools/lint/`: [[code-checker-build]]
+  (it also found 2 small slips in old PC test scripts once build-test was read).
 - **fvtt-types (League of Foundry Developers) beta 14.370.0-beta.20261211: skip as a checker.** It matches
   his Foundry 14.370, but `tsc --checkJs` on the narrator module gave 1,702 errors in 4 s, all false alarms
   in the samples read (it does not know WFRP4e's actor methods, our own settings, or document fields such

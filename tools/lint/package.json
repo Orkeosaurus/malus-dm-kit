@@ -1,0 +1,9 @@
+{
+  "name": "malus-lint",
+  "private": true,
+  "description": "The code checker for cloud threads (ESLint). Never installed on the PC. See lint.mjs.",
+  "devDependencies": {
+    "eslint": "10.17.0",
+    "globals": "17.15.0"
+  }
+}
