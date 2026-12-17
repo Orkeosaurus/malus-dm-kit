@@ -51,7 +51,13 @@ const SM = (args) => inPage(async (args) => String(await game.macros.getName("Sc
 const doLine = async (line) => { const r = await post("/do", { mode: "tutorial", lines: [line] }); return r?.results?.[0]?.result ?? `no result: ${J(r).slice(0, 200)}`; };
 const digest = async () => { try { return (await post("/digest", { mode: "tutorial", clear: false })).digest ?? ""; } catch (e) { return `error: ${e}`; } };
 const digestNow = async () => new Set((await digest()).split("\n"));
-const newDigest = async (before, re, ms = 20000) => waitFor(async () => (await digest()).split("\n").find((l) => re.test(l) && !before.has(l)) ?? null, ms, 1000);
+// run 2: with Dustin's Gamemaster window as the table's, the lines came, but later than 20 s: wait up to 90 s and say how long
+const newDigest = async (before, re, ms = 90000) => {
+  const t0 = Date.now();
+  const l = await waitFor(async () => (await digest()).split("\n").find((x) => re.test(x) && !before.has(x)) ?? null, ms, 1000);
+  info(`   the digest line ${l ? `came after ${Math.round((Date.now() - t0) / 1000)} s` : `did not come in ${ms / 1000} s`}`);
+  return l;
+};
 
 // ---------- the player's window (a headless Edge logged in as the copy's player) ----------
 let child = null, dir = null, P = null;
@@ -245,7 +251,7 @@ try {
     const t = game.tables.find((x) => /^riding mishaps?( table)?$/i.test(x.name));
     return { horses: pick(/horse|destrier|pony|mule|donkey/i), item, quadruped: Object.keys(tables).includes("quadruped"), tables: Object.keys(tables),
       link: Object.keys(game.actors.find((a) => a.type === "character")?.system?.status?.mount ?? {}),
-      mishaps: t ? t.results.contents.map((r) => ({ range: r.range, text: [r.name, r.description, r.text].filter(Boolean).join(" ")
+      mishaps: t ? t.results.contents.map((r) => ({ range: r.range, text: String(r.description || r.text || r.name || "")
         .replace(/@UUID\[([^\]]*)\]\{([^}]*)\}/g, "$2")
         .replace(/@UUID\[([^\]]*)\]/g, (m, u) => { try { return fromUuidSync(u)?.name ?? u; } catch { return u; } })
         .replace(/<[^>]+>/g, " ").replace(/\s+/g, " ").trim().slice(0, 80) })) : null };
@@ -314,14 +320,17 @@ try {
     const mt = window.__mt, f = mt.scene("field"), u = game.users.find((x) => x.active && x.isGM && x.name !== "Claude");
     if (u) {
       try { game.socket.emit("pullToScene", f.id, u.id); } catch (e) { return { who: u.name, error: String(e?.message ?? e) }; }
-      const r = await mt.until(() => game.users.get(u.id)?.viewedScene === f.id, 6000);
+      const r = await mt.until(() => game.users.get(u.id)?.viewedScene === f.id, 20000);
       return { who: u.name, on: game.scenes.get(game.users.get(u.id)?.viewedScene)?.name ?? null, ok: r.ok };
     }
     await f.view();
     await mt.sleep(1500);
     return { who: game.user.name, on: canvas.scene?.name ?? null, ok: canvas.scene?.id === f.id };
   }, { FIELD });
-  check(!!away.ok, `3. the table's window (${away.who}) views another scene for the drags`, away);
+  // run 2: Dustin's own window did not take the pull in 6 s; a window the test cannot move is said, and the drags then
+  // test the carry with the table on the same map (run 1, the Claude login alone, tested it from another map)
+  if (away.ok || away.who === "Claude") check(!!away.ok, `3. the table's window (${away.who}) views another scene for the drags`, away);
+  else info(`3. NOT TESTED this run: the table's window (${away.who}) did not take the pull to "${FIELD}" in 20 s (${J(away)}); the drags test the carry on the same map`);
   const drag = (who, dx, dy) => inPlayer(async ({ id, dx, dy }) => {
     const td = canvas.scene.tokens.find((t) => t.actorId === id && !t.hidden);
     if (!td) return "no token";

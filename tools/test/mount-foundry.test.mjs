@@ -238,6 +238,11 @@ test("buying: Pay makes the animal from its owned sheet, the player's, linked, f
   assert.match(said.at(-1), /no owned book has a creature sheet/);
   assert.equal(await api.paid(lambert, { id: "i3", name: "Lantern", type: "trapping" }), null);
   assert.equal(said.length, 2, "a lantern is no animal: nothing said");
+  // the player sells it back: unlinked, binned, and the DM's line names it as it was (PC run 2: "(bin) Lambert's ...")
+  assert.equal(await api.sold(lambert, { itemId: "i1", name: "Riding Horse" }), a);
+  assert.equal(lambert.system.status.mount.id, "");
+  assert.match(a.name, /^\(bin\) /);
+  assert.match(said.at(-1), /^Lambert's Riding Horse is sold: .*Build bin/);
 });
 
 test("a day's care: an advance covers it, an onerous day owes the carer's test, nobody's care is the horse's Endurance", async () => {

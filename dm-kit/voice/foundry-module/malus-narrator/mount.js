@@ -534,10 +534,11 @@ export async function sold(pc, sale) {
   if (!tableGM() || !pc || !sale) return null;
   const animal = G().actors.find((a) => { const f = a.getFlag?.("world", FLAG); return f?.owner === pc.id && (f.item === sale.itemId || (!pc.items.get(f.item) && lc(f.sheet) === lc(sale.name))); });
   if (!animal) return null;
+  const name = animal.name;   // before the bin renames it "(bin) ..." (PC run 2)
   await unlink(pc, animal);
   for (const s of G().scenes) await stow(s, animal);
   await bin(animal, "mounts: sold");
-  say(E.L.sold(pc.name, animal.name), spaceOf(pc));
+  say(E.L.sold(pc.name, name), spaceOf(pc));
   return animal;
 }
 const dying = new Set();   // a death being written: the Dead condition's hook and a collapse's own call come together
