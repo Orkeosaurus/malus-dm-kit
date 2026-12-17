@@ -73,7 +73,9 @@ him):
 20. Mounts and skycraft #111 (Dustin 12-15 9:11 PM ET, "recc": three builds at the END, in order; brief
     briefs/mounts.md, [[mounts-design]]): B1 owning a mount (shares stack.js, placement.js, scene-maker.js, food.js,
     shop.js, panel.js, dm-helper.js, the guide); B2 mounted fights + NPC riders (combat.js, fight.js, engaged.js,
-    advantage.js, psych.js, tests.js, the #110 guard); B3 skycraft (lights.js, ranges, shop.js).
+    advantage.js, psych.js, tests.js, the #110 guard); B3 skycraft (lights.js, ranges, shop.js). B1 DONE, PASSED
+    12-17 (run 3 at b7b0ba9; main c5e53b0 to b7b0ba9; also touched mount.js, mount-engine.js, do.js, hands-engine.js,
+    sandbox.js, pages.py, do_lines.py; [[mounts-build]]); #111 open for B2 then B3; PC free from ~09:05Z 12-17.
 
 **Designed or owed, NOT queued (Dustin places them):** carts, wagons, coaches and boats as driven vehicles (later
 idea from #111's design, 12-15; EiS Companion has the sheets and rules); #40 three things to watch at the next sandbox night; #43
