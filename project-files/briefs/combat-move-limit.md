@@ -47,6 +47,12 @@ for the DM ("has moved N yd this Turn ... settle it in words", `npc.js` `pcMoved
 - Foundry can cut a drag at a cost (`constrainOptions.maxCost`), but it drops whole waypoints and would choose the
   PC's stopping square. Not used (Goal 3).
 - A token that is not on the tracker gets no history (a mount its rider's player owns, for one).
+- **Foundry's own cost of a move cannot be the count** (found in the build's review, same source): a window that
+  has not drawn the map prices a move at nothing (`token.mjs`, `if ( this.rendered ) ... else waypoint.cost = 0`),
+  and Foundry prices a climbed or crawled yard double (`config.mjs`, `costMultiplier: 2`) on top of the system's
+  own halving. The distance of each leg is always measured.
+- A Turn starts only on a step FORWARD of the tracker (`combat.mjs` `#triggerTurnEvents`); a turn set back clears
+  no path.
 
 ## Decisions
 
@@ -64,7 +70,10 @@ refuses the DM's tools on a PC token).
 **C. The limit.** `allowance()` of the mover: Run yards; a crawl when Prone or at 0 Wounds; half when Stunned;
 nothing when Unconscious, Surprised or Entangled. By the movement action the player has picked, as the system's
 ruler does: climb and swim half (swim whole for Amphibious), crawl half Movement, fly the Flight rating. Plus any
-yards the DM gave this Round (decision F). **A mounted PC (Q3, recommended)** is held to the mount's allowance,
+yards the DM gave this Round (decision F). **Yards are weighed by length and movement action, never by Foundry's
+cost:** each leg of the Round's path takes the share of the Round its own action gives it (8 yd walked of a Run
+of 16 is half the Round, and so is 4 yd climbed); a displacement (a shove by an effect) takes none. Difficult
+ground has no rule in this kit and is not counted. **A mounted PC (Q3, recommended)** is held to the mount's allowance,
 whichever of the two tokens its player drags.
 
 **D. The count is the Round's (Q1, recommended).** A fighter's path is cleared only when its OWN Turn starts
@@ -73,7 +82,10 @@ shove, a step back) come out of the same allowance, and a new one starts with it
 Foundry's own history: it survives a reload, every window reads the same number, and an undo gives the yards
 back. With the override the system's ruler shows the whole Round's path and its red part is the part that is
 refused. Before a PC's first Turn of a fight the count runs from the fight's start. NPCs' paths are kept the same
-way; nothing reads them but the ruler.
+way; nothing reads them but the ruler. When the round counter is taken over by a fight, every path is cleared
+once, so the fight's count starts from nothing. **An undo stays what it was:** a player's undo is good only for
+a move made since the tracker last stepped (as when Foundry cleared every path at every step); later it is refused
+with "<PC>'s move stands: the fight has moved on since it was made." A Gamemaster's undo is never refused.
 
 **E. At the limit.** The whole move is refused (Goal 3) and only that player sees one line:
 "That is too far: <PC> has 6 yd of movement left this Round (10 of 16 yd moved)." or "<PC> can move no farther
@@ -88,7 +100,8 @@ Refused outside a fight and for a token that is not a PC's. The word is `yards` 
 is already `move`.
 
 **G. What does not change.** NPCs (the Scene Maker already holds them). The digest lines for the DM: a PC out of
-a foe's reach while Engaged, and "has moved N yd" (now only reachable by Dustin's own hand). The taken-square
+a foe's reach while Engaged, and "has moved N yd" (now only reachable by Dustin's own hand; `npc.js` `pcMoved`
+adds the yards the DM gave, so a sprint is not told as "past their Run"). The taken-square
 refusal (#106) and the #110 guard run beside this one; any of the three can refuse a move.
 
 **H. Queue (Q4, recommended).** Coded now on `claude/project-thread-nakcc3`; the PC step takes the next free
@@ -107,7 +120,7 @@ slot, on Dustin's yes.
 - New `dm-kit/voice/foundry-module/malus-narrator/move-limit-engine.js` (pure) and `move-limit.js` (the glue:
   the override, `preMoveToken`, the Do line's work, `globalThis.MalusMoveLimit`), started from `narrator.js`.
 - `do.js` (form `yards`), `panel/do_lines.py` (the line's parser), `practice.js` (a stand-in's refused move says
-  why).
+  why), `npc.js` (`pcMoved`: the yards the DM gave).
 - The guide: one row in the Do lines table. `guide/fights/npc-turns.md`: the PC bullet. `dm-kit/players-guide.md`:
   one line.
 - Tests: `tools/test/move-limit.test.mjs`, `panel/test_do_lines.py`; PC test
@@ -125,7 +138,7 @@ In the PC step (hidden Claude login, a binned test scene, world backup first, no
    that would pass Run is refused, the token has not moved, and the line names the yards left; a move of exactly
    what is left goes through; one more square is refused with "can move no farther".
 3. Off its Turn the same PC is still held to what is left; when its Turn comes round the full allowance is back.
-4. An undo gives the yards back.
+4. An undo gives the yards back; once the tracker has stepped on, a player's undo is refused.
 5. `> Do: yards <PC>, sprint -2` lets it go Run - 2 farther; `, +4`; `, again` gives a fresh count; each refused
    outside a fight and for an NPC.
 6. Stunned halves it; Entangled refuses any move with the Condition named; Prone holds it to the crawl.

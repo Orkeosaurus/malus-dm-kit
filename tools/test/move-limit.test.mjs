@@ -78,16 +78,31 @@ test("the movement action the player picked, as the system's ruler has it", () =
 });
 
 // ---------------------------------------------------------------- how far a section of path counts
-test("a path counts by its cost, or by its distance when Foundry has no cost for it", () => {
-  assert.equal(E.yardsOf({ cost: 6, distance: 6 }), 6);
-  assert.equal(E.yardsOf({ cost: 12, distance: 6 }), 12, "difficult ground");
-  assert.equal(E.yardsOf({ cost: Infinity, distance: 6 }), 6);
-  assert.equal(E.yardsOf({ cost: 0, distance: 6 }), 0, "a displacement costs nothing");
-  assert.equal(E.yardsOf({ distance: 4 }), 4);
-  assert.equal(E.yardsOf(null), 0);
+test("a path's yards count by their length and the movement action they were made by", () => {
+  const walk = (yards) => ({ yards, action: "walk" });
+  assert.equal(E.yardsIn([walk(6), walk(4)], al()), 10);
+  assert.equal(E.yardsIn([{ yards: 6 }], al()), 6, "no action named: a walk");
+  assert.equal(E.yardsIn([walk(8), { yards: 4, action: "climb" }], al()), 16, "4 yd climbed is half a Round, as 8 yd walked is");
+  assert.equal(E.yardsIn([walk(8)], al(), { action: "climb" }), 4, "told in climbed yards");
+  assert.equal(E.yardsIn([{ yards: 30, action: "fly" }], al({ flight: 60 })), 8, "half the Flight rating: half the Run");
+  assert.equal(E.yardsIn([{ yards: 10, action: "displace" }, walk(2)], al()), 2, "a shove is not the fighter's own movement");
+  assert.equal(E.yardsIn([{ yards: 1, action: "crawl" }], al()), 8, "a crawl is half Movement: 1 yd of 2");
+  assert.equal(E.yardsIn([{ yards: 4, action: "swim" }], al(), { amphibious: true }), 4);
+  assert.equal(E.yardsIn(null, al()), 0);
+  assert.equal(E.yardsIn([walk(2)], al({ conditions: ["prone"] })), 2, "Prone: every yard is a crawled one");
 });
 
-// ---------------------------------------------------------------- the verdict and its line (decision E)
+test("yards the DM gave are Run yards: half as many when climbed", () => {
+  assert.deepEqual(E.limitOf(al(), { action: "climb", bonus: 4 }), { limit: 10, base: 8, bonus: 2, why: null });
+});
+
+test("an undo is good only for a move made since the tracker last stepped", () => {
+  assert.equal(E.undoStale({ movedAt: 2000, stepAt: 1000 }), false);
+  assert.equal(E.undoStale({ movedAt: 1000, stepAt: 2000 }), true);
+  assert.equal(E.undoStale({ movedAt: undefined, stepAt: 0 }), true, "a window that saw no move (a reload)");
+  assert.equal(E.undoLine("Ada"), "Ada's move stands: the fight has moved on since it was made.");
+});
+
 test("a move inside what is left goes through, to the last yard", () => {
   assert.deepEqual(E.verdict({ name: "Gundrik", limit: 16, spent: 0, pending: 16 }), { ok: true, left: 0 });
   assert.deepEqual(E.verdict({ name: "Gundrik", limit: 16, spent: 10, pending: 6 }), { ok: true, left: 0 });
@@ -194,13 +209,15 @@ function world({ me = "riki", gmPlays = "", sceneFlags = {}, started = true, cou
   said.length = 0;
   return { c, scene, tl, tg, tgob, th, lambert, gundrik, horse, users };
 }
-// a move as preMoveToken gets it: `yards` to walk now, `spent` on the token's recorded path
-const mv = (yards, spent = 0, more = {}) => ({ method: "dragging", passed: { cost: yards, distance: yards, waypoints: [] }, pending: { cost: 0, distance: 0, waypoints: [] },
-  history: { recorded: { cost: spent, distance: spent, waypoints: [] } }, ...more });
+// a recorded path of `yards` along the map's top edge (50 px a yard), made by one movement action. Its costs are
+// Foundry's, which must never be read: nothing for a window that has not drawn the map, double for a climb
+const hist = (yards, action = "walk") => (yards ? [{ x: 0, y: 0, action, cost: 0 }, { x: yards * 50, y: 0, action, cost: action === "climb" ? yards * 2 : 0 }] : []);
+// a move as preMoveToken gets it: `yards` to go now, `spent` already on the token's recorded path
+const mv = (yards, spent = 0, more = {}) => ({ method: "dragging", spent, passed: { cost: 0, distance: yards, waypoints: [{ action: more.action ?? "walk" }] }, pending: { cost: 0, distance: 0, waypoints: [] }, ...more });
 
 globalThis.Hooks = { on() {}, once() {} };
 const M = await import(MOD("move-limit.js"));
-const pre = M._test.onPreMove;
+const pre = (td, m, op) => { td._source._movementHistory = hist(m.spent, m.was ?? "walk"); return M._test.onPreMove(td, m, op); };
 
 test("wall: a player's PC goes to its Run in a fight and no farther, and the player is told the yards left", () => {
   const { tl } = world();
@@ -215,10 +232,42 @@ test("wall: a player's PC goes to its Run in a fight and no farther, and the pla
   assert.equal(r.left, 0);
 });
 
-test("wall: a move by code in a player's window is held too (a practice stand-in), an undo never", () => {
+test("wall: a move by code in a player's window is held too (a practice stand-in)", () => {
   const { tl } = world();
   assert.equal(pre(tl, mv(20, 0, { method: "api" }), {}), false);
-  assert.equal(pre(tl, mv(20, 16, { method: "undo" }), {}), undefined);
+});
+
+test("wall: a player's undo gives the yards back, until the tracker steps on; a Gamemaster's always", () => {
+  const { tl, c } = world();
+  assert.equal(pre(tl, mv(16, 16, { method: "undo" }), {}), false, "this window saw no move of it (a reload)");
+  M._test.onMoveToken(tl, { method: "dragging" });
+  assert.equal(pre(tl, mv(16, 16, { method: "undo" }), {}), undefined, "the move just made");
+  const real = Date.now;
+  try {
+    Date.now = () => real() + 5000;
+    M._test.onUpdateCombat(c, { turn: 1 });
+    assert.equal(pre(tl, mv(16, 16, { method: "undo" }), {}), false);
+    assert.equal(said.at(-1), "Lambert's move stands: the fight has moved on since it was made.");
+    game.user = game.users.get("gm");
+    assert.equal(pre(tl, mv(16, 16, { method: "undo" }), {}), undefined, "the Gamemaster's undo");
+  } finally { Date.now = real; }
+});
+
+test("wall: yards are weighed by the movement action, never by Foundry's cost", () => {
+  const { tl } = world();
+  assert.equal(pre(tl, mv(8, 8), {}), undefined, "8 yd walked, 8 more: the Run");
+  assert.equal(pre(tl, mv(4, 8, { action: "climb" }), {}), undefined, "8 yd walked, then 4 yd climbed: the other half");
+  assert.equal(pre(tl, mv(6, 8, { action: "climb" }), {}), false);
+  assert.equal(said.at(-1), "That is too far: Lambert has 4 yd of movement left this Round (4 of 8 yd moved).");
+  assert.equal(pre(tl, mv(8, 4, { was: "climb" }), {}), undefined, "4 yd climbed, then 8 yd walked");
+  assert.equal(pre(tl, mv(10, 4, { was: "climb" }), {}), false);
+});
+
+test("wall: Foundry's own measure of a path is used when it gives one (the grid's diagonals)", () => {
+  const { tl } = world();
+  tl.measureMovementPath = (h) => ({ waypoints: h.map((w, i) => ({ backward: i ? { distance: 12, cost: 0 } : null })) });
+  assert.equal(pre(tl, mv(4, 3), {}), undefined, "3 yd as the crow flies, 12 as the grid counts");
+  assert.equal(pre(tl, mv(6, 3), {}), false);
 });
 
 test("wall: nothing is held out of a fight, in the round counter, off a battle map, or for a fighter not on the tracker", () => {
@@ -272,7 +321,7 @@ test("wall: a mounted PC goes by the mount's allowance, whichever token its play
   assert.equal(pre(tl, mv(30), {}), undefined, "the horse's Run is 32");
   assert.equal(pre(tl, mv(34), {}), false);
   // the mount is not on the tracker and has no history of its own: its rider's counts
-  tl._source._movementHistory = [{ cost: 0 }, { cost: 20 }];
+  tl._source._movementHistory = hist(20);
   assert.equal(pre(th, mv(12), {}), undefined);
   assert.equal(pre(th, mv(14), {}), false);
   assert.match(said.at(-1), /Lambert has 12 yd of movement left this Round \(20 of 32 yd moved\)/);
@@ -293,14 +342,15 @@ test("count: Foundry's turn-start clearing is narrowed to the fighter whose Turn
   assert.equal(M.keepRoundHistory(class {}), false, "a Foundry without the method: not in");
 });
 
-test("count: the yards on a recorded path are its waypoints' costs", () => {
-  const { tl } = world();
-  assert.equal(M.historyYards(tl), 0);
-  tl._source._movementHistory = [{ cost: 0 }, { cost: 4 }, { cost: 6 }];
-  assert.equal(M.historyYards(tl), 10);
-  tl._source._movementHistory = [{ cost: 0 }, { x: 1 }];
-  tl.measureMovementPath = () => ({ distance: 8, cost: Infinity });
-  assert.equal(M.historyYards(tl), 8, "no cost on a waypoint: the path's length");
+test("count: the round counter taken over by a fight starts the fight's count from nothing", async () => {
+  const { c } = world({ me: "gm" });
+  M._test.onUpdateCombat(c, { flags: { "malus-narrator": { counter: null } } });
+  await new Promise((r) => setImmediate(r));
+  assert.deepEqual(c.cleared, ["all"]);
+  const p = world({ me: "riki" });
+  M._test.onUpdateCombat(p.c, { flags: { "malus-narrator": { counter: null } } });
+  await new Promise((r) => setImmediate(r));
+  assert.deepEqual(p.c.cleared, [], "only the table's window");
 });
 
 test("Do line: a sprint adds Run + SL, kept on the token for this fight, and the wall reads it", async () => {
@@ -310,21 +360,22 @@ test("Do line: a sprint adds Run + SL, kept on the token for this fight, and the
   game.user = game.users.get("riki");
   assert.equal(pre(tl, mv(14, 16), {}), undefined);
   assert.equal(pre(tl, mv(16, 16), {}), false);
-  // its own next Turn starts: the table GM's window drops the extra yards
-  game.user = game.users.get("gm");
-  c.turn = 0;
-  M._test.onUpdateCombat(c, { turn: 0 });
-  await new Promise((r) => setImmediate(r));
+  // its own next Turn starts: the extra yards go where the path is cleared
+  class Combat { async _clearMovementHistoryOnStartTurn() { return this.clearMovementHistories(); } }
+  M.keepRoundHistory(Combat);
+  await Combat.prototype._clearMovementHistoryOnStartTurn.call(c, c.combatants[1], {});
+  assert.deepEqual(tl.flags.world.malusMove, { combat: "fight", bonus: 14 }, "the Goblin's Turn: Lambert's stay");
+  await Combat.prototype._clearMovementHistoryOnStartTurn.call(c, c.combatants[0], {});
   assert.equal(tl.flags.world.malusMove, undefined);
 });
 
 test("Do line: plain yards add up; again clears the path and the extra yards", async () => {
   const { tl } = world({ me: "gm" });
-  tl._source._movementHistory = [{ cost: 0 }, { cost: 16 }];
+  tl._source._movementHistory = hist(16);
   assert.equal(await M.yards(tl, { by: 4 }), "ok: Lambert may move 4 yd more this Round; 4 yd left");
   assert.equal(await M.yards(tl, { by: 2 }), "ok: Lambert may move 2 yd more this Round; 6 yd left");
   assert.equal(await M.yards(tl, { again: true }), "ok: Lambert's movement this Round is counted from nothing again (16 yd)");
-  assert.equal(M.historyYards(tl), 0);
+  assert.deepEqual(M.historyLegs(tl), []);
   assert.equal(tl.flags.world.malusMove, undefined);
 });
 

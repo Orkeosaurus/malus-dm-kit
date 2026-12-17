@@ -13,6 +13,7 @@
 //     never moves one: the whole move is refused (as the taken square is, #106).
 //   - the DM's "> Do: yards" line (decision F), the table GM's window: a sprint's Run + SL, yards a ruling gives, or
 //     the count started again. Extra yards sit on the PC's token (flag world.malusMove) until its next Turn starts.
+//   - an undo (Foundry's own) gives a move's yards back, for a player only until the tracker steps on (as before).
 // Pure parts: move-limit-engine.js (tools/test/move-limit.test.mjs); the glue is proved in the PC step
 // (dm-kit/build-test/move-limit/test-move-limit.mjs). Campaign-neutral: no scene, actor or player name here.
 import * as E from "./move-limit-engine.js";
@@ -38,7 +39,9 @@ export function keepRoundHistory(cls = globalThis.CONFIG?.Combat?.documentClass)
   const mine = async function (combatant, context) {
     // a fight only: the round counter outside a fight (#75) and anything else keep Foundry's own way
     if (!isFight(this) || !combatant || typeof this.clearMovementHistories !== "function") return core.call(this, combatant, context);
-    return this.clearMovementHistories([combatant]);
+    const out = await this.clearMovementHistories([combatant]);
+    await dropBonus(combatant.token);                       // yards the DM gave end with the path they were added to
+    return out;
   };
   mine._malusMoveLimit = true;
   proto._clearMovementHistoryOnStartTurn = mine;
@@ -70,41 +73,53 @@ function ownPC(actor) {
     return !!mine && base.id === mine.id;
   } catch { return false; }
 }
-// the yards on a token's recorded path, as Foundry sums them for a move (each waypoint's cost); its length where a
-// waypoint has no cost
-export function historyYards(td) {
-  const h = td?.movementHistory ?? td?._source?._movementHistory ?? [];
-  if (!h.length) return 0;
-  let cost = 0;
-  for (const w of h) cost += w.cost === null || w.cost === undefined ? Infinity : Number(w.cost);
-  if (Number.isFinite(cost)) return Math.max(0, cost);
-  try { return E.yardsOf({ distance: td.measureMovementPath(h)?.distance }); } catch { return 0; }
+// A path's legs, each {yards, action}: its length as Foundry measures it on this map (the grid's diagonals as the
+// ruler counts them) and the movement action it was made by. Foundry's own cost is not used (move-limit-engine.js).
+export function legsOf(td, waypoints) {
+  const h = [...(waypoints ?? [])];
+  if (h.length < 2) return [];
+  let m = null;
+  try { m = td.measureMovementPath?.(h) ?? null; } catch { m = null; }
+  const scene = td.parent, per = num(scene?.grid?.distance, 2) / (num(scene?.grid?.size, 100) || 100);
+  return h.slice(1).map((w, i) => {
+    const d = Number(m?.waypoints?.[i + 1]?.backward?.distance);
+    return { yards: Number.isFinite(d) ? Math.max(0, d) : Math.hypot(num(w.x) - num(h[i].x), num(w.y) - num(h[i].y)) * per, action: w.action ?? "walk" };
+  });
 }
+// the legs of a token's recorded path: what it has moved since its own Turn began (the count, above)
+export const historyLegs = (td) => legsOf(td, td?.movementHistory ?? td?._source?._movementHistory ?? []);
 const amphibious = (actor) => { try { return [...(actor?.items ?? [])].some((i) => i.type === "trait" && !i.system?.disabled && /^amphibious\b/i.test(i.name)); } catch { return false; } };
 const actionOf = (td, movement) => {
   const last = movement?.pending?.waypoints?.at?.(-1) ?? movement?.passed?.waypoints?.at?.(-1) ?? null;
   return last?.action ?? td?.movementAction ?? "walk";
 };
-// this move's own yards: the path about to be walked and what is still to come after it
-function pendingYards(td, movement) {
-  if (movement?.passed || movement?.pending) return E.yardsOf(movement.passed) + E.yardsOf(movement.pending);
+// this move's own legs: the path about to be walked and what is still to come after it
+function moveLegs(td, movement) {
+  const leg = (s) => ({ yards: Math.max(0, num(s?.distance)), action: s?.waypoints?.at?.(-1)?.action ?? td?.movementAction ?? "walk" });
+  if (movement?.passed || movement?.pending) return [leg(movement.passed), leg(movement.pending)].filter((l) => l.yards > 0);
   const o = movement?.origin ?? td?._source, d = movement?.destination;
-  if (!o || !d) return 0;
-  const scene = td.parent, per = num(scene?.grid?.distance, 2) / num(scene?.grid?.size, 100);
-  return Math.hypot(num(d.x) - num(o.x), num(d.y) - num(o.y)) * per;
+  if (!o || !d) return [];
+  return legsOf({ parent: td.parent }, [{ x: o.x, y: o.y }, { x: d.x, y: d.y, action: td?.movementAction ?? "walk" }]);
 }
 
-// Where a PC's movement stands this Round. who: moverOf(); c: its fight; o: {action, spent}
-// -> {name, limit, base, bonus, why, spent, left, mounted}
-export function stateOf(who, c, o = {}) {
+// Where a PC's movement stands this Round, in yards of one movement action. who: moverOf(); c: its fight;
+// o: {action: the movement action to tell it in (walk), legs: this move's own, to add up as `pending`}
+// -> {name, limit, base, bonus, why, spent, left, mounted, pending}
+export function stateOf(who, c, o = {}) { const { exact, ...st } = measure(who, c, o); return st; }
+function measure(who, c, o = {}) {
   const from = who.mount ?? who.pc;                       // a mounted PC goes by its mount's allowance (decision C)
-  const l = E.limitOf(allowanceOf(from.actor), { action: o.action, amphibious: amphibious(from.actor), bonus: E.bonusOf(flagOf(who.pc), c?.id) });
-  const spent = o.spent ?? historyYards(who.pc);
-  return { name: who.pc.name, ...l, spent: Math.round(spent * 10) / 10, left: Math.round(Math.max(0, l.limit - spent) * 10) / 10, mounted: !!who.mount };
+  const al = allowanceOf(from.actor), opt = { action: o.action, amphibious: amphibious(from.actor) };
+  const l = E.limitOf(al, { ...opt, bonus: E.bonusOf(flagOf(who.pc), c?.id) });
+  // a mount that is not on the tracker has no path of its own: its rider's counts, whichever token is moved
+  const spent = E.yardsIn(historyLegs(who.pc), al, opt), pending = E.yardsIn(o.legs, al, opt);
+  const r = (n) => Math.round(n * 10) / 10;
+  return { name: who.pc.name, ...l, spent: r(spent), left: r(Math.max(0, l.limit - spent)), mounted: !!who.mount, pending: r(pending), exact: { spent, pending } };
 }
 
 // ---------------------------------------------------------------- the wall (every window)
 const hooks = { preMove: 0, judged: 0, last: null, refused: [], patched: false };
+const movedAt = new Map();            // PC token id -> this window's clock at its last move (not an undo)
+let stepAt = 0;                       // this window's clock when a fight's tracker last stepped
 let toldAt = 0, toldLine = "";
 function tell(line) {
   const now = Date.now();
@@ -119,13 +134,15 @@ export function judge(td, movement, operation, user = G()?.user) {
   const c = fightOf(who.pc);
   const method = movement?.method ?? operation?.movement?.[td.id]?.method ?? operation?.method;
   const gm = !!user?.isGM;
+  if (method === "undo") {
+    // a player's undo of a move made before the tracker last stepped is refused; any other undo gives the yards back
+    if (gm || !c || !battleMap(td.parent) || !E.undoStale({ movedAt: movedAt.get(who.pc.id), stepAt })) return null;
+    return { held: "player", method, ...stateOf(who, c), ok: false, line: E.undoLine(who.pc.name) };
+  }
   const held = E.held({ fight: !!c, battleMap: battleMap(td.parent), pc: true, gm, claude: user?.name === "Claude", ownPC: gm ? ownPC(who.pc.actor) : false, method });
   if (!held) return null;
-  // the moved token's own history comes with the move; a mount that is not on the tracker has none: its rider's counts
-  const spent = td.id === who.pc.id && movement?.history?.recorded ? E.yardsOf(movement.history.recorded) : historyYards(who.pc);
-  const st = stateOf(who, c, { action: actionOf(td, movement), spent });
-  const pending = pendingYards(td, movement);
-  return { held, method: method ?? null, pending: Math.round(pending * 10) / 10, ...st, ...E.verdict({ name: st.name, limit: st.limit, spent, pending, why: st.why }) };
+  const { exact, ...st } = measure(who, c, { action: actionOf(td, movement), legs: moveLegs(td, movement) });
+  return { held, method: method ?? null, ...st, ...E.verdict({ name: st.name, limit: st.limit, spent: exact.spent, pending: exact.pending, why: st.why }) };
 }
 function onPreMove(td, movement, operation) {
   hooks.preMove++;
@@ -152,7 +169,7 @@ export async function yards(td, a = {}) {
   if (a.again) {
     try { await who.pc.clearMovementHistory?.(); } catch (e) { return `failed: ${who.pc.name}'s path could not be cleared (${e?.message ?? e})`; }
     try { if (flagOf(who.pc)) await who.pc.unsetFlag("world", E.FLAG); } catch (e) { console.warn("Malus move limit | flag", e); }
-    return E.againLine({ name: who.pc.name, limit: stateOf(who, c, { spent: 0 }).limit });
+    return E.againLine({ name: who.pc.name, limit: stateOf(who, c).limit });
   }
   if (al.move === "none") return `refused: ${who.pc.name} cannot move this Turn (${al.notes.join("; ")})`;
   let add, sprint = null;
@@ -166,13 +183,21 @@ export async function yards(td, a = {}) {
   catch (e) { return `failed: the yards could not be kept on ${who.pc.name}'s token (${e?.message ?? e})`; }
   return E.gaveLine({ name: who.pc.name, yards: add, sprint, run: al.run, left: stateOf(who, c).left });
 }
-// a PC's extra yards end when its own next Turn starts (the path is cleared then too), and with the fight
+// a PC's extra yards end where its path is cleared (its own next Turn's start: keepRoundHistory), and with the fight
 async function dropBonus(td) {
   try { if (td && flagOf(td)) await td.unsetFlag("world", E.FLAG); } catch (e) { console.warn("Malus move limit | flag", e); }
 }
+function onMoveToken(td, movement) {
+  if ((movement?.method ?? null) === "undo") return;
+  const who = moverOf(td);
+  if (who) movedAt.set(who.pc.id, Date.now());
+}
 function onUpdateCombat(c, changed) {
-  if (!tableGM() || !("turn" in (changed ?? {}) || "round" in (changed ?? {})) || !isFight(c)) return;
-  dropBonus(c.combatant?.token);
+  if (!isFight(c)) return;
+  if ("turn" in (changed ?? {}) || "round" in (changed ?? {})) stepAt = Date.now();
+  // the round counter became the fight ("> Combat: start" on it): what was walked while it counted is not the fight's
+  const f = changed?.flags?.[MOD];
+  if (tableGM() && f && "counter" in f && !f.counter) Promise.resolve(c.clearMovementHistories?.()).catch((e) => console.warn("Malus move limit | takeover", e));
 }
 function onDeleteCombat(c) {
   if (!tableGM()) return;
@@ -206,6 +231,7 @@ export function initMoveLimit(H = globalThis.Hooks) {
   try { hooks.patched = keepRoundHistory(); } catch (e) { console.warn("Malus move limit | the Round's history", e); }
   if (!hooks.patched) console.warn("Malus move limit | Foundry's turn-start clearing was not found: a PC's yards count from the last tracker step only");
   H.on("preMoveToken", onPreMove);
+  H.on("moveToken", onMoveToken);
   H.on("updateCombat", onUpdateCombat);
   H.on("deleteCombat", onDeleteCombat);
   try {
@@ -227,4 +253,4 @@ export function initMoveLimit(H = globalThis.Hooks) {
 }
 
 // for tools/test/move-limit.test.mjs (Foundry mocks)
-export const _test = { onPreMove, onUpdateCombat, hooks };
+export const _test = { onPreMove, onMoveToken, onUpdateCombat, onDeleteCombat, hooks };

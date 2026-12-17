@@ -2,12 +2,12 @@
 // project-files/briefs/combat-move-limit.md). No Foundry: move-limit.js passes everything in.
 //   - whose move is held (decisions A and B)
 //   - the limit: the fighter's allowance (npc-rules.js allowance(): Core p. 165, the Conditions pp. 167-169), by the
-//     movement action picked, plus yards the DM gave this Round (decisions C and F)
+//     movement action picked, plus yards the DM gave this Round (decisions C and F); how a path's yards are weighed
 //   - the verdict on a move and the one line its player sees (decision E)
 //   - the DM's "> Do: yards" line: a sprint's yards, the yards kept on the token, the answers (decision F)
 // Campaign-neutral: no scene, actor or player name here. Test: tools/test/move-limit.test.mjs.
 
-export const BUILD = "move limit #115 2026-12-17 r1";   // bump on every change to move-limit.js or this file: the PC test reloads a login that runs another
+export const BUILD = "move limit #115 2026-12-17 r2";   // bump on every change to move-limit.js or this file: the PC test reloads a login that runs another
 
 const num = (v, d = 0) => (Number.isFinite(Number(v)) ? Number(v) : d);
 const r1 = (n) => Math.round(num(n) * 10) / 10;
@@ -29,32 +29,53 @@ export function held(m) {
   return HAND_METHODS.has(m.method) ? "gm-own" : null;
 }
 
+// An undo stays what Foundry made it before the count was kept for the Round: good only for a move made since the
+// tracker last stepped (a move, a blow, then the move taken back a Turn later would be a free step away).
+// movedAt, stepAt: this window's clock at the PC's last move and at the tracker's last step (0: not seen here)
+export const undoStale = ({ movedAt, stepAt } = {}) => !(num(movedAt) > 0 && num(movedAt) >= num(stepAt));
+export const undoLine = (name) => `${name}'s move stands: the fight has moved on since it was made.`;
+
 // ---------------------------------------------------------------- the limit (decision C)
-// a: npc-rules.js allowance() of the mover (the mount's, for a mounted PC); o: {action, amphibious, bonus}
-//   action: Foundry's movement action for the move (walk | fly | swim | crawl | climb | blink | ...), as the WFRP4e
-//   system's own ruler reads it: climb and swim half, swim whole for Amphibious, crawl half Movement, fly the Flight rating
-// -> {limit, base, bonus, why}: yards for the Round; why names the Condition that stops all movement
+// Yards count by their length and the movement action they were made by, never by Foundry's own "cost": the WFRP4e
+// system's ruler reads climb and swim as half, a crawl as half Movement and flight as the Flight rating, Foundry
+// prices a climbed or crawled yard double on top of that, and it prices a move in a window that has not drawn the map
+// at nothing (v14.370 token.mjs). So a yard is weighed here, the same in every window.
+const FREE = new Set(["displace"]);   // a shove by an effect, not the fighter's own movement
+// How far the fighter may go in a Round by one movement action alone.
+// a: npc-rules.js allowance() of the mover (the mount's, for a mounted PC); o: {amphibious}
+export function reachOf(a, action = "walk", o = {}) {
+  if (!a || a.move === "none") return 0;
+  if (a.move === "stand") return num(a.walk);              // Prone or at 0 Wounds: a crawl, whatever is picked
+  const act = String(action ?? "walk").toLowerCase(), run = num(a.run);
+  if (act === "fly" && num(a.fly) > 0) return num(a.fly);
+  if (act === "climb" || (act === "swim" && !o.amphibious)) return run / 2;
+  if (act === "crawl") return num(a.crawl);
+  return run;
+}
+// o: {action, amphibious, bonus}: action is Foundry's movement action for the move (walk | fly | swim | crawl | climb |
+// blink | ...); bonus the yards the DM gave this Round, in Run yards
+// -> {limit, base, bonus, why}: yards for the Round by that action; why names the Condition that stops all movement
 export function limitOf(a, o = {}) {
   if (!a || a.move === "none") {
     const why = String(a?.notes?.[0] ?? "").split(":")[0].trim() || null;
     return { limit: 0, base: 0, bonus: 0, why };
   }
-  const action = String(o.action ?? "walk").toLowerCase();
-  let base = num(a.run);
-  if (a.move === "stand") base = num(a.walk);              // Prone or at 0 Wounds: a crawl, whatever is picked
-  else if (action === "fly" && num(a.fly) > 0) base = num(a.fly);
-  else if (action === "climb" || (action === "swim" && !o.amphibious)) base = num(a.run) / 2;
-  else if (action === "crawl") base = num(a.crawl);
-  const bonus = Math.max(0, num(o.bonus));
+  const base = reachOf(a, o.action, o), whole = reachOf(a, "walk", o);
+  const bonus = whole > 0 ? Math.max(0, num(o.bonus)) * (base / whole) : 0;   // yards given are Run yards: half as many climbed
   return { limit: r1(base + bonus), base: r1(base), bonus: r1(bonus), why: null };
 }
-
-// how far a section of path counts (Foundry's {cost, distance}, in the scene's yards): its cost, which is its length
-// unless the ground makes it dearer or the move is a displacement (0); its length where Foundry has no cost for it
-export function yardsOf(section) {
-  if (!section) return 0;
-  const c = Number(section.cost);
-  return Math.max(0, Number.isFinite(c) && section.cost !== null && section.cost !== undefined ? c : num(section.distance));
+// The yards a path has used, told in yards of one movement action (o.action): each leg {yards, action} takes the share
+// of the Round its own action gives it (8 yd walked of a Run of 16 is half the Round, and so is 4 yd climbed).
+export function yardsIn(legs, a, o = {}) {
+  const base = reachOf(a, o.action, o);
+  let sum = 0;
+  for (const l of legs ?? []) {
+    const act = String(l?.action ?? "walk").toLowerCase(), yards = Math.max(0, num(l?.yards));
+    if (FREE.has(act) || !yards) continue;
+    const reach = reachOf(a, act, o);
+    sum += base > 0 && reach > 0 ? yards * (base / reach) : yards;   // a fighter who cannot move: any yard is a yard too many
+  }
+  return sum;
 }
 
 // ---------------------------------------------------------------- the verdict (decision E)

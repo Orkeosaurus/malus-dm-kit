@@ -15,7 +15,7 @@
 //   2. The wall: inside its Run the copy moves; a move that would pass it is refused whole with the yards left; a move
 //      of exactly what is left goes through; one more square is refused with "can move no farther".
 //   3. Off its Turn it is held to what is left; when its own Turn comes round the allowance is whole again.
-//   4. An undo (Foundry's own) takes the path back and gives the yards back.
+//   4. An undo (Foundry's own) takes the path back and gives the yards back, until the tracker steps on.
 //   5. "> Do: yards <copy>, sprint -2", ", +4" and ", again"; refused for the Bandit, and with no fight.
 //   6. Stunned halves it; Entangled refuses any move and names the Condition; Prone holds it to the crawl.
 //   7. With no fight the same player moves as far as they like.
@@ -80,8 +80,12 @@ const tok = () => inPage(({ hubId, name }) => { const t = game.scenes.get(hubId)
 const state = () => inPage(({ hubId, id }) => MalusMoveLimit.state(game.scenes.get(hubId).tokens.get(id)), { hubId, id: T.id });
 const fight = () => inPage(() => { const c = game.combats.find((x) => x.getFlag("world", "fightTest"));
   return c ? { id: c.id, round: c.round, turn: c.turn, who: c.combatant?.name ?? null } : null; });
+// The tracker stepped FORWARD to that fighter's turn, as "> Combat: next" steps it: Foundry starts a Turn (and clears
+// a path) only on a step forward, never when a turn is set back (combat.mjs #triggerTurnEvents).
 const setTurn = (name) => inPage(async (name) => { const c = game.combats.find((x) => x.getFlag("world", "fightTest"));
-  const i = c.turns.findIndex((t) => t.name === name); if (i < 0) return false; if (c.turn !== i) await c.update({ turn: i }); return true; }, name);
+  if (!c.turns.some((t) => t.name === name)) return false;
+  for (let i = 0; i <= c.turns.length && c.combatant?.name !== name; i++) { await c.nextTurn(); await window.__ft.sleep(700); }
+  return c.combatant?.name === name; }, name, 60000);
 // the copy at the strip's west end, its path and extra yards cleared: a fresh Round's count without a tracker step
 const fresh = () => inPage(async ({ hubId, id, x, y }) => {
   const t = () => game.scenes.get(hubId).tokens.get(id);
@@ -174,26 +178,28 @@ try {
   await openPlayer(C.player);
   check((await pv("globalThis.MalusMoveLimit?.build ?? null")) === BUILD, "0. the player's window runs move-limit.js");
   await pv("globalThis.MalusChatLines?.dry?.(true) ?? null").catch(() => null);
+  const drawn = await inPlayer(({ hubId, id }) => ({ map: !!canvas?.ready && canvas.scene?.id === hubId, token: !!game.scenes.get(hubId).tokens.get(id)?.rendered }), { hubId, id: T.id });
+  info(`the player's window ${drawn?.token ? "has drawn" : "has NOT drawn"} the copy's token (Foundry prices a move at nothing in a window that has not; the count goes by length either way)`);
 
   // ---------- 1. the count is the Round's ----------
   if (want(1)) {
-    await setTurn(C.token); await sleep(1500);
+    await setTurn(C.token); await sleep(1000);
     await fresh();
     const w = await walk(2);
     check(w.moved && w.there, "1. on its Turn the copy walks 2 squares", w);
     const a = await state();
     check(a.spent === 2 * SQ, `1. Foundry recorded the path: ${2 * SQ} yd moved`, a);
-    await setTurn(setup.foe.name); await sleep(2000);
+    await setTurn(setup.foe.name); await sleep(1000);
     const b = await state();
     check(b.spent === 2 * SQ, "1. after the tracker stepped to the Bandit the copy's path is still counted", b);
-    await setTurn(C.token); await sleep(2000);
+    await setTurn(C.token); await sleep(1000);
     const c = await state();
     check(c.spent === 0, "1. when the copy's own Turn starts its path is cleared", c);
   }
 
   // ---------- 2. the wall ----------
   if (want(2)) {
-    await setTurn(C.token); await sleep(1500);
+    await setTurn(C.token); await sleep(1000);
     await fresh();
     const a = await walk(HALF);
     check(a.moved && a.there, `2. half its Run (${RUN / 2} yd): it moves`, a);
@@ -217,16 +223,16 @@ try {
 
   // ---------- 3. off its Turn, and a new Turn ----------
   if (want(3)) {
-    await setTurn(C.token); await sleep(1500);
+    await setTurn(C.token); await sleep(1000);
     await fresh();
     await walk(HALF); await walk(0);
-    await setTurn(setup.foe.name); await sleep(2000);
+    await setTurn(setup.foe.name); await sleep(1000);
     const a = await walk(1);
     check(!a.moved && !!a.refused, "3. on the Bandit's turn the copy, its Run used up, is still held", a);
-    await setTurn(C.token); await sleep(2000);
+    await setTurn(C.token); await sleep(1000);
     const b = await walk(1);
     check(b.moved, "3. on its own next Turn it moves again", b);
-    await setTurn(setup.foe.name); await sleep(2000);
+    await setTurn(setup.foe.name); await sleep(1000);
     const c = await walk(2);
     check(c.moved, "3. off its Turn, with yards left, it may still move (a step back, a shove)", c);
     const d = await state();
@@ -235,7 +241,7 @@ try {
 
   // ---------- 4. an undo gives the yards back ----------
   if (want(4)) {
-    await setTurn(C.token); await sleep(1500);
+    await setTurn(C.token); await sleep(1000);
     await fresh();
     await walk(3);
     const undone = await inPlayer(async ({ hubId, id }) => { const td = game.scenes.get(hubId).tokens.get(id);
@@ -243,11 +249,18 @@ try {
       await new Promise((r) => setTimeout(r, 900)); return { x: td._source.x, y: td._source.y }; }, { hubId, id: T.id });
     const a = await state();
     check(undone?.x === B.x && a.spent === 0, "4. the player's undo puts the copy back and the count at 0", { undone, a });
+    await walk(3);
+    await setTurn(setup.foe.name); await sleep(1000);
+    const late = await inPlayer(async ({ hubId, id }) => { const td = game.scenes.get(hubId).tokens.get(id);
+      try { await td.revertRecordedMovement(); } catch (e) { return { error: String(e?.message ?? e) }; }
+      await new Promise((r) => setTimeout(r, 900)); return { x: td._source.x, line: MalusMoveLimit.refused().at(-1)?.line ?? null }; }, { hubId, id: T.id });
+    const b = await state();
+    check(late?.x === B.x + 3 * B.gs && b.spent === 3 * SQ && /move stands/.test(late?.line ?? ""), "4. once the tracker has stepped on, the player's undo is refused: the move stands", { late, b });
   }
 
   // ---------- 5. the DM's Do line ----------
   if (want(5)) {
-    await setTurn(C.token); await sleep(1500);
+    await setTurn(C.token); await sleep(1000);
     await fresh();
     await walk(HALF); await walk(0);
     let r = await doLine(`> Do: yards ${C.token}, sprint -2`);
@@ -270,7 +283,7 @@ try {
 
   // ---------- 6. Conditions ----------
   if (want(6)) {
-    await setTurn(C.token); await sleep(1500);
+    await setTurn(C.token); await sleep(1000);
     await fresh();
     await conditions(["stunned"]);
     const a = await state();
@@ -286,7 +299,7 @@ try {
 
   // ---------- 8. a Gamemaster's window ----------
   if (want(8)) {
-    await setTurn(C.token); await sleep(1500);
+    await setTurn(C.token); await sleep(1000);
     await fresh();
     const here = await inPage(({ hubId, id, x, y }) => MalusMoveLimit.ask({ op: "judge", scene: hubId, token: id, x, y, how: "dragging" }).did, { hubId, id: T.id, x: B.x + 40 * B.gs, y: B.y });
     check(here?.held === null, "8. the hidden Claude login is never held", here);

@@ -195,7 +195,8 @@ Looking at a map with `/map` is never an action: your character hasn't done anyt
   in a fight"): a move past it does not take, and a line on your screen says how many yards you have
   left. The count starts again when your own turn comes round, so a step taken on someone else's turn
   comes out of it. The ruler shows it as you drag: green to your Walk, yellow to your Run, red past it.
-  Dragged the wrong way? Ctrl+Z takes the move back and gives you the yards back. A sprint, or anything
+  Dragged the wrong way? Ctrl+Z takes the move back and gives you the yards back, until the tracker
+  moves on to the next turn. A sprint, or anything
   else that lets you go farther, the DM adds. The DM is told if you left a foe's reach while Engaged,
   and sorts that out by the rules.
 - **Swings, shots, hits and blood show on the map.** Turn them off for yourself with "Show effects on
