@@ -51,6 +51,12 @@ for the DM ("has moved N yd this Turn ... settle it in words", `npc.js` `pcMoved
   has not drawn the map prices a move at nothing (`token.mjs`, `if ( this.rendered ) ... else waypoint.cost = 0`),
   and Foundry prices a climbed or crawled yard double (`config.mjs`, `costMultiplier: 2`) on top of the system's
   own halving. The distance of each leg is always measured.
+- **A refused pre-move does not refuse an undo** (PC step 1, 2026-12-17): `preMoveToken` returning false only takes
+  the place out of the update; an undo's rewritten `_movementHistory` still goes through, so the yards would come
+  back with the token left standing. A late undo is refused in `preUpdateToken` (`options.isUndo`), whole.
+- **The WFRP4e system halves a Stunned actor's Movement itself** (its Stunned effect, "Half Movement",
+  `move.value /= 2`). `npc.js` `actorFacts` read that halved value and `allowance()` halved again: a Stunned fighter,
+  NPC or PC, got a quarter (PC step 1: Move 3, 3 yd for 6). `actorFacts` now reads the Movement before that cut.
 - A Turn starts only on a step FORWARD of the tracker (`combat.mjs` `#triggerTurnEvents`); a turn set back clears
   no path.
 

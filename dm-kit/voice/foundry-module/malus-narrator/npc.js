@@ -113,8 +113,12 @@ export function actorFacts(actor) {
   for (const c of R.CONDITIONS) {
     try { const h = actor?.hasCondition?.(c); if (h) conditions[c] = num(h.conditionValue ?? h.system?.condition?.value, 1) || 1; } catch {}
   }
+  // The WFRP4e system halves a Stunned actor's Movement itself (its Stunned effect: "Half Movement", move.value /= 2),
+  // and npc-rules.js allowance() halves a Stunned fighter's yards: read here the Movement before that cut, or a Stunned
+  // fighter would get a quarter (seen in #115's PC step, 2026-12-17: Move 3, Stunned, 3 yd for 6).
+  const stunCut = conditions.stunned ? 2 : 1;
   return {
-    movement: num(s.details?.move?.value, 4), wounds: { value: num(s.status?.wounds?.value), max: num(s.status?.wounds?.max) },
+    movement: num(s.details?.move?.value, 4) * stunCut, wounds: { value: num(s.status?.wounds?.value), max: num(s.status?.wounds?.max) },
     advantage: num(s.status?.advantage?.value), size: s.details?.size?.value ?? "avg",
     traits: traits.map(tname), stride: !!trait(/^stride\b/i), flight: flight ? rating(flight) : 0,
     ethereal: !!trait(/^ethereal\b/i), swarm: !!trait(/^swarm\b/i), relentless: rel ? num(rel.system?.advances?.value, 1) : 0,

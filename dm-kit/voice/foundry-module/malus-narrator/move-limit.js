@@ -13,7 +13,8 @@
 //     never moves one: the whole move is refused (as the taken square is, #106).
 //   - the DM's "> Do: yards" line (decision F), the table GM's window: a sprint's Run + SL, yards a ruling gives, or
 //     the count started again. Extra yards sit on the PC's token (flag world.malusMove) until its next Turn starts.
-//   - an undo (Foundry's own) gives a move's yards back, for a player only until the tracker steps on (as before).
+//   - an undo (Foundry's own) gives a move's yards back, for a player only until the tracker steps on (as before):
+//     a later one is refused whole (preUpdateToken).
 // Pure parts: move-limit-engine.js (tools/test/move-limit.test.mjs); the glue is proved in the PC step
 // (dm-kit/build-test/move-limit/test-move-limit.mjs). Campaign-neutral: no scene, actor or player name here.
 import * as E from "./move-limit-engine.js";
@@ -134,11 +135,6 @@ export function judge(td, movement, operation, user = G()?.user) {
   const c = fightOf(who.pc);
   const method = movement?.method ?? operation?.movement?.[td.id]?.method ?? operation?.method;
   const gm = !!user?.isGM;
-  if (method === "undo") {
-    // a player's undo of a move made before the tracker last stepped is refused; any other undo gives the yards back
-    if (gm || !c || !battleMap(td.parent) || !E.undoStale({ movedAt: movedAt.get(who.pc.id), stepAt })) return null;
-    return { held: "player", method, ...stateOf(who, c), ok: false, line: E.undoLine(who.pc.name) };
-  }
   const held = E.held({ fight: !!c, battleMap: battleMap(td.parent), pc: true, gm, claude: user?.name === "Claude", ownPC: gm ? ownPC(who.pc.actor) : false, method });
   if (!held) return null;
   const { exact, ...st } = measure(who, c, { action: actionOf(td, movement), legs: moveLegs(td, movement) });
@@ -156,6 +152,25 @@ function onPreMove(td, movement, operation) {
   if (hooks.refused.length > 20) hooks.refused.shift();
   tell(v.line);
   return false;
+}
+
+// A player's undo of a move made before the tracker last stepped is refused, here and not in preMoveToken: a pre-move
+// refusal only takes the place out of an undo's update and lets its rewritten path through (v14.370 token.mjs, "delete
+// changed[k]" for the movement fields alone), which would hand the yards back with the token left standing. Refusing
+// the whole update keeps path and place together. (PC step 2026-12-17, check 4.)
+function onPreUpdate(td, changed, options) {
+  if (options?.isUndo !== true) return undefined;
+  try {
+    const user = G()?.user;
+    if (!user || user.isGM) return undefined;
+    const who = moverOf(td), c = who ? fightOf(who.pc) : null;
+    if (!c || !battleMap(td.parent) || !E.undoStale({ movedAt: movedAt.get(who.pc.id), stepAt })) return undefined;
+    const line = E.undoLine(who.pc.name);
+    hooks.refused.push({ token: td.name, name: who.pc.name, line, method: "undo", at: Date.now() });
+    if (hooks.refused.length > 20) hooks.refused.shift();
+    tell(line);
+    return false;
+  } catch (e) { console.warn("Malus move limit | undo", e); return undefined; }
 }
 
 // ---------------------------------------------------------------- the DM's "> Do: yards" line (the table GM's window)
@@ -231,6 +246,7 @@ export function initMoveLimit(H = globalThis.Hooks) {
   try { hooks.patched = keepRoundHistory(); } catch (e) { console.warn("Malus move limit | the Round's history", e); }
   if (!hooks.patched) console.warn("Malus move limit | Foundry's turn-start clearing was not found: a PC's yards count from the last tracker step only");
   H.on("preMoveToken", onPreMove);
+  H.on("preUpdateToken", onPreUpdate);
   H.on("moveToken", onMoveToken);
   H.on("updateCombat", onUpdateCombat);
   H.on("deleteCombat", onDeleteCombat);
@@ -253,4 +269,4 @@ export function initMoveLimit(H = globalThis.Hooks) {
 }
 
 // for tools/test/move-limit.test.mjs (Foundry mocks)
-export const _test = { onPreMove, onMoveToken, onUpdateCombat, onDeleteCombat, hooks };
+export const _test = { onPreMove, onPreUpdate, onMoveToken, onUpdateCombat, onDeleteCombat, hooks };

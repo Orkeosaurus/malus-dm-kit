@@ -239,18 +239,26 @@ test("wall: a move by code in a player's window is held too (a practice stand-in
 
 test("wall: a player's undo gives the yards back, until the tracker steps on; a Gamemaster's always", () => {
   const { tl, c } = world();
-  assert.equal(pre(tl, mv(16, 16, { method: "undo" }), {}), false, "this window saw no move of it (a reload)");
+  // an undo is never the wall's: Foundry takes the path back and the place with it
+  assert.equal(pre(tl, mv(16, 16, { method: "undo" }), {}), undefined);
+  // a late one is refused as a whole update (a refused pre-move would let the rewritten path through)
+  const undo = (td) => M._test.onPreUpdate(td, { x: 0, y: 0, _movementHistory: [] }, { isUndo: true });
+  assert.equal(M._test.onPreUpdate(tl, { x: 0 }, {}), undefined, "no undo: not this hook's");
+  assert.equal(undo(tl), false, "this window saw no move of it (a reload)");
   M._test.onMoveToken(tl, { method: "dragging" });
-  assert.equal(pre(tl, mv(16, 16, { method: "undo" }), {}), undefined, "the move just made");
+  assert.equal(undo(tl), undefined, "the move just made");
   const real = Date.now;
   try {
     Date.now = () => real() + 5000;
     M._test.onUpdateCombat(c, { turn: 1 });
-    assert.equal(pre(tl, mv(16, 16, { method: "undo" }), {}), false);
+    assert.equal(undo(tl), false);
     assert.equal(said.at(-1), "Lambert's move stands: the fight has moved on since it was made.");
+    assert.equal(M._test.hooks.refused.at(-1).method, "undo");
     game.user = game.users.get("gm");
-    assert.equal(pre(tl, mv(16, 16, { method: "undo" }), {}), undefined, "the Gamemaster's undo");
+    assert.equal(undo(tl), undefined, "the Gamemaster's undo");
   } finally { Date.now = real; }
+  const w = world({ started: false });
+  assert.equal(undo(w.tl), undefined, "no fight");
 });
 
 test("wall: yards are weighed by the movement action, never by Foundry's cost", () => {
@@ -295,9 +303,11 @@ test("wall: a change that leaves the token on its spot is no move (Foundry 14 ru
 test("wall: Conditions cut it, and the line names the one that stops all movement", () => {
   const { tl, lambert } = world();
   lambert.hasCondition = (c) => (c === "stunned" ? { conditionValue: 1 } : null);
+  lambert.system.details.move.value = 2;                      // the WFRP4e system halves a Stunned actor's Movement itself
   assert.equal(pre(tl, mv(8), {}), undefined);
   assert.equal(pre(tl, mv(10), {}), false, "Stunned: half");
   lambert.hasCondition = (c) => (c === "entangled" ? { conditionValue: 1 } : null);
+  lambert.system.details.move.value = 4;
   assert.equal(pre(tl, mv(2), {}), false);
   assert.equal(said.at(-1), "Lambert cannot move this Turn (Entangled).");
 });

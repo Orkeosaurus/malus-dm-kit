@@ -257,6 +257,7 @@ try {
       try { await td.revertRecordedMovement(); } catch (e) { return { error: String(e?.message ?? e) }; }
       await new Promise((r) => setTimeout(r, 900)); return { x: td._source.x, line: MalusMoveLimit.refused().at(-1)?.line ?? null }; }, { hubId, id: T.id });
     const b = await state();
+    // PC step 1 (2026-12-17): refused in preMoveToken, the undo still took the path away (spent 0, the token left standing)
     check(late?.x === B.x + 3 * B.gs && b.spent === 3 * SQ && /move stands/.test(late?.line ?? ""), "4. once the tracker has stepped on, the player's undo is refused: the move stands", { late, b });
   }
 
