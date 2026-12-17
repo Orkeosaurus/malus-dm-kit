@@ -110,3 +110,8 @@ Related: [[sandbox-design]], [[pc-step]]
     scribe's head (notes.py, refresh.py, scribe.py, bridge.py, the guide); B2 players' "What we know" journal, the log's
     Places/rulings onto cards, NPC "How they talk", the Tone line (bridge.py, panel.js, npc_cards.py, campaign-log.md);
     B3 matching by meaning (fastembed install on the PC; bridge.py). In that order; B2 and B3 need B1.
+23. Combat move limit #115 (Dustin 12-17 3:37 AM ET asked for it; NOT placed by him yet: he was asked "PC test at the
+    next free slot, or the end of the queue", recommended the next free slot; brief briefs/combat-move-limit.md,
+    [[combat-move-limit]]): one build; shares do.js, do_lines.py, npc.js, practice.js, narrator.js, the guide (one
+    row) and guide/fights/npc-turns.md. CODED 12-17 on branch claude/project-thread-nakcc3 (7bf06c2 + c91e9f5), cloud
+    tests green, NOT on main; its PC test waits on his yes.
