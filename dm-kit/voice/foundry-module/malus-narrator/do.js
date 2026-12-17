@@ -61,6 +61,9 @@
 //   advantage {token, by | value}                a fighter's Advantage, by the system's own setAdvantage (issue #86): +N or
 //                                                -N changes it, a number sets it; only in a fight on the players' map
 //                                                and only for a token in it; the answer is the fact "<name> has N"
+//   yards {token, sprint | by | again}           a PC's movement in a fight (issue #115, move-limit.js): a sprint's Run + SL
+//                                                yards more this Round, N yards a ruling gives, or the count started
+//                                                again; refused for an NPC and outside a fight; the answer is a fact
 // Refused here, where Foundry must be asked (the bridge refuses the rest before a line comes): a player's token (and
 // its sandbox copy) is never hidden or shown by a line (a Condition a rule gives a PC is fine); a line touches only its own space (a
 // sandbox line the sandbox's scenes and copies, a campaign line never them); nothing while the players' map is in the
@@ -211,7 +214,7 @@ export async function runLine(line, env) {
   if (scene && sceneSpace(scene) !== space) {
     return `failed: the players are on "${scene.name}", a ${sceneSpace(scene)} scene, and this line is the ${space}'s: nothing was changed`;
   }
-  if (["condition", "hide", "show", "door", "light", "npc", "move", "round", "ping", "engaged", "advantage", "mount", "dismount"].includes(form) && !scene) return "failed: no map is up for the players";
+  if (["condition", "hide", "show", "door", "light", "npc", "move", "round", "ping", "engaged", "advantage", "yards", "mount", "dismount"].includes(form) && !scene) return "failed: no map is up for the players";
   const where = scene ? ` on "${scene.name}"` : "";
   const tokens = () => [...(scene?.tokens ?? [])];
   const tokenNamed = (name, npcOnly) => {
@@ -387,6 +390,14 @@ export async function runLine(line, env) {
     if (want === null) return "failed: no number";
     if (want !== before) await actor.setAdvantage(want);    // the system's own call: it carries a rule's mark (advantage.js)
     return `ok: ${f.hit.name} has ${Number(st().value ?? want) || 0}`;
+  }
+
+  if (form === "yards") {                                   // a PC's movement in a fight (move-limit.js, #115)
+    const f = tokenNamed(a.token, false);
+    if (f.error) return `failed: ${f.error}`;
+    const k = env.moveLimit === undefined ? globalThis.MalusMoveLimit : env.moveLimit;
+    if (!k?.yards) return "failed: the combat move limit is not loaded in the table's window (press F5 there)";
+    return String((await k.yards(f.hit, a)) ?? "failed: no answer");
   }
 
   if (form === "mount" || form === "dismount") {           // the DM's NPC riders (mount.js, #111)

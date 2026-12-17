@@ -191,9 +191,13 @@ Looking at a map with `/map` is never an action: your character hasn't done anyt
   they may step into its place and attack another. Your choice.
 - **Shooting into a melee** costs -20, and if that -20 is what made you miss, you hit someone else in
   that melee instead, a friend perhaps (part 8).
-- **You move your own token** in a fight. Keep within what your character can do (part 9, "Moving in a
-  fight"); the DM is told if a move went past your Run or left a foe's reach while Engaged, and sorts
-  it out by the rules.
+- **You move your own token** in a fight, as far as your Run each Round and no farther (part 9, "Moving
+  in a fight"): a move past it does not take, and a line on your screen says how many yards you have
+  left. The count starts again when your own turn comes round, so a step taken on someone else's turn
+  comes out of it. The ruler shows it as you drag: green to your Walk, yellow to your Run, red past it.
+  Dragged the wrong way? Ctrl+Z takes the move back and gives you the yards back. A sprint, or anything
+  else that lets you go farther, the DM adds. The DM is told if you left a foe's reach while Engaged,
+  and sorts that out by the rules.
 - **Swings, shots, hits and blood show on the map.** Turn them off for yourself with "Show effects on
   my screen", and the screen shake with "Shake my screen on a Critical Wound and a gunshot" (both in
   Configure Settings > Malus Narrator).

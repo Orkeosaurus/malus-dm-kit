@@ -21,6 +21,10 @@ start <why>, add <token>, next [N], end; malus-narrator/rounds.js runs it.
 "> Do: advantage <token>, +1 | -1 | N" hands a fighter Advantage (issue #86, brief project-files/briefs/
 advantage-tokens.md): +N or -N changes it, a bare number sets it; do.js refuses it outside a fight.
 
+"> Do: yards <PC>, sprint <SL> | +<N> | again" gives a PC movement in a fight (issue #115, brief project-files/briefs/
+combat-move-limit.md): a sprint's Run + SL (code reads Run off the sheet), N yards a ruling gives, or the Round's count
+started again; malus-narrator/move-limit.js keeps them and refuses it outside a fight and for an NPC.
+
 "> Do: luck <leader>, reroll | sl | act" spends a Fortune point of a kept greenskin leader's (nemesis traits, issue #98
 Build 2, brief project-files/briefs/nemesis-traits.md): malus-narrator/nemesis.js rerolls his latest failed Test or adds
 +1 SL through the system's own test, in the open, and counts it against his Luck for the session.
@@ -251,7 +255,7 @@ def parse(line, registry=None, mode=None):
     form = word.lower().rstrip(":")
     if form in SHORT:
         return SHORT[form](rest.strip())
-    return _err(f'"{word}" is not a Do line: the forms are condition, hide, show, door, light, sheet, xp, coin, round, ping, options, owed drop, extended drop, fear, terror, corruption, disease, advantage, luck, influence, mutate, fall, engaged, not engaged, mount, dismount, and a '
+    return _err(f'"{word}" is not a Do line: the forms are condition, hide, show, door, light, sheet, xp, coin, round, ping, options, owed drop, extended drop, fear, terror, corruption, disease, advantage, yards, luck, influence, mutate, fall, engaged, not engaged, mount, dismount, and a '
                 'macro action ("DM Helper accounts {...}")')
 
 
@@ -748,6 +752,37 @@ def _advantage(rest):
     return {"form": "advantage", "args": {"token": name, "value": n}}
 
 
+YARDS_FORM = ('write it as "yards <PC>, sprint <SL>" (the SL of the Athletics Test for a sprint: Run + SL yards more, Core p. 165), '
+              '"yards <PC>, +<N>" (N yards more this Round) or "yards <PC>, again" (the count for the Round starts again)')
+YARDS_MAX = 200                      # yards one line may give
+SPRINT_SL = 20                       # an SL beyond this is a slip of the pen
+
+
+def _yards(rest):
+    """A PC's movement in a fight (issue #115): "yards <PC>, sprint <SL> | +<N> | again"."""
+    token, _, what = rest.rpartition(",")
+    name, what = clean_name(token), re.sub(r"[*_`]", "", what).strip().lower().rstrip(".")
+    if not name or not what:
+        return _err(YARDS_FORM)
+    if "," in name:
+        return _err("one PC per yards line")
+    if what in ("again", "afresh", "anew", "reset"):
+        return {"form": "yards", "args": {"token": name, "again": True}}
+    m = re.match(r"^sprint(?:\s*,)?\s*([+-]?)\s*(\d+)(?:\s*sl)?$", what)
+    if m:
+        sl = int(m.group(2)) * (-1 if m.group(1) == "-" else 1)
+        if abs(sl) > SPRINT_SL:
+            return _err(f"an SL of -{SPRINT_SL} to +{SPRINT_SL}")
+        return {"form": "yards", "args": {"token": name, "sprint": sl}}
+    m = re.match(r"^\+\s*(\d+)(?:\s*(?:yd|yards?))?$", what)
+    if m:
+        n = int(m.group(1))
+        if not 1 <= n <= YARDS_MAX:
+            return _err(f"1 to {YARDS_MAX} yards")
+        return {"form": "yards", "args": {"token": name, "by": n}}
+    return _err(YARDS_FORM)
+
+
 LUCK_HOWS = ("reroll", "sl", "act")
 
 
@@ -802,7 +837,7 @@ def _influence(rest):
 
 
 SHORT = {"condition": _condition, "engaged": _engaged, "hide": _token("hide"), "show": _token("show"), "door": _door, "light": _light,
-         "sheet": _sheet, "xp": _xp, "coin": _coin, "round": _round, "ping": _ping, "options": _options, "owed": _owed, "extended": _extended, "fear": _fear("fear"), "terror": _fear("terror"), "corruption": _corruption, "disease": _disease, "mutate": _mutate, "fall": _fall, "advantage": _advantage, "influence": _influence, "luck": _luck, "mount": _mount, "dismount": _dismount}
+         "sheet": _sheet, "xp": _xp, "coin": _coin, "round": _round, "ping": _ping, "options": _options, "owed": _owed, "extended": _extended, "fear": _fear("fear"), "terror": _fear("terror"), "corruption": _corruption, "disease": _disease, "mutate": _mutate, "fall": _fall, "advantage": _advantage, "yards": _yards, "influence": _influence, "luck": _luck, "mount": _mount, "dismount": _dismount}
 
 
 # ---------- what came back ----------

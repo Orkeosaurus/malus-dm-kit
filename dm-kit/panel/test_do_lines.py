@@ -263,6 +263,19 @@ class TestParseShort(unittest.TestCase):
             self.assertIn("error", self.p(bad), bad)
         self.assertIn("advantage", self.p("advnatage Orc, +1")["error"], "the list of forms names it")
 
+    def test_yards(self):
+        # a PC's movement in a fight (issue #115): a sprint's SL, yards a ruling gives, or the count started again
+        self.assertEqual(self.p("yards Gundrik, sprint -2"), {"form": "yards", "args": {"token": "Gundrik", "sprint": -2}})
+        self.assertEqual(self.p("yards **Miri Starling**, sprint +3 SL")["args"], {"token": "Miri Starling", "sprint": 3})
+        self.assertEqual(self.p("yards Gundrik, sprint 0")["args"], {"token": "Gundrik", "sprint": 0})
+        self.assertEqual(self.p("yards the Lambert, +4")["args"], {"token": "Lambert", "by": 4})
+        self.assertEqual(self.p("yards Lambert, + 6 yards")["args"], {"token": "Lambert", "by": 6})
+        self.assertEqual(self.p("yards Lambert, again.")["args"], {"token": "Lambert", "again": True})
+        for bad in ("yards", "yards Gundrik", "yards Gundrik, sprint", "yards Gundrik, 4", "yards Gundrik, -4", "yards Gundrik, +0",
+                    "yards Gundrik, +201", "yards Gundrik, sprint 21", "yards Gundrik, Miri, +4", "yards , +4", "yards Gundrik, far"):
+            self.assertIn("error", self.p(bad), bad)
+        self.assertIn("yards", self.p("yrads Gundrik, +4")["error"], "the list of forms names it")
+
     def test_xp(self):
         self.assertEqual(self.p("xp Gundrik, +100, the session, a good one")["args"],
                          {"actor": "Gundrik", "amount": 100, "reason": "the session, a good one"})
