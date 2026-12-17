@@ -27,6 +27,7 @@ import { isPC, playsNameOf, playersOf } from "./party.js";
 import * as R from "./npc-rules.js";
 import { isFight } from "./rounds-engine.js";   // the round counter (#75 Build 2) is no fight
 import { sceneSpace, helperJournalName } from "./space.js";
+import { FLAG as MOVE_FLAG, bonusOf as moveBonus } from "./move-limit-engine.js";   // yards the DM gave a PC this Round (#115)
 import { turnLineFor as nemesisLine } from "./nemesis.js";   // a greenskin leader's nemesis traits and Luck (#98)
 
 export const BUILD = "npc-state 2026-11-27 b2";
@@ -650,7 +651,10 @@ export function pcMoved(td, yards, fromBox, { now, combat } = {}) {
   const out = [];
   const who = `${pcName(td)}${playerName(td) ? ` (${playerName(td)})` : ""}`;
   const a = R.allowance(actorFacts(td.actor));
-  if (t.moved > a.run + 0.5 && !t.told.has("far")) {
+  // a player's own move cannot pass the Run (move-limit.js, #115): this line is left for a Gamemaster's hand. Yards
+  // the DM gave this Round (a sprint, a ruling) are the book's, not "past their Run"
+  const given = moveBonus(td.flags?.world?.[MOVE_FLAG], now.combat ?? combat?.id);
+  if (t.moved > a.run + given + 0.5 && !t.told.has("far")) {
     t.told.add("far");
     out.push(`${who} has moved ${Math.round(t.moved)} yd this Turn. Walk ${a.walk}, Run ${a.run} yd (Core p. 165): settle it in words.`);
   }

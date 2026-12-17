@@ -142,7 +142,10 @@ async function cleanup(a) {
 const found = await findGamePage();
 if (!found.page) { console.log(`FAIL  ${found.why}`); process.exit(1); }
 page = found.page;
-const env0 = await inPage(setup);
+let env0 = await inPage(setup);
+// just after a reload the login answers "ready" a few seconds before the module's late imports are in (the PC step of
+// 2026-12-17 failed check 0 twice on that alone): wait for them
+for (let i = 0; i < 20 && !(env0.build && env0.tell); i++) { await sleep(1500); env0 = await inPage(setup); }
 check("0. the Claude login is a GM in the world and runs the fall (fallen.js, Build 2), with the urgent line to the DM (watch.js)", env0.ready && env0.gm && /Build 2/.test(env0.build ?? "") && env0.tell, env0);
 if (!env0.build) { console.log("      reload the Claude login after the deploy (the PC step's reload) and run again"); process.exit(1); }
 if (env0.players?.length) { console.log(`FAIL  players are logged in (${env0.players.join(", ")}): the PC step waits until they leave`); process.exit(1); }

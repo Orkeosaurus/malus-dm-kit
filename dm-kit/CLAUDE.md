@@ -813,6 +813,7 @@ Gamemaster window. One change per line.
 | `> Do: mutate <PC>[, other][, body \| mind][, choice <name>]` | that player's mutation card (`guide/corruption/mutation.md`); never rolls or chooses. A fallen's name with `, body` or `, mind`: its own later mutation, only by a clock step (`hook.md`) |
 | `> Do: fall <PC>` | hands over a PC whose player took the limit-breaking mutation (`guide/corruption/fall.md`) |
 | `> Do: fear <N>, <creature>`, `terror ...` | starts one outside a fight (Look-ups, Rules) |
+| `> Do: yards <PC>, sprint <SL> \| +<N> \| again` | a PC's movement in a fight, which code holds to its Run for the Round: a sprint's Run + SL more, N yards a ruling gives, or the count started again (`guide/fights/npc-turns.md`) |
 | `> Do: options <PC>[, deadly]` | that player sees what they could spend (see "Fortune, Resolve and Resilience") |
 | `> Do: round next[ N]`, `round start <why>`, `round add <token>`, `round end` | the round counter outside a fight (`guide/fights/round-counter.md`) |
 | `> Do: ping <token, door label or light id>[, pull]` | Foundry's map ping on it, seen by everyone on that map; `pull` also slides their view there (see below) |

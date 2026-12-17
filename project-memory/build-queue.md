@@ -35,7 +35,8 @@ him):
   [[spotlight-build]]); NEXT on the PC: #82 B1, then #85 B1 (swarm order); practice players
   Builds 3 and 4 after; Build 4 (tutorial playthrough) needs the tutorial's Build 1 ([[practice-player-design]]).
 10. Fallen to Chaos #82 (two builds; [[fallen-pc-design]]): Build 1 DONE, PASSED 12-13 (main e27f334 to a606a2a,
-    [[fallen-chaos-build]]); PC free for #85 B1 from 12:07Z; Build 2 not started.
+    [[fallen-chaos-build]]); Build 2 (the hook) DONE, PASSED 12-17 (main 5d3eb50); #82 closed; PC free from ~09:55Z 12-17
+    (the combat move limit #115 thread told: its PC test is next, then the health report fix).
 11. Engaged status #85 (two builds; [[engaged-status-design]]): Build 1 DONE, PASSED 12-14 (main 292b595 to
     fcd471a, [[engaged-status-build]]); PC free from 01:00Z 12-14; Build 2 not started.
 12. Advantage tokens #86 ([[advantage-tokens-design]]): DONE, PASSED 12-14 (main fa4171c to 98e4aa0,

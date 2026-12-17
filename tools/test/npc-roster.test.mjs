@@ -195,6 +195,17 @@ test("a PC who moves past their Run in one Turn is told once, quietly", () => {
   assert.equal(N.pcMoved(td, 20, null, { now: { ...now, round: 2 } }).length, 1);   // a new Turn starts the count again
 });
 
+test("yards the DM gave a PC this Round (a sprint, #115) are not 'past their Run'", () => {
+  const { sc } = world();
+  const td = T(sc, "tp");
+  td.flags = { ...(td.flags ?? {}), world: { ...(td.flags?.world ?? {}), malusMove: { combat: "c7", bonus: 14 } } };
+  const now = { combat: "c7", round: 1, turn: 0 };
+  assert.deepEqual(N.pcMoved(td, 16, null, { now }), []);
+  assert.deepEqual(N.pcMoved(td, 14, null, { now }), []);            // Run 16 + 14 given: 30 yd is the book's
+  assert.equal(N.pcMoved(td, 2, null, { now }).length, 1);            // one square more is not
+  assert.equal(N.pcMoved(td, 20, null, { now: { combat: "c8", round: 1, turn: 0 } }).length, 1);   // another fight: the yards are gone
+});
+
 test("a PC who leaves the reach of a foe they are Engaged with gets the Disengage fact; one not Engaged gets none", async () => {
   const { sc } = world();
   const c = fight(sc, { round: 2 });

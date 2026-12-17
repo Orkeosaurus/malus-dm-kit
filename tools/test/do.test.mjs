@@ -406,6 +406,18 @@ test("canvasPing: Foundry's own canvas.ping, only when this window is on the pla
   } finally { delete globalThis.canvas; delete globalThis.CONFIG; }
 });
 
+// ---------- a PC's movement in a fight by a line (issue #115, brief project-files/briefs/combat-move-limit.md) ----------
+test("yards: the named token and the line's args go to the move limit, and its answer comes back", async () => {
+  const w = world();
+  const got = [];
+  w.env.moveLimit = { yards: async (td, a) => { got.push([td.name, a]); return "ok: Miri Starling (Tutorial) may move 14 yd more this Round; 14 yd left"; } };
+  assert.equal(await run(w, "yards", { token: "Miri Starling (Tutorial)", sprint: -2 }), "ok: Miri Starling (Tutorial) may move 14 yd more this Round; 14 yd left");
+  assert.deepEqual(got, [["Miri Starling (Tutorial)", { token: "Miri Starling (Tutorial)", sprint: -2 }]]);
+  assert.match(await run(w, "yards", { token: "Nobody", by: 4 }), /^failed: no token "Nobody"/);
+  w.env.moveLimit = null;
+  assert.match(await run(w, "yards", { token: "Bandit 2", by: 4 }), /^failed: the combat move limit is not loaded/);
+});
+
 // ---------- Advantage by a line (issue #86, brief project-files/briefs/advantage-tokens.md) ----------
 test("advantage: +1, -1 and a number through the system's setAdvantage; the answer is the fact; refused outside a fight", async () => {
   const w = world();

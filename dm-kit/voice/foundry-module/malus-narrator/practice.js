@@ -107,7 +107,10 @@ async function move(m) {
   } catch (e) { return `refused: ${e.message ?? e}`; }
   if (tok.document.x === was.x && tok.document.y === was.y && (dest.x !== was.x || dest.y !== was.y)) {
     const r = globalThis.MalusStack?.refused?.().at(-1);
-    return r && Date.now() - r.at < 5000 ? `refused: ${r.name} is standing there` : "refused: the move did not happen";
+    if (r && Date.now() - r.at < 5000) return `refused: ${r.name} is standing there`;
+    // a practice player is a player: past its PC's combat move the move is refused, with the yards left (#115)
+    const far = globalThis.MalusMoveLimit?.refused?.().at(-1);
+    return far && Date.now() - far.at < 5000 ? `refused: ${far.line}` : "refused: the move did not happen";
   }
   return "moved";
 }
