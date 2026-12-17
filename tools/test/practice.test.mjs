@@ -103,7 +103,37 @@ test("every test card line has a practice scenario or a notPracticed entry with 
   }
   const ids = new Set(card.groups.flatMap((g) => g.lines.map((l) => l.id)));
   for (const s of scen) {
-    assert.ok(ids.has(s.card), `scenario ${s.id}: card ${s.card} is not a test card line`);
+    // a free session (Build 3) plays no line of the card: it brings its own opening line and what to expect
+    if (s.kind === "session" && s.card === null) assert.ok(s.say && s.expect, `scenario ${s.id}: no say or expect`);
+    else assert.ok(ids.has(s.card), `scenario ${s.id}: card ${s.card} is not a test card line`);
     for (const k of ["id", "kind", "party", "types", "traps", "ends", "checks", "must_see", "covers"]) assert.ok(k in s, `scenario ${s.id}: no ${k}`);
   }
+});
+
+test("Build 3: every taste card marks every kind of play, and the scenes on its list are there", () => {
+  const kinds = read(path.join(ROOT, "dm-kit/panel/tastes-config.json")).kinds?.map((k) => k.id)
+    ?? ["fights", "mystery", "talking", "schemes", "exploring", "trade", "horror", "story"];
+  const dir = path.join(PR, "tastes");
+  const cards = fs.readdirSync(dir).filter((f) => f.endsWith(".json")).map((f) => read(path.join(dir, f)));
+  assert.ok(cards.length >= 10);
+  for (const c of cards) {
+    assert.deepEqual(Object.keys(c.marks).sort(), [...kinds].sort(), `taste card ${c.id}`);
+    assert.ok(Object.values(c.marks).every((m) => ["love", "fine", "less"].includes(m)), `taste card ${c.id}: a mark`);
+    assert.ok(Object.values(c.marks).includes("love") && c.line, `taste card ${c.id}: loves nothing or has no line`);
+  }
+  const have = new Set(fs.readdirSync(path.join(PR, "scenarios")).map((f) => f.replace(/\.json$/, "")));
+  for (const id of ["shop", "hire", "payday", "opposed", "extended", "assistance", "whisper", "fortune", "handout", "travel",
+    "chase", "carried-light", "hidden", "language", "session"]) assert.ok(have.has(id), `no scenario ${id}`);
+});
+
+test("Build 3: the My tastes form has the practice tick box, off by default, and a stand-in's own form has none", async () => {
+  const T = await import(pathToFileURL(path.join(MOD, "tastes.js")).href);
+  const kinds = [{ id: "fights", name: "Fights" }];
+  assert.deepEqual(T.formModel(kinds, { marks: {} }, "mine").practice, { on: false });
+  assert.deepEqual(T.formModel(kinds, { marks: {}, practice_ok: true }, "mine").practice, { on: true });
+  assert.equal(T.formModel(kinds, { marks: {}, stand_in: true }, "quiz").practice, null);
+  assert.equal("practice_ok" in T.formAnswer(kinds, {}, "", ""), false, "a form without the box sends nothing of it");
+  assert.equal(T.formAnswer(kinds, {}, "", "", true).practice_ok, true);
+  assert.equal(T.formAnswer(kinds, {}, "", "", false).practice_ok, false);
+  assert.match(T.PRACTICE_TICK, /practice players play with my tastes/);
 });

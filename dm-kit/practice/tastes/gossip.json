@@ -1,0 +1,14 @@
+{
+ "id": "gossip",
+ "marks": {
+  "fights": "less",
+  "mystery": "fine",
+  "talking": "love",
+  "schemes": "love",
+  "exploring": "fine",
+  "trade": "fine",
+  "horror": "fine",
+  "story": "fine"
+ },
+ "line": "Who is using whom? That, not another brawl."
+}

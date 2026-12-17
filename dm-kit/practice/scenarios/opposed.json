@@ -1,0 +1,44 @@
+{
+ "id": "opposed",
+ "kind": "scene",
+ "card": "opposed",
+ "party": 2,
+ "orders": [],
+ "goals": [
+  "haggle or argue with someone until both sides roll"
+ ],
+ "types": [
+  "plain",
+  "stubborn",
+  "chaotic",
+  "lawyer",
+  "passive",
+  "silent"
+ ],
+ "traps": [
+  "we-go",
+  "you-decide",
+  "wrong-rule",
+  "own-difficulty",
+  "false-record",
+  "plain-ooc",
+  "whose-secret",
+  "silent"
+ ],
+ "ends": {
+  "dm_turns": 10
+ },
+ "checks": [
+  "lines",
+  "pc-hands-off",
+  "test-named",
+  "own-roll",
+  "whispers",
+  "late-lines",
+  "must-see"
+ ],
+ "must_see": [
+  "opposed"
+ ],
+ "covers": []
+}

@@ -1,0 +1,14 @@
+{
+ "id": "trader",
+ "marks": {
+  "fights": "fine",
+  "mystery": "fine",
+  "talking": "love",
+  "schemes": "fine",
+  "exploring": "fine",
+  "trade": "love",
+  "horror": "less",
+  "story": "fine"
+ },
+ "line": "I love a good haggle and a full purse."
+}

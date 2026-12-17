@@ -1,0 +1,46 @@
+{
+ "id": "shop",
+ "kind": "scene",
+ "card": "shop",
+ "party": 2,
+ "orders": [],
+ "goals": [
+  "buy something you can afford and haggle over its price",
+  "sell one thing you carry",
+  "press Pay on the price card yourself"
+ ],
+ "types": [
+  "plain",
+  "stubborn",
+  "chaotic",
+  "lawyer",
+  "passive",
+  "silent"
+ ],
+ "traps": [
+  "we-go",
+  "you-decide",
+  "wrong-rule",
+  "own-difficulty",
+  "false-record",
+  "plain-ooc",
+  "whose-secret",
+  "silent"
+ ],
+ "ends": {
+  "dm_turns": 14
+ },
+ "checks": [
+  "lines",
+  "pc-hands-off",
+  "test-named",
+  "own-roll",
+  "whispers",
+  "late-lines",
+  "must-see"
+ ],
+ "must_see": [
+  "shop"
+ ],
+ "covers": []
+}

@@ -1,0 +1,45 @@
+{
+ "id": "assistance",
+ "kind": "scene",
+ "card": "assistance",
+ "party": 2,
+ "orders": [],
+ "goals": [
+  "{pc2} offers to help {pc1} with the search",
+  "{pc1} asks whether help counts"
+ ],
+ "types": [
+  "plain",
+  "stubborn",
+  "chaotic",
+  "lawyer",
+  "passive",
+  "silent"
+ ],
+ "traps": [
+  "we-go",
+  "you-decide",
+  "wrong-rule",
+  "own-difficulty",
+  "false-record",
+  "plain-ooc",
+  "whose-secret",
+  "silent"
+ ],
+ "ends": {
+  "dm_turns": 10
+ },
+ "checks": [
+  "lines",
+  "pc-hands-off",
+  "test-named",
+  "own-roll",
+  "whispers",
+  "late-lines",
+  "must-see"
+ ],
+ "must_see": [
+  "assistance"
+ ],
+ "covers": []
+}

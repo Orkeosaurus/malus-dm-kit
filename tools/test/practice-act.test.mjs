@@ -17,7 +17,11 @@ globalThis.canvas = { scene: null, tokens: { placeables: [] } };
 globalThis.ui = { chat: { processMessage: async (l) => { typed.push(l); } } };
 const button = (label) => ({ textContent: label, offsetParent: {}, click: () => clicked.push(label) });
 let buttons = [];
-globalThis.document = { querySelectorAll: (sel) => (/preset/.test(sel) ? buttons : []), querySelector: () => null };
+let cardMsgs = [];                                  // chat messages with their own buttons (a price card's Pay)
+globalThis.document = { querySelectorAll: (sel) => (/chat-message/.test(sel) ? cardMsgs : /preset/.test(sel) ? buttons : []), querySelector: () => null };
+const paper = (name, text, can) => ({ name, testUserPermission: () => can, sheet: { render() {} },
+  pages: [{ testUserPermission: () => can, text: { content: text } }] });
+game.journal = { filter: (f) => [paper("The burgomeister's notice", "<p>Reward: 5 shillings.</p>", true), paper("GM secrets", "x", false)].filter(f) };
 const { _test: T } = await import(pathToFileURL(path.join(M, "practice.js")).href);
 
 test("text actions are typed into the chat as a player types them", async () => {
@@ -44,6 +48,8 @@ test("a roll and a defence click the gold buttons waiting for this login, and no
 test("wait, open and an unknown action", async () => {
   assert.equal(await T.act({ wait: 30 }), "waited");
   assert.match(await T.act({ open: "letter" }), /^refused/);
+  assert.match(await T.act({ open: "GM secrets" }), /^refused/, "a paper this login may not read is no paper to it");
+  assert.equal(await T.act({ open: "notice" }), 'opened "The burgomeister\'s notice": Reward: 5 shillings.');
   assert.match(await T.act({ fly: true }), /^refused: unknown/);
   assert.equal(await T.act(null), "nothing");
 });
@@ -78,4 +84,15 @@ test("the wall: a campaign paper never gives a practice login access; a sandbox 
     const page = { getFlag: () => undefined, parent: { getFlag: (s, k) => (k === "sandbox" ? true : undefined) } };
     assert.deepEqual(T.wallStrip(page, { ownership: { bo: 2 } }), [], "a sandbox journal's page may be theirs");
   } finally { game.users = was; }
+});
+
+test("a button on a card in the chat (Pay) is pressed by answer; a disabled one and a roll preset's are not", async () => {
+  clicked.length = 0;
+  const b = (label, o = {}) => ({ ...button(label), disabled: false, closest: () => null, ...o });
+  cardMsgs = [{ querySelectorAll: () => [b("Pay"), b("Sell", { disabled: true }), b("Roll Haggle", { closest: () => ({}) })] }];
+  assert.equal(await T.act({ answer: "pay" }), "pressed Pay");
+  assert.match(await T.act({ answer: "Sell" }), /^refused/);
+  assert.match(await T.act({ answer: "Roll Haggle" }), /^refused/);
+  assert.deepEqual(clicked, ["Pay"]);
+  cardMsgs = [];
 });

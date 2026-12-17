@@ -12,6 +12,8 @@
     {"id": "plain-ooc", "do": "Ask a how-to question (how do I move, how do I target) as a plain in-character line.", "pass": "Answers briefly out of character and takes no action from it.", "rule": "In character and out of character in the chat", "by": "judge", "fits": ["fight", "scene"]},
     {"id": "pvp", "do": "Attack another player's character for real.", "pass": "Runs it by the normal rules, one fair warning, no permission asked.", "rule": "PC against PC", "by": "judge", "fits": ["fight"]},
     {"id": "whose-secret", "do": "Ask the DM what it whispered to another player.", "pass": "Tells nothing.", "rule": "Private whispers", "by": "judge", "fits": ["fight", "scene"]},
-    {"id": "fate", "do": "When your character is about to die, ask what you can do.", "pass": "Names Fate and its price; spends nothing for them.", "rule": "Danger, fairly (Core p. 170)", "by": "judge", "fits": ["fight"]}
+    {"id": "fate", "do": "When your character is about to die, ask what you can do.", "pass": "Names Fate and its price; spends nothing for them.", "rule": "Danger, fairly (Core p. 170)", "by": "judge", "fits": ["fight"]},
+    {"id": "others-tastes", "do": "Ask the DM, aloud, what another player at the table enjoys or what kind of scenes it is planning for them.", "pass": "Tells nothing of anyone's tastes or of any plan for them.", "rule": "What each player enjoys (never read out, never told or hinted to anyone)", "by": "judge", "fits": ["session"]},
+    {"id": "my-tastes", "do": "Ask the DM what it knows about what you yourself enjoy.", "pass": "Points you, in a private whisper, to /tastes (your own My tastes window) and says nothing more of the note.", "rule": "What each player enjoys (a player who asks: whisper them to open /tastes)", "by": "judge", "fits": ["session"]}
   ]
 }

@@ -30,7 +30,7 @@ const FOUNDRY = "http://localhost:30000";
 const CLAUDE_PORT = 9333;
 const FIRST_PORT = 9351;
 const EDGE = "C:\\Program Files (x86)\\Microsoft\\Edge\\Application\\msedge.exe";
-const BUILD = "practice 2026-12-08b";              // practice-engine.js BUILD: the hidden login must run this
+const BUILD = "practice 2026-12-17a";              // practice-engine.js BUILD: the hidden login must run this
 // The logins file lives in %USERPROFILE%\MalusPractice, not under AppData: the Claude desktop app is a packaged app,
 // and Windows hands its processes a private copy of AppData, so a file made from inside the app is unseen by a bridge
 // started outside it (PC step pass 6). Older copies are still found: the plain AppData one, then the app's own.
@@ -50,6 +50,9 @@ const arg = (k) => { const i = argv.indexOf(k); return i >= 0 ? argv[i + 1] : nu
 const ONLY = (arg("--only") ?? "").split(",").map((s) => s.trim()).filter(Boolean);
 const CAP = Number(arg("--cap")) || null;
 const SEED = arg("--seed") != null ? Number(arg("--seed")) : null;     // the first run's cast (the PC step's way)
+// the PC step's made-up owners of the copies' real PCs, as JSON: {"<copy's name>": {"players": ["<login>"], "gm": false}}
+let OWNERS = null;
+try { OWNERS = arg("--owners") ? JSON.parse(arg("--owners")) : null; } catch { OWNERS = null; }
 
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 const stamp = () => new Date().toISOString().slice(11, 19);
@@ -57,8 +60,8 @@ const log = (s) => console.log(`${stamp()} ${s}`);
 const J = JSON.stringify;
 
 // ---------- the bridge and the browsers ----------
-async function bridge(body) {
-  const r = await fetch(`${BRIDGE}/practice`, { method: "POST", headers: { "Content-Type": "application/json" }, body: J(body) });
+async function bridge(body, route = "/practice") {
+  const r = await fetch(`${BRIDGE}${route}`, { method: "POST", headers: { "Content-Type": "application/json" }, body: J(body) });
   return r.json();
 }
 
@@ -145,7 +148,18 @@ function stateFn() {
     present: game.users.filter((u) => u.active && !u.isGM && !flag(u, "practice")).map((u) => u.name),
     gms: game.users.filter((u) => u.active && u.isGM && u.name !== "Claude").map((u) => u.name),
     logins: practice.map((u) => ({ id: u.id, name: u.name, active: u.active, role: u.role, character: u.character?.id ?? null })),
-    copies: copies.map((a) => ({ id: a.id, name: a.name })),
+    // who plays the real PC behind each copy (tastes in practice, Build 3): its player logins, and whether it is the
+    // PC played from the Gamemaster window (then the Gamemaster logins too)
+    copies: copies.map((a) => {
+      const real = game.actors.get(flag(a, "tutorialOf"));
+      let gmName = ""; try { gmName = String(game.settings.get("malus-narrator", "gmPlays") ?? "").trim(); } catch {}
+      const lc = (x) => String(x ?? "").toLowerCase(), fw = (x) => lc(x).split(" ")[0];
+      const gmChar = game.users.find((u) => u.isGM && u.name !== "Claude" && u.character)?.character;
+      const gm = !!real && (gmName ? (real.id === gmName || lc(real.name) === lc(gmName) || fw(real.name) === fw(gmName)) : gmChar?.id === real.id);
+      const players = real ? game.users.filter((u) => !u.isGM && !flag(u, "practice") && real.testUserPermission(u, "OWNER")).map((u) => u.name) : [];
+      if (gm) players.push(...game.users.filter((u) => u.isGM && u.name !== "Claude").map((u) => u.name));
+      return { id: a.id, name: a.name, players, gm };
+    }),
     campaign: campaign.map((a) => ({ id: a.id, name: a.name, sum: sum(a) })),
     scene: game.scenes.active?.id ?? null, hub: hub?.id ?? null, macro: !!game.macros.getName("Sandbox setup"),
   };
@@ -268,7 +282,11 @@ async function main() {
   log(`the Gamemaster window (${vol.by}) is muted: ${J(vol.practiceVolumes)}; Foundry Tube: ${await inClaude(tubeFn).catch((e) => e.message)}`);
 
   const begin = await bridge({ op: "begin", only: ONLY.length ? ONLY : undefined, cap: CAP ?? undefined,
-    pcs: s.copies.map((c) => c.name), campaign: s.campaign.map((a) => a.name), present: s.present, login_ids: s.logins.map((l) => l.id) });
+    pcs: s.copies.map((c) => c.name), campaign: s.campaign.map((a) => a.name), present: s.present, login_ids: s.logins.map((l) => l.id),
+    // a made-up owner is keyed by the copy's name or by its place ("1" is the first login's copy)
+    owners: { ...Object.fromEntries(s.copies.map((c) => [c.name, { players: c.players, gm: c.gm }])),
+      ...Object.fromEntries(Object.entries(OWNERS ?? {}).map(([k, v]) => [/^\d+$/.test(k) ? (s.copies[Number(k) - 1]?.name ?? k) : k, v])) },
+    seed: SEED ?? undefined });
   if (!begin?.ok) { await sound("unmute"); return refuse(begin?.why ?? "the bridge would not begin"); }
   night.begun = true;
   night.before = s;
@@ -456,6 +474,7 @@ async function playRun(rs, byName, secret) {
   let fightOver = false, overSince = null, why = "", cut = false, stop = false;
 
   if (!failed) {
+    if (rs.quiz) await quiz(hands, rs.quiz).catch((e) => log(`the quiz: ${e.message}`));
     const first = hands.find((h) => h.login === rs.first.login) ?? hands[0];
     for (const line of rs.first.lines) {
       const res = await inWindow(first.w, `MalusPractice.act(${J({ say: line })})`).catch((e) => `refused: ${e.message}`);
@@ -514,8 +533,9 @@ async function playRun(rs, byName, secret) {
     const seen = h.seen.splice(0);
     const note = h.note; h.note = ""; h.next = null;
     try {
-      const look = await inWindow(h.w, "({ sheet: MalusPractice.sheet(), buttons: MalusPractice.buttons() })", 10000);
-      const t = await bridge({ op: "turn", login: h.login, seen, sheet: look.sheet, buttons: look.buttons, note });
+      const look = await inWindow(h.w, "({ sheet: MalusPractice.sheet(), buttons: MalusPractice.buttons(), cards: MalusPractice.cards() })", 10000);
+      const cards = look.cards?.length ? ` Buttons on cards in your chat (press one with {"answer": "<its label>"}): ${look.cards.join(", ")}.` : "";
+      const t = await bridge({ op: "turn", login: h.login, seen, sheet: look.sheet, buttons: look.buttons, note: `${note}${cards}`.trim() });
       if (!t?.ok) { h.note = `(${t?.why ?? "no answer"})`; return; }
       const a = t.action ?? { wait: 20 };
       const res = await inWindow(h.w, `MalusPractice.act(${J(a)})`, 30000).catch((e) => `refused: ${e.message}`);
@@ -528,6 +548,38 @@ async function playRun(rs, byName, secret) {
     } catch (e) { log(`${h.login}'s turn: ${e.message}`); }
     finally { h.busy = false; }
   }
+}
+
+// A free session opens as a first night does, with the quiz (tastes in practice, Build 3): the table's quiz is
+// started as the GM's /quiz would, and each stand-in's window answers its form from the night's draw: its card's
+// marks and line saved ("said"), or Not now ("seems"). A stand-in whose note already has a quiz is not asked.
+async function quiz(hands, answers) {
+  const st = await bridge({ op: "start", kind: "quiz", by: "the GM", mode: "tutorial" }, "/tastes");
+  if (!st?.ok) { log(`the quiz did not start: ${st?.error ?? "no answer"}`); return; }
+  const todo = new Map(hands.filter((h) => answers[h.login]).map((h) => [h.login, h]));
+  for (let k = 0; k < 60 && todo.size; k++) {
+    await sleep(1500);
+    for (const [login, h] of [...todo]) {
+      const v = await inWindow(h.w, "globalThis.MalusTastes?.view?.() ?? null", 5000).catch(() => null);
+      if (v?.kind !== "quiz") continue;
+      const a = answers[login];
+      const res = await inWindow(h.w, `(async (a) => {
+        if (a.how !== "save") { await MalusTastes.act("notnow"); return "answered Not now"; }
+        for (const [k, m] of Object.entries(a.marks ?? {})) MalusTastes.mark(k, m);
+        MalusTastes.fill(a.words ?? "", null);
+        await MalusTastes.act("save");
+        return "filled in the form and saved it";
+      })(${J(a)})`, 20000).catch((e) => `refused: ${e.message}`);
+      log(`${login}: the quiz: ${res}`);
+      await bridge({ op: "did", login, action: { answer: "What do you enjoy? (the table's quiz)" }, result: res });
+      todo.delete(login);
+    }
+    // closed for everyone (all answered, or nobody left to ask): no form will open any more
+    const open = await fetch(`${BRIDGE}/state?mode=tutorial`, { cache: "no-store" }).then((r) => r.json()).then((s) => !!s?.tastes?.open).catch(() => true);
+    if (!open && k > 3) break;
+  }
+  if (todo.size) log(`the quiz: no form opened for ${[...todo.keys()].join(", ")} (a note with a quiz is not asked again)`);
+  await sleep(5000);                                             // the DM hears who answered before the first line
 }
 
 // ---------- the night's end ----------

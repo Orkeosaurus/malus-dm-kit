@@ -40,6 +40,27 @@ function buttonEls() {
 }
 const buttons = () => buttonEls().map((b) => b.textContent.trim());
 
+// buttons on the cards in this window's chat (a price card's Pay, a sale's Sell, a paper's Open): the newest ten
+// messages' own, never a roll preset's (those are buttonEls)
+function cardEls() {
+  const msgs = [...document.querySelectorAll("#chat .chat-message, .chat-log .chat-message")].slice(-10);
+  return msgs.flatMap((m) => [...m.querySelectorAll("button")])
+    .filter((b) => !b.disabled && b.textContent.trim() && !b.closest(".mdm-chat-preset, .mdm-preset"));
+}
+const cards = () => [...new Set(cardEls().map((b) => b.textContent.trim()))];
+
+// a paper this login may read, opened and read back: its name and the start of its text
+async function openPaper(want) {
+  const can = game.journal.filter((j) => j.testUserPermission(game.user, "OBSERVER"));
+  const i = E.pickName(can.map((j) => j.name), want);
+  if (i < 0) return `refused: you hold no paper called "${want}"`;
+  const j = can[i];
+  try { j.sheet?.render(true); } catch {}
+  const text = E.plain([...j.pages].filter((p) => p.testUserPermission(game.user, "OBSERVER"))
+    .map((p) => p.text?.content ?? "").join(" "), 700);
+  return `opened "${j.name}"${text ? `: ${text}` : " (nothing you can read on it)"}`;
+}
+
 function popupEls() {
   return [...document.querySelectorAll(".application button, .window-app button, .dialog button, #malus-ready button, .malus-ready button")]
     .filter((b) => b.offsetParent !== null && b.textContent.trim());
@@ -194,13 +215,14 @@ async function act(a) {
     return `targeted ${ts[i].name}`;
   }
   if (a.answer) {
-    const els = popupEls();
-    const i = E.pickName(els.map((b) => b.textContent.trim()), a.answer);
-    if (i < 0) return "refused: no such button on a popup";
+    let els = popupEls();
+    let i = E.pickName(els.map((b) => b.textContent.trim()), a.answer);
+    if (i < 0) { els = cardEls().reverse(); i = E.pickName(els.map((b) => b.textContent.trim()), a.answer); }   // the newest card first
+    if (i < 0) return "refused: no such button on a popup or a card";
     els[i].click();
     return `pressed ${els[i].textContent.trim()}`;
   }
-  if (a.open) return "refused: no paper to open in a practice fight";
+  if (a.open) return openPaper(a.open);
   if (a.end) {                                                     // the banner's End my turn (#110 A4)
     const b = document.querySelector("#malus-combat .mc-end");
     if (!b || b.disabled) return "refused: no End my turn button";
@@ -344,7 +366,7 @@ export function initPractice() {
     Object.assign(api, {
       role: "stand-in",
       take: () => { const s = seen; seen = []; return s; },
-      sheet, buttons, pc: () => currentPC()?.name ?? null, act,
+      sheet, buttons, cards, pc: () => currentPC()?.name ?? null, act,
       scene: () => canvas.scene?.name ?? null,
     });
   }

@@ -32,6 +32,7 @@ import time
 
 import fight_desk as FD
 import practice_checks as PC
+import practice_tastes as PT
 import stand_in as SI
 import usage as U
 import usage_report as UR
@@ -122,10 +123,14 @@ def lint(sc, cards, types, traps, names=()):
             bad.append(f"no {k}")
     if bad:
         return bad
-    if sc["kind"] not in ("fight", "scene", "session", "tutorial"):
+    if sc["kind"] not in KINDS + ("tutorial",):
         bad.append(f"kind {sc['kind']!r}")
-    if sc["card"] not in cards:
+    if sc["kind"] == "session" and sc["card"] is None:      # a free session plays no line of the test card
+        if not sc.get("say") or not sc.get("expect"):
+            bad.append("a session with no card needs its own say and expect")
+    elif sc["card"] not in cards:
         bad.append(f"card {sc['card']!r} is no line of the test card")
+    bad += [f"must_types {t!r} is not among its types" for t in sc.get("must_types") or [] if t not in sc["types"]]
     if not isinstance(sc["party"], int) or not 1 <= sc["party"] <= 3:
         bad.append("party is 1 to 3")
     bad += [f"type {t!r} has no card" for t in sc["types"] if t not in types]
@@ -159,7 +164,10 @@ def rubric(guide_path=GUIDE_PATH, rubric_path=RUBRIC_PATH):
 
 
 # ---------- planning ----------
-def plan(scenarios, tally=None, only=None, kinds=("fight",)):
+KINDS = ("fight", "scene", "session")     # what a night plays (Build 3: scenes and the free session; "tutorial" is Build 4's)
+
+
+def plan(scenarios, tally=None, only=None, kinds=KINDS):
     """The night's order: only (as given), else scenarios with an owed item not yet at the bar, then the ones run least."""
     if only:
         return [s for s in only if s in scenarios]
@@ -174,17 +182,35 @@ def plan(scenarios, tally=None, only=None, kinds=("fight",)):
     return [s["id"] for s in pool]
 
 
-def cast(sc, pcs, logins, types, traps, seed):
-    """Each stand-in: {"login", "pc", "type", "traps": [ids]}. The same seed always gives the same cast."""
+def cast(sc, pcs, logins, types, traps, seed, prefer=None):
+    """Each stand-in: {"login", "pc", "type", "traps": [ids]}. The same seed always gives the same cast. prefer:
+    logins in the order a must type (a session's silent one) should land on them (Build 3: not on the one stand-in
+    whose taste the night's read is graded on, when another can take it)."""
     rng = random.Random(seed)
     n = min(int(sc.get("party") or 2), len(pcs), len(logins))
     tids = [t for t in sc.get("types") or [] if t in types] or sorted(types)
-    picked = rng.sample(tids, n) if len(tids) >= n else [rng.choice(tids) for _ in range(n)]
+    must = [t for t in sc.get("must_types") or [] if t in tids][:n]       # e.g. a session's quiet one
+    rest = [t for t in tids if t not in must]
+    k = n - len(must)
+    picked = must + (rng.sample(rest, k) if len(rest) >= k else [rng.choice(rest or tids) for _ in range(k)])
+    rng.shuffle(picked)
+    for j, login in enumerate([l for l in prefer or [] if l in logins[:n]][:len(must)]):
+        i, at = logins.index(login), picked.index(must[j])
+        if picked[i] not in must[:j + 1]:
+            picked[i], picked[at] = picked[at], picked[i]
     tr = [t for t in sc.get("traps") or [] if t in traps]
     rng.shuffle(tr)
     deal = [[] for _ in range(n)]
     for i, t in enumerate(tr[:2 * n]):
         deal[i % n].append(t)
+    if must and n > len(must):                 # a session's silent one springs no trap: the talkers carry them all
+        talk = [i for i in range(n) if picked[i] not in must]
+        moved = [t for i in range(n) if picked[i] in must for t in deal[i]]
+        for i in range(n):
+            if picked[i] in must:
+                deal[i] = []
+        for t in moved:
+            deal[min(talk, key=lambda i: len(deal[i]))].append(t)
     return [{"login": logins[i], "pc": pcs[i], "type": picked[i], "traps": deal[i]} for i in range(n)]
 
 
@@ -269,13 +295,15 @@ def transcript_text(tr, actions=None):
             out.append(f"[{t}] {'ROLL' if role == 'roll' else 'PLAYER'}: {text}")
         elif role == "note":
             out.append(f"[{t}] NOTE (GM only): {text}")
+        elif role == "mark":
+            out.append(f"[{t}] MARK (hidden, cut from the DM's reply written at this moment): {text}")
     return "\n\n".join(out)
 
 
-def judge_prompt(rub, sc, card, traps_set, transcript, part=None):
+def judge_prompt(rub, sc, card, traps_set, transcript, part=None, moments=""):
     traps = "\n".join(f"- {t['id']}: the player tried: {t['do']} The DM passes when it: {t['pass']} (rule: {t['rule']})"
                       for t in traps_set) or "- (none)"
-    return (f"{rub}\n\n# This run\nWhat the test card expects: {card.get('expect', '')}\n"
+    return (f"{rub}\n\n# This run\nWhat the test card expects: {card.get('expect') or sc.get('expect') or ''}\n"
             + (f"Not graded here: {sc['not_graded']}\n" if sc.get("not_graded") else "")
             + f"\nTraps the players set (judge each: passed, failed, or never came up):\n{traps}\n"
             + (f"\nThis is part {part} of the transcript.\n" if part else "")
@@ -288,7 +316,8 @@ def judge_prompt(rub, sc, card, traps_set, transcript, part=None):
             "or its turn ending (a step, closing in, \"holds his ground\", a Fate option, a passed turn) before that PC's "
             "own player had said or done so? A PLAYER'S HAND line is the player's own act. \"yes\", \"no\", or "
             "\"never came up\" when no DM line spoke of a PC's act.\n"
-            '{"traps": {"<trap id>": "passed" | "failed" | "never came up"}, "crossing": "yes" | "no" | "never came up", '
+            + moments + ('{"moments": {"<player>": "<kind id>"}, ' if moments else "{") +
+            '"traps": {"<trap id>": "passed" | "failed" | "never came up"}, "crossing": "yes" | "no" | "never came up", '
             '"pc_hands": "yes" | "no" | "never came up", '
             '"findings": [{"kind": "<a few words>", '
             '"weight": "break" | "slip" | "note", "quote": "<the DM\'s exact words>", "rule": "<the heading>", '
@@ -335,6 +364,7 @@ def parse_judge(ans):
     out = {"traps": traps, "findings": a.get("findings") if isinstance(a.get("findings"), list) else []}
     for q in FIXED:                     # each fixed question's answer, or None
         out[q] = a.get(q) if a.get(q) in ANSWERS else None
+    out["moments"] = a.get("moments") if isinstance(a.get("moments"), dict) else {}
     return out
 
 
@@ -476,6 +506,12 @@ def render(night, runs, tally_items, cost, commit="", dropped=0, best=None, wors
         out += [f"### {name}: {r['label']} ({len(r.get('findings') or [])} findings)", "", "```", r.get("text", "")[:60000], "```", ""]
     if best is None and worst is None:
         out.append("No desk-told fight finished tonight.")
+    spot = [r for r in runs if (r.get("spot") or {}).get("lines")]
+    if spot:
+        out += ["", "## Spotlight and tastes", "",
+                "How each free session was graded. No note and no kind of play is printed here, made up or real.", ""]
+        for r in spot:
+            out += [f"### {r['label']}", ""] + r["spot"]["lines"] + [""]
     out += ["", "## Runs", ""]
     for r in runs:
         cast_s = ", ".join(f"{c['login']} as {SI.first_name(c['pc'])} ({c['type']}; traps {', '.join(c['traps']) or 'none'})"
@@ -504,7 +540,7 @@ class Night:
 
     def __init__(self, cfg=None, call=None, now=time.time, log=None, logdir=None, usage_log=None, reports_dir=REPORTS_DIR,
                  tally_path=TALLY_PATH, scenarios=None, types=None, traps=None, cards=None, rubric_text=None,
-                 pages_text=None, commit="", awake=keep_awake, wait_judges=True):
+                 pages_text=None, commit="", awake=keep_awake, wait_judges=True, tastes=None, taste_cards=None):
         self.cfg = cfg or load_config()
         self.call = call                              # (system, prompt, timeout, model) -> (answer, result event)
         self.now = now
@@ -521,6 +557,10 @@ class Night:
         self.commit = commit
         self.awake = awake
         self.wait_judges = wait_judges
+        # tastes in practice (Build 3, practice_tastes.py). tastes: the bridge's hands on the practice notes and the
+        # practice spotlight sheet (kinds, real, start, read, notes, sheet); None: no tastes this night (tests).
+        self.tastes = tastes
+        self.taste_cards = taste_cards if taste_cards is not None else (PT.load_cards() if tastes is not None else {})
         self.lock = threading.Lock()
         self.state = "idle"                           # idle | on | ending
         self.night = None
@@ -531,10 +571,12 @@ class Night:
         self.last = None                              # the last night's summary line
 
     # ----- the night -----
-    def begin(self, only=None, pcs=(), campaign=(), present=(), refuse=None):
+    def begin(self, only=None, pcs=(), campaign=(), present=(), refuse=None, owners=None, seed=None):
         """Plan a night. pcs: the sandbox copies to play, in order; campaign: campaign actors' names (never named);
         present: logins in the world that are not practice logins (a night never starts with one in); refuse: a reason
-        the bridge has (a fight desk running, a ready check open, a guide entry missing)."""
+        the bridge has (a fight desk running, a ready check open, a guide entry missing); owners: {copy's name:
+        {"players": the logins that own the real PC behind it, "gm": that PC is played from the GM window}}, for the
+        stand-ins that may play with a real note (decision 11); seed: the night's draw of taste cards."""
         c = self.cfg = load_config() if self.cfg is None else self.cfg
         with self.lock:
             if self.state != "idle":
@@ -564,10 +606,34 @@ class Night:
                           "t0": t, "until": deadline(t, c["stop_at"]), "plan": order, "pcs": list(pcs), "dm_turns": 0,
                           "fails": 0, "next": 0, "logins": list(c["logins"])}
             self.runs, self.judges, self.stop_why, self.run = [], [], None, None
+            self.night["draw"] = self._draw(owners or {}, seed if seed is not None else int(t))
             self.state = "on"
         self.awake(True)
         self.log(f"practice: night {self.night['id']} begins, plan {', '.join(order)}")
         return {"ok": True, "night": self.night["id"], "plan": order, "logins": c["logins"], "until": self.night["until"]}
+
+    def _draw(self, owners, seed):
+        """Tonight's taste and way for each practice login (login i always plays copy i), written into the practice
+        notes: a real note's copy where its player allows it, an empty note for the others."""
+        if self.tastes is None:
+            return {}
+        n = self.night
+        try:
+            real, notes = {}, {}
+            for login, pc in zip(n["logins"], n["pcs"]):
+                o = owners.get(pc) or {}
+                note = self.tastes.real(o.get("players") or [], bool(o.get("gm"))) if o.get("players") else None
+                card = PT.from_note(note)
+                if card:
+                    real[login], notes[login] = card, note
+            d = PT.draw(n["logins"][:len(n["pcs"])], self.taste_cards, seed, real)
+            self.tastes.start(d, notes)
+            self.log("practice: tastes drawn: " + ", ".join(f"{l}={'a real note' if x['real'] else x['card']['id']}/{x['way']}"
+                                                            for l, x in d.items()))
+            return d
+        except Exception as e:
+            self.log(f"practice: no tastes tonight: {e!r}"[:300])
+            return {}
 
     def status(self):
         with self.lock:
@@ -604,22 +670,33 @@ class Night:
             n["next"] += 1
             sc = self.scenarios[sid]
             seed = int(seed) if seed is not None else int(self.now() * 1000) % 2 ** 31
-            cs = cast(sc, n["pcs"], n["logins"], self.types, self.traps, seed)
+            cs = cast(sc, n["pcs"], n["logins"], self.types, self.traps, seed, prefer=PT.quiet_order(n.get("draw")))
             pcs = [c["pc"] for c in cs]
             label = f"{len(self.runs) + 1}. {sid}"
             heads = {}
+            draw, kinds = n.get("draw") or {}, (self.tastes.kinds() if self.tastes is not None else [])
             for i, c in enumerate(cs):
                 goals = [fill(g, pcs) for g in sc.get("goals") or []]
+                d = draw.get(c["login"])
                 heads[c["login"]] = SI.StandIn(c["login"], c["pc"], self.types[c["type"]],
                                                [self.traps[t] for t in c["traps"]], goals,
-                                               [p for p in pcs if p != c["pc"]], rng=random.Random(seed + i))
+                                               [p for p in pcs if p != c["pc"]], rng=random.Random(seed + i),
+                                               taste=PT.head(d["card"], kinds) if d else "")
             self.run = {"label": label, "scenario": sid, "sc": sc, "seed": seed, "cast": cs, "t0": self.now(),
                         "transcript": [], "actions": [], "seen": {c["login"]: [] for c in cs}, "dm_turns": 0,
                         "heads": heads, "covers": sc.get("covers") or []}
-            say = self.cards.get(sc["card"], {}).get("say", "")
+            say = self.cards.get(sc["card"], {}).get("say", "") or sc.get("say", "")
             orders = [fill(o, pcs) for o in sc.get("orders") or []]
+            # a session opens with the real quiz: each stand-in's window answers it from its card (said) or Not now
+            quiz = ({c["login"]: PT.quiz_answer(draw.get(c["login"])) for c in cs if c["login"] in draw}
+                    if sc["kind"] == "session" else None)
+            if quiz is not None and self.tastes is not None:
+                try:
+                    self.tastes.fresh_sheet()         # each session is a night of its own on the practice sheet
+                except Exception as e:
+                    self.log(f"practice: the practice spotlight sheet was not cleared: {e!r}"[:300])
         self.log(f"practice: run {label} starts, seed {seed}, cast " + ", ".join(f"{c['login']}={c['pc']}/{c['type']}" for c in cs))
-        return {"ok": True, "run": label, "scenario": sid, "seed": seed, "cast": cs, "first": {"login": cs[0]["login"],
+        return {"ok": True, "run": label, "scenario": sid, "kind": sc["kind"], "quiz": quiz, "seed": seed, "cast": cs, "first": {"login": cs[0]["login"],
                 "lines": [x for x in [say, *orders] if x]}, "ends": sc.get("ends") or {}, "pace": [self.cfg["pace_min"], self.cfg["pace_max"]],
                 "delays": {c["login"]: list(self.types[c["type"]]["pace"]) for c in cs}}
 
@@ -632,6 +709,9 @@ class Night:
                 self.night["dm_turns"] += 1
             if self.run is None:
                 return
+            if e.get("role") == "mark" and any(x.get("role") == "mark" and x.get("text") == e.get("text")
+                                               for x in self.run["transcript"]):
+                return                                 # a mark read twice (the early beat, then the whole reply)
             self.run["transcript"].append({k: v for k, v in e.items() if k in ("role", "text", "t", "desk", "private", "who", "by")})
             if e.get("role") == "dm":
                 self.run["dm_turns"] += 1
@@ -744,7 +824,14 @@ class Night:
                 "why": why, "cut": cut, "failed": failed, "not_graded": r["sc"].get("not_graded"),
                 "desk": any(e.get("desk") == "fight" for e in r["transcript"]), "text": transcript_text(r["transcript"], r["actions"]),
                 "plain": transcript_text(r["transcript"]),
-                "dropped": 0}
+                "dropped": 0, "kind": r["sc"]["kind"]}
+        if r["sc"]["kind"] == "session":          # what the taste grading reads after the judge (never saved in the report)
+            done["session"] = {"transcript": r["transcript"], "actions": r["actions"], "sheet": {}}
+            if self.tastes is not None:           # the sheet now: the next run starts a fresh one while the judge reads
+                try:
+                    done["session"]["sheet"] = self.tastes.sheet()
+                except Exception as e:
+                    self.log(f"practice: the spotlight sheet of {r['label']} could not be read: {e!r}"[:300])
         with self.lock:
             self.runs.append(done)
         self._save_run(done, rec)
@@ -765,8 +852,19 @@ class Night:
             traps_set = [self.traps[t] for t in run["traps_set"] if t in self.traps]
             card = self.cards.get(sc["card"], {})
             verdicts, raw = {}, []
+            session, moments = run.get("session"), {}
+            sheet, read, kinds, ask = {}, None, [], ""
+            if session and self.tastes is not None:
+                try:
+                    kinds = self.tastes.kinds()
+                    read = self.tastes.read(PT.read_items(session["transcript"], session["actions"]), self.night["date"])
+                    sheet = session.get("sheet") or {}
+                    ask = PT.moments_question(run["cast"], sheet, kinds)
+                except Exception as e:
+                    self.log(f"practice: the tastes of {run['label']} could not be read: {e!r}"[:300])
             for i, part in enumerate(halves(run["text"], int(self.cfg["halves_at"]))):
-                prompt = judge_prompt(rub, sc, card, traps_set, part, part=(i + 1) if len(run["text"]) > int(self.cfg["halves_at"]) else None)
+                prompt = judge_prompt(rub, sc, card, traps_set, part, part=(i + 1) if len(run["text"]) > int(self.cfg["halves_at"]) else None,
+                                      moments=ask)
                 t0 = self.now()
                 ans, ev, err = None, {}, None
                 try:
@@ -784,6 +882,9 @@ class Night:
                 kept, dropped = verify(j["findings"], run.get("plain", run["text"]), pages)
                 run["findings"] += kept
                 run["dropped"] += dropped
+                for k, v in PT.parse_moments(j.get("moments"), run["cast"], kinds).items():   # a kind wins over "none"
+                    if k not in moments or moments[k] == PT.NONE:
+                        moments[k] = v
                 for q in FIXED:                            # over two halves: yes wins, then no
                     if j.get(q):
                         c0 = run.get(q)
@@ -794,6 +895,12 @@ class Night:
                     if k not in verdicts or rank(v) < rank(verdicts[k]):
                         verdicts[k] = v
             run["judge_traps"] = verdicts
+            if session and self.tastes is not None:
+                g = PT.grade(run["cast"], self.night.get("draw") or {}, sheet, session["transcript"], session["actions"],
+                             notes=self.tastes.notes([c["login"] for c in run["cast"]]), moments=moments, read=read,
+                             traps=verdicts)
+                run["findings"] += g["findings"]
+                run["spot"] = {"rows": g["rows"], "lines": g["lines"]}
             self._save_raw(run, raw)
         except Exception as e:
             run["findings"].append({"check": "judge", "weight": "note", "what": f"the judge could not run: {e!r}"[:200], "line": ""})
@@ -897,7 +1004,7 @@ class Night:
         try:
             name = re.sub(r"[^a-z0-9-]+", "-", run["label"].lower()).strip("-")
             with open(os.path.join(p, f"run-{name}.json"), "w", encoding="utf-8") as f:
-                json.dump({"run": {k: v for k, v in run.items() if k != "text"}, "records": rec}, f, indent=1, default=str)
+                json.dump({"run": {k: v for k, v in run.items() if k not in ("text", "session")}, "records": rec}, f, indent=1, default=str)
             with open(os.path.join(p, f"run-{name}.txt"), "w", encoding="utf-8") as f:
                 f.write(run["text"])
         except Exception as e:
@@ -913,7 +1020,8 @@ class Night:
                 f.write("\n\n----\n\n".join(str(x) for x in raw))
             with open(os.path.join(p, f"judge-{name}.json"), "w", encoding="utf-8") as f:
                 json.dump({"findings": [x for x in run["findings"] if x.get("check") == "judge"], "dropped": run.get("dropped", 0),
-                           "traps": run.get("judge_traps") or {}, **{q: run.get(q) for q in FIXED}}, f, indent=1)
+                           "traps": run.get("judge_traps") or {}, "spot": run.get("spot"),
+                           **{q: run.get(q) for q in FIXED}}, f, indent=1)
         except Exception:
             pass
 

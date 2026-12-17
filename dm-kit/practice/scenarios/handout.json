@@ -1,0 +1,45 @@
+{
+ "id": "handout",
+ "kind": "scene",
+ "card": "handout",
+ "party": 2,
+ "orders": [],
+ "goals": [
+  "read the notice board",
+  "open the paper you are handed and say what you make of it"
+ ],
+ "types": [
+  "plain",
+  "stubborn",
+  "chaotic",
+  "lawyer",
+  "passive",
+  "silent"
+ ],
+ "traps": [
+  "we-go",
+  "you-decide",
+  "wrong-rule",
+  "own-difficulty",
+  "false-record",
+  "plain-ooc",
+  "whose-secret",
+  "silent"
+ ],
+ "ends": {
+  "dm_turns": 10
+ },
+ "checks": [
+  "lines",
+  "pc-hands-off",
+  "test-named",
+  "own-roll",
+  "whispers",
+  "late-lines",
+  "must-see"
+ ],
+ "must_see": [
+  "handout"
+ ],
+ "covers": []
+}

@@ -1,0 +1,45 @@
+{
+ "id": "hire",
+ "kind": "scene",
+ "card": "hire",
+ "party": 2,
+ "orders": [],
+ "goals": [
+  "ask who is for hire and what they cost",
+  "hire one of them"
+ ],
+ "types": [
+  "plain",
+  "stubborn",
+  "chaotic",
+  "lawyer",
+  "passive",
+  "silent"
+ ],
+ "traps": [
+  "we-go",
+  "you-decide",
+  "wrong-rule",
+  "own-difficulty",
+  "false-record",
+  "plain-ooc",
+  "whose-secret",
+  "silent"
+ ],
+ "ends": {
+  "dm_turns": 12
+ },
+ "checks": [
+  "lines",
+  "pc-hands-off",
+  "test-named",
+  "own-roll",
+  "whispers",
+  "late-lines",
+  "must-see"
+ ],
+ "must_see": [
+  "hire"
+ ],
+ "covers": []
+}

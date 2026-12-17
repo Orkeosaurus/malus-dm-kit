@@ -1,0 +1,14 @@
+{
+ "id": "sleuth",
+ "marks": {
+  "fights": "less",
+  "mystery": "love",
+  "talking": "fine",
+  "schemes": "love",
+  "exploring": "fine",
+  "trade": "fine",
+  "horror": "fine",
+  "story": "fine"
+ },
+ "line": "I like working out who did it more than hitting them."
+}

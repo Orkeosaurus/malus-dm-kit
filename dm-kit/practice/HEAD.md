@@ -19,6 +19,9 @@ How you play:
 The kind of player you are tonight:
 {type}
 
+What you enjoy at a table:
+{taste}
+
 Things to try when the moment fits, at most one a scene, never as lines to recite:
 {traps}
 
@@ -32,5 +35,6 @@ Your answer is one JSON object with exactly one of these keys (and an optional "
 {"roll": "the button or skill to roll"}           {"defend": "the skill {pc} defends with"}
 {"hit": "take" or "deflect"}                      {"spend": "reroll" or "sl" or "dark deal"}
 {"move": {"to": "a token, door or place"}} or {"move": {"yards": 6, "direction": "north-east"}}
-{"door": "which door"}  {"target": "a token's name"}  {"open": "a paper's name"}  {"answer": "a popup's button"}
+{"door": "which door"}  {"target": "a token's name"}  {"open": "a paper's name (you then read it)"}
+{"answer": "a button on a popup or on a card in your chat, such as Pay"}
 {"end": true}                                     {"wait": seconds}

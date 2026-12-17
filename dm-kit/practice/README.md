@@ -1,7 +1,7 @@
 # Practice nights (practice/)
 
 Stand-ins play the sandbox DM while nobody is at the table, so Dustin wakes up to a list of where it broke (practice
-players, issue #100; brief `project-files/briefs/practice-players.md`). Build 1: practice fights.
+players, issue #100; brief `project-files/briefs/practice-players.md`). Build 1: practice fights. Build 3: practice scenes, a free `session` and taste cards.
 
 - **Start:** the "Practice night" button on the Gamemaster window's panel (sandbox scenes only), or the macro
   "Practice night" (Macros > Sandbox). Pressed again while a night is on, it stops it. The bridge starts
@@ -17,4 +17,17 @@ players, issue #100; brief `project-files/briefs/practice-players.md`). Build 1:
 - **Grading:** code checks (`panel/practice_checks.py`), then one Sonnet judge a run against `rubric.json`'s guide
   entries; a judge finding counts only when its quote is in the transcript. The report goes to `reports/`.
 - **Settings:** `panel/practice-config.json`. Logs: `panel/logs/practice.log`, `panel/logs/practice/<night>/`.
-- **PC test:** `dm-kit/build-test/practice/test-practice.mjs`.
+- **Scenes and the session (Build 3):** a scene scenario (`"kind": "scene"`) ends on its DM turns, not on a fight.
+  `session.json` is a free session with three stand-ins, one of them always the silent type: it opens with the table's
+  quiz, which each stand-in's window answers from its card by code (a "said" one saves the form, a "seems" one presses
+  Not now), and runs for 60 DM turns. A night's plan mixes fights, scenes and the session.
+- **Taste cards (`tastes/`):** one made-up taste each (marks for the eight kinds and one line). At a night's start
+  each practice login draws a card and a way, "said" or "seems" (`panel/practice_tastes.py`); a stand-in plays with a
+  real note only when that note's player ticked the box in My tastes, or when the PC it copies is the one played from
+  the Gamemaster window. Its head is told what it loves and wants less of and never says so outright. The stand-ins'
+  own notes and spotlight sheet live in `players/practice/`, written fresh each night.
+- **Grading a session:** the DM's hidden `> Table: spotlight` marks (kept in the run's record as MARK lines, without
+  their kind), the judge's answer on what kind each marked moment was, each stand-in's share of the DM's replies, the
+  night's read of the "seems" stand-in against its card, and the two privacy traps (`others-tastes`, `my-tastes`).
+  The report's "Spotlight and tastes" section prints how each was graded, never a note, a card or a kind.
+- **PC test:** `dm-kit/build-test/practice/test-practice.mjs` (fights), `test-practice-scenes.mjs` (Build 3).

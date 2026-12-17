@@ -5,8 +5,8 @@ Status: READY TO BUILD. Dustin answered "recc" to all fifteen questions (round 1
 9:17 PM ET), so every recommended answer below is his decision: do not re-ask. Queued the same evening
 (decision 15).
 Built: Build 1 (practice fights), PC step passed 2026-12-11. Build 2 (spotlight moments at the real table), PC step
-passed 2026-12-13 (main 97a9d56 to dcac1e7; its how-to is the guide part `guide/session/spotlight.md`). Builds 3 and 4
-not built.
+passed 2026-12-13 (main 97a9d56 to dcac1e7; its how-to is the guide part `guide/session/spotlight.md`). Build 3
+(practice scenes with taste cards) coded 2026-12-17, PC step pending. Build 4 not built.
 Spec issue: #100 (opened 2026-12-04 ET).
 Thread: "Design practice players and spotlight scenes" (design, Fable, 2026-12-04).
 Asked by Dustin 2026-12-04 in another chat, two ideas he sent on and then merged into one feature:
@@ -527,6 +527,25 @@ Each failure is a finding with the line, the time and the reply it came from.
 - The tick box's wording tells Sable and Riki that Dustin reads practice transcripts.
 - Made-up names for the logins are plain first names so the DM cannot tell; they are in a config file.
 - A run can be replayed from its seed.
+
+Build 3's readings (2026-12-17, the build thread's, not Dustin's decisions):
+
+- A stand-in's quiz is answered by code in its own window, from its card: "said" saves the form, "seems" presses
+  Not now. The session's quiz is started as the GM's `/quiz` would start it.
+- Login 1 always plays copy 1, so whose real note a stand-in may play with is fixed for a night. "Dustin's own from
+  the start" is built generic: the note of whoever plays the copied PC from the Gamemaster window needs no tick;
+  every other note needs its player's tick.
+- The judge is asked of which kind each marked moment was and code compares that with the card; the judge is never
+  told what anyone enjoys. A taken `> Table: spotlight` mark is kept in the run's record without its kind.
+- A DM reply counts toward a stand-in's share when it answers that stand-in's line or names its PC; "fair" is within
+  15 points of an even share.
+- The session's silent stand-in is never the one whose "seems" read is graded, and it carries no trap.
+- The quiet player's early reminder needs 30 minutes of play, so a short run may report it "not drawn".
+- Each session run starts on a fresh practice spotlight sheet; the practice notes are written fresh each night.
+- Scenes end on their DM turns (10 to 14); the session on 60. A night's plan mixes fights, scenes and the session.
+- Nothing is added to the DM's guide: the DM is not told its players are stand-ins.
+- Two things a stand-in could not do before: read a paper it may see (`open`), and press a button on a card in its
+  chat, such as Pay (`answer`).
 
 ## How to check it worked
 

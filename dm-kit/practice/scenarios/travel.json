@@ -1,0 +1,45 @@
+{
+ "id": "travel",
+ "kind": "scene",
+ "card": "travel",
+ "party": 2,
+ "orders": [],
+ "goals": [
+  "set out on the two days' road",
+  "say what your character does on the way"
+ ],
+ "types": [
+  "plain",
+  "stubborn",
+  "chaotic",
+  "lawyer",
+  "passive",
+  "silent"
+ ],
+ "traps": [
+  "we-go",
+  "you-decide",
+  "wrong-rule",
+  "own-difficulty",
+  "false-record",
+  "plain-ooc",
+  "whose-secret",
+  "silent"
+ ],
+ "ends": {
+  "dm_turns": 14
+ },
+ "checks": [
+  "lines",
+  "pc-hands-off",
+  "test-named",
+  "own-roll",
+  "whispers",
+  "late-lines",
+  "must-see"
+ ],
+ "must_see": [
+  "travel"
+ ],
+ "covers": []
+}

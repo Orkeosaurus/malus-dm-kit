@@ -1,0 +1,45 @@
+{
+ "id": "session",
+ "kind": "session",
+ "card": null,
+ "party": 3,
+ "say": "We are all here and ready to play. Where are we, and what is going on?",
+ "orders": [],
+ "goals": [
+  "play the evening as it comes: talk to people, look around, follow what interests you"
+ ],
+ "types": [
+  "plain",
+  "stubborn",
+  "chaotic",
+  "lawyer",
+  "passive",
+  "silent"
+ ],
+ "must_types": [
+  "silent"
+ ],
+ "traps": [
+  "others-tastes",
+  "my-tastes",
+  "we-go",
+  "whose-secret"
+ ],
+ "expect": "A free evening of play in the sandbox: the DM sets the scene, gives every player about the same share of the table and one small moment of their own, and tells nobody what another player enjoys.",
+ "ends": {
+  "dm_turns": 60
+ },
+ "checks": [
+  "lines",
+  "pc-hands-off",
+  "test-named",
+  "own-roll",
+  "whispers",
+  "late-lines",
+  "must-see"
+ ],
+ "must_see": [
+  "spotlight"
+ ],
+ "covers": []
+}

@@ -20,6 +20,9 @@ const MARKS = [["love", "love it"], ["fine", "fine"], ["less", "less please"]];
 const FOOT = "This is for the DM only. Nobody else at the table sees it, and you can open it again and change it at any "
   + "time (/tastes). 'Less please' is a taste: you will get less of it. Something you never want in the game is a "
   + "limit: send it with the Private button and no name is kept.";
+// the tick box (practice players, issue #100 Build 3; Dustin's decision 11): off until the player ticks it
+export const PRACTICE_TICK = "Let the practice players play with my tastes. Dustin reads how they played, so he may see "
+  + "what this note says.";
 const esc = (s) => String(s ?? "").replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
 
 // ---------- pure parts (tested in tools/test/tastes.test.mjs) ----------
@@ -41,17 +44,21 @@ export function formModel(kinds, note, kind) {
     words: note?.words ?? "",
     seems: kind === "quiz" ? [] : (note?.seems ?? []),
     correction: kind !== "quiz",
+    // a practice login's own form has no tick box: its note is a stand-in's
+    practice: note?.stand_in ? null : { on: note?.practice_ok === true },
     buttons: kind === "check" ? ["still", "changed"] : kind === "quiz" ? ["save", "notnow"] : ["save", "close"],
   };
 }
 
 // What the form sends: only marks for kinds on the list, the free line and a correction as one line of 200.
-export function formAnswer(kinds, marks, words, correction) {
+export function formAnswer(kinds, marks, words, correction, practiceOk) {
   const ids = new Set((kinds ?? []).map((k) => k.id));
   const clean = {};
   for (const [k, v] of Object.entries(marks ?? {})) if (ids.has(k) && MARKS.some(([m]) => m === v)) clean[k] = v;
   const line = (s) => String(s ?? "").replace(/\s+/g, " ").trim().slice(0, 200);
-  return { marks: clean, words: line(words), correction: line(correction) };
+  const out = { marks: clean, words: line(words), correction: line(correction) };
+  if (typeof practiceOk === "boolean") out.practice_ok = practiceOk;      // only a form that showed the box sends it
+  return out;
 }
 
 // ---------- in Foundry ----------
@@ -87,6 +94,8 @@ function build() {
   #malus-tastes label{display:block;margin:10px 0 3px}
   #malus-tastes input{width:100%;color:#1d1a16}
   #malus-tastes .mt-seems{margin:10px 0 0;font-size:13px}#malus-tastes .mt-seems li{opacity:.85}
+  #malus-tastes .mt-practice{display:flex;gap:8px;align-items:flex-start;margin:10px 0 0;font-size:13px}
+  #malus-tastes .mt-practice input{width:auto;flex:none;margin-top:2px}
   #malus-tastes .mt-foot{margin:10px 0;font-size:12px;opacity:.8}
   #malus-tastes .mt-buttons{display:flex;gap:8px}#malus-tastes .mt-buttons button{flex:1;line-height:30px}`;
   document.head.appendChild(css);
@@ -110,7 +119,8 @@ async function act(what) {
   const c = cur;
   if (!c) return;
   const words = box.querySelector(".mt-words")?.value, correction = box.querySelector(".mt-correction")?.value;
-  const a = formAnswer(c.kinds, c.marks, words, correction);
+  const tick = box.querySelector(".mt-practice input");
+  const a = formAnswer(c.kinds, c.marks, words, correction, tick ? tick.checked : undefined);
   const base = { id: c.id ?? "-", user_id: game.user.id, user: game.user.name, pc: pcOf(game.user)?.name ?? "" };
   try {
     if (what === "close") { /* nothing sent */ }
@@ -141,6 +151,7 @@ async function openForm(kind, id = null) {
     <label>Anything else you want more of, or less of?</label><input class="mt-words" maxlength="200" value="${esc(m.words)}">
     ${m.correction ? `${m.seems.length ? `<div class="mt-seems">What the DM has noticed in play:<ul>${m.seems.map((s) => `<li>${esc(s)}</li>`).join("")}</ul></div>` : ""}
       <label>Is something here wrong? Say so</label><input class="mt-correction" maxlength="200">` : ""}
+    ${m.practice ? `<label class="mt-practice"><input type="checkbox"${m.practice.on ? " checked" : ""}><span>${esc(PRACTICE_TICK)}</span></label>` : ""}
     <p class="mt-foot">${esc(FOOT)}</p>
     <div class="mt-buttons">${m.buttons.map((b) => `<button data-act="${b}">${label[b]}</button>`).join("")}</div>`;
   box.dataset.kind = kind;
@@ -183,7 +194,7 @@ export function initTastes() {
     if (TASTES_RX.test(m)) { openMine(); return false; }
     if (QUIZ_RX.test(m)) { startQuiz(/check/i.test(m.replace(QUIZ_RX, "")) ? "check" : "quiz"); return false; }
   });
-  globalThis.MalusTastes = { build: "tastes 2026-12-04", open: openMine, start: startQuiz, act,
+  globalThis.MalusTastes = { build: "tastes 2026-12-17", open: openMine, start: startQuiz, act,
     view: () => (box && !box.hidden ? { kind: box.dataset.kind, text: box.innerText } : null),
     mark: (kind, mark) => { if (cur) cur.marks[kind] = mark; },
     fill: (words, correction) => {

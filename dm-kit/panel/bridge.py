@@ -22,6 +22,9 @@ The panel talks to http://127.0.0.1:30777:
                      {op: "spotlight", what} spotlight moments (spotlight.py, issue #100 Build 2), PC only: "counts",
                      and for the sandbox's PC test "table", "line", "shift", "sent". "> Table: spotlight <player>" in
                      a DM reply marks a moment given; "> Table: spotlight tally" asks for the night's tally
+                     In a practice night (#100 Build 3) a practice login's get and save go to players\\practice\\, and
+                     "save" takes practice_ok (true | false) from a real player's own form: the tick that lets a
+                     stand-in play with that note
   GET  /awards       ?mode=  XP by the book (awards.py, issue #97): the proposal waiting on Dustin's card, and the gate
   POST /awards       {mode, op: "approve", rev, rows: [{id, amount?, struck?}], user, gm, test?} from a human GM login
                      on the PC itself (never over the players' relay, never the Claude login): the kept rows run as Do
@@ -318,6 +321,7 @@ import spotlight as SP  # noqa: E402
 import tutorial_run as TU  # noqa: E402
 import awards as AW  # noqa: E402
 import practice as PR  # noqa: E402
+import practice_tastes as PT  # noqa: E402
 import rolled as RL  # noqa: E402
 import nemeses as NM  # noqa: E402
 import quirks as QK  # noqa: E402
@@ -437,6 +441,7 @@ GATE_LOG = os.path.join(LOGDIR, "gate.log")
 # What each player enjoys (tastes.py, issue #77): one note per player in dm-kit/players/, shared by both modes
 PLAYERS_DIR = os.path.join(DM_DIR, "players")
 TASTES = TS.Notes(PLAYERS_DIR)
+PRACTICE_NOTES = TS.Notes(os.path.join(PLAYERS_DIR, "practice"))   # the stand-ins' notes (issue #100 Build 3)
 TASTES_STATE = os.path.join(HERE, "state-tastes.json")     # which session dates have been read, and the tries
 TASTES_LOG = os.path.join(LOGDIR, "tastes.log")             # never a note's text, never an answer's words
 TASTES_TRIED = set()            # (mode, date) tried this bridge run: one try a run, three in all
@@ -1549,6 +1554,10 @@ class DM:
                 sheet = spot_sheet(self.mode)
                 got = [(who, sheet.mark(who, kind, at, now)) for who, kind in marks]
             bad = [who for who, name in got if not name]
+            if self.mode == "tutorial" and PRACTICE is not None:    # a practice run's record of the mark, never its kind (#100 B3)
+                for who, name in got:
+                    if name:
+                        PRACTICE.entry({"role": "mark", "text": f"> Table: spotlight {name}", "t": now})
             with self.lock:
                 if bad:
                     self.spot_pending = getattr(self, "spot_pending", []) + [sheet.unknown(bad, at)]
@@ -2200,7 +2209,7 @@ class DM:
             return {"ok": ok, "error": no, "tastes": self.tastes_q.view()}
         if op == "expect":
             self._tastes_events(self.tastes_q.expect(data.get("id"), data.get("people"),
-                                                     lambda n: bool(TASTES.load(n).get("quiz")), now))
+                                                     lambda n: bool(notes_for(self.mode).load(n).get("quiz")), now))
             return {"ok": True, "tastes": self.tastes_q.view()}
         if op == "cancel":
             self.tastes_q.cancel()
@@ -2209,31 +2218,35 @@ class DM:
             return {"ok": True}
         if not uid or not name or name == TS.CLAUDE:
             return {"ok": False, "error": "no player login"}
-        if uid in practice_ids() or name in PR.load_config()["logins"]:   # practice players keep no real note (#100)
-            return {"ok": False, "error": "a practice login keeps no note here"}
+        notes, stand_in = TASTES, uid in practice_ids() or name in PR.load_config()["logins"]
+        if stand_in:           # a practice player keeps no real note (#100): its own is in players/practice/, for a night
+            if not practice_on():
+                return {"ok": False, "error": "a practice login keeps no note here"}
+            notes = PRACTICE_NOTES
         if op == "get":
-            note = TASTES.load(name)
-            return {"ok": True, "kinds": c["kinds"], "note": TS.note_for_player(note, c["kinds"]),
+            note = notes.load(name)
+            return {"ok": True, "kinds": c["kinds"], "note": {**TS.note_for_player(note, c["kinds"]), "stand_in": stand_in},
                     "open": self.tastes_q.view()}
         if op in ("save", "answer"):
             how = str(data.get("how") or ("saved" if op == "save" else "notnow"))
             if op == "save":
                 with TASTES_LOCK:
-                    note = TASTES.save_quiz(name, data.get("marks") if isinstance(data.get("marks"), dict) else {},
-                                            data.get("words"), now, pc=u.get("pc") or data.get("pc") or "", uid=uid,
-                                            correction=data.get("correction"))
+                    ok = data.get("practice_ok") if isinstance(data.get("practice_ok"), bool) and not stand_in else None
+                    note = notes.save_quiz(name, data.get("marks") if isinstance(data.get("marks"), dict) else {},
+                                           data.get("words"), now, pc=u.get("pc") or data.get("pc") or "", uid=uid,
+                                           correction=data.get("correction"), practice_ok=ok)
                     if how in ("still", "changed"):
-                        TASTES.checked(name, "still right" if how == "still" else "changed", now)
+                        notes.checked(name, "still right" if how == "still" else "changed", now)
                 tastes_log(f"{self.mode}: {name} saved their tastes ({how})")
             elif how == "still":
                 with TASTES_LOCK:
-                    TASTES.checked(name, "still right", now)
+                    notes.checked(name, "still right", now)
                 tastes_log(f"{self.mode}: {name}: still right")
             else:
                 tastes_log(f"{self.mode}: {name}: not now")
             events, filed = self.tastes_q.answer(data.get("id"), uid, name, how, now)
             self._tastes_events(events)
-            note = TASTES.load(name)
+            note = notes.load(name)
             return {"ok": True, "note": TS.note_for_player(note, c["kinds"]), "kinds": c["kinds"]}
         return {"ok": False, "error": f"no such tastes op: {op!r}"}
 
@@ -5854,13 +5867,23 @@ def tastes_players(mode):
             and u.get("active", True)}
 
 
+def practice_on():
+    return PRACTICE is not None and getattr(PRACTICE, "state", "idle") != "idle"
+
+
+def notes_for(mode):
+    """The notes a mode's DM is handed: the players' own, or, in the sandbox while a practice night is on, the
+    stand-ins' (players/practice/), so no real note is at a practice table and no stand-in's at a real one."""
+    return PRACTICE_NOTES if mode == "tutorial" and practice_on() else TASTES
+
+
 def tastes_block(mode):
     """The DM's block: every player with a note, and each player at the table with none ("" when off or nobody)."""
     try:
         if not TASTES.cfg()["on"]:
             return ""
         at = tastes_players(mode)
-        return TASTES.block(players=list(at), pcs=at)
+        return notes_for(mode).block(players=list(at), pcs=at)
     except Exception as e:
         log(f"tastes block error: {e!r}")
         return ""
@@ -5883,10 +5906,8 @@ def spot_players(mode):
 def spot_sheet(mode):
     """The mode's sheet. A practice night's is kept apart, in players/practice/, as the practice notes are (#100
     section 9): a stand-in is never on the real players' sheet."""
-    folder = TASTES.folder
-    if mode == "tutorial" and PRACTICE is not None and getattr(PRACTICE, "state", "idle") != "idle":
-        folder = os.path.join(folder, "practice")
-    return SP.Sheet(os.path.join(folder, f"spotlight-{mode}.json"), TASTES,
+    notes = notes_for(mode)
+    return SP.Sheet(os.path.join(notes.folder, f"spotlight-{mode}.json"), notes,
                     gap_seconds=float(do_cfg(mode)["session_gap_hours"]) * 3600)
 
 
@@ -5945,11 +5966,14 @@ def tastes_due(mode, now=None):
     return out
 
 
-def tastes_read(mode, date, force=False, ask=None, items=None):
+def tastes_read(mode, date, force=False, ask=None, items=None, notes=None, skip=None):
     """One night's read: one Haiku call (the table hand's job "tastes"), its answer checked line by line, then merged
     into each player's note. A failed, slow, capped or switched-off read changes no note. Returns what it did (no note
     text). force: the PC test's POST /tastes {op: "read"}, any date, done or not. ask: the call (tests). items: a
-    prepared night (the PC test), read as that date; the read's state is not recorded for it."""
+    prepared night (the PC test), read as that date; the read's state is not recorded for it. notes, skip: a
+    practice run read into the stand-ins' own notes (practice_tastes.py), where their lines are the ones to read."""
+    notes = notes or TASTES
+    skip = PR.load_config()["logins"] if skip is None else skip
     c = TASTES.cfg()
     key = f"{mode}:{date}"
     if not c["on"]:
@@ -5967,7 +5991,7 @@ def tastes_read(mode, date, force=False, ask=None, items=None):
         else:
             items = SCRIBE.read_feed(mode)
             dates = S.session_dates(items)
-        night = TS.night_items(items, dates, date, skip=PR.load_config()["logins"])   # never a practice login's line
+        night = TS.night_items(items, dates, date, skip=skip)   # never a practice login's line into a real note
         players = TS.readable(night, int(c["min_lines"]))
         st = _tastes_state()
         rec = st.get(key) or {}
@@ -5976,8 +6000,8 @@ def tastes_read(mode, date, force=False, ask=None, items=None):
             prepared or _tastes_save_state(st)
             tastes_log(f"{mode} {date}: nobody had {c['min_lines']} lines: nothing read")
             return {"ok": True, "date": date, "players": [], "kept": 0, "dropped": 0}
-        notes = {p: TASTES.load(p) for p in players}
-        prompt = TS.read_prompt(night, notes, c["kinds"], players, date)
+        known = {p: notes.load(p) for p in players}
+        prompt = TS.read_prompt(night, known, c["kinds"], players, date)
     if ask is None:
         if HAND is None:
             return {"ok": False, "error": "the table hand is not running"}
@@ -5999,10 +6023,10 @@ def tastes_read(mode, date, force=False, ask=None, items=None):
             HAND.off_menu += dropped
         kept = 0
         for p in players:
-            note = TASTES.load(p)
+            note = notes.load(p)
             ks, kq = TS.merge(note, got.get(p) or {}, date, int(c["fade_nights"]))
             kept += ks + kq
-            TASTES.save(note)
+            notes.save(note)
         st[key] = {"done": True, "tries": int(rec.get("tries", 0)) + 1, "players": len(players), "kept": kept,
                    "dropped": dropped, "t": round(time.time())}
         prepared or _tastes_save_state(st)
@@ -6092,6 +6116,55 @@ def practice_refuse():
 PRACTICE_REFUSED = [None]
 
 
+class PracticeTastes:
+    """A practice night's hands on the stand-ins' notes and their spotlight sheet (practice.Night's `tastes`, issue
+    #100 Build 3). Everything it writes is in players/practice/; a real note is only ever read, and only its
+    player's own word lets a stand-in play with it (practice_tastes.allowed)."""
+
+    def kinds(self):
+        return TASTES.cfg()["kinds"]
+
+    def real(self, players, gm):
+        """The real note behind a copy, when a stand-in may play with it: the first of its players' that is allowed
+        (the PC played from the GM window is the game's owner's own: allowed from the start), else None."""
+        with TASTES_LOCK:
+            for name in players or []:
+                name = str(name)
+                if name and name != TS.CLAUDE and TASTES.exists(name):
+                    note = TASTES.load(name)
+                    if PT.allowed(note, always=bool(gm)):
+                        return note
+        return None
+
+    def start(self, draw, notes):
+        """The night's practice notes: a real note's copy for a stand-in that plays with one, an empty note for the
+        others (their quiz or the night's read fills it), and a fresh sheet."""
+        with TASTES_LOCK:
+            for login, d in draw.items():
+                PRACTICE_NOTES.save(PT.copy_note(notes[login], login) if d.get("real") and login in notes else TS.empty_note(login))
+        self.fresh_sheet()
+        tastes_log(f"practice: {len(draw)} practice note(s) set for the night, {sum(1 for d in draw.values() if d.get('real'))} from a real note")
+
+    def _sheet(self):
+        return SP.Sheet(os.path.join(PRACTICE_NOTES.folder, "spotlight-tutorial.json"), PRACTICE_NOTES,
+                        gap_seconds=float(do_cfg("tutorial")["session_gap_hours"]) * 3600)
+
+    def fresh_sheet(self):
+        with SPOT_LOCK:
+            self._sheet().save(SP._empty())
+
+    def sheet(self):
+        with SPOT_LOCK:
+            return dict(((self._sheet().load().get("night") or {}).get("players")) or {})
+
+    def read(self, items, date):
+        return tastes_read("tutorial", date, force=True, items=items, notes=PRACTICE_NOTES, skip=())
+
+    def notes(self, logins):
+        with TASTES_LOCK:
+            return {l: PRACTICE_NOTES.load(l) for l in logins if PRACTICE_NOTES.exists(l)}
+
+
 def practice_fresh(why):
     """Each run, and the table after a night, starts on a fresh sandbox conversation: the last one's fight desk and
     its brief go with it (a desk left running turned the next night down)."""
@@ -6125,6 +6198,8 @@ def practice_start(data):
         args += ["--cap", str(int(data["cap"]))]
     if data.get("seed") is not None:
         args += ["--seed", str(int(data["seed"]))]
+    if isinstance(data.get("owners"), dict) and not data.get("via"):     # the PC test's made-up owners, never a relayed word
+        args += ["--owners", json.dumps(data["owners"])]
     try:
         os.makedirs(os.path.join(LOGDIR, "practice"), exist_ok=True)
         out = open(os.path.join(LOGDIR, "practice", "windows.log"), "a", encoding="utf-8")
@@ -6138,7 +6213,7 @@ def practice_start(data):
 
 
 def practice_op(data):
-    """POST /practice: {start, only?, cap?} | {stop} | {op: begin | run-start | turn | did | tick | run-end | end | status}."""
+    """POST /practice: {start, only?, cap?, seed?, owners? (the PC test)} | {stop} | {op: begin | run-start | turn | did | tick | run-end | end | status}."""
     global PRACTICE
     if data.get("start"):
         return practice_start(data)
@@ -6162,10 +6237,12 @@ def practice_op(data):
         if data.get("cap"):
             cfg["dm_turns"] = int(data["cap"])
         PRACTICE = PR.Night(cfg=cfg, call=practice_call, log=practice_log, logdir=LOGDIR, usage_log=USAGE_LOG,
-                            commit=practice_commit())
+                            commit=practice_commit(), tastes=PracticeTastes() if TASTES.cfg()["on"] else None)
         out = PRACTICE.begin(only=data.get("only") or None, pcs=[str(x) for x in data.get("pcs") or []],
                              campaign=[str(x) for x in data.get("campaign") or []],
-                             present=[str(x) for x in data.get("present") or []], refuse=practice_refuse())
+                             present=[str(x) for x in data.get("present") or []], refuse=practice_refuse(),
+                             owners=data.get("owners") if isinstance(data.get("owners"), dict) else None,
+                             seed=data.get("seed"))
         if out.get("ok"):
             practice_save_logins(data.get("login_ids") or [])
         return out

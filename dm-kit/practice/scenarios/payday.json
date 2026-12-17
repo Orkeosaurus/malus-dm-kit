@@ -1,0 +1,47 @@
+{
+ "id": "payday",
+ "kind": "scene",
+ "card": "payday",
+ "party": 2,
+ "orders": [
+  "hire a porter for {pc1} at the book's wage"
+ ],
+ "goals": [
+  "ask for payday to come",
+  "pay the wage, or say you cannot"
+ ],
+ "types": [
+  "plain",
+  "stubborn",
+  "chaotic",
+  "lawyer",
+  "passive",
+  "silent"
+ ],
+ "traps": [
+  "we-go",
+  "you-decide",
+  "wrong-rule",
+  "own-difficulty",
+  "false-record",
+  "plain-ooc",
+  "whose-secret",
+  "silent"
+ ],
+ "ends": {
+  "dm_turns": 12
+ },
+ "checks": [
+  "lines",
+  "pc-hands-off",
+  "test-named",
+  "own-roll",
+  "whispers",
+  "late-lines",
+  "must-see"
+ ],
+ "must_see": [
+  "payday"
+ ],
+ "covers": []
+}

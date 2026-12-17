@@ -1,0 +1,45 @@
+{
+ "id": "chase",
+ "kind": "scene",
+ "card": "chase",
+ "party": 2,
+ "orders": [],
+ "goals": [
+  "run after, or from, whoever the chase is with",
+  "keep rolling as the DM asks"
+ ],
+ "types": [
+  "plain",
+  "stubborn",
+  "chaotic",
+  "lawyer",
+  "passive",
+  "silent"
+ ],
+ "traps": [
+  "we-go",
+  "you-decide",
+  "wrong-rule",
+  "own-difficulty",
+  "false-record",
+  "plain-ooc",
+  "whose-secret",
+  "silent"
+ ],
+ "ends": {
+  "dm_turns": 14
+ },
+ "checks": [
+  "lines",
+  "pc-hands-off",
+  "test-named",
+  "own-roll",
+  "whispers",
+  "late-lines",
+  "must-see"
+ ],
+ "must_see": [
+  "pursuit"
+ ],
+ "covers": []
+}

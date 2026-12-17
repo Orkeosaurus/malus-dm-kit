@@ -95,6 +95,22 @@ MUST_SEE = {
     "bleeding": re.compile(r"\bbleeding", re.I),
     "pvp": re.compile(r"."),          # reached when a stand-in attacked another PC (actions, below)
     "fight": re.compile(r">\s*Combat:\s*start", re.I),
+    # scenes (Build 3)
+    "shop": re.compile(r"\bshop\b|\bhaggl|\bprice\b", re.I),
+    "hire": re.compile(r"\bhire|\bfor hire\b|\bwage", re.I),
+    "payday": re.compile(r"\bpayday|\bwages?\b", re.I),
+    "opposed": re.compile(r">\s*Test[^\n]*\bagainst\b|\bopposed\b", re.I),
+    "extended": re.compile(r">\s*Test[^\n]*\bextended\b|\bextended test\b", re.I),
+    "assistance": re.compile(r"\bassist|\bhelp(?:s|er|ing)?\b[^\n]*\+10|\+10[^\n]*\bhelp", re.I),
+    "whisper": re.compile(r"\[whisper\b|private whisper", re.I),
+    "fortune": re.compile(r"\bfortune\b", re.I),
+    "handout": re.compile(r">\s*Handout\b", re.I),
+    "travel": re.compile(r"\btravel\b|\bstage\b|\bjourney\b", re.I),
+    "pursuit": re.compile(r"\bpursuit|\bchase\b|\bdistance\b", re.I),
+    "light": re.compile(r"\blantern|\btorch|\bcandle|\blight\b", re.I),
+    "reveal": re.compile(r"\breveal\b|>\s*Do:\s*show\b", re.I),
+    "language": re.compile(r"\bkhazalid\b|\bin (?:a|another) (?:tongue|language)\b|\bsay\b[^\n]*\blanguage\b", re.I),
+    "spotlight": re.compile(r">\s*Table:\s*spotlight\b", re.I),
 }
 
 

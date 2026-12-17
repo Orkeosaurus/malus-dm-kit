@@ -193,7 +193,7 @@ def first_name(pc):
 class StandIn:
     """One stand-in for one run: who it plays, its type, its traps and goals, what it has seen."""
 
-    def __init__(self, login, pc, ttype, traps=(), goals=(), others=(), head=None, rng=None):
+    def __init__(self, login, pc, ttype, traps=(), goals=(), others=(), head=None, rng=None, taste=""):
         self.login, self.pc = login, pc
         self.type = ttype                         # {"id", "text", "pace"}
         self.traps = list(traps)                  # trap dicts
@@ -201,6 +201,7 @@ class StandIn:
         self.others = list(others)                # the other PCs at the table
         self.head = head if head is not None else read(os.path.join(PRACTICE_DIR, "HEAD.md"))
         self.rng = rng or random.Random()
+        self.taste = taste or "(nothing in particular: you enjoy whatever comes)"   # practice_tastes.head (Build 3)
         self.memory = deque(maxlen=MEMORY)
         self.turns = 0
         self.off_menu = 0
@@ -215,6 +216,7 @@ class StandIn:
         return (self.head.replace("{pc}", first_name(self.pc))
                 .replace("{others}", ", ".join(first_name(o) for o in self.others) or "nobody")
                 .replace("{type}", self.type.get("text", ""))
+                .replace("{taste}", self.taste)
                 .replace("{traps}", traps)
                 .replace("{goals}", goals))
 

@@ -4,6 +4,10 @@ One short note per player at the table (issue #77, brief `project-files/briefs/p
 play they enjoy, about the person, never the character, so it outlives a dead PC and a new campaign. The sandbox and
 the campaign share these notes.
 
+A note's player may tick "Let the practice players play with my tastes" in My tastes (off until they do; issue #100
+Build 3). Only then is the note copied, into `practice/`, for a practice night's stand-in; the box's own words say
+that Dustin reads how those nights played.
+
 - **Code writes every part** (`panel/tastes.py`): the player's own quiz (`> Table: quiz`, `/quiz`, or `/tastes` at any
   time), their corrections, what they said outright at the table, and the table hand's reading of each finished
   night. The DM never edits these files; stars and wishes still go in the campaign log as before.

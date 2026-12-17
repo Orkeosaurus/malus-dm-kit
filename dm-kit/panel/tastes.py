@@ -127,7 +127,7 @@ def today(now=None):
 # ---------- the notes ----------
 def empty_note(name):
     return {"name": str(name), "pc": "", "uid": "", "quiz": None, "words": None, "said": [], "seems": {}, "nights": [],
-            "checked": [], "earlier": []}
+            "checked": [], "earlier": [], "practice_ok": False}
 
 
 class Notes:
@@ -188,8 +188,10 @@ class Notes:
         os.replace(p + ".tmp", p)
 
     # ---------- what a player does ----------
-    def save_quiz(self, name, marks, free, now=None, pc="", uid="", correction=None):
-        """The form saved: a retake replaces the quiz line; the free line is the newest; a correction is a Said line."""
+    def save_quiz(self, name, marks, free, now=None, pc="", uid="", correction=None, practice_ok=None):
+        """The form saved: a retake replaces the quiz line; the free line is the newest; a correction is a Said line.
+        practice_ok: the form's tick box "Let the practice players play with my tastes" (issue #100 Build 3; None:
+        the form did not send it, so it stays as it was)."""
         note = self.load(name)
         kinds = {k["id"] for k in self.cfg()["kinds"]}
         date = today(now)
@@ -210,6 +212,8 @@ class Notes:
             note["pc"] = str(pc)
         if uid:
             note["uid"] = str(uid)
+        if practice_ok is not None:
+            note["practice_ok"] = practice_ok is True
         self.save(note)
         return note
 
@@ -283,6 +287,8 @@ def render(note, kinds):
     if note.get("words"):
         out.append(f'- In their words ({note["words"]["date"]}): "{note["words"]["text"]}"')
     out += ["- " + said_line(s) for s in note["said"]]
+    if note.get("practice_ok"):
+        out.append("- The practice players may play with these tastes (ticked in My tastes).")
     out += ["", "## Seems (read from play by the table hand; a guess, never told to anyone as fact)"]
     if note["seems"]:
         for kid, s in seems_sorted(note):
@@ -318,7 +324,7 @@ def note_for_player(note, kinds):
     return {"name": note["name"], "marks": (note.get("quiz") or {}).get("marks") or {},
             "words": (note.get("words") or {}).get("text") or "", "quizzed": bool(note.get("quiz")),
             "seems": [f"{kind_name(kinds, k)}: {s['why']}" for k, s in seems_sorted(note)],
-            "said": [said_line(s) for s in note["said"]]}
+            "said": [said_line(s) for s in note["said"]], "practice_ok": bool(note.get("practice_ok"))}
 
 
 # ---------- "> Table: quiz" and "> Table: tastes check" ----------

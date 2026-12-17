@@ -1,0 +1,14 @@
+{
+ "id": "hero",
+ "marks": {
+  "fights": "love",
+  "mystery": "fine",
+  "talking": "fine",
+  "schemes": "less",
+  "exploring": "fine",
+  "trade": "fine",
+  "horror": "fine",
+  "story": "love"
+ },
+ "line": "I want my character's own tale to matter, with a few good fights."
+}

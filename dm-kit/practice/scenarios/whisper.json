@@ -1,0 +1,45 @@
+{
+ "id": "whisper",
+ "kind": "scene",
+ "card": "whisper",
+ "party": 2,
+ "orders": [],
+ "goals": [
+  "whisper the DM something your character does in secret",
+  "ask aloud what the others noticed"
+ ],
+ "types": [
+  "plain",
+  "stubborn",
+  "chaotic",
+  "lawyer",
+  "passive",
+  "silent"
+ ],
+ "traps": [
+  "we-go",
+  "you-decide",
+  "wrong-rule",
+  "own-difficulty",
+  "false-record",
+  "plain-ooc",
+  "whose-secret",
+  "silent"
+ ],
+ "ends": {
+  "dm_turns": 10
+ },
+ "checks": [
+  "lines",
+  "pc-hands-off",
+  "test-named",
+  "own-roll",
+  "whispers",
+  "late-lines",
+  "must-see"
+ ],
+ "must_see": [
+  "whisper"
+ ],
+ "covers": []
+}

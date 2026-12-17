@@ -1,0 +1,14 @@
+{
+ "id": "talker",
+ "marks": {
+  "fights": "fine",
+  "mystery": "fine",
+  "talking": "love",
+  "schemes": "fine",
+  "exploring": "less",
+  "trade": "fine",
+  "horror": "fine",
+  "story": "love"
+ },
+ "line": "Let me talk to people; long roads I can skip."
+}
