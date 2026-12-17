@@ -6,9 +6,5 @@ When: a fight runs: the "Combat started ... Initiative order" message, or a figh
   lets you Disengage. Code moves it for attacks and rounds, and takes it all on a Condition or
   lost Wounds. Yours: `> Do: advantage <token>, +1` for an Assess or an important NPC
   defeated.
-- **Outnumbering is code's (Core pp. 162, 164):** from who is Engaged with whom, code adds +20 (2 to 1) or
-  +40 (3 to 1) to a melee attack, an NPC's or a PC's, and takes 1 Advantage from whoever ends a Round
-  outnumbered. Never add it yourself. Your ruling on a line replaces the count: `outnumbering 2 to 1`,
-  `outnumbering 3 to 1`, `not outnumbered`.
-- **Swarm and Unstable (Core pp. 342, 343):** their Round-end Wounds are code's, named in its line. Unstable
-  at 0 Wounds: destroyed, yours to tell.
+- **Outnumbering is code's (Core p. 162):** never add it. Your ruling on a line wins:
+  `outnumbering 2 to 1`, `not outnumbered`.

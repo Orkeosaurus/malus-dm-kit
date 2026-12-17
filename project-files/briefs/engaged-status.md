@@ -444,8 +444,9 @@ gets the system's own error and no card. The fight tests place tokens with a mov
   if one of its effects carries a script that runs at a Round's end, code stands back for that creature. The PC
   test's check 25 prints what the Core Swarm and Unstable traits carry (P6) and checks whichever way it is.
 - **The guide.** No new line in `dm-kit/CLAUDE.md`: its "what you must write in the line" lost the word
-  "outnumbering". The how-to is two bullets in `guide/fights/engaged-advantage.md` (the fight-start parts together
-  have an 8,192-byte cap: 8,1xx now). `digests/foundry-auto-modifiers.md`: outnumbering moved from list C to A2.
+  "outnumbering". The how-to is one bullet in `guide/fights/engaged-advantage.md`: the fight-start parts together
+  have an 8,192-byte cap and stood at 8,078 after the combat move limit (#115), so Swarm and Unstable have no guide
+  line (the Round-end line says what code did). `digests/foundry-auto-modifiers.md`: outnumbering moved from list C to A2.
 - **Left alone:** `practice_checks.py` still looks for the word "outnumber" in a practice night's records for the
   outnumbering scenario; the turn sheets now carry it. The +60 cap is not enforced, as before.
 - **The PC test** is the same script, `dm-kit/build-test/engaged/test-engaged.mjs`: checks 19 to 25 run between 16

@@ -1046,6 +1046,7 @@ export function sayModifier(test, n, label) {
 function meleeOdds(test, said = null) {
   const o = test.preData.options;
   if (o.malusOutnumber) return null;
+  if (test.context?.defending || test.actor?.isOpposing) return null;   // a defence rolled with a weapon is no attack
   const td = tokenDoc(test.context?.targets?.[0]);
   if (!td) return null;
   let out = null;
