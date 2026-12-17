@@ -136,11 +136,20 @@ test("the carry: the horse follows its rider's drag, and a dragged horse brings 
   await miri.update({ "system.status.mount.mounted": false });
   assert.equal(pre({}, "api"), undefined, "not ridden: the guard has nothing to say");
   await miri.update({ "system.status.mount.mounted": true });
+  // an arrow key's step that is shifted, then snapped (PC run 1: the horse was left 4 px off its rider and drifted):
+  // the horse ends exactly on the seat
+  await r.update({ x: 1304, y: 600 });
+  await fire("updateToken", r, { x: 1304, y: 600 }, {}, "u1");
+  assert.deepEqual([h.x, h.y], [1304, 600]);
+  await r.update({ x: 1300, y: 600 });
+  await fire("updateToken", r, { x: 1300, y: 600 }, {}, "u1");
+  assert.deepEqual([h.x, h.y], [1300, 600], "the horse settles exactly on the seat, the rider untouched");
+  assert.deepEqual([r.x, r.y], [1300, 600]);
   // not mounted (a stale token flag): no carry
   await miri.update({ "system.status.mount.mounted": false });
   await r.update({ x: 200, y: 200 });
   await fire("updateToken", r, { x: 200, y: 200 }, {});
-  assert.deepEqual([h.x, h.y], [1400, 600]);
+  assert.deepEqual([h.x, h.y], [1300, 600]);
   field.tokens.length = 0;
 });
 

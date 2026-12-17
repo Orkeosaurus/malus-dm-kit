@@ -92,6 +92,17 @@ export function carry({ moved, rider, mount, sameSize, S }) {
   return [{ who: "rider", x: Number(mount.x) - k, y: Number(mount.y) - k }];
 }
 
+// After the rider moved, the pair counted in place but the mount not exactly on the seat (the system's hook or a move
+// that was snapped after the carry, e.g. an arrow key's step shifted then snapped: PC run 1, 2026-12-17, the horse 4 px
+// off the rider and drifting with each step): the mount alone goes exactly onto the seat. Never the rider.
+// -> null, or {who: "mount", x, y}
+export function settle({ rider, mount, sameSize, S }) {
+  if (!inPlace(rider, mount, sameSize, S)) return null;
+  const s = seat(rider, sameSize, S);
+  if (Number(mount.x) === s.x && Number(mount.y) === s.y) return null;
+  return { who: "mount", x: s.x, y: s.y };
+}
+
 // ---------------------------------------------------------------- beside
 // box: a token's {x, y, w, h} (top-left and size in pixels); size: {w, h} of the token to put beside it. The top-left
 // corners on the squares round the box, nearest first (ring 1: touching it; then ring 2), each side's middle first.

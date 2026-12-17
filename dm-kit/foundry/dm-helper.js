@@ -1087,15 +1087,24 @@ async function tableBy(key, names = []) {
   return null;
 }
 // Roll a table, or read it at a given result (a player's die). Returns {total, text} or null.
+// a result's words. A link with no label reads as what it links to: the linked document's name, else the result's own
+// name (the Enemy in Shadows Companion's Riding Mishaps results are links; mounts #111, PC run 1), never a bare uuid
+function resultWords(r) {
+  const named = s => String(s ?? "").replace(/@UUID\[([^\]]*)\](?!\{)/g, (m, u) => {
+    try { const d = globalThis.fromUuidSync?.(u); if (d?.name) return d.name; } catch (e) { /* not loaded */ }
+    return String(r.name ?? "").trim() || u;
+  });
+  return strip(named(r.description || r.text || r.name));
+}
 async function rollOn(t, forced) {
   if (!t || !Array.isArray(t.results?.contents ?? t.results)) return null;
   if (Number.isFinite(Number(forced)) && forced !== null && forced !== "") {
     const n = Number(forced);
     const res = t.getResultsForRoll ? t.getResultsForRoll(n) : t.results.filter(r => n >= r.range[0] && n <= r.range[1]);
-    return { total: n, text: res.map(r => strip(r.description || r.text || r.name)).join("; ") || "(no result for that number)" };
+    return { total: n, text: res.map(resultWords).join("; ") || "(no result for that number)" };
   }
   const d = await t.roll();
-  return { total: d.roll?.total, text: d.results.map(r => strip(r.description || r.text || r.name)).join("; ") };
+  return { total: d.roll?.total, text: d.results.map(resultWords).join("; ") };
 }
 // ---------- any roll table by name (GM guide reread, issue #87; brief briefs/gm-guide-reread.md, section 4) ----------
 // table {name, roll?, mod?, from?, all?} | {find}. Looks up world tables by name (case, dashes and apostrophes ignored),

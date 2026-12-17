@@ -114,7 +114,7 @@ async function moveTo(td, x, y, path = []) {
     try { await td.move(wps, { method: "api", autoRotate: false, showRuler: false, malusMount: true, constrainOptions: { ignoreWalls: true, ignoreCost: true } }); }
     catch (e) { note("move() failed", { token: td.name, error: String(e?.message ?? e) }); }
     const now = scene?.tokens?.get(td.id);
-    if (now && Math.abs(posOf(now).x - x) <= 2 && Math.abs(posOf(now).y - y) <= 2) return true;
+    if (now && Math.abs(posOf(now).x - x) < 0.5 && Math.abs(posOf(now).y - y) < 0.5) return true;
   }
   const now = scene?.tokens?.get(td.id) ?? td;
   await now.update({ x: Math.round(x), y: Math.round(y) }, { malusMount: true, animate: false });
@@ -136,7 +136,11 @@ async function carryPair(rider, mount, moved, { mayMoveRider = true } = {}) {
   const scene = rider.parent, S = S_OF(scene);
   const same = sizeOf(rider.actor) === sizeOf(mount.actor);
   const plan = E.carry({ moved, rider: posOf(rider), mount: posOf(mount), sameSize: same, S });
-  if (!plan.length) return "in place";
+  if (!plan.length) {
+    const fix = moved === "rider" ? E.settle({ rider: posOf(rider), mount: posOf(mount), sameSize: same, S }) : null;
+    if (fix) { const from = posOf(mount); await moveTo(scene.tokens.get(mount.id) ?? mount, fix.x, fix.y); note("settled", { mount: mount.name, from, to: fix }); }
+    return "in place";
+  }
   if (!mayMoveRider && plan.some((p) => p.who === "rider")) return "refused";
   const k = same ? S / 4 : 0;
   for (const step of plan) {
@@ -145,7 +149,7 @@ async function carryPair(rider, mount, moved, { mayMoveRider = true } = {}) {
     await moveTo(scene.tokens.get(td.id) ?? td, step.x, step.y, path);
   }
   T.carried++;
-  note("carried", { rider: rider.name, mount: mount.name, moved });
+  note("carried", { rider: rider.name, mount: mount.name, moved, plan });
   return "carried";
 }
 // the token riding this mount on its scene, if any
