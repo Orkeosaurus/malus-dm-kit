@@ -441,7 +441,12 @@ GATE_LOG = os.path.join(LOGDIR, "gate.log")
 # What each player enjoys (tastes.py, issue #77): one note per player in dm-kit/players/, shared by both modes
 PLAYERS_DIR = os.path.join(DM_DIR, "players")
 TASTES = TS.Notes(PLAYERS_DIR)
-PRACTICE_NOTES = TS.Notes(os.path.join(PLAYERS_DIR, "practice"))   # the stand-ins' notes (issue #100 Build 3)
+
+
+def practice_notes():
+    """The stand-ins' notes (issue #100 Build 3): players/practice/, beside the players' own."""
+    return TS.Notes(os.path.join(TASTES.folder, "practice"), config_path=TASTES.config_path)
+
 TASTES_STATE = os.path.join(HERE, "state-tastes.json")     # which session dates have been read, and the tries
 TASTES_LOG = os.path.join(LOGDIR, "tastes.log")             # never a note's text, never an answer's words
 TASTES_TRIED = set()            # (mode, date) tried this bridge run: one try a run, three in all
@@ -1554,7 +1559,7 @@ class DM:
                 sheet = spot_sheet(self.mode)
                 got = [(who, sheet.mark(who, kind, at, now)) for who, kind in marks]
             bad = [who for who, name in got if not name]
-            if self.mode == "tutorial" and PRACTICE is not None:    # a practice run's record of the mark, never its kind (#100 B3)
+            if self.mode == "tutorial" and practice_on() and hasattr(PRACTICE, "entry"):    # a practice run's record of the mark, never its kind (#100 B3)
                 for who, name in got:
                     if name:
                         PRACTICE.entry({"role": "mark", "text": f"> Table: spotlight {name}", "t": now})
@@ -2222,7 +2227,7 @@ class DM:
         if stand_in:           # a practice player keeps no real note (#100): its own is in players/practice/, for a night
             if not practice_on():
                 return {"ok": False, "error": "a practice login keeps no note here"}
-            notes = PRACTICE_NOTES
+            notes = practice_notes()
         if op == "get":
             note = notes.load(name)
             return {"ok": True, "kinds": c["kinds"], "note": {**TS.note_for_player(note, c["kinds"]), "stand_in": stand_in},
@@ -5874,7 +5879,7 @@ def practice_on():
 def notes_for(mode):
     """The notes a mode's DM is handed: the players' own, or, in the sandbox while a practice night is on, the
     stand-ins' (players/practice/), so no real note is at a practice table and no stand-in's at a real one."""
-    return PRACTICE_NOTES if mode == "tutorial" and practice_on() else TASTES
+    return practice_notes() if mode == "tutorial" and practice_on() else TASTES
 
 
 def tastes_block(mode):
@@ -6141,12 +6146,12 @@ class PracticeTastes:
         others (their quiz or the night's read fills it), and a fresh sheet."""
         with TASTES_LOCK:
             for login, d in draw.items():
-                PRACTICE_NOTES.save(PT.copy_note(notes[login], login) if d.get("real") and login in notes else TS.empty_note(login))
+                practice_notes().save(PT.copy_note(notes[login], login) if d.get("real") and login in notes else TS.empty_note(login))
         self.fresh_sheet()
         tastes_log(f"practice: {len(draw)} practice note(s) set for the night, {sum(1 for d in draw.values() if d.get('real'))} from a real note")
 
     def _sheet(self):
-        return SP.Sheet(os.path.join(PRACTICE_NOTES.folder, "spotlight-tutorial.json"), PRACTICE_NOTES,
+        return SP.Sheet(os.path.join(practice_notes().folder, "spotlight-tutorial.json"), practice_notes(),
                         gap_seconds=float(do_cfg("tutorial")["session_gap_hours"]) * 3600)
 
     def fresh_sheet(self):
@@ -6158,11 +6163,11 @@ class PracticeTastes:
             return dict(((self._sheet().load().get("night") or {}).get("players")) or {})
 
     def read(self, items, date):
-        return tastes_read("tutorial", date, force=True, items=items, notes=PRACTICE_NOTES, skip=())
+        return tastes_read("tutorial", date, force=True, items=items, notes=practice_notes(), skip=())
 
     def notes(self, logins):
         with TASTES_LOCK:
-            return {l: PRACTICE_NOTES.load(l) for l in logins if PRACTICE_NOTES.exists(l)}
+            return {l: practice_notes().load(l) for l in logins if practice_notes().exists(l)}
 
 
 def practice_fresh(why):

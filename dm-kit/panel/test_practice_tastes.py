@@ -371,11 +371,10 @@ class BridgeNotes(unittest.TestCase):
         from test_scribe import FakeDM
         self.b = bridge
         self.tmp = tempfile.mkdtemp()
-        names = ("TASTES", "PRACTICE_NOTES", "TASTES_LOG", "LOG", "PRACTICE", "HAND_STATE", "PRACTICE_IDS")
+        names = ("TASTES", "TASTES_LOG", "LOG", "PRACTICE", "HAND_STATE", "PRACTICE_IDS")
         self.saved = {k: getattr(bridge, k) for k in names}
         cfg = os.path.join(self.tmp, "tastes-config.json")
         bridge.TASTES = T.Notes(os.path.join(self.tmp, "players"), config_path=cfg)
-        bridge.PRACTICE_NOTES = T.Notes(os.path.join(self.tmp, "players", "practice"), config_path=cfg)
         bridge.TASTES_LOG = os.path.join(self.tmp, "tastes.log")
         bridge.LOG = os.path.join(self.tmp, "bridge.log")
         bridge.PRACTICE_IDS = os.path.join(self.tmp, "practice-logins.json")
@@ -400,23 +399,23 @@ class BridgeNotes(unittest.TestCase):
         out = self.dm.tastes_op({"op": "save", "user_id": "uB", "user": "Bo", "marks": {"fights": "love"}})
         self.assertFalse(out["ok"])
         self.assertFalse(os.path.exists(self.b.TASTES.path("Bo")))
-        self.assertFalse(os.path.exists(self.b.PRACTICE_NOTES.path("Bo")))
+        self.assertFalse(os.path.exists(self.b.practice_notes().path("Bo")))
 
     def test_in_a_night_its_quiz_lands_in_the_practice_folder_only(self):
         self.night_on()
         out = self.dm.tastes_op({"op": "save", "user_id": "uB", "user": "Bo", "marks": {"fights": "love"}, "words": "BOWORDS",
                                  "practice_ok": True})
         self.assertTrue(out["ok"])
-        self.assertTrue(os.path.exists(self.b.PRACTICE_NOTES.path("Bo")))
+        self.assertTrue(os.path.exists(self.b.practice_notes().path("Bo")))
         self.assertFalse(os.path.exists(self.b.TASTES.path("Bo")))
-        self.assertFalse(self.b.PRACTICE_NOTES.load("Bo")["practice_ok"])          # a stand-in has no tick box
+        self.assertFalse(self.b.practice_notes().load("Bo")["practice_ok"])          # a stand-in has no tick box
         got = self.dm.tastes_op({"op": "get", "user_id": "uB", "user": "Bo"})
         self.assertTrue(got["note"]["stand_in"])
         self.assertEqual(got["note"]["marks"], {"fights": "love"})
 
     def test_the_block_at_a_practice_table_holds_no_real_note(self):
         self.b.TASTES.save_quiz("Sable", {"talking": "love"}, "SABLEWORDS")
-        self.b.PRACTICE_NOTES.save_quiz("Bo", {"fights": "love"}, "BOWORDS")
+        self.b.practice_notes().save_quiz("Bo", {"fights": "love"}, "BOWORDS")
         self.assertIn("SABLEWORDS", self.b.tastes_block("tutorial"))
         self.assertNotIn("BOWORDS", self.b.tastes_block("tutorial"))
         self.night_on()
@@ -446,9 +445,9 @@ class BridgeNotes(unittest.TestCase):
         real = {"Mara": h.real(["Riki"], False)}
         d = PT.draw(LOGINS, DECK, 1, {"Mara": PT.from_note(real["Mara"])})
         h.start(d, real)
-        files = sorted(os.listdir(self.b.PRACTICE_NOTES.folder))
+        files = sorted(os.listdir(self.b.practice_notes().folder))
         self.assertEqual(files, ["ansel.md", "bo.md", "mara.md", "spotlight-tutorial.json"])
-        self.assertIn("RIKIWORDS", open(self.b.PRACTICE_NOTES.path("Mara"), encoding="utf-8").read())
+        self.assertIn("RIKIWORDS", open(self.b.practice_notes().path("Mara"), encoding="utf-8").read())
         self.assertEqual(sorted(f for f in os.listdir(self.b.TASTES.folder) if f.endswith(".md")),
                          ["gamemaster.md", "riki.md", "sable.md"])
         self.assertEqual(h.sheet(), {})
@@ -456,12 +455,12 @@ class BridgeNotes(unittest.TestCase):
 
     def test_a_practice_runs_read_goes_into_the_practice_notes(self):
         self.night_on()
-        self.b.PRACTICE_NOTES.save(T.empty_note("Bo"))
+        self.b.practice_notes().save(T.empty_note("Bo"))
         items = [{"kind": "player", "who": "Bo", "text": f"I ask the innkeeper about the missing merchant {i}"} for i in range(6)]
-        out = self.b.tastes_read("tutorial", "2026-12-17", force=True, items=items, notes=self.b.PRACTICE_NOTES, skip=(),
+        out = self.b.tastes_read("tutorial", "2026-12-17", force=True, items=items, notes=self.b.practice_notes(), skip=(),
                                  ask=lambda prompt: ("PLAYER Bo\nSEEMS mystery | kept asking after the merchant", 1.0))
         self.assertTrue(out["ok"])
-        self.assertIn("mystery", self.b.PRACTICE_NOTES.load("Bo")["seems"])
+        self.assertIn("mystery", self.b.practice_notes().load("Bo")["seems"])
         self.assertFalse(os.path.exists(self.b.TASTES.path("Bo")))
         # and the same lines read the ordinary way are never read into a real note
         out = self.b.tastes_read("tutorial", "2026-12-17", force=True, items=items, ask=lambda p: ("PLAYER Bo\nNONE", 1.0))
