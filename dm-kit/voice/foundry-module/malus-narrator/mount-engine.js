@@ -9,8 +9,10 @@
 //   - a day's care by the book (Up in Arms, "Mounted Combat": Animal Care, neglect)
 //   - the riding pace and how long an animal keeps it (Enemy in Shadows Companion, "Driving and Riding"), and a journey's
 //     riders (who rides, the slowest, whether the Stages halve)
+// Build 2 (mounted fights, at the end of this file): a mount's training, when it throws its rider, a Broken mount
+// calmed or bolting, the one Advantage pool, a Shock Cavalry ride-through, the fight's buttons and lines
 
-export const BUILD = "mounts B1 2026-12-16";
+export const BUILD = "mounts B2 2026-12-17";
 export const FLAG = "malusMount";      // on an owned animal's actor: {owner, state, place, carer, item, space, neglect, made}
 export const STATES = ["ridden", "led", "left"];
 const lc = (s) => String(s ?? "").trim().toLowerCase();
@@ -313,3 +315,173 @@ export function mapKind(flags = {}, sceneName = "") {
 }
 export const mapTakesMount = (flags = {}, sceneName = "") => mapKind(flags, sceneName) === "outdoor";
 export const mapPlace = (sceneName, flags = {}) => String(flags.sceneMaker?.place ?? sceneName ?? "").trim();
+
+// ================================================================ Build 2: mounted fights
+// ---------------------------------------------------------------- a mount's training (its traits)
+// traits: the sheet's trait names with what is written in their brackets, e.g. ["Trained (Broken, Mount, War)",
+// "Skittish", "Stride"]. -> the words of its Trained trait, lower case
+export function trainedOf(traits = []) {
+  const out = new Set();
+  for (const t of traits) {
+    const m = String(t ?? "").match(/^\s*trained\b\s*(?:\(([^)]*)\))?/i);
+    if (m) for (const w of String(m[1] ?? "").split(/[,;/]+/)) { const k = norm(w); if (k) out.add(k); }
+  }
+  return out;
+}
+export const hasTrait = (traits = [], word) => traits.some((t) => new RegExp(`^\\s*${word}\\b`, "i").test(String(t ?? "")));
+export const warTrained = (traits) => trainedOf(traits).has("war");
+export const shockCavalry = (traits) => trainedOf(traits).has("shock cavalry");
+export const skittish = (traits) => hasTrait(traits, "skittish");
+// A mount attacks on its rider's turn as the rider chooses when it is Trained (War) or not Skittish (Core p. 163: a
+// mount without Skittish is another combatant; Up in Arms: Trained (War) ignores it); any other only as the GM sees fit
+export const attacksForRider = (traits) => warTrained(traits) || !skittish(traits);
+
+// ---------------------------------------------------------------- thrown riders (Up in Arms, "My Province for a Horse!")
+// who: whose Condition it is ("rider" | "mount"); status: the Condition gained; skittish: the mount has Skittish.
+//   -> {kind: "fall", why} the rider falls, no test | {kind: "test", difficulty, why} the rider's Ride test | null
+export function seatCase({ who, status, skittish: shy = false } = {}) {
+  const st = lc(status);
+  if (["prone", "unconscious", "dead"].includes(st)) return { kind: "fall", why: who === "mount" ? `its mount is ${st === "dead" ? "dead" : st === "prone" ? "Prone" : "Unconscious"}` : `${st === "dead" ? "dead" : st === "prone" ? "Prone" : "Unconscious"} in the saddle` };
+  if (who === "rider" && st === "surprised") return { kind: "test", difficulty: "easy", why: "Surprised in the saddle" };
+  if (who === "rider" && st === "stunned") return { kind: "test", difficulty: "challenging", why: "Stunned in the saddle" };
+  if (who === "mount" && shy && st === "surprised") return { kind: "test", difficulty: "easy", why: "a Skittish mount Surprised" };
+  if (who === "mount" && shy && st === "entangled") return { kind: "test", difficulty: "challenging", why: "a Skittish mount Entangled" };
+  return null;
+}
+export const SEAT_STATUSES = ["prone", "unconscious", "dead", "surprised", "stunned", "entangled"];
+// the Ride test's result: a failure is the fall; an Astounding Failure also starts Enemy in Shadows' Being Dragged
+export const seatResult = (result) => ({ fall: !result?.ok, dragged: !result?.ok && /astounding/i.test(String(result?.outcome ?? "")) });
+
+// ---------------------------------------------------------------- a Broken mount (Up in Arms)
+// The rider's Challenging (+0) Ride test to calm it, and the mount's own Cool: a pass takes 1 Broken off, and 1 more for
+// each SL. -> the Broken left
+export function brokenLeft(broken, result) {
+  const b = Math.max(0, Number(broken) || 0);
+  if (!result?.ok) return b;
+  return Math.max(0, b - 1 - Math.max(0, Math.trunc(Number(result.sl) || 0)));
+}
+// Where a bolting mount runs: its Run, straight away from the nearest foe, shorter or to one side where the map's
+// edge, a wall or someone stands in the way. box: the mount's {x, y, w, h}; foes: [{x, y}] (their middles); squares:
+// its Run in squares. -> {x, y, squares, from: index of the nearest foe} | null (nowhere to run, or nobody to run from)
+export function boltSpot({ box, foes = [], S, squares = 0, bounds = null, taken = [], walls = [] } = {}) {
+  const s = Number(S) || 100, n0 = Math.floor(Number(squares) || 0);
+  if (!box || !foes.length || n0 < 1) return null;
+  const mid = { x: Number(box.x) + Number(box.w) / 2, y: Number(box.y) + Number(box.h) / 2 };
+  let from = 0, best = Infinity;
+  foes.forEach((f, i) => { const d = Math.hypot(f.x - mid.x, f.y - mid.y); if (d < best) { best = d; from = i; } });
+  const f = foes[from];
+  let dx = mid.x - f.x, dy = mid.y - f.y;
+  const len = Math.hypot(dx, dy);
+  if (len < 1e-6) { dx = 0; dy = -1; } else { dx /= len; dy /= len; }
+  for (let n = n0; n >= 1; n--) {
+    for (const deg of [0, 30, -30, 60, -60]) {
+      const a = deg * Math.PI / 180, ux = dx * Math.cos(a) - dy * Math.sin(a), uy = dx * Math.sin(a) + dy * Math.cos(a);
+      const x = Number(box.x) + Math.round(ux * n) * s, y = Number(box.y) + Math.round(uy * n) * s;
+      if (x === Number(box.x) && y === Number(box.y)) continue;
+      const b = { x, y, w: Number(box.w), h: Number(box.h) }, m = { x: x + b.w / 2, y: y + b.h / 2 };
+      if (Math.hypot(m.x - f.x, m.y - f.y) <= best) continue;                       // it must end further from what it flees
+      if (bounds && (x < bounds.x || y < bounds.y || x + b.w > bounds.x + bounds.w || y + b.h > bounds.y + bounds.h)) continue;
+      if (taken.some((t) => overlaps(b, t))) continue;
+      // no wall between where it stands and any part of where it would stand (its middle and its four corners)
+      const ends = [m, { x: x + 2, y: y + 2 }, { x: x + b.w - 2, y: y + 2 }, { x: x + 2, y: y + b.h - 2 }, { x: x + b.w - 2, y: y + b.h - 2 }];
+      if (ends.some((e) => wallBetween(mid, e, walls))) continue;
+      return { x, y, squares: Math.max(Math.abs(Math.round(ux * n)), Math.abs(Math.round(uy * n))), from };
+    }
+  }
+  return null;
+}
+
+// ---------------------------------------------------------------- one Advantage pool (Up in Arms)
+// A Trained (War) mount and a rider with an advance in Ride share one pool while mounted; a mount without Trained (War)
+// holds no Advantage. A misfortune that would lose it all halves the pool instead, rounding down (told to Dustin).
+export const pooled = ({ war = false, rideAdvances = 0 } = {}) => !!war && Number(rideAdvances) > 0;
+export const poolAfterLoss = (pool) => Math.floor(Math.max(0, Number(pool) || 0) / 2);
+// One of the pair's Advantage changed to `value`: what the other should hold. changed: "rider" | "mount"; other: what
+// the other holds now. -> null (nothing to write) | the number to write on the other
+export function poolMirror({ shared, war, changed, value, other }) {
+  const v = Math.max(0, Math.trunc(Number(value) || 0)), o = Math.max(0, Math.trunc(Number(other) || 0));
+  if (shared) return v === o ? null : v;
+  return null;
+}
+// a ridden mount without Trained (War) that came to hold Advantage: back to 0
+export const mountKeeps = ({ war = false, shared = false, value = 0 } = {}) => (shared || war ? Number(value) || 0 : 0);
+
+// ---------------------------------------------------------------- Shock Cavalry (Up in Arms)
+// A charging rider on a Trained (Shock Cavalry) mount may ride through smaller creatures: each one makes a Challenging
+// (+0) Dodge Test or takes 4 + the mount's Strength Bonus. path: the mount's top-left corners along its move (start
+// first); size: its {w, h}; others: [{id, box, step (its size step)}]; mountStep: the mount's size step.
+//   -> the ids whose squares the mount passed over (not one it started or ended on)
+export function riddenThrough({ path = [], size, others = [], mountStep = 4, S } = {}) {
+  const s = Number(S) || 100, pts = path.map((p) => ({ x: Number(p.x), y: Number(p.y) })).filter((p) => Number.isFinite(p.x) && Number.isFinite(p.y));
+  if (pts.length < 2) return [];
+  const at = (p) => ({ x: p.x, y: p.y, w: Number(size?.w) || s, h: Number(size?.h) || s });
+  const start = at(pts[0]), end = at(pts.at(-1)), hit = new Set();
+  const small = others.filter((o) => Number(o.step) < Number(mountStep) && !overlaps(start, o.box) && !overlaps(end, o.box));
+  for (let i = 1; i < pts.length; i++) {
+    const a = pts[i - 1], b = pts[i], steps = Math.max(1, Math.ceil(Math.hypot(b.x - a.x, b.y - a.y) / (s / 2)));
+    for (let k = 0; k <= steps; k++) {
+      const box = at({ x: a.x + (b.x - a.x) * k / steps, y: a.y + (b.y - a.y) * k / steps });
+      for (const o of small) if (!hit.has(o.id) && overlaps(box, o.box)) hit.add(o.id);
+    }
+  }
+  return small.filter((o) => hit.has(o.id)).map((o) => o.id);
+}
+export const shockDamage = (sb) => 4 + Math.max(0, Number(sb) || 0);
+
+// ---------------------------------------------------------------- the fight's buttons (the player's panel)
+// riding: {id, name, attacks (it attacks as its rider chooses), attacked (it has this turn), broken (its Broken now),
+// calmed (the Calm test was asked this turn)}; myTurn: it is this PC's turn in a fight
+export function fightButtons({ riding = null, myTurn = false } = {}) {
+  if (!riding || !myTurn) return [];
+  const out = [];
+  if (riding.broken > 0) {
+    if (!riding.calmed) out.push({ op: "calm", id: riding.id, label: `Calm ${riding.name} (Ride)`, title: `${riding.name} is Broken and will bolt with you. A Challenging (+0) Ride Test: a pass takes 1 Broken off it, and 1 more for each SL.` });
+    out.push({ op: "jump", id: riding.id, label: "Jump off", title: `Throw yourself from the saddle: a fall, and you are Prone where you land. ${riding.name} runs on without you.` });
+    return out;
+  }
+  if (riding.attacks && !riding.attacked) out.push({ op: "attack", id: riding.id, label: `${riding.name}: attack`, title: `${riding.name} attacks your target with its own weapon, as its own Action (target the foe first). Once a turn.` });
+  return out;
+}
+
+// ---------------------------------------------------------------- Build 2's lines
+const yd = (n) => `${n} yard${n === 1 ? "" : "s"}`;
+export const F = {
+  noLine: (mount, rider) => `${mount} takes no line on the tracker: ${rider} rides it, and it acts on ${rider}'s turn (its attack is ` +
+    `${rider}'s to call for a war-trained mount; steering is the rider's Move).`,
+  offTracker: (mount, rider) => `${mount} came off the tracker: ${rider} got on it, and a ridden mount acts on its rider's turn.`,
+  startPart: (pairs) => (pairs.length ? ` Ridden mounts take no line of their own: ${pairs.map((p) => `${p.mount} acts on ${p.rider}'s turn`).join("; ")}.` : ""),
+  attacked: (pc, mount, target) => `${first(pc)}'s player had ${mount} attack ${target}: the mount's own Action this turn (its result follows).`,
+  noTarget: "Target the foe first (click it and press T), then press the button again.",
+  notYourTurn: (pc) => `It is not ${first(pc)}'s turn.`,
+  attackedAlready: (mount) => `${mount} has attacked this turn: one Action a turn.`,
+  untrained: (mount) => `${mount} is Skittish and not war-trained: it attacks only as the GM sees fit.`,
+  seatOwed: (rider, mount, c) => `${rider} (${c.why}) owes ${c.difficulty === "easy" ? "an Easy (+40)" : "a Challenging (+0)"} Ride Test to stay on ${mount}; a failure is a fall, by code.`,
+  seatKept: (rider, mount) => `${rider} stays in the saddle on ${mount}.`,
+  seatAway: (rider, mount, c) => `${rider} (${c.why}) should test Ride to stay on ${mount}, but their player is away: rule it when they are back.`,
+  seatNoRoll: (rider, mount, c, why) => `${rider} (${c.why}) must test Ride (${c.difficulty}) to stay on ${mount}, and code could not roll it (${why}): roll it yourself; a failure is "> Do: dismount" and a fall.`,
+  thrown: ({ rider, mount, why, yards, fell, aside, noticed, dragged, pc }) => `${rider} is thrown from ${mount} (${why}): ` +
+    `${fell ? `a fall of ${yd(yards)}, rolled and applied by code` : `write "> Damage: ${rider}, fall of ${yd(yards)}" (code could not roll it)`}, ` +
+    `and ${rider} is Prone where ${pc ? "they" : "it"} fell${aside ? `; ${mount} stepped aside` : ""}.` +
+    `${noticed === true ? ` ${mount} noticed (Perception passed): what it does now is yours.` : noticed === false ? ` ${mount} did not notice its rider fall (Perception failed): it carries on as it was until something stops it.` : ""}` +
+    `${dragged ? " An Astounding Failure: Being Dragged applies (Enemy in Shadows Companion, Driving and Riding): yours to run." : ""}`,
+  rallied: (mount, left) => `${mount} tested Cool on its rider's turn and ${left > 0 ? `is still Broken ${left}` : "is Broken no more"}.`,
+  rallyFailed: (mount, n) => `${mount} failed its Cool Test: still Broken ${n}.`,
+  bolting: (pc, mount, n) => `${mount} is Broken ${n} under ${first(pc)}: their panel offers Calm (a Challenging Ride Test) and Jump off. ` +
+    `If it is still Broken when their choice is made or their turn ends, code runs it away with ${first(pc)} on it (Dustin's one exception to "code never moves a PC").`,
+  boltPlayer: (mount) => `${mount} is Broken and will bolt with you on it. Your panel: Calm it (a Ride Test) or Jump off. If you do neither, it runs when your turn ends.`,
+  calmOwed: (pc, mount) => `${first(pc)} owes a Challenging (+0) Ride Test to calm ${mount}.`,
+  calmed: (rider, mount) => `${rider} calmed ${mount}: it is Broken no more and does not bolt.`,
+  calmPart: (rider, mount, left) => `${rider}'s Ride Test left ${mount} Broken ${left}.`,
+  calmFailed: (rider, mount) => `${rider} failed to calm ${mount}.`,
+  bolted: ({ mount, rider, yards, foe, pc }) => `${mount} bolted ${yd(yards)} away from ${foe}${rider ? `, carrying ${rider}${pc ? " (code moved the PC with it: a bolting mount is the one exception)" : ""}` : ", riderless"}. ` +
+    `A flight out of a melee is yours to rule (Core p. 165); tell where they are now.`,
+  noBolt: (mount, rider, why) => `${mount} is Broken${rider ? ` under ${rider}` : ""} and should bolt, but code found ${why}: tell where it runs, or that it only rears and turns.`,
+  jumped: (pc, mount) => `${first(pc)}'s player had ${first(pc)} jump off ${mount}.`,
+  poolHalved: (rider, mount, to) => `${rider} and ${mount} share one Advantage pool (Up in Arms): the loss halved it to ${to} instead of emptying it.`,
+  shock: (rider, mount, names, dmg) => `${rider} on ${mount} (Trained: Shock Cavalry) rode through ${names.join(", ")}: each makes a Challenging (+0) Dodge Test or takes ${dmg} (4 + the mount's Strength Bonus), by code. ` +
+    `It counts only on a charge: if this was no charge, say so and put it right.`,
+  shockOwed: (name) => `${name} owes the Dodge Test.`,
+  shockHit: (name, dmg, done) => (done ? `${name} failed to Dodge and took the ${dmg}, applied by code.` : `${name} failed to Dodge: write "> Damage: ${name}, ${dmg}".`),
+  shockDodged: (name) => `${name} dodged aside.`,
+  castOn: (rider, mount, quad) => `${rider} rides ${mount}${quad ? " (four-legged hit table)" : ""}`,
+};

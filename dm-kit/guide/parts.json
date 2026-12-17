@@ -398,6 +398,12 @@
    "words": ["horse", "horseback", "pony", "mule", "mount", "dismount", "saddle", "ride", "riding", "stabling"]
   },
   {
+   "file": "guide/mounts/fights.md",
+   "when": "a mounted rider is in a fight, a mount attacks, throws its rider or bolts, or you cast a mounted NPC.",
+   "event": ["mount_fight"],
+   "tool": []
+  },
+  {
    "file": "guide/tools/clocks.md",
    "when": "a visible countdown for the players is wanted, or one ticks.",
    "event": [],

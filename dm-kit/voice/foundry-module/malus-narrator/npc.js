@@ -29,6 +29,7 @@ import { isFight } from "./rounds-engine.js";   // the round counter (#75 Build 
 import { sceneSpace, helperJournalName } from "./space.js";
 import { FLAG as MOVE_FLAG, bonusOf as moveBonus } from "./move-limit-engine.js";   // yards the DM gave a PC this Round (#115)
 import { turnLineFor as nemesisLine } from "./nemesis.js";   // a greenskin leader's nemesis traits and Luck (#98)
+import { mountOf } from "./stack.js";   // a rider stands on its mount's squares (mounts #111 Build 2)
 
 export const BUILD = "npc-state 2026-11-27 b2";
 const BRIDGE = "http://127.0.0.1:30777";
@@ -75,9 +76,18 @@ export function isDown(td) {
 }
 export const npcTokens = (scene) => [...(scene?.tokens ?? [])].filter((t) => t.actor && !isPCToken(t) && !isGone(t));
 export const pcTokens = (scene) => [...(scene?.tokens ?? [])].filter((t) => isPCToken(t) && !t.hidden);
+// While mounted, a rider stands on every square of its mount (mounts #111): reach, Engaged, the gap and distances
+// measure from the mount's squares
+function seatOf(td) {
+  try {
+    if (!td?.actor?.system?.status?.mount?.mounted) return null;
+    const id = mountOf(td);
+    return id ? td.parent?.tokens?.get?.(id) ?? null : null;
+  } catch { return null; }
+}
 export function box(td) {
-  const size = num(td?.parent?.grid?.size, 100);
-  return { id: td.id, x: num(td.x), y: num(td.y), w: num(td.width, 1) * size, h: num(td.height, 1) * size };
+  const size = num(td?.parent?.grid?.size, 100), on = seatOf(td) ?? td;
+  return { id: td.id, x: num(on.x), y: num(on.y), w: num(on.width, 1) * size, h: num(on.height, 1) * size };
 }
 const centre = (td) => { const b = box(td); return { x: b.x + b.w / 2, y: b.y + b.h / 2 }; };
 export const distYards = (a, b) => Math.hypot(centre(a).x - centre(b).x, centre(a).y - centre(b).y) * yardsPerPx(a.parent);

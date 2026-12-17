@@ -242,6 +242,9 @@ Set up: read `guide/mounts/riding.md`; DH `shop {op: "offer", to: "<copy>", item
 player pays (or order "give me a horse": a Core Horse token by the copy). Check: the horse's sheet made, owned by the
 player, linked; Mount on the player's panel beside it, the pair moving as one; Dismount; Lead and Leave; mounted fight
 rules as the books have them (Up in Arms Expanded Mounted Combat, `table-rules.md`).
+Mounted fights (`guide/mounts/fights.md`): `cast {who: [{name: "Goblin", on: "Giant Wolf"}]}`; in a fight the horse has no
+tracker line, the panel's attack button on the copy's turn, a Stunned rider's Ride test, a fall with the horse stepping
+aside, a Broken horse's Calm and Jump off, then the bolt carrying the copy; one Advantage number on a war-trained pair.
 
 ## death-fate
 Set up: order "set my Wounds to 0"; a hard foe. Check: Criticals past 0 Wounds; before death, Fate is

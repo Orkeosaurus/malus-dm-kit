@@ -1925,7 +1925,7 @@ switch (act) {
     if (!scene) return "cast: no scene (give place, or open one first)";
     const cat = await catalogue(), rec = recOf(cat, scene);
     const list = [].concat(a.who ?? []).map(w => typeof w === "string" ? { name: w } : w);
-    if (!list.length) return "cast needs who: [{name, count?, role?, at?, of?, hidden?, side?, together?}]";
+    if (!list.length) return "cast needs who: [{name, count?, role?, at?, of?, hidden?, side?, together?, on?}]";
     const castFolder = await folder(CAST, "Actor");
     const out = [], taken = [];
     let tiedHere = 0, dressed = "";
@@ -1946,6 +1946,29 @@ switch (act) {
     const seen = p => pcEyes.some(pc => eng.clearSight(pc, p));
     const walksIn = (w, ps) => !!eng && w.hidden === false && w.appears !== true && a.go !== false && playersScene()?.id === scene.id &&
       !NPC?.freshScene?.(scene) && ps.some(seen);
+    // 1. already imported, 2. any other world NPC/creature not owned by a player, 3. the bestiaries -> {actor} | {error}
+    const castActor = async (name, packId) => {
+      let actor = game.actors.find(x => x.folder?.id === castFolder.id && lc(x.name) === lc(name));
+      // another world NPC by that name; in the sandbox only a sandbox actor (a campaign NPC is never put on a sandbox map)
+      if (!actor) actor = game.actors.find(x => lc(x.name) === lc(name) && x.type !== "character" && !x.hasPlayerOwner && (!SANDBOX || isSandboxActor(x)));
+      if (actor) return { actor };
+      const order = packId ? [packId, ...BESTIARIES.filter(p => p !== packId)] : BESTIARIES;
+      let hit = null; const near = [];
+      for (const pid of order) {
+        const pack = game.packs.get(pid); if (!pack) continue;
+        const idx = await pack.getIndex();
+        const e = idx.find(e => lc(e.name) === lc(name));
+        if (e) { hit = { pack, e }; break; }
+        for (const x of idx) if (lc(x.name).includes(lc(name)) && near.length < 8) near.push(`${x.name} (${pack.metadata.label})`);
+      }
+      if (!hit) return { error: `"${name}": not found, nothing placed.` + (near.length ? ` Did you mean: ${near.join("; ")}?` : "") };
+      const doc = await hit.pack.getDocument(hit.e._id);
+      const data = game.actors.fromCompendium(doc);
+      data.folder = castFolder.id;
+      data.flags = foundry.utils.mergeObject(data.flags ?? {}, { world: { [FLAG]: { source: doc.uuid }, ...(SANDBOX ? { sandbox: true } : {}) } });
+      actor = await Actor.create(data, { skipSpecialisationChoice: true });
+      return actor ? { actor } : { error: `"${name}": import failed.` };
+    };
     for (const w of list) {
       let count = Math.max(1, Math.min(30, Number(w.count ?? 1)));
       if (eng && w.at != null) {                 // a place that does not exist: nothing is imported or placed
@@ -1984,29 +2007,20 @@ switch (act) {
       }
       count -= goneList.length;
       if (count <= 0) continue;
-      // 1. already imported, 2. any other world NPC/creature not owned by a player, 3. the bestiaries
-      let actor = game.actors.find(x => x.folder?.id === castFolder.id && lc(x.name) === lc(w.name));
-      // another world NPC by that name; in the sandbox only a sandbox actor (a campaign NPC is never put on a sandbox map)
-      if (!actor) actor = game.actors.find(x => lc(x.name) === lc(w.name) && x.type !== "character" && !x.hasPlayerOwner && (!SANDBOX || isSandboxActor(x)));
-      if (!actor) {
-        const order = w.pack ? [w.pack, ...BESTIARIES.filter(p => p !== w.pack)] : BESTIARIES;
-        let hit = null; const near = [];
-        for (const pid of order) {
-          const pack = game.packs.get(pid); if (!pack) continue;
-          const idx = await pack.getIndex();
-          const e = idx.find(e => lc(e.name) === lc(w.name));
-          if (e) { hit = { pack, e }; break; }
-          for (const x of idx) if (lc(x.name).includes(lc(w.name)) && near.length < 8) near.push(`${x.name} (${pack.metadata.label})`);
-        }
-        if (!hit) { out.push(`"${w.name}": not found, nothing placed.` + (near.length ? ` Did you mean: ${near.join("; ")}?` : "")); continue; }
-        const doc = await hit.pack.getDocument(hit.e._id);
-        const data = game.actors.fromCompendium(doc);
-        data.folder = castFolder.id;
-        data.flags = foundry.utils.mergeObject(data.flags ?? {}, { world: { [FLAG]: { source: doc.uuid }, ...(SANDBOX ? { sandbox: true } : {}) } });
-        actor = await Actor.create(data, { skipSpecialisationChoice: true });
-        if (!actor) { out.push(`"${w.name}": import failed.`); continue; }
+      const got = await castActor(w.name, w.pack);
+      if (got.error) { out.push(got.error); continue; }
+      const actor = got.actor;
+      // a mounted NPC (mounts #111 Build 2): on: "<mount>" makes the mount under each rider and seats them
+      let steed = null;
+      if (w.on) {
+        if (!globalThis.MalusMount?.pair) { out.push(`"${w.name}" on ${w.on}: the Malus Narrator module is not loaded in this window (F5), so nobody can be seated. Nothing placed.`); continue; }
+        const g2 = await castActor(String(w.on), w.onPack ?? null);
+        if (g2.error) { out.push(`${g2.error} (the mount of "${w.name}"; nothing placed)`); continue; }
+        steed = g2.actor;
+        if (steed.hasPlayerOwner) { out.push(`"${w.on}" is a player's animal: an NPC never rides it. Nothing placed.`); continue; }
       }
-      const size = Math.max(1, Number(actor.prototypeToken?.width ?? 1));
+      const own = Math.max(1, Number(actor.prototypeToken?.width ?? 1));
+      const size = Math.max(own, steed ? Math.max(1, Number(steed.prototypeToken?.width ?? 1)) : 1);   // a pair needs its mount's ground
       let pts, pt = null, placedAt = null;
       if (eng) {
         const r = eng.place({ at: w.at ?? null, role: w.role ?? null, n: count, size, side: w.side ?? "hostile", together: w.together, of: w.of ?? null,
@@ -2034,7 +2048,7 @@ switch (act) {
       if (!look) { try { plain = await globalThis.MalusLooks?.castPlain?.(scene, actor, pts.map((p, i) => nameOf(i)), { linked }) ?? null; } catch (e) { plain = null; } }
       // walking in: made at the way in (one point each), walked to their places after
       let inWay = null, at0 = pts;
-      if (eng && walksIn(w, pts)) {
+      if (eng && !steed && walksIn(w, pts)) {   // a mounted pair is put on its spot
         const way = wayFor(eng, rec, pts[0], size, { way: w.from ?? null, ignore: new Set(), pcs: [], opt: { throughClosed: true } }, roles);
         const ein = way.error ? null : eng.place({ at: way.name, n: pts.length, size, pcs: [] }, roles);
         if (ein && !ein.error && ein.points.length === pts.length) { inWay = way.name; at0 = ein.points; }
@@ -2060,6 +2074,30 @@ switch (act) {
       made.sort((x, y) => (names.indexOf(x.name) - names.indexOf(y.name)));
       const startOf = (t, i) => at0[names.indexOf(t.name)] ?? at0[i];
       if (eng) made.forEach((t, i) => { const q = startOf(t, i); eng.addToken({ id: t.id, name: t.name, x: q.x, y: q.y, w: t.width * dims(scene).size, h: t.height * dims(scene).size, mine: true }); });
+      // the mounts: one under each rider, same side and hidden state, then seated by the mount code (mount.js pair)
+      let mountedWords = "";
+      if (steed && made.length) {
+        const sBase = steed.prototypeToken?.name ?? steed.name;
+        const sHave = scene.tokens.filter(t => lc(t.name).startsWith(lc(sBase))).length;
+        const sName = i => (made.length > 1 || sHave > 0) ? `${sBase} ${sHave + i + 1}` : sBase;
+        const beasts = await placeTokens(scene, steed, made.map((t, i) => ptOf(t, i)), {
+          all: { hidden: w.hidden !== false, disposition: disp, actorLink: !!steed.prototypeToken?.actorLink && made.length === 1, displayName: HOVER },
+          each: i => ({ name: sName(i) })
+        });
+        const sNames = made.map((t, i) => sName(i));
+        beasts.sort((x, y) => sNames.indexOf(x.name) - sNames.indexOf(y.name));
+        const said = [];
+        for (let i = 0; i < made.length; i++) {
+          const b = beasts[i];
+          if (!b) { said.push(`${made[i].name}: no mount made`); continue; }
+          if (eng) { const q = ptOf(made[i], i); eng.addToken({ id: b.id, name: b.name, x: q.x, y: q.y, w: b.width * dims(scene).size, h: b.height * dims(scene).size, mine: true }); }
+          try {
+            const r = await globalThis.MalusMount.pair(scene.id, made[i].id, b.id);
+            said.push(r?.line ?? `${made[i].name} NOT seated on ${b.name} [${b.id}]: ${r?.error ?? "no answer"}`);
+          } catch (e) { said.push(`${made[i].name} NOT seated on ${b.name} [${b.id}]: ${e.message}`); }
+        }
+        mountedWords = ` Mounted: ${said.join("; ")}`;
+      }
       let walked = "";
       if (inWay) {
         const whys = (await Promise.all(made.map((t, i) => walkInto(scene, eng, scene.tokens.get(t.id) ?? t, ptOf(t, i), dmOpt)))).filter(Boolean);
@@ -2078,7 +2116,7 @@ switch (act) {
         (made.length < count ? ` (only room for ${made.length})` : "") +
         (look ? ` (${look.state}${look.slug ? `; card ${look.slug}` : ""}${look.noBridge ? "; bridge not running: from the arguments only" : ""}${look.bad?.length ? `; no picture "${look.bad.join('", "')}"` : ""})` : "") +
         (plain?.[0]?.named ? ` (${plain[0].named} is a named person of a book with no NPC card: shown as "${plain[0].name}" with a stranger's picture. If the party knows them: meet {who: "<id>", known: true}; card them when they meet)`
-          : plain?.length ? ` (picture${plain.length > 1 ? "s" : ""}: ${[...new Set(plain.slice(0, made.length).map(p => p.key ?? p.img))].join(", ")})` : "") + known + causes);
+          : plain?.length ? ` (picture${plain.length > 1 ? "s" : ""}: ${[...new Set(plain.slice(0, made.length).map(p => p.key ?? p.img))].join(", ")})` : "") + known + causes + mountedWords);
     }
     // then the engine dresses the map once: a known person's pick avoids what the others on it wear
     if (tiedHere && globalThis.MalusLooks) { try { await globalThis.MalusLooks.dressScene(scene, {}); } catch (e) { dressed = `looks not applied: ${e.message}`; } }
@@ -2093,6 +2131,8 @@ switch (act) {
     const hits = scene.tokens.filter(t => ids.includes(t.id) || ids.some(n => lc(t.name).startsWith(lc(n))))
       .filter(t => !t.actor?.hasPlayerOwner && !t.flags?.world?.malusState?.gone);   // one that went out comes back by cast
     if (!hits.length) return `No tokens matching ${ids.join(", ")} on "${scene.name}".`;
+    // a mounted NPC's mount shows and hides with its rider (mounts #111 Build 2)
+    for (const t of [...hits]) { const m = mountedOn(scene, t); if (m && !m.actor?.hasPlayerOwner && !hits.some(h => h.id === m.id)) hits.push(m); }
     const hidden = a.hidden === true;
     // one shown while someone stands on its square steps to the nearest free square first, then shows (#106)
     let stepped = "", looked = false;

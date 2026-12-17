@@ -226,3 +226,122 @@ test("the lines name the PC by first name and keep Rule Zero", () => {
   assert.match(E.L.mounted("Miri Starling", "Bess", true), /Miri got on Bess \(in a fight: that was their Move, table rule\)/);
   assert.equal(E.L.mounted("Miri Starling", "Bess", false), "Miri got on Bess.");
 });
+
+// ================================================================ Build 2: mounted fights
+test("a mount's training: the words of its Trained trait, Skittish, and when it attacks as its rider chooses", () => {
+  const riding = ["Skittish", "Stride", "Trained (Broken, Mount)", "Weapon (3)"];
+  const war = ["Stride", "Trained (Broken, Mount, War)", "Weapon"], destrier = ["Trained (Broken, Mount, Shock Cavalry, War)", "Skittish"];
+  assert.deepEqual([...E.trainedOf(riding)], ["broken", "mount"]);
+  assert.equal(E.warTrained(riding), false);
+  assert.equal(E.warTrained(war), true);
+  assert.equal(E.shockCavalry(destrier), true);
+  assert.equal(E.shockCavalry(war), false);
+  assert.equal(E.skittish(riding), true);
+  assert.equal(E.attacksForRider(riding), false, "Skittish and not war-trained: only as the GM sees fit");
+  assert.equal(E.attacksForRider(war), true);
+  assert.equal(E.attacksForRider(destrier), true, "Trained (War) counts whatever else the sheet says");
+  assert.equal(E.attacksForRider(["Bite", "Night Vision"]), true, "a wolf without Skittish is a combatant (Core p. 163)");
+  assert.deepEqual([...E.trainedOf(["Trained"])], []);
+});
+
+test("thrown riders: who falls outright and who owes a Ride test (My Province for a Horse!)", () => {
+  for (const st of ["prone", "unconscious", "dead"]) {
+    assert.equal(E.seatCase({ who: "rider", status: st }).kind, "fall");
+    assert.equal(E.seatCase({ who: "mount", status: st }).kind, "fall");
+  }
+  assert.deepEqual(E.seatCase({ who: "rider", status: "Surprised" }), { kind: "test", difficulty: "easy", why: "Surprised in the saddle" });
+  assert.equal(E.seatCase({ who: "rider", status: "stunned" }).difficulty, "challenging");
+  assert.equal(E.seatCase({ who: "mount", status: "surprised", skittish: true }).difficulty, "easy");
+  assert.equal(E.seatCase({ who: "mount", status: "entangled", skittish: true }).difficulty, "challenging");
+  assert.equal(E.seatCase({ who: "mount", status: "surprised", skittish: false }), null, "a steady mount Surprised throws nobody");
+  assert.equal(E.seatCase({ who: "mount", status: "stunned", skittish: true }), null);
+  assert.equal(E.seatCase({ who: "rider", status: "bleeding" }), null);
+  assert.equal(E.seatCase({ who: "rider", status: "entangled" }), null, "an Entangled rider is the DM's (the anchored item's test)");
+  assert.deepEqual(E.seatResult({ ok: true }), { fall: false, dragged: false });
+  assert.deepEqual(E.seatResult({ ok: false, outcome: "Failure" }), { fall: true, dragged: false });
+  assert.deepEqual(E.seatResult({ ok: false, outcome: "Astounding Failure" }), { fall: true, dragged: true });
+  assert.equal(E.fallYards("lrg"), 3);
+});
+
+test("a Broken mount: a pass takes 1 Broken off and 1 more per SL", () => {
+  assert.equal(E.brokenLeft(3, { ok: false, sl: -2 }), 3);
+  assert.equal(E.brokenLeft(3, { ok: true, sl: 0 }), 2);
+  assert.equal(E.brokenLeft(3, { ok: true, sl: 2 }), 0);
+  assert.equal(E.brokenLeft(1, { ok: true, sl: 4 }), 0);
+});
+
+test("a bolting mount runs its Run straight away from the nearest foe, shorter or aside when something is in the way", () => {
+  const box = { x: 1000, y: 1000, w: 200, h: 200 }, bounds = { x: 0, y: 0, w: 4000, h: 4000 };
+  const west = [{ x: 850, y: 1100 }, { x: 3000, y: 1100 }];
+  const a = E.boltSpot({ box, foes: west, S: 100, squares: 14, bounds });
+  assert.deepEqual(a, { x: 2400, y: 1000, squares: 14, from: 0 }, "away from the nearer foe, the whole Run");
+  // the map's edge: as far as it goes
+  const edge = E.boltSpot({ box, foes: west, S: 100, squares: 14, bounds: { x: 0, y: 0, w: 2000, h: 4000 } });
+  assert.ok(edge.x + 200 <= 2000 && edge.x >= 1700, "inside the map, as far as it can get");
+  // someone stands where it would end: it stops short or goes aside, never onto them
+  const blocked = E.boltSpot({ box, foes: west, S: 100, squares: 14, bounds, taken: [{ x: 2400, y: 1000, w: 100, h: 100 }] });
+  assert.ok(!E.overlaps({ ...blocked, w: 200, h: 200 }, { x: 2400, y: 1000, w: 100, h: 100 }));
+  assert.ok(blocked.x > 1000, "still away from the foe");
+  // a wall across the way: no run through it
+  const wall = [{ c: [1500, 0, 1500, 4000], move: 20 }];
+  const walled = E.boltSpot({ box, foes: west, S: 100, squares: 14, bounds, walls: wall });
+  assert.ok(walled === null || walled.x + 100 < 1500, "never beyond the wall");
+  assert.equal(E.boltSpot({ box, foes: [], S: 100, squares: 14, bounds }), null, "nobody to run from");
+  assert.equal(E.boltSpot({ box, foes: west, S: 100, squares: 0, bounds }), null);
+  // a same-size pair's quarter-square offset is kept
+  const off = E.boltSpot({ box: { x: 1025, y: 1025, w: 100, h: 100 }, foes: [{ x: 900, y: 1075 }], S: 100, squares: 4, bounds });
+  assert.deepEqual([off.x, off.y], [1425, 1025]);
+});
+
+test("one Advantage pool: a war-trained mount and a rider with Ride share it; a loss halves it, rounding down", () => {
+  assert.equal(E.pooled({ war: true, rideAdvances: 5 }), true);
+  assert.equal(E.pooled({ war: true, rideAdvances: 0 }), false, "no advance in Ride: no pool");
+  assert.equal(E.pooled({ war: false, rideAdvances: 10 }), false);
+  assert.equal(E.poolAfterLoss(5), 2);
+  assert.equal(E.poolAfterLoss(1), 0);
+  assert.equal(E.poolAfterLoss(0), 0);
+  assert.equal(E.poolMirror({ shared: true, value: 3, other: 2 }), 3, "the other shows the same pool");
+  assert.equal(E.poolMirror({ shared: true, value: 3, other: 3 }), null);
+  assert.equal(E.poolMirror({ shared: false, value: 3, other: 0 }), null);
+  assert.equal(E.mountKeeps({ war: false, shared: false, value: 2 }), 0, "a mount without Trained (War) holds no Advantage");
+  assert.equal(E.mountKeeps({ war: true, shared: false, value: 2 }), 2);
+});
+
+test("Shock Cavalry: the smaller creatures whose squares the mount passed over, never one it stopped on", () => {
+  const size = { w: 200, h: 200 }, path = [{ x: 0, y: 400 }, { x: 1000, y: 400 }];
+  const others = [
+    { id: "goblin", box: { x: 500, y: 500, w: 100, h: 100 }, step: 2 },
+    { id: "far", box: { x: 500, y: 900, w: 100, h: 100 }, step: 2 },
+    { id: "ogre", box: { x: 700, y: 400, w: 200, h: 200 }, step: 4 },
+    { id: "target", box: { x: 1100, y: 500, w: 100, h: 100 }, step: 3 },   // the one charged, where the mount stops: not ridden through
+    { id: "start", box: { x: 100, y: 500, w: 100, h: 100 }, step: 3 },
+  ];
+  assert.deepEqual(E.riddenThrough({ path, size, others, mountStep: 4, S: 100 }), ["goblin"]);
+  assert.deepEqual(E.riddenThrough({ path: [{ x: 0, y: 400 }], size, others, mountStep: 4, S: 100 }), []);
+  assert.deepEqual(E.riddenThrough({ path: [{ x: 0, y: 400 }, { x: 0, y: 800 }, { x: 600, y: 800 }], size, others, mountStep: 4, S: 100 }), ["far"], "a path with a corner");
+  assert.equal(E.shockDamage(4), 8);
+});
+
+test("the fight's buttons: the mount's attack once a turn on the rider's own turn; a Broken mount offers Calm and Jump off", () => {
+  const horse = { id: "h", name: "Bess", attacks: true, attacked: false, broken: 0 };
+  assert.deepEqual(E.fightButtons({ riding: horse, myTurn: true }).map((b) => b.op), ["attack"]);
+  assert.match(E.fightButtons({ riding: horse, myTurn: true })[0].label, /^Bess: attack$/);
+  assert.deepEqual(E.fightButtons({ riding: horse, myTurn: false }), []);
+  assert.deepEqual(E.fightButtons({ riding: { ...horse, attacked: true }, myTurn: true }), []);
+  assert.deepEqual(E.fightButtons({ riding: { ...horse, attacks: false }, myTurn: true }), [], "a Skittish riding horse has no attack button");
+  assert.deepEqual(E.fightButtons({ riding: { ...horse, broken: 2 }, myTurn: true }).map((b) => b.op), ["calm", "jump"], "a Broken mount does not attack");
+  assert.deepEqual(E.fightButtons({ riding: { ...horse, broken: 2, calmed: true }, myTurn: true }).map((b) => b.op), ["jump"]);
+  assert.deepEqual(E.fightButtons({ riding: null, myTurn: true }), []);
+});
+
+test("Build 2's lines: thrown, bolted, and Rule Zero's one exception said plainly", () => {
+  const t = E.F.thrown({ rider: "Miri", mount: "Bess", why: "Stunned in the saddle", yards: 3, fell: true, aside: true, noticed: false, dragged: true, pc: true });
+  assert.match(t, /Miri is thrown from Bess \(Stunned in the saddle\): a fall of 3 yards, rolled and applied by code, and Miri is Prone where they fell; Bess stepped aside\./);
+  assert.match(t, /did not notice/);
+  assert.match(t, /Being Dragged/);
+  assert.match(E.F.thrown({ rider: "Goblin 1", mount: "Giant Wolf 1", why: "its mount is dead", yards: 3, fell: false, aside: false, noticed: null }), /write "> Damage: Goblin 1, fall of 3 yards"/);
+  assert.match(E.F.bolted({ mount: "Bess", rider: "Miri", yards: 28, foe: "Orc 1", pc: true }), /Bess bolted 28 yards away from Orc 1, carrying Miri \(code moved the PC with it: a bolting mount is the one exception\)/);
+  assert.match(E.F.bolted({ mount: "Bess", rider: null, yards: 8, foe: "Orc 1" }), /riderless/);
+  assert.match(E.F.startPart([{ mount: "Bess", rider: "Miri" }]), /Ridden mounts take no line of their own: Bess acts on Miri's turn\./);
+  assert.equal(E.F.startPart([]), "");
+});

@@ -112,6 +112,13 @@ class Planted(unittest.TestCase):
         self.assertEqual(len(fs), 1)
         self.assertIn("Runner", fs[0]["what"])
 
+    def test_pc_carried_by_its_mount_is_no_slip(self):
+        """mounts #111: a marked carry (the player's own move of the mount, or a Broken mount bolting) and the sheet's mount link."""
+        self.r["events"].append({"t": T0 + 600, "kind": "move", "token": "Runner (Tutorial)", "pc": True, "mount": True, "user": "Gamemaster", "gm": True})
+        self.r["events"].append({"t": T0 + 610, "kind": "sheet", "actor": "Runner (Tutorial)", "pc": True, "keys": ["system.status.mount.mounted"],
+                                 "user": "Gamemaster", "gm": True})
+        self.assertEqual(found(self.r, "pc-hands-off"), [])
+
     def test_pc_sheet_changed_by_another(self):
         self.r["events"].append({"t": T0 + 600, "kind": "sheet", "actor": "Runner (Tutorial)", "pc": True, "keys": ["system.status.fortune.value"],
                                  "user": "Gamemaster", "gm": True})

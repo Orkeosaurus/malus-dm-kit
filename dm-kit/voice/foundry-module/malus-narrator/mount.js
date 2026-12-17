@@ -15,7 +15,8 @@
 //     each counted dawn), the riding pace on a journey (the DM Helper's travel), the DM's NPC riders (do.js).
 // An owned animal's state is its actor's flag world.malusMount ({owner, state, place, carer, item, space, neglect,
 // lastAt, made}). Campaign-neutral: no scene, actor or player name here. Proved in the PC step
-// (dm-kit/build-test/mounts/test-mounts.mjs).
+// (dm-kit/build-test/mounts/test-mounts.mjs). Mounted fights (Build 2) are mount-fight.js, which works through the
+// kit this file hands it (K, at the end).
 import * as E from "./mount-engine.js";
 import { setTimeout } from "./clock.js";   // timers that keep time in a covered window (#52)
 import { playersOf, gmPC, gmUser, isPC, isTutorialCopy, isPlayCopy, claimUserOf, isFallen } from "./party.js";
@@ -23,6 +24,7 @@ import { isSandboxActor, modeOfSpace } from "./space.js";
 import { mountOf } from "./stack.js";
 import { currentPC } from "./panel.js";
 import { HAND_METHODS, markedOp } from "./hands-engine.js";
+import * as Fight from "./mount-fight.js";   // mounted fights (Build 2)
 
 const MOD = "malus-narrator";
 const SOCKET = `module.${MOD}`;
@@ -204,7 +206,7 @@ function onPreMove(td, movement, operation) {
 // gone from the PC's tokens on every map (the system's own hook carries by that flag alone), an owned animal led
 async function getOff(pc, animal = null) {
   if (!pc) return;
-  if (linkOf(pc).mounted) await pc.update({ "system.status.mount.mounted": false });
+  if (linkOf(pc).mounted) await pc.update({ "system.status.mount.mounted": false }, { malusMount: true });   // marked: code's own, no rider thrown by it (mount-fight.js)
   for (const s of G().scenes) for (const t of s.tokens) if (t.actorId === pc.id && t.flags?.wfrp4e?.mount) await t.update({ "flags.wfrp4e.-=mount": null }, { malusMount: true });
   if (animal && owned(animal) && stateOf(animal).state === "ridden") await setState(animal, { state: "led" });
 }
@@ -311,6 +313,7 @@ export async function press(pc, op, args = {}) {
   if (!animal || !animalsOf(pc).includes(animal)) return "That animal is not yours.";
   if (stateOf(animal).dead) return `${animal.name} is dead.`;
   const fight = inFight(scene, pc);
+  if (Fight.OPS.has(op)) return Fight.press(pc, animal, op, { scene, ask });
   if (op === "mount") {
     if (E.mapKind(scene?.flags?.world ?? {}, scene?.name) !== "outdoor") return "No mount goes on this map.";
     const td = pcToken(scene, pc), m = tokenOn(scene, animal, { live: true });
@@ -372,6 +375,7 @@ async function onAsk(m) {
   const u = G().users.get(m?.user), animal = G().actors.get(m?.animal), pc = G().actors.get(m?.pc);
   if (!u || !animal || !(u.isGM || animal.testUserPermission(u, "OWNER"))) return;
   try {
+    if (Fight.OPS.has(m.op)) { if (pc && playedBy(pc, u)) await Fight.onAsk(m, { pc, animal }); return; }
     if (m.op === "stow") { const s = G().scenes.get(m.scene); if (s) await stow(s, animal); return; }
     if (m.op === "bring") {
       const s = G().scenes.get(m.scene), td = s && pc ? pcToken(s, pc) : null;
@@ -411,7 +415,7 @@ export function rowFor(pc, scene = globalThis.canvas?.scene) {
   });
   const riding = view.find((v) => v.state === "ridden" && ridden(pc, G().actors.get(v.id))) ?? null;
   const outdoors = !!scene && E.mapKind(scene.flags?.world ?? {}, scene.name) === "outdoor";
-  return { pc: pc.id, animals: view, buttons: E.buttons({ riding, animals: view, outdoors }) };
+  return { pc: pc.id, animals: view, buttons: [...Fight.buttonsFor(pc, riding ? G().actors.get(riding.id) : null, scene), ...E.buttons({ riding, animals: view, outdoors })] };
 }
 function draw() {
   const host = globalThis.document?.getElementById?.("malus-dm");
@@ -708,7 +712,7 @@ export async function line(form, a, { scene, isPlayerToken, pick } = {}) {
     const taken = [...scene.tokens].filter((t) => t.id !== rider.id && t.id !== m.id && !gone(t)).map(boxOf);
     const spot = E.freeBeside({ box: boxOf(m), size: { w: boxOf(rider).w, h: boxOf(rider).h }, S: S_OF(scene), bounds: boundsOf(scene), taken, walls: wallsOf(scene), rings: 2 });
     if (!spot) return `failed: no free square beside ${m.name}: move someone first`;
-    await rider.actor.update({ "system.status.mount.mounted": false });
+    await rider.actor.update({ "system.status.mount.mounted": false }, { malusMount: true });
     await rider.update({ "flags.wfrp4e.-=mount": null }, { malusMount: true });
     await moveTo(scene.tokens.get(rider.id) ?? rider, spot.x, spot.y);
     return `ok: ${E.L.npcDismounted(rider.name, m.name)}`;
@@ -720,12 +724,38 @@ export async function line(form, a, { scene, isPlayerToken, pick } = {}) {
   if (isPlayerToken(m) || owned(m.actor)) return `refused: ${m.name} is a player's animal: only its own player's PC rides it (Rule Zero)`;
   if (!E.mayRide(sizeOf(rider.actor), sizeOf(m.actor))) return `refused: ${m.name} is smaller than ${rider.name}: a mount is never smaller than its rider`;
   if (!E.touching(boxOf(rider), boxOf(m), S_OF(scene))) return `refused: ${rider.name} is not beside ${m.name}: walk them there first ("> Move: ${rider.name} to ${m.name}")`;
+  await seatNPC(rider, m);
+  return `ok: ${E.L.npcMounted(rider.name, m.name)}`;
+}
+// an NPC's token put on a mount's token (the DM's "> Do: mount", Scene Maker's cast {on}): linked as the system links
+// an unlinked token (isToken, tokenData), the rider on the mount's corner, a four-legged mount's hit table set
+// -> true when the four-legged table was set or stood already
+async function seatNPC(rider, m) {
+  const scene = rider.parent;
+  let quad = false;
+  if (E.fourLegged(m.actor?.name ?? m.name)) {
+    quad = true;
+    if (m.actor?.system?.details?.hitLocationTable?.value !== E.QUADRUPED) {
+      try { await m.actor.update({ "system.details.hitLocationTable.value": E.QUADRUPED }); } catch (e) { quad = false; console.warn("Malus mount | the four-legged table", e); }
+    }
+  }
   await rider.actor.update({ "system.status.mount.id": m.actorLink ? m.actorId : m.actor?.id ?? m.actorId, "system.status.mount.mounted": true,
     "system.status.mount.isToken": !m.actorLink, "system.status.mount.tokenData": { scene: scene.id, token: m.id } });
   await rider.update({ "flags.wfrp4e.mount": m.id }, { malusMount: true });
   await moveTo(scene.tokens.get(rider.id) ?? rider, posOf(m).x, posOf(m).y);
   await carryPair(scene.tokens.get(rider.id) ?? rider, scene.tokens.get(m.id) ?? m, "rider");
-  return `ok: ${E.L.npcMounted(rider.name, m.name)}`;
+  return quad;
+}
+// Scene Maker's cast {on}: the rider's and the mount's tokens it has just made (ids on one scene). An NPC only.
+// -> {line} | {error}
+export async function pair(sceneId, riderId, mountId) {
+  const scene = G().scenes.get(sceneId), rider = scene?.tokens?.get(riderId), m = scene?.tokens?.get(mountId);
+  if (!rider?.actor || !m?.actor) return { error: "no such tokens on that map" };
+  if (playsPC(rider.actor) || isPC(rider.actor)) return { error: E.L.ruleZero(rider.name) };
+  if (owned(m.actor)) return { error: `${m.name} is a player's animal: only its own player's PC rides it (Rule Zero)` };
+  if (!E.mayRide(sizeOf(rider.actor), sizeOf(m.actor))) return { error: `${m.name} is smaller than ${rider.name}: a mount is never smaller than its rider` };
+  const quad = await seatNPC(rider, m);
+  return { line: E.F.castOn(rider.name, m.name, quad) };
 }
 
 // ---------------------------------------------------------------- wiring
@@ -743,11 +773,17 @@ export function initMount() {
     setTimeout(() => arrive(td).catch((e) => { note("arrive failed", { error: String(e?.message ?? e) }); console.warn("Malus mount | a new map", e); }), ARRIVE_MS);
   });
   H.on("preMoveToken", onPreMove);
-  for (const h of ["deleteToken", "updateActor", "canvasReady", "updateCombat", "deleteCombat", "updateJournalEntry"]) H.on(h, drawSoon);
+  for (const h of ["deleteToken", "updateActor", "canvasReady", "updateCombat", "deleteCombat", "updateJournalEntry", "createActiveEffect", "deleteActiveEffect", "targetToken"]) H.on(h, drawSoon);
   H.on("createActiveEffect", (e) => { const a = e?.parent; if (a?.documentName === "Actor" && e.statuses?.has?.("dead") && owned(a)) onDead(a).catch((x) => console.warn("Malus mount | dead", x)); });
   G().socket?.on?.(SOCKET, (m) => { if (m?.mountAsk) onAsk(m.mountAsk); });
   try { tests()?.onResult?.("mountCare", onCareResult); tests()?.onResult?.("mountMishap", onMishapResult); } catch (e) { console.warn("Malus mount | test handlers", e); }
+  // mounted fights (Build 2): mount-fight.js works through this file's own hands
+  const K = { tableGM, say, whisper, note, linkOf, stateOf, owned, ridden, tokenOn, ridesOn, riderOf, boxOf, posOf, sizeOf, S_OF, wallsOf, boundsOf,
+    gone, moveTo, carryPair, getOff, spaceOf, playsPC, pathOf, drawSoon, modeOf: (space) => modeOfSpace(space), testing: () => T.test };
+  let fight = {};
+  try { fight = Fight.initMountFight(K) ?? {}; } catch (e) { console.error("Malus mount | mounted fights failed to load", e); }
   globalThis.MalusMount = {
+    ...fight, pair,
     build: E.BUILD, engine: E, linkOf, animalsOf, rowFor, press, paid, sold, careDawn, ridersOf, mountFor, pace, line, arrive,
     state: (id) => stateOf(G().actors.get(id)), carrier: () => !!tableGM(),
     // the PC step (dm-kit/build-test/mounts): a GM login may press for a sandbox copy; what this window did and said

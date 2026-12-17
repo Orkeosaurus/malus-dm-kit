@@ -58,7 +58,7 @@ MAX_PART_BYTES = 3072        # the brief's 3 KB: the cap test fails a bigger par
 EVENTS = ("session_start", "travel_drop", "light_low", "light_out", "payday", "world_news", "fear",
           "deathblow", "shot_melee", "fall", "unasked_roll", "failed_change", "roll_desk_on", "roll_desk_nudges", "scribe",
           "fight_start", "fight_back", "round_counter", "round_end", "desk_report",
-          "magic_cast", "tainted", "infection", "sickness", "carrying", "rolled", "mount")
+          "magic_cast", "tainted", "infection", "sickness", "carrying", "rolled", "mount", "mount_fight")
 MAX_WORDS = 10               # the brief: a part's words list has ten entries or fewer
 HEADER = ("[Look-up, brought by code for this moment: {file}. Nobody typed this; it is yours alone. "
           "It is the guide's own text: follow it for what has just happened.]")
@@ -117,6 +117,10 @@ TRIGGERS = {
     "rolled": re.compile(r"^(?:- )?(?:Rolled by code for .+, true and yours alone|.+'s card \(.+\) now carries the lines their hire rolled)", re.M),
     # mount-engine.js L.paid and L.digestLeft: a PC's animal bought, or waiting outside a map indoors (mounts #111)
     "mount": re.compile(r"^(?:- )?.+ is theirs: \".+\" was made from the .+ sheet\b|: .+ went onto a map indoors or underground, where no mount goes\.", re.M),
+    # mount-engine.js F.startPart, F.noLine, F.offTracker, F.thrown, F.bolting, F.castOn: a mounted pair in a fight, or
+    # a mounted NPC cast (mounts #111 Build 2)
+    "mount_fight": re.compile(r"Ridden mounts take no line of their own: | takes no line on the tracker: | came off the tracker: "
+                              r"| is thrown from [^\n]+\): | is Broken \d+ under |\bMounted: [^\n]+ rides "),
     "sickness": re.compile(r"^(?:- )?Sickness and injuries(?: at dawn)?[ :(]|^- Your line \"\s*>\s*Do:\s*disease\b", re.M | re.I),
 }
 PREFIX_EVENTS = ("fight_back", "desk_report")   # read on the blocks waiting for the top of a prompt (bridge._fight_events)

@@ -728,13 +728,16 @@ function roundAndNext(scene, attackerTokenId) {
 const withSheets = (line, f) => (f?.sheets?.length
   ? `${line}\n[Turn sheets, from the DM Helper. Yours alone: never read out or shown.]\n${f.sheets.join("\n")}` : line);
 
+// What a fighter holds after losing all Advantage: 0, but a mounted pair's one pool is halved (Up in Arms, mounts #111
+// Build 2: mount-fight.js poolLoss, which answers the same within a moment, so one misfortune by two roads halves once)
+export const advantageAfterLoss = (a) => { try { return Math.max(0, Math.floor(Number(globalThis.MalusMount?.poolLoss?.(a) ?? 0)) || 0); } catch { return 0; } };
 async function moveAdvantage(r, moves, atk, def) {
   for (const m of moves) {
     const a = m.who === "attacker" ? atk : def;
     if (!a) continue;
     const before = advOf(a);
     if (m.op === "add") { await a.modifyAdvantage(m.n); gained.add(a.uuid); }
-    else if (before !== 0) await a.setAdvantage(0);
+    else if (before !== 0) await a.setAdvantage(advantageAfterLoss(a));
     r.adv.push({ uuid: a.uuid, before, after: advOf(a) });
   }
 }
@@ -1771,7 +1774,7 @@ export async function namedDamage(d, mode, { began = null, line = null } = {}) {
     lost: ap.lost ?? Math.max(0, before - wounds(actor)), before, after: wounds(actor), ward: ap.ward, crits: [], notes: [...d.notes.map((n) => `(${n})`)], fall };
   if (ap.crit) f.crits.push(await critical(actor, locOfTable(ap.crit.table) ?? d.loc ?? "body", ap.crit.modifier));
   f.after = await afterCrits(actor, f.crits, f.after);
-  if (wounds(actor) < before && advOf(actor)) await actor.setAdvantage(0);   // losing Wounds loses all Advantage (Core p. 164)
+  if (wounds(actor) < before && advOf(actor)) await actor.setAdvantage(advantageAfterLoss(actor));   // losing Wounds loses all Advantage (Core p. 164)
   await atZero(actor, before, f.notes, scene);
   if (fall && fallProne({ lost: f.lost, tb: tbOf(actor), ward: f.ward }) && !actor.hasCondition?.("prone")) {
     try { await actor.addCondition("prone"); } catch {}
@@ -1800,7 +1803,7 @@ export async function spellHarm(tok, amount, { test = null, item = null, loc = "
     if (extraCrit && before > wounds(actor)) out.crits.push(await critical(actor, loc, Number(test?.result?.critModifier ?? 0)));
     if (ap.crit) out.crits.push(await critical(actor, locOfTable(ap.crit.table) ?? loc, ap.crit.modifier));
     out.after = await afterCrits(actor, out.crits, out.after);
-    if (wounds(actor) < before && advOf(actor)) await actor.setAdvantage(0);   // losing Wounds loses all Advantage (Core p. 164)
+    if (wounds(actor) < before && advOf(actor)) await actor.setAdvantage(advantageAfterLoss(actor));   // losing Wounds loses all Advantage (Core p. 164)
     await atZero(actor, before, out.notes, scene);
     for (const c of out.crits) if (c.death) out.notes.push(c.pc ? `${c.on}'s Critical Wound is Death: Fate can save them (the player's choice).` : `${c.on}'s Critical Wound is Death: marked dead.`);
     for (const c of out.crits) if (c.death && c.pc && c.uuid) tellPlayer({ actorUuid: c.uuid, kind: "death", why: `a Critical Wound (${c.name}) is Death` });
@@ -2043,7 +2046,7 @@ export async function advantageLoss(a) {
   if (!was) return;   // first look at this one: nothing to compare with
   const now = fightSeen.get(a.uuid);
   if (!loseAllAdvantage({ adv: advOf(a), gained: raised(was.conds, now.conds), woundsBefore: was.wounds, woundsAfter: now.wounds })) return;
-  try { await a.setAdvantage(0); } catch (e) { console.warn("Malus fight | Advantage", e); }
+  try { await a.setAdvantage(advantageAfterLoss(a)); } catch (e) { console.warn("Malus fight | Advantage", e); }
 }
 const effectActor = (e) => (e?.parent?.documentName === "Actor" ? e.parent : null);
 async function onCombatEnd(c) {

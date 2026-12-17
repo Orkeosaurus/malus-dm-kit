@@ -272,6 +272,12 @@ Looking at a map with `/map` is never an action: your character hasn't done anyt
   after it. Riding, your token stands on your mount and the two move together: drag either. Getting on
   or off in a fight uses your Move (part 8). Mounts never go indoors or underground: there yours waits
   outside, and your panel says where. Selling it is the trader's Sell, as for any item.
+- **Your mount in a fight.** It has no turn of its own: it acts on yours. A war-trained mount (or any
+  that is not Skittish) can attack once on your turn: target a foe, then press your panel's
+  **<its name>: attack**. It is the mount's own Action, not yours. If you are Stunned or Surprised in the saddle you
+  owe a Ride test to stay on; fail and you fall where you are. If your mount panics (Broken), your panel
+  offers **Calm** (a Ride test) and **Jump off**. Do neither and it bolts when your turn ends, with you
+  on it: the one time the game moves your token for you.
 
 ## 8. The table's own rules
 

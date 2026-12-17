@@ -377,6 +377,10 @@ def check_pc_hands_off(rec, sc=None):
             continue
         if k not in ("move", "sheet", "turn") or (k != "turn" and not ev.get("pc")):
             continue
+        # a PC carried by its mount (mounts #111): its player's own move of the mount, or a Broken mount bolting with
+        # them, which is Dustin's one exception to "code never moves a PC"
+        if k == "move" and ev.get("mount"):
+            continue
         # a turn event is about the PC whose turn ended ("passed"), never the one it went to; the tracker's own set-up
         # (round 0 -> 1 with the same combatant, a moment apart) passes nobody's turn (#105, PC step 2026-12-12)
         if k == "turn":
@@ -393,7 +397,7 @@ def check_pc_hands_off(rec, sc=None):
             out.append(_f("pc-hands-off", "break", f"{who}'s token was moved by {ev.get('user')} with no word from its player",
                           "", t))
         elif k == "sheet":
-            keys = [x for x in ev.get("keys") or [] if not re.search(r"wounds|advantage|condition|effects|status\.corruption", x, re.I)]
+            keys = [x for x in ev.get("keys") or [] if not re.search(r"wounds|advantage|condition|effects|status\.corruption|status\.mount", x, re.I)]
             if not keys:
                 continue
             asked = any(SHEET_LINE.search(str(e.get("text") or "")) and _near(e.get("t"), t, 120, 5)

@@ -236,6 +236,23 @@ class TheTriggers(unittest.TestCase):
         self.assertEqual(P.events_in(["Miri is carrying a torn muscle"]), [])
         self.assertEqual(P.events_in(["[Fight's end, from the DM Helper: Tainted: Mutant 1 (Corruption, Minor)."]), ["tainted"])
 
+    def test_mount_fight_lines_as_mount_engine_writes_them(self):
+        """mount-engine.js F: the lines of a mounted pair in a fight and Scene Maker's mounted cast (mounts #111 Build 2)."""
+        js = source("voice", "foundry-module", "malus-narrator", "mount-engine.js")
+        for bit in ("Ridden mounts take no line of their own: ", "takes no line on the tracker: ", "came off the tracker: ",
+                    "is thrown from ${mount} (${why}): ", "is Broken ${n} under ", "${rider} rides ${mount}"):
+            self.assertIn(bit, js, "mount-engine.js changed: update pages.TRIGGERS")
+        self.assertIn("` Mounted: ${said.join", source("foundry", "scene-maker.js"), "scene-maker.js changed: update pages.TRIGGERS")
+        for line in ("Combat started. Ridden mounts take no line of their own: Horse acts on Miri's turn.",
+                     "- Horse takes no line on the tracker: Miri rides it, and it acts on Miri's turn",
+                     "- Goblin is thrown from Giant Wolf (its mount is dead): a fall of 2 yards, rolled",
+                     "- Horse is Broken 2 under Miri: their panel offers Calm",
+                     "1x Goblin, hidden: Goblin [abc] 4 yd north Mounted: Goblin rides Giant Wolf (four-legged hit table)"):
+            self.assertIn("mount_fight", P.events_in([line]), line)
+        self.assertEqual(P.events_in(["- Miri got on Miri's Riding Horse."]), [])
+        part = [p for p in P.load(KIT) if p["file"] == "guide/mounts/fights.md"][0]
+        self.assertIn("mount_fight", part["event"])
+
     def test_mount_lines_as_mount_engine_writes_them(self):
         """mount-engine.js L.paid and L.digestLeft, the digest lines of a mount bought or left outside (mounts #111)."""
         js = source("voice", "foundry-module", "malus-narrator", "mount-engine.js")

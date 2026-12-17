@@ -272,7 +272,7 @@ function initRecorder() {
   Hooks.on("updateActorDelta", (d, ch, o, uid) => seeActor(d.parent?.actor, null, uid));
   Hooks.on("updateToken", (t, ch, o, uid) => {
     if ("delta" in ch || "actorData" in ch) seeActor(t.actor, null, uid);
-    if ("x" in ch || "y" in ch) push("move", { token: t.name, pc: t.actor?.type === "character", ...(o?.malusStack ? { aside: true } : {}) }, uid);
+    if ("x" in ch || "y" in ch) push("move", { token: t.name, pc: t.actor?.type === "character", ...(o?.malusStack ? { aside: true } : {}), ...(o?.malusMount ? { mount: true } : {}) }, uid);
   });
   const cond = (on) => (e, o, uid) => {
     const a = e.parent;
