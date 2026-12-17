@@ -1,6 +1,6 @@
 ---
 name: code-checker-build
-description: Code checker (ESLint, cloud only) as built 2026-12-17: where it lives, choices, state of its PC test
+description: Code checker (ESLint, cloud only): LIVE, PC step PASSED 2026-12-17; where it lives, the choices made
 metadata:
   type: project
 ---
@@ -9,7 +9,7 @@ Thread "Find modding tools worth installing". Dustin chose **"Add the code check
 (3:46 AM ET): set up for cloud threads only, fix the slip it found, one line in the repo's check list, nothing
 installed on the PC or in Foundry. Brief: `project-files/briefs/code-checker.md`. Vetting: [[dev-tools-vetting]].
 
-**As built** (branch `claude/project-thread-2fuwi5`, 8d722f9 + 0363228; NOT on main until its PC test can follow):
+**As built: LIVE, PC step PASSED 2026-12-17 (main ce70450 to 2ee9efd).** Every cloud clone now needs the install once:
 - `tools/lint/` (ESLint 10.17.0 + globals 17.15.0 pinned, own package.json; no package.json at the repo's top).
   `npm ci --prefix tools/lint` once per cloud clone. `node tools/lint/lint.mjs [file ...]` prints
   `file:line:column rule message`; exit 0 clean, 1 slips, 2 could not run.
@@ -32,7 +32,11 @@ installed on the PC or in Foundry. Brief: `project-files/briefs/code-checker.md`
   as a page helper. Told to Dustin as three, not the one first found (the trial had not read build-test).
 - Review (two sub-agents, per the implement steps) found six real faults in the first cut of lint.mjs; all fixed.
 
-**PC test:** `node dm-kit/build-test/code-checker/test-health-world.mjs` (reloads the hidden Claude login, reads
-the report in the page and at the bridge; changes nothing). Asked Dustin for his yes on a card 12-17; state below.
+**PC test (PASSED first run, 13:30Z 12-17, on Dustin's "Yes, run it now"):**
+`node dm-kit/build-test/code-checker/test-health-world.mjs` reloads the hidden Claude login, reads the report in
+the page and at the bridge, changes nothing: all 9 checks PASS (new stamp, `world` = the timeline's health with
+build, error, events, version; every other entry there; the bridge's report came from his Gamemaster window on
+the new file). Sync green, deploy clean, `tools\lint\node_modules` absent on the PC. It ran third on the PC,
+after the combat move limit #115's first run. No issue was filed for this build (card + brief only).
 
 Related: [[pc-step]], [[build-queue]]
