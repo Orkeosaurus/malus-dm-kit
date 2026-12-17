@@ -756,3 +756,43 @@ class Magi(unittest.TestCase):
         self.assertNotIn("MAGI", json.dumps(saved))
         self.assertIn("CASPER 3 trouble", page)
         self.assertIn("Casper 3: Row claude", page)
+
+
+class Wording(unittest.TestCase):
+    """Slips the MAGI names PC step saw on the page (12-16): a row's words read right, and a long detail is cut at a
+    word with "...", never mid-quote."""
+    def test_clip_cuts_at_a_word(self):
+        self.assertEqual(cm.clip("short", 80), "short")
+        s = 'failed: no token named "Bandit 7" on the players\' map; did you mean "Bandit 2" or "Bandit 3"?'
+        for n in range(20, len(s)):
+            out = cm.clip(s, n)
+            self.assertTrue(out.endswith("..."), out)
+            self.assertLessEqual(len(out), n + 3)
+            self.assertTrue(s.startswith(out[:-3]), out)
+            self.assertNotIn(out[-4], " ,;:(\"'", out)
+
+    def test_the_last_failed_do_line_is_cut_at_a_word(self):
+        with tempfile.TemporaryDirectory() as d:
+            log = os.path.join(d, "do.log")
+            with open(log, "w", encoding="utf-8") as f:
+                f.write(json.dumps({"t": 1_764_000_000, "mode": "campaign", "line": "> Do: hide Bandit 7",
+                                    "result": "failed: no token named \"Bandit 7\" on the players' map; it may be on "
+                                              "another scene, or its name changed; did you mean \"Bandit 2\" or "
+                                              "\"Bandit 3\"?"}) + "\n")
+            r = cm.check_do(C, {}, logfile=log)
+        self.assertTrue(r["detail"].endswith("..."), r["detail"])
+        self.assertNotIn('or "...', r["detail"])
+
+    def test_action_log_and_gamemaster_rows_read_right(self):
+        with tempfile.TemporaryDirectory() as d:
+            os.makedirs(os.path.join(d, "malus-log"))
+            p = os.path.join(d, "malus-log", "2026-12-16.md")
+            open(p, "w").close()
+            old = time.time() - 22 * 60
+            os.utime(p, (old, old))
+            st = {"health": {"table_seen_seconds": 20, "health": {"ok": True}}}
+            r = cm.check_action_log(dict(C, foundry_data=d, action_log_minutes=5), st)
+        self.assertEqual(r["state"], "warn")
+        self.assertEqual(r["detail"], "Last written 22 minutes ago, although the Gamemaster is on.")
+        r = cm.check_gm(C, st)
+        self.assertEqual(r["detail"], "The Gamemaster window is connected (it last checked in 20 seconds ago).")

@@ -110,7 +110,8 @@ answers in the chat and out loud through the narrator voice (issue #25, Builds 1
   macros it called). `python panel\usage_report.py` prints the latest night (06:00 to 06:00):
   turns, sizes by hour, refreshes, tools and an API-equivalent price as a yardstick;
   `usage_report.py 2026-11-20` a given night, `--all` everything. The table hand's calls and the fight
-  desk's turns get their own lines under each conversation.
+  desk's turns get their own lines under each conversation; Check Malus's own test call to the table
+  hand is a "Check Malus" line of its own, not play.
 - **Table hand (GM only, since 2026-11-21, brief `project-files/briefs/haiku-small-jobs.md`):** small
   chores that cost the DM a whole turn go to a fresh Haiku call instead (about 1,700 tokens each, no
   tools, no connectors, public table text only, one fixed menu of answers). Four of them:

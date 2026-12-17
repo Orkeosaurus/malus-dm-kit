@@ -32,4 +32,6 @@ enabled and how the tests went: [[module-vetting-installed]].
 - [WFRP4e] Pursuits 1.0.1: v14, /pursuit simple or complex. RECOMMENDED (enabled).
 - Judged earlier, skip: AI Actors, Backstory Generator, Gimme a Hook. Ninjo MCP bridge: own thread.
 
+Dev and modding tools (linter, types, Quench, fvtt CLI), vetted 2026-12-17: [[dev-tools-vetting]].
+
 Related: [[dm-voice]], [[module-search-v14]], [[module-review-links-2026-11-19]]
