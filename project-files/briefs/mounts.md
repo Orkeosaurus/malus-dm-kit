@@ -8,6 +8,10 @@ thread was started).
 Builds: three, each a cloud thread and then its PC step (workflow rules 1, 5, 8 and 9).
 QUEUED (his round 2 answer 9): all three at the END of the build queue, in order. Nobody owns a mount yet and no
 campaign has started.
+Build 1: LIVE, PASSED 2026-12-17 (thread "Build mounts Build 1", Opus 5.5): main c5e53b0, 646ca7c, fd6eefc, b7b0ba9;
+PC run 3 at b7b0ba9, test-mounts.mjs 67 PASS 0 FAIL, sandbox check 197/197. The carry with the table's GM window on
+another map passed in run 1 (the Claude login alone); in runs 2 and 3 Dustin's own window was the table's and
+`pullToScene` did not move it, so the test says "NOT TESTED" there and goes on. Builds 2 and 3 not started.
 
 ## Goal
 

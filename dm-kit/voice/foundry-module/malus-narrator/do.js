@@ -40,6 +40,8 @@
 //                                                deadly adds Fate); the answer says what was shown, or nothing is held
 //   mutate {actor, other?, kind?, choice?}       fallen to Chaos (#82): that PC's player gets the mutation card (fallen.js
 //                                                MalusFallen.line); the roll and the choice are the player's alone
+//                                                a fallen PC's NPC sheet with kind: its own later mutation, the
+//                                                book's table rolled hidden, no card (Build 2)
 //   fall {actor}                                 the handover of a PC who fell (MalusFallen.fall): refused unless its own
 //                                                player took the mutation that breaks a limit and the sheet still does
 //   influence {on, why?}                         Malignant Influence on the players' map (magic #93): magic.js sets or clears

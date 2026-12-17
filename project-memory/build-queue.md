@@ -73,7 +73,9 @@ him):
 20. Mounts and skycraft #111 (Dustin 12-15 9:11 PM ET, "recc": three builds at the END, in order; brief
     briefs/mounts.md, [[mounts-design]]): B1 owning a mount (shares stack.js, placement.js, scene-maker.js, food.js,
     shop.js, panel.js, dm-helper.js, the guide); B2 mounted fights + NPC riders (combat.js, fight.js, engaged.js,
-    advantage.js, psych.js, tests.js, the #110 guard); B3 skycraft (lights.js, ranges, shop.js).
+    advantage.js, psych.js, tests.js, the #110 guard); B3 skycraft (lights.js, ranges, shop.js). B1 DONE, PASSED
+    12-17 (run 3 at b7b0ba9; main c5e53b0 to b7b0ba9; also touched mount.js, mount-engine.js, do.js, hands-engine.js,
+    sandbox.js, pages.py, do_lines.py; [[mounts-build]]); #111 open for B2 then B3; PC free from ~09:05Z 12-17.
 
 **Designed or owed, NOT queued (Dustin places them):** carts, wagons, coaches and boats as driven vehicles (later
 idea from #111's design, 12-15; EiS Companion has the sheets and rules); #40 three things to watch at the next sandbox night; #43
@@ -108,3 +110,8 @@ Related: [[sandbox-design]], [[pc-step]]
     scribe's head (notes.py, refresh.py, scribe.py, bridge.py, the guide); B2 players' "What we know" journal, the log's
     Places/rulings onto cards, NPC "How they talk", the Tone line (bridge.py, panel.js, npc_cards.py, campaign-log.md);
     B3 matching by meaning (fastembed install on the PC; bridge.py). In that order; B2 and B3 need B1.
+23. Combat move limit #115 (Dustin 12-17 3:37 AM ET asked for it; NOT placed by him yet: he was asked "PC test at the
+    next free slot, or the end of the queue", recommended the next free slot; brief briefs/combat-move-limit.md,
+    [[combat-move-limit]]): one build; shares do.js, do_lines.py, npc.js, practice.js, narrator.js, the guide (one
+    row) and guide/fights/npc-turns.md. CODED 12-17 on branch claude/project-thread-nakcc3 (7bf06c2 + c91e9f5), cloud
+    tests green, NOT on main; its PC test waits on his yes.

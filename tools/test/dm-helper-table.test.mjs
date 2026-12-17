@@ -158,3 +158,20 @@ test("find lists by words and draws nothing; an unknown name says so", async () 
   assert.match(await run({}), /^table \{name/);
   assert.deepEqual(writes, []);
 });
+
+test("a drawn result that is only a link reads as the linked document's name, never a uuid (Riding Mishaps, mounts #111)", async () => {
+  setup();
+  const ev = table("Events Table", "1d100", [[1, 50, "", { description: "<p>@UUID[Compendium.wfrp4e-core.journals.JournalEntry.ab.JournalEntryPage.cd]</p>" }],
+    [51, 100, "Broken Tack", { description: "@UUID[Compendium.x.y.Item.zz]" }]], { key: "event" });
+  ev.getResultsForRoll = (n) => ev.results.contents.filter((r) => n >= r.range[0] && n <= r.range[1]);
+  game.tables.push(ev); game.tables.contents.push(ev);
+  globalThis.fromUuidSync = (u) => (u.endsWith(".cd") ? { name: "Cast Shoe" } : null);
+  try {
+    const a = await macro({ action: "downtime", op: "event", roll: 10 }, null);
+    assert.match(a, /rolled 10|roll 10/); assert.match(a, /: Cast Shoe\n/);
+    const b = await macro({ action: "downtime", op: "event", roll: 60 }, null);
+    assert.match(b, /: Broken Tack\n/, "not loaded: the result's own name");
+    assert.doesNotMatch(a + b, /Compendium\./);
+    assert.equal(writes.length, 0);
+  } finally { delete globalThis.fromUuidSync; }
+});

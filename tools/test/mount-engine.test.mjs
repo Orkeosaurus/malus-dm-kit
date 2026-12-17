@@ -81,6 +81,15 @@ test("the carry: the mount follows its rider, and a moved mount brings its rider
   assert.deepEqual(E.carry({ moved: "mount", rider: { x: 600, y: 200 }, mount: { x: 625, y: 225 }, sameSize: true, S }), []);
 });
 
+test("settle: a pair in place but a few pixels apart puts the mount exactly on the seat; never the rider", () => {
+  const S = 100;
+  assert.deepEqual(E.settle({ rider: { x: 600, y: 400 }, mount: { x: 604, y: 400 }, sameSize: false, S }), { who: "mount", x: 600, y: 400 });
+  assert.deepEqual(E.settle({ rider: { x: 600, y: 400 }, mount: { x: 600, y: 400 }, sameSize: true, S }), { who: "mount", x: 625, y: 425 },
+    "one size, the HUD's place (the rider on the mount's corner): the mount to the system's seat");
+  assert.equal(E.settle({ rider: { x: 600, y: 400 }, mount: { x: 600, y: 400 }, sameSize: false, S }), null, "exact: nothing");
+  assert.equal(E.settle({ rider: { x: 600, y: 400 }, mount: { x: 200, y: 400 }, sameSize: false, S }), null, "apart: the carry's business");
+});
+
 test("beside: the squares round a token, nearest first; touching counts a corner", () => {
   const spots = E.besideSpots({ x: 200, y: 200, w: 200, h: 200 }, { w: 100, h: 100 }, 100, 1);
   assert.equal(spots.length, 12, "ring 1 round a 2x2 box: 12 squares");

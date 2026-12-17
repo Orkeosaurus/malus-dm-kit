@@ -263,12 +263,109 @@ export function hangs(who, { ledger = [], accounts = [], watches = [], papers = 
   return out;
 }
 
-// The reminder while a fallen has no NPC card: cards = [{actor, name, status}] (the bridge's /looks), or null when the
-// bridge is not running (then nothing is said). npcs: [{name, dead}] the NPC sheets made by a fall, in this space.
-export function reminders(npcs, cards) {
-  if (!cards) return [];
-  const names = new Set();
-  for (const c of cards) { names.add(lc(c?.actor)); names.add(lc(c?.name)); }
-  return (npcs ?? []).filter((n) => !n.dead && !names.has(lc(n.name)))
-    .map((n) => `Fallen: ${n.name} has no card (write its [card] with actor: ${n.name}; guide/corruption/fall.md)`);
+// The reminders while a fallen has no NPC card and no clock. cards = [{actor, name, status}] (the bridge's /looks), or
+// null when the bridge is not running (then nothing is said of cards). npcs: [{name, id, dead, caught}] the NPC sheets
+// made by a fall, in this space. clocks (Build 2): the space's offstage clocks, or undefined when not asked: a fallen
+// who is not dead (its sheet or its card) and not marked caught needs one clock tied to it (decision 11).
+export function reminders(npcs, cards, clocks) {
+  const names = new Set(), deadCards = new Set();
+  for (const c of cards ?? []) {
+    names.add(lc(c?.actor)); names.add(lc(c?.name));
+    if (lc(c?.status) === "dead") { deadCards.add(lc(c?.actor)); deadCards.add(lc(c?.name)); }
+  }
+  const out = [];
+  for (const n of npcs ?? []) {
+    const dead = !!n.dead || deadCards.has(lc(n.name));
+    if (dead) continue;
+    if (cards && !names.has(lc(n.name))) out.push(`Fallen: ${n.name} has no card (write its [card] with actor: ${n.name}; guide/corruption/fall.md)`);
+    if (clocks && !n.caught && !clocks.some((c) => clockIsOf(c, n))) {
+      out.push(`Fallen: ${n.name} has no clock (one that got away: offstage add with fallen: "${n.name}"; caught, not dead: fallen {op: "caught", who}; guide/corruption/hook.md)`);
+    }
+  }
+  return out;
+}
+
+// ---------- the fallen's clock (Build 2; decisions 11 and 12) ----------
+export const CLOCK_SOURCE = "fallen PC (Core p. 183)";
+export const clockIsOf = (c, npc) => !!c?.fallen && ((npc?.id && c.fallenActor === npc.id) || lc(c.fallen) === lc(npc?.name));
+// A fallen's clock: three to five steps, each with a trace the party could find. null when it is fine.
+export function clockError(c) {
+  if (!c?.fallen) return null;
+  const steps = c.steps ?? [];
+  if (steps.length < 3 || steps.length > 5) return `a fallen's clock has three to five steps (this one has ${steps.length}); the last is the one where it crosses the party's path`;
+  const bare = steps.map((s, i) => (String(s?.trace ?? "").trim() ? null : i + 1)).filter(Boolean);
+  if (bare.length) return `every step of a fallen's clock leaves a trace the party could find (step ${bare.join(", ")} has none)`;
+  return null;
+}
+// The LAST step is held until that player owns a new PC. hasPC: does the login named in lastWaitsFor own one now.
+export function lastHeld(c, hasPC) {
+  if (!c?.lastWaitsFor || c.finished) return false;
+  const n = c.steps?.length || Number(c.size) || 0;
+  return n > 0 && (c.done ?? 0) >= n - 1 && !hasPC;
+}
+export const heldWords = (c) => `waiting for ${c.lastWaitsFor}'s new character (its last step, the meeting, is held until then)`;
+
+// ---------- a hireling taken over (Build 2; decision 6, Core p. 309) ----------
+// Fate, Resilience and the Extra Points to spread between them, as a new character of the species gets at creation:
+// the Attributes Table, Core p. 33; the Gnome's from Rough Nights and Hard Days ("Gnomes", its Attributes table).
+export const ATTRS = {
+  human: { fate: 2, resilience: 1, extra: 3, book: "Core p. 33" }, dwarf: { fate: 0, resilience: 2, extra: 2, book: "Core p. 33" },
+  halfling: { fate: 0, resilience: 2, extra: 3, book: "Core p. 33" }, elf: { fate: 0, resilience: 0, extra: 2, book: "Core p. 33" },
+  gnome: { fate: 2, resilience: 0, extra: 2, book: "Rough Nights and Hard Days, Gnomes" },
+};
+export const attrsKey = (species) => (/\bgnome\b/.test(lc(species)) ? "gnome" : speciesKey(species));
+const whole = (v) => v !== undefined && v !== null && v !== "" && Number.isInteger(Number(v)) && Number(v) >= 0;
+// o: {extraFate, extraResilience} (how the player places the Extra Points) or, for a species no owned table lists,
+// {fate, resilience} (the totals the DM reads from an owned book). -> {fate, resilience, words} | {ask} | {error}
+export function takeoverPoints(species, o = {}) {
+  const k = attrsKey(species), t = k ? ATTRS[k] : null;
+  if (!t) {
+    if (whole(o.fate) && whole(o.resilience)) return { fate: Number(o.fate), resilience: Number(o.resilience), words: `Fate ${Number(o.fate)}, Resilience ${Number(o.resilience)} (named by the DM: no owned Attributes table lists "${species || "its species"}")` };
+    return { error: `no owned Attributes table lists "${species || "an unknown species"}": give fate and resilience, the totals a new character of that species starts with, from an owned book` };
+  }
+  const who = k[0].toUpperCase() + k.slice(1);
+  const start = `a new ${who} starts with Fate ${t.fate}, Resilience ${t.resilience} and ${t.extra} Extra Points to spread between them (${t.book})`;
+  if (!whole(o.extraFate) || !whole(o.extraResilience)) return { ask: `Ask the player how they place the ${t.extra} Extra Points: ${start}. Then run it again with extraFate and extraResilience (they add up to ${t.extra}). The choice is the player's, never yours` };
+  const ef = Number(o.extraFate), er = Number(o.extraResilience);
+  if (ef + er !== t.extra) return { error: `extraFate ${ef} + extraResilience ${er} is not ${t.extra}: ${start}` };
+  return { fate: t.fate + ef, resilience: t.resilience + er, words: `Fate ${t.fate + ef}, Resilience ${t.resilience + er} (${who}: ${t.fate} and ${t.resilience}, the ${t.extra} Extra Points placed ${ef} and ${er} by the player; ${t.book})` };
+}
+// f: {found, type, fallen: made by a fall, player: the login found, hasPC: that login has a PC here, employed: on the
+// party's wages}. null: the takeover may run.
+export function takeoverRefusal(f = {}) {
+  const who = f.name ?? "that actor";
+  if (!f.found) return `no NPC called "${f.asked ?? ""}" here`;
+  if (f.type === "character") return `${who} is a character sheet already: only an NPC hireling is taken over`;
+  if (f.fallen) return `${who} fell to Chaos: a fallen is never returned to a player (Core p. 183)`;
+  if (!f.player) return `no player login called "${f.askedPlayer ?? ""}"`;
+  if (f.hasPC) return `${f.player} has a character already: a hireling is taken over only by a player with none`;
+  if (!f.employed) return `${who} is not on the party's wages: a player takes over a hireling the party already has (Core p. 309; wages {op: "employ"} first if the party did hire them)`;
+  return null;
+}
+// The character's data, from the hireling's toObject(). opts: {folder, owner: the player's user id (null for the PC
+// played from the Gamemaster window), sandbox, from: the NPC sheet's id, at, fate, resilience}
+export function pcData(obj, { folder = null, owner = null, sandbox = false, from = null, at = null, fate = 0, resilience = 0 } = {}) {
+  const src = JSON.parse(JSON.stringify(obj ?? {}));
+  const system = src.system ?? {};
+  const status = { ...(system.status ?? {}), fate: { value: num(fate) }, fortune: { value: num(fate) }, resilience: { value: num(resilience) }, resolve: { value: num(resilience) } };
+  const details = { ...(system.details ?? {}), experience: { total: 0, spent: 0, current: 0 } };
+  const w = { ...(src.flags?.world ?? {}) };
+  for (const k of ["buildBin", "sandboxStartSheet", "malusState", "fallenFrom", "fallenAt"]) delete w[k];
+  w.takenOver = { from, at };
+  if (sandbox) w.sandbox = true;
+  const proto = { ...(src.prototypeToken ?? {}), name: src.name, actorLink: true };
+  return { name: src.name, type: "character", img: src.img, folder, ownership: { default: 0, ...(owner ? { [owner]: 3 } : {}) },
+    system: { ...system, status, details }, items: src.items ?? [], effects: src.effects ?? [],
+    prototypeToken: proto, flags: { ...(src.flags ?? {}), core: noSheet(src.flags?.core), world: w } };
+}
+
+// ---------- the fallen's own mutations (Build 2; decision 12) ----------
+// f: {fallenNpc: an NPC sheet made by a fall, kind: physical | mental | null, choice, pending: the kind a GM's choice
+// row waits on, or null}. null: the roll (or the named choice) may go on the sheet.
+export function fallenMutateRefusal(f = {}) {
+  const who = f.name ?? "that actor";
+  if (!f.fallenNpc) return `${who} is not a player's character nor a fallen one: the mutation card is a PC's, and only a fallen PC's NPC sheet mutates by this line (other NPCs' Corruption is not built)`;
+  if (f.kind !== BODY && f.kind !== MIND) return `name the table: "> Do: mutate ${who}, body" or ", mind" (a fallen's later mutation comes only from a clock step that says it changes, by the book's table)`;
+  if (f.choice && f.pending !== f.kind) return `no roll of ${who}'s waits for a GM's choice of the ${KIND_WORD[f.kind]}: roll first with "> Do: mutate ${who}, ${KIND_WORD[f.kind]}"`;
+  return null;
 }

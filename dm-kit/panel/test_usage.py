@@ -324,6 +324,28 @@ class Report(unittest.TestCase):
         self.assertIn("Outside the MAGI: practice $2.10\n", out)
         self.assertIn("Night total, API-equivalent: $6.50", out)
 
+    def test_check_malus_test_calls_are_not_play(self):
+        """Check Malus asks the table hand one test call each run, logged as hand:test in the campaign (seen 12-16:
+        "campaign: 0 turns" on a night nobody played). It is its own line, still Balthasar's and in the night's total."""
+        t0 = time.mktime((2026, 12, 16, 3, 43, 0, 0, 0, -1))
+        haiku = {"model": "claude-haiku-5-5", "input": 1_000_000, "output": 0, "seconds": 1.8}
+        lines = [{"t": t0, "mode": "campaign", "kind": "hand:test", **haiku},
+                 {"t": t0 + 60, "mode": "tutorial", "kind": "hand:test", "failed": True, "model": "claude-haiku-5-5"},
+                 {"t": t0 + 120, "mode": "tutorial", "kind": "player", "model": "claude-sonnet-5-5", "requests": 1,
+                  "input": 1_000_000, "output": 0}]
+        s = UR.summarize(lines)
+        self.assertNotIn("campaign", s)
+        self.assertNotIn("hand", s["tutorial"])
+        self.assertEqual(s[UR.CHECKS]["hand"]["calls"], 2)
+        out = UR.render(s, "Night")
+        self.assertNotIn("campaign:", out)
+        self.assertIn("\nsandbox: 1 turns, 1 requests", out)
+        self.assertIn("\nCheck Malus: 2 test call(s) to the table hand, 03:43 to 03:44, 1 failed; "
+                      "API-equivalent $0.10\n  MAGI: Balthasar 2 (Haiku) 2 call(s), $0.10\n", out)
+        self.assertLess(out.index("sandbox:"), out.index("Check Malus:"))
+        self.assertIn("By mind, API-equivalent: Casper 3 (Sonnet) $2.00; Balthasar 2 (Haiku) $0.10\n", out)
+        self.assertIn("Night total, API-equivalent: $2.10", out)
+
     def test_empty(self):
         self.assertIn("no lines", UR.render({}, "Night"))
 

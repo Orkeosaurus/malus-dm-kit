@@ -33,6 +33,9 @@
 //                                                         carried lights that went low or out (lights that burn down, 2026-11-23)
 //   offstage {op: add | list | advance | setback | pause | resume | found | edit | remove | clear, ...}
 //                                                         hidden clocks for factions and NPCs acting offstage
+//                                                         (add with fallen: "<name>": a fallen PC's own clock, three to
+//                                                         five steps with traces, its last step held until the old
+//                                                         player has a new character: lastWaitsFor; #82 Build 2)
 //   adventure {op: list | start | part | scene | finish, slug?, n?, id?}
 //                                                         loaded adventures (issue #55): which pack is waiting, started or finished,
 //                                                         its part and visited scenes; start adds its clocks hidden, finish stops them
@@ -421,13 +424,16 @@ function reach(c, d, nems) {
   if (c.done >= n) { c.finished = true; c.finishedOn = d; line += `${/[.!?]$/.test(line) ? "" : "."} This was its last step: the clock is finished.`; }
   return line;
 }
+// A fallen PC's clock (#82 Build 2): its LAST step, the meeting, waits until the old character's player owns a new PC.
+// Without the module's fallen.js nobody can say they do: held.
+const lastHeld = c => !!c.lastWaitsFor && !c.finished && (c.done ?? 0) >= clockTotal(c) - 1 && !(globalThis.MalusFallen?.hasPC?.(c.lastWaitsFor, SPACE) ?? false);
 function clockDay(c, d, die, nems) {
-  if (c.paused || c.finished || d <= c.start || clockTotal(c) === 0) return [];
+  if (c.paused || c.finished || d <= c.start || clockTotal(c) === 0 || lastHeld(c)) return [];
   if (c.hold != null && d < c.hold) return [];
   const out = [];
   const pace = c.pace ?? "dice";
   if (pace === "dates") {
-    while (!c.finished && c.steps?.[c.done ?? 0]?.day != null && d >= c.steps[c.done ?? 0].day) out.push(reach(c, d, nems));
+    while (!c.finished && !lastHeld(c) && c.steps?.[c.done ?? 0]?.day != null && d >= c.steps[c.done ?? 0].day) out.push(reach(c, d, nems));
   } else if (pace === "every") {
     if (d >= (c.nextAt ?? c.start + Number(c.every || 1))) { out.push(reach(c, d, nems)); c.nextAt = d + Number(c.every || 1); }
   } else if (pace === "dice") {
@@ -477,8 +483,9 @@ function newClock(list, a, start = today()) {
 function clockText(c) {
   const n = clockTotal(c), done = c.done ?? 0;
   const pace = c.pace === "dice" || !c.pace ? `dice, ${c.speed ?? "steady"}` : c.pace === "every" ? `a step every ${c.every} day(s)` : c.pace;
-  const state = c.finished ? "FINISHED" : c.paused ? "PAUSED" : c.hold != null && c.hold > today() ? `held until ${dateText(c.hold)}` : "running";
+  const state = c.finished ? "FINISHED" : c.paused ? "PAUSED" : lastHeld(c) ? `waiting for ${c.lastWaitsFor}'s new character` : c.hold != null && c.hold > today() ? `held until ${dateText(c.hold)}` : "running";
   const lines = [`${c.id} "${c.name}" [${state}], ${done} of ${n} done. Goal: ${c.goal}. Source: ${c.source}. Pace: ${pace}.`];
+  if (c.fallen) lines.push(`  The fallen ${c.fallen}'s clock${c.lastWaitsFor ? `: its last step, the meeting, waits until ${c.lastWaitsFor} has a new character` : ""}.`);
   if (c.steps?.length) {
     const reached = c.steps.slice(0, done).map((s, i) => `${i + 1} on ${dateText(s.reached)}${s.found ? " (trace found)" : ""}`);
     if (reached.length) lines.push(`  Done: ${reached.join("; ")}.`);
@@ -1087,15 +1094,24 @@ async function tableBy(key, names = []) {
   return null;
 }
 // Roll a table, or read it at a given result (a player's die). Returns {total, text} or null.
+// a result's words. A link with no label reads as what it links to: the linked document's name, else the result's own
+// name (the Enemy in Shadows Companion's Riding Mishaps results are links; mounts #111, PC run 1), never a bare uuid
+function resultWords(r) {
+  const named = s => String(s ?? "").replace(/@UUID\[([^\]]*)\](?!\{)/g, (m, u) => {
+    try { const d = globalThis.fromUuidSync?.(u); if (d?.name) return d.name; } catch (e) { /* not loaded */ }
+    return String(r.name ?? "").trim() || u;
+  });
+  return strip(named(r.description || r.text || r.name));
+}
 async function rollOn(t, forced) {
   if (!t || !Array.isArray(t.results?.contents ?? t.results)) return null;
   if (Number.isFinite(Number(forced)) && forced !== null && forced !== "") {
     const n = Number(forced);
     const res = t.getResultsForRoll ? t.getResultsForRoll(n) : t.results.filter(r => n >= r.range[0] && n <= r.range[1]);
-    return { total: n, text: res.map(r => strip(r.description || r.text || r.name)).join("; ") || "(no result for that number)" };
+    return { total: n, text: res.map(resultWords).join("; ") || "(no result for that number)" };
   }
   const d = await t.roll();
-  return { total: d.roll?.total, text: d.results.map(r => strip(r.description || r.text || r.name)).join("; ") };
+  return { total: d.roll?.total, text: d.results.map(resultWords).join("; ") };
 }
 // ---------- any roll table by name (GM guide reread, issue #87; brief briefs/gm-guide-reread.md, section 4) ----------
 // table {name, roll?, mod?, from?, all?} | {find}. Looks up world tables by name (case, dashes and apostrophes ignored),
@@ -1902,10 +1918,27 @@ switch (act) {
     if (op === "list") return clockList(list, a.all === true);
     if (op === "clear") { await save([]); return `cleared ${list.length} offstage clock(s)`; }
     if (op === "add") {
-      const made = newClock(list, a);
+      let fell = null;
+      if (a.fallen !== undefined) {                  // a fallen PC's clock (#82 Build 2): tied to its NPC sheet, the last step held
+        const F = globalThis.MalusFallen;
+        if (!F?.clockTie) return "fallen: needs the Malus Narrator module (fallen.js did not load)";
+        fell = F.clockTie(a.fallen, SPACE, a.lastWaitsFor || null);
+        if (fell.error) return `Refused: ${fell.error}.`;
+        const has = list.find(x => !x.finished && (x.fallenActor === fell.id || lc(x.fallen) === lc(fell.name)));
+        if (has) return `Refused: ${fell.name} has a clock already (${has.id} "${has.name}"): one hidden clock for each fallen.`;
+      } else if (a.lastWaitsFor !== undefined) return "Refused: lastWaitsFor goes with fallen: \"<the fallen's name>\" (only a fallen PC's clock waits for a player's new character).";
+      const made = newClock(list, fell ? { ...a, name: a.name ?? fell.name, source: a.source ?? "fallen PC (Core p. 183)" } : a);
       if (made.error) return made.error;
       const c = made.clock;
       let tied = "";
+      if (fell) {
+        c.fallen = fell.name; c.fallenActor = fell.id;
+        if (fell.waitsFor) c.lastWaitsFor = fell.waitsFor;
+        const bad = globalThis.MalusFallen.clockError(c);
+        if (bad) return `Refused: ${bad}.`;
+        tied = `\nThis is the fallen ${fell.name}'s clock${c.lastWaitsFor ? `: its last step waits until ${c.lastWaitsFor} has a new character in play` : " (no player's login is known for it: nothing holds its last step)"}. ` +
+          `It changes offstage only where a step says so: then "> Do: mutate ${fell.name}, body" or ", mind".`;
+      }
       if (a.nemesis !== undefined) {                 // a leader's Ambition (nemesis traits, #98): three or four steps, one clock
         if (!globalThis.MalusNemesis) return "nemesis: needs the Malus Narrator module (nemesis.js did not load)";
         const nems = nemsOf(j), t = globalThis.MalusNemesis.tie(nems, a.nemesis, c, list);
@@ -1924,9 +1957,10 @@ switch (act) {
     if (op === "advance") {
       const lines = [];
       const nems = c.nemesis ? nemsOf(j) : null;
-      for (let i = 0; i < by && !c.finished; i++) lines.push(reach(c, today(), nems));
+      for (let i = 0; i < by && !c.finished && !lastHeld(c); i++) lines.push(reach(c, today(), nems));
       await save(list);
       if (nems?.changed) await nemesisSave(j, nems);
+      if (lastHeld(c)) lines.push(`${c.id} "${c.name}": its last step is held: ${c.fallen ?? "it"} does not cross the party's path until ${c.lastWaitsFor} has a new character in play.`);
       return lines.join("\n") || `${c.id} is already finished`;
     }
     if (op === "setback") {
@@ -1959,17 +1993,24 @@ switch (act) {
       return `${c.id} "${c.name}" step ${k}: trace marked found (${s.trace || "no trace"})`;
     }
     if (op === "edit") {
+      if (a.lastWaitsFor !== undefined) {            // who a fallen's last step waits for; "" lifts the hold (Dustin's word: the player left)
+        if (!c.fallen) return `Refused: ${c.id} is not a fallen PC's clock: nothing waits.`;
+        const u = a.lastWaitsFor ? game.users.find(x => x.name !== "Claude" && lc(x.name) === lc(a.lastWaitsFor)) : null;
+        if (a.lastWaitsFor && !u) return `Refused: no login called "${a.lastWaitsFor}".`;
+        if (u) c.lastWaitsFor = u.name; else delete c.lastWaitsFor;
+        if (a.steps === undefined) { await save(list); return `edited: ${clockText(c)}`; }
+      }
       const parsed = parseSteps(a.steps, today());
       if (parsed.error) return parsed.error;
       c.steps = (c.steps ?? []).slice(0, c.done ?? 0).concat(parsed.steps);
       c.size = c.steps.length ? null : c.size;
       c.finished = (c.done ?? 0) >= clockTotal(c) && clockTotal(c) > 0;
-      { const bad = globalThis.MalusNemesis?.stepsError(c); if (bad) return `Refused: ${bad}.`; }
+      { const bad = globalThis.MalusNemesis?.stepsError(c) ?? globalThis.MalusFallen?.clockError?.(c); if (bad) return `Refused: ${bad}.`; }
       await save(list);
       return `edited: ${clockText(c)}`;
     }
     if (op === "remove") { await save(list.filter(x => x !== c)); return `removed ${c.id} "${c.name}"`; }
-    return "offstage ops: add {name, goal, source, steps | size, pace?, speed?, every?} | list {all?} | advance {id, by?} | setback {id, by? | days?} | pause {id} | resume {id} | found {id, step} | edit {id, steps} | remove {id} | clear";
+    return "offstage ops: add {name, goal, source, steps | size, pace?, speed?, every?, fallen?, lastWaitsFor?} | list {all?} | advance {id, by?} | setback {id, by? | days?} | pause {id} | resume {id} | found {id, step} | edit {id, steps | lastWaitsFor} | remove {id} | clear";
   }
 
   case "adventure": {
@@ -2522,8 +2563,24 @@ switch (act) {
   case "fallen": {
     // The PCs who fell to Chaos (issue #82): list | undo {who} (the handover taken back: the sheet is its player's
     // again, the NPC sheet goes to the Build bin). The handover itself is the Do line "fall <PC>", never this action.
+    // Build 2: caught {who, free?} (held, not dead: no clock is asked for) | takeover {hireling, player, extraFate,
+    // extraResilience} (a player with no character takes over a hireling on the party's wages) | untake {who}.
     const F = globalThis.MalusFallen;
     if (!F?.action) return "Fallen: not loaded (the Malus Narrator module's fallen.js). Reload the window (F5) after a deploy.";
+    if (lc(a.op) === "takeover") {
+      // Build 2: a player with no character takes over a hireling the party has (Core p. 309): the sheet is fallen.js's,
+      // the wage line is closed here
+      if (!F.takeover) return "Fallen: the module's fallen.js is an older build. Reload the window (F5) after a deploy.";
+      const r = await F.takeover(a, SPACE);
+      if (!r.ok) return r.text;
+      const j = await journal(), ledger = foundry.utils.deepClone(j.getFlag("world", "dmHelperLedger") ?? []);
+      const h = ledger.find(x => x.status === "employed" && (x.actorId === r.npc || lc(x.name) === lc(r.name)));
+      if (!h) return r.text;
+      const now = today(), fin = owedOn(h, now);
+      h.status = "left"; h.end = now; h.note = `taken over as ${a.player}'s character`;
+      await j.update({ "flags.world.dmHelperLedger": ledger });
+      return `${r.text}\nWage line ${h.id} closed on ${dateText(now)}. ${fin > 0.5 ? `Final pay owed by ${h.employer}: ${coin(fin)} (wages request or paid settles it).` : "Nothing owed."}`;
+    }
     return F.action(a, SPACE);
   }
 
@@ -2676,7 +2733,7 @@ switch (act) {
       "travel {region?, days?, hours?, pressure?} or {stages, days?, mounted?} (who rides is read from the sheets) or {pace: walk|trot|canter, hours, rests?} or {stage, of, roll?} or {stage, encounter} | downtime {op: event|income} | spark {kind: tavern|job|contract|npc} | config {set? | reset?} | " +
       "status {scene?} | roll {who, test | target, difficulty?, mod?, why?, hidden?} | notice {who, test, cost: false, why?, difficulty?, mod?} | watch {op: add|list|remove|clear, ...} | name-door {door, name, scene?} | pass {days?, hours?, minutes?} | " +
       "offstage {op: add|list|advance|setback|pause|resume|found|edit|remove|clear, ...} | adventure {op: list|start|part|scene|finish, slug?} | wages {op: employ|list|request|paid|danger|late|raise|dismiss|left|clear, ...} | " +
-      "accounts {op: add|list|due|close|reopen|edit|give|remove|clear, ...} | shop {op: find|stock|offer|bill|buyer|sale|haggle, ...} | people {op: list|forget|clear, name?} | who-has {skill} | due | sheet-check | mutations | fallen {op: list|undo, who?} | ambitions | pages {op: setup|write} | geo {op: add|list|remove|clear} | " +
+      "accounts {op: add|list|due|close|reopen|edit|give|remove|clear, ...} | shop {op: find|stock|offer|bill|buyer|sale|haggle, ...} | people {op: list|forget|clear, name?} | who-has {skill} | due | sheet-check | mutations | fallen {op: list|undo|caught|takeover|untake, who?} | ambitions | pages {op: setup|write} | geo {op: add|list|remove|clear} | " +
       "soundscape {op: status|play|resume|stop|set|keep|clear|moods|mood, ...} | table {name, roll?, mod?, from?, all?} or {find} | " +
       "nemesis {op: make|list|get|asset|brutal|known|luck|card|end|forget|clear, ...} | loot {from, owner?, god?, carried?, damage?, tainted?, coin?, asis?, pile?, check?}";
 }

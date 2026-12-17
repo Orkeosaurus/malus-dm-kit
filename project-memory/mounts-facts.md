@@ -16,7 +16,11 @@ triple in war); walk/trot/canter = 1/1.5/2 mph per Move point; walk 12 h, trot T
 Fatigued + Endurance + Riding Mishap table (Broken Tack, Cast Shoe, Lame, Broken Leg, Being Dragged); cart, coach and
 wagon vehicle sheets and rules. Up in Arms sheets: Riding Horse, Destrier, Demigryph Mount. Tribes: War Boar, Giant
 Wolf, Giant Spider, Hopping/Giant Squig, Mournfang (which greenskins ride what). Core module: Horse, Pegasus, Griffon
-actors; the priced animals are also container ITEMS (carry Enc).
+actors; the priced animals are also container ITEMS (carry Enc). Read on the PC 12-17: the EiS Riding Horse sheet is
+WS 25, S 30, T 45 (TB 4), I 20, Ag 30, Int 10, WP 10, Fel 20, M 7, W 24, Size Large (2x2 squares), Skittish, Stride,
+Trained (Broken, Mount), Weapon (3), no skills; 15 GC, 16 Enc. Its Riding Mishaps results (1-40 Broken Tack, 41-85
+Cast Shoe, 86-98 Lame, 99-100 Broken Leg) are bare @UUID links. The Core "Horse" sheet also scales its picture x2
+(art spans 4 squares); Dustin found the 2x2 horse "huge" (12-17), no change asked.
 **Dwarfs book (wfrp4e-dwarfs):** skycraft are vehicle actors (Gyrocopter 250 GC, Gyrobomber 350, War Balloon 800,
 Airships 1000-5000, Exotic); flown only with Sail (Skycraft) advances; take-off/landing always Average (+20); burst 5x
 Move on Challenging; coal 8 h (4 with the gun); Flight trait; a Critical drops altitude (improvise); never sold to an

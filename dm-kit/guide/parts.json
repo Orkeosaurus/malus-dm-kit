@@ -507,6 +507,14 @@
    ]
   },
   {
+   "file": "guide/corruption/hook.md",
+   "when": "a fallen PC got away or `due` says \"Fallen: ... has no clock\"; a clock's step says a fallen changes; a player with no character takes over a hireling. With `fallen`.",
+   "event": [],
+   "tool": [
+    "DM Helper/fallen"
+   ]
+  },
+  {
    "file": "guide/fights/blow-lines.md",
    "when": "a fight starts (the `[blow lines]` block goes in the reply with `> Combat: start`), or a `[Blow lines ...]` line asks for lines (code brings this with that line).",
    "event": [],

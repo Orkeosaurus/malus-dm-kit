@@ -10,7 +10,8 @@
 //   3 check-last.json (the DM reads it at a session's start) has no MAGI row and no mind's name, and the same rows;
 //   4 the page's headline counts the rows, not the MAGI row again;
 //   5 the usage report names the minds (a MAGI line, "By mind", the Melchior line), and its by-mind dollars plus the
-//     practice line add up to the night's total.
+//     practice line add up to the night's total; 5c (the slips fix, 12-17) Check Malus's own test call to the table
+//     hand, just made, is on a "Check Malus:" line of its own, not in the campaign.
 // Prints PASS / FAIL / INFO lines; exits 1 if any check failed. GENERIC: it knows no campaign, PC or player.
 import fs from "node:fs";
 import path from "node:path";
@@ -101,7 +102,7 @@ const out = rep.stdout ?? "";
 if (rep.status !== 0) fail("5. usage_report.py ran", (rep.stderr || "").slice(-600));
 const lines = out.split(/\r?\n/);
 info(lines[0] ?? "");
-for (const l of lines.filter((l) => /^\S.*: \d+ turns|MAGI:|^By mind|^Melchior 1|^Outside the MAGI|^Night total/.test(l))) info(`  ${l.trim()}`);
+for (const l of lines.filter((l) => /^\S.*: \d+ turns|^Check Malus:|MAGI:|^By mind|^Melchior 1|^Outside the MAGI|^Night total/.test(l))) info(`  ${l.trim()}`);
 const byMind = lines.find((l) => l.startsWith("By mind, API-equivalent: "));
 check(lines.some((l) => l.trim().startsWith("MAGI: ")) && !!byMind && lines.some((l) => l.startsWith("Melchior 1 (local model): runs on the PC")),
       "5a. the report names the minds: a MAGI line, By mind, the Melchior line", out.slice(0, 1500));
@@ -112,4 +113,7 @@ if (byMind) {
   check(Math.abs(parts - total) <= 0.03, `5b. by mind plus practice adds up to the night's total ($${parts.toFixed(2)} of $${total.toFixed(2)})`,
         { byMind, total });
 }
+check(lines.some((l) => l.startsWith("Check Malus: ") && / test call\(s\) to the table hand, /.test(l)),
+      "5c. Check Malus's own table-hand test call is on its own \"Check Malus:\" line, not counted as campaign play",
+      out.slice(0, 1500));
 done();

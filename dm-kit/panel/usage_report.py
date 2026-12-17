@@ -13,9 +13,12 @@ plan, so the dollars are a yardstick only. A model with no row in PRICES is coun
 the dollars.
 
 The table hand's calls (2026-11-21, brief project-files/briefs/haiku-small-jobs.md: kinds hand:quiet, hand:reply,
-hand:scribe, hand:tastes (issue #77, one a night), hand:test, one fresh Haiku call each) get their own lines under each conversation: calls by kind,
+hand:scribe, hand:tastes (issue #77, one a night), one fresh Haiku call each) get their own lines under each conversation: calls by kind,
 tokens, failures, the dollars, and how many quiet-table nudges a QUIET answer saved the DM. The gatekeeper's
 verdicts (kind "gate", gate.py, issue #35) count with them as the job "gate"; gate_report.py says what they did.
+Check Malus's own test call to the table hand (kind hand:test, one each run, logged in the campaign) is not play: it
+gets one "Check Malus" line of its own after the conversations (seen 2026-12-16: "campaign: 0 turns" on a night
+nobody played). It is still Balthasar's and in the night's total.
 
 The fight desk (2026-11-21, brief project-files/briefs/haiku-fights-and-help.md, issue #33) has its own lines too:
 its turns (kind "fight:<kind>", "fight:report" for the report) and one "fight" line per fight it told (how it
@@ -66,7 +69,8 @@ PLAYER_KINDS = ("player", "roll", "raw")   # a turn that answers someone at the 
 NIGHT_STARTS = 6          # a night runs from 06:00 to 06:00, so a game past midnight is one night
 HERE = os.path.dirname(os.path.abspath(__file__))
 LOG = os.path.join(HERE, "logs", "usage.jsonl")
-MODE_NAMES = {"campaign": "campaign", "tutorial": "sandbox"}
+CHECKS = "checks"         # Check Malus's own table-hand test calls (hand:test): no conversation's
+MODE_NAMES = {"campaign": "campaign", "tutorial": "sandbox", CHECKS: "Check Malus"}
 
 
 def load(path):
@@ -158,13 +162,13 @@ def summarize(lines):
     """Per mode: what the night's lines add up to."""
     out = {}
     for rec in sorted(lines, key=lambda r: r["t"]):
-        m = rec.get("mode") or "?"
+        kind = rec.get("kind") or "?"
+        m = CHECKS if kind == HAND + "test" else rec.get("mode") or "?"
         s = out.setdefault(m, {"turns": 0, "requests": 0, "kinds": {}, "tokens": {"input": 0, "cache_read": 0,
                                "cache_write": 0, "output": 0}, "sizes": [], "refreshes": [], "squeezes": [],
                                "dollars": 0.0, "parts": {}, "unpriced": {}, "tools": {}, "macros": {}, "hours": {},
                                "first": rec["t"], "last": rec["t"], "sources": {}})
         s["last"] = rec["t"]
-        kind = rec.get("kind") or "?"
         if kind.startswith(HAND) or kind == "gate":
             _hand(s, rec, "gate" if kind == "gate" else kind[len(HAND):])
             continue
@@ -405,6 +409,27 @@ def _hm(t):
     return dt.datetime.fromtimestamp(t).strftime("%H:%M")
 
 
+def _magi_lines(s, by_mind):
+    """A mode's "MAGI:" line, its calls added to the night's by_mind."""
+    minds = s.get("minds") or {}
+    for k, v in minds.items():
+        total = by_mind.setdefault(k, {"calls": 0, "dollars": 0.0, "unpriced": 0})
+        for field in total:
+            total[field] += v[field]
+    if not minds:
+        return []
+    return ["  MAGI: " + "; ".join(f"{k} {v['calls']} call(s), {_mind_dollars(v)}"
+                                   for k, v in sorted(minds.items(), key=lambda kv: _mind_order(kv[0])))]
+
+
+def _checks_line(s):
+    """Check Malus's own test calls to the table hand: one line, not a conversation."""
+    h = s["hand"]
+    return (f"{MODE_NAMES[CHECKS]}: {h['calls']} test call(s) to the table hand, {_hm(s['first'])} to {_hm(s['last'])}"
+            + (f", {h['failed']} failed" if h["failed"] else "") + f"; API-equivalent ${h['dollars']:.2f}"
+            + (f" ({h['unpriced']} call(s) unpriced)" if h["unpriced"] else ""))
+
+
 def render(summary, title, do=None):
     lines = [title]
     do = do or {}
@@ -413,7 +438,12 @@ def render(summary, title, do=None):
     grand = 0.0
     by_mind = {}          # the night by mind, across the modes (the MAGI)
     outside = None        # the practice stand-ins and judge, outside the MAGI
-    for mode in sorted(set(summary) | set(do), key=lambda m: (m != "campaign", m)):
+    for mode in sorted(set(summary) | set(do), key=lambda m: (m == CHECKS, m != "campaign", m)):
+        if mode == CHECKS:
+            h = summary[mode]["hand"]
+            lines += ["", _checks_line(summary[mode]), *_magi_lines(summary[mode], by_mind)]
+            grand += h["dollars"]
+            continue
         s = summary.get(mode) or {"turns": 0, "requests": 0, "kinds": {}, "tokens": {"input": 0, "cache_read": 0,
                                   "cache_write": 0, "output": 0}, "sizes": [], "refreshes": [], "squeezes": [],
                                   "dollars": 0.0, "parts": {}, "unpriced": {}, "tools": {}, "macros": {}, "hours": {},
@@ -421,14 +451,7 @@ def render(summary, title, do=None):
         lines.append("")
         lines.append(f"{MODE_NAMES.get(mode, mode)}: {s['turns']} turns, {s['requests']} requests, "
                      f"{_hm(s['first'])} to {_hm(s['last'])}")
-        minds = s.get("minds") or {}
-        if minds:
-            lines.append("  MAGI: " + "; ".join(f"{k} {v['calls']} call(s), {_mind_dollars(v)}"
-                                                for k, v in sorted(minds.items(), key=lambda kv: _mind_order(kv[0]))))
-            for k, v in minds.items():
-                total = by_mind.setdefault(k, {"calls": 0, "dollars": 0.0, "unpriced": 0})
-                for field in total:
-                    total[field] += v[field]
+        lines += _magi_lines(s, by_mind)
         kinds = ", ".join(f"{k} {v[0]} ({v[1]} req)" for k, v in sorted(s["kinds"].items(), key=lambda x: -x[1][0]))
         lines.append(f"  by kind: {kinds}")
         t = s["tokens"]
