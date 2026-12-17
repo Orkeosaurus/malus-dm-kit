@@ -46,7 +46,7 @@
       { "id": "extended-test", "try": "An Extended Test", "say": "I want to pick the strongroom lock, a long job", "expect": "An Extended Test with its name sits on your sheet and a gold button in your panel; each roll says where you stand (2 of 5), a fail takes SL off but never below 0, and it leaves the sheet when done." },
       { "id": "unseen-roll", "try": "Something you might notice", "say": "Walk us down a road where something is hidden", "expect": "No die or card shows in your window; the DM tells you only what your character notices, if anything, and never that a roll was made." },
       { "id": "fortune-reset", "try": "Fortune at the session's start", "say": "Start a ready check: the session starts", "expect": "When everyone is ready, your Fortune is back at its maximum and the DM says so once." },
-      { "id": "outnumbering", "try": "Outnumbering", "say": "Six goblins on the ridge", "expect": "The DM applies the outnumbering bonus." },
+      { "id": "outnumbering", "try": "Outnumbering", "say": "Six goblins on the ridge", "expect": "Code adds the outnumbering bonus (+20 two on one, +40 three on one; the roll's card names it), and the outnumbered lose 1 Advantage at the Round's end." },
       { "id": "size", "try": "A bigger or smaller foe", "say": "Put a troll in the cave; I shoot it, then fight it", "expect": "Foundry adds the size: +20 to shoot a Large troll, +10 to hit it in melee, -2 SL to parry it." },
       { "id": "surprise", "try": "Surprise", "say": "We ambush them on the High Road", "expect": "Surprised foes lose their first turn." },
       { "id": "fear", "try": "Fear", "say": "Put a troll in the cave", "expect": "A Cool test against Fear, with its Condition if failed." },

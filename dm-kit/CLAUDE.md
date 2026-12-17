@@ -613,8 +613,7 @@ Every action in the world, timestamped, for looking back: `guide/records/action-
   Use the skill's sheet name ("Melee (Basic)", "Lore (Reikland)"); "Attack on <token>": the PC's
   equipped weapon, resolved by code (above); characteristics by full name ("Toughness",
   "Willpower"). What Foundry adds by itself
-  (Advantage, Conditions, range, size) and what you must write in the line (outnumbering,
-  darkness, a talent's bonus as `+1 SB <talent>`: SL on a success only): read
+  (Advantage, Conditions, range, size) and what you must write in the line (darkness, a talent's bonus as `+1 SB <talent>`: SL on a success only): read
   `digests/foundry-auto-modifiers.md`. Code turns the line into a gold "Roll ..." button on your message in the chat, for the
   PCs it names, that rolls with
   exactly those settings (no dialog), and a roll of the same test from the sheet opens

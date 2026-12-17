@@ -124,9 +124,13 @@ export function raised(before, after) {
 // One person's round, as the pass saw it:
 //   {name, before: {wounds, conds}, after: {wounds, conds}, losses: [{cond, n}], tests: [{title, roll, target, sl, ok}],
 //    open: ["an Endurance roll for Poisoned"], notRolled: [{what, why}], notPressed: [{cond, why}],
+//    outnumbered: {ratio} (lost 1 Advantage for ending the Round outnumbered), also: [more words] (#85 Build 2),
 //    ended: ["is no longer immune to Psychology (the Resolve spend ended): ..."] (a Resolve spend that ended, #99 Build 2)}
 // conds: {<condition id>: value} (a number for a numbered Condition, true for the rest). labels: id -> the system's name.
-const label = (labels, id) => labels?.[id] ?? cap(id);
+// Wounds a creature's trait takes at the Round's end, by code (#85 Build 2): a fighter Engaged with a Swarm, an Unstable
+// creature Engaged with a foe of higher Advantage
+const TRAIT_LOSS = { swarm: "the Swarm on them (Core p. 342)", unstable: "Unstable (Core p. 343)" };
+const label = (labels, id) => TRAIT_LOSS[id] ?? labels?.[id] ?? cap(id);
 const has = (conds, id) => num(conds?.[id]) > 0;
 export const fell = (p) => (has(p.after?.conds, "dead") && !has(p.before?.conds, "dead")) ? "dead"
   : (has(p.after?.conds, "unconscious") && !has(p.before?.conds, "unconscious")) ? "unconscious" : null;
@@ -165,6 +169,9 @@ export function personText(p, labels = {}) {
   parts.push(...condChanges(p, labels, new Set(down ? [down] : [])));
   for (const o of p.open ?? []) parts.push(`has ${o} open`);
   for (const w of p.ended ?? []) if (w) parts.push(w);
+  // #85 Build 2: 1 Advantage went for ending the Round outnumbered (Core p. 164; fight.js took it, once)
+  if (p.outnumbered?.ratio) parts.push(`ended the Round outnumbered ${Number(p.outnumbered.ratio) >= 3 ? 3 : 2} to 1: -1 Advantage`);
+  for (const w of p.also ?? []) if (w) parts.push(w);
   return parts.length ? `${p.name} ${parts.join("; ")}.` : null;
 }
 

@@ -419,7 +419,19 @@ export function sheetFacts(td, { routeYards = null } = {}) {
     engaged: eng.map((o) => ({ name: isPCToken(o) ? pcName(o) : o.name, advantage: num(o.actor?.system?.status?.advantage?.value) })),
     reach, traits: f.traits, next: stateOf(td)?.next ?? "",
     larger: eng.length > 0 && eng.every((o) => R.sizeStep(f.size) > R.sizeStep(o.actor?.system?.details?.size?.value)),
+    ...oddsFacts(td, eng),
   };
+}
+// #85 Build 2: who this NPC outnumbers among its Engaged foes, and whether it is outnumbered itself (engaged.js counts)
+function oddsFacts(td, eng) {
+  try {
+    const N = globalThis.MalusNPC;
+    if (!N?.outnumberFor || !eng.length) return {};
+    const nm = (o) => (isPCToken(o) ? pcName(o) : o.name);
+    const outnumbers = eng.map((o) => ({ name: nm(o), ratio: N.outnumberFor(o, td)?.ratio ?? 0 })).filter((x) => x.ratio);
+    const me = N.outnumberFor(td);
+    return { ...(outnumbers.length ? { outnumbers } : {}), ...(me?.ratio ? { outnumbered: { ratio: me.ratio, by: me.by } } : {}) };
+  } catch (e) { console.warn("Malus NPC | outnumbering", e); return {}; }
 }
 export function turnSheet(td, opts) {
   const sheet = R.turnSheet(sheetFacts(td, opts));

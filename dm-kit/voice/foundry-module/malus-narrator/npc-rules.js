@@ -11,6 +11,8 @@
 //   engagedWith(...)        who a fighter is Engaged with, as the book has it (Core p. 159): a melee attack this Round or
 //                           the last between two fighters still in reach, never just standing close
 //   engagedPairs(...)       everyone who is Engaged now, as pairs: the record, in reach, nobody who is down (#85)
+//   outnumbering(...)       who outnumbers the fighter being attacked, from the Engaged pairs (Core p. 162, #85 Build 2);
+//                           outnumberedAll, outnumberWord (the DM's word on a line), swarmLosses, unstableLosses
 //   chargeCheck(...)        a Charge: allowed (not Engaged), and whether it earns +1 Advantage (Core p. 165)
 //   leaveCheck(...)         leaving a foe's reach while Engaged: Disengage or Flee as the DM names it (Core p. 165,
 //                           Relentless p. 142, Size p. 341, Swarm p. 342)
@@ -214,6 +216,74 @@ export function engagedWords(pairs, name = (id) => id) {
   return said.length ? said.join("; ") : "nobody";
 }
 
+// ---------------------------------------------------------------- outnumbering (issue #85 Build 2, Core pp. 162, 164)
+// Counted from the Engaged pairs alone, so it needs no sides and works for PC against PC (Dustin's decision 6).
+// For the fighter being attacked, X: F = everyone Engaged with X (an attacker who is just joining counts itself);
+// A = X plus everyone who is Engaged with a member of F and is not in F. F >= 3 x A: 3 to 1, +40. F >= 2 x A: 2 to 1,
+// +20. The down are not in the pairs (engagedPairs leaves them out). -> {f: [ids], a: [ids], ratio: 0 | 2 | 3, bonus}
+export function outnumbering({ pairs, target, attacker = null } = {}) {
+  const x = String(target), near = new Map();
+  const link = (a, b) => { if (!near.has(a)) near.set(a, new Set()); near.get(a).add(b); };
+  for (const [a, b] of pairs ?? []) { link(String(a), String(b)); link(String(b), String(a)); }
+  const F = new Set(near.get(x) ?? []);
+  if (attacker != null && String(attacker) !== x) F.add(String(attacker));
+  const A = new Set([x]);
+  for (const f of F) for (const y of near.get(f) ?? []) if (!F.has(y)) A.add(y);
+  const ratio = F.size >= 3 * A.size ? 3 : F.size >= 2 * A.size ? 2 : 0;
+  return { f: [...F].sort(), a: [...A].sort(), ratio, bonus: OUTNUMBER_BONUS[ratio] };
+}
+export const OUTNUMBER_BONUS = { 0: 0, 2: 20, 3: 40 };
+export const outnumberText = (o) => `${Number(o?.ratio) >= 3 ? 3 : 2} to 1`;
+// Everyone who is outnumbered now (the Round's end: each loses 1 Advantage, Core p. 164): [{id, ratio, f, a}], by id
+export function outnumberedAll(pairs) {
+  const out = [];
+  for (const id of engagedSet(pairs)) {
+    const o = outnumbering({ pairs, target: id });
+    if (o.ratio) out.push({ id, ratio: o.ratio, f: o.f, a: o.a });
+  }
+  return out;
+}
+// The DM's word on an "> Attack:" or "> Test for" line, which replaces code's count: "outnumbering 2 to 1",
+// "outnumbering 3 to 1", "not outnumbered", and the old way of writing it, "+20 outnumbering 2 to 1" (the number then
+// is the DM's). One part of the line -> {bonus, ratio} or null.
+export function outnumberWord(part) {
+  const s = String(part ?? "").replace(/[*_`]/g, "").replace(/[\u2212\u2013]/g, "-").trim();
+  if (/^(?:not\s+outnumber(?:ed|ing)|no\s+outnumbering)$/i.test(s)) return { bonus: 0, ratio: 0 };
+  const m = s.match(/^(?:([+-]\s*\d+)\s+)?outnumber(?:ing|ed|s)?(?:\s+(\d+)\s*(?:to|:)\s*1)?$/i);
+  if (!m || (!m[1] && !m[2])) return null;
+  const said = m[1] ? Number(m[1].replace(/\s/g, "")) : null;
+  const ratio = m[2] ? (Number(m[2]) >= 3 ? 3 : Number(m[2]) >= 2 ? 2 : 0) : said >= 40 ? 3 : said >= 20 ? 2 : 0;
+  return { bonus: said ?? OUTNUMBER_BONUS[ratio], ratio };
+}
+
+// ---------------------------------------------------------------- Swarm and Unstable at the Round's end (#85 Build 2)
+// Swarm (Core p. 342): "All opponents Engaged with a Swarm automatically lose 1 Wound at the end of every Round".
+// One for each Swarm a fighter is Engaged with; another Swarm is an opponent too. -> [{id, n}], by id
+export function swarmLosses({ pairs, swarms = [] } = {}) {
+  const sw = new Set([...(swarms ?? [])].map(String)), n = new Map();
+  for (const [a, b] of pairs ?? []) {
+    if (sw.has(String(a))) n.set(String(b), (n.get(String(b)) ?? 0) + 1);
+    if (sw.has(String(b))) n.set(String(a), (n.get(String(a)) ?? 0) + 1);
+  }
+  return [...n].map(([id, k]) => ({ id, n: k })).sort((x, y) => x.id.localeCompare(y.id));
+}
+// Unstable (Core p. 343): ending a Round Engaged with an opponent of higher Advantage, it "loses as many Wounds as the
+// difference between its Advantage, and the highest Advantage engaged with it". advantage: {id: n}.
+// -> [{id, n, of: the id that holds the highest}], by id
+export function unstableLosses({ pairs, unstable = [], advantage = {} } = {}) {
+  const out = [];
+  for (const u of [...new Set([...(unstable ?? [])].map(String))].sort()) {
+    let top = null;
+    for (const [a, b] of pairs ?? []) {
+      const o = String(a) === u ? String(b) : String(b) === u ? String(a) : null;
+      if (o && (top === null || num(advantage[o]) > num(advantage[top]))) top = o;
+    }
+    const diff = top === null ? 0 : num(advantage[top]) - num(advantage[u]);
+    if (diff > 0) out.push({ id: u, n: diff, of: top });
+  }
+  return out;
+}
+
 // ---------------------------------------------------------------- Charge (Core p. 165)
 // yards: the route to reach the target from where the charger stands; engaged: names it is Engaged with.
 export function chargeCheck({ yards, movement, allowance: a, engaged = [] }) {
@@ -328,6 +398,9 @@ export function turnSheet(f) {
     const theirs = eng.map((e) => `${e.name} ${num(e.advantage)}`).join(", ");
     parts.push(`To leave ${engNames}: Disengage needs more Advantage (has ${num(f.advantage)}, ${theirs}) or its Action; Fleeing gives ${eng.length > 1 ? "each" : engNames} +1 Advantage and a free attack at +20 first.`);
   }
+  // #85 Build 2: who outnumbers whom, so the DM plays the Turn knowing (the count is code's; the line's word wins)
+  for (const o of f.outnumbers ?? []) parts.push(`Outnumbers ${o.name} ${outnumberText(o)}: code adds +${OUTNUMBER_BONUS[num(o.ratio) >= 3 ? 3 : 2]} to its attacks on them.`);
+  if (f.outnumbered?.ratio) parts.push(`Outnumbered ${outnumberText(f.outnumbered)} by ${(f.outnumbered.by ?? []).join(", ")}: they get +${OUTNUMBER_BONUS[num(f.outnumbered.ratio) >= 3 ? 3 : 2]} to hit it, and it loses 1 Advantage at the Round's end.`);
   parts.push(`Plan: ${String(f.next ?? "").trim() || "none set"}.`.replace(/\.\.$/, "."));
   return parts.join(" ");
 }

@@ -15,7 +15,7 @@ const F = await import(MOD("fight.js"));
 // ---------- the DM's lines ----------
 test("parseAttackLine: attacker, target, weapon, modifier with its reason, free and charge", () => {
   assert.deepEqual(F.parseAttackLine("> Attack: Bandit 2 on Gundrik"),
-    { attacker: "Bandit 2", target: "Gundrik", weapon: null, modifier: 0, notes: [], free: false, charge: false, group: false });
+    { attacker: "Bandit 2", target: "Gundrik", weapon: null, modifier: 0, notes: [], free: false, charge: false, group: false, outnumber: null });
   const a = F.parseAttackLine("> **Attack:** Bandit Leader on Miri, Crossbow, -10 long range, +20 aimed, charge");
   assert.equal(a.attacker, "Bandit Leader");
   assert.equal(a.target, "Miri");
@@ -1097,4 +1097,58 @@ test("ownsCard: an attack's cards are the engine's while it runs; off, no attack
   assert.equal(F.ownsCard({ type: "base", content: "hi" }), false);
   foundry({ engine: false });
   assert.equal(F.ownsCard({ type: "opposed", system: { opposedTest: { attackerTest: atk } } }), false, "engine switched off");
+});
+
+// ---------- outnumbering by code (#85 Build 2, brief engaged-status.md part 7; Core pp. 162, 164)
+test("parseAttackLine and fightPart: the DM's word on outnumbering is a ruling, never a weapon or a plain modifier", () => {
+  let a = F.parseAttackLine("> Attack: Goblin 2 on Ada, outnumbering 2 to 1");
+  assert.deepEqual([a.weapon, a.modifier, a.outnumber], [null, 0, { bonus: 20, ratio: 2 }]);
+  a = F.parseAttackLine("> Attack: Goblin 2 on Ada, Spear, +40 outnumbering 3 to 1, +10 high ground");
+  assert.deepEqual([a.weapon, a.modifier, a.outnumber], ["Spear", 10, { bonus: 40, ratio: 3 }], "the old way of writing it: the number is the ruling's, added once by code");
+  a = F.parseAttackLine("> Attack: Goblin 2 on Ada, not outnumbered");
+  assert.deepEqual(a.outnumber, { bonus: 0, ratio: 0 });
+  assert.equal(F.parseAttackLine("> Attack: Goblin 2 on Ada").outnumber, null, "no word: code counts");
+  assert.deepEqual(F.fightPart("outnumbering 3 to 1"), { outnumber: { bonus: 40, ratio: 3 } });
+  assert.deepEqual(F.fightPart("+20 outnumbering 2 to 1"), { outnumber: { bonus: 20, ratio: 2 } });
+  assert.deepEqual(F.fightPart("not outnumbered"), { outnumber: { bonus: 0, ratio: 0 } });
+});
+
+test("afterSetup: a melee attack gets code's outnumbering bonus once, with its reason on the card; the DM's word replaces it", () => {
+  const tokens = meleeScene({});
+  const odds = { Gundrik: { ratio: 2, bonus: 20, by: ["Orc 1", "Goblin Archer"] }, Bandit: { ratio: 0, bonus: 0, by: [] } };
+  const asked = [];
+  globalThis.MalusNPC = { engagedWith: () => [], outnumberFor: (td, me) => { asked.push([td.id, me?.id]); return odds[td.id] ?? null; } };
+  const blow = (target, mod = 0) => { const t = shot(target, { ranged: false, mod }); t.context.breakdown = { modifier: mod, modifiersBreakdown: "" }; return t; };
+  let t = blow("Gundrik", 10);
+  assert.deepEqual(F.afterSetup(t), { outnumber: { bonus: 20, ratio: 2 } });
+  assert.deepEqual(asked, [["Gundrik", "Goblin Archer"]], "the target and the attacker's own token");
+  assert.equal(t.preData.testModifier, 30);
+  assert.deepEqual(t.preData.options.malusOutnumber, { bonus: 20, ratio: 2 });
+  assert.equal(t.context.breakdown.modifier, 30);
+  assert.match(t.context.breakdown.modifiersBreakdown, /Outnumbering 2 to 1 \(\+20 Modifier\)/);
+  assert.equal(F.afterSetup(t), null, "the wrapper's second look adds nothing");
+  assert.equal(t.preData.testModifier, 30);
+  t = blow("Bandit");
+  assert.equal(F.afterSetup(t), null, "one on one");
+  assert.equal(t.preData.testModifier, 0);
+  t = blow("Gundrik");
+  assert.deepEqual(F.afterSetup(t, { outnumber: { bonus: 0, ratio: 0 } }), { outnumber: { bonus: 0, ratio: 0, said: true } }, "not outnumbered: the DM's word wins");
+  assert.equal(t.preData.testModifier, 0);
+  t = blow("Bandit");
+  F.afterSetup(t, { outnumber: { bonus: 40, ratio: 3 } });
+  assert.equal(t.preData.testModifier, 40, "the DM's 3 to 1 where code counts none");
+  assert.match(t.context.breakdown.modifiersBreakdown, /Outnumbering 3 to 1 \(\+40 Modifier\)/);
+  t = shot("Gundrik", { ranged: true });
+  F.afterSetup(t, { outnumber: { bonus: 20, ratio: 2 } });
+  assert.equal(t.preData.options.malusOutnumber, undefined, "a shot is never outnumbering (Core p. 162: melee)");
+  delete globalThis.MalusNPC;
+  t = blow("Gundrik");
+  assert.equal(F.afterSetup(t), null, "npc.js not loaded: no bonus, never a broken attack");
+  assert.ok(tokens);
+});
+
+test("decayAtRoundEnd: one who ends the Round outnumbered loses 1 even after gaining, and never 2", () => {
+  const list = [{ id: "a", adv: 2, outnumbered: true }, { id: "b", adv: 1, outnumbered: true }, { id: "c", adv: 0, outnumbered: true }, { id: "d", adv: 1 }];
+  assert.deepEqual(F.decayAtRoundEnd(list, new Set(["a", "d"])), ["a", "b"]);
+  assert.deepEqual(F.outnumberedLost(list, ["a", "b"], new Set(["a"])), ["a", "b"], "both are named: being outnumbered is why, or one of the two reasons");
 });

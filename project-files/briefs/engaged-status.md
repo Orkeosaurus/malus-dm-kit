@@ -10,8 +10,10 @@ Build: an Opus cloud thread, then the PC step (workflow rules 1, 5, 8 and 9). Tw
 
 **Build 1 (2026-12-13, thread "Build engaged status Build 1", Fable): LIVE, PASSED in Foundry 2026-12-14** (main
 292b595 to fcd471a; fifth PC run: `test-engaged.mjs` 77 of 77, `test-table-rules.mjs` 37 of 37, on sandbox copies,
-campaign PCs untouched). Build 2 (outnumbering, Swarm, Unstable) not started. See "Choices made in the build
-(Build 1)" at the end.
+campaign PCs untouched). See "Choices made in the build (Build 1)" at the end.
+
+**Build 2 (2026-12-17, thread "Build engaged status Build 2", Fable): CODED, cloud checks pass, PC step not run
+yet.** See "Choices made in the build (Build 2)" at the end.
 
 ## Goal
 
@@ -415,3 +417,36 @@ an "Engaged" group there.
 lone opponent, Shooting into a Group) the line leaves the list too. A bow rolled from an Engaged fighter's sheet
 gets the system's own error and no card. The fight tests place tokens with a move that ignores walls
 (`ft.place`, `freeBlock` in fight-lib.mjs): on Foundry 14 a plain change of x and y is stopped by walls.
+
+## Choices made in the build (Build 2, 2026-12-17)
+
+- **Where the code is.** The count is pure, in `npc-rules.js`: `outnumbering`, `outnumberedAll`, `outnumberWord`,
+  `swarmLosses`, `unstableLosses`. `engaged.js` reads it off the fight (`outnumberFor`, `outnumberedOf`,
+  `roundEndMelee`, all on `MalusNPC`). `fight.js afterSetup` puts the bonus on a melee test (`meleeOdds`, mark
+  `malusOutnumber` in the test's options, a line on the card's list of modifiers) and takes the Round-end point;
+  `round-end.js` takes Swarm's and Unstable's Wounds and words the line; `npc.js` gives the turn sheet its words.
+- **It reads the record, not the icon.** With the setting `engagedStatus` off the count still works (the record
+  carries on), so the guide can say "never add it yourself" either way.
+- **The DM's word.** `outnumbering 2 to 1`, `outnumbering 3 to 1`, `not outnumbered` on an `> Attack:` line or a
+  `> Test for <PC>: Attack on <token>` line replace code's count. The old way of writing it, `+20 outnumbering
+  2 to 1`, is read as the same ruling and added once, so a line written from habit never doubles the bonus.
+- **No note on the fight line.** The bonus is in the roll's target and on its card; a note would make every
+  outnumbered blow "not routine" (#88) and send it to the Sonnet DM.
+- **The Round's end.** `fight.js` (the table GM's window) takes the point and writes who lost it while outnumbered on
+  the Combat (flag `world.malusOutnumbered`: the Round and the token ids); `round-end.js` (Foundry's active GM, maybe
+  another window) reads it for its line: "<name> ended the Round outnumbered 2 to 1: -1 Advantage". Someone
+  outnumbered who held no Advantage is not named. The pairs are read at the Round that ended, after the tracker moved.
+- **Swarm.** 1 Wound for each Swarm a fighter is Engaged with (two Swarms, 2 Wounds); another Swarm is an opponent
+  too. Unstable reads Advantage as it stands when the Round ends, before that Round's own -1 for being outnumbered.
+  Both are plain Wounds off (no Toughness, no armour), a PC's too, and losing Wounds then costs all Advantage as
+  any lost Wound does (p. 164).
+- **Decision 7, without waiting for the probe.** Code looks at the creature's own trait item when the Round ends:
+  if one of its effects carries a script that runs at a Round's end, code stands back for that creature. The PC
+  test's check 25 prints what the Core Swarm and Unstable traits carry (P6) and checks whichever way it is.
+- **The guide.** No new line in `dm-kit/CLAUDE.md`: its "what you must write in the line" lost the word
+  "outnumbering". The how-to is two bullets in `guide/fights/engaged-advantage.md` (the fight-start parts together
+  have an 8,192-byte cap: 8,1xx now). `digests/foundry-auto-modifiers.md`: outnumbering moved from list C to A2.
+- **Left alone:** `practice_checks.py` still looks for the word "outnumber" in a practice night's records for the
+  outnumbering scenario; the turn sheets now carry it. The +60 cap is not enforced, as before.
+- **The PC test** is the same script, `dm-kit/build-test/engaged/test-engaged.mjs`: checks 19 to 25 run between 16
+  and 17, and `--b2` runs the probe and those alone.

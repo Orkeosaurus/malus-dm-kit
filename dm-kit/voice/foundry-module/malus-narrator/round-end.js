@@ -49,7 +49,7 @@ import { endDue, markedFor } from "./resolve-mark.js";
 // the Resolve marks of this use that encounter c's round end takes off (#99 Build 2); a failure is said, never thrown
 const endMarks = (c, round, use) => endDue(markedFor(c), round, use, c).catch((e) => { console.warn("Malus round end | Resolve marks", e); return []; });
 
-export const BUILD = "round-end 2026-12-14, round counter, Resolve marks";
+export const BUILD = "round-end 2026-12-17, round counter, Resolve marks, outnumbered, Swarm and Unstable (#85 B2)";
 const CHANNEL = "module.malus-narrator";
 const BRIDGE = "http://127.0.0.1:30777";
 // the times the pass keeps (the node tests shorten them): quiet, ask, press from the engine; cap: a pass ends by then
@@ -427,10 +427,34 @@ function startPass(c, ended) {
     people: new Map(), done: false, timer: null, after: null };
   // a Resolve spend that ignores Critical Wound penalties ends now, the next round's start (#99 Build 2)
   p.crits = endMarks(c, ended, "crit");
+  // Swarm and Unstable (#85 Build 2): the Wounds a melee costs at the Round's end, taken now; the line names them
+  p.melee = meleeEnd(p).catch((e) => { console.warn("Malus round end | Swarm, Unstable", e); });
   passes.set(c.id, p);
   say(`pass for ${c.id}, round ${ended}`);
   bump(p);
   return p;
+}
+// Swarm (Core p. 342): everyone Engaged with one loses 1 Wound, no Toughness, no armour. Unstable (p. 343): the
+// difference to the highest Advantage Engaged with it. engaged.js reads the record at the Round that ended and leaves
+// out a creature whose own trait already acts at a Round's end; here the Wounds are taken, a PC's too (as Bleeding's).
+async function meleeEnd(p) {
+  const c = p.combat, N = globalThis.MalusNPC;
+  if (!N?.roundEndMelee || isCounter(c)) return;
+  const facts = N.roundEndMelee(c, { round: p.round });
+  const take = async (x, cond) => {
+    const cb = c.combatants.find((k) => k.tokenId === x.id), a = cb?.actor;
+    if (!a) return;
+    const before = wounds(a), after = Math.max(0, before - Number(x.n || 0));
+    if (after !== before) await a.update({ "system.status.wounds.value": after });
+    const me = person(p, cb.id);
+    me.losses.push({ cond, n: before - after });
+    if (cond === "unstable" && after <= 0) (me.also ??= []).push("is at 0 Wounds: Unstable destroys it (Core p. 343), yours to tell");
+    say(`${cond}: ${nameOf(cb, a)} Wounds ${before} -> ${after}`);
+  };
+  for (const x of facts.swarm ?? []) await take(x, "swarm");
+  for (const x of facts.unstable ?? []) await take(x, "unstable");
+  if ((facts.system ?? []).length) say(`left to the system's own trait: ${facts.system.join(", ")}`);
+  bump(p);
 }
 function onCard(m) {
   try {
@@ -531,8 +555,12 @@ async function finish(p) {
   // Resolve marks (#99 Build 2): the Critical Wound one ended at the pass's start; immunity to Psychology ends now, after
   // the system's round-end scripts (a Fear's test) ran with it still on
   const ended = [...(await (p.crits ?? Promise.resolve([]))), ...(await endMarks(p.combat, p.round, "psych"))];
+  await (p.melee ?? Promise.resolve());
   const after = snapAll(p.combat);
   p.after = after;
+  // who lost their point for ending this Round outnumbered (fight.js wrote it on the Combat, #85 Build 2)
+  const odds = (() => { try { const f = p.combat.getFlag?.("world", "malusOutnumbered"); return Number(f?.round) === Number(p.round) ? f.lost ?? [] : []; } catch { return []; } })();
+  const oddsOf = (id) => { const t = p.combat.combatants?.get?.(id)?.tokenId, o = odds.find((x) => x.id === t); return o ? { outnumbered: { ratio: o.ratio } } : {}; };
   const people = [];
   const endedOf = (uuid) => ended.filter((x) => x.actor?.uuid === uuid).map((x) => x.words);
   const seen = new Set();
@@ -540,7 +568,7 @@ async function finish(p) {
     const x = p.people.get(id) ?? {};
     const uuid = p.combat.combatants?.get?.(id)?.actor?.uuid;
     if (uuid) seen.add(uuid);
-    people.push({ ...x, name: b.name, before: b, after: after.get(id) ?? b, ended: uuid ? endedOf(uuid) : [] });
+    people.push({ ...x, name: b.name, before: b, after: after.get(id) ?? b, ended: uuid ? endedOf(uuid) : [], ...oddsOf(id) });
   }
   for (const x of ended) {        // a mark on someone on the map who is not on the tracker
     if (!x.actor?.uuid || seen.has(x.actor.uuid)) continue;

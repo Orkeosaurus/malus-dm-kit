@@ -10,6 +10,9 @@
 //     of a fight's scene moving, appearing or going, the tracker's Round or Turn, a combatant defeated, joining or
 //     leaving, Dead or Unconscious gained or lost, a ruling, a fight ending, the setting, and the world loading.
 //   - engagedLine(): the DM's "> Do: engaged <A> with <B>" and "> Do: not engaged <A>[ with <B>]" (do.js runs them).
+//   - Build 2 (2026-12-17): outnumberFor(), outnumberedOf() and roundEndMelee() answer what the count feeds: the +20
+//     and +40 to hit (fight.js afterSetup), the Round-end Advantage loss (fight.js), Swarm's and Unstable's Round-end
+//     Wounds (round-end.js) and the turn sheet's words (npc.js). They read the record, not the status.
 // The world setting malus-narrator.engagedStatus (default on) turns this build off: no status anywhere, and the rules
 // of this build that read it (fight.js: no bow shot from inside a melee, the opposed Pistol shot; round-end.js: no
 // rally test for the Engaged) stand back. The record and everything built on it before carry on.
@@ -22,7 +25,7 @@ import * as R from "./npc-rules.js";
 import { ENGAGED, FLAG, engagedRecord, fightOn, inReach, gap, isGone, isDown, isPCToken, tableGM } from "./npc.js";
 import { isFight } from "./rounds-engine.js";
 
-export const BUILD = "engaged-status 2026-12-13 b1";
+export const BUILD = "engaged-status 2026-12-17 b2 (outnumbering, Swarm, Unstable)";
 const MOD = "malus-narrator";
 export const SETTING = "engagedStatus";
 export const STATUS = "engaged";
@@ -46,18 +49,62 @@ const sceneOf = (c) => c?.scene ?? G()?.scenes?.get?.(c?.sceneId) ?? null;
 const fights = () => [...(G()?.combats ?? [])].filter((c) => isFight(c) && sceneOf(c));
 const nameOf = (td) => (isPCToken(td) ? String(td?.name ?? "").split(/\s*\(/)[0].trim() || td?.name : td?.name) ?? "someone";
 // The Engaged pairs of a fight, as token ids: the record, in reach, neither put away nor down
-export function pairsOf(combat) {
+// (round: the Round to read the record at, for a Round's end read after the tracker moved on; default the Combat's)
+export function pairsOf(combat, { round = null } = {}) {
   const scene = sceneOf(combat);
   if (!combat || !scene) return [];
   const toks = new Map([...(scene.tokens ?? [])].filter((t) => !isGone(t)).map((t) => [t.id, t]));
   const down = [...toks.values()].filter((t) => isDown(t)).map((t) => t.id);
-  return R.engagedPairs({ record: engagedRecord(combat), round: num(combat.round), down,
+  return R.engagedPairs({ record: engagedRecord(combat), round: round == null ? num(combat.round) : num(round), down,
     inReach: (a, b) => toks.has(a) && toks.has(b) && inReach(toks.get(a), toks.get(b)) });
 }
 // the same in words, for a ruling's answer and the PC test
 export function engagedWords(combat) {
   const scene = sceneOf(combat);
   return R.engagedWords(pairsOf(combat), (id) => nameOf(scene?.tokens?.get?.(id)));
+}
+
+// ---------------------------------------------------------------- what the count feeds (Build 2: Core pp. 162, 164, 342, 343)
+// These read the record only, so they answer in any window (a player's own roll too) and with the status switched off.
+// Outnumbering for an attack on `target` (a token) by `attacker` (a token, who counts itself when it is just joining):
+// -> {f, a, ratio: 0 | 2 | 3, bonus, by: [names of those on the attacker's side]}, or null with no fight on that map
+export function outnumberFor(target, attacker = null) {
+  const scene = target?.parent, c = fightOn(scene);
+  if (!c || !target?.id || isGone(target)) return null;
+  const o = R.outnumbering({ pairs: pairsOf(c), target: target.id, attacker: attacker?.id ?? null });
+  return { ...o, by: o.f.map((id) => nameOf(scene.tokens.get(id))) };
+}
+// Who ends a Round outnumbered: [{id (a token's), name, ratio, by: [names]}]
+export function outnumberedOf(combat, { round = null } = {}) {
+  const scene = sceneOf(combat);
+  if (!combat || !scene) return [];
+  return R.outnumberedAll(pairsOf(combat, { round })).map((o) => ({ id: o.id, name: nameOf(scene.tokens.get(o.id)), ratio: o.ratio, by: o.f.map((id) => nameOf(scene.tokens.get(id))) }));
+}
+// Does the system's own trait item already act at a Round's end (a script with that trigger on one of its effects)?
+// Then code stands back for that creature (Dustin's decision 7).
+const scriptsOf = (e) => [...(e?.system?.scriptData ?? e?.flags?.wfrp4e?.scriptData ?? [])];
+export const actsAtRoundEnd = (item) => { try { return [...(item?.effects ?? [])].some((e) => scriptsOf(e).some((sc) => /^end(?:Round|Combat)$/i.test(String(sc?.trigger ?? "")))); } catch { return false; } };
+const traitOf = (actor, re) => [...(actor?.items ?? [])].find((i) => i.type === "trait" && !i.system?.disabled && re.test(i.name)) ?? null;
+// Swarm and Unstable at a Round's end, as facts: the Wounds each fighter loses, nothing changed here.
+// -> {swarm: [{id, name, n}], unstable: [{id, name, n, of: name}], system: [names of creatures whose own trait acts]}
+export function roundEndMelee(combat, { round = null } = {}) {
+  const scene = sceneOf(combat), out = { swarm: [], unstable: [], system: [] };
+  if (!combat || !scene) return out;
+  const pairs = pairsOf(combat, { round }), ids = R.engagedSet(pairs);
+  const swarms = [], unstable = [], advantage = {};
+  for (const id of ids) {
+    const td = scene.tokens.get(id), a = td?.actor;
+    advantage[id] = num(a?.system?.status?.advantage?.value);
+    for (const [re, into] of [[/^swarm\b/i, swarms], [/^unstable\b/i, unstable]]) {
+      const t = traitOf(a, re);
+      if (!t) continue;
+      if (actsAtRoundEnd(t)) out.system.push(`${nameOf(td)} (${t.name})`); else into.push(id);
+    }
+  }
+  const name = (id) => nameOf(scene.tokens.get(id));
+  out.swarm = R.swarmLosses({ pairs, swarms }).map((x) => ({ ...x, name: name(x.id) }));
+  out.unstable = R.unstableLosses({ pairs, unstable, advantage }).map((x) => ({ ...x, name: name(x.id), of: name(x.of) }));
+  return out;
 }
 
 // ---------------------------------------------------------------- the pass
@@ -189,7 +236,7 @@ function onEffect(e) {
 const has = (o, path) => { try { return globalThis.foundry?.utils?.hasProperty?.(o, path) ?? false; } catch { return false; } };
 export function initEngaged() {
   const api = { syncEngaged, syncSoon, syncNow, engagedLine, engagedPairs: pairsOf, engagedWords, engagedStatusOn: statusOn,
-    hasEngagedStatus: hasStatus, engagedState: () => ({ ...state, on: statusOn(), changing: [...changing] }) };
+    hasEngagedStatus: hasStatus, outnumberFor, outnumberedOf, roundEndMelee, engagedState: () => ({ ...state, on: statusOn(), changing: [...changing] }) };
   if (globalThis.MalusNPC) Object.assign(globalThis.MalusNPC, api);
   globalThis.MalusEngaged = { BUILD, ...api };
   const H = globalThis.Hooks;

@@ -494,6 +494,7 @@ function presetLabel(t) {
   if (t.free) s += ", a free attack (+20, +1 Advantage)";
   if (t.charge) s += ", charging (+1 Advantage)";
   if (t.group) s += ", into the group (no -20; whom it hits is rolled)";
+  if (t.outnumber) s += t.outnumber.bonus ? `, outnumbering (+${t.outnumber.bonus})` : ", not outnumbered";
   if (t.extended) s += `, extended ${t.extended} SL${t.xname ? `: ${t.xname}` : ""}`;
   if (t.heal) s += `, on ${t.heal.on}${t.heal.mode !== "heal" ? `, ${t.heal.mode}${t.heal.what ? ` ${t.heal.what}` : ""}` : ""}`;
   if (t.against) s += `, against ${t.against.target != null ? t.against.target : `${t.against.who}'s ${t.against.test}`}`;
@@ -571,7 +572,8 @@ function patchSetup() {
       // an attacker afraid of its target's kind: -1 SL where the system does not take it itself (psych.js, #91)
       const fear = (c) => (kind === "weapon" ? globalThis.MalusPsych?.withFear?.(this, c) ?? c : c);
       const group = context?.malusGroup ?? null;
-      const shot = (test) => { if (test && kind === "weapon") afterSetup(test, { group }); return test; };
+      const odds = t?.on ? t.outnumber ?? null : null;   // the DM's word on outnumbering on the line (#85 Build 2)
+      const shot = (test) => { if (test && kind === "weapon") afterSetup(test, { group, outnumber: odds }); return test; };
       if (!(t?.on && kind === "weapon") && !this.flags?.oppose) {
         return kind === "weapon" ? Promise.resolve(orig.call(this, what, fear(context), options)).then(shot) : orig.call(this, what, context, options);
       }
@@ -589,7 +591,7 @@ function patchSetup() {
           } else await clearStaleOppose(this);
         } catch (e) { console.warn("Malus DM | fight setup failed", e); }
         const test = await orig.call(this, what, fear(context), options);
-        if (test && kind === "weapon") afterSetup(test, { group: prep?.group ?? group });
+        if (test && kind === "weapon") afterSetup(test, { group: prep?.group ?? group, outnumber: odds });
         // the roll's dialog was cancelled: the Advantage the attack gave goes back (it was never made)
         if (!test && ups) { try { await this.modifyAdvantage(-ups); } catch (e) { console.warn("Malus DM | Advantage back", e); } }
         return test;

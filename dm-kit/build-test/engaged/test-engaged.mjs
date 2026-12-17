@@ -5,6 +5,7 @@
 //   node dm-kit/build-test/engaged/test-engaged.mjs --probe      the probe only (P1 to P4), then the reset
 //   node dm-kit/build-test/engaged/test-engaged.mjs --keep       no sandbox reset at the end
 //   node dm-kit/build-test/engaged/test-engaged.mjs --no-player  without the player's window (checks 12 and 13 left out)
+//   node dm-kit/build-test/engaged/test-engaged.mjs --b2         Build 2 only: the probe, then checks 19 to 25, then the reset
 // It backs the world up first (tools/world-cli/pc.mjs backupWorld). In the sandbox only: fight-lib's fight on the hub
 // (a sandbox copy a player owns against "Test Bandit") and Core "Human"s cast there by the Scene Maker as "Test Eng ..."
 // (the reset takes every one of them away), a Core Bow and a Core Pistol put in their hands. The engine is quiet (its
@@ -22,6 +23,12 @@
 //   13 a player's Defend offer for a close Pistol    14 Broken: no rally for the Engaged
 //   15 a reload in the middle of the fight           16 the setting off, and on again
 //   17 the fight ends                                18 back to the start
+// Build 2 (2026-12-17, brief parts 7 and 8), run between 16 and 17:
+//   19 two on one: +20 on the card with its reason; the joining attacker counts itself; one of two gets none
+//   20 three on one: +40                              21 the DM's word on the line replaces the count
+//   22 a PC's own blow from the sheet gets it too     23 the outnumbered lose 1 Advantage at the Round's end, once
+//   24 the turn sheet says who outnumbers whom        25 Swarm and Unstable at the Round's end (the probe first:
+//      does the Core trait act at a Round's end by itself? then code stands back)
 // Not checked here: the ruler's "Restricted" label on a drag (a look in the PC step), and the DM's digest (watch.js
 // leaves the status out by one line; its queue cannot be read from another window).
 // Prints PASS / FAIL / INFO lines and exits 1 if any check failed.
@@ -36,7 +43,7 @@ const { evaluate, FOUNDRY } = await import(pathToFileURL(path.resolve("tools/cla
 const EN = await import(pathToFileURL(path.resolve("dm-kit/voice/foundry-module/malus-narrator/engaged.js")).href).catch(() => null);
 const ENGAGED_BUILD = EN?.BUILD ?? /export const BUILD = "([^"]+)"/.exec(fs.readFileSync(path.resolve("dm-kit/voice/foundry-module/malus-narrator/engaged.js"), "utf8"))?.[1];
 const argv = process.argv.slice(2);
-const KEEP = argv.includes("--keep"), PROBE = argv.includes("--probe"), NO_PLAYER = argv.includes("--no-player");
+const KEEP = argv.includes("--keep"), PROBE = argv.includes("--probe"), B2 = argv.includes("--b2"), NO_PLAYER = argv.includes("--no-player") || B2;
 const BRIDGE = "http://127.0.0.1:30777", MODE = "tutorial";
 const EDGE = "C:\\Program Files (x86)\\Microsoft\\Edge\\Application\\msedge.exe";
 const J = (x) => JSON.stringify(x);
@@ -333,7 +340,197 @@ async function probe() {
   await expect([L], [false], `P2. a hand's status on ${L.name}, who is in no melee, is taken off again by the pass`);
 }
 
+// ---------- Build 2: what the count feeds (brief parts 7 and 8) ----------
+// a fighter's melee weapon or attack trait by name, so a line never picks a bow put in its hands by an earlier check
+const meleeOf = (X) => inPage((u) => { const a = fromUuidSync(u);
+  return ((a.itemTypes?.weapon ?? []).find((w) => w.system?.isMelee) ?? (a.itemTypes?.trait ?? []).find((t) => t.system?.rollable?.damage))?.name ?? null; }, X.uuid);
+// X's token onto a free square beside the token `id`, no wall between
+const beside = (X, id) => inPage(async ({ X, id }) => {
+  const hub = window.__ft.hub(), s = hub.grid?.size ?? 100, f = hub.tokens.get(X.id), t = hub.tokens.get(id);
+  if (!f || !t) return { error: "no such token on the hub" };
+  if (MalusNPC.inReach(f, t)) return { ok: true, at: [f.x, f.y] };
+  const taken = (x, y) => hub.tokens.some((o) => o.id !== f.id && o.x < x + s && o.x + (o.width ?? 1) * s > x && o.y < y + s && o.y + (o.height ?? 1) * s > y);
+  const px = Math.round(t.x / s) * s, py = Math.round(t.y / s) * s;
+  for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1], [1, 1], [-1, 1], [1, -1], [-1, -1]]) {
+    const x = px + dx * s, y = py + dy * s;
+    if (taken(x, y)) continue;
+    await window.__ft.place(f, x, y);
+    await window.__ft.sleep(1200);
+    if (MalusNPC.inReach(hub.tokens.get(f.id), hub.tokens.get(t.id))) return { ok: true, at: [x, y] };
+  }
+  return { error: `no free square beside ${t.name} that ${f.name} could be put on` };
+}, { X, id });
+const cardOdds = (aid) => inPage((aid) => game.messages.get(aid)?.system?.test?.preData?.options?.malusOutnumber ?? null, aid);
+const setAdv = (list) => inPage(async (list) => { for (const [u, n] of list) await fromUuidSync(u).setAdvantage(n); await window.__ft.sleep(1000); return true; }, list.map(([X, n]) => [X.uuid, n]));
+const woundsOf = (xs) => inPage((us) => us.map((u) => Number(fromUuidSync(u)?.system?.status?.wounds?.value ?? 0)), xs.map((x) => x.uuid));
+async function checks2() {
+  // set-up: everyone on their feet, nobody Engaged, the loner beside the pair (a corner of B), the archer at B's far side
+  for (const x of [A, B, L, S]) { await revive(x.uuid, 20); await doLine(`> Do: not engaged ${x.name}`); }
+  await put(A, ...sq(5, 0)); await put(B, ...sq(6, 0)); await put(L, ...sq(5, 1)); await put(S, ...sq(7, 1));
+  const wA = await meleeOf(A), wL = await meleeOf(L), wS = await meleeOf(S), wB = await meleeOf(B);
+  info(`19. the blows: ${A.name} ${wA}, ${B.name} ${wB}, ${L.name} ${wL}, ${S.name} ${wS}`);
+  const with_ = (w) => (w ? `, ${w}` : "");
+  const here2 = await inPage(() => ({ fight: globalThis.MalusFight?.build ?? null, has: typeof globalThis.MalusNPC?.outnumberFor === "function" && typeof globalThis.MalusNPC?.roundEndMelee === "function" }));
+  check(here2.has && /Build 2: outnumbering/.test(String(here2.fight ?? "")), "19. this window runs Build 2 (the count's readers and the fight engine's part)", here2);
+
+  // 19. two on one (Core p. 162): A and B are in a melee; the loner's first blow at B counts itself
+  await melee(A, B);
+  await expect([A, B, L], [true, true, false], "19. set-up: the pair is Engaged, the loner not yet");
+  let { at, t0 } = await npcLine(`> Attack: ${L.name} on ${B.name}${with_(wL)}`, [{ roll: 94, hitloc: 50 }, { roll: 20 }]);
+  if (!at?.messageId) { fail("19. the loner's blow was rolled from its line", at); return; }
+  let r = await told(at.messageId, t0);
+  say("19", r);
+  let c1 = await card(at.messageId), o1 = await cardOdds(at.messageId);
+  info(`19. the card: ${J(c1)}; the mark: ${J(o1)}`);
+  check(c1?.mod === 20 && o1?.bonus === 20 && o1?.ratio === 2, `19. ${L.name} joining ${A.name} against ${B.name} is 2 to 1: +20 on the roll, once`, { c1, o1 });
+  check(/Outnumbering 2 to 1/.test(c1?.mods ?? ""), "19. the card's list of modifiers names it (\"Outnumbering 2 to 1\")", c1?.mods);
+  await revive(B.uuid, 20); await revive(L.uuid, 20);
+  ({ at, t0 } = await npcLine(`> Attack: ${B.name} on ${A.name}${with_(wB)}`, [{ roll: 94, hitloc: 50 }, { roll: 20 }]));
+  r = await told(at?.messageId, t0);
+  let c2 = at?.messageId ? await card(at.messageId) : null;
+  check(c2?.mod === 0 && !/Outnumbering/.test(c2?.mods ?? ""), `19. ${B.name}'s own blow at one of the two gets nothing`, c2);
+  check(Number.isFinite(c1?.target) && Number.isFinite(c2?.target), "19. both cards carry a target number", { c1: c1?.target, c2: c2?.target });
+
+  // 20. three on one: +40
+  for (const x of [A, B, L, S]) await revive(x.uuid, 20);
+  ({ at, t0 } = await npcLine(`> Attack: ${S.name} on ${B.name}${with_(wS)}`, [{ roll: 94, hitloc: 50 }, { roll: 20 }]));
+  r = await told(at?.messageId, t0);
+  say("20", r);
+  const c3 = at?.messageId ? await card(at.messageId) : null;
+  check(c3?.mod === 40 && /Outnumbering 3 to 1/.test(c3?.mods ?? ""), `20. ${S.name} joining makes it 3 to 1: +40, named on the card`, c3);
+  await expect([A, B, L, S], [true, true, true, true], "20. all four are Engaged now");
+
+  // 21. the DM's word on the line replaces the count
+  for (const x of [A, B, L, S]) await revive(x.uuid, 20);
+  ({ at, t0 } = await npcLine(`> Attack: ${L.name} on ${B.name}${with_(wL)}, not outnumbered`, [{ roll: 94, hitloc: 50 }, { roll: 20 }]));
+  r = await told(at?.messageId, t0);
+  const c4 = at?.messageId ? await card(at.messageId) : null;
+  check(c4?.mod === 0 && !/Outnumbering/.test(c4?.mods ?? ""), "21. \"not outnumbered\" on the line: no bonus where code counts 3 to 1", c4);
+  check(c1 && c4 && c4.target === c1.target - 20, "21. and the target number is 20 under the 2 to 1 blow's", { two: c1?.target, none: c4?.target });
+  await revive(B.uuid, 20); await revive(L.uuid, 20);
+  ({ at, t0 } = await npcLine(`> Attack: ${L.name} on ${B.name}${with_(wL)}, +20 outnumbering 2 to 1`, [{ roll: 94, hitloc: 50 }, { roll: 20 }]));
+  r = await told(at?.messageId, t0);
+  const c5 = at?.messageId ? await card(at.messageId) : null;
+  check(c5?.mod === 20, "21. the old way of writing it (\"+20 outnumbering 2 to 1\") is the ruling: +20 once, never added to code's +40", c5);
+  await revive(A.uuid, 20); await revive(B.uuid, 20);
+  ({ at, t0 } = await npcLine(`> Attack: ${B.name} on ${A.name}${with_(wB)}, outnumbering 3 to 1`, [{ roll: 94, hitloc: 50 }, { roll: 20 }]));
+  r = await told(at?.messageId, t0);
+  const c6 = at?.messageId ? await card(at.messageId) : null;
+  check(c6?.mod === 40 && /Outnumbering 3 to 1/.test(c6?.mods ?? ""), "21. \"outnumbering 3 to 1\" on the line gives +40 where code counts none", c6);
+
+  // 22. a PC's own blow, set up from the sheet's own call (the wrapper every window has), not rolled
+  const nb = await beside(A, FOE.id);
+  if (nb.error) info(`22. NOT CHECKED: ${nb.error}`);
+  else {
+    await doLine(`> Do: not engaged ${A.name}`);
+    await doLine(`> Do: engaged ${PC.name} with ${FOE.name}`);
+    await doLine(`> Do: engaged ${A.name} with ${FOE.name}`);
+    const pcs = await inPage(async ({ pc, foe }) => {
+      const a = game.actors.get(pc.id), w = a.items.get(pc.weapon), hub = window.__ft.hub(), td = hub.tokens.get(foe);
+      if (!w?.system?.isMelee) return { skip: `${a.name}'s ${w?.name} is no melee weapon` };
+      const tg = td.object ?? { actor: td.actor, document: td, id: td.id, name: td.name };
+      const t = await a.setupWeapon(w, { skipDialog: true, targets: [tg], fields: { rollMode: "gmroll" } });
+      await a.clearOpposed?.();
+      return t ? { mod: Number(t.preData?.testModifier ?? 0), odds: t.preData?.options?.malusOutnumber ?? null, targets: t.context?.targets?.length ?? 0,
+        mods: String(t.context?.breakdown?.modifiersBreakdown ?? "").replace(/<[^>]*>/g, " ").trim() } : { error: "the system made no test" };
+    }, { pc: setup.pc, foe: FOE.id }).catch((e) => ({ error: e.message }));
+    info(`22. ${PC.name}'s blow at ${FOE.name} with ${A.name} beside it: ${J(pcs)}`);
+    if (pcs.skip) info(`22. NOT CHECKED: ${pcs.skip}`);
+    else check(pcs.odds?.bonus === 20 && pcs.mod >= 20 && /Outnumbering 2 to 1/.test(pcs.mods ?? ""), `22. a PC's own blow at a foe someone else is fighting too gets the +20 (set up, not rolled)`, pcs);
+    await doLine(`> Do: not engaged ${FOE.name}`);
+    await put(A, ...sq(5, 0));
+  }
+
+  // 23. the Round's end (Core p. 164): the outnumbered lose 1 Advantage, once, whatever they gained
+  for (const x of [A, B, L, S]) await revive(x.uuid, 20);
+  await melee(A, B); await melee(L, B); await melee(S, B);
+  await expect([A, B, L, S], [true, true, true, true], "23. set-up: three on one again");
+  await setAdv([[B, 3], [A, 2], [L, 0], [S, 0]]);
+  let nr = await nextRound();
+  info(`23. Round ${nr.ended} ended: ${nr.lines.join(" | ") || "(no line)"}`);
+  let ad = await adv([B, A]);
+  check(ad[0] === 2, `23. ${B.name}, outnumbered 3 to 1, gained Advantage this Round and still loses 1 (3 to 2)`, ad);
+  check(ad[1] === 2, `23. ${A.name}, not outnumbered, keeps what it gained this Round (2)`, ad);
+  check(nr.lines.join(" ").includes(`${B.name} ended the Round outnumbered 3 to 1: -1 Advantage`), "23. the Round-end line names it", nr.lines);
+  nr = await nextRound();
+  info(`23. Round ${nr.ended} ended: ${nr.lines.join(" | ") || "(no line)"}`);
+  ad = await adv([B, A]);
+  check(ad[0] === 1, `23. the next Round, with none gained and still outnumbered: 1 point, not 2 (2 to 1)`, ad);
+  check(ad[1] === 1, `23. ${A.name}, with none gained, loses the usual 1 (2 to 1)`, ad);
+
+  // 24. the turn sheet (B stands on the party's side for this one: a sheet names foes)
+  await melee(A, B); await melee(L, B); await melee(S, B);
+  const sheets = await inPage(async ({ A, B }) => {
+    const hub = window.__ft.hub();
+    await hub.tokens.get(B.id).update({ disposition: 1 });
+    await window.__ft.sleep(500);
+    const out = { a: MalusNPC.turnSheet(hub.tokens.get(A.id)), b: MalusNPC.turnSheet(hub.tokens.get(B.id)) };
+    await hub.tokens.get(B.id).update({ disposition: -1 });
+    return out;
+  }, { A, B });
+  info(`24. ${sheets.a}`);
+  info(`24. ${sheets.b}`);
+  check(sheets.a.includes(`Outnumbers ${B.name} 3 to 1: code adds +40 to its attacks on them.`), `24. ${A.name}'s turn sheet says it outnumbers ${B.name} 3 to 1`, sheets.a);
+  check(/Outnumbered 3 to 1 by /.test(sheets.b) && sheets.b.includes("loses 1 Advantage at the Round's end"), `24. ${B.name}'s says it is outnumbered 3 to 1`, sheets.b);
+
+  // 25. Swarm (Core p. 342) and Unstable (p. 343) at the Round's end. The probe first (decision 7): does the Core
+  // trait act at a Round's end by itself? Read from the built documents.
+  const traits = await inPage(async ({ L, S }) => {
+    const out = { added: [] };
+    for (const [u, name] of [[L.uuid, "Swarm"], [S.uuid, "Unstable"]]) {
+      const a = fromUuidSync(u);
+      let it = (a.itemTypes?.trait ?? []).find((t) => t.name === name) ?? null;
+      for (const pack of game.packs) {
+        if (it || pack.documentName !== "Item") continue;
+        const e = (await pack.getIndex({ fields: ["type"] })).find((i) => i.type === "trait" && i.name === name);
+        if (!e) continue;
+        const d = (await pack.getDocument(e._id)).toObject(); delete d._id;
+        [it] = await a.createEmbeddedDocuments("Item", [d]);
+        out.added.push({ u, id: it.id });
+        out[name] = { pack: pack.collection };
+      }
+      if (!it) { out[name] = { error: `no ${name} trait in any pack` }; continue; }
+      const scripts = [...(it.effects ?? [])].flatMap((e) => [...(e.system?.scriptData ?? e.flags?.wfrp4e?.scriptData ?? [])].map((sc) => ({ effect: e.name, label: sc.label, trigger: sc.trigger })));
+      out[name] = { ...(out[name] ?? {}), scripts, system: scripts.some((sc) => /^end(?:Round|Combat)$/i.test(String(sc.trigger ?? ""))) };
+    }
+    await window.__ft.sleep(1500);
+    return out;
+  }, { L, S });
+  info(`25. P6, the probe: Swarm ${J(traits.Swarm)}; Unstable ${J(traits.Unstable)}`);
+  if (traits.Swarm?.error || traits.Unstable?.error) fail("25. the Core Swarm and Unstable traits were found", traits);
+  else {
+    for (const x of [A, B, L, S]) await revive(x.uuid);
+    await doLine(`> Do: not engaged ${A.name}`);
+    await melee(L, B); await melee(S, B);
+    await setAdv([[B, 3], [S, 0], [L, 0]]);
+    const w0 = await woundsOf([B, S, L]);
+    const facts = await inPage((id) => MalusNPC.roundEndMelee(game.combats.get(id)), combatId);
+    info(`25. what code reads before the Round ends: ${J(facts)}`);
+    nr = await nextRound();
+    const w1 = await woundsOf([B, S, L]), text = nr.lines.join(" ");
+    info(`25. Round ${nr.ended} ended: ${text || "(no line)"}; Wounds ${names([B, S, L])}: ${w0} -> ${w1}`);
+    if (traits.Swarm.system) info(`25. the Core Swarm trait acts at a Round's end by itself: code stood back (${B.name} ${w0[0]} -> ${w1[0]})`);
+    else {
+      check(w0[0] - w1[0] === 1, `25. ${B.name}, Engaged with the Swarm ${L.name}, lost 1 Wound at the Round's end, once`, { w0, w1 });
+      check(text.includes(`${B.name} lost 1 Wound to the Swarm on them (Core p. 342)`), "25. the Round-end line names the Swarm's Wound", text);
+    }
+    if (traits.Unstable.system) info(`25. the Core Unstable trait acts at a Round's end by itself: code stood back (${S.name} ${w0[1]} -> ${w1[1]})`);
+    else {
+      check(w0[1] - w1[1] === 3, `25. the Unstable ${S.name} (Advantage 0) Engaged with ${B.name} (Advantage 3) lost 3 Wounds`, { w0, w1 });
+      check(text.includes(`${S.name} lost 3 Wounds to Unstable (Core p. 343)`), "25. the Round-end line names Unstable's Wounds", text);
+    }
+    check(w0[2] === w1[2], `25. the Swarm itself lost nothing`, { w0, w1 });
+  }
+  // the traits off again, everyone on their feet
+  await inPage(async (added) => { for (const { u, id } of added) { try { await fromUuidSync(u).deleteEmbeddedDocuments("Item", [id]); } catch {} } return true; }, traits.added ?? []);
+  for (const x of [A, B, L, S]) { await revive(x.uuid); await doLine(`> Do: not engaged ${x.name}`); }
+  await put(L, ...sq(0, 5)); await put(S, ...sq(5, 5));
+  await melee(A, B);
+  await expect([A, B, L, S], [true, true, false, false], "25. back as check 17 expects: the pair Engaged, the others not");
+}
+
 async function checks() {
+  if (B2) { await checks2(); return; }
   // 1. standing beside a foe is not Engaged (Core p. 159)
   await sleep(1500);
   let got = await has(ALL);
@@ -591,6 +788,8 @@ async function checks() {
   if (at?.messageId) await told(null, t0, { ms: 20000 });
   await ev(`game.settings.set("malus-narrator", "engagedStatus", true).then(() => true)`);
   await expect([A, B, L, S], [true, true, false, false], "16. the setting on again: the status is back on the pair");
+
+  await checks2();   // Build 2: checks 19 to 25
 
   // 17. the fight ends: nobody has it
   await doLine(`> Do: engaged ${PC.name} with ${FOE.name}`);

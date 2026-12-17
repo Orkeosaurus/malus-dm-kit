@@ -521,3 +521,75 @@ test("engagedWords: who is Engaged with whom, by name", () => {
   assert.equal(R.engagedWords([["a", "b"], ["a", "c"]], name), "Ada with Bandit 1; Ada with Bandit 2");
   assert.equal(R.engagedWords([], name), "nobody");
 });
+
+// ---------- outnumbering (issue #85 Build 2, brief engaged-status.md part 7; Core pp. 162, 164)
+const P = (...xs) => xs.map((s) => s.split("-").sort());
+test("outnumbering: two on one is +20, three on one +40, one on one nothing", () => {
+  assert.deepEqual(R.outnumbering({ pairs: P("g1-pc"), target: "pc" }), { f: ["g1"], a: ["pc"], ratio: 0, bonus: 0 });
+  const two = R.outnumbering({ pairs: P("g1-pc", "g2-pc"), target: "pc" });
+  assert.deepEqual([two.f, two.a, two.ratio, two.bonus], [["g1", "g2"], ["pc"], 2, 20]);
+  assert.equal(R.outnumbering({ pairs: P("g1-pc", "g2-pc", "g3-pc"), target: "pc" }).bonus, 40);
+  assert.equal(R.outnumbering({ pairs: P("g1-pc", "g2-pc", "g3-pc", "g4-pc", "g5-pc"), target: "pc" }).bonus, 40, "five goblins on one PC");
+  assert.equal(R.outnumbering({ pairs: P("g1-pc", "g2-pc"), target: "g1" }).bonus, 0, "the PC's own blow at one of two gets nothing");
+});
+
+test("outnumbering: the target's friends who fight any of those same foes count on its side", () => {
+  // a second PC fights one of the five: 5 against 2, +20
+  const five = P("g1-pc", "g2-pc", "g3-pc", "g4-pc", "g5-pc", "g5-pc2");
+  const r = R.outnumbering({ pairs: five, target: "pc" });
+  assert.deepEqual([r.f.length, r.a, r.bonus], [5, ["pc", "pc2"], 20]);
+  // two PCs on one orc while a second orc fights one of those PCs: 2 against 2, nothing for anyone
+  const sq = P("o1-p1", "o1-p2", "o2-p1");
+  for (const t of ["o1", "p1", "p2", "o2"]) assert.equal(R.outnumbering({ pairs: sq, target: t }).bonus, 0, t);
+});
+
+test("outnumbering: an attacker who is just joining counts itself; the down are not in the pairs", () => {
+  assert.equal(R.outnumbering({ pairs: P("g1-pc"), target: "pc", attacker: "g2" }).bonus, 20, "the second goblin's first blow");
+  assert.equal(R.outnumbering({ pairs: P("g1-pc"), target: "pc", attacker: "g1" }).bonus, 0, "already counted");
+  assert.equal(R.outnumbering({ pairs: [], target: "pc", attacker: "g1" }).bonus, 0, "the first blow of a fight");
+  assert.equal(R.outnumbering({ pairs: P("g1-pc", "g2-pc"), target: "pc", attacker: "g3" }).bonus, 40);
+  assert.equal(R.outnumbering({ pairs: P("g1-pc"), target: "pc", attacker: "pc" }).bonus, 0, "nobody outnumbers itself");
+});
+
+test("outnumberedAll: who ends the Round outnumbered, with the ratio and by whom", () => {
+  assert.deepEqual(R.outnumberedAll(P("g1-pc", "g2-pc", "g3-x")), [{ id: "pc", ratio: 2, f: ["g1", "g2"], a: ["pc"] }]);
+  assert.deepEqual(R.outnumberedAll(P("o1-p1", "o1-p2", "o2-p1")), []);
+  assert.deepEqual(R.outnumberedAll([]), []);
+});
+
+test("outnumberWord: the DM's word on the line replaces code's count", () => {
+  assert.deepEqual(R.outnumberWord("outnumbering 2 to 1"), { bonus: 20, ratio: 2 });
+  assert.deepEqual(R.outnumberWord("Outnumbering 3 to 1"), { bonus: 40, ratio: 3 });
+  assert.deepEqual(R.outnumberWord("outnumbers 4 to 1"), { bonus: 40, ratio: 3 });
+  assert.deepEqual(R.outnumberWord("+20 outnumbering 2 to 1"), { bonus: 20, ratio: 2 });
+  assert.deepEqual(R.outnumberWord("+40 outnumbering"), { bonus: 40, ratio: 3 });
+  assert.deepEqual(R.outnumberWord("not outnumbered"), { bonus: 0, ratio: 0 });
+  assert.deepEqual(R.outnumberWord("no outnumbering"), { bonus: 0, ratio: 0 });
+  assert.equal(R.outnumberWord("+10 good light"), null);
+  assert.equal(R.outnumberWord("Hand Weapon"), null);
+  assert.equal(R.outnumberText({ ratio: 2 }), "2 to 1");
+  assert.equal(R.outnumberText({ ratio: 3 }), "3 to 1");
+});
+
+test("turnSheet: says who outnumbers whom for the NPC whose Turn it is", () => {
+  const base = { name: "Goblin 1", wounds: { value: 9, max: 9 }, advantage: 0, movement: 4, engaged: [{ name: "Ada", advantage: 1 }], reach: [], traits: [] };
+  assert.match(R.turnSheet({ ...base, outnumbers: [{ name: "Ada", ratio: 2 }] }), /Outnumbers Ada 2 to 1: code adds \+20 to its attacks on them\./);
+  assert.match(R.turnSheet({ ...base, outnumbers: [{ name: "Ada", ratio: 3 }] }), /3 to 1: code adds \+40/);
+  assert.match(R.turnSheet({ ...base, outnumbered: { ratio: 2, by: ["Ada", "Bruno"] } }), /Outnumbered 2 to 1 by Ada, Bruno: they get \+20 to hit it, and it loses 1 Advantage at the Round's end\./);
+  assert.doesNotMatch(R.turnSheet(base), /utnumber/);
+});
+
+// ---------- Swarm and Unstable at the Round's end (part 8; Core pp. 342, 343)
+test("swarmLosses: everyone Engaged with a Swarm loses 1 Wound for each Swarm", () => {
+  assert.deepEqual(R.swarmLosses({ pairs: P("pc-s1", "pc2-s1", "g-pc"), swarms: ["s1"] }), [{ id: "pc", n: 1 }, { id: "pc2", n: 1 }]);
+  assert.deepEqual(R.swarmLosses({ pairs: P("pc-s1", "pc-s2"), swarms: ["s1", "s2"] }), [{ id: "pc", n: 2 }]);
+  assert.deepEqual(R.swarmLosses({ pairs: P("s1-s2"), swarms: ["s1", "s2"] }), [{ id: "s1", n: 1 }, { id: "s2", n: 1 }], "a Swarm is an opponent too");
+  assert.deepEqual(R.swarmLosses({ pairs: P("g-pc"), swarms: ["s1"] }), []);
+});
+
+test("unstableLosses: the difference to the highest Advantage Engaged with it, when that is higher", () => {
+  const adv = { u: 1, pc: 4, pc2: 2, g: 9 };
+  assert.deepEqual(R.unstableLosses({ pairs: P("pc-u", "pc2-u", "g-x"), unstable: ["u"], advantage: adv }), [{ id: "u", n: 3, of: "pc" }]);
+  assert.deepEqual(R.unstableLosses({ pairs: P("pc2-u"), unstable: ["u"], advantage: { u: 2, pc2: 2 } }), [], "equal Advantage: nothing");
+  assert.deepEqual(R.unstableLosses({ pairs: [], unstable: ["u"], advantage: adv }), [], "Engaged with nobody");
+});

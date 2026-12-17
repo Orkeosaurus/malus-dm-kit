@@ -197,7 +197,9 @@ the turn banner; the Assess's +1 comes by `> Do: advantage <copy>, +1` and stays
 a player types on their sheet, token or roll window is not written; no chip is left when the fight ends.
 
 ## outnumbering
-Set up: six Goblins by order. Check: +20 for two on one, +40 for three; the outnumbered lose Advantage.
+Set up: six Goblins by order. Check: code adds +20 for two on one and +40 for three (the card's list of
+modifiers says "Outnumbering 2 to 1"), to a goblin's blow and to a PC's own; the DM adds none of its own; whoever
+ends a Round outnumbered loses 1 Advantage, named in the Round-end line.
 
 ## size
 Set up: a troll (Size Large) by order; a PC shoots it with its token targeted, then fights it. Check:

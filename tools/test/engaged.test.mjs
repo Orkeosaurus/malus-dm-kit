@@ -177,3 +177,61 @@ test("> Do: not engaged A takes A's pairs out of the record, with B that one pai
   await E.syncEngaged();
   assert.ok(has(pc) && has(b[0]));
 });
+
+// ---------- Build 2: what the count feeds (outnumbering, the Round's end, Swarm and Unstable)
+test("outnumberFor: two on one is +20, and a joining attacker counts itself; no fight, no answer", async () => {
+  const { c, T, sc } = world();
+  await N.noteMelee(T("t1"), T("tp"), null, c);
+  assert.equal(E.outnumberFor(T("tp"), T("t1")).bonus, 0, "one on one");
+  const joining = E.outnumberFor(T("tp"), T("t2"));
+  assert.deepEqual([joining.ratio, joining.bonus, joining.by], [2, 20, ["Bandit 1", "Bandit 2"]]);
+  await N.noteMelee(T("t2"), T("tp"), null, c);
+  assert.equal(E.outnumberFor(T("tp"), T("t1")).bonus, 20);
+  assert.equal(E.outnumberFor(T("t1"), T("tp")).bonus, 0, "her own blow at one of the two");
+  c.combatants.find((cb) => cb.tokenId === "t2").defeated = true;
+  assert.equal(E.outnumberFor(T("tp"), T("t1")).bonus, 0, "the down do not count");
+  globalThis.game.combats = list([]);
+  assert.equal(E.outnumberFor(T("tp"), T("t1")), null);
+  assert.ok(sc);
+});
+
+test("outnumberedOf: read for the Round that just ended, after the tracker moved on", async () => {
+  const { c, T } = world();
+  await N.noteMelee(T("t1"), T("tp"), 1, c);          // Round 1, not renewed in Round 2
+  await N.noteMelee(T("t2"), T("tp"), 2, c);
+  c.round = 3;
+  assert.deepEqual(E.outnumberedOf(c, { round: 2 }), [{ id: "tp", name: "Ada Brandt", ratio: 2, by: ["Bandit 1", "Bandit 2"] }]);
+  assert.deepEqual(E.outnumberedOf(c), [], "in Round 3 the Round 1 pair has lapsed: one on one");
+});
+
+test("roundEndMelee: a Swarm's opponents lose 1 Wound, an Unstable creature the Advantage difference; a trait with its own Round-end script is left to the system", async () => {
+  const { c, pc, b, T } = world();
+  const trait = (name, effects = []) => ({ type: "trait", name, system: {}, effects });
+  b[0].items = [trait("Swarm")];
+  b[1].items = [trait("Unstable")];
+  pc.system.status.advantage.value = 3;
+  await N.noteMelee(T("t1"), T("tp"), null, c);
+  await N.noteMelee(T("t2"), T("tp"), null, c);
+  let r = E.roundEndMelee(c);
+  assert.deepEqual(r.swarm, [{ id: "tp", n: 1, name: "Ada Brandt" }]);
+  assert.deepEqual(r.unstable, [{ id: "t2", n: 3, of: "Ada Brandt", name: "Bandit 2" }]);
+  assert.deepEqual(r.system, []);
+  b[0].items = [trait("Swarm", [{ system: { scriptData: [{ trigger: "endRound", script: "" }] } }])];
+  b[1].items = [{ ...trait("Unstable"), system: { disabled: true } }];
+  r = E.roundEndMelee(c);
+  assert.deepEqual([r.swarm, r.unstable, r.system], [[], [], ["Bandit 1 (Swarm)"]]);
+});
+
+test("the turn sheet says who outnumbers whom", async () => {
+  const { c, T } = world();
+  await N.noteMelee(T("t1"), T("tp"), null, c);
+  await N.noteMelee(T("t2"), T("tp"), null, c);
+  globalThis.MalusNPC = { outnumberFor: E.outnumberFor };
+  try {
+    assert.match(N.turnSheet(T("t1")), /Outnumbers Ada Brandt 2 to 1: code adds \+20/);
+    T("t2").disposition = 1; T("t2").x = 400; T("t2").y = 200;   // Bandit 2 changes sides, at Bandit 1's other flank
+    await N.noteMelee(T("t2"), T("t1"), null, c);
+    const rec = { ...c.flags.world.malusEngaged }; delete rec["t2|tp"]; c.flags.world.malusEngaged = rec;
+    assert.match(N.turnSheet(T("t1")), /Outnumbered 2 to 1 by Bandit 2, Ada Brandt: they get \+20/);
+  } finally { delete globalThis.MalusNPC; }
+});

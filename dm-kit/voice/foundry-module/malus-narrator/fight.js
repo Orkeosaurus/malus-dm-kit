@@ -27,6 +27,7 @@ import { pcOf, playersOf, claimUserOf, isPlayCopy } from "./party.js";
 import { sceneSpace, modeOfSpace } from "./space.js";
 import { take as takeWindow } from "./taken.js";            // one mark per test window, shared with round-end.js (#75)
 import { condsOf, raised, loseAllAdvantage } from "./round-end-engine.js";
+import { outnumberWord, outnumberText } from "./npc-rules.js";   // outnumbering by code (#85 Build 2)
 import { isFight } from "./rounds-engine.js";                 // the round counter (#75 Build 2) is no fight: the engine stays off
 import { tellPlayer } from "./options.js";                    // the spend reminders (#99): a PC's death to its player's window
 import { PASSED, lateSpend, lateFact, spendKind, markLanded } from "./late-spend.js";   // a Fortune spend after the hit landed (#105)
@@ -35,7 +36,7 @@ import { routineWhy, condKey, blowData, stopNote, waitedLine, wakeLine, withNote
 const MOD = "malus-narrator";
 const MACHINE = { [MOD]: { machine: true } };   // a post no person typed: never forwarded to the DM as table chat
 const BRIDGE = "http://127.0.0.1:30777";
-export const BUILD = "fights-by-code 2026-12-16 nemesis Fortune #98 B2 (a lost defence held for the DM), magic #93 B1 (a spell's harm, a touch's Opposed Test, the three magic lines in a run), routine blows #88 (a result goes with its facts, a reply's fight lines play in the order written; B2: an attack rolled from the sheet at no target kept as the attack on the one foe it could be at), Engaged status #85 (no bow from a melee, the opposed Pistol shot, a setup the system refuses is told, a -20 taken back leaves the card's list), falls by code (Core p. 166), Deathblow and Shooting into Melee on, a shot's look for the test, effects hook, away PCs, reloads, Advantage on Conditions, crit test names its roller, spend reminders #99 (Give me a moment), held hit #103, late spend #105";   // the probe prints it: a window not reloaded since the push shows the old one
+export const BUILD = "fights-by-code 2026-12-16 nemesis Fortune #98 B2 (a lost defence held for the DM), magic #93 B1 (a spell's harm, a touch's Opposed Test, the three magic lines in a run), routine blows #88 (a result goes with its facts, a reply's fight lines play in the order written; B2: an attack rolled from the sheet at no target kept as the attack on the one foe it could be at), Engaged status #85 (Build 2: outnumbering +20 and +40 by code, -1 Advantage for ending a Round outnumbered; no bow from a melee, the opposed Pistol shot, a setup the system refuses is told, a -20 taken back leaves the card's list), falls by code (Core p. 166), Deathblow and Shooting into Melee on, a shot's look for the test, effects hook, away PCs, reloads, Advantage on Conditions, crit test names its roller, spend reminders #99 (Give me a moment), held hit #103, late spend #105";   // the probe prints it: a window not reloaded since the push shows the old one
 export const TAG = "[Fight, from the DM Helper. Worked out and applied by code: do not apply anything yourself.]";
 export const REROLL_MS = 15000;    // a PC who holds Fortune may reroll a lost defence before the hit lands
 export const DEAR_MS = 30000;      // a Critical Wound or 0 Wounds is coming: a little longer (CLAUDE.md "Fortune, Resolve...")
@@ -71,12 +72,14 @@ export function parseAttackLine(line) {
   const m = String(line ?? "").trim().replace(/\*+/g, "").match(/^>\s*Attack\s*:\s*(.+?)\s+on\s+(.+)$/i);
   if (!m) return null;
   const [target, ...parts] = m[2].split(/\s*[,;]\s*(?![^()]*\))/);
-  const a = { attacker: m[1].trim(), target: target.trim(), weapon: null, modifier: 0, notes: [], free: false, charge: false, group: false };
+  const a = { attacker: m[1].trim(), target: target.trim(), weapon: null, modifier: 0, notes: [], free: false, charge: false, group: false, outnumber: null };
   if (!a.attacker || !a.target) return null;
   for (let p of parts) {
     p = p.replace(/[−–]/g, "-").trim();
     if (!p) continue;
     let mm;
+    const odds = outnumberWord(p);   // the DM's word on outnumbering replaces code's count (#85 Build 2)
+    if (odds) { a.outnumber = odds; continue; }
     if (/^(?:a\s+)?free(?:\s+attack)?$/i.test(p)) a.free = true;
     else if (GROUP_WORD.test(p)) a.group = true;
     else if (/^charg(?:e|es|ed|ing)$/i.test(p)) a.charge = true;
@@ -168,6 +171,8 @@ export function fightPart(p) {
   if (/^(?:a\s+)?free(?:\s+attack)?$/i.test(s)) return { free: true };
   if (/^charg(?:e|es|ed|ing)$/i.test(s)) return { charge: true };
   if (GROUP_WORD.test(s)) return { group: true };
+  const odds = outnumberWord(s);   // "outnumbering 2 to 1", "not outnumbered": the DM's ruling (#85 Build 2)
+  if (odds) return { outnumber: odds };
   return null;
 }
 // "Attack on Bandit 2" -> { name: "Attack", on: "Bandit 2" }; no "on": { name, on: "" }
@@ -243,10 +248,13 @@ export function advantageMoves({ opposed, winner, wounded }) {
 }
 
 // Round end (Core p. 164): each combatant who holds Advantage and gained none this round loses 1.
-// list: [{id, adv, defeated}], gained: Set of ids. Being outnumbered is the DM's to name (no Engaged data yet).
+// So does each who ends the Round outnumbered, whatever they gained: 1 point, not one for each reason (#85 Build 2).
+// list: [{id, adv, defeated, outnumbered?}], gained: Set of ids.
 export function decayAtRoundEnd(list, gained) {
-  return (list ?? []).filter((c) => !c.defeated && Number(c.adv) > 0 && !gained?.has?.(c.id)).map((c) => c.id);
+  return (list ?? []).filter((c) => !c.defeated && Number(c.adv) > 0 && (c.outnumbered || !gained?.has?.(c.id))).map((c) => c.id);
 }
+// those of them whose point went while they were outnumbered: the Round-end line names them
+export const outnumberedLost = (list, lost) => (list ?? []).filter((c) => c.outnumbered && (lost ?? []).includes(c.id)).map((c) => c.id);
 
 // Who acts next: the combatant after the current one when the attack was the current one's (its turn is not
 // over yet), else the current one (the tracker has moved on). turns: [{tokenId, name, defeated}]
@@ -1020,14 +1028,52 @@ export function unsayEngaged(test, m) {
       .replace(/<(p|li|div)>\s*<\/\1>/g, "");
   } catch (e) { console.warn("Malus fight | the card's list of modifiers", e); }
 }
+// A modifier code adds after the system set the test up, named on the card's list like the system's own lines
+export function sayModifier(test, n, label) {
+  try {
+    const b = test?.context?.breakdown;
+    if (!b) return;
+    if (typeof b.modifier === "number") b.modifier += Number(n) || 0;
+    if (typeof b.modifiersBreakdown !== "string") return;
+    const had = b.modifiersBreakdown, bullet = /&#8226;|&bull;|\u2022/.exec(had)?.[0] ?? "", br = !had || /<br/i.test(had) ? "<br>" : "\n";
+    b.modifiersBreakdown = `${had}${had && !/(?:<br\s*\/?>|\n)\s*$/.test(had) ? br : ""}${bullet ? `${bullet} ` : ""}${label} (${n >= 0 ? "+" : ""}${n} Modifier)${br}`;
+  } catch (e) { console.warn("Malus fight | the card's list of modifiers", e); }
+}
+// Outnumbering (Core p. 162; #85 Build 2, Dustin's decisions 4 and 6): every melee attack at a target in a fight gets
+// +20 for 2 to 1 and +40 for 3 to 1, counted from the Engaged record (engaged.js outnumberFor; the attacker counts
+// itself when it is just joining). said: the DM's word on the line ({bonus, ratio}), which replaces the count.
+// Once a test: the mark malusOutnumber stays in its options. A broken or missing record means no bonus.
+function meleeOdds(test, said = null) {
+  const o = test.preData.options;
+  if (o.malusOutnumber) return null;
+  const td = tokenDoc(test.context?.targets?.[0]);
+  if (!td) return null;
+  let out = null;
+  if (said) out = { bonus: Number(said.bonus) || 0, ratio: Number(said.ratio) || 0, said: true };
+  else {
+    const me = td.parent?.tokens?.get?.(test.context?.speaker?.token) ?? null;
+    let r = null;
+    try { r = globalThis.MalusNPC?.outnumberFor?.(td, me) ?? null; } catch (e) { console.warn("Malus fight | outnumbering", e); }
+    if (!r?.bonus) return null;
+    out = { bonus: r.bonus, ratio: r.ratio };
+  }
+  if (out.bonus) {
+    test.preData.testModifier = (Number(test.preData.testModifier) || 0) + out.bonus;
+    sayModifier(test, out.bonus, out.ratio ? `Outnumbering ${outnumberText(out)}` : "Outnumbering");
+  }
+  o.malusOutnumber = out;
+  return { outnumber: out };
+}
+export const OUTNUMBERED = "malusOutnumbered";   // Combat flag: {round, lost: [{id: token id, ratio}]} of the last Round's end
 const straying = new Set();   // weapon uuids whose stray shot is being set up (afterSetup leaves those be)
 // Every ranged test the engine resolves, after the system set it up and before it is rolled (npcAttack, and panel.js for a
 // PC's gold button or sheet roll): the -20 for a target Engaged with someone else, unless the system already gave it
 // (its own "engaged" status), or the shooter took Shooting into a Group (group: the info groupShot gave).
-export function afterSetup(test, { group = null } = {}) {
+export function afterSetup(test, { group = null, outnumber = null } = {}) {
   try {
     const o = test?.preData?.options;
-    if (!o || !engineRunning() || !isRanged(test.item) || straying.has(test.item?.uuid)) return null;
+    if (!o || !engineRunning() || straying.has(test.item?.uuid)) return null;
+    if (!isRanged(test.item)) return meleeOdds(test, outnumber);
     if (group) {   // Shooting into a Group: no -20, the system's own (its "engaged" status) taken back too
       // (the line's own malusGroup is already in the options when the system made the test, so it is not what says
       // the -20 was taken back: engagedModifier at 0 is. PC step 2026-12-14: the system's -20 stayed on a group shot.)
@@ -1682,7 +1728,7 @@ export async function npcAttack(a, mode) {
   finally { if (was) N.error = was; }
   if (!test) return tellDM(mode, refusedLine(what, `the system made no roll for ${at.name}'s ${item.name}${notes.length ? ` ("${notes.join('"; "')}")` : ""}.`));
   forced(test);
-  afterSetup(test, { group: grp?.info ?? null });   // Shooting into Melee's -20, or the group's marks
+  afterSetup(test, { group: grp?.info ?? null, outnumber: a.outnumber ?? null });   // Shooting into Melee's -20 or the group's marks; a blow's outnumbering
   await test?.roll();
   return test;
 }
@@ -1952,11 +1998,20 @@ async function onCombatUpdate(c, changed) {
   const was = c.previous?.round ?? lastRound.get(c.id);
   lastRound.set(c.id, c.round);
   if (was === undefined || !(c.round > was)) { gained.clear(); return; }
-  const list = c.combatants.map((cb) => ({ id: cb.actor?.uuid, adv: advOf(cb.actor), defeated: cb.isDefeated ?? cb.defeated, actor: cb.actor }));
-  for (const id of decayAtRoundEnd(list, gained)) {
+  // who ended that Round outnumbered (#85 Build 2): read at the Round that ended, the tracker has moved on
+  let odds = [];
+  try { odds = globalThis.MalusNPC?.outnumberedOf?.(c, { round: was }) ?? []; } catch (e) { console.warn("Malus fight | outnumbered", e); }
+  const list = c.combatants.map((cb) => ({ id: cb.actor?.uuid, adv: advOf(cb.actor), defeated: cb.isDefeated ?? cb.defeated, actor: cb.actor,
+    tokenId: cb.tokenId, outnumbered: odds.find((x) => x.id === cb.tokenId) ?? null }));
+  const lost = decayAtRoundEnd(list, gained);
+  for (const id of lost) {
     const a = list.find((x) => x.id === id)?.actor;
     try { await a?.modifyAdvantage(-1); } catch {}
   }
+  // the Round-end line (round-end.js, maybe another GM's window) names those whose point went while outnumbered
+  const named = outnumberedLost(list, lost).map((id) => list.find((x) => x.id === id)).map((x) => ({ id: x.tokenId, ratio: x.outnumbered.ratio }));
+  try { if (named.length || (c.getFlag?.("world", OUTNUMBERED)?.lost ?? []).length) await c.setFlag("world", OUTNUMBERED, { round: was, lost: named }); }
+  catch (e) { console.warn("Malus fight | outnumbered flag", e); }
   gained.clear();
   for (const x of list) if (x.actor) advSeen.set(x.id, advOf(x.actor));
 }

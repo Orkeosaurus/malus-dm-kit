@@ -34,6 +34,7 @@ For an `> Attack:` line and a PC's `Attack on <token>` button (`malus-narrator/f
 - **Surprised target:** +20 to the attack, +1 Advantage to the attacker (p. 164), and no defence (p. 157). Surprise ends after the attack.
 - **Stunned target, melee:** +1 Advantage to the attacker before rolling (p. 169).
 - **`charge`:** +1 Advantage (p. 164). **`free`** (a free attack on a foe leaving melee): +1 Advantage, +20, no defence (p. 165).
+- **Outnumbering** in melee (p. 162; since 2026-12-17, #85 Build 2): +20 at 2 to 1, +40 at 3 to 1, counted from who is Engaged with whom (the attacker counts itself when it joins; the down do not count), on an NPC's line, a PC's button and a PC's sheet roll at a target; the card's list says "Outnumbering 2 to 1". The words `outnumbering 2 to 1`, `outnumbering 3 to 1` or `not outnumbered` on the line are the DM's ruling and replace the count (`+20 outnumbering 2 to 1` is read the same way, once). Ending a Round outnumbered: -1 Advantage, by code.
 - The target itself: the button and the line target the named token, so everything above that needs a target applies.
 - **A Pistol shot at the foe the shooter is Engaged with** (p. 161, since #85): no -20, and the target may defend with a Melee skill (an NPC's is rolled by code, a PC gets the Defend buttons for the weapons in hand, never Dodge).
 - **Shooting into Melee** (ON, Dustin 2026-11-27, p. 162): a shot at a target Engaged with someone else -20, once (a PC's sheet roll at a target too; the system's own when the target carries the Engaged status, else code's). A miss the -20 alone made hits one of the others: code rolls which, and that hit. **`group`** in its place (Shooting into a Group): no -20, +20 for 3-6, +40 for 7-12, +60 for 13 or more, and code rolls first which of them the shot is at.
@@ -49,7 +50,6 @@ The button runs the same calculation as the dialog. With `skipDialog`, warhammer
 
 ## C. Foundry never adds it. Always put it in the `> Test:` line with its reason
 
-- **Outnumbering** in melee: `+20 outnumbering 2 to 1`, `+40 outnumbering 3 to 1` (p.162).
 - **Stunned target** on a test that is not an attack line or button: a melee attacker gains +1 Advantage before rolling: `+10 target Stunned` (p.169). (Attacks: A2.)
 - **Deafened target**, attacked from the flank or rear: `+10 target Deafened, from behind` (p.168).
 - **Attacking an Engaged opponent in the sides or rear:** `+20 from the side` (p.161).

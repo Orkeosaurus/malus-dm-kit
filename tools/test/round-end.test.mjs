@@ -645,3 +645,18 @@ test("the pass ends a Resolve spend's mark at the right round: Critical Wound pe
   assert.deepEqual(pc.effects, []);
   assert.match(lineFor("c9").body.text, /round 2 over\. Miri is no longer immune to Psychology \(the Resolve spend ended\): the Fear of Troll is back; /);
 });
+
+// ---------- #85 Build 2: outnumbered at the Round's end, Swarm and Unstable (Core pp. 164, 342, 343)
+test("factsLine: the outnumbered who lost their point, a Swarm's Wound and Unstable's Wounds are named", () => {
+  const W2 = (wounds) => ({ wounds, conds: {} });
+  const line = E.factsLine({ round: 3, people: [
+    { name: "Ada", before: W2(9), after: W2(8), losses: [{ cond: "swarm", n: 1 }], outnumbered: { ratio: 2 } },
+    { name: "Ghost", before: W2(4), after: W2(0), losses: [{ cond: "unstable", n: 4 }], also: ["is at 0 Wounds: Unstable destroys it (Core p. 343), yours to tell"] },
+    { name: "Bruno", before: W2(7), after: W2(7), outnumbered: { ratio: 3 } },
+    { name: "Carl", before: W2(7), after: W2(7) },
+  ] });
+  assert.equal(line, "[Round end, from the DM Helper: round 3 over. "
+    + "Ada lost 1 Wound to the Swarm on them (Core p. 342) (8 left); ended the Round outnumbered 2 to 1: -1 Advantage. "
+    + "Ghost lost 4 Wounds to Unstable (Core p. 343) (0 left); is at 0 Wounds: Unstable destroys it (Core p. 343), yours to tell. "
+    + "Bruno ended the Round outnumbered 3 to 1: -1 Advantage. Already done by code: don't apply any of it again.]");
+});
