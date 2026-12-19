@@ -256,8 +256,9 @@ try {
   await feed(OTHER);
   const kept = await goldButtons();
   check(kept.some((x) => COOL.test(x)), `1. after a reply to another player with no test, the Cool button is still there: ${j(kept)}`, kept);
-  const fields = await inPlayer(({ name }) => globalThis.MalusOffers.fields(name, "Cool", { roll: 50, target: 40, SL: "-1", outcome: "failure" },
-    `${name} rolled Cool Test: 50 against 40`), { name: C.name });
+  // the roll's text as the panel's describe() writes it: the first name ("Gundrik rolled ..."), never the copy's
+  const fields = await inPlayer(({ name, first }) => globalThis.MalusOffers.fields(name, "Cool", { roll: 50, target: 40, SL: "-1", outcome: "failure" },
+    `${first} rolled Cool Test: 50 against 40`), { name: C.name, first: PCNAME });
   check(fields?.offer?.asked === true && /against/.test(fields.offer.line ?? ""), "1. a roll of it goes to the bridge as asked, with the DM's line", fields?.offer);
 
   // ---------- 2. the roll: code rolls the other side ----------

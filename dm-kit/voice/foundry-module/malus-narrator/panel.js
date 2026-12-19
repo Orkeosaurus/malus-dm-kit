@@ -1264,9 +1264,13 @@ export function initPanel() {
       // #90 Build 2: a line "against <someone>'s <test>": the table GM's window rolls the other side and sends both; a
       // Fortune reroll of this side meets the same roll of the other
       const o = offerOf(pending, text);
+      // #116: a roll the table's window sends for this one takes its button now, as its echo would (a test carried
+      // past a reply to another player no longer goes with the next reply)
+      const handedOff = () => { pending = markRolled(pending, text); drawPending(); };
       // #94: a Heal line "on <patient>": the table GM's window applies it and sends the roll with what it did
       const hl = globalThis.MalusSick?.healOffer?.(test, o, fields) ?? null;
       if (hl) {
+        handedOff();
         globalThis.MalusSick.healRolled(test, hl.offer, { text, fields, reroll: hl.reroll })
           .then((r) => { if (r !== "taken") send(`${text} (Heal on ${hl.offer.heal.on}: the table's window did not take it, so apply it by hand.)`, "roll", fields); })
           .catch((e) => { console.warn("Malus DM | Heal", e); send(text, "roll", fields); });
@@ -1276,6 +1280,7 @@ export function initPanel() {
       const opp = o?.against ? o : again;
       if (opp) {
         if (o?.against) lastAgainst.set(test.actor.id, { offer: o, at: Date.now() });
+        handedOff();
         opposed(test, opp, { text, fields, reroll: !o || !!fields.reroll })
           .then((r) => { if (r !== "taken") send(`${text} (Against ${opp.against.target ?? `${opp.against.who}'s ${opp.against.test}`}: the table's window did not take it, so compare by hand.)`, "roll", fields); })
           .catch((e) => { console.warn("Malus DM | Opposed Test", e); send(text, "roll", fields); });
@@ -1296,7 +1301,7 @@ export function initPanel() {
   globalThis.MalusOffers = {
     build: "roll-offers 2026-11-20",
     rollDesk: "roll-desk 2026-11-25",   // the roll desk's fields (issue #54): what a roll of this text would send
-    openTests: "open-tests 2026-12-19",   // a called test keeps its button through a reply to another player (#116)
+    openTests: "open-tests 2026-12-19b",   // a called test keeps its button through a reply to another player (#116); "b": a roll handed to the table takes its button
     fields: (actor, skill, result, text) => rollFields({ actor, skill, result, offer: offerOf(pending, text), allTests: critsAll() }),
     describe: (test) => describe(test),   // the line the DM gets for a roll (dm-kit/build-test/difficulty: a double outside a fight)
     pc: () => pc()?.name ?? null,
