@@ -82,9 +82,9 @@ him):
     advantage.js, psych.js, tests.js, the #110 guard); B3 skycraft (lights.js, ranges, shop.js). B1 DONE, PASSED
     12-17 (run 3 at b7b0ba9; main c5e53b0 to b7b0ba9; also touched mount.js, mount-engine.js, do.js, hands-engine.js,
     sandbox.js, pages.py, do_lines.py; [[mounts-build]]); PC free from ~09:05Z 12-17. B2 DONE, PASSED 12-19 (run 10 at 1be8b65, sandbox check
-    203/203 at 47b02a8; main 585503f to 47b02a8; [[mounts-b2-build]]); #111 open for B3; PC free from ~05:40Z 12-19. B3 CODED 12-19 on branch
-    claude/project-thread-wtg7lq (cd2c500), NOT on main; PC test after "Stop the hidden login losing its storage",
-    on his yes card ([[mounts-b3-build]]).
+    203/203 at 47b02a8; main 585503f to 47b02a8; [[mounts-b2-build]]); PC free from ~05:40Z 12-19. B3 (skycraft) DONE, PASSED 12-19 (run 3 at
+    d838c39; main 1d1b22c, 96027ce, d838c39; [[mounts-b3-build]]); #111 CLOSED; PC free from ~20:15Z 12-19, world
+    cards B1 thread told.
 
 **Designed or owed, NOT queued (Dustin places them):** carts, wagons, coaches and boats as driven vehicles (later
 idea from #111's design, 12-15; EiS Companion has the sheets and rules); #40 three things to watch at the next sandbox night; #43
