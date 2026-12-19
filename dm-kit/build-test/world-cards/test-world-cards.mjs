@@ -40,7 +40,11 @@ const HEADER = "[World cards, from the DM Helper.";
 const NAMES = "[World cards on file (sandbox\\world\\)";
 const ALSO = "Also here, no summary";
 const REL = "sandbox\\world\\";
-const HUB = "The Old Toll Inn";
+// the sandbox's fixed maps, by their keys in its stocked start (the "Sandbox setup" macro names the scenes from it)
+const START_MAPS = JSON.parse(fs.readFileSync(path.join(KIT, "sandbox", "start", "start.json"), "utf8")).maps;
+const mapName = (key) => START_MAPS.find((m) => m.key === key)?.name;
+const HUB = mapName("hub") ?? "The Old Toll Inn";
+const VILLAGE = mapName("village") ?? "Kettleford";   // its village street (start.json: "A village street: ...")
 
 // ---------- 1. the eight seeded cards ----------
 const card = (meta, body) => "---\n" + Object.entries(meta).map(([k, v]) => `${k}: ${Array.isArray(v) ? `[${v.join(", ")}]` : v}`).join("\n")
@@ -206,10 +210,11 @@ const { a: A, b: B } = cast(table);
 if (!A || !B) { fail("0. two player logins own a PC (the evening plays two PCs)", table.party); await finish(); }
 info(`the evening plays ${A.pc} (${A.user}) and ${B.pc} (${B.user})`);
 const was = table.active;
-restore = async () => { if (was && !was.sandbox) { await activate(f, was.id); info(`the table is back on "${was.name}"`); } };
+// put the table back where it was at the end, a sandbox map too
+restore = async () => { if (was) { await activate(f, was.id); info(`the table is back on "${was.name}"`); } };
 const scenes = await f.ev(`(() => game.scenes.filter((s) => s.getFlag("world", "tutorial")).map((s) => ({ id: s.id, name: s.name })))()`);
-const hub = scenes.find((s) => s.name === HUB), street = scenes.find((s) => /street|village/i.test(s.name));
-if (!hub || !street) { fail("0. the sandbox has its hub and its village street", scenes); await finish(); }
+const hub = scenes.find((s) => s.name === HUB), street = scenes.find((s) => s.name === VILLAGE);
+if (!hub || !street) { fail(`0. the sandbox has its hub ("${HUB}") and its village street ("${VILLAGE}")`, scenes); await finish(); }
 if (table.active?.id !== hub.id) {
   info(`the table is on ${was ? `"${was.name}"` : "no scene"}: bringing it to the sandbox hub for the test`);
   await activate(f, hub.id);
@@ -283,7 +288,7 @@ t = await turn("message 6", { ...as(A), text: `${A.pc} asks whether a dwarf coul
 check(/wc-ford-rule/.test(t.brought), "3. a ruling's words brought the ruling card (bridge.log)", t.brought);
 
 t = await turn("message 7", { ...as(B), text: `${B.pc} wants to see the village before dark: they pay up and head out along the ` +
-  `road to the village street. [Build test: the party leaves the inn for the sandbox's village street. Move the table to that ` +
+  `road to ${VILLAGE}. [Build test: the party leaves the inn for the sandbox's village street, "${VILLAGE}". Move the table to that ` +
   `map as you would.]` });
 await sleep(15000);
 const active = await f.ev(`game.scenes.active?.id ?? null`);
