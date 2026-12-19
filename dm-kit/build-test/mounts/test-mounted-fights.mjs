@@ -287,7 +287,9 @@ try {
   const ride = await inPage(async (id) => { const a = game.actors.get(id), s = a.itemTypes.skill.find((i) => /^ride\b/i.test(i.name));
     if (s) { if (!(Number(s.system?.advances?.value) > 0)) await s.update({ "system.advances.value": 5 }); }
     else { const src = game.items.find((i) => i.type === "skill" && /^ride\b/i.test(i.name))?.toObject() ?? { name: "Ride (Horse)", type: "skill", system: { characteristic: { value: "ag" } } };
-      delete src._id; src.name = "Ride (Horse)"; foundry.utils.setProperty(src, "system.advances.value", 5); await a.createEmbeddedDocuments("Item", [src]); }
+      delete src._id; src.name = "Ride (Horse)"; foundry.utils.setProperty(src, "system.advances.value", 5); // run 2: this call never came back (the system may ask in a window): no specialisation asked, and 20 s at most
+      const made = await Promise.race([a.createEmbeddedDocuments("Item", [src], { skipSpecialisationChoice: true }).then(() => "made", (e) => `error: ${e?.message ?? e}`), new Promise((r) => setTimeout(() => r("no answer in 20 s"), 20000))]);
+      if (made !== "made") { for (const w of [...(foundry.applications.instances?.values?.() ?? [])]) if (/dialog/i.test(w.constructor?.name ?? "")) { try { await w.close(); } catch {} } return [`NOT made (${made})`]; } }
     return a.itemTypes.skill.filter((i) => /^ride\b/i.test(i.name)).map((i) => `${i.name} +${i.system?.advances?.value}`); }, C.id);
   info(`2. the copy's Ride: ${ride.join(", ")}`);
   info(`2. ${HORSE}: traits ${tr.now.join(", ")}${J(tr.was) !== J(tr.now) ? ` (set for the test on this sandbox sheet; it came as ${tr.was.join(", ")})` : ""}`);
