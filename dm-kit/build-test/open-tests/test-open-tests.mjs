@@ -132,7 +132,7 @@ print(json.dumps(out))
   const report = reportName ? path.resolve("dm-kit/practice/reports", reportName) : null;
   if (report && fs.existsSync(report)) {
     const owed = fs.readFileSync(report, "utf8").split("## Owed items")[1] ?? "";
-    check(/^\|\s*116\s*\|/m.test(owed), `6. the report's owed table has item 116 (${reportName})`, owed.slice(0, 400));
+    check(/^\|\s*#?116\s*\|/m.test(owed), `6. the report's owed table has item 116 (${reportName})`, owed.slice(0, 400));
   } else info("6. no report named by the bridge (a --records run): read its owed table by hand");
   finish();
 }

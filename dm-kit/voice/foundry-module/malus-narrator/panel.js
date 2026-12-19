@@ -7,7 +7,7 @@ import { pickFor } from "./pick.js";
 // Private messages to the DM stay with their sender (GM logins see them folded away): private.js
 import { forViewer, stateForViewer } from "./private.js";
 // Who a test the DM offers belongs to, and which roll answers it (offers.js)
-import { norm, claim, offerFor, markRolled, paragraphOf, nameMatches, firstName, offerOf, rollFields, doubleOf, READ_AT, keepOpen } from "./offers.js";
+import { norm, claim, offerFor, markRolled, paragraphOf, nameMatches, firstName, offerOf, rollFields, doubleOf, READ_AT, keepOpen, dropStale } from "./offers.js";
 // Table-chat posts no person typed (a module's weather, a result card) never wake the DM: chat-kind.js
 import { machinePost } from "./chat-kind.js";
 // What the speaker's PC can see, for the DM's "In view" block (issue #25 Build 3, view.js)
@@ -274,12 +274,14 @@ async function poll() {
   if (polling) return;
   polling = true;
   syncMode();
+  dropCarried("time");   // a carried test's 30 minutes (#116)
   try {
     const asked = shownMode;
     const st = await api(`/state?since=${count}&mode=${asked}`);
     if (asked !== mode()) { polling = false; return; }   // scene changed mid-request
     if (online === false || st.count < count) {   // reconnected or new session: redraw everything
-      el.querySelector(".mdm-log").innerHTML = ""; count = 0; lastReply = null; online = true; polling = false; return poll();
+      // the history comes again from its start: no test of the old conversation is carried into it (#116)
+      el.querySelector(".mdm-log").innerHTML = ""; count = 0; lastReply = null; online = true; polling = false; pending = []; return poll();
     }
     online = true;
     forViewer(st.history, game.user).forEach((e, i) => {
@@ -734,18 +736,27 @@ function shotShut(t) {
 }
 // a history entry's time in ms (the bridge writes seconds)
 const msOf = (t) => (Number.isFinite(Number(t)) && Number(t) > 0 ? (Number(t) < 1e11 ? Number(t) * 1000 : Number(t)) : null);
-// #116: a test carried over from an earlier reply ends when the map shown changes or a fight starts or ends
+// #116: a test carried over from an earlier reply ends when the map shown changes, a fight on it is made, starts or
+// ends ("scene", "fight"), or 30 minutes after its reply ("time", at each poll: offers.js dropStale)
 let pendingScene = null;
 function dropCarried(why) {
+  if (!pending.some((t) => t.carried)) return;
+  if (why === "time") {
+    const left = dropStale(pending);
+    if (left.length === pending.length) return;
+    pending = left;
+    return drawPending();
+  }
   if (why === "scene") {
     const id = canvas?.scene?.id ?? null;
     if (id === pendingScene) return;
     pendingScene = id;
   }
-  if (!pending.some((t) => t.carried)) return;
   pending = pending.filter((t) => !t.carried);
   drawPending();
 }
+// a fight on the map this window shows (a round counter is no fight): made, started (round 1) or ended
+const fightHere = (c) => !!c && !isCounter(c) && (!c.scene || c.scene.id === canvas?.scene?.id);
 
 // keep the pending list in step with the conversation: a DM reply sets it (a test still open for this window's PC
 // stays, #116), rolling one clears it
@@ -759,7 +770,7 @@ function trackPending(e) {
     for (const x of t) if (x.extended) putExtended(x, e);
     // #116: a reply that calls no test for this window's PC leaves its open one standing (the DM may answer another
     // player first); one that calls a test for it replaces it (offers.js keepOpen)
-    pending = e.follows ? [...pending, ...t] : keepOpen(pending, t, { me: pc()?.name });
+    pending = keepOpen(pending, t, { me: pc()?.name, follows: !!e.follows });
     worldRolls = e.follows ? [...worldRolls, ...w] : w;
   }
   else if (e.role === "roll") {
@@ -1212,7 +1223,8 @@ export function initPanel() {
   Hooks.on("canvasReady", () => drawTutorialButton());
   pendingScene = canvas?.scene?.id ?? null;                    // #116: a carried test ends with its map ...
   Hooks.on("canvasReady", () => dropCarried("scene"));
-  for (const h of ["createCombat", "deleteCombat"]) Hooks.on(h, (c) => { if (!isCounter(c)) dropCarried("fight"); });   // ... or when a fight starts or ends
+  for (const h of ["createCombat", "deleteCombat"]) Hooks.on(h, (c) => { if (fightHere(c)) dropCarried("fight"); });   // ... or a fight here
+  Hooks.on("updateCombat", (c, ch) => { if (ch?.round === 1 && fightHere(c)) dropCarried("fight"); });
   drawTutorialButton();
   Hooks.on("malusFightOffers", () => drawPending());   // a Defend or Hit choice came or went (fight.js)
   Hooks.on("malusOwed", () => drawPending());           // an owed test came or went (tests.js)

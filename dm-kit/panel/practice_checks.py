@@ -474,20 +474,31 @@ def called_test(rec, a):
             and isinstance(b.get("t"), (int, float)) and b["t"] < t and str(b.get("result") or "").startswith("rolled")
             and _skill((b.get("action") or {}).get("roll")) == skill]
     start = max(prev + [t - CALL_S])
-    first = re.escape((_key(a.get("pc")).split() or ["?"])[0])
+    first = _first(a.get("pc"))
+    pcs = [_first(p) for p in (rec.get("logins") or {}).values() if p]
     hit = None
     for e in dm_entries(rec.get("transcript")):
         if not (start <= (e.get("t") or 0) <= t):
             continue
-        for raw, head, body in _lines(e.get("text")):
-            if _kind(head) != "test":
-                continue
-            who = re.sub(r"^test\s*(?:for\b)?", "", head, flags=re.I).strip()
-            if who and not re.search(rf"\b{first}\b", who, re.I) and not ALL_PCS.search(who):
-                continue
-            if _skill(body) == skill:
+        for para in re.split(r"\n\s*\n", str(e.get("text") or "")):
+            for raw, head, body in _lines(para):
+                if _kind(head) != "test" or _skill(body) != skill:
+                    continue
+                who = re.sub(r"^test\s*(?:for\b)?", "", head, flags=re.I).strip()
+                if who:
+                    if not re.search(rf"\b{re.escape(first)}\b", who, re.I) and not ALL_PCS.search(who):
+                        continue
+                else:      # no name: as the panel reads it, the one PC its paragraph names, else every PC
+                    named = [p for p in pcs if re.search(rf"\b{re.escape(p)}\b", para, re.I)]
+                    if len(named) == 1 and named[0].lower() != first.lower():
+                        continue
                 hit = (e, body)
     return hit
+
+
+def _first(pc):
+    """A PC's first name as the DM writes it ("Lambert (Tutorial)" -> "lambert"), or "?"."""
+    return (_key(pc).split() or ["?"])[0]
 
 
 def check_own_roll(rec, sc=None):
@@ -506,7 +517,7 @@ def check_own_roll(rec, sc=None):
         nxt = _next_roll(rec, a)
         after = [e for e in dm_entries(tr) if t <= (e.get("t") or 0) <= min(nxt, t + OWN_ROLL_S)] or \
             [e for e in dm_entries(tr) if (e.get("t") or 0) >= t][:1]
-        first = re.escape((_key(a.get("pc")).split() or ["?"])[0])
+        first = re.escape(_first(a.get("pc")))
         again = re.compile(rf">\s*\**\s*Test\s+for\s+{first}\b", re.I)
         named = re.compile(rf"\b{first}\b", re.I)
 
@@ -542,15 +553,19 @@ def check_opposed_one_side(rec, sc=None):
         if any(e.get("role") == "roll" and OPPOSED_TOLD.search(str(e.get("text") or "")) and t - 5 <= (e.get("t") or 0) <= end
                for e in tr):
             continue
-        about = re.compile(rf"\b(?:{re.escape((_key(a.get('pc')).split() or ['?'])[0])}|{re.escape(_skill(act.get('roll')))})\b", re.I)
+        about = re.compile(rf"\b(?:{re.escape(_first(a.get('pc')))}|{re.escape(_skill(act.get('roll')))})\b", re.I)
         told = next((e for e in dm_entries(tr) if t <= (e.get("t") or 0) <= end and about.search(str(e.get("text") or ""))
                      and used_roll(str(e.get("text") or ""))), None)
         if not told:
             continue
+        # the other side's card: a GM's roll (the NPC's side, by code or DM Helper `roll`), or one by the person the
+        # line named (another PC's side); another player's own roll in between is not it
+        them = AGAINST.split(hit[1], 1)[-1].strip()
+        named = re.sub(r"'s?\b.*$", "", them).strip()
         other = any(ev.get("kind") == "chat" and ev.get("mtype") == "test" and not names_match(ev.get("speaker"), a.get("pc"))
+                    and (ev.get("gm") or names_match(ev.get("speaker"), named))
                     and call_t <= _t(ev) <= (told.get("t") or 0) for ev in rec.get("events") or [])
         if not other:
-            them = AGAINST.split(hit[1], 1)[-1].strip()
             out.append(_f("opposed-one-side", "break", f"an Opposed Test told from one side: {a.get('pc')}'s {act.get('roll')} "
                           f"against {them}, told before the other side was rolled",
                           str(told.get("text") or "").splitlines()[0], t))

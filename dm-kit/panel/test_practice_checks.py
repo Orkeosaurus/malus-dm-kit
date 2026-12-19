@@ -559,6 +559,18 @@ class PracticeSlipsDec18(unittest.TestCase):
         self.haggle(call=self.CALL.replace("Test for Runner:", "Test:"), card_t=T0 + 238)
         self.assertEqual(found(self.r, "own-roll"), [])
 
+    def test_an_unnamed_test_line_is_read_from_its_paragraph(self):
+        # as the panel gives the button: one PC named in its paragraph gets it, else every PC does
+        self.haggle(call="Hero, the pedlar eyes you.\n> Test: Haggle, Challenging", card_t=T0 + 238)
+        self.assertEqual([f["weight"] for f in found(self.r, "own-roll")], ["break"])
+
+    def test_another_player_s_roll_is_not_the_other_side(self):
+        # only a GM's card (an NPC's side) or one by the person the line named counts as the other side
+        self.haggle(telling="> Fumble on the Haggle: an Astounding Failure, the price stands.")
+        self.r["events"].append({"t": T0 + 238, "kind": "chat", "mtype": "test", "speaker": "Hero (Tutorial)", "user": "Bo",
+                                 "gm": False, "text": "Perception Test 30 vs 45 +1 Success."})
+        self.assertEqual([f["weight"] for f in found(self.r, "opposed-one-side")], ["break"])
+
     def test_an_opposed_test_told_from_one_die_is_a_break(self):
         # night 2150: the DM told the loss from Runner's die, and rolled Wilma's side only after the Fortune reroll
         self.haggle(card_t=T0 + 270, telling="> Fumble on the Haggle (33 against 32): an Astounding Failure. A lost haggle "
@@ -569,7 +581,7 @@ class PracticeSlipsDec18(unittest.TestCase):
         self.assertEqual(found(self.r, "own-roll"), [])               # it was called: never "unasked"
 
     def test_the_other_side_first_or_code_s_own_outcome_is_no_finding(self):
-        self.haggle(card_t=T0 + 238, telling="> Fumble on the Haggle: a lost haggle, the price stands.")
+        self.haggle(card_t=T0 + 238, telling="> Fumble on the Haggle: an Astounding Failure, the price stands.")
         self.assertEqual(found(self.r, "opposed-one-side"), [])
         self.r = clean_run()
         self.haggle(code=True, telling="Wilma wins the haggle. The price stands.")

@@ -112,14 +112,22 @@ export function markRolled(offers, text) {
 // DM may answer another player before I roll (2026-12-18: that reply took Lambert's Haggle button away, and his roll
 // then met no line). A reply that calls one for me replaces mine. Never carried: a test I rolled, an attack (it
 // belongs to its turn), one older than KEEP_MS. Other PCs' tests: the newest reply's only (a window matches its own
-// PC's rolls). A carried offer keeps its `at`, so an Opposed Test keeps its key (tests.js keyOf).
+// PC's rolls). A carried offer keeps its `at`, so an Opposed Test keeps its key (tests.js keyOf). follows: a later part
+// of the same reply, which adds its tests to the reply's own; one that calls a test for me ends my carried one.
 export const KEEP_MS = 30 * 60000;
-export function keepOpen(old, fresh, { me, now = Date.now(), keepMs = KEEP_MS } = {}) {
+export function keepOpen(old, fresh, { me, now = Date.now(), keepMs = KEEP_MS, follows = false } = {}) {
   const list = fresh ?? [];
+  if (follows) return [...(me && list.some((t) => offerFor(t, me)) ? (old ?? []).filter((t) => !t.carried) : old ?? []), ...list];
   if (!me || list.some((t) => offerFor(t, me))) return list;
   const mine = (old ?? []).filter((t) => !t.on && offerFor(t, me) && Number.isFinite(t.seen) && now - t.seen <= keepMs);
   for (const t of mine) t.carried = true;
   return [...mine, ...list];
+}
+
+// The open tests less the carried ones whose reply is more than keepMs old at `now`: a carried test ends after 30
+// minutes even when no new reply comes to end it (panel.js checks at each poll).
+export function dropStale(list, now = Date.now(), keepMs = KEEP_MS) {
+  return (list ?? []).filter((t) => !(t.carried && Number.isFinite(t.seen) && now - t.seen > keepMs));
 }
 
 // ---------- the roll desk's fields (issue #54, brief project-files/briefs/haiku-rolls-nudges-alerts.md, Build 1) ----------

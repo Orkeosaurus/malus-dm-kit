@@ -229,3 +229,24 @@ test("a test I already rolled, one for another PC, an attack, or one 30 minutes 
   assert.deepEqual(O.keepOpen(old, [], { me: undefined, now: T0 + 1000 }), []);          // no PC played in this window
   assert.equal(O.keepOpen(old, [], { me: LAMBERT, now: T0 + 1000 })[0].carried, true);
 });
+
+test("a follow-on part of a reply adds its tests; one that calls a test for my PC ends my carried one (#116)", () => {
+  const haggle = at(offers("> Test for Lambert: Haggle, Challenging"), T0);
+  const carried = O.keepOpen(haggle, [], { me: LAMBERT, now: T0 + 5000 });            // a reply to Miri: still open
+  const early = at(offers("> Test for Miri: Athletics"), T0 + 5000);
+  const withEarly = O.keepOpen(carried, early, { me: LAMBERT, now: T0 + 5000 });
+  const miri = at(offers("> Test for Miri: Cool"), T0 + 6000);
+  assert.deepEqual(O.keepOpen(withEarly, miri, { me: LAMBERT, now: T0 + 6000, follows: true }).map((t) => t.name),
+    ["Haggle", "Athletics", "Cool"]);                                                 // a follow-on adds, as before
+  const mine = at(offers("> Test for Lambert: Charm"), T0 + 6000);
+  assert.deepEqual(O.keepOpen(withEarly, mine, { me: LAMBERT, now: T0 + 6000, follows: true }).map((t) => t.name),
+    ["Athletics", "Charm"]);                                                          // the reply's own early test stays
+});
+
+test("a carried test ends 30 minutes after its reply, with no new reply to end it (#116)", () => {
+  const carried = O.keepOpen(at(offers("> Test for Lambert: Haggle"), T0), [], { me: LAMBERT, now: T0 + 1000 });
+  const fresh = at(offers("> Test for Miri: Cool"), T0 + 1000);
+  const list = [...carried, ...fresh];
+  assert.deepEqual(O.dropStale(list, T0 + O.KEEP_MS).map((t) => t.name), ["Haggle", "Cool"]);
+  assert.deepEqual(O.dropStale(list, T0 + O.KEEP_MS + 1).map((t) => t.name), ["Cool"]);   // only a carried one goes
+});
