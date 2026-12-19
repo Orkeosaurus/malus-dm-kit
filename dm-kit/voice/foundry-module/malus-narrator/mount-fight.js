@@ -82,7 +82,7 @@ function dbg(what, more = {}) {
   try { K.note(`fight: ${what}`, more); const t = tests(); if (t && Array.isArray(t.log)) t.log = [...t.log, { at: Date.now(), what: `mount ${what} ${JSON.stringify(more).slice(0, 300)}` }].slice(-60); } catch {}
 }
 const errOf = (e) => String(e?.message ?? e).slice(0, 120);
-const tell = (lines, actor) => { const text = [].concat(lines).filter(Boolean).join(" "); if (text) K.say(text, K.spaceOf(actor)); };
+const tell = (lines, actor) => { const text = [].concat(lines).filter(Boolean).join(" "); if (text) { K.say(text, K.spaceOf(actor)); dbg("told", { text: text.slice(0, 240) }); } };
 
 // ---------------------------------------------------------------- the tracker: no line for a ridden mount
 // combat.js: a token that is a ridden mount -> {mount, rider} (names) | null

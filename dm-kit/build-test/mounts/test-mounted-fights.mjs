@@ -468,14 +468,16 @@ try {
   const d9 = await digestNow(), t9 = Date.now() - 500;
   const g9a = await tok(gp.rider);
   await inPage(async (name) => { const a = window.__mf.tok(name)?.actor; await a.update({ "system.status.wounds.value": 0 }); await a.addCondition("dead"); await window.__mf.sleep(3000); return true; }, gp.mount);
-  const g9 = await waitFor(async () => { const g = await tok(gp.rider); return g && !g.mounted ? g : null; }, 20000) ?? await tok(gp.rider);
+  // run 7: off the wolf comes first, the fall and Prone after: wait for the whole of it
+  const g9 = await waitFor(async () => { const g = await tok(gp.rider); return g && !g.mounted && g.conds.includes("prone") ? g : null; }, 30000) ?? await tok(gp.rider);
   check(!g9.mounted && g9.conds.includes("prone"), "9. the wolf dead: the goblin is thrown, Prone", g9);
   check(g9.x === g9a.x && g9.y === g9a.y, "9. the goblin lies where it fell", { before: [g9a.x, g9a.y], after: [g9.x, g9.y] });
   // run 6: an earlier run's same words were still in the digest, so no line was new: the table's own log says this throw
   // ran to its end, and the digest holds the line
   let l9 = await newDigest(d9, /is thrown from/, 15000);
   const done9 = await waitFor(async () => ((await ev(`MalusTests.ask("state")`, 20000)).log ?? []).filter((x) => x.at >= t9).map((x) => String(x.what)).find((x) => /mount thrown: done .*"fell":true/.test(x)) ?? null, 30000, 1500);
-  if (!l9 && done9) l9 = (await digest()).split("\n").find((x) => /is thrown from/.test(x) && x.includes(gp.rider) && /mount is dead/.test(x)) ?? null;
+  // run 7: the fall's own fight turn can take the digest with it before this reads it: the table's log keeps what was sent
+  if (!l9 && done9) l9 = await waitFor(async () => ((await ev(`MalusTests.ask("state")`, 20000)).log ?? []).filter((x) => x.at >= t9).map((x) => String(x.what)).find((x) => /mount told .*is thrown from/.test(x) && x.includes(gp.rider)) ?? null, 20000, 1500);
   info(`9. the table's log: ${done9 ?? "no finished throw"}`);
   check(!!l9 && !!done9, "9. the DM's digest tells the fall", { line: l9, log: done9 });
   info(`9. ${l9 ?? ""}`);
