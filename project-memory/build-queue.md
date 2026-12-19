@@ -133,4 +133,5 @@ Related: [[sandbox-design]], [[pc-step]]
 28. 12-18 practice slips #116 (Dustin 12-19 "1"; brief practice-slips-dec18.md): one build, CODED 12-19 on branch
     claude/project-thread-45apwa (214bfe9), NOT on main; shares panel.js, offers.js, practice.js, practice-engine.js,
     practice.py, practice_checks.py, the guide (one line), opposed.md, unasked-roll.md; merged on top of #25. PC test
-    asked "in its turn" (after #27) on a card 12-19 ([[practice-slips-dec18]]).
+    "Yes, in its turn" (his card 12-19 18:05Z): after #27. Whoever frees the PC after #27: tell thread "Fix the DM's
+    practice night slips" ([[practice-slips-dec18]]).

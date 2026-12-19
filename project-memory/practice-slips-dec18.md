@@ -33,7 +33,8 @@ flag, new `opposed-one-side` check, judge question `before_roll` = owed item "11
 Owed after: three nights `before_roll` right.
 
 **Build: CODED 12-19 on branch claude/project-thread-45apwa (8bf3c29 build, 214bfe9 review fixes), on top of PP
-Build 4 (532e4f2), NOT on main.** Practice BUILD "practice 2026-12-19b" (B4 used "a"). Panel marker
+Build 4 (532e4f2), NOT on main.** PC test: Dustin's card "Yes, in its turn" 12-19 18:05Z (queue item 28, after
+#27); merge to main only when its PC step can follow at once. Practice BUILD "practice 2026-12-19b" (B4 used "a"). Panel marker
 `MalusOffers.openTests`. Cloud: 1,585 Python + 1,906 node tests pass. Rechecking the staged 12-18 records with the new
 checks: 2150 gives the one real `opposed-one-side` break; 2232's false own-roll break is gone; 2211/2232 had 3 and 7
 stand-in moves told "refused" that had landed (all of them). PC test `node dm-kit/build-test/open-tests/test-open-tests.mjs`
