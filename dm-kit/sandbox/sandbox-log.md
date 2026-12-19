@@ -15,5 +15,4 @@ A reset (the "Sandbox setup" macro) puts this file back to its start, keeping "T
 
 ## Notes
 - World cards made tonight: lantern-men (group), horse-charm (thing); the Drowned Bell and Iron Seal cards were folded.
-- Settled, nothing for Dustin to decide: the wading ruling with Fatigue on a failure was a card the world cards build test
-  seeded (it went with the test cards). "A failure gives no Condition by itself" stands.
+- Open question put to Dustin: the wading ruling's failed-test Fatigue clashes with "a failure gives no Condition by itself".
