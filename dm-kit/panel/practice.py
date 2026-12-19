@@ -803,8 +803,13 @@ class Night:
                 self.stop_why = f"{n['fails']} failed runs in a row"
             if self.stop_why:
                 return {"ok": True, "done": self.stop_why}
-            if n["next"] >= len(n["plan"]):
-                n["plan"] += n["plan"]                 # the plan played through: go round again until a stop
+            if n["next"] >= len(n["plan"]):            # the plan played through: go round again until a stop, but a
+                again = [s for s in dict.fromkeys(n["plan"])  # tutorial run plays once a night (it fills most of one)
+                         if self.scenarios[s].get("kind") != PTU.KIND]
+                if not again:
+                    self.stop_why = "every scenario in the plan was played"
+                    return {"ok": True, "done": self.stop_why}
+                n["plan"] += again
             sid = n["plan"][n["next"]]
             n["next"] += 1
             sc = self.scenarios[sid]

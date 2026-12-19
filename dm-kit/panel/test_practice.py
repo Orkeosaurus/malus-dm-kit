@@ -676,6 +676,19 @@ class Tutorial(NightBase):
         self.assertNotIn("Anna", self.read(out["report"]))
         self.assertIn("A practice login still owns: Bo: (...)'s letter", out["first"])
 
+    def test_a_tutorial_run_plays_once_a_night(self):
+        # PC step 12-19: a night of only the newcomers went round again and began a second tutorial run
+        self.night.begin(pcs=PCS, only=["tutorial-newcomers", "melee"])
+        for sid in ("tutorial-newcomers", "melee", "melee"):
+            r = self.night.run_start(seed=3)
+            self.assertEqual(r["scenario"], sid)
+            self.night.run_end({}, why="x")
+        n2 = self.make(tutorial=self.tut, tut_lessons=TPT.T, tut_names=STORY, tut_mark="m1")
+        n2.begin(pcs=PCS, only=["tutorial-newcomers"])
+        n2.run_start(seed=3)
+        n2.run_end({}, why="140 DM turns")
+        self.assertEqual(n2.run_start(seed=3), {"ok": True, "done": "every scenario in the plan was played"})
+
     def test_the_judge_answers_lessons(self):
         prompt = P.judge_prompt("RUBRIC", {}, {}, [], "TRANSCRIPT", lessons=P.lessons_part(TPT.T))
         self.assertIn('"lessons"', prompt)
