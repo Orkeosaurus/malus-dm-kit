@@ -145,8 +145,6 @@ Related: [[sandbox-design]], [[pc-step]]
     now on its own branch, merged and PC-tested AFTER #116, mounts B3 and world cards B1 land ([[guide-tightening-design]]).
     First pass on branch claude/project-thread-vzx3zx (6b2c385a): only 2%; Dustin's card asks finish, move more
     sections to look-ups (recc), both, or stop.
-28. 12-18 practice slips #116 (Dustin 12-19 "1"; brief practice-slips-dec18.md): one build, CODED 12-19 on branch
-    claude/project-thread-45apwa (214bfe9), NOT on main; shares panel.js, offers.js, practice.js, practice-engine.js,
-    practice.py, practice_checks.py, the guide (one line), opposed.md, unasked-roll.md; merged on top of #25. PC test
-    "Yes, in its turn" (his card 12-19 18:05Z): after #27. Whoever frees the PC after #27: tell thread "Fix the DM's
-    practice night slips" ([[practice-slips-dec18]]).
+28. 12-18 practice slips #116 (Dustin 12-19 "1"; brief practice-slips-dec18.md): one build. DONE, PASSED 12-19 (pass 2
+    at 5a3b2ac; main 503a001, a7cdeac, 5a3b2ac); #116 closed; PC free from ~19:25Z 12-19, mounts B3 (skycraft) thread
+    told ([[practice-slips-dec18]]).
