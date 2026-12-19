@@ -2,7 +2,7 @@
 // project-files/briefs/practice-players.md, section 3). No Foundry: practice.js passes everything in.
 // Test: tools/test/practice.test.mjs.
 
-export const BUILD = "practice 2026-12-19a";
+export const BUILD = "practice 2026-12-19b";
 
 // html -> one line of plain text
 export function plain(html, n = 500) {
@@ -46,6 +46,17 @@ export function moveBy(x, y, yards, direction, gridSize, gridDistance) {
   if (!d || !(gridSize > 0) || !(gridDistance > 0)) return null;
   const px = (Number(yards) / gridDistance) * gridSize;
   return { x: Math.round(x + d[0] * px), y: Math.round(y + d[1] * px) };
+}
+
+// What a stand-in's move did, read once the token has stopped (#116): `was` where it stood, `got` where it stands now,
+// `dest` where it was sent. "moved"; "moved N of M yards, then stopped" when Foundry cut it short; null when it did
+// not move at all (the caller says why).
+export function moveResult(was, got, dest, gridSize, gridDistance) {
+  const at = (a, b) => a.x === b.x && a.y === b.y;
+  if (at(got, dest)) return "moved";
+  if (at(got, was)) return null;
+  const yd = (a, b) => Math.round((Math.hypot(a.x - b.x, a.y - b.y) / gridSize) * gridDistance);
+  return `moved ${yd(was, got)} of ${yd(was, dest)} yards, then stopped`;
 }
 
 // The square beside a target, on the side the mover comes from: (fx, fy) the mover's top-left, (tx, ty) the target's.

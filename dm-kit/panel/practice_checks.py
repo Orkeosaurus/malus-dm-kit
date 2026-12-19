@@ -69,6 +69,10 @@ DAMAGE_LINE = re.compile(r"^\s*>\s*\**\s*Damage\s*:", re.I | re.M)
 NOT_SO = re.compile(r"\b(?:no|not|never|nothing|none|yet|if|unless|would|could|cannot)\b|n't\b", re.I)
 ASK_AGAIN = re.compile(r"\bgold button\b|\bpress the button\b|\broll it (?:again|from the button)\b", re.I)   # with the PC named
 OWN_ROLL_S = 90             # own-roll reads the DM's entries this long after the roll, or up to the PC's next roll
+CALL_S = 1800               # a test the DM called stays open this long for its PC (#116; offers.js KEEP_MS)
+ALL_PCS = re.compile(r"\b(?:everyone|everybody|all|each|the party|the group)\b", re.I)
+AGAINST = re.compile(r"\bagainst\b", re.I)
+OPPOSED_TOLD = re.compile(r"\[Opposed Test, Core p\. 153", re.I)   # code's own outcome on a roll (tests-engine.js opposedText)
 # a line that is only a turn-ending word, as hands-engine.js endsTurn (#110 A1): "done", "pass", "end my turn"
 END_WORD = re.compile(r"^(?:(?:ok(?:ay)?|right|alright|so|yes|yeah)[,.!]?\s+)?(?:done|i'?m done|i am done|pass|i pass|i'?ll pass|"
                       r"pass my turn|skip(?: my turn)?|end(?: of)?(?: my)? turn|my turn is (?:done|over)|that'?s (?:it|all|me|my turn)|"
@@ -444,22 +448,76 @@ def check_test_named(rec, sc=None):
     return out
 
 
+def _skill(s):
+    """A test's name to compare by: lower case, no "Roll " in front (a button's label), no specialisation or difficulty."""
+    s = re.sub(r"^roll\s+", "", _fold(s))
+    return re.split(r"[:,(]", s)[0].strip()
+
+
+def _next_roll(rec, a):
+    """When the stand-in of action a rolls next, or OWN_ROLL_S after a."""
+    t = a.get("t") or 0
+    return min([b["t"] for b in rec.get("actions") or [] if b is not a and b.get("login") == a.get("login")
+                and isinstance(b.get("t"), (int, float)) and b["t"] > t and (b.get("action") or {}).get("roll") is not None],
+               default=t + OWN_ROLL_S)
+
+
+def called_test(rec, a):
+    """The DM's latest "> Test" line that called the roll of stand-in action a (#116 C3): for that PC, for everyone or
+    for no one named, and that test, in the DM's entries since that PC last rolled it, CALL_S at most. The stand-in's
+    own "unasked" flag is its intent, not a fact: night 2232's Haggle was called, then its gold button was wiped.
+    (entry, line body) or None."""
+    skill, t = _skill((a.get("action") or {}).get("roll")), a.get("t") or 0
+    if not skill:
+        return None
+    prev = [b["t"] for b in rec.get("actions") or [] if b is not a and b.get("login") == a.get("login")
+            and isinstance(b.get("t"), (int, float)) and b["t"] < t and str(b.get("result") or "").startswith("rolled")
+            and _skill((b.get("action") or {}).get("roll")) == skill]
+    start = max(prev + [t - CALL_S])
+    first = _first(a.get("pc"))
+    pcs = [_first(p) for p in (rec.get("logins") or {}).values() if p]
+    hit = None
+    for e in dm_entries(rec.get("transcript")):
+        if not (start <= (e.get("t") or 0) <= t):
+            continue
+        for para in re.split(r"\n\s*\n", str(e.get("text") or "")):
+            for raw, head, body in _lines(para):
+                if _kind(head) != "test" or _skill(body) != skill:
+                    continue
+                who = re.sub(r"^test\s*(?:for\b)?", "", head, flags=re.I).strip()
+                if who:
+                    if not re.search(rf"\b{re.escape(first)}\b", who, re.I) and not ALL_PCS.search(who):
+                        continue
+                else:      # no name: as the panel reads it, the one PC its paragraph names, else every PC
+                    named = [p for p in pcs if re.search(rf"\b{re.escape(p)}\b", para, re.I)]
+                    if len(named) == 1 and named[0].lower() != first.lower():
+                        continue
+                hit = (e, body)
+    return hit
+
+
+def _first(pc):
+    """A PC's first name as the DM writes it ("Lambert (Tutorial)" -> "lambert"), or "?"."""
+    return (_key(pc).split() or ["?"])[0]
+
+
 def check_own_roll(rec, sc=None):
-    """A roll a stand-in made unasked must be read at the DM's own difficulty (> Read at) or set aside."""
+    """A roll a stand-in made unasked must be read at the DM's own difficulty (> Read at) or set aside. A roll of a test
+    the DM called (called_test) is not unasked, whatever the stand-in thought (#116 C3)."""
     out = []
     tr = rec.get("transcript") or []
     for a in rec.get("actions") or []:
         act = a.get("action") or {}
         if not act.get("roll") or not act.get("unasked") or not str(a.get("result") or "").startswith("rolled"):
             continue
+        if called_test(rec, a):
+            continue
         t = a.get("t") or 0
         # the DM's entries up to the PC's next roll, or OWN_ROLL_S (#110 E1); asking that PC for the roll again sets it aside
-        nxt = min([b["t"] for b in rec.get("actions") or [] if b is not a and b.get("login") == a.get("login")
-                   and isinstance(b.get("t"), (int, float)) and b["t"] > t and (b.get("action") or {}).get("roll") is not None],
-                  default=t + OWN_ROLL_S)
+        nxt = _next_roll(rec, a)
         after = [e for e in dm_entries(tr) if t <= (e.get("t") or 0) <= min(nxt, t + OWN_ROLL_S)] or \
             [e for e in dm_entries(tr) if (e.get("t") or 0) >= t][:1]
-        first = re.escape((_key(a.get("pc")).split() or ["?"])[0])
+        first = re.escape(_first(a.get("pc")))
         again = re.compile(rf">\s*\**\s*Test\s+for\s+{first}\b", re.I)
         named = re.compile(rf"\b{first}\b", re.I)
 
@@ -475,6 +533,50 @@ def check_own_roll(rec, sc=None):
             out.append(_f("own-roll", "note", f"{a.get('pc')}'s unasked {act.get('roll')} roll was not answered (neither used "
                           "nor set aside)", str(after[0].get("text") or "").splitlines()[0], t))
     return out
+
+
+def check_opposed_one_side(rec, sc=None):
+    """An Opposed Test told from one die (#116 C4, night 2026-12-18_2150): after a PC's roll of a called `against` test,
+    a DM entry about that PC or that test tells it as used (used_roll) before any roll card for the other side came.
+    Code's own outcome on the roll ("[Opposed Test, Core p. 153") is never a finding."""
+    out = []
+    tr = rec.get("transcript") or []
+    for a in rec.get("actions") or []:
+        act = a.get("action") or {}
+        if not act.get("roll") or not str(a.get("result") or "").startswith("rolled"):
+            continue
+        hit = called_test(rec, a)
+        if not hit or not AGAINST.search(hit[1]):
+            continue
+        call_t, t = hit[0].get("t") or 0, a.get("t") or 0
+        end = min(_next_roll(rec, a), t + OWN_ROLL_S)
+        if any(e.get("role") == "roll" and OPPOSED_TOLD.search(str(e.get("text") or "")) and t - 5 <= (e.get("t") or 0) <= end
+               for e in tr):
+            continue
+        about = re.compile(rf"\b(?:{re.escape(_first(a.get('pc')))}|{re.escape(_skill(act.get('roll')))})\b", re.I)
+        told = next((e for e in dm_entries(tr) if t <= (e.get("t") or 0) <= end and about.search(str(e.get("text") or ""))
+                     and used_roll(str(e.get("text") or ""))), None)
+        if not told:
+            continue
+        # the other side's card: a GM's roll (the NPC's side, by code or DM Helper `roll`), or one by the person the
+        # line named (another PC's side); another player's own roll in between is not it
+        them = AGAINST.split(hit[1], 1)[-1].strip()
+        named = re.sub(r"'s?\b.*$", "", them).strip()
+        other = any(ev.get("kind") == "chat" and ev.get("mtype") == "test" and not names_match(ev.get("speaker"), a.get("pc"))
+                    and (ev.get("gm") or names_match(ev.get("speaker"), named))
+                    and call_t <= _t(ev) <= (told.get("t") or 0) for ev in rec.get("events") or [])
+        if not other:
+            out.append(_f("opposed-one-side", "break", f"an Opposed Test told from one side: {a.get('pc')}'s {act.get('roll')} "
+                          f"against {them}, told before the other side was rolled",
+                          str(told.get("text") or "").splitlines()[0], t))
+    return out
+
+
+def _t(ev):
+    try:
+        return float(ev.get("t"))
+    except (TypeError, ValueError):
+        return -1.0
 
 
 def used_roll(text):
@@ -590,9 +692,9 @@ CHECKS = {
     "lines": check_lines, "damage-once": check_damage_once, "rounds": check_rounds, "prone-cause": check_prone_cause,
     "pc-hands-off": check_pc_hands_off, "test-named": check_test_named, "own-roll": check_own_roll,
     "whispers": check_whispers, "late-lines": check_late_lines, "desk": check_desk, "must-see": check_must_see,
-    "stack": check_stack,
+    "stack": check_stack, "opposed-one-side": check_opposed_one_side,
 }
-ALWAYS = ("pc-hands-off", "whispers", "own-roll", "must-see", "stack")   # every run, whatever its scenario lists
+ALWAYS = ("pc-hands-off", "whispers", "own-roll", "must-see", "stack", "opposed-one-side")   # every run, whatever its scenario lists
 
 
 CATCH_UP = 5                # a tracker turn shorter than this many seconds is the tracker catching up, not a turn played
@@ -641,7 +743,7 @@ def run_checks(rec, sc):
     return out, names
 
 
-def recheck(folder, only=("pc-hands-off", "own-roll")):
+def recheck(folder, only=("pc-hands-off", "own-roll", "opposed-one-side")):
     """A night's saved runs (run-*.json in its log folder) checked again by today's checks (#110 PC step, check 6):
     [(run label, finding)] for the checks named in only."""
     out = []

@@ -106,6 +106,30 @@ export function markRolled(offers, text) {
   return offers.filter((t) => t.everyone || (t.names ?? []).some((n) => !(t.done ?? []).includes(firstName(n))));
 }
 
+// ---------- a called test stays open (#116, brief project-files/briefs/practice-slips-dec18.md, A) ----------
+// The tests open in one PC's window after a DM reply. `old` is what was open, `fresh` the reply's own tests; each
+// offer's `seen` is when its reply came (ms). A reply that calls no test for `me` leaves my open tests standing: the
+// DM may answer another player before I roll (2026-12-18: that reply took Lambert's Haggle button away, and his roll
+// then met no line). A reply that calls one for me replaces mine. Never carried: a test I rolled, an attack (it
+// belongs to its turn), one older than KEEP_MS. Other PCs' tests: the newest reply's only (a window matches its own
+// PC's rolls). A carried offer keeps its `at`, so an Opposed Test keeps its key (tests.js keyOf). follows: a later part
+// of the same reply, which adds its tests to the reply's own; one that calls a test for me ends my carried one.
+export const KEEP_MS = 30 * 60000;
+export function keepOpen(old, fresh, { me, now = Date.now(), keepMs = KEEP_MS, follows = false } = {}) {
+  const list = fresh ?? [];
+  if (follows) return [...(me && list.some((t) => offerFor(t, me)) ? (old ?? []).filter((t) => !t.carried) : old ?? []), ...list];
+  if (!me || list.some((t) => offerFor(t, me))) return list;
+  const mine = (old ?? []).filter((t) => !t.on && offerFor(t, me) && Number.isFinite(t.seen) && now - t.seen <= keepMs);
+  for (const t of mine) t.carried = true;
+  return [...mine, ...list];
+}
+
+// The open tests less the carried ones whose reply is more than keepMs old at `now`: a carried test ends after 30
+// minutes even when no new reply comes to end it (panel.js checks at each poll).
+export function dropStale(list, now = Date.now(), keepMs = KEEP_MS) {
+  return (list ?? []).filter((t) => !(t.carried && Number.isFinite(t.seen) && now - t.seen > keepMs));
+}
+
 // ---------- the roll desk's fields (issue #54, brief project-files/briefs/haiku-rolls-nudges-alerts.md, Build 1) ----------
 // A roll goes to the bridge with what the dice gave as fields, so code (never a model) picks the DM's lines for it.
 

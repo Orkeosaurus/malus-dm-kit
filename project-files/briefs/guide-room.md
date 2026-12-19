@@ -336,5 +336,16 @@ and `open`/`cast` are used at nearly every place, so a look-up each time costs w
 size test now holds its cut under 52,000 bytes, not under a third of a guide that keeps shrinking.
 
 **PC proof:** `node dm-kit/build-test/guide-room/next-to-move.mjs` (check 1 files and cap, six DM turns a-f, start
-A/B; `--no-turn`, `--only a-g|start`); `--no-turn` passes in the cloud.
+A/B; `--no-turn`, `--only a-f|start`); `--no-turn` passes in the cloud.
+
+**PC step: PASSED 2026-12-19 at 85ae649** (Dustin's card "Next on the PC"; run while he was away, allow-listed
+commands only). Sync green, deploy clean, bridge restarted, 1,581 panel tests OK. Every part came at its moment
+(a-f). DM turns a, b, c, d, f did what their part asks; e (a ready check still waiting) asked once in one short line
+and moved nothing on (Haiku yes, twice), but the code check failed it: the DM's line was a `> (OOC)` line, and the
+check dropped every `> ` line though a plain one is posted in the chat. The check now drops only machine lines
+(a0ee0b7, checked against both recorded answers; `--only` now writes `report-b3-<only>.md`).
+Conversation start A/B: 81,768 -> 80,023 tokens (-1,745). Rule Zero: no PC spoke, acted or chose. Seen, not this
+build's: in d the DM put Miri "back by the well", a spot her player never named (both PCs stood at the way in), and
+Gottri claimed Gundrik owed him for a crate, which his sandbox card leaves to Dustin; the DM asked the ready question
+on `> (OOC)` though the guide keeps `(OOC)` for answering `[OOC chat]` (a plain `> ` line is not spoken either).
 

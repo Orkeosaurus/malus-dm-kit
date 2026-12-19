@@ -3,7 +3,8 @@
 Design thread "Fix the DM's practice night slips" (Opus 5.5, 2026-12-19; Fable not used). One build in the cloud,
 then the PC step. Issue: #116. Generic for any campaign.
 
-**Status: READY (2026-12-19).** Dustin picked this work ("1", 2026-12-19 07:01 UTC, item 1 of the coordinator's
+**Status: BUILT in the cloud (2026-12-19, branch claude/project-thread-45apwa), PC step owed.** Was READY
+(2026-12-19). Dustin picked this work ("1", 2026-12-19 07:01 UTC, item 1 of the coordinator's
 list: the three DM slips the 12-18 practice nights caught). No question was needed: every decision below follows
 from the records, the guide or a decision Dustin already made (#105 decision 5, #110 question 3: a guide fix and a
 judge question watched over three practice nights, no live model check on DM replies). He may change any of them.
@@ -63,8 +64,8 @@ Code facts read for this brief:
    does now), a newer reply calls a test for that PC (that reply's tests replace it), the map shown changes, a fight
    starts or ends, or 30 minutes pass. A reply that calls no test for that PC leaves it open, button and all. A
    follow-on part of a reply adds its tests, as now.
-2. In a fight an `Attack on <token>` line is never carried: an attack belongs to its turn, and the next reply's
-   lines replace it as now.
+2. An `Attack on <token>` line is never carried: an attack belongs to its turn, and the next reply's lines replace
+   it as now. (Build reading: in a fight or out of one, so attacks keep their old behaviour exactly.)
 3. Nothing else changes for a matched roll: an `against` line gets its other side rolled by code, the difficulty
    reading compares with the line, the bridge's `offer.asked` is true, no unasked-roll look-up.
 4. The keep rule is one pure function in `offers.js` (unit tested); `panel.js` calls it from `trackPending` and drops
@@ -98,6 +99,17 @@ Code facts read for this brief:
    (`used_roll`) before any roll card for the other side came is a break "an Opposed Test told from one side"
    (2150's case). Code's own outcome ("Opposed Test, Core p. 153") on the roll is never a finding.
 
+## Build readings (2026-12-19, from the code review)
+
+- A follow-on part of a reply adds its tests as now; one that calls a test for the PC ends that PC's carried test.
+- The 30 minutes are also checked at each panel poll, not only when the next reply comes. A fresh conversation or a
+  reconnect (the history drawn again from its start) carries nothing over. A fight "here" is one on the map the
+  window shows (made, started at round 1, or ended); a round counter is no fight.
+- own-roll: a `> Test:` line with no name is read as the panel reads it: the one PC its paragraph names, else every PC.
+- opposed-one-side: the other side's card is a GM's roll card (an NPC's side, by code or DM Helper `roll`) or one by
+  the person the line named; another player's own roll in between is not it.
+- Rule Zero line as written: "with no roll, a PC does only what their player said: no slip, no stumble, no gesture."
+
 ## Out of scope
 
 - Spotlight moments without a reminder (#100 Build 3's reading): the coordinator's item 2.
@@ -126,7 +138,7 @@ Code facts read for this brief:
 `node --check` on each changed script. New unit checks with small made-up records (the PC's logs never come in):
 
 - keep: a reply to another PC with no test keeps Lambert's open Haggle offer (its `at` too); a reply with a test for
-  Lambert replaces it; a carried offer older than 30 minutes goes; an `Attack on` offer in a fight is not carried;
+  Lambert replaces it; a carried offer older than 30 minutes goes; an `Attack on` offer is not carried;
   an offer Lambert rolled is gone; a follow-on still adds;
 - own-roll: 2232's shape (called, sheet roll, the DM's own roll for the other side, then the telling) gives no
   finding; a truly unasked roll still gives its break or note;
@@ -143,7 +155,7 @@ Code facts read for this brief:
    then a reply to another PC with no test. The Haggle button is still there.
 2. The PC rolls Haggle from the sheet. Code rolls the NPC's side ("against <PC>'s Haggle"), and the roll that reaches
    the bridge carries the Opposed Test's outcome and `offer.asked` true. (Rehearsed: one sandbox DM turn at most.)
-3. In a fight, an `Attack on` line followed by a reply with no test: the attack button is gone.
+3. An `Attack on` line followed by a reply with no test: the attack button is gone.
 4. The practice window moves its PC 6 yards on open ground: "moved", and the position read back changed. Into a wall
    two squares off: "moved ... then stopped" or "refused: a wall", never a false "the move did not happen".
 5. Read only, written down: after a stand-in's move, the digest's position for that token and foundry-mcp's map read

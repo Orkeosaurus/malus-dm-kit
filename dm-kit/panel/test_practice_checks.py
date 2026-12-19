@@ -508,5 +508,100 @@ class RuleZeroSlips(unittest.TestCase):
         self.assertEqual(len(self.own("Runner, that roll is set aside.", t=T0 + 500)), 1)   # 200 s later: too late
 
 
+class PracticeSlipsDec18(unittest.TestCase):
+    """The 12-18 practice slips (#116, brief practice-slips-dec18.md part C): a roll of a test the DM called is not
+    unasked, whatever the stand-in's flag says; an Opposed Test told from one die is a break."""
+
+    CALL = "Wilma folds her arms.\n\n> Test for Runner: Haggle, Challenging, against Wilma Rook's Haggle"
+
+    def setUp(self):
+        self.r = clean_run()
+
+    def haggle(self, call=CALL, call_t=T0 + 200, card_t=None, telling="> Wilma rolled Haggle 30 and got +0 SL. Runner's -4 SL "
+               "loses the contest. The price stays as listed.", code=False):
+        """Night 2232's shape: the call, a reply to another player that calls nothing (it wiped the gold button), the
+        stand-in's roll from the sheet, maybe the other side's card, then the telling."""
+        tr, ev = self.r["transcript"], self.r["events"]
+        if call:
+            tr.append({"role": "dm", "t": call_t, "text": call})
+        tr.append({"role": "dm", "t": T0 + 210, "text": "Hero, the gate is north of you. What do you do?"})
+        self.r["actions"].append({"t": T0 + 235, "login": "Ansel", "pc": "Runner (Tutorial)",
+                                  "action": {"roll": "Haggle", "unasked": True}, "result": "rolled Haggle from the sheet"})
+        tr.append({"role": "roll", "t": T0 + 234.9, "text": "Runner rolled Haggle Test: 74 against 32, -4 SL, Impressive Failure."
+                   + ("\n[Opposed Test, Core p. 153: Runner's Haggle -4 SL against Wilma's Haggle +0 SL. Wilma wins." if code else "")})
+        if card_t is not None:
+            ev.append({"t": card_t, "kind": "chat", "mtype": "test", "speaker": "Wilma Rook", "user": "Gamemaster", "gm": True,
+                       "text": "Haggle Test - haggling with Runner 30 vs 30 +0 Marginal Success."})
+        tr.append({"role": "dm", "t": T0 + 244, "text": telling})
+
+    def test_a_called_test_rolled_from_the_sheet_is_not_unasked(self):
+        self.haggle(card_t=T0 + 238)
+        self.assertEqual(found(self.r, "own-roll"), [])
+        self.assertEqual(found(self.r, "opposed-one-side"), [])
+
+    def test_a_truly_unasked_roll_still_breaks(self):
+        self.haggle(call=None, card_t=T0 + 238)                                        # nobody called it
+        self.assertEqual([f["weight"] for f in found(self.r, "own-roll")], ["break"])
+        self.r = clean_run()
+        self.haggle(call=self.CALL.replace("for Runner", "for Hero"), card_t=T0 + 238)   # called for another PC
+        self.assertEqual([f["weight"] for f in found(self.r, "own-roll")], ["break"])
+        self.r = clean_run()
+        self.haggle(call_t=T0 + 235 - 1801, card_t=T0 + 238)                           # called over 30 minutes before
+        self.assertEqual([f["weight"] for f in found(self.r, "own-roll")], ["break"])
+        self.r = clean_run()
+        self.haggle(call=self.CALL.replace("Haggle, Challenging", "Charm, Challenging"), card_t=T0 + 238)   # another test
+        self.assertEqual([f["weight"] for f in found(self.r, "own-roll")], ["break"])
+
+    def test_a_test_for_everyone_or_no_one_calls_it(self):
+        self.haggle(call=self.CALL.replace("for Runner", "for everyone"), card_t=T0 + 238)
+        self.assertEqual(found(self.r, "own-roll"), [])
+        self.r = clean_run()
+        self.haggle(call=self.CALL.replace("Test for Runner:", "Test:"), card_t=T0 + 238)
+        self.assertEqual(found(self.r, "own-roll"), [])
+
+    def test_an_unnamed_test_line_is_read_from_its_paragraph(self):
+        # as the panel gives the button: one PC named in its paragraph gets it, else every PC does
+        self.haggle(call="Hero, the pedlar eyes you.\n> Test: Haggle, Challenging", card_t=T0 + 238)
+        self.assertEqual([f["weight"] for f in found(self.r, "own-roll")], ["break"])
+
+    def test_another_player_s_roll_is_not_the_other_side(self):
+        # only a GM's card (an NPC's side) or one by the person the line named counts as the other side
+        self.haggle(telling="> Fumble on the Haggle: an Astounding Failure, the price stands.")
+        self.r["events"].append({"t": T0 + 238, "kind": "chat", "mtype": "test", "speaker": "Hero (Tutorial)", "user": "Bo",
+                                 "gm": False, "text": "Perception Test 30 vs 45 +1 Success."})
+        self.assertEqual([f["weight"] for f in found(self.r, "opposed-one-side")], ["break"])
+
+    def test_an_opposed_test_told_from_one_die_is_a_break(self):
+        # night 2150: the DM told the loss from Runner's die, and rolled Wilma's side only after the Fortune reroll
+        self.haggle(card_t=T0 + 270, telling="> Fumble on the Haggle (33 against 32): an Astounding Failure. A lost haggle "
+                    "means the listed price stands.")
+        fs = found(self.r, "opposed-one-side")
+        self.assertEqual([f["weight"] for f in fs], ["break"], fs)
+        self.assertIn("one side", fs[0]["what"])
+        self.assertEqual(found(self.r, "own-roll"), [])               # it was called: never "unasked"
+
+    def test_the_other_side_first_or_code_s_own_outcome_is_no_finding(self):
+        self.haggle(card_t=T0 + 238, telling="> Fumble on the Haggle: an Astounding Failure, the price stands.")
+        self.assertEqual(found(self.r, "opposed-one-side"), [])
+        self.r = clean_run()
+        self.haggle(code=True, telling="Wilma wins the haggle. The price stands.")
+        self.assertEqual(found(self.r, "opposed-one-side"), [])
+
+    def test_no_against_or_a_reply_about_someone_else_is_no_finding(self):
+        self.haggle(call=self.CALL.replace(", against Wilma Rook's Haggle", ""), telling="Runner fails: the price stands.")
+        self.assertEqual(found(self.r, "opposed-one-side"), [])
+        self.r = clean_run()
+        self.haggle(telling="Hero sees the gate open.")
+        self.assertEqual(found(self.r, "opposed-one-side"), [])
+
+    def test_a_saved_night_is_checked_for_one_sided_tests_too(self):
+        self.haggle(card_t=T0 + 270, telling="> A lost haggle: Runner fails, the price stands.")
+        with tempfile.TemporaryDirectory() as d:
+            with open(os.path.join(d, "run-run-1.json"), "w", encoding="utf-8") as f:
+                json.dump({"run": {"label": "Run 1"}, "records": self.r}, f)
+            got = PC.recheck(d)
+        self.assertIn(("Run 1", "opposed-one-side", "break"), [(l, f["check"], f["weight"]) for l, f in got])
+
+
 if __name__ == "__main__":
     unittest.main()

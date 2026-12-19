@@ -37,6 +37,14 @@ test("moveBy and besideOf", () => {
   assert.deepEqual(E.besideOf(500, 500, 500, 500, 100), { x: 600, y: 500 });
 });
 
+test("#116: moveResult reads where a stand-in's token stopped against where it was sent", () => {
+  const was = { x: 100, y: 100 }, dest = { x: 100, y: 400 };   // 6 yards south on a 100 px, 2 yd grid
+  assert.equal(E.moveResult(was, { x: 100, y: 400 }, dest, 100, 2), "moved");
+  assert.equal(E.moveResult(was, { x: 100, y: 100 }, dest, 100, 2), null);   // did not move: the caller says why
+  assert.equal(E.moveResult(was, { x: 100, y: 300 }, dest, 100, 2), "moved 4 of 6 yards, then stopped");
+  assert.equal(E.moveResult(was, was, was, 100, 2), "moved");               // sent nowhere, stands
+});
+
 test("pickButton, fightButton and pickName", () => {
   const ls = ["Roll Dodge", "Roll Melee (Basic)", "Defend with Dodge", "Hit him, take it now", "Deflect it with your shield"];
   assert.equal(E.pickButton(ls, ""), 0);
