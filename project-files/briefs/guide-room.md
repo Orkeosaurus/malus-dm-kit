@@ -363,8 +363,8 @@ round.
 
 **Size:** guide 125,634 -> 119,004 bytes (-6,630, 5.3%; the card said "likely 6-10%": the rest of the list was
 smaller once the stubs and the desks' lines were kept); cap 134,000 -> 128,000 (119,004 + 8,192, rounded up). Measured
-on main 227043a7 (#116 and mounts B3 in, world cards B1 not yet). Merged with world cards B1 (main 5cefbcd6, which
-added one Records line): 119,510 bytes, cap still 128,000; `BEFORE_B4` / `OLD` moved to 5cefbcd6 (move them again if
+on main 227043a7 (#116 and mounts B3 in, world cards B1 not yet). Merged with world cards B1 (main 5cefbcd6, then 12907bed after its PC step, which
+added one Records line): 119,510 bytes, cap still 128,000; `BEFORE_B4` / `OLD` moved to 12907bed (move them again if
 main changes the guide before this lands).
 
 **Moved word for word** (stubs and pointers in `dm-kit/build-test/guide-room/reworded-b4.json`; `nothing_lost.py
