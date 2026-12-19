@@ -49,7 +49,11 @@ as owner (harmless).
 text in `sandbox/tutorial/tips.json`, world setting `malus-narrator.tutorialTips` written by the hub (table GM window,
 else hidden login); host tips only in the GM window; report journal "Tutorial reports" in Journal > Sandbox ("Running
 now" / "Ended" pages); "Start/End tutorial" panel button (GM window, sandbox scene) NOT yet seen in his window.
-Old lesson journal: code retired; binning it waits on World CLI being re-paired, then run
-`world-changes/2026-12-05-tutorial-b2-bin-old-lesson-journal.json`.
+Old lesson journal: code retired; BINNED 2026-12-06 07:01Z by
+`world-changes/2026-12-05-tutorial-b2-bin-old-lesson-journal.json` (run folder 20261206-070104-run; the note above
+went stale). Rechecked 2026-12-19 (thread "Empty the tutorial's old journal bin"): one "(bin) ..." journal, none
+left in Sandbox. The whole Build bin then held 301 things (180 actors, 96 scenes, 25 journals; mostly sandbox
+rebuilds and build tests); list in `FoundryMCP\world-change-runs\bin-list-2026-12-19.txt` on the PC (holds
+tutorial names: never quote it to Dustin). Whether to delete any of it was put to him on a card 12-19.
 
 Related: [[build-queue]], [[practice-player-design]], [[sandbox-design]], [[players-guide]]

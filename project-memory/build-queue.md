@@ -18,7 +18,7 @@ he did not place goes at the END. Each brief (`project-files/briefs/`) says what
 **Still to build, in order (check the issue first; places are Dustin's word, ET):**
 9. (done: weapon ranges #81, tutorial #101 both builds, spend reminders #99 B1 PASSED 12-06.) NEXT is 9b. Four things he placed "right after #80" on 12-04, in the order his words came (the threads' reading, told to
 him):
-- 9t. DONE: Tutorial adventure #101, B1 (7317558) and B2 (58beb85) PASSED 12-05; old journal bin waits on World CLI ([[tutorial-adventure-design]]).
+- 9t. DONE: Tutorial adventure #101, B1 (7317558) and B2 (58beb85) PASSED 12-05; old journal binned 12-06, rechecked 12-19 ([[tutorial-adventure-design]]).
 - 9a. DONE: Spend reminders #99 Build 1 PASSED 12-06 (8baaf36, 23cae12; [[spend-reminders-design]]); #103 found in its PC step, not queued; its Build 2 goes after Psychology #91.
 - 9b. DONE: XP by the book #97 PASSED 12-06 (60cd7b2 to a9ecfe3; [[xp-by-the-book-build]]). NEXT is 9c.
 - 9c. Practice players #100 Build 1: PC step PASSED 12-11 (pass 8, 3f389b2; its one FAIL was a DM fight stall the
