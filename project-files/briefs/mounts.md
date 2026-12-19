@@ -207,6 +207,9 @@ prices leave fodder out). Dustin decided both (round 2, answers 2 and 6).
 
 ### Mounted fights (Build 2)
 
+Built and live: PASSED its PC step 2026-12-19 (the mounted fights test 43 of 43 at 1be8b65, the Sandbox check 203 of 203
+at 47b02a8; main 585503f to 47b02a8). NPC riders below came with it.
+
 - **No tracker line for a ridden mount.** `combat.js` does not add a ridden mount; a mount added by hand is
   skipped with a digest line. A led or riderless mount that is Trained (War) or not Skittish is a combatant of its
   own, as any creature.
