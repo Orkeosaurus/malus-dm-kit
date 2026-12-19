@@ -438,6 +438,13 @@
    "tool": []
   },
   {
+   "file": "guide/mounts/skycraft.md",
+   "when": "a skycraft (gyrocopter, gyrobomber, war balloon, airship) is bought, boarded, flown, shot at, hit or out of coal, a flier goes up, or you cast an NPC crew.",
+   "event": ["skycraft"],
+   "tool": [],
+   "words": ["gyrocopter", "gyrobomber", "war balloon", "airship", "skycraft", "sky pilot"]
+  },
+  {
    "file": "guide/tools/clocks.md",
    "when": "a visible countdown for the players is wanted, or one ticks.",
    "event": [],

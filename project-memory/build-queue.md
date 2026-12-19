@@ -139,10 +139,12 @@ Related: [[sandbox-design]], [[pc-step]]
     main at 4ef014e, brief briefs/fight-rules-test.md; PC run in its turn, right after #25 (his card "Yes, in its
     turn", 12-19 18:05Z) ([[future-fight-rules-test]]). The #25 thread was asked to tell it when the PC is free.
 27. Guide room #108 Build 3, the brief's "Next to move" list (Dustin 12-19 2:03 AM ET "clean up the guide"; the brief
-    puts such a build "at the front" of the queue): CODED on branch claude/project-thread-vzx3zx (e11ec19), NOT on main;
-    shares the guide, bridge.py, pages.py, parts.json; PC test on his yes ([[guide-room-b3-build]]).
-28. 12-18 practice slips #116 (Dustin 12-19 "1"; brief practice-slips-dec18.md): one build, CODED 12-19 on branch
-    claude/project-thread-45apwa (214bfe9), NOT on main; shares panel.js, offers.js, practice.js, practice-engine.js,
-    practice.py, practice_checks.py, the guide (one line), opposed.md, unasked-roll.md; merged on top of #25. PC test
-    "Yes, in its turn" (his card 12-19 18:05Z): after #27. Whoever frees the PC after #27: tell thread "Fix the DM's
-    practice night slips" ([[practice-slips-dec18]]).
+    puts such a build "at the front" of the queue): DONE, PASSED 12-19 (main 85ae649, test fix a0ee0b7); PC free from
+    ~19:00Z 12-19, #116 thread told ([[guide-room-b3-build]]).
+29. Tightened-English rewrite of the DM guide (Dustin 12-19 1:56 PM ET "Recc" x7; brief guide-tightening.md): coded
+    now on its own branch, merged and PC-tested AFTER #116, mounts B3 and world cards B1 land ([[guide-tightening-design]]).
+    First pass on branch claude/project-thread-vzx3zx (6b2c385a): only 2%; Dustin's card asks finish, move more
+    sections to look-ups (recc), both, or stop.
+28. 12-18 practice slips #116 (Dustin 12-19 "1"; brief practice-slips-dec18.md): one build. DONE, PASSED 12-19 (pass 2
+    at 5a3b2ac; main 503a001, a7cdeac, 5a3b2ac); #116 closed; PC free from ~19:25Z 12-19, mounts B3 (skycraft) thread
+    told ([[practice-slips-dec18]]).

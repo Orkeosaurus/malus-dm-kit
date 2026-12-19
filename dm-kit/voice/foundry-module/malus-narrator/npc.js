@@ -103,7 +103,9 @@ function wallBetween(a, b) {
 }
 // the scene's squares, for reach (square grid build, 2026-11-30): {square, size} | null on a gridless scene
 export const gridOf = (scene) => (num(scene?.grid?.type, 0) === 1 ? { square: true, size: num(scene?.grid?.size, 100) } : null);
-export const inReach = (a, b) => R.inReach(box(a), box(b), { wallBetween: wallBetween(a, b), pxPerYard: 1 / yardsPerPx(a.parent), grid: gridOf(a.parent) });
+// a token in the air (an elevation above 0) and one on the ground are never in reach (mounts and skycraft #111, Build 3)
+const upOf = (t) => num(t?._source?.elevation ?? t?.elevation, 0) > 0;
+export const inReach = (a, b) => upOf(a) === upOf(b) && R.inReach(box(a), box(b), { wallBetween: wallBetween(a, b), pxPerYard: 1 / yardsPerPx(a.parent), grid: gridOf(a.parent) });
 // Foes by disposition: hostile against friendly and PCs. Neutral tokens are nobody's foe (section 5).
 const HOSTILE = -1, FRIENDLY = 1;
 const side = (td) => (isPCToken(td) ? FRIENDLY : num(td.disposition, 0));
@@ -598,12 +600,22 @@ export async function runLine(form, args, env = {}) {
     // "by": who moved it (the DM); "way": the route the line named ("by the back stairs")
     // quiet (Build 2): a walk that did what the line said answers "ok" alone, so it sends nothing back (brief section 4);
     // only the rules' facts it changed (Advantage) come on the DM's next prompt. env.verbose (a PC test): the walk words.
-    const a = { action: "move", who: p.who, to: p.to, ...(p.by ? { way: p.by } : {}), ...p.how, open: true, key: p.key, shut: p.shut,
+    const { up: _up, land: _land, noTest: _noTest, ...how } = p.how;
+    const a = { action: "move", who: p.who, to: p.to, ...(p.by ? { way: p.by } : {}), ...how, open: true, key: p.key, shut: p.shut,
       ...(p.how.notEngaged ? { engaged: false } : {}), ...(p.then ? { doing: p.then } : {}), line: true, by: "dm", ...(env.verbose ? {} : { quiet: true }) };
-    const said = String((await m.execute({ args: a, ...a })) ?? "");
-    // the move answers "ok" first when it did what the line said; anything else goes back as a [Move] note
-    if (/^ok\b/i.test(said)) return said.replace(/^ok\b[:\s]*/i, "").trim() ? `ok: ${said.replace(/^ok\b[:\s]*/i, "")}` : "ok";
-    return `failed: [Move] ${said || "the Scene Maker gave no answer"}`;
+    const walk = async () => {
+      const said = String((await m.execute({ args: a, ...a })) ?? "");
+      // the move answers "ok" first when it did what the line said; anything else goes back as a [Move] note
+      if (/^ok\b/i.test(said)) return said.replace(/^ok\b[:\s]*/i, "").trim() ? `ok: ${said.replace(/^ok\b[:\s]*/i, "")}` : "ok";
+      return `failed: [Move] ${said || "the Scene Maker gave no answer"}`;
+    };
+    // a skycraft or a flier (mounts #111 Build 3, sky.js): "N yards up" or "land", a craft's take-off and landing tests
+    const sky = env.sky === undefined ? globalThis.MalusSky : env.sky;
+    if (sky?.moveLine) {
+      try { const r = await sky.moveLine(scene, p, walk); if (r != null) return r; }
+      catch (e) { console.warn("Malus NPC | a flying move", e); return `failed: [Move] ${String(e?.message ?? e).slice(0, 160)}`; }
+    }
+    return walk();
   }
   return `failed: unknown form "${form}"`;
 }

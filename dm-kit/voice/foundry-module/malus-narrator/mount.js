@@ -15,8 +15,8 @@
 //     each counted dawn), the riding pace on a journey (the DM Helper's travel), the DM's NPC riders (do.js).
 // An owned animal's state is its actor's flag world.malusMount ({owner, state, place, carer, item, space, neglect,
 // lastAt, made}). Campaign-neutral: no scene, actor or player name here. Proved in the PC step
-// (dm-kit/build-test/mounts/test-mounts.mjs). Mounted fights (Build 2) are mount-fight.js, which works through the
-// kit this file hands it (K, at the end).
+// (dm-kit/build-test/mounts/test-mounts.mjs). Mounted fights (Build 2) are mount-fight.js, and skycraft and flying
+// (Build 3) sky.js: both work through the kit this file hands them (K, at the end).
 import * as E from "./mount-engine.js";
 import { setTimeout } from "./clock.js";   // timers that keep time in a covered window (#52)
 import { playersOf, gmPC, gmUser, isPC, isTutorialCopy, isPlayCopy, claimUserOf, isFallen } from "./party.js";
@@ -25,6 +25,7 @@ import { mountOf } from "./stack.js";
 import { currentPC } from "./panel.js";
 import { HAND_METHODS, markedOp } from "./hands-engine.js";
 import * as Fight from "./mount-fight.js";   // mounted fights (Build 2)
+import * as Sky from "./sky.js";             // skycraft and flying (Build 3)
 
 const MOD = "malus-narrator";
 const SOCKET = `module.${MOD}`;
@@ -91,10 +92,10 @@ function readersOf(pc) {
   if (base.id === gmPC()?.id && gmUser()) ids.push(gmUser().id);
   return [...new Set(ids)];
 }
-async function whisper(pc, text) {
+async function whisper(pc, text, alias = "Your mount") {
   const to = readersOf(pc);
   if (!to.length) return;
-  try { await globalThis.ChatMessage.create({ content: `<p>${esc(text)}</p>`, whisper: to, speaker: { alias: "Your mount" }, flags: { [MOD]: { machine: true } } }); }
+  try { await globalThis.ChatMessage.create({ content: `<p>${esc(text)}</p>`, whisper: to, speaker: { alias }, flags: { [MOD]: { machine: true } } }); }
   catch (e) { console.warn("Malus mount | whisper", e); }
 }
 async function setState(animal, patch) {
@@ -308,8 +309,9 @@ const pcToken = (scene, pc) => tokenOn(scene, pc, { live: true });
 // op: mount | dismount | leave | lead | care; args: {animal (id), place?, carer?}. -> a line for the player
 export async function press(pc, op, args = {}) {
   if (!mayAct(pc)) return `Only ${first(pc?.name)}'s own player does that.`;
-  const animal = G().actors.get(args.animal) ?? null;
   const scene = globalThis.canvas?.scene ?? null, space = spaceOf(pc);
+  if (Sky.OPS.has(op)) return Sky.press(pc, op, args, { scene, ask });   // a craft's or a flying mount's token id (Build 3)
+  const animal = G().actors.get(args.animal) ?? null;
   if (!animal || !animalsOf(pc).includes(animal)) return "That animal is not yours.";
   if (stateOf(animal).dead) return `${animal.name} is dead.`;
   const fight = inFight(scene, pc);
@@ -320,6 +322,8 @@ export async function press(pc, op, args = {}) {
     if (!td || !m) return `${first(pc.name)} and ${animal.name} are not both on this map.`;
     if (linkOf(pc).mounted) return `${first(pc.name)} is riding already: Dismount first.`;
     if (!E.touching(boxOf(td), boxOf(m), S_OF(scene))) return `${first(pc.name)} is not beside ${animal.name}.`;
+    if (Sky.up(m)) return `${animal.name} is in the air: it comes down first.`;
+    if (Sky.aboardOf(td)) return `${first(pc.name)} is aboard a skycraft: get off it first.`;
     const a = boxOf(td), b = boxOf(m);
     if (E.wallBetween({ x: a.x + a.w / 2, y: a.y + a.h / 2 }, { x: b.x + b.w / 2, y: b.y + b.h / 2 }, wallsOf(scene))) return `A wall stands between ${first(pc.name)} and ${animal.name}.`;
     if (!E.mayRide(sizeOf(pc), sizeOf(animal))) return `${animal.name} is smaller than ${first(pc.name)}: a mount is never smaller than its rider.`;
@@ -334,6 +338,7 @@ export async function press(pc, op, args = {}) {
   if (op === "dismount") {
     if (!ridden(pc, animal)) return `${first(pc.name)} is not riding ${animal.name}.`;
     const td = pcToken(scene, pc), m = tokenOn(scene, animal, { live: true });
+    if (m && Sky.up(m)) return `${animal.name} is in the air: Land it first.`;
     let spot = null;
     if (td && m) {
       const taken = [...scene.tokens].filter((t) => t.id !== td.id && t.id !== m.id && !gone(t)).map(boxOf);
@@ -373,6 +378,10 @@ export async function press(pc, op, args = {}) {
 async function onAsk(m) {
   if (!tableGM()) return;
   const u = G().users.get(m?.user), animal = G().actors.get(m?.animal), pc = G().actors.get(m?.pc);
+  if (Sky.OPS.has(m?.op)) {   // a craft or a flying mount (Build 3): the click's user plays the PC
+    if (u && pc && playedBy(pc, u)) await Sky.onAsk(m, { pc }).catch((e) => console.warn("Malus mount | sky", m.op, e));
+    return;
+  }
   if (!u || !animal || !(u.isGM || animal.testUserPermission(u, "OWNER"))) return;
   try {
     if (Fight.OPS.has(m.op)) { if (pc && playedBy(pc, u)) await Fight.onAsk(m, { pc, animal }); return; }
@@ -404,8 +413,10 @@ function hirelingNames(space) {
   } catch { return []; }
 }
 export function rowFor(pc, scene = globalThis.canvas?.scene) {
+  if (!pc) return null;
+  const sky = Sky.buttonsFor(pc, scene);   // a craft beside or under the PC, a flying mount it rides (Build 3)
   const animals = animalsOf(pc).filter((a) => !stateOf(a).dead);
-  if (!pc || !animals.length) return null;
+  if (!animals.length) return sky.length ? { pc: pc.id, animals: [], buttons: sky } : null;
   const td = scene ? pcToken(scene, pc) : null, S = S_OF(scene);
   const view = animals.map((a) => {
     const t = scene ? tokenOn(scene, a, { live: true }) : null, st = stateOf(a);
@@ -415,7 +426,7 @@ export function rowFor(pc, scene = globalThis.canvas?.scene) {
   });
   const riding = view.find((v) => v.state === "ridden" && ridden(pc, G().actors.get(v.id))) ?? null;
   const outdoors = !!scene && E.mapKind(scene.flags?.world ?? {}, scene.name) === "outdoor";
-  return { pc: pc.id, animals: view, buttons: [...Fight.buttonsFor(pc, riding ? G().actors.get(riding.id) : null, scene), ...E.buttons({ riding, animals: view, outdoors })] };
+  return { pc: pc.id, animals: view, buttons: [...Fight.buttonsFor(pc, riding ? G().actors.get(riding.id) : null, scene), ...E.buttons({ riding, animals: view, outdoors }), ...sky] };
 }
 function draw() {
   const host = globalThis.document?.getElementById?.("malus-dm");
@@ -433,7 +444,8 @@ function draw() {
       const b = ev.target.closest?.("button[data-mount-op]");
       if (!b) return;
       const place = row.querySelector(`input[data-mount-place="${b.dataset.mountId}"]`)?.value ?? "";
-      run(b.dataset.mountOp, { animal: b.dataset.mountId, place });
+      const value = row.querySelector(`input[data-mount-for="${b.dataset.mountOp}:${b.dataset.mountId}"]`)?.value ?? "";
+      run(b.dataset.mountOp, { animal: b.dataset.mountId, place, value });
     });
     row.addEventListener("change", (ev) => {
       const s = ev.target.closest?.("select[data-mount-care]");
@@ -450,6 +462,8 @@ function draw() {
       parts.push(`<select data-mount-care="${esc(b.id)}" title="${esc(b.title)}">${opts.map((o) => `<option value="${esc(o)}"${o === a.carer ? " selected" : ""}>${esc(a.name)}: cared for by ${esc(o === "owner" ? first(G().actors.get(r.pc)?.name) : o === "stable" ? "the stable" : o)}</option>`).join("")}</select>`);
     } else if (b.op === "leave") {
       parts.push(`<input data-mount-place="${esc(b.id)}" placeholder="where (stabled at ...)" size="14"><button data-mount-op="leave" data-mount-id="${esc(b.id)}" title="${esc(b.title)}">${esc(b.label)}</button>`);
+    } else if (b.input) {   // a height in yards (Build 3)
+      parts.push(`<input data-mount-for="${esc(b.op)}:${esc(b.id)}" placeholder="yards" size="4"><button data-mount-op="${esc(b.op)}" data-mount-id="${esc(b.id)}" title="${esc(b.title)}">${esc(b.label)}</button>`);
     } else parts.push(`<button data-mount-op="${esc(b.op)}" data-mount-id="${esc(b.id)}" title="${esc(b.title)}">${esc(b.label)}</button>`);
   }
   const left = r.animals.filter((a) => a.state === "left").map((a) => `${a.name} waits ${a.place}`);
@@ -706,6 +720,7 @@ export async function line(form, a, { scene, isPlayerToken, pick } = {}) {
   if (r.error) return `failed: ${r.error}`;
   const rider = r.hit;
   if (isPlayerToken(rider)) return `refused: ${E.L.ruleZero(rider.name)}`;
+  if (form === "dismount" && Sky.aboardOf(rider)) return Sky.npcAlight(rider);   // off a skycraft (Build 3)
   if (form === "dismount") {
     const on = ridesOn(rider) ?? rider.flags?.wfrp4e?.mount, m = on ? scene.tokens.get(on) : null;
     if (!m) return `refused: ${rider.name} is on no mount`;
@@ -721,6 +736,7 @@ export async function line(form, a, { scene, isPlayerToken, pick } = {}) {
   if (f.error) return `failed: ${f.error}`;
   const m = f.hit;
   if (m.id === rider.id) return "failed: a token cannot ride itself";
+  if (Sky.isCraft(m)) return Sky.npcBoard(rider, m);   // aboard a skycraft (Build 3)
   if (isPlayerToken(m) || owned(m.actor)) return `refused: ${m.name} is a player's animal: only its own player's PC rides it (Rule Zero)`;
   if (!E.mayRide(sizeOf(rider.actor), sizeOf(m.actor))) return `refused: ${m.name} is smaller than ${rider.name}: a mount is never smaller than its rider`;
   if (!E.touching(boxOf(rider), boxOf(m), S_OF(scene))) return `refused: ${rider.name} is not beside ${m.name}: walk them there first ("> Move: ${rider.name} to ${m.name}")`;
@@ -765,7 +781,7 @@ export function initMount() {
   initMount.done = true;
   const d = globalThis.document;
   if (d) { const st = d.createElement("style"); st.textContent = CSS; d.head.appendChild(st); }
-  H.on("updateToken", (td, ch, opts, userId) => { onUpdateToken(td, ch, opts, userId); if ("x" in (ch ?? {}) || "y" in (ch ?? {}) || "hidden" in (ch ?? {})) drawSoon(); });
+  H.on("updateToken", (td, ch, opts, userId) => { onUpdateToken(td, ch, opts, userId); if (["x", "y", "hidden", "elevation", "flags"].some((k) => k in (ch ?? {}))) drawSoon(); });
   H.on("createToken", (td, opts) => {
     drawSoon();
     if (opts?.malusMount || !tableGM() || !playsPC(td.actor)) return;
@@ -780,9 +796,11 @@ export function initMount() {
   // mounted fights (Build 2): mount-fight.js works through this file's own hands
   const K = { tableGM, say, whisper, note, linkOf, stateOf, owned, ridden, tokenOn, ridesOn, riderOf, boxOf, posOf, sizeOf, S_OF, wallsOf, boundsOf,
     sayHere: (line, space) => { try { globalThis.DMHelperWatch?.say?.(line, modeOfSpace(space)); } catch (e) { console.warn("Malus mount | digest", e); } },
-    gone, moveTo, carryPair, getOff, spaceOf, playsPC, pathOf, drawSoon, modeOf: (space) => modeOfSpace(space), testing: () => T.test };
+    gone, moveTo, carryPair, getOff, spaceOf, playsPC, pathOf, drawSoon, modeOf: (space) => modeOfSpace(space), testing: () => T.test,
+    playedBy, readersOf, folderFor, carriesPC, methodOf };
   let fight = {};
   try { fight = Fight.initMountFight(K) ?? {}; } catch (e) { console.error("Malus mount | mounted fights failed to load", e); }
+  try { Sky.initSky(K); } catch (e) { console.error("Malus mount | skycraft failed to load", e); }
   globalThis.MalusMount = {
     ...fight, pair,
     build: E.BUILD, engine: E, linkOf, animalsOf, rowFor, press, paid, sold, careDawn, ridersOf, mountFor, pace, line, arrive,

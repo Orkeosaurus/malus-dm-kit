@@ -266,6 +266,16 @@ test("parseNpcLine: who, doing, next and when; 'next -' clears; doing alone keep
   assert.equal(R.parseNpcLine("> Move: Marta to the bar"), null);
 });
 
+test("parseMoveLine: a skycraft's or a flier's height, landing and the DM's ruling (mounts #111 Build 3)", () => {
+  assert.deepEqual(R.parseMoveLine("> Move: Gyrocopter to the tower, fly, 20 yards up").how, { fly: true, up: 20 });
+  assert.deepEqual(R.parseMoveLine("> Move: Griffon to here, up 15 yd").how, { up: 15 });
+  assert.equal(R.parseMoveLine("> Move: Gyrocopter to here, 30 yards up, no test").how.noTest, true);
+  assert.deepEqual(R.parseMoveLine("> Move: War Balloon to the meadow, land").how, { land: true });
+  assert.deepEqual(R.parseMoveLine("> Move: Gyrocopter to here, land, no test").how, { land: true, noTest: true });
+  assert.equal(R.parseMoveLine("> Move: Gyrocopter to here, land").to, "here");
+  assert.deepEqual(R.parseMoveLine("> Move: Bandit 2 to the yard, 20 yards").how, {}, "a number with no 'up' is no height");
+});
+
 test("parseMoveLine: who, where, the pace words, the key, shut, and then", () => {
   assert.deepEqual(R.parseMoveLine("> Move: Wilma Rook to the stable door"),
     { who: "Wilma Rook", to: "the stable door", how: {}, key: false, shut: false, then: null });
