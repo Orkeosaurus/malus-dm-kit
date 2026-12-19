@@ -281,15 +281,22 @@ try {
       return { scripts: all.length, from: all.filter((s) => effectIds.includes(s.effect)).map((s) => s.label) };
     }
     const look = async () => { const fx = await fxOf(); return { fx, roll: await roll(fx.map((e) => e.id)) }; };
+    // the windows open in this login (anything that could wait on an answer), so what 1b opens is seen and closed
+    const windows = () => inPage(() => [...(foundry.applications.instances?.values?.() ?? []), ...Object.values(globalThis.ui?.windows ?? {})]
+      .filter((w) => w?.rendered !== false).map((w) => ({ id: String(w.id ?? w.appId), cls: w.constructor?.name ?? "?", title: String(w.title ?? w.options?.title ?? "").slice(0, 80) })), null, 15000);
+    const before = new Set((await windows().catch(() => [])).map((w) => w.id));
     try {
+      // the wound with only its own effects that carry a script: its "Bleeding" effect (no script; it gives the
+      // Condition) is left off. With it, the PC step of 12-19 found the create never came back within 30 s twice.
       hid = await inPage(async ({ id, crit }) => {
         const d = await game.packs.get("wfrp4e-core.items").getDocument(crit);
         const data = d.toObject(); delete data._id;
+        data.effects = (data.effects ?? []).filter((e) => (e.system?.scriptData ?? []).some((x) => x?.trigger));
         data.flags = { ...(data.flags ?? {}), world: { ...(data.flags?.world ?? {}), heldTest: true } };
         const [it] = await game.actors.get(id).createEmbeddedDocuments("Item", [data]);
         return it.id;
       }, { id: C.id, crit: HB.id }, 30000);
-      info(`1b. ${HB.name} is on the copy (${hid})`);
+      info(`1b. ${HB.name} is on the copy (${hid}), its scripted effects only`);
       const h0 = await look();
       info(`1b. before: ${j(h0)}`);
       const heldFx = h0.fx.filter((e) => Array.isArray(e.plan));     // the effects the spend will hold (spendPlan, before it)
@@ -321,6 +328,8 @@ try {
       check(!!h3, `1b. the mark deleted by hand: ${HB.name}'s scripts are back`, h3 ?? await fxOf());
     } catch (e) {
       fail("1b. ran to its end (the rest of the test goes on)", String(e?.message ?? e));
+      const opened = (await windows().catch(() => [])).filter((w) => !before.has(w.id));
+      info(`1b. windows opened in this login meanwhile: ${j(opened)}`);
     }
     // the wound off the copy again, its Wounds full, any spend this step left ended (the Build 2 checks start clean)
     await inPage(async ({ id }) => { const a = game.actors.get(id);
@@ -329,6 +338,13 @@ try {
       if (ids.length) await a.deleteEmbeddedDocuments("Item", ids);
       await a.update({ "system.status.wounds.value": a.system.status.wounds.max }); return true; }, { id: C.id }, 60000).catch((e) => fail("1b. the wound taken off the copy again", String(e?.message ?? e)));
     await rollWindows(true).catch(() => {});
+    // whatever 1b opened in this login is closed (a window waiting on an answer would hold the checks after it)
+    const left = (await windows().catch(() => [])).filter((w) => !before.has(w.id));
+    if (left.length) {
+      info(`1b. closing what it left open: ${j(left)}`);
+      await inPage((ids) => { for (const w of [...(foundry.applications.instances?.values?.() ?? []), ...Object.values(globalThis.ui?.windows ?? {})])
+        if (ids.includes(String(w.id ?? w.appId))) { try { w.close({ animate: false, force: true }); } catch {} } return true; }, left.map((w) => w.id), 15000).catch(() => {});
+    }
   }
 
   if (!C.player) throw new Error("the sandbox copy has no player login");
