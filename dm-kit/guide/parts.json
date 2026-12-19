@@ -1,5 +1,5 @@
 {
- "note": "Every look-up the DM has (guide look-ups #89, brief project-files/briefs/guide-lookups.md): the guide's parts (dm-kit/guide/<subject>/<part>.md, 3 KB at most, first line 'When: ...') and the procedures, whole. file: from the Malus DM folder. when: the moment (the guide's Look-ups table names each file). event: the moments code brings it on the DM's prompt (panel/pages.py: session_start, travel_drop, light_low, light_out, payday, world_news, fear; guide room #108: deathblow, shot_melee, fall, unasked_roll, failed_change, roll_desk_on, roll_desk_nudges, scribe; Build 2: fight_start, fight_back, round_counter, round_end, desk_report; Corruption #92: tainted; disease and healing #94: infection, sickness, carrying; rolled character #96: rolled), once a conversation. tool: the DM Helper and Scene Maker actions whose answer carries it, \"<macro>/<action>[/<op>]\" (Build 2), only when the DM made that call itself. test_pages.py keeps this file, the files and the guide's table in step. words (guide room #108, brief project-files/briefs/guide-room.md): plain words or short phrases matched whole-word, an ending allowed, on players' own lines and whispers only; {pc} is another PC's name; ten at most; once a conversation.",
+ "note": "Every look-up the DM has (guide look-ups #89, brief project-files/briefs/guide-lookups.md): the guide's parts (dm-kit/guide/<subject>/<part>.md, 3 KB at most, first line 'When: ...') and the procedures, whole. file: from the Malus DM folder. when: the moment (the guide's Look-ups table names each file). event: the moments code brings it on the DM's prompt (panel/pages.py: session_start, travel_drop, light_low, light_out, payday, world_news, fear; guide room #108: deathblow, shot_melee, fall, unasked_roll, failed_change, roll_desk_on, roll_desk_nudges, scribe; Build 2: fight_start, fight_back, round_counter, round_end, desk_report; Corruption #92: tainted; disease and healing #94: infection, sickness, carrying; rolled character #96: rolled; guide room's Next to move (Build 3): token_looks, watch_set, ready_check, huddle_back), once a conversation. tool: the DM Helper and Scene Maker actions whose answer carries it, \"<macro>/<action>[/<op>]\" (Build 2), only when the DM made that call itself. test_pages.py keeps this file, the files and the guide's table in step. words (guide room #108, brief project-files/briefs/guide-room.md): plain words or short phrases matched whole-word, an ending allowed, on players' own lines and whispers only; {pc} is another PC's name; ten at most; once a conversation.",
  "parts": [
   {
    "file": "guide/session/closing.md",
@@ -52,6 +52,15 @@
    "tool": [
     "DM Helper/ambitions"
    ]
+  },
+  {
+   "file": "guide/session/table-care.md",
+   "when": "a ready check is still waiting on someone (`[Ready check: two minutes ...]`, or a player's line while one is open), or the table is back from a huddle (code brings this); a check's other lines.",
+   "event": [
+    "ready_check",
+    "huddle_back"
+   ],
+   "tool": []
   },
   {
    "file": "guide/hirelings/finding.md",
@@ -154,7 +163,8 @@
    "when": "a journey starts or goes on over the travel maps, or the party is in a book town (`town`).",
    "event": [],
    "tool": [
-    "Scene Maker/town"
+    "Scene Maker/town",
+    "Scene Maker/journey"
    ]
   },
   {
@@ -184,11 +194,24 @@
   {
    "file": "guide/maps/meet.md",
    "when": "after a `meet`, `disguise` or `faces` call (code brings this with its answer), or tokens and cards disagree across maps.",
-   "event": [],
+   "event": [
+    "token_looks"
+   ],
    "tool": [
     "Scene Maker/meet",
     "Scene Maker/disguise",
     "Scene Maker/faces"
+   ]
+  },
+  {
+   "file": "guide/maps/words-and-map.md",
+   "when": "after an `open`, `make`, `cast` or `where` call (code brings this with its answer), or your words put people on a map, or point the players at something on it (`ping`).",
+   "event": [],
+   "tool": [
+    "Scene Maker/open",
+    "Scene Maker/make",
+    "Scene Maker/cast",
+    "Scene Maker/where"
    ]
   },
   {
@@ -346,6 +369,17 @@
    "event": [],
    "tool": [
     "DM Helper/offstage"
+   ]
+  },
+  {
+   "file": "guide/helper/watches.md",
+   "when": "setting, listing or clearing a watch, its kinds and fields, naming a door (code brings this with a `watch` or `name-door` answer, and with your `watch` line's word back).",
+   "event": [
+    "watch_set"
+   ],
+   "tool": [
+    "DM Helper/watch",
+    "DM Helper/name-door"
    ]
   },
   {
@@ -797,6 +831,18 @@
     "failed_change"
    ],
    "tool": []
+  },
+  {
+   "file": "guide/tools/token-looks.md",
+   "when": "after a `meet`, `disguise` or `faces` call or your `meet` line's word back, a DM Helper line on a token's look or a book person with no card (code brings this), or choosing a picture, a false name or a disguise.",
+   "event": [
+    "token_looks"
+   ],
+   "tool": [
+    "Scene Maker/meet",
+    "Scene Maker/disguise",
+    "Scene Maker/faces"
+   ]
   },
   {
    "file": "guide/rolls/roll-brief.md",

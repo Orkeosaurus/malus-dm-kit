@@ -2179,6 +2179,9 @@ class DM:
                     log(f"opening ({self.mode}) {run.id}: the DM's prompt carries {OP.dm_block(run.text)}")
             if kind in ("done", "anyway") and self.ready.fortune_note():   # Fortune back at a session's start (#90)
                 prompt = prompt + "\n" + self.ready.fortune_note()
+            if kind == "nudge":                    # someone still missing: what its lines mean rides on the DM's next
+                with self.lock:                    # prompt (guide room Build 3); a check's close says "play on" itself
+                    self.page_events.add("ready_check")
             self.gather.then(("raw", prompt), "a ready check's word", time.time())   # the held lines go first
 
     # ---------- what each player enjoys (tastes.py, issue #77) ----------
@@ -2422,7 +2425,13 @@ class DM:
             return text
         if st == "ready":                          # a ready check stays open until everyone is ready
             note = self.ready.player_note()
+            if note:
+                with self.lock:                    # what its lines mean rides on this prompt (guide room Build 3)
+                    self.page_events.add("ready_check")
             return f"{note}\n{text}" if note else text
+        if st == "huddle":
+            with self.lock:                        # the table back from a huddle: play on from the NPC's last line
+                self.page_events.add("huddle_back")
         self.set_table("play", "a player")
         return W.TABLE_BACK.get(st, "") + "\n" + text
 

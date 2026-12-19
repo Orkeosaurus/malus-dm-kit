@@ -183,6 +183,13 @@ A move from this list follows Build 1's rules (word for word, a stub, a trigger 
 checked, the cap lowered to the new size plus 8 KB) and needs no new round with Dustin; it is a small build of its
 own and goes into the queue at the front.
 
+**Items 1 to 5 moved in Build 3 (2026-12-19, below), but item 4's macro actions list and the action table's long
+rows, which stayed (below).** The list is used up: what moves next is his to name (a new
+item here, then it moves without a round). Measured on 12-19, not placed: "Running the table" 16.4 KB (its table
+care, rulings and record bullets), "DM Helper: eyes on the table" 6.1 KB (In view, Status, the quiet nudge), "Party
+size and hirelings" 6.5 KB (the fight-size detail), the Scene Maker action table's long rows (below: the fight desk
+reads two of them).
+
 ## Out of scope
 
 - Any change to a rule, a table choice, what the DM does or the desks' mode switches. A sentence is moved,
@@ -297,3 +304,37 @@ DM's end); it now reads the DM's lines and the tracker (4265d3d), and `--records
 Left as findings, not this build's text, filed as #110 (not placed): the DM passed a quiet player's turn and, in
 run 2, moved a PC's token itself; the night's `own-roll` check flags rolls the DM set aside; practice.js's recorder
 counts the round counter's Combat as a fight (watch.js and the bridge use `isFight`, unaffected).
+
+## Build 3 as built: the "Next to move" list (2026-12-19, thread "Clean up the guide", Opus 5.5)
+
+Dustin's word: "clean up the guide" (12-19 2:03 AM ET). The list above was approved by decision 7, so no round.
+
+**Size:** guide 130,130 -> 125,329 bytes (-4,801); cap 136,000 -> 134,000 (125,329 + 8,192, rounded up). The
+conversation's start: measured in the PC step (`next-to-move.mjs` A/B against 1da8b65).
+
+**Moved word for word** (stubs and pointers listed in `dm-kit/build-test/guide-room/reworded-b3.json`; `nothing_lost.py
+--b3`: 0 sentences lost, fight desk, roll desk and practice judge unchanged byte for byte):
+
+| Part | What | Brought by |
+|---|---|---|
+| `guide/maps/words-and-map.md` 1.5 KB | "Words and map agree" (Scene Maker) and "Pointing at the map" (Changes by a line) | the DM's own `open`, `make`, `cast`, `where` |
+| `guide/maps/travel-maps.md` +0.6 KB | the three travel bullets (players drag their tokens, a name no book covers, a town from a book) | as before, and `journey` |
+| `guide/helper/watches.md` 2.2 KB | how to write a watch: its `note`, `mine`, the kinds, `list`/`remove`/`clear`, `name-door` | `watch_set` (the DM's `> Do: DM Helper watch` line), the DM's own `watch`, `name-door` |
+| `guide/tools/token-looks.md` 2.2 KB | NPC cards' token-look sub-bullets but "The moment": one PC alone, known on sight, pictures, false names, disguises, crowds, map and card disagree, book people with no card | `token_looks` (the looks check's own lines, a `meet` Do line), the DM's own `meet`, `disguise`, `faces` |
+| `guide/session/table-care.md` 0.8 KB | the ready check's lines and a huddle's end | `ready_check` (the nudge, or a player's line while a check is open), `huddle_back` |
+
+**Stayed, after the build's review:** the macro actions list (item 4): the DM needs it before it writes a macro
+`> Do:` line, and no code moment comes before that (only a failed line could bring it), so it stays in "Changes by a
+line". "While it is open the world waits" (huddle and ready check): watches still fire in a huddle (watch.py), so the
+DM must have it while one is open, not only at its end.
+
+**Choices the build made, his to overrule:** "Pointing at the map" went with "Words and map agree" (one subject); "The moment" (when a stranger becomes known) stayed in the guide, since it is when to call
+`meet` at all; the ready check's part comes on its two-minute nudge or a player's line while it is open, not on
+every check (every session opens with one: that would be a cap raise in disguise); `meet.md` also comes on
+`token_looks`; the Scene Maker action table's long rows stayed (the fight desk cuts `cast` and `move` from the guide,
+and `open`/`cast` are used at nearly every place, so a look-up each time costs what it saves). The fight desk's
+size test now holds its cut under 52,000 bytes, not under a third of a guide that keeps shrinking.
+
+**PC proof:** `node dm-kit/build-test/guide-room/next-to-move.mjs` (check 1 files and cap, six DM turns a-f, start
+A/B; `--no-turn`, `--only a-g|start`); `--no-turn` passes in the cloud.
+

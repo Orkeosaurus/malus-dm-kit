@@ -100,7 +100,11 @@ class Config(unittest.TestCase):
             head = f.read()
         # the DM's text for these lines is its guide and the look-up parts the desk takes whole (guide room #108)
         parts = "\n".join(FD._parts(sections, FD.KIT_DIR)[0])
-        self.assertLess(len(text), (len(guide) + len(parts)) / 3)
+        self.assertTrue(guide and parts)
+        # a config entry that takes a whole section by mistake goes past this: the cut was 47,276 characters when guide
+        # room Build 3 (2026-12-19) moved 5.4 KB the desk never took into parts. The old bound, a third of the guide,
+        # failed then with the cut unchanged, so it is a number now (about 10% over the cut).
+        self.assertLess(len(text), 52_000)
         self.assertLess(FD.tokens(head + text), 15_000)       # the target is under 30K with Claude Code's own part
 
 

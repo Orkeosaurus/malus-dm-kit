@@ -185,6 +185,32 @@ class InTheBridge(unittest.TestCase):
         self.assertTrue(out.endswith("I check my bowstring."))
         self.assertEqual(self.d.state["table_state"], "ready")
 
+    def test_the_check_still_waiting_brings_its_look_up_and_its_close_does_not(self):
+        """Guide room's Next to move (Build 3): guide/session/table-care.md comes with a check still waiting on someone,
+        never with its close ("play on"), which every session's start has."""
+        self.d._ready_events([("done", R.DONE.format(names="Sable"))])
+        self.assertNotIn("ready_check", self.d.page_events)
+        self.d._ready_events([("nudge", R.NUDGE.format(names="Sable"))])
+        self.assertIn("ready_check", self.d.page_events)
+
+    def test_a_player_message_while_open_brings_its_look_up(self):
+        self.d.ready_op({"op": "start", "by": "Gamemaster"})
+        rid = self.d.ready.cur["id"]
+        self.d.ready_op({"op": "expect", "id": rid, "people": [MIRI, GUN]})
+        self.d.back_to_play("[As Miri] I check my bowstring.")
+        self.assertIn("ready_check", self.d.page_events)
+
+    def test_the_table_back_from_a_huddle_brings_its_look_up(self):
+        import watch as W
+        self.d.state["table_state"] = "huddle"
+        out = self.d.back_to_play("[As Miri] I tell the guard we come on the baron's business.")
+        self.assertTrue(out.startswith(W.TABLE_BACK["huddle"]))
+        self.assertEqual(self.d.page_events, {"huddle_back"})
+        self.d.page_events = set()
+        self.d.state["table_state"] = "break"
+        self.d.back_to_play("[As Miri] Back.")
+        self.assertEqual(self.d.page_events, set())
+
     def test_snapshot_view(self):
         self.d.ready_op({"op": "start", "reason": "the fight", "by": "Gamemaster"})
         v = self.d.ready.view(__import__("time").time())

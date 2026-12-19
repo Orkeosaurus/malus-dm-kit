@@ -19,9 +19,10 @@ import watch as W
 HERE = os.path.dirname(os.path.abspath(__file__))
 KIT = os.path.dirname(HERE)
 # guide room #108 (Dustin 2026-12-14, decision 7): the guide's size plus 8 KB, rounded up to the next 1,000. Build 1 set
-# 144,000 (was 149,000); Build 2 lowered it to its own size (127,622 bytes) plus 8 KB. A build adds one line to the guide
-# and puts its how-to in a part; it never trims other text.
-GUIDE_CAP = 136_000
+# 144,000 (was 149,000); Build 2 lowered it to its own size (127,622 bytes) plus 8 KB; Build 3, the "Next to move" list
+# (2026-12-19), to its own (125,329) plus 8 KB. A build adds one line to the guide and puts its how-to in a part; it
+# never trims other text.
+GUIDE_CAP = 134_000
 PART_CAP = 3_000             # the brief: a part is 3 KB at most
 HOW = ("The guide is full: add one line here and put the how-to in a part (dm-kit/guide/); if one line will not fit, "
        "move the next section on 'Next to move' in project-files/briefs/guide-room.md.")
@@ -130,6 +131,39 @@ class TheList(unittest.TestCase):
             self.assertIn(want, self.guide, want)
         for gone in ("## The round's end", "## Rounds outside a fight", "**Turn sheets.**", "**A foe who flees",
                      "**In a fight code does the sums", "**Engaged is code's", "**The map shows each blow by itself"):
+            self.assertNotIn(gone, self.guide, gone)
+
+    def test_next_to_move_parts_come_at_their_moments(self):
+        """Guide room's Next to move (Build 3, brief project-files/briefs/guide-room.md): each moved part is tied to the
+        call or line that announces its moment, and the guide keeps a stub where the text was."""
+        by = {p["file"]: p for p in self.parts}
+        ties = {"guide/maps/words-and-map.md": ["Scene Maker/open", "Scene Maker/make", "Scene Maker/cast", "Scene Maker/where"],
+                "guide/helper/watches.md": ["DM Helper/watch", "DM Helper/name-door"],
+                "guide/tools/token-looks.md": ["Scene Maker/meet", "Scene Maker/disguise", "Scene Maker/faces"]}
+        for f, tools in ties.items():
+            self.assertEqual(by[f]["tool"], tools, f)
+        self.assertIn("Scene Maker/journey", by["guide/maps/travel-maps.md"]["tool"])
+        events = {"guide/helper/watches.md": ["watch_set"], "guide/tools/token-looks.md": ["token_looks"],
+                  "guide/session/table-care.md": ["ready_check", "huddle_back"]}
+        for f, ev in events.items():
+            self.assertEqual(by[f]["event"], ev, f)
+        self.assertIn("token_looks", by["guide/maps/meet.md"]["event"])
+        for want in ("**Words and map agree** (Dustin): people your words put where", "**Watches: your own tripwires.** Set them",
+                     "When one trips you get a turn by yourself.", "read `guide/helper/watches.md` before your first `watch`",
+                     "  - **The moment:** the party gets a name to call them by", "`guide/tools/token-looks.md`",
+                     "for the actions below", "Macro actions a line runs (`hand/do.json`)",
+                     "when and how often: `guide/maps/words-and-map.md`",
+                     # the world waits while a huddle or check is open: watches still fire then (watch.py), so it stays
+                     "While it is open the world waits, the quiet nudge is off", "While it is open the world waits, as in",
+                     "- **Huddle.** Before a big talk", "- **Ready check.** Before the session starts",
+                     "Never during a\n  fight; the bridge ignores a second one", "`guide/session/table-care.md`",
+                     "`guide/maps/travel-maps.md` (with `town` and `journey`)"):
+            self.assertIn(want, self.guide, want)
+        for gone in ("a crowd is three to six Core \"Human\" tokens", "**Pointing at the map (Dustin).**",
+                     "| `area` | `region:", "Common fields: `scene`", "guide/tools/do-lines.md",
+                     "**Pictures:** a book person's own art", "**Named book people with no card**",
+                     "The world map under the travel maps is a fan map", "Every\n  player gets a popup",
+                     "play on from the NPC's last line"):
             self.assertNotIn(gone, self.guide, gone)
 
     def test_words_lists_are_short_and_plain(self):
@@ -370,6 +404,42 @@ class TheTriggers(unittest.TestCase):
         self.assertEqual(P.events_in(["- " + RD.fact_line("Miri rolled Perception: 23 against 30, +1 SL, Success.",
                                                           {"actor": "Miri Starling", "skill": "Perception", "roll": 23,
                                                            "target": 30, "sl": 1, "success": True})]), ["unasked_roll"])
+
+    def test_token_looks_lines_as_looks_writes_them(self):
+        """looks.py's four lines in the DM Helper's block and do.js's word back for "> Do: Scene Maker meet" bring the
+        token looks; another Scene Maker line's word back does not (guide room's Next to move, Build 3)."""
+        import do_lines as DL
+        import looks as L
+        c = L.Checker("campaign")
+        c.report([{"scene": "The Yard", "token": "Stranger", "id": "t1", "how": "named", "named": "Gottri Hammerhand"},
+                  {"scene": "The Yard", "token": "Rolf", "id": "t2", "slug": "rolf", "known": True},
+                  {"scene": "The Yard", "token": "Marthe", "id": "t3", "slug": "marthe", "known": True}], now=100)
+        lines = c.lines({"marthe": {"name": "Marthe", "met": False}, "hans": {"name": "Hans", "met": False}}, now=101)
+        self.assertEqual(len(lines), 3, lines)
+        for line in lines:
+            self.assertEqual(P.events_in(["- " + line]), ["token_looks"], line)
+        untied = c.lines({"marthe": {"name": "Marthe", "met": False}, "hans": {"name": "Hans", "met": True}}, now=102)
+        self.assertTrue(untied and all("no token is tied" in l for l in untied), untied)
+        self.assertEqual(P.events_in(["- " + untied[0]]), ["token_looks"])
+        meet = DL.fact_line({"text": '> Do: Scene Maker meet {"who": "Hooded man", "name": "Rolf"}',
+                             "result": "ok: Card npcs\\rolf.md must say: token: merchant-m (it does not)"})
+        self.assertEqual(P.events_in([meet]), ["token_looks"])
+        reveal = DL.fact_line({"text": '> Do: Scene Maker reveal {"who": "Bandit"}', "result": "ok: shown"})
+        self.assertEqual(P.events_in([reveal]), [])
+        js = source("voice", "foundry-module", "malus-narrator", "do.js")
+        self.assertIn('if (action === "meet") {', js, "do.js changed: update pages.TRIGGERS token_looks")
+
+    def test_a_watch_lines_word_back_as_do_writes_it(self):
+        """do.js macroResult gives the id of an "add" ("watch added as w3"): the watches part comes with it (Build 3)."""
+        import do_lines as DL
+        js = source("voice", "foundry-module", "malus-narrator", "do.js")
+        self.assertIn("if (id) return `ok: ${action} ${op}ed as ${id}`;", js, "do.js changed: update pages.TRIGGERS watch_set")
+        added = DL.fact_line({"text": '> Do: DM Helper watch {"op": "add", "kind": "door", "door": "cellar hatch", '
+                                      '"note": "The hatch opens on the cult\'s stair."}', "result": "ok: watch added as w3"})
+        self.assertEqual(P.events_in([added]), ["watch_set"])
+        self.assertEqual(P.events_in([DL.fact_line({"text": '> Do: DM Helper accounts {"op": "add", "text": "x"}',
+                                                     "result": "ok: accounts added as a4"})]), [])
+        self.assertEqual(P.events_in(["- [DM Helper alert. Nobody typed this.] Watch w3 tripped: the cellar hatch opened."]), [])
 
     def test_a_player_saying_the_words_is_not_read_here(self):
         """The bridge hands events_in only code-made text; a sentence inside an alert body is still matched only by

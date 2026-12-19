@@ -31,6 +31,12 @@ what matters on every turn; how-to needed only now and then lives in parts, dm-k
    - desk_report: fight_desk's report and failure heads, the fight back with the DM (#108 B2).
    - rolled: quirks.py's line for a card code has just rolled a character for (rolled character #96).
    - mount: mount-engine.js's digest lines for a PC's animal bought, or left outside a map indoors (mounts #111).
+   - token_looks: looks.py's lines in the DM Helper's block (a token's look against its card, named book people with no
+     card) and do_lines' fact for the DM's "> Do: Scene Maker meet" (guide room's Next to move, Build 3);
+   - watch_set: do_lines' fact for the DM's "> Do: DM Helper watch" (its id), Build 3;
+   - ready_check, huddle_back: the bridge's own word (no line is read): a ready check still waiting on someone (its
+     two-minute word to the DM, a player's line while it is open), or the table back from a huddle (bridge._ready_events,
+     back_to_play), Build 3. A check's close says "play on" itself and brings nothing: every session starts with one.
    Only code-made text is read for events (the digest, the alerts, the blocks code puts on top), never a player's line.
 4. Tied to words (guide room #108, brief project-files/briefs/guide-room.md). For a moment only a player's words
    announce (a jump, one PC attacking another, help offered), parts.json's "words" on a part: plain words or short
@@ -58,7 +64,8 @@ MAX_PART_BYTES = 3072        # the brief's 3 KB: the cap test fails a bigger par
 EVENTS = ("session_start", "travel_drop", "light_low", "light_out", "payday", "world_news", "fear",
           "deathblow", "shot_melee", "fall", "unasked_roll", "failed_change", "roll_desk_on", "roll_desk_nudges", "scribe",
           "fight_start", "fight_back", "round_counter", "round_end", "desk_report",
-          "magic_cast", "tainted", "infection", "sickness", "carrying", "rolled", "mount", "mount_fight")
+          "magic_cast", "tainted", "infection", "sickness", "carrying", "rolled", "mount", "mount_fight",
+          "token_looks", "watch_set", "ready_check", "huddle_back")
 MAX_WORDS = 10               # the brief: a part's words list has ten entries or fewer
 HEADER = ("[Look-up, brought by code for this moment: {file}. Nobody typed this; it is yours alone. "
           "It is the guide's own text: follow it for what has just happened.]")
@@ -121,6 +128,15 @@ TRIGGERS = {
     # a mounted NPC cast (mounts #111 Build 2)
     "mount_fight": re.compile(r"Ridden mounts take no line of their own: | takes no line on the tracker: | came off the tracker: "
                               r"| is thrown from [^\n]+\): | is Broken \d+ under |\bMounted: [^\n]+ rides "),
+    # looks.py TokenLooks.lines (the DM Helper's block): named book people with no card, a token shown as known with no
+    # card or a card met: false, a card newly met with no token; and do.js macroResult's word back for the DM's own
+    # "> Do: Scene Maker meet" line, a fact only when the card must still say something (guide room Build 3)
+    "token_looks": re.compile(r"named people of the book with no NPC card show as strangers: "
+                              r"| is shown as known(?: but has no NPC card|, but its card )"
+                              r"|\.md is now met: true but no token is tied to it"
+                              r"|^- Your line \"\s*>\s*Do:\s*Scene\s+Maker\s+meet\b", re.M | re.I),
+    # do.js macroResult's "watch added as w3" for the DM's own "> Do: DM Helper watch" line (guide room Build 3)
+    "watch_set": re.compile(r"^- Your line \"\s*>\s*Do:\s*DM\s+Helper\s+watch\b", re.M | re.I),
     "sickness": re.compile(r"^(?:- )?Sickness and injuries(?: at dawn)?[ :(]|^- Your line \"\s*>\s*Do:\s*disease\b", re.M | re.I),
 }
 PREFIX_EVENTS = ("fight_back", "desk_report")   # read on the blocks waiting for the top of a prompt (bridge._fight_events)
