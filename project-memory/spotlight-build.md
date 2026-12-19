@@ -12,7 +12,7 @@ brief practice-players.md section 10. **PASSED 12-13, PC pass 3**, main 97a9d56 
 class Sheet; wired in bridge.py) picks the kind from their tastes note (love marks first, never "less", least recently
 had), puts a `[Spotlight tonight ...]` block on a conversation's first prompt (after the notes block), takes the DM's
 hidden `> Table: spotlight <player>[, <kind>]` mark, reminds privately on a player's prompt at 90 min and once more
-45 min later (never in a fight), sooner for a quiet player (under half an even share of the last 30 min's lines, at
+45 min later (45 and 30 since 12-19, [[spotlight-sooner-build]]) (never in a fight), sooner for a quiet player (under half an even share of the last 30 min's lines, at
 least 6 lines at the table, no moment yet), names a late joiner once, and answers `> Table: spotlight tally`. A
 player missed tonight comes first next time. Sheets: dm-kit/players/spotlight-<mode>.json (practice night:
 players/practice/). Settings in tastes-config.json (spotlight, remind_minutes, again_minutes, quiet_share,
