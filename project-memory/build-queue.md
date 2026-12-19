@@ -124,3 +124,6 @@ Related: [[sandbox-design]], [[pc-step]]
 25. Practice players #100 Build 4 (tutorial playthrough; coordinator started it 12-19 on "work on some stuff"):
     CODED and on main at 532e4f2 (12-19 ~08:30Z), NOT PC-tested; its PC test waits behind the hidden-login fix,
     mounts B3 and world cards B1, on his yes ([[practice-tutorial-build]]).
+26. Future fight test #79 (a TEST, no game file; Dustin picked it 12-19, thread "Run the group fight test"): scripts on
+    main at 4ef014e, brief briefs/fight-rules-test.md; its PC run asked "in its turn" (after #25) on a card 12-19
+    ~08:30Z, answer pending ([[future-fight-rules-test]]). Whoever frees the PC after #25: tell that thread.

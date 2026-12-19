@@ -1,6 +1,6 @@
 ---
 name: future-fight-rules-test
-description: Issue #79, a FUTURE sandbox fight test (not queued, nothing built) for misfires, off-hand, scatter/Blast, Surprise, plus Deathblow and shooting into melee; the book's rules and pages
+description: Issue #79 fight rules test (misfires, off-hand, scatter/Blast, Surprise, Deathblow, shooting into melee): book rules, Dustin's answers, scripts, PC run state
 metadata:
   type: project
   modified: 2026-11-27T09:59:54.230Z
@@ -32,5 +32,23 @@ misfire, scatter or Blast; off-hand -20 is added by WFRP4e (read from code, not 
 fight.js attackBonus() gives +20 against a Surprised target to shots too (book: melee only); a check in #79, not fixed.
 Four open questions for Dustin are in the issue, each with a recommended answer (misfire also rolls Oops!?
 missed bombs scatter? which way is up on the diagram? a scattered Blast's SL).
+
+**PICKED UP 2026-12-19** (Dustin chose it from the coordinator's list; thread "Run the group fight test").
+**His answers to the issue's 7 questions, 12-19 2:05 AM ET: "recc" to all (don't re-ask):** 1 a misfire rolls
+Oops! too; 2 a missed Bomb/Incendiary scatters; 3 diagram top row (1-3) = past the target, away from the thrower;
+4 a scattered Blast = weapon Damage, no SL; 5 a free attack's kill gets the Deathblow; 6 a double failing only by
+the -20 hits the bystander as a Critical, no Oops!; 7 a stray shot's victim gets no shield.
+**WFRP4e 10.1.2 code (read 12-19, wfrp4e.js):** misfire = fumble + even roll + group blackpowder/engineering/
+explosives -> result.misfire + misfireDamage (units + Damage), shown on the card, NOT applied, gun NOT destroyed;
+Dangerous fumbles on any 9 (so 94 misfires); scatter only for weaponGroup "throwing" on a fail, a card table rolled on
+click, no half-distance cap; Blast only a template button on a HIT, no damage to others; off-hand -20 (Ambidextrous
++10 each, max +20; not for a Defensive Parry weapon; two-handed none) in the roll dialog's computeFields; Dual
+Wielder reversed roll is the system's own; the 4e Surprised condition has its OWN dialog script +20 for MELEE
+attacks on it (so fight.js attackBonus's +20 may double it; and gives +20 to shots, which the book does not).
+**Scripts on main 4ef014e (12-19 ~08:30Z), brief `project-files/briefs/fight-rules-test.md`:**
+`dm-kit/build-test/fight-rules/test-fight-rules.mjs` (parts m o t s d r f, `--only`, `--keep`; PASS/FAIL/GAP/INFO; GAP =
+book rule nothing does yet, each to its own unplaced fix issue) and `test-fight-rules-dm.mjs` (five read-only DM turns
+a-e, `--no-turn`, report-dm.md). The PC run also reruns fight-engine/test-table-rules.mjs and engaged/test-engaged.mjs.
+PC run waits for his card answer and its turn (after practice players B4); see [[build-queue]] item 26.
 
 Related: [[fight-desk-build]], [[fights-by-code-build]], [[sandbox-design]]
