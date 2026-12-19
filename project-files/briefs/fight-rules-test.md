@@ -68,3 +68,22 @@ The PC step (`docs/agents/pc-step.md`): `node tools/game-on.mjs` (off), `tools/s
 `tools/deploy.ps1 -Check` until clean, `node dm-kit/build-test/reload-gm/reload-gm.mjs --if-stale`, then the four
 scripts above in that order. The run is done when every line is in the thread, each GAP and FAIL has its issue, and
 #79 says what was found.
+
+## Results (PC runs 1 to 3, 2026-12-19)
+
+Run 1 at c17cc23 (every part, and the DM's five turns), run 2 at 8698b63 (`--end-counter --only otsr`, then
+test-table-rules.mjs and test-engaged.mjs), run 3 at c2c113a (`--only or`, then `test-engaged.mjs --probe`). Runs 2 and 3
+fixed only the test's own slips:
+- WFRP4e 10.1.2's weapon `_preUpdate` puts a weapon back in the primary hand when an update touches `system.equipped`,
+  so equipping and the secondary hand are two updates.
+- A Core "Human" fights with a Weapon trait and has no weapon item.
+- An unrolled `setupWeapon` test showed a target 20 higher than the line's real shot, so r1 reads the target from a
+  first shot's card.
+- An aim with an unloaded Crossbow timed out.
+- Run 1 released the round counter's hold before the reset, and a Bleeding test NPC left a counter open on the hub. The
+  test now holds it until the reset ends, and `--end-counter` ends a leftover one.
+
+PASS: everything listed in the #79 comment of 12-19. test-table-rules 37 of 37; test-engaged 103 of 104.
+Fix issues, needs-triage, not placed: #119 misfires, #120 scatter, #121 Blast and Incendiary, #122 two-weapon fighting
+(the Dual Wielder line, and the Defensive parry's -20), #123 Surprise slips in fights by code (the +20 counted twice,
++20 on shots, a missed shot and the Round's end don't end it), #124 the guide on a Surprised PC's Turn, #125 Engaged P2.
