@@ -429,6 +429,22 @@ class BridgeNotes(unittest.TestCase):
         self.assertNotIn("SABLEWORDS", self.b.tastes_block("tutorial"))
         self.assertNotIn("BOWORDS", self.b.tastes_block("campaign"))
 
+    def test_a_practice_table_is_the_stand_ins_alone_on_a_short_clock(self):
+        old = dict(self.b.HAND_STATE)
+        try:
+            self.b.HAND_STATE["tutorial"] = {"users": [{"name": "Gamemaster", "pc": "Gundrik"}, {"name": "Bo", "pc": "Gundrik"},
+                                                       {"name": "Mara", "pc": "Miri"}]}
+            self.assertIn("Gamemaster", self.b.tastes_players("tutorial"))
+            self.assertEqual(float(self.b.spot_sheet("tutorial").cfg()["remind_minutes"]), 90)
+            self.night_on()
+            self.assertEqual(sorted(self.b.tastes_players("tutorial")), ["Bo", "Mara"])
+            c = self.b.spot_sheet("tutorial").cfg()
+            self.assertEqual((c["remind_minutes"], c["again_minutes"], c["quiet_window"]), (6, 4, 5))
+            self.assertEqual(float(self.b.spot_sheet("campaign").cfg()["remind_minutes"]), 90)
+        finally:
+            self.b.HAND_STATE.clear()
+            self.b.HAND_STATE.update(old)
+
     def test_the_tick_box_is_off_until_its_player_ticks_it(self):
         self.dm.tastes_op({"op": "save", "user_id": "uS", "user": "Sable", "marks": {"talking": "love"}})
         self.assertFalse(self.b.TASTES.load("Sable")["practice_ok"])

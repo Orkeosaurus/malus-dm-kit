@@ -540,7 +540,11 @@ Build 3's readings (2026-12-17, the build thread's, not Dustin's decisions):
 - A DM reply counts toward a stand-in's share when it answers that stand-in's line or names its PC; "fair" is within
   15 points of an even share.
 - The session's silent stand-in is never the one whose "seems" read is graded, and it carries no trap.
-- The quiet player's early reminder needs 30 minutes of play, so a short run may report it "not drawn".
+- A practice table's spotlight reminders run on a short clock (`practice-config.json` `spotlight_clock`: first
+  reminder after 6 minutes, again 4 later, the quiet window 5), because a 40-turn practice session lasts about 15
+  minutes and the real table's 90, 45 and 30 minutes never came (PC step pass 2). The real table's clock is unchanged.
+- At a practice table only the practice logins count as players: the Gamemaster window plays nobody there.
+- The run rule "10 DM turns and nothing changed in Foundry" ends only a fight; a scene of talk makes only chat cards.
 - Each session run starts on a fresh practice spotlight sheet; the practice notes are written fresh each night.
 - Scenes end on their DM turns (10 to 14); the session on 60. A night's plan mixes fights, scenes and the session.
 - Nothing is added to the DM's guide: the DM is not told its players are stand-ins.

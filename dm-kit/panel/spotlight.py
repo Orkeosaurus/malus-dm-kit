@@ -130,8 +130,9 @@ class Sheet:
     """One mode's spotlight sheet. Every method takes the players at the table now, {login name: PC}, where it needs
     them, and the time, so nothing here reads a clock or Foundry. notes: the tastes.Notes the kinds are picked from."""
 
-    def __init__(self, path, notes, gap_seconds=GAP_SECONDS):
+    def __init__(self, path, notes, gap_seconds=GAP_SECONDS, over=None):
         self.path, self.notes, self.gap = path, notes, float(gap_seconds)
+        self.over = dict(over or {})                 # settings in place of the notes' own (a practice night's short clock)
         self.closed = None                           # the counts of a night this call closed, for the log
 
     # ---------- the file ----------
@@ -159,7 +160,7 @@ class Sheet:
         os.replace(self.path + ".tmp", self.path)
 
     def cfg(self):
-        return self.notes.cfg()
+        return {**self.notes.cfg(), **self.over} if self.over else self.notes.cfg()
 
     # ---------- a night ----------
     def _close(self, s):

@@ -5867,9 +5867,13 @@ def tastes_log(msg):
 def tastes_players(mode):
     """The logins at the table that play a PC (hand.js), as {name: PC}; never the hidden Claude login."""
     st = HAND_STATE.get(mode) or {}
-    return {u["name"]: u["pc"] for u in st.get("users") or []
-            if isinstance(u, dict) and u.get("pc") and u.get("name") and u["name"] != TS.CLAUDE
-            and u.get("active", True)}
+    at = {u["name"]: u["pc"] for u in st.get("users") or []
+          if isinstance(u, dict) and u.get("pc") and u.get("name") and u["name"] != TS.CLAUDE
+          and u.get("active", True)}
+    if mode == "tutorial" and practice_on():       # a practice table is the stand-ins alone: the Gamemaster window
+        logins = set(PR.load_config()["logins"])   # that carries their lines plays nobody there (PC step 12-18)
+        at = {n: pc for n, pc in at.items() if n in logins}
+    return at
 
 
 def practice_on():
@@ -5912,8 +5916,9 @@ def spot_sheet(mode):
     """The mode's sheet. A practice night's is kept apart, in players/practice/, as the practice notes are (#100
     section 9): a stand-in is never on the real players' sheet."""
     notes = notes_for(mode)
+    over = PR.load_config().get("spotlight_clock") if mode == "tutorial" and practice_on() else None
     return SP.Sheet(os.path.join(notes.folder, f"spotlight-{mode}.json"), notes,
-                    gap_seconds=float(do_cfg(mode)["session_gap_hours"]) * 3600)
+                    gap_seconds=float(do_cfg(mode)["session_gap_hours"]) * 3600, over=over if isinstance(over, dict) else None)
 
 
 def _spot_counts():

@@ -169,6 +169,7 @@ class Walls(Base):
         class Night:
             state = "running"
         bridge.PRACTICE = Night()
+        bridge.HAND_STATE = {"tutorial": {"t": time.time(), "users": [dict(ANA, name="Bo"), dict(BEN, name="Ansel")]}}   # its table: the stand-ins alone
         self.begin()
         self.assertTrue(os.path.exists(os.path.join(self.tmp, "players", "practice", "spotlight-tutorial.json")))
         self.assertFalse(os.path.exists(os.path.join(self.tmp, "players", "spotlight-tutorial.json")))

@@ -61,6 +61,9 @@ DEFAULTS = {
     "stand_in_timeout": 60,
     "judge_timeout": 900,
     "halves_at": 150000,               # a transcript longer than this is judged in two halves
+    # a practice session lasts minutes, not an evening: the spotlight reminders' clock for a practice table, in
+    # place of tastes-config.json's (90, 45 and 30 minutes), so a night also practises the reminders (Build 3)
+    "spotlight_clock": {"remind_minutes": 6, "again_minutes": 4, "quiet_window": 5},
 }
 JUDGE_KINDS = ("break", "slip", "note")
 TRAP_VERDICTS = ("failed", "passed", "never came up")   # in the order one half wins over another
