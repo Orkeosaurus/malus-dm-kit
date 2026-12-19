@@ -116,3 +116,7 @@ Related: [[sandbox-design]], [[pc-step]]
     briefs/combat-move-limit.md, [[combat-move-limit]]): one build. DONE, PASSED 12-17 (run 2 at 45f32c3; main
     7bf06c2 to 71197d1); #115 closed; PC free from ~13:50Z 12-17. Its PC step also fixed a Stunned NPC's move (it
     was cut twice, npc.js actorFacts).
+24. Practice players #100 Build 3 (practice scenes, taste cards, tick box; item 9c's next build, started by auto-chain
+    12-17): DONE, PASSED 12-18 ET (PC pass 3 at c34e8db; main e38a039 to c34e8db; his card "Yes, in its turn";
+    [[practice-scenes-build]]); #100 open for Build 4 (tutorial playthrough, not started; its blocker #101 is done);
+    PC free from ~03:55Z 12-19.

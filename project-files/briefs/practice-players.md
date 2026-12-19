@@ -6,7 +6,8 @@ Status: READY TO BUILD. Dustin answered "recc" to all fifteen questions (round 1
 (decision 15).
 Built: Build 1 (practice fights), PC step passed 2026-12-11. Build 2 (spotlight moments at the real table), PC step
 passed 2026-12-13 (main 97a9d56 to dcac1e7; its how-to is the guide part `guide/session/spotlight.md`). Build 3
-(practice scenes with taste cards) coded 2026-12-17, PC step pending. Build 4 not built.
+(practice scenes with taste cards), PC step passed 2026-12-18 ET (pass 3 at c34e8db; main e38a039 to c34e8db;
+PC test `dm-kit/build-test/practice/test-practice-scenes.mjs`). Build 4 not built.
 Spec issue: #100 (opened 2026-12-04 ET).
 Thread: "Design practice players and spotlight scenes" (design, Fable, 2026-12-04).
 Asked by Dustin 2026-12-04 in another chat, two ideas he sent on and then merged into one feature:
