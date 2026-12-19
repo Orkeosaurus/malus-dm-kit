@@ -19,6 +19,11 @@ and files it here at once (file_block), in the conversation's own records (Paths
   sandbox-log.md). [note ruling]: under "## Rulings and improvised facts" (the sandbox: "## Notes", marked a ruling).
 - [card <slug>]: a new card, written only when no card of that slug exists ("use a note" otherwise).
 - [handout <id>]: the handout's JSON, written to handouts\\<id>.json once it parses (handouts/README.md owns the fields).
+- [world <slug>]: a new world card (world cards #114, world_cards.py), written only when no card of that slug exists in
+  npcs\\ or world\\ (a slug is unique across both). [note <world card slug or name>] goes under its "Notes from play
+  (to file)" as on an NPC card.
+- [note scene]: a scene summary, two to four plain lines, at the end of tonight's scenes\\<night>.md (world_cards.py
+  file_scene), with the real clock and the game date.
 
 Code only appends: it never rewrites what the DM wrote. The DM folds the notes into the card's proper sections at its
 hourly update (refresh.RECORDS). A block that cannot be filed comes back to the DM as a failed Do line does
@@ -38,12 +43,13 @@ import tempfile
 import time
 
 import npc_cards as N
+import world_cards as WC
 
 # A tag may stand on a line of its own (bold or backticks round it are cut too) or inside a line of prose; a block
 # opened inside a line counts only once it is closed ("[note] in brackets" mid-sentence is no block)
-OPEN = re.compile(r"(?:^[ \t]*)?[*_`]*\[(note|card|handout)[ \t]+([^\]\n]*?)[ \t]*\][*_`]*(?:[ \t]*$\n?)?", re.I | re.M)
+OPEN = re.compile(r"(?:^[ \t]*)?[*_`]*\[(note|card|handout|world)[ \t]+([^\]\n]*?)[ \t]*\][*_`]*(?:[ \t]*$\n?)?", re.I | re.M)
 CLOSE = r"[ \t]*[*_`]*\[/{kind}\][*_`]*(?:[ \t]*$\n?)?"
-OWN_LINE = re.compile(r"^[ \t]*[*_`]*\[(?:note|card|handout)[ \t]+[^\]\n]*\][*_`]*[ \t]*$", re.I)
+OWN_LINE = re.compile(r"^[ \t]*[*_`]*\[(?:note|card|handout|world)[ \t]+[^\]\n]*\][*_`]*[ \t]*$", re.I)
 CARD_HEAD = "Notes from play (to file)"            # npc_cards.NOTES_SECTION reads it back
 LOG_HEAD = "To file (notes from play)"
 RULING_HEAD = "Rulings and improvised facts"
@@ -55,13 +61,24 @@ MAX_BODY = 20000
 
 
 class Paths:
-    """Where one conversation's records live: the campaign's, or the sandbox's (sandbox=True)."""
+    """Where one conversation's records live: the campaign's, or the sandbox's (sandbox=True). world, scenes: the
+    world cards' and the scene summaries' folders (#114); None leaves them out (world blocks then fail)."""
 
-    def __init__(self, cards, log, handouts, sandbox=False):
+    def __init__(self, cards, log, handouts, sandbox=False, world=None, scenes=None):
         self.cards, self.log, self.handouts, self.sandbox = cards, log, handouts, sandbox
+        self.world, self.scenes = world, scenes
 
     def card_rel(self, slug):
         return ("sandbox\\npcs\\" if self.sandbox else "npcs\\") + f"{slug}.md"
+
+    def world_rel(self, slug=""):
+        return ("sandbox\\world\\" if self.sandbox else "world\\") + (f"{slug}.md" if slug else "")
+
+    def scene_rel(self, night=""):
+        return ("sandbox\\scenes\\" if self.sandbox else "scenes\\") + (f"{night}.md" if night else "")
+
+    def rel_of(self, folder, slug):
+        return self.world_rel(slug) if folder == self.world else self.card_rel(slug)
 
 
 def switched_on(config_path):
@@ -179,24 +196,28 @@ def _bullets(text, heading):
 
 
 def waiting(paths):
-    """What the handover must fold, by name: each card with notes under "Notes from play (to file)", and (the
-    campaign) the log's "To file" lines, e.g. ["npcs\\otto.md (2)", 'campaign-log.md "To file ..." (1)'].
-    Code files notes the DM never saw written, so the handover prompt names them (PC step, 2026-11-26)."""
+    """What the handover must fold, by name: each card with notes under "Notes from play (to file)" (NPC cards, then
+    world cards), and (the campaign) the log's "To file" lines, e.g. ["npcs\\otto.md (2)", "world\\mill.md (1)",
+    'campaign-log.md "To file ..." (1)']. Code files notes the DM never saw written, so the handover prompt names them
+    (PC step, 2026-11-26)."""
     out = []
-    try:
-        names = sorted(os.listdir(paths.cards))
-    except OSError:
-        names = []
-    for name in names:
-        if not name.endswith(".md") or name.startswith("_") or name.lower() == "readme.md":
+    for folder in (paths.cards, paths.world):
+        if not folder:
             continue
         try:
-            with open(os.path.join(paths.cards, name), encoding="utf-8-sig") as f:
-                n = _bullets(f.read(), CARD_HEAD)
+            names = sorted(os.listdir(folder))
         except OSError:
-            continue
-        if n:
-            out.append(f"{paths.card_rel(name[:-3])} ({n})")
+            names = []
+        for name in names:
+            if not name.endswith(".md") or name.startswith("_") or name.lower() == "readme.md":
+                continue
+            try:
+                with open(os.path.join(folder, name), encoding="utf-8-sig") as f:
+                    n = _bullets(f.read(), CARD_HEAD)
+            except OSError:
+                continue
+            if n:
+                out.append(f"{paths.rel_of(folder, name[:-3])} ({n})")
     if not paths.sandbox:
         try:
             with open(paths.log, encoding="utf-8-sig") as f:
@@ -208,28 +229,39 @@ def waiting(paths):
     return out
 
 
-def find_card(target, folder):
-    """(slug, None) for the card a note names (its slug, or its name or an alias as a whole), else (None, why)."""
+def find_card(target, folder, world=None):
+    """(path, None) for the card a note names (its slug, or its name or an alias as a whole), an NPC card in folder or a
+    world card in world (#114), else (None, why). A name on cards in both folders, or on two cards, is no answer."""
     t = re.sub(r"\s+", " ", str(target or "")).strip().strip("\"'").strip()
     if not t:
         return None, "the block names no card"
     slug = re.sub(r"\.md$", "", t.lower().replace("\\", "/").split("/")[-1])
-    if SLUG.match(slug) and os.path.isfile(os.path.join(folder, slug + ".md")) and not slug.startswith("_"):
-        return slug, None
-    cards = N.load(folder)
+    folders = [f for f in (folder, world) if f]
+    if SLUG.match(slug) and not slug.startswith("_"):
+        for d in folders:
+            if os.path.isfile(os.path.join(d, slug + ".md")):
+                return os.path.join(d, slug + ".md"), None
     low = t.lower()
-    hits = [c["slug"] for c in cards.values() if low == c["name"].lower() or low in (a.lower() for a in c["aliases"])]
+    hits = [c for c in N.load(folder).values() if low == c["name"].lower() or low in (a.lower() for a in c["aliases"])]
+    if world:
+        hits += [c for c in WC.load(world).values() if low == c["name"].lower() or low in (a.lower() for a in c["aliases"])]
     if len(hits) == 1:
-        return hits[0], None
+        return hits[0]["path"], None
     if hits:
-        return None, f'"{t}" is on {len(hits)} cards ({", ".join(sorted(hits))}): name the card by its slug'
-    return None, f'no card "{t}": make one with a [card <slug>] block, or name the card by its slug'
+        return None, f'"{t}" is on {len(hits)} cards ({", ".join(sorted(c["slug"] for c in hits))}): name the card by its slug'
+    return None, (f'no card "{t}": make one with a [card <slug>] block (a person) or a [world <slug>] block (a place, '
+                  "group, thing, lore or ruling), or name the card by its slug")
 
 
-def _note(block, paths, when):
+def _note(block, paths, when, night=None, now=None, game_date=None):
     target = block["target"].lower()
     if not block["body"].strip():
         return "failed: the note is empty"
+    if target == "scene":                     # a scene summary (#114): tonight's scenes\\<night>.md
+        if not paths.scenes:
+            return "failed: scene summaries have no folder here"
+        night = night or time.strftime("%Y-%m-%d", time.localtime(time.time() if now is None else now))
+        return WC.file_scene(paths.scenes, night, block["body"], now=now, game_date=game_date, write=write_whole)
     if target in ("log", "ruling"):
         path = paths.log
         if paths.sandbox:
@@ -242,12 +274,20 @@ def _note(block, paths, when):
             return f"failed: there is no {os.path.basename(path)} to note in"
         write_whole(path, append_under(text, heading, entry(block["body"], when, mark)))
         return "ok"
-    slug, why = find_card(block["target"], paths.cards)
-    if not slug:
+    path, why = find_card(block["target"], paths.cards, paths.world)
+    if not path:
         return f"failed: {why}"
-    path = os.path.join(paths.cards, slug + ".md")
     write_whole(path, append_under(_read(path), CARD_HEAD, entry(block["body"], when)))
     return "ok"
+
+
+def _taken(slug, paths):
+    """The card a slug already names, NPC or world (a slug is unique across both folders, #114), else None."""
+    if os.path.exists(os.path.join(paths.cards, slug + ".md")):
+        return paths.card_rel(slug)
+    if paths.world and os.path.exists(os.path.join(paths.world, slug + ".md")):
+        return paths.world_rel(slug)
+    return None
 
 
 def _card(block, paths):
@@ -256,8 +296,10 @@ def _card(block, paths):
     if not SLUG.match(slug):
         return f'failed: "{block["target"]}" is no card slug (lower case letters, digits and hyphens: "rolf-brandt")'
     path = os.path.join(paths.cards, slug + ".md")
-    if os.path.exists(path):
-        return f"failed: {paths.card_rel(slug)} exists already: use a [note {slug}] block"
+    taken = _taken(slug, paths)
+    if taken:
+        return f"failed: {taken} exists already: use a [note {slug}] block" + (
+            "" if taken == paths.card_rel(slug) else " for it, or another slug for this person")
     body = block["body"].strip() + "\n"
     if not re.search(r"^##\s", body, re.M):
         return "failed: the card has no sections: copy the template's form, from --- to \"## Players know\""
@@ -267,6 +309,30 @@ def _card(block, paths):
         return f"failed: the card does not read as a card ({e}): copy the template's form, from --- to \"## Players know\""
     if N.owed(card):                 # an improvised person gets a rolled character at the next prompt (#96)
         body = set_meta(body, {"rolled": "owed"}) or body
+    write_whole(path, body)
+    return "ok"
+
+
+def _world(block, paths):
+    """A new world card (#114): only when no card of that slug exists in npcs\\ or world\\."""
+    if not paths.world:
+        return "failed: world cards have no folder here: use the Write tool"
+    slug = re.sub(r"\.md$", "", block["target"].strip().lower())
+    if not SLUG.match(slug):
+        return f'failed: "{block["target"]}" is no card slug (lower case letters, digits and hyphens: "the-crooked-mill")'
+    taken = _taken(slug, paths)
+    if taken:
+        return f"failed: {taken} exists already: use a [note {slug}] block" + (
+            "" if taken == paths.world_rel(slug) else " for it, or another slug for this card")
+    body = block["body"].strip() + "\n"
+    form = "copy world\\_template.md's form, from --- to \"## Players know\", leaving out the sections its kind does not use"
+    if not re.search(r"^##\s", body, re.M):
+        return f"failed: the card has no sections: {form}"
+    path = os.path.join(paths.world, slug + ".md")
+    try:
+        WC.parse(body, path)
+    except Exception as e:
+        return f"failed: the card does not read as a world card ({e}): {form}"
     write_whole(path, body)
     return "ok"
 
@@ -289,8 +355,9 @@ def _handout(block, paths):
     return "ok"
 
 
-def file_block(block, paths, game_date=None, now=None, on=True):
-    """File one block. "ok" or "failed: <why>". Never raises."""
+def file_block(block, paths, game_date=None, now=None, on=True, night=None):
+    """File one block. "ok" or "failed: <why>". Never raises. night: the date tonight began, for [note scene] (the
+    bridge reads it from the night's history; None: today's date)."""
     if block.get("open"):
         return (f"failed: no [/{block['kind']}] closed it, so nothing was filed and everything after it in your reply "
                 "was cut too (never shown): write the block again, closed, and say again what the table missed")
@@ -300,9 +367,11 @@ def file_block(block, paths, game_date=None, now=None, on=True):
         return f"failed: the block is over {MAX_BODY} characters"
     try:
         if block["kind"] == "note":
-            return _note(block, paths, stamp(game_date, now))
+            return _note(block, paths, stamp(game_date, now), night=night, now=now, game_date=game_date)
         if block["kind"] == "card":
             return _card(block, paths)
+        if block["kind"] == "world":
+            return _world(block, paths)
         if block["kind"] == "handout":
             return _handout(block, paths)
         return f'failed: "{block["kind"]}" is no block'

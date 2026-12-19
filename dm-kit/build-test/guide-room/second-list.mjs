@@ -31,7 +31,7 @@ import { dmTurn, claudeExe } from "../gm-screen/dm-turn.mjs";
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 const KIT = path.resolve(HERE, "..", "..");
-const OLD = "227043a7";      // main before Build 4; at the merge, the main it lands on (as nothing_lost.py BEFORE_B4)
+const OLD = "5cefbcd6";      // main before Build 4; at the merge, the main it lands on (as nothing_lost.py BEFORE_B4)
 let failed = 0;
 const out = [];
 const say = (s) => { console.log(s); out.push(s); };

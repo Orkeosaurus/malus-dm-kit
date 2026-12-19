@@ -363,8 +363,9 @@ round.
 
 **Size:** guide 125,634 -> 119,004 bytes (-6,630, 5.3%; the card said "likely 6-10%": the rest of the list was
 smaller once the stubs and the desks' lines were kept); cap 134,000 -> 128,000 (119,004 + 8,192, rounded up). Measured
-on main 227043a7 (#116 and mounts B3 in, world cards B1 not yet). At the merge the cap is set again from the merged
-size and `BEFORE_B4` / `OLD` move to the main the build lands on.
+on main 227043a7 (#116 and mounts B3 in, world cards B1 not yet). Merged with world cards B1 (main 5cefbcd6, which
+added one Records line): 119,510 bytes, cap still 128,000; `BEFORE_B4` / `OLD` moved to 5cefbcd6 (move them again if
+main changes the guide before this lands).
 
 **Moved word for word** (stubs and pointers in `dm-kit/build-test/guide-room/reworded-b4.json`; `nothing_lost.py
 --b4`: 0 sentences lost, fight desk, roll desk and practice judge unchanged byte for byte):
@@ -402,7 +403,9 @@ moved in Build 1).
 
 **Choices the build made, his to overrule:** the DM Tools table, themes and books come only when the DM opens them
 (those macros have no look-ups and the DM calls them by name, so the guide keeps the action names and a pointer); a
-failed door or light line brings both its parts (the failed-change how-to and the tools behind the line).
+failed door or light line brings both its parts (the failed-change how-to and the tools behind the line). After a
+conversation refresh the start-up prompt carries the adventure blocks but brings no look-up (as for every part); the
+blocks' own headers say what to do first (read the outline and current part; tell Dustin near the last part loaded).
 
 **PC proof:** `node dm-kit/build-test/guide-room/second-list.mjs` (check 1: the cap and each situation's parts; six
 DM turns a-f: the last part loaded nears its end, scene notes at a pack's place, a door line that did not happen, an

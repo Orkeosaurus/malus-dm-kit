@@ -37,7 +37,7 @@ import fight_desk as FD  # noqa: E402
 BEFORE = "10e5c6d"           # main before the build (the brief's commit)
 BEFORE_B2 = "4380bd3"        # main before Build 2 (Build 1 passed, its report pushed)
 BEFORE_B3 = "1da8b65"        # main before Build 3 (the "Next to move" list, 2026-12-19)
-BEFORE_B4 = "227043a7"       # main before Build 4 (the second list, 2026-12-19); at the merge, the main it lands on
+BEFORE_B4 = "5cefbcd6"       # main before Build 4 (the second list, 2026-12-19); at the merge, the main it lands on
 DESKS = {"fight desk": "dm-kit/panel/fight-config.json", "roll desk": "dm-kit/panel/roll-config.json",
          "practice judge": "dm-kit/practice/rubric.json"}
 

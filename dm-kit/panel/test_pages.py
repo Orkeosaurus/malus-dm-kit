@@ -20,7 +20,7 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 KIT = os.path.dirname(HERE)
 # guide room #108 (Dustin 2026-12-14, decision 7): the guide's size plus 8 KB, rounded up to the next 1,000. Build 1 set
 # 144,000 (was 149,000); Build 2 lowered it to its own size (127,622 bytes) plus 8 KB; Build 3, the "Next to move" list
-# (2026-12-19), to its own (125,329) plus 8 KB; Build 4, the second list (2026-12-19), to its own (119,004) plus 8 KB.
+# (2026-12-19), to its own (125,329) plus 8 KB; Build 4, the second list (2026-12-19), to its own (119,510 with world cards B1) plus 8 KB.
 # A build adds one line to the guide and puts its how-to in a part; it
 # never trims other text.
 GUIDE_CAP = 128_000
@@ -316,6 +316,17 @@ class TheTriggers(unittest.TestCase):
         part = [p for p in P.load(KIT) if p["file"] == "guide/mounts/fights.md"][0]
         self.assertIn("mount_fight", part["event"])
 
+    def test_world_card_and_scene_lines_as_world_cards_writes_them(self):
+        """world_cards.HEADER, NAMES_HEADER, REMIND and REMIND_LONG bring their parts (world cards #114)."""
+        import world_cards as WC
+        self.assertEqual(P.events_in([WC.HEADER + "\nThe Old Toll Inn (place; standing)"]), ["world_card"])
+        self.assertEqual(P.events_in([WC.NAMES_HEADER.format(rel="world\\") + "\nThe Old Toll Inn"]), ["world_card"])
+        self.assertEqual(P.events_in([WC.REMIND.format(why="a fight ended")]), ["scene_seam"])
+        self.assertEqual(P.events_in([WC.REMIND_LONG.format(n=20)]), ["scene_seam"])
+        self.assertEqual(P.events_in(["Miri says the world cards are on the table; a scene summary, please"]), [])
+        for e, f in (("world_card", "guide/records/world-cards.md"), ("scene_seam", "guide/records/scenes.md")):
+            self.assertEqual([p["file"] for p in P.load(KIT) if e in (p.get("event") or [])], [f])
+
     def test_mount_lines_as_mount_engine_writes_them(self):
         """mount-engine.js L.paid and L.digestLeft, the digest lines of a mount bought or left outside (mounts #111)."""
         js = source("voice", "foundry-module", "malus-narrator", "mount-engine.js")
@@ -505,7 +516,7 @@ class TheTriggers(unittest.TestCase):
                       "adventures.py changed: update pages.TRIGGERS adventure_list")
         self.assertEqual(P.events_in(["- Scene notes from a loaded adventure are on the way"]), [])
         bridge = source("panel", "bridge.py")
-        self.assertRegex(bridge, r"\[fail_text, notes, on,\s*adv\]", "bridge.py changed: the adventure block no longer "
+        self.assertRegex(bridge, r"\[fail_text, notes, on,[^\n]*\badv\]", "bridge.py changed: the adventure block no longer "
                          "reaches the look-ups")
 
     def test_a_failed_door_or_light_line_as_do_lines_writes_it(self):

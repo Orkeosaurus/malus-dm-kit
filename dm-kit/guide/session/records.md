@@ -1,7 +1,8 @@
 When: the table is closed for the night (after closing.md), and while refreshing "Next up".
 # After each session: the records (from the guide)
-Then update `campaign-log.md`, reading tonight's `panel\scribe\notes\<date>.md` first instead of
-rebuilding the night from memory (you still write the log yourself): the Current Situation section, new and changed NPC cards (see "NPC cards"), plot threads,
+Then update `campaign-log.md`, reading tonight's scene summaries `scenes\<night>.md` first (sandbox:
+`sandbox\scenes\`), then the scribe's `panel\scribe\notes\<date>.md` for anything they miss, instead of
+rebuilding the night from memory (you still write the log yourself; a scene you never summarised: add it now): the Current Situation section, new and changed NPC cards (see "NPC cards"), plot threads,
 loot, the XP ledger (only from `[XP: Dustin approved ...]`: what he gave, never your proposal), one paragraph in the Session Log (start it with the night's main kind: fight, talk, travel or investigation), "Stars and wishes", provisional rulings
 still to check, and fresh "Next up" prep (use the stars and wishes). Go through `accounts {op: "list"}` with tonight's notes: close what was settled, add what was
 promised or picked up. Review the offstage clocks

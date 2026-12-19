@@ -352,8 +352,8 @@ Each NPC present: what they just said, what they want right now, what they hide,
 Where they are, what their player last said they do, what they are in the middle of, what was asked of them and not answered. Facts only, never a feeling or an intention.
 ## The question on the table
 The last thing you asked, and of whom.
-## Tonight so far
-Five to ten lines, in order.
+## This scene so far
+Two to four lines for the scene still running (tonight's earlier scenes are in your scene summaries).
 ## Promises, threats, deals and lies made tonight
 With where each is now recorded.
 ## Rolls
@@ -415,10 +415,11 @@ def handover_prompt(mode, clock="", waiting=()):
         "thought, feeling or plan.") if x)
 
 
-def startup_prompt(mode, note, groups, whispers, why="refresh", clock="", extras=(), state=""):
+def startup_prompt(mode, note, groups, whispers, why="refresh", clock="", extras=(), state="", tonight=""):
     """The fresh conversation's first prompt. why: "refresh" (the bridge's own handover) or "lost"
     (the last conversation could not be resumed). state: the table's state block (do_lines.state_block), or "" when
-    the status did not come in time (then the prompt asks the DM to call it, as before)."""
+    the status did not come in time (then the prompt asks the DM to call it, as before). tonight: tonight's scene
+    summaries word for word (world_cards.tonight_block, world cards #114), right after the note."""
     reading = (READING_WITH_STATE if state else READING)
     if why == "lost":
         head = ("[Fresh conversation, same night: the last one could not be resumed. Nobody typed this, and "
@@ -441,6 +442,8 @@ def startup_prompt(mode, note, groups, whispers, why="refresh", clock="", extras
     else:
         body.append("[There is no handover note from tonight: the records, the exchanges below and status are "
                     "what you have.]")
+    if tonight:
+        body.append(tonight)
     ex = render_exchanges(groups)
     if ex:
         body.append(ex)

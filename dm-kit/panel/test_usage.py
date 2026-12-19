@@ -161,6 +161,15 @@ class Report(unittest.TestCase):
         self.assertIn("guide/hirelings/hiring.md: 0 / 2 / 2 of 4\n", out + "\n")
         self.assertIn("guide/lights/low.md: 1 / 0 / 1 of 4", out)
 
+    def test_world_cards_and_scene_summaries(self):
+        """World cards #114: the cards code brought and the scene summaries filed; older lines say nothing."""
+        t0 = time.mktime((2026, 12, 19, 20, 0, 0, 0, 0, -1))
+        mk = lambda dt, **kw: {"t": t0 + dt, "mode": "tutorial", "kind": "player", "requests": 1, "session": "a", **kw}
+        out = UR.render(UR.summarize([mk(0, world_cards=2, scene_notes=0), mk(60, world_cards=0, scene_notes=1),
+                                      mk(120, world_cards=1, scene_notes=0)]), "Night")
+        self.assertIn("world cards: 3 brought on 2 prompt(s); scene summaries filed: 1", out)
+        self.assertNotIn("world cards:", UR.render(UR.summarize([mk(0)]), "Night"))
+
     def test_read_paths_stay_on_the_meter(self):
         m = U.TurnMeter()
         m.feed(assistant("msg_1", [READ("t1"), {"type": "tool_use", "id": "t2", "name": "Read",

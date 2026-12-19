@@ -142,7 +142,7 @@ test("a Dwarf with Sail (Skycraft) boards a landed gyrocopter beside him and tak
   assert.deepEqual(gyroA.system.passengers.list.map((p) => p.id), [gundrik.id], "the vehicle sheet can pick him");
   assert.match(said.at(-1), /Gundrik boarded Gyrocopter and took its controls/);
   assert.equal(gyroA.ownership.u1, 3, "the controls lent: his player may drag the DM's craft");
-  assert.deepEqual(c.flags.world.malusSky.lent, { u1: -1 }, "what he had before, kept to give back");
+  assert.deepEqual(c.flags.world.malusSky.lent, { u1: 0 }, "what he had before (none, by default), kept to give back; never inherit");
   assert.equal(gyroA.ownership.u2, undefined, "nobody else's");
   assert.deepEqual(ops(gundrik, f), ["takeoff", "alight"]);
   assert.deepEqual(ops(lambert, f), [], "Lambert is on no map here");
@@ -253,7 +253,7 @@ test("landing: an owed Average test; a pass brings it and him down, coal cleared
   assert.equal(g.flags.world.malusAboard, undefined);
   assert.ok(Math.abs(g.x - c.x) + Math.abs(g.y - c.y) >= 100, "a free square beside it");
   assert.equal(c.flags.world.malusSky.pilot, undefined, "the controls let go");
-  assert.equal(gyroA.ownership.u1, -1, "the lent ownership taken back");
+  assert.equal(gyroA.ownership.u1, 0, "the lent ownership taken back, as None (inherit loops on a token's own sheet)");
   assert.equal(c.flags.world.malusSky.lent, undefined);
   assert.deepEqual(gyroA.system.passengers.list, []);
   assert.match(said.at(-1), /Gundrik got off Gyrocopter/);
