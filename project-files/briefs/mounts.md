@@ -11,7 +11,12 @@ campaign has started.
 Build 1: LIVE, PASSED 2026-12-17 (thread "Build mounts Build 1", Opus 5.5): main c5e53b0, 646ca7c, fd6eefc, b7b0ba9;
 PC run 3 at b7b0ba9, test-mounts.mjs 67 PASS 0 FAIL, sandbox check 197/197. The carry with the table's GM window on
 another map passed in run 1 (the Claude login alone); in runs 2 and 3 Dustin's own window was the table's and
-`pullToScene` did not move it, so the test says "NOT TESTED" there and goes on. Builds 2 and 3 not started.
+`pullToScene` did not move it, so the test says "NOT TESTED" there and goes on.
+Build 2: LIVE, PASSED 2026-12-19 (main 585503f to 47b02a8; mounts-b2-build in project memory).
+Build 3: CODED 2026-12-19 (thread "Build mounts Build 3 (skycraft)", Opus 5.5): `sky-engine.js` and `sky.js` in
+malus-narrator, guide part `guide/mounts/skycraft.md`, PC test `dm-kit/build-test/mounts/test-skycraft.mjs`; its PC
+step not yet run. Readings: the Dwarfs book's Crew column is the operators needed, so only a gyrocopter has a seat
+limit (its pilot); coal by `sky.js` on the game clock (not `lights.js`); the Flight odds by `fight.js` (not `ranges.js`).
 
 ## Goal
 

@@ -300,6 +300,27 @@ class TheTriggers(unittest.TestCase):
         riding = [p for p in P.load(KIT) if p["file"] == "guide/mounts/riding.md"][0]
         self.assertIn("mount", riding["event"])
 
+    def test_skycraft_lines_as_sky_engine_writes_them(self):
+        """sky-engine.js S: a skycraft bought, flown, hit, out of coal, or a crew cast (mounts #111 Build 3)."""
+        js = source("voice", "foundry-module", "malus-narrator", "sky-engine.js")
+        for bit in ("was made from the Dwarfs sheet, owned by their player", " took off in ${craft}: ${yd(yards)} up",
+                    " failed the take-off Test for ", " failed the landing Test for ", " failed the burst Test for ",
+                    "Aboard ${craft}: ${names.join(\", \")}${pilot ? ` (${pilot} its pilot)`",
+                    "Nobody aboard has advances in Sail (Skycraft)", "A Critical on ${craft} while it flies ",
+                    " has about an hour of coal left", " is out of coal: it must come down"):
+            self.assertIn(bit, js, "sky-engine.js changed: update pages.TRIGGERS")
+        for line in ("- Gundrik's Gyrocopter is theirs: \"Gundrik's Gyrocopter\" was made from the Dwarfs sheet, owned by their "
+                     "player, Gundrik its pilot. It stands beside Gundrik.",
+                     "- Gundrik took off in Gyrocopter: 10 yards up, coal for 8 hours from now.",
+                     "- Dwarf Engineer failed the landing Test for Gyrocopter: it is still in the air.",
+                     "1x Gyrocopter, hidden: Gyrocopter [abc] 4 yd north Crew: Aboard Gyrocopter: Dwarf Engineer (Dwarf Engineer its pilot).",
+                     "- A Critical on War Balloon while it flies 30 yards up: the Dwarfs book says it drops suddenly",
+                     "- Gyrocopter is out of coal: it must come down now; how it comes down is the DM's to tell."):
+            self.assertEqual(P.events_in([line]), ["skycraft"], line)
+        self.assertEqual(P.events_in(["[As Gundrik] I take off in the gyrocopter"]), [])
+        part = [p for p in P.load(KIT) if p["file"] == "guide/mounts/skycraft.md"][0]
+        self.assertIn("skycraft", part["event"])
+
     def test_fight_lines_as_fight_js_writes_them(self):
         """fight.js deathblowNote, strayText, groupText and fallText (#108)."""
         js = source("voice", "foundry-module", "malus-narrator", "fight.js")

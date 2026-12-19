@@ -89,6 +89,8 @@ async function onChat(msg) {
     say([paid.line], paid.space); console.log("Malus DM | upkeep: a bill paid");
     // a healer's visit (disease and healing #94 Build 2): paid, code rolls the healer and applies it
     try { await globalThis.MalusSick?.billPaid?.(paid); } catch (e) { console.warn("Malus DM | upkeep: a healer's visit", e); }
+    // a skycraft bought (mounts #111 Build 3): paid, its craft is made from the Dwarfs sheet, the buyer's (sky.js)
+    if (paid.sky) { try { await globalThis.MalusSky?.paid?.(paid); } catch (e) { console.warn("Malus DM | upkeep: a skycraft", e); } }
   }
 }
 

@@ -15,7 +15,7 @@
 //   find      {want, indoor?, kind?, limit?}              best catalogue maps for a description
 //   open      {place, map?, floor?, way_in?, at?, time?, season?, weather?, mood?, darkness?,
 //              without?, bring?, party?, go?, card?}     make (or reuse) a place and put the party there
-//   cast      {place?, who: [{name, pack?, count?, role?, at?, of?, hidden?, side?, together?, label?, as?, card?, picture?, face?, known?}]}
+//   cast      {place?, who: [{name, pack?, count?, role?, at?, of?, hidden?, side?, together?, label?, as?, card?, picture?, face?, known?, on?, crew?}]}
 //             foes or folk from the bestiaries, each token placed by the placement engine (placement.js, token placement
 //             2026-11-26): role (placement-roles.json: innkeeper behind the bar, horse in a stall or the pen, guard by the
 //             door...) or at (a spot, a room, an area, {near: "<token>"}, {door: "<door or way in>"}, "out of sight" with
@@ -23,7 +23,9 @@
 //             the answer says where in words and when that is not what was asked. Neutral and friendly groups spread. A carded person (card: "<slug>", or a name or label that is a
 //             card's name or alias) is made in the look the party believes: the stranger's description (as;
 //             label means the same) and plain picture, or their own name and picture once met (token art for
-//             known characters, 2026-11-20; the look engine is the Malus Narrator module's looks-engine.js)
+//             known characters, 2026-11-20; the look engine is the Malus Narrator module's looks-engine.js). A skycraft
+//             with crew: "<name>" or [...] gets them aboard, the first with Sail (Skycraft) at its controls (mounts #111
+//             Build 3, the module's sky.js); a player's own bought craft is cast by its name, where it waits
 //   meet      {who, name?, picture?, card?, place?, known?, op?: sweep | untie, dry?, undo?}   the party now knows
 //             this token's person: their name and picture, on every map; known: false takes a mistake back
 //   disguise  {who, as, face?, picture?}                  a known person is a stranger again on that token
@@ -347,7 +349,8 @@ function standMid(scene, t) {
   return Number.isFinite(sx) && Number.isFinite(sy) ? { x: sx + t.width * gs / 2, y: sy + t.height * gs / 2 } : tokenMid(scene, t);
 }
 // a dead foe's body (the Dead condition, or defeated on a tracker; never a player's token), a cart, coach or boat (an
-// actor of type vehicle), and the mount a rider's token is on (the WFRP4e system keeps its token id in the rider's flag)
+// actor of type vehicle), the mount a rider's token is on (the WFRP4e system keeps its token id in the rider's flag),
+// a token in the air and the skycraft someone is aboard
 function shareMarks(scene, t) {
   const out = {};
   try {
@@ -365,6 +368,9 @@ function shareMarks(scene, t) {
     const m = has(t.flags?.wfrp4e?.mount) ?? (!sm?.mounted ? null : sm.isToken ? (sm.tokenData?.scene === scene.id ? has(sm.tokenData?.token) : null)
       : (sm.id ? scene.tokens.find(o => o.id !== t.id && o.actorId === sm.id)?.id ?? null : null));
     if (m) out.rides = m;
+    // skycraft (mounts #111 Build 3): a token in the air shares with those on the ground; people aboard one craft share
+    if ((Number(t._source?.elevation ?? t.elevation) || 0) > 0) out.up = true;
+    if (t.flags?.world?.malusAboard?.craft) out.aboard = t.flags.world.malusAboard.craft;
   } catch (e) {}
   return out;
 }
@@ -1924,8 +1930,10 @@ switch (act) {
     const scene = sceneFor(a.place);
     if (!scene) return "cast: no scene (give place, or open one first)";
     const cat = await catalogue(), rec = recOf(cat, scene);
-    const list = [].concat(a.who ?? []).map(w => typeof w === "string" ? { name: w } : w);
-    if (!list.length) return "cast needs who: [{name, count?, role?, at?, of?, hidden?, side?, together?, on?}]";
+    // one craft cast with a crew beside it (cast {who: "Gyrocopter", crew: "Dwarf Engineer"}): the crew is that craft's
+    const list = [].concat(a.who ?? []).map(w => typeof w === "string" ? { name: w } : w)
+      .map((w, _, all) => a.crew && w.crew == null && all.length === 1 ? { ...w, crew: a.crew } : w);
+    if (!list.length) return "cast needs who: [{name, count?, role?, at?, of?, hidden?, side?, together?, on?, crew?}]";
     const castFolder = await folder(CAST, "Actor");
     const out = [], taken = [];
     let tiedHere = 0, dressed = "";
@@ -1950,7 +1958,8 @@ switch (act) {
     const castActor = async (name, packId) => {
       let actor = game.actors.find(x => x.folder?.id === castFolder.id && lc(x.name) === lc(name));
       // another world NPC by that name; in the sandbox only a sandbox actor (a campaign NPC is never put on a sandbox map)
-      if (!actor) actor = game.actors.find(x => lc(x.name) === lc(name) && x.type !== "character" && !x.hasPlayerOwner && (!SANDBOX || isSandboxActor(x)));
+      // (a player's own skycraft, bought at the market, is put where it waits: mounts #111 Build 3)
+      if (!actor) actor = game.actors.find(x => lc(x.name) === lc(name) && x.type !== "character" && (!x.hasPlayerOwner || !!x.flags?.world?.malusSky?.owner) && (!SANDBOX || isSandboxActor(x)));
       if (actor) return { actor };
       const order = packId ? [packId, ...BESTIARIES.filter(p => p !== packId)] : BESTIARIES;
       let hit = null; const near = [];
@@ -2097,6 +2106,32 @@ switch (act) {
           } catch (e) { said.push(`${made[i].name} NOT seated on ${b.name} [${b.id}]: ${e.message}`); }
         }
         mountedWords = ` Mounted: ${said.join("; ")}`;
+      }
+      // a skycraft's crew (mounts #111 Build 3): crew: "<name>" or ["<pilot>", "<name>", ...] made on each craft and put
+      // aboard in that order by the sky code (the first with Sail (Skycraft) takes the controls); NPCs only
+      if (w.crew && made.length) {
+        const said = [];
+        if (!globalThis.MalusSky?.crew) said.push("the Malus Narrator module is not loaded in this window (F5): nobody put aboard");
+        else for (const [i, t] of made.entries()) {
+          const ids = [];
+          for (const cn of [].concat(w.crew).map(String).filter(x => x.trim())) {
+            const g = await castActor(cn, null);
+            if (g.error) { said.push(g.error); continue; }
+            if (g.actor.type === "character" || g.actor.hasPlayerOwner) { said.push(`"${cn}" is a player's character: only their player boards (Rule Zero)`); continue; }
+            const cBase = g.actor.prototypeToken?.name ?? g.actor.name;
+            const have = scene.tokens.filter(x => lc(x.name).startsWith(lc(cBase))).length;
+            const [ct] = await placeTokens(scene, g.actor, [ptOf(t, i)], {
+              all: { hidden: w.hidden !== false, disposition: disp, actorLink: false, displayName: HOVER },
+              each: () => ({ name: have ? `${cBase} ${have + 1}` : cBase })
+            });
+            if (ct) ids.push(ct.id);
+          }
+          try {
+            const r = await globalThis.MalusSky.crew(scene.id, t.id, ids);
+            said.push(r?.line ?? `${t.name}: nobody put aboard (${r?.error ?? "no answer"})`);
+          } catch (e) { said.push(`${t.name}: nobody put aboard (${e.message})`); }
+        }
+        mountedWords += ` Crew: ${said.join("; ")}`;
       }
       let walked = "";
       if (inWay) {
