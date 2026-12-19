@@ -47,7 +47,7 @@ Check in the cloud before the push, so the PC step is one pass:
 `node --test tools/test/*.test.mjs` (Foundry mocks, e.g. the narrator module's soundscape.js),
 `node --check <file>` on each changed script, and a parse of each changed JSON file (the node tests
 also lint every file in `world-changes/`).
-The DM's guide (`dm-kit/CLAUDE.md`) has a cap of 134,000 bytes (`test_pages.py`; guide room #108: its size plus
+The DM's guide (`dm-kit/CLAUDE.md`) has a cap of 128,000 bytes (`test_pages.py`; guide room #108: its size plus
 8 KB). A build adds at most one line to the guide and never trims other text to fit: how-to goes in a part under
 `dm-kit/guide/`, listed in `dm-kit/guide/parts.json`. When one line will not fit, the next section on "Next to move"
 in `project-files/briefs/guide-room.md` moves first.

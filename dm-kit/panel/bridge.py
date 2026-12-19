@@ -2654,9 +2654,13 @@ class DM:
         # fight desk's report (taken here so its head brings its look-up, #108 B2)
         if desk is None:
             self._fight_events(pre)
+        # a loaded adventure's blocks, made now so their look-ups ride on this prompt too (guide room Build 4)
+        adv = ""
+        if desk is None or kind in ("alert", "quiet"):
+            adv = self._adventure_block(([] if kind in ("alert", "quiet") else [text]) + [digest] + list(alerts), c)
         # a code-made "roll" prompt is read too (the Combat started note, a line sent at once: Fear and Terror, #91)
         looks_up = self._pages_block([digest] + list(alerts) + ([text] if kind == "roll" else [])
-                                     + [fail_text, notes, on, world["block"], remind],
+                                     + [fail_text, notes, on, world["block"], remind, adv],
                                      c, said_text=text if kind in ("player", "raw", "roll") else "",
                                      extra=extra) if desk is None else ""
         self.turn_alerts = alerts
@@ -2673,8 +2677,7 @@ class DM:
             block = W.compose_alert_prompt(alerts, digest, riding=True)
             npc = self._npc_block([text, digest] + list(alerts), c, desk.cards if desk else None, brought=world["npcs"])
             if desk is None:
-                npc = "\n\n".join(x for x in (npc, self._adventure_block([text, digest] + list(alerts), c),
-                                               world["block"]) if x)
+                npc = "\n\n".join(x for x in (npc, adv, world["block"]) if x)
             views = "\n\n".join((extra or {}).get("views") or [])   # what the sender's PC can see (scene.py)
             if views:
                 log(f"in view ({self.mode} {kind}): " + views.replace("\n", " | ")[:900])
@@ -2686,7 +2689,7 @@ class DM:
             if who:
                 prompt = who + "\n\n" + prompt
             npc = self._npc_block([digest] + list(alerts), c, brought=world["npcs"])
-            npc = "\n\n".join(x for x in (npc, self._adventure_block([digest] + list(alerts), c), world["block"]) if x)
+            npc = "\n\n".join(x for x in (npc, adv, world["block"]) if x)
             if npc:
                 prompt = npc + "\n\n" + prompt
             if remind:

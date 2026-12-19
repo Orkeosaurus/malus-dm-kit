@@ -190,6 +190,11 @@ care, rulings and record bullets), "DM Helper: eyes on the table" 6.1 KB (In vie
 size and hirelings" 6.5 KB (the fight-size detail), the Scene Maker action table's long rows (below: the fight desk
 reads two of them).
 
+**Build 4's list (Dustin's card 2026-12-19, "Move more to look-ups", in place of the tightened-English rewrite #117,
+which saved only 2%):** the loaded adventure's how-to, the doors/lights/hidden tool routes, the DM Tools table,
+character themes, the books' edition notes, the novel search how-to, the cost of living, the prep's secrets, clues
+and set pieces, book NPCs' cards in prep. As built below; what stayed is listed there.
+
 ## Out of scope
 
 - Any change to a rule, a table choice, what the DM does or the desks' mode switches. A sentence is moved,
@@ -349,3 +354,60 @@ build's: in d the DM put Miri "back by the well", a spot her player never named 
 Gottri claimed Gundrik owed him for a crate, which his sandbox card leaves to Dustin; the DM asked the ready question
 on `> (OOC)` though the guide keeps `(OOC)` for answering `[OOC chat]` (a plain `> ` line is not spoken either).
 
+## Build 4 as built: the second list (2026-12-19, thread "Free up room in the DM guide again", Opus 5.5)
+
+Dustin's word: the card "The wording rewrite saves only 2%. Which way now?", answer "Move more to look-ups"
+(19:44 UTC). The rewrite (6b2c385a) is parked: reverted on the build's branch (0620320f), its patch kept in the
+project files (`guide-tightening/first-pass-6b2c385a.patch`); #117 stays open. Moves follow Build 1's rules, so no
+round.
+
+**Size:** guide 125,634 -> 119,004 bytes (-6,630, 5.3%; the card said "likely 6-10%": the rest of the list was
+smaller once the stubs and the desks' lines were kept); cap 134,000 -> 128,000 (119,004 + 8,192, rounded up). Measured
+on main 227043a7 (#116 and mounts B3 in, world cards B1 not yet). Merged with world cards B1 (main 5cefbcd6, then 12907bed after its PC step, which
+added one Records line): 119,510 bytes, cap still 128,000; `BEFORE_B4` / `OLD` moved to 12907bed (move them again if
+main changes the guide before this lands).
+
+**Moved word for word** (stubs and pointers in `dm-kit/build-test/guide-room/reworded-b4.json`; `nothing_lost.py
+--b4`: 0 sentences lost, fight desk, roll desk and practice judge unchanged byte for byte):
+
+| Part | What | Brought by |
+|---|---|---|
+| `guide/adventures/running.md` 2.1 KB (new) | What a pack holds, Before each session, parts and the last part loaded, What play changed, Finished | `adventure_list` (the `[Started adventures ...]` block, `part`'s "now at part" line, a loaded-not-started line), the DM's own `adventure` |
+| `guide/adventures/scenes.md` 1.4 KB (new) | Scene notes, Arriving, When the notes do not answer, a clue route marked `ours`, a gap | `adventure_scene` (the `[Scene notes from a loaded adventure ...]` block) |
+| `guide/tools/doors-lights.md` 1.6 KB (new) | `sceneIdentifier`, the tools behind door, light, hide and show lines, a new fixed light, dim/flare/colour, token ids | `door_failed` (a door, light, hide or show line in the failed-change block) |
+| `guide/tools/dm-tools.md` 2.4 KB (new) | the DM Tools table (narrate, date, weather, clock, card, show, say, fx, effect) | the DM opens it (DM Tools has no look-ups); "Its actions:" stays in the guide |
+| `guide/music/themes.md` 1.0 KB (new) | a character's theme row and the two-themes bullet | the DM opens it (YouTube Music has no look-ups) |
+| `guide/sources/books.md` 0.8 KB (new) | a new premium module, Edition matters, Enemy Within | the DM opens it |
+| `guide/records/time.md` +0.5 KB | Cost of living; the carried light named in a `pass` | `pass`, as before |
+| `guide/sources/where-to-look.md` +0.2 KB | the novel grep how-to | opened, as before |
+| `guide/session/prep.md` +1.1 KB | Secrets and clues, the prep; Set pieces; Cards for book NPCs | opened when writing "Next up", as before |
+| `guide/hirelings/hiring.md` +0.1 KB | a hired hireling gets a card | `hire`, `place`, as before |
+
+**Stubs that stay:** Start it, never read boxed text out, book fights as written, the pack is never shown; the door,
+light, hide and show line forms; "Its actions:" for DM Tools; the character themes line; the books line; the calendar
+keep sentence; Think ahead's clue rules (three clues, stalled players, an away PC's skill, a free find) with a pointer;
+the NPC card's "Make a card" line. Look-ups table: a new Adventures row after Sessions; the Sessions, Records, DM Tools,
+Sources and Music rows name their new parts.
+
+**Code:** `pages.py` gains three events (`adventure_list`, `adventure_scene`, `door_failed`) with their triggers;
+`bridge.py` now makes the adventure block before the look-ups and hands it to the bring, so a part tied to that block
+comes on the same prompt (it was made after them). `test_pages.py`: the cap, a Build 4 test (ties, the stubs that must
+stay, what must be gone), the adventure blocks as `adventures.py` writes them, a failed door line as `do_lines.py`
+writes it.
+
+**Stayed, after the build's review:** "Narrator voice" (the roll desk cuts that section whole, so a move changes the
+desk); handouts (the three line formats are needed before the line is written, and the rest is short); NPC card
+mechanics (every scene with a person uses them); the GM screen paragraph (`session/start.md` is near the part cap);
+the DM Helper table (what is left are the everyday actions, `pass`, `who-has`, `due` and the like; the rare ones
+moved in Build 1).
+
+**Choices the build made, his to overrule:** the DM Tools table, themes and books come only when the DM opens them
+(those macros have no look-ups and the DM calls them by name, so the guide keeps the action names and a pointer); a
+failed door or light line brings both its parts (the failed-change how-to and the tools behind the line). After a
+conversation refresh the start-up prompt carries the adventure blocks but brings no look-up (as for every part); the
+blocks' own headers say what to do first (read the outline and current part; tell Dustin near the last part loaded).
+
+**PC proof:** `node dm-kit/build-test/guide-room/second-list.mjs` (check 1: the cap and each situation's parts; six
+DM turns a-f: the last part loaded nears its end, scene notes at a pack's place, a door line that did not happen, an
+effect on the map, a daring leap with a theme, a week in a town; then the conversation start A/B against `OLD`;
+`--no-turn`, `--only a-f|start`). `--no-turn` passes in the cloud. The situations use a made-up pack, no book's story.

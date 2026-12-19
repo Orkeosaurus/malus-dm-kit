@@ -121,9 +121,9 @@ Related: [[sandbox-design]], [[pc-step]]
     scribe's head (notes.py, refresh.py, scribe.py, bridge.py, the guide); B2 players' "What we know" journal, the log's
     Places/rulings onto cards, NPC "How they talk", the Tone line (bridge.py, panel.js, npc_cards.py, campaign-log.md);
     B3 matching by meaning (fastembed install on the PC; bridge.py). In that order; B2 and B3 need B1.
-    B1 CODED 12-19 on branch claude/project-thread-x4zqux (rebased 18:10Z: 5ea0aad + 81453a8), NOT on main; PC test
-    "Yes, in its turn" (his card 12-19 18:05Z): right after mounts B3's. Whoever frees the PC after mounts B3: tell thread
-    "Build world cards Build 1". When its PC step ends it tells "Build practice players Build 4" ([[world-cards-build]]).
+    B1 DONE, PASSED 12-19 (run 2 evening + run 4 quiz 10/10 at a8ff345; main 07c52c7 to a8ff345, brief 12907be;
+    [[world-cards-build]]); #114 open for B2, B3 (not started). PC free from ~20:30Z 12-19: guide room B4 thread told
+    (it tells practice players Build 4 after its ~20-min step).
 23. Combat move limit #115 (Dustin 12-17 3:37 AM ET asked for it; 4:26 AM ET card "Yes, test it now"; brief
     briefs/combat-move-limit.md, [[combat-move-limit]]): one build. DONE, PASSED 12-17 (run 2 at 45f32c3; main
     7bf06c2 to 71197d1); #115 closed; PC free from ~13:50Z 12-17. Its PC step also fixed a Stunned NPC's move (it

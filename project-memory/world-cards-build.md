@@ -1,31 +1,36 @@
 ---
 name: world-cards-build
-description: World cards #114 Build 1: what was built, the branch, the PC test script and what its PC step must do
+description: World cards #114 Build 1: PASSED 12-19; what was built, the PC runs and fixes, the test script, what is owed
 ---
 
 Thread "Build world cards Build 1" (2026-12-19, ran on Opus 5.5, not Fable: told him). Brief
 `project-files/briefs/world-cards.md`, design [[world-cards-design]].
 
-**State 12-19 ~18:40Z: CODED, NOT ON MAIN, NOT PC-TESTED.** Branch `claude/project-thread-x4zqux`, commits ce3b658
-(build) + 45d8f18 (review fixes), rebased on main 85ae649 = guide room B3 (1,678 panel + 1,918 node tests green;
-guide 125,835 bytes, cap 134,000 left alone as the guide-room brief puts raising it out of scope; that thread told).
-PC test: Dustin's card "Yes, in its turn" 18:05Z, right AFTER mounts #111 B3's PC step (its thread asked to say when
-the PC is free); after mine, tell "Build practice players Build 4" (its PC test is next, ~1 h, needs the GM window).
-Merge to main only when its PC step can follow at once (a game file push goes live in 15 min).
+**State: LIVE, PC step PASSED 2026-12-19 ~20:30Z** (main 07c52c7 build, d1721f0 review fixes, then PC fixes to
+a8ff345; brief line 12907be). #114 stays OPEN for Builds 2 and 3 (not started). PC freed ~20:30Z: guide room B4
+thread told first (Dustin's card 20:22Z "Right after world cards"); it tells practice players Build 4 after.
+Thread left open, waiting on his word to resolve.
+
+**PC runs:** 1 at 41cf76a stopped at the test's own street lookup (fixed: names from sandbox start.json). 2 at
+763ffcd: the whole evening, refresh, scribe passed; quiz 9/10 (Q5: the DM answered "what does it hide" from the
+summary, which carries no Secrets by the brief). Fix: summary ends "More on the card: <sections left out>" (Secrets,
+Players know), brief's block spec updated. 3 (`--quiz-only`): the DM named the Secrets and path but said "not in my
+notes" unread; fix: guide part "never not-in-my-notes while the card is unread", quiz says reading is fine. 4 at
+a8ff345: 10/10, 1,694 unit tests OK.
+Side fixes: restart-bridge.mjs starts the bridge through Windows (41cf76a, per pc-step.md's 12-19 rule; proved);
+the test's seeded ford ruling had given Fatigued on a failure (against his rule) and the sandbox DM logged it as a
+question for him: settled in sandbox-log (a8ff345), told him. A cloud edit to sandbox-log met the DM's own line:
+reverted, PC synced, made again on top (CLAUDE.md's way).
 
 **What it is:** `dm-kit/panel/world_cards.py` (cards, Recall, scene file, SceneWatch). Folders `world\`, `scenes\`
-(campaign) and `sandbox\world\`, `sandbox\scenes\`; sandbox start cards in `sandbox\start\world\` (The Old Toll Inn,
-The toll rights). Blocks `[world <slug>]` and `[note scene]` (notes.py). Bridge: `_world_block` on every non-desk
-prompt, place people via NPC recall `brought`, reminder from `scene_watch.due`, `_tonight` + `last_night` on first
-prompts, fresh start carries tonight's summaries (6 KB) + cards the kept exchanges name; handover heading now "This
-scene so far". Scribe: summaries head its pass (4,000 chars), transcript only after the last one, covered passes skip
-the model, rollup from summaries. Check Malus "World cards" row; usage report counts. Switch: `world_cards` in
+(campaign) and `sandbox\world\`, `sandbox\scenes\`; sandbox start cards in `sandbox\start\world\`. Blocks
+`[world <slug>]` and `[note scene]` (notes.py). Bridge: `_world_block` on every non-desk prompt, a place brings its
+people via NPC recall `brought`, reminder from `scene_watch.due`, fresh start carries tonight's summaries (6 KB) +
+cards the kept exchanges name; handover heading "This scene so far". Scribe: summaries head its pass, covered passes
+skip the model, rollup from summaries. Check Malus "World cards" row; usage report counts. Switch `world_cards` in
 watch-config (default on). Guide +1 line (Records row), parts records/world-cards.md and scenes.md.
 
-**Review fixes (45d8f18):** a reminder "pays the scene before" only in the reply to it; a new night/session owes
-nothing; a place brought by name brings its people; travel place only on the map the drop came in on; a new session
-past midnight keeps yesterday's file if it had a summary in the last 6 h.
-
-**PC step:** restart the bridge, then `node dm-kit/build-test/world-cards/test-world-cards.mjs` (about 13 real
-sandbox DM turns + up to 15 min waiting for the scribe stand-in); `--peek-only` runs checks 0-2 with no DM turn
-(passed in the cloud against a stand-in bridge). Seeds eight wc-* cards, moves them aside to panel\logs at the end.
+**Test:** `node dm-kit/build-test/world-cards/test-world-cards.mjs` (~13 sandbox DM turns + up to 15 min scribe
+wait); `--peek-only` checks 0-2, no DM turn; `--quiz-only` checks 0-2 + fresh conversation (keep 0) + quiz + Check
+Malus row, ~4 DM turns. Seeded wc-* cards move to panel\logs\world-cards-test-<stamp>. The sandbox DM's own cards
+from run 2 (lantern-men, horse-charm) stay in sandbox\world\ as sandbox play.
