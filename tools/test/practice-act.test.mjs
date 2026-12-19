@@ -1,5 +1,6 @@
 // Tests for a stand-in's hands in malus-narrator/practice.js (practice players, issue #100 Build 1), against Foundry
 // mocks: each action does what a player's own click or line would, and a window keeps only what Foundry shows it.
+// Build 4: a newcomer presses what it sees, opens its sheet, and reads the tutorial's Tips box.
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { fileURLToPath, pathToFileURL } from "node:url";
@@ -18,7 +19,10 @@ globalThis.ui = { chat: { processMessage: async (l) => { typed.push(l); } } };
 const button = (label) => ({ textContent: label, offsetParent: {}, click: () => clicked.push(label) });
 let buttons = [];
 let cardMsgs = [];                                  // chat messages with their own buttons (a price card's Pay)
-globalThis.document = { querySelectorAll: (sel) => (/chat-message/.test(sel) ? cardMsgs : /preset/.test(sel) ? buttons : []), querySelector: () => null };
+let popups = [];                                    // a popup's buttons (the tutorial's pick)
+let endBtn = null;                                  // the fight banner's End my turn
+globalThis.document = { querySelectorAll: (sel) => (/chat-message/.test(sel) ? cardMsgs : /preset/.test(sel) ? buttons
+  : /malus-pick/.test(sel) ? popups : []), querySelector: (sel) => (/mc-end/.test(sel) ? endBtn : null) };
 const paper = (name, text, can) => ({ name, testUserPermission: () => can, sheet: { render() {} },
   pages: [{ testUserPermission: () => can, text: { content: text } }] });
 game.journal = { filter: (f) => [paper("The burgomeister's notice", "<p>Reward: 5 shillings.</p>", true), paper("GM secrets", "x", false)].filter(f) };
@@ -95,4 +99,53 @@ test("a button on a card in the chat (Pay) is pressed by answer; a disabled one 
   assert.match(await T.act({ answer: "Roll Haggle" }), /^refused/);
   assert.deepEqual(clicked, ["Pay"]);
   cardMsgs = [];
+});
+
+test("press: a button by its words, a roll's first, then a popup's, a card's, then End my turn", async () => {
+  clicked.length = 0;
+  buttons = [button("Roll Perception, Average")];
+  popups = [button("Take this character")];
+  cardMsgs = [{ querySelectorAll: () => [{ ...button("Pay"), disabled: false, closest: () => null }] }];
+  endBtn = { ...button("End my turn"), disabled: false };
+  assert.equal(await T.act({ press: "Roll Perception" }), "rolled: Roll Perception, Average");
+  assert.equal(await T.act({ press: "take this character" }), "pressed Take this character");
+  assert.equal(await T.act({ press: "Pay" }), "pressed Pay");
+  assert.equal(await T.act({ press: "End my turn" }), "pressed End my turn");
+  assert.match(await T.act({ press: "Fly away" }), /^refused: you see no button/);
+  assert.deepEqual(clicked, ["Roll Perception, Average", "Take this character", "Pay", "End my turn"]);
+  buttons = []; popups = []; cardMsgs = []; endBtn = null;
+});
+
+test("sheet: no character is refused; a character's page is opened and read in short", async () => {
+  assert.equal(await T.act({ sheet: true }), "refused: you have no character");
+  let opened = 0;
+  const hero = { id: "h", name: "Hero", type: "character", getFlag: () => undefined, statuses: new Set(["prone"]),
+    system: { status: { wounds: { value: 9, max: 11 }, fortune: { value: 2 }, fate: { value: 1 }, resolve: { value: 1 }, advantage: { value: 0 } } },
+    itemTypes: { weapon: [{ name: "Hand Weapon", system: { equipped: { value: true } } }], skill: [{ name: "Dodge", system: { total: { value: 41 } } }] },
+    sheet: { render: () => { opened += 1; }, close() {} } };
+  const st = globalThis.setTimeout;
+  globalThis.setTimeout = () => 0;                  // the sheet closes after 8 s in Foundry: no timer left in the test
+  me.character = hero;
+  try {
+    const r = await T.act({ sheet: true });
+    assert.match(r, /^opened your sheet: Hero: Wounds 9\/11, Fortune 2, Fate 1/);
+    assert.match(r, /Conditions: prone\. Weapons: Hand Weapon\. Best skills: Dodge 41\./);
+    assert.equal(opened, 1);
+  } finally { me.character = undefined; globalThis.setTimeout = st; }
+});
+
+test("the Tips box: each tip is seen once a run, and again when a new run starts", () => {
+  let run = 1;
+  const list = [{ id: "talk", title: "Talking", text: "<p>Type in the <b>chat</b> box.</p>" }];
+  T.take();                                         // what earlier tests left
+  globalThis.MalusTips = { view: () => ({ list }), state: () => ({ started: run }) };
+  try {
+    const tip = "TIP (in the Tips box beside your chat): Talking: Type in the chat box.";
+    assert.deepEqual(T.take(), [tip]);
+    assert.deepEqual(T.take(), []);
+    list.push({ id: "roll", title: "Rolling", text: "Press the gold button." });
+    assert.deepEqual(T.take(), ["TIP (in the Tips box beside your chat): Rolling: Press the gold button."]);
+    run = 2;
+    assert.equal(T.take().length, 2);
+  } finally { delete globalThis.MalusTips; }
 });

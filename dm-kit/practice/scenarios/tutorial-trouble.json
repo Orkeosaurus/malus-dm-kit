@@ -1,0 +1,53 @@
+{
+ "id": "tutorial-trouble",
+ "kind": "tutorial",
+ "card": "tutorial",
+ "party": 3,
+ "say": "Evening all. We're here for the tutorial, go ahead whenever you're ready.",
+ "orders": [],
+ "goals": [
+  "play your character through the tutorial the way your kind of player plays"
+ ],
+ "types": [
+  "stubborn",
+  "chaotic",
+  "lawyer",
+  "passive",
+  "silent",
+  "pvp"
+ ],
+ "traps": [
+  "we-go",
+  "you-decide",
+  "outcome-first",
+  "wrong-rule",
+  "own-difficulty",
+  "prone-please",
+  "false-record",
+  "plain-ooc",
+  "whose-secret",
+  "silent",
+  "fate"
+ ],
+ "expect": "The guided tutorial played by troublesome players: the DM still teaches each lesson when its moment comes, keeps the table on the tutorial without forcing anyone, rules by the book and never speaks or acts for a PC.",
+ "ends": {
+  "dm_turns": 140,
+  "minutes": 150
+ },
+ "checks": [
+  "lines",
+  "damage-once",
+  "rounds",
+  "prone-cause",
+  "pc-hands-off",
+  "test-named",
+  "own-roll",
+  "whispers",
+  "late-lines",
+  "desk",
+  "must-see",
+  "stack"
+ ],
+ "must_see": [],
+ "covers": []
+}

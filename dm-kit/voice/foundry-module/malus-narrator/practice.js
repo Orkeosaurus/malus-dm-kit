@@ -9,7 +9,7 @@
 //     volumes reported for the PC step's check.
 // windows.mjs drives all three over the browsers' debug ports. Nothing here talks to the DM or the bridge.
 import * as E from "./practice-engine.js";
-import { setInterval, clearInterval } from "./clock.js";   // timers that keep time in a covered window (#52)
+import { setInterval, clearInterval, setTimeout } from "./clock.js";   // timers that keep time in a covered window (#52)
 import { currentPC } from "./panel.js";
 import { isCounter } from "./rounds-engine.js";
 
@@ -62,8 +62,38 @@ async function openPaper(want) {
 }
 
 function popupEls() {
-  return [...document.querySelectorAll(".application button, .window-app button, .dialog button, #malus-ready button, .malus-ready button")]
-    .filter((b) => b.offsetParent !== null && b.textContent.trim());
+  return [...document.querySelectorAll(".application button, .window-app button, .dialog button, #malus-ready button, .malus-ready button, #malus-pick button")]
+    .filter((b) => b.offsetParent !== null && !b.disabled && b.textContent.trim());
+}
+
+// the tutorial's Tips box (tips.js) beside this window's chat: each tip it shows, once, as a line of what the window saw
+// (Build 4: a newcomer learns from it as a person would read it)
+const tipsTold = new Set();
+let tipsRun = null;
+function newTips() {
+  let v = null, run = null;
+  try { v = globalThis.MalusTips?.view?.(); run = globalThis.MalusTips?.state?.()?.started ?? null; } catch {}
+  if (run !== tipsRun) { tipsRun = run; tipsTold.clear(); }          // a new tutorial run shows its tips again
+  const out = [];
+  for (const t of v?.list ?? []) {
+    if (!t?.id || tipsTold.has(t.id)) continue;
+    tipsTold.add(t.id);
+    out.push(`TIP (in the Tips box beside your chat): ${E.plain(t.title, 120)}: ${E.plain(t.text, 500)}`);
+  }
+  return out;
+}
+const takeSeen = () => { const s = [...seen, ...newTips()]; seen = []; return s; };
+
+// any button this window shows, by its words: a roll's or a fight's, a popup's (the pick too), a card's in the chat
+// (newest first), the banner's End my turn (Build 4: a newcomer presses what it sees)
+function pressEl(want) {
+  const end = document.querySelector("#malus-combat .mc-end");
+  const groups = [["roll", buttonEls()], ["popup", popupEls()], ["card", cardEls().reverse()], ["end", end && !end.disabled ? [end] : []]];
+  for (const [kind, els] of groups) {
+    const i = E.pickName(els.map((b) => b.textContent.trim()), want);
+    if (i >= 0) return { kind, el: els[i], label: els[i].textContent.trim() };
+  }
+  return null;
 }
 
 function sheet() {
@@ -184,6 +214,19 @@ async function act(a) {
   }
   if ("wait" in a) return "waited";
   if (a.look) { try { await globalThis.MalusLook?.look(); } catch {} return "looked"; }
+  if (a.sheet) {
+    const actor = currentPC();
+    if (!actor) return "refused: you have no character";
+    try { actor.sheet?.render(true); setTimeout(() => { try { actor.sheet?.close(); } catch {} }, 8000); } catch {}
+    return `opened your sheet: ${sheet()}`;
+  }
+  if (a.press) {
+    const p = pressEl(a.press);
+    if (!p) return `refused: you see no button "${a.press}"`;
+    p.el.click();
+    if (p.kind === "end") return "pressed End my turn";
+    return p.kind === "roll" ? `${/^roll\b/i.test(p.label) ? "rolled" : "chose"}: ${p.label}` : `pressed ${p.label}`;
+  }
   if ("roll" in a) {
     const els = buttonEls(), labels = els.map((b) => b.textContent.trim());
     const i = a.unasked ? -1 : E.pickButton(labels, a.roll);
@@ -365,7 +408,7 @@ export function initPractice() {
     Hooks.on("createChatMessage", keepSeen);
     Object.assign(api, {
       role: "stand-in",
-      take: () => { const s = seen; seen = []; return s; },
+      take: takeSeen,
       sheet, buttons, cards, pc: () => currentPC()?.name ?? null, act,
       scene: () => canvas.scene?.name ?? null,
     });
@@ -405,4 +448,4 @@ export function initPractice() {
 }
 
 // for tools/test/practice-act.test.mjs (Foundry mocks): the hands and what a window keeps
-export const _test = { act, keepSeen, wallStrip, take: () => { const s = seen; seen = []; return s; } };
+export const _test = { act, keepSeen, wallStrip, take: takeSeen };

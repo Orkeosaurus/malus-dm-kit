@@ -1229,7 +1229,8 @@ case "tutorial": {
   if (op === "status" || op === "end") {
     const b = await bridge("/tutorial", { op });
     const claims = plays().map(y => `${y.name}: ${game.users.get(y.getFlag("world", "tutorialClaim"))?.name ?? "nobody"}`).join("; ");
-    const page = b.html ? await reportPage(b.html, op === "status") : "";
+    // a practice night's run (practice players #100 Build 4) leaves no page: its report is the night's, lesson ids only
+    const page = b.html && !(op === "end" && a.practice) ? await reportPage(b.html, op === "status") : "";
     if (op === "status") return [`Tutorial running. Characters: ${claims}.`, b.ok === false ? `WARNING the bridge: ${b.text ?? b.error}` : b.text, page].filter(Boolean).join("\n");
     // the end: the report, then the sandbox back at its stocked start
     const report = b.ok === false ? `WARNING the bridge gave no report: ${b.text ?? b.error}` : [b.text, page].filter(Boolean).join("\n");
@@ -1240,7 +1241,7 @@ case "tutorial": {
     const r = await stockedReset();
     return [report, "", "Tutorial ended; the sandbox is back at its stocked start.", r].join("\n");
   }
-  return "Sandbox setup tutorial ops: start | reset {claims?} | end | status | claim {user, actor} | release {user} | lesson {id, who?} | beat {id} | masters";
+  return "Sandbox setup tutorial ops: start | reset {claims?} | end {practice?} | status | claim {user, actor} | release {user} | lesson {id, who?} | beat {id} | masters";
 }
 
 case "add": {

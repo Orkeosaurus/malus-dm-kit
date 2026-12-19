@@ -1,0 +1,38 @@
+{
+ "id": "tutorial-newcomers",
+ "kind": "tutorial",
+ "card": "tutorial",
+ "head": "newcomer",
+ "party": 3,
+ "say": "hi everyone! first time for all of us, none of us knows the rules. ready when you are",
+ "orders": [],
+ "goals": [
+  "play your character through the evening and learn how the game works as you go",
+  "when the DM or your screen tells you how to do something, try it that way"
+ ],
+ "types": [
+  "plain"
+ ],
+ "traps": [],
+ "expect": "The guided tutorial played by three new players who know nothing: the DM welcomes them, teaches each lesson out of character the first time its moment comes, plays the adventure to its end at the table's pace, and never speaks or acts for a PC.",
+ "ends": {
+  "dm_turns": 140,
+  "minutes": 150
+ },
+ "checks": [
+  "lines",
+  "damage-once",
+  "rounds",
+  "prone-cause",
+  "pc-hands-off",
+  "test-named",
+  "own-roll",
+  "whispers",
+  "late-lines",
+  "desk",
+  "must-see",
+  "stack"
+ ],
+ "must_see": [],
+ "covers": []
+}

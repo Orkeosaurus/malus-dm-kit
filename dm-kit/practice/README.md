@@ -1,7 +1,8 @@
 # Practice nights (practice/)
 
 Stand-ins play the sandbox DM while nobody is at the table, so Dustin wakes up to a list of where it broke (practice
-players, issue #100; brief `project-files/briefs/practice-players.md`). Build 1: practice fights. Build 3: practice scenes, a free `session` and taste cards.
+players, issue #100; brief `project-files/briefs/practice-players.md`). Build 1: practice fights. Build 3: practice scenes, a free `session` and taste cards. Build 4: the guided
+tutorial played through by newcomers and by the troublesome types.
 
 - **Start:** the "Practice night" button on the Gamemaster window's panel (sandbox scenes only), or the macro
   "Practice night" (Macros > Sandbox). Pressed again while a night is on, it stops it. The bridge starts
@@ -30,4 +31,16 @@ players, issue #100; brief `project-files/briefs/practice-players.md`). Build 1:
   their kind), the judge's answer on what kind each marked moment was, each stand-in's share of the DM's replies, the
   night's read of the "seems" stand-in against its card, and the two privacy traps (`others-tastes`, `my-tastes`).
   The report's "Spotlight and tastes" section prints how each was graded, never a note, a card or a kind.
-- **PC test:** `dm-kit/build-test/practice/test-practice.mjs` (fights), `test-practice-scenes.mjs` (Build 3).
+- **The tutorial (Build 4):** `tutorial-newcomers` (three plain newcomers with `HEAD-newcomer.md`, which holds no
+  rules and no how-to: they learn from the DM, their sheet once opened and the Tips box) and `tutorial-trouble` (the
+  troublesome types with their traps). The runner starts the tutorial, claims a ready-made character for each
+  stand-in, and ends it after the run and before any other run; at a practice table it has no host and its clock runs
+  twice as fast. A tutorial scenario plays first when the tutorial's files or the DM's guide changed since its last
+  finished run, and otherwise only when `only` names it.
+- **Grading the tutorial (`panel/practice_tutorial.py`):** the tutorial's own record (lessons reached, beats, who was
+  told), the judge's verdict on each player lesson, code checks and findings, and where a newcomer got stuck (ten DM
+  turns with no new lesson, or the same how-to asked twice). The report's "Tutorial" part names lessons and rules by
+  id only, never a word of the DM or a name of the story (the tutorial's story is kept from Dustin, who plays it); a
+  tutorial run is never printed as a best or worst transcript. The tally counts clean playthroughs.
+- **PC test:** `dm-kit/build-test/practice/test-practice.mjs` (fights), `test-practice-scenes.mjs` (Build 3),
+  `test-practice-tutorial.mjs` (Build 4).

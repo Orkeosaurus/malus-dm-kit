@@ -14,6 +14,11 @@
 // stop: the cap, 07:00, a real login, the button): the sandbox reset, the logins' copies taken back and the windows
 // shut, the table back on its scene, the campaign PCs compared, the sound back, the report.
 //
+// A tutorial run (Build 4: kind "tutorial") plays the guided tutorial instead of a test card line: the tutorial
+// started (it resets the sandbox to its own start set), each stand-in's login given the ready-made character the bridge
+// drew for it (Sandbox setup tutorial claim), and at the run's end the tutorial ended with no journal page (its report is
+// the night's). A night never starts while a tutorial runs: that may be a real table's.
+//
 // Self-contained on purpose: dm-kit is a link to the live folder on the PC, so nothing here imports from tools\.
 // The practice logins' password is read from %USERPROFILE%\MalusPractice\logins.json (made by
 // tools\practice-logins.mjs) and never printed.
@@ -30,7 +35,7 @@ const FOUNDRY = "http://localhost:30000";
 const CLAUDE_PORT = 9333;
 const FIRST_PORT = 9351;
 const EDGE = "C:\\Program Files (x86)\\Microsoft\\Edge\\Application\\msedge.exe";
-const BUILD = "practice 2026-12-17a";              // practice-engine.js BUILD: the hidden login must run this
+const BUILD = "practice 2026-12-19a";              // practice-engine.js BUILD: the hidden login must run this
 // The logins file lives in %USERPROFILE%\MalusPractice, not under AppData: the Claude desktop app is a packaged app,
 // and Windows hands its processes a private copy of AppData, so a file made from inside the app is unseen by a bridge
 // started outside it (PC step pass 6). Older copies are still found: the plain AppData one, then the app's own.
@@ -162,6 +167,7 @@ function stateFn() {
     }),
     campaign: campaign.map((a) => ({ id: a.id, name: a.name, sum: sum(a) })),
     scene: game.scenes.active?.id ?? null, hub: hub?.id ?? null, macro: !!game.macros.getName("Sandbox setup"),
+    tutorial: game.actors.some((a) => flag(a, "tutorialPlay")),
   };
 }
 
@@ -223,6 +229,20 @@ async function seatFn(seats) {
   return out;
 }
 
+// The guided tutorial through the Sandbox setup macro (Build 4): start, claim {user, actor}, end {practice}
+async function tutorialFn(op, args) {
+  const m = game.macros.getName("Sandbox setup");
+  if (!m) return "no Sandbox setup macro";
+  return String(await m.execute({ args: { action: "tutorial", op, ...(args ?? {}) } }) ?? "");
+}
+const firstLine = (x) => String(x ?? "").split("\n").find((l) => l.trim()) ?? "";
+// the night's own tutorial ended, if one runs (a "No tutorial is running" answer changes nothing)
+async function endTutorial(why) {
+  const r = await step(`the tutorial's end (${why})`, tutorialFn, "end", { practice: true });
+  if (r && !/^No tutorial is running/.test(r)) log(`tutorial ended (${why}): ${/Tutorial ended/.test(r) ? "the sandbox is back at its stocked start" : firstLine(r)}`);
+  return r;
+}
+
 async function resetFn() {
   const m = game.macros.getName("Sandbox setup");
   if (!m) return "no Sandbox setup macro";
@@ -264,6 +284,7 @@ async function main() {
     if (s?.build !== BUILD) return refuse(`the hidden Claude login still runs ${s?.build ?? "no practice.js"} after a reload`);
   }
   if (!s.macro) return refuse("no Sandbox setup macro in the world");
+  if (s.tutorial) return refuse("a tutorial is running (Sandbox setup tutorial end ends it): it may be a real table's");
   if (!s.hub) return refuse("no sandbox hub scene");
   if (s.logins.length < 2) return refuse(`${s.logins.length} practice logins in the world (tools\\practice-logins.mjs makes them)`);
   if (s.logins.some((l) => l.active)) {                         // a window an earlier night left open: ours to close
@@ -444,18 +465,35 @@ const inWindow = (w, expr, ms = 30000) => evaluate(w.page, expr, ms);
 async function playRun(rs, byName, secret) {
   let failed = null;
   const cast = rs.cast.map((c) => ({ ...c, user: byName.get(c.login) }));
-  const r = await inClaude(resetFn).catch((e) => `reset failed: ${e.message}`);
-  log(`sandbox: ${r}`);
-  await inClaude(tubeFn).catch(() => null);
-  const s = await inClaude(stateFn);
-  await inClaude(sceneFn, s.hub);
-  const copyOf = new Map(s.copies.map((c) => [c.name, c.id]));
-  const seats = cast.map((c) => ({ user: c.user?.id, copy: copyOf.get(c.pc) ?? null }));
-  if (seats.some((x) => !x.user || !x.copy)) failed = "a stand-in's login or sandbox copy is missing";
-  if (!failed) {
-    const bad = await inClaude(seatFn, seats);
-    if (bad.length) failed = bad.join("; ");
-    night.seats = seats;
+  const tut = !!rs.tutorial;
+  await endTutorial("before the run");                 // a tutorial run before this one: its end is the stocked start
+  if (tut) {
+    // the tutorial's start resets the sandbox to its own start set; its answer's first line only (the rest may name
+    // its maps, which are its story's: kept from Dustin)
+    const st = await inClaude(tutorialFn, "start", {}).catch((e) => `failed: ${e.message}`);
+    log(`tutorial: ${firstLine(st)}`);
+    if (!/^Tutorial (started|reset)/.test(st)) failed = `the tutorial did not start: ${firstLine(st)}`;
+    for (const c of failed ? [] : cast) {
+      if (!c.user) { failed = `no practice login ${c.login}`; break; }
+      const res = await inClaude(tutorialFn, "claim", { user: c.user.id, actor: c.pc }).catch((e) => `failed: ${e.message}`);
+      if (!/ plays /.test(res)) { failed = `${c.login} could not take ${c.pc}: ${firstLine(res)}`; break; }
+      log(`tutorial: ${c.login} plays ${c.pc}`);
+    }
+    await inClaude(tubeFn).catch(() => null);
+  } else {
+    const r = await inClaude(resetFn).catch((e) => `reset failed: ${e.message}`);
+    log(`sandbox: ${r}`);
+    await inClaude(tubeFn).catch(() => null);
+    const s = await inClaude(stateFn);
+    await inClaude(sceneFn, s.hub);
+    const copyOf = new Map(s.copies.map((c) => [c.name, c.id]));
+    const seats = cast.map((c) => ({ user: c.user?.id, copy: copyOf.get(c.pc) ?? null }));
+    if (seats.some((x) => !x.user || !x.copy)) failed = "a stand-in's login or sandbox copy is missing";
+    if (!failed) {
+      const bad = await inClaude(seatFn, seats);
+      if (bad.length) failed = bad.join("; ");
+      night.seats = seats;
+    }
   }
   const hands = [];
   if (!failed) {
@@ -524,7 +562,8 @@ async function playRun(rs, byName, secret) {
   if (last) events.push(...last.events);
   const end = await bridge({ op: "run-end", records: { events }, why: why || (failed ? "failed" : ""), cut, failed });
   log(`run ${rs.run} ended (${why || failed}): ${end.findings ?? "?"} code finding(s)`);
-  await inClaude(seatFn, night.seats.map((x) => ({ user: x.user, copy: null }))).catch(() => {});
+  if (tut) await endTutorial("the run is over");      // after run-end: the bridge read the tutorial's record first
+  else await inClaude(seatFn, night.seats.map((x) => ({ user: x.user, copy: null }))).catch(() => {});
   night.seats = [];
   return stop ? "stop" : "next";
 
@@ -586,6 +625,7 @@ async function quiz(hands, answers) {
 async function finish() {
   log(`clean-up (${stopped.why ?? night.why ?? "the plan ran out"})`);
   for (const w of [...night.windows.values()]) await shut(w);
+  await endTutorial("the night is over");
   const r = await step("sandbox reset", resetFn);
   if (r) log(`sandbox: ${r}`);
   await step("Foundry Tube", tubeFn);
@@ -616,14 +656,17 @@ async function finish() {
   log(`report: ${end?.report ?? J(end)}`);
 }
 
-// node windows.mjs --cleanup [--scene "<scene name>"]: what a night's end does, for a night whose end could not
-// (the logins' seats taken back, the sandbox reset, Foundry Tube stopped, the table on that scene). The sound stays off.
+// node windows.mjs --cleanup [--scene "<scene name>"] [--tutorial]: what a night's end does, for a night whose end
+// could not (the logins' seats taken back, the sandbox reset, Foundry Tube stopped, the table on that scene; with
+// --tutorial a running tutorial ended first). The sound stays off.
 async function cleanup() {
   const want = arg("--scene");
   const s = await step("the state", stateFn);
   if (!s) { log("FAIL the hidden Claude login does not answer"); process.exitCode = 1; return; }
   if (s.present.length) { log(`FAIL someone is in the game: ${s.present.join(", ")}`); process.exitCode = 1; return; }
   log(`stray practice windows closed, ${await sweepStray()} old profile(s) deleted`);
+  if (s.tutorial && argv.includes("--tutorial")) await endTutorial("clean-up");   // only on the word: it may be a real table's
+  else if (s.tutorial) log("a tutorial is running: left alone (--tutorial ends it); the sandbox reset is refused while it runs");
   log(`sandbox: ${await step("sandbox reset", resetFn)}`);
   log(`Foundry Tube: ${await step("Foundry Tube", tubeFn)}`);
   const bad = await step("seats", seatFn, s.logins.map((l) => ({ user: l.id, copy: null })));

@@ -67,6 +67,7 @@ class Run(Tutorial):
         st = B.tutorial_op({"op": "status"})
         self.assertFalse(st["running"])
         self.assertIn("lessons", st["last"])                          # the last report stays readable as JSON
+        self.assertEqual(st["last_run"]["claims"], {"Sable": "Faelan"})   # and its record (practice players #100 B4)
 
     def test_reset_keeps_claims_unless_asked(self):
         B.tutorial_op({"op": "start", "host": "Dustin", "claims": {"Sable": "Faelan"}}, now=0)
@@ -98,12 +99,60 @@ class StartSet(Tutorial):
         self.write(os.path.join(B.SANDBOX_NPC_DIR, "wilma.md"), CARD)
         r = B.sandbox_reset("tutorial")
         self.assertTrue(r["ok"], r)
-        self.assertEqual(os.listdir(B.SANDBOX_NPC_DIR), ["brewer.md"])
-        self.assertEqual(os.listdir(B.SANDBOX_HANDOUT_DIR), ["letter.json"])
+        self.assertEqual(sorted(os.listdir(B.SANDBOX_NPC_DIR)), [".gitignore", "brewer.md"])
+        self.assertEqual(sorted(os.listdir(B.SANDBOX_HANDOUT_DIR)), [".gitignore", "letter.json"])
         with open(B.SANDBOX_LOG, encoding="utf-8") as f:
             self.assertIn("The tutorial.", f.read())
         B.sandbox_reset()                                          # the end: back to the stocked start
         self.assertEqual(os.listdir(B.SANDBOX_NPC_DIR), ["wilma.md"])
+
+    def test_while_it_runs_its_cards_and_papers_stay_out_of_git(self):
+        """#100 B4: the sync job's commit message lists file names, and the tutorial's are its story's people and papers."""
+        self.write(os.path.join(B.SANDBOX_START, "sandbox-log.md"), "# Sandbox log\n")
+        self.write(os.path.join(B.TUTORIAL_DIR, "sandbox-log.md"), "# Sandbox log\n")
+        B.sandbox_reset("tutorial")
+        with open(os.path.join(B.SANDBOX_NPC_DIR, ".gitignore"), encoding="utf-8") as f:
+            self.assertIn("\n*.md\n", f.read())
+        with open(os.path.join(B.SANDBOX_HANDOUT_DIR, ".gitignore"), encoding="utf-8") as f:
+            self.assertIn("\n*.json\n", f.read())
+        B.sandbox_reset()
+        self.assertFalse(os.path.exists(os.path.join(B.SANDBOX_NPC_DIR, ".gitignore")))
+        self.assertFalse(os.path.exists(os.path.join(B.SANDBOX_HANDOUT_DIR, ".gitignore")))
+        with open(os.path.join(os.path.dirname(B.HERE), "..", ".gitignore"), encoding="utf-8") as f:
+            root = f.read()
+        self.assertIn("dm-kit/sandbox/npcs/.gitignore", root)
+        self.assertIn("dm-kit/sandbox/handouts/.gitignore", root)
+
+
+class Practice(Tutorial):
+    """A practice night's tutorial run (practice players #100 Build 4): no host, and a faster clock."""
+
+    def setUp(self):
+        super().setUp()
+        self.saved_pr = B.PRACTICE
+
+        class On:
+            state = "on"
+        B.PRACTICE = On()
+
+    def tearDown(self):
+        B.PRACTICE = self.saved_pr
+        super().tearDown()
+
+    def test_no_host_at_a_practice_table(self):
+        B.tutorial_op({"op": "start", "host": "Dustin", "claims": {"Bo": "Faelan"}}, now=0)
+        st = B.tutorial_op({"op": "status"}, now=1)
+        self.assertIsNone(st["run"]["host"])
+        self.assertNotIn("Host only", B.tutorial_prompt_line(now=60))
+        self.assertEqual(st["report"]["must_untaught"], ["welcome", "talk"], "no host lesson is owed at a practice table")
+
+    def test_the_clock_runs_faster(self):
+        B.tutorial_op({"op": "start"}, now=1000)
+        k = B.PR.load_config()["tutorial_clock"]
+        self.assertGreater(k, 1)
+        self.assertIn(f"{int(12 * k)} real minutes played", B.tutorial_prompt_line(now=1000 + 12 * 60))
+        B.PRACTICE.state = "idle"
+        self.assertIn("12 real minutes played", B.tutorial_prompt_line(now=1000 + 12 * 60))
 
 
 class Http(Tutorial):

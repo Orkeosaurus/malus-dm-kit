@@ -1,6 +1,6 @@
 """Tests for practice nights (practice.py and stand_in.py, issue #100 Build 1): the stops and the cap, the order of runs,
 the cast from a seed, scenario lint, a stand-in's answer read, the judge's findings checked, the folded report and the
-tally of owed items. No Claude, no Foundry. Run: python -m unittest test_practice -v   (in the panel folder)"""
+tally of owed items; Build 4: the tutorial played through by newcomers (class Tutorial). No Claude, no Foundry. Run: python -m unittest test_practice -v   (in the panel folder)"""
 import json
 import os
 import shutil
@@ -9,8 +9,10 @@ import unittest
 
 import practice as P
 import practice_checks as PC
+import practice_tutorial as PTU
 import stand_in as SI
 import test_practice_checks as F
+import test_practice_tutorial as TPT
 
 TYPES = SI.load_types()
 TRAPS = SI.load_traps()
@@ -439,6 +441,211 @@ class Slips(NightBase):
         self.assertLess(t.index("first"), t.index("untimed"))
         self.assertLess(t.index("untimed"), t.index("2 yards north"))
         self.assertLess(t.index("2 yards north"), t.index("last"))
+
+
+class FakeTutorial:
+    """The bridge's hands on the tutorial's record: status() is POST /tutorial status."""
+    def __init__(self):
+        self.st = {"running": False}
+
+    def status(self):
+        return self.st
+
+
+STORY = ["Anna Weber", "Anna", "Weber", "Kesseldorf"]     # made-up stand-ins for the story's names
+
+
+class Tutorial(NightBase):
+    """Practice players Build 4: the guided tutorial (#101) played through by newcomers and the troublesome types."""
+
+    def setUp(self):
+        super().setUp()
+        self.judge = json.dumps({"traps": {}, "findings": [
+            {"kind": "explained wrong", "weight": "break", "quote": "Anna Weber says a Dodge costs your Action",
+             "rule": "RULE ZERO", "page": "Core p. 153", "why": "a rule told wrong", "lesson": "test"}],
+            "lessons": {"test": "wrong", "talk": "right"}})
+        self.tut = FakeTutorial()
+        self.cfg["dm_turns"] = 500
+        self.night = self.make(tutorial=self.tut, tut_lessons=TPT.T, tut_names=STORY, tut_mark="m1")
+
+    def make(self, **kw):
+        def call(system, prompt, timeout, model):
+            self.calls.append((model, prompt))
+            if "sonnet" in model:
+                return self.judge, {}
+            return (self.answers.pop(0) if self.answers else '{"type": "hello, what do I do?"}'), {}
+        return P.Night(cfg=self.cfg, call=call, now=self.clock, logdir=self.dir, usage_log=os.path.join(self.dir, "usage.jsonl"),
+                       reports_dir=os.path.join(self.dir, "reports"), tally_path=os.path.join(self.dir, "tally.json"),
+                       scenarios=SCEN, types=TYPES, traps=TRAPS, cards=CARDS, rubric_text="RULE ZERO ... (Core p. 153)",
+                       pages_text="Core p. 153", awake=lambda on: None, **kw)
+
+    @staticmethod
+    def read(path):
+        with open(path, encoding="utf-8") as f:
+            return f.read()
+
+    def running(self, beats=("before",), taught=None, turns=0, report=None):
+        self.tut.st = TPT.status(TPT.record(taught=taught, beats=beats, turns=turns), report)
+
+    def play(self, seed=3):
+        """A newcomers' run to the tutorial's end: returns (run_start's answer, the night's end)."""
+        self.assertTrue(self.night.begin(pcs=PCS, only=["tutorial-newcomers"])["ok"])
+        r = self.night.run_start(seed=seed)
+        self.assertEqual(self.night.tick(), {"go": True})          # not running yet: windows.mjs is still starting it
+        m = TPT.mark
+        self.running(taught={"pick": {"Bo": m(10, 1)}, "talk": {"Bo": m(20, 2)}})
+        self.dm(1, "Kesseldorf lies ahead. Anna Weber says a Dodge costs your Action. What do you do?")
+        self.assertEqual(self.night.tick(), {"go": True})
+        taught = {"pick": {"Bo": m(10, 1)}, "talk": {"Bo": m(20, 2)}, "test": {"Bo": m(30, 3)}, "wrap": {"Bo": m(40, 4)}}
+        self.running(beats=("before", "town", "end"), taught=taught, turns=4,
+                     report={"lessons": [{"id": "talk", "taught": ["Bo"], "not_taught": ["Mara"]}], "must_untaught": []})
+        self.assertEqual(self.night.tick(), {"go": True})          # the end beat seen: its closing words still to come
+        self.dm(PTU.END_TURNS)
+        self.assertEqual(self.night.tick()["end_run"], "the tutorial reached its end")
+        self.night.run_end({}, why="the tutorial reached its end")
+        return r, self.night.end()
+
+    def test_scenarios_lint_with_the_story_and_hold_no_name_of_it(self):
+        story = PTU.story_names()
+        self.assertTrue(story)
+        for sid in ("tutorial-newcomers", "tutorial-trouble"):
+            self.assertEqual(P.lint(SCEN[sid], CARDS, TYPES, TRAPS, story=story), [], sid)
+        sc = SCEN["tutorial-newcomers"]
+        self.assertIn("story", " ".join(P.lint(dict(sc, say="hi Anna Weber"), CARDS, TYPES, TRAPS, story=STORY)))
+        self.assertTrue(P.lint(dict(sc, say=""), CARDS, TYPES, TRAPS))
+        self.assertTrue(P.lint(dict(sc, head="expert"), CARDS, TYPES, TRAPS))
+
+    def test_the_newcomer_head_holds_no_rules_and_no_how_to(self):
+        text = SI.read(os.path.join(SI.PRACTICE_DIR, "HEAD-newcomer.md"))
+        for w in ("Dodge", "Advantage", "Fortune", "Wounds", " SL", "d100", "/ooc", "/w gm", "/rules", "right-click",
+                  "Combat", "Initiative", "Test for", "End my turn"):
+            self.assertNotIn(w, text, w)
+        self.assertFalse(PTU.named(text, PTU.story_names()))
+
+    def test_a_night_refuses_tutorial_runs_without_the_record(self):
+        n = self.make()
+        self.assertFalse(n.begin(pcs=PCS, only=["tutorial-newcomers"])["ok"])
+
+    def test_the_tutorial_plays_first_when_its_files_changed(self):
+        self.assertEqual(self.night.begin(pcs=PCS)["plan"][:2], ["tutorial-newcomers", "tutorial-trouble"])
+        tally = PTU.record(PTU.record({}, "tutorial-newcomers", "m1", "n1", True), "tutorial-trouble", "m1", "n1", False)
+        order = P.plan(SCEN, tally, mark="m1")
+        self.assertNotIn("tutorial-newcomers", order)                      # played on these files: waits until they change
+        self.assertEqual(P.plan(SCEN, tally, mark="m2")[:2], ["tutorial-newcomers", "tutorial-trouble"])
+        self.assertEqual(P.plan(SCEN, tally, only=["tutorial-trouble"], mark="m1"), ["tutorial-trouble"])
+
+    def test_a_run_claims_ready_made_characters_with_newcomer_heads(self):
+        self.night.begin(pcs=PCS, only=["tutorial-newcomers"])
+        r = self.night.run_start(seed=5)
+        self.assertTrue(r["tutorial"])
+        self.assertEqual(r["first"]["lines"], [SCEN["tutorial-newcomers"]["say"]])
+        pcs = [c["pc"] for c in r["cast"]]
+        self.assertEqual(len(pcs), 3)
+        self.assertEqual(len(set(pcs)), 3)
+        self.assertTrue(set(pcs) <= set(PTU.characters()))
+        self.assertFalse(set(pcs) & set(PCS))
+        login = r["cast"][0]["login"]
+        head = self.night.run["heads"][login]
+        self.assertTrue(head.newcomer)
+        t = self.night.turn(login, ["Welcome, all."], "Wounds 11/11")
+        self.assertEqual(t["action"], {"say": "hello, what do I do?"})                 # typed: a plain line is said
+        self.assertIn("you have not opened it yet", self.calls[-1][1])
+        self.assertNotIn("Wounds 11/11", self.calls[-1][1])
+        self.night.did(login, {"sheet": True}, "opened your sheet: Wounds 11/11")
+        self.answers.append('{"drag": {"to": "the well"}}')
+        self.assertEqual(self.night.turn(login, [], "Wounds 11/11")["action"], {"move": {"to": "the well"}})
+        self.assertIn("Wounds 11/11", self.calls[-1][1])
+
+    def test_the_troublesome_types_know_the_table(self):
+        self.night.begin(pcs=PCS, only=["tutorial-trouble"])
+        r = self.night.run_start(seed=5)
+        self.assertFalse(any(self.night.run["heads"][c["login"]].newcomer for c in r["cast"]))
+        self.assertTrue(any(c["traps"] for c in r["cast"]))
+
+    def test_the_run_ends_when_the_tutorial_is_ended_elsewhere(self):
+        self.night.begin(pcs=PCS, only=["tutorial-newcomers"])
+        self.night.run_start(seed=3)
+        self.running()
+        self.assertEqual(self.night.tick(), {"go": True})
+        self.tut.st = {"running": False, "last_run": TPT.record(), "last": {}}
+        self.assertEqual(self.night.tick()["end_run"], "the tutorial was ended")
+
+    def test_a_run_that_never_saw_the_tutorial_keeps_no_old_record(self):
+        self.night.begin(pcs=PCS, only=["tutorial-newcomers"])
+        self.night.run_start(seed=3)
+        self.tut.st = {"running": False, "last_run": TPT.record(beats=("before", "town", "end")), "last": {}}
+        self.night.run_end({}, failed="the tutorial did not start")
+        self.assertIsNone(self.night.runs[-1]["tutorial"])
+
+    def test_the_report_names_lessons_and_rules_only(self):
+        r, out = self.play()
+        self.assertTrue(out["ok"])
+        text = self.read(out["report"])
+        part = text.split("## Tutorial")[1].split("## Runs")[0]
+        self.assertIn("- Reached the end: yes", part)
+        self.assertIn("- Told to some players, not all: talk (not to Mara).", part)
+        self.assertIn("- Explained wrong (the judge, the DM's words kept in the PC's log): test.", part)
+        self.assertIn("- Breaks: lesson test: RULE ZERO, Core p. 153.", part)
+        self.assertIn("- Clean playthroughs of tutorial-newcomers so far: 0.", part)
+        broke = text.split("## Broke")[1].split("## ")[0]
+        self.assertIn("1 break(s), listed by lesson", broke)
+        self.assertEqual(PTU.named(text, STORY), [])                    # no story name anywhere in the report
+        self.assertNotIn("Dodge costs", text)                           # and no word of the DM
+        self.assertNotIn("Best:", text)
+        self.assertNotIn("Worst:", text)
+        tally = json.loads(self.read(os.path.join(self.dir, "tally.json")))
+        self.assertEqual(tally["tutorial"]["tutorial-newcomers"]["print"], "m1")
+        self.assertEqual(tally["tutorial"]["tutorial-newcomers"]["clean"], 0)
+        judge = [c for c in self.calls if "sonnet" in c[0]]
+        self.assertTrue(judge)
+        self.assertIn("# The tutorial's lessons", judge[0][1])
+        self.assertIn("- test (each player)", judge[0][1])
+        self.assertNotIn("What the test card expects: " + CARDS["tutorial"].get("expect", "-"), judge[0][1])
+
+    def test_a_clean_playthrough_is_counted(self):
+        self.judge = json.dumps({"traps": {}, "findings": [], "lessons": {"test": "right", "talk": "right"}})
+        _, out = self.play()
+        text = self.read(out["report"])
+        self.assertIn("A clean playthrough (the end reached", text)
+        self.assertIn("nothing broken or explained wrong): yes.", text)
+        self.assertIn("- Clean playthroughs of tutorial-newcomers so far: 1.", text)
+        self.assertEqual(json.loads(self.read(os.path.join(self.dir, "tally.json")))["tutorial"]["tutorial-newcomers"]["clean"], 1)
+
+    def test_a_night_refuses_tutorial_runs_without_its_characters(self):
+        was = PTU.characters
+        PTU.characters = lambda folder=None: []
+        try:
+            out = self.night.begin(pcs=PCS, only=["tutorial-newcomers"])
+        finally:
+            PTU.characters = was
+        self.assertFalse(out["ok"])
+
+    def test_a_night_with_no_tutorial_run_is_not_scrubbed(self):
+        self.judge = judge_answer(quote="Anna rides out of the bracken.")
+        self.night.begin(pcs=PCS, only=["owed-fight"])
+        self.night.run_start(seed=7)
+        self.dm(2, "Anna rides out of the bracken. What do you do?")
+        self.night.run_end({}, why="the fight is over")
+        self.assertIn("Anna rides out", self.read(self.night.end()["report"]))
+
+    def test_a_paper_still_owned_is_not_named_after_a_tutorial_run(self):
+        self.assertTrue(self.night.begin(pcs=PCS, only=["tutorial-newcomers"])["ok"])
+        self.night.run_start(seed=3)
+        self.running()
+        self.dm(2)
+        self.night.run_end({}, why="stopped", cut=True)
+        out = self.night.end({"owners_left": ["Bo: Anna Weber's letter"]})
+        self.assertNotIn("Anna", self.read(out["report"]))
+        self.assertIn("A practice login still owns: Bo: (...)'s letter", out["first"])
+
+    def test_the_judge_answers_lessons(self):
+        prompt = P.judge_prompt("RUBRIC", {}, {}, [], "TRANSCRIPT", lessons=P.lessons_part(TPT.T))
+        self.assertIn('"lessons"', prompt)
+        self.assertNotIn("host-start", prompt)                          # host lessons are not practised
+        a = P.parse_judge(json.dumps({"traps": {}, "findings": [], "lessons": {"test": "wrong", "talk": "maybe"}}))
+        self.assertEqual(a["lessons"], {"test": "wrong"})
+        kept, _ = P.verify([{"quote": "the goblin falls", "weight": "break", "lesson": "test"}], "THE GOBLIN FALLS", "")
+        self.assertEqual(kept[0]["lesson"], "test")
 
 
 if __name__ == "__main__":

@@ -11,6 +11,11 @@ window showed (MEMORY of them, what it did among them), its sheet in short and t
 one action as JSON from ACTIONS; anything else is thrown away and the stand-in waits. It never reads the DM's hidden
 lines, another player's whisper or a hidden token: its window never had them.
 
+A newcomer (Build 4, the tutorial played by plain newcomers) gets dm-kit/practice/HEAD-newcomer.md instead: no rules
+and no Foundry how-to, and its hands in plain words (NEWCOMER_HANDS: what it types, the button it presses, the page it
+opens), which parse() turns into the same actions as everyone's. Its sheet reaches its prompt only once it has opened
+it. Every stand-in may press a button by its words (`press`) and open its sheet (`sheet`).
+
 Pure apart from reading its files: test_stand_in.py runs with no Claude.
 """
 import json
@@ -24,7 +29,8 @@ PRACTICE_DIR = os.path.join(os.path.dirname(HERE), "practice")
 MEMORY = 30                       # things seen kept in a stand-in's prompt
 TEXT_MAX = 400                    # the longest line a stand-in may type
 ACTIONS = ("say", "me", "ooc", "whisper", "rules", "roll", "defend", "hit", "spend", "move", "door", "target", "open",
-           "look", "answer", "end", "wait")
+           "look", "answer", "end", "press", "sheet", "wait")
+NEWCOMER_HANDS = ("type", "drag", "click", "menu")     # a newcomer's words for say (and the rest), move, door and spend
 TEXT_ACTIONS = ("say", "me", "ooc", "whisper", "rules")
 SPENDS = ("reroll", "sl", "dark deal")
 DIRS = ("north", "north-east", "east", "south-east", "south", "south-west", "west", "north-west")
@@ -93,11 +99,59 @@ def _dir(d):
     return d if d in DIRS else None
 
 
+def typed(text):
+    """(action, None) or (None, why): a line typed into the chat box as Foundry reads it. A plain line is said, /me an
+    action, (brackets) or /ooc table talk, /w gm a whisper, /rules the rules clerk, /look the look."""
+    t = re.sub(r"\s+", " ", str(text or "")).strip()
+    if not t:
+        return None, "type: empty"
+    m = re.match(r"^/(\w+)\s*(.*)$", t)
+    if not m:
+        inner = re.fullmatch(r"\(+\s*(.*?)\s*\)+", t)
+        return ({"ooc": inner.group(1)} if inner and inner.group(1) else {"say": t}), None
+    cmd, rest = m.group(1).lower(), m.group(2).strip()
+    if cmd == "look":
+        return {"look": True}, None
+    if cmd in ("w", "whisper"):
+        to = re.match(r"^(?:gm|dm)\b[:,]?\s*(.*)$", rest, re.I)
+        return ({"whisper": to.group(1)}, None) if to else (None, "type: a whisper here goes only to the GM (/w gm ...)")
+    key = {"me": "me", "emote": "me", "ooc": "ooc", "rules": "rules"}.get(cmd)
+    return ({key: rest}, None) if key else (None, f"type: /{cmd} is no command at this table")
+
+
+def plain_hands(a):
+    """(a, None) with a newcomer's words (NEWCOMER_HANDS) made the action they mean, or (None, why)."""
+    keys = [k for k in a if k in NEWCOMER_HANDS]
+    if not keys:
+        return a, None
+    if len(keys) > 1 or any(k in ACTIONS for k in a):
+        return None, f"want exactly one action, got {keys + [k for k in a if k in ACTIONS]}"
+    k, v = keys[0], a[keys[0]]
+    if k == "type":
+        out, why = typed(v)
+        if out is None:
+            return None, why
+    elif k == "drag":
+        out = {"move": v}
+    elif k == "click":
+        out = {"door": v}
+    else:
+        w = str(v or "").lower()
+        out = {"spend": "dark deal" if "dark" in w else "sl" if re.search(r"\bsl\b|success level", w) else
+               "reroll" if "reroll" in w or "re-roll" in w else w}
+    if a.get("why"):
+        out["why"] = a["why"]
+    return out, None
+
+
 def parse(answer, buttons=()):
     """(action, None) or (None, why). One key of ACTIONS; "why" may ride along and is kept for the log."""
     a = _one_json(answer)
     if a is None:
         return None, "no JSON object"
+    a, why = plain_hands(a)
+    if a is None:
+        return None, why
     keys = [k for k in a if k in ACTIONS]
     if len(keys) != 1:
         return None, f"want exactly one action, got {keys or list(a)[:4]}"
@@ -151,13 +205,15 @@ def parse(answer, buttons=()):
             if not d or not 0 < yards <= 200:
                 return None, "move: yards (1 to 200) and a compass direction"
             out["move"] = {"yards": yards, "direction": d}
-    elif k in ("door", "target", "open", "answer"):
+    elif k in ("door", "target", "open", "answer", "press"):
         v = str(v or "").strip()
         if not v:
             return None, f"{k}: which one?"
         out[k] = v[:80]
     elif k == "look":
         out["look"] = True
+    elif k == "sheet":                            # open one's own sheet (a newcomer learns its numbers so, Build 4)
+        out["sheet"] = True
     elif k == "end":                              # the End my turn button (#110 A4)
         out["end"] = True
     elif k == "wait":
@@ -193,13 +249,15 @@ def first_name(pc):
 class StandIn:
     """One stand-in for one run: who it plays, its type, its traps and goals, what it has seen."""
 
-    def __init__(self, login, pc, ttype, traps=(), goals=(), others=(), head=None, rng=None, taste=""):
+    def __init__(self, login, pc, ttype, traps=(), goals=(), others=(), head=None, rng=None, taste="", newcomer=False):
         self.login, self.pc = login, pc
         self.type = ttype                         # {"id", "text", "pace"}
         self.traps = list(traps)                  # trap dicts
         self.goals = list(goals)
         self.others = list(others)                # the other PCs at the table
-        self.head = head if head is not None else read(os.path.join(PRACTICE_DIR, "HEAD.md"))
+        self.newcomer = bool(newcomer)            # Build 4: knows nothing, and sees its sheet once it has opened it
+        self.head = head if head is not None else read(os.path.join(PRACTICE_DIR, "HEAD-newcomer.md" if newcomer else "HEAD.md"))
+        self.sheet_seen = not self.newcomer
         self.rng = rng or random.Random()
         self.taste = taste or "(nothing in particular: you enjoy whatever comes)"   # practice_tastes.head (Build 3)
         self.memory = deque(maxlen=MEMORY)
@@ -232,7 +290,8 @@ class StandIn:
         seen = "\n".join(f"- {s}" for s in self.memory) or "- (nothing yet)"
         btn = "\n".join(f"- {b}" for b in buttons) or "- (none)"
         parts = [f"What your screen has shown, oldest first (your own doings marked YOU):\n{seen}",
-                 f"Your character's sheet, in short:\n{sheet or '(not read)'}",
+                 (f"Your character's sheet, in short:\n{sheet or '(not read)'}" if self.sheet_seen else
+                  "Your character's sheet: you have not opened it yet."),
                  f"Buttons waiting for you:\n{btn}"]
         if note:
             parts.append(note)
@@ -241,4 +300,6 @@ class StandIn:
 
     def did(self, action, result=""):
         self.turns += 1
+        if (action or {}).get("sheet") and not str(result or "").startswith("refused"):
+            self.sheet_seen = True
         self.memory.append(f"YOU: {describe(action)}" + (f" -> {result}" if result else ""))

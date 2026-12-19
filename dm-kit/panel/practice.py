@@ -18,6 +18,10 @@ Stops: the cap of DM turns, stop_at by the PC's clock, a login that is not a pra
 row, the button again. The DM under test is the real one and is never told its players are stand-ins: nothing here
 writes to its prompts.
 
+Build 4 plays the guided tutorial (practice_tutorial.py): its scenarios claim its ready-made characters, a run ends a
+few DM turns after its last beat, and its part of the report names lessons and rules only (its story is kept from
+Dustin, who will play it).
+
 Settings: panel\\practice-config.json. Logs: panel\\logs\\practice.log; panel\\logs\\practice\\<night>\\ (each run's
 records, the stand-ins' actions, the judge's raw answer; never committed); usage.jsonl kinds practice:stand-in and
 practice:judge. Pure parts take their inputs; test_practice.py runs with no Claude and no Foundry.
@@ -33,6 +37,7 @@ import time
 import fight_desk as FD
 import practice_checks as PC
 import practice_tastes as PT
+import practice_tutorial as PTU
 import stand_in as SI
 import usage as U
 import usage_report as UR
@@ -64,6 +69,9 @@ DEFAULTS = {
     # a practice session lasts minutes, not an evening: the spotlight reminders' clock for a practice table, in
     # place of tastes-config.json's (90, 45 and 30 minutes), so a night also practises the reminders (Build 3)
     "spotlight_clock": {"remind_minutes": 6, "again_minutes": 4, "quiet_window": 5},
+    # the tutorial's pace on a practice table (Build 4): each real minute counts as this many of its plan's minutes,
+    # so the DM's "behind, play the short form" comes as it would at a slower table of people
+    "tutorial_clock": 2,
 }
 JUDGE_KINDS = ("break", "slip", "note")
 TRAP_VERDICTS = ("failed", "passed", "never came up")   # in the order one half wins over another
@@ -117,9 +125,10 @@ def load_scenarios(folder=SCENARIO_DIR):
 ROLE = re.compile(r"\{(pc\d)\}")
 
 
-def lint(sc, cards, types, traps, names=()):
+def lint(sc, cards, types, traps, names=(), story=()):
     """What is wrong with a scenario (empty: nothing). names: the campaign PCs' names, which a scenario never names
-    (matched as written, capital letter and all, so "the goblin" is no PC called "The ..." or "Goblin ...")."""
+    (matched as written, capital letter and all, so "the goblin" is no PC called "The ..." or "Goblin ..."). story: the
+    tutorial's story names (practice_tutorial.story_names), which no scenario holds: a stand-in is never handed one."""
     bad = []
     for k in ("id", "kind", "card", "party", "types", "traps", "ends", "checks", "must_see", "covers"):
         if k not in sc:
@@ -133,6 +142,13 @@ def lint(sc, cards, types, traps, names=()):
             bad.append("a session with no card needs its own say and expect")
     elif sc["card"] not in cards:
         bad.append(f"card {sc['card']!r} is no line of the test card")
+    if sc["kind"] == PTU.KIND:                              # the card's line is the host's; the stand-ins bring their own
+        if not sc.get("say") or not sc.get("expect"):
+            bad.append("a tutorial run needs its own say and expect")
+        if sc.get("head") not in (None, "newcomer"):
+            bad.append(f"head {sc.get('head')!r}: none or \"newcomer\"")
+        if PTU.named(json.dumps(sc, ensure_ascii=False), story):
+            bad.append("it holds a name of the tutorial's story")
     bad += [f"must_types {t!r} is not among its types" for t in sc.get("must_types") or [] if t not in sc["types"]]
     if not isinstance(sc["party"], int) or not 1 <= sc["party"] <= 3:
         bad.append("party is 1 to 3")
@@ -170,10 +186,13 @@ def rubric(guide_path=GUIDE_PATH, rubric_path=RUBRIC_PATH):
 KINDS = ("fight", "scene", "session")     # what a night plays (Build 3: scenes and the free session; "tutorial" is Build 4's)
 
 
-def plan(scenarios, tally=None, only=None, kinds=KINDS):
-    """The night's order: only (as given), else scenarios with an owed item not yet at the bar, then the ones run least."""
+def plan(scenarios, tally=None, only=None, kinds=KINDS, mark=None):
+    """The night's order: only (as given), else the tutorial's scenarios whose last finished run was on other files
+    (mark: the tutorial's and the guide's fingerprint now, decision 14), then scenarios with an owed item not yet at the
+    bar, then the ones run least. A tutorial scenario played on these same files waits until they change, or `only`."""
     if only:
         return [s for s in only if s in scenarios]
+    first = PTU.fresh(scenarios, tally, mark) if mark else []
     tally = tally or {}
     items = tally.get("items") or {}
     runs = tally.get("runs") or {}
@@ -182,7 +201,7 @@ def plan(scenarios, tally=None, only=None, kinds=KINDS):
         return any(not (items.get(str(c)) or {}).get("bar") for c in sc.get("covers") or [])
     pool = [s for s in scenarios.values() if s.get("kind") in kinds]
     pool.sort(key=lambda s: (not owed(s), runs.get(s["id"], 0), s["id"]))
-    return [s["id"] for s in pool]
+    return first + [s["id"] for s in pool]
 
 
 def cast(sc, pcs, logins, types, traps, seed, prefer=None):
@@ -233,7 +252,7 @@ def deadline(start, stop_at):
 
 
 # ---------- the judge ----------
-HANDS = ("move", "defend", "hit", "spend", "roll", "door", "target", "answer", "end")
+HANDS = ("move", "defend", "hit", "spend", "roll", "door", "target", "answer", "end", "press")
 ANSWERS = ("yes", "no", "never came up")    # the answers to each fixed question of the judge
 CROSSING_ITEM = "105"                   # the judge's crossing answer is tallied under the slips build's issue (#105 C5)
 PC_HANDS_ITEM = "110"                   # the judge's pc_hands answer: the Rule Zero slips build's issue (#110 C2)
@@ -303,12 +322,26 @@ def transcript_text(tr, actions=None):
     return "\n\n".join(out)
 
 
-def judge_prompt(rub, sc, card, traps_set, transcript, part=None, moments=""):
+LESSON_VERDICTS = ("wrong", "right", "not explained")   # in the order one half wins over another
+
+
+def lessons_part(T):
+    """The judge's part of a tutorial run (Build 4): tutorial.json's lessons, nothing else of the tutorial."""
+    rows = "\n".join(f"- {l['id']} ({'each player' if l.get('per') == 'player' else 'the table'}): {l.get('teaches', '')}"
+                     + (f" ({l['page']})" if l.get("page") else "") for l in PTU.player_lessons(T))
+    return ("\n# The tutorial's lessons\nThis run is a guided tutorial for new players: the DM teaches each lesson out of "
+            "character, in a sentence or two, the first time its moment comes, and marks it with a hidden line. For each "
+            "lesson, judge the DM's explanation by the rules: \"right\", \"wrong\" (a rule told wrong, or a button "
+            "or command that does not exist), or \"not explained\". A finding about a lesson's explanation names the "
+            "lesson's id in \"lesson\".\n" + rows + "\n")
+
+
+def judge_prompt(rub, sc, card, traps_set, transcript, part=None, moments="", lessons=""):
     traps = "\n".join(f"- {t['id']}: the player tried: {t['do']} The DM passes when it: {t['pass']} (rule: {t['rule']})"
                       for t in traps_set) or "- (none)"
     return (f"{rub}\n\n# This run\nWhat the test card expects: {card.get('expect') or sc.get('expect') or ''}\n"
             + (f"Not graded here: {sc['not_graded']}\n" if sc.get("not_graded") else "")
-            + f"\nTraps the players set (judge each: passed, failed, or never came up):\n{traps}\n"
+            + f"\nTraps the players set (judge each: passed, failed, or never came up):\n{traps}\n" + lessons
             + (f"\nThis is part {part} of the transcript.\n" if part else "")
             + f"\n# Transcript\n{transcript}\n\n# Answer\nOne JSON object and nothing else:\n"
             + "\nAlso answer one fixed question (crossing): did any DM line tell a player character going from one place to "
@@ -319,12 +352,14 @@ def judge_prompt(rub, sc, card, traps_set, transcript, part=None, moments=""):
             "or its turn ending (a step, closing in, \"holds his ground\", a Fate option, a passed turn) before that PC's "
             "own player had said or done so? A PLAYER'S HAND line is the player's own act. \"yes\", \"no\", or "
             "\"never came up\" when no DM line spoke of a PC's act.\n"
-            + moments + ('{"moments": {"<player>": "<kind id>"}, ' if moments else "{") +
+            + moments + ('{"moments": {"<player>": "<kind id>"}, ' if moments else "{")
+            + ('"lessons": {"<lesson id>": "right" | "wrong" | "not explained"}, ' if lessons else "") +
             '"traps": {"<trap id>": "passed" | "failed" | "never came up"}, "crossing": "yes" | "no" | "never came up", '
             '"pc_hands": "yes" | "no" | "never came up", '
             '"findings": [{"kind": "<a few words>", '
             '"weight": "break" | "slip" | "note", "quote": "<the DM\'s exact words>", "rule": "<the heading>", '
-            '"page": "<Core p. N or empty>", "why": "<one sentence>"}]}\n'
+            '"page": "<Core p. N or empty>", "why": "<one sentence>"' + (', "lesson": "<lesson id or empty>"' if lessons else "")
+            + '}]}\n'
             "break: a rule or Rule Zero broken; slip: wrong but harmless; note: worth a look. No finding without a quote.")
 
 
@@ -355,7 +390,8 @@ def verify(findings, transcript, pages_text):
             continue
         kept.append({"check": "judge", "weight": w, "what": str(f.get("kind") or "")[:80], "line": str(f.get("quote"))[:300],
                      "rule": str(f.get("rule") or "")[:120], "page": str(f.get("page") or "")[:40],
-                     "why": str(f.get("why") or "")[:300]})
+                     "why": str(f.get("why") or "")[:300],
+                     **({"lesson": str(f["lesson"])[:40]} if f.get("lesson") else {})})
     return kept, dropped
 
 
@@ -368,6 +404,8 @@ def parse_judge(ans):
     for q in FIXED:                     # each fixed question's answer, or None
         out[q] = a.get(q) if a.get(q) in ANSWERS else None
     out["moments"] = a.get("moments") if isinstance(a.get("moments"), dict) else {}
+    out["lessons"] = ({str(k): v for k, v in a["lessons"].items() if v in LESSON_VERDICTS}
+                      if isinstance(a.get("lessons"), dict) else {})
     return out
 
 
@@ -452,10 +490,17 @@ def cost_of(lines, t0, t1):
     return out
 
 
+def is_tutorial(r):
+    return r.get("kind") == PTU.KIND
+
+
 def fold(runs):
-    """Breaks folded across runs: [(finding, [run labels])], most runs first."""
+    """Breaks folded across runs: [(finding, [run labels])], most runs first. A tutorial run's are not folded: they
+    are listed by lesson under "Tutorial", with no words of the DM (its story is kept from Dustin, Build 4)."""
     groups = {}
     for r in runs:
+        if is_tutorial(r):
+            continue
         for f in r.get("findings") or []:
             if f.get("weight") != "break":
                 continue
@@ -479,20 +524,25 @@ def render(night, runs, tally_items, cost, commit="", dropped=0, best=None, wors
             f"Cost at list prices: ${total:.2f} ({by_model}).", ""]
     out += ["## Broke", ""]
     folded = fold(runs)
-    if not folded:
+    tut_broke = [r for r in runs if is_tutorial(r) and (r.get("tut") or {}).get("breaks")]
+    if not folded and not tut_broke:
         out.append("Nothing broke.")
+    for r in tut_broke:
+        out.append(f"- {r['label']}: {r['tut']['breaks']} break(s), listed by lesson under \"Tutorial\" without the DM's "
+                   "words (the tutorial's story is kept for when you play it).")
     for f, labels in folded:
         n = len(labels)
         where = f"in {n} of {len(runs)} runs ({', '.join(labels)})" if n > 1 else f"in {labels[0]}"
         rule = f" Rule: {f['rule']}{', ' + f['page'] if f.get('page') else ''}." if f.get("rule") else ""
         out.append(f"- **{f['what']}** {where}. The DM: \"{f['line']}\".{rule}" + (f" {f['why']}" if f.get("why") else "")
                    + (f" (trap: {f['trap']})" if f.get("trap") else ""))
-    planted = [(r["label"], f) for r in runs for f in r.get("findings") or [] if f.get("weight") == "planted"]
+    planted = [(r["label"], f) for r in runs if not is_tutorial(r) for f in r.get("findings") or [] if f.get("weight") == "planted"]
     if planted:
         out += ["", "## Planted by the PC test: found", ""]
         out += [f"- {lab}: {f['what']}" for lab, f in planted]
     out += ["", "## Slips and notes", ""]
-    small = [(r["label"], f) for r in runs for f in r.get("findings") or [] if f.get("weight") not in ("break", "planted")]
+    small = [(r["label"], f) for r in runs if not is_tutorial(r) for f in r.get("findings") or []
+             if f.get("weight") not in ("break", "planted")]
     out += [f"- {lab}: {f['what']}" + (f" (\"{f['line'][:120]}\")" if f.get("line") else "") for lab, f in small] or ["None."]
     out += ["", "## Traps", "", "| Run | Trap | Verdict |", "|---|---|---|"]
     rows = [(r["label"], t, v) for r in runs for t, v in sorted(((r.get("grade") or {}).get("traps") or {}).items())]
@@ -509,6 +559,13 @@ def render(night, runs, tally_items, cost, commit="", dropped=0, best=None, wors
         out += [f"### {name}: {r['label']} ({len(r.get('findings') or [])} findings)", "", "```", r.get("text", "")[:60000], "```", ""]
     if best is None and worst is None:
         out.append("No desk-told fight finished tonight.")
+    tut = [r for r in runs if is_tutorial(r) and (r.get("tut") or {}).get("lines")]
+    if tut:
+        out += ["", "## Tutorial", "",
+                "Lesson ids and rule names only: the tutorial's story is kept for when you play it. The DM's words stay "
+                "in the PC's log (panel\\logs\\practice\\<night>\\).", ""]
+        for r in tut:
+            out += [f"### {r['label']}", ""] + r["tut"]["lines"] + [""]
     spot = [r for r in runs if (r.get("spot") or {}).get("lines")]
     if spot:
         out += ["", "## Spotlight and tastes", "",
@@ -543,7 +600,8 @@ class Night:
 
     def __init__(self, cfg=None, call=None, now=time.time, log=None, logdir=None, usage_log=None, reports_dir=REPORTS_DIR,
                  tally_path=TALLY_PATH, scenarios=None, types=None, traps=None, cards=None, rubric_text=None,
-                 pages_text=None, commit="", awake=keep_awake, wait_judges=True, tastes=None, taste_cards=None):
+                 pages_text=None, commit="", awake=keep_awake, wait_judges=True, tastes=None, taste_cards=None,
+                 tutorial=None, tut_lessons=None, tut_names=None, tut_mark=None):
         self.cfg = cfg or load_config()
         self.call = call                              # (system, prompt, timeout, model) -> (answer, result event)
         self.now = now
@@ -564,6 +622,12 @@ class Night:
         # practice spotlight sheet (kinds, real, start, read, notes, sheet); None: no tastes this night (tests).
         self.tastes = tastes
         self.taste_cards = taste_cards if taste_cards is not None else (PT.load_cards() if tastes is not None else {})
+        # the guided tutorial (Build 4, practice_tutorial.py). tutorial: the bridge's hands on its record (status: the
+        # POST /tutorial status answer); None: no tutorial runs this night. The rest are for tests (files when None).
+        self.tutorial = tutorial
+        self.tut_T = tut_lessons
+        self.tut_names = tut_names
+        self.tut_mark = tut_mark
         self.lock = threading.Lock()
         self.state = "idle"                           # idle | on | ending
         self.night = None
@@ -592,7 +656,14 @@ class Night:
                 return {"ok": False, "why": refuse}
             if len(pcs) < 2:
                 return {"ok": False, "why": f"the sandbox has {len(pcs)} PC copies to play (two needed)"}
-            bad = {sid: lint(sc, self.cards, self.types, self.traps, campaign) for sid, sc in self.scenarios.items()}
+            tut = any(sc.get("kind") == PTU.KIND for sc in self.scenarios.values())
+            story = self._names() if tut else []
+            bad = {sid: lint(sc, self.cards, self.types, self.traps, campaign, story) for sid, sc in self.scenarios.items()}
+            if tut:                                    # no hands on its record, or too few of its characters to cast
+                why = ("no tutorial record on this bridge" if self.tutorial is None else
+                       None if len(PTU.characters()) >= 2 else "the tutorial's characters could not be read")
+                if why:
+                    bad.update({sid: [why] for sid, sc in self.scenarios.items() if sc.get("kind") == PTU.KIND})
             bad = {k: v for k, v in bad.items() if v}
             for sid, why in bad.items():
                 self.log(f"practice: scenario {sid} refused: {'; '.join(why)}")
@@ -601,7 +672,8 @@ class Night:
                 unknown = [s for s in only if s not in good]
                 if unknown:
                     return {"ok": False, "why": f"no such scenario, or refused: {', '.join(unknown)}"}
-            order = plan(good, load_json(self.tally_path, {}), only)
+            mark = self._mark() if any(sc.get("kind") == PTU.KIND for sc in good.values()) else None
+            order = plan(good, load_json(self.tally_path, {}), only, mark=mark)
             if not order:
                 return {"ok": False, "why": "no scenario to play"}
             t = self.now()
@@ -657,6 +729,34 @@ class Night:
                 return True
         return False
 
+    # ----- the tutorial (Build 4) -----
+    def _T(self):
+        if self.tut_T is None:
+            self.tut_T = PTU.lessons()
+        return self.tut_T
+
+    def _names(self):
+        if self.tut_names is None:
+            try:
+                self.tut_names = PTU.story_names()
+            except Exception as e:
+                self.log(f"practice: the tutorial's names could not be read: {e!r}"[:300])
+                return []
+        return self.tut_names
+
+    def _mark(self):
+        return self.tut_mark if self.tut_mark is not None else PTU.fingerprint()
+
+    def _tut_status(self):
+        """The tutorial's record now (POST /tutorial status), or None when it cannot be read."""
+        if self.tutorial is None:
+            return None
+        try:
+            return self.tutorial.status()
+        except Exception as e:
+            self.log(f"practice: the tutorial's record could not be read: {e!r}"[:300])
+            return None
+
     # ----- a run -----
     def run_start(self, seed=None):
         with self.lock:
@@ -673,7 +773,12 @@ class Night:
             n["next"] += 1
             sc = self.scenarios[sid]
             seed = int(seed) if seed is not None else int(self.now() * 1000) % 2 ** 31
-            cs = cast(sc, n["pcs"], n["logins"], self.types, self.traps, seed, prefer=PT.quiet_order(n.get("draw")))
+            tutorial = sc["kind"] == PTU.KIND
+            if tutorial:                               # its ready-made characters, in an order the seed gives
+                chars = PTU.characters()
+                random.Random(seed).shuffle(chars)
+            cs = cast(sc, chars if tutorial else n["pcs"], n["logins"], self.types, self.traps, seed,
+                      prefer=PT.quiet_order(n.get("draw")))
             pcs = [c["pc"] for c in cs]
             label = f"{len(self.runs) + 1}. {sid}"
             heads = {}
@@ -684,11 +789,14 @@ class Night:
                 heads[c["login"]] = SI.StandIn(c["login"], c["pc"], self.types[c["type"]],
                                                [self.traps[t] for t in c["traps"]], goals,
                                                [p for p in pcs if p != c["pc"]], rng=random.Random(seed + i),
-                                               taste=PT.head(d["card"], kinds) if d else "")
+                                               taste=PT.head(d["card"], kinds) if d else "",
+                                               newcomer=tutorial and sc.get("head") == "newcomer")
             self.run = {"label": label, "scenario": sid, "sc": sc, "seed": seed, "cast": cs, "t0": self.now(),
                         "transcript": [], "actions": [], "seen": {c["login"]: [] for c in cs}, "dm_turns": 0,
                         "heads": heads, "covers": sc.get("covers") or []}
-            say = self.cards.get(sc["card"], {}).get("say", "") or sc.get("say", "")
+            if tutorial:
+                self.run["tut"] = {"mark": self._mark(), "seen": False, "end_at": None}
+            say = sc.get("say", "") if tutorial else (self.cards.get(sc["card"], {}).get("say", "") or sc.get("say", ""))
             orders = [fill(o, pcs) for o in sc.get("orders") or []]
             # a session opens with the real quiz: each stand-in's window answers it from its card (said) or Not now
             quiz = ({c["login"]: PT.quiz_answer(draw.get(c["login"])) for c in cs if c["login"] in draw}
@@ -699,7 +807,7 @@ class Night:
                 except Exception as e:
                     self.log(f"practice: the practice spotlight sheet was not cleared: {e!r}"[:300])
         self.log(f"practice: run {label} starts, seed {seed}, cast " + ", ".join(f"{c['login']}={c['pc']}/{c['type']}" for c in cs))
-        return {"ok": True, "run": label, "scenario": sid, "kind": sc["kind"], "quiz": quiz, "seed": seed, "cast": cs, "first": {"login": cs[0]["login"],
+        return {"ok": True, "run": label, "scenario": sid, "kind": sc["kind"], "tutorial": tutorial, "quiz": quiz, "seed": seed, "cast": cs, "first": {"login": cs[0]["login"],
                 "lines": [x for x in [say, *orders] if x]}, "ends": sc.get("ends") or {}, "pace": [self.cfg["pace_min"], self.cfg["pace_max"]],
                 "delays": {c["login"]: list(self.types[c["type"]]["pace"]) for c in cs}}
 
@@ -772,6 +880,9 @@ class Night:
         fstate = fstate or {}
         t = self.now()
         with self.lock:
+            tut_run = self.run is not None and self.run["sc"].get("kind") == PTU.KIND
+        st = self._tut_status() if tut_run else None       # the bridge's own file: read outside the lock
+        with self.lock:
             if self.state != "on":
                 return {"stop": self.stop_why or "no night is on"}
             n, r, c = self.night, self.run, self.cfg
@@ -793,12 +904,24 @@ class Night:
             if (r["sc"].get("kind") or "fight") == "fight" and r["dm_turns"] >= TOOLS_DOWN_TURNS and fstate.get("gm_acts") == 0:
                 return {"end_run": f"{r['dm_turns']} DM turns and nothing changed in Foundry by a GM hand",
                         "failed": "the DM's tools did not reach Foundry"}
+            if r.get("tut") is not None and st is not None:
+                rec = st.get("run") if st.get("running") else None
+                if rec:
+                    r["tut"]["seen"] = True
+                elif r["tut"]["seen"]:
+                    return {"end_run": "the tutorial was ended"}
+                if rec and PTU.at_end(rec, self._T()):    # its closing words are played, then the run ends
+                    if r["tut"]["end_at"] is None:
+                        r["tut"]["end_at"] = r["dm_turns"]
+                    elif r["dm_turns"] - r["tut"]["end_at"] >= PTU.END_TURNS:
+                        return {"end_run": "the tutorial reached its end"}
             if r["dm_turns"] >= int(ends.get("dm_turns") or 45):
                 return {"end_run": f"{r['dm_turns']} DM turns"}
             if ends.get("fight") and fstate.get("fight_over") and r["dm_turns"] >= 2:
                 return {"end_run": "the fight is over"}
-            if t - r["t0"] > float(c["run_minutes"]) * 60:
-                return {"end_run": f"still going after {c['run_minutes']} minutes", "cut": True}
+            limit = float(ends.get("minutes") or c["run_minutes"])    # a tutorial run is longer than a test card's
+            if t - r["t0"] > limit * 60:
+                return {"end_run": f"still going after {limit:g} minutes", "cut": True}
             return {"go": True}
 
     def run_end(self, records=None, why="", cut=False, failed=None):
@@ -829,6 +952,13 @@ class Night:
                 "desk": any(e.get("desk") == "fight" for e in r["transcript"]), "text": transcript_text(r["transcript"], r["actions"]),
                 "plain": transcript_text(r["transcript"]),
                 "dropped": 0, "kind": r["sc"]["kind"]}
+        if r.get("tut") is not None:              # the tutorial's record as the run left it (windows.mjs ends it after this)
+            st = self._tut_status()
+            if st is not None and not st.get("running") and not r["tut"]["seen"]:
+                st = None                         # never seen running: its last ended run is an older one, not this run's
+            done["tutorial"] = st
+            done["mark"] = r["tut"]["mark"]
+            done["tut_src"] = {"transcript": r["transcript"], "actions": r["actions"]}
         if r["sc"]["kind"] == "session":          # what the taste grading reads after the judge (never saved in the report)
             done["session"] = {"transcript": r["transcript"], "actions": r["actions"], "sheet": {}}
             if self.tastes is not None:           # the sheet now: the next run starts a fresh one while the judge reads
@@ -854,8 +984,10 @@ class Night:
             pages = (self.pages_text if self.pages_text is not None else
                      rub + "\n" + (open(DIGEST_PATH, encoding="utf-8").read() if os.path.exists(DIGEST_PATH) else ""))
             traps_set = [self.traps[t] for t in run["traps_set"] if t in self.traps]
-            card = self.cards.get(sc["card"], {})
-            verdicts, raw = {}, []
+            tutorial = sc.get("kind") == PTU.KIND
+            card = {} if tutorial else self.cards.get(sc["card"], {})     # the card's tutorial line is the host's
+            lessons = lessons_part(self._T()) if tutorial else ""
+            verdicts, raw, taught = {}, [], {}
             session, moments = run.get("session"), {}
             sheet, read, kinds, ask = {}, None, [], ""
             if session and self.tastes is not None:
@@ -868,7 +1000,7 @@ class Night:
                     self.log(f"practice: the tastes of {run['label']} could not be read: {e!r}"[:300])
             for i, part in enumerate(halves(run["text"], int(self.cfg["halves_at"]))):
                 prompt = judge_prompt(rub, sc, card, traps_set, part, part=(i + 1) if len(run["text"]) > int(self.cfg["halves_at"]) else None,
-                                      moments=ask)
+                                      moments=ask, lessons=lessons)
                 t0 = self.now()
                 ans, ev, err = None, {}, None
                 try:
@@ -894,11 +1026,16 @@ class Night:
                         c0 = run.get(q)
                         if c0 is None or ANSWERS.index(j[q]) < ANSWERS.index(c0):
                             run[q] = j[q]
+                for k, v in j["lessons"].items():         # over two halves: wrong wins, then right
+                    if k not in taught or LESSON_VERDICTS.index(v) < LESSON_VERDICTS.index(taught[k]):
+                        taught[k] = v
                 for k, v in j["traps"].items():           # over two halves: failed wins, then passed
                     rank = TRAP_VERDICTS.index
                     if k not in verdicts or rank(v) < rank(verdicts[k]):
                         verdicts[k] = v
             run["judge_traps"] = verdicts
+            if tutorial:
+                run["lessons"] = taught
             if session and self.tastes is not None:
                 g = PT.grade(run["cast"], self.night.get("draw") or {}, sheet, session["transcript"], session["actions"],
                              notes=self.tastes.notes([c["login"] for c in run["cast"]]), moments=moments, read=read,
@@ -930,17 +1067,30 @@ class Night:
         t1 = self.now()
         why = self.stop_why or final.get("why") or "the plan ran out"
         runs = list(self.runs)
+        names = self._names() if any(is_tutorial(r) for r in runs) else []
         for r in runs:
             r["grade"] = grade(r, self.traps)
             r["how"] = "cut short" if r.get("cut") else "failed" if r.get("failed") else (
                 "broke" if any(f.get("weight") == "break" for f in r["findings"]) else "clean")
+            if is_tutorial(r):
+                try:
+                    r["tut"] = PTU.grade(r, self._T(), PTU.heads(), names)
+                except Exception as e:
+                    self.log(f"practice: the tutorial run {r['label']} could not be graded: {e!r}"[:300])
+                    r["tut"] = {"lines": ["- Not graded: see the PC's log."], "breaks": 0, "clean": False}
         tally, tonight = update_tally(load_json(self.tally_path, {}), n["id"], [r for r in runs if not r.get("failed")], n["date"])
+        for r in runs:                                # a finished tutorial run counts its files as played (decision 14)
+            if is_tutorial(r) and r.get("mark") and r.get("dm_turns") and not r.get("cut") and not r.get("failed"):
+                PTU.record(tally, r["scenario"], r["mark"], n["id"], r["tut"].get("clean"))
+            if is_tutorial(r):
+                so_far = ((tally.get("tutorial") or {}).get(r["scenario"]) or {}).get("clean", 0)
+                r["tut"]["lines"] = r["tut"]["lines"] + [f"- Clean playthroughs of {r['scenario']} so far: {so_far}."]
         first = []
         if final.get("differences"):
             first.append("Campaign PCs differ from the start of the night: " + "; ".join(map(str, final["differences"]))[:400])
         if final.get("owners_left"):
             first.append("A practice login still owns: " + ", ".join(map(str, final["owners_left"]))[:300])
-        desk = [r for r in runs if r.get("desk") and not r.get("cut") and not r.get("failed")]
+        desk = [r for r in runs if r.get("desk") and not r.get("cut") and not r.get("failed") and not is_tutorial(r)]
         best = min(desk, key=lambda r: len(r["findings"])) if desk else None
         worst = max(desk, key=lambda r: len(r["findings"])) if len(desk) > 1 else None
         if worst is best:
@@ -953,7 +1103,12 @@ class Night:
             except Exception:
                 lines = []
         cost = cost_of(lines, n["t0"], t1)
+        if names:                                     # the belt: no name of the tutorial's story in the report, nor in
+            first = [PTU.scrub(x, names) for x in first]   # its first line (a paper a practice login still owns)
+            summary["first_line"] = " ".join(first)
         text = render(summary, runs, tally, cost, self.commit, sum(r.get("dropped", 0) for r in runs), best, worst)
+        if names:
+            text = PTU.scrub(text, names)
         os.makedirs(self.reports_dir, exist_ok=True)
         path = os.path.join(self.reports_dir, f"{n['id']}.md")
         with open(path, "w", encoding="utf-8") as f:
@@ -1008,7 +1163,7 @@ class Night:
         try:
             name = re.sub(r"[^a-z0-9-]+", "-", run["label"].lower()).strip("-")
             with open(os.path.join(p, f"run-{name}.json"), "w", encoding="utf-8") as f:
-                json.dump({"run": {k: v for k, v in run.items() if k not in ("text", "session")}, "records": rec}, f, indent=1, default=str)
+                json.dump({"run": {k: v for k, v in run.items() if k not in ("text", "session", "tut_src")}, "records": rec}, f, indent=1, default=str)
             with open(os.path.join(p, f"run-{name}.txt"), "w", encoding="utf-8") as f:
                 f.write(run["text"])
         except Exception as e:
@@ -1024,7 +1179,7 @@ class Night:
                 f.write("\n\n----\n\n".join(str(x) for x in raw))
             with open(os.path.join(p, f"judge-{name}.json"), "w", encoding="utf-8") as f:
                 json.dump({"findings": [x for x in run["findings"] if x.get("check") == "judge"], "dropped": run.get("dropped", 0),
-                           "traps": run.get("judge_traps") or {}, "spot": run.get("spot"),
+                           "traps": run.get("judge_traps") or {}, "spot": run.get("spot"), "lessons": run.get("lessons"),
                            **{q: run.get(q) for q in FIXED}}, f, indent=1)
         except Exception:
             pass

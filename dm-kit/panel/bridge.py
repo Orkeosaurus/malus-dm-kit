@@ -5653,6 +5653,30 @@ def _copy_tree_files(src, dst, pattern):
     return k
 
 
+# While the tutorial runs, the sync job must not commit its cards and papers: their file names are the story's people
+# and papers, and its commit message lists every file (the story is kept from Dustin, who will play it; #100 B4). A
+# .gitignore in each of the two folders keeps every untracked file there out of git. It is written before the tutorial's
+# files are copied in and taken away only after the stocked reset has removed them. (The stocked start's own files,
+# which git tracks, are removed for the tutorial and come back with the stocked reset: the sync commits both, by their
+# stocked names.) The repo's own .gitignore keeps these two .gitignore files out too.
+SANDBOX_KEEP_OUT = ((lambda: SANDBOX_NPC_DIR, "*.md"), (lambda: SANDBOX_HANDOUT_DIR, "*.json"))
+
+
+def _tutorial_files_kept_out(on):
+    for folder, pattern in SANDBOX_KEEP_OUT:
+        p = os.path.join(folder(), ".gitignore")
+        try:
+            if on:
+                os.makedirs(folder(), exist_ok=True)
+                with open(p, "w", encoding="utf-8") as f:
+                    f.write("# made by the bridge while the guided tutorial runs (sandbox_reset); the stocked reset "
+                            "removes it\n" + pattern + "\n")
+            elif os.path.exists(p):
+                os.remove(p)
+        except OSError as e:
+            log(f"sandbox reset: {p}: {e!r}")
+
+
 def sandbox_reset(which=None):
     """The sandbox's files back to the stocked start (sandbox\\start), or to the guided tutorial's start set
     (which="tutorial": sandbox\\tutorial, issue #101). Touches only sandbox\\."""
@@ -5660,6 +5684,8 @@ def sandbox_reset(which=None):
     start_dir = TUTORIAL_DIR if which == "tutorial" else SANDBOX_START
     if not os.path.isdir(start_dir):
         return {"ok": False, "error": f"{start_dir} is missing"}
+    if which == "tutorial":
+        _tutorial_files_kept_out(True)           # before its cards and papers come in (#100 B4)
     # NPC cards: exactly the start's cards
     os.makedirs(SANDBOX_NPC_DIR, exist_ok=True)
     gone = 0
@@ -5678,6 +5704,8 @@ def sandbox_reset(which=None):
             gone += 1
     k = _copy_tree_files(os.path.join(start_dir, "handouts"), SANDBOX_HANDOUT_DIR, "*.json")
     out.append(f"handouts: {gone} removed, {k} from the start")
+    if which != "tutorial":
+        _tutorial_files_kept_out(False)          # only once the tutorial's cards and papers are gone
     # sandbox-log.md: the start's, with this file's "Tests tried" section kept (testing is not game state)
     tried = ""
     try:
@@ -5746,13 +5774,17 @@ def tutorial_op(data, now=None):
     with TUTORIAL_LOCK:
         run = tutorial_load()
         if op == "start":
-            run = TU.new_run(T, now, host=data.get("host"), claims=data.get("claims"))
+            # a practice night's table has no host: its Gamemaster window only carries the stand-ins' lines (#100 B4)
+            host = None if practice_on() else data.get("host")
+            run = TU.new_run(T, now, host=host, claims=data.get("claims"))
             _tutorial_save(run)
-            log("tutorial: started")
+            log("tutorial: started" + (" (a practice run: no host)" if practice_on() else ""))
             return {"ok": True, "text": "tutorial run started"}
         if run is None:
-            last = _tutorial_last() if op == "status" else None   # the practice run reads the last report as JSON
-            return {"ok": op == "status", "running": False, "text": "no tutorial is running", **({"last": last} if last else {})}
+            kept = _tutorial_kept() if op == "status" else {}    # the practice run reads the last run and report as JSON
+            return {"ok": op == "status", "running": False, "text": "no tutorial is running",
+                    **({"last": kept["report"]} if kept.get("report") else {}),
+                    **({"last_run": kept["run"]} if kept.get("run") else {})}
         if op == "reset":
             run = TU.reset(run, T, now, claims=data.get("claims", True) is not False)
             _tutorial_save(run)
@@ -5789,14 +5821,15 @@ def tutorial_op(data, now=None):
         return {"ok": ok, "text": text}
 
 
-def _tutorial_last():
-    """The newest ended run's report kept in panel\\logs (None when there is none)."""
+def _tutorial_kept():
+    """The newest ended run kept in panel\\logs, {"run", "report"} ({} when there is none)."""
     kept = sorted(glob.glob(os.path.join(LOGDIR, "tutorial-run-*.json")))
     try:
         with open(kept[-1], encoding="utf-8") as f:
-            return json.load(f).get("report")
+            got = json.load(f)
+        return got if isinstance(got, dict) else {}
     except (IndexError, OSError, ValueError):
-        return None
+        return {}
 
 
 def tutorial_prompt_line(count_turn=False, now=None):
@@ -5812,7 +5845,15 @@ def tutorial_prompt_line(count_turn=False, now=None):
         if count_turn:
             TU.turn(run)
             _tutorial_save(run)
-        return TU.prompt_line(run, T, time.time() if now is None else now)
+        now = time.time() if now is None else now
+        if practice_on():       # a practice table plays faster than people: its minutes count as more of the plan's (#100 B4)
+            try:
+                k = float(PR.load_config().get("tutorial_clock") or 1)
+            except (TypeError, ValueError):
+                k = 1.0
+            start = run.get("started", now)
+            now = start + (now - start) * max(1.0, k)
+        return TU.prompt_line(run, T, now)
 
 
 def tutorial_desk_line(template, now=None):
@@ -6126,6 +6167,15 @@ def practice_refuse():
 PRACTICE_REFUSED = [None]
 
 
+class PracticeTutorial:
+    """A practice night's hands on the guided tutorial's record (practice.Night's `tutorial`, issue #100 Build 4): its
+    status, the running run's or the last ended one's. The runner starts, claims and ends it through the Sandbox setup
+    macro in Foundry (windows.mjs); nothing here changes it."""
+
+    def status(self):
+        return tutorial_op({"op": "status"})
+
+
 class PracticeTastes:
     """A practice night's hands on the stand-ins' notes and their spotlight sheet (practice.Night's `tastes`, issue
     #100 Build 3). Everything it writes is in players/practice/; a real note is only ever read, and only its
@@ -6247,7 +6297,8 @@ def practice_op(data):
         if data.get("cap"):
             cfg["dm_turns"] = int(data["cap"])
         PRACTICE = PR.Night(cfg=cfg, call=practice_call, log=practice_log, logdir=LOGDIR, usage_log=USAGE_LOG,
-                            commit=practice_commit(), tastes=PracticeTastes() if TASTES.cfg()["on"] else None)
+                            commit=practice_commit(), tastes=PracticeTastes() if TASTES.cfg()["on"] else None,
+                            tutorial=PracticeTutorial())
         out = PRACTICE.begin(only=data.get("only") or None, pcs=[str(x) for x in data.get("pcs") or []],
                              campaign=[str(x) for x in data.get("campaign") or []],
                              present=[str(x) for x in data.get("present") or []], refuse=practice_refuse(),

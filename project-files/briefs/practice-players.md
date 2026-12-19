@@ -7,7 +7,8 @@ Status: READY TO BUILD. Dustin answered "recc" to all fifteen questions (round 1
 Built: Build 1 (practice fights), PC step passed 2026-12-11. Build 2 (spotlight moments at the real table), PC step
 passed 2026-12-13 (main 97a9d56 to dcac1e7; its how-to is the guide part `guide/session/spotlight.md`). Build 3
 (practice scenes with taste cards), PC step passed 2026-12-18 ET (pass 3 at c34e8db; main e38a039 to c34e8db;
-PC test `dm-kit/build-test/practice/test-practice-scenes.mjs`). Build 4 not built.
+PC test `dm-kit/build-test/practice/test-practice-scenes.mjs`). Build 4 (the tutorial played through) built in the
+cloud 2026-12-19, PC step owed (PC test `dm-kit/build-test/practice/test-practice-tutorial.mjs`).
 Spec issue: #100 (opened 2026-12-04 ET).
 Thread: "Design practice players and spotlight scenes" (design, Fable, 2026-12-04).
 Asked by Dustin 2026-12-04 in another chat, two ideas he sent on and then merged into one feature:
@@ -552,6 +553,37 @@ Build 3's readings (2026-12-17, the build thread's, not Dustin's decisions):
 - Two things a stand-in could not do before: read a paper it may see (`open`), and press a button on a card in its
   chat, such as Pay (`answer`).
 
+Build 4's readings (2026-12-19, the build thread's, not Dustin's decisions):
+
+- A practice tutorial has no host: the Gamemaster window plays nobody at a practice table, so the host lessons
+  (`host-...`) are not practised and the judge is shown only the player lessons.
+- The runner (windows.mjs) starts the tutorial and claims a ready-made character for each stand-in with Sandbox
+  setup `tutorial {op: "claim"}`, in an order the run's seed gives; the pick dialog's buttons can also be pressed.
+- A practice tutorial's end writes no "Tutorial reports" page (`tutorial {op: "end", practice: true}`): the journal
+  page is the real table's. Its record is kept in the panel logs as every ended run is.
+- At a practice table the tutorial's clock runs twice as fast (`practice-config.json` `tutorial_clock`, 2), so the
+  beat reminders come within a practice run.
+- A newcomer learns its sheet by opening it (`{"sheet": true}`); until then its prompt says it has not opened it.
+  Each tip the Tips box shows reaches it once a run, as a line its screen showed.
+- A newcomer types, drags, clicks and presses by the words it sees (`type`, `drag`, `click`, `menu`, `press`); code
+  reads a typed line as Foundry does (a plain line is said, (brackets) and `/ooc` table talk, `/w gm` a whisper).
+- The troublesome run (`tutorial-trouble`) uses the ordinary head: those types know the table and bring traps.
+- A run ends 3 DM turns after the tutorial's last beat is marked, when the tutorial is ended by anyone else, or on
+  its own cap (140 DM turns, 150 minutes). One tutorial run nearly fills a 150-turn night.
+- A tutorial scenario already played to its end on the same files waits until the tutorial's files or the guide
+  change (or until `only` names it); it is never in the ordinary pool. When both are due, the one that never finished
+  a run goes first, then the one finished longest ago, so the troublesome types get their turn.
+- "Stuck on" in the report is the next lesson after the furthest one reached; lessons it must teach that never came
+  are listed under "Never came up".
+- The newcomer's head lists what a person's mouse and keyboard can do (type, press, drag, click, mark a target, pick
+  from a menu) and nothing of what they do in the game.
+- While the tutorial runs, its NPC cards and papers in `sandbox/npcs` and `sandbox/handouts` are kept out of git by
+  a `.gitignore` the bridge writes (and removes when the stocked reset comes back), so the sync job never commits
+  their names in an `Auto:` message.
+- A night refuses to start while a tutorial runs: it may be a real table's.
+- The judge's "wrong" counts only with a kept finding (a word-for-word quote) naming that lesson; a lesson judged
+  wrong with no words is listed as not counted.
+
 ## How to check it worked
 
 In the cloud, before each push: `python3 -m unittest discover -s dm-kit/panel -p "test_*.py"`,
@@ -593,7 +625,7 @@ PC steps (`docs/agents/pc-step.md`), sandbox only, no player in the game:
 3. **Build 3:** a `session` run of 40 DM turns with three stand-ins, one "said", one "seems", one
    silent: the Spotlight section of the report filled, the "seems" note graded, the two privacy traps
    passed, the tick box off by default and a ticked test note copied only into `players/practice/`.
-4. **Build 4:** the newcomer run reaches the tutorial's last lesson or reports the lesson it stuck on,
+4. **Build 4,** `dm-kit/build-test/practice/test-practice-tutorial.mjs`: the newcomer run reaches the tutorial's last lesson or reports the lesson it stuck on,
    and the report's Tutorial part holds lesson ids and rule names only (a test greps it for every NPC
    and place name in the tutorial's files and finds none).
 

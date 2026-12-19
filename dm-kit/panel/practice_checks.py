@@ -338,6 +338,8 @@ def _ended(rec, login, t0, t1):
             continue
         if act.get("roll") is not None or act.get("end"):
             return True
+        if act.get("press") and res.startswith(("rolled", "pressed End my turn")):   # a newcomer's press (Build 4)
+            return True
         if any(ends_turn(act.get(k)) for k in ("say", "me", "ooc") if act.get(k)):
             return True
     return False

@@ -75,4 +75,8 @@ dm-kit/sandbox/handouts/test-paper-*.json
 dm-kit/sandbox/handouts/test-read-*.json
 dm-kit/handouts/papers.json.tmp
 dm-kit/sandbox/handouts/papers.json.tmp
+# While the guided tutorial runs, the bridge keeps its cards and papers out of git with these two (sandbox_reset;
+# their names are the story's, which is kept from Dustin: practice players #100 Build 4)
+dm-kit/sandbox/npcs/.gitignore
+dm-kit/sandbox/handouts/.gitignore
 dm-kit/build-test/guide-lookups/report.md

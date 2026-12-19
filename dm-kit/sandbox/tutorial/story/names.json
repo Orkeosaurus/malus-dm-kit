@@ -1,0 +1,10 @@
+{
+  "about": "Names that live only in the story's prose, not on a person's card, a map, a pin or a paper. Read by the practice players' tutorial grading (dm-kit/panel/practice_tutorial.py story_names) only to keep every name of the story out of the morning report, the scenarios and the stand-ins' heads. Builder-only: add a name here when the story's prose gains one.",
+  "people": [
+    "Henrik Stamm"
+  ],
+  "places": [],
+  "titles": [
+    "Last Orders at the Ferry House"
+  ]
+}
