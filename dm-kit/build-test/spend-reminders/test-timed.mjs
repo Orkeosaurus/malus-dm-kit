@@ -40,7 +40,6 @@ const CRIT_LABEL = "Spend 1 Resolve: ignore Critical Wound penalties until the s
 const PSYCH_LABEL = "Spend 1 Resolve: immune to Psychology until the end of next round";
 const j = (x) => { try { return JSON.stringify(x); } catch { return String(x); } };
 const rx = (t) => String(t).replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
-const MalusResolveHeld = (t) => `malusHeld:${t}`;   // resolve-mark.js HELD + the trigger
 async function waitFor(fn, ms = 15000, step = 500) {
   const end = Date.now() + ms;
   let v;
@@ -197,7 +196,7 @@ try {
     const list = [];
     for (const e of idx.filter((i) => i.type === "critical")) {
       const d = await pack.getDocument(e._id);
-      const fx = [...d.effects].map((x) => { const plan = MalusResolve.planFor(x, "crit"), sd = x.system?.scriptData ?? [];
+      const fx = [...d.effects].map((x) => { const plan = MalusResolve.spendPlan(x, "crit"), sd = x.system?.scriptData ?? [];
         return { off: plan === "off", plan, disabled: !!x.disabled, statuses: [...(x.statuses ?? [])], own: [undefined, null, "", "document"].includes(x.system?.transferData?.type),
           triggers: sd.map((s) => s.trigger), held: Array.isArray(plan) ? plan.map((n) => sd[n]?.trigger) : [], changes: (x.changes ?? []).length }; });
       const wounds = String(d.system?.wounds?.value ?? "");
@@ -210,13 +209,11 @@ try {
     const kept = list.filter((x) => x.fx.some((f) => !f.off && !f.statuses.length)).map((x) => `${x.name}: ${[...new Set(x.fx.flatMap((f) => f.triggers))].join("/")}`);
     // #107: in every effect that stays on (its own, no Condition), a script that only modifies (not an immediate one) is
     // held; what is left live, and what a kept effect changes by its changes (a penalty code would leave on)
-    const MOD = ["dialog", "prePrepareData", "prePrepareItems", "prepareData", "prepareOwned", "prePrepareItem", "prepareItem",
-      "computeCharacteristics", "preRollTest", "preRollWeaponTest", "preRollCastTest", "preChannellingTest", "preRollPrayerTest",
-      "preRollTraitTest", "rollTest", "rollWeaponTest", "rollCastTest", "rollChannellingTest", "rollPrayerTest", "rollTraitTest"];
+    const HOLDS = [...MalusResolve.HOLDS];
     const stays = (f) => !f.off && !f.disabled && !f.statuses.length && f.own;
     const heldWounds = list.filter((x) => x.fx.some((f) => f.held.length)).map((x) => ({ id: x.id, name: x.name, wounds: x.wounds, immediate: x.immediate,
-      held: x.fx.flatMap((f) => f.held), kept: [...new Set(x.fx.filter(stays).flatMap((f) => f.triggers.filter((t) => !MOD.includes(t))))] }));
-    const live = list.filter((x) => x.fx.some((f) => stays(f) && f.triggers.some((t, n) => MOD.includes(t) && !f.held.includes(t)))).map((x) => x.name);
+      held: x.fx.flatMap((f) => f.held), kept: [...new Set(x.fx.filter(stays).flatMap((f) => f.triggers.filter((t) => !HOLDS.includes(t))))] }));
+    const live = list.filter((x) => x.fx.some((f) => stays(f) && f.triggers.some((t, n) => HOLDS.includes(t) && !f.held.includes(t)))).map((x) => x.name);
     const changed = list.filter((x) => x.fx.some((f) => stays(f) && f.changes > 0)).map((x) => x.name);
     const heldBest = heldWounds.find((x) => x.name === "Bleeding Hand" && !x.immediate) ?? heldWounds.find((x) => !x.immediate && /^\d+$/.test(x.wounds) && Number(x.wounds) <= 3)
       ?? heldWounds.find((x) => !x.immediate) ?? null;
@@ -261,7 +258,7 @@ try {
         const sd = foundry.utils.deepClone(e._source?.system?.scriptData ?? []);
         const got = {};
         for (const t of new Set(sd.map((x) => base(x.trigger)).filter((t) => t !== "immediate"))) got[t] = a.getScripts(t).filter((s) => s.effect?.id === e.id).length;
-        const plan = MalusResolve.planFor(e, "crit");
+        const plan = MalusResolve.spendPlan(e, "crit");
         return { id: e.id, disabled: !!e.disabled, plan: Array.isArray(plan) ? plan : plan ?? null, sd, triggers: sd.map((x) => x.trigger), got, buttons: (e.manualScripts ?? []).length };
       });
       const ids = fx.map((e) => e.id);
@@ -276,7 +273,7 @@ try {
     }, { id: C.id, item: hid }, 60000);
     const h0 = await held();
     info(`1b. ${HB.name} on the copy: ${j(h0)}`);
-    const heldFx = h0.fx.filter((e) => Array.isArray(e.plan));     // the effects the spend will hold (planFor, before it)
+    const heldFx = h0.fx.filter((e) => Array.isArray(e.plan));     // the effects the spend will hold (spendPlan, before it)
     check(heldFx.length > 0 && heldFx.every((e) => !e.disabled && e.got.dialog > 0), `1b. before: ${HB.name}'s effect is on and its dialog script collected`, h0.fx);
     check(!!h0.roll && h0.roll.from.length > 0, `1b. before: a roll window lists ${HB.name}'s script (${j(h0.roll?.from)})`, h0.roll);
     const made = await inPage(async ({ id }) => { const r = await MalusResolve.make(game.actors.get(id), "crit"); return { ...r, mark: MalusResolve.markData(MalusResolve.markOf(game.actors.get(id), "crit")) }; }, C);
@@ -285,8 +282,9 @@ try {
     const h1 = await held();
     info(`1b. during: ${j(h1)}`);
     const by = (h, e) => h.fx.find((x) => x.id === e.id);
+    const HELD = await ev("MalusResolve.HELD");
     check(heldFx.every((e) => !by(h1, e).disabled), `1b. during: ${HB.name}'s effect stays on`, h1.fx);
-    check(heldFx.every((e) => by(h1, e).triggers.every((t, n) => (e.plan.includes(n) ? t === MalusResolveHeld(e.triggers[n]) : t === e.triggers[n]))),
+    check(heldFx.every((e) => by(h1, e).triggers.every((t, n) => (e.plan.includes(n) ? t === HELD + e.triggers[n] : t === e.triggers[n]))),
       `1b. during: only the held triggers are renamed (${j(heldFx.map((e) => by(h1, e).triggers))})`, h1.fx);
     const heldOf = (e) => [...new Set(e.plan.map((n) => e.triggers[n]))];
     check(heldFx.every((e) => heldOf(e).every((t) => !by(h1, e).got[t])), `1b. during: no ${HB.held.join("/")} script of ${HB.name} is collected`, h1.fx);

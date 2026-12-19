@@ -233,8 +233,17 @@ message (which PC, which moment, its facts); the player's window reads its own s
   switches off; 10 keep an effect on because it does more than modify (Concussive Blow, Badly Cut Toe, Torn Thigh,
   Cleft Hand, Gaping Chest Wound, Bleeding Hand, Gaping Arm Wound, Arterial Damage, Major Chest Wound, Damaged
   Artery). Of those, Concussive Blow, Cleft Hand and Bleeding Hand carry a roll-window penalty in the same effect,
-  so that penalty stays on during the spend. The core module's "Immunity to Psychology" trait has no effects: it
+  so that penalty stayed on during the spend. The core module's "Immunity to Psychology" trait has no effects: it
   works by its name alone, as Psychology (#91) reads it.
+- Fix #107 (2026-12-19, thread "Fix wound spend leaving roll penalties"): an effect that stays on now has its
+  modifying scripts held while the spend runs (every script on a test's dialog, a roll or the sheet's numbers; never
+  an immediate one). Holding renames the script's trigger `malusHeld:<trigger>`: WFRP4e 10.1.2 and warhammer-lib
+  3.5.1 gather every script by its trigger's name (getScripts, the roll dialog), a scriptData update runs no
+  immediate script, and the sheet's buttons count manual scripts only, so the wound's button, damage and other
+  scripts keep working. The mark's end gives the names back. A held name left with no mark is given back by the next
+  spend on that PC, by a wound that lands with one, and in the active GM's window when the game loads. The DM's fact
+  names those wounds apart: "Code switched off only the modifiers of X (the rest still works)". PC step:
+  test-timed.mjs step 1b.
 
 ## Out of scope
 
