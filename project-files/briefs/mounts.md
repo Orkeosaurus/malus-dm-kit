@@ -17,7 +17,10 @@ Build 3: CODED 2026-12-19 (thread "Build mounts Build 3 (skycraft)", Opus 5.5): 
 malus-narrator, guide part `guide/mounts/skycraft.md`, PC test `dm-kit/build-test/mounts/test-skycraft.mjs`. PC run 1
 (1d1b22c): all but 3 checks passed, sandbox check 203/203; fixed for run 2: a PC at the controls of a craft the DM
 cast is lent its Owner (their player could not drag it), the steam gun's line read from the table's log too (a fight
-turn can take the digest), the crew probe falls back to any NPC sheet (none in the packs is named Dwarf). Readings: the Dwarfs book's Crew column is the operators needed, so only a gyrocopter has a seat
+turn can take the digest), the crew probe falls back to any NPC sheet (none in the packs is named Dwarf). PC run 2
+(96027ce): those passed; taking the lent controls back wrote "inherit" onto the balloon token's own sheet, which sends
+Foundry's owner check round in a circle, so the level the player had by default is written back instead; the test's
+`--cleanup` bins only a craft a copy bought. Readings: the Dwarfs book's Crew column is the operators needed, so only a gyrocopter has a seat
 limit (its pilot); coal by `sky.js` on the game clock (not `lights.js`); the Flight odds by `fight.js` (not `ranges.js`).
 
 ## Goal
