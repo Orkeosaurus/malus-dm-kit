@@ -77,7 +77,8 @@ him):
     shop.js, panel.js, dm-helper.js, the guide); B2 mounted fights + NPC riders (combat.js, fight.js, engaged.js,
     advantage.js, psych.js, tests.js, the #110 guard); B3 skycraft (lights.js, ranges, shop.js). B1 DONE, PASSED
     12-17 (run 3 at b7b0ba9; main c5e53b0 to b7b0ba9; also touched mount.js, mount-engine.js, do.js, hands-engine.js,
-    sandbox.js, pages.py, do_lines.py; [[mounts-build]]); #111 open for B2 then B3; PC free from ~09:05Z 12-17.
+    sandbox.js, pages.py, do_lines.py; [[mounts-build]]); PC free from ~09:05Z 12-17. B2 DONE, PASSED 12-19 (run 10 at 1be8b65, sandbox check
+    203/203 at 47b02a8; main 585503f to 47b02a8; [[mounts-b2-build]]); #111 open for B3; PC free from ~05:40Z 12-19.
 
 **Designed or owed, NOT queued (Dustin places them):** carts, wagons, coaches and boats as driven vehicles (later
 idea from #111's design, 12-15; EiS Companion has the sheets and rules); #40 three things to watch at the next sandbox night; #43
