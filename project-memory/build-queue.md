@@ -147,6 +147,10 @@ Related: [[sandbox-design]], [[pc-step]]
     First pass on branch claude/project-thread-vzx3zx (6b2c385a): only 2%; PARKED (Dustin's card 19:44Z "Move more to
     look-ups"). In its place guide room #108 Build 4 (second move list): CODED on that branch at 9d649e43, NOT on main,
     guide -5.3%; merge after world cards B1; its PC-test slot asked on a card ([[guide-room-b4-build]]).
+30. Spotlight reminder sooner (Dustin 12-19 "as suggested", via the coordinator; brief spotlight-sooner.md): 45 then
+    30 min (was 90/45). BUILT 12-19 at 0553fc7 on branch claude/project-thread-nsma4n, NOT on main; shares only the
+    tastes/spotlight files. PC test after MAGI names B1, on his yes: then push to main ([[spotlight-sooner-build]]).
+    Whoever frees the PC after MAGI B1: tell thread "Make the spotlight reminder come sooner".
 28. 12-18 practice slips #116 (Dustin 12-19 "1"; brief practice-slips-dec18.md): one build. DONE, PASSED 12-19 (pass 2
     at 5a3b2ac; main 503a001, a7cdeac, 5a3b2ac); #116 closed; PC free from ~19:25Z 12-19, mounts B3 (skycraft) thread
     told ([[practice-slips-dec18]]).
