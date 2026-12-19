@@ -8,6 +8,9 @@
 //   node dm-kit/build-test/fight-rules/test-fight-rules.mjs              every part, then the sandbox reset
 //   node dm-kit/build-test/fight-rules/test-fight-rules.mjs --only ms    only parts m and s (the letters below)
 //   node dm-kit/build-test/fight-rules/test-fight-rules.mjs --keep       no sandbox reset at the end
+//   node dm-kit/build-test/fight-rules/test-fight-rules.mjs --end-counter  first end a round counter left open on the hub
+//      (the code of "> Do: round end"; it refuses while something on it still ticks). Run 1 left one there: its reset
+//      let the round counter open for a Bleeding test NPC, and test-table-rules.mjs and test-engaged.mjs then refused.
 // Parts:
 //   m  misfires (Core p. 160): a Handgun on 88, 77, 59 and 94, a Pistol on 88 and 00, a Repeater Handgun on 88, a
 //      Crossbow on 88. What the system marks on its card, the Oops! code rolls, and whether anything applies the misfire.
@@ -33,6 +36,7 @@ import { sleep, pass, fail, info, check, finish, ev, inPage, ready, campaign, se
 import { F } from "../fight-engine/fight-lib.mjs";
 
 const KEEP = process.argv.includes("--keep");
+const END_COUNTER = process.argv.includes("--end-counter");
 const ONLY = process.argv.includes("--only") ? String(process.argv[process.argv.indexOf("--only") + 1] ?? "").toLowerCase() : "motsdrf";
 const want = (k) => ONLY.includes(k);
 let gaps = 0;
@@ -51,6 +55,11 @@ const here = await inPage(() => ({ self: game.user.name, activeGM: game.users.ac
 const ROUNDS = here.activeGM === here.self;   // the round end runs in the active GM's window: only then is it kept quiet here
 if (!ROUNDS) info(`Foundry's active GM is ${here.activeGM}, not this login: the checks that end a Round are skipped (they would tell the DM)`);
 const before = await campaign();
+// the round counter on the hub: this run ends only one it opened itself (or, with --end-counter, one left there before)
+const counterId = () => inPage(() => globalThis.MalusRounds?.counterOn?.(window.__ft.hub()) ?? null);
+const endCounter = () => inPage(async () => String(await MalusRounds.line({ op: "end", sceneId: window.__ft.hub().id })));
+if (END_COUNTER && await counterId()) info(`--end-counter: the round counter left open on the hub: ${await endCounter()}`);
+const counterAtStart = await counterId();
 const setup = await setupFight();
 if (setup.error) { fail("0. set-up", setup.error); await backToStart(prevScene, { keep: true }); finish(); }
 info(`the fight: ${setup.pc.token} (${setup.pc.weaponName}) against ${setup.foe.name}, on ${setup.hub}`);
@@ -181,15 +190,18 @@ const give = (X, what) => inPage(async ({ X, what }) => {
         [ammo] = await a.createEmbeddedDocuments("Item", [d]);
       }
     }
-    const up = { "system.equipped.value": true, "system.offhand.value": !!what.offhand };
+    const up = { "system.equipped.value": true };   // the secondary hand in its own update below: WFRP4e 10.1.2's weapon
+    // _preUpdate puts a weapon back in the primary hand whenever an update touches system.equipped (PC run 1, 12-19)
     if (ammo) up["system.currentAmmo.value"] = ammo.id;
     if (it.system?.loading) Object.assign(up, { "system.loaded.value": true, "system.loaded.amt": 1 });
     if (Number(it.system?.quantity?.value ?? 1) < 5) up["system.quantity.value"] = 5;
     await it.update(up);
     it = a.items.get(it.id);
+    if (!!it.system?.offhand?.value !== !!what.offhand) { await it.update({ "system.offhand.value": !!what.offhand }); it = a.items.get(it.id); }
     Object.assign(out, { ammo: ammo?.id ?? null, ammoName: ammo?.name ?? null, group: it.system?.weaponGroup?.value ?? null,
       loading: !!it.system?.loading, damage: it.system?.Damage ?? null, dangerous: !!it.system?.properties?.flaws?.dangerous,
-      offhand: !!it.system?.offhand?.value, range: it.system?.range?.value ?? null });
+      offhand: !!it.system?.offhand?.value, range: it.system?.range?.value ?? null,
+      qualities: (it.system?.qualities?.value ?? []).map((q) => `${q.name}${q.value ? ` ${q.value}` : ""}`).join(", ") });
   }
   if (what.advances != null) await it.update({ "system.advances.value": what.advances });
   await window.__ft.sleep(300);
@@ -198,7 +210,6 @@ const give = (X, what) => inPage(async ({ X, what }) => {
 const drop = (X, ids) => inPage(async ({ u, ids }) => { const a = fromUuidSync(u); const there = ids.filter((id) => a.items.get(id)); if (there.length) await a.deleteEmbeddedDocuments("Item", there); return there.length; }, { u: X.uuid, ids });
 const holds = (X, wid) => inPage(({ u, wid }) => !!fromUuidSync(u)?.items?.get(wid), { u: X.uuid, wid });
 const load = (X, wid) => inPage(async ({ u, wid }) => { const w = fromUuidSync(u).items.get(wid); if (w?.system?.loading) await w.update({ "system.loaded.value": true, "system.loaded.amt": 1 }); return true; }, { u: X.uuid, wid });
-const meleeWeapon = (X) => inPage((u) => { const w = (fromUuidSync(u).itemTypes?.weapon ?? []).find((i) => i.system?.isMelee && i.system?.isEquipped && !i.system?.offhand?.value); return w ? { id: w.id, name: w.name } : null; }, X.uuid);
 const woundsOf = (xs) => inPage((us) => us.map((u) => window.__ft.W(fromUuidSync(u))), xs.map((x) => x.uuid));
 // the chat cards posted since t0 whose text matches (the scatter table, a Blast)
 const chatSince = (t0, re) => inPage(({ t0, src }) => { const re = new RegExp(src, "i"); return game.messages.filter((m) => (m.timestamp ?? 0) >= t0 && re.test(String(m.content ?? ""))).map((m) => String(m.content ?? "").replace(/<[^>]*>/g, " ").replace(/\s+/g, " ").trim().slice(0, 160)); }, { t0, src: re.source });
@@ -265,7 +276,7 @@ async function offhand() {
   const b = await room("o.", 4, 2); if (!b) return;
   const cs = await castAll("o.", [["Test Fencer", sq(b, 0, 0), 20], ["Test Dummy", sq(b, 1, 0), 40]]); if (!cs) return;
   const [X, D] = cs;
-  const hand = (wid, off) => inPage(async ({ u, wid, off }) => { const w = fromUuidSync(u).items.get(wid); await w.update({ "system.offhand.value": off, "system.equipped.value": true }); await window.__ft.sleep(300); return !!fromUuidSync(u).items.get(wid).system.offhand.value; }, { u: X.uuid, wid, off });
+  const hand = (wid, off) => inPage(async ({ u, wid, off }) => { const w = fromUuidSync(u).items.get(wid); await w.update({ "system.offhand.value": off }); await window.__ft.sleep(300); return !!fromUuidSync(u).items.get(wid).system.offhand.value; }, { u: X.uuid, wid, off });
   const dag = await give(X, { type: "weapon", name: "Dagger" });
   if (dag.error) { fail("o. set-up: a Dagger", dag.error); return; }
   await fresh(X);
@@ -309,7 +320,7 @@ async function offhand() {
     const m2 = await aim(X, mg.id, D);
     check(m1.target === m2.target, `o4. the Main Gauche (${mg.group}) in the secondary hand takes no -20 (${m1.target}; ${m2.target} in the primary)`, { offhand: m1, primary: m2 });
     info("o4. the system leaves the -20 off an attack with it too; the book names only the parry (Core p. 296)");
-    await hand(mg.id, true);
+    await drop(X, [mg.id]);   // the Dagger stays the one weapon in the secondary hand, for o5's Dual Wielder
   }
 
   // o5. Dual Wielder (Core p. 136): the system's second strike, the first roll reversed, at the off-hand target
@@ -392,7 +403,7 @@ async function thrown() {
     info(`t5. Wounds of ${[P, S1, S2, H].map((x) => x.name).join(", ")}: ${w0.join(", ")} before, ${w1.join(", ")} after`);
     if (c?.outcome !== "success") fail("t5. set-up: 5 hits", c);
     else {
-      check(/yard Blast/i.test(c.other), "t5. the system's card carries the Blast's template button", c.other);
+      book(/yard Blast/i.test(c.other ?? ""), `t5. the system's card carries the Blast's template button (the Bomb's qualities: ${bomb.qualities || "none read"})`, c.other);
       book(w1[1] < w0[1] && w1[2] < w0[2], `t5. everyone within 5 yards of the struck point takes the Damage (${S1.name} and ${S2.name}, 2 yards off)`, { before: w0, after: w1 });
       book(w1[3] < w0[3], `t5. the thrower too, when within the Blast (${H.name}, 4 yards off)`, { before: w0[3], after: w1[3] });
     }
@@ -421,16 +432,16 @@ async function surprise() {
   const cs = await castAll("s.", [["Test Ambusher", sq(b, 0, 0), 20], ["Test Sleeper", sq(b, 1, 0), 60], ["Test Shooter", sq(b, 5, 0), 20]]);
   if (!cs) return;
   const [A, S, Sh] = cs;
-  const mw = await meleeWeapon(A);
+  const mw = await give(A, { type: "weapon", name: "Hand Weapon" });   // a Core "Human" fights with its Weapon trait: no item
   const bow = await give(Sh, { type: "weapon", name: "Bow" });
-  if (!mw || bow.error) { fail("s. set-up: the Ambusher's melee weapon and the Shooter's bow", { mw, bow: bow.error }); return; }
+  if (mw.error || bow.error) { fail("s. set-up: the Ambusher's Hand Weapon and the Shooter's bow", { mw: mw.error, bow: bow.error }); return; }
   await unengage();
 
   // s1. a melee attack on a Surprised foe: +20 once, +1 Advantage, no defence, and Surprise ends
   await fresh(A);
   const base = await aim(A, mw.id, S);
   check(await cond(S, "surprised"), `s1. set-up: ${S.name} is Surprised`);
-  let { at, t0 } = await npcLine(`> Attack: ${A.name} on ${S.name}`, [{ roll: 15, hitloc: 50 }]);
+  let { at, t0 } = await npcLine(`> Attack: ${A.name} on ${S.name}, ${mw.name}`, [{ roll: 15, hitloc: 50 }]);
   let c = at?.messageId ? await card(at.messageId) : null;
   let r = await told(at?.messageId, t0);
   say("s1", r);
@@ -442,7 +453,7 @@ async function surprise() {
 
   // s2. a second attack the same Round: no bonus, and the target defends
   await fresh(A);
-  ({ at, t0 } = await npcLine(`> Attack: ${A.name} on ${S.name}`, [{ roll: 15, hitloc: 50 }, { roll: 94 }]));
+  ({ at, t0 } = await npcLine(`> Attack: ${A.name} on ${S.name}, ${mw.name}`, [{ roll: 15, hitloc: 50 }, { roll: 94 }]));
   c = at?.messageId ? await card(at.messageId) : null;
   r = await told(at?.messageId, t0);
   say("s2", r);
@@ -476,7 +487,7 @@ async function surprise() {
   await moveTo(A, b, 0, 0);
   await cond(S, "surprised");
   await fresh(A);
-  ({ at, t0 } = await npcLine(`> Attack: ${A.name} on ${S.name}`, [{ roll: 96, hitloc: 50 }]));
+  ({ at, t0 } = await npcLine(`> Attack: ${A.name} on ${S.name}, ${mw.name}`, [{ roll: 96, hitloc: 50 }]));
   r = await told(at?.messageId, t0);
   say("s4. a missed blow", r);
   check(!(await has(S, "surprised")), "s4. Surprise ends after a blow that missed", true);
@@ -615,12 +626,14 @@ async function shooting() {
   if (!(stray > t20 && stray <= t20 + 20 && stray < 96)) fail("r1. set-up: a roll that misses only by the -20", { t20, stray });
   else {
     const s0 = await state();
-    const { t0 } = await npcLine(`> Attack: ${X.name} on ${T.name}, ${xb.name}`, [{ roll: stray, hitloc: 50 }]);
+    const { at, t0 } = await npcLine(`> Attack: ${X.name} on ${T.name}, ${xb.name}`, [{ roll: stray, hitloc: 50 }]);
     const r = await told(null, t0, { want: /Shooting into Melee \(Core p\. 162/ });
     say("r1", r);
+    const c1 = at?.messageId ? await card(at.messageId) : null;
     await sleep(1500);
     const s1 = await state();
-    check(/so it hit one of those Engaged with/.test(r.line ?? ""), `r1. ${stray} against ${t20} missed only by the -20: it hits one of the two`, r.line);
+    check(/so it hit one of those Engaged with/.test(r.line ?? ""), `r1. ${stray} against ${t20} missed only by the -20: it hits one of the two`,
+      r.line ?? { card: c1, lines: await lines(t0), chat: await chatSince(t0, /Shooting into|stray|Engaged|Crossbow/i) });
     check(s0.bolts - s1.bolts === 1, "r1. one bolt for the shot and its stray hit together", { before: s0, after: s1 });
     check(!s1.loaded, "r1. the Crossbow is unloaded after the one shot (Reload)", s1);
   }
@@ -647,6 +660,7 @@ async function shooting() {
   await moveTo(R, b, 7, 2); await moveTo(R2, b, 2, 2);
   await sleep(1000);
   const e3 = await engagedNames(T);
+  await load(X, xb.id);   // run 1: an aim with the Crossbow unloaded after r2 timed out
   const a3 = await aim(X, xb.id, T);
   check(!e3.length && !a3.engaged, `r3. ${T.name}'s melee partners out of reach: Engaged with nobody, and a shot at it has no -20`, { engaged: e3, aim: a3 });
 
@@ -701,8 +715,10 @@ try {
     console.log(`---------- ${k}. ${name} ----------`);
     try { await part(); } catch (e) { fail(`${k}. the ${name} checks ran to their end`, e?.message ?? String(e)); }
   }
-} finally {   // the engine, the round end and the round counter talk to the DM again, and no set dice are left for a roll in play
-  await ev(`(async () => { if (globalThis.MalusRoundEnd) MalusRoundEnd.quiet = false; if (globalThis.MalusRounds) MalusRounds.hold = false; await MalusFight.ask("quiet", false); await MalusFight.ask("force", []); MalusFight.forceHere([]); return true; })()`, 15000)
+} finally {   // the engine and the round end talk to the DM again, and no set dice are left for a roll in play. The round counter
+  // stays held until the reset is done (run 1: released here, the reset's end of the test fight opened one for a Bleeding
+  // test NPC and left it on the hub)
+  await ev(`(async () => { if (globalThis.MalusRoundEnd) MalusRoundEnd.quiet = false; await MalusFight.ask("quiet", false); await MalusFight.ask("force", []); MalusFight.forceHere([]); return true; })()`, 15000)
     .catch(() => info("WARNING: the engine may still be quiet or hold set dice: reload its window (F5)"));
 }
 
@@ -711,7 +727,14 @@ await backToStart(prevScene, { keep: KEEP });
 if (!KEEP) {
   const left = await inPage(() => window.__ft.hub()?.tokens.filter((t) => /^Test /.test(t.name)).map((t) => t.name) ?? []);
   check(!left.length, "the reset took the cast tokens away", left);
+  await sleep(3000);
+  const opened = await counterId();
+  if (opened && opened !== counterAtStart) info(`a round counter this run opened on the hub: ${await endCounter()}`);
+  const after = await counterId();
+  check(!after || after === counterAtStart, "no round counter this run opened is left on the hub", after);
 }
+await ev(`(() => { if (globalThis.MalusRounds) MalusRounds.hold = false; return true; })()`, 15000)
+  .catch(() => info("WARNING: the round counter may still be held in this window: reload it (F5)"));
 const now = await campaign();
 const moved = before.filter((x) => { const n = now.find((y) => y.id === x.id); return !n || n.wounds !== x.wounds || n.adv !== x.adv || n.items !== x.items; });
 check(!moved.length, "the campaign's PCs are untouched (Wounds, Advantage, items as before)", moved.map((x) => x.name));
