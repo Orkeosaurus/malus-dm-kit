@@ -38,6 +38,10 @@ what matters on every turn; how-to needed only now and then lives in parts, dm-k
      two-minute word to the DM, a player's line while it is open), or the table back from a huddle (bridge._ready_events,
      back_to_play), Build 3. A check's close says "play on" itself and brings nothing: every session starts with one.
    - skycraft: sky-engine.js's lines for a skycraft bought, flown, hit or out of coal, or a crew cast (mounts #111 B3).
+   - adventure_list, adventure_scene: adventures.py's LIST_HEADER (the started adventures on a conversation's first
+     prompt), its line for one now at another part, WAITING (a pack's place reached before it was started), and HEADER
+     (a place's scene notes), the blocks the bridge puts on top (guide room Build 4);
+   - door_failed: do_lines.fail_line for a "> Do: door", "light", "hide" or "show" line that did not happen (Build 4).
    Only code-made text is read for events (the digest, the alerts, the blocks code puts on top), never a player's line.
 4. Tied to words (guide room #108, brief project-files/briefs/guide-room.md). For a moment only a player's words
    announce (a jump, one PC attacking another, help offered), parts.json's "words" on a part: plain words or short
@@ -66,7 +70,8 @@ EVENTS = ("session_start", "travel_drop", "light_low", "light_out", "payday", "w
           "deathblow", "shot_melee", "fall", "unasked_roll", "failed_change", "roll_desk_on", "roll_desk_nudges", "scribe",
           "fight_start", "fight_back", "round_counter", "round_end", "desk_report",
           "magic_cast", "tainted", "infection", "sickness", "carrying", "rolled", "mount", "mount_fight",
-          "token_looks", "watch_set", "ready_check", "huddle_back", "skycraft")
+          "token_looks", "watch_set", "ready_check", "huddle_back", "skycraft",
+          "adventure_list", "adventure_scene", "door_failed")
 MAX_WORDS = 10               # the brief: a part's words list has ten entries or fewer
 HEADER = ("[Look-up, brought by code for this moment: {file}. Nobody typed this; it is yours alone. "
           "It is the guide's own text: follow it for what has just happened.]")
@@ -138,6 +143,13 @@ TRIGGERS = {
                               r"|^- Your line \"\s*>\s*Do:\s*Scene\s+Maker\s+meet\b", re.M | re.I),
     # do.js macroResult's "watch added as w3" for the DM's own "> Do: DM Helper watch" line (guide room Build 3)
     "watch_set": re.compile(r"^- Your line \"\s*>\s*Do:\s*DM\s+Helper\s+watch\b", re.M | re.I),
+    # adventures.py LIST_HEADER (the started adventures), its line for one moved to another part, WAITING (a pack's place
+    # reached before it was started), and HEADER (a place's scene notes) (Build 4)
+    "adventure_list": re.compile(r"\[Started adventures \(adventures\\\)\. |\[Adventure .+ is now at part \d+: read "
+                                r"|This adventure is loaded but not started: once the party takes its hook"),
+    "adventure_scene": re.compile(r"\[Scene notes from a loaded adventure, from the DM Helper\. "),
+    # do_lines.fail_line for a door, light, hide or show line that did not happen (Build 4)
+    "door_failed": re.compile(r"^- \"\s*>\s*Do:\s*(?:door|light|hide|show)\b", re.M | re.I),
     # sky-engine.js S.paid, S.takeoff, S.takeoffFail, S.landFail, S.burstFail, S.crew, S.critical, S.coalHour, S.coalOut:
     # a skycraft bought, flown, hit or out of coal, or an NPC crew put aboard (mounts #111 Build 3)
     "skycraft": re.compile(r"\bwas made from the Dwarfs sheet, owned by their player\b| took off in [^\n]+: \d+ yards? up"

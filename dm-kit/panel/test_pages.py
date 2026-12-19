@@ -20,9 +20,10 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 KIT = os.path.dirname(HERE)
 # guide room #108 (Dustin 2026-12-14, decision 7): the guide's size plus 8 KB, rounded up to the next 1,000. Build 1 set
 # 144,000 (was 149,000); Build 2 lowered it to its own size (127,622 bytes) plus 8 KB; Build 3, the "Next to move" list
-# (2026-12-19), to its own (125,329) plus 8 KB. A build adds one line to the guide and puts its how-to in a part; it
+# (2026-12-19), to its own (125,329) plus 8 KB; Build 4, the second list (2026-12-19), to its own (119,004) plus 8 KB.
+# A build adds one line to the guide and puts its how-to in a part; it
 # never trims other text.
-GUIDE_CAP = 134_000
+GUIDE_CAP = 128_000
 PART_CAP = 3_000             # the brief: a part is 3 KB at most
 HOW = ("The guide is full: add one line here and put the how-to in a part (dm-kit/guide/); if one line will not fit, "
        "move the next section on 'Next to move' in project-files/briefs/guide-room.md.")
@@ -165,6 +166,34 @@ class TheList(unittest.TestCase):
                      "The world map under the travel maps is a fan map", "Every\n  player gets a popup",
                      "play on from the NPC's last line"):
             self.assertNotIn(gone, self.guide, gone)
+
+    def test_build_4_parts_come_at_their_moments(self):
+        """Guide room Build 4 (the second "Next to move" list, brief project-files/briefs/guide-room.md): a loaded
+        adventure's course and scene notes, the tools behind door and light lines, the DM Tools table, character themes,
+        which books to run from; each tied where code can tell, and the guide keeps a stub where the text was."""
+        by = {p["file"]: p for p in self.parts}
+        self.assertEqual(by["guide/adventures/running.md"]["event"], ["adventure_list"])
+        self.assertEqual(by["guide/adventures/running.md"]["tool"], ["DM Helper/adventure"])
+        self.assertEqual(by["guide/adventures/scenes.md"]["event"], ["adventure_scene"])
+        self.assertEqual(by["guide/tools/doors-lights.md"]["event"], ["door_failed"])
+        for f in ("guide/tools/dm-tools.md", "guide/music/themes.md", "guide/sources/books.md"):
+            self.assertIn(f, by)
+        self.assertIn("DM Helper/pass", by["guide/records/time.md"]["tool"])
+        g = " ".join(self.guide.split())
+        for want in ("**Start it** when the party takes its hook", "`guide/adventures/running.md`",
+                     "`guide/adventures/scenes.md`", "**Never read boxed text out**", "**Book fights as written**",
+                     "**The pack is never shown, quoted or put in a journal.**", "`guide/tools/doors-lights.md`",
+                     "Players can't open a locked door", "it is the Scene Maker's `light`",
+                     "A PC stopped on a hidden NPC's square is yours to rule", "`guide/tools/dm-tools.md`",
+                     "`> Do: DM Tools card {\"title\": \"The Hooded Man\"", "`guide/music/themes.md`",
+                     "`guide/sources/books.md`", "Power Behind the Throne is NOT installed", "`guide/records/time.md`",
+                     "`guide/session/prep.md`", "Give honest negatives", "**Every NPC has a reason:**"):
+            self.assertIn(" ".join(want.split()), g, want)
+        for gone in ("**What a pack holds**", "**Scene notes come to you.**", "`create-canvas-elements` with a light",
+                     "| Effect on the map (Sequencer, JB2A)", "A PC with two themes answers `pc`",
+                     "Edition matters: Ashes of Middenheim", "**Cost of living:**", "For each likely NPC: what they know",
+                     "**Set pieces.**", "`grep -n -i \"bogenhafen\"`"):
+            self.assertNotIn(" ".join(gone.split()), g, gone)
 
     def test_words_lists_are_short_and_plain(self):
         for p in self.parts:
@@ -414,7 +443,7 @@ class TheTriggers(unittest.TestCase):
         import roll_desk as RD
         import scribe as S
         self.assertEqual(P.events_in([DL.fail_block([DL.fail_line({"text": "> Do: door Cellar, open", "result": "no door"})])]),
-                         ["failed_change"])
+                         ["failed_change", "door_failed"])          # a door line brings its tools too (Build 4)
         self.assertEqual(P.events_in([RD.on_line(["rolls"])]), ["roll_desk_on"])
         self.assertEqual(P.events_in([RD.on_line(["rolls", "nudges", "watches"])]), ["roll_desk_on", "roll_desk_nudges"])
         self.assertEqual(P.events_in([RD.on_line(["watches"])]), ["roll_desk_nudges"])
@@ -461,6 +490,36 @@ class TheTriggers(unittest.TestCase):
         self.assertEqual(P.events_in([DL.fact_line({"text": '> Do: DM Helper accounts {"op": "add", "text": "x"}',
                                                      "result": "ok: accounts added as a4"})]), [])
         self.assertEqual(P.events_in(["- [DM Helper alert. Nobody typed this.] Watch w3 tripped: the cellar hatch opened."]), [])
+
+    def test_adventure_blocks_as_adventures_writes_them(self):
+        """adventures.py's two headers bring the loaded adventure's parts (guide room Build 4); the bridge hands the
+        block it is about to put on top to the look-ups."""
+        import adventures as A
+        self.assertEqual(P.events_in([A.LIST_HEADER + "\n- night-of-blood: part 1"]), ["adventure_list"])
+        self.assertEqual(P.events_in([A.HEADER + "\nscene: scenes/the-inn.md"]), ["adventure_scene"])
+        self.assertEqual(P.events_in([A.WAITING.format(slug="the-ferry-job")]), ["adventure_list"])
+        self.assertEqual(P.events_in(["[Adventure The Ferry Job is now at part 2: read adventures/the-ferry-job/outline.md "
+                                      "before you narrate it.]"]), ["adventure_list"])
+        src = source("panel", "adventures.py")
+        self.assertIn('out.append(f"[Adventure {p[\'title\']} is now at part {s.get(\'part\')}: read "', src,
+                      "adventures.py changed: update pages.TRIGGERS adventure_list")
+        self.assertEqual(P.events_in(["- Scene notes from a loaded adventure are on the way"]), [])
+        bridge = source("panel", "bridge.py")
+        self.assertRegex(bridge, r"\[fail_text, notes, on,\s*adv\]", "bridge.py changed: the adventure block no longer "
+                         "reaches the look-ups")
+
+    def test_a_failed_door_or_light_line_as_do_lines_writes_it(self):
+        """do_lines' fail block for a door, light, hide or show line brings the tools behind them (Build 4); another
+        failed line brings only the failed-change part."""
+        import do_lines as DL
+        for text in ("> Do: door cellar hatch, open", "> Do: light hearth, off", "> Do: hide Bandit 2", "> Do: show Rolf"):
+            block = DL.fail_block([DL.fail_line({"text": text, "result": "no such thing on the players' map"})])
+            self.assertEqual(P.events_in([block]), ["failed_change", "door_failed"], text)
+        for text in ("> Do: sheet Miri, fortune 2", "> Do: condition Bandit, Prone", "> Do: DM Tools card {}"):
+            block = DL.fail_block([DL.fail_line({"text": text, "result": "x"})])
+            self.assertEqual(P.events_in([block]), ["failed_change"], text)
+        fact = DL.fact_line({"text": "> Do: door cellar hatch, open", "result": "ok: opened"})
+        self.assertEqual(P.events_in([fact]), [])
 
     def test_a_player_saying_the_words_is_not_read_here(self):
         """The bridge hands events_in only code-made text; a sentence inside an alert body is still matched only by

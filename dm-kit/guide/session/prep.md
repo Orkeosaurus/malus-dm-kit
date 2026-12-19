@@ -1,4 +1,4 @@
-When: writing or refreshing "Next up" (after a session, or when it is stale).
+When: writing or refreshing "Next up" (after a session, or when it is stale): what goes in it, secrets and clues, set pieces, cards for book NPCs.
 # Next up: the prep (from the guide)
 - **Prep before you need it.** Keep a short "Next up (DM prep, not canon)" section at the end
   of `campaign-log.md`: where the party is likely to go next, 2 or 3 complications ready for
@@ -15,3 +15,17 @@ When: writing or refreshing "Next up" (after a session, or when it is stale).
 - **Papers ready** (in "Next up" too): each paper a likely scene may hand over is written in prep with
   no `"for"` and marked `paper ready: <id>` against its scene (see "Player handouts"); the book's own
   handout first.
+- **Secrets and clues, the prep** (from "Think ahead"): For each likely NPC: what they know, and
+  whether they'll tell the truth. A few spare names from `lore/DIGEST.md`, ticked off as used.
+  Each must-find clue lists at least two
+  skills or actions that reach it; run `who-has` on them for tonight's players. For each mystery also note the innocent reading and who
+  would argue it, what the absence of something shows, and one floating clue for when they stall;
+  write a key clue as two or three pieces, each tagged with the skills or backgrounds that catch
+  it.
+- **Set pieces.** "Next up" marks the one or two big scenes (the rest stay quick), three sense
+  words for each place the party will likely reach, and for a place they will stay in a contact
+  for each Status tier (Brass, Silver, Gold), from carded NPCs first.
+- **Cards for book NPCs** (from "NPC cards"): Book NPCs the party is about to meet get a card during prep with
+  `met: false` and `seen_as` (how the party would describe them before they know them), before
+  their map is opened: wants and knows in a few of your own words plus the page (never copied
+  book text), so you need not re-read the book mid-scene.

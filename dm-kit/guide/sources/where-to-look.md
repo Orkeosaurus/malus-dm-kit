@@ -5,3 +5,6 @@ When: looking for colour in the novels (names, places, how people talk), or a bo
   characters; `lore/PLACES.md` says which books mention each town most.
 - The original PDFs are in `J:\warhammer fantasy roleplay\` if text is garbled, sorted into
   `1 - Already in my Foundry`, `2 - Foundry module not owned` and `3 - Not in Foundry`.
+- Never read a novel whole. Grep, then read 30 to 60 lines around a hit:
+  `grep -n -i "bogenhafen" lore/text/*.txt`. Search `lore/text/*.txt` only, not
+  `lore/text/omnibus/` (duplicates).
