@@ -13,4 +13,4 @@
 ## Earlier
 (nothing yet)
 
-<!-- tastes-data: {"name":"Mara","pc":"Miri Starling","uid":"TTQduIyakLAuLhbc","quiz":{"date":"2026-12-18","marks":{"fights":"fine","mystery":"love","talking":"fine","schemes":"less","exploring":"love","trade":"fine","horror":"fine","story":"fine"}},"words":{"date":"2026-12-18","text":"I want to see what is over the hill. Politics bores me."},"said":[],"seems":{},"nights":["2026-12-18"],"checked":[],"earlier":[],"practice_ok":false} -->
+<!-- tastes-data: {"name":"Mara","pc":"Miri Starling","uid":"TTQduIyakLAuLhbc","quiz":{"date":"2026-12-18","marks":{"fights":"fine","mystery":"love","talking":"fine","schemes":"less","exploring":"love","trade":"fine","horror":"fine","story":"fine"}},"words":{"date":"2026-12-18","text":"I want to see what is over the hill. Politics bores me."},"said":[],"seems":{},"nights":[],"checked":[],"earlier":[],"practice_ok":false} -->

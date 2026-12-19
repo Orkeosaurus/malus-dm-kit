@@ -13,3 +13,4 @@ A reset (the "Sandbox setup" macro) puts this file back to its start, keeping "T
 (none yet on the card)
 
 ## Notes
+- 2026-12-18 22:42, 1 Pflugzeit, 2512 IC: Ruling: Udo Brenner said greenskin scouts work the high road after dusk, and a drover claimed a lamp at the old dwarf hold. Improvised, 1 Pflugzeit 2512 (sandbox).
