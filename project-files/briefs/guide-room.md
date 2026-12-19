@@ -411,3 +411,14 @@ blocks' own headers say what to do first (read the outline and current part; tel
 DM turns a-f: the last part loaded nears its end, scene notes at a pack's place, a door line that did not happen, an
 effect on the map, a daring leap with a theme, a week in a town; then the conversation start A/B against `OLD`;
 `--no-turn`, `--only a-f|start`). `--no-turn` passes in the cloud. The situations use a made-up pack, no book's story.
+
+**PC step: PASSED 2026-12-19 at 6c7eb1bf** (Dustin's card "Right after world cards", 20:22 UTC; run right after world
+cards B1's PC step, allow-listed commands only). Game off, sync green, deploy clean, bridge restarted through Windows
+(pid 35752 -> 31672), 1,697 panel tests OK. `second-list.mjs`: every check passed. Each moved part came at its moment;
+the DM opened `dm-tools.md` and `themes.md` itself when it needed them. Turns a-f did what their part asks: the
+out-of-game line near the last part loaded, one cast line with one drover (the toll price named in the keeper's voice,
+then told out of character as a ruling, as the gap says), a corrected door line and nothing said at the table, the
+effect line, the leap's test line with no outcome before the roll (and Miri's theme by its real name), each PC's keep
+for the week, paid by the player. Conversation start A/B: 80,342 -> 77,839 tokens (-2,503). Rule Zero: no PC spoke,
+acted or chose. Seen, not this build's: the effect line's `at` was "brazier", a Scene Maker prop and not a token or an
+"x,y" spot, so at the table it would likely come back as a failed line; the check only asked for an `at`.
