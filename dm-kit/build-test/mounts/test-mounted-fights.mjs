@@ -389,6 +389,9 @@ try {
     return out; }, C.id);
   await inPlayer(async ({ id }) => { for (const a of [...(foundry.applications.instances?.values?.() ?? [])]) if (typeof a?.bypass === "function" && a.actor?.id === id) { try { await a.close(); } catch {} } return true; }, { id: C.id });
   info(`4. Fear put aside: ${calm4.join("; ") || "nothing to drop"}`);
+  // run 9: a Ride test an earlier run left owed on the copy answered for this run's: none of the mount's own is carried in
+  const stale = await inPage(async (id) => { const out = []; for (const e of MalusTests.owedFor(game.actors.get(id)).filter((e) => /^mount/.test(e.asker ?? ""))) { await MalusTests.dropOwed({ id: e.id }); out.push(e.asker); } return out; }, C.id);
+  info(`4. owed mount tests left by an earlier run: ${stale.join(", ") || "none"}`);
   check(!st.error && !st.horseLine && !st.wolfLine, "4. the ridden horse and wolf have no line on the tracker", st);
   check(/Ridden mounts take no line of their own/.test(st.start ?? "") && st.start.includes(HORSE), "4. the start message names the ridden mounts", st.start);
   check(st.afterAdd === false, "4. a hand's add of the ridden horse is refused", st);
@@ -407,6 +410,7 @@ try {
   check(E.inPlace(g5, w5, false, S) || (g5.x === w5.x && g5.y === w5.y), "5. the DM's move of the wolf carries its goblin", { g5, w5 });
   const t5 = Date.now() - 500;
   const d5 = await digestNow();
+  await forceFight([{ roll: 97 }, { roll: 3 }]);    // a miss: run 9's chance blow killed the goblin and took it off its wolf
   info(`5. attack: ${await pressPanel("attack", animalId)}`);
   const l5 = await waitFor(async () => (await fightLines(t5)).find((l) => l.includes(HORSE)) ?? null, 60000, 1500);
   check(!!l5, "5. the horse's attack was rolled by code as its own attack", l5 ?? await fightLines(t5));
@@ -484,6 +488,12 @@ try {
   check(!!(await waitFor(seated, 10000)), "8. the copy is back in the saddle", { rider: await copyTok(), mount: await tokOf(animalId) });
 
   // ---------- 9. the wolf killed throws the goblin ----------
+  const fit9 = await inPage(async ({ g, w }) => {
+    const mt = window.__mf, gt = mt.tok(g), wt = mt.tok(w), out = [];
+    if (!gt.actor.system?.status?.mount?.mounted) { out.push(`pairing again: ${JSON.stringify(await MalusMount.pair(mt.scene().id, gt.id, wt.id)).slice(0, 120)}`); await mt.sleep(1500); }
+    return out;
+  }, { g: gp.rider, w: gp.mount });
+  info(`9. made whole first: ${[...(await steady()), ...fit9].join("; ") || "nothing to mend"}`);
   const d9 = await digestNow(), t9 = Date.now() - 500;
   const g9a = await tok(gp.rider);
   await inPage(async (name) => { const a = window.__mf.tok(name)?.actor; await a.update({ "system.status.wounds.value": 0 }); await a.addCondition("dead"); await window.__mf.sleep(3000); return true; }, gp.mount);
