@@ -145,8 +145,9 @@ Related: [[sandbox-design]], [[pc-step]]
 29. Tightened-English rewrite of the DM guide (Dustin 12-19 1:56 PM ET "Recc" x7; brief guide-tightening.md): coded
     now on its own branch, merged and PC-tested AFTER #116, mounts B3 and world cards B1 land ([[guide-tightening-design]]).
     First pass on branch claude/project-thread-vzx3zx (6b2c385a): only 2%; PARKED (Dustin's card 19:44Z "Move more to
-    look-ups"). In its place guide room #108 Build 4 (second move list): CODED on that branch at 9d649e43, NOT on main,
-    guide -5.3%; merge after world cards B1; its PC-test slot asked on a card ([[guide-room-b4-build]]).
+    look-ups"). In its place guide room #108 Build 4 (second move list; Dustin's card "Right after world cards"): DONE,
+    PASSED 12-19 (main 6c7eb1bf, brief decf6fb6; guide 119,510, cap 128,000; [[guide-room-b4-build]]); PC free from
+    ~20:50Z 12-19, #25 tutorial playthrough thread told.
 30. Spotlight reminder sooner (Dustin 12-19 "as suggested", via the coordinator; brief spotlight-sooner.md): 45 then
     30 min (was 90/45). BUILT 12-19 at 0553fc7 on branch claude/project-thread-nsma4n, NOT on main; shares only the
     tastes/spotlight files. PC test after MAGI names B1, on his yes: then push to main ([[spotlight-sooner-build]]).
