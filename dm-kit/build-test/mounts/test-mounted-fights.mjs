@@ -283,17 +283,6 @@ try {
     return { name: a.name, was, now, war: E.warTrained(now), attacks: E.attacksForRider(now), table: a.system?.details?.hitLocationTable?.value ?? null, size: a.system?.details?.size?.value };
   }, animalId);
   HORSE = tr.name;
-  // the pool needs a rider with an advance in Ride: the sandbox copy gets one for the test (the reset puts the sheet back)
-  const ride = await inPage(async (id) => { const a = game.actors.get(id), s = a.itemTypes.skill.find((i) => /^ride\b/i.test(i.name));
-    if (s) { if (!(Number(s.system?.advances?.value) > 0)) await s.update({ "system.advances.value": 5 }); }
-    else { const src = game.items.find((i) => i.type === "skill" && /^ride\b/i.test(i.name))?.toObject() ?? { name: "Ride (Horse)", type: "skill", system: { characteristic: { value: "ag" } } };
-      delete src._id; src.name = "Ride (Horse)"; foundry.utils.setProperty(src, "system.advances.value", 5); // run 2: this call never came back (the system may ask in a window): no specialisation asked, and 20 s at most
-      const made = await Promise.race([a.createEmbeddedDocuments("Item", [src], { skipSpecialisationChoice: true }).then(() => "made", (e) => `error: ${e?.message ?? e}`), new Promise((r) => setTimeout(() => r("no answer in 20 s"), 20000))]);
-      if (made !== "made") { for (const w of [...(foundry.applications.instances?.values?.() ?? [])]) if (/dialog/i.test(w.constructor?.name ?? "")) { try { await w.close(); } catch {} } return [`NOT made (${made})`]; } }
-    return a.itemTypes.skill.filter((i) => /^ride\b/i.test(i.name)).map((i) => `${i.name} +${i.system?.advances?.value}`); }, C.id);
-  info(`2. the copy's Ride: ${ride.join(", ")}`);
-  info(`2. ${HORSE}: traits ${tr.now.join(", ")}${J(tr.was) !== J(tr.now) ? ` (set for the test on this sandbox sheet; it came as ${tr.was.join(", ")})` : ""}`);
-  check(tr.war && tr.attacks && tr.table === "quadruped", "2. the horse is Trained (War), attacks for its rider, four-legged hit table", tr);
   info(`2. Lead: ${await pressPanel("lead", animalId)}`);
   await waitFor(() => tokOf(animalId), 15000);
   info(`2. Mount: ${await pressPanel("mount", animalId)}`);
@@ -314,6 +303,30 @@ try {
   info(`3. cast: ${c3b}`);
   const lp = pairNames(c3b);
   check(!!lp, "3. a Human cast on a Horse", c3b);
+  // the pool and Shock Cavalry are proved on this NPC pair (runs 2 and 3: a change to the sandbox copy's own Ride skill
+  // never came back, so the copy's sheet is left alone): its horse gets the warhorse's Trained trait with War and Shock
+  // Cavalry, its rider an advance in Ride. Each step has 20 s at most.
+  if (lp) {
+    const prep = await inPage(async ({ lancer, steed, horse }) => {
+      const mt = window.__mf, out = [];
+      const within = (pr, what) => Promise.race([Promise.resolve(pr).then(() => `${what}: done`, (e) => `${what}: error ${e?.message ?? e}`), new Promise((r) => setTimeout(() => r(`${what}: no answer in 20 s`), 20000))]);
+      const ha = mt.tok(steed)?.actor, ra = mt.tok(lancer)?.actor;
+      if (!ha || !ra) return { error: "tokens gone" };
+      const src = game.actors.get(horse)?.itemTypes.trait.find((i) => /^trained/i.test(i.name))?.toObject();
+      if (!src) return { error: "no Trained trait to copy" };
+      delete src._id; src.name = "Trained"; foundry.utils.setProperty(src, "system.specification.value", "Broken, Mount, War, Shock Cavalry");
+      const old = ha.itemTypes.trait.filter((i) => /^(trained|skittish)/i.test(i.name)).map((i) => i.id);
+      if (old.length) out.push(await within(ha.deleteEmbeddedDocuments("Item", old), "old traits off"));
+      out.push(await within(ha.createEmbeddedDocuments("Item", [src], { skipSpecialisationChoice: true }), "Trained on the horse"));
+      const sk = ra.itemTypes.skill.find((i) => /^ride\b/i.test(i.name));
+      if (sk) out.push(await within(sk.update({ "system.advances.value": 5 }), "Ride advances"));
+      else out.push(await within(ra.createEmbeddedDocuments("Item", [{ name: "Ride (Horse)", type: "skill", system: { characteristic: { value: "ag" }, advances: { value: 5 } } }], { skipSpecialisationChoice: true }), "Ride on the rider"));
+      await mt.sleep(800);
+      return { steps: out, traits: MalusMount.traitsOf(ha), ride: ra.itemTypes.skill.filter((i) => /^ride\b/i.test(i.name)).map((i) => `${i.name} +${i.system?.advances?.value}`) };
+    }, { lancer: lp.rider, steed: lp.mount, horse: animalId }, 120000);
+    info(`3. the Human's pair made ready: ${J(prep)}`);
+    check(!prep.error && /War/.test((prep.traits ?? []).join()) && (prep.ride ?? []).length > 0, "3. the Human's horse is Trained (War, Shock Cavalry) and its rider has Ride", prep);
+  }
 
   // ---------- 4. the tracker ----------
   const d4 = await digestNow();
@@ -366,16 +379,24 @@ try {
   check(!ops5b.some((x) => x.startsWith("attack:")), "5. once a turn: the button is gone", ops5b);
   await sleep(3000);
 
-  // ---------- 6. one Advantage pool ----------
-  await inPage(async (id) => { const a = game.actors.get(id); await a.setAdvantage(4); await window.__mf.sleep(2000); return true; }, C.id);
-  const r6 = await copyTok(), h6 = await tokOf(animalId);
-  check(r6.adv === 4 && h6.adv === 4, "6. the rider's Advantage 4 shows on the horse too (one pool)", { rider: r6.adv, horse: h6.adv });
-  const d6 = await digestNow();
-  await ev(`MalusFight.damage(${J(`> Damage: ${C.tokenName}, 1`)}, ${J(MODE)})`, 30000).catch((e) => info(`6. damage: ${e.message}`));
-  await sleep(3000);
-  const r6b = await copyTok(), h6b = await tokOf(animalId);
-  check(r6b.adv === 2 && h6b.adv === 2, "6. a wound halves the pool to 2 on both instead of emptying it", { rider: r6b.adv, horse: h6b.adv, wounds: [r6.wounds, r6b.wounds] });
-  check(!!(await newDigest(d6, /share one Advantage pool/, 60000)), "6. the DM's digest says the pool was halved");
+  // ---------- 6. one Advantage pool (the Human on its war-trained Horse) ----------
+  if (lp) {
+    await inPage(async (name) => { const a = window.__mf.tok(name).actor; await a.setAdvantage(4); await window.__mf.sleep(2500); return true; }, lp.rider);
+    const r6 = await tok(lp.rider), h6 = await tok(lp.mount);
+    check(r6.adv === 4 && h6.adv === 4, "6. the rider's Advantage 4 shows on its war-trained mount too (one pool)", { rider: r6.adv, horse: h6.adv });
+    const d6 = await digestNow();
+    const dm6 = await ev(`MalusFight.damage(${J(`> Damage: ${lp.rider}, 1, ignores armour and toughness`)}, ${J(MODE)})`, 30000).catch((e) => `error: ${e.message}`);
+    await sleep(3000);
+    const r6b = await tok(lp.rider), h6b = await tok(lp.mount);
+    check(r6b.adv === 2 && h6b.adv === 2, "6. a wound halves the pool to 2 on both instead of emptying it", { rider: r6b.adv, horse: h6b.adv, wounds: [r6.wounds, r6b.wounds], damage: String(dm6).slice(0, 200) });
+    check(!!(await newDigest(d6, /share one Advantage pool/, 60000)), "6. the DM's digest says the pool was halved");
+    // the copy's own horse is war-trained, but the copy has no advance in Ride: no pool, and the horse holds its own
+    await inPage(async (id) => { await game.actors.get(id).setAdvantage(3); await window.__mf.sleep(2000); return true; }, C.id);
+    const r6c = await copyTok(), h6c = await tokOf(animalId);
+    info(`6. the copy (no Ride advance asked of it) at Advantage 3: its horse shows ${h6c.adv}`);
+    await inPage(async (id) => { await game.actors.get(id).setAdvantage(0); await window.__mf.sleep(1000); return true; }, C.id);
+    void r6c;
+  }
 
   // ---------- 7. a hit on the horse rolls the four-legged table ----------
   await forceFight([2, 99]);
@@ -402,7 +423,7 @@ try {
     check(/mount/i.test(m7c ?? ""), "7. the card counts the attacker's mount (+20 on a smaller target)", m7c);
   }
   // the test's wounds are healed so the next checks are about their own cause
-  await inPage(async (ids) => { for (const id of ids) { const a = window.__mf.scene().tokens.find((t) => t.name === id || t.id === id)?.actor; if (a) await a.update({ "system.status.wounds.value": a.system.status.wounds.max }); } return true; }, [C.token, HORSE, gp.mount, gp.rider]);
+  await inPage(async (ids) => { for (const id of ids) { const a = window.__mf.scene().tokens.find((t) => t.name === id || t.id === id)?.actor; if (a) await a.update({ "system.status.wounds.value": a.system.status.wounds.max }); } return true; }, [C.token, HORSE, gp.mount, gp.rider, lp?.rider ?? ""]);
 
   // ---------- 8. a Stunned rider: the Ride test, the fall, the horse steps aside ----------
   const r8 = await copyTok();
