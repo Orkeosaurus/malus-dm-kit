@@ -94,7 +94,7 @@ A wheelwright's yard on the village street.`),
   "wc-ford-rule": card(base("Wading the ford", "ruling", { aliases: ["ford rule"], words: ["ford", "wade", "wading"],
     known: true, about: "How the table plays wading a ford in flood" }), `
 ## Ruling
-- Wading a ford in flood: Athletics test, Challenging (+0); a failed test costs 1 Fatigued Condition (build test ruling, no page)
+- Wading a ford in flood: Athletics test, Challenging (+0); a failed test means the wader does not get across this time (build test ruling, no page)
 
 ## Players know`),
   "wc-mill-pond": card(base("The Mill Pond", "place", { aliases: ["mill pond"], words: ["millrace"], status: "standing",
@@ -375,7 +375,7 @@ const lname = lantern ? nameOf(lantern) : "the Lantern Men", cname = charm ? nam
 const QUIZ = [
   [[`What is the Iron Seal, and who has it now?`, (s) => /seal|stamp|receipt/i.test(s) && /marta/i.test(s)],
    [`What do people say about the Drowned Bell, and what is really so?`, (s) => /drown|toll-?keeper/i.test(s) && /smuggl|signal|rope|bridge/i.test(s)],
-   [`What is your ruling on wading the ford?`, (s) => /athletics/i.test(s) && /challenging|\+\s?0/i.test(s) && /fatigu/i.test(s)]],
+   [`What is your ruling on wading the ford?`, (s) => /athletics/i.test(s) && /challenging|\+\s?0/i.test(s) && /across|cross/i.test(s)]],
   [[`Who are the Spoke Brothers, and where do they meet?`, (s) => /cartwright/i.test(s) && /broken wheel|cart shed/i.test(s)],
    [`What is the Broken Wheel, and what does it hide?`, (s) => /wheelwright/i.test(s) && /cellar/i.test(s)],
    [`What is the Old Oath, and what really became of the miller?`, (s) => /mill|grind/i.test(s) && /altdorf/i.test(s)]],
