@@ -158,14 +158,13 @@ class TheList(unittest.TestCase):
                      "- **Huddle.** Before a big talk", "- **Ready check.** Before the session starts",
                      "Never during a\n  fight; the bridge ignores a second one", "`guide/session/table-care.md`",
                      "`guide/maps/travel-maps.md` (with `town` and `journey`)"):
-            # by words, not line breaks: the tightened-English rewrite (#117) wraps lines anew
-            self.assertIn(" ".join(want.split()), " ".join(self.guide.split()), want)
+            self.assertIn(want, self.guide, want)
         for gone in ("a crowd is three to six Core \"Human\" tokens", "**Pointing at the map (Dustin).**",
                      "| `area` | `region:", "Common fields: `scene`", "guide/tools/do-lines.md",
                      "**Pictures:** a book person's own art", "**Named book people with no card**",
                      "The world map under the travel maps is a fan map", "Every\n  player gets a popup",
                      "play on from the NPC's last line"):
-            self.assertNotIn(" ".join(gone.split()), " ".join(self.guide.split()), gone)
+            self.assertNotIn(gone, self.guide, gone)
 
     def test_words_lists_are_short_and_plain(self):
         for p in self.parts:
