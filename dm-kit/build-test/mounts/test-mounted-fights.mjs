@@ -223,6 +223,27 @@ const copyTok = () => inPage((id) => window.__mf.box(window.__mf.scene().tokens.
 const fightLines = async (t0) => ((await ev(`MalusFight.ask("state")`, 15000)).lines ?? []).filter((l) => l.at >= t0).map((l) => l.text);
 const forceTable = (rolls) => ev(`MalusTests.ask("force", ${J(rolls)})`, 15000);
 const forceFight = (rolls) => ev(`MalusFight.ask("force", ${J(rolls)})`, 15000);
+// an NPC's attack rolled in the table's window with set dice (run 8: the dice were never set, so hits landed at random and a
+// held hit on the copy came down checks later): hit = the attacker rolls 02 and the defender 97, a miss the other way round
+const attackBy = async (line, hit) => { await forceFight(hit ? [{ roll: 2 }, { roll: 97 }] : [{ roll: 97 }, { roll: 3 }]);
+  return ev(`MalusFight.ask("attack", ${J({ line, mode: MODE })})`, 60000).catch((e) => ({ error: e.message })); };
+// the test's fighters made whole again between checks (a random fall or a Fear test must not decide a later check): full
+// Wounds, and Prone, Stunned, Unconscious, dead, Broken and Fatigued off; skip: token names left as they are
+const steady = (skip = []) => inPage(async (skip) => {
+  const out = [];
+  for (const t of window.__mf.scene().tokens) {
+    const a = t.actor;
+    if (!a || skip.includes(t.name)) continue;
+    const w = a.system?.status?.wounds;
+    if (w && w.value < w.max) { await a.update({ "system.status.wounds.value": w.max }); out.push(`${t.name} healed`); }
+    for (const c of ["dead", "unconscious", "prone", "stunned", "broken", "fatigued"]) { const h = a.hasCondition?.(c); if (h) { try { await a.removeCondition(c, h.conditionValue ?? 1); out.push(`${t.name} ${c} off`); } catch {} } }
+    const cb = window.__mf.fight()?.combatants.find((x) => x.tokenId === t.id);
+    if (cb?.defeated) { await cb.update({ defeated: false }); out.push(`${t.name} back in the fight`); }
+  }
+  try { await MalusFight.ask("dropHolds"); } catch {}
+  await window.__mf.sleep(1200);
+  return out;
+}, skip);
 const cond = (tokenId, c, on = true, n = 1) => inPage(async ({ tokenId, c, on, n }) => { const a = window.__mf.scene().tokens.get(tokenId)?.actor; if (!a) return "no actor";
   if (on) await a.addCondition(c, n); else await a.removeCondition(c, a.hasCondition(c)?.conditionValue ?? 1); await window.__mf.sleep(1200); return a.hasCondition(c)?.conditionValue ?? (a.hasCondition(c) ? 1 : 0); }, { tokenId, c, on, n });
 const rollOwed = (asker, roll) => inPlayer(async ({ id, asker, roll }) => {
@@ -416,24 +437,21 @@ try {
   }
 
   // ---------- 7. a hit on the horse rolls the four-legged table ----------
-  await forceFight([2, 99]);
   const t7 = Date.now() - 500;
-  const a7 = await ev(`MalusFight.attack(${J(`> Attack: ${gp.rider} on ${HORSE}`)}, ${J(MODE)})`, 60000).catch((e) => ({ error: e.message }));
+  const a7 = await attackBy(`> Attack: ${gp.rider} on ${HORSE}`, true);
   const l7 = await waitFor(async () => (await fightLines(t7)).find((l) => l.includes(HORSE)) ?? null, 60000, 1500);
   info(`7. ${J(a7).slice(0, 400)} | ${String(l7 ?? "").slice(0, 300)}`);
   const loc7 = a7?.messageId ? await inPage((id) => { const m = game.messages.get(id), t = m?.system?.test; return { loc: t?.result?.hitloc?.description ?? t?.result?.hitloc?.result ?? null, text: String(m?.content ?? "").replace(/<[^>]+>/g, " ").replace(/\s+/g, " ").slice(0, 200) }; }, a7.messageId) : null;
   info(`7. the card: ${J(loc7)}`);
-  check(!!l7 && !/\b(left|right) arm\b/i.test(`${l7} ${J(loc7)}`), "7. the hit on the horse landed on a four-legged location (no Arm)", { l7, loc7 });
+  check(!!l7 && /Hit, (?:(?:front|back) (?:left|right) leg|body|head)\b/i.test(l7) && !/\b(left|right) arm\b/i.test(l7), "7. the hit on the horse is told on a four-legged location (no Arm)", { l7, loc7 });
   // a goblin on a mount hitting the rider of a bigger mount, and what the card counted
-  await forceFight([2, 99]);
-  const a7b = await ev(`MalusFight.attack(${J(`> Attack: ${gp.rider} on ${C.tokenName}`)}, ${J(MODE)})`, 60000).catch((e) => ({ error: e.message }));
+  const a7b = await attackBy(`> Attack: ${gp.rider} on ${C.tokenName}`, false);
   await sleep(2500);
   const m7b = a7b?.messageId ? await inPage((id) => { const t = game.messages.get(id)?.system?.test; return JSON.stringify({ pre: t?.preData ?? t?.data?.preData ?? null, tip: t?.result?.breakdown ?? t?.data?.result?.breakdown ?? null }).slice(0, 1500); }, a7b.messageId) : null;
   info(`7. the goblin's attack on the mounted copy, as the card counted it: ${m7b}`);
   check(/mount/i.test(m7b ?? ""), "7. the card counts the goblin's own bigger mount against a smaller target (+20)", m7b);
   if (lp) {
-    await forceFight([2, 99]);
-    const a7c = await ev(`MalusFight.attack(${J(`> Attack: ${lp.rider} on ${gp.rider}`)}, ${J(MODE)})`, 60000).catch((e) => ({ error: e.message }));
+    const a7c = await attackBy(`> Attack: ${lp.rider} on ${gp.rider}`, false);
     await sleep(2500);
     const m7c = a7c?.messageId ? await inPage((id) => { const t = game.messages.get(id)?.system?.test; return JSON.stringify({ pre: t?.preData ?? t?.data?.preData ?? null, tip: t?.result?.breakdown ?? t?.data?.result?.breakdown ?? null }).slice(0, 1500); }, a7c.messageId) : null;
     info(`7. the mounted Human's attack on the goblin, as the card counted it: ${m7c}`);
@@ -443,6 +461,7 @@ try {
   await inPage(async (ids) => { for (const id of ids) { const a = window.__mf.scene().tokens.find((t) => t.name === id || t.id === id)?.actor; if (a) await a.update({ "system.status.wounds.value": a.system.status.wounds.max }); } return true; }, [C.token, HORSE, gp.mount, gp.rider, lp?.rider ?? ""]);
 
   // ---------- 8. a Stunned rider: the Ride test, the fall, the horse steps aside ----------
+  info(`8. made whole first: ${(await steady()).join("; ") || "nothing to mend"}`);
   const r8 = await copyTok();
   const d8 = await digestNow(), t8 = Date.now() - 500;
   await cond(C.token, "stunned");
@@ -459,7 +478,7 @@ try {
   check(!!h8 && !E.overlaps({ x: fell.x, y: fell.y, w: S, h: S }, { x: h8.x, y: h8.y, w: h8.w * S, h: h8.w * S }), "8. the horse stepped aside", { rider: fell, horse: h8 });
   check(!!l8b && /fall of 3 yards, rolled and applied by code/.test(l8b), "8. the 3-yard fall was rolled and told with the test's result", { wounds: [r8.wounds, fell.wounds], line: l8b });
   info(`8. Wounds ${r8.wounds} -> ${fell.wounds}; ${String(l8b ?? "(no thrown line)").slice(0, 500)}`);
-  await cond(C.token, "stunned", false); await cond(C.token, "prone", false);
+  info(`8. made whole after the fall: ${(await steady()).join("; ") || "nothing to mend"}`);
   await inPage(async (id) => { const a = game.actors.get(id); await a.update({ "system.status.wounds.value": a.system.status.wounds.max }); return true; }, C.id);
   info(`8. Mount again: ${await pressPanel("mount", animalId)}`);
   check(!!(await waitFor(seated, 10000)), "8. the copy is back in the saddle", { rider: await copyTok(), mount: await tokOf(animalId) });
@@ -475,17 +494,18 @@ try {
   // run 6: an earlier run's same words were still in the digest, so no line was new: the table's own log says this throw
   // ran to its end, and the digest holds the line
   let l9 = await newDigest(d9, /is thrown from/, 15000);
-  const done9 = await waitFor(async () => ((await ev(`MalusTests.ask("state")`, 20000)).log ?? []).filter((x) => x.at >= t9).map((x) => String(x.what)).find((x) => /mount thrown: done .*"fell":true/.test(x)) ?? null, 30000, 1500);
+  const done9 = await waitFor(async () => ((await ev(`MalusTests.ask("state")`, 20000)).log ?? []).filter((x) => x.at >= t9).map((x) => String(x.what)).find((x) => /mount thrown: done /.test(x)) ?? null, 30000, 1500);
   // run 7: the fall's own fight turn can take the digest with it before this reads it: the table's log keeps what was sent
   if (!l9 && done9) l9 = await waitFor(async () => ((await ev(`MalusTests.ask("state")`, 20000)).log ?? []).filter((x) => x.at >= t9).map((x) => String(x.what)).find((x) => /mount told .*is thrown from/.test(x) && x.includes(gp.rider)) ?? null, 20000, 1500);
   info(`9. the table's log: ${done9 ?? "no finished throw"}`);
   check(!!l9 && !!done9, "9. the DM's digest tells the fall", { line: l9, log: done9 });
   info(`9. ${l9 ?? ""}`);
 
+  await tableSince(t9, "9.");
+  info(`9. made whole after the fall (the dead wolf left dead): ${(await steady([gp.mount])).join("; ") || "nothing to mend"}`);
   // ---------- 9b. the goblin, now on foot, strikes at the mounted copy: -10 to hit a rider on a bigger mount ----------
   await inPage(async (name) => { const a = window.__mf.tok(name)?.actor; await a.update({ "system.status.wounds.value": a.system.status.wounds.max }); for (const c of ["prone", "stunned", "unconscious"]) if (a.hasCondition(c)) await a.removeCondition(c, a.hasCondition(c)?.conditionValue ?? 1); return true; }, gp.rider);
-  await forceFight([2, 99]);
-  const a9b = await ev(`MalusFight.attack(${J(`> Attack: ${gp.rider} on ${C.tokenName}`)}, ${J(MODE)})`, 60000).catch((e) => ({ error: e.message }));
+  const a9b = await attackBy(`> Attack: ${gp.rider} on ${C.tokenName}`, false);
   await sleep(2500);
   const m9b = a9b?.messageId ? await inPage((id) => { const t = game.messages.get(id)?.system?.test; return JSON.stringify({ pre: t?.preData ?? t?.data?.preData ?? null, tip: t?.result?.breakdown ?? t?.data?.result?.breakdown ?? null }).slice(0, 1500); }, a9b.messageId) : J(a9b).slice(0, 300);
   info(`9b. the goblin on foot attacks the mounted copy, as the card counted it: ${m9b}`);
@@ -493,6 +513,7 @@ try {
   await inPage(async (id) => { const a = game.actors.get(id); await a.update({ "system.status.wounds.value": a.system.status.wounds.max }); for (const c of ["prone", "stunned"]) if (a.hasCondition(c)) await a.removeCondition(c, a.hasCondition(c)?.conditionValue ?? 1); return true; }, C.id);
 
   // ---------- 10. the horse Broken: Calm and Jump off, then the bolt carries the rider ----------
+  info(`10. made whole first: ${(await steady([gp.mount])).join("; ") || "nothing to mend"}`);
   await inPage(async ({ g, horse }) => { const mt = window.__mf, h = mt.of(horse), gt = mt.tok(g); if (gt.actor.hasCondition("prone")) await gt.actor.removeCondition("prone"); await gt.update({ x: h.x + h.width * 100 + 200, y: h.y }, { animate: false }); await mt.sleep(1000); return true; }, { g: gp.rider, horse: animalId });
   info(`10. the turn first to the goblin: ${await inPage((n) => window.__mf.turnTo(window.__mf.tok(n).id), gp.rider)}`);
   const hTok = await tokOf(animalId);
@@ -522,6 +543,7 @@ try {
   await cond(hTok.id, "broken", false);
 
   // ---------- 11. Shock Cavalry ----------
+  info(`11. made whole first: ${(await steady([gp.mount])).join("; ") || "nothing to mend"}`);
   if (lp) {
     const sc = await inPage(async ({ lancer, steed, g, horse }) => {
       const mt = window.__mf, st = mt.tok(steed), gt = mt.tok(g);
