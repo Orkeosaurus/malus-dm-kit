@@ -541,7 +541,9 @@ export const AGE_SHOWN = 3600;              // a state older than an hour of gam
 
 // "> Move: <who> to <place>[, walk | run | charge | disengage | flee | fly][, won][, no free attack][, not engaged]
 //   [, with the key][, shut][, then <doing words>]"; leaving: "> Move: <who> out[ by <way in>]" (or "to out ...")
-// -> {who, to, by?, how: {walk?, run?, charge?, disengage?, flee?, fly?, won?, noFree?, notEngaged?}, key, shut, then}
+// -> {who, to, by?, how: {walk?, run?, charge?, disengage?, flee?, fly?, won?, noFree?, notEngaged?, up?: yards, land?,
+//     noTest?}, key, shut, then}. Skycraft and fliers (mounts #111 Build 3): "N yards up" (or "up N yards") rises to that
+//     height, "land" (or "down") comes down, "no test" is the DM's ruling with no take-off or landing test (sky.js).
 export const MOVE_LINE = /^>\s*Move\s*:\s*(.+)$/i;
 const HOW_WORDS = [[/^walk(?:s|ing)?$/, "walk"], [/^run(?:s|ning)?$/, "run"], [/^charg(?:e|es|ing)$/, "charge"],
   [/^disengag(?:e|es|ing)$/, "disengage"], [/^flee(?:s|ing)?$/, "flee"], [/^fl(?:y|ies|ying)$/, "fly"], [/^(?:it\s+)?won(?:\s+the\s+test)?$/, "won"],
@@ -567,7 +569,11 @@ export function parseMoveLine(line) {
     if (/^with\s+(?:the|a|its|his|her|their)?\s*key$/.test(w) || w === "key") { key = true; continue; }
     if (/^(?:shut|close)s?(?:\s+(?:it|the\s+door))?(?:\s+behind(?:\s+(?:it|him|her|them))?)?$/.test(w)) { shut = true; continue; }
     const hw = HOW_WORDS.find(([re]) => re.test(w));
-    if (hw) how[hw[1]] = true;
+    if (hw) { how[hw[1]] = true; continue; }
+    const upm = w.match(/^(?:up\s+(\d+(?:\.\d+)?)\s*(?:y|yd|yds|yards?)|(\d+(?:\.\d+)?)\s*(?:y|yd|yds|yards?)\s+up)$/);
+    if (upm) { how.up = Number(upm[1] ?? upm[2]); continue; }
+    if (/^(?:lands?|landing|down|comes?\s+down)$/.test(w)) { how.land = true; continue; }
+    if (/^no\s+tests?$/.test(w)) how.noTest = true;
   }
   const out = { who, to, how, key, shut, then };
   if (to === "out") return { who, to, by, how, key, shut, then };

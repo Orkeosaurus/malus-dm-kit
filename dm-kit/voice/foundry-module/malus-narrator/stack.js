@@ -100,7 +100,8 @@ export function dataOf(td, at = null) {
   const rides = mountOf(td);
   return { id: td.id, name: td.name, x: p.x + w / 2, y: p.y + h / 2, w, h, pc: isPlayerToken(td), hidden: !!td.hidden,
     gone: !!td.flags?.world?.malusState?.gone, body: isBody(td), vehicle: (G()?.actors?.get?.(td.actorId) ?? td.actor)?.type === "vehicle",
-    rides };
+    rides, ...((Number(td._source?.elevation ?? td.elevation) || 0) > 0 ? { up: true } : {}),   // skycraft (#111 Build 3): the air and the ground
+    ...(td.flags?.world?.malusAboard?.craft ? { aboard: td.flags.world.malusAboard.craft } : {}) };
 }
 // a rider stands on its mount's squares (mounts #111: placement.js pairUp; an older placement.js without it: as before)
 const paired = (list, moved = null) => (P?.pairUp ? P.pairUp(list, moved) : list);

@@ -1045,6 +1045,23 @@ export function sayModifier(test, n, label) {
     b.modifiersBreakdown = `${had}${had && !/(?:<br\s*\/?>|\n)\s*$/.test(had) ? br : ""}${bullet ? `${bullet} ` : ""}${label} (${n >= 0 ? "+" : ""}${n} Modifier)${br}`;
   } catch (e) { console.warn("Malus fight | the card's list of modifiers", e); }
 }
+// Flight (Core, the Flight trait; mounts and skycraft #111 Build 3, sky.js): a shot at a flier counts one range band
+// further, and a flier's own shot is -20. Once a test (the mark malusFlight stays in its options). One band past
+// Extreme cannot reach: the shooter is told, the roll is the player's.
+function flightOdds(test) {
+  const o = test.preData.options;
+  if (o.malusFlight) return;
+  o.malusFlight = true;
+  let r = null;
+  try { r = globalThis.MalusSky?.shotMods?.(test); } catch (e) { console.warn("Malus fight | Flight", e); }
+  if (!r) return;
+  for (const m of r.mods) {
+    if (!m.n) continue;
+    test.preData.testModifier = (Number(test.preData.testModifier) || 0) + m.n;
+    sayModifier(test, m.n, m.label);
+  }
+  if (r.past) { try { globalThis.ui?.notifications?.warn?.(globalThis.MalusSky.lines.past); } catch {} }
+}
 // Outnumbering (Core p. 162; #85 Build 2, Dustin's decisions 4 and 6): every melee attack at a target in a fight gets
 // +20 for 2 to 1 and +40 for 3 to 1, counted from the Engaged record (engaged.js outnumberFor; the attacker counts
 // itself when it is just joining). said: the DM's word on the line ({bonus, ratio}), which replaces the count.
@@ -1081,6 +1098,7 @@ export function afterSetup(test, { group = null, outnumber = null } = {}) {
     const o = test?.preData?.options;
     if (!o || !engineRunning() || straying.has(test.item?.uuid)) return null;
     if (!isRanged(test.item)) return meleeOdds(test, outnumber);
+    flightOdds(test);
     if (group) {   // Shooting into a Group: no -20, the system's own (its "engaged" status) taken back too
       // (the line's own malusGroup is already in the options when the system made the test, so it is not what says
       // the -20 was taken back: engagedModifier at 0 is. PC step 2026-12-14: the system's -20 stayed on a group shot.)

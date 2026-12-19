@@ -145,6 +145,19 @@ test("in a fight a foe that steps aside keeps in reach of the one it is Engaged 
   assert.ok(Math.max(Math.abs(to.x - 350), Math.abs(to.y - 350)) <= 100, `beside the one it fights: ${JSON.stringify(to)}`);
 });
 
+test("skycraft (mounts #111 Build 3): the air and the ground share; people aboard one craft share; two in the air do not", () => {
+  assert.equal(P.stacked(tok("griffon", 3, 3, { up: true }), tok("bandit", 3, 3), GRID), false, "a flier over a foe on the ground");
+  assert.equal(P.stacked(tok("g1", 3, 3, { up: true }), tok("g2", 3, 3, { up: true }), GRID), true, "two fliers on one square");
+  assert.equal(P.stacked(tok("gyro", 3, 3, { vehicle: true, up: true }), tok("balloon", 3, 3, { vehicle: true }), GRID), false, "a craft over one landed");
+  assert.equal(P.stacked(tok("gyro", 3, 3, { vehicle: true }), tok("balloon", 3, 3, { vehicle: true }), GRID), true, "two crafts on the ground");
+  assert.equal(P.stacked(tok("a", 3, 3, { aboard: "b1" }), tok("b", 3, 3, { aboard: "b1" }), GRID), false, "two aboard one balloon");
+  assert.equal(P.stacked(tok("a", 3, 3, { aboard: "b1" }), tok("b", 3, 3, { aboard: "b2" }), GRID), true);
+  const e = eng([tok("griffon", 2, 2, { up: true }), tok("foe", 6, 2)]);
+  assert.deepEqual(e.free({ x: 250, y: 250 }, 1), [], "one placed new stands on the ground, under the flier");
+  const g = e.tokens().find(t => t.id === "griffon");
+  assert.deepEqual(e.free({ x: 650, y: 250 }, 1, { ignore: new Set(["griffon"]), mover: g }), [], "the flier over the foe");
+});
+
 test("the engine's free(): a body does not block a placement, and a rider goes with its mount", () => {
   const e = eng([tok("corpse", 2, 2, { body: true }), tok("horse", 6, 2, { size: 2 }), tok("rider", 6, 2, { rides: "horse" })]);
   assert.deepEqual(e.free({ x: 250, y: 250 }, 1), [], "on the body's square");
