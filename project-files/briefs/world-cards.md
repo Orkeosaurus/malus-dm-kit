@@ -5,6 +5,11 @@ effort, not Fable, and Dustin was told. Three builds, at the END of the queue af
 issue: #114. Generic for any campaign. It also answers campaign memory map
 #3's ticket #10 ("What gets a card besides NPCs").
 
+**Build 1 PASSED its PC step 2026-12-19** (thread "Build world cards Build 1"; main 07c52c7 to a8ff345). Run 2 at
+763ffcd played the whole sandbox evening, the refresh and the scribe's pass, all passing, with the quiz at 9 of 10;
+run 4 at a8ff345 (`--quiz-only`) scored 10 of 10 after the summary's "More on the card" line and the guide part's
+"read the card first" line. Builds 2 and 3 not started.
+
 ## Where it came from
 
 Dustin, 2026-12-16: "Should we make a silly tavern bridge". The answer was no bridge: SillyTavern can't see tokens,
