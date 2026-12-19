@@ -120,13 +120,16 @@ function shuffled(list, seed) {
 function hash(str) { let h = 2166136261; for (const ch of String(str)) { h ^= ch.charCodeAt(0); h = Math.imul(h, 16777619); } return h >>> 0; }
 
 // ---------- two tokens never share a square (token stacking, #106) ----------
-// A token here: {id, name, x, y (its CENTRE), w, h (pixels), pc?, hidden?, gone?, body?, vehicle?, rides?: <token id>}.
+// A token here: {id, name, x, y (its CENTRE), w, h (pixels), pc?, hidden?, gone?, body?, vehicle?, rides?: <token id>,
+// up?: in the air (an elevation above 0), aboard?: <the skycraft token it is aboard>}.
 // A grid: {square: true, size, x?, y?} (where the lines cross), or null on a map with no squares.
 // A token takes its square unless it has gone out (it stands nowhere) or is a dead foe's body. A player character who
 // is down still takes theirs.
 const takesSquare = t => !!t && !t.gone && !(t.body && !t.pc);
-// Only a rider and its mount, or someone on a cart, coach or boat (a vehicle's token), may share.
-const mayShare = (a, b) => (!!a.vehicle !== !!b.vehicle) || (a.rides != null && a.rides === b.id) || (b.rides != null && b.rides === a.id);
+// Only a rider and its mount, someone on a cart, coach or boat (a vehicle's token), people aboard one skycraft, or a
+// token in the air over one on the ground (mounts and skycraft #111, Build 3) may share.
+const mayShare = (a, b) => (!!a.vehicle !== !!b.vehicle) || (!!a.up !== !!b.up) || (a.aboard != null && a.aboard === b.aboard) ||
+  (a.rides != null && a.rides === b.id) || (b.rides != null && b.rides === a.id);
 // A rider stands on every square of its mount (mounts #111, Build 1): each token whose `rides` names a token in the list
 // takes that mount's box, so reach, stacking and a drop measure from the mount's squares. moved: the id of a token
 // judged at a new place (a drop still to come); when that is the rider, the pair is where the rider's corner goes (its
@@ -432,7 +435,7 @@ function prepare(map) {
     // a dead foe's body takes no square; a rider stands with its mount and people stand on a cart or a boat (o.mover:
     // the token being placed, when it is one already on the map)
     for (const t of tokens) {
-      if (o.ignore?.has?.(t.id) || !takesSquare(t) || (o.mover && mayShare(o.mover, t))) continue;
+      if (o.ignore?.has?.(t.id) || !takesSquare(t) || (o.mover ? mayShare(o.mover, t) : !!t.up)) continue;   // one placed new stands on the ground
       if (overlaps(p, r, t, t.r)) { why.push(`on ${t.name ?? "another token"}`); break; }
     }
     for (const t of o.taken ?? []) if (overlaps(p, r, t, t.r ?? S / 2)) { why.push("on another one placed now"); break; }

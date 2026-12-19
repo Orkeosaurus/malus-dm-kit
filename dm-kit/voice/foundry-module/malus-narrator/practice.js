@@ -151,19 +151,41 @@ async function move(m) {
   // a practice player is a player: a square where someone it can see is standing is refused (#106)
   const who = standingAt(tok, dest);
   if (who) return `refused: ${who} is standing there`;
-  const was = { x: tok.document.x, y: tok.document.y };
+  const was = { x: tok.document.x, y: tok.document.y }, since = Date.now();
   try {
     if (typeof tok.document.move === "function") await tok.document.move({ x: dest.x, y: dest.y });
     else await tok.document.update({ x: dest.x, y: dest.y });
   } catch (e) { return `refused: ${e.message ?? e}`; }
-  if (tok.document.x === was.x && tok.document.y === was.y && (dest.x !== was.x || dest.y !== was.y)) {
-    const r = globalThis.MalusStack?.refused?.().at(-1);
-    if (r && Date.now() - r.at < 5000) return `refused: ${r.name} is standing there`;
-    // a practice player is a player: past its PC's combat move the move is refused, with the yards left (#115)
-    const far = globalThis.MalusMoveLimit?.refused?.().at(-1);
-    return far && Date.now() - far.at < 5000 ? `refused: ${far.line}` : "refused: the move did not happen";
+  const got = await settled(tok, was, dest, since);
+  const said = E.moveResult(was, got, dest, canvas.grid.size, Number(canvas.scene.grid.distance) || 2);
+  if (said) return said;
+  const r = globalThis.MalusStack?.refused?.().at(-1);
+  if (r && Date.now() - r.at < 5000) return `refused: ${r.name} is standing there`;
+  // a practice player is a player: past its PC's combat move the move is refused, with the yards left (#115)
+  const far = globalThis.MalusMoveLimit?.refused?.().at(-1);
+  return far && Date.now() - far.at < 5000 ? `refused: ${far.line}` : "refused: the move did not happen";
+}
+
+// Where the token stands once its move is over. Foundry 14 can resolve move() before the new position is stored, so a
+// read right after it saw no move (night 2026-12-18_2211: the move landed, the stand-in was told "refused", #116). The
+// animation first, then a short poll: done at the destination, on a refusal told since `since`, when it stopped part
+// way, or after 5 seconds.
+async function settled(tok, was, dest, since) {
+  const end = Date.now() + 5000, wait = (ms) => new Promise((ok) => setTimeout(ok, ms));
+  const at = () => ({ x: tok.document.x, y: tok.document.y });
+  const same = (a, b) => a.x === b.x && a.y === b.y;
+  const told = () => [globalThis.MalusStack?.refused?.().at(-1), globalThis.MalusMoveLimit?.refused?.().at(-1)]
+    .some((x) => x && x.at >= since);
+  try { const p = tok.movementAnimationPromise; if (p) await Promise.race([p, wait(5000)]); } catch {}
+  let last = at(), still = 0;
+  while (Date.now() < end && !same(last, dest) && !told()) {
+    await wait(150);
+    const now = at();
+    still = same(now, last) ? still + 1 : 0;
+    last = now;
+    if (!same(now, was) && still >= 6) break;   // stopped part way for about a second: Foundry cut it short
   }
-  return "moved";
+  return at();
 }
 
 async function door(want) {

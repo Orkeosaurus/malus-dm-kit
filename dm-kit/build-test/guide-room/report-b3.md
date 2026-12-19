@@ -1,11 +1,11 @@
-# Guide room Build 3 (Next to move): the situations (2026-12-19T18:52:43.539Z)
+# Guide room Build 3 (Next to move): the situations (2026-12-19T18:56:16.242Z)
 
 ## a ready check still waiting (ready check)
 
 Tools: none
 
 ```
-> (OOC) Still waiting on Dustin before the gate guards speak. Dustin, are you ready, or do you need a minute?
+> (OOC) Still waiting on Dustin: ready when you are, then the gate guards speak.
 ```
 
 ## Checks

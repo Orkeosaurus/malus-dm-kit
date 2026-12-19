@@ -296,6 +296,8 @@ async function availability(space, a, ctx, { buyer = false } = {}) {
 // ---------------------------------------------------------------- the ops
 async function find(a) {
   if (!a.item) return 'find needs item: "<name>"';
+  const craft = globalThis.MalusSky?.sheetFor ? await globalThis.MalusSky.sheetFor(a.item) : null;   // a skycraft (#111 Build 3)
+  if (craft) return `${craft.name}: a Dwarf skycraft, ${E.coinText(Math.round(Number(craft.gc) * E.GC))} (the Dwarfs book; Exotic). Only a Dwarf buys one: offer {to: "<Dwarf PC>", item: "${craft.name}"} posts its pay card.`;
   const hits = await lookUp(a.item, a.from);
   if (!hits.length) {
     const n = (await itemIndex()).length;
@@ -364,6 +366,9 @@ async function offer(space, a) {
   if (!user) return `No player of ${buyer.name} is in the game, so no card was posted. Offer again when they are on.`;
   const out = [], st = storeOf(space);
   for (const x of list) {
+    // a Dwarf skycraft (mounts #111 Build 3): no item list has it, its Dwarfs sheet does; a pay card, only for a Dwarf
+    const craft = globalThis.MalusSky?.sheetFor ? await globalThis.MalusSky.sheetFor(x.item) : null;
+    if (craft) { out.push(await craftBill(st, buyer, user, craft, x)); continue; }
     const f = await oneItem({ item: x.item, from: x.from });
     if (f.error) { out.push(`${x.item}: ${f.error}`); continue; }
     const it = f.hit;
@@ -406,6 +411,24 @@ async function offer(space, a) {
   await saveStore(space, st);
   const posted = out.filter((l) => /card: /.test(l)).length;
   return `${out.join("\n")}${posted ? `\nWhispered to ${user.name}${user.isGM ? " (the Gamemaster window, where they play)" : ""}. Pay is the player's own press; your digest says when it lands. Never take the coin yourself.` : ""}`;
+}
+
+// a skycraft's pay card: the Dwarfs sheet's price (the book's table where the sheet has none), or the DM's price. Paid,
+// upkeep.js hands the bill to the sky code, which makes the craft (sky.js paid). -> the DM's line
+async function craftBill(st, pc, user, c, x) {
+  const L = globalThis.MalusSky.lines;
+  if (!globalThis.MalusSky.isDwarf(pc)) return L.notDwarf(pc.name, c.name);
+  const exact = x.price !== undefined ? E.parseCoin(x.price) : null;
+  if (x.price !== undefined && exact === null) return `${c.name}: price needs coin, like "250 GC"`;
+  const bp = exact ?? Math.round(Number(c.gc) * E.GC);
+  if (!(bp > 0)) return `${c.name}: its sheet gives no price; give price`;
+  const PayMsg = globalThis.CONFIG?.ChatMessage?.dataModels?.pay;
+  if (!PayMsg?.createPayMessage) return "the WFRP4e pay request card isn't available in this system version";
+  const id = rid();
+  try { await PayMsg.createPayMessage(E.payString(bp), { product: c.name, player: user.name }, { flags: { world: { malusBill: { id, bp, actor: pc.id } } } }); }
+  catch (e) { console.error("Malus shop | the craft's pay card", e); return `the system's pay card could not be posted (${e?.message ?? e}); no bill is open`; }
+  st.bills.push({ id, user: user.id, payer: pc.name, bp, for: `a ${c.name}`, t: Date.now(), paid: false, sky: { pack: c.pack, id: c.id, name: c.name }, actor: pc.id });
+  return L.billed(pc.name, c.name, E.coinText(bp), user.name);
 }
 
 async function bill(space, a) {
@@ -572,7 +595,7 @@ export async function settle({ user, bp } = {}) {
     if (!b) continue;
     b.paid = Date.now();
     await saveStore(space, st);
-    return { line: `Bill: ${first(b.payer)} paid ${E.coinText(b.bp)} for ${b.for}.`, space, for: b.for };
+    return { line: `Bill: ${first(b.payer)} paid ${E.coinText(b.bp)} for ${b.for}.`, space, for: b.for, ...(b.sky ? { sky: b.sky, actor: b.actor } : {}) };
   }
   return null;
 }

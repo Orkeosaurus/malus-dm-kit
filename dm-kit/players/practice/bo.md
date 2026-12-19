@@ -1,11 +1,9 @@
 # Bo
 
 ## Said (the player's own marks and words; these win)
-- Quiz 2026-12-18: Love it: mystery and clues, talking to people. Less please: fights. Fine: the rest.
-- In their words (2026-12-18): "PSTAWORDS riddles and old papers above all"
 
 ## Seems (read from play by the table hand; a guess, never told to anyone as fact)
-- Not enough to tell yet.
+- Talking to people: Bo spent most of the night haggling and bargaining with Marta, Engel and Wilma, and kept pressing for deals and conversations. (2026-12-19; 1 night)
 
 ## Checked
 - Not yet.
@@ -13,4 +11,4 @@
 ## Earlier
 (nothing yet)
 
-<!-- tastes-data: {"name":"Bo","pc":"","uid":"","quiz":{"date":"2026-12-18","marks":{"mystery":"love","talking":"love","fights":"less"}},"words":{"date":"2026-12-18","text":"PSTAWORDS riddles and old papers above all"},"said":[],"seems":{},"nights":[],"checked":[],"earlier":[],"practice_ok":false} -->
+<!-- tastes-data: {"name":"Bo","pc":"","uid":"","quiz":null,"words":null,"said":[],"seems":{"talking":{"why":"Bo spent most of the night haggling and bargaining with Marta, Engel and Wilma, and kept pressing for deals and conversations.","last":"2026-12-19","nights":1}},"nights":["2026-12-19"],"checked":[],"earlier":[],"practice_ok":false} -->

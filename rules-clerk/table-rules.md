@@ -106,6 +106,10 @@ automatically.
   underground it waits outside. Its care is by the book (Up in Arms: Animal Care; a neglected day, the
   animal's Endurance test). No owned book prices stabling, so an inn's price is the DM's, kept the
   same once named. Riding pace, pushed hours and the Riding Mishap table: Enemy in Shadows.
+- Skycraft (Dustin, 2026-12-15, #111): by the Dwarfs book. Only a character with Sail (Skycraft)
+  flies one; take-off and landing are Average (+20) Sail (Skycraft) tests; only a Dwarf may buy one.
+  People aboard move with the craft. Height is on the token; the air and the ground never fight in
+  melee. Coal: 8 hours, 4 with the steam gun fired more than once; a war balloon a week.
 - Small scenery (Dustin, 2026-11-28): a player may ask whether a small thing is there and be asked
   to say why it is (GM Screen booklet p. 3). Never anything a book or the map fixes, no person, no
   way out, no treasure.

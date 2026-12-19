@@ -59,7 +59,8 @@
 //   mount {rider, mount} | dismount {rider}      an NPC rider and its mount (mounts #111): mount.js (MalusMount.line) links
 //                                                them, seats the rider on the mount's corner (the pair then moves as one)
 //                                                or sets it down beside; a PC is refused (Rule Zero), and so is a
-//                                                player's animal as the NPC's mount
+//                                                player's animal as the NPC's mount; a skycraft for the mount puts the NPC
+//                                                aboard it (sky.js, mounts #111 Build 3), dismount from a landed one
 //   advantage {token, by | value}                a fighter's Advantage, by the system's own setAdvantage (issue #86): +N or
 //                                                -N changes it, a number sets it; only in a fight on the players' map
 //                                                and only for a token in it; the answer is the fact "<name> has N"

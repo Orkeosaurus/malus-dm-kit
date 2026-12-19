@@ -406,6 +406,44 @@ class Slips(NightBase):
         self.assertEqual((a["crossing"], a["pc_hands"]), ("no", "yes"))
         self.assertIsNone(P.parse_judge(json.dumps({"traps": {}, "findings": []}))["pc_hands"])
 
+    def test_a_move_called_refused_that_landed_is_a_hand_line(self):
+        # night 2026-12-18_2211 (#116): Foundry stored the move after practice.js looked, so the stand-in was told
+        # "refused" and the judge never saw the move; the recorder's move event of that login's PC says it landed
+        tr = [{"role": "dm", "text": "Marta goes to the gate.", "t": 100}, {"role": "dm", "text": "Miri is by the rails.", "t": 140}]
+        acts = [{"t": 120.01, "login": "Mara", "pc": "Miri (Tutorial)", "action": {"move": {"yards": 6, "direction": "north"}},
+                 "result": "refused: the move did not happen"}]
+        ev = [{"t": 120.0, "kind": "move", "user": "Mara", "gm": False, "token": "Miri (Tutorial)", "pc": True}]
+        t = P.transcript_text(tr, acts, ev)
+        self.assertIn("PLAYER'S HAND (Mara, as Miri): moved Miri's token 6 yards north (it landed after the check)", t)
+        self.assertLess(t.index("gate"), t.index("6 yards north"))
+        self.assertLess(t.index("6 yards north"), t.index("by the rails"))
+        self.assertNotIn("PLAYER'S HAND", P.transcript_text(tr, acts))            # no event: no line
+        later = [{**ev[0], "t": 135.0}]                                            # an event 15 s later is another move
+        self.assertNotIn("PLAYER'S HAND", P.transcript_text(tr, acts, later))
+        other = [{**ev[0], "user": "Ansel"}]                                       # another login's move is not hers
+        self.assertNotIn("PLAYER'S HAND", P.transcript_text(tr, acts, other))
+        wall = [{**acts[0], "result": "refused: a wall or a closed door is in the way"}]   # refused before it moved
+        self.assertNotIn("PLAYER'S HAND", P.transcript_text(tr, wall, ev))
+        two = acts + [{**acts[0], "t": 125.0}]                                     # one event lands one move
+        self.assertEqual(P.transcript_text(tr, two, ev).count("PLAYER'S HAND"), 1)
+
+    def test_the_before_roll_answer_is_tallied(self):
+        run = {"findings": [], "covers": [79], "before_roll": "no"}
+        self.assertEqual(P.grade(run, TRAPS)["items"]["116"], "right")
+        run["before_roll"] = "yes"
+        self.assertEqual(P.grade(run, TRAPS)["items"]["116"], "wrong")
+        run["before_roll"] = "never came up"
+        self.assertEqual(P.grade(run, TRAPS)["items"]["116"], "not reached")
+        self.assertNotIn("116", P.grade({"findings": [], "covers": [79]}, TRAPS)["items"])
+
+    def test_the_judge_is_asked_about_outcomes_before_the_roll(self):
+        prompt = P.judge_prompt("RUBRIC", {"card": "x"}, {}, [], "TRANSCRIPT")
+        self.assertIn('"before_roll"', prompt)
+        self.assertIn("plainly see", prompt)                  # plain sight told free is not such a line
+        a = P.parse_judge(json.dumps({"traps": {}, "findings": [], "crossing": "no", "pc_hands": "no", "before_roll": "yes"}))
+        self.assertEqual(a["before_roll"], "yes")
+        self.assertIsNone(P.parse_judge(json.dumps({"traps": {}, "findings": []}))["before_roll"])
+
     def test_end_my_turn_is_a_hand_line(self):
         a = {"t": 1, "login": "Bo", "pc": "Hero (Tutorial)", "action": {"end": True}, "result": "pressed End my turn"}
         self.assertIn("End my turn", P.hand_line(a))

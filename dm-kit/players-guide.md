@@ -278,6 +278,14 @@ Looking at a map with `/map` is never an action: your character hasn't done anyt
   owe a Ride test to stay on; fail and you fall where you are. If your mount panics (Broken), your panel
   offers **Calm** (a Ride test) and **Jump off**. Do neither and it bolts when your turn ends, with you
   on it: the one time the game moves your token for you.
+- **Skycraft** (Dwarfs: gyrocopters, war balloons, airships). Anyone may ride in one; only a character
+  with Sail (Skycraft) flies it, and only a Dwarf can buy one. Beside a landed craft your panel shows
+  **Board**; aboard, **Get off**. The pilot gets **Take off** and **Land** (each an Average Sail
+  (Skycraft) test you roll), **Height**, and in a gyrocopter **Burst** (a Challenging test: five times
+  its Move this turn). At the controls you drag the craft's token to fly it, even one that is not yours (until
+  you let go). Aboard, your token goes wherever the craft goes; you cannot step off in the air.
+  Shots at a flier count one range band further, and its own shots are -20. Coal runs out: 8 hours.
+  A flying mount (a griffon) gets **Fly up** and **Land** on your panel instead.
 
 ## 8. The table's own rules
 

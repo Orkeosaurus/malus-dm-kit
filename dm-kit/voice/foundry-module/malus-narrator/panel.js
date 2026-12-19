@@ -7,7 +7,7 @@ import { pickFor } from "./pick.js";
 // Private messages to the DM stay with their sender (GM logins see them folded away): private.js
 import { forViewer, stateForViewer } from "./private.js";
 // Who a test the DM offers belongs to, and which roll answers it (offers.js)
-import { norm, claim, offerFor, markRolled, paragraphOf, nameMatches, firstName, offerOf, rollFields, doubleOf, READ_AT } from "./offers.js";
+import { norm, claim, offerFor, markRolled, paragraphOf, nameMatches, firstName, offerOf, rollFields, doubleOf, READ_AT, keepOpen, dropStale } from "./offers.js";
 // Table-chat posts no person typed (a module's weather, a result card) never wake the DM: chat-kind.js
 import { machinePost } from "./chat-kind.js";
 // What the speaker's PC can see, for the DM's "In view" block (issue #25 Build 3, view.js)
@@ -29,6 +29,8 @@ import { entryClips, newestStory } from "./story.js";
 // "Play through" brings the old panel back)
 import { initChatLines, playsThroughChat } from "./chat-lines.js";
 import { asLine } from "./chat-route.js";
+// A round counter is a Combat that is no fight (rounds-engine.js): it never ends a carried test (#116)
+import { isCounter } from "./rounds-engine.js";
 // Which character this login plays comes from Foundry (party.js): its assigned character, else the
 // character it owns; on the GM login, the "PC played from the GM login" setting.
 const NO_PC = "This login has no character to roll for: give it one in User Configuration (or, on the GM login, set Malus Narrator > PC played from the GM login).";
@@ -272,12 +274,14 @@ async function poll() {
   if (polling) return;
   polling = true;
   syncMode();
+  dropCarried("time");   // a carried test's 30 minutes (#116)
   try {
     const asked = shownMode;
     const st = await api(`/state?since=${count}&mode=${asked}`);
     if (asked !== mode()) { polling = false; return; }   // scene changed mid-request
     if (online === false || st.count < count) {   // reconnected or new session: redraw everything
-      el.querySelector(".mdm-log").innerHTML = ""; count = 0; lastReply = null; online = true; polling = false; return poll();
+      // the history comes again from its start: no test of the old conversation is carried into it (#116)
+      el.querySelector(".mdm-log").innerHTML = ""; count = 0; lastReply = null; online = true; polling = false; pending = []; return poll();
     }
     online = true;
     forViewer(st.history, game.user).forEach((e, i) => {
@@ -730,15 +734,43 @@ function shotShut(t) {
     return r.kind === "weapon" && r.item ? shotBlockedFor(actor, r.item) : null;
   } catch { return null; }
 }
-// keep the pending list in step with the conversation: a DM reply sets it, rolling one clears it
+// a history entry's time in ms (the bridge writes seconds)
+const msOf = (t) => (Number.isFinite(Number(t)) && Number(t) > 0 ? (Number(t) < 1e11 ? Number(t) * 1000 : Number(t)) : null);
+// #116: a test carried over from an earlier reply ends when the map shown changes, a fight on it is made, starts or
+// ends ("scene", "fight"), or 30 minutes after its reply ("time", at each poll: offers.js dropStale)
+let pendingScene = null;
+function dropCarried(why) {
+  if (!pending.some((t) => t.carried)) return;
+  if (why === "time") {
+    const left = dropStale(pending);
+    if (left.length === pending.length) return;
+    pending = left;
+    return drawPending();
+  }
+  if (why === "scene") {
+    const id = canvas?.scene?.id ?? null;
+    if (id === pendingScene) return;
+    pendingScene = id;
+  }
+  pending = pending.filter((t) => !t.carried);
+  drawPending();
+}
+// a fight on the map this window shows (a round counter is no fight): made, started (round 1) or ended
+const fightHere = (c) => !!c && !isCounter(c) && (!c.scene || c.scene.id === canvas?.scene?.id);
+
+// keep the pending list in step with the conversation: a DM reply sets it (a test still open for this window's PC
+// stays, #116), rolling one clears it
 function trackPending(e) {
   if (e.role === "dm" && (e.desk === "roll" || e.desk === "blow")) return;   // the roll desk's telling, or a blow code told (#88), asks for nothing: other PCs keep their buttons
   if (e.role === "dm") {   // the rest of a reply after its early beat adds to the buttons instead of replacing them
     // an Engaged PC's bow or crossbow "Attack on" gets no button (Core p. 161, #85): the DM was told why (fight.js)
     const t = parseTests(e.text).filter((x) => !shotShut(x)), w = parseWorldRolls(e.text);
     for (const x of t) x.at = e.t ?? null;   // which reply: the same words later are a new Opposed Test (#90 Build 2)
+    for (const x of t) x.seen = msOf(e.t) ?? Date.now();   // when its reply came: a carried test goes after 30 minutes (#116)
     for (const x of t) if (x.extended) putExtended(x, e);
-    pending = e.follows ? [...pending, ...t] : t;
+    // #116: a reply that calls no test for this window's PC leaves its open one standing (the DM may answer another
+    // player first); one that calls a test for it replaces it (offers.js keepOpen)
+    pending = keepOpen(pending, t, { me: pc()?.name, follows: !!e.follows });
     worldRolls = e.follows ? [...worldRolls, ...w] : w;
   }
   else if (e.role === "roll") {
@@ -1189,6 +1221,10 @@ export function initPanel() {
   Hooks.on("canvasReady", () => poll());
   for (const h of ["createActor", "deleteActor", "updateActor"]) Hooks.on(h, () => { drawPicker(); drawTutorialButton(); });
   Hooks.on("canvasReady", () => drawTutorialButton());
+  pendingScene = canvas?.scene?.id ?? null;                    // #116: a carried test ends with its map ...
+  Hooks.on("canvasReady", () => dropCarried("scene"));
+  for (const h of ["createCombat", "deleteCombat"]) Hooks.on(h, (c) => { if (fightHere(c)) dropCarried("fight"); });   // ... or a fight here
+  Hooks.on("updateCombat", (c, ch) => { if (ch?.round === 1 && fightHere(c)) dropCarried("fight"); });
   drawTutorialButton();
   Hooks.on("malusFightOffers", () => drawPending());   // a Defend or Hit choice came or went (fight.js)
   Hooks.on("malusOwed", () => drawPending());           // an owed test came or went (tests.js)
@@ -1228,9 +1264,13 @@ export function initPanel() {
       // #90 Build 2: a line "against <someone>'s <test>": the table GM's window rolls the other side and sends both; a
       // Fortune reroll of this side meets the same roll of the other
       const o = offerOf(pending, text);
+      // #116: a roll the table's window sends for this one takes its button now, as its echo would (a test carried
+      // past a reply to another player no longer goes with the next reply)
+      const handedOff = () => { pending = markRolled(pending, text); drawPending(); };
       // #94: a Heal line "on <patient>": the table GM's window applies it and sends the roll with what it did
       const hl = globalThis.MalusSick?.healOffer?.(test, o, fields) ?? null;
       if (hl) {
+        handedOff();
         globalThis.MalusSick.healRolled(test, hl.offer, { text, fields, reroll: hl.reroll })
           .then((r) => { if (r !== "taken") send(`${text} (Heal on ${hl.offer.heal.on}: the table's window did not take it, so apply it by hand.)`, "roll", fields); })
           .catch((e) => { console.warn("Malus DM | Heal", e); send(text, "roll", fields); });
@@ -1240,6 +1280,7 @@ export function initPanel() {
       const opp = o?.against ? o : again;
       if (opp) {
         if (o?.against) lastAgainst.set(test.actor.id, { offer: o, at: Date.now() });
+        handedOff();
         opposed(test, opp, { text, fields, reroll: !o || !!fields.reroll })
           .then((r) => { if (r !== "taken") send(`${text} (Against ${opp.against.target ?? `${opp.against.who}'s ${opp.against.test}`}: the table's window did not take it, so compare by hand.)`, "roll", fields); })
           .catch((e) => { console.warn("Malus DM | Opposed Test", e); send(text, "roll", fields); });
@@ -1260,6 +1301,7 @@ export function initPanel() {
   globalThis.MalusOffers = {
     build: "roll-offers 2026-11-20",
     rollDesk: "roll-desk 2026-11-25",   // the roll desk's fields (issue #54): what a roll of this text would send
+    openTests: "open-tests 2026-12-19b",   // a called test keeps its button through a reply to another player (#116); "b": a roll handed to the table takes its button
     fields: (actor, skill, result, text) => rollFields({ actor, skill, result, offer: offerOf(pending, text), allTests: critsAll() }),
     describe: (test) => describe(test),   // the line the DM gets for a roll (dm-kit/build-test/difficulty: a double outside a fight)
     pc: () => pc()?.name ?? null,
