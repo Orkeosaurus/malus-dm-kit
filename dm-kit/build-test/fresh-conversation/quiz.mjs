@@ -131,7 +131,7 @@ info(`refresh: ${rec.before} -> ${rec.after} tokens in ${rec.seconds} s, ${rec.e
 check(/\(\s*ready\s*\)/i.test(rec.reply ?? ""), "2. the fresh conversation answered > (ready)", rec.reply);
 const note = fs.existsSync(NOTE) ? fs.readFileSync(NOTE, "utf8") : "";
 check(fs.existsSync(NOTE) && fs.statSync(NOTE).mtimeMs > noteBefore, "2. the handover note was written (sandbox\\handover.md)");
-const heads = ["Now", "On the table", "Who is here", "Each PC", "The question on the table", "Tonight so far", "Promises",
+const heads = ["Now", "On the table", "Who is here", "Each PC", "The question on the table", "This scene so far", "Promises",
   "Rolls", "Secrets", "Rulings", "Spotlight", "Your next moves", "Unfinished"].filter((h) => new RegExp(`^#+\\s*${h}`, "mi").test(note));
 check(heads.length >= 11, `2. the note has the headings (${heads.length} of 13)`, heads);
 check(note.length <= 8000, `2. the note is about 6 KB at most (${note.length} chars)`);

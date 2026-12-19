@@ -16,9 +16,16 @@ record and only the DM writes it.
 Private whispers never go to the model: code writes them into the notes word for word, marked
 private. The model's text is only ever a memory aid. No bridge or Foundry imports here; the
 model is a call(messages, max_tokens, temperature, timeout) -> str | None handed in.
+
+World cards #114 (2026-12-19): the DM's own scene summaries (dm-kit/scenes/<night>.md, world_cards.py) come in
+through scenes(mode, date) -> [summary], handed in. A notes pass then gets them at its head in place of its own
+last notes, and the transcript since the last summary only; the story-so-far entry of a night with summaries is
+rolled up from them.
 Campaign-neutral: no scene, actor, player or plot name lives here.
 """
 import glob, json, os, re, threading, time
+
+import world_cards as WC
 
 GAP_HOURS = 6            # a gap this long starts a new session date
 MAX_PASS_CHARS = 6000    # transcript text in one notes pass
@@ -115,16 +122,25 @@ def private_line(item):
     return f'- (private, the DM to {to or "a player"}) "{text}"'
 
 
-def notes_messages(prior, transcript):
-    prev = "\n".join(prior[-15:]) if prior else "(none yet)"
+SCENES_LEAD = "What has happened tonight, from the game master's own scene summaries (for names and continuity):"
+
+
+def notes_messages(prior, transcript, scenes=""):
+    """scenes: tonight's summaries (world_cards.scribe_head), used at the head in place of the prior notes."""
+    if scenes:
+        head = f"{SCENES_LEAD}\n{scenes}"
+    else:
+        head = "Notes already written (for names and continuity):\n" + ("\n".join(prior[-15:]) if prior else "(none yet)")
     return [{"role": "system", "content": NOTES_SYSTEM},
-            {"role": "user", "content": f"Notes already written (for names and continuity):\n{prev}\n\n"
+            {"role": "user", "content": f"{head}\n\n"
                                         f"New transcript:\n{transcript}\n\nBullets about the new transcript:"}]
 
 
 class Scribe:
-    def __init__(self, root, call, log=None, now=time.time):
+    def __init__(self, root, call, log=None, now=time.time, scenes=None):
+        """scenes(mode, date) -> that night's scene summaries (world_cards.read_scenes), or None for none."""
         self.root, self.call, self.now = root, call, now
+        self.scenes_of = scenes
         self.log = log or (lambda m: None)
         self.lock = threading.RLock()       # the files; held only for quick reads and writes, never a model call
         self.pass_lock = threading.Lock()   # one notes pass at a time (the model call runs under this one only)
@@ -216,6 +232,44 @@ class Scribe:
             return []
         return [l for l in lines if l.startswith("- ") and not l.startswith("- (private")]
 
+    def scenes(self, mode, date):
+        """That night's scene summaries, [] when none or the reader fails (the scribe carries on as before)."""
+        if not self.scenes_of or not date:
+            return []
+        try:
+            return list(self.scenes_of(mode, date) or [])
+        except Exception as e:
+            self.log(f"scribe ({mode}): scene summaries could not be read ({e})")
+            return []
+
+    def bullets_after(self, mode, date, since):
+        """The bullets (private lines left out) of that date's passes that ended at or after `since` (epoch), for
+        what the DM's scene summaries do not cover yet. A pass's time is its "### HH:MM to HH:MM" head, rebuilt from
+        the date (a clock that goes back has passed midnight)."""
+        try:
+            with open(self.notes_path(mode, date), encoding="utf-8") as f:
+                lines = f.read().splitlines()
+        except FileNotFoundError:
+            return []
+        try:
+            base = time.mktime(time.strptime(date, "%Y-%m-%d"))
+        except ValueError:
+            return []
+        out, keep, day, last = [], False, 0, None
+        for l in lines:
+            m = re.match(r"^### (\d\d):(\d\d) to (\d\d):(\d\d)", l)
+            if m:
+                a, b = int(m.group(1)) * 60 + int(m.group(2)), int(m.group(3)) * 60 + int(m.group(4))
+                if last is not None and a < last:
+                    day += 1
+                end_day = day + (1 if b < a else 0)
+                last = b
+                day = end_day
+                keep = base + end_day * 86400 + b * 60 >= since - 59        # the head is to the minute
+            elif keep and l.startswith("- ") and not l.startswith("- (private"):
+                out.append(l)
+        return out
+
     def note_pass(self, mode):
         """Note the next chunk of the feed. Returns True if the pointer moved, False if nothing
         was pending, the model did not answer (the chunk waits for next time) or the mode's notes
@@ -247,8 +301,15 @@ class Scribe:
                 if not chunk:
                     self._move(mode, end)
                     return True
-                transcript = "\n".join(render(it) for it in chunk if it.get("kind") in TRANSCRIPT_KINDS).strip()
-                msgs = notes_messages(self.prior_bullets(mode, date), transcript) if transcript else None
+                scenes = self.scenes(mode, date)
+                since = scenes[-1]["t"] if scenes else 0         # the transcript since the last summary only
+                told = [it for it in chunk if it.get("kind") in TRANSCRIPT_KINDS
+                        and not (since and float(it.get("t") or 0) < since)]
+                transcript = "\n".join(render(it) for it in told).strip()
+                msgs = (notes_messages(self.prior_bullets(mode, date), transcript, WC.scribe_head(scenes))
+                        if transcript else None)
+                covered = bool(scenes) and not transcript and any(
+                    it.get("kind") in TRANSCRIPT_KINDS for it in chunk)
             bullets = []
             if msgs:
                 answered = False
@@ -276,9 +337,12 @@ class Scribe:
                 with open(path, "a", encoding="utf-8") as f:
                     if new:
                         f.write(f"# Scribe's notes, {date} (the DM Helper's scribe; GM only, not canon)\n\n")
-                    f.write(head + "\n" + "\n".join(bullets + facts + private) + "\n\n")
+                    mark = ([f"(covered by the DM's scene summaries, to {scenes[-1]['hm']})"] if covered else [])
+                    f.write(head + "\n" + "\n".join(mark + bullets + facts + private) + "\n\n")
                 self._move(mode, end)
-            self.log(f"scribe ({mode}): noted {len(chunk)} item(s) into {os.path.basename(path)}")
+            self.log(f"scribe ({mode}): noted {len(chunk)} item(s) into {os.path.basename(path)}"
+                     + (f", {len(scenes)} scene summar{'y' if len(scenes) == 1 else 'ies'} at its head"
+                        + (" (covered: no model call)" if covered else "") if scenes else ""))
             return True
 
     def _move(self, mode, end):
@@ -316,20 +380,27 @@ class Scribe:
         for i, d in enumerate(dates):
             if i == len(dates) - 1 and not include_latest:
                 continue
-            n = len(self.prior_bullets(mode, d))
-            if n and st.get(f"{mode}:{d}", {}).get("n") != n:
+            n, sc = len(self.prior_bullets(mode, d)), len(self.scenes(mode, d))
+            was = st.get(f"{mode}:{d}", {})
+            if (n or sc) and (was.get("n") != n or was.get("s", 0) != sc):
                 out.append(d)
         return out
 
     def rollup(self, mode, date):
+        """The story-so-far entry for a date: from the DM's scene summaries when that night has any (world cards
+        #114), else from the scribe's bullets."""
         bullets = self.prior_bullets(mode, date)
-        if not bullets:
+        scenes = self.scenes(mode, date)
+        source = (["- " + " ".join(l.strip() for l in e["text"].splitlines() if l.strip()) for e in scenes]
+                  if scenes else bullets)
+        if not source:
             return True
-        text = "\n".join(bullets)
+        lead = ", from the game master's own scene summaries" if scenes else ""
+        text = "\n".join(source)
         if len(text) > 5000:                       # too long for one call: condense in halves first
-            half = len(bullets) // 2
+            half = len(source) // 2
             parts = []
-            for part in (bullets[:half], bullets[half:]):
+            for part in (source[:half], source[half:]):
                 ans = self.call([{"role": "system", "content": CONDENSE_SYSTEM},
                                  {"role": "user", "content": "\n".join(part)}], max_tokens=500, temperature=0.2, timeout=180)
                 got = clean_bullets(ans, limit=2500)
@@ -340,7 +411,7 @@ class Scribe:
         ans = None
         for _ in range(2):
             ans = self.call([{"role": "system", "content": ROLLUP_SYSTEM},
-                             {"role": "user", "content": f"Session notes ({date}):\n{text}"}],
+                             {"role": "user", "content": f"Session notes ({date}){lead}:\n{text}"}],
                             max_tokens=450, temperature=0.2, timeout=180)
             entry = self._entry(ans)
             if entry:
@@ -349,7 +420,7 @@ class Scribe:
             return False
         self._put_entry(mode, date, entry)
         st = self._state()
-        st["rollups"][f"{mode}:{date}"] = {"n": len(bullets), "t": round(self.now())}
+        st["rollups"][f"{mode}:{date}"] = {"n": len(bullets), "s": len(scenes), "t": round(self.now())}
         self._save_state(st)
         self.log(f"scribe ({mode}): story-so-far entry for {date}")
         self._archive_if_long(mode)
@@ -448,8 +519,10 @@ class Scribe:
         return moved
 
     # ---------- the block for a new conversation ----------
-    def block(self, mode, max_words=300):
-        """What a new conversation's first prompt carries, or "" when there are no notes."""
+    def block(self, mode, max_words=300, tonight=None):
+        """What a new conversation's first prompt carries, or "" when there are no notes.
+        tonight: (night date, time of its last scene summary) when the prompt carries tonight's summaries (world cards
+        #114): that night's notes not yet rolled up are then only those after the last summary."""
         es = [e for e in self.entries(mode)]
         dated = sorted((e for e in es if e[0] != "Earlier"), key=lambda e: e[0])
         ordered = [e for e in es if e[0] == "Earlier"][:1] + dated
@@ -469,7 +542,11 @@ class Scribe:
         if latest:
             st = self._state()["rollups"].get(f"{mode}:{latest}", {})
             bl = self.prior_bullets(mode, latest)
-            if bl and st.get("n") != len(bl):
+            if tonight and tonight[0] == latest:
+                bl = self.bullets_after(mode, latest, tonight[1])
+                if bl:
+                    parts.append(f"Notes from {latest} after your last scene summary:\n" + "\n".join(bl[-40:]))
+            elif bl and st.get("n") != len(bl):
                 parts.append(f"Notes from {latest}, not yet rolled up:\n" + "\n".join(bl[-40:]))
         if not parts:
             return ""

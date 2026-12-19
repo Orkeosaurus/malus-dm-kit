@@ -228,7 +228,7 @@ class GuideRoom(Base):
     def test_the_scribes_block_brings_its_part(self):
         self.dm.state["session_id"] = None
         self.dm.scribed = lambda: True
-        self.dm._scribe_notes = lambda: "[Scribe's notes, from the DM Helper's scribe. A memory aid.]\nThe story so far: ..."
+        self.dm._scribe_notes = lambda tonight=None: "[Scribe's notes, from the DM Helper's scribe. A memory aid.]\nThe story so far: ..."
         p = self.prompt()
         self.assertIn("guide/helper/scribe.md", p)
         self.assertIn("Never read the notes out", p)

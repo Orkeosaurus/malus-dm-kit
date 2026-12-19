@@ -15,6 +15,7 @@ except Exception:
 import local_model as L  # noqa: E402
 import scribe as S  # noqa: E402
 import watch as W  # noqa: E402
+import world_cards as WC  # noqa: E402
 import bridge  # noqa: E402
 
 
@@ -253,7 +254,8 @@ class ScribeCase(unittest.TestCase):
         self.sc.append("campaign", kind, **f)
 
     def notes(self, date="2026-11-20"):
-        return open(self.sc.notes_path("campaign", date), encoding="utf-8").read()
+        with open(self.sc.notes_path("campaign", date), encoding="utf-8") as f:
+            return f.read()
 
 
 class Notes(ScribeCase):
@@ -480,6 +482,123 @@ class Rollup(ScribeCase):
         b = self.sc.block("campaign")
         self.assertIn("Notes from 2026-11-20, not yet rolled up:\n- Something happened.", b)
         self.assertIn("Full notes: panel\\scribe\\notes\\2026-11-20.md and panel\\scribe\\story-so-far.md", b)
+
+
+class SceneSummaries(ScribeCase):
+    """World cards #114: the DM's own scene summaries head the notes pass and make the night's rollup."""
+    def setUp(self):
+        super().setUp()
+        self.summaries = {}                  # (mode, date) -> [summary]
+        self.sc = S.Scribe(self.tmp, call=self.sc.call, now=lambda: self.t,
+                           scenes=lambda mode, date: self.summaries.get((mode, date), []))
+
+    def summary(self, text, date="2026-11-20"):
+        hm = time.strftime("%H:%M", time.localtime(self.t))
+        es = self.summaries.setdefault(("campaign", date), [])
+        es.append({"n": len(es) + 1, "hm": hm, "game": "", "text": text, "t": self.t - self.t % 60})
+
+    def test_the_head_is_the_summaries_and_the_transcript_only_what_came_after(self):
+        self.add("player", text="We walk to the mill.")
+        self.add("dm", text="The miller waves.")
+        self.t += 60                                          # the summary's clock is to the minute
+        self.summary("At the mill: the party met Old Hans.\nHe owes the toll-keeper.")
+        self.add("player", text="I ask Hans about the toll.")
+        self.assertTrue(self.sc.note_pass("campaign"))
+        user = self.prompts[-1][1]["content"]
+        self.assertTrue(user.startswith(S.SCENES_LEAD))
+        self.assertIn("At the mill: the party met Old Hans. He owes the toll-keeper.", user)
+        self.assertNotIn("Notes already written", user)
+        self.assertIn("I ask Hans about the toll.", user)
+        self.assertNotIn("We walk to the mill.", user)
+        self.assertNotIn("The miller waves.", user)
+
+    def test_a_pass_the_summaries_cover_asks_no_model_and_moves_on(self):
+        self.add("player", text="We walk to the mill.")
+        self.add("facts", lines=["Hero: Wounds 10 -> 8."])
+        self.add("dm", minutes=1, text="The miller waves.")
+        self.t += 60
+        self.summary("At the mill.")
+        self.assertTrue(self.sc.note_pass("campaign"))
+        self.assertEqual(self.prompts, [])
+        n = self.notes()
+        self.assertIn("(covered by the DM's scene summaries, to ", n)
+        self.assertIn("- [table] Hero: Wounds 10 -> 8.", n)
+        self.assertEqual(self.sc._state()["pointers"]["campaign"], 3)
+
+    def test_the_head_is_capped_and_the_whole_prompt_fits_the_small_model(self):
+        for i in range(40):
+            self.summary(f"Scene {i}: " + "the party argued over the toll and the miller's debt " * 5)
+        self.t += 60
+        for i in range(60):
+            self.add("dm", minutes=0, text="The rain goes on and on. " * 20)
+        self.assertTrue(self.sc.note_pass("campaign"))
+        user = self.prompts[-1][1]["content"]
+        head = user.split("\n\nNew transcript:")[0][len(S.SCENES_LEAD) + 1:]
+        self.assertLessEqual(len(head), WC.SCRIBE_HEAD_CHARS)
+        self.assertIn("Scene 39:", head)                     # the newest are kept
+        self.assertNotIn("Scene 0:", head)
+        whole = sum(len(m["content"]) for m in self.prompts[-1])
+        self.assertLess(whole / 3, 8192)
+
+    def test_the_rollup_of_a_night_with_summaries_is_made_from_them(self):
+        self.add("player", text="hello")
+        self.sc.note_pass("campaign")
+        self.summary("At the mill: the party met Old Hans.")
+        self.answers = ["They met Old Hans at the mill."]
+        self.assertTrue(self.sc.rollup("campaign", "2026-11-20"))
+        user = self.prompts[-1][1]["content"]
+        self.assertIn("from the game master's own scene summaries", user)
+        self.assertIn("- At the mill: the party met Old Hans.", user)
+        self.assertNotIn("Something happened", user)
+        self.assertEqual(self.sc._state()["rollups"]["campaign:2026-11-20"]["s"], 1)
+        self.assertEqual(self.sc.rollups_due("campaign", include_latest=True), [])
+        self.summary("Back on the road.")
+        self.assertEqual(self.sc.rollups_due("campaign", include_latest=True), ["2026-11-20"])
+
+    def test_an_old_rollup_with_no_summaries_is_not_due_again(self):
+        self.add("player", text="hello")
+        self.sc.note_pass("campaign")
+        self.answers = ["Hello was said."]
+        self.assertTrue(self.sc.rollup("campaign", "2026-11-20"))
+        st = self.sc._state()
+        del st["rollups"]["campaign:2026-11-20"]["s"]         # written before #114
+        self.sc._save_state(st)
+        self.assertEqual(self.sc.rollups_due("campaign", include_latest=True), [])
+
+    def test_the_block_keeps_only_notes_after_tonights_last_summary(self):
+        self.add("player", text="before")
+        self.answers = ["- Before the summary."]
+        self.sc.note_pass("campaign")
+        self.t += 120
+        self.summary("At the mill.")
+        last = self.summaries[("campaign", "2026-11-20")][-1]["t"]
+        self.add("player", minutes=2, text="after")
+        self.answers = ["- After the summary."]
+        self.sc.note_pass("campaign")
+        b = self.sc.block("campaign", tonight=("2026-11-20", last))
+        self.assertIn("Notes from 2026-11-20 after your last scene summary:\n- After the summary.", b)
+        self.assertNotIn("Before the summary.", b)
+        self.assertIn("Before the summary.", self.sc.block("campaign"))     # no summaries handed: as before
+        self.assertNotIn("after your last", self.sc.block("campaign", tonight=("2026-11-19", last)))
+
+    def test_a_night_past_midnight_keeps_its_late_notes(self):
+        self.t = time.mktime((2026, 11, 20, 23, 50, 0, 0, 0, -1))
+        self.add("player", text="late")
+        self.sc.note_pass("campaign")
+        self.summary("Late scene.")
+        last = self.summaries[("campaign", "2026-11-20")][-1]["t"]
+        self.add("player", minutes=20, text="after midnight")
+        self.answers = ["- After midnight."]
+        self.sc.note_pass("campaign")
+        self.assertEqual(self.sc.bullets_after("campaign", "2026-11-20", last + 600), ["- After midnight."])
+
+    def test_a_failing_reader_leaves_the_scribe_as_it_was(self):
+        def boom(mode, date):
+            raise OSError("disk")
+        sc = S.Scribe(self.tmp, call=self.sc.call, now=lambda: self.t, scenes=boom)
+        sc.append("campaign", "player", text="hello")
+        self.assertTrue(sc.note_pass("campaign"))
+        self.assertIn("Notes already written", self.prompts[-1][1]["content"])
 
 
 class Forget(ScribeCase):

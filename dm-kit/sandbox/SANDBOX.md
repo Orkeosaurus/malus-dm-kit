@@ -23,10 +23,11 @@ With a `[Tutorial running ...]` line on the prompt, read `sandbox/tutorial/TUTOR
 - **The date** is the sandbox's own: the calendar shows it while a sandbox scene is active. Move it with
   `pass` as usual. If `pass` refuses because the clock belongs to the campaign, the active scene is a
   campaign scene: say so in one `> ` line.
-- **Your record:** `sandbox/sandbox-log.md` ("Now", "Tests tried", "Notes"). NPC cards in `sandbox/npcs/`,
-  handouts and recaps in `sandbox/handouts/` (format: `handouts/README.md`; the folders become "Sandbox
-  handouts" and "Sandbox recaps" by themselves). The players' journals are the "(Sandbox)" ones. The handover
-  note (the handover prompt names it) is `sandbox\handover.md`.
+- **Your record:** `sandbox/sandbox-log.md` ("Now", "Tests tried", "Notes"). NPC cards in `sandbox/npcs/`, world
+  cards in `sandbox/world/`, scene summaries in `sandbox/scenes/`, handouts and recaps in `sandbox/handouts/`
+  (format: `handouts/README.md`; the folders become "Sandbox handouts" and "Sandbox recaps" by themselves). The
+  players' journals are the "(Sandbox)" ones. The handover note (the handover prompt names it) is
+  `sandbox\handover.md`.
 - **The test card:** journal "Sandbox test card" (Journal > Sandbox), every player can open it. Each line
   has an id; `sandbox/tests.md` has one entry per id.
 - If `execute-macro {macroId: "Sandbox setup", args: {action: "status"}}` says there is no sandbox yet,
@@ -34,7 +35,7 @@ With a `[Tutorial running ...]` line on the prompt, read `sandbox/tutorial/TUTOR
 
 ## No plot and no routine
 - Never read `campaign-arc.md`, the campaign's NPC cards or "Next up". Never write `campaign-log.md`,
-  `npcs/` or `handouts/`. From `campaign-log.md` read only the "Table agreement" (Grep it) and honour it.
+  `npcs/`, `world/`, `scenes/` or `handouts/`. From `campaign-log.md` read only the "Table agreement" (Grep it) and honour it.
 - No session zero. The before- and after-session routines (Fortune reset, XP, recap, opening, stars and wishes)
   run only when asked, then in full. At the start of a sitting: read `sandbox/sandbox-log.md`, call
   `status` (with `space: "sandbox"`) and Sandbox setup `status`.

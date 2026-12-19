@@ -430,10 +430,12 @@ class Recall:
         self.turn = 0
         self.handed = {}        # slug -> (rev, turn)
 
-    def block(self, texts, first=False, in_play=None):
+    def block(self, texts, first=False, in_play=None, brought=()):
         """The block for the next prompt (may be ""). texts: what this prompt carries (the player's
         message, digest and alert lines). first: the first prompt of a new conversation. in_play: the
         slugs of the adventures in play (out_of_play(): a waiting adventure's unmet cards are left out).
+        brought: card slugs a world card brings (world cards #114: the people usually found at the place
+        the party is, a card's `tied:` NPCs), after the cards the prompt names, under the same limit.
         The list of names is the first prompt's only: an adventure started later in the conversation
         brings its cards by name from then on, and its names with the next conversation."""
         if first:
@@ -444,6 +446,7 @@ class Recall:
             return ""
         out = []
         hits = match("\n".join(t for t in texts if t), cards)
+        hits += [cards[b] for b in dict.fromkeys(brought or ()) if b in cards and cards[b] not in hits]
         chosen, also = [], []
         for c in hits:
             prev = self.handed.get(c["slug"])

@@ -325,6 +325,7 @@ import practice_tastes as PT  # noqa: E402
 import rolled as RL  # noqa: E402
 import nemeses as NM  # noqa: E402
 import quirks as QK  # noqa: E402
+import world_cards as WC  # noqa: E402
 
 PORT = 30777
 STATE_FILES = {"campaign": os.path.join(HERE, "state.json"),
@@ -400,6 +401,26 @@ SANDBOX_NPC_DIR = os.path.join(SANDBOX_DIR, "npcs")
 SANDBOX_HANDOUT_DIR = os.path.join(SANDBOX_DIR, "handouts")
 SANDBOX_START = os.path.join(SANDBOX_DIR, "start")
 SANDBOX_LOG = os.path.join(SANDBOX_DIR, "sandbox-log.md")
+# World cards and scene summaries (#114, world_cards.py): what the DM made up that lasts and is not a person, and the
+# DM's own two-to-four-line summary of each scene, one file a night. The sandbox keeps its own of each.
+WORLD_DIR = os.path.join(DM_DIR, "world")          # the sandbox's: SANDBOX_DIR\\world (world_folder)
+SCENE_DIR = os.path.join(DM_DIR, "scenes")         # the sandbox's: SANDBOX_DIR\\scenes (scene_folder)
+WORLD_REL = {"campaign": "world\\", "tutorial": "sandbox\\world\\"}
+SCENE_REL = {"campaign": "scenes\\", "tutorial": "sandbox\\scenes\\"}
+
+
+def world_folder(mode):
+    """A mode's world cards (read when asked, so a test that moves SANDBOX_DIR moves these too)."""
+    return os.path.join(SANDBOX_DIR, "world") if mode == "tutorial" else WORLD_DIR
+
+
+def scene_folder(mode):
+    """A mode's scene summaries, one file a night."""
+    return os.path.join(SANDBOX_DIR, "scenes") if mode == "tutorial" else SCENE_DIR
+
+
+WORLD_PEEK = {}        # mode -> the peek endpoint's own recall (POST /world-peek), never the DM's
+WC_NONE = {"block": "", "npcs": [], "handed": [], "place": None}
 # The guided tutorial (issue #101): its start set and lessons, and the run's record while one runs (tutorial_run.py)
 TUTORIAL_DIR = os.path.join(SANDBOX_DIR, "tutorial")
 TUTORIAL_RUN_FILE = os.path.join(HERE, "tutorial-run.json")
@@ -739,6 +760,12 @@ class DM:
         # Build 2: the DM's [if quiet] list for this mode ({pushes, used, t}; dropped on a new scene or a fight)
         "quiet_list": lambda: None,
         "tastes_q": lambda: TS.Quiz(),      # the quiz and the tastes check (tastes.py, issue #77)
+        # world cards and scene summaries (world_cards.py, #114): the cards this conversation has been brought (made on
+        # first use, _world), when a scene summary is owed (kept across conversations), and this turn's counts
+        "world_rec": lambda: None,
+        "scene_watch": WC.SceneWatch,
+        "turn_world": list,
+        "turn_scenes": int,
     }
 
     def __getattr__(self, name):
@@ -1301,6 +1328,7 @@ class DM:
                 self._desk_offer(raw, brief)
             if RF.ends_fight(raw):
                 self.seams["fight end"] = time.time()
+                self.scene_watch.seam("fight end", self.seams["fight end"])
                 self.fight_said = None
                 self.blow_book.clear()                   # the fight's blow lines go with it (#88)
         except Exception as e:
@@ -1419,6 +1447,9 @@ class DM:
                 rec["parts_brought"], self.turn_parts = list(self.turn_parts), []
                 self.pages.end_turn()
                 rec["parts_read"] = PG.parts_read(reads, PG.load(DM_DIR))
+                # world cards (#114): the cards code brought on this turn's prompt, the scene summaries it filed
+                rec["world_cards"], self.turn_world = len(self.turn_world), []
+                rec["scene_notes"], self.turn_scenes = self.turn_scenes, 0
                 if self.turn_held_ms is not None:
                     rec["held_ms"] = self.turn_held_ms        # how long the first of them waited in the hold
                 ctx = rec.get("ctx")
@@ -1448,6 +1479,7 @@ class DM:
             rec.reset()
         self.adventures.reset()                    # the scene notes go again too
         self.pages.reset()                         # and the look-ups
+        self._world().reset()                      # and the world cards (#114)
         self.squeezed = True
         self.rebase = True
 
@@ -1479,6 +1511,9 @@ class DM:
             spot_story(self.mode)                  # the night's first story reply starts the spotlight's clock
         if self.mode == "campaign":
             self.adventures.heard(text)           # a place it names hands that scene's notes on the next prompt
+        self._world().heard(text)                 # a world card it names comes on the next prompt (#114)
+        if not follows and not mark:
+            self.scene_watch.reply()              # one more reply in this scene (the scene summary's reminder)
         self.feed("dm", text=text)
         self._render_beats(clip, beats)
 
@@ -1894,8 +1929,37 @@ class DM:
     # ---------- notes for the records (notes.py, do-lines Build 2) ----------
     def _note_paths(self):
         if self.mode == "tutorial":
-            return NT.Paths(SANDBOX_NPC_DIR, SANDBOX_LOG, SANDBOX_HANDOUT_DIR, sandbox=True)
-        return NT.Paths(NPC_DIR, CAMPAIGN_LOG, HANDOUT_DIR)
+            return NT.Paths(SANDBOX_NPC_DIR, SANDBOX_LOG, SANDBOX_HANDOUT_DIR, sandbox=True,
+                            world=world_folder("tutorial"), scenes=scene_folder("tutorial"))
+        return NT.Paths(NPC_DIR, CAMPAIGN_LOG, HANDOUT_DIR, world=world_folder("campaign"), scenes=scene_folder("campaign"))
+
+    def _night(self, now=None):
+        """The date tonight began (world_cards.night_date): the first of this night's history after a gap of 6 hours."""
+        with self.lock:
+            times = [e.get("t") for e in self.state.get("history") or []]
+        return WC.night_date(times, now)
+
+    def _world(self):
+        """This mode's world card recall (#114): the cards this conversation has been brought."""
+        rec = self.world_rec
+        if rec is None or rec.folder != world_folder(self.mode):
+            rec = self.world_rec = WC.Recall(world_folder(self.mode),
+                                             rel=WORLD_REL.get(self.mode, WORLD_REL["campaign"]),
+                                             log=lambda m: log(f"{m} ({self.mode})"))
+        return rec
+
+    def _tonight(self, night=None):
+        """Tonight's scene summaries as the start-up prompt carries them ("" for none), and (night, the last one's time)
+        for the scribe's block, or None."""
+        night = night or self._night()
+        folder = scene_folder(self.mode)
+        try:
+            es = WC.read_scenes(WC.scene_file(folder, night))
+            text = WC.tonight_block(folder, SCENE_REL.get(self.mode, SCENE_REL["campaign"]), night)
+        except Exception as e:
+            log(f"scene summaries ({self.mode}) not read: {e!r}")
+            return "", None
+        return text, ((night, es[-1]["t"]) if es else None)
 
     def _quirks_pass(self):
         """A rolled character for recurring NPCs (quirks.py, #96): this conversation's cards that say `rolled: owed`
@@ -1961,8 +2025,13 @@ class DM:
         paths, on = self._note_paths(), NT.switched_on(DO_CONFIG)
         game_date = (TABLE.get("dates") or {}).get(self.mode)
         items = []
+        night = self._night()
         for n, b in enumerate(blocks, 1):
-            r = NT.file_block(b, paths, game_date=game_date, on=on)
+            r = NT.file_block(b, paths, game_date=game_date, on=on, night=night)
+            if r == "ok" and b["kind"] == "note" and b["target"].strip().lower() == "scene" and kind != "test":
+                self.scene_watch.summary()           # the scene's summary is in (#114)
+                with self.lock:
+                    self.turn_scenes += 1
             items.append({"n": n, "text": b["text"], "result": r, "why": None if on else "notes off"})
             DL.log_line(DO_LOG, {"mode": self.mode, "by": by, "turn": kind, "line": b["text"], "form": b["kind"],
                                  "result": r, "ms": 0})
@@ -2416,6 +2485,8 @@ class DM:
                 return
             self.state["table_state"] = st
             self._save()
+        if st == "break":
+            self.scene_watch.seam("break", time.time())   # a seam: the scene before is owed its summary (#114)
         log(f"table state ({self.mode}): {st} (by {by})")
 
     def back_to_play(self, text):
@@ -2548,14 +2619,28 @@ class DM:
         # the blocks code puts on top of this prompt below, made now so their look-ups ride on it (#108): a change that
         # did not happen, the scribe's notes (a new conversation, the scribe on), the roll desk's on line
         fail_text = DL.fail_block([DL.fail_line(i) for i in fails]) if fails else ""
-        notes = self._scribe_notes() if desk is None and not self.state.get("session_id") and self.scribed() else ""
+        first = desk is None and not self.state.get("session_id")
+        # world cards and the scene summary's reminder (#114): the DM's own, never the fight desk's; on a conversation's
+        # first prompt tonight's scene summaries (or the last night's file), in place of the scribe's notes for tonight
+        told = [text if kind in ("player", "raw", "roll") else "", digest] + list(alerts)
+        world = (self._world_block(told, c, said_text=text if kind in ("player", "raw", "roll") else "")
+                 if desk is None else WC_NONE)
+        remind = self.scene_watch.due(self.roll_pending and kind != "roll") if desk is None else ""
+        if remind:
+            log(f"scene summary ({self.mode}): the reminder rides on this prompt")
+        tonight, since = self._tonight() if first else ("", None)
+        if first and not tonight:
+            tonight = WC.last_night(scene_folder(self.mode),
+                                    SCENE_REL.get(self.mode, SCENE_REL["campaign"]), self._night())
+        notes = self._scribe_notes(since) if first and self.scribed() else ""
         on = self._roll_tell_dm() if desk is None else ""
         pre = "" if desk else self._take_prefix()   # after a squeeze or a refresh that did not happen (refresh.py), the
         # fight desk's report (taken here so its head brings its look-up, #108 B2)
         if desk is None:
             self._fight_events(pre)
         # a code-made "roll" prompt is read too (the Combat started note, a line sent at once: Fear and Terror, #91)
-        looks_up = self._pages_block([digest] + list(alerts) + ([text] if kind == "roll" else []) + [fail_text, notes, on],
+        looks_up = self._pages_block([digest] + list(alerts) + ([text] if kind == "roll" else [])
+                                     + [fail_text, notes, on, world["block"], remind],
                                      c, said_text=text if kind in ("player", "raw", "roll") else "",
                                      extra=extra) if desk is None else ""
         self.turn_alerts = alerts
@@ -2570,22 +2655,26 @@ class DM:
         else:
             base = text if kind in ("player", "raw") else f"[Roll made in Foundry] {text}"
             block = W.compose_alert_prompt(alerts, digest, riding=True)
-            npc = self._npc_block([text, digest] + list(alerts), c, desk.cards if desk else None)
+            npc = self._npc_block([text, digest] + list(alerts), c, desk.cards if desk else None, brought=world["npcs"])
             if desk is None:
-                npc = "\n\n".join(x for x in (npc, self._adventure_block([text, digest] + list(alerts), c)) if x)
+                npc = "\n\n".join(x for x in (npc, self._adventure_block([text, digest] + list(alerts), c),
+                                               world["block"]) if x)
             views = "\n\n".join((extra or {}).get("views") or [])   # what the sender's PC can see (scene.py)
             if views:
                 log(f"in view ({self.mode} {kind}): " + views.replace("\n", " | ")[:900])
             who = self._roster_block() if desk is None else ""
-            prompt = "\n\n".join(x for x in (block, looks_up, state, who, npc, views, self._table_lines(), base) if x)
+            prompt = "\n\n".join(x for x in (block, looks_up, state, who, npc, views, self._table_lines(), remind, base)
+                                 if x)
         if kind in ("alert", "quiet"):
             who = self._roster_block()
             if who:
                 prompt = who + "\n\n" + prompt
-            npc = self._npc_block([digest] + list(alerts), c)
-            npc = "\n\n".join(x for x in (npc, self._adventure_block([digest] + list(alerts), c)) if x)
+            npc = self._npc_block([digest] + list(alerts), c, brought=world["npcs"])
+            npc = "\n\n".join(x for x in (npc, self._adventure_block([digest] + list(alerts), c), world["block"]) if x)
             if npc:
                 prompt = npc + "\n\n" + prompt
+            if remind:
+                prompt = remind + "\n\n" + prompt
             lines = self._table_lines()
             if lines:
                 prompt = lines + "\n\n" + prompt
@@ -2593,6 +2682,9 @@ class DM:
                 prompt = state + "\n\n" + prompt
             if looks_up:
                 prompt = looks_up + "\n\n" + prompt
+        if tonight:                                   # a new conversation: tonight's scene summaries (#114), or the
+            prompt = tonight + "\n\n" + prompt        # last night's file
+            log(f"scene summaries given to the new {self.mode} conversation ({len(tonight)} chars)")
         if notes:                                     # a new conversation: the scribe's story-so-far goes first
             prompt = notes + "\n\n" + prompt          # (prompt only, not the panel history)
             log(f"scribe notes given to the new {self.mode} conversation ({len(notes)} chars)")
@@ -2638,10 +2730,12 @@ class DM:
                 _append(PROMPT_LOG, f"[{self.mode} {kind}]\n{prompt}\n")
         return prompt
 
-    def _scribe_notes(self):
-        """The scribe's story-so-far for a new conversation's first prompt ("" for none)."""
+    def _scribe_notes(self, tonight=None):
+        """The scribe's story-so-far for a new conversation's first prompt ("" for none). tonight: (night, the time of
+        its last scene summary) when the prompt carries tonight's summaries (#114): the scribe's notes for tonight are
+        then only those after it."""
         try:
-            notes = SCRIBE.block(self.mode, lcfg()["story_block_words"])
+            notes = SCRIBE.block(self.mode, lcfg()["story_block_words"], tonight=tonight)
         except Exception as e:
             log(f"scribe block error: {e!r}")
             return ""
@@ -2713,17 +2807,44 @@ class DM:
                 f"handed to the DM ({len(block)} chars)")
         return block
 
-    def _npc_block(self, texts, c, rec=None):
+    def _world_block(self, texts, c, said_text="", extra=(), scene=None):
+        """The world cards this prompt brings (world_cards.py, #114): {"block", "npcs" (a place's people and tied NPCs,
+        for the NPC block), "handed", "place"}. texts: everything the prompt carries that may name a card; said_text:
+        the prompt's text, of which only players' own lines count for words (pages.said_by); extra: a fresh
+        conversation's note and kept exchanges. Each mode has its own cards: world\\ and sandbox\\world\\. Prompt
+        only, never the history, the chat or a player's panel. "world_cards" in watch-config.json switches it off."""
+        if not c.get("world_cards", True):
+            return WC_NONE
+        if scene is None:
+            scene = TABLE.get("scene") if TABLE.get("mode") in (None, self.mode) else None
+        first = not self.state.get("session_id")
+        try:
+            npcs = N.load_cached(SANDBOX_NPC_DIR if self.mode == "tutorial" else NPC_DIR, log)
+            got = self._world().block([t for t in texts if t], said=PG.said_by(said_text) if said_text else (),
+                                      scene=scene, first=first, extra=[x for x in extra if x], npcs=npcs)
+        except Exception as e:
+            log(f"world card block error: {e!r}")
+            return WC_NONE
+        if got["handed"] or got["npcs"]:
+            self.turn_world = self.turn_world + got["handed"]
+            log(f"world cards ({self.mode}): {', '.join(got['handed']) or 'none'} brought"
+                + (f", people {', '.join(got['npcs'])}" if got["npcs"] else "") + (f" (at {got['place']})" if got["place"] else "")
+                + (" and the list of names" if first else ""))
+        return got
+
+    def _npc_block(self, texts, c, rec=None, brought=()):
         """The NPC card block for this prompt ("" when there is nothing to hand over). Each mode has its
         own cards: npcs\\ for the campaign, sandbox\\npcs\\ for the sandbox; never the other's.
-        rec: the fight desk's own recall (it has its own conversation, so its own handed cards)."""
+        rec: the fight desk's own recall (it has its own conversation, so its own handed cards). brought: NPC slugs a
+        world card brings (a place's people, its ties: #114), after the NPCs the prompt names."""
         desk = rec is not None
         rec = rec or (NPCS if self.mode == "campaign" else NPCS_SANDBOX)
         if rec is None or not c.get("npc_cards", True):
             return ""
         try:
             first = not desk and not self.state.get("session_id")
-            block = rec.block([t for t in texts if t], first=first, in_play=adventures_in_play(self.mode))
+            block = rec.block([t for t in texts if t], first=first, in_play=adventures_in_play(self.mode),
+                              brought=() if desk else brought)
         except Exception as e:
             log(f"NPC card block error: {e!r}")
             return ""
@@ -3001,12 +3122,13 @@ class DM:
             parked, self.roll_parked = self.roll_parked, []
         self._roll_unpark(parked)
 
-    def _scribe_block(self):
-        """The scribe's story-so-far for a fresh conversation's first prompt ("" when the scribe is off)."""
+    def _scribe_block(self, tonight=None):
+        """The scribe's story-so-far for a fresh conversation's first prompt ("" when the scribe is off). tonight: as
+        _scribe_notes."""
         if not self.scribed():
             return ""
         try:
-            notes = SCRIBE.block(self.mode, lcfg()["story_block_words"])
+            notes = SCRIBE.block(self.mode, lcfg()["story_block_words"], tonight=tonight)
         except Exception as e:
             log(f"scribe block error: {e!r}")
             return ""
@@ -3087,10 +3209,13 @@ class DM:
             groups = RF.exchanges(st["history"], keep, drop_unanswered=(why == "lost"))
             whispers = list(st.get("whispers") or [])
         texts = [note_text or ""] + [str(e.get("text") or "") for g in groups for e in g]
-        npc = self._npc_block(texts, cfg())       # a first prompt: the card memory starts over, the names are listed
-        self.pages.reset()                         # the look-ups too: a fresh conversation has been brought none
-        adv = self._adventure_block(texts, cfg())  # and the started adventures, with the notes of the map it is on
-        npc = "\n\n".join(x for x in (npc, adv) if x)
+        # the world cards start over too (#114): the place's card, and the cards the note and the kept exchanges name
+        world = self._world_block([], cfg(), extra=texts)
+        npc = self._npc_block(texts, cfg(), brought=world["npcs"])   # a first prompt: the card memory starts over,
+        self.pages.reset()                         # the names are listed; the look-ups too: a fresh conversation has
+        adv = self._adventure_block(texts, cfg())  # been brought none; the started adventures, with the map's notes
+        npc = "\n\n".join(x for x in (npc, adv, world["block"]) if x)
+        tonight, since = self._tonight()           # tonight's scene summaries, word for word (#114)
         off = DL.OFF_LINE if do_cfg(self.mode)["lines"] == "off" else ""
         self.do_told_off = bool(off)                # a fresh conversation knows only what its start-up prompt says
         jobs = self.desk_jobs()
@@ -3098,8 +3223,8 @@ class DM:
         self.roll_said_pending = list(jobs) if rolls else False   # (recorded for the new conversation at the turn's end)
         state = self._fetch_state("a fresh conversation")   # the table's state, so the DM need not call status
         prompt = RF.startup_prompt(self.mode, note_text, groups, whispers, why, time.strftime(CLOCK_LINE),
-                                   extras=(npc, self._scribe_block(), tastes_block(self.mode), self._spot_block(first=True), off, rolls),
-                                   state=state)
+                                   extras=(npc, self._scribe_block(since), tastes_block(self.mode), self._spot_block(first=True), off, rolls),
+                                   state=state, tonight=tonight)
         t0 = time.time()
         res = self._quiet_turn("startup", prompt, float(rc["handover_timeout_seconds"]))
         if res == "timeout":
@@ -3111,6 +3236,7 @@ class DM:
         rec = {"t": round(t0, 1), "why": why, "reason": reason, "old_session": old, "new_session": new,
                "before": before, "after": after, "exchanges": len(groups), "whispers": len(whispers),
                "note": RF.note_rel(self.mode), "note_copy": note_copy, "note_chars": len(note_text or ""),
+               "scene_chars": len(tonight), "world_cards": len(world["handed"]),
                "startup": res, "reply": (reply or "")[:200], "seconds": round(time.time() - t0, 1)}
         if res != "done":
             self.kill()
@@ -5739,9 +5865,24 @@ def sandbox_reset(which=None):
                 out.append(f"the scribe's sandbox notes: {len(moved)} file(s) moved to panel\\logs")
         except OSError as e:
             log(f"scribe's sandbox notes not moved: {e!r}")
+    # world cards and scene summaries (#114): the old ones moved to panel\\logs (never deleted), the start's cards back
+    aside = os.path.join(LOGDIR, time.strftime("world-tutorial-%Y-%m-%d_%H%M%S-reset"))
+    moved = 0
+    for folder, sub in ((world_folder("tutorial"), "world"), (scene_folder("tutorial"), "scenes")):
+        for p in glob.glob(os.path.join(folder, "*.md")):
+            if not os.path.basename(p).startswith("_") and os.path.basename(p) != "README.md":
+                os.makedirs(os.path.join(aside, sub), exist_ok=True)
+                os.replace(p, os.path.join(aside, sub, os.path.basename(p)))
+                moved += 1
+    k = _copy_tree_files(os.path.join(start_dir, "world"), world_folder("tutorial"), "*.md")
+    out.append(f"world cards and scene summaries: {moved} moved to panel\\logs, {k} card(s) from the start")
     if NPCS_SANDBOX is not None:
         NPCS_SANDBOX.reset()
+    WORLD_PEEK.pop("tutorial", None)
     if "tutorial" in DMS:
+        DMS["tutorial"]._world().reset()
+        DMS["tutorial"]._world().travel = None
+        DMS["tutorial"].scene_watch = WC.SceneWatch()
         if DMS["tutorial"].forget_opening():      # its recaps are the start's again: none has played (issue #27)
             out.append("the opening: no recap has played")
         DMS["tutorial"].mark_scene(SC.RESET)      # the sandbox starts over: tell the table where they are again
@@ -6530,6 +6671,50 @@ def adventures_load_state():
             ADVENTURE_STATE[m] = AD.clean_state((raw or {}).get(m) if isinstance(raw, dict) else None)
 
 
+def world_get(mode):
+    """GET /world?mode=: the world cards on file and their lint, tonight's scene summaries, where the party is and the
+    scene summary's reminder state (world cards #114; Check Malus and the PC test)."""
+    mode = "tutorial" if mode == "tutorial" else "campaign"
+    out = {"ok": True, "mode": mode, "folder": WORLD_REL[mode], "scenes": SCENE_REL[mode]}
+    try:
+        cards = WC.load(world_folder(mode), log)
+        out["cards"] = len(cards)
+        out["lint"] = WC.lint(cards, N.load_cached(SANDBOX_NPC_DIR if mode == "tutorial" else NPC_DIR, log))
+    except Exception as e:
+        out.update(cards=0, lint=[f"not read: {e!r}"])
+    d = DMS.get(mode)
+    night = d._night() if d is not None else WC.night_date([])
+    out["night"] = night
+    out["tonight"] = len(WC.read_scenes(WC.scene_file(scene_folder(mode), night)))
+    if d is not None:
+        rec = d._world()
+        out["place"], out["travel"] = rec.place, rec.travel
+        out["handed"] = sorted(rec.handed)
+        out["watch"] = d.scene_watch.view()
+    return out
+
+
+def world_peek(data):
+    """POST /world-peek {mode, text, said, heard, scene, first, reset}: the world card block a prompt carrying `text`
+    would get, from the peek's own recall (kept between calls, like a conversation; never the DM's). said: a player's
+    line for words ("[As Miri, played by Sable] ..."); heard: a DM reply before it; scene: the table's map; first: a
+    conversation's first prompt; reset: start the peek's recall over (and forget the travel map). The PC test."""
+    mode = "tutorial" if data.get("mode") == "tutorial" else "campaign"
+    if data.get("reset") or mode not in WORLD_PEEK:
+        WORLD_PEEK[mode] = WC.Recall(world_folder(mode), rel=WORLD_REL[mode], log=log)
+    rec = WORLD_PEEK[mode]
+    if data.get("heard"):
+        rec.heard(str(data["heard"]))
+    text, said = str(data.get("text") or ""), str(data.get("said") or "")
+    try:
+        got = rec.block([x for x in (text, said) if x], said=PG.said_by(said) if said else (),
+                        scene=(str(data["scene"]) if data.get("scene") else None), first=bool(data.get("first")),
+                        npcs=N.load_cached(SANDBOX_NPC_DIR if mode == "tutorial" else NPC_DIR, log))
+    except Exception as e:
+        return {"ok": False, "error": repr(e)}
+    return {"ok": True, **got, "travel": rec.travel}
+
+
 def adventures_in_play(mode):
     """The adventures whose cards the DM of this mode is handed (adventures.in_play): all but those still waiting
     to be started, and a waiting one too while the table is on a map it prepared. None in the sandbox, which has
@@ -6601,6 +6786,8 @@ def observe(data):
             for name, d in DMS.items():
                 if mode in ("all", name):
                     d.seams[seam] = now
+                if mode == name or (mode == "all" and name == TABLE.get("mode")):
+                    d.scene_watch.seam(seam, now)   # the scene before is owed its summary (#114)
                 if seam == "scene change" and name == TABLE.get("mode") and SC.new_place(TABLE.get("scene")):
                     place = TABLE["scene"]
                     if d.story_at >= float(st.get("sceneAt") or now):
@@ -6795,6 +6982,8 @@ class Handler(BaseHTTPRequestHandler):
             return self._send(200, rolled_get(q.get("mode", ["campaign"])[0], q.get("card", [""])[0]))
         if self.path.startswith("/adventures"):
             return self._send(200, adventures_get(q.get("mode", ["campaign"])[0], q.get("scene", [None])[0]))
+        if self.path.startswith("/world"):         # world cards and scene summaries (world_cards.py, #114)
+            return self._send(200, world_get(q.get("mode", ["campaign"])[0]))
         if self.path.startswith("/handouts"):
             return self._send(200, {"handouts": list_handouts(q.get("mode", [None])[0])})
         if self.path.startswith("/whispers"):
@@ -6949,6 +7138,8 @@ class Handler(BaseHTTPRequestHandler):
             return self._send(code, body)
         if self.path == "/rolled":                 # what code rolled goes on the card (rolled.py, #96 and #98)
             return self._send(200, rolled_post(data))
+        if self.path == "/world-peek":             # the world card block a line would bring (the PC test, #114)
+            return self._send(200, world_peek(data))
         if self.path == "/adventures":             # the DM Helper's adventure action (adventures.py, issue #55)
             code, body = adventures_post(data)
             return self._send(code, body)
@@ -7079,7 +7270,8 @@ def main():
     HAND.cfg()                                    # writes hand-config.json with the defaults if it's new
     GATE = G.Gate(system=gate_system, usage_log=USAGE_LOG, log=lambda m: (log(m), _append(HAND_LOG, m)),
                   per_hour=lambda: G.config(HAND.cfg() if HAND else {})["per_hour"])
-    SCRIBE = S.Scribe(SCRIBE_DIR, call=scribe_model, log=log)   # the local model, or the table hand standing in
+    SCRIBE = S.Scribe(SCRIBE_DIR, call=scribe_model, log=log,   # the local model, or the table hand standing in
+                      scenes=lambda mode, date: WC.read_scenes(WC.scene_file(scene_folder(mode), date)))
     NPCS = N.Recall(NPC_DIR, log=log)
     NPCS_SANDBOX = N.Recall(SANDBOX_NPC_DIR, log=log)
     adventures_load_state()                       # which adventures are started, as the DM Helper last said
