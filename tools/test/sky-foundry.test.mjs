@@ -48,7 +48,7 @@ function actor(name, { type = "npc", owners = [], flags = {}, skills = {}, trait
     items: new Coll(), statuses: new Set(),
     getFlag(s, k) { return this.flags[s]?.[k]; },
     async update(p) { apply(this, p); },
-    testUserPermission(u) { return owners.includes(u.id); },
+    testUserPermission(u) { return owners.includes(u.id) || Number(this.ownership?.[u.id]) >= 3; },
     get hasPlayerOwner() { return owners.length > 0; },
     hasCondition() { return null; },
     async getTokenDocument(d) { return { toObject: () => ({ ...proto, ...d, actorId: this.id }) }; },
@@ -141,6 +141,9 @@ test("a Dwarf with Sail (Skycraft) boards a landed gyrocopter beside him and tak
   assert.equal(c.flags.wfrp4e.hidePassengers, true, "the system's own passenger icons are not drawn over ours");
   assert.deepEqual(gyroA.system.passengers.list.map((p) => p.id), [gundrik.id], "the vehicle sheet can pick him");
   assert.match(said.at(-1), /Gundrik boarded Gyrocopter and took its controls/);
+  assert.equal(gyroA.ownership.u1, 3, "the controls lent: his player may drag the DM's craft");
+  assert.deepEqual(c.flags.world.malusSky.lent, { u1: -1 }, "what he had before, kept to give back");
+  assert.equal(gyroA.ownership.u2, undefined, "nobody else's");
   assert.deepEqual(ops(gundrik, f), ["takeoff", "alight"]);
   assert.deepEqual(ops(lambert, f), [], "Lambert is on no map here");
   const l = token(f, lambert, 1200, 1000);
@@ -250,6 +253,8 @@ test("landing: an owed Average test; a pass brings it and him down, coal cleared
   assert.equal(g.flags.world.malusAboard, undefined);
   assert.ok(Math.abs(g.x - c.x) + Math.abs(g.y - c.y) >= 100, "a free square beside it");
   assert.equal(c.flags.world.malusSky.pilot, undefined, "the controls let go");
+  assert.equal(gyroA.ownership.u1, -1, "the lent ownership taken back");
+  assert.equal(c.flags.world.malusSky.lent, undefined);
   assert.deepEqual(gyroA.system.passengers.list, []);
   assert.match(said.at(-1), /Gundrik got off Gyrocopter/);
 });

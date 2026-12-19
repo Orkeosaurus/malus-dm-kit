@@ -282,7 +282,8 @@ Looking at a map with `/map` is never an action: your character hasn't done anyt
   with Sail (Skycraft) flies it, and only a Dwarf can buy one. Beside a landed craft your panel shows
   **Board**; aboard, **Get off**. The pilot gets **Take off** and **Land** (each an Average Sail
   (Skycraft) test you roll), **Height**, and in a gyrocopter **Burst** (a Challenging test: five times
-  its Move this turn). Aboard, your token goes wherever the craft goes; you cannot step off in the air.
+  its Move this turn). At the controls you drag the craft's token to fly it, even one that is not yours (until
+  you let go). Aboard, your token goes wherever the craft goes; you cannot step off in the air.
   Shots at a flier count one range band further, and its own shots are -20. Coal runs out: 8 hours.
   A flying mount (a griffon) gets **Fly up** and **Land** on your panel instead.
 

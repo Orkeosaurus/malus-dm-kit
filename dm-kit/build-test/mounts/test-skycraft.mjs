@@ -265,13 +265,18 @@ try {
   const probe = await inPage(async () => {
     const out = { gyro: await MalusSky.sheetFor("Gyrocopter"), balloon: await MalusSky.sheetFor("War Balloon"), range: null, crew: null, bow: null, arrow: null };
     try { out.range = game.settings.get("wfrp4e", "rangeAutoCalculation"); } catch {}
+    // run 1: no NPC sheet in either pack has "Dwarf" in its name: a Dwarf by species, else any NPC of the Dwarfs pack,
+    // else of the Core pack (step 10 gives the crew's token Sail (Skycraft) itself)
+    const npcs = [];
     for (const id of ["wfrp4e-dwarfs.actors", "wfrp4e-core.actors"]) {
       const p = game.packs.get(id);
-      if (!p || out.crew) continue;
-      const idx = await p.getIndex({ fields: ["type"] });
-      const hits = [...idx].filter((e) => e.type === "npc" && /\bdwarf\b/i.test(e.name)).map((e) => e.name).sort((a, b) => a.length - b.length);
-      if (hits.length) out.crew = hits[0];
+      if (!p) continue;
+      const idx = await p.getIndex({ fields: ["type", "system.details.species.value"] });
+      for (const e of idx) if (e.type === "npc") npcs.push({ pack: id, name: e.name, dwarf: /\bdwarf/i.test(`${e.name} ${e.system?.details?.species?.value ?? ""}`) });
     }
+    const short = (l) => l.map((e) => e.name).sort((a, b) => a.length - b.length)[0] ?? null;
+    out.crew = short(npcs.filter((e) => e.dwarf)) ?? short(npcs.filter((e) => e.pack === "wfrp4e-dwarfs.actors")) ?? short(npcs);
+    out.crewDwarf = !!npcs.find((e) => e.name === out.crew)?.dwarf;
     const core = game.packs.get("wfrp4e-core.items");
     if (core) {
       const idx = await core.getIndex({ fields: ["type"] });
@@ -396,17 +401,22 @@ try {
   } else fail("6. no Bow and arrows in the Core items pack to arm the goblin", probe);
 
   // ---------- 7. coal: the steam gun twice makes it 4 hours; an hour left; out ----------
-  const d7 = await digestNow();
+  const d7 = await digestNow(), t7 = Date.now() - 500;
   const gun = await inPage(async ({ id, pc }) => {
     const t = window.__sk.scene().tokens.get(id), w = t.actor.items.find((i) => /steam\s*(gun|cannon)/i.test(i.name));
     const shot = { item: { name: w?.name ?? "Steam Gun" }, options: { vehicle: { scene: t.parent.id, token: t.id, actor: t.actor.id } }, actor: game.actors.get(pc) };
     Hooks.callAll("wfrp4e:rollTest", shot); await window.__sk.sleep(2500);
     Hooks.callAll("wfrp4e:rollTest", shot); await window.__sk.sleep(3500);
-    return { weapon: w?.name ?? null, coal: t.flags?.world?.malusSky?.coal ?? null };
+    return { weapon: w?.name ?? null, items: t.actor.items.map((i) => `${i.type}: ${i.name}`).slice(0, 20), coal: t.flags?.world?.malusSky?.coal ?? null };
   }, { id: gyro.id, pc: D.id });
   info(`7. the steam gun fired twice (its roll's hook, as the vehicle sheet sets it): ${J(gun)}`);
   check(gun.coal?.shots === 2 && SE.coalHours(gun.coal) === 4, "7. after the steam gun's second shot the coal lasts 4 hours", gun.coal);
-  const l7 = await newDigest(d7, /steam gun has fired more than once this flight/, 60000);
+  // run 1: the goblin's shot (step 6) sends a fight turn that can take the digest with it before this reads it: the
+  // table's log keeps each line sky.js sent the DM
+  let l7 = await newDigest(d7, /steam gun has fired more than once this flight/, 30000);
+  if (!l7) l7 = await waitFor(async () => ((await ev(`MalusTests.ask("state")`, 20000)).log ?? []).filter((x) => x.at >= t7).map((x) => String(x.what)).find((x) => /^sky told .*steam gun has fired more than once this flight/.test(x)) ?? null, 20000, 1500);
+  const g7 = ((await ev(`MalusTests.ask("state")`, 20000)).log ?? []).filter((x) => x.at >= t7 && /^sky steam gun/.test(String(x.what))).map((x) => String(x.what));
+  info(`7. the table's log of the shots: ${J(g7)}`);
   check(!!l7, "7. the DM is told", l7);
   const tick = (secs, said) => inPage(async ({ id, secs, said }) => {
     const t = window.__sk.scene().tokens.get(id), c = t.flags.world.malusSky.coal;
@@ -460,7 +470,7 @@ try {
     check(/Crew: Aboard /.test(c10), "10. cast with crew: the crew is put aboard and named", c10);
     const ng = await waitFor(() => tok(NPCGYRO), 10000);
     const crew = ng ? await inPage((id) => { const t = window.__sk.scene().tokens.find((x) => x.flags?.world?.malusAboard?.craft === id); return t ? { id: t.id, name: t.name, sail: t.actor.itemTypes.skill.filter((i) => /^sail\s*\(\s*skycraft/i.test(i.name)).map((i) => i.system?.advances?.value) } : null; }, ng.id) : null;
-    info(`10. the crew: ${J(crew)}`);
+    info(`10. the crew: ${J(crew)}${probe.crewDwarf ? "" : " (no Dwarf NPC sheet in the packs: another NPC stands in, given Sail below)"}`);
     if (ng && crew) {
       if (!ng.sky?.pilot) {
         // no Dwarf sheet in the packs has Sail (Skycraft): the crew's token is given it, then re-seated by the DM's Do lines
@@ -501,7 +511,7 @@ try {
       const ng4 = await waitFor(async () => { const g = await tok(NPCGYRO); return g?.e === 0 ? g : null; }, 20000) ?? await tok(NPCGYRO);
       check(/^ok/.test(r10c) && ng4?.e === 0 && (await tokId(crew.id)).e === 0, "10. the DM's ruling brings it down with no test (\"land, no test\")", { r10c, ng4 });
     } else fail("10. the NPC Gyrocopter or its crew is not on the map", { ng, crew });
-  } else fail("10. no Dwarf NPC sheet in the packs for a crew", probe);
+  } else fail("10. no NPC sheet in the packs for a crew", probe);
 
   // ---------- 11. the War Balloon: the copy without Sail rides, no Take off; two copies aboard move with it ----------
   const c11 = await SM({ action: "cast", who: [{ name: "War Balloon", as: BALLOON, at: [20, 20], hidden: false }] });
@@ -518,6 +528,11 @@ try {
   const h11 = await tokId(H.token), dd11 = await tokId(D.token);
   check(h11?.aboard?.craft === bal.id && dd11?.aboard?.craft === bal.id && b11.passengers.includes(H.id) && b11.passengers.includes(D.id), "11. both copies are aboard the War Balloon", { b11, h11, dd11 });
   check(b11?.sky?.pilot === D.token, "11. the copy with Sail (Skycraft) took the controls, though aboard second", b11?.sky);
+  // run 1: the cast balloon is the DM's, so the pilot's player could not drag it: the controls are lent while the copy
+  // has them (its player made an Owner of the balloon's token), the passenger's player gets nothing
+  const ownsBal = (W) => W.run((id) => { const t = [...game.scenes].flatMap((s) => [...s.tokens]).find((x) => x.id === id); return t ? !!t.isOwner : null; }, bal.id);
+  const own11 = { pilot: await waitFor(() => ownsBal(PD), 10000), passenger: await ownsBal(PH) };
+  check(own11.pilot === true && own11.passenger === false, "11. the pilot's player may move the DM's balloon (the controls lent); the passenger's may not", own11);
   const ops11 = await PH.ops();
   check(ops11.includes(`alight:${bal.id}`) && !ops11.some((o) => /^(takeoff|land|height|burst):/.test(o)), "11. the copy without Sail (Skycraft) gets no Take off", ops11);
   // the balloon moved by its pilot's player: both carried, each keeping its spot aboard
@@ -528,6 +543,8 @@ try {
     "11. the War Balloon moved, both copies carried with it", { balloon: [dx, dy], h: [h11b.x - h11.x, h11b.y - h11.y], d: [d11b.x - dd11.x, d11b.y - dd11.y] });
   info(`11. ${H.name} gets off: ${await PH.press(H.id, "alight", bal.id)}`);
   info(`11. ${D.name} gets off: ${await PD.press(D.id, "alight", bal.id)}`);
+  const back11 = await waitFor(async () => ((await ownsBal(PD)) === false ? "taken back" : null), 15000);
+  check(back11 === "taken back", "11. off the controls: the lent ownership is taken back", { pilotOwns: await ownsBal(PD) });
 } catch (e) {
   fail("the run stopped", String(e?.stack ?? e).slice(0, 600));
 } finally {
