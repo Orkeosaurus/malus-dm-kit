@@ -125,8 +125,8 @@ Related: [[sandbox-design]], [[pc-step]]
     CODED and on main at 532e4f2 (12-19 ~08:30Z), NOT PC-tested; its PC test waits behind the hidden-login fix,
     mounts B3 and world cards B1, on his yes ([[practice-tutorial-build]]).
 26. Future fight test #79 (a TEST, no game file; Dustin picked it 12-19, thread "Run the group fight test"): scripts on
-    main at 4ef014e, brief briefs/fight-rules-test.md; its PC run asked "in its turn" (after #25) on a card 12-19
-    ~08:30Z, answer pending ([[future-fight-rules-test]]). Whoever frees the PC after #25: tell that thread.
+    main at 4ef014e, brief briefs/fight-rules-test.md; PC run in its turn, right after #25 (his card "Yes, in its
+    turn", 12-19 18:05Z) ([[future-fight-rules-test]]). The #25 thread was asked to tell it when the PC is free.
 27. Guide room #108 Build 3, the brief's "Next to move" list (Dustin 12-19 2:03 AM ET "clean up the guide"; the brief
     puts such a build "at the front" of the queue): CODED on branch claude/project-thread-vzx3zx (e11ec19), NOT on main;
     shares the guide, bridge.py, pages.py, parts.json; PC test on his yes ([[guide-room-b3-build]]).

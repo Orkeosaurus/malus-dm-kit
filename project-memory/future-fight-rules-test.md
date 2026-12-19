@@ -49,6 +49,6 @@ attacks on it (so fight.js attackBonus's +20 may double it; and gives +20 to sho
 `dm-kit/build-test/fight-rules/test-fight-rules.mjs` (parts m o t s d r f, `--only`, `--keep`; PASS/FAIL/GAP/INFO; GAP =
 book rule nothing does yet, each to its own unplaced fix issue) and `test-fight-rules-dm.mjs` (five read-only DM turns
 a-e, `--no-turn`, report-dm.md). The PC run also reruns fight-engine/test-table-rules.mjs and engaged/test-engaged.mjs.
-PC run waits for his card answer and its turn (after practice players B4); see [[build-queue]] item 26.
+PC run: his card "Yes, in its turn" (12-19 18:05Z), right after practice players B4; see [[build-queue]] item 26.
 
 Related: [[fight-desk-build]], [[fights-by-code-build]], [[sandbox-design]]
