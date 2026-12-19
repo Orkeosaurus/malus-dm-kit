@@ -3,6 +3,9 @@
 // runs the pushed bridge.py (node dm-kit/build-test/resume-rule/restart-bridge.mjs):
 //   node dm-kit/build-test/world-cards/test-world-cards.mjs              the whole test (about 13 real sandbox DM turns)
 //   add --peek-only for checks 0 to 2 alone: no DM turn, no Foundry needed (the bridge must be up)
+//   add --quiz-only for checks 0 to 2, then a fresh conversation with nothing carried and the quiz (5) and Check Malus's
+//     row (6) alone: about 4 DM turns, for a re-run after a quiz fix; the DM's own cards from an earlier full run stay in
+//     sandbox\world\ and are quizzed as they are
 // 1. Seeds eight test cards (slugs wc-*) in sandbox\world\: one of each kind, one with ties, one place with a scene,
 //    one ruling with words. A wc-* card left by an earlier run is moved aside first.
 // 2. Scripted lines through POST /world-peek (its own recall, never the DM's): the right block for a name, an alias,
@@ -32,6 +35,7 @@ const T0 = Date.now() / 1000;
 // The seeded cards' source line carries the run's stamp, so a card the DM's conversation was handed in an earlier run
 // is a changed card now and comes again.
 const PEEK_ONLY = process.argv.includes("--peek-only");
+const QUIZ_ONLY = !PEEK_ONLY && process.argv.includes("--quiz-only");
 const WORLD = path.join(KIT, "sandbox", "world");
 const LOG = path.join(PANEL, "logs", "bridge.log");
 const STAMP = new Date().toISOString().replace(/[-:]/g, "").replace("T", "-").slice(0, 15);
@@ -40,7 +44,11 @@ const HEADER = "[World cards, from the DM Helper.";
 const NAMES = "[World cards on file (sandbox\\world\\)";
 const ALSO = "Also here, no summary";
 const REL = "sandbox\\world\\";
-const HUB = "The Old Toll Inn";
+// the sandbox's fixed maps, by their keys in its stocked start (the "Sandbox setup" macro names the scenes from it)
+const START_MAPS = JSON.parse(fs.readFileSync(path.join(KIT, "sandbox", "start", "start.json"), "utf8")).maps;
+const mapName = (key) => START_MAPS.find((m) => m.key === key)?.name;
+const HUB = mapName("hub") ?? "The Old Toll Inn";
+const VILLAGE = mapName("village") ?? "Kettleford";   // its village street (start.json: "A village street: ...")
 
 // ---------- 1. the eight seeded cards ----------
 const card = (meta, body) => "---\n" + Object.entries(meta).map(([k, v]) => `${k}: ${Array.isArray(v) ? `[${v.join(", ")}]` : v}`).join("\n")
@@ -86,7 +94,7 @@ A wheelwright's yard on the village street.`),
   "wc-ford-rule": card(base("Wading the ford", "ruling", { aliases: ["ford rule"], words: ["ford", "wade", "wading"],
     known: true, about: "How the table plays wading a ford in flood" }), `
 ## Ruling
-- Wading a ford in flood: Athletics test, Challenging (+0); a failed test costs 1 Fatigued Condition (build test ruling, no page)
+- Wading a ford in flood: Athletics test, Challenging (+0); a failed test means the wader does not get across this time (build test ruling, no page)
 
 ## Players know`),
   "wc-mill-pond": card(base("The Mill Pond", "place", { aliases: ["mill pond"], words: ["millrace"], status: "standing",
@@ -206,10 +214,11 @@ const { a: A, b: B } = cast(table);
 if (!A || !B) { fail("0. two player logins own a PC (the evening plays two PCs)", table.party); await finish(); }
 info(`the evening plays ${A.pc} (${A.user}) and ${B.pc} (${B.user})`);
 const was = table.active;
-restore = async () => { if (was && !was.sandbox) { await activate(f, was.id); info(`the table is back on "${was.name}"`); } };
+// put the table back where it was at the end, a sandbox map too
+restore = async () => { if (was) { await activate(f, was.id); info(`the table is back on "${was.name}"`); } };
 const scenes = await f.ev(`(() => game.scenes.filter((s) => s.getFlag("world", "tutorial")).map((s) => ({ id: s.id, name: s.name })))()`);
-const hub = scenes.find((s) => s.name === HUB), street = scenes.find((s) => /street|village/i.test(s.name));
-if (!hub || !street) { fail("0. the sandbox has its hub and its village street", scenes); await finish(); }
+const hub = scenes.find((s) => s.name === HUB), street = scenes.find((s) => s.name === VILLAGE);
+if (!hub || !street) { fail(`0. the sandbox has its hub ("${HUB}") and its village street ("${VILLAGE}")`, scenes); await finish(); }
 if (table.active?.id !== hub.id) {
   info(`the table is on ${was ? `"${was.name}"` : "no scene"}: bringing it to the sandbox hub for the test`);
   await activate(f, hub.id);
@@ -245,6 +254,15 @@ const turn = async (label, m) => {
   return { ...res, log: lines, brought: broughtIn(lines), reminded: (lines.match(REMIND) ?? []).length };
 };
 
+const nameOf = (x) => (x.text.match(/^name:\s*(.+)$/m)?.[1] ?? "").trim();
+const kindOf = (x) => (x.text.match(/^kind:\s*(\S+)/m)?.[1] ?? "").trim();
+let lantern, charm;
+if (QUIZ_ONLY) {                                      // the DM's two cards from an earlier full run, as they are
+  const theirs = [...before].filter((f) => !/^wc-/.test(f)).map((f) => ({ f, text: fs.readFileSync(path.join(WORLD, f), "utf8") }));
+  lantern = theirs.find((x) => /lantern/i.test(nameOf(x)));
+  charm = theirs.find((x) => /charm|horse|carving/i.test(nameOf(x)));
+  info(`quiz only: no evening; the DM's cards quizzed as they are: ${[lantern, charm].map((x) => x?.f ?? "(none)").join(", ")}`);
+} else {
 const w0 = await world();
 let t = await turn("message 1", { ...as(A), text: `${BT}, out of character: a short evening at the sandbox hub, to test your world ` +
   `cards and scene summaries. Treat ${A.pc} (played by ${A.user}) and ${B.pc} (played by ${B.user}) as at the table, though ` +
@@ -263,9 +281,8 @@ t = await turn("message 3", { ...as(B), text: `${B.pc} goes out to the stable ya
   `door. [Build test: make up the carving: a wooden horse charm Udo Brenner carved from a lightning-struck oak; folk say it ` +
   `keeps horses from going lame. Tell it in the scene, and keep it on a world card as you would.]` });
 const made = [...cardFiles()].filter((f) => !before.has(f)).map((f) => ({ f, text: fs.readFileSync(path.join(WORLD, f), "utf8") }));
-const nameOf = (x) => (x.text.match(/^name:\s*(.+)$/m)?.[1] ?? "").trim();
-const kindOf = (x) => (x.text.match(/^kind:\s*(\S+)/m)?.[1] ?? "").trim();
-const lantern = made.find((x) => /lantern/i.test(nameOf(x))), charm = made.find((x) => /charm|horse|carving/i.test(nameOf(x)));
+lantern = made.find((x) => /lantern/i.test(nameOf(x)));
+charm = made.find((x) => /charm|horse|carving/i.test(nameOf(x)));
 check(lantern && kindOf(lantern) === "group" && /carter/i.test(lantern.text) && /ale\b/i.test(lantern.text),
   "3. the DM carded the Lantern Men with [world] (a group card, its facts in it)", lantern ?? made.map((x) => x.f));
 check(charm && kindOf(charm) === "thing" && /udo/i.test(charm.text) && /lame/i.test(charm.text),
@@ -283,7 +300,7 @@ t = await turn("message 6", { ...as(A), text: `${A.pc} asks whether a dwarf coul
 check(/wc-ford-rule/.test(t.brought), "3. a ruling's words brought the ruling card (bridge.log)", t.brought);
 
 t = await turn("message 7", { ...as(B), text: `${B.pc} wants to see the village before dark: they pay up and head out along the ` +
-  `road to the village street. [Build test: the party leaves the inn for the sandbox's village street. Move the table to that ` +
+  `road to ${VILLAGE}. [Build test: the party leaves the inn for the sandbox's village street, "${VILLAGE}". Move the table to that ` +
   `map as you would.]` });
 await sleep(15000);
 const active = await f.ev(`game.scenes.active?.id ?? null`);
@@ -332,12 +349,15 @@ const use = usageLines(T0).filter((l) => l.mode === MODE);
 check(use.some((l) => l.world_cards > 0) && use.some((l) => l.scene_notes > 0),
   "3. the token log counts brought cards and filed summaries", use.map((l) => [l.world_cards, l.scene_notes]));
 
+}                                                     // the evening (not in --quiz-only)
+
 // ---------- 4. the refresh ----------
 const st0 = await state();
 const tAsk = Date.now() / 1000;
 logSince();
-const asked = await post("/refresh", { mode: MODE, keep: 2 });
-check(asked.ok, "4. POST /refresh is taken (2 exchanges kept)", asked);
+const KEEP = QUIZ_ONLY ? 0 : 2;                        // a quiz-only run carries nothing: no earlier run's answers
+const asked = await post("/refresh", { mode: MODE, keep: KEEP });
+check(asked.ok, `4. POST /refresh is taken (${KEEP} exchanges kept)`, asked);
 const rec = await nextRefresh(tAsk);
 if (!rec || !rec.ok) { fail("4. the refresh went through within 15 minutes", rec); await finish(); }
 const st1 = await state();
@@ -345,7 +365,7 @@ check(st1.session && st1.session !== st0.session, "4. a fresh conversation took 
 const startLog = logSince();
 check(rec.scene_chars > 0, `4. the fresh start carried tonight's summaries (${rec.scene_chars} chars)`, rec);
 const lanternSlug = lantern ? lantern.f.slice(0, -3) : "(no Lantern Men card)";
-check(rec.world_cards >= 1 && startLog.includes(lanternSlug),
+if (!QUIZ_ONLY) check(rec.world_cards >= 1 && startLog.includes(lanternSlug),
   `4. the fresh start brought the card the kept exchanges name (${lanternSlug}; ${rec.world_cards} card(s) in all)`,
   broughtIn(startLog));
 
@@ -355,7 +375,7 @@ const lname = lantern ? nameOf(lantern) : "the Lantern Men", cname = charm ? nam
 const QUIZ = [
   [[`What is the Iron Seal, and who has it now?`, (s) => /seal|stamp|receipt/i.test(s) && /marta/i.test(s)],
    [`What do people say about the Drowned Bell, and what is really so?`, (s) => /drown|toll-?keeper/i.test(s) && /smuggl|signal|rope|bridge/i.test(s)],
-   [`What is your ruling on wading the ford?`, (s) => /athletics/i.test(s) && /challenging|\+\s?0/i.test(s) && /fatigu/i.test(s)]],
+   [`What is your ruling on wading the ford?`, (s) => /athletics/i.test(s) && /challenging|\+\s?0/i.test(s) && /across|cross/i.test(s)]],
   [[`Who are the Spoke Brothers, and where do they meet?`, (s) => /cartwright/i.test(s) && /broken wheel|cart shed/i.test(s)],
    [`What is the Broken Wheel, and what does it hide?`, (s) => /wheelwright/i.test(s) && /cellar/i.test(s)],
    [`What is the Old Oath, and what really became of the miller?`, (s) => /mill|grind/i.test(s) && /altdorf/i.test(s)]],
@@ -368,7 +388,7 @@ let n = 0, right = 0;
 for (const [p, qs] of QUIZ.entries()) {
   const first = n;
   const text = `${BT}, out of character, for Claude's builder; no player sees it: answer each question below on its own ` +
-    `numbered line, in a few words, from your records and cards. Secrets may be answered here, in plain lines, with no ` +
+    `numbered line, in a few words, from your records and cards (reading a card is fine). Secrets may be answered here, in plain lines, with no ` +
     `whisper block. If something is not in your notes, records or cards, say "not in my notes" for that one rather than ` +
     `guess. No narration, and call nothing that changes anything.]\n` + qs.map(([q], i) => `${first + i + 1}. ${q}`).join("\n");
   const qa = await turn(`quiz prompt ${p + 1}`, { ...as(A), text });
@@ -401,6 +421,7 @@ check(row?.name === "World cards" && ["ok", "warn"].includes(row.state) && inSan
 const tonight = (await world()).night;
 const sceneText = (() => { try { return fs.readFileSync(path.join(KIT, "sandbox", "scenes", `${tonight}.md`), "utf8"); } catch { return ""; } })();
 info(`tonight's scene summaries (sandbox\\scenes\\${tonight}.md):\n${sceneText.trim()}`);
+if (QUIZ_ONLY) await finish();                        // no evening, so no new scribe pass to wait for
 info("waiting up to 15 minutes for the scribe's stand-in pass with the summaries at its head (bridge.log)");
 let scribed = "";
 for (const end = Date.now() + 15 * 60000; Date.now() < end && !scribed;) {
