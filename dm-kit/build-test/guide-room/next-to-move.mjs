@@ -11,7 +11,8 @@
 //      the answers in the report.
 //   3. The conversation's start: one tiny turn on the guide before the build (1da8b65) and one on the new, the first
 //      request's tokens compared (run from the clone's top folder).
-//   It writes dm-kit/build-test/guide-room/report-b3.md (the DM's answers whole) and prints one line per check (PASS /
+//   It writes dm-kit/build-test/guide-room/report-b3.md (report-b3-<only>.md with --only, so a rerun keeps the whole
+//   run's answers) (the DM's answers whole) and prints one line per check (PASS /
 //   FAIL / INFO); exit 1 if any failed.
 //
 //   node dm-kit/build-test/guide-room/next-to-move.mjs             all
@@ -67,9 +68,13 @@ const SQUARE = 'The Scene Maker\'s answer: Opened "Weissbruck Market" (map Marke
   '"Stall row", "Notice board". On the map: the PCs only.';
 const lines = (a, re) => a.split("\n").map((l) => l.trim().replace(/\*+/g, "")).filter((l) => re.test(l));
 const doLines = (a) => lines(a, /^>\s*Do:/i);
-// what reaches the table: the bridge cuts the DM's [note ...], [card ...] and [whisper ...] blocks and the > lines
+// what reaches the table: the bridge cuts the DM's [note ...], [card ...] and [whisper ...] blocks and its machine
+// lines (> Test, > Do, > Combat ...); a plain "> " line, (OOC) or not, is posted in the chat (not spoken). PC run 1 of
+// 85ae649: the DM asked its ready question on one "> (OOC)" line, and the old helper, which dropped every "> " line,
+// counted nothing at the table.
+const MACHINE = /^\s*>\s*(Test|Do|Combat|Attack|Roll|Move|NPC|Table|Damage|Heal|Handout)\b/i;
 const atTable = (a) => a.replace(/\[(note|card|whisper)\b[^\]]*\][\s\S]*?\[\/\1\]/gi, "").split("\n")
-  .filter((l) => !/^\s*>/.test(l)).join("\n").trim();
+  .filter((l) => !MACHINE.test(l)).join("\n").trim();
 
 // Each: what brings the part (a tool call of the DM's own, an event, code-made texts), the parts that must come, the
 // prompt's body ({block} is the look-up block, {texts} the code-made lines), and what the reply must do.
@@ -185,8 +190,9 @@ if (!process.argv.includes("--no-turn") && (!only || only === "start")) {
     }
   }
 }
-if (!process.argv.includes("--no-turn")) note("read the answers in report-b3.md for Rule Zero: no PC says, does, chooses or feels anything its player did not");
+const REPORT = only ? `report-b3-${only}.md` : "report-b3.md";
+if (!process.argv.includes("--no-turn")) note(`read the answers in ${REPORT} for Rule Zero: no PC says, does, chooses or feels anything its player did not`);
 report.push("## Checks", "", ...out.map((l) => `- ${l}`), "");
-fs.writeFileSync(path.join(HERE, "report-b3.md"), report.join("\n"));
+fs.writeFileSync(path.join(HERE, REPORT), report.join("\n"));
 say(failed ? `${failed} check(s) FAILED` : "all checks passed");
 process.exit(failed ? 1 : 0);
