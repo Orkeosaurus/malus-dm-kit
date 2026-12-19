@@ -92,7 +92,8 @@ his look at 25 "not sure" music tracks; #45 branching timeline (brief ready); #5
 future fight test; #84 walk-in still playing in the Gamemaster window (needs-triage); a real fight still owed for
 the fight desk (#33) and the hidden-window fix (#52); #107 (wound spend left roll penalties on; Dustin picked it 12-19 "3"): DONE, PASSED 12-19 (main 06f91d9 +
 a1c76c8, test d20bb84); #107 closed; PC free from ~19:30Z 12-19, guide cleanup #27 thread told ([[spend-reminders-b2-build]]);
-#110 (Dustin 12-15 "file the slips", not placed): the DM's Rule Zero slips in practice fights and three practice-check gaps ([[guide-room-build]]).
+#110 (Dustin 12-15 "file the slips", not placed): the DM's Rule Zero slips in practice fights and three practice-check gaps ([[guide-room-build]]);
+#118 (Dustin 12-19 "Fill those", filed, not placed): skycraft PC test findings: a Dwarfs vehicle shot at counts Tiny (-30), `> Attack:` bows rolled on WS, no Steam Gun on the gyrocopter sheet ([[mounts-b3-build]]).
 
 **Finished issues CLOSED 12-15 (Dustin "close the finished builds"):** 32 built-and-passed issues closed as
 completed, no comment: #2, #20, #22, #24, #25, #27, #28, #30, #31, #37, #38 (music B2 was built in the four small
