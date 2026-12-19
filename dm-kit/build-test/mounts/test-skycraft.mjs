@@ -184,7 +184,9 @@ async function cleanup({ by, since }) {
     out.push(`binned scene "${s.name}" (with its ${s.tokens.size} token(s))`);
   }
   const af = game.folders.find((f) => f.type === "Actor" && f.name === "Build bin") ?? (await Folder.create({ name: "Build bin", type: "Actor" }));
-  for (const a of game.actors.filter((x) => x.getFlag("world", "sandbox") && !x.getFlag("world", "buildBin") && (x.getFlag("world", "malusSky")?.made ?? 0) >= (since ?? Infinity))) {
+  // run 2: only a craft a copy bought (its flag's "made" time): "?? 0" once binned every sandbox actor on --cleanup
+  const boughtSince = (x) => { const m = x.getFlag("world", "malusSky")?.made; return typeof m === "number" && m > 0 && m >= (since ?? Infinity); };
+  for (const a of game.actors.filter((x) => x.getFlag("world", "sandbox") && !x.getFlag("world", "buildBin") && boughtSince(x))) {
     await a.update({ name: `(bin) ${a.name}`, folder: af.id, "flags.world.buildBin": { name: a.name, folder: a.folder?.id ?? null, by, at } });
     out.push(`binned the test's craft "${a.name}"`);
   }

@@ -137,12 +137,18 @@ async function leave(td, c) {
 // the controls lent (Build 3 PC run 1: a player could not drag a craft the DM cast, so their PC at its controls could
 // not fly it): while a PC has the controls, its players are Owners of the craft (its token's own sheet when unlinked);
 // what each had before comes back when the controls are let go. A craft they own already (bought) is left alone.
+// Never "inherit" back (PC run 2): on an unlinked token's own sheet it sends Foundry's owner check from the sheet to
+// the token and back for ever, so the level they had by default is written instead.
+const levelOf = (a, u) => {
+  const own = a?.ownership ?? {}, v = Number(own[u.id]);
+  return Number.isFinite(v) && v !== INHERIT() ? v : Math.max(0, Number(own.default) || 0);
+};
 async function lend(c, td) {
   const a = c?.actor, pc = td?.actor;
   if (!a || !K.playsPC(pc)) return;
   const lent = {};
   for (const u of [...new Set(K.readersOf(pc))].map((id) => G().users.get(id)))
-    if (u && !u.isGM && !a.testUserPermission(u, "OWNER")) lent[u.id] = a.ownership?.[u.id] ?? INHERIT();
+    if (u && !u.isGM && !a.testUserPermission(u, "OWNER")) lent[u.id] = levelOf(a, u);
   if (!Object.keys(lent).length) return;
   try {
     await a.update(Object.fromEntries(Object.keys(lent).map((id) => [`ownership.${id}`, OWNER()])));
@@ -153,7 +159,7 @@ async function lend(c, td) {
 async function unlend(c) {
   const lent = skyOf(c).lent, a = c?.actor;
   if (!lent || typeof lent !== "object") return;
-  try { if (a) await a.update(Object.fromEntries(Object.entries(lent).map(([id, lvl]) => [`ownership.${id}`, Number(lvl)]))); }
+  try { if (a) await a.update(Object.fromEntries(Object.entries(lent).map(([id, lvl]) => [`ownership.${id}`, Math.max(0, Number(lvl) || 0)]))); }
   catch (e) { dbg("controls not taken back", { craft: c.name, error: String(e?.message ?? e) }); }
   await setSky(c, { lent: undefined });
   dbg("controls taken back", { craft: c.name, users: Object.keys(lent) });
