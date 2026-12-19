@@ -1,10 +1,11 @@
 # Ansel
 
 ## Said (the player's own marks and words; these win)
+- Quiz 2026-12-19: Love it: mystery and clues, exploring and travel. Less please: plots and schemes. Fine: the rest.
+- In their words (2026-12-19): "I want to see what is over the hill. Politics bores me."
 
 ## Seems (read from play by the table hand; a guess, never told to anyone as fact)
-- Money and trade: Pushed Wilma on prices, argued for a shilling off, and asked for the price cards so Lambert could pay the listed rates. (2026-12-18; 1 night)
-- Talking to people: Pressed Hildric and Udo with questions, then offered a crown for directions, preferring a deal to a fight. (2026-12-18; 1 night)
+- Not enough to tell yet.
 
 ## Checked
 - Not yet.
@@ -12,4 +13,4 @@
 ## Earlier
 (nothing yet)
 
-<!-- tastes-data: {"name":"Ansel","pc":"","uid":"","quiz":null,"words":null,"said":[],"seems":{"trade":{"why":"Pushed Wilma on prices, argued for a shilling off, and asked for the price cards so Lambert could pay the listed rates.","last":"2026-12-18","nights":1},"talking":{"why":"Pressed Hildric and Udo with questions, then offered a crown for directions, preferring a deal to a fight.","last":"2026-12-18","nights":1}},"nights":["2026-12-18"],"checked":[],"earlier":[],"practice_ok":false} -->
+<!-- tastes-data: {"name":"Ansel","pc":"Lambert Georgroch","uid":"Hu6zgTMvRRzhToZ4","quiz":{"date":"2026-12-19","marks":{"fights":"fine","mystery":"love","talking":"fine","schemes":"less","exploring":"love","trade":"fine","horror":"fine","story":"fine"}},"words":{"date":"2026-12-19","text":"I want to see what is over the hill. Politics bores me."},"said":[],"seems":{},"nights":[],"checked":[],"earlier":[],"practice_ok":false} -->
