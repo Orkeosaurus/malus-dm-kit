@@ -779,6 +779,7 @@ export function initMount() {
   try { tests()?.onResult?.("mountCare", onCareResult); tests()?.onResult?.("mountMishap", onMishapResult); } catch (e) { console.warn("Malus mount | test handlers", e); }
   // mounted fights (Build 2): mount-fight.js works through this file's own hands
   const K = { tableGM, say, whisper, note, linkOf, stateOf, owned, ridden, tokenOn, ridesOn, riderOf, boxOf, posOf, sizeOf, S_OF, wallsOf, boundsOf,
+    sayHere: (line, space) => { try { globalThis.DMHelperWatch?.say?.(line, modeOfSpace(space)); } catch (e) { console.warn("Malus mount | digest", e); } },
     gone, moveTo, carryPair, getOff, spaceOf, playsPC, pathOf, drawSoon, modeOf: (space) => modeOfSpace(space), testing: () => T.test };
   let fight = {};
   try { fight = Fight.initMountFight(K) ?? {}; } catch (e) { console.error("Malus mount | mounted fights failed to load", e); }

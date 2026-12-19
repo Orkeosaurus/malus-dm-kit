@@ -148,7 +148,7 @@ test("the mount's attack: a button on its rider's turn, once a turn, rolled as t
   assert.ok(ask, "the click is sent to the table's window");
   for (const fn of sockets) await fn({ mountAsk: ask });
   await wait(10);
-  assert.deepEqual(attacks, ["Miri's Warhorse on Goblin"]);
+  assert.deepEqual(attacks, ["> Attack: Miri's Warhorse on Goblin"]);
   asPlayer();
   assert.ok(!api.rowFor(miri, f).buttons.some((b) => b.op === "attack"), "once a turn");
   assert.match(await api.press(miri, "attack", { animal: horse.id }), /has attacked this turn/);
@@ -170,7 +170,7 @@ test("thrown riders: a Stunned PC owes Ride; a failed test is the fall, Prone, t
   assert.equal(miri.system.status.mount.mounted, true, "nothing happens until her player rolls");
   const line = await handlers.mountSeat({ entry: { data: given[0].data }, actor: miri, result: { ok: false, sl: -2 } });
   assert.match(line, /thrown from Miri's Warhorse/);
-  assert.deepEqual(damage, ["Miri Starling, fall of 3 yards"]);
+  assert.deepEqual(damage, ["> Damage: Miri Starling, fall of 3 yards"]);
   assert.equal(miri.system.status.mount.mounted, false);
   assert.ok(miri.conditions.includes("prone"));
   assert.deepEqual([r.x, r.y], [1000, 1000], "code never moves the PC");
@@ -189,7 +189,7 @@ test("a mount that dies throws its rider (an NPC pair): no stepping aside, no Pe
   wolf.conditions.push("dead");
   await fire("createActiveEffect", { parent: wolf, statuses: new Set(["dead"]) });
   await wait(10);
-  assert.deepEqual(damage, ["Goblin Rider, fall of 2 yards"]);
+  assert.deepEqual(damage, ["> Damage: Goblin Rider, fall of 2 yards"]);
   assert.equal(gob.system.status.mount.mounted, false);
   assert.equal(moves.length, 0);
   assert.equal(rolled.length, 0);
@@ -295,12 +295,12 @@ test("Shock Cavalry: a ride through a smaller foe in a fight gives it the Dodge 
   await seat(k, d);
   combat(f, [k, g]);
   dice = [{ ok: false, sl: -1 }];
-  d.movement = { passed: { waypoints: [{ x: 1000, y: 1000 }, { x: 2000, y: 1000 }] } };
+  d.movement = { origin: { x: 1000, y: 1000 }, passed: { waypoints: [] }, pending: { waypoints: [{ x: 2000, y: 1000 }] }, destination: { x: 2000, y: 1000 } };
   await d.update({ x: 2000, y: 1000 });
   await fire("updateToken", d, { x: 2000, y: 1000 }, { movement: { [d.id]: { method: "dragging" } } }, "u1");
   await wait(20);
   assert.deepEqual(given.filter((x) => x.asker === "mountShock").map((x) => `${x.who} ${x.skill} ${x.difficulty}`), ["Goblin Dodge challenging"]);
-  assert.deepEqual(damage, ["Goblin, 9"]);
+  assert.deepEqual(damage, ["> Damage: Goblin, 9, ridden through"]);
   assert.match(said.find((l) => /rode through/.test(l)) ?? "", /Goblin/);
   game.combats.length = 0; f.tokens.length = 0;
 });

@@ -230,10 +230,11 @@ const rollOwed = (asker, roll) => inPlayer(async ({ id, asker, roll }) => {
   let e = null;
   for (let i = 0; i < 40 && !(e = MalusTests.owedFor(game.actors.get(id)).find((x) => x.asker === asker)); i++) await sleep(500);
   if (!e) return "nothing owed here";
-  MalusTests.forced.push({ roll });
   const find = () => [...(foundry.applications.instances?.values?.() ?? [])].find((a) => typeof a?.bypass === "function" && a.actor?.id === id);
-  let app = find();
-  if (!app) { MalusTests.openOwed(e.id); for (let i = 0; i < 20 && !(app = find()); i++) await sleep(250); }
+  for (let a; (a = find());) { try { await a.close(); } catch { break; } await sleep(200); }   // run 1: another owed test's window (Fear) was open and got the roll
+  MalusTests.forced.push({ roll });
+  let app = null;
+  MalusTests.openOwed(e.id); for (let i = 0; i < 20 && !(app = find()); i++) await sleep(250);
   if (!app) return "no window opened";
   try { await app.constructor.submit.call(app, null); return `rolled (${e.test?.skill ?? e.why}, ${e.test?.difficulty ?? "?"})`; }
   catch (x) { try { app.element?.querySelector?.("button[type=submit], button[data-action=submit]")?.click(); } catch {} return `button (submit threw: ${String(x?.message ?? x).slice(0, 80)})`; }
@@ -282,6 +283,13 @@ try {
     return { name: a.name, was, now, war: E.warTrained(now), attacks: E.attacksForRider(now), table: a.system?.details?.hitLocationTable?.value ?? null, size: a.system?.details?.size?.value };
   }, animalId);
   HORSE = tr.name;
+  // the pool needs a rider with an advance in Ride: the sandbox copy gets one for the test (the reset puts the sheet back)
+  const ride = await inPage(async (id) => { const a = game.actors.get(id), s = a.itemTypes.skill.find((i) => /^ride\b/i.test(i.name));
+    if (s) { if (!(Number(s.system?.advances?.value) > 0)) await s.update({ "system.advances.value": 5 }); }
+    else { const src = game.items.find((i) => i.type === "skill" && /^ride\b/i.test(i.name))?.toObject() ?? { name: "Ride (Horse)", type: "skill", system: { characteristic: { value: "ag" } } };
+      delete src._id; src.name = "Ride (Horse)"; foundry.utils.setProperty(src, "system.advances.value", 5); await a.createEmbeddedDocuments("Item", [src]); }
+    return a.itemTypes.skill.filter((i) => /^ride\b/i.test(i.name)).map((i) => `${i.name} +${i.system?.advances?.value}`); }, C.id);
+  info(`2. the copy's Ride: ${ride.join(", ")}`);
   info(`2. ${HORSE}: traits ${tr.now.join(", ")}${J(tr.was) !== J(tr.now) ? ` (set for the test on this sandbox sheet; it came as ${tr.was.join(", ")})` : ""}`);
   check(tr.war && tr.attacks && tr.table === "quadruped", "2. the horse is Trained (War), attacks for its rider, four-legged hit table", tr);
   info(`2. Lead: ${await pressPanel("lead", animalId)}`);
@@ -323,6 +331,13 @@ try {
     return out;
   }, { horse: animalId, wolf: gp.mount });
   info(`4. > Combat: start: ${st.start}`);
+  // the start's Fear tests (the mounts' Size) are not this test's: the copy's owed one is dropped, Broken taken off all
+  await sleep(2000);
+  const calm4 = await inPage(async (id) => { const out = []; for (const e of MalusTests.owedFor(game.actors.get(id)).filter((e) => /fear|terror/i.test(e.asker ?? ""))) { await MalusTests.dropOwed({ id: e.id }); out.push(`dropped ${e.asker}`); }
+    for (const t of window.__mf.scene().tokens) { const n = t.actor?.hasCondition?.("broken")?.conditionValue ?? (t.actor?.hasCondition?.("broken") ? 1 : 0); if (n) { await t.actor.removeCondition("broken", n); out.push(`${t.name} Broken off`); } }
+    return out; }, C.id);
+  await inPlayer(async ({ id }) => { for (const a of [...(foundry.applications.instances?.values?.() ?? [])]) if (typeof a?.bypass === "function" && a.actor?.id === id) { try { await a.close(); } catch {} } return true; }, { id: C.id });
+  info(`4. Fear put aside: ${calm4.join("; ") || "nothing to drop"}`);
   check(!st.error && !st.horseLine && !st.wolfLine, "4. the ridden horse and wolf have no line on the tracker", st);
   check(/Ridden mounts take no line of their own/.test(st.start ?? "") && st.start.includes(HORSE), "4. the start message names the ridden mounts", st.start);
   check(st.afterAdd === false, "4. a hand's add of the ridden horse is refused", st);
@@ -354,7 +369,7 @@ try {
   const r6 = await copyTok(), h6 = await tokOf(animalId);
   check(r6.adv === 4 && h6.adv === 4, "6. the rider's Advantage 4 shows on the horse too (one pool)", { rider: r6.adv, horse: h6.adv });
   const d6 = await digestNow();
-  await ev(`MalusFight.damage(${J(`${C.tokenName}, 1`)}, ${J(MODE)})`, 30000).catch((e) => info(`6. damage: ${e.message}`));
+  await ev(`MalusFight.damage(${J(`> Damage: ${C.tokenName}, 1`)}, ${J(MODE)})`, 30000).catch((e) => info(`6. damage: ${e.message}`));
   await sleep(3000);
   const r6b = await copyTok(), h6b = await tokOf(animalId);
   check(r6b.adv === 2 && h6b.adv === 2, "6. a wound halves the pool to 2 on both instead of emptying it", { rider: r6b.adv, horse: h6b.adv, wounds: [r6.wounds, r6b.wounds] });
@@ -363,22 +378,22 @@ try {
   // ---------- 7. a hit on the horse rolls the four-legged table ----------
   await forceFight([2, 99]);
   const t7 = Date.now() - 500;
-  const a7 = await ev(`MalusFight.attack(${J(`${gp.rider} on ${HORSE}`)}, ${J(MODE)})`, 60000).catch((e) => ({ error: e.message }));
+  const a7 = await ev(`MalusFight.attack(${J(`> Attack: ${gp.rider} on ${HORSE}`)}, ${J(MODE)})`, 60000).catch((e) => ({ error: e.message }));
   const l7 = await waitFor(async () => (await fightLines(t7)).find((l) => l.includes(HORSE)) ?? null, 60000, 1500);
-  info(`7. ${J(a7).slice(0, 120)} | ${String(l7 ?? "").slice(0, 300)}`);
+  info(`7. ${J(a7).slice(0, 400)} | ${String(l7 ?? "").slice(0, 300)}`);
   const loc7 = a7?.messageId ? await inPage((id) => { const m = game.messages.get(id), t = m?.system?.test; return { loc: t?.result?.hitloc?.description ?? t?.result?.hitloc?.result ?? null, text: String(m?.content ?? "").replace(/<[^>]+>/g, " ").replace(/\s+/g, " ").slice(0, 200) }; }, a7.messageId) : null;
   info(`7. the card: ${J(loc7)}`);
   check(!!l7 && !/\b(left|right) arm\b/i.test(`${l7} ${J(loc7)}`), "7. the hit on the horse landed on a four-legged location (no Arm)", { l7, loc7 });
   // a goblin on a mount hitting the rider of a bigger mount, and what the card counted
   await forceFight([2, 99]);
-  const a7b = await ev(`MalusFight.attack(${J(`${gp.rider} on ${C.tokenName}`)}, ${J(MODE)})`, 60000).catch((e) => ({ error: e.message }));
+  const a7b = await ev(`MalusFight.attack(${J(`> Attack: ${gp.rider} on ${C.tokenName}`)}, ${J(MODE)})`, 60000).catch((e) => ({ error: e.message }));
   await sleep(2500);
   const m7b = a7b?.messageId ? await inPage((id) => { const t = game.messages.get(id)?.system?.test; return JSON.stringify({ pre: t?.preData ?? t?.data?.preData ?? null, tip: t?.result?.breakdown ?? t?.data?.result?.breakdown ?? null }).slice(0, 1500); }, a7b.messageId) : null;
   info(`7. the goblin's attack on the mounted copy, as the card counted it: ${m7b}`);
   check(/mount/i.test(m7b ?? ""), "7. the card counts the rider's mount (-10 to hit a rider on a bigger mount)", m7b);
   if (lp) {
     await forceFight([2, 99]);
-    const a7c = await ev(`MalusFight.attack(${J(`${lp.rider} on ${gp.mount}`)}, ${J(MODE)})`, 60000).catch((e) => ({ error: e.message }));
+    const a7c = await ev(`MalusFight.attack(${J(`> Attack: ${lp.rider} on ${gp.mount}`)}, ${J(MODE)})`, 60000).catch((e) => ({ error: e.message }));
     await sleep(2500);
     const m7c = a7c?.messageId ? await inPage((id) => { const t = game.messages.get(id)?.system?.test; return JSON.stringify({ pre: t?.preData ?? t?.data?.preData ?? null, tip: t?.result?.breakdown ?? t?.data?.result?.breakdown ?? null }).slice(0, 1500); }, a7c.messageId) : null;
     info(`7. the mounted Human's attack on the wolf, as the card counted it: ${m7c}`);
@@ -445,17 +460,23 @@ try {
 
   // ---------- 11. Shock Cavalry ----------
   if (lp) {
-    const sc = await inPage(async ({ lancer, steed, g }) => {
+    const sc = await inPage(async ({ lancer, steed, g, horse }) => {
       const mt = window.__mf, st = mt.tok(steed), gt = mt.tok(g);
       if (!st || !gt) return { error: "tokens gone" };
       const a = st.actor, t = a.itemTypes.trait.find((i) => /^trained/i.test(i.name));
-      if (t) await t.update({ name: "Trained", "system.specification.value": "Broken, Mount, War, Shock Cavalry" }); else await a.createEmbeddedDocuments("Item", [{ name: "Trained", type: "trait", system: { specification: { value: "Broken, Mount, War, Shock Cavalry" } } }]);
+      if (t) await t.update({ name: "Trained", "system.specification.value": "Broken, Mount, War, Shock Cavalry" });
+      else {   // run 1: a bare made-up trait did not stay; the warhorse's own Trained trait is copied
+        const src = game.actors.get(horse)?.itemTypes.trait.find((i) => /^trained/i.test(i.name))?.toObject();
+        if (!src) return { error: "no Trained trait to copy" };
+        delete src._id; src.name = "Trained"; foundry.utils.setProperty(src, "system.specification.value", "Broken, Mount, War, Shock Cavalry");
+        await a.createEmbeddedDocuments("Item", [src]); await mt.sleep(500);
+      }
       await st.update({ x: gt.x - 600, y: gt.y }, { animate: false, malusMount: true }); await mt.sleep(1500);
       const from = { x: st.x, y: st.y };
       await st.move([{ x: gt.x + 600, y: gt.y }], { method: "api", autoRotate: false, constrainOptions: { ignoreWalls: true, ignoreCost: true } });
       await mt.sleep(4000);
-      return { linked: st.actorLink, traits: MalusMount.traitsOf(a), from, to: { x: st.x, y: st.y }, rider: mt.box(mt.tok(lancer)), way: st.movement?.passed?.waypoints?.length ?? null };
-    }, { lancer: lp.rider, steed: lp.mount, g: gp.rider });
+      return { linked: st.actorLink, traits: MalusMount.traitsOf(a), from, to: { x: st.x, y: st.y }, rider: mt.box(mt.tok(lancer)), move: JSON.stringify(st.movement ?? null).slice(0, 300) };
+    }, { lancer: lp.rider, steed: lp.mount, g: gp.rider, horse: animalId });
     info(`11. ${J(sc).slice(0, 400)}`);
     const d11 = await digest();
     const l11 = await waitFor(async () => (await digest()).split("\n").find((x) => /rode through/.test(x)) ?? null, 60000, 1500);

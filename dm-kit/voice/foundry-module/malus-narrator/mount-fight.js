@@ -89,7 +89,7 @@ function onPreCreateCombatant(cb) {
     const scene = G().scenes.get(cb.sceneId) ?? sceneOf(cb.parent), td = scene?.tokens?.get?.(cb.tokenId);
     const p = riddenMount(td);
     if (!p) return undefined;
-    K.say(F.noLine(p.mount, p.rider), K.spaceOf(td.actor));
+    K.sayHere(F.noLine(p.mount, p.rider), K.spaceOf(td.actor));   // only the window that adds runs this hook
     return false;
   } catch (e) { console.warn("Malus mount | the tracker", e); return undefined; }
 }
@@ -157,7 +157,7 @@ export async function onAsk(m, { pc, animal }) {
     tell(F.attacked(pc.name, mount.name, target.name), pc);
     try {
       if (!fights()?.attack) throw new Error("fights by code is not loaded");
-      await fights().attack(`${mount.name} on ${target.name}`, K.modeOf(K.spaceOf(pc)));
+      await fights().attack(`> Attack: ${mount.name} on ${target.name}`, K.modeOf(K.spaceOf(pc)));
     } catch (e) { tell(`${mount.name}'s attack could not be rolled by code (${String(e?.message ?? e).slice(0, 100)}): roll it with "> Attack: ${mount.name} on ${target.name}".`, pc); }
     return;
   }
@@ -206,7 +206,7 @@ async function thrown(p, why, { dragged = false, aside: step = true, notice = tr
       if (spot) { await K.moveTo(scene.tokens.get(mount.id) ?? mount, spot.x, spot.y); aside = true; }
     }
     let fell = false;
-    try { if (fights()?.damage) { await fights().damage(`${rider.name}, fall of ${yards} yards`, K.modeOf(K.spaceOf(ra))); fell = true; } }
+    try { if (fights()?.damage) { await fights().damage(`> Damage: ${rider.name}, fall of ${yards} yards`, K.modeOf(K.spaceOf(ra))); fell = true; } }
     catch (e) { console.warn("Malus mount | the fall", e); }
     try { if (!has(ra, "prone") && !has(ra, "dead")) await ra.addCondition("prone"); } catch (e) { console.warn("Malus mount | Prone", e); }
     let noticed = null;
@@ -398,7 +398,7 @@ async function onActorUpdate(actor, change) {
 
 // ---------------------------------------------------------------- Shock Cavalry
 async function shockHit(td, dmg, mode) {
-  try { if (fights()?.damage) { await fights().damage(`${td.name}, ${dmg}`, mode); return F.shockHit(td.name, dmg, true); } } catch (e) { console.warn("Malus mount | ridden through", e); }
+  try { if (fights()?.damage) { await fights().damage(`> Damage: ${td.name}, ${dmg}, ridden through`, mode); return F.shockHit(td.name, dmg, true); } } catch (e) { console.warn("Malus mount | ridden through", e); }
   return F.shockHit(td.name, dmg, false);
 }
 async function onMoved(td, change, opts) {
@@ -408,7 +408,10 @@ async function onMoved(td, change, opts) {
   const on = K.ridesOn(td), rider = on ? td : K.riderOf(td), mount = on ? scene.tokens.get(on) : rider ? td : null;
   if (!rider || !mount || !E.shockCavalry(traitsOf(mount.actor))) return;
   const S = K.S_OF(scene), k = td.id === rider.id && K.sizeOf(rider.actor) === K.sizeOf(mount.actor) ? S / 4 : 0;
-  const path = [...K.pathOf(td), K.posOf(td)].map((p) => ({ x: p.x + k, y: p.y + k }));
+  // the way it went: Foundry v14 keeps the move on the token (origin, the waypoints passed and still to come)
+  const mv = td.movement ?? {};
+  const way = [mv.origin, ...(mv.passed?.waypoints ?? []), ...(mv.pending?.waypoints ?? []), mv.destination].filter((p) => Number.isFinite(Number(p?.x)) && Number.isFinite(Number(p?.y))).map((p) => ({ x: Number(p.x), y: Number(p.y) })).slice(0, 40);
+  const path = [...(way.length ? way : K.pathOf(td)), K.posOf(td)].map((p) => ({ x: p.x + k, y: p.y + k }));
   const mb = K.boxOf(mount), side = sideOf(rider);
   const foes = others(scene, rider, mount).filter((t) => !t.hidden && !down(t.actor) && side !== 0 && sideOf(t) === -side);
   const ids = E.riddenThrough({ path, size: { w: mb.w, h: mb.h }, S, mountStep: E.sizeStep(K.sizeOf(mount.actor)),
