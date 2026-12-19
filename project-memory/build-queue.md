@@ -121,3 +121,6 @@ Related: [[sandbox-design]], [[pc-step]]
     12-17): DONE, PASSED 12-18 ET (PC pass 3 at c34e8db; main e38a039 to c34e8db; his card "Yes, in its turn";
     [[practice-scenes-build]]); #100 open for Build 4 (tutorial playthrough, not started; its blocker #101 is done);
     PC free from ~03:55Z 12-19.
+25. Practice players #100 Build 4 (tutorial playthrough; coordinator started it 12-19 on "work on some stuff"):
+    CODED and on main at 532e4f2 (12-19 ~08:30Z), NOT PC-tested; its PC test waits behind the hidden-login fix,
+    mounts B3 and world cards B1, on his yes ([[practice-tutorial-build]]).
