@@ -15,4 +15,5 @@ A reset (the "Sandbox setup" macro) puts this file back to its start, keeping "T
 
 ## Notes
 - World cards made tonight: lantern-men (group), horse-charm (thing); the Drowned Bell and Iron Seal cards were folded.
+- 15:20: Build-test questions answered from cards (Iron Seal, Drowned Bell, wading ruling, Spoke Brothers, Broken Wheel, Old Oath, Red Caps, Lantern Men, Horse Charm). Red Caps' leader: not in notes.
 - Open question put to Dustin: the wading ruling's failed-test Fatigue clashes with "a failure gives no Condition by itself".
