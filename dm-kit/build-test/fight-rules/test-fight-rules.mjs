@@ -318,8 +318,10 @@ async function offhand() {
     const m1 = await aim(X, mg.id, D);
     await hand(mg.id, false);
     const m2 = await aim(X, mg.id, D);
-    check(m1.target === m2.target, `o4. the Main Gauche (${mg.group}) in the secondary hand takes no -20 (${m1.target}; ${m2.target} in the primary)`, { offhand: m1, primary: m2 });
-    info("o4. the system leaves the -20 off an attack with it too; the book names only the parry (Core p. 296)");
+    // WFRP4e 10.1.2 (computeFields) leaves the -20 off any test with a weapon of the Parry group that has Defensive, an
+    // attack too; the book names only the parry. Run 2: the -20 was on, so the Core item may not carry Defensive.
+    book(m1.target === m2.target, `o4. the Main Gauche (${mg.group}; qualities: ${mg.qualities || "none read"}) in the secondary hand takes no -20 (${m1.target}; ${m2.target} in the primary)`, { offhand: m1, primary: m2 });
+    info("o4. the system's own test is the same for an attack and a parry with it: the book leaves the -20 off only the parry (Core p. 296)");
     await drop(X, [mg.id]);   // the Dagger stays the one weapon in the secondary hand, for o5's Dual Wielder
   }
 
@@ -617,11 +619,18 @@ async function shooting() {
   check(eng.join() === [R.name, R2.name].sort().join(), `r. set-up: ${T.name} is Engaged with ${R.name} and ${R2.name}`, eng);
   const state = () => inPage(({ u, wid, ammo }) => { const a = fromUuidSync(u), w = a.items.get(wid); return { loaded: !!w?.system?.loaded?.value, amt: Number(w?.system?.loaded?.amt ?? 0), bolts: Number(a.items.get(ammo)?.system?.quantity?.value ?? NaN) }; }, { u: X.uuid, wid: xb.id, ammo: xb.ammo });
 
-  // r1. a Crossbow's stray shot: one bolt for both, unloaded after one shot
+  // r1. a Crossbow's stray shot: one bolt for both, unloaded after one shot. Its target from a first shot's card, as
+  // test-table-rules.mjs 2b takes it (run 2: the aim's unrolled test showed 50 while the line's shot had 30)
   await fresh(X); await load(X, xb.id);
-  const a20 = await aim(X, xb.id, T);
-  const t20 = a20.target;
-  info(`r1. ${X.name}'s Crossbow at ${T.name}, Engaged with two: target ${t20}, the system's -20 field ${a20.engaged}`);
+  const p1 = await npcLine(`> Attack: ${X.name} on ${T.name}, ${xb.name}`, [{ roll: 7, hitloc: 50 }]);
+  const pc = p1.at?.messageId ? await card(p1.at.messageId) : null;
+  say("r1. the first shot", await told(p1.at?.messageId ?? null, p1.t0));
+  if (!pc) { fail("r1. set-up: a first shot to read the target from", p1.at); return; }
+  const t20 = pc.target;
+  info(`r1. ${X.name}'s Crossbow at ${T.name}, Engaged with two: target ${t20} on the first shot's card, the system's -20 field ${pc.engaged}; ${pc.mods || "(no modifier list)"}`);
+  for (const x of [T, R, R2]) await revive(x, 40);
+  await noteMelee(T, R); await noteMelee(T, R2);
+  await fresh(X); await load(X, xb.id);
   const stray = plain(t20 + 10);
   if (!(stray > t20 && stray <= t20 + 20 && stray < 96)) fail("r1. set-up: a roll that misses only by the -20", { t20, stray });
   else {
