@@ -8,6 +8,11 @@
 // at sequence 1 in 000003.log, while the real store last held the 2026-11-20 pairing). So every re-pair
 // since 2026-11-20 was lost at a later restart, and the store came back empty or with a revoked pairing.
 //
+// The cause was found the same day (brief project-files/briefs/hidden-login-storage.md): an Edge started from inside the
+// Claude app used the app's private copy of the store and deleted the real one's newest log, and the forced close
+// dropped the last minute's writes. dm-kit/panel/claude-login.mjs now starts Edge outside the app and closes it
+// gently; this stays as the guard for a pairing lost some other way or revoked.
+//
 // Putting the same pairing back grants nothing new: World CLI's helper still checks it against its own
 // record, and a revoked pairing is never put back (it is no longer listed). The file holds a secret:
 // it stays in FoundryMCP\world-cli on the PC, never in the repo, and nothing here prints it.

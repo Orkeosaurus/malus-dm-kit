@@ -100,6 +100,9 @@ it there.
   Dustin's word 2026-11-26 (thread "Build NPC state and movement", "Allow that command for good"):
   it brings the hidden Claude login back when `game-on.mjs` prints `unknown` because the login is
   on /join or Foundry's "Critical Failure!" page. Run it only when no player is in the game.
+  Since 2026-12-19 it asks the old hidden Edge to close (so it writes its storage out) and starts the new one
+  through Windows, outside the Claude app (`project-files/briefs/hidden-login-storage.md`): a restart from a PC
+  step keeps the login's storage, World CLI's pairing included.
 - The eighth, `node tools/start-foundry.mjs` (both shells, exactly that), on Dustin's word 2026-12-03 (thread
   "Launch Foundry and log in as GM", card "Yes, allow it for good"): starts Foundry and the hidden Claude login
   when they are down, so a PC step no longer waits for him to press Start Malus.
@@ -107,6 +110,14 @@ it there.
   ("Writing to .claude is not permitted via remote tools", tried 2026-11-19). The repo file is
   the way in. Keep these rules out of the user-level `C:\Users\daldr\.claude\settings.json`:
   rules there would also loosen the DM and the rules clerk, which run from their own folders.
+
+**Start it through Windows.** A Remote Control session runs inside the Claude app, a packaged Windows app: what
+it starts sees `%LOCALAPPDATA%` through the app's private copy (`AppData\Local\Packages\Claude_*\LocalCache\Local`),
+where new files land and are read first. So anything a PC step starts that keeps state under `%LOCALAPPDATA%` and
+is also used from outside the app (a browser profile, Foundry, the bridge) starts through Windows
+(`Win32_Process.Create`, as `tools/start-foundry.mjs` and `dm-kit/panel/claude-login.mjs` do), never as a child of
+the session. Reading such a folder from the session (or the device folder tools) shows the app's copy in front of
+the real files, so judge a store by what the program itself reads back (2026-12-19).
 
 Three prompts stay by design: starting the Remote Control session, anything outside the list, and
 any edit to a file.

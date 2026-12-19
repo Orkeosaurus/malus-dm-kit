@@ -52,7 +52,9 @@ longer finds it "paired no" and waits on Dustin's yes to re-pair.
 ## Out of scope
 
 - Why Edge throws its store away, and closing it gently. The rest of the hidden login's own
-  browser settings are lost the same way; nothing seen so far depends on them.
+  browser settings are lost the same way; nothing seen so far depends on them. (Found and fixed
+  the same day: `hidden-login-storage.md`. Two stores, one each side of the Claude app, and a
+  forced close; the keeper stays as the guard for a lost or revoked pairing.)
 - Dustin's Gamemaster window: never touched.
 - "Works" means World CLI still lists the pairing; the secret itself is tested only by connecting. A
   page holding a listed pairing with an old secret (possible only if a re-pair kept the client id)

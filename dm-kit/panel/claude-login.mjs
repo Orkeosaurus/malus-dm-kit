@@ -1,18 +1,23 @@
 // Logs the passwordless "Claude" Foundry user into the Malus world in a hidden, muted
 // Edge window, so Claude shows as connected and the Foundry MCP bridge has a GM client.
-// Run by start-malus.ps1:  node claude-login.mjs
+// Run by tools\start-foundry.mjs, a PC step or the practice night:  node claude-login.mjs
 // Since 2026-11-15 the malus-narrator module never lets the Claude login play the voice,
 // relay players' panels or deliver whispers/handouts: Dustin's Gamemaster login does that.
-import { spawn, execSync } from "node:child_process";
+// An earlier hidden Edge is asked to close first (it writes its storage out), and the new one is started
+// through Windows, outside the Claude app, so its storage is the same whoever runs this (login-edge.mjs;
+// brief project-files/briefs/hidden-login-storage.md, 2026-12-19).
+import { spawn } from "node:child_process";
 import { mkdirSync, appendFileSync } from "node:fs";
 import { join, dirname } from "node:path";
 import { fileURLToPath } from "node:url";
+import { closeEdge, startEdge, startOutside, edgeArgs, commandLine, browserClose, portOpen, edgePids, stopPids } from "./login-edge.mjs";
 
 const HERE = dirname(fileURLToPath(import.meta.url));
 const LOG = join(HERE, "logs", "claude-login.log");
 const FOUNDRY = "http://localhost:30000";
 const EDGE = "C:\\Program Files (x86)\\Microsoft\\Edge\\Application\\msedge.exe";
-const PROFILE = join(process.env.LOCALAPPDATA, "MalusClaudeLogin");
+const PROFILE_NAME = "MalusClaudeLogin";
+const PROFILE = join(process.env.LOCALAPPDATA, PROFILE_NAME);
 const PORT = 9333;
 const log = (m) => { try { appendFileSync(LOG, `${new Date().toISOString()} ${m}\n`); } catch {} };
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
@@ -69,12 +74,20 @@ const JOIN = `(async () => {
 async function main() {
   mkdirSync(join(HERE, "logs"), { recursive: true });
   if (!(await waitForWorld())) return log("Malus world not running; gave up");
-  // close an earlier hidden window from a previous launch
-  try { execSync(`powershell -NoProfile -Command "Get-CimInstance Win32_Process -Filter \\"name='msedge.exe'\\" | ? { $_.CommandLine -like '*MalusClaudeLogin*' } | % { Stop-Process -Id $_.ProcessId -Force }"`); } catch {}
-  await sleep(1500);
-  spawn(EDGE, [`--user-data-dir=${PROFILE}`, `--remote-debugging-port=${PORT}`, "--headless=new", "--mute-audio",
-    "--window-size=1600,900", "--no-first-run", "--no-default-browser-check", "--disable-sync", "--disable-features=Translate", `${FOUNDRY}/join`],
-    { detached: true, stdio: "ignore" }).unref();
+  // an earlier hidden window from a previous launch: asked to close, killed only if it does not
+  const c = await closeEdge({ pids: () => edgePids(PROFILE_NAME), portOpen: () => portOpen(PORT), browserClose: () => browserClose(PORT),
+    kill: stopPids, sleep });
+  if (c.closed !== "none") log(`earlier Edge ${{ gently: "closed itself", killed: "killed after it did not close", stuck: "would not close" }[c.closed]}`
+    + (c.left.length ? ` (still running: ${c.left.join(", ")})` : "") + (c.port ? ` (port ${PORT} still answers)` : ""));
+  // a second Edge on the same profile would only hand over to the one still running
+  if (c.closed === "stuck") return log("not started: the earlier Edge is still running");
+  const args = edgeArgs(PROFILE, PORT, `${FOUNDRY}/join`);
+  const s = await startEdge({ outside: () => startOutside(commandLine(EDGE, args), dirname(EDGE)),
+    running: async () => edgePids(PROFILE_NAME).length > 0 || await portOpen(PORT),
+    direct: () => spawn(EDGE, args, { detached: true, stdio: "ignore" }).unref() });
+  log({ outside: `Edge started outside the Claude app (process ${s.pid})`,
+    unsure: `Windows gave no clear answer (${s.why}), but an Edge is on the profile: not starting another`,
+    direct: `Edge started from this process, as Windows would not start it (${s.why}); from inside the Claude app its storage is not the usual one` }[s.how]);
   const p = await page();
   await sleep(3000);
   const r = await evaluate(p.webSocketDebuggerUrl, JOIN);
