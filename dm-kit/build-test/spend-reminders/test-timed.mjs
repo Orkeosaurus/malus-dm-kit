@@ -15,7 +15,10 @@
 // (each mark ends at its round, the wound's penalty back at round 2's start, no Fear test at a round's end while immune,
 // the Fear's own test back at round 3's end); a spend whose encounter is deleted; then outside a fight, the round counter
 // opened by a spend alone and closed when it ends. The copy's Resolve and Wounds are put back after; a Broken's note is
-// looked at too (6b: its immunity button beside its own).
+// looked at too (6b: its immunity button beside its own). Issue #107 (1b): a wound whose effect stays on because it does
+// more than modify (Bleeding Hand, Concussive Blow, Cleft Hand) has only its modifying scripts held while the spend runs:
+// the probe reads every wound of wfrp4e-core, and one such wound (flagged world.heldTest) is put on the copy, a real roll
+// window opened before, during and after the spend, the mark made and ended by code in this window, then deleted by hand.
 // Prints PASS / FAIL / INFO lines and exits 1 if any check failed.
 import fs from "node:fs";
 import os from "node:os";
@@ -37,6 +40,7 @@ const CRIT_LABEL = "Spend 1 Resolve: ignore Critical Wound penalties until the s
 const PSYCH_LABEL = "Spend 1 Resolve: immune to Psychology until the end of next round";
 const j = (x) => { try { return JSON.stringify(x); } catch { return String(x); } };
 const rx = (t) => String(t).replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+const MalusResolveHeld = (t) => `malusHeld:${t}`;   // resolve-mark.js HELD + the trigger
 async function waitFor(fn, ms = 15000, step = 500) {
   const end = Date.now() + ms;
   let v;
@@ -79,7 +83,7 @@ const setResolve = (n) => inPage(async ({ id, n }) => { await game.actors.get(id
 const clean = () => inPage(async ({ id, foe }) => {
   const a = game.actors.get(id);
   for (const m of MalusResolve.marksOf(a)) await MalusResolve.end(m);
-  const ids = a.items.filter((i) => i.getFlag("world", "timedTest") || (i.type === "extendedTest" && i.flags?.wfrp4e?.fearName === foe)).map((i) => i.id);
+  const ids = a.items.filter((i) => i.getFlag("world", "timedTest") || i.getFlag("world", "heldTest") || (i.type === "extendedTest" && i.flags?.wfrp4e?.fearName === foe)).map((i) => i.id);
   if (ids.length) await a.deleteEmbeddedDocuments("Item", ids);
   for (const k of ["broken", "fatigued"]) for (let n = 0; n < 12 && a.hasCondition?.(k); n++) await a.removeCondition(k, 99);
   try { await MalusTests.dropOwed({ actor: a }); } catch {}
@@ -193,8 +197,9 @@ try {
     const list = [];
     for (const e of idx.filter((i) => i.type === "critical")) {
       const d = await pack.getDocument(e._id);
-      const fx = [...d.effects].map((x) => ({ off: MalusResolve.switchable(x, "crit"), statuses: [...(x.statuses ?? [])],
-        triggers: (x.system?.scriptData ?? []).map((s) => s.trigger), changes: (x.changes ?? []).length }));
+      const fx = [...d.effects].map((x) => { const plan = MalusResolve.planFor(x, "crit"), sd = x.system?.scriptData ?? [];
+        return { off: plan === "off", plan, disabled: !!x.disabled, statuses: [...(x.statuses ?? [])], own: [undefined, null, "", "document"].includes(x.system?.transferData?.type),
+          triggers: sd.map((s) => s.trigger), held: Array.isArray(plan) ? plan.map((n) => sd[n]?.trigger) : [], changes: (x.changes ?? []).length }; });
       const wounds = String(d.system?.wounds?.value ?? "");
       list.push({ id: e._id, name: d.name, wounds, fx, all: fx.length > 0 && fx.every((x) => x.off),
         dialog: fx.some((x) => x.off && (x.triggers.includes("dialog") || x.changes > 0)), immediate: fx.some((x) => x.triggers.includes("immediate")) });
@@ -203,17 +208,103 @@ try {
     const best = fits.find((x) => x.dialog && !x.immediate) ?? fits.find((x) => !x.immediate) ?? null;
     // what the trigger rule leaves on: wounds with an effect that does more than modify (their words are the DM's)
     const kept = list.filter((x) => x.fx.some((f) => !f.off && !f.statuses.length)).map((x) => `${x.name}: ${[...new Set(x.fx.flatMap((f) => f.triggers))].join("/")}`);
+    // #107: in every effect that stays on (its own, no Condition), a script that only modifies (not an immediate one) is
+    // held; what is left live, and what a kept effect changes by its changes (a penalty code would leave on)
+    const MOD = ["dialog", "prePrepareData", "prePrepareItems", "prepareData", "prepareOwned", "prePrepareItem", "prepareItem",
+      "computeCharacteristics", "preRollTest", "preRollWeaponTest", "preRollCastTest", "preChannellingTest", "preRollPrayerTest",
+      "preRollTraitTest", "rollTest", "rollWeaponTest", "rollCastTest", "rollChannellingTest", "rollPrayerTest", "rollTraitTest"];
+    const stays = (f) => !f.off && !f.disabled && !f.statuses.length && f.own;
+    const heldWounds = list.filter((x) => x.fx.some((f) => f.held.length)).map((x) => ({ id: x.id, name: x.name, wounds: x.wounds, immediate: x.immediate,
+      held: x.fx.flatMap((f) => f.held), kept: [...new Set(x.fx.filter(stays).flatMap((f) => f.triggers.filter((t) => !MOD.includes(t))))] }));
+    const live = list.filter((x) => x.fx.some((f) => stays(f) && f.triggers.some((t, n) => MOD.includes(t) && !f.held.includes(t)))).map((x) => x.name);
+    const changed = list.filter((x) => x.fx.some((f) => stays(f) && f.changes > 0)).map((x) => x.name);
+    const heldBest = heldWounds.find((x) => x.name === "Bleeding Hand" && !x.immediate) ?? heldWounds.find((x) => !x.immediate && /^\d+$/.test(x.wounds) && Number(x.wounds) <= 3)
+      ?? heldWounds.find((x) => !x.immediate) ?? null;
     // the brief's question 5: what the system's own "Immunity to Psychology" trait does (its effects, from the compendium)
     let imm = null;
     try { const t = await game.wfrp4e.utility.findItem("Immunity to Psychology", "trait");
       imm = t ? { name: t.name, effects: [...t.effects].map((x) => ({ name: x.name, triggers: (x.system?.scriptData ?? []).map((q) => `${q.trigger}: ${String(q.label ?? "").slice(0, 60)}`), changes: (x.changes ?? []).length })) } : null; } catch {}
-    return { crits: list.length, switchable: list.filter((x) => x.fx.some((f) => f.off)).length, kept: kept.slice(0, 12), keptCount: kept.length, best, imm };
+    return { crits: list.length, switchable: list.filter((x) => x.fx.some((f) => f.off)).length, kept: kept.slice(0, 12), keptCount: kept.length, best, imm,
+      heldWounds, live, changed, heldBest };
   }, null, 180000);
   info(`1. probe: ${j({ crits: pick.crits, switchable: pick.switchable, best: pick.best })}`);
   info(`1. wounds with an effect left on (it does more than modify; ${pick.keptCount}): ${j(pick.kept)}`);
   info(`1. the system's Immunity to Psychology trait: ${j(pick.imm)}`);
   if (!pick.best) throw new Error(`no Critical Wound in wfrp4e-core with an effect code can switch off and no immediate script (${pick.error ?? `${pick.crits} read`})`);
   check(!!pick.best, `1. a Critical Wound to test with: ${pick.best.name}`, pick);
+
+  // ---------- 1b. #107: a wound whose effect stays on has only its modifying scripts held, and gets them back ----------
+  info(`1b. wounds with an effect kept on and scripts held (${pick.heldWounds.length}): ${j(pick.heldWounds.map((x) => `${x.name}: held ${x.held.join("/")}, still runs ${x.kept.join("/") || "nothing else"}`))}`);
+  for (const n of ["Concussive Blow", "Cleft Hand", "Bleeding Hand"]) {
+    const w = pick.heldWounds.find((x) => x.name === n);
+    check(!!w && w.held.includes("dialog"), `1b. ${n}: its roll-window (dialog) script is held during the spend`, w ?? pick.heldWounds.map((x) => x.name));
+  }
+  check(pick.live.length === 0, "1b. no wound keeps a script that only modifies live during the spend", pick.live);
+  if (pick.changed.length) info(`1b. NOTE wounds whose kept effect changes the sheet by its changes (left on during the spend): ${j(pick.changed)}`);
+  else info("1b. no kept effect carries changes: nothing of a wound's numbers stays on");
+  const HB = pick.heldBest;
+  if (!HB) fail("1b. a wound to test with: an effect kept on with a script held, and no immediate script", pick.heldWounds);
+  else {
+    const hid = await inPage(async ({ id, crit }) => {
+      const d = await game.packs.get("wfrp4e-core.items").getDocument(crit);
+      const data = d.toObject(); delete data._id;
+      data.flags = { ...(data.flags ?? {}), world: { ...(data.flags?.world ?? {}), heldTest: true } };
+      const [it] = await game.actors.get(id).createEmbeddedDocuments("Item", [data]);
+      return it.id;
+    }, { id: C.id, crit: HB.id });
+    // the wound's effects as the system sees them: scriptData, what getScripts collects of each trigger, the sheet's
+    // buttons; and a real roll window (a WS test, opened and closed unrolled): the scripts it lists from the wound
+    const held = () => inPage(async ({ id, item }) => {
+      const a = game.actors.get(id), it = a.items.get(item);
+      const H = MalusResolve.HELD, base = (t) => (String(t).startsWith(H) ? String(t).slice(H.length) : String(t));
+      const fx = [...it.effects].map((e) => {
+        const sd = foundry.utils.deepClone(e._source?.system?.scriptData ?? []);
+        const got = {};
+        for (const t of new Set(sd.map((x) => base(x.trigger)).filter((t) => t !== "immediate"))) got[t] = a.getScripts(t).filter((s) => s.effect?.id === e.id).length;
+        const plan = MalusResolve.planFor(e, "crit");
+        return { id: e.id, disabled: !!e.disabled, plan: Array.isArray(plan) ? plan : plan ?? null, sd, triggers: sd.map((x) => x.trigger), got, buttons: (e.manualScripts ?? []).length };
+      });
+      const ids = fx.map((e) => e.id);
+      const mine = () => [...(foundry.applications.instances?.values?.() ?? [])].filter((w) => typeof w?.bypass === "function" && w.actor?.id === id);
+      for (const w of mine()) { try { await w.close(); } catch {} }
+      Promise.resolve(a.setupCharacteristic("ws", {})).catch(() => {});
+      let w = null;
+      for (let i = 0; i < 40 && !(w = mine()[0]); i++) await new Promise((r) => setTimeout(r, 250));
+      const roll = w ? { scripts: (w.data?.scripts ?? []).length, from: (w.data?.scripts ?? []).filter((s) => ids.includes(s.effect?.id)).map((s) => s.Label ?? s.label ?? "?") } : null;
+      for (const x of mine()) { try { await x.close(); } catch {} }
+      return { fx, roll };
+    }, { id: C.id, item: hid }, 60000);
+    const h0 = await held();
+    info(`1b. ${HB.name} on the copy: ${j(h0)}`);
+    const heldFx = h0.fx.filter((e) => Array.isArray(e.plan));     // the effects the spend will hold (planFor, before it)
+    check(heldFx.length > 0 && heldFx.every((e) => !e.disabled && e.got.dialog > 0), `1b. before: ${HB.name}'s effect is on and its dialog script collected`, h0.fx);
+    check(!!h0.roll && h0.roll.from.length > 0, `1b. before: a roll window lists ${HB.name}'s script (${j(h0.roll?.from)})`, h0.roll);
+    const made = await inPage(async ({ id }) => { const r = await MalusResolve.make(game.actors.get(id), "crit"); return { ...r, mark: MalusResolve.markData(MalusResolve.markOf(game.actors.get(id), "crit")) }; }, C);
+    info(`1b. the spend's mark (made by code here): ${j(made)}`);
+    check(made.held.includes(HB.name) && !made.off.includes(HB.name) && made.mark?.off?.some((o) => o.itemId === hid && o.held?.length), `1b. the mark holds ${HB.name}'s scripts (named as held, not off)`, made);
+    const h1 = await held();
+    info(`1b. during: ${j(h1)}`);
+    const by = (h, e) => h.fx.find((x) => x.id === e.id);
+    check(heldFx.every((e) => !by(h1, e).disabled), `1b. during: ${HB.name}'s effect stays on`, h1.fx);
+    check(heldFx.every((e) => by(h1, e).triggers.every((t, n) => (e.plan.includes(n) ? t === MalusResolveHeld(e.triggers[n]) : t === e.triggers[n]))),
+      `1b. during: only the held triggers are renamed (${j(heldFx.map((e) => by(h1, e).triggers))})`, h1.fx);
+    const heldOf = (e) => [...new Set(e.plan.map((n) => e.triggers[n]))];
+    check(heldFx.every((e) => heldOf(e).every((t) => !by(h1, e).got[t])), `1b. during: no ${HB.held.join("/")} script of ${HB.name} is collected`, h1.fx);
+    check(heldFx.every((e) => Object.keys(e.got).filter((t) => !heldOf(e).includes(t)).every((t) => by(h1, e).got[t] === e.got[t]) && by(h1, e).buttons === e.buttons),
+      `1b. during: its other scripts are still collected and its sheet buttons stay (${j(heldFx.map((e) => ({ got: by(h1, e).got, buttons: by(h1, e).buttons })))})`, { before: heldFx, now: h1.fx });
+    check(!!h1.roll && h1.roll.from.length === 0, `1b. during: a roll window lists nothing of ${HB.name}`, h1.roll);
+    await inPage(async ({ id }) => { const a = game.actors.get(id); await MalusResolve.end(MalusResolve.markOf(a, "crit")); return true; }, C);
+    const h2 = await held();
+    check(j(h2.fx.map((e) => e.sd)) === j(h0.fx.map((e) => e.sd)) && h2.fx.every((e, n) => e.disabled === h0.fx[n].disabled && j(e.got) === j(h0.fx[n].got)),
+      `1b. ended: ${HB.name}'s scripts are back exactly as before and collected again`, { before: h0.fx, now: h2.fx });
+    check(!!h2.roll && j(h2.roll.from) === j(h0.roll.from), `1b. ended: a roll window lists ${HB.name}'s script again`, h2.roll);
+    // the DM deletes the mark on the sheet: what it held comes back in the window that deleted it
+    await inPage(async ({ id }) => { const a = game.actors.get(id); await MalusResolve.make(a, "crit"); await MalusResolve.markOf(a, "crit").delete(); return true; }, C);
+    const h3 = await waitFor(async () => { const x = await held(); return j(x.fx.map((e) => e.sd)) === j(h0.fx.map((e) => e.sd)) ? x : null; }, 10000);
+    check(!!h3, `1b. the mark deleted by hand: ${HB.name}'s scripts are back`, h3 ?? await held());
+    await inPage(async ({ id, item }) => { await game.actors.get(id).deleteEmbeddedDocuments("Item", [item]); const a = game.actors.get(id);
+      await a.update({ "system.status.wounds.value": a.system.status.wounds.max }); return true; }, { id: C.id, item: hid });
+  }
 
   if (!C.player) throw new Error("the sandbox copy has no player login");
   await openPlayer(C.player);

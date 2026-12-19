@@ -228,7 +228,7 @@ async function spendTimed(actor, use) {
   }
   const owed = use === "psych" ? psych("owedOf", actor, []) : [];
   const words = timedSpent({ pc: first(actor), use, until: made.until, resolveLeft, fears: made.fears, traits: use === "psych" ? psych("playedByDM", actor, []) : [],
-    dropped: owed.map((e) => `${e.test?.name ?? "test"} for ${e.why ?? "Psychology"}`), crits: { off: made.off, words: made.words } });
+    dropped: owed.map((e) => `${e.test?.name ?? "test"} for ${e.why ?? "Psychology"}`), crits: { off: made.off, held: made.held, words: made.words } });
   await announce(actor, words, owed.length ? { dropPsych: actor.uuid } : {});
 }
 // the table GM's window: the fact to the DM, and an owed Fear or Terror test of an immune PC taken off the list

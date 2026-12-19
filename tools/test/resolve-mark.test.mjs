@@ -22,11 +22,14 @@ const coll = (arr) => Object.assign(arr, { get(id) { return this.find((x) => x.i
 const posted = [];
 globalThis.fetch = async (url, o) => { posted.push({ url, body: JSON.parse(o.body) }); return { json: async () => ({}) }; };
 
-// an item's own effect, as warhammer-lib makes one (transferData.type "document" by default)
+// an item's own effect, as warhammer-lib makes one (transferData.type "document" by default); a trigger is a name, or a
+// whole script ({trigger, label, script, options})
 const fx = (id, { disabled = false, statuses = [], type = "document", triggers = ["dialog"] } = {}) => ({
-  id, disabled, statuses: new Set(statuses), system: { transferData: { type }, scriptData: triggers.map((trigger) => ({ trigger })) }, updates: [],
-  async update(d) { this.updates.push(d); Object.assign(this, d); },
+  id, disabled, statuses: new Set(statuses), updates: [],
+  system: { transferData: { type }, scriptData: triggers.map((t) => (typeof t === "string" ? { trigger: t } : structuredClone(t))) },
+  async update(d) { this.updates.push(structuredClone(d)); for (const [k, v] of Object.entries(d)) setPath(this, k, structuredClone(v)); },
 });
+const triggers = (e) => e.system.scriptData.map((x) => x.trigger);
 const crit = (id, name, effects = []) => ({ id, type: "critical", name, effects: coll(effects) });
 const fear = (id, of, effects = []) => ({ id, type: "extendedTest", name: "Fear", flags: { wfrp4e: { fear: true, fearName: of } }, effects: coll(effects) });
 let seq = 0;
@@ -70,10 +73,84 @@ test("switchable and offFor: a Critical Wound's own effects; never a Condition, 
   // a wound's effect that does more than modify (a script at a round's end, on damage, a button) stays on
   const more = fx("e9", { triggers: ["dialog", "endRound"] }), once = fx("e10", { triggers: ["immediate", "prepareData"] }), bare = fx("e11", { triggers: [] });
   const pc2 = actor("p1b", "Miri", [crit("i3", "Torn Muscles", [more, once, bare]), fear("i4", "Troll", [fx("e12", { triggers: ["dialog", "immediate", "endRound"] })])]);
-  assert.deepEqual(M.offFor(pc2, "crit").map((x) => x.effect.id), ["e10", "e11"], "changes only, or scripts that modify");
+  assert.deepEqual(M.offFor(pc2, "crit").map((x) => [x.effect.id, x.held ?? "off"]), [["e9", [0]], ["e10", "off"], ["e11", "off"]],
+    "changes only, or scripts that modify: off; one that also does more stays on, only its modifying scripts held (#107)");
   assert.deepEqual(M.offFor(pc2, "psych").map((x) => x.effect.id), ["e12"], "a Fear's one effect goes off whole: its round-end test too");
   assert.equal(M.isFear({ type: "extendedTest", flags: { wfrp4e: { fearName: "" } } }), true, "a Fear with no name yet");
   assert.equal(M.isFear({ type: "extendedTest", name: "Pick the lock", flags: {} }), false, "another Extended Test");
+});
+
+test("planFor (#107): a wound's effect that also does more than modify stays on, and only its modifying scripts are held", () => {
+  // the three of the core module's wounds whose kept effect carries the roll-window penalty (the #99 Build 2 PC step's probe)
+  assert.deepEqual(M.planFor(fx("cb", { triggers: ["immediate", "takeDamage", "dialog"] }), "crit"), [2], "Concussive Blow: the dialog script");
+  assert.deepEqual(M.planFor(fx("ch", { triggers: ["dialog", "manual", "immediate"] }), "crit"), [0], "Cleft Hand: not its immediate script, which ran when it landed");
+  assert.deepEqual(M.planFor(fx("bh", { triggers: ["manual", "dialog"] }), "crit"), [1], "Bleeding Hand");
+  assert.deepEqual(M.planFor(fx("m", { triggers: ["dialog", "prepareData", "endRound", "rollTest"] }), "crit"), [0, 1, 3], "every script that only modifies");
+  assert.equal(M.planFor(fx("t", { triggers: ["manual", "endRound"] }), "crit"), null, "nothing to hold: left alone");
+  assert.equal(M.planFor(fx("i", { triggers: ["immediate", "takeDamage"] }), "crit"), null, "an immediate script alone is not held");
+  assert.equal(M.planFor(fx("d", { triggers: ["dialog"] }), "crit"), "off", "only modifies: off whole, as before");
+  assert.equal(M.planFor(fx("f", { triggers: ["dialog", "endRound"] }), "psych"), "off", "a Fear's effect: off whole");
+  assert.equal(M.planFor(fx("c", { triggers: ["dialog", "manual"], statuses: ["prone"] }), "crit"), null, "never a Condition");
+  assert.equal(M.planFor(fx("a", { triggers: ["dialog", "manual"], type: "aura" }), "crit"), null, "never one that reaches others");
+  assert.equal(M.planFor(fx("x", { triggers: ["dialog", "manual"], disabled: true }), "crit"), null, "never one already off");
+  assert.equal(M.switchable(fx("bh2", { triggers: ["manual", "dialog"] }), "crit"), false, "a held one is not switched off");
+});
+
+test("make crit (#107): a kept effect stays on with its modifying scripts held; end puts back exactly what was there", async () => {
+  const dialog = { trigger: "dialog", label: "Bleeding Hand: -10 to tests with that hand", script: "args.fields.modifier -= 10",
+    options: { hideScript: "return false", activateScript: "return true", targeter: false } };
+  const kept = fx("bh", { triggers: [{ trigger: "manual", label: "Drop what it holds", script: "this.actor.x()" }, dialog] });
+  const whole = fx("ba");
+  const pc = actor("p18", "Miri", [crit("i1", "Bleeding Hand", [kept]), crit("i2", "Broken Arm", [whole]), crit("i3", "Torn Ear", [])]);
+  setWorld({ active: scene("s10", [pc]) });
+  const before = structuredClone(kept.system.scriptData);
+  const r = await M.make(pc, "crit");
+  assert.deepEqual(r, { until: 1, off: ["Broken Arm"], held: ["Bleeding Hand"], words: ["Bleeding Hand", "Broken Arm", "Torn Ear"], fears: [] });
+  assert.equal(kept.disabled, false, "the effect stays on: its button and its other scripts still work");
+  assert.deepEqual(triggers(kept), ["manual", `${M.HELD}dialog`], "its dialog script is no roll window's any more");
+  assert.deepEqual(kept.system.scriptData[1], { ...dialog, trigger: `${M.HELD}dialog` }, "nothing else of the script changed");
+  assert.equal(whole.disabled, true);
+  assert.deepEqual(M.markData(M.markOf(pc, "crit")).off, [
+    { itemId: "i1", effectId: "bh", name: "Bleeding Hand", held: ["dialog"] },
+    { itemId: "i2", effectId: "ba", name: "Broken Arm" }]);
+  assert.deepEqual(M.offFor(pc, "crit"), [], "nothing more to do while it runs");
+  await M.end(M.markOf(pc, "crit"));
+  assert.deepEqual(kept.system.scriptData, before, "back exactly as it was");
+  assert.equal(whole.disabled, false);
+  kept.updates.length = 0;
+  await M.restore(pc, [{ itemId: "i1", effectId: "bh", name: "Bleeding Hand", held: ["dialog"] }]);
+  assert.deepEqual(kept.updates, [], "nothing held any more: left alone");
+});
+
+test("make crit (#107): a wound with one effect off and another held is named once, as held", async () => {
+  const pc = actor("p19", "Miri", [crit("i1", "Cleft Hand", [fx("a1"), fx("a2", { triggers: ["dialog", "manual", "immediate"] })])]);
+  setWorld({ active: scene("s11", [pc]) });
+  const r = await M.make(pc, "crit");
+  assert.deepEqual([r.off, r.held], [[], ["Cleft Hand"]]);
+  assert.deepEqual(triggers(pc.items.get("i1").effects.get("a2")), [`${M.HELD}dialog`, "manual", "immediate"]);
+});
+
+test("#107: held scripts come back when the mark is deleted by hand, when its encounter ends, and a wound that lands meanwhile is held too", async () => {
+  const kept = fx("k1", { triggers: ["manual", "dialog"] });
+  const pc = actor("p20", "Miri", [crit("i1", "Bleeding Hand", [kept])]);
+  const c = encounter("c11", scene("s12", [pc]), [pc], 3);
+  setWorld({ combats: [c] });
+  await M.make(pc, "crit");
+  const late = crit("i2", "Concussive Blow", [fx("k2", { triggers: ["immediate", "takeDamage", "dialog"] })]);
+  late.parent = pc;
+  pc.items.push(late);
+  await fire("createItem", late);
+  assert.ok(await until(() => triggers(late.effects.get("k2"))[2] === `${M.HELD}dialog`), "the late wound's penalty is held");
+  assert.deepEqual(M.markData(M.markOf(pc, "crit")).off.map((o) => [o.effectId, o.held]), [["k1", ["dialog"]], ["k2", ["dialog"]]]);
+  const m = M.markOf(pc, "crit");
+  pc.effects.splice(pc.effects.indexOf(m), 1);
+  await fire("deleteActiveEffect", m, {}, "claude");
+  assert.ok(await until(() => triggers(kept)[1] === "dialog" && triggers(late.effects.get("k2"))[2] === "dialog"), "deleted by hand: both back");
+  await M.make(pc, "crit");
+  assert.equal(triggers(kept)[1], `${M.HELD}dialog`);
+  setWorld({ combats: [] });
+  await fire("deleteCombat", c);
+  assert.ok(await until(() => M.marksOf(pc).length === 0 && triggers(kept)[1] === "dialog"), "the encounter ended: back");
 });
 
 test("immuneByTrait: the Immunity to Psychology trait, not a disabled one", () => {
@@ -106,7 +183,7 @@ test("make psych: the PC's Fears switched off, the mark to the end of next round
   const c = encounter("c3", scene("s3", [pc]), [pc], 2);
   setWorld({ combats: [c] });
   const r = await M.make(pc, "psych");
-  assert.deepEqual(r, { until: 3, off: [], words: [], fears: ["Troll"] });
+  assert.deepEqual(r, { until: 3, off: [], held: [], words: [], fears: ["Troll"] });
   assert.equal(f1.disabled, true);
   assert.equal(f2.disabled, true);
   assert.equal(pc.items.get("i3").effects.get("ce1").disabled, false, "a Critical Wound is not this use's");
@@ -128,7 +205,7 @@ test("make crit with no encounter yet: round 1 is the one it covers; every wound
   const pc = actor("p8", "Miri", [crit("i1", "Broken Arm", [e1]), crit("i2", "Torn Ear", [])]);
   setWorld({ active: scene("s4", [pc]) });
   const r = await M.make(pc, "crit");
-  assert.deepEqual(r, { until: 1, off: ["Broken Arm"], words: ["Broken Arm", "Torn Ear"], fears: [] });
+  assert.deepEqual(r, { until: 1, off: ["Broken Arm"], held: [], words: ["Broken Arm", "Torn Ear"], fears: [] });
   assert.equal(M.markData(M.markOf(pc, "crit")).combatId, null, "no encounter yet");
   assert.equal(M.markOf(pc, "crit").name, "Resolve: Critical Wound penalties ignored to the start of round 2");
   assert.equal(e1.disabled, true);

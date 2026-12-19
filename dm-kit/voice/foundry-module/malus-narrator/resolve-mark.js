@@ -9,8 +9,14 @@
 //     starts skips the PC, and Fear's side rules and our own -1 SL are off while it lasts.
 //   - "crit": the effects on the PC's Critical Wound items that only modify (Core p. 171 "all modifiers"): changes, and
 //     scripts on a test's dialog, a roll or the sheet's numbers (MODIFIES). One that also does something else (at a
-//     round's end, on damage, a button) stays on, and the DM is told to waive what every wound says only in words. A
-//     Critical Wound's immediate scripts ran when it landed and do not run again when it is switched back on.
+//     round's end, on damage, a button) stays on, and only its modifying scripts are held (issue #107: Concussive Blow,
+//     Cleft Hand and Bleeding Hand keep their roll-window penalty in such an effect): each one's trigger is renamed
+//     HELD + trigger, so no roll window or sheet collects it (WFRP4e 10.1.2 and warhammer-lib 3.5.1 gather every script
+//     by its trigger's name: getScripts, the roll dialog's _setupDialogData), and ending puts the name back. An update
+//     to scriptData runs no immediate script (warhammer-lib runs those on create only), and a manual script's sheet
+//     button counts manual scripts alone, so the effect's button stays where it is. The DM is told to waive what every
+//     wound says only in words. A Critical Wound's immediate scripts ran when it landed and do not run again when it is
+//     switched back on; an immediate script is never held.
 // Never switched off: an effect that is a Condition, or one that reaches beyond the PC (target, aura, area, zone).
 // The mark counts as something that ticks (rounds.js), so the round counter opens outside a fight. The round end's pass
 // (round-end.js, the active GM's window) ends it: "crit" at the pass's start (the start of the next round), "psych" at the
@@ -28,7 +34,7 @@ import { BOOK_CONDITIONS } from "./round-end-engine.js";
 import { sceneSpace, modeOfSpace } from "./space.js";
 import { setTimeout } from "./clock.js";   // timers that keep time in a covered window (#52)
 
-export const BUILD = "resolve-mark 2026-12-14b, by its own encounter";
+export const BUILD = "resolve-mark 2026-12-19, held scripts (#107)";
 const MOD = "malus-narrator";
 const KEY = "resolveMark";
 const BRIDGE = "http://127.0.0.1:30777";
@@ -64,27 +70,46 @@ export const MODIFIES = new Set(["immediate", "dialog", "prePrepareData", "prePr
   "preChannellingTest", "preRollPrayerTest", "preRollTraitTest", "rollTest", "rollWeaponTest", "rollCastTest",
   "rollChannellingTest", "rollPrayerTest", "rollTraitTest"]);
 const triggersOf = (e) => (e?.system?.scriptData ?? e?.scripts ?? []).map((x) => x?.trigger).filter(Boolean);
-// use: "psych" switches off a Fear's whole effect (its -1 SL, name and round-end test are one); "crit" only one that modifies
-export function switchable(e, use = "psych") {
-  if (!e || e.disabled) return false;
-  if ([...(e.statuses ?? [])].some((s) => BOOK_CONDITIONS.includes(s) || s === "dead")) return false;
-  if (!OWN.includes(e.system?.transferData?.type)) return false;
-  return use !== "crit" || triggersOf(e).every((t) => MODIFIES.has(t));
+// a held script's trigger: no roll window or sheet asks for it (#107)
+export const HELD = "malusHeld:";
+const HOLDS = new Set([...MODIFIES].filter((t) => t !== "immediate"));
+const scriptData = (e) => (Array.isArray(e?.system?.scriptData) ? e.system.scriptData : null);
+// what a use does to one effect: "off" (switched off whole), the indices of the scripts it holds (the effect stays on:
+// it also does more than modify), or null (left alone). "psych" switches off a Fear's whole effect (its -1 SL, name and
+// round-end test are one); "crit" switches off one that only modifies, and holds the modifying scripts of one that does more
+export function planFor(e, use = "psych") {
+  if (!e || e.disabled) return null;
+  if ([...(e.statuses ?? [])].some((s) => BOOK_CONDITIONS.includes(s) || s === "dead")) return null;
+  if (!OWN.includes(e.system?.transferData?.type)) return null;
+  if (use !== "crit" || triggersOf(e).every((t) => MODIFIES.has(t))) return "off";
+  const held = (scriptData(e) ?? []).flatMap((x, n) => (HOLDS.has(x?.trigger) ? [n] : []));
+  return held.length ? held : null;
 }
-// the item effects a use would switch off now: [{item, effect}]
+export const switchable = (e, use = "psych") => planFor(e, use) === "off";
+// the item effects a use would switch off or hold now: [{item, effect}], with held: [script indices] for one it holds
 export function offFor(actor, use) {
   const out = [];
-  for (const i of itemsFor(actor, use)) for (const e of i.effects ?? []) if (switchable(e, use)) out.push({ item: i, effect: e });
+  for (const i of itemsFor(actor, use)) for (const e of i.effects ?? []) {
+    const p = planFor(e, use);
+    if (p === "off") out.push({ item: i, effect: e });
+    else if (p) out.push({ item: i, effect: e, held: p });
+  }
   return out;
 }
 const itemName = (i, use) => (use === "psych" ? i.flags?.wfrp4e?.fearName || i.name : i.name);
-// switch off what a use ignores on one item: -> [{itemId, effectId, name}] of what went off
+// switch off or hold what a use ignores on one item: -> [{itemId, effectId, name, held?: [the held triggers]}]
 async function switchOff(item, use) {
   const done = [];
   for (const e of item?.effects ?? []) {
-    if (!switchable(e, use)) continue;
-    try { await e.update({ disabled: true }); done.push({ itemId: item.id, effectId: e.id, name: itemName(item, use) }); }
-    catch (x) { console.warn("Malus Resolve | switching off", item?.name, x); }
+    const p = planFor(e, use);
+    if (!p) continue;
+    const one = { itemId: item.id, effectId: e.id, name: itemName(item, use) };
+    try {
+      if (p === "off") { await e.update({ disabled: true }); done.push(one); continue; }
+      const src = e._source?.system?.scriptData ?? scriptData(e);
+      await e.update({ "system.scriptData": src.map((x, n) => (p.includes(n) ? { ...x, trigger: HELD + x.trigger } : x)) });
+      done.push({ ...one, held: p.map((n) => src[n].trigger) });
+    } catch (x) { console.warn("Malus Resolve | switching off", item?.name, x); }
   }
   return done;
 }
@@ -122,17 +147,26 @@ export async function make(actor, use) {
   const data = { name: markName(use, until), img: IMG[use], flags: { [MOD]: { [KEY]: { use, until, off: done, combatId: enc?.id ?? null } } } };
   try { await actor.createEmbeddedDocuments("ActiveEffect", [data]); }
   catch (e) { await restore(actor, done); throw e; }
-  say(`${actor.name}: ${use} until round ${until}${enc ? ` (${enc.id}, round ${enc.round})` : " (no encounter yet)"}; off: ${done.map((d) => d.name).join(", ") || "nothing"}`);
+  say(`${actor.name}: ${use} until round ${until}${enc ? ` (${enc.id}, round ${enc.round})` : " (no encounter yet)"}; off: ${done.map((d) => `${d.name}${d.held ? ` (held: ${d.held.join(", ")})` : ""}`).join(", ") || "nothing"}`);
   const names = [...new Set(done.map((d) => d.name))];
+  // a wound with an effect held is named once, as held: the rest of it still works
+  const held = [...new Set(done.filter((d) => d.held).map((d) => d.name))];
   const words = use === "crit" ? [...new Set(critsOf(actor).map((i) => i.name))] : [];
-  return { until, off: use === "crit" ? names : [], words, fears: use === "psych" ? names : [] };
+  return { until, off: use === "crit" ? names.filter((n) => !held.includes(n)) : [], held, words, fears: use === "psych" ? names : [] };
 }
-// switch back on what a mark switched off (only what is still there and still off)
+// switch back on what a mark switched off, and give a held script its trigger back (only what is still there and still
+// off or held)
 export async function restore(actor, off) {
   for (const o of off ?? []) {
     const e = actor?.items?.get?.(o.itemId)?.effects?.get?.(o.effectId);
-    if (!e?.disabled) continue;
-    try { await e.update({ disabled: false }); } catch (x) { console.warn("Malus Resolve | switching back on", o.name, x); }
+    if (!e) continue;
+    try {
+      if (o.held) {
+        const src = e._source?.system?.scriptData ?? scriptData(e) ?? [];
+        if (!src.some((x) => String(x?.trigger ?? "").startsWith(HELD))) continue;
+        await e.update({ "system.scriptData": src.map((x) => (String(x?.trigger ?? "").startsWith(HELD) ? { ...x, trigger: x.trigger.slice(HELD.length) } : x)) });
+      } else if (e.disabled) await e.update({ disabled: false });
+    } catch (x) { console.warn("Malus Resolve | switching back on", o.name, x); }
   }
 }
 // end one mark: what it switched off goes back on, the mark goes. -> {use, words} for the DM's line, or null
@@ -238,6 +272,6 @@ export function initMarks() {
   H.on("deleteActiveEffect", onDelete);
   H.on("createItem", (item) => { onNewItem(item); });
   H.on("deleteCombat", onCombatGone);
-  globalThis.MalusResolve = Object.assign(R, { markOf, marksOf, markData, untilOf, encounterOfMark, running, offFor, switchable, critsOf, encounterFor,
-    timedHere, make, end, endDue });
+  globalThis.MalusResolve = Object.assign(R, { markOf, marksOf, markData, untilOf, encounterOfMark, running, offFor, switchable, planFor, HELD, critsOf,
+    encounterFor, timedHere, make, end, endDue });
 }

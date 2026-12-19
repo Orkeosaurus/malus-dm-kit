@@ -231,9 +231,17 @@ test("Build 2: a timed spend's table line and DM fact", () => {
     "until the start of round 4 (Core p. 171). Code switched off what Broken Arm and Torn Muscles add and puts it back then. " +
     "What Cracked Ribs says only in words is yours to waive until then. " +
     "Done by code: change nothing.]");
+  // #107: a wound whose effect also does more than modify keeps it on, and only its modifiers are switched off
+  const held = O.timedSpent({ pc: "Miri", use: "crit", until: 3, resolveLeft: 2, crits: { off: ["Broken Arm"], held: ["Bleeding Hand", "Cleft Hand"], words: ["Bleeding Hand"] } });
+  assert.equal(held.dm, "[Spend, from the DM Helper: Miri spent 1 Resolve (2 left): every Critical Wound's penalties are ignored " +
+    "until the start of round 4 (Core p. 171). Code switched off what Broken Arm adds and puts it back then. " +
+    "Code switched off only the modifiers of Bleeding Hand and Cleft Hand (the rest still works) and puts those back then. " +
+    "What Bleeding Hand says only in words is yours to waive until then. Done by code: change nothing.]");
+  const one = O.timedSpent({ pc: "Miri", use: "crit", until: 3, resolveLeft: 2, crits: { held: ["Bleeding Hand"], words: ["Bleeding Hand"] } });
+  assert.match(one.dm, /round 4 \(Core p\. 171\)\. Code switched off only the modifiers of Bleeding Hand \(the rest still works\) and puts those back then\. What/);
   const two = O.timedSpent({ pc: "Miri", use: "crit", until: 1, resolveLeft: 0, crits: { off: [], words: ["Broken Arm", "Cracked Ribs"] } });
   assert.match(two.dm, /round 2 \(Core p\. 171\)\. What Broken Arm and Cracked Ribs say only in words is yours to waive until then\. Done/);
-  assert.doesNotMatch(p.dm + c.dm + O.timedEnded({ use: "psych" }), /\b(she|he|her|his|him|they|them|their)\b/i, "no pronouns: the name");
+  assert.doesNotMatch(p.dm + c.dm + held.dm + O.timedEnded({ use: "psych" }), /\b(she|he|her|his|him|they|them|their)\b/i, "no pronouns: the name");
 });
 
 test("Build 2: the words when a timed spend ends", () => {

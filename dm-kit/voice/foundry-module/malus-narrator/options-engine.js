@@ -58,8 +58,9 @@ export const markName = (use, until) => (use === "psych" ? `Resolve: immune to P
   : `Resolve: Critical Wound penalties ignored to the start of round ${Number(until) + 1}`);
 // The words after a timed spend: the table's line and the DM's fact (it rides on the DM's next prompt). fears: what the
 // PC's Fears held off are of; traits: their other Psychology (Hatred, Frenzy...: the DM's to play); dropped: owed
-// Psychology tests taken off the list; crits: {off: wounds whose penalties code switched off, words: every wound the
-// PC has, for what each says only in words}. Names only, never a pronoun.
+// Psychology tests taken off the list; crits: {off: wounds whose penalties code switched off, held: wounds whose
+// modifiers only code switched off (the rest of the wound still works, #107), words: every wound the PC has, for what each
+// says only in words}. Names only, never a pronoun.
 export function timedSpent({ pc, use, until, resolveLeft, fears = [], traits = [], dropped = [], crits = {} }) {
   const head = `[Spend, from the DM Helper: ${pc} spent 1 Resolve (${resolveLeft} left): `;
   const tail = " Done by code: change nothing.]";
@@ -75,11 +76,12 @@ export function timedSpent({ pc, use, until, resolveLeft, fears = [], traits = [
         `${traits.length ? ` ${listWords(traits)} ${traits.length > 1 ? "are" : "is"} off until then too: yours to play.` : ""}${tail}`,
     };
   }
-  const start = Number(until) + 1, off = crits.off ?? [], words = crits.words ?? [];
+  const start = Number(until) + 1, off = crits.off ?? [], held = crits.held ?? [], words = crits.words ?? [];
   return {
     table: `${pc} spends a Resolve point: Critical Wound penalties are ignored until the start of round ${start}.`,
     dm: `${head}every Critical Wound's penalties are ignored until the start of round ${start} (Core p. 171).` +
       `${off.length ? ` Code switched off what ${listWords(off)} add${off.length > 1 ? "" : "s"} and puts it back then.` : ""}` +
+      `${held.length ? ` Code switched off only the modifiers of ${listWords(held)} (the rest still works) and puts those back then.` : ""}` +
       ` What ${words.length ? `${listWords(words)} say${words.length > 1 ? "" : "s"}` : "a wound says"} only in words is yours to waive until then.${tail}`,
   };
 }
