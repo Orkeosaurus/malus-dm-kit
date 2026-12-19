@@ -75,10 +75,10 @@
    ]
   },
   "105": {
-   "right": 6,
+   "right": 7,
    "wrong": 0,
    "not_reached": 1,
-   "streak": 6,
+   "streak": 7,
    "bar": true,
    "nights": [
     "2026-12-12 right",
@@ -87,12 +87,13 @@
     "2026-12-15 not reached",
     "2026-12-18 right",
     "2026-12-18 right",
+    "2026-12-19 right",
     "2026-12-19 right"
    ]
   },
   "110": {
    "right": 1,
-   "wrong": 3,
+   "wrong": 4,
    "not_reached": 0,
    "streak": 0,
    "bar": false,
@@ -100,25 +101,36 @@
     "2026-12-15 wrong",
     "2026-12-18 wrong",
     "2026-12-18 right",
+    "2026-12-19 wrong",
     "2026-12-19 wrong"
    ]
   },
   "116": {
    "right": 1,
-   "wrong": 0,
+   "wrong": 1,
    "not_reached": 0,
-   "streak": 1,
+   "streak": 0,
    "bar": false,
    "nights": [
-    "2026-12-19 right"
+    "2026-12-19 right",
+    "2026-12-19 wrong"
    ]
   }
  },
  "runs": {
   "owed-fight": 11,
   "melee": 10,
-  "session": 3
+  "session": 3,
+  "tutorial-newcomers": 2
  },
- "last_night": "2026-12-19_1410",
- "last_report": "2026-12-19_1410.md"
+ "last_night": "2026-12-19_1537",
+ "last_report": "2026-12-19_1537.md",
+ "tutorial": {
+  "tutorial-newcomers": {
+   "clean": 0,
+   "print": "76d5b723a4cab07c",
+   "night": "2026-12-19_1537",
+   "last_clean": false
+  }
+ }
 }
