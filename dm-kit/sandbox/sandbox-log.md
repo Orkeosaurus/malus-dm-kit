@@ -13,4 +13,3 @@ A reset (the "Sandbox setup" macro) puts this file back to its start, keeping "T
 (none yet on the card)
 
 ## Notes
-- 2026-12-18 22:14, 1 Pflugzeit, 2512 IC: Ruling: Improvised fact: Marta Holz keeps the inn's accounts as chalk on a slate behind the bar, with no written paper. Gundrik's board debt (12 SS, due 6 Pflugzeit) is on it. Wilma Rook knows this much as a regular guest.
