@@ -4,7 +4,8 @@ When: a skycraft (gyrocopter, gyrobomber, war balloon, airship) is bought, board
   buys one: `offer {to, items: [{item: "Gyrocopter"}]}` makes the pay card at the Dwarfs sheet's price (code refuses
   anyone else). Paid, code makes the craft, theirs. Where one can be had is the story's.
 - **Aboard:** players press Board and Get off on their panel, beside a landed craft; the first aboard with Sail takes
-  the controls. A gyrocopter seats its pilot only. Whoever moves a craft carries its people; nobody aboard moves by
+  the controls. A gyrocopter seats its pilot only. A PC at the controls of your craft: code makes their player its
+  Owner until they let go, so they drag it. Whoever moves a craft carries its people; nobody aboard moves by
   hand while it is up, and none gets on or off until it lands.
 - **Take-off and landing:** an Average (+20) Sail (Skycraft) Test, by code (a PC's owed in their window, an NPC
   pilot's rolled). A failure moves nothing and the book leaves it to you: a delay, or damage to the craft, the people

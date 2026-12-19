@@ -14,8 +14,10 @@ another map passed in run 1 (the Claude login alone); in runs 2 and 3 Dustin's o
 `pullToScene` did not move it, so the test says "NOT TESTED" there and goes on.
 Build 2: LIVE, PASSED 2026-12-19 (main 585503f to 47b02a8; mounts-b2-build in project memory).
 Build 3: CODED 2026-12-19 (thread "Build mounts Build 3 (skycraft)", Opus 5.5): `sky-engine.js` and `sky.js` in
-malus-narrator, guide part `guide/mounts/skycraft.md`, PC test `dm-kit/build-test/mounts/test-skycraft.mjs`; its PC
-step not yet run. Readings: the Dwarfs book's Crew column is the operators needed, so only a gyrocopter has a seat
+malus-narrator, guide part `guide/mounts/skycraft.md`, PC test `dm-kit/build-test/mounts/test-skycraft.mjs`. PC run 1
+(1d1b22c): all but 3 checks passed, sandbox check 203/203; fixed for run 2: a PC at the controls of a craft the DM
+cast is lent its Owner (their player could not drag it), the steam gun's line read from the table's log too (a fight
+turn can take the digest), the crew probe falls back to any NPC sheet (none in the packs is named Dwarf). Readings: the Dwarfs book's Crew column is the operators needed, so only a gyrocopter has a seat
 limit (its pilot); coal by `sky.js` on the game clock (not `lights.js`); the Flight odds by `fight.js` (not `ranges.js`).
 
 ## Goal
@@ -388,3 +390,5 @@ journey on horseback over several days.
 - A rider thrown stays where they fell; the mount steps aside, so code still never moves a PC except a bolting mount
   carrying its rider.
 - Who cares for a mount is the player's to say; its owner by default.
+- A PC at the controls of a craft that is not theirs (the DM's War Balloon): code makes their player its Owner while
+  they have the controls, so they can drag it, and gives back what they had when they let go (Build 3 PC run 1).

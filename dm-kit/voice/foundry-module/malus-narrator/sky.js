@@ -29,6 +29,7 @@ const MOD = "malus-narrator";
 const SOCKET = `module.${MOD}`;
 const ALIAS = "Your skycraft";
 const OWNER = () => globalThis.CONST?.DOCUMENT_OWNERSHIP_LEVELS?.OWNER ?? 3;
+const INHERIT = () => globalThis.CONST?.DOCUMENT_OWNERSHIP_LEVELS?.INHERIT ?? -1;
 const G = () => globalThis.game;
 const tests = () => globalThis.MalusTests;
 const first = E.first;
@@ -68,7 +69,12 @@ export function flying(td) {
   return E.flyingOf({ elevation: elev(td), craft: isCraft(td), flight: flightOf(td.actor), carried: !!aboardOf(td) || !!K?.ridesOn?.(td) });
 }
 // the DM's digest, in the space of whoever the line is about
-const tell = (line, actor) => { if (line) K.say(line, K.spaceOf(actor)); };
+// what this window told and did, for the PC step: mount.js's log and the test engine's (read in the table window through
+// MalusTests.ask("state"), since a fight turn can take the digest before the test reads it; nothing written to the world)
+function dbg(what, more = {}) {
+  try { K.note(`sky ${what}`, more); const t = tests(); if (t && Array.isArray(t.log)) t.log = [...t.log, { at: Date.now(), what: `sky ${what} ${JSON.stringify(more).slice(0, 300)}` }].slice(-60); } catch {}
+}
+const tell = (line, actor) => { if (!line) return; K.say(line, K.spaceOf(actor)); if (K.tableGM()) dbg("told", { text: String(line).slice(0, 240) }); };
 const whisperPC = async (td, line) => { if (td?.actor && K.playsPC(td.actor)) await K.whisper(td.actor, line, ALIAS); };
 const nameOf = (td) => (K.playsPC(td?.actor) ? first(td.name) : td?.name ?? "someone");
 
@@ -118,14 +124,39 @@ async function board(td, c) {
   const patch = { ...(pilot ? { [`flags.world.${E.FLAG}.pilot`]: td.id } : {}), ...(c.flags?.wfrp4e?.hidePassengers ? {} : { "flags.wfrp4e.hidePassengers": true }) };
   if (Object.keys(patch).length) await c.update(patch, { malusSky: true });
   await passengers(c, td.actorId, true);
+  if (pilot) await lend(c, td);
   return pilot;
 }
 // a person off a craft: the flag gone, out of the passengers list, the controls let go
 async function leave(td, c) {
   await td.update({ [`flags.world.-=${E.ABOARD}`]: null }, { malusSky: true, malusMount: true });
   if (!c) return;
-  if (skyOf(c).pilot === td.id) await setSky(c, { pilot: undefined });
+  if (skyOf(c).pilot === td.id) { await setSky(c, { pilot: undefined }); await unlend(c); }
   await passengers(c, td.actorId, false);
+}
+// the controls lent (Build 3 PC run 1: a player could not drag a craft the DM cast, so their PC at its controls could
+// not fly it): while a PC has the controls, its players are Owners of the craft (its token's own sheet when unlinked);
+// what each had before comes back when the controls are let go. A craft they own already (bought) is left alone.
+async function lend(c, td) {
+  const a = c?.actor, pc = td?.actor;
+  if (!a || !K.playsPC(pc)) return;
+  const lent = {};
+  for (const u of [...new Set(K.readersOf(pc))].map((id) => G().users.get(id)))
+    if (u && !u.isGM && !a.testUserPermission(u, "OWNER")) lent[u.id] = a.ownership?.[u.id] ?? INHERIT();
+  if (!Object.keys(lent).length) return;
+  try {
+    await a.update(Object.fromEntries(Object.keys(lent).map((id) => [`ownership.${id}`, OWNER()])));
+    await setSky(c, { lent });
+    dbg("controls lent", { craft: c.name, pilot: td.name, users: Object.keys(lent) });
+  } catch (e) { dbg("controls not lent", { craft: c.name, error: String(e?.message ?? e) }); }
+}
+async function unlend(c) {
+  const lent = skyOf(c).lent, a = c?.actor;
+  if (!lent || typeof lent !== "object") return;
+  try { if (a) await a.update(Object.fromEntries(Object.entries(lent).map(([id, lvl]) => [`ownership.${id}`, Number(lvl)]))); }
+  catch (e) { dbg("controls not taken back", { craft: c.name, error: String(e?.message ?? e) }); }
+  await setSky(c, { lent: undefined });
+  dbg("controls taken back", { craft: c.name, users: Object.keys(lent) });
 }
 // the free square beside a craft a person steps down to (on no other token, inside the map, no wall between)
 function besideCraft(c, td) {
@@ -528,6 +559,7 @@ async function gunShot(m) {
   if (!c || !coal || !up(c)) return;
   const r = E.coalShot(coal);
   await setSky(c, { coal: r.coal });
+  dbg("steam gun", { craft: c.name, shots: r.coal?.shots, heavy: r.heavy });
   if (r.heavy) tell(E.S.coalGun(c.name, E.dur(E.coalLeft(r.coal, worldNow()))), pilotOf(c)?.actor ?? c.actor);
   await coalTick();
 }
