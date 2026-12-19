@@ -23,6 +23,8 @@ Foundry's active GM and first in the user list, so the system's round-end cards 
 unseen. A real page reload of it leaves it on /join: `game-on.mjs` then prints "unknown" and the sync won't merge;
 `node dm-kit/panel/claude-login.mjs` brings it back (allow-listed in the repo .claude/settings.json on Dustin's word 2026-11-26, 3185201: PC steps run it without asking, only when no player is in). The world holds an empty, active,
 scene-less encounter that this login views unless a script views another.
+Since 12-19 (4754b02) `claude-login.mjs` closes the old Edge with Browser.close and starts the new one through Windows,
+outside the Claude app, so its storage survives restarts (why: [[claude-app-private-appdata]]).
 
 The MCP bridge can only set actor img/name/system, not token art, prototype tokens or macros. See [[player-character-gundrik]], [[dm-play-setup]].
 
