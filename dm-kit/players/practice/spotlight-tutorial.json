@@ -1,14 +1,14 @@
 {
  "night": {
-  "date": "2026-12-15",
-  "started": 1797396934.2141576,
-  "last": 1797399033.3723128,
+  "date": "2026-12-18",
+  "started": 1797649296.1954222,
+  "last": 1797649302.6696682,
   "told": true,
   "players": {
    "Gamemaster": {
     "pc": "Gundrik Gimlisnev",
     "kind": null,
-    "arrived": 1797396934.2141576,
+    "arrived": 1797649296.1954222,
     "given": null,
     "lines": 0,
     "recent": [],
@@ -19,15 +19,11 @@
    "Ansel": {
     "pc": "Lambert Georgroch",
     "kind": null,
-    "arrived": 1797396934.2141576,
+    "arrived": 1797649296.1954222,
     "given": null,
-    "lines": 6,
+    "lines": 1,
     "recent": [
-     1797397715.9,
-     1797397738.2,
-     1797397941.4,
-     1797398252.5,
-     1797399028.3
+     1797649302.7
     ],
     "reminded": 0,
     "quiet": false,
@@ -35,60 +31,30 @@
    },
    "Bo": {
     "pc": "Gundrik Gimlisnev",
-    "kind": null,
-    "arrived": 1797396934.2141576,
+    "kind": "mystery",
+    "arrived": 1797649296.1954222,
     "given": null,
-    "lines": 20,
+    "lines": 1,
     "recent": [
-     1797396918.3,
-     1797397069.1,
-     1797397136.2,
-     1797397154.9,
-     1797397172.6,
-     1797397235.5,
-     1797397474.6,
-     1797397495.1,
-     1797397514.7,
-     1797397694.9,
-     1797397764.3,
-     1797397816.6,
-     1797397831.1,
-     1797397872.4,
-     1797397918.3,
-     1797397972.5,
-     1797398063.3,
-     1797398079.2,
-     1797398448.7,
-     1797398540.2
+     1797649279.9
     ],
+    "reminded": 0,
+    "quiet": false,
+    "told": true
+   },
+   "Mara": {
+    "pc": "Miri Starling",
+    "kind": "mystery",
+    "arrived": 1797649296.1954222,
+    "given": null,
+    "lines": 0,
+    "recent": [],
     "reminded": 0,
     "quiet": false,
     "told": true
    }
   }
  },
- "had": {
-  "Gamemaster": {
-   "last": null,
-   "kinds": {},
-   "missed": true
-  },
-  "Ansel": {
-   "last": null,
-   "kinds": {},
-   "missed": true
-  },
-  "Bo": {
-   "last": null,
-   "kinds": {},
-   "missed": true
-  }
- },
- "nights": [
-  {
-   "date": "2026-12-15",
-   "planned": 3,
-   "given": 0
-  }
- ]
+ "had": {},
+ "nights": []
 }
