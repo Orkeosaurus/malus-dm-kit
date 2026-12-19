@@ -2,12 +2,14 @@
 // for every command of a run, the world backup and the DM-kit id search. Used by
 // tools/world-change.mjs and tools/world-cli/install.mjs. Windows paths; Node 22 or later.
 import { spawn, spawnSync } from "node:child_process";
-import { existsSync, mkdirSync, openSync, closeSync, readFileSync, writeFileSync, readdirSync, statSync, copyFileSync, rmSync, unlinkSync } from "node:fs";
+import { existsSync, mkdirSync, openSync, closeSync, readFileSync, writeFileSync, readdirSync, statSync, copyFileSync, rmSync, unlinkSync, renameSync } from "node:fs";
 import net from "node:net";
 import os from "node:os";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { findGamePage, evaluate } from "../claude-login.mjs";
+import { keepPairing, PAGE_READ, pageRestore } from "./keep-pairing.mjs";
+import { loadRegistry, policySetting, POLICY_FILE } from "./rules.mjs";
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 export const REPO = path.resolve(HERE, "..", "..");
@@ -25,6 +27,8 @@ export const BACKUPS = path.join(DATA, "Backups", "malus-world-change");
 export const KEEP_BACKUPS = 5;
 export const DAEMON_PORT = 47833;
 const PID_FILE = path.join(RUNS, "helper.pid");
+// the hidden login's pairing, kept outside its browser (keep-pairing.mjs); install.mjs remove moves it aside with CLI_DIR
+export const PAIRING_FILE = path.join(CLI_DIR, "malus-pairing.json");
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 export const stamp = (d = new Date()) => d.toISOString().replace(/[-:]/g, "").replace(/\..*/, "").replace("T", "-");
 
@@ -107,6 +111,39 @@ export async function reloadHiddenLogin() {
   try { await evaluate(page, "setTimeout(() => location.reload(), 100), 'reloading'", 5000); } catch { /* the page goes away */ }
 }
 
+// Saves the hidden login's working pairing to PAIRING_FILE, or puts the saved one back when its browser lost it
+// (keep-pairing.mjs). Needs the helper listening (auth list). Never prints the credential.
+export async function keepHiddenLoginPairing() {
+  const inPage = async (expr) => {
+    const { page } = await findGamePage();
+    if (!page) return null;
+    return evaluate(page, expr, 30000);
+  };
+  return keepPairing({
+    readPage: () => inPage(PAGE_READ),
+    listPairings: async () => {
+      const r = cli(["--json", "auth", "list"], { timeoutMs: 60000 });
+      let out = null;
+      try { out = JSON.parse(r.stdout); } catch {}
+      if (!out?.ok) throw new Error(`auth list: ${out?.error?.message ?? ((r.stderr || r.stdout).trim().slice(0, 300) || `exit ${r.code}`)}`);
+      return out.result?.pairings ?? [];
+    },
+    readSaved: () => readJson(PAIRING_FILE),
+    writeSaved: (v) => {
+      mkdirSync(path.dirname(PAIRING_FILE), { recursive: true });
+      const tmp = `${PAIRING_FILE}.tmp`;
+      writeFileSync(tmp, JSON.stringify(v, null, 1));
+      renameSync(tmp, PAIRING_FILE);
+    },
+    restorePage: async (v) => {
+      const r = await inPage(pageRestore(v));
+      if (r !== "restored") throw new Error(`putting the pairing back in the hidden login: ${r ?? "the page is not up"}`);
+    },
+    policy: policySetting(loadRegistry(), JSON.parse(readFileSync(POLICY_FILE, "utf8"))),
+    now: () => new Date(),
+  });
+}
+
 // World CLI's helper, started for one change and stopped after it (decision 10).
 // The module connects at page load and then retries with a backoff up to 30 s, so the first wait is
 // 35 s; a page that loaded while no helper ran has stopped trying, and only a reload wakes it.
@@ -150,6 +187,23 @@ export async function startHelper({ waitMs = 90000, firstWaitMs = 35000, waitFor
     return false;
   };
   let reloaded = false;
+  // The hidden login's browser loses its storage at some restarts, and World CLI's pairing with it:
+  // put the saved pairing back (then reload, so the bridge starts with it), or save a new one.
+  let kept = null;
+  try { kept = await keepHiddenLoginPairing(); }
+  catch (e) { log(`the saved World CLI pairing was not checked: ${e.message}`); }
+  if (kept?.action === "lost") { await stop(); throw new Error(`World CLI is not paired: ${kept.why}`); }
+  if (kept?.action === "save") log(`saved the hidden login's World CLI pairing ${kept.pairingId.slice(0, 8)} outside its browser`);
+  if (kept?.action === "restore") {
+    log(`${kept.why}; reloading its page`);
+    try { await reloadHiddenLogin(); reloaded = true; }
+    catch (e) { await stop(); throw e; }
+    if (!(await ready(waitMs))) {
+      await stop();
+      throw new Error("the hidden Claude login did not connect to World CLI after its saved pairing was put back and its page reloaded");
+    }
+    return { session, reloaded, send: (c, p) => session.send(c, p), stop };
+  }
   // A bridge that never reached a helper since its page loaded has stopped for good ("stopped");
   // one that lost a helper it had keeps retrying ("reconnecting"). Only the first needs a reload now.
   const status = await bridgeStatus();

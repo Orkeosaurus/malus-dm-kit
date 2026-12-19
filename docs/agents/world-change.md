@@ -154,6 +154,12 @@ World CLI reads every write back. An `INTERNAL_ERROR` with `details.paths` means
 something other than what was sent: often a false alarm (a bare `&` stored as `&amp;`). Read the
 document before deciding.
 
+**The pairing.** The hidden login's browser loses World CLI's pairing at some restarts (2026-12-19
+finding, brief `project-files/briefs/world-cli-keep-pairing.md`). Every run puts the saved copy
+(`FoundryMCP\world-cli\malus-pairing.json`, a secret, never in the repo) back by itself and says
+so. Only "World CLI is not paired: ... re-pair" needs `node tools/world-cli/install.mjs enable`,
+on Dustin's word; `install.mjs check` shows the pairing and the saved copy.
+
 ## What the sandbox trial found
 
 PC step B (`project-files/briefs/world-cli-pc-steps.md`), 2026-11-20. A WFRP4e question that

@@ -8,7 +8,7 @@
 //                                              closes Foundry and presses Start Malus.
 //   node tools/world-cli/install.mjs enable    PC step B: world backup, module on, the hidden login's
 //                                              policy and settings, pairing, connection and policy check
-//   node tools/world-cli/install.mjs remove    the way out: module off, pairing revoked, the tool, the
+//   node tools/world-cli/install.mjs remove    the way out: module off, pairing revoked, the tool (with the saved pairing), the
 //                                              module and World CLI's own config moved to FoundryMCP\removed
 //
 // Every stage refuses while a player is in the game. Report: FoundryMCP\world-change-runs\install-<time>.json.
@@ -243,6 +243,10 @@ async function enable(rules, registry, policyJson) {
     const left = pairings().result?.pairings ?? [];
     say(`pairings   ${left.length}: ${left.map((p) => `${p.pairingId} "${p.label}" ${p.userName} ${p.status}`).join("; ")}`);
     if (left.length !== 1) stop("exactly one pairing should be left (the hidden Claude login)");
+    // the hidden login's browser can lose it at a restart: keep a copy that pc.startHelper puts back
+    const kept = await pc.keepHiddenLoginPairing();
+    if (!["save", "ok"].includes(kept.action)) stop(`saving the pairing outside the hidden login's browser: ${kept.why ?? kept.action}`);
+    say(`saved      pairing ${kept.pairingId.slice(0, 8)} in ${pc.PAIRING_FILE} (outside the hidden login's browser; holds a secret, stays off the repo)`);
   } finally { await helper.stop(); }
   say("helper     stopped (it runs only during a change, decision 10)");
 }
@@ -331,6 +335,10 @@ async function check() {
     const s = await pageState();
     say(`world      module ${s.module ? `${s.module.version}, ${s.module.active ? "on" : "off"}` : "not seen by Foundry"}; bridge ${s.bridge ?? "-"}; paired ${s.pairingId ? `yes ("${s.pairedLabel}")` : "no"}; players in: ${s.players.join(", ") || "none"}`);
   } catch (e) { say(`world      ${e.message}`); }
+  const saved = pc.readJson(pc.PAIRING_FILE);
+  let onPage = null;
+  try { onPage = (await pageState()).pairingId; } catch {}
+  say(`saved      ${saved?.pairingId ? `pairing ${saved.pairingId.slice(0, 8)} (saved ${saved.savedAt})${onPage ? (onPage === saved.pairingId ? ", the one the hidden login holds" : `, not the one the hidden login holds (${onPage.slice(0, 8)})`) : ""}` : "no pairing saved outside the hidden login's browser"}`);
 }
 
 async function main() {
