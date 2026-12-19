@@ -13,7 +13,8 @@ PC run 3 at b7b0ba9, test-mounts.mjs 67 PASS 0 FAIL, sandbox check 197/197. The 
 another map passed in run 1 (the Claude login alone); in runs 2 and 3 Dustin's own window was the table's and
 `pullToScene` did not move it, so the test says "NOT TESTED" there and goes on.
 Build 2: LIVE, PASSED 2026-12-19 (main 585503f to 47b02a8; mounts-b2-build in project memory).
-Build 3: CODED 2026-12-19 (thread "Build mounts Build 3 (skycraft)", Opus 5.5): `sky-engine.js` and `sky.js` in
+Build 3: LIVE, PASSED 2026-12-19 (PC run 3 at d838c39: test-skycraft.mjs 45 PASS 0 FAIL, sandbox check 203/203,
+campaign PCs unchanged; main 1d1b22c, 96027ce, d838c39; thread "Build mounts Build 3 (skycraft)", Opus 5.5): `sky-engine.js` and `sky.js` in
 malus-narrator, guide part `guide/mounts/skycraft.md`, PC test `dm-kit/build-test/mounts/test-skycraft.mjs`. PC run 1
 (1d1b22c): all but 3 checks passed, sandbox check 203/203; fixed for run 2: a PC at the controls of a craft the DM
 cast is lent its Owner (their player could not drag it), the steam gun's line read from the table's log too (a fight
