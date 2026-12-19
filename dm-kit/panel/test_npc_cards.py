@@ -290,6 +290,23 @@ class Handing(unittest.TestCase):
     def test_empty_folder(self):
         self.assertEqual(N.Recall(tempfile.mkdtemp()).block(["x"], first=True), "")
 
+    def test_brought_cards_come_without_their_name(self):
+        """World cards (#114) bring a place's people: the slugs come in `brought`."""
+        b = self.r.block(["hello"], brought=["greta"])
+        self.assertIn("Greta Holm", b)
+        self.assertNotIn("Otto Kessler", b)
+
+    def test_brought_cards_share_the_limit_and_come_after_named(self):
+        f = Folder({f"n{i}.md": card(f"Name{i} X", [f"Name{i}"]) for i in range(5)})
+        b = N.Recall(f.dir).block(["Name0 Name1"], brought=["n3", "n4", "nobody"])
+        handed = [l for l in b.splitlines() if l.startswith("Name")]
+        self.assertEqual([l.split(" ")[0] for l in handed], ["Name0", "Name1", "Name3"])
+        self.assertIn(N.ALSO_LEAD + "Name4 X (npcs\\n4.md)", b)
+
+    def test_brought_card_handed_once(self):
+        self.assertIn("Greta Holm", self.r.block(["hello"], brought=["greta"]))
+        self.assertEqual(self.r.block(["hello"], brought=["greta"]), "")
+
 
 def pack_card(name, aliases=(), met=False, adventure="the-long-road"):
     """A card a load wrote: as card(), with the `adventure:` line."""

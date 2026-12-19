@@ -966,6 +966,32 @@ def check_lookups(c, st, kit=None):
                                          f"{tied} with a helper's answer.")
 
 
+def check_cards(c, st, kit=None):
+    """World cards and scene summaries (#114, brief project-files/briefs/world-cards.md): the cards on file in each mode
+    (world\\, sandbox\\world\\) and the newest night of scene summaries. Read off the files, so it works with the
+    bridge down. Yellow when a card's lines can never work as written (world_cards.lint): the DM still plays."""
+    import world_cards as WC
+    kit = kit or DM_DIR
+    name = "World cards"
+    parts, problems, nights = [], [], []
+    for label, top in (("campaign", ()), ("sandbox", ("sandbox",))):
+        cards = WC.load(os.path.join(kit, *top, "world"))
+        parts.append(f"{len(cards)} in the {label}")
+        problems += [f"{label}: {line}" for line in WC.lint(cards, WC.slugs(os.path.join(kit, *top, "npcs")))]
+        folder = os.path.join(kit, *top, "scenes")
+        files = sorted(n for n in os.listdir(folder) if re.fullmatch(r"\d{4}-\d{2}-\d{2}\.md", n)) if os.path.isdir(folder) else []
+        if files:
+            n = len(WC.read_scenes(os.path.join(folder, files[-1])))
+            nights.append(f"{n} on the {label}'s last night played ({files[-1][:-3]})")
+    scenes = "scene summaries: " + ", ".join(nights) if nights else "no scene summaries written yet"
+    detail = "Cards on file: " + ", ".join(parts) + "; " + scenes + "."
+    if problems:
+        more = f" and {len(problems) - 3} more" if len(problems) > 3 else ""
+        return result("cards", name, "warn", detail + " Not right as written: " + "; ".join(problems[:3]) + more + ".",
+                      "Tell Claude which cards: the DM plays on, but those words or ties never bring a card.")
+    return result("cards", name, "ok", detail)
+
+
 def check_versions(c, st, last):
     h = fresh_health(c, st)
     if not h:
@@ -983,7 +1009,7 @@ def check_versions(c, st, last):
 
 
 ORDER = ["foundry", "backup", "repo", "disk", "bridge", "claude", "gm", "inside", "mcp", "voice", "log", "notes", "net", "music", "rules",
-         "local", "hand", "gate", "fight", "rolls", "blows", "gather", "do", "marks", "space", "sandbox", "world", "ranges", "encounters", "adventures", "lookups", "tastes", "practice", "players", "versions"]
+         "local", "hand", "gate", "fight", "rolls", "blows", "gather", "do", "marks", "space", "sandbox", "world", "ranges", "encounters", "adventures", "lookups", "cards", "tastes", "practice", "players", "versions"]
 
 
 def run_checks(c, st, last, speak, only=None, voice_done=False):
@@ -994,7 +1020,8 @@ def run_checks(c, st, last, speak, only=None, voice_done=False):
         "notes": check_notes, "net": check_internet, "music": check_music, "rules": check_rules, "local": check_local, "hand": check_hand,
         "gate": check_gate, "fight": check_fight, "rolls": check_rolls, "blows": check_blows, "gather": check_gather, "do": check_do,
         "marks": check_marks, "space": check_space, "sandbox": check_sandbox, "world": check_world, "ranges": check_ranges, "encounters": check_encounters,
-        "adventures": check_adventures, "lookups": check_lookups, "tastes": check_tastes, "practice": check_practice,
+        "adventures": check_adventures, "lookups": check_lookups, "cards": check_cards, "tastes": check_tastes,
+        "practice": check_practice,
         "players": check_players, "versions": lambda c, st: check_versions(c, st, last),
     }
     out = {}

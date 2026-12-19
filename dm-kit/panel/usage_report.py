@@ -247,7 +247,13 @@ def summarize(lines):
 
 def _lookups(s, rec):
     """The guide's look-ups (pages.py, #89): each part's count brought by code and read by the DM, which
-    conversations had it, and each conversation's start size (its first turn's context)."""
+    conversations had it, and each conversation's start size (its first turn's context). World cards (#114): the
+    cards code brought and the scene summaries filed, from bridges since that build."""
+    if isinstance(rec.get("world_cards"), int) or isinstance(rec.get("scene_notes"), int):
+        w = s.setdefault("world", {"cards": 0, "turns": 0, "scenes": 0})
+        w["cards"] += rec.get("world_cards") or 0
+        w["turns"] += 1 if rec.get("world_cards") else 0
+        w["scenes"] += rec.get("scene_notes") or 0
     conv = rec.get("session") or "?"
     convs = s.setdefault("convs", {})
     if conv not in convs and isinstance(rec.get("ctx"), (int, float)):
@@ -274,6 +280,9 @@ def lookup_lines(s):
     if convs:
         starts = sorted(convs.values())
         out.append(f"  conversation starts: {len(starts)}: " + ", ".join(f"{_hm(t)} {_k(c)}" for t, c in starts))
+    w = s.get("world")
+    if w:
+        out.append(f"  world cards: {w['cards']} brought on {w['turns']} prompt(s); scene summaries filed: {w['scenes']}")
     lk = s.get("lookups") or {}
     if lk:
         n = max(len(convs), 1)

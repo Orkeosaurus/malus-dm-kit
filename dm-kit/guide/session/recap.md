@@ -16,9 +16,9 @@ campaign log's "Session log" entries).
   `"headline"`) when what the party did was public: a fight in the street, a fire, an arrest, a
   scandal. Otherwise a **chronicle** page (`"style": "chronicle"`), a traveller's account on
   parchment. Never both for one session. `"dateline"` is the in-world date or date range.
-- **Sources:** the session itself, the campaign log's session paragraph, and the action log for
-  exact facts (who rolled what, the order of events). The scribe's notes may be a check, never
-  the text, and never their `(private, ...)` lines.
+- **Sources:** tonight's scene summaries first (`scenes\<night>.md`, never their "(GM)" lines),
+  the log's session paragraph, the action log for exact facts. The scribe's notes may be a check
+  for what they miss, never the text, and never their `(private, ...)` lines.
 - **What goes in:** 150 to 300 words. What the PCs who were there did and found out together,
   where things stand, then a short last part "**Loose ends**": two to four open questions the
   party already knows it has, read from `accounts {op: "list"}` (never a hidden entry). No hints,

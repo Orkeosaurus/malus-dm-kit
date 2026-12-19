@@ -9,7 +9,8 @@ When: session zero, a player joins, a number looks wrong, between adventures, ca
 
 - New campaign: `config {reset: true}`, `forget {all: true}`, `watch {op: "clear"}`,
   `offstage {op: "clear"}`, `wages {op: "clear"}`, `accounts {op: "clear"}`, `geo {op: "clear"}`, `people {op: "clear"}` and `nemesis {op: "clear"}`, then set
-  that campaign's regions and pressure. Nothing else needs changing. The world timeline carries over
+  that campaign's regions and pressure. Move `npcs\` to `npcs-archive\<campaign name>\`, with `world\` and `scenes\`
+  inside it. Nothing else needs changing. The world timeline carries over
   with its date and all it holds: leave it.
 - Code: `foundry/dm-helper.js` (the copy that runs is
   `Data\worlds\malus\dm-helper\dm-helper.js`, loaded from this file by a build; the macro is only a loader).

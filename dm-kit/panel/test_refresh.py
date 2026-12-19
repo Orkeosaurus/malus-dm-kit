@@ -6,6 +6,7 @@ killed, spoken or written outside a temporary folder.
 import json
 import os
 import queue
+import shutil
 import tempfile
 import threading
 import time
@@ -14,6 +15,7 @@ import unittest
 import bridge as B
 import npc_cards as N
 import refresh as RF
+import world_cards as WC
 import watch as W
 
 C = dict(RF.DEFAULTS)
@@ -252,6 +254,21 @@ class Prompts(unittest.TestCase):
         w = RF.handover_prompt("tutorial", waiting=["sandbox\\npcs\\marta-holz.md (1)"])
         self.assertIn("These have notes to fold now: sandbox\\npcs\\marta-holz.md (1)", w)
 
+    def test_handover_note_keeps_the_scene_so_far(self):
+        """World cards #114: tonight's earlier scenes are in the scene summaries; the note keeps the one running."""
+        p = RF.handover_prompt("campaign")
+        self.assertIn("## This scene so far\nTwo to four lines", p)
+        self.assertNotIn("## Tonight so far", p)
+
+    def test_startup_prompt_carries_tonights_summaries_after_the_note(self):
+        g = RF.exchanges([H("player", "[As Miri, played by Sable] I wait."), H("dm", "Rain.")], 10)
+        tonight = "[Tonight so far: your own scene summaries]\n## 1. 20:05\nAt the inn."
+        p = RF.startup_prompt("campaign", "## Now\nThe inn", g, [], tonight=tonight)
+        self.assertIn(tonight, p)
+        self.assertLess(p.index("## Now\nThe inn"), p.index(tonight))
+        self.assertLess(p.index(tonight), p.index("Rain."))
+        self.assertNotIn("Tonight so far", RF.startup_prompt("campaign", "## Now", g, []))
+
 
 # ---------------------------------------------------------------- the bridge, with a faked Claude Code
 def usage(ctx, out=50):
@@ -481,6 +498,31 @@ class Bridge(BridgeCase):
         start = self.procs[1].prompts[0]
         self.assertIn("[NPC cards, from the DM Helper", start)        # handed over again
         self.assertIn("The debt paid by Festag.", start)
+
+    def test_a_fresh_start_carries_tonights_summaries_and_the_cards_the_exchanges_name(self):
+        """World cards #114, the brief's PC step 4: the fresh conversation's start has tonight's scene summaries and
+        the world cards named in the kept exchanges (and the note)."""
+        world, scenes = os.path.join(B.SANDBOX_DIR, "world"), os.path.join(B.SANDBOX_DIR, "scenes")
+        os.makedirs(world, exist_ok=True)
+        with open(os.path.join(world, "the-dogs-debt.md"), "w", encoding="utf-8") as f:
+            f.write("---\nname: The dogs' debt\nkind: lore\naliases: [the dogs]\nknown: true\n"
+                    "about: What Otto's dogs are owed\n---\n## Truth\n- Otto owes the kennel master, not the reverse\n")
+        night = WC.night_date([e["t"] for e in self.history])
+        self.assertEqual(WC.file_scene(scenes, night, "At the hub inn: Miri asked Otto about the debt.\nHe set Festag."),
+                         "ok")
+        try:
+            self.d._refresh("asked")
+            start = self.procs[1].prompts[0]
+            self.assertIn("[Tonight so far: your own scene summaries", start)
+            self.assertIn("At the hub inn: Miri asked Otto about the debt.\nHe set Festag.", start)
+            self.assertIn(WC.HEADER, start)                                 # "the dogs" in "Festag, or the dogs."
+            self.assertIn("Otto owes the kennel master", start)
+            self.assertIn("Card: sandbox\\world\\the-dogs-debt.md", start)
+            self.assertLess(start.index("## Who is here"), start.index("[Tonight so far"))
+            self.assertEqual(self.d.last_refresh["world_cards"], 1)
+        finally:
+            shutil.rmtree(world, ignore_errors=True)
+            shutil.rmtree(scenes, ignore_errors=True)
 
     def test_status_while_refreshing(self):
         d = self.d
