@@ -1,5 +1,10 @@
 # Keep World CLI paired
 
+**Status: PASSED its PC step 2026-12-19 at 9c7e1fe** (06:44-06:48Z): the first read saved pairing f54968a4; a
+hidden-login restart then deleted it and brought back the revoked 11-20 pairing, exactly as found below, and the
+next read put f54968a4 back by itself (17 s, one reload); a read with nothing to do did not reload; an empty store
+(World CLI's settings cleared in the page) was put back the same way.
+
 Thread "Work on World CLI", 2026-12-19. Dustin: "work on world cli" (re-pair it, find why it keeps
 coming unpaired, fix it). Decisions behind World CLI: `project-memory/world-cli-design.md`.
 
