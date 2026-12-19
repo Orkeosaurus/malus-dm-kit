@@ -12,7 +12,11 @@ next free build slot. Build on Fable at medium effort (workflow rule 1), followi
 "MELCHIOR 1 off: Balthasar standing in · BALTHASAR 2 ready · CASPER 3 ready." with KoboldCpp gone; check-last.json
 kept no MAGI row and no names; the usage report on the real usage.jsonl printed the MAGI, By mind, Melchior and
 practice lines, adding up to the night's total within a cent. Seen, not this build's: Check Malus's own table-hand
-ping is counted as one campaign Haiku call in the usage report. Readings the build made, the brief's words otherwise:
+ping is counted as one campaign Haiku call in the usage report. **Slips fix PASSED 2026-12-19** (c59c061, Dustin's "fix the
+slips" 12-17): that ping is now a "Check Malus" line of its own; the Action log row reads "Last written N ago,
+although the Gamemaster is on"; the Gamemaster row "it last checked in N ago"; the Do lines row cuts at a word with
+"...". test-magi.mjs all passed on the PC with check 5c; panel tests 1699 OK. Readings the build made, the brief's
+words otherwise:
 - The names and the MAGI row are on the Check Malus page only. `check-last.json` keeps the rows as they were (no
   MAGI row, no mind's name): the DM reads it at a session's start and tells the table a red row (decision 3).
 - "MELCHIOR 1 off: Balthasar standing in" only when the stand-in can happen (table_hand.standin_due's switches on,

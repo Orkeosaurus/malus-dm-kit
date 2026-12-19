@@ -24,8 +24,13 @@ DM turn (Sonnet, as price_of). `cost()` unchanged (build-test scripts import it)
 are on (read from hand-config/local-config, never written), the bridge is up and the hand row isn't in trouble; a
 sign-in warning leaves Casper ready; with the bridge down Balthasar and Casper are off.
 
-**Seen in the PC step, not this build's (told him, not filed):** Check Malus's own table-hand ping shows in the usage
-report as one campaign Haiku call; the Action log row says "Not written for 22 minutes ago"; the Do lines row's
-detail is cut mid-quote; newest world backup was 56 h old.
+**Slips fix (Dustin 12-17 "fix the slips"): LIVE, PC step PASSED 12-19 ~22:15Z at 5444ba2** (main c59c061; run in its
+turn on his yes after the group fight test; test-magi.mjs all passed incl. 5c; panel tests 1699 OK on the PC). PC
+handed to the spotlight reminder thread at ~22:15Z (told: bridge pid 31672 runs code older than bridge.py until
+restarted). Not seen live, unit-tested only: the Action log warn wording and the Do row's "..." cut. usage_report.py
+puts hand:test (Check Malus's ping) on its own "Check Malus"
+line, not campaign (still Balthasar's, in the total); check_malus.py Action log "Last written N ago, although the
+Gamemaster is on", Gamemaster row "it last checked in N ago", Do lines row cut at a word with "..." (`clip`).
+PC test = rerun `node dm-kit/build-test/magi-names/test-magi.mjs` (new check 5c). Panel tests 1497 OK in the cloud.
 
 Build 2 (bridge writes magi.json) waits on his word; not started.
