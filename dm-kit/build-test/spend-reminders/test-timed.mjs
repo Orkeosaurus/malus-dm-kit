@@ -286,17 +286,20 @@ try {
       .filter((w) => w?.rendered !== false).map((w) => ({ id: String(w.id ?? w.appId), cls: w.constructor?.name ?? "?", title: String(w.title ?? w.options?.title ?? "").slice(0, 80) })), null, 15000);
     const before = new Set((await windows().catch(() => [])).map((w) => w.id));
     try {
-      // the wound with only its own effects that carry a script: its "Bleeding" effect (no script; it gives the
-      // Condition) is left off. With it, the PC step of 12-19 found the create never came back within 30 s twice.
+      // the wound with a location given (a hand: with none, WFRP4e 10.1.2's critical asks "Left or Right" in a
+      // DialogV2 before it is made, and nobody answers it in this login; the PC step of 12-19 found that), and with only
+      // its own effects that carry a script: its "Bleeding" effect (no script; the Condition) is not what #107 is about
       hid = await inPage(async ({ id, crit }) => {
         const d = await game.packs.get("wfrp4e-core.items").getDocument(crit);
         const data = d.toObject(); delete data._id;
+        const a = game.actors.get(id);
+        data.system = { ...(data.system ?? {}), location: { ...(data.system?.location ?? {}), key: a.secondaryArmLoc ?? "lArm" } };
         data.effects = (data.effects ?? []).filter((e) => (e.system?.scriptData ?? []).some((x) => x?.trigger));
         data.flags = { ...(data.flags ?? {}), world: { ...(data.flags?.world ?? {}), heldTest: true } };
         const [it] = await game.actors.get(id).createEmbeddedDocuments("Item", [data]);
         return it.id;
       }, { id: C.id, crit: HB.id }, 30000);
-      info(`1b. ${HB.name} is on the copy (${hid}), its scripted effects only`);
+      info(`1b. ${HB.name} is on the copy (${hid}), on the off hand, its scripted effects only`);
       const h0 = await look();
       info(`1b. before: ${j(h0)}`);
       const heldFx = h0.fx.filter((e) => Array.isArray(e.plan));     // the effects the spend will hold (spendPlan, before it)
