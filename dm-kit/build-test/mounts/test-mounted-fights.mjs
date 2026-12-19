@@ -248,6 +248,10 @@ const tableSince = async (t0, tag) => {
     info(`   ${tag} handlers: ${(st.handlers ?? []).join(", ")}; owed: ${(st.owed ?? []).map((o) => `${o.name}/${o.asker}`).join(", ") || "none"}`);
   } catch (e) { info(`   ${tag} table state: ${e.message}`); }
 };
+// a line the table's window sent the DM with a rolled owed test (a rule's own words ride on that turn, not the digest)
+const tableLine = (t0, re, ms = 45000) => waitFor(async () => ((await ev(`MalusTests.ask("state")`, 20000)).lines ?? []).filter((x) => x.at >= t0).map((x) => String(x.text)).find((x) => re.test(x)) ?? null, ms, 1500);
+// a token's box once it has stopped moving (run 5: a walk was read part-way, at half-square places)
+const settled = async (read, ms = 30000) => { let a = await read(); const end = Date.now() + ms; while (Date.now() < end) { await sleep(1500); const b = await read(); if (a && b && a.x === b.x && a.y === b.y) return b; a = b; } return a; };
 const seated = async () => { const r = await copyTok(), m = await tokOf(animalId); return !!r && !!m && r.mounted && E.inPlace(r, m, false, S); };
 const dist = (a, b) => Math.hypot((a.x + a.w * S / 2) - (b.x + b.w * S / 2), (a.y + a.w * S / 2) - (b.y + b.w * S / 2));
 const pairNames = (answer) => { const m = /Mounted: (.+?) rides (.+?)(?: \(four-legged hit table\))?(?:;|$)/m.exec(answer ?? ""); return m ? { rider: m[1], mount: m[2] } : null; };
@@ -445,14 +449,16 @@ try {
   const l8 = await newDigest(d8, /owes .*Ride/i, 60000);
   check(!!l8, "8. Stunned in the saddle: the rider owes a Ride Test (the digest)", l8);
   info(`8. the roll: ${await rollOwed("mountSeat", 99)}`);
-  const fell = await waitFor(async () => { const r = await copyTok(); return r && !r.mounted ? r : null; }, 30000) ?? await copyTok();
-  const h8 = await tokOf(animalId);
+  // run 5: off the horse comes first, the fall and Prone a few seconds after: wait for the whole of it
+  const fell = await waitFor(async () => { const r = await copyTok(); return r && !r.mounted && r.conds.includes("prone") ? r : null; }, 45000) ?? await copyTok();
+  const h8 = await settled(() => tokOf(animalId), 15000);
+  const l8b = await tableLine(t8, /thrown from/, 30000);
   await tableSince(t8, "8.");
   check(!fell.mounted && fell.conds.includes("prone"), "8. a failed Ride Test: off the horse and Prone", fell);
   check(fell.x === r8.x && fell.y === r8.y, "8. the rider's token was not moved by code", { before: [r8.x, r8.y], after: [fell.x, fell.y] });
   check(!!h8 && !E.overlaps({ x: fell.x, y: fell.y, w: S, h: S }, { x: h8.x, y: h8.y, w: h8.w * S, h: h8.w * S }), "8. the horse stepped aside", { rider: fell, horse: h8 });
-  check(fell.wounds < r8.wounds || !!(await waitFor(async () => (await digest()).split("\n").find((x) => /thrown from/.test(x) && !d8.has(x)) ?? null, 30000)), "8. the 3-yard fall was rolled and told", { wounds: [r8.wounds, fell.wounds] });
-  info(`8. ${(await digest()).split("\n").find((x) => /thrown from/.test(x) && !d8.has(x)) ?? "(no thrown line yet)"}`);
+  check(!!l8b && /fall of 3 yards, rolled and applied by code/.test(l8b), "8. the 3-yard fall was rolled and told with the test's result", { wounds: [r8.wounds, fell.wounds], line: l8b });
+  info(`8. Wounds ${r8.wounds} -> ${fell.wounds}; ${String(l8b ?? "(no thrown line)").slice(0, 500)}`);
   await cond(C.token, "stunned", false); await cond(C.token, "prone", false);
   await inPage(async (id) => { const a = game.actors.get(id); await a.update({ "system.status.wounds.value": a.system.status.wounds.max }); return true; }, C.id);
   info(`8. Mount again: ${await pressPanel("mount", animalId)}`);
@@ -497,13 +503,14 @@ try {
   const t10 = Date.now() - 500;
   info(`10. Calm: ${await pressPanel("calm", animalId)}`);
   info(`10. the roll: ${await rollOwed("mountCalm", 99)}`);
-  const ran = await waitFor(async () => { const h = await tokOf(animalId); return h && (h.x !== h10.x || h.y !== h10.y) ? h : null; }, 45000);
-  const r10b = await copyTok();
+  const l10b = await tableLine(t10, /bolted \d+ yards away from .+, carrying /, 60000);
+  const moved10 = await waitFor(async () => { const h = await tokOf(animalId); return h && (h.x !== h10.x || h.y !== h10.y) ? h : null; }, 45000);
+  const ran = moved10 ? await settled(() => tokOf(animalId), 40000) : null;
+  const r10b = await settled(() => copyTok(), 20000);
   await tableSince(t10, "10.");
   check(!!ran && dist(ran, g10) > dist(h10, g10) + 4 * S, "10. the failed Calm: the horse bolted well away from the goblin", { from: [h10.x, h10.y], to: ran ? [ran.x, ran.y] : null, goblin: [g10.x, g10.y] });
   check(!!ran && r10b.mounted && E.inPlace(r10b, ran, false, S) && (r10b.x !== r10.x || r10b.y !== r10.y), "10. the rider was carried with it: the one move of a PC code makes, let by the guard", { rider: r10b, horse: ran });
-  const l10b = await newDigest(d10, /bolted \d+ yards away from .+, carrying /, 60000);
-  check(!!l10b, "10. the DM's digest tells the bolt", l10b);
+  check(!!l10b, "10. the DM is told the bolt with the test's result", l10b);
   info(`10. ${l10b ?? ""}`);
   await cond(hTok.id, "broken", false);
 
