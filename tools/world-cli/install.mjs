@@ -331,13 +331,13 @@ async function check() {
   let mv = null; try { mv = JSON.parse(readFileSync(path.join(MODULE_DIR, "module.json"), "utf8")).version; } catch {}
   say(`module     ${mv ?? "not unpacked"} at ${MODULE_DIR}`);
   say(`helper     ${(await pc.listening(pc.DAEMON_PORT)) ? "something listens on 47833" : "not running"}`);
+  let onPage = null;
   try {
     const s = await pageState();
+    onPage = s.pairingId;
     say(`world      module ${s.module ? `${s.module.version}, ${s.module.active ? "on" : "off"}` : "not seen by Foundry"}; bridge ${s.bridge ?? "-"}; paired ${s.pairingId ? `yes ("${s.pairedLabel}")` : "no"}; players in: ${s.players.join(", ") || "none"}`);
   } catch (e) { say(`world      ${e.message}`); }
   const saved = pc.readJson(pc.PAIRING_FILE);
-  let onPage = null;
-  try { onPage = (await pageState()).pairingId; } catch {}
   say(`saved      ${saved?.pairingId ? `pairing ${saved.pairingId.slice(0, 8)} (saved ${saved.savedAt})${onPage ? (onPage === saved.pairingId ? ", the one the hidden login holds" : `, not the one the hidden login holds (${onPage.slice(0, 8)})`) : ""}` : "no pairing saved outside the hidden login's browser"}`);
 }
 

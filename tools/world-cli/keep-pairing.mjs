@@ -26,7 +26,8 @@ export function planPairing({ page, saved, listed }) {
     ? { pairingId: page.credential.pairingId, clientId: page.clientId, worldId: page.worldId, userId: page.userId } : null;
   if (onPage && listedAs(listed, onPage)) {
     const same = saved && saved.pairingId === onPage.pairingId && saved.clientId === onPage.clientId
-      && saved.worldId === onPage.worldId && saved.userId === onPage.userId;
+      && saved.worldId === onPage.worldId && saved.userId === onPage.userId
+      && JSON.stringify(saved.credential) === JSON.stringify(page.credential); // a re-pair can keep the id and change the secret
     return { action: same ? "ok" : "save" };
   }
   if (saved?.credential && saved.worldId === page?.worldId && saved.userId === page?.userId && listedAs(listed, saved))
@@ -69,7 +70,7 @@ const MODULE_ID = "fvtt-world-cli";
 // The pairing as the page holds it, or null when the page is not the Claude GM login in the world with the module on.
 export const PAGE_READ = `(() => {
   const M = ${JSON.stringify(MODULE_ID)};
-  if (!game?.ready || !game.modules.get(M)?.active || game.user?.name !== "Claude" || !game.user.isGM) return null;
+  if (!game?.ready || game.world?.id !== "malus" || !game.modules.get(M)?.active || game.user?.name !== "Claude" || !game.user.isGM) return null;
   const creds = game.settings.get(M, "credentials") || {};
   return { worldId: game.world.id, userId: game.user.id, userName: game.user.name,
     clientId: game.settings.get(M, "clientId") || null, credential: creds[game.world.id + ":" + game.user.id] ?? null };
@@ -77,10 +78,11 @@ export const PAGE_READ = `(() => {
 
 // Writes back what install.mjs enable writes: the client id, the credential under this login's own key, the
 // command policy, Connect automatically on and the "helper not running" notice off. The bridge reads them at load.
+// It answers with a fixed word, never an error's text, so the secret cannot reach a log.
 export function pageRestore({ clientId, credential, policy }) {
-  return `(async () => {
+  return `(async () => { try {
   const M = ${JSON.stringify(MODULE_ID)};
-  if (!game?.ready || game.user?.name !== "Claude" || !game.user.isGM) return "not the hidden Claude login";
+  if (!game?.ready || game.world?.id !== "malus" || game.user?.name !== "Claude" || !game.user.isGM) return "not the hidden Claude login";
   const creds = { ...(game.settings.get(M, "credentials") || {}) };
   creds[game.world.id + ":" + game.user.id] = ${JSON.stringify(credential)};
   await game.settings.set(M, "clientId", ${JSON.stringify(clientId)});
@@ -89,5 +91,5 @@ export function pageRestore({ clientId, credential, policy }) {
   await game.settings.set(M, "autoConnect", true);
   await game.settings.set(M, "warnDaemonUnavailable", false);
   return "restored";
-})()`;
+} catch (e) { return "failed (" + (e?.name ?? "error") + ")"; } })()`;
 }

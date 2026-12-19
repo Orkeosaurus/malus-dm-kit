@@ -20,6 +20,12 @@ test("nothing to do when the page and the file hold the same working pairing", (
   assert.equal(plan.action, "ok");
 });
 
+test("a re-pair that kept the pairing id but got a new secret is saved again", () => {
+  const file = { ...saved("p1"), credential: { ...saved("p1").credential, secret: "s-old" } };
+  const plan = planPairing({ page: page("p1"), saved: file, listed: [pairing("p1")] });
+  assert.equal(plan.action, "save");
+});
+
 test("a pairing the browser lost (empty storage) is put back from the file", () => {
   const plan = planPairing({ page: { ...page(null), clientId: null }, saved: saved("p1"), listed: [pairing("p1")] });
   assert.equal(plan.action, "restore");

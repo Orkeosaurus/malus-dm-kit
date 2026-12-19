@@ -49,6 +49,10 @@ longer finds it "paired no" and waits on Dustin's yes to re-pair.
 - Why Edge throws its store away, and closing it gently. The rest of the hidden login's own
   browser settings are lost the same way; nothing seen so far depends on them.
 - Dustin's Gamemaster window: never touched.
+- "Works" means World CLI still lists the pairing; the secret itself is tested only by connecting. A
+  page holding a listed pairing with an old secret (possible only if a re-pair kept the client id)
+  still ends in "did not connect"; then re-pair. The copy is saved whenever the page's credential
+  differs from it, secret included (code review, 2026-12-19).
 
 ## Touches
 
