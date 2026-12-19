@@ -13,4 +13,3 @@ A reset (the "Sandbox setup" macro) puts this file back to its start, keeping "T
 (none yet on the card)
 
 ## Notes
-- 2026-12-19 14:16, 1 Pflugzeit, 2512 IC: Ruling: Engel Rudlwang, a lean traveller at the Old Toll Inn's middle table, carries a hand-drawn map of the ford road and the way to the old dwarf hold. He offers a copy for 5 SS or for dwarf knowledge of the hold. Improvised in play, not carded yet.
