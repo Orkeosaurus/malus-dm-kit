@@ -179,8 +179,9 @@ After the NPC block:
 `[World cards, from the DM Helper. Yours alone: never read out or shown.]`, then one summary a card, at most 500
 characters: `<name> (<kind>; <place>; <status>)`, `[the party doesn't know of it]` when `known` is not true, the
 `about` line, two lines of "What it is", then "Said" and "Truth" for lore or "Ruling" for a ruling, the two newest
-"What happened", the two newest notes from play, and `Card: world\<slug>.md`. A summary that runs long is cut in the
-middle and keeps the path.
+"What happened", the two newest notes from play, `More on the card: <the sections it leaves out>` (added in Build 1's
+PC step, 2026-12-19: asked what a place hides, the DM answered from a summary that showed no Secrets), and
+`Card: world\<slug>.md`. A summary that runs long is cut in the middle and keeps the More line and the path.
 
 ### Writing cards in play
 

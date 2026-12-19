@@ -229,8 +229,11 @@ def rel_path(card, rel):
 def summary(card, rel="world\\", limit=SUMMARY_CHARS):
     """At most 500 characters: name (kind; place; status), whether the party knows of it, the about line, two lines
     of "What it is", "Said" and "Truth" for lore or "Ruling" for a ruling, the two newest "What happened", the two
-    newest notes from play, and the card's path. A long one is cut in the middle and keeps the path."""
+    newest notes from play, then "More on the card:" naming the sections it leaves out (Secrets, Players know), and
+    the card's path. A long one is cut in the middle and keeps the More line and the path. The More line came from
+    the PC step (2026-12-19): asked what a place hides, the DM answered from a summary that showed no Secrets."""
     s = card["sections"]
+    shown = {"what it is", "what happened", NOTES_SECTION}
     bits = [card["kind"]] + [x for x in (card["place"] if card["kind"] != "place" else "", card["status"]) if x]
     head = f"{card['name']} ({'; '.join(bits)})" + ("" if card["known"] else NOT_KNOWN)
     parts = [head]
@@ -240,11 +243,13 @@ def summary(card, rel="world\\", limit=SUMMARY_CHARS):
     if what:
         parts.append(f"What it is: {what}")
     if card["kind"] == "lore":
+        shown |= {"said", "truth"}
         for label in ("Said", "Truth"):
             t = "; ".join(_lines(s.get(label.lower()), 2))
             if t:
                 parts.append(f"{label}: {t}")
     if card["kind"] == "ruling":
+        shown.add("ruling")
         t = "; ".join(_lines(s.get("ruling"), 2))
         if t:
             parts.append(f"Ruling: {t}")
@@ -255,6 +260,9 @@ def summary(card, rel="world\\", limit=SUMMARY_CHARS):
     if noted:
         parts.append(f"Noted in play, to file: {noted}")
     tail = f"Card: {rel_path(card, rel)}"
+    more = [k[:1].upper() + k[1:] for k, body in s.items() if k not in shown and _lines(body, 1)]
+    if more:
+        tail = f"More on the card: {', '.join(more)} | {tail}"
     out = " | ".join(parts + [tail])
     if len(out) > limit:
         out = _clip(" | ".join(parts), limit - len(tail) - 3) + " | " + tail

@@ -288,6 +288,26 @@ class Summary(Base):
         self.assertLessEqual(len(s), WC.SUMMARY_CHARS)
         self.assertTrue(s.endswith("Card: world\\long.md"))
 
+    def test_it_names_the_sections_it_leaves_out(self):
+        # PC run 2 (12-19): asked what a place hides, the DM answered from the summary alone, which showed no Secrets
+        self.put("yard", card("The Broken Wheel", "place", s_what_it_is="- A wheelwright's yard",
+                              s_secrets="- A cellar under the cart shed", s_players_know="A yard on the street.",
+                              s_what_happened=""))
+        s = WC.summary(WC.load(self.world)["yard"])
+        self.assertNotIn("cellar", s)                  # the summary still carries no secret's text
+        self.assertTrue(s.endswith("More on the card: Secrets, Players know | Card: world\\yard.md"), s)
+
+    def test_nothing_more_when_it_shows_everything(self):
+        self.seed()
+        s = WC.summary(WC.load(self.world)["millers-curse"])
+        self.assertNotIn("More on the card", s)
+
+    def test_a_long_one_keeps_what_it_leaves_out_beside_its_path(self):
+        self.put("long", card("Long", "place", about="x " * 400, s_what_it_is="- " + "y " * 300, s_secrets="- z"))
+        s = WC.summary(WC.load(self.world)["long"])
+        self.assertLessEqual(len(s), WC.SUMMARY_CHARS)
+        self.assertTrue(s.endswith("More on the card: Secrets | Card: world\\long.md"), s)
+
     def test_notes_from_play_newest_two(self):
         self.put("n", card("N", "thing") + "## Notes from play (to file)\n- 1: first\n- 2: second\n- 3: third\n")
         s = WC.summary(WC.load(self.world)["n"])
