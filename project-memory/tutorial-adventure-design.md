@@ -54,6 +54,6 @@ Old lesson journal: code retired; BINNED 2026-12-06 07:01Z by
 went stale). Rechecked 2026-12-19 (thread "Empty the tutorial's old journal bin"): one "(bin) ..." journal, none
 left in Sandbox. The whole Build bin then held 301 things (180 actors, 96 scenes, 25 journals; mostly sandbox
 rebuilds and build tests); list in `FoundryMCP\world-change-runs\bin-list-2026-12-19.txt` on the PC (holds
-tutorial names: never quote it to Dustin). Whether to delete any of it was put to him on a card 12-19.
+tutorial names: never quote it to Dustin). Dustin 12-19 (card): "Leave the bin as it is": nothing deleted, don't re-ask.
 
 Related: [[build-queue]], [[practice-player-design]], [[sandbox-design]], [[players-guide]]
