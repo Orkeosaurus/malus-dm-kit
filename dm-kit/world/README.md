@@ -70,3 +70,5 @@ about:                   # one line, GM eyes: what it is (the summary's first li
 
 Sections a kind does not use are left out. A card with `words` and no `place` (other than a place or a ruling)
 never counts its words: the cloud tests say so.
+
+A new campaign moves `world\` into `npcs-archive\<campaign name>\world\` with the NPC cards (`npcs\README.md`).

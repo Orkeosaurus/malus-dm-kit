@@ -303,6 +303,7 @@ class Recall:
         self.folder, self.rel, self.log = folder, rel, log
         self.max_cards, self.rehand_turns = max_cards, rehand_turns
         self.travel = None      # the place card a travel drop named last (kept across conversations: the party is there)
+        self.travel_scene = None  # the table's map when that drop came in: the travel map (None: not known)
         self.place = None       # where the party was at the last prompt
         self.reset()
 
@@ -318,9 +319,13 @@ class Recall:
             self.heard_texts = (self.heard_texts + [str(text)])[-MAX_HEARD:]
 
     def where(self, scene, cards):
-        """The place card for where the party is: the table's map's, else the place a travel drop named last."""
+        """The place card for where the party is: the table's map's; else, on the travel map (the map the last drop
+        came in on, or with the table elsewhere), the place that drop named; else none."""
         here = place_for_scene(scene, cards) if scene else None
-        return here or (self.travel if self.travel in cards else None)
+        if here:
+            return here
+        on_travel = not scene or self.travel_scene is None or fold(scene) == fold(self.travel_scene)
+        return self.travel if on_travel and self.travel in cards else None
 
     def block(self, texts=(), said=(), scene=None, first=False, extra=(), npcs=None, peek=False):
         """What the next prompt carries: {"block", "npcs" (NPC slugs a place or a tie brings, for the NPC block),
@@ -330,12 +335,12 @@ class Recall:
         is elsewhere); first: a conversation's first prompt; extra: the handover note and the kept exchanges (a
         first prompt's, matched by name); npcs: this mode's NPC cards ({slug: card}); peek: use nothing up."""
         if peek:
-            saved = (dict(self.handed), self.turn, list(self.heard_texts), self.travel, self.place)
+            saved = (dict(self.handed), self.turn, list(self.heard_texts), self.travel, self.travel_scene, self.place)
         try:
             return self._block(list(texts or ()), list(said or ()), scene, first, list(extra or ()), npcs or {})
         finally:
             if peek:
-                self.handed, self.turn, self.heard_texts, self.travel, self.place = saved
+                self.handed, self.turn, self.heard_texts, self.travel, self.travel_scene, self.place = saved
 
     def _block(self, texts, said, scene, first, extra, npcs):
         if first:
@@ -354,7 +359,7 @@ class Recall:
             return empty
         t = travel_place(texts, cards)
         if t:
-            self.travel = t
+            self.travel, self.travel_scene = t, scene
         here = self.where(scene, cards)
         self.place = here
         wanted, bring_npcs = [], []
@@ -378,8 +383,9 @@ class Recall:
             want(here)
             if here not in primary:
                 primary.append(here)
-            bring_npcs += people(here, cards, npcs)
-        for slug in primary:                                                           # one step of ties
+        for slug in primary:                                    # one step: a card's ties, a place card's people
+            if cards[slug]["kind"] == "place":
+                bring_npcs += [n for n in people(slug, cards, npcs) if n not in bring_npcs]
             for t in cards[slug]["tied"][:MAX_TIED]:
                 if t in cards:
                     want(t)
@@ -557,11 +563,16 @@ def last_night(folder, rel, night):
     return LAST_NIGHT.format(date=names[-1][:-3], path=f"{rel}{names[-1]}")
 
 
+def one_line(entry):
+    """A filed summary's lines as one line ("(GM)" marks kept where they stand)."""
+    return " ".join(l.strip() for l in entry["text"].splitlines() if l.strip())
+
+
 def scribe_head(entries, max_chars=SCRIBE_HEAD_CHARS):
     """Tonight's summaries for the scribe's notes pass: newest kept, at most max_chars, oldest first; "" for none."""
     kept, size = [], 0
     for e in reversed(entries or []):
-        r = f"- {e['hm']}: " + " ".join(l.strip() for l in e["text"].splitlines() if l.strip())
+        r = f"- {e['hm']}: " + one_line(e)
         if size + len(r) + 1 > max_chars:
             if not kept:
                 kept.insert(0, r[:max_chars - 3] + "...")
@@ -594,7 +605,7 @@ class SceneWatch:
         self.replies = 0          # DM replies since the last summary
         self.since_seam = 0       # DM replies since the last seam
         self.owed = None          # a seam's name: the scene it ended has no summary, a reminder is due
-        self.paying = False       # a reminder went out: the next summary is for the scene before
+        self.paying = False       # a reminder rode on this prompt: a summary in its reply is for the scene before
 
     def reply(self):
         """A DM reply reached the table."""
@@ -612,7 +623,8 @@ class SceneWatch:
         self.summarised, self.since_seam, self.last_seam = False, 0, t
 
     def summary(self):
-        """A [note scene] was filed. One owed (or reminded) pays for the scene before; else it is this scene's."""
+        """A [note scene] was filed. One owed, or one in the reply to a reminder, is for the scene before; else it is
+        this scene's."""
         self.replies = 0
         if self.owed or self.paying:
             self.owed, self.paying = None, False
@@ -621,6 +633,7 @@ class SceneWatch:
 
     def due(self, roll_pending=False):
         """The reminder line for the next prompt ("" for none), used up. Never while a roll is waiting."""
+        self.paying = False       # the reply that answered the last reminder is over: a later summary is its scene's
         if roll_pending:
             return ""
         if self.owed:

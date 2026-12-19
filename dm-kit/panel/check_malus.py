@@ -973,18 +973,17 @@ def check_cards(c, st, kit=None):
     import world_cards as WC
     kit = kit or DM_DIR
     name = "World cards"
-    parts, problems = [], []
-    for label, sub, npcs in (("campaign", ("world",), ("npcs",)), ("sandbox", ("sandbox", "world"), ("sandbox", "npcs"))):
-        cards = WC.load(os.path.join(kit, *sub))
+    parts, problems, nights = [], [], []
+    for label, top in (("campaign", ()), ("sandbox", ("sandbox",))):
+        cards = WC.load(os.path.join(kit, *top, "world"))
         parts.append(f"{len(cards)} in the {label}")
-        problems += [f"{label}: {line}" for line in WC.lint(cards, WC.slugs(os.path.join(kit, *npcs)))]
-    nights = sorted(n[:-3] for n in os.listdir(os.path.join(kit, "scenes"))
-                    if re.fullmatch(r"\d{4}-\d{2}-\d{2}\.md", n)) if os.path.isdir(os.path.join(kit, "scenes")) else []
-    if nights:
-        n = len(WC.read_scenes(os.path.join(kit, "scenes", nights[-1] + ".md")))
-        scenes = f"scene summaries: {n} on the last night played ({nights[-1]})"
-    else:
-        scenes = "no scene summaries written yet"
+        problems += [f"{label}: {line}" for line in WC.lint(cards, WC.slugs(os.path.join(kit, *top, "npcs")))]
+        folder = os.path.join(kit, *top, "scenes")
+        files = sorted(n for n in os.listdir(folder) if re.fullmatch(r"\d{4}-\d{2}-\d{2}\.md", n)) if os.path.isdir(folder) else []
+        if files:
+            n = len(WC.read_scenes(os.path.join(folder, files[-1])))
+            nights.append(f"{n} on the {label}'s last night played ({files[-1][:-3]})")
+    scenes = "scene summaries: " + ", ".join(nights) if nights else "no scene summaries written yet"
     detail = "Cards on file: " + ", ".join(parts) + "; " + scenes + "."
     if problems:
         more = f" and {len(problems) - 3} more" if len(problems) > 3 else ""

@@ -23,3 +23,4 @@ What reads them (brief `project-files/briefs/world-cards.md`, decisions 7, 8 and
   prompt points at it.
 
 The test sandbox keeps its own in `sandbox\scenes\`; a reset moves them to `panel\logs`.
+A new campaign moves `scenes\` into `npcs-archive\<campaign name>\scenes\` with the NPC cards.

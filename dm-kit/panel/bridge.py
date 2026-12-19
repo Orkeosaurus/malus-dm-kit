@@ -840,6 +840,7 @@ class DM:
             self.do_told_off = False
             self._roll_forget()
             self._blow_forget()
+            self.scene_watch = WC.SceneWatch()    # no scene of an earlier night is owed a summary (#114)
             self.state = {"session_id": None, "last_used": now, "history": [], **self._carried(self.state)}
             self._save()
         log(f"{self.mode}: {hours:.1f} h since the DM was last used (over {RESUME_HOURS} h): "
@@ -1934,10 +1935,25 @@ class DM:
         return NT.Paths(NPC_DIR, CAMPAIGN_LOG, HANDOUT_DIR, world=world_folder("campaign"), scenes=scene_folder("campaign"))
 
     def _night(self, now=None):
-        """The date tonight began (world_cards.night_date): the first of this night's history after a gap of 6 hours."""
+        """The date tonight began (world_cards.night_date): the first of this night's history after a gap of 6 hours;
+        or yesterday's, when yesterday's file of summaries had one within those 6 hours (a new session's empty history
+        keeps the night it is in)."""
         with self.lock:
             times = [e.get("t") for e in self.state.get("history") or []]
-        return WC.night_date(times, now)
+        night = WC.night_date(times, now)
+        at = time.time() if now is None else now
+        day = time.strftime("%Y-%m-%d", time.localtime(at - 86400))
+        filed = WC.read_scenes(WC.scene_file(scene_folder(self.mode), day))
+        if day < night and filed and at - filed[-1]["t"] < WC.GAP_HOURS * 3600:
+            night = day
+        return night
+
+    def forget_world(self):
+        """A sandbox reset: no card handed, no travel place, no scene owed (#114)."""
+        rec = self._world()
+        rec.reset()
+        rec.travel = rec.travel_scene = None
+        self.scene_watch = WC.SceneWatch()
 
     def _world(self):
         """This mode's world card recall (#114): the cards this conversation has been brought."""
@@ -4842,6 +4858,7 @@ class DM:
         self.do_told_off = False
         self._roll_forget()
         self._blow_forget()
+        self.scene_watch = WC.SceneWatch()        # no scene of the night that ended is owed a summary (#114)
         self._desk_drop("a new session")
         self.mark_scene(SC.NEW_SESSION)
         if SCRIBE is not None:
@@ -5867,22 +5884,27 @@ def sandbox_reset(which=None):
             log(f"scribe's sandbox notes not moved: {e!r}")
     # world cards and scene summaries (#114): the old ones moved to panel\\logs (never deleted), the start's cards back
     aside = os.path.join(LOGDIR, time.strftime("world-tutorial-%Y-%m-%d_%H%M%S-reset"))
-    moved = 0
+    moved, stuck = 0, []
     for folder, sub in ((world_folder("tutorial"), "world"), (scene_folder("tutorial"), "scenes")):
         for p in glob.glob(os.path.join(folder, "*.md")):
-            if not os.path.basename(p).startswith("_") and os.path.basename(p) != "README.md":
+            name = os.path.basename(p)
+            if name.startswith("_") or name.lower() == "readme.md":
+                continue
+            try:
                 os.makedirs(os.path.join(aside, sub), exist_ok=True)
-                os.replace(p, os.path.join(aside, sub, os.path.basename(p)))
+                os.replace(p, os.path.join(aside, sub, name))
                 moved += 1
+            except OSError as e:
+                stuck.append(name)
+                log(f"sandbox reset: {sub}\\{name} not moved: {e!r}")
     k = _copy_tree_files(os.path.join(start_dir, "world"), world_folder("tutorial"), "*.md")
-    out.append(f"world cards and scene summaries: {moved} moved to panel\\logs, {k} card(s) from the start")
+    out.append(f"world cards and scene summaries: {moved} moved to panel\\logs, {k} card(s) from the start"
+               + (f"; not moved (in use?): {', '.join(stuck)}" if stuck else ""))
     if NPCS_SANDBOX is not None:
         NPCS_SANDBOX.reset()
     WORLD_PEEK.pop("tutorial", None)
     if "tutorial" in DMS:
-        DMS["tutorial"]._world().reset()
-        DMS["tutorial"]._world().travel = None
-        DMS["tutorial"].scene_watch = WC.SceneWatch()
+        DMS["tutorial"].forget_world()
         if DMS["tutorial"].forget_opening():      # its recaps are the start's again: none has played (issue #27)
             out.append("the opening: no recap has played")
         DMS["tutorial"].mark_scene(SC.RESET)      # the sandbox starts over: tell the table where they are again
@@ -6697,7 +6719,7 @@ def world_get(mode):
 def world_peek(data):
     """POST /world-peek {mode, text, said, heard, scene, first, reset}: the world card block a prompt carrying `text`
     would get, from the peek's own recall (kept between calls, like a conversation; never the DM's). said: a player's
-    line for words ("[As Miri, played by Sable] ..."); heard: a DM reply before it; scene: the table's map; first: a
+    line for words ("[As <PC>, played by <player>] ..."); heard: a DM reply before it; scene: the table's map; first: a
     conversation's first prompt; reset: start the peek's recall over (and forget the travel map). The PC test."""
     mode = "tutorial" if data.get("mode") == "tutorial" else "campaign"
     if data.get("reset") or mode not in WORLD_PEEK:

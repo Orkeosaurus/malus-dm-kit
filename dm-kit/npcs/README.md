@@ -89,7 +89,8 @@ retired and ignored.
   knows stays out until that PC shares it at the table.
 - Book NPCs: a few of your own words plus the page. Never copy book text into a card.
 - Dead and departed NPCs keep their card with the new `status`.
-- A new campaign: move `npcs\` to `npcs-archive\<campaign name>\` and start empty.
+- A new campaign: move `npcs\` to `npcs-archive\<campaign name>\` and start empty; `world\` and `scenes\` go
+  with it, as `world\` and `scenes\` inside that folder.
 
 ## A rolled character (2026-12-16, issue #96)
 

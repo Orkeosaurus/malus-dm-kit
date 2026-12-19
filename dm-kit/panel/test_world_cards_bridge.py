@@ -240,8 +240,8 @@ class Scenes(Base):
         self.assertIn(WC.REMIND.format(why="the table's map changed"), p)
         self.assertIn("guide/records/scenes.md", p)
         self.assertLess(p.index("[Scene summary"), p.index("I look around."))
+        self.note()                                                    # its reply: the summary for the scene before
         self.assertNotIn("[Scene summary", self.prompt())              # once
-        self.note()                                                    # the summary for the scene before
         self.dm.scene_watch.last_seam -= 600                           # (seams 90 seconds apart are one)
         self.dm._deliver("Marta wipes the bar.")
         bridge.observe({"state": {"scene": "Some Field", "space": "sandbox"}})
@@ -275,6 +275,24 @@ class Scenes(Base):
         p = self.prompt()
         self.assertIn("[Tonight so far: your own scene summaries", p)
         self.assertIn("Marta said it was hers.", p)
+
+    def test_a_new_night_owes_no_scene_of_the_night_before(self):
+        self.dm._deliver("The rain goes on.")
+        self.dm.scene_watch.seam("scene change", time.time())
+        self.assertTrue(self.dm.scene_watch.owed)
+        self.dm.state.update(session_id="s1", last_used=time.time() - 9 * 3600,
+                             history=[{"role": "player", "text": "x", "t": time.time() - 9 * 3600}])
+        self.assertTrue(self.dm.fresh_if_stale())
+        self.assertNotIn("[Scene summary", self.prompt())
+
+    def test_a_new_session_past_midnight_keeps_the_night_it_is_in(self):
+        os.makedirs(self.scenes)
+        with open(WC.scene_file(self.scenes, "2026-01-02"), "w", encoding="utf-8") as f:
+            f.write("# Scene summaries, 2026-01-02\n\n## 1. 22:00\nAt the inn.\n\n## 2. 01:00\nOn the road.\n")
+        self.dm.new_session()                                          # an empty history
+        at = time.mktime((2026, 1, 3, 2, 0, 0, 0, 0, -1))              # 2 AM: the summary came an hour ago
+        self.assertEqual(self.dm._night(now=at), "2026-01-02")
+        self.assertEqual(self.dm._night(now=at + 8 * 3600), "2026-01-03")   # not after 6 hours with none
 
     def test_a_new_night_points_at_the_last_nights_file(self):
         os.makedirs(self.scenes)

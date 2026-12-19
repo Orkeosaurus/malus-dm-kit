@@ -572,10 +572,14 @@ class Cards(unittest.TestCase):
                 f.write("---\nname: The key\nkind: thing\nwords: [key]\nabout: A key\n---\n")
             with open(os.path.join(kit, "scenes", "2026-12-01.md"), "w", encoding="utf-8") as f:
                 f.write("# Scene summaries\n\n## 1. 20:00\nAt the inn.\n\n## 2. 21:10\nOn the road.\n")
+            os.makedirs(os.path.join(kit, "sandbox", "scenes"))
+            with open(os.path.join(kit, "sandbox", "scenes", "2026-12-03.md"), "w", encoding="utf-8") as f:
+                f.write("# Scene summaries\n\n## 1. 19:00\nAt the hub.\n")
             r = cm.check_cards({}, {}, kit=kit)
             self.assertEqual(r["state"], "warn")
             self.assertIn("1 in the campaign, 0 in the sandbox", r["detail"])
-            self.assertIn("scene summaries: 2 on the last night played (2026-12-01)", r["detail"])
+            self.assertIn("scene summaries: 2 on the campaign's last night played (2026-12-01), "
+                          "1 on the sandbox's last night played (2026-12-03)", r["detail"])
             self.assertIn("campaign: the-key.md: its words never count", r["detail"])
 
 

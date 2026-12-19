@@ -188,6 +188,11 @@ class Bringing(Base):
         self.assertIn("The Miller's Curse", r["block"])
         self.assertEqual(r["npcs"], ["greta", "hans-muller"])     # their place, then the tie (already in)
 
+    def test_a_place_named_brings_its_people_too(self):
+        r = self.go(["They talk of the Crooked Mill."])
+        self.assertEqual(r["place"], None)
+        self.assertEqual(r["npcs"], ["greta", "hans-muller"])
+
     def test_one_step_of_ties_and_no_loop(self):
         r = self.go(["The Grey Hands"])
         self.assertIn("The Crooked Mill", r["block"])               # the gang's tie
@@ -227,6 +232,13 @@ class Bringing(Base):
         self.assertIn("The brass key", r["block"])                  # the words count: the party is there
         r = self.go(["x"], scene="Mill Yard")
         self.assertEqual(r["place"], "the-crooked-mill")
+
+    def test_the_travel_place_holds_only_on_the_travel_map(self):
+        line = '- Miri (Sable) dropped their token on "Reikland" at the Crooked Mill, 3 miles north of where it stood.'
+        self.assertEqual(self.go([line], scene="Reikland")["place"], "the-crooked-mill")
+        self.assertIsNone(self.go(["x"], scene="Cellar Dungeon")["place"])       # a map with no place card: none
+        self.assertEqual(self.go(["x"], scene="Reikland")["place"], "the-crooked-mill")
+        self.assertEqual(self.go(["x"])["place"], "the-crooked-mill")           # the table elsewhere
 
     def test_where_it_stood_is_not_where_it_is(self):
         line = '- Miri (Sable) dropped their token on "Reikland" at the ford, 2 miles east of where it stood (The Crooked Mill).'
@@ -384,6 +396,19 @@ class Reminder(unittest.TestCase):
         w.reply()
         w.seam("fight end", 2000)                    # this scene has none of its own
         self.assertIn("a fight ended", w.due())
+
+    def test_a_reminder_ignored_then_this_scenes_summary_counts_for_this_scene(self):
+        w = WC.SceneWatch()
+        w.reply()
+        w.seam("scene change", 1000)
+        self.assertTrue(w.due())
+        w.reply()                                    # the reply to the reminder has no summary
+        self.assertEqual(w.due(), "")                # the next prompt
+        w.reply()
+        w.summary()                                  # this scene's, later
+        w.reply()
+        w.seam("scene change", 2000)
+        self.assertEqual(w.due(), "")                # never after a summary
 
     def test_a_summary_filed_after_its_seam_counts_for_the_scene_before(self):
         w = WC.SceneWatch()

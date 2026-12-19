@@ -391,8 +391,7 @@ class Scribe:
         #114), else from the scribe's bullets."""
         bullets = self.prior_bullets(mode, date)
         scenes = self.scenes(mode, date)
-        source = (["- " + " ".join(l.strip() for l in e["text"].splitlines() if l.strip()) for e in scenes]
-                  if scenes else bullets)
+        source = ["- " + WC.one_line(e) for e in scenes] if scenes else bullets
         if not source:
             return True
         lead = ", from the game master's own scene summaries" if scenes else ""
