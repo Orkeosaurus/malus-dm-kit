@@ -51,7 +51,8 @@ him):
     [[spend-reminders-b2-build]]); PC free from 07:30Z 12-14. Guide room #108 B1 DONE, PASSED 12-14 (main b3b673a + 959b0b6,
     [[guide-room-build]]); PC free from 09:20Z 12-14. #108 B2 DONE, PASSED 12-15 (main 09aa405 to 4265d3d; Dustin "Pass it, file the
     slips"); PC free from 07:30Z 12-15. Rules button #109 DONE, PASSED 12-15 (main 550a5d1 to 452c765,
-    [[rules-button-build]]); PC free from 18:00Z 12-15. NEXT on the PC: magic #93 B1. Was: **guide room #108 B1** (Dustin
+    [[rules-button-build]]); PC free from 18:00Z 12-15. Magic #93 B1 DONE, PASSED 12-15 (main e0e3c17 to bc7b829, [[magic-build]]); PC free
+    from about 20:30Z 12-15. NEXT on the PC: blows #88 B2. Was: **guide room #108 B1** (Dustin
     12-14 2:36 AM ET "recc": right after #99 B2, AHEAD of magic #93; runs alone on the guide; then its B2;
     briefs/guide-room.md, [[guide-room-design]]), then **rules question button #109** (Dustin 12-14 2:41 AM ET,
     decision card "After guide room, before magic"; one build, briefs/rules-button.md, shares panel.js and
@@ -63,9 +64,12 @@ him):
     #96 closed; PC free from 06:25Z 12-16 (the #110 thread has a 2-minute recheck owed once Dustin's Gamemaster
     window is in). The card route `rolled:` (rolled.py) is on main for #98. NEXT (Dustin 12-16 "go on the next
     builds"): nemesis #98, then loot #102, then mounts #111.
-16. Nemesis traits #98: Build 1, then Build 2 (needs #90 B1) ([[nemesis-traits-design]]).
+16. Nemesis traits #98: Build 1 DONE, PASSED 12-16 (main 51750e8 to 631e719; [[nemesis-traits-build]]); PC free
+    from 07:40Z 12-16. Build 2 (Fortune by line) DONE, PASSED 12-16 (main 10474a6 + f8df89f); #98 closed; PC free
+    from 08:35Z 12-16 (the MAGI #112 thread told: its PC test is next). NEXT build: loot #102.
 17. Looted gear condition #102 (12-04 11:07 PM, "recc": at the end): one build; briefs/loot-condition.md; shares
-    dm-helper.js and the guide ([[loot-condition-design]]).
+    dm-helper.js and the guide ([[loot-condition-design]]). DONE, PASSED 12-16 (run 4 at 8e21be8; main 408ecb9 to
+    8e21be8; [[loot-condition-build]]); #102 closed; PC free from ~18:55Z 12-16. NEXT build: mounts #111 B1.
 18. (moved: #103 was here at the END until Dustin placed it 12-08; it is now 9c-fix above.)
 19. Local AI DM #104 (Dustin 12-10 "recc"; briefs/local-ai-dm.md, [[local-dm-offload-design]]): **Build 1 (memory
     test + model trial) touches no shared file and runs as soon as the PC is free**, once he has answered the
@@ -78,14 +82,16 @@ him):
     advantage.js, psych.js, tests.js, the #110 guard); B3 skycraft (lights.js, ranges, shop.js). B1 DONE, PASSED
     12-17 (run 3 at b7b0ba9; main c5e53b0 to b7b0ba9; also touched mount.js, mount-engine.js, do.js, hands-engine.js,
     sandbox.js, pages.py, do_lines.py; [[mounts-build]]); PC free from ~09:05Z 12-17. B2 DONE, PASSED 12-19 (run 10 at 1be8b65, sandbox check
-    203/203 at 47b02a8; main 585503f to 47b02a8; [[mounts-b2-build]]); #111 open for B3; PC free from ~05:40Z 12-19.
+    203/203 at 47b02a8; main 585503f to 47b02a8; [[mounts-b2-build]]); #111 open for B3; PC free from ~05:40Z 12-19. B3 CODED 12-19 on branch
+    claude/project-thread-wtg7lq (cd2c500), NOT on main; PC test after "Stop the hidden login losing its storage",
+    on his yes card ([[mounts-b3-build]]).
 
 **Designed or owed, NOT queued (Dustin places them):** carts, wagons, coaches and boats as driven vehicles (later
 idea from #111's design, 12-15; EiS Companion has the sheets and rules); #40 three things to watch at the next sandbox night; #43
 his look at 25 "not sure" music tracks; #45 branching timeline (brief ready); #59 his look at the effects; #79
 future fight test; #84 walk-in still playing in the Gamemaster window (needs-triage); a real fight still owed for
-the fight desk (#33) and the hidden-window fix (#52); #107 future fix (Dustin 12-14 "file that as a future fix", not placed): the
-wound spend leaves the roll penalty of Concussive Blow, Cleft Hand and Bleeding Hand on ([[spend-reminders-b2-build]]);
+the fight desk (#33) and the hidden-window fix (#52); #107 (wound spend left roll penalties on; Dustin picked it 12-19 "3"): DONE, PASSED 12-19 (main 06f91d9 +
+a1c76c8, test d20bb84); #107 closed; PC free from ~19:30Z 12-19, guide cleanup #27 thread told ([[spend-reminders-b2-build]]);
 #110 (Dustin 12-15 "file the slips", not placed): the DM's Rule Zero slips in practice fights and three practice-check gaps ([[guide-room-build]]).
 
 **Finished issues CLOSED 12-15 (Dustin "close the finished builds"):** 32 built-and-passed issues closed as
@@ -108,11 +114,15 @@ Disease and healing #94 B1 DONE, PASSED 12-15 ET (main 17f3e74 to d599bb7; [[dis
 #110 stays open for brief check 7: one practice night, which needs Dustin's Gamemaster window (tonight).
 
 Related: [[sandbox-design]], [[pc-step]]
+21. MAGI names #112 (Dustin 12-16 1:05 AM ET, "recc": the NEXT FREE build slot; brief magi-names.md READY, [[magi-design]]): Build 1 = Check Malus MAGI row + mind names on rows, usage report names, CONTEXT.md glossary; shares only check_malus.py, so it can be coded beside #98 and PC-tested in its turn. B1 DONE, PASSED 12-16 (main 8de5062 + test a05d9c3; [[magi-build]]); PC free from ~08:55Z 12-16; #112 open for B2. Build 2 (bridge writes panel\logs\magi.json for the "MAGI system" board artifact) proposed, waiting on his word. The vote #113 is NOT queued.
 22. World cards and scene summaries #114 (Dustin 12-17 3:27 AM ET, "recc" to all 15: at the END, after mounts #111 B3;
     brief briefs/world-cards.md READY, [[world-cards-design]]): B1 world cards to the DM + scene summaries + the
     scribe's head (notes.py, refresh.py, scribe.py, bridge.py, the guide); B2 players' "What we know" journal, the log's
     Places/rulings onto cards, NPC "How they talk", the Tone line (bridge.py, panel.js, npc_cards.py, campaign-log.md);
     B3 matching by meaning (fastembed install on the PC; bridge.py). In that order; B2 and B3 need B1.
+    B1 CODED 12-19 on branch claude/project-thread-x4zqux (rebased 18:10Z: 5ea0aad + 81453a8), NOT on main; PC test
+    "Yes, in its turn" (his card 12-19 18:05Z): right after mounts B3's. Whoever frees the PC after mounts B3: tell thread
+    "Build world cards Build 1". When its PC step ends it tells "Build practice players Build 4" ([[world-cards-build]]).
 23. Combat move limit #115 (Dustin 12-17 3:37 AM ET asked for it; 4:26 AM ET card "Yes, test it now"; brief
     briefs/combat-move-limit.md, [[combat-move-limit]]): one build. DONE, PASSED 12-17 (run 2 at 45f32c3; main
     7bf06c2 to 71197d1); #115 closed; PC free from ~13:50Z 12-17. Its PC step also fixed a Stunned NPC's move (it
@@ -123,7 +133,8 @@ Related: [[sandbox-design]], [[pc-step]]
     PC free from ~03:55Z 12-19.
 25. Practice players #100 Build 4 (tutorial playthrough; coordinator started it 12-19 on "work on some stuff"):
     CODED and on main at 532e4f2 (12-19 ~08:30Z), NOT PC-tested; its PC test waits behind the hidden-login fix,
-    mounts B3 and world cards B1, on his yes ([[practice-tutorial-build]]).
+    mounts B3 and world cards B1; his card "Yes, in its turn" 12-19 18:05Z (full run, about an hour). Whoever frees the
+    PC after world cards B1: tell thread "Build practice players Build 4 (tutorial playthrough)" ([[practice-tutorial-build]]).
 26. Future fight test #79 (a TEST, no game file; Dustin picked it 12-19, thread "Run the group fight test"): scripts on
     main at 4ef014e, brief briefs/fight-rules-test.md; PC run in its turn, right after #25 (his card "Yes, in its
     turn", 12-19 18:05Z) ([[future-fight-rules-test]]). The #25 thread was asked to tell it when the PC is free.
