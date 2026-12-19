@@ -3,7 +3,12 @@
 Design thread "Fix the DM's practice night slips" (Opus 5.5, 2026-12-19; Fable not used). One build in the cloud,
 then the PC step. Issue: #116. Generic for any campaign.
 
-**Status: BUILT in the cloud (2026-12-19, branch claude/project-thread-45apwa), PC step owed.** Was READY
+**Status: LIVE, PC step PASSED 2026-12-19 (pass 2 at 5a3b2ac; main 503a001, a7cdeac, 5a3b2ac; Dustin's card "Yes,
+in its turn").** Pass 1 (01ea269) failed two checks: the test wrote the roll with the copy's full name (the panel
+writes the first name), and an opposed roll handed to the table's window only lost its button on the bridge's echo,
+so the panel now takes it at hand-off. Pass 2: checks 0 to 5 all passed; check 6, night `2026-12-19_1410` (session,
+40 DM turns): no called test rolled without its button, 1 of 1 stand-in move told "moved", judge `before_roll` "no",
+item 116 in the owed table. Was BUILT (branch claude/project-thread-45apwa), was READY
 (2026-12-19). Dustin picked this work ("1", 2026-12-19 07:01 UTC, item 1 of the coordinator's
 list: the three DM slips the 12-18 practice nights caught). No question was needed: every decision below follows
 from the records, the guide or a decision Dustin already made (#105 decision 5, #110 question 3: a guide fix and a
