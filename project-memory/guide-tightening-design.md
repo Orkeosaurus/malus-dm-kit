@@ -33,3 +33,6 @@ Draft move list (sizes on main 85ae649+, stub lines stay): loaded adventure 3,70
 sources 2,971 (partly; PBtT/optional-rules lines stay); DM Helper dice table 2,615; handouts 2,449 (the 3 line
 formats stay); doors/lights/hidden 2,186 (tool fallbacks); Foundry tools table 2,117; YouTube 1,276; calendar 1,208;
 table with no map 950; campaign themes 879; lore 858. Realistic: ~8-12 KB moved.
+**Dustin chose "Move more to look-ups" (card, 19:44Z 12-19).** Rewrite PARKED: reverted on the branch (0620320f),
+patch kept in project-files guide-tightening/first-pass-6b2c385a.patch, #117 open. The moves became guide room
+Build 4: 6.6 KB, 5.3% ([[guide-room-b4-build]]).
