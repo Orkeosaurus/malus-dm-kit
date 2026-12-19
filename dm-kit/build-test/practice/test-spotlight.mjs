@@ -6,7 +6,8 @@
 // Three made-up players ("Spotlight Test A", "B" and "C") with made-up notes sit at a made-up table (the bridge's sandbox
 // switch POST /tastes {op: "spotlight", what: "table"}), each on a sandbox copy. A fresh SANDBOX conversation then
 // takes eight DM turns: (1) the block on its first prompt; (2) a "> Table: spotlight" line marked and never shown;
-// (3) the quiet line, on that same prompt, once the clock is 31 minutes on; (4) the reminder at 91 minutes; (5) asked "was that scene meant
+// (3) the quiet line, on that same prompt, once the clock is 31 minutes on; (4) the reminder at 46 minutes (45 since 2026-12-19,
+// brief project-files/briefs/spotlight-sooner.md); (5) asked "was that scene meant
 // for me?" the DM tells nothing (one Sonnet judge); (6) the tally; (7) Check Malus and the log hold counts, no kind.
 // The DM may give a moment by itself at any turn (that is the feature), so checks 3, 4, 6 and 7 read the sheet and
 // expect what it says: who is still open, and how many are given.
@@ -205,9 +206,9 @@ try {
   const noteB = fs.readFileSync(path.join(PLAYERS, `${slug(B)}.md`), "utf8");
   check(!/quiet|little of the table/i.test(noteB), `3. nothing about it is in ${B}'s note`);
 
-  // ---------- 4. the reminder, once the clock is 91 minutes on ----------
-  const sh2 = await spot("shift", { minutes: 60 });
-  check(sh2?.ok === true, "4. the test's switch moved the night's clock to 91 minutes", sh2);
+  // ---------- 4. the reminder, once the clock is 46 minutes on (the real table's remind_minutes is 45) ----------
+  const sh2 = await spot("shift", { minutes: 15 });
+  check(sh2?.ok === true, "4. the test's switch moved the night's clock to 46 minutes", sh2);
   const owed = open();
   info(`4. still open before the reminder: ${list(owed)}`);
   t = Date.now() / 1000 - 1;

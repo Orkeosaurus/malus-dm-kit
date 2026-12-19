@@ -154,31 +154,37 @@ class Mark(Base):
 
 
 class Reminders(Base):
-    def test_ninety_minutes_then_forty_five_more_each_once(self):
+    def test_forty_five_minutes_then_thirty_more_each_once(self):
         self.quiz("Ana", talking="love")
         self.begin()
         self.sheet.mark("Ben", "", TABLE, T0 + 5 * MIN)
-        self.assertEqual(self.sheet.due(TABLE, T0 + 89 * MIN), [])
-        got = self.sheet.due(TABLE, T0 + 90 * MIN)
+        self.assertEqual(self.sheet.due(TABLE, T0 + 44 * MIN), [])
+        got = self.sheet.due(TABLE, T0 + 45 * MIN)
         self.assertEqual(len(got), 1)
         self.assertIn("Ana (plays Brakk) (talking to people) and Cal (plays Dov) (any kind) have not had theirs tonight", got[0])
         self.assertNotIn("Ben", got[0])
-        self.assertEqual(self.sheet.due(TABLE, T0 + 100 * MIN), [])
-        self.assertEqual(len(self.sheet.due(TABLE, T0 + 135 * MIN)), 1)
+        self.assertEqual(self.sheet.due(TABLE, T0 + 55 * MIN), [])
+        self.assertEqual(self.sheet.due(TABLE, T0 + 74 * MIN), [])
+        self.assertEqual(len(self.sheet.due(TABLE, T0 + 75 * MIN)), 1)
         self.assertEqual(self.sheet.due(TABLE, T0 + 300 * MIN), [])
+
+    def test_the_shipped_clock_is_the_defaults(self):
+        shipped = T.load_config()
+        self.assertEqual((shipped["remind_minutes"], shipped["again_minutes"], shipped["quiet_window"]), (45, 30, 30))
+        self.assertEqual((T.DEFAULTS["remind_minutes"], T.DEFAULTS["again_minutes"], T.DEFAULTS["quiet_window"]), (45, 30, 30))
 
     def test_held_during_a_fight_and_given_after_it(self):
         self.begin()
-        self.assertEqual(self.sheet.due(TABLE, T0 + 95 * MIN, fight=True), [])
-        self.assertEqual(len(self.sheet.due(TABLE, T0 + 99 * MIN)), 1)
+        self.assertEqual(self.sheet.due(TABLE, T0 + 50 * MIN, fight=True), [])
+        self.assertEqual(len(self.sheet.due(TABLE, T0 + 54 * MIN)), 1)
 
     def test_a_reminder_a_fight_held_is_not_followed_at_once_by_the_second(self):
         self.begin()
-        self.assertEqual(self.sheet.due(TABLE, T0 + 100 * MIN, fight=True), [])
-        self.assertEqual(len(self.sheet.due(TABLE, T0 + 140 * MIN)), 1)
-        self.assertEqual(self.sheet.due(TABLE, T0 + 141 * MIN), [])
-        self.assertEqual(self.sheet.due(TABLE, T0 + 184 * MIN), [])
-        self.assertEqual(len(self.sheet.due(TABLE, T0 + 185 * MIN)), 1)
+        self.assertEqual(self.sheet.due(TABLE, T0 + 55 * MIN, fight=True), [])
+        self.assertEqual(len(self.sheet.due(TABLE, T0 + 80 * MIN)), 1)
+        self.assertEqual(self.sheet.due(TABLE, T0 + 81 * MIN), [])
+        self.assertEqual(self.sheet.due(TABLE, T0 + 109 * MIN), [])
+        self.assertEqual(len(self.sheet.due(TABLE, T0 + 110 * MIN)), 1)
 
     def test_nothing_before_the_first_story_reply(self):
         self.sheet.block(TABLE, T0)
@@ -194,26 +200,26 @@ class Reminders(Base):
         two = {"Ana": "Brakk", "Ben": "Cyra"}
         self.quiz("Cal", trade="love")
         self.begin(table=two)
-        got = self.sheet.due(TABLE, T0 + 60 * MIN)
+        got = self.sheet.due(TABLE, T0 + 20 * MIN)
         self.assertEqual(len(got), 1)
         self.assertIn("Joined since the night began: Cal (plays Dov): money and trade", got[0])
-        got = self.sheet.due(TABLE, T0 + 90 * MIN)
+        got = self.sheet.due(TABLE, T0 + 45 * MIN)
         self.assertIn("Ana", got[0])
         self.assertNotIn("Cal", got[0])
-        got = self.sheet.due(TABLE, T0 + 150 * MIN)        # Ana and Ben's second (135), and Cal's first (60 + 90)
+        got = self.sheet.due(TABLE, T0 + 75 * MIN)         # Ana and Ben's second (45 + 30), and Cal's first (20 + 45)
         self.assertIn("Cal", got[0])
         self.assertIn("Ana", got[0])
 
     def test_a_player_who_left_is_not_named(self):
         self.begin()
-        got = self.sheet.due({"Ana": "Brakk"}, T0 + 90 * MIN)
+        got = self.sheet.due({"Ana": "Brakk"}, T0 + 45 * MIN)
         self.assertIn("Ana", got[0])
         self.assertNotIn("Ben", got[0])
 
     def test_the_test_switch_moves_the_clock_on(self):
         self.begin()
         self.assertEqual(self.sheet.due(TABLE, T0 + MIN), [])
-        self.assertTrue(self.sheet.shift(90))
+        self.assertTrue(self.sheet.shift(45))
         self.assertEqual(len(self.sheet.due(TABLE, T0 + MIN)), 1)
         self.assertEqual(self.night()["date"], T.today(T0))
 
@@ -236,6 +242,7 @@ class Quiet(Base):
         self.assertEqual(self.night()["players"]["Ana"]["lines"], 10)
 
     def test_not_in_the_first_half_hour_and_not_on_a_dead_table(self):
+        self.set_cfg(remind_minutes=500)                # the plain reminder out of the way: only the quiet line is read
         self.begin()
         self.talk("Ana", 10, T0 + MIN)
         self.assertEqual(self.sheet.due(TABLE, T0 + 20 * MIN), [])

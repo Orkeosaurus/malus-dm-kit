@@ -29,8 +29,8 @@ DEFAULTS = {
     "min_lines": 5,
     "fade_nights": 6,
     "spotlight": True,            # spotlight moments (spotlight.py, issue #100 Build 2)
-    "remind_minutes": 90,
-    "again_minutes": 45,
+    "remind_minutes": 45,         # was 90 until 2026-12-19 (brief spotlight-sooner.md)
+    "again_minutes": 30,
     "quiet_share": 0.5,
     "quiet_window": 30,
     "kinds": [

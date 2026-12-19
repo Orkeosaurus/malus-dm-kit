@@ -3,8 +3,9 @@ Dustin's decisions 8, 9 and 10, 2026-12-04).
 
 Each player at the table gets one small moment a session of a kind of play they love. Code picks the kind from their
 note (tastes.py), tells the DM on a night's first prompt, takes the DM's mark ("> Table: spotlight <player>"), reminds
-the DM privately of who has not had theirs (90 minutes in, and 45 minutes after that), sooner for a player who has had
-little of the table, and keeps the tally from night to night so a missed player comes first next time.
+the DM privately of who has not had theirs (45 minutes in, and 30 minutes after that; brief spotlight-sooner.md), sooner
+for a player who has had little of the table (30 minutes in), and keeps the tally from night to night so a missed
+player comes first next time.
 
   Sheet            dm-kit/players/spotlight-<mode>.json: tonight's plan and marks, and what each player had before
   pick_kind        "love it" marks first, then "Seems"; the one had least recently; never a "less please" kind

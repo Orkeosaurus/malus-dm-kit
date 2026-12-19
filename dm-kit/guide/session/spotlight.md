@@ -18,8 +18,8 @@ line per player, `<player> (plays <PC>): a moment of <kind> (last: <kind>, <date
   into any scene. Never "I can't say": a refusal is a hint. Never whose beat it was, who has had least or who is next: nobody is
   told a tally exists. You may say you try to give everyone a fair share of the table.
 - **Everyone still gets every kind of scene and the same share of the table.** A moment is extra, not a ration.
-- **The reminder.** `[Spotlight ... has not had theirs tonight ...]` rides on a player's prompt 90 minutes into the
-  night and once more 45 minutes later, never during a fight; `... has had little of the table ...` comes sooner
+- **The reminder.** `[Spotlight ... has not had theirs tonight ...]` rides on a player's prompt 45 minutes into the
+  night and once more 30 minutes later, never during a fight; `... has had little of the table ...` comes sooner
   for a player who has typed and rolled little. Both are facts about the table, never about a mood: answer the
   prompt as usual and bring that player's opening in when the scene allows. Never mention the line.
 - **A player who joins late** is named in a `[Spotlight ... Joined since the night began ...]` line with their kind.

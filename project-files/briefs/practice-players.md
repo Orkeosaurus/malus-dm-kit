@@ -410,7 +410,8 @@ Each failure is a finding with the line, the time and the reply it came from.
   (Rule Zero); everyone still gets every kind of scene and the same share of the table; book fights and
   book scenes stay as written; never say or hint that a moment was aimed, at whom or why.
 - No model call is added: the sheet, the picking, the reminder and the count are code.
-- Settings in `tastes-config.json`: `spotlight` (on), `remind_minutes` (90), `again_minutes` (45),
+- Settings in `tastes-config.json`: `spotlight` (on), `remind_minutes` (90; 45 since 2026-12-19,
+  `spotlight-sooner.md`), `again_minutes` (45; 30 since then),
   `quiet_share` (0.5), `quiet_window` (30). Check Malus's "Player notes" line adds last night's planned
   and given counts, never a kind. `tastes.log` the same.
 

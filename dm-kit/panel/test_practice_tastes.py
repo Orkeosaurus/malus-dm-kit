@@ -435,12 +435,12 @@ class BridgeNotes(unittest.TestCase):
             self.b.HAND_STATE["tutorial"] = {"users": [{"name": "Gamemaster", "pc": "Gundrik"}, {"name": "Bo", "pc": "Gundrik"},
                                                        {"name": "Mara", "pc": "Miri"}]}
             self.assertIn("Gamemaster", self.b.tastes_players("tutorial"))
-            self.assertEqual(float(self.b.spot_sheet("tutorial").cfg()["remind_minutes"]), 90)
+            self.assertEqual(float(self.b.spot_sheet("tutorial").cfg()["remind_minutes"]), 45)
             self.night_on()
             self.assertEqual(sorted(self.b.tastes_players("tutorial")), ["Bo", "Mara"])
             c = self.b.spot_sheet("tutorial").cfg()
             self.assertEqual((c["remind_minutes"], c["again_minutes"], c["quiet_window"]), (6, 4, 5))
-            self.assertEqual(float(self.b.spot_sheet("campaign").cfg()["remind_minutes"]), 90)
+            self.assertEqual(float(self.b.spot_sheet("campaign").cfg()["remind_minutes"]), 45)
         finally:
             self.b.HAND_STATE.clear()
             self.b.HAND_STATE.update(old)

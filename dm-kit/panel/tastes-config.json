@@ -4,8 +4,8 @@
  "min_lines": 5,
  "fade_nights": 6,
  "spotlight": true,
- "remind_minutes": 90,
- "again_minutes": 45,
+ "remind_minutes": 45,
+ "again_minutes": 30,
  "quiet_share": 0.5,
  "quiet_window": 30,
  "kinds": [
