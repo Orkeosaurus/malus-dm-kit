@@ -786,7 +786,8 @@ class Night:
                 return {"go": True}
             ends = r["sc"].get("ends") or {}
             # the DM's tools not reaching Foundry (every macro call timing out) is no practice: end the run as failed
-            if r["dm_turns"] >= TOOLS_DOWN_TURNS and fstate.get("gm_acts") == 0:
+            # (a fight only: a scene of talk and trade changes nothing in Foundry but chat cards, PC step 12-18)
+            if (r["sc"].get("kind") or "fight") == "fight" and r["dm_turns"] >= TOOLS_DOWN_TURNS and fstate.get("gm_acts") == 0:
                 return {"end_run": f"{r['dm_turns']} DM turns and nothing changed in Foundry by a GM hand",
                         "failed": "the DM's tools did not reach Foundry"}
             if r["dm_turns"] >= int(ends.get("dm_turns") or 45):
