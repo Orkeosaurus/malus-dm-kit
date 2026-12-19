@@ -2,7 +2,7 @@
  "night": {
   "date": "2026-12-18",
   "started": 1797649296.1954222,
-  "last": 1797649302.6696682,
+  "last": 1797649667.5707328,
   "told": true,
   "players": {
    "Gamemaster": {
@@ -21,9 +21,15 @@
     "kind": null,
     "arrived": 1797649296.1954222,
     "given": null,
-    "lines": 1,
+    "lines": 7,
     "recent": [
-     1797649302.7
+     1797649302.7,
+     1797649317.9,
+     1797649373.0,
+     1797649401.3,
+     1797649418.8,
+     1797649634.6,
+     1797649662.2
     ],
     "reminded": 0,
     "quiet": false,
@@ -47,8 +53,11 @@
     "kind": "mystery",
     "arrived": 1797649296.1954222,
     "given": null,
-    "lines": 0,
-    "recent": [],
+    "lines": 2,
+    "recent": [
+     1797649327.9,
+     1797649448.1
+    ],
     "reminded": 0,
     "quiet": false,
     "told": true
