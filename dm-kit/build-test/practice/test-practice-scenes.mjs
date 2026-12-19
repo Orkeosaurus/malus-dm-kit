@@ -88,6 +88,17 @@ function tableFn() {
 }
 
 // ---------- 0 ----------
+// the hidden login must run the pushed tastes.js before check 1 reads its form (windows.mjs reloads that page only
+// when the night starts): reload it when it still holds the old module, and log it in again if that left it out
+const fresh = async () => { page = (await findGamePage()).page ?? page;
+  return !!(await evaluate(page, `(async () => !!(await import("/modules/malus-narrator/tastes.js")).PRACTICE_TICK)()`, 15000).catch(() => false)); };
+if (!(await fresh())) {
+  info("0. the hidden Claude login holds an older tastes.js: reloading it");
+  try { await evaluate(page, "setTimeout(() => location.reload(), 100), 'reloading'", 5000); } catch {}
+  await sleep(25000);
+  if (!(await fresh())) { try { execFileSync("node", ["tools/start-foundry.mjs"], { encoding: "utf8", timeout: 300000 }); } catch {} await sleep(10000); }
+  check(await fresh(), "0. the hidden Claude login runs the pushed tastes.js after a reload");
+}
 const before = { notes: realNotes(), table: await inPage(tableFn), t: Date.now() / 1000 };
 console.log(`table on "${before.table.sceneName}", players in: ${before.table.players.join(", ") || "none"}, Gamemaster window: ${before.table.gm.join(", ") || "none"}`);
 if (before.table.players.length) { console.log("FAIL run this with nobody in the game"); process.exit(1); }

@@ -298,6 +298,12 @@ class NightTastes(NightBase):
         self.assertFalse(any(f["check"] == "must-see" for r in self.night.runs for f in r.get("findings") or []))
         self.assertNotIn("You love", judge)
 
+    def test_a_session_of_talk_is_not_failed_as_tools_down(self):
+        self.night.begin(pcs=PCS, only=["session"], owners={}, seed=5)
+        self.night.run_start(seed=11)
+        self.dm(P.TOOLS_DOWN_TURNS + 2)
+        self.assertEqual(self.night.tick({"gm_acts": 0}), {"go": True})
+
     def test_a_fight_run_has_no_quiz_and_no_section(self):
         self.night.begin(pcs=PCS, only=["melee"], seed=5)
         r = self.night.run_start(seed=1)
