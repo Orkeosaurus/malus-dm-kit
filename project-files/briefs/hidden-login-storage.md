@@ -1,6 +1,10 @@
 # Stop the hidden login losing its storage
 
-**Status: built 2026-12-19, PC step owed.**
+**Status: PASSED its PC step 2026-12-19 at 57d6369 (4754b02 + memory mirrors), 18:08-18:11Z.** From a Remote
+Control session (inside the Claude app): three restarts, each "earlier Edge closed itself" and "Edge started outside
+the Claude app"; a value survived two restarts, the second 2 s after it was saved; the Claude app's private copy of
+the store was not touched (its LOG still 06:46:31Z). World CLI: the first read put the saved pairing back once
+(decision 5); after one more `claude-login.mjs` restart the next read connected with no put-back.
 
 Thread "Stop the hidden login losing its storage", 2026-12-19. Dustin picked it from the coordinator's list ("1 2":
 item 1, "Edge storage loss ... Fixing the cause would protect its other saved state too"). Follows

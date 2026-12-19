@@ -18,7 +18,8 @@ ran Edge inside the app (private store, begun 11-15), `start-foundry.mjs` ran it
 deleted the other side's newest Local Storage log. That is why World CLI kept coming unpaired (see [[world-cli-design]]).
 Also: Chromium writes page storage out only about once a minute, so the old `Stop-Process -Force` restart lost recent
 writes too. Fix pushed 12-19 at 4754b02: Edge started through Windows (`Win32_Process.Create`), old one closed with
-Browser.close first. PC test owed (`node dm-kit/build-test/hidden-login-storage/test-storage.mjs`).
+Browser.close first. PC step PASSED 12-19 at 57d6369 (`node dm-kit/build-test/hidden-login-storage/test-storage.mjs`):
+three restarts from an RC session kept the store; World CLI's pairing survived a restart after one put-back.
 
 **Rule for builds (in `docs/agents/pc-step.md`):** anything a PC step starts that keeps state under `%LOCALAPPDATA%` and is
 also used from outside the app starts through Windows (`Win32_Process.Create`, as `tools/start-foundry.mjs` does).
