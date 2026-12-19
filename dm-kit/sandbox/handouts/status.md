@@ -1,5 +1,5 @@
 # Handout status (written by the panel; don't edit)
 
-Updated 2026-12-19 14:59
+Updated 2026-12-19 15:37
 
-- **notice** "Notice on the inn board": for everyone; journal "Notice on the inn board"; shared with everyone; not popped up (show is false).
+- **delivery-letter** "A drayman's delivery letter": prepared; nobody has it yet (hand it over with a line).
