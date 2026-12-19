@@ -137,8 +137,10 @@ Related: [[sandbox-design]], [[pc-step]]
     on main a17b6c7 + 4bf41e0 (not PC-run); his word asked: pass it or a short re-run. PC free from ~21:25Z 12-19,
     the #79 group fight test thread told ([[practice-tutorial-build]]).
 26. Future fight test #79 (a TEST, no game file; Dustin picked it 12-19, thread "Run the group fight test"): scripts on
-    main at 4ef014e, brief briefs/fight-rules-test.md; PC run in its turn, right after #25 (his card "Yes, in its
-    turn", 12-19 18:05Z) ([[future-fight-rules-test]]). The #25 thread was asked to tell it when the PC is free.
+    main at 4ef014e, brief briefs/fight-rules-test.md; his card "Yes, in its turn" (12-19 18:05Z). RAN 12-19, three PC
+    runs (last at c2c113a); test-table-rules 37/37, engaged 103/104. Fix issues filed, NOT placed: #119 misfires, #120
+    scatter, #121 Blast/Incendiary, #122 two-weapon, #123 Surprise slips in fight.js (small), #124 guide on a Surprised
+    PC's Turn, #125 Engaged P2 ([[future-fight-rules-test]]). PC free from ~22:10Z 12-19, MAGI names thread told.
 27. Guide room #108 Build 3, the brief's "Next to move" list (Dustin 12-19 2:03 AM ET "clean up the guide"; the brief
     puts such a build "at the front" of the queue): DONE, PASSED 12-19 (main 85ae649, test fix a0ee0b7); PC free from
     ~19:00Z 12-19, #116 thread told ([[guide-room-b3-build]]).
