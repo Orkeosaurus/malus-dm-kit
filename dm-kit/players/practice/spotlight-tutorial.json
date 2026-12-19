@@ -1,14 +1,14 @@
 {
  "night": {
   "date": "2026-12-18",
-  "started": 1797649296.1954222,
-  "last": 1797649667.5707328,
+  "started": 1797650055.345696,
+  "last": 1797650201.0340745,
   "told": true,
   "players": {
    "Gamemaster": {
     "pc": "Gundrik Gimlisnev",
     "kind": null,
-    "arrived": 1797649296.1954222,
+    "arrived": 1797650055.345696,
     "given": null,
     "lines": 0,
     "recent": [],
@@ -19,17 +19,14 @@
    "Ansel": {
     "pc": "Lambert Georgroch",
     "kind": null,
-    "arrived": 1797649296.1954222,
+    "arrived": 1797650055.345696,
     "given": null,
-    "lines": 7,
+    "lines": 4,
     "recent": [
-     1797649302.7,
-     1797649317.9,
-     1797649373.0,
-     1797649401.3,
-     1797649418.8,
-     1797649634.6,
-     1797649662.2
+     1797650062.2,
+     1797650155.1,
+     1797650177.0,
+     1797650196.8
     ],
     "reminded": 0,
     "quiet": false,
@@ -38,11 +35,11 @@
    "Bo": {
     "pc": "Gundrik Gimlisnev",
     "kind": "mystery",
-    "arrived": 1797649296.1954222,
+    "arrived": 1797650055.345696,
     "given": null,
     "lines": 1,
     "recent": [
-     1797649279.9
+     1797650037.6
     ],
     "reminded": 0,
     "quiet": false,
@@ -51,12 +48,15 @@
    "Mara": {
     "pc": "Miri Starling",
     "kind": "mystery",
-    "arrived": 1797649296.1954222,
+    "arrived": 1797650055.345696,
     "given": null,
-    "lines": 2,
+    "lines": 5,
     "recent": [
-     1797649327.9,
-     1797649448.1
+     1797650064.4,
+     1797650103.4,
+     1797650127.7,
+     1797650160.5,
+     1797650201.0
     ],
     "reminded": 0,
     "quiet": false,
