@@ -172,6 +172,12 @@ test("parseApplied: Wounds lost, the Critical link at 0 Wounds with its modifier
   assert.equal(F.locOfTable("critrArm"), "rArm");
   assert.equal(F.locOfTable("oops"), null);
   assert.equal(F.locationName("lLeg"), "left leg");
+  // a four-legged sheet (the Up in Arms quadruped table keeps the two-legged keys): its arms are front legs (mounts #111 B2)
+  const quad = { system: { details: { hitLocationTable: { value: "quadruped" } } } };
+  assert.equal(F.locationName("lArm", quad), "front left leg");
+  assert.equal(F.locationName("rLeg", quad), "back right leg");
+  assert.equal(F.locationName("head", quad), "head");
+  assert.equal(F.locationName("lArm", { system: {} }), "left arm");
   assert.equal(F.locationKey("Right Arm"), "rArm");
 });
 

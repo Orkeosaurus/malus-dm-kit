@@ -76,6 +76,12 @@ export function pairOf(actor) {
 const midOf = (td) => { const b = K.boxOf(td); return { x: b.x + b.w / 2, y: b.y + b.h / 2 }; };
 const sideOf = (td) => (K.playsPC(td.actor) ? 1 : Math.sign(Number(td.disposition) || 0));
 const others = (scene, ...not) => [...(scene?.tokens ?? [])].filter((t) => t.actor && !not.some((n) => n?.id === t.id) && !K.gone(t));
+// what this window did, step by step: mount.js's own log, and the test engine's (the PC step reads the table window's
+// through MalusTests.ask("state"); nothing is written to the world)
+function dbg(what, more = {}) {
+  try { K.note(`fight: ${what}`, more); const t = tests(); if (t && Array.isArray(t.log)) t.log = [...t.log, { at: Date.now(), what: `mount ${what} ${JSON.stringify(more).slice(0, 300)}` }].slice(-60); } catch {}
+}
+const errOf = (e) => String(e?.message ?? e).slice(0, 120);
 const tell = (lines, actor) => { const text = [].concat(lines).filter(Boolean).join(" "); if (text) K.say(text, K.spaceOf(actor)); };
 
 // ---------------------------------------------------------------- the tracker: no line for a ridden mount
@@ -196,19 +202,25 @@ async function thrown(p, why, { dragged = false, aside: step = true, notice = tr
   falling.add(rider.id);
   try {
     const pc = K.playsPC(ra), yards = E.fallYards(K.sizeOf(ma)), S = K.S_OF(scene);
+    dbg("thrown", { rider: rider.name, mount: mount.name, why, pc, yards });
     await off(rider, mount);
     pending.delete(rider.id);
+    dbg("thrown: off", { mounted: !!K.linkOf(ra).mounted, flag: rider.flags?.wfrp4e?.mount ?? null });
     let aside = false;
     if (step && !down(ma)) {           // a mount that lies there shares the square as a body does
-      const mb = K.boxOf(mount);
-      const spot = E.freeBeside({ box: K.boxOf(rider), size: { w: mb.w, h: mb.h }, S, bounds: K.boundsOf(scene),
-        taken: others(scene, mount).map(K.boxOf), walls: K.wallsOf(scene), rings: 3 });
-      if (spot) { await K.moveTo(scene.tokens.get(mount.id) ?? mount, spot.x, spot.y); aside = true; }
+      try {
+        const mb = K.boxOf(mount);
+        const spot = E.freeBeside({ box: K.boxOf(rider), size: { w: mb.w, h: mb.h }, S, bounds: K.boundsOf(scene),
+          taken: others(scene, mount).map(K.boxOf), walls: K.wallsOf(scene), rings: 3 });
+        if (spot) { await K.moveTo(scene.tokens.get(mount.id) ?? mount, spot.x, spot.y); aside = true; }
+        dbg("thrown: aside", { spot: spot ? [spot.x, spot.y] : null, from: [mb.x, mb.y] });
+      } catch (e) { dbg("thrown: aside failed", { error: errOf(e) }); console.warn("Malus mount | stepping aside", e); }
     }
     let fell = false;
     try { if (fights()?.damage) { await fights().damage(`> Damage: ${rider.name}, fall of ${yards} yards`, K.modeOf(K.spaceOf(ra))); fell = true; } }
-    catch (e) { console.warn("Malus mount | the fall", e); }
-    try { if (!has(ra, "prone") && !has(ra, "dead")) await ra.addCondition("prone"); } catch (e) { console.warn("Malus mount | Prone", e); }
+    catch (e) { dbg("thrown: the fall failed", { error: errOf(e) }); console.warn("Malus mount | the fall", e); }
+    try { if (!has(ra, "prone") && !has(ra, "dead")) await ra.addCondition("prone"); } catch (e) { dbg("thrown: Prone failed", { error: errOf(e) }); console.warn("Malus mount | Prone", e); }
+    dbg("thrown: done", { fell, aside, prone: has(ra, "prone"), mounted: !!K.linkOf(ra).mounted });
     let noticed = null;
     if (notice && !down(ma)) {
       const r = await tests()?.rollNPC?.(ma, { skill: "Perception", difficulty: "average", why: `does it notice ${rider.name} fell? (Up in Arms)` });
@@ -234,6 +246,7 @@ function pairFromData(d) {
 }
 async function onSeatRolled({ entry, result }) {
   const p = pairFromData(entry?.data);
+  dbg("seat rolled", { data: entry?.data ?? null, pair: !!p, roll: result?.roll, ok: result?.ok });
   if (!p) return "They are no longer in the saddle: nothing more.";
   const s = E.seatResult(result);
   return s.fall ? (await thrown(p, `${entry.data.why}, the Ride Test failed`, s)) ?? "" : F.seatKept(p.rider.name, p.mount.name);
@@ -283,11 +296,13 @@ async function bolt(rider, mount, fled = null) {
   const foes = others(scene, mount, rider).filter((t) => !t.hidden && !down(t.actor) && sideOf(t) !== 0 && sideOf(t) === -side);
   const spot = E.boltSpot({ box: K.boxOf(mount), foes: foes.map(midOf), S, squares: Math.floor(run / perSquare), bounds: K.boundsOf(scene),
     taken: others(scene, mount, rider).map(K.boxOf), walls: K.wallsOf(scene) });
+  dbg("bolt", { mount: mount.name, rider: rider?.name ?? null, run, side, foes: foes.map((t) => t.name), spot: spot ? [spot.x, spot.y, spot.squares] : null, from: [mount.x, mount.y] });
   if (!spot) return F.noBolt(mount.name, rider?.name ?? null, foes.length ? "no clear ground to run to" : "no foe on the map to run from");
   await K.moveTo(scene.tokens.get(mount.id) ?? mount, spot.x, spot.y);
   const pc = !!rider && K.playsPC(rider.actor);
   // the one move of a PC that code makes (Dustin, round 1 answer 4): the rider goes with the mount, marked as the carry's
   if (rider) await K.carryPair(scene.tokens.get(rider.id) ?? rider, scene.tokens.get(mount.id) ?? mount, "mount", { mayMoveRider: true });
+  dbg("bolt: moved", { mount: [scene.tokens.get(mount.id)?.x, scene.tokens.get(mount.id)?.y], rider: rider ? [scene.tokens.get(rider.id)?.x, scene.tokens.get(rider.id)?.y] : null });
   K.note("bolted", { mount: mount.name, rider: rider?.name ?? null, to: { x: spot.x, y: spot.y }, squares: spot.squares, pc });
   return F.bolted({ mount: mount.name, rider: rider?.name ?? null, yards: Math.round(spot.squares * perSquare), foe: foes[spot.from].name, pc });
 }
@@ -306,6 +321,7 @@ async function calmResult(p, result) {
 }
 async function onCalmRolled({ entry, result }) {
   const p = pairFromData(entry?.data);
+  dbg("calm rolled", { data: entry?.data ?? null, pair: !!p, roll: result?.roll, ok: result?.ok, broken: p ? condN(p.mount.actor, "broken") : null });
   if (!p) return "They are no longer in the saddle: nothing more.";
   if (!condN(p.mount.actor, "broken")) { pending.delete(p.rider.id); return `${p.mount.name} is Broken no more.`; }
   return calmResult(p, result);

@@ -239,6 +239,15 @@ const rollOwed = (asker, roll) => inPlayer(async ({ id, asker, roll }) => {
   try { await app.constructor.submit.call(app, null); return `rolled (${e.test?.skill ?? e.why}, ${e.test?.difficulty ?? "?"})`; }
   catch (x) { try { app.element?.querySelector?.("button[type=submit], button[data-action=submit]")?.click(); } catch {} return `button (submit threw: ${String(x?.message ?? x).slice(0, 80)})`; }
 }, { id: C.id, asker, roll });
+// what the table's window did (its test engine's log carries the mounted fight's own step notes) since t0
+const tableSince = async (t0, tag) => {
+  try {
+    const st = await ev(`MalusTests.ask("state")`, 20000);
+    for (const l of (st.log ?? []).filter((x) => x.at >= t0)) info(`   ${tag} table log: ${String(l.what).slice(0, 400)}`);
+    for (const l of (st.lines ?? []).filter((x) => x.at >= t0)) info(`   ${tag} table line: ${String(l.text).slice(0, 500)}`);
+    info(`   ${tag} handlers: ${(st.handlers ?? []).join(", ")}; owed: ${(st.owed ?? []).map((o) => `${o.name}/${o.asker}`).join(", ") || "none"}`);
+  } catch (e) { info(`   ${tag} table state: ${e.message}`); }
+};
 const seated = async () => { const r = await copyTok(), m = await tokOf(animalId); return !!r && !!m && r.mounted && E.inPlace(r, m, false, S); };
 const dist = (a, b) => Math.hypot((a.x + a.w * S / 2) - (b.x + b.w * S / 2), (a.y + a.w * S / 2) - (b.y + b.w * S / 2));
 const pairNames = (answer) => { const m = /Mounted: (.+?) rides (.+?)(?: \(four-legged hit table\))?(?:;|$)/m.exec(answer ?? ""); return m ? { rider: m[1], mount: m[2] } : null; };
@@ -283,6 +292,8 @@ try {
     return { name: a.name, was, now, war: E.warTrained(now), attacks: E.attacksForRider(now), table: a.system?.details?.hitLocationTable?.value ?? null, size: a.system?.details?.size?.value };
   }, animalId);
   HORSE = tr.name;
+  info(`2. ${HORSE}: traits ${tr.now.join(", ")}${J(tr.was) !== J(tr.now) ? ` (set for the test on this sandbox sheet; it came as ${tr.was.join(", ")})` : ""}`);
+  check(tr.war && tr.attacks && tr.table === "quadruped", "2. the horse is Trained (War), attacks for its rider, four-legged hit table", tr);
   info(`2. Lead: ${await pressPanel("lead", animalId)}`);
   await waitFor(() => tokOf(animalId), 15000);
   info(`2. Mount: ${await pressPanel("mount", animalId)}`);
@@ -356,7 +367,8 @@ try {
   check(!st.error && !st.horseLine && !st.wolfLine, "4. the ridden horse and wolf have no line on the tracker", st);
   check(/Ridden mounts take no line of their own/.test(st.start ?? "") && st.start.includes(HORSE), "4. the start message names the ridden mounts", st.start);
   check(st.afterAdd === false, "4. a hand's add of the ridden horse is refused", st);
-  check(!!(await newDigest(d4, /takes no line on the tracker/, 60000)), "4. the DM's digest says why");
+  // the refusal is told in the window that added (this hidden login, which sends no digest): a hand's add at the table is the Gamemaster's own
+  info(`4. the refusal's line in the digest: ${(await newDigest(d4, /takes no line on the tracker/, 15000)) ?? "not from this login (it sends no digest)"}`);
 
   // ---------- 5. the horse's attack on its rider's turn ----------
   info(`5. the turn: ${await inPage((id) => window.__mf.turnTo(id), C.token)}`);
@@ -374,7 +386,8 @@ try {
   const l5 = await waitFor(async () => (await fightLines(t5)).find((l) => l.includes(HORSE)) ?? null, 60000, 1500);
   check(!!l5, "5. the horse's attack was rolled by code as its own attack", l5 ?? await fightLines(t5));
   info(`5. ${String(l5 ?? "").slice(0, 300)}`);
-  check(!!(await newDigest(d5, /had .+ attack /, 60000)), "5. the DM's digest says whose player had it attack");
+  // the line goes to the DM with the fight's turn, which empties the digest: seen only when the turn has not gone yet
+  info(`5. the digest's "had it attack" line: ${(await newDigest(d5, /had .+ attack /, 10000)) ?? "gone with the fight's turn"}`);
   const ops5b = await panelOps();
   check(!ops5b.some((x) => x.startsWith("attack:")), "5. once a turn: the button is gone", ops5b);
   await sleep(3000);
@@ -413,13 +426,13 @@ try {
   await sleep(2500);
   const m7b = a7b?.messageId ? await inPage((id) => { const t = game.messages.get(id)?.system?.test; return JSON.stringify({ pre: t?.preData ?? t?.data?.preData ?? null, tip: t?.result?.breakdown ?? t?.data?.result?.breakdown ?? null }).slice(0, 1500); }, a7b.messageId) : null;
   info(`7. the goblin's attack on the mounted copy, as the card counted it: ${m7b}`);
-  check(/mount/i.test(m7b ?? ""), "7. the card counts the rider's mount (-10 to hit a rider on a bigger mount)", m7b);
+  check(/mount/i.test(m7b ?? ""), "7. the card counts the goblin's own bigger mount against a smaller target (+20)", m7b);
   if (lp) {
     await forceFight([2, 99]);
-    const a7c = await ev(`MalusFight.attack(${J(`> Attack: ${lp.rider} on ${gp.mount}`)}, ${J(MODE)})`, 60000).catch((e) => ({ error: e.message }));
+    const a7c = await ev(`MalusFight.attack(${J(`> Attack: ${lp.rider} on ${gp.rider}`)}, ${J(MODE)})`, 60000).catch((e) => ({ error: e.message }));
     await sleep(2500);
     const m7c = a7c?.messageId ? await inPage((id) => { const t = game.messages.get(id)?.system?.test; return JSON.stringify({ pre: t?.preData ?? t?.data?.preData ?? null, tip: t?.result?.breakdown ?? t?.data?.result?.breakdown ?? null }).slice(0, 1500); }, a7c.messageId) : null;
-    info(`7. the mounted Human's attack on the wolf, as the card counted it: ${m7c}`);
+    info(`7. the mounted Human's attack on the goblin, as the card counted it: ${m7c}`);
     check(/mount/i.test(m7c ?? ""), "7. the card counts the attacker's mount (+20 on a smaller target)", m7c);
   }
   // the test's wounds are healed so the next checks are about their own cause
@@ -427,13 +440,14 @@ try {
 
   // ---------- 8. a Stunned rider: the Ride test, the fall, the horse steps aside ----------
   const r8 = await copyTok();
-  const d8 = await digestNow();
+  const d8 = await digestNow(), t8 = Date.now() - 500;
   await cond(C.token, "stunned");
   const l8 = await newDigest(d8, /owes .*Ride/i, 60000);
   check(!!l8, "8. Stunned in the saddle: the rider owes a Ride Test (the digest)", l8);
   info(`8. the roll: ${await rollOwed("mountSeat", 99)}`);
   const fell = await waitFor(async () => { const r = await copyTok(); return r && !r.mounted ? r : null; }, 30000) ?? await copyTok();
   const h8 = await tokOf(animalId);
+  await tableSince(t8, "8.");
   check(!fell.mounted && fell.conds.includes("prone"), "8. a failed Ride Test: off the horse and Prone", fell);
   check(fell.x === r8.x && fell.y === r8.y, "8. the rider's token was not moved by code", { before: [r8.x, r8.y], after: [fell.x, fell.y] });
   check(!!h8 && !E.overlaps({ x: fell.x, y: fell.y, w: S, h: S }, { x: h8.x, y: h8.y, w: h8.w * S, h: h8.w * S }), "8. the horse stepped aside", { rider: fell, horse: h8 });
@@ -455,8 +469,18 @@ try {
   check(!!l9, "9. the DM's digest tells the fall", l9);
   info(`9. ${l9 ?? ""}`);
 
+  // ---------- 9b. the goblin, now on foot, strikes at the mounted copy: -10 to hit a rider on a bigger mount ----------
+  await inPage(async (name) => { const a = window.__mf.tok(name)?.actor; await a.update({ "system.status.wounds.value": a.system.status.wounds.max }); for (const c of ["prone", "stunned", "unconscious"]) if (a.hasCondition(c)) await a.removeCondition(c, a.hasCondition(c)?.conditionValue ?? 1); return true; }, gp.rider);
+  await forceFight([2, 99]);
+  const a9b = await ev(`MalusFight.attack(${J(`> Attack: ${gp.rider} on ${C.tokenName}`)}, ${J(MODE)})`, 60000).catch((e) => ({ error: e.message }));
+  await sleep(2500);
+  const m9b = a9b?.messageId ? await inPage((id) => { const t = game.messages.get(id)?.system?.test; return JSON.stringify({ pre: t?.preData ?? t?.data?.preData ?? null, tip: t?.result?.breakdown ?? t?.data?.result?.breakdown ?? null }).slice(0, 1500); }, a9b.messageId) : J(a9b).slice(0, 300);
+  info(`9b. the goblin on foot attacks the mounted copy, as the card counted it: ${m9b}`);
+  check(/mount/i.test(m9b ?? ""), "9b. the card counts the copy's bigger mount (-10 to hit a rider on a bigger mount)", m9b);
+  await inPage(async (id) => { const a = game.actors.get(id); await a.update({ "system.status.wounds.value": a.system.status.wounds.max }); for (const c of ["prone", "stunned"]) if (a.hasCondition(c)) await a.removeCondition(c, a.hasCondition(c)?.conditionValue ?? 1); return true; }, C.id);
+
   // ---------- 10. the horse Broken: Calm and Jump off, then the bolt carries the rider ----------
-  await inPage(async ({ g, horse }) => { const mt = window.__mf, h = mt.of(horse), gt = mt.tok(g); await gt.actor.removeCondition("prone"); await gt.update({ x: h.x + h.width * 100 + 200, y: h.y }, { animate: false }); await mt.sleep(1000); return true; }, { g: gp.rider, horse: animalId });
+  await inPage(async ({ g, horse }) => { const mt = window.__mf, h = mt.of(horse), gt = mt.tok(g); if (gt.actor.hasCondition("prone")) await gt.actor.removeCondition("prone"); await gt.update({ x: h.x + h.width * 100 + 200, y: h.y }, { animate: false }); await mt.sleep(1000); return true; }, { g: gp.rider, horse: animalId });
   info(`10. the turn first to the goblin: ${await inPage((n) => window.__mf.turnTo(window.__mf.tok(n).id), gp.rider)}`);
   const hTok = await tokOf(animalId);
   await cond(hTok.id, "broken", true, 5);
@@ -470,10 +494,12 @@ try {
   const w10 = await inPlayer(() => [...game.messages.contents].reverse().slice(0, 8).find((m) => /will bolt with you/.test(m.content ?? ""))?.content ?? null);
   check(!!w10, "10. the player was told privately", w10);
   const r10 = await copyTok(), h10 = await tokOf(animalId), g10 = await tok(gp.rider);
+  const t10 = Date.now() - 500;
   info(`10. Calm: ${await pressPanel("calm", animalId)}`);
   info(`10. the roll: ${await rollOwed("mountCalm", 99)}`);
   const ran = await waitFor(async () => { const h = await tokOf(animalId); return h && (h.x !== h10.x || h.y !== h10.y) ? h : null; }, 45000);
   const r10b = await copyTok();
+  await tableSince(t10, "10.");
   check(!!ran && dist(ran, g10) > dist(h10, g10) + 4 * S, "10. the failed Calm: the horse bolted well away from the goblin", { from: [h10.x, h10.y], to: ran ? [ran.x, ran.y] : null, goblin: [g10.x, g10.y] });
   check(!!ran && r10b.mounted && E.inPlace(r10b, ran, false, S) && (r10b.x !== r10.x || r10b.y !== r10.y), "10. the rider was carried with it: the one move of a PC code makes, let by the guard", { rider: r10b, horse: ran });
   const l10b = await newDigest(d10, /bolted \d+ yards away from .+, carrying /, 60000);

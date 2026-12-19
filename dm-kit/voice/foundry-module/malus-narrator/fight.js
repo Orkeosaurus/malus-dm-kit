@@ -63,7 +63,10 @@ export function locationKey(word) {
   const w = lc(word).replace(/^(?:to|in|on|at)\s+/, "").replace(/^the\s+/, "").replace(/\s+(?:hit|location)$/, "");
   return LOCS.find(([k]) => w === k)?.[1] ?? null;
 }
-export const locationName = (key) => LOC_NAMES[key] ?? String(key ?? "").replace(/([A-Z])/g, " $1").toLowerCase().trim();
+// a four-legged creature's sheet (the Up in Arms "quadruped" hit table) keeps the two-legged keys: its arms are front legs
+const QUAD_NAMES = { lArm: "front left leg", rArm: "front right leg", lLeg: "back left leg", rLeg: "back right leg" };
+const fourLegged = (actor) => actor?.system?.details?.hitLocationTable?.value === "quadruped";
+export const locationName = (key, actor = null) => (fourLegged(actor) ? QUAD_NAMES[key] : null) ?? LOC_NAMES[key] ?? String(key ?? "").replace(/([A-Z])/g, " $1").toLowerCase().trim();
 
 // "> Attack: <NPC token> on <target token>[, <weapon>][, +/-N reason][, free][, charge][, group]"
 // "group": the shooter does not care whom the shot hits (Shooting into a Group in place of Shooting into Melee, Core p. 162)
@@ -826,7 +829,7 @@ export async function putCrit(actor, data, { wait = CRIT_WAIT_MS, take = CRIT_TA
 // a Critical Wound: roll its table in the open, show the card, put it on the actor (its Wounds and effects apply)
 async function critical(actor, loc, modifier = 0) {
   const t = G().wfrp4e?.tables;
-  const out = { on: nameOf(actor), loc: locationName(loc), modifier };
+  const out = { on: nameOf(actor), loc: locationName(loc, actor), modifier };
   try {
     const key = t.generalizeTable(`crit${loc}`);
     const r = await openTable(t, key, modifier);
@@ -1301,7 +1304,7 @@ async function onResult(msg) {
       // the facts the player's options note needs (options.js): the defence roll and the attack's SL and target
       const A = ot.attackerTest, dMsg = D && !D.context?.unopposed ? (D.message?.id ?? D.context?.messageId ?? null) : null;
       const used = D?.fortuneUsed ?? {};
-      r.hitOffer = { handlerId: hid, actorUuid: def.uuid, loc: locationName(loc), damage: res.damage.value, crit, canDeflect,
+      r.hitOffer = { handlerId: hid, actorUuid: def.uuid, loc: locationName(loc, def), damage: res.damage.value, crit, canDeflect,
         dear: ms === DEAR_MS, atkSL: Number(A?.result?.SL ?? 0), atkTarget: Number(A?.result?.target ?? 0),
         def: dMsg ? { messageId: dMsg, failed: !!D.failed, sl: Number(D.result?.SL ?? 0), target: Number(D.result?.target ?? 0),
           canReroll: !!D.failed && !used.reroll, canAddSL: !used.SL } : null };
@@ -1340,7 +1343,7 @@ async function luckHold(r, hid, ot) {
   r.timer = setTimeout(() => luckPass(hid), LUCK_MS);
   const failedDef = D.failed === true || D.result?.outcome === "failure";
   await tellDM(r.mode, N.engine.holdLine(who.rec, N.sessionId(), { attacker: A?.context?.speaker?.alias ?? nameOf(A?.actor), token: td.name,
-    damage: res.damage.value, loc: locationName(res.hitloc?.value ?? "body"), crit: !!A?.result?.critical, defRoll: D.result?.roll ?? "?",
+    damage: res.damage.value, loc: locationName(res.hitloc?.value ?? "body", D?.actor), crit: !!A?.result?.critical, defRoll: D.result?.roll ?? "?",
     defTarget: D.result?.target ?? "?", defSL: Number(D.result?.SL ?? 0), atkSL: Number(A?.result?.SL ?? 0), defFailed: failedDef }));
   return true;
 }
@@ -1427,7 +1430,7 @@ function cardFacts(ot) {
     const dmg = res.damage?.value;
     return { attacker: A?.context?.speaker?.alias ?? nameOf(A?.actor), defender: D?.context?.speaker?.alias ?? nameOf(D?.actor),
       winner: res.winner, diff: Number(res.differenceSL ?? 0) || 0, damage: Number.isFinite(Number(dmg)) && dmg !== null ? Number(dmg) : null,
-      loc: res.hitloc?.value ? locationName(res.hitloc.value) : "" };
+      loc: res.hitloc?.value ? locationName(res.hitloc.value, D?.actor) : "" };
   } catch { return null; }
 }
 // the DM's digest hears of a held hit, and of its end (watch.js "hold" events; watch.py prints only one still waiting)
@@ -1496,7 +1499,7 @@ async function settle(hid) {
     if (f.winner === "attacker") {
       const loc = res.hitloc?.value ?? "body";
       if (res.damage?.value === null || res.damage?.value === undefined) {
-        f.hit = { loc: locationName(loc), unknown: true };
+        f.hit = { loc: locationName(loc, def), unknown: true };
       } else {
         const before = wounds(def);
         if (gh?.less) f.notes.push(`Only the group bonus made it hit, so it is a hit at +0 SL: ${gh.less} less damage than the card's (Core p. 162).`);
@@ -1515,14 +1518,14 @@ async function settle(hid) {
         try { await msg.system.updateResultMessage(html); } catch (e) { console.warn("Malus fight | card", e); }
         await until(() => wounds(def) !== before, 2000);
         const ap = parseApplied(html);
-        f.hit = { loc: locationName(loc), damage: dmg, wounds: ap.lost ?? Math.max(0, before - wounds(def)), before, after: wounds(def), ward: ap.ward };
+        f.hit = { loc: locationName(loc, def), damage: dmg, wounds: ap.lost ?? Math.max(0, before - wounds(def)), before, after: wounds(def), ward: ap.ward };
         woundedDef = before > wounds(def);
         const n0 = f.crits.length;
         if (A.result?.critical) {
           const arm = r.deflect ? def.physicalNonDamagedArmourAtLocation?.(loc)?.[0] : null;
           if (arm) {
             await arm.system.damageItem(1, [loc]);
-            f.crits.push({ on: nameOf(def), loc: locationName(loc), deflected: arm.name });
+            f.crits.push({ on: nameOf(def), loc: locationName(loc, def), deflected: arm.name });
           } else f.crits.push(await critical(def, loc, Number(A.result?.critModifier ?? 0)));
         }
         if (ap.crit) f.crits.push(await critical(def, locOfTable(ap.crit.table) ?? loc, ap.crit.modifier));
@@ -1770,7 +1773,7 @@ export async function namedDamage(d, mode, { began = null, line = null } = {}) {
   if (html) await globalThis.ChatMessage.create({ content: html, speaker: { alias: tok.name }, flags: MACHINE });
   await until(() => wounds(actor) !== before, 2000);
   const ap = parseApplied(html);
-  const f = { who: tok.name, amount: d.amount, loc: d.loc && d.loc !== "roll" ? locationName(d.loc) : "", ignore: d.ignore,
+  const f = { who: tok.name, amount: d.amount, loc: d.loc && d.loc !== "roll" ? locationName(d.loc, actor) : "", ignore: d.ignore,
     lost: ap.lost ?? Math.max(0, before - wounds(actor)), before, after: wounds(actor), ward: ap.ward, crits: [], notes: [...d.notes.map((n) => `(${n})`)], fall };
   if (ap.crit) f.crits.push(await critical(actor, locOfTable(ap.crit.table) ?? d.loc ?? "body", ap.crit.modifier));
   f.after = await afterCrits(actor, f.crits, f.after);
@@ -1791,7 +1794,7 @@ export async function namedDamage(d, mode, { began = null, line = null } = {}) {
 // hit: a Critical Wound the system calls for (and the boon's extra one), all Advantage lost on Wounds lost, 0 Wounds.
 // -> {amount, loc, before, after, lost, ward, crits, notes}; never throws (error: why it was not applied)
 export async function spellHarm(tok, amount, { test = null, item = null, loc = "body", extraCrit = false, scene = playersScene() } = {}) {
-  const actor = tok?.actor, out = { amount, loc: locationName(loc), crits: [], notes: [] };
+  const actor = tok?.actor, out = { amount, loc: locationName(loc, actor), crits: [], notes: [] };
   if (!actor) return { ...out, error: "no actor on that token" };
   try {
     const before = wounds(actor);
