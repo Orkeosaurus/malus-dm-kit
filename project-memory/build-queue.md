@@ -38,7 +38,8 @@ him):
     [[fallen-chaos-build]]); Build 2 (the hook) DONE, PASSED 12-17 (main 5d3eb50); #82 closed; PC free from ~09:55Z 12-17
     (the combat move limit #115 thread told: its PC test is next, then the health report fix).
 11. Engaged status #85 (two builds; [[engaged-status-design]]): Build 1 DONE, PASSED 12-14 (main 292b595 to
-    fcd471a, [[engaged-status-build]]); PC free from 01:00Z 12-14; Build 2 not started.
+    fcd471a, [[engaged-status-build]]); PC free from 01:00Z 12-14; Build 2 DONE, PASSED 12-18 ET (main 71c5db3 + b657bd7); #85 closed; PC free
+    from ~03:00Z 12-19 (the practice players Build 3 thread told: its PC test is next).
 12. Advantage tokens #86 ([[advantage-tokens-design]]): DONE, PASSED 12-14 (main fa4171c to 98e4aa0,
     [[advantage-tokens-build]]); PC free from 01:25Z 12-14. NEXT on the PC: #88 B1.
 13. Routine blows #88 (two builds; briefs/blows-by-code.md): Build 1 DONE, PASSED 12-13 ET (main ba3b2d5 to

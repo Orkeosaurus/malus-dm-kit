@@ -12,8 +12,9 @@ Build: an Opus cloud thread, then the PC step (workflow rules 1, 5, 8 and 9). Tw
 292b595 to fcd471a; fifth PC run: `test-engaged.mjs` 77 of 77, `test-table-rules.mjs` 37 of 37, on sandbox copies,
 campaign PCs untouched). See "Choices made in the build (Build 1)" at the end.
 
-**Build 2 (2026-12-17, thread "Build engaged status Build 2", Fable): CODED, cloud checks pass, PC step not run
-yet.** See "Choices made in the build (Build 2)" at the end.
+**Build 2 (2026-12-17, thread "Build engaged status Build 2", Fable): LIVE, PASSED in Foundry 2026-12-18 ET** (main
+71c5db3 + b657bd7; first PC run: `test-engaged.mjs --b2` 44 of 44, the full run 104 of 104, `test-table-rules.mjs`
+37 of 37, on sandbox copies, campaign PCs untouched). See "Choices made in the build (Build 2)" at the end.
 
 ## Goal
 
@@ -451,3 +452,12 @@ gets the system's own error and no card. The fight tests place tokens with a mov
   outnumbering scenario; the turn sheets now carry it. The +60 cap is not enforced, as before.
 - **The PC test** is the same script, `dm-kit/build-test/engaged/test-engaged.mjs`: checks 19 to 25 run between 16
   and 17, and `--b2` runs the probe and those alone.
+
+### What the PC run showed (Build 2, 2026-12-18 ET, WFRP4e 10.1.2)
+
+- The card's modifier list reads "Outnumbering 2 to 1 (+20 Modifier)" (and 3 to 1, +40).
+- Core's Swarm trait carries two scripts (woundCalc and a dialog one) and Unstable one ("Dead at 0 Wounds", on
+  update): neither acts at a Round's end, so code takes both sets of Wounds (decision 7).
+- The Round-end line came out as designed, for example "lost 1 Wound to the Swarm on them (Core p. 342) (19 left);
+  ended the Round outnumbered 2 to 1: -1 Advantage" and "lost 3 Wounds to Unstable (Core p. 343) (17 left)".
+- Still owed: Dustin's own look at a sandbox night.
