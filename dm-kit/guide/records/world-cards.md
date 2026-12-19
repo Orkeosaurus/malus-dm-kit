@@ -32,6 +32,6 @@ When: a `[World cards ...]` block or list comes in, or you make up a place, grou
 - **After that, notes:** `[note crooked-mill]` ... `[/note]` adds to it as for an NPC card; fold the notes at the
   hourly update and after the session. "Players know" and `known: true` stay your Edit, as on NPC cards.
 - **The block.** `[World cards, from the DM Helper. ...]` is yours alone: never read out or shown. A summary is
-  not the card: read the card before you add to it, and when play reaches what its "More on the card" names (a
-  place's Secrets when the party searches it). "Also here, no summary" names cards to read if they matter.
+  not the card: read the card before you add to it, and before you tell or answer anything its "More on the card"
+  names (a place's Secrets when the party searches it): never "not in my notes" while the card is unread. "Also here, no summary" names cards to read if they matter.
   `[the party doesn't know of it]` means the party has not learned of it: describe only what they meet.

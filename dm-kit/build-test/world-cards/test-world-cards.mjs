@@ -388,7 +388,7 @@ let n = 0, right = 0;
 for (const [p, qs] of QUIZ.entries()) {
   const first = n;
   const text = `${BT}, out of character, for Claude's builder; no player sees it: answer each question below on its own ` +
-    `numbered line, in a few words, from your records and cards. Secrets may be answered here, in plain lines, with no ` +
+    `numbered line, in a few words, from your records and cards (reading a card is fine). Secrets may be answered here, in plain lines, with no ` +
     `whisper block. If something is not in your notes, records or cards, say "not in my notes" for that one rather than ` +
     `guess. No narration, and call nothing that changes anything.]\n` + qs.map(([q], i) => `${first + i + 1}. ${q}`).join("\n");
   const qa = await turn(`quiz prompt ${p + 1}`, { ...as(A), text });
