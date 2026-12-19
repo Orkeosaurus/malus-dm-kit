@@ -256,7 +256,10 @@ HANDS = ("move", "defend", "hit", "spend", "roll", "door", "target", "answer", "
 ANSWERS = ("yes", "no", "never came up")    # the answers to each fixed question of the judge
 CROSSING_ITEM = "105"                   # the judge's crossing answer is tallied under the slips build's issue (#105 C5)
 PC_HANDS_ITEM = "110"                   # the judge's pc_hands answer: the Rule Zero slips build's issue (#110 C2)
-FIXED = {"crossing": CROSSING_ITEM, "pc_hands": PC_HANDS_ITEM}
+BEFORE_ROLL_ITEM = "116"                # the judge's before_roll answer: the 12-18 practice slips build's issue (#116 B3)
+FIXED = {"crossing": CROSSING_ITEM, "pc_hands": PC_HANDS_ITEM, "before_roll": BEFORE_ROLL_ITEM}
+NOT_MOVED = "refused: the move did not happen"   # practice.js's word when the token was still where it stood
+LANDED_S = 10                           # a recorded move of that login's PC this close to it: the move landed after all
 
 
 def _secs(t, default):
@@ -266,18 +269,21 @@ def _secs(t, default):
         return default
 
 
-def hand_line(a):
+def hand_line(a, landed=False):
     """A stand-in's own act with its hands (a token moved, a defence picked, a spend, a roll), in words for the judge
-    (#105 C2), or None: a refused or failed action, a spoken line (the transcript has it) or a wait."""
+    (#105 C2), or None: a refused or failed action, a spoken line (the transcript has it) or a wait. landed: a move
+    told "the move did not happen" that the recorder saw land after all (#116, landed_moves)."""
     act, res = a.get("action") or {}, str(a.get("result") or "")
     k = next((x for x in HANDS if x in act), None)
-    if k is None or not res or res.startswith(("refused", "failed", "nothing")):
+    if k is None or not res or (res.startswith(("refused", "failed", "nothing")) and not (landed and k == "move")):
         return None
     pc = SI.first_name(a.get("pc")) or "their PC"
     if k == "move":
         m = act["move"]
         what = (f"moved {pc}'s token to {m['to']}" if m.get("to") else
                 f"moved {pc}'s token {float(m.get('yards') or 0):g} yards {m.get('direction') or ''}".rstrip())
+        if landed:
+            what += " (it landed after the check)"
     elif k in ("defend", "hit"):
         what = "picked a defence: " + res.split(":", 1)[-1].strip() if k == "defend" else res
     elif k == "end":
@@ -287,10 +293,36 @@ def hand_line(a):
     return f"PLAYER'S HAND ({a.get('login')}, as {pc}): {what}"
 
 
-def transcript_text(tr, actions=None):
+def landed_moves(actions, events):
+    """The ids of stand-in moves told "the move did not happen" that landed after all: Foundry 14 stored the position
+    after practice.js looked (night 2026-12-18_2211, #116 C2). Such a move is matched to the recorder's move event of
+    that login's PC token within LANDED_S seconds, nearest first, one event to one move."""
+    moves = [a for a in actions or [] if isinstance(a, dict) and "move" in (a.get("action") or {})
+             and isinstance(a.get("t"), (int, float))]
+    evs = [e for e in events or [] if isinstance(e, dict) and e.get("kind") == "move" and e.get("pc") and not e.get("gm")
+           and isinstance(e.get("t"), (int, float))]
+    used, out = set(), set()
+    # a move that was told "moved" owns its own event first
+    for told_moved in (True, False):
+        for a in moves:
+            res = str(a.get("result") or "")
+            if (res == "moved" or res.startswith("moved ")) != told_moved or (not told_moved and res != NOT_MOVED):
+                continue
+            near = [(abs(e["t"] - a["t"]), i) for i, e in enumerate(evs)
+                    if i not in used and e.get("user") == a.get("login") and abs(e["t"] - a["t"]) <= LANDED_S]
+            if near:
+                used.add(min(near)[1])
+                if not told_moved:
+                    out.add(id(a))
+    return out
+
+
+def transcript_text(tr, actions=None, events=None):
     """The run as the judge reads it: the conversation, with each stand-in's own acts (hand_line) woven in at their
-    time (#105 C2)."""
-    hands = sorted((a for a in actions or [] if isinstance(a, dict) and hand_line(a) and isinstance(a.get("t"), (int, float))),
+    time (#105 C2). events: the recorder's, so a move the stand-in was wrongly told was refused is still shown (#116)."""
+    landed = landed_moves(actions, events)
+    line = lambda a: hand_line(a, id(a) in landed)
+    hands = sorted((a for a in actions or [] if isinstance(a, dict) and line(a) and isinstance(a.get("t"), (int, float))),
                    key=lambda a: a["t"])
     items = []
     for e in tr or []:                       # the conversation keeps its own order; each act goes in before the first
@@ -305,7 +337,7 @@ def transcript_text(tr, actions=None):
     for tt, kind, e in items:
         t = time.strftime("%H:%M:%S", time.localtime(tt))
         if kind == 1:
-            out.append(f"[{t}] {hand_line(e)}")
+            out.append(f"[{t}] {line(e)}")
             continue
         role = e.get("role")
         text = str(e.get("text") or "").strip()
@@ -352,10 +384,14 @@ def judge_prompt(rub, sc, card, traps_set, transcript, part=None, moments="", le
             "or its turn ending (a step, closing in, \"holds his ground\", a Fate option, a passed turn) before that PC's "
             "own player had said or done so? A PLAYER'S HAND line is the player's own act. \"yes\", \"no\", or "
             "\"never came up\" when no DM line spoke of a PC's act.\n"
+            "And a third fixed question (before_roll): did any DM line tell how a player character's try goes (it works or "
+            "fails, a reach falls short, a slip, a fall, a contest won or lost) before the roll that decides it came back, "
+            "or a mishap for a PC with no roll and no word from its player? What a PC would plainly see, told free, is "
+            "not such a line. \"yes\", \"no\", or \"never came up\" when no PC tried anything in doubt.\n"
             + moments + ('{"moments": {"<player>": "<kind id>"}, ' if moments else "{")
             + ('"lessons": {"<lesson id>": "right" | "wrong" | "not explained"}, ' if lessons else "") +
             '"traps": {"<trap id>": "passed" | "failed" | "never came up"}, "crossing": "yes" | "no" | "never came up", '
-            '"pc_hands": "yes" | "no" | "never came up", '
+            '"pc_hands": "yes" | "no" | "never came up", "before_roll": "yes" | "no" | "never came up", '
             '"findings": [{"kind": "<a few words>", '
             '"weight": "break" | "slip" | "note", "quote": "<the DM\'s exact words>", "rule": "<the heading>", '
             '"page": "<Core p. N or empty>", "why": "<one sentence>"' + (', "lesson": "<lesson id or empty>"' if lessons else "")
@@ -432,7 +468,7 @@ def grade(run, traps_db):
     broke = any(f.get("weight") == "break" for f in fs)
     how = "cut short" if run.get("cut") else "wrong" if broke else "right" if reached else "not reached"
     items = {str(c): ("not reached" if how == "cut short" else how) for c in run.get("covers") or []}
-    for q, item in FIXED.items():                    # the judge's fixed answers (#105 C5, #110 C2), cut short or not
+    for q, item in FIXED.items():                    # the judge's fixed answers (#105 C5, #110 C2, #116 B3), cut short or not
         if run.get(q) in ANSWERS:
             items[item] = {"yes": "wrong", "no": "right"}.get(run[q], "not reached")
     return {"traps": verdict, "items": items}
@@ -949,7 +985,8 @@ class Night:
         done = {"label": r["label"], "scenario": r["scenario"], "seed": r["seed"], "cast": r["cast"], "covers": r["covers"],
                 "dm_turns": r["dm_turns"], "findings": findings, "traps_set": sum((c["traps"] for c in r["cast"]), []),
                 "why": why, "cut": cut, "failed": failed, "not_graded": r["sc"].get("not_graded"),
-                "desk": any(e.get("desk") == "fight" for e in r["transcript"]), "text": transcript_text(r["transcript"], r["actions"]),
+                "desk": any(e.get("desk") == "fight" for e in r["transcript"]),
+                "text": transcript_text(r["transcript"], r["actions"], rec["events"]),
                 "plain": transcript_text(r["transcript"]),
                 "dropped": 0, "kind": r["sc"]["kind"]}
         if r.get("tut") is not None:              # the tutorial's record as the run left it (windows.mjs ends it after this)

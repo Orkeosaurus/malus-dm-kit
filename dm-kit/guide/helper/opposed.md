@@ -21,6 +21,8 @@ When: an Opposed or an Extended Test outside a fight (a line ending `against ...
   it once the first side is rolled; tell no outcome until the second roll's turn brings it. A player
   who is away is not asked: rule it another way.
 - "code could not roll the other side": roll it with DM Helper `roll` and compare by the rule above.
+- A PC's roll of your `against` test that came with no "Opposed Test" line (no other side's result):
+  roll that side with DM Helper `roll` first, then tell. Never a win or a loss from one die (#116).
 
 **Extended Tests (Core p. 154).**
 

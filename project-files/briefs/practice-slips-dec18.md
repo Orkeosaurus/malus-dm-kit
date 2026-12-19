@@ -3,7 +3,8 @@
 Design thread "Fix the DM's practice night slips" (Opus 5.5, 2026-12-19; Fable not used). One build in the cloud,
 then the PC step. Issue: #116. Generic for any campaign.
 
-**Status: READY (2026-12-19).** Dustin picked this work ("1", 2026-12-19 07:01 UTC, item 1 of the coordinator's
+**Status: BUILT in the cloud (2026-12-19, branch claude/project-thread-45apwa), PC step owed.** Was READY
+(2026-12-19). Dustin picked this work ("1", 2026-12-19 07:01 UTC, item 1 of the coordinator's
 list: the three DM slips the 12-18 practice nights caught). No question was needed: every decision below follows
 from the records, the guide or a decision Dustin already made (#105 decision 5, #110 question 3: a guide fix and a
 judge question watched over three practice nights, no live model check on DM replies). He may change any of them.
@@ -63,8 +64,8 @@ Code facts read for this brief:
    does now), a newer reply calls a test for that PC (that reply's tests replace it), the map shown changes, a fight
    starts or ends, or 30 minutes pass. A reply that calls no test for that PC leaves it open, button and all. A
    follow-on part of a reply adds its tests, as now.
-2. In a fight an `Attack on <token>` line is never carried: an attack belongs to its turn, and the next reply's
-   lines replace it as now.
+2. An `Attack on <token>` line is never carried: an attack belongs to its turn, and the next reply's lines replace
+   it as now.
 3. Nothing else changes for a matched roll: an `against` line gets its other side rolled by code, the difficulty
    reading compares with the line, the bridge's `offer.asked` is true, no unasked-roll look-up.
 4. The keep rule is one pure function in `offers.js` (unit tested); `panel.js` calls it from `trackPending` and drops

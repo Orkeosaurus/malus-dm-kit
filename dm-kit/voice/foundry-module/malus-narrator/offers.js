@@ -106,6 +106,22 @@ export function markRolled(offers, text) {
   return offers.filter((t) => t.everyone || (t.names ?? []).some((n) => !(t.done ?? []).includes(firstName(n))));
 }
 
+// ---------- a called test stays open (#116, brief project-files/briefs/practice-slips-dec18.md, A) ----------
+// The tests open in one PC's window after a DM reply. `old` is what was open, `fresh` the reply's own tests; each
+// offer's `seen` is when its reply came (ms). A reply that calls no test for `me` leaves my open tests standing: the
+// DM may answer another player before I roll (2026-12-18: that reply took Lambert's Haggle button away, and his roll
+// then met no line). A reply that calls one for me replaces mine. Never carried: a test I rolled, an attack (it
+// belongs to its turn), one older than KEEP_MS. Other PCs' tests: the newest reply's only (a window matches its own
+// PC's rolls). A carried offer keeps its `at`, so an Opposed Test keeps its key (tests.js keyOf).
+export const KEEP_MS = 30 * 60000;
+export function keepOpen(old, fresh, { me, now = Date.now(), keepMs = KEEP_MS } = {}) {
+  const list = fresh ?? [];
+  if (!me || list.some((t) => offerFor(t, me))) return list;
+  const mine = (old ?? []).filter((t) => !t.on && offerFor(t, me) && Number.isFinite(t.seen) && now - t.seen <= keepMs);
+  for (const t of mine) t.carried = true;
+  return [...mine, ...list];
+}
+
 // ---------- the roll desk's fields (issue #54, brief project-files/briefs/haiku-rolls-nudges-alerts.md, Build 1) ----------
 // A roll goes to the bridge with what the dice gave as fields, so code (never a model) picks the DM's lines for it.
 

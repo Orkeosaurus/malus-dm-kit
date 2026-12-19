@@ -182,3 +182,50 @@ test("a reply that reads a roll at the DM's difficulty asks for no new one (dm-k
   assert.equal(O.READ_AT.test("Make an Average Track test.\n> Test for Brida: Track, Average (+20)"), false);
   assert.equal(O.READ_AT.test("She read at the window: an Average Perception test."), false);   // not a line of its own
 });
+
+// ---------- a called test stays open (#116, brief project-files/briefs/practice-slips-dec18.md, A) ----------
+// 2026-12-18: the DM called Lambert's Haggle, answered Miri first, and that reply took Lambert's button away; his roll
+// then matched no line, so code never rolled the other side of the Opposed Test.
+const T0 = 1797651406000;   // 22:36:46 that night, in ms
+const at = (list, ms) => list.map((t) => Object.assign(t, { seen: ms }));
+
+test("a reply that calls no test for my PC leaves my open test standing (#116)", () => {
+  const haggle = at(offers("> Test for Lambert: Haggle, Challenging, against Wilma Rook's Haggle"), T0);
+  haggle[0].at = 1797651406.6;
+  const kept = O.keepOpen(haggle, [], { me: "Lambert (Tutorial)", now: T0 + 11000 });
+  assert.equal(kept.length, 1);
+  assert.equal(kept[0].name, "Haggle");
+  assert.equal(kept[0].at, 1797651406.6);                     // the Opposed Test's key stays the same
+  assert.equal(O.offerOf(kept, "Lambert rolled Haggle Test: 74 against 32, -4 SL, Impressive Failure."), kept[0]);
+});
+
+test("a reply with a test for another PC keeps mine and adds theirs (#116)", () => {
+  const mine = at(offers("> Test for Lambert: Haggle, Challenging"), T0);
+  const theirs = at(offers("> Test for Miri: Athletics, Challenging"), T0 + 60000);
+  const kept = O.keepOpen(mine, theirs, { me: LAMBERT, now: T0 + 60000 });
+  assert.deepEqual(kept.map((t) => t.name), ["Haggle", "Athletics"]);
+  assert.deepEqual(who(kept), ["Miri", "Lambert"]);
+});
+
+test("a newer test for my PC replaces my open one (#116)", () => {
+  const old = at(offers("> Test for Lambert: Haggle, Challenging"), T0);
+  const fresh = at(offers("> Test for Lambert: Charm, Average"), T0 + 30000);
+  assert.deepEqual(O.keepOpen(old, fresh, { me: LAMBERT, now: T0 + 30000 }).map((t) => t.name), ["Charm"]);
+  const all = at(offers("Everyone listens.\n> Test for everyone: Perception"), T0 + 30000);
+  assert.deepEqual(O.keepOpen(old, all, { me: LAMBERT, now: T0 + 30000 }).map((t) => t.name), ["Perception"]);
+});
+
+test("a test I already rolled, one for another PC, an attack, or one 30 minutes old is not carried (#116)", () => {
+  const rolled = O.markRolled(at(offers("> Test for Lambert and Miri: Perception"), T0), "Lambert rolled Perception: 23 against 40, +1 SL, Success.");
+  assert.deepEqual(O.keepOpen(rolled, [], { me: LAMBERT, now: T0 + 1000 }), []);
+  assert.equal(O.keepOpen(rolled, [], { me: MIRI, now: T0 + 1000 }).length, 1);          // Miri's share still waits
+  assert.deepEqual(O.keepOpen(at(offers("> Test for Miri: Cool"), T0), [], { me: LAMBERT, now: T0 + 1000 }), []);
+  const attack = at(offers("> Test for Lambert: Attack on Bandit 2, Challenging"), T0);
+  attack[0].on = "Bandit 2";
+  assert.deepEqual(O.keepOpen(attack, [], { me: LAMBERT, now: T0 + 1000 }), []);       // an attack belongs to its turn
+  const old = at(offers("> Test for Lambert: Haggle"), T0);
+  assert.equal(O.keepOpen(old, [], { me: LAMBERT, now: T0 + O.KEEP_MS }).length, 1);
+  assert.deepEqual(O.keepOpen(old, [], { me: LAMBERT, now: T0 + O.KEEP_MS + 1 }), []);
+  assert.deepEqual(O.keepOpen(old, [], { me: undefined, now: T0 + 1000 }), []);          // no PC played in this window
+  assert.equal(O.keepOpen(old, [], { me: LAMBERT, now: T0 + 1000 })[0].carried, true);
+});

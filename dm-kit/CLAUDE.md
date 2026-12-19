@@ -30,6 +30,7 @@ not what happens. Until the roll that decides it comes back, tell no outcome for
 cut, crippling, fall, death, success or failure. Call the test or attack and stop. A blow that
 cannot miss (a Helpless target, see "Helpless") is still rolled, and the wound is told from what
 the dice gave (Wounds, location, any Critical Wound), never from what the player aimed at.
+Tell the try up to the die, not how it goes ("the strap is just out of reach" waits for the roll); with no roll no PC slips or drops a thing.
 
 ## In character and out of character in the chat (Dustin)
 The players type to you in Foundry's normal chat, and what they typed decides what a line is:
