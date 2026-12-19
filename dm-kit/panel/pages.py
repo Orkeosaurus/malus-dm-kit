@@ -66,7 +66,8 @@ EVENTS = ("session_start", "travel_drop", "light_low", "light_out", "payday", "w
           "deathblow", "shot_melee", "fall", "unasked_roll", "failed_change", "roll_desk_on", "roll_desk_nudges", "scribe",
           "fight_start", "fight_back", "round_counter", "round_end", "desk_report",
           "magic_cast", "tainted", "infection", "sickness", "carrying", "rolled", "mount", "mount_fight",
-          "token_looks", "watch_set", "ready_check", "huddle_back", "skycraft")
+          "token_looks", "watch_set", "ready_check", "huddle_back", "skycraft",
+          "world_card", "scene_seam")
 MAX_WORDS = 10               # the brief: a part's words list has ten entries or fewer
 HEADER = ("[Look-up, brought by code for this moment: {file}. Nobody typed this; it is yours alone. "
           "It is the guide's own text: follow it for what has just happened.]")
@@ -144,6 +145,10 @@ TRIGGERS = {
                            r"| failed the (?:take-off|landing|burst) Test for |\bAboard [^\n]+ its pilot\)"
                            r"|\bNobody aboard has advances in Sail \(Skycraft\)|\bA Critical on [^\n]+ while it flies "
                            r"| has about an hour of coal left| is out of coal: it must come down"),
+    # world_cards.HEADER and NAMES_HEADER: world cards on the prompt, or the first prompt's list of them (#114)
+    "world_card": re.compile(r"^\[World cards(?:, from the DM Helper\.| on file \()", re.M),
+    # world_cards.REMIND and REMIND_LONG: a seam passed with no scene summary (#114)
+    "scene_seam": re.compile(r"^\[Scene summary, from the DM Helper: ", re.M),
     "sickness": re.compile(r"^(?:- )?Sickness and injuries(?: at dawn)?[ :(]|^- Your line \"\s*>\s*Do:\s*disease\b", re.M | re.I),
 }
 PREFIX_EVENTS = ("fight_back", "desk_report")   # read on the blocks waiting for the top of a prompt (bridge._fight_events)

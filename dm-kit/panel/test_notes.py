@@ -323,5 +323,91 @@ class Waiting(Base):
         self.assertEqual(NT.waiting(sand), ["sandbox\\npcs\\otto.md (1)"])
 
 
+MILL = """---
+name: The Crooked Mill
+kind: place
+aliases: [Old Mill]
+words: []
+scene: [Mill Yard]
+status: ruined
+known: false
+source: improvised 2026-12-19
+about: A burned watermill south of the village
+---
+## What it is
+- A gutted mill with a broken wheel
+
+## Players know
+"""
+
+
+class WorldAndScenes(Base):
+    """World cards and scene summaries (#114 Build 1): [world <slug>], [note <world card>], [note scene]."""
+
+    def setUp(self):
+        super().setUp()
+        self.world = os.path.join(self.dir, "world")
+        self.scenes = os.path.join(self.dir, "scenes")
+        os.makedirs(self.world)
+        self.paths = NT.Paths(self.cards, self.log, self.hand, world=self.world, scenes=self.scenes)
+
+    def file(self, text, **kw):
+        _, found = NT.take(text)
+        return [NT.file_block(b, self.paths, **kw) for b in found]
+
+    def test_a_new_world_card(self):
+        self.assertEqual(self.file(f"The mill looms.\n[world the-crooked-mill]\n{MILL}[/world]\nWhat do you do?"), ["ok"])
+        self.assertIn("kind: place", self.read("world", "the-crooked-mill.md"))
+        rest, _ = NT.take(f"The mill looms.\n[world the-crooked-mill]\n{MILL}[/world]\nWhat do you do?")
+        self.assertEqual(rest, "The mill looms.\nWhat do you do?")
+
+    def test_only_when_new_across_both_folders(self):
+        self.file(f"[world the-crooked-mill]\n{MILL}[/world]")
+        r = self.file(f"[world the-crooked-mill]\n{MILL}[/world]")[0]
+        self.assertTrue(r.startswith("failed: world\\the-crooked-mill.md exists already"), r)
+        r = self.file(f"[world otto]\n{MILL}[/world]")[0]
+        self.assertTrue(r.startswith("failed: npcs\\otto.md exists already"), r)
+        r = self.file(f"[card the-crooked-mill]\n{CARD}[/card]")[0]
+        self.assertTrue(r.startswith("failed: world\\the-crooked-mill.md exists already"), r)
+
+    def test_a_world_card_with_no_kind_is_refused(self):
+        r = self.file("[world x]\n---\nname: X\n---\n## What it is\n- a thing\n[/world]")[0]
+        self.assertTrue(r.startswith("failed: the card does not read as a world card"), r)
+        self.assertFalse(os.path.exists(os.path.join(self.world, "x.md")))
+
+    def test_a_note_on_a_world_card_by_slug_or_name(self):
+        self.file(f"[world the-crooked-mill]\n{MILL}[/world]")
+        self.assertEqual(self.file("[note Old Mill]\nThe wheel turned by itself tonight.\n[/note]", now=0), ["ok"])
+        self.assertEqual(self.file("[note the-crooked-mill]\nSmugglers moved out.\n[/note]", now=0), ["ok"])
+        text = self.read("world", "the-crooked-mill.md")
+        self.assertIn(f"## Notes from play (to file)\n- {T0}: The wheel turned by itself tonight.\n- {T0}: Smugglers moved out.", text)
+        self.assertEqual(NT.waiting(self.paths), ["world\\the-crooked-mill.md (2)"])
+
+    def test_a_name_on_both_folders_asks_for_the_slug(self):
+        self.file(f"[world otto-inn]\n{MILL.replace('Old Mill', 'Otto Brenner')}[/world]")
+        r = self.file("[note Otto Brenner]\nx\n[/note]")[0]
+        self.assertIn("is on 2 cards", r)
+
+    def test_a_scene_summary_goes_in_tonights_file(self):
+        t = time.mktime((2026, 12, 19, 21, 40, 0, 0, 0, -1))
+        r = self.file("[note scene]\n- At the mill: the party searched the cellar.\n- Hans watched. (GM)\n[/note]",
+                      now=t, game_date="13 Brauzeit 2512 IC", night="2026-12-19")
+        self.assertEqual(r, ["ok"])
+        self.assertIn("## 1. 21:40 \u00b7 13 Brauzeit 2512 IC\nAt the mill: the party searched the cellar.\nHans watched. (GM)",
+                      self.read("scenes", "2026-12-19.md"))
+        self.file("[note scene]\nBack at the inn.\n[/note]", now=t + 600, night="2026-12-19")
+        self.assertIn("## 2. 21:50\nBack at the inn.", self.read("scenes", "2026-12-19.md"))
+
+    def test_the_sandbox_paths(self):
+        p = NT.Paths(self.cards, self.log, self.hand, sandbox=True, world=self.world, scenes=self.scenes)
+        self.assertEqual(p.world_rel("x"), "sandbox\\world\\x.md")
+        self.assertEqual(p.scene_rel("2026-12-19"), "sandbox\\scenes\\2026-12-19.md")
+
+    def test_no_world_folder_fails_plainly(self):
+        p = NT.Paths(self.cards, self.log, self.hand)
+        _, found = NT.take(f"[world the-crooked-mill]\n{MILL}[/world]")
+        self.assertIn("no folder", NT.file_block(found[0], p))
+
+
 if __name__ == "__main__":
     unittest.main()

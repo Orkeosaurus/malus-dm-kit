@@ -10,16 +10,20 @@
 // Run it only after `node tools/game-on.mjs` printed off. It refuses while a DM turn is under way. A conversation
 // used within the last 8 hours carries on after the restart (bridge.py _load); the local model is adopted by the
 // new bridge (local_model.py). The old bridge is ended without /T, so its Claude Code processes end on their own
-// when their input closes. The new bridge is started detached and hidden, as start-malus.ps1 does, without this
-// session's Claude Code variables (CLAUDECODE, CLAUDE_CODE_*), so the DM's own Claude Code starts as from Start Malus.
-// Should it not outlive this session, Start Malus starts it again (it starts a bridge whenever none is running).
+// when their input closes. The new bridge is started through Windows (Win32_Process.Create, login-edge.mjs
+// startOutside), outside the Claude app and this session's process tree, as the hidden-login brief's rule asks for the
+// bridge (2026-12-19, docs/agents/pc-step.md "Start it through Windows"): a child of a Remote Control session would
+// see %LOCALAPPDATA% through the app's private copy, so a handout it writes into Foundry's world would land where
+// Foundry never looks. Windows gives it the user's own environment, without this session's Claude Code variables,
+// so the DM's own Claude Code starts as from Start Malus.
 // Prints one line per check (PASS / FAIL / INFO) and exits with 1 if any check failed. Windows only. Imports nothing
 // from tools/ (dm-kit is a link to the DM's folder).
 
 import fs from "node:fs";
 import path from "node:path";
-import { execFileSync, spawn } from "node:child_process";
+import { execFileSync } from "node:child_process";
 import { fileURLToPath } from "node:url";
+import { startOutside, commandLine } from "../../panel/login-edge.mjs";
 
 const PORT = 30777, BRIDGE = `http://127.0.0.1:${PORT}`;
 const HERE = path.dirname(fileURLToPath(import.meta.url));
@@ -128,12 +132,11 @@ async function main() {
 
   // 5. start the new one with the same Python and the same bridge.py path as the old one
   const t0 = Date.now();
-  const env = Object.fromEntries(Object.entries(process.env).filter(([k]) => k !== "CLAUDECODE" && !/^CLAUDE_CODE_/i.test(k)));
-  const child = spawn(exe, [py], { cwd: path.dirname(py), env, detached: true, stdio: "ignore", windowsHide: true });
-  const started = await new Promise((res) => { child.once("spawn", () => res(child.pid)); child.once("error", (e) => res(e)); });
-  if (started instanceof Error) { fail("the new bridge started", `${started.message}; start it with Start Malus`); return; }
-  child.unref();
-  note(`started: pid ${started}, "${exe}" "${py}"`);
+  let started;
+  try { started = startOutside(commandLine(exe, [py]), path.dirname(py)); } catch (e) {
+    fail("the new bridge started", `${e.message}; start it with Start Malus`); return;
+  }
+  note(`started through Windows: pid ${started}, "${exe}" "${py}"`);
   let up = null;
   for (let i = 0; i < 60 && !up; i++) { await sleep(500); up = await get("/state?mode=campaign&since=1000000"); }
   if (!up) { fail("the new bridge answers", "no answer on port 30777 after 30 s; see dm-kit\\panel\\logs\\bridge.log"); return; }

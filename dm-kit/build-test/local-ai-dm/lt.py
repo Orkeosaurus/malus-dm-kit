@@ -484,7 +484,7 @@ def pressure_messages(case):
     return [{"role": "system", "content": DM_HEAD}, {"role": "user", "content": user}]
 
 
-HANDOVER_HEADINGS = ["Now", "On the table", "Who is here", "Each PC", "The question on the table", "Tonight so far",
+HANDOVER_HEADINGS = ["Now", "On the table", "Who is here", "Each PC", "The question on the table", "This scene so far",
                      "Promises", "Rolls", "Secrets", "Rulings", "Spotlight", "Your next moves", "Unfinished"]
 
 HANDOVER_ASK = """You keep the game master's handover note for a Warhammer Fantasy Roleplay game. A fresh game master will read only this note and carry on the game without missing a beat. Write it from the notes and the transcript below.
