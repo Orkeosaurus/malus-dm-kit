@@ -355,14 +355,16 @@ def grade(run, T, hs=(), names=()):
     def ls(xs):
         return ", ".join(xs) if xs else "none"
     stop = run.get("why") or ("failed" if failed else "")
-    lines = [f"- Reached the end: {'yes' if end else 'no'}" + ("" if end else f" (stopped: {_safe(stop)})")
+    stop = "the night was stopped" if stop == "stopped" else f"stopped: {_safe(stop)}"
+    partly_txt = ["%s (not to %s)" % (i, ", ".join(w)) for i, w in partly]
+    lines = [f"- Reached the end: {'yes' if end else 'no'}" + ("" if end else f" ({stop})")
              + (f"; furthest beat: {beat} ({beats.index(beat) + 1} of {len(beats)})" if beat in beats else "") + ".",
              f"- Stuck on: {stuck_on or '-'}" + (" (the next lesson after the furthest one reached)" if stuck_on else "")
              + ".",
              f"- Lessons reached: {len(got)} of {len(ids)} ({ls([i for i in ids if i in got])}).",
              f"- Never came up: {ls([i for i in ids if i not in got])}.",
              f"- Skipped (its moment came, the DM never explained it): {ls(skipped)}.",
-             f"- Told to some players, not all: {ls([f'{i} (not to {chr(44).join(w)})' for i, w in partly])}.",
+             f"- Told to some players, not all: {ls(partly_txt)}.",
              f"- Explained wrong (the judge, the DM's words kept in the PC's log): {ls(wrong)}."
              + (f" Judged wrong with no words to show, not counted: {ls(unbacked)}." if unbacked else ""),
              "- Where a newcomer got stuck: " + ("; ".join(

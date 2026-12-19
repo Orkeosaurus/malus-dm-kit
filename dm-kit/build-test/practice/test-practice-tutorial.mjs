@@ -48,7 +48,7 @@ async function post(route, body) {
 }
 const bridge = (body) => post("/practice", body);
 const tutorial = () => post("/tutorial", { op: "status" });
-const read = (p) => { try { return fs.readFileSync(p, "utf8"); } catch { return ""; } };
+const read = (p) => { try { return fs.readFileSync(p, "utf8").replace(/\r\n/g, "\n"); } catch { return ""; } };   // Python writes CRLF on Windows
 const players = T.lessons.filter((l) => (l.track ?? "player") === "player").map((l) => l.id);
 // how many names of the tutorial's story a text holds (practice_tutorial.py, the same list the report is scrubbed by):
 // a count only, never the names

@@ -133,9 +133,9 @@ Related: [[sandbox-design]], [[pc-step]]
     [[practice-scenes-build]]); #100 open for Build 4 (tutorial playthrough, not started; its blocker #101 is done);
     PC free from ~03:55Z 12-19.
 25. Practice players #100 Build 4 (tutorial playthrough; coordinator started it 12-19 on "work on some stuff"):
-    CODED and on main at 532e4f2 (12-19 ~08:30Z), NOT PC-tested; its PC test waits behind the hidden-login fix,
-    mounts B3 and world cards B1; his card "Yes, in its turn" 12-19 18:05Z (full run, about an hour). Whoever frees the
-    PC after world cards B1: tell thread "Build practice players Build 4 (tutorial playthrough)" ([[practice-tutorial-build]]).
+    on main at 532e4f2; PC test RUN 12-19 ~20:40-21:25Z: all but 3 checks passed, the 3 a test misread (CRLF), fixed
+    on main a17b6c7 + 4bf41e0 (not PC-run); his word asked: pass it or a short re-run. PC free from ~21:25Z 12-19,
+    the #79 group fight test thread told ([[practice-tutorial-build]]).
 26. Future fight test #79 (a TEST, no game file; Dustin picked it 12-19, thread "Run the group fight test"): scripts on
     main at 4ef014e, brief briefs/fight-rules-test.md; PC run in its turn, right after #25 (his card "Yes, in its
     turn", 12-19 18:05Z) ([[future-fight-rules-test]]). The #25 thread was asked to tell it when the PC is free.

@@ -276,6 +276,13 @@ class Grade(unittest.TestCase):
         self.assertIn("lesson pick: the same how-to asked twice (Mara)", g["lines"][7])
         self.assertEqual(len(g["howto"]), 1)
 
+    def test_two_players_told_nothing_and_a_stopped_night_read_plainly(self):
+        rec = record(taught={"pick": {"Cy": mark(2, 1)}}, beats=("before",), turns=3)
+        rep = {"lessons": [{"id": "pick", "taught": [{"who": "Cy"}], "not_taught": ["Bo", "Mara"]}]}
+        g = PTU.grade(self.run_(rec, rep, why="stopped"), T, names=self.NAMES)
+        self.assertIn("- Told to some players, not all: pick (not to Bo, Mara).", g["lines"])
+        self.assertTrue(g["lines"][0].startswith("- Reached the end: no (the night was stopped"), g["lines"][0])
+
     def test_the_lines_carry_no_story_word_even_from_a_stop_reason_or_a_finding(self):
         rec = record(taught={"pick": {"Bo": mark(2, 1)}}, turns=3)
         fs = [{"check": "judge", "weight": "break", "rule": "Anna said so", "page": "Anna's letter, p. 3", "lesson": "pick",

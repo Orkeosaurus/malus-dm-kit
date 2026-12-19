@@ -9,8 +9,14 @@ Thread "Build practice players Build 4 (tutorial playthrough)" (2026-12-19). Bri
 decision 14, and its "Build 4's readings" list (my readings, tell Dustin if asked). Earlier: [[practice-scenes-build]].
 The tutorial's story is kept from Dustin: name lessons by id, never its people, places or plot (here too).
 
-**State: on main at 532e4f2 (2026-12-19 ~08:30Z), NOT PC-tested.** Asked his yes for the PC test, in its turn behind
-"Stop the hidden login losing its storage", mounts #111 B3 and world cards #114 B1.
+**State: on main at 532e4f2; PC test run 12-19 ~20:40-21:25Z (night 2026-12-19_1537, his card "Yes, in its turn").**
+Every check passed but 3, all the test misreading the report's Windows line endings (split on "\n## Tutorial\n");
+the fixed split passes on the real report (checked in the cloud). Fixes on main, unit-tested, NOT PC-run: a17b6c7
+(test reads CRLF; a tutorial run plays once a night: the plan going round had begun a 2nd run, cut at the night
+cap), 4bf41e0 (two report lines tidied). Run: 140 DM turns (its own cap), beat 6 of 8, 15 of 23 lessons, stuck
+on `doors`; long stalls (30 and 39 DM turns with no new lesson); 2 pc-hands-off breaks; none explained wrong;
+$6.59 list. Asked Dustin: pass it, or a short PC re-run. DM slips not filed (issues only on his word).
+The tutorial start's reset clears DM-made sandbox world cards (2 from the world cards test stayed gone): by design.
 
 **What it adds:** scenarios `tutorial-newcomers` (3 plain newcomers, `practice/HEAD-newcomer.md`: no rules, no
 how-to; hands type/press/sheet/drag/click/target/open/menu/wait) and `tutorial-trouble` (troublesome types, traps,
