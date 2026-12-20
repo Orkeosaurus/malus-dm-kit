@@ -60,15 +60,16 @@ export function secondRoll({ roll, critRoll = null } = {}) {
   const s = String(r);
   return Number(s.length === 1 ? `${s}0` : `${s[1]}${s[0]}`);
 }
-// May a second strike follow this attack? canDualWield: the system's mark on the roll; second: it was a second strike
-export const secondOpen = ({ canDualWield = false, hit = false, second = false } = {}) => !!canDualWield && !!hit && !second;
+// May a second strike follow this attack? canDualWield: the system's mark on the roll. Dual Wielder is "for your
+// Action": a free attack (out of its Turn) or a stray shot that hit someone else opens none.
+export const secondOpen = ({ canDualWield = false, hit = false, free = false, stray = false } = {}) => !!canDualWield && !!hit && !free && !stray;
 
 // The words on an NPC's hit that opens a second strike (the DM chooses whether it takes it)
 export function secondNote({ attacker, weapon, roll = null, crit = false } = {}) {
   const die = roll == null ? "a new roll (the first was a double)" : crit ? `the Critical table's roll, ${roll}` : `the same roll reversed, ${roll}`;
   return `Dual Wielder (Core p. 136): ${attacker} may strike again with the ${weapon} at a foe in reach, ${die}, with the off-hand penalty, `
     + `Opposed anew: "> Attack: ${attacker} on <token>, second strike", this Turn, or leave it. If it does, its defences are at -10 until `
-    + "its next Turn, and it keeps this hit's Advantage only if both strikes hit.";
+    + "its next Turn, and this hit's Advantage counts only if both strikes hit.";
 }
 // The words on the second strike's own line. tookBack: the Advantage the first strike gave, taken back for a miss
 export function secondAfter({ attacker, hit = false, tookBack = 0 } = {}) {
@@ -76,16 +77,19 @@ export function secondAfter({ attacker, hit = false, tookBack = 0 } = {}) {
   if (!hit && tookBack > 0) out.push(`It missed, so the ${tookBack} Advantage the first strike gave goes too.`);
   return out.join(" ");
 }
-// How much of the first strike's Advantage a second strike takes back: all it gave when the second missed, as far as the
-// attacker still holds it ("no Advantage ... unless both attacks hit"); nothing when it hit.
-export function advantageBack({ hit = false, gained = 0, now = 0 } = {}) {
-  if (hit) return 0;
-  return Math.max(0, Math.min(Number(gained) || 0, Number(now) || 0));
-}
-// Why "> Attack: <NPC> on <token>, second strike" did nothing
-export function secondRefusal(why, who) {
+// "You do not gain an Advantage when you successfully strike or Wound an opponent when Dual Wielding unless both attacks
+// hit": the first strike's Advantage, as far as the attacker still holds it, is not yet its own when the second strike
+// rolls. heldModifier: what the second roll leaves out (-10 each); advantageBack: what a missed second strike takes back.
+export const heldAdvantage = ({ gained = 0, now = 0 } = {}) => Math.max(0, Math.min(Number(gained) || 0, Number(now) || 0));
+export function heldModifier(x = {}) { const n = heldAdvantage(x); return n ? -10 * n : 0; }
+export const advantageBack = ({ hit = false, gained = 0, now = 0 } = {}) => (hit ? 0 : heldAdvantage({ gained, now }));
+// Why "> Attack: <NPC> on <token>, second strike" did nothing. weapon: the one the line named; hand: the one in the
+// secondary hand
+export function secondRefusal(why, who, { weapon = "", hand = "" } = {}) {
   if (why === "talent") return `${who} has no Dual Wielder talent: no second strike (Core p. 136).`;
   if (why === "offhand") return `${who} has no weapon in its secondary hand for a second strike (Core p. 136).`;
   if (why === "first") return `${who} has no first strike that hit this Turn: Dual Wielder's second strike comes only right after a hit with the primary hand, once (Core p. 136).`;
+  if (why === "named") return `the ${weapon} is not in ${who}'s secondary hand: its second strike is with the ${hand} (Core p. 136).`;
+  if (why === "loaded") return `the ${weapon} in ${who}'s secondary hand is not loaded.`;
   return "";
 }

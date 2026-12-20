@@ -32,12 +32,12 @@ import { isFight } from "./rounds-engine.js";                 // the round count
 import { tellPlayer } from "./options.js";                    // the spend reminders (#99): a PC's death to its player's window
 import { PASSED, lateSpend, lateFact, spendKind, markLanded } from "./late-spend.js";   // a Fortune spend after the hit landed (#105)
 import { routineWhy, condKey, blowData, stopNote, waitedLine, wakeLine, withNote, combatRefused, BEAT_MS, RUN_WAIT_MS, sheetCase, sheetFoe, sheetFact } from "./blows-engine.js";   // routine blows told by code (#88), the sheet-rolled attack kept (#88 Build 2)
-import { weaponFacts, offhandBook, offhandFix, secondRoll, secondOpen, secondNote, secondAfter, advantageBack, secondRefusal } from "./two-weapon-engine.js";   // two-weapon fighting (#122)
+import { weaponFacts, offhandBook, offhandFix, secondRoll, secondOpen, secondNote, secondAfter, heldModifier, advantageBack, secondRefusal } from "./two-weapon-engine.js";   // two-weapon fighting (#122)
 
 const MOD = "malus-narrator";
 const MACHINE = { [MOD]: { machine: true } };   // a post no person typed: never forwarded to the DM as table chat
 const BRIDGE = "http://127.0.0.1:30777";
-export const BUILD = "fights-by-code 2026-12-20 two-weapon #122 (an off-hand Defensive Parry weapon's attack takes the -20, defences offered at their off-hand target, Dual Wielder's second strike told and taken by line), misfires #119 (the shooter's primary arm hit, one weapon off the sheet, a PC's misfire waits for Fortune), Surprise #123 (the melee +20 the system's alone, none on shots, a missed shot ends it), nemesis Fortune #98 B2 (a lost defence held for the DM), magic #93 B1 (a spell's harm, a touch's Opposed Test, the three magic lines in a run), routine blows #88 (a result goes with its facts, a reply's fight lines play in the order written; B2: an attack rolled from the sheet at no target kept as the attack on the one foe it could be at), Engaged status #85 (Build 2: outnumbering +20 and +40 by code, -1 Advantage for ending a Round outnumbered; no bow from a melee, the opposed Pistol shot, a setup the system refuses is told, a -20 taken back leaves the card's list), falls by code (Core p. 166), Deathblow and Shooting into Melee on, a shot's look for the test, effects hook, away PCs, reloads, Advantage on Conditions, crit test names its roller, spend reminders #99 (Give me a moment), held hit #103, late spend #105";   // the probe prints it: a window not reloaded since the push shows the old one
+export const BUILD = "fights-by-code 2026-12-20 two-weapon #122 (an off-hand Defensive Parry weapon's attack takes the -20, defences offered at their off-hand target, Dual Wielder's second strike told and taken by line, rolled without the first strike's Advantage), misfires #119 (the shooter's primary arm hit, one weapon off the sheet, a PC's misfire waits for Fortune), Surprise #123 (the melee +20 the system's alone, none on shots, a missed shot ends it), nemesis Fortune #98 B2 (a lost defence held for the DM), magic #93 B1 (a spell's harm, a touch's Opposed Test, the three magic lines in a run), routine blows #88 (a result goes with its facts, a reply's fight lines play in the order written; B2: an attack rolled from the sheet at no target kept as the attack on the one foe it could be at), Engaged status #85 (Build 2: outnumbering +20 and +40 by code, -1 Advantage for ending a Round outnumbered; no bow from a melee, the opposed Pistol shot, a setup the system refuses is told, a -20 taken back leaves the card's list), falls by code (Core p. 166), Deathblow and Shooting into Melee on, a shot's look for the test, effects hook, away PCs, reloads, Advantage on Conditions, crit test names its roller, spend reminders #99 (Give me a moment), held hit #103, late spend #105";   // the probe prints it: a window not reloaded since the push shows the old one
 export const TAG = "[Fight, from the DM Helper. Worked out and applied by code: do not apply anything yourself.]";
 export const REROLL_MS = 15000;    // a PC who holds Fortune may reroll a lost defence before the hit lands
 export const DEAR_MS = 30000;      // a Critical Wound or 0 Wounds is coming: a little longer (CLAUDE.md "Fortune, Resolve...")
@@ -558,6 +558,8 @@ export const groupText = (g) => `Shooting into a Group (Core p. 162): the shoote
 
 // ====================================================================== Foundry glue
 const G = () => globalThis.game;
+// the system's own words for a key, or ours when it has none
+const localized = (key, fallback) => { const v = G()?.i18n?.localize?.(key); return v && v !== key ? v : fallback; };
 // the table GM's window, else the hidden Claude login when that is the only GM in (as the other parts of the module)
 const tableGM = () => G()?.users?.find((u) => u.active && u.isGM && u.name !== "Claude") ?? G()?.users?.activeGM ?? null;
 const isTableGM = () => tableGM()?.isSelf ?? false;
@@ -1023,15 +1025,29 @@ function deathblow({ scene, atk, def, f, attackerTokenId, defenderTokenId, deadB
 // -------- Dual Wielder (Core p. 136, #122; pure parts in two-weapon-engine.js): a hit that opens a second strike is kept
 // here on the table GM by its attacker's token, for that Turn of the fight (outside a fight, WANT_MS). An NPC's line says
 // so, and "> Attack: <NPC> on <token>, second strike" takes it once with the system's own off-hand roll (offhandReverse,
-// as its card's Dual Wield button does for a PC's player). Either way the second strike's result settles here too.
+// as its card's Dual Wield button does for a PC's player). Either way the second strike's result settles here too. The
+// Advantage the first strike gave goes on the attacker's actor too (flag DUAL_FLAG), so that the second strike's roll
+// leaves it out in whichever window it is set up (a PC's is in its player's).
 const duals = new Map();      // attacker token id -> {turn, at, roll, crit, gained, used}
-const turnOf = (scene) => { const c = fightOn(scene); return c ? `${c.id}|${c.round}|${c.combatant?.id ?? c.turn}` : null; };
-const dualLive = (d, scene) => !!d && !d.used && (d.turn ? d.turn === turnOf(scene) : Date.now() - d.at < WANT_MS);
-const dualName = () => { const k = "NAME.DualWielder", v = G()?.i18n?.localize?.(k); return v && v !== k ? v : "Dual Wielder"; };
-// the weapon in the secondary hand (the named one when it is there), as the system's Dual Wield button picks it
+const DUAL_FLAG = "dualWielder";
+const turnKey = (c) => `${c.id}|${c.round}|${c.combatant?.id ?? c.turn}`;
+const turnOf = (scene) => { const c = fightOn(scene); return c ? turnKey(c) : null; };
+// a first strike's record (here, or the flag on its actor) stands for the Turn of the fight it was made in (the fight's
+// id leads the key, so any window can check it), or outside a fight WANT_MS
+function thisTurn(d) {
+  if (!d) return false;
+  if (!d.turn) return Date.now() - (Number(d.at) || 0) < WANT_MS;
+  const c = G().combats?.get?.(String(d.turn).split("|")[0]);
+  return !!c && turnKey(c) === d.turn;
+}
+const dualLive = (d) => thisTurn(d) && !d.used;
+const dualName = () => localized("NAME.DualWielder", "Dual Wielder");
+// the weapon in the secondary hand: the named one (null when it is not there), else the first, as the system's Dual Wield
+// button picks it
 export function offhandOf(actor, name = null) {
   const ws = (actor?.itemTypes?.weapon ?? []).filter((w) => w.system?.offhand?.value && w.system?.isEquipped);
-  return (name ? ws.find((w) => normName(w.name) === normName(name)) : null) ?? ws[0] ?? null;
+  if (!name) return ws[0] ?? null;
+  return ws.find((w) => normName(w.name) === normName(name)) ?? ws.find((w) => normName(w.name).startsWith(normName(name))) ?? null;
 }
 // After an attack's Advantage moved (settle): keep a hit that opens a second strike, and put its words on an NPC's line;
 // on a second strike, take back the first strike's Advantage when it missed, and say its -10 to defences.
@@ -1040,17 +1056,20 @@ async function dualStrike(r, { A, atk, f, scene }) {
   if (!tokenId || !atk) return;
   const hit = f.winner === "attacker" && !f.failedShot && !!f.hit;
   if (A.options?.dualWieldOffhand ?? A.preData?.options?.dualWieldOffhand) {
-    const d = duals.get(tokenId);
-    duals.delete(tokenId);
-    const now = advOf(atk), back = advantageBack({ hit, gained: d && (d.turn ? d.turn === turnOf(scene) : true) ? d.gained : 0, now });
+    // the record stays (used) for a Fortune reroll's settle of this same second strike
+    const d = duals.get(tokenId), flag = atk.flags?.[MOD]?.[DUAL_FLAG];
+    const first = thisTurn(d) ? d : thisTurn(flag) ? flag : null;
+    if (d) d.used = true;
+    if (flag) try { await atk.unsetFlag(MOD, DUAL_FLAG); } catch (e) { console.warn("Malus fight | Dual Wielder flag", e); }
+    const now = advOf(atk), back = advantageBack({ hit, gained: first?.gained ?? 0, now });
     if (back) { await atk.setAdvantage(now - back); r.adv.push({ uuid: atk.uuid, before: now, after: advOf(atk) }); }
     f.notes.push(secondAfter({ attacker: f.attacker, hit, tookBack: back }));
     return;
   }
   duals.delete(tokenId);
-  if (!secondOpen({ canDualWield: !!A.result?.canDualWield, hit })) return;
-  const off = offhandOf(atk);
-  if (!off) return;
+  if (!secondOpen({ canDualWield: !!A.result?.canDualWield, hit, free: !!r.free, stray: !!r.stray })) return;
+  const weapon2 = offhandOf(atk);
+  if (!weapon2) return;
   // a Critical first strike: the Critical table's roll is the second's (settle rolls the attack's own Critical first; one
   // turned by Critical Deflection or not rolled leaves the reversed roll)
   const c0 = A.result?.critical && !f.hit?.unknown ? f.crits[0] : null;
@@ -1058,7 +1077,8 @@ async function dualStrike(r, { A, atk, f, scene }) {
   const gained = r.adv.filter((x) => x.uuid === atk.uuid).reduce((n, x) => n + Math.max(0, x.after - x.before), 0);
   const d = { turn: turnOf(scene), at: Date.now(), roll: secondRoll({ roll: A.result?.roll, critRoll }), crit: critRoll != null, gained, used: false };
   duals.set(tokenId, d);
-  if (!isPCActor(atk)) f.notes.push(secondNote({ attacker: f.attacker, weapon: off.name, roll: d.roll, crit: d.crit }));   // a PC's is their player's button
+  if (gained) try { await atk.setFlag(MOD, DUAL_FLAG, { turn: d.turn, at: d.at, gained }); } catch (e) { console.warn("Malus fight | Dual Wielder flag", e); }
+  if (!isPCActor(atk)) f.notes.push(secondNote({ attacker: f.attacker, weapon: weapon2.name, roll: d.roll, crit: d.crit }));   // a PC's is their player's button
 }
 
 // -------- Shooting into Melee and into a Group (pure parts above)
@@ -1170,10 +1190,24 @@ export function offhandOdds(test) {
     o.malusOffhand = n;
     if (!n) return 0;
     test.preData.testModifier = (Number(test.preData.testModifier) || 0) + n;
-    const key = "SHEET.Offhand", loc = G()?.i18n?.localize?.(key);
-    sayModifier(test, n, `${loc && loc !== key ? loc : "Offhand"} (Core p. 162)`);
+    sayModifier(test, n, `${localized("SHEET.Offhand", "Offhand")} (Core p. 162)`);
     return n;
   } catch (e) { console.warn("Malus fight | off-hand", e); return 0; }
+}
+// Dual Wielder's second strike (Core p. 136, #122): "no Advantage ... unless both attacks hit", so its roll leaves out
+// the Advantage the first strike gave (the flag dualStrike put on the attacker's actor), in every window. Once a test.
+export function heldOdds(test) {
+  try {
+    const o = test?.preData?.options;
+    if (!o?.dualWieldOffhand || o.malusHeld != null) return 0;
+    const first = test.actor?.flags?.[MOD]?.[DUAL_FLAG];
+    const n = thisTurn(first) ? heldModifier({ gained: first.gained, now: advOf(test.actor) }) : 0;
+    o.malusHeld = n;
+    if (!n) return 0;
+    test.preData.testModifier = (Number(test.preData.testModifier) || 0) + n;
+    sayModifier(test, n, `${dualName()}: the first strike's Advantage, only if both hit (Core p. 136)`);
+    return n;
+  } catch (e) { console.warn("Malus fight | Dual Wielder's held Advantage", e); return 0; }
 }
 // Flight (Core, the Flight trait; mounts and skycraft #111 Build 3, sky.js): a shot at a flier counts one range band
 // further, and a flier's own shot is -20. Once a test (the mark malusFlight stays in its options). One band past
@@ -1225,6 +1259,7 @@ const straying = new Set();   // weapon uuids whose stray shot is being set up (
 // (its own "engaged" status), or the shooter took Shooting into a Group (group: the info groupShot gave).
 export function afterSetup(test, { group = null, outnumber = null } = {}) {
   offhandOdds(test);   // the off-hand -20 the system leaves off an attack (#122): in every window, the engine on or not
+  heldOdds(test);      // a second strike's roll without the first strike's Advantage (#122)
   try {
     const o = test?.preData?.options;
     if (!o || !engineRunning() || straying.has(test.item?.uuid)) return null;
@@ -1929,7 +1964,7 @@ async function onFailedShot(msg) {
 // -------- the DM's lines
 export async function npcAttack(a, mode) {
   const scene = playersScene();
-  const what = `> Attack: ${a.attacker} on ${a.target}`;
+  const what = `> Attack: ${a.attacker} on ${a.target}${a.second ? ", second strike" : ""}`;
   if (!scene) return tellDM(mode, refusedLine(what, "there is no active scene."));
   const toks = scene.tokens.contents ?? [...scene.tokens];
   const at = tokenNamed(toks, a.attacker);
@@ -1941,14 +1976,14 @@ export async function npcAttack(a, mode) {
   // Dual Wielder's second strike (Core p. 136, #122): only right after this NPC's hit that opened it, this Turn, once
   let second = null;
   if (a.second) {
-    const d = duals.get(at.id);
-    const why = !actor.has?.(dualName(), "talent") ? "talent" : !offhandOf(actor) ? "offhand" : !dualLive(d, scene) ? "first" : null;
-    if (why) return tellDM(mode, refusedLine(`${what}, second strike`, secondRefusal(why, at.name)));
-    second = d;
-    a.charge = a.free = false;   // the charge and a free attack were the first strike's
+    const d = duals.get(at.id), hand = offhandOf(actor), named = a.weapon ? offhandOf(actor, a.weapon) : hand;
+    const why = !actor.has?.(dualName(), "talent") ? "talent" : !hand ? "offhand" : !dualLive(d) ? "first" : !named ? "named" : null;
+    if (why) return tellDM(mode, refusedLine(what, secondRefusal(why, at.name, { weapon: a.weapon ?? "", hand: hand?.name ?? "" })));
+    second = { first: d, item: named };
   }
+  const { charge, free } = second ? { charge: false, free: false } : a;   // a charge or a free attack was the first strike's
   const items = [...(actor.itemTypes?.weapon ?? []), ...(actor.itemTypes?.trait ?? []).filter((t) => t.system?.rollable?.damage)];
-  let item = second ? offhandOf(actor, a.weapon)
+  let item = second ? second.item
     : a.weapon ? (items.find((i) => normName(i.name) === normName(a.weapon)) ?? items.find((i) => normName(i.name).startsWith(normName(a.weapon)))) : null;
   if (a.weapon && !item) return tellDM(mode, refusedLine(what, `${at.name} has no weapon or attack trait "${a.weapon}" (has: ${items.map((i) => i.name).join(", ") || "none"}).`));
   item ??= items.find((i) => i.type === "weapon" && i.system?.isEquipped && i.system?.isMelee && !i.system?.offhand?.value)
@@ -1957,7 +1992,7 @@ export async function npcAttack(a, mode) {
   // Engaged: no ranged attack without a Pistol (Core p. 161, #85). Before any setup: the system's own refusal aborts it.
   const blocked = shotBlocked(at, item);
   if (blocked) return tellDM(mode, refusedLine(what, shotRefusal(at.name, blocked)));
-  if (second && unloaded(item)) return tellDM(mode, refusedLine(`${what}, second strike`, `the ${item.name} in ${at.name}'s secondary hand is not loaded.`));
+  if (second && unloaded(item)) return tellDM(mode, refusedLine(what, secondRefusal("loaded", at.name, { weapon: item.name })));
   if (unloaded(item)) {   // no shot: its Action reloads it (never setupWeapon, which throws on an unloaded weapon)
     const r = await reload(actor, item);
     await tellDM(mode, reloadLine({ who: at.name, weapon: item.name, ...r, ...roundAndNext(scene, at.id) }));
@@ -1967,17 +2002,12 @@ export async function npcAttack(a, mode) {
   // "group": the shooter does not care whom it hits (Shooting into a Group, Core p. 162): the one it is at is rolled now
   const grp = a.group && isRanged(item) ? await groupShot(tt, at.id) : null;
   if (grp) tt = grp.token;
-  const b = attackBonus({ charge: a.charge, free: a.free, ranged: isRanged(item), surprised: !!tt.actor.hasCondition?.("surprised"), stunned: !!tt.actor.hasCondition?.("stunned") });
+  const b = attackBonus({ charge, free, ranged: isRanged(item), surprised: !!tt.actor.hasCondition?.("surprised"), stunned: !!tt.actor.hasCondition?.("stunned") });
   if (b.ups) { await actor.modifyAdvantage(b.ups); gained.add(actor.uuid); }
-  want(at.name, tt.name, { free: a.free });
-  if (second) {   // as the card's Dual Wield button: the "dualwielder" effect (-10 to its defences until its next Turn)
-    second.used = true;
-    try { if (!actor.hasSystemEffect?.("dualwielder")) await actor.addSystemEffect?.("dualwielder"); } catch (e) { console.warn("Malus fight | Dual Wielder effect", e); }
-  }
-  const off = () => { const k = "SHEET.Offhand", v = G()?.i18n?.localize?.(k); return v && v !== k ? v : "Offhand"; };
+  want(at.name, tt.name, { free });
   const ctx = { skipDialog: true, targets: [targetFor(tt)], fields: { modifier: a.modifier + b.modifier + (grp?.info.bonus ?? 0), rollMode: "publicroll" },
     ...(grp ? { malusGroup: grp.info } : {}),   // panel.js's wrapper of setupWeapon reads it: no -20 for this shot
-    ...(second ? { appendTitle: ` (${off()})`, dualWieldOffhand: true, ...(second.roll != null ? { offhandReverse: second.roll } : {}) } : {}) };
+    ...(second ? { appendTitle: ` (${localized("SHEET.Offhand", "Offhand")})`, dualWieldOffhand: true, ...(second.first.roll != null ? { offhandReverse: second.first.roll } : {}) } : {}) };
   // the system's own refusals (an arm that cannot be used, no ammunition, a status's dialog script) end the setup with
   // no test and only an error on that window's screen: the DM is told what it said, never left with silence
   const notes = [], N = globalThis.ui?.notifications, was = N?.error;
@@ -1987,6 +2017,10 @@ export async function npcAttack(a, mode) {
   try { test = item.type === "trait" ? await actor.setupTrait(item, globalThis.MalusPsych?.withFear?.(actor, ctx) ?? ctx) : await actor.setupWeapon(item, ctx); }
   finally { if (was) N.error = was; }
   if (!test) return tellDM(mode, refusedLine(what, `the system made no roll for ${at.name}'s ${item.name}${notes.length ? ` ("${notes.join('"; "')}")` : ""}.`));
+  if (second) {   // spent once the system made its roll; as the card's Dual Wield button, the "dualwielder" effect (-10 to
+    second.first.used = true;   // its defences until its next Turn)
+    try { if (!actor.hasSystemEffect?.("dualwielder")) await actor.addSystemEffect?.("dualwielder"); } catch (e) { console.warn("Malus fight | Dual Wielder effect", e); }
+  }
   forced(test);
   afterSetup(test, { group: grp?.info ?? null, outnumber: a.outnumber ?? null });   // Shooting into Melee's -20 or the group's marks; a blow's outnumbering
   await test?.roll();

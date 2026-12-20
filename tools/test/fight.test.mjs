@@ -1376,13 +1376,44 @@ test("defenceOptions: a weapon in the secondary hand is offered at the target it
   assert.equal(F.defenceChoice(o).name, "Dodge");
 });
 
-test("offhandOf: the equipped weapon in the secondary hand, the named one first", () => {
+test("heldOdds: a second strike's roll leaves out the Advantage the first strike gave (Core p. 136), once", () => {
+  foundry();
+  const second = ({ first = null, adv = 2, dual = true, breakdown = "" } = {}) => ({
+    actor: { flags: first ? { "malus-narrator": { dualWielder: first } } : {}, system: { status: { advantage: { value: adv } } } },
+    preData: { testModifier: 0, options: dual ? { dualWieldOffhand: true, offhandReverse: 43 } : {} },
+    context: { breakdown: { modifier: 0, modifiersBreakdown: breakdown } },
+  });
+  let t = second({ first: { turn: null, at: Date.now(), gained: 1 } });
+  assert.equal(F.heldOdds(t), -10);
+  assert.equal(t.preData.testModifier, -10);
+  assert.match(t.context.breakdown.modifiersBreakdown, /Dual Wielder: the first strike's Advantage, only if both hit \(Core p\. 136\) \(-10 Modifier\)/);
+  assert.equal(F.heldOdds(t), 0, "a second look adds nothing");
+  assert.equal(t.preData.testModifier, -10);
+  assert.equal(F.heldOdds(second({ first: { turn: null, at: Date.now(), gained: 2 }, adv: 1 })), -10, "only what it still holds");
+  assert.equal(F.heldOdds(second({ first: { turn: null, at: Date.now(), gained: 1 }, dual: false })), 0, "not a second strike");
+  assert.equal(F.heldOdds(second({ first: { turn: null, at: Date.now() - 60 * 60000, gained: 1 } })), 0, "an old first strike, out of a fight");
+  assert.equal(F.heldOdds(second()), 0, "no first strike's Advantage on its actor");
+  const fight = { id: "c1", round: 2, turn: 3, combatant: { id: "cb1" } };
+  globalThis.game.combats = { get: (id) => (id === "c1" ? fight : undefined) };
+  assert.equal(F.heldOdds(second({ first: { turn: "c1|2|cb1", at: 0, gained: 1 } })), -10, "the same Turn of the fight");
+  assert.equal(F.heldOdds(second({ first: { turn: "c1|1|cb1", at: Date.now(), gained: 1 } })), 0, "a Turn gone by");
+  assert.equal(F.heldOdds(second({ first: { turn: "c9|2|cb1", at: Date.now(), gained: 1 } })), 0, "a fight gone");
+  t = second({ first: { turn: "c1|2|cb1", at: 0, gained: 1 } });
+  foundry({ engine: false });
+  globalThis.game.combats = { get: () => fight };
+  F.afterSetup(t);
+  assert.equal(t.preData.testModifier, -10, "afterSetup puts it on in every window");
+  assert.equal(F.heldOdds({}), 0);
+});
+
+test("offhandOf: the equipped weapon in the secondary hand, or the named one when it is there", () => {
   const w = (name, offhand, equipped = true) => ({ name, system: { offhand: { value: offhand }, isEquipped: equipped } });
   const a = { itemTypes: { weapon: [w("Sword", false), w("Dagger", true), w("Main Gauche", true), w("Knife", true, false)] } };
   assert.equal(F.offhandOf(a).name, "Dagger");
   assert.equal(F.offhandOf(a, "Main Gauche").name, "Main Gauche");
-  assert.equal(F.offhandOf(a, "Sword").name, "Dagger", "the Sword is in the primary hand");
-  assert.equal(F.offhandOf(a, "Knife").name, "Dagger", "not equipped");
+  assert.equal(F.offhandOf(a, "main").name, "Main Gauche", "a name's start, as a line's weapon");
+  assert.equal(F.offhandOf(a, "Sword"), null, "the Sword is in the primary hand: a second strike with it is refused");
+  assert.equal(F.offhandOf(a, "Knife"), null, "not equipped");
   assert.equal(F.offhandOf({ itemTypes: { weapon: [w("Sword", false)] } }), null);
   assert.equal(F.offhandOf(null), null);
 });

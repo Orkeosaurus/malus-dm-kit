@@ -480,27 +480,39 @@ async function offhand() {
     await drop(X, [mg.id]);   // the Dagger stays the one weapon in the secondary hand, for o5's Dual Wielder
   }
 
-  // o5. Dual Wielder (Core p. 136): the system's second strike, the first roll reversed, at the off-hand target. An NPC's
-  // line says it may strike again; "> Attack: <NPC> on <token>, second strike" takes it once (#122).
+  // o5. Dual Wielder (Core p. 136): the system's second strike, the first roll reversed, at the off-hand target and without
+  // the Advantage the first strike gave ("no Advantage ... unless both attacks hit", code's, #122). An NPC's line says it
+  // may strike again; "> Attack: <NPC> on <token>, second strike" takes it once (#122).
   const dw = await give(X, { type: "talent", name: "Dual Wielder" });
   const hw = await give(X, { type: "weapon", name: "Hand Weapon" });
   if (dw.error || hw.error) { fail("o5. set-up: Dual Wielder and a Hand Weapon", dw.error ?? hw.error); return; }
   await hand(hw.id, false);
   await fresh(X);
-  ({ at, t0 } = await npcLine(`> Attack: ${X.name} on ${D.name}, ${hw.name}`, [{ roll: 34, hitloc: 50 }, { roll: 94 }]));
-  c = at?.messageId ? await card(at.messageId) : null;
+  const firstStrike = async (label) => {   // the Hand Weapon hits with 34 (the Dummy's 94 fails)
+    const { at: a1, t0: s1 } = await npcLine(`> Attack: ${X.name} on ${D.name}, ${hw.name}`, [{ roll: 34, hitloc: 50 }, { roll: 94 }]);
+    const c1 = a1?.messageId ? await card(a1.messageId) : null;
+    const r1 = await told(a1?.messageId, s1);
+    say(label, r1);
+    return { c1, r1, gained: await adv(X) };
+  };
+  const one = await firstStrike("o5");
+  check(!!one.c1?.canDualWield, "o5. Dual Wielder: the system offers the second strike on the card", one.c1);
+  check(new RegExp(`Dual Wielder \\(Core p\\. 136\\): ${X.name} may strike again with the ${dag.name}.*reversed, 43`).test(one.r1.line ?? ""),
+    "o5. the line to the DM says the NPC may strike again with its off-hand weapon, the roll reversed (43), and how (#122)", one.r1.line);
+  info(`o5. ${X.name}'s Advantage after the first strike: ${one.gained}`);
+  ({ at, t0 } = await npcLine(`> Attack: ${X.name} on ${D.name}, ${hw.name}, second strike`, []));
   r = await told(at?.messageId, t0);
-  say("o5", r);
-  check(!!c?.canDualWield, "o5. Dual Wielder: the system offers the second strike on the card", c);
-  check(new RegExp(`Dual Wielder \\(Core p\\. 136\\): ${X.name} may strike again with the ${dag.name}.*reversed, 43`).test(r.line ?? ""),
-    "o5. the line to the DM says the NPC may strike again with its off-hand weapon, the roll reversed (43), and how (#122)", r.line);
-  // the DM takes it (its target with the Advantage the first strike gave)
+  check(new RegExp(`the ${hw.name} is not in ${X.name}'s secondary hand: its second strike is with the ${dag.name}`).test(r.line ?? ""),
+    "o5. a second strike that names the primary hand's weapon is refused, and names the one it would be", r.line);
+  // the DM takes it: the off-hand target less the first strike's Advantage
   const want3 = await aim(X, dag.id, D);
   ({ at, t0 } = await npcLine(`> Attack: ${X.name} on ${D.name}, second strike`, [{ hitloc: 50 }, { roll: 94 }]));
   c = at?.messageId ? await card(at.messageId) : null;
   r = await told(at?.messageId, t0);
   say("o5. the second strike by line", r);
-  check(c?.roll === 43 && c?.target === want3.target && c?.item === dag.name, `o5. "second strike": the ${dag.name} rolls 43 (34 reversed) at the off-hand target ${want3.target}`, c);
+  check(c?.roll === 43 && c?.target === want3.target - 10 * one.gained && c?.item === dag.name,
+    `o5. "second strike" (after a refused one): the ${dag.name} rolls 43 (34 reversed) at the off-hand target ${want3.target} less ${10 * one.gained} for the first strike's Advantage`, { card: c, aimed: want3.target, gained: one.gained });
+  if (one.gained) check(/Dual Wielder: the first strike's Advantage, only if both hit/.test(c?.mods ?? ""), "o5. the card names the Advantage it leaves out among its modifiers", c?.mods);
   check(/Dual Wielder's second strike \(Core p\. 136\): .*-10 until the start of its next Turn/.test(r.line ?? ""), "o5. its line says the -10 to its defences", r.line);
   check(await inPage((u) => !!fromUuidSync(u)?.hasSystemEffect?.("dualwielder"), X.uuid), `o5. ${X.name} carries the system's Dual Wielder effect (-10 to defences until its next Turn)`);
   ({ at, t0 } = await npcLine(`> Attack: ${X.name} on ${D.name}, second strike`, []));
@@ -509,8 +521,19 @@ async function offhand() {
   ({ at, t0 } = await npcLine(`> Attack: ${D.name} on ${X.name}, second strike`, []));
   r = await told(at?.messageId, t0);
   check(/has no Dual Wielder talent/.test(r.line ?? ""), "o5. an NPC with no Dual Wielder: refused", r.line);
-  // a PC's player clicks the card's Dual Wield button: the system's own route (setupWeapon with dualWieldOffhand)
+  // a free attack is not its Action ("you may attack with both for your Action"): no second strike after it
   await revive(D, 40); await fresh(X);
+  ({ at, t0 } = await npcLine(`> Attack: ${X.name} on ${D.name}, ${hw.name}, free`, [{ roll: 34, hitloc: 50 }]));
+  r = await told(at?.messageId, t0);
+  say("o5. a free attack", r);
+  check(!/may strike again/.test(r.line ?? ""), "o5. a free attack's hit opens no second strike", r.line);
+  ({ at, t0 } = await npcLine(`> Attack: ${X.name} on ${D.name}, second strike`, []));
+  r = await told(at?.messageId, t0);
+  check(/no first strike that hit this Turn/.test(r.line ?? ""), "o5. so \"second strike\" after it is refused", r.line);
+  // a PC's player clicks the card's Dual Wield button: the system's own route (setupWeapon with dualWieldOffhand), after a
+  // first strike that hit; code leaves the first strike's Advantage out of it the same way
+  await revive(D, 40); await fresh(X);
+  const two = await firstStrike("o5. the first strike, again");
   const want2 = await aim(X, dag.id, D);
   await force([{ roll: 94 }]);
   t0 = Date.now() - 500;
@@ -524,7 +547,8 @@ async function offhand() {
   c = s2?.aid ? await card(s2.aid) : null;
   r = await told(s2?.aid, t0);
   say("o5. the system's second strike", r);
-  check(c?.roll === 43 && c?.target === want2.target, `o5. the system's second strike rolls 43 (34 reversed) at the off-hand target ${want2.target}`, c);
+  check(c?.roll === 43 && c?.target === want2.target - 10 * two.gained,
+    `o5. the system's second strike rolls 43 (34 reversed) at the off-hand target ${want2.target} less ${10 * two.gained} for the first strike's Advantage`, { card: c, aimed: want2.target, gained: two.gained });
 }
 
 // ---------- t. thrown weapons: Scatter (Core p. 163), Blast (p. 297) ----------

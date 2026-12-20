@@ -82,7 +82,8 @@ test("secondOpen: a second strike may follow only a hit the system offers it on,
   assert.equal(T.secondOpen({ canDualWield: true, hit: true }), true);
   assert.equal(T.secondOpen({ canDualWield: true, hit: false }), false, "only after a hit (Core p. 136)");
   assert.equal(T.secondOpen({ canDualWield: false, hit: true }), false);
-  assert.equal(T.secondOpen({ canDualWield: true, hit: true, second: true }), false, "a second strike opens no third");
+  assert.equal(T.secondOpen({ canDualWield: true, hit: true, free: true }), false, "\"for your Action\": a free attack opens none");
+  assert.equal(T.secondOpen({ canDualWield: true, hit: true, stray: true }), false, "a stray shot that hit a bystander opens none");
 });
 
 test("secondNote: the line tells the DM an NPC may strike again, with what, the roll, and the line that takes it", () => {
@@ -112,9 +113,20 @@ test("advantageBack: what a missed second strike takes back of the first strike'
   assert.equal(T.advantageBack({ hit: false, gained: 2, now: 1 }), 1, "never below 0");
 });
 
+test("heldModifier: the second strike's roll leaves out the first strike's Advantage (no Advantage unless both hit)", () => {
+  assert.equal(T.heldModifier({ gained: 1, now: 1 }), -10);
+  assert.equal(T.heldModifier({ gained: 2, now: 3 }), -20);
+  assert.equal(T.heldModifier({ gained: 2, now: 1 }), -10, "only what it still holds");
+  assert.equal(T.heldModifier({ gained: 0, now: 2 }), 0);
+  assert.equal(T.heldModifier({}), 0);
+  assert.equal(T.heldAdvantage({ gained: 1, now: 4 }), 1);
+});
+
 test("secondRefusal: why a second strike line did nothing", () => {
   assert.match(T.secondRefusal("talent", "Orc"), /Orc has no Dual Wielder talent/);
   assert.match(T.secondRefusal("offhand", "Orc"), /no weapon in its secondary hand/);
   assert.match(T.secondRefusal("first", "Orc"), /no first strike that hit this Turn/);
+  assert.equal(T.secondRefusal("named", "Orc", { weapon: "Sword", hand: "Dagger" }), "the Sword is not in Orc's secondary hand: its second strike is with the Dagger (Core p. 136).");
+  assert.match(T.secondRefusal("loaded", "Orc", { weapon: "Pistol" }), /the Pistol in Orc's secondary hand is not loaded/);
   assert.equal(T.secondRefusal("else", "Orc"), "");
 });
