@@ -561,11 +561,17 @@ async function offhand() {
 // weapon has no Qualities in WFRP4e 10.1.2 (so run 2's Bomb had no Blast).
 // Squares are 2 yards: the thrower at column 0, the Post 4 yards off at column 2, Stander 2 yards past it at column 3,
 // Stander 2 one square above the Post.
+// The skill's every number is given: a skill made with no modifier totals NaN in WFRP4e 10.1.2 (modifier + advances +
+// characteristic), and every throw then rolled against no target (PC run 1 of this build, 12-20)
 const skill = (X, name) => inPage(async ({ u, name }) => {
   const a = fromUuidSync(u);
   let it = a.items.find((i) => i.type === "skill" && i.name === name);
-  if (!it) [it] = await a.createEmbeddedDocuments("Item", [{ name, type: "skill", system: { characteristic: { value: "bs" }, advances: { value: 0 } } }], { skipSpecialisationChoice: true });
-  return it ? { id: it.id, name: it.name } : { error: `no ${name} made` };
+  if (!it) [it] = await a.createEmbeddedDocuments("Item", [{ name, type: "skill", system: { characteristic: { value: "bs" },
+    advanced: { value: "adv" }, grouped: { value: "isSpec" }, advances: { value: 0, costModifier: 0, force: false }, modifier: { value: 0 } } }], { skipSpecialisationChoice: true });
+  await window.__ft.sleep(300);
+  it = a.items.get(it?.id);
+  const total = Number(it?.system?.total?.value);
+  return !it ? { error: `no ${name} made` } : !Number.isFinite(total) ? { error: `${name} totals ${it.system?.total?.value}` } : { id: it.id, name: it.name, total };
 }, { u: X.uuid, name });
 const ablazeOn = (xs) => inPage((us) => us.map((u) => { const c = fromUuidSync(u)?.hasCondition?.("ablaze"); return c ? Number(c.conditionValue ?? 1) || 1 : 0; }), xs.map((x) => x.uuid));
 async function thrown() {
@@ -575,7 +581,12 @@ async function thrown() {
   const [H, P, S1, S2] = cs;
   info(`t. ${H.name}'s Ballistic Skill set to 40: ${await setChar(H, "bs", 40)}; ${P.name} 4 yards off, ${S1.name} and ${S2.name} 2 yards from it`);
   const trained = {};
-  for (const n of ["Ranged (Throwing)", "Ranged (Explosives)"]) { const k = await skill(H, n); if (k.error) fail(`t. set-up: ${n}`, k.error); else trained[n] = k.id; }
+  for (const n of ["Ranged (Throwing)", "Ranged (Explosives)"]) {
+    const k = await skill(H, n);
+    if (k.error) { fail(`t. set-up: ${n}`, k.error); return; }
+    trained[n] = k.id;
+    info(`t. ${H.name} trained in ${n}: total ${k.total}`);
+  }
   const throwAt = async (w, roll, label, more = {}) => {
     await fresh(H);
     const { at, t0 } = await npcLine(`> Attack: ${H.name} on ${P.name}, ${w.name}`, [{ roll, hitloc: 50, ...more }]);
