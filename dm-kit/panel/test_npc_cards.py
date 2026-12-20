@@ -158,6 +158,73 @@ class Summary(unittest.TestCase):
         self.assertTrue(s.endswith("npcs\\long.md"))
 
 
+TALK = """## How they talk
+- Speech: slow, a Wissenland burr; repeats the last word you said
+- Words: "by the Shallyan", "mind"
+- Lines: "Mind the step, it bites." / "Coin first, talk after, mind." / "Said that before, didn't you?"
+"""
+
+
+class HowTheyTalk(unittest.TestCase):
+    """World cards #114 Build 2 (decision 13): a "How they talk" part on NPC cards; the summary carries one sample line."""
+
+    def test_the_first_sample_line(self):
+        c = N.parse(card("Greta Holm", extra=TALK), "greta-holm.md")
+        self.assertEqual(N.says(c), "Mind the step, it bites.")
+
+    def test_curly_quotes_sub_bullets_and_unquoted_lines(self):
+        for body, want in (
+            ("- Lines: \u201cWe close at dark.\u201d \u201cNo credit.\u201d\n", "We close at dark."),
+            ("- Lines:\n  - \"Out of my yard.\"\n  - \"And take the dog.\"\n", "Out of my yard."),
+            ("- Lines: Out of my yard / And take the dog\n", "Out of my yard"),
+            ("- Speech: quick\n- lines: 'Eh? Louder.'\n", "Eh? Louder."),
+        ):
+            with self.subTest(body=body):
+                c = N.parse(card("Greta Holm", extra="## How they talk\n" + body), "g.md")
+                self.assertEqual(N.says(c), want)
+
+    def test_none_or_the_template_placeholder_is_no_line(self):
+        self.assertEqual(N.says(N.parse(card("Greta Holm"), "g.md")), "")
+        tpl = "## How they talk\n- Speech: <habits>\n- Words: <words>\n- Lines: <two or three sample lines, in the DM's own words>\n"
+        self.assertEqual(N.says(N.parse(card("Greta Holm", extra=tpl), "g.md")), "")
+        self.assertEqual(N.says(N.parse(card("Greta Holm", extra="## How they talk\n- Speech: slow\n"), "g.md")), "")
+
+    def test_the_summary_carries_it_and_its_room_grows(self):
+        c = N.parse(card("Greta Holm", extra=TALK), "greta-holm.md")
+        s = N.summary(c)
+        self.assertIn('Says: "Mind the step, it bites."', s)
+        self.assertNotIn("Coin first", s)                  # one sample line, never the rest
+        self.assertNotIn("Wissenland", s)
+        self.assertTrue(s.endswith("Card: npcs\\greta-holm.md"))
+        long = "x" * 900
+        c = N.parse(card("Greta Holm", extra=f"## Knows\n- {long}\n## Feels about each PC\n- A: warm (+1). Why: {long}\n"
+                                              + TALK.replace("Mind the step, it bites.", "Mind " + "y" * 300)), "g.md")
+        s = N.summary(c)
+        self.assertLessEqual(len(s), N.SUMMARY_CHARS + N.SAYS_CHARS)
+        self.assertGreater(len(s), N.SUMMARY_CHARS)
+        piece = next(p for p in s.split(" | ") if p.startswith("Says: "))
+        self.assertLessEqual(len(piece), N.SAYS_CHARS)
+        self.assertTrue(s.endswith("Card: npcs\\g.md"))
+
+    def test_a_card_with_no_lines_keeps_the_old_room(self):
+        long = card("Greta Holm", extra="## Knows\n- " + "x" * 900 + "\n")
+        self.assertLessEqual(len(N.summary(N.parse(long, "g.md"))), N.SUMMARY_CHARS)
+
+    def test_never_on_the_players_side(self):
+        c = N.parse(card("Greta Holm", met=True, know="A broad woman.", extra=TALK), "greta-holm.md")
+        blob = repr(N.public(c)) + repr(N.people({"g": c})) + repr(N.looks({"g": c}))
+        self.assertNotIn("Mind the step", blob)
+        self.assertNotIn("Wissenland", blob)
+
+    def test_the_template_has_the_part_after_at_the_table(self):
+        with open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "npcs", "_template.md"), encoding="utf-8") as f:
+            text = f.read()
+        self.assertIn("## How they talk\n- Speech: ", text)
+        self.assertLess(text.index("## At the table"), text.index("## How they talk"))
+        self.assertLess(text.index("## How they talk"), text.index("## Wants"))
+        self.assertEqual(N.says(N.parse(text.replace("<the name the party knows them by>", "X Y"), "_t.md")), "")
+
+
 class Public(unittest.TestCase):
     def test_secrets_never_leak(self):
         c = N.parse(SECRET_CARD, "brother-anselm.md")

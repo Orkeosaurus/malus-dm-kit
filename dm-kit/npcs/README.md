@@ -58,6 +58,11 @@ rolled:                  # what code rolled: blank, owed, character, hireling, n
 - Tell: <one prop or habit>
 - First line: <a question or a fear>
 
+## How they talk
+- Speech: <habits: pace, accent, tics>
+- Words: <words or oaths they lean on>
+- Lines: "<a sample line>" / "<another>" / "<a third, if any>"
+
 ## Wants
 ## Knows
 - <fact>: tells freely | tells if pressed | hides | lies (says <what>)
@@ -91,6 +96,16 @@ retired and ignored.
 - Dead and departed NPCs keep their card with the new `status`.
 - A new campaign: move `npcs\` to `npcs-archive\<campaign name>\` and start empty; `world\` and `scenes\` go
   with it, as `world\` and `scenes\` inside that folder.
+
+## How they talk (2026-12-20, world cards #114 Build 2)
+
+How a recurring NPC speaks, so they sound the same every night: `Speech` (pace, accent, tics), `Words` (the words or
+oaths they lean on) and `Lines`, two or three sample lines in quotes, split by ` / ` (or as bullets under `- Lines:`).
+The card's summary carries the first sample line as `Says: "..."`, so the DM is handed it with the card. Write it with
+the card of anyone recurring; an older card gets it at its next fold, from how that person already spoke in play (a
+rolled Manner line is a good start). Lines are always the DM's own words: a book NPC's are in the book's spirit, never
+the book's dialogue. Never a PC's lines. The `voice:` key (the spoken voice) is separate and unchanged. Nothing of it
+reaches a player.
 
 ## A rolled character (2026-12-16, issue #96)
 

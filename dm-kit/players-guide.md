@@ -225,6 +225,8 @@ Looking at a map with `/map` is never an action: your character hasn't done anyt
   - "Handouts": your papers.
   - "Recaps": the story so far, one page a session.
   - "People you've met": everyone the party knows, with what the party has learned about them.
+  - "What we know": the places, groups, things, lore and table rulings the party has learned of, as the
+    DM wrote them down (it appears once there is something in it).
   - "Party ledger": what the party has promised, owes, is owed and keeps somewhere. Ask the DM to add
     or settle something.
   - "Places you know": places the party has heard of or been to.

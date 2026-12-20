@@ -1,0 +1,116 @@
+"""Unit tests for tone.py (the Tone line, world cards #114 Build 2, decision 14; brief
+project-files/briefs/world-cards.md, "Build 2: the Tone line"). Run in the panel folder:
+python -m unittest test_tone -v
+"""
+import json
+import os
+import shutil
+import tempfile
+import unittest
+
+import tone as TN
+
+
+class Clean(unittest.TestCase):
+    def test_one_line_no_brackets(self):
+        self.assertEqual(TN.clean("  grim,\n rain-soaked   [and] mean  "), "grim, rain-soaked (and) mean")
+
+    def test_too_long_or_empty_is_refused(self):
+        self.assertIsNone(TN.clean(""))
+        self.assertIsNone(TN.clean("   \n "))
+        self.assertEqual(TN.clean("x" * TN.MAX_CHARS), "x" * TN.MAX_CHARS)
+        self.assertIsNone(TN.clean("x" * (TN.MAX_CHARS + 1)))
+
+
+class Line(unittest.TestCase):
+    def test_the_hidden_line(self):
+        self.assertEqual(TN.line_for("Bleak and cold, few jokes"),
+                         "[Tone, from Dustin, until he clears it: Bleak and cold, few jokes. Mood only: never above Rule "
+                         "Zero, the rules or a book's facts.]")
+
+    def test_its_own_stop_is_kept_once(self):
+        self.assertIn("few jokes. Mood only", TN.line_for("few jokes."))
+        self.assertIn("Horror! Mood only", TN.line_for("Horror!"))
+        self.assertIn("is it? Mood only", TN.line_for("is it?"))
+
+    def test_with_line_puts_it_at_the_end(self):
+        p = TN.with_line("[Clock 20:00]\nHello", "Bleak")
+        self.assertTrue(p.endswith(TN.line_for("Bleak")))
+        self.assertTrue(p.startswith("[Clock 20:00]\nHello\n\n"))
+        self.assertTrue(TN.has_line(p))
+        self.assertEqual(TN.with_line("Hello", ""), "Hello")
+        self.assertFalse(TN.has_line("Hello"))
+        self.assertEqual(TN.with_line(p, "Bleak"), p)              # never twice (a prompt sent again)
+
+
+class Refused(unittest.TestCase):
+    def test_only_a_human_gm_window_on_the_pc(self):
+        self.assertIsNone(TN.refused({"user": "Dustin", "gm": True}))
+        self.assertIn("PC itself", TN.refused({"user": "Dustin", "gm": True, "via": "relay"}))
+        self.assertIn("Gamemaster", TN.refused({"user": "Sable", "gm": False}))
+        self.assertIn("Gamemaster", TN.refused({"user": "Sable"}))
+        self.assertIn("Claude", TN.refused({"user": "Claude", "gm": True}))
+        self.assertIn("names no login", TN.refused({"gm": True}))
+
+
+class Store(unittest.TestCase):
+    def setUp(self):
+        self.tmp = tempfile.mkdtemp()
+        self.path = os.path.join(self.tmp, "tone.json")
+        self.t = TN.Tone(self.path)
+
+    def tearDown(self):
+        shutil.rmtree(self.tmp, ignore_errors=True)
+
+    def test_set_get_clear_one_per_mode(self):
+        self.assertIsNone(self.t.get("campaign"))
+        self.assertEqual(self.t.line("campaign"), "")
+        r = self.t.set("campaign", " Bleak and cold ", "Dustin", now=1000)
+        self.assertTrue(r["ok"])
+        self.assertEqual(self.t.get("campaign"), {"text": "Bleak and cold", "since": 1000, "by": "Dustin"})
+        self.assertIsNone(self.t.get("tutorial"))                      # the sandbox has its own
+        self.assertEqual(self.t.line("campaign"), TN.line_for("Bleak and cold"))
+        with open(self.path, encoding="utf-8") as f:
+            self.assertEqual(json.load(f)["campaign"]["text"], "Bleak and cold")
+        self.assertEqual(TN.Tone(self.path).get("campaign")["text"], "Bleak and cold")   # read back from the file
+        self.assertTrue(self.t.clear("campaign")["ok"])
+        self.assertIsNone(self.t.get("campaign"))
+        self.assertEqual(self.t.line("campaign"), "")
+
+    def test_a_long_one_changes_nothing(self):
+        self.t.set("tutorial", "Light", "Dustin", now=1)
+        r = self.t.set("tutorial", "x" * 151, "Dustin", now=2)
+        self.assertFalse(r["ok"])
+        self.assertIn("150", r["error"])
+        self.assertEqual(self.t.get("tutorial")["text"], "Light")
+
+    def test_a_broken_file_is_no_tone(self):
+        with open(self.path, "w", encoding="utf-8") as f:
+            f.write("{not json")
+        self.assertIsNone(TN.Tone(self.path).get("campaign"))
+        with open(self.path, "w", encoding="utf-8") as f:
+            json.dump({"campaign": {"text": ""}, "tutorial": "x"}, f)
+        t = TN.Tone(self.path)
+        self.assertIsNone(t.get("campaign"))
+        self.assertIsNone(t.get("tutorial"))
+
+    def test_a_change_on_disk_is_read(self):
+        other = TN.Tone(self.path)
+        self.t.set("campaign", "Bleak", "Dustin", now=1)
+        self.assertEqual(other.get("campaign")["text"], "Bleak")
+
+    def test_check_malus_words(self):
+        self.assertEqual(TN.shown(None), "")
+        self.t.set("campaign", "Bleak", "Dustin", now=1766190000)
+        self.t.set("tutorial", "Light", "Dustin", now=1766190000)
+        s = TN.shown(self.t)
+        self.assertIn("Campaign: Tone set since ", s)
+        self.assertIn(": Bleak.", s)
+        self.assertIn("Sandbox: Tone set since ", s)
+        self.t.clear("campaign")
+        self.t.clear("tutorial")
+        self.assertEqual(TN.shown(self.t), "")
+
+
+if __name__ == "__main__":
+    unittest.main()

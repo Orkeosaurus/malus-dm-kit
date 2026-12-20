@@ -1,4 +1,4 @@
-"""World cards and scene summaries (#114 Build 1; brief project-files/briefs/world-cards.md).
+"""World cards and scene summaries (#114 Builds 1 and 2; brief project-files/briefs/world-cards.md).
 
 Pure code, no Foundry or Claude dependency (python -m unittest test_world_cards -v). Code files and brings; it never
 writes a card's content, a summary or a truth, and never invents. Nothing random decides what the DM is told.
@@ -23,6 +23,10 @@ prompt; past that one "Also here" line of names and paths. Once a conversation, 
 20 prompts (so a place's cards come back while the party is still there). A conversation's first prompt lists the
 card names, newest changed first, and matches the handover note and the kept exchanges, so a card named in them comes
 back after a refresh. The fight desk and the roll desk are brought none (the bridge never asks).
+
+The players' journal (#114 Build 2). `known(cards)` is GET /known: for each card with `known: true` and a "Players
+know" text, its name and that text only (`public`), grouped Places, Groups, Things, Lore, Table rulings, for the
+narrator module's known.js, which keeps "What we know" (Journal > Handouts) in step. Nothing else on a card reaches it.
 
 Scene summaries. The DM's own `[note scene]` block, two to four plain lines a scene, filed by notes.py into
 scenes\\<night>.md (the sandbox: sandbox\\scenes\\). <night> is the date the night began (a gap of 6 hours or more
@@ -277,6 +281,37 @@ def names_line(cards, rel="world\\", limit=MAX_NAMES):
     if more > 0:
         line += f". {more} older card{'s' if more != 1 else ''} not listed: Grep {rel} by name or place"
     return line
+
+
+# ---------- the players' journal (Build 2, decision 6) ----------
+KNOWN_GROUPS = (("place", "places", "Places"), ("group", "groups", "Groups"), ("thing", "things", "Things"),
+                ("lore", "lore", "Lore"), ("ruling", "rulings", "Table rulings"))
+
+
+def public(card):
+    """The ONLY part of a world card that may reach players: its name, its kind and its "Players know" text, for a
+    card with `known: true`. None otherwise. Nothing else on a card (about, What it is, Said, Truth, Secrets, What
+    happened, notes, the slug or the path) passes through here."""
+    text = ((card.get("sections") or {}).get("players know") or "").strip()
+    if card.get("known") is not True or not text:
+        return None
+    return {"name": card["name"], "kind": card["kind"], "text": text}
+
+
+def known(cards):
+    """GET /known: the players' "What we know" journal (the narrator module's known.js), with a revision:
+    {"rev", "groups": [{"key", "name", "entries": [{"name", "text"}]}]}, groups in the order Places, Groups, Things,
+    Lore, Table rulings, the empty ones left out, entries by name."""
+    pub = [p for p in (public(c) for c in cards.values()) if p]
+    groups = []
+    for kind, key, label in KNOWN_GROUPS:
+        entries = sorted(({"name": p["name"], "text": p["text"]} for p in pub if p["kind"] == kind),
+                         key=lambda e: (e["name"].lower(), e["name"]))
+        if entries:
+            groups.append({"key": key, "name": label, "entries": entries})
+    rev = hashlib.sha1(repr([(g["key"], [(e["name"], e["text"]) for e in g["entries"]]) for g in groups])
+                       .encode("utf-8")).hexdigest()[:12]
+    return {"rev": rev, "groups": groups}
 
 
 # ---------- the cloud lint ----------

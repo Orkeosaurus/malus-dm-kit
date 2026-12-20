@@ -44,8 +44,8 @@ One card per NPC in `npcs\` (see CLAUDE.md, "NPC cards"); the old table moved th
 - Lambert hopes to meet a Collegiate magister in Frohnbach.
 
 ## Places
-- Frohnbach: small walled market town on the river Frohn in the Reikwald, half a day past
-  the Hooded Man ferry. Held by a Vogt for a Reikland count. Where the posters went up.
+(Places now live on world cards, one each: `world\<slug>.md`, kind `place` (Frohnbach is `world\frohnbach.md`).
+A new one is a `[world <slug>]` block; `guide/records/world-cards.md`.)
 
 ## Loot
 (Promises, debts, rewards, who carries plot or tainted things, stashed coin, banked rolls and
@@ -76,7 +76,10 @@ _Not set yet: run session zero before the next session._
 - Covers these players:
 
 ## Rulings and improvised facts
-(Date, the ruling or the fact, and the page checked or "provisional: check".)
+(Checked rulings live on world cards now, one per subject: `world\<slug>.md`, kind `ruling`; a made-up fact goes on
+the card it is about (world or NPC) or a lore card. Only "provisional: check" lines wait here, as
+`[note ruling]` files them: date, the ruling or the fact, "provisional: check". After the session each checked
+one moves onto its card: `guide/session/records.md`.)
 
 ## Stars and wishes
 (Per session: each player's star, something they liked, and wish, something they want more of.)

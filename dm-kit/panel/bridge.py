@@ -135,6 +135,12 @@ Table extras (2026-11-18):
                         engine's healing and illness (#94); ?mode=tutorial reads sandbox\\npcs
   GET  /people          {rev, people: [{name, text, actor, group}]}: the player-safe part of the
                         cards the party has met, for the "People you've met" journal (people.js)
+  GET  /known           ?mode=  {rev, groups: [{key, name, entries: [{name, text}]}]}: the "Players know" of the
+                        world cards with known: true, for the "What we know" journal (known.js; world cards #114 B2)
+  GET  /tone            ?mode=  the mode's Tone line ({text, since, by} or null) and whether the last story, start-up,
+                        handover and fight desk prompts carried it (tone.py, #114 B2)
+  POST /tone            {mode, text | clear: true, user, gm}  set or clear it, from a human Gamemaster window on the PC
+                        (never over the relay, never the Claude login): every story prompt then ends with it
   POST /rules           {text, user_id, user}  a question for the rules clerk (rules_clerk.py);
                         returns {ok, id}. The DM is not told and spends no turn.
   GET  /rules-out       answers waiting for delivery;  POST /rules-delivered {ids: [...]}
@@ -326,6 +332,7 @@ import rolled as RL  # noqa: E402
 import nemeses as NM  # noqa: E402
 import quirks as QK  # noqa: E402
 import world_cards as WC  # noqa: E402
+import tone as TN  # noqa: E402
 
 PORT = 30777
 STATE_FILES = {"campaign": os.path.join(HERE, "state.json"),
@@ -421,6 +428,13 @@ def scene_folder(mode):
 
 WORLD_PEEK = {}        # mode -> the peek endpoint's own recall (POST /world-peek), never the DM's
 WC_NONE = {"block": "", "npcs": [], "handed": [], "place": None}
+# The Tone line (tone.py, #114 Build 2): Dustin's mood line at the end of every story prompt until he clears it, one a
+# mode, kept in panel\tone.json (runtime state). TONE_SEEN: whether the last prompt of each sort carried it (GET /tone,
+# the PC test): {mode: {"story" | "startup" | "handover" | "desk": {"t", "kind", "tone"}}}, never a prompt's text.
+# Bound to its file only in main(), so a unit test run on the PC never meets a Tone Dustin has set.
+TONE_FILE = os.path.join(HERE, "tone.json")
+TONE = TN.Tone(None)
+TONE_SEEN = {}
 # The guided tutorial (issue #101): its start set and lessons, and the run's record while one runs (tutorial_run.py)
 TUTORIAL_DIR = os.path.join(SANDBOX_DIR, "tutorial")
 TUTORIAL_RUN_FILE = os.path.join(HERE, "tutorial-run.json")
@@ -3000,6 +3014,7 @@ class DM:
         """The DM's turn, and a fresh conversation when its own could not be resumed (the same prompt goes again).
         lines, held_ms: how many typed lines and rolls it answers and how long the first waited (usage.jsonl)."""
         self.turn_lines, self.turn_held_ms = lines, held_ms
+        prompt = self._with_tone(prompt, "story", kind)     # Dustin's Tone line, last (#114 Build 2)
         self._turn(kind, prompt, whisper_pc, c)
         if self.lost:
             try:
@@ -3008,6 +3023,22 @@ class DM:
             except Exception as e:
                 log(f"recovery error ({self.mode}): {e!r}")
                 self._end_quiet_turn()
+
+    def _with_tone(self, prompt, where, kind):
+        """The prompt with the mode's Tone line at its end (tone.py, #114 Build 2), for the story DM's prompts only:
+        where is "story" or "startup". The handover and the fight desk call _tone_seen alone (they never carry it)."""
+        try:
+            e = TONE.get(self.mode)
+            prompt = TN.with_line(prompt, e["text"] if e else "")
+        except Exception as e:                       # a broken tone.json never holds a turn up
+            log(f"tone ({self.mode}): not read: {e!r}")
+        self._tone_seen(where, kind, prompt)
+        return prompt
+
+    def _tone_seen(self, where, kind, prompt):
+        """Whether this sort of prompt carried the Tone line (GET /tone; the PC test). Never the prompt's text."""
+        TONE_SEEN.setdefault(self.mode, {})[where] = {"t": round(time.time(), 1), "kind": kind,
+                                                      "tone": TN.has_line(prompt)}
 
     def _begin_turn(self, kind, whisper_pc):
         """A turn the table may see begins (the DM's or the fight desk's)."""
@@ -3179,7 +3210,9 @@ class DM:
             f"{RF.k(RF.growth(before, base))} grown since its start: handover")
         timeout = float(rc["handover_timeout_seconds"])
         t0 = time.time()
-        res = self._quiet_turn("handover", RF.handover_prompt(self.mode, time.strftime(CLOCK_LINE), NT.waiting(self._note_paths())), timeout)
+        prompt = RF.handover_prompt(self.mode, time.strftime(CLOCK_LINE), NT.waiting(self._note_paths()))
+        self._tone_seen("handover", "handover", prompt)   # never the Tone line (#114 Build 2)
+        res = self._quiet_turn("handover", prompt, timeout)
         if res == "timeout":                       # let the turn end before anything else goes to this process
             if not self.turn_done.wait(max(60.0, 15 * 60 - timeout)):
                 self.kill()
@@ -3244,6 +3277,7 @@ class DM:
         prompt = RF.startup_prompt(self.mode, note_text, groups, whispers, why, time.strftime(CLOCK_LINE),
                                    extras=(npc, self._scribe_block(since), tastes_block(self.mode), self._spot_block(first=True), off, rolls),
                                    state=state, tonight=tonight)
+        prompt = self._with_tone(prompt, "startup", "startup")   # Dustin's Tone line, last (#114 Build 2)
         t0 = time.time()
         res = self._quiet_turn("startup", prompt, float(rc["handover_timeout_seconds"]))
         if res == "timeout":
@@ -3487,6 +3521,7 @@ class DM:
                 self._desk_start(desk)
             self.turn_proc = desk.proc
             desk.turns += 1
+            self._tone_seen("desk", kind, prompt)  # the fight desk never gets the Tone line (#114 Build 2)
             desk.proc.stdin.write(json.dumps({"type": "user", "message": {"role": "user", "content": prompt}}) + "\n")
             desk.proc.stdin.flush()
             if not self.turn_done.wait(FD.TURN_SECONDS):
@@ -6719,6 +6754,46 @@ def world_get(mode):
     return out
 
 
+def known_get(mode):
+    """GET /known?mode=: the players' "What we know" journal (world cards #114 Build 2, the narrator module's known.js):
+    for each card with `known: true`, only its name and its "Players know", grouped Places, Groups, Things, Lore, Table
+    rulings (world_cards.known). Asked every 10 s by the table's Gamemaster window; a broken card is skipped here
+    without a log line (prompts log it)."""
+    mode = "tutorial" if mode == "tutorial" else "campaign"
+    try:
+        return {"ok": True, "mode": mode, **WC.known(WC.load(world_folder(mode)))}
+    except Exception as e:
+        log(f"known ({mode}): {e!r}")
+        return {"ok": False, "mode": mode, "error": str(e)}
+
+
+def tone_get(mode):
+    """GET /tone?mode=: the mode's Tone (tone.py, #114 Build 2), {text, since, by} or None, and whether the last prompt
+    of each sort carried it (story, startup, handover, desk; never a prompt's text). The GM panel's Tone button and the
+    PC test; the players' relay never carries /tone."""
+    mode = "tutorial" if mode == "tutorial" else "campaign"
+    return {"ok": True, "mode": mode, "tone": TONE.get(mode), "max": TN.MAX_CHARS,
+            "seen": dict(TONE_SEEN.get(mode) or {})}
+
+
+def tone_post(data):
+    """POST /tone {mode, text | clear: true, user, gm}: set or clear the mode's Tone, from a human Gamemaster window on
+    the PC itself (tone.refused). The next story prompt of that mode ends with it, or no longer does."""
+    mode = "tutorial" if data.get("mode") == "tutorial" else "campaign"
+    no = TN.refused(data)
+    if no:
+        log(f"tone ({mode}): refused for {data.get('user')!r}: {no}")
+        return {"ok": False, "error": no}
+    if data.get("clear"):
+        r = TONE.clear(mode)
+        log(f"tone ({mode}): cleared by {data.get('user')}")
+    else:
+        r = TONE.set(mode, data.get("text"), data.get("user"))
+        if r.get("ok"):
+            log(f"tone ({mode}): set by {data.get('user')}: {r['tone']['text']}")
+    return {**r, "mode": mode, "tone": TONE.get(mode)}
+
+
 def world_peek(data):
     """POST /world-peek {mode, text, said, heard, scene, first, reset}: the world card block a prompt carrying `text`
     would get, from the peek's own recall (kept between calls, like a conversation; never the DM's). said: a player's
@@ -7013,6 +7088,10 @@ class Handler(BaseHTTPRequestHandler):
             return self._send(200, {"handouts": list_handouts(q.get("mode", [None])[0])})
         if self.path.startswith("/whispers"):
             return self._send(200, {"whispers": list_whispers()})
+        if self.path.startswith("/known"):         # the players' "What we know" journal (#114 Build 2)
+            return self._send(200, known_get(q.get("mode", ["campaign"])[0]))
+        if self.path.startswith("/tone"):          # the Tone line (#114 Build 2): GM windows on the PC only
+            return self._send(200, tone_get(q.get("mode", ["campaign"])[0]))
         if self.path.startswith("/people"):
             folder = SANDBOX_NPC_DIR if q.get("mode", ["campaign"])[0] == "tutorial" else NPC_DIR
             return self._send(200, N.people(N.load(folder, log)))
@@ -7165,6 +7244,8 @@ class Handler(BaseHTTPRequestHandler):
             return self._send(200, rolled_post(data))
         if self.path == "/world-peek":             # the world card block a line would bring (the PC test, #114)
             return self._send(200, world_peek(data))
+        if self.path == "/tone":                   # the Tone line (tone.py, #114 Build 2): never over the relay
+            return self._send(200, tone_post(data))
         if self.path == "/adventures":             # the DM Helper's adventure action (adventures.py, issue #55)
             code, body = adventures_post(data)
             return self._send(code, body)
@@ -7289,6 +7370,7 @@ def main():
         return
     global ENGINE, SCRIBE, NPCS, NPCS_SANDBOX, CLERK, HAND, GATE, ROLL_DESK, SPOT_LIVE
     SPOT_LIVE = True                              # the real bridge: the spotlight's sheets are kept (spotlight.py)
+    TONE.path = TONE_FILE                         # the real bridge: Dustin's Tone line (tone.py, #114 Build 2)
     lcfg()                                        # writes local-config.json with the defaults if it's new
     ENGINE = L.Engine(LOCAL_CONFIG, log=log)      # adopts a model server an earlier bridge started
     HAND = TH.Hand(HAND_CONFIG, usage_log=USAGE_LOG, hand_log=HAND_LOG, log=log, on_cap=hand_capped)

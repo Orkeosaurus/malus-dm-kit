@@ -16,6 +16,11 @@ group: The Old Toll Inn
 - Tell: counts the candles on every table before she answers
 - First line: "Board's twelve shillings a week, paid Bezahltag, and I've seen your kind skip."
 
+## How they talk
+- Speech: brisk and flat, money first, a question answered with a price
+- Words: "paid Bezahltag", "your kind", "on the slate"
+- Lines: "Twelve shillings, and the candles are extra." / "My husband kept that gate. His cousins can whistle for it." / "Eat, then talk. You'll lie less on a full belly."
+
 ## Wants
 - The inn's debts paid and the old toll rights kept from her late husband's cousins
 

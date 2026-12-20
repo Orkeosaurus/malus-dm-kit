@@ -8,7 +8,17 @@ issue: #114. Generic for any campaign. It also answers campaign memory map
 **Build 1 PASSED its PC step 2026-12-19** (thread "Build world cards Build 1"; main 07c52c7 to a8ff345). Run 2 at
 763ffcd played the whole sandbox evening, the refresh and the scribe's pass, all passing, with the quiz at 9 of 10;
 run 4 at a8ff345 (`--quiz-only`) scored 10 of 10 after the summary's "More on the card" line and the guide part's
-"read the card first" line. Builds 2 and 3 not started.
+"read the card first" line.
+
+**Build 2 coded 2026-12-20** (thread "Build world cards Build 2", on Opus 5.5 at medium, not Fable: Dustin told), on
+main untested until its PC step: `node dm-kit/build-test/world-cards/test-world-cards-b2.mjs` after
+`restart-bridge.mjs` and `reload-gm.mjs --if-stale` (the bridge and the narrator module both changed). Choices the
+brief left open: the Tone is bound to `panel\tone.json` only in the running bridge (a unit test run on the PC never
+meets one), its button reads "Tone" or "Tone: on" in the panel's header, and the journal is made only once a card is
+known with a "Players know" text (no empty journal in either mode). Frohnbach became `world\frohnbach.md` with
+`known: true` (the hook names it) and its "Players know" left for the DM to write, so nothing new reaches the players
+yet. The fight desk's prompt is checked by a unit test (test_fight_desk.ToneNeverAtTheDesk); the PC test plays no
+fight. Build 3 not started.
 
 ## Where it came from
 

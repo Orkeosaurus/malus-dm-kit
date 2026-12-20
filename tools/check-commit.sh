@@ -44,6 +44,7 @@ PATH_RE+='|^dm-kit/sandbox/handover\.md$'
 PATH_RE+='|\.(pdf|epub|zip|gguf|mp3|wav|ogg|flac|m4a|aac|opus|wma|mp4|m4v|webm|mov|mkv|avi)$'
 PATH_RE+='|(^|/)(elevenlabs\.json|settings\.local\.json|\.env|whispers\.json)$'
 PATH_RE+='|\.key$|(^|/)state[^/]*\.json$|(^|/)panel/rules\.json$|\.bak[^/]*$'
+PATH_RE+='|(^|/)panel/tone\.json(\.tmp)?$'                   # Dustin's Tone line (#114 B2), runtime state
 PATH_RE+='|(^|/)compendium-details\.json$'                 # the bestiaries' own numbers (adventure loader)
 
 # Key patterns (the five the old sync scan used).

@@ -267,13 +267,51 @@ def _newest_notes(body, n):
     return list(reversed(notes[-n:]))
 
 
+SAYS_CHARS = 140      # the summary's "Says:" piece, and the room it adds (world cards #114 Build 2, decision 13)
+_QUOTED = re.compile(r"\"([^\"]+)\"|\u201c([^\u201d]+)\u201d|(?<!\w)'([^']+)'(?!\w)|\u2018([^\u2019]+)\u2019")
+
+
+def says(card):
+    """The first sample line of the card's "How they talk" part (its "- Lines:" bullet: quoted lines, or lines split by
+    " / " or "|", or the bullets under it), "" when it has none or only the template's placeholder. Never a PC's: no PC
+    has a card. World cards #114 Build 2 (decision 13): the summary carries it, so the DM voices them the same way."""
+    body = ((card.get("sections") or {}).get("how they talk") or "")
+    text, on = [], False
+    for line in body.splitlines():
+        m = re.match(r"^(\s*)[-*]\s+(.*)$", line)
+        if m and not m.group(1):                             # a top-level bullet: Speech, Words, Lines
+            label, _, rest = m.group(2).partition(":")
+            on = label.strip().lower() == "lines"
+            if on:
+                text.append(rest.strip())
+        elif on and line.strip():                            # the lines under "- Lines:", bulleted or not
+            text.append(re.sub(r"^\s*[-*]\s+", "", line).strip())
+    joined = " ".join(t for t in text if t).strip()
+    if not joined or joined.startswith("<"):
+        return ""
+    q = _QUOTED.search(joined)
+    if q:
+        first = next(g for g in q.groups() if g)
+    elif len(text) > 1 and not text[0]:
+        first = text[1]                                      # "- Lines:" with the lines as bullets under it
+    else:
+        first = re.split(r"\s+/\s+|\s*\|\s*", joined)[0]
+    first = first.strip().strip("\"'\u201c\u201d\u2018\u2019").strip()
+    return "" if first.startswith("<") else first
+
+
 def summary(card, limit=SUMMARY_CHARS):
     """About 600 characters: who they are, what they want and know, how they feel about each PC,
     the two newest things that happened, the two newest notes from play not yet filed, and where the card is.
-    A card with a rolled character carries its main lines too, and may then run to 800 (#96)."""
+    A card with a rolled character carries its main lines too, and may then run to 800 (#96). A card with "How they
+    talk" carries its first sample line ("Says:"), and its room grows by SAYS_CHARS (world cards #114 Build 2)."""
     rolled = _rolled_piece(card)
-    if rolled and limit == SUMMARY_CHARS:
+    line = says(card)
+    default = limit == SUMMARY_CHARS
+    if rolled and default:
         limit = ROLLED_SUMMARY_CHARS
+    if line and default:
+        limit += SAYS_CHARS
     s = card["sections"]
     head = card["name"]
     bits = [x for x in (card["role"], card["place"], card["status"] if card["status"] != "alive" else "") if x]
@@ -288,7 +326,8 @@ def summary(card, limit=SUMMARY_CHARS):
     news = "; ".join(l.lstrip("- ").strip() for l in _lines(s.get("what happened"), 2))
     noted = "; ".join(_newest_notes(s.get(NOTES_SECTION), 2))
     tail = f"Card: npcs\\{card['slug']}.md"
-    fixed = [f"Feels: {' | '.join(feels)}" if feels else "", f"Lately: {news}" if news else "",
+    fixed = [_clip(f'Says: "{line}"', SAYS_CHARS) if line else "",
+             f"Feels: {' | '.join(feels)}" if feels else "", f"Lately: {news}" if news else "",
              _clip(f"Noted in play, to file: {noted}", 240) if noted else "", _clip(rolled, 420), tail]
     fixed = [x for x in fixed if x]
     room = limit - len(head) - sum(len(x) + 3 for x in fixed) - 6

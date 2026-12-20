@@ -265,6 +265,7 @@ it. Fear and Terror are code's (Look-ups, Rules): tell players ahead what a crea
   say it's provisional and note it under "Rulings and improvised facts" (a `[note ruling]` block);
   check the book after the session and correct it openly next time. Improvised facts (an NPC's
   name, a price) go there too. Check that list first, so the same question gets the same answer.
+- A checked ruling lives on a ruling card (`world/`, one per subject, brought by its words): read it before ruling the same again.
 - Never change or drop a book rule yourself. If a rule is hurting the game, tell Dustin out of
   character; he decides, and you log it.
 - A rule applied wrongly earlier: the earlier result stands; apply it correctly from now and say

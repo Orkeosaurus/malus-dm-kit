@@ -15,6 +15,11 @@ group: The Old Toll Inn
 - Tell: turns his good ear towards whoever speaks
 - First line: "Eh? Louder. Shoe or mend?"
 
+## How they talk
+- Speech: too loud, short, says "Eh?" before he answers anything
+- Words: "Eh?", "mend", "iron don't lie"
+- Lines: "Eh? Louder. The anvil took that ear." / "Shoe's a shilling. Mending's what it costs." / "Kettleford smith, by hand, and nobody reads it on the way."
+
 ## Wants
 - A sealed letter carried to the smith at Kettleford, quietly
 

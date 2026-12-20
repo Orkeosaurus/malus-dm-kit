@@ -20,6 +20,11 @@ rolled:                  # code's: leave blank (code rolls an improvised person'
 - Tell: <one prop or habit>
 - First line: <a question or a fear>
 
+## How they talk
+- Speech: <habits: pace, accent, tics>
+- Words: <words or oaths they lean on>
+- Lines: <two or three sample lines in quotes, in your own words: "..." / "...">
+
 ## Wants
 - <one line>
 

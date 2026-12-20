@@ -440,6 +440,7 @@ import threading  # noqa: E402
 import bridge as B  # noqa: E402
 import npc_cards as N  # noqa: E402
 import refresh as RF  # noqa: E402
+import tone as TN  # noqa: E402
 
 
 def usage(ctx, out=50):
@@ -1046,6 +1047,39 @@ class Review(DeskCase):
         self.say("[As Miri (Tutorial), played by Sable] I stab him.")
         self.assert_failed_back("it gave no answer", "I stab him.")
 
+
+
+class ToneNeverAtTheDesk(DeskCase):
+    """The Tone line (tone.py, world cards #114 Build 2) ends the story DM's prompts, never the fight desk's."""
+
+    def setUp(self):
+        super().setUp()
+        self.saved_tone = B.TONE
+        B.TONE = TN.Tone(os.path.join(_TMP.name, "tone.json"))
+        B.TONE_SEEN.clear()
+        B.tone_post({"mode": self.MODE, "text": "Grim", "user": "Dustin", "gm": True})
+
+    def tearDown(self):
+        B.tone_post({"mode": self.MODE, "clear": True, "user": "Dustin", "gm": True})
+        B.TONE = self.saved_tone
+        B.TONE_SEEN.clear()
+        super().tearDown()
+
+    def _dm_answer(self, proc, prompt):            # the knife line is no longer the prompt's last
+        if "I draw my knife." in prompt:
+            return [said(proc, "Steel rasps.\n\n" + BRIEF + "\n\n> Combat: start Thug", 41_000), result(proc)]
+        return super()._dm_answer(proc, prompt)
+
+    def test_the_dm_gets_it_and_the_desk_never(self):
+        self.open_fight()
+        self.say("[As Miri (Tutorial), played by Sable] I stab him.")
+        self.assertTrue(self.dms()[0].prompts[0].endswith(TN.line_for("Grim")))
+        self.assertEqual(len(self.desks()), 1)
+        for p in self.desks()[0].prompts:
+            self.assertNotIn(TN.HEAD, p)
+        seen = B.TONE_SEEN[self.MODE]
+        self.assertTrue(seen["story"]["tone"])
+        self.assertFalse(seen["desk"]["tone"])
 
 # ---------- the GM guide reread (#87, 2026-12-03) ----------
 class TestGMGuideFightLines(unittest.TestCase):

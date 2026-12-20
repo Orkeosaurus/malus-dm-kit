@@ -11,7 +11,9 @@ still to find, settled ones as a count; `all: true` prints every clock): set bac
 new faction or NPC who will act offstage. Write it as if for a
 stranger: names, places, who wants what. Fold the notes code filed (see "Notes for the records"):
 each card's "Notes from play (to file)" into its sections, emptied, and the log's "To file" lines
-where they belong. Keep the file under ~300 lines by condensing old sessions.
+where they belong. A provisional ruling checked tonight moves from the log onto a ruling card (`world/`, one per
+subject; a made-up fact onto the card it is about), and a recurring NPC whose card has no "How they talk" gets one
+from how they spoke in play (`npcs/README.md`). Keep the file under ~300 lines by condensing old sessions.
 Last, write the session recap and its `"previously"` (see "Session recaps"); say in one plain
 line that it is in the Journal under Recaps. At an adventure's end, a Fate or Resilience point
 (Core p. 264): propose it on Dustin's card with the XP (`> Do: sheet <PC>, fate +1, <why>`, `guide/session/xp.md`),

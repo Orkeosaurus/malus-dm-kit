@@ -945,6 +945,7 @@ function build() {
       ${game.user.isGM ? `<button class="mdm-alerts" title="Let the DM speak up by itself when something it was waiting for happens at the table, or a PC drops to 0 Wounds. Off: it still learns what happened, but only when someone types.">Alerts</button>` : ""}
       ${game.user.isGM ? `<button class="mdm-scribe">Scribe</button>` : ""}
       ${game.user.isGM && game.user.name !== "Claude" ? `<button class="mdm-readybtn" title="Ask everyone at the table whether they're ready (a popup with a soft chime; /ready <why> in the chat does the same)">Ready?</button>` : ""}
+      ${game.user.isGM && game.user.name !== "Claude" ? `<button class="mdm-tonebtn" title="A line of mood for the DM's story prompts until you clear it (players never see it)">Tone</button>` : ""}
       <button class="mdm-mapbtn" title="Look at the map with the party on it: only on your screen, nothing is posted (/map in the chat does the same). Press again to go back.">Map</button>
       <button class="mdm-replaylast" title="Hear the DM's last reply again (only you)">Replay</button>
       <button class="mdm-stopvoice" title="Stop the DM's voice on this computer">Hush</button>
@@ -1097,6 +1098,9 @@ function build() {
   // Alerts (DM Helper, GM login only): the switch lives in the bridge (watch-config.json)
   const readyBtn = el.querySelector(".mdm-readybtn");
   if (readyBtn) readyBtn.onclick = async () => { try { (await import("./ready.js")).startReady(""); } catch (e) { console.warn("Malus DM | ready check", e); } };
+  // Tone (world cards #114 Build 2): Dustin's mood line on the story DM's prompts, his own GM window only (tone.js)
+  const toneBtn = el.querySelector(".mdm-tonebtn");
+  if (toneBtn) import("./tone.js").then((m) => m.initToneButton(toneBtn, { api, mode })).catch((e) => console.warn("Malus DM | tone", e));
   const alertsBtn = el.querySelector(".mdm-alerts");
   if (alertsBtn) alertsBtn.onclick = async () => {
     try { const r = await api("/alerts", { on: !alertsOn }); alertsOn = r?.alerts_on ?? !alertsOn; alertsLabel(); }

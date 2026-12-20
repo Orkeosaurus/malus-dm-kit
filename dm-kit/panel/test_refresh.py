@@ -15,6 +15,7 @@ import unittest
 import bridge as B
 import npc_cards as N
 import refresh as RF
+import tone as TN
 import world_cards as WC
 import watch as W
 
@@ -806,6 +807,33 @@ class CampaignNudges(BridgeCase):
         self.assertIn("panel/handover/campaign.md", self.procs[0].prompts[0])
         self.assertIn("campaign-arc.md", self.procs[1].prompts[0])
 
+
+
+class ToneLine(BridgeCase):
+    """The Tone line (tone.py, world cards #114 Build 2): the start-up prompt of a fresh conversation ends with it, the
+    handover prompt never carries it."""
+
+    def setUp(self):
+        super().setUp()
+        self.saved_tone = B.TONE
+        B.TONE = TN.Tone(os.path.join(_TMP.name, "tone.json"))
+        B.TONE_SEEN.clear()
+        B.tone_post({"mode": self.MODE, "text": "Bleak, wet and afraid", "user": "Dustin", "gm": True})
+
+    def tearDown(self):
+        B.tone_post({"mode": self.MODE, "clear": True, "user": "Dustin", "gm": True})
+        B.TONE = self.saved_tone
+        B.TONE_SEEN.clear()
+        super().tearDown()
+
+    def test_the_start_up_prompt_carries_it_and_the_handover_never(self):
+        self.d._refresh("quiet")
+        old, new = self.procs
+        self.assertNotIn(TN.HEAD, old.prompts[0])
+        self.assertTrue(new.prompts[0].endswith(TN.line_for("Bleak, wet and afraid")))
+        seen = B.TONE_SEEN[self.MODE]
+        self.assertFalse(seen["handover"]["tone"])
+        self.assertTrue(seen["startup"]["tone"])
 
 if __name__ == "__main__":
     unittest.main()

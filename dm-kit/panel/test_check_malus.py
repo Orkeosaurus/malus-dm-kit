@@ -583,6 +583,29 @@ class Cards(unittest.TestCase):
             self.assertIn("campaign: the-key.md: its words never count", r["detail"])
 
 
+class ToneRow(unittest.TestCase):
+    """The Tone line (#114 Build 2, tone.py): a row only while one is set, with its date and words."""
+
+    def test_a_row_only_while_one_is_set(self):
+        import tempfile
+        import time
+        import tone as TN
+        with tempfile.TemporaryDirectory() as d:
+            path = os.path.join(d, "tone.json")
+            self.assertIsNone(cm.check_tone({}, {}, path=path))
+            store = TN.Tone(path)
+            since = time.mktime((2026, 12, 20, 21, 5, 0, 0, 0, -1))
+            store.set("tutorial", "Bleak and wet", "Dustin", now=since)
+            r = cm.check_tone({}, {}, path=path)
+            self.assertEqual(r["state"], "info")
+            self.assertEqual(r["name"], "Tone line")
+            self.assertIn("Sandbox: Tone set since 2026-12-20 21:05: Bleak and wet.", r["detail"])
+            self.assertNotIn("Campaign", r["detail"])
+            store.clear("tutorial")
+            self.assertIsNone(cm.check_tone({}, {}, path=path))
+        self.assertLess(cm.ORDER.index("cards"), cm.ORDER.index("tone"))
+        self.assertIn("tone", cm.ORDER)
+
 class Lookups(unittest.TestCase):
     """The guide's look-ups (#89): every part guide/parts.json lists is there."""
 

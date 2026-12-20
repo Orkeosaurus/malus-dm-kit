@@ -992,6 +992,18 @@ def check_cards(c, st, kit=None):
     return result("cards", name, "ok", detail)
 
 
+def check_tone(c, st, path=None):
+    """The Tone line (world cards #114 Build 2, tone.py): while Dustin has one set, a row says so, with its date and
+    words ("Campaign: Tone set since <date>: <text>."), so a mood line is never left on by mistake. No row while none is
+    set. Read off panel\\tone.json, so it works with the bridge down."""
+    import tone as TN
+    words = TN.shown(TN.Tone(path or os.path.join(HERE, "tone.json")))
+    if not words:
+        return None
+    return result("tone", "Tone line", "info", words + " Every story prompt of that mode ends with it.",
+                  "Clear it with the Tone button in the DM panel when the mood has passed.")
+
+
 def check_versions(c, st, last):
     h = fresh_health(c, st)
     if not h:
@@ -1009,7 +1021,7 @@ def check_versions(c, st, last):
 
 
 ORDER = ["foundry", "backup", "repo", "disk", "bridge", "claude", "gm", "inside", "mcp", "voice", "log", "notes", "net", "music", "rules",
-         "local", "hand", "gate", "fight", "rolls", "blows", "gather", "do", "marks", "space", "sandbox", "world", "ranges", "encounters", "adventures", "lookups", "cards", "tastes", "practice", "players", "versions"]
+         "local", "hand", "gate", "fight", "rolls", "blows", "gather", "do", "marks", "space", "sandbox", "world", "ranges", "encounters", "adventures", "lookups", "cards", "tone", "tastes", "practice", "players", "versions"]
 
 
 def run_checks(c, st, last, speak, only=None, voice_done=False):
@@ -1020,7 +1032,7 @@ def run_checks(c, st, last, speak, only=None, voice_done=False):
         "notes": check_notes, "net": check_internet, "music": check_music, "rules": check_rules, "local": check_local, "hand": check_hand,
         "gate": check_gate, "fight": check_fight, "rolls": check_rolls, "blows": check_blows, "gather": check_gather, "do": check_do,
         "marks": check_marks, "space": check_space, "sandbox": check_sandbox, "world": check_world, "ranges": check_ranges, "encounters": check_encounters,
-        "adventures": check_adventures, "lookups": check_lookups, "cards": check_cards, "tastes": check_tastes,
+        "adventures": check_adventures, "lookups": check_lookups, "cards": check_cards, "tone": check_tone, "tastes": check_tastes,
         "practice": check_practice,
         "players": check_players, "versions": lambda c, st: check_versions(c, st, last),
     }

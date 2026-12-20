@@ -314,6 +314,62 @@ class Summary(Base):
         self.assertIn("Noted in play, to file: 3: third; 2: second", s)
 
 
+class Known(Base):
+    """World cards #114 Build 2 (decision 6): the players' "What we know" journal, from "Players know" only."""
+
+    def secret_cards(self):
+        self.put("the-red-door", card("The Red Door", "place", known=True, about="ABOUTWORD inn by the bridge",
+                                      s_what_it_is="- WHATWORD an inn", s_secrets="- SECRETWORD a tunnel",
+                                      s_what_happened="- NEWSWORD", s_notes_from_play_to_file="- NOTEWORD",
+                                      s_players_know="An inn with a red door by the bridge."))
+        self.put("the-drowned-bell", card("The Drowned Bell", "lore", known=True, place="The Red Door",
+                                          s_said="- SAIDWORD a bell", s_truth="- TRUTHWORD smugglers",
+                                          s_players_know="Folk say a bell tolls under the river."))
+        self.put("the-iron-seal", card("The Iron Seal", "thing", s_what_it_is="- An iron seal",
+                                       s_players_know="An old seal."))                      # not known yet
+        self.put("the-red-caps", card("The Red Caps", "group", known=True, s_what_it_is="- A gang"))   # nothing written
+        self.put("wading", card("Wading the ford", "ruling", known=True, s_ruling="- RULINGWORD Athletics",
+                                s_players_know="Wading a ford in flood: an Athletics test."))
+        self.put("a-camp", card("A camp", "place", known=True, s_players_know="A camp in the woods."))
+
+    def test_only_known_cards_with_players_know_and_only_that_text(self):
+        self.secret_cards()
+        got = WC.known(WC.load(self.world))
+        blob = repr(got)
+        for word in ("ABOUTWORD", "WHATWORD", "SECRETWORD", "NEWSWORD", "NOTEWORD", "SAIDWORD", "TRUTHWORD",
+                     "RULINGWORD", "Iron Seal", "Red Caps", "the-red-door", "world\\"):
+            self.assertNotIn(word, blob)
+        self.assertEqual([g["name"] for g in got["groups"]], ["Places", "Lore", "Table rulings"])
+        self.assertEqual([e["name"] for e in got["groups"][0]["entries"]], ["A camp", "The Red Door"])   # by name
+        self.assertEqual(got["groups"][0]["entries"][1], {"name": "The Red Door", "text": "An inn with a red door by the bridge."})
+        self.assertEqual(got["groups"][0]["key"], "places")
+        self.assertEqual(set(got["groups"][0]), {"key", "name", "entries"})
+
+    def test_public_is_none_unless_known_and_written(self):
+        self.secret_cards()
+        cards = WC.load(self.world)
+        self.assertIsNone(WC.public(cards["the-iron-seal"]))
+        self.assertIsNone(WC.public(cards["the-red-caps"]))
+        self.assertEqual(set(WC.public(cards["the-drowned-bell"])), {"name", "kind", "text"})
+
+    def test_a_template_placeholder_is_never_shown(self):
+        self.put("x", card("X", "place", known=True, s_players_know="<what the party has learned>"))
+        self.assertEqual(WC.known(WC.load(self.world))["groups"], [])
+
+    def test_the_rev_changes_only_with_what_players_see(self):
+        self.secret_cards()
+        rev = WC.known(WC.load(self.world))["rev"]
+        self.put("the-iron-seal", card("The Iron Seal", "thing", s_what_it_is="- Changed", s_players_know="An old seal."))
+        self.assertEqual(WC.known(WC.load(self.world))["rev"], rev)
+        self.put("the-iron-seal", card("The Iron Seal", "thing", known=True, s_players_know="An old seal."))
+        got = WC.known(WC.load(self.world))
+        self.assertNotEqual(got["rev"], rev)
+        self.assertEqual([g["name"] for g in got["groups"]], ["Places", "Things", "Lore", "Table rulings"])
+
+    def test_no_cards_no_groups(self):
+        self.assertEqual(WC.known({})["groups"], [])
+
+
 class Scenes(Base):
     def test_night_date_runs_past_midnight(self):
         t0 = time.mktime((2026, 12, 19, 22, 0, 0, 0, 0, -1))

@@ -15,6 +15,11 @@ group:
 - Tell: oils the squeaking wheel of her handcart and never stops it squeaking
 - First line: "Lamp oil, rope, bandages, a good shield: what's your trouble, dear?"
 
+## How they talk
+- Speech: quick and warm, a seller's patter, calls everyone "dear"
+- Words: "dear", "trouble", "before the river rises"
+- Lines: "Rope for climbing, rope for hanging, same rope, dear." / "I'm away before the ford goes under, so buy now." / "That wheel? Tells me I'm still moving."
+
 ## Wants
 - To sell out before the river rises and the road closes
 
