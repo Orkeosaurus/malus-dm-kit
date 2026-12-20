@@ -39,5 +39,5 @@ When: a `[World cards ...]` block or list, or a `[Maybe meant ...]` line, comes 
   `[the party doesn't know of it]` means the party has not learned of it: describe only what they meet.
 - **`[Maybe meant ...]`** is code matching a player's words to a card by meaning, not by name: a guess that can
   be wrong. Read the card before you answer; use it only if it fits what the player said, else let it go; never
-  tell the table. If it fits, never "not in my notes": it is in them. If the party doesn't know of it
-  (`known: false`), they have not met it: ask what they mean, saying only what the story has shown them, never its name.
+  tell the table, and never say "not in my notes" of it: it is in them. If the party doesn't know of it
+  (`known: false`), they have not met it: say so in the world's words and ask what they mean, never its name.
