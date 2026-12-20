@@ -298,6 +298,18 @@ test("a PC's misfire (#119): what lands and when, a reroll of the shot only (+1 
   assert.match(O.compose([{ ...MOMENTS.misfire, damage: null }], ALL).head, /in the hand, the weapon's Damage plus the units die before armour and Toughness/, "no number on the card: never \"?\"");
 });
 
+test("a held Incendiary hit (#121): its Ablaze, no damage of its own; +1 SL only when it turns the hit aside", () => {
+  const inc = { ...MOMENTS.hit, hit: { ...MOMENTS.hit.hit, damage: 3, ablaze: 3, weapon: "Incendiary", crit: false, dear: false } };
+  const n = O.compose([inc], ALL);
+  assert.match(n.head, /^A hit is about to land on Miri: 3 Ablaze from the Incendiary \(it does no damage of its own\)\. It lands in 30 seconds/);
+  assert.doesNotMatch(text(n), /takes 1 off the damage/);
+  assert.deepEqual(n.lines.find((l) => l.key === "fortune").buttons.map((b) => b.action), ["reroll"], "+1 SL that cannot turn it aside changes nothing");
+  const aside = O.compose([{ ...inc, hit: { ...inc.hit, atkSL: 0, atkTarget: 30, def: { ...inc.hit.def, sl: -1 } } }], ALL);
+  assert.match(text(aside), /\+1 SL on your defence turns this hit aside/);
+  const crit = O.compose([{ ...inc, hit: { ...inc.hit, crit: true } }], ALL);
+  assert.match(crit.head, /3 Ablaze from the Incendiary \(it does no damage of its own\), and a Critical to the head\./);
+});
+
 test("a PC's missed Bomb (#120, #121): it scatters and goes off where it lands, a reroll of the throw, Resilience", () => {
   const n = O.compose([MOMENTS.scatter], ALL, "matters");
   assert.equal(n.head, "Miri's Bomb missed: it scatters (Core p. 163) and its Blast goes off where it lands, hitting everyone within 5 yards. It lands in 30 seconds.");

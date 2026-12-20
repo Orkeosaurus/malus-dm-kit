@@ -51,6 +51,14 @@ test("isIncendiary and hasDamage: an Incendiary gives Ablaze and has no Damage o
   assert.equal(B.hasDamage(weapon("Throwing Knife", "throwing", { damage: "SB+0" })), true);
 });
 
+test("ablazeOnly: an Incendiary with no Damage of its own harms the one it hits by its Ablaze alone (Core p. 295)", () => {
+  assert.equal(B.ablazeOnly(weapon("Incendiary", "explosives", { damage: "0", Damage: 0 })), true, "the Core item: Damage 0");
+  assert.equal(B.ablazeOnly(weapon("Incendiary", "explosives", { damage: "Special" })), true);
+  assert.equal(B.ablazeOnly(weapon("Incendiary", "explosives", { damage: "+8" })), false, "one with a Damage number of its own hits with it");
+  assert.equal(B.ablazeOnly(weapon("Bomb", "explosives")), false);
+  assert.equal(B.ablazeOnly(null), false);
+});
+
 test("ablazeOf: 1+SL on a hit (never below 1), 1 after a scatter (no SL, Dustin's answer 4)", () => {
   assert.equal(B.ablazeOf({ sl: 3 }), 4);
   assert.equal(B.ablazeOf({ sl: 0 }), 1);
@@ -211,6 +219,21 @@ test("resultLine: a missed throw says where it landed, then its Blast, before th
   assert.doesNotMatch(F.resultLine({ ...f, scatter: null, blast: null }), /scatter|Blast/, "a miss that does not scatter says nothing of it");
 });
 
+test("resultLine: an Incendiary's hit does no damage of its own, its Ablaze is its harm; a Critical still counts (Core p. 159)", () => {
+  const f = { attacker: "Test Thrower", defender: "Post", weapon: "Incendiary", ranged: true, winner: "attacker", unopposed: "no defence against a shot without a shield",
+    atk: { roll: 5, target: 40, sl: 3 }, hit: { loc: "body", special: true, before: 12, after: 12 }, crits: [], oops: [], notes: [], advantage: {},
+    blast: { weapon: "Incendiary", rating: 4, unused: 0, where: "Post", scattered: false, sl: 3, amount: 0, damage: false, incendiary: true, ablaze: 4,
+      hit: [{ name: "Post", struck: true, only: true, ablaze: 4 }], sheltered: [], hidden: [] } };
+  const l = F.resultLine(f);
+  assert.match(l, /Hit, body: the Incendiary does no damage of its own \(Core p\. 295: its Damage is Special, only its Ablaze\)\. Blast 4 \(Core p\. 297\)/);
+  assert.match(l, /Post, the one it struck, gets 4 Ablaze\./, "no 'also': its Ablaze is all it took");
+  assert.doesNotMatch(l, /Wounds 12 -> 12|after armour and Toughness\. /, "no Wounds line when none were lost");
+  const crit = F.resultLine({ ...f, atk: { ...f.atk, roll: 11, crit: true }, hit: { ...f.hit, after: 9 },
+    crits: [{ on: "Post", loc: "body", roll: 40, modifier: 0, name: "Winded", wounds: "3", text: "" }] });
+  assert.match(crit, /Critical Wound to Post's body, rolled 40: Winded \(3 Wounds\)\..* Post Wounds 12 -> 9\./, "a Critical's Wounds are told");
+  assert.match(F.resultLine({ ...f, held: true }), /The time for Fortune on this hit has passed/, "a held hit that landed: Fortune's time is over");
+});
+
 test("scatterHoldLine: the DM is told a PC's missed Bomb waits on their player, and to tell nothing yet", () => {
   const l = F.scatterHoldLine({ pc: "Hero", player: "Pat", weapon: "Bomb", seconds: 30 });
   assert.match(l, /^\[Fight, from the DM Helper\.\] Hero's Bomb missed and will scatter and go off where it lands, and it waits on Pat \(they may spend Fortune to reroll the throw; up to 30 seconds\)\./);
@@ -335,7 +358,8 @@ test("blastAt with an Incendiary: no damage of its own, 1+SL Ablaze on everyone 
   assert.deepEqual([post.conditions, stander.conditions, far.conditions], [[["ablaze", 3]], [["ablaze", 3]], []]);
   assert.deepEqual([post.calls, stander.calls], [[], []], "no damage applied");
   assert.equal(rolled.length, 0, "no hit location without damage");
-  assert.match(F.blastText(b), /no damage of its own, and 3 Ablaze each \(Core p\. 295, 1\+SL\)\. post, the one it struck, also gets 3 Ablaze\. stander, 2 yards off: 3 Ablaze\.$/);
+  assert.match(F.blastText(b), /no damage of its own, and 3 Ablaze each \(Core p\. 295, 1\+SL\)\. post, the one it struck, gets 3 Ablaze\. stander, 2 yards off: 3 Ablaze\.$/);
+  assert.equal(b.hit[0].only, true, "the one struck took nothing but its Ablaze");
   const st2 = tok("stander", 3, 1);
   const sc2 = await F.blastAt(scene({ tokens: [st2] }), { x: 250, y: 150 }, { test: attack(inc, { sl: 4 }), rating: 4, scattered: true });
   assert.deepEqual(st2.conditions, [["ablaze", 1]]);
@@ -360,7 +384,7 @@ test("blastAt with no Blast (an untrained thrower's, Core p. 294): nobody else i
   const inc = weapon("Incendiary", "explosives", { blast: 0, damage: "Special", Damage: 0 });
   const i = await F.blastAt(scene({ tokens: [p2, s2] }), { x: 250, y: 150 }, { test: attack(inc, { sl: 2 }), rating: 0, unused: 4, struck: { id: "post", defended: false }, where: "post" });
   assert.deepEqual([p2.conditions, s2.conditions], [[["ablaze", 3]], []], "every affected target: the one struck (p. 295's 1+SL is no Quality)");
-  assert.match(F.blastText(i), /Nobody else is caught\. post, the one it struck, also gets 3 Ablaze\.$/);
+  assert.match(F.blastText(i), /Nobody else is caught\. post, the one it struck, gets 3 Ablaze\.$/);
 });
 
 test("blastAt: a token behind a wall that stops movement is left to the DM, not hit; a failed hit-location die is the system's own roll", async () => {

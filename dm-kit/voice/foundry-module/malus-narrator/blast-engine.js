@@ -51,6 +51,10 @@ export function hasDamage(item) {
   return !!f && f !== "0" && f !== "+0" && !/special|^-$|^–$/.test(f);
 }
 
+// An Incendiary with no Damage number of its own (the Core item's is 0; the book's "Special"): its hit harms the one
+// struck by its 1+SL Ablaze alone, never by the SL the system adds to its 0 (Dustin's answer, #121)
+export const ablazeOnly = (item) => isIncendiary(item) && !hasDamage(item);
+
 // The Ablaze an Incendiary gives each one it reaches: 1+SL on a hit, 1 after a scatter (no SL, Dustin's answer 4)
 export const ablazeOf = ({ sl = 0, scattered = false } = {}) => (scattered ? 1 : 1 + Math.max(0, Math.trunc(num(sl))));
 
