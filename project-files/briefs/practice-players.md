@@ -7,8 +7,10 @@ Status: READY TO BUILD. Dustin answered "recc" to all fifteen questions (round 1
 Built: Build 1 (practice fights), PC step passed 2026-12-11. Build 2 (spotlight moments at the real table), PC step
 passed 2026-12-13 (main 97a9d56 to dcac1e7; its how-to is the guide part `guide/session/spotlight.md`). Build 3
 (practice scenes with taste cards), PC step passed 2026-12-18 ET (pass 3 at c34e8db; main e38a039 to c34e8db;
-PC test `dm-kit/build-test/practice/test-practice-scenes.mjs`). Build 4 (the tutorial played through) built in the
-cloud 2026-12-19, PC step owed (PC test `dm-kit/build-test/practice/test-practice-tutorial.mjs`).
+PC test `dm-kit/build-test/practice/test-practice-scenes.mjs`). Build 4 (the tutorial played through), PC step passed
+2026-12-19 (run at 532e4f2, night 2026-12-19_1537; its 3 fails were the test misreading CRLF, fixed in a17b6c7 with the
+once-a-night rule, and 4bf41e0; Dustin's card "Pass it"; PC test `dm-kit/build-test/practice/test-practice-tutorial.mjs`).
+All four builds done.
 Spec issue: #100 (opened 2026-12-04 ET).
 Thread: "Design practice players and spotlight scenes" (design, Fable, 2026-12-04).
 Asked by Dustin 2026-12-04 in another chat, two ideas he sent on and then merged into one feature:
