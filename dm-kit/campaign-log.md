@@ -76,10 +76,10 @@ _Not set yet: run session zero before the next session._
 - Covers these players:
 
 ## Rulings and improvised facts
-(Checked rulings live on world cards now, one per subject: `world\<slug>.md`, kind `ruling`; a made-up fact goes on
-the card it is about (world or NPC) or a lore card. Only "provisional: check" lines wait here, as
-`[note ruling]` files them: date, the ruling or the fact, "provisional: check". After the session each checked
-one moves onto its card: `guide/session/records.md`.)
+(Checked rulings live on world cards now, one per subject: `world\<slug>.md`, kind `ruling`. During a session,
+`[note ruling]` still files here what play settles: date, the ruling or the fact, and the page checked or
+"provisional: check". After the session each one moves onto its card (a ruling by subject; a made-up fact onto
+the card it is about, world or NPC, or a lore card): `guide/session/records.md`.)
 
 ## Stars and wishes
 (Per session: each player's star, something they liked, and wish, something they want more of.)

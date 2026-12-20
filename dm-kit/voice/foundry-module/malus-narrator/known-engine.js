@@ -5,7 +5,7 @@
 // heading with its "Players know" under it (the small markdown the guide uses: paragraphs, "- " lists, bold, italic).
 // No picture, no card path, nothing else of a card: the bridge never sends more. known.js is its hands in Foundry.
 // No Foundry here. Tests: tools/test/known.test.mjs.
-import { mdToHtml, hash } from "./guide-engine.js";
+import { mdToHtml, hash, plan as guidePlan } from "./guide-engine.js";
 
 export { hash };
 const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
@@ -22,20 +22,7 @@ export function knownPages(data) {
   return out;
 }
 
-// What to write so the journal's pages are `want`: {create, update, drop}. have: [{id, key, name, sort, hash}] (a page
-// with no key is not one of ours and is left alone; hash null forces a rewrite, e.g. after a hand edit).
-export function plan(have, want, format = 1) {
-  const wanted = new Map(want.map((p, i) => [p.key, { ...p, sort: (i + 1) * 100, h: hash(p.html) }]));
-  const drop = [], update = [];
-  for (const page of have) {
-    if (!page.key) continue;
-    const w = wanted.get(page.key);
-    if (!w) { drop.push(page.id); continue; }
-    if (page.hash !== w.h || page.name !== w.name || page.sort !== w.sort)
-      update.push({ _id: page.id, name: w.name, sort: w.sort, "text.content": w.html, "flags.world.malusKnownHash": w.h });
-    wanted.delete(page.key);
-  }
-  const create = [...wanted.values()].map((w) => ({ name: w.name, type: "text", sort: w.sort,
-    text: { content: w.html, format }, flags: { world: { malusKnownPage: w.key, malusKnownHash: w.h } } }));
-  return { create, update, drop };
-}
+// What to write so the journal's pages are `want`: {create, update, drop}, as the guide's journal does it, under the
+// journal's own flags. have: [{id, key, name, sort, hash}] (a page with no key is not one of ours and is left alone;
+// hash null forces a rewrite, e.g. after a hand edit).
+export const plan = (have, want, format = 1) => guidePlan(have, want, format, { page: "malusKnownPage", hash: "malusKnownHash" });

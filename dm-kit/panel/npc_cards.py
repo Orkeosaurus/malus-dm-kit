@@ -326,7 +326,7 @@ def summary(card, limit=SUMMARY_CHARS):
     news = "; ".join(l.lstrip("- ").strip() for l in _lines(s.get("what happened"), 2))
     noted = "; ".join(_newest_notes(s.get(NOTES_SECTION), 2))
     tail = f"Card: npcs\\{card['slug']}.md"
-    fixed = [_clip(f'Says: "{line}"', SAYS_CHARS) if line else "",
+    fixed = [f'Says: "{_clip(line, SAYS_CHARS - 9)}"' if line else "",
              f"Feels: {' | '.join(feels)}" if feels else "", f"Lately: {news}" if news else "",
              _clip(f"Noted in play, to file: {noted}", 240) if noted else "", _clip(rolled, 420), tail]
     fixed = [x for x in fixed if x]

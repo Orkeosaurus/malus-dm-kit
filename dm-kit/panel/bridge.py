@@ -3026,19 +3026,21 @@ class DM:
 
     def _with_tone(self, prompt, where, kind):
         """The prompt with the mode's Tone line at its end (tone.py, #114 Build 2), for the story DM's prompts only:
-        where is "story" or "startup". The handover and the fight desk call _tone_seen alone (they never carry it)."""
+        where is "story" or "startup". A look-alike typed into the prompt is made plainly not Dustin's. The handover
+        and the fight desk call _tone_seen alone (they never carry it)."""
+        text = ""
         try:
             e = TONE.get(self.mode)
-            prompt = TN.with_line(prompt, e["text"] if e else "")
+            text = e["text"] if e else ""
         except Exception as e:                       # a broken tone.json never holds a turn up
             log(f"tone ({self.mode}): not read: {e!r}")
-        self._tone_seen(where, kind, prompt)
+        prompt = TN.with_line(prompt, text)
+        self._tone_seen(where, kind, bool(text))
         return prompt
 
-    def _tone_seen(self, where, kind, prompt):
+    def _tone_seen(self, where, kind, carried):
         """Whether this sort of prompt carried the Tone line (GET /tone; the PC test). Never the prompt's text."""
-        TONE_SEEN.setdefault(self.mode, {})[where] = {"t": round(time.time(), 1), "kind": kind,
-                                                      "tone": TN.has_line(prompt)}
+        TONE_SEEN.setdefault(self.mode, {})[where] = {"t": round(time.time(), 1), "kind": kind, "tone": bool(carried)}
 
     def _begin_turn(self, kind, whisper_pc):
         """A turn the table may see begins (the DM's or the fight desk's)."""
@@ -3211,7 +3213,7 @@ class DM:
         timeout = float(rc["handover_timeout_seconds"])
         t0 = time.time()
         prompt = RF.handover_prompt(self.mode, time.strftime(CLOCK_LINE), NT.waiting(self._note_paths()))
-        self._tone_seen("handover", "handover", prompt)   # never the Tone line (#114 Build 2)
+        self._tone_seen("handover", "handover", TN.HEAD in prompt)   # never the Tone line (#114 Build 2)
         res = self._quiet_turn("handover", prompt, timeout)
         if res == "timeout":                       # let the turn end before anything else goes to this process
             if not self.turn_done.wait(max(60.0, 15 * 60 - timeout)):
@@ -3521,7 +3523,8 @@ class DM:
                 self._desk_start(desk)
             self.turn_proc = desk.proc
             desk.turns += 1
-            self._tone_seen("desk", kind, prompt)  # the fight desk never gets the Tone line (#114 Build 2)
+            prompt = TN.unforged(prompt)           # the fight desk never gets the Tone line (#114 Build 2),
+            self._tone_seen("desk", kind, TN.HEAD in prompt)   # nor a look-alike a player typed
             desk.proc.stdin.write(json.dumps({"type": "user", "message": {"role": "user", "content": prompt}}) + "\n")
             desk.proc.stdin.flush()
             if not self.turn_done.wait(FD.TURN_SECONDS):
@@ -6780,10 +6783,10 @@ def tone_post(data):
     """POST /tone {mode, text | clear: true, user, gm}: set or clear the mode's Tone, from a human Gamemaster window on
     the PC itself (tone.refused). The next story prompt of that mode ends with it, or no longer does."""
     mode = "tutorial" if data.get("mode") == "tutorial" else "campaign"
-    no = TN.refused(data)
-    if no:
-        log(f"tone ({mode}): refused for {data.get('user')!r}: {no}")
-        return {"ok": False, "error": no}
+    why_not = TN.refused(data)
+    if why_not:
+        log(f"tone ({mode}): refused for {data.get('user')!r}: {why_not}")
+        return {"ok": False, "error": why_not}
     if data.get("clear"):
         r = TONE.clear(mode)
         log(f"tone ({mode}): cleared by {data.get('user')}")

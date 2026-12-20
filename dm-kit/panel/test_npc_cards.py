@@ -204,6 +204,7 @@ class HowTheyTalk(unittest.TestCase):
         self.assertGreater(len(s), N.SUMMARY_CHARS)
         piece = next(p for p in s.split(" | ") if p.startswith("Says: "))
         self.assertLessEqual(len(piece), N.SAYS_CHARS)
+        self.assertTrue(piece.endswith('..."'), piece)                 # cut inside the quote, which still closes
         self.assertTrue(s.endswith("Card: npcs\\g.md"))
 
     def test_a_card_with_no_lines_keeps_the_old_room(self):

@@ -30,8 +30,8 @@ export async function syncKnown(data, mode = "campaign", env = {}) {
   if (!data || !Array.isArray(data.groups)) return null;
   const b = book(mode);
   let j = knownJournal(mode);
-  const mine = j ? [...j.pages].filter((p) => edited.has(p.id)) : [];
-  if (data.rev && data.rev === lastRev[mode] && !mine.length) return null;
+  const handEdited = j ? [...j.pages].filter((p) => edited.has(p.id)) : [];
+  if (data.rev && data.rev === lastRev[mode] && !handEdited.length) return null;
   const pages = knownPages(data);
   if (!j && !pages.length) { lastRev[mode] = data.rev; return null; }   // nothing known yet: no empty journal
   if (!j) {
@@ -42,15 +42,15 @@ export async function syncKnown(data, mode = "campaign", env = {}) {
   const have = [...j.pages].map((p) => ({ id: p.id, key: p.getFlag("world", "malusKnownPage") ?? null, name: p.name,
     sort: p.sort, hash: edited.has(p.id) ? null : (p.getFlag("world", "malusKnownHash") ?? null) }));
   const todo = plan(have, pages, CONST.JOURNAL_ENTRY_PAGE_FORMATS.HTML);
-  const own = { malusKnown: true };                  // read by the hooks below: not a hand edit
-  if (todo.drop.length) await j.deleteEmbeddedDocuments("JournalEntryPage", todo.drop, own);
-  if (todo.update.length) await j.updateEmbeddedDocuments("JournalEntryPage", todo.update, own);
-  if (todo.create.length) await j.createEmbeddedDocuments("JournalEntryPage", todo.create, own);
+  const ownWrite = { malusKnown: true };                  // read by the hooks below: not a hand edit
+  if (todo.drop.length) await j.deleteEmbeddedDocuments("JournalEntryPage", todo.drop, ownWrite);
+  if (todo.update.length) await j.updateEmbeddedDocuments("JournalEntryPage", todo.update, ownWrite);
+  if (todo.create.length) await j.createEmbeddedDocuments("JournalEntryPage", todo.create, ownWrite);
   if (j.ownership?.default !== observer()) await j.update({ "ownership.default": observer() });
   const n = { create: todo.create.length, update: todo.update.length, drop: todo.drop.length };
   if (n.create || n.update || n.drop)
     console.log(`Malus DM | ${j.name}: ${n.create} added, ${n.update} changed, ${n.drop} removed`);
-  for (const p of mine) edited.delete(p.id);
+  for (const p of handEdited) edited.delete(p.id);
   lastRev[mode] = data.rev;
   return n;
 }

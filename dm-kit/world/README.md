@@ -39,8 +39,8 @@ next prompt, after the NPC cards, in `[World cards, from the DM Helper. ...]`:
   a travel map, the place a drop named last), with its `tied:` cards and the NPC cards whose `place` is it.
 One step of ties only. Three summaries a prompt, the rest as names and paths; once a conversation, again when the
 file changed or after 20 prompts while the party is still at the place. A conversation's first prompt lists the
-names. Nothing else on a card reaches a player: a card with `known: true` and a "Players know" shows that text,
-and only it, in the players' journal "What we know" (Journal > Handouts; the sandbox's "What we know (Sandbox)"),
+names. Nothing else on a card reaches a player: a card with `known: true` and a "Players know" shows its name and
+that text, nothing else, in the players' journal "What we know" (Journal > Handouts; the sandbox's "What we know (Sandbox)"),
 kept by the narrator module's known.js from the bridge's `GET /known` (#114 Build 2).
 
 ## Format

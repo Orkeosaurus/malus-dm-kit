@@ -124,8 +124,9 @@ export const hash = (s) => { let h = 5381; for (let i = 0; i < s.length; i++) h 
 
 // What to write so the journal matches the file. have: the journal's pages as [{id, key, name, sort, hash}] (key null:
 // a page code did not make, left alone; hash null: unknown, so rewritten). want: guidePages(). format: Foundry's HTML
-// page format (1).
-export function plan(have, want, format = 1) {
+// page format (1). flag: the world flags that mark a page as code's and keep its fingerprint (the players' "What we
+// know" journal, known-engine.js, has its own).
+export function plan(have, want, format = 1, flag = { page: "malusGuidePage", hash: "malusGuideHash" }) {
   const wanted = new Map(want.map((p, i) => [p.key, { ...p, sort: (i + 1) * 100, h: hash(p.html) }]));
   const drop = [], update = [];
   for (const page of have) {
@@ -133,10 +134,10 @@ export function plan(have, want, format = 1) {
     const w = wanted.get(page.key);
     if (!w) { drop.push(page.id); continue; }
     if (page.hash !== w.h || page.name !== w.name || page.sort !== w.sort)
-      update.push({ _id: page.id, name: w.name, sort: w.sort, "text.content": w.html, "flags.world.malusGuideHash": w.h });
+      update.push({ _id: page.id, name: w.name, sort: w.sort, "text.content": w.html, [`flags.world.${flag.hash}`]: w.h });
     wanted.delete(page.key);
   }
   const create = [...wanted.values()].map((w) => ({ name: w.name, type: "text", sort: w.sort,
-    text: { content: w.html, format }, flags: { world: { malusGuidePage: w.key, malusGuideHash: w.h } } }));
+    text: { content: w.html, format }, flags: { world: { [flag.page]: w.key, [flag.hash]: w.h } } }));
   return { create, update, drop };
 }

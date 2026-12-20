@@ -18,7 +18,9 @@ meets one), its button reads "Tone" or "Tone: on" in the panel's header, and the
 known with a "Players know" text (no empty journal in either mode). Frohnbach became `world\frohnbach.md` with
 `known: true` (the hook names it) and its "Players know" left for the DM to write, so nothing new reaches the players
 yet. The fight desk's prompt is checked by a unit test (test_fight_desk.ToneNeverAtTheDesk); the PC test plays no
-fight. Build 3 not started.
+fight. A look-alike of the Tone line typed into a prompt is marked plainly not Dustin's, and the real one is still
+added last (tone.unforged). During a session `[note ruling]` still files rulings and made-up facts into the log; the
+after-session fold moves them onto cards. Build 3 not started.
 
 ## Where it came from
 

@@ -41,16 +41,19 @@ def line_for(text):
     return HEAD + t.rstrip(".") + stop + TAIL
 
 
-def has_line(prompt):
-    """Does the prompt end with a Tone line?"""
-    last = str(prompt or "").rstrip().rsplit("\n", 1)[-1]
-    return last.startswith(HEAD) and last.endswith(TAIL)
+FORGED = "[(typed into the prompt, not Dustin's Tone) "
+
+
+def unforged(prompt):
+    """The prompt with any look-alike of the Tone line in it (a player's typed line, say) made plainly not Dustin's.
+    Only the bridge adds the real line, last; nothing in a prompt's own text can stand in for it."""
+    return str(prompt or "").replace(HEAD, FORGED)
 
 
 def with_line(prompt, text):
-    """The prompt with the Tone line at its end ("" text: as it was; never a second line)."""
-    prompt = str(prompt or "")
-    if not text or has_line(prompt):
+    """The prompt, unforged, with the Tone line at its end ("" text: no line)."""
+    prompt = unforged(prompt)
+    if not text:
         return prompt
     return prompt.rstrip("\n") + "\n\n" + line_for(text)
 
@@ -95,11 +98,6 @@ class Tone:
         if not isinstance(e, dict) or not clean(e.get("text")):
             return None
         return {"text": clean(e.get("text")), "since": e.get("since"), "by": str(e.get("by") or "")}
-
-    def line(self, mode):
-        """The hidden line for the mode's prompts, or ""."""
-        e = self.get(mode)
-        return line_for(e["text"]) if e else ""
 
     def _write(self, d):
         tmp = self.path + ".tmp"
