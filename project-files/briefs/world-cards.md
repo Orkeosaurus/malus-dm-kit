@@ -10,8 +10,9 @@ issue: #114. Generic for any campaign. It also answers campaign memory map
 run 4 at a8ff345 (`--quiz-only`) scored 10 of 10 after the summary's "More on the card" line and the guide part's
 "read the card first" line.
 
-**Build 2 coded 2026-12-20** (thread "Build world cards Build 2", on Opus 5.5 at medium, not Fable: Dustin told), on
-main untested until its PC step: `node dm-kit/build-test/world-cards/test-world-cards-b2.mjs` after
+**Build 2 PASSED 2026-12-20** (thread "Build world cards Build 2", on Opus 5.5 at medium, not Fable: Dustin told;
+main 83890ed build, 4d359e4 review fixes; his card "Yes, in its turn"). PC step at 7025b2a, first run: 1,740 unit
+tests OK, the test script 37 PASS, 0 FAIL. Owed: his look at a sandbox night for the voices. The PC test: `node dm-kit/build-test/world-cards/test-world-cards-b2.mjs` after
 `restart-bridge.mjs` and `reload-gm.mjs --if-stale` (the bridge and the narrator module both changed). Choices the
 brief left open: the Tone is bound to `panel\tone.json` only in the running bridge (a unit test run on the PC never
 meets one), its button reads "Tone" or "Tone: on" in the panel's header, and the journal is made only once a card is

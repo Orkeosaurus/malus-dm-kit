@@ -6,9 +6,10 @@ description: World cards #114 Build 2 (journal, How they talk, Tone line, log on
 Thread "Build world cards Build 2" (2026-12-20, ran on Opus 5.5 medium, not Fable: told him). Brief
 `project-files/briefs/world-cards.md` (status paragraph at its top), design [[world-cards-design]], B1 [[world-cards-build]].
 
-**State (2026-12-20 ~01:00Z): CODED, on branch claude/project-thread-jjom6b (ff1bb01 build + a1ceeb2 review fixes),
-NOT on main yet.** Held off main so it can't go live under the spotlight thread's PC test; pushes to main right before
-its own PC step, on Dustin's yes. Cloud checks: 1,739 panel tests, 1,967 node tests, lint clean.
+**State: LIVE, PC step PASSED 2026-12-20 ~02:40Z, first run** (main 83890ed build, 4d359e4 review fixes, tested at
+7025b2a; Dustin's card "Yes, in its turn" 02:15Z). PC: 1,740 unit tests OK; test script 37 PASS, 0 FAIL, 6 INFO;
+bridge restarted (pid 13428), his GM window reloaded. #114 stays OPEN for Build 3 (matching by meaning, not started).
+PC free from ~02:40Z. Run sync-to-repo.ps1 from PowerShell: from Git Bash it goes red (finds no bin\bash.exe).
 
 **What it is:**
 - Journal "What we know" (Handouts; sandbox "What we know (Sandbox)" in "Sandbox handouts"): bridge `GET /known`
