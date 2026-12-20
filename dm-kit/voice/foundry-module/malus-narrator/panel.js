@@ -682,6 +682,8 @@ function drawPending() {
   try { owedTests = game.user.name === "Claude" ? [] : owedFor(pc()); } catch (e) { console.warn("Malus DM | owed tests", e); }
   let fights = [];
   try { fights = fightOffers(); } catch (e) { console.warn("Malus DM | fight buttons", e); }
+  let spells = [];   // a player's cast waiting on them: the miscast's wait, the boon, the apply, a touch (magic-pc.js, #93 Build 2a)
+  try { spells = game.user.name === "Claude" ? [] : globalThis.MalusMagic?.offers?.() ?? []; } catch (e) { console.warn("Malus DM | spell buttons", e); }
   // the DM's Extended Tests on this PC's sheet (#90 Build 2): a button each until it is done or the DM ends it; the
   // line's own button gives way to it once the item is there
   let xs = [];
@@ -691,6 +693,8 @@ function drawPending() {
   const items = [
     ...fights.map((f) => ({ icon: "fa-shield-alt", label: f.label, title: f.title,
       run: async () => { try { await f.run(); } catch (e) { console.warn("Malus DM | fight button", e); } drawPending(); } })),
+    ...spells.map((s) => ({ icon: "fa-hat-wizard", label: s.label, title: s.title,
+      run: async () => { try { await s.run(); } catch (e) { console.warn("Malus DM | spell button", e); } drawPending(); } })),
     ...owedTests.map((o) => ({ icon: "fa-dice-d20", label: `Roll ${owedLabel(o)}`,
       title: "The rules call for this test and it is yours to roll. It stays here until you do.", run: () => openOwed(o.id) })),
     ...xs.map((i) => ({ icon: "fa-dice-d20", label: `Roll ${extendedLabel(i)}`,
@@ -1232,6 +1236,7 @@ export function initPanel() {
   drawTutorialButton();
   Hooks.on("malusFightOffers", () => drawPending());   // a Defend or Hit choice came or went (fight.js)
   Hooks.on("malusOwed", () => drawPending());           // an owed test came or went (tests.js)
+  Hooks.on("malusMagicOffers", () => drawPending());    // a player's cast came to wait on them, or stopped (magic-pc.js, #93 Build 2a)
   for (const h of ["createItem", "updateItem", "deleteItem"]) Hooks.on(h, (it) => {   // an Extended Test of this PC's (#90 Build 2)
     try { if (it?.type === "extendedTest" && it.parent?.id === pc()?.id) drawPending(); } catch {}
   });
@@ -1253,6 +1258,8 @@ export function initPanel() {
         drawPending();
       };
       if (engineTakes(test)) return engineHas();
+      // a player's cast or channel (#93 Build 2a): the table's window tells the DM the whole of it in one turn
+      if (globalThis.MalusMagic?.takes?.(test)) return engineHas();
       const text = describe(test);
       let fields = {};
       try {   // what the dice gave, for the roll desk (roll_desk.py); without them the roll goes to the DM as before

@@ -603,6 +603,17 @@ the Winds of Magic rules for channelling and overcasting, and its miscast tables
 a miscast, and armour hampers casting. In the Empire, magic without a College licence is a matter for
 the witch hunters.
 
+- **Target first** (hover over the token and press T), then cast or channel from your sheet as usual.
+- **Your dialog shows what the rules add** (armour, a grimoire, a place or a miscast's penalty, Malignant
+  Influence). Code adds them when you roll; what you add yourself stays yours.
+- **A failed roll with a miscast waits** up to 15 seconds (30 for a Major) so you can reroll with
+  Fortune or a Dark Deal; not rerolling, press the gold "take it now" button. Then the miscast is rolled
+  in the open.
+- **Spare SL, a Critical Casting's boon or no target:** overcast on the card if you want, pick your boon,
+  then press the gold "apply" button. It waits for you and never times out. Nothing to choose: it
+  applies by itself. A touch in a fight: your own gold Brawling button first.
+- **Held power** you can let go at the start of your turn, for your Action: tell the DM you vent it.
+
 ## 10. What you can ask for, and what the DM won't do
 
 **You can ask for**

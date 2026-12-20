@@ -46,6 +46,11 @@
 //                                                player took the mutation that breaks a limit and the sheet still does
 //   influence {on, why?}                         Malignant Influence on the players' map (magic #93): magic.js sets or clears
 //                                                its flag, and code ticks the system's box on every cast and channel there
+//   casting | praying {kind, who | here, off?, tens?, sl?, lore?, none?, for?, why?}   a standing modifier (magic #93
+//                                                Build 2a): on a character's sheet as an effect, or on the players' map,
+//                                                counted in every cast, channel (casting) or prayer (praying) there
+//   interrupt {who, why}, vent {who}             held power (#93 Build 2a): the Hard Cool Test to keep it; let go (a PC
+//                                                only on their player's word)
 //   disease {actor, disease, op, skill?, difficulty?, by?}   an illness (issue #94 Build 2): op add puts the owned compendium's
 //                                                disease item on the sheet, test gives the resist test first (a PC's owed, a
 //                                                fail adds it), days changes what is left, cured ends it (sick.js diseaseLine)
@@ -470,6 +475,20 @@ export async function runLine(line, env) {
     if (!g?.influence) return "failed: magic by code is not loaded in the table's window (press F5 there)";
     if (!scene) return "failed: no map is up for the players";
     return String((await g.influence(!!a.on, a.why ?? "")) ?? "failed: no answer");   // on the map casts are rolled on
+  }
+
+  if (form === "casting" || form === "praying" || form === "interrupt" || form === "vent") {   // magic-pc.js (#93 Build 2a)
+    const g = env.magic === undefined ? globalThis.MalusMagic : env.magic;
+    const fn = form === "interrupt" ? g?.interrupt : form === "vent" ? g?.vent : g?.standing;
+    if (!fn) return "failed: magic by code is not loaded in the table's window (press F5 there)";
+    if (!scene) return "failed: no map is up for the players";
+    if (a.here && (form === "casting" || form === "praying")) return String((await fn(a, { scene, token: null })) ?? "failed: no answer");
+    const f = tokenNamed(a.who, false);
+    if (f.refused) return `refused: ${f.refused}`;
+    if (f.error) return `failed: ${f.error}`;
+    if (form === "interrupt") return String((await fn(f.hit, a.why ?? "")) ?? "failed: no answer");
+    if (form === "vent") return String((await fn(f.hit)) ?? "failed: no answer");
+    return String((await fn(a, { scene, token: f.hit })) ?? "failed: no answer");
   }
 
   if (form === "options") {

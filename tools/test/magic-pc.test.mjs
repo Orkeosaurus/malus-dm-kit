@@ -1,0 +1,326 @@
+// Tests for magic's Build 2a (issue #93, a player's caster): malus-narrator/magic-pc.js on a mocked Foundry, through
+// magic.js as the module loads it. The player's dialog filled (armour, a grimoire, standing modifiers, Malignant
+// Influence, Channel until success in a fight), a standing "none" or a spell still in effect refused; the table GM's
+// window on a player's card: applied at once with nothing to choose, owed with the gold buttons (overcast, boon,
+// target), the miscast's wait ended by "take it now" or by a reroll; the standing modifier's Do line on a token and on
+// here, counted by an NPC's line too; held power kept or lost on the Cool Test, vented, and a drop in Wounds noticed;
+// the table state. Run: node --test tools/test/*.test.mjs. The real check is the PC step (dm-kit/build-test/magic/).
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import { fileURLToPath, pathToFileURL } from "node:url";
+import path from "node:path";
+
+const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../..");
+const MOD = (f) => pathToFileURL(path.join(ROOT, "dm-kit/voice/foundry-module/malus-narrator", f)).href;
+const PC = await import(MOD("magic-pc.js"));   // the one magic.js loads (a single instance: initPCMagic starts it afresh)
+
+class Coll extends Array { get(id) { return this.find((x) => x.id === id); } get contents() { return [...this]; } }
+let n = 0, SAID, HARM, GIVEN, SETUPS, TABLES, USED, POSTS, HOLDS, WARNS, HOOKS, WANTS, NEXT, TABLE;
+
+const flagged = (o) => Object.assign(o, {
+  getFlag(s, k) { return this.flags?.[s]?.[k]; },
+  async setFlag(s, k, v) { ((this.flags ??= {})[s] ??= {})[k] = JSON.parse(JSON.stringify(v)); },
+  async unsetFlag(s, k) { delete this.flags?.[s]?.[k]; },
+});
+function spell(name, o = {}) {
+  return { id: `sp${++n}`, type: "spell", name, uuid: `Item.sp${n}`,
+    system: { lore: { value: o.lore ?? "fire" }, cn: { value: o.cn ?? 4, SL: o.held ?? 0 }, memorized: { value: o.memorised ?? true },
+      range: { value: o.range ?? "Willpower yards" }, target: { value: o.target ?? "1" }, damage: { value: o.damage ?? "" }, magicMissile: { value: !!o.missile } },
+    _source: { system: { cn: { value: o.cn ?? 4 } } }, targetEffects: o.effects ?? [], areaEffects: [], effects: { size: (o.effects ?? []).length } };
+}
+class ActorDoc {}
+function makeTest(a, item, ctx, rollClass) {
+  const r = { ...(NEXT.shift() ?? { roll: 20, target: 50, SL: "+3", castOutcome: "success", outcome: "success" }) };
+  return { actor: a, item, spell: item, preData: { rollClass, testModifier: Number(ctx?.fields?.modifier ?? 0), slBonus: Number(ctx?.fields?.slBonus ?? 0),
+    difficulty: "challenging", malignantInfluence: !!ctx?.fields?.malignantInfluence, channelUntilSuccess: !!ctx?.fields?.channelUntilSuccess, options: {} },
+  context: { targets: ctx?.targets, breakdown: { modifier: 0, modifiersBreakdown: "" } }, result: r,
+  async roll() { this.rolled = true; } };
+}
+function actor(o) {
+  const a = Object.assign(Object.create(ActorDoc.prototype), { type: "character", flags: {}, ...o });
+  a.system = { status: { fortune: { value: o.fortune ?? 0 }, wounds: { value: o.wounds ?? 12 } } };
+  a.uuid = `Actor.${a.id}`;
+  a.items = new Coll(...(o.items ?? []));
+  a.itemTypes = { spell: a.items.filter((i) => i.type === "spell"), prayer: [], talent: [], weapon: [] };
+  a.status = { armour: o.armour ?? {} };
+  a.effects = new Coll();
+  a.isOwner = true;
+  a.getFlag = (s, k) => a.flags?.[s]?.[k];
+  a.testUserPermission = (u) => !!u && u.id === o.owner;
+  a.createEmbeddedDocuments = async (type, list) => { for (const d of list) a.effects.push(flagged({ id: `e${++n}`, parent: a, ...JSON.parse(JSON.stringify(d)) })); };
+  a.deleteEmbeddedDocuments = async (type, ids) => { for (const id of ids) { const i = a.effects.findIndex((e) => e.id === id); if (i >= 0) a.effects.splice(i, 1); } };
+  a.updateEmbeddedDocuments = async (type, ups) => { for (const u of ups) a.items.get(u._id).system.cn.SL = u["system.cn.SL"]; };
+  a.applyEffect = async () => {};
+  return a;
+}
+const token = (o) => { const t = { disposition: -1, ...o, uuid: `Scene.s1.Token.${o.id}` }; t.actorId = t.actor.id; t.actor.token = t; return t; };
+function card(test, o = {}) {
+  return flagged({ id: o.id ?? `m${++n}`, type: "test", flags: {}, system: { test }, async update() {} });
+}
+async function world() {
+  SAID = []; HARM = []; GIVEN = []; SETUPS = []; TABLES = []; USED = []; POSTS = []; HOLDS = []; WARNS = []; HOOKS = {}; WANTS = []; NEXT = []; TABLE = true;
+  for (const k of Object.keys(ActorDoc.prototype)) delete ActorDoc.prototype[k];
+  ActorDoc.prototype.setupCast = async function (item, ctx) { SETUPS.push({ who: this.name, item: item.name, ctx }); return makeTest(this, item, ctx, "WomCastTest"); };
+  ActorDoc.prototype.setupChannell = async function (item, ctx) { SETUPS.push({ who: this.name, item: item.name, ctx, kind: "channel" }); return makeTest(this, item, ctx, "ChannelTest"); };
+  const users = new Coll({ id: "uG", name: "Gamemaster", isGM: true, active: true }, { id: "uR", name: "Riki", isGM: false, active: true });
+  const glow = { name: "Glow", system: { transferData: { avoidTest: { value: "none" } } }, convertToApplied() { return { name: "Glow", duration: { rounds: 3 } }; } };
+  const lambert = actor({ id: "aL", name: "Lambert Georgroch", owner: "uR", fortune: 2,
+    items: [spell("Dart", { cn: 0, damage: "0", missile: true }), spell("Bolt", { cn: 4, damage: "4", missile: true }), spell("Aura", { cn: 3, target: "You", effects: [glow] }),
+      spell("Ward", { cn: 2, effects: [glow] }), spell("Old Words", { cn: 3, memorised: false }), spell("Hot Hand", { cn: 2, range: "Touch", damage: "2" })],
+    armour: { body: { layers: [{ value: 2, armourType: "softLeather", source: { type: "armour" } }] } } });
+  const magus = actor({ id: "aC", name: "Cult Magus", type: "npc", items: [spell("Dart", { cn: 0, damage: "0", missile: true })] });
+  const goblin = actor({ id: "aG", name: "Goblin", type: "npc", wounds: 8 });
+  const scene = flagged({ id: "s1", name: "Yard", flags: {} });
+  scene.tokens = new Coll(token({ id: "tL", name: "Lambert", actor: lambert, disposition: 1, parent: scene }), token({ id: "tC", name: "Cult Magus", actor: magus, parent: scene }),
+    token({ id: "tG", name: "Goblin", actor: goblin, parent: scene }));
+  const combat = { id: "c1", started: true, round: 2, turn: 0, scene, combatants: new Coll({ tokenId: "tL", actorId: "aL" }, { tokenId: "tG", actorId: "aG" }) };
+  const tables = { findTable: (k) => ({ formula: "1d100", name: k }), rollTable: async (k) => { TABLES.push(k); return { name: `${k} result`, result: `<p>What ${k} does.</p>` }; } };
+  const messages = new Coll();
+  globalThis.Hooks = { on: (h, f) => { (HOOKS[h] ??= []).push(f); }, callAll: (h, ...a) => { for (const f of HOOKS[h] ?? []) f(...a); } };
+  globalThis.ui = { notifications: { warn: (t) => WARNS.push(t) } };
+  globalThis.game = { user: users.get("uG"), users, actors: new Coll(lambert, magus, goblin), messages, combats: new Coll(combat), time: { worldTime: 1000 },
+    scenes: Object.assign(new Coll(scene), { active: scene }), settings: { get: () => "" }, socket: { emit: () => {}, on: () => {} },
+    wfrp4e: { tables, config: { magicWind: { fire: "Aqshy" }, difficultyModifiers: { challenging: 0, hard: -20, veryHard: -30 } } } };
+  globalThis.foundry = { utils: { deepClone: (o) => JSON.parse(JSON.stringify(o)) } };
+  globalThis.Roll = class { constructor() {} async roll() { this.total = 37; this.dice = [{ total: 37 }]; return this; } async toMessage() {} };
+  globalThis.ChatMessage = { create: async (d) => { POSTS.push(d.content); } };
+  globalThis.CONFIG = { Actor: { documentClass: ActorDoc }, ChatMessage: { dataModels: { magic: { create: async ({ test }) => { USED.push(test.item.name); return { id: "mm" }; } } } } };
+  globalThis.fromUuid = async (u) => game.actors.find((a) => a.uuid === u) ?? null;
+  globalThis.DMHelperWatch = { hold: (h) => HOLDS.push(h) };
+  globalThis.MalusTests = { onResult: () => {},
+    giveTest: async (a, spec) => { GIVEN.push({ who: a.name, ...spec }); return a.type === "character" ? { state: "owed", id: "o1" } : { state: "rolled", result: NEXT.cool ?? { roll: 80, target: 40, sl: -4, ok: false } }; } };
+  globalThis.MalusFight = { tableGM: () => TABLE, running: () => true, say: async (mode, text) => { SAID.push(text); },
+    harm: async (tok, amount) => { HARM.push({ on: tok.name, amount }); return { amount, loc: "body", before: 8, after: 8 - amount, crits: [], notes: [] }; },
+    wantTouch: (a, t, id) => WANTS.push([a, t, id]), roundAndNext: () => ({ round: 2, next: "Goblin" }) };
+  const M = await import(`${MOD("magic.js")}?pc=${++n}`);
+  M.initMagic();
+  return { M, scene, lambert, magus, goblin, users };
+}
+const last = () => SAID.at(-1);
+const flagOn = (m) => m.flags?.["malus-narrator"]?.pcMagic;
+// the player's own window
+const asPlayer = () => { game.user = game.users.get("uR"); };
+function castCard(a, item, r, o = {}) {
+  const test = { actor: a, item, preData: { rollClass: o.rollClass ?? "WomCastTest", options: o.fill ? { malusFill: o.fill } : {} },
+    context: { speaker: { scene: "s1", token: "tL" }, targets: (o.targets ?? []).map((t) => ({ token: t })), previousMessage: o.prev ?? null },
+    result: { roll: 22, target: 55, SL: "+3", castOutcome: "success", outcome: "success", ...r }, async renderRollCard() {} };
+  const m = card(test, o);
+  game.messages.push(m);
+  return m;
+}
+
+test("the dialog: armour, a grimoire, standing modifiers and Malignant Influence added at the roll; an NPC's line untouched", async () => {
+  const w = await world();
+  await w.scene.setFlag("world", "malusInfluence", { on: true, why: "a warpstone shard" });
+  assert.match(await PC.standing({ kind: "casting", who: "Lambert", tens: -10, why: "Cloying Tongue", for: { n: 6, unit: "rounds" } }, { scene: w.scene, token: w.scene.tokens.get("tL") }),
+    /^ok: casting on Lambert: -10 \(Cloying Tongue\), 6 rounds of this fight\./);
+  const old = w.lambert.items.find((i) => i.name === "Old Words");
+  const t = await w.lambert.setupCast(old, { fields: { modifier: 10, slBonus: 1 } });
+  assert.equal(SETUPS[0].ctx.fields.malignantInfluence, true, "the box ticked in the dialog itself");
+  assert.equal(t.preData.slBonus, 1 - 2 - 3, "the player's own +1 SL stays; -2 armour and -3 for the grimoire added");
+  assert.equal(t.preData.testModifier, 0, "the player's +10 stays; the standing -10 added");
+  assert.equal(t.preData.malignantInfluence, true);
+  const fill = t.preData.options.malusFill;
+  assert.deepEqual([fill.sl, fill.tens, fill.influence], [-5, -10, true]);
+  assert.ok(fill.notes.some((x) => /-2 SL for armour/.test(x)), fill.notes.join(" | "));
+  assert.ok(fill.notes.some((x) => /not memorised, so cast from a grimoire with its Casting Number doubled \(3 to 6/.test(x)));
+  assert.ok(fill.notes.some((x) => /-10 \(Cloying Tongue\) \(a standing modifier\)/.test(x)));
+  assert.match(t.context.breakdown.modifiersBreakdown, /Malignant Influence here \(a warpstone shard\).*\(added by the rules\)/);
+  assert.equal(t.context.breakdown.modifier, -10);
+  const npc = await w.magus.setupCast(w.magus.items[0], { fields: { modifier: 0 } });
+  assert.equal(npc.preData.options.malusFill, undefined, "an NPC's roll is a line's, filled there");
+});
+
+test("a standing none, or the same spell still in effect, opens no dialog and says why; Channel until success off in a fight", async () => {
+  const w = await world();
+  await PC.standing({ kind: "casting", who: "Lambert", none: true, why: "Speak in Tongues" }, { scene: w.scene, token: w.scene.tokens.get("tL") });
+  assert.equal(await w.lambert.setupCast(w.lambert.items[0], {}), null);
+  assert.match(WARNS.at(-1), /^Lambert Georgroch cannot cast or channel now: no casting or channelling at all \(Speak in Tongues\)\./);
+  assert.match(await PC.standing({ kind: "casting", who: "Lambert", off: true }, { scene: w.scene, token: w.scene.tokens.get("tL") }), /^ok: no standing casting modifier on Lambert now/);
+  w.goblin.effects.push({ name: "Glow", origin: "Actor.aL.Item.x", disabled: false });
+  const ward = w.lambert.items.find((i) => i.name === "Ward");
+  assert.equal(await w.lambert.setupCast(ward, {}), null);
+  assert.match(WARNS.at(-1), /^Ward is still in effect on Goblin: it must end or be dispelled before it is cast again/);
+  const ch = await w.lambert.setupChannell(w.lambert.items[1], { fields: { channelUntilSuccess: true } });
+  assert.equal(ch.preData.channelUntilSuccess, false, "one Channelling Test an Action in a fight");
+  assert.ok(ch.preData.options.malusFill.notes.some((x) => /no "Channel until success"/.test(x)));
+});
+
+test("the dialog's notes shown, its influence box kept ticked and its until-success box off", async () => {
+  const w = await world();
+  const fake = (sel) => ({ checked: true, name: sel, disabled: false, addEventListener() {} });
+  const mi = fake("malignantInfluence"), until = fake("channelUntilSuccess");
+  const added = [];
+  const el = { querySelector: (s) => (s.includes("slBonus") ? {} : s.includes("malignantInfluence") ? mi : s === ".malus-fill" ? null : s === "form" ? { prepend: (d) => added.push(d) } : null),
+    querySelectorAll: () => [mi, until] };
+  globalThis.document = { createElement: () => ({}) };
+  await w.scene.setFlag("world", "malusInfluence", { on: true });
+  let shown = null;
+  ActorDoc.prototype.setupChannell = async function () { shown = PC.showNotes({ actor: { id: "aL" } }, el); return makeTest(this, {}, {}, "ChannelTest"); };
+  delete ActorDoc.prototype._malusMagicFill;   // the double above stands in for the system's: wrapped afresh
+  PC.initPCMagic({ loresOf: () => ["fire"], windsOf: () => ["Aqshy"], armourOf: () => [], influenceOf: (s) => s.getFlag("world", "malusInfluence"), effectsOf: () => [] });
+  await w.lambert.setupChannell(w.lambert.items[1], {});
+  assert.equal(shown, true);
+  assert.equal(added.length, 1);
+  assert.match(added[0].innerHTML, /Added by the rules when you roll/);
+  assert.equal(mi.checked, true);
+  assert.deepEqual([until.checked, until.disabled], [false, true]);
+});
+
+test("a cast with nothing to choose is used and applied at once: one turn, the player's tag", async () => {
+  const w = await world();
+  const m = castCard(w.lambert, w.lambert.items[1], { damage: 6, overcast: { total: 0, available: 0, usage: {} } }, { targets: ["tG"], fill: { notes: ["-2 SL for armour (2 Armour Points on the body)"] } });
+  await PC.onCard(m);
+  assert.deepEqual(USED, ["Bolt"]);
+  assert.deepEqual(HARM, [{ on: "Goblin", amount: 6 }]);
+  assert.equal(flagOn(m).state, "applied");
+  assert.match(last(), /^\[Magic, from the DM Helper: a player's cast\. Rolled by the player/);
+  assert.match(last(), /Lambert cast Bolt: 22 against 55, \+3 SL \(-2 SL for armour \(2 Armour Points on the body\)\), Casting Number 4\. It is cast\./);
+  assert.match(last(), /Goblin: 6 damage, body: Wounds 8 -> 2\./);
+  assert.match(last(), /Round 2\. Next: Goblin's turn\./);
+});
+
+test("spare SL: owed until the player's gold button; their targets then; nothing times out", async () => {
+  const w = await world();
+  const m = castCard(w.lambert, w.lambert.items[1], { damage: 4, overcast: { total: 2, available: 2, usage: { damage: { count: 0 } } } });
+  await PC.onCard(m);
+  assert.equal(USED.length, 0, "nothing applied while it waits");
+  assert.deepEqual(flagOn(m).waits, ["overcast", "target"]);
+  assert.match(w.M.statusLine(w.scene), /Lambert's Bolt is cast, not yet applied \(waits for their overcast and a target\)/);
+  asPlayer();
+  let o = PC.offers();
+  assert.deepEqual(o.map((x) => x.label), ["Bolt: target someone, then apply"]);
+  let r = await o[0].run();
+  assert.match(WARNS.at(-1), /Bolt: target who it is on first/);
+  assert.equal(USED.length, 0);
+  game.user.targets = new Set([{ document: w.scene.tokens.get("tG") }]);
+  o = PC.offers();
+  assert.equal(o[0].label, "Bolt: apply to Goblin");
+  m.system.test.result.overcast = { total: 2, available: 1, usage: { damage: { count: 1 } } };   // the player overcast on the card
+  r = await o[0].run();
+  assert.equal(r.applied, true);
+  assert.deepEqual(HARM, [{ on: "Goblin", amount: 4 }]);
+  assert.match(last(), /Overcast by the player: damage, 1 SL left unspent\./);
+  assert.equal(PC.offers().length, 0);
+});
+
+test("a Critical Casting: the boon is the player's pick, Total Power puts the tens die on the card", async () => {
+  const w = await world();
+  const m = castCard(w.lambert, w.lambert.items[0], { roll: 33, critical: true, damage: 2, overcast: { total: 1, available: 1, usage: {} } }, { targets: ["tG"] });
+  await PC.onCard(m);
+  asPlayer();
+  assert.deepEqual(PC.offers().map((x) => x.label), ["Dart: Critical Wound", "Dart: Total Power", "Dart: Unstoppable Force"]);
+  await PC.offers()[1].run();
+  assert.equal(m.system.test.result.overcast.available, 4, "1 spare + the tens die (3)");
+  assert.deepEqual(flagOn(m).waits, ["overcast"]);
+  await PC.offers()[0].run();
+  assert.match(last(), /A Critical Casting: Total Power \(the roll's tens die added to the SL for overcasting\), the player's pick\./);
+  assert.match(last(), /Total Power: \+3 SL to overcast with/);
+});
+
+test("a failed roll's miscast waits for a reroll; take it now ends the wait, a reroll stands in its place", async () => {
+  const w = await world();
+  const m = castCard(w.lambert, w.lambert.items[1], { roll: 88, SL: "-4", castOutcome: "failure", outcome: "failure", minormis: true });
+  const going = PC.onCard(m);
+  await new Promise((r) => setTimeout(r, 20));
+  assert.equal(flagOn(m).state, "waiting");
+  assert.match(POSTS.at(-1), /A Minor Miscast is coming for Lambert: they may reroll \(Fortune or a Dark Deal\) within 15 seconds/);
+  assert.match(HOLDS[0].line, /Lambert's Bolt failed and a Minor Miscast waits on Riki/);
+  assert.match(w.M.statusLine(w.scene), /Lambert's Bolt: a Minor Miscast waits on their reroll/);
+  asPlayer();
+  assert.deepEqual(PC.offers().map((x) => x.label), ["Bolt: take the Minor Miscast now"]);
+  await PC.offers()[0].run();
+  await going;
+  assert.deepEqual(TABLES, ["minormis"]);
+  assert.equal(HOLDS.at(-1).done, true);
+  assert.match(last(), /The casting failed: nothing happens\. Minor Miscast, rolled in the open: rolled 37/);
+
+  // the next: rerolled in time, so the first roll's miscast is never rolled; the reroll's own result is the cast
+  game.user = game.users.get("uG"); TABLES.length = 0;
+  const m2 = castCard(w.lambert, w.lambert.items[1], { roll: 91, SL: "-5", castOutcome: "failure", outcome: "failure", minormis: true });
+  const going2 = PC.onCard(m2);
+  await new Promise((r) => setTimeout(r, 20));
+  const m3 = castCard(w.lambert, w.lambert.items[1], { roll: 15, SL: "+4", damage: 5, overcast: { total: 0, available: 0, usage: {} } }, { targets: ["tG"], prev: m2.id });
+  await PC.onCard(m3);
+  await going2;
+  assert.equal(flagOn(m2).state, "rerolled");
+  assert.deepEqual(TABLES, [], "the first roll's miscast is never rolled");
+  assert.match(last(), /A reroll: it stands in place of the first roll\./);
+  assert.equal(flagOn(m3).state, "applied");
+});
+
+test("a touch in a fight: the player's Brawling at the target first; the spell lands on a win", async () => {
+  const w = await world();
+  const m = castCard(w.lambert, w.lambert.items.find((i) => i.name === "Hot Hand"), { damage: 3, overcast: { total: 0, available: 0, usage: {} } }, { targets: ["tG"] });
+  await PC.onCard(m);
+  assert.equal(flagOn(m).state, "touch");
+  assert.match(last(), /Goblin: the touch waits on Lambert's Opposed Melee \(Brawling\) Test/);
+  assert.equal(HARM.length, 0);
+  const id = flagOn(m).touches[0].id;
+  asPlayer();
+  assert.deepEqual(PC.offers().map((x) => x.label), ["Hot Hand: touch Goblin (Brawling)"]);
+  await w.M.touched(id, { won: true, text: "Brawling 30 against 45, +1 SL; Goblin's Dodge 70 against 30, -4 SL" });
+  await new Promise((r) => setTimeout(r, 10));
+  assert.deepEqual(HARM, [{ on: "Goblin", amount: 3 }]);
+  assert.match(last(), /Goblin: the touch landed \(Brawling 30 against 45/);
+  assert.equal(flagOn(m).state, "applied");
+});
+
+test("standing modifiers on here and a token: an NPC's line counts them, and a none refuses it", async () => {
+  const w = await world();
+  assert.match(await PC.standing({ kind: "casting", here: true, sl: -1, why: "the Winds are thin" }, { scene: w.scene }), /^ok: casting on Yard: -1 SL \(the Winds are thin\), until it is taken off\./);
+  assert.match(await PC.standing({ kind: "casting", here: true, sl: 1, lore: "Ghyran", why: "the old grove" }, { scene: w.scene }), /\+1 SL to Ghyran/);
+  NEXT.push({ roll: 20, target: 50, SL: "+2", castOutcome: "success", damage: 3, overcast: { total: 0, available: 0, usage: {} } });
+  await w.M.line("> Cast: Cult Magus, Dart on Goblin");
+  assert.equal(SETUPS.at(-1).ctx.fields.slBonus, -1, "the -1 SL here counts; Ghyran's +1 not for a fire caster");
+  assert.match(last(), /-1 SL \(the Winds are thin\), here \(a standing modifier\)/);
+  await PC.standing({ kind: "casting", who: "Cult Magus", none: true, why: "gagged" }, { scene: w.scene, token: w.scene.tokens.get("tC") });
+  await w.M.line("> Cast: Cult Magus, Dart on Goblin");
+  assert.match(last(), /Cult Magus cannot cast or channel now: no casting or channelling at all \(gagged\)/);
+  assert.match(w.M.statusLine(w.scene), /Standing casting modifier here: -1 SL \(the Winds are thin\) \(until taken off\)/);
+  assert.match(await PC.standing({ kind: "casting", here: true, off: true }, { scene: w.scene }), /^ok: no standing casting modifier on Yard now/);
+  assert.match(await PC.standing({ kind: "casting", who: "Lambert", tens: -15 }, { scene: w.scene, token: w.scene.tokens.get("tL") }), /^refused: -15: a Difficulty change goes in tens/);
+});
+
+test("a standing modifier's time runs out: the table GM's sweep takes it off", async () => {
+  const w = await world();
+  await PC.standing({ kind: "casting", who: "Lambert", tens: -10, for: { n: 1, unit: "minutes" } }, { scene: w.scene, token: w.scene.tokens.get("tL") });
+  assert.equal(w.lambert.effects.length, 1);
+  assert.equal(PC.standingFor(w.lambert, w.scene, "casting").tens, -10);
+  game.time.worldTime = 1061;
+  assert.equal(PC.standingFor(w.lambert, w.scene, "casting").count, 0, "past its time it no longer counts");
+  assert.equal(await PC.RUNS.sweep(), "swept");
+  assert.equal(w.lambert.effects.length, 0);
+});
+
+test("held power: the table state; a hurt NPC's Cool Test fails, the power goes and a Minor Miscast is rolled; vent; interrupt", async () => {
+  const w = await world();
+  w.magus.items[0].system.cn.SL = 3;
+  assert.match(w.M.statusLine(w.scene), /Cult Magus holds 3 SL of Aqshy/);
+  game.actors.push(w.magus);
+  PC.initPCMagic({ say: async (mode, t) => SAID.push(t), loresOf: () => [], windsOf: () => [], armourOf: () => [], influenceOf: () => null, strip: (x) => String(x).replace(/<[^>]*>/g, "") });
+  w.magus.system.status.wounds.value = 9;
+  for (const f of HOOKS.updateActor) f(w.magus, { system: { status: { wounds: { value: 9 } } } });
+  await new Promise((r) => setTimeout(r, 20));
+  assert.deepEqual(GIVEN.at(-1) && [GIVEN.at(-1).skill, GIVEN.at(-1).difficulty, GIVEN.at(-1).asker], ["Cool", "hard", "magic-held"]);
+  assert.equal(w.magus.items[0].system.cn.SL, 0);
+  assert.deepEqual(TABLES, ["minormis"]);
+  assert.match(last(), /^\[Magic, from the DM Helper: held power\.\] Cult Magus lost hold of the power \(Hard Cool Test, 80 against 40, -4 SL\): 3 SL of Aqshy gone\. Minor Miscast, rolled in the open/);
+
+  w.lambert.items[1].system.cn.SL = 2;
+  assert.match(await PC.interrupt(w.scene.tokens.get("tL"), "the roof comes down"), /^ok: Lambert holds 2 SL of Aqshy: a Hard Cool Test to keep it \(the roof comes down\) is owed in their player's window/);
+  assert.match(await PC.vent(w.scene.tokens.get("tL")), /^ok: Lambert let the power go \(2 SL of Aqshy\): no test, no miscast/);
+  assert.equal(w.lambert.items[1].system.cn.SL, 0);
+  assert.match(await PC.vent(w.scene.tokens.get("tL")), /^refused: Lambert holds no power/);
+});
+
+test("panel.js: a player's cast or channel is ours with a table GM in; a prayer or an NPC's is not", async () => {
+  const w = await world();
+  const t = (a, rollClass) => ({ actor: a, preData: { rollClass, options: {} } });
+  assert.equal(PC.takes(t(w.lambert, "WomCastTest")), true);
+  assert.equal(PC.takes(t(w.lambert, "ChannelTest")), true);
+  assert.equal(PC.takes(t(w.lambert, "PrayerTest")), false, "2b's");
+  assert.equal(PC.takes(t(w.magus, "WomCastTest")), false);
+  game.users.get("uG").active = false;
+  assert.equal(PC.takes(t(w.lambert, "WomCastTest")), false, "no table window: the roll goes to the DM as ever");
+});
