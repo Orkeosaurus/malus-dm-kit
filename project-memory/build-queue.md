@@ -92,7 +92,7 @@ his look at 25 "not sure" music tracks; #45 branching timeline (brief ready); #5
 future fight test; #84 walk-in still playing in the Gamemaster window (needs-triage); a real fight still owed for
 the fight desk (#33) and the hidden-window fix (#52); #107 (wound spend left roll penalties on; Dustin picked it 12-19 "3"): DONE, PASSED 12-19 (main 06f91d9 +
 a1c76c8, test d20bb84); #107 closed; PC free from ~19:30Z 12-19, guide cleanup #27 thread told ([[spend-reminders-b2-build]]);
-#110 (Dustin 12-15 "file the slips", not placed): the DM's Rule Zero slips in practice fights and three practice-check gaps ([[guide-room-build]]);
+#110 (Dustin 12-15 "file the slips"): built, PASSED 12-15, closed 12-16 ([[rule-zero-slips-build]]); its leftovers from night 2354 are item 31 (c) ([[rule-zero-check-gaps-build]]);
 #118 (Dustin 12-19 "Fill those", filed, not placed): skycraft PC test findings: a Dwarfs vehicle shot at counts Tiny (-30), `> Attack:` bows rolled on WS, no Steam Gun on the gyrocopter sheet ([[mounts-b3-build]]).
 
 **Finished issues CLOSED 12-15 (Dustin "close the finished builds"):** 32 built-and-passed issues closed as
@@ -167,6 +167,10 @@ Related: [[sandbox-design]], [[pc-step]]
     after #119's, with his yes ([[two-weapon-build]]).
     #125 Engaged P2 DONE, PASSED 12-20 (main 1819a81; his card "Yes, in its turn"; test-engaged 104/104, table rules
     37/37); #125 CLOSED. PC free from ~06:05Z 12-20, (a) #120+#121 thread told ([[engaged-p2-fix-build]]).
+    (c) #110 check gaps CODED 12-20 on branch claude/project-thread-thoex6 (ae8003f + review fixes 740f162; merges clean
+    with main 8c7eac4), not on main: a stand-in's sheet attack is its weapon's roll; own-roll spares fought rolls; new
+    `sheet-attack` note. #110's own E1-E3 were already live. Merge + PC step after (a) and (b) #118, with his yes
+    ([[rule-zero-check-gaps-build]]).
 28. 12-18 practice slips #116 (Dustin 12-19 "1"; brief practice-slips-dec18.md): one build. DONE, PASSED 12-19 (pass 2
     at 5a3b2ac; main 503a001, a7cdeac, 5a3b2ac); #116 closed; PC free from ~19:25Z 12-19, mounts B3 (skycraft) thread
     told ([[practice-slips-dec18]]).
