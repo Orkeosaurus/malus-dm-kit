@@ -10,7 +10,8 @@
 //   3 a Condition lands or grows (the effect's create or update), 4 a Critical Wound item lands
 //   5 a failed Fear, Terror or other Psychology test (read from the test), 6 the PC would die (fight.js's Death result,
 //     the dead status), 7 the DM's "> Do: options <PC>[, deadly]" (do.js -> MalusOptions.mark), 8 the session's first
-//     fight (one line: Fortune's third use), 9 the PC's shot misfired and waits for their Fortune (fight.js, #119)
+//     fight (one line: Fortune's third use), 9 the PC's shot misfired and waits for their Fortune (fight.js, #119),
+//     10 the PC's throw of a Blast weapon missed and waits for their Fortune before it scatters (fight.js, #120)
 // Moments for one PC inside 2 seconds make one note; a Condition that grows while its note is fresh changes that note.
 // The buttons (world switch "Spend buttons on the options note"): Fortune's Reroll and +1 SL call the system's own
 // right-click actions (test.useFortune); "Spend 1 Resolve: drop one <Condition>" takes the point and one level by the
@@ -107,7 +108,7 @@ function moment(actor, m) {
   if (!on() || !myPC(actor)) return;
   if (m.kind === "condition" && Date.now() < (quietUntil.get(actor.uuid) ?? 0)) return;   // what the system adds after a spend
   if (m.kind === "hit") return writeKeyed(actor, `hit:${m.handlerId}`, [m], { until: m.until });
-  if (m.kind === "misfire") return writeKeyed(actor, `misfire:${m.messageId}`, [m], { until: m.until });   // its button closes as it lands
+  if (m.kind === "misfire" || m.kind === "scatter") return writeKeyed(actor, `${m.kind}:${m.messageId}`, [m], { until: m.until });   // its button closes as it lands
   const p = pending.get(actor.uuid) ?? { moments: [] };
   p.moments.push(m);
   clearTimeout(p.timer);
@@ -251,7 +252,7 @@ async function onMoment(m) {
   const a = m?.actorUuid ? fromUuidSync(m.actorUuid) : null;
   if (!a || !myPC(a)) return;
   if (m.kind === "marked") return moment(a, { kind: "marked", deadly: !!m.deadly, test: lastFailed(a) });
-  if (m.kind === "misfire") {   // fight.js (#119): the shot is read in this window, the copy a button spends
+  if (m.kind === "misfire" || m.kind === "scatter") {   // fight.js (#119, #120): the shot is read in this window, the copy a button spends
     const t = testOf(m.messageId);
     return moment(a, { ...m, test: t ? testFacts(t, m.messageId) : null, seconds: Math.max(0, Math.round((Number(m.until) - Date.now()) / 1000)) });
   }

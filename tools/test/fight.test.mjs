@@ -618,7 +618,7 @@ test("settledInfo: plain facts only, the brief's shape, with the right side for 
       { side: "defender", on: "Bandit", deflected: "Mail Shirt" }], fumble: false, down: true });
   assert.deepEqual(i, { handlerId: "h1", messageId: null, sceneId: "s1", attacker: { tokenId: "a", hidden: false }, defender: { tokenId: "d", hidden: true },
     item: { name: "Hand Weapon", type: "weapon", group: "basic", ranged: false }, winner: "attacker", defence: "dodge", wounds: 4,
-    crits: [{ on: "defender", death: false }, { on: "attacker", death: true }], fumble: false, down: true }, "a Critical Wound turned by armour is none");
+    crits: [{ on: "defender", death: false }, { on: "attacker", death: true }], fumble: false, down: true, landed: null }, "a Critical Wound turned by armour is none");
   const shot = F.settledInfo({ messageId: "m1", sceneId: "s1", attacker: { tokenId: "a" }, defender: { tokenId: "d" },
     item: { name: "Bow", type: "weapon", system: { weaponGroup: { value: "bow" }, isRanged: true } }, winner: "defender" });
   assert.deepEqual(shot.item, { name: "Bow", type: "weapon", group: "bow", ranged: true });
@@ -633,6 +633,9 @@ test("settledInfo: plain facts only, the brief's shape, with the right side for 
   const fall = F.settledInfo({ defender: { tokenId: "d" }, item: null, winner: "attacker", wounds: 6 });
   assert.equal(fall.item, null, "a > Damage: line: blood only");
   assert.equal(fall.wounds, 6);
+  const lob = F.settledInfo({ item: { name: "Bomb", type: "weapon", system: { weaponGroup: { value: "explosives" }, isRanged: true } },
+    winner: "defender", landed: { x: 412.6, y: 99.2, extra: "no" } });
+  assert.deepEqual(lob.landed, { x: 413, y: 99 }, "a scattered throw's landing spot, whole pixels, nothing else");
   JSON.stringify(i);   // plain values: nothing live goes through the hook
 });
 
