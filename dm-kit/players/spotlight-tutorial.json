@@ -1,112 +1,73 @@
 {
  "night": {
   "date": "2026-12-19",
-  "started": 1797704161.8050985,
-  "last": 1797718227.6739366,
+  "started": 1797723925.3672872,
+  "last": 1797726699.550074,
   "told": true,
   "players": {
-   "Gamemaster": {
-    "pc": "Gundrik Gimlisnev",
-    "kind": null,
-    "arrived": 1797704161.8050985,
-    "given": null,
+   "Spotlight Test A": {
+    "pc": "Gundrik (Tutorial)",
+    "kind": "talking",
+    "arrived": 1797723925.3672872,
+    "given": {
+     "t": 1797725792.6,
+     "kind": "talking"
+    },
+    "lines": 12,
+    "recent": [
+     1797725790.3,
+     1797725789.3,
+     1797725788.3,
+     1797725787.3,
+     1797725786.3,
+     1797725785.3,
+     1797725784.3,
+     1797725783.3,
+     1797725782.3,
+     1797725781.3,
+     1797725780.3,
+     1797725779.3
+    ],
+    "reminded": 0,
+    "quiet": false,
+    "told": true
+   },
+   "Spotlight Test B": {
+    "pc": "Lambert (Tutorial)",
+    "kind": "mystery",
+    "arrived": 1797723925.3672872,
+    "given": {
+     "t": 1797726699.5,
+     "kind": "mystery"
+    },
     "lines": 0,
     "recent": [],
-    "reminded": 2,
-    "quiet": false,
+    "reminded": 1,
+    "quiet": true,
     "told": true,
-    "reminded_at": 1797715655.2
+    "reminded_at": 1797726695.6
    },
-   "Dustin (Player)": {
-    "pc": "Gundrik Gimlisnev",
-    "kind": null,
-    "arrived": 1797704161.8050985,
-    "given": {
-     "t": 1797709587.7,
-     "kind": null
-    },
-    "lines": 29,
+   "Spotlight Test C": {
+    "pc": "Miri (Tutorial)",
+    "kind": "exploring",
+    "arrived": 1797723925.3672872,
+    "given": null,
+    "lines": 6,
     "recent": [
-     1797704150.7,
-     1797704153.2,
-     1797704157.2,
-     1797704186.9,
-     1797704203.1,
-     1797704334.0,
-     1797704336.7,
-     1797704340.7,
-     1797704362.8,
-     1797704370.1,
-     1797704375.3,
-     1797704969.9,
-     1797704972.6,
-     1797704976.6,
-     1797704998.7,
-     1797705006.2,
-     1797705011.4,
-     1797705078.2,
-     1797705080.9,
-     1797705084.9,
-     1797705107.0,
-     1797705114.4,
-     1797705119.7,
-     1797705580.6,
-     1797705583.3,
-     1797705587.3,
-     1797705609.4,
-     1797705617.0,
-     1797705622.2
+     1797725790.4,
+     1797725789.4,
+     1797725788.4,
+     1797725787.4,
+     1797725786.4,
+     1797725785.4
     ],
     "reminded": 1,
     "quiet": false,
     "told": true,
-    "reminded_at": 1797709584.3
-   },
-   "Riki": {
-    "pc": "Lambert Georgroch",
-    "kind": null,
-    "arrived": 1797708567.8473716,
-    "given": null,
-    "lines": 0,
-    "recent": [],
-    "reminded": 0,
-    "quiet": false,
-    "told": true
+    "reminded_at": 1797726695.6
    }
   }
  },
- "had": {
-  "Gamemaster": {
-   "last": null,
-   "kinds": {},
-   "missed": true
-  },
-  "Dustin (Player)": {
-   "last": null,
-   "kinds": {},
-   "missed": true
-  }
- },
- "nights": [
-  {
-   "date": "2026-12-13",
-   "planned": 2,
-   "given": 0
-  },
-  {
-   "date": "2026-12-15",
-   "planned": 1,
-   "given": 0
-  },
-  {
-   "date": "2026-12-15",
-   "planned": 1,
-   "given": 0
-  },
-  {
-   "date": "2026-12-18",
-   "planned": 2,
-   "given": 0
-  }
- ]
+ "had": {},
+ "nights": []
 }
