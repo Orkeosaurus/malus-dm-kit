@@ -134,7 +134,7 @@ Related: [[sandbox-design]], [[pc-step]]
     PC free from ~03:55Z 12-19.
 25. Practice players #100 Build 4 (tutorial playthrough; coordinator started it 12-19 on "work on some stuff"):
     on main at 532e4f2; PC test RUN 12-19 ~20:40-21:25Z: all but 3 checks passed, the 3 a test misread (CRLF), fixed
-    on main a17b6c7 + 4bf41e0 (not PC-run); his word asked: pass it or a short re-run. PC free from ~21:25Z 12-19,
+    on main a17b6c7 + 4bf41e0; DONE, PASSED (his card "Pass it" 12-20 00:24Z); #100 CLOSED. PC free from ~21:25Z 12-19,
     the #79 group fight test thread told ([[practice-tutorial-build]]).
 26. Future fight test #79 (a TEST, no game file; Dustin picked it 12-19, thread "Run the group fight test"): scripts on
     main at 4ef014e, brief briefs/fight-rules-test.md; his card "Yes, in its turn" (12-19 18:05Z). RAN 12-19, three PC

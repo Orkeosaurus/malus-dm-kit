@@ -15,7 +15,8 @@ the fixed split passes on the real report (checked in the cloud). Fixes on main,
 (test reads CRLF; a tutorial run plays once a night: the plan going round had begun a 2nd run, cut at the night
 cap), 4bf41e0 (two report lines tidied). Run: 140 DM turns (its own cap), beat 6 of 8, 15 of 23 lessons, stuck
 on `doors`; long stalls (30 and 39 DM turns with no new lesson); 2 pc-hands-off breaks; none explained wrong;
-$6.59 list. Asked Dustin: pass it, or a short PC re-run. DM slips not filed (issues only on his word).
+$6.59 list. **PASSED: Dustin's card "Pass it" 2026-12-20 00:24Z**; brief marked (83b684c); #100 CLOSED (all four
+builds done). The fixes get proved at the next practice night. DM slips offered for filing, no answer (issues only on his word).
 The tutorial start's reset clears DM-made sandbox world cards (2 from the world cards test stayed gone): by design.
 
 **What it adds:** scenarios `tutorial-newcomers` (3 plain newcomers, `practice/HEAD-newcomer.md`: no rules, no
