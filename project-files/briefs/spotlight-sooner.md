@@ -4,9 +4,12 @@ Thread "Make the spotlight reminder come sooner" (Opus 5.5, 2026-12-19; Fable no
 cloud, then the PC step. Part of practice players #100 (Build 2's spotlight moments, brief `practice-players.md`
 section 10). Generic for any campaign.
 
-**Status: BUILT on branch `claude/project-thread-nsma4n`, not on `main`.** It goes to `main` when its PC step is
-next (after guide room B4, the tutorial playthrough, the group fight test and MAGI names B1), on Dustin's yes, so
-the sync job never takes it live untested.
+**Status: LIVE on main (1f9308b; test fix 9f0947f), PC step run 2026-12-20 on Dustin's card "Yes, in its turn".**
+Pass 1 at 1f9308b: the reminder came at 46 minutes (check 4 PASSED); check 6 FAILED on a test fault (it read who had
+theirs after the DM's reply to the tally's prompt; the bridge makes the tally when that prompt is built), fixed in
+9f0947f. Pass 2 at 9f0947f: checks 4 and 6 PASSED; check 5's judge FAILED on the DM's answer to "do you aim scenes?"
+("I try to give each player something to do in turn"; pass 1's like answer was judged clean). Not this build's code;
+Dustin's card: pass it, or fix that wording first.
 
 Dustin's word: he approved making the DM's spotlight reminder come sooner than every 90 minutes ("as suggested",
 2026-12-19, through his own agent to the coordinator). The interval was left to this thread to pick and recommend.

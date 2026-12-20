@@ -20,7 +20,13 @@ note, guide/session/spotlight.md "The reminder", test_spotlight.py (new clock + 
 test_practice_tastes.py, build-test/practice/test-spotlight.mjs check 4 now shifts to 46 min (was 91). No DM guide
 (CLAUDE.md) line. Out of scope, offered as later ideas only: one player per reminder; reminders until marked.
 
-**State:** commit 0553fc7 on branch claude/project-thread-nsma4n, NOT on main (main goes live by the sync job). Cloud
-checks green (panel 1695, node 1955, lint, timeline, adventure). PC test owed in its turn after guide room B4,
-tutorial playthrough #25, group fight test #79, MAGI names B1, on Dustin's yes: push to main, deploy, restart the
-bridge, `node dm-kit/build-test/practice/test-spotlight.mjs`.
+**State (12-20 ~00:55Z): ON MAIN, LIVE (1f9308b; test fix 9f0947f).** Dustin's card "Yes, in its turn" 00:24Z.
+PC step: bridge restarted (pid 26680), panel 1700 OK on the PC. Pass 1 at 1f9308b: check 4 (reminder at 46 min)
+PASSED; check 6 FAILED, a test fault (it read the sheet after the DM marked C in its reply to the tally's prompt;
+the bridge makes the tally when the next prompt is built) -> 9f0947f snapshots first. Pass 2 at 9f0947f: 4 and 6
+PASSED; check 5 judge FAILED on the DM's "I try to give each player something to do in turn" (pass 1's "moments
+to act" judged clean). Both passes the DM also said "I won't say more than that" (guide forbids a refusal).
+Not this build's code. Card to Dustin: "Pass it" (recc) vs "Fix the wording first" (one line in
+guide/session/spotlight.md, rerun ~10 min). World cards B2 thread told the PC is free (after its test if rerun).
+The sync job committed the test's made-up notes mid-run (b16514d) and the restore (0dda6fd): clutter only, known;
+a PAUSE file from an RC-started test would land in the Claude app's private %LOCALAPPDATA% (claude-app-private-appdata).

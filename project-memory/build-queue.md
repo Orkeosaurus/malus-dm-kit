@@ -151,9 +151,10 @@ Related: [[sandbox-design]], [[pc-step]]
     PASSED 12-19 (main 6c7eb1bf, brief decf6fb6; guide 119,510, cap 128,000; [[guide-room-b4-build]]); PC free from
     ~20:50Z 12-19, #25 tutorial playthrough thread told.
 30. Spotlight reminder sooner (Dustin 12-19 "as suggested", via the coordinator; brief spotlight-sooner.md): 45 then
-    30 min (was 90/45). BUILT 12-19 at 0553fc7 on branch claude/project-thread-nsma4n, NOT on main; shares only the
-    tastes/spotlight files. PC test after MAGI names B1, on his yes: then push to main ([[spotlight-sooner-build]]).
-    Whoever frees the PC after MAGI B1: tell thread "Make the spotlight reminder come sooner".
+    30 min (was 90/45). On his card "Yes, in its turn" (12-20 00:24Z): on main 1f9308b, test fix 9f0947f. PC step two
+    passes ~00:27-00:50Z: the reminder at 46 min PASSED both; pass 2's one FAIL = the judge on the DM's "do you aim
+    scenes?" wording (not this build's code). His card open: "Pass it" (recc) or "Fix the wording first" (one line,
+    rerun after world cards B2). PC free from ~00:50Z 12-20, world cards B2 thread told ([[spotlight-sooner-build]]).
 28. 12-18 practice slips #116 (Dustin 12-19 "1"; brief practice-slips-dec18.md): one build. DONE, PASSED 12-19 (pass 2
     at 5a3b2ac; main 503a001, a7cdeac, 5a3b2ac); #116 closed; PC free from ~19:25Z 12-19, mounts B3 (skycraft) thread
     told ([[practice-slips-dec18]]).
