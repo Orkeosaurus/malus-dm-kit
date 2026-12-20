@@ -1751,8 +1751,9 @@ export async function applyMisfire(A, who, m, { item = A?.item, scene = null } =
   try {   // one weapon is destroyed: a stack of them (five Pistols, a brace of Bombs) loses one
     const own = item?.id ? actor?.items?.get?.(item.id) : null;
     const n = Number(own?.system?.quantity?.value ?? 1);
-    // a weapon that is its own ammunition (a thrown one) was spent by the throw: that one is what blew up
-    if (own && own.system?.currentAmmo?.value === own.id) out.spent = true;
+    // a weapon that is its own ammunition (a Bomb, a thrown one: no ammunition group, WFRP4e 10.1.2's dialog makes the
+    // weapon its own ammo, preData.ammoId) was spent by the throw (handleAmmo): that one is what blew up (PC step 12-20)
+    if (own && own.system?.consumesAmmo?.value && (A?.preData?.ammoId === own.id || own.system?.currentAmmo?.value === own.id)) out.spent = true;
     else if (own && n > 1) { await own.update({ "system.quantity.value": n - 1 }); out.left = n - 1; }
     else if (own) await own.delete();
     out.destroyed = true;   // also when it was off the sheet already

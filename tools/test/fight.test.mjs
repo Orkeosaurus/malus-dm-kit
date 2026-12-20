@@ -1261,11 +1261,15 @@ test("applyMisfire: the misfire's damage on the shooter's primary arm by the sys
   await F.applyMisfire({ actor: brace.actor, item: brace.gun }, "Gunner", { damage: 17, roll: 88 });
   assert.equal(brace.actor.items.has("g1"), true, "a stack keeps the rest");
   assert.equal(brace.gun.system.quantity.value, 2, "one weapon is destroyed, not the stack");
-  const thrown = gunner({ qty: 3 });
-  thrown.gun.system.currentAmmo = { value: "g1" };   // its own ammunition: the throw spent the one that blew up
-  const t = await F.applyMisfire({ actor: thrown.actor, item: thrown.gun }, "Gunner", { damage: 17, roll: 88 });
-  assert.equal(thrown.gun.system.quantity.value, 3, "not a second one");
+  const thrown = gunner({ qty: 3 });   // a Bomb: no ammunition group, so the system makes it its own ammo (preData.ammoId)
+  thrown.gun.system.consumesAmmo = { value: true };
+  const t = await F.applyMisfire({ actor: thrown.actor, item: thrown.gun, preData: { ammoId: "g1" } }, "Gunner", { damage: 17, roll: 88 });
+  assert.equal(thrown.gun.system.quantity.value, 3, "the throw spent the one that blew up: not a second one");
   assert.equal(t.spent, true);
+  const shot = gunner({ qty: 3 });     // a gun whose shot was its ammunition: the gun itself is destroyed
+  shot.gun.system.consumesAmmo = { value: true };
+  await F.applyMisfire({ actor: shot.actor, item: shot.gun, preData: { ammoId: "shot1" } }, "Gunner", { damage: 17, roll: 88 });
+  assert.equal(shot.gun.system.quantity.value, 2);
   const gone = gunner();   // the shot's A.item looks the weapon up again: the glue hands it the one it read first
   const g = await F.applyMisfire({ actor: gone.actor, item: null }, "Gunner", { damage: 17, roll: 88 }, { item: gone.gun });
   assert.equal(g.weapon, "Handgun");

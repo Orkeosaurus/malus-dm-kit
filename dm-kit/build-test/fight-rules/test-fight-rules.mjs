@@ -309,9 +309,12 @@ async function pcMisfire() {
     return { aid: t.message?.id ?? t.context?.messageId };
   }, { pc: setup.pc, wid, on: Bd.name, roll });
   const waiting = async (aid, ms = 15000) => { const end = Date.now() + ms; while (Date.now() < end) { if ((await ev(`MalusFight.ask("misfires")`, 15000)).includes(aid)) return true; await sleep(500); } return false; };
-  const gun = await give(P, { type: "weapon", name: "Pistol", fresh: true });   // its own, never one the copy carries
-  if (gun.error) { fail("m2. set-up: the copy has a Pistol", gun.error); await restore(); return; }
+  let gun = null;
   try {
+    // the copy's hands free first (WFRP4e refuses a third weapon in hand, PC step 12-20); restore() puts them back
+    await inPage(async (u) => { for (const w of fromUuidSync(u).itemTypes.weapon) if (w.system?.equipped?.value) await w.update({ "system.equipped.value": false }); return true; }, P.uuid);
+    gun = await give(P, { type: "weapon", name: "Pistol", fresh: true });   // its own, never one the copy carries
+    if (gun.error) { fail("m2. set-up: the copy has a Pistol", gun.error); return; }
     await revive(Bd);
     await inPage(async ({ u, wid }) => { const a = fromUuidSync(u); await a.update({ "system.status.fortune.value": 2 });
       await a.items.get(wid).update({ "system.quantity.value": 1 }); }, { u: P.uuid, wid: gun.id });   // one Pistol: the misfire takes it off the sheet
@@ -516,7 +519,8 @@ async function thrown() {
       check(/misfired \(Core p\. 160\)/.test(r?.line ?? ""), "t6. the line names the Bomb's misfire", r?.line);
       check((await snap(H)).wounds < WH, `t6. ${H.name} takes its Damage on the primary arm`, { before: WH, after: (await snap(H)).wounds });
       const Q1 = await count(H, bomb.id);
-      check(Q1 === Q0 - 1, `t6. one Bomb is gone, not two (${Q0} carried; the throw may have spent it already)`, { before: Q0, after: Q1 });
+      check(Q1 === Q0 - 1, `t6. one Bomb is gone, not two (${Q0} carried: the throw spent the one that blew up)`, { before: Q0, after: Q1 });
+    check(/the one thrown, spent by the throw/.test(r?.line ?? ""), "t6. the line says the Bomb that blew up was the one thrown", r?.line);
     }
     await revive(H);
   }
