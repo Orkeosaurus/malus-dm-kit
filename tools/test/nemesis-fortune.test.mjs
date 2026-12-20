@@ -43,6 +43,11 @@ test("the session's first line names who holds Fortune; the held hit's line star
   const mark = /^HOLD_MARK = "([^"]+)"/m.exec(fs.readFileSync(new URL("../../dm-kit/panel/nemeses.py", import.meta.url), "utf8"))[1];
   assert.ok(line.startsWith(mark), "nemeses.py HOLD_MARK and holdLine have drifted apart");
   assert.match(line, /Miri's hit on Scarred Orc \(9 damage to the head, a Critical\) has NOT landed yet/);
+  assert.match(E.holdLine(leader(), "s1", { attacker: "Miri", token: "Scarred Orc", damage: 3, ablaze: 3, weapon: "Incendiary", loc: "head", crit: false, defRoll: 81, defTarget: 45, defSL: -4, atkSL: 2, defFailed: true }),
+    /Miri's hit on Scarred Orc \(3 Ablaze from the Incendiary, which does no damage of its own\) has NOT landed yet/, "an Incendiary's hit (#121)");
+  const fire = { attacker: "Miri", token: "Orc", damage: 3, ablaze: 3, weapon: "Incendiary", loc: "Head", defRoll: 60, defTarget: 45, defSL: -1, atkSL: 2, atkTarget: 50, defFailed: true };
+  assert.match(E.holdLine(leader(), "s1", fire), /"> Do: luck Grukk, sl" \(not enough to turn this hit aside\) spends/, "+1 SL takes nothing off an Ablaze");
+  assert.match(E.holdLine(leader(), "s1", { ...fire, atkSL: 0, atkTarget: 40, crit: true }), /own, and a Critical to the head\) has NOT.*"> Do: luck Grukk, sl" spends/);
   assert.match(line, /lost his defence \(81 against 45, -4 SL; the attack \+2 SL\) and has 2 Fortune left/);
   assert.match(line, /"> Do: luck Grukk, reroll" or "> Do: luck Grukk, sl"/);
   assert.match(E.holdLine(leader(), "s1", { attacker: "Miri", token: "Orc", damage: 3, loc: "body", defRoll: 30, defTarget: 45, defSL: 1, atkSL: 4, defFailed: false }), /reroll" \(not open: his defence did not fail\)/);
