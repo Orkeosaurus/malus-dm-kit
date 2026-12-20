@@ -39,6 +39,8 @@ After review: a test file whose cards are not on file fails the load (it never t
 `max_ms` stays at most 300 and `max_picks` 1 or 2; a new card's vector is written after the prompt has its line; the
 bridge reads no card while matching is off, held or loading; NPCs pointed to reset each conversation with world cards
 off too; the PC check also times the whole match (cards read, names matched, the model) under 300 ms.
+The install runs the bridge's Python through Windows: from a Remote Control session a pip install would land in
+the Claude app's private copy of %LOCALAPPDATA%, where the bridge's Python never looks.
 
 ## Where it came from
 
