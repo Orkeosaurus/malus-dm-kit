@@ -9,7 +9,7 @@ metadata:
 
 **The flow** (repo `CLAUDE.md`, "How work flows"; steps in `docs/agents/pc-step.md`):
 1. A cloud thread pulls, edits any file (game files too), checks what runs without Foundry, commits, pushes to main. The 143 panel unit tests run in the cloud: `python3 -m unittest discover -s dm-kit/panel -p "test_*.py"`; also `node --check` and a JSON parse. No PowerShell in the cloud.
-2. The PC step, a short Remote Control session in `C:\Users\daldr\repos\malus-dm-kit`: `node tools/game-on.mjs` (must print off); `powershell -NoProfile -ExecutionPolicy Bypass -File tools/sync-to-repo.ps1 -Commit -Push` (this IS the pull: it commits what the DM wrote, checks and merges the push only when no game is on, deploys, pushes; a bare `git pull` skips those guards); `tools/deploy.ps1 -Check` until "clean"; then the brief's checks; report back.
+2. The PC step, a short Remote Control session in `C:\Users\daldr\repos\malus-dm-kit`: `node tools/game-on.mjs` (must print off); `powershell -NoProfile -ExecutionPolicy Bypass -File tools/sync-to-repo.ps1 -Commit -Push` (this IS the pull: it commits what the DM wrote, checks and merges the push only when no game is on, deploys, pushes; a bare `git pull` skips those guards); `tools/deploy.ps1 -Check` until "clean"; then the brief's checks; report back. Run the sync from PowerShell: from Git Bash it goes red ("...mingw64\bin\bash.exe not recognized", seen 12-20), nothing wrong with the repo.
 3. A failed test is fixed in the cloud and comes back through the PC step. Nothing is patched on the PC.
 
 **F5 (Dustin, 2026-11-23, "yes"):** the PC step reloads his Gamemaster window with `reload-gm.mjs --if-stale` (see [[reload-gm-window]]), never asks him for F5.

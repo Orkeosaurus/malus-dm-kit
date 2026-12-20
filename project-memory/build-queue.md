@@ -124,8 +124,8 @@ Related: [[sandbox-design]], [[pc-step]]
     B1 DONE, PASSED 12-19 (run 2 evening + run 4 quiz 10/10 at a8ff345; main 07c52c7 to a8ff345, brief 12907be;
     [[world-cards-build]]); #114 open for B2, B3 (not started). PC free from ~20:30Z 12-19: guide room B4 thread told
     (it tells practice players Build 4 after its ~20-min step).
-    B2 CODED 12-20 (thread "Build world cards Build 2", branch jjom6b, a1ceeb2), NOT on main: goes to main and its PC
-    test after the spotlight thread frees the PC, on Dustin's yes ([[world-cards-b2-build]]). B3 not started.
+    B2 DONE, PASSED 12-20 first run (main 83890ed + 4d359e4, tested at 7025b2a; 37 PASS 0 FAIL; his card "Yes, in its
+    turn"; [[world-cards-b2-build]]); #114 open for B3 (matching by meaning, not started). PC free from ~02:40Z 12-20.
 23. Combat move limit #115 (Dustin 12-17 3:37 AM ET asked for it; 4:26 AM ET card "Yes, test it now"; brief
     briefs/combat-move-limit.md, [[combat-move-limit]]): one build. DONE, PASSED 12-17 (run 2 at 45f32c3; main
     7bf06c2 to 71197d1); #115 closed; PC free from ~13:50Z 12-17. Its PC step also fixed a Stunned NPC's move (it
