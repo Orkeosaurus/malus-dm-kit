@@ -2,19 +2,23 @@
  "night": {
   "date": "2026-12-19",
   "started": 1797733207.6019244,
-  "last": 1797733531.7147431,
+  "last": 1797740636.621442,
   "told": true,
   "players": {
    "Gamemaster": {
     "pc": "Gundrik Gimlisnev",
     "kind": null,
     "arrived": 1797733207.6019244,
-    "given": null,
+    "given": {
+     "t": 1797740636.6,
+     "kind": null
+    },
     "lines": 0,
     "recent": [],
-    "reminded": 0,
+    "reminded": 1,
     "quiet": false,
-    "told": true
+    "told": true,
+    "reminded_at": 1797740622.9
    }
   }
  },
