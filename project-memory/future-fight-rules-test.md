@@ -27,7 +27,7 @@ test-table-rules 37/37, test-engaged 103/104. **Fix issues filed (needs-triage, 
 parry still -20), #123 Surprise FAILs in fight.js (+20 counted twice with the system's own, +20 on shots, a missed shot
 and the Round's end don't end it; fix is small), #124 guide on a Surprised PC's Turn (the DM offered "bargain, run or
 fight", no Resolve), #125 Engaged P2 (hand-put status not taken off, twice; maybe the hidden Gamemaster window's
-throttled timers). #79 left open; his sandbox-night look still owed.
+throttled timers). #79 CLOSED 12-20 on Dustin's "ok" (thread resolved too); his sandbox-night look still owed.
 
 **Facts learned (WFRP4e 10.1.2, keep):** a weapon's `_preUpdate` resets `system.offhand.value` whenever an update
 touches `system.equipped` (two updates); a Core "Human" fights with a Weapon trait, no weapon item; an unrolled
