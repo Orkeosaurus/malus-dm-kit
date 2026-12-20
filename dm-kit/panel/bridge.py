@@ -2866,11 +2866,13 @@ class DM:
         the prompt's text, of which only players' own lines count for words (pages.said_by); extra: a fresh
         conversation's note and kept exchanges. Each mode has its own cards: world\\ and sandbox\\world\\. Prompt
         only, never the history, the chat or a player's panel. "world_cards" in watch-config.json switches it off."""
+        first = not self.state.get("session_id")
         if not c.get("world_cards", True):
+            if first:
+                self._world().meant.clear()        # NPCs pointed to by meaning: once a conversation, cards on or off
             return WC_NONE
         if scene is None:
             scene = TABLE.get("scene") if TABLE.get("mode") in (None, self.mode) else None
-        first = not self.state.get("session_id")
         try:
             npcs = N.load_cached(SANDBOX_NPC_DIR if self.mode == "tutorial" else NPC_DIR, log)
             got = self._world().block([t for t in texts if t], said=PG.said_by(said_text) if said_text else (),
@@ -6778,7 +6780,7 @@ def meaning_items(mode, c=None):
     """The cards a mode's player lines are compared with by meaning (meaning.entries): its world cards and its NPC
     cards in play (a waiting adventure's unmet people never), each left out while its own block is switched off."""
     c = c or {}
-    wcards = WC.load(world_folder(mode)) if c.get("world_cards", True) else {}
+    wcards = WC.load_cached(world_folder(mode)) if c.get("world_cards", True) else {}
     npcs = (N.load_cached(SANDBOX_NPC_DIR if mode == "tutorial" else NPC_DIR, log)
             if c.get("npc_cards", True) else {})
     in_play = adventures_in_play(mode)
@@ -6798,12 +6800,16 @@ def meaning_pick(mode, said_text, texts, world, rec, c):
     lines = [w.strip() for _, w in PG.said_by(said_text) if w and w.strip()]
     if MEANING is None or not lines:
         return "", [], "", 0.0
+    quiet = MEANING.gate()                  # off, held or loading: no card is read for nothing
+    if quiet:
+        return "", [], quiet, 0.0
+    t0 = time.perf_counter()
     items, npcs = meaning_items(mode, c)
     named = {n["slug"] for n in N.match("\n".join(t for t in texts if t), npcs)}
     brought = set(world.get("wanted") or ()) | set(world.get("npcs") or ()) | named
-    picks, why, ms = MEANING.match(lines, items, brought, rec.meant)
+    picks, why, _ = MEANING.match(lines, items, brought, rec.meant)
     rec.meant |= {e["slug"] for e in picks}
-    return MN.line(picks), picks, why, ms
+    return MN.line(picks), picks, why, round((time.perf_counter() - t0) * 1000, 1)   # the whole of it, cards read too
 
 
 def meaning_status():

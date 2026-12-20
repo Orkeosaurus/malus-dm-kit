@@ -422,17 +422,24 @@ _CACHE = {}
 def load_cached(folder, log=None):
     """load(), read again only when a file in the folder is added, removed or changed (GET /looks is
     asked every 3 seconds)."""
+    return cached(folder, load, log)
+
+
+def cached(folder, loader, log=None):
+    """loader(folder, log) (a folder of .md cards), read again only when a file there is added, removed or changed.
+    world_cards.load_cached uses it too. The cards come back shared: read them, never change them."""
     try:
         sig = tuple(sorted((e.name, e.stat().st_mtime_ns, e.stat().st_size) for e in os.scandir(folder)
                            if e.name.lower().endswith(".md")))
     except OSError:
         sig = None
-    hit = _CACHE.get(folder)
+    key = (folder, loader.__module__)
+    hit = _CACHE.get(key)
     if hit and sig is not None and hit[0] == sig:
         return hit[1]
-    cards = load(folder, log)
+    cards = loader(folder, log)
     if sig is not None:
-        _CACHE[folder] = (sig, cards)
+        _CACHE[key] = (sig, cards)
     return cards
 
 

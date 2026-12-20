@@ -49,6 +49,7 @@ BGE_PREFIX = "Represent this sentence for searching relevant passages: "
 LINE_LEAD = "[Maybe meant, matched by meaning, not by name (check the card before you use it): "
 STEP = 0.001
 TEST_CARDS = 200                         # the timing check: a prompt against this many cards
+PASS_BAR = 14                            # of the test file's 20 paraphrases, the brief's bar (Check Malus warns under it)
 
 
 class Missing(RuntimeError):
@@ -74,10 +75,12 @@ def load_config(path):
     t = data.get("threshold")
     if isinstance(t, (int, float)) and not isinstance(t, bool) and 0 < t <= 1:
         c["threshold"] = float(t)
-    for k in ("max_ms", "max_picks"):
-        v = data.get(k)
-        if isinstance(v, (int, float)) and not isinstance(v, bool) and v > 0:
-            c[k] = int(v) if k == "max_picks" else v
+    v = data.get("max_ms")              # the brief's limit is the most: a prompt never waits longer
+    if isinstance(v, (int, float)) and not isinstance(v, bool) and 0 < v <= DEFAULTS["max_ms"]:
+        c["max_ms"] = v
+    v = data.get("max_picks")           # a whole number, the brief's two at most
+    if isinstance(v, int) and not isinstance(v, bool) and 1 <= v <= DEFAULTS["max_picks"]:
+        c["max_picks"] = v
     return c
 
 
@@ -136,6 +139,7 @@ class Vectors:
     def __init__(self, path=None, model=""):
         self.path, self.model = path, model
         self.vectors = {}
+        self.dirty = False                   # kept vectors not yet written
         self.lock = threading.Lock()
         if path:
             try:
@@ -157,25 +161,33 @@ class Vectors:
             with self.lock:
                 for t, v in zip(new, got):
                     self.vectors[text_sha(t, self.model)] = [round(x, 6) for x in v]
+                self.dirty = True
         return [self.get(t) for t in texts], len(new)
 
     def prune(self, texts):
         """Forget every vector but these texts' (the cards there are now: a changed card's old vector goes)."""
         keep = {text_sha(t, self.model) for t in texts}
         with self.lock:
+            if set(self.vectors) - keep:
+                self.dirty = True
             self.vectors = {k: v for k, v in self.vectors.items() if k in keep}
 
     def save(self):
-        """Write the kept vectors to the file."""
-        if not self.path:
+        """Write the kept vectors to the file (only when they changed since the last write)."""
+        if not self.path or not self.dirty:
             return
         with self.lock:
             data = {"model": self.model, "vectors": dict(self.vectors)}
-        os.makedirs(os.path.dirname(self.path) or ".", exist_ok=True)
-        tmp = self.path + ".tmp"
-        with open(tmp, "w", encoding="utf-8") as f:
-            json.dump(data, f, separators=(",", ":"))
-        os.replace(tmp, self.path)
+            self.dirty = False
+        write_json(self.path, data, separators=(",", ":"))
+
+
+def write_json(path, data, **dump):
+    """Write a whole file at once (a .tmp, then a replace): a reader never meets half of it."""
+    os.makedirs(os.path.dirname(path) or ".", exist_ok=True)
+    with open(path + ".tmp", "w", encoding="utf-8") as f:
+        json.dump(data, f, **dump)
+    os.replace(path + ".tmp", path)
 
 
 # ---------- scores and picks ----------
@@ -231,15 +243,10 @@ class Matcher:
         self.runs = self.skips = 0
         self.last_why = ""
 
-    def score(self, lines, items, save=True):
-        """{slug: score} for these lines against these cards. Card vectors are embedded only when new."""
-        texts = [e["text"] for e in items]
-        card_vecs, new = self.vectors.fill(texts, self.embed)
-        if new and save:
-            try:
-                self.vectors.save()
-            except OSError:
-                pass
+    def score(self, lines, items):
+        """{slug: score} for these lines against these cards. Card vectors are embedded only when new (and written to
+        the file by run() or warm(), after the prompt has its scores)."""
+        card_vecs, _ = self.vectors.fill([e["text"] for e in items], self.embed)
         line_vecs = [unit(v) for v in self.embed([self.prefix + x for x in lines])] if lines else []
         return scores(line_vecs, items, card_vecs)
 
@@ -248,11 +255,14 @@ class Matcher:
         only the player's lines. Waits for a prompt's work to end first."""
         with self.lock:
             self.vectors.prune([e["text"] for e in items])
-            self.score([], items, save=False)
-            try:
-                self.vectors.save()
-            except OSError:
-                pass
+            self.score([], items)
+            self._save()
+
+    def _save(self):
+        try:
+            self.vectors.save()
+        except OSError:
+            pass
 
     def run(self, lines, items, timeout):
         """(scores, "", ms) when it is done within `timeout` seconds; else (None, why, ms): "busy" (the last prompt's
@@ -263,37 +273,37 @@ class Matcher:
             self.skips += 1
             self.last_why = "busy"
             return None, "busy", 0.0
-        box = {}
+        out, done = {}, threading.Event()
 
         def work():
             try:
-                box["scores"] = self.score(lines, items)
+                out["scores"] = self.score(lines, items)
             except Exception as e:                 # a broken model or card: names still work
-                box["error"] = e
+                out["error"] = e
             finally:
+                done.set()                         # the prompt goes on; a new card's vector is written after
+                self._save()
                 self.lock.release()
 
-        th = threading.Thread(target=work, daemon=True, name="meaning")
-        th.start()
-        th.join(timeout)
+        threading.Thread(target=work, daemon=True, name="meaning").start()
+        finished = done.wait(timeout)
         ms = round((self.clock() - t0) * 1000, 1)
-        if th.is_alive():
+        if not finished:
             self.skips += 1
             self.last_why = "slow"
             return None, "slow", ms
-        if "error" in box:
+        if "error" in out:
             self.skips += 1
-            self.last_why = f"failed: {box['error']!r}"
+            self.last_why = f"failed: {out['error']!r}"
             return None, self.last_why, ms
         self.runs += 1
         self.last_ms, self.last_why = ms, ""
-        return box["scores"], "", ms
+        return out["scores"], "", ms
 
 
 # ---------- the bridge's matcher ----------
 STATUS_FILE = "meaning-status.json"        # in panel\\cache\\: Check Malus reads it, with the bridge up or down
 VECTOR_FILE = "meaning-vectors.json"
-QUIET = ("off", "idle", "loading", "missing", "failed")
 
 
 class Host:
@@ -311,6 +321,8 @@ class Host:
         self.state, self.error, self.report, self.matcher = "idle", "", None, None
         self.key = None                      # (model, prefix, pinned threshold) the matcher was loaded with
         self.thread = None
+        self.start_lock = threading.Lock()   # one load at a time, whichever thread asks
+        self.status_lock = threading.Lock()  # one status write at a time
         self.written = 0.0
         self.since = None
         self.held = False                    # POST /meaning {hold: true}: off for now, in memory only (the PC test)
@@ -330,9 +342,10 @@ class Host:
                 self.state = "off"
                 self.write_status()
             return
-        if self.thread is not None and self.thread.is_alive():
-            return
-        self.state = "loading"
+        with self.start_lock:
+            if self.state == "loading":
+                return
+            self.state = "loading"
         self.write_status()
         if wait:
             self._load(c)
@@ -357,6 +370,10 @@ class Host:
                 test = load_test(os.path.join(self.kit, *TEST_FILE))
                 report = evaluate(test, embed, test_items(self.kit, test, self.load_world, self.load_npcs),
                                   c["threshold"], c["query_prefix"], c["max_picks"])
+                if report["unknown_cards"] and c["threshold"] is None:
+                    self._down("failed", "no threshold: the test file's cards are not on file in "
+                               f"{test['cards']['world']} or {test['cards']['npcs']}: {', '.join(report['unknown_cards'])}")
+                    return
             except Exception as e:
                 if c["threshold"] is None:
                     self._down("failed", f"no threshold: the test file {'/'.join(TEST_FILE)} did not run: {e!r}")
@@ -364,7 +381,7 @@ class Host:
                 self.log(f"meaning: the test file did not run ({e!r}); the pinned threshold {c['threshold']} is used")
             m.threshold = c["threshold"] if c["threshold"] is not None else report["threshold"]
             if m.threshold is None:
-                self._down("failed", "no threshold: the test file has no ordinary lines")
+                self._down("failed", "no threshold: the test file has no ordinary lines or no cards to score them on")
                 return
             if self.cards_now:
                 m.warm(self.cards_now())
@@ -384,22 +401,32 @@ class Host:
         self.log(f"meaning: {state}: {why}")
         self.write_status()
 
-    def match(self, lines, items, exclude=(), given=()):
-        """(picks, why, ms) for one prompt. why is "" when it ran (picks may still be []), "off" / "held" / "not ready"
-        when it did not try (quiet), "busy" / "slow" / "failed: ..." when it tried and the prompt went without."""
-        c = self.conf()
+    def gate(self, c=None):
+        """"" when a prompt can be matched now, else why not, quietly: "off" (the switch), "held" (POST /meaning) or
+        "not ready" (loading, missing, failed; or switched on, or the model, prefix or threshold changed: it loads
+        again). The bridge asks first, so it reads no card for nothing."""
+        c = c or self.conf()
         if not c["meaning"]:
             if self.state != "off":
                 self.state, self.matcher = "off", None
                 self.write_status()
-            return [], "off", 0.0
+            return "off"
         if self.held:
-            return [], "held", 0.0
+            return "held"
         if self.state in ("idle", "off") or (self.state == "ready" and self.key != self._key(c)):
-            self.start()                     # switched on, or the model, prefix or threshold changed: load again
-            return [], "not ready", 0.0
+            self.start()
+            return "not ready"
+        return "" if self.state == "ready" and self.matcher is not None else "not ready"
+
+    def match(self, lines, items, exclude=(), given=()):
+        """(picks, why, ms) for one prompt. why is "" when it ran (picks may still be []), "off" / "held" / "not ready"
+        when it did not try (quiet: gate), "busy" / "slow" / "failed: ..." when it tried and the prompt went without."""
+        c = self.conf()
+        quiet = self.gate(c)
+        if quiet:
+            return [], quiet, 0.0
         m = self.matcher
-        if self.state != "ready" or m is None or not lines:
+        if m is None or not lines:
             return [], "not ready", 0.0
         scored, why, ms = m.run(list(lines), list(items), c["max_ms"] / 1000.0)
         if self.clock() - self.written > 60:
@@ -428,11 +455,8 @@ class Host:
         """panel\\cache\\meaning-status.json (runtime state), for Check Malus."""
         self.written = self.clock()
         try:
-            os.makedirs(self.cache_dir, exist_ok=True)
-            path = os.path.join(self.cache_dir, STATUS_FILE)
-            with open(path + ".tmp", "w", encoding="utf-8") as f:
-                json.dump(self.status(), f, indent=1)
-            os.replace(path + ".tmp", path)
+            with self.status_lock:
+                write_json(os.path.join(self.cache_dir, STATUS_FILE), self.status(), indent=1)
         except Exception as e:
             self.log(f"meaning: status not written: {e!r}")
 
@@ -486,7 +510,7 @@ def evaluate(test, embed, items, threshold=None, prefix="", limit=DEFAULTS["max_
         sc = scores([v], items, card_vecs)
         b = top(sc)
         ordinary.append({"text": text, "best": b, "raw": sc.get(b, 0.0)})
-    found = calibrate([o["raw"] for o in ordinary])
+    found = calibrate([o["raw"] for o in ordinary]) if items else None     # no cards: nothing to measure against
     pinned = threshold is not None
     t = threshold if pinned else found
     misses, passed = [], 0
@@ -544,10 +568,6 @@ def load_fastembed(model, cache_dir, download=False):
         raise Missing(f"no model folder at {cache_dir}: run the install (build-test/world-cards/install-meaning.mjs)")
     try:
         m = TextEmbedding(model_name=model, cache_dir=cache_dir, local_files_only=not download)
-    except TypeError:                             # a fastembed without local_files_only
-        if not download and not os.listdir(cache_dir):
-            raise Missing(f"the model folder {cache_dir} is empty: run the install")
-        m = TextEmbedding(model_name=model, cache_dir=cache_dir)
     except Exception as e:
         if download:
             raise
@@ -569,13 +589,13 @@ def run_test(kit, conf, embed, load_world, load_npcs, clock=time.perf_counter, n
     many = timing_items(n)
     m = Matcher(embed, Vectors(None, conf["model"]), report["threshold"], conf["query_prefix"], clock=clock)
     t0 = clock()
-    m.score([], many, save=False)                 # the vectors of n cards, kept (the bridge does this at load)
+    m.score([], many)                 # the vectors of n cards, kept (the bridge does this at load)
     first = round((clock() - t0) * 1000)
     times = []
     for text in ("I go back to the place with the broken wheel.", "Who was the woman at the river?",
                  "I ask the smith about the letter.", "We follow the cart tracks north.", "I look around."):
         t0 = clock()
-        m.score([text], many, save=False)
+        m.score([text], many)
         times.append(round((clock() - t0) * 1000, 1))
     return {"cards": len(items), "report": report,
             "other_prefix": {"prefix": other, "threshold": alt["threshold"], "passed": alt["paraphrases"]["passed"]},

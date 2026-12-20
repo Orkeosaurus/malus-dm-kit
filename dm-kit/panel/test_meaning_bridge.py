@@ -121,6 +121,34 @@ class Prompt(MeaningBase):
         self.cfg["world_cards"] = False
         self.assertIsNone(self.maybe(self.prompt(BELL_LINE)))
 
+    def test_with_world_cards_off_an_npc_is_still_pointed_to_once_a_conversation(self):
+        self.write(bridge.SANDBOX_NPC_DIR, "wilma-bell", "---\nname: Wilma\nrole: ringer of the temple bell that wakes "
+                   "the whole town\nmet: true\n---\n## Wants\n- Quiet\n")
+        self.cfg["world_cards"] = False
+        line = "[As Miri, played by Sable] Who rings the temple bell to wake the whole town?"
+        self.assertIn("wilma-bell", self.maybe(self.prompt(line)) or "")
+        self.assertIsNone(self.maybe(self.prompt(line)))
+        self.dm.state["session_id"] = None                          # a fresh conversation: once more
+        self.assertIn("wilma-bell", self.maybe(self.prompt(line)) or "")
+
+    def test_off_held_or_loading_reads_no_card(self):
+        read = []
+        saved = bridge.meaning_items
+        bridge.meaning_items = lambda mode, c=None: (read.append(mode), saved(mode, c))[1]
+        try:
+            bridge.MEANING.held = True
+            self.assertIsNone(self.maybe(self.prompt(BELL_LINE)))
+            bridge.MEANING.held = False
+            self.set_conf({"meaning": False})
+            self.assertIsNone(self.maybe(self.prompt(BELL_LINE)))
+            self.assertEqual(read, [])
+            self.set_conf({"threshold": 0.3})
+            bridge.MEANING.start(wait=True)
+            self.assertIsNotNone(self.maybe(self.prompt(BELL_LINE)))
+            self.assertEqual(read, ["tutorial"])
+        finally:
+            bridge.meaning_items = saved
+
     def test_the_fight_desk_gets_none(self):
         class Desk:
             cards = bridge.N.Recall(bridge.SANDBOX_NPC_DIR)

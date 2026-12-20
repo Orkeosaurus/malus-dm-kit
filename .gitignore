@@ -74,6 +74,11 @@ dm-kit/sandbox/npcs/zz-inview-*.md
 dm-kit/build-test/dm-in-chat/out/
 # Session opening build test (dm-kit/build-test/session-opening): its throwaway sandbox recap
 dm-kit/sandbox/handouts/recap-*-opening-test.json
+# World cards build tests (dm-kit/build-test/world-cards): their throwaway sandbox cards, so the sync job never
+# commits one mid-test
+dm-kit/sandbox/world/wc-*.md
+dm-kit/sandbox/world/wc2-*.md
+dm-kit/sandbox/world/wc3-*.md
 dm-kit/sandbox/handouts/test-paper-*.json
 dm-kit/sandbox/handouts/test-read-*.json
 dm-kit/handouts/papers.json.tmp

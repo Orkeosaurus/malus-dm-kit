@@ -127,6 +127,18 @@ class Keeping(unittest.TestCase):
         self.assertIsNone(again.get("the inn"))
         self.assertEqual(M.Vectors(self.path, "m2").vectors, {})     # another model's vectors are never used
 
+    def test_the_file_is_written_only_when_a_vector_changed(self):
+        v = M.Vectors(self.path, "m1")
+        v.fill(["the mill"], Bag())
+        v.save()
+        os.remove(self.path)
+        v.fill(["the mill"], Bag())                                  # nothing new
+        v.save()
+        self.assertFalse(os.path.exists(self.path))
+        v.prune([])                                                  # a card gone is a change
+        v.save()
+        self.assertTrue(os.path.exists(self.path))
+
     def test_a_broken_cache_file_is_ignored(self):
         os.makedirs(os.path.dirname(self.path))
         with open(self.path, "w") as f:
@@ -181,6 +193,23 @@ class Matching(unittest.TestCase):
         self.assertEqual(why3, "")
         self.assertIn("crooked-mill", sc3)
         self.assertEqual(m.skips, 2)
+
+    def test_a_new_cards_vector_is_written_after_the_prompt_has_its_scores(self):
+        tmp = tempfile.mkdtemp()
+        self.addCleanup(shutil.rmtree, tmp, True)
+        m = M.Matcher(Bag(), M.Vectors(os.path.join(tmp, "v.json"), "m1"), threshold=0.5)
+        writes = []
+        real = m.vectors.save
+        m.vectors.save = lambda: (time.sleep(0.5), writes.append(1), real())
+        t0 = time.time()
+        sc, why, _ = m.run(["the watermill"], self.ITEMS, 0.3)      # three new cards: the file is written after
+        self.assertEqual(why, "")
+        self.assertIn("crooked-mill", sc)
+        self.assertLess(time.time() - t0, 0.3)
+        time.sleep(0.8)
+        self.assertEqual(writes, [1])
+        self.assertTrue(os.path.exists(os.path.join(tmp, "v.json")))
+        self.assertFalse(m.lock.locked())
 
     def test_a_failing_model_never_raises(self):
         m = M.Matcher(Bag(fail=True))
@@ -249,6 +278,12 @@ class Evaluate(unittest.TestCase):
         self.assertEqual(r["paraphrases"]["passed"] + len(r["paraphrases"]["misses"]), 3)
         self.assertFalse(r["pinned"])
         self.assertEqual(r["unknown_cards"], [])
+
+    def test_no_cards_no_threshold(self):
+        r = M.evaluate(self.TEST, Bag(), [])
+        self.assertIsNone(r["threshold"])
+        self.assertEqual(r["ordinary"]["matched"], 0)
+        self.assertEqual(r["unknown_cards"], ["crooked-mill", "marta-holz", "red-caps"])
 
     def test_a_pinned_threshold_is_used_as_given(self):
         r = M.evaluate(self.TEST, Bag(), self.ITEMS, threshold=0.99)
@@ -367,6 +402,46 @@ class Hosting(unittest.TestCase):
         h.thread.join(10)
         self.assertEqual(h.state, "ready")
 
+    def test_no_test_cards_on_file_fails_rather_than_match_every_line(self):
+        h = M.Host(KIT, self.cfg, self.cache, lambda folder, log=None: {}, lambda folder, log=None: {},
+                   log=self.logs.append, loader=lambda model, folder: Bag())
+        h.start(wait=True)
+        self.assertEqual(h.state, "failed")
+        self.assertIn("not on file", h.error)
+        self.assertEqual(h.match(["anything"], self.ITEMS), ([], "not ready", 0.0))
+        self.write({"threshold": 0.4})                               # a pinned threshold needs no test cards
+        h = M.Host(KIT, self.cfg, self.cache, lambda folder, log=None: {}, lambda folder, log=None: {},
+                   log=self.logs.append, loader=lambda model, folder: Bag())
+        h.start(wait=True)
+        self.assertEqual((h.state, h.matcher.threshold), ("ready", 0.4))
+
+    def test_two_prompts_at_once_start_one_load(self):
+        loads = []
+
+        def slow(model, folder):
+            loads.append(model)
+            time.sleep(0.3)
+            return Bag()
+        h = self.host(loader=slow)
+        ts = [threading.Thread(target=h.match, args=(["x"], self.ITEMS)) for _ in range(4)]
+        for t in ts:
+            t.start()
+        for t in ts:
+            t.join(5)
+        h.thread.join(10)
+        self.assertEqual((h.state, len(loads)), ("ready", 1))
+
+    def test_the_gate_says_why_not_before_any_card_is_read(self):
+        h = self.host()
+        self.assertEqual(h.gate(), "not ready")                      # idle: it starts loading
+        h.thread.join(10)
+        self.assertEqual(h.gate(), "")
+        h.held = True
+        self.assertEqual(h.gate(), "held")
+        h.held = False
+        self.write({"meaning": False})
+        self.assertEqual(h.gate(), "off")
+
     def test_a_changed_model_or_threshold_loads_again(self):
         h = self.host()
         h.start(wait=True)
@@ -396,6 +471,10 @@ class Config(unittest.TestCase):
 
     def test_bad_values_fall_back_and_a_number_pins_the_threshold(self):
         self.write({"meaning": "yes", "threshold": 2, "max_ms": -1, "max_picks": 0, "model": ""})
+        self.assertEqual(M.load_config(self.path), M.DEFAULTS)
+        self.write({"max_ms": 30000, "max_picks": 0.5})              # never longer than the brief's 300 ms, never off
+        self.assertEqual(M.load_config(self.path), M.DEFAULTS)
+        self.write({"max_picks": 3})                                 # the brief's two at most
         self.assertEqual(M.load_config(self.path), M.DEFAULTS)
         self.write({"meaning": False, "threshold": 0.71, "max_ms": 150, "max_picks": 1, "query_prefix": "Q: "})
         c = M.load_config(self.path)

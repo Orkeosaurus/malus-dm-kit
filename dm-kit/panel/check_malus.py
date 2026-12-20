@@ -1018,8 +1018,8 @@ def check_meaning(c, st, cache=None, config=None, installed=None):
         if s.get("skips"):
             bits.append(f"{s['skips']} prompt(s) went without it (slow or busy)")
         detail = "; ".join(bits) + "."
-        if p[1] and p[0] is not None and p[0] < 14:
-            return result("meaning", name, "warn", detail + " It finds too few of the test file's paraphrases (14 is the bar).",
+        if p[1] and p[0] is not None and p[0] < MN.PASS_BAR:
+            return result("meaning", name, "warn", detail + f" It finds too few of the test file's paraphrases ({MN.PASS_BAR} is the bar).",
                           "Tell Claude: the DM still plays, by names, with a few guesses.")
         return result("meaning", name, "ok", detail)
     if state in ("missing", "failed"):

@@ -35,6 +35,10 @@ the broken wheel" is a seeded card, Hobb's Yard (Build 1's seeded "The Broken Wh
 off" is `POST /meaning {hold: true}`, in memory, since a PC step never edits `world-config.json`. The watch-config
 switches `world_cards` and `npc_cards` leave their cards out of matching too. The guide part `records/world-cards.md`
 gained one bullet, the DM's guide no line. Check Malus row "Meaning match" (no MAGI row); usage lines count `meaning`.
+After review: a test file whose cards are not on file fails the load (it never takes a near-zero threshold);
+`max_ms` stays at most 300 and `max_picks` 1 or 2; a new card's vector is written after the prompt has its line; the
+bridge reads no card while matching is off, held or loading; NPCs pointed to reset each conversation with world cards
+off too; the PC check also times the whole match (cards read, names matched, the model) under 300 ms.
 
 ## Where it came from
 

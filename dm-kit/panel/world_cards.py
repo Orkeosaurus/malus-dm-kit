@@ -142,6 +142,12 @@ def load(folder, log=None):
     return cards
 
 
+def load_cached(folder, log=None):
+    """load(), read again only when a card in the folder is added, removed or changed (matching by meaning reads
+    them on each player line; meaning.py). Shared: read them, never change them."""
+    return N.cached(folder, load, log)
+
+
 def slugs(folder):
     """The card slugs a folder holds (README.md and "_" files left out), for "unique across npcs\\ and world\\"."""
     try:

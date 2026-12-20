@@ -140,6 +140,9 @@ r = await peek({ reset: true, said: said(`I go back to ${NAME}, the place with t
 check(r.ok && r.handed?.includes(SLUG) && !r.meaning.includes(SLUG), "4. named, it comes by name, summary and all, and no Maybe line", { handed: r.handed, meaning: r.meaning });
 r = await peek({ reset: true, said: said("I draw my sword and step forward.") });
 check(r.ok && r.meaning === "", "4. an ordinary line brings no Maybe line", r.meaning);
+const whole = [];
+for (let i = 0; i < 3; i++) whole.push((await peek({ reset: true, said: said(LINE) })).meaning_ms);
+check(whole.every((x) => typeof x === "number" && x < 300), `4. the whole match, cards read too: ${whole.join(", ")} ms (under 300)`, whole);
 
 // ---------- 5. held off ----------
 const h1 = await post("/meaning", { hold: true });
