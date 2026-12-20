@@ -323,7 +323,7 @@
   },
   {
    "file": "guide/records/world-cards.md",
-   "when": "a `[World cards ...]` block or list comes in, or you make up a place, group, thing, lore or ruling that will last (code brings this).",
+   "when": "a `[World cards ...]` block or list, or a `[Maybe meant ...]` line, comes in, or you make up a place, group, thing, lore or ruling that will last (code brings this).",
    "event": [
     "world_card"
    ],

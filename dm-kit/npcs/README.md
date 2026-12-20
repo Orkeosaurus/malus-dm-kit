@@ -32,6 +32,9 @@ What reads them:
   after it the `name` and the `token:` picture. A changed `name`, `met` or `token:` reaches every
   map within about 5 seconds. A token is tied by the Scene Maker (`cast` with `card`, `meet`), and
   by itself when it is the card's own `actor` or is named as the card.
+- Matching by meaning (world cards #114 Build 3, `panel\meaning.py`): a player's line that means someone without
+  naming them ("the deaf smith") is compared with the card's `name`, `seen_as`, `role` and `place`, and a close card
+  comes to the DM as a "Maybe meant" line with its path, never its summary. Plain words there help it.
 
 ## Format
 

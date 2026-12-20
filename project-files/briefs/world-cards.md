@@ -21,7 +21,20 @@ known with a "Players know" text (no empty journal in either mode). Frohnbach be
 yet. The fight desk's prompt is checked by a unit test (test_fight_desk.ToneNeverAtTheDesk); the PC test plays no
 fight. A look-alike of the Tone line typed into a prompt is marked plainly not Dustin's, and the real one is still
 added last (tone.unforged). During a session `[note ruling]` still files rulings and made-up facts into the log; the
-after-session fold moves them onto cards. Build 3 not started.
+after-session fold moves them onto cards.
+
+**Build 3 built in the cloud 2026-12-20** (thread "Build world cards Build 3", on Opus 5.5 at medium, not Fable:
+Dustin told). PC step not run yet. The PC step: `node dm-kit/build-test/world-cards/install-meaning.mjs`, then
+`restart-bridge.mjs`, then `node dm-kit/build-test/world-cards/test-world-cards-b3.mjs` (2 sandbox DM turns). Choices
+the brief left open: fastembed is pinned at 0.9.1, the last release for the bridge's Python 3.10 (0.10 needs 3.11).
+Hugging Face is out of the cloud's reach, so `meaning.json` was written before any model scored it and the PC step is
+its first scoring. The bridge works the threshold out itself when the model loads (the test file against
+`sandbox\start\` cards), so no PC step edits a repo file; `world-config.json` can pin one. Card vectors are kept by
+the sha of the text matched (and the model), so an edit elsewhere on a card embeds nothing. The PC check's "place with
+the broken wheel" is a seeded card, Hobb's Yard (Build 1's seeded "The Broken Wheel" would come by name), and "switched
+off" is `POST /meaning {hold: true}`, in memory, since a PC step never edits `world-config.json`. The watch-config
+switches `world_cards` and `npc_cards` leave their cards out of matching too. The guide part `records/world-cards.md`
+gained one bullet, the DM's guide no line. Check Malus row "Meaning match" (no MAGI row); usage lines count `meaning`.
 
 ## Where it came from
 

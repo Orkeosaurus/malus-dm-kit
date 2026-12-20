@@ -992,6 +992,47 @@ def check_cards(c, st, kit=None):
     return result("cards", name, "ok", detail)
 
 
+def check_meaning(c, st, cache=None, config=None, installed=None):
+    """Matching by meaning (world cards #114 Build 3, meaning.py): the switch in world-config.json, and what the bridge
+    last wrote to panel\\cache\\meaning-status.json (the model's state, the threshold the test file gave, how it scored,
+    the last prompt's time). Read off files, so it works with the bridge down. Plain code with a small search model,
+    not one of the MAGI: no MAGI row. Yellow when it is on but not working: the DM still plays, by names only."""
+    import importlib.util
+    import meaning as MN
+    name = "Meaning match"
+    conf = MN.load_config(config or os.path.join(HERE, "world-config.json"))
+    if not conf["meaning"]:
+        return result("meaning", name, "info", "Off in world-config.json: cards come to the DM by name only.")
+    s = MN.read_status(cache or os.path.join(HERE, "cache")) or {}
+    have = installed if installed is not None else importlib.util.find_spec("fastembed") is not None
+    install = "Tell Claude: the install is node dm-kit/build-test/world-cards/install-meaning.mjs (PC step)."
+    state = s.get("state")
+    if state == "ready":
+        p, o = s.get("paraphrases") or [None, None], s.get("ordinary") or [None, None]
+        bits = [f"On: {s.get('model')} on the processor",
+                f"threshold {s.get('threshold')}" + (" (pinned in world-config.json)" if s.get("pinned") else " from the test file")]
+        if p[1]:
+            bits.append(f"{p[0]} of {p[1]} test paraphrases found, {o[0]} of {o[1]} ordinary lines matched")
+        if s.get("last_ms") is not None:
+            bits.append(f"last prompt {s['last_ms']:.0f} ms")
+        if s.get("skips"):
+            bits.append(f"{s['skips']} prompt(s) went without it (slow or busy)")
+        detail = "; ".join(bits) + "."
+        if p[1] and p[0] is not None and p[0] < 14:
+            return result("meaning", name, "warn", detail + " It finds too few of the test file's paraphrases (14 is the bar).",
+                          "Tell Claude: the DM still plays, by names, with a few guesses.")
+        return result("meaning", name, "ok", detail)
+    if state in ("missing", "failed"):
+        return result("meaning", name, "warn", f"On, but {'not installed' if state == 'missing' else 'not working'}: "
+                      f"{s.get('error') or 'no reason given'}. Cards come to the DM by name only.",
+                      install if state == "missing" else "Tell Claude.")
+    if not have:
+        return result("meaning", name, "warn", "On, but fastembed is not installed in this Python: cards come to the DM by name only.",
+                      install)
+    return result("meaning", name, "info", "On; the bridge has not loaded the model yet (it loads in the background "
+                                           "when the bridge starts). Cards come by name until then.")
+
+
 def check_tone(c, st, path=None):
     """The Tone line (world cards #114 Build 2, tone.py): while Dustin has one set, a row says so, with its date and
     words ("Campaign: Tone set since <date>: <text>."), so a mood line is never left on by mistake. No row while none is
@@ -1021,7 +1062,7 @@ def check_versions(c, st, last):
 
 
 ORDER = ["foundry", "backup", "repo", "disk", "bridge", "claude", "gm", "inside", "mcp", "voice", "log", "notes", "net", "music", "rules",
-         "local", "hand", "gate", "fight", "rolls", "blows", "gather", "do", "marks", "space", "sandbox", "world", "ranges", "encounters", "adventures", "lookups", "cards", "tone", "tastes", "practice", "players", "versions"]
+         "local", "hand", "gate", "fight", "rolls", "blows", "gather", "do", "marks", "space", "sandbox", "world", "ranges", "encounters", "adventures", "lookups", "cards", "meaning", "tone", "tastes", "practice", "players", "versions"]
 
 
 def run_checks(c, st, last, speak, only=None, voice_done=False):
@@ -1032,7 +1073,7 @@ def run_checks(c, st, last, speak, only=None, voice_done=False):
         "notes": check_notes, "net": check_internet, "music": check_music, "rules": check_rules, "local": check_local, "hand": check_hand,
         "gate": check_gate, "fight": check_fight, "rolls": check_rolls, "blows": check_blows, "gather": check_gather, "do": check_do,
         "marks": check_marks, "space": check_space, "sandbox": check_sandbox, "world": check_world, "ranges": check_ranges, "encounters": check_encounters,
-        "adventures": check_adventures, "lookups": check_lookups, "cards": check_cards, "tone": check_tone, "tastes": check_tastes,
+        "adventures": check_adventures, "lookups": check_lookups, "cards": check_cards, "meaning": check_meaning, "tone": check_tone, "tastes": check_tastes,
         "practice": check_practice,
         "players": check_players, "versions": lambda c, st: check_versions(c, st, last),
     }

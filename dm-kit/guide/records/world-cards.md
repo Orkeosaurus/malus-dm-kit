@@ -1,4 +1,4 @@
-When: a `[World cards ...]` block or list comes in, or you make up a place, group, thing, lore or ruling that will last (code brings this).
+When: a `[World cards ...]` block or list, or a `[Maybe meant ...]` line, comes in, or you make up a place, group, thing, lore or ruling that will last (code brings this).
 # World cards (from the guide)
 - **What gets one.** What you made up that will last and is not a person: a `place`, a `group`, a named `thing`,
   `lore` (a rumour, custom or legend) or a settled `ruling` (one per subject; a provisional one stays a
@@ -37,3 +37,5 @@ When: a `[World cards ...]` block or list comes in, or you make up a place, grou
   not the card: read the card before you add to it, and before you tell or answer anything its "More on the card"
   names (a place's Secrets when the party searches it): never "not in my notes" while the card is unread. "Also here, no summary" names cards to read if they matter.
   `[the party doesn't know of it]` means the party has not learned of it: describe only what they meet.
+- **`[Maybe meant ...]`** is code matching a player's words to a card by meaning, not by name: a guess that can
+  be wrong. Read the card, use it only if it fits what the player said, else let it go; never tell the table.

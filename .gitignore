@@ -25,6 +25,7 @@ dm-kit/panel/rules.json
 dm-kit/panel/tutorial-run.json
 dm-kit/panel/tone.json
 dm-kit/panel/tone.json.tmp
+dm-kit/panel/cache/
 dm-kit/panel/handover/
 dm-kit/sandbox/handover.md
 whispers.json

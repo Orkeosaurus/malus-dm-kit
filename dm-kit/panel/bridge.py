@@ -137,6 +137,10 @@ Table extras (2026-11-18):
                         cards the party has met, for the "People you've met" journal (people.js)
   GET  /known           ?mode=  {rev, groups: [{key, name, entries: [{name, text}]}]}: the "Players know" of the
                         world cards with known: true, for the "What we know" journal (known.js; world cards #114 B2)
+  GET  /world           ?mode=  the world cards on file, tonight's summaries, where the party is; "meaning": the
+                        matcher's state (meaning.py, #114 B3: ready, threshold, the test file's score, last time)
+  POST /meaning         {hold: true | false}  matching by meaning held off for now, in memory (the PC test); never
+                        over the relay. Its settings and switch: world-config.json
   GET  /tone            ?mode=  the mode's Tone line ({text, since, by} or null) and whether the last story, start-up,
                         handover and fight desk prompts carried it (tone.py, #114 B2)
   POST /tone            {mode, text | clear: true, user, gm}  set or clear it, from a human Gamemaster window on the PC
@@ -333,6 +337,7 @@ import nemeses as NM  # noqa: E402
 import quirks as QK  # noqa: E402
 import world_cards as WC  # noqa: E402
 import tone as TN  # noqa: E402
+import meaning as MN  # noqa: E402
 
 PORT = 30777
 STATE_FILES = {"campaign": os.path.join(HERE, "state.json"),
@@ -427,7 +432,15 @@ def scene_folder(mode):
 
 
 WORLD_PEEK = {}        # mode -> the peek endpoint's own recall (POST /world-peek), never the DM's
-WC_NONE = {"block": "", "npcs": [], "handed": [], "place": None}
+WC_NONE = {"block": "", "npcs": [], "handed": [], "place": None, "wanted": []}
+# Matching by meaning (meaning.py, #114 Build 3): a player's own line in other words points to a card, world or NPC, as
+# one "[Maybe meant ...]" line after the world block (never its summary). Settings: world-config.json (the switch, read
+# on each use). The model loads in the background in main() and is never downloaded by the bridge; MEANING stays None
+# in the unit tests, so a test run on the PC never loads it. Runtime state (card vectors, its status): panel\cache\.
+WORLD_CONFIG = os.path.join(HERE, "world-config.json")
+MEANING_CACHE = os.path.join(HERE, "cache")
+NPC_REL = {"campaign": "npcs\\", "tutorial": "sandbox\\npcs\\"}
+MEANING = None
 # The Tone line (tone.py, #114 Build 2): Dustin's mood line at the end of every story prompt until he clears it, one a
 # mode, kept in panel\tone.json (runtime state). TONE_SEEN: whether the last prompt of each sort carried it (GET /tone,
 # the PC test): {mode: {"story" | "startup" | "handover" | "desk": {"t", "kind", "tone"}}}, never a prompt's text.
@@ -780,6 +793,7 @@ class DM:
         "scene_watch": WC.SceneWatch,
         "turn_world": list,
         "turn_scenes": int,
+        "turn_meaning": int,                # cards a "Maybe meant" line pointed to this turn (meaning.py, Build 3)
     }
 
     def __getattr__(self, name):
@@ -1465,6 +1479,9 @@ class DM:
                 # world cards (#114): the cards code brought on this turn's prompt, the scene summaries it filed
                 rec["world_cards"], self.turn_world = len(self.turn_world), []
                 rec["scene_notes"], self.turn_scenes = self.turn_scenes, 0
+                if self.turn_meaning:
+                    rec["meaning"] = self.turn_meaning                # cards pointed to by meaning (Build 3)
+                self.turn_meaning = 0
                 if self.turn_held_ms is not None:
                     rec["held_ms"] = self.turn_held_ms        # how long the first of them waited in the hold
                 ctx = rec.get("ctx")
@@ -2655,6 +2672,9 @@ class DM:
         told = [text if kind in ("player", "raw", "roll") else "", digest] + list(alerts)
         world = (self._world_block(told, c, said_text=text if kind in ("player", "raw", "roll") else "")
                  if desk is None else WC_NONE)
+        # matching by meaning (#114 Build 3): a player's own line or whisper only, never code's lines or a roll
+        maybe = (self._meaning_line(text, [text, digest] + list(alerts), world, c)
+                 if desk is None and kind in ("player", "raw") else "")
         remind = self.scene_watch.due(self.roll_pending and kind != "roll") if desk is None else ""
         if remind:
             log(f"scene summary ({self.mode}): the reminder rides on this prompt")
@@ -2674,7 +2694,7 @@ class DM:
             adv = self._adventure_block(([] if kind in ("alert", "quiet") else [text]) + [digest] + list(alerts), c)
         # a code-made "roll" prompt is read too (the Combat started note, a line sent at once: Fear and Terror, #91)
         looks_up = self._pages_block([digest] + list(alerts) + ([text] if kind == "roll" else [])
-                                     + [fail_text, notes, on, world["block"], remind, adv],
+                                     + [fail_text, notes, on, world["block"], maybe, remind, adv],
                                      c, said_text=text if kind in ("player", "raw", "roll") else "",
                                      extra=extra) if desk is None else ""
         self.turn_alerts = alerts
@@ -2691,7 +2711,7 @@ class DM:
             block = W.compose_alert_prompt(alerts, digest, riding=True)
             npc = self._npc_block([text, digest] + list(alerts), c, desk.cards if desk else None, brought=world["npcs"])
             if desk is None:
-                npc = "\n\n".join(x for x in (npc, adv, world["block"]) if x)
+                npc = "\n\n".join(x for x in (npc, adv, world["block"], maybe) if x)
             views = "\n\n".join((extra or {}).get("views") or [])   # what the sender's PC can see (scene.py)
             if views:
                 log(f"in view ({self.mode} {kind}): " + views.replace("\n", " | ")[:900])
@@ -2864,6 +2884,26 @@ class DM:
                 + (f", people {', '.join(got['npcs'])}" if got["npcs"] else "") + (f" (at {got['place']})" if got["place"] else "")
                 + (" and the list of names" if first else ""))
         return got
+
+    def _meaning_line(self, said_text, texts, world, c):
+        """The "[Maybe meant ...]" line this prompt carries ("" for none; meaning.py, #114 Build 3): a card whose
+        name, aliases and about (an NPC's name, looks, role and place) mean what a player said in other words. Only
+        players' own lines and whispers (pages.said_by), never the summary; not a card this prompt already brought
+        (world["wanted"], a place's people, an NPC named in it), each once a conversation (the world recall's
+        `meant`). Not loaded, switched off, slow or failing: "" and names work as before."""
+        if MEANING is None or not said_text:
+            return ""
+        try:
+            out, picks, why, ms = meaning_pick(self.mode, said_text, texts, world, self._world(), c)
+        except Exception as e:
+            log(f"meaning ({self.mode}): {e!r}")
+            return ""
+        if why and why not in ("off", "held", "not ready"):
+            log(f"meaning ({self.mode}): no line this prompt: {why} ({ms} ms)")
+        if picks:
+            self.turn_meaning += len(picks)
+            log(f"meaning ({self.mode}): {', '.join(e['slug'] for e in picks)} pointed to ({ms} ms)")
+        return out
 
     def _npc_block(self, texts, c, rec=None, brought=()):
         """The NPC card block for this prompt ("" when there is nothing to hand over). Each mode has its
@@ -6734,6 +6774,56 @@ def adventures_load_state():
             ADVENTURE_STATE[m] = AD.clean_state((raw or {}).get(m) if isinstance(raw, dict) else None)
 
 
+def meaning_items(mode, c=None):
+    """The cards a mode's player lines are compared with by meaning (meaning.entries): its world cards and its NPC
+    cards in play (a waiting adventure's unmet people never), each left out while its own block is switched off."""
+    c = c or {}
+    wcards = WC.load(world_folder(mode)) if c.get("world_cards", True) else {}
+    npcs = (N.load_cached(SANDBOX_NPC_DIR if mode == "tutorial" else NPC_DIR, log)
+            if c.get("npc_cards", True) else {})
+    in_play = adventures_in_play(mode)
+    npcs = {k: v for k, v in npcs.items() if not N.out_of_play(v, in_play)}
+    return MN.entries(wcards, npcs, WORLD_REL[mode], NPC_REL[mode]), npcs
+
+
+def meaning_all_cards():
+    """Every card of both modes, kept by the matcher when its model loads (so a prompt embeds only the lines)."""
+    c = cfg()
+    return meaning_items("campaign", c)[0] + meaning_items("tutorial", c)[0]
+
+
+def meaning_pick(mode, said_text, texts, world, rec, c):
+    """(line, picks, why, ms) for one prompt (the DM's, or the peek's with its own recall): the players' own lines in
+    said_text against the mode's cards, leaving out what this prompt brought and what `rec.meant` already holds."""
+    lines = [w.strip() for _, w in PG.said_by(said_text) if w and w.strip()]
+    if MEANING is None or not lines:
+        return "", [], "", 0.0
+    items, npcs = meaning_items(mode, c)
+    named = {n["slug"] for n in N.match("\n".join(t for t in texts if t), npcs)}
+    brought = set(world.get("wanted") or ()) | set(world.get("npcs") or ()) | named
+    picks, why, ms = MEANING.match(lines, items, brought, rec.meant)
+    rec.meant |= {e["slug"] for e in picks}
+    return MN.line(picks), picks, why, ms
+
+
+def meaning_status():
+    """GET /world's "meaning": the matcher's state (meaning.Host.status), or that this bridge has none."""
+    return MEANING.status() if MEANING is not None else {"state": "idle", "error": "the bridge has not started it"}
+
+
+def meaning_post(data):
+    """POST /meaning {hold: true | false}: matching by meaning held off for now, or let go again (in memory only: a
+    restart forgets it). The PC test's "switched off breaks nothing", since a PC step never edits world-config.json.
+    Never over the players' relay."""
+    if data.get("via") == "relay":
+        return {"ok": False, "error": "not over the relay"}
+    if MEANING is None:
+        return {"ok": False, "error": "this bridge has no matcher"}
+    MEANING.held = bool(data.get("hold"))
+    log(f"meaning: {'held off' if MEANING.held else 'let go again'} (POST /meaning)")
+    return {"ok": True, **MEANING.status()}
+
+
 def world_get(mode):
     """GET /world?mode=: the world cards on file and their lint, tonight's scene summaries, where the party is and the
     scene summary's reminder state (world cards #114; Check Malus and the PC test)."""
@@ -6753,7 +6843,9 @@ def world_get(mode):
         rec = d._world()
         out["place"], out["travel"] = rec.place, rec.travel
         out["handed"] = sorted(rec.handed)
+        out["meant"] = sorted(rec.meant)
         out["watch"] = d.scene_watch.view()
+    out["meaning"] = meaning_status()
     return out
 
 
@@ -6815,7 +6907,14 @@ def world_peek(data):
                         npcs=N.load_cached(SANDBOX_NPC_DIR if mode == "tutorial" else NPC_DIR, log))
     except Exception as e:
         return {"ok": False, "error": repr(e)}
-    return {"ok": True, **got, "travel": rec.travel}
+    maybe, why, ms = "", "", 0.0
+    if said:                                       # matching by meaning (#114 Build 3), with the peek's own recall
+        try:
+            maybe, _, why, ms = meaning_pick(mode, said, [text, said], got, rec, cfg())
+        except Exception as e:
+            why = f"failed: {e!r}"
+    return {"ok": True, **got, "travel": rec.travel, "meaning": maybe, "meaning_why": why, "meaning_ms": ms,
+            "meant": sorted(rec.meant)}
 
 
 def adventures_in_play(mode):
@@ -7247,6 +7346,8 @@ class Handler(BaseHTTPRequestHandler):
             return self._send(200, rolled_post(data))
         if self.path == "/world-peek":             # the world card block a line would bring (the PC test, #114)
             return self._send(200, world_peek(data))
+        if self.path == "/meaning":                # matching by meaning held off for a while (the PC test, Build 3)
+            return self._send(200, meaning_post(data))
         if self.path == "/tone":                   # the Tone line (tone.py, #114 Build 2): never over the relay
             return self._send(200, tone_post(data))
         if self.path == "/adventures":             # the DM Helper's adventure action (adventures.py, issue #55)
@@ -7371,7 +7472,7 @@ def main():
     except OSError:
         log("bridge already running")
         return
-    global ENGINE, SCRIBE, NPCS, NPCS_SANDBOX, CLERK, HAND, GATE, ROLL_DESK, SPOT_LIVE
+    global ENGINE, SCRIBE, NPCS, NPCS_SANDBOX, CLERK, HAND, GATE, ROLL_DESK, SPOT_LIVE, MEANING
     SPOT_LIVE = True                              # the real bridge: the spotlight's sheets are kept (spotlight.py)
     TONE.path = TONE_FILE                         # the real bridge: Dustin's Tone line (tone.py, #114 Build 2)
     lcfg()                                        # writes local-config.json with the defaults if it's new
@@ -7395,6 +7496,8 @@ def main():
     cfg()                                         # writes watch-config.json with the defaults if it's new
     RF.load_config(REFRESH_CONFIG)                # and refresh-config.json
     fight_build()                                 # the fight desk's guide, cut from the DM's (its start-up check)
+    MEANING = MN.Host(DM_DIR, WORLD_CONFIG, MEANING_CACHE, WC.load, N.load, cards_now=meaning_all_cards, log=log)
+    MEANING.start()                               # matching by meaning (#114 Build 3): the model loads in the background
     threading.Thread(target=alert_loop, daemon=True).start()
     threading.Thread(target=scribe_loop, daemon=True).start()
     threading.Thread(target=tastes_loop, daemon=True).start()   # the night's read of what each player enjoys (#77)

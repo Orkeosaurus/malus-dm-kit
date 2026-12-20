@@ -355,6 +355,7 @@ class Recall:
         self.turn = 0
         self.handed = {}        # slug -> (rev, turn)
         self.heard_texts = []
+        self.meant = set()      # world or NPC slugs a "Maybe meant" line pointed to (meaning.py, Build 3): once each
 
     def heard(self, text):
         """A DM reply went out: a card it names comes on the next prompt."""
@@ -372,25 +373,28 @@ class Recall:
 
     def block(self, texts=(), said=(), scene=None, first=False, extra=(), npcs=None, peek=False):
         """What the next prompt carries: {"block", "npcs" (NPC slugs a place or a tie brings, for the NPC block),
-        "handed" (the world slugs summarised), "place" (the place card's slug or None)}.
+        "handed" (the world slugs summarised), "place" (the place card's slug or None), "wanted" (every world slug
+        this prompt named or brought, summarised or not: a meaning match leaves them out)}.
         texts: everything this prompt carries that may name a card (the player's line, the digest, alerts, code's
         lines); said: what players said (pages.said_by's pairs), for words; scene: the table's map (None when the table
         is elsewhere); first: a conversation's first prompt; extra: the handover note and the kept exchanges (a
         first prompt's, matched by name); npcs: this mode's NPC cards ({slug: card}); peek: use nothing up."""
         if peek:
-            saved = (dict(self.handed), self.turn, list(self.heard_texts), self.travel, self.travel_scene, self.place)
+            saved = (dict(self.handed), self.turn, list(self.heard_texts), self.travel, self.travel_scene, self.place,
+                     set(self.meant))
         try:
             return self._block(list(texts or ()), list(said or ()), scene, first, list(extra or ()), npcs or {})
         finally:
             if peek:
-                self.handed, self.turn, self.heard_texts, self.travel, self.travel_scene, self.place = saved
+                (self.handed, self.turn, self.heard_texts, self.travel, self.travel_scene, self.place,
+                 self.meant) = saved
 
     def _block(self, texts, said, scene, first, extra, npcs):
         if first:
             self.reset()
         self.turn += 1
         heard, self.heard_texts = self.heard_texts, []
-        empty = {"block": "", "npcs": [], "handed": [], "place": None}
+        empty = {"block": "", "npcs": [], "handed": [], "place": None, "wanted": []}
         try:
             cards = load(self.folder, self.log)
         except Exception as e:
@@ -454,7 +458,8 @@ class Recall:
             out.append(ALSO_LEAD + line)
         if first:
             out.append(NAMES_HEADER.format(rel=self.rel) + "\n" + names_line(cards, self.rel))
-        return {"block": "\n".join(out), "npcs": bring_npcs, "handed": [c["slug"] for c in chosen], "place": here}
+        return {"block": "\n".join(out), "npcs": bring_npcs, "handed": [c["slug"] for c in chosen], "place": here,
+                "wanted": list(wanted)}
 
 
 # ---------- scene summaries ----------

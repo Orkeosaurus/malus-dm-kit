@@ -2,6 +2,7 @@
 import datetime
 import json
 import os
+import shutil
 import tempfile
 import time
 import unittest
@@ -605,6 +606,61 @@ class ToneRow(unittest.TestCase):
             self.assertIsNone(cm.check_tone({}, {}, path=path))
         self.assertLess(cm.ORDER.index("cards"), cm.ORDER.index("tone"))
         self.assertIn("tone", cm.ORDER)
+
+class MeaningRow(unittest.TestCase):
+    """Matching by meaning (#114 Build 3, meaning.py): the switch, and the bridge's last status file."""
+
+    def setUp(self):
+        import tempfile
+        self.tmp = tempfile.mkdtemp()
+        self.cache = os.path.join(self.tmp, "cache")
+        self.cfg = os.path.join(self.tmp, "world-config.json")
+        os.makedirs(self.cache)
+
+    def tearDown(self):
+        shutil.rmtree(self.tmp, ignore_errors=True)
+
+    def row(self, conf=None, status=None, installed=True):
+        with open(self.cfg, "w", encoding="utf-8") as f:
+            json.dump(conf or {}, f)
+        path = os.path.join(self.cache, "meaning-status.json")
+        if status is not None:
+            with open(path, "w", encoding="utf-8") as f:
+                json.dump(status, f)
+        elif os.path.exists(path):
+            os.remove(path)                                             # the bridge has written none
+        return cm.check_meaning({}, {}, cache=self.cache, config=self.cfg, installed=installed)
+
+    def test_off(self):
+        r = self.row({"meaning": False})
+        self.assertEqual((r["state"], r["name"]), ("info", "Meaning match"))
+        self.assertIn("Off in world-config.json", r["detail"])
+
+    def test_ready_with_the_test_files_result(self):
+        r = self.row(status={"state": "ready", "model": "BAAI/bge-small-en-v1.5", "threshold": 0.812, "pinned": False,
+                             "paraphrases": [16, 20], "ordinary": [0, 20], "last_ms": 11.6, "skips": 0})
+        self.assertEqual(r["state"], "ok")
+        self.assertIn("threshold 0.812 from the test file; 16 of 20 test paraphrases found, 0 of 20 ordinary lines "
+                      "matched; last prompt 12 ms.", r["detail"])
+
+    def test_too_few_paraphrases_is_yellow(self):
+        r = self.row(status={"state": "ready", "model": "m", "threshold": 0.9, "paraphrases": [9, 20], "ordinary": [0, 20]})
+        self.assertEqual(r["state"], "warn")
+
+    def test_not_installed_or_failed_is_yellow_and_names_still_work(self):
+        r = self.row(status={"state": "missing", "error": "fastembed is not installed in this Python"})
+        self.assertEqual(r["state"], "warn")
+        self.assertIn("install-meaning.mjs", r["fix"])
+        self.assertIn("by name only", r["detail"])
+        self.assertEqual(self.row(status={"state": "failed", "error": "bad onnx"})["state"], "warn")
+        self.assertEqual(self.row(installed=False)["state"], "warn")
+        self.assertEqual(self.row(installed=True)["state"], "info")      # installed, not loaded yet
+
+    def test_its_place_and_no_magi_row(self):
+        self.assertLess(cm.ORDER.index("cards"), cm.ORDER.index("meaning"))
+        self.assertLess(cm.ORDER.index("meaning"), cm.ORDER.index("tone"))
+        self.assertNotIn("meaning", cm.MAGI_ROWS)
+
 
 class Lookups(unittest.TestCase):
     """The guide's look-ups (#89): every part guide/parts.json lists is there."""

@@ -167,8 +167,11 @@ class Report(unittest.TestCase):
         mk = lambda dt, **kw: {"t": t0 + dt, "mode": "tutorial", "kind": "player", "requests": 1, "session": "a", **kw}
         out = UR.render(UR.summarize([mk(0, world_cards=2, scene_notes=0), mk(60, world_cards=0, scene_notes=1),
                                       mk(120, world_cards=1, scene_notes=0)]), "Night")
-        self.assertIn("world cards: 3 brought on 2 prompt(s); scene summaries filed: 1", out)
+        self.assertIn("world cards: 3 brought on 2 prompt(s); scene summaries filed: 1\n", out + "\n")
         self.assertNotIn("world cards:", UR.render(UR.summarize([mk(0)]), "Night"))
+        out = UR.render(UR.summarize([mk(0, world_cards=0, scene_notes=0, meaning=1),
+                                      mk(60, world_cards=1, scene_notes=0, meaning=2)]), "Night")   # Build 3
+        self.assertIn("world cards: 1 brought on 1 prompt(s); scene summaries filed: 0; cards pointed to by meaning: 3", out)
 
     def test_read_paths_stay_on_the_meter(self):
         m = U.TurnMeter()

@@ -43,6 +43,13 @@ names. Nothing else on a card reaches a player: a card with `known: true` and a 
 that text, nothing else, in the players' journal "What we know" (Journal > Handouts; the sandbox's "What we know (Sandbox)"),
 kept by the narrator module's known.js from the bridge's `GET /known` (#114 Build 2).
 
+**Matching by meaning (#114 Build 3, `panel\meaning.py`).** A player's own line in other words ("the place with the
+broken wheel") is compared with each card's `name`, aliases and `about` (an NPC card's name, `seen_as`, `role` and
+`place`) by a small model on the PC's processor. A close card that the prompt did not already bring comes as one line,
+`[Maybe meant, matched by meaning, not by name (check the card before you use it): <name> (<path>)]`, at most two a
+prompt, each once a conversation, never its summary. So write `about` as what the card is in plain words: it is what
+a player's words are matched against. The switch: `panel\world-config.json`.
+
 ## Format
 
 ```markdown
@@ -57,7 +64,7 @@ tied: []                 # at most 5 other cards (world or NPC slugs) brought wi
 status:
 known: false             # true once the party has learned of it
 source:                  # "improvised <date>", or a book and page
-about:                   # one line, GM eyes: what it is (the summary's first line)
+about:                   # one line, GM eyes: what it is (the summary's first line; matched by meaning)
 ---
 ## What it is
 ## Said                  (lore)
