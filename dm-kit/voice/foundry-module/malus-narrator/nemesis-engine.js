@@ -7,6 +7,8 @@
 // world's roll table; only its name is kept). Campaign-neutral: it knows no tribe, place or person.
 // nemesis.js is its hands in Foundry; the DM Helper's `nemesis` action, its clocks, `pass`, `status` and `table` call it.
 
+import { fireWords } from "./blast-engine.js";   // an Incendiary's hit in the held hit's line (#121)
+
 export const COLUMNS = ["cunning", "brutality", "ambition"];
 export const TITLE = { cunning: "Cunning", brutality: "Brutality", ambition: "Ambition" };
 export const TABLE_KEY = "orc-goblin-nemesis-traits";
@@ -279,7 +281,7 @@ export function fortuneNames(list, session) {
 // a lost defence held for his Fortune: the DM's line. f: {attacker, token, damage, loc, crit, defRoll, defTarget, defSL, atkSL}
 export function holdLine(r, session, f) {
   const sl = (n) => `${Number(n) >= 0 ? "+" : ""}${Number(n) || 0} SL`;
-  return `Held for a nemesis's Fortune: ${f.attacker}'s hit on ${f.token} (${f.damage} damage to the ${f.loc}${f.crit ? ", a Critical" : ""}) has NOT landed yet. ` +
+  return `Held for a nemesis's Fortune: ${f.attacker}'s hit on ${f.token} (${fireWords(f) || `${f.damage} damage to the ${f.loc}`}${f.crit ? ", a Critical" : ""}) has NOT landed yet. ` +
     `${r.name} lost his defence (${f.defRoll} against ${f.defTarget}, ${sl(f.defSL)}; the attack ${sl(f.atkSL)}) and has ${fortuneLeft(r, session)} Fortune left this session. ` +
     `As he himself would, never to save him or the fight: "> Do: luck ${r.name}, reroll"${f.defFailed ? "" : " (not open: his defence did not fail)"} or "> Do: luck ${r.name}, sl" ` +
     "spends one in the open and code works the result out again; written FIRST in your reply. Any reply without a luck line lets the hit land as rolled.";

@@ -1110,6 +1110,15 @@ test("failLine: a hit code cannot finish carries what the card said", () => {
   assert.doesNotMatch(F.failLine({ error: "x", applied: true, card }), /The card said/, "applied already: the engine's numbers stand");
   assert.match(F.failLine({ error: "x", card: null }), /\(x\)\. Nothing was applied/);
   assert.match(F.cardText({ ...card, winner: "defender" }), /Gundrik won against Bandit 2 by 7 SL/);
+  // an Incendiary's hit (#121): its Ablaze, never the card's 0+SL as damage to name
+  const fire = { ...card, damage: 3, ablaze: 4, weapon: "Incendiary" };
+  const f = F.failLine({ error: "x", card: fire });
+  assert.match(f, /Bandit 2 hit Gundrik, won by 7 SL: 4 Ablaze from the Incendiary, which does no damage of its own\. Nothing was applied\. Work it out by the book and give its Ablaze with "> Do: condition Gundrik, Ablaze 4"/);
+  assert.doesNotMatch(f, /3 damage|> Damage:/);
+  const done = F.failLine({ error: "x", applied: true, card: fire });
+  assert.match(done, /The Incendiary does no damage of its own: check that Gundrik has its 4 Ablaze/);
+  assert.doesNotMatch(done, /Its damage was applied/);
+  assert.match(F.failLine({ error: "x", applied: true, card: { ...fire, winner: "defender" } }), /Its damage was applied/, "only a hit gives Ablaze");
 });
 
 test("ownsCard: an attack's cards are the engine's while it runs; off, no attack, or unreadable they are not", () => {
