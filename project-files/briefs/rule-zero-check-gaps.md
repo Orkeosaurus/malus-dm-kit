@@ -6,7 +6,8 @@ branch `claude/project-thread-thoex6`; its merge and PC step wait their turn in 
 the skycraft slips) and Dustin's yes. Generic for any campaign. No question was asked: it follows #110's brief, part E
 ("the practice checks see a passed turn, stop flagging rolls the DM set aside"), and its PC step's own notes.
 
-**Status: CODED, not on main.** Cloud checks passed (panel 1,814 tests, node 1,997, lint clean).
+**Status: CODED, not on main.** Cloud checks passed; a code review's eight findings fixed (decisions 1 to 3 below say
+how).
 
 ## Goal
 
@@ -37,15 +38,22 @@ Transcript in `dm-kit/build-test/guide-room/report-night.md` (at 5a3b2ac), repor
    sheetAttack`). An unasked roll whose words mean an attack (a weapon of the PC's named, or attack, strike, swing, stab,
    slash, shoot, fire, Melee, Ranged), on its PC's own turn in a fight and with no attack on it waiting for its defence,
    is `setupWeapon(<that weapon>)` at the foe its words name ("on", "at", "against", or "attack <foe>"), targeted first
-   as a player targets. The weapon: the one named, else the first of its kind (shoot, bow, Ranged: ranged), else the
-   first equipped. The system's attack and the fight engine take it like a player's click on the weapon; no foe named
-   or found leaves the player's targets as they are (#88 B2 then picks the one foe it could be at, or says it cannot).
-   Anything else is the skill as ever: off its turn, while defending (the system takes it as the defence), out of a
-   fight, or no weapon. Result words: "rolled <weapon> at <foe> from the sheet". BUILD "practice 2026-12-20 sheet
-   attacks" (windows.mjs reloads a stale hidden login).
+   as a player targets. The weapon, of those equipped (`system.isEquipped`): the one named; else the kind the words ask
+   for (shoot, fire, bow, Ranged: ranged; swing, stab, slash, strike, bash, Melee: melee; a plain "attack": melee
+   first, then ranged), a weapon with the Shield quality last; a kind asked for that none is: the skill as ever. A foe
+   named but not in sight lets go of every target (the roll is then at no target, and #88 B2 picks the one foe it could
+   be at, or says it cannot); no foe named leaves the player's own targets. A stale oppose flag (from a finished test)
+   is cleared first (`fight.js clearStaleOppose`), or the system would take the weapon's roll as a defence. Defending
+   means the flag points at an open handler. The system's attack and the fight engine take it like a player's click on
+   the weapon. Anything else is the skill as ever: off its turn, while defending (the system takes it as the defence),
+   out of a fight, or no weapon. Result words: "rolled an attack with <weapon> at <foe> from the sheet". BUILD
+   "practice 2026-12-20 sheet attacks" (windows.mjs reloads a stale hidden login).
 2. **own-roll** (`practice_checks.py`): a roll is not unasked when code fought with it (`code_fought`: a "[Fight, from
-   the DM Helper" line from 10 s before it to 120 s after, one of whose sentences starts with that PC and says
-   "attacked" or "defended with"), nor when it is its PC's attack on its own turn in a fight (`own_turn_attack`, from the
+   the DM Helper" line from 10 s before it to 120 s after, one of whose sentences starts with that PC's name and then
+   "attacked", "shot" (fight.js says "shot at" for a ranged attack, "shot (weapon)" when the target left the map) or
+   "defended with", never "was already attacked" or "did not defend (a stray shot"; the line is the roll's only when it
+   is nearer that roll than any other roll of the same stand-in), nor when it is its PC's attack on its own turn in a
+   fight (`own_turn_attack`: the words, the button or practice.js's "rolled an attack with" result; from the
    recorder's last `turn` event and no fight ended since), unless code said on the roll's line that it kept nothing
    (#88 B2's "Code resolved nothing"): the DM must read that one as a roll it did not call, as before.
 3. **New check `sheet-attack`** (note, every run, in `recheck`): a PC's attack on its own turn (a gold button or the
@@ -67,14 +75,18 @@ Transcript in `dm-kit/build-test/guide-room/report-night.md` (at 5a3b2ac), repor
 `dm-kit/panel/practice_checks.py`, `test_practice_checks.py`; `dm-kit/voice/foundry-module/malus-narrator/practice.js`,
 `practice-engine.js`; `dm-kit/practice/windows.mjs` (BUILD); `tools/test/practice.test.mjs`, `practice-act.test.mjs`;
 the PC test `dm-kit/build-test/rule-zero-gaps/test-rule-zero-gaps.mjs`. Shares only the practice files: no `fight.js`,
-`combat.js`, `panel.js`, guide or bridge change, so it merges beside the fight fixes.
+`combat.js`, `panel.js`, guide or bridge change (practice.js only imports `fight.js`'s exported `clearStaleOppose`), so
+it merges beside the fight fixes.
 
 ## How to check it worked
 
 **Cloud:** `test_practice_checks.FightRolls` (2354's shapes: the attack on its turn, fought or not; a gold-button
 attack not fought; the sheet parry; a foe's attack line is no attack of the PC's; off its turn, after the fight, code's
 hand-back and a Perception on its turn still judged; a saved night rechecked), `practice.test.mjs` (`sheetAttack`) and
-`practice-act.test.mjs` (the weapon at the foe on its turn; the skill while defending, off its turn, out of a fight).
+`practice-act.test.mjs` (the weapon at the foe on its turn; a foe not in sight lets go of targets; a stale oppose flag
+cleared; the skill while defending, off its turn, out of a fight, or when no weapon of the kind is in hand); FightRolls
+also has a shot and a misfire-alone line fought, a line where the PC is only the target, an earlier roll's line, and a
+roll named by its weapon alone.
 
 **PC step** (Foundry open, no player in the game, after the merge is in):
 `node dm-kit/build-test/rule-zero-gaps/test-rule-zero-gaps.mjs`
@@ -82,8 +94,8 @@ hand-back and a Perception on its turn still judged; a saved night rechecked), `
 1. Night 2354 rechecked: no own-roll break on Gundrik's attack or parry; his attack a `sheet-attack` note. 0051 and the
    newest night's own-roll and sheet-attack rows printed, to be read (`--records` runs only this, no Foundry).
 2. Sandbox fight (../fight-engine's set-up, engine quiet): on the copy's turn its player window's `act({roll: "attack on
-   Test Bandit", unasked: true})` says "rolled <weapon> at Test Bandit from the sheet" and the engine's line says the
-   copy attacked the Bandit.
+   Test Bandit", unasked: true})` says "rolled an attack with <weapon> at Test Bandit from the sheet" and the engine's
+   line says the copy attacked the Bandit.
 3. On the Bandit's turn the same words roll no weapon and the engine fights nothing.
 
 The next practice night with a fight then shows it at the table: a stand-in's sheet attack told by code, no own-roll

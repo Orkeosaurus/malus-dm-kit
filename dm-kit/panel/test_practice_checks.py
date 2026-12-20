@@ -713,6 +713,49 @@ class FightRolls(unittest.TestCase):
         self.assertEqual([f["weight"] for f in found(self.r, "own-roll")], ["break"])
         self.assertEqual(found(self.r, "sheet-attack"), [])
 
+    def test_a_shot_code_fought_is_no_finding(self):
+        # fight.js says "shot at" for a ranged attack, and "shot (weapon)" alone when its target left the map
+        for line in ("Hero (Tutorial) shot at Goblin 1 (Shortbow): 30 against 45 (+1 SL). Goblin 1 did not defend (no "
+                     "defence against a shot without a shield). Hit, body: 7 damage.",
+                     "Hero (Tutorial) shot (Shortbow): 90 against 45 (-4 SL). Miss: the shot failed, and its target is no "
+                     "longer on the map."):
+            with self.subTest(line=line[:30]):
+                self.setUp()
+                self.turn(T0 + 600, "Hero (Tutorial)")
+                self.bo_rolls(T0 + 607, "Ranged (Bow) at Goblin 1", result="rolled an attack with Shortbow at Goblin 1 from the sheet")
+                self.say(T0 + 608, FIGHT + line, role="roll")
+                self.say(T0 + 619, "The arrow takes Goblin 1 in the chest.")
+                self.assertEqual(found(self.r, "own-roll"), [])
+                self.assertEqual(found(self.r, "sheet-attack"), [])
+
+    def test_a_line_where_the_pc_is_only_the_one_attacked_is_no_attack_of_its_own(self):
+        # "Hero did not defend (a stray shot ..." and "Hero was already attacked by ..." name Hero first, but Hero is the
+        # target: its own-turn attack is still unfought
+        self.turn(T0 + 600, "Hero (Tutorial)")
+        self.bo_rolls(T0 + 607, "Melee (Basic) attack on Goblin 1 with Hand Weapon",
+                      result="rolled an attack with Hand Weapon at Goblin 1 from the sheet")
+        self.say(T0 + 609, FIGHT + "Goblin 2 shot at Goblin 1 (Shortbow): 20 against 40 (+2 SL). Hero (Tutorial) did not defend "
+                 "(a stray shot: it was not aimed at them). Hero (Tutorial) was already attacked by Goblin 1 this Turn.", role="roll")
+        self.assertEqual([f["weight"] for f in found(self.r, "sheet-attack")], ["note"])
+
+    def test_a_fight_line_from_the_pc_s_earlier_roll_is_not_this_roll_s(self):
+        # Hero's first attack was fought; its second, 5 s later, got no line of its own
+        self.turn(T0 + 600, "Hero (Tutorial)")
+        self.bo_rolls(T0 + 601, "attack Goblin 1", result="rolled an attack with Hand Weapon at Goblin 1 from the sheet")
+        self.say(T0 + 602, FIGHT + "Hero (Tutorial) attacked Goblin 1 (Hand Weapon): 20 against 52 (+3 SL). Goblin 1 defended "
+                 "with Dodge: 80 against 35 (-4 SL). Hit, body: 6 damage.", role="roll")
+        self.bo_rolls(T0 + 606, "attack Goblin 1", result="rolled an attack with Hand Weapon at Goblin 1 from the sheet")
+        fs = found(self.r, "sheet-attack")
+        self.assertEqual([(f["weight"], f["t"]) for f in fs], [("note", T0 + 606)], fs)
+
+    def test_a_weapon_roll_named_by_its_weapon_alone_is_an_attack(self):
+        # the stand-in's words name only the weapon; practice.js's result says it rolled an attack with it
+        self.turn(T0 + 600, "Hero (Tutorial)")
+        self.bo_rolls(T0 + 607, "Shortbow at the bandit", result="rolled an attack with Shortbow at Test Bandit from the sheet")
+        self.say(T0 + 619, "The arrow flies wide of the bandit.")
+        self.assertEqual(found(self.r, "own-roll"), [])
+        self.assertEqual([f["weight"] for f in found(self.r, "sheet-attack")], ["note"])
+
     def test_a_saved_night_is_checked_for_attacks_code_never_fought(self):
         self.the_2354_attack()
         with tempfile.TemporaryDirectory() as d:

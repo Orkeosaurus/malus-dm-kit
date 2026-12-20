@@ -12,7 +12,8 @@
 //   2. In Foundry, the sandbox fight of ../fight-engine (the hub, a sandbox copy, a "Test Bandit", both on the tracker),
 //      the engine quiet (its lines kept, no DM turn), the copy's player window opened headless: on the copy's turn,
 //      practice.js's own act() with {roll: "attack on Test Bandit", unasked: true} rolls the copy's weapon at the Bandit
-//      ("rolled <weapon> at Test Bandit from the sheet"), and the engine's line says the copy attacked the Bandit.
+//      ("rolled an attack with <weapon> at Test Bandit from the sheet"), and the engine's line says the copy attacked
+//      the Bandit.
 //   3. On the Bandit's turn the same act() is the skill as ever ("rolled attack on ... from the sheet"): no attack line.
 // Prints PASS / FAIL / INFO lines and exits 1 if any check failed.
 import fs from "node:fs";
@@ -139,7 +140,8 @@ async function closePlayer() {
 }
 // practice.js's own hands, in the player's window (as ../open-tests does for moves)
 const act = (a) => inPlayer(async (a) => String(await (await import("/modules/malus-narrator/practice.js"))._test.act(a)), a, 60000);
-const ATTACKED = new RegExp(`^${esc(first)}\\b[^.]*? attacked ${esc(FOE)}\\b`, "m");
+// fight.js resultLine, after its "[Fight, from the DM Helper ...]" tag: "<copy> attacked <foe> (...)" or "shot at"
+const ATTACKED = new RegExp(`\\b${esc(first)}\\b[^.]*? (?:attacked|shot at) ${esc(FOE)}\\b`);
 
 try {
   if (!C.player) throw new Error("the sandbox copy has no player login");
@@ -156,8 +158,9 @@ try {
   await sleep(3000);
   let t0 = Date.now();
   const word = await act({ roll: `attack on ${FOE}`, unasked: true });
-  check(new RegExp(`^rolled ${esc(C.weaponName)} at ${esc(FOE)} from the sheet$`).test(word),
-    `2. on the copy's turn its stand-in's attack is the ${C.weaponName}'s roll at the Bandit: "${word}"`, word);
+  // the weapon is practice-engine.js sheetAttack's pick (the first melee weapon in hand, a shield last), so any name
+  check(new RegExp(`^rolled an attack with .+ at ${esc(FOE)} from the sheet$`).test(word),
+    `2. on the copy's turn its stand-in's attack is a weapon's roll at the Bandit (${C.weaponName} in hand): "${word}"`, word);
   let line = null;
   for (let i = 0; i < 30 && !line; i++) { await sleep(1000); line = (await linesSince(t0)).find((l) => ATTACKED.test(l)) ?? null; }
   check(!!line, "2. the engine fought it: its line says the copy attacked the Bandit", await linesSince(t0));

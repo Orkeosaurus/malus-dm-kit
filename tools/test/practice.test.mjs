@@ -72,6 +72,14 @@ test("#110 follow-up: sheetAttack reads a stand-in's attack from the sheet as a 
   assert.deepEqual(E.sheetAttack("Melee (Basic)", ws, mine), { i: 0, on: "" });
   assert.deepEqual(E.sheetAttack("Shortbow at the bandit", ws, mine), { i: 2, on: "bandit" });
   assert.deepEqual(E.sheetAttack("swing at Goblin 1 with my dagger", ws, mine), { i: 0, on: "Goblin 1" });
+  // a kind the words ask for that no weapon in hand is: the skill (null); a shield is picked last
+  assert.equal(E.sheetAttack("shoot the troll", ws.slice(0, 2), mine), null);
+  assert.equal(E.sheetAttack("swing at the troll", ws.slice(2), mine), null);
+  assert.deepEqual(E.sheetAttack("attack the troll", ws.slice(2), mine), { i: 0, on: "troll" });   // "attack" takes any kind
+  const shielded = [{ name: "Shield", ranged: false, shield: true }, { name: "Hand Weapon", ranged: false }];
+  assert.deepEqual(E.sheetAttack("attack Goblin 1", shielded, mine), { i: 1, on: "Goblin 1" });
+  assert.deepEqual(E.sheetAttack("Melee (Basic)", shielded.slice(0, 1), mine), { i: 0, on: "" });   // only a shield: the shield
+  assert.deepEqual(E.sheetAttack("bash Goblin 1 with the Shield", shielded, mine), { i: 0, on: "Goblin 1" });   // named: that one
   // not an attack, not its turn, a defence waiting, or no weapon: the skill as ever (null)
   assert.equal(E.sheetAttack("Perception", ws, mine), null);
   assert.equal(E.sheetAttack("Melee (Basic) attack on Goblin 1", ws, { ownTurn: false, defending: false }), null);

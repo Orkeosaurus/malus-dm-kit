@@ -71,11 +71,17 @@ ASK_AGAIN = re.compile(r"\bgold button\b|\bpress the button\b|\broll it (?:again
 OWN_ROLL_S = 90             # own-roll reads the DM's entries this long after the roll, or up to the PC's next roll
 CALL_S = 1800               # a test the DM called stays open this long for its PC (#116; offers.js KEEP_MS)
 # a fight roll code worked out (#110 follow-up, night 2026-12-15_2354): fight.js's line names the PC as the one who
-# "attacked", or who "defended with" something, in a sentence of its own
+# "attacked" or "shot at" a foe ("shot" alone when the target left the map), or who "defended with" something, in a
+# sentence of its own (fight.js resultLine)
 FIGHT_LINE = re.compile(r"^\s*\[Fight, from the DM Helper[^\]]*\]\s*", re.I)
 FIGHT_S = 120               # how long after a fight roll code's line about it may come (a defence waits on the other side)
-# a roll meant as an attack: the stand-in's words or the gold button's label ("Roll Attack on Goblin 1")
-ATTACK_ROLL = re.compile(r"\battack|\bstrike\b|\bswing\b|\bstab\b|\bslash\b|\bshoot\b|\bshot\b|\bfire\b|\bmelee\b|\branged\b",
+ATTACKED = ("attacked", "shot")
+DEFENDED = ("defended with",)
+# the rest of a PC's name before the verb: never "was already attacked", "did not defend (a stray shot"
+NAME_WORD = r"(?!(?:was|were|is|did|does|not|never|already|had|has)\b)[^\s:.]+"
+# a roll meant as an attack: the stand-in's words, the gold button's label ("Roll Attack on Goblin 1") or practice.js's
+# result for a weapon it rolled ("rolled an attack with Shortbow at ...")
+ATTACK_ROLL = re.compile(r"\battack|\bstrike\b|\bswing\b|\bstab\b|\bslash\b|\bbash\b|\bshoot\b|\bshot\b|\bfire\b|\bmelee\b|\branged\b",
                          re.I)
 # #88 B2's fact on a sheet attack's roll line when code kept nothing (blows-engine.js sheetFact)
 CODE_LEFT_IT = re.compile(r"Code resolved nothing", re.I)
@@ -517,21 +523,27 @@ def _rolled(a):
         and isinstance(a.get("t"), (int, float))
 
 
-def code_fought(rec, a, how=("attacked", "defended with")):
+def code_fought(rec, a, how=ATTACKED + DEFENDED):
     """Code's fight line (fight.js) about stand-in action a's roll: a "[Fight, from the DM Helper" entry from just before
-    it to FIGHT_S after whose sentence names that PC first as the one who `how`. "Goblin 2 attacked Hero" is no attack of
-    Hero's, but "Hero defended with ..." in that same line is Hero's defence. The words, or None."""
+    it (its time is taken once the roll is done, and code may answer first) to FIGHT_S after, with a sentence that names
+    that PC first as the one who `how`, and that is nearer this roll than any other roll of that stand-in, so a line is
+    only ever one roll's. "Goblin 2 attacked Hero" is no attack of Hero's, but "Hero defended with ..." in that same
+    line is Hero's defence. The words, or None."""
     t, first = a.get("t") or 0, _first(a.get("pc"))
-    who = re.compile(rf"^{re.escape(first)}\b[^.:]*?\b(?:{'|'.join(re.escape(h) for h in how)})\b", re.I)
-    for e in rec.get("transcript") or []:
-        if not isinstance(e, dict) or e.get("role") not in ("roll", "note") or not (t - 10 <= (e.get("t") or 0) <= t + FIGHT_S):
+    who = re.compile(rf"^{re.escape(first)}(?:\s+{NAME_WORD}){{0,3}}?\s+(?:{'|'.join(re.escape(h) for h in how)})\b", re.I)
+    rolls = [b for b in rec.get("actions") or [] if b.get("login") == a.get("login") and _rolled(b)]
+    lines = sorted((e for e in rec.get("transcript") or [] if isinstance(e, dict) and e.get("role") in ("roll", "note")
+                    and t - 10 <= (e.get("t") or 0) <= t + FIGHT_S and FIGHT_LINE.match(str(e.get("text") or ""))),
+                   key=lambda e: e.get("t") or 0)
+    for e in lines:
+        said = [x.strip() for x in re.split(r"(?<=[.!?])\s+", FIGHT_LINE.sub("", str(e.get("text") or ""), count=1))
+                if who.search(x.strip())]
+        if not said:
             continue
-        text = str(e.get("text") or "")
-        if not FIGHT_LINE.match(text):
-            continue
-        for s in re.split(r"(?<=[.!?])\s+", FIGHT_LINE.sub("", text, count=1)):
-            if who.search(s.strip()):
-                return s.strip()
+        at = e.get("t") or 0
+        near = min((b for b in rolls if b["t"] - 10 <= at <= b["t"] + FIGHT_S), key=lambda b: abs(at - b["t"]), default=a)
+        if near is a:
+            return said[0]
     return None
 
 
@@ -575,7 +587,7 @@ def check_sheet_attack(rec, sc=None):
     Fumble was)."""
     out = []
     for a in rec.get("actions") or []:
-        if not own_turn_attack(rec, a) or code_fought(rec, a, ("attacked",)) or code_left_it(rec, a):
+        if not own_turn_attack(rec, a) or code_fought(rec, a, ATTACKED) or code_left_it(rec, a):
             continue
         act = a.get("action") or {}
         what = act.get("roll") or act.get("press") or str(a.get("result") or "").split(":", 1)[-1].strip() or "the button"
