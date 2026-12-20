@@ -10,9 +10,9 @@ import { listWords } from "./psych-engine.js";
 export const LEVELS = { all: "All reminders", matters: "Only when it matters", off: "Off" };
 export const MERGE_MS = 2000;          // moments for one PC inside two seconds make one note
 export const END = "Your choice. None of it is needed.";
-// the eight moments: "fail" (an ordinary failed test, a short note), "hit" (a hit held), "condition", "crit",
+// the nine moments: "fail" (an ordinary failed test, a short note), "hit" (a hit held), "condition", "crit",
 // "psych" (a failed Fear, Terror or other Psychology test), "death", "marked" (the DM's > Do: options), "fight"
-// (the session's first fight: Fortune's third use, one line)
+// (the session's first fight: Fortune's third use, one line), "misfire" (a PC's shot misfired and waits, #119)
 const SHORT_ONLY = new Set(["fail", "fight"]);
 
 // the level a login has: its own pick, else Off for one that had muted the old note, else All
@@ -170,6 +170,12 @@ export function momentNote(m, pools) {
     head = `${who} would die${m.why ? `: ${m.why}` : ""}.`;
     if (resilience > 0) lines.push(RESILIENCE(resilience));
     if (fate > 0) lines.push(FATE(fate));
+  } else if (kind === "misfire") {   // a PC's shot misfired (fight.js, #119): +1 SL leaves the Fumble, so only a reroll helps
+    const t = m.test, weapon = m.weapon ?? "weapon";
+    head = `${who}'s ${weapon} misfired (Core p. 160): it explodes in the hand, ${m.damage != null ? `${m.damage} damage` : "the weapon's Damage plus the units die"} before armour and Toughness to the ${String(m.loc ?? "primary arm").toLowerCase()}, and the ${weapon} is destroyed. It lands in ${m.seconds} seconds.`;
+    if (fortune > 0 && t?.canReroll && t.messageId) lines.push({ key: "fortune", text: `Fortune ${fortune}: reroll the shot (you pass on ${two(passOn(t.target))} or less); the new roll stands in its place.`,
+      buttons: [{ action: "reroll", messageId: t.messageId, label: "Reroll the shot" }] });
+    if (resilience > 0) lines.push(RESILIENCE(resilience));
   } else if (kind === "marked") {
     const t = m.test;
     head = t ? `The DM marks this failure as costly: ${t.what ? `${t.what}, ` : ""}${t.roll} against ${t.target}.` : "The DM marks this moment as costly.";

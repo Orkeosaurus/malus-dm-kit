@@ -307,8 +307,8 @@ The one-line options note under an ordinary failed test: the roll, and Fortune's
 level "All reminders", and only when the character holds Fortune.
 
 **Full note**:
-The options note at a moment that matters: a held hit, a Condition or Critical Wound landing, a failed Psychology
-test, a death, or a failure the DM marks with `> Do: options <PC>`. It opens with the moment in plain words and ends
+The options note at a moment that matters: a held hit, a PC's misfire waiting to land, a Condition or Critical Wound
+landing, a failed Psychology test, a death, or a failure the DM marks with `> Do: options <PC>`. It opens with the moment in plain words and ends
 "Your choice. None of it is needed."
 
 ## The MAGI (the AI minds)

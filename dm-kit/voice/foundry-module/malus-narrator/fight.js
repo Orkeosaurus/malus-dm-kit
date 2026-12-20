@@ -36,7 +36,7 @@ import { routineWhy, condKey, blowData, stopNote, waitedLine, wakeLine, withNote
 const MOD = "malus-narrator";
 const MACHINE = { [MOD]: { machine: true } };   // a post no person typed: never forwarded to the DM as table chat
 const BRIDGE = "http://127.0.0.1:30777";
-export const BUILD = "fights-by-code 2026-12-20 Surprise #123 (the melee +20 the system's alone, none on shots, a missed shot ends it), nemesis Fortune #98 B2 (a lost defence held for the DM), magic #93 B1 (a spell's harm, a touch's Opposed Test, the three magic lines in a run), routine blows #88 (a result goes with its facts, a reply's fight lines play in the order written; B2: an attack rolled from the sheet at no target kept as the attack on the one foe it could be at), Engaged status #85 (Build 2: outnumbering +20 and +40 by code, -1 Advantage for ending a Round outnumbered; no bow from a melee, the opposed Pistol shot, a setup the system refuses is told, a -20 taken back leaves the card's list), falls by code (Core p. 166), Deathblow and Shooting into Melee on, a shot's look for the test, effects hook, away PCs, reloads, Advantage on Conditions, crit test names its roller, spend reminders #99 (Give me a moment), held hit #103, late spend #105";   // the probe prints it: a window not reloaded since the push shows the old one
+export const BUILD = "fights-by-code 2026-12-20 misfires #119 (the shooter's primary arm hit, one weapon off the sheet, a PC's misfire waits for Fortune), Surprise #123 (the melee +20 the system's alone, none on shots, a missed shot ends it), nemesis Fortune #98 B2 (a lost defence held for the DM), magic #93 B1 (a spell's harm, a touch's Opposed Test, the three magic lines in a run), routine blows #88 (a result goes with its facts, a reply's fight lines play in the order written; B2: an attack rolled from the sheet at no target kept as the attack on the one foe it could be at), Engaged status #85 (Build 2: outnumbering +20 and +40 by code, -1 Advantage for ending a Round outnumbered; no bow from a melee, the opposed Pistol shot, a setup the system refuses is told, a -20 taken back leaves the card's list), falls by code (Core p. 166), Deathblow and Shooting into Melee on, a shot's look for the test, effects hook, away PCs, reloads, Advantage on Conditions, crit test names its roller, spend reminders #99 (Give me a moment), held hit #103, late spend #105";   // the probe prints it: a window not reloaded since the push shows the old one
 export const TAG = "[Fight, from the DM Helper. Worked out and applied by code: do not apply anything yourself.]";
 export const REROLL_MS = 15000;    // a PC who holds Fortune may reroll a lost defence before the hit lands
 export const DEAR_MS = 30000;      // a Critical Wound or 0 Wounds is coming: a little longer (CLAUDE.md "Fortune, Resolve...")
@@ -364,6 +364,7 @@ const roundText = (f) => (f.round ? `Round ${f.round}.${f.next ? ` Next: ${f.nex
 
 // The one line the DM gets for an attack. f: {attacker, defender, weapon, ranged, atk, def, unopposed, failedShot,
 // winner, diff, hit: {loc, damage, wounds, before, after, ward, unknown}, crits, oops, notes, advantage, round, next}
+const oopsText = (o) => `${o.who} fumbled. Oops!, rolled ${o.roll}: ${o.text} (not applied: play it; Wounds it costs are a "> Damage:" line).`;
 export function resultLine(f) {
   const out = [TAG];
   out.push(`${f.attacker} ${f.ranged ? "shot at" : "attacked"} ${f.defender}${f.weapon ? ` (${f.weapon})` : ""}: ${testText(f.atk)}.`);
@@ -378,7 +379,8 @@ export function resultLine(f) {
   for (const c of f.crits ?? []) out.push(critText(c));
   // after the Critical Wounds, which cost Wounds of their own: the sheet as it ends up
   if (f.winner === "attacker" && !f.failedShot && f.hit && !f.hit.unknown) out.push(`${f.defender} Wounds ${f.hit.before} -> ${f.hit.after}.`);
-  for (const o of f.oops ?? []) out.push(`${o.who} fumbled. Oops!, rolled ${o.roll}: ${o.text} (not applied: play it; Wounds it costs are a "> Damage:" line).`);
+  if (f.misfire) out.push(misfireText(f.misfire));   // the shooter's own hit and the weapon gone (#119), then the Fumble's Oops!
+  for (const o of f.oops ?? []) out.push(oopsText(o));
   out.push(...(f.notes ?? []));
   const a = advText(f.advantage);
   if (a) out.push(a);
@@ -416,6 +418,59 @@ export function reloadLine(f) {
   if (f.error) return `${head} Reloading it is its Action, an Extended Test for ${f.need} SL, and reloading it by code failed (${f.error}): play it by the book.${f.round ? ` ${roundText(f)}` : ""}`;
   return `${head} Its Action went on reloading it, an Extended ${f.skill} Test: ${f.have} of ${f.need} SL, ${f.loaded
     ? "loaded: it can shoot on a later turn" : "not loaded yet (each Action it spends goes on with it)"}. ${roundText(f)}`;
+}
+
+// ---------------------------------------------------------------- misfires (Core p. 160; #119, found by the #79 fight test)
+// "If you are using a Blackpowder, Engineering, or Explosive weapon, and roll a Fumble that is also an even number - 00,
+// 88, and so on - your weapon Misfires, exploding in your hand. You take full Damage to your Primary Arm location using
+// the units die as an effective SL for the hit, and your weapon is destroyed." WFRP4e 10.1.2 marks it on the attack's
+// result and only shows it (computeMisfire, read on the PC 12-20: result.misfire, and result.misfireDamage = the units
+// die + the weapon's Damage; an item's own script may take the mark back). Code applies it: that Damage to the shooter's
+// primary arm (actor.mainArmLoc, the sheet's main hand) by the system's applyDamage, Toughness Bonus and that arm's armour
+// off as for any hit, then the weapon comes off the sheet (one from a stack: the build's recommended answer 1, put to Dustin
+// 12-20). The Fumble rolls Oops! too (his 12-19 answer 1). A PC's waits for their Fortune first, as a dear hit on them does
+// (recommended answer 2): a reroll of the shot in that time stands in its place. Only a failed shot misfires, and the
+// system sends every failed shot to "failed": no handler. A stray shot that finds one of the target's Engaged opponents
+// is no Fumble by the table's ruling (his 12-19 answer 6: a Critical on them, no Oops!), so it never misfires.
+// -> {damage: the card's number or null, roll} or null
+export function misfireOf(test) {
+  const r = test?.result;
+  if (!r?.misfire) return null;
+  const d = r.misfireDamage;
+  return { damage: d === null || d === undefined || d === "" || !Number.isFinite(Number(d)) ? null : Number(d), roll: Number(r.roll) };
+}
+// How long a misfire waits before it lands: a PC's while they hold Fortune and the roll was not rerolled with it already
+export const misfireHoldFor = ({ pc = false, fortune = 0, rerolled = false } = {}) => (pc && Number(fortune) > 0 && !rerolled ? DEAR_MS : 0);
+// The misfire's part of the line. m: {who, weapon, damage, units, loc, lost, before, after, ward, crits, notes, destroyed,
+// left: how many of a stack are left, spent: a thrown one the throw spent, kept: why the weapon is still on the sheet,
+// error: why code could not apply the hit}
+export function misfireText(m) {
+  const head = `${m.who}'s ${m.weapon} misfired (Core p. 160): it exploded in their hand`;
+  const gone = !m.destroyed ? `The ${m.weapon} is destroyed, but taking it off ${m.who}'s sheet failed (${m.kept ?? "unknown"}).`
+    : m.spent ? `The ${m.weapon} is destroyed: the one thrown, spent by the throw.`
+      : m.left ? `The ${m.weapon} is destroyed: one off ${m.who}'s sheet, ${m.left} left.` : `The ${m.weapon} is destroyed: off ${m.who}'s sheet.`;
+  if (m.error) {
+    const dmg = m.damage != null ? `${m.damage} damage to their ${m.loc}, the units die as its SL` : `the weapon's Damage plus the units die (${m.units}) to their ${m.loc}`;
+    return `${head}, and applying it by code failed (${m.error}). By the book it is ${dmg}: name it with a "> Damage:" line. ${gone}`;
+  }
+  const out = [`${head}.`];
+  out.push(m.ward ? `${m.damage} damage to their ${m.loc}, but a Ward saved it.`
+    : `${m.damage} damage to their ${m.loc}, the units die as its SL: ${m.lost} after armour and Toughness.`);
+  for (const c of m.crits ?? []) out.push(critText(c));
+  if (!m.ward) out.push(`${m.who} Wounds ${m.before} -> ${m.after}.`);   // after the Critical Wounds' own
+  out.push(...(m.notes ?? []), gone);
+  return out.join(" ");
+}
+// The line for a misfire whose shot's target left the map while it waited (no shot line to ride on).
+// f: {who, weapon, atk: {roll, target, sl, fumble}, misfire: misfireText's record, oops: [{who, roll, text}]}
+export function misfireAloneLine(f) {
+  return [TAG, `${f.who} shot${f.weapon ? ` (${f.weapon})` : ""}: ${testText(f.atk)}. Miss: the shot failed, and its target is no longer on the map.`,
+    misfireText(f.misfire), ...(f.oops ?? []).map(oopsText)].join(" ");
+}
+// The DM's digest while a PC's misfire waits (as holdLine for a held hit)
+export function misfireHoldLine({ pc, player, weapon, seconds } = {}) {
+  return `${HOLD_HEAD} ${pc}'s ${weapon || "weapon"} misfired, and it waits on ${player} (they may spend Fortune to reroll the shot; up to ${Math.max(1, Math.round(Number(seconds) || 0))} seconds). ` +
+    `Code lands it and tells you what it did. Until that line comes: apply nothing (no "> Damage:"), do not tell the misfire, and do not say what a spend would change (their private note says it).`;
 }
 
 // ---------------------------------------------------------------- Deathblow (Core p. 160; ON at this table since 2026-11-27, table-rules.md)
@@ -1679,6 +1734,65 @@ function defenderGone(def, tokenId, scene) {
 }
 const targetTokenId = (hid) => { try { return G().messages.get(hid)?.system?.opposedHandler?.target?.id ?? null; } catch { return null; } };
 
+// -------- a misfire (pure parts and the rule above): the hit on the shooter, the weapon off the sheet, a PC's wait
+// A: the attack's test; who: the name the line uses; m: misfireOf(A); item: the weapon, read before anything takes it off
+// (A.item looks it up on the sheet again); scene: the fight's (spellHarm's own default when none). -> misfireText's record;
+// never throws
+export async function applyMisfire(A, who, m, { item = A?.item, scene = null } = {}) {
+  const actor = A?.actor;
+  const loc = actor?.mainArmLoc ?? "rArm";   // WFRP4e 10.1.2: the sheet's main hand (details.mainHand), right by default
+  const out = { who, weapon: item?.name ?? "weapon", damage: m?.damage ?? null, units: Number(String(m?.roll ?? "").slice(-1)) || 0, loc: locationName(loc, actor) };
+  if (out.damage == null) out.error = "the card gives no misfire damage";
+  else {   // the same steps as any hit (spellHarm): its card for the table, Critical Wounds, Advantage lost, 0 Wounds, a PC's death
+    const h = await spellHarm({ actor, name: who }, out.damage, scene ? { loc, scene } : { loc });
+    if (h.error) out.error = h.error;
+    else Object.assign(out, { lost: h.lost, before: h.before, after: h.after, ward: !!h.ward, crits: h.crits, notes: h.notes });
+  }
+  try {   // one weapon is destroyed: a stack of them (five Pistols, a brace of Bombs) loses one
+    const own = item?.id ? actor?.items?.get?.(item.id) : null;
+    const n = Number(own?.system?.quantity?.value ?? 1);
+    // a weapon that is its own ammunition (a thrown one) was spent by the throw: that one is what blew up
+    if (own && own.system?.currentAmmo?.value === own.id) out.spent = true;
+    else if (own && n > 1) { await own.update({ "system.quantity.value": n - 1 }); out.left = n - 1; }
+    else if (own) await own.delete();
+    out.destroyed = true;   // also when it was off the sheet already
+  } catch (e) { console.warn("Malus fight | misfire: the weapon", e); out.destroyed = false; out.kept = String(e?.message ?? e); }
+  return out;
+}
+const misfireHolds = new Map();   // a PC's misfire waiting on their Fortune: the attack message's id -> the function that ends the wait
+// m: misfireOf(A). -> "now" (nothing to wait for), "rerolled" (a reroll of the shot came in time: it stands in this one's
+// place), "landed", or "dropped" (a test ended it before it deleted tokens: nothing lands, nothing is told)
+export async function misfireWait(aid, A, m, { ms = null, mode = "campaign" } = {}) {
+  const actor = A?.actor;
+  const due = misfireHoldFor({ pc: isPCActor(actor), fortune: fortuneOf(actor), rerolled: !!A?.context?.fortuneUsedReroll });
+  if (!due || !aid) return "now";
+  const waitMs = ms ?? due, until = Date.now() + waitMs, weapon = A.item?.name ?? "weapon";
+  const r = { id: `misfire:${aid}`, until, mode, held: true };   // holdEnd's record, as a held hit's
+  try { globalThis.DMHelperWatch?.hold?.({ id: r.id, line: misfireHoldLine({ pc: nameOf(actor), player: playerName(actor), weapon, seconds: waitMs / 1000 }), until, mode }); }
+  catch (e) { console.warn("Malus fight | misfire hold", e); }
+  try {   // their player's private note: what lands and when, and the reroll (options.js)
+    tellPlayer({ actorUuid: actor.uuid, kind: "misfire", messageId: aid, until, weapon, damage: m?.damage ?? null, loc: locationName(actor.mainArmLoc ?? "rArm", actor) });
+  } catch (e) { console.warn("Malus fight | misfire note", e); }
+  let timer = null;
+  const how = await new Promise((resolve) => {
+    const end = (v) => { clearTimeout(timer); misfireHolds.delete(aid); resolve(v); };
+    timer = setTimeout(() => end("landed"), waitMs);
+    misfireHolds.set(aid, end);
+  });
+  holdEnd(r);
+  return how;
+}
+// every new chat message (table GM): a reroll (Fortune or a Dark Deal) of a shot whose misfire waits ends the wait
+export function misfireRerolled(m) {
+  if (!misfireHolds.size || m?.type !== "test") return false;
+  let prev = null;
+  try { prev = m.system?.test?.context?.previousMessage ?? null; } catch { return false; }
+  const end = prev ? misfireHolds.get(prev) : null;
+  if (!end) return false;
+  end("rerolled");
+  return true;
+}
+
 // -------- a failed shot: the system posts "failed" and makes no result (and leaves the target flagged)
 async function onFailedShot(msg) {
   const aid = msg.flags?.["dice-so-nice"]?.linkedTo;
@@ -1687,29 +1801,44 @@ async function onFailedShot(msg) {
   const A = am?.system?.test;
   if (!isAttack(A) || !isRanged(A.item)) return;
   told.add(aid);
+  const item = A.item, o = A.preData?.options ?? {}, who = A.context?.speaker?.alias ?? nameOf(A.actor);
+  const aTok = A.context?.speaker?.token ?? null;
+  const strays = strayShot({ roll: A.result?.roll, target: A.result?.target, engagedModifier: o.engagedModifier, outcome: A.result?.outcome, autoFail: autoRoll().autoFail });
+  // a misfire (#119), once for the shot, whatever it was aimed at: a PC's waits for their Fortune first (a reroll in time
+  // is a shot of its own, and this one is told nothing), then it lands at once, before the line is written
+  const sp0 = A.context?.targets?.[0], scene0 = sp0 ? G().scenes.get(sp0.scene) : null;
+  const td0 = sp0 ? scene0?.tokens?.get(sp0.token) : null;
+  let mis = misfireOf(A);
+  if (mis && strays && td0 && meleeOthers(td0, aTok).length) mis = null;   // a stray hit, no Fumble (above)
+  let misfire = null;
+  if (mis) {
+    const how = await misfireWait(aid, A, mis, { mode: modeOf(scene0) });
+    if (how === "rerolled" || how === "dropped") return;
+    await markLanded(am, { hid: aid });   // first: its Fortune entries close on the roll's menu (late-spend.js), the misfire stands
+    misfire = await applyMisfire(A, who, mis, { item, scene: scene0 });
+  }
   for (const sp of A.context?.targets ?? []) {
     const td = G().scenes.get(sp.scene)?.tokens?.get(sp.token);
     if (!td?.actor) continue;
     await clearStaleOppose(td.actor);
-    const f = { attacker: A.context?.speaker?.alias ?? nameOf(A.actor), defender: td.name, weapon: A.item?.name, ranged: true,
+    const f = { attacker: who, defender: td.name, weapon: item?.name, ranged: true,
       atk: { roll: A.result?.roll, target: A.result?.target, sl: Number(A.result?.SL ?? 0), crit: !!A.result?.critical, fumble: !!A.result?.fumble },
       failedShot: true, winner: "defender", crits: [], oops: [], notes: [], advantage: {} };
-    const o = A.preData?.options ?? {};
     if (o.malusGroup) f.notes.push(groupText(o.malusGroup));
     // a missed shot is an attempt to attack them too: a Surprised target's Surprise ends (Core p. 169, #123)
     const surpriseNote = await endSurprise(td.actor, td.name);
     if (surpriseNote) f.notes.push(surpriseNote);
     // Shooting into Melee: a miss that only the -20 made is a hit on one of the target's Engaged opponents; that hit's own
     // line says it all (an Oops! cannot come with it: a roll that passes without the -20 is no Fumble)
-    if (strayShot({ roll: A.result?.roll, target: A.result?.target, engagedModifier: o.engagedModifier, outcome: A.result?.outcome, autoFail: autoRoll().autoFail })
-      && await strayHit(A, td, f, surpriseNote)) continue;
+    if (strays && await strayHit(A, td, f, surpriseNote)) continue;
     if (A.result?.fumble) f.oops.push(await oops(A.actor));
-    Object.assign(f, roundAndNext(td.parent, A.context?.speaker?.token));
-    fightSettled(() => settledInfo({ messageId: aid, sceneId: td.parent?.id ?? null, item: A.item, winner: "defender", fumble: !!A.result?.fumble,
-      attacker: tokenFacts(td.parent, A.context?.speaker?.token), defender: tokenFacts(td.parent, td.id) }));
+    if (misfire) { f.misfire = misfire; misfire = null; }   // told on the first line only
+    Object.assign(f, roundAndNext(td.parent, aTok));
+    fightSettled(() => settledInfo({ messageId: aid, sceneId: td.parent?.id ?? null, item, winner: "defender", fumble: !!A.result?.fumble,
+      attacker: tokenFacts(td.parent, aTok), defender: tokenFacts(td.parent, td.id),
+      crits: (f.misfire?.crits ?? []).map((c) => ({ ...c, side: "attacker" })) }));
     let blow = null;
     try {
-      const aTok = A.context?.speaker?.token ?? null;
       blow = blowData({ attacker: { name: f.attacker, tokenId: aTok, pc: isPCActor(A.actor) }, defender: { name: f.defender, tokenId: td.id, pc: isPCActor(td.actor) },
         hit: false, ranged: true, weapon: f.weapon, round: f.round ?? null, next: f.next ?? null, nextPC: f.nextPC, max: Number(td.actor?.system?.status?.wounds?.max ?? 0) || null,
         why: routineWhy({ hit: false, fumble: !!f.atk?.fumble, oops: f.oops.length, atkWounds: wounds(A.actor), defWounds: wounds(td.actor),
@@ -1719,6 +1848,11 @@ async function onFailedShot(msg) {
     const mode = modeOf(td.parent);
     const ans = await tellDM(mode, withSheets(resultLine(f), f), blow);
     if (blow) await afterBlow(mode, blow, ans, td.parent);
+  }
+  // its target gone from the map while it waited: the misfire still lands, and is told by itself
+  if (misfire) {
+    await tellDM(modeOf(scene0), misfireAloneLine({ who, weapon: item?.name, misfire, oops: A.result?.fumble ? [await oops(A.actor)] : [],
+      atk: { roll: A.result?.roll, target: A.result?.target, sl: Number(A.result?.SL ?? 0), fumble: !!A.result?.fumble } }));
   }
 }
 
@@ -2232,6 +2366,9 @@ const TEST_RUNS = {
   runState: () => ({ on: RUN.on, done: F.runsDone ?? 0, last: F.lastRun ?? null, n: RUN.n, told: RUN.told, stopped: RUN.stopped, i: RUN.i }),
   engaged: () => globalThis.MalusNPC?.engagedState?.() ?? null,   // the Engaged pass in this window (#85): its passes, last pass and log
   owns: ({ id }) => ownsCard(G().messages.get(id)),   // would the forwarder keep this card out of the digest? (#103)
+  // a PC's misfire waiting on their Fortune (#119): the attack message ids, and one landed now (the test's stand-in for the wait)
+  misfires: () => [...misfireHolds.keys()],
+  landMisfire: ({ id }) => { const end = misfireHolds.get(id); end?.("landed"); return !!end; },
   // a test ends the hits still held before it deletes tokens (#103 A5): each is dropped, applied nowhere, told nothing
   dropHolds: () => {
     let n = 0;
@@ -2245,6 +2382,7 @@ const TEST_RUNS = {
       holdEnd(r);
       n++;
     }
+    for (const end of [...misfireHolds.values()]) { end("dropped"); n++; }   // a PC's misfire waiting (#119)
     return n;
   },
   luckPass: ({ mode = null } = {}) => { luckPass(null, mode); return true; },   // as the bridge's chore does when a reply ended
@@ -2316,6 +2454,7 @@ export function initFight() {
   H.on("createChatMessage", (m) => {
     try {
       if (m.type === "handler") seeHandler(m);
+      misfireRerolled(m);   // a PC's misfire waits only in this window (#119): a reroll of its shot ends the wait
       if (!isTableGM() || !engineOn()) return;
       const mode = () => modeOf(sceneOf(m.speaker));
       if (m.type === "handler") onHandler(m).catch((e) => { console.error("Malus fight | attack", e); failed(mode(), e); });

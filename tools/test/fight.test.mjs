@@ -1175,3 +1175,127 @@ test("decayAtRoundEnd: one who ends the Round outnumbered loses 1 even after gai
   assert.deepEqual(F.decayAtRoundEnd(list, new Set(["a", "d"])), ["a", "b"]);
   assert.deepEqual(F.outnumberedLost(list, ["a", "b"], new Set(["a"])), ["a", "b"], "both are named: being outnumbered is why, or one of the two reasons");
 });
+
+// ---------- misfires (Core p. 160; #119, found by the #79 fight test) ----------
+test("misfireOf: the system's own mark on a shot and its damage; an odd Fumble or no mark is none", () => {
+  assert.deepEqual(F.misfireOf({ result: { roll: 88, fumble: true, misfire: "Misfire", misfireDamage: 17 } }), { damage: 17, roll: 88 });
+  assert.deepEqual(F.misfireOf({ result: { roll: 100, fumble: true, misfire: "Misfire", misfireDamage: "9" } }), { damage: 9, roll: 100 });
+  assert.equal(F.misfireOf({ result: { roll: 77, fumble: true } }), null, "an odd Fumble: the system marks none");
+  assert.equal(F.misfireOf({ result: { roll: 88, fumble: true, misfire: "Misfire" } }).damage, null, "no damage on the card: told, never guessed");
+  assert.equal(F.misfireOf(null), null);
+});
+
+test("misfireHoldFor: a PC's misfire waits for their Fortune as long as a dear hit; an NPC's, a rerolled one or none left lands at once", () => {
+  assert.equal(F.misfireHoldFor({ pc: true, fortune: 2 }), F.DEAR_MS);
+  assert.equal(F.misfireHoldFor({ pc: true, fortune: 0 }), 0);
+  assert.equal(F.misfireHoldFor({ pc: true, fortune: 2, rerolled: true }), 0, "Fortune rerolls a test once");
+  assert.equal(F.misfireHoldFor({ pc: false, fortune: 3 }), 0, "an NPC's lands at once");
+});
+
+const shotFail = { ...hit, ranged: true, weapon: "Handgun", def: null, failedShot: true, winner: "defender", hit: null, advantage: {},
+  atk: { roll: 88, target: 20, sl: -6, fumble: true }, oops: [{ who: "Bandit 2", roll: 34, text: "You lose your next Move." }] };
+const mis = { who: "Bandit 2", weapon: "Handgun", damage: 17, units: 8, loc: "right arm", lost: 7, before: 12, after: 5, crits: [], notes: [], destroyed: true };
+test("resultLine: a misfire is named, with the shooter's own hit, the weapon gone, then the Oops!", () => {
+  const l = F.resultLine({ ...shotFail, misfire: mis });
+  assert.match(l, /Miss: the shot failed\. Bandit 2's Handgun misfired \(Core p\. 160\): it exploded in their hand\. 17 damage to their right arm, the units die as its SL: 7 after armour and Toughness\. Bandit 2 Wounds 12 -> 5\. The Handgun is destroyed: off Bandit 2's sheet\. Bandit 2 fumbled\. Oops!, rolled 34/);
+  assert.doesNotMatch(F.resultLine(shotFail), /misfire/i, "no misfire, no word of one");
+  const crit = F.resultLine({ ...shotFail, misfire: { ...mis, after: 0, lost: 12, crits: [{ on: "Bandit 2", loc: "right arm", roll: 47, modifier: 0, name: "Clean Break", wounds: "1", text: "" }],
+    notes: ["Bandit 2 is at 0 Wounds: Prone, and marked defeated on the tracker (Core p. 172)."] } });
+  assert.match(crit, /12 after armour and Toughness\. Critical Wound to Bandit 2's right arm, rolled 47: Clean Break \(1 Wounds\)\. Bandit 2 Wounds 12 -> 0\. Bandit 2 is at 0 Wounds: Prone/);
+  assert.match(F.resultLine({ ...shotFail, misfire: { ...mis, ward: true } }), /17 damage to their right arm, but a Ward saved it\. The Handgun is destroyed/);
+  assert.match(F.resultLine({ ...shotFail, misfire: { ...mis, left: 4 } }), /The Handgun is destroyed: one off Bandit 2's sheet, 4 left\./);
+  assert.match(F.resultLine({ ...shotFail, misfire: { ...mis, weapon: "Bomb", spent: true } }), /The Bomb is destroyed: the one thrown, spent by the throw\./);
+  assert.match(F.resultLine({ ...shotFail, misfire: { ...mis, destroyed: false, kept: "no permission" } }),
+    /The Handgun is destroyed, but taking it off Bandit 2's sheet failed \(no permission\)\./);
+  const err = F.resultLine({ ...shotFail, misfire: { who: "Bandit 2", weapon: "Handgun", damage: 17, units: 8, loc: "right arm", error: "boom", destroyed: true } });
+  assert.match(err, /misfired \(Core p\. 160\): it exploded in their hand, and applying it by code failed \(boom\)\. By the book it is 17 damage to their right arm, the units die as its SL: name it with a "> Damage:" line\. The Handgun is destroyed: off Bandit 2's sheet\./);
+  assert.match(F.resultLine({ ...shotFail, misfire: { ...mis, damage: null, error: "the card gives no misfire damage" } }),
+    /By the book it is the weapon's Damage plus the units die \(8\) to their right arm: name it with a "> Damage:" line\./);
+});
+
+test("misfireHoldLine: the DM is told a PC's misfire waits on their player, and to apply and tell nothing", () => {
+  const l = F.misfireHoldLine({ pc: "Gundrik", player: "Dustin", weapon: "Pistol", seconds: 29.6 });
+  assert.match(l, /^\[Fight, from the DM Helper\.\] Gundrik's Pistol misfired, and it waits on Dustin \(they may spend Fortune to reroll the shot; up to 30 seconds\)\./);
+  assert.match(l, /Code lands it and tells you what it did\. Until that line comes: apply nothing \(no "> Damage:"\), do not tell the misfire/);
+});
+
+test("misfireAloneLine: a misfire whose target left the map is told by itself, with its Oops!", () => {
+  const l = F.misfireAloneLine({ who: "Bandit 2", weapon: "Handgun", atk: { roll: 88, target: 20, sl: -6, fumble: true }, misfire: mis,
+    oops: [{ who: "Bandit 2", roll: 34, text: "You lose your next Move." }] });
+  assert.match(l, /^\[Fight, from the DM Helper\. Worked out and applied by code: do not apply anything yourself\.\] Bandit 2 shot \(Handgun\): 88 against 20 \(-6 SL, a Fumble\)\. Miss: the shot failed, and its target is no longer on the map\. Bandit 2's Handgun misfired \(Core p\. 160\)/);
+  assert.match(l, /off Bandit 2's sheet\. Bandit 2 fumbled\. Oops!, rolled 34/);
+});
+
+// the shooter, their gun and the system's applyDamage, as the misfire's glue sees them
+function gunner({ type = "npc", main = "rArm", lose = 7, fortune = 0, del = null, qty = 1 } = {}) {
+  const calls = [];
+  const gun = { id: "g1", name: "Handgun", system: { quantity: { value: qty } }, async delete() { if (del) throw new Error(del); actor.items.delete("g1"); },
+    async update(d) { this.system.quantity.value = d["system.quantity.value"]; } };
+  const actor = { type, uuid: "Actor.gunner", name: "Gunner", mainArmLoc: main, getFlag: () => null, hasCondition: () => false,
+    system: { status: { wounds: { value: 12, max: 12 }, advantage: { value: 0 }, fortune: { value: fortune } }, characteristics: { t: { bonus: 3 } } },
+    items: new Map([["g1", gun]]),
+    async applyDamage(n, o) { calls.push({ n, ...o }); this.system.status.wounds.value -= lose; return applied(lose); } };
+  return { actor, gun, calls };
+}
+test("applyMisfire: the misfire's damage on the shooter's primary arm by the system's own applyDamage, then the gun off the sheet", async () => {
+  const posted = [];
+  globalThis.ChatMessage = { create: async (d) => { posted.push(d); return d; } };
+  globalThis.game = { wfrp4e: { config: { DAMAGE_TYPE: { NORMAL: 0 } } }, scenes: { active: null, get: () => null } };   // no scene given: spellHarm's own default
+  const { actor, gun, calls } = gunner({ main: "lArm" });
+  const m = await F.applyMisfire({ actor, item: gun }, "Gunner", { damage: 17, roll: 88 });
+  assert.deepEqual(calls.map((c) => [c.n, c.loc, c.damageType ?? 0]), [[17, "lArm", 0]], "full Damage, the sheet's main arm, armour and Toughness counted");
+  assert.deepEqual({ ...m, crits: m.crits.length, notes: m.notes.length },
+    { who: "Gunner", weapon: "Handgun", damage: 17, units: 8, loc: "left arm", lost: 7, before: 12, after: 5, ward: false, crits: 0, notes: 0, destroyed: true });
+  assert.equal(actor.items.has("g1"), false, "the weapon is destroyed: off the sheet");
+  assert.equal(posted.length, 1, "the system's damage card is posted for the table");
+  const kept = gunner({ del: "no permission" });
+  const k = await F.applyMisfire({ actor: kept.actor, item: kept.gun }, "Gunner", { damage: 17, roll: 88 });
+  assert.equal(k.destroyed, false);
+  assert.equal(k.kept, "no permission");
+  const none = gunner();
+  const n = await F.applyMisfire({ actor: none.actor, item: none.gun }, "Gunner", { damage: null, roll: 88 });
+  assert.equal(none.calls.length, 0, "no damage on the card: nothing applied by guess");
+  assert.match(n.error, /no misfire damage/);
+  assert.equal(n.destroyed, true, "the weapon is destroyed all the same");
+  const brace = gunner({ qty: 3 });
+  await F.applyMisfire({ actor: brace.actor, item: brace.gun }, "Gunner", { damage: 17, roll: 88 });
+  assert.equal(brace.actor.items.has("g1"), true, "a stack keeps the rest");
+  assert.equal(brace.gun.system.quantity.value, 2, "one weapon is destroyed, not the stack");
+  const thrown = gunner({ qty: 3 });
+  thrown.gun.system.currentAmmo = { value: "g1" };   // its own ammunition: the throw spent the one that blew up
+  const t = await F.applyMisfire({ actor: thrown.actor, item: thrown.gun }, "Gunner", { damage: 17, roll: 88 });
+  assert.equal(thrown.gun.system.quantity.value, 3, "not a second one");
+  assert.equal(t.spent, true);
+  const gone = gunner();   // the shot's A.item looks the weapon up again: the glue hands it the one it read first
+  const g = await F.applyMisfire({ actor: gone.actor, item: null }, "Gunner", { damage: 17, roll: 88 }, { item: gone.gun });
+  assert.equal(g.weapon, "Handgun");
+  assert.equal(gone.actor.items.has("g1"), false);
+  delete globalThis.ChatMessage;
+});
+
+test("misfireWait: an NPC's lands at once; a PC's waits, a reroll of that shot replaces it, else it lands when the wait ends", async () => {
+  const holds = [], told = [];
+  globalThis.DMHelperWatch = { hold: (h) => holds.push(h) };
+  globalThis.fromUuidSync = () => null;          // options.js's own window check: no PC of this login here
+  globalThis.game = { socket: { emit: (ch, m) => told.push(m) }, users: Object.assign([], { get: () => null }) };
+  const m = { damage: 17, roll: 88 };
+  assert.equal(await F.misfireWait("a0", { actor: gunner().actor, item: { name: "Handgun" } }, m), "now");
+  assert.equal(await F.misfireWait("a0", { actor: gunner({ type: "character", fortune: 0 }).actor, item: { name: "Handgun" } }, m), "now");
+  const pc = gunner({ type: "character", fortune: 2 }).actor;
+  const waiting = F.misfireWait("a1", { actor: pc, item: { name: "Handgun" }, context: {} }, m, { ms: 5000 });
+  await new Promise((r) => setTimeout(r, 20));
+  assert.equal(holds.length, 1);
+  assert.match(holds[0].line, /Gunner's Handgun misfired, and it waits on/);
+  const note = told.find((m) => m.optionsMoment)?.optionsMoment;
+  assert.equal(note?.kind, "misfire", "the player's options note says what is coming");
+  assert.equal(note.messageId, "a1");
+  assert.equal(note.damage, 17);
+  assert.equal(F.misfireRerolled({ type: "test", system: { test: { context: { previousMessage: "other" } } } }), false, "another roll's reroll");
+  assert.equal(F.misfireRerolled({ type: "test", system: { test: { context: { previousMessage: "a1" } } } }), true);
+  assert.equal(await waiting, "rerolled");
+  assert.equal(holds.at(-1).done, true, "the DM's digest hears the wait is over");
+  assert.equal(await F.misfireWait("a2", { actor: pc, item: { name: "Handgun" }, context: {} }, { damage: null, roll: 88 }, { ms: 30 }), "landed");
+  assert.equal(told.filter((t) => t.optionsMoment).at(-1).optionsMoment.damage, null, "no number on the card: the note says so, never \"?\"");
+  assert.equal(await F.misfireWait("a3", { actor: pc, item: { name: "Handgun" }, context: { fortuneUsedReroll: true } }, m), "now", "a rerolled shot's misfire lands");
+  delete globalThis.DMHelperWatch; delete globalThis.fromUuidSync;
+});

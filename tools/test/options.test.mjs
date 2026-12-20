@@ -28,6 +28,8 @@ const MOMENTS = {
   death: { kind: "death", pc: "Miri", why: "a Critical Wound is Death" },
   marked: { kind: "marked", pc: "Miri", test: failTest },
   fight: { kind: "fight", pc: "Miri" },
+  misfire: { kind: "misfire", pc: "Miri", weapon: "Handgun", damage: 17, loc: "right arm", seconds: 30,
+    test: { roll: 88, target: 43, sl: -4, messageId: "a1", canReroll: true, canAddSL: true } },
 };
 
 test("levels: each moment at each level gives its note, or nothing", () => {
@@ -278,4 +280,18 @@ test("Give me a moment: the held hit's wait becomes 2 minutes from the click, on
   assert.equal(F.longerWait(r, 9000), null, "once per hit");
   assert.equal(F.longerWait({ until: 1, applied: true }, 9000), null, "a hit already landed");
   assert.equal(F.longerWait(null, 9000), null);
+});
+
+test("a PC's misfire (#119): what lands and when, a reroll of the shot only (+1 SL leaves the Fumble), Resilience", () => {
+  const n = O.compose([MOMENTS.misfire], ALL, "matters");
+  assert.match(n.head, /^Miri's Handgun misfired \(Core p\. 160\): it explodes in the hand, 17 damage before armour and Toughness to the right arm, and the Handgun is destroyed\. It lands in 30 seconds\./);
+  const f = n.lines.find((l) => l.key === "fortune");
+  assert.match(f.text, /^Fortune 2: reroll the shot \(you pass on 43 or less\); the new roll stands in its place\.$/);
+  assert.deepEqual(f.buttons, [{ action: "reroll", messageId: "a1", label: "Reroll the shot" }]);
+  assert.ok(keys(n).includes("resilience"), "Resilience chooses the die");
+  assert.ok(!keys(n).includes("fate"));
+  const used = O.compose([{ ...MOMENTS.misfire, test: { ...MOMENTS.misfire.test, canReroll: false } }], ALL);
+  assert.deepEqual(keys(used), ["resilience"], "rerolled once already: no Fortune line");
+  assert.deepEqual(keys(O.compose([{ ...MOMENTS.misfire, test: null }], ALL)), ["resilience"]);
+  assert.match(O.compose([{ ...MOMENTS.misfire, damage: null }], ALL).head, /in the hand, the weapon's Damage plus the units die before armour and Toughness/, "no number on the card: never \"?\"");
 });

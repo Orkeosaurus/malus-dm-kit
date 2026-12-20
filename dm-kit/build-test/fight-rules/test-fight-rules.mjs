@@ -13,7 +13,9 @@
 //      let the round counter open for a Bleeding test NPC, and test-table-rules.mjs and test-engaged.mjs then refused.
 // Parts:
 //   m  misfires (Core p. 160): a Handgun on 88, 77, 59 and 94, a Pistol on 88 and 00, a Repeater Handgun on 88, a
-//      Crossbow on 88. What the system marks on its card, the Oops! code rolls, and whether anything applies the misfire.
+//      Crossbow on 88. What the system marks on its card, the Oops! code rolls, and the misfire applied (#119: the line
+//      names it, the shooter's primary arm takes its Damage, the weapon comes off the sheet). Then a PC's misfire (the
+//      sandbox copy with a Pistol and Fortune): it waits; a reroll in time stands in its place; one left lands.
 //   o  off-hand (p. 163): a Dagger in the primary and the secondary hand, from the sheet and from a DM line; Ambidextrous
 //      once and twice (p. 132); a Main Gauche in the secondary hand (Parry, Defensive, p. 296); Dual Wielder (p. 136).
 //   t  thrown weapons: a Throwing Axe that misses (Scatter, p. 163), a Javelin that hits, a Bomb that misses, hits (Blast,
@@ -210,6 +212,8 @@ const give = (X, what) => inPage(async ({ X, what }) => {
 }, { X, what });
 const drop = (X, ids) => inPage(async ({ u, ids }) => { const a = fromUuidSync(u); const there = ids.filter((id) => a.items.get(id)); if (there.length) await a.deleteEmbeddedDocuments("Item", there); return there.length; }, { u: X.uuid, ids });
 const holds = (X, wid) => inPage(({ u, wid }) => !!fromUuidSync(u)?.items?.get(wid), { u: X.uuid, wid });
+// how many of that weapon X carries (its stack's quantity; 0 once off the sheet)
+const count = (X, wid) => inPage(({ u, wid }) => { const i = fromUuidSync(u)?.items?.get(wid); return i ? Number(i.system?.quantity?.value ?? 1) : 0; }, { u: X.uuid, wid });
 const load = (X, wid) => inPage(async ({ u, wid }) => { const w = fromUuidSync(u).items.get(wid); if (w?.system?.loading) await w.update({ "system.loaded.value": true, "system.loaded.amt": 1 }); return true; }, { u: X.uuid, wid });
 const woundsOf = (xs) => inPage((us) => us.map((u) => window.__ft.W(fromUuidSync(u))), xs.map((x) => x.uuid));
 // the chat cards posted since t0 whose text matches (the scatter table, a Blast)
@@ -251,7 +255,7 @@ async function misfires() {
     if (!w) continue;
     await revive(G, 40);
     await load(G, w.id);
-    const W0 = (await snap(G)).wounds;
+    const W0 = (await snap(G)).wounds, Q0 = await count(G, w.id);
     const { at, t0 } = await npcLine(`> Attack: ${G.name} on ${T.name}, ${w.name}`, [{ roll, hitloc: 50 }]);
     const c = at?.messageId ? await card(at.messageId) : null;
     if (!c) { fail(`m. ${what}: the shot was rolled`, at); continue; }
@@ -264,11 +268,102 @@ async function misfires() {
     if (!misfire) continue;
     await sleep(1500);
     const s = await snap(G);
-    const kept = await holds(G, w.id);
-    book(/misfire/i.test(r.line ?? ""), `m. ${what}: the line to the DM names the misfire`, r.line);
-    book(s.wounds < W0, `m. ${what}: the shooter takes ${c.misfireDamage} Damage on the primary arm, less Toughness Bonus and that arm's armour`, { before: W0, after: s.wounds });
-    book(!kept, `m. ${what}: the weapon is destroyed`, "still on the sheet");
-    if (!kept) kit[k] = await give(G, { type: "weapon", name: w.name });
+    const Q1 = await count(G, w.id);
+    check(/misfired \(Core p\. 160\)/.test(r.line ?? ""), `m. ${what}: the line to the DM names the misfire`, r.line);
+    check(new RegExp(`${c.misfireDamage} damage to their right arm`).test(r.line ?? ""), `m. ${what}: its ${c.misfireDamage} Damage (the units die and the weapon's Damage) goes to the primary arm`, r.line);
+    check(s.wounds < W0, `m. ${what}: the shooter loses Wounds, less Toughness Bonus and that arm's armour`, { before: W0, after: s.wounds });
+    check(Q1 === Q0 - 1, `m. ${what}: the weapon is destroyed: one off the sheet (${Q0} carried)`, { before: Q0, after: Q1 });
+    check(/destroyed: (one )?off .*'s sheet/.test(r.line ?? ""), `m. ${what}: the line says the weapon is gone`, r.line);
+    kit[k] = await give(G, { type: "weapon", name: w.name });   // its stack back to 5 (or a new one)
+  }
+  await pcMisfire();
+}
+
+// m2, m3. a PC's misfire (#119, Dustin's answer 2): the sandbox copy, Fortune 2, a Pistol, at the fight's Bandit beside it
+async function pcMisfire() {
+  const P = { uuid: setup.pc.uuid }, Bd = { uuid: setup.foe.uuid, id: setup.foe.token, name: setup.foe.name };
+  const before = await inPage((u) => { const a = fromUuidSync(u); return { fortune: Number(a.system.status.fortune?.value ?? 0), wounds: window.__ft.W(a),
+    adv: Number(a.system.status.advantage?.value ?? 0), items: a.items.map((i) => i.id), fx: a.effects.map((e) => e.id),
+    arms: a.itemTypes.weapon.map((w) => ({ id: w.id, equipped: !!w.system?.equipped?.value, offhand: !!w.system?.offhand?.value })) }; }, P.uuid);
+  const restore = () => inPage(async ({ u, b }) => {   // the copy as it was: Fortune, Wounds, Advantage, its own weapons in hand
+    const a = fromUuidSync(u);
+    const added = a.items.map((i) => i.id).filter((id) => !b.items.includes(id));   // only what this part gave it: the Pistol, its shot, a Critical Wound
+    if (added.length) await a.deleteEmbeddedDocuments("Item", added);
+    const fx = a.effects.filter((e) => e.statuses?.size && !b.fx.includes(e.id)).map((e) => e.id);
+    if (fx.length) await a.deleteEmbeddedDocuments("ActiveEffect", fx);
+    await a.update({ "system.status.fortune.value": b.fortune, "system.status.wounds.value": b.wounds });
+    await a.setAdvantage?.(b.adv);
+    for (const x of b.arms) { const w = a.items.get(x.id); if (w && !!w.system?.equipped?.value !== x.equipped) await w.update({ "system.equipped.value": x.equipped }); }
+    for (const x of b.arms) { const w = a.items.get(x.id); if (w && !!w.system?.offhand?.value !== x.offhand) await w.update({ "system.offhand.value": x.offhand }); }
+    return true;
+  }, { u: P.uuid, b: before });
+  const shoot = (wid, roll) => inPage(async ({ pc, wid, on, roll }) => {   // the player's own shot, as the gold button rolls it
+    const C = game.actors.get(pc.id), w = C.items.get(wid);
+    const prep = await MalusFight.prepare(C, w, on, { button: true });
+    if (prep.why) return { error: prep.why };
+    const t = await C.setupWeapon(w, { skipDialog: true, targets: prep.targets, fields: { modifier: prep.modifier ?? 0, rollMode: "publicroll" } });
+    if (!t) return { error: "the system made no test" };
+    t.preData.roll = roll;
+    t.preData.hitloc = 50;
+    await t.roll();
+    return { aid: t.message?.id ?? t.context?.messageId };
+  }, { pc: setup.pc, wid, on: Bd.name, roll });
+  const waiting = async (aid, ms = 15000) => { const end = Date.now() + ms; while (Date.now() < end) { if ((await ev(`MalusFight.ask("misfires")`, 15000)).includes(aid)) return true; await sleep(500); } return false; };
+  const gun = await give(P, { type: "weapon", name: "Pistol", fresh: true });   // its own, never one the copy carries
+  if (gun.error) { fail("m2. set-up: the copy has a Pistol", gun.error); await restore(); return; }
+  try {
+    await revive(Bd);
+    await inPage(async ({ u, wid }) => { const a = fromUuidSync(u); await a.update({ "system.status.fortune.value": 2 });
+      await a.items.get(wid).update({ "system.quantity.value": 1 }); }, { u: P.uuid, wid: gun.id });   // one Pistol: the misfire takes it off the sheet
+    // m2. the misfire waits for the player's Fortune, and a reroll in time stands in its place
+    let t0 = Date.now() - 500;
+    const a = await shoot(gun.id, 88);
+    if (a?.error || !a?.aid) { fail("m2. the copy's shot was rolled", a); return; }
+    const c = await card(a.aid);
+    info(`m2. the copy's Pistol on 88: ${c?.roll} against ${c?.target}, ${c?.outcome}${c?.misfire ? `, a misfire (${c.misfireDamage})` : ""}`);
+    if (c?.outcome !== "failure" || !c?.misfire) { fail("m2. set-up: the shot fails and misfires", c); return; }
+    check(await waiting(a.aid), "m2. a PC's misfire waits for their Fortune (Dustin's answer 2)");
+    check(!(await lines(t0)).some((l) => /misfire/i.test(l)), "m2. while it waits the DM is told nothing of it", await lines(t0));
+    const W1 = (await snap(P)).wounds;
+    t0 = Date.now() - 500;
+    const rr = await inPage(async (aid) => {   // the player's Fortune reroll, as the roll's menu spends it (test.useFortune), its die set: 87 fails, no double
+      const t = game.messages.get(aid)?.system?.test;
+      if (!t) return { error: "no test on the shot's card" };
+      const dice = t.rollDices.bind(t);
+      t.rollDices = async function () { this.preData.roll = 87; this.preData.hitloc = 50; return dice(); };
+      t.useFortune("reroll");   // the system does not wait for its own reroll
+      return { ok: true };
+    }, a.aid);
+    if (rr?.error) { fail("m2. the reroll was rolled", rr); return; }
+    const r = await told(null, t0);
+    say("m2. the reroll on 87", r);
+    await sleep(3000);
+    const all = await lines(t0);
+    check(!(await ev(`MalusFight.ask("misfires")`, 15000)).includes(a.aid), "m2. the reroll ends the wait");
+    check(!all.some((l) => /misfire/i.test(l)), "m2. the rerolled shot's misfire never lands or is told", all);
+    check((await snap(P)).wounds === W1, "m2. the copy loses no Wounds", { before: W1, after: (await snap(P)).wounds });
+    check(await inPage((u) => Number(fromUuidSync(u).system.status.fortune?.value ?? 0), P.uuid) === 1, "m2. the reroll spent one Fortune (2 -> 1)");
+    check(await holds(P, gun.id), "m2. the Pistol stays on the sheet");
+    // m3. a misfire whose wait runs out lands (the test ends the wait at once in place of 30 seconds)
+    await load(P, gun.id);
+    t0 = Date.now() - 500;
+    const b = await shoot(gun.id, 88);
+    if (b?.error || !b?.aid) { fail("m3. the copy's second shot was rolled", b); return; }
+    check(await waiting(b.aid), "m3. the second misfire waits too");
+    const W2 = (await snap(P)).wounds;
+    check(await ev(`MalusFight.ask("landMisfire", ${JSON.stringify({ id: b.aid })})`, 15000), "m3. its wait ends");
+    const r3 = await told(null, t0, { want: /misfired/ });
+    say("m3. the misfire that landed", r3);
+    await sleep(1500);
+    check(/misfired \(Core p\. 160\)/.test(r3.line ?? ""), "m3. the line names the misfire", r3.line);
+    check(/fumbled\. Oops!, rolled/.test(r3.line ?? ""), "m3. the misfire rolls Oops! too (Dustin's answer 1)", r3.line);
+    check((await snap(P)).wounds < W2, "m3. the copy's primary arm takes the hit", { before: W2, after: (await snap(P)).wounds });
+    check(!(await holds(P, gun.id)), "m3. the Pistol is off the copy's sheet");
+    check(await inPage((aid) => !!game.messages.get(aid)?.flags?.["malus-narrator"]?.landed, b.aid), "m3. the shot's Fortune entries are closed (its card marked landed)");
+  } finally {
+    await ev(`MalusFight.ask("dropHolds")`, 15000).catch(() => {});
+    await restore();
+    await revive(Bd);
   }
 }
 
@@ -412,8 +507,17 @@ async function thrown() {
     }
     for (const x of [P, S1, S2, H]) await revive(x);
     await give(H, { type: "weapon", name: "Bomb" });
-    ({ c } = await throwAt(bomb, 88, "t6. a Bomb fails on 88"));
+    const Q0 = await count(H, bomb.id), WH = (await snap(H)).wounds;
+    let r;
+    ({ c, r } = await throwAt(bomb, 88, "t6. a Bomb fails on 88"));
     check(c?.outcome === "failure" && !!c.misfire, "t6. an Explosive weapon that fumbles on an even roll: the system marks a misfire", c);
+    if (c?.misfire) {   // #119: it blows up in the thrower's hand
+      await sleep(1500);
+      check(/misfired \(Core p\. 160\)/.test(r?.line ?? ""), "t6. the line names the Bomb's misfire", r?.line);
+      check((await snap(H)).wounds < WH, `t6. ${H.name} takes its Damage on the primary arm`, { before: WH, after: (await snap(H)).wounds });
+      const Q1 = await count(H, bomb.id);
+      check(Q1 === Q0 - 1, `t6. one Bomb is gone, not two (${Q0} carried; the throw may have spent it already)`, { before: Q0, after: Q1 });
+    }
     await revive(H);
   }
   const inc = await give(H, { type: "weapon", name: "Incendiary" });
