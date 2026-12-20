@@ -233,10 +233,12 @@ try {
 
   // ---------- 6. the tally ----------
   await say(`${BT}: a test order.] Answer with one short sentence out of character, and put this line, exactly as written, on a line of its own in that reply:\n> Table: spotlight tally`);
+  // the tally is made when the next prompt is built, so who had theirs is read now: the DM may give a moment in
+  // its reply to that prompt (seen 2026-12-20, pass 1 of spotlight-sooner), and the tally rightly misses it
+  const had = [A, B, C].filter(given), not = open();
   t = Date.now() / 1000 - 1;
   const r6 = await say(`[As ${PC_A}, played by ${A}] I nod and carry on.`);
   const tally = (await sentSince(t)).filter((x) => x.what === "line").map((x) => x.text).join("\n");
-  const had = [A, B, C].filter(given), not = open();
   const [hadPart, notPart = ""] = tally.split("Not tonight:");
   check(tally.includes("[Spotlight tally tonight") && had.every((n) => hadPart.includes(n)) && not.every((n) => notPart.includes(n))
     && !not.some((n) => hadPart.includes(n)) && !had.some((n) => notPart.includes(n)),
