@@ -337,7 +337,14 @@ async function probe() {
   check(!p.numbered, "P1. it is not numbered", p);
   check(p.cards === 0, "P1. adding it posts no chat card", p.cards);
   // P2. nobody is in a melee with the loner: the pass that the add itself starts takes it off again
-  await expect([L], [false], `P2. a hand's status on ${L.name}, who is in no melee, is taken off again by the pass`);
+  const t2 = Date.now();
+  if (!(await expect([L], [false], `P2. a hand's status on ${L.name}, who is in no melee, is taken off again by the pass`))) {
+    // #125: which way it failed. The pass's sched (above, in the FAIL line) says whether one was armed and overdue (its
+    // timer held back), running, or never asked for; its clock whether this window's timers run on the worker. Then
+    // up to a minute more: a pass that comes late is a held-back timer, none at all a lost pass.
+    const late = await until([L], [false], 55000);
+    info(`P2. ${late.ok ? `the pass came late: the status went ${Math.round((Date.now() - t2) / 1000)} s after the add` : "no pass came: the status was still on a minute after the add"}; the pass now: ${J(await ev(`MalusFight.ask("engaged")`, 15000).catch((e) => ({ error: e.message })))}`);
+  }
 }
 
 // ---------- Build 2: what the count feeds (brief parts 7 and 8) ----------
