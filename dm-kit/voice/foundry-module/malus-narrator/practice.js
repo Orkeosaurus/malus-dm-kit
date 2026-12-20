@@ -11,7 +11,7 @@
 import * as E from "./practice-engine.js";
 import { setInterval, clearInterval, setTimeout } from "./clock.js";   // timers that keep time in a covered window (#52)
 import { currentPC } from "./panel.js";
-import { isCounter } from "./rounds-engine.js";
+import { isCounter, isFight } from "./rounds-engine.js";
 
 const MOD = "malus-narrator";
 const SOCKET = `module.${MOD}`;
@@ -227,6 +227,36 @@ async function spend(kind) {
   return `spent: ${kind}`;
 }
 
+// ---------- an attack from the sheet (#110 follow-up, brief rule-zero-check-gaps.md) ----------
+// A stand-in's roll that means an attack, on its PC's own turn in a fight, is the weapon's own roll at the foe it names,
+// as a player's click on the weapon is: the system and the fight engine take it (#88 B2 when no foe is targeted).
+const equippedWeapons = (actor) => (actor?.itemTypes?.weapon ?? [])
+  .filter((w) => w.system?.equipped?.value ?? w.system?.isEquipped ?? true);
+function ownTurnOf(actor) {
+  const tok = myToken();
+  return (game.combats?.contents ?? [...(game.combats ?? [])]).some((c) => isFight(c) && !!c.combatant
+    && (c.combatant.actorId === actor.id || c.combatant.actor?.id === actor.id || (!!tok && c.combatant.tokenId === tok.id)));
+}
+function sheetAttackOf(actor, roll) {
+  const ws = equippedWeapons(actor);
+  const atk = E.sheetAttack(roll, ws.map((w) => ({ name: w.name, ranged: w.system?.attackType === "ranged" || !!w.system?.isRanged })),
+    { ownTurn: ownTurnOf(actor), defending: !!(actor.isOpposing || actor.flags?.oppose) });
+  return atk ? { weapon: ws[atk.i], on: atk.on } : null;
+}
+async function rollWeapon(actor, { weapon, on }) {
+  let at = "", missed = "";
+  if (on) {
+    const mine = myToken();
+    const ts = (canvas.tokens?.placeables ?? []).filter((t) => t.visible && !t.document?.hidden && t !== mine);
+    const i = E.pickName(ts.map((t) => t.name), on);
+    if (i >= 0) { ts[i].setTarget(true, { releaseOthers: true }); at = ts[i].name; } else missed = ` (no "${on}" in sight)`;
+  }
+  const t = await actor.setupWeapon(weapon, { skipDialog: true });
+  if (!t) return `refused: no weapon "${weapon.name}"`;
+  await t.roll();
+  return `rolled ${weapon.name}${at ? ` at ${at}` : ""} from the sheet${missed}`;
+}
+
 async function act(a) {
   if (!a || typeof a !== "object") return "nothing";
   const line = E.chatLine(a);
@@ -256,6 +286,8 @@ async function act(a) {
     const actor = currentPC();
     if (!actor || !a.roll) return "refused: no button waiting";
     try {
+      const atk = sheetAttackOf(actor, a.roll);
+      if (atk) return await rollWeapon(actor, atk);
       const t = await actor.setupSkill(a.roll, { skipDialog: true });
       if (!t) return `refused: no skill "${a.roll}"`;
       await t.roll();

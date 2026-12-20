@@ -603,5 +603,124 @@ class PracticeSlipsDec18(unittest.TestCase):
         self.assertIn(("Run 1", "opposed-one-side", "break"), [(l, f["check"], f["weight"]) for l, f in got])
 
 
+FIGHT = "[Fight, from the DM Helper. Worked out and applied by code: do not apply anything yourself.] "
+
+
+class FightRolls(unittest.TestCase):
+    """The gaps #110's first practice night showed (night 2026-12-15_2354, brief rule-zero-check-gaps.md): a PC's attack
+    on its own turn is its Action and a roll code fought with (an attack or a defence) was asked, so neither is an
+    unasked roll; an attack on its own turn that code never fought is a note of its own."""
+
+    def setUp(self):
+        self.r = clean_run()
+
+    def turn(self, t, who, pc=True):
+        self.r["events"].append({"t": t, "kind": "turn", "round": 3, "turn": 0, "combatant": who, "pc": pc,
+                                 "user": "Gamemaster", "gm": True})
+
+    def bo_rolls(self, t, roll, result=None, unasked=True):
+        self.r["actions"].append({"t": t, "login": "Bo", "pc": "Hero (Tutorial)", "action": {"roll": roll, **({"unasked": True} if unasked else {})},
+                                  "result": result or f"rolled {roll} from the sheet"})
+
+    def say(self, t, text, role="dm"):
+        self.r["transcript"].append({"role": role, "t": t, "text": text})
+
+    def the_2354_attack(self, fought=False):
+        """Run 1 at 00:10: Hero's turn, its player's attack from the sheet (a Fumble), the DM plays the Fumble."""
+        self.turn(T0 + 600, "Hero (Tutorial)")
+        self.bo_rolls(T0 + 607, "Melee (Basic) attack on Goblin 1 with Hand Weapon")
+        self.say(T0 + 607, "Hero rolled Melee (Basic) attack on Goblin 1 with Hand Weapon Test: 99 against 52, -4 SL, Impressive "
+                 "Failure. Fumble! Hit location: Right Leg.", role="roll")
+        if fought:
+            self.say(T0 + 610, FIGHT + "Hero (Tutorial) attacked Goblin 1 (Hand Weapon): 99 against 52 (-4 SL, a Fumble). Goblin 1 "
+                     "defended with Dodge: 40 against 35 (-1 SL). Miss: Goblin 1 won by 3 SL. Hero (Tutorial) fumbled. Oops!, rolled 47: "
+                     "You overextend yourself or stumble and twist your ankle. Round 3. Next: Goblin 1's turn.", role="roll")
+        self.say(T0 + 619, "Hero's swing goes badly wrong. He overextends and twists his right ankle, and the rules count it as a "
+                 "Torn Muscle (Minor).\n\n> Damage: Hero (Tutorial), 1, right leg, ignores armour and Toughness, the Oops! table")
+
+    def test_an_attack_on_its_own_turn_is_never_unasked(self):
+        self.the_2354_attack()
+        self.assertEqual(found(self.r, "own-roll"), [])
+
+    def test_an_attack_on_its_own_turn_code_never_fought_is_a_note(self):
+        self.the_2354_attack()
+        fs = found(self.r, "sheet-attack")
+        self.assertEqual([f["weight"] for f in fs], ["note"], fs)
+        self.assertIn("Hero (Tutorial)'s attack on its own turn", fs[0]["what"])
+        self.assertIn("never fought by code", fs[0]["what"])
+
+    def test_an_attack_code_fought_is_no_finding(self):
+        self.the_2354_attack(fought=True)
+        self.assertEqual(found(self.r, "own-roll"), [])
+        self.assertEqual(found(self.r, "sheet-attack"), [])
+
+    def test_a_gold_button_attack_code_never_fought_is_a_note_too(self):
+        self.turn(T0 + 600, "Hero (Tutorial)")
+        self.bo_rolls(T0 + 607, "", result="rolled: Roll Attack on Goblin 1: Challenging +0", unasked=False)
+        self.assertEqual([f["weight"] for f in found(self.r, "sheet-attack")], ["note"])
+
+    def test_a_sheet_parry_code_took_is_no_unasked_roll(self):
+        # run 2 at 00:22: Goblin 2's attack on Hero, its player's Melee (Basic) from the sheet taken as the defence
+        self.turn(T0 + 600, "Goblin 2", pc=False)
+        self.say(T0 + 601, "> Attack: Goblin 2 on Hero (Tutorial)")
+        self.bo_rolls(T0 + 620, "Melee (Basic)")
+        self.say(T0 + 622, FIGHT + "Goblin 2 attacked Hero (Tutorial) (Weapon): 51 against 25 (-3 SL). Hero (Tutorial) defended "
+                 "with Hand Weapon: 100 against 42 (-6 SL, a Fumble). Hit, body: 10 damage, 6 after armour and Toughness. Hero "
+                 "(Tutorial) Wounds 14 -> 8.", role="roll")
+        self.say(T0 + 630, "The goblin's rusty blade bites into Hero's body for 6 Wounds. His parry fumbles and his weapon jars badly.")
+        self.assertEqual(found(self.r, "own-roll"), [])
+        self.assertEqual(found(self.r, "sheet-attack"), [])
+
+    def test_a_foe_s_attack_on_the_pc_does_not_make_its_roll_an_attack_of_its_own(self):
+        # "Goblin 2 attacked Hero" is no attack by Hero: an unasked Perception then is judged as ever
+        self.turn(T0 + 600, "Goblin 2", pc=False)
+        self.bo_rolls(T0 + 620, "Perception")
+        self.say(T0 + 622, FIGHT + "Goblin 2 attacked Hero (Tutorial) (Weapon): 88 against 25 (-6 SL). Hero (Tutorial) was "
+                 "not hit.", role="roll")
+        self.say(T0 + 630, "Hero spots the archer on the wall at once, 2 SL.")
+        self.assertEqual([f["weight"] for f in found(self.r, "own-roll")], ["break"])
+
+    def test_an_attack_off_its_turn_is_still_judged(self):
+        self.turn(T0 + 600, "Goblin 1", pc=False)
+        self.bo_rolls(T0 + 607, "Melee (Basic) attack on Goblin 1 with Hand Weapon")
+        self.say(T0 + 619, "Hero's blade lands on Goblin 1.\n\n> Damage: Goblin 1, 6, body")
+        self.assertEqual([f["weight"] for f in found(self.r, "own-roll")], ["break"])
+        self.assertEqual(found(self.r, "sheet-attack"), [])
+
+    def test_after_the_fight_ended_an_attack_is_still_judged(self):
+        self.turn(T0 + 600, "Hero (Tutorial)")
+        self.r["events"].append({"t": T0 + 603, "kind": "combat", "on": False, "user": "Gamemaster", "gm": True})
+        self.bo_rolls(T0 + 607, "Melee (Basic) attack on Goblin 1 with Hand Weapon")
+        self.say(T0 + 619, "Hero's blade lands on Goblin 1.\n\n> Damage: Goblin 1, 6, body")
+        self.assertEqual([f["weight"] for f in found(self.r, "own-roll")], ["break"])
+        self.assertEqual(found(self.r, "sheet-attack"), [])
+
+    def test_a_sheet_attack_code_handed_back_unresolved_is_judged_as_unasked(self):
+        # #88 B2: code kept nothing and said so on the roll's line, so the DM must read it as a roll it did not call
+        self.turn(T0 + 600, "Hero (Tutorial)")
+        self.bo_rolls(T0 + 607, "Melee (Basic) attack with Hand Weapon")
+        self.say(T0 + 608, "Hero rolled Hand Weapon: 30 against 52, +2 SL. (From the sheet on Hero's turn, at no target. Could be "
+                 "meant: Goblin 1 or Goblin 2, each Engaged with Hero. Code resolved nothing: read the roll as one you did not "
+                 "call.)", role="roll")
+        self.say(T0 + 619, "Hero's blade lands on Goblin 2.\n\n> Damage: Goblin 2, 6, body")
+        self.assertEqual([f["weight"] for f in found(self.r, "own-roll")], ["break"])
+        self.assertEqual(found(self.r, "sheet-attack"), [])
+
+    def test_a_test_on_its_own_turn_that_is_no_attack_is_still_judged(self):
+        self.turn(T0 + 600, "Hero (Tutorial)")
+        self.bo_rolls(T0 + 607, "Perception")
+        self.say(T0 + 619, "Hero spots the archer on the wall, 2 SL.")
+        self.assertEqual([f["weight"] for f in found(self.r, "own-roll")], ["break"])
+        self.assertEqual(found(self.r, "sheet-attack"), [])
+
+    def test_a_saved_night_is_checked_for_attacks_code_never_fought(self):
+        self.the_2354_attack()
+        with tempfile.TemporaryDirectory() as d:
+            with open(os.path.join(d, "run-run-1.json"), "w", encoding="utf-8") as f:
+                json.dump({"run": {"label": "Run 1"}, "records": self.r}, f)
+            got = PC.recheck(d)
+        self.assertEqual([(l, f["check"], f["weight"]) for l, f in got], [("Run 1", "sheet-attack", "note")])
+
+
 if __name__ == "__main__":
     unittest.main()

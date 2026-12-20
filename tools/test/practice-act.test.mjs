@@ -134,6 +134,45 @@ test("sheet: no character is refused; a character's page is opened and read in s
   } finally { me.character = undefined; globalThis.setTimeout = st; }
 });
 
+test("#110 follow-up: an attack from the sheet on its own turn is the weapon's roll at the foe named; else the skill", async () => {
+  const rolled = [], targeted = [];
+  const blade = { name: "Hand Weapon", system: { equipped: { value: true }, attackType: "melee" } };
+  const bow = { name: "Shortbow", system: { equipped: { value: true }, attackType: "ranged" } };
+  const hero = { id: "h", name: "Hero", type: "character", flags: {}, getFlag: () => undefined, isOpposing: false,
+    itemTypes: { weapon: [blade, bow] },
+    setupWeapon: async (w, o) => ({ roll: async () => rolled.push(["weapon", w.name, !!o?.skipDialog]) }),
+    setupSkill: async (n, o) => ({ roll: async () => rolled.push(["skill", n, !!o?.skipDialog]) }) };
+  const tok = (name, id, actor) => ({ id, name, visible: true, document: { hidden: false, actorId: actor?.id }, actor,
+    setTarget: (on, o) => targeted.push([name, on, !!o?.releaseOthers]) });
+  const mine = tok("Hero", "t-h", hero), gob = tok("Goblin 1", "t-g", { id: "g" });
+  const fightOn = (who) => [{ started: true, round: 2, turn: 0, flags: {}, getFlag: () => undefined,
+    combatant: { actorId: who.id, actor: who, tokenId: who === hero ? "t-h" : "t-x" } }];
+  const was = { combats: game.combats, placeables: canvas.tokens.placeables };
+  me.character = hero;
+  canvas.tokens.placeables = [mine, gob];
+  try {
+    game.combats = fightOn(hero);                 // its own turn: night 2354's words roll the Hand Weapon at Goblin 1
+    assert.equal(await T.act({ roll: "Melee (Basic) attack on Goblin 1 with Hand Weapon", unasked: true }),
+      "rolled Hand Weapon at Goblin 1 from the sheet");
+    assert.deepEqual(rolled.at(-1), ["weapon", "Hand Weapon", true]);
+    assert.deepEqual(targeted.at(-1), ["Goblin 1", true, true]);
+    assert.equal(await T.act({ roll: "shoot the troll", unasked: true }), 'rolled Shortbow from the sheet (no "troll" in sight)');
+    assert.deepEqual(rolled.at(-1), ["weapon", "Shortbow", true]);
+    hero.isOpposing = true;                       // an attack on Hero waits for its defence: the skill, the system's defence
+    assert.equal(await T.act({ roll: "Melee (Basic)", unasked: true }), "rolled Melee (Basic) from the sheet");
+    assert.deepEqual(rolled.at(-1), ["skill", "Melee (Basic)", true]);
+    hero.isOpposing = false;
+    assert.equal(await T.act({ roll: "Perception", unasked: true }), "rolled Perception from the sheet");
+    assert.deepEqual(rolled.at(-1), ["skill", "Perception", true]);
+    game.combats = fightOn({ id: "g" });          // a foe's turn: never an attack of its own, the skill as ever
+    assert.equal(await T.act({ roll: "Melee (Basic) attack on Goblin 1", unasked: true }), "rolled Melee (Basic) attack on Goblin 1 from the sheet");
+    assert.deepEqual(rolled.at(-1)[0], "skill");
+    game.combats = [];                            // no fight
+    await T.act({ roll: "attack Goblin 1", unasked: true });
+    assert.deepEqual(rolled.at(-1)[0], "skill");
+  } finally { me.character = undefined; game.combats = was.combats; canvas.tokens.placeables = was.placeables; }
+});
+
 test("the Tips box: each tip is seen once a run, and again when a new run starts", () => {
   let run = 1;
   const list = [{ id: "talk", title: "Talking", text: "<p>Type in the <b>chat</b> box.</p>" }];

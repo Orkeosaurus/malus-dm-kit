@@ -2,7 +2,7 @@
 // project-files/briefs/practice-players.md, section 3). No Foundry: practice.js passes everything in.
 // Test: tools/test/practice.test.mjs.
 
-export const BUILD = "practice 2026-12-19b";
+export const BUILD = "practice 2026-12-20 sheet attacks";
 
 // html -> one line of plain text
 export function plain(html, n = 500) {
@@ -109,6 +109,31 @@ export function pickName(names, want) {
   if (i < 0) i = ns.findIndex((n) => n.includes(w));
   if (i < 0) i = ns.findIndex((n) => w.includes(n));
   return i;
+}
+
+// A stand-in's roll from the sheet that means an attack, read as a player's click on a weapon of their sheet (#110
+// follow-up; brief project-files/briefs/rule-zero-check-gaps.md): night 2026-12-15_2354's "Melee (Basic) attack on
+// Goblin 1 with Hand Weapon" was rolled as a skill named so, which no code fights, and the DM played its Fumble by hand.
+// Only on its PC's own turn in a fight and with no attack on it waiting for its defence (a roll then stays the skill,
+// which the system takes as the defence). want: the roll's words; weapons: [{name, ranged}] (its equipped ones).
+// -> {i: the weapon's index, on: the foe's name as said, or ""} or null (roll the skill as ever)
+const ATTACK_WORD = /\b(attacks?|strike|swing|stab|slash|shoot|shot|fire|melee|ranged)\b/;
+const RANGED_WORD = /\b(shoot|shot|fire|ranged|bow|crossbow|sling|pistol|gun|throw)\b/;
+export function sheetAttack(want, weapons, { ownTurn = false, defending = false } = {}) {
+  const w = lc(want), ws = weapons ?? [];
+  if (!w || !ownTurn || defending || !ws.length) return null;
+  const named = ws.map((x, i) => [lc(x?.name), i]).filter(([n]) => n && w.includes(n)).sort((a, b) => b[0].length - a[0].length);
+  if (!named.length && !ATTACK_WORD.test(w)) return null;
+  let i = named.length ? named[0][1] : -1;
+  if (i < 0) {
+    const ranged = RANGED_WORD.test(w);
+    i = ws.findIndex((x) => !!x?.ranged === ranged);
+    if (i < 0) i = 0;
+  }
+  const raw = String(want ?? "").replace(/\s+/g, " ").trim();
+  const m = raw.match(/\b(?:on|at|against)\s+(?:the\s+)?(.+?)(?=\s+with\b|$)/i)
+    ?? raw.match(/\b(?:attacks?|strike|stab|slash|hit|shoot)\s+(?:the\s+)?(?!with\b|on\b|at\b)(.+?)(?=\s+with\b|$)/i);
+  return { i, on: m ? m[1].trim() : "" };
 }
 
 // The context-menu entry a spend means (WFRP4e's own entries on a test result)

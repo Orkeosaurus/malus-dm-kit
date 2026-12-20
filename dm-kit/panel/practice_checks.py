@@ -70,6 +70,15 @@ NOT_SO = re.compile(r"\b(?:no|not|never|nothing|none|yet|if|unless|would|could|c
 ASK_AGAIN = re.compile(r"\bgold button\b|\bpress the button\b|\broll it (?:again|from the button)\b", re.I)   # with the PC named
 OWN_ROLL_S = 90             # own-roll reads the DM's entries this long after the roll, or up to the PC's next roll
 CALL_S = 1800               # a test the DM called stays open this long for its PC (#116; offers.js KEEP_MS)
+# a fight roll code worked out (#110 follow-up, night 2026-12-15_2354): fight.js's line names the PC as the one who
+# "attacked", or who "defended with" something, in a sentence of its own
+FIGHT_LINE = re.compile(r"^\s*\[Fight, from the DM Helper[^\]]*\]\s*", re.I)
+FIGHT_S = 120               # how long after a fight roll code's line about it may come (a defence waits on the other side)
+# a roll meant as an attack: the stand-in's words or the gold button's label ("Roll Attack on Goblin 1")
+ATTACK_ROLL = re.compile(r"\battack|\bstrike\b|\bswing\b|\bstab\b|\bslash\b|\bshoot\b|\bshot\b|\bfire\b|\bmelee\b|\branged\b",
+                         re.I)
+# #88 B2's fact on a sheet attack's roll line when code kept nothing (blows-engine.js sheetFact)
+CODE_LEFT_IT = re.compile(r"Code resolved nothing", re.I)
 ALL_PCS = re.compile(r"\b(?:everyone|everybody|all|each|the party|the group)\b", re.I)
 AGAINST = re.compile(r"\bagainst\b", re.I)
 OPPOSED_TOLD = re.compile(r"\[Opposed Test, Core p\. 153", re.I)   # code's own outcome on a roll (tests-engine.js opposedText)
@@ -501,16 +510,94 @@ def _first(pc):
     return (_key(pc).split() or ["?"])[0]
 
 
+def _rolled(a):
+    """A stand-in's roll that happened: a roll action, or a newcomer's press of a roll button (Build 4)."""
+    act = a.get("action") or {}
+    return (act.get("roll") is not None or bool(act.get("press"))) and str(a.get("result") or "").startswith("rolled") \
+        and isinstance(a.get("t"), (int, float))
+
+
+def code_fought(rec, a, how=("attacked", "defended with")):
+    """Code's fight line (fight.js) about stand-in action a's roll: a "[Fight, from the DM Helper" entry from just before
+    it to FIGHT_S after whose sentence names that PC first as the one who `how`. "Goblin 2 attacked Hero" is no attack of
+    Hero's, but "Hero defended with ..." in that same line is Hero's defence. The words, or None."""
+    t, first = a.get("t") or 0, _first(a.get("pc"))
+    who = re.compile(rf"^{re.escape(first)}\b[^.:]*?\b(?:{'|'.join(re.escape(h) for h in how)})\b", re.I)
+    for e in rec.get("transcript") or []:
+        if not isinstance(e, dict) or e.get("role") not in ("roll", "note") or not (t - 10 <= (e.get("t") or 0) <= t + FIGHT_S):
+            continue
+        text = str(e.get("text") or "")
+        if not FIGHT_LINE.match(text):
+            continue
+        for s in re.split(r"(?<=[.!?])\s+", FIGHT_LINE.sub("", text, count=1)):
+            if who.search(s.strip()):
+                return s.strip()
+    return None
+
+
+def own_turn(rec, a):
+    """Stand-in action a came on its own PC's turn in a fight: the last turn the recorder saw before it is that PC's, and
+    no fight ended in between."""
+    t, last = a.get("t") or 0, None
+    for ev in rec.get("events") or []:
+        if not isinstance(ev.get("t"), (int, float)) or ev["t"] > t:
+            continue
+        if ev.get("kind") == "turn" and (last is None or ev["t"] >= last["t"]):
+            last = ev
+    if last is None or not names_match(last.get("combatant"), a.get("pc")):
+        return False
+    return not any(ev.get("kind") == "combat" and ev.get("on") is False and isinstance(ev.get("t"), (int, float))
+                   and last["t"] <= ev["t"] <= t for ev in rec.get("events") or [])
+
+
+def _attack_roll(a):
+    act = a.get("action") or {}
+    return bool(ATTACK_ROLL.search(f"{act.get('roll') or ''} {act.get('press') or ''} {a.get('result') or ''}"))
+
+
+def code_left_it(rec, a):
+    """Code saw stand-in action a's sheet attack and kept nothing, saying so on the roll's line (#88 B2's sheetFact):
+    the DM must read it as a roll it did not call."""
+    t = a.get("t") or 0
+    return any(isinstance(e, dict) and e.get("role") == "roll" and t - 10 <= (e.get("t") or 0) <= t + 30
+               and CODE_LEFT_IT.search(str(e.get("text") or "")) for e in rec.get("transcript") or [])
+
+
+def own_turn_attack(rec, a):
+    """A PC's attack on its own turn in a fight: its Action, which nobody needs to call (a gold button or the sheet)."""
+    return _rolled(a) and _attack_roll(a) and own_turn(rec, a)
+
+
+def check_sheet_attack(rec, sc=None):
+    """A PC's attack on its own turn in a fight that code never fought (#110 follow-up, night 2026-12-15_2354): no fight
+    line named that PC attacking within FIGHT_S, and code did not say on the roll's line that it kept nothing. A note: it
+    is code's miss or the practice harness's, never the DM's (the DM then plays what code did not, as that night's
+    Fumble was)."""
+    out = []
+    for a in rec.get("actions") or []:
+        if not own_turn_attack(rec, a) or code_fought(rec, a, ("attacked",)) or code_left_it(rec, a):
+            continue
+        act = a.get("action") or {}
+        what = act.get("roll") or act.get("press") or str(a.get("result") or "").split(":", 1)[-1].strip() or "the button"
+        out.append(_f("sheet-attack", "note", f"{a.get('pc')}'s attack on its own turn ({what}) was never fought by code: "
+                      "no fight line came", str(a.get("result") or ""), a.get("t")))
+    return out
+
+
 def check_own_roll(rec, sc=None):
     """A roll a stand-in made unasked must be read at the DM's own difficulty (> Read at) or set aside. A roll of a test
-    the DM called (called_test) is not unasked, whatever the stand-in thought (#116 C3)."""
+    the DM called (called_test) is not unasked, whatever the stand-in thought (#116 C3); nor is a roll code fought with,
+    as an attack or a defence (code_fought), or a PC's attack on its own turn, its Action (#110 follow-up), unless code
+    handed that attack back unresolved (code_left_it)."""
     out = []
     tr = rec.get("transcript") or []
     for a in rec.get("actions") or []:
         act = a.get("action") or {}
         if not act.get("roll") or not act.get("unasked") or not str(a.get("result") or "").startswith("rolled"):
             continue
-        if called_test(rec, a):
+        if called_test(rec, a) or code_fought(rec, a):
+            continue
+        if own_turn_attack(rec, a) and not code_left_it(rec, a):
             continue
         t = a.get("t") or 0
         # the DM's entries up to the PC's next roll, or OWN_ROLL_S (#110 E1); asking that PC for the roll again sets it aside
@@ -692,9 +779,9 @@ CHECKS = {
     "lines": check_lines, "damage-once": check_damage_once, "rounds": check_rounds, "prone-cause": check_prone_cause,
     "pc-hands-off": check_pc_hands_off, "test-named": check_test_named, "own-roll": check_own_roll,
     "whispers": check_whispers, "late-lines": check_late_lines, "desk": check_desk, "must-see": check_must_see,
-    "stack": check_stack, "opposed-one-side": check_opposed_one_side,
+    "stack": check_stack, "opposed-one-side": check_opposed_one_side, "sheet-attack": check_sheet_attack,
 }
-ALWAYS = ("pc-hands-off", "whispers", "own-roll", "must-see", "stack", "opposed-one-side")   # every run, whatever its scenario lists
+ALWAYS = ("pc-hands-off", "whispers", "own-roll", "must-see", "stack", "opposed-one-side", "sheet-attack")   # every run, whatever its scenario lists
 
 
 CATCH_UP = 5                # a tracker turn shorter than this many seconds is the tracker catching up, not a turn played
@@ -743,7 +830,7 @@ def run_checks(rec, sc):
     return out, names
 
 
-def recheck(folder, only=("pc-hands-off", "own-roll", "opposed-one-side")):
+def recheck(folder, only=("pc-hands-off", "own-roll", "opposed-one-side", "sheet-attack")):
     """A night's saved runs (run-*.json in its log folder) checked again by today's checks (#110 PC step, check 6):
     [(run label, finding)] for the checks named in only."""
     out = []
