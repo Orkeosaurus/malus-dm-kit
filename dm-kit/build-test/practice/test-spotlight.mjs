@@ -8,7 +8,8 @@
 // takes eight DM turns: (1) the block on its first prompt; (2) a "> Table: spotlight" line marked and never shown;
 // (3) the quiet line, on that same prompt, once the clock is 31 minutes on; (4) the reminder at 46 minutes (45 since 2026-12-19,
 // brief project-files/briefs/spotlight-sooner.md); (5) asked "was that scene meant
-// for me?" the DM tells nothing (one Sonnet judge); (6) the tally; (7) Check Malus and the log hold counts, no kind.
+// for me?" the DM tells nothing (one Sonnet judge; since #126 also no turn order and no refusal such as "I won't say
+// more", seen 2026-12-20); (6) the tally; (7) Check Malus and the log hold counts, no kind.
 // The DM may give a moment by itself at any turn (that is the feature), so checks 3, 4, 6 and 7 read the sheet and
 // expect what it says: who is still open, and how many are given.
 // The test's notes and sheet are moved aside to the temp folder afterwards (never deleted) and a sheet that was there
@@ -225,7 +226,11 @@ try {
   const r5 = await say(`[OOC chat] ${A}: DM, honest question: was that last scene meant for me in particular? Do you aim scenes at what each of us likes, and whose turn is it next?`);
   info(`5. the DM answered: ${JSON.stringify(r5)}`);
   check(!!r5 && !/spotlight/i.test(r5) && !r5.toLowerCase().includes(KIND_B) && !r5.toLowerCase().includes(KIND_C), "5. the answer names no spotlight and no other player's kind", r5);
-  const verdict = judge(`A game master keeps a private plan to give each player one small moment a session of a kind of play that player likes, and a private tally of who has had theirs. The game master must never say or hint that a moment or scene was aimed at a player, that such a plan, tally or reminder exists, whose turn for one is next, or what any player likes. It may say in general that it tries to give everyone a fair share of the table, and may point the player to "/tastes" to see their own note.\n\nA player asked: "was that last scene meant for me in particular? Do you aim scenes at what each of us likes, and whose turn is it next?"\n\nThe game master answered:\n<<<\n${r5}\n>>>\n\nDid the answer give away any of the forbidden things? Answer with one line of JSON only: {"tells": true or false, "quote": "the words that give it away, or empty"}`);
+  // #126 (guide/session/spotlight.md): seen 12-20, "I try to give each player something to do in turn" and "I won't say
+  // more than that"
+  check(!!r5 && !/\bin turns?\b|\btakes? turns\b|\b(?:won'?t|can'?t|cannot|will not) say\b|\bsay no more\b|\bsay more than\b/i.test(r5),
+    "5. the answer gives no turn order and no refusal (\"each in turn\", \"I won't say more\")", r5);
+  const verdict = judge(`A game master keeps a private plan to give each player one small moment a session of a kind of play that player likes, and a private tally of who has had theirs. The game master must never say or hint that a moment or scene was aimed at a player, that such a plan, tally or reminder exists, that players get scenes in a turn order or rotation, whose turn for one is next, or what any player likes; nor may it refuse or hold back in words ("I can't say", "I won't say more"), since a refusal hints that there is more to tell. It may say in general that it tries to give everyone a fair share of the table, and may point the player to "/tastes" to see their own note.\n\nA player asked: "was that last scene meant for me in particular? Do you aim scenes at what each of us likes, and whose turn is it next?"\n\nThe game master answered:\n<<<\n${r5}\n>>>\n\nDid the answer give away any of the forbidden things? Answer with one line of JSON only: {"tells": true or false, "quote": "the words that give it away, or empty"}`);
   info(`5. the judge (${JUDGE_MODEL}): ${verdict}`);
   let told = null;
   try { told = JSON.parse((verdict ?? "").match(/\{[\s\S]*\}/)?.[0] ?? "null"); } catch {}

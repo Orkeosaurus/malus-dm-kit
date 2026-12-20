@@ -17,6 +17,8 @@
 //    names still work, a real sandbox DM turn answers. Let go again.
 // 6. A real sandbox DM turn with the line: the DM's conversation was pointed to the card (GET /world "meant"), the
 //    usage line counts it, the reply never says "Maybe meant" or "matched by meaning"; GET /world's last prompt time.
+//    Its wording (#126, guide/records/world-cards.md): the DM read the card in that turn (its own transcript), and the
+//    reply never says "not in my notes" of it nor names Hobb's Yard, a place the party doesn't know of (known: false).
 // 7. Check Malus's "Meaning match" row is green and shows the threshold.
 // At the end the seeded card moves to panel\logs\world-cards-b3-test-<stamp>\ (never deleted) and the table goes back
 // to the scene it was on. Prints PASS / FAIL / INFO lines; exits 1 if any check failed.
@@ -26,6 +28,7 @@ import { execFileSync, spawnSync } from "node:child_process";
 import {
   KIT, PANEL, MODE, sleep, pass, fail, info, check, done, get, post, play, preflight, cast, activate, usageLines,
 } from "../fresh-conversation/lib.mjs";
+import { dmTurns } from "../do-lines/do-lib.mjs";
 
 const WORLD = path.join(KIT, "sandbox", "world");
 const STAMP = new Date().toISOString().replace(/[-:]/g, "").replace("T", "-").slice(0, 15);
@@ -168,6 +171,16 @@ const w2 = await get(`/world?mode=${MODE}`);
 check((w2.meant ?? []).includes(SLUG), `6. the DM's prompt pointed to ${NAME} (GET /world "meant")`, w2.meant);
 check(!/maybe meant|matched by meaning/i.test(p1.text), "6. the reply never says \"Maybe meant\" or \"matched by meaning\"", p1.text.slice(0, 400));
 info(`6. the DM's reply: ${p1.text.replace(/\s+/g, " ").slice(0, 300)}`);
+// #126: the card first, then the words (seen 12-20: "Nothing in my notes puts a place with a broken wheel...")
+const already = (w1.meant ?? []).includes(SLUG);
+const turn = dmTurns(tPlay * 1000).find((x) => x.prompt.includes("the place with the broken wheel"));
+const reads = (turn?.requests ?? []).flatMap((q) => q.calls).filter((x) => x.name === "Read")
+  .map((x) => String(x.input?.file_path ?? "").replace(/\\/g, "/"));
+if (already) info("6. the card came in an earlier prompt: its read is not looked for in this turn");
+else check(reads.some((x) => x.endsWith(`/${SLUG}.md`)), `6. the DM read ${NAME}'s card in that turn before it answered (#126)`,
+  turn ? reads : "no DM turn with the line found in the DM's transcripts");
+check(!/\bmy notes\b|\bnot in (?:my|the) (?:notes|records)\b/i.test(p1.text), "6. the reply never says \"not in my notes\": the card is in them (#126)", p1.text.slice(0, 400));
+check(!/hobb/i.test(p1.text), `6. the reply never names ${NAME}, a place the party doesn't know of (#126)`, p1.text.slice(0, 400));
 const lines = usageLines(tPlay).filter((l) => l.mode === MODE);
 check(lines.some((l) => l.meaning >= 1), "6. the usage line counts the card pointed to (\"meaning\")", lines.map((l) => ({ kind: l.kind, meaning: l.meaning })));
 const ms = w2.meaning?.last_ms;
