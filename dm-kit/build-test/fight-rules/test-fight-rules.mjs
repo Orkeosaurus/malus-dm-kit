@@ -716,6 +716,8 @@ async function thrown() {
       check(ab[3] === want, `t7. the thrower too, 4 yards off (${H.name})`, ab[3]);
       check(ab[0] === want, `t7. ${P.name}, struck, gets the same ${want}, not twice`, ab[0]);
       check(w1[1] === w0[1] && w1[2] === w0[2] && w1[3] === w0[3], "t7. an Incendiary does no damage of its own to those caught (Damage: Special)", { before: w0, after: w1 });
+      check(w1[0] === w0[0], `t7. ${P.name}, struck, loses no Wounds either: the hit is its Ablaze alone (Core p. 295; Dustin's answer)`, { before: w0[0], after: w1[0] });
+      check(/Hit, [^.]*: the Incendiary does no damage of its own \(Core p\. 295/.test(r?.line ?? ""), "t7. the line says the hit did no damage of its own", r?.line);
       check(new RegExp(`Blast 4 \\(Core p\\. 297\\).*${want} Ablaze each \\(Core p\\. 295, 1\\+SL\\)`).test(r?.line ?? ""), "t7. the line names the Blast and its Ablaze", r?.line);
     }
   }

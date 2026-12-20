@@ -27,7 +27,7 @@
 // Each login picks "My reminders": All reminders, Only when it matters, Off. Test: tools/test/options.test.mjs.
 import { isPC, isPlayCopy, isTutorialCopy, claimUserOf, gmPC, playersOf, inGame } from "./party.js";
 import { isSandboxActor } from "./space.js";
-import { compose, levelOf, buttonsOf, stillPossible, resolveSpent, markedAnswer, timedSpent, MERGE_MS, LEVELS } from "./options-engine.js";
+import { compose, heldFacts, levelOf, buttonsOf, stillPossible, resolveSpent, markedAnswer, timedSpent, MERGE_MS, LEVELS } from "./options-engine.js";
 import { BOOK_CONDITIONS } from "./round-end-engine.js";
 import { setTimeout, clearTimeout } from "./clock.js";   // timers that keep time in a covered window (#52)
 import * as M from "./resolve-mark.js";
@@ -328,8 +328,7 @@ export function initOptions() {
         const t = testOf(def.messageId);
         if (t) Object.assign(def, { failed: !!t.failed, canReroll: !!t.failed && !t.fortuneUsed?.reroll, canAddSL: !t.fortuneUsed?.SL });
       }
-      moment(a, { kind: "hit", handlerId: h.handlerId, until: h.until,
-        hit: { damage: h.damage, loc: h.loc, crit: !!h.crit, dear: !!h.dear, seconds: Math.max(0, Math.round((h.until - Date.now()) / 1000)), atkSL: h.atkSL, atkTarget: h.atkTarget, def } });
+      moment(a, { kind: "hit", handlerId: h.handlerId, until: h.until, hit: heldFacts(h, def) });
     } catch (e) { console.warn("Malus DM | options note (hit)", e); }
   });
   Hooks.on("createActiveEffect", (e) => { try { onEffect(e, false); } catch (x) { console.warn("Malus DM | options note (condition)", x); } });
