@@ -33,14 +33,14 @@ import { tellPlayer } from "./options.js";                    // the spend remin
 import { PASSED, lateSpend, lateFact, spendKind, markLanded } from "./late-spend.js";   // a Fortune spend after the hit landed (#105)
 import { routineWhy, condKey, blowData, stopNote, waitedLine, wakeLine, withNote, combatRefused, BEAT_MS, RUN_WAIT_MS, sheetCase, sheetFoe, sheetFact } from "./blows-engine.js";   // routine blows told by code (#88), the sheet-rolled attack kept (#88 Build 2)
 import { weaponFacts, offhandBook, offhandFix, secondRoll, secondOpen, secondNote, secondAfter, heldModifier, advantageBack, secondRefusal } from "./two-weapon-engine.js";   // two-weapon fighting (#122)
-import { isThrown, blastRating, unusedBlast, isIncendiary, hasDamage, ablazeOf, scatterLanding, backOff, keepInside, caught } from "./blast-engine.js";   // scatter #120, Blast #121
+import { isThrown, blastRating, unusedBlast, isIncendiary, hasDamage, ablazeOnly, ablazeOf, fireFacts, fireWords, scatterLanding, backOff, keepInside, caught } from "./blast-engine.js";   // scatter #120, Blast #121
 import { vehicleShot } from "./sky-engine.js";                  // a shot at a vehicle counts its Size by the books (#118)
 import { rangedSkill, untrainedRefusal } from "./ranged-skill.js";   // which skill shoots a ranged weapon (#118)
 
 const MOD = "malus-narrator";
 const MACHINE = { [MOD]: { machine: true } };   // a post no person typed: never forwarded to the DM as table chat
 const BRIDGE = "http://127.0.0.1:30777";
-export const BUILD = "fights-by-code 2026-12-20 scatter #120 (a missed throw, Bombs too: its dice in the open, half the distance at most, where it landed in the line) and Blast #121 (everyone within its yards hit, the thrower too, an Incendiary's 1+SL Ablaze), skycraft slips #118 (a shot at a vehicle counts its Size by the books, an NPC's ranged weapon needs its Specialisation, Engineering shoots Blackpowder and Explosives by ranged-skill.js; 12-23), two-weapon #122 (an off-hand Defensive Parry weapon's attack takes the -20, defences offered at their off-hand target, Dual Wielder's second strike told and taken by line, rolled without the first strike's Advantage), misfires #119 (the shooter's primary arm hit, one weapon off the sheet, a PC's misfire waits for Fortune), Surprise #123 (the melee +20 the system's alone, none on shots, a missed shot ends it), nemesis Fortune #98 B2 (a lost defence held for the DM), magic #93 B1 (a spell's harm, a touch's Opposed Test, the three magic lines in a run), routine blows #88 (a result goes with its facts, a reply's fight lines play in the order written; B2: an attack rolled from the sheet at no target kept as the attack on the one foe it could be at), Engaged status #85 (Build 2: outnumbering +20 and +40 by code, -1 Advantage for ending a Round outnumbered; no bow from a melee, the opposed Pistol shot, a setup the system refuses is told, a -20 taken back leaves the card's list), falls by code (Core p. 166), Deathblow and Shooting into Melee on, a shot's look for the test, effects hook, away PCs, reloads, Advantage on Conditions, crit test names its roller, spend reminders #99 (Give me a moment), held hit #103, late spend #105";   // the probe prints it: a window not reloaded since the push shows the old one
+export const BUILD = "fights-by-code 2026-12-20 scatter #120 (a missed throw, Bombs too: its dice in the open, half the distance at most, where it landed in the line) and Blast #121 (everyone within its yards hit, the thrower too, an Incendiary's 1+SL Ablaze, its hit no damage of its own), skycraft slips #118 (a shot at a vehicle counts its Size by the books, an NPC's ranged weapon needs its Specialisation, Engineering shoots Blackpowder and Explosives by ranged-skill.js; 12-23), two-weapon #122 (an off-hand Defensive Parry weapon's attack takes the -20, defences offered at their off-hand target, Dual Wielder's second strike told and taken by line, rolled without the first strike's Advantage), misfires #119 (the shooter's primary arm hit, one weapon off the sheet, a PC's misfire waits for Fortune), Surprise #123 (the melee +20 the system's alone, none on shots, a missed shot ends it), nemesis Fortune #98 B2 (a lost defence held for the DM), magic #93 B1 (a spell's harm, a touch's Opposed Test, the three magic lines in a run), routine blows #88 (a result goes with its facts, a reply's fight lines play in the order written; B2: an attack rolled from the sheet at no target kept as the attack on the one foe it could be at), Engaged status #85 (Build 2: outnumbering +20 and +40 by code, -1 Advantage for ending a Round outnumbered; no bow from a melee, the opposed Pistol shot, a setup the system refuses is told, a -20 taken back leaves the card's list), falls by code (Core p. 166), Deathblow and Shooting into Melee on, a shot's look for the test, effects hook, away PCs, reloads, Advantage on Conditions, crit test names its roller, spend reminders #99 (Give me a moment), held hit #103, late spend #105";   // the probe prints it: a window not reloaded since the push shows the old one
 export const TAG = "[Fight, from the DM Helper. Worked out and applied by code: do not apply anything yourself.]";
 export const REROLL_MS = 15000;    // a PC who holds Fortune may reroll a lost defence before the hit lands
 export const DEAR_MS = 30000;      // a Critical Wound or 0 Wounds is coming: a little longer (CLAUDE.md "Fortune, Resolve...")
@@ -331,17 +331,24 @@ export function heldHit(list, { tokenId = null, actorUuid = null, began = null }
 }
 export const heldRefusal = (what, token) => `${HOLD_HEAD} "${what}" did nothing: the hit on ${token} was held for its player and code applies it once (its own line says what it did). For other harm, write the line again.`;
 // What an attack's card said, for the line when code cannot finish it (the card itself stays out of the digest).
-// c: {attacker, defender, winner, diff, damage, loc}
+// c: {attacker, defender, winner, diff, damage, loc, blast (its yards, when the throw's roll struck), and for an
+// Incendiary's hit ablaze, weapon (#121)}
 export function cardText(c) {
   if (!c?.attacker || !c?.defender) return "";
   if (c.winner !== "attacker") return `The card said: ${c.defender} won against ${c.attacker}${c.diff ? ` by ${c.diff} SL` : ""}.`;
-  const dmg = c.damage != null && c.damage !== "" ? `: ${c.damage} damage${c.loc ? ` to the ${c.loc}` : ""}` : (c.loc ? `, ${c.loc}` : "");
+  const dmg = fireWords(c) ? `: ${fireWords(c)}` : c.damage != null && c.damage !== "" ? `: ${c.damage} damage${c.loc ? ` to the ${c.loc}` : ""}` : (c.loc ? `, ${c.loc}` : "");
   return `The card said: ${c.attacker} hit ${c.defender}${c.diff ? `, won by ${c.diff} SL` : ""}${dmg}.`;
 }
-export function failLine({ error, applied = false, card = null } = {}) {
+// blastSaid: the Blast's own words when it went off before the failure ("" when it did not)
+export function failLine({ error, applied = false, card = null, blastSaid = "" } = {}) {
   const said = applied ? "" : cardText(card);
-  return `${TAG} An attack could not be finished by code (${error}). ${said ? `${said} ` : ""}${applied
-    ? "Its damage was applied. Work out the rest by the book (a Critical Wound, Advantage)." : "Nothing was applied. Work it out by the book and name its harm with a \"> Damage:\" line."}`;
+  const fire = !blastSaid && card?.winner === "attacker" && fireWords(card) ? `"> Do: condition ${card.defender}, Ablaze ${card.ablaze}"` : "";   // an Incendiary's hit (#121)
+  const missed = !blastSaid && card?.blast ? ` Its Blast ${card.blast} was not worked out: everyone else within ${card.blast} yards is caught too (Core p. 297).` : "";
+  const hit = fire ? `The ${card.weapon} does no damage of its own, and its Ablaze was not given: write ${fire}.` : applied && !fireWords(card) ? "Its damage was applied." : "";
+  const next = applied || blastSaid
+    ? `${[hit, blastSaid && `${blastSaid} All of that was applied.`].filter(Boolean).join(" ")}${missed} Work out the rest by the book (a Critical Wound, Advantage).`
+    : `Nothing was applied. Work it out by the book and ${fire ? `give its Ablaze with ${fire}` : "name its harm with a \"> Damage:\" line"}.${missed}`;
+  return `${TAG} An attack could not be finished by code (${error}). ${said ? `${said} ` : ""}${next}`;
 }
 
 export function holdFor({ pcDefender, fortune, crit, damage, tb, wounds }) {
@@ -370,7 +377,7 @@ const advText = (adv) => {
 const roundText = (f) => (f.round ? `Round ${f.round}.${f.next ? ` Next: ${f.next}'s turn.` : ""}` : "No fight on the combat tracker.");
 
 // The one line the DM gets for an attack. f: {attacker, defender, weapon, ranged, atk, def, unopposed, failedShot,
-// winner, diff, hit: {loc, damage, wounds, before, after, ward, unknown}, crits, oops, notes, advantage, round, next}
+// winner, diff, hit: {loc, damage, wounds, before, after, ward, unknown, ablazeOnly (an Incendiary's, #121)}, crits, oops, notes, advantage, round, next}
 const oopsText = (o) => `${o.who} fumbled. Oops!, rolled ${o.roll}: ${o.text} (not applied: play it; Wounds it costs are a "> Damage:" line).`;
 export function resultLine(f) {
   const out = [TAG];
@@ -380,12 +387,13 @@ export function resultLine(f) {
   if (f.failedShot) out.push("Miss: the shot failed.", scatterText(f.scatter));   // a missed throw scatters (#120)
   else if (f.winner !== "attacker") out.push(f.def ? `Miss: ${f.defender} won by ${f.diff} SL.` : "Miss: the attack failed.");
   else if (f.hit?.unknown) out.push(`Hit, ${f.hit.loc}: the weapon has no damage number, so nothing was applied. Name it with a "> Damage:" line.`);
+  else if (f.hit?.ablazeOnly) out.push(`Hit, ${f.hit.loc}: the ${f.weapon || "weapon"} does no damage of its own (Core p. 295: its Damage is Special, only its Ablaze).`);
   else if (f.hit) {
     out.push(`Hit, ${f.hit.loc}: ${f.hit.damage} damage${f.hit.ward ? ", but a Ward saved it" : `, ${f.hit.wounds} after armour and Toughness`}.`);
   }
   for (const c of f.crits ?? []) out.push(critText(c));
   // after the Critical Wounds, which cost Wounds of their own: the sheet as it ends up
-  if (f.winner === "attacker" && !f.failedShot && f.hit && !f.hit.unknown) out.push(`${f.defender} Wounds ${f.hit.before} -> ${f.hit.after}.`);
+  if (f.winner === "attacker" && !f.failedShot && f.hit && !f.hit.unknown && !(f.hit.ablazeOnly && f.hit.after === f.hit.before)) out.push(`${f.defender} Wounds ${f.hit.before} -> ${f.hit.after}.`);
   if (f.blast) out.push(blastText(f.blast));         // everyone else the Blast caught (#121), where it struck or landed
   if (f.misfire) out.push(misfireText(f.misfire));   // the shooter's own hit and the weapon gone (#119), then the Fumble's Oops!
   for (const o of f.oops ?? []) out.push(oopsText(o));
@@ -508,12 +516,14 @@ export function scatterText(s) {
   return `The ${s.weapon} scattered (Core p. 163; ${dice}): it landed ${where}${s.wall ? ", stopped short by a wall" : ""}.${near}`;
 }
 // One the Blast caught. v: {name, pc, yards, struck, defended, amount, loc, lost, before, after, ward, crits, notes, ablaze,
-// ablazeFailed (the Ablaze the system refused), error}
+// ablazeFailed (the Ablaze the system refused), ablazeOnly (the hit did nothing else), had (burning already from this
+// throw's Blast), error}
 function caughtText(v) {
   const fire = v.ablaze ? `${v.ablaze} Ablaze`
     : v.ablazeFailed ? `${v.ablazeFailed} Ablaze, but giving it failed ("> Do: condition ${v.name}, Ablaze ${v.ablazeFailed}")` : "";
   if (v.struck && v.defended) return `It went off at ${v.name}'s feet, but their defence beat the throw: they are spared.`;
-  if (v.struck) return fire ? `${v.name}, the one it struck, also gets ${fire}.` : "";
+  if (v.struck && v.had) return `${v.name}, struck too, already has the Ablaze from this throw's Blast: no second.`;
+  if (v.struck) return fire ? `${v.name}, the one it struck, ${v.ablazeOnly ? "" : "also "}gets ${fire}.` : "";
   const head = `${v.name}${v.pc ? " (a PC)" : ""}, ${fmtYd(v.yards)} yards off:`;
   if (v.error) return `${head} code could not apply its ${v.amount} damage (${v.error}): name it with a "> Damage:" line.${fire ? ` ${v.ablazeFailed ? fire : `${fire} given`}.` : ""}`;
   const out = [], to = v.loc === "roll" ? "a hit location the system rolled" : `the ${v.loc}`;
@@ -525,6 +535,9 @@ function caughtText(v) {
   out.push(...(v.notes ?? []));
   return out.join(" ");
 }
+// How the DM gives by hand what code left of a Blast: the weapon's damage, an Incendiary's Ablaze, or both
+const byHand = (b) => [b.damage || !b.incendiary ? `name their harm with "> Damage:" lines` : "",
+  b.incendiary ? `give each their Ablaze with "> Do: condition <name>, Ablaze ${b.ablaze || "1+SL"}"` : ""].filter(Boolean).join(" and ");
 // The Blast's part of the line. b: {weapon, rating, unused, where, scattered, sl, amount, damage, incendiary, ablaze,
 // hit, sheltered, hidden, error}
 export function blastText(b) {
@@ -532,20 +545,23 @@ export function blastText(b) {
   if (!(Number(b.rating) > 0)) {   // no Blast went off: an untrained thrower's weapon lost it; an Incendiary still burns the one struck
     const out = [b.unused ? `The ${b.weapon}'s Blast ${b.unused} does not work: its thrower is not trained in its skill, and an untrained user's weapon has no Qualities (Core p. 294). Nobody${b.scattered ? "" : " else"} is caught.` : ""];
     for (const v of b.hit ?? []) out.push(caughtText(v));
-    if (b.error) out.push(`Code could not finish it (${b.error}): name what is left with "> Damage:" and "> Do: condition" lines.`);
+    if (b.error) out.push(`Code could not finish it (${b.error}): what is left is yours, ${byHand(b)}.`);
     return out.filter(Boolean).join(" ");
   }
   const head = `Blast ${b.rating} (Core p. 297): everyone within ${b.rating} yards of ${b.where} is caught, with no test to avoid it`;
   const rule = b.scattered ? "the weapon's Damage, no SL, after a scatter" : `the weapon's Damage + ${b.sl} SL`;
-  if (b.error) return `${head}, but code could not work it out (${b.error}): name each one's harm with a "> Damage:" line (${rule}${b.incendiary ? `, and ${b.ablaze || "1+SL"} Ablaze each` : ""}).`;
+  if (b.error) {
+    const done = (b.hit ?? []).map(caughtText).filter(Boolean).join(" ");
+    return `${head}, but code could not work it out (${b.error}): ${byHand(b)}${b.damage ? ` (${rule})` : ""}.${done ? ` Done already, not again: ${done}` : ""}`;
+  }
   const how = b.damage ? `${b.amount} damage each (${rule}) on a hit location rolled for each` : `no damage of its own`;
   const fire = b.incendiary ? `, and ${b.ablaze} Ablaze each (Core p. 295, ${b.scattered ? "1 after a scatter" : "1+SL"})` : "";
   const out = [`${head}: ${how}${fire}.`];
   const others = (b.hit ?? []).filter((v) => !v.struck);
   for (const v of b.hit ?? []) { const t = caughtText(v); if (t) out.push(t); }
   if (!others.length) out.push(`Nobody else was within it.`);
-  if (b.sheltered?.length) out.push(`Within it but behind a wall, not hit by code: ${andList(b.sheltered)}. The book does not say whether a wall stops a Blast: your call; if it reaches them, name their harm with "> Damage:" lines.`);
-  if (b.hidden?.length) out.push(`Hidden tokens within it, not hit by code: ${andList(b.hidden)}. If they are really there, name their harm with "> Damage:" lines.`);
+  if (b.sheltered?.length) out.push(`Within it but behind a wall, not hit by code: ${andList(b.sheltered)}. The book does not say whether a wall stops a Blast: your call; if it reaches them, ${byHand(b)}.`);
+  if (b.hidden?.length) out.push(`Hidden tokens within it, not hit by code: ${andList(b.hidden)}. If they are really there, ${byHand(b)}.`);
   return out.join(" ");
 }
 // The DM's digest while a PC's missed Blast weapon waits on their Fortune before it scatters (as misfireHoldLine)
@@ -856,7 +872,7 @@ const gained = new Set();     // actor uuids that gained Advantage this round
 const advSeen = new Map();    // actor uuid -> last Advantage value seen
 const lastRound = new Map();  // combat id -> round
 const told = new Set();       // failed shots already reported (attacker message ids)
-const blasted = new Set();    // attacks whose Blast went off (attacker message ids): once a throw, whatever its targets (#121)
+const blasted = new Map();    // attacks whose Blast went off, once a throw whatever its targets (#121): attacker message id -> the ids of the tokens it reached
 const rec = (id) => { if (!recs.has(id)) recs.set(id, { id, at: Date.now(), adv: [], applied: false }); return recs.get(id); };
 
 function want(attacker, target, w) {
@@ -1611,12 +1627,13 @@ async function onResult(msg) {
   await setFlag(G().messages.get(hid), { state: "pending", at: Date.now() });
   const res = ot.result ?? {};
   const D = ot.defenderTest;
-  if (res.winner === "attacker" && Number.isFinite(Number(res.damage?.value)) && res.damage?.value !== null) {
+  const burns = ablazeOnly(ot.attackerTest?.item);   // an Incendiary's hit: its Ablaze alone (#121)
+  if (res.winner === "attacker" && (burns || (Number.isFinite(Number(res.damage?.value)) && res.damage?.value !== null))) {
     const def = D?.actor;
     // a kept greenskin leader who lost a defence and holds Fortune (nemesis traits #98 Build 2): the hit waits for the DM
     if (await luckHold(r, hid, ot)) return;
     const ms = holdFor({ pcDefender: isPCActor(def), fortune: fortuneOf(def), crit: !!ot.attackerTest?.result?.critical,
-      damage: res.damage.value, tb: tbOf(def), wounds: wounds(def) });
+      damage: burns ? 0 : res.damage.value, tb: tbOf(def), wounds: wounds(def) });
     if (ms && !r.take) {
       // a reroll inside "Give me a moment" keeps the longer wait
       r.until = r.extended && r.until > Date.now() + ms ? r.until : Date.now() + ms;
@@ -1626,7 +1643,7 @@ async function onResult(msg) {
       // the facts the player's options note needs (options.js): the defence roll and the attack's SL and target
       const A = ot.attackerTest, dMsg = D && !D.context?.unopposed ? (D.message?.id ?? D.context?.messageId ?? null) : null;
       const used = D?.fortuneUsed ?? {};
-      r.hitOffer = { handlerId: hid, actorUuid: def.uuid, loc: locationName(loc, def), damage: res.damage.value, crit, canDeflect,
+      r.hitOffer = { handlerId: hid, actorUuid: def.uuid, loc: locationName(loc, def), damage: res.damage?.value ?? null, ...fireOf(A), crit, canDeflect,
         dear: ms === DEAR_MS, atkSL: Number(A?.result?.SL ?? 0), atkTarget: Number(A?.result?.target ?? 0),
         def: dMsg ? { messageId: dMsg, failed: !!D.failed, sl: Number(D.result?.SL ?? 0), target: Number(D.result?.target ?? 0),
           canReroll: !!D.failed && !used.reroll, canAddSL: !used.SL } : null };
@@ -1665,7 +1682,7 @@ async function luckHold(r, hid, ot) {
   r.timer = setTimeout(() => luckPass(hid), LUCK_MS);
   const failedDef = D.failed === true || D.result?.outcome === "failure";
   await tellDM(r.mode, N.engine.holdLine(who.rec, N.sessionId(), { attacker: A?.context?.speaker?.alias ?? nameOf(A?.actor), token: td.name,
-    damage: res.damage.value, loc: locationName(res.hitloc?.value ?? "body", D?.actor), crit: !!A?.result?.critical, defRoll: D.result?.roll ?? "?",
+    damage: res.damage?.value ?? null, ...fireOf(A), atkTarget: Number(A?.result?.target ?? 0), loc: locationName(res.hitloc?.value ?? "body", D?.actor), crit: !!A?.result?.critical, defRoll: D.result?.roll ?? "?",
     defTarget: D.result?.target ?? "?", defSL: Number(D.result?.SL ?? 0), atkSL: Number(A?.result?.SL ?? 0), defFailed: failedDef }));
   return true;
 }
@@ -1742,16 +1759,23 @@ async function whisperPlayer(actor, words) {
 
 // code could not finish an attack: the DM works it out by the book and names its harm with "> Damage:" (still one
 // hand on the numbers; the card's Apply Damage stays refused)
-async function failed(mode, e, applied = false, card = null) {
-  await tellDM(mode ?? "campaign", failLine({ error: e?.message ?? e, applied, card }));
+async function failed(mode, e, applied = false, card = null, blastSaid = "") {
+  await tellDM(mode ?? "campaign", failLine({ error: e?.message ?? e, applied, card, blastSaid }));
 }
+// A shot into a group whose hit only the group bonus made (groupHit: +0 SL), else null; and an Incendiary's facts with it
+const groupMade = (A, damage = 0) => {
+  const g = A?.preData?.options?.malusGroup;
+  return g ? groupHit({ bonus: g.bonus, roll: A.result?.roll, target: A.result?.target, sl: A.result?.SL, damage, autoWin: autoRoll().autoWin }) : null;
+};
+const fireOf = (A) => fireFacts(A, { noSL: !!groupMade(A) });
 // the card's facts, read while they can be (a card whose actor is gone may throw)
 function cardFacts(ot) {
   try {
     const A = ot?.attackerTest, D = ot?.defenderTest, res = ot?.result ?? {};
     const dmg = res.damage?.value;
     return { attacker: A?.context?.speaker?.alias ?? nameOf(A?.actor), defender: D?.context?.speaker?.alias ?? nameOf(D?.actor),
-      winner: res.winner, diff: Number(res.differenceSL ?? 0) || 0, damage: Number.isFinite(Number(dmg)) && dmg !== null ? Number(dmg) : null,
+      winner: res.winner, diff: Number(res.differenceSL ?? 0) || 0, damage: Number.isFinite(Number(dmg)) && dmg !== null ? Number(dmg) : null, ...fireOf(A),
+      blast: A?.result?.outcome === "success" ? blastRating(A.item) : 0,
       loc: res.hitloc?.value ? locationName(res.hitloc.value, D?.actor) : "" };
   } catch { return null; }
 }
@@ -1773,6 +1797,7 @@ async function settle(hid) {
   const r = rec(hid);
   if (r.settling || r.applied) return;
   r.settling = true;
+  r.blastSaid = "";
   clearTimeout(r.timer);
   offer({ done: hid });
   holdEnd(r);
@@ -1800,8 +1825,8 @@ async function settle(hid) {
     if (!f.def && f.winner === "attacker" && A.result?.outcome !== "success" && !def?.hasCondition?.("unconscious")) f.winner = "defender";
     // a hit only the group bonus made succeeds with +0 SL (Core p. 162): its damage without the SL, and against a
     // defence (a shield) the opposed test is won again at +0 SL, or lost (higher SL wins; a tie, the higher target)
-    const gh = grp && f.winner === "attacker" && res.damage?.value != null
-      ? groupHit({ bonus: grp.bonus, roll: A.result?.roll, target: A.result?.target, sl: A.result?.SL, damage: res.damage.value, autoWin: autoRoll().autoWin }) : null;
+    const burns = ablazeOnly(A.item);             // an Incendiary's hit: its Ablaze alone (#121, below)
+    const gh = grp && f.winner === "attacker" && (burns || res.damage?.value != null) ? groupMade(A, res.damage?.value ?? 0) : null;
     if (gh && f.def) {
       const dsl = Number(D.result?.SL ?? 0);
       if (!(dsl < 0 || (dsl === 0 && Number(A.result?.target) > Number(D.result?.target)))) {
@@ -1821,15 +1846,19 @@ async function settle(hid) {
     let woundedDef = false, woundedAtk = false;
     if (f.winner === "attacker") {
       const loc = res.hitloc?.value ?? "body";
-      if (res.damage?.value === null || res.damage?.value === undefined) {
+      if (!burns && (res.damage?.value === null || res.damage?.value === undefined)) {
         f.hit = { loc: locationName(loc, def), unknown: true };
       } else {
         const before = wounds(def);
-        if (gh?.less) f.notes.push(`Only the group bonus made it hit, so it is a hit at +0 SL: ${gh.less} less damage than the card's (Core p. 162).`);
-        const dmg = gh ? gh.damage : res.damage.value;
-        applying.add(hid);
-        let html;
-        try { html = await def.applyDamage(dmg, { opposedTest: ot }); } finally { applying.delete(hid); }
+        // an Incendiary's hit does no damage of its own (Core p. 295, Damage: Special; Dustin's answer, #121): the system's
+        // 0+SL is not applied, and its 1+SL Ablaze (the Blast below) is the harm. A double is still a Critical (Core p. 159).
+        if (gh?.less) f.notes.push(`Only the group bonus made it hit, so it is a hit at +0 SL${burns ? "" : `: ${gh.less} less damage than the card's`} (Core p. 162).`);
+        const dmg = gh ? gh.damage : res.damage?.value;
+        let html = burns ? `The ${A.item?.name ?? "Incendiary"} does no damage of its own (Core p. 295, Damage: Special): only its Ablaze, given by the DM Helper.` : null;
+        if (!burns) {
+          applying.add(hid);
+          try { html = await def.applyDamage(dmg, { opposedTest: ot }); } finally { applying.delete(hid); }
+        }
         r.applied = true;
         await setFlag(G().messages.get(hid), { state: "applied", at: Date.now(), html: String(html ?? "").slice(0, 2000) });
         try {   // what each PC holds as the hit lands, and the defence's own roll marked landed (#105 B1, B2)
@@ -1839,10 +1868,14 @@ async function settle(hid) {
           if (dMsg && isPCActor(def)) await markLanded(dMsg, { actor: def.uuid, skill: lateSkill(D), hid });
         } catch (e) { console.warn("Malus fight | landed mark", e); }
         try { await msg.system.updateResultMessage(html); } catch (e) { console.warn("Malus fight | card", e); }
-        await until(() => wounds(def) !== before, 2000);
-        const ap = parseApplied(html);
-        f.hit = { loc: locationName(loc, def), damage: dmg, wounds: ap.lost ?? Math.max(0, before - wounds(def)), before, after: wounds(def), ward: ap.ward };
-        woundedDef = before > wounds(def);
+        let ap = {};
+        if (burns) f.hit = { loc: locationName(loc, def), ablazeOnly: true, before, after: before };
+        else {
+          await until(() => wounds(def) !== before, 2000);
+          ap = parseApplied(html);
+          f.hit = { loc: locationName(loc, def), damage: dmg, wounds: ap.lost ?? Math.max(0, before - wounds(def)), before, after: wounds(def), ward: ap.ward };
+          woundedDef = before > wounds(def);
+        }
         const n0 = f.crits.length;
         if (A.result?.critical) {
           const arm = r.deflect ? def.physicalNonDamagedArmourAtLocation?.(loc)?.[0] : null;
@@ -1857,20 +1890,9 @@ async function settle(hid) {
         await atZero(def, before, f.notes, scene);
       }
     }
-    // a Blast (#121): a throw or shot whose roll struck goes off at the one it was at, and catches everyone else within
-    // its yards, the thrower too (above scatterText); a defence that beat it spares only the one who made it. Once a
-    // throw, whatever number of targets it had. An Incendiary's Ablaze is no Quality: an untrained thrower's (no Blast,
-    // Core p. 294) still gives it to the one it struck.
-    const rating = blastRating(A.item), unused = rating ? 0 : unusedBlast(A.item);
-    const aKey = A.context?.messageId ?? A.message?.id ?? hid;
-    if ((rating || unused || isIncendiary(A.item)) && A.result?.outcome === "success" && !blasted.has(aKey)) {
-      const sid = targetTokenId(hid) ?? D.context?.speaker?.token ?? null, st = sid ? scene?.tokens?.get?.(sid) : null;
-      if (st) {
-        blasted.add(aKey);
-        f.blast = await blastAt(scene, centreOf(st), { test: A, item: A.item, rating, unused, struck: { id: st.id, defended: f.winner !== "attacker" },
-          elevation: Number(st._source?.elevation ?? st.elevation) || 0, where: st.name });
-      }
-    }
+    const struck = scene?.tokens?.get?.(targetTokenId(hid) ?? D.context?.speaker?.token) ?? null;
+    f.blast = await strikeBlast({ A, hid, scene, struck, won: f.winner === "attacker", noSL: !!gh });
+    r.blastSaid = blastText(f.blast);             // for the failure line, should the rest fail
     const nDef = f.crits.length;                  // the Critical Wounds so far are the defender's (effects on the map)
     // a defender's successful double with a weapon is a Critical too (Core p. 160): the attacker takes it
     if (f.def && D.result?.critical && D.result?.hitloc?.result) {
@@ -1924,7 +1946,7 @@ async function settle(hid) {
         why: routineWhy({ hit, unknown: !!f.hit?.unknown, crit: !!(f.atk?.crit || f.def?.crit), fumble: !!(f.atk?.fumble || f.def?.fumble),
           critWounds: f.crits.length, oops: f.oops.length, ward: !!f.hit?.ward, atkWounds: wounds(atk), defWounds: wounds(def),
           defPC: isPCActor(def), atkPC: isPCActor(atk), after: f.hit?.after, max: def?.system?.status?.wounds?.max,
-          conds: conds0 !== condKey(condsNow(atk)) + "|" + condKey(condsNow(def)), notes: f.notes.length + (f.blast ? 1 : 0),
+          conds: conds0 !== condKey(condsNow(atk)) + "|" + condKey(condsNow(def)), notes: f.notes.length + (f.blast ? 1 : 0) + (f.hit?.ablazeOnly ? 1 : 0),
           atkIn: !!combatantOf(scene?.tokens?.get?.(aTok)), defIn: !!combatantOf(scene?.tokens?.get?.(dTok)) }) });
     } catch (e) { console.warn("Malus fight | blow facts", e); blow = null; }
     const ans = await tellDM(r.mode, withSheets(line, f), blow);
@@ -1932,7 +1954,7 @@ async function settle(hid) {
   } catch (e) {
     console.error("Malus fight | settle", e);
     r.failed = true;
-    await failed(r.mode, e, r.applied, r.card);
+    await failed(r.mode, e, r.applied, r.card, r.blastSaid);
   } finally { r.settling = false; }
 }
 
@@ -2142,30 +2164,36 @@ async function giveAblaze(actor, n) {
 const ablazeFact = (n, want) => (n ? { ablaze: n } : { ablaze: 0, ablazeFailed: want });
 // A Blast at a point (Core p. 297). test: the attack's (its SL and damage, the weapon); rating: its yards (0: none, e.g.
 // unused, the Blast an untrained thrower's weapon lost, Core p. 294); struck: {id, defended} the one the attack was at,
-// on a hit or a defended throw (none after a scatter); where: the line's words for the point.
+// on a hit or a defended throw (none after a scatter); noSL: a hit only the bonus for a group made (+0 SL, Core p. 162);
+// reached: the ids of the tokens it has reached, filled as it goes (strikeBlast); where: the line's words for the point.
 // -> blastText's record; never throws
-export async function blastAt(scene, point, { test = null, item = test?.item ?? null, rating = 0, unused = 0, scattered = false, struck = null, elevation = 0, where = "where it landed" } = {}) {
-  const sl = scattered ? 0 : Math.trunc(Number(test?.result?.SL ?? 0)) || 0;
+export async function blastAt(scene, point, { test = null, item = test?.item ?? null, rating = 0, unused = 0, scattered = false, struck = null, noSL = false, reached = new Set(), elevation = 0, where = "where it landed" } = {}) {
+  const cardSL = Math.trunc(Number(test?.result?.SL ?? 0)) || 0, sl = scattered || noSL ? 0 : cardSL;
   const out = { weapon: item?.name ?? "weapon", rating, unused, where, scattered, sl, incendiary: isIncendiary(item), damage: hasDamage(item), amount: 0, ablaze: 0, hit: [], sheltered: [], hidden: [] };
   try {
     out.ablaze = out.incendiary ? ablazeOf({ sl, scattered }) : 0;
     // the attack's own damage as the system worked it out for its roll (Damage + SL, Impact's units die); after a scatter
     // the weapon's Damage alone (Dustin's answer 4)
-    const own = Number(test?.result?.damage);
+    const own = Number(test?.result?.damage) - (noSL ? Math.max(0, cardSL) : 0);
     if (out.damage) out.amount = Math.max(0, scattered ? damageOf(item) : Number.isFinite(own) ? own : damageOf(item) + sl);
     // the one it struck took the attack's own hit, and no second one; a defence that beat it spares them; an Incendiary's
     // Ablaze reaches them too ("every affected target", p. 295), with a Blast or without one
     const st = struck?.id ? scene?.tokens?.get?.(struck.id) : null;
     if (st?.actor && struck.defended) out.hit.push({ name: st.name, struck: true, defended: true });
-    else if (st?.actor && out.ablaze) out.hit.push({ name: st.name, struck: true, ...ablazeFact(await giveAblaze(st.actor, out.ablaze), out.ablaze) });
+    else if (st?.actor && out.ablaze) {
+      const had = reached.has(st.id);
+      reached.add(st.id);
+      out.hit.push({ name: st.name, struck: true, ablazeOnly: !out.damage, ...(had ? { had } : ablazeFact(await giveAblaze(st.actor, out.ablaze), out.ablaze)) });
+    }
     if (!(Number(rating) > 0)) return out;
     const toks = reachable(scene);
     const c = caught({ point, rating, tokens: toks, pxPerYard: perYard(scene), elevation, blocked: (a, b) => !!wallAt(scene, a, b) });
     out.sheltered = c.sheltered.filter((x) => !x.hidden).map((x) => x.name);
     for (const x of c.hit) {
-      const td = x.id === struck?.id ? null : scene.tokens.get(x.id);
+      const td = x.id === struck?.id || reached.has(x.id) ? null : scene.tokens.get(x.id);
       if (!td?.actor) continue;
       if (td.hidden) { out.hidden.push(td.name); continue; }
+      reached.add(x.id);
       const v = { name: td.name, yards: x.yards, pc: isPCActor(td.actor) };
       if (out.amount > 0) {
         const loc = await blastLoc(td, test);
@@ -2178,6 +2206,21 @@ export async function blastAt(scene, point, { test = null, item = test?.item ?? 
     }
   } catch (e) { console.error("Malus fight | Blast", e); out.error = String(e?.message ?? e); }
   return out;
+}
+
+// The Blast of a throw or shot settled on one it was at (#121). When its roll struck, it goes off at that one and catches
+// everyone else within its yards, the thrower too (above scatterText); a defence that beat it spares only the one who
+// made it. Once a throw: a later result of the same throw (a second target, a +1 SL that beats the defence after all)
+// leaves only an Incendiary's Ablaze on the one struck now, no second time if the Blast gave it. That Ablaze is no
+// Quality: an untrained thrower's (no Blast, Core p. 294) gives it to the one struck too. -> blastText's record or null
+export async function strikeBlast({ A, hid = null, scene, struck, won, noSL = false }) {
+  const rating = blastRating(A.item), unused = rating ? 0 : unusedBlast(A.item);
+  if (!struck || A.result?.outcome !== "success" || !(rating || unused || isIncendiary(A.item))) return null;
+  const key = A.context?.messageId ?? A.message?.id ?? hid, first = !blasted.has(key);
+  if (first) blasted.set(key, new Set());
+  else if (!won || !isIncendiary(A.item)) return null;
+  return blastAt(scene, centreOf(struck), { test: A, item: A.item, ...(first ? { rating, unused } : {}), struck: { id: struck.id, defended: !won }, noSL,
+    reached: blasted.get(key), elevation: Number(struck._source?.elevation ?? struck.elevation) || 0, where: struck.name });
 }
 
 // -------- a failed shot: the system posts "failed" and makes no result (and leaves the target flagged)
@@ -2761,7 +2804,7 @@ export function fightOffers() {
         run: async () => { offers.delete(o.handlerId); changed(); await ensureOppose(o.actor, o.handlerId); return G().messages.get(o.handlerId)?.system?.opposedHandler?.resolveUnopposed(); } });
     } else if (o.kind === "hit") {
       const s = Math.max(0, Math.round((o.until - Date.now()) / 1000));
-      out.push({ label: `Hit${o.crit ? " (a Critical)" : ""}, ${o.loc}: take it now`, title: `${o.damage} damage before armour and Toughness. It lands by itself in ${s} s. What you could spend first is in your private note in chat.`,
+      out.push({ label: `Hit${o.crit ? " (a Critical)" : ""}, ${o.loc}: take it now`, title: `${fireWords(o) || `${o.damage} damage before armour and Toughness`}. It lands by itself in ${s} s. What you could spend first is in your private note in chat.`,
         run: () => choose(o.handlerId, "take") });
       if (!o.extended) out.push({ label: "Give me a moment", title: `The hit waits 2 minutes from now instead of ${s} s, once. It still lands by itself.`,
         run: () => choose(o.handlerId, "moment") });
