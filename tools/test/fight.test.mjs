@@ -15,7 +15,7 @@ const F = await import(MOD("fight.js"));
 // ---------- the DM's lines ----------
 test("parseAttackLine: attacker, target, weapon, modifier with its reason, free and charge", () => {
   assert.deepEqual(F.parseAttackLine("> Attack: Bandit 2 on Gundrik"),
-    { attacker: "Bandit 2", target: "Gundrik", weapon: null, modifier: 0, notes: [], free: false, charge: false, group: false, outnumber: null });
+    { attacker: "Bandit 2", target: "Gundrik", weapon: null, modifier: 0, notes: [], free: false, charge: false, group: false, outnumber: null, second: false });
   const a = F.parseAttackLine("> **Attack:** Bandit Leader on Miri, Crossbow, -10 long range, +20 aimed, charge");
   assert.equal(a.attacker, "Bandit Leader");
   assert.equal(a.target, "Miri");
@@ -1302,4 +1302,87 @@ test("misfireWait: an NPC's lands at once; a PC's waits, a reroll of that shot r
   assert.equal(told.filter((t) => t.optionsMoment).at(-1).optionsMoment.damage, null, "no number on the card: the note says so, never \"?\"");
   assert.equal(await F.misfireWait("a3", { actor: pc, item: { name: "Handgun" }, context: { fortuneUsedReroll: true } }, m), "now", "a rerolled shot's misfire lands");
   delete globalThis.DMHelperWatch; delete globalThis.fromUuidSync;
+});
+
+// ---------- two-weapon fighting (#122, two-weapon-engine.js; the real check is test-fight-rules.mjs --only o) ----------
+test("parseAttackLine: \"second strike\" is Dual Wielder's second strike (Core p. 136), the weapon stays a weapon", () => {
+  const a = F.parseAttackLine("> Attack: Test Fencer on Test Dummy, second strike");
+  assert.equal(a.second, true);
+  assert.equal(a.weapon, null);
+  const b = F.parseAttackLine("> Attack: Orc Boss on Gundrik, Dagger, Second Strike, -10 in the mud");
+  assert.equal(b.second, true);
+  assert.equal(b.weapon, "Dagger");
+  assert.equal(b.modifier, -10);
+  assert.equal(F.parseAttackLine("> Attack: Orc on Miri, its second strike").second, true);
+  assert.equal(F.parseAttackLine("> Attack: Orc on Miri, dual wielder").second, true);
+  assert.equal(F.parseAttackLine("> Attack: Orc on Miri, Dagger").second, false, "an off-hand weapon named is an off-hand attack, no second strike");
+});
+
+// a weapon test as the system sets it up: w {offhand, group, defensive, twoHanded}, the wielder's Ambidextrous, a defence
+const handTest = ({ offhand = true, group = "parry", defensive = true, twoHanded = false, ambi = 0, opposing = false, mod = 0, breakdown = "" } = {}) => ({
+  item: { type: "weapon", system: { offhand: { value: offhand }, twohanded: { value: twoHanded }, weaponGroup: { value: group },
+    properties: { qualities: defensive ? { defensive: { name: "defensive" } } : {} } } },
+  actor: { flags: { ambi, ...(opposing ? { oppose: { opposeMessageId: "h1" } } : {}) }, get isOpposing() { return !!this.flags.oppose; } },
+  preData: { testModifier: mod, options: {} },
+  context: { breakdown: { modifier: mod, modifiersBreakdown: breakdown } },
+});
+
+test("offhandOdds: an attack with a Defensive Parry weapon in the secondary hand gets the -20 the system left off, once", () => {
+  foundry();
+  let t = handTest({ mod: 10, breakdown: "&#8226; Situational (+10 Modifier)<br>" });
+  assert.equal(F.offhandOdds(t), -20);
+  assert.equal(t.preData.testModifier, -10);
+  assert.equal(t.preData.options.malusOffhand, -20);
+  assert.match(t.context.breakdown.modifiersBreakdown, /Offhand \(Core p\. 162\) \(-20 Modifier\)/, "named on the card's list");
+  assert.equal(F.offhandOdds(t), 0, "a second look adds nothing");
+  assert.equal(t.preData.testModifier, -10);
+  t = handTest({ ambi: 1 });
+  assert.equal(F.offhandOdds(t), -10, "Ambidextrous");
+  t = handTest({ opposing: true });
+  assert.equal(F.offhandOdds(t), 0, "a parry with it: no -20 (Core p. 296), the system's own");
+  t = handTest({ defensive: false });
+  assert.equal(F.offhandOdds(t), 0, "untrained (its Qualities dropped): the system's own -20 stands");
+  t = handTest({ group: "basic", defensive: false });
+  assert.equal(F.offhandOdds(t), 0, "a dagger in the off hand: the system's own -20");
+  t = handTest({ offhand: false });
+  assert.equal(F.offhandOdds(t), 0, "in the primary hand");
+  t = handTest({ mod: 0 });
+  t.context.defending = true;
+  assert.equal(F.offhandOdds(t), 0, "a defence handled again (the system's context.defending)");
+  assert.equal(F.offhandOdds({ item: { type: "trait" }, preData: { options: {} } }), 0);
+  assert.equal(F.offhandOdds({}), 0);
+  t = handTest();
+  foundry({ engine: false });
+  F.afterSetup(t);
+  assert.equal(t.preData.testModifier, -20, "afterSetup puts it on with the engine off too");
+});
+
+test("defenceOptions: a weapon in the secondary hand is offered at the target it rolls at", () => {
+  const skill = (name, total) => ({ name, system: { total: { value: total } } });
+  const weapon = (id, name, sk, { offhand = false, group = "basic", defensive = false } = {}) => ({ id, name, system: { isMelee: true, isEquipped: true, skillToUse: sk,
+    offhand: { value: offhand }, twohanded: { value: false }, weaponGroup: { value: group }, properties: { qualities: defensive ? { defensive: {} } : {} } } });
+  const actor = (weapons, ambi = 0) => ({ flags: { ambi }, system: { characteristics: { ws: { value: 30 }, ag: { value: 30 } } },
+    itemTypes: { skill: [skill("Dodge", 35)], weapon: weapons, trait: [] } });
+  const basic = skill("Melee (Basic)", 40), parry = skill("Melee (Parry)", 50);
+  let o = F.defenceOptions(actor([weapon("w1", "Hand Weapon", basic), weapon("w2", "Dagger", basic, { offhand: true })]));
+  assert.deepEqual(o.map((x) => [x.name, x.target]), [["Dodge", 35], ["Hand Weapon", 40], ["Dagger", 20]]);
+  o = F.defenceOptions(actor([weapon("w2", "Dagger", basic, { offhand: true })], 1));
+  assert.equal(o[1].target, 30, "Ambidextrous");
+  o = F.defenceOptions(actor([weapon("w3", "Main Gauche", parry, { offhand: true, group: "parry", defensive: true })]));
+  assert.equal(o[1].target, 50, "a Main Gauche with Melee (Parry): no -20 to parry (Core p. 296)");
+  assert.equal(F.defenceChoice(o).name, "Main Gauche");
+  o = F.defenceOptions(actor([weapon("w3", "Main Gauche", null, { offhand: true, group: "parry", defensive: false })]));
+  assert.equal(o[1].target, 10, "untrained: Weapon Skill and the -20");
+  assert.equal(F.defenceChoice(o).name, "Dodge");
+});
+
+test("offhandOf: the equipped weapon in the secondary hand, the named one first", () => {
+  const w = (name, offhand, equipped = true) => ({ name, system: { offhand: { value: offhand }, isEquipped: equipped } });
+  const a = { itemTypes: { weapon: [w("Sword", false), w("Dagger", true), w("Main Gauche", true), w("Knife", true, false)] } };
+  assert.equal(F.offhandOf(a).name, "Dagger");
+  assert.equal(F.offhandOf(a, "Main Gauche").name, "Main Gauche");
+  assert.equal(F.offhandOf(a, "Sword").name, "Dagger", "the Sword is in the primary hand");
+  assert.equal(F.offhandOf(a, "Knife").name, "Dagger", "not equipped");
+  assert.equal(F.offhandOf({ itemTypes: { weapon: [w("Sword", false)] } }), null);
+  assert.equal(F.offhandOf(null), null);
 });

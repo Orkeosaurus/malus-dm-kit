@@ -1,0 +1,91 @@
+// Two-weapon fighting by code (#122, found by the group fight test #79): the pure parts. fight.js and panel.js are the
+// Foundry side. No Foundry, no bridge: tested in tools/test/two-weapon.test.mjs. Campaign-neutral: nothing here knows a
+// campaign, a place, a PC or a player.
+//
+// The rules (Core, Dustin's books):
+//   p. 162  Two-Weapon Fighting: "Attacks made using your secondary hand suffer a -20 penalty to any applicable Test."
+//   p. 132  Ambidextrous: -10 in place of -20; taken twice, no penalty.
+//   p. 296  Parry: "Any one-handed weapon with the Defensive Quality can be used with Melee (Parry). When using Melee
+//           (Parry), a weapon can be used to Oppose an incoming attack without the normal -20 off-hand penalty."
+//   p. 294  A weapon of a group the wielder has no skill in is used with Weapon Skill, "you cannot use any of its
+//           Qualities": so no Defensive, and the -20 stands on a parry too.
+//   p. 136  Dual Wielder: after a hit with the primary hand, the secondary hand's weapon may strike "an available
+//           opponent of your choice" with the first roll reversed (34 is 43), or with the Critical table's roll when the
+//           first strike was a Critical, at the off-hand penalty, Opposed anew. Then "all your defensive rolls until the
+//           start of your next Turn suffer a penalty of -10", and no Advantage for a hit "unless both attacks hit".
+// What WFRP4e 10.1.2 does (wfrp4e.js, read on the PC 2026-12-20): WeaponDialog.computeFields gives the -20 (less
+// Ambidextrous) to every test with a one-handed weapon in the secondary hand, unless the weapon is of the Parry group and
+// has Defensive among its usable Qualities (its properties drop them all when the wielder lacks the weapon's skill). That
+// is the book for a parry, and one test short for an attack: an attack with such a weapon in the off hand gets no -20.
+// Its WeaponTest marks result.canDualWield (Dual Wielder, the primary hand, a weapon in the other, not an edited test)
+// on any roll, hit or miss; its card's Dual Wield button rolls the off-hand weapon with offhandReverse (the roll
+// reversed, a new die for a double or 100) and puts on the "dualwielder" effect (-10 to defences, gone at its Turn).
+
+export const OFFHAND = -20;
+
+// What the system reads of a weapon and its wielder for the off-hand penalty
+export function weaponFacts(item, actor) {
+  const s = item?.system ?? {};
+  return {
+    offhand: !!s.offhand?.value,
+    twoHanded: !!s.twohanded?.value,
+    parryDefensive: s.weaponGroup?.value === "parry" && !!s.properties?.qualities?.defensive,
+    ambi: Number(actor?.flags?.ambi) || 0,
+  };
+}
+
+const ambiBack = (ambi) => Math.min(20, Math.max(0, Number(ambi) || 0) * 10);
+
+// The off-hand penalty a test with this weapon takes by the book. defending: the test opposes an attack.
+export function offhandBook({ offhand = false, twoHanded = false, parryDefensive = false, ambi = 0, defending = false } = {}) {
+  if (!offhand || twoHanded) return 0;
+  if (parryDefensive && defending) return 0;
+  return OFFHAND + ambiBack(ambi);
+}
+// What WFRP4e 10.1.2 gives it (WeaponDialog.computeFields)
+export function offhandSystem({ offhand = false, twoHanded = false, parryDefensive = false, ambi = 0 } = {}) {
+  if (!offhand || twoHanded || parryDefensive) return 0;
+  return OFFHAND + ambiBack(ambi);
+}
+// What code adds after the system set the test up: the book's less the system's (0 or less; never a bonus)
+export const offhandFix = (w = {}) => offhandBook(w) - offhandSystem(w);
+
+// ---------------------------------------------------------------- Dual Wielder (Core p. 136)
+// The second strike's die: the Critical table's roll when the first strike was a Critical, else the first roll
+// reversed (34 is 43, 5 is 50, 10 is 1). null: a double or 100, which the system answers with a new die of its own.
+export function secondRoll({ roll, critRoll = null } = {}) {
+  if (critRoll != null && Number.isInteger(Number(critRoll)) && Number(critRoll) >= 1) return Number(critRoll);
+  const r = Number(roll);
+  if (!Number.isInteger(r) || r < 1 || r > 100 || r % 11 === 0 || r === 100) return null;
+  const s = String(r);
+  return Number(s.length === 1 ? `${s}0` : `${s[1]}${s[0]}`);
+}
+// May a second strike follow this attack? canDualWield: the system's mark on the roll; second: it was a second strike
+export const secondOpen = ({ canDualWield = false, hit = false, second = false } = {}) => !!canDualWield && !!hit && !second;
+
+// The words on an NPC's hit that opens a second strike (the DM chooses whether it takes it)
+export function secondNote({ attacker, weapon, roll = null, crit = false } = {}) {
+  const die = roll == null ? "a new roll (the first was a double)" : crit ? `the Critical table's roll, ${roll}` : `the same roll reversed, ${roll}`;
+  return `Dual Wielder (Core p. 136): ${attacker} may strike again with the ${weapon} at a foe in reach, ${die}, with the off-hand penalty, `
+    + `Opposed anew: "> Attack: ${attacker} on <token>, second strike", this Turn, or leave it. If it does, its defences are at -10 until `
+    + "its next Turn, and it keeps this hit's Advantage only if both strikes hit.";
+}
+// The words on the second strike's own line. tookBack: the Advantage the first strike gave, taken back for a miss
+export function secondAfter({ attacker, hit = false, tookBack = 0 } = {}) {
+  const out = [`Dual Wielder's second strike (Core p. 136): ${attacker}'s defences are at -10 until the start of its next Turn.`];
+  if (!hit && tookBack > 0) out.push(`It missed, so the ${tookBack} Advantage the first strike gave goes too.`);
+  return out.join(" ");
+}
+// How much of the first strike's Advantage a second strike takes back: all it gave when the second missed, as far as the
+// attacker still holds it ("no Advantage ... unless both attacks hit"); nothing when it hit.
+export function advantageBack({ hit = false, gained = 0, now = 0 } = {}) {
+  if (hit) return 0;
+  return Math.max(0, Math.min(Number(gained) || 0, Number(now) || 0));
+}
+// Why "> Attack: <NPC> on <token>, second strike" did nothing
+export function secondRefusal(why, who) {
+  if (why === "talent") return `${who} has no Dual Wielder talent: no second strike (Core p. 136).`;
+  if (why === "offhand") return `${who} has no weapon in its secondary hand for a second strike (Core p. 136).`;
+  if (why === "first") return `${who} has no first strike that hit this Turn: Dual Wielder's second strike comes only right after a hit with the primary hand, once (Core p. 136).`;
+  return "";
+}

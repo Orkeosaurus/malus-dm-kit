@@ -515,7 +515,7 @@ Every action in the world, timestamped, for looking back: `guide/records/action-
   there a full tie goes to the defender: the blow does not land.
 - **Extended Tests (Core p. 154):** `, extended 5, <name>` on a test line puts it on the PC's sheet until 5 SL; each roll's turn says the total; `> Do: extended drop <PC>, <name>` ends it.
 - Several roll results in one prompt (they came in together) are each told, in order.
-- `> Attack: <NPC token> on <target token>[, <weapon>][, +/-N reason][, charge | free | group]`, one per
+- `> Attack: <NPC token> on <target token>[, <weapon>][, +/-N reason][, charge | free | group | second strike]`, one per
   attack. A PC attacks with `> Test for <PC>: Attack on <token>, Challenging[, defend: Dodge][, group]`. How
   code rolls them and tells the result: `guide/fights/attacks.md`, brought with the "Combat started" message.
 - **Engaged (Core p. 159) and Advantage (Core pp. 164-165) are code's in a fight:** `guide/fights/engaged-advantage.md`.

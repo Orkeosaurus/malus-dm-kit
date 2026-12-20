@@ -17,7 +17,8 @@
 //      names it, the shooter's primary arm takes its Damage, the weapon comes off the sheet). Then a PC's misfire (the
 //      sandbox copy with a Pistol and Fortune): it waits; a reroll in time stands in its place; one left lands.
 //   o  off-hand (p. 163): a Dagger in the primary and the secondary hand, from the sheet and from a DM line; Ambidextrous
-//      once and twice (p. 132); a Main Gauche in the secondary hand (Parry, Defensive, p. 296); Dual Wielder (p. 136).
+//      once and twice (p. 132); a Main Gauche in the secondary hand (Parry, Defensive, p. 296) with and without Melee
+//      (Parry), its attack and its parry; Dual Wielder (p. 136), its line and "second strike" (#122).
 //   t  thrown weapons: a Throwing Axe that misses (Scatter, p. 163), a Javelin that hits, a Bomb that misses, hits (Blast,
 //      p. 297) and fumbles on 88, an Incendiary that hits (p. 295).
 //   s  Surprise (pp. 156-157, 169): a melee attack and a shot on a Surprised foe (+20 in melee only, +1 Advantage, no
@@ -410,21 +411,77 @@ async function offhand() {
     await drop(X, [amb.id, two?.id].filter(Boolean));
   }
 
-  // o4. a Main Gauche (Parry, Defensive) in the secondary hand: no -20 when it opposes (Core p. 296)
+  // o4. a Main Gauche (Parry, Defensive) in the secondary hand (Core p. 296; #122). Without Melee (Parry) it is used with
+  // Weapon Skill and none of its Qualities (Core p. 294), so the -20 stands on an attack and a parry alike: WFRP4e 10.1.2
+  // drops the Qualities itself (run 3's GAP: the Test Fencer had no Melee (Parry)). With Melee (Parry) it parries with no
+  // -20 (the system's own) and still attacks at -20 (code's, #122: the system leaves it off). Attack targets are read from
+  // rolled cards (code's -20 goes on after the set-up).
   const mg = await give(X, { type: "weapon", name: "Main Gauche", offhand: true });
   if (mg.error) fail("o4. set-up: a Main Gauche", mg.error);
   else {
-    const m1 = await aim(X, mg.id, D);
+    const swing = async (label) => {   // the Fencer's attack with it at the Dummy, rolled (95 against the Dummy's 05: a miss)
+      await fresh(X);
+      const { at: a4, t0: t4 } = await npcLine(`> Attack: ${X.name} on ${D.name}, ${mg.name}`, [{ roll: 95, hitloc: 50 }, { roll: 5 }]);   // the Dummy parries: no harm
+      const c4 = a4?.messageId ? await card(a4.messageId) : null;
+      await told(a4?.messageId, t4);
+      info(`${label}: the card ${c4?.roll} against ${c4?.target}${c4?.mods ? `; modifiers: ${c4.mods}` : ""}`);
+      return c4;
+    };
+    const mgOpt = () => inPage((u) => (MalusFight.defenceOptions(fromUuidSync(u)) ?? []).map((o) => ({ name: o.name, target: o.target })), X.uuid);
+    const wsOf = () => inPage((u) => Number(fromUuidSync(u).system.characteristics.ws.value), X.uuid);
+    // untrained
+    const u1 = await swing("o4. untrained, the secondary hand");
     await hand(mg.id, false);
-    const m2 = await aim(X, mg.id, D);
-    // WFRP4e 10.1.2 (computeFields) leaves the -20 off any test with a weapon of the Parry group that has Defensive, an
-    // attack too; the book names only the parry. Run 2: the -20 was on, so the Core item may not carry Defensive.
-    book(m1.target === m2.target, `o4. the Main Gauche (${mg.group}; qualities: ${mg.qualities || "none read"}) in the secondary hand takes no -20 (${m1.target}; ${m2.target} in the primary)`, { offhand: m1, primary: m2 });
-    info("o4. the system's own test is the same for an attack and a parry with it: the book leaves the -20 off only the parry (Core p. 296)");
+    const u2 = await swing("o4. untrained, the primary hand");
+    check(u1?.target === u2?.target - 20, `o4. no Melee (Parry): the Main Gauche (${mg.group}; qualities: ${mg.qualities || "none read"}) attacks from the secondary hand at -20 (${u1?.target}; ${u2?.target} in the primary)`, { offhand: u1, primary: u2 });
+    await hand(mg.id, true);
+    const ws = await wsOf();
+    let os = await mgOpt();
+    check(os.find((o) => o.name === mg.name)?.target === ws - 20, `o4. no Melee (Parry): a parry with it is offered at Weapon Skill -20 (${ws - 20}), Core p. 294`, os);
+    // trained
+    const pk = await inPage(async ({ u }) => {
+      const a = fromUuidSync(u);
+      let sk = a.itemTypes.skill.find((i) => i.name === "Melee (Parry)");
+      if (!sk) {
+        const pack = game.packs.get("wfrp4e-core.items"), idx = await pack.getIndex({ fields: ["type"] });
+        const e = idx.find((i) => i.type === "skill" && i.name === "Melee (Parry)") ?? idx.find((i) => i.type === "skill" && /^Melee \(/.test(i.name));
+        if (!e) return { error: "no Melee skill in the Core items" };
+        const d = (await pack.getDocument(e._id)).toObject(); delete d._id; d.name = "Melee (Parry)";
+        [sk] = await a.createEmbeddedDocuments("Item", [d]);
+      }
+      await sk.update({ "system.advances.value": 30 });
+      await window.__ft.sleep(300);
+      return { id: sk.id, total: Number(a.items.get(sk.id).system.total.value) };
+    }, { u: X.uuid });
+    if (pk.error) fail("o4. set-up: Melee (Parry)", pk.error);
+    else {
+      info(`o4. ${X.name} now has Melee (Parry) at ${pk.total}`);
+      // the hand changed before each swing: an update reads the weapon's Qualities afresh (the system keeps them in a cache
+      // counted by Qualities and Flaws only, so a skill gained since would not show)
+      await hand(mg.id, false);
+      const t2 = await swing("o4. Melee (Parry), the primary hand");
+      await hand(mg.id, true);
+      const t1 = await swing("o4. Melee (Parry), the secondary hand");
+      check(t2?.target === pk.total, `o4. Melee (Parry): the Main Gauche attacks from the primary hand at its skill, ${pk.total}`, t2);
+      check(t1?.target === t2?.target - 20, `o4. Melee (Parry): its attack from the secondary hand still takes -20 (${t1?.target}; ${t2?.target} in the primary), code's (#122)`, { offhand: t1, primary: t2 });
+      check(/Offhand \(Core p\. 162\)/.test(t1?.mods ?? ""), "o4. the card names code's -20 among its modifiers", t1?.mods);
+      os = await mgOpt();
+      check(os.find((o) => o.name === mg.name)?.target === pk.total, `o4. Melee (Parry): a parry with it is offered with no -20 (${pk.total}), Core p. 296`, os);
+      // a real parry: the Dummy attacks, the engine picks the Fencer's best defence (the Main Gauche, highest)
+      await fresh(D);
+      const { at: a5, t0: t5 } = await npcLine(`> Attack: ${D.name} on ${X.name}`, [{ roll: 50, hitloc: 50 }, { roll: 20 }]);
+      const r5 = await told(a5?.messageId, t5);
+      say("o4. the parry", r5);
+      const pm = (r5.line ?? "").match(new RegExp(`${X.name} defended with ${mg.name}: (\\d+) against (\\d+)`));
+      check(!!pm && Number(pm[2]) === pk.total, `o4. ${X.name} parries with the Main Gauche in the secondary hand at ${pk.total}, no -20 (Core p. 296)`, r5.line);
+      await revive(X, 20);
+      await drop(X, [pk.id]);
+    }
     await drop(X, [mg.id]);   // the Dagger stays the one weapon in the secondary hand, for o5's Dual Wielder
   }
 
-  // o5. Dual Wielder (Core p. 136): the system's second strike, the first roll reversed, at the off-hand target
+  // o5. Dual Wielder (Core p. 136): the system's second strike, the first roll reversed, at the off-hand target. An NPC's
+  // line says it may strike again; "> Attack: <NPC> on <token>, second strike" takes it once (#122).
   const dw = await give(X, { type: "talent", name: "Dual Wielder" });
   const hw = await give(X, { type: "weapon", name: "Hand Weapon" });
   if (dw.error || hw.error) { fail("o5. set-up: Dual Wielder and a Hand Weapon", dw.error ?? hw.error); return; }
@@ -435,7 +492,24 @@ async function offhand() {
   r = await told(at?.messageId, t0);
   say("o5", r);
   check(!!c?.canDualWield, "o5. Dual Wielder: the system offers the second strike on the card", c);
-  book(/dual wield|second strike|off[- ]hand/i.test(r.line ?? ""), "o5. the line to the DM says the NPC may strike again with its off-hand weapon (Dual Wielder, Core p. 136)", r.line);
+  check(new RegExp(`Dual Wielder \\(Core p\\. 136\\): ${X.name} may strike again with the ${dag.name}.*reversed, 43`).test(r.line ?? ""),
+    "o5. the line to the DM says the NPC may strike again with its off-hand weapon, the roll reversed (43), and how (#122)", r.line);
+  // the DM takes it (its target with the Advantage the first strike gave)
+  const want3 = await aim(X, dag.id, D);
+  ({ at, t0 } = await npcLine(`> Attack: ${X.name} on ${D.name}, second strike`, [{ hitloc: 50 }, { roll: 94 }]));
+  c = at?.messageId ? await card(at.messageId) : null;
+  r = await told(at?.messageId, t0);
+  say("o5. the second strike by line", r);
+  check(c?.roll === 43 && c?.target === want3.target && c?.item === dag.name, `o5. "second strike": the ${dag.name} rolls 43 (34 reversed) at the off-hand target ${want3.target}`, c);
+  check(/Dual Wielder's second strike \(Core p\. 136\): .*-10 until the start of its next Turn/.test(r.line ?? ""), "o5. its line says the -10 to its defences", r.line);
+  check(await inPage((u) => !!fromUuidSync(u)?.hasSystemEffect?.("dualwielder"), X.uuid), `o5. ${X.name} carries the system's Dual Wielder effect (-10 to defences until its next Turn)`);
+  ({ at, t0 } = await npcLine(`> Attack: ${X.name} on ${D.name}, second strike`, []));
+  r = await told(at?.messageId, t0);
+  check(/no first strike that hit this Turn/.test(r.line ?? ""), "o5. a second \"second strike\" is refused: once", r.line);
+  ({ at, t0 } = await npcLine(`> Attack: ${D.name} on ${X.name}, second strike`, []));
+  r = await told(at?.messageId, t0);
+  check(/has no Dual Wielder talent/.test(r.line ?? ""), "o5. an NPC with no Dual Wielder: refused", r.line);
+  // a PC's player clicks the card's Dual Wield button: the system's own route (setupWeapon with dualWieldOffhand)
   await revive(D, 40); await fresh(X);
   const want2 = await aim(X, dag.id, D);
   await force([{ roll: 94 }]);
@@ -449,7 +523,7 @@ async function offhand() {
   }, { X, wid: dag.id, T: D });
   c = s2?.aid ? await card(s2.aid) : null;
   r = await told(s2?.aid, t0);
-  say("o5. the second strike", r);
+  say("o5. the system's second strike", r);
   check(c?.roll === 43 && c?.target === want2.target, `o5. the system's second strike rolls 43 (34 reversed) at the off-hand target ${want2.target}`, c);
 }
 
