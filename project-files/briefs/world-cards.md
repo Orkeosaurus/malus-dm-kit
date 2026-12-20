@@ -24,7 +24,11 @@ added last (tone.unforged). During a session `[note ruling]` still files rulings
 after-session fold moves them onto cards.
 
 **Build 3 built in the cloud 2026-12-20** (thread "Build world cards Build 3", on Opus 5.5 at medium, not Fable:
-Dustin told). PC step not run yet. The PC step: `node dm-kit/build-test/world-cards/install-meaning.mjs`, then
+Dustin told). **PC step PASSED 2026-12-20 ~04:30Z, first run, at 69d490b** (his card "Yes, run it now"): fastembed
+0.9.1 and the model (67.2 MB) installed, threshold 0.56 from the test file (best ordinary line 0.5591), 15 of 20
+paraphrases, 0 of 20 ordinary lines, a prompt 13-17 ms against 200 cards, the broken-wheel line brought Hobb's Yard,
+held off breaks nothing, Check Malus green; 1,803 unit tests OK. #114 closed. The five misses are innkeeper/smith/
+peddler lines that score a toll card a little higher. The PC step: `node dm-kit/build-test/world-cards/install-meaning.mjs`, then
 `restart-bridge.mjs`, then `node dm-kit/build-test/world-cards/test-world-cards-b3.mjs` (2 sandbox DM turns). Choices
 the brief left open: fastembed is pinned at 0.9.1, the last release for the bridge's Python 3.10 (0.10 needs 3.11).
 Hugging Face is out of the cloud's reach, so `meaning.json` was written before any model scored it and the PC step is

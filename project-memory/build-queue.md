@@ -126,6 +126,8 @@ Related: [[sandbox-design]], [[pc-step]]
     (it tells practice players Build 4 after its ~20-min step).
     B2 DONE, PASSED 12-20 first run (main 83890ed + 4d359e4, tested at 7025b2a; 37 PASS 0 FAIL; his card "Yes, in its
     turn"; [[world-cards-b2-build]]); #114 open for B3 (matching by meaning, not started). PC free from ~02:40Z 12-20.
+    B3 DONE, PASSED 12-20 first run (main 8c7cffa to 69d490b, brief 56899d1; 15/20, threshold 0.56; his card "Yes,
+    run it now"); #114 CLOSED. PC free from ~04:30Z 12-20, #123 Surprise fix thread told ([[world-cards-b3-build]]).
 23. Combat move limit #115 (Dustin 12-17 3:37 AM ET asked for it; 4:26 AM ET card "Yes, test it now"; brief
     briefs/combat-move-limit.md, [[combat-move-limit]]): one build. DONE, PASSED 12-17 (run 2 at 45f32c3; main
     7bf06c2 to 71197d1); #115 closed; PC free from ~13:50Z 12-17. Its PC step also fixed a Stunned NPC's move (it
@@ -158,6 +160,13 @@ Related: [[sandbox-design]], [[pc-step]]
     scenes?" wording (not this build's code). DONE, PASSED (his card "Pass it" 12-20 02:15Z). The DM's "do you aim
     scenes?" wording slip is kept, NOT queued, NOT filed. PC free from ~00:50Z 12-20, world cards B2 thread told
     ([[spotlight-sooner-build]]).
+31. Dustin 12-20 ~02:33Z "1 2": world cards #114 B3 started, then #123 Surprise fix. 02:45Z "start 119 122 124 125": threads started; PC order B3, #123, #119, #122, #124, #125; #125 waits for a slot under the cap of 5 (coordinator must message it when one frees). #120, #121 still unplaced.
+    #124 CODED 12-20 on branch claude/project-thread-bby99q (7194623), not on main; merge + PC step after #122's, with
+    his yes ([[surprise-guide-build]]).
+    #122 CODED 12-20 on branch claude/project-thread-25gpdn (93bd9b2, 9c3ae7e), not on main; merge + PC step `--only o`
+    after #119's, with his yes ([[two-weapon-build]]).
+    #125 CODED 12-20 on branch claude/project-thread-9vx06b (29040b3), not on main; merge + PC step after #124's
+    (last of the fight fixes), with his yes ([[engaged-p2-fix-build]]).
 28. 12-18 practice slips #116 (Dustin 12-19 "1"; brief practice-slips-dec18.md): one build. DONE, PASSED 12-19 (pass 2
     at 5a3b2ac; main 503a001, a7cdeac, 5a3b2ac); #116 closed; PC free from ~19:25Z 12-19, mounts B3 (skycraft) thread
     told ([[practice-slips-dec18]]).

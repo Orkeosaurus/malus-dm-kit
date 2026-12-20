@@ -660,3 +660,33 @@ test("factsLine: the outnumbered who lost their point, a Swarm's Wound and Unsta
     + "Ghost lost 4 Wounds to Unstable (Core p. 343) (0 left); is at 0 Wounds: Unstable destroys it (Core p. 343), yours to tell. "
     + "Bruno ended the Round outnumbered 3 to 1: -1 Advantage. Already done by code: don't apply any of it again.]");
 });
+
+// ---------- #123: Surprised ends at the end of each Round (Core p. 169); the system does not take it off
+test("the pass takes Surprised off everyone on the tracker, an NPC's and a PC's, and the line says so (#123)", async () => {
+  const sleeper = actor("s1", "Sleeper", { wounds: 8, conds: [effect("surprised", true)] });
+  const miri = actor("s2", "Miri", { type: "character", wounds: 9, owners: ["p1"], conds: [effect("surprised", true), effect("prone", true)] });
+  const guard = actor("s3", "Guard", { wounds: 10 });
+  const c = encounter("c123", [["cb1", sleeper], ["cb2", miri], ["cb3", guard]], 1);
+  setWorld({ me: "claude", users: [CLAUDE(), GM(), user("p1", "Sable")], actors: [sleeper, miri, guard], combat: c });
+  init();
+  nextRound(c);
+  assert.ok(await until(() => lineFor("c123")), "a line went, though nothing else happened");
+  assert.equal(sleeper.hasCondition("surprised"), null, "the NPC's Surprise is over");
+  assert.equal(miri.hasCondition("surprised"), null, "the PC's too: the book's rule, no choice of theirs");
+  assert.ok(miri.hasCondition("prone"), "only Surprised comes off");
+  assert.deepEqual(guard.removed, [], "nobody else is touched");
+  const text = lineFor("c123").body.text;
+  assert.match(text, /round 1 over\. Sleeper no longer Surprised\. Miri no longer Surprised\./);
+  assert.doesNotMatch(text, /Guard/);
+});
+
+test("the pass: a Surprised that will not come off is said in the line, the DM's to remove (#123)", async () => {
+  const stuck = actor("s4", "Statue", { wounds: 5, conds: [effect("surprised", true)] });
+  stuck.removeCondition = async () => { throw new Error("locked"); };
+  const c = encounter("c124", [["cb4", stuck]], 2);
+  setWorld({ me: "claude", users: [CLAUDE(), GM()], actors: [stuck], combat: c });
+  init();
+  nextRound(c);
+  assert.ok(await until(() => lineFor("c124")));
+  assert.match(lineFor("c124").body.text, /round 2 over\. Statue is still Surprised: code could not take it off \(locked\), yours to remove\./);
+});

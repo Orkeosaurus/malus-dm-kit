@@ -20,7 +20,7 @@
 //      p. 297) and fumbles on 88, an Incendiary that hits (p. 295).
 //   s  Surprise (pp. 156-157, 169): a melee attack and a shot on a Surprised foe (+20 in melee only, +1 Advantage, no
 //      defence), Surprise ending after the first attempt (hit or miss) or at the Round's end, a second attack defended,
-//      a Surprised NPC's Turn, a PC's attack from the gold button on a Surprised NPC.
+//      a Surprised NPC's Turn, a PC's attack from the gold button on a Surprised NPC, a creature's melee trait (#123).
 //   d  Deathblow's rest (p. 160; Size p. 341, Swarm p. 342): a kill by a shot, a Swarm's hit, a larger creature's hit, a
 //      free attack's kill (Dustin 12-19, question 5: it counts).
 //   r  Shooting into Melee's rest (p. 162): a Crossbow's stray shot (one bolt, unloaded after), 96-00 never strays, a
@@ -158,7 +158,8 @@ const card = (aid) => inPage((aid) => {
 // a test set up as the sheet would (the system's own dialog skipped) and not rolled: its target and modifier
 const aim = (X, wid, T, extra = {}) => inPage(async ({ X, wid, T, extra }) => {
   const a = fromUuidSync(X.uuid), w = a.items.get(wid), td = window.__ft.hub().tokens.get(T.id);
-  const t = await a.setupWeapon(w, { skipDialog: true, targets: [td.object ?? { actor: td.actor, document: td, id: td.id, name: td.name }], fields: { rollMode: "publicroll" }, ...extra });
+  const ctx = { skipDialog: true, targets: [td.object ?? { actor: td.actor, document: td, id: td.id, name: td.name }], fields: { rollMode: "publicroll" }, ...extra };
+  const t = w?.type === "trait" ? await a.setupTrait(w, ctx) : await a.setupWeapon(w, ctx);
   if (!t) return { error: "the system made no test" };
   return { target: Number(t.result?.target), mod: Number(t.preData?.testModifier ?? 0), engaged: t.preData?.options?.engagedModifier ?? null };
 }, { X, wid, T, extra });
@@ -429,6 +430,10 @@ async function thrown() {
 }
 
 // ---------- s. Surprise (Core pp. 156-157, 169) ----------
+// The +1 Advantage for attacking a Surprised foe (p. 164) is given before the roll, like a charge's: the system counts it
+// +10 on the test (autoFillAdvantage). The bases below are aimed at 0 Advantage, so a card on a Surprised foe is the base
+// + 10 for that Advantage, + 20 more in melee only (the system's own Surprised Condition, once: #123).
+const SURPRISE_ADV = 10;
 async function surprise() {
   const b = await room("s.", 6, 3); if (!b) return;
   const cs = await castAll("s.", [["Test Ambusher", sq(b, 0, 0), 20], ["Test Sleeper", sq(b, 1, 0), 60], ["Test Shooter", sq(b, 5, 0), 20]]);
@@ -448,7 +453,7 @@ async function surprise() {
   let r = await told(at?.messageId, t0);
   say("s1", r);
   info(`s1. the card: target ${c?.target} (${base.target} at a foe not Surprised), modifier ${c?.mod}; ${c?.mods || "(no modifier list)"}`);
-  check(c?.target === base.target + 20, `s1. a melee attack on a Surprised foe: +20, counted once (${c?.target} against ${base.target})`, c);
+  check(c?.target === base.target + 20 + SURPRISE_ADV, `s1. a melee attack on a Surprised foe: +20, counted once, and +10 for the Advantage (${c?.target} against ${base.target})`, c);
   check(/did not defend \(Surprised\)/.test(r.line ?? ""), "s1. no defence roll", r.line);
   check((await adv(A)) >= 1, `s1. ${A.name} gains +1 Advantage for attacking a Surprised foe`, await adv(A));
   check(!(await has(S, "surprised")), "s1. Surprise ends after the first attack on it", true);
@@ -473,7 +478,7 @@ async function surprise() {
   r = await told(at?.messageId, t0);
   say("s3", r);
   info(`s3. the card: target ${c?.target} (${baseShot.target} at a foe not Surprised), modifier ${c?.mod}; ${c?.mods || "(no modifier list)"}`);
-  check(c?.target === baseShot.target, `s3. a shot at a Surprised foe: no +20, the bonus is for melee only (${c?.target} against ${baseShot.target})`, c);
+  check(c?.target === baseShot.target + SURPRISE_ADV, `s3. a shot at a Surprised foe: no +20, the bonus is for melee only; +10 for the Advantage (${c?.target} against ${baseShot.target})`, c);
   check(/did not defend \(Surprised\)/.test(r.line ?? ""), "s3. no defence roll", r.line);
   check((await adv(Sh)) >= 1, `s3. ${Sh.name} gains +1 Advantage for attacking a Surprised foe`, await adv(Sh));
   check(!(await has(S, "surprised")), "s3. Surprise ends after the shot", true);
@@ -512,6 +517,23 @@ async function surprise() {
   }
   await revive(S, 60);
 
+  // s8. a creature's attack trait on a Surprised foe: the system's +20 reaches a trait too (code adds none since #123)
+  const tr = await inPage((u) => { const t = fromUuidSync(u).items.find((i) => i.type === "trait" && i.system?.rollable?.damage && i.system?.isMelee); return t ? { id: t.id, name: t.name } : null; }, A.uuid);
+  if (!tr) info(`s8. skipped: ${A.name} has no melee attack trait`);
+  else {
+    await moveTo(A, b, 0, 0);
+    await fresh(A);
+    const baseTr = await aim(A, tr.id, S);
+    await cond(S, "surprised");
+    ({ at, t0 } = await npcLine(`> Attack: ${A.name} on ${S.name}, ${tr.name}`, [{ roll: 15, hitloc: 50 }]));
+    c = at?.messageId ? await card(at.messageId) : null;
+    r = await told(at?.messageId, t0);
+    say("s8", r);
+    info(`s8. the card: ${c?.item} target ${c?.target} (${baseTr.target} at a foe not Surprised); ${c?.mods || "(no modifier list)"}`);
+    check(c?.item === tr.name && c?.target === baseTr.target + 20 + SURPRISE_ADV, `s8. a melee trait (${tr.name}) on a Surprised foe: +20 once, and +10 for the Advantage (${c?.target} against ${baseTr.target})`, c);
+    await revive(S, 60);
+  }
+
   // s7. a PC's attack from the gold button on a Surprised NPC (the fight's Bandit beside the copy)
   const Bd = { uuid: setup.foe.uuid, id: setup.foe.token, name: setup.foe.name };
   await revive(Bd);
@@ -535,7 +557,7 @@ async function surprise() {
   r = await told(p.aid, t0);
   say("s7", r);
   info(`s7. the card: target ${c?.target} (${pcBase.target} at a foe not Surprised; the button's own modifier ${p.prep}); ${c?.mods || "(no modifier list)"}`);
-  check(c?.target === pcBase.target + 20, `s7. a PC's attack from the gold button on a Surprised NPC: +20, counted once (${c?.target} against ${pcBase.target})`, c);
+  check(c?.target === pcBase.target + 20 + SURPRISE_ADV, `s7. a PC's attack from the gold button on a Surprised NPC: +20, counted once, and +10 for the Advantage (${c?.target} against ${pcBase.target})`, c);
   check(/did not defend \(Surprised\)/.test(r.line ?? ""), "s7. no defence roll", r.line);
   check((await adv({ uuid: setup.pc.uuid })) >= 1, "s7. the PC gains +1 Advantage", await adv({ uuid: setup.pc.uuid }));
   await revive(Bd);

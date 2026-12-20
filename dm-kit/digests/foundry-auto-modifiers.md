@@ -31,7 +31,7 @@ On the defender's roll against a larger attacker: -2 SL per Size step when it de
 ## A2. Code adds it in a fight (fights by code, 2026-11-21). Never put it in the line either
 
 For an `> Attack:` line and a PC's `Attack on <token>` button (`malus-narrator/fight.js`), before the roll:
-- **Surprised target:** +20 to the attack, +1 Advantage to the attacker (p. 164), and no defence (p. 157). Surprise ends after the attack.
+- **Surprised target:** +1 Advantage to the attacker (p. 164) and no defence (p. 157); +20 to a melee attack only, the system's own (its Surprised Condition, counted once; none on a shot, #123). Surprise ends after the first attack on them, hit or miss, melee or shot, and at the Round's end (both by code).
 - **Stunned target, melee:** +1 Advantage to the attacker before rolling (p. 169).
 - **`charge`:** +1 Advantage (p. 164). **`free`** (a free attack on a foe leaving melee): +1 Advantage, +20, no defence (p. 165).
 - **Outnumbering** in melee (p. 162; since 2026-12-17, #85 Build 2): +20 at 2 to 1, +40 at 3 to 1, counted from who is Engaged with whom (the attacker counts itself when it joins; the down do not count), on an NPC's line, a PC's button and a PC's sheet roll at a target; the card's list says "Outnumbering 2 to 1". The words `outnumbering 2 to 1`, `outnumbering 3 to 1` or `not outnumbered` on the line are the DM's ruling and replace the count (`+20 outnumbering 2 to 1` is read the same way, once). Ending a Round outnumbered: -1 Advantage, by code.

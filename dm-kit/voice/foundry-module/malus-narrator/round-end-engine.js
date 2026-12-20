@@ -134,6 +134,10 @@ const label = (labels, id) => TRAIT_LOSS[id] ?? labels?.[id] ?? cap(id);
 const has = (conds, id) => num(conds?.[id]) > 0;
 export const fell = (p) => (has(p.after?.conds, "dead") && !has(p.before?.conds, "dead")) ? "dead"
   : (has(p.after?.conds, "unconscious") && !has(p.before?.conds, "unconscious")) ? "unconscious" : null;
+// Surprised ends at the end of each Round ("At the end of each Round, or after the first attempt to attack you, you lose
+// the Surprised Condition", Core p. 169), and the system leaves it on (#123): round-end.js takes it off everyone on the
+// tracker, and the line's "no longer Surprised" says so. One that would not come off: its words in that person's line.
+export const stillOn = (label, why) => `is still ${label}: code could not take it off (${String(why ?? "").slice(0, 100)}), yours to remove`;
 // someone fell Unconscious or died in the pass: the DM hears it at once
 export const urgent = (people) => (people ?? []).some((p) => !!fell(p));
 

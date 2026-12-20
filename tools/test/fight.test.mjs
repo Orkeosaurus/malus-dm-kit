@@ -255,9 +255,26 @@ test("attackBonus: what the rules add that the system does not, for either kind 
   assert.deepEqual(F.attackBonus({}), { ups: 0, modifier: 0 });
   assert.deepEqual(F.attackBonus({ charge: true }), { ups: 1, modifier: 0 }, "a charge (Core p. 164)");
   assert.deepEqual(F.attackBonus({ free: true }), { ups: 1, modifier: 20 }, "a free attack (Core p. 165)");
-  assert.deepEqual(F.attackBonus({ surprised: true }), { ups: 1, modifier: 20 }, "a Surprised foe (Core pp. 157, 164)");
+  // #123: the melee +20 on a Surprised foe is the system's own (its Surprised Condition): code adds none, or it counts twice;
+  // a shot gets no +20 at all (Core p. 169: "in Melee Combat"); the +1 Advantage is code's, melee or shot (Core p. 164)
+  assert.deepEqual(F.attackBonus({ surprised: true }), { ups: 1, modifier: 0 }, "a Surprised foe: +1 Advantage, the +20 is the system's (Core pp. 164, 169)");
+  assert.deepEqual(F.attackBonus({ surprised: true, ranged: true }), { ups: 1, modifier: 0 }, "a shot at a Surprised foe: no +20 (melee only)");
+  assert.deepEqual(F.attackBonus({ surprised: true, free: true }), { ups: 2, modifier: 20 }, "a free attack's own +20 stays");
   assert.deepEqual(F.attackBonus({ stunned: true }), { ups: 1, modifier: 0 }, "a Stunned foe in melee (Core p. 169)");
   assert.deepEqual(F.attackBonus({ stunned: true, ranged: true }), { ups: 0, modifier: 0 }, "not with a shot");
+});
+
+test("endSurprise: the first attempt to attack a Surprised foe ends it, and the line says so (Core p. 169, #123)", async () => {
+  const foe = (conds) => { const a = { removed: [], hasCondition: (c) => conds.includes(c) };
+    a.removeCondition = async (c) => { a.removed.push(c); conds.splice(conds.indexOf(c), 1); }; return a; };
+  const s = foe(["surprised", "prone"]);
+  assert.equal(await F.endSurprise(s, "Sleeper"), "Sleeper is no longer Surprised.");
+  assert.deepEqual(s.removed, ["surprised"], "only Surprised comes off");
+  assert.equal(await F.endSurprise(s, "Sleeper"), "", "not Surprised (any more): nothing, no note");
+  assert.deepEqual(s.removed, ["surprised"]);
+  assert.equal(await F.endSurprise(null, "Nobody"), "");
+  const stuck = { hasCondition: () => true, removeCondition: async () => { throw new Error("no"); } };
+  assert.equal(await F.endSurprise(stuck, "Sleeper"), "", "a removal that fails says nothing rather than something untrue");
 });
 
 test("offLine: with the engine switched off the DM is told its line did nothing", () => {
@@ -481,7 +498,7 @@ test("preparePCAttack: the named token, the player's own target from the sheet, 
   p = await F.preparePCAttack(a, bow, "Bandit 2", { button: true });
   assert.equal(a.adv, 0, "a Stunned target gives Advantage in melee only");
   p = await F.preparePCAttack(a, sword, "Wolf", { button: true, free: true });
-  assert.equal(p.modifier, 40, "a free attack +20 (Core p. 165), a Surprised target +20 (Core p. 157)");
+  assert.equal(p.modifier, 20, "a free attack +20 (Core p. 165); a Surprised target's +20 is the system's own, not added here (#123)");
   assert.equal(a.adv, 2, "a free attack +1, attacking a Surprised foe +1 (Core pp. 164, 165)");
   p = await F.preparePCAttack(pcActor(), sword, "Bandit", { button: true });
   assert.match(p.why, /No single token called "Bandit"/, "two bandits: no guessing");
