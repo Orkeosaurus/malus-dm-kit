@@ -161,8 +161,8 @@ Related: [[sandbox-design]], [[pc-step]]
     scenes?" wording slip is kept, NOT queued, NOT filed. PC free from ~00:50Z 12-20, world cards B2 thread told
     ([[spotlight-sooner-build]]).
 31. Dustin 12-20 ~02:33Z "1 2": world cards #114 B3 started, then #123 Surprise fix. 02:45Z "start 119 122 124 125": threads started; PC order B3, #123, #119, #122, #124, #125; #125 waits for a slot under the cap of 5 (coordinator must message it when one frees). #120, #121 still unplaced.
-    #124 CODED 12-20 on branch claude/project-thread-bby99q (7194623), not on main; merge + PC step after #122's, with
-    his yes ([[surprise-guide-build]]).
+    #124 Surprise guide DONE, PASSED 12-20 (main 3aa2848 to d1e9d4c; PC step 4 passes ~05:45-06:40Z; his card "Pass
+    it" 06:22Z); #124 CLOSED. PC was handed to #125 at ~05:55Z ([[surprise-guide-build]]).
     #122 CODED 12-20 on branch claude/project-thread-25gpdn (93bd9b2, 9c3ae7e), not on main; merge + PC step `--only o`
     after #119's, with his yes ([[two-weapon-build]]).
     #125 Engaged P2 DONE, PASSED 12-20 (main 1819a81; his card "Yes, in its turn"; test-engaged 104/104, table rules
