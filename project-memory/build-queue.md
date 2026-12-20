@@ -167,6 +167,10 @@ Related: [[sandbox-design]], [[pc-step]]
     after #119's, with his yes ([[two-weapon-build]]).
     #125 Engaged P2 DONE, PASSED 12-20 (main 1819a81; his card "Yes, in its turn"; test-engaged 104/104, table rules
     37/37); #125 CLOSED. PC free from ~06:05Z 12-20, (a) #120+#121 thread told ([[engaged-p2-fix-build]]).
+    (a) #120 scatter + #121 Blast DONE, PASSED 12-20 (main 20bde80 + test fix 74c2d36; his card "Yes, run it now"
+    06:22Z; part t 37/37, m 63/63, table rules 37/37); #120 CLOSED; #121 open on his card "Stop an Incendiary's hit
+    from also doing SL damage?" (a small fix + rerun t7 if yes). PC free from ~06:50Z 12-20 for (b) #118
+    ([[scatter-blast-build]]).
     (c) #110 check gaps CODED 12-20 on branch claude/project-thread-thoex6 (ae8003f + review fixes 740f162; merges clean
     with main 8c7eac4), not on main: a stand-in's sheet attack is its weapon's roll; own-roll spares fought rolls; new
     `sheet-attack` note. #110's own E1-E3 were already live. Merge + PC step after (a) and (b) #118, with his yes
