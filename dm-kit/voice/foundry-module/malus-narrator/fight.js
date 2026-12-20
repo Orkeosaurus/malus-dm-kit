@@ -36,7 +36,7 @@ import { routineWhy, condKey, blowData, stopNote, waitedLine, wakeLine, withNote
 const MOD = "malus-narrator";
 const MACHINE = { [MOD]: { machine: true } };   // a post no person typed: never forwarded to the DM as table chat
 const BRIDGE = "http://127.0.0.1:30777";
-export const BUILD = "fights-by-code 2026-12-16 nemesis Fortune #98 B2 (a lost defence held for the DM), magic #93 B1 (a spell's harm, a touch's Opposed Test, the three magic lines in a run), routine blows #88 (a result goes with its facts, a reply's fight lines play in the order written; B2: an attack rolled from the sheet at no target kept as the attack on the one foe it could be at), Engaged status #85 (Build 2: outnumbering +20 and +40 by code, -1 Advantage for ending a Round outnumbered; no bow from a melee, the opposed Pistol shot, a setup the system refuses is told, a -20 taken back leaves the card's list), falls by code (Core p. 166), Deathblow and Shooting into Melee on, a shot's look for the test, effects hook, away PCs, reloads, Advantage on Conditions, crit test names its roller, spend reminders #99 (Give me a moment), held hit #103, late spend #105";   // the probe prints it: a window not reloaded since the push shows the old one
+export const BUILD = "fights-by-code 2026-12-20 Surprise #123 (the melee +20 the system's alone, none on shots, a missed shot ends it), nemesis Fortune #98 B2 (a lost defence held for the DM), magic #93 B1 (a spell's harm, a touch's Opposed Test, the three magic lines in a run), routine blows #88 (a result goes with its facts, a reply's fight lines play in the order written; B2: an attack rolled from the sheet at no target kept as the attack on the one foe it could be at), Engaged status #85 (Build 2: outnumbering +20 and +40 by code, -1 Advantage for ending a Round outnumbered; no bow from a melee, the opposed Pistol shot, a setup the system refuses is told, a -20 taken back leaves the card's list), falls by code (Core p. 166), Deathblow and Shooting into Melee on, a shot's look for the test, effects hook, away PCs, reloads, Advantage on Conditions, crit test names its roller, spend reminders #99 (Give me a moment), held hit #103, late spend #105";   // the probe prints it: a window not reloaded since the push shows the old one
 export const TAG = "[Fight, from the DM Helper. Worked out and applied by code: do not apply anything yourself.]";
 export const REROLL_MS = 15000;    // a PC who holds Fortune may reroll a lost defence before the hit lands
 export const DEAR_MS = 30000;      // a Critical Wound or 0 Wounds is coming: a little longer (CLAUDE.md "Fortune, Resolve...")
@@ -277,11 +277,19 @@ export function nextIndex(turns, current, attackerTokenId) {
 // Should the engine wait before a PC's hit lands? Fortune (a reroll) or a dear cost (CLAUDE.md "Fortune,
 // Resolve and Resilience": a Critical Wound or death waits for the player).
 // What the rules add to an attack that the system does not (Core pp. 157, 164, 165, 169): +1 Advantage for a
-// charge, a free attack, attacking a Surprised foe and a Stunned one in melee; +20 for a free attack or on a
-// Surprised target.
+// charge, a free attack, attacking a Surprised foe and a Stunned one in melee; +20 for a free attack. The +20 on a
+// Surprised target is in melee only (p. 169), and the system's own Surprised Condition gives it ("Bonus to melee
+// attacks"): code adding it too counted it twice, and gave it to shots (#123).
 export function attackBonus({ charge = false, free = false, ranged = false, surprised = false, stunned = false } = {}) {
   return { ups: (charge ? 1 : 0) + (free ? 1 : 0) + (surprised ? 1 : 0) + (!ranged && stunned ? 1 : 0),
-    modifier: (free ? 20 : 0) + (surprised ? 20 : 0) };
+    modifier: free ? 20 : 0 };
+}
+// Surprise ends "after the first attempt to attack you" (Core p. 169), hit or miss, melee or shot: taken off a Surprised
+// actor, -> the line's note, or "" (not Surprised, or the removal failed: nothing untrue is said)
+export async function endSurprise(actor, name) {
+  if (!actor?.hasCondition?.("surprised")) return "";
+  try { await actor.removeCondition("surprised"); } catch (e) { console.warn("Malus fight | Surprise", e); return ""; }
+  return `${name} is no longer Surprised.`;
 }
 
 // "Give me a moment" (#99 Build 1): the held hit's record r waits 2 minutes from the click, once; null when it was
@@ -664,8 +672,8 @@ export function engineTakes(test) {
 // A PC's attack (panel.js: the gold "Attack on <token>" button, or a roll of that offer from the sheet), on the
 // player's own client before the system sets the test up: the token it is on (the player's own target from the
 // sheet, else the one the DM's line names), stale flags cleared, and what the rules give the attack that the
-// system does not: +1 Advantage for a charge, a free attack or a Stunned target in melee (Core pp. 164, 165,
-// 169), +20 for a free attack or a Surprised target (Core pp. 165, 157). { why } when there is no such token.
+// system does not: +1 Advantage for a charge, a free attack, a Surprised target or a Stunned one in melee (Core
+// pp. 164, 165, 169), +20 for a free attack (Core p. 165). { why } when there is no such token.
 export async function preparePCAttack(actor, item, on, { free = false, charge = false, button = false, group = false } = {}) {
   if (!engineRunning()) return { targets: null, modifier: 0 };
   let tt = null, theirs = false;
@@ -1149,10 +1157,11 @@ async function borrowShot(item) {
   return async () => { for (const [doc, ch] of undo.reverse()) { try { await doc.update(ch); } catch (e) { console.warn("Malus fight | stray undo", e); } } };
 }
 // A failed shot the -20 alone made fail hits one of the target's Engaged opponents: a second attack card from the same
-// shooter, at the same roll against the target without the -20, on that one, unopposed. -> true when it was rolled
-async function strayHit(A, td, f) {
+// shooter, at the same roll against the target without the -20, on that one, unopposed. -> true when it was rolled.
+// surpriseNote: the aimed-at target's Surprise ended with this shot (#123), said in the stray hit's line
+async function strayHit(A, td, f, surpriseNote = "") {
   const o = A.preData?.options ?? {};
-  const s = { at: td.name, roll: A.result?.roll, target: A.result?.target, unmod: Number(A.result?.target) - Number(o.engagedModifier || 0) };
+  const s = { at: td.name, roll: A.result?.roll, target: A.result?.target, unmod: Number(A.result?.target) - Number(o.engagedModifier || 0), surpriseNote };
   const others = meleeOthers(td, A.context?.speaker?.token ?? null);
   if (!others.length) { f.notes.push(`${strayText(s).replace(/, so it hit .*$/, "")}, and nobody else is Engaged with ${td.name} now: it flies wide.`); return false; }
   const actor = A.actor, item = A.item;
@@ -1489,6 +1498,7 @@ async function settle(hid) {
     const f = factsOf(ot);
     if (!f.def) f.unopposed = r.unopposed ?? unopposedWhy(def, A.item, r.free, !!r.stray);
     if (r.stray) f.notes.push(strayText(r.stray));
+    if (r.stray?.surpriseNote) f.notes.push(r.stray.surpriseNote);
     const grp = f.ranged ? A.preData?.options?.malusGroup ?? null : null;   // Shooting into a Group (afterSetup)
     if (grp) f.notes.push(groupText(grp));
     // an unopposed attack hits only on a success (Core p. 159); the system lets a failed roll at 0 SL through
@@ -1567,8 +1577,9 @@ async function settle(hid) {
     if (f.def && D.result?.fumble) f.oops.push(await oops(def));
     for (const c of f.crits) if (c.death) f.notes.push(c.pc ? `${c.on}'s Critical Wound is Death: Fate can save them (the player's choice).` : `${c.on}'s Critical Wound is Death: marked dead.`);
     for (const c of f.crits) if (c.death && c.pc && c.uuid) tellPlayer({ actorUuid: c.uuid, kind: "death", why: `a Critical Wound (${c.name}) is Death` });
-    if (f.unopposed === "Surprised" && def?.hasCondition?.("surprised")) {   // Surprise ends after the first attack (Core p. 157)
-      try { await def.removeCondition("surprised"); f.notes.push(`${f.defender} is no longer Surprised.`); } catch {}
+    if (!r.stray) {   // Surprise ends after the first attack on them, a free attack too (Core pp. 157, 169); a stray shot was not at them
+      const n = await endSurprise(def, f.defender);
+      if (n) f.notes.push(n);
     }
     // a stray shot was aimed at someone else: the shooter gains nothing by it; the one it hit loses all Advantage when it
     // wounds them (Core p. 164), as anyone who loses Wounds does
@@ -1685,10 +1696,13 @@ async function onFailedShot(msg) {
       failedShot: true, winner: "defender", crits: [], oops: [], notes: [], advantage: {} };
     const o = A.preData?.options ?? {};
     if (o.malusGroup) f.notes.push(groupText(o.malusGroup));
+    // a missed shot is an attempt to attack them too: a Surprised target's Surprise ends (Core p. 169, #123)
+    const surpriseNote = await endSurprise(td.actor, td.name);
+    if (surpriseNote) f.notes.push(surpriseNote);
     // Shooting into Melee: a miss that only the -20 made is a hit on one of the target's Engaged opponents; that hit's own
     // line says it all (an Oops! cannot come with it: a roll that passes without the -20 is no Fumble)
     if (strayShot({ roll: A.result?.roll, target: A.result?.target, engagedModifier: o.engagedModifier, outcome: A.result?.outcome, autoFail: autoRoll().autoFail })
-      && await strayHit(A, td, f)) continue;
+      && await strayHit(A, td, f, surpriseNote)) continue;
     if (A.result?.fumble) f.oops.push(await oops(A.actor));
     Object.assign(f, roundAndNext(td.parent, A.context?.speaker?.token));
     fightSettled(() => settledInfo({ messageId: aid, sceneId: td.parent?.id ?? null, item: A.item, winner: "defender", fumble: !!A.result?.fumble,

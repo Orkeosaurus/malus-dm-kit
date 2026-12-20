@@ -49,7 +49,7 @@ import { endDue, markedFor } from "./resolve-mark.js";
 // the Resolve marks of this use that encounter c's round end takes off (#99 Build 2); a failure is said, never thrown
 const endMarks = (c, round, use) => endDue(markedFor(c), round, use, c).catch((e) => { console.warn("Malus round end | Resolve marks", e); return []; });
 
-export const BUILD = "round-end 2026-12-17, round counter, Resolve marks, outnumbered, Swarm and Unstable (#85 B2)";
+export const BUILD = "round-end 2026-12-20, round counter, Resolve marks, outnumbered, Swarm and Unstable (#85 B2), Surprised ends with the Round (#123)";
 const CHANNEL = "module.malus-narrator";
 const BRIDGE = "http://127.0.0.1:30777";
 // the times the pass keeps (the node tests shorten them): quiet, ask, press from the engine; cap: a pass ends by then
@@ -429,6 +429,8 @@ function startPass(c, ended) {
   p.crits = endMarks(c, ended, "crit");
   // Swarm and Unstable (#85 Build 2): the Wounds a melee costs at the Round's end, taken now; the line names them
   p.melee = meleeEnd(p).catch((e) => { console.warn("Malus round end | Swarm, Unstable", e); });
+  // Surprised ends with the Round (Core p. 169, #123): taken off now, after the pass's first look, so the line says so
+  p.surprise = endSurprise(p).catch((e) => { console.warn("Malus round end | Surprised", e); });
   passes.set(c.id, p);
   say(`pass for ${c.id}, round ${ended}`);
   bump(p);
@@ -454,6 +456,17 @@ async function meleeEnd(p) {
   for (const x of facts.swarm ?? []) await take(x, "swarm");
   for (const x of facts.unstable ?? []) await take(x, "unstable");
   if ((facts.system ?? []).length) say(`left to the system's own trait: ${facts.system.join(", ")}`);
+  bump(p);
+}
+// Surprised off everyone on the tracker at the Round's end (Core p. 169), a PC too (the book's rule, no choice of
+// theirs); one that will not come off is said in the line
+async function endSurprise(p) {
+  for (const cb of p.combat?.combatants ?? []) {
+    const a = cb.actor;
+    if (!a?.hasCondition?.("surprised")) continue;
+    try { await a.removeCondition("surprised"); say(`Surprised off ${nameOf(cb, a)}`); }
+    catch (e) { (person(p, cb.id).also ??= []).push(E.stillOn(labels().surprised ?? "Surprised", e?.message ?? e)); }
+  }
   bump(p);
 }
 function onCard(m) {
@@ -556,6 +569,7 @@ async function finish(p) {
   // the system's round-end scripts (a Fear's test) ran with it still on
   const ended = [...(await (p.crits ?? Promise.resolve([]))), ...(await endMarks(p.combat, p.round, "psych"))];
   await (p.melee ?? Promise.resolve());
+  await (p.surprise ?? Promise.resolve());
   const after = snapAll(p.combat);
   p.after = after;
   // who lost their point for ending this Round outnumbered (fight.js wrote it on the Combat, #85 Build 2)
