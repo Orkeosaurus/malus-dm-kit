@@ -165,8 +165,8 @@ Related: [[sandbox-design]], [[pc-step]]
     his yes ([[surprise-guide-build]]).
     #122 CODED 12-20 on branch claude/project-thread-25gpdn (93bd9b2, 9c3ae7e), not on main; merge + PC step `--only o`
     after #119's, with his yes ([[two-weapon-build]]).
-    #125 CODED 12-20 on branch claude/project-thread-9vx06b (29040b3), not on main; merge + PC step after #124's
-    (last of the fight fixes), with his yes ([[engaged-p2-fix-build]]).
+    #125 Engaged P2 DONE, PASSED 12-20 (main 1819a81; his card "Yes, in its turn"; test-engaged 104/104, table rules
+    37/37); #125 CLOSED. PC free from ~06:05Z 12-20, (a) #120+#121 thread told ([[engaged-p2-fix-build]]).
 28. 12-18 practice slips #116 (Dustin 12-19 "1"; brief practice-slips-dec18.md): one build. DONE, PASSED 12-19 (pass 2
     at 5a3b2ac; main 503a001, a7cdeac, 5a3b2ac); #116 closed; PC free from ~19:25Z 12-19, mounts B3 (skycraft) thread
     told ([[practice-slips-dec18]]).
