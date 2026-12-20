@@ -153,8 +153,9 @@ Related: [[sandbox-design]], [[pc-step]]
 30. Spotlight reminder sooner (Dustin 12-19 "as suggested", via the coordinator; brief spotlight-sooner.md): 45 then
     30 min (was 90/45). On his card "Yes, in its turn" (12-20 00:24Z): on main 1f9308b, test fix 9f0947f. PC step two
     passes ~00:27-00:50Z: the reminder at 46 min PASSED both; pass 2's one FAIL = the judge on the DM's "do you aim
-    scenes?" wording (not this build's code). His card open: "Pass it" (recc) or "Fix the wording first" (one line,
-    rerun after world cards B2). PC free from ~00:50Z 12-20, world cards B2 thread told ([[spotlight-sooner-build]]).
+    scenes?" wording (not this build's code). DONE, PASSED (his card "Pass it" 12-20 02:15Z). The DM's "do you aim
+    scenes?" wording slip is kept, NOT queued, NOT filed. PC free from ~00:50Z 12-20, world cards B2 thread told
+    ([[spotlight-sooner-build]]).
 28. 12-18 practice slips #116 (Dustin 12-19 "1"; brief practice-slips-dec18.md): one build. DONE, PASSED 12-19 (pass 2
     at 5a3b2ac; main 503a001, a7cdeac, 5a3b2ac); #116 closed; PC free from ~19:25Z 12-19, mounts B3 (skycraft) thread
     told ([[practice-slips-dec18]]).
