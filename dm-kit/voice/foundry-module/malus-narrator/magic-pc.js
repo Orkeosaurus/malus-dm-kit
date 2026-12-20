@@ -46,7 +46,7 @@ const combatsNow = () => [...(G().combats ?? [])];
 const warn = (text) => { try { globalThis.ui?.notifications?.warn?.(text, { permanent: true }); } catch {} };
 
 let api = {};   // magic.js's own helpers (initPCMagic)
-const P = { recs: new Map(), waits: new Map(), heldRerolls: new Map(), heldBusy: new Set(), wounds: new Map(), asked: new Map(),
+const P = { recs: new Map(), waits: new Map(), heldRerolls: new Map(), heldBusy: new Map(), wounds: new Map(), asked: new Map(),
   pending: null, busy: new Set(), log: [], touchCtx: new Map() };   // touchCtx: card id -> what a touch's landing needs (a reload loses one still open)
 const note = (x) => { P.log = [...P.log, { at: Date.now(), ...x }].slice(-60); };
 
@@ -153,7 +153,8 @@ export function fillOf(actor, item, kind) {
   const armour = kind === "pray" ? null : E.armourPenalty({ locations: api.armourOf?.(actor) ?? [], lores });
   const flag = api.influenceOf?.(scene) ?? null;
   const influence = kind !== "pray" && E.ticksInfluence({ flag, lores, winds }) ? flag : null;
-  const standing = standingFor(actor, scene, kind === "pray" ? "praying" : "casting", lores, winds);
+  const own = api.spellLoresOf?.(actor, item) ?? lores;   // a modifier tied to one Lore: the spell's own Lore only
+  const standing = standingFor(actor, scene, kind === "pray" ? "praying" : "casting", own, api.windsOf?.(own) ?? []);
   const grimoire = kind === "cast" ? grimoireOf(item) : null;
   return E.fillFor({ kind, who: actor.name, armour, influence, standing, grimoire, inFight: inFightActor(actor) });
 }
@@ -221,12 +222,12 @@ async function fillAndSetup(actor, orig, kind, item, context, options) {
   if (test?.preData && die != null) test.preData.roll = die;
   return test;
 }
-// every window: a PC's setupCast and setupChannell pass through here (an NPC's line passes untouched)
+// every window: a PC's setupCast, setupChannell and setupPrayer pass through here (an NPC's line passes untouched)
 function patchCasting() {
   const proto = globalThis.CONFIG?.Actor?.documentClass?.prototype;
   if (!proto || proto._malusMagicFill) return;
   proto._malusMagicFill = true;
-  for (const [fn, kind] of [["setupCast", "cast"], ["setupChannell", "channel"]]) {
+  for (const [fn, kind] of [["setupCast", "cast"], ["setupChannell", "channel"], ["setupPrayer", "pray"]]) {   // a prayer: standing praying modifiers only (2b adds the rest)
     const orig = proto[fn];
     if (typeof orig !== "function") continue;
     proto[fn] = function (item, context = {}, options) {
@@ -290,14 +291,46 @@ async function holdMiscast(msg, base, labels, ms) {
   const actor = G().actors?.get(base.actorId);
   try { globalThis.DMHelperWatch?.hold?.({ id: holdId(msg.id), line: E.holdLine({ caster: base.caster, player: playerOf(actor), spell: base.spell, labels, seconds }), until, mode: base.mode }); }
   catch (e) { console.warn("Malus magic | hold", e); }
+  return waitOn(msg, ms, base.mode);
+}
+// the wait itself: its end is kept by the card's id ("now" from the gold button, "rerolled" from a reroll's card)
+async function waitOn(msg, ms, mode) {
   let timer = null;
   const how = await new Promise((resolve) => {
     const end = (v) => { clearTimeout(timer); P.waits.delete(msg.id); resolve(v); };
-    timer = setTimeout(() => end("landed"), ms);
+    timer = setTimeout(() => end("landed"), Math.max(0, ms));
     P.waits.set(msg.id, end);
   });
-  try { globalThis.DMHelperWatch?.hold?.({ id: holdId(msg.id), done: true, mode: base.mode }); } catch {}
+  try { globalThis.DMHelperWatch?.hold?.({ id: holdId(msg.id), done: true, mode }); } catch {}
   return how;
+}
+// the table's window (re)started: a cast it was in the middle of when it reloaded. A miscast's wait goes on for the time
+// left and then the cast is told; a cast cut while being applied, or a touch whose Brawling was still to come, goes to
+// the DM to finish by the spell's text (what code had applied is on the chat).
+export async function resumeCards() {
+  if (!isTable()) return 0;
+  let n = 0;
+  for (const msg of (G().messages?.contents ?? []).slice(-40)) {
+    const p = flagOf(msg);
+    if (!p || P.recs.has(msg.id) || !["waiting", "applying", "touch"].includes(p.state)) continue;
+    P.recs.set(msg.id, { state: "resumed" });
+    n++;
+    if (p.state === "waiting") {
+      (async () => {
+        const how = await waitOn(msg, Number(p.until ?? 0) - Date.now(), p.mode);
+        if (how === "rerolled") return setState(msg, { ...p, state: "rerolled" });
+        const test = msg.system?.test;
+        if (!test) { await setState(msg, { ...p, state: "told" }); return say(p.mode, `${E.PC_TAG} ${p.caster}'s ${p.spell}: its ${E.listWords(p.labels ?? ["miscast"])} was waiting when the Gamemaster window reloaded and the card cannot be read now: roll it by hand.`); }
+        return playerCast(msg, test, test.context?.previousMessage ?? null, { resumed: true });
+      })().catch((e) => console.error("Malus magic | a cast resumed", e));
+      continue;
+    }
+    await setState(msg, { ...p, state: "told", touches: [] });
+    const left = p.state === "touch" ? `the touch on ${E.listWords((p.touches ?? []).map((x) => x.name))} was still to be rolled (their Opposed Melee (Brawling) Test): if they win it, apply the spell by its text`
+      : "it was being applied: what code put on is on the chat; apply the rest by the spell's text";
+    await say(p.mode, `${E.PC_TAG} ${p.caster}'s ${p.spell}: the Gamemaster window reloaded part-way, so ${left}.`);
+  }
+  return n;
 }
 function boonsOf(item, res) {
   if (!res?.critical) return [];
@@ -313,6 +346,7 @@ function targetsOfTest(test, scene) {
   }
   return out;
 }
+const isCool = (test) => /^cool$/i.test(String(test?.item?.name ?? test?.skill?.name ?? "").trim());
 // createChatMessage, table GM: a player's cast or channel card
 export async function onCard(msg) {
   if (!isTable() || msg?.type !== "test") return;
@@ -322,12 +356,12 @@ export async function onCard(msg) {
   const prev = test.context?.previousMessage ?? null;
   // a reroll of the Cool Test to keep held power, while its fail waits
   const hr = P.heldRerolls.get(test.actor?.id);
-  if (hr && prev) { hr({ roll: test.result?.roll, target: test.result?.target, sl: slOf(test.result?.SL), ok: test.result?.outcome === "success" }); return; }
+  if (hr && prev && isCool(test)) { hr({ roll: test.result?.roll, target: test.result?.target, sl: slOf(test.result?.SL), ok: test.result?.outcome === "success" }); return; }
   if (!isPlayerCast(test) || P.recs.has(msg.id) || flagOf(msg)) return;
   P.recs.set(msg.id, { state: "new" });
   try { await playerCast(msg, test, prev); } catch (e) { console.error("Malus magic | a player's cast", e); }
 }
-async function playerCast(msg, test, prev) {
+async function playerCast(msg, test, prev, { resumed = false } = {}) {
   const actor = test.actor, item = test.item ?? test.spell, kind = kindOf(test);
   const ctx = test.context ?? {}, res = test.result ?? {};
   const scene = (ctx.speaker?.scene && G().scenes?.get?.(ctx.speaker.scene)) || G().scenes?.active;
@@ -335,7 +369,7 @@ async function playerCast(msg, test, prev) {
   const mode = modeOf(scene);
   const caster = tok?.name ?? actor.name, spell = item?.name ?? "the spell";
   const base = { actorId: actor.id, tokenId: tok?.id ?? null, sceneId: scene?.id ?? null, caster, spell, mode, kind, at: Date.now() };
-  if (prev) {   // a reroll: it stands in the first roll's place
+  if (prev && !resumed) {   // a reroll: it stands in the first roll's place
     const end = P.waits.get(prev);
     const pm = G().messages?.get?.(prev), old = flagOf(pm);
     if (end) end("rerolled");
@@ -353,7 +387,7 @@ async function playerCast(msg, test, prev) {
   note({ id: msg.id, caster, spell, kind, roll: res.roll, ok });
   // 1. a miscast after a failed roll waits for a reroll; after a success it comes at once
   const ms = E.miscastHold({ pc: true, ok, rerolled: !!(ctx.fortuneUsedReroll || prev), fortune: fortuneOf(actor), tables: tabs.roll });
-  if (ms) {
+  if (ms && !resumed) {
     const how = await holdMiscast(msg, base, tabs.roll.map((t) => t.label), ms);
     if (how === "rerolled") return setState(msg, { ...base, state: "rerolled" });
   }
@@ -513,8 +547,11 @@ async function touchRoll(actor, cardId, t) {
     if (!src) return warn("The system has no Unarmed item to roll the touch with: tell the DM.");
     item = new globalThis.Item.implementation(globalThis.foundry.utils.deepClone(src), { parent: actor });
   }
-  const test = await actor.setupWeapon(item, { targets: [td.object ?? { actor: td.actor, document: td, id: td.id, name: td.name }] });
-  await test?.roll?.();
+  let test = null;
+  try { test = await actor.setupWeapon(item, { targets: [td.object ?? { actor: td.actor, document: td, id: td.id, name: td.name }] }); }
+  catch { test = null; }
+  if (!test) return toTable({ op: "untouch", id: cardId, touch: t.id });   // the dialog closed: no later attack is taken as the touch
+  await test.roll?.();
 }
 // the table GM's window: a player's click
 export async function onOp(q) {
@@ -531,6 +568,11 @@ export async function onOp(q) {
       if (!t) return { text: "That touch is settled already." };
       if (!F().wantTouch) return { text: "Fights by code are not loaded in the table's window: tell the DM." };
       F().wantTouch(p.caster, t.name, t.id);
+      return {};
+    }
+    if (q.op === "untouch") {
+      const t = (p.touches ?? []).find((x) => x.id === q.touch);
+      if (t) F().wantTouch?.(p.caster, t.name, null);
       return {};
     }
     if (p.state !== "owed") return { text: `${p.spell} is not waiting on you now.` };
@@ -567,10 +609,11 @@ const nameIn = (actor, scene = G().scenes?.active) => tokenOfActor(actor, scene)
 export async function heldTest(actor, why, { mode = modeOf(G().scenes?.active) } = {}) {
   const held = heldOfActor(actor), who = nameIn(actor);
   if (!held.length) return `${who} holds no power`;
-  if (P.heldBusy.has(actor.uuid)) return `${who}'s test to keep hold of the power is already given`;
   const T = globalThis.MalusTests;
+  const busy = P.heldBusy.get(actor.uuid);
+  if (busy === "rolling" || (busy === "owed" && (T?.owed?.({ actor, asker: HELD }) ?? []).length)) return `${who}'s test to keep hold of the power is already given`;
   if (!T?.giveTest) return "failed: the test engine is not loaded in the table's window (press F5 there)";
-  P.heldBusy.add(actor.uuid);
+  P.heldBusy.set(actor.uuid, "rolling");
   let r;
   try { r = await T.giveTest(actor, { ...E.HELD_TEST, why: `to keep hold of the power (${why})`, asker: HELD, turn: true, data: { actorUuid: actor.uuid, why, mode } }); }
   catch (e) { P.heldBusy.delete(actor.uuid); return `failed: ${String(e?.message ?? e).slice(0, 100)}`; }
@@ -580,7 +623,10 @@ export async function heldTest(actor, why, { mode = modeOf(G().scenes?.active) }
     await say(mode, `${E.HOLD_TAG} ${text}`);
     return text;
   }
-  if (r.state === "owed") return `${E.heldWords(who, held)}: a Hard Cool Test to keep it (${why}) is owed in their player's window; you get its result when they roll.`;
+  if (r.state === "owed") {
+    P.heldBusy.set(actor.uuid, "owed");   // until it is rolled, or the DM drops it
+    return `${E.heldWords(who, held)}: a Hard Cool Test to keep it (${why}) is owed in their player's window; you get its result when they roll.`;
+  }
   P.heldBusy.delete(actor.uuid);
   if (r.state === "away") return `${E.heldWords(who, held)}, and their player is away: the Cool Test cannot be rolled; rule it when they are back.`;
   return `failed: ${r.why ?? r.state}`;
@@ -609,6 +655,7 @@ async function heldResult(actor, res, { pc }) {
 async function onHeldResult({ entry, result }) {
   const actor = entry?.data?.actorUuid ? await globalThis.fromUuid?.(entry.data.actorUuid) : null;
   if (!actor) return "The caster is gone: nothing to keep or lose.";
+  P.heldBusy.set(actor.uuid, "rolling");
   try { return await heldResult(actor, result, { pc: isPCActor(actor) }); } finally { P.heldBusy.delete(actor.uuid); }
 }
 // "> Do: interrupt <who>, <why>" and "> Do: vent <who>" (do.js, the table GM's window)
@@ -684,7 +731,7 @@ export const RUNS = {
 // ---------------------------------------------------------------- start
 export function initPCMagic(helpers = {}) {
   api = helpers;
-  P.recs = new Map(); P.waits = new Map(); P.heldRerolls = new Map(); P.heldBusy = new Set(); P.wounds = new Map(); P.asked = new Map();
+  P.recs = new Map(); P.waits = new Map(); P.heldRerolls = new Map(); P.heldBusy = new Map(); P.wounds = new Map(); P.asked = new Map();
   P.pending = null; P.busy = new Set(); P.log = []; P.touchCtx = new Map();
   patchCasting();
   const H = globalThis.Hooks;
@@ -708,6 +755,7 @@ export function initPCMagic(helpers = {}) {
     const a = m?.magicPCReply;
     if (a?.to === G().user?.id) P.asked.get(a.rid)?.(a);
   });
-  // a reload: what holds power now is watched for a drop in Wounds
+  // a reload: what holds power now is watched for a drop in Wounds; a cast it was in the middle of goes on or goes to the DM
   try { if (isTable()) for (const a of G().actors ?? []) primeHeld(a); } catch {}
+  resumeCards().catch((e) => console.warn("Malus magic | casts after a reload", e));
 }
