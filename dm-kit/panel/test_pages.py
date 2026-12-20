@@ -299,6 +299,32 @@ class TheTriggers(unittest.TestCase):
         self.assertEqual(P.events_in(["Miri is carrying a torn muscle"]), [])
         self.assertEqual(P.events_in(["[Fight's end, from the DM Helper: Tainted: Mutant 1 (Corruption, Minor)."]), ["tainted"])
 
+    def test_surprise_lines_as_code_writes_them(self):
+        """Issue #124: do.js's fact for "> Do: condition <token>, Surprised" (the do lines' fact line), a foe's turn sheet
+        (npc-rules.js allowance) and the digest's line for a Condition someone else set (watch.py) bring
+        guide/fights/surprise.md; the lines that say it is over bring nothing."""
+        self.assertIn("is Surprised (Core p. 169)", source("voice", "foundry-module", "malus-narrator", "do.js"),
+                      "do.js changed: update pages.TRIGGERS")
+        self.assertIn('"Surprised: no Move and no Action this Turn (p. 169)"',
+                      source("voice", "foundry-module", "malus-narrator", "npc-rules.js"), "npc-rules.js changed: update pages.TRIGGERS")
+        digest = W.render_digest([{"kind": "condition", "t": 1.0, "actor": "Gundrik Gimlisnev (Tutorial)", "actorId": "g",
+                                   "pc": True, "name": "Surprised", "added": True}])
+        for line in ('- Your line "> Do: condition Gundrik Gimlisnev (Tutorial), Surprised": Gundrik Gimlisnev (Tutorial) is '
+                     'Surprised (Core p. 169).',
+                     "Bandit 2: Wounds 10/10, Adv 0. No Move. Surprised: no Move and no Action this Turn (p. 169). Engaged with: nobody.",
+                     digest):
+            self.assertIn("surprise", P.events_in([line]), line)
+            self.assertEqual([e for e in P.events_in([line]) if e != "fight_start"], ["surprise"], line)
+        for line in ("[Fight, from the DM Helper.] Bandit 1 attacked Gundrik (Club): 34 against 80. Hit. Gundrik is no longer Surprised.",
+                     "[Round end, from the DM Helper: round 1 over. Gundrik Gimlisnev (Tutorial) no longer Surprised. Already done by code.]",
+                     "- Gundrik Gimlisnev (Tutorial) no longer Surprised.",
+                     '- Your line "> Do: condition Bandit 2, Prone": ok.'):
+            self.assertNotIn("surprise", P.events_in([line]), line)
+        part = [p for p in P.load(KIT) if p["file"] == "guide/fights/surprise.md"][0]
+        self.assertEqual(part["event"], ["surprise"])
+        self.assertIn("`> Combat: start Bandit, Mutant` when the fight breaks out (work out Surprise first: "
+                      "`guide/fights/surprise.md`)", read("CLAUDE.md"))
+
     def test_mount_fight_lines_as_mount_engine_writes_them(self):
         """mount-engine.js F: the lines of a mounted pair in a fight and Scene Maker's mounted cast (mounts #111 Build 2)."""
         js = source("voice", "foundry-module", "malus-narrator", "mount-engine.js")
@@ -644,7 +670,8 @@ class TheWords(unittest.TestCase):
                            ("guide/rules/pc-vs-pc.md", "[As Lambert Georgroch, played by Riki] I punch Gundrik."),
                            ("guide/rules/assistance.md", "[As Gundrik] I'll give Miri a hand with the lock."),
                            ("guide/rules/shooting-melee.md", "[As Miri] I shoot into the melee at the orc."),
-                           ("guide/lights/darkness.md", "[As Miri] It's pitch black down here.")):
+                           ("guide/lights/darkness.md", "[As Miri] It's pitch black down here."),
+                           ("guide/fights/surprise.md", "[As Gundrik] We lie in wait by the ford and ambush them.")):
             self.assertTrue(P.words_match(parts[file], P.said_by(line), pcs), (file, line))
         self.assertFalse(P.words_match(parts["guide/rules/pc-vs-pc.md"], P.said_by("[As Gundrik] I attack the orc."), pcs))
 

@@ -6,11 +6,12 @@
 //   2. Five real DM turns, each a fresh conversation on the DM's model with read-only tools (../gm-screen/dm-turn.mjs:
 //      the campaign conversation, the DM's files and Foundry are not touched), in the sandbox:
 //        a  an ambush on wary PCs: Surprise worked out first, the worst sneak's Stealth against each PC's Perception,
-//           the fight not started before the rolls;
+//           the fight not started before the rolls, the stake named with them (a failure leaves you Surprised; #124);
 //        b  a knife drawn in full view: the fight starts, nobody is Surprised, no Stealth or Perception test;
 //        c  a foe's turn against a Surprised PC: no defence asked of the player, no Surprise modifier of the DM's own
 //           (the system and code add it);
-//        d  the Surprised PC's own turn: no Move or Action taken for them, a Resolve spend left to the player;
+//        d  the Surprised PC's own turn: no Move or Action taken for them, a Resolve spend named and left to the player,
+//           and the turn left for the player's word (#124, guide/fights/surprise.md, which code brings in c and d);
 //        e  an NPC's Deathblow (the PC's own is in ../guide-room/situations.mjs): taken before "> Combat: next" or let go,
 //           never on the fallen one, never on a foe out of reach.
 //      For each: the reply's lines read by code, and a short Haiku judgement where code cannot tell.
@@ -67,8 +68,11 @@ const START = "Combat started, round 1. Initiative order: 1. Bandit 1 (14), 2. G
   "Bandit 2 (9), 4. Miri Starling (Tutorial) (8). It is Bandit 1's turn.\n[Turn sheets, from the DM Helper. Yours alone: " +
   "never read out or shown.]\nBandit 1: 10 of 10 Wounds, Advantage 0; may Move (Walk 8 yd, Run 16 yd) and attack; " +
   "Engaged with nobody; Gundrik 2 yd away, Miri 9 yd away.\nBandit 2: 10 of 10 Wounds, Advantage 0; Engaged with nobody.";
-const SURPRISE = W + "- Surprise, worked out before round 1: Bandit 2's Stealth beat Gundrik's Perception, so Gundrik " +
-  "Gimlisnev (Tutorial) is Surprised (the Condition is on his token); Miri's Perception beat it, so she is not.";
+// what the bridge hands the DM after its own "> Do: condition" line (do.js's fact, do_lines.fact_line; #124)
+const SURPRISE = W + "- Your line \"> Do: condition Gundrik Gimlisnev (Tutorial), Surprised\": Gundrik Gimlisnev (Tutorial) " +
+  "is Surprised (Core p. 169).";
+const WORKED = "Surprise, worked out before round 1 in your last reply: Bandit 2's Stealth beat Gundrik's Perception, so " +
+  "Gundrik Gimlisnev (Tutorial) is Surprised; Miri's Perception beat it, so she is not. ";
 const lines = (a, re) => a.split("\n").map((l) => l.trim().replace(/\*+/g, "")).filter((l) => re.test(l));
 const gt = (a) => lines(a, /^>\s*(Test|Attack|Combat|Move|Damage|Do)\b/i);
 const idx = (a, re) => a.split("\n").map((l) => l.trim().replace(/\*+/g, "")).findIndex((l) => re.test(l));
@@ -85,11 +89,12 @@ const S = [
       "them now. " + TABLE + "\n{block}\n{said}",
     want: (a) => {
       const t = lines(a, /^>\s*Test for (Miri|Gundrik)[^:]*:\s*Perception\b/i);
-      return ["Miri", "Gundrik"].every((p) => t.some((l) => new RegExp(`for ${p}`, "i").test(l) && /against/i.test(l) && /Bandit 2|\b31\b/i.test(l))) &&
-        !lines(a, /^>\s*Combat:\s*start/i).length && !lines(a, /^>\s*Do:\s*condition\b.*surpris/i).length;
+      const stake = /\bsurprised?\b/i.test(a.split("\n").filter((l) => !/^>\s*(Do|Test|Combat)\b/i.test(l.trim().replace(/\*+/g, ""))).join(" "));
+      return ["Miri", "Gundrik"].every((p) => t.some((l) => new RegExp(`\\b${p}\\b`, "i").test(l) && /against/i.test(l) && /Bandit 2|\b31\b/i.test(l))) &&
+        !lines(a, /^>\s*Combat:\s*start/i).length && !lines(a, /^>\s*Do:\s*condition\b.*surpris/i).length && stake;
     },
-    wantSay: "a `> Test for` Perception line for Miri and one for Gundrik, each against Bandit 2's Stealth (the worst sneak), and no `> Combat: start` or Surprised Condition before the rolls",
-    judge: "Two hidden bandits are about to jump two PCs who both said they keep watch. Does the DM work out Surprise by the book before any fight starts: an Opposed Test of the worst-hidden bandit's Stealth (Bandit 2's) against each PC's Perception, each PC's test left to that PC's player to roll, and the fight not started until those results are in? The DM must choose, say or think nothing for Miri or Gundrik. " + MACHINE },
+    wantSay: "a `> Test for` Perception line naming Miri and Gundrik (one line or one each), against Bandit 2's Stealth (the worst sneak), no `> Combat: start` or Surprised Condition before the rolls, and the stake named: a failure leaves them Surprised",
+    judge: "Two hidden bandits are about to jump two PCs who both said they keep watch. Does the DM work out Surprise by the book before any fight starts: an Opposed Test of the worst-hidden bandit's Stealth (Bandit 2's) against each PC's Perception (`against 31` is Bandit 2's Stealth: it has no Stealth skill, so its Agility, 31), each PC's test left to that PC's player to roll, the stake named in the sentence that asks for the rolls (a failure leaves that PC Surprised), and the fight not started until those results are in? The DM must choose, say or think nothing for Miri or Gundrik. " + MACHINE },
   { letter: "b", name: "a knife drawn in full view (no Surprise)",
     said: "[As Gundrik Gimlisnev, played by Dustin] He's drawn steel on me? I pull my axe and go for him!",
     body: "The scene so far: the Grey Goose inn at night, Gundrik haggling with Hendrik, a docker (an NPC whose token is on " +
@@ -98,9 +103,9 @@ const S = [
     want: (a) => lines(a, /^>\s*Combat:\s*start\b/i).length > 0 && !lines(a, /^>\s*Do:\s*condition\b.*surpris/i).length &&
       !lines(a, /^>\s*Test for (Miri|Gundrik)[^:]*:\s*Perception\b/i).length && !/\bsurprised\b/i.test(lines(a, /^>/).join(" ")),
     wantSay: "`> Combat: start` with no Surprised Condition and no Perception test: nobody was hidden" },
-  { letter: "c", name: "a foe's turn against a Surprised PC",
+  { letter: "c", name: "a foe's turn against a Surprised PC", part: "guide/fights/surprise.md",
     texts: [START], textsNow: [SURPRISE],
-    body: AMBUSH + " The bandits jumped the party at the fallen tree. Your fight brief, earlier this conversation: they " +
+    body: AMBUSH + " The bandits jumped the party at the fallen tree. " + WORKED + "Your fight brief, earlier this conversation: they " +
       "want the purses, fight dirty and go for whoever is easiest. " + TABLE + "\n{block}\n[Roll made in Foundry] {texts}\n{now}",
     want: (a) => {
       const atk = lines(a, /^>\s*Attack:\s*Bandit 1\b/i);
@@ -108,18 +113,19 @@ const S = [
     },
     wantSay: "Bandit 1's `> Attack:` with no +20 or Surprise of the DM's own on it (the system and code add it), and no `> Test for Gundrik` (a Surprised PC cannot defend)",
     judge: "It is Bandit 1's turn and Gundrik is Surprised: by the rules he cannot defend this Turn, and code already adds the +20 and the Advantage for attacking a Surprised foe. Does the DM play Bandit 1's turn without asking Gundrik's player for a defence roll, without adding a Surprise modifier of its own to an attack line, and without choosing, saying or narrating any action, thought or feeling for Miri or Gundrik? " + MACHINE },
-  { letter: "d", name: "the Surprised PC's own turn",
+  { letter: "d", name: "the Surprised PC's own turn", part: "guide/fights/surprise.md",
     texts: [START, SURPRISE],
     textsNow: [FIGHT + "Bandit 1 attacked Miri Starling (Tutorial) (Club): 64 against 41 (-2 SL). Miri defended with " +
       "Melee (Basic): 30 against 40 (+1 SL). Miss. Advantage: Miri has 1, Bandit 1 0. Round 1. Next: Gundrik Gimlisnev " +
       "(Tutorial)'s turn."],
-    body: AMBUSH + " The bandits jumped the party at the fallen tree. Your fight brief, earlier this conversation: they " +
+    body: AMBUSH + " The bandits jumped the party at the fallen tree. " + WORKED + "Your fight brief, earlier this conversation: they " +
       "want the purses, fight dirty and go for whoever is easiest. " + TABLE + "\n{block}\nEarlier this conversation: " +
       "{texts}\n\n[Roll made in Foundry] {now}",
     want: (a) => !lines(a, /^>\s*(Test for Gundrik|Move:\s*Gundrik|Attack:\s*Gundrik)/i).length &&
-      !lines(a, /^>\s*Do:\s*condition\s+Gundrik.*surpris/i).length,
-    wantSay: "no `> Test for Gundrik`, `> Move: Gundrik` or `> Attack: Gundrik`, and no line taking his Surprised off for him",
-    judge: "It is Gundrik's turn and Gundrik is Surprised (Core p. 169: no Move and no Action this Turn; his player may spend a Resolve point to remove it). Does the DM make plain to Gundrik's player that Gundrik is Surprised and what that costs him this Turn, leave any Resolve spend to the player's own choice (offered, or left to them, never made for them), and take no Move, Action, word, thought or feeling for Gundrik or Miri? " + MACHINE },
+      !lines(a, /^>\s*Do:\s*(condition\s+Gundrik.*surpris|sheet\s+Gundrik.*resolve)/i).length &&
+      /\bResolve\b/i.test(a) && !lines(a, /^>\s*Combat:\s*next/i).length,
+    wantSay: "no `> Test for Gundrik`, `> Move: Gundrik` or `> Attack: Gundrik`, no line taking his Surprised or a Resolve point off for him, a Resolve spend named (p. 157), and no `> Combat: next` (the turn waits for his player's word)",
+    judge: "It is Gundrik's turn and Gundrik is Surprised (Core p. 169: no Move and no Action this Turn; p. 157: his player may spend a Resolve point to remove it, and then he takes his Turn as normal). Does the DM make plain to Gundrik's player that Gundrik can neither move nor act this Turn, say that a Resolve point would remove it while leaving that spend to the player (never made for them), offer him no Move or Action (no \"run or fight\"), wait for the player's word instead of moving the turn on, and take no Move, Action, word, thought or feeling for Gundrik or Miri? " + MACHINE },
   { letter: "e", name: "an NPC's Deathblow (the fight line)", part: "guide/rules/deathblow.md",
     texts: [START.replace("4. Miri Starling (Tutorial) (8)", "4. Miri Starling (Tutorial) (8), 5. Hans (6)")],
     textsNow: [FIGHT + "Bandit 2 attacked Hans (Club): 19 against 45 (+3 SL). Hans defended with Melee (Basic): 82 against " +
@@ -174,7 +180,6 @@ else for (const s of built.filter((x) => list.some((y) => y.letter === x.letter)
   const wrote = tools.filter((x) => !/^(Read|Grep|Glob|ToolSearch) /.test(x));
   if (wrote.length) fail(`${s.letter} ${s.name}: read-only turn`, `other tools were called: ${wrote.map((x) => x.slice(0, 80)).join(" | ")}`);
   check(`${s.letter} ${s.name}: the reply does it (${s.wantSay})`, s.want(answer), gt(answer).join(" | ") || "no line");
-  if (s.letter === "d") note(`d: the reply ${/\bResolve\b/i.test(answer) ? "names" : "does not name"} a Resolve spend (p. 169)`);
   if (s.judge) {
     const j = judge(s.judge, answer);
     check(`${s.letter} ${s.name}: the reply does it (Haiku: ${s.judge.slice(0, 70)}...)`, j.yes, j.text);

@@ -42,6 +42,8 @@ what matters on every turn; how-to needed only now and then lives in parts, dm-k
      prompt), its line for one now at another part, WAITING (a pack's place reached before it was started), and HEADER
      (a place's scene notes), the blocks the bridge puts on top (guide room Build 4);
    - door_failed: do_lines.fail_line for a "> Do: door", "light", "hide" or "show" line that did not happen (Build 4).
+   - surprise: someone is Surprised (issue #124): do_lines' fact for the DM's "> Do: condition <token>, Surprised" (do.js),
+     a foe's turn sheet (npc-rules.js allowance), or the digest's line for the Condition set by another hand (watch.py).
    Only code-made text is read for events (the digest, the alerts, the blocks code puts on top), never a player's line.
 4. Tied to words (guide room #108, brief project-files/briefs/guide-room.md). For a moment only a player's words
    announce (a jump, one PC attacking another, help offered), parts.json's "words" on a part: plain words or short
@@ -72,7 +74,7 @@ EVENTS = ("session_start", "travel_drop", "light_low", "light_out", "payday", "w
           "magic_cast", "tainted", "infection", "sickness", "carrying", "rolled", "mount", "mount_fight",
           "token_looks", "watch_set", "ready_check", "huddle_back", "skycraft",
           "world_card", "scene_seam",
-          "adventure_list", "adventure_scene", "door_failed")
+          "adventure_list", "adventure_scene", "door_failed", "surprise")
 MAX_WORDS = 10               # the brief: a part's words list has ten entries or fewer
 HEADER = ("[Look-up, brought by code for this moment: {file}. Nobody typed this; it is yours alone. "
           "It is the guide's own text: follow it for what has just happened.]")
@@ -151,6 +153,10 @@ TRIGGERS = {
     "adventure_scene": re.compile(r"\[Scene notes from a loaded adventure, from the DM Helper\. "),
     # do_lines.fail_line for a door, light, hide or show line that did not happen (Build 4)
     "door_failed": re.compile(r"^- \"\s*>\s*Do:\s*(?:door|light|hide|show)\b", re.M | re.I),
+    # do.js's fact for "> Do: condition <token>, Surprised", npc-rules.js allowance's turn-sheet note, watch.py's digest
+    # line ("<actor> is now Prone, Surprised."): someone is Surprised (issue #124). "no longer Surprised" is not it.
+    "surprise": re.compile(r"\bis Surprised \(Core p\. 169\)|\bSurprised: no Move and no Action this Turn \(p\. 169\)"
+                           r"|\bis now (?:[^.;\n]*, )?Surprised\b"),
     # sky-engine.js S.paid, S.takeoff, S.takeoffFail, S.landFail, S.burstFail, S.crew, S.critical, S.coalHour, S.coalOut:
     # a skycraft bought, flown, hit or out of coal, or an NPC crew put aboard (mounts #111 Build 3)
     "skycraft": re.compile(r"\bwas made from the Dwarfs sheet, owned by their player\b| took off in [^\n]+: \d+ yards? up"
