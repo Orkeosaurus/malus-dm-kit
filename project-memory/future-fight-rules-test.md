@@ -28,6 +28,11 @@ parry still -20), #123 Surprise FAILs in fight.js (+20 counted twice with the sy
 and the Round's end don't end it; fix is small), #124 guide on a Surprised PC's Turn (the DM offered "bargain, run or
 fight", no Resolve), #125 Engaged P2 (hand-put status not taken off, twice; maybe the hidden Gamemaster window's
 throttled timers). #79 CLOSED 12-20 on Dustin's "ok" (thread resolved too); his sandbox-night look still owed.
+**#123 Surprise LIVE, PC step PASSED 12-20 (main e0652bc; s1-s8 all PASS, table rules 37/37, round end 35 PASS):**
+the melee +20 is the system's alone (once), none on shots; Surprise ends after any first attack (missed shot, free
+attack) and at the Round's end (round-end.js, "X no longer Surprised"). The +1 Surprise Advantage is given before the
+roll (by design) and counts +10 on the card, so s1/s3/s7/s8 expect base+30/+10/+30/+30. Seen that night: a reload put
+both the hidden login and Dustin's GM window on the login page (start-foundry.mjs brought Claude back).
 
 **Facts learned (WFRP4e 10.1.2, keep):** a weapon's `_preUpdate` resets `system.offhand.value` whenever an update
 touches `system.equipped` (two updates); a Core "Human" fights with a Weapon trait, no weapon item; an unrolled
