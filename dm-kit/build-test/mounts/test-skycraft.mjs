@@ -13,6 +13,9 @@
 // is cast with an NPC crew and flown by Move lines. Dice are forced where a roll decides a check (MalusTests.ask("force")
 // in the table's window, MalusTests.forced in a player's, MalusFight's for an attack). The campaign's PCs are compared
 // before and after. Prints PASS / FAIL / INFO lines; exits 1 on a FAIL.
+// Blows at vehicles (#129): a goblin's at the DM's Gyrocopter standing, moving (its NPC pilot opposes; by the DM's word, and
+// by the path of a fight's own Turn), at 0 Wounds; at a wagon and a boat from the packs (step 10); at the War Balloon a
+// player steers (step 11). The fight engine keeps its lines to itself meanwhile (quiet), so no DM turn is spent on them.
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
@@ -27,7 +30,7 @@ const argv = process.argv.slice(2);
 const KEEP = argv.includes("--keep");
 const CLEANUP = argv.includes("--cleanup");
 const FIELD = "zz Skycraft test";
-const GOB = "zz Sky Goblin", NPCGYRO = "zz NPC Gyrocopter", BALLOON = "zz War Balloon";
+const GOB = "zz Sky Goblin", NPCGYRO = "zz NPC Gyrocopter", BALLOON = "zz War Balloon", WAGON = "zz Test Wagon", BOAT = "zz Test Boat";
 const BRIDGE = "http://127.0.0.1:30777";
 const EDGE = "C:\\Program Files (x86)\\Microsoft\\Edge\\Application\\msedge.exe";
 const SAIL_UUID = "Compendium.wfrp4e-dwarfs.items.Item.RjeALCrsOHPkwf09";   // the Dwarfs pack's Sail (Skycraft) skill
@@ -67,6 +70,32 @@ const cardOf = (id) => inPage((id) => {
 }, id);
 // a line the table's window sent the DM with a rolled owed test (the take-off's words ride on that turn, not the digest)
 const tableLine = (t0, re, ms = 45000) => waitFor(async () => ((await ev(`MalusTests.ask("state")`, 20000)).lines ?? []).filter((x) => x.at >= t0).map((x) => String(x.text)).find((x) => re.test(x)) ?? null, ms, 1500);
+
+// a blow at a vehicle (#129): the attack line played in the table's window with its dice set -> {told: the engine's line for
+// it, hit: {damage, lost}, before, after (the vehicle's sheet), dmg, sl (the attack's own)}. player: what a player's window does meanwhile
+const quietFight = (on) => ev(`MalusFight.ask("quiet", ${!!on})`, 15000);
+const sheetOf = (name) => inPage((n) => { const a = window.__sk.tok(n)?.actor; return a ? { w: Number(a.system.status.wounds.value), max: Number(a.system.status.wounds.max), tb: Number(a.system.characteristics.t?.bonus ?? 0),
+  crits: (a.itemTypes.critical ?? []).length, prone: !!a.hasCondition?.("prone"), oppose: !!a.flags?.oppose, length: a.system.details?.length?.value ?? null } : null; }, name);
+const engineLines = async (t0) => ((await ev(`MalusFight.ask("state")`, 15000).catch(() => null))?.lines ?? []).filter((l) => l.at >= t0).map((l) => String(l.text));
+async function blow(line, at, dice, player = null) {
+  const before = await sheetOf(at), t0 = Date.now();
+  await sleep(50);
+  await forceFight(dice);
+  const r = await ev(`MalusFight.ask("attack", ${J({ line, mode: MODE })})`, 60000).catch((e) => ({ error: e.message }));
+  const did = player ? await player() : null;
+  const told = await waitFor(async () => (await engineLines(t0)).find((x) => / attacked |could not be finished|did nothing/.test(x)) ?? null, 45000, 1000) ?? "";
+  await sleep(1000);
+  await forceFight([]);
+  const a = r?.messageId ? await inPage((id) => { const t = game.messages.get(id)?.system?.test; return { dmg: Number(t?.item?.Damage), sl: Number(t?.result?.SL), target: Number(t?.result?.target), blow: t?.preData?.options?.malusVehicle ?? null }; }, r.messageId) : {};
+  const m = told.match(/Hit, vehicle: (-?\d+) damage, (\d+) after/);
+  const out = { line, told, hit: m ? { damage: Number(m[1]), lost: Number(m[2]) } : null, before, after: await sheetOf(at), ...a, ...(r?.error ? { error: r.error } : {}), ...(did ? { did } : {}) };
+  info(`   ${line} -> ${told.replace(/^\[Fight[^\]]*\]\s*/, "") || J(r)}`);
+  return out;
+}
+// the harm is the vehicle's: what the line says it lost is gone from its sheet, by its Toughness Bonus alone (at least 1),
+// no Critical Wound, no Prone, no flag left
+const harmed = (b, slOver) => !!b.hit && b.hit.damage === b.dmg + slOver && b.hit.lost === Math.max(1, b.hit.damage - b.before.tb)
+  && b.before.w - b.after.w === Math.min(b.before.w, b.hit.lost) && !b.after.prone && !b.after.oppose && b.after.crits === b.before.crits;
 
 // ---------- a player's window (a headless Edge logged in as a copy's player); two run side by side ----------
 function playerWindow(port) {
@@ -294,6 +323,12 @@ try {
       out.arrow = [...idx].find((e) => e.type === "ammunition" && /^arrows?$/i.test(e.name))?._id ?? null;
     }
     out.sail = !!(await fromUuid("Compendium.wfrp4e-dwarfs.items.Item.RjeALCrsOHPkwf09"));
+    // #129: a cart or wagon and a boat, of the vehicle sheets in the packs
+    out.vehicles = [];
+    for (const p of game.packs.filter((x) => x.documentName === "Actor")) for (const e of p.index) if (e.type === "vehicle") out.vehicles.push(`${p.collection}: ${e.name}`);
+    const pick = (re) => out.vehicles.map((x) => x.split(": ").slice(1).join(": ")).filter((n) => re.test(n)).sort((a, b) => a.length - b.length)[0] ?? null;
+    out.wagon = pick(/\b(?:wagon|cart|coach|carriage)\b/i);
+    out.boat = pick(/\b(?:barge|\w*boat|\w*ship)\b/i);
     return out;
   });
   info(`1. ${J(probe)}`);
@@ -560,6 +595,68 @@ try {
       info(`10. ${r10c}`);
       const ng4 = await waitFor(async () => { const g = await tok(NPCGYRO); return g?.e === 0 ? g : null; }, 20000) ?? await tok(NPCGYRO);
       check(/^ok/.test(r10c) && ng4?.e === 0 && (await tokId(crew.id)).e === 0, "10. the DM's ruling brings it down with no test (\"land, no test\")", { r10c, ng4 });
+
+      // ---- #129: blows at vehicles, the DM's lines (the goblin with a melee attack of its own, by name)
+      await quietFight(true);
+      try {
+        const mel = await inPage((n) => { const a = window.__sk.tok(n)?.actor; return a?.itemTypes.weapon.find((w) => w.system.isMelee)?.name ?? a?.itemTypes.trait.find((t) => t.system.rollable?.damage && t.system.isMelee)?.name ?? null; }, GOB);
+        info(`10. #129: the goblin strikes with ${mel}; the vehicles in the packs: ${J(probe.vehicles)}`);
+        const hit = `> Attack: ${GOB} on`, with_ = mel ? `, ${mel}` : "";
+        const own = async () => (await inPage((id) => { const a = window.__sk.scene().tokens.get(id)?.actor; return a ? Number(a.system.status.wounds.value) : null; }, crew.id));
+        const crew0 = await own();
+        const b1 = await blow(`${hit} ${NPCGYRO}${with_}, standing still`, NPCGYRO, [{ roll: 12 }]);
+        check(/did not defend \(it stands still, so it counts as -10 SL: Dwarfs/.test(b1.told) && harmed(b1, b1.sl + 10), "10. #129: a blow at the gyrocopter standing still: against -10 SL, its Toughness Bonus alone off the damage", b1);
+        const b2 = await blow(`${hit} ${NPCGYRO}${with_}, standing still`, NPCGYRO, [{ roll: 95 }]);
+        check(b2.sl < 0 && harmed(b2, b2.sl + 10), "10. #129: a failed roll still beats -10 SL", b2);
+        const b3 = await blow(`${hit} ${NPCGYRO}${with_}, moving`, NPCGYRO, [{ roll: 12 }, { roll: 95 }]);
+        const dsl = Number(b3.told.match(/defended with .*?\(([+-]\d+) SL/)?.[1] ?? NaN);
+        check(b3.told.includes(`defended with ${crew.name}'s Sail (Skycraft)`) && harmed(b3, b3.sl - dsl), "10. #129: moving, its pilot opposes with Sail (Skycraft); the lost defence harms the craft", b3);
+        check((await own()) === crew0, "10. #129: and never the pilot", { was: crew0, now: await own() });
+        const b4 = await blow(`${hit} ${NPCGYRO}${with_}, moving`, NPCGYRO, [{ roll: 95 }, { roll: 3 }]);
+        check(/Miss: zz NPC Gyrocopter won by/.test(b4.told) && b4.after.w === b4.before.w && !b4.after.oppose, "10. #129: a won defence: a miss, no Wounds", b4);
+        const b5 = await blow(`${hit} ${NPCGYRO}${with_}, moving, free`, NPCGYRO, [{ roll: 95 }]);
+        check(/did not defend \(a free attack\)\. Miss/.test(b5.told) && b5.after.w === b5.before.w, "10. #129: a free attack on it moving: nobody opposes, a failed roll misses", b5);
+        // no word from the DM: what the map shows. In a fight, the craft flown since its pilot's last Turn began is moving
+        const c0 = await blow(`${hit} ${NPCGYRO}${with_}`, NPCGYRO, [{ roll: 12 }]);
+        check(/it stands still/.test(c0.told), "10. #129: no word on the line and no fight on: it stands still", c0);
+        const fightId = await inPage(async ({ names, id }) => {
+          const s = window.__sk.scene();
+          if (globalThis.MalusRounds) MalusRounds.hold = true;
+          const c = await Combat.create({ scene: s.id, active: true, flags: { world: { fightTest: true } } });
+          const ts = [s.tokens.get(id), ...names.map((n) => window.__sk.tok(n))];
+          await c.createEmbeddedDocuments("Combatant", ts.map((t, i) => ({ tokenId: t.id, sceneId: s.id, actorId: t.actorId, initiative: 50 - i })));
+          await c.startCombat();
+          return c.id;
+        }, { names: [GOB], id: crew.id });
+        try {
+          await sleep(1500);
+          await inPage(async (id) => { const t = window.__sk.scene().tokens.get(id); await t.move([{ x: t.x + 600, y: t.y }], { method: "api", autoRotate: false, constrainOptions: { ignoreWalls: true, ignoreCost: true } }); await window.__sk.sleep(2500); }, ng.id);
+          const hist = await inPage((ids) => ids.map((id) => { const t = window.__sk.scene().tokens.get(id); return { name: t.name, x: t.x, path: (t.movementHistory ?? []).map((w) => [w.x, w.y]) }; }), [ng.id, crew.id]);
+          const b6 = await blow(`${hit} ${NPCGYRO}${with_}`, NPCGYRO, [{ roll: 95 }, { roll: 3 }]);
+          check(b6.told.includes(`defended with ${crew.name}'s Sail (Skycraft)`), "10. #129: flown in its pilot's Turn of a fight: it is moving, by the map, with no word from the DM", { b6, hist });
+        } finally { await inPage(async (id) => { await game.combats.get(id)?.delete(); if (globalThis.MalusRounds) MalusRounds.hold = false; return true; }, fightId).catch((e) => fail("10. #129: the test's fight could not be taken off the tracker", String(e))); }
+        // a Critical, and 0 Wounds
+        const wounds0 = (await sheetOf(NPCGYRO)).w;
+        const setW = (n, v) => inPage(async ({ n, v }) => { await window.__sk.tok(n).actor.update({ "system.status.wounds.value": v }); await window.__sk.sleep(500); return true; }, { n, v });
+        await setW(NPCGYRO, 1);
+        const b7 = await blow(`${hit} ${NPCGYRO}${with_}, standing still`, NPCGYRO, [{ roll: 11 }]);
+        check(/A Critical on zz NPC Gyrocopter: no Critical Wound/.test(b7.told) && /is at 0 Wounds: destroyed/.test(b7.told) && b7.after.w === 0 && !b7.after.prone && b7.after.crits === b7.before.crits,
+          "10. #129: a Critical that takes it to 0 Wounds: no Critical Wound on its sheet, no Prone, destroyed by the Dwarfs book", b7);
+        await setW(NPCGYRO, wounds0);
+        // a land vehicle (Enemy in Shadows Companion) and a boat (Sea of Claws)
+        const put = async (name, as, at) => { info(`10. #129: ${(await SM({ action: "cast", who: [{ name, as, at, hidden: false }] })).split("\n")[0]}`); return waitFor(() => tok(as), 10000); };
+        if (probe.wagon && await put(probe.wagon, WAGON, [60, 30])) {
+          const w1 = await blow(`${hit} ${WAGON}${with_}`, WAGON, [{ roll: 95 }]);
+          check(/stands still hits automatically: Enemy in Shadows Companion/.test(w1.told) && harmed(w1, 0), `10. #129: a failed blow at the ${probe.wagon} standing still hits at +0 SL`, w1);
+          const w2 = await blow(`${hit} ${WAGON}${with_}, moving`, WAGON, [{ roll: 95 }]);
+          check(/a called shot at -20/.test(w2.told) && /Miss: the attack failed/.test(w2.told) && w2.target === w1.target - 20, "10. #129: moving, a called shot at -20, and a failed one misses", { w1: w1.target, w2 });
+        } else fail("10. #129: no cart or wagon from the packs on the map", probe.vehicles);
+        if (probe.boat && await put(probe.boat, BOAT, [70, 10])) {
+          const v1 = await blow(`${hit} ${BOAT}${with_}`, BOAT, [{ roll: 12 }]);
+          check(/a blow at a boat hits automatically: Sea of Claws/.test(v1.told) && !!v1.hit && v1.before.w - v1.after.w === v1.hit.lost && (v1.hit.lost > 0 || /too small to harm a boat/.test(v1.told)),
+            `10. #129: a blow at the ${probe.boat} (Length ${v1.before?.length}) hits, and its Size table says what it does`, v1);
+        } else fail("10. #129: no boat from the packs on the map", probe.vehicles);
+      } finally { await quietFight(false).catch(() => {}); }
     } else fail("10. the NPC Gyrocopter or its crew is not on the map", { ng, crew });
   } else fail("10. no NPC sheet in the packs for a crew", probe);
 
@@ -591,6 +688,31 @@ try {
   const dx = b11b.x - b11.x, dy = b11b.y - b11.y;
   check(dx === 600 && dy === 200 && h11b.x - h11.x === dx && h11b.y - h11.y === dy && d11b.x - dd11.x === dx && d11b.y - dd11.y === dy,
     "11. the War Balloon moved, both copies carried with it", { balloon: [dx, dy], h: [h11b.x - h11.x, h11b.y - h11.y], d: [d11b.x - dd11.x, d11b.y - dd11.y] });
+  // #129: a blow at the moving balloon is its pilot's to oppose, and the pilot is a player's: never rolled by code (Rule Zero)
+  await quietFight(true);
+  try {
+    const labels = () => PD.run(() => MalusFight.fightOffers().map((o) => o.label));
+    const act = (re, dice = null) => PD.run(async ({ re, dice }) => {
+      const r = new RegExp(re), sleep = (ms) => new Promise((x) => setTimeout(x, ms));
+      for (let i = 0; i < 40; i++) {
+        const o = MalusFight.fightOffers().find((x) => r.test(x.label));
+        if (o) { if (dice) MalusFight.forceHere(dice); const said = `${o.label} (${o.title.slice(0, 90)})`; try { await o.run(); } catch (e) { return `${said} threw: ${String(e?.message ?? e).slice(0, 200)}`; } return said; }
+        await sleep(500);
+      }
+      return `no such button: ${MalusFight.fightOffers().map((o) => o.label).join(" | ") || "none"}`;
+    }, { re, dice });
+    const sheetD = () => inPage((id) => { const a = game.actors.get(id); return { w: Number(a.system.status.wounds.value), fortune: Number(a.system.status.fortune?.value ?? 0), oppose: !!a.flags?.oppose }; }, D.id);
+    const dBefore = await sheetD(), dName = (await tokId(D.token)).name;
+    const p1 = await blow(`> Attack: ${GOB} on ${BALLOON}, moving`, BALLOON, [{ roll: 95 }], async () => { await sleep(4000); const l = await labels(); return { labels: l, said: await act("^Defend with", [{ roll: 3 }]) }; });
+    check((p1.did?.labels ?? []).some((l) => /^Defend with Sail \(Skycraft\)/.test(l)) && p1.did.labels.includes("Don't defend"), "11. #129: the pilot's player gets the choice: Defend with Sail (Skycraft), or not", p1.did);
+    check(p1.told.includes(`defended with ${dName}'s Sail (Skycraft)`) && /Miss: zz War Balloon won by/.test(p1.told) && p1.after.w === p1.before.w, "11. #129: their own roll is the balloon's defence, and wins", p1);
+    const p2 = await blow(`> Attack: ${GOB} on ${BALLOON}, moving`, BALLOON, [{ roll: 3 }], async () => ({ said: await act("^Defend with", [{ roll: 95 }]), take: (await sheetD()).fortune > 0 ? await act("^Hit on the") : "no Fortune, so no wait" }));
+    check(p2.told.includes(`defended with ${dName}'s Sail (Skycraft)`) && !!p2.hit && p2.before.w - p2.after.w === p2.hit.lost && !p2.after.oppose, "11. #129: a lost one harms the balloon", p2);
+    const p3 = await blow(`> Attack: ${GOB} on ${BALLOON}, moving`, BALLOON, [{ roll: 3 }], async () => ({ said: await act("^Don't defend") }));
+    check(/did not defend \(its driver did not oppose the blow\)/.test(p3.told) && !!p3.hit && p3.before.w - p3.after.w === p3.hit.lost, "11. #129: \"Don't defend\" from the player's own window: an undefended blow", p3);
+    const dAfter = await sheetD();
+    check(dAfter.w === dBefore.w && !dAfter.oppose, "11. #129: the pilot lost no Wounds, and no defence is left open on them", { dBefore, dAfter });
+  } finally { await quietFight(false).catch(() => {}); }
   info(`11. ${H.name} gets off: ${await PH.press(H.id, "alight", bal.id)}`);
   info(`11. ${D.name} gets off: ${await PD.press(D.id, "alight", bal.id)}`);
   const back11 = await waitFor(async () => ((await ownsBal(PD)) === false ? "taken back" : null), 15000);

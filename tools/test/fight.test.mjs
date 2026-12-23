@@ -15,7 +15,7 @@ const F = await import(MOD("fight.js"));
 // ---------- the DM's lines ----------
 test("parseAttackLine: attacker, target, weapon, modifier with its reason, free and charge", () => {
   assert.deepEqual(F.parseAttackLine("> Attack: Bandit 2 on Gundrik"),
-    { attacker: "Bandit 2", target: "Gundrik", weapon: null, modifier: 0, notes: [], free: false, charge: false, group: false, outnumber: null, second: false });
+    { attacker: "Bandit 2", target: "Gundrik", weapon: null, modifier: 0, notes: [], free: false, charge: false, group: false, outnumber: null, second: false, moving: null });
   const a = F.parseAttackLine("> **Attack:** Bandit Leader on Miri, Crossbow, -10 long range, +20 aimed, charge");
   assert.equal(a.attacker, "Bandit Leader");
   assert.equal(a.target, "Miri");
@@ -1525,4 +1525,16 @@ test("vehicleOdds: a shot at a vehicle counts its Size by the books in place of 
   globalThis.game.scenes = scenes;
   F.afterSetup(t);
   assert.equal(t.preData.testModifier, 40, "afterSetup puts it right in every window, the system's words or none");
+});
+
+test("a vehicle struck at (#129): the DM's word on a line, and the names of its parts", () => {
+  assert.equal(F.parseAttackLine("> Attack: Orc on Coach, Axe, moving").moving, true);
+  const a = F.parseAttackLine("> Attack: Orc on Coach, standing still, -10 rain");
+  assert.deepEqual([a.moving, a.weapon, a.modifier, a.notes], [false, null, -10, ["rain"]]);
+  assert.deepEqual(F.fightPart("moving"), { moving: true });
+  assert.deepEqual(F.fightPart("it is standing still"), { moving: false });
+  assert.equal(F.fightPart("moving speech"), null);
+  assert.equal(F.locationName("lArm", { type: "vehicle" }), "vehicle");
+  assert.equal(F.locationName("lArm"), "left arm");
+  assert.deepEqual(F.defenceOptions({ type: "vehicle", system: { characteristics: { t: { value: 60 } } } }), [], "no Dodge: it has no Agility");
 });

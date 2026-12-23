@@ -106,9 +106,9 @@ async function whisperPlayer(actor, words) {
   } catch (e) { console.warn("Malus fight | late whisper", e); }
 }
 // the DM's digest hears of a held hit, and of its end (watch.js "hold" events; watch.py prints only one still waiting)
-export function holdSay(r, def, moment = false) {
+export function holdSay(r, def, moment = false, on = "") {   // on: the vehicle hit, when def is its driver (#129)
   r.held = true;
-  const line = holdLine({ pc: nameOf(def), player: playerName(def), seconds: (r.until - Date.now()) / 1000, moment });
+  const line = holdLine({ pc: on || nameOf(def), player: playerName(def), seconds: (r.until - Date.now()) / 1000, moment });
   try { globalThis.DMHelperWatch?.hold?.({ id: r.id, line, until: r.until, mode: r.mode }); } catch (e) { console.warn("Malus fight | hold", e); }
 }
 export function holdEnd(r) {

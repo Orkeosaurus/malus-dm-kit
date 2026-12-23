@@ -11,10 +11,12 @@ import { attackBonus, defencesAgainst, defenceChoice } from "./fight-rules.js";
 import { unopposedWhy } from "./fight-settle.js";
 import { isAttack, openHandler, engineRunning, G, isRanged, playersScene, targetFor, nameOf, sceneOf, want, until, isPCActor, modeOf, ensureOppose, rec,
   takeWanted, forced, fightOn, tokenDoc, tokenOf, sleep, engagedTokens, localized, tellDM, gained, roundAndNext, config } from "./fight-table.js";
+import { isVehicle, meetBlow } from "./fight-vehicle.js";
 import { strayText, shotRefusal, refusedLine, unloaded, reloadLine } from "./fight-words.js";
 
 // the defences an actor has: Dodge, each melee weapon in hand, its first melee trait (as the system's own card offers)
 export function defenceOptions(actor) {
+  if (isVehicle(actor)) return [];   // it has none of its own: its driver may (fight-vehicle.js, #129)
   const ch = actor?.system?.characteristics ?? {};
   const skills = actor?.itemTypes?.skill ?? [];
   const dodge = skills.find((s) => lc(s.name) === "dodge");
@@ -157,6 +159,7 @@ export async function onHandler(msg) {
   r.touch = w?.touch ?? null;   // a touch spell's Opposed Melee (Brawling) Test (magic.js, #93): no damage, the spell decides
   const actor = target.actor;
   const ranged = isRanged(A.item);
+  if (isVehicle(actor) && !ranged) return meetBlow(id, r, A, target);   // a blow at a vehicle (#129)
   const cannot = r.free || !!r.stray || actor.hasCondition?.("unconscious") || actor.hasCondition?.("surprised");
   const close = closeShot(A.item, r.attackerTokenId, target);   // a Pistol at the foe it is Engaged with: a Melee skill may oppose it
   if (cannot || !defencesAgainst(defenceOptions(actor), { ranged, close }).length) {
@@ -177,7 +180,8 @@ export async function rollDefence(actor, opt, handlerId, { open = false } = {}) 
   await ensureOppose(actor, handlerId);
   const ctx = { skipDialog: true, skipTargets: true, ...(open ? { fields: { rollMode: "publicroll" } } : {}) };
   let test;
-  if (opt.kind === "dodge") test = await actor.setupSkill(opt.item ?? "Dodge", ctx);
+  if (opt.kind === "drive") test = await actor.setupSkill(opt.item, ctx);   // the driver of a vehicle struck at (#129)
+  else if (opt.kind === "dodge") test = await actor.setupSkill(opt.item ?? "Dodge", ctx);
   else if (opt.kind === "trait") test = await actor.setupTrait(opt.item, ctx);
   else test = await actor.setupWeapon(opt.item ?? actor.items.get(opt.id), ctx);
   forced(test);
@@ -308,7 +312,7 @@ export async function npcAttack(a, mode) {
     try { if (!actor.hasSystemEffect?.("dualwielder")) await actor.addSystemEffect?.("dualwielder"); } catch (e) { console.warn("Malus fight | Dual Wielder effect", e); }
   }
   forced(test);
-  afterSetup(test, { group: grp?.info ?? null, outnumber: a.outnumber ?? null });   // Shooting into Melee's -20 or the group's marks; a blow's outnumbering
+  afterSetup(test, { group: grp?.info ?? null, outnumber: a.outnumber ?? null, moving: a.moving ?? null });   // Shooting into Melee's -20 or the group's marks; a blow's outnumbering, or how it meets a vehicle
   await test?.roll();
   return test;
 }

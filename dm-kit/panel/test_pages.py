@@ -387,6 +387,22 @@ class TheTriggers(unittest.TestCase):
         part = [p for p in P.load(KIT) if p["file"] == "guide/mounts/skycraft.md"][0]
         self.assertIn("skycraft", part["event"])
 
+    def test_a_blow_at_a_vehicle_as_the_fight_code_writes_it(self):
+        """vehicle-engine.js blowAt's reasons in fight-words.js's line, and a pilot's defence (#129)."""
+        js = source("voice", "foundry-module", "malus-narrator", "vehicle-engine.js")
+        for bit in (": Dwarfs, Vehicle Rules", ": Enemy in Shadows Companion", ": Sea of Claws"):
+            self.assertIn(bit, js, "vehicle-engine.js changed: update pages.TRIGGERS")
+        self.assertIn("did not defend (${f.unopposed}).", source("voice", "foundry-module", "malus-narrator", "fight-words.js"))
+        self.assertIn("`${f.defender}'s ${f.def.how}`", source("voice", "foundry-module", "malus-narrator", "fight-settle.js"))
+        for line in ("Goblin attacked Gyrocopter (Sword): 32 against 55 (+2 SL). Gyrocopter did not defend (it stands still, so it "
+                     "counts as -10 SL: Dwarfs, Vehicle Rules). Hit, vehicle: 19 damage, 13 after armour and Toughness.",
+                     "Gyrocopter defended with Hargin's Sail (Skycraft): 14 against 52 (+4 SL). Miss: Gyrocopter won by 3 SL.",
+                     "Wagon did not defend (it is moving, so a called shot at -20, no defence: Enemy in Shadows Companion).",
+                     "Rowboat did not defend (a blow at a boat hits automatically: Sea of Claws). Hit, vehicle: 13 damage"):
+            self.assertEqual(P.events_in([line]), ["vehicle_blow"], line)
+        self.assertEqual(P.events_in(["Bandit did not defend (Surprised). Hit, body: 9 damage, 5 after armour and Toughness."]), [])
+        self.assertEqual(P.events_in(["- Hargin rolled Sail (Skycraft): 14 against 52 (+4 SL)"]), [])
+
     def test_fight_lines_as_fight_js_writes_them(self):
         """fight-words.js deathblowNote, strayText, groupText and fallText (#108)."""
         js = source("voice", "foundry-module", "malus-narrator", "fight-words.js")

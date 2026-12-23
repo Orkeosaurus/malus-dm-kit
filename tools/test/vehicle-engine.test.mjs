@@ -12,7 +12,7 @@ test("vehicleWord: the DM's word on a line, moving or standing still; anything e
 
 test("blowAt: a Dwarfs craft that stands still, or that the attacker is aboard, counts as -10 SL (Dwarfs, Vehicle Rules)", () => {
   const still = V.blowAt({ names: "Gyrocopter" });
-  assert.deepEqual([still.kind, still.sl, still.mod], ["still", -10, 0]);
+  assert.deepEqual([still.kind, still.book, still.sl, still.mod], ["still", "dwarfs", -10, 0]);
   assert.match(still.why, /stands still.*-10 SL.*Dwarfs/);
   const aboard = V.blowAt({ names: "War Balloon", moving: true, aboard: true, driver: "Hargin" });
   assert.deepEqual([aboard.kind, aboard.sl], ["still", -10], "aboard it: moving or not, driver or not");
@@ -37,21 +37,26 @@ test("blowAt: any other vehicle is hit automatically standing still, at -20 movi
 });
 
 test("blowAt: a boat that is no Dwarfs craft is always hit (Sea of Claws); a Dwarfs craft on the water goes by the Dwarfs book", () => {
-  assert.equal(V.blowAt({ names: "Rowboat", water: true, moving: true }).kind, "auto");
-  assert.match(V.blowAt({ names: "Rowboat", water: true, moving: true }).why, /Sea of Claws/);
-  assert.equal(V.blowAt({ names: "Gyrocopter", water: true }).kind, "still", "the Dwarfs pack's own sheets read water");
-  assert.equal(V.blowAt({ names: "Longship", water: true, moving: true }).kind, "open");
+  assert.equal(V.blowAt({ names: "Rowboat", boat: true, moving: true }).kind, "auto");
+  assert.match(V.blowAt({ names: "Rowboat", boat: true, moving: true }).why, /Sea of Claws/);
+  assert.equal(V.blowAt({ names: "Gyrocopter", boat: true }).kind, "still");
+  assert.equal(V.blowAt({ names: "Longship", boat: true, moving: true }).kind, "open");
 });
 
-test("boatTB: a boat's Toughness Bonus against a blow by the two Sizes (Sea of Claws, Size Comparison Table)", () => {
-  const T = (boat, who, tb = 5) => V.boatTB(boat, who, tb);
-  assert.equal(T(0, 2), 15, "a Halfling at a Rowboat: three times");
-  assert.equal(T(0, 3), 10);
-  assert.equal(T(0, 4), 5);
-  assert.equal(T(0, 5), 4);
-  assert.equal(T(0, 6), 3);
-  assert.equal(T(2, 3), 20);
-  assert.equal(T(4, 2), null, "a Halfling at a Large boat does no damage");
-  assert.equal(T(3, 3), null);
-  assert.equal(T(undefined, 3), 5, "a Size that cannot be read changes nothing");
+test("isBoat: the Sea of Claws' vessels by name or pack; a cart, a coach or an airship is none", () => {
+  for (const n of ["Rowboat", "Patrol Boat", "Large Barge", "Wolfship", "Bretonnian Galleon", "Tilean Caravel", "Cog", "Knarr", "The Old Coracle"]) assert.ok(V.isBoat(n), n);
+  for (const n of ["Heavy Wagon", "Coach", "Carts", "Airship (Small)", "Small Litter", "Gyrocopter", ""]) assert.ok(!V.isBoat(n), n);
+  assert.ok(V.isBoat("The Merry Widow", "Compendium.wfrp4e-soc.actors.Actor.abc"));
+  assert.ok(V.isBoat(["The Merry Widow", "Skiff"]));
+});
+
+test("vehicleCrit, vehicleDown: never a Critical Wound; each book's own words", () => {
+  const gyro = V.vehicleCrit({ name: "Gyro", book: "dwarfs", flying: "It drops." });
+  assert.match(gyro, /no Critical Wound.*Dwarfs.*It drops\./);
+  assert.match(V.vehicleCrit({ name: "Coach", book: "land", moving: true }), /no Critical Wound.*harness, wheels or seats.*Drive Test at -20.*Vehicle Mishap/);
+  assert.doesNotMatch(V.vehicleCrit({ name: "Coach", book: "land" }), /Mishap/);
+  assert.match(V.vehicleCrit({ name: "Cog", book: "boat" }), /Sea of Claws, "Boat Critical Hits"/);
+  assert.deepEqual([V.vehicleDown({ name: "Gyro", book: "dwarfs" }).down, V.vehicleDown({ name: "Cog", book: "boat" }).down], [true, false]);
+  assert.match(V.vehicleDown({ name: "Gyro", book: "dwarfs" }).text, /destroyed/);
+  assert.match(V.vehicleDown({ name: "Coach", book: "land", moving: true }).text, /Vehicle Mishap/);
 });

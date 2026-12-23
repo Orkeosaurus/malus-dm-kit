@@ -1,6 +1,7 @@
 // Fights by code (fight.js), a part: Reading the DM's lines (pure): names, hit locations, "> Attack:", "> Damage:", a fall, "> Test for".
 // fight.js holds the map of the parts and passes on what other files import.
 import { outnumberWord } from "./npc-rules.js";   // outnumbering by code (#85 Build 2)
+import { vehicleWord } from "./vehicle-engine.js";   // a blow at a vehicle: moving, or standing still (#129)
 
 // ====================================================================== pure parts
 export const lc = (s) => String(s ?? "").trim().toLowerCase();
@@ -22,7 +23,8 @@ export function locationKey(word) {
 // a four-legged creature's sheet (the Up in Arms "quadruped" hit table) keeps the two-legged keys: its arms are front legs
 const QUAD_NAMES = { lArm: "front left leg", rArm: "front right leg", lLeg: "back left leg", rLeg: "back right leg" };
 const fourLegged = (actor) => actor?.system?.details?.hitLocationTable?.value === "quadruped";
-export const locationName = (key, actor = null) => (fourLegged(actor) ? QUAD_NAMES[key] : null) ?? LOC_NAMES[key] ?? String(key ?? "").replace(/([A-Z])/g, " $1").toLowerCase().trim();
+// a vehicle has no body parts: a hit is on the vehicle (#129; its harness, wheels or seats are a called shot's, the DM's)
+export const locationName = (key, actor = null) => (actor?.type === "vehicle" ? "vehicle" : fourLegged(actor) ? QUAD_NAMES[key] : null) ?? LOC_NAMES[key] ?? String(key ?? "").replace(/([A-Z])/g, " $1").toLowerCase().trim();
 
 // "> Attack: <NPC token> on <target token>[, <weapon>][, +/-N reason][, free][, charge][, group][, second strike]"
 // "group": the shooter does not care whom the shot hits (Shooting into a Group in place of Shooting into Melee, Core p. 162)
@@ -33,7 +35,7 @@ export function parseAttackLine(line) {
   const m = String(line ?? "").trim().replace(/\*+/g, "").match(/^>\s*Attack\s*:\s*(.+?)\s+on\s+(.+)$/i);
   if (!m) return null;
   const [target, ...parts] = m[2].split(/\s*[,;]\s*(?![^()]*\))/);
-  const a = { attacker: m[1].trim(), target: target.trim(), weapon: null, modifier: 0, notes: [], free: false, charge: false, group: false, outnumber: null, second: false };
+  const a = { attacker: m[1].trim(), target: target.trim(), weapon: null, modifier: 0, notes: [], free: false, charge: false, group: false, outnumber: null, second: false, moving: null };
   if (!a.attacker || !a.target) return null;
   for (let p of parts) {
     p = p.replace(/[−–]/g, "-").trim();
@@ -41,6 +43,8 @@ export function parseAttackLine(line) {
     let mm;
     const odds = outnumberWord(p);   // the DM's word on outnumbering replaces code's count (#85 Build 2)
     if (odds) { a.outnumber = odds; continue; }
+    const going = vehicleWord(p);    // "moving", "standing still": the DM's word on a vehicle attacked in melee (#129)
+    if (going !== null) { a.moving = going; continue; }
     if (/^(?:a\s+)?free(?:\s+attack)?$/i.test(p)) a.free = true;
     else if (GROUP_WORD.test(p)) a.group = true;
     else if (SECOND_WORD.test(p)) a.second = true;
@@ -124,6 +128,8 @@ export function fightPart(p) {
   if (GROUP_WORD.test(s)) return { group: true };
   const odds = outnumberWord(s);   // "outnumbering 2 to 1", "not outnumbered": the DM's ruling (#85 Build 2)
   if (odds) return { outnumber: odds };
+  const going = vehicleWord(s);    // "moving", "standing still": a vehicle attacked in melee (#129)
+  if (going !== null) return { moving: going };
   return null;
 }
 // "Attack on Bandit 2" -> { name: "Attack", on: "Bandit 2" }; no "on": { name, on: "" }

@@ -7,6 +7,7 @@ import { take as takeWindow } from "./taken.js";            // one mark per test
 import { lc, strip, locationName, fallCount, fallProne, tokenNamed } from "./fight-lines.js";
 import { advantageAfterLoss, parseApplied, locOfTable, heldHit } from "./fight-rules.js";
 import { fightSettled, settledInfo } from "./fight-settle.js";
+import { critAtZero, isVehicle, vehicleCritical, vehicleAtZero } from "./fight-vehicle.js";
 import { advOf, gained, G, CHANNEL, sleep, isPCActor, rollerOf, nameOf, config, until, MACHINE, wounds, fightOn, tellDM, tbOf, afterCrits, playersScene, recs,
   roundAndNext, tokenFacts } from "./fight-table.js";
 import { unloaded, failLine, heldRefusal, damageLine, refusedLine } from "./fight-words.js";
@@ -101,6 +102,7 @@ export async function putCrit(actor, data, { wait = CRIT_WAIT_MS, take = CRIT_TA
 
 // a Critical Wound: roll its table in the open, show the card, put it on the actor (its Wounds and effects apply)
 export async function critical(actor, loc, modifier = 0) {
+  if (isVehicle(actor)) return vehicleCritical(actor);   // no Critical Wound on a vehicle (#129)
   const t = G().wfrp4e?.tables;
   const out = { on: nameOf(actor), loc: locationName(loc, actor), modifier };
   try {
@@ -166,6 +168,7 @@ export async function oops(actor) {
 // 0 Wounds: Prone (Core p. 172) and, for an NPC, down on the tracker (the guide's bloodsplat follows defeated)
 export async function atZero(actor, before, notes, scene) {
   if (!(before > 0 && wounds(actor) === 0)) return;
+  if (isVehicle(actor)) { await vehicleAtZero(actor, notes); return; }
   if (!actor.hasCondition?.("prone")) { try { await actor.addCondition("prone"); } catch {} }
   const pc = isPCActor(actor);
   notes.push(`${nameOf(actor)} is at 0 Wounds: Prone${pc ? "" : ", and marked defeated on the tracker"} (Core p. 172).`);
@@ -216,7 +219,7 @@ export async function namedDamage(d, mode, { began = null, line = null } = {}) {
   const ap = parseApplied(html);
   const f = { who: tok.name, amount: d.amount, loc: d.loc && d.loc !== "roll" ? locationName(d.loc, actor) : "", ignore: d.ignore,
     lost: ap.lost ?? Math.max(0, before - wounds(actor)), before, after: wounds(actor), ward: ap.ward, crits: [], notes: [...d.notes.map((n) => `(${n})`)], fall };
-  if (ap.crit) f.crits.push(await critical(actor, locOfTable(ap.crit.table) ?? d.loc ?? "body", ap.crit.modifier));
+  if (ap.crit && critAtZero(actor, before)) f.crits.push(await critical(actor, locOfTable(ap.crit.table) ?? d.loc ?? "body", ap.crit.modifier));
   f.after = await afterCrits(actor, f.crits, f.after);
   if (wounds(actor) < before && advOf(actor)) await actor.setAdvantage(advantageAfterLoss(actor));   // losing Wounds loses all Advantage (Core p. 164)
   await atZero(actor, before, f.notes, scene);
@@ -226,7 +229,7 @@ export async function namedDamage(d, mode, { began = null, line = null } = {}) {
   }
   Object.assign(f, roundAndNext(scene, null));
   fightSettled(() => settledInfo({ sceneId: scene.id, defender: tokenFacts(scene, tok.id), item: null, winner: "attacker",
-    wounds: before - wounds(actor), crits: f.crits.map((c) => ({ ...c, side: "defender" })), down: wounds(actor) <= 0 }));
+    wounds: isVehicle(actor) ? 0 : before - wounds(actor), crits: f.crits.map((c) => ({ ...c, side: "defender" })), down: wounds(actor) <= 0 }));
   await tellDM(mode, damageLine(f));
 }
 
@@ -245,7 +248,7 @@ export async function spellHarm(tok, amount, { test = null, item = null, loc = "
     const ap = parseApplied(html);
     Object.assign(out, { before, after: wounds(actor), lost: ap.lost ?? Math.max(0, before - wounds(actor)), ward: ap.ward });
     if (extraCrit && before > wounds(actor)) out.crits.push(await critical(actor, loc, Number(test?.result?.critModifier ?? 0)));
-    if (ap.crit) out.crits.push(await critical(actor, locOfTable(ap.crit.table) ?? loc, ap.crit.modifier));
+    if (ap.crit && critAtZero(actor, before)) out.crits.push(await critical(actor, locOfTable(ap.crit.table) ?? loc, ap.crit.modifier));
     out.after = await afterCrits(actor, out.crits, out.after);
     if (wounds(actor) < before && advOf(actor)) await actor.setAdvantage(advantageAfterLoss(actor));   // losing Wounds loses all Advantage (Core p. 164)
     await atZero(actor, before, out.notes, scene);
