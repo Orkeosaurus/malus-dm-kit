@@ -3,8 +3,22 @@
 Thread "Split bridge.py and fight.js by job" (Opus 5.6, 2026-12-23). Suggestion 8 of the project review; Dustin picked it
 at 11:54 PM ET on 12-22 ("work on 1, 2, 6, 8").
 
-**Status: READY (spec #128), no code moved yet. Turn: right after magic 2a (#93, branch `7j5jww`) has passed its PC
-test.** The split itself is done and proved on a throwaway copy; the scripts that do it are in `split-bridge-and-fight/`.
+**Status (12-23, 07:50 UTC): BUILT on branch `claude/project-thread-jtj99z` in two commits, not on main** (spec #128).
+Magic 2a passed at 07:15 UTC, so it is this build's turn; it goes to main and through its PC step on Dustin's yes (a card,
+12-23 05:24 UTC). "As built" below says what differs from the plan.
+
+## As built (12-23)
+
+- Cut from main at 9b181cb, with magic 2a, the Incendiary fix and the skycraft fix in: bridge.py as planned (541 pieces,
+  the same code), fight.js 302 pieces. Panel tests 1,832 of 1,832 (also on 3.10), node tests 2,099 of 2,099, the code
+  checker clean, 114 requests to both bridges with the same answers.
+- Two code reviews found no change in behaviour. Their small points are in: `playing` lives in `RUN` from the start
+  (fight-table.js), so no part's top level uses another part; five descriptions in the bridge's map say all a part holds;
+  each part's imports stand in the repo's order; five comments that pointed "above" name the file; a guard that nobody in
+  `panel\` imports a part.
+- **`fight-lib.mjs` fetches the module's files past the browser's cache before it reloads the hidden login.** `BUILD` is
+  in fight.js alone, so with a plain reload a test could have run an old `fight-settle.js` under a new `BUILD`.
+- The two patches are applied and gone; `in-play.mjs` watches `bridge_prompt.py` too, which asks for the cards.
 
 ## Goal
 
@@ -28,7 +42,7 @@ other. Not one line of code behaves differently: the table, the DM and the playe
    through `self`.
 5. **One line in `bridge.py` must stay above the part imports:** `sys.modules["bridge"] = sys.modules[__name__]`. The
    bridge runs as `python bridge.py`; without the line the parts load the file a second time, with a second DM in it.
-6. **fight.js changes in five small places**, all listed as `EDITS` in the script: `playing` becomes `RUN.playing`
+6. **fight.js changes in a few small places**, listed as `EDITS` in the script: `playing` becomes `RUN.playing`
    (two parts write it, and an import cannot be written), and `F.build` is set in fight.js.
 7. **Two tests stand guard afterwards**: `test_bridge_parts.py` (a name without its `B.`, a `B.` name that is not
    there, a method in two parts, a second bridge in one process) and `fight-parts.test.mjs` (every part loads first,
@@ -111,7 +125,7 @@ In a cloud clone (Python 3.12 or newer for the script), from its top folder. `S`
    same with `--write`.
 3. `python3 $S/same_code.py /tmp/old-bridge.py` prints `PASS`.
 4. `git mv $S/test_bridge_parts.py dm-kit/panel/` and `git apply -3 $S/bridge-readers.patch` (below).
-5. The panel tests, all green. Commit.
+5. The panel tests, all green. Commit. (Done 12-23, with the patch.)
 
 **Commit 2, fight.js**
 
@@ -120,7 +134,7 @@ In a cloud clone (Python 3.12 or newer for the script), from its top folder. `S`
 2. `node $S/split_fight.mjs --same /tmp/old-fight.js` prints `PASS`. After that, and not before, change the `BUILD`
    text in fight.js: without a new `BUILD` the PC tests keep the hidden login on the old code.
 3. `git mv $S/fight-parts.test.mjs tools/test/` and `git apply -3 $S/fight-readers.patch`.
-4. The code checker, the node tests and the panel tests, all green. Commit, push both.
+4. The code checker, the node tests and the panel tests, all green. Commit, push both. (Committed 12-23, not pushed to main.)
 
 **What the two patches change.** A few checks read the old files' own text, so they need the part's name:
 
