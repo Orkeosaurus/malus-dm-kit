@@ -160,7 +160,11 @@ export function plan(data, state, cal) {
   for (const e of ev.values()) for (const n of linksOf(e)) w.needers.set(n, [...(w.needers.get(n) ?? []), e.id]);
   const marked = Object.values(marks).some((m) => Object.keys(m).length);
   const book = marked ? settle({ ...w, marks: marksOf({}), done: new Set() }, null) : null, P = settle(w, book);
-  return { ...P, book: book ?? P };
+  if (!book) return { ...P, book: P };
+  // an alternative called up that lacks what it needs itself is in neither world: no difference, unless a mark stopped it
+  const only = (o, holds) => Object.fromEntries(Object.entries(o).filter(([id]) => holds(id)));
+  return { ...P, book, standing: only(P.standing, (id) => P.happens.has(id)),
+    changed: only(P.changed, (id) => P.happens.has(id) || book.happens.has(id) || id in marks.averted) };
 }
 // A ripple that moves an event changes the days, and an event that does not happen may call up an alternative, so the
 // way through is walked again with those in it, until what it finds is what it walked with.

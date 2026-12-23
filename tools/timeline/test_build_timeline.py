@@ -197,6 +197,15 @@ class BuildTest(unittest.TestCase):
         self.assertEqual(by["e-2514-port"]["leans"][0]["src"], {"book": "Book 1", "ref": "p. 1"})   # its own passage
         self.assertIn("alternatives: 1", said)
 
+    def test_an_alternative_from_the_same_page_as_its_event_is_added_once(self):
+        # the page that dates a thing is usually the page that says what happens without it
+        event = self.event("e-2514-aldorf", 2514, src=[{"book": "Book 1", "ref": "p. 1", "tier": 1}])
+        args = ([cand("c1", 1)], {"c1": {"instead": "e-2514-aldorf"}}, [rec("c1", place="Port", when=None)])
+        code, _, got, said = self.on_top([event], *args)
+        self.assertEqual((code, {e["id"]: e.get("instead") for e in got["events"]}), (0, {"e-2514-aldorf": None, "e-2514-port": "e-2514-aldorf"}), said)
+        code, _, again, said = self.on_top(got["events"], *args)
+        self.assertEqual((code, again["events"]), (0, got["events"]), said)
+
     def test_adding_nothing_changes_no_record(self):
         events = [self.event("e-2512-aldorf", 2512), self.event("e-2514-aldorf", 2514, leans=[{"on": "p-lord"}], instead="e-2512-aldorf")]
         code, old, got, _ = self.on_top(events, [cand("c1", 1)], {})

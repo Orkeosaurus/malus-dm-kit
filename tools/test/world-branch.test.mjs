@@ -319,8 +319,11 @@ test("an alternative of a book's own that needs something still needs it, and ma
   assert.ok(plan(data, world("x", { averted: { "e-war": mark() } })).happens.has("e-peace"));
   const gone = plan(data, world("x", { gone: { "p-lord": mark() } }));
   assert.deepEqual([...gone.happens], ["e-near"]);
+  // neither the books nor this world has it then: no difference, and nothing stands in
+  assert.deepEqual([Object.keys(gone.changed), gone.standing], [["e-war", "e-near"], {}]);
   const P = plan(alternative(), world("x", { averted: { "e-war": mark(), "e-peace": mark(D0 + 9) } }));
   assert.deepEqual([...P.happens], ["e-near"]);
+  assert.equal(P.changed["e-peace"].stopped.through, "mark");
   assert.deepEqual(P.changed["e-near"].smaller, { by: "e-peace", step: 1, through: "strong", on: "e-peace", day: D0 + 9 });
   const held = plan(alternative(), world("x", { averted: { "e-war": mark(cal.day(2514, 12, 20)) }, delayed: { "e-peace": { ...mark(), days: 90 } } }));
   assert.equal(held.changed["e-peace"].later.days, 90);
@@ -514,6 +517,9 @@ test("changed: nothing in a world by the books; else a line for each mark, the n
     "e-far weakened on 16 Brauzeit 2512 (a lost banner). Smaller: e-far.",
     "e-war averted on 12 Brauzeit 2512 (they burned the bridge). Does not happen: e-war, e-siege. Instead: e-peace. Later or sooner: e-march +400 days. Smaller: e-fair, e-wake.",
   ]);
+  // a stand-in that lacks what it needs itself is in neither list
+  const own = said(alternative({ needs: ["p-lord"] }), world("x", { gone: { "p-lord": { day: D0, why: "a duel" } } }), { op: "changed" }).text;
+  assert.equal(own, "1 mark; 2 events differ from the books. For GM eyes:\nA made-up lord (p-lord) gone on 12 Brauzeit 2512 (a duel). Does not happen: e-war. Smaller: e-near.");
   // a mark that changes nothing still shows, a pillar is named, and a delay says how long
   const more = world("x", { gone: { "p-lord": { day: D0, why: "a duel" } }, averted: { "e-war": { day: D0 + 1, why: "to be sure" } }, delayed: { "e-far": { days: 30, day: D0 + 2, why: "a flood" } } });
   const t = said(data, more, { op: "changed" }).text;

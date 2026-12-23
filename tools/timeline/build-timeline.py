@@ -300,7 +300,8 @@ def main(argv=None):
         joined[t].append(r)
         del by[i]
 
-    have_src = {(s["book"], s["ref"], json.dumps(e["when"], sort_keys=True)) for e in events for s in e.get("src", [])}
+    # what is already in the file: a source and a date, and for an alternative the event it stands in for (the same page often gives both)
+    have_src = {(s["book"], s["ref"], json.dumps(e["when"], sort_keys=True), e.get("instead")) for e in events for s in e.get("src", [])}
 
     new = []
     for i, r in sorted(by.items(), key=lambda kv: order[kv[0]]):
@@ -334,7 +335,7 @@ def main(argv=None):
                 also.append({"when": mw, **s})
             elif s not in src:
                 src.append(s)
-        if (c["book"], c["ref"], json.dumps(when, sort_keys=True)) in have_src:
+        if (c["book"], c["ref"], json.dumps(when, sort_keys=True), r.get("instead")) in have_src:
             continue                                   # already in the file (--add)
         e = {"id": None, "when": when, "order": order[i], "where": where,
              "size": int(r.get("size") or 1), "tags": list(r.get("tags") or []),
