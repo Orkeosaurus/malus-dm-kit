@@ -42,8 +42,8 @@
 //   wages   {op: employ | list | request | paid | danger | late | raise | dismiss | left | clear, ...}
 //                                                         the hireling wage ledger (Core p.309, Up in Arms p.111)
 //   tick    {}                                            the day engine alone (upkeep.js calls it after a hand move)
-//   world   {op: news | sheet | heard | history | about | today | test | gone | avert | delay | restore | who | newparty | reset, ...}
-//                                                         the world timeline (#30, Builds 1 and 2): what has happened in the world, by the
+//   world   {op: news | sheet | heard | history | about | today | test | gone | avert | delay | weaken | restore | changed | who | newparty | reset, ...}
+//                                                         the world timeline (#30, and #45's ripples): what has happened in the world, by the
 //                                                         one data file; malus-narrator's world.js answers it (MalusWorld.act)
 //   accounts {op: add | list | due | close | reopen | edit | give | remove | clear, ...}
 //                                                         open accounts: promises, debts, rewards, carried things, stashes,

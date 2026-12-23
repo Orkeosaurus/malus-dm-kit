@@ -4,22 +4,25 @@
 // node --test runs it too (tools/test/timeline-lint.test.mjs). It checks: the shape; unique ids; every date reads on
 // the calendar; every record has a source with book and reference; needs, any and ends point at things that
 // exist; no loops; nothing is dated before a thing it needs; every where is a point on the sheet, a region, a far
-// land or the sky; at most one end record; the length limits. GENERIC: it knows no place, person or book.
+// land or the sky; at most one end record; the length limits; and the branching timeline's leans and alternatives (#45,
+// brief project-files/briefs/branching-timeline.md, "Design" section 1). GENERIC: it knows no place, person or book.
 import { readFileSync } from "node:fs";
 import path from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../..");
 const ENGINE = path.join(ROOT, "dm-kit/voice/foundry-module/malus-narrator/world-engine.js");
-const { windowOf, plainCalendar, placeIndex, fold } = await import(pathToFileURL(ENGINE).href);
+const { windowOf, plainCalendar, placeIndex, fold, STRENGTHS, EFFECTS } = await import(pathToFileURL(ENGINE).href);
 
 export const LIMITS = { what: 300, say: 160, signs: 200 };
+const BECAUSE_MAX = 120;
+const LEAN_KEYS = ["on", "strength", "effect", "days", "because", "src"];
 const SEASONS = ["spring", "summer", "autumn", "winter"];
 const PARTS = ["early", "mid", "late", "start of year"];
 const KINDS = ["person", "thing", "force", "place"];
 const WHEN_KEYS = ["y", "m", "d", "fest", "season", "part", "y2", "season2", "approx"];
 const EVENT_KEYS = ["id", "when", "order", "where", "size", "tags", "what", "say", "signs", "names", "fated", "needs", "any",
-  "ends", "state", "end", "adventure", "src", "also"];
+  "leans", "instead", "ends", "state", "end", "adventure", "src", "also"];
 const isPoint = (a) => Array.isArray(a) && a.length === 2 && a.every((n) => Number.isFinite(n) && n >= 0);
 const isStr = (s) => typeof s === "string" && s.trim() !== "";
 
@@ -132,8 +135,9 @@ export function lint(data) {
   }
   if (ends > 1) say("events")(`${ends} records end the world; at most one may`);
 
-  // links: needs and any point at events or pillars, ends at pillars; no loops; nothing before what it needs
-  const links = new Map();
+  // links: needs, any and leans point at events or pillars, ends at pillars, instead at an event; no loops; nothing
+  // before what it needs or leans on
+  const links = new Map(), stands = new Map(), counts = { total: 0, ...Object.fromEntries([...STRENGTHS, ...EFFECTS].map((k) => [k, 0])) };
   for (const e of data.events) {
     const s = say(`event ${e.id}`);
     const out = [];
@@ -146,6 +150,40 @@ export function lint(data) {
         else out.push(n);
         if (win[e.id] && win[n] && win[e.id][1] <= win[n][0]) s(`dated before ${n}, which it needs`);
       }
+    }
+    if (e.leans !== undefined && !Array.isArray(e.leans)) s("leans is not a list");
+    else for (const l of e.leans ?? []) {
+      const t = (msg) => s(`lean on ${l?.on}: ${msg}`);
+      counts.total++; counts[l?.strength]++; counts[l?.effect]++;
+      for (const k of Object.keys(l ?? {})) if (!LEAN_KEYS.includes(k)) t(`unknown field ${k}`);
+      if (!ids.has(l?.on)) s(`leans names ${l?.on}, which does not exist`);
+      else if (l.on === e.id) s("leans names itself");
+      else {
+        if ([e.needs, e.any].some((list) => Array.isArray(list) && list.includes(l.on))) s(`both needs and leans on ${l.on}`);
+        if (e.leans.find((x) => x?.on === l.on) !== l) s(`leans on ${l.on} twice`);
+        if (win[e.id] && win[l.on] && win[e.id][1] <= win[l.on][0]) s(`dated before ${l.on}, which it leans on`);
+        out.push(l.on);
+      }
+      if (!STRENGTHS.includes(l?.strength)) t(`strength ${l?.strength} is not one of ${STRENGTHS.join(", ")}`);
+      if (!EFFECTS.includes(l?.effect)) t(`effect ${l?.effect} is not one of ${EFFECTS.join(", ")}`);
+      if (l?.strength === "strong" && l?.effect === "stops") t("a strong lean that stops is a strict need: write it in needs");
+      if (l?.days !== undefined && l?.effect !== "later") t("days only goes with later");
+      if (l?.days !== undefined && !(Number.isInteger(l.days) && l.days > 0)) t("days is not a whole number above 0");
+      if (!isStr(l?.because)) t("no because");
+      else if (l.because.length > BECAUSE_MAX) t(`because is ${l.because.length} characters, over ${BECAUSE_MAX}`);
+      if (!isStr(l?.src?.book) || !isStr(l?.src?.ref)) t("src needs book and ref");
+    }
+    if (e.instead !== undefined) {
+      if (!ids.has(e.instead) || pillarIds.has(e.instead)) s(`instead names ${e.instead}, which is not an event`);
+      else if (e.instead === e.id) s("instead names itself");
+      else {
+        if (stands.has(e.instead)) s(`instead names ${e.instead}, which already has the alternative ${stands.get(e.instead)}`);
+        else stands.set(e.instead, e.id);
+        if (out.includes(e.instead)) s(`both stands in for ${e.instead} and needs or leans on it`);
+        out.push(e.instead);
+      }
+      if (!(e.src ?? []).some((x) => [1, 2, 3].includes(x?.tier))) s("an alternative needs a source of tier 1 to 3: a book has to say it");
+      if (e.end === true) s("an alternative is not the end record");
     }
     if (e.ends !== undefined) {
       if (!Array.isArray(e.ends)) s("ends is not a list");
@@ -168,7 +206,7 @@ export function lint(data) {
     errors,
     counts: { events: data.events.length, pillars: data.pillars.length, places: Object.keys(data.places).length,
       regions: Object.keys(data.regions).length, far: Object.keys(data.far).length, first: Math.min(...ys), last: Math.max(...ys),
-      adventure: data.events.filter((e) => e.adventure).length },
+      adventure: data.events.filter((e) => e.adventure).length, leans: counts, alternatives: stands.size },
   };
 }
 
