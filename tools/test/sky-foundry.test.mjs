@@ -275,7 +275,7 @@ test("the DM's NPC crew: cast aboard, a take-off by the NPC pilot's rolled test,
   reset();
   const f = game.scenes.find((s) => s.name === "Meadow"), b = f.tokens.find((t) => t.name === "War Balloon"), l = f.tokens.find((t) => t.actorId === lambert.id);
   const eng = actor("Dwarf Engineer", { skills: { "Sail (Skycraft)": 10 } }), e = token(f, eng, 1000, 1000);
-  const r = await sky.crew(f.id, b.id, [e.id]);
+  const r = await globalThis.MalusAboard.crew(f.id, b.id, [e.id]);
   assert.match(r.line, /Aboard War Balloon: Dwarf Engineer \(Dwarf Engineer its pilot\)/);
   const walk = async () => { await b.update({ x: 2000, y: 1000 }, {}); return "ok"; };
   let ans = await sky.moveLine(f, { who: "War Balloon", to: "the ridge", how: { up: 30 } }, walk);

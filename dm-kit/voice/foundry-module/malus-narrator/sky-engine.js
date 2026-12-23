@@ -9,17 +9,17 @@
 //   - in the air: a token's elevation above 0 is off the ground; a flier (a craft, a creature with Flight, or someone
 //     carried by one) is shot at one range step further and shoots at -20 (Core, Flight)
 //   - coal: a gyrocopter's 8 hours, 4 once its steam gun has been fired more than once in the flight; a War Balloon's week
-//   - where someone sits aboard, the panel's buttons and the lines
+//   - the panel's buttons and the lines (where someone sits aboard: aboard-engine.js)
 import { bandList } from "./ranges-engine.js";
 import { speciesKey } from "./fallen-engine.js";
+import { first } from "./aboard-engine.js";
+export { first };
 
-export const BUILD = "skycraft #111 B3 2026-12-19, #118 2026-12-20 (a vehicle shot at by its Size, a Gyrocopter's Steam Gun), #129 2026-12-23 c (its pilot for a blow at it, a new craft starts at its full Wounds)";
+export const BUILD = "skycraft #111 B3 2026-12-19, #118 2026-12-20 (a vehicle shot at by its Size, a Gyrocopter's Steam Gun), #129 2026-12-23 c (its pilot for a blow at it, a new craft starts at its full Wounds), #131 2026-12-23 (who is aboard: aboard.js)";
 export const FLAG = "malusSky";       // a craft's TOKEN: {pilot: token id | null, coal: {at, shots, said} | null};
                                       // a bought craft's ACTOR: {owner, pilot (actor id), space, made, sheet}
-export const ABOARD = "malusAboard";  // a person's TOKEN aboard a craft: {craft: the craft's token id, dx, dy, at: {x, y, e} of the craft as they got on}
 const lc = (s) => String(s ?? "").trim().toLowerCase();
 const norm = (s) => lc(s).replace(/[’']/g, "'").replace(/\s+/g, " ");
-export const first = (s) => String(s ?? "").replace(/\s*\(tutorial\)\s*$/i, "").trim().split(/\s+/)[0] || "Someone";
 const yd = (n) => `${n} yard${Number(n) === 1 ? "" : "s"}`;
 
 // ---------------------------------------------------------------- the sheets (Dwarfs: "Skycraft", "Vehicle Rules")
@@ -229,25 +229,6 @@ export function armsOf(name) {
 // what code adds to a craft's sheet: none when it carries a weapon of its own (have: its weapons' names; a variant's
 // Brimstone Gun, the DM's choice), else the book's
 export const armsMissing = (name, have = []) => ((have ?? []).some((h) => norm(h)) ? [] : armsOf(name));
-
-// ---------------------------------------------------------------- where someone sits aboard
-// craft: its box {x, y, w, h} in pixels; size: the person's {w, h}; S: a square; taken: the boxes of those aboard.
-// The first square of the craft nobody aboard stands on, row by row; when every square is taken, a quarter square in
-// from the corner for each one more (people aboard one craft may share). -> top-left {x, y}
-const overlap = (a, b) => a.x < b.x + b.w - 1 && b.x < a.x + a.w - 1 && a.y < b.y + b.h - 1 && b.y < a.y + a.h - 1;
-export function seatOn({ craft, size, S = 100, taken = [] } = {}) {
-  const w = Math.min(Number(size?.w) || S, craft.w), h = Math.min(Number(size?.h) || S, craft.h);
-  for (let y = craft.y; y + h <= craft.y + craft.h + 0.5; y += S) {
-    for (let x = craft.x; x + w <= craft.x + craft.w + 0.5; x += S) {
-      const box = { x, y, w, h };
-      if (!taken.some((t) => overlap(box, t))) return { x, y };
-    }
-  }
-  const k = (taken.length % 4) * (S / 4);
-  return { x: craft.x + k, y: craft.y + k };
-}
-// where a person aboard stands as the craft moves: its offset from the craft's corner, kept
-export const carriedTo = (craft, f) => ({ x: Number(craft.x) + (Number(f?.dx) || 0), y: Number(craft.y) + (Number(f?.dy) || 0) });
 
 // ---------------------------------------------------------------- the panel's buttons
 // crafts: [{id (the craft's token), name, up (its elevation), aboard (this PC is on it), pilot (this PC pilots it),
