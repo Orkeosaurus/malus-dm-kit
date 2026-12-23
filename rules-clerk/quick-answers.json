@@ -3,39 +3,39 @@
  "answers": {
   "turn": {
    "question": "What can I do on my turn in a fight: my Move and my Action?",
-   "answer": "On your Turn you have one Move and one Action. You can take them in either order, or skip one, but a skipped one isn't replaced until the next Round.\n\n**Move:** You cover ground up to your Movement characteristic. The GM says if the trip takes more than one Turn. Climbing or jumping that needs a Test uses your Action instead. If you aren't already fighting, you can use your Move to Charge into close combat, gaining +1 Advantage.\n\n**Action:** You do something that takes effort or a Test, such as attacking, casting, or using a Skill. Anything that needs no Test, like shouting a warning, drawing a weapon, or drinking a potion, is a Free Action. The GM decides what counts.\n\nSource: Core p. 157; Core p. 158",
-   "stamp": "df96e98060694c00",
-   "made": "2026-12-19 14:28"
+   "answer": "On your Turn you get one Move and one Action.\n\n**Move:** Move up to your Movement characteristic. Reaching difficult places, such as by climbing or jumping, uses your Action if it needs a Test. If you are not already fighting, you can use your Move to Charge into close combat, gaining +1 Advantage.\n\n**Action:** Do one thing, such as attacking, casting, praying, or using a Skill defensively (+20 to defensive Tests until your next Turn). Anything that needs a Test takes your Action. Things like shouting a warning, drawing a weapon, or drinking a potion are Free Actions, and the GM decides which is which.\n\nGetting on or off a mount uses your Move.\n\nSource: Core p. 158; table rule",
+   "stamp": "e34ca049736451d9",
+   "made": "2026-12-23 04:25"
   },
   "conditions": {
    "question": "How do Conditions work, and how do I lose them?",
-   "answer": "Conditions come from rules: wounds, Criticals, spells and talents. Each one states how it ends:\n\n- **Bleeding:** a successful Heal Test, or healing magic.\n- **Broken:** a Cool Test each Round when unengaged, or a full Round hidden out of sight.\n- **Stunned:** a Challenging (+0) Endurance Test at the end of each Round.\n- **Poisoned:** an Endurance Test at the end of each Round.\n- **Ablaze:** a successful Athletics Test.\n- **Blinded, Deafened:** removed at the end of every other Round.\n- **Entangled:** win an Opposed Strength Test on your Action.\n- **Prone:** stand up on your turn.\n- **Surprised:** ends at the end of the Round or after the first attack on you.\n- **Fatigued:** rest, a spell or a divine effect.\n\nOr spend 1 Resolve point to remove one Condition (Prone also regains 1 Wound). A failed test never gives a Condition by itself.\n\nSource: Core pp. 167-171; table rule",
-   "stamp": "5d9df44c9ef92e9c",
-   "made": "2026-12-19 14:28"
+   "answer": "Conditions are effects such as Bleeding, Blinded, Broken and Prone (Core p. 167). The same Condition stacks its penalties, but different Conditions don't: you suffer only the worst one. Gaining any Condition immediately costs you all your Advantage.\n\nTo lose one, follow its own text. Blinded and Deafened lift one Condition every other Round. Bleeding needs a successful Heal Test. Broken needs a Cool Test each unengaged Round, or a full Round hidden out of enemy sight. Ablaze needs an Athletics Test. Entangled needs an opposed Strength Test won on your Action. Or spend one Resolve point to remove one Condition (Core p. 171).\n\nA failed test never gives a Condition by itself (table rule).\n\nSource: Core p. 167; Core p. 168; Core p. 171; table rule",
+   "stamp": "fe290630e7acc3f5",
+   "made": "2026-12-23 04:25"
   },
   "fortune": {
    "question": "What can I spend Fortune and Resolve on?",
-   "answer": "**Fortune** (from your Fate pool) can be spent on:\n- Rerolling a failed Test.\n- Adding +1 SL to a Test after it is rolled.\n- Choosing when you act in the Round, ignoring Initiative order.\n\n**Resolve** (from your Resilience pool) can be spent on:\n- Becoming immune to Psychology until the end of the next Round.\n- Ignoring all modifiers from Critical Wounds until the start of the next Round.\n- Removing one Condition. If it is Prone, you also regain 1 Wound.\n\nFortune rerolls work as written at this table. Fortune refills to your Fate at the start of each session.\n\nSource: Core p. 170; Core p. 171; table rule (Fewer rolls)",
-   "stamp": "6c0d1b36f1362a21",
-   "made": "2026-12-19 14:28"
+   "answer": "**Fortune** (spend one point to):\n- Reroll a failed Test.\n- Add +1 SL to a Test after it is rolled.\n- At the start of the Round, choose when to act, ignoring Initiative order.\n\n**Resolve** (spend one point to):\n- Become immune to Psychology until the end of the next Round.\n- Ignore all modifiers from Critical Wounds until the start of the next Round.\n- Remove one Condition. If it is Prone, you also regain 1 Wound.\n\nSource: Core p. 170; Core p. 171",
+   "stamp": "3c683b3a8ff17bba",
+   "made": "2026-12-23 04:25"
   },
   "advantage": {
    "question": "How does Advantage work at this table?",
-   "answer": "Advantage stays with each character. Group Advantage is switched off at this table.\n\n- Each point adds +10 to a combat Test or Psychology Test. Five points give +50.\n- You gain +1 when you win an Opposed Test in combat, defeat an important NPC, or wound a foe without an Opposed Test.\n- You lose all your Advantage if you lose an Opposed Test in combat, suffer a Condition, or lose any Wounds. It is also lost when combat ends.\n- If you gained no Advantage in the Round, or end it outnumbered, you lose 1.\n- Advantage can be spent to Disengage from combat.\n\nSource: Core p. 164; table rule",
-   "stamp": "4e6f578c435c2ac4",
-   "made": "2026-12-19 14:28"
+   "answer": "Advantage is each character's own combat momentum, tracked with tokens or a tally. Group Advantage is off at this table, so it stays with each character.\n\n- **Gain +1** for winning an Opposed Test in combat, Charging, attacking a Surprised foe, or wounding a foe without an Opposed Test. Defeating an important NPC gives +1, or +2 for a nemesis. Assess and some Talents add more.\n- **Use:** each point adds +10 to a combat Test or Psychology Test.\n- **Lose:** all of it if you lose an Opposed Test in combat, suffer a Condition, or lose Wounds. All of it is lost when combat ends. You lose 1 point if you gained none that Round or end it outnumbered.\n- **Disengage:** with more Advantage than your opponents, you can spend it to step away. Dropping to 0 lets you move freely.\n\nSource: Core pp. 164-165; table rule",
+   "stamp": "25125d9c0c76fcf3",
+   "made": "2026-12-23 04:25"
   },
   "healing": {
    "question": "How do I heal Wounds and Critical Wounds?",
-   "answer": "**Wounds:** Without medical attention, make an Average (+20) Endurance Test after a good sleep, once a day. You heal Wounds equal to the SL plus your Toughness Bonus. On a day you spend taking it easy, you also heal Wounds equal to your Toughness Bonus. For more, you need a successful Heal test, or a bandage or poultice (Heal or Dexterity Test).\n\n**Critical Wounds:** You still heal Wounds normally. A Critical Wound isn't healed until its conditions are removed and its penalties resolved. Some need medical attention first: a successful Heal test, a bandage, or a healing spell or prayer. Those marked Surgery need a doctor or barber-surgeon.\n\n**Table rules:** Healing follows the book's clock, and nobody heals while going without food or water.\n\nSource: Core p. 181; Errata p. 2; table rule",
-   "stamp": "0e148bdb0ac2176b",
-   "made": "2026-12-19 14:28"
+   "answer": "**Wounds:** Without a healer, make an Average (+20) Endurance Test after a good sleep, once a day. You heal Wounds equal to the SL plus your Toughness Bonus. Each day spent taking it easy adds your Toughness Bonus more. With the Heal skill, a patient heals Intelligence Bonus + SL Wounds, from one Heal roll per encounter.\n\n**Critical Wounds:** Their penalties last until their conditions are removed, and you still heal Wounds normally. Those marked Surgery, and amputations, need a doctor's or barber-surgeon's Heal Test. Each Wounded symptom keeps one Wound open.\n\nTable rules: days count at each dawn, and nobody heals without food and water.\n\nSource: Core p. 181; Core p. 123; Core p. 189; table rule",
+   "stamp": "846f36437d3e6311",
+   "made": "2026-12-23 04:26"
   },
   "casting": {
    "question": "How do I cast a spell?",
-   "answer": "To cast a spell, use the Winds of Magic casting rules, which replace the Core ones at this table:\n\n1. Have the spell memorised, or read it from a grimoire (its CN is doubled). Speak or sing the spell, with Line of Sight to the target.\n2. Make a Casting Test: a Language (Magick) Test.\n3. If it succeeds, its SL must equal or beat the spell's CN. If so, the spell is cast; otherwise it fails.\n4. Doubles: a success is a Critical Casting, a failure a Fumble. Both roll on the Minor Miscast Table (Instinctive Diction avoids it on a Critical).\n5. Optional: first make an Extended Channelling Test. Each SL lowers the CN of your next spell by 1. A failed cast loses the stored power and rolls a Minor Miscast.\n\nSource: Winds of Magic, 'New and Revised Spellcasting Rules'; table rule",
-   "stamp": "86d2024178f81b5c",
-   "made": "2026-12-19 14:29"
+   "answer": "To cast a spell, make a Language (Magick) Test, the Casting Test, on your turn. The spell must be memorised or read from a grimoire with both hands free; its CN doubles. You must speak or sing the spell.\n\nIf the test succeeds, compare its SL with the spell's CN. SL equal to or higher casts it; lower fails.\n\nOptions:\n- **Channel first:** an Extended Channelling Test (your action); each SL lowers the CN by 1. Then cast with a Casting Test.\n- **Overcast:** spend SL beyond the CN on extra targets, range, area or duration.\n\nDoubles on a success cause a Critical Casting; doubles on a failure, a Fumble. Both roll on the Minor Miscast Table.\n\nSource: Winds of Magic, 'New and Revised Spellcasting Rules'; table rule",
+   "stamp": "1b056afb9ae1ea42",
+   "made": "2026-12-23 04:26"
   }
  },
  "failed": {}
