@@ -2,7 +2,7 @@
 
 A part of bridge.py, which holds the map and the rules of the parts.
 """
-import os, time
+import os, re, time
 import do_lines as DL
 import fight_desk as FD
 import nemeses as NM
@@ -17,6 +17,8 @@ import watch as W
 import world_cards as WC
 
 import bridge as B
+
+SEA_HEADER = "[The voyage, from the DM Helper. Yours alone: the players' card shows only what they believe.]"
 
 
 class PromptPart:
@@ -278,12 +280,14 @@ class PromptPart:
         adv = ""
         if desk is None or kind in ("alert", "quiet"):
             adv = self._adventure_block(([] if kind in ("alert", "quiet") else [text]) + [digest] + list(alerts), c)
+        sea = self._sea_block(state) if desk is None else ""
         # a code-made "roll" prompt is read too (the Combat started note, a line sent at once: Fear and Terror, #91)
         looks_up = self._pages_block([digest] + list(alerts) + ([text] if kind == "roll" else [])
-                                     + [fail_text, notes, on, world["block"], maybe, remind, adv],
+                                     + [fail_text, notes, on, world["block"], maybe, remind, sea, adv],
                                      c, said_text=text if kind in ("player", "raw", "roll") else "",
                                      extra=extra, desk=desk)
         self.turn_alerts = alerts
+        remind = "\n\n".join(x for x in (sea, remind) if x)
         if kind == "alert":
             prompt = W.compose_alert_prompt(alerts, digest) + "\n" + W.QUIET_TAIL
         elif kind == "quiet":
@@ -381,6 +385,18 @@ class PromptPart:
         if notes and self.mode == "tutorial":    # the sandbox's own record is sandbox-log.md, never the campaign log
             notes = notes.replace("campaign-log.md", "sandbox/sandbox-log.md")
         return notes or ""
+
+    def _sea_block(self, state=""):
+        """The voyage under way in one line (sail.js line, posted with the table's state; sailing #132): on a
+        conversation's first prompt and whenever more of it than the hour changed; "" with nobody at sea, or when
+        the table's state on this prompt has it already."""
+        line = (B.TABLE.get("sea") or {}).get(self.mode) or ""
+        mark = re.sub(r", \d\d:\d\d:", ":", line)
+        if not line or (mark == self.sea_told and self.state.get("session_id")):
+            self.sea_told = mark
+            return ""
+        self.sea_told = mark
+        return "" if "\nAt sea" in "\n" + state else f"{SEA_HEADER}\n{line}"
 
     def _table_lines(self):
         """The scene mark's line while it stands, and a catch-up for anyone who joined (scene.py)."""

@@ -1,5 +1,9 @@
 # Sea voyage
-Read this when the party goes to sea for a day or more. Sea of Claws, as written (journals
+**A small boat** (a skiff, a row boat, the party's own barge at sea) goes by code: DM Helper `sail`,
+`guide/sailing/small-boats.md` (2026-12-23, #132). Weather, wind, miles, the navigator, tiredness, rocks and
+chases are its work; Shipboard Events and Manann's Mood below stay yours if a voyage in one matters that much.
+The rest of this file is for a **big ship**, most of whose crew are not the party, and for a day `sail` fails.
+Read it when the party goes to sea in one for a day or more. Sea of Claws, as written (journals
 "Seafaring", "Sailing Larger Vessels", "Extended Voyages"; `books/foundry_wfrp4e-soc.txt`;
 `digests/wfrp4e-sea-of-claws-digest.md`). Tables are drawn with the DM Helper's `table`
 (names in `digests/tables-index.md`). Rivers: the Death on the Reik Companion's rules.

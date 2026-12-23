@@ -115,6 +115,13 @@ automatically.
   flies one; take-off and landing are Average (+20) Sail (Skycraft) tests; only a Dwarf may buy one.
   People aboard move with the craft. Height is on the token; the air and the ground never fight in
   melee. Coal: 8 hours, 4 with the steam gun fired more than once; a war balloon a week.
+- Small boats at sea (Dustin, 2026-12-23, #132): by Sea of Claws. Rivers stay with the Death on the
+  Reik Companion. Nobody without Sail steers a sailing boat at sea; they may row. The players are
+  told what their navigator believes, and the DM alone knows if it is wrong. Where the book leaves it
+  open: a Light Breeze or less is calm water, up to a Near Gale choppy, more a gale, unless the DM
+  says otherwise; a port is seen from 5 miles; a small boat lies to at night unless its crew sail on;
+  heat and cold are tested once a stretch of sailing; a failed attempt to soften or worsen a collision
+  changes nothing; a gale takes 10 from a Manoeuvre test; heat's and cold's harm ends ashore.
 - Small scenery (Dustin, 2026-11-28): a player may ask whether a small thing is there and be asked
   to say why it is (GM Screen booklet p. 3). Never anything a book or the map fixes, no person, no
   way out, no treasure.

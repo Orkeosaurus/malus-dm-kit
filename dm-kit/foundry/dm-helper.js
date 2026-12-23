@@ -126,6 +126,8 @@ if (!globalThis.MalusSick) { try { (await import("/modules/malus-narrator/sick.j
 if (!globalThis.MalusWorld) { try { (await import("/modules/malus-narrator/world.js")).initWorld(); } catch (e) { /* module not installed */ } }
 // shopping and coin (issue #95, brief briefs/shopping.md): malus-narrator's shop.js, the same way
 if (!globalThis.MalusShop) { try { (await import("/modules/malus-narrator/shop.js")).initShop(); } catch (e) { /* module not installed */ } }
+// small boats at sea (issue #132, brief briefs/sailing.md): malus-narrator's sail.js, the same way
+if (!globalThis.MalusSail) { try { (await import("/modules/malus-narrator/sail.js")).initSail(); } catch (e) { /* module not installed */ } }
 // the condition of looted gear and a foe's purse (issue #102, brief briefs/loot-condition.md): malus-narrator's loot.js, the same way
 if (!globalThis.MalusLoot) { try { (await import("/modules/malus-narrator/loot.js")).initLoot(); } catch (e) { /* module not installed */ } }
 
@@ -1635,6 +1637,8 @@ switch (act) {
     try { const line = globalThis.MalusSick?.carryLine?.(scene); if (line) out.push(line); } catch (e) { /* sick.js not loaded */ }
     // a fallen PC with no NPC card yet (#82; Malus Narrator fallen.js)
     try { out.push(...(await globalThis.MalusFallen?.reminders?.(SPACE) ?? [])); } catch (e) { /* fallen.js not loaded */ }
+    // a voyage under way, a chase at sea (sailing, issue #132; Malus Narrator sail.js)
+    try { const line = globalThis.MalusSail?.line?.(SPACE); if (line) out.push(line); } catch (e) { /* sail.js not loaded */ }
     // tests a rule forced on a PC that their player has not rolled yet (the test engine, issue #90; Malus Narrator tests.js)
     try { const line = globalThis.MalusTests?.statusLine?.(SPACE); if (line) out.push(line); }
     catch (e) { /* the test engine not loaded */ }
@@ -2511,6 +2515,17 @@ switch (act) {
     return String(await SH.act(SPACE, rest, { today: now, dateText: dateText(now), placeName, placeSize: rec?.size ?? null }));
   }
 
+  case "sail": {
+    // Small boats at sea (issue #132, brief briefs/sailing.md): one voyage at a time by verbs, out, shift, day, sight,
+    // round, ram, chase, hull, in (Malus Narrator sail.js and sail-engine.js). Its hours pass by `pass`, never here.
+    const SA = globalThis.MalusSail;
+    if (!SA?.act) return "Sailing: not loaded (the Malus Narrator module's sail.js). Reload the window (F5) after a deploy.";
+    const { action, space, ...rest } = a;
+    if (["out", "shift", "day"].includes(String(rest.op ?? "").toLowerCase()) && !clockIsMine()) return otherClock();
+    return String(await SA.act(SPACE, rest, { now: game.time.worldTime, S: DAYS.S, sph: DAYS.sph, off: DAYS.off,
+      season: CAL?.getCurrentSeason?.()?.name ?? "summer", pcs: partyActors({}).filter(isHere) }));
+  }
+
   case "due": {
     // What is pending on each PC and hireling: conditions, wounds, injuries, timed effects, Corruption, reminders.
     const j = await journal();
@@ -2733,7 +2748,7 @@ switch (act) {
       "travel {region?, days?, hours?, pressure?} or {stages, days?, mounted?} (who rides is read from the sheets) or {pace: walk|trot|canter, hours, rests?} or {stage, of, roll?} or {stage, encounter} | downtime {op: event|income} | spark {kind: tavern|job|contract|npc} | config {set? | reset?} | " +
       "status {scene?} | roll {who, test | target, difficulty?, mod?, why?, hidden?} | notice {who, test, cost: false, why?, difficulty?, mod?} | watch {op: add|list|remove|clear, ...} | name-door {door, name, scene?} | pass {days?, hours?, minutes?} | " +
       "offstage {op: add|list|advance|setback|pause|resume|found|edit|remove|clear, ...} | adventure {op: list|start|part|scene|finish, slug?} | wages {op: employ|list|request|paid|danger|late|raise|dismiss|left|clear, ...} | " +
-      "accounts {op: add|list|due|close|reopen|edit|give|remove|clear, ...} | shop {op: find|stock|offer|bill|buyer|sale|haggle, ...} | people {op: list|forget|clear, name?} | who-has {skill} | due | sheet-check | mutations | fallen {op: list|undo|caught|takeover|untake, who?} | ambitions | pages {op: setup|write} | geo {op: add|list|remove|clear} | " +
+      "accounts {op: add|list|due|close|reopen|edit|give|remove|clear, ...} | shop {op: find|stock|offer|bill|buyer|sale|haggle, ...} | sail {op: out|shift|day|sight|round|ram|chase|hull|in, ...} | people {op: list|forget|clear, name?} | who-has {skill} | due | sheet-check | mutations | fallen {op: list|undo|caught|takeover|untake, who?} | ambitions | pages {op: setup|write} | geo {op: add|list|remove|clear} | " +
       "soundscape {op: status|play|resume|stop|set|keep|clear|moods|mood, ...} | table {name, roll?, mod?, from?, all?} or {find} | " +
       "nemesis {op: make|list|get|asset|brutal|known|luck|card|end|forget|clear, ...} | loot {from, owner?, god?, carried?, damage?, tainted?, coin?, asis?, pile?, check?}";
 }

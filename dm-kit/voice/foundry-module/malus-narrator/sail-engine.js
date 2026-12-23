@@ -76,7 +76,7 @@ const RAIN = ["none", "none", "none", "none", "none", "none", "light", "light", 
 const HEAT = ["sweltering", "hot", "mild", "mild", "mild", "mild", "mild", "mild", "chilly", "chilly", "chilly", "chilly", "bitter", "bitter"];
 const SIGHT = ["clear", "clear", "clear", "clear", "misty", "misty", "misty", "misty", "foggy", "thick", "misty", "misty", "misty", "clear"];
 const WIND = ["doldrums", "light", "fresh", "fresh", "near", "near", "strong", "strong", "storm", "near", "fresh", "fresh", "light", "doldrums"];
-export const SEASON_ADD = { summer: 0, spring: 2, autumn: 2, winter: 4 };
+export const SEASON_ADD = { summer: 0, spring: 2, autumn: 2, fall: 2, winter: 4 };
 const row14 = (n) => Math.min(14, Math.max(1, Math.trunc(num(n, 1)))) - 1;
 // dice: {rain, heat, sight, wind}, a d10 each. A warm sea takes 2 off heat and sight.
 export function weatherOf(dice = {}, { season = "summer", warm = false } = {}) {
@@ -219,6 +219,14 @@ export function newCourse(v, { heading, to, miles } = {}) {
   if (!(num(miles) > 0)) return next;
   const wrong = { left: v.left - v.think.left, aside: v.aside - v.think.aside };
   return { ...next, left: half(num(miles) + wrong.left), aside: half(wrong.aside), think: { left: half(num(miles)), aside: 0 } };
+}
+// "Voyage Distances" (Extended Voyages): miles between the Sea of Claws' great ports, the open water way
+const PORTS = [["Erengrad", /erengrad/], ["Marienburg", /marienburg/], ["Salzenmund", /salzenmund/], ["L'Anguille", /anguille/], ["Kirkjugardur Langskipa", /kirkjugar|langskipa/], ["Skjold", /skjold/]];
+const BETWEEN = [[0, 1200, 550, 1250, 820, 1350], [1200, 0, 1000, 910, 670, 800], [550, 1000, 0, 1300, 600, 1150], [1250, 910, 1300, 0, 900, 430], [820, 670, 600, 900, 0, 750], [1350, 800, 1150, 430, 750, 0]];
+export const PORT_WORDS = PORTS.map((p) => p[0]).join(", ");
+export function voyageMiles(from, to) {
+  const [a, b] = [from, to].map((w) => PORTS.findIndex((p) => p[1].test(lc(w).replace(/[\u2019\u00f0]/g, (c) => (c === "\u00f0" ? "d" : "'")))));
+  return a >= 0 && b >= 0 && a !== b ? BETWEEN[a][b] : null;
 }
 const plus = (a, b) => Object.keys(DEG).find((k) => DEG[k] === (DEG[a ?? "on"] + DEG[b ?? "on"]) % 4);
 export const LANDFALL = 5;   // miles: a coast or a port this near is seen from the boat (a reading: "Seeing the Light" is Easy within 5)

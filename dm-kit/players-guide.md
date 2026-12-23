@@ -288,6 +288,13 @@ Looking at a map with `/map` is never an action: your character hasn't done anyt
   you let go). Aboard, your token goes wherever the craft goes; you cannot step off in the air.
   Shots at a flier count one range band further, and its own shots are -20. Coal runs out: 8 hours.
   A flying mount (a griffon) gets **Fly up** and **Land** on your panel instead.
+- **At sea in a small boat.** Say who has the tiller (or rows), who navigates and who keeps watch. Your panel then
+  shows an **At sea** card: the boat, the day, the wind and weather, and how far there is still to go *by your
+  navigator's reckoning*, which can be wrong. Whoever has the tiller or the oars gets **Push it**: a little more speed
+  for the next stretch if you pass a hard test, and a more tiring one after it. Tests come to you as gold buttons: Sail
+  or Row for the stretch, Navigation at the day's end, Endurance for the hands, for heat and cold, and for a first
+  voyage's sea sickness. Without Sail nobody can steer a sailing boat at sea, but anyone can row. Rain and fog count by
+  themselves on tests you make on deck.
 
 ## 8. The table's own rules
 

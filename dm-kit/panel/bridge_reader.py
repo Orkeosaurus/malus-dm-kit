@@ -409,6 +409,7 @@ class ReaderPart:
         self.adventures.reset()                    # the scene notes go again too
         self.pages.reset()                         # and the look-ups
         self._world().reset()                      # and the world cards (#114)
+        self.sea_told = ""                         # and the voyage's line (#132)
         self.squeezed = True
         self.rebase = True
 

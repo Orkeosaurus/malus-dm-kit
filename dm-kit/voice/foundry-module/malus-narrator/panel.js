@@ -555,8 +555,9 @@ function patchSetup() {
         return Promise.resolve(proto[fn].call(this, what, context, options)).then((test) => { if (test?.preData) test.preData.roll = die; return test; });
       }
       let t = null;
+      const ours = !!context?.malusOwed;
       try {
-        const owed = !!context?.malusOwed;   // an owed test (tests.js, #90) comes set by its rule, never by an offer
+        const owed = ours;   // an owed test (tests.js, #90) comes set by its rule, never by an offer
         if (owed) {
           context = { ...context }; delete context.malusOwed;
           if (context.malusFields) {   // an Extended Test's own modifier (tests.js extendedRoll): the system set fields anew
@@ -572,6 +573,9 @@ function patchSetup() {
           delete context.malusPreset;
         }
       } catch (e) { console.warn("Malus DM | preset failed", e); }
+      // rain, fog and the sea's own lore on a test made on deck (sail.js, sailing #132)
+      try { context = globalThis.MalusSail?.onDeck?.(this, kind, nameOf(what), context, { item: typeof what === "string" ? null : what, owed: ours, notes: `${t?.notes ?? ""} ${context?.appendTitle ?? ""}` }) ?? context; }
+      catch (e) { console.warn("Malus DM | the weather on deck", e); }
       // fights by code: an "Attack on <token>" offer gets its target and what the rules add (fight.js), and a
       // flag left by a finished attack is cleared first, or the system would take this roll as a defence
       // every weapon roll at a target, from a sheet too: Shooting into Melee's -20 (fight.js afterSetup, Core p. 162)

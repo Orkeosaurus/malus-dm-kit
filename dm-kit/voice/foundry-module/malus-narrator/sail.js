@@ -222,8 +222,8 @@ async function out(space, a, ctx) {
   if (!boat) throw refuse(`no boat's sheet of this table is called "${a.boat}": cast it, or buy it with shop.`);
   if (voyageOf(boat)) throw refuse(`${boat.name} is at sea already, for ${voyageOf(boat).to}: sail {op: "in"} ends that voyage.`);
   if (!a.to) throw refuse('where to? to: "<place>".');
-  const miles = Number(a.miles);
-  if (!(miles > 0)) throw refuse("how far is it? miles: N, off the map or the book's Voyage Distances.");
+  const miles = Number(a.miles) > 0 ? Number(a.miles) : a.from ? E.voyageMiles(a.from, a.to) : null;
+  if (!miles) throw refuse(`how far is it? miles: N, off the map${a.from ? ` (the book's own distances are between ${E.PORT_WORDS} only)` : `, or from: "<port>" between two of ${E.PORT_WORDS}`}.`);
   if (!E.wayOf(a.heading)) throw refuse("which way does she head? heading: north, east, south or west, the nearest one (the wind tables ask for no finer).");
   const how = a.how ? E.howOf(a.how) : hullOf(boat, "sail").base ? "sail" : "oars";
   if (!how) throw refuse(`how is one of ${L.and(E.HOW)}, not "${a.how}".`);

@@ -505,6 +505,7 @@ class DM(SayPart, GatePart, TurnsPart, PromptPart, ReaderPart, DoPart, RefreshPa
         "refresh_asked": lambda: False,    # POST /refresh: at the next moment no block forbids
         "refresh_keep": lambda: None,      # POST /refresh's own number of exchanges to carry (None: the setting's)
         "prefix": list,                    # blocks for the top of the next prompt ("the refresh did not happen")
+        "sea_told": str,                   # the voyage's line as this conversation last had it (sail.js, #132)
         "squeezed": lambda: False,         # Claude Code compacted the conversation by itself
         "rebase": lambda: False,           # measure the start again at the end of this turn (after a squeeze)
         "lost": lambda: False,             # the conversation could not be resumed
