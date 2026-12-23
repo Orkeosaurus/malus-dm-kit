@@ -1,12 +1,13 @@
 """Tests for the Rule Zero check's place in the bridge (bridge_rule_zero.py; brief project-files/briefs/rule-zero-check.md,
 issue #127). No Claude, no Foundry: the warm processes are a fake that marks the sentences a test names.
 Run from the panel folder: python -m unittest test_rule_zero_bridge -v"""
-import json, os, threading, time, unittest
+import json, os, threading, time, types, unittest
 
 import bridge
 import roll_desk as RD
 import rule_zero as Z
 import table_hand as TH
+import watch as W
 from test_do_lines import BridgeBase, assistant, TXT, TOOL, RESULT
 
 SLIP, SLIP2, CLEAN = "Marten leans on the bar.", "He sighs.", "The rain falls."
@@ -23,7 +24,7 @@ class FakeCrew:
         self.gate = threading.Event()
         self.gate.set()
 
-    def read(self, text, party, entries, mode="campaign", seconds=Z.SECONDS):
+    def read(self, text, party, entries, mode="campaign", seconds=Z.SECONDS, waits=False):
         self.reads.append({"text": text, "party": party, "entries": entries, "mode": mode, "seconds": seconds})
         self.gate.wait(5)
 
@@ -76,6 +77,9 @@ class Base(BridgeBase):
         with open(self.config, "w") as f:
             json.dump({"on": True, "rule_zero": {"tutorial": to, "campaign": campaign, **more}}, f)
 
+    def told(self):
+        return [line for _, line in self.dm.rz_told]
+
     def shown(self):
         return [e["text"] for e in self.dm.state["history"] if e["role"] == "dm"]
 
@@ -115,7 +119,7 @@ class TestReply(Base):
         self.turn(text)
         self.assertEqual(self.shown(), [text])
         self.assertEqual([c for c, _ in self.rendered], [self.dm.state["history"][-1]["clip"]])
-        self.assertEqual(self.dm.do_facts, [])
+        self.assertEqual(self.told(), [])
         self.assertEqual(self.log()[0]["did"], "read")
 
     def test_the_voice_starts_with_the_check_and_a_cut_reply_has_clips_of_its_own(self):
@@ -165,7 +169,7 @@ class TestReply(Base):
     def test_watch_changes_nothing_and_logs(self):
         self.switch("watch")
         self.turn(f"{CLEAN} {SLIP}")
-        self.assertEqual((self.shown(), len(self.rendered), self.dm.do_facts), ([f"{CLEAN} {SLIP}"], 1, []))
+        self.assertEqual((self.shown(), len(self.rendered), self.told()), ([f"{CLEAN} {SLIP}"], 1, []))
         rec = self.log(wait=1)[0]
         self.assertEqual((rec["gate"], rec["did"], rec["after"]), ("watch", "cut", CLEAN))
         self.assertNotIn("dm", [e["role"] for e in self.crew.reads[0]["entries"]])
@@ -194,43 +198,65 @@ class TestEarlyBeat(Base):
         self.assertEqual(self.shown(), [CLEAN, "The bell tolls."])
         self.assertEqual([e for e in self.crew.reads[1]["entries"] if e["role"] == "dm"], [])
         self.assertTrue(self.dm.state["history"][-1]["follows"])
-        self.assertEqual(len(self.dm.do_facts), 2)
+        self.assertEqual(len(self.told()), 2)
 
     def test_an_emptied_one_leaves_the_rest_a_reply_of_its_own(self):
         self.turn(SLIP, CLEAN)
         self.assertEqual(self.shown(), [CLEAN])
         self.assertNotIn("follows", self.dm.state["history"][-1])
-        self.assertEqual((len(self.dm.do_facts), self.queued()), (1, []))
+        self.assertEqual((len(self.told()), self.dm.rz_owed), (1, None))
 
     def test_an_emptied_one_alone_is_not_shown_from_the_result(self):
         self.dm._begin_turn("player", None)
         self.run_turn("player", [assistant(TXT(SLIP), TOOL), dict(RESULT, result=SLIP)])
         self.assertEqual(self.shown(), [])
-        self.assertEqual([i[0] for i in self.queued()], ["raw"])
+        self.assertEqual((self.dm.rz_owed[0], self.dm.turn_outcome), ("raw", "nothing"))     # (the fight desk: it did answer)
 
 
 class TestNothingLeft(Base):
+    def answers(self, *texts):
+        """The turns the worker runs from here on, each answered with the next of these."""
+        ran, left = [], list(texts)
+
+        def turn(kind, prompt, whisper_pc, c, **k):
+            ran.append((kind, prompt, whisper_pc))
+            self.turn(left.pop(0), kind=kind, whisper=whisper_pc)
+        self.dm._dm_turn = turn
+        return ran
+
+    def test_it_is_written_again_before_the_next_players_line(self):
+        ran = self.answers(SLIP, "The rain stops.", "A bell tolls.")
+        self.dm.inbox.put(("player", "[As Ysolde, played by Kim] I listen."))
+        self.dm._work(("raw", "[As Marten, played by Lee] I wait."))
+        self.assertEqual((self.shown(), len(ran), self.dm.inbox.qsize()), (["The rain stops."], 2, 1))
+        self.assertIn(f'Nothing of your last reply was shown: "{SLIP}"', ran[1][1])
+        self.dm._work(self.dm.inbox.get_nowait())
+        self.assertEqual((self.shown(), self.told()), (["The rain stops.", "A bell tolls."], []))
+
     def test_it_is_written_again_once(self):
-        self.turn(SLIP)
-        self.assertEqual((self.shown(), self.dm.do_facts), ([], []))
-        (kind, text), = self.queued()
-        self.assertEqual(kind, "raw")
-        self.assertIn(SLIP, text)
-        self.turn("Marten sighs.", kind="raw")                           # and nothing left of that: as written
-        self.assertEqual((self.shown(), self.queued()), (["Marten sighs."], []))
+        ran = self.answers(SLIP, "Marten sighs.", SLIP, "> (quiet)", SLIP, CLEAN)
+        self.dm._work(("raw", "I wait."))                                # and nothing left of the second: as written
+        self.assertEqual((self.shown(), len(ran)), (["Marten sighs."], 2))
         self.assertIn("a second time", self.log()[-1]["why"])
-        self.turn(SLIP)                                                  # another reply starts afresh
-        self.assertEqual((self.shown(), len(self.queued())), (["Marten sighs."], 1))
+        self.dm._work(("raw", "I wait."))                                # another reply starts afresh, also after a quiet one
+        self.dm._work(("raw", "I wait."))
+        self.assertEqual((self.shown(), len(ran)), (["Marten sighs.", CLEAN], 6))
 
     def test_a_whispers_answer_stays_private(self):
         self.turn(f"[whisper Marten]\n{SLIP}\n[/whisper]", kind="raw", whisper="Marten Rook")
-        (kind, text, pc), = self.queued()
+        kind, text, pc = self.dm.rz_owed
         self.assertEqual((kind, pc), ("raw", "Marten Rook"))
         self.assertIn("your whisper to Marten Rook", text)
 
+    def test_a_reply_that_was_a_whisper_alone_stays_with_whom_it_was_for(self):
+        self.turn(f"[whisper Ysolde]\n{SLIP}\n[/whisper]")
+        kind, text, pc = self.dm.rz_owed
+        self.assertEqual((kind, pc), ("raw", "Ysolde"))
+        self.assertIn("your whisper to Ysolde", text)
+
     def test_a_quiet_reply_asks_for_nothing(self):
         self.turn("> (quiet)", kind="alert")
-        self.assertEqual((self.shown(), self.queued(), self.crew.reads), ([], [], []))
+        self.assertEqual((self.shown(), self.dm.rz_owed, self.crew.reads), ([], None, []))
 
 
 class TestToldToTheDM(Base):
@@ -241,9 +267,52 @@ class TestToldToTheDM(Base):
         self.assertNotIn("Rule Zero check", self.dm._compose("player", "I wait", self.cfg, {}))
 
     def test_a_new_session_forgets(self):
-        self.dm.rz_kept, self.dm.rz_again = [{"t": 1}], True
+        self.dm.rz_kept, self.dm.rz_told, self.dm.rz_owed = [{"t": 1}], [(None, "- x")], ("raw", "x")
         self.dm._rz_forget()
-        self.assertEqual((self.dm.rz_kept, self.dm.rz_again), ([], False))
+        self.assertEqual((self.dm.rz_kept, self.dm.rz_told, self.dm.rz_owed), ([], [], None))
+
+    def test_each_writer_hears_of_its_own_reply_only(self):
+        """The DM's reply that starts a fight is the DM's to hear of, not the fight desk's that answers next."""
+        self.turn(f"{CLEAN} {SLIP}")
+        self.dm.desk = desk = types.SimpleNamespace(back=None, ended=False, brief="", cards=None, at=0)
+        self.assertEqual(self.dm._rz_tell(desk), [])
+        self.dm.rz_told.append((desk, "- the desk's own"))
+        self.assertEqual(self.dm._rz_report_top(desk), f"{W.HEADER}\n- the desk's own\n\n")
+        self.dm.rz_told.append((desk, "- and one more"))
+        self.dm.desk = None                                              # its fight is over: nobody's any more
+        self.assertIn("the table did not see", "".join(self.dm._rz_tell()))
+        self.assertEqual(self.dm.rz_told, [])
+
+
+class TestTurnGone(Base):
+    """The turn ends while its words are read: a new session, or the fight desk out of time."""
+
+    def held(self, text, then):
+        self.crew.gate.clear()
+        done = []
+        t = threading.Thread(target=lambda: done.append(self.turn(text)))
+        t.start()
+        until = time.time() + 5
+        while not self.crew.reads and time.time() < until:
+            time.sleep(0.005)
+        then()
+        self.dm.turn_done.clear()
+        self.crew.gate.set()
+        t.join(5)
+
+    def test_a_new_session_does_not_get_the_old_reply(self):
+        def new():
+            self.dm.state = dict(self.dm.state, history=[])
+        self.held(f"{CLEAN} {SLIP}", new)
+        self.assertEqual((self.shown(), self.told(), self.log()), ([], [], []))
+        self.assertIn("not shown", self.bridge_log())
+
+    def test_the_next_turn_is_left_alone(self):
+        def later():
+            self.dm._begin_turn("roll", None)
+            self.dm.turn_proc = object()                                 # the DM's own process now, not the desk's
+        self.held(f"[whisper Marten]\nThe key is cold.\nMarten hears it.\n[/whisper]\n\n{CLEAN}", later)
+        self.assertEqual((self.shown(), bridge._load_whispers(), self.dm.turn_outcome, self.dm.turn_done.is_set()), ([], [], None, False))
 
 
 class TestWhispers(Base):
@@ -253,12 +322,12 @@ class TestWhispers(Base):
     def test_a_whisper_is_read_before_it_is_sent(self):
         self.turn(f"{CLEAN}\n\n[whisper Marten]\nThe key is cold. {SLIP}\n[/whisper]")
         self.assertEqual((self.sent(), self.shown()), ([(["Marten"], "The key is cold.")], [CLEAN]))
-        self.assertIn("Marten did not see", self.dm.do_facts[0])
+        self.assertIn("Marten did not see", self.told()[0])
         self.assertEqual([x["what"] for x in self.log()], ["whisper", "reply"])
 
     def test_nothing_left_of_it_sends_nothing(self):
         self.turn(f"{CLEAN}\n\n[whisper Marten]\n{SLIP}\n[/whisper]")
-        self.assertEqual((self.sent(), self.shown(), self.queued()), ([], [CLEAN], []))
+        self.assertEqual((self.sent(), self.shown(), self.dm.rz_owed), ([], [CLEAN], None))
         self.assertEqual([e for e in self.dm.state["history"] if e["role"] == "note"], [])
 
     def test_they_share_one_time_limit(self):
@@ -316,7 +385,7 @@ class TestDesks(Base):
     def test_the_told_block_has_the_words_as_shown(self):
         self.dm._begin_turn("rolldesk", None)
         self.assertEqual(self.dm._desk_deliver(f"{CLEAN} {SLIP}", "roll"), f"{CLEAN} ")
-        self.assertEqual((self.shown(), self.dm.state["history"][-1]["desk"], self.dm.do_facts), ([CLEAN], "roll", []))
+        self.assertEqual((self.shown(), self.dm.state["history"][-1]["desk"], self.told()), ([CLEAN], "roll", []))
         self.assertEqual(self.log()[0]["what"], "roll")
 
     def test_nothing_left_is_the_dms_to_tell(self):
@@ -409,7 +478,7 @@ class TestSwitch(Base):
         bridge.rule_zero_hold({"mode": "tutorial", "set": "cut", "seconds": 60})
         self.assertTrue(self.dm.rule_zero_plant(f"{CLEAN} {SLIP}")["ok"])
         self.dm._one(self.dm.inbox.get_nowait())
-        self.assertEqual((self.shown(), len(self.dm.do_facts), self.dm.busy), ([CLEAN], 1, False))
+        self.assertEqual((self.shown(), len(self.told()), self.dm.busy), ([CLEAN], 1, False))
         campaign = bridge.DM("campaign")
         bridge.rule_zero_hold({"mode": "campaign", "set": "cut", "seconds": 60})
         self.assertFalse(campaign.rule_zero_plant(CLEAN)["ok"])

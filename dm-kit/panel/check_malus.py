@@ -559,7 +559,7 @@ def check_rule_zero(c, st, get=get_json):
         return result("rulezero", name, "info", "It is switched off in panel\\hand-config.json: replies show as written.")
     t = r.get("tonight") or {}
     cut = "cut" if "cut" in (z.get("tutorial"), z.get("campaign")) else "it would have cut"
-    counts = (f"Tonight: {t.get('read', 0)} replies read, {t.get('cut', 0)} {cut}, {t.get('not_read', 0)} not read in time."
+    counts = (f"Tonight: {t.get('read', 0)} replies read, {t.get('cut', 0)} {cut}, {t.get('not_read', 0)} not read."
               if t.get("read") or t.get("not_read") else "Nothing read yet tonight.")
     return result("rulezero", name, "ok", f"Sandbox {says.get(z.get('tutorial'), '?')}, campaign {says.get(z.get('campaign'), '?')}. "
                   + ("Warm. " if r.get("ready") else "It warms up with the DM's first turn. ") + counts)

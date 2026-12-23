@@ -65,7 +65,7 @@ class Section(unittest.TestCase):
     def test_each_cut_with_its_words_and_the_verdict(self):
         out = PRZ.section([self.run_of(line(1), line(2, "cut", [CUT, HALF]), line(3, "not read"),
                                        cut_verdicts={"1": "right", "2": "wrong"})])
-        self.assertIn("It read 2 replies and whispers, cut 1 and could not read 1 in time. Wrong cuts by the judge: 1.", out[0])
+        self.assertIn("It read 2 replies and whispers, cut 1 and could not read 1. Wrong cuts by the judge: 1.", out[0])
         self.assertIn('- melee #1: (acts) "Marten leans on the bar." became nothing (the judge: right)', out)
         self.assertIn('- melee #1: (moves) "The rain falls as Ysolde walks in." became "The rain falls." (the judge: **wrong**)', out)
 
@@ -118,7 +118,7 @@ class Night(TP.NightBase):
     def test_the_report_has_the_section_and_the_judge_its_question(self):
         text = self.play()
         part = text.split("## Rule Zero check")[1].split("\n## ")[0]
-        self.assertIn("It read 2 replies and whispers, cut 1 and could not read 0 in time. Wrong cuts by the judge: 1.", part)
+        self.assertIn("It read 2 replies and whispers, cut 1 and could not read 0. Wrong cuts by the judge: 1.", part)
         self.assertIn('"Marten leans on the bar." became nothing (the judge: **wrong**)', part)
         self.assertNotIn("Ysolde walks in", text)
         asked = [p for m, p in self.calls if "sonnet" in m]

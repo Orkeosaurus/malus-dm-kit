@@ -434,7 +434,8 @@ from bridge_routes import peer_gone, Handler  # noqa: E402
 from bridge_say import (last_reply_seconds, health, hand_status, HAND_TEST_SYSTEM, hand_test, hand_capped, hand_alive,
     _hand_states, hand_user, is_owner, gather_hold, SayPart)  # noqa: E402
 from bridge_gate import gate_system, gate_status, gate_hold, gate_kill, GatePart  # noqa: E402
-from bridge_rule_zero import rule_zero_crew, rule_zero_status, rule_zero_hold, rule_zero_kill, RuleZeroPart  # noqa: E402
+from bridge_rule_zero import (TurnGone, rule_zero_crew, rule_zero_held, rule_zero_status, rule_zero_hold, rule_zero_kill,  # noqa: E402
+                              RuleZeroPart)
 from bridge_turns import TurnsPart  # noqa: E402
 from bridge_prompt import PromptPart  # noqa: E402
 from bridge_reader import (HUB, CLIPS_LOCK, CLIPS_USED, unique_clip, voiced_beats, shown_beats, ReaderPart)  # noqa: E402
@@ -539,12 +540,15 @@ class DM(SayPart, GatePart, RuleZeroPart, TurnsPart, PromptPart, ReaderPart, DoP
         "gate_open": dict,                 # gid -> the line, while hand.js runs its request (gate_done)
         # the Rule Zero check (rule_zero.py): the players' own hands and held chat of the last ten minutes, what it cut from
         # this turn's words [{cuts, whisper, empty}], the whispers this turn sent, whether it wrote blow lines, the seconds
-        # its whispers were held so far, and whether the DM is writing a reply again of which nothing was left
+        # its whispers were held so far, the lines that tell a reply's writer what was cut [(its fight desk or None, line)],
+        # the item that has a reply written again of which nothing was left, and whether this turn is that second try
         "rz_kept": list,
         "turn_cuts": list,
-        "turn_sent": int,
+        "turn_whispers": int,
         "turn_blow_lines": lambda: False,
         "rz_spent": float,
+        "rz_told": list,
+        "rz_owed": lambda: None,
         "rz_again": lambda: False,
         # the fight desk (fight_desk.py): the fight it tells, a fight the DM's last reply handed it, the brief this
         # turn's reply carried, the desk this turn went to (None: the DM), the last fight's record (GET /fight)

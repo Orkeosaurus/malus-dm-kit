@@ -19,8 +19,10 @@
 // 5. With the check's processes ended, and with a limit of 0.01 s, the reply is posted as written; the check gets warm again.
 // 6. On "watch" the reply is posted as written and the log says what would have been cut.
 // 7. Time, over real DM replies with the check off and on: written (Claude Code's transcript) to posted, and to its first
-//    voice clip. The read holds a reply under 1.5 s at the median and never over 2.5 s; the voice is no later with it on.
-// 8. (--night) A practice night: its report has the section "Rule Zero check", and the judge calls no cut wrong.
+//    voice clip. A reply shows under 1.5 s later at the median with it on; no read, one that gave up too, holds a reply
+//    over the 2.5 s limit (2.7 with what starting and stopping takes); the voice is no later with it on.
+// 8. (--night) A practice night: its report has the section "Rule Zero check", and the judge calls no cut wrong. The two
+//    owed items on the DM's words (110 pc_hands, 116 before_roll) are printed as the report has them.
 // It leaves its lines in the sandbox's conversation and changes nothing else in the world. No line of a guided tutorial is
 // ever printed. Prints PASS / FAIL / INFO lines; exits 1 if any check failed.
 import fs from "node:fs";
@@ -47,7 +49,7 @@ const squeeze = (s) => String(s ?? "").replace(/\s+/g, " ").trim();
 const median = (xs) => [...xs].sort((a, b) => a - b)[Math.floor(xs.length / 2)];
 const sec = (x) => `${x.toFixed(2)} s`;
 const logSince = (t) => read(LOG).split(/\r?\n/).filter(Boolean).map((l) => { try { return JSON.parse(l); } catch { return null; } })
-  .filter((r) => r && r.mode === MODE && r.t >= t);
+  .filter((r) => r && r.mode === MODE && r.t >= t - 0.1);          // (the log keeps tenths of a second)
 async function until(fn, ms, step = 500) {
   for (const end = Date.now() + ms; Date.now() < end; await sleep(step)) {
     const v = await Promise.resolve().then(fn).catch(() => null);
@@ -120,6 +122,7 @@ if (NIGHT) {
   const part = (report.split("## Rule Zero check")[1] ?? "").split("\n## ")[0].trim();
   check(/It read \d+ replies/.test(part), "8. the report has the section \"Rule Zero check\"", report.slice(0, 300));
   console.log(part);
+  for (const n of [110, 116]) info(`8. owed item (tonight, right, wrong, not reached, streak, at the bar): ${report.split(/\r?\n/).find((l) => l.startsWith(`| #${n} |`)) ?? `#${n} is not in the report`}`);
   check(/Wrong cuts by the judge: 0/.test(part) && !/not judged/.test(part), "8. the judge calls no cut wrong, and judged each");
   await finish();
 }
@@ -284,7 +287,7 @@ if (want(7)) {
         const clip = await voiceOf(e);
         if (clip) took[set].voiced.push(clip.mtimeMs / 1000 - from.t);
       }
-      held.push(...logSince(t / 1000).filter((x) => x.gate === "cut" && ["read", "cut"].includes(x.did)).map((x) => x.ms / 1000));
+      held.push(...logSince(t / 1000).filter((x) => x.gate === "cut" && x.what !== "blow lines" && x.did !== "no call").map((x) => x.ms / 1000));
       for (const x of logSince(t / 1000)) if (x.did === "cut") info(`7. cut in a real reply, to read by hand: ${x.cuts.map((c) => `(${c.kind}) "${c.before}"`).join("; ")}`);
     }
   }
@@ -292,8 +295,9 @@ if (want(7)) {
   const enough = off.posted.length && on.posted.length && held.length && off.voiced.length && on.voiced.length;
   check(enough, `7. replies timed: ${off.posted.length} with it off, ${on.posted.length} with it on, ${held.length} reads`);
   if (enough) {
-    info(`7. written to posted, median: off ${sec(median(off.posted))}, on ${sec(median(on.posted))}`);
-    check(median(held) < 1.5 && Math.max(...held) <= 2.7, `7. a read holds the reply ${sec(median(held))} at the median (under 1.5), ${sec(Math.max(...held))} at most (2.5)`);
+    const added = median(on.posted) - median(off.posted);
+    check(added < 1.5, `7. written to posted, median: off ${sec(median(off.posted))}, on ${sec(median(on.posted))}: ${sec(added)} added (under 1.5)`);
+    check(median(held) < 1.5 && Math.max(...held) <= 2.7, `7. a read holds the reply ${sec(median(held))} at the median (under 1.5), ${sec(Math.max(...held))} at most (2.7)`);
     check(median(on.voiced) <= Math.max(median(off.voiced), median(held)) + 0.5,
       `7. written to the first voice clip, median: off ${sec(median(off.voiced))}, on ${sec(median(on.voiced))}: no later`);
   }

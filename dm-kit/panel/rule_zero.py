@@ -39,6 +39,7 @@ import difflib
 import json
 import os
 import re
+import threading
 import time
 from concurrent import futures
 
@@ -58,13 +59,13 @@ SECONDS = 2.5                    # an answer later than this: the reply goes out
 FIRST = 1.6                      # with a second look, the first may take this long and the second has the rest
 READERS, NEED = 3, 2             # the first look: how many read it at once, and how many of them must find a slip
 LOOKS, CUTS = 3, 2               # the second look at what they found, and how many of these must say to cut
-PER_HOUR = 240
-MODES = ("off", "watch", "cut")  # watch: read after the reply went out and logged, nothing changed
-DEFAULTS = {"tutorial": "off", "campaign": "off", "seconds": SECONDS, "per_hour": PER_HOUR}  # (hand-config.json "rule_zero")
+MODES = ("off", "watch", "cut")  # watch: read beside the reply and logged, nothing changed
+DEFAULTS = TH.DEFAULTS["rule_zero"]      # (hand-config.json "rule_zero"), written once
+PER_HOUR = DEFAULTS["per_hour"]
+WAITS = 30                       # a read nobody waits for may wait this long for the one before it
 IDLE_SECONDS = 600               # the processes are let go when nothing was read for this long; a turn wakes them
 BLOW_LINES_SECONDS = 10          # a fight's set of blow lines is read in the background: it holds nothing up
 HAND_SECONDS, HANDS = 600, 60    # how long, and how many of, the players' own hands are kept
-HAND_KINDS = ("move", "travel", "door", "vital", "item")       # watch.py's events that can be one (hand())
 KINDS = ("says", "moves", "acts", "chooses", "feels", "has", "before the roll")
 GIVEN_MAX, GIVEN_CHARS, LINE_CHARS = 12, 2400, 300       # (each PC's last two lines and last hand go in past them)
 LAST_CHARS = 400
@@ -374,17 +375,21 @@ def given_line(e, party=()):
 SPENDS = {"fate": "Fate", "fortune": "Fortune", "resilience": "Resilience", "resolve": "Resolve"}
 
 
+# watch.py's events that can be a player's own hand, and where each says whose token or sheet it was (a door says nobody's)
+HAND_KINDS = {"move": "token", "travel": "pc", "door": None, "vital": "actor", "item": "actor"}
+
+
 def hand(ev, users, now=None):
     """What a player did with their own hands on the map or the sheet, out of one event of watch.py, as a line for given():
-    {"role": "hand", "t", "login", "pc", "text", ...}. None for anything else: the GM's doing, code's, another PC's token.
+    {"role": "hand", "t", "login", "pc", "text", ...}. None for anything else: a GM login's, code's, another PC's token.
     users: the logins (hand.js's list, {name, pc}); a GM login that plays a PC is that PC's player."""
     now = time.time() if now is None else now
     by, kind = str(ev.get("by") or ""), ev.get("kind")
+    if kind not in HAND_KINDS:
+        return None
     own = next((u.get("pc") for u in users or [] if isinstance(u, dict) and u.get("pc") and u.get("name") == by), None)
-    whose = ev.get("token") or ev.get("actor") if kind == "move" else ev.get("pc") if kind == "travel" else ev.get("actor")
-    if kind == "door":
-        whose = own
-    elif not ev.get("pc") or (own and _pc_key(own) != _pc_key(whose)):
+    whose = own if kind == "door" else ev.get(HAND_KINDS[kind]) or ev.get("actor")
+    if kind != "door" and (not ev.get("pc") or (own and _pc_key(own) != _pc_key(whose))):
         return None                              # no PC, or another player's
     if not whose or (ev.get("gm") and not own):
         return None
@@ -400,10 +405,8 @@ def hand(ev, users, now=None):
     elif kind == "vital":
         spent = SPENDS.get(ev.get("field")) if (ev.get("new") or 0) < (ev.get("old") or 0) else None
         text = f"spent a point of {spent}" if spent else ""
-    elif kind == "item":
-        text = f"{'now has' if ev.get('gained') else 'no longer has'} {ev.get('name') or 'something'} on the sheet"
     else:
-        text = ""
+        text = f"{'now has' if ev.get('gained') else 'no longer has'} {ev.get('name') or 'something'} on the sheet"
     if not text:
         return None
     t = ev.get("t")
@@ -1060,12 +1063,13 @@ def gate(usage_log=None, log=None, start=None, per_hour=None, system=None, spawn
 class Crew:
     """The check's own warm processes: READERS for the first look, LOOKS for the second. A turn wakes them (wake()), and
     they are let go when nothing was read for IDLE_SECONDS. make(job) -> one gate(); one hourly cap for them all, counted
-    once a reply."""
+    once a read. One read at a time: a process asked twice at once would answer neither."""
 
     def __init__(self, make, log=None, now=time.time):
         self.readers, self.looks = [make(JOB) for _ in range(READERS)], [make(AGAIN) for _ in range(LOOKS)]
         self.log, self.now = log or (lambda m: None), now
         self.used = now()
+        self.reading = threading.Lock()
 
     def gates(self):
         return self.readers + self.looks
@@ -1090,20 +1094,33 @@ class Crew:
         for g in self.gates():
             g.close()
 
-    def read(self, text, party, entries, mode="campaign", seconds=SECONDS):
-        """check() with these processes."""
-        self.used = self.now()
+    def read(self, text, party, entries, mode="campaign", seconds=SECONDS, waits=False):
+        """check() with these processes. waits: nobody is held up by this read, so it waits its turn behind another."""
+        self.used, lost = self.now(), 0
+        mine = self.reading.acquire(blocking=False)
+        if not mine:
+            began = time.monotonic()
+            mine = self.reading.acquire(timeout=WAITS if waits else seconds)
+            lost = 0 if waits else time.monotonic() - began      # (the reply was held for it: out of its own time)
 
         def one(g):
             return lambda prompt, s: g.ask(prompt, mode, s)
         first = together([one(g) for g in self.readers])
 
         def ask(prompt, s):
+            if not mine:
+                return [], 0, "another read was still on"
             if not self.ready():
                 self.wake()
                 return [], 0, "not warm yet"
             return first(prompt, s) if self.readers[0].slot() else ([], 0, "the check's hourly cap")
-        return check(text, party, entries, ask, together([one(g) for g in self.looks]), seconds=seconds)
+        try:
+            r = check(text, party, entries, ask, together([one(g) for g in self.looks]), seconds=max(0.01, seconds - lost))
+        finally:
+            if mine:
+                self.reading.release()
+        r["ms"] += round(lost * 1000)
+        return r
 
 
 # ---------- what the DM hears ----------

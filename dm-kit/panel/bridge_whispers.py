@@ -114,7 +114,7 @@ class WhispersPart:
                     continue                      # nothing left of it: the DM hears so (_rz_settle)
             w = B.add_whisper(names, body, self.mode)
             if names != ["?"]:
-                self.turn_sent += 1
+                self.turn_whispers += 1
                 self.note_whisper(dir="out", to=names, text=body)
                 self.feed("whisper_out", to=names, text=body)
                 self._render_beats(w["clip"], w["beats"])

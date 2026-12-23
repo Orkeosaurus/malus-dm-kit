@@ -171,7 +171,7 @@ class EyesPart:
         with self.ev_lock:
             self.events.extend(kept)
             del self.events[:-500]                          # a long quiet stretch never grows without end
-        self._rz_hands(kept, now)                           # what a player did by hand, for the Rule Zero check
+        self._rz_hands(kept, now)                           # what players did with their own hands, for the Rule Zero check
         items = W.alert_items(kept, zero_wounds=c["zero_wounds_alert"])
         lines = [a["line"] for a in items]
         if lines:

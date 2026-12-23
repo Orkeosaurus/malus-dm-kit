@@ -176,55 +176,11 @@ class ReaderPart:
                         if self.turn_proc is proc:
                             self.turn_done.set()
                         continue
-                if desk is None and not ev.get("is_error"):
-                    self.opening_hold()                # the opening's clip is read to its end first (opening.py)
-                raw = "\n\n".join(self.turn_text).strip()
-                text = "\n\n".join(self.turn_text[self.delivered:]).strip()
-                if not text and not self.delivered:
-                    text = (ev.get("result") or "").strip()
-                if text and not ev.get("is_error"):
-                    text = self._take_notes(text)      # notes for the records first: cut, and filed (notes.py)
-                    text = self._take_do(text)         # then Do lines: cut, and run by code (do_lines.py)
-                    text = self._take_roll_briefs(text)   # then roll briefs, never shown (roll_desk.py)
-                if desk is not None and not ev.get("is_error"):
-                    if desk.back is None:
-                        desk.back = FD.take_handback(raw or text)[1]
-                    if desk.back is None and self.turn_kind in FD.KINDS:   # a telling, not its report (#74)
-                        said = FD.self_talk(text)
-                        desk.back = f'its telling spoke of itself ("{said}")' if said else None
-                    if desk.back:                          # nothing of a hand-back reply is shown: the DM answers
-                        B.log(f"fight desk ({self.mode}) hands the fight back: {desk.back}")
-                        text = ""
-                        self.turn_outcome = "handback"
-                if text and not ev.get("is_error"):
-                    text = self._keep_private(text)    # a whisper's answer without a block stays private
-                    text = self._take_whispers(text)   # private notes never reach the table
-                    text = self._take_table(text)
-                    if W.is_quiet_reply(text):         # "> (quiet)": the DM chose to say nothing
-                        text = ""
-                        self.turn_outcome = "quiet"
-                    else:
-                        self.turn_outcome = "spoke" if (text or self.early_sent) else "nothing"
-                if ev.get("is_error") and desk is not None:
-                    self.turn_outcome = "error"             # the fight goes back to the DM (_desk_item)
-                    B.log(f"fight desk ({self.mode}) turn ended in an error: {str(ev.get('result') or '')[:300]}")
-                elif ev.get("is_error"):
-                    self.turn_outcome = "error"
-                    self.add("error", "The DM couldn't answer: " + (ev.get("result") or "unknown error")
-                             + "\nIf it says you're signed out, run  claude auth login  once.")
-                    with self.lock:   # a session that never got a reply can't be resumed
-                        if not any(e["role"] == "dm" for e in self.state["history"]):
-                            self.state["session_id"] = None
-                            self._save()
-                    threading.Thread(target=self.kill, daemon=True).start()
-                elif text and not self._deliver(text, follows=self.early_sent) and not self.early_sent:
-                    self.turn_outcome = "nothing"           # (the Rule Zero check left nothing of it)
-                if not ev.get("is_error") and self.turn_outcome != "handback":
-                    self._read_reply(NT.take(raw)[0], desk)   # (a note block is no story)
-                    self._after_reply()
-                    self._rz_settle()
-                    if self.turn_kind in ("player", "raw", "roll"):
-                        self._gate_watched()
+                try:
+                    self._reply_done(ev, desk)
+                except B.TurnGone as e:                       # (the worker went on, or waits for this process to end)
+                    B.log(f"{'fight desk ' if desk else ''}({self.mode}): {e}")
+                    continue
                 self.turn_done.set()
         B.log(f"{'the fight desk' if desk else 'claude'} exited with {proc.wait()}")
         if self.proc is proc:
@@ -233,6 +189,59 @@ class ReaderPart:
             desk.proc = None
         if self.turn_proc in (proc, None):     # never wake a turn that went to a newer process (a refresh)
             self.turn_done.set()
+
+    def _reply_done(self, ev, desk=None):
+        """The turn's result is here: what it wrote is taken apart, shown, and acted on. Raises TurnGone when the turn ended
+        while the Rule Zero check read its words: then nothing of it may touch the turn that runs now."""
+        if desk is None and not ev.get("is_error"):
+            self.opening_hold()                # the opening's clip is read to its end first (opening.py)
+        raw = "\n\n".join(self.turn_text).strip()
+        text = "\n\n".join(self.turn_text[self.delivered:]).strip()
+        if not text and not self.delivered:
+            text = (ev.get("result") or "").strip()
+        if text and not ev.get("is_error"):
+            text = self._take_notes(text)      # notes for the records first: cut, and filed (notes.py)
+            text = self._take_do(text)         # then Do lines: cut, and run by code (do_lines.py)
+            text = self._take_roll_briefs(text)   # then roll briefs, never shown (roll_desk.py)
+        if desk is not None and not ev.get("is_error"):
+            if desk.back is None:
+                desk.back = FD.take_handback(raw or text)[1]
+            if desk.back is None and self.turn_kind in FD.KINDS:   # a telling, not its report (#74)
+                said = FD.self_talk(text)
+                desk.back = f'its telling spoke of itself ("{said}")' if said else None
+            if desk.back:                          # nothing of a hand-back reply is shown: the DM answers
+                B.log(f"fight desk ({self.mode}) hands the fight back: {desk.back}")
+                text = ""
+                self.turn_outcome = "handback"
+        if text and not ev.get("is_error"):
+            text = self._keep_private(text)    # a whisper's answer without a block stays private
+            text = self._take_whispers(text)   # private notes never reach the table
+            text = self._take_table(text)
+            if W.is_quiet_reply(text):         # "> (quiet)": the DM chose to say nothing
+                text = ""
+                self.turn_outcome = "quiet"
+            else:
+                self.turn_outcome = "spoke" if (text or self.early_sent) else "nothing"
+        if ev.get("is_error") and desk is not None:
+            self.turn_outcome = "error"             # the fight goes back to the DM (_desk_item)
+            B.log(f"fight desk ({self.mode}) turn ended in an error: {str(ev.get('result') or '')[:300]}")
+        elif ev.get("is_error"):
+            self.turn_outcome = "error"
+            self.add("error", "The DM couldn't answer: " + (ev.get("result") or "unknown error")
+                     + "\nIf it says you're signed out, run  claude auth login  once.")
+            with self.lock:   # a session that never got a reply can't be resumed
+                if not any(e["role"] == "dm" for e in self.state["history"]):
+                    self.state["session_id"] = None
+                    self._save()
+            threading.Thread(target=self.kill, daemon=True).start()
+        elif text and not self._deliver(text, follows=self.early_sent) and not self.early_sent:
+            self.turn_outcome = "nothing"           # (the Rule Zero check left nothing of it)
+        if not ev.get("is_error") and self.turn_outcome != "handback":
+            self._read_reply(NT.take(raw)[0], desk)   # (a note block is no story)
+            self._after_reply()
+            self._rz_settle()
+            if self.turn_kind in ("player", "raw", "roll"):
+                self._gate_watched()
 
     def _read_reply(self, raw, desk=None):
         """What a finished reply means for a refresh: an open roll, a fight ended (a seam). The DM's "> Combat: start"
@@ -485,10 +494,8 @@ class ReaderPart:
             self.delivered = len(self.turn_text)
             text = self._take_table(self._take_whispers(self._take_roll_briefs(self._take_do(self._take_notes(raw)))))
             if text and not W.is_quiet_reply(text):
-                self.early_sent = True
                 B.log(f"early beat ({self.mode}): {len(text)} chars before the tools")
-                if not self._deliver(text):
-                    self.early_sent = False          # nothing of it was shown: what follows stands alone
+                self.early_sent = bool(self._deliver(text))    # (nothing of it shown: what follows stands alone)
         except Exception as e:
             B.log(f"early beat error: {e!r}")
 

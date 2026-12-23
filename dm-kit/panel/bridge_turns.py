@@ -30,9 +30,11 @@ class TurnsPart:
         held = GA.held_of(item)
         if len(group) > 1 and self.desk is None and self.desk_pending is None:
             self._together_turn(group, held)
+            self._rz_write_again()
             return
         for i, it in enumerate(group):              # one at a time (the fight desk's fight: as today)
             self._one(it, held if i == 0 else None)
+            self._rz_write_again()                  # (a reply the Rule Zero check left nothing of)
 
     def _take_group(self, item):
         """The worker took `item`: with it, every line already waiting in the inbox that may ride along (gather.py),

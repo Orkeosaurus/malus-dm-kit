@@ -381,9 +381,17 @@ The chosen way, three readers and a second look by three, over 47 slips and 498 
   read. Nothing cut: they are used. Something cut: the reply gets a new clip name and clips of its own, and the first ones
   are never named to a window.
 - **One time limit for a reply and its whispers.** The 2.5 seconds are shared: each whisper's read takes from it.
-- **An emptied reply** (C4) is written again through one turn of its own, `("raw", block)`, not a fix turn: fix turns are
-  silent and are dropped while the fight desk has a fight. When nothing is left of the second one either, that one goes
-  out as written.
+- **An emptied reply** (C4) is written again in one turn of its own (`_rz_write_again`), not a fix turn: fix turns are
+  silent and are dropped while the fight desk has a fight. The worker runs it as soon as the emptied one ends, before any
+  player's line that waits. When nothing is left of the second one either, that one goes out as written.
+- **Who hears of a cut:** the one who wrote it, the DM or that fight desk, on its own next prompt (`rz_told`). A desk whose
+  fight ends hears of it on top of its report. So a cut in the reply that starts a fight is told to the DM, not the desk.
+- **A turn that ends while its words are read** (a new session, the fight desk out of time) shows nothing of them:
+  `TurnGone`. A read holds a reply for up to 2.5 seconds, so that moment is no longer too short to matter.
+- **One read at a time** (`Crew.reading`): a process asked twice at once answers neither. On `watch` a reply waits behind
+  its whispers, up to half a minute, as nobody is held up by it.
+- **One small change with the check off:** a reply that began with a whisper alone before a tool call, and wrote nothing
+  after it, used to send that whisper twice (once more from Claude Code's result line). Now it goes once.
 - **The roll desk needs no line for the DM** (F): its "Told" block on the DM's next prompt holds the words the table saw.
   A nudge or a watch of which nothing is left counts as badly told, and the desk's own rules for that apply.
 - **Blow lines** (E3) are filled in as if they had happened (`blows.sample`) and read together in the background, with

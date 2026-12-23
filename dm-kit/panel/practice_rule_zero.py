@@ -4,7 +4,7 @@ The check reads the sandbox DM's words before the table does and cuts what acts 
 says how it did: this file is the part of practice.py that knows it.
 
   of_run()      a run's part of the check's log (panel\\logs\\rule-zero.log): how many replies it read, cut and could not
-                read in time, and each cut with its words
+                read, and each cut with its words
   judge_part()  the judge's question: was each cut right, or had the player (or the dice) given it?
   verdicts()    its answers
   section()     the report's part. Of a guided tutorial's run it names the lesson and the kind of each cut, never a word:
@@ -61,8 +61,12 @@ def verdicts(answer, before=None):
 
 
 def _verdict(run, n):
+    """The judge's word on the run's cut n: right, wrong or not judged."""
     v = (run.get("cut_verdicts") or {}).get(str(n))
-    return {"right": "the judge: right", "wrong": "the judge: **wrong**"}.get(v, "not judged")
+    return v if v in ("right", "wrong") else "not judged"
+
+
+SAYS = {"right": "the judge: right", "wrong": "the judge: **wrong**", "not judged": "not judged"}
 
 
 def section(runs, T=None):
@@ -73,10 +77,10 @@ def section(runs, T=None):
         return []
     total = {k: sum(r["rule_zero"][k] for r in on) for k in ("read", "cut", "not_read")}
     said = [_verdict(r, n) for r in on for n, _ in enumerate(r["rule_zero"]["cuts"], 1)]
-    wrong, unjudged = sum("wrong" in v for v in said), said.count("not judged")
+    unjudged = said.count("not judged")
     watch = all(r["rule_zero"]["watch"] for r in on)
     out = [f"It read {total['read']} replies and whispers, {'would have cut' if watch else 'cut'} {total['cut']} and could not read "
-           f"{total['not_read']} in time. Wrong cuts by the judge: {wrong}"
+           f"{total['not_read']}. Wrong cuts by the judge: {said.count('wrong')}"
            + (f" ({unjudged} not judged)" if unjudged else "") + "."
            + (" It only watched: the table saw every word." if watch else ""), ""]
     for r in on:
@@ -89,5 +93,5 @@ def section(runs, T=None):
             else:
                 left = f'"{c["after"]}"' if c.get("after") else "nothing"
                 words = f"({c.get('kind')}) \"{c.get('before')}\" became {left}"
-            out.append(f"- {r['label']}: {words} ({_verdict(r, n)})")
-    return out if len(out) > 2 else out + ["No cut."]
+            out.append(f"- {r['label']}: {words} ({SAYS[_verdict(r, n)]})")
+    return out if said else out + ["No cut."]

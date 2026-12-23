@@ -1,7 +1,7 @@
 """Unit tests for the Rule Zero check (2026-12-23, brief project-files/briefs/rule-zero-check.md, issue #127).
 The Haiku process is a fake; nothing is started, nothing on this PC is changed.
   python -m unittest test_rule_zero -v      (from the panel folder)"""
-import json, os, re, sys, tempfile, types, unittest
+import json, os, re, sys, tempfile, threading, time, types, unittest
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
@@ -719,6 +719,22 @@ class TestCrew(unittest.TestCase):
             r = c.read("Marten leans on the bar. The rain falls.", PARTY, [])
             self.assertEqual((r["why"], r["cuts"], r["ms"], c.readers[0].asked), (why, [], 0, []))
             self.assertEqual(c.readers[0].woken, int("warm" in kw))
+
+    def test_one_read_at_a_time(self):
+        """A whisper and its reply, watched: the second waits for the first. A reply that is held for one gives up in time."""
+        c, text = self.crew(), "Marten leans on the bar. The rain falls."
+        c.reading.acquire()
+        r = c.read(text, PARTY, [], seconds=0.05)
+        self.assertEqual((r["why"], r["text"], r["cuts"], c.readers[0].asked), ("another read was still on", text, [], []))
+        self.assertGreaterEqual(r["ms"], 40)
+        got = []
+        t = threading.Thread(target=lambda: got.append(c.read(text, PARTY, [], seconds=0.05, waits=True)))
+        t.start()
+        time.sleep(0.1)
+        c.reading.release()
+        t.join(5)
+        self.assertEqual((got[0]["text"], got[0]["ms"]), ("The rain falls.", 1400))
+        self.assertTrue(c.reading.acquire(blocking=False))
 
     def test_let_go_after_ten_idle_minutes(self):
         c = self.crew()

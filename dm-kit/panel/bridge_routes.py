@@ -215,7 +215,7 @@ what the DM, the fight desk and the roll desk write is read by warm Haikus befor
 part of it) that speaks, acts, moves, thinks or chooses for a player character is cut. The DM hears of it on its next
 prompt; a reply of which nothing is left is written again, once. No answer within 2.5 s: it goes out as written.
 hand-config.json "rule_zero": off | watch (read beside the reply, only logged) | cut, per mode. logs\\rule-zero.log holds
-one line a reply, with the words: no page shows them.
+one line a read, with the words: no page shows them.
   GET  /rule-zero     its switches, whether it is warm, tonight's counts: read, cut, not read
   POST /rule-zero     the PC test: {mode, set: off|watch|cut, seconds, limit?} its own switch for a while, with its own time
                       limit; {kill: true} ends the warm processes; {mode: tutorial, plant: "<a reply>"} shows that reply in

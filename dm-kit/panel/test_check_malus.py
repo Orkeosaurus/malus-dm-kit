@@ -332,7 +332,7 @@ class RuleZero(unittest.TestCase):
               "tonight": {"read": 31, "cut": 2, "not_read": 1, "ms": 850}}
         r = self.check(on)
         self.assertEqual((r["state"], r["detail"]), ("ok", "Sandbox on, campaign watching only. Warm. Tonight: 31 replies read, 2 cut, "
-                                                           "1 not read in time."))
+                                                           "1 not read."))
         r = self.check(dict(on, rule_zero={"tutorial": "watch", "campaign": "watch"}))
         self.assertIn("31 replies read, 2 it would have cut, 1 not read", r["detail"])
         r = self.check(dict(on, ready=False, tonight={"read": 0, "cut": 0, "not_read": 0}))
