@@ -13,10 +13,10 @@
 import { bandList } from "./ranges-engine.js";
 import { speciesKey } from "./fallen-engine.js";
 
-export const BUILD = "skycraft #111 B3 2026-12-19, #118 2026-12-20 (a vehicle shot at by its Size, a Gyrocopter's Steam Gun)";
+export const BUILD = "skycraft #111 B3 2026-12-19, #118 2026-12-20 (a vehicle shot at by its Size, a Gyrocopter's Steam Gun), #129 2026-12-23 (its pilot for a blow at it)";
 export const FLAG = "malusSky";       // a craft's TOKEN: {pilot: token id | null, coal: {at, shots, said} | null};
                                       // a bought craft's ACTOR: {owner, pilot (actor id), space, made, sheet}
-export const ABOARD = "malusAboard";  // a person's TOKEN aboard a craft: {craft: the craft's token id, dx, dy}
+export const ABOARD = "malusAboard";  // a person's TOKEN aboard a craft: {craft: the craft's token id, dx, dy, at: {x, y, e} of the craft as they got on}
 const lc = (s) => String(s ?? "").trim().toLowerCase();
 const norm = (s) => lc(s).replace(/[’']/g, "'").replace(/\s+/g, " ");
 export const first = (s) => String(s ?? "").replace(/\s*\(tutorial\)\s*$/i, "").trim().split(/\s+/)[0] || "Someone";
@@ -210,10 +210,10 @@ export function vehicleSize(name) {
   return { ...SIZES.find((x) => x.key === "lrg"), yards: null, sheet: null, why: "most vehicles are Large targets (Enemy in Shadows Companion)" };
 }
 const an = (w) => (/^[aeiou]/i.test(String(w)) ? "an" : "a");
-// a shot at a vehicle: the books' size in place of what the system gave (had) -> {...vehicleSize, n: the change, label}
-export function vehicleShot({ name, had = 0 } = {}) {
+// a shot at a vehicle: the size the books give it -> {...vehicleSize, label}
+export function vehicleShot({ name } = {}) {
   const s = vehicleSize(name);
-  return { ...s, n: s.mod - (Number(had) || 0), label: `Shooting at ${an(s.name)} ${s.name} target: ${s.why}` };
+  return { ...s, label: `Shooting at ${an(s.name)} ${s.name} target: ${s.why}` };
 }
 
 // ---------------------------------------------------------------- a craft's own weapon (#118)

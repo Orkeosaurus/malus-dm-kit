@@ -463,6 +463,12 @@
    "words": ["gyrocopter", "gyrobomber", "war balloon", "airship", "skycraft", "sky pilot"]
   },
   {
+   "file": "guide/mounts/vehicle-blows.md",
+   "when": "an NPC or a PC strikes a vehicle (a skycraft, coach, cart, wagon or boat) in melee, or its driver opposes the blow (code brings this).",
+   "event": ["vehicle_blow"],
+   "tool": []
+  },
+  {
    "file": "guide/mounts/vehicle-shots.md",
    "when": "a vehicle (a skycraft, coach, cart, wagon or boat) is shot at, or a skycraft's own gun fires.",
    "event": ["skycraft"],

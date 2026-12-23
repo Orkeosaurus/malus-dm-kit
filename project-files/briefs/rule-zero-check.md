@@ -270,10 +270,19 @@ On the PC:
 - **C3, the "too much" rule:** a "he" or "his" sentence counts as naming a PC only right after a sentence of its paragraph
   that opens on that PC ("Marten walks to the fire. He smiles at it.").
 - **`gate.py`** takes a `Job`: the usage kind, the system file's name, the warm-up line, what the log says over the hourly
-  cap, and whether answers go in usage.jsonl (the gate's do, this check's do not: they can hold story). The check's own
+  cap, how many answers a process gives, and whether answers go in usage.jsonl (the gate's do, this check's do not: they can hold story). The check's own
   cap, 240 an hour, is in `rule_zero.gate()`.
 - **`practice.py`**: `hand_act` (what a stand-in's hands did, in words) is split out of `hand_line`, for the trial now and
   the bridge's kept hands in push 2.
+- **C1, the answer's form:** a row for each numbered sentence, and the verdict last: `<number> | nobody`, `<number> |
+  <who>: <what they do> | given: <by whom>`, or, a slip, `<number> | <who>: <what they do> | not given | <kind> | <the
+  sentence without it>`. A row about somebody who is no player character cuts nothing. The first trial asked for what is
+  left alone: Haiku found 39 slips of 56 but wrote the slip in that place, so 4 were cut. The second asked for the slip
+  and the rest with no thinking aloud: it said OK to nearly everything and found 13. The rows make it look first. They
+  cost about 1.6 ms a character over 0.65 s.
+- **B1, a fresh conversation for each reply** (`Job.swap_after` 1): in one long one Haiku copied its own earlier style, so
+  answers that thought aloud came in runs, twice as slow and often too late. The next process warms up behind the last
+  answer; a reply that comes sooner still goes to the old one.
 - **How the trial counts.** A slip is caught only when nothing of it is left; one cut in part counts as missed and is
   printed. Clean replies are counted among those that were read. A reply that was not read counts in the median with the
   time it was held, and how many there were is printed.

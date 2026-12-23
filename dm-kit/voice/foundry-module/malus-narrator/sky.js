@@ -64,6 +64,11 @@ export const aboardOf = (td) => td?.flags?.world?.[E.ABOARD] ?? null;
 const craftOf = (td) => { const a = aboardOf(td); return a ? td.parent?.tokens?.get?.(a.craft) ?? null : null; };
 export const peopleOn = (c) => [...(c?.parent?.tokens ?? [])].filter((t) => t.id !== c.id && aboardOf(t)?.craft === c.id && !K.gone(t));
 const pilotOf = (c) => { const id = skyOf(c).pilot; return id ? peopleOn(c).find((t) => t.id === id) ?? null : null; };
+// who steers it, and by what, for a blow at it in melee (#129): {token, item: their Sail (Skycraft) | null} | null
+export function driverOf(c) {
+  const p = pilotOf(c);
+  return p ? { token: p, item: [...(p.actor?.itemTypes?.skill ?? [])].find((s) => E.sailAdvances([{ name: s.name, adv: 1 }]) > 0) ?? null } : null;
+}
 const skillsOf = (a) => [...(a?.itemTypes?.skill ?? [...(a?.items ?? [])].filter((i) => i.type === "skill"))]
   .map((s) => ({ name: s.name, adv: Number(s.system?.advances?.value ?? 0) || 0 }));
 const sailOf = (a) => E.sailAdvances(skillsOf(a));
@@ -129,7 +134,8 @@ async function board(td, c) {
   const S = K.S_OF(c.parent), cb = K.boxOf(c), me = K.boxOf(td);
   const seat = E.seatOn({ craft: cb, size: { w: me.w, h: me.h }, S, taken: peopleOn(c).map(K.boxOf) });
   await put(td, { x: seat.x, y: seat.y, elevation: elev(c) });
-  await td.update({ [`flags.world.${E.ABOARD}`]: { craft: c.id, dx: seat.x - cb.x, dy: seat.y - cb.y } }, { malusSky: true, malusMount: true });
+  // at: where the craft stood, so the steps they took to it are not read as its own (fight-vehicle.js, #129)
+  await td.update({ [`flags.world.${E.ABOARD}`]: { craft: c.id, dx: seat.x - cb.x, dy: seat.y - cb.y, at: { x: c.x, y: c.y, e: elev(c) } } }, { malusSky: true, malusMount: true });
   const pilot = !pilotOf(c) && sailOf(td.actor) > 0;
   const patch = { ...(pilot ? { [`flags.world.${E.FLAG}.pilot`]: td.id } : {}), ...(c.flags?.wfrp4e?.hidePassengers ? {} : { "flags.wfrp4e.hidePassengers": true }) };
   if (Object.keys(patch).length) await c.update(patch, { malusSky: true });
@@ -584,8 +590,11 @@ async function onCritical(item) {
   const a = item.parent;
   if (a?.documentName !== "Actor" || a.type !== "vehicle") return;
   const tds = a.isToken && a.token ? [a.token] : [...G().scenes].flatMap((s) => [...s.tokens].filter((t) => t.actorId === a.id && t.actorLink));
-  for (const c of tds) if (isCraft(c) && up(c)) tell(E.S.critical(c.name, elev(c)), pilotOf(c)?.actor ?? a);
+  for (const c of tds) { const line = critLine(c); if (line) tell(line, pilotOf(c)?.actor ?? a); }
 }
+// what a Critical does to a craft in the air (the Dwarfs book), "" for anything else. The fight engine puts no Critical
+// item on a vehicle (#129): it asks here for its own line; one the DM puts on the sheet still comes by onCritical
+export const critLine = (c) => (c && isCraft(c) && up(c) ? E.S.critical(c.name, elev(c)) : "");
 
 // ---------------------------------------------------------------- a craft's own weapon (#118)
 // the book's weapon for a craft (sky-engine.js armsOf) that its sheet lacks, from the Dwarfs items pack -> [item data]
@@ -697,7 +706,7 @@ export function initSky(kit) {
   catch (e) { console.warn("Malus sky | test handlers", e); }
   globalThis.MalusSky = {
     build: E.BUILD, engine: E, OPS, isCraft, aboardOf, peopleOn, flying, up, buttonsFor, shotMods, moveLine, crew, sheetFor, isDwarf, paid,
-    arm, vehicleNames,
+    arm, vehicleNames, driverOf, critLine,
     npcBoard, npcAlight, lines: E.S,
     // the PC step (dm-kit/build-test/mounts/test-skycraft.mjs): what this window did
     test: { arms: async (name) => (await armData(name)).map((d) => d.name), carried: () => T.carried, pilot: (sceneId, craftId) => pilotOf(G().scenes.get(sceneId)?.tokens?.get(craftId))?.id ?? null, coalTick: (now) => coalTick(now) },

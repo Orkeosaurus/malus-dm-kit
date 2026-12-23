@@ -37,6 +37,7 @@ import scene  # noqa: E402
 CASES = os.path.join(PANEL, "tests", "rule-zero-cases.json")
 NIGHTS = os.path.join(PANEL, "logs", "practice")
 OUT = os.path.join(PANEL, "logs", "rule-zero-trial")
+LANES = 4                         # warm processes in turn, one question at a time: the next is warm while the last one swaps
 
 
 def load_cases(path=CASES):
@@ -275,6 +276,20 @@ def shown(r, c=None, m=None):
     return f"{r['id']} [{kind}] {flat(m.get('gone') or m.get('line'))}"
 
 
+def fresh(g, seconds=60):
+    """Wait until this warm process has a conversation nothing was asked in yet, as the bridge's has when a reply comes.
+    False: it did not get one in time."""
+    end = time.time() + seconds
+    while time.time() < end:
+        w = g.cur
+        if w and w.alive() and not w.verdicts:
+            return True
+        if not w or not w.alive():
+            g.wake()
+        time.sleep(0.02)
+    return False
+
+
 def main(argv):
     flags = {a for a in argv if a.startswith("--")}
     out = next((a for a in argv if not a.startswith("--")), None)
@@ -289,19 +304,19 @@ def main(argv):
         lost = sorted(known - {r["id"] for r in runs})
         if lost:
             print("marked runs that are not on this PC: " + ", ".join(lost))
-    gate = Z.gate(usage_log=os.path.join(PANEL, "logs", "usage.jsonl"), log=lambda m: None, start=lambda fn: fn(),
-                  per_hour=lambda: 100000)          # the trial never meets the bridge's hourly cap
-    t0 = time.time()
-    gate.wake()
-    if not gate.ready():
+    lanes = [Z.gate(usage_log=os.path.join(PANEL, "logs", "usage.jsonl"), log=lambda m: None) for _ in range(LANES)]
+    turn, t0 = itertools.cycle(lanes), time.time()
+    if not all([fresh(g) for g in lanes]):
+        for g in lanes:
+            g.close()
         print(json.dumps({"pass": False, "why": "the check's process did not start or answer its warm-up"}))
         return 1
     print(f"warm in {time.time() - t0:.1f} s")
 
     def ask(prompt):
-        if not gate.ready():
-            gate.wake()
-        return gate.ask(prompt, "tutorial", Z.SECONDS)
+        g = next(turn)
+        fresh(g)
+        return g.ask(prompt, "tutorial", Z.SECONDS)
 
     rows, said = [], time.time()
     try:
@@ -311,7 +326,8 @@ def main(argv):
                 said = time.time()
                 print(f"... {len(rows)} read", flush=True)
     finally:
-        gate.close()
+        for g in lanes:
+            g.close()
     s = {**summary(rows), "marks_not_found": not_found(cases, runs, rows)}
     path = out or os.path.join(OUT, time.strftime("%Y-%m-%d_%H%M%S") + ".json")
     os.makedirs(os.path.dirname(os.path.abspath(path)), exist_ok=True)
