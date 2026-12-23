@@ -109,6 +109,13 @@ class TheFile(unittest.TestCase):
             MG.os.replace = real
         self.assertEqual(self.read()["t"], 1.5)
 
+    def test_a_file_that_can_not_be_written_at_all_is_said(self):
+        feed = MG.Feed(os.path.join(self.dir, "gone", "magi.json"), self.usage)
+        look = {"minds": IDLE, "recent": [], "emergencies": []}
+        self.assertFalse(feed.tick(look, 1.0))
+        with self.assertRaises(OSError):
+            feed.tick(look, 20.0)
+
 
 # ---------- the bridge at work ----------
 class FakeDM(bridge.DM):
@@ -233,9 +240,8 @@ class TheRollDesk(AtWork):
     def test_several_rolls_are_counted(self):
         self.assertEqual(self.tell(["Miri", "Lambert"]), ("working", "telling 2 rolls"))
 
-    def test_a_roll_answered_in_private_names_nobody(self):
-        self.tell(["Miri"])
-        self.assertEqual(self.tell(["Lambert"], private=True), ("working", "telling a roll"))
+    def test_a_roll_answered_in_private_looks_like_any_other(self):
+        self.assertEqual(self.tell(["Lambert"], private=True), self.tell(["Lambert"]))
 
     def test_a_roll_handed_back_is_logged_as_that_and_a_failure_as_one(self):
         self.tell(["Miri"])
@@ -244,7 +250,7 @@ class TheRollDesk(AtWork):
         self.assertEqual((job["job"], job["v"], job["w"]), ("handed a roll back", "discussion", "casper"))
 
 
-class TheHelpers(AtWork):
+class EachMind(AtWork):
     """The table hand, the gatekeeper, the rules clerk and the local model, each seen while its own call runs."""
 
     def hand(self, answer="QUIET"):
@@ -335,6 +341,8 @@ class TheHelpers(AtWork):
                                     ("ready", "a server was already answering", ("ready", "Running")),
                                     ("starting", "on the graphics card", ("working", "Starting up")),
                                     ("unavailable", "KoboldCpp not found", ("off", "Not available: KoboldCpp not found")),
+                                    ("unavailable", r"could not start KoboldCpp ([WinError 5] C:\Users\sable\k.exe)",
+                                     ("off", "Not available: could not start KoboldCpp")),
                                     ("off", "", ("off", "Starts when someone talks to the DM")),
                                     ("off", "switched off", ("off", "Switched off"))):
             with self.subTest(state=state, reason=reason):
@@ -385,16 +393,29 @@ class Emergencies(AtWork):
         self.dm.state["history"].append({"role": "player", "text": "Hello?", "t": time.time()})
         self.assertEqual(self.look(), [])
 
+    def test_a_whisper_held_back_is_no_failed_turn(self):
+        real, bridge.add_whisper = bridge.add_whisper, lambda *a: {"clip": None, "beats": []}
+        self.addCleanup(setattr, bridge, "add_whisper", real)
+        self.dm.add = lambda role, text, **k: self.dm.state["history"].append({"role": role, "text": text, "t": time.time(), **k})
+        self.dm._take_whispers("[whisper ,]The cook is lying.[/whisper]")
+        self.assertEqual(self.dm.state["history"][-1]["role"], "error")
+        self.assertEqual(self.look(), [])
+
     def test_one_from_long_ago_is_no_emergency(self):
         self.dm.state["history"] = [{"role": "error", "text": "x", "t": time.time() - 3600}]
         self.assertEqual(self.look(), [])
 
 
 class TheLoop(AtWork):
+    def test_both_tables_at_once_show_the_campaign(self):
+        self.dm._begin_turn("player", None)
+        self.box._begin_turn("roll", None)
+        self.assertEqual(self.mind("casper"), ("working", "answering the table \u00b7 campaign"))
+
     def test_the_file_says_what_the_bridge_is_doing(self):
         feed = MG.Feed(os.path.join(self.dir, "magi.json"), bridge.USAGE_LOG)
         self.dm._begin_turn("player", None)
-        bridge.magi_step(feed, time.time())
+        feed.tick(bridge.magi_look(time.time()), time.time())
         with open(feed.path, encoding="utf-8") as f:
             got = json.load(f)
         self.assertEqual(got["minds"]["casper"]["state"], "working")

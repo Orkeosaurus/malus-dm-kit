@@ -502,7 +502,7 @@ class RollsPart:
                                             for r in rolls], RD.exchanges_text(hist), digest, views, reroll=p.get("reroll"),
                                 silent=p.get("silent") or (), before=p.get("before") or (),
                                 tutorial=B.tutorial_desk_line(RD.TUTORIAL_LINE) if self.mode == "tutorial" else "")
-        self.turn_who = [] if p["private"] else names   # for the MAGI board: set first, so it never shows the last one's
+        self.turn_who = names                      # for the MAGI board: set first, so it never shows the last one's
         self._begin_turn("rolldesk", None)
         how, out, ms, rec, ans = "bad", "no answer", 0, {}, None
         try:

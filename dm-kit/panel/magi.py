@@ -10,9 +10,9 @@ The bridge writes panel\\logs\\magi.json (written whole, never in part):
 v is the job's verdict (approval, opposite: failed or refused, reservation: held for later, discussion: passed to
 another mind) and w that other mind. The board turns a fresh verdict into its flash by itself.
 
-Words only: never a typed line, a whisper, a brief, an answer or a reason. A PC's first name is there only while a roll
-of its own is told aloud ("telling Miri's roll"). A private line looks like any other: Dustin plays too, so the board
-never says that somebody whispered.
+Words only: never a typed line, a whisper, a brief, an answer or an error's text. A PC's first name is there only while
+a roll of its own, which the whole table saw, is told ("telling Miri's roll"). What is private looks like anything else:
+Dustin plays too, so the board never says that somebody whispered or that a roll's result is for one player's eyes.
 
 It only looks: a thread of its own reads what the bridge's parts already know twice a second (bridge_magi.py) and what
 usage.jsonl says is finished (Tail). No turn waits for it, and an error in it is one line in bridge.log.
@@ -29,6 +29,7 @@ import usage_report as UR
 
 RECENT = 14               # the jobs the board lists
 BEAT_SECONDS = 5          # nothing changed: written again this often, since the board drops a feed older than 15 s
+FAILING_SECONDS = 10      # the file could not be written for this long: said in bridge.log
 TAIL_BYTES = 256 * 1024   # of usage.jsonl at the start: well over RECENT jobs, also in a fight told by code
 
 DONE = {"player": "answered the table", "raw": "answered the table", "roll": "read a roll", "alert": "a watch tripped",
@@ -44,28 +45,24 @@ DONE = {"player": "answered the table", "raw": "answered the table", "roll": "re
 CASPER = {"player": "answering the table", "raw": "answering the table", "roll": "reading a roll",
           "alert": "reading a tripped watch", "quiet": "looking at a quiet table", "fix": "fixing a change",
           "handover": "writing the handover note", "startup": "starting afresh"}
-BALTHASAR = {"gate": "sorting a typed line", "rolldesk": "telling a roll", "nudgedesk": "writing a quiet nudge",
+BALTHASAR = {"gate": "sorting a typed line", "nudgedesk": "writing a quiet nudge",
              "watchdesk": "telling a tripped watch", "fight": "telling the fight", "fight:report": "handing the fight back",
              "clerk": "answering a rules question", "clerk:quick": "making a one-click answer",
              "hand:quiet": "looking at a quiet table", "hand:reply": "picking music and names",
              "hand:scribe": "writing the night's notes", "hand:tastes": "reading what players enjoy",
              "hand:test": "answering Check Malus"}
 MELCHIOR = {"screen": "sorting table chat", "notes": "writing the night's notes"}
-MODES = {"campaign": "campaign", "tutorial": "sandbox"}
+MODES = UR.MODE_NAMES
 
 
 # ---------- a job under way ----------
 def roll_words(names):
-    """names: the first names of the PCs whose roll is told aloud; none when its answer is private."""
-    if not names:
-        return BALTHASAR["rolldesk"]
-    if len(names) > 1:
-        return f"telling {len(names)} rolls"
-    return f"telling {names[0]}'s roll"
+    """names: the first names of the PCs whose rolls are told in one go."""
+    return f"telling {len(names)} rolls" if len(names) > 1 else f"telling {names[0]}'s roll"
 
 
 class Work:
-    """What a helper is at now and, when its jobs leave no line in usage.jsonl, what it did last:
+    """What a mind is at now and, when its jobs leave no line in usage.jsonl, what it did last:
         with self.work.on("clerk") as job: ...       job["v"], job["w"]: its verdict, set when it did not simply go well"""
 
     def __init__(self, mind, words, logged=False):
@@ -173,7 +170,7 @@ class Feed:
 
     def __init__(self, path, usage_log):
         self.path, self.tail = path, Tail(usage_log)
-        self.last, self.wrote = None, 0.0
+        self.last, self.wrote, self.failing = None, 0.0, None
 
     def tick(self, look, now):
         """look: {"minds", "recent": the jobs with no usage line, "emergencies"} as they are now. True when it wrote."""
@@ -187,7 +184,9 @@ class Feed:
                 json.dump({"t": round(now, 1), **what}, f, ensure_ascii=False)
             os.replace(tmp, self.path)
         except OSError:                                  # the board has it open (Windows): at the next look
-            self.last = None
+            self.last, self.failing = None, now if self.failing is None else self.failing
+            if now - self.failing > FAILING_SECONDS:
+                raise                                    # no board holds it that long: a full disk, a denied folder
             return False
-        self.last, self.wrote = what, now
+        self.last, self.wrote, self.failing = what, now, None
         return True

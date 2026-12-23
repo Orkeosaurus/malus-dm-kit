@@ -179,8 +179,10 @@ Readings the build made (mine, not Dustin's):
 - **`state` is working, ready, idle or off.** The four verdict words stay in `recent`: the board makes its 8-second flash
   from there by itself, and shows discussion when two minds work at once.
 - **"doing" is never empty:** a resting mind says so ("Gatekeeper warm", "Waiting for the table").
-- **A private line looks like any other.** Dustin plays too, so the board never tells that somebody whispered; a private
-  roll is "telling a roll" with no name.
+- **What is private looks like anything else.** Dustin plays too, so the board never tells that somebody whispered. A roll
+  names its PC, whose card the table saw anyway, also when the result is for that player alone.
+- **Casper's words are the turn's kind until he uses a tool,** then the tool's ("checking Foundry"), as the page showed
+  before. With both tables at work the campaign shows.
 - **The hidden turns show** (a tripped watch, a quiet table, a handover note, a fresh start) as those words alone.
 - **Several jobs at once for Balthasar:** the shortest shows first (the gate, then a desk, the clerk, the table hand).
 - **Standing in** is said only when Balthasar has the notes for real (`table_hand.standin_due`), not whenever Melchior is
@@ -190,6 +192,9 @@ Readings the build made (mine, not Dustin's):
   Game events (a PC at 0 Wounds) are not in it: they are play, not trouble, and it would need Dustin's word.
 - **The rules clerk and the local model** write no line in `usage.jsonl`; their last jobs are kept in memory and are gone
   after a bridge restart.
+- **A DM's turn that timed out or died** leaves no line in `usage.jsonl`, so it is no job in `recent`: the emergency tells.
+- **One new field in `usage.jsonl`:** `did` (tell, back or bad) on the roll desk's lines, as its nudges and watches have,
+  so a roll handed to the DM reads as discussion and a failed telling as opposite.
 - **The page changed after all** (small): three jobs had old or no words ("Table help" for the table hand's music and
   names), a failed DM turn or nudge showed as done, and a mind's name stood in small letters in "Standing in for".
 

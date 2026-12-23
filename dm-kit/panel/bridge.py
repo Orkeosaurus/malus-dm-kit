@@ -460,7 +460,7 @@ from bridge_practice import (PRACTICE_LOG, PRACTICE_WINDOWS, practice_log, pract
     practice_running, practice_refuse, PRACTICE_REFUSED, PracticeTutorial, PracticeTastes, practice_fresh,
     practice_start, practice_op, PRACTICE_IDS, practice_save_logins, practice_ids, practice_page)  # noqa: E402
 from bridge_magi import (FAILED_SECONDS, _magi_turns, _magi_melchior, _magi_balthasar, _magi_emergencies, magi_look,
-    magi_step, magi_loop)  # noqa: E402
+    magi_loop)  # noqa: E402
 
 
 class DM(SayPart, GatePart, TurnsPart, PromptPart, ReaderPart, DoPart, RefreshPart, EyesPart, OpeningPart, FightPart,
@@ -585,7 +585,7 @@ class DM(SayPart, GatePart, TurnsPart, PromptPart, ReaderPart, DoPart, RefreshPa
         "roll_said_pending": lambda: False,
         "roll_n": int,
         "roll_counts": dict,
-        "turn_who": list,                  # the PCs whose roll the desk tells aloud now (the MAGI board; [] when private)
+        "turn_who": list,                  # the PCs whose roll the desk tells now (the MAGI board)
         # Build 2: the DM's [if quiet] list for this mode ({pushes, used, t}; dropped on a new scene or a fight)
         "quiet_list": lambda: None,
         "tastes_q": lambda: TS.Quiz(),      # the quiz and the tastes check (tastes.py, issue #77)

@@ -10,10 +10,11 @@
 //   3 one question to the rules clerk, asked as the hidden "Claude" login (its answer is a whisper to that login);
 //   4 a sandbox test order, one public roll and one private one, played by the roll desk's own test
 //     (roll-desk/test-rolls.mjs --only 2,5: a fresh sandbox conversation, one DM turn or two, two tellings and a judge
-//     call, about 4 minutes): Casper at the table, "telling <PC>'s roll" for the public one, "telling a roll" for the
-//     private one. That test's own PASS and FAIL lines are printed as INFO: it judges the roll desk, not this feed;
-//   5 over the whole run: written at most twice a second, never silent for 15 s, not one word of what was typed,
-//     rolled, asked or answered, no login's name, a PC's name nowhere but in a telling, no error in bridge.log.
+//     call, about 4 minutes): Casper at the table, "telling <PC>'s roll" for each, so the private one looks like the
+//     public one. That test's own PASS and FAIL lines are printed as INFO: it judges the roll desk, not this feed;
+//   5 over the whole run: written at most twice a second, never silent for 15 s, not three words in a row of what was
+//     typed, rolled, asked, told or whispered, no login's name, a PC's name nowhere but in a telling, no error in
+//     bridge.log.
 // It changes nothing in the world but that whisper and the test's chat cards. Prints PASS / FAIL / INFO lines; exits 1 if
 // any check failed. GENERIC: it knows no campaign, PC or player; the names come from Foundry.
 import fs from "node:fs";
@@ -24,8 +25,11 @@ import { KIT, PANEL, MODE, sleep, pass, fail, info, check, done, post, state, pr
 const FILE = path.join(PANEL, "logs", "magi.json"), LOG = path.join(PANEL, "logs", "bridge.log");
 const MINDS = ["melchior", "balthasar", "casper"], STATES = ["working", "ready", "idle", "off"];
 const QUESTION = "Is Dodge an action?";
-// words of the question, of the roll desk test's order and of its rolls: none may be in the feed
-const SPOKEN = /dodge|perception|intuition|barman|notice board|lamp oil|folded note|build test|SL\b/i;
+// What was said, as its runs of three words: none may be in the feed.
+const threes = (text) => {
+  const w = String(text ?? "").toLowerCase().match(/[a-z0-9']+/g) ?? [];
+  return w.slice(2).map((_, i) => w.slice(i, i + 3).join(" "));
+};
 const now = () => Date.now() / 1000;
 const logSize = (() => { try { return fs.statSync(LOG).size; } catch { return 0; } })();
 
@@ -48,9 +52,9 @@ async function until(test, ms) {
 
 // ---------- 0. the table, and a bridge that writes the feed ----------
 const { f, table } = await preflight();
-const { a: A } = cast(table);
+const { a: A, b: B } = cast(table);
 const logins = await f.ev("game.users.map((u) => u.name)"), me = await f.ev("({ id: game.user.id, name: game.user.name })");
-if (!A) { fail("0. a login with a PC, to roll for", table.party); done(); }
+if (!A || !B) { fail("0. two logins with a PC, to roll for", table.party); done(); }
 if (!(await until(() => last() && now() - last().t < 10, 12000))) {
   fail("0. the bridge writes logs\\magi.json: restart it with node dm-kit/build-test/resume-rule/restart-bridge.mjs",
     last() ? `${Math.round(now() - last().t)} s old` : "no file");
@@ -99,7 +103,7 @@ for (const l of out.join("").split(/\r?\n/).filter((x) => /^(PASS|FAIL)/.test(x)
 info(`4. it ended with ${code}`);
 check(did(at, "casper", / · sandbox$/), "4. Casper was at the sandbox's table while the DM thought", words(at, "casper"));
 check(did(at, "balthasar", new RegExp(`^telling ${A.pc}'s roll$`)), `4. Balthasar: "telling ${A.pc}'s roll" while the public roll was told`, words(at, "balthasar"));
-check(did(at, "balthasar", /^telling a roll$/), "4. and the private roll names nobody", words(at, "balthasar"));
+check(did(at, "balthasar", new RegExp(`^telling ${B.pc}'s roll$`)), `4. the private one looks the same: "telling ${B.pc}'s roll"`, words(at, "balthasar"));
 check(last().recent.some((r) => r.mind === "casper" && r.job === "answered the table" && r.mode === "sandbox" && r.t >= at)
   && last().recent.some((r) => r.job === "told a roll" && r.t >= at), "4. both jobs are in the list", last().recent.slice(0, 6));
 for (const m of MINDS) info(`4. ${m} went through: ${words(at, m).join(" | ")}`);
@@ -113,7 +117,10 @@ info(`5. ${seen.length} versions seen in ${Math.round(ts.at(-1) - ts[0])} s`);
 check(Math.min(...gaps) >= 0.4, `5. written at most twice a second (the shortest gap: ${Math.min(...gaps).toFixed(1)} s)`);
 check(Math.max(...gaps) < 15, `5. never silent for 15 s (the longest: ${Math.max(...gaps).toFixed(1)} s)`);
 const all = [...new Set(seen.flatMap((s) => [...MINDS.map((m) => s.j.minds[m].doing), ...s.j.recent.map((r) => r.job), ...s.j.emergencies]))];
-check(!all.some((w) => SPOKEN.test(w)), "5. nothing typed, asked, rolled or answered is in it", all.filter((w) => SPOKEN.test(w)));
+const said = [QUESTION, ...(await state(MODE)).history.map((e) => e.text)];
+try { said.push(...JSON.parse(fs.readFileSync(path.join(PANEL, "whispers.json"), "utf8")).whispers.map((w) => w.text)); } catch { info("5. no whispers.json to read"); }
+const spoken = new Set(said.flatMap(threes)), told = all.filter((w) => threes(w).some((x) => spoken.has(x)));
+check(spoken.size > 100 && !told.length, `5. nothing typed, asked, rolled, told or whispered is in it (${said.length} texts)`, told);
 check(!all.some((w) => logins.some((n) => n !== "Claude" && w.includes(n))), "5. no login's name is in it", all);
 const named = all.filter((w) => !/^telling \S+'s roll$/.test(w) && table.party.some((p) => w.includes(p.pc.split(/\s+/)[0])));
 check(!named.length, "5. a PC's name shows only while its own roll is told", named);

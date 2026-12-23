@@ -12,27 +12,28 @@ FAILED_SECONDS = 600         # a DM's turn that failed longer ago than this is n
 
 
 def _magi_turns():
-    """The turns under way: (Casper's words or None, Balthasar's: his desks' turns). A blow told by code is nobody's."""
+    """The turns under way: (Casper's words or None, Balthasar's: his desks' turns), the campaign's before the
+    sandbox's. A blow told by code is nobody's."""
     casper = balthasar = None
     for mode, d in list(B.DMS.items()):
         kind = d.turn_kind
         if not d.busy or kind is None or kind == "blow":
             continue
         if kind == "rolldesk":
-            balthasar = MG.roll_words(d.turn_who)
+            balthasar = balthasar or MG.roll_words(d.turn_who)
         elif kind in B.DESK_KINDS:
-            balthasar = MG.BALTHASAR[kind]
+            balthasar = balthasar or MG.BALTHASAR[kind]
         elif d.turn_desk is not None:
-            balthasar = MG.BALTHASAR["fight:report" if kind == "handover" else "fight"]
-        else:
+            balthasar = balthasar or MG.BALTHASAR["fight:report" if kind == "handover" else "fight"]
+        else:                              # the tool he is using now ("checking Foundry"), else what the turn is for
             tool = d.status if d.status not in ("ready", "thinking", "checking its notes") else None
-            casper = f"{tool or MG.CASPER.get(kind, 'thinking')} \u00b7 {MG.MODES[mode]}"
+            casper = casper or f"{tool or MG.CASPER.get(kind, 'thinking')} \u00b7 {MG.MODES[mode]}"
     return casper, balthasar
 
 
 def _magi_melchior():
     st = B.ENGINE.status() if B.ENGINE is not None else {"state": "off", "reason": ""}
-    state, why = st["state"], st["reason"]
+    state, why = st["state"], st["reason"].split(" (")[0]      # what stands in brackets can be an error's own text
     work = B.ENGINE.work.now() if B.ENGINE is not None else None
     if work:
         return "working", work
@@ -62,7 +63,7 @@ def _magi_emergencies(now):
     out = []
     for mode, d in list(B.DMS.items()):
         last = (d.state.get("history") or [{}])[-1]
-        if last.get("role") == "error" and now - float(last.get("t") or 0) < B.FAILED_SECONDS:
+        if last.get("role") == "error" and not last.get("held") and now - float(last.get("t") or 0) < B.FAILED_SECONDS:
             out.append(f"The DM's last turn failed ({MG.MODES[mode]}): the DM panel says why.")
     return out
 
@@ -79,17 +80,16 @@ def magi_look(now):
             "emergencies": B._magi_emergencies(now)}
 
 
-def magi_step(feed, now):
-    return feed.tick(B.magi_look(now), now)
-
-
 def magi_loop():
-    """Twice a second, on a thread of its own: no turn waits for the board, and an error here is only a log line."""
-    feed = MG.Feed(B.MAGI_FILE, B.USAGE_LOG)
+    """Twice a second, on a thread of its own: no turn waits for the board, and an error here is only a log line, once a
+    minute at most (the next look is half a second later all the same: the board drops a feed older than 15 s)."""
+    feed, said = MG.Feed(B.MAGI_FILE, B.USAGE_LOG), 0.0
     while True:
         time.sleep(0.5)
+        now = time.time()
         try:
-            B.magi_step(feed, time.time())
+            feed.tick(B.magi_look(now), now)
         except Exception as e:
-            B.log(f"magi feed error: {e!r}")
-            time.sleep(60)
+            if now - said > 60:
+                B.log(f"magi feed error: {e!r}")
+                said = now
