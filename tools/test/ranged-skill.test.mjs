@@ -66,6 +66,10 @@ test("wrapSkillToUse: Ranged (Engineering) shoots Blackpowder and Explosives wit
   assert.equal(target(bomb(engineer), engineer), 50);
   assert.deepEqual(bomb(engineer).qualities, ["blast"]);
   assert.equal(target(pistol(plain), plain), 45, "a Lore is no Ranged skill");
+  const tradesman = who([["Trade (Explosives)", 35], ["Ranged (Engineering)", 50]]);
+  assert.equal(target(bomb(tradesman), tradesman), 50, "the system's own second look takes a Trade (Explosives): Engineering comes first");
+  const trade = who([["Trade (Explosives)", 35]]);
+  assert.equal(target(bomb(trade), trade), 35, "with no Ranged skill at all, the system's answer stands");
   const both = who([["Ranged (Engineering)", 50], ["Ranged (Blackpowder)", 40]]);
   assert.equal(target(pistol(both), both), 40, "its own skill first");
   const xbow = new Model("Crossbow", "crossbow", "Crossbow", engineer, ["impale"]);

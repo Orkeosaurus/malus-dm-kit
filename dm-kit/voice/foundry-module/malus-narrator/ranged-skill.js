@@ -4,13 +4,14 @@
 // (Engineering) covers Blackpowder and Explosives "without penalty", and a Crossbow or a thrown weapon can be shot on
 // Ballistic Skill (it loses its Qualities and keeps its Flaws).
 //
-// WFRP4e 10.1.2 (WeaponModel.getSkillToUse, read on the PC 2026-12-23) finds only the weapon's own skill. With none it
-// rolls any ranged weapon on Ballistic Skill and takes its Qualities away (the dialog's default still puts "Weapon Skill"
-// on the card: fight.js rangedLabel). That is the book for a Crossbow or a thrown weapon. It is not the book for a gun or
-// a bomb in the hands of someone with Ranged (Engineering), so getSkillToUse is wrapped here, in every window: asked for
-// such a weapon with no skill of its own, it answers with Ranged (Engineering), and the test, its card and the weapon's
-// Qualities (a Bomb's Blast) follow. Every other weapon gets the system's own answer. That an NPC with no skill cannot
-// shoot at all is fight.js's (its "> Attack:" line is refused); a PC's sheet is left as the system has it.
+// WFRP4e 10.1.2 (WeaponModel.getSkillToUse, read on the PC 2026-12-23) finds the weapon's own skill, else any skill with
+// the group in brackets (an engineer's Trade (Explosives) for a Bomb). With none it rolls any ranged weapon on Ballistic
+// Skill and takes its Qualities away (the dialog's default still puts "Weapon Skill" on the card: fight.js rangedLabel).
+// That is the book for a Crossbow or a thrown weapon. It is not the book for a gun or a bomb in the hands of someone with
+// Ranged (Engineering), so getSkillToUse is wrapped here, in every window: asked for such a weapon with no Ranged skill of
+// its own, it answers with Ranged (Engineering), and the test, its card and the weapon's Qualities (a Bomb's Blast)
+// follow. Every other weapon gets the system's own answer. That an NPC with no skill cannot shoot at all is fight.js's
+// (its "> Attack:" line is refused); a PC's sheet is left as the system has it.
 // Loaded by narrator.js for every login. Tested in tools/test/ranged-skill.test.mjs; on the PC by
 // dm-kit/build-test/fight-rules/test-fight-rules.mjs, parts g and t.
 
@@ -45,7 +46,7 @@ export function wrapSkillToUse(Model) {
   const original = proto.getSkillToUse;
   const getSkillToUse = function (actor, ...rest) {
     const own = original.call(this, actor, ...rest);
-    if (own) return own;
+    if (/^\s*ranged\b/i.test(own?.name ?? "")) return own;
     try {
       const a = actor || this.parent?.actor;
       return engineeringFor(this.weaponGroup?.value, a?.itemTags?.skill ?? a?.itemTypes?.skill) ?? own;
