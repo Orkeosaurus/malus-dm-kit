@@ -28,7 +28,7 @@ def fight_build():
         B.log(f"FIGHT DESK OFF: {B.FIGHT_CHECK['error']}")
         return dict(B.FIGHT_CHECK)
     if B.FIGHT_CHECK["missing"]:
-        B.log("FIGHT DESK OFF: dm-kit\\CLAUDE.md no longer has these sections of panel\\fight-config.json: "
+        B.log("FIGHT DESK OFF: the DM's guide no longer has these sections or look-ups of panel\\fight-config.json: "
             + "; ".join(B.FIGHT_CHECK["missing"]) + ". Every fight stays with the DM until the list matches the guide.")
     return dict(B.FIGHT_CHECK)
 

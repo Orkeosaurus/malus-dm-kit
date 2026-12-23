@@ -324,10 +324,6 @@ class Bringer:
         """parts.json's parts, as far as they are this conversation's."""
         return [p for p in load(self.kit_dir) if self.only is None or p["file"] in self.only]
 
-    def events(self):
-        """The events its parts are brought by."""
-        return {e for p in self.parts() for e in p.get("event") or []}
-
     def saw(self, name, inp):
         """One of the DM's tool calls, from its stream (before the tool runs). An execute-macro is remembered for
         its answer's look-up; a Read of a part counts as brought, so its answer does not bring it again."""

@@ -117,8 +117,8 @@ class Config(unittest.TestCase):
         start = FD.start_tokens(head + text)
         self.assertLess(start, FD.START_TOKENS, (
             f"the fight desk would start at about {start} tokens, over its {FD.START_TOKENS} limit. A build made the "
-            "sections it copies from the DM's guide longer. In panel/fight-config.json: a rule needed now and then goes in "
-            "a look-up part (look_ups), a line that is not a fight's goes in leave_out."))
+            "sections it copies from the DM's guide longer. In panel/fight-config.json (and its copy in fight_desk.py): a "
+            "rule needed now and then goes in a look-up part (look_ups), a line that is not a fight's in leave_out."))
         self.assertGreater(FD.tokens(text), 10_000)          # and it still has its rules
 
     def test_what_is_left_out_is_in_the_guide_and_not_at_the_desk(self):
@@ -394,7 +394,8 @@ class Prompts(unittest.TestCase):
         # and the table heard "a known quirk I'm noting for the test log"
         with open(GUIDE, encoding="utf-8") as f:
             guide = f.read()
-        guide = " ".join(FD.cut(guide, FD.load_config(CONFIG)["sections"])[0].split())   # the desk's own text, parts too (#108)
+        c = FD.load_config(CONFIG)
+        guide = " ".join(FD.cut(guide, c["sections"], leave_out=c["leave_out"])[0].split())   # the desk's own text, parts too (#108)
         self.assertIn("except an Oops!, which you play", guide)
         with open(HEAD, encoding="utf-8") as f:
             head = " ".join(f.read().split())
@@ -478,6 +479,8 @@ class Prompts(unittest.TestCase):
         self.assertIn("A tool the guide names that you do not have is the DM's", head)
         self.assertIn("[Look-up, brought by code", head)
         self.assertIn("never a PC's", head)                      # a token moves by its line (the long bullet left out)
+        self.assertIn("`cast` with `from:` a way in or a door", head)
+        self.assertIn("a `guide\\...` part the guide says to read first", head)
 
 
 class Log(unittest.TestCase):
@@ -1070,7 +1073,9 @@ class LookUps(DeskCase):
             self.d.page_events |= {"unasked_roll", "ready_check"}
         self.say("Miri rolled Athletics: 23 against 40, +2 SL, Success.", "roll")
         self.assertEqual(self.brought(self.last()), ["guide/rules/unasked-roll.md"])
-        self.assertEqual(self.d.page_events, {"ready_check"})           # the DM's own still waits for the DM
+        self.assertEqual(self.d.page_events, {"unasked_roll", "ready_check"})   # both wait for the DM: it may hand this back
+        self.say("Miri rolled Climb: 23 against 40, +2 SL, Success.", "roll")
+        self.assertEqual(self.brought(self.last()), [])                 # once a fight
 
     def test_a_change_that_failed_brings_what_to_do_about_it(self):
         self.open_fight()
@@ -1086,20 +1091,27 @@ class LookUps(DeskCase):
             self.say(self.BLOW, "roll")
         self.assertEqual(self.brought(self.last()), [])
 
-    def test_a_part_the_desk_opened_itself_is_not_brought_again(self):
+    def test_a_part_the_desk_read_itself_still_comes_with_its_moment(self):
+        """Its folder is not the kit: a Read of "guide/rules/..." there finds nothing, so a Read never uses a look-up up."""
         self.open_fight()
-        self.d.desk.pages.saw("Read", {"file_path": r"J:\Malus DM\guide\rules\deathblow.md"})
-        self.say(self.BLOW, "roll")
-        self.assertEqual(self.brought(self.last()), [])
 
         def opens(proc, prompt):
             ev = tool(proc, "Read")
-            ev["message"]["content"][0]["input"] = {"file_path": r"J:\Malus DM\guide\rules\leap-fall.md"}
+            ev["message"]["content"][0]["input"] = {"file_path": "guide/rules/leap-fall.md"}
             return [ev, said(proc, "He waits.", 21_000), result(proc)]
         self.desk_answers = [opens]
         self.say("[As Miri (Tutorial), played by Sable] I wait.")
         self.say("[As Miri (Tutorial), played by Sable] I leap over the bench.")
-        self.assertEqual(self.brought(self.last()), [])                 # its own Read, off its stream
+        self.assertEqual(self.brought(self.last()), ["guide/rules/leap-fall.md"])
+
+    def test_a_hand_back_brings_the_dm_the_same_rule(self):
+        self.open_fight()
+        with self.d.lock:
+            self.d.page_events.add("unasked_roll")
+        self.desk_answers = ["> Fight: to the DM a parley"]
+        self.say("Miri rolled Charm: 23 against 40, +2 SL, Success.", "roll")
+        self.assertEqual(self.brought(self.desks()[-1].prompts[-2]), ["guide/rules/unasked-roll.md"])   # the last: its report
+        self.assertIn("guide/rules/unasked-roll.md", self.brought(self.dms()[-1].prompts[-1]))
 
     def test_a_part_that_is_gone_keeps_the_dm_and_says_so(self):
         self.set_config(look_ups=["guide/rules/gone.md"])

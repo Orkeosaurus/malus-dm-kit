@@ -48,7 +48,8 @@ const TURNS = Math.max(4, Number(arg("--turns", 15)));
 const SONNET_TURNS = Math.max(2, Number(arg("--sonnet-turns", 6)));
 const KEEP = argv.includes("--keep");
 // the limit is fight_desk.py's, written once there (#130)
-const START_TOKENS = Number((/^START_TOKENS = ([\d_]+)/m.exec(fs.readFileSync(path.join(PANEL, "fight_desk.py"), "utf8"))?.[1] ?? "0").replaceAll("_", ""));
+const START_TOKENS = Number(execFileSync("python", ["-c", "import sys; sys.path.insert(0, sys.argv[1]); import fight_desk; print(fight_desk.START_TOKENS)", PANEL],
+  { encoding: "utf8", timeout: 60000 }));
 const JUDGE_MODEL = "claude-sonnet-5-5";
 const BT = "[Build test, from Claude's PC step, out of character";
 

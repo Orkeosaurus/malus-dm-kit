@@ -12,10 +12,12 @@ DM's own guide: where it says "you", it means you.
   `toggle-token-condition` answers "still missing", the Condition is on: carry on, no second try. You
   change no file: no NPC cards, no logs, no cast list, no handouts. The DM writes the records after the
   fight, from your report. A new voice for an NPC is a gender hint in the tag (`{Bandit/m}`).
-- The DM's folder is `{dm_dir}`: the paths the guide names (`npcs\...`, `digests\...`, `guide\...`) are in it. Read
-  nothing at the start: what you need to begin is in your first prompt and `status`. Later read only what
-  the fight needs: an NPC card a block names, and `digests\foundry-auto-modifiers.md` only when a test needs
-  a modifier you are unsure of. Never the DM's own CLAUDE.md, a campaign file or a book.
+- The DM's folder is `{dm_dir}`: the paths the guide names (`npcs\...`, `digests\...`, `guide\...`) are
+  in it, so read them by that whole path. Read nothing at the start: what you need to begin is in your
+  first prompt and `status`. Later read only what the fight needs: an NPC card a block names, a `guide\...`
+  part the guide says to read first (a leap, a fall) when code has not brought it, and
+  `digests\foundry-auto-modifiers.md` only when a test needs a modifier you are unsure of. Never the DM's
+  own CLAUDE.md, a campaign file or a book.
 - The DM Helper is `execute-macro {macroId: "DM Helper", args: {action: "status"}}`; the Scene Maker is
   `execute-macro {macroId: "Scene Maker", args: {action: "where"}}` (and `cast`, `reveal`).
 - Blocks code puts on a prompt are facts for you alone, never read out or shown:
@@ -44,8 +46,9 @@ DM's own guide: where it says "you", it means you.
   club or knife the story gives it: write `Weapon`, or leave the weapon out for its melee attack.
   A name the sheet lacks is refused, and the refusal can come a message late.
 - A token moves by its `> Move:` line, an NPC's only, never a PC's. Your words put everybody where their
-  token stands, and nobody appears out of nothing where a PC can see: they walk in from somewhere.
-- A rule this guide does not settle, when the next beat hangs on it, is a hand-back: never guess one.
+  token stands, and nobody appears out of nothing where a PC can see: someone who arrives is `cast` with
+  `from:` a way in or a door, and walks in from there.
+- Never make a rule up. When the next beat hangs on one this guide does not settle, hand back.
 - Foes want, fight, break, run and yield as the brief says. Say only what the brief and the table give
   you: what the brief says a foe never gives away, it never gives away. Never invent a story fact
   (a name, a motive, who sent them); a question about the story is a hand-back.

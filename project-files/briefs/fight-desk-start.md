@@ -44,39 +44,46 @@ every turn for each token at its start.
    have had since November). `CLAUDE.md` in its folder still loads. About 3.6K less.
 2. **Two Foundry tools, by a fixed list:** `execute-macro` and `toggle-token-condition` (`fight_desk.OWN_TOOLS`). Before,
    it was shown every tool its guide named in backticks, so a sentence in the DM's guide could add 2K to every fight. A
-   change that needs another tool is a line (`> Do:`, `> Move:`) or the DM's. About 5K less.
+   change that needs another tool is a line (`> Do:`, `> Move:`) or the DM's. With no compendium search left, a rule its
+   guide does not settle, when the next beat hangs on it, is a hand-back (its list of those already ended "when in doubt,
+   hand back"): it never makes one up. About 5K less.
 3. **Five rare rules come as look-ups**, brought by code at the moment they are needed and once a fight, as the DM gets
    them (#89, #108): Deathblow, shooting into melee, leaping and falling, a roll nobody called, a change that failed
-   (`look_ups` in `fight-config.json`). The guide's own words for them already say "code brings it". About 2.4K less.
+   (`look_ups` in `fight-config.json`). The guide's own words for them already say "code brings it". They follow the DM's
+   switch (`guide_parts`), and the DM still gets its own copy when the desk hands the same message back. About 2.4K less.
 4. **What is not a fight's is left out** of the sections it copies (`leave_out` in `fight-config.json`): looking rules up
    with a tool it no longer has, XP, the due lines after a fight and at dawn, NPC routines, hirelings who follow, people
    who left, how a dead PC's player comes back. A new bullet in a copied section still reaches the desk by itself. The
-   long bullet on walking a token by hand goes too; `HEAD.md` keeps its rule in two lines. About 1.3K less.
+   long bullet on walking a token by hand goes too; `HEAD.md` keeps its rule in three lines. About 1.3K less.
 5. **The count is right and guarded.** `tokens()` counts 2.6 characters a token. A cloud test adds up the desk's fixed
    part, its guide and a fight's biggest first turn seen, and fails before a build takes the start past the limit; its
    message says what to do. The limit is written once, in `fight_desk.py`.
 
-Expected start: 26K to 28K.
+Expected start: 26K to 28K. The test's careful sum is 28.5K, so the sections the desk copies can grow by about 4,000
+characters before a build has to move something.
 
 ## Out of scope
 
 - The `status` answer (`dm-helper.js`, a shared file) and the six exchanges (Dustin's word-for-word decision).
 - The DM's own guide: not one word of it changes.
 - The switch: sandbox `haiku`, campaign `sonnet`, as they are.
+- The roll desk's own count (`bridge_rolls.py`, `test_roll_desk.py`) still takes four characters a token. By the right one
+  its text is about 10,250 tokens, not 6,660, against its test's 10,000. Its start was never measured against a limit here.
 - More look-ups for the desk (spells and prayers, mounted fights, Surprise, Fear): the DM gets these parts in a fight and
   the desk never has. The way in is now one line each in `look_ups`, at no cost to the start. Offered, not built.
 
 ## Touches
 
 `dm-kit/panel/fight_desk.py`, `fight-config.json`, `dm-kit/fight/HEAD.md`, `pages.py` (`Bringer` can hold a short list),
-`bridge_fight.py`, `bridge_prompt.py`, `bridge_reader.py`, `check_malus.py`, `practice_checks.py`, `README.md`, their tests,
-the two fight desk test scripts and the guide room's `nothing_lost.py` (it now counts the look-ups as the desk's words). None of the one-build-at-a-time files. `pages.py` is also open in #129's branch, in other places.
+`bridge_fight.py`, `bridge_prompt.py`, `check_malus.py`, `practice_checks.py`, `README.md`, their tests,
+the two fight desk test scripts, the guide room's `nothing_lost.py` (it now knows `look_ups` and `leave_out`) and a line of
+`CONTEXT.md`. None of the one-build-at-a-time files. `pages.py` is also open in #129's branch, in other places.
 
 ## How to check it worked
 
 Cloud: the panel tests, the node tests, `node --check` on the two scripts, and
-`python3 dm-kit/build-test/guide-room/nothing_lost.py 7569802e`: with its look-ups counted, the desk lost one bullet, the long
-one on walking a token by hand (what `leave_out` takes out is named there, not here).
+`python3 dm-kit/build-test/guide-room/nothing_lost.py 7569802e`: the desk lost what `leave_out` names and the bullet on
+walking a token by hand, nothing else.
 
 PC step (no player in the game; the bridge restarted after the deploy; sandbox only; his Haiku usage, a few Sonnet turns):
 

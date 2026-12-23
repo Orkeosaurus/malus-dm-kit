@@ -38,8 +38,8 @@ KEEP_EXCHANGES = 6                    # word for word, both ways
 START_TOKENS = 30_000                 # the limit for the desk's first turn (the PC test checks it; practice_checks.py
 #                                       and the test scripts read it here)
 # What fills that first turn besides its guide, from the PC's usage log and what Claude Code sends (2026-12-23, #130):
-FIXED_TOKENS = 3_500                  # Claude Code's own part: the system line, the folder, Read and the desk's two tools
-FIRST_TURN_TOKENS = 9_000             # the fight's first prompt and the status call: 7.6K at most in the logs, and room
+FIXED_TOKENS = 3_500                  # Claude Code's own part (its system line, the folder, Read, its two tools): 2.5K, and room
+FIRST_TURN_TOKENS = 8_000             # the fight's first prompt and the status call: 7.6K at most in the logs
 CHARS_A_TOKEN = 2.6                   # the guide's text on Haiku 5.5 (four, the old guess, was a third too low)
 FAILED_MAX_CHARS = 60_000             # the fight so far, given to the DM when the desk failed
 KINDS = ("player", "raw", "roll")     # what the desk takes during its fight (a typed line, a whisper, a roll)

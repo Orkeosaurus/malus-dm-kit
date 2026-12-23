@@ -682,10 +682,11 @@ class TheWords(unittest.TestCase):
         self.assertEqual(self.bring("You jump the gap and climb down."), ("", []))   # no speaker line: not a player's
 
     def test_a_bringer_with_a_short_list_brings_no_other_part(self):
-        """The fight desk's (#130): its own parts by word, by event and by a Read; the rest are the DM's."""
+        """The fight desk's (#130): its own parts by word and by event; the rest are the DM's."""
         b = P.Bringer(self.kit, only=["guide/rules/leap-fall.md"])
         self.assertEqual([p["file"] for p in b.parts()], ["guide/rules/leap-fall.md"])
-        self.assertEqual((b.events(), self.b.events()), ({"fall"}, {"fall"}))
+        self.assertEqual(b.block([], events={"fall", "unasked_roll"})[1], ["guide/rules/leap-fall.md"])
+        b.reset()
         said = P.said_by("[As Miri Starling, played by Sable] I jump down and attack Gundrik.")
         block, files = b.block([], said=said, pcs=self.PCS)
         self.assertEqual(files, [{"file": "guide/rules/leap-fall.md", "by": "words"}])

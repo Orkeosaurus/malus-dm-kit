@@ -544,7 +544,7 @@ def check_gate(c, st, get=get_json):
 
 def check_fight(c, st, guide=None, config=None, head=None, get=get_json):
     """The fight desk (2026-11-21, brief haiku-fights-and-help.md, issue #33): every section its guide is cut from is still
-    in the DM's guide and its head file is there, read from the files (so it shows with the bridge down too); the bridge's
+    in the DM's guide, its look-ups and its head file are there, read from the files (so it shows with the bridge down too); the bridge's
     own start-up check when it runs (the desk's folder made); and where its switch sends fights."""
     import fight_desk as FD
     name = "Fight desk (Haiku tells fights)"
