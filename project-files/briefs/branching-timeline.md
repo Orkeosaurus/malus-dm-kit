@@ -2,9 +2,10 @@
 
 Design thread: "Build the living world timeline", 2026-11-26 (designed on Fable). Build on Opus,
 two builds, following the implement skill's steps (workflow rule, 2026-11-21).
-Status: **READY TO BUILD, but blocked by the world timeline's Build 2** (#30, brief
-`project-files/briefs/world-timeline.md`). Dustin answered "recc" (all recommended) to the six
-questions on 2026-11-26 at 6:27 PM Eastern, so decisions 1 to 6 below are his. Do not re-ask them.
+Status: **BOTH BUILDS BUILT 2026-12-23** (thread "Build the branching timeline"; Dustin's "swarm it"), cloud
+checks passed; the PC step waits for his yes and its turn in the PC queue. What the build settled is in the last
+section. Dustin answered "recc" (all recommended) to the six questions on 2026-11-26 at 6:27 PM Eastern, so
+decisions 1 to 6 below are his. Do not re-ask them.
 Spec issue: #45 (https://github.com/Orkeosaurus/malus-dm-kit/issues/45), a sub-issue of #30.
 
 Read the world timeline brief first. This brief adds to it and changes none of its decisions
@@ -317,3 +318,46 @@ a copy of the world state so the real one is untouched:
    before and after.
 8. Build 2: the lint is clean on the real file, `about` on one real event shows its leans, and
    the counts match the build's report.
+
+## What the build settled (2026-12-23)
+
+Points the design left open, settled in the build. Each has a test in `tools/test/world-branch.test.mjs` unless
+another file is named.
+
+**Days**
+- By the book an event's hidden day is moved to after what it needs and after what it leans on. On the real data that
+  puts two events one day past their own window in a few worlds in a hundred, and moves nothing else.
+- A mark changes only events whose day comes after the mark's day. What a mark stops by strict needs alone is known at
+  once, at step 0, whatever the days.
+- An event a ripple moved keeps the move even when it then does not happen. The plan is walked again until nothing
+  changes; the cap of 12 passes is a guard only.
+
+**Steps**
+- An event that lost several needs carries the step of the one furthest from its mark.
+- A pillar an event ends sooner than the books do counts as gone early, for needs and for leans.
+- An event with a mark of its own is as that mark has it; a ripple changes it no further.
+
+**Alternatives**
+- One comes on its own hidden day, or the day after the mark that called it up if that is later. Its roll shifts no
+  other event's hidden day.
+- An alternative that happens is told as `Happens instead` and is not counted in `Changed by the party`. One that lacks
+  what it needs itself is in neither world, so it is in no list.
+- An alternative may be averted in its turn. An event already averted is refused a second `avert`.
+
+**Telling**
+- An anniversary is only of an event this world saw on its own day; the past, and a figure's last place, give the year an
+  event came in this world.
+- A smaller event's region state runs half as long, rounded up.
+
+**The data (Build 2)**: counts only, Dustin does not read it (spoilers).
+- `tools/timeline/list-pairs.mjs` gave 627 pairs over 93 events. One Opus pass read them against the sources; a second,
+  independent one checked every tie: of 108, 71 kept, 35 corrected, 2 dropped. 4 more came out of that check.
+- In the file: 92 leans (74 strong, 12 medium, 6 loose; 84 smaller, 8 later, none stops), 18 new strict needs, 1
+  alternative (tier 1, the only case found where an owned book says what happens instead). `timeline.json` has 722
+  events.
+- Over 300 made-up worlds by the books every linked event still happens and the end comes in its own window. Over 1,289
+  single marks no answer runs past 5 lines, and every change goes back to its mark.
+- A lean is written only where losing the other thing takes something from the later event or holds it up. Where it would
+  make that event worse (a defender lost), there is none, unless the record tells that person's own deed.
+- Left out because the later event would be pushed far out of its own window: leans on events whose window runs over
+  several seasons.
