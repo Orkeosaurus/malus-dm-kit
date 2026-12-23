@@ -274,17 +274,25 @@ On the PC:
   cap, 240 an hour, is in `rule_zero.gate()`.
 - **`practice.py`**: `hand_act` (what a stand-in's hands did, in words) is split out of `hand_line`, for the trial now and
   the bridge's kept hands in push 2.
-- **C1 and C2, the answer's form and who cuts:** the prompt ends in rows to fill in, one for each PC a sentence names:
-  `<number> | <who> | <the verb and a few words, copied> | <what it is>`, and what it is comes from a list: other, is,
-  gets, given: <by whom>, unsure, slip: <kind>. Haiku only points at the slip; code takes out the whole clause that holds
-  it, and what leaned on it (`without()`), and the whole sentence when nothing good is left. It got there in three trials
-  on 12-23, each a full run: (1) asked for what is left, Haiku named 39 slips of 56 but wrote the slip in that place: 4
-  of 47 caught, 10 of 559 clean replies cut; (2) slip and rest, no thinking aloud: it said OK to nearly everything, 10
-  caught, 27 cut; (3) a row a sentence with "nobody" as a way out: right on 34 of 56, but it copied the sentence whole
-  where the rest should stand, so 12 caught, 18 cut. The same third answers read by the new code: 28 caught, 39 cut.
-- **Ways to read (`--ways`):** the marked replies and a third of the clean ones, each read once, twice, with more
-  thinking (`Job.effort`), and with a second look at what was found (`check(again=...)`), to choose before the next full
-  trial.
+- **C1 and C2, the answer's form and who cuts:** code cuts each offered sentence into the parts that do something
+  (`questions()`) and numbers them; the check writes a row for each, `<number> | <who does it> | <what it is>`, and what it
+  is comes from a list: other, asks, is, gets, given: <by whom>, unsure, slip: <kind>. Haiku only points at the slip; code
+  takes out the whole clause that holds it, and what leaned on it (`without()`), and the whole sentence when nothing good
+  is left. It got there in three trials on 12-23, each a full run: (1) asked for what is left, Haiku named 39 slips of 56
+  but wrote the slip in that place: 4 of 47 caught, 10 of 559 clean replies cut; (2) slip and rest, no thinking aloud: it
+  said OK to nearly everything, 10 caught, 27 cut; (3) a row a sentence with "nobody" as a way out: right on 34 of 56, but
+  it copied the sentence whole where the rest should stand, so 12 caught, 18 cut. Then a comparison run (a third of the
+  clean replies) with a row for each PC a sentence names and the words copied: one read 32 of 47 caught and 26 of 148 clean
+  cut; two reads together 34 and 31 of 141; with a second look at what one read found 23 and 5 of 140; more thinking
+  (effort medium) 4.6 s, too slow. A read in five came later than 2.5 s: Haiku had thought first, which can't be turned
+  off, so the instructions say that a late answer is thrown away.
+- **Several readers and a second look:** `READERS` warm processes read a reply at once and `NEED` of them must find a slip;
+  `LOOKS` others, with instructions of their own (`hand/rule-zero-again.md`), look at what was found and `CUTS` of them must
+  say to cut. The first look has 1.6 s (`FIRST`), the second the rest of the 2.5. `--ways` reads the marked replies and a
+  third of the clean ones with three readers and two second looks and prints the numbers of each vote (`WAYS`).
+- **What code settles without Haiku:** a sentence that is talk about the game ("On a pass you spot it", "drag your token
+  to the well", `_table_talk()`) is never offered, and a step of a PC whose player moved that token since the last reply is
+  no slip.
 - **B1, a fresh conversation for each reply** (`Job.swap_after` 1): in one long one Haiku copied its own earlier style, so
   answers that thought aloud came in runs, twice as slow and often too late. The next process warms up behind the last
   answer; a reply that comes sooner still goes to the old one.

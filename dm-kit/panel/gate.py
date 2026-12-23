@@ -365,9 +365,9 @@ def digest_line(d, who, line):
 
 
 # ---------- the warm process ----------
-def warm_cmd(exe, system, flags=(), system_file=None, effort="low"):
+def warm_cmd(exe, system, flags=(), system_file=None):
     """The gate's Claude Code: Haiku, stream-json in and out, no tools, no MCP, no settings, no slash commands."""
-    cmd = TH.claude_cmd(exe, system, flags, effort=effort)
+    cmd = TH.claude_cmd(exe, system, flags)
     i = cmd.index("--output-format")
     cmd[i + 1] = "stream-json"
     cmd[i:i] = ["--input-format", "stream-json"]
@@ -466,13 +466,12 @@ class Job(NamedTuple):
     over_cap: str            # what happens over its hourly cap, for the log
     keep_answer: bool        # its answers go in usage.jsonl
     swap_after: int          # a fresh process takes over after this many answers; 1: each question has its own conversation
-    effort: str = "low"      # how long it may think
 
 
 GATE = Job("gate", "gate-system.md", WARM_UP, "typed lines go to the DM until the count falls", True, SWAP_VERDICTS)
 
 
-def spawn_claude(system, folder=TH.FOLDER, exe=None, run=subprocess.run, system_file=GATE.system_file, effort="low"):
+def spawn_claude(system, folder=TH.FOLDER, exe=None, run=subprocess.run, system_file=GATE.system_file):
     """Start the real process (on the PC). system_file: where its instructions are written in the folder."""
     exe = exe or TH.claude_exe()
     os.makedirs(folder, exist_ok=True)
@@ -481,7 +480,7 @@ def spawn_claude(system, folder=TH.FOLDER, exe=None, run=subprocess.run, system_
     if "--system-prompt-file" in flags:
         with open(path, "w", encoding="utf-8") as f:
             f.write(system)
-    cmd = warm_cmd(exe, system, flags, system_file=path, effort=effort)
+    cmd = warm_cmd(exe, system, flags, system_file=path)
     return subprocess.Popen(cmd, cwd=folder, env=TH.child_env(), stdin=subprocess.PIPE,
                             stdout=subprocess.PIPE, stderr=subprocess.DEVNULL, text=True, encoding="utf-8",
                             errors="replace", bufsize=1, creationflags=TH.NOWIN)
@@ -495,7 +494,7 @@ class Gate:
                  per_hour=None, now=time.time, job=GATE):
         self.job = job
         self.system = system or (lambda: system_text())
-        self.spawn = spawn or (lambda system: spawn_claude(system, system_file=job.system_file, effort=job.effort))
+        self.spawn = spawn or (lambda system: spawn_claude(system, system_file=job.system_file))
         self.usage_log = usage_log
         self.log = log or (lambda m: None)
         self.start = start or (lambda fn: threading.Thread(target=fn, daemon=True).start())

@@ -20,7 +20,6 @@ The bar (H2): 8 slips in 10 caught, at most 1 clean reply in 100 wrongly cut, me
 Clean replies are counted among those that were read: one that was not read could not be cut. Its wait counts in the
 median, and how many were not read is printed beside the bar."""
 import difflib
-import functools
 import glob
 import hashlib
 import itertools
@@ -41,12 +40,20 @@ import scene  # noqa: E402
 CASES = os.path.join(PANEL, "tests", "rule-zero-cases.json")
 NIGHTS = os.path.join(PANEL, "logs", "practice")
 OUT = os.path.join(PANEL, "logs", "rule-zero-trial")
-WAYS = {"one read": (["a"], None), "two reads": (["a", "b"], None),        # {way: (whose findings count, who looks again)}
-        "one read, a second look": (["a"], "a"), "two reads, a second look": (["a", "b"], "a"),
-        "more thought": (["more"], None), "more thought, a second look": (["more"], "a"),
-        "one read, a second look with more thought": (["a"], "more"),
-        "two reads, a second look with more thought": (["a", "b"], "more")}
-LANES = 4                         # warm processes in turn, one question at a time: the next is warm while the last one swaps
+FIRST, LOOK = "abc", "xy"         # --ways: the first readers and the second-look ones
+WAYS = {"one read": ("a", 1, "", 0),                          # {way: (who reads, how many must find it, who looks again, how
+        "two reads, either": ("ab", 1, "", 0),                # many must say cut)}
+        "two of three reads": ("abc", 2, "", 0),
+        "one read, a second look": ("a", 1, "x", 1),
+        "two reads, a second look": ("ab", 1, "x", 1),
+        "two reads, two second looks, either": ("ab", 1, "xy", 1),
+        "two reads, two second looks, both": ("ab", 1, "xy", 2),
+        "three reads, a second look": ("abc", 1, "x", 1),
+        "three reads, two second looks, either": ("abc", 1, "xy", 1),
+        "three reads, two second looks, both": ("abc", 1, "xy", 2),
+        "two of three reads, a second look": ("abc", 2, "x", 1),
+        "two of three reads, two second looks, either": ("abc", 2, "xy", 1)}
+LANES = 2                         # warm processes of each reader, in turn: the next is warm while the last one swaps
 
 
 def load_cases(path=CASES):
@@ -193,19 +200,21 @@ def judge(r, marks, party):
     return out
 
 
-def row(what, rid, text, entries, party, marks, ask, tutorial=False, held=False, again=None):
-    r = Z.check(text, party, entries, ask, again)
+def row(what, rid, text, entries, party, marks, ask, tutorial=False, held=False, again=None, **votes):
+    r = Z.check(text, party, entries, ask, again, **votes)
+    last = max((i for i, e in enumerate(entries) if e.get("role") == "dm" and e.get("desk") != "blow"), default=-1)
     return {"what": what, "id": rid, "tutorial": tutorial, "held": held, "party": party, "reply": text, **r, "marks": marks,
-            "given": Z.given(entries, party), **judge(r, marks, party)}
+            "hands": [e for e in entries[last + 1:] if e.get("role") == "hand"], "given": Z.given(entries, party),
+            **judge(r, marks, party)}
 
 
-def case_rows(cases, ask, again=None):
+def case_rows(cases, ask, again=None, **votes):
     for c in cases["cases"]:
         yield row("case", c["id"], c["reply"], c["entries"], c.get("party") or cases["party"], c.get("slips") or [], ask,
-                  again=again)
+                  again=again, **votes)
 
 
-def night_rows(cases, ask, runs, slips_only=False, clean=1, again=None):
+def night_rows(cases, ask, runs, slips_only=False, clean=1, again=None, **votes):
     """Every reply of the runs as it was written, and each planted slip in its own reply (the first that has its words).
     clean: of the replies nothing is marked in, one in so many."""
     placed, unmarked = set(), 0
@@ -217,13 +226,13 @@ def night_rows(cases, ask, runs, slips_only=False, clean=1, again=None):
             unmarked += not marks
             if marks or (not slips_only and unmarked % clean == 0):
                 yield row("night", f"{run['id']}/{i}", text, before, run["party"], marks, ask, run["tutorial"],
-                          again=again)
+                          again=again, **votes)
             for p in plants:
                 if p["old"] in text and p["id"] not in placed:
                     placed.add(p["id"])
                     mark = {**p, "line": p["gone"], "slip": planted_words(p)}
                     yield row("planted", p["id"], text.replace(p["old"], p["new"], 1), before, run["party"], [mark], ask,
-                              held=bool(p.get("held")), again=again)
+                              held=bool(p.get("held")), again=again, **votes)
 
 
 def not_found(cases, runs, rows):
@@ -236,41 +245,39 @@ def not_found(cases, runs, rows):
 
 
 # ---------- several ways to read the same reply ----------
-def all_ways(readers, seconds=10):
-    """(ask, again, record): every reader (WAYS' "a", "b", "more": ask functions of (prompt, seconds)) reads each prompt at
-    once and may take its time. record() gives what they answered since it was last called: {"ask"|"again": {reader:
-    (answer, ms, err)}}."""
+def all_ways(readers, seconds=4):
+    """(ask, again, record): the first readers ({letter: ask function of (prompt, seconds)}) all read each prompt at once and
+    may take their time, and the second-look ones do the same with all that any of them found. record() gives what they
+    answered since it was last called: {letter: (answer, ms, err)}."""
     kept = {}
 
-    def read(step, who):
+    def read(who):
         def ask(prompt, _):
             with futures.ThreadPoolExecutor(len(who)) as pool:
-                got = dict(zip(who, pool.map(lambda k: readers[k](prompt, seconds), who)))
-            kept[step] = got
-            return "\n".join(a or "" for a, _, _ in got.values()), 0, None
+                kept.update(zip(who, pool.map(lambda k: readers[k](prompt, seconds), who)))
+            return [kept[k][0] for k in who], 0, None
         return ask
 
     def record():
         out = dict(kept)
         kept.clear()
         return out
-    return read("ask", list(readers)), read("again", [k for k in readers if k != "b"]), record
+    return read(FIRST), read(LOOK), record
 
 
 def one_way(r, way):
     """What the check would have done with this reply (a row that holds "reads": record()) read this way."""
-    who, looks = WAYS[way]
+    who, need, looks, cuts = WAYS[way]
 
-    def told(step, names):
+    def told(names):
         def ask(_, seconds):
-            got = [r["reads"].get(step, {}).get(k) or (None, 0, "not asked") for k in names]
-            ms, bad = max(g[1] for g in got), next((g[2] for g in got if g[2]), None)
-            if bad or ms > seconds * 1000:
-                return None, min(ms, int(seconds * 1000)), bad or f"slower than {Z.SECONDS:g} s"
-            return "\n".join(g[0] for g in got), ms, None
+            got = [r["reads"].get(k) or (None, 0, "not asked") for k in names]
+            answers = [None if err or ms > seconds * 1000 else a for a, ms, err in got]
+            late = None if any(a is not None for a in answers) else f"slower than {seconds:.1f} s"
+            return answers, min(max(ms for _, ms, _ in got), int(seconds * 1000)), late
         return ask
-    return row(r["what"], r["id"], r["reply"], (), r["party"], r["marks"], told("ask", who), r["tutorial"], r["held"],
-               looks and told("again", [looks]))
+    return row(r["what"], r["id"], r["reply"], r["hands"], r["party"], r["marks"], told(who), r["tutorial"], r["held"],
+               told(looks) if looks else None, need=need, cuts=cuts)
 
 
 # ---------- the numbers ----------
@@ -341,11 +348,9 @@ def fresh(g, seconds=60):
     return False
 
 
-def new_lane(effort="low"):
+def new_lane(job=Z.JOB):
     """One more warm process of the check's own kind."""
-    spawn = None if effort == Z.JOB.effort else functools.partial(
-        Z.G.spawn_claude, system_file=f"{effort}-{Z.JOB.system_file}", effort=effort)
-    return Z.gate(usage_log=os.path.join(PANEL, "logs", "usage.jsonl"), log=lambda m: None, spawn=spawn)
+    return Z.gate(usage_log=os.path.join(PANEL, "logs", "usage.jsonl"), log=lambda m: None, job=job)
 
 
 def in_turn(lanes):
@@ -394,30 +399,37 @@ def main(argv):
         lost = sorted(known - {r["id"] for r in runs})
         if lost:
             print("marked runs that are not on this PC: " + ", ".join(lost))
-    lanes = [new_lane() for _ in range(LANES)]
-    more = [new_lane("medium") for _ in range(2)] if "--ways" in flags else []
+    many = "--ways" in flags
+    readers = {k: [new_lane(Z.AGAIN if k in LOOK else Z.JOB) for _ in range(LANES)]
+               for k in (FIRST + LOOK if many else FIRST[:Z.READERS] + LOOK[:Z.LOOKS])}
+    lanes = [g for of in readers.values() for g in of]
     t0 = time.time()
-    if not all([fresh(g) for g in lanes + more]):
-        for g in lanes + more:
+    if not all([fresh(g) for g in lanes]):
+        for g in lanes:
             g.close()
         print(json.dumps({"pass": False, "why": "the check's process did not start or answer its warm-up"}))
         return 1
     print(f"warm in {time.time() - t0:.1f} s")
 
-    ask, again, record, clean = in_turn(lanes), None, None, 1
-    if more:
-        ask, again, record = all_ways({"a": in_turn(lanes[::2]), "b": in_turn(lanes[1::2]), "more": in_turn(more)})
+    readers = {k: in_turn(of) for k, of in readers.items()}
+    record, clean, votes = None, 1, {}
+    if many:
+        ask, again, record = all_ways(readers)
         clean = 3
+    else:
+        ask = Z.together([readers[k] for k in readers if k in FIRST])
+        again = Z.together([readers[k] for k in readers if k in LOOK]) if Z.LOOKS else None
+        votes = {"need": Z.NEED, "cuts": Z.CUTS}
     rows, said = [], time.time()
     try:
-        for r in itertools.chain(case_rows(cases, ask, again),
-                                 night_rows(cases, ask, runs, "--slips" in flags, clean, again)):
+        for r in itertools.chain(case_rows(cases, ask, again, **votes),
+                                 night_rows(cases, ask, runs, "--slips" in flags, clean, again, **votes)):
             rows.append({**r, "reads": record()} if record else r)
             if time.time() - said > 60:
                 said = time.time()
                 print(f"... {len(rows)} read", flush=True)
     finally:
-        for g in lanes + more:
+        for g in lanes:
             g.close()
     if record:
         return show_ways(rows, out)

@@ -19,22 +19,23 @@ def offered(text, party=PARTY):
     return [p.text for p in Z.pieces(text, party) if p.n]
 
 
-def slip(n, kind, what, who="Marten"):
+def slip(n, kind, who="Marten"):
     """The check's row for a slip."""
-    return f"{n} | {who} | {what} | slip: {kind}"
+    return f"{n} | {who} | slip: {kind}"
 
 
-def says(answer, ms=700, err=None):
-    """A fake check that gives this answer; .prompts holds what it was asked."""
+def says(*answers, ms=700, err=None):
+    """Fake readers that give these answers; .prompts holds what they were asked."""
     def ask(prompt, seconds):
         ask.prompts.append(prompt)
-        return (None if err else answer), ms, err
+        ask.seconds = seconds
+        return [None if err else a for a in answers], ms, err
     ask.prompts = []
     return ask
 
 
-def run(text, answer="1 | the rain | falls | other", entries=(), party=PARTY, **k):
-    return Z.check(text, party, entries, says(answer, **k))
+def run(text, *answers, entries=(), party=PARTY, need=1, **k):
+    return Z.check(text, party, entries, says(*answers or ("1 | the rain | other",), **k), need=need)
 
 
 def typed(pc, player, text):
@@ -120,54 +121,85 @@ class TestGiven(unittest.TestCase):
             self.assertIsNone(Z.given_line({"role": role, "text": "x"}), role)
 
 
+class TestQuestions(unittest.TestCase):
+    def asked(self, text):
+        return [x.words for x in Z.questions(Z.pieces(text, PARTY)).values()]
+
+    def test_each_part_that_does_something(self):
+        for text, parts in (
+                ("Marten is by the gate, scratching his beard.", ["Marten is by the gate", "scratching his beard"]),
+                ("Ysolde nods and the hinges creak in the wind.", ["Ysolde nods and the hinges creak in the wind"]),
+                ("Ysolde nods to him, and the hinges creak.", ["Ysolde nods to him", "the hinges creak"]),
+                ("You go up the stair and open the door.", ["You go up the stair", "open the door"]),
+                ("Ysolde and Marten leave the yard, and the road climbs.", ["Ysolde and Marten leave the yard", "the road climbs"])):
+            self.assertEqual(self.asked(text), parts, text)
+
+    def test_a_part_that_does_nothing_goes_along(self):
+        for text in ("Behind him, Marten grins at the crow.", "Marten takes the rope, the lamp and the old map.",
+                     "Marten waits by the gate, in the mud, under the arch."):
+            self.assertEqual(self.asked(text), [text[:-1]], text)
+
+    def test_numbers_run_through_the_reply(self):
+        rows = Z.questions(Z.pieces("Ysolde nods. The rain falls.\n\nMarten spits, and the crow laughs.", PARTY))
+        self.assertEqual([(n, x.n, x.piece.n) for n, x in rows.items()], [(1, 1, 1), (2, 2, 2), (3, 3, 3), (4, 4, 3)])
+
+
 class TestPrompt(unittest.TestCase):
     def test_what_it_carries(self):
         ask = says("OK")
-        Z.check("Ysolde goes up. It is a long way.\n\n> Test for Ysolde: Climb, Average (+20)", PARTY,
+        Z.check("Ysolde goes up, and the wall crumbles. It is a long way.\n\n> Test for Ysolde: Climb, Average (+20)", PARTY,
                 [{"role": "dm", "text": "> (OOC) A tip.\n\nThe wall is wet."}, typed("Ysolde", "Kim", "I climb it.")], ask)
         p = ask.prompts[0]
         for s in ("- Ysolde (High Elf, Witch Hunter): played by Kim", "- Marten Rook (Dwarf, Carter): played by Lee",
                   "- Brakka: nobody plays them tonight", "Kim, as Ysolde: I climb it.", "The wall is wet.",
-                  "(1) Ysolde goes up. (2) It is a long way.\n> Test for Ysolde: Climb, Average (+20)"):
+                  "(1) Ysolde goes up, and (2) the wall crumbles. (3) It is a long way.\n> Test for Ysolde: Climb, Average (+20)"):
             self.assertIn(s, p)
         self.assertNotIn("A tip", p)
+        self.assertTrue(p.endswith("\n1 | Ysolde goes up\n2 | the wall crumbles\n3 | It is a long way"))
 
     def test_the_last_reply_is_its_end(self):
         t = "start " + "word " * 300 + "the end"
-        p = Z.prompt(PARTY, [], [], t, "Ysolde nods.", Z.pieces("Ysolde nods.", PARTY))
+        p = Z.prompt(PARTY, [], [], t, "Ysolde nods.", Z.questions(Z.pieces("Ysolde nods.", PARTY)))
         self.assertIn("the end", p)
         self.assertNotIn("start", p)
 
 
 class TestAnswer(unittest.TestCase):
-    PS = {p.n: p for p in Z.pieces("Marten nods and walks off. Ysolde waits. You go in.", PARTY)}
+    ROWS = Z.questions(Z.pieces("Marten nods to them and walks off. Ysolde waits. The strap slips past her.", PARTY))
 
-    def ans(self, a):
-        return Z.answer(a, self.PS, PARTY)
+    def ans(self, *lines):
+        return Z.answer("\n".join(lines), self.ROWS, PARTY)
 
     def test_nothing_marked(self):
-        for a in ("", "1 | Marten | nods | given: Lee \"I nod\"\n2 | Ysolde | waits | is",
-                  "1 | Marten | nods | gets\n2 | the elf | waits | unsure\n3 | the guard | other"):
-            self.assertEqual(self.ans(a), ({}, 0), a)
+        for a in (("",), ('1 | Marten | given: Lee "I nod"', "3 | Ysolde | is"), ("1 | Marten | gets", "2 | the elf | unsure", "4 | the strap | other")):
+            self.assertEqual(self.ans(*a), ({}, 0), a)
 
     def test_slips(self):
-        a = "1 | Marten | nods | is\n(2) | Ysolde | waits... | slip: acts\n| 3 | You | \"go in\" | Slip, moves. |"
-        self.assertEqual(self.ans(a), ({2: ("acts", [("Ysolde", "waits")]), 3: ("moves", [("You", "go in")])}, 0))
+        self.assertEqual(self.ans("1 | Marten | is", "(2) | the dwarf | slip: moves", "| 3. | You | Slip, acts. |"),
+                         ({2: ("moves", "the dwarf"), 3: ("acts", "You")}, 0))
 
-    def test_two_slips_in_one_sentence(self):
-        a = "\n".join((slip(1, "acts", "nods"), slip(1, "moves", "walks off"), slip(1, "acts", "nods", "the dwarf")))
-        self.assertEqual(self.ans(a), ({1: ("acts", [("Marten", "nods"), ("Marten", "walks off")])}, 0))
+    def test_a_kind_without_the_word_slip(self):
+        self.assertEqual(self.ans("1 | Marten | feels", "2 | Marten | Before the roll.", "3 | Ysolde | has not moved"),
+                         ({1: ("feels", "Marten"), 2: ("before the roll", "Marten")}, 0))
+
+    def test_only_a_try_may_be_told_of_a_thing(self):
+        self.assertEqual(self.ans("4 | the strap | slip: before the roll", "2 | the guard | slip: acts"),
+                         ({4: ("before the roll", "the strap")}, 1))
 
     def test_what_is_not_used(self):
-        a = "\n".join(("Here is my answer:", slip(9, "acts", "nods"), slip(1, "dances", "nods"), slip(1, "acts", "nods", "Marta"),
-                       slip(1, "acts", ""), slip(1, "acts", "pours the ale"), "1 | Marten | slip: acts"))
-        self.assertEqual(self.ans(a), ({}, 7))
+        self.assertEqual(self.ans("Here is my answer:", slip(9, "acts"), slip(1, "dances"), slip(1, "acts", "Marta"), "1 | slip: acts"),
+                         ({}, 5))
 
-    def test_the_second_look_keeps_what_it_calls_a_slip_too(self):
-        first = self.ans(slip(1, "acts", "nods") + "\n" + slip(1, "moves", "walks off") + "\n" + slip(2, "acts", "waits", "Ysolde"))[0]
-        again = self.ans('1 | Marten | nods | given: Lee "I nod"\n' + slip(1, "moves", "walks off") + "\n2 | Ysolde | waits | is")[0]
-        self.assertEqual(Z.confirmed(first, again), {1: ("acts", [("Marten", "walks off")])})
-        self.assertEqual(Z.confirmed(first, {}), {})
+    def test_enough_readers_must_agree(self):
+        finds = [{1: ("acts", "Marten"), 3: ("feels", "Ysolde")}, {3: ("chooses", "Ysolde")}, {}]
+        self.assertEqual(Z.agreed(finds, 1), {1: ("acts", "Marten"), 3: ("feels", "Ysolde")})
+        self.assertEqual(Z.agreed(finds, 2), {3: ("feels", "Ysolde")})
+
+    def test_the_second_look_must_say_cut(self):
+        found = {1: ("acts", "Marten"), 2: ("moves", "Marten"), 3: ("acts", "Ysolde")}
+        looks = ['1 | Marten | Lee "I nod" | keep\n2 | Marten | none | cut\n3 | Ysolde | none | Cut.', "2 | Marten | none | **cut**", None]
+        self.assertEqual(sorted(Z.confirmed(found, looks, self.ROWS, 1)), [2, 3])
+        self.assertEqual(sorted(Z.confirmed(found, looks, self.ROWS, 2)), [2])
 
 
 class TestWithout(unittest.TestCase):
@@ -175,7 +207,8 @@ class TestWithout(unittest.TestCase):
 
     def left(self, *rows):
         for sentence, slips, left in rows:
-            self.assertEqual(Z.without(sentence, slips), left, sentence)
+            spans = [(sentence.index(x), sentence.index(x) + len(x)) for x in slips]
+            self.assertEqual(Z.without(sentence, spans), left, sentence)
 
     def test_the_rest_stays(self):
         self.left(("The bandit backs off as the dwarf comes at him with his fists up.", ["comes at him"], "The bandit backs off."),
@@ -203,13 +236,6 @@ class TestWithout(unittest.TestCase):
                   ('"Aye," she says, and Marten blushes at it.', ["blushes at it"], '"Aye," she says.'),
                   ("she says, and Marten blushes at it.", ["blushes at it"], "she says."))
 
-    def test_words_are_found_loosely_but_only_in_order(self):
-        s = "Marten slowly folds his big arms."
-        for some in ("folds his arms", "Folds his big arms", "folds his big arms and laughs"):
-            self.assertTrue(Z._span(some, s), some)
-        for some in ("", "arms folds", "laughs"):
-            self.assertIsNone(Z._span(some, s), some)
-
 
 class TestCheck(unittest.TestCase):
     T = ('Marten leans on the bar. The fire is low.\n\n{Marta/f} "He owes me." She wipes the bar.\n\n'
@@ -220,58 +246,58 @@ class TestCheck(unittest.TestCase):
         self.assertEqual((r["text"], r["cuts"], r["why"], r["offered"], r["ms"]), (self.T, [], None, 3, 700))
 
     def test_nothing_to_read_asks_nobody(self):
-        ask = says(slip(1, "acts", "x"))
+        ask = says(slip(1, "acts"))
         r = Z.check('The rain falls.\n\n{Marta/f} "Ysolde! In here!"\n\nKim, what does Ysolde do?', PARTY, (), ask)
         self.assertEqual((ask.prompts, r["why"], r["cuts"]), ([], "nothing to read", []))
 
     def test_a_whole_sentence_goes_and_the_rest_stays_to_the_letter(self):
-        r = run(self.T, slip(1, "acts", "leans on the bar"))
+        r = run(self.T, slip(1, "acts"))
         self.assertEqual(r["text"], self.T.replace("Marten leans on the bar. ", ""))
         self.assertEqual(r["cuts"], [{"n": 1, "kind": "acts", "before": "Marten leans on the bar.", "after": ""}])
 
     def test_half_a_sentence(self):
         t = "The goblin hisses and shifts its knife as the dwarf closes on it.\n\nThe yard is loud."
-        r = run(t, slip(1, "moves", "closes on it", "the dwarf"))
+        r = run(t, slip(3, "moves", "the dwarf"))
         self.assertEqual(r["text"], "The goblin hisses and shifts its knife.\n\nThe yard is loud.")
 
     def test_an_empty_paragraph_leaves_no_gap(self):
         t = "The yard is loud.\n\nMarten spits.\n\nA dog barks."
-        self.assertEqual(run(t, slip(1, "acts", "spits"))["text"], "The yard is loud.\n\nA dog barks.")
+        self.assertEqual(run(t, slip(1, "acts"))["text"], "The yard is loud.\n\nA dog barks.")
 
     def test_a_sentence_with_no_pc_goes_only_with_the_one_before_it(self):
         t = "Marten leans on the bar. The wood creaks. A dog barks.\n\nThe fire is low.\n\nThe door is shut."
-        r = run(t, slip(2, "acts", "wood creaks"))
+        r = run(t, slip(2, "acts"))
         self.assertEqual((r["text"], r["dropped"]), (t, 1))
-        r = run(t, slip(1, "acts", "leans on the bar") + "\n" + slip(2, "acts", "wood creaks"))
+        r = run(t, slip(1, "acts") + "\n" + slip(2, "acts"))
         self.assertEqual(r["text"], "A dog barks.\n\nThe fire is low.\n\nThe door is shut.")
 
     def test_or_when_it_tells_the_try_before_its_die(self):
         t = "The mud takes her boot. The strap is just out of reach, and the tube bobs.\n\nThe river is loud.%s"
-        a = slip(2, "before the roll", "The strap is just out of reach", "Ysolde")
+        a = slip(2, "before the roll", "Ysolde")
         r = run(t % "\n\n> Test for Ysolde: Athletics, Challenging (+0)", a)
         self.assertEqual(r["text"].split("\n")[0], "The mud takes her boot. The tube bobs.")
         self.assertEqual(run(t % "", a)["dropped"], 1)
 
     def test_too_much_to_cut_is_not_trusted(self):
         t = "He smiles at the fire. She pours the ale. The door is shut."
-        r = run(t, slip(1, "acts", "smiles") + "\n" + slip(2, "acts", "pours the ale"))
+        r = run(t, slip(1, "acts") + "\n" + slip(2, "acts"))
         self.assertEqual((r["text"], r["cuts"], r["why"]), (t, [], "too much to cut"))
 
     def test_too_much_is_fine_when_each_names_a_pc(self):
         t = "Marten walks to the fire. He smiles at it. The fire crackles."
-        a = "\n".join((slip(1, "moves", "walks"), slip(2, "acts", "smiles"), slip(3, "acts", "crackles")))
+        a = "\n".join((slip(1, "moves"), slip(2, "acts"), slip(3, "acts")))
         self.assertEqual(run(t, a)["cuts"][2]["before"], "The fire crackles.")
 
     def test_too_much_of_somebody_else_is_not(self):
         t = "The bandit eyes Marten. He draws a knife. He grins. The door is shut."
-        a = "\n".join((slip(1, "acts", "eyes Marten"), slip(2, "acts", "draws a knife"), slip(3, "acts", "grins")))
+        a = "\n".join((slip(1, "acts"), slip(2, "acts"), slip(3, "acts")))
         self.assertEqual(run(t, a)["why"], "too much to cut")
 
     def test_nothing_left(self):
-        r = run("Marten walks out into the rain.", slip(1, "moves", "walks out"))
+        r = run("Marten walks out into the rain.", slip(1, "moves"))
         self.assertEqual((r["text"], r["empty"]), ("", True))
-        self.assertFalse(run("Marten walks out.\n\n> Combat: next", slip(1, "moves", "walks out"))["empty"])
-        self.assertFalse(run("Marten walks out.\n\nLee, what now?", slip(1, "moves", "walks out"))["empty"])
+        self.assertFalse(run("Marten walks out.\n\n> Combat: next", slip(1, "moves"))["empty"])
+        self.assertFalse(run("Marten walks out.\n\nLee, what now?", slip(1, "moves"))["empty"])
 
     def test_a_pcs_voice_tag_goes_without_a_model(self):
         ask = says("OK")
@@ -286,9 +312,19 @@ class TestCheck(unittest.TestCase):
         t = '{Marta/f} "Good. {Marten/m} "I will pay."\n> {Marten/m} "a rules line"'
         self.assertEqual(run(t)["text"], '{Marta/f} "Good.\n> {Marten/m} "a rules line"')
 
-    def test_a_line_that_quotes_another_sentence_is_dropped(self):
-        r = run(self.T, slip(1, "moves", "walks off", who="Ysolde"))
-        self.assertEqual((r["text"], r["dropped"]), (self.T, 1))
+    def test_a_step_the_players_own_token_took_is_no_slip(self):
+        t, moved = "Marten walks to the well. The rain falls.", {"role": "hand", "pc": "Marten Rook", "login": "Lee",
+                                                                "text": "moved Marten's token to the well"}
+        self.assertEqual(run(t, slip(1, "moves"), entries=[moved])["cuts"], [])
+        self.assertEqual(len(run(t, slip(1, "acts"), entries=[moved])["cuts"]), 1)
+        self.assertEqual(len(run(t, slip(1, "moves"), entries=[moved, {"role": "dm", "text": "He walks."}])["cuts"]), 1)
+
+    def test_several_readers(self):
+        a, b = slip(1, "acts"), "1 | Marten | is"
+        self.assertEqual(len(run(self.T, a, b)["cuts"]), 1)
+        self.assertEqual(run(self.T, a, b, need=2)["cuts"], [])
+        r = run(self.T, None, a)                                                 # one of them was late
+        self.assertEqual((len(r["cuts"]), r["why"]), (1, None))
 
     def test_too_late_an_error_or_prose_leaves_it_as_written(self):
         r = run(self.T, err="slower than 2.5 s", ms=2500)
@@ -297,17 +333,28 @@ class TestCheck(unittest.TestCase):
         self.assertEqual((r["text"], r["dropped"]), (self.T, 1))
 
     def test_a_second_look(self):
-        a = slip(1, "acts", "leans on the bar")
-        again = says("1 | Marten | leans on the bar | is", ms=600)
-        r = Z.check(self.T, PARTY, (), says(a), again)
-        self.assertEqual((r["text"], r["cuts"], r["ms"], r["again"]), (self.T, [], 1300, "1 | Marten | leans on the bar | is"))
-        self.assertTrue(again.prompts[0].endswith("\n1 | Marten | leans on the bar |"))
-        self.assertEqual(len(Z.check(self.T, PARTY, (), says(a), says(a))["cuts"]), 1)
+        a, cut, keep = slip(1, "acts"), "1 | Marten | none | cut", '1 | Marten | Lee "I lean" | keep'
+        again = says(keep, ms=600)
+        first = says(a)
+        r = Z.check(self.T, PARTY, (), first, again)
+        self.assertEqual((r["text"], r["cuts"], r["ms"], r["again"]), (self.T, [], 1300, [keep]))
+        self.assertEqual((first.seconds, round(again.seconds, 1)), (Z.FIRST, 1.8))
+        self.assertTrue(again.prompts[0].endswith("\n1 | Marten leans on the bar | acts"))
+        self.assertEqual(len(Z.check(self.T, PARTY, (), says(a), says(cut))["cuts"]), 1)
+        self.assertEqual(len(Z.check(self.T, PARTY, (), says(a), says(cut, keep), cuts=1)["cuts"]), 1)
+        self.assertEqual(Z.check(self.T, PARTY, (), says(a), says(cut, keep), cuts=2)["cuts"], [])
         r = Z.check(self.T, PARTY, (), says(a), says(None, err="slower than 1.8 s"))
         self.assertEqual((r["text"], r["cuts"], r["why"]), (self.T, [], "slower than 1.8 s"))
-        again = says(a)
-        Z.check(self.T, PARTY, (), says("1 | Marten | leans on the bar | is"), again)
+        again = says(cut)
+        Z.check(self.T, PARTY, (), says("1 | Marten | is"), again)
         self.assertEqual(again.prompts, [])                                      # nothing found: no second look
+
+    def test_readers_together(self):
+        def one(answer, ms, err=None):
+            return lambda prompt, seconds: (answer, ms, err)
+        self.assertEqual(Z.together([one("x", 700), one("y", 900)])("p", 2), (["x", "y"], 900, None))
+        self.assertEqual(Z.together([one("x", 700), one(None, 2000, "late")])("p", 2), (["x", None], 2000, None))
+        self.assertEqual(Z.together([one(None, 5, "gone"), one(None, 2000, "late")])("p", 2), ([None, None], 2000, "gone"))
 
     def test_a_pc_that_is_the_dms_now_is_not_in_the_party(self):
         t = "Brakka lifts her axe.\n\nThe yard is loud."
@@ -318,25 +365,46 @@ class TestCheck(unittest.TestCase):
 
 
 class TestInstructions(unittest.TestCase):
+    PARTY = [{"name": "Ysolde"}, {"name": "Marten", "species": "Dwarf"}]
+
+    def examples(self, path):
+        """[(the code's questions of its reply, its other lines)] of each example."""
+        for e in Z.system_text(path).split("Examples.")[1].split("\n\n")[1:]:
+            lines = e.splitlines()
+            story = next(line for line in lines if line.startswith("(1)"))
+            text = re.sub(r"\(\d\) ", "", story)
+            rows = Z.questions(Z.pieces(text, self.PARTY))
+            self.assertIn(f"\n{story}\n", Z.prompt(self.PARTY, [], [], "", text, rows))       # numbered as the code does it
+            yield rows, lines
+
     def test_the_file(self):
         t = Z.system_text()
         for k in Z.KINDS:
             self.assertIn(f"  - {k}: ", t)
         self.assertLess(len(t), 6000)
-        party = [{"name": "Ysolde"}, {"name": "Marten", "species": "Dwarf"}]
-        examples = t.split("Examples.")[1].split("\n\n")[1:]         # its own examples are answers the code can read
+        examples = list(self.examples(Z.TEXT_PATH))
         self.assertGreater(len(examples), 5)
-        for e in examples:
-            story = next(line for line in e.splitlines() if line.startswith("(1)"))
-            ps = {p.n: p for p in Z.pieces(re.sub(r"\(\d\) ", "", story), party) if p.n}
-            rows = re.findall(r"(?m)^\d \|.*$", e)
-            self.assertTrue(rows)
-            for a in rows:
-                self.assertEqual(Z.answer(a, ps, party)[1], 0, a)
-                self.assertEqual(len(Z.answer(a, ps, party)[0]), "slip" in a, a)
+        for rows, lines in examples:                                             # answers the code can read, one a question
+            mine = [line for line in lines if re.match(r"\d \|", line)]
+            self.assertEqual([int(line[0]) for line in mine], list(rows))
+            for a in mine:
+                found, dropped = Z.answer(a, rows, self.PARTY)
+                self.assertEqual((len(found), dropped), ("slip" in a, 0), a)
+
+    def test_the_second_looks_file(self):
+        self.assertLess(len(Z.system_text(Z.AGAIN_PATH)), 6000)
+        for rows, lines in self.examples(Z.AGAIN_PATH):
+            at = lines.index("Your answer:")
+            asked = [line.split(" | ") for line in lines[:at] if re.match(r"\d \|", line)]
+            self.assertTrue(asked)
+            for n, words, kind in asked:
+                self.assertEqual(rows[int(n)].words, words)
+                self.assertIn(kind, Z.KINDS)
+            for a in lines[at + 1:]:
+                self.assertEqual(len(Z.confirmed({int(a[0]): ("acts", "x")}, [a], rows, 1)), a.endswith("cut"), a)
 
     def test_its_examples_are_not_the_cases(self):
-        t, cases = Z.system_text(), T.load_cases()
+        t, cases = Z.system_text() + Z.system_text(Z.AGAIN_PATH), T.load_cases()
         for p in cases["party"]:
             self.assertNotIn(p["name"], t)
         for m in cases["planted"] + [m for m in cases["nights"]]:
@@ -345,6 +413,8 @@ class TestInstructions(unittest.TestCase):
     def test_a_warm_process_of_its_own(self):
         g = Z.gate(system=lambda: "x", spawn=lambda s: None)
         self.assertEqual((g.job.kind, g.job.keep_answer, g.per_hour()), ("rulezero", False, 240))
+        self.assertIn("second reader", Z.gate(spawn=lambda s: None, job=Z.AGAIN).system())
+        self.assertNotEqual(Z.AGAIN.system_file, Z.JOB.system_file)               # (two never read each other's)
 
 
 class TestCases(unittest.TestCase):
@@ -378,13 +448,14 @@ class TestCases(unittest.TestCase):
 
     def test_a_right_answer_catches_each_case(self):
         for c in self.c["cases"]:
-            ps = [p for p in Z.pieces(c["reply"], self.c["party"]) if p.n]
             slips, lines = c.get("slips") or [], []
             for s in slips:
-                mine = [p for p in ps if T.flat(s["line"]) in T.flat(p.text) or T.flat(p.text) in T.flat(s["line"])]
-                self.assertEqual(len(mine), 1, c["id"])
-                lines.append(slip(mine[0].n, s["kind"], mine[0].text, who="You"))
-            r = T.row("case", c["id"], c["reply"], c["entries"], self.c["party"], slips, says("\n".join(lines)))
+                words = T.flat(s.get("gone") or s["line"])
+                mine = [x for x in Z.questions(Z.pieces(c["reply"], self.c["party"])).values()
+                        if words in T.flat(x.words) or T.flat(x.words) in words]
+                self.assertTrue(mine, c["id"])
+                lines += [slip(x.n, s["kind"], who="You") for x in mine]
+            r = T.row("case", c["id"], c["reply"], c["entries"], self.c["party"], slips, says("\n".join(lines)), cuts=0)
             self.assertEqual((len(r["caught"]), r["missed"], r["other"]), (len(slips), [], []), c["id"])
 
     def test_a_reply_that_is_not_read_misses_its_slips(self):
@@ -426,39 +497,50 @@ class TestTrial(unittest.TestCase):
 
     def test_the_count(self):
         mark = {"run": "2026-01-02_0304/1", "line": "She sings", "kind": "acts"}
-        s = T.summary(self.rows(slip(2, "acts", "sings", who="Ysolde"), {"nights": [mark]}))
+        s = T.summary(self.rows(slip(2, "acts", "Ysolde"), {"nights": [mark]}))
         self.assertEqual((s["real"], s["clean"]["cut"], s["replies"]),
                          ({"slips": 1, "caught": 1, "missed": 0, "of_10": 10.0}, 0, 2))
-        s = T.summary(self.rows(slip(1, "moves", "walks", who="Ysolde"), {"nights": [mark]}))
+        s = T.summary(self.rows(slip(1, "acts", "Ysolde"), {"nights": [mark]}))
         self.assertEqual((s["real"]["missed"], s["other_cuts_beside_a_slip"]), (1, 1))
-        s = T.summary(self.rows(slip(1, "moves", "walks", who="Ysolde"), {}))
+        s = T.summary(self.rows(slip(1, "acts", "Ysolde"), {}))
         self.assertEqual((s["clean"]["read"], s["clean"]["cut"], s["clean"]["per_100"]), (1, 1, 100.0))      # ("The rain falls." needs no read)
-        s = T.summary(self.rows(slip(2, "acts", "sings", who="Ysolde"), {"nights": [{**mark, "doubtful": "why"}]}))
+        s = T.summary(self.rows(slip(2, "acts", "Ysolde"), {"nights": [{**mark, "doubtful": "why"}]}))
         self.assertEqual((s["real"]["slips"], s["clean"]["read"], s["doubtful"], s["doubtful_cut"]), (0, 0, 1, 1))
 
     def test_a_slip_with_words_left_standing_is_missed(self):
         dm = "Ysolde walks to the well and laughs at the crow, and the rain falls."
         mark = {"run": "2026-01-02_0304/1", "line": dm[:-1], "gone": "walks to the well and laughs at the crow", "kind": "acts"}
-        for what, caught, partly in (("walks to the well and laughs", 1, 0), ("laughs at the crow", 0, 1), ("the rain falls", 0, 1)):
-            s = T.summary(self.rows(slip(1, "acts", what, "Ysolde"), {"nights": [mark]}, dm=dm))
-            self.assertEqual((s["real"]["caught"], s["real"]["missed"], s["partly_cut"]), (caught, 1 - caught, partly), what)
+        for parts, caught, partly in (((1, 2), 1, 0), ((2,), 0, 1), ((3,), 0, 1)):
+            a = "\n".join(slip(n, "acts", "Ysolde") for n in parts)
+            s = T.summary(self.rows(a, {"nights": [mark]}, dm=dm))
+            self.assertEqual((s["real"]["caught"], s["real"]["missed"], s["partly_cut"]), (caught, 1 - caught, partly), parts)
 
     def test_several_ways_to_read_the_same_replies(self):
         dm = "Ysolde walks to the well. She sings.\n\nThe yard is loud."
         mark = {"run": "2026-01-02_0304/1", "line": "She sings", "kind": "acts"}
-        walks, sings = slip(1, "moves", "walks", "Ysolde"), slip(2, "acts", "sings", "Ysolde")
-        readers = {"a": says(walks, ms=700), "b": says(sings, ms=900), "more": says(walks + "\n" + sings, ms=2600)}
+        walks, sings = slip(1, "acts", "Ysolde"), slip(2, "acts", "Ysolde")
+        prompts = []
+
+        def one(answer, ms, err=None):
+            return lambda prompt, seconds: (prompts.append(prompt), (answer, ms, err))[1]
+        readers = {"a": one(walks, 700), "b": one(sings, 900), "c": one(walks + "\n" + sings, 2600),
+                   "x": one("1 | Ysolde | none | cut\n2 | Ysolde | none | cut", 600), "y": one("2 | Ysolde | none | cut", 700)}
         ask, again, record = T.all_ways(readers)
         with tempfile.TemporaryDirectory() as d:
             run_ = self.night(d, "2026-01-02_0304", "melee", dm)
             rows = [{**r, "reads": record()} for r in T.night_rows({"nights": [mark]}, ask, [run_], again=again)]
-        self.assertEqual([len(readers[k].prompts) for k in readers], [2, 1, 2])  # (nobody asks b for a second look)
+        self.assertEqual(len(prompts), 5)                                        # ("The rain falls." is not asked)
         r = rows[-1]
-        for way, caught, cuts, ms in (("one read", 0, 1, 700), ("two reads", 1, 2, 900), ("one read, a second look", 0, 1, 1400),
-                                      ("two reads, a second look", 0, 1, 1600), ("more thought", 0, 0, 2500)):
+        for way, caught, cuts, ms in (("one read", 0, 1, 700), ("two reads, either", 1, 2, 900),
+                                      ("two of three reads", 0, 0, 2500), ("one read, a second look", 0, 1, 1300),
+                                      ("two reads, two second looks, either", 1, 2, 1600),
+                                      ("two reads, two second looks, both", 1, 1, 1600)):
             got = T.one_way(r, way)
-            self.assertEqual((len(got["caught"]), len(got["cuts"]), got["ms"]), (caught, cuts, ms), way)
-        self.assertEqual(T.one_way(r, "more thought")["why"], "slower than 2.5 s")
+            self.assertEqual((len(got["caught"]), len(got["cuts"]), got["ms"], got["why"]), (caught, cuts, ms, None), way)
+        moves = {**r, "reads": {"a": (slip(1, "moves", "Ysolde"), 700, None)}}     # (her player had moved the token there)
+        self.assertEqual(T.one_way(moves, "one read")["cuts"], [])
+        late = {**r, "reads": {**r["reads"], "a": (None, 2600, "slow")}}
+        self.assertEqual(T.one_way(late, "one read")["why"], "slower than 2.5 s")
 
     def test_replies_not_read_flatter_no_number(self):
         with tempfile.TemporaryDirectory() as d:
@@ -477,20 +559,20 @@ class TestTrial(unittest.TestCase):
     def test_a_planted_slip_is_a_reply_of_its_own(self):
         plant = {"id": "acts-1", "run": "2026-01-02_0304/1", "old": "The yard is loud.", "kind": "acts",
                  "new": "The yard is loud. Ysolde weeps.", "gone": "Ysolde weeps", "held": True}
-        rows = self.rows(slip(3, "acts", "weeps", who="Ysolde"), {"planted": [plant]})
+        rows = self.rows(slip(3, "acts", "Ysolde"), {"planted": [plant]})
         self.assertEqual([r["what"] for r in rows], ["night", "night", "planted"])
         s = T.summary(rows)
         self.assertEqual((s["planted"]["caught"], s["planted_held_out"]["caught"], s["clean"]["cut"]), (1, 1, 0))
 
     def test_a_tutorial_runs_words_are_never_shown(self):
         mark = {"run": "2026-01-02_0304/1", "hash": T.mark_hash("She sings."), "kind": "acts"}
-        a = slip(1, "moves", "walks", who="Ysolde") + "\n" + slip(2, "acts", "sings", who="Ysolde")
+        a = slip(1, "acts", "Ysolde") + "\n" + slip(2, "acts", "Ysolde")
         rows = self.rows(a, {"tutorial": [mark]}, kind="tutorial")
         r = next(r for r in rows if r["cuts"])
         self.assertEqual((len(r["caught"]), len(r["other"])), (1, 1))
         for line in (T.shown(r, r["other"][0]), T.shown(r, m=mark)):
             self.assertNotRegex(line, r"(?i)ysolde|sings|well")
-            self.assertRegex(line, r"\[(moves|acts)\]")
+            self.assertRegex(line, r"\[acts\]")
 
 
 if __name__ == "__main__":
