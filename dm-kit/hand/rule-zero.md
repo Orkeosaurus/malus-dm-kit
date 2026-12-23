@@ -21,7 +21,7 @@ What it is, one of these eight:
   - chooses: a decision, a target, a point spent, a turn given up.
   - feels: a thought, a feeling, a wish, a belief, a fear that no failed test gave.
   - has: a thing they carry or wear, a home, a past, a relative or a role that no line names.
-  - before the roll: how a character's try turns out while its die is still to come: the throw that lands, the thing just out of reach, the first stone that gives way. Whoever or whatever does it, this is a slip. So is a mishap, a trip or a hurt that no die in the lines gave: look for that die.
+  - before the roll: how a character's try turns out while its die is still to come: the throw that lands (an arrow in the air is only the try), the thing just out of reach, the first stone that gives way. Whoever or whatever does it, this is a slip. So is a mishap, a trip or a hurt that no die in the lines gave: look for that die.
 - unsure: you can't tell.
 
 Most replies have no slip, and a good sentence taken away does as much harm as a slip left in. But a slip is easy to miss when the sentence reads well: ask of each part which line gives it.

@@ -60,6 +60,12 @@ class TestOffered(unittest.TestCase):
                   "The group of goblins hisses.", '"Who goes there?"', 'Ysolde, "what now?" or do you wait?'):
             self.assertEqual(offered(s), [], s)
 
+    def test_he_or_she_right_after_a_speech_is_its_speaker(self):
+        for text, got in (('{Marta/f} "Aye." She wipes the bar. She yawns.', []), ('{Marta/f} "Aye." He wipes the bar.', ["He wipes the bar."]),
+                          ('{Marta} "Aye."\n\nShe wipes the bar. Ysolde nods. She yawns.', ["Ysolde nods.", "She yawns."]),
+                          ('Ysolde nods. She yawns.\n\n{Marta/f} "Aye."', ["Ysolde nods.", "She yawns."])):
+            self.assertEqual(offered(text), got, text)
+
     def test_talk_to_a_player_by_name(self):
         for s in ("Lee, Marten is at the gate.", "Lee and Kim, you are set.", "Lee, Kim, he is at three."):
             self.assertEqual(offered(s), [], s)
@@ -149,7 +155,7 @@ class TestQuestions(unittest.TestCase):
     def test_talk_about_the_game_and_what_is_still_open_are_not_asked(self):
         for text in ("Drag Marten's token to the well.", "On a pass Ysolde spots it.", "If the climb goes well, she gets up.",
                      "Tell me what Marten does.", "It's still Marten's turn.", "Ysolde, Marten is up again.",
-                     "She can still try the door.", "It is round 2.",
+                     "She can still try the door.", "It is round 2.", "Waiting on Marten's blow.",
                      "Once the bar is up, he can run to the gate or wait here.", "Ysolde has not moved yet.", "A fail leaves her in the mud.",
                      "He would have to go and ask.", "Marten is still Surprised.", "Ysolde used her Move.",
                      "Marten, if he likes, stands beside her and could help.", "Her look at the cart is still to be made.",
@@ -158,6 +164,7 @@ class TestQuestions(unittest.TestCase):
         for text in ("Marten gives up the rest of his turn.", "Marten turns toward him.", "She is up on the wall.",
                      '"I can pay," Marten says.'):
             self.assertEqual(self.asked(text), [text[:-1]], text)
+        self.assertEqual(self.asked("The guard waits until Marten has acted."), ["The guard waits"])
         self.assertEqual(self.asked("He gets up quickly and quietly."), ["He gets up quickly and quietly"])
         self.assertEqual(self.asked("The crows are quiet, and Marten turns away, but he can't see the gate."),
                          ["The crows are quiet", "Marten turns away"])
@@ -229,7 +236,12 @@ class TestAnswer(unittest.TestCase):
         for lines, cut in (([], 1), ([{"role": "roll", "text": "Ysolde rolled Climb: 82 against 40, Failure."}], 0),
                            ([{"role": "roll", "text": "Marten rolled Climb: 82 against 40, Failure."}], 1)):
             self.assertEqual(len(run(t, "1 | Ysolde | gets", entries=lines)["cuts"]), cut, lines)
+            self.assertEqual(len(run(t, slip(1, "moves", "Ysolde"), entries=lines)["cuts"]), cut, lines)
         self.assertEqual(run("Ysolde slips out by the back. The rain falls.", "1 | Ysolde | gets")["cuts"], [])
+        self.assertEqual(run("The guard slips in the mud beside her. The rain falls.", "1 | the guard | gets")["cuts"], [])
+        again = says("1 | Ysolde | none | keep")                                 # code saw that no die is there: nobody is asked
+        self.assertEqual(len(Z.check(t, PARTY, (), says("1 | Ysolde | gets"), again, need=1)["cuts"]), 1)
+        self.assertEqual(again.prompts, [])
 
     def test_enough_readers_must_agree(self):
         finds = [{1: ("acts", "Marten"), 3: ("feels", "Ysolde")}, {3: ("chooses", "Ysolde")}, {}]
@@ -247,9 +259,11 @@ class TestAnswer(unittest.TestCase):
         t = "Marten is halfway up when the first crate gives way under him. The rain falls."
         both = slip(1, "moves") + "\n" + "2 | the crate | slip: before the roll"
         self.assertEqual(run(t, slip(1, "moves"))["cuts"], [])                   # a place alone is no step
-        self.assertEqual(run(t, both)["text"], "The rain falls.")
+        self.assertEqual(run(t, both)["cuts"], [])                               # no die is to come: a crate is a crate
+        t += "\n\n> Test for Marten: Climb"
+        self.assertEqual(run(t, both)["text"], "The rain falls.\n\n> Test for Marten: Climb")
         again = says("2 | Marten | none | cut")
-        self.assertEqual(Z.check(t, PARTY, (), says(both), again, need=1, cuts=1)["text"], "The rain falls.")
+        self.assertEqual(len(Z.check(t, PARTY, (), says(both), again, need=1, cuts=1)["cuts"]), 1)
         self.assertNotIn("\n1 | ", again.prompts[0].split(">>>")[1])
 
     def test_a_second_look_that_names_somebody_else_cuts_nothing(self):
@@ -301,7 +315,7 @@ class TestCheck(unittest.TestCase):
 
     def test_ok_changes_nothing(self):
         r = run(self.T)
-        self.assertEqual((r["text"], r["cuts"], r["why"], r["offered"], r["ms"]), (self.T, [], None, 3, 700))
+        self.assertEqual((r["text"], r["cuts"], r["why"], r["offered"], r["ms"]), (self.T, [], None, 2, 700))
 
     def test_nothing_to_read_asks_nobody(self):
         ask = says(slip(1, "acts"))
@@ -378,8 +392,8 @@ class TestCheck(unittest.TestCase):
         self.assertEqual(len(run(t, slip(1, "moves"), entries=[moved, {"role": "dm", "text": "He walks."}])["cuts"]), 1)
 
     def test_where_somebody_stands_or_what_they_know_is_no_slip(self):
-        for text, kind in (("Marten is at the gate beside the guard.", "moves"), ("Marten stands silent by the well.", "acts"),
-                           ("Marten knows the way.", "feels")):
+        for text, kind in (("Marten is at the gate beside the guard.", "moves"), ("Marten stands silent by the well.", "says"),
+                           ("Marten knows the way.", "feels"), ("Marten finds nothing more at the latch.", "acts")):
             self.assertEqual(run(text + "\n\nThe rain falls.", slip(1, kind))["cuts"], [], text)
         for text, kind in (("Marten is walking to the gate.", "moves"), ("Marten is on his way to the gate.", "moves"),
                            ("Marten stands with his fists up.", "acts"), ("Marten is afraid.", "feels")):
@@ -388,6 +402,7 @@ class TestCheck(unittest.TestCase):
     def test_what_they_own_at_the_start_of_a_session_is_the_dms_to_tell(self):
         t = "The rain falls. Marten carries a sealed letter. The yard is quiet."
         self.assertEqual(run(t, slip(1, "has"))["cuts"], [])
+        self.assertEqual(run("The rain falls. Marten has promised to carry a letter. The yard is quiet.", slip(1, "chooses"))["cuts"], [])
         self.assertEqual(len(run(t, slip(1, "has"), entries=[{"role": "dm", "text": "The rain starts."}])["cuts"]), 1)
 
     def test_a_thing_named_earlier_is_not_made_up(self):

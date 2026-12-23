@@ -22,7 +22,7 @@ Cut it when the character does it, says it, thinks it, chooses it or owns it, an
 - words, reasons or an argument, when the player only asked, only rolled or said something else: who the character is gives no argument;
 - a decision, a target, a thought, a feeling, a fear that no failed test gave;
 - a thing, a home, a past or a relative that no line names;
-- how a try turns out before its die: the line gives the try, not that it works or fails. The die is still to come when it is listed so, or when no line shows it rolled. A trip, a slip or a hurt that no die gave is the same, also in the middle of a given deed.
+- how a try turns out before its die: the line gives the try (an arrow in the air is only that), not that it works or fails. The die is still to come when it is listed so, or when no line shows it rolled. A trip, a slip or a hurt that no die gave is the same, also in the middle of a given deed.
 
 What a line gives is what it says. "You" is every player character there, and a line of one player gives nothing for the others. A line that says the opposite gives nothing. A passed or failed die gives what it was rolled for, not a new deed: a parry with a weapon is no dodge and no step.
 
