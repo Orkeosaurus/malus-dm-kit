@@ -205,6 +205,34 @@ card, Push it, My job aboard and the Endeavours.
 - The submersible's torpedo runs under water (the ship is in, on the surface). Air ships: skycraft are built.
 - Any new module; Claude-made art while installed or free art fits.
 
+## Build 1 as built (2026-12-23, branch claude/project-thread-p45e80)
+
+The voyage runs whole without a map: wind, weather, miles, tests, bearings, hazards, whirlpools, chases and rams, on the
+boat's own sheet. Nothing in it waits for driven vehicles (#131); where `MalusBoat` is there it is used, else the Wounds come
+off the sheet and the DM draws the Critical from its table.
+
+- Files: `sail-engine.js` and `sail-lines.js` (pure), `sail.js` (the voyage), `sail-boats.js` (a chase, a ram),
+  `sail-table.js` (what they share); `sick.js`, `panel.js`, `watch.js`, `narrator.js`, `dm-helper.js`; the bridge's `bridge.py`,
+  `bridge_eyes.py`, `bridge_prompt.py`, `bridge_reader.py`, `pages.py`; the guide parts under `guide/sailing/`.
+- The branch holds #131's first commit too (9dbc949, "who is aboard" out of `sky.js`), so it goes to main after #131's Build 1.
+- `scene-maker.js` is untouched by this build: `journey {op: "show", map: "Sea of Claws"}` opens the sea's chart already, and the tokens are
+  put at the port by `journey {op: "set"}` on landfall (the guide says so). Nothing on the chart moves by itself, so the truth of
+  a wrong course cannot show there.
+- `tests.js` is untouched too: rain, fog and the sea's lore are added where every test is set up (`onDeck`, asked by `panel.js`).
+- Readings where the book is open are in `dm-kit/table-rules.md`, "Small boats at sea". An Average boat snags flotsam as a Large
+  one does (the book names Tiny to Small, Large, and larger).
+- PC test: `node dm-kit/build-test/sailing/test-sailing.mjs [--dm]`, then the Sandbox check. It casts its own Skiff and Rowboat.
+
+**When #131's boat.js is there (its Build 3), the map half of this build:**
+
+- What this build calls, each optional: `MalusBoat.hit(boat, {damage, ap, loc: "hull", why})`, `MalusBoat.critical(boat, {loc:
+  "rigging", why})`, both answering the DM's line; `MalusBoat.leave(boat, where)` on landfall; `MalusAboard.driverOf(token)`
+  for who has the tiller.
+- Still to write then: her Move in yards on a map from the wind and the last Boat Handling test, a Manoeuvre test when
+  something is in the way of a drag, a collision on the map calling `sail ram`'s sum.
+- `cast` cannot find a Sea of Claws boat: `wfrp4e-soc.actors` is not in `scene-maker.js`'s `BESTIARIES`. #131's Build 3 needs
+  it for its Skiff.
+
 ## What it touches
 
 Build 1: new `sail.js` and a pure `sail-engine.js` (shifts, wind by heading, progress, bearings, hazards, chase, strain,
