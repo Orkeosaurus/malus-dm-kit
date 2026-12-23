@@ -15,8 +15,7 @@ import * as V from "./vehicle-drive.js";
 import * as ME from "./mount-engine.js";
 import * as Aboard from "./aboard.js";
 import * as Land from "./vehicle.js";
-import { openTable } from "./fight-harm.js";
-import { strip } from "./fight-lines.js";
+import { openTable, strip } from "./fight.js";
 import { difficultyKey, difficultyText } from "./tests-engine.js";
 
 const G = () => globalThis.game;
