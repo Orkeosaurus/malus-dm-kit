@@ -99,7 +99,7 @@ class Picking(unittest.TestCase):
 
     def test_the_line_names_and_paths_never_a_summary(self):
         self.assertEqual(M.line(self.ITEMS[:2]),
-                         "[Maybe meant, matched by meaning, not by name (check the card before you use it): "
+                         "[Maybe meant, matched by meaning, not by name (read the card before you answer): "
                          "Alder Inn (world\\a.md), Birch Mill (world\\b.md)]")
         self.assertEqual(M.line([]), "")
 

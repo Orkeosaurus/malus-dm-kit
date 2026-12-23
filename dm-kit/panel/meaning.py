@@ -6,7 +6,7 @@ card's name, aliases and `about`; an NPC card's name, `seen_as`, `role` and `pla
 else on a card). A card that scores at or over the threshold, that this prompt did not already bring (by name, by
 words, on arrival or tied), comes as one line, at most two cards a prompt, each once a conversation:
 
-  [Maybe meant, matched by meaning, not by name (check the card before you use it): <name> (world\\<slug>.md)]
+  [Maybe meant, matched by meaning, not by name (read the card before you answer): <name> (world\\<slug>.md)]
 
 Never the card's summary, never on code's lines or the DM's replies. It ranks below a name match: it only adds a
 pointer. Switched off, not installed, slow (300 ms) or failing: the line is left out and names still work.
@@ -46,7 +46,7 @@ DEFAULTS = {
 MODEL_DIR = ("local-model", "embed")                       # under the DM kit's folder (git-ignored)
 TEST_FILE = ("build-test", "world-cards", "meaning.json")  # under the DM kit's folder
 BGE_PREFIX = "Represent this sentence for searching relevant passages: "
-LINE_LEAD = "[Maybe meant, matched by meaning, not by name (check the card before you use it): "
+LINE_LEAD = "[Maybe meant, matched by meaning, not by name (read the card before you answer): "
 STEP = 0.001
 TEST_CARDS = 200                         # the timing check: a prompt against this many cards
 PASS_BAR = 14                            # of the test file's 20 paraphrases, the brief's bar (Check Malus warns under it)

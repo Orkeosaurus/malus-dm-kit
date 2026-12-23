@@ -60,6 +60,34 @@ test("pickButton, fightButton and pickName", () => {
   assert.ok(E.SPEND.reroll.test("Fortune: Reroll") && E.SPEND.sl.test("Fortune: +1 SL"));
 });
 
+test("#110 follow-up: sheetAttack reads a stand-in's attack from the sheet as a weapon and a foe, on its own turn only", () => {
+  const ws = [{ name: "Dagger", ranged: false }, { name: "Hand Weapon", ranged: false }, { name: "Shortbow", ranged: true }];
+  const mine = { ownTurn: true, defending: false };
+  // night 2026-12-15_2354's words: the weapon named, the foe after "on"
+  assert.deepEqual(E.sheetAttack("Melee (Basic) attack on Goblin 1 with Hand Weapon", ws, mine), { i: 1, on: "Goblin 1" });
+  assert.deepEqual(E.sheetAttack("attack the goblin archer", ws, mine), { i: 0, on: "goblin archer" });   // the first melee weapon
+  assert.deepEqual(E.sheetAttack("shoot at Goblin 2", ws, mine), { i: 2, on: "Goblin 2" });   // a shot: the first ranged one
+  assert.deepEqual(E.sheetAttack("Ranged (Bow)", ws, mine), { i: 2, on: "" });
+  assert.deepEqual(E.sheetAttack("shoot the troll", ws, mine), { i: 2, on: "troll" });
+  assert.deepEqual(E.sheetAttack("Melee (Basic)", ws, mine), { i: 0, on: "" });
+  assert.deepEqual(E.sheetAttack("Shortbow at the bandit", ws, mine), { i: 2, on: "bandit" });
+  assert.deepEqual(E.sheetAttack("swing at Goblin 1 with my dagger", ws, mine), { i: 0, on: "Goblin 1" });
+  // a kind the words ask for that no weapon in hand is: the skill (null); a shield is picked last
+  assert.equal(E.sheetAttack("shoot the troll", ws.slice(0, 2), mine), null);
+  assert.equal(E.sheetAttack("swing at the troll", ws.slice(2), mine), null);
+  assert.deepEqual(E.sheetAttack("attack the troll", ws.slice(2), mine), { i: 0, on: "troll" });   // "attack" takes any kind
+  const shielded = [{ name: "Shield", ranged: false, shield: true }, { name: "Hand Weapon", ranged: false }];
+  assert.deepEqual(E.sheetAttack("attack Goblin 1", shielded, mine), { i: 1, on: "Goblin 1" });
+  assert.deepEqual(E.sheetAttack("Melee (Basic)", shielded.slice(0, 1), mine), { i: 0, on: "" });   // only a shield: the shield
+  assert.deepEqual(E.sheetAttack("bash Goblin 1 with the Shield", shielded, mine), { i: 0, on: "Goblin 1" });   // named: that one
+  // not an attack, not its turn, a defence waiting, or no weapon: the skill as ever (null)
+  assert.equal(E.sheetAttack("Perception", ws, mine), null);
+  assert.equal(E.sheetAttack("Melee (Basic) attack on Goblin 1", ws, { ownTurn: false, defending: false }), null);
+  assert.equal(E.sheetAttack("Melee (Basic)", ws, { ownTurn: true, defending: true }), null);
+  assert.equal(E.sheetAttack("attack Goblin 1", [], mine), null);
+  assert.equal(E.sheetAttack("", ws, mine), null);
+});
+
 const coll = (list) => Object.assign(list, { get: (id) => list.find((x) => x.id === id) });
 function actor(id, name, flags = {}, owners = []) {
   return { id, name, type: "character", flags: { world: flags }, getFlag: (s, k) => flags[k],

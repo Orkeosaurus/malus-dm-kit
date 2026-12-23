@@ -37,5 +37,7 @@ When: a `[World cards ...]` block or list, or a `[Maybe meant ...]` line, comes 
   not the card: read the card before you add to it, and before you tell or answer anything its "More on the card"
   names (a place's Secrets when the party searches it): never "not in my notes" while the card is unread. "Also here, no summary" names cards to read if they matter.
   `[the party doesn't know of it]` means the party has not learned of it: describe only what they meet.
-- **`[Maybe meant ...]`** is code matching a player's words to a card by meaning, not by name: a guess that can
-  be wrong. Read the card, use it only if it fits what the player said, else let it go; never tell the table.
+- **`[Maybe meant ...]`** is code matching a player's words to a card by meaning, not by name: a guess. Read the
+  card before you answer; use it only if it fits what the player said, else let it go; never tell the table, and
+  never say "not in my notes": it is in them. If the party doesn't know of it (`known: false`), they have not met
+  it: say only what the world shows, never what a PC knows or remembers; ask the player what they mean, never its name.

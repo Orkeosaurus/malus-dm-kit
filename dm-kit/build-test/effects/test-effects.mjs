@@ -493,10 +493,13 @@ async function screenshots() {
       for (let i = 0; i < 20 && !(o = hub.tokens.find((t) => t.name === OGRE)); i++) await window.__ft.sleep(250);
       if (!o) return { error: `the Scene Maker put no "${OGRE}" on ${hub.name}: ${said}` };
     }
-    // cast hidden, as fight-lib.mjs setupFight casts the Bandit: one cast seen walks in, and the walk wins over this update
-    // (PC run of 2026-12-23: the Ogre was off the visible map). Put down at once, not walked there: the camera and the
+    // cast hidden, then put down past the walls and shown, as fight-lib.mjs setupFight does the Bandit: a plain update is a
+    // move, which a wall stops (PC runs of 2026-12-23: the Ogre stood 11 squares off, off the screen). The camera and the
     // count need it where its document says
-    await o.update({ x: ct.x - o.width * canvas.grid.size, y: ct.y - Math.round(((o.height - 1) * canvas.grid.size) / 2), hidden: false }, { animate: false });
+    await window.__ft.place(o, ct.x - o.width * canvas.grid.size, ct.y - Math.round(((o.height - 1) * canvas.grid.size) / 2));
+    await window.__ft.sleep(500);
+    o = hub.tokens.get(o.id);
+    await o.update({ hidden: false });
     for (let i = 0; i < 20; i++) { const m = canvas.tokens.get(o.id)?.mesh; if (m && Math.abs(m.x - (o.x + (o.width * canvas.grid.size) / 2)) < 2) break; await window.__ft.sleep(150); }
     return { id: o.id, size: [o.width, o.height], name: o.name };
   }, { pc: setup.pc, OGRE });

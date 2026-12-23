@@ -1,33 +1,39 @@
 ---
 name: skycraft-slips-build
-description: #118 skycraft slips fix (vehicle Size, NPC ranged skill, Steam Gun): where it lives, book sources, PC step
+description: #118 skycraft slips fix (vehicle Size, NPC ranged skill, Steam Gun): PASSED 12-23, where it lives, what the system does
 ---
 
-Thread "Fix the three skycraft slips" (2026-12-20, ran on Opus 5.5, not Fable; queue item 31 (b), Dustin's "add
-everything" 05:17Z). Issue #118. Findings came from mounts B3's PC test ([[mounts-b3-build]]).
+Thread "Fix the three skycraft slips" (2026-12-20 on Opus 5.5, finished 12-23 on Opus 5.6; queue item 31 (b), Dustin's
+"add everything" 05:17Z). Findings came from mounts B3's PC test ([[mounts-b3-build]]).
 
-**Status: CODED 12-20** on branch `claude/project-thread-dit4zc` (56f227a, rebased on main 8c7eac4), NOT on main.
-Merge + PC step after (a) #120/#121 lands, with Dustin's yes. Expect easy conflicts with (a) in fight.js (BUILD line)
-and test-fight-rules.mjs (give / part t). Cloud checks at push: node 2,016/2,016, Python 1,803 OK, lint clean.
-PC step: restart the bridge (pages.py has a new part), deploy (scene-maker.js), reload GM windows, then
-`node dm-kit/build-test/mounts/test-skycraft.mjs`, `node dm-kit/build-test/fight-rules/test-fight-rules.mjs --only g`,
-then the regression runs whose shooters now get a Ranged skill: test-fight-rules (all parts), test-table-rules.mjs,
-engaged/test-engaged.mjs, effects/test-effects.mjs, sandbox test-check.mjs.
+**Status: LIVE, PASSED 2026-12-23** on his "Yes, run it now" (04:39Z). Main 87b69c9 (build), 66c4241 (fix after PC run 1),
+55395b3 (review fixes, tested last). #118 CLOSED. PC run 1: skycraft 50/50, but a real fault (below). Run 2 at 66c4241:
+fight rules 168/168, skycraft 52/52. Run 3 at 55395b3: fight rules r+g 22/22, effects 124/124. PC free from ~05:40Z,
+scatter #121 thread told. Table rules 37/37 and engaged 104/104 were at run 1 only.
+PC step: `node dm-kit/build-test/fight-rules/test-fight-rules.mjs --only g` (t8 and r1b too), `node
+dm-kit/build-test/mounts/test-skycraft.mjs`.
 
 **What it does (book calls, no card needed):**
-- Shot at a vehicle: fight.js `vehicleOdds` takes back the system's Tiny (-30; 10.1.2 gives every vehicle Tiny) and
-  puts the book Size: Core p. 162 Size by length + Dwarfs book lengths (Gyrocopter 5 yd = Enormous +40; Gyrobomber 8,
-  balloon 15, airships, Dwarf boats = Monstrous +60); any other vehicle Large +20 (EiS Companion "most vehicles are
-  Large targets"; EiR p. 41 Sky Wolf Enormous). Names read one at a time, the sheet's first (sky.js `vehicleNames`).
-- Ranged Weapon Groups, Core p. 297: an NPC's `> Attack:` with a ranged WEAPON it has no Ranged (Spec) for is refused
-  (says what it can attack with). Crossbow/Throwing with no skill on BS; Blackpowder/Explosives by Ranged
-  (Engineering) (`rangedOdds`, every window, only when the system set it up on a characteristic). Core bestiary
-  creatures shoot by the Ranged trait (a trait): untouched. PCs are not refused (system's own roll).
-- Steam Gun: sky.js `arm` (Scene Maker cast) and `paid` add the Dwarfs items pack's Steam Gun to a Gyrocopter, a
-  Clattergun to a Gyrobomber, when the sheet has no weapon. Bombs: none (book gives no count).
-- Guide part `guide/mounts/vehicle-shots.md` (skycraft event; words steam gun, clattergun, aerial bomb).
+- Shot at a vehicle: fight.js `vehicleOdds` takes back the system's Size and puts the book's: Core p. 162 by length +
+  Dwarfs book lengths (Gyrocopter Enormous +40; Gyrobomber and bigger Monstrous +60); any other vehicle Large +20 (EiS
+  Companion). Names read one at a time, the sheet's first (sky.js `vehicleNames`).
+- Core p. 297: an NPC's `> Attack:` with a ranged WEAPON it has no Ranged (Spec) for is refused. Crossbow/Throwing with no
+  skill on BS. Ranged (Engineering) shoots Blackpowder and Explosives with their Qualities: `ranged-skill.js` wraps the
+  system's `getSkillToUse`. Ranged TRAITS untouched. PCs are not refused (system's own roll).
+- Steam Gun: sky.js `arm` (cast) and `paid` add it to a Gyrocopter, a Clattergun to a Gyrobomber, when the sheet has no
+  weapon. No bombs (book gives no count). Guide part `guide/mounts/vehicle-shots.md`.
 
-**Owed / to read in the PC step:** test-skycraft step 10 prints the system's own code around `setupWeapon` + "vehicle"
-(whose skill fires a vehicle sheet's gun); the guide assumes the firer's own Ranged (Engineering). Whether 10.1.2
-keeps the size in `options.sizeModifier` or only the card line (both handled). Follow-up idea, not filed: an NPC
-crew firing the craft's gun by an `> Attack:` line (now DM Helper `roll` + `> Damage:`).
+**What the system (WFRP4e 10.1.2) does, read on the PC (apply to other builds):**
+- A ranged weapon with no skill is ALREADY rolled on Ballistic Skill; only the card said "Weapon Skill" (slip 2 was a
+  wrong label, `rangedLabel` fixes it). My first build added BS on top: never infer a target from the card's label.
+- A wrap that data preparation calls goes on at `i18nInit`: `setup` is after every actor is prepared (v14), and weapons
+  cache their Qualities then. The system sets its models at `init`.
+- Vehicle Size comes from the sheet's Length (<=10 Tiny, 21-35 Average, default 25). `options.sizeModifier` holds the
+  system's Size, unset when 0; the +0 SL rule for a hit only Size made reads it.
+- A vehicle sheet's weapon is fired by a chosen passenger, on their own skills.
+- `getSkillToUse` takes any skill with the group in brackets (Trade (Explosives) for a Bomb).
+- Test tokens: move with fight-lib's `place()`; a plain update stops at walls. A second cast of the same name reuses the
+  token, skills and all.
+
+**Filed, not placed:** #129, a melee hit on a vehicle fails (code tries to roll its Dodge); older than this build.
+Idea, not filed: an NPC crew firing the craft's gun by an `> Attack:` line.

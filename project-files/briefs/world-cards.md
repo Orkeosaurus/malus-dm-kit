@@ -320,7 +320,7 @@ Not on handover turns, the fight or roll desk, Haiku jobs, practice stand-ins or
 - It compares each player line and whisper with each card's text: a world card's name, aliases and `about`; an NPC
   card's name, `seen_as`, `role` and `place`. Card vectors are kept by the card's sha (`panel\cache\`, runtime state).
 - Only cards not already brought by name this prompt, scoring over the threshold, at most two a prompt, each once a
-  conversation, as one line: `[Maybe meant, matched by meaning, not by name (check the card before you use it):
+  conversation, as one line: `[Maybe meant, matched by meaning, not by name (read the card before you answer):
   <name> (world\<slug>.md)]`. Never the summary. Never on code's lines or the DM's replies.
 - The threshold comes from a fixed test file, `dm-kit/build-test/world-cards/meaning.json`: 20 paraphrases that
   should match a sandbox card and 20 ordinary table lines that should match nothing. It is the lowest score at

@@ -6,6 +6,7 @@
 // round; ignore every Critical Wound's penalties until the start of next round) are buttons too, where rounds are
 // counted for the PC (resolve-mark.js keeps the spend on the sheet and ends it). Test: tools/test/options.test.mjs.
 import { listWords } from "./psych-engine.js";
+import { fireWords } from "./blast-engine.js";   // an Incendiary's hit (#121)
 
 export const LEVELS = { all: "All reminders", matters: "Only when it matters", off: "Off" };
 export const MERGE_MS = 2000;          // moments for one PC inside two seconds make one note
@@ -113,6 +114,12 @@ function fortuneButtons(test, label = "") {
   return out;
 }
 
+// A held hit as fight.js offers it, with the defence as this window reads it -> the "hit" moment's facts
+export function heldFacts(h, def, now = Date.now()) {
+  return { damage: h.damage, ...(h.ablaze ? { ablaze: h.ablaze, weapon: h.weapon } : {}), loc: h.loc, crit: !!h.crit, dear: !!h.dear,
+    seconds: Math.max(0, Math.round((h.until - now) / 1000)), atkSL: h.atkSL, atkTarget: h.atkTarget, def };
+}
+
 // One moment -> {head, lines: [{key, text, buttons?}], full}
 export function momentNote(m, pools) {
   const f = pools ?? {};
@@ -135,18 +142,22 @@ export function momentNote(m, pools) {
   let head = "";
   if (kind === "hit") {
     const h = m.hit ?? {};
-    head = `A hit is about to land on ${who}: ${h.damage} damage before armour and Toughness, to the ${String(h.loc ?? "body").toLowerCase()}${h.crit ? ", a Critical" : ""}. It lands in ${h.seconds} seconds or when you take it.`;
+    // an Incendiary's hit (#121): its Ablaze is all it does (Core p. 295), so +1 SL helps only when it turns the hit aside
+    const fire = fireWords(h);
+    head = `A hit is about to land on ${who}: ${fire || `${h.damage} damage before armour and Toughness, to the ${String(h.loc ?? "body").toLowerCase()}${h.crit ? ", a Critical" : ""}`}. It lands in ${h.seconds} seconds or when you take it.`;
     if (fortune > 0 && h.def) {
       const d = h.def, buttons = [], said = [];
       if (d.failed && d.canReroll && d.messageId) {
         buttons.push({ action: "reroll", messageId: d.messageId, label: "Reroll your defence" });
         said.push(`reroll your defence (you pass on ${two(passOn(d.target))} or less)`);
       }
-      if (d.canAddSL && d.messageId) {
+      const aside = plusOneOnDefence({ atkSL: h.atkSL, defSL: d.sl, atkTarget: h.atkTarget, defTarget: d.target }) === "aside";
+      if (d.canAddSL && d.messageId && (aside || !fire)) {
         buttons.push({ action: "addsl", messageId: d.messageId, label: "+1 SL on your defence" });
-        said.push(`+1 SL on your defence ${plusOneOnDefence({ atkSL: h.atkSL, defSL: d.sl, atkTarget: h.atkTarget, defTarget: d.target }) === "aside" ? "turns this hit aside" : "takes 1 off the damage"}`);
+        said.push(`+1 SL on your defence ${aside ? "turns this hit aside" : "takes 1 off the damage"}`);
       }
       if (said.length) lines.push({ key: "fortune", text: `Fortune ${fortune}: ${said.join("; or ")}.`, buttons });
+      else if (fire && d.canAddSL && d.messageId) lines.push({ key: "fortune", text: `Fortune ${fortune}: +1 SL on your defence would not turn this hit aside.` });
     }
     if (resilience > 0 && h.dear) lines.push(RESILIENCE(resilience));
   } else if (kind === "condition") {
