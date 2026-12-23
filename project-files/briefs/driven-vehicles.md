@@ -3,11 +3,11 @@
 Status: READY. Dustin answered "recc with one reservation. the norsca rulebook i have has a lot of sailing rules." to
 all 13 round 1 questions (2026-12-23, 4:36 AM ET), and "recc. i would make sailing a whole other build considering how
 big it is in sea of claws." to round 2 (4:38 AM ET). Every answer under "Decisions" is his decision: do not re-ask.
-Spec issue: SPEC_LAND.
+Spec issue: #131.
 Thread: "Design driven vehicles: carts, wagons, boats" (design, 2026-12-23 ET, Opus 5.6 at extra-high effort).
 Builds: three, each a cloud thread and then its PC step (workflow rules 1, 5, 8 and 9).
 QUEUED: at item 31 (i) of the build queue, after the branching timeline #45 (his round 1 answer 13).
-Sailing, on the sea and in big ships, is **not** in this brief: `sailing.md` (its own spec, at the end of the queue).
+Sailing, on the sea and in big ships, is **not** in this brief: `sailing.md` (spec #132, at the end of the queue).
 Needs first: #129 (a melee blow at a vehicle), on main and passed. Build 3 needs Build 1; Build 2 needs Build 1.
 
 ## Goal
