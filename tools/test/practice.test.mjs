@@ -80,6 +80,19 @@ test("#110 follow-up: sheetAttack reads a stand-in's attack from the sheet as a 
   assert.deepEqual(E.sheetAttack("attack Goblin 1", shielded, mine), { i: 1, on: "Goblin 1" });
   assert.deepEqual(E.sheetAttack("Melee (Basic)", shielded.slice(0, 1), mine), { i: 0, on: "" });   // only a shield: the shield
   assert.deepEqual(E.sheetAttack("bash Goblin 1 with the Shield", shielded, mine), { i: 0, on: "Goblin 1" });   // named: that one
+  // bare hands (i -1: the system's Unarmed item), night 2354's Lambert, who has no weapon: Brawling asked for, or a melee
+  // attack with no melee weapon in hand; a knuckleduster in hand is the Brawling weapon; a shot is never fists
+  const bare = { ...mine, unarmed: true };
+  assert.deepEqual(E.sheetAttack("Melee (Brawling)", [], bare), { i: -1, on: "" });
+  assert.deepEqual(E.sheetAttack("Melee (Basic)", [], bare), { i: -1, on: "" });
+  assert.deepEqual(E.sheetAttack("attack Goblin 1", [], bare), { i: -1, on: "Goblin 1" });
+  assert.deepEqual(E.sheetAttack("Melee (Brawling) attack on Goblin 1", ws, bare), { i: -1, on: "Goblin 1" });   // not the dagger
+  assert.deepEqual(E.sheetAttack("punch the goblin archer", ws, bare), { i: -1, on: "goblin archer" });
+  assert.deepEqual(E.sheetAttack("swing at the troll", ws.slice(2), bare), { i: -1, on: "troll" });   // only a bow in hand
+  assert.deepEqual(E.sheetAttack("Melee (Brawling)", [...ws, { name: "Knuckledusters", ranged: false, brawling: true }], bare), { i: 3, on: "" });
+  assert.equal(E.sheetAttack("Ranged (Bow)", [], bare), null);
+  assert.equal(E.sheetAttack("Melee (Brawling)", ws, mine), null);   // no Unarmed item to roll: the skill as ever
+  assert.equal(E.sheetAttack("Perception", [], bare), null);
   // not an attack, not its turn, a defence waiting, or no weapon: the skill as ever (null)
   assert.equal(E.sheetAttack("Perception", ws, mine), null);
   assert.equal(E.sheetAttack("Melee (Basic) attack on Goblin 1", ws, { ownTurn: false, defending: false }), null);

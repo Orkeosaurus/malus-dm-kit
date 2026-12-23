@@ -247,10 +247,15 @@ function waitsForDefence(actor) {
 }
 function sheetAttackOf(actor, roll) {
   const ws = equippedWeapons(actor);
+  const unarmed = game.wfrp4e?.config?.systemItems?.unarmed ?? null;
   const atk = E.sheetAttack(roll, ws.map((w) => ({ name: w.name, ranged: w.system?.attackType === "ranged" || !!w.system?.isRanged,
-    shield: Number(w.system?.properties?.qualities?.shield?.value ?? 0) > 0 })),
-  { ownTurn: ownTurnOf(actor), defending: waitsForDefence(actor) });
-  return atk ? { weapon: ws[atk.i], on: atk.on } : null;
+    shield: Number(w.system?.properties?.qualities?.shield?.value ?? 0) > 0,
+    brawling: String(w.system?.weaponGroup?.value ?? "").toLowerCase() === "brawling" })),
+  { ownTurn: ownTurnOf(actor), defending: waitsForDefence(actor), unarmed: !!unarmed });
+  if (!atk) return null;
+  // bare hands: the system's Unarmed item made for this roll alone (as fight.js touchAttack does), never put on the sheet
+  const weapon = atk.i >= 0 ? ws[atk.i] : new globalThis.Item.implementation(globalThis.foundry.utils.deepClone(unarmed), { parent: actor });
+  return { weapon, on: atk.on };
 }
 // no foe of that name in sight: no target at all, so a target left from before is not the one rolled at
 function releaseTargets() {

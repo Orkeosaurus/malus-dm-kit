@@ -2,7 +2,7 @@
 // worked"): a stand-in's attack from the sheet is its weapon's roll, which code fights, and the practice checks call
 // neither that attack nor a sheet parry an unasked roll. Run from the clone's top folder with no player in the game,
 // after the push is in:
-//   node dm-kit/build-test/rule-zero-gaps/test-rule-zero-gaps.mjs             checks 1 to 3, then the sandbox reset
+//   node dm-kit/build-test/rule-zero-gaps/test-rule-zero-gaps.mjs             checks 1 to 4, then the sandbox reset
 //   node dm-kit/build-test/rule-zero-gaps/test-rule-zero-gaps.mjs --keep      the same, without the reset at the end
 //   node dm-kit/build-test/rule-zero-gaps/test-rule-zero-gaps.mjs --records   check 1 only (no Foundry)
 //   1. Saved nights checked again by today's checks (practice_checks.py), no Foundry: night 2026-12-15_2354's two false
@@ -14,7 +14,11 @@
 //      practice.js's own act() with {roll: "attack on Test Bandit", unasked: true} rolls the copy's weapon at the Bandit
 //      ("rolled an attack with <weapon> at Test Bandit from the sheet"), and the engine's line says the copy attacked
 //      the Bandit.
-//   3. On the Bandit's turn the same act() is the skill as ever ("rolled attack on ... from the sheet"): no attack line.
+//   3. On the Bandit's turn the same act() is the skill as ever ("rolled attack on ... from the sheet", or refused, as
+//      no skill has that name): no attack line.
+//   4. On the copy's turn again, "Melee (Brawling) attack on Test Bandit" is bare hands: the system's Unarmed item, not
+//      the weapon in hand. The dice are set (the blow 05, the Bandit's defence 98), so it lands and the line gives its
+//      damage; nothing is put on the copy's sheet.
 // Prints PASS / FAIL / INFO lines and exits 1 if any check failed.
 import fs from "node:fs";
 import os from "node:os";
@@ -176,10 +180,35 @@ try {
   await sleep(10000);
   const after = (await linesSince(t0)).filter((l) => ATTACKED.test(l));
   check(!after.length, "3. and the engine fought nothing", after);
+
+  // ---------- 4. bare hands (night 2354's Lambert, who has no weapon) ----------
+  await setTurn(C.token);
+  await sleep(3000);
+  const gear = () => inPlayer((id) => game.actors.get(id)?.itemTypes?.weapon?.map((w) => w.name).sort() ?? null, C.id);
+  const before = await gear();
+  await ev(`MalusFight.ask("force", ${J([{ roll: 98 }])})`, 15000);
+  // the stand-in's own die, in its window: act() asks the actor for the test, and the dice go on it before it is rolled
+  await inPlayer((id) => {
+    const a = game.actors.get(id), was = a.setupWeapon;
+    a.setupWeapon = async function (...x) { delete a.setupWeapon; const t = await was.apply(a, x); MalusFight.forcedRoll(t); return t; };
+    return MalusFight.forceHere([{ roll: 5, hitloc: 50 }]);
+  }, C.id);
+  t0 = Date.now();
+  const word4 = await act({ roll: `Melee (Brawling) attack on ${FOE}`, unasked: true });
+  check(new RegExp(`^rolled an attack with Unarmed at ${esc(FOE)} from the sheet$`).test(word4),
+    `4. a Brawling attack is bare hands, not the ${C.weaponName} in hand: "${word4}"`, word4);
+  line = null;
+  for (let i = 0; i < 30 && !line; i++) { await sleep(1000); line = (await linesSince(t0)).find((l) => ATTACKED.test(l)) ?? null; }
+  check(!!line && /\(Unarmed\)/.test(line), "4. the engine fought it: its line says the copy attacked the Bandit (Unarmed)", line ?? await linesSince(t0));
+  check(!!line && /Hit, [^:]+: \d+ damage/.test(line), "4. the blow landed and its damage was worked out", line);
+  if (line) info(`4. ${line.split("\n")[0].slice(0, 500)}`);
+  const now = await gear();
+  check(!!before && J(before) === J(now), "4. no weapon was added to the copy's sheet", { before, now });
 } catch (e) {
   fail("the test ran to its end", String(e?.stack ?? e?.message ?? e));
 } finally {
   if (child) { await closePlayer(); info("the headless player browser is closed"); }
+  await ev(`MalusFight.ask("force", [])`, 15000).catch(() => {});
   await quiet(false).catch(() => {});
   await backToStart(prevScene, { keep: KEEP });
 }
