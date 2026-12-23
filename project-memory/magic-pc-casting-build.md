@@ -9,9 +9,8 @@ Thread "Build magic Build 2 (a player's caster)". Dustin's "add everything" 12-2
 ([[build-queue]]). Design answers: [[magic-player-casting-design]]; Build 1: [[magic-build]].
 
 **State:** step 2a LIVE, PASSED 12-23 (main 58188e2 to 9b181cb; PC run 3 54/54, Build 1 magic lines 32/32; his yes 12-20
-08:03Z). BUILD "magic 2026-12-23 #93 B2a r4". The thread "Split bridge.py and fight.js by job" (#128) proposes to run
-next, before 2b (on Dustin's card 12-23). Step 2b (prayers, Sin, dispelling) not started, no code; what 2a settled for
-it is in the brief, "Step 2a as built". Owed: his look at a sandbox night (no PC casts yet; proved on sandbox copies).
+08:03Z). BUILD "magic 2026-12-23 #93 B2a r4". Step 2b (prayers, Sin, dispelling) is
+built on its branch: [[magic-praying-build]]. Owed: his look at a sandbox night (no PC casts yet; proved on sandbox copies).
 effects/test-magic.mjs check 8i (fire-circle video) fails on a first run and passes on the second: slow loading, not proved.
 
 **What 2a does:** magic-pc.js (new). The player's own cast/channel/prayer dialog shows "Added by the rules when you

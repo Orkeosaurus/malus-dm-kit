@@ -8,8 +8,9 @@ metadata:
 
 **AUTO-CHAIN (Dustin 12-08 1:28 AM ET, "start some builds automatically once the practice player is done... keep it moving"):** when a build PASSES, the coordinator starts the next queued build at once (Opus medium), no "work on something" needed. Only real questions/approvals wait for him. Don't re-ask.
 
-**Rule:** one build at a time on the shared files (bridge.py, panel.js, combat.js, scene-maker.js, dm-helper.js,
-do.json, dm-kit/CLAUDE.md). PC steps need Foundry open and no player in the game. Dustin places every build; one
+**Rule:** one build at a time on the shared files (panel.js, combat.js, scene-maker.js, dm-helper.js, do.json,
+dm-kit/CLAUDE.md; bridge.py, bridge_routes.py, fight.js, fight-table.js). Two builds may run at once on different other
+parts of the bridge and the fights (bridge_*.py, fight-*.js; split 12-23, #128). PC steps need Foundry open and no player in the game. Dustin places every build; one
 he did not place goes at the END. Each brief (`project-files/briefs/`) says what its build shares.
 
 **Done and live:** #2, #24, #25, #27, #28, #30, #31-#38, #41, #42, #49-#57 (#54 sandbox only), #75, #76, #77,
@@ -160,17 +161,22 @@ Related: [[sandbox-design]], [[pc-step]]
     scenes?" wording (not this build's code). DONE, PASSED (his card "Pass it" 12-20 02:15Z). The DM's "do you aim
     scenes?" wording slip is kept, NOT queued, NOT filed. PC free from ~00:50Z 12-20, world cards B2 thread told
     ([[spotlight-sooner-build]]).
-31. Dustin 12-20 ~02:33Z "1 2": world cards #114 B3 started, then #123 Surprise fix. 02:45Z "start 119 122 124 125": threads started; PC order B3, #123, #119, #122, #124, #125; #125 waits for a slot under the cap of 5 (coordinator must message it when one frees). #120, #121 still unplaced.
+31. Dustin 12-20 ~02:33Z "1 2": world cards #114 B3 started, then #123 Surprise fix. 02:45Z "start 119 122 124 125": threads started; PC order B3, #123, #119, #122, #124, #125; #125 waits for a slot under the cap of 5 (coordinator must message it when one frees). #120, #121 still unplaced. 12-20 05:17Z Dustin "add everything" (to my list): QUEUE ORDER after the fight fixes, my order, cap 5 running: (a) #120+#121 one thread, (b) skycraft slips #118, (c) #110 practice-check gaps, (d) file + fix the DM wording slips ("Nothing in my notes" with world cards B3; spotlight-rotation hint), (e) magic #93 B2, (f) MAGI #112 B2, (g) MAGI vote #113 (design first), (h) branching timeline #45, (i) driven vehicles (design + grill first; steam tank: no book stats, only EiR p.82 scene), (j) local AI DM #104 B1-6 STAYS on hold until he has a new hard drive (his words 12-23, [[local-ai-dm-build]]). World cards #114 closed.
+    #119 misfires DONE, PASSED 12-20 (main 83f9d81 + bd8f9db; his card "Yes, run it now"); #119 CLOSED; PC free from
+    ~05:30Z 12-20, #122 thread told ([[misfire-build]]).
     #124 Surprise guide DONE, PASSED 12-20 (main 3aa2848 to d1e9d4c; PC step 4 passes ~05:45-06:40Z; his card "Pass
     it" 06:22Z); #124 CLOSED. PC was handed to #125 at ~05:55Z ([[surprise-guide-build]]).
-    #122 CODED 12-20 on branch claude/project-thread-25gpdn (93bd9b2, 9c3ae7e), not on main; merge + PC step `--only o`
-    after #119's, with his yes ([[two-weapon-build]]).
+    #122 two-weapon DONE, PASSED 12-20 first run (main 6db9221 + ef659dd; his "yes" 05:16Z); #122 CLOSED; PC free from
+    ~05:40Z 12-20, #124 thread told ([[two-weapon-build]]).
     #125 Engaged P2 DONE, PASSED 12-20 (main 1819a81; his card "Yes, in its turn"; test-engaged 104/104, table rules
     37/37); #125 CLOSED. PC free from ~06:05Z 12-20, (a) #120+#121 thread told ([[engaged-p2-fix-build]]).
     (a) #120 scatter + #121 Blast DONE, PASSED 12-20 (main 20bde80 + test fix 74c2d36; his card "Yes, run it now"
     06:22Z; part t 37/37, m 63/63, table rules 37/37); #120 CLOSED. "Only Ablaze, by the book" fix DONE,
     PASSED 12-23 first run (main c646cbe; parts tmdr 116/116, table rules 37/37); #121 CLOSED; PC free from ~05:55Z
     12-23, (c) #110 check gaps thread told ([[scatter-blast-build]]).
+    (b) #118 skycraft slips DONE, PASSED 12-23 (main 87b69c9, 66c4241, 55395b3; his card "Yes, run it now"); #118 CLOSED;
+    PC free from ~05:40Z 12-23, (a)'s #121 Incendiary thread told ([[skycraft-slips-build]]). #129 (a melee hit on a
+    vehicle fails) filed 12-23, NOT placed.
     (c) #110 check gaps DONE, PASSED 12-23 first run (main acd4dff; his card "Yes, in its turn"); PC free from ~05:55Z
     12-23, (d) #126 thread told. Its bare-hands piece DONE, PASSED 12-23 first run (main 3c729b2, taken between (e)'s
     runs); PC back to (e) from ~06:35Z ([[rule-zero-check-gaps-build]]).
@@ -180,8 +186,9 @@ Related: [[sandbox-design]], [[pc-step]]
     his "yes" 12-20 08:03Z); #93 open for step 2b (prayers, Sin, dispelling; no code yet; shares fight.js, do.js,
     do_lines.py, the guide). PC free from ~07:50Z 12-23, (e2)'s thread told ([[magic-pc-casting-build]]).
     (e2) split bridge.py and fight.js by job #128 (Dustin 12-23 "work on 1, 2, 6, 8"; brief split-bridge-and-fight.md):
-    BUILT 12-23 on branch claude/project-thread-jtj99z, NOT on main, not yet run in Foundry; its turn is now, before
-    2b, (f) and #127, alone on both files. Waits only on his card of 05:24Z 12-23 ([[split-bridge-fight-design]]).
+    DONE, PASSED 12-23 first run (main 79f96af8 to 247b30f3; his card "Yes, in its turn" 08:42Z); #128 CLOSED; PC free
+    from ~09:40Z 12-23: the review thread's 5-minute backup step, then magic 2b (his card 08:42Z), then (e3)'s trial;
+    all three told. #130 (the fight desk starts at 39K, limit 30K) filed, NOT placed ([[split-bridge-fight-design]]).
     (e3) Rule Zero check on the DM's words #127 (brief rule-zero-check.md): his card 12-23 08:42Z "Trial next, the rest
     after the split". Push 1 + the trial NOW (new files and gate.py only; its PC run needs no Foundry and HAS HIS YES);
     push 2 (the bridge) after (e2) passes ([[rule-zero-check-design]]).
