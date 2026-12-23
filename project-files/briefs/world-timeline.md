@@ -384,7 +384,8 @@ one line: the timeline loaded and how many events it holds.
   `state`, `end`; the plan with gone, avert, delay and restore; region states; figures and `who`;
   the end; `newparty` and `reset`.
 - **After Build 2: the branching timeline** (#45, `project-files/briefs/branching-timeline.md`,
-  Dustin 2026-11-26): softer links between events, with a chance to carry, on top of the chain.
+  Dustin 2026-11-26): softer links between events, with a chance to carry, on top of the chain. Built, PC step
+  PASSED 2026-12-23.
 - **Build 3: the long tail.** The 386 novels (dated passages only, tier 3, found by running
   `find-dates.py` on the PC or on staged copies), and newssheet handouts once the handouts
   builds are in.
