@@ -8,7 +8,7 @@ the skycraft slips) and Dustin's yes. Generic for any campaign. No question was 
 
 **Status: LIVE, PC step PASSED 2026-12-23 on its first run** (main acd4dff, ~12:50 AM ET; Dustin's card "Yes, in its
 turn"): checks 1 to 3 all PASS, panel 1,821 tests. Reading the old nights' rows it printed showed one gap left,
-**bare hands** (decision 5): coded on the branch, its check 4 waits for a short rerun of the same test.
+**bare hands** (decision 5): on main 2026-12-23 for its short rerun, check 4 of the same test.
 
 ## Goal
 
