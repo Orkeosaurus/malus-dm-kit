@@ -202,6 +202,22 @@ class TestTelling(unittest.TestCase):
             self.assertEqual(RD.read_answer(t, ["Gundrik"])[0], "bad", t)
         self.assertEqual(RD.read_answer("The clerk's desk is bare. What now, Gundrik?", ["Gundrik"])[0], "tell")
 
+    def test_a_telling_that_opens_on_the_desks_working_out_is_refused(self):
+        # the MAGI feed's PC step (2026-12-23): Haiku told the table which lines applied, then told the result
+        good = "Gundrik sees a note folded behind the board, sealed with green wax.\n\nWhat now, Gundrik?"
+        for t in ("The pass line applies at +3 SL, and the +2 line sits beneath it, so both hold.", "The Pass +2 line adds "
+                  "the wax and the smell, so I tell both.", "He has +3 SL, so the wax shows too.", "The `Finds` line gives two.",
+                  "A fail line only, and no Then line.", "With 3 Success Levels, both apply."):
+            for text in (f"{t}\n\n{good}", f"{good}\n\n{t}", f"{t} {good}"):
+                self.assertEqual(RD.read_answer(text, ["Gundrik"]),
+                                 ("bad", RD.check_telling(text, ["Gundrik"])), text)
+                self.assertIn("working-out", RD.check_telling(text, ["Gundrik"]))
+        for t in ("> Perception: 23 against 50, +3 SL\n\n" + good,                             # the result line keeps its SL
+                  "Gundrik finds line after line of names.\n\nWhat now, Gundrik?",
+                  "Carts pass lines of washing in the wind; Gundrik sees one stop.\n\nWhat now, Gundrik?",
+                  "> Tutorial: each Success Level (SL) makes a pass better.\n\n" + good):
+            self.assertEqual(RD.read_answer(t, ["Gundrik"])[0], "tell", t)
+
     def test_code_refuses_what_must_not_reach_the_table(self):
         for t in ("It opens.\n> Test for Miri: Climb, Hard", "It opens.\n> Combat: start Bandit", "> Do: door cellar, open",
                   "It opens. [roll brief] Pass: x", " ".join(["word"] * 151), '{Miri} "Got it."',
