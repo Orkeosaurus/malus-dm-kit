@@ -240,10 +240,11 @@ function targetText(t) {
 }
 // f: {kind, caster, spell, test: {roll, target, sl}, cn, channelled, outcome: "cast" | "failed" | "granted" | "refused" |
 //     "channelled", mods: [..], critical, boon, tables: [{label, roll, modifier, name, text, error}], nulled: [..],
-//     overcast: "<text>", targets: [targetText's], scripted, damaging, held: {sl, cn}, sin, round, next, notes: [..],
-//     pc: a player's cast from the sheet (Build 2: its own tag, the boon theirs)}
+//     overcast: "<text>", targets: [targetText's], scripted, damaging, held: {sl, cn}, sin, sinWas (at a Wrath's roll),
+//     dispels: ["<text>"], round, next, notes: [..], pc: a player's cast from the sheet (Build 2: its own tag, the boon
+//     theirs)}; outcome "dispelled": cast, then stopped
 export function answerLine(f) {
-  const out = [f.pc ? PC_TAG : TAG];
+  const out = [f.pc ? pcTag(f.kind) : TAG];
   const mods = (f.mods ?? []).filter(Boolean);
   const modText = mods.length ? ` (${mods.join("; ")})` : "";
   if (f.kind === "channel") {
@@ -252,14 +253,15 @@ export function answerLine(f) {
     out.push(`${f.caster} prayed for ${f.spell}: ${testText(f.test)}${modText}. ${f.outcome === "granted" ? "The prayer is granted." : "The prayer is refused: nothing happens."}`);
   } else {
     const cn = `Casting Number ${f.cn}${f.channelled ? ` (${f.channelled} SL channelled before)` : ""}`;
-    out.push(`${f.caster} cast ${f.spell}: ${testText(f.test)}${modText}, ${cn}. ${f.outcome === "cast" ? "It is cast." : f.short ? `The Test passed, but its SL is short of the Casting Number: nothing happens.${f.short.fortune ? " They hold Fortune: +1 SL is theirs to add." : ""}` : "The casting failed: nothing happens."}`);
+    out.push(`${f.caster} cast ${f.spell}: ${testText(f.test)}${modText}, ${cn}. ${f.outcome === "cast" ? "It is cast." : f.outcome === "dispelled" ? "It was cast, and dispelled: nothing happens." : f.short ? `The Test passed, but its SL is short of the Casting Number: nothing happens.${f.short.fortune ? " They hold Fortune: +1 SL is theirs to add." : ""}` : "The casting failed: nothing happens."}`);
   }
   if (f.critical) out.push(`A Critical Casting${f.boon ? `: ${BOON_NAME[f.boon]}${f.pc ? ", the player's pick" : ""}` : ""}.`);
   for (const t of f.tables ?? []) {
     out.push(t.error ? `${t.label}: not rolled (${t.error}): roll it from the card.` : `${t.label}, rolled in the open: ${rollText(t)} Apply what it says with your lines ("> Damage:", "> Do: condition", "> Do: sheet").`);
   }
   for (const n of f.nulled ?? []) out.push(`A ${n} was taken away by the ingredient.`);
-  if (f.sin != null) out.push(`Sin is ${f.sin} now.`);
+  if (f.sin != null) out.push(f.sinWas != null ? `Sin was ${f.sinWas} at that roll (the number its text counts by), ${f.sin} now.` : `Sin is ${f.sin} now.`);
+  out.push(...(f.dispels ?? []));
   if (f.overcast) out.push(f.overcast);
   const landed = f.outcome === "cast" || f.outcome === "granted";
   if (landed) {
@@ -284,8 +286,11 @@ export const influenceWords = (flag) => (flag?.on ? `Malignant Influence here${f
 // for a reroll before a miscast, applies a cast with nothing left to choose, keeps held power. Prayers (2b) share the
 // standing modifiers already.
 export const PC_TAG = "[Magic, from the DM Helper: a player's cast. Rolled by the player from their sheet, applied by code: do not roll or apply any of it again.]";
+export const PRAY_TAG = "[Magic, from the DM Helper: a player's prayer. Rolled by the player from their sheet, applied by code: do not roll or apply any of it again.]";
+export const pcTag = (kind) => (kind === "pray" ? PRAY_TAG : PC_TAG);
 export const HOLD_TAG = "[Magic, from the DM Helper: held power.]";   // a caster's held power kept or lost (NPC or PC)
 export const WAIT_TAG = "[Magic, from the DM Helper: a player's cast waits.]";   // the DM's digest while a miscast waits
+export const PRAY_WAIT_TAG = "[Magic, from the DM Helper: a player's prayer waits.]";   // and while the Wrath of the Gods does
 
 // ---------------------------------------------------------------- standing modifiers
 // "> Do: casting|praying <who|here>, <-10 | +1 SL [Lore] | none | off>[, N rounds|minutes|hours|days][, <reason>]",
@@ -399,31 +404,35 @@ export function grimoireFill({ memorised = true, cn = 0, doubled = false } = {})
   return { sl: -n, note: `-${n} SL: not memorised, so cast from a grimoire with its Casting Number doubled (${n} to ${2 * n}; Winds of Magic)` };
 }
 // "Mantle of Power is still on Gundrik: it must end or be dispelled before it is cast again (Winds of Magic)."
-export const inEffectText = (spell, on) => `${spell} is still in effect on ${listWords(on)}: it must end or be dispelled before it is cast again (Winds of Magic, Spellcasting Limitations).`;
+export const inEffectText = (spell, on, kind = "cast") => `${spell} is still in effect on ${listWords(on)}: ${kind === "pray" ? "it must end before you pray for it again (Core p. 217)"
+  : "it must end or be dispelled before it is cast again (Winds of Magic, Spellcasting Limitations)"}.`;
 
 // ---------------------------------------------------------------- the miscast after a player's roll
 // After a success it is rolled at once: nothing rerolls a success. After a failed roll the player may reroll (Fortune
 // or a Dark Deal), so code waits as the fight engine does (fight.js REROLL_MS, DEAR_MS): 15 seconds while they hold
-// Fortune, 30 for a Major Miscast (or worse), Fortune or not; a roll that was a reroll already stands.
+// Fortune, 30 for a Major Miscast (or worse) or the Wrath of the Gods, Fortune or not; a roll that was a reroll already
+// stands.
 export const HOLD_MS = { reroll: 15000, dear: 30000 };
 export function miscastHold({ pc = false, ok = false, rerolled = false, fortune = 0, tables = [] } = {}) {
-  const miscasts = (tables ?? []).filter((t) => /miscast/i.test(t.label ?? t.key ?? ""));
-  if (!pc || ok || rerolled || !miscasts.length) return 0;
-  if (miscasts.some((t) => /major|catastrophic/i.test(t.label ?? t.key ?? ""))) return HOLD_MS.dear;
+  const coming = (tables ?? []).filter((t) => /miscast|wrath/i.test(t.label ?? t.key ?? ""));
+  if (!pc || ok || rerolled || !coming.length) return 0;
+  if (coming.some((t) => /major|catastrophic|wrath/i.test(t.label ?? t.key ?? ""))) return HOLD_MS.dear;
   return Number(fortune) > 0 ? HOLD_MS.reroll : 0;
 }
 // the one line the table sees while it waits
+export const aOrThe = (l) => (/^wrath/i.test(l) ? `the ${l}` : `a ${l}`);
+const capital = (s) => `${s.charAt(0).toUpperCase()}${s.slice(1)}`;
 export const comingLine = ({ caster, labels = [], seconds }) =>
-  `${listWords(labels.map((l) => `A ${l}`))} is coming for ${caster}: they may reroll (Fortune or a Dark Deal) within ${Math.max(1, Math.round(Number(seconds) || 0))} seconds, and the reroll stands in its place.`;
+  `${capital(listWords(labels.map(aOrThe)))} is coming for ${caster}: they may reroll (Fortune or a Dark Deal) within ${Math.max(1, Math.round(Number(seconds) || 0))} seconds, and the reroll stands in its place.`;
 // the DM's digest while it waits (as fight.js misfireHoldLine)
-export const holdLine = ({ caster, player, spell, labels = [], seconds }) =>
-  `${WAIT_TAG} ${caster}'s ${spell} failed and ${listWords(labels.map((l) => `a ${l}`))} waits on ${player ?? "their player"} (they may reroll; up to ${Math.max(1, Math.round(Number(seconds) || 0))} seconds). ` +
-  "Code rolls it and tells you. Until that line comes: tell nothing of the cast or the miscast, and apply nothing.";
+export const holdLine = ({ kind = "cast", caster, player, spell, labels = [], seconds }) =>
+  `${kind === "pray" ? PRAY_WAIT_TAG : WAIT_TAG} ${caster}'s ${spell} failed and ${listWords(labels.map(aOrThe))} waits on ${player ?? "their player"} (they may reroll; up to ${Math.max(1, Math.round(Number(seconds) || 0))} seconds). ` +
+  `Code rolls it and tells you. Until that line comes: tell nothing of ${kind === "pray" ? "the prayer or the Wrath" : "the cast or the miscast"}, and apply nothing.`;
 
 // a +1 SL (Fortune) or an edit after the DM had the roll's result, or after code had applied it
 export const changedText = ({ was, now }) => `The roll changed after you had its result: ${signed(was)} SL before, ${signed(now)} SL now (a +1 SL, or an edit). This result stands in place of that one.`;
-export const lateChangeText = ({ caster, spell, was, now }) =>
-  `${PC_TAG} ${caster}'s ${spell}: its roll changed after code had applied it (${signed(was)} SL before, ${signed(now)} SL now): code applies nothing more. If the SL buys something, rule it by the spell's text.`;
+export const lateChangeText = ({ kind = "cast", caster, spell, was, now }) =>
+  `${pcTag(kind)} ${caster}'s ${spell}: its roll changed after code had applied it (${signed(was)} SL before, ${signed(now)} SL now): code applies nothing more. If the SL buys something, rule it by the spell's text.`;
 
 // ---------------------------------------------------------------- what a successful cast still waits for
 // The player's own choices, never code's: a Critical Casting's boon, the spare SL they may overcast with, and a target
@@ -452,8 +461,12 @@ export function spentOvercasts(usage = {}) {
   }
   return out;
 }
-export function playerOvercastText({ usage = {}, available = 0 } = {}) {
+export function playerOvercastText({ usage = {}, available = 0 } = {}, kind = "cast") {
   const spent = spentOvercasts(usage), left = Number(available) || 0;
+  if (kind === "pray") {   // a prayer's extras: one for each +2 SL (Core p. 220)
+    const rest = left > 0 ? `${left} extra${left === 1 ? "" : "s"} for its SL not bought (the player's choice).` : "";
+    return spent.length ? `Extras bought by the player: ${listWords(spent)}.${rest ? ` ${rest}` : ""}` : rest;
+  }
   if (!spent.length) return left > 0 ? `${left} SL spare, not overcast (the player's choice).` : "";
   return `Overcast by the player: ${listWords(spent)}${left > 0 ? `, ${left} SL left unspent` : ""}.`;
 }
@@ -479,3 +492,70 @@ export const heldWords = (who, held) => (held?.length ? `${who} holds ${listWord
 export const HELD_TEST = { skill: "Cool", difficulty: "hard" };
 export const heldLostText = ({ who, held, test, table }) => `${who} lost hold of the power (Hard Cool Test, ${test}): ${listWords(held.map((h) => `${h.sl} SL of ${h.what}`))} gone. ${table}`;
 export const heldKeptText = ({ who, test }) => `${who} kept hold of the power (Hard Cool Test, ${test}).`;
+
+// ==================================================================== Build 2b: a player's prayers, Sin, dispelling
+// (brief "Build 2", step 2b). A prayer goes the way of a cast (2a) where it fits; the rest is here.
+
+// ---------------------------------------------------------------- Sin
+// Sin falls by one for a prayer that brought the Wrath, once, after its table is rolled (Core p. 218)
+export const sinAfterWrath = (sin) => Math.max(0, (Number(sin) || 0) - 1);
+export const sinWords = (who, n) => (Number(n) > 0 ? `${who} has ${Number(n)} Sin` : "");   // the table state
+export const sinLine = ({ who, was, now, why = "" }) => `${who}'s Sin goes from ${was} to ${now}${why ? `: ${why}` : ""}.`;   // the table's line
+
+// ---------------------------------------------------------------- dispelling (Winds of Magic, Dispelling; Core p. 237)
+// The SL a cast still needs: its Casting Number less the power channelled for it.
+export const needOf = ({ cn = 0, channelled = 0 } = {}) => Math.max(0, (Number(cn) || 0) - (Number(channelled) || 0));
+// An Opposed Language (Magick) Test. The dispeller wins on the higher SL, a tie on the higher skill (Core p. 153): the spell is
+// gone. Else the cast goes on at the opposed SL, and stands if that still reaches its number; Total Power (power) is
+// cast whatever its number, but can be dispelled. The system only takes one SL off the other and reads its own card
+// (10.1.2: a double or a +1 SL of the cast's survives any dispel there), so code judges it here.
+export function dispelResult({ cast, dispel, need = 0, power = false }) {
+  const mine = Number(cast?.sl) || 0, theirs = Number(dispel?.sl) || 0, left = mine - theirs;
+  const won = theirs > mine || (theirs === mine && (Number(dispel?.skill) || 0) > (Number(cast?.skill) || 0));
+  return { won, left, stands: !won && (power || left >= need) };
+}
+export function dispelText({ who, roll, castSl, won, left, stands }) {
+  const test = `(Opposed Language (Magick) Test: ${testText(roll)}, against its ${signed(castSl)} SL)`;
+  if (won) return `${who} dispelled it ${test}.`;
+  return `${who} tried to dispel it ${test}: ${stands ? `it stands, at ${signed(left)} SL` : `${signed(left)} SL is left, short of its Casting Number`}.`;
+}
+export const letText = (who) => `${who} let it come (their player's choice).`;
+// May this one try? skill: their Language (Magick), 0 without it; down: Surprised, Stunned or Unconscious; spent: a
+// dispel tried this Round already; target: the spell is on them; near: the spell's targets as they stand to them
+// ([{yards, seen}]); wp: their Willpower, in yards.
+export function mayDispel({ skill = 0, down = false, spent = false, target = false, near = [], wp = 0 } = {}) {
+  if (!(Number(skill) > 0) || down || spent) return false;
+  return !!target || (near ?? []).some((n) => n.seen && Number(n.yards) <= Number(wp));
+}
+// An NPC dispels by itself at its first chance each Round, as a target that does not want the spell (as a touch reads it:
+// the line's word, else the sides), unless the DM switched it off ("> Do: dispel <name>, off").
+export function npcDispels({ skill = 0, down = false, spent = false, target = false, off = false, willing = null, casterSide = 0, targetSide = 0 } = {}) {
+  if (off || !target || !mayDispel({ skill, down, spent, target })) return false;
+  return willing !== null ? !willing : casterSide !== targetSide;
+}
+export const dispelLabel = ({ spell, sl = 0 }) => `Dispel ${spell} (Language (Magick) against ${signed(sl)} SL)`;
+export const letLabel = ({ spell }) => `${spell}: let it come`;
+export const DISPEL_TAG = "[Magic, from the DM Helper: a dispel waits.]";   // the DM's digest while a PC may dispel
+export const offerWords = ({ caster, spell, names = [] }) => `${caster}'s ${spell} waits on ${listWords(names)}: dispel it, or let it come`;   // the table state
+export const offerLine = ({ caster, spell, names = [] }) =>
+  `${DISPEL_TAG} ${caster}'s ${spell} is cast, and ${listWords(names)} may dispel it: their player picks "Dispel" or "let it come". You may prompt them, never choose for them. ` +
+  "Code tells you what came of the spell. Until that line comes: tell nothing of what it does, and apply nothing.";
+
+// ---------------------------------------------------------------- the Round's record
+// Kept on the fight for the Round it is in: {combat, round, dispelled: [actor ids], lores: {<token id>: [lore]}}: who has
+// tried a dispel (one a Round), and which Lores were cast on whom.
+export function roundBook(book, { combat, round }) {
+  if (book && book.combat === combat && Number(book.round) === Number(round)) return book;
+  return { combat, round, dispelled: [], lores: {} };
+}
+export const withDispel = (book, actorId) => ({ ...book, dispelled: [...new Set([...book.dispelled, actorId])] });
+export function withLore(book, tokenIds, lores) {
+  const all = { ...book.lores };
+  for (const id of tokenIds ?? []) all[id] = [...new Set([...(all[id] ?? []), ...(lores ?? []).map(lc).filter(Boolean)])];
+  return { ...book, lores: all };
+}
+// "If a target already had a spell from the same Lore cast on it that Round, a spellcaster gains +1 Advantage" (Winds of
+// Magic, Advantage and Magic): the first such target's token id, or null
+export const sameLore = (book, tokenIds, lores) =>
+  (tokenIds ?? []).find((id) => (book?.lores?.[id] ?? []).some((l) => (lores ?? []).some((x) => lc(x) === l))) ?? null;
+export const sameLoreText = (target, lore) => `+1 Advantage: ${target} already had a spell of the same Lore${lore ? ` (${lore})` : ""} cast on it this Round`;

@@ -445,6 +445,6 @@ export function initMagic() {
       scripted, damaging, inFight, strip });
   } catch (e) { console.error("Malus magic | a player's caster (Build 2a)", e); }
   globalThis.MalusMagic = Object.assign(M, { line, touched, influence, statusLine, ask, onResist,
-    offers: PC.offers, takes: PC.takes, standing: PC.standing, interrupt: PC.interrupt, vent: PC.vent, heldOf: PC.heldOf, dropCasts: PC.dropCasts, owedCasts: PC.owedCasts });
+    offers: PC.offers, takes: PC.takes, standing: PC.standing, interrupt: PC.interrupt, vent: PC.vent, heldOf: PC.heldOf, sinChanged: PC.sinChanged, dropCasts: PC.dropCasts, owedCasts: PC.owedCasts });
   console.log("Malus magic | ready");
 }

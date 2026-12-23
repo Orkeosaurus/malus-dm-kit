@@ -204,6 +204,26 @@ test("sheet: a value, a change, Corruption without the system's roll and with th
   assert.match(await run(w, "sheet", { actor: "Miri Starling (Tutorial)", field: "wounds", value: 1 }), /^refused: /);
 });
 
+test("sin (#93 Build 2b): on the sheet, a PC's told to the table with its reason, an NPC's not; dispel goes to magic by code", async () => {
+  const w = world();
+  w.miri.system.status.sin = { value: 0 }; w.keeper.system.status.sin = { value: 0 };
+  const told = [], asked = [];
+  w.env.isPC = (a) => a.type === "character";
+  w.env.magic = { sinChanged: (a, was, now, why) => told.push([a.name, was, now, why]), dispelSwitch: (t, on) => { asked.push([t.name, on]); return "ok: set"; } };
+  assert.equal(await run(w, "sheet", { actor: "Miri Starling (Tutorial)", field: "sin", by: 2, reason: "broke an oath" }), "ok");
+  assert.equal(w.miri.system.status.sin.value, 2);
+  assert.equal(await run(w, "sheet", { actor: "Miri Starling (Tutorial)", field: "sin", by: -5 }), "ok", "never below 0");
+  assert.equal(await run(w, "sheet", { actor: "Innkeeper", field: "sin", by: 1 }), "ok", "any character: the Wrath may be turned on anyone");
+  assert.deepEqual(told, [["Miri Starling (Tutorial)", 0, 2, "broke an oath"], ["Miri Starling (Tutorial)", 2, 0, ""]]);
+  w.env.magic.sinChanged = undefined;
+  assert.equal(await run(w, "sheet", { actor: "Miri Starling (Tutorial)", field: "sin", value: 1 }), "ok", "magic not loaded: the sheet still changes");
+  assert.equal(await run(w, "dispel", { who: w.keeper.name, on: false }), "ok: set");
+  assert.deepEqual(asked, [["Innkeeper", false]]);
+  assert.match(await run(w, "dispel", { who: "Nobody", on: false }), /^failed: no token/);
+  w.env.magic = null;
+  assert.match(await run(w, "dispel", { who: "Innkeeper", on: true }), /^failed: magic by code is not loaded/);
+});
+
 test("corruption (#92): the line goes to Corruption's code with the players' scene and the space; not loaded says so", async () => {
   const w = world();
   const asked = [];
