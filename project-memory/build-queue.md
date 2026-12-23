@@ -172,10 +172,9 @@ Related: [[sandbox-design]], [[pc-step]]
     06:22Z; part t 37/37, m 63/63, table rules 37/37); #120 CLOSED. "Only Ablaze, by the book" fix DONE,
     PASSED 12-23 first run (main c646cbe; parts tmdr 116/116, table rules 37/37); #121 CLOSED; PC free from ~05:55Z
     12-23, (c) #110 check gaps thread told ([[scatter-blast-build]]).
-    (c) #110 check gaps CODED 12-20 on branch claude/project-thread-thoex6 (ae8003f + review fixes 740f162; merges clean
-    with main 8c7eac4), not on main: a stand-in's sheet attack is its weapon's roll; own-roll spares fought rolls; new
-    `sheet-attack` note. #110's own E1-E3 were already live. Merge + PC step after (a) and (b) #118, with his yes
-    ([[rule-zero-check-gaps-build]]).
+    (c) #110 check gaps DONE, PASSED 12-23 first run (main acd4dff; his card "Yes, in its turn"); PC free from ~05:55Z
+    12-23, (d) #126 thread told. Its bare-hands piece DONE, PASSED 12-23 first run (main 3c729b2, taken between (e)'s
+    runs); PC back to (e) from ~06:35Z ([[rule-zero-check-gaps-build]]).
     (d) DM wording slips #126 DONE, PASSED 12-23 (run 2 at 287c478; main 8480068 + 287c478; his card "Yes, in its
     turn"); #126 CLOSED; PC free from ~06:05Z 12-23, (e) magic 2a thread told ([[wording-slips-build]]).
     (e) magic #93 B2 step 2a (a player's spells) CODED 12-20 on branch claude/project-thread-7j5jww (42d45be + review

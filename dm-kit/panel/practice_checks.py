@@ -81,7 +81,7 @@ DEFENDED = ("defended with",)
 NAME_WORD = r"(?!(?:was|were|is|did|does|not|never|already|had|has)\b)[^\s:.]+"
 # a roll meant as an attack: the stand-in's words, the gold button's label ("Roll Attack on Goblin 1") or practice.js's
 # result for a weapon it rolled ("rolled an attack with Shortbow at ...")
-ATTACK_ROLL = re.compile(r"\battack|\bstrike\b|\bswing\b|\bstab\b|\bslash\b|\bbash\b|\bshoot\b|\bshot\b|\bfire\b|\bmelee\b|\branged\b",
+ATTACK_ROLL = re.compile(r"\battack|\bstrike\b|\bswing\b|\bstab\b|\bslash\b|\bbash\b|\bshoot\b|\bshot\b|\bfire\b|\bmelee\b|\branged\b|\bbrawl|\bunarmed\b|\bpunch",
                          re.I)
 # #88 B2's fact on a sheet attack's roll line when code kept nothing (blows-engine.js sheetFact)
 CODE_LEFT_IT = re.compile(r"Code resolved nothing", re.I)
