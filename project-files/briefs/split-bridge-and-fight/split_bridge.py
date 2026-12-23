@@ -24,7 +24,8 @@ WIDTH = 118
 PARTS = collections.OrderedDict([
     ("bridge_routes", ("Every address the panel, the players' windows and the PC tests ask: the web server's own part.", None,
                        "", "peer_gone Handler")),
-    ("bridge_say", ("A line typed at the DM: in, held for the table, sent on; and who is at the table (gather.py).", "SayPart",
+    ("bridge_say", ("A line typed at the DM: in, held for the table (gather.py), sent on; who is at the table; the table hand's "
+                     "state and Check Malus's health block.", "SayPart",
                     "say _extra..gather_status", "gather_hold last_reply_seconds..is_owner")),
     ("bridge_gate", ("The gatekeeper (gate.py): a typed line sorted before it reaches the DM, the table's chores.", "GatePart",
                      "gate_mode.._gate_log", "gate_system..gate_status gate_hold..gate_kill")),
@@ -38,9 +39,11 @@ PARTS = collections.OrderedDict([
                    "DoPart", "_take_do.._note_paths _take_notes.._fix_prompt", "_told_off..do_status")),
     ("bridge_refresh", ("A fresh conversation (refresh.py): its seams, the handover note, the start-up turn.", "RefreshPart",
                         "facts..mark_scene _scribe_block.._recover", "")),
-    ("bridge_eyes", ("What happens in Foundry (watch.py): events, alerts, the quiet timer, the scribe's rounds.", "EyesPart",
+    ("bridge_eyes", ("What happens in Foundry (watch.py): events, alerts, the quiet timer, the chat screen, the scribe's rounds.",
+                     "EyesPart",
                      "observe..quiet_check _context..screen", "observe..scribe_loop scribe_model")),
-    ("bridge_opening", ("The session's start: the ready check (ready.py), the opening (opening.py).", "OpeningPart",
+    ("bridge_opening", ("The session's start: the ready check (ready.py), the opening (opening.py); the table on a break and back.",
+                         "OpeningPart",
                         "ready_op.._ready_events _opening_dir..back_to_play", "")),
     ("bridge_fight", ("The fight desk (fight_desk.py): a fight told by its own short conversation.", "FightPart",
                       "desk_setting..desk_status", "fight_build..fight_hold")),
@@ -51,14 +54,15 @@ PARTS = collections.OrderedDict([
                       "roll_system..roll_status roll_hold")),
     ("bridge_nudges", ("The roll desk's other two jobs: a quiet table, and a watch that goes off.", "NudgesPart",
                        "nudge_desk_on..watch_desk_on _quiet_reply.._watch_tell", "")),
-    ("bridge_whispers", ("Private whispers: kept from the table, listed for one player's window.", "WhispersPart",
+    ("bridge_whispers", ("Private whispers: kept from the table, listed for the window that delivers them; a reply's Handout lines.",
+                         "WhispersPart",
                          "_keep_private.._render_beats", "_load_whispers.._save_whispers add_whisper..write_whisper_status")),
     ("bridge_handouts", ("The players' papers (handouts.py): listed, moved, read, read aloud.", None, "",
                          "poster_module.._write_handout_status handout_line")),
     ("bridge_tastes", ("What each player enjoys (tastes.py) and spotlight moments (spotlight.py).", "TastesPart",
                        "_take_spot..spot_op tastes_op.._tastes_events", "tastes_log..tastes_status")),
     ("bridge_records", ("The records the DM Helper and the panel ask for: nemeses, rolled characters, guide parts, world "
-                        "cards, the Tone line, adventures.", None, "",
+                        "cards, matching by meaning, the Tone line, adventures.", None, "",
                         "nemeses_load_state..round_end_line adventures_load_state..adventures_post")),
     ("bridge_sandbox", ("The test sandbox: its reset, findings, the tutorial run, the sandbox check.", None, "",
                         "action_log_tail..sandbox_check_op")),
@@ -91,6 +95,8 @@ The rules of the parts:
   - Everybody outside (tests, tools) imports bridge, never a part: a part alone cannot be imported first.
   - A new name of a part is added to its import line above DM. A new shared setting goes here, above that block.
   - A part's top level may read a setting of this file, never another part's name.
+  - The modules imported below stay, those only a part uses too: tests reach them as `bridge.NT`. A test swaps a name
+    inside such a module, never `bridge.NT` itself: a part has its own import of it.
 """'''
 
 
@@ -236,11 +242,16 @@ def split(path):
             head += [""] + lines[body[0].lineno - 1 + at:body[0].end_lineno]           # the API and the systems, as they stood
         else:
             head += ['"""']
-        plain = sorted(m for m in used if modules[m] == (None, m))
-        head += ["import " + ", ".join(plain)] if plain else []
-        for m in sorted(used, key=lambda x: (modules[x][0] or modules[x][1], x)):
-            frm, name = modules[m]
-            head += [f"from {frm} import {name}"] if frm else [f"import {name} as {m}"] if name != m else []
+        for own in (False, True):                     # Python's own modules first, then the kit's
+            use = [m for m in sorted(used) if ((modules[m][0] or modules[m][1]).split(".")[0] not in sys.stdlib_module_names) is own]
+            plain = [m for m in use if modules[m] == (None, m)]
+            head += ["import " + ", ".join(plain)] if plain else []
+            froms = collections.defaultdict(list)
+            for m in use:
+                frm, name = modules[m]
+                if frm or name != m:
+                    froms[frm or name].append(name if frm else f"as {m}")
+            head += [f"import {x} {ns[0]}" if ns[0].startswith("as ") else f"from {x} import {', '.join(ns)}" for x, ns in sorted(froms.items())]
         head += ["", "import bridge as B"]
         while loose and not loose[0].strip():
             loose.pop(0)

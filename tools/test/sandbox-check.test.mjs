@@ -166,9 +166,9 @@ test("check.json: every line that makes a scene names it with the check's tag", 
 });
 
 test("check.json: every bridge endpoint is one the bridge serves", () => {
-  const py = read("dm-kit/panel/bridge.py");
+  const py = read("dm-kit/panel/bridge_routes.py");
   const gets = py.slice(py.indexOf("def do_GET"), py.indexOf("def do_POST"));
-  const posts = py.slice(py.indexOf("def do_POST"), py.indexOf("\ndef main"));
+  const posts = py.slice(py.indexOf("def do_POST"));
   for (const b of C.bridge) {
     const p = b.path.split("?")[0];
     if (b.post) assert.ok(posts.includes(`self.path == "${p}"`), `POST ${p}`);

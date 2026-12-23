@@ -84,7 +84,8 @@ async function busy() {
 
 async function main() {
   // 1. the build is on disk
-  const src = fs.readFileSync(BRIDGE_PY, "utf8");
+  // bridge.py and its parts (bridge_*.py)
+  const src = fs.readdirSync(PANEL).filter((f) => /^bridge\w*\.py$/.test(f)).map((f) => fs.readFileSync(path.join(PANEL, f), "utf8")).join("\n");
   if (src.includes("def fresh_if_stale") && src.includes("self.fresh_if_stale()")) pass("bridge.py on disk has the 8-hour rule before each prompt");
   else fail("bridge.py on disk has the 8-hour rule before each prompt", "not found: has the push been taken in?");
   // the newest of bridge.py and the panel .py files it loads (2026-12-14, #86's PC step: do_lines.py had changed, bridge.py

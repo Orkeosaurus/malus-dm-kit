@@ -1,7 +1,7 @@
 """bridge.py and its parts (bridge_*.py) fit together (2026-12, brief project-files/briefs/split-bridge-and-fight.md).
 What these stop would not show until the line runs at the table: a bridge name written without its `B.`, a `B.` name
 that is not there, a method in two parts (Python takes one and says nothing), a second bridge in one process."""
-import ast, builtins, dis, glob, os, subprocess, sys, types, unittest
+import ast, builtins, dis, glob, os, re, subprocess, sys, types, unittest
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
@@ -31,6 +31,14 @@ class TheParts(unittest.TestCase):
         for p in PARTS:
             self.assertIn(p, sys.modules, f"bridge.py does not import {p}.py")
             self.assertIs(sys.modules[p].B, B)
+
+    def test_nobody_else_imports_a_part(self):
+        for f in glob.glob(os.path.join(HERE, "*.py")):
+            if os.path.basename(f) == "bridge.py":
+                continue
+            with open(f, encoding="utf-8") as src:
+                found = re.search(r"^\s*(?:import|from)\s+(%s)\b" % "|".join(PARTS), src.read(), re.M)
+            self.assertIsNone(found, f"{os.path.basename(f)} imports {found and found[1]}: import bridge")
 
     def test_every_bridge_name_a_part_uses_is_there(self):
         for p in PARTS:

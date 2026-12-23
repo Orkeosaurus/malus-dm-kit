@@ -81,8 +81,9 @@ class TestNemesesInTheBridge(unittest.TestCase):
         self.assertEqual(len(added), 1)
         self.assertEqual(added[0][:2], ("campaign", "do"))
         self.assertEqual(added[0][2]["lines"], [NM.PASS_LINE])
-        src = open(B.__file__, encoding="utf-8").read()
-        self.assertEqual(src.count("self.turn_luck = NM.HOLD_MARK in str(prompt or \"\")"), 2)   # the DM's turn and the fight desk's
+        for part in ("bridge_turns.py", "bridge_fight.py"):                 # the DM's turn and the fight desk's
+            with open(os.path.join(B.HERE, part), encoding="utf-8") as f:
+                self.assertEqual(f.read().count("self.turn_luck = NM.HOLD_MARK in str(prompt or \"\")"), 1, part)
 
 
 if __name__ == "__main__":

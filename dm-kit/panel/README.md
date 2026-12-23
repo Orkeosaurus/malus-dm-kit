@@ -181,9 +181,11 @@ by the model that runs them, on your side only (Check Malus, `usage_report.py`);
 | Casper 3 | Sonnet 5.5 | `bridge.py` (`DM_MODEL`), the DM's guide `..\CLAUDE.md` |
 
 How it works: `bridge.py` runs on 127.0.0.1:30777 and keeps Claude Code running headless in
-the Malus DM folder on your Claude subscription (no API key). The panel code is `panel.js` in
-the malus-narrator module (`voice\foundry-module\malus-narrator`, the folder Foundry loads, so an
-edit is live after F5 in Foundry; no copy step).
+the Malus DM folder on your Claude subscription (no API key). Its code is split by job into the
+`bridge_*.py` files beside it; the list, and how the parts fit together, is at the top of
+`bridge.py`. The panel code is `panel.js` in the malus-narrator module
+(`voice\foundry-module\malus-narrator`, the folder Foundry loads, so an edit is live after F5 in
+Foundry; no copy step).
 DM turns load one MCP server only, foundry-mcp (from `%USERPROFILE%\.claude.json`): the bridge starts
 Claude Code with `ENABLE_CLAUDEAI_MCP_SERVERS=false`, so a DM that reads what players type never gets
 your claude.ai account connectors (Gmail, Google Drive, Microsoft 365, Claude Docs). Since 2026-11-18.

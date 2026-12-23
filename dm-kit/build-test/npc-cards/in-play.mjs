@@ -26,7 +26,7 @@ const PORT = 30777;
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 const KIT = path.resolve(HERE, "..", "..");
 const PANEL = path.join(KIT, "panel");
-const FILES = ["npc_cards.py", "adventures.py", "bridge.py"].map((f) => path.join(PANEL, f));
+const FILES = ["npc_cards.py", "adventures.py", "bridge.py", "bridge_prompt.py", "bridge_records.py"].map((f) => path.join(PANEL, f));
 let failed = 0;
 const pass = (what, info = "") => console.log(`PASS ${what}${info ? `: ${info}` : ""}`);
 const fail = (what, info = "") => { failed++; console.log(`FAIL ${what}${info ? `: ${info}` : ""}`); };
@@ -112,7 +112,7 @@ const told = (r) => `${r.leaked} came that should not, ${r.lost} did not come th
 function main() {
   // 1. the build is on disk
   const has = (f, s) => fs.readFileSync(path.join(PANEL, f), "utf8").includes(s);
-  if (has("npc_cards.py", "def out_of_play") && has("adventures.py", "def in_play") && has("bridge.py", "def adventures_in_play")) {
+  if (has("npc_cards.py", "def out_of_play") && has("adventures.py", "def in_play") && has("bridge_records.py", "def adventures_in_play")) {
     pass("the panel files on disk have the change");
   } else { fail("the panel files on disk have the change", "not found: has the push been taken in?"); return; }
 

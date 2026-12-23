@@ -549,9 +549,9 @@ class TheTriggers(unittest.TestCase):
         self.assertIn('out.append(f"[Adventure {p[\'title\']} is now at part {s.get(\'part\')}: read "', src,
                       "adventures.py changed: update pages.TRIGGERS adventure_list")
         self.assertEqual(P.events_in(["- Scene notes from a loaded adventure are on the way"]), [])
-        bridge = source("panel", "bridge.py")
-        self.assertRegex(bridge, r"\[fail_text, notes, on,[^\n]*\badv\]", "bridge.py changed: the adventure block no longer "
-                         "reaches the look-ups")
+        bridge = source("panel", "bridge_prompt.py")
+        self.assertRegex(bridge, r"\[fail_text, notes, on,[^\n]*\badv\]", "bridge_prompt.py changed: the adventure block no "
+                         "longer reaches the look-ups")
 
     def test_a_failed_door_or_light_line_as_do_lines_writes_it(self):
         """do_lines' fail block for a door, light, hide or show line brings the tools behind them (Build 4); another
