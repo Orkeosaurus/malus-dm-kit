@@ -5,123 +5,9 @@
 // (dm-kit/build-test/mounts/test-skycraft.mjs).
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { fileURLToPath, pathToFileURL } from "node:url";
-import path from "node:path";
+import { actor, scene, token, click, ops, as, reset, wait, id, fire, said, whispers, given, rolled, dice, handlers, gm, dustin, riki, mount as MM } from "./small-foundry.mjs";
 
-const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../..");
-const M = path.join(ROOT, "dm-kit/voice/foundry-module/malus-narrator");
-
-// ---------------------------------------------------------------- a small Foundry
-class Coll extends Array {
-  get contents() { return [...this]; }
-  get(id) { return this.find((d) => d.id === id); }
-}
-function apply(obj, patch) {
-  for (const [k, v] of Object.entries(patch)) {
-    const parts = k.split(".");
-    let o = obj;
-    for (const p of parts.slice(0, -1)) o = o[p] ??= {};
-    const last = parts.at(-1);
-    if (last.startsWith("-=")) delete o[last.slice(2)];
-    else if (v && typeof v === "object" && !Array.isArray(v) && o[last] && typeof o[last] === "object") apply(o[last], v);
-    else o[last] = v;
-  }
-}
-let nextId = 1;
-const id = (p) => `${p}${nextId++}`;
-const said = [], whispers = [], given = [], rolled = [], emitted = [], created = [];
-let dice = [];
-const handlers = {};
-const hooks = {};
-const sockets = [];
-const fire = async (h, ...args) => { let v; for (const f of hooks[h] ?? []) { const x = await f(...args); if (x === false) v = false; } return v; };
-const wait = (ms = 30) => new Promise((r) => setTimeout(r, ms));
-function actor(name, { type = "npc", owners = [], flags = {}, skills = {}, traits = [], species = "Human", proto = { width: 1, height: 1 }, vehicle = null } = {}) {
-  const a = {
-    id: id("a"), name, type, documentName: "Actor", flags: { world: { ...flags } }, ownership: {}, isToken: false,
-    system: { details: { size: { value: "avg" }, move: { value: vehicle?.move ?? 4 }, species: { value: species } },
-      status: { mount: { id: "", mounted: false, isToken: false, tokenData: {} } },
-      ...(vehicle ? { vehicleType: vehicle.type ?? "air", passengers: { list: [] } } : {}) },
-    prototypeToken: { ...proto, actorLink: true, toObject() { return { ...proto }; } },
-    get itemTypes() { return { skill: Object.entries(skills).map(([n, adv]) => ({ name: n, system: { advances: { value: adv } } })),
-      trait: traits.map((t, i) => ({ id: `tr${i}`, name: t, type: "trait", system: {} })) }; },
-    items: new Coll(), statuses: new Set(),
-    getFlag(s, k) { return this.flags[s]?.[k]; },
-    async update(p) { apply(this, p); },
-    testUserPermission(u) { return owners.includes(u.id) || Number(this.ownership?.[u.id]) >= 3; },
-    get hasPlayerOwner() { return owners.length > 0; },
-    hasCondition() { return null; },
-    async getTokenDocument(d) { return { toObject: () => ({ ...proto, ...d, actorId: this.id }) }; },
-  };
-  game.actors.push(a);
-  return a;
-}
-function scene(name, flags = {}) {
-  const s = { id: id("s"), name, flags: { world: { sceneMaker: { place: name, ...flags } } }, grid: { size: 100, type: 1, distance: 2 }, tokens: new Coll(), walls: new Coll(),
-    dimensions: { sceneRect: { x: 0, y: 0, width: 4000, height: 4000 } }, getFlag(sc, k) { return this.flags[sc]?.[k]; },
-    async createEmbeddedDocuments(kind, list) { return list.map((d) => { const a = game.actors.get(d.actorId); const t = token(this, a, d.x, d.y); created.push(t); return t; }); } };
-  game.scenes.push(s);
-  return s;
-}
-// a token: its update and move fire Foundry's hooks with the changes and the options, as the real ones do
-function token(sc, a, x, y, { name = a.name, elevation = 0, disposition = 0 } = {}) {
-  const t = { id: id("t"), name, actorId: a.id, actorLink: true, x, y, elevation, _source: { x, y, elevation }, width: a.prototypeToken.width ?? 1,
-    height: a.prototypeToken.height ?? 1, hidden: false, disposition, flags: {}, parent: sc, actor: a,
-    async update(p, o = {}) {
-      const ch = { ...p };
-      apply(this, p);
-      for (const k of ["x", "y", "elevation"]) if (k in p) this._source[k] = p[k];
-      await fire("updateToken", this, ch, o, game.user.id);
-    },
-    async move(wps, o = {}) {
-      const e = wps.at(-1), movement = { origin: { x: this.x, y: this.y, elevation: this.elevation }, destination: { ...e }, method: o.method ?? "dragging" };
-      if ((await fire("preMoveToken", this, movement, o)) === false) return false;
-      await this.update({ x: e.x, y: e.y, ...(e.elevation != null ? { elevation: e.elevation } : {}) }, o);
-      return true;
-    } };
-  sc.tokens.push(t);
-  return t;
-}
-const gm = { id: "gm", name: "Gamemaster", isGM: true, active: true, isSelf: true, targets: new Set() };
-const dustin = { id: "u1", name: "Dustin", isGM: false, active: true, isSelf: false, targets: new Set() };
-const riki = { id: "u2", name: "Riki", isGM: false, active: true, isSelf: false, targets: new Set() };
-globalThis.game = {
-  user: gm, users: Object.assign(Coll.from([gm, dustin, riki]), { activeGM: gm }), actors: new Coll(), scenes: Object.assign(new Coll(), { active: null }),
-  folders: new Coll(), combats: new Coll(), journal: new Coll(), packs: new Map(), time: { worldTime: 0 },
-  settings: { get: (m, k) => (k === "rangeAutoCalculation" ? true : "") , register() {} },
-  socket: { on(ch, fn) { sockets.push(fn); }, emit(ch, m) { emitted.push(m); } }, i18n: { localize: (s) => s },
-};
-globalThis.Hooks = { on(h, f) { (hooks[h] ??= []).push(f); }, once() {}, callAll() {} };
-globalThis.canvas = { scene: null };
-globalThis.ui = { notifications: { info() {}, warn(m) { said.push(`warn: ${m}`); } } };
-globalThis.ChatMessage = { create: async (m) => { whispers.push(m); return m; } };
-globalThis.foundry = { utils: { setProperty(o, k, v) { apply(o, { [k]: v }); } } };
-globalThis.CONST = { DOCUMENT_OWNERSHIP_LEVELS: { OWNER: 3 } };
-globalThis.Folder = { create: async (d) => { const f = { id: id("f"), ...d }; game.folders.push(f); return f; } };
-globalThis.Actor = { create: async (d) => { const a = actor(d.name, { type: d.type, flags: d.flags?.world ?? {}, owners: Object.keys(d.ownership ?? {}).filter((k) => k !== "default"), vehicle: { move: 20 } }); a.prototypeToken = { ...d.prototypeToken, toObject() { return { ...this }; } }; return a; } };
-globalThis.DMHelperWatch = { say: (line) => said.push(line) };
-globalThis.MalusTests = {
-  onResult(asker, fn) { handlers[asker] = fn; },
-  rollNPC: async (a, spec) => { rolled.push(`${a.name}: ${spec.skill} ${spec.difficulty}`); return { state: "rolled", result: dice.length ? dice.shift() : { ok: true, sl: 1 } }; },
-  giveTest: async (a, spec) => { given.push({ who: a.name, ...spec }); return a.type === "character" ? { state: "owed", id: "o1" } : { state: "rolled", result: dice.length ? dice.shift() : { ok: true, sl: 1 } }; },
-};
-globalThis.document = undefined;
-
-const MM = await import(pathToFileURL(path.join(M, "mount.js")).href);
-MM.initMount();
 const sky = globalThis.MalusSky;
-const reset = () => { for (const l of [said, whispers, given, rolled, emitted]) l.length = 0; dice = []; };
-const as = (u) => { game.user = u; for (const x of game.users) x.isSelf = x === u; };
-// a player's click: their window asks, the table GM's window answers
-async function click(user, pc, op, tok, value = "") {
-  as(user);
-  const line = await MM.press(pc, op, { animal: tok.id, value });
-  as(gm);
-  for (const m of emitted.splice(0)) for (const f of sockets) f(m);
-  await wait();
-  return line;
-}
-const ops = (pc, sc) => (MM.rowFor(pc, sc)?.buttons ?? []).map((b) => b.op);
 const H = 3600;
 
 const gundrik = actor("Gundrik Gimlisnev", { type: "character", owners: ["u1"], species: "Dwarf", skills: { "Sail (Skycraft)": 5 } });
@@ -154,8 +40,8 @@ test("a Dwarf with Sail (Skycraft) boards a landed gyrocopter beside him and tak
 test("take-off: an owed Average Sail (Skycraft) test; a pass lifts the craft, him with it, and primes 8 hours of coal", async () => {
   reset();
   const f = game.scenes.find((s) => s.name === "Crag top"), c = f.tokens.find((t) => t.actorId === gyroA.id), g = f.tokens.find((t) => t.actorId === gundrik.id);
-  assert.match(await click(dustin, gundrik, "takeoff", c, "high"), /A height is a number of yards/);
-  await click(dustin, gundrik, "takeoff", c, "20");
+  assert.match(await click(dustin, gundrik, "takeoff", c, { value: "high" }), /A height is a number of yards/);
+  await click(dustin, gundrik, "takeoff", c, { value: "20" });
   assert.deepEqual([given[0].skill, given[0].difficulty, given[0].asker], ["Sail (Skycraft)", "average", "sky_takeoff"]);
   assert.match(said.at(-1), /owes an Average \(\+20\) Sail \(Skycraft\) Test to take off/);
   game.time.worldTime = 1000;
@@ -284,7 +170,7 @@ test("the DM's NPC crew: cast aboard, a take-off by the NPC pilot's rolled test,
   assert.match(ans, /^ok: Dwarf Engineer took off in War Balloon: 30 yards up, coal for 7 days from now/);
   assert.deepEqual([b.x, b.elevation, l.elevation, e.elevation], [2000, 30, 30, 30], "both aboard went along");
   assert.equal(l.x - b.x, -100 + 100, "Lambert keeps his spot aboard");
-  dice = [{ ok: false, sl: -1 }];
+  dice.push({ ok: false, sl: -1 });
   ans = await sky.moveLine(f, { who: "War Balloon", to: "here", how: { land: true } }, walk);
   assert.match(ans, /failed the landing Test for War Balloon: it is still in the air/);
   assert.equal(b.elevation, 30);
@@ -316,7 +202,7 @@ test("a flying mount: Fly and Land on its rider's panel; the rider goes up and d
   await gundrik.update({ "system.status.mount.id": griffon.id, "system.status.mount.mounted": true });
   g.flags.wfrp4e = { mount: m.id };
   assert.ok(ops(gundrik, f).includes("flyup"));
-  await click(dustin, gundrik, "flyup", m, "15");
+  await click(dustin, gundrik, "flyup", m, { value: "15" });
   assert.deepEqual([m.elevation, g.elevation], [15, 15]);
   assert.match(said.at(-1), /Gundrik's Griffon is 15 yards up, its rider with it/);
   assert.ok(ops(gundrik, f).includes("flydown"));

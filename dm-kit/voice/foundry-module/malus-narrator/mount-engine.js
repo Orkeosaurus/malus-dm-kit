@@ -12,9 +12,9 @@
 // Build 2 (mounted fights, at the end of this file): a mount's training, when it throws its rider, a Broken mount
 // calmed or bolting, the one Advantage pool, a Shock Cavalry ride-through, the fight's buttons and lines
 
-export const BUILD = "mounts B2 2026-12-17";
+export const BUILD = "mounts B2, a team in harness #131 2026-12-24";
 export const FLAG = "malusMount";      // on an owned animal's actor: {owner, state, place, carer, item, space, neglect, made}
-export const STATES = ["ridden", "led", "left"];
+export const STATES = ["ridden", "led", "left", "hitched"];   // hitched: in harness to a vehicle (vehicle-own.js)
 const lc = (s) => String(s ?? "").trim().toLowerCase();
 export const norm = (s) => lc(s).replace(/[’']/g, "'").replace(/\s+/g, " ");
 export const first = (s) => String(s ?? "").replace(/\s*\(tutorial\)\s*$/i, "").trim().split(/\s+/)[0] || "Someone";
@@ -165,13 +165,15 @@ export function freeBeside({ box, size, S, bounds = null, taken = [], walls = []
 }
 
 // ---------------------------------------------------------------- an owned animal's state
-// {owner, state, place, carer, item, space, neglect, made}; a state no one set is "led" (it walks beside its PC)
+// {owner, state, place, carer, item, space, neglect, made, hitchedTo: its vehicle's actor, away: that vehicle was left
+// somewhere by its owner}; a state no one set is "led" (it walks beside its PC)
 export function stateOf(flag) {
   const f = flag ?? {};
   return { owner: f.owner ?? null, state: STATES.includes(f.state) ? f.state : "led", place: String(f.place ?? ""),
     carer: String(f.carer ?? "owner") || "owner", item: f.item ?? null, space: f.space === "sandbox" ? "sandbox" : "campaign",
     neglect: Math.max(0, Number(f.neglect) || 0), made: Number(f.made) || 0, ...(f.lastAt ? { lastAt: String(f.lastAt) } : {}),
-    ...(f.auto ? { auto: true } : {}), ...(f.dead ? { dead: true } : {}) };
+    ...(f.auto ? { auto: true } : {}), ...(f.dead ? { dead: true } : {}),
+    ...(f.state === "hitched" ? { hitchedTo: f.hitchedTo ?? null, away: !!f.away } : {}) };
 }
 // What the player's panel shows for their PC: riding -> Dismount; each animal beside them -> Mount <name> (only one at a
 // time is the PC's linked mount: Mount on another switches it); each led one -> Leave <name>; each left one -> Lead <name>
@@ -183,7 +185,7 @@ export function buttons({ riding = null, animals = [], outdoors = true } = {}) {
   for (const a of animals) {
     if (a.dead) continue;
     if (riding?.id !== a.id) {
-      if (!riding && a.beside && outdoors && a.rideable !== false) out.push({ op: "mount", id: a.id, label: `Mount ${a.name}`, title: `Climb onto ${a.name}. In a fight it uses your Move (table rule).` });
+      if (!riding && a.beside && outdoors && a.rideable !== false && a.state !== "hitched") out.push({ op: "mount", id: a.id, label: `Mount ${a.name}`, title: `Climb onto ${a.name}. In a fight it uses your Move (table rule).` });
       if (a.state === "left") out.push({ op: "lead", id: a.id, label: `Lead ${a.name}`, title: `${a.name} is ${a.place || "left behind"}: take it along again${outdoors ? " (it comes beside you here)" : " (it comes along on the next map outdoors)"}.` });
       else if (a.state === "led") out.push({ op: "leave", id: a.id, label: `Leave ${a.name}`, title: `Leave ${a.name} at a place you name (stabled, tied up, with someone).` });
     }
@@ -231,8 +233,10 @@ export const L = {
 //   auto: left by code outside while its PC is on a map indoors (its owner is close by: as led)
 //   -> {kind: "stable"} cared for by the stable | {kind: "ok"} | {kind: "test", difficulty} the carer's test |
 //      {kind: "endurance", why} the animal's test
-export function careOf({ state = "led", carer = "owner", has = false, hard = null, place = "", auto = false } = {}) {
+// One in harness is led, wherever its vehicle is; away: that vehicle was left somewhere by its owner, and it with it.
+export function careOf({ state = "led", carer = "owner", has = false, hard = null, place = "", auto = false, away = false } = {}) {
   const c = lc(carer) || "owner";
+  if (state === "hitched") state = away ? "left" : "led";
   if (c === "stable" || (state === "left" && /^stabled\b/i.test(String(place ?? "").trim()))) return { kind: "stable" };
   if (state === "left" && auto) state = "led";
   if (c === "nobody") return { kind: "endurance", why: "nobody looks after it" };

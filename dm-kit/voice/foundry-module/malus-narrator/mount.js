@@ -27,6 +27,8 @@ import { HAND_METHODS, markedOp } from "./hands-engine.js";
 import * as Fight from "./mount-fight.js";   // mounted fights (Build 2)
 import * as Sky from "./sky.js";             // skycraft and flying (Build 3)
 import * as Aboard from "./aboard.js";       // who is aboard a vehicle (#131)
+import * as Land from "./vehicle.js";        // carts, wagons, coaches: on the map (#131)
+import * as Own from "./vehicle-own.js";     // the same, a player's own
 
 const MOD = "malus-narrator";
 const SOCKET = `module.${MOD}`;
@@ -268,6 +270,7 @@ async function arrive(tdIn) {
   const pc = td.actor, here = E.mapPlace(scene.name, flags), space = spaceOf(pc);
   for (const animal of animalsOf(pc)) {
     const st = stateOf(animal), rides = ridden(pc, animal);
+    if (st.state === "hitched") continue;   // it comes with its vehicle (vehicle-own.js)
     // one left by the player stays where they left it; one code left outside an indoor map comes back outdoors
     if (st.dead || (owned(animal) && st.state === "left" && !(st.auto && kind === "outdoor"))) { await stow(scene, animal); continue; }
     if (kind === "indoor") {
@@ -312,6 +315,7 @@ export async function press(pc, op, args = {}) {
   if (!mayAct(pc)) return `Only ${first(pc?.name)}'s own player does that.`;
   const scene = globalThis.canvas?.scene ?? null, space = spaceOf(pc);
   if (Sky.OPS.has(op)) return Sky.press(pc, op, args, { scene, ask });   // a craft's or a flying mount's token id (Build 3)
+  if (Own.OPS.has(op)) return Own.press(pc, op, args, { scene, ask });   // a cart's, a wagon's (#131)
   const animal = G().actors.get(args.animal) ?? null;
   if (!animal || !animalsOf(pc).includes(animal)) return "That animal is not yours.";
   if (stateOf(animal).dead) return `${animal.name} is dead.`;
@@ -322,8 +326,10 @@ export async function press(pc, op, args = {}) {
     const td = pcToken(scene, pc), m = tokenOn(scene, animal, { live: true });
     if (!td || !m) return `${first(pc.name)} and ${animal.name} are not both on this map.`;
     if (linkOf(pc).mounted) return `${first(pc.name)} is riding already: Dismount first.`;
+    if (Land.harnessOf(m)) return `${animal.name} is in harness: Unhitch it first.`;
     if (!E.touching(boxOf(td), boxOf(m), S_OF(scene))) return `${first(pc.name)} is not beside ${animal.name}.`;
     if (Sky.up(m)) return `${animal.name} is in the air: it comes down first.`;
+    if (Land.harnessOf(td)) return `${first(pc.name)} is at the handles of a vehicle: let go of them first.`;
     if (Aboard.aboardOf(td)) return `${first(pc.name)} is aboard ${Aboard.on(td)?.name ?? "a vehicle"}: get off it first.`;
     const a = boxOf(td), b = boxOf(m);
     if (E.wallBetween({ x: a.x + a.w / 2, y: a.y + a.h / 2 }, { x: b.x + b.w / 2, y: b.y + b.h / 2 }, wallsOf(scene))) return `A wall stands between ${first(pc.name)} and ${animal.name}.`;
@@ -383,6 +389,10 @@ async function onAsk(m) {
     if (u && pc && playedBy(pc, u)) await Sky.onAsk(m, { pc }).catch((e) => console.warn("Malus mount | sky", m.op, e));
     return;
   }
+  if (Own.OPS.has(m?.op)) {   // a cart, a wagon, a coach (#131)
+    if (u && pc && playedBy(pc, u)) await Own.onAsk(m, { pc }).catch((e) => { note("a vehicle's button failed", { op: m.op, error: String(e?.message ?? e) }); console.warn("Malus mount | vehicle", m.op, e); });
+    return;
+  }
   if (!u || !animal || !(u.isGM || animal.testUserPermission(u, "OWNER"))) return;
   try {
     if (Fight.OPS.has(m.op)) { if (pc && playedBy(pc, u)) await Fight.onAsk(m, { pc, animal }); return; }
@@ -415,9 +425,9 @@ function hirelingNames(space) {
 }
 export function rowFor(pc, scene = globalThis.canvas?.scene) {
   if (!pc) return null;
-  const sky = Sky.buttonsFor(pc, scene);   // a craft beside or under the PC, a flying mount it rides (Build 3)
+  const land = Own.viewFor(pc, scene), sky = [...Sky.buttonsFor(pc, scene), ...land.buttons];   // a craft beside or under the PC, a flying mount it rides (Build 3); a cart, a wagon (#131)
   const animals = animalsOf(pc).filter((a) => !stateOf(a).dead);
-  if (!animals.length) return sky.length ? { pc: pc.id, animals: [], buttons: sky } : null;
+  if (!animals.length) return sky.length || land.notes.length ? { pc: pc.id, animals: [], buttons: sky, notes: land.notes } : null;
   const td = scene ? pcToken(scene, pc) : null, S = S_OF(scene);
   const view = animals.map((a) => {
     const t = scene ? tokenOn(scene, a, { live: true }) : null, st = stateOf(a);
@@ -427,7 +437,7 @@ export function rowFor(pc, scene = globalThis.canvas?.scene) {
   });
   const riding = view.find((v) => v.state === "ridden" && ridden(pc, G().actors.get(v.id))) ?? null;
   const outdoors = !!scene && E.mapKind(scene.flags?.world ?? {}, scene.name) === "outdoor";
-  return { pc: pc.id, animals: view, buttons: [...Fight.buttonsFor(pc, riding ? G().actors.get(riding.id) : null, scene), ...E.buttons({ riding, animals: view, outdoors }), ...sky] };
+  return { pc: pc.id, animals: view, buttons: [...Fight.buttonsFor(pc, riding ? G().actors.get(riding.id) : null, scene), ...E.buttons({ riding, animals: view, outdoors }), ...sky], notes: land.notes };
 }
 function draw() {
   const host = globalThis.document?.getElementById?.("malus-dm");
@@ -445,8 +455,8 @@ function draw() {
       const b = ev.target.closest?.("button[data-mount-op]");
       if (!b) return;
       const place = row.querySelector(`input[data-mount-place="${b.dataset.mountId}"]`)?.value ?? "";
-      const value = row.querySelector(`input[data-mount-for="${b.dataset.mountOp}:${b.dataset.mountId}"]`)?.value ?? "";
-      run(b.dataset.mountOp, { animal: b.dataset.mountId, place, value });
+      const of = (box) => row.querySelector(`[data-mount-${box}="${b.dataset.mountOp}:${b.dataset.mountId}"]`)?.value ?? "";
+      run(b.dataset.mountOp, { animal: b.dataset.mountId, place, value: of("for"), with: b.dataset.mountWith ?? null, item: of("item"), amount: of("amount") });
     });
     row.addEventListener("change", (ev) => {
       const s = ev.target.closest?.("select[data-mount-care]");
@@ -461,13 +471,17 @@ function draw() {
       const opts = ["owner", "stable", "nobody", ...hires];
       if (!opts.includes(a.carer)) opts.push(a.carer);
       parts.push(`<select data-mount-care="${esc(b.id)}" title="${esc(b.title)}">${opts.map((o) => `<option value="${esc(o)}"${o === a.carer ? " selected" : ""}>${esc(a.name)}: cared for by ${esc(o === "owner" ? first(G().actors.get(r.pc)?.name) : o === "stable" ? "the stable" : o)}</option>`).join("")}</select>`);
-    } else if (b.op === "leave") {
-      parts.push(`<input data-mount-place="${esc(b.id)}" placeholder="where (stabled at ...)" size="14"><button data-mount-op="leave" data-mount-id="${esc(b.id)}" title="${esc(b.title)}">${esc(b.label)}</button>`);
+    } else if (b.options) {   // what of a sheet's goes on or off a vehicle, and how many (#131)
+      const key = `${esc(b.op)}:${esc(b.id)}`;
+      parts.push(`<select data-mount-item="${key}" title="${esc(b.title)}">${b.options.map((o) => `<option value="${esc(o.id)}">${esc(o.name)}${o.n > 1 ? ` (${o.n})` : ""}</option>`).join("")}</select>` +
+        `<input data-mount-amount="${key}" placeholder="all" size="3" title="How many; empty for all of them"><button data-mount-op="${esc(b.op)}" data-mount-id="${esc(b.id)}" title="${esc(b.title)}">${esc(b.label)}</button>`);
+    } else if (b.op === "leave" || b.place) {
+      parts.push(`<input data-mount-place="${esc(b.id)}" placeholder="where (stabled at ...)" size="14"><button data-mount-op="${esc(b.op)}" data-mount-id="${esc(b.id)}" title="${esc(b.title)}">${esc(b.label)}</button>`);
     } else if (b.input) {   // a height in yards (Build 3)
       parts.push(`<input data-mount-for="${esc(b.op)}:${esc(b.id)}" placeholder="yards" size="4"><button data-mount-op="${esc(b.op)}" data-mount-id="${esc(b.id)}" title="${esc(b.title)}">${esc(b.label)}</button>`);
-    } else parts.push(`<button data-mount-op="${esc(b.op)}" data-mount-id="${esc(b.id)}" title="${esc(b.title)}">${esc(b.label)}</button>`);
+    } else parts.push(`<button data-mount-op="${esc(b.op)}" data-mount-id="${esc(b.id)}"${b.with ? ` data-mount-with="${esc(b.with)}"` : ""} title="${esc(b.title)}">${esc(b.label)}</button>`);
   }
-  const left = r.animals.filter((a) => a.state === "left").map((a) => `${a.name} waits ${a.place}`);
+  const left = [...r.animals.filter((a) => a.state === "left").map((a) => `${a.name} waits ${a.place}`), ...r.notes];
   const html = parts.join("") + (left.length ? `<span>${esc(left.join("; "))}</span>` : "") + (lastSaid ? `<span class="mdm-mount-said">${esc(lastSaid)}</span>` : "");
   if (row.innerHTML !== html) row.innerHTML = html;
   row.hidden = false;
@@ -600,7 +614,7 @@ export async function careDawn({ people = [], hard = null } = {}) {
     const st = stateOf(animal);
     if (st.dead) continue;
     const owner = G().actors.get(st.owner), space = spaceOf(animal), carer = carerOf(st, owner, space);
-    const c = E.careOf({ state: st.state, carer: st.carer, has: hasSkill(carer, "Animal Care"), hard, place: st.place, auto: !!st.auto });
+    const c = E.careOf({ state: st.state, carer: st.carer, has: hasSkill(carer, "Animal Care"), hard, place: st.place, auto: !!st.auto, away: !!st.away });
     if (c.kind === "stable" || c.kind === "ok") { if (st.neglect) await setState(animal, { neglect: 0 }); continue; }
     if (c.kind === "endurance") { out.push(await neglected(animal, c.why)); continue; }
     const why = `${animal.name}'s care today (onerous going)`;
@@ -631,7 +645,7 @@ export function mountFor(pc) {
   const l = linkOf(pc), m = l.id && !l.isToken ? G().actors.get(l.id) : null;
   if (!m) return null;
   const st = stateOf(m);
-  if (st.dead || !E.mayRide(sizeOf(pc), sizeOf(m))) return null;
+  if (st.dead || st.state === "hitched" || !E.mayRide(sizeOf(pc), sizeOf(m))) return null;   // one in harness pulls
   if (!owned(m) || st.owner !== pc.id) return l.mounted ? m : null;
   if (st.state === "left" && !l.mounted) return null;
   return m;
@@ -798,11 +812,12 @@ export function initMount() {
   const K = { tableGM, say, whisper, note, linkOf, stateOf, owned, ridden, tokenOn, ridesOn, riderOf, boxOf, posOf, sizeOf, S_OF, wallsOf, boundsOf,
     sayHere: (line, space) => { try { globalThis.DMHelperWatch?.say?.(line, modeOfSpace(space)); } catch (e) { console.warn("Malus mount | digest", e); } },
     gone, moveTo, carryPair, getOff, spaceOf, playsPC, pathOf, drawSoon, modeOf: (space) => modeOfSpace(space), testing: () => T.test,
-    playedBy, readersOf, folderFor, carriesPC, methodOf };
+    playedBy, readersOf, folderFor, carriesPC, methodOf, setState, stow, placeAt, bin, animalsOf };
   let fight = {};
   try { fight = Fight.initMountFight(K) ?? {}; } catch (e) { console.error("Malus mount | mounted fights failed to load", e); }
   try { Aboard.initAboard(K); } catch (e) { console.error("Malus mount | people aboard failed to load", e); }
   try { Sky.initSky(K); } catch (e) { console.error("Malus mount | skycraft failed to load", e); }
+  try { Land.initVehicle(K); Own.initOwn(K); } catch (e) { console.error("Malus mount | vehicles failed to load", e); }
   globalThis.MalusMount = {
     ...fight, pair,
     build: E.BUILD, engine: E, linkOf, animalsOf, rowFor, press, paid, sold, careDawn, ridersOf, mountFor, pace, line, arrive,

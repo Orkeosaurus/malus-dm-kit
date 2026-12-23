@@ -30,6 +30,11 @@ const T = { carried: 0 };
 //  room(v, aboard): places left | null (no number caps it),
 //  shut(v, dm): "" or the line why nobody gets on or off now (dm: with the DM's own way out of it),
 //  still(v, td, to): "" or the line why someone aboard is not moved by hand to `to` (its top-left corner),
+//  and, for a vehicle on the ground (vehicle.js): hands(v) those at its handles, not aboard, who may have the controls;
+//    holds(td) the vehicle whose handle a token has; drag(v, td, movement, operation) true when moving that token by hand
+//    moved the vehicle instead; settle(v, {marked, movement}) the vehicle itself put right after a move, before its people
+//    are carried; changed(v) told after anyone gets on or off, or takes or leaves the controls; station(td, v) one of a
+//    cast's crew put elsewhere than aboard (true: done), crewDrives(v) its first named takes controls nobody trained took,
 //  lines: {boarded(who, vehicle, took), alighted(who, vehicle), full(vehicle), crew(vehicle, names, driver), ruleZero(who, vehicle)}}
 const KINDS = [];
 export function addKind(k) {
@@ -49,8 +54,18 @@ const flagsOf = (v, k = kindOf(v)) => (k ? v?.flags?.world?.[k.flag] ?? {} : {})
 // the token of whoever has the controls | null
 export function driver(v) {
   const k = kindOf(v), id = k ? flagsOf(v, k)[k.seat] : null;
-  return id ? people(v).find((t) => t.id === id) ?? null : null;
+  return id ? [...people(v), ...(k.hands?.(v) ?? [])].find((t) => t.id === id) ?? null : null;
 }
+// the vehicle whose handle this token has, though it is not aboard | null
+const heldBy = (td) => { for (const k of KINDS) { const v = k.holds?.(td); if (v) return v; } return null; };
+const corner = (td, to) => ({ ...K.boxOf(td), x: Number(to?.x), y: Number(to?.y) });
+// Is this move of a token by hand no walk of its own: another seat on its vehicle, or the driver's token dragging the
+// vehicle along? (move-limit.js and stack.js ask, in the window that made it)
+export function notWalk(td, to) {
+  const v = on(td) ?? heldBy(td);
+  return !!to && !!kindOf(v)?.drag && (driver(v)?.id === td.id || E.overlap(K.boxOf(v), corner(td, to)));
+}
+const changed = async (v) => { await kindOf(v)?.changed?.(v); };
 // who steers it, and by what: {token, item: the skill they steer it by | null} | null
 export function driverOf(v) {
   const p = driver(v);
@@ -68,18 +83,21 @@ const tell = (line, actor) => { if (!line) return; K.say(line, K.spaceOf(actor))
 // ---------------------------------------------------------------- moving tokens (code's own moves say so)
 // a token to x, y and a height, by move() with walls ignored (a carry follows the vehicle, the walls were the vehicle's
 // business), or a plain update where move() did not get there
-export async function put(td, { x, y, elevation } = {}) {
+// width, height: its squares too, when they change (a cart that turned, an animal in harness)
+export async function put(td, { x, y, elevation, width = null, height = null } = {}) {
   const scene = td.parent, now = () => scene?.tokens?.get?.(td.id) ?? td;
   const p = K.posOf(now()), tx = Math.round(x ?? p.x), ty = Math.round(y ?? p.y), te = Number(elevation ?? elev(now())) || 0;
-  const there = () => { const n = now(), q = K.posOf(n); return Math.abs(q.x - tx) < 0.5 && Math.abs(q.y - ty) < 0.5 && Math.abs(elev(n) - te) < 0.01; };
+  const size = { ...(width ? { width } : {}), ...(height ? { height } : {}) };
+  const fits = (n) => Object.entries(size).every(([k, w]) => Math.abs((Number(n._source?.[k] ?? n[k]) || 1) - w) < 0.01);
+  const there = () => { const n = now(), q = K.posOf(n); return Math.abs(q.x - tx) < 0.5 && Math.abs(q.y - ty) < 0.5 && Math.abs(elev(n) - te) < 0.01 && fits(n); };
   if (there()) return true;
   try { globalThis.MalusHands?.allow?.(td.id, 8000); } catch {}
   if ((tx !== p.x || ty !== p.y) && typeof now().move === "function") {
-    try { await now().move([{ x: tx, y: ty, elevation: te }], { method: "api", autoRotate: false, showRuler: false, ...MARK, constrainOptions: { ignoreWalls: true, ignoreCost: true } }); }
+    try { await now().move([{ x: tx, y: ty, elevation: te, ...size }], { method: "api", autoRotate: false, showRuler: false, ...MARK, constrainOptions: { ignoreWalls: true, ignoreCost: true } }); }
     catch (e) { K.note("aboard move() failed", { token: td.name, error: String(e?.message ?? e) }); }
     if (there()) return true;
   }
-  await now().update({ x: tx, y: ty, elevation: te }, { ...MARK, animate: false });
+  await now().update({ x: tx, y: ty, elevation: te, ...size }, { ...MARK, animate: false });
   return there();
 }
 // what the vehicle's token keeps, in its kind's own flag: {key: value}, undefined takes the key away
@@ -126,9 +144,10 @@ async function unlend(v) {
 export async function take(td, v) {
   const p = driver(v);
   if (p) return p.id === td.id;
-  if (on(td)?.id !== v.id) return false;
+  if (on(td)?.id !== v.id && heldBy(td)?.id !== v.id) return false;
   await keep(v, { [kindOf(v).seat]: td.id });
   await lend(v, td);
+  await changed(v);
   return true;
 }
 export async function letGo(v) {
@@ -136,6 +155,7 @@ export async function letGo(v) {
   if (!k || !flagsOf(v, k)[k.seat]) return;
   await keep(v, { [k.seat]: undefined });
   await unlend(v);
+  await changed(v);
 }
 
 // ---------------------------------------------------------------- on and off
@@ -149,6 +169,7 @@ export async function board(td, v) {
   await td.update({ [`flags.world.${E.ABOARD}`]: { craft: v.id, dx: seat.x - vb.x, dy: seat.y - vb.y, at: { x: v.x, y: v.y, e: elev(v) } } }, { ...MARK });
   if (!v.flags?.wfrp4e?.hidePassengers) await v.update({ "flags.wfrp4e.hidePassengers": true }, { ...MARK });
   await passengers(v, td.actorId, true);
+  await changed(v);
   return !driver(v) && !!kindOf(v).takes?.(td, v) && take(td, v);
 }
 // a person no longer aboard: the flag gone, the controls let go, out of the passengers list (their token stays where it is)
@@ -158,6 +179,7 @@ export async function leave(td, v) {
   if (!v) return;
   if (drove) await letGo(v);
   await passengers(v, td.actorId, false);
+  await changed(v);
 }
 // the free square beside a vehicle a person steps down to (on no other token, inside the map, no wall between)
 export function beside(v, td) {
@@ -182,17 +204,19 @@ export function mayStand(td, to = null) {
 // ---------------------------------------------------------------- the carry (the table GM's window)
 // everyone aboard to the vehicle's place and height, their own spot on it kept
 async function carryAboard(v) {
-  const p = K.posOf(v), e = elev(v);
+  const p = K.posOf(v), e = elev(v), mine = globalThis.MalusMoveLimit?.carried ?? ((t, go) => go());   // no yard of theirs in a fight
   for (const t of people(v)) {
     const to = E.carriedTo(p, aboardOf(t)), q = K.posOf(t);
     if (Math.abs(q.x - to.x) < 0.5 && Math.abs(q.y - to.y) < 0.5 && Math.abs(elev(t) - e) < 0.01) continue;
-    await put(t, { ...to, elevation: e });
+    await mine(t, () => put(t, { ...to, elevation: e }));
     T.carried++;
   }
 }
 const queue = new Map();   // vehicle token id -> its carry, one after another
-export function carry(v) {
-  const next = (queue.get(v.id) ?? Promise.resolve()).then(() => carryAboard(v.parent?.tokens?.get?.(v.id) ?? v))
+// moved: {marked: a move code made, movement: Foundry's own account of a hand's}, for the vehicle's kind to settle it by
+export function carry(v, moved = { marked: true }) {
+  const now = () => v.parent?.tokens?.get?.(v.id) ?? v;
+  const next = (queue.get(v.id) ?? Promise.resolve()).then(async () => { await kindOf(now())?.settle?.(now(), moved); await carryAboard(now()); })
     .catch((e) => { K.note("aboard carry failed", { craft: v.name, error: String(e?.message ?? e) }); });
   queue.set(v.id, next);
   return next;
@@ -202,7 +226,7 @@ async function onUpdateToken(td, ch, opts, userId) {
   const moved = "x" in (ch ?? {}) || "y" in (ch ?? {}), rose = "elevation" in (ch ?? {});
   if (!moved && !rose) return;
   try {
-    if (kindOf(td)) { await carry(td); return; }
+    if (kindOf(td)) { await carry(td, { marked: !!(opts?.malusAboard || opts?.malusMount), movement: td.movement ?? null }); return; }
     const ab = aboardOf(td);
     if (!ab || !moved || opts?.malusAboard || opts?.malusMount) return;
     // someone aboard moved by a hand: off the vehicle's squares is off it; on them, a new spot on it
@@ -229,6 +253,8 @@ function onPreMove(td, movement, operation) {
     const from = movement?.origin ?? K.posOf(td), to = movement?.destination;
     const same = to && from && Number(to.x) === Number(from.x) && Number(to.y) === Number(from.y) && Number(to.elevation ?? elev(td)) === Number(from.elevation ?? elev(td));
     if (same) return undefined;
+    const v = on(td) ?? heldBy(td);
+    if (v && kindOf(v)?.drag?.(v, td, movement, operation)) return false;   // the vehicle goes instead
     const no = mayStand(td, to);
     if (no) {
       try { globalThis.ui?.notifications?.warn?.(no); } catch {}
@@ -274,7 +300,7 @@ export async function crew(sceneId, craftId, ids = []) {
   const list = [].concat(ids).map((id) => scene.tokens.get(id)).filter(Boolean);
   const pc = list.find((t) => K.playsPC(t.actor));
   if (pc) return { error: `${pc.name} is a player's character: only their player boards (Rule Zero)` };
-  const names = [], left = [];
+  const names = [], left = [], now = () => scene.tokens.get(v.id) ?? v;
   for (const t of list) {
     if (placesLeft(v) === 0) {
       const spot = beside(v, t);
@@ -282,10 +308,12 @@ export async function crew(sceneId, craftId, ids = []) {
       left.push(t.name);
       continue;
     }
-    await board(t, v);
+    if (!(await k.station?.(t, now()))) await board(t, now());
     names.push(t.name);
   }
-  return { line: k.lines.crew(v.name, names, driver(scene.tokens.get(v.id) ?? v)?.name ?? null) + (left.length ? ` No seat for ${left.join(", ")}: beside it.` : "") };
+  const lead = list.find((t) => on(t)?.id === v.id);
+  if (lead && k.crewDrives?.(now()) && !driver(now())) await take(lead, now());   // nobody trained among them: the first named drives
+  return { line: k.lines.crew(v.name, names, driver(now())?.name ?? null) + (left.length ? ` No seat for ${left.join(", ")}: beside it.` : "") };
 }
 
 // ---------------------------------------------------------------- wiring (mount.js initMount hands the kit over)
@@ -297,7 +325,7 @@ export function initAboard(kit) {
   H.on("updateToken", (td, ch, opts, userId) => { onUpdateToken(td, ch, opts, userId); });
   H.on("preMoveToken", onPreMove);
   globalThis.MalusAboard = {
-    build: E.BUILD, engine: E, addKind, kindOf, aboardOf, on, people, driver, driverOf, placesLeft, board, leave, alight, take, letGo, carry, mayStand,
+    build: E.BUILD, engine: E, addKind, kindOf, aboardOf, on, people, driver, driverOf, placesLeft, board, leave, alight, take, letGo, carry, mayStand, notWalk,
     put, keep, beside, npcBoard, npcAlight, crew,
     test: { carried: () => T.carried, driver: (sceneId, craftId) => driver(G().scenes.get(sceneId)?.tokens?.get(craftId))?.id ?? null },
   };

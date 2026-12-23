@@ -115,7 +115,7 @@ const pairsOn = (scene) => {
 // ---------------------------------------------------------------- a player's own move (every window; decision B)
 const hooks = { preMove: 0, preUpdate: 0, lastEnd: null, refused: [], told: [] };
 // does this window show that token to its user?
-function seenHere(o) {
+export function seenHere(o) {
   if (o.hidden) return false;
   try { if (globalThis.canvas?.scene?.id === o.parent?.id && o.object) return o.object.visible !== false; } catch {}
   return true;
@@ -152,6 +152,7 @@ function endOfMove(td, movement) {
 function onPreMove(td, movement) {
   hooks.preMove++;
   const end = endOfMove(td, movement);
+  if (end && globalThis.MalusAboard?.notWalk?.(td, end)) return undefined;   // another seat, or the vehicle driven by its driver's token (#131)
   return end ? judge(td, end, "preMoveToken") : undefined;
 }
 // the fall-back, only for a Foundry in which preMoveToken never fires: a plain change of x and y
