@@ -104,6 +104,10 @@ test("the Wrath after a failed one waits 30 seconds, Fortune or not; rerolled aw
   await going2;
   assert.deepEqual([TABLES, MODS, sin(w.anna)], [["wrath"], [20], 1]);
   assert.match(last(), /The prayer is refused: nothing happens\. Wrath of the Gods, rolled in the open/);
+  // Fortune spent after that: the reroll stands, and its Wrath is the one already rolled
+  await PC.onCard(prayCard(w.anna, w.anna.items[0], { roll: 91, SL: "-5", outcome: "failure", wrath: "Wrath", wrathModifier: 10 }, { prev: m2.id }));
+  assert.deepEqual([TABLES, sin(w.anna)], [["wrath"], 1], "one Wrath and one Sin a prayer");
+  assert.match(last(), /The prayer is refused: nothing happens\. Sin is 1 now\. .*The Wrath of the Gods came for the first roll: no second one for the reroll\./);
 });
 
 test("the system's own point: never taken for a player's prayer, whatever rolls the card again; an NPC's as ever", async () => {

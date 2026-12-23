@@ -106,15 +106,15 @@ test("who may dispel: the skill, on their feet, once a Round, a target or one th
 
 test("the Round's record: who dispelled and which Lore on whom, gone with the Round; +1 Advantage for the same Lore", () => {
   const at = { combat: "c1", round: 2 };
-  let b = E.roundBook(null, at);
+  let b = E.roundRecord(null, at);
   assert.deepEqual(b, { combat: "c1", round: 2, dispelled: [], lores: [] });
   b = E.withDispel(b, "tL"); b = E.withDispel(b, "tL");
   assert.deepEqual(b.dispelled, ["tL"]);
   b = E.withLore(b, ["tG", "tH"], ["Fire"]); b = E.withLore(b, ["tG"], ["fire"]); b = E.withLore(b, ["tG"], ["Life"]);
   assert.deepEqual(Object.fromEntries(b.lores.map((x) => [x.id, x.lores])), { tG: ["fire", "life"], tH: ["fire"] }, "a list: Foundry merges a flag's keys");
-  assert.equal(E.roundBook(b, at), b, "the same Round keeps it");
-  assert.deepEqual(E.roundBook(b, { combat: "c1", round: 3 }).lores, [], "the next Round starts empty");
-  assert.deepEqual(E.roundBook(b, { combat: "c2", round: 2 }).dispelled, []);
+  assert.equal(E.roundRecord(b, at), b, "the same Round keeps it");
+  assert.deepEqual(E.roundRecord(b, { combat: "c1", round: 3 }).lores, [], "the next Round starts empty");
+  assert.deepEqual(E.roundRecord(b, { combat: "c2", round: 2 }).dispelled, []);
   assert.equal(E.sameLore(b, ["tH"], ["Fire"]), "tH");
   assert.equal(E.sameLore(b, ["tH"], ["Life"]), null);
   assert.equal(E.sameLore(b, ["tX"], ["Fire"]), null);

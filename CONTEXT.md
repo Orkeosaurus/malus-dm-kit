@@ -290,7 +290,7 @@ _Avoid_: pending spell, held power (that is channelled SL not yet cast)
 An NPC's spell that waits while a player whose character may dispel it picks "Dispel" or "let it come".
 It never times out and code never picks; it goes on without them only when their player has left the
 game (2026-12-23, magic #93 Build 2b).
-_Avoid_: counterspell, a dispel (that is the Test itself; an NPC's is rolled by code)
+_Avoid_: counterspell. "A dispel" alone is the Test itself (an NPC's is rolled by code); "a dispel waits" is this one.
 
 **The Round's record**:
 What code keeps on a fight for the Round it is in: who has tried a dispel, and which Lores were cast

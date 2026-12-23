@@ -53,8 +53,7 @@ automatically.
 - Mutations (Dustin, 2026-11-28): a player character mutates on the Core tables. The Enemy in
   Shadows expanded tables are only for mutant NPCs the DM makes.
 - ON (Dustin, 2026-12-04): Petty Concerns (Core p. 220). A Blessed character who leans on the same
-  Blessing or Miracle again and again in one scene, on one target or one injury, gets 1 Sin, after
-  one warning.
+  Blessing again and again in one scene, on one target or one injury, gets 1 Sin, after one warning.
 - Sin (table rule, Dustin, 2026-12-04; Core p. 217): the DM warns a player once, plainly, the first
   time each of their god's strictures is about to be broken. After that, Sin for breaking it comes
   without a warning.

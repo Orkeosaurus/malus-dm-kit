@@ -380,6 +380,92 @@ test("the caster's +1 SL after a dispel is weighed against the same dispel; the 
   assert.match(last(), /dispelled: nothing happens/);
 });
 
+test("a dispel first rolled at the apply click gives back what the player had bought: they buy again, then press again", async () => {
+  const w = await world();
+  magick(w.magus, 50);
+  const bolt = w.lambert.items.find((i) => i.name === "Bolt");
+  const bought = async () => {   // cast at the goblin with 3 SL to spare, one step of range bought for 1
+    const m = castCard(w.lambert, bolt, cast(7, 4, { damage: 4 }), { targets: ["tG"] }), r = m.system.test.result;
+    await PC.onCard(m);
+    Object.assign(r, { SL: "+6" }); r.overcast.available = 2; r.overcast.usage.range.count = 1;
+    await PC.onCardChanged(m);
+    return m;
+  };
+  let m = await bought();
+  NEXT.push(skillRoll(1));
+  const a = await PC.onOp({ op: "apply", id: m.id, targets: ["tG", "tC"], from: "uR" });   // the mage added as they press
+  const oc = m.system.test.result.overcast;
+  assert.deepEqual([HARM.length, SAID.length, flagOn(m).state, flagOn(m).waits], [0, 0, "owed", ["overcast"]]);
+  assert.deepEqual([oc.available, oc.usage.range.count], [2, 0]);
+  assert.match(a.text, /^Bolt: a dispel took SL off it, so what you bought is given back\. Buy again from the 2 SL left on its card, then press the button again\./);
+  await PC.onOp({ op: "apply", id: m.id, targets: ["tG", "tC"], from: "uR" });
+  assert.deepEqual([HARM.length, dispels().length], [2, 1]);
+  // nothing bought: the click stands, and the SL left stays spare
+  w.combat.round = 3;
+  m = castCard(w.lambert, bolt, cast(7, 4, { damage: 4 }), { targets: ["tG"] });
+  await PC.onCard(m);
+  NEXT.push(skillRoll(1));
+  await PC.onOp({ op: "apply", id: m.id, targets: ["tC"], from: "uR" });
+  assert.equal(HARM.length, 3);
+  assert.match(last(), /it stands, at \+6 SL\. 2 SL spare, not overcast \(the player's choice\)\./);
+});
+
+test("one dispel a Round, with two spells waiting on the same PC: the second offers no Dispel until the next Round", async () => {
+  const w = await world();
+  magick(w.lambert);
+  const lets = [];
+  for (let i = 0; i < 2; i++) { NEXT.push(cast(3, 0, { damage: 3 })); lets.push(w.M.line("> Cast: Cult Magus, Dart on Lambert", "tutorial")); await until(() => buttons().length === 2 * (i + 1)); }
+  NEXT.push(skillRoll(1));
+  await press("Dispel Dart");
+  await lets[0];
+  assert.deepEqual(buttons().map((b) => b.label), ["Dart: let it come"]);
+  // the system's own button is no way round it
+  const second = game.messages.filter((m) => m.flags["malus-narrator"]?.magicDispel).at(-1);
+  NEXT.push(skillRoll(9));
+  await (await w.lambert.setupSkill("Language (Magick)", { dispel: second.id })).roll();
+  await until(() => /this Round/.test(POSTS.at(-1)));
+  assert.match(POSTS.at(-1), /Lambert has tried a dispel this Round already: this roll changes nothing for Dart\./);
+  assert.equal(offerOn().state, "open");
+  w.combat.round = 3;
+  assert.equal(buttons().length, 2, "a new Round, a new dispel");
+  await press("Dart: let it come");
+  await lets[1];
+  assert.equal(HARM.length, 2);
+});
+
+test("the Gamemaster window reloaded when their player has left: the minute starts again there", async () => {
+  const w = await world();
+  magick(w.lambert);
+  globalThis.MalusMagic.runWaitMs = 10;
+  globalThis.MalusMagic.dispelAwayMs = 20;
+  NEXT.push(cast(3, 0, { damage: 3 }));
+  await w.M.line("> Cast: Cult Magus, Dart on Lambert", "tutorial");
+  w.users.get("uR").active = false;   // they left as the window was reloading: nobody heard it
+  D.reset();
+  await D.resume();
+  assert.ok(await until(() => HARM.length === 1));
+  assert.match(last(), /Lambert could have dispelled it, but their player is away\./);
+});
+
+test("the Gamemaster window reloaded while a dispel that fell short waits for Fortune: the roll counts, and there is no second", async () => {
+  const w = await world();
+  magick(w.lambert);
+  Object.assign(globalThis.MalusMagic, { runWaitMs: 10, dispelMs: 200 });
+  NEXT.push(cast(3, 0, { damage: 3 }), skillRoll(-2));
+  await w.M.line("> Cast: Cult Magus, Dart on Lambert", "tutorial");
+  await press("Dispel Dart");
+  await until(() => /may spend Fortune/.test(POSTS.at(-1)));
+  assert.deepEqual(buttons(), [], "their pick is made");
+  assert.match(w.M.statusLine(), /Dart waits on Lambert/);
+  const told = SAID.length;
+  D.reset();
+  await D.resume();
+  assert.ok(await until(() => SAID.length > told, 150));
+  assert.match(last(), /Lambert tried to dispel it \(.*-2 SL, against its \+3 SL\): it stands, at \+5 SL/);
+  assert.equal(dispels().length, 1);
+  await tick(250);   // the wait of before the reload, still running in this mock, ends in this test's own table
+});
+
 test("the same Lore on one target in a Round: +1 Advantage for the second caster, in the roll and after it; not the next Round", async () => {
   const w = await world();
   const adv = (a) => a.system.status.advantage.value;
@@ -408,10 +494,23 @@ test("the same Lore on one target in a Round: +1 Advantage for the second caster
   NEXT.push(cast(2, 0, { damage: 2 }));
   await w.M.line("> Cast: Cult Magus, Dart on Goblin", "tutorial");
   assert.equal(adv(w.magus), 2);
+  // one still to be applied counts from when it was cast, in that Round alone
+  w.combat.round = 5;
+  const m = castCard(w.lambert, dart, cast(2, 0, { damage: 2 }), { targets: ["tG"] });
+  await PC.onCard(m);
+  assert.equal(flagOn(m).state, "owed");
+  NEXT.push(cast(2, 0, { damage: 2 }));
+  await w.M.line("> Cast: Cult Magus, Dart on Goblin", "tutorial");
+  assert.equal(adv(w.magus), 3);
+  w.combat.round = 6;
+  await PC.onOp({ op: "apply", id: m.id, targets: ["tG"], from: "uR" });
+  NEXT.push(cast(2, 0, { damage: 2 }));
+  await w.M.line("> Cast: Cult Magus, Dart on Goblin", "tutorial");
+  assert.equal(adv(w.magus), 3);
   w.combat.started = false;
   NEXT.push(cast(2, 0, { damage: 2 }));
   await w.M.line("> Cast: Cult Magus, Dart on Goblin", "tutorial");
-  assert.equal(adv(w.magus), 2);
+  assert.equal(adv(w.magus), 3);
 });
 
 test("a dialog closed gives no Advantage; a Petty spell and another Lore bring none", async () => {

@@ -15,6 +15,7 @@ Test, one a Round, by its target or by someone who sees a target within Willpowe
   with the dispel's SL taken off, so less to overcast with, and none at all when that is short of its Casting Number.
 - **Never against** Unstoppable Force, a channel or a prayer. Surprised, Stunned or Unconscious, nobody dispels.
 - **A spell that lasts** is taken down by an Extended Test up to its Casting Number:
-  `> Test for <PC>: Language (Magick), extended <N>, <the spell>`. When it is done, take its effect off.
+  `> Test for <PC>: Language (Magick), extended <N>, <the spell>` (their own spell: add `, +1 SL their own spell`). When it
+  is done, take its effect off.
 - **The same Lore**: a caster whose target already had a spell of that Lore cast on it this Round gains +1 Advantage.
   Code gives it, in the roll and after; the answer names it.

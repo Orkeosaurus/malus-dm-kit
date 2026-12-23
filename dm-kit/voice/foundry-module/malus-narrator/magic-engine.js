@@ -283,8 +283,8 @@ export const influenceWords = (flag) => (flag?.on ? `Malignant Influence here${f
 
 // ==================================================================== Build 2a: a player's spells
 // (brief "Build 2", step 2a). A player casts or channels from their own sheet; code fills in what the rules add, waits
-// for a reroll before a miscast, applies a cast with nothing left to choose, keeps held power. Prayers (2b) share the
-// standing modifiers already.
+// for a reroll before a miscast, applies a cast with nothing left to choose, keeps held power. Prayers share all
+// of it that fits them; what is theirs alone is under Build 2b.
 export const PC_TAG = "[Magic, from the DM Helper: a player's cast. Rolled by the player from their sheet, applied by code: do not roll or apply any of it again.]";
 export const PRAY_TAG = "[Magic, from the DM Helper: a player's prayer. Rolled by the player from their sheet, applied by code: do not roll or apply any of it again.]";
 export const pcTag = (kind) => (kind === "pray" ? PRAY_TAG : PC_TAG);
@@ -430,6 +430,7 @@ export const holdLine = ({ kind = "cast", caster, player, spell, labels = [], se
   `Code rolls it and tells you. Until that line comes: tell nothing of ${kind === "pray" ? "the prayer or the Wrath" : "the cast or the miscast"}, and apply nothing.`;
 
 // a +1 SL (Fortune) or an edit after the DM had the roll's result, or after code had applied it
+export const wrathDoneText = "The Wrath of the Gods came for the first roll: no second one for the reroll.";
 export const changedText = ({ was, now }) => `The roll changed after you had its result: ${signed(was)} SL before, ${signed(now)} SL now (a +1 SL, or an edit). This result stands in place of that one.`;
 export const lateChangeText = ({ kind = "cast", caster, spell, was, now }) =>
   `${pcTag(kind)} ${caster}'s ${spell}: its roll changed after code had applied it (${signed(was)} SL before, ${signed(now)} SL now): code applies nothing more. If the SL buys something, rule it by the spell's text.`;
@@ -537,6 +538,8 @@ export function dispelHold({ cast, dispel, need = 0, power = false, fortune = 0,
   if (!(Number(fortune) > 0) || spent || !now(0)) return 0;
   return failed || !now(1) ? HOLD_MS.reroll : 0;
 }
+// what these dispels took off a cast between them
+export const dispelledBy = (dispels = []) => dispels.reduce((n, d) => n + (Number(d.roll?.sl) || 0), 0);
 export function dispelText({ who, roll, castSl, won, left, stands }) {
   const test = `(Opposed Language (Magick) Test: ${testText(roll)}, against its ${signed(castSl)} SL)`;
   if (won) return `${who} dispelled it ${test}.`;
@@ -570,24 +573,27 @@ export const offerWaitedLine = ({ what, names = [], minutes }) =>
 // what the table sees: the offer, a player's dispel that fell short, a dispel rolled when the spell was settled
 export const offerPost = ({ caster, spell, names = [] }) => `${caster} casts ${spell}. ${listWords(names)} may dispel it or let it come, on their gold buttons; the spell waits for that.`;
 export const dispelShortPost = ({ who, spell, seconds }) => `${who}'s dispel does not stop ${spell}: they may spend Fortune on it (a reroll, or +1 SL) within ${Math.max(1, Math.round(Number(seconds) || 0))} seconds.`;
+export const dispelSpentPost = ({ who, spell }) => `${who} has tried a dispel this Round already: this roll changes nothing for ${spell}.`;
+// the player's apply click, when a dispel first rolled at it gave back the overcasts they had bought
+export const boughtBackText = ({ spell, left }) => `${spell}: a dispel took SL off it, so what you bought is given back. Buy again from the ${left} SL left on its card, then press the button again.`;
 export const dispelLatePost = ({ who, spell }) => `${spell} is settled already: ${who}'s dispel roll changes nothing.`;
 
 // ---------------------------------------------------------------- the Round's record
 // Kept on the fight for the Round it is in: {combat, round, dispelled: [token ids], lores: [{id: a token's, lores}]}: who
 // has tried a dispel (one a Round), and which Lores were cast on whom. (Lists, not keys: Foundry merges a flag's keys, so
 // last Round's would stay.)
-export function roundBook(book, { combat, round }) {
-  if (book && book.combat === combat && Number(book.round) === Number(round)) return book;
+export function roundRecord(rec, { combat, round }) {
+  if (rec && rec.combat === combat && Number(rec.round) === Number(round)) return rec;
   return { combat, round, dispelled: [], lores: [] };
 }
-export const withDispel = (book, id) => ({ ...book, dispelled: [...new Set([...book.dispelled, id])] });
-const loresOn = (book, id) => (book?.lores ?? []).find((x) => x.id === id)?.lores ?? [];
-export function withLore(book, tokenIds, lores) {
+export const withDispel = (rec, id) => ({ ...rec, dispelled: [...new Set([...rec.dispelled, id])] });
+const loresOn = (rec, id) => (rec?.lores ?? []).find((x) => x.id === id)?.lores ?? [];
+export function withLore(rec, tokenIds, lores) {
   const ids = [...new Set(tokenIds ?? [])], add = (lores ?? []).map(lc).filter(Boolean);
-  return { ...book, lores: [...book.lores.filter((x) => !ids.includes(x.id)), ...ids.map((id) => ({ id, lores: [...new Set([...loresOn(book, id), ...add])] }))] };
+  return { ...rec, lores: [...rec.lores.filter((x) => !ids.includes(x.id)), ...ids.map((id) => ({ id, lores: [...new Set([...loresOn(rec, id), ...add])] }))] };
 }
-// "If a target already had a spell from the same Lore cast on it that Round, a spellcaster gains +1 Advantage" (Winds of
-// Magic, Advantage and Magic): the first such target's token id, or null
-export const sameLore = (book, tokenIds, lores) =>
-  (tokenIds ?? []).find((id) => loresOn(book, id).some((l) => (lores ?? []).some((x) => lc(x) === l))) ?? null;
+// A caster gains +1 Advantage when a target of theirs has had a spell of that Lore cast on it earlier in the Round (Winds
+// of Magic, Advantage and Magic): the first such target's token id, or null
+export const sameLore = (rec, tokenIds, lores) =>
+  (tokenIds ?? []).find((id) => loresOn(rec, id).some((l) => (lores ?? []).some((x) => lc(x) === l))) ?? null;
 export const sameLoreText = (target, lore) => `+1 Advantage: ${target} already had a spell of the same Lore${lore ? ` (${lore})` : ""} cast on it this Round`;

@@ -344,7 +344,7 @@ async function cast({ p, what, mode, scene, ct, actor, item, targets, notes }) {
   }
   if (p.kind === "pray") {
     // the system takes 1 Sin after a Wrath without waiting for its update (prayer-test.js), so it is worked out here
-    if (sinBefore != null) f.sin = r.wrath ? Math.max(0, sinBefore - 1) : sinBefore;
+    if (sinBefore != null) f.sin = r.wrath ? E.sinAfterWrath(sinBefore) : sinBefore;
   }
   Object.assign(f, roundOf(ct));
   if (p.kind === "channel") {
@@ -363,7 +363,7 @@ async function cast({ p, what, mode, scene, ct, actor, item, targets, notes }) {
   }
   if (!ok) return say(mode, E.answerLine(f));
   return inRun({ what, mode, scene, ct, actor, item, targets, f, test, msg: test.message, boon, columns: p.overcast, willing: p.willing, channelled: channelledBefore,
-    at: { sl: PC.rolledSl(test), skill: D.magickOf(actor)?.total ?? 0, need: D.neededFor(test, { cn: f.cn, channelled: channelledBefore }), power: boon === "power" } });
+    odds: { sl: PC.rolledSl(test), skill: D.magickOf(actor)?.total ?? 0, need: D.neededFor(test, { cn: f.cn, channelled: channelledBefore }), power: boon === "power" } });
 }
 // The rest of a cast, in the run it is a line of: the run waits while PCs may dispel it, as long as it does for an
 // attack's result (blows-engine.js); then the DM is told, and the cast goes on by itself when they have picked.
@@ -371,8 +371,8 @@ async function inRun(c) {
   let timer = null;
   const waited = new Promise((done) => {
     const ms = M.runWaitMs ?? RUN_WAIT_MS;
-    c.asked = (_, now) => {
-      timer = setTimeout(() => { if (now().length) done(say(c.mode, E.offerWaitedLine({ what: c.what, names: now(), minutes: Math.max(1, Math.round(ms / 60000)) }))); }, ms);
+    c.asked = (names) => {
+      timer = setTimeout(() => { if (names().length) done(say(c.mode, E.offerWaitedLine({ what: c.what, names: names(), minutes: Math.max(1, Math.round(ms / 60000)) }))); }, ms);
     };
   });
   const landing = dispelled(c);
@@ -383,8 +383,8 @@ async function inRun(c) {
 async function dispelled(c, before = null) {
   const { f, test, mode } = c;
   if (f.kind === "cast" && c.boon !== "unstoppable") {
-    const d = await (before ? D.askOn : D.dispels)({ msg: c.msg, test, spell: f.spell, caster: c.ct, scene: c.scene, targets: c.targets, willing: c.willing, mode, offer: true, asked: c.asked, ...c.at,
-      keep: { what: c.what, casterId: c.ct.id, itemId: c.item.id, targetIds: c.targets.map((t) => t.id), f, boon: c.boon, columns: c.columns, willing: c.willing, channelled: c.channelled, at: c.at } }, before);
+    const d = await D.dispels({ msg: c.msg, test, spell: f.spell, caster: c.ct, scene: c.scene, targets: c.targets, willing: c.willing, mode, offer: true, asked: c.asked, odds: c.odds,
+      keep: { what: c.what, casterId: c.ct.id, itemId: c.item.id, targetIds: c.targets.map((t) => t.id), f, boon: c.boon, columns: c.columns, willing: c.willing, channelled: c.channelled, odds: c.odds } }, before);
     f.dispels = d.texts;
     Object.assign(f, roundOf(c.ct));
     if (!d.stands) { f.outcome = "dispelled"; return say(mode, E.answerLine(f)); }
@@ -397,10 +397,10 @@ async function goOn(msg, d) {
   const k = d.keep, scene = G().scenes?.get?.(d.sceneId) ?? G().scenes?.active, by = (id) => tokensOf(scene).find((t) => t.id === id) ?? null;
   const ct = by(k.casterId), test = msg.system?.test, item = test?.item ?? ct?.actor?.items?.get?.(k.itemId);
   if (!ct || !test || !item) {
-    await msg.setFlag(MOD, "magicDispel", { ...d, state: "done" });
+    await D.closeOffers(msg, d);
     return say(d.mode, `${E.refusedLine(k.what, "the Gamemaster window reloaded while it waited, and its card or its caster is gone now: apply it by the spell's text, or let it go.")}`);
   }
-  return dispelled({ what: k.what, mode: d.mode, scene, ct, actor: ct.actor, item, targets: k.targetIds.map(by).filter(Boolean), f: k.f, test, msg, boon: k.boon, columns: k.columns, willing: k.willing, channelled: k.channelled, at: k.at }, d);
+  return dispelled({ what: k.what, mode: d.mode, scene, ct, actor: ct.actor, item, targets: k.targetIds.map(by).filter(Boolean), f: k.f, test, msg, boon: k.boon, columns: k.columns, willing: k.willing, channelled: k.channelled, odds: k.odds }, d);
 }
 // 3. "Use", then what lands on each target
 async function landOn({ mode, scene, ct, actor, item, targets, f, test, boon, willing }) {

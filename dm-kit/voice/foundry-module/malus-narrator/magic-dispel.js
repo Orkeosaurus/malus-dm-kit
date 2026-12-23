@@ -10,8 +10,9 @@
 //   system's own way is not used: it rolls the cast's card again, where a double or a +1 SL survives any dispel, the
 //   targets are lost and a second ingredient is spent (wfrp4e.js 10.1.2, read on the PC 2026-12-23). Its Dispel button
 //   on a card with an offer open counts as the offer's; on any other card it stays the system's.
-// - The Round's record, a flag on the fight: who has tried a dispel, and which Lores were cast on whom, for the +1
-//   Advantage of a second spell of the same Lore.
+// - The Round's record, a flag on the fight: who has tried a dispel (with two spells waiting on one PC, the second has no
+//   Dispel button till the next Round), and which Lores were cast on whom, for the +1 Advantage of a second spell of the
+//   same Lore.
 // Rule Zero: code never dispels for a PC and never lets a spell come for them. An offer goes on without them only when
 // their player has left the game (AWAY_MS).
 // Pure parts: magic-engine.js. This file on a mock: tools/test/magic-dispel.test.mjs. magic.js loads it (initDispel) and
@@ -23,7 +24,7 @@ import { setTimeout, clearTimeout } from "./clock.js";   // timers that keep tim
 
 const MOD = "malus-narrator";
 const FLAG = "magicDispel";        // on an NPC's cast card while PCs may dispel it, for every window
-const BOOK = "magicRound";         // on the fight: the Round's record
+const RECORD = "magicRound";       // on the fight: the Round's record
 const OFF = "malusNoDispel";       // on an NPC the DM told not to dispel by itself
 const AWAY_MS = 60000;             // a player who left the game: F5 brings them back sooner
 const G = () => globalThis.game;
@@ -34,6 +35,7 @@ const down = (a) => ["surprised", "stunned", "unconscious", "dead"].some((c) => 
 const side = (t) => Number(t?.disposition ?? 0);
 
 let api = {};               // magic.js's own helpers (initDispel)
+let taken = new Set();      // the cards whose cast this window took over after a reload (resume), once each
 let open = new Map();       // the cast card's id -> what this window is waiting for on it (the table GM's; resume() after F5)
 
 // ---------------------------------------------------------------- the sheet and the map
@@ -55,22 +57,22 @@ function standsTo(scene, from, to) {
 }
 
 // ---------------------------------------------------------------- the Round's record
-const bookIn = (c) => E.roundBook(c.getFlag?.(MOD, BOOK) ?? null, { combat: c.id, round: Number(c.round) || 0 });
-const spent = (scene, tokenId) => { const c = fightOf(scene); return !!c && bookIn(c).dispelled.includes(tokenId); };
-async function writeBook(scene, change) {   // the table GM's window alone; outside a fight there are no Rounds
+const recordIn = (c) => E.roundRecord(c.getFlag?.(MOD, RECORD) ?? null, { combat: c.id, round: Number(c.round) || 0 });
+const spent = (scene, tokenId) => { const c = fightOf(scene); return !!c && recordIn(c).dispelled.includes(tokenId); };
+async function writeRecord(scene, change) {   // the table GM's window alone; outside a fight there are no Rounds
   const c = fightOf(scene);
   if (!c) return;
-  try { await c.setFlag(MOD, BOOK, change(bookIn(c))); } catch (e) { console.warn("Malus magic | the Round's record", e); }
+  try { await c.setFlag(MOD, RECORD, change(recordIn(c))); } catch (e) { console.warn("Malus magic | the Round's record", e); }
 }
-// a spell cast on these tokens, its Lores put down for the Round (magic.js and magic-pc.js, as it is used)
-export const castOn = (scene, tokens, lores) => (lores.length && tokens.length ? writeBook(scene, (b) => E.withLore(b, tokens.map((t) => t.id), lores)) : null);
+// a spell cast on these tokens, its Lores put down for the Round (magic.js as an NPC's is used, magic-pc.js as a player's is cast)
+export const castOn = (scene, tokens, lores) => (lores.length && tokens.length ? writeRecord(scene, (rec) => E.withLore(rec, tokens.map((t) => t.id), lores)) : null);
 // the +1 Advantage a caster gains whose target had a spell of the same Lore cast on it this Round: the line that says
 // so, or "" (any window: the record is on the fight)
 export function sameLore(scene, tokens, lores) {
   const c = fightOf(scene);
   if (!c || !lores.length) return "";
-  const book = bookIn(c), id = E.sameLore(book, tokens.map((t) => t.id), lores);
-  return id ? E.sameLoreText(tokens.find((t) => t.id === id)?.name ?? "the target", lores.find((l) => E.sameLore(book, [id], [l]))) : "";
+  const rec = recordIn(c), id = E.sameLore(rec, tokens.map((t) => t.id), lores);
+  return id ? E.sameLoreText(tokens.find((t) => t.id === id)?.name ?? "the target", lores.find((l) => E.sameLore(rec, [id], [l]))) : "";
 }
 
 // ---------------------------------------------------------------- the cast's card
@@ -81,16 +83,16 @@ export function neededFor(test, { cn = 0, channelled = 0 } = {}) {
 }
 // The cast after its dispels: its SL, and what is left to overcast with. What the player had bought already is given
 // back (they buy again from the lower SL). The card is set, not rolled again: see the head of this file. set: told the
-// new SL before the card shows it (magic-pc.js takes a changed SL for a new roll).
+// new SL before the card shows it (magic-pc.js takes a changed SL for a new roll). -> were bought steps given back?
 export async function rework(test, { left, won, stands, need }, { msg = test?.message, set = null } = {}) {
   const r = test?.result;
-  if (!r) return;
+  if (!r) return false;
   set?.(left);
-  const off = rolledSl(test) - left, oc = r.overcast;
+  const off = rolledSl(test) - left, oc = r.overcast, cols = Object.entries(oc?.usage ?? {}).filter(([, u]) => u && typeof u === "object");
+  const bought = cols.some(([, u]) => Number(u.count) > 0);
   const wom = (() => { try { return !!G().settings.get("wfrp4e", "useWoMOvercast"); } catch { return false; } })() || oc?.originalSL !== undefined;
   r.SL = signed(left); r.slOver = left - need;
   if (oc) {
-    const cols = Object.entries(oc.usage ?? {}).filter(([, u]) => u && typeof u === "object"), bought = cols.some(([, u]) => Number(u.count) > 0);
     for (const [, u] of cols) if (Number(u.count) > 0) { u.count = 0; if (u.initial !== undefined) u.current = u.initial; }
     oc.total = oc.available = stands ? E.spareAfter({ left, need, tens: r.totalPower ? Math.floor(Number(r.roll) / 10) : 0, wom }) : 0;
     if (oc.originalSL !== undefined) oc.originalSL = left;
@@ -100,6 +102,7 @@ export async function rework(test, { left, won, stands, need }, { msg = test?.me
   if (!wom && Number(r.damage) > 0) r.damage = Math.max(0, Number(r.damage) - off);   // by Core the SL is in the damage
   if (!stands) { r.castOutcome = "failure"; r.critical = null; r.description = won ? "Dispelled" : "Dispelled: short of its Casting Number"; }
   try { await redraw(test, msg); } catch (e) { console.warn("Malus magic | the cast's card after a dispel", e); }
+  return bought;
 }
 
 // ---------------------------------------------------------------- an NPC's dispel
@@ -123,15 +126,16 @@ const rollOf = (test) => ({ roll: test?.result?.roll, target: test?.result?.targ
 
 // ---------------------------------------------------------------- one cast
 // A cast that reached its number, before it is used. c: {msg, test, spell, caster: its token, scene, targets: [tokens],
-// willing (the line's word, or null), sl (as rolled), skill (the caster's own), need, power: Total Power, mode, tried:
-// [token ids that had their go at this cast], dispels: [those already rolled], offer: true for an NPC's cast (the PCs are
-// asked), keep: what a reload needs to go on, asked(names): told when it waits, set: rework's}. The card is set by what came of it.
-// -> {left, won, stands, dispels, tried, texts}
-export async function dispels(c) {
-  const at = { sl: c.sl, skill: c.skill, need: c.need, power: c.power }, tried = [...(c.tried ?? [])], list = [...(c.dispels ?? [])], had = list.length;
-  let notes = [];
-  let now = E.afterDispels({ ...at, dispels: list });
-  for (const t of c.targets) {
+// willing (the line's word, or null), odds: {sl (as rolled), skill (the caster's own), need, power (Total Power)}, mode,
+// tried: [token ids that had their go at this cast], dispels: [those already rolled], offer: true for an NPC's cast (the
+// PCs are asked), keep: what a reload needs to go on, asked(names()): told when it waits, set: rework's}. The card is set by
+// what came of it. before: its card's flag, when a reload found it waiting: no NPC has a second go, and the offers go on.
+// -> {left, won, stands, dispels, tried, texts, gaveBack: the player's overcasts were (rework)}
+export async function dispels(c, before = null) {
+  const tried = [...(before?.tried ?? c.tried ?? [])], list = [...(before?.dispels ?? c.dispels ?? [])], had = before ? 0 : list.length;
+  let notes = [], gaveBack = false;
+  let now = E.afterDispels({ ...c.odds, dispels: list });
+  for (const t of before ? [] : c.targets) {
     if (!now.stands) break;
     const a = t.actor;
     if (!a || t.id === c.caster?.id || isPCActor(a) || tried.includes(t.id)) continue;
@@ -142,25 +146,25 @@ export async function dispels(c) {
     try {
       const roll = await npcRoll(t, skill, c.spell);
       if (!roll) continue;
-      await writeBook(c.scene, (b) => E.withDispel(b, t.id));
+      await writeRecord(c.scene, (rec) => E.withDispel(rec, t.id));
       list.push({ who: t.name, roll, skill: skill.total });
-      now = E.afterDispels({ ...at, dispels: list });
+      now = E.afterDispels({ ...c.odds, dispels: list });
     } catch (e) { console.warn("Malus magic | an NPC's dispel", e); }
   }
   if (now.stands && c.offer) {
-    notes = await ask({ ...c, at, list, tried });
-    now = E.afterDispels({ ...at, dispels: list });
+    notes = await ask({ ...c, list, tried }, before?.offers);
+    now = E.afterDispels({ ...c.odds, dispels: list });
   }
-  if (list.length > had) await rework(c.test, { ...now, need: c.need }, c);
-  return { ...now, dispels: list, tried, texts: [...now.texts, ...notes] };
+  if (list.length > had) gaveBack = await rework(c.test, { ...now, need: c.odds.need }, c);
+  return { ...now, dispels: list, tried, texts: [...now.texts, ...notes], gaveBack };
 }
 
 // a player's cast whose own SL changed after its dispels (Fortune's +1 SL): the system rolled its card again from the SL
 // the dispels had left, so the roll's own is that and theirs. -> dispels()'s answer, from: the cast's SL without them
 export async function weighAgain(c) {
-  const from = c.sl + c.dispels.reduce((n, d) => n + d.roll.sl, 0);
-  const now = E.afterDispels({ ...c, sl: from });
-  await rework(c.test, { ...now, need: c.need }, c);
+  const from = c.odds.sl + E.dispelledBy(c.dispels);
+  const now = E.afterDispels({ ...c.odds, sl: from, dispels: c.dispels });
+  await rework(c.test, { ...now, need: c.odds.need }, c);
   return { ...now, from };
 }
 
@@ -179,7 +183,10 @@ function whoMay(c) {
 }
 const windowOf = (actor) => { const T = globalThis.MalusTests; return T?.windowOf ? T.windowOf(actor) : null; };
 const flagOf = (m) => m?.getFlag?.(MOD, FLAG) ?? m?.flags?.[MOD]?.[FLAG] ?? null;
+// an offer's state: "asked", "held" (rolled, and waiting for their Fortune), then "let", "rolled", "away" or "withdrawn"
+const gone = (o) => o.state === "asked" && !windowOf(G().actors?.get?.(o.actorId));
 const askedNames = (offers) => offers.filter((o) => o.state === "asked").map((o) => o.name);
+const waitedNames = (offers) => offers.filter((o) => ["asked", "held"].includes(o.state)).map((o) => o.name);
 function openCards() {
   const out = [];
   for (const m of G().messages?.contents ?? [...(G().messages ?? [])]) {
@@ -197,28 +204,30 @@ async function save(w) {
   drawn();
 }
 const holdId = (id) => `dispel:${id}`;
-// asks the PCs who may; ends when each has picked, when one has won or the spell is short of its number, or when nobody
-// is left to pick. Rolls that counted go onto c.list. again: the offers as they stood, after a reload. -> the words for
-// those who did not roll
+// the words for those who did not roll
 const notRolled = (offers) => offers.map((o) => (o.state === "let" ? E.letText(o.name) : o.state === "away" ? E.awayText(o.name) : "")).filter(Boolean);
+// Asks the PCs who may; ends when each has picked, when one has won or the spell is short of its number, or when nobody
+// is left to pick. Rolls that counted go onto c.list. again: the offers as they stood, after a reload (one that waited for
+// Fortune stands as it was rolled: it is on the list). -> notRolled's words
 async function ask(c, again = null) {
-  const offers = again ?? whoMay(c);
-  if (!askedNames(offers).length) return notRolled(offers);
-  const w = { msg: c.msg, c, offers, sl: E.afterDispels({ ...c.at, dispels: c.list }).left, chain: Promise.resolve(), hold: null, done: false };
+  const offers = again?.map((o) => (o.state === "held" ? { ...o, state: "rolled" } : o)) ?? whoMay(c);
+  if (!askedNames(offers).length) { if (again) await c.msg.setFlag(MOD, FLAG, { ...flagOf(c.msg), state: "done", offers }); return notRolled(offers); }
+  const w = { msg: c.msg, c, offers, sl: E.afterDispels({ ...c.odds, dispels: c.list }).left, chain: Promise.resolve(), hold: null, done: false };
   open.set(c.msg.id, w);
   const ended = new Promise((r) => { w.end = r; });
   await save(w);
   const names = askedNames(offers), who = { caster: c.caster?.name ?? "", spell: c.spell, names };
   if (!again) await post(E.offerPost(who));
   try { globalThis.DMHelperWatch?.hold?.({ id: holdId(c.msg.id), line: E.offerLine(who), mode: c.mode }); } catch (e) { console.warn("Malus magic | hold", e); }
-  c.asked?.(names, () => askedNames(w.offers));
+  c.asked?.(() => waitedNames(w.offers));
+  if (offers.some(gone)) leftWatch();   // one who went while the window reloaded: nobody heard them go
   await ended;
   return notRolled(offers);
 }
 // one PC's answer taken in: state "let" | "rolled" | "away"
 async function answer(w, offer, state) {
   offer.state = state;
-  const now = E.afterDispels({ ...w.c.at, dispels: w.c.list });
+  const now = E.afterDispels({ ...w.c.odds, dispels: w.c.list });
   w.sl = now.left;
   if (now.stands && askedNames(w.offers).length) return save(w);
   w.done = true;
@@ -268,27 +277,29 @@ export async function onRoll(msg) {
   return inTurn(w, () => rolled(w, msg, test, name));
 }
 async function rolled(w, msg, test, name) {
-  const actor = test.actor;
+  const actor = test.actor, tokenId = tokenOfActor(actor, w.c.scene)?.id ?? null;
   let o = w.offers.find((x) => x.actorId === actor.id);
   if (w.done || (o && o.state !== "asked")) return post(E.dispelLatePost({ who: name, spell: w.c.spell }));
+  if (spent(w.c.scene, o?.tokenId ?? tokenId)) return post(E.dispelSpentPost({ who: name, spell: w.c.spell }));   // two spells at once, one dispel a Round
   // the system's button pressed by a PC the offer passed over (our measure said too far): their roll counts
-  if (!o) w.offers.push(o = { actorId: actor.id, tokenId: tokenOfActor(actor, w.c.scene)?.id ?? null, name, state: "asked" });
-  if (o.tokenId) await writeBook(w.c.scene, (b) => E.withDispel(b, o.tokenId));
-  const skill = magickOf(actor)?.total ?? 0, ctx = test.context ?? {}, cast = { sl: w.sl, skill: w.c.at.skill };
-  let roll = rollOf(test);
-  const ms = E.dispelHold({ cast, dispel: { sl: roll.sl, skill }, need: w.c.at.need, power: w.c.at.power, fortune: actor.system?.status?.fortune?.value, failed: test.result?.outcome === "failure",
+  if (!o) w.offers.push(o = { actorId: actor.id, tokenId, name, state: "asked" });
+  if (o.tokenId) await writeRecord(w.c.scene, (rec) => E.withDispel(rec, o.tokenId));
+  const skill = magickOf(actor)?.total ?? 0, ctx = test.context ?? {}, d = { who: name, roll: rollOf(test), skill }, { odds } = w.c;
+  const ms = E.dispelHold({ cast: { sl: w.sl, skill: odds.skill }, dispel: { sl: d.roll.sl, skill }, need: odds.need, power: odds.power, fortune: actor.system?.status?.fortune?.value, failed: test.result?.outcome === "failure",
     spent: !!(ctx.fortuneUsedReroll || ctx.fortuneUsedAddSL || ctx.previousMessage) });
+  w.c.list.push(d);
   if (ms) {
     let timer = null;
     const again = new Promise((end) => {
       timer = setTimeout(() => end(null), M().dispelMs ?? ms);
-      w.hold = { id: msg.id, actorId: actor.id, sl: roll.sl, end };
+      w.hold = { id: msg.id, actorId: actor.id, sl: d.roll.sl, end };
     });
+    o.state = "held";
+    await save(w);   // on the card already: a reload counts the roll as it stands
     await post(E.dispelShortPost({ who: name, spell: w.c.spell, seconds: ms / 1000 }));
-    roll = rollOf(await again ?? msg.system?.test ?? test);
+    d.roll = rollOf(await again ?? msg.system?.test ?? test);
     clearTimeout(timer); w.hold = null;
   }
-  w.c.list.push({ who: name, roll, skill });
   await answer(w, o, "rolled");
 }
 // updateChatMessage, table GM: Fortune's +1 SL on the dispel that waits (the same card, a new SL)
@@ -300,13 +311,12 @@ function onRollChanged(msg) {
     if (test && slOf(test.result?.SL) !== w.hold.sl) w.hold.end(test);
   }
 }
-// userConnected, table GM: a player gone for good answers nothing, so the spell goes on without them
-function onLeft(user, on) {
-  if (on || !isTable() || !open.size) return;
+// a player gone for good answers nothing, so the spell goes on without them: whoever is still out when this ends
+function leftWatch() {
   setTimeout(() => {
     for (const w of open.values()) inTurn(w, async () => {
       for (const o of [...w.offers]) {
-        if (!w.done && o.state === "asked" && !windowOf(G().actors?.get?.(o.actorId))) await answer(w, o, "away");
+        if (!w.done && gone(o)) await answer(w, o, "away");
       }
     });
   }, M().dispelAwayMs ?? AWAY_MS);
@@ -316,20 +326,14 @@ export async function resume() {
   if (!isTable()) return 0;
   let n = 0;
   for (const [msg, d] of openCards()) {
-    if (open.has(msg.id) || !d.keep) continue;
-    n++;
+    if (open.has(msg.id) || taken.has(msg.id) || !d.keep) continue;
+    taken.add(msg.id); n++;
     Promise.resolve(api.goOn?.(msg, d)).catch((e) => console.error("Malus magic | a cast resumed", e));   // it asks at once: open has it when this returns
   }
   return n;
 }
-// the offers of a card from before a reload, asked for on
-export async function askOn(c, d) {
-  const at = { sl: c.sl, skill: c.skill, need: c.need, power: c.power }, list = [...(d.dispels ?? [])];
-  const notes = await ask({ ...c, at, list, tried: d.tried ?? [] }, d.offers);
-  const now = E.afterDispels({ ...at, dispels: list });
-  if (list.length) await rework(c.test, { ...now, need: c.need }, c);
-  return { ...now, dispels: list, tried: d.tried ?? [], texts: [...now.texts, ...notes] };
-}
+// a cast whose table's window reloaded and that cannot go on (magic.js goOn): its offers end
+export const closeOffers = (msg, d) => msg.setFlag(MOD, FLAG, { ...d, state: "done" });
 
 // ---------------------------------------------------------------- the player's buttons
 // the window that plays the PC: [{label, title, run}], with magic-pc.js's own
@@ -340,7 +344,7 @@ export function offers() {
     for (const o of d.offers ?? []) {
       const actor = G().actors?.get?.(o.actorId);
       if (o.state !== "asked" || !actor || windowOf(actor)?.id !== G().user?.id) continue;
-      out.push({ label: E.dispelLabel({ spell: d.spell, sl: d.sl }), title: `Your Opposed Language (Magick) Test against ${d.caster}'s roll. Win, and nothing of the spell lands; lose, and it goes on with your SL taken off. One dispel a Round.`,
+      if (!spent(G().scenes?.get?.(d.sceneId), o.tokenId)) out.push({ label: E.dispelLabel({ spell: d.spell, sl: d.sl }), title: `Your Opposed Language (Magick) Test against ${d.caster}'s roll. Win, and nothing of the spell lands; lose, and it goes on with your SL taken off. One dispel a Round.`,
         run: () => rollDispel(actor, m.id, d.spell) });
       out.push({ label: E.letLabel({ spell: d.spell }), title: "You do not dispel it: the spell goes on.", run: () => letIt(actor, m.id) });
     }
@@ -366,7 +370,7 @@ async function rollDispel(actor, id, spell) {
 }
 export function statusParts(scene = G().scenes?.active) {
   return openCards().filter(([, d]) => !d.sceneId || !scene?.id || d.sceneId === scene.id)
-    .map(([, d]) => E.offerWords({ caster: d.caster, spell: d.spell, names: askedNames(d.offers ?? []) }));
+    .map(([, d]) => E.offerWords({ caster: d.caster, spell: d.spell, names: waitedNames(d.offers ?? []) }));
 }
 
 // ---------------------------------------------------------------- the system's own functions
@@ -401,7 +405,7 @@ function keepIngredient(test) {
 }
 
 // ---------------------------------------------------------------- start
-export const reset = () => { open = new Map(); };
+export const reset = () => { open = new Map(); taken = new Set(); };
 export function initDispel(helpers = {}) {
   api = helpers;
   reset();
@@ -413,7 +417,8 @@ export function initDispel(helpers = {}) {
     if (ch?.flags?.[MOD]?.[FLAG] !== undefined) drawn();
     if (ch?.system && isTable()) onRollChanged(m);
   });
-  H.on("userConnected", onLeft);
+  H.on("userConnected", (user, on) => { if (!on && isTable() && open.size) leftWatch(); });
+  H.on("updateCombat", (c, ch) => { if (ch?.round !== undefined || ch?.flags?.[MOD]?.[RECORD]) drawn(); });   // a dispel spent, or a new one
   H.on("wfrp4e:rollCastTest", (t) => { try { keepIngredient(t); } catch (e) { console.warn("Malus magic | the ingredient", e); } });
   resume().catch((e) => console.warn("Malus magic | offers after a reload", e));
 }

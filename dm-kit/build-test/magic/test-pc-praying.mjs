@@ -21,7 +21,7 @@
 //      it goes on with its SL less; the player gone: it goes on after a minute; the table's window reloaded: it still waits
 //   6. the copy's cast at the Bandit: its dispel rolled in the open before the spell is used, won and lost, the player's
 //      card still showing their roll; "> Do: dispel <Bandit>, off"; an overcast bought after Total Power, and Fortune's +1 SL
-//      after one (step 2a's two faults)
+//      after one (step 2a's two faults); an overcast given back by a dispel that comes after it
 //   7. a second spell of one Lore at one target in a Round: +1 Advantage, in the roll and after, for a PC and an NPC; not
 //      the next Round
 //   8. nothing reached the campaign's PCs; no DM turn was given
@@ -381,6 +381,24 @@ try {
   await pressGold(`${D}: apply`);
   said = await waitFor(async () => { const l = await linesSince(r.n0); return l.length ? l : null; }, 15000) ?? [];
   check(castTurns(said).length === 1 && /, \+4 SL/.test(said[0]), "6. and the DM's one turn has that SL", said);
+
+  // an overcast bought, and then an NPC who may dispel added as they press apply
+  await nextRound();
+  await ask("force", [{ roll: npcs(1) }]);
+  r = await cast(kit.dart.id, mine(3));
+  await buy(r.card?.id, ["damage", "range"]);
+  await sleep(1500);
+  await inPlayer((ids) => { for (const id of ids) canvas.tokens.get(id)?.setTarget(true, { releaseOthers: false }); return true; }, [tgt.id, setup.foe.token]);
+  await warns();
+  info(`6. pressed with ${FOE} targeted too: ${await pressGold(`${D}: apply`)}`);
+  await waitFor(async () => (await cardOf(r.card?.id))?.sl === 2, 10000);
+  await sleep(1500);
+  c = await cardOf(r.card?.id);
+  said = await warns();
+  check(c?.sl === 2 && c?.available === 2 - kit.dart.cn && !Object.keys(c?.bought ?? { x: 1 }).length && !(await linesSince(r.n0)).length && said.some((x) => x.startsWith(`${D}: a dispel took SL off it, so what you bought is given back.`)), "6. a dispel first rolled at that click gives the overcast back: the spell waits, and the player is told to buy again", { c, said, lines: await linesSince(r.n0) });
+  await pressGold(`${D}: apply`);
+  said = await waitFor(async () => { const l = await linesSince(r.n0); return l.length ? l : null; }, 15000) ?? [];
+  check(castTurns(said).length === 1 && said[0].includes(`${TARGET}: `) && said[0].includes(`${FOE}: `), "6. pressed again: applied to both, one turn", said);
 
   // ---------- 7. the same Lore on one target in a Round ----------
   const fire = (die, o = {}) => cast(kit.fire.id, die, o), sameNote = new RegExp(`\\+1 Advantage: ${rx(TARGET)} already had a spell of the same Lore`);

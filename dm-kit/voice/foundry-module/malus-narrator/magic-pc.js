@@ -1,5 +1,5 @@
-// Malus Narrator: magic, a player's caster (issue #93 Build 2, step 2a; brief project-files/briefs/magic-and-prayers.md).
-// A player casts and channels from their own sheet, with their own dialog and their own choices; code does the rest:
+// Malus Narrator: magic, a player's caster (issue #93 Build 2; brief project-files/briefs/magic-and-prayers.md).
+// A player casts, channels and prays from their own sheet, with their own dialog and their own choices; code does the rest:
 // - Before the roll, in the player's window: the armour penalty, a grimoire's doubled Casting Number, the standing
 //   modifiers ("> Do: casting|praying") and Malignant Influence are shown in the dialog and added when the roll is
 //   made, so they cannot be taken out and the player's own entries stay. A spell still in effect, or a standing
@@ -13,9 +13,13 @@
 //   rolls the same card again (updateChatMessage): the new result stands in place of the old, unless code applied it.
 // - Held power: a caster hurt or Surprised while holding it, or the DM's "> Do: interrupt", takes a Hard Cool Test
 //   (the test engine: a PC's owed); a fail empties it and rolls a Minor Miscast. "> Do: vent" lets it go.
+// - A prayer (step 2b) goes the same way: its extras for SL are the player's clicks, the Wrath of the Gods waits as a
+//   miscast does, and code takes the 1 Sin it costs, once a prayer (the system would at every roll of the card).
+// - An NPC a cast is on may dispel it before it is used (step 2b, magic-dispel.js), and a second spell of one Lore on one
+//   target in a Round gives its caster +1 Advantage.
 // Rule Zero: code never picks a PC's target, overcast, boon or vent; it never answers a roll for them.
-// Pure parts: magic-engine.js (tools/test/magic-pc-engine.test.mjs). This file on a mock: tools/test/magic-pc.test.mjs.
-// magic.js loads it (initPCMagic) and hands it its own helpers. PC step: dm-kit/build-test/magic/test-pc-casting.mjs.
+// Pure parts: magic-engine.js (tools/test/magic-pc-engine.test.mjs). This file on a mock: tools/test/magic-pc.test.mjs, magic-pray.test.mjs.
+// magic.js loads it (initPCMagic) and hands it its own helpers. PC step: dm-kit/build-test/magic/test-pc-casting.mjs, test-pc-praying.mjs.
 import * as E from "./magic-engine.js";
 import { openTable, sayModifier } from "./fight.js";
 import { sceneSpace, modeOfSpace } from "./space.js";
@@ -456,7 +460,8 @@ async function playerCast(msg, test, prev, { resumed = false, before = null } = 
   const mode = modeOf(scene);
   const caster = tok?.name ?? actor.name, spell = item?.name ?? "the spell";
   const base = { actorId: actor.id, tokenId: tok?.id ?? null, sceneId: scene?.id ?? null, caster, spell, mode, kind, at: Date.now(),
-    sl: rolledSl(test), targets: kind === "channel" ? [] : castAt(msg, test, prev, scene) };
+    sl: rolledSl(test), targets: kind === "channel" ? [] : castAt(msg, test, prev, scene), recorded: before?.recorded ?? [],
+    wrath: !!(before ?? flagOf(prev ? G().messages?.get?.(prev) : null))?.wrath };   // wrath: its table is rolled and its Sin taken, for this prayer and any reroll of it
   const first = !resumed && !before, owed = before?.state === "owed" ? before : null;
   if (prev && first) {   // a reroll: it stands in the first roll's place
     const end = P.waits.get(prev);
@@ -468,16 +473,16 @@ async function playerCast(msg, test, prev, { resumed = false, before = null } = 
     } else if (old?.state === "owed" && pm) await setState(pm, { ...old, state: "rerolled" });
   }
   let ok = kind === "cast" ? res.castOutcome === "success" : res.outcome === "success";
-  const tabs = E.tablesToRoll(res);
+  const tabs = E.tablesToRoll(base.wrath ? { ...res, wrath: null } : res);
   const fill = test.preData?.options?.malusFill ?? null;
   const passed = res.outcome === "success";
   const f = { pc: true, kind, caster, spell, mods: [...(fill?.notes ?? [])],
-    notes: [prev ? "A reroll: it stands in place of the first roll." : "", before?.state === "told" ? E.changedText({ was: before.sl, now: base.sl }) : ""].filter(Boolean),
+    notes: [prev ? "A reroll: it stands in place of the first roll." : "", first && base.wrath && res.wrath ? E.wrathDoneText : "", before?.state === "told" ? E.changedText({ was: before.sl, now: base.sl }) : ""].filter(Boolean),
     test: { roll: res.roll, target: res.target, sl: base.sl }, cn: Number(item?.system?.cn?.value ?? 0),
     outcome: kind === "channel" ? "channelled" : kind === "pray" ? (ok ? "granted" : "refused") : ok ? "cast" : "failed", nulled: owed?.f?.nulled ?? (before ? [] : tabs.nulled), tables: owed?.f?.tables ?? [], targets: [] };
   // the same cast with a new SL (+1 SL) after dispels: weighed against them again, by our own rule (magic-dispel.js)
   if (kind === "cast" && passed && before?.dispels?.length) {
-    const again = await api.weighAgain({ msg, test, sl: base.sl, dispels: before.dispels, ...oddsOf(actor, test, item), power: before.boon === "power", set: (sl) => P.sls.set(msg.id, sl) });
+    const again = await api.weighAgain({ msg, test, dispels: before.dispels, odds: { ...oddsOf(actor, test, item), sl: base.sl, power: before.boon === "power" }, set: (sl) => P.sls.set(msg.id, sl) });
     Object.assign(base, { sl: again.left, dispels: before.dispels, tried: before.tried });
     f.test.sl = again.from; f.dispels = again.texts;
     ok = again.stands;
@@ -493,7 +498,7 @@ async function playerCast(msg, test, prev, { resumed = false, before = null } = 
   }
   if (!before) for (const t of tabs.roll) f.tables.push(await rollTable(t));
   if (kind === "pray") {
-    if (!before && res.wrath) { f.sinWas = sinOf(actor); f.sin = await takeSin(actor); }
+    if (!before && res.wrath && !base.wrath) { base.wrath = true; f.sinWas = sinOf(actor); f.sin = await takeSin(actor); }
     else if (sinOf(actor)) f.sin = sinOf(actor);
     if (owed?.f?.sinWas != null) Object.assign(f, { sinWas: owed.f.sinWas, sin: owed.f.sin });   // its Wrath is still to be told
   }
@@ -533,11 +538,13 @@ async function settle(msg, p, { clicked = false, targetIds = null } = {}) {
   // an NPC it is on may dispel it (magic-dispel.js): once the boon is picked (Unstoppable Force stops that) and before
   // anything is overcast; Total Power's tens die comes on top of what is left
   const boonDue = !!p.f.critical && p.boons.length > 0 && !p.boon;
+  let back = false;   // a dispel rolled at the click itself gave back what they had bought: they buy again before it is applied
   if (p.kind === "cast" && !boonDue && p.boon !== "unstoppable" && targets.length && api.dispels) {
     const item = test.item ?? test.spell, had = p.dispels?.length ?? 0;
-    const d = await api.dispels({ msg, test, spell: p.spell, caster: tok, scene, targets, willing: null, sl: p.sl + (p.dispels ?? []).reduce((n, x) => n + x.roll.sl, 0), ...oddsOf(test.actor, test, item),
-      power: p.boon === "power", mode: p.mode, tried: p.tried, dispels: p.dispels, set: (sl) => P.sls.set(msg.id, sl) });
+    const d = await api.dispels({ msg, test, spell: p.spell, caster: tok, scene, targets, willing: null, odds: { ...oddsOf(test.actor, test, item), sl: p.sl + E.dispelledBy(p.dispels), power: p.boon === "power" },
+      mode: p.mode, tried: p.tried, dispels: p.dispels, set: (sl) => P.sls.set(msg.id, sl) });
     p.tried = d.tried;
+    back = d.gaveBack;
     if (d.dispels.length > had) {
       Object.assign(p, { sl: d.left, dispels: d.dispels, powered: false, f: { ...p.f, dispels: d.texts } });
       if (!d.stands) {
@@ -549,10 +556,15 @@ async function settle(msg, p, { clicked = false, targetIds = null } = {}) {
   if (p.boon === "power" && !test.result.totalPower && !p.powered) { await totalPower(msg, p); p.powered = true; }
   const oc = test.result?.overcast ?? {};   // a Miracle's own text says what its SL buys: with no column on the card there is nothing to wait for
   const spare = p.kind === "pray" && !Object.keys(oc.usage ?? {}).length ? 0 : Number(oc.available ?? 0);
-  const waits = E.waitsFor({ critical: !!p.f.critical && p.boons.length > 0, boon: p.boon, spare: clicked ? 0 : spare, targets: targets.length, needsTarget: p.need });
+  if (p.kind === "cast" && !boonDue) {   // the Round's record: from when it is cast, once a target, whatever it still waits for
+    const on = targets.filter((t) => !(p.recorded ?? []).includes(t.id));
+    if (on.length) { await api.castOn?.(scene, on, test.actor, test.item ?? test.spell); p.recorded = [...(p.recorded ?? []), ...on.map((t) => t.id)]; }
+  }
+  const waits = E.waitsFor({ critical: !!p.f.critical && p.boons.length > 0, boon: p.boon, spare: clicked && !back ? 0 : spare, targets: targets.length, needsTarget: p.need });
   if (waits.length) {
     await setState(msg, { ...p, state: "owed", waits });
-    return { owed: waits, text: clicked && waits.includes("target") ? `${p.spell}: target who it is on first (hover over the token and press T), then press the button again.` : null };
+    return { owed: waits, text: clicked && waits.includes("target") ? `${p.spell}: target who it is on first (hover over the token and press T), then press the button again.`
+      : back && waits.includes("overcast") ? E.boughtBackText({ spell: p.spell, left: spare }) : null };
   }
   return applyCast(msg, test, p, targets, scene, tok);
 }
@@ -563,7 +575,6 @@ async function applyCast(msg, test, p, targets, scene, tok) {
   if (p.f.critical) f.boon = p.boon;
   if (p.boon === "unstoppable") { try { await msg.setFlag(MOD, "unstoppable", true); } catch {} }
   f.overcast = E.playerOvercastText(test.result?.overcast ?? {}, p.kind);
-  if (p.kind === "cast") await api.castOn?.(scene, targets, test.actor, item);   // the Round's record of the Lore on them
   const u = await api.use(test, targets);
   if (u?.error) f.notes.push(`(The system's magic card was not made: ${u.error}.)`);
   f.scripted = !!api.scripted?.(item); f.damaging = !!api.damaging?.(item);

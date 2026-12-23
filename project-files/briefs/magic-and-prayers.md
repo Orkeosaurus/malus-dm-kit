@@ -389,6 +389,13 @@ What differs from the text above, and why (the system's own code read on the PC,
   window goes on waiting. A dispel that falls short waits 15 seconds for Fortune when a reroll or +1 SL could still count.
 - An NPC dispels only an unwanted spell: the line's `willing` or `unwilling`, else its side against the caster's.
 - A Petty spell is of no Lore, so it brings no same-Lore Advantage. An Arcane spell counts as its caster's Lore.
+- **What a player bought is given back when a dispel comes after it** (an NPC targeted only as they press apply): the spell
+  waits for them again, with the SL that is left. (Found in the code review, with the five that follow.)
+- One dispel a Round holds with two spells waiting: the second has only "let it come" till the next Round.
+- A dispel waiting for its Fortune when the Gamemaster window reloads counts as it was rolled; a player who left
+  meanwhile has their minute again.
+- A Fortune reroll spent after the Wrath was rolled brings no second Wrath and no second Sin.
+- The Round's record has a player's spell from when it is cast, not from when it is applied.
 - Two guide parts, not one: `sin.md` when a PC prays or nears a stricture, `dispel.md` when a dispel waits or came.
 
 ## Out of scope (do not build)
