@@ -26,3 +26,6 @@ merges clean with main and touches nothing (a)-(c) touch. Cloud: 1,804 panel tes
 PC step after (a) #120/#121, (b) #118, (c) #110 gaps, with his yes: merge to main, sync, deploy -Check, then
 `node dm-kit/build-test/world-cards/test-world-cards-b3.mjs` (needs the meaning model ready) and
 `node dm-kit/build-test/practice/test-spotlight.mjs`. No bridge restart (no .py), no GM reload (no module file).
+**Next after it:** magic #93 Build 2a (branch claude/project-thread-7j5jww, his yes given) takes the PC right after
+#126's PC step: when that step ends, message_thread its thread "Build magic Build 2 (a player's caster)"
+(cmsg_01KARzM13gEMfH6PzGapfBBV1F8ujVEAvbaxpTE9dndhaC), as it asked 12-20 08:03Z.
