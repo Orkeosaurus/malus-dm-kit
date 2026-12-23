@@ -30,6 +30,8 @@ const MOMENTS = {
   fight: { kind: "fight", pc: "Miri" },
   misfire: { kind: "misfire", pc: "Miri", weapon: "Handgun", damage: 17, loc: "right arm", seconds: 30,
     test: { roll: 88, target: 43, sl: -4, messageId: "a1", canReroll: true, canAddSL: true } },
+  scatter: { kind: "scatter", pc: "Miri", weapon: "Bomb", rating: 5, seconds: 30,
+    test: { roll: 71, target: 43, sl: -3, messageId: "a2", canReroll: true, canAddSL: true } },
 };
 
 test("levels: each moment at each level gives its note, or nothing", () => {
@@ -294,4 +296,15 @@ test("a PC's misfire (#119): what lands and when, a reroll of the shot only (+1 
   assert.deepEqual(keys(used), ["resilience"], "rerolled once already: no Fortune line");
   assert.deepEqual(keys(O.compose([{ ...MOMENTS.misfire, test: null }], ALL)), ["resilience"]);
   assert.match(O.compose([{ ...MOMENTS.misfire, damage: null }], ALL).head, /in the hand, the weapon's Damage plus the units die before armour and Toughness/, "no number on the card: never \"?\"");
+});
+
+test("a PC's missed Bomb (#120, #121): it scatters and goes off where it lands, a reroll of the throw, Resilience", () => {
+  const n = O.compose([MOMENTS.scatter], ALL, "matters");
+  assert.equal(n.head, "Miri's Bomb missed: it scatters (Core p. 163) and its Blast goes off where it lands, hitting everyone within 5 yards. It lands in 30 seconds.");
+  const f = n.lines.find((l) => l.key === "fortune");
+  assert.match(f.text, /^Fortune 2: reroll the throw \(you pass on 43 or less\); the new roll stands in its place\.$/);
+  assert.deepEqual(f.buttons, [{ action: "reroll", messageId: "a2", label: "Reroll the throw" }], "+1 SL cannot make a failed throw hit: a reroll only");
+  assert.ok(keys(n).includes("resilience"));
+  assert.deepEqual(keys(O.compose([{ ...MOMENTS.scatter, test: { ...MOMENTS.scatter.test, canReroll: false } }], ALL)), ["resilience"], "rerolled once already");
+  assert.doesNotMatch(O.compose([{ ...MOMENTS.scatter, rating: null }], ALL).head, /hitting everyone/, "no rating known: no number made up");
 });

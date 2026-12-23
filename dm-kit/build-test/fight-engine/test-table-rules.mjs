@@ -18,7 +18,7 @@
 // Each shot of part 2 prints first what the engine's window sees (MalusFight.ask("look"): its view of the archer, and who
 // it counts as Engaged with the target, and why each token near is in or out), then the card's range band and modifiers.
 // Prints PASS / FAIL / INFO lines and exits 1 if any check failed.
-import { F, sleep, fail, info, check, finish, ev, inPage, ready, campaign, setupFight, backToStart, freeBlock } from "./fight-lib.mjs";
+import { F, sleep, fail, info, check, finish, ev, inPage, ready, campaign, setupFight, backToStart, freeBlock, giveRangedSkill } from "./fight-lib.mjs";
 
 const KEEP = process.argv.includes("--keep");
 const { prevScene } = await ready();
@@ -230,6 +230,7 @@ async function shooting() {
   }, { A });
   if (bow.error) { fail("2. set-up: the archer has a bow and arrows", bow.error); return; }
   info(`2. ${A.name} shoots a ${bow.weapon}${bow.ammoName ? ` with ${bow.ammoName}` : ""}`);
+  info(`2. its Ranged (Bow) (#118, Core p. 297): ${JSON.stringify(await giveRangedSkill(A.uuid, "bow"))}`);
   const arrows = () => inPage(({ A, bow }) => Number(fromUuidSync(A.uuid).items.get(bow.ammo)?.system?.quantity?.value ?? NaN), { A, bow });
 
   // what the engine's window sees for a shot (fight.js TEST_RUNS.look): its view of the archer and of who is Engaged

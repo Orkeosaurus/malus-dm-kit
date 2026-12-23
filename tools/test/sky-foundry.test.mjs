@@ -347,3 +347,45 @@ test("bought: only a Dwarf; paid, the craft is made from the Dwarfs sheet, his, 
   assert.ok(f.tokens.some((t) => t.actorId === craft.id), "it stands beside him");
   assert.match(said.at(-1), /Gundrik's Gyrocopter is theirs.*It stands beside Gundrik/);
 });
+
+// ---------- #118: a craft's own weapon, from the Dwarfs items pack ----------
+const ITEMS = [{ _id: "w1", name: "Steam Gun", type: "weapon" }, { _id: "w2", name: "Clattergun", type: "weapon" }, { _id: "w3", name: "Aerial Bomb", type: "weapon" }];
+game.packs.set("wfrp4e-dwarfs.items", { getIndex: async () => ITEMS,
+  getDocument: async (i) => { const e = ITEMS.find((x) => x._id === i); return e && { toObject: () => ({ _id: e._id, name: e.name, type: e.type, system: { weaponGroup: { value: "engineering" } } }) }; } });
+
+test("a cast Gyrocopter gets the book's Steam Gun on its sheet, once; a War Balloon and a non-craft none", async () => {
+  reset();
+  const f = scene("Gun field");
+  const gyro = actor("Gyrocopter", { type: "vehicle", vehicle: { move: 20 } }), t = token(f, gyro, 1000, 1000, { name: "zz NPC Gyrocopter" });
+  gyro.createEmbeddedDocuments = async (kind, list) => { for (const d of list) gyro.items.push({ id: id("i"), ...d }); return list; };
+  Object.defineProperty(gyro, "itemTypes", { get() { return { skill: [], trait: [], weapon: gyro.items.filter((i) => i.type === "weapon") }; } });
+  const r = await sky.arm(f.id, t.id);
+  assert.deepEqual(r.added, ["Steam Gun"]);
+  assert.match(r.line, /^zz NPC Gyrocopter carries its Steam Gun \(Dwarfs\)/);
+  assert.deepEqual([...gyro.items].map((i) => [i.name, i._id]), [["Steam Gun", undefined]], "the pack's item, a new id");
+  assert.deepEqual((await sky.arm(f.id, t.id)).added, [], "a second cast of the same sheet adds nothing");
+  const bal = actor("War Balloon", { type: "vehicle", vehicle: { move: 4 } }), b = token(f, bal, 2000, 1000);
+  assert.deepEqual((await sky.arm(f.id, b.id)).added, []);
+  const orc = actor("Orc"), o = token(f, orc, 3000, 1000);
+  assert.equal(await sky.arm(f.id, o.id), null, "not a craft");
+  assert.deepEqual(await sky.test.arms("Gyrobomber"), ["Clattergun"]);
+  assert.equal(sky.vehicleNames(t), "Gyrocopter / Gyrocopter", "its sheet's names, not the DM's name for the token");
+  const named = actor("War Balloon", { type: "vehicle", vehicle: { move: 4 } }), n = token(f, named, 2500, 1000, { name: "Gyrocopter Hunter" });
+  named.createEmbeddedDocuments = gyro.createEmbeddedDocuments;
+  assert.deepEqual((await sky.arm(f.id, n.id)).added, [], "a War Balloon the DM calls \"Gyrocopter Hunter\" gets no Steam Gun");
+  const cart = actor("Cart", { type: "vehicle", vehicle: { move: 4 } }), c = token(f, cart, 3500, 1000, { name: "the Monitor" });
+  assert.equal(sky.vehicleNames(c), "Cart / Cart", "a cart the DM calls \"the Monitor\" is no Dwarfs ironclad");
+});
+
+test("bought: the Gyrocopter is made with its Steam Gun, and the DM is told", async () => {
+  reset();
+  const made = [];
+  const create = Actor.create;
+  Actor.create = async (d) => { made.push(d); return create(d); };
+  const f = scene("Gun road"); game.scenes.active = f;
+  token(f, gundrik, 500, 500);
+  await sky.paid({ sky: { pack: "wfrp4e-dwarfs.actors", id: "d1", name: "Gyrocopter" }, actor: gundrik.id });
+  Actor.create = create;
+  assert.deepEqual((made[0].items ?? []).map((i) => i.name), ["Steam Gun"]);
+  assert.match(said.at(-1), /is theirs.*Gundrik's Gyrocopter carries its Steam Gun \(Dwarfs\)/);
+});

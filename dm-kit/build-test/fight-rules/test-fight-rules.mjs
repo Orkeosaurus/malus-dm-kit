@@ -20,7 +20,9 @@
 //      once and twice (p. 132); a Main Gauche in the secondary hand (Parry, Defensive, p. 296) with and without Melee
 //      (Parry), its attack and its parry; Dual Wielder (p. 136), its line and "second strike" (#122).
 //   t  thrown weapons: a Throwing Axe that misses (Scatter, p. 163), a Javelin that hits, a Bomb that misses, hits (Blast,
-//      p. 297) and fumbles on 88, an Incendiary that hits (p. 295).
+//      p. 297) and fumbles on 88, an Incendiary that hits (p. 295). #120 and #121: the scatter by code (its dice set
+//      through the force list, half the distance at most, the landing in the line), the Blast on everyone within it,
+//      and (t8) an untrained thrower's Bomb: no Blast (Core p. 294), the line says why.
 //   s  Surprise (pp. 156-157, 169): a melee attack and a shot on a Surprised foe (+20 in melee only, +1 Advantage, no
 //      defence), Surprise ending after the first attempt (hit or miss) or at the Round's end, a second attack defended,
 //      a Surprised NPC's Turn, a PC's attack from the gold button on a Surprised NPC, a creature's melee trait (#123).
@@ -30,17 +32,20 @@
 //      target whose melee partners stepped out of reach, and one whose melee was two Rounds ago.
 //   f  falls in a fight (p. 166): a fall mid-fight (Prone by the rule, the line's Round and next Turn) and a fall to 0
 //      Wounds (its Critical Wound).
+//   g  Ranged Weapon Groups (p. 297, #118): an NPC's Bow with no Ranged (Bow) refused on its line; with it, shot on the
+//      skill; a Crossbow with no skill shot on Ballistic Skill; a Pistol by Ranged (Engineering) as by Ranged (Blackpowder).
+//      An NPC given a ranged weapon in the other parts gets its Ranged skill (give).
 // Prints PASS / FAIL / GAP / INFO. GAP: a book rule nothing in the kit does yet, known from the system's code before the
 // run (each goes to its own fix issue, which Dustin places). FAIL: something built that does not do what it should.
 // Exit 1 on any FAIL.
 import path from "node:path";
 import { pathToFileURL } from "node:url";
-import { sleep, pass, fail, info, check, finish, ev, inPage, ready, campaign, setupFight, backToStart, freeBlock } from "../fight-engine/fight-lib.mjs";
+import { sleep, pass, fail, info, check, finish, ev, inPage, ready, campaign, setupFight, backToStart, freeBlock, giveRangedSkill } from "../fight-engine/fight-lib.mjs";
 import { F } from "../fight-engine/fight-lib.mjs";
 
 const KEEP = process.argv.includes("--keep");
 const END_COUNTER = process.argv.includes("--end-counter");
-const ONLY = process.argv.includes("--only") ? String(process.argv[process.argv.indexOf("--only") + 1] ?? "").toLowerCase() : "motsdrf";
+const ONLY = process.argv.includes("--only") ? String(process.argv[process.argv.indexOf("--only") + 1] ?? "").toLowerCase() : "motsdrfg";
 const want = (k) => ONLY.includes(k);
 let gaps = 0;
 const gap = (what, got) => { gaps++; console.log(`GAP ${what}${got !== undefined ? `\n     got: ${typeof got === "string" ? got : JSON.stringify(got)}` : ""}`); };
@@ -168,7 +173,18 @@ const aim = (X, wid, T, extra = {}) => inPage(async ({ X, wid, T, extra }) => {
 }, { X, wid, T, extra });
 // a Core item on a cast token's own actor, found by name (or made once): a weapon equipped, in the secondary hand or not,
 // with its ammunition, loaded and five of it; a talent or a trait. fresh: a second copy even when it has one.
-const give = (X, what) => inPage(async ({ X, what }) => {
+// An NPC given a ranged weapon gets its Ranged skill too, at 0 advances (#118: an NPC's "> Attack:" with a ranged weapon
+// it has no Ranged (Specialisation) for is refused, Core p. 297); untrained: true leaves it without. A PC copy never
+// (its sheet is its player's; the hidden login hung adding a skill to a copy, 12-19).
+const give = async (X, what) => {
+  const r = await giveIn(X, what);
+  if (!r?.error && r.type === "weapon" && r.ranged && !r.pc && !what.untrained) {
+    r.skill = await giveRangedSkill(X.uuid, r.group, 0);
+    if (r.skill?.error && !/no Ranged Specialisation/.test(r.skill.error)) info(`set-up: ${X.name}'s skill for the ${r.name}: ${r.skill.error}`);
+  }
+  return r;
+};
+const giveIn = (X, what) => inPage(async ({ X, what }) => {
   const a = fromUuidSync(X.uuid), pack = game.packs.get("wfrp4e-core.items");
   if (!pack) return { error: "no wfrp4e-core.items pack" };
   const idx = await pack.getIndex({ fields: ["type", "system.ammunitionType.value"] });
@@ -181,7 +197,7 @@ const give = (X, what) => inPage(async ({ X, what }) => {
     if (what.spec != null) foundry.utils.setProperty(d, "system.specification.value", what.spec);
     [it] = await a.createEmbeddedDocuments("Item", [d]);
   }
-  const out = { id: it.id, name: it.name, type: it.type };
+  const out = { id: it.id, name: it.name, type: it.type, pc: a.type === "character", ranged: !!it.system?.isRanged };
   if (it.type === "weapon") {
     const ag = it.system?.ammunitionGroup?.value;
     let ammo = null;
@@ -552,69 +568,129 @@ async function offhand() {
 }
 
 // ---------- t. thrown weapons: Scatter (Core p. 163), Blast (p. 297) ----------
+// #120 and #121 (thread "Fix scatter and Blast fight rules"): code scatters a missed throw (its 1d10 and 2d10 set here
+// through the force list, rolled in the open on a card), no more than half the distance to the target, and lands a
+// Blast on everyone within its yards, the thrower too (SL + Damage on a hit, the weapon's Damage after a scatter; an
+// Incendiary's 1+SL Ablaze). The thrower is trained in Ranged (Throwing) and Ranged (Explosives): an untrained user's
+// weapon has no Qualities in WFRP4e 10.1.2 (so run 2's Bomb had no Blast).
+// Squares are 2 yards: the thrower at column 0, the Post 4 yards off at column 2, Stander 2 yards past it at column 3,
+// Stander 2 one square above the Post.
+// The skill's every number is given: a skill made with no modifier totals NaN in WFRP4e 10.1.2 (modifier + advances +
+// characteristic), and every throw then rolled against no target (PC run 1 of this build, 12-20)
+const skill = (X, name) => inPage(async ({ u, name }) => {
+  const a = fromUuidSync(u);
+  let it = a.items.find((i) => i.type === "skill" && i.name === name);
+  if (!it) [it] = await a.createEmbeddedDocuments("Item", [{ name, type: "skill", system: { characteristic: { value: "bs" },
+    advanced: { value: "adv" }, grouped: { value: "isSpec" }, advances: { value: 0, costModifier: 0, force: false }, modifier: { value: 0 } } }], { skipSpecialisationChoice: true });
+  await window.__ft.sleep(300);
+  it = a.items.get(it?.id);
+  const total = Number(it?.system?.total?.value);
+  return !it ? { error: `no ${name} made` } : !Number.isFinite(total) ? { error: `${name} totals ${it.system?.total?.value}` } : { id: it.id, name: it.name, total };
+}, { u: X.uuid, name });
+const ablazeOn = (xs) => inPage((us) => us.map((u) => { const c = fromUuidSync(u)?.hasCondition?.("ablaze"); return c ? Number(c.conditionValue ?? 1) || 1 : 0; }), xs.map((x) => x.uuid));
 async function thrown() {
   const b = await room("t.", 5, 3); if (!b) return;
   const cs = await castAll("t.", [["Test Thrower", sq(b, 0, 1), 40], ["Test Post", sq(b, 2, 1), 60], ["Test Stander", sq(b, 3, 1), 40], ["Test Stander 2", sq(b, 2, 0), 40]]);
   if (!cs) return;
   const [H, P, S1, S2] = cs;
   info(`t. ${H.name}'s Ballistic Skill set to 40: ${await setChar(H, "bs", 40)}; ${P.name} 4 yards off, ${S1.name} and ${S2.name} 2 yards from it`);
-  const throwAt = async (w, roll, label) => {
+  const trained = {};
+  for (const n of ["Ranged (Throwing)", "Ranged (Explosives)"]) {
+    const k = await skill(H, n);
+    if (k.error) { fail(`t. set-up: ${n}`, k.error); return; }
+    trained[n] = k.id;
+    info(`t. ${H.name} trained in ${n}: total ${k.total}`);
+  }
+  const throwAt = async (w, roll, label, more = {}) => {
     await fresh(H);
-    const { at, t0 } = await npcLine(`> Attack: ${H.name} on ${P.name}, ${w.name}`, [{ roll, hitloc: 50 }]);
+    const { at, t0 } = await npcLine(`> Attack: ${H.name} on ${P.name}, ${w.name}`, [{ roll, hitloc: 50, ...more }]);
     const c = at?.messageId ? await card(at.messageId) : null;
     const r = await told(at?.messageId && roll < 50 ? at.messageId : null, t0);
     say(label, r);
     if (c) info(`${label}: the card ${c.roll} against ${c.target}, ${c.outcome}${c.scatter ? `, ${c.scatter}` : ""}${c.misfire ? `, ${c.misfire}` : ""}; tables ${c.tables.join(", ") || "none"}${c.other ? `; ${c.other}` : ""}`);
     return { c, r, t0 };
   };
+  const names = [P, S1, S2, H].map((x) => x.name).join(", ");
 
   const axe = await give(H, { type: "weapon", name: "Throwing Axe" });
   if (axe.error) fail("t1. set-up: a Throwing Axe", axe.error);
   else {
-    const { c, r, t0 } = await throwAt(axe, 76, "t1. a Throwing Axe misses");
+    // 1d10 = 2 (straight past the target), 2d10 = 12 yards: capped at half the 4 yards, 2 yards past the Post
+    const { c, r, t0 } = await throwAt(axe, 76, "t1. a Throwing Axe misses", { scatter: [2, 12] });
     if (c?.outcome !== "failure") fail("t1. set-up: 76 misses", c);
     else {
       check(!!c.scatter && c.tables.includes("scatter"), "t1. the system marks the missed throw to Scatter (a table on its card)", c);
-      book((await chatSince(t0, /scatter/)).some((x) => /\d+\s*yds?\b|at your feet|target's feet/i.test(x)), "t1. the 1d10 and the 2d10 are rolled where the table sees them", await chatSince(t0, /scatter/));
-      book(/scatter|lands?\b/i.test(r.line ?? ""), "t1. the line to the DM says where the axe landed", r.line);
+      const cards = await chatSince(t0, /Scatter/);
+      check(cards.some((x) => /Scatter \(Core p\. 163\): Test Thrower's Throwing Axe missed Test Post\. 1d10 = 2: straight past the target.*2d10 = 12 yards/.test(x)),
+        "t1. the 1d10 and the 2d10 are rolled where the table sees them (#120: a card of code's own)", cards);
+      check(/The Throwing Axe scattered \(Core p\. 163; 1d10 = 2, 2d10 = 12 yards.*\): it landed 2 yards from Test Post, straight past the target, away from the thrower/.test(r.line ?? ""),
+        "t1. the line to the DM says where the axe landed", r.line);
+      check(/no more than half the 4 yards to Test Post: 2\)/.test(r.line ?? ""), "t2. the half-distance cap: 12 yards rolled, 2 at most (half the 4 yards to the target)", r.line);
+      check(!/Blast/.test(r.line ?? ""), "t1. a Throwing Axe has no Blast: nobody else is hit", r.line);
     }
   }
-  gap("t2. the half-distance cap: a missed throw lands at most half the distance to the target from it (from the system's code: its scatter roll is 2d10 yards and takes no distance; nothing in the kit caps it)");
   const jav = await give(H, { type: "weapon", name: "Javelin" });
   if (jav.error) fail("t3. set-up: a Javelin", jav.error);
   else {
-    const { c } = await throwAt(jav, 5, "t3. a Javelin hits");
+    const { c, r } = await throwAt(jav, 5, "t3. a Javelin hits");
     check(c?.outcome === "success" && !c.scatter, "t3. a thrown weapon that hits does not scatter", c);
+    check(!/scattered/.test(r?.line ?? ""), "t3. and its line says none", r?.line);
   }
   await revive(P, 60);
 
   const bomb = await give(H, { type: "weapon", name: "Bomb" });
   if (bomb.error) info(`t4-t6. no Bomb: ${bomb.error}`);
   else {
-    info(`t4. the Bomb: group ${bomb.group}, Damage ${bomb.damage}, range ${bomb.range}`);
-    let { c } = await throwAt(bomb, 76, "t4. a Bomb misses");
-    if (c?.outcome === "failure") book(!!c.scatter, "t4. a missed Bomb scatters (Dustin's answer 2)", c);
-    else fail("t4. set-up: 76 misses", c);
-    const w0 = await woundsOf([P, S1, S2, H]);
-    ({ c } = await throwAt(bomb, 5, "t5. a Bomb hits"));
+    info(`t4. the Bomb: group ${bomb.group}, Damage ${bomb.damage}, range ${bomb.range}, qualities ${bomb.qualities || "none read"}`);
+    // 1d10 = 7 (back towards the thrower), 2d10 = 3 yards: capped at 2, one square short of the Post, between the two
+    let w0 = await woundsOf([P, S1, S2, H]);
+    let { c, r, t0 } = await throwAt(bomb, 76, "t4. a Bomb misses", { scatter: [7, 3], blastLoc: 50 });
     await sleep(2000);
-    const w1 = await woundsOf([P, S1, S2, H]);
-    info(`t5. Wounds of ${[P, S1, S2, H].map((x) => x.name).join(", ")}: ${w0.join(", ")} before, ${w1.join(", ")} after`);
+    let w1 = await woundsOf([P, S1, S2, H]);
+    info(`t4. Wounds of ${names}: ${w0.join(", ")} before, ${w1.join(", ")} after`);
+    if (c?.outcome !== "failure") fail("t4. set-up: 76 misses", c);
+    else {
+      check(/The Bomb scattered \(Core p\. 163; 1d10 = 7, 2d10 = 3 yards, no more than half the 4 yards to Test Post: 2\): it landed 2 yards from Test Post, short of the target, straight back towards the thrower/.test(r.line ?? ""),
+        "t4. a missed Bomb scatters (Dustin's answer 2), half the distance at most", r.line);
+      check(/Blast 5 \(Core p\. 297\): everyone within 5 yards of where it landed is caught, with no test to avoid it: \d+ damage each \(the weapon's Damage, no SL, after a scatter\)/.test(r.line ?? ""),
+        "t4. its Blast goes off where it landed: the weapon's Damage, no SL (Dustin's answer 4)", r.line);
+      check(w1.every((x, i) => x < w0[i]), `t4. everyone within 5 yards of where it landed loses Wounds (${names}, the thrower 2 yards off)`, { before: w0, after: w1 });
+      check([P, S1, S2, H].every((x) => new RegExp(`${x.name}(?: \\(a PC\\))?, [\\d.]+ yards off: \\d+ damage to the`).test(r.line ?? "")), "t4. the line names each one caught and their harm", r.line);
+      const locs = await chatSince(t0, /Blast<\/b>: hit location/);
+      check(locs.length === 4, "t4. a hit location rolled in the open for each of the four", locs);
+      try {
+        const fx = await ev(`MalusEffects.ask("state")`, 20000);
+        const boom = (fx?.plays ?? []).filter((p) => (p.at ?? 0) >= t0).flatMap((p) => p.plan ?? []).find((x) => x.part === "explosion");
+        info(`t4. the map effect: the explosion at ${JSON.stringify(boom?.at ?? null)} (a spot, {point}, where code landed it)`);
+      } catch (e) { info(`t4. the map effect: not read (${e.message})`); }
+    }
+    for (const x of [P, S1, S2, H]) await revive(x);
+    await give(H, { type: "weapon", name: "Bomb" });
+    w0 = await woundsOf([P, S1, S2, H]);
+    ({ c, r, t0 } = await throwAt(bomb, 5, "t5. a Bomb hits", { blastLoc: 50 }));
+    await sleep(2000);
+    w1 = await woundsOf([P, S1, S2, H]);
+    info(`t5. Wounds of ${names}: ${w0.join(", ")} before, ${w1.join(", ")} after`);
     if (c?.outcome !== "success") fail("t5. set-up: 5 hits", c);
     else {
-      book(/yard Blast/i.test(c.other ?? ""), `t5. the system's card carries the Blast's template button (the Bomb's qualities: ${bomb.qualities || "none read"})`, c.other);
-      book(w1[1] < w0[1] && w1[2] < w0[2], `t5. everyone within 5 yards of the struck point takes the Damage (${S1.name} and ${S2.name}, 2 yards off)`, { before: w0, after: w1 });
-      book(w1[3] < w0[3], `t5. the thrower too, when within the Blast (${H.name}, 4 yards off)`, { before: w0[3], after: w1[3] });
+      info(`t5. the system's card ${/yard Blast/i.test(c.other ?? "") ? "carries" : "does not carry"} the Blast's template button (the thrower is trained now): ${c.other || "nothing"}`);
+      check(new RegExp(`Blast 5 \\(Core p\\. 297\\): everyone within 5 yards of ${P.name} is caught, with no test to avoid it: \\d+ damage each \\(the weapon's Damage \\+ ${c.sl} SL\\)`).test(r.line ?? ""),
+        "t5. the line names the Blast at the struck target, SL + Damage", r.line);
+      check(w1[0] < w0[0], `t5. ${P.name}, struck, takes the attack's own hit`, { before: w0[0], after: w1[0] });
+      check(w1[1] < w0[1] && w1[2] < w0[2], `t5. everyone within 5 yards of the struck point takes the Damage (${S1.name} and ${S2.name}, 2 yards off)`, { before: w0, after: w1 });
+      check(w1[3] < w0[3], `t5. the thrower too, when within the Blast (${H.name}, 4 yards off)`, { before: w0[3], after: w1[3] });
+      const once = (String(r.line ?? "").match(new RegExp(`${P.name}, [\\d.]+ yards off`, "g")) ?? []).length;
+      check(once === 0, `t5. ${P.name} is not hit a second time by the Blast`, r.line);
     }
     for (const x of [P, S1, S2, H]) await revive(x);
     await give(H, { type: "weapon", name: "Bomb" });
     const Q0 = await count(H, bomb.id), WH = (await snap(H)).wounds;
-    let r;
-    ({ c, r } = await throwAt(bomb, 88, "t6. a Bomb fails on 88"));
+    ({ c, r } = await throwAt(bomb, 88, "t6. a Bomb fails on 88", { scatter: [2, 4] }));
     check(c?.outcome === "failure" && !!c.misfire, "t6. an Explosive weapon that fumbles on an even roll: the system marks a misfire", c);
     if (c?.misfire) {   // #119: it blows up in the thrower's hand
       await sleep(1500);
       check(/misfired \(Core p\. 160\)/.test(r?.line ?? ""), "t6. the line names the Bomb's misfire", r?.line);
+      check(!/scattered|Blast \d/.test(r?.line ?? ""), "t6. a misfired Bomb does not scatter: it blew up in the hand", r?.line);
       check((await snap(H)).wounds < WH, `t6. ${H.name} takes its Damage on the primary arm`, { before: WH, after: (await snap(H)).wounds });
       const Q1 = await count(H, bomb.id);
       check(Q1 === Q0 - 1, `t6. one Bomb is gone, not two (${Q0} carried: the throw spent the one that blew up)`, { before: Q0, after: Q1 });
@@ -625,14 +701,38 @@ async function thrown() {
   const inc = await give(H, { type: "weapon", name: "Incendiary" });
   if (inc.error) info(`t7. no Incendiary: ${inc.error}`);
   else {
-    const { c } = await throwAt(inc, 5, "t7. an Incendiary hits");
+    info(`t7. the Incendiary: group ${inc.group}, Damage ${inc.damage}, qualities ${inc.qualities || "none read"}`);
+    const w0 = await woundsOf([P, S1, S2, H]);
+    const { c, r } = await throwAt(inc, 5, "t7. an Incendiary hits", { blastLoc: 50 });
     await sleep(2000);
-    const ab = await inPage((us) => us.map((u) => { const a = fromUuidSync(u); return Number(a?.hasCondition?.("ablaze")?.conditionValue ?? (a?.hasCondition?.("ablaze") ? 1 : 0)); }), [P, S1, S2, H].map((x) => x.uuid));
-    info(`t7. Ablaze on ${[P, S1, S2, H].map((x) => x.name).join(", ")}: ${ab.join(", ")} (SL ${c?.sl ?? "?"})`);
+    const ab = await ablazeOn([P, S1, S2, H]), w1 = await woundsOf([P, S1, S2, H]);
+    info(`t7. Ablaze on ${names}: ${ab.join(", ")} (SL ${c?.sl ?? "?"}); Wounds ${w0.join(", ")} before, ${w1.join(", ")} after`);
     if (c?.outcome !== "success") fail("t7. set-up: 5 hits", c);
-    else book(ab[1] > 0 && ab[2] > 0, `t7. every one within 4 yards gets 1+SL Ablaze (${S1.name} and ${S2.name})`, ab);
+    else {
+      const want = 1 + Math.max(0, c.sl);
+      check(ab[1] === want && ab[2] === want, `t7. every one within 4 yards gets 1+SL Ablaze, ${want} (${S1.name} and ${S2.name})`, ab);
+      check(ab[3] === want, `t7. the thrower too, 4 yards off (${H.name})`, ab[3]);
+      check(ab[0] === want, `t7. ${P.name}, struck, gets the same ${want}, not twice`, ab[0]);
+      check(w1[1] === w0[1] && w1[2] === w0[2] && w1[3] === w0[3], "t7. an Incendiary does no damage of its own to those caught (Damage: Special)", { before: w0, after: w1 });
+      check(new RegExp(`Blast 4 \\(Core p\\. 297\\).*${want} Ablaze each \\(Core p\\. 295, 1\\+SL\\)`).test(r?.line ?? ""), "t7. the line names the Blast and its Ablaze", r?.line);
+    }
   }
   for (const x of [P, S1, S2, H]) await revive(x);
+  // an untrained thrower's Bomb has no Qualities (Core p. 294): no Blast, and the line says why
+  if (!bomb.error && trained["Ranged (Explosives)"]) {
+    await drop(H, [trained["Ranged (Explosives)"]]);
+    await give(H, { type: "weapon", name: "Bomb" });
+    const w0 = await woundsOf([P, S1, S2, H]);
+    const { c, r } = await throwAt(bomb, 5, "t8. an untrained thrower's Bomb hits", { blastLoc: 50 });
+    await sleep(2000);
+    const w1 = await woundsOf([P, S1, S2, H]);
+    if (c?.outcome !== "success") fail("t8. set-up: 5 hits", c);
+    else {
+      check(/The Bomb's Blast 5 does not work: its thrower is not trained in its skill/.test(r?.line ?? ""), "t8. the line says why an untrained thrower's Bomb has no Blast", r?.line);
+      check(w1[0] < w0[0] && w1[1] === w0[1] && w1[2] === w0[2] && w1[3] === w0[3], `t8. only ${P.name}, struck, is hurt`, { before: w0, after: w1 });
+    }
+    for (const x of [P, S1, S2, H]) await revive(x);
+  }
 }
 
 // ---------- s. Surprise (Core pp. 156-157, 169) ----------
@@ -944,10 +1044,55 @@ async function falls() {
   check(s2.wounds === 0 && (s2.crits > 0 || /Critical/i.test(r.line ?? "")), `f2. a fall to 0 Wounds: its Critical Wound, at a rolled hit location`, { snap: s2, line: r.line });
 }
 
+// ---------- g. Ranged Weapon Groups (Core p. 297, #118) ----------
+// A Core "Human" has no Ranged skill. Its Weapon Skill and Ballistic Skill are set apart (25 and 45), so a shot set up on
+// the wrong one shows on its card's target. Every shot is a set miss (94, no double) at 8 yards (Short Range for each).
+async function groups() {
+  const b = await room("g.", 6, 2); if (!b) return;
+  const cs = await castAll("g.", [["Test Shooter", sq(b, 0, 0), 40], ["Test Butt", sq(b, 4, 0), 40]]); if (!cs) return;
+  const [X, T] = cs;
+  info(`g. ${X.name}'s Weapon Skill ${await setChar(X, "ws", 25)}, Ballistic Skill ${await setChar(X, "bs", 45)}`);
+  const shot = async (label, w) => {
+    await fresh(X); await load(X, w.id);
+    const p = await npcLine(`> Attack: ${X.name} on ${T.name}, ${w.name}`, [{ roll: 94, hitloc: 50 }]);
+    const c = p.at?.messageId ? await card(p.at.messageId) : null;
+    const r = await told(p.at?.messageId ?? null, p.t0, { ms: 30000 });
+    info(`${label}: ${c ? `target ${c.target}, modifier ${c.mod}; ${c.mods || "(no modifier list)"}` : `no shot (${JSON.stringify(p.at)})`}`);
+    await force([]);
+    return { c, r, p };
+  };
+  // g1. a Bow with no Ranged (Bow): its line does nothing and says why, by the book, and what it can attack with
+  const bow = await give(X, { type: "weapon", name: "Bow", untrained: true });
+  if (bow.error) { fail("g. set-up: a Bow", bow.error); return; }
+  const g1 = await shot("g1. the Bow with no skill", bow);
+  const l1 = (await lines(g1.p.t0)).join(" | ");
+  check(!g1.c && /has no Ranged \(Bow\): a Ranged Test needs the weapon's own Specialisation \(Core p\. 297.*cannot shoot the Bow\./.test(l1),
+    "g1. an NPC's Bow with no Ranged (Bow) is refused on its line (Core p. 297), with the reason", { at: g1.p.at, lines: l1.slice(0, 600) });
+  // g2. with Ranged (Bow) 5: shot on the skill (Ballistic Skill 45 + 5), never on Weapon Skill
+  info(`g2. ${JSON.stringify(await giveRangedSkill(X.uuid, "bow", 5))}`);
+  const g2 = await shot("g2. the Bow with Ranged (Bow) 5", bow);
+  check(!!g2.c && g2.c.target - g2.c.mod === 50, "g2. with Ranged (Bow) 5 the Bow is shot on the skill, 50 before its modifiers (Ballistic Skill 45 + 5, not Weapon Skill 25)", g2.c);
+  // g3, g4. a Crossbow with no skill is shot on Ballistic Skill (p. 297): its target as with Ranged (Crossbow) at 0 advances
+  const xb = await give(X, { type: "weapon", name: "Crossbow", untrained: true });
+  if (xb.error) { fail("g. set-up: a Crossbow", xb.error); return; }
+  const g3 = await shot("g3. the Crossbow with no skill", xb);
+  info(`g4. ${JSON.stringify(await giveRangedSkill(X.uuid, "crossbow", 0))}`);
+  const g4 = await shot("g4. the Crossbow with Ranged (Crossbow) 0", xb);
+  check(!!g3.c && !!g4.c && g3.c.target === g4.c.target, `g3. a Crossbow with no skill is shot on Ballistic Skill: ${g3.c?.target} as with Ranged (Crossbow) at 0 advances (${g4.c?.target})`, { g3: g3.c, g4: g4.c });
+  // g5, g6. a Pistol with Ranged (Engineering) 5 (p. 297: Blackpowder without penalty): as with Ranged (Blackpowder) 5
+  const pis = await give(X, { type: "weapon", name: "Pistol", untrained: true });
+  if (pis.error) { fail("g. set-up: a Pistol", pis.error); return; }
+  info(`g5. ${JSON.stringify(await giveRangedSkill(X.uuid, "engineering", 5))}`);
+  const g5 = await shot("g5. the Pistol by Ranged (Engineering) 5", pis);
+  info(`g6. ${JSON.stringify(await giveRangedSkill(X.uuid, "blackpowder", 5))}`);
+  const g6 = await shot("g6. the Pistol by Ranged (Blackpowder) 5", pis);
+  check(!!g5.c && !!g6.c && g5.c.target === g6.c.target, `g5. a Pistol by Ranged (Engineering) 5 is shot as by Ranged (Blackpowder) 5: ${g5.c?.target} and ${g6.c?.target}`, { g5: g5.c, g6: g6.c });
+}
+
 await quietAll();
 try {
   for (const [k, part, name] of [["m", misfires, "misfires"], ["o", offhand, "off-hand"], ["t", thrown, "thrown weapons"], ["s", surprise, "Surprise"],
-    ["d", deathblows, "Deathblow"], ["r", shooting, "Shooting into Melee"], ["f", falls, "falls"]]) {
+    ["d", deathblows, "Deathblow"], ["r", shooting, "Shooting into Melee"], ["f", falls, "falls"], ["g", groups, "Ranged Weapon Groups"]]) {
     if (!want(k)) continue;
     console.log(`---------- ${k}. ${name} ----------`);
     try { await part(); } catch (e) { fail(`${k}. the ${name} checks ran to their end`, e?.message ?? String(e)); }

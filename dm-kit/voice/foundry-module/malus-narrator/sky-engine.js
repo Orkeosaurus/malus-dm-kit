@@ -13,7 +13,7 @@
 import { bandList } from "./ranges-engine.js";
 import { speciesKey } from "./fallen-engine.js";
 
-export const BUILD = "skycraft #111 B3 2026-12-19";
+export const BUILD = "skycraft #111 B3 2026-12-19, #118 2026-12-20 (a vehicle shot at by its Size, a Gyrocopter's Steam Gun)";
 export const FLAG = "malusSky";       // a craft's TOKEN: {pilot: token id | null, coal: {at, shots, said} | null};
                                       // a bought craft's ACTOR: {owner, pilot (actor id), space, made, sheet}
 export const ABOARD = "malusAboard";  // a person's TOKEN aboard a craft: {craft: the craft's token id, dx, dy}
@@ -161,6 +161,80 @@ export function dur(secs) {
   return h ? (r ? `${h} h ${r} min` : `${h} h`) : `${r} min`;
 }
 
+// ---------------------------------------------------------------- a shot at a vehicle: its Size (#118)
+// Core p. 162, "Size" ("an important factor when shooting at a target"), by height or length: Tiny less than a foot
+// -30, Little up to 2 feet -20, Small up to 4 -10, Average up to 7 +0, Large up to 12 +20, Enormous up to 20 +40,
+// Monstrous 20 feet and more +60. The Dwarfs book's vehicle tables give each of its craft a Length in yards ("Attacks
+// against vehicles usually gain a bonus due to the vehicle's Enormous or Monstrous Size", Vehicle Rules); the Enemy in
+// Shadows Companion: "most vehicles are Large targets (+20)" (Attacks on Vehicles). WFRP4e 10.1.2 reads no Size on a
+// vehicle's sheet and counted a Gyrocopter Tiny (-30) (#111 Build 3's PC test).
+export const SIZES = [
+  { key: "tiny", name: "Tiny", feet: 1, mod: -30 }, { key: "ltl", name: "Little", feet: 2, mod: -20 },
+  { key: "sml", name: "Small", feet: 4, mod: -10 }, { key: "avg", name: "Average", feet: 7, mod: 0 },
+  { key: "lrg", name: "Large", feet: 12, mod: 20 }, { key: "enor", name: "Enormous", feet: 20, mod: 40 },
+  { key: "mnst", name: "Monstrous", feet: Infinity, mod: 60 },
+];
+// yards long -> the size of that length (Core p. 162) | null
+export function sizeByLength(yards) {
+  const ft = Number(yards) * 3;
+  if (!(ft > 0)) return null;
+  return ft < 1 ? SIZES[0] : SIZES.slice(1).find((s) => ft <= s.feet);
+}
+// the Length (Yards) column of the Dwarfs book's Skycraft, Steamcraft and Watercraft tables, by the sheet's name
+const BOOK_YD = [
+  [/\bgyrocopters?\b/i, 5, "Gyrocopter"], [/\bgyrobombers?\b/i, 8, "Gyrobomber"], [/\bballoons?\b/i, 15, "War Balloon"],
+  [/\bairship\W*\(?\s*large\b|\blarge\s+airship\b/i, 45, "Airship (Large)"], [/\bairship\W*\(?\s*medium\b|\bmedium\s+airship\b/i, 30, "Airship (Medium)"],
+  [/\bairships?\b/i, 15, "Airship (Small)"],   // the smallest the book gives: any airship is Monstrous
+  [/\bearth\s+borer\b/i, 8, "Earth Borer Cab"], [/\bmining\s+carriage\b/i, 10, "Mining Carriage"],
+  [/\blongships?\b/i, 25, "Longship"], [/\bsteam\s+barges?\b/i, 30, "Steam Barge"], [/\bgunboats?\b/i, 25, "Gunboat"],
+  [/\bmonitors?\b/i, 35, "Monitor"], [/\bironclads?\b/i, 50, "Ironclad"], [/\bdreadnoughts?\b/i, 70, "Dreadnought"],
+  [/\bnautilus\b/i, 40, "Nautilus Submersible"],
+];
+// the book's craft a vehicle is: its names one at a time, in order (sky.js vehicleNames: its sheet's first), the first
+// that names one wins, so a War Balloon named "Gyrocopter Hunter" on its token stays a balloon -> [re, yards, sheet] | null
+export function bookCraft(names) {
+  for (const n of [].concat(names ?? []).flatMap((x) => String(x ?? "").split(/\s+\/\s+/))) {
+    const hit = BOOK_YD.find(([re]) => re.test(n));
+    if (hit) return hit;
+  }
+  return null;
+}
+// a vehicle shot at, by its names (a list, or joined by " / ") -> {key, name, mod, yards, sheet, why}
+export function vehicleSize(name) {
+  const hit = bookCraft(name);
+  if (hit) {
+    const s = sizeByLength(hit[1]);
+    return { ...s, yards: hit[1], sheet: hit[2], why: `${hit[2]}, ${yd(hit[1])} long (Dwarfs), Core p. 162` };
+  }
+  return { ...SIZES.find((x) => x.key === "lrg"), yards: null, sheet: null, why: "most vehicles are Large targets (Enemy in Shadows Companion)" };
+}
+// the system's own size line on a test's card ("Shooting at a Tiny target. (-30 Modifier)") -> {name, mod, text, label
+// (the words before its modifier)} | null
+export function sizeLine(text) {
+  const m = String(text ?? "").match(/Shooting at an?\s+(Tiny|Little|Small|Average|Large|Enormous|Monstrous)\s+target\.?\s*\(\s*([+-]?\d+)\s*Modifier\s*\)/i);
+  return m ? { name: m[1], mod: Number(m[2]), text: m[0], label: m[0].replace(/\s*\(\s*[+-]?\d+\s*Modifier\s*\)$/i, "") } : null;
+}
+const an = (w) => (/^[aeiou]/i.test(String(w)) ? "an" : "a");
+// a shot at a vehicle: the books' size in place of what the system gave (had) -> {...vehicleSize, n: the change, label}
+export function vehicleShot({ name, had = 0 } = {}) {
+  const s = vehicleSize(name);
+  return { ...s, n: s.mod - (Number(had) || 0), label: `Shooting at ${an(s.name)} ${s.name} target: ${s.why}` };
+}
+
+// ---------------------------------------------------------------- a craft's own weapon (#118)
+// Dwarfs, "Gyrocopter and Variants": "Most are equipped with a Steam Gun" (the pilot "also operates the steam cannon");
+// Gyrobombers carry "a lighter Clattergun in place of the Gyrocopter's main weapon". The Dwarfs pack's vehicle sheets carry
+// neither (#111 Build 3's PC test). Aerial Bombs and Grudgebuster racks: the book gives no number, so none by code; the
+// other craft are "rarely heavily armed" or armed as their makers whim.
+export const ITEMS_PACK = "wfrp4e-dwarfs.items";
+export function armsOf(name) {
+  const sheet = bookCraft(name)?.[2];
+  return sheet === "Gyrobomber" ? ["Clattergun"] : sheet === "Gyrocopter" ? ["Steam Gun"] : [];
+}
+// what code adds to a craft's sheet: none when it carries a weapon of its own (have: its weapons' names; a variant's
+// Brimstone Gun, the DM's choice), else the book's
+export const armsMissing = (name, have = []) => ((have ?? []).some((h) => norm(h)) ? [] : armsOf(name));
+
 // ---------------------------------------------------------------- where someone sits aboard
 // craft: its box {x, y, w, h} in pixels; size: the person's {w, h}; S: a square; taken: the boxes of those aboard.
 // The first square of the craft nobody aboard stands on, row by row; when every square is taken, a quarter square in
@@ -247,5 +321,6 @@ export const S = {
   past: "Flying target: one range band further is past Extreme: the shot cannot reach.",
   flew: (mount, yards) => `${mount} is ${yd(yards)} up, its rider with it.`,
   flewDown: (mount) => `${mount} landed, its rider with it.`,
+  armed: (craft, names) => `${craft} carries its ${names.join(" and ")} (Dwarfs), on the craft's sheet: whoever is aboard fires it from there, with Ranged (Engineering).`,
   ruleZero: (pc, craft) => `${first(pc)} pilots ${craft}: only their player flies it (Rule Zero).`,
 };

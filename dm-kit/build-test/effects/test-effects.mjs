@@ -29,7 +29,7 @@ import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
-import { F, FOE, sleep, pass, fail, info, check, finish, ev, inPage, ready, campaign, setupFight, backToStart, reloadClaude, install } from "../fight-engine/fight-lib.mjs";
+import { F, FOE, sleep, pass, fail, info, check, finish, ev, inPage, ready, campaign, setupFight, backToStart, reloadClaude, install, giveRangedSkill } from "../fight-engine/fight-lib.mjs";
 import { cdp, installMeasure, SHOT_CSS, SHOT_CSS_LIST, screenFor, watchConsole, OURS } from "./fx-lib.mjs";
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
@@ -226,6 +226,8 @@ const armed = await inPage(async ({ foe }) => {
   return out;
 }, setup);
 info(`the Bandit's shots: ${JSON.stringify(armed)}`);
+// and the skill for each (#118: an NPC's ranged weapon with no Ranged (Specialisation) is refused, Core p. 297)
+for (const g of ["bow", "blackpowder"]) info(`the Bandit's ${g} skill: ${JSON.stringify(await giveRangedSkill(setup.foe.uuid, g))}`);
 
 const melee = (T) => (T.foeMelee ? `, ${T.foeMelee}` : "");   // the Bandit's blow, never its bow or pistol by default
 const unhide = () => inPage(async (foe) => { const t = window.__ft.hub()?.tokens.get(foe.token); if (t?.hidden) await t.update({ hidden: false }); return true; }, setup.foe);

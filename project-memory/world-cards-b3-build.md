@@ -15,7 +15,7 @@ B2 [[world-cards-b2-build]].
 bumped); model 67.2 MB in J:\...\Malus DM\local-model\embed\. Threshold 0.56 from the test file (best ordinary 0.5591),
 15 of 20 paraphrases (misses: innkeeper/smith/peddler lines scoring a toll card higher), 0 of 20 ordinary; bge's own
 query prefix also 15/20 (switch keeps ""). A prompt 13-17 ms vs 200 cards; whole match 7-16 ms. Check Malus green.
-Seen, not filed: in the real DM turn the prompt pointed to the seeded Hobb's Yard (known: false, never visited) and the
+Filed 12-20 as #126, coded on its own branch ([[wording-slips-build]]): in the real DM turn the prompt pointed to the seeded Hobb's Yard (known: false, never visited) and the
 DM said "Nothing in my notes puts a place with a broken wheel..." and asked which place; maybe fine, maybe a slip of
 B1's "never not-in-my-notes while the card is unread" rule. Told him; his call.
 
