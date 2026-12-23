@@ -176,7 +176,9 @@ Related: [[sandbox-design]], [[pc-step]]
     12-23, (c) #110 check gaps thread told ([[scatter-blast-build]]).
     (b) #118 skycraft slips DONE, PASSED 12-23 (main 87b69c9, 66c4241, 55395b3; his card "Yes, run it now"); #118 CLOSED;
     PC free from ~05:40Z 12-23, (a)'s #121 Incendiary thread told ([[skycraft-slips-build]]). #129 (a melee hit on a
-    vehicle fails) filed 12-23, NOT placed.
+    vehicle; Dustin 12-23 08:42Z "fix it next") DONE, PASSED 12-23 (run 3 at cb6e41f2, 77/77; main 4e2a00c5 to cb6e41f2; his
+    card "Yes, in its turn"); #129 CLOSED; PC free from ~10:52Z 12-23 but for the Rule Zero trial ([[vehicle-blow-build]]).
+    Driven vehicles #131 has what it needed first.
     (c) #110 check gaps DONE, PASSED 12-23 first run (main acd4dff; his card "Yes, in its turn"); PC free from ~05:55Z
     12-23, (d) #126 thread told. Its bare-hands piece DONE, PASSED 12-23 first run (main 3c729b2, taken between (e)'s
     runs); PC back to (e) from ~06:35Z ([[rule-zero-check-gaps-build]]).
