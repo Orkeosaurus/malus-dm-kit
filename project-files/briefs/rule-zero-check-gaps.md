@@ -6,8 +6,8 @@ branch `claude/project-thread-thoex6`; its merge and PC step wait their turn in 
 the skycraft slips) and Dustin's yes. Generic for any campaign. No question was asked: it follows #110's brief, part E
 ("the practice checks see a passed turn, stop flagging rolls the DM set aside"), and its PC step's own notes.
 
-**Status: CODED, not on main.** Cloud checks passed; a code review's eight findings fixed (decisions 1 to 3 below say
-how).
+**Status: on main 2026-12-23 for its PC step** (Dustin's card "Yes, in its turn", 12-22 11:47 PM ET). Cloud checks
+passed; a code review's eight findings fixed (decisions 1 to 3 below say how).
 
 ## Goal
 
@@ -88,7 +88,8 @@ cleared; the skill while defending, off its turn, out of a fight, or when no wea
 also has a shot and a misfire-alone line fought, a line where the PC is only the target, an earlier roll's line, and a
 roll named by its weapon alone.
 
-**PC step** (Foundry open, no player in the game, after the merge is in):
+**PC step** (Foundry open, no player in the game, after the merge is in): the bridge restarted first
+(`node dm-kit/build-test/resume-rule/restart-bridge.mjs`: it imports `practice_checks.py`), then
 `node dm-kit/build-test/rule-zero-gaps/test-rule-zero-gaps.mjs`
 
 1. Night 2354 rechecked: no own-roll break on Gundrik's attack or parry; his attack a `sheet-attack` note. 0051 and the
