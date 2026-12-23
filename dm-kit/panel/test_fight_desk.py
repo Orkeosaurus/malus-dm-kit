@@ -406,6 +406,13 @@ class Prompts(unittest.TestCase):
         self.assertIn("no read, no second try", part)
         self.assertIn("say nothing of it at the table", part)
 
+    def test_the_head_says_when_to_say_nothing(self):
+        # #130's PC step: told that an old attack still waited for its result, the desk read that out to the table
+        with open(HEAD, encoding="utf-8") as f:
+            head = " ".join(f.read().split())
+        self.assertIn("is no beat: answer `> (quiet)` alone, and nothing is shown", head)
+        self.assertIn("Never tell the table that something is open, waiting or with the tracker", head)
+
     def test_the_desk_never_talks_about_itself_at_the_table(self):
         # #33's ninth run: the desk's first reply opened "Its turn, so I'll make the attack."
         with open(HEAD, encoding="utf-8") as f:
@@ -1023,6 +1030,17 @@ class Desk(DeskCase):
         self.assertEqual(st["check"]["missing"], [])
         self.assertGreater(st["check"]["tokens"], 3000)
 
+
+
+class Quiet(DeskCase):
+    def test_a_quiet_answer_shows_nothing_and_keeps_the_fight(self):
+        self.open_fight()
+        told = len(self.dm_texts())
+        self.desk_answers = ["> (quiet)"]
+        self.say('[Fight, from the DM Helper.] "> Attack: Thug on Miri" has no result after 5 minutes: it is still open.', "roll")
+        self.assertEqual(len(self.dm_texts()), told)
+        self.assertIsNotNone(self.d.desk)                               # no failure, no hand-back
+        self.assertEqual(len(self.desks()), 1)
 
 
 class LookUps(DeskCase):
