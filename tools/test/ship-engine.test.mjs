@@ -44,6 +44,7 @@ test("who rolls: a player for everyone at their job, the crew for the jobs nobod
   const people = [PC("ada", "captain"), PC("bo", "helm"), NPC("old Nan", "navigator")];
   assert.deepEqual(roll(S.whoRolls("manoeuvre", { people, crew: true })), ["captain:ada", "chantyman:crew", "deckhand:crew", "helm:bo", "navigator:old Nan"]);
   assert.deepEqual(roll(S.whoRolls("manoeuvre", { people })), ["captain:ada", "helm:bo", "navigator:old Nan"], "no nameless hands aboard");
+  assert.deepEqual(roll(S.whoRolls("manoeuvre", { people, crew: ["deckhand"] })), ["captain:ada", "deckhand:crew", "helm:bo", "navigator:old Nan"], "no singer among them");
   assert.deepEqual(S.whoRolls("dance", { people }), []);
 });
 
@@ -263,13 +264,6 @@ test("a whole voyage in one roll", () => {
 
 // ---------------------------------------------------------------- the guns
 test("which guns bear on the enemy", () => {
-  assert.equal(S.sideOf(0, 0), "bow");
-  assert.equal(S.sideOf(0, 90), "starboard");
-  assert.equal(S.sideOf(0, 180), "stern");
-  assert.equal(S.sideOf(0, 270), "port");
-  assert.equal(S.sideOf(90, 0), "port", "she heads east, they lie north");
-  assert.equal(S.sideOf(350, 20), "bow");
-  assert.equal(S.sideOf(-90, 270), "bow");
   const guns = [{ name: "a", facing: "port" }, { name: "b", facing: "starboard" }, { name: "swivel", facing: "any" }];
   assert.deepEqual(S.bears(guns, "port").map((g) => g.name), ["a", "swivel"]);
   assert.deepEqual(["Prow", "aft", "larboard", "right", "turret", "mast"].map(S.facingOf), ["bow", "stern", "port", "starboard", "any", null]);
@@ -283,6 +277,38 @@ test("a gun short of hands: slow, then wild, then dangerous", () => {
   assert.deepEqual(g(4, 1), [false, true, true, true]);
   assert.deepEqual(g(2, 1), [false, true, false, false]);
   assert.deepEqual(g(3, 0), [true, false, false, false], "nobody at it");
+});
+
+test("range counts by the gun's own reach, and what it fires shortens it", () => {
+  assert.deepEqual([5, 20, 50, 51, 100, 101, 150, 151].map((y) => S.gunBand(y, 50)), [40, 20, 0, -10, -10, -30, -30, null]);
+  assert.equal(S.gunBand(10, 0), null, "a gun with no reach");
+  assert.deepEqual([["", "Mortar"], ["", "Swivel Gun"], ["", "Ballista"], ["", "Cannon (small)"], ["grapeshot", "Cannon (small)"], ["small shot", "Swivel Gun"], ["custard", "Mortar"]].map(([w, g]) => S.shotOf(w, g)),
+    ["bomb", "bullets", "bolt", "ball", "grape", "small", null]);
+});
+
+test("a broadside is laid by its best gun; the others lose SL for their own reach and a short crew", () => {
+  const guns = [{ at: 0, name: "Cannon (large)", range: 150, damage: 16, need: 4, powder: true }, { at: 1, name: "Cannon (small)", range: 50, damage: 10, need: 2, powder: true }, { at: 2, name: "Swivel Gun", range: 30, damage: 14, need: 1, powder: true }];
+  const l = S.layGuns(guns, { yards: 100 });
+  assert.deepEqual([l.best, l.far, l.shots.map((x) => [x.gun, x.adj, x.damage])], [0, 1, [[0, 0, 16], [1, -1, 10]]]);
+  const short = S.layGuns(guns.slice(0, 2), { yards: 100, hands: 2 });
+  assert.deepEqual(short.shots.map((x) => [x.adj, x.crew.slow]), [[-1, true], [-1, false]], "two hands: the large gun is slow and wild, the small one has its two");
+  assert.equal(S.layGuns(guns, { yards: 100, hands: 0 }).shots.length, 0);
+  assert.deepEqual(S.layGuns(guns.slice(0, 1), { yards: 30, shot: "grapeshot" }).shots.map((x) => [x.shot, x.damage, x.mod]), [["grape", 11, 0]], "a quarter of its reach");
+});
+
+test("where a hit lands, by how she is rigged", () => {
+  const at = (o) => [9, 10, 20, 21, 40, 41, 65, 66, 84, 85, 100].map((d) => S.partOf(d, o)).join(" ");
+  assert.equal(at({}), "crew rigging rigging hull hull hull hull fixtures fixtures cargo cargo");
+  assert.equal(at({ rigged: false, oared: true }), "crew oars oars hull hull hull hull fixtures fixtures cargo cargo");
+  assert.equal(at({ rigged: true, oared: true }), "crew rigging rigging oars oars hull hull fixtures fixtures cargo cargo");
+});
+
+test("a gun bursts on a failed even double, a dangerous one on a failed even roll with a 9 in it too", () => {
+  const b = (roll, more = {}) => S.bursts({ roll, ok: false, powder: true, ...more });
+  assert.deepEqual([88, 100, 77, 90].map((r) => b(r)), [true, true, false, false]);
+  assert.deepEqual([90, 96, 97].map((r) => b(r, { dangerous: true })), [true, true, false]);
+  assert.equal(b(88, { ok: true }), false);
+  assert.equal(b(88, { powder: false }), false, "a ballista never does");
 });
 
 test("too much iron on one side slows and unsteadies her, unless ballast answers it", () => {

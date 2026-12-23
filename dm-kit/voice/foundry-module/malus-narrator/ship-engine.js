@@ -28,9 +28,10 @@ export const ROLES = {
 };
 export const roleOf = (word) => Object.keys(ROLES).find((k) => k === lc(word) || lc(ROLES[k].name) === lc(word)) ?? null;
 // The kinds of Crew Test, by the names of the module's own test items. vital: the job whose SL count double, where the book's
-// words say it; it marks the others by print alone, so theirs is read off the module's item (ship.js)
+// words say it (progress: the whirlpool's example); it marks the others by print alone, so theirs is read off the module's
+// item (ship-table.js vitalOf)
 export const TESTS = {
-  progress: { name: "Boat Handling for Progress", re: /progress|headway/, roles: ["captain", "chantyman", "deckhand", "helm", "navigator"], vital: null },
+  progress: { name: "Boat Handling for Progress", re: /progress|headway/, roles: ["captain", "chantyman", "deckhand", "helm", "navigator"], vital: "captain" },
   chase: { name: "Boat Handling for Progress in Pursuits", re: /pursuit|chase|race|racing/, roles: ["captain", "chantyman", "deckhand", "helm", "navigator"], vital: "deckhand" },
   manoeuvre: { name: "Boat Handling for Manoeuvres", re: /manoeuv|maneuv/, roles: ["captain", "navigator", "deckhand", "helm", "chantyman"], vital: "helm" },
   perception: { name: "Perception", re: /percept|lookout|watch/, roles: ["lookout", "navigator", "deckhand", "helm", "chantyman"], vital: "lookout" },
@@ -47,11 +48,11 @@ export const testOf = (word) => ORDER.find((k) => k === lc(word) || TESTS[k].re.
 
 const STEPS = ["veasy", "easy", "average", "challenging", "difficult", "hard", "vhard"];
 export const harder = (difficulty, steps = 1) => STEPS[Math.min(STEPS.length - 1, Math.max(0, STEPS.indexOf(difficulty) + steps))] ?? difficulty;
-// Who rolls for a kind of test. people: those with a name and a job, [{id, name, roles: [key], pc, worthy, hand}]; crew: true
-// when there are hands without a name. A player's character stands for everyone at that job, and more than one there all roll;
+// Who rolls for a kind of test. people: those with a name and a job, [{id, name, roles: [key], pc, worthy, hand}]; crew: the
+// jobs the hands without a name can do, or true for every one. A player's character stands for everyone at that job, and more than one there all roll;
 // an NPC rolls for a job no PC has, or beside one when worthy (a patron, a nemesis). hand: a PC whose job is not needed here
 // and who chose to lend one: a deckhand. Two jobs in one test: both rolls two steps harder.
-// -> [{role, id, name, pc, harder}]; id null: the crew, one roll a job at its own skill
+// -> [{role, id, name, pc, harder, crew?}]; crew: the hands without a name, one roll a job at their own skill
 export function whoRolls(kind, { people = [], crew = false } = {}) {
   const t = TESTS[kind], out = [];
   if (!t) return out;
@@ -63,7 +64,7 @@ export function whoRolls(kind, { people = [], crew = false } = {}) {
     const at = jobs.filter((j) => j.mine.includes(role)), pcs = at.filter((j) => j.p.pc);
     const npcs = at.filter((j) => !j.p.pc).filter((j, i) => j.p.worthy || (!pcs.length && i === 0));
     for (const { p, mine } of [...pcs, ...npcs]) out.push({ role, id: p.id ?? null, name: p.name, pc: !!p.pc, harder: mine.length > 1 ? 2 : 0 });
-    if (!pcs.length && !npcs.length && crew) out.push({ role, id: null, name: ROLES[role].name, pc: false, harder: 0 });
+    if (!pcs.length && !npcs.length && (crew === true || (crew || []).includes(role))) out.push({ role, id: null, name: "the crew", crew: true, pc: false, harder: 0 });
   }
   return out;
 }
@@ -153,23 +154,18 @@ const MOOD = {
 export const MOOD_WORDS = Object.keys(MOOD);
 export const moodKey = (word) => MOOD_WORDS.find((k) => lc(k) === lc(word)) ?? null;
 export const moodDice = (key) => MOOD[key]?.[1] ?? 0;
-// A thing done, dice its d10s. mood: {did: {key: n}, other: n} -> {mood, n} or {again: true}: each counts once, a sacrifice
-// only when it is worth more than the last, a priest's sins and the moon as they now stand
+// A thing done, dice its d10s. mood: {did: [{key, n}], other: n} -> {mood, n, again}: each counts once, a sacrifice or a
+// prayer only when it is worth more than the last, a priest's sins and the moon as they now stand
 export function moodAdd(mood, key, dice = []) {
-  const m = { did: { ...(mood?.did ?? {}) }, other: num(mood?.other) }, x = MOOD[key];
-  if (!x || key in m.did) return { mood: m, n: 0, again: true };
-  const n = x[0] * (x[2] + dice.slice(0, x[1]).reduce((s, d) => s + num(d), 0));
-  for (const k of Object.keys(m.did)) {
-    if (!x[3] || MOOD[k]?.[3] !== x[3]) continue;
-    if ((x[3] === "sacrifice" || x[3] === "prayer") && m.did[k] >= n) return { mood: m, n: 0, again: true };
-    delete m.did[k];
-  }
-  m.did[key] = n;
-  return { mood: m, n, again: false };
+  const did = [...(mood?.did ?? [])], same = { mood: { did, other: num(mood?.other) }, n: 0, again: true }, x = MOOD[key];
+  if (!x || did.some((d) => d.key === key)) return same;
+  const n = x[0] * (x[2] + dice.slice(0, x[1]).reduce((s, d) => s + num(d), 0)), kind = did.find((d) => x[3] && MOOD[d.key]?.[3] === x[3]);
+  if (kind && (x[3] === "sacrifice" || x[3] === "prayer") && kind.n >= n) return same;
+  return { mood: { did: [...did.filter((d) => d !== kind), { key, n }], other: num(mood?.other) }, n, again: false };
 }
 // something the table's events or the DM put on it beside the list
-export const moodShift = (mood, n) => ({ did: { ...(mood?.did ?? {}) }, other: num(mood?.other) + num(n) });
-export const moodTotal = (mood) => Object.values(mood?.did ?? {}).reduce((s, n) => s + num(n), 0) + num(mood?.other);
+export const moodShift = (mood, n) => ({ did: [...(mood?.did ?? [])], other: num(mood?.other) + num(n) });
+export const moodTotal = (mood) => (mood?.did ?? []).reduce((s, d) => s + num(d.n), 0) + num(mood?.other);
 // what the date and the hold say by themselves as she puts out. sins: the priest of Manann's Sin points, null with none aboard
 export function moodSetOut({ festag = false, day = null, moon = null, sins = null, bananas = false } = {}) {
   const priest = sins == null ? null : num(sins) === 0 ? "sinless priest aboard" : num(sins) <= 3 ? "priest with few sins aboard" : num(sins) >= 6 ? "sinful priest aboard" : null;
@@ -234,13 +230,51 @@ export function quickCost(n) {
 export const FACINGS = ["bow", "starboard", "stern", "port"];
 const FACING_WORDS = { bow: "bow", prow: "bow", fore: "bow", ahead: "bow", stern: "stern", aft: "stern", astern: "stern", port: "port", left: "port", larboard: "port", starboard: "starboard", right: "starboard", turret: "any", any: "any", swivel: "any" };
 export const facingOf = (word) => FACING_WORDS[lc(word)] ?? null;
-// which side of her the enemy lies on: the way her bow points and the way to them, in degrees clockwise from the map's top
-export function sideOf(bow, to) {
-  const d = (((num(to) - num(bow)) % 360) + 360) % 360;
-  return d <= 45 || d >= 315 ? "bow" : d < 135 ? "starboard" : d <= 225 ? "stern" : "port";
+// Range (Core): how far a gun of this reach shoots, when its item has no bands of the system's own -> the modifier | null: out of reach
+export function gunBand(yards, range) {
+  const d = num(yards), r = num(range);
+  if (!(r > 0) || d > 3 * r) return null;
+  return d <= r / 10 ? 40 : d <= r / 2 ? 20 : d <= r ? 0 : d <= 2 * r ? -10 : -30;
 }
 // guns: [{name, facing}] -> those that bear on that side; a turret or a swivel gun bears anywhere
 export const bears = (guns, side) => guns.filter((g) => g.facing === "any" || g.facing === side);
+// What a gun fires, and what that does to its reach and its Damage. crew: it strikes those on deck, never the ship ("Small
+// Arms Fire Against Ships"); fire: 1 + SL Ablaze where it lands
+export const SHOTS = {
+  ball: { name: "ball", re: /ball|round/, range: 1, damage: 0 }, bolt: { name: "bolt", re: /bolt/, range: 1, damage: 0 },
+  grape: { name: "grapeshot", re: /grape/, range: 0.25, damage: -5, crew: true }, bomb: { name: "bomb", re: /bomb/, range: 1, damage: 12 },
+  incendiary: { name: "incendiary", re: /incend|fire/, range: 0.5, damage: 0, fire: true },
+  small: { name: "small shot", re: /small/, range: 1, damage: 0, crew: true }, bullets: { name: "bullets", re: /bullet/, range: 1, damage: 1, crew: true },
+};
+// the DM's word, or what that gun is loaded with when nobody says -> a key of SHOTS | null: no such shot
+export function shotOf(word, gun = "") {
+  if (word) return Object.keys(SHOTS).find((k) => SHOTS[k].re.test(lc(word))) ?? null;
+  return /mortar/i.test(gun) ? "bomb" : /swivel/i.test(gun) ? "bullets" : /ballista/i.test(gun) ? "bolt" : "ball";
+}
+// "Boat Hit Location": rigged: she has a sail, oared: she has oars -> the part a d100 lands on
+export function partOf(roll, { rigged = true, oared = false } = {}) {
+  const d = num(roll);
+  if (d <= 9) return "crew";
+  if (d <= 20) return rigged ? "rigging" : "oars";
+  if (d <= 40 && rigged && oared) return "oars";
+  return d <= 65 ? "hull" : d <= 84 ? "fixtures" : "cargo";
+}
+export const isDouble = (roll) => num(roll) > 0 && num(roll) % 11 === 0 || num(roll) === 100;
+// "Misfires" (Core p. 160): a failed double Fumbles, a Dangerous gun's failed 9 too; an even one bursts a blackpowder gun
+export const bursts = ({ roll, ok, powder, dangerous = false }) => !ok && !!powder && num(roll) % 2 === 0 && (isDouble(roll) || (dangerous && /9/.test(String(num(roll)))));
+// guns: [{name, facing, range, damage, need, powder, reload, ...}] that bear and are loaded, sl: the test's; each
+// aimed at the enemy's distance by its own reach, the Gunner by the best -> {best: the modifier on the Gunner's roll,
+// shots: [{gun: its index, adj: the SL it loses for its own reach and a short crew, ...}], far: how many cannot reach}
+export function layGuns(guns, { yards, shot = null, hands = null } = {}) {
+  const shots = [];
+  for (const g of guns) {
+    const key = shotOf(shot, g.name), s = SHOTS[key], mod = gunBand(yards, g.range * s.range), c = gunCrew(g.need, hands == null ? g.need : hands);
+    if (mod == null || c.none) continue;
+    shots.push({ gun: g.at, name: g.name, shot: key, mod, damage: num(g.damage) + s.damage, crew: c, powder: !!g.powder, dangerous: c.dangerous, near: mod === 40, far: mod === -30, spread: num(g.spread), blast: num(g.blast) });
+  }
+  const best = shots.length ? Math.max(...shots.map((x) => x.mod)) : 0;
+  return { best, shots: shots.map((x) => ({ ...x, adj: (x.mod - best) / 10 - (x.crew.imprecise ? 1 : 0) })), far: guns.length - shots.length };
+}
 // "Crewed": need 2 to 4, have fewer -> what the gun suffers, each step on top of the last
 export function gunCrew(need, have) {
   const short = Math.max(0, num(need) - Math.max(0, num(have))), none = num(have) <= 0;

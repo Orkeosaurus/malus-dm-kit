@@ -23,10 +23,18 @@ export const TS = () => globalThis.MalusTests;
 export const spaceOf = (a) => (isSandboxActor(a) ? "sandbox" : "campaign");
 export const say = (line, space) => { try { globalThis.DMHelperWatch?.say?.(line, modeOfSpace(space)); } catch (e) { console.warn("Malus sail | digest", e); } };
 // the PC step and the node tests set these. dice: the next dice of these files' own rolls, in order; force(dice, true) sets
-// them in the table's window, where a player's test lands. wait: how long a rolled test looks for its record (recordFor)
-export const TEST = { dice: [], wait: 4000, force: (dice, atTable = false) => {
+// them in the table's window, where a player's test lands. wait: how long a rolled test looks for its record (recordFor); hold: the time
+// for Fortune before a Crew Test's sum stands (ship.js)
+export const TEST = { dice: [], wait: 4000, hold: 20000, force: (dice, atTable = false) => {
   if (atTable && !tableGM()) G().socket?.emit?.(SOCKET, { sailDice: { dice, from: G().user.id } }); else TEST.dice = [...(dice ?? [])];
 } };
+// one change at a time in this window, whichever of the files makes it
+let chain = Promise.resolve();
+export const inTurn = (fn) => { const p = chain.then(fn, fn); chain = p.catch(() => {}); return p; };
+// A big ship's crew in a hand's place (ship.js puts its own calls in here, sail.js its rolled): ask(p, spec, data, v) gives a
+// Crew Test, hand(boat) is the crew as one hand, day, out, in, shed, line, trim and captainSL are what a crewed ship does
+// beside or instead of a small boat's own
+export const CREW = {};
 export const refuse = (why) => Object.assign(new Error(why), { refused: true });
 
 // ---------------------------------------------------------------- the boat's sheet
@@ -38,19 +46,20 @@ export const voyageOf = (boat) => boat?.flags?.world?.[FLAG] ?? null;
 export function hullOf(boat, how, v = voyageOf(boat)) {
   const sys = boat?.system ?? {}, d = sys.details ?? {}, st = sys.status ?? {}, mv = d.move ?? {};
   const base = how === "sail" ? numberIn(mv.sail) : how === "oars" ? numberIn(mv.oars) : numberIn(mv.engine) ?? numberIn(mv) ?? numberIn(mv.sail);
+  const trim = CREW.trim?.(boat) ?? { m: 0, man: 0, handling: 0 };   // a big ship's guns all on one side
   const load = E.overload(numberIn(st.encumbrance?.current), numberIn(st.carries?.max) ?? numberIn(st.encumbrance?.max));
   const foul = E.fouling(boat?.flags?.world?.[FOUL]), snag = v?.snagged ? E.snagged(d.size?.value ?? "sml") : { man: 0, m: 0 };
-  return { base, m: Math.max(0, (base ?? 0) + load.m + foul.m + snag.m), man: (numberIn(d.man) ?? 0) + load.man + foul.man + snag.man, handling: foul.handling, unfit: load.unfit,
+  return { base, m: Math.max(0, (base ?? 0) + load.m + foul.m + snag.m + trim.m), man: (numberIn(d.man) ?? 0) + load.man + foul.man + snag.man + trim.man, handling: foul.handling + trim.handling, unfit: load.unfit,
     t: numberIn(sys.characteristics?.t) ?? 0, tb: numberIn(sys.characteristics?.t?.bonus) ?? Math.floor((numberIn(sys.characteristics?.t) ?? 0) / 10),
     w: numberIn(st.wounds) ?? 0, max: numberIn(st.wounds?.max) ?? 0, enc: numberIn(st.encumbrance?.current) ?? 0,
     crew: how === "oars" ? numberIn(mv.oars?.minCrew) : numberIn(mv.sail?.minCrew), dwarf: /wfrp4e-dwarfs/.test(boat?._stats?.compendiumSource ?? "") };
 }
 // Damage to the hull: boat.js's way when it is there (its Criticals, holes and sinking), else the Wounds alone
-export async function hurt(boat, damage, { ap = 0, why = "" } = {}) {
-  if (globalThis.MalusBoat?.hit) return String(await globalThis.MalusBoat.hit(boat, { damage, ap, loc: "hull", why }));
+export async function hurt(boat, damage, { ap = 0, loc = "hull", why = "" } = {}) {
+  if (globalThis.MalusBoat?.hit) return String(await globalThis.MalusBoat.hit(boat, { damage, ap, loc, why }));
   const h = hullOf(boat, "sail"), lost = Math.max(0, damage - h.tb - ap), after = Math.max(0, h.w - lost);
   if (lost) await boat.update({ "system.status.wounds.value": after });
-  return `${boat.name} takes ${damage} Damage in the Hull, ${lost} Wound${lost === 1 ? "" : "s"} after her Toughness${ap ? ` and ${ap} Armour Points` : ""}: ${after} of ${h.max} left.` +
+  return `${boat.name} takes ${damage} Damage in the ${loc[0].toUpperCase()}${loc.slice(1)}, ${lost} Wound${lost === 1 ? "" : "s"} after her Toughness${ap ? ` and ${ap} Armour Points` : ""}: ${after} of ${h.max} left.` +
     (lost && lost > h.w ? ` More than she had: draw \`table {name: "Critical Hits - Hull"}\`.` : after === 0 && lost ? " She is at 0: every hit from now on is a Critical (`table {name: \"Critical Hits - Hull\"}`)." : "");
 }
 
@@ -126,30 +135,37 @@ export async function boatTest(boat, difficulty, why) {
 // A person's test -> tests.js's answer. The weather is counted by onDeck (sail.js) for those aboard a boat at sea who have a
 // sheet, and here for anyone else.
 export async function ask(p, spec, data, v = null) {
+  if (p?.crew) return CREW.ask(p, spec, data, v);
   const T = TS(), a = actorOf(p);
   if (!T?.giveTest) throw refuse("the test engine is not loaded in this window: press F5 there");
   const counted = !!a && boatsAtSea(spaceOf(a)).some((b) => voyageOf(b).aboard.includes(a.id));
   const rain = v && !counted ? E.rainOn(spec.skill, v.weather.rain) : 0, fog = v && !counted ? E.fogOn(spec.skill, v.weather.sight, { yards: data.yards ?? Infinity }) : 0;
   const modifier = (spec.modifier ?? 0) + rain, slBonus = (spec.slBonus ?? 0) + fog;
-  if (a) return T.giveTest(a, { ...spec, modifier, slBonus, asker: ASK, data });
+  if (a) return T.giveTest(a, { ...spec, modifier, slBonus, asker: spec.asker ?? ASK, data });
   const g = await T.rollNPC(null, { target: Math.max(1, (p.target ?? 30) + DIFFICULTY[spec.difficulty] + modifier), who: p.name, why: spec.why, hidden: !!spec.hidden });
   return g.state === "rolled" ? { ...g, result: { ...g.result, sl: g.result.sl + slBonus } } : g;
 }
 export const whyNot = (g) => (g.state === "away" ? "their player is not in the game" : g.why ?? "no reason given");
 export const away = (p) => { const a = actorOf(p); return !!a && !!TS()?.playerAway?.(a); };
-export const owedHere = (boat) => (TS()?.owed?.({ asker: ASK }) ?? []).filter((e) => e.data?.boat === boat.id);
+// (a big ship's Endeavours and the loading of her guns hold up no sailing: only a part of a Crew Test does)
+export const owedHere = (boat) => [...(TS()?.owed?.({ asker: ASK }) ?? []), ...(TS()?.owed?.({ asker: "ship" }) ?? []).filter((e) => e.data?.test)].filter((e) => e.data?.boat === boat.id);
 export const resultText = (r) => `${r.roll} against ${r.target}, ${L.signed(r.sl)} SL`;
+// "Anna, handling the boat: 23 against 45, +2 SL.", or a Crew Test's own words
+export const took = (p, why, r) => r.text ?? `${p.name}, ${why}: ${resultText(r)}.`;
+// who owes a test that was asked: "Anna owes a test: x", a crew's "Anna and Bert owe their parts of the Crew Test: x"
+export const owes = (p, g, what) => (g.names ? `${L.and(g.names)} owe${g.names.length === 1 ? "s a part" : " their parts"} of the Crew Test: ${what}` : `${p.name} owes a test: ${what}`);
 
 // "Nobody without Sail steers a sailing boat at sea": true for a sheet that has none
 export const noSail = (p, how) => how === "sail" && !!actorOf(p) && !trained(actorOf(p), "Sail");
 // A Boat Handling Test's skill and what counts on it. push: the skill alone (not a Boat Handling Test, so no Lore (Oceans));
 // sea: false on a river, where the ocean's lore is no help. Helpers count up to a Bonus: Strength at the oars, else Agility.
 export function handSpec(boat, v, { manoeuvre = false, push = false, sea = true } = {}) {
-  const a = actorOf(v.hand), h = hullOf(boat, v.how, v), skill = E.handlingSkill(v.how, { dwarf: h.dwarf });
+  const a = actorOf(v.hand), h = hullOf(boat, v.how, v), skill = E.handlingSkill(v.how, { dwarf: h.dwarf }), rough = manoeuvre && E.isRough(v.weather.wind) ? -10 : 0;
+  const slBonus = (push ? 0 : h.handling + (E.strait(v.strait)?.sl ?? 0)) + (manoeuvre ? h.man : 0);
+  if (v.hand.crew) return { skill, modifier: rough, slBonus };   // each hand's own lore is theirs in the Crew Test
   const helpers = v.hands.filter((p) => p.id !== v.hand.id && trained(actorOf(p), skill)).length;
   const cap = a ? Number(a.system?.characteristics?.[v.how === "oars" ? "s" : "ag"]?.bonus) || 0 : 1;
-  const modifier = (push || !sea ? 0 : E.oceanBonus(a ? loreOf(a) : 0)) + 10 * Math.min(helpers, cap) + (manoeuvre && E.isRough(v.weather.wind) ? -10 : 0);
-  const slBonus = (push ? 0 : h.handling + (E.strait(v.strait)?.sl ?? 0)) + (manoeuvre ? h.man : 0);
+  const modifier = (push || !sea ? 0 : E.oceanBonus(a ? loreOf(a) : 0)) + 10 * Math.min(helpers, cap) + rough;
   return { skill: a ? skillOf(a, skill)?.name ?? skill : skill, modifier, slBonus };
 }
 // What a rolled test belongs to. The DM's macro runs in the hidden Claude login and the test lands in the table GM's

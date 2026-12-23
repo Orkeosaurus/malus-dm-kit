@@ -317,7 +317,7 @@ try {
   await at({ "weather.wind": "light", wind: "west" });
   const watch = await sail({ op: "sight", hazard: "rocks", at: 50, lookout: N.first });
   const eye = await PN.owes(N.id, "sail", { step: "look" });
-  check(/owes a Perception test/.test(watch) && eye?.difficulty === "challenging" && eye.why === "keeping watch ahead", "6. rocks at fifty yards: the lookout owes a Challenging Perception test whose window names no rocks", { watch, eye });
+  check(/owes a test: Perception/.test(watch) && eye?.difficulty === "challenging" && eye.why === "keeping watch ahead", "6. rocks at fifty yards: the lookout owes a Challenging Perception test whose window names no rocks", { watch, eye });
   await PN.rollOwed(N.id, "sail", { step: "look", roll: 3 });
   m = await mark();
   const clear6 = await PS.rollOwed(S.id, "sail", { step: "avoid", roll: 3 });

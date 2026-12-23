@@ -301,12 +301,12 @@ test("cold on deck: once a stretch, each failure worse, Wounds from the third", 
 test("something ahead: three chances to see it, whose window never says what, then the helm, then the rocks", async () => {
   fresh(); const b = newBoat(); await setOut(b); seasoned();
   const line = await api.act("campaign", { op: "sight", hazard: "rocks", lookout: "Bert" }, ctx(9));
-  assert.match(line, /Bert owes a Perception test, keeping watch ahead \(100 yards off rocks\)\. Say nothing/);
+  assert.match(line, /Bert owes a test: Perception, keeping watch ahead \(100 yards off rocks\)\. Say nothing/);
   assert.equal(asked[0].why, "keeping watch ahead");
   assert.equal(asked[0].difficulty, "hard");
-  assert.match(await rolls(bert, FAIL), /Nothing seen at that distance\. Bert owes a Perception test/);
+  assert.match(await rolls(bert, FAIL), /Nothing seen at that distance\. Bert owes a test: Perception/);
   assert.equal(asked[1].difficulty, "challenging");
-  assert.match(await rolls(bert, PASS), /Rocks, seen at 50 yards\. Anna owes the Manoeuvre test/);
+  assert.match(await rolls(bert, PASS), /Rocks, seen at 50 yards\. Anna owes a test: Manoeuvre, to steer clear/);
   assert.equal(asked[2].difficulty, "average");
   dice(15);   // aground on 20 or less
   const hit = await rolls(ann1, FAIL);
@@ -519,7 +519,7 @@ test("a player who is away fails nothing: the sight is given again to whoever ta
   away.add(ann1.id);
   assert.match(await rolls(bert, PASS), /Rocks, seen at 100 yards\. Anna's test could not be given .*who else takes the tiller, then sail \{op: "sight", hazard: "rocks", at: 100, tiller: "<name>"\}: nothing has happened yet/);
   assert.equal(b.system.status.wounds.value, 20);
-  assert.match(await api.act("campaign", { op: "sight", hazard: "rocks", at: 100, tiller: { name: "A hired sailor", skill: 60 } }, ctx(9)), /Bert owes a Perception test/);
+  assert.match(await api.act("campaign", { op: "sight", hazard: "rocks", at: 100, tiller: { name: "A hired sailor", skill: 60 } }, ctx(9)), /Bert owes a test: Perception/);
   assert.match(await rolls(bert, PASS), /A hired sailor, steering clear: 21 against 45, \+2 SL\. She is past it/);
 });
 

@@ -1267,6 +1267,7 @@ export function initPanel() {
       if (engineTakes(test)) return engineHas();
       // a player's cast or channel (#93 Build 2a): the table's window tells the DM the whole of it in one turn
       if (globalThis.MalusMagic?.takes?.(test)) return engineHas();
+      if (globalThis.MalusShip?.takes?.(test)) return;   // Fortune on a part of a Crew Test (ship.js, sailing #132)
       const text = describe(test);
       let fields = {};
       try {   // what the dice gave, for the roll desk (roll_desk.py); without them the roll goes to the DM as before

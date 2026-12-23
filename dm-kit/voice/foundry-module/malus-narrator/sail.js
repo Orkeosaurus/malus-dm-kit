@@ -4,6 +4,8 @@
 //                  whirlpool, coming in; the DM Helper's command, the rolled tests, the players' panel
 //   sail-boats.js  two boats: a chase, a ramming
 //   sail-table.js  what the parts share: a boat's sheet, the people, dice, a test asked for, the record, the countdown
+//   ship.js        big ships with a crew, and their own parts (Build 2): a crew stands where the hand, the lookout and the
+//                  navigator stand here (CREW in sail-table.js)
 // How it runs:
 //   - the DM Helper's "sail" action (act): out, shift, day, sight, round, ram, chase, hull, in. Each answers one short text
 //     for the DM: what happened, whose tests are owed, how long to pass.
@@ -25,13 +27,10 @@ import * as L from "./sail-lines.js";
 import { isSandboxActor } from "./space.js";
 import { isPC, playersOf, gmPC } from "./party.js";
 import { currentPC } from "./panel.js";
-import { ASK, DAWN, DUSK, FLAG, FOUL, G, SOCKET, TEST, TS, actorOf, ask, away, best, boatTest, boatsAtSea, countdown, esc, findBoat, first, handSpec, hullOf, hurt, keep, keepSea, lc, list,
-  loreOf, noSail, numberIn, owedHere, person, post, recordFor, refuse, resultText, roll, rolls, say, seaOf, skillOf, spaceOf, tableGM, total, trained, voyage, voyageOf, who, whyNot } from "./sail-table.js";
+import { ASK, CREW, DAWN, DUSK, FLAG, FOUL, G, SOCKET, TEST, TS, actorOf, ask, away, best, boatTest, boatsAtSea, countdown, esc, findBoat, first, handSpec, hullOf, hurt, inTurn, keep, keepSea, lc, list,
+  loreOf, noSail, numberIn, owedHere, owes, person, post, recordFor, refuse, resultText, roll, rolls, say, seaOf, skillOf, spaceOf, tableGM, took, total, trained, voyage, voyageOf, who, whyNot } from "./sail-table.js";
 import { chase, chaseLine, chaseRolled, ram, ramRolled } from "./sail-boats.js";
-
-// ---------------------------------------------------------------- one change at a time
-let chain = Promise.resolve();
-const inTurn = (fn) => { const p = chain.then(fn, fn); chain = p.catch(() => {}); return p; };
+import { initShip, shipOps } from "./ship.js";
 
 // ---------------------------------------------------------------- the clock
 const hourOf = (t, k) => ((((t - k.off) % k.S) + k.S) % k.S) / k.sph;
@@ -40,18 +39,20 @@ const clockText = (t, k) => { const h = hourOf(t, k); return `${String(Math.floo
 const nowOf = (ctx) => Number(ctx?.now ?? G().time?.worldTime) || 0;
 
 // ---------------------------------------------------------------- the weather and the wind, as they fall due
-async function newWeather(v, season, { start = false } = {}) {
+// log: a run of days (ship-days.js) puts what is drawn on one card of its own
+async function newWeather(v, season, { start = false, log = null } = {}) {
   const [rain, heat, sight, wind, from] = (await rolls(10, 5));
   const w = E.weatherOf({ rain: rain.total, heat: heat.total, sight: sight.total, wind: wind.total }, { season, warm: v.warm });
   v.weather = start || !v.weather ? w : { ...w, wind: v.weather.wind };   // the wind's strength then changes by its own four checks a day
   v.wind = E.windFrom(from.total, v.prevailing);
   const line = L.weatherLine(v, { first: start });
-  await post(line.replace(" (code counts it)", ""), start ? [rain, heat, sight, wind, from] : [rain, heat, sight, from], { title: "The weather at sea" });
+  await drawn(line.replace(" (code counts it)", ""), start ? [rain, heat, sight, wind, from] : [rain, heat, sight, from], "The weather at sea", log);
   return line;
 }
-// everything the clock has passed since the last look -> the lines for the DM
+const drawn = (text, dice, title, log) => (log ? log.push({ text, dice }) : post(text, dice, { title }));
+// everything the clock has passed since the last look -> the lines for the DM (with a log: only what is no weather)
 const WATCH = { 0: "midnight", [DAWN]: "dawn", 12: "midday", [DUSK]: "dusk" };
-async function catchUp(boat, v, now, season) {
+export async function catchUp(boat, v, now, season, log = null) {
   const k = v.clk, out = [], from = Math.max(v.at, now - 10 * k.S);   // a leap of the calendar: only the last ten days are drawn
   let dawned = false;
   for (let n = Math.floor((from - k.off) / (6 * k.sph)) + 1; n * 6 * k.sph + k.off <= now; n++) {
@@ -61,18 +62,18 @@ async function catchUp(boat, v, now, season) {
     if (h === DAWN) {
       Object.assign(v, { day: v.day + 1, worked: 0, out: 0, pushed: false });
       dawned = true;
-      await newWeather(v, season);
+      await newWeather(v, season, { log });
       out.push(...await week(boat, v, at));
     }
     if (was !== v.weather.wind) {
       const said = `The wind at ${WATCH[h]}: ${E.WIND_NAME[was]} becomes ${E.WIND_NAME[v.weather.wind]}.`;
-      await post(said, up ? [d, up] : [d], { title: "The wind" });
-      out.push(said);
+      await drawn(said, up ? [d, up] : [d], "The wind", log);
+      if (!log) out.push(said);
     }
   }
   v.at = now;
   if (!E.isRough(v.weather.wind)) v.rough = [];
-  return dawned ? [L.weatherLine(v), ...out] : out;
+  return dawned && !log ? [L.weatherLine(v), ...out] : out;
 }
 // "Fouling": each week at sea without care her own Toughness Test, or a level of it
 async function week(boat, v, at) {
@@ -111,20 +112,36 @@ async function out(space, a, ctx) {
   await keep(boat, v);
   const need = hullOf(boat, how).crew, have = 1 + v.hands.length;
   drawSoon();
+  if (v.hand.crew) return [`${boat.name} puts out for ${v.to}, ${L.miles(v.miles)} to the ${v.heading}, sailed by her crew${v.coast ? ", the coast in sight" : ""}.`, w, ...await CREW.out(boat, ctx)].join("\n");
   return [`${boat.name} puts out for ${v.to}, ${L.miles(v.miles)} to the ${v.heading}, ${v.how === "oars" ? "rowed" : "sailed"} by ${L.and([v.hand, ...v.hands].map((p) => p.name))}${v.nav ? `, ${v.nav.name} navigating` : v.coast ? ", the coast in sight" : ""}.`,
     w, ...(need && have < need ? [`Her book Move needs ${need} hands and she has ${have}: what that costs her is your ruling.`] : []),
     `Next: sail {op: "shift"} for ${v.how === "oars" ? "two hours at the oars" : "up to eight hours under sail"}, or {op: "day"} for the rest of the daylight in one. Ask the players if they push it, never decide it.`].join("\n");
 }
 // who works the boat: the DM's words on out or on any later stretch
 function crew(boat, v, a, space, ctx, aboard = null) {
+  const hands = CREW.hand?.(boat);
+  if (hands) return crewed(boat, v, a, hands, aboard);
+  if (v.hand?.crew) Object.assign(v, { hand: null, nav: null, look: null });   // her crew was paid off
+  smallCrew(boat, v, a, space, ctx, aboard);
+}
+// a big ship: her crew has the tiller, the charts and the watch, by the jobs of ship.js
+function crewed(boat, v, a, hands, aboard) {
+  if (a.how !== undefined) setHow(boat, v, a.how);
+  if (a.coast !== undefined) v.coast = !!a.coast;
+  Object.assign(v, { hand: hands, look: hands, nav: v.coast ? null : hands, hands: [], aboard: [...new Set([...v.aboard, ...(aboard ?? []).map((p) => p.id), ...hands.people])].filter(Boolean) });
+}
+// another way of going (sails, oars) -> was it another
+function setHow(boat, v, word) {
+  const how = E.howOf(word);
+  if (!how) throw refuse(`how is one of ${L.and(E.HOW)}, not "${word}".`);
+  if (how === v.how) return false;
+  if (!hullOf(boat, how).base) throw refuse(`${boat.name}'s sheet gives no Move for ${how}.`);
+  Object.assign(v, { how, worked: 0, pushed: false, push: 0 });
+  return true;
+}
+function smallCrew(boat, v, a, space, ctx, aboard) {
   const before = v.hand?.id ?? v.hand?.name ?? null;
-  if (a.how !== undefined && E.howOf(a.how) !== v.how) {
-    const how = E.howOf(a.how);
-    if (!how) throw refuse(`how is one of ${L.and(E.HOW)}, not "${a.how}".`);
-    if (!hullOf(boat, how).base) throw refuse(`${boat.name}'s sheet gives no Move for ${how}.`);
-    Object.assign(v, { how, worked: 0, pushed: false, push: 0 });
-    if (a.tiller === undefined && a.rowers === undefined) throw refuse(`who ${how === "oars" ? 'rows? rowers: ["<name>", ...]' : 'takes the tiller? tiller: "<name>"'}.`);
-  }
+  if (a.how !== undefined && setHow(boat, v, a.how) && a.tiller === undefined && a.rowers === undefined) throw refuse(`who ${v.how === "oars" ? 'rows? rowers: ["<name>", ...]' : 'takes the tiller? tiller: "<name>"'}.`);
   const skill = E.handlingSkill(v.how, { dwarf: hullOf(boat, v.how).dwarf });
   const named = a.rowers ?? a.hands, hands = named === undefined ? null : list(named).map((n) => person(n, space, ctx));
   let hand = a.tiller !== undefined ? person(typeof a.tiller === "object" ? a.tiller : { name: a.tiller, skill: a.skill }, space, ctx) : null;
@@ -165,12 +182,11 @@ function atHelm(boat) {
 // The DM's words for a stretch stand for the whole of a day sailed in one (v.run: those words, when it began, its season).
 async function shift(space, a, ctx, { toDusk = false } = {}) {
   const { boat, v } = voyage(a, space), now = nowOf(ctx);
-  ready(boat, v, now);
+  await ready(boat, v, now);
   const lines = await catchUp(boat, v, now, ctx.season);
   await keep(boat, v);   // the weather that was drawn stands, whatever is refused below
   crew(boat, v, a, space, ctx);
-  if (a.heading !== undefined && !E.wayOf(a.heading)) throw refuse("heading is north, east, south or west.");
-  if (a.heading !== undefined || a.to !== undefined || a.miles !== undefined) Object.assign(v, E.newCourse(v, a));
+  steer(v, a);
   if (a.push !== undefined) v.push = Number(a.push === true ? 1 : a.push) || 0;
   if (v.push && !E.pushTest(v.how, v.push)) throw refuse(`${v.boat} cannot be pushed ${v.push} ${v.how === "sail" ? "under sail: 1 is all the wind gives" : "that way"}.`);
   if (a.strait && !E.strait(a.strait)) throw refuse("strait is weak, average or dire.");
@@ -183,19 +199,24 @@ async function shift(space, a, ctx, { toDusk = false } = {}) {
   drawSoon();
   return lines.join("\n");
 }
+function steer(v, a) {
+  if (a.heading !== undefined && !E.wayOf(a.heading)) throw refuse("heading is north, east, south or west.");
+  if (a.heading !== undefined || a.to !== undefined || a.miles !== undefined) Object.assign(v, E.newCourse(v, a));
+}
 // nobody owes a test of what came before; anything still waiting behind a test the DM dropped goes with it
-function nothingOwed(boat, v) {
+async function nothingOwed(boat, v) {
   const names = [...new Set(owedHere(boat).map((e) => first(e.name)))];
   if (names.length) throw refuse(`${L.and(names)} still owe${names.length === 1 ? "s" : ""} a test of the last stretch (the gold button): it comes first.`);
-  Object.assign(v, { st: null, run: null, after: [], sight: null });
+  await CREW.shed?.(boat);
+  Object.assign(v, { st: null, run: null, days: null, bearing: false, after: [], sight: null });
 }
-function ready(boat, v, now) {
+async function ready(boat, v, now) {
   if (v.aground) throw refuse(`${v.boat} is aground: pull her free first (Strength, ${-Math.round(hullOf(boat, v.how).enc)} for the weight of her and her cargo, anyone may pull), then sail {op: "hull", aground: false}.`);
   if (v.whirl) throw refuse(`${v.boat} is in ${E.whirlpool(v.whirl.key).name}: sail {op: "round"} until she is out.`);
-  nothingOwed(boat, v);
+  await nothingOwed(boat, v);
   if (now < v.until - 60) throw refuse(`The last stretch's hours have not passed: pass ${passArgs((v.until - now) / v.clk.sph)} first, then sail on.`);
 }
-const passArgs = (h) => { const m = Math.round(h * 60); return `{${[Math.floor(m / 60) ? `hours: ${Math.floor(m / 60)}` : "", m % 60 ? `minutes: ${m % 60}` : ""].filter(Boolean).join(", ")}}`; };
+export const passArgs = (h) => { const m = Math.round(h * 60); return `{${[Math.floor(m / 60) ? `hours: ${Math.floor(m / 60)}` : "", m % 60 ? `minutes: ${m % 60}` : ""].filter(Boolean).join(", ")}}`; };
 const passLine = (v, from) => `Now pass ${passArgs((v.until - from) / v.clk.sph)}: the clock, the light, food and water go with it.`;
 const lightLeft = (t, k) => { const h = hourOf(t, k); return h >= DAWN && DUSK - h > 0.01 ? DUSK - h : 0; };
 // One stretch from the time given, by the wind as it stands then: a shift at the tiller or the oars, or an hour where the
@@ -226,13 +247,13 @@ async function sailStretch(boat, v) {
     const step = v.st.todo[0], push = step === "push";
     const spec = { ...handSpec(boat, v, { push }), difficulty: push ? E.pushTest(v.how, v.push) : step === "handle" ? v.st.difficulty : "challenging", why: WHY[step], turn: true };
     const g = await ask(v.hand, spec, { boat: boat.id, step }, v);
-    if (g.state === "owed") { lines.push(`${v.hand.name} owes a test: ${WHY[step]}. The stretch goes on when it is rolled.`); return lines; }
+    if (g.state === "owed") { lines.push(`${owes(v.hand, g, WHY[step])}. The stretch goes on when it is rolled.`); return lines; }
     if (g.state !== "rolled") {
       v.st = null;
       lines.push(`${v.hand.name}'s test could not be given (${whyNot(g)}): the stretch is not sailed.`, ...stopDay(v));
       return lines;
     }
-    lines.push(`${v.hand.name}, ${WHY[step]}: ${resultText(g.result)}.`, ...await stretchTestDone(boat, v, step, g.result));
+    lines.push(took(v.hand, WHY[step], g.result), ...await stretchTestDone(boat, v, step, g.result));
   }
   if (v.st) lines.push(...await stretchDone(boat, v));
   return lines;
@@ -244,7 +265,10 @@ async function stretchTestDone(boat, v, step, r) {
   if (step === "push") { v.st.push = r.ok ? v.push : 0; v.pushed = true; }
   if (step !== "batten") return [];
   v.battened = true;
-  if (r.ok) return ["The sails are down in time."];
+  return sailsDown(boat, r.ok);
+}
+export async function sailsDown(boat, ok) {
+  if (ok) return ["The sails are down in time."];
   if (globalThis.MalusBoat?.critical) return [String(await globalThis.MalusBoat.critical(boat, { loc: "rigging", why: "the sails were not down in time" }))];
   return ['The sails are caught by the wind: a Critical Hit to them now, `table {name: "Critical Hits - Rigging"}`, and apply it.'];
 }
@@ -319,14 +343,14 @@ async function strained(boat, v, base, m, hours) {
 }
 
 // ---------------------------------------------------------------- the hands and the sea: tiredness, heat and cold, sea sickness
-async function tired(boat, v, moving) {
+export async function tired(boat, v, moving) {
   const due = [];
   if (moving && v.worked >= E.shiftHours(v.how)) {
     for (const p of [v.hand, ...v.hands]) if (p.id) due.push({ who: p.id, step: "tired", difficulty: E.enduranceFor(v.pushed), why: v.how === "oars" ? "two hours at the oars" : "a shift at the sails" });
     Object.assign(v, { worked: 0, pushed: false });
   }
   const heat = E.heatTest(v.weather.heat), aboard = v.aboard.map((id) => G().actors.get(id)).filter(Boolean);
-  if (heat && v.out >= heat.every) {
+  if (heat && !v.hand.crew && v.out >= heat.every) {   // a big ship's people have her cabins and her watches
     for (const a of aboard) due.push({ who: a.id, step: "bare", difficulty: heat.difficulty, kind: heat.kind, why: `${heat.kind} on deck` });
     v.out = 0;
   }
@@ -418,8 +442,17 @@ async function warmed(a) {
 async function day(space, a, ctx) {
   const { boat, v } = voyage(a, space), now = nowOf(ctx), h = hourOf(now, v.clk);
   const light = h >= DAWN && h < DUSK;
+  if (CREW.hand?.(boat)) {
+    await ready(boat, v, now);
+    crew(boat, v, a, space, ctx);
+    steer(v, a);
+    const lines = await CREW.day(a, ctx, boat, v, now);
+    await keep(boat, v);
+    drawSoon();
+    return lines.join("\n");
+  }
   if (light && !a.close && v.how !== "oars") return shift(space, a, ctx, { toDusk: true });
-  ready(boat, v, now);
+  await ready(boat, v, now);
   const lines = await catchUp(boat, v, now, ctx.season);
   await keep(boat, v);
   crew(boat, v, a, space, ctx);
@@ -436,6 +469,11 @@ const navDay = (v) => dayNumber(Math.max(v.until, v.at) - DAWN * v.clk.sph, v.cl
 // is rolled unseen: a failure on the table would tell the players what their navigator does not know.
 async function bearings(boat, v, { lighthouse = false, bell = false } = {}, why = "finding the course again") {
   if (!v.nav) return ["In sight of the coast nobody has to navigate."];
+  if (v.nav.crew) {
+    const g = await ask(v.nav, { difficulty: "challenging", slBonus: bell ? 2 : 0, modifier: lighthouse ? 20 : 0, why, hidden: true }, { boat: boat.id, step: "bearings" }, v);
+    if (g.state === "owed") { v.bearing = true; return [`${owes(v.nav, g, why)}. Say nothing of how it went but what they believe.`]; }
+    return [g.state === "rolled" ? `${g.result.text} ${await bearingsDone(v, g.result)}` : `The Navigation test could not be given (${whyNot(g)}): no bearings.`];
+  }
   const a = actorOf(v.nav);
   const spec = { skill: "Navigation", difficulty: "challenging", modifier: lighthouse && a ? E.oceanBonus(loreOf(a)) : 0, slBonus: bell ? 2 : 0, why, hidden: !(a && isPC(a)) };
   if (a) return queue(boat, v, [{ who: a.id, step: "nav", ...spec }]);
@@ -451,7 +489,7 @@ async function bearingsDone(v, r) {
   return `Yours alone: ${said}. ${L.whereLine(v)}`;
 }
 // the day's end: getting used to the sea (a first voyage: a Challenging Test after each day), then the day's bearings
-async function dusk(boat, v, a = {}) {
+export async function dusk(boat, v, a = {}) {
   v.navDay = navDay(v);
   const sick = v.aboard.map((id) => G().actors.get(id)).filter((x) => x && seaOf(x).sick === "first" && !v.after.some((y) => y.who === x.id && y.step === "cure"));
   return [...await queue(boat, v, sick.map((x) => ({ who: x.id, step: "cure", difficulty: "challenging", kind: "first", why: "a day at sea, getting used to it" }))),
@@ -461,7 +499,7 @@ async function dusk(boat, v, a = {}) {
 // ---------------------------------------------------------------- op sight: something lies ahead
 async function sight(space, a, ctx) {
   const { boat, v } = voyage(a, space);
-  nothingOwed(boat, v);
+  await nothingOwed(boat, v);
   crew(boat, v, a, space, ctx);
   const w = E.whirlpool(a.hazard);
   if (w) {
@@ -498,9 +536,9 @@ async function lookOut(boat, v) {
     const x = E.LOOKOUT.find((y) => y.yards === v.sight.yards), p = v.look;
     // the why is on the player's own window: it never says what is there
     const g = await ask(p, { skill: "Perception", difficulty: x.spot, modifier: v.sight.lighthouse ? 20 : 0, why: "keeping watch ahead" }, { boat: boat.id, step: "look", yards: x.yards }, v);
-    if (g.state === "owed") return [...lines, `${p.name} owes a Perception test, keeping watch ahead (${x.yards} yards off ${h.name}). Say nothing of what is there until it is rolled.`];
+    if (g.state === "owed") return [...lines, `${owes(p, g, "Perception, keeping watch ahead")} (${x.yards} yards off ${h.name}). Say nothing of what is there until it is rolled.`];
     if (g.state !== "rolled") return [...lines, sightAgain(v, p, g, { does: "keeps watch", key: "lookout" })];
-    lines.push(...lookDone(v, g.result, `${p.name}, keeping watch: ${resultText(g.result)}.`));
+    lines.push(...lookDone(v, g.result, took(p, "keeping watch", g.result)));
   }
   if (v.sight?.step === "avoid") lines.push(...await steerClear(boat, v));
   else if (v.sight?.step === "strike") lines.push(...await strike(boat, v));
@@ -516,9 +554,9 @@ function lookDone(v, r, head) {
 async function steerClear(boat, v) {
   const x = E.LOOKOUT.find((y) => y.yards === v.sight.yards);
   const g = await ask(v.hand, { ...handSpec(boat, v, { manoeuvre: true }), difficulty: x.avoid, why: "steering clear" }, { boat: boat.id, step: "avoid" }, v);
-  if (g.state === "owed") return [`${v.hand.name} owes the Manoeuvre test to steer clear.`];
+  if (g.state === "owed") return [`${owes(v.hand, g, "Manoeuvre, to steer clear")}.`];
   if (g.state !== "rolled") return [sightAgain(v, v.hand, g, { does: v.how === "oars" ? "takes the oars" : "takes the tiller", key: "tiller" })];
-  return clearDone(boat, v, g.result, `${v.hand.name}, steering clear: ${resultText(g.result)}.`);
+  return clearDone(boat, v, g.result, took(v.hand, "steering clear", g.result));
 }
 async function clearDone(boat, v, r, head = "") {
   if (!r.ok) return [head, ...await strike(boat, v)].filter(Boolean);
@@ -548,11 +586,11 @@ async function round(space, a, ctx) {
   crew(boat, v, a, space, ctx);
   const w = E.whirlpool(v.whirl.key), centre = v.whirl.at <= 0, spec = handSpec(boat, v, { manoeuvre: true });
   const g = await ask(v.hand, { ...spec, slBonus: spec.slBonus + w.man, difficulty: centre ? w.escape.difficulty : "challenging", why: centre ? "breaking free of the centre" : "holding her out of it" }, { boat: boat.id, step: "whirl" }, v);
-  if (g.state === "owed") return `${v.hand.name} owes this Round's Manoeuvre test${centre ? ` (at the centre: ${v.whirl.total} of ${w.escape.sl} SL so far)` : ""}.`;
+  if (g.state === "owed") return `${owes(v.hand, g, "this Round's Manoeuvre")}${centre ? ` (at the centre: ${v.whirl.total} of ${w.escape.sl} SL so far)` : ""}.`;
   if (g.state !== "rolled") throw refuse(`${v.hand.name}'s Manoeuvre test could not be given (${whyNot(g)}): sail {op: "round", tiller: "<who else>"}.`);
   const line = await whirlDone(boat, v, g.result, space);
   await keep(boat, v);
-  return `${v.hand.name}: ${resultText(g.result)}. ${line}`;
+  return `${took(v.hand, "at the tiller", g.result)} ${line}`;
 }
 const whirlName = (v) => `${v.boat} from the centre`;
 async function whirlDone(boat, v, r, space) {
@@ -584,6 +622,7 @@ async function comeIn(space, a) {
   const { boat, v } = voyage(a, space);
   if (v.left > 0 && !a.at) throw refuse(`${v.to} is still ${L.miles(v.left)} off, by the truth of it. If they put in somewhere else: sail {op: "in", at: "<where>"}.`);
   for (const e of owedHere(boat)) await TS().dropOwed({ id: e.id });
+  const landed = v.hand.crew ? await CREW.in(boat) : [];
   if (v.whirl) await countdown(whirlName(v), null, 0, space);
   for (const id of v.aboard) { const x = G().actors.get(id); if (x) { await warmed(x); if (seaOf(x).sick) { await sickness(x, false); await keepSea(x, { sick: null }); } } }   // ashore it passes
   await boat.update({ [`flags.world.-=${FLAG}`]: null });
@@ -591,19 +630,20 @@ async function comeIn(space, a) {
   let left = "";
   try { left = (await globalThis.MalusBoat?.leave?.(boat, where)) ?? ""; } catch (e) { console.warn("Malus sail | the boat left", e); }
   drawSoon();
-  return `${v.boat} is in at ${where} after ${v.day} day${v.day === 1 ? "" : "s"} and ${L.miles(v.made)}. ${left || `She waits at the quay: put it on ${where}'s card.`} The next voyage starts with sail {op: "out"}.`;
+  return `${v.boat} is in at ${where} after ${v.day} day${v.day === 1 ? "" : "s"} and ${L.miles(v.made)}. ${left || `She waits at the quay: put it on ${where}'s card.`} The next voyage starts with sail {op: "out"}.${landed.map((x) => `\n${x}`).join("")}`;
 }
 
 // ---------------------------------------------------------------- the DM Helper's "sail"
 const OPS = { out, shift, day, sight, round, ram, chase, hull: hullOp, in: comeIn };
-// ctx, from the DM Helper: {now, S, sph, off, season, pcs}
+// ctx, from the DM Helper: {now, S, sph, off, season, pcs, weekday, monthDay, moon}
 export function act(space, a = {}, ctx = {}) {
   const op = lc(a.op) || "status";
   return inTurn(async () => {
     try {
       if (op === "status") return line(space) || "Nobody of this table is at sea.";
-      if (!Object.hasOwn(OPS, op)) return `Refused: sail has no op "${a.op}". It has out, shift, day, sight, round, ram, chase, hull, in and status.`;
-      return await OPS[op](space, a, ctx);
+      const ops = { ...OPS, ...shipOps() };
+      if (!Object.hasOwn(ops, op)) return `Refused: sail has no op "${a.op}". It has ${Object.keys(ops).join(", ")} and status.`;
+      return await ops[op](space, a, ctx);
     } catch (e) {
       if (e?.refused) return `Refused: ${e.message}`;
       console.error("Malus sail |", op, e);
@@ -622,6 +662,7 @@ const ofPerson = { pending: ownOf, done: async (boat, v, d, r, { actor }) => {
 const STEPS = { batten: ofStretch, tack: ofStretch, push: ofStretch, handle: ofStretch, tired: ofPerson, bare: ofPerson, sick: ofPerson, cure: ofPerson, nav: ofPerson,
   look: { pending: (v) => v.sight?.step === "look", done: async (boat, v, d, r) => [...lookDone(v, r, ""), ...await lookOut(boat, v)] },
   avoid: { pending: (v) => v.sight?.step === "avoid", done: (boat, v, d, r) => clearDone(boat, v, r) },
+  bearings: { pending: (v) => v.bearing, done: async (boat, v, d, r) => { v.bearing = false; return [await bearingsDone(v, r)]; } },
   whirl: { pending: (v) => v.whirl, done: async (boat, v, d, r, { space }) => [await whirlDone(boat, v, r, space)] } };
 // a test of ours was rolled in a player's window (this is the table GM's window; what comes back rides on the DM's line)
 async function rolled({ entry, actor, result }) {
@@ -640,7 +681,7 @@ async function rolled({ entry, actor, result }) {
 // ---------------------------------------------------------------- what others read
 // the voyage in one line for the DM (her prompt, watch.js; the DM Helper's status); "" with nobody at sea
 export function line(space) {
-  const now = nowOf(), out = boatsAtSea(space).map((b) => { const v = voyageOf(b); return L.statusLine(v, { hand: v.hand?.name, clock: clockText(now, v.clk) }); });
+  const now = nowOf(), out = boatsAtSea(space).map((b) => { const v = voyageOf(b); return [L.statusLine(v, { hand: v.hand?.name, clock: clockText(now, v.clk) }), CREW.line?.(b)].filter(Boolean).join("\n"); });
   return [...out, chaseLine(space)].filter(Boolean).join("\n");
 }
 const under = (a) => { for (const b of a ? boatsAtSea(spaceOf(a)) : []) { const v = voyageOf(b); if (v.aboard.includes(a.id)) return { boat: b, v }; } return null; };
@@ -653,7 +694,8 @@ const yardsTo = (a) => {
   } catch { return Infinity; }
 };
 export function onDeck(actor, kind, name, context = {}, { item = null, owed = false, notes = "" } = {}) {
-  const s = under(actor);
+  const s = under(actor), lead = !owed && kind === "skill" ? CREW.captainSL?.(actor, name) ?? 0 : 0;   // a captain's Leadership, by the crew's Morale
+  if (lead) context = { ...context, fields: { ...context.fields, slBonus: (Number(context.fields?.slBonus) || 0) + lead } };
   if (!s) return context;
   const { v } = s, gun = kind === "weapon", shot = gun && (item?.system?.attackType === "ranged" || item?.isRanged === true);
   const skill = gun ? (shot ? `Ranged (${item?.system?.weaponGroup?.value ?? "any"})` : "Melee") : String(name ?? "");
@@ -724,6 +766,8 @@ export function initSail() {
     if (m?.sailDice && tableGM() && G().users.get(m.sailDice.from)?.isGM) TEST.dice = [...(m.sailDice.dice ?? [])].map(Number);
   });
   try { TS()?.onResult?.(ASK, (x) => inTurn(() => rolled(x))); } catch (e) { console.warn("Malus sail | test handler", e); }
+  CREW.rolled = rolled;
+  initShip();
   globalThis.MalusSail = { build: E.BUILD, act, line, onDeck, cardFor, press, hullOf, test: TEST };
   setTimeout(drawSoon, 3000);
   console.log(`Malus DM | sailing ready (${E.BUILD})`);
