@@ -93,6 +93,18 @@ test("#110 follow-up: sheetAttack reads a stand-in's attack from the sheet as a 
   assert.equal(E.sheetAttack("Ranged (Bow)", [], bare), null);
   assert.equal(E.sheetAttack("Melee (Brawling)", ws, mine), null);   // no Unarmed item to roll: the skill as ever
   assert.equal(E.sheetAttack("Perception", [], bare), null);
+  // the code review's three: a grapple is its player's call; a weapon named that is not in hand is never fists; the
+  // foe's own words say nothing of the weapon
+  assert.equal(E.sheetAttack("Melee (Brawling) to grapple Goblin 1", [], bare), null);
+  assert.equal(E.sheetAttack("wrestle Goblin 1 down, Melee (Brawling)", ws, bare), null);
+  assert.equal(E.sheetAttack("attack on Goblin 1 with Shortbow", [], bare), null);
+  assert.equal(E.sheetAttack("attack on Goblin 1 with Longbow", ws.slice(0, 2), bare), null);   // no fists, no dagger
+  assert.equal(E.sheetAttack("Melee (Basic) attack on Goblin 1 with Hand Weapon", [], bare), null);
+  assert.deepEqual(E.sheetAttack("attack Goblin 1 with my bare hands", [], bare), { i: -1, on: "Goblin 1" });
+  assert.deepEqual(E.sheetAttack("attack the unarmed guard", ws, bare), { i: 0, on: "unarmed guard" });
+  assert.deepEqual(E.sheetAttack("shoot the unarmed cultist", ws, bare), { i: 2, on: "unarmed cultist" });
+  assert.deepEqual(E.sheetAttack("attack the Dagger thug with Hand Weapon", ws, bare), { i: 1, on: "Dagger thug" });
+  assert.deepEqual(E.sheetAttack("attack roll, Melee (Brawling)", ws, bare), { i: -1, on: "" });
   // not an attack, not its turn, a defence waiting, or no weapon: the skill as ever (null)
   assert.equal(E.sheetAttack("Perception", ws, mine), null);
   assert.equal(E.sheetAttack("Melee (Basic) attack on Goblin 1", ws, { ownTurn: false, defending: false }), null);

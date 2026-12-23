@@ -67,8 +67,8 @@ Transcript in `dm-kit/build-test/guide-room/report-night.md` (at 5a3b2ac), repor
    rolls no code fights. A Brawling attack (Brawling, unarmed, punch, fists, bare hands) is a weapon of the Brawling
    group in hand, else the system's own Unarmed item (`systemItems.unarmed`, Core pp. 163, 294: +SB+0, Undamaging), made
    for that roll and never put on the sheet, as `fight.js touchAttack` does; so is a melee attack with no melee weapon
-   in hand. A shot with nothing to shoot, and a grapple (its player's call), stay the skill. BUILD "practice 2026-12-23
-   bare hands".
+   in hand. A shot with nothing to shoot, words that name a weapon not in hand and a grapple (its player's call) stay
+   the skill. The foe's own words ("the unarmed guard") say nothing of the weapon. BUILD "practice 2026-12-23 bare hands".
 
 ## Out of scope
 
