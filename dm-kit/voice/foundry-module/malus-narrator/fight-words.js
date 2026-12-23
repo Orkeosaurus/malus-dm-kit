@@ -53,6 +53,7 @@ export function failLine({ error, applied = false, card = null, blastSaid = "" }
 
 const testText = (t) => `${t.roll} against ${t.target} (${signed(t.sl)} SL${t.crit ? ", a Critical" : ""}${t.fumble ? ", a Fumble" : ""})`;
 function critText(c) {
+  if (c.vehicle) return c.text;   // a vehicle takes no Critical Wound: what the books have instead (#129)
   if (c.deflected) return `${c.on}'s ${c.deflected} took 1 damage instead of a Critical Wound to the ${c.loc} (Critical Deflection, Core p. 299).`;
   if (c.error) return `A Critical Wound to ${c.on}'s ${c.loc} is due, but ${c.error}: roll it from the card.`;
   const mod = c.modifier ? ` ${signed(c.modifier)}` : "";

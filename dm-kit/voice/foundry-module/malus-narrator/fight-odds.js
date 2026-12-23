@@ -6,8 +6,9 @@ import { weaponFacts, offhandFix, heldModifier } from "./two-weapon-engine.js"; 
 import { DUAL_FLAG, thisTurn, dualName } from "./fight-chain.js";
 import { firstName, attackTarget } from "./fight-lines.js";
 import { attackWeapon, groupBonus, MELEE_SHOT } from "./fight-rules.js";
+import { blowOdds } from "./fight-vehicle.js";
 import { isRanged, hasPistol, engagedOn, engagedTokens, tokenOf, isPCActor, playersScene, isDown, MACHINE, localized, MOD, advOf, config, G, tokenDoc,
-  engineRunning } from "./fight-table.js";
+  engineRunning, isVehicle } from "./fight-table.js";
 import { shotRefusal, refusedLine } from "./fight-words.js";
 
 // May this fighter not shoot this weapon now? -> the names it is Engaged with (an empty list when only the status
@@ -74,6 +75,14 @@ export async function groupShot(tt, shooterTokenId) {
 export function unsayEngaged(test, m) {
   const key = "EFFECT.ShootingAtEngagedTarget", loc = globalThis.game?.i18n?.localize?.(key);
   unsayLine(test, loc && loc !== key ? loc : "Target engaged in melee", m);
+}
+// A stray shot's target number is the first shot's without the -20: its card lists that shot's modifiers, not what the system
+// worked out for the one it hits (#129)
+export function strayCard(test, first, engaged) {
+  const b = test?.context?.breakdown, was = first?.context?.breakdown;
+  if (!b || !was) return;
+  for (const k of ["modifier", "modifiersBreakdown", "difficulty", "characteristic"]) if (k in was) b[k] = was[k];
+  unsayEngaged(test, engaged);
 }
 // A line of the system's taken off the card's list of modifiers ("<label> (N Modifier)"), its N off the card's figure
 export function unsayLine(test, label, m) {
@@ -165,20 +174,28 @@ export function vehicleOdds(test) {
     const o = test?.preData?.options;
     if (!o || o.malusSize != null || !isRanged(test.item)) return 0;   // Size counts for shooting (Core p. 162)
     const td = tokenDoc(test.context?.targets?.[0]);
-    if (td?.actor?.type !== "vehicle") return 0;
-    let names = null;
-    try { names = globalThis.MalusSky?.vehicleNames?.(td) ?? null; } catch {}
-    names ??= [td.actor?.name, td.name].filter(Boolean).join(" / ");
-    const had = Number(o.sizeModifier) || 0;
-    const shot = vehicleShot({ name: names, had });
-    o.malusSize = shot.n;
-    if (!shot.n) return 0;
-    o.sizeModifier = shot.mod;
-    test.preData.testModifier = (Number(test.preData.testModifier) || 0) + shot.n;
-    sayModifier(test, shot.mod, shot.label);
-    if (had) unsayLine(test, sizeWords(td.actor).find((t) => test.context?.breakdown?.modifiersBreakdown?.includes?.(t)) ?? null, had);
-    return shot.n;
+    if (!isVehicle(td?.actor)) return 0;
+    const shot = vehicleShot({ name: vehicleNames(td) });
+    o.malusSize = resize(test, td.actor, shot.mod, shot.label);
+    return o.malusSize;
   } catch (e) { console.warn("Malus fight | a vehicle's Size", e); return 0; }
+}
+// the names a vehicle's sheet goes by (sky.js), for the Size and the rules the books give it
+export function vehicleNames(td) {
+  let names = null;
+  try { names = globalThis.MalusSky?.vehicleNames?.(td) ?? null; } catch {}
+  return names ?? [td?.actor?.name, td?.name].filter(Boolean).join(" / ");
+}
+// the system's Size figure taken out of a test (its line off the card) and the book's put in, unless they are the same
+// (a card already right is left as it is) -> what changed
+export function resize(test, actor, mod, label) {
+  const o = test.preData.options, had = Number(o.sizeModifier) || 0, n = mod - had;
+  if (!n) return 0;
+  o.sizeModifier = mod;
+  test.preData.testModifier = (Number(test.preData.testModifier) || 0) + n;
+  if (mod) sayModifier(test, mod, label);
+  if (had) unsayLine(test, sizeWords(actor).find((t) => test.context?.breakdown?.modifiersBreakdown?.includes?.(t)) ?? null, had);
+  return n;
 }
 // Flight (Core, the Flight trait; mounts and skycraft #111 Build 3, sky.js): a shot at a flier counts one range band
 // further, and a flier's own shot is -20. Once a test (the mark malusFlight stays in its options). One band past
@@ -227,11 +244,13 @@ export const straying = new Set();   // weapon uuids whose stray shot is being s
 // Every ranged test the engine resolves, after the system set it up and before it is rolled (npcAttack, and panel.js for a
 // PC's gold button or sheet roll): the -20 for a target Engaged with someone else, unless the system already gave it
 // (its own "engaged" status), or the shooter took Shooting into a Group (group: the info groupShot gave).
-export function afterSetup(test, { group = null, outnumber = null } = {}) {
+// vehicle: the DM's words on a vehicle attacked in melee, {moving, called} (fight-lines.js).
+export function afterSetup(test, { group = null, outnumber = null, vehicle = {} } = {}) {
   offhandOdds(test);   // the off-hand -20 the system leaves off an attack (#122): in every window, the engine on or not
   heldOdds(test);      // a second strike's roll without the first strike's Advantage (#122)
   rangedLabel(test);   // a shot with no skill for it says Ballistic Skill on its card, as it is rolled (#118)
   vehicleOdds(test);   // a shot at a vehicle counts its Size by the books, not the system's (#118)
+  blowOdds(test, vehicle);   // a blow at one: how the books resolve it, kept on the test (#129)
   try {
     const o = test?.preData?.options;
     if (!o || !engineRunning() || straying.has(test.item?.uuid)) return null;
