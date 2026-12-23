@@ -93,6 +93,7 @@ future fight test; #84 walk-in still playing in the Gamemaster window (needs-tri
 the fight desk (#33) and the hidden-window fix (#52); #107 (wound spend left roll penalties on; Dustin picked it 12-19 "3"): DONE, PASSED 12-19 (main 06f91d9 +
 a1c76c8, test d20bb84); #107 closed; PC free from ~19:30Z 12-19, guide cleanup #27 thread told ([[spend-reminders-b2-build]]);
 #110 (Dustin 12-15 "file the slips"): built, PASSED 12-15, closed 12-16 ([[rule-zero-slips-build]]); its leftovers from night 2354 are item 31 (c) ([[rule-zero-check-gaps-build]]);
+#127 Rule Zero check on the DM's words (brief rule-zero-check.md READY 12-23; shares bridge.py; place asked on a card 12-23, [[rule-zero-check-design]]);
 #118 (Dustin 12-19 "Fill those", filed, not placed): skycraft PC test findings: a Dwarfs vehicle shot at counts Tiny (-30), `> Attack:` bows rolled on WS, no Steam Gun on the gyrocopter sheet ([[mounts-b3-build]]).
 
 **Finished issues CLOSED 12-15 (Dustin "close the finished builds"):** 32 built-and-passed issues closed as

@@ -7,7 +7,7 @@ metadata:
 
 Thread "Design a Rule Zero check on the DM's words" (Opus 5.6, 2026-12-23), from Dustin's "work on 1, 2, 6, 8"
 (12-23 04:54Z) on the project review ([[project-review-dec22]]). Design only. Brief
-`project-files/briefs/rule-zero-check.md`: DRAFT until he answers. No spec issue yet (open one when READY).
+`project-files/briefs/rule-zero-check.md`: READY 12-23. Spec #127. One build, two pushes; not started.
 
 **It replaces his earlier answers** "no live check on DM replies" (#105 decision 5 12-11, #110 question 3 12-15,
 followed in #116 12-19).
@@ -18,7 +18,7 @@ wrong cut matters as much as a miss. The judge's false findings came from not se
 must be given the players' hands. A cloud container cannot call Haiku (`claude -p` is not signed in): a trial is a PC
 step, where the practice transcripts are.
 
-**Round 1 sent 12-23 ~05:00Z, eight questions, recommended answers:** 1 before the reply shows (+~1 s, 2.5 s limit,
+**DECIDED (Dustin 12-23 05:19Z, "recc" to all eight, don't re-ask):** 1 before the reply shows (+~1 s, 2.5 s limit,
 then as written). 2 Haiku, a warm process like the gatekeeper's. 3 code only cuts words, never adds; nothing left = the
 DM writes it again once. 4 slips = a PC's words, movement, gestures, choices, thoughts, feelings, belongings not given
 by its player, and a try told before its roll; doubtful stays. 5 story, whispers, fight and roll desks; not NPC speech
@@ -26,6 +26,7 @@ or `>` lines. 6 the DM is told on its next prompt. 7 nothing in the game; Check 
 (tutorial words never shown to him). 8 a trial on recorded nights first (8 of 10 slips caught, at most 1 in 100 clean
 replies wrongly cut), sandbox on, campaign after one practice night with no wrong cut; else watch only.
 
-**His answers:** none yet.
+**Queue place:** asked on a card 12-23 (~05:25Z), see [[build-queue]]. The split of bridge.py (review item 8) moves the
+functions this hooks: push 2 goes cleanest after it, and the split's thread must hear if it goes first.
 
 Related: [[rule-zero-slips-design]], [[practice-slips-design]], [[practice-slips-dec18]], [[gatekeeper-build]]

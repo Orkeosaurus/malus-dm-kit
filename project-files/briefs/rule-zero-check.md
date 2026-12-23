@@ -3,9 +3,10 @@
 Design thread "Design a Rule Zero check on the DM's words" (Opus 5.6, 2026-12-23). One build in the cloud, in two
 pushes, then the PC step. Generic: it knows no campaign, place, PC or player.
 
-**Status: DRAFT, NOT READY TO BUILD.** Round 1 (eight questions) was sent to Dustin 2026-12-23, about 12 AM ET. The
-decisions marked (Q1) to (Q8) are the recommended answers, not his yet. He picked the work itself: suggestion 6 of the
-12-22 project review ("work on 1, 2, 6, 8", 2026-12-23 04:54 UTC).
+**Status: READY TO BUILD.** Dustin picked the work 2026-12-23 04:54 UTC ("work on 1, 2, 6, 8", suggestion 6 of the
+12-22 project review) and took all eight recommended answers 2026-12-23 05:19 UTC ("recc"). Each decision below that
+came from a question carries its number, (Q1) to (Q8). Don't ask them again. Spec issue: #127. Its place in the queue
+is his to give (`project-memory/build-queue.md`).
 
 This replaces three earlier answers of his, all "no live model check on DM replies, practice nights watch it": #105
 decision 5 (12-11), #110 question 3 (12-15) and #116, which followed them (12-19).
@@ -162,7 +163,7 @@ cards and the roll desk's note to the DM all get the text as the table saw it.
 
 1. `hand-config.json` gains `"rule_zero": {"tutorial": "off", "campaign": "off", "seconds": 2.5, "per_hour": 240}`; each
    mode is `off`, `watch` (read after the reply has gone out, logged, nothing changed) or `cut`. The table hand's own
-   `"on": false` switches it off too. Dustin's word only, as the file's other switches.
+   `"on": false` switches it off too. Dustin's word only, as the file's other switches; his "recc" covers the steps in 2 to 4.
 2. **The trial comes first** (check 1 below). The bar: at least 8 of 10 slips caught, at most 1 clean reply in 100
    wrongly cut, median under 1.5 s, none held over 2.5 s.
 3. Bar met and the sandbox test passed: sandbox on `cut`, campaign on `watch`. One practice night with no wrong cut:
@@ -200,6 +201,9 @@ cards and the roll desk's note to the DM all get the text as the table saw it.
   `practice.py` (the report's section, the judge's question), `dm-kit/panel/README.md`, `CONTEXT.md` (one entry).
 - `hand.js` in the narrator module: species and career on the user list. A reload of the Gamemaster window.
 - Not touched: the DM's guide, `fight.js`, `panel.js`, `chat-story.js`, the world.
+- **The split of `bridge.py` and `fight.js` (review suggestion 8, its own brief)** moves the functions named here into
+  smaller files, word for word. If it has landed, find them by name with a search; nothing else in this brief changes.
+  If it has not, tell its thread before push 2, because its move scripts are checked against `bridge.py` as it stood.
 
 ## Traps for the build
 
@@ -221,8 +225,8 @@ Cloud: unit tests for every rule above (sentences offered and not offered, the a
 too-much rule, the emptied reply, watch and off, a timeout, the DM's line, tutorial words kept out of the report), and
 the whole panel and node suites.
 
-**Push 1** carries `rule_zero.py`, the instructions, the cases and the trial script; nothing calls them, so the game does
-not change. **Push 2** carries the bridge, the row, the report and `hand.js`.
+**Push 1** carries `rule_zero.py`, the instructions, the cases, the trial script and `gate.py`'s two new settings (which
+keep today's values when nothing is passed). Nothing calls the check, so the game does not change. **Push 2** carries the bridge, the row, the report and `hand.js`.
 
 On the PC:
 
