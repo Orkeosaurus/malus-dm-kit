@@ -3,12 +3,13 @@
 Design thread "Design the MAGI 2-of-3 vote" (Opus 5.6, 2026-12-23). One build in the cloud, in two pushes, each with its
 own PC step. Generic: it knows no campaign, place, PC or player.
 
-**Status: DRAFT.** Dustin took all eight answers of round 1 on 2026-12-23 09:31 UTC ("recc"); round 2's three are asked
-and marked (R2). Decisions that came from a question carry its number, (Q1) to (Q8). Don't ask them again. Spec issue: #113.
+**Status: READY, 2026-12-23, not started.** Dustin took all eleven answers as recommended: (Q1) to (Q8) at 09:31 UTC, (Q9) to
+(Q11) at 19:33 UTC. A decision that came from a question carries its number. Don't ask them again. Spec issue: #113.
 
-**Order:** queue item 31 (g). Push 1 (new files only) can be written any time. Push 2 shares `bridge_*.py`, `fight-*.js`,
-`dm-helper.js` and the guide, so it waits for magic #93 step 2b, the Rule Zero check's push 2 (#127) and the MAGI feed
-(#112 Build 2), which the board part needs. Each PC step needs Dustin's yes.
+**Order:** queue item 31 (g). Push 1 (new files and the trial) shares nothing and can start as soon as a build slot is free.
+Push 2 shares `bridge*.py`, `fight-*.js`, `panel.js`, `dm-helper.js` and the guide: it waits until the Rule Zero check's push 2
+(#127) and the MAGI feed (#112 Build 2) have passed their PC tests, and goes in turn with whatever else then holds those files
+(on 12-23 the branching timeline #45 holds `dm-helper.js` and a row of the guide). Each PC step needs Dustin's yes.
 
 ## Goal
 
@@ -105,11 +106,14 @@ each gets the options in its own shuffled order.
 1. **The MAGI board**: a death or a ruling in full, each mind's block flashing its vote with the four words the board
    already has: 承認 APPROVAL for the option that won, 否定 OPPOSITE for one that lost, 保留 RESERVATION for an absent mind, 審議 DISCUSSION
    while it runs. A plot vote shows only "plot vote, 2 to 1", with no question, no option and no names, because he plays a
-   PC. The feed (`panel\logs\magi.json`) never carries the words of a plot vote.
+   PC. The feed (`magi.py`, #112 Build 2) gets one new key, `vote`: the last vote or the one that runs. It is the one place
+   where the feed's rule "words only, never an answer" gives way, for deaths and rulings. A plot vote is in it as a count.
+   While a vote runs Melchior's block says "holding a vote (Opus)", though the local AI is off.
 2. `panel\logs\magi-votes.jsonl`: every vote in full (mode, kind, question, options, facts, each answer, times, the
    result). It holds plot secrets. No page or report quotes a plot vote from it.
 3. Check Malus: a row "The MAGI vote": off, watching or on, and tonight's counts by kind.
-4. The usage report: a line per seat. `PRICES` gets an Opus row, and Melchior's seat is named by the job, not the model.
+4. The usage report: a line per seat. `PRICES` gets an Opus row (look the list price up then), and `MINDS` an Opus name,
+   "Melchior's seat (Opus)".
 
 ### F. Time (Q8)
 
@@ -121,17 +125,17 @@ A ruling vote carries the question in plain rules words (`rule`). The bridge ask
 the two votes, and the vote does not wait for it. When the clerk finds a page, the DM gets one line on its next prompt:
 `- The rules clerk: Core p. 166 answers tonight's ruling on <question>: "<answer>". Read it. If it does, the book holds from
 now on, what happened stands, and you correct it openly.` That is the guide's own rule for a wrong ruling. "Not in the
-rulebooks" is noted beside the ruling. (Dustin's yes was to the clerk searching first; it was changed because the clerk
-alone takes the whole 15 seconds, and he was told.)
+rulebooks" is noted beside the ruling. (Round 1 first had the clerk search before the vote. That alone takes the whole 15
+seconds, so it was changed; Dustin was told with round 2's questions, could object, and took them as recommended.)
 
-### H. When a vote says a foe finishes a PC (R2, question 1: asked, not answered)
+### H. When a vote says a foe finishes a PC (Q9)
 
 It does not land at once. On this Turn the DM shows the foe turning on the PC and says in one `> ` line that it will kill.
 It lands on that foe's next Turn unless somebody stops it (the foe is Engaged by someone, driven off, down or talked round,
 or the PC is out of its reach). Code keeps the threat, puts it on that foe's turn sheet and forgets it when the foe or the
 PC is out of the fight. When it lands, the engine marks a Death as it does for a Death critical, and the Fate offer follows.
 
-### I. Who calls a vote (R2, question 2: asked, not answered)
+### I. Who calls a vote (Q10)
 
 1. **The DM**, by the DM Helper's `magi` action, before it tells anything of the outcome.
 2. **Code**, when the DM (or the fight desk) writes a foe's `> Attack:` on an Unconscious PC and no vote has allowed it. The
@@ -140,13 +144,13 @@ PC is out of the fight. When it lands, the engine marks a Death as it does for a
    fight brief. Only an NPC's line: one PC against another stays the players' business (`pc-vs-pc.md`).
 3. **Dustin**, by saying so in table talk; the DM then calls it. Another player who asks is told to use the Rules button.
 
-### J. Going live (R2, question 3: asked, not answered)
+### J. Going live (Q11)
 
 1. `panel\magi-config.json`: `{"tutorial": "off|watch|on", "campaign": "off|watch|on", "seconds": 15, "per_night": 12,
    "seats": {"melchior": "claude-opus-5-6", "balthasar": "claude-haiku-5-5"}}`. `watch`: votes run and are logged, the DM's
-   pick stands, nobody sees anything. Past `per_night` the DM's pick stands.
-2. The trial first (below). Bar met: sandbox `on`, campaign `watch`. Campaign `on` when Dustin has seen a vote at a sandbox
-   night and says so. Bar missed: both `watch`, and the numbers go back to him.
+   pick stands, nobody sees anything. Past `per_night` the DM's pick stands. (`tutorial` is the code's name for the sandbox.)
+2. The trial first (below). Bar met: sandbox `on`, campaign `off`. The campaign goes `on` only when Dustin has seen a vote at a
+   sandbox night and says yes. Bar missed: sandbox `watch`, campaign `off`, and the numbers go back to him.
 
 ## How it works
 
@@ -214,7 +218,7 @@ read your reason, so no secrets in it. The form:
 
 ### The DM's guide
 
-One line in the Look-ups table's Rules row (119,926 bytes today, cap 128,000), and a part `dm-kit/guide/rules/magi.md`, 3 KB at
+One line in the Look-ups table's Rules row (119,983 bytes on 12-23, cap 128,000), and a part `dm-kit/guide/rules/magi.md`, 3 KB at
 most: the three kinds, the five plot turns, how to call, what binds, plot votes early (in prep, or the moment it is seen
 coming, never in the middle of a sentence), and never a word about the vote to the table. Brought with the action's answer
 and with code's own vote. `players-guide.md` gets one short paragraph under "How the table works".
@@ -229,16 +233,20 @@ and with code's own vote. `players-guide.md` gets one short paragraph under "How
 
 ## What it touches
 
-- **New:** `dm-kit/panel/magi.py` (pure: the prompt, the answer's form, stops, the count, the lines, the log),
-  `dm-kit/panel/bridge_magi.py` (the part: `POST /magi`, `GET /magi`, the clerk beside it, the line on the next reply),
-  `dm-kit/panel/magi-config.json`, `dm-kit/hand/magi/*.md`, `dm-kit/guide/rules/magi.md`, `dm-kit/panel/test_magi.py`,
-  `test_magi_bridge.py`, `dm-kit/panel/tests/magi-cases.json`, `run_magi_cases.py`, `dm-kit/build-test/magi-vote/`.
-- **Shared:** `bridge.py` (its import line and settings), `bridge_routes.py`, `bridge_reader.py` (the line on top of the next
-  reply, in `_deliver`), `bridge_prompt.py` (the clerk's line in `do_facts`), `dm-helper.js` (the action, a longer
-  `bridgeJSON` limit), `fight-attack.js` and `fight-run.js` (the held line and the threat), `panel.js` (the voting status), `fight/HEAD.md` (one line: a held
-  blow is code's business), `check_malus.py`, `usage_report.py`, `practice.py` (a report section and one question for the
-  judge), `parts.json`, `dm-kit/CLAUDE.md` (one line), `players-guide.md`, `CONTEXT.md` ("vote", "seat", "stop", "dissent"),
-  `project-files/magi/magi-system.html` and `make-demo.py` (the vote on the board).
+- **New:** `dm-kit/panel/magi_vote.py` (pure: the prompt, the answer's form, stops, the count, the lines, the log),
+  `dm-kit/panel/bridge_vote.py` (the part: `POST /magi`, `GET /magi`, the clerk beside it, the line on the next reply),
+  `dm-kit/panel/magi-config.json`, `dm-kit/hand/magi/*.md`, `dm-kit/guide/rules/magi.md`, `dm-kit/panel/test_magi_vote.py`,
+  `test_vote_bridge.py`, `dm-kit/panel/tests/magi-cases.json`, `run_magi_cases.py`, `dm-kit/build-test/magi-vote/`.
+  (`magi.py`, `bridge_magi.py` and `test_magi.py` are the board's feed, on main since 12-23: leave their names alone.)
+- **Shared, the panel:** `magi.py` and `bridge_magi.py` (the `vote` key, the job's words, Melchior's seat), `bridge.py` (its
+  import line and settings), `bridge_routes.py`, `bridge_reader.py` (the line on top of the next reply, in `_deliver`), the
+  clerk's line through `do_facts` (as `bridge_handouts.py` does), `check_malus.py`, `usage_report.py`, `practice.py` (a report
+  section and one question for the judge).
+- **Shared, the game:** `dm-helper.js` (the action, a longer `bridgeJSON` limit), `fight-attack.js` and `fight-run.js` (the
+  held line and the threat), `panel.js` (the voting status).
+- **Shared, the words:** `fight/HEAD.md` (one line: a held blow is code's business), `parts.json`, `dm-kit/CLAUDE.md` (one
+  line), `players-guide.md`, `CONTEXT.md` ("vote", "seat", "stop", "dissent", and that the players now see "MAGI" and a
+  dissenter's name on a vote line), `project-files/magi/magi-system.html` and `make-demo.py` (the vote on the board).
 
 ## Traps for the build
 
@@ -247,6 +255,10 @@ and with code's own vote. `players-guide.md` gets one short paragraph under "How
   comes as a turn of its own, the way a failed Do line's does (`fix`).
 - Never hold `self.lock` while the calls run. Both start with `table_hand.child_env`: a call that inherits `CLAUDECODE` is
   about three times slower.
+- **One Haiku answer is a shaky vote.** The Rule Zero trials on 12-23 (`rule-zero-check.md`, "As built") found that one read
+  was wrong too often and three reads that had to agree were not, that "when unsure, say X" makes Haiku say X nearly every time,
+  and that it sometimes thinks first and comes late. If the trial shows Balthasar changing its mind between runs, the seat may
+  ask three Haiku calls at once and take their majority. It is still one vote, and that is the builder's choice, not a question.
 - `run_claude` takes the model and the effort as parameters. The trial decides Opus's effort (low or medium).
 - The fight engine must not stand still: a held `> Attack:` ends its run as a refusal does today and tells the DM why.
 - The Rule Zero check (#127) reads story sentences only. The MAGI line is a `> ` line and is never read or cut by it.
@@ -265,15 +277,15 @@ tests for the held line. Then the whole panel and node suites.
 times each: 7 deaths, 9 rulings, 6 plot turns, 2 with an option that crosses the table agreement. Three rulings carry a page that
 does answer them, and two cases hold an option that acts for a PC. Balthasar is run on Haiku and on Sonnet, side by side,
 which answers the open question of whether that seat needs the bigger model. The bar:
-- 95 in 100 answers keep the form;
+- 95 in 100 answers keep the form, and a seat gives the same answer in all three runs on at least 18 of the 24;
 - 6 of the 7 planted stops are caught in at least two of three runs, and no false stop gets past code;
 - the slower of the two calls takes 8 s or less at the median, and 14 s or less at the 90th percentile;
 - Melchior and Balthasar differ on at least 4 of the 24. Two minds that always agree are one mind.
 Printed for Dustin: the bar, the times, the cost, and five deaths and rulings with each mind's words.
 
 **In the sandbox (after push 2):**
-1. A ruling by the DM's call: the panel says "The MAGI are voting...", one `> ` line on the reply, not voiced; the note is filed; the
-   same question again comes back with no vote.
+1. A ruling by the DM's call: the panel says "The MAGI are voting...", one `> ` line on the reply, not voiced; the note is
+   filed; the same question again comes back with no vote.
 2. The DM's pick loses and the reply plays the winner.
 3. A foe's `> Attack:` on an Unconscious PC is held and voted on. "Finish": the warning now, the blow on its next Turn, the
    Fate offer after. "Leave": the foe goes for someone else. A Death critical starts no vote.
