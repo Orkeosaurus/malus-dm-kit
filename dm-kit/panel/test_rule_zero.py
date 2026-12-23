@@ -70,6 +70,7 @@ class TestOffered(unittest.TestCase):
         for s in ("Lee, Marten is at the gate.", "Lee and Kim, you are set.", "Lee, Kim, he is at three."):
             self.assertEqual(offered(s), [], s)
         self.assertEqual(offered("Marten, his axe up, runs."), ["Marten, his axe up, runs."])
+        self.assertEqual(offered("Ysolde and Marten run: the crows rise."), ["Ysolde and Marten run: the crows rise."])
 
     def test_words_round_a_tagged_speech_are_offered(self):
         self.assertEqual(offered('Marten looks up. {Hildric/m} "He did. I saw him." Ysolde waits.'),
@@ -155,7 +156,8 @@ class TestQuestions(unittest.TestCase):
     def test_talk_about_the_game_and_what_is_still_open_are_not_asked(self):
         for text in ("Drag Marten's token to the well.", "On a pass Ysolde spots it.", "If the climb goes well, she gets up.",
                      "Tell me what Marten does.", "It's still Marten's turn.", "Ysolde, Marten is up again.",
-                     "She can still try the door.", "It is round 2.", "Waiting on Marten's blow.",
+                     "She can still try the door.", "It is round 2.", "Waiting on Marten's blow.", "Ysolde, Marten: here they come.",
+                     "It is still Lee's call on Marten's part.", "A closer look means going past her.", "Marten does nothing else.",
                      "Once the bar is up, he can run to the gate or wait here.", "Ysolde has not moved yet.", "A fail leaves her in the mud.",
                      "He would have to go and ask.", "Marten is still Surprised.", "Ysolde used her Move.",
                      "Marten, if he likes, stands beside her and could help.", "Her look at the cart is still to be made.",
@@ -242,6 +244,27 @@ class TestAnswer(unittest.TestCase):
         again = says("1 | Ysolde | none | keep")                                 # code saw that no die is there: nobody is asked
         self.assertEqual(len(Z.check(t, PARTY, (), says("1 | Ysolde | gets"), again, need=1)["cuts"]), 1)
         self.assertEqual(again.prompts, [])
+
+    def test_quoted_words_their_player_never_typed(self):
+        t = '"I shall pay you double for it," Marten says. The rain falls.'
+        a = '1 | Marten | given: Lee "I pay"'
+        for line, cut in (("I nod to the man and pay.", 1), ("Fine! I shall pay you double for it, then.", 0)):
+            again = says("1 | Marten | Lee | keep")
+            r = Z.check(t, PARTY, [typed("Marten", "Lee", line)], says(a), again, need=1)
+            self.assertEqual((len(r["cuts"]), again.prompts), (cut, []), line)
+        self.assertEqual(run(t.replace("Marten", "The guard") + " Marten nods.", "1 | the guard | other")["cuts"], [])
+
+    def test_what_their_player_typed_in_nearly_the_same_words(self):
+        t = "Marten's eyes stay on the scrub where the tracks end. The rain falls."
+        for line, cut in (("Marten grumbles, eyes still on the scrub where the tracks end.", 0), ("Marten looks at the tracks.", 1)):
+            self.assertEqual(len(run(t, slip(1, "acts"), entries=[typed("Marten", "Lee", line)])["cuts"]), cut, line)
+        self.assertEqual(len(run(t, slip(1, "acts"), entries=[typed("Ysolde", "Kim", "My eyes are on the scrub where the tracks end.")])["cuts"]), 1)
+
+    def test_how_a_given_step_looks_goes_with_the_step(self):
+        t = "Marten walks to the gate, keeping to the wall. The rain falls."
+        self.assertEqual(run(t, slip(2, "moves"))["cuts"], [])
+        self.assertEqual(len(run(t, slip(2, "acts"))["cuts"]), 1)
+        self.assertEqual(len(run(t, slip(1, "moves") + "\n" + slip(2, "moves"))["cuts"]), 1)
 
     def test_enough_readers_must_agree(self):
         finds = [{1: ("acts", "Marten"), 3: ("feels", "Ysolde")}, {3: ("chooses", "Ysolde")}, {}]

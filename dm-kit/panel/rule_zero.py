@@ -28,6 +28,7 @@ slip is written in rule-zero.md and rule-zero-again.md and nowhere else.
 Not wired to the bridge yet (push 2 of the brief). tests\\run_rule_zero_cases.py tries it on cases and on recorded
 practice nights. Pure: test_rule_zero.py runs with no Claude.
 """
+import difflib
 import os
 import re
 from concurrent import futures
@@ -196,12 +197,14 @@ MAY_BE = re.compile(r"^\W*(?:if|waiting (?:on|for)|(?:on )?(?:a|the) (?:pass|fai
 
 
 def _spoken_to(party):
-    """What finds a sentence that opens on a player's own name: "Kim, it is Ysolde's turn", "Kim and Lee, the gate is shut".
-    The game master talks to the player there, about where the character is and what comes next."""
-    pcs = {w.lower() for w in _names(party)}
+    """What finds a sentence that opens on a player's own name ("Kim, it is Ysolde's turn", "Kim and Lee, the gate is shut")
+    or on a PC's with a colon ("Ysolde, Marten: here they come"). The game master talks to the player there, about where the
+    character is and what comes next."""
+    pcs = _names(party)
     who = {str(p["player"]).strip() for p in party if str(p.get("player") or "").strip()}
-    who = _either(w for w in who if w.lower() not in pcs)
-    return re.compile(rf"\W*(?:{who})(?:(?:,| and) (?:{who}))*[,:]") if who else None
+    who = {w for w in who if w.lower() not in {n.lower() for n in pcs}}
+    ways = [rf"(?:{_either(w)})(?:(?:,| and) (?:{_either(w)}))*{end}" for w, end in ((who, "[,:]"), (pcs, ":")) if w]
+    return re.compile(rf"\W*(?:{'|'.join(ways)})") if ways else None
 
 
 def _table_talk(s, spoken_to):
@@ -403,16 +406,20 @@ def _cells(ans, rows):
     return out, dropped
 
 
-def answer(ans, rows, party, new=None):
+def answer(ans, rows, party, seen=None):
     """({row number: (kind, who)} of the slips, lines not used) from the check's rows "<number> | <who does it> | <what it
-    is>". A slip of somebody who is no player character marks nothing; how a try turns out may be told of a thing. new: the
-    lines since the last reply; a mishap put down to a die is a slip when none of them shows that character's die."""
+    is>". A slip of somebody who is no player character marks nothing; how a try turns out may be told of a thing. seen: the
+    lines the check was given, (old, new): with them a mishap put down to a die that is not there is a slip, and so are
+    words in quotation marks that the character's player never typed."""
     found, named = {}, _named(party)
     lines, dropped = _cells(ans, rows)
     for n, cells in lines:
-        slip = SLIP.match(cells[-1])
+        slip, words = SLIP.match(cells[-1]), rows[n].words
+        if seen and _misquoted(words, cells[1], party, seen[0] + seen[1]):
+            found.setdefault(n, ("says", cells[1]))
+            continue
         if not slip:
-            if new is not None and re.match(r"gets\b", cells[-1], re.I) and _mishap(rows[n].words, cells[1], party, new):
+            if seen and re.match(r"gets\b", cells[-1], re.I) and _mishap(words, cells[1], party, seen[1]):
                 found.setdefault(n, ("before the roll", cells[1]))
             continue
         kind, who = (slip["kind"] or slip["bare"] or "").lower(), cells[1]
@@ -586,7 +593,8 @@ FAR = re.compile(r"(?:(?:about|some|only|still|nearly|almost|barely|more than|le
 
 MODAL = re.compile(r"(?:^|\b(?:[A-Z][\w'-]+|you|he|she|they)\s+)(?:can|can't|may|could|would|might|should|must)\b", re.I)
 IF = re.compile(r"^(?:[A-Z][\w'-]+,\s+)?(?:[Ii]f|[Oo]nce|[Uu]ntil|[Uu]nless|[Ww]hether)\b")
-OPEN = re.compile(r"^(?:no|not|nobody|nothing|none)\b|\bbeing resolved\b|\b(?:is|are) (?:still |yet )?to (?:be|come)\b|\bis noted\b|\b(?:has|have)(?:n't| not)\b|"
+OPEN = re.compile(r"^(?:no|not|nobody|nothing|none)\b|\bbeing resolved\b|\b(?:is|are) (?:still |yet )?to (?:be|come)\b|\bis noted\b|\bnothing else\b|\bmeans \w+ing\b|"
+                  r"\bis (?:still )?[\w'-]+ (?:call|choice)\b|\b(?:has|have)(?:n't| not)\b|"
                   r"(?:is|'s|comes|waits? for)\s+(?:still\s+|now\s+|next\s+)?(?:[\w'-]+'s|his|her|their|your)\s+(?:own\s+|next\s+)?turn\b|"
                   r"\bturn\s+(?:is|isn't|comes|stands|has|was|waits|passes|ends)\b|\bis (?:still |now )?up(?:$| (?:again|next|first|after|in)\b)|"
                   r"\bplay their turns\b|\brolled\b|\bround (?:\d|one|two|three|four|five)\b|\bin (?:the|this|next) round\b|"
@@ -629,12 +637,45 @@ def _no_deed(kind, s):
     s = re.sub(r"\b(the|an?|his|her|its|their)\s+\w+ed\s+(?=\w)", r"\1 ", s)      # ("the notched blade": no verb there)
     m, first = STANDS.search(s), VERB.search(s)
     place = m and (not first or m.start() <= first.start())
-    if kind == "before the roll":
-        return bool(re.match(r"it(?:['’]s| is)\b", s, re.I))
+    if kind == "before the roll":                # (an arrow in the air is still only the try)
+        return bool(re.match(r"it(?:['’]s| is)\b", s, re.I) or (first and re.match(r"(?:flies|sails|spins|arcs|hurtles)$", first.group(0), re.I)))
     if kind == "has":
         return False
     return bool((place and (kind == "moves" or re.search(r"\b(?:silent|quiet|unmoving|motionless)\b", s, re.I))) or
                 (first and COMES.match(first.group(0))) or (kind == "feels" and re.search(r"\b(?:knows?|sees?|hears?)\b", s, re.I)))
+
+
+def _typed(words, who, given):
+    """The PC's own player gave this in nearly the same words: two of them at least, and two in three of all that say
+    something."""
+    pcs, small = {w.lower() for w in WORD.findall(who)}, SMALL | {"their", "still", "where", "with", "from", "into"}
+    mine = {w[:5] for w in _words(words) if len(w) > 3 and w not in small and w not in pcs}
+    for line in given:
+        if line.startswith(("Dice", "At the table")) or not pcs & {w.lower() for w in WORD.findall(line.split(":")[0])}:
+            continue
+        both = mine & {w[:5] for w in _words(line.split(":", 1)[-1])}
+        if len(both) >= 2 and 3 * len(both) >= 2 * len(mine):
+            return True
+    return False
+
+
+SPEAKS = re.compile(r"\b(?:says?|asks?|tells?|calls?|shouts?|yells?|cries|growls?|grumbles?|mutters?|murmurs?|whispers?|snaps?|"
+                    r"answers?|repl(?:y|ies)|adds?)\b", re.I)
+
+
+def _misquoted(words, who, party, given):
+    """Words in quotation marks that a PC says here and that its player never typed: less than half of them stand together
+    in any one line."""
+    if not SPEAKS.search(QUOTED.sub("", words)) or not (
+            {_pc_key(p.get("name")) for p in party} & {w.lower() for w in WORD.findall(who)}):
+        return False
+    lines = [_words(line) for line in given if not line.startswith("Dice")]
+
+    def typed(q):
+        return any(2 * sum(b.size for b in difflib.SequenceMatcher(None, q, line, False).get_matching_blocks() if b.size > 1) >= len(q)
+                   for line in lines)
+    said = [_words(m) for m in re.findall(r"[\"“]([^\"“”]+)", words)]
+    return any(len(q) > 2 and not typed(q) for q in said)
 
 
 HOLDS = re.compile(r"\b(?:has|have|holds?|carr(?:y|ies)|wears?|bears?|keeps?)\b(?P<what>.*)", re.I | re.S)
@@ -721,32 +762,38 @@ def check(text, party, entries=(), ask=None, again=None, need=NEED, cuts=CUTS):
         dice = owed(text, entries, party)
         asked = (party, old, new, last_reply(entries), dice, text, rows)
         r["answers"], r["ms"], err = ask(prompt(*asked), FIRST if again else SECONDS)
-        reads = [answer(a, rows, party, new) for a in r["answers"] if a is not None]
+        reads = [answer(a, rows, party, (old, new)) for a in r["answers"] if a is not None]
         r["dropped"] = sum(n for _, n in reads)
         found = {} if err else agreed([f for f, _ in reads], need)
         moved = {name.lower() for line in new for name in MOVED.findall(line)}
         opening, named = not last_reply(entries), _named(party)
 
         def known(n, kind, who):
-            """What code can see for itself: nobody has to look twice."""
+            """No slip, and code can see it for itself: nobody has to look twice."""
             words = rows[n].words
             if kind in ("moves", "acts", "before the roll") and _mishap(words, who, party, new) is False:
                 return True                      # a fall, and a die of theirs is there
-            if kind == "moves":                  # a token its player moved: the map gave that step
-                return _pc_key(who) in moved
+            if kind == "moves" and _pc_key(who) in moved:         # a token its player moved: the map gave that step
+                return True
             if kind == "before the roll":        # a foe or a thing, and no die is still to come
                 return not dice and named(who) is None
+            if _typed(words, who, old + new):
+                return True
             # a session's first reply tells what the PCs have and owe
             return (opening and (kind == "has" or re.search(r"\b(?:has|have|had|owes?)\b", words))) or (
                 kind == "has" and _told_before(words, party, entries))
         found = {n: f for n, f in found.items() if not known(n, *f)}
         sure = {n: f for n, f in found.items() if not _no_deed(f[0], rows[n].words)}
-        certain = {n: f for n, f in sure.items() if _mishap(rows[n].words, f[1], party, new)}
+        certain = {n: f for n, f in sure.items() if _mishap(rows[n].words, f[1], party, new) or
+                   _misquoted(rows[n].words, f[1], party, old + new)}
         if again and len(sure) > len(certain):
             r["again"], ms, err = again(prompt(*asked, {n: f for n, f in sure.items() if n not in certain}),
                                         SECONDS - r["ms"] / 1000)
             r["ms"] += ms
             sure = {**certain, **confirmed(sure, r["again"], rows, party, cuts)}
+        # how a step looks goes with the step ("walks on to the bend, keeping to the wall")
+        sure = {n: f for n, f in sure.items() if not (f[0] == "moves" and n - 1 not in sure and n - 1 in rows and ING.match(
+            rows[n].words) and rows[n - 1].piece is rows[n].piece)}
         # half a slip left standing is still one ("halfway up", when the crate that gives way goes)
         found = {n: f for n, f in found.items() if any(rows[n].piece is rows[k].piece for k in sure)}
         if err or not reads:

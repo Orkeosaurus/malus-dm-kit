@@ -290,9 +290,18 @@ On the PC:
   `LOOKS` others, with instructions of their own (`hand/rule-zero-again.md`), look at what was found and `CUTS` of them must
   say to cut. The first look has 1.6 s (`FIRST`), the second the rest of the 2.5. `--ways` reads the marked replies and a
   third of the clean ones with three readers and two second looks and prints the numbers of each vote (`WAYS`).
-- **What code settles without Haiku:** a sentence that is talk about the game ("On a pass you spot it", "drag your token
-  to the well", `_table_talk()`) is never offered, and a step of a PC whose player moved that token since the last reply is
-  no slip.
+- **What code settles without Haiku** (each rule general, found by reading the wrong cuts of a run by hand):
+  - never offered: talk about the game ("On a pass you spot it", "drag your token to the well"); a sentence that opens on a
+    player's own name ("Bo, it is Gundrik's turn": 176 in the recorded nights, no slip among them); "he" or "she" right
+    after somebody's tagged speech, which is that speaker (56, all right).
+  - never asked: a part that is still open (can, may, would, if, once, until, whose turn it is, "has not looked yet") or a
+    Condition on the sheet ("is Surprised").
+  - no slip, whatever a reader says: a place as a step ("is at the gate"), standing silent, what comes to them ("finds
+    nothing more"), a step of a PC whose player moved that token since the last reply, a thing that was named earlier in the
+    game, what a session's first reply says the PCs have or owe, a foe's or a thing's `before the roll` when no die is to
+    come, and a fall when a die of that PC came since the last reply.
+  - a slip without a second look: a fall, a slip or a turned ankle of a PC with no die of theirs since the last reply.
+- **The dice still to come** are in the prompt: those the reply calls, and those the last reply called that nobody rolled.
 - **B1, a fresh conversation for each reply** (`Job.swap_after` 1): in one long one Haiku copied its own earlier style, so
   answers that thought aloud came in runs, twice as slow and often too late. The next process warms up behind the last
   answer; a reply that comes sooner still goes to the old one.
