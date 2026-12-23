@@ -629,8 +629,8 @@ export async function arm(sceneId, tokenId) {
 }
 
 // A vehicle newly made from its book sheet starts whole: the Dwarfs pack stores its craft at 0 Wounds, which reads as a
-// wreck (seen on the PC, #129). Asked only when the sheet is made (Scene Maker cast, paid below), so a craft shot down in
-// play stays down. -> true when it was set
+// wreck (seen on the PC, #129). Asked when the sheet is made (Scene Maker cast, paid below) and at a later cast of a
+// sheet whose tokens are not linked to it, never for a linked one: a craft shot down in play stays down. -> true when set
 export async function whole(actor) {
   const w = actor?.type === "vehicle" ? actor.system?.status?.wounds : null;
   if (!w || Number(w.value) > 0 || !(Number(w.max) > 0)) return false;

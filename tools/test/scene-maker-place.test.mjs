@@ -106,10 +106,10 @@ test("cast by role puts the innkeeper behind the bar and says so", async () => {
   assert.match(bad, /no spot, room or way in called "the cellar".*Nothing placed/);
 });
 
-test("cast: a vehicle fresh from its book starts whole; a second cast of the same sheet, a wreck by then, is not mended (#129's PC step)", async () => {
+test("cast: a vehicle fresh from its book starts whole, and so does an older sheet at 0 that play never touches; a linked one, a wreck by then, is not mended (#129's PC steps)", async () => {
   const scene = makeScene(); world(scene);
   const mended = [];
-  globalThis.MalusSky = { whole: async (a) => { mended.push(a.name); a.system.status.wounds.value = a.system.status.wounds.max; return true; }, arm: async () => null };
+  globalThis.MalusSky = { whole: async (a) => { if (a.system.status.wounds.value > 0) return false; mended.push(a.name); a.system.status.wounds.value = a.system.status.wounds.max; return true; }, arm: async () => null };
   const sheet = { uuid: "Compendium.x.Cart", toObject: () => ({}) };
   game.packs.set("wfrp4e-core.actors", { metadata: { label: "Core" }, getIndex: async () => [{ _id: "c1", name: "Cart" }], getDocument: async () => sheet });
   game.actors.fromCompendium = () => ({ name: "Cart", type: "vehicle", flags: {}, system: { status: { wounds: { value: 0, max: 10 } } }, prototypeToken: { width: 1, name: "Cart" } });
@@ -123,10 +123,16 @@ test("cast: a vehicle fresh from its book starts whole; a second cast of the sam
     assert.match(r, /Cart \[/, r);
     const cart = game.actors.get("cartA");
     assert.equal(cart.system.status.wounds.value, 10);
+    // PC run 2: a sheet cast before this fix still stores 0. Its tokens are not linked, so each has Wounds of its own
+    cart.system.status.wounds.value = 0;
+    await cast();
+    assert.equal(cart.system.status.wounds.value, 10);
+    // a linked token's harm is on the sheet itself: a wreck stays one
+    cart.prototypeToken.actorLink = true;
     cart.system.status.wounds.value = 0;
     await cast();
     assert.equal(cart.system.status.wounds.value, 0);
-    assert.deepEqual(mended, ["Cart"], "asked once, when the sheet was made");
+    assert.deepEqual(mended, ["Cart", "Cart"]);
   } finally { delete globalThis.MalusSky; delete globalThis.Actor; }
 });
 

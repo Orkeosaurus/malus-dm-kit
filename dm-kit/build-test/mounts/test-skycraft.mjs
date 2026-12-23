@@ -83,14 +83,15 @@ const sheetOf = (name) => inPage((n) => { const a = window.__sk.tok(n)?.actor; r
 const engineLines = async (t0) => ((await ev(`MalusFight.ask("state")`, 15000).catch(() => null))?.lines ?? []).filter((l) => l.at >= t0).map((l) => String(l.text));
 // every blow starts the same: the goblin with no Advantage (a hit gives it one, and its next target number moves), the
 // vehicle at full Wounds, or at `wounds`
+const startOver = (at, wounds = null) => inPage(async ({ by, at, wounds }) => {
+  const a = window.__sk.tok(by)?.actor, v = window.__sk.tok(at)?.actor;
+  if (a) await a.update({ "system.status.advantage.value": 0 });
+  if (v) await v.update({ "system.status.wounds.value": wounds ?? Number(v.system.status.wounds.max) });
+  await window.__sk.sleep(500);
+  return true;
+}, { by: GOB, at, wounds });
 async function blow(line, at, dice, { player = null, wounds = null } = {}) {
-  await inPage(async ({ by, at, wounds }) => {
-    const a = window.__sk.tok(by)?.actor, v = window.__sk.tok(at)?.actor;
-    if (a) await a.update({ "system.status.advantage.value": 0 });
-    if (v) await v.update({ "system.status.wounds.value": wounds ?? Number(v.system.status.wounds.max) });
-    await window.__sk.sleep(500);
-    return true;
-  }, { by: GOB, at, wounds });
+  await startOver(at, wounds);
   const before = await sheetOf(at), t0 = Date.now();
   await sleep(50);
   await forceFight(dice);
@@ -208,6 +209,13 @@ function install() {
   const st = (window.__sk = window.__sk ?? {});
   Object.assign(st, {
     sleep,
+    // an actor of the test's put in the Build bin (never deleted)
+    async binActor(a, by) {
+      const af = game.folders.find((f) => f.type === "Actor" && f.name === "Build bin") ?? (await Folder.create({ name: "Build bin", type: "Actor" }));
+      const name = a.name;
+      await a.update({ name: `(bin) ${name}`, folder: af.id, "flags.world.buildBin": { name, folder: a.folder?.id ?? null, by, at: new Date().toISOString().slice(0, 10) } });
+      return name;
+    },
     scene: () => game.scenes.find((s) => s.getFlag("world", "skycraftTest") && !s.getFlag("world", "buildBin")) ?? null,
     px(s, c, r) { const d = s.dimensions; return { x: Math.round(d.sceneX + c * d.size), y: Math.round(d.sceneY + r * d.size) }; },
     tok: (name) => st.scene()?.tokens.find((t) => t.name === name) ?? null,
@@ -233,13 +241,9 @@ async function cleanup({ by, since }) {
     await s.update({ name: `(bin) ${s.name}`, folder: folder.id, navigation: false, "flags.world.buildBin": { name: s.name, folder: s.folder?.id ?? null, by, at } });
     out.push(`binned scene "${s.name}" (with its ${s.tokens.size} token(s))`);
   }
-  const af = game.folders.find((f) => f.type === "Actor" && f.name === "Build bin") ?? (await Folder.create({ name: "Build bin", type: "Actor" }));
   // run 2: only a craft a copy bought (its flag's "made" time): "?? 0" once binned every sandbox actor on --cleanup
   const boughtSince = (x) => { const m = x.getFlag("world", "malusSky")?.made; return typeof m === "number" && m > 0 && m >= (since ?? Infinity); };
-  for (const a of game.actors.filter((x) => x.getFlag("world", "sandbox") && !x.getFlag("world", "buildBin") && boughtSince(x))) {
-    await a.update({ name: `(bin) ${a.name}`, folder: af.id, "flags.world.buildBin": { name: a.name, folder: a.folder?.id ?? null, by, at } });
-    out.push(`binned the test's craft "${a.name}"`);
-  }
+  for (const a of game.actors.filter((x) => x.getFlag("world", "sandbox") && !x.getFlag("world", "buildBin") && boughtSince(x))) out.push(`binned the test's craft "${await window.__sk.binActor(a, by)}"`);
   return out.length ? out : ["nothing to bin"];
 }
 
@@ -555,12 +559,16 @@ try {
 
   // ---------- 10. the DM's own Gyrocopter with an NPC crew ----------
   if (probe.crew) {
+    // a Gyrocopter sheet an earlier run's cast left goes to the bin first, so that this cast makes a new one; step 11's
+    // War Balloon takes the older sheet when there is one (cast makes both whole: #129's PC run 2)
+    const old10 = await inPage(async (by) => { const out = []; for (const a of game.actors.filter((x) => x.type === "vehicle" && x.name === "Gyrocopter" && x.getFlag("world", "sandbox") && x.folder?.name === "Sandbox cast" && !x.hasPlayerOwner)) out.push(await window.__sk.binActor(a, by)); return out; }, "skycraft test (#111)");
+    info(`10. cast sheets of earlier runs put in the bin: ${old10.join(", ") || "none"}`);
     const c10 = await SM({ action: "cast", who: [{ name: "Gyrocopter", as: NPCGYRO, at: [50, 10], hidden: false, crew: probe.crew }] });
     info(`10. cast: ${c10.split("\n")[0]}`);
     check(/Crew: Aboard /.test(c10), "10. cast with crew: the crew is put aboard and named", c10);
     const ng = await waitFor(() => tok(NPCGYRO), 10000);
-    const w10 = await sheetOf(NPCGYRO);
-    check(whole(w10), "10. #129: a cast Gyrocopter starts at its full Wounds (the pack stores 0)", w10);
+    const w10 = await sheetOf(NPCGYRO), made10 = await inPage(({ n, t0 }) => { const a = game.actors.get(window.__sk.tok(n)?.actorId); return a ? { id: a.id, isNew: Number(a._stats?.createdTime ?? 0) >= t0, base: Number(a.system.status.wounds.value) } : null; }, { n: NPCGYRO, t0: startedAt });
+    check(whole(w10) && made10?.isNew, "10. #129: a Gyrocopter cast from a new sheet starts at its full Wounds (the pack stores 0)", { w10, made10 });
     const ngArms = ng ? await inPage((id) => window.__sk.scene().tokens.get(id)?.actor?.items.filter((i) => i.type === "weapon").map((i) => i.name) ?? null, ng.id) : null;
     // #118: how the system fires a vehicle sheet's weapon (on whose skill), read from its own code for the guide's line
     const vw = await inPage(async () => {
@@ -697,6 +705,7 @@ try {
           const v1 = await blow(`${hit} ${BOAT}${with_}`, BOAT, [{ roll: 12 }]);
           check(/a blow at a boat hits automatically: Sea of Claws/.test(v1.told) && !!v1.hit && v1.before.w - v1.after.w === v1.hit.lost && (v1.hit.lost > 0 || /too small to harm a boat/.test(v1.told)),
             `10. #129: a blow at the ${probe.boat} (Length ${v1.before?.length}) hits, and its Size table says what it does`, v1);
+          await startOver(BOAT);   // a boat's token is linked to its sheet: the harm would stay for the next cast
         } else fail("10. #129: no boat from the packs on the map", probe.vehicles);
       }
     } else fail("10. the NPC Gyrocopter or its crew is not on the map", { ng, crew });
@@ -708,7 +717,7 @@ try {
   const bal = await waitFor(() => tok(BALLOON), 10000);
   if (!bal) throw new Error("no War Balloon on the map");
   const w11 = await sheetOf(BALLOON);
-  check(whole(w11), "11. #129: a cast War Balloon starts at its full Wounds", w11);
+  check(whole(w11), "11. #129: a cast War Balloon starts at its full Wounds, from the older sheet too", w11);
   const fear = await inPage(() => { const s = window.__sk.scene(), ids = MalusPsych.sceneFacts(s).map((f) => f.id); return { vehicles: s.tokens.filter((t) => t.actor?.type === "vehicle").map((t) => t.name), counted: s.tokens.filter((t) => t.actor?.type === "vehicle" && ids.includes(t.id)).map((t) => t.name), others: ids.length }; });
   check(fear.vehicles.length >= 3 && !fear.counted.length && fear.others > 0, "11. #129: no vehicle on the map is asked for a Fear or Terror Test, or causes one by its Size", fear);
   // each copy walked by its own player to the balloon's side
