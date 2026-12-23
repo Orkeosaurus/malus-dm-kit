@@ -37,7 +37,7 @@ import os from "node:os";
 import path from "node:path";
 import { spawn } from "node:child_process";
 import { pathToFileURL } from "node:url";
-import { F, sleep, fail, info, check, finish, ev, inPage, install, ready, campaign, setupFight, backToStart, reloadClaude, freeBlock } from "../fight-engine/fight-lib.mjs";
+import { F, sleep, fail, info, check, finish, ev, inPage, install, ready, campaign, setupFight, backToStart, reloadClaude, freeBlock, giveRangedSkill } from "../fight-engine/fight-lib.mjs";
 
 const { evaluate, FOUNDRY } = await import(pathToFileURL(path.resolve("tools/claude-login.mjs")).href);
 const EN = await import(pathToFileURL(path.resolve("dm-kit/voice/foundry-module/malus-narrator/engaged.js")).href).catch(() => null);
@@ -153,8 +153,13 @@ const card = (aid) => inPage((aid) => {
     engaged: t.preData?.options?.engagedModifier ?? null, band: t.preData?.options?.rangeBand ?? null, mod: Number(t.preData?.testModifier ?? 0),
     mods: String(t.result?.breakdown?.modifiersBreakdown ?? "").replace(/<[^>]*>/g, " ").replace(/\s+/g, " ").trim().slice(0, 300) };
 }, aid);
-// a Core weapon (and its ammunition) in a fighter's hands, loaded
-const arm = (X, weapon) => inPage(async ({ X, weapon }) => {
+// a Core weapon (and its ammunition) in a fighter's hands, loaded; a ranged one with its Ranged skill (#118, Core p. 297)
+const arm = async (X, weapon) => {
+  const r = await armIn(X, weapon);
+  if (!r?.error && r.ranged) r.skill = await giveRangedSkill(X.uuid, r.group);
+  return r;
+};
+const armIn = (X, weapon) => inPage(async ({ X, weapon }) => {
   const a = fromUuidSync(X.uuid), pack = game.packs.get("wfrp4e-core.items");
   if (!pack) return { error: "no wfrp4e-core.items pack" };
   const idx = await pack.getIndex({ fields: ["type", "system.weaponGroup.value", "system.ammunitionType.value"] });
@@ -175,7 +180,7 @@ const arm = (X, weapon) => inPage(async ({ X, weapon }) => {
   }
   await w.update({ "system.equipped.value": true, ...(ammo ? { "system.currentAmmo.value": ammo.id } : {}),
     ...(w.system?.loading ? { "system.loaded.value": true, "system.loaded.amt": Math.max(1, Number(w.system?.loaded?.amt ?? 0)) } : {}) });
-  return { weapon: w.name, id: w.id, pistol: !!(w.system?.properties?.qualities?.pistol ?? /pistol/i.test(String(w.system?.qualities?.value ?? "") + JSON.stringify(w.system?.qualities ?? ""))) };
+  return { weapon: w.name, id: w.id, ranged: !!w.system?.isRanged, group: w.system?.weaponGroup?.value ?? null, pistol: !!(w.system?.properties?.qualities?.pistol ?? /pistol/i.test(String(w.system?.qualities?.value ?? "") + JSON.stringify(w.system?.qualities ?? ""))) };
 }, { X, weapon });
 const load = (X, wid) => inPage(async ({ X, wid }) => { const w = fromUuidSync(X.uuid).items.get(wid); if (w?.system?.loading) await w.update({ "system.loaded.value": true, "system.loaded.amt": 1 }); return true; }, { X, wid });
 const fresh = (X) => inPage(async (u) => { const a = fromUuidSync(u); if (Number(a?.system?.status?.advantage?.value ?? 0)) { await a.setAdvantage(0); await window.__ft.sleep(800); } return true; }, X.uuid);
@@ -337,7 +342,14 @@ async function probe() {
   check(!p.numbered, "P1. it is not numbered", p);
   check(p.cards === 0, "P1. adding it posts no chat card", p.cards);
   // P2. nobody is in a melee with the loner: the pass that the add itself starts takes it off again
-  await expect([L], [false], `P2. a hand's status on ${L.name}, who is in no melee, is taken off again by the pass`);
+  const t2 = Date.now();
+  if (!(await expect([L], [false], `P2. a hand's status on ${L.name}, who is in no melee, is taken off again by the pass`))) {
+    // #125: which way it failed. The pass's sched (above, in the FAIL line) says whether one was armed and overdue (its
+    // timer held back), running, or never asked for; its clock whether this window's timers run on the worker. Then
+    // up to a minute more: a pass that comes late is a held-back timer, none at all a lost pass.
+    const late = await until([L], [false], 55000);
+    info(`P2. ${late.ok ? `the pass came late: the status went ${Math.round((Date.now() - t2) / 1000)} s after the add` : "no pass came: the status was still on a minute after the add"}; the pass now: ${J(await ev(`MalusFight.ask("engaged")`, 15000).catch((e) => ({ error: e.message })))}`);
+  }
 }
 
 // ---------- Build 2: what the count feeds (brief parts 7 and 8) ----------

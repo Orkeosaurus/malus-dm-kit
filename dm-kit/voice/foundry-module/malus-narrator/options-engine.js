@@ -12,7 +12,8 @@ export const MERGE_MS = 2000;          // moments for one PC inside two seconds 
 export const END = "Your choice. None of it is needed.";
 // the nine moments: "fail" (an ordinary failed test, a short note), "hit" (a hit held), "condition", "crit",
 // "psych" (a failed Fear, Terror or other Psychology test), "death", "marked" (the DM's > Do: options), "fight"
-// (the session's first fight: Fortune's third use, one line), "misfire" (a PC's shot misfired and waits, #119)
+// (the session's first fight: Fortune's third use, one line), "misfire" (a PC's shot misfired and waits, #119),
+// "scatter" (a PC's throw of a Blast weapon missed and waits before it scatters and goes off, #120)
 const SHORT_ONLY = new Set(["fail", "fight"]);
 
 // the level a login has: its own pick, else Off for one that had muted the old note, else All
@@ -175,6 +176,12 @@ export function momentNote(m, pools) {
     head = `${who}'s ${weapon} misfired (Core p. 160): it explodes in the hand, ${m.damage != null ? `${m.damage} damage` : "the weapon's Damage plus the units die"} before armour and Toughness to the ${String(m.loc ?? "primary arm").toLowerCase()}, and the ${weapon} is destroyed. It lands in ${m.seconds} seconds.`;
     if (fortune > 0 && t?.canReroll && t.messageId) lines.push({ key: "fortune", text: `Fortune ${fortune}: reroll the shot (you pass on ${two(passOn(t.target))} or less); the new roll stands in its place.`,
       buttons: [{ action: "reroll", messageId: t.messageId, label: "Reroll the shot" }] });
+    if (resilience > 0) lines.push(RESILIENCE(resilience));
+  } else if (kind === "scatter") {   // a PC's Bomb or Incendiary missed (fight.js, #120): it scatters and goes off where it lands
+    const t = m.test, weapon = m.weapon ?? "weapon";
+    head = `${who}'s ${weapon} missed: it scatters (Core p. 163) and its Blast goes off where it lands${m.rating ? `, hitting everyone within ${m.rating} yards` : ""}. It lands in ${m.seconds} seconds.`;
+    if (fortune > 0 && t?.canReroll && t.messageId) lines.push({ key: "fortune", text: `Fortune ${fortune}: reroll the throw (you pass on ${two(passOn(t.target))} or less); the new roll stands in its place.`,
+      buttons: [{ action: "reroll", messageId: t.messageId, label: "Reroll the throw" }] });
     if (resilience > 0) lines.push(RESILIENCE(resilience));
   } else if (kind === "marked") {
     const t = m.test;

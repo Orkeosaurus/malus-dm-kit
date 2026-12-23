@@ -143,6 +143,19 @@ test("condition: on with levels, stacking, off; a PC may be given one; a bad nam
   assert.match(await run(w, "condition", { token: "Bandit 2", condition: "Grumpy", value: 1, off: false }), /^failed: "Grumpy" is not a Condition/);
 });
 
+test("condition Surprised answers with a fact, which brings the DM its look-up (#124)", async () => {
+  const w = world();
+  assert.equal(await run(w, "condition", { token: "Miri Starling (Tutorial)", condition: "Surprised", value: 1, off: false }),
+    "ok: Miri Starling (Tutorial) is Surprised (Core p. 169)");
+  assert.equal(w.miri.conditions.surprised, 1);
+  assert.equal(await run(w, "condition", { token: "Bandit 2", condition: "surprised", value: 1, off: false }), "ok: Bandit 2 is Surprised (Core p. 169)");
+  assert.equal(await run(w, "condition", { token: "Bandit 2", condition: "Surprised", value: 1, off: false }), "ok: Bandit 2 is Surprised (Core p. 169)",
+    "already Surprised: the same fact");
+  assert.equal(await run(w, "condition", { token: "Bandit 2", condition: "Surprised", value: 1, off: true }), "ok", "taking it off is a plain ok");
+  assert.equal(w.bandit2.conditions.surprised, undefined);
+  assert.equal(await run(w, "condition", { token: "Bandit 2", condition: "Prone", value: 1, off: false }), "ok", "other Conditions stay a plain ok");
+});
+
 test("hide and show go through the Scene Maker's reveal; a player's token is refused", async () => {
   const w = world();
   assert.equal(await run(w, "hide", { token: "Bandit 2" }), "ok");

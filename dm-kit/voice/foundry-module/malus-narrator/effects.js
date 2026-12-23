@@ -28,7 +28,7 @@ import { itemFacts, tokenNamed, normName } from "./fight.js";   // the item as t
 
 const MOD = "malus-narrator";
 const CHANNEL = "module.malus-narrator";
-export const BUILD = "effects 2026-11-27 (2), magic, each screen plays its own copy";   // the probe prints it: a window not reloaded since the push shows the old one
+export const BUILD = "effects 2026-12-20, a scattered throw lands where code put it (#120), magic, each screen plays its own copy";   // the probe prints it: a window not reloaded since the push shows the old one
 
 // ====================================================================== pure parts
 // "Notched Hand-Axe" -> "notched hand axe"; marks off letters (Zweihänder -> zweihander)
@@ -63,8 +63,9 @@ export function pickAttack(item, data = DATA) {
 // The pieces an attack's settled result plays, in order, from the hook's info (fight.js settledInfo):
 //   { handlerId, messageId, sceneId, attacker: {tokenId, hidden}, defender: {tokenId, hidden},
 //     item: {name, type, group, ranged} | null, winner, defence: "" | "melee" | "dodge" | "other", wounds, crits: [{on}],
-//     fumble, down }
-// A piece names tokens by role ("attacker", "defender", or {near: role} for a spot beside one), never by id:
+//     fumble, down, landed: {x, y} | null (where a missed throw scattered to, #120) }
+// A piece names tokens by role ("attacker", "defender", or {near: role} for a spot beside one), never by id, or a spot
+// on the map as {point: {x, y}}:
 //   { part: "swing" | "shot", file, from, to, missed, wait }   swung or shot from one to the other (Sequencer stretchTo)
 //   { part: "onTarget", file, at, missed, wait }               a bite or claws, on the one bitten
 //   { part: "flash" | "smoke", file, at, towards }             at the shooter, turned to the target
@@ -90,27 +91,31 @@ export function planFor(info, data = DATA) {
   const ranged = !!info.item.ranged;
   if (pick.gun) out.push({ part: "flash", file: P.flash.file, at: "attacker", towards: "defender" },
     { part: "smoke", file: P.smoke.file, at: "attacker", towards: "defender" }, { part: "shake", kind: "gun", at: "attacker" });
+  // a missed throw that scattered (#120) comes down where code landed it (info.landed, px on the scene)
+  const landed = !hit && info.landed && Number.isFinite(Number(info.landed.x)) && Number.isFinite(Number(info.landed.y))
+    ? { point: { x: Number(info.landed.x), y: Number(info.landed.y) } } : null;
   if (pick.file && pick.onTarget) out.push({ part: "onTarget", file: pick.file, at: "defender", missed: !hit, wait: T.onTarget });
   else if (pick.file) {
-    const wide = !hit && pick.explode;   // a missed bomb lands beside the target and goes off there
-    out.push({ part: ranged || pick.shot ? "shot" : "swing", file: pick.file, from: "attacker", to: wide ? { near: "defender" } : "defender",
-      missed: !hit && !wide, wait: ranged || pick.shot ? T.shot : T.swing });
+    const wide = !hit && pick.explode;   // a missed bomb lands beside the target (or where it scattered to) and goes off there
+    out.push({ part: ranged || pick.shot ? "shot" : "swing", file: pick.file, from: "attacker", to: landed ?? (wide ? { near: "defender" } : "defender"),
+      missed: !hit && !wide && !landed, wait: ranged || pick.shot ? T.shot : T.swing });
   }
   if (hit) {
     out.push(pick.explode ? { part: "explosion", file: P.explosion.file, at: "defender" } : { part: "impact", file: P.impact.file, at: "defender" });
     if (crit("defender")) critAt("defender");
     else if (Number(info.wounds) > 0) out.push({ part: "blood", file: P.blood.file, at: "defender", away: "attacker" });
   } else {
-    if (pick.explode) out.push({ part: "explosion", file: P.explosion.file, at: { near: "defender" } });
+    if (pick.explode) out.push({ part: "explosion", file: P.explosion.file, at: landed ?? { near: "defender" } });
     if (info.defence === "melee") out.push({ part: "spark", file: P.spark.file, at: "defender" });   // a parry, a shield
   }
   if (crit("attacker")) critAt("attacker");   // the defender's double (Core p. 160)
   return visible(out, seen);
 }
-// drop every piece at, from or towards a token that cannot be seen; a splash only loses its direction
+// drop every piece at, from or towards a token that cannot be seen; a splash only loses its direction. A spot on the map
+// ({point}: where a missed throw landed) is no token: walls and darkness hide what plays there.
 function visible(plan, seen) {
   const role = (r) => (typeof r === "string" ? r : r?.near);
-  const ok = (r) => r === undefined || seen(role(r));
+  const ok = (r) => r === undefined || !!r?.point || seen(role(r));
   return plan.filter((p) => ["at", "from", "to", "towards"].every((k) => ok(p[k])))
     .map((p) => (p.away && !seen(p.away) ? (({ away, ...rest }) => rest)(p) : p));
 }
@@ -156,6 +161,7 @@ export function build(plan, { Sequence, tokens = {}, users = [], shakeUsers = []
   const where = (ref) => {
     if (typeof ref === "string") return tokens[ref] ?? null;
     if (ref?.near) return tokens[ref.near] ? (spots[ref.near] ??= beside(tokens[ref.near], random)) : null;
+    if (ref?.point) return { x: Number(ref.point.x), y: Number(ref.point.y) };
     return null;
   };
   const sizeOf = (ref) => tokens[typeof ref === "string" ? ref : ref?.near];

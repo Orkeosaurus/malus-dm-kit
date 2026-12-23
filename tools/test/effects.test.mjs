@@ -165,6 +165,21 @@ test("planFor: shots, blackpowder's flash, smoke and shake, and a bomb's explosi
   assert.deepEqual(E.planFor(info({ item: weapon("Net", "entangling", true), winner: "defender", defence: "" })), []);
 });
 
+test("planFor: a missed throw that scattered (#120) comes down where code landed it, a bomb goes off there", () => {
+  const at = { point: { x: 650, y: 450 } };
+  const bomb = E.planFor(info({ item: weapon("Bomb", "explosives", true), winner: "defender", defence: "", landed: { x: 650, y: 450 } }));
+  assert.deepEqual(parts(bomb), ["shot", "explosion"]);
+  assert.deepEqual([bomb[0].to, bomb[0].missed], [at, false], "it lands on that spot on purpose");
+  assert.deepEqual(one(bomb, "explosion")[0].at, at, "and its Blast goes off there, not beside the target");
+  const axe = E.planFor(info({ item: weapon("Throwing Axe", "throwing", true), winner: "defender", defence: "", landed: { x: 650, y: 450 } }));
+  assert.deepEqual([parts(axe), axe[0].to, axe[0].missed], [["shot"], at, false], "a thrown axe too");
+  const hiddenAtk = E.planFor(info({ attacker: { tokenId: "A", hidden: true }, item: weapon("Bomb", "explosives", true), winner: "defender", defence: "", landed: { x: 650, y: 450 } }));
+  assert.deepEqual(parts(hiddenAtk), ["explosion"], "a hidden thrower's throw is not drawn; where it went off is a spot, not a token");
+  const struck = E.planFor(info({ item: weapon("Bomb", "explosives", true), defence: "", wounds: 5, landed: { x: 650, y: 450 } }));
+  assert.equal(one(struck, "explosion")[0].at, "defender", "a hit goes off at the one struck, whatever the hook says");
+  assert.deepEqual(E.planFor(info({ item: weapon("Bomb", "explosives", true), winner: "defender", defence: "", landed: { x: "?", y: 1 } }))[0].to, { near: "defender" }, "no real spot: beside the target, as before");
+});
+
 test("planFor: a bite lands on the one bitten; a fumble and a defender put down add nothing", () => {
   const b = E.planFor(info({ item: trait("Bite"), wounds: 2 }));
   assert.deepEqual(parts(b), ["onTarget", "impact", "blood"]);
@@ -296,6 +311,15 @@ test("build: the blood turns away from the attacker, flash and smoke turn to the
   assert.equal(calls(shot, "missed").length, 0, "it lands there on purpose");
   assert.deepEqual(calls(boom, "atLocation"), [[spot]], "and goes off at the same spot");
   assert.deepEqual(calls(boom, "size"), [[Math.round(100 * D.PIECES.explosion.scale)]], "sized by the target's token");
+});
+
+test("build: a spot on the map ({point}) is where a scattered bomb lands and goes off, sized by the grid", () => {
+  const plan = E.planFor(info({ item: weapon("Bomb", "explosives", true), winner: "defender", defence: "", landed: { x: 650, y: 450 } }));
+  const [shot, boom] = made(plan, { grid: 140 }).seq.sections;
+  assert.deepEqual(calls(shot, "stretchTo")[0][0], { x: 650, y: 450 });
+  assert.equal(calls(shot, "missed").length, 0);
+  assert.deepEqual(calls(boom, "atLocation"), [[{ x: 650, y: 450 }]]);
+  assert.deepEqual(calls(boom, "size"), [[Math.round(140 * D.PIECES.explosion.scale)]], "no token there: the grid's square");
 });
 
 test("build: every piece is drawn over the tokens, at the height their art is drawn at (not their document's)", () => {

@@ -235,3 +235,134 @@ test("the turn sheet says who outnumbers whom", async () => {
     assert.match(N.turnSheet(T("t1")), /Outnumbered 2 to 1 by Bandit 2, Ada Brandt: they get \+20/);
   } finally { delete globalThis.MalusNPC; }
 });
+
+// ---------------------------------------------------------------- when a pass runs (#125: a hand's status left on)
+const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+test("a stream of changes cannot hold the pass off: one comes within MOST_MS of the first ask (#125)", async () => {
+  const { b } = world();
+  b[2].statuses.add("engaged");                      // a hand's status, on someone in no melee
+  const t0 = Date.now();
+  let off = null;
+  while (Date.now() - t0 < 2000) {                   // token or combat updates every 100 ms, for 2 s
+    E.syncSoon();
+    await sleep(100);
+    if (off === null && !has(b[2])) off = Date.now() - t0;
+  }
+  assert.ok(off !== null && off < E.MOST_MS + 400, `the pass took it off ${off === null ? "only after the stream ended" : `${off} ms`} after the first ask`);
+});
+
+// makePasses with a clock of the test's own: t is the time, tick(ms) moves it and runs the jobs that fall due
+function fakeClock() {
+  const c = { t: 0, jobs: [], held: false };
+  c.later = (fn, ms) => { const h = { fn, at: c.t + ms }; c.jobs.push(h); return h; };
+  c.cancel = (h) => { c.jobs = c.jobs.filter((j) => j !== h); };
+  c.now = () => c.t;
+  c.tick = async (ms) => {
+    const end = c.t + ms;
+    for (;;) {
+      const due = c.held ? [] : c.jobs.filter((j) => j.at <= end).sort((a, b) => a.at - b.at);
+      if (!due.length) break;
+      const j = due[0];
+      c.jobs = c.jobs.filter((x) => x !== j);
+      c.t = Math.max(c.t, j.at);
+      j.fn();
+      await sleep(0);
+    }
+    c.t = end;
+    await sleep(0);
+  };
+  return c;
+}
+// a pass the test ends by hand: runs[i].done() ends the i-th pass
+function passesWith(clock) {
+  const runs = [];
+  const P = E.makePasses({ later: clock.later, cancel: clock.cancel, now: clock.now,
+    run: (opts) => new Promise((done) => runs.push({ opts, at: clock.t, done: () => done({ n: runs.length }) })) });
+  return { P, runs };
+}
+
+test("makePasses: a burst of asks settles first: one pass PASS_MS after the last ask", async () => {
+  const k = fakeClock(), { P, runs } = passesWith(k);
+  P.soon(); await k.tick(100); P.soon(); await k.tick(100); P.soon();
+  await k.tick(E.PASS_MS - 1);
+  assert.equal(runs.length, 0, "not while the burst may go on");
+  await k.tick(1);
+  assert.deepEqual(runs.map((r) => r.at), [200 + E.PASS_MS]);
+});
+
+test("makePasses: a stream of asks cannot push the pass past MOST_MS after the first", async () => {
+  const k = fakeClock(), { P, runs } = passesWith(k);
+  P.soon();
+  for (let i = 0; i < 30; i++) { await k.tick(100); P.soon(); runs.forEach((r) => r.done()); }
+  assert.equal(runs[0].at, E.MOST_MS, "the first pass at MOST_MS after the first ask");
+  assert.ok(runs.length >= 2, `passes go on through the stream (${runs.length} in 3 s)`);
+});
+
+test("makePasses: an ask during a pass runs one more pass after it, with { all } kept", async () => {
+  const k = fakeClock(), { P, runs } = passesWith(k);
+  P.soon();
+  await k.tick(E.PASS_MS);
+  assert.equal(runs.length, 1);
+  P.soon({ all: true });                             // a change while the pass runs
+  await k.tick(E.MOST_MS * 4);
+  assert.equal(runs.length, 1, "no second pass beside a running one");
+  assert.equal(P.state().again, true);
+  runs[0].done();
+  await k.tick(0);                                   // its end arms the next
+  await k.tick(E.PASS_MS);
+  assert.equal(runs.length, 2, "one more pass after it");
+  assert.equal(runs[1].opts?.all, true);
+});
+
+test("makePasses: a ruling's pass waits for a running one, and an ask made meanwhile is not lost", async () => {
+  const k = fakeClock(), { P, runs } = passesWith(k);
+  P.soon();
+  await k.tick(E.PASS_MS);                           // pass 1 runs
+  const ruling = P.now();                            // a ruling's pass, awaited
+  await k.tick(5000);
+  assert.equal(runs.length, 1, "it waits for the running pass, however long");
+  runs[0].done();
+  await k.tick(0);
+  assert.equal(runs.length, 2, "then runs its own");
+  P.soon();                                          // a hand's change while the ruling's pass runs
+  await k.tick(E.PASS_MS);
+  runs[1].done();
+  assert.deepEqual(await ruling, { n: 2 });
+  await k.tick(E.PASS_MS);
+  assert.equal(runs.length, 3, "the hand's change gets its pass after the ruling's");
+});
+
+test("makePasses: a pass whose timer was held back runs at the next ask; state() says it is overdue", async () => {
+  const k = fakeClock(), { P, runs } = passesWith(k);
+  k.held = true;                                     // the window's timers held back
+  P.soon();
+  await k.tick(3000);
+  assert.equal(runs.length, 0);
+  assert.ok(P.state().armed.inMs < -2000, "overdue by more than 2 s");
+  P.soon();
+  await k.tick(0);
+  assert.equal(runs.length, 1, "the next ask runs it at once");
+  k.held = false;
+  await k.tick(1000);
+  assert.equal(runs.length, 1, "and its held timer does not run a second one");
+});
+
+test("a system call that never answers holds a pass CHANGE_MS at most; the next pass leaves that actor to it", async () => {
+  const { pc, b, c, T } = world();
+  let answer = null;
+  b[2].statuses.add("engaged");                      // a hand's status, far from any melee
+  b[2].removeCondition = (cond) => { b[2].calls.push(`-${cond}`); return new Promise((r) => { answer = () => { b[2].statuses.delete(cond); r(); }; }); };
+  await N.noteMelee(T("t1"), T("tp"), null, c);
+  const t0 = Date.now();
+  let r = await E.syncEngaged({ changeMs: 50 });
+  assert.ok(Date.now() - t0 < 1000, "the pass went on");
+  assert.deepEqual([r.added.sort(), r.removed], [["Ada Brandt", "Bandit 1"], []], "the others were changed");
+  assert.match(E.engagedState().log.at(-2)?.what ?? "", /had not taken the status off Bandit 3 after 0 s/);
+  assert.deepEqual(E.engagedState().changing, ["Actor.b3"], "still under way");
+  r = await E.syncEngaged({ changeMs: 50 });
+  assert.deepEqual(b[2].calls, ["-engaged"], "not asked a second time while the first call is under way");
+  answer();
+  await sleep(0);
+  assert.deepEqual(E.engagedState().changing, [], "known as code's own until it settled");
+  assert.ok(has(pc) && !has(b[2]));
+});

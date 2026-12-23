@@ -13,7 +13,7 @@
 // Run from the clone's top folder with no player in the game, after the push and every GM window reloaded (F5):
 //   node dm-kit/build-test/fight-engine/probe-away-reload.mjs
 // Prints PASS / FAIL / INFO lines and exits 1 if any check failed.
-import { F, FOE, info, check, finish, ev, inPage, ready, setupFight, backToStart } from "./fight-lib.mjs";
+import { F, FOE, info, check, finish, ev, inPage, ready, setupFight, backToStart, giveRangedSkill } from "./fight-lib.mjs";
 
 const { prevScene } = await ready();
 const setup = await setupFight();
@@ -67,6 +67,7 @@ const armed = await inPage(async ({ foe }) => {
     flaws: Object.keys(s?.properties?.flaws ?? {}), reloadFlag: made.getFlag?.("wfrp4e", "reloading") ?? null, token: !!B.isToken };
 }, { foe: setup.foe });
 info(`B. the ${FOE}'s weapon: ${JSON.stringify(armed)}`);
+if (!armed?.error) info(`B. its Ranged (Blackpowder) (#118, Core p. 297): ${JSON.stringify(await giveRangedSkill(setup.foe.uuid, "blackpowder"))}`);
 if (!armed?.error) {
   await ev(`MalusFight.ask("quiet", true)`, 15000);   // the engine's lines stay in its window: no DM turn
   const line = `> Attack: ${FOE} on ${setup.pc.token}, Pistol`;

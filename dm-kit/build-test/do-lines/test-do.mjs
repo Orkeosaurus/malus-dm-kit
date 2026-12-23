@@ -8,7 +8,8 @@
 //   node dm-kit/build-test/do-lines/test-do.mjs --keep       no sandbox reset at the end
 // It reloads the hidden Claude login first, so that page runs the deployed hand.js and do.js (--no-reload: not).
 // Checks, in this order: 2, 3, 6a, 5, 4, 7, 8, 6b and 6c, 9.
-// Checks: 2 each form once through POST /do on the sandbox hub, checked in Foundry and put back; 3 the refusals (a
+// Checks: 2 each form once through POST /do on the sandbox hub, checked in Foundry and put back (a Surprised line
+// answers with its fact, #124); 3 the refusals (a
 // player's token, Wounds, a delete op, the campaign's scene from a sandbox line); 4 a misspelt token in the DM's own
 // line (a test order asks for it): the fix turn comes within seconds, the DM puts it right, and nothing of it
 // reaches the panel's history or the chat; 5 the DM in
@@ -137,7 +138,7 @@ const look = () => inPage(({ hub, stranger, copy, door, light }) => {
   const sc = game.scenes.get(hub.id), t = sc.tokens.get(stranger.id), a = t?.actor, c = game.actors.get(copy.id);
   const lvl = (actor, id) => { const h = actor?.hasCondition?.(id); return h ? Number(h.conditionValue ?? 1) || 1 : 0; };
   const st = c?.system?.status ?? {}, xp = c?.system?.details?.experience ?? {};
-  return { name: t?.name, hidden: !!t?.hidden, bleeding: lvl(a, "bleeding"),
+  return { name: t?.name, hidden: !!t?.hidden, bleeding: lvl(a, "bleeding"), surprised: lvl(a, "surprised"),
     copy: { fatigued: lvl(c, "fatigued"), deafened: lvl(c, "deafened") },
     door: door ? sc.walls.get(door.id)?.ds : null, light: light ? !!sc.lights.get(light)?.hidden : null,
     sheet: Object.fromEntries(["fortune", "fate", "resolve", "resilience", "corruption"].map((k) => [k, st[k]?.value])),
@@ -152,6 +153,7 @@ if (want(2)) {
   const doorBack = ["closed", "open", "locked"][S.door?.ds ?? 0];
   const lines = [
     `> Do: condition ${S.stranger.name}, Bleeding 2`,
+    `> Do: condition ${S.stranger.name}, Surprised`,
     `> Do: hide ${S.stranger.name}`,
     ...(S.door ? [`> Do: door ${S.door.id}, locked`] : []),
     ...(S.light ? [`> Do: light ${S.light}, off`] : []),
@@ -167,13 +169,17 @@ if (want(2)) {
   const cut = lines.findIndex((l) => /^> Do: DM Helper/.test(l));   // two chores: a chore has 20 s once it is taken
   const rs = [...await run(lines.slice(0, cut)), ...await run(lines.slice(cut))];
   check(allOk(rs), `2. every form ran (${rs.length} lines)`, show(rs));
+  // Surprised answers with a fact, which brings the DM guide/fights/surprise.md (issue #124)
+  const surprised = rs.find((r) => /, Surprised$/.test(r.text))?.result;
+  check(surprised === `ok: ${S.stranger.name} is Surprised (Core p. 169)`, "2. Surprised comes back as its fact (#124)", surprised);
   for (const r of rs.filter((x) => /^ok:/i.test(x.result))) info(`2. ${r.text.slice(0, 60)}... -> ${r.result}`);
   const acc = /\bas (a\d+)\b/.exec(rs.find((r) => /accounts/.test(r.text))?.result ?? "")?.[1];
   const watch = /\bas (w\d+)\b/.exec(rs.find((r) => /watch/.test(r.text))?.result ?? "")?.[1];
   check(acc && watch, "2. the account and the watch came back with their ids (ok: ... as a7)", { acc, watch });
   const mid = await look();
-  check(mid.bleeding === 2 && mid.hidden && mid.name === "Testy Tester", "2. the stranger: Bleeding 2, hidden, known now as Testy Tester",
-    { bleeding: mid.bleeding, hidden: mid.hidden, name: mid.name });
+  check(mid.bleeding === 2 && mid.surprised === 1 && mid.hidden && mid.name === "Testy Tester",
+    "2. the stranger: Bleeding 2, Surprised, hidden, known now as Testy Tester",
+    { bleeding: mid.bleeding, surprised: mid.surprised, hidden: mid.hidden, name: mid.name });
   if (S.door) check(mid.door === 2, "2. the door is locked (ds 2)", mid.door);
   if (S.light) check(mid.light === true, "2. the light is out (hidden)", mid.light);
   check(Object.entries(mid.sheet).every(([k, v]) => v === before.sheet[k] + 1), "2. each sheet value went up by one", { before: before.sheet, now: mid.sheet });
@@ -185,6 +191,7 @@ if (want(2)) {
   const back = await run([
     `> Do: Scene Maker meet {"who": "Testy Tester", "known": false}`,
     `> Do: condition ${S.stranger.name}, Bleeding, off`,
+    `> Do: condition ${S.stranger.name}, Surprised, off`,
     `> Do: show ${S.stranger.name}`,
     ...(S.door ? [`> Do: door ${S.door.id}, ${doorBack}`] : []),
     ...(S.light ? [`> Do: light ${S.light}, on`] : []),

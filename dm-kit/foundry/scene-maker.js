@@ -25,7 +25,8 @@
 //             label means the same) and plain picture, or their own name and picture once met (token art for
 //             known characters, 2026-11-20; the look engine is the Malus Narrator module's looks-engine.js). A skycraft
 //             with crew: "<name>" or [...] gets them aboard, the first with Sail (Skycraft) at its controls (mounts #111
-//             Build 3, the module's sky.js); a player's own bought craft is cast by its name, where it waits
+//             Build 3, the module's sky.js); a player's own bought craft is cast by its name, where it waits. A cast
+//             Gyrocopter gets its Steam Gun, a Gyrobomber its Clattergun, when its sheet has no weapon (#118)
 //   meet      {who, name?, picture?, card?, place?, known?, op?: sweep | untie, dry?, undo?}   the party now knows
 //             this token's person: their name and picture, on every map; known: false takes a mistake back
 //   disguise  {who, as, face?, picture?}                  a known person is a stranger again on that token
@@ -2085,6 +2086,16 @@ switch (act) {
       if (eng) made.forEach((t, i) => { const q = startOf(t, i); eng.addToken({ id: t.id, name: t.name, x: q.x, y: q.y, w: t.width * dims(scene).size, h: t.height * dims(scene).size, mine: true }); });
       // the mounts: one under each rider, same side and hidden state, then seated by the mount code (mount.js pair)
       let mountedWords = "";
+      // a skycraft's own weapon (#118): the Dwarfs pack's Gyrocopter sheet has none, the book says "most are equipped
+      // with a Steam Gun" (a Gyrobomber a Clattergun): the sky code puts it on the sheet from the Dwarfs items pack
+      if (actor.type === "vehicle" && made.length && globalThis.MalusSky?.arm) {
+        const armed = [];
+        for (const t of made) {
+          try { const r = await globalThis.MalusSky.arm(scene.id, t.id); if (r?.line) armed.push(r.line); }
+          catch (e) { armed.push(`${t.name}: not armed (${e.message})`); }
+        }
+        if (armed.length) mountedWords += ` ${armed.join(" ")}`;
+      }
       if (steed && made.length) {
         const sBase = steed.prototypeToken?.name ?? steed.name;
         const sHave = scene.tokens.filter(t => lc(t.name).startsWith(lc(sBase))).length;
@@ -2105,7 +2116,7 @@ switch (act) {
             said.push(r?.line ?? `${made[i].name} NOT seated on ${b.name} [${b.id}]: ${r?.error ?? "no answer"}`);
           } catch (e) { said.push(`${made[i].name} NOT seated on ${b.name} [${b.id}]: ${e.message}`); }
         }
-        mountedWords = ` Mounted: ${said.join("; ")}`;
+        mountedWords += ` Mounted: ${said.join("; ")}`;
       }
       // a skycraft's crew (mounts #111 Build 3): crew: "<name>" or ["<pilot>", "<name>", ...] made on each craft and put
       // aboard in that order by the sky code (the first with Sail (Skycraft) takes the controls); NPCs only

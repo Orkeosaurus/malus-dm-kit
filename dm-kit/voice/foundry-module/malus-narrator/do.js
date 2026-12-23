@@ -257,10 +257,12 @@ export async function runLine(line, env) {
       await actor.removeCondition(eff.id, has.isNumberedCondition ? Number(has.conditionValue ?? 1) || 1 : 1);
       return "ok";
     }
-    if (has && !has.isNumberedCondition) return "ok";
+    // Surprised comes back as a fact: its line brings the DM guide/fights/surprise.md (pages.py "surprise", issue #124)
+    const done = lc(eff.id) === "surprised" ? `ok: ${f.hit.name} is Surprised (Core p. 169)` : "ok";
+    if (has && !has.isNumberedCondition) return done;
     const r = await actor.addCondition(eff.id, Math.max(1, Number(a.value ?? 1)));
     if (typeof r === "string") return `failed: ${r}`;          // "No Effect Found", as the system answers
-    return "ok";
+    return done;
   }
 
   if (form === "hide" || form === "show") {
