@@ -62,9 +62,8 @@ const cardOf = (id) => inPage((id) => {
   const m = game.messages.get(id), t = m?.system?.test, b = t?.result?.breakdown ?? t?.context?.breakdown ?? {};
   let char = null;
   try { char = t?.characteristicKey ?? null; } catch {}
-  const sel = t?.preData?.skillSelected;
   return { mods: String(b.modifiersBreakdown ?? "").replace(/<[^>]*>/g, " ").replace(/\s+/g, " ").trim(), char, target: Number(t?.result?.target ?? NaN),
-    skill: typeof sel === "string" ? sel : sel?.name ?? sel?.key ?? null, content: String(m?.content ?? "").replace(/<[^>]*>/g, " ").replace(/\s+/g, " ").trim().slice(0, 600) };
+    size: t?.preData?.options?.sizeModifier ?? null, content: String(m?.content ?? "").replace(/<[^>]*>/g, " ").replace(/\s+/g, " ").trim().slice(0, 600) };
 }, id);
 // a line the table's window sent the DM with a rolled owed test (the take-off's words ride on that turn, not the digest)
 const tableLine = (t0, re, ms = 45000) => waitFor(async () => ((await ev(`MalusTests.ask("state")`, 20000)).lines ?? []).filter((x) => x.at >= t0).map((x) => String(x.text)).find((x) => re.test(x)) ?? null, ms, 1500);
@@ -407,7 +406,7 @@ try {
     const gobArmed = await arm(GOB);
     info(`6. the goblin armed: ${J(gobArmed)}`);
     // #118: a Core Goblin has no Ranged (Bow): no Ranged Test without the weapon's own Specialisation (Core p. 297), the
-    // line is refused and names what it can attack with (the system would roll the Bow on Weapon Skill)
+    // line is refused and names what it can attack with (the system would roll the Bow on Ballistic Skill all the same)
     const t6 = Date.now() - 2000;
     const u6 = await ev(`MalusFight.ask("attack", ${J({ line: `> Attack: ${GOB} on ${gyro.name}, Bow`, mode: MODE })})`, 60000).catch((e) => ({ error: e.message }));
     const told6 = ((await ev(`MalusFight.ask("state")`, 15000).catch(() => null))?.lines ?? []).filter((l) => l.at >= t6).map((l) => l.text).join(" | ");
@@ -422,7 +421,18 @@ try {
     info(`6. #118: the card: ${J(c6)}`);
     check(/Shooting at an Enormous target: Gyrocopter, 5 yards long \(Dwarfs\), Core p\. 162 \(\+40 Modifier\)/.test(c6?.mods ?? "") && !/Tiny/.test(c6?.mods ?? ""),
       "6. #118: the shot at the gyrocopter counts it Enormous (+40) by the books, the system's Tiny (-30) taken off the card", c6);
+    check(c6?.size === 40, "6. #118: the test keeps the book's Size (+40), so a hit only its Size made is at +0 SL (Core p. 162)", c6?.size);
     check(!!c6 && c6.char !== "ws" && !/\(Weapon Skill\)/.test(c6.content), "6. #118: a goblin with Ranged (Bow) shoots on it, not on Weapon Skill", c6);
+    // the same shot at a sheet left at the system's default Length (25, an Average target there): the system gives it no
+    // Size, so nothing is taken back and the target is the same
+    const len = (v) => inPage(async ({ n, v }) => { const a = window.__sk.tok(n).actor, was = a.system.details.length?.value ?? null; await a.update({ "system.details.length.value": v }); return { was, size: a.system.details.size?.value ?? null }; }, { n: gyro.name, v });
+    const l6 = await len(25);
+    try {
+      await forceFight([{ roll: 97 }, { roll: 3 }]);
+      const b6 = await ev(`MalusFight.ask("attack", ${J({ line: `> Attack: ${GOB} on ${gyro.name}, Bow`, mode: MODE })})`, 60000).catch((e) => ({ error: e.message }));
+      const d6 = b6?.messageId ? await cardOf(b6.messageId) : null;
+      check(!!d6 && d6.target === c6?.target && d6.size === 40, `6. #118: at a Length of 25 (the system: ${l6.size}) the shot's target is the same, ${c6?.target}`, { l6, d6, b6: b6?.messageId ? undefined : b6 });
+    } finally { await len(l6.was); }
   } else fail("6. no Bow and arrows in the Core items pack to arm the goblin", probe);
 
   // ---------- 7. coal: the steam gun twice makes it 4 hours; an hour left; out ----------

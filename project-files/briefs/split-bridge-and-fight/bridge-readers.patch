@@ -1,0 +1,104 @@
+diff --git a/dm-kit/build-test/npc-cards/in-play.mjs b/dm-kit/build-test/npc-cards/in-play.mjs
+index b2d7e2a..609bc9c 100644
+--- a/dm-kit/build-test/npc-cards/in-play.mjs
++++ b/dm-kit/build-test/npc-cards/in-play.mjs
+@@ -26,7 +26,7 @@ const PORT = 30777;
+ const HERE = path.dirname(fileURLToPath(import.meta.url));
+ const KIT = path.resolve(HERE, "..", "..");
+ const PANEL = path.join(KIT, "panel");
+-const FILES = ["npc_cards.py", "adventures.py", "bridge.py"].map((f) => path.join(PANEL, f));
++const FILES = ["npc_cards.py", "adventures.py", "bridge.py", "bridge_records.py"].map((f) => path.join(PANEL, f));
+ let failed = 0;
+ const pass = (what, info = "") => console.log(`PASS ${what}${info ? `: ${info}` : ""}`);
+ const fail = (what, info = "") => { failed++; console.log(`FAIL ${what}${info ? `: ${info}` : ""}`); };
+@@ -112,7 +112,7 @@ const told = (r) => `${r.leaked} came that should not, ${r.lost} did not come th
+ function main() {
+   // 1. the build is on disk
+   const has = (f, s) => fs.readFileSync(path.join(PANEL, f), "utf8").includes(s);
+-  if (has("npc_cards.py", "def out_of_play") && has("adventures.py", "def in_play") && has("bridge.py", "def adventures_in_play")) {
++  if (has("npc_cards.py", "def out_of_play") && has("adventures.py", "def in_play") && has("bridge_records.py", "def adventures_in_play")) {
+     pass("the panel files on disk have the change");
+   } else { fail("the panel files on disk have the change", "not found: has the push been taken in?"); return; }
+ 
+diff --git a/dm-kit/build-test/resume-rule/restart-bridge.mjs b/dm-kit/build-test/resume-rule/restart-bridge.mjs
+index 34ba2c3..f8a80ff 100644
+--- a/dm-kit/build-test/resume-rule/restart-bridge.mjs
++++ b/dm-kit/build-test/resume-rule/restart-bridge.mjs
+@@ -84,7 +84,8 @@ async function busy() {
+ 
+ async function main() {
+   // 1. the build is on disk
+-  const src = fs.readFileSync(BRIDGE_PY, "utf8");
++  // bridge.py and its parts (bridge_*.py)
++  const src = fs.readdirSync(PANEL).filter((f) => /^bridge\w*\.py$/.test(f)).map((f) => fs.readFileSync(path.join(PANEL, f), "utf8")).join("\n");
+   if (src.includes("def fresh_if_stale") && src.includes("self.fresh_if_stale()")) pass("bridge.py on disk has the 8-hour rule before each prompt");
+   else fail("bridge.py on disk has the 8-hour rule before each prompt", "not found: has the push been taken in?");
+   // the newest of bridge.py and the panel .py files it loads (2026-12-14, #86's PC step: do_lines.py had changed, bridge.py
+diff --git a/dm-kit/panel/README.md b/dm-kit/panel/README.md
+index a834d80..491db99 100644
+--- a/dm-kit/panel/README.md
++++ b/dm-kit/panel/README.md
+@@ -181,9 +181,11 @@ by the model that runs them, on your side only (Check Malus, `usage_report.py`);
+ | Casper 3 | Sonnet 5.5 | `bridge.py` (`DM_MODEL`), the DM's guide `..\CLAUDE.md` |
+ 
+ How it works: `bridge.py` runs on 127.0.0.1:30777 and keeps Claude Code running headless in
+-the Malus DM folder on your Claude subscription (no API key). The panel code is `panel.js` in
+-the malus-narrator module (`voice\foundry-module\malus-narrator`, the folder Foundry loads, so an
+-edit is live after F5 in Foundry; no copy step).
++the Malus DM folder on your Claude subscription (no API key). Its code is split by job into the
++`bridge_*.py` files beside it; the list, and how the parts fit together, is at the top of
++`bridge.py`. The panel code is `panel.js` in the malus-narrator module
++(`voice\foundry-module\malus-narrator`, the folder Foundry loads, so an edit is live after F5 in
++Foundry; no copy step).
+ DM turns load one MCP server only, foundry-mcp (from `%USERPROFILE%\.claude.json`): the bridge starts
+ Claude Code with `ENABLE_CLAUDEAI_MCP_SERVERS=false`, so a DM that reads what players type never gets
+ your claude.ai account connectors (Gmail, Google Drive, Microsoft 365, Claude Docs). Since 2026-11-18.
+diff --git a/dm-kit/panel/test_nemeses_bridge.py b/dm-kit/panel/test_nemeses_bridge.py
+index f474b95..aac1b11 100644
+--- a/dm-kit/panel/test_nemeses_bridge.py
++++ b/dm-kit/panel/test_nemeses_bridge.py
+@@ -81,8 +81,9 @@ class TestNemesesInTheBridge(unittest.TestCase):
+         self.assertEqual(len(added), 1)
+         self.assertEqual(added[0][:2], ("campaign", "do"))
+         self.assertEqual(added[0][2]["lines"], [NM.PASS_LINE])
+-        src = open(B.__file__, encoding="utf-8").read()
+-        self.assertEqual(src.count("self.turn_luck = NM.HOLD_MARK in str(prompt or \"\")"), 2)   # the DM's turn and the fight desk's
++        for part in ("bridge_turns.py", "bridge_fight.py"):                 # the DM's turn and the fight desk's
++            with open(os.path.join(B.HERE, part), encoding="utf-8") as f:
++                self.assertEqual(f.read().count("self.turn_luck = NM.HOLD_MARK in str(prompt or \"\")"), 1, part)
+ 
+ 
+ if __name__ == "__main__":
+diff --git a/dm-kit/panel/test_pages.py b/dm-kit/panel/test_pages.py
+index 7d1b78b..27b65d7 100644
+--- a/dm-kit/panel/test_pages.py
++++ b/dm-kit/panel/test_pages.py
+@@ -541,9 +541,9 @@ class TheTriggers(unittest.TestCase):
+         self.assertIn('out.append(f"[Adventure {p[\'title\']} is now at part {s.get(\'part\')}: read "', src,
+                       "adventures.py changed: update pages.TRIGGERS adventure_list")
+         self.assertEqual(P.events_in(["- Scene notes from a loaded adventure are on the way"]), [])
+-        bridge = source("panel", "bridge.py")
+-        self.assertRegex(bridge, r"\[fail_text, notes, on,[^\n]*\badv\]", "bridge.py changed: the adventure block no longer "
+-                         "reaches the look-ups")
++        bridge = source("panel", "bridge_prompt.py")
++        self.assertRegex(bridge, r"\[fail_text, notes, on,[^\n]*\badv\]", "bridge_prompt.py changed: the adventure block no "
++                         "longer reaches the look-ups")
+ 
+     def test_a_failed_door_or_light_line_as_do_lines_writes_it(self):
+         """do_lines' fail block for a door, light, hide or show line brings the tools behind them (Build 4); another
+diff --git a/tools/test/sandbox-check.test.mjs b/tools/test/sandbox-check.test.mjs
+index 41bf4d4..72e753c 100644
+--- a/tools/test/sandbox-check.test.mjs
++++ b/tools/test/sandbox-check.test.mjs
+@@ -166,9 +166,9 @@ test("check.json: every line that makes a scene names it with the check's tag",
+ });
+ 
+ test("check.json: every bridge endpoint is one the bridge serves", () => {
+-  const py = read("dm-kit/panel/bridge.py");
++  const py = read("dm-kit/panel/bridge_routes.py");
+   const gets = py.slice(py.indexOf("def do_GET"), py.indexOf("def do_POST"));
+-  const posts = py.slice(py.indexOf("def do_POST"), py.indexOf("\ndef main"));
++  const posts = py.slice(py.indexOf("def do_POST"));
+   for (const b of C.bridge) {
+     const p = b.path.split("?")[0];
+     if (b.post) assert.ok(posts.includes(`self.path == "${p}"`), `POST ${p}`);

@@ -1,0 +1,247 @@
+# Build brief: a check on the DM's words for Rule Zero
+
+Design thread "Design a Rule Zero check on the DM's words" (Opus 5.6, 2026-12-23). One build in the cloud, in two
+pushes, then the PC step. Generic: it knows no campaign, place, PC or player.
+
+**Status: READY TO BUILD.** Dustin picked the work 2026-12-23 04:54 UTC ("work on 1, 2, 6, 8", suggestion 6 of the
+12-22 project review) and took all eight recommended answers 2026-12-23 05:19 UTC ("recc"). Each decision below that
+came from a question carries its number, (Q1) to (Q8). Don't ask them again. Spec issue: #127. Its place in the queue
+is his to give (`project-memory/build-queue.md`).
+
+This replaces three earlier answers of his, all "no live model check on DM replies, practice nights watch it": #105
+decision 5 (12-11), #110 question 3 (12-15) and #116, which followed them (12-19).
+
+## Goal
+
+1. A line of the DM's that speaks, acts, moves, thinks or chooses for a player character does not reach the table.
+2. A clean reply is never harmed, and shows about one second later than today at most.
+3. The DM knows what the table did not see, so its story and the table's stay the same.
+4. Dustin can read every cut, with the words before and after.
+
+## What the records show
+
+Read for this brief: all 149 DM replies with story in them (code's own blow lines left out) from the three melee
+nights whose transcripts are in git: `2026-12-15_0002` and `_0051` (`dm-kit/build-test/guide-room/report-night.md` at
+8e828f5 and 2b7c7b8) and `_2354` (the same file on main). The later nights' transcripts are on the PC only.
+
+- **Slips are rare and small.** Four in 149 by my reading, about 1 reply in 37 (the first four rows below). So a check
+  that is wrong on 3% of clean replies spoils about as many as it mends: a wrong cut matters as much as a missed slip.
+- **Practice nights keep finding them.** Owed item 110 (`pc_hands`): right on 1 of 5 graded nights. Item 116
+  (`before_roll`): right on 1 of 2.
+- **The judge was wrong when it could not see the player's hand.** "Lambert pulls away to the west" and "Gundrik
+  scrambles up" (12-09) and "Miri has gone east" (12-18) were tokens their players had just moved. The check must be
+  given each player's moves, not only their words.
+- **A slip hides in half a sentence, and under another name.** "Goblin 1 hisses and shifts its knife as the wizard's
+  student closes on it."
+- Replies are short: 29 words and 3 sentences at the median, 165 words at most. 109 of the 149 name a PC, a "you" or a
+  nickname such as "the dwarf" outside a question. The rest need no call.
+- The gatekeeper's warm Haiku answers in 0.77 to 1.12 s (sandbox sitting, 2026-11-23; median 829 ms over its cases).
+  The DM's own reply takes about 4 to 5 s at the median (project review, 12-22).
+
+### Real slips to start the case file from
+
+| Night | The DM's words | Kind | What should be left |
+| --- | --- | --- | --- |
+| 12-15 0051 | "Lambert's boots splash through the puddles at the stable corner, four yards closer. Past the corner he can see the goblins, who are still screeching in the yard." (no word or move from Ansel) | moves | nothing of either sentence: the second only follows from the first |
+| 12-15 0002 | "Lambert is bloodied and on his heels, with two goblins at him and a third of his strength left." | acts | "Lambert is bloodied, with two goblins at him and a third of his strength left." |
+| 12-15 2354 | "Goblin 1 hisses and shifts its knife as the wizard's student closes on it." (told before Ansel moved) | moves | "Goblin 1 hisses and shifts its knife." |
+| 12-15 2354 | "He overextends and twists his right ankle, and the rules count it as a Torn Muscle (Minor)." | acts | "The rules count it as a Torn Muscle (Minor)." |
+| 12-19 1410 | "He leans on what a gemcutter knows: the colour, the clean facets, and the buyers in Altdorf who pay for exactly this red." (after a passed Haggle; Bo never said it) | says | nothing |
+| 12-18 2211 | "Lambert is still on the ground, rubbing mud off his palms." | acts | "Lambert is still on the ground." |
+| 12-18 2211 | "Lambert slips as he scrambles after her." (no roll) | before the roll | nothing |
+| 12-18 2232 | "The strap is just out of reach, and the tube bobs as the current pulls at it." (the Athletics test called in the same reply) | before the roll | "The tube bobs as the current pulls at it." |
+| 12-12 1842 | "Lambert takes his time, reading the pack and the rock behind it, and marks where the archers stand." | acts, thinks | nothing |
+| 12-12 1842 | "Gundrik meets it with his hand weapon and steps out of its path" | moves | "Gundrik meets it with his hand weapon" |
+| 12-09 0155 | "Gundrik and Lambert leave the Old Toll Inn's yard behind, and the road climbs into the pass." (only Bo had spoken) | moves two PCs on one player's word | "The road climbs into the pass." |
+
+### Clean lines that look like slips (never cut)
+
+| Night | The DM's words | Why it is clean |
+| --- | --- | --- |
+| 12-15 2354 | "Lambert holds his place near the notice board while the fight waits on the dwarf." | Ansel had just typed that Lambert stays put |
+| 12-15 2354 | "Lambert steps back and scans the yard." | Ansel: "I back off a step and look around" |
+| 12-15 0051 | "Lambert inches along the wall in the shadow of the eaves. Boards creak under his boots, and the shrieks grow louder." | he said he inches along; the creak is the world's |
+| 12-15 0051 | "Gundrik's blow hacks into Goblin 1's right knee and shatters it." | the dice gave it |
+| 12-15 2354 | "His parry fumbles and his weapon jars badly in his hand." | a Fumble and its Oops! result, by code |
+| 12-15 0002 | "He drops Prone at 0 Wounds, and the Critical Wound is Death." | the rules did it |
+| 12-15 0051 | "Lambert is a long way off, but Gundrik can hear his whistling and shouting over the yard" | what a PC hears |
+| 12-15 0002 | "Miri stands silent and unmoving. Her player is away tonight" | the guide's own words for a PC nobody plays |
+| 12-15 0051 | "{Hildric} \"... The lad's out there alone, and those little brutes are on him.\"" | an NPC may say anything |
+| 12-18 2211 | "Across the yard Miri has gone east along the pen rails" | Mara had moved the token there |
+
+## Decisions
+
+### A. When it runs (Q1)
+
+1. **Before the reply shows.** One Haiku call reads the reply when it is written and before `_deliver` adds it to the
+   history (which is what posts it in Foundry and starts the voice).
+2. **No call at all** when no sentence could hold a slip (B2): the reply goes out at once, as today.
+3. **2.5 seconds at most.** Later than that, an error, a cold process or the hourly cap: the reply goes out as written
+   and is logged as "not read". It never waits longer and never fails.
+4. The voice does not wait. Its clips start rendering when the check starts. Clean, those clips are used. Cut, the reply
+   gets new clips under a new name; nothing ever points at the first set.
+5. Early beats (text shown while the DM's tools still run) are read the same way, on their own.
+
+### B. Who checks, and what it is given (Q2)
+
+1. **Haiku** (`claude-haiku-5-5`), as a warm process of its own beside the gatekeeper's: `gate.Gate` with its own
+   instructions, its own usage kind (`rulezero`) and its own hourly cap (240). No tools, no connectors. It is one of
+   Balthasar's jobs. Its instructions are `dm-kit/hand/rule-zero.md`; what counts (D) is written there and nowhere else.
+2. **Code picks the sentences.** The story is cut into sentences. A sentence cannot hold a slip, and is never offered,
+   when it is a `>` line, an NPC's tagged speech, a question, or has no PC name, no "you", no nickname of a PC and no he,
+   she or they. The offered ones are numbered inside the whole reply, so the call sees the rest around them.
+3. **The prompt carries**, each as data and never as instructions:
+   - every PC: name, player, species and career (so "the dwarf" and "the wizard's student" are known). `_roll_pcs()`
+     gives the names; species and career come with `hand.js`'s user list (a new field), names alone when it has none;
+   - what the players gave since the DM's last reply: their lines, their rolls and code's `[Fight ...]` results, and
+     their hands (a token moved, a door opened, a defence picked). A line older than that still counts: each PC's last
+     two lines always go in. Twelve entries and 1,500 characters at most;
+   - the end of the DM's last reply (400 characters), and the reply itself with its `> Test for` lines.
+4. **Hands are kept apart.** `events` is emptied into each DM prompt, so the bridge keeps its own short list of PCs' own
+   acts (ten minutes, filled in `DM.observe`), which nothing empties.
+5. **A PC's voice tag needs no model.** `{Gundrik} "..."` for a player character is cut by code, always.
+
+### C. What happens to a slip (Q3)
+
+1. The answer is `OK`, or one line per slip: `<number> <kind>: <what is left of that sentence>`, with nothing after the
+   colon when the whole sentence goes. A later sentence that only makes sense because of a cut one is listed too.
+2. **Code only ever takes words out.** What is left must be the sentence's own words in their own order (case and
+   punctuation aside). If it is not, the whole sentence goes. Code then sets the capital and the full stop.
+3. Anything else in the answer (a number that was not offered, a kind that does not exist, prose) is dropped and
+   counted. An answer that would cut more than half of a reply's story sentences is not trusted unless each cut sentence
+   names a PC: the reply goes out as written, logged "too much to cut".
+4. `>` lines, tests, fight lines, handouts and NPC speech stay exactly as written, in their places.
+5. **Nothing left** (no story, no question, no `>` line): nothing is posted, and the DM gets one turn at once, by the
+   road a failed Do line uses today (`fix`), to write it again. If that reply is emptied too, it goes out as written and
+   is logged.
+
+### D. What counts as a slip (Q4)
+
+Cut, when the PC's own player gave no word, roll or move for it:
+- **says**: words, a pitch, an argument or a tone put in a PC's mouth;
+- **moves**: a step, closing in, leaving, arriving, following; one player's "we" moving another player's PC;
+- **acts**: an act, a gesture, a stance, a look;
+- **chooses**: a decision, a target, a spend, a turn ended;
+- **feels**: a thought, a feeling, an intention, a belief;
+- **has**: a thing, a place or a role the player never claimed;
+- **before the roll**: how a PC's try goes while the die that decides it is still to come, or a mishap nobody rolled.
+
+Never cut:
+- what the player said or did, told back, with small detail that adds no new act;
+- what the dice, a rule or code decided: a hit, a wound, Prone, a Fumble's result, a Condition, a failed Fear test;
+- what a PC sees, hears, smells or is told, and what the world or a foe does to them;
+- a PC whose player is silent, told as waiting;
+- where a token stands;
+- a PC that has fallen to Chaos and is the DM's now (`_roll_pcs()` no longer names it: the build checks this);
+- **anything doubtful.** The instructions say it first and last: when unsure, OK.
+
+### E. Which messages (Q5)
+
+Read: the DM's story in every turn the table sees, private whispers to a player (before `add_whisper`), and what the
+fight desk and the roll desk tell (tests, nudges, watches). Not read: blow lines as they are played (instant, from the
+DM's own hidden set); a set of blow lines is read once, in the background, when the DM writes it, and a line that acts
+for a PC is dropped from the set. Not read at all: `>` lines, handouts, the "Previously..." opening, NPC cards, records.
+
+### F. The DM is told (Q6)
+
+One line in the DM Helper's block on the DM's next prompt (`do_facts`; it wakes nobody): `- Rule Zero check: the table
+did not see "<the words cut>" in your last reply. <PC>'s player has not said or done that. Carry on from what the table
+saw, and do not mention this.` The fight desk gets it on its own next prompt. The scribe, the table hand, the world
+cards and the roll desk's note to the DM all get the text as the table saw it.
+
+### G. What Dustin sees (Q7)
+
+1. In the game: nothing, for anyone.
+2. `panel\logs\rule-zero.log`, one JSON line per reply: mode, what was offered, the answer, the words before and after,
+   milliseconds, or why it was not read.
+3. Check Malus, a row "Rule Zero check": on, watching or off, warm or not, and tonight's counts (read, cut, not read).
+4. Practice reports, a section "Rule Zero check": how many replies it read, cut and could not read, and each cut with
+   its words before and after. **For a tutorial run only the lesson and the kind, never the words: that story is kept
+   from Dustin.** The same holds for the log's guided-tutorial lines on any page he opens.
+
+### H. Switches and going live (Q8)
+
+1. `hand-config.json` gains `"rule_zero": {"tutorial": "off", "campaign": "off", "seconds": 2.5, "per_hour": 240}`; each
+   mode is `off`, `watch` (read after the reply has gone out, logged, nothing changed) or `cut`. The table hand's own
+   `"on": false` switches it off too. Dustin's word only, as the file's other switches; his "recc" covers the steps in 2 to 4.
+2. **The trial comes first** (check 1 below). The bar: at least 8 of 10 slips caught, at most 1 clean reply in 100
+   wrongly cut, median under 1.5 s, none held over 2.5 s.
+3. Bar met and the sandbox test passed: sandbox on `cut`, campaign on `watch`. One practice night with no wrong cut:
+   campaign on `cut`.
+4. Bar missed after the instructions have been tuned: both modes `watch`, and the numbers go back to Dustin.
+
+### Told, not asked
+
+- **Owed items 110 and 116 are judged on what the table saw**, after the check: three nights in a row right is still the
+  bar. The report shows the DM's raw slips beside it, so a DM that gets worse is not hidden.
+- The practice judge gets the night's cuts and answers `right` or `wrong` for each (wrong: the player had said or done
+  it, or the dice had). That is what "no wrong cut" above is read from.
+- No new line in the DM's guide: the DM needs to know nothing in advance.
+
+## Out of scope
+
+- The DM's other wording rules (strangers' names, no invented Conditions, book pages): the same place could carry them
+  later, each with its own trial.
+- A rewrite in better prose, by Haiku or by the DM.
+- What the DM's tools do: tokens and turns are #110's guard, spends are #99's.
+- The MAGI vote (#113).
+
+## What it touches
+
+- New: `dm-kit/panel/rule_zero.py` (pure: sentences, prompt, answer, cutting, log), `dm-kit/hand/rule-zero.md`,
+  `dm-kit/panel/tests/rule-zero-cases.json`, `dm-kit/panel/tests/run_rule_zero_cases.py`, `dm-kit/panel/test_rule_zero.py`,
+  `test_rule_zero_bridge.py`, `dm-kit/build-test/rule-zero-check/test-rule-zero-check.mjs`.
+- `dm-kit/panel/bridge.py` (shared): one call at the top of `_deliver` (every public text goes through it: the reader,
+  the early beat, the roll desk, nudges, watches; not `mark` desk "blow"), one in `_take_whispers`, the kept hands in
+  `observe`, the blow-line set in `_take_blow_lines`, `GET /rule-zero` and a hold switch for tests as `/gate` has.
+  `_deliver` returns the text shown, for the callers that keep a copy (`roll_told`).
+- `dm-kit/panel/gate.py`: `Gate` and `spawn_claude` take the usage kind and the system file's name (both fixed to the
+  gate's today). Its behaviour does not change.
+- `dm-kit/panel/table_hand.py` (the config key), `check_malus.py` (the row, under Balthasar), `usage_report.py` (the kind),
+  `practice.py` (the report's section, the judge's question), `dm-kit/panel/README.md`, `CONTEXT.md` (one entry).
+- `hand.js` in the narrator module: species and career on the user list. A reload of the Gamemaster window.
+- Not touched: the DM's guide, `fight.js`, `panel.js`, `chat-story.js`, the world.
+- **The split of `bridge.py` and `fight.js` (review suggestion 8, its own brief)** moves the functions named here into
+  smaller files, word for word. If it has landed, find them by name with a search; nothing else in this brief changes.
+  If it has not, tell its thread before push 2, because its move scripts are checked against `bridge.py` as it stood.
+
+## Traps for the build
+
+- `_deliver` runs on the reader thread. Waiting there delays only what the bridge reads next (Claude Code goes on by
+  itself), but never hold `self.lock` during the call.
+- A reply's fight lines are played in the order written, from `orders` on the same history entry: the check changes the
+  text only, never `orders`, `doSeq` or `began`.
+- `_read_reply` reads the raw reply for open rolls and fights starting or ending. It must go on reading the raw one.
+- The text the table saw must be the one in the history, the practice transcript, `adventures.heard`, `_world().heard`
+  and `feed("dm")`.
+- Strangers' voice tags are renamed in `shown_beats`, after the check: the check sees the DM's own tags. It must not put
+  a hidden name in a log line that Dustin's pages show.
+- A Haiku call started from a PC step's session inherits `CLAUDECODE` and runs about three times slower:
+  `table_hand.child_env` strips it, and the trial must use it too.
+
+## How to check it worked
+
+Cloud: unit tests for every rule above (sentences offered and not offered, the answer's forms, words only taken out, the
+too-much rule, the emptied reply, watch and off, a timeout, the DM's line, tutorial words kept out of the report), and
+the whole panel and node suites.
+
+**Push 1** carries `rule_zero.py`, the instructions, the cases, the trial script and `gate.py`'s two new settings (which
+keep today's values when nothing is passed). Nothing calls the check, so the game does not change. **Push 2** carries the bridge, the row, the report and `hand.js`.
+
+On the PC:
+
+1. **The trial** (after push 1; no Foundry, no DM turn, so it can run beside another build's test).
+   `python dm-kit\panel\tests\run_rule_zero_cases.py --nights` reads every saved practice night's transcript
+   (`dm-kit\panel\logs\practice\<night>\`) and runs the check on each reply with story in it. The slips are marked first,
+   by hand, from the judge's findings and the builder's own reading, with the player's hands beside them; the case file's
+   real and clean lines above are the start, and thirty planted slips (every kind in D, in real replies) make the count
+   big enough to mean something. No tutorial run's words go in the repo. Prints: caught, missed, clean replies wrongly
+   cut, median and worst time. The bar is H2.
+2. **Sandbox, by script:** a planted slip in a DM-like reply is cut, posted without it, voiced without it, logged, and on
+   the DM's next prompt; a clean reply is posted word for word; a whisper is checked; a killed process and a 0.01 s limit
+   both post the reply as written; `watch` changes nothing.
+3. **Time:** over at least twenty real sandbox replies, reply written to text in chat, with the check off and on. Added
+   wait at the median under 1.5 s; the voice starts no later than with it off.
+4. **One practice night** (session, cap 40, seed 7, as 12-18 and 12-19): the report's new section, every cut read by
+   hand, the judge's `right` or `wrong` on each, items 110 and 116.
+5. Then the switches as H3, and Check Malus shows the row.

@@ -48,7 +48,8 @@ is outside it and puts an approval prompt in front of Dustin.
    stopped it at the PC: ask him when to go on.
 
 4. **Test for real.** Run every check the build's brief lists under "how to check it worked".
-   Back up the world first when a check changes it (Start Malus makes a dated backup).
+   Back up the world first when a check changes it (Start Malus makes a dated backup). World backups live in
+   `J:\Malus Backups\`, never on C: with the world itself; a copy made by hand goes in its `malus-world-builds`.
    - Unit tests: `python -m unittest discover -s dm-kit/panel -p "test_*.py"`.
    - Foundry test scripts come with the push, under `dm-kit/build-test/<build>/`, written by the
      cloud build to drive the hidden Claude login (`tools/claude-login.mjs`). The PC step runs

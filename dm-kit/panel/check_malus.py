@@ -103,9 +103,10 @@ def backup_state(c, now=None):
 
 
 def made_at(path):
-    """When a backup was made: from its name (malus-YYYY-MM-DD_HHMMSS, as Start Malus names it),
-    else the folder's creation time. Not its modified time: the copy keeps the world's old dates."""
-    m = re.search(r"(\d{4}-\d{2}-\d{2})_(\d{6})$", os.path.basename(path))
+    """When a backup was made: from its name (malus-YYYY-MM-DD_HHMMSS, as Start Malus names it, with or without
+    words after it: malus-..._232513-before-map-rebuild), else the folder's creation time, which a backup moved to
+    another drive loses. Not its modified time: the copy keeps the world's old dates."""
+    m = re.search(r"(\d{4}-\d{2}-\d{2})_(\d{6})(?!\d)", os.path.basename(path))
     if m:
         try:
             return time.mktime(time.strptime(m.group(1) + m.group(2), "%Y-%m-%d%H%M%S"))
@@ -174,7 +175,7 @@ def check_disks(c, st):
             state, _ = "fail", bad.append(drive[0])
         elif free < warn_gb and state != "fail":
             state, _ = "warn", bad.append(drive[0])
-    fix = f"Free some space on {', '.join(b + ':' for b in bad)}. Old backups in the Foundry Backups folder can go." if bad else ""
+    fix = f"Free some space on {', '.join(b + ':' for b in bad)}. Tell Claude if you are not sure what can go." if bad else ""
     return result("disk", "Disk space", state, "; ".join(parts) or "Couldn't read the drives.", fix)
 
 
@@ -1054,6 +1055,10 @@ def check_versions(c, st, last):
         if m in c["required_modules"] or re.search(c["mcp_module_pattern"], m, re.I) or m.startswith("wfrp4e"):
             now[m] = v.get("version") if isinstance(v, dict) else v
     st["versions"] = now
+    pin = c.get("system_pin")
+    if pin and now["game system"] and now["game system"] != pin:
+        return result("versions", "Versions", "warn", f"The game system is {now['game system']}, and the fights and tests are built on {pin}.",
+                      "Tell Claude before you play: rolls or fights may go wrong.")
     old = (last or {}).get("versions") or {}
     changed = [f"{k} {old[k]} to {v}" for k, v in now.items() if k in old and old[k] != v]
     if changed:

@@ -11,7 +11,8 @@
 import * as E from "./practice-engine.js";
 import { setInterval, clearInterval, setTimeout } from "./clock.js";   // timers that keep time in a covered window (#52)
 import { currentPC } from "./panel.js";
-import { isCounter } from "./rounds-engine.js";
+import { clearStaleOppose } from "./fight.js";
+import { isCounter, isFight } from "./rounds-engine.js";
 
 const MOD = "malus-narrator";
 const SOCKET = `module.${MOD}`;
@@ -227,6 +228,50 @@ async function spend(kind) {
   return `spent: ${kind}`;
 }
 
+// ---------- an attack from the sheet (#110 follow-up, brief rule-zero-check-gaps.md) ----------
+// A stand-in's roll that means an attack, on its PC's own turn in a fight, is the weapon's own roll at the foe it names,
+// as a player's click on the weapon is: the system and the fight engine take it (#88 B2 when no foe is targeted).
+const equippedWeapons = (actor) => (actor?.itemTypes?.weapon ?? [])
+  .filter((w) => w.system?.isEquipped ?? w.system?.equipped?.value ?? false);
+function ownTurnOf(actor) {
+  const tok = myToken();
+  return (game.combats?.contents ?? [...(game.combats ?? [])]).some((c) => isFight(c) && !!c.combatant
+    && (c.combatant.actorId === actor.id || c.combatant.actor?.id === actor.id || (!!tok && c.combatant.tokenId === tok.id)));
+}
+// an attack on this PC waits for its defence: its oppose flag points at an open handler (fight.js openHandler); a
+// stale flag from a finished test is no defence, and clearStaleOppose takes it off before the weapon's roll
+function waitsForDefence(actor) {
+  const id = actor?.flags?.oppose?.opposeMessageId;
+  const m = id ? game.messages?.get?.(id) : null;
+  return m?.type === "handler" && !m.system?.opposedData?.resultMessageId;
+}
+function sheetAttackOf(actor, roll) {
+  const ws = equippedWeapons(actor);
+  const atk = E.sheetAttack(roll, ws.map((w) => ({ name: w.name, ranged: w.system?.attackType === "ranged" || !!w.system?.isRanged,
+    shield: Number(w.system?.properties?.qualities?.shield?.value ?? 0) > 0 })),
+  { ownTurn: ownTurnOf(actor), defending: waitsForDefence(actor) });
+  return atk ? { weapon: ws[atk.i], on: atk.on } : null;
+}
+// no foe of that name in sight: no target at all, so a target left from before is not the one rolled at
+function releaseTargets() {
+  try { if (canvas.tokens?.setTargets) { canvas.tokens.setTargets([], { mode: "replace" }); return; } } catch {}
+  for (const t of [...(game.user?.targets ?? [])]) { try { t.setTarget(false, { releaseOthers: false }); } catch {} }
+}
+async function rollWeapon(actor, { weapon, on }) {
+  let at = "", missed = "";
+  if (on) {
+    const mine = myToken();
+    const ts = (canvas.tokens?.placeables ?? []).filter((t) => t.visible && !t.document?.hidden && t !== mine);
+    const i = E.pickName(ts.map((t) => t.name), on);
+    if (i >= 0) { ts[i].setTarget(true, { releaseOthers: true }); at = ts[i].name; } else { releaseTargets(); missed = ` (no "${on}" in sight)`; }
+  }
+  await clearStaleOppose(actor);
+  const t = await actor.setupWeapon(weapon, { skipDialog: true });
+  if (!t) return `refused: no weapon "${weapon.name}"`;
+  await t.roll();
+  return `rolled an attack with ${weapon.name}${at ? ` at ${at}` : ""} from the sheet${missed}`;
+}
+
 async function act(a) {
   if (!a || typeof a !== "object") return "nothing";
   const line = E.chatLine(a);
@@ -256,6 +301,8 @@ async function act(a) {
     const actor = currentPC();
     if (!actor || !a.roll) return "refused: no button waiting";
     try {
+      const atk = sheetAttackOf(actor, a.roll);
+      if (atk) return await rollWeapon(actor, atk);
       const t = await actor.setupSkill(a.roll, { skipDialog: true });
       if (!t) return `refused: no skill "${a.roll}"`;
       await t.roll();

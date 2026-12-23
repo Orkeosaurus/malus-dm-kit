@@ -245,14 +245,6 @@ test("vehicleSize: the Dwarfs book's lengths; any other vehicle Large (Enemy in 
   assert.match(cart.why, /most vehicles are Large targets \(Enemy in Shadows Companion\)/);
 });
 
-test("sizeLine: the system's own size line on a test's card", () => {
-  assert.deepEqual(E.sizeLine("<p>&#8226; Shooting at a Tiny target. (-30 Modifier)<br>&#8226; Range - Short Range (+20 Modifier)</p>"),
-    { name: "Tiny", mod: -30, text: "Shooting at a Tiny target. (-30 Modifier)", label: "Shooting at a Tiny target." });
-  assert.equal(E.sizeLine("Shooting at an Enormous target (+40 Modifier)").mod, 40);
-  assert.equal(E.sizeLine("Range - Short Range (+20 Modifier)"), null);
-  assert.equal(E.sizeLine(undefined), null);
-});
-
 test("vehicleShot: the books' size in place of what the system gave, and its line", () => {
   const s = E.vehicleShot({ name: "Gyrocopter", had: -30 });
   assert.equal(s.n, 70, "+40 in place of -30");

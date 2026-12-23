@@ -1110,6 +1110,22 @@ test("failLine: a hit code cannot finish carries what the card said", () => {
   assert.doesNotMatch(F.failLine({ error: "x", applied: true, card }), /The card said/, "applied already: the engine's numbers stand");
   assert.match(F.failLine({ error: "x", card: null }), /\(x\)\. Nothing was applied/);
   assert.match(F.cardText({ ...card, winner: "defender" }), /Gundrik won against Bandit 2 by 7 SL/);
+  // an Incendiary's hit (#121): its Ablaze, never the card's 0+SL as damage to name
+  const fire = { ...card, damage: 3, ablaze: 4, weapon: "Incendiary" };
+  const f = F.failLine({ error: "x", card: fire });
+  assert.match(f, /Bandit 2 hit Gundrik, won by 7 SL: 4 Ablaze from the Incendiary, which does no damage of its own\. Nothing was applied\. Work it out by the book and give its Ablaze with "> Do: condition Gundrik, Ablaze 4"\.$/);
+  assert.doesNotMatch(f, /3 damage|> Damage:/);
+  const done = F.failLine({ error: "x", applied: true, card: { ...fire, blast: 4 } });
+  assert.match(done, /The Incendiary does no damage of its own, and its Ablaze was not given: write "> Do: condition Gundrik, Ablaze 4"\. Its Blast 4 was not worked out: everyone else within 4 yards is caught too \(Core p\. 297\)\. Work out the rest/);
+  assert.doesNotMatch(done, /Its damage was applied/);
+  assert.match(F.failLine({ error: "x", applied: true, card: { ...fire, winner: "defender" } }), /^(?!.*Ablaze was not given)/, "only a hit gives Ablaze");
+  // the Blast went off before the failure: its own words stand, and nothing is asked for twice
+  const after = F.failLine({ error: "x", applied: true, card: { ...fire, blast: 4 }, blastSaid: "Blast 4 (Core p. 297): BLAST WORDS." });
+  assert.match(after, /\(x\)\. Blast 4 \(Core p\. 297\): BLAST WORDS\. All of that was applied\. Work out the rest/);
+  assert.doesNotMatch(after, /not worked out|> Do: condition/);
+  const bomb = { ...card, blast: 5 };
+  assert.match(F.failLine({ error: "x", applied: true, card: bomb }), /Its damage was applied\. Its Blast 5 was not worked out/);
+  assert.match(F.failLine({ error: "x", applied: true, card: bomb, blastSaid: "BLAST WORDS." }), /Its damage was applied\. BLAST WORDS\. All of that was applied\. Work out/);
 });
 
 test("ownsCard: an attack's cards are the engine's while it runs; off, no attack, or unreadable they are not", () => {
@@ -1422,37 +1438,6 @@ test("offhandOf: the equipped weapon in the secondary hand, or the named one whe
 });
 
 // ---------- #118: a ranged weapon needs its Ranged Specialisation (Core p. 297); a shot at a vehicle counts its Size ----------
-test("rangedSkill: the weapon's own Specialisation; Engineering for Blackpowder and Explosives; Crossbow and Throwing on BS", () => {
-  const sk = (name, total) => ({ name, total });
-  assert.deepEqual(F.rangedSkill("bow", [sk("Ranged (Bow)", 45)]), { ok: true, skill: sk("Ranged (Bow)", 45), by: "own" });
-  assert.deepEqual(F.rangedSkill("bow", [sk("Melee (Basic)", 40)]), { ok: false, need: "Ranged (Bow)" });
-  assert.deepEqual(F.rangedSkill("bow", [sk("Ranged (Blackpowder)", 50)]), { ok: false, need: "Ranged (Bow)" }, "another Specialisation is no help");
-  assert.equal(F.rangedSkill("blackpowder", [sk("Ranged (Engineering)", 50)]).by, "engineering");
-  assert.equal(F.rangedSkill("explosives", [sk("Ranged (Engineering)", 50)]).skill.total, 50);
-  assert.equal(F.rangedSkill("blackpowder", [sk("Ranged (Engineering)", 50), sk("Ranged (Blackpowder)", 40)]).by, "own", "its own first");
-  assert.deepEqual(F.rangedSkill("crossbow", []), { ok: true, skill: null, by: "bs" });
-  assert.deepEqual(F.rangedSkill("throwing", []), { ok: true, skill: null, by: "bs" });
-  assert.deepEqual(F.rangedSkill("engineering", []), { ok: false, need: "Ranged (Engineering)" }, "a Steam Gun needs Ranged (Engineering)");
-  assert.deepEqual(F.rangedSkill("sling", [sk("ranged (sling)", 30)]).by, "own", "by name, any case");
-  assert.deepEqual(F.rangedSkill("vehicle", []), { ok: true, skill: null, by: "system" }, "a group the book does not list");
-});
-
-test("untrainedRefusal: why the line did nothing, the book's page, and what the NPC can attack with", () => {
-  assert.equal(F.untrainedRefusal("Goblin", "Bow", "Ranged (Bow)", ["Hand Weapon", "Weapon"]),
-    "Goblin has no Ranged (Bow): a Ranged Test needs the weapon's own Specialisation (Core p. 297; only a Crossbow or a thrown weapon can be shot on Ballistic Skill without it, and Ranged (Engineering) covers Blackpowder and Explosives), so Goblin cannot shoot the Bow. Goblin can attack with: Hand Weapon, Weapon.");
-  assert.match(F.untrainedRefusal("Goblin", "Bow", "Ranged (Bow)", []), /cannot shoot the Bow\.$/);
-});
-
-test("usedChar: the characteristic the system set a test up on, however it keeps it", () => {
-  assert.equal(F.usedChar({ characteristic: "ws" }), "ws");
-  assert.equal(F.usedChar({}, "bs"), "bs");
-  assert.equal(F.usedChar({ skillSelected: { char: true, key: "ws" } }), "ws");
-  assert.equal(F.usedChar({ skillSelected: "ws" }), "ws");
-  assert.equal(F.usedChar({ skillSelected: { name: "Ranged (Bow)" } }), null, "a skill");
-  assert.equal(F.usedChar({ skillSelected: "Ranged (Bow)" }), null);
-  assert.equal(F.usedChar(null), null);
-});
-
 // a shot set up by the system: a Crossbow (or the named group) at a target, the characteristic it chose
 const rangedTest = ({ group = "crossbow", name = "Crossbow", skills = [], char = "ws", ws = 30, bs = 45, mod = 0, breakdown = "" } = {}) => ({
   item: { type: "weapon", name, uuid: `Item.${name}`, system: { isRanged: true, weaponGroup: { value: group } } },
@@ -1462,66 +1447,82 @@ const rangedTest = ({ group = "crossbow", name = "Crossbow", skills = [], char =
   context: { targets: [], breakdown: { modifier: mod, modifiersBreakdown: breakdown } },
 });
 
-test("rangedOdds: a Crossbow with no skill is shot on Ballistic Skill, a Handgun by Ranged (Engineering), when the system took WS", () => {
+test("rangedLabel: a shot with no skill for it says Ballistic Skill on its card, as the system rolls it, its target left alone", () => {
   foundry();
   let t = rangedTest();
-  assert.equal(F.rangedOdds(t), 15);
-  assert.equal(t.preData.testModifier, 15, "Weapon Skill 30 to Ballistic Skill 45");
-  assert.match(t.context.breakdown.modifiersBreakdown, /Ballistic Skill 45, not Weapon Skill 30: a Crossbow with no Ranged \(Crossbow\) \(Core p\. 297\) \(\+15 Modifier\)/);
-  assert.equal(F.rangedOdds(t), 0, "once");
-  assert.equal(t.preData.testModifier, 15);
-  t = rangedTest({ group: "blackpowder", name: "Handgun", skills: [["Ranged (Engineering)", 55]] });
-  assert.equal(F.rangedOdds(t), 25);
-  assert.match(t.context.breakdown.modifiersBreakdown, /Ranged \(Engineering\) 55, not Weapon Skill 30: a Handgun by Ranged \(Engineering\) \(Core p\. 297\)/);
-  assert.equal(F.rangedOdds(rangedTest({ char: "bs" })), 0, "the system took Ballistic Skill: nothing to change");
-  assert.equal(F.rangedOdds(rangedTest({ char: null })), 0, "it cannot be told what the system took: nothing changed");
-  assert.equal(F.rangedOdds(rangedTest({ skills: [["Ranged (Crossbow)", 50]] })), 0, "its own skill: the system's");
-  assert.equal(F.rangedOdds(rangedTest({ group: "bow", name: "Bow" })), 0, "a Bow with no skill is refused on a line, not changed here");
+  t.context.breakdown.characteristic = "30 (Weapon Skill)";
+  assert.equal(F.rangedLabel(t), true);
+  assert.equal(t.context.breakdown.characteristic, "45 (Ballistic Skill)");
+  assert.equal(t.preData.characteristic, "bs");
+  assert.equal(t.preData.testModifier, 0, "the system rolls it on Ballistic Skill already: nothing is added (PC run of 2026-12-23)");
+  assert.equal(F.rangedLabel(t), false, "once");
+  t = rangedTest({ skills: [["Ranged (Crossbow)", 50]] });
+  t.item.system.getSkillToUse = (a) => a.itemTypes.skill[0];
+  assert.equal(F.rangedLabel(t), false, "a skill the system found: its own card");
   t = rangedTest();
   t.item.system.isRanged = false;
-  assert.equal(F.rangedOdds(t), 0, "a melee weapon");
+  assert.equal(F.rangedLabel(t), false, "a melee weapon");
+  assert.equal(F.rangedLabel(null), false);
   t = rangedTest();
   foundry({ engine: false });
   F.afterSetup(t);
-  assert.equal(t.preData.testModifier, 15, "afterSetup puts it right in every window");
+  assert.equal(t.preData.characteristic, "bs", "afterSetup puts it right in every window");
+  assert.equal(t.preData.testModifier, 0);
 });
 
-test("vehicleOdds: a shot at a vehicle counts its Size by the books in place of the system's Tiny, once, its line on the card", () => {
-  foundry();
-  const gyro = { id: "g1", name: "zz NPC Gyrocopter", actor: { type: "vehicle", name: "Gyrocopter" } };
+test("vehicleOdds: a shot at a vehicle counts its Size by the books in place of the system's, once, its line on the card", () => {
+  const words = () => {   // the system's words and sizes (wfrp4e.js 21087-21122)
+    foundry();
+    globalThis.game.i18n = { localize: (k) => (k === "CHAT.TestModifiers.AttackingLarger" ? "Attacking a larger creature." : k),
+      format: (k, { size }) => (k === "CHAT.TestModifiers.ShootingSizeModifier" ? `Shooting at a ${size} target.` : k) };
+    globalThis.game.wfrp4e = { config: { actorSizes: { tiny: "Tiny", avg: "Average", lrg: "Large" } } };
+  };
+  words();
+  const craft = (name, size) => ({ type: "vehicle", name, system: { details: { size: { value: size } } } });
+  const gyro = { id: "g1", name: "zz NPC Gyrocopter", actor: craft("Gyrocopter", "tiny") };
+  const wagon = { id: "w1", name: "Wagon", actor: craft("Wagon", "avg") };
+  const coach = { id: "c1", name: "Coach", actor: craft("Coach", "lrg") };
   const orc = { id: "o1", name: "Orc", actor: { type: "npc", name: "Orc" } };
-  const scene = { id: "s1", tokens: new Map([["g1", gyro], ["o1", orc]]) };
-  globalThis.game.scenes = { get: (id) => (id === "s1" ? scene : undefined) };
-  const at = (tok, extra = {}) => { const t = rangedTest({ group: "bow", name: "Bow", char: "bs", ...extra }); t.context.targets = [{ scene: "s1", token: tok }]; return t; };
-  let t = at("g1", { mod: -30, breakdown: "<p>&#8226; Shooting at a Tiny target. (-30 Modifier)<br>&#8226; Range - Short Range (+20 Modifier)</p>" });
-  t.context.breakdown.modifier = -10;
+  const scene = { id: "s1", tokens: new Map([["g1", gyro], ["w1", wagon], ["c1", coach], ["o1", orc]]) };
+  const scenes = { get: (id) => (id === "s1" ? scene : undefined) };
+  globalThis.game.scenes = scenes;
+  // had: what the system's Size gave the shot, kept in its options (left out when 0)
+  const at = (tok, had = 0, breakdown = "", mod = had) => {
+    const t = rangedTest({ group: "bow", name: "Bow", char: "bs", mod, breakdown });
+    if (had) t.preData.options.sizeModifier = had;
+    t.context.targets = [{ scene: "s1", token: tok }];
+    return t;
+  };
+  let t = at("g1", -30, "<p>&#8226; Shooting at a Tiny target. (-30 Modifier)<br>&#8226; Range - Short Range (+20 Modifier)</p>", -10);
   assert.equal(F.vehicleOdds(t), 70);
-  assert.equal(t.preData.testModifier, 40, "-30 taken back, +40 for an Enormous Gyrocopter");
+  assert.equal(t.preData.testModifier, 60, "-30 taken back, +40 for an Enormous Gyrocopter, the range's +20 kept");
   assert.equal(t.context.breakdown.modifier, 60);
   assert.doesNotMatch(t.context.breakdown.modifiersBreakdown, /Tiny/);
   assert.match(t.context.breakdown.modifiersBreakdown, /&#8226; Range - Short Range \(\+20 Modifier\)/);
   assert.match(t.context.breakdown.modifiersBreakdown, /&#8226; Shooting at an Enormous target: Gyrocopter, 5 yards long \(Dwarfs\), Core p\. 162 \(\+40 Modifier\)/);
+  assert.equal(t.preData.options.sizeModifier, 40, "a hit only its Size made is at +0 SL (Core p. 162): the system reads it here");
   assert.equal(F.vehicleOdds(t), 0, "once");
-  t = at("g1", { options: {} });
-  t.preData.options.sizeModifier = -30;
-  t.preData.testModifier = -30;
-  assert.equal(F.vehicleOdds(t), 70, "the system's own record of what it gave");
-  t = at("g1", { mod: -30 });
-  const warn = console.warn; console.warn = () => {};
-  try { assert.equal(F.vehicleOdds(t), 70, "nothing read (a card in another language): the system's Tiny, as 10.1.2 gives every vehicle"); }
-  finally { console.warn = warn; }
-  assert.equal(t.preData.testModifier, 40);
+  t = at("w1");
+  assert.equal(F.vehicleOdds(t), 20, "a sheet at the default Length: the system gave no Size, so nothing is taken back");
+  assert.equal(t.preData.testModifier, 20);
+  assert.equal(t.preData.options.sizeModifier, 20);
+  t = at("w1", 10, "<p>&#8226; Attacking a larger creature. (+10 Modifier)</p>");
+  assert.equal(F.vehicleOdds(t), 10, "a small shooter's +10 for a larger target makes way for the book's +20");
+  assert.equal(t.preData.testModifier, 20);
+  assert.doesNotMatch(t.context.breakdown.modifiersBreakdown, /larger/);
+  t = at("c1", 20, "Shooting at a Large target. (+20 Modifier)");
+  assert.equal(F.vehicleOdds(t), 0, "the system's Size is the book's: left as it is");
+  assert.match(t.context.breakdown.modifiersBreakdown, /Shooting at a Large target\. \(\+20 Modifier\)/);
   globalThis.MalusSky = { vehicleNames: () => "Gundrik's Gyrobomber / Gyrobomber" };
-  t = at("g1", { mod: -30, breakdown: "Shooting at a Tiny target. (-30 Modifier)" });
-  assert.equal(F.vehicleOdds(t), 90, "a Gyrobomber is Monstrous (8 yards)");
+  assert.equal(F.vehicleOdds(at("g1", -30)), 90, "a Gyrobomber is Monstrous (8 yards)");
   delete globalThis.MalusSky;
   assert.equal(F.vehicleOdds(at("o1")), 0, "not a vehicle");
   t = at("g1");
   t.item.system.isRanged = false;
   assert.equal(F.vehicleOdds(t), 0, "a blow: Size is for shooting (Core p. 162)");
-  t = at("g1", { mod: -30, breakdown: "Shooting at a Tiny target. (-30 Modifier)" });
+  t = at("g1", -30);
   foundry({ engine: false });
-  globalThis.game.scenes = { get: (id) => (id === "s1" ? scene : undefined) };
+  globalThis.game.scenes = scenes;
   F.afterSetup(t);
-  assert.equal(t.preData.testModifier, 40, "afterSetup puts it right in every window");
+  assert.equal(t.preData.testModifier, 40, "afterSetup puts it right in every window, the system's words or none");
 });
