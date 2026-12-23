@@ -270,8 +270,8 @@ On the PC:
 - **C3, the "too much" rule:** a "he" or "his" sentence counts as naming a PC only right after a sentence of its paragraph
   that opens on that PC ("Marten walks to the fire. He smiles at it.").
 - **`gate.py`** takes a `Job`: the usage kind, the system file's name, the warm-up line, what the log says over the hourly
-  cap, how many answers a process gives, and whether answers go in usage.jsonl (the gate's do, this check's do not: they can hold story). The check's own
-  cap, 240 an hour, is in `rule_zero.gate()`.
+  cap, how many answers a process gives, and whether answers go in usage.jsonl (the gate's do, this check's do not: they can
+  hold story). One change reaches the gatekeeper too: an old process is closed only after the answer it is giving.
 - **`practice.py`**: `hand_act` (what a stand-in's hands did, in words) is split out of `hand_line`, for the trial now and
   the bridge's kept hands in push 2.
 - **C1 and C2, the answer's form and who cuts:** code cuts each offered sentence into the parts that do something
@@ -286,21 +286,39 @@ On the PC:
   cut; two reads together 34 and 31 of 141; with a second look at what one read found 23 and 5 of 140; more thinking
   (effort medium) 4.6 s, too slow. A read in five came later than 2.5 s: Haiku had thought first, which can't be turned
   off, so the instructions say that a late answer is thrown away.
-- **Several readers and a second look:** `READERS` warm processes read a reply at once and `NEED` of them must find a slip;
-  `LOOKS` others, with instructions of their own (`hand/rule-zero-again.md`), look at what was found and `CUTS` of them must
-  say to cut. The first look has 1.6 s (`FIRST`), the second the rest of the 2.5. `--ways` reads the marked replies and a
-  third of the clean ones with three readers and two second looks and prints the numbers of each vote (`WAYS`).
-- **What code settles without Haiku** (each rule general, found by reading the wrong cuts of a run by hand):
+- **Three readers and a second look by three more (B1 said one call).** `READERS` warm processes read a reply at once and
+  `NEED` (2) of them must find a slip; `LOOKS` (3) others, with instructions of their own (`hand/rule-zero-again.md`), look
+  at what was found and `CUTS` (2) of them must say to cut. So six warm processes, three calls for a reply and three more
+  when something was found. The first look has 1.6 s (`FIRST`), the second the rest of the 2.5. Too few answers to agree
+  is "not read" (A3), whichever look it was.
+- **Why that way.** Three comparison runs over all the nights on 12-23 (6:32, 7:06 and 7:29 AM ET) read each reply with
+  three readers and three second looks and counted eleven ways to vote. At the last: one read alone 42 of 47 slips and
+  48 of 512 clean replies cut; two of three readers and two of three second looks 37 and 12. No single read came near one
+  in a hundred. (Ways where a lone finding goes to the second look were counted too low: only what two readers agreed on
+  was shown to it. The chosen way needs two readers, so its own numbers are right.) The comparison's code is in git at
+  64840e8; the trial reads the chosen way only.
+- **Doubt (D's last line) lives in the votes**, not in the instructions: told "when unsure, OK", Haiku said OK to nearly
+  everything (trial 2). `unsure` is one of the answers a reader may give, and it marks nothing.
+- **C1, follow-on sentences are not asked for.** What only follows from a cut sentence stays when it names no PC: "The
+  hinges groan as it opens" is the world's doing and no slip, though it can read a little bare.
+- **What code settles without Haiku** (`Facts` and `questions()` in `rule_zero.py`; each rule general, found by reading the
+  wrong cuts of a run by hand, and gone over by two reviews):
   - never offered: talk about the game ("On a pass you spot it", "drag your token to the well"); a sentence that opens on a
-    player's own name ("Bo, it is Gundrik's turn": 176 in the recorded nights, no slip among them); "he" or "she" right
-    after somebody's tagged speech, which is that speaker (56, all right).
-  - never asked: a part that is still open (can, may, would, if, once, until, whose turn it is, "has not looked yet") or a
-    Condition on the sheet ("is Surprised").
+    player's own name ("Bo, it is Gundrik's turn": 176 in the recorded nights, no slip among them) or on PCs' names with a
+    colon ("Gundrik, Lambert: here they come"); "he" or "she" right after somebody's tagged speech, which is that speaker
+    (56, all right).
+  - never asked: a part that is still open (can, may, would, if, once, until, whose turn or call it is, "has not looked
+    yet", "nothing else") or a Condition on the sheet ("is Surprised").
   - no slip, whatever a reader says: a place as a step ("is at the gate"), standing silent, what comes to them ("finds
-    nothing more"), a step of a PC whose player moved that token since the last reply, a thing that was named earlier in the
-    game, what a session's first reply says the PCs have or owe, a foe's or a thing's `before the roll` when no die is to
-    come, and a fall when a die of that PC came since the last reply.
-  - a slip without a second look: a fall, a slip or a turned ankle of a PC with no die of theirs since the last reply.
+    nothing more"); a step of PCs whose own players all moved their tokens since the last reply; what each one's own player
+    typed in nearly the same words (not when the line refuses or asks, nor for the deed whose die is still to come); a thing
+    that was named earlier in the game; what a session's first reply says the PCs have, owe or agreed to; a foe's or a
+    thing's `before the roll` when no die is to come and no player's line tried it; a fall when a die of that PC came since
+    the last reply; and how a given step looks ("walks on, keeping to the wall").
+  - a slip without a second look: a fall, a slip or a turned ankle of a PC's own with no die of theirs since the last
+    reply, and words in quotation marks that a PC says and no player typed.
+  - when the second look confirms one part of a sentence, the first look's other findings in it go too, except those about
+    another PC: half a slip left standing is still one.
 - **The dice still to come** are in the prompt: those the reply calls, and those the last reply called that nobody rolled.
 - **B1, a fresh conversation for each reply** (`Job.swap_after` 1): in one long one Haiku copied its own earlier style, so
   answers that thought aloud came in runs, twice as slow and often too late. The next process warms up behind the last
@@ -309,5 +327,19 @@ On the PC:
   printed. Clean replies are counted among those that were read. A reply that was not read counts in the median with the
   time it was held, and how many there were is printed.
 - **The trial** is `node dm-kit/build-test/rule-zero-check/trial.mjs`: `--nights` for every recorded reply (about 730
-  calls, 15 minutes), `--slips` for the marked and planted ones only, nothing for the case file alone. The full record goes
+  replies, 12 minutes), `--slips` for the marked and planted ones only, nothing for the case file alone. The full record goes
   to `panel\logs\rule-zero-trial\` and stays on the PC. A tutorial run's lines print as a number and a kind.
+
+### For push 2 (what the bridge has to do)
+
+- Six processes: `Z.READERS` of `Z.gate(job=Z.JOB)` and `Z.LOOKS` of `Z.gate(job=Z.AGAIN)`, each side through
+  `Z.together()`, then `Z.check(text, party, entries, ask, again)`. `r["why"]` None: it was read.
+- **The hourly cap is not enforced by the check:** call one gate's `slot()` once for each reply before `check()`, and let
+  the reply go out as written when it says no.
+- **A reply after an early beat of the same turn** (`follows`): leave the early beat's own entry out of `entries`. With it
+  in, the players' lines and dice of this turn count as older than the last reply, and a fall they gave would be cut.
+- The party comes without a PC that is the DM's now, and the players' own hands go in as `{"role": "hand", "login", "pc",
+  "text"}` entries at their time (`practice.hand_act` has the words).
+- `r["cuts"]` holds story: the log may keep it, no page Dustin opens may show a tutorial run's.
+- The trial waits for a fresh conversation before each read. In play two replies can come closer together than a new process
+  takes to warm up: then a process answers a second question in its old conversation. Look at that on the practice night.

@@ -14,6 +14,8 @@ Code picks what it may be asked about, and code does the cutting:
   answer()   a row for each: "<number> | <who does it> | <what it is>": other, asks, is, gets, given: <by whom>, unsure, or
              slip: <kind>
   agreed()   what enough readers found; confirmed() what enough second looks at those findings say to cut
+  Facts      what the lines before a reply gave, for what code settles by itself: known() is no slip whatever a reader says,
+             certain() is one without a second look
   without()  the sentence when the clauses that hold a slip are taken out
   check()    the whole read of one reply. together() makes its ask() out of several warm processes
 
@@ -23,7 +25,7 @@ that way out nearly every time, and asked for a sentence's verbs it left out the
 for the sentence without the slip, it copied the sentence with it. Code only ever takes whole clauses out, so what is left
 is the sentence's own words in their own order. Anything else in an answer is dropped and counted. No answer in time, or
 an answer that would cut more than half of the reply without naming a PC: the reply stays as written. What counts as a
-slip is written in rule-zero.md and rule-zero-again.md and nowhere else.
+slip is written in rule-zero.md and rule-zero-again.md; code settles only what it can see for itself (Facts).
 
 Not wired to the bridge yet (push 2 of the brief). tests\\run_rule_zero_cases.py tries it on cases and on recorded
 practice nights. Pure: test_rule_zero.py runs with no Claude.
@@ -42,7 +44,7 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 TEXT_PATH = os.path.join(os.path.dirname(HERE), "hand", "rule-zero.md")
 AGAIN_PATH = os.path.join(os.path.dirname(HERE), "hand", "rule-zero-again.md")          # the second look's
 JOB = G.Job("rulezero", "rule-zero-system.md", "This is a start-up check, not a reply. Answer exactly: OK",
-            "replies go out as written until the count falls", False, 1)    # (its answers can hold story: not in usage.jsonl)
+            "replies go out as written until the count falls", False, 1)    # (its answers hold story: not in usage.jsonl)
 AGAIN = JOB._replace(system_file="rule-zero-again-system.md")
 SECONDS = 2.5                    # an answer later than this: the reply goes out as written
 FIRST = 1.6                      # with a second look, the first may take this long and the second has the rest
@@ -191,7 +193,8 @@ def _asks(s, named):
     return "?" in told or not re.search(r"\w", told) or not (named(told) is not None or THEY.search(told))
 
 
-TABLE = re.compile(r"(?i:\b(?:tokens?|sheet|SLs?|tab|roll)\b|\btell (?:me|us)\b|\bplayer (?:is|isn)|"
+TABLE = re.compile(r"(?i:\b(?:tokens?|sheet|roll)\b(?! of\b)|\bSLs?\b|"
+                   r"\b(?:chat|combat|journal|skills?|items?|actors?) tab\b|\btell (?:me|us)\b|\bplayer (?:is|isn)|"
                    r"\bsay (?:what|where|how|which|who|yes|no)\b)|\bI(?:'m|'ll|'ve|'d)?\b")
 MAY_BE = re.compile(r"^\W*(?:if|waiting (?:on|for)|(?:on )?(?:a|the) (?:pass|fail|success|failure|hit|miss))\b", re.I)
 
@@ -260,11 +263,17 @@ def pieces(text, party):
 
 # ---------- what the players gave ----------
 CHAT = re.compile(r"^\s*\[OOC chat\]\s*([^:\n]{1,60}):\s*", re.I)
-FIGHT_TAIL = re.compile(r"\s*(?:The time for Fortune on this hit|The run stopped here\.|\[Turn sheets,|Next: |Advantage: ).*$", re.S)
+FIGHT_TAIL = re.compile(r"\s*(?:The time for Fortune on this hit|The run stopped here\.|\[Turn sheets,|Next: |Advantage: )"
+                        r".*$", re.S)
 
 
 def _pc_key(name):
     return G.first_name(name).lower()
+
+
+def _pcs_in(s, party):
+    """The PCs these words name: their first names, in lower case."""
+    return {_pc_key(p.get("name")) for p in party} & {re.sub(r"['’]s$", "", w.lower()) for w in WORD.findall(str(s or ""))}
 
 
 def _pc_of(player, party):
@@ -285,7 +294,8 @@ def given_line(e, party=()):
         if m:
             return _pc_of(m.group(1), party), f"{m.group(1)}, in the table chat: {G._one(text[m.end():], LINE_CHARS)}"
         if e.get("private"):                     # a whisper to the DM: the entry holds who sent it
-            return _pc_of(e.get("who"), party), f"{e.get('who') or 'A player'}, to the game master alone: {G._one(text, LINE_CHARS)}"
+            who = e.get("who")
+            return _pc_of(who, party), f"{who or 'A player'}, to the game master alone: {G._one(text, LINE_CHARS)}"
         return "", f"A player: {G._one(text, LINE_CHARS)}"
     if role == "roll":
         if text.startswith(TH.FIGHT_LINE):
@@ -293,7 +303,8 @@ def given_line(e, party=()):
             return "", f"Dice and rules, by code: {G._one(FIGHT_TAIL.sub('', body), LINE_CHARS)}"
         return "", f"Dice: {G._one(text, LINE_CHARS)}"
     if role == "hand":
-        return _pc_key(e.get("pc")), f"At the table: {e.get('login')}, as {G.first_name(e.get('pc'))}: {G._one(text, LINE_CHARS)}"
+        pc = e.get("pc")
+        return _pc_key(pc), f"At the table: {e.get('login')}, as {G.first_name(pc)}: {G._one(text, LINE_CHARS)}"
     return None
 
 
@@ -305,7 +316,7 @@ def given(entries, party=()):
     for i, e in enumerate(entries or []):
         if not isinstance(e, dict):
             continue
-        if e.get("role") == "dm" and e.get("desk") != "blow":      # (a blow line is code's word, no reply)
+        if _is_reply(e):
             last = i
             continue
         g = given_line(e, party)
@@ -333,25 +344,36 @@ def given(entries, party=()):
 def last_reply(entries):
     """The DM's last words to the table before this reply, blow lines and "> " lines left out."""
     for e in reversed(entries or []):
-        if isinstance(e, dict) and e.get("role") == "dm" and e.get("desk") != "blow":
+        if _is_reply(e):
             t = "\n".join(l for l in str(e.get("text") or "").splitlines() if not l.lstrip().startswith(">")).strip()
             if t:
                 return t
     return ""
 
 
+def _is_reply(e):
+    return isinstance(e, dict) and e.get("role") == "dm" and e.get("desk") != "blow"      # (a blow line is code's word)
+
+
+def since(entries, role):
+    """The words of every entry of this role ("roll", "hand") that came since the DM's last reply."""
+    out = []
+    for e in reversed(entries or []):
+        if _is_reply(e):
+            break
+        if isinstance(e, dict) and e.get("role") == role:
+            out.insert(0, str(e.get("text") or ""))
+    return out
+
+
 def owed(text, entries, party=()):
     """The dice that are still to come when the table reads this reply: those it calls, and those the DM's last reply called
     that no roll came for since."""
-    pcs, last, rolled = {_pc_key(p.get("name")) for p in party}, "", []
-    for e in entries or []:
-        if isinstance(e, dict) and e.get("role") == "dm" and e.get("desk") != "blow":
-            last, rolled = str(e.get("text") or ""), []
-        elif isinstance(e, dict) and e.get("role") == "roll":
-            rolled.append({w.lower() for w in WORD.findall(str(e.get("text") or ""))})
+    last = next((str(e.get("text") or "") for e in reversed(entries or []) if _is_reply(e)), "")
+    rolled = [_pcs_in(t, party) for t in since(entries, "roll")]
 
     def open_still(line):
-        who = pcs & {w.lower() for w in WORD.findall(line.split(":")[0])}
+        who = _pcs_in(line.split(":")[0], party)
         return bool(who) and not any(who & r for r in rolled)
     lines = [m for m in TEST.findall(last) if open_still(m)] + TEST.findall(str(text or ""))
     return [G._one(re.sub(r"\s*\(Tutorial\)", "", m), 120) for m in dict.fromkeys(lines)]
@@ -365,8 +387,9 @@ def _pc_line(p):
 
 
 def prompt(party, old, new, last, dice, text, rows, found=None):
-    """One reply's prompt. old, new: given(); last: last_reply(); dice: owed(); rows: questions(). found: the second look, at these findings
-    of the first ({row number: (kind, who)}); its own instructions tell it what to do with them (rule-zero-again.md)."""
+    """One reply's prompt. old, new: given(); last: last_reply(); dice: owed(); rows: questions(). found: the second look, at
+    these findings of the first ({row number: (kind, who)}); its own instructions tell it what to do with them
+    (rule-zero-again.md)."""
     reply, at = "", 0
     for x in rows.values():
         reply += text[at:x.piece.a + x.a] + f"({x.n}) "
@@ -406,20 +429,20 @@ def _cells(ans, rows):
     return out, dropped
 
 
-def answer(ans, rows, party, seen=None):
+def answer(ans, rows, party, facts=None):
     """({row number: (kind, who)} of the slips, lines not used) from the check's rows "<number> | <who does it> | <what it
-    is>". A slip of somebody who is no player character marks nothing; how a try turns out may be told of a thing. seen: the
-    lines the check was given, (old, new): with them a mishap put down to a die that is not there is a slip, and so are
-    words in quotation marks that the character's player never typed."""
+    is>". A slip of somebody who is no player character marks nothing; how a try turns out may be told of a thing. With
+    facts, a mishap put down to a die that is not there is a slip, and so are words in quotation marks that the character's
+    player never typed."""
     found, named = {}, _named(party)
     lines, dropped = _cells(ans, rows)
     for n, cells in lines:
         slip, words = SLIP.match(cells[-1]), rows[n].words
-        if seen and _misquoted(words, cells[1], party, seen[0] + seen[1]):
+        if facts and facts.misquoted(words, cells[1]):
             found.setdefault(n, ("says", cells[1]))
             continue
         if not slip:
-            if seen and re.match(r"gets\b", cells[-1], re.I) and _mishap(words, cells[1], party, seen[1]):
+            if facts and re.match(r"gets\b", cells[-1], re.I) and facts.mishap(words, cells[1]) == []:
                 found.setdefault(n, ("before the roll", cells[1]))
             continue
         kind, who = (slip["kind"] or slip["bare"] or "").lower(), cells[1]
@@ -463,8 +486,11 @@ OWN = re.compile(r"(?i:the|an?|this|that|these|those|his|her|its|their|your|my|o
 VERB = re.compile(r"\b(?:is|are|was|were|has|have|had|can|can't|could|will|won't|would|may|might|must|do|does|did|don't|"
                   r"isn't|aren't|(?!this\b|always\b|perhaps\b|towards\b|across\b)\w{2,}(?:[^s'’\W]s|ed))\b", re.I)
 PRONOUN = re.compile(r"(?:he|she|it|they)\b", re.I)
-DET = re.compile(r"(?:the|an?|this|that|these|those|his|her|its|their|your|my|our|every|each|some|another|no)\s+\S+\s*", re.I)
+DET = re.compile(r"(?:the|an?|this|that|these|those|his|her|its|their|your|my|our|every|each|some|another|no)\s+\S+\s*",
+                 re.I)
 QUOTES = "\"“”"
+SPEAKS = re.compile(r"\b(?:says?|asks?|tells?|calls?|shouts?|yells?|cries|growls?|grumbles?|mutters?|murmurs?|whispers?|"
+                    r"snaps?|answers?|repl(?:y|ies)|adds?)\b", re.I)
 
 
 def _words(s):
@@ -478,18 +504,19 @@ def _verb(s):
         return True
     m = DET.match(s)
     many = m and re.search(r"[^\W\d_]s\s+$", m.group(0)) and re.match(r"(?!(?:or|and)\b)\w", s[m.end():])
-    rest = s[m.end():] if m else s
-    return VERB.search(re.sub(r"\b(?:the|an?|his|her|its|their|your|our)\s+[\w'’-]+", "", rest)) or (many and not OPENS.match(s, m.end()) and s[m.end():m.end() + 3] != "of ")
+    rest = re.sub(r"\b(?:the|an?|his|her|its|their|your|our)\s+[\w'’-]+", "", s[m.end():] if m else s)
+    return VERB.search(rest) or (many and not OPENS.match(s, m.end()) and s[m.end():m.end() + 3] != "of ")
 
 
 def _clauses(s):
-    """[(the joint before it, start, end)] of each clause of a sentence. A quotation is never cut in two, nor are "the
-    dwarf and the elf"."""
+    """[(the joint before it, start, end)] of each clause of a sentence. A quotation is never cut in two, nor from the
+    'Marten says, ' before it, nor are "the dwarf and the elf"."""
     out, joint, at = [], "", 0
     for m in SPLIT.finditer(s):
         head = s[at:m.start()]
-        if sum(s[:m.start()].count(q) for q in QUOTES) % 2 or (
-                not re.match(r"\s*[,;:–—]", m.group(0)) and len(_words(head)) < 3 and not (len(_words(head)) == 2 and _verb(head))):
+        few = len(_words(head)) < 3 and not (len(_words(head)) == 2 and _verb(head))
+        if sum(s[:m.start()].count(q) for q in QUOTES) % 2 or (few and not re.match(r"\s*[,;:–—]", m.group(0))) or (
+                s[m.end():m.end() + 1] in tuple(QUOTES) and SPEAKS.search(head)):
             continue
         out.append((joint, at, m.start()))
         joint, at = " ".join(m.group(0).lower().split()), m.end()
@@ -518,21 +545,24 @@ def without(sentence, slips):
             stays = shares
         else:
             alone = not any(k not in gone for k in range(i))        # "She does it." after nothing: who?
-            stays = own and _verb(body[a:b]) and not (i - 1 in leaned and joint == "and") and not (
+            he_went = re.match(r"(?:he|she|they)\b", body[a:b], re.I) and OWN.match(body[before[1]:before[2]])
+            stays = own and _verb(body[a:b]) and not (i - 1 in leaned and joint == "and") and not he_went and not (
                 alone and PRONOUN.match(body[a:b]))
         if not stays:
             gone.add(i)
             leaned.add(i)
-    first = body[:parts[0][2]]
-    if 1 in gone and 0 not in gone and (not _verb(first) or (parts[1][0] == "," and OPENS.match(first))):
-        gone.add(0)                              # "Behind him, Marten ...": an opening goes with what it opened
+    first, heads = body[:parts[0][2]], range(min(gone, default=0))
+    if not any(_verb(body[a:b]) for _, a, b in parts[:len(heads)]) or (
+            1 in gone and parts[1][0] == "," and OPENS.match(first)):
+        gone |= set(heads)                       # "Behind him, Marten ...": an opening goes with what it opened
     out = ""
     for i, (_, a, b) in enumerate(parts):
         if i not in gone:
             out += (body[parts[i - 1][2]:a] if out else "") + body[a:b]
     if len(_words(out)) < 2 or not _verb(out) or sum(out.count(q) for q in QUOTES) % 2:
         return ""
-    out += re.match(r"\s*(.*)$", sentence[len(body):], re.S).group(1) or ("" if re.search(r"[.!?…][\"”’')*]*$", out) else ".")
+    end = re.match(r"\s*(.*)$", sentence[len(body):], re.S).group(1)
+    out += end or ("" if re.search(r"[.!?…][\"”’')*]*$", out) else ".")
     if re.search(r"[^\W\d_]", sentence).group(0).islower():      # it goes on from a speech: '"Aye," she says, and ...'
         return out
     return re.sub(r"[^\W\d_]", lambda m: m.group(0).upper(), out, count=1)
@@ -586,108 +616,40 @@ def _of_a_pc(p, ps):
 
 
 # ---------- the questions ----------
-ING = re.compile(r"(?:\w+ly\s+|still\s+|already\s+)?(?!nothing\b|something\b|anything\b|evening\b|morning\b)\w{2,}ing\b", re.I)
-
-FAR = re.compile(r"(?:(?:about|some|only|still|nearly|almost|barely|more than|less than)\s+)?(?:\d+|one|two|three|four|five|six|"
-                 r"seven|eight|nine|ten|twelve|twenty|thirty|a few|a couple of|several)\s+(?:\w+\s+)?(?:yards?|paces?|feet|miles?)\b", re.I)
-
+ING = re.compile(r"(?:\w+ly\s+|still\s+|already\s+)?(?!nothing\b|something\b|anything\b|evening\b|morning\b)\w{2,}ing\b",
+                 re.I)
+FAR = re.compile(r"(?:(?:about|some|only|still|nearly|almost|barely|more than|less than)\s+)?"
+                 r"(?:\d+|one|two|three|four|five|six|seven|eight|nine|ten|twelve|twenty|thirty|a few|a couple of|several)"
+                 r"\s+(?:\w+\s+)?(?:yards?|paces?|feet|miles?)\b", re.I)
 MODAL = re.compile(r"(?:^|\b(?:[A-Z][\w'-]+|you|he|she|they)\s+)(?:can|can't|may|could|would|might|should|must)\b", re.I)
-IF = re.compile(r"^(?:[A-Z][\w'-]+,\s+)?(?:[Ii]f|[Oo]nce|[Uu]ntil|[Uu]nless|[Ww]hether)\b")
-OPEN = re.compile(r"^(?:no|not|nobody|nothing|none)\b|\bbeing resolved\b|\b(?:is|are) (?:still |yet )?to (?:be|come)\b|\bis noted\b|\bnothing else\b|\bmeans \w+ing\b|"
-                  r"\bis (?:still )?[\w'-]+ (?:call|choice)\b|\b(?:has|have)(?:n't| not)\b|"
-                  r"(?:is|'s|comes|waits? for)\s+(?:still\s+|now\s+|next\s+)?(?:[\w'-]+'s|his|her|their|your)\s+(?:own\s+|next\s+)?turn\b|"
-                  r"\bturn\s+(?:is|isn't|comes|stands|has|was|waits|passes|ends)\b|\bis (?:still |now )?up(?:$| (?:again|next|first|after|in)\b)|"
-                  r"\bplay their turns\b|\brolled\b|\bround (?:\d|one|two|three|four|five)\b|\bin (?:the|this|next) round\b|"
+ALL_HE_CAN = re.compile(r"\b(?:what|whatever|all|as|wherever)\s+$", re.I)       # ("Marten takes what he can")
+IF = re.compile(r"^(?:[A-Z][\w'-]+,\s+)?(?:[Ii]f|[Uu]ntil|[Uu]nless|[Ww]hether|[Oo]nce(?![^,]*,))\b")
+OPEN = re.compile(r"^(?:no|nobody|nothing|none)\b|^not\b(?![^,]*,)|\bbeing resolved\b|"
+                  r"\b(?:is|are) (?:still |yet )?to (?:be|come)\b|\bis noted\b|\bnothing else\b|\bmeans \w+ing\b|"
+                  r"\bis (?:still )?[\w'-]+ (?:call|choice)\b|"
+                  r"\b(?:has|have)(?:n't| not)\b|"
+                  r"(?:is|'s|comes|waits? for)\s+(?:(?:still|now|next)\s+)?(?:[\w'-]+'s|his|her|their|your)\s+"
+                  r"(?:(?:own|next)\s+)?turn\b|"
+                  r"\bturn\s+(?:is|isn't|comes|stands|has|was|waits|passes|ends)\b|"
+                  r"\bis (?:still |now )?up(?:$| (?:again|next|first|after|in)\b)|\bplay their turns\b|"
+                  r"\brolled\b(?!\s+(?:the|his|her|their|out|over|down|up|off)\b(?!\s+(?:dic?e|test)\b))|"
+                  r"\bround (?:\d|one|two|three|four|five)\b|\bin (?:the|this|next) round\b|"
                   r"\b(?:used|spent) (?:his|her|their|your) (?:Action|Move)\b", re.I)
-RULED = re.compile(r"\bis (?:still |now )?(?:Surprised|Prone|Stunned|Engaged|Entangled|Unconscious|Broken|Fatigued|Bleeding|Blinded)\b")
+RULED = re.compile(r"\bis (?:still |now )?(?:Surprised|Prone|Stunned|Engaged|Entangled|Unconscious|Broken|Fatigued|Bleeding|"
+                   r"Blinded)\b")
+
+
+def _could(s):
+    """It tells what a PC can or may do ("She can still try the door"), or hangs on something else ("once he is up"; not
+    "Once inside, Marten bars the door"). "Marten takes what he can" is a deed."""
+    heads = [s[:m.start()] for m in MODAL.finditer(s)]
+    return bool(IF.search(s) or any(not (ALL_HE_CAN.search(h) and VERB.search(h)) for h in heads))
 
 
 def _still_open(s):
-    """What nobody has done: what a PC can do or has not done ("She can still try the door", "no target named"), what hangs
-    on something else ("once he is up"), whose turn it is, a Condition on the sheet. Giving up a turn is a deed."""
-    s = s.replace("’", "'")
-    return bool(IF.search(s) or MODAL.search(s) or OPEN.search(s) or RULED.search(s))
-
-
-STANDS = re.compile(r"\b(?:is|are|stands?|stays?|waits?|remains?|lies|lie|sits?)\b(?!\s+(?:\w+\s+)?(?:\w+ing|gone|off|on (?:his|her|their|the|your) way)\b)", re.I)
-
-
-MISHAP = re.compile(r"\b(?:slips|stumbles|trips|topples|tumbles|falls)\b(?!\s+(?:out|away|past|through|into|in(?! the\b| a\b)|off|back|"
-                    r"behind|silent|quiet|asleep)\b)|\bgoes down\b(?!\s+(?:the|to|into|toward|towards|on|after|for)\b)|"
-                    r"\b(?:turns|twists|sprains)\s+(?:\w+\s+){1,2}(?:ankle|knee|wrist)\b|"
-                    r"\bloses\s+(?:his|her|their|your)\s+(?:footing|balance|grip)\b", re.I)
-
-
-def _mishap(words, who, party, new):
-    """A mishap of this PC that no die gave: True; one that a die of theirs may have given since the last reply: False; None
-    when it is none of a PC's."""
-    pcs = {_pc_key(p.get("name")) for p in party} & {w.lower() for w in WORD.findall(who)}
-    if not pcs or not MISHAP.search(words):
-        return None
-    return not any(line.startswith("Dice") and pcs & {w.lower() for w in WORD.findall(line)} for line in new)
-
-
-COMES = re.compile(r"(?:knows?|sees?|hears?|notices?|finds?|spots?)$", re.I)
-
-
-def _no_deed(kind, s):
-    """These words are no slip of this kind, whatever a reader says: a place is no step ("Marten is at the gate", "they stay
-    where they are"), standing silent is no deed, what somebody sees, finds or knows comes to them, and "it is a scramble"
-    tells the way."""
-    s = re.sub(r"\b(the|an?|his|her|its|their)\s+\w+ed\s+(?=\w)", r"\1 ", s)      # ("the notched blade": no verb there)
-    m, first = STANDS.search(s), VERB.search(s)
-    place = m and (not first or m.start() <= first.start())
-    if kind == "before the roll":                # (an arrow in the air is still only the try)
-        return bool(re.match(r"it(?:['’]s| is)\b", s, re.I) or (first and re.match(r"(?:flies|sails|spins|arcs|hurtles)$", first.group(0), re.I)))
-    if kind == "has":
-        return False
-    return bool((place and (kind == "moves" or re.search(r"\b(?:silent|quiet|unmoving|motionless)\b", s, re.I))) or
-                (first and COMES.match(first.group(0))) or (kind == "feels" and re.search(r"\b(?:knows?|sees?|hears?)\b", s, re.I)))
-
-
-def _typed(words, who, given):
-    """The PC's own player gave this in nearly the same words: two of them at least, and two in three of all that say
-    something."""
-    pcs, small = {w.lower() for w in WORD.findall(who)}, SMALL | {"their", "still", "where", "with", "from", "into"}
-    mine = {w[:5] for w in _words(words) if len(w) > 3 and w not in small and w not in pcs}
-    for line in given:
-        if line.startswith(("Dice", "At the table")) or not pcs & {w.lower() for w in WORD.findall(line.split(":")[0])}:
-            continue
-        both = mine & {w[:5] for w in _words(line.split(":", 1)[-1])}
-        if len(both) >= 2 and 3 * len(both) >= 2 * len(mine):
-            return True
-    return False
-
-
-SPEAKS = re.compile(r"\b(?:says?|asks?|tells?|calls?|shouts?|yells?|cries|growls?|grumbles?|mutters?|murmurs?|whispers?|snaps?|"
-                    r"answers?|repl(?:y|ies)|adds?)\b", re.I)
-
-
-def _misquoted(words, who, party, given):
-    """Words in quotation marks that a PC says here and that its player never typed: less than half of them stand together
-    in any one line."""
-    if not SPEAKS.search(QUOTED.sub("", words)) or not (
-            {_pc_key(p.get("name")) for p in party} & {w.lower() for w in WORD.findall(who)}):
-        return False
-    lines = [_words(line) for line in given if not line.startswith("Dice")]
-
-    def typed(q):
-        return any(2 * sum(b.size for b in difflib.SequenceMatcher(None, q, line, False).get_matching_blocks() if b.size > 1) >= len(q)
-                   for line in lines)
-    said = [_words(m) for m in re.findall(r"[\"“]([^\"“”]+)", words)]
-    return any(len(q) > 2 and not typed(q) for q in said)
-
-
-HOLDS = re.compile(r"\b(?:has|have|holds?|carr(?:y|ies)|wears?|bears?|keeps?)\b(?P<what>.*)", re.I | re.S)
-
-
-def _told_before(s, party, entries):
-    """What this clause says they have was named earlier in the game ("Marten has the lanterns"): the reply did not make it
-    up. The check's readers see only the last lines, code sees them all."""
-    m = HOLDS.search(s)
-    things = {w for w in _words(m["what"]) if len(w) > 3} - {n.lower() for n in _names(party)} if m else set()
-    said = {w for e in entries or [] if isinstance(e, dict) for w in _words(str(e.get("text") or ""))} if things else set()
-    return bool(things) and things <= said
+    """What nobody has done: what a PC could do or has not done ("no target named"), whose turn it is, a Condition on the
+    sheet. Giving up a turn is a deed."""
+    return bool(_could(s) or OPEN.search(s) or RULED.search(s))
 
 
 class Row:
@@ -726,7 +688,7 @@ def questions(ps):
         could = False
         for a, b, _, end, joint in spans:
             words = body[a:b].replace("’", "'")  # ("he can run to the gate or wait here": both are open)
-            could = bool(MODAL.search(words) or IF.search(words)) or (could and not OWN.match(words))
+            could = _could(words) or (could and not OWN.match(words))
             if could or "until" in joint or _still_open(words):
                 continue
             n = len(out) + 1
@@ -734,8 +696,144 @@ def questions(ps):
     return out
 
 
-# ---------- one reply ----------
+# ---------- what code settles by itself ----------
+STANDS = re.compile(r"\b(?:(?:is|are|stays?|waits?|remains?)\b"
+                    r"(?!\s+(?:\w+\s+)?(?:\w+ing|gone|off|away|out|through|past|over|on (?:his|her|their|the|your) way)\b)|"
+                    r"(?:stands?|lies|lie|sits?)\b(?!\s+(?:up|down|back)\b))", re.I)
+STILL = re.compile(r"\b(?:silent|quiet|unmoving|motionless)\b", re.I)
+COMES = re.compile(r"\b(?:knows?|sees?|hears?|notices?|finds?|spots?)\b(?!\s+(?:to|out|off|(?:him|her|them|it) (?:out|off)|"
+                   r"(?:an?|his|her|their|your) (?:\w+ )?(?:seat|stool|chair|bench|place|way|feet|footing))\b)", re.I)
+AT_HEART = re.compile(r"\bin (?:his|her|their|your) (?:heart|bones|gut|soul)\b", re.I)
+FLIES = re.compile(r"(?:flies|sails|spins|arcs|hurtles)$", re.I)
+MISHAP = re.compile(r"\b(?:slips|stumbles|trips|topples|tumbles|falls)\b"
+                    r"(?!\s+(?:out|away|past|through|into|in(?! the\b| a\b)|off|back|behind|silent|quiet|asleep)\b)|"
+                    r"\bgoes down\b(?!\s+(?:the|to|into|toward|towards|on|after|for)\b)|"
+                    r"\b(?:turns|twists|sprains)\s+(?:\w+\s+){1,2}(?:ankle|knee|wrist)\b|"
+                    r"\bloses\s+(?:his|her|their|your)\s+(?:footing|balance|grip)\b", re.I)
+LIMB = re.compile(r"(?:['’]s|\b(?:his|her|their|your))\s+(?:\w+\s+)?"
+                  r"(?:foot|feet|boots?|heels?|toes?|knees?|ankle|legs?|hands?|fingers|grip)$", re.I)
+HOLDS = re.compile(r"\b(?:has|have|holds?|carr(?:y|ies)|wears?|bears?|keeps?)\b(?P<what>.*)", re.I | re.S)
+OWES = re.compile(r"\b(?:has|have|had|owes?)\b", re.I)
+NOT_GIVEN = re.compile(r"\b(?:not|never|no|without)\b|n't\b|\?", re.I)
+PASSED = re.compile(r"\brolled\b.*\bSuccess\b", re.S)
 MOVED = re.compile(r"\bmoved (\S+?)['’]s token\b")
+
+
+def _no_deed(kind, s):
+    """These words are no slip of this kind, whatever a reader says: a place is no step ("Marten is at the gate", "they stay
+    where they are"), standing silent is no deed, what somebody sees, finds or knows comes to them, "it is a scramble" tells
+    the way, and an arrow in the air is still only the try."""
+    s = re.sub(r"\b(the|an?|his|her|its|their)\s+\w+ed\s+(?=\w)", r"\1 ", s)      # ("the notched blade": no verb there)
+    first = VERB.search(s)
+    if kind == "before the roll":
+        return bool(re.match(r"it(?:['’]s| is)\b", s, re.I) or (first and FLIES.match(first.group(0))))
+    if kind == "has":
+        return False
+    m = STANDS.search(s)
+    place = m and (not first or m.start() <= first.start())
+    return bool((place and (kind == "moves" or STILL.search(s))) or
+                (first and COMES.match(s, first.start()) and not AT_HEART.search(s)))
+
+
+class Facts:
+    """What the lines before a reply gave, as far as code can see it. The readers see what given() leaves of them, code
+    sees them all. old, new: the lines the readers get; last: the DM's last words; dice: those still to come; rolls: those
+    that came since the last reply; typed: all that players typed; moved: the PCs whose token their player moved since."""
+
+    def __init__(self, text, party, entries):
+        self.party, self.entries = party, [e for e in entries or [] if isinstance(e, dict)]
+        self.named = _named(party)
+        self.old, self.new = given(entries, party)
+        self.last, self.dice, self.rolls = last_reply(entries), owed(text, entries, party), since(entries, "roll")
+        self.typed = [_words(str(e.get("text") or "")) for e in self.entries if e.get("role") == "player"]
+        self.moved = {name.lower() for t in since(entries, "hand") for name in MOVED.findall(t)}
+
+    def mishap(self, words, who):
+        """A fall, a slip or a turned ankle of this PC: their own dice since the last reply, one of which may have given it
+        ([]: none did); None when it is none, or not theirs ("the shadow of the gate falls across Marten")."""
+        pcs, m = _pcs_in(who, self.party), MISHAP.search(words)
+        if not pcs or not m:
+            return None
+        head = re.sub(r"^\w+ly,?\s+", "", words[:m.start()].strip())
+        owner = re.search(r"['’]s\b|^your\b", head)
+        if head and not LIMB.search(head) and not PRONOUN.match(head) and not (self.named(head) == 0 and not owner):
+            return None
+        return [line for line in self.rolls if pcs & _pcs_in(line, self.party)]
+
+    def misquoted(self, words, who):
+        """Words in quotation marks that a PC says here and that no player ever typed: less than half of them stand together
+        in any one line."""
+        told = re.sub(r"\s+", " ", QUOTED.sub(" ", words)).strip(" ,.")
+        speaks = SPEAKS.search(told)
+        if not speaks or not _pcs_in(who, self.party):
+            return False
+        by = (told[:speaks.start()].strip() or told[speaks.end():]).strip(" :,.")                  # ('"No," says Marten')
+        if by and self.named(by) != 0 and not PRONOUN.match(by):
+            return False
+
+        def typed(q):
+            return any(2 * sum(b.size for b in difflib.SequenceMatcher(None, q, line, False).get_matching_blocks()
+                               if b.size > 1) >= len(q) for line in self.typed)
+        said = [_words(m) for m in re.findall(r"[\"“]([^\"“”]+)", words)]
+        return any(len(q) > 2 and not typed(q) for q in said)
+
+    def told_back(self, words, who):
+        """The own player of each PC that does this gave it in nearly the same words, in the lines the readers get: two of
+        them at least, and two in three of all that say something. What a line refuses or asks it does not give, and a deed
+        whose die is still to come ("Marten climbs the wall", "Test for Marten: Climb") it gives only as a try."""
+        pcs = _pcs_in(who, self.party)
+        small = SMALL | pcs | {"their", "still", "where", "with", "from", "into"}
+        mine = {w[:5] for w in _words(words) if len(w) > 3 and re.sub(r"'s$", "", w) not in small}
+        if not pcs or any(pcs & _pcs_in(d.split(":")[0], self.party) and mine & {w[:5] for w in _words(d.partition(":")[2])}
+                          for d in self.dice):
+            return False
+
+        def gave(line):
+            parts = [p for p in re.split(r"(?<=[.!?…])\s+", line) if not NOT_GIVEN.search(p.replace("’", "'"))]
+            both = mine & {w[:5] for p in parts for w in _words(p)}
+            return len(both) >= 2 and 3 * len(both) >= 2 * len(mine)
+        lines = [line.split(":", 1) for line in self.old + self.new if not line.startswith(("Dice", "At the table"))]
+        return all(any(pc in _pcs_in(head, self.party) and gave(line) for head, line in lines) for pc in pcs)
+
+    def named_before(self, words):
+        """What this clause says they have was named earlier in the game ("Marten has the lanterns"): it is not made up."""
+        m = HOLDS.search(words)
+        things = {w for w in _words(m["what"]) if len(w) > 3} - {n.lower() for n in _names(self.party)} if m else set()
+        return bool(things) and things <= {w for e in self.entries for w in _words(str(e.get("text") or ""))}
+
+    def tried(self, words, who):
+        """A player's line since the last reply speaks of this thing and of what it meets here ("I throw my hammer at the
+        goblin", and "the hammer lands on the goblin's skull"): it may be how a try goes that no die was called for."""
+        def says(s):
+            return {re.sub(r"'s$", "", w) for w in _words(s) if len(w) > 3}
+        return any(says(who) & says(line) and len(says(words) & says(line)) > 1
+                   for line in self.new if not line.startswith("Dice"))
+
+    def known(self, words, kind, who):
+        """No slip, and code can see it for itself: nobody has to look twice."""
+        pcs = _pcs_in(who, self.party)
+        if kind in ("moves", "acts", "before the roll") and any(not PASSED.search(d) for d in self.mishap(words, who) or []):
+            return True                          # a fall, and a die of theirs failed, or a fight's result is there
+        if kind == "moves" and pcs and pcs <= self.moved:         # tokens their players moved: the map gave that step
+            return True
+        if kind == "before the roll":            # a foe or a thing, and no die is still to come
+            return not self.dice and self.named(who) is None and not self.tried(words, who)
+        if self.told_back(words, who):
+            return True
+        if not self.last:                        # a session's first reply tells what the PCs have, owe and agreed to
+            return kind == "has" or (kind in ("says", "chooses", "feels") and bool(OWES.search(words)))
+        return kind == "has" and self.named_before(words)
+
+    def certain(self, words, who):
+        """A slip, and code can see it for itself."""
+        return self.mishap(words, who) == [] or self.misquoted(words, who)
+
+
+# ---------- one reply ----------
+def _apart(a, b, party):
+    """These two doers are different PCs."""
+    a, b = _pcs_in(a, party), _pcs_in(b, party)
+    return bool(a and b and not a & b)
 
 
 def check(text, party, entries=(), ask=None, again=None, need=NEED, cuts=CUTS):
@@ -758,47 +856,33 @@ def check(text, party, entries=(), ask=None, again=None, need=NEED, cuts=CUTS):
     if not rows:
         r["why"] = "nothing to read"
     else:
-        old, new = given(entries, party)
-        dice = owed(text, entries, party)
-        asked = (party, old, new, last_reply(entries), dice, text, rows)
-        r["answers"], r["ms"], err = ask(prompt(*asked), FIRST if again else SECONDS)
-        reads = [answer(a, rows, party, (old, new)) for a in r["answers"] if a is not None]
+        facts = Facts(text, party, entries)
+        asked = (party, facts.old, facts.new, facts.last, facts.dice, text, rows)
+        r["answers"], r["ms"], late = ask(prompt(*asked), FIRST if again else SECONDS)
+        reads = [answer(a, rows, party, facts) for a in r["answers"] if a is not None]
         r["dropped"] = sum(n for _, n in reads)
-        found = {} if err else agreed([f for f, _ in reads], need)
-        moved = {name.lower() for line in new for name in MOVED.findall(line)}
-        opening, named = not last_reply(entries), _named(party)
-
-        def known(n, kind, who):
-            """No slip, and code can see it for itself: nobody has to look twice."""
-            words = rows[n].words
-            if kind in ("moves", "acts", "before the roll") and _mishap(words, who, party, new) is False:
-                return True                      # a fall, and a die of theirs is there
-            if kind == "moves" and _pc_key(who) in moved:         # a token its player moved: the map gave that step
-                return True
-            if kind == "before the roll":        # a foe or a thing, and no die is still to come
-                return not dice and named(who) is None
-            if _typed(words, who, old + new):
-                return True
-            # a session's first reply tells what the PCs have and owe
-            return (opening and (kind == "has" or re.search(r"\b(?:has|have|had|owes?)\b", words))) or (
-                kind == "has" and _told_before(words, party, entries))
-        found = {n: f for n, f in found.items() if not known(n, *f)}
+        if not late and len(reads) < need:
+            late = f"{len(reads)} of {len(r['answers'])} readers answered"
+        found = {} if late else agreed([f for f, _ in reads], need)
+        found = {n: f for n, f in found.items() if not facts.known(rows[n].words, *f)}
         sure = {n: f for n, f in found.items() if not _no_deed(f[0], rows[n].words)}
-        certain = {n: f for n, f in sure.items() if _mishap(rows[n].words, f[1], party, new) or
-                   _misquoted(rows[n].words, f[1], party, old + new)}
+        certain = {n: f for n, f in sure.items() if facts.certain(rows[n].words, f[1])}
         if again and len(sure) > len(certain):
-            r["again"], ms, err = again(prompt(*asked, {n: f for n, f in sure.items() if n not in certain}),
-                                        SECONDS - r["ms"] / 1000)
+            r["again"], ms, late = again(prompt(*asked, {n: f for n, f in sure.items() if n not in certain}),
+                                         SECONDS - r["ms"] / 1000)
             r["ms"] += ms
-            sure = {**certain, **confirmed(sure, r["again"], rows, party, cuts)}
+            looks = sum(a is not None for a in r["again"])
+            if not late and looks < cuts:
+                late = f"{looks} of {len(r['again'])} second looks answered"
+            sure = {**certain, **({} if late else confirmed(sure, r["again"], rows, party, cuts))}
         # how a step looks goes with the step ("walks on to the bend, keeping to the wall")
         sure = {n: f for n, f in sure.items() if not (f[0] == "moves" and n - 1 not in sure and n - 1 in rows and ING.match(
             rows[n].words) and rows[n - 1].piece is rows[n].piece)}
-        # half a slip left standing is still one ("halfway up", when the crate that gives way goes)
-        found = {n: f for n, f in found.items() if any(rows[n].piece is rows[k].piece for k in sure)}
-        if err or not reads:
-            r["why"] = err or "no answer"
-        else:
+        # half a slip left standing is still one ("halfway up", when the crate that gives way goes), but no other PC's
+        found = {n: f for n, f in found.items() if any(rows[n].piece is rows[k].piece and not _apart(f[1], g[1], party)
+                                                       for k, g in sure.items())}
+        r["why"] = late
+        if found:
             taken, die = [], bool(TEST.search(text))
             for p in ps:
                 mine = [n for n in found if rows[n].piece is p]
