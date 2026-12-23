@@ -60,7 +60,8 @@ what matters on every turn; how-to needed only now and then lives in parts, dm-k
 
 Bringer: one per DM conversation's memory (one per mode in the bridge). A part is brought once a conversation, and
 again only when its file changed. A conversation's first prompt starts the memory over; so do a refresh and a
-squeeze (the bridge calls reset()). The fight desk and the roll desk are brought nothing.
+squeeze (the bridge calls reset()). The fight desk has a Bringer of its own for each fight, which brings only the parts
+its config lists (fight-config.json "look_ups", #130). The roll desk is brought nothing.
 """
 import hashlib
 import json
@@ -309,10 +310,10 @@ def parts_read(paths, parts):
 
 
 class Bringer:
-    """What one DM conversation has been brought."""
+    """What one DM conversation has been brought. only: the parts it may bring (the fight desk's list); None: every one."""
 
-    def __init__(self, kit_dir, log=None):
-        self.kit_dir, self.log = kit_dir, log
+    def __init__(self, kit_dir, log=None, only=None):
+        self.kit_dir, self.log, self.only = kit_dir, log, only
         self.lock = threading.Lock()     # the stream's reader and the bridge's /part answer both use it
         self.reset()
 
@@ -322,6 +323,10 @@ class Bringer:
             self.calls = []     # the DM's macro calls this turn not yet answered: tool keys (macro_call)
             self.test_calls = []  # the PC step's stand-ins (POST /part-test): brought the same, counted nowhere
             self.last_was_test = False
+
+    def parts(self):
+        """parts.json's parts, as far as they are this conversation's."""
+        return [p for p in load(self.kit_dir) if self.only is None or p["file"] in self.only]
 
     def saw(self, name, inp):
         """One of the DM's tool calls, from its stream (before the tool runs). An execute-macro is remembered for
@@ -357,7 +362,7 @@ class Bringer:
                 self.test_calls.remove(hit)
                 self.last_was_test = True
             out, files = [], []
-            for p in load(self.kit_dir):
+            for p in self.parts():
                 if not any(tool_matches(t, key) for t in (p.get("tool") or [])) or p["file"] in files:
                     continue
                 text = self._read(p["file"])
@@ -385,7 +390,7 @@ class Bringer:
     def _block(self, texts, session_start, extra=(), said=(), pcs=()):
         events = (["session_start"] if session_start else []) + [e for e in events_in(texts) if e != "session_start"]
         events += [e for e in EVENTS if e in (extra or ()) and e not in events]
-        parts = load(self.kit_dir)
+        parts = self.parts()
         out, files, done = [], [], set()
 
         def bring(p, header, by=None):

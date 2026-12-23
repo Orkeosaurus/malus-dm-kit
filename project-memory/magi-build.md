@@ -6,7 +6,7 @@ description: MAGI names #112 Build 1 as built (Check Malus MAGI row, usage repor
 Thread "Build MAGI names Build 1" (2026-12-16, ran on Opus 5.5, not Fable: told him). Design: [[magi-design]].
 
 **LIVE, PC step PASSED 12-16 ~08:55Z at a05d9c3** (build 8de5062, test script a05d9c3; after Dustin's "go ahead"
-08:13Z, once nemesis #98 B2 freed the PC). PC free from ~08:55Z 12-16. #112 stays OPEN: Build 2 waits on his word.
+08:13Z, once nemesis #98 B2 freed the PC). PC free from ~08:55Z 12-16. Build 2: at the end.
 Rerun: `node dm-kit/build-test/magi-names/test-magi.mjs` (allow-listed; needs the bridge up; runs Check Malus once
 with no voice and the usage report, changes nothing). Seen on the PC: "MELCHIOR 1 off: Balthasar standing in ·
 BALTHASAR 2 ready · CASPER 3 ready." (KoboldCpp gone); panel tests 1490 OK.
@@ -33,4 +33,13 @@ line, not campaign (still Balthasar's, in the total); check_malus.py Action log 
 Gamemaster is on", Gamemaster row "it last checked in N ago", Do lines row cut at a word with "..." (`clip`).
 PC test = rerun `node dm-kit/build-test/magi-names/test-magi.mjs` (new check 5c). Panel tests 1497 OK in the cloud.
 
-Build 2 (bridge writes magi.json) waits on his word; not started.
+**Build 2 (the bridge writes `panel\logs\magi.json`), 12-23, thread "Build the MAGI board's live feed" (Opus 5.6), on his
+"swarm it" 09:27Z:** LIVE, PASSED 12-23 ~19:37Z, first PC run (main 28ff36fa, tested at 54dc2add; his card "Yes, in its
+turn"); #112 CLOSED; PC free from ~19:38Z, fight desk #130 thread told. Code: `magi.py` (words, verdicts, file; pure),
+`bridge_magi.py` (looks twice a second); the brief's "Build 2 as built" has every reading.
+- Rerun: `node dm-kit/build-test/magi-feed/test-magi-feed.mjs` (1 min on 12-23, two sandbox rolls; a FAIL inside its INFO
+  lines is the roll desk's own test, not the feed's).
+- Owed: his look at the board in the MAGI app (it last ran 12-16; the feed's words show only while the app is open).
+- A new job kind needs words in magi.py (DONE and the mind's table), the page's JOBS or HAND, and a line in
+  `panel/tests/magi-lines.json` (both test suites read it). `rulezero` has its finished word already; when #127's push 2
+  adds its Gate, `_magi_balthasar` needs it too.
