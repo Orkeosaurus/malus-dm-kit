@@ -401,6 +401,20 @@ test("on deck: rain and fog count on any test of someone aboard, the sea's lore 
   assert.deepEqual(f(stranger, "skill", "Climb", {}), {});
 });
 
+test("a player quicker than the login that asked: their roll waits for the voyage's record", async () => {
+  fresh(); const b = newBoat(); await setOut(b); seasoned();
+  await api.act("campaign", { op: "shift" }, ctx(8));
+  const kept = rec(b).st;
+  rec(b).st = null;                          // the other window has not kept it yet
+  const said = rolls(ann1, PASS);
+  await new Promise((r) => setTimeout(r, 300));
+  rec(b).st = kept;
+  assert.match(await said, /makes \d+/);
+  api.test.wait = 0;
+  assert.match(await handler({ entry: { data: { boat: b.id, step: "tack" } }, actor: ann1, result: PASS }), /given up/);
+  api.test.wait = 4000;
+});
+
 test("a strait: its current first, and SL off the helm; a new course on the way", async () => {
   fresh(); const b = newBoat(); await setOut(b); seasoned();
   assert.match(await api.act("campaign", { op: "shift", strait: "wild" }, ctx(8)), /Refused: strait is weak, average or dire/);

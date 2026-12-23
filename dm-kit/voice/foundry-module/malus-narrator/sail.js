@@ -36,8 +36,11 @@ const tableGM = () => (G().users.find((u) => u.active && u.isGM && u.name !== "C
 const TS = () => globalThis.MalusTests;
 const spaceOf = (a) => (isSandboxActor(a) ? "sandbox" : "campaign");
 const say = (line, space) => { try { globalThis.DMHelperWatch?.say?.(line, modeOfSpace(space)); } catch (e) { console.warn("Malus sail | digest", e); } };
-// the PC step and the node tests set these: d10 and d100 are the next dice of this file's own rolls, in order
-const TEST = { dice: [] };
+// the PC step and the node tests set these. dice: the next dice of this file's own rolls, in order; force(dice, true) sets
+// them in the table's window, where a player's test lands. wait: how long a rolled test looks for its record (recordFor)
+const TEST = { dice: [], wait: 4000, force: (dice, atTable = false) => {
+  if (atTable && !tableGM()) G().socket?.emit?.(SOCKET, { sailDice: { dice, from: G().user.id } }); else TEST.dice = [...(dice ?? [])];
+} };
 const refuse = (why) => Object.assign(new Error(why), { refused: true });
 
 // ---------------------------------------------------------------- one change at a time
@@ -800,24 +803,37 @@ export function act(space, a = {}, ctx = {}) {
     }
   });
 }
+// What a rolled test belongs to. The DM's macro runs in the hidden Claude login and the test lands here, so a quick player
+// can roll before that login has given everyone else theirs and kept its record: read() is asked again for a few seconds.
+async function recordFor(read, has) {
+  const end = Date.now() + TEST.wait;
+  for (;;) {
+    const x = read();
+    if ((x && has(x)) || Date.now() >= end) return x ? JSON.parse(JSON.stringify(x)) : null;
+    await new Promise((r) => setTimeout(r, 250));
+  }
+}
+const ASKED_BY = { sight: ["look", "avoid"], whirl: ["whirl"], st: ["batten", "tack", "push", "handle"] };
+const asksFor = (v, d) => ASKED_BY.st.includes(d.step) ? v.st?.todo[0] === d.step : ASKED_BY.sight.includes(d.step) ? v.sight?.step === d.step
+  : ASKED_BY.whirl.includes(d.step) ? !!v.whirl : v.after.some((y) => y.who === d.who && y.step === d.step);
 // a test of this file's was rolled in a player's window (the table GM's window; what comes back rides on the DM's line)
 async function rolled({ entry, actor, result }) {
   const d = entry.data ?? {}, sp = d.space ?? entry.space;
   if (d.step === "chase") {
-    const c = jobs(sp).chase;
+    const c = await recordFor(() => jobs(sp).chase, (x) => x.asked);
     if (!c) return "The chase is over: it changes nothing.";
     c.got[d.side] = result.sl;
     if (c.got.q == null || c.got.p == null) { await keepJob(sp, "chase", c); return `${c[c.got.q == null ? "q" : "p"].hand.name}'s test is still to come.`; }
     return chaseDone(sp, c);
   }
   if (d.step === "ram") {
-    const j = jobs(sp).ram;
+    const j = await recordFor(() => jobs(sp).ram, (x) => x.steers.some((y) => y.k === d.side));
     if (!j) return "";
     j.steers.find((x) => x.k === d.side).sl = result.ok ? result.sl : 0;
     if (j.steers.some((x) => x.sl == null)) { await keepJob(sp, "ram", j); return "The other tiller's test is still to come."; }
     return crash(sp, j);
   }
-  const boat = G().actors.get(d.boat), v = voyageOf(boat) ? JSON.parse(JSON.stringify(voyageOf(boat))) : null;
+  const boat = G().actors.get(d.boat), v = await recordFor(() => voyageOf(boat), (x) => asksFor(x, d));
   if (!v) return "That voyage is over: it changes nothing.";
   let lines = [];
   if (["batten", "tack", "push", "handle"].includes(d.step)) {
@@ -920,7 +936,10 @@ export function initSail() {
   const H = globalThis.Hooks, d = globalThis.document;
   if (d) { const st = d.createElement("style"); st.textContent = CSS; d.head.appendChild(st); }
   for (const h of ["updateActor", "updateWorldTime", "canvasReady"]) H?.on?.(h, drawSoon);
-  G().socket?.on?.(SOCKET, (m) => { if (m?.sailAsk) onAsk(m.sailAsk).catch((e) => console.warn("Malus sail | push", e)); });
+  G().socket?.on?.(SOCKET, (m) => {
+    if (m?.sailAsk) onAsk(m.sailAsk).catch((e) => console.warn("Malus sail | push", e));
+    if (m?.sailDice && tableGM() && G().users.get(m.sailDice.from)?.isGM) TEST.dice = [...(m.sailDice.dice ?? [])].map(Number);
+  });
   try { TS()?.onResult?.(ASK, (x) => inTurn(() => rolled(x))); } catch (e) { console.warn("Malus sail | test handler", e); }
   globalThis.MalusSail = { build: E.BUILD, act, line, onDeck, cardFor, press, hullOf, test: TEST };
   setTimeout(drawSoon, 3000);

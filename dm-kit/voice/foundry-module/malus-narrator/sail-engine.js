@@ -77,10 +77,12 @@ const HEAT = ["sweltering", "hot", "mild", "mild", "mild", "mild", "mild", "mild
 const SIGHT = ["clear", "clear", "clear", "clear", "misty", "misty", "misty", "misty", "foggy", "thick", "misty", "misty", "misty", "clear"];
 const WIND = ["doldrums", "light", "fresh", "fresh", "near", "near", "strong", "strong", "storm", "near", "fresh", "fresh", "light", "doldrums"];
 export const SEASON_ADD = { summer: 0, spring: 2, autumn: 2, fall: 2, winter: 4 };
+// the calendar's own word for it ("Winter", "Late Winter") -> what the season adds
+const seasonAdd = (season) => SEASON_ADD[Object.keys(SEASON_ADD).find((k) => lc(season).includes(k))] ?? 0;
 const row14 = (n) => Math.min(14, Math.max(1, Math.trunc(num(n, 1)))) - 1;
 // dice: {rain, heat, sight, wind}, a d10 each. A warm sea takes 2 off heat and sight.
 export function weatherOf(dice = {}, { season = "summer", warm = false } = {}) {
-  const add = SEASON_ADD[lc(season)] ?? 0, w = warm ? -2 : 0;
+  const add = seasonAdd(season), w = warm ? -2 : 0;
   return { rain: RAIN[row14(num(dice.rain, 1) + add)], heat: HEAT[row14(num(dice.heat, 1) + add + w)],
     sight: SIGHT[row14(num(dice.sight, 1) + add + w)], wind: WIND[row14(num(dice.wind, 1) + add)] };
 }
