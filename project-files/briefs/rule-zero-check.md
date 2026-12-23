@@ -274,12 +274,17 @@ On the PC:
   cap, 240 an hour, is in `rule_zero.gate()`.
 - **`practice.py`**: `hand_act` (what a stand-in's hands did, in words) is split out of `hand_line`, for the trial now and
   the bridge's kept hands in push 2.
-- **C1, the answer's form:** a row for each numbered sentence, and the verdict last: `<number> | nobody`, `<number> |
-  <who>: <what they do> | given: <by whom>`, or, a slip, `<number> | <who>: <what they do> | not given | <kind> | <the
-  sentence without it>`. A row about somebody who is no player character cuts nothing. The first trial asked for what is
-  left alone: Haiku found 39 slips of 56 but wrote the slip in that place, so 4 were cut. The second asked for the slip
-  and the rest with no thinking aloud: it said OK to nearly everything and found 13. The rows make it look first. They
-  cost about 1.6 ms a character over 0.65 s.
+- **C1 and C2, the answer's form and who cuts:** the prompt ends in rows to fill in, one for each PC a sentence names:
+  `<number> | <who> | <the verb and a few words, copied> | <what it is>`, and what it is comes from a list: other, is,
+  gets, given: <by whom>, unsure, slip: <kind>. Haiku only points at the slip; code takes out the whole clause that holds
+  it, and what leaned on it (`without()`), and the whole sentence when nothing good is left. It got there in three trials
+  on 12-23, each a full run: (1) asked for what is left, Haiku named 39 slips of 56 but wrote the slip in that place: 4
+  of 47 caught, 10 of 559 clean replies cut; (2) slip and rest, no thinking aloud: it said OK to nearly everything, 10
+  caught, 27 cut; (3) a row a sentence with "nobody" as a way out: right on 34 of 56, but it copied the sentence whole
+  where the rest should stand, so 12 caught, 18 cut. The same third answers read by the new code: 28 caught, 39 cut.
+- **Ways to read (`--ways`):** the marked replies and a third of the clean ones, each read once, twice, with more
+  thinking (`Job.effort`), and with a second look at what was found (`check(again=...)`), to choose before the next full
+  trial.
 - **B1, a fresh conversation for each reply** (`Job.swap_after` 1): in one long one Haiku copied its own earlier style, so
   answers that thought aloud came in runs, twice as slow and often too late. The next process warms up behind the last
   answer; a reply that comes sooner still goes to the old one.

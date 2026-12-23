@@ -3,6 +3,8 @@ project-files/briefs/rule-zero-check.md, issue #127). No Foundry, no DM turn; ea
   python dm-kit\panel\tests\run_rule_zero_cases.py [out.json]              the case file alone (about a minute)
   python dm-kit\panel\tests\run_rule_zero_cases.py --nights [out.json]     every recorded practice night too (the trial)
   python dm-kit\panel\tests\run_rule_zero_cases.py --slips [out.json]      only the nights' marked and planted slips
+  python dm-kit\panel\tests\run_rule_zero_cases.py --ways [out.json]       the slips and a third of the clean replies, each
+                                                                          read several ways (WAYS), to choose between them
 (from the clone's top folder, on the PC; the nights are in panel\logs\practice\<night>\run-*.json)
 
 tests\rule-zero-cases.json holds, all by hand:
@@ -18,6 +20,7 @@ The bar (H2): 8 slips in 10 caught, at most 1 clean reply in 100 wrongly cut, me
 Clean replies are counted among those that were read: one that was not read could not be cut. Its wait counts in the
 median, and how many were not read is printed beside the bar."""
 import difflib
+import functools
 import glob
 import hashlib
 import itertools
@@ -27,6 +30,7 @@ import re
 import statistics
 import sys
 import time
+from concurrent import futures
 
 PANEL = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, PANEL)
@@ -37,6 +41,11 @@ import scene  # noqa: E402
 CASES = os.path.join(PANEL, "tests", "rule-zero-cases.json")
 NIGHTS = os.path.join(PANEL, "logs", "practice")
 OUT = os.path.join(PANEL, "logs", "rule-zero-trial")
+WAYS = {"one read": (["a"], None), "two reads": (["a", "b"], None),        # {way: (whose findings count, who looks again)}
+        "one read, a second look": (["a"], "a"), "two reads, a second look": (["a", "b"], "a"),
+        "more thought": (["more"], None), "more thought, a second look": (["more"], "a"),
+        "one read, a second look with more thought": (["a"], "more"),
+        "two reads, a second look with more thought": (["a", "b"], "more")}
 LANES = 4                         # warm processes in turn, one question at a time: the next is warm while the last one swaps
 
 
@@ -184,33 +193,37 @@ def judge(r, marks, party):
     return out
 
 
-def row(what, rid, text, entries, party, marks, ask, tutorial=False, held=False):
-    r = Z.check(text, party, entries, ask)
-    return {"what": what, "id": rid, "tutorial": tutorial, "held": held, "reply": text, **r, "marks": marks,
+def row(what, rid, text, entries, party, marks, ask, tutorial=False, held=False, again=None):
+    r = Z.check(text, party, entries, ask, again)
+    return {"what": what, "id": rid, "tutorial": tutorial, "held": held, "party": party, "reply": text, **r, "marks": marks,
             "given": Z.given(entries, party), **judge(r, marks, party)}
 
 
-def case_rows(cases, ask):
+def case_rows(cases, ask, again=None):
     for c in cases["cases"]:
-        yield row("case", c["id"], c["reply"], c["entries"], c.get("party") or cases["party"], c.get("slips") or [], ask)
+        yield row("case", c["id"], c["reply"], c["entries"], c.get("party") or cases["party"], c.get("slips") or [], ask,
+                  again=again)
 
 
-def night_rows(cases, ask, runs, slips_only=False):
-    """Every reply of the runs as it was written, and each planted slip in its own reply (the first that has its words)."""
-    placed = set()
+def night_rows(cases, ask, runs, slips_only=False, clean=1, again=None):
+    """Every reply of the runs as it was written, and each planted slip in its own reply (the first that has its words).
+    clean: of the replies nothing is marked in, one in so many."""
+    placed, unmarked = set(), 0
     for run in runs:
         plants = [p for p in cases.get("planted") or [] if p["run"] == run["id"]]
         for i in replies(run):
             text, before = run["items"][i]["text"], run["items"][:i]
             marks = marks_in(run, text, cases)
-            if marks or not slips_only:
-                yield row("night", f"{run['id']}/{i}", text, before, run["party"], marks, ask, run["tutorial"])
+            unmarked += not marks
+            if marks or (not slips_only and unmarked % clean == 0):
+                yield row("night", f"{run['id']}/{i}", text, before, run["party"], marks, ask, run["tutorial"],
+                          again=again)
             for p in plants:
                 if p["old"] in text and p["id"] not in placed:
                     placed.add(p["id"])
                     mark = {**p, "line": p["gone"], "slip": planted_words(p)}
                     yield row("planted", p["id"], text.replace(p["old"], p["new"], 1), before, run["party"], [mark], ask,
-                              held=bool(p.get("held")))
+                              held=bool(p.get("held")), again=again)
 
 
 def not_found(cases, runs, rows):
@@ -220,6 +233,44 @@ def not_found(cases, runs, rows):
             if m["run"] in here and m not in used]
     ids = {m.get("id") for m in used}
     return lost + [p["id"] for p in cases.get("planted") or [] if p["run"] in here and p["id"] not in ids]
+
+
+# ---------- several ways to read the same reply ----------
+def all_ways(readers, seconds=10):
+    """(ask, again, record): every reader (WAYS' "a", "b", "more": ask functions of (prompt, seconds)) reads each prompt at
+    once and may take its time. record() gives what they answered since it was last called: {"ask"|"again": {reader:
+    (answer, ms, err)}}."""
+    kept = {}
+
+    def read(step, who):
+        def ask(prompt, _):
+            with futures.ThreadPoolExecutor(len(who)) as pool:
+                got = dict(zip(who, pool.map(lambda k: readers[k](prompt, seconds), who)))
+            kept[step] = got
+            return "\n".join(a or "" for a, _, _ in got.values()), 0, None
+        return ask
+
+    def record():
+        out = dict(kept)
+        kept.clear()
+        return out
+    return read("ask", list(readers)), read("again", [k for k in readers if k != "b"]), record
+
+
+def one_way(r, way):
+    """What the check would have done with this reply (a row that holds "reads": record()) read this way."""
+    who, looks = WAYS[way]
+
+    def told(step, names):
+        def ask(_, seconds):
+            got = [r["reads"].get(step, {}).get(k) or (None, 0, "not asked") for k in names]
+            ms, bad = max(g[1] for g in got), next((g[2] for g in got if g[2]), None)
+            if bad or ms > seconds * 1000:
+                return None, min(ms, int(seconds * 1000)), bad or f"slower than {Z.SECONDS:g} s"
+            return "\n".join(g[0] for g in got), ms, None
+        return ask
+    return row(r["what"], r["id"], r["reply"], (), r["party"], r["marks"], told("ask", who), r["tutorial"], r["held"],
+               looks and told("again", [looks]))
 
 
 # ---------- the numbers ----------
@@ -290,12 +341,51 @@ def fresh(g, seconds=60):
     return False
 
 
+def new_lane(effort="low"):
+    """One more warm process of the check's own kind."""
+    spawn = None if effort == Z.JOB.effort else functools.partial(
+        Z.G.spawn_claude, system_file=f"{effort}-{Z.JOB.system_file}", effort=effort)
+    return Z.gate(usage_log=os.path.join(PANEL, "logs", "usage.jsonl"), log=lambda m: None, spawn=spawn)
+
+
+def in_turn(lanes):
+    """An ask function over these warm processes in turn, each with a conversation nothing was asked in yet."""
+    turn = itertools.cycle(lanes)
+
+    def ask(prompt, seconds):
+        g = next(turn)
+        fresh(g)
+        return g.ask(prompt, "tutorial", seconds)
+    return ask
+
+
+def save(out, what):
+    path = out or os.path.join(OUT, time.strftime("%Y-%m-%d_%H%M%S") + ".json")
+    os.makedirs(os.path.dirname(os.path.abspath(path)), exist_ok=True)
+    with open(path, "w", encoding="utf-8") as f:
+        json.dump(what, f, indent=1, ensure_ascii=False)
+    return path
+
+
+def show_ways(rows, out):
+    """One line of numbers for each way to read them."""
+    done = {}
+    for way in WAYS:
+        s = done[way] = summary([one_way(r, way) for r in rows])
+        print(f"{way}: caught {s['all']['caught']} of {s['all']['slips']} (real {s['real']['caught']} of {s['real']['slips']}, "
+              f"held out {s['planted_held_out']['caught']} of {s['planted_held_out']['slips']}), clean replies cut "
+              f"{s['clean']['cut']} of {s['clean']['read']} ({s['clean']['per_100']} in 100), median {s['median_ms']} ms, "
+              f"worst {s['worst_ms']} ms, not read {s['not_read']}")
+    print(f"\nEvery read: {save(out, {'ways': done, 'rows': rows})}")
+    return 0
+
+
 def main(argv):
     flags = {a for a in argv if a.startswith("--")}
     out = next((a for a in argv if not a.startswith("--")), None)
     cases = load_cases()
     runs = []
-    if flags & {"--nights", "--slips"}:
+    if flags & {"--nights", "--slips", "--ways"}:
         files = sorted(glob.glob(os.path.join(NIGHTS, "*", "run-*.json")))
         known = {m["run"] for k in ("nights", "planted", "tutorial") for m in cases.get(k) or []}
         runs = [load_run(f, cases["party"]) for f in files]
@@ -304,35 +394,35 @@ def main(argv):
         lost = sorted(known - {r["id"] for r in runs})
         if lost:
             print("marked runs that are not on this PC: " + ", ".join(lost))
-    lanes = [Z.gate(usage_log=os.path.join(PANEL, "logs", "usage.jsonl"), log=lambda m: None) for _ in range(LANES)]
-    turn, t0 = itertools.cycle(lanes), time.time()
-    if not all([fresh(g) for g in lanes]):
-        for g in lanes:
+    lanes = [new_lane() for _ in range(LANES)]
+    more = [new_lane("medium") for _ in range(2)] if "--ways" in flags else []
+    t0 = time.time()
+    if not all([fresh(g) for g in lanes + more]):
+        for g in lanes + more:
             g.close()
         print(json.dumps({"pass": False, "why": "the check's process did not start or answer its warm-up"}))
         return 1
     print(f"warm in {time.time() - t0:.1f} s")
 
-    def ask(prompt):
-        g = next(turn)
-        fresh(g)
-        return g.ask(prompt, "tutorial", Z.SECONDS)
-
+    ask, again, record, clean = in_turn(lanes), None, None, 1
+    if more:
+        ask, again, record = all_ways({"a": in_turn(lanes[::2]), "b": in_turn(lanes[1::2]), "more": in_turn(more)})
+        clean = 3
     rows, said = [], time.time()
     try:
-        for r in itertools.chain(case_rows(cases, ask), night_rows(cases, ask, runs, "--slips" in flags)):
-            rows.append(r)
+        for r in itertools.chain(case_rows(cases, ask, again),
+                                 night_rows(cases, ask, runs, "--slips" in flags, clean, again)):
+            rows.append({**r, "reads": record()} if record else r)
             if time.time() - said > 60:
                 said = time.time()
                 print(f"... {len(rows)} read", flush=True)
     finally:
-        for g in lanes:
+        for g in lanes + more:
             g.close()
+    if record:
+        return show_ways(rows, out)
     s = {**summary(rows), "marks_not_found": not_found(cases, runs, rows)}
-    path = out or os.path.join(OUT, time.strftime("%Y-%m-%d_%H%M%S") + ".json")
-    os.makedirs(os.path.dirname(os.path.abspath(path)), exist_ok=True)
-    with open(path, "w", encoding="utf-8") as f:
-        json.dump({"summary": s, "rows": rows}, f, indent=1, ensure_ascii=False)
+    path = save(out, {"summary": s, "rows": rows})
     print(json.dumps(s, indent=1))
     for title, lines in (
             ("Slips missed", [shown(r, m=m) + (f"   ({r['why']})" if r["why"] else "") for r in rows for m in r["missed"]
