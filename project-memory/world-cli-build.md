@@ -18,4 +18,11 @@ Build thread "Build World CLI world changes" (Opus, 2026-11-20). Decisions: [[wo
 
 **World CLI 1.4.0 facts:** a hang shows as `DAEMON_UNAVAILABLE` "Timed out ... after 90000ms"; bridge messages are handled concurrently; config dir XDG_CONFIG_HOME first, else %APPDATA%\fvtt-world-cli; `scene snapshot --out` makes no folder. Policy = client setting `fvtt-world-cli.commandPolicy` `{version:1, overrides}`; pairing = the page's `requestPairing(label)`, then `auth approve <code> --yes`. Pinned zip and npm integrity in pin.json.
 
+**PAIRING LOST, recurring:** the hidden login's Edge storage lost or reverted its credential on 12-03 and 12-05
+("did not connect to World CLI after a reload"; bridge UNAUTHORIZED). Fix: `install.mjs enable` (new pairing,
+revokes the old), which the PC runs only on Dustin's TYPED yes in the thread (a card tap is not enough). Re-paired
+2026-12-06 05:56Z, pairing 8e176ee0 (only one); read actor.list connected. Cause in Edge storage not fixed.
+Lost again 2026-12-13; re-paired 01:25Z on Dustin's decision-card tap passed to the PC with its wording (this time
+the tap was enough), pairing 34c8a4a1 (only one, 8e176ee0 revoked).
+
 Related: [[pc-step]]

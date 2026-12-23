@@ -19,7 +19,7 @@ PC facts measured 2026-11-17 10:05 UTC (read-only check, so nobody measures agai
   with Stheno, 16k context, `--usecublas --gpulayers 99 --flashattention --quantkv 1`.
 - Ollama 0.40.16 runs as a service on 127.0.0.1:11434; only `llama3.2:3b` (2.0 GB) on C:;
   OLLAMA_MODELS is not set. Free space: C: 14.4 GB, G: 203.9 GB, J: 169.1 GB.
-- CPU i7-14700F, 31.8 GB RAM, Python 3.10.6 (the bridge's Python).
+- CPU i7-14700F, 128 GB RAM (127.78 GB usable; 4x32 GB G.Skill DDR4-3600 CL18, F4-3600C18-32GTZN, all 4 slots full, board max 128 GB, XMP on, measured 2026-12-10), Python 3.10.6 (the bridge's Python).
 - BUILT AND LIVE 2026-11-17 (build thread, Opus): model kept = **Gemma 4 E4B Q4_K_M**
   (`J:\warhammer fantasy roleplay\Malus DM\local-model\gemma-4-E4B-it-Q4_K_M.gguf`, 5.0 GB file).
   Launch: `--usecublas --gpulayers 99 --contextsize 8192 --flashattention --quantkv 1 --batchsize 128`

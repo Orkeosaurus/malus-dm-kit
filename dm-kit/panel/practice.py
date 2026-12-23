@@ -269,10 +269,10 @@ def _secs(t, default):
         return default
 
 
-def hand_line(a, landed=False):
-    """A stand-in's own act with its hands (a token moved, a defence picked, a spend, a roll), in words for the judge
-    (#105 C2), or None: a refused or failed action, a spoken line (the transcript has it) or a wait. landed: a move
-    told "the move did not happen" that the recorder saw land after all (#116, landed_moves)."""
+def hand_act(a, landed=False):
+    """What a stand-in did with its own hands (a token moved, a defence picked, a spend, a roll), in words, or None: a
+    refused or failed action, a spoken line (the transcript has it) or a wait. landed: a move told "the move did not
+    happen" that the recorder saw land after all (#116, landed_moves)."""
     act, res = a.get("action") or {}, str(a.get("result") or "")
     k = next((x for x in HANDS if x in act), None)
     if k is None or not res or (res.startswith(("refused", "failed", "nothing")) and not (landed and k == "move")):
@@ -282,15 +282,22 @@ def hand_line(a, landed=False):
         m = act["move"]
         what = (f"moved {pc}'s token to {m['to']}" if m.get("to") else
                 f"moved {pc}'s token {float(m.get('yards') or 0):g} yards {m.get('direction') or ''}".rstrip())
-        if landed:
-            what += " (it landed after the check)"
     elif k in ("defend", "hit"):
         what = "picked a defence: " + res.split(":", 1)[-1].strip() if k == "defend" else res
     elif k == "end":
         what = f"pressed End my turn for {pc}"
     else:
         what = res
-    return f"PLAYER'S HAND ({a.get('login')}, as {pc}): {what}"
+    return what
+
+
+def hand_line(a, landed=False):
+    """hand_act for the judge, with whose hand it was (#105 C2), or None."""
+    what = hand_act(a, landed)
+    if what is None:
+        return None
+    late = " (it landed after the check)" if landed and "move" in a["action"] else ""
+    return f"PLAYER'S HAND ({a.get('login')}, as {SI.first_name(a.get('pc')) or 'their PC'}): {what}{late}"
 
 
 def landed_moves(actions, events):

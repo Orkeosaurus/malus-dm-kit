@@ -183,6 +183,16 @@ class TestParseShort(unittest.TestCase):
         self.assertIn("error", self.p("vent"))
         self.assertIn("error", self.p("interrupt"))
 
+    def test_sin_and_dispel(self):   # magic #93 Build 2b
+        self.assertEqual(self.p("sheet Sister Anna, sin +2, broke an oath")["args"],
+                         {"actor": "Sister Anna", "field": "sin", "by": 2, "reason": "broke an oath"})
+        self.assertEqual(self.p("sheet Sister Anna, sin -1")["args"], {"actor": "Sister Anna", "field": "sin", "by": -1})
+        self.assertEqual(self.p("sheet Sister Anna, sin 0")["args"]["value"], 0)
+        self.assertEqual(self.p("dispel Cult Magus, off"), {"form": "dispel", "args": {"who": "Cult Magus", "on": False}})
+        self.assertEqual(self.p("Dispel the Cult Magus, On.")["args"]["on"], True)
+        for bad in ("dispel", "dispel Cult Magus", "dispel Cult Magus, maybe", "dispel , off", "dispel Cult Magus, off, he is tired"):
+            self.assertIn("dispel <NPC token>, off", self.p(bad)["error"], bad)
+
     def test_fear_and_terror(self):
         self.assertEqual(self.p("fear 2, Troll"), {"form": "fear", "args": {"op": "start", "kind": "fear", "rating": 2, "source": "Troll",
                          "on": None, "difficulty": "challenging", "modifier": 0, "reason": ""}})

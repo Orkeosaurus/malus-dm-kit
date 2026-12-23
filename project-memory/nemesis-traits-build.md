@@ -36,9 +36,15 @@ switched off the leader's line is not handed. Luck shows on the turn sheet; spen
 Related: [[nemesis-traits-design]], [[npc-quirks-build]], [[build-queue]]
 
 **Build 2 (Fortune by the DM's line): LIVE, PC step PASSED 2026-12-16 at f8df89f, pass 2 (34 PASS, 0 FAIL; main
-10474a6 + test fix f8df89f). #98 closed.** `> Do: luck <leader>, reroll | sl | act` (do_lines.py, do.js, nemesis.js
-`luck`); Fortune left = Luck minus spends under the current `fortuneSession` id; fight.js holds a leader's lost
-defence (`luckHold`), the bridge sends one `luck {pass}` chore when the reply to the "Held for a nemesis's
-Fortune:" prompt ends (5 min fallback). Proved on the PC: `test.reroll()` and `test.addSL(1)` work on an NPC's test
-in 10.1.2; a Fortune reroll posts a NEW test card, +1 SL keeps the card; Advantage won earlier moves a target by 10.
-Not tested on the PC, only in the bridge's unit test: the real reply-end chore.
+10474a6 + test fix f8df89f; Dustin's yes by card, then "go ahead" after a pause). #98 closed.** Proved on the PC:
+`test.reroll()` and `test.addSL(1)` work on an NPC's test in 10.1.2; a Fortune reroll posts a NEW test card (follow
+the attack by its handler id, not its first card), +1 SL keeps the card; Advantage won earlier in a fight moves a
+target by 10 each (a test with set dice must count it); a sync slot inside a test run can commit the test's NPC card
+for a while (the next sync takes it out). Not tested on the PC, only in the bridge's unit test: the real reply-end
+chore (the PC test called the engine's `luckPass`). `> Do: luck <leader>, reroll | sl | act`
+(do_lines.py, do.js, nemesis.js `luck`); Fortune left = Luck minus spends under the current `fortuneSession` id, so
+nothing is reset; fight.js holds a leader's lost defence (`luckHold`), the bridge sends one `luck {pass}` chore when
+the reply to the "Held for a nemesis's Fortune:" prompt ends (5 min fallback), so the luck line must be in that
+reply. PC test: `node dm-kit/build-test/nemesis/test-fortune.mjs` (probe first: `test.reroll()` / `test.addSL(1)` on
+an NPC test are UNPROVEN; if 10.1.2 cannot, the brief says back to design), then `test-nemesis.mjs` as regression;
+bridge restart needed (bridge.py changed).

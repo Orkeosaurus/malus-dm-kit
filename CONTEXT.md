@@ -286,6 +286,17 @@ Casting's boon, a target. It shows as a gold button and never times out; the tab
 is cast and not yet applied (2026-12-23, magic #93 Build 2a).
 _Avoid_: pending spell, held power (that is channelled SL not yet cast)
 
+**Offered dispel**:
+An NPC's spell that waits while a player whose character may dispel it picks "Dispel" or "let it come".
+It never times out and code never picks; it goes on without them only when their player has left the
+game (2026-12-23, magic #93 Build 2b).
+_Avoid_: counterspell. "A dispel" alone is the Test itself (an NPC's is rolled by code); "a dispel waits" is this one.
+
+**The Round's record**:
+What code keeps on a fight for the Round it is in: who has tried a dispel, and which Lores were cast
+on whom (for the +1 Advantage of a second spell of the same Lore). Gone with the Round.
+_Avoid_: spell log, history
+
 **Unseen roll**:
 A roll made for a player character without the player knowing, with the character's real numbers,
 its result to the DM alone. Only for noticing something hidden, and never where failing costs the

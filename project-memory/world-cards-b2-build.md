@@ -9,7 +9,7 @@ Thread "Build world cards Build 2" (2026-12-20, ran on Opus 5.5 medium, not Fabl
 **State: LIVE, PC step PASSED 2026-12-20 ~02:40Z, first run** (main 83890ed build, 4d359e4 review fixes, tested at
 7025b2a; Dustin's card "Yes, in its turn" 02:15Z). PC: 1,740 unit tests OK; test script 37 PASS, 0 FAIL, 6 INFO;
 bridge restarted (pid 13428), his GM window reloaded. #114 stays OPEN for Build 3 (matching by meaning, not started).
-PC free from ~02:40Z. Run sync-to-repo.ps1 from PowerShell: from Git Bash it goes red (finds no bin\bash.exe).
+PC free from ~02:40Z. Thread resolved on Dustin's "ok", 2026-12-19 9:30 PM ET. Run sync-to-repo.ps1 from PowerShell: from Git Bash it goes red (finds no bin\bash.exe).
 
 **What it is:**
 - Journal "What we know" (Handouts; sandbox "What we know (Sandbox)" in "Sandbox handouts"): bridge `GET /known`

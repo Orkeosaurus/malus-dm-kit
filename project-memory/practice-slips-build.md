@@ -38,7 +38,9 @@ and _1909.md); unit tests 1229 OK.
 - After a PC step that restarts the bridge, the bridge runs under the test session's login until Start Malus next
   starts it.
 
-**Owed:** three clean practice nights in a row for the crossing (decision 5): 1 of 3 seen 12-12. Borderline DM
+**Owed:** three clean practice nights in a row for the crossing (decision 5): AT THE BAR 12-15 (night
+2026-12-15_0051's report: #105 seen right 3, streak 3, "at the bar: yes"). An in-fight walk slip the same night
+("Lambert's boots splash ... four yards closer") is #110's, not the crossing's. Borderline DM
 lines seen in rehearsed turns, not breaks, not fixed: a left-behind PC placed "with the horses and the innkeeper's
 dogs"; "keep running"; no Perception test asked before an ambush; "for three it is an easy one" with two PCs; a
 /bug line without its (OOC) tag.

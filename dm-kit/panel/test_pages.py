@@ -499,6 +499,21 @@ class TheTriggers(unittest.TestCase):
             tag = re.search(rf'export const {name} = "([^"]+)";', js).group(1)
             self.assertEqual(P.events_in([tag + " Lambert cast Dart: 23 against 55, +3 SL. It is cast."]), ["pc_cast"], name)
 
+    def test_prayer_and_dispel_lines_as_magic_engine_writes_them(self):
+        """#93 Build 2b: a player's prayer and its Wrath's wait bring sin.md; a dispel that waits, or one told in a
+        cast's answer (an NPC's or a player's), brings dispel.md."""
+        js = source("voice", "foundry-module", "malus-narrator", "magic-engine.js")
+        tag = {n: re.search(rf'export const {n} = "([^"]+)";', js).group(1) for n in ("TAG", "PC_TAG", "PRAY_TAG", "PRAY_WAIT_TAG", "DISPEL_TAG")}
+        for name in ("PRAY_TAG", "PRAY_WAIT_TAG"):
+            self.assertEqual(P.events_in([tag[name] + " Sister Anna prayed for Blessing of Battle."]), ["pc_pray"], name)
+        self.assertEqual(P.events_in([tag["DISPEL_TAG"] + " Cult Magus's Blast is cast, and Lambert may dispel it"]), ["dispel"])
+        self.assertIn("dispelled it ${test}", js, "magic-engine.js changed: update pages.TRIGGERS")
+        self.assertIn("tried to dispel it ${test}", js)
+        self.assertIn("(Opposed Language (Magick) Test: ", js)
+        said = " Lambert dispelled it (Opposed Language (Magick) Test: 22 against 45, +2 SL, against its +1 SL)."
+        self.assertEqual(sorted(P.events_in([tag["TAG"] + said])), ["dispel", "magic_cast"])
+        self.assertEqual(sorted(P.events_in([tag["PC_TAG"] + said.replace("dispelled", "tried to dispel")])), ["dispel", "pc_cast"])
+
     def test_code_blocks_on_top_raise_their_moments(self):
         import do_lines as DL
         import roll_desk as RD

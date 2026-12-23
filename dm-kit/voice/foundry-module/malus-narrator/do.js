@@ -52,6 +52,8 @@
 //                                                counted in every cast, channel (casting) or prayer (praying) there
 //   interrupt {who, why}, vent {who}             held power (#93 Build 2a): the Hard Cool Test to keep it; let go (a PC
 //                                                only on their player's word)
+//   dispel {who, on}                             whether code dispels the spells cast at that NPC (#93 Build 2b,
+//                                                magic-dispel.js); a PC refused (their player picks)
 //   disease {actor, disease, op, skill?, difficulty?, by?}   an illness (issue #94 Build 2): op add puts the owned compendium's
 //                                                disease item on the sheet, test gives the resist test first (a PC's owed, a
 //                                                fail adds it), days changes what is left, cured ends it (sick.js diseaseLine)
@@ -87,7 +89,7 @@ import { OWED_NONE } from "./tests-engine.js";
 export const DOOR_STATES = { closed: 0, open: 1, locked: 2 };   // CONST.WALL_DOOR_STATES (the probe checks them)
 // Engaged is the system's marker of the fight's record, kept by code (#85): never set as a Condition
 export const ENGAGED_IS_CODES = 'Engaged is not a Condition to give: code keeps it from the fight\'s record (a melee attack this Round or last, still in reach). To rule on it write "> Do: engaged <A> with <B>" or "> Do: not engaged <A>" ("not engaged <A> with <B>" for one pair)';
-export const SHEET_FIELDS = ["fortune", "fate", "resolve", "resilience", "corruption"];
+export const SHEET_FIELDS = ["fortune", "fate", "resolve", "resilience", "corruption", "sin"];
 const CHARACTER_ONLY = new Set(["fortune", "fate", "resolve", "resilience"]);
 const lc = (s) => String(s ?? "").trim().toLowerCase();
 // A name as code compares it: case, bold, quotes, a leading "the" and stray marks ignored.
@@ -316,7 +318,7 @@ export async function runLine(line, env) {
     const field = lc(a.field);
     if (!SHEET_FIELDS.includes(field)) return `refused: a line changes only ${SHEET_FIELDS.join(", ")}`;
     const cur = x.system?.status?.[field];
-    if (!cur || (CHARACTER_ONLY.has(field) && x.type !== "character")) return `failed: ${x.name} has no ${field} on the sheet (only a character has Fortune, Fate, Resolve and Resilience)`;
+    if (!cur || (CHARACTER_ONLY.has(field) && x.type !== "character")) return `failed: ${x.name} has no ${field} on the sheet${CHARACTER_ONLY.has(field) ? " (only a character has Fortune, Fate, Resolve and Resilience)" : ""}`;
     const before = Number(cur.value ?? 0);
     const value = Math.max(0, a.by !== undefined ? before + Number(a.by) : Number(a.value));
     if (!Number.isFinite(value)) return "failed: no number";
@@ -324,6 +326,10 @@ export async function runLine(line, env) {
     // skipCorruption: the system would roll the test for mutation in this window (a dialog nobody sees); Corruption's
     // code (#92, corruption.js afterSheet) tells the player and opens that test in the player's own window instead
     await x.update({ [`system.status.${field}.value`]: value }, field === "corruption" ? { skipCorruption: true, malusCorruption: true } : {});
+    if (field === "sin" && (env.isPC ? env.isPC(x) : x.type === "character")) {   // a god's displeasure is in the open (magic #93 Build 2b)
+      const g = env.magic === undefined ? globalThis.MalusMagic : env.magic;
+      await g?.sinChanged?.(x, before, value, a.reason ?? "");
+    }
     if (field === "corruption") {
       const k = env.corruption === undefined ? globalThis.MalusCorruption : env.corruption;
       if (k?.afterSheet) return String((await k.afterSheet(x, before, value)) ?? "ok");
@@ -492,9 +498,9 @@ export async function runLine(line, env) {
     return String((await g.influence(!!a.on, a.why ?? "")) ?? "failed: no answer");   // on the map casts are rolled on
   }
 
-  if (form === "casting" || form === "praying" || form === "interrupt" || form === "vent") {   // magic-pc.js (#93 Build 2a)
+  if (["casting", "praying", "interrupt", "vent", "dispel"].includes(form)) {   // magic-pc.js, magic-dispel.js (#93 Build 2)
     const g = env.magic === undefined ? globalThis.MalusMagic : env.magic;
-    const fn = form === "interrupt" ? g?.interrupt : form === "vent" ? g?.vent : g?.standing;
+    const fn = form === "interrupt" ? g?.interrupt : form === "vent" ? g?.vent : form === "dispel" ? g?.dispelSwitch : g?.standing;
     if (!fn) return "failed: magic by code is not loaded in the table's window (press F5 there)";
     if (!scene) return "failed: no map is up for the players";
     if (a.here && (form === "casting" || form === "praying")) return String((await fn(a, { scene, token: null })) ?? "failed: no answer");
@@ -503,6 +509,7 @@ export async function runLine(line, env) {
     if (f.error) return `failed: ${f.error}`;
     if (form === "interrupt") return String((await fn(f.hit, a.why ?? "")) ?? "failed: no answer");
     if (form === "vent") return String((await fn(f.hit)) ?? "failed: no answer");
+    if (form === "dispel") return String((await fn(f.hit, !!a.on)) ?? "failed: no answer");
     return String((await fn(a, { scene, token: f.hit })) ?? "failed: no answer");
   }
 

@@ -14,7 +14,7 @@ metadata:
 
 **F5 (Dustin, 2026-11-23, "yes"):** the PC step reloads his Gamemaster window with `reload-gm.mjs --if-stale` (see [[reload-gm-window]]), never asks him for F5.
 
-**Watch for:** a pushed game file goes live by itself within 15 min when no game is on (the sync job), so push a build when its PC step can follow, and tell Dustin if main holds an untested build. A cloud edit to a file the DM writes (campaign log, NPC cards) can conflict with the PC's unpushed commits: revert the cloud commit, let the PC sync, redo the edit on top.
+**Watch for:** a pushed game file goes live by itself within 15 min when no game is on (the sync job), so push a build when its PC step can follow, and tell Dustin if main holds an untested build. A fix commit to a narrator module file must change that file's BUILD string, or the test scripts keep the hidden login on the old code (they reload only when BUILD changes; seen #95 and #119 12-20; else run `node dm-kit/panel/claude-login.mjs` first). A cloud edit to a file the DM writes (campaign log, NPC cards) can conflict with the PC's unpushed commits: revert the cloud commit, let the PC sync, redo the edit on top.
 
 **Still made on the PC:** what the DM and rules clerk write (the sync job commits it), the PC sessions' notes in project-memory/pc/, what stays out of the repo, and Foundry world changes (run from repo scripts in the PC step, after a world backup). The three builds that were running on the PC at the change did NOT stay there: they pushed handoffs (project-files/briefs/handoff-test-sandbox.md, handoff-map-rebuild.md, handoff-gundrik-theme.md) and stopped; cloud threads "Finish the test sandbox in the repo", "Finish the map rebuild in the repo" and "Finish Gundrik's theme in the repo" continue them.
 

@@ -30,4 +30,10 @@ token-pictures.json (no `unknown` entry; `masked`; trades: advisor lawyer, lawye
 PC step: world backup first (the sync dresses every map of both spaces on load), then
 `test-looks.mjs --sandbox` ("(no ?)" checks), then `--cleanup`.
 
+**Extended (Dustin, 2026-12-11, watching a practice night where goblins wore question marks):** "have the dm pick
+portraits for enemies as well as npcs". Enemies/monsters in a silhouette get a picture of their kind too (Foundry and
+module art first). BUILT 3f389b2 (plainLook: its actor's real picture, else the list's kind picture), seen working
+on the PC 12-11 (Forest Goblins and Goblin archer wore modules/wfrp4e-core/tokens/goblin.webp). A creature whose
+kind has no picture in token-pictures.json (kinds / named like) still keeps its silhouette: add kinds as they show up.
+
 Related: [[token-art-known-design]], [[token-art-known-build]]

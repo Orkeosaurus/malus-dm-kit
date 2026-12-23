@@ -3,8 +3,28 @@
 Thread "Split bridge.py and fight.js by job" (Opus 5.6, 2026-12-23). Suggestion 8 of the project review; Dustin picked it
 at 11:54 PM ET on 12-22 ("work on 1, 2, 6, 8").
 
-**Status (12-23, 08:45 UTC): on main in two commits, its PC step running** (spec #128), on Dustin's "Yes, in its turn"
-(card, 12-23 08:42 UTC). "As built" below says what differs from the plan.
+**Status: LIVE, PASSED its PC step 2026-12-23 on the first run** (main 79f96af8 to 247b30f3; spec #128 closed), on
+Dustin's "Yes, in its turn" (card, 12-23 08:42 UTC). "As built" says what differs from the plan, "PC step" what was run.
+The scripts that moved the code are gone from `split-bridge-and-fight/`: no branch holds an edit to the old files any
+more. They are in git at 247b30f3, for anyone who needs them (steps under "What to build").
+
+## PC step (12-23, 08:44 to 09:35 UTC, at 247b30f3)
+
+No game on, deploy check clean, bridge restarted 08:44:47 UTC, world backup
+`J:\Malus Backups\malus-world-change\malus-20261223-084615`. Dustin's Gamemaster window was not open, so nothing was
+tested in it; its next load brings the new files.
+
+| Check | Result |
+| --- | --- |
+| Restart, unit tests, in-play | all PASS; 1,832 of 1,832; 8 PASS |
+| Engaged, fight, table rules, fight rules | 104, 58, 37, 171 PASS, 0 FAIL |
+| Effects without shots, held hit 3,5,6, magic lines, blows | 98, 15, 32, 75 PASS, 0 FAIL |
+| Ready check, gather 1,2, rolls 3, fresh conversation (fight) | 18, 12, 12, 8 PASS, 0 FAIL |
+| Sandbox check `green --dm` | 203 of 204 lines green. Red: do-options, which needs a player's or the Gamemaster window (red without one on 12-15 too, green with it on 12-17) |
+| Fight desk 1 | 7 PASS, 1 FAIL: it starts at 39K tokens, limit 30K. Every desk since 11-30 did (37,630 on 12-19): filed as #130 |
+| `bridge.log` since the restart | no NameError, AttributeError, ImportError or Traceback |
+
+Check Malus's row "The DM (bridge)": ok, "Running and answering" (about 09:23 UTC, read with `check_malus.py`, not the page).
 
 ## As built (12-23)
 
@@ -133,7 +153,7 @@ In a cloud clone (Python 3.12 or newer for the script), from its top folder. `S`
 2. `node $S/split_fight.mjs --same /tmp/old-fight.js` prints `PASS`. After that, and not before, change the `BUILD`
    text in fight.js: without a new `BUILD` the PC tests keep the hidden login on the old code.
 3. `git mv $S/fight-parts.test.mjs tools/test/` and `git apply -3 $S/fight-readers.patch`.
-4. The code checker, the node tests and the panel tests, all green. Commit, push both. (Committed 12-23, not pushed to main.)
+4. The code checker, the node tests and the panel tests, all green. Commit, push both. (Done 12-23.)
 
 **What the two patches change.** A few checks read the old files' own text, so they need the part's name:
 
@@ -150,10 +170,10 @@ If a patch no longer applies, make its edit by hand. If another test fails, look
 
 **Afterwards.** The shared-files rule in project memory (`build-queue.md`) names the parts in place of the two files:
 two builds may run at once when they change different parts and neither changes `bridge.py`, `bridge_routes.py`,
-`fight.js` or `fight-table.js`. Delete the scripts folder when no branch holding an edit to the old files is left.
+`fight.js` or `fight-table.js`. (Done 12-23; the scripts folder is deleted too.)
 
-**A branch that missed the split** crosses like this (tried with the two waiting branches: no conflicts): merge the
-commit just before the split into it; run the script there with `--write`; `git diff <the split's commit> -- <the split
+**A branch that missed the split** crosses like this (tried with the two waiting branches: no conflicts; the scripts:
+`git checkout 247b30f3 -- project-files/briefs/split-bridge-and-fight`): merge the commit just before the split into it; run the script there with `--write`; `git diff <the split's commit> -- <the split
 files> > /tmp/mine.patch`; then on a fresh branch from main, `git apply -3 /tmp/mine.patch`, and its other files as usual.
 
 ## Out of scope
@@ -200,8 +220,3 @@ A failure that the last pass of the same script did not have is the split's unti
 `git revert` of that half's commit, push, the PC step's sync, `restart-bridge.mjs` or a reload.
 
 Not run for this build: a practice night. The next one that runs for another reason is its long test.
-
-## Then
-
-Close the spec issue, move the shared-files rule in memory to the parts, and tell the threads of magic 2b, MAGI names
-Build 2 and the Rule Zero check that the files have moved.

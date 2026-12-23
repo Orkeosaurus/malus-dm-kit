@@ -930,6 +930,23 @@
    "tool": []
   },
   {
+   "file": "guide/magic/sin.md",
+   "when": "a PC prays, one of the Blessed breaks or nears a stricture, or a `[Magic, from the DM Helper: a player's prayer` line comes in (code brings this).",
+   "event": [
+    "pc_pray"
+   ],
+   "tool": [],
+   "words": ["pray", "praying", "prayer", "stricture", "penance", "absolution", "atone", "pilgrimage"]
+  },
+  {
+   "file": "guide/magic/dispel.md",
+   "when": "a PC may dispel an NPC's spell, or an NPC dispelled one: `: a dispel waits`, or an answer with a dispel in it (code brings this).",
+   "event": [
+    "dispel"
+   ],
+   "tool": []
+  },
+  {
    "file": "guide/adventures/running.md",
    "when": "starting a loaded adventure, a `[Started adventures ...]` block, a part done or the last part loaded near its end, an adventure finished (code brings this with an `adventure` answer and with that block).",
    "event": [

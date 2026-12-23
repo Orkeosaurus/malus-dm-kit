@@ -35,3 +35,11 @@ rule to 73% but applying it only to 64% (ICLR 2026), so the local clerk quotes a
 models by arguing and fake instructions; numbers and names must be copied by code, never summarised. Foundry
 modules with local models exist (RPGX AI Assistant, Chronicle Keeper, Foundry Familiar and others): not vetted,
 not needed.
+
+**Read on the PC 2026-12-10 10:20 UTC (Build 1 thread, read-only RC):** NO Windows Memory Diagnostic result yet
+(asked Dustin to run it). RAM 4x32 GB at 3600 (A1, A2, B1, B2), 107.7 GiB free idle. Card 6.4 GB free, Foundry
+closed, driver 617.14. Free: C: 12.7 GB, J: 55.6 GB (was 169 on 11-17), B: 90.7, I: 88.2, F: 68.2 (F: "Data"
+health WARNING). G: (USB, Foundry) NOT attached. **KoboldCpp GONE: the whole `J:\Claude Projects\ERP` folder is
+missing**, so Gemma's scribe (local-config.json exe) cannot start; v1.123.1 had moecpu/overridetensors but
+parallelrequests=1 and no jinja. Ollama 0.40.21 running (llama3.2:3b only). The trial uses llama.cpp server
+(`Malus DM\local-model\llama-server\`, port 5003). Asked Dustin (card) where the 120B downloads go: J: too small.

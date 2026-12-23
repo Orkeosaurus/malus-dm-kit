@@ -2,7 +2,7 @@
  "night": {
   "date": "2026-12-22",
   "started": 1798000956.5175219,
-  "last": 1798003446.651602,
+  "last": 1798016516.2685988,
   "told": true,
   "players": {
    "Dustin (Player)": {
@@ -10,8 +10,10 @@
     "kind": null,
     "arrived": 1798000956.5175219,
     "given": null,
-    "lines": 0,
-    "recent": [],
+    "lines": 1,
+    "recent": [
+     1798016516.3
+    ],
     "reminded": 0,
     "quiet": false,
     "told": true
