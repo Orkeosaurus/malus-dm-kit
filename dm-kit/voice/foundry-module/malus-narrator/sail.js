@@ -435,11 +435,12 @@ async function queue(boat, v, due) {
 }
 async function nextFor(boat, v, id) {
   const lines = [], a = G().actors.get(id);
+  v.after = v.after.filter((x) => x.who !== id || !x.asked);   // asked once and owed no more: the DM dropped it
   if (!a) { v.after = v.after.filter((x) => x.who !== id); return lines; }
   for (let x = v.after.find((y) => y.who === id); x; x = v.after.find((y) => y.who === id)) {
     const { name } = who(a), skill = x.skill ?? "Endurance";
     const g = await ask({ id, name }, { skill, difficulty: x.difficulty, modifier: x.modifier ?? 0, slBonus: x.slBonus ?? 0, why: x.why }, { boat: boat.id, step: x.step, who: id });
-    if (g.state === "owed") { lines.push(`${name} owes ${/^[AEIOU]/.test(skill) ? "an" : "a"} ${skill} test: ${x.why}.${x.step === "nav" ? " Say nothing of how it went but what they believe." : ""}`); return lines; }
+    if (g.state === "owed") { x.asked = true; lines.push(`${name} owes ${/^[AEIOU]/.test(skill) ? "an" : "a"} ${skill} test: ${x.why}.${x.step === "nav" ? " Say nothing of how it went but what they believe." : ""}`); return lines; }
     v.after = v.after.filter((y) => y !== x);
     if (g.state === "rolled") lines.push(await bore(v, a, x, g.result));
     else lines.push(`${g.state === "away" ? `${name}'s player is not in the game` : `${name}'s test could not be given (${g.why})`}: no ${skill} test for ${x.why}.${x.step === "nav" ? " Another may try it: navigator." : ""}`);

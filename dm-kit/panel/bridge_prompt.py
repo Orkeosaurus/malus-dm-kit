@@ -18,8 +18,6 @@ import world_cards as WC
 
 import bridge as B
 
-SEA_HEADER = "[The voyage, from the DM Helper. Yours alone: the players' card shows only what they believe.]"
-
 
 class PromptPart:
     """Methods of bridge.DM. What stands around the players' words in a prompt: night, scene, cards, papers, pages, Do lines."""
@@ -396,7 +394,7 @@ class PromptPart:
             self.sea_told = mark
             return ""
         self.sea_told = mark
-        return "" if "\nAt sea" in "\n" + state else f"{SEA_HEADER}\n{line}"
+        return "" if "\nAt sea" in "\n" + state else f"{B.SEA_HEADER}\n{line}"
 
     def _table_lines(self):
         """The scene mark's line while it stands, and a catch-up for anyone who joined (scene.py)."""

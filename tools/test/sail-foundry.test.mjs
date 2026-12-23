@@ -401,6 +401,19 @@ test("on deck: rain and fog count on any test of someone aboard, the sea's lore 
   assert.deepEqual(f(stranger, "skill", "Climb", {}), {});
 });
 
+test("a test the DM dropped is not asked again behind another", async () => {
+  fresh(); const b = newBoat(); await setOut(b); seasoned();
+  Object.assign(rec(b).weather, { wind: "strong" }); rec(b).wind = "west"; rec(b).heading = "north";
+  await api.act("campaign", { op: "shift", hours: 1 }, ctx(8));
+  await rolls(ann1, PASS);                   // battened down in time; the gale then turns Bert's stomach
+  assert.match(owed.find((e) => e.actorId === bert.id).why, /sea sickness, rough weather/);
+  await MalusTests.dropOwed({ asker: "sail" });
+  await api.act("campaign", { op: "sight", hazard: "rocks", at: 50, lookout: "Bert" }, ctx(8));
+  await rolls(bert, PASS);
+  const told = await rolls(ann1, PASS);
+  assert.match(told, /She is past it\. Bert owes a Navigation test/);
+});
+
 test("a player quicker than the login that asked: their roll waits for the voyage's record", async () => {
   fresh(); const b = newBoat(); await setOut(b); seasoned();
   await api.act("campaign", { op: "shift" }, ctx(8));

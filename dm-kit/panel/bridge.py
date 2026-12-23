@@ -143,6 +143,7 @@ RESUME_HOURS = 8         # a gap longer than this starts a fresh DM conversation
 # are never loaded for it; foundry-mcp (from ~/.claude.json) is the only MCP server it needs.
 DM_ENV = {"MALUS_PANEL": "1", "ENABLE_CLAUDEAI_MCP_SERVERS": "false"}
 CLOCK_LINE = "[Clock %H:%M, real time at the table]"   # top of every prompt, both modes (CLAUDE.md, "Table care")
+SEA_HEADER = "[The voyage, from the DM Helper. Yours alone: the players' card shows only what they believe.]"   # over sail.js's line (#132)
 os.makedirs(LOGDIR, exist_ok=True)
 
 # DM Helper eyes: settings, logs, and what the table's client last said about the game.

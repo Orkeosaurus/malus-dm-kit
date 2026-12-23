@@ -6,7 +6,6 @@ import os
 import unittest
 
 import bridge
-import bridge_eyes
 import pages as P
 import watch as W
 from test_pages_bridge import Base
@@ -51,9 +50,9 @@ class Sea(Base):
         self.assertEqual(self.prompt().count("At sea:"), 1)
 
     def test_what_watch_js_posts_is_kept_for_each_table(self):
-        bridge_eyes.observe({"state": {"sea": {"campaign": "", "tutorial": SEA}}, "events": []})
+        bridge.observe({"state": {"sea": {"campaign": "", "tutorial": SEA}}, "events": []})
         self.assertEqual(bridge.TABLE["sea"]["tutorial"], SEA)
-        bridge_eyes.observe({"state": {"sea": None}, "events": []})
+        bridge.observe({"state": {"sea": None}, "events": []})
         self.assertEqual(bridge.TABLE["sea"]["tutorial"], SEA, "a post without it changes nothing")
 
     def test_the_look_ups_read_the_lines_sail_js_writes(self):

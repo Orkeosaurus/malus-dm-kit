@@ -87,8 +87,10 @@ const messages = (t0) => inPage((t0) => window.__sea.messages(t0), t0);
 const seaDice = (dice, atTable = false) => ev(`(MalusSail.test.force(${J(dice)}, ${atTable}), true)`);
 const patch = (name, o) => inPage(async ({ name, o }) => { await window.__sea.boat(name).update(Object.fromEntries(Object.entries(o).map(([k, v]) => [`flags.world.malusVoyage.${k}`, v]))); return true; }, { name, o });
 const drop = () => ev(`MalusTests.dropOwed({ asker: "sail" }).then((d) => d.length)`);
-// the DM's line a rolled test came back with, since t0
-const told = (t0, re, ms = 30000) => waitFor(async () => ((await askT("state")).lines ?? []).filter((x) => x.at >= t0).map((x) => String(x.text)).find((x) => re.test(x)) ?? null, ms, 1000);
+// the DM's line a rolled test came back with, after a mark: the last line there was before it
+const lines = async () => (await askT("state")).lines ?? [];
+const mark = async () => Number((await lines()).at(-1)?.at ?? 0);
+const told = (since, re, ms = 30000) => waitFor(async () => (await lines()).filter((x) => x.at > since).map((x) => String(x.text)).find((x) => re.test(x)) ?? null, ms, 1000);
 const condition = (id, key) => inPage(({ id, key }) => !!game.actors.get(id).hasCondition(key), { id, key });
 // Fatigued off again, so the next forced die gives the SL it was picked for
 const rested = (id) => inPage(async (id) => { await game.actors.get(id).removeCondition("fatigued"); return true; }, id);
@@ -190,9 +192,9 @@ try {
   const rowCard = await waitFor(cardN, 10000);
   check(rowCard?.text.startsWith(`At sea: ${ROWBOAT}`) && rowCard.push.length === 2, "2. their panel shows the voyage, with Push it +1 and +2 for whoever has the oars", rowCard);
   await sail({ op: "shift" });
-  let t0 = Date.now() - 500;
+  let m = await mark();
   const oars = await PN.rollOwed(N.id, "sail", { step: "handle", sl: 0 });
-  const l2 = await told(t0, /makes [\d.]+ miles? in/);
+  const l2 = await told(m, /makes [\d.]+ miles? in/);
   check(oars.skill === "Row" && oars.difficulty === "average" && /makes 5 miles in 2 hours: Move 3, her usual speed/.test(l2 ?? "") && /the next cove is reached/.test(l2 ?? ""),
     "2. two hours at the oars on an Average Row test: Move 3, five miles, landfall", { oars, l2 });
   const tired2 = await PN.owes(N.id, "sail");
@@ -202,11 +204,11 @@ try {
   await inPage(async (id) => { await game.actors.get(id).update({ "flags.world.-=malusSea": null }); return true; }, N.id);
 
   // ---------- 3. sixty miles in the Skiff: the weather in the open, a push that fails, Move 4, the tired and the sick ----------
-  t0 = Date.now() - 500;
+  let at0 = Date.now() - 500;
   await seaDice([1, 4, 1, 2, 1]);
   const out3 = await sail({ op: "out", boat: SKIFF, to: TO, miles: 60, heading: "east", tiller: S.first, hands: [N.first], navigator: N.first });
   check(out3.startsWith(`${SKIFF} puts out for ${TO}, 60 miles to the east, sailed by ${S.first} and ${N.first}, ${N.first} navigating`), "3. the Skiff puts out for a place sixty miles off", out3);
-  const w3 = (await messages(t0)).find((m) => /The weather as they put out/.test(m.text));
+  const w3 = (await messages(at0)).find((m) => /The weather as they put out/.test(m.text));
   check(!!w3 && !w3.whisper.length, "3. its weather is drawn on a card everyone sees", w3);
   const season = probe.season ?? "summer", drawn = E.weatherOf({ rain: 1, heat: 4, sight: 1, wind: 2 }, { season }), v3 = (await look()).v;
   check(J(v3.weather) === J(drawn) && v3.wind === "west", `3. by the book's tables, for ${season}: ${J(drawn)}, the wind from the west`, v3.weather);
@@ -221,23 +223,23 @@ try {
   await sail({ op: "shift", hours: 8 });
   const push3 = await PS.rollOwed(S.id, "sail", { step: "push", roll: 95 });
   check(push3.difficulty === "vhard" && push3.skill === "Sail (Coastal)", "3. the push is a Very Hard Sail test in the sailor's own window", push3);
-  t0 = Date.now() - 500;
+  m = await mark();
   const hand3 = await PS.rollOwed(S.id, "sail", { step: "handle", sl: 2 });
-  const l3 = await told(t0, /makes [\d.]+ miles? in/);
+  const l3 = await told(m, /makes [\d.]+ miles? in/);
   check(hand3.difficulty === "average" && /makes 24 miles in 8 hours: Move 4, good speed, the push came to nothing\./.test(l3 ?? ""), "3. then her handling, +2 SL: Move 4, 24 miles, the push came to nothing", { hand3, l3 });
   check(/They believe 36 miles still to go\./.test(l3 ?? "") && /Now pass \{hours: 8\}/.test(l3 ?? "") && !/The truth/.test(l3 ?? ""), "3. the DM hears what they believe and how long to pass", l3);
   const early = await sail({ op: "shift" });
   check(/^Refused: /.test(early) && /still owes? a test/.test(early), "3. nobody sails on while a test is owed", early);
-  t0 = Date.now() - 500;
+  m = await mark();
   const end3 = await PS.rollOwed(S.id, "sail", { step: "tired", roll: 95 });
-  await told(t0, /Fatigued \(on the sheet\)/);
+  await told(m, /Fatigued \(on the sheet\)/);
   check(end3.skill === "Endurance" && end3.difficulty === "difficult" && await condition(S.id, "fatigued"), "3. after a push the Endurance test is Difficult; failed, the sailor is Fatigued on the sheet", end3);
   await rested(S.id);
   // the navigator: a hand too (tired), then a first voyage's sea sickness, one window at a time
   await PN.rollOwed(N.id, "sail", { step: "tired", roll: 3 });
-  t0 = Date.now() - 500;
+  m = await mark();
   const sick3 = await PN.rollOwed(N.id, "sail", { step: "sick", roll: 94 });
-  const ls = await told(t0, /sea sick/);
+  const ls = await told(m, /sea sick/);
   check(sick3.difficulty === "difficult" && await sickness(), "3. a first voyage: Difficult Endurance, failed, and Sea Sickness is on the sheet", { sick3, ls });
   check(!(await PS.owes(S.id, "sail", { ms: 0 })), "3. the sailor, trained in Sail, has been to sea before and owes no such test");
   const soon = await sail({ op: "shift" });
@@ -247,22 +249,23 @@ try {
   await DH({ action: "pass", hours: 8, rest: "rough" });
   await seaDice([5]);   // midday's wind check, no change
   await sail({ op: "day" });
-  await PS.rollOwed(S.id, "sail", { step: "handle", sl: 0 });
-  t0 = Date.now() - 500;
+  const hand4 = await PS.rollOwed(S.id, "sail", { step: "handle", sl: 0 });
+  info(`4. ${J(hand4)}`);
+  m = await mark();
   const cure4 = await PN.rollOwed(N.id, "sail", { step: "cure", roll: 3 });
-  await told(t0, /used to the sea for good/);
+  await told(m, /used to the sea for good/);
   check(cure4.difficulty === "challenging" && !(await sickness()), "4. the day at sea over, a Challenging Endurance test gets the navigator used to it for good: the illness is off the sheet", cure4);
   await rested(N.id);
   await seaDice([5, 1], true);   // Course Change: somewhat lost, a tenth further
-  t0 = Date.now() - 500;
+  m = await mark(); at0 = Date.now() - 500;
   const nav4 = await PN.rollOwed(N.id, "sail", { step: "nav", sl: -4 });
-  const l4 = await told(t0, /Yours alone/);
+  const l4 = await told(m, /Yours alone/);
   const v4 = (await look()).v, belief = v4.think.left;
   check(nav4.skill === "Navigation" && /somewhat lost, a tenth further to go/.test(l4 ?? "") && v4.left > belief, "4. the navigator's -4 SL: truly a tenth further, on the DM's line alone", { nav4, l4, left: v4.left, belief });
   const cards4 = { S: await cardS(), N: await cardN() };
   check(Object.values(cards4).every((c) => c.text.includes(`${belief} miles still to go`) && !c.text.includes(`${v4.left}`) && !/truth|lost/i.test(c.text)), "4. the players' cards show what the navigator believes, no hint more", cards4);
-  const seen4 = await PN.run((t0) => game.messages.filter((m) => m.timestamp >= t0 && m.visible).map((m) => String(m.content).replace(/<[^>]*>/g, " ")).filter((x) => /Course Change/.test(x)), t0);
-  const mine4 = (await messages(t0)).find((m) => /Course Change/.test(m.text));
+  const seen4 = await PN.run((t0) => game.messages.filter((m) => m.timestamp >= t0 && m.visible).map((m) => String(m.content).replace(/<[^>]*>/g, " ")).filter((x) => /Course Change/.test(x)), at0);
+  const mine4 = (await messages(at0)).find((m) => /Course Change/.test(m.text));
   check(!seen4.length && !!mine4 && J(mine4.whisper) === J(["Claude"]), "4. the Course Change dice went to the hidden login alone, in no player's window", { seen4, mine4 });
   check((await DH({ action: "sail" })).includes("The truth, yours alone: truly"), "4. and the voyage's line on the DM's prompt has it");
   if (argv.includes("--dm")) {
@@ -282,7 +285,7 @@ try {
   await PS.rollOwed(S.id, "sail", { step: "handle", sl: 0 }); await sleep(3000); await drop();
   const stretch = async (o, rolls) => {
     await at(o);
-    const said = await sail({ op: "shift", hours: 1 }), t = Date.now() - 500;
+    const said = await sail({ op: "shift", hours: 1 }), t = await mark();
     for (const r of rolls) await PS.rollOwed(S.id, "sail", r);
     const l = rolls.length ? await told(t, /makes [\d.]+ miles? in|driven [\d.]+ miles?/) : null;
     await sleep(1500); await drop();
@@ -303,18 +306,18 @@ try {
   const eye = await PN.owes(N.id, "sail", { step: "look" });
   check(/owes a Perception test/.test(watch) && eye?.difficulty === "challenging" && eye.why === "keeping watch ahead", "6. rocks at fifty yards: the lookout owes a Challenging Perception test whose window names no rocks", { watch, eye });
   await PN.rollOwed(N.id, "sail", { step: "look", roll: 3 });
-  t0 = Date.now() - 500;
+  m = await mark();
   const clear6 = await PS.rollOwed(S.id, "sail", { step: "avoid", roll: 3 });
-  check(clear6.difficulty === "average" && !!(await told(t0, /She is past it/)), "6. seen at fifty yards, an Average Manoeuvre test steers clear", clear6);
+  check(clear6.difficulty === "average" && !!(await told(m, /She is past it/)), "6. seen at fifty yards, an Average Manoeuvre test steers clear", clear6);
   await sleep(1500); await drop();
   await inPage(async (n) => { const b = window.__sea.boat(n); await b.update({ "system.status.wounds.value": Number(b.system.status.wounds.max) }); return true; }, SKIFF);
   await patch(SKIFF, { m: 4 });
   await sail({ op: "sight", hazard: "rocks", at: 50, lookout: N.first });
   await PN.rollOwed(N.id, "sail", { step: "look", roll: 95 });
   await seaDice([10], true);
-  t0 = Date.now() - 500;
+  m = await mark();
   await PN.rollOwed(N.id, "sail", { step: "look", roll: 94 });
-  const l6 = await told(t0, /runs onto rocks/), hit6 = await look();
+  const l6 = await told(m, /runs onto rocks/), hit6 = await look();
   check(/takes 51 Damage in the Hull/.test(l6 ?? "") && hit6.w === 0, "6. seen at neither distance she strikes: Rating 47 and her Move 4, more than a Skiff can take", { l6, w: hit6.w });
   check(hit6.v.aground === true && /hard aground \(10 on 20\)/.test(l6 ?? ""), "6. and is hard aground on the forced 10", l6);
   await drop();
@@ -330,9 +333,9 @@ try {
   const steps = [];
   for (let i = 0; i < 8 && !/alongside|away\./.test(steps.at(-1) ?? ""); i++) {
     if (i) { await ev("(MalusTests.forced = [{ roll: 4 }], true)"); await sail({ op: "chase" }); }
-    t0 = Date.now() - 500;
+    m = await mark();
     await PS.rollOwed(S.id, "sail", { step: "chase", roll: 95 });
-    steps.push(await told(t0, /After \d+ Rounds/) ?? "no line");
+    steps.push(await told(m, /After \d+ Rounds/) ?? "no line");
   }
   info(`7. ${steps.join(" || ")}`);
   check(/After 10 Rounds/.test(steps[0]) && steps.some((x) => /After 1[1-9] Rounds/.test(x)) && /boats alongside/.test(steps.at(-1)), "7. ten Rounds a step until they can touch, then Round by Round, to alongside", steps);

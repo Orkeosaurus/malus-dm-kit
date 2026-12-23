@@ -87,7 +87,7 @@ export function playerWindow({ port, ready = "true" }) {
         const DIFF = { veasy: 60, easy: 40, average: 20, challenging: 0, difficult: -10, hard: -20, vhard: -30 };
         const t = Number(a.itemTypes.skill.find((i) => i.name === owed.skill)?.system?.total?.value ?? 0) + DIFF[owed.difficulty] + owed.modifier;
         const tens = Math.floor(t / 10) + owed.slBonus - sl;
-        die = [7, 3, 8, 2, 6, 4, 1, 9, 5].map((u) => tens * 10 + u).find((r) => r > 5 && r < 96 && r % 11 && (r <= t) === (sl - owed.slBonus >= 0));
+        die = [7, 3, 8, 2, 6, 4, 1, 9, 5, 0].map((u) => tens * 10 + u).find((r) => r > 5 && r < 96 && r % 11 && (r <= t) === (sl - owed.slBonus >= 0));
         if (die == null) return { said: `no die gives ${sl} SL against ${t}` };
       }
       for (let x; (x = find());) { try { await x.close(); } catch { break; } await sleep(200); }
