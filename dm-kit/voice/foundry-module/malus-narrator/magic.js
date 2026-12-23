@@ -21,7 +21,7 @@ import { tokenNamed, openTable, locationName } from "./fight.js";
 import { setTimeout, clearTimeout } from "./clock.js";   // timers that keep time in a covered window (#52)
 import * as PC from "./magic-pc.js";
 
-export const BUILD = "magic 2026-12-23 #93 B2a r3 (a player's cast from the sheet: the dialog filled, the miscast's wait, the gold apply button, held power; standing modifiers on lines too) after B1 r5";   // change it with every push: the PC test reloads a login that runs another
+export const BUILD = "magic 2026-12-23 #93 B2a r4 (a player's cast from the sheet: the dialog filled, the miscast's wait, the gold apply button, held power; standing modifiers on lines too) after B1 r5";   // change it with every push: the PC test reloads a login that runs another
 const MOD = "malus-narrator";
 const CHANNEL = "module.malus-narrator";
 const G = () => globalThis.game;

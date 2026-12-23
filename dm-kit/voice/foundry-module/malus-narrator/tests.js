@@ -39,7 +39,7 @@ import { setTimeout, clearTimeout } from "./clock.js";   // timers that keep tim
 import { namesEffect } from "./round-end-engine.js";
 import { take } from "./taken.js";                       // one mark per test window, shared with round-end.js and fight.js
 
-export const BUILD = "tests-by-code 2026-12-16 b2r5, a PC's rule window owed (#94)";
+export const BUILD = "tests-by-code 2026-12-23 b2r6, a rule may leave part of a result to the DM (#93), a PC's rule window owed (#94)";
 const MOD = "malus-narrator";
 const KEY = "owedTests";
 const CHANNEL = "module.malus-narrator";
@@ -306,17 +306,18 @@ async function land(m) {
   await save(list().filter((e) => e.id !== m.id));
   const actor = actorOf(entry);
   const fn = entry.asker ? handlers.get(entry.asker) : null;
-  let extra = "", handled = false, quiet = false;
+  let extra = "", handled = false, quiet = false, left = false;
   if (fn) {
     try {
       const out = await fn({ entry, actor, result: m.result }); handled = true;
       if (typeof out === "string") extra = out;
       else if (out?.quiet) quiet = true;      // the rule's code tells the DM itself (Corruption #92: one line for a group)
+      else if (out?.text) { extra = out.text; left = !!out.left; }   // left: part of it is the DM's to apply (#93)
     } catch (e) { console.error("Malus tests | a rule's handler failed", e); extra = `The rule's code failed on it (${String(e?.message ?? e).slice(0, 100)}): apply it yourself.`; }
   }
   say(`rolled ${entry.name}: ${E.owedText(entry)} ${m.result.roll}/${m.result.target}`);
   try { globalThis.Hooks.callAll("malusOwedRolled", { entry, actor, result: m.result }); } catch {}
-  if (!quiet) await tell(E.resultLine({ entry, result: m.result, extra, handled }), entry.space, entry.turn !== false);
+  if (!quiet) await tell(E.resultLine({ entry, result: m.result, extra, handled, left }), entry.space, entry.turn !== false);
 }
 function onSocket(msg) {
   try {

@@ -688,10 +688,10 @@ export async function heldTest(actor, why, { mode = modeOf(G().scenes?.active) }
   if (!T?.giveTest) return "failed: the test engine is not loaded in the table's window (press F5 there)";
   P.heldBusy.set(actor.uuid, "rolling");
   let r;
-  try { r = await T.giveTest(actor, { ...E.HELD_TEST, why: `to keep hold of the power (${why})`, asker: HELD, turn: true, data: { actorUuid: actor.uuid, why, mode } }); }
+  try { r = await T.giveTest(actor, { ...E.HELD_TEST, why: `holding the power (${why})`, asker: HELD, turn: true, data: { actorUuid: actor.uuid, why, mode } }); }
   catch (e) { P.heldBusy.delete(actor.uuid); return `failed: ${String(e?.message ?? e).slice(0, 100)}`; }
   if (r.state === "rolled") {
-    const text = await heldResult(actor, r.result, { pc: false });
+    const { text } = await heldResult(actor, r.result, { pc: false });
     P.heldBusy.delete(actor.uuid);
     await say(mode, `${E.HOLD_TAG} ${text}`);
     return text;
@@ -704,11 +704,12 @@ export async function heldTest(actor, why, { mode = modeOf(G().scenes?.active) }
   if (r.state === "away") return `${E.heldWords(who, held)}, and their player is away: the Cool Test cannot be rolled; rule it when they are back.`;
   return `failed: ${r.why ?? r.state}`;
 }
-// a fail: a PC holding Fortune may reroll first (the miscast's wait); then the power is gone and a Minor Miscast rolled
+// a fail: a PC holding Fortune may reroll first (the miscast's wait); then the power is gone and a Minor Miscast rolled.
+// -> {text, left: the miscast's text is the DM's to apply}, as the test engine takes a handler's answer
 async function heldResult(actor, res, { pc }) {
   const who = nameIn(actor);
   const test = `${res.roll} against ${res.target}, ${signed(res.sl)} SL`;
-  if (res.ok) return E.heldKeptText({ who, test });
+  if (res.ok) return { text: E.heldKeptText({ who, test }) };
   const ms = E.miscastHold({ pc, ok: false, rerolled: false, fortune: fortuneOf(actor), tables: [{ label: "Minor Miscast" }] });
   if (ms) {
     await post(E.comingLine({ caster: who, labels: ["Minor Miscast"], seconds: ms / 1000 }));
@@ -717,12 +718,12 @@ async function heldResult(actor, res, { pc }) {
       timer = setTimeout(() => { P.heldRerolls.delete(actor.id); resolve(null); }, ms);
       P.heldRerolls.set(actor.id, (r) => { clearTimeout(timer); P.heldRerolls.delete(actor.id); resolve(r); });
     });
-    if (again?.ok) return E.heldKeptText({ who, test: `rerolled: ${again.roll} against ${again.target}, ${signed(again.sl)} SL` });
+    if (again?.ok) return { text: E.heldKeptText({ who, test: `rerolled: ${again.roll} against ${again.target}, ${signed(again.sl)} SL` }) };
   }
   const held = heldOfActor(actor);
   await emptyPower(actor);
   const t = await rollTable({ key: "minormis", label: "Minor Miscast", modifier: 0 });
-  return E.heldLostText({ who, held, test, table: tableText(t) });
+  return { text: E.heldLostText({ who, held, test, table: tableText(t) }), left: true };
 }
 // the test engine's handler: a PC's owed Cool Test rolled in their window
 async function onHeldResult({ entry, result }) {

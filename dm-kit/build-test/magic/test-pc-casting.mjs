@@ -348,6 +348,12 @@ try {
   await ask("influence", { on: true, why: "a test shard" });
   check(/^ok: /.test(String(await doLine(`> Do: casting ${PCT}, -10, 6 rounds, PC step`))), "2. \"> Do: casting <copy>, -10, 6 rounds\" is taken");
   r = await cast(kit.dart.id, 15);
+  if (r.card?.state === "owed") {   // spare SL: the DM hears of it once the player applies it
+    info(`2. spare SL, so it waits on the player; pressed: ${await pressGold(`${kit.dart.name}: apply`)}`);
+    await waitFor(async () => (await linesSince(r.n0)).length, 15000);
+    await sleep(1000);
+    r.lines = await linesSince(r.n0);
+  }
   info(`2. the dialog: ${j(r.dl)}`);
   info(`2. the DM's line: ${r.lines.join(" || ")}`);
   check(/Added by the rules when you roll/.test(r.dl?.notes ?? "") && /-10 \(PC step\) \(a standing modifier\)/.test(r.dl?.notes ?? "") && /Malignant Influence here/.test(r.dl?.notes ?? ""),
@@ -467,6 +473,7 @@ try {
   check(String(await ev("MalusMagic.statusLine()")).includes(`${kit.dart.name} is cast, not yet applied`), "6. the table state: cast, not yet applied", st6.influence);
   info(`6. pressed: ${await pressGold(`${kit.dart.name}: apply`)}`);
   const said6 = await waitFor(async () => (await linesSince(r.n0)).find((l) => l.startsWith("[Magic, from the DM Helper: a player's cast.")), 15000);
+  check((await castsSince(r.t0)).find((c) => c.id === r.card?.id)?.state === "applied", "6. it is this cast that was applied", await castsSince(r.t0));
   check(/SL spare, not overcast \(the player's choice\)|Overcast by the player/.test(said6 ?? "") && new RegExp(`${rx(TARGET)}: \\d+ damage`).test(said6 ?? ""), "6. pressed: applied, one turn with the player's overcast", said6);
 
   // ---------- 7. a lasting spell twice ----------
@@ -486,7 +493,7 @@ try {
     const held = await waitFor(async () => (await ask("pcState")).held.find((h) => h.name === PCT), 8000);
     check(!!held && String(await ev("MalusMagic.statusLine()")).includes(`${PCT} holds`), `8. held power in the table state: ${j(held)}`, held);
     await inPage(async ({ id }) => { await game.actors.get(id).update({ "system.status.fortune.value": 0 }); return true; }, C);
-    const n8 = await nLines();
+    const t8 = Date.now();
     const said8 = await doLine(`> Do: interrupt ${PCT}, PC step roof`);
     check(/^ok: .* holds .*: a Hard Cool Test to keep it \(PC step roof\) is owed in their player's window/.test(said8), "8. interrupt: the Hard Cool Test owed in the player's window", said8);
     await inPlayer(() => { MalusTests.forced = [{ roll: 96 }]; return true; });
@@ -494,8 +501,11 @@ try {
     info(`8. the owed test: ${g8}; ${await pressGold("Roll Cool")}`);
     await sleep(1500);
     await submit();
-    const lost = await waitFor(async () => (await linesSince(n8)).join(" "), 15000);
+    // the player's owed test: the test engine tells the DM, so the line is among its lines
+    const lost = await waitFor(async () => (await askT("state")).lines.filter((l) => l.at >= t8).map((l) => l.text).join(" "), 15000);
+    info(`8. ${String(lost ?? "").replace(/(rolled \d+: [^.]*\.).*?(Apply what it says)/, "$1 [table text cut] $2")}`);
     check(/lost hold of the power \(Hard Cool Test/.test(lost ?? "") && /Minor Miscast, rolled in the open/.test(lost ?? ""), "8. a fail: the power gone and a Minor Miscast rolled", lost);
+    check(/for holding the power \(PC step roof\)/.test(lost ?? "") && !/Already done by code/.test(lost ?? ""), "8. the line leaves the miscast's text to the DM, in plain words", lost);
     check(!(await ask("pcState")).held.some((h) => h.name === PCT), "8. nothing held after it");
     await cast(kit.bolt.id, 15, { channel: true, target: null });
     check(/^ok: .* let the power go/.test(await doLine(`> Do: vent ${PCT}`)) && !(await ask("pcState")).held.some((h) => h.name === PCT), "8. vent: the power gone, no test");

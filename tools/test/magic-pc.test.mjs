@@ -389,7 +389,9 @@ test("review fixes: only a Cool Test's reroll is the held-power reroll; a droppe
   await PC.onCard(other);
   const cool = card({ actor: w.lambert, item: { name: "Cool" }, preData: { options: {} }, context: { previousMessage: "mY" }, result: { roll: 12, target: 40, SL: "+2", outcome: "success" } });
   await PC.onCard(cool);
-  assert.match(await going, /kept hold of the power \(Hard Cool Test, rerolled: 12 against 40, \+2 SL\)/);
+  const got = await going;
+  assert.match(got.text, /kept hold of the power \(Hard Cool Test, rerolled: 12 against 40, \+2 SL\)/);
+  assert.ok(!got.left, "nothing left for the DM to apply");
   assert.equal(w.lambert.items[1].system.cn.SL, 2);
 });
 
@@ -538,4 +540,19 @@ test("second review: a +1 SL while code is still telling the first result is not
   await going;
   assert.deepEqual([flagOn(m).state, HARM.length], ["applied", 1]);
   assert.deepEqual(TABLES, ["minormis"]);
+});
+
+test("PC run 2: held power lost on an owed Cool Test: the miscast's text is left to the DM, and the line says so once", async () => {
+  const T = await import(MOD("tests-engine.js"));
+  const w = await world();
+  w.lambert.system.status.fortune.value = 0;
+  w.lambert.items[1].system.cn.SL = 6;
+  await PC.interrupt(w.scene.tokens.get("tL"), "the roof");
+  const { why } = GIVEN.at(-1);
+  const got = await HANDLERS["magic-held"]({ entry: { data: { actorUuid: w.lambert.uuid } }, result: { roll: 96, target: 26, sl: -7, ok: false } });
+  assert.equal(got.left, true);
+  const line = T.resultLine({ entry: { name: "Lambert", test: { name: "Cool" }, why }, result: { roll: 96, target: 26, sl: -7, ok: false }, extra: got.text, handled: true, left: got.left });
+  assert.match(line, /Lambert's Cool for holding the power \(the roof\): 96 against 26, -7 SL, failed\. Lambert lost hold of the power .*6 SL of Aqshy gone\. Minor Miscast, rolled in the open/);
+  assert.match(line, /Apply what it says with your lines\. Nobody typed this\.\]$/);
+  assert.ok(!/Already done by code/.test(line), "the DM must not read the miscast as applied");
 });

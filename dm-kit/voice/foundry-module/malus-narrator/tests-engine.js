@@ -208,10 +208,11 @@ export function npcAnswer({ name, test, result, hidden = false }) {
 }
 // The DM's line when an owed test is rolled. extra: what the rule's own code did with it (a handler's answer);
 // handled: a rule's code took the result.
-export function resultLine({ entry, result, extra = "", handled = false }) {
+// left: the rule's code did its part and left the rest to the DM, as its words say (a miscast's text, magic #93)
+export function resultLine({ entry, result, extra = "", handled = false, left = false }) {
   const tail = one(extra) ? ` ${one(extra)}` : handled ? "" : " No rule's code took the result: it is yours to apply.";
   return `[Owed test rolled, from the DM Helper: ${first(entry.name)}'s ${owedText(entry)}: ${result.roll} against ${result.target}, ` +
-    `${slText(result)}, ${result.ok ? "passed" : "failed"}.${tail}${handled ? " Already done by code: don't apply it again." : ""} Nobody typed this.]`;
+    `${slText(result)}, ${result.ok ? "passed" : "failed"}.${tail}${handled && !left ? " Already done by code: don't apply it again." : ""} Nobody typed this.]`;
 }
 // ---------------------------------------------------------------- a rule's test window for a PC (#94: a poison's resist)
 // A script's test window is titled "<what> Test - <effect>" (some modules write a long dash). {head, tail} or null.
