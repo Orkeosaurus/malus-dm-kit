@@ -190,8 +190,8 @@ def _asks(s, named):
     return "?" in told or not re.search(r"\w", told) or not (named(told) is not None or THEY.search(told))
 
 
-TABLE = re.compile(r"\b(?:tokens?|sheet|SLs?|tab|roll|I|I'm|I'll|I've|I'd)\b|\btell (?:me|us)\b|\bturn (?:is|comes)\b|"
-                   r"\bplayer (?:is|isn)")
+TABLE = re.compile(r"(?i:\b(?:tokens?|sheet|SLs?|tab|roll)\b|\btell (?:me|us)\b|\bplayer (?:is|isn)|"
+                   r"\bsay (?:what|where|how|which|who|yes|no)\b)|\bI(?:'m|'ll|'ve|'d)?\b")
 MAY_BE = re.compile(r"^\W*(?:if|on an? (?:pass|success|failure|hit|miss))\b", re.I)
 
 
@@ -386,9 +386,16 @@ def agreed(finds, need):
             if sum(n in f for f in finds) >= need}
 
 
-def confirmed(found, answers, rows, need):
-    """The findings that at least need of these second looks say to cut. A row that is missing or says neither keeps it."""
-    votes = [{n for n, cells in _cells(ans, rows)[0] if re.match(r"\W*cut\b", cells[-1], re.I)} for ans in answers]
+def confirmed(found, answers, rows, party, need):
+    """The findings that at least need of these second looks say to cut. A row that is missing or says neither keeps it, and
+    so does one that names somebody else as the doer than a PC (or its player)."""
+    named, players = _named(party), _name_re({str(p["player"]) for p in party if p.get("player")})
+
+    def cuts(n, cells):
+        who = cells[1]
+        ours = named(who) is not None or (players and players.search(who)) or found.get(n, ("",))[0] == "before the roll"
+        return ours and re.match(r"\W*cut\b", cells[-1], re.I)
+    votes = [{n for n, cells in _cells(ans, rows)[0] if cuts(n, cells)} for ans in answers]
     return {n: f for n, f in found.items() if sum(n in v for v in votes) >= need}
 
 
@@ -526,6 +533,17 @@ ING = re.compile(r"(?:\w+ly\s+|still\s+|already\s+)?(?!nothing\b|something\b|any
 FAR = re.compile(r"(?:(?:about|some|only|still|nearly|almost|barely|more than|less than)\s+)?(?:\d+|one|two|three|four|five|six|"
                  r"seven|eight|nine|ten|twelve|twenty|thirty|a few|a couple of|several)\s+(?:\w+\s+)?(?:yards?|paces?|feet|miles?)\b", re.I)
 
+OPEN = re.compile(r"(?:[A-Z][\w'-]+,\s+)?(?:[A-Z][\w'-]+|you|he|she|they)\s+(?:can|can't|may|could)\b|"
+                  r"(?:is|'s|comes|waits? for)\s+(?:still\s+|now\s+|next\s+)?(?:[\w'-]+'s|his|her|their|your)\s+(?:own\s+)?turn\b|"
+                  r"\bturn\s+(?:is|isn't|comes|stands|has|was|waits)\b|\bis (?:still |now )?up(?:$| (?:again|next|first|after|in)\b)|"
+                  r"\bplay their turns\b|\brolled\b|\bround (?:\d|one|two|three|four|five)\b|\bin (?:the|this|next) round\b", re.I)
+
+
+def _still_open(s):
+    """What nobody has done yet: what a PC can do ("She can still try the door"), whose turn it is. Giving up a turn is a
+    deed."""
+    return bool(OPEN.search(s.replace("’", "'")))
+
 
 class Row:
     """One question: a clause of the sentence piece, from a to b in it (or a few, when only one of them has a verb). n: its
@@ -548,8 +566,9 @@ def _deed(s, joint):
 
 
 def questions(ps):
-    """{number: Row} of the reply's offered sentences: one for each clause that does something. A clause that does
-    nothing goes with the one before it, or with the next when it opens the sentence ("Behind him, Marten grins")."""
+    """{number: Row} of the reply's offered sentences: one for each clause that does something, _still_open() ones left
+    out. A clause that does nothing goes with the one before it, or with the next when it opens the sentence ("Behind him,
+    Marten grins")."""
     out = {}
     for p in ps:
         if not p.n:
@@ -562,6 +581,8 @@ def questions(ps):
             else:
                 spans.append((a, b, deed))
         for a, b, _ in spans:
+            if _still_open(body[a:b]):
+                continue
             n = len(out) + 1
             out[n] = Row(n, p, a, b)
     return out
@@ -598,12 +619,14 @@ def check(text, party, entries=(), ask=None, again=None, need=NEED, cuts=CUTS):
         r["dropped"] = sum(n for _, n in reads)
         found = {} if err else agreed([f for f, _ in reads], need)
         moved = {name.lower() for line in new for name in MOVED.findall(line)}
-        found = {n: f for n, f in found.items()              # (a token its player moved: the map gave that step)
-                 if not (f[0] == "moves" and _pc_key(f[1]) in moved)}
+        opening = not last_reply(entries)
+        # a token its player moved: the map gave that step. A session's first reply tells what the PCs have and owe
+        found = {n: f for n, f in found.items()
+                 if not (f[0] == "moves" and _pc_key(f[1]) in moved) and not (f[0] == "has" and opening)}
         if found and again:
             r["again"], ms, err = again(prompt(*asked, found), SECONDS - r["ms"] / 1000)
             r["ms"] += ms
-            found = confirmed(found, r["again"], rows, cuts)
+            found = confirmed(found, r["again"], rows, party, cuts)
         if err or not reads:
             r["why"] = err or "no answer"
         else:

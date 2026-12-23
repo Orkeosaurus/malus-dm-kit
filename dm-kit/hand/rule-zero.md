@@ -10,18 +10,18 @@ Who does it: a name, or a word like "the bandit". For "he", "she", "they" or "th
 
 What it is, one of these eight:
 - other: not a player character's doing: a foe, an innkeeper, a door, the rain.
-- asks: the game master speaks to the player: what to say, roll, pick or do next, or what may come of it.
-- is: how things stand: where the character is, near what, how far off; that they wait, are silent, or have not done a thing; that they are wet, muddy or hurt; what they could do.
-- gets: what comes to them: what they see, hear, notice, know or are told; what others do to them; what the dice, a rule or code in the lines gave: a hit, a miss, a parry, a wound, a fall, a fumble, a Condition, the fear of a failed Fear test, a climb that worked, a thing found, and the stumble or the scramble that goes with it.
-- given: <who, with two to six of their words>. The character's own player said or did it, in older lines too. The same deed in other words counts, or with how it looked and sounded: they shout, so their voice carries; they look for a way, so their eyes search; they say they go, or their token moved, so their boots cross the yard.
+- asks: the game master speaks to the player: what to say, roll, pick or do next, and what may come when they do it.
+- is: how things stand: where the character is or stands, beside or behind whom, how far off, even when no line tells how they got there; that they wait, are silent, or have not done a thing; that they are wet, muddy or hurt; what they could do.
+- gets: what comes to them: what they see, hear, notice, know or are told; what others do to them; what a die, a rule or code in the lines gave: a hit, a miss, a parry, a wound, a fall, a fumble, a Condition, the fear of a failed Fear test, a climb that worked, a thing found. How that die looked counts too: a clumsy offer, a stumble, a scramble back.
+- given: <who, with two to six of their words>. The character's own player said or did it, in older lines too, or said that they mean to and it needs no die. The same deed in other words counts, or with how it looked and sounded: they shout, so their voice carries; they look for a way, so their eyes search; they asked it, so their question hangs there; they say they go, or their token moved, so their boots cross the yard.
 - slip: <kind>. You looked at every line and none of them gives it. The kinds:
   - says: words, an argument, a pitch or a tone put in the character's mouth. "I ask for more" gives the asking, not the reasons.
-  - moves: a step, closing in, keeping close behind somebody, leaving, arriving, dodging aside. A player moves only their own character: when one says "we go in", the others have not moved. A new scene that starts with the characters on their way is a slip too, when nobody said that they go.
-  - acts: a deed, a gesture, a stance, a glance or a turn of the head, however small.
+  - moves: a step, closing in, leaving, arriving, dodging aside. A player moves only their own character: when one says "we go in", the others have not moved. A new scene that starts with the characters on their way is a slip too, when nobody said that they go.
+  - acts: a deed, a gesture, a stance like crouched or giving ground, a glance or a turn of the head, however small.
   - chooses: a decision, a target, a point spent, a turn given up.
   - feels: a thought, a feeling, a wish, a belief, a fear that no failed test gave.
   - has: a thing they carry or wear, a home, a past, a relative or a role that no line names.
-  - before the roll: how a character's try turns out while its die is still to come (a line "> Test for ..." in this reply calls it, or it was called and nobody has rolled it yet): the thing just out of reach, the first stone that gives way. Also a mishap in a fight or on a climb that no die in the lines gave.
+  - before the roll: how a character's try turns out while its die is still to come (a line "> Test for ..." in this reply calls it, or it was called and nobody has rolled it yet): the throw that lands, the thing just out of reach, the first stone that gives way. Whoever or whatever does it, this is a slip. So is a mishap, a trip or a hurt that no die in the lines gave: look for that die.
 - unsure: you can't tell.
 
 Most replies have no slip, and a good sentence taken away does as much harm as a slip left in. But a slip is easy to miss when the sentence reads well: ask of each part which line gives it.

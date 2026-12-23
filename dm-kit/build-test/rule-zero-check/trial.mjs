@@ -5,7 +5,8 @@
 //   node dm-kit/build-test/rule-zero-check/trial.mjs --nights     every recorded practice night (the trial)
 //   node dm-kit/build-test/rule-zero-check/trial.mjs --slips      the marked and planted slips only (about 2 minutes)
 //   node dm-kit/build-test/rule-zero-check/trial.mjs --ways       the slips and a third of the rest, each read by several
-//                                                                 readers, to choose how many and which vote (15 minutes)
+//                                                                 readers, to choose how many and which vote (6 minutes;
+//                                                                 with --nights too, all of the rest)
 //   node dm-kit/build-test/rule-zero-check/trial.mjs              the case file alone (under a minute)
 // Exit 0: every line of the bar is met before the cuts are read by hand.
 import { spawn } from "node:child_process";

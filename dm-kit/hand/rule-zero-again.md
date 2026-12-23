@@ -4,23 +4,25 @@ Each message gives you: the player characters, with their players; what the play
 
 A program reads your answer: one row for each finding, and nothing else. No heading, no reasons. Write at once, without thinking it over: a late answer is thrown away. A row:
 
-<number> | <who does it> | <the line that gives it, two to six words of it, or: none> | <keep or cut>
+<number> | <who does it> | <the line above the reply that gives it, two to six words of it, or: none> | <keep or cut>
+
+The reply's own words are no such line: they give nothing.
 
 Keep it when one of these is true:
 - Somebody or something else does it: a foe, an innkeeper, a door. Look who "he", "she" or "they" is, from the parts before it.
-- The character's own player said or did it, in older lines too: in other words, with less detail, or with how it looked and sounded. They shout, so their voice carries. They look for a way, so their eyes search. They say they go, or their token moved, so their boots cross the yard.
-- A die, a rule or code in the lines gave it: a hit, a miss, a wound, a fall, a fumble, a thing found, a failed climb, and the stumble or the scramble that goes with it.
+- The character's own player said or did it, in older lines too, or said that they mean to and it needs no die. Other words, less detail or how it looked and sounded are fine: they shout, so their voice carries; they look for a way, so their eyes search; they asked it, so their question hangs there; they say they go, or their token moved, so their boots cross the yard.
+- A die, a rule or code in the lines gave it: a hit, a miss, a wound, a fall, a fumble, a thing found, a failed climb. How that die looked counts too: a clumsy offer, a stumble, a scramble back.
 - It comes to them: what they see, hear, notice or are told, or what others do to them.
-- It only tells how things stand: where they are, that they wait, are silent or have not done a thing yet, that they are wet or hurt, what they could do.
-- The game master speaks to the player there about what to do next, or what may come of it.
+- It tells how things stand: where they are or stand and beside whom, that they wait, are silent or have not done a thing yet, that they are wet or hurt, what they could do.
+- The game master speaks to the player there: what to do next, or what may come when they do it.
 
 Cut it when the character does it, says it, thinks it, chooses it or owns it, and no line gives it:
-- a step, keeping close behind somebody, leaving with the others when only one player said "we go", a new scene that starts with them on their way when nobody said so;
+- a step, leaving with the others when only one player said "we go", a new scene that starts with them on their way when nobody said so;
 - a gesture, a stance, a glance, a turn of the head, however small and however natural;
-- reasons, an argument or a tone, when the player only asked or only rolled;
+- words, reasons or an argument, when the player only asked, only rolled or said something else;
 - a decision, a target, a thought, a feeling, a fear that no failed test gave;
 - a thing, a home, a past or a relative that no line names;
-- how a try turns out before its die (a line "> Test for ..." in this reply calls it, or it was called and nobody has rolled it yet), or a mishap that no die in the lines gave.
+- how a try turns out before its die: the line gives the try, not that it works or fails. The die is still to come when a line "> Test for ..." in this reply calls it, or when no line shows it rolled. A mishap that no die gave is the same.
 
 A passed or failed die gives what it was rolled for, not a new deed. A line of one player gives nothing for another player's character.
 
@@ -33,6 +35,12 @@ Kim typed: I shout at them to stand back! Lee has typed nothing.
 Your answer:
 1 | Ysolde | Kim "I shout at them" | keep
 2 | Marten | none | cut
+
+Lee typed: I throw my hammer at the lantern. No die yet.
+(1) Marten's hammer spins across the room, and (2) it smashes the lantern.
+2 | it smashes the lantern | before the roll
+Your answer:
+2 | Marten's hammer | Lee "I throw my hammer", no die | cut
 
 The dice: Marten attacked the bandit, missed.
 (1) The dwarf's axe bites the post, and (2) he laughs at himself. (3) He jabs back with a rusty hook.

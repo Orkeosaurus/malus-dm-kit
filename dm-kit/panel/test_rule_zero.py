@@ -139,6 +139,17 @@ class TestQuestions(unittest.TestCase):
                      "Marten waits by the gate, in the mud, under the arch."):
             self.assertEqual(self.asked(text), [text[:-1]], text)
 
+    def test_talk_about_the_game_and_what_is_still_open_are_not_asked(self):
+        for text in ("Drag Marten's token to the well.", "On a pass Ysolde spots it.", "If the climb goes well, she gets up.",
+                     "Tell me what Marten does.", "It's still Marten's turn.", "Ysolde, Marten is up again.",
+                     "She can still try the door.", "It is round 2."):
+            self.assertEqual(self.asked(text), [], text)
+        for text in ("Marten gives up the rest of his turn.", "Marten turns toward him.", "She is up on the wall.",
+                     '"I can pay," Marten says.'):
+            self.assertEqual(self.asked(text), [text[:-1]], text)
+        self.assertEqual(self.asked("The crows are quiet, and Marten turns away, but he can't see the gate."),
+                         ["The crows are quiet", "Marten turns away"])
+
     def test_numbers_run_through_the_reply(self):
         rows = Z.questions(Z.pieces("Ysolde nods. The rain falls.\n\nMarten spits, and the crow laughs.", PARTY))
         self.assertEqual([(n, x.n, x.piece.n) for n, x in rows.items()], [(1, 1, 1), (2, 2, 2), (3, 3, 3), (4, 4, 3)])
@@ -198,8 +209,13 @@ class TestAnswer(unittest.TestCase):
     def test_the_second_look_must_say_cut(self):
         found = {1: ("acts", "Marten"), 2: ("moves", "Marten"), 3: ("acts", "Ysolde")}
         looks = ['1 | Marten | Lee "I nod" | keep\n2 | Marten | none | cut\n3 | Ysolde | none | Cut.', "2 | Marten | none | **cut**", None]
-        self.assertEqual(sorted(Z.confirmed(found, looks, self.ROWS, 1)), [2, 3])
-        self.assertEqual(sorted(Z.confirmed(found, looks, self.ROWS, 2)), [2])
+        self.assertEqual(sorted(Z.confirmed(found, looks, self.ROWS, PARTY, 1)), [2, 3])
+        self.assertEqual(sorted(Z.confirmed(found, looks, self.ROWS, PARTY, 2)), [2])
+
+    def test_a_second_look_that_names_somebody_else_cuts_nothing(self):
+        for who, cut in (("the guard", False), ("none", False), ("Lee", True), ("the dwarf", True)):
+            self.assertEqual(bool(Z.confirmed({1: ("acts", "Marten")}, [f"1 | {who} | none | cut"], self.ROWS, PARTY, 1)), cut, who)
+        self.assertTrue(Z.confirmed({4: ("before the roll", "the strap")}, ["4 | the strap | none | cut"], self.ROWS, PARTY, 1))
 
 
 class TestWithout(unittest.TestCase):
@@ -319,6 +335,11 @@ class TestCheck(unittest.TestCase):
         self.assertEqual(len(run(t, slip(1, "acts"), entries=[moved])["cuts"]), 1)
         self.assertEqual(len(run(t, slip(1, "moves"), entries=[moved, {"role": "dm", "text": "He walks."}])["cuts"]), 1)
 
+    def test_what_they_own_at_the_start_of_a_session_is_the_dms_to_tell(self):
+        t = "The rain falls. Marten carries a sealed letter. The yard is quiet."
+        self.assertEqual(run(t, slip(1, "has"))["cuts"], [])
+        self.assertEqual(len(run(t, slip(1, "has"), entries=[{"role": "dm", "text": "The rain starts."}])["cuts"]), 1)
+
     def test_several_readers(self):
         a, b = slip(1, "acts"), "1 | Marten | is"
         self.assertEqual(len(run(self.T, a, b)["cuts"]), 1)
@@ -365,7 +386,7 @@ class TestCheck(unittest.TestCase):
 
 
 class TestInstructions(unittest.TestCase):
-    PARTY = [{"name": "Ysolde"}, {"name": "Marten", "species": "Dwarf"}]
+    PARTY = [{"name": "Ysolde", "player": "Kim"}, {"name": "Marten", "species": "Dwarf", "player": "Lee"}]
 
     def examples(self, path):
         """[(the code's questions of its reply, its other lines)] of each example."""
@@ -401,7 +422,7 @@ class TestInstructions(unittest.TestCase):
                 self.assertEqual(rows[int(n)].words, words)
                 self.assertIn(kind, Z.KINDS)
             for a in lines[at + 1:]:
-                self.assertEqual(len(Z.confirmed({int(a[0]): ("acts", "x")}, [a], rows, 1)), a.endswith("cut"), a)
+                self.assertEqual(len(Z.confirmed({int(a[0]): ("acts", "x")}, [a], rows, self.PARTY, 1)), a.endswith("cut"), a)
 
     def test_its_examples_are_not_the_cases(self):
         t, cases = Z.system_text() + Z.system_text(Z.AGAIN_PATH), T.load_cases()
@@ -524,17 +545,19 @@ class TestTrial(unittest.TestCase):
         def one(answer, ms, err=None):
             return lambda prompt, seconds: (prompts.append(prompt), (answer, ms, err))[1]
         readers = {"a": one(walks, 700), "b": one(sings, 900), "c": one(walks + "\n" + sings, 2600),
-                   "x": one("1 | Ysolde | none | cut\n2 | Ysolde | none | cut", 600), "y": one("2 | Ysolde | none | cut", 700)}
+                   "x": one("1 | Ysolde | none | cut\n2 | Ysolde | none | cut", 600), "y": one("2 | Ysolde | none | cut", 700),
+                   "z": one("1 | Ysolde | none | cut", 800)}
         ask, again, record = T.all_ways(readers)
         with tempfile.TemporaryDirectory() as d:
             run_ = self.night(d, "2026-01-02_0304", "melee", dm)
             rows = [{**r, "reads": record()} for r in T.night_rows({"nights": [mark]}, ask, [run_], again=again)]
-        self.assertEqual(len(prompts), 5)                                        # ("The rain falls." is not asked)
+        self.assertEqual(len(prompts), 6)                                        # ("The rain falls." is not asked)
         r = rows[-1]
         for way, caught, cuts, ms in (("one read", 0, 1, 700), ("two reads, either", 1, 2, 900),
                                       ("two of three reads", 0, 0, 2500), ("one read, a second look", 0, 1, 1300),
                                       ("two reads, two second looks, either", 1, 2, 1600),
-                                      ("two reads, two second looks, both", 1, 1, 1600)):
+                                      ("two reads, two second looks, both", 1, 1, 1600),
+                                      ("two reads, two of three second looks", 1, 2, 1700)):
             got = T.one_way(r, way)
             self.assertEqual((len(got["caught"]), len(got["cuts"]), got["ms"], got["why"]), (caught, cuts, ms, None), way)
         moves = {**r, "reads": {"a": (slip(1, "moves", "Ysolde"), 700, None)}}     # (her player had moved the token there)

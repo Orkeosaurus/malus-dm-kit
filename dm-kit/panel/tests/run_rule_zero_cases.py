@@ -4,7 +4,8 @@ project-files/briefs/rule-zero-check.md, issue #127). No Foundry, no DM turn; ea
   python dm-kit\panel\tests\run_rule_zero_cases.py --nights [out.json]     every recorded practice night too (the trial)
   python dm-kit\panel\tests\run_rule_zero_cases.py --slips [out.json]      only the nights' marked and planted slips
   python dm-kit\panel\tests\run_rule_zero_cases.py --ways [out.json]       the slips and a third of the clean replies, each
-                                                                          read several ways (WAYS), to choose between them
+                                                                          read several ways (WAYS), to choose between them;
+                                                                          with --nights too, all the clean replies
 (from the clone's top folder, on the PC; the nights are in panel\logs\practice\<night>\run-*.json)
 
 tests\rule-zero-cases.json holds, all by hand:
@@ -40,19 +41,18 @@ import scene  # noqa: E402
 CASES = os.path.join(PANEL, "tests", "rule-zero-cases.json")
 NIGHTS = os.path.join(PANEL, "logs", "practice")
 OUT = os.path.join(PANEL, "logs", "rule-zero-trial")
-FIRST, LOOK = "abc", "xy"         # --ways: the first readers and the second-look ones
+FIRST, LOOK = "abc", "xyz"        # --ways: the first readers and the second-look ones
 WAYS = {"one read": ("a", 1, "", 0),                          # {way: (who reads, how many must find it, who looks again, how
         "two reads, either": ("ab", 1, "", 0),                # many must say cut)}
         "two of three reads": ("abc", 2, "", 0),
         "one read, a second look": ("a", 1, "x", 1),
-        "two reads, a second look": ("ab", 1, "x", 1),
+        "one read, two of three second looks": ("a", 1, "xyz", 2),
         "two reads, two second looks, either": ("ab", 1, "xy", 1),
         "two reads, two second looks, both": ("ab", 1, "xy", 2),
-        "three reads, a second look": ("abc", 1, "x", 1),
-        "three reads, two second looks, either": ("abc", 1, "xy", 1),
-        "three reads, two second looks, both": ("abc", 1, "xy", 2),
-        "two of three reads, a second look": ("abc", 2, "x", 1),
-        "two of three reads, two second looks, either": ("abc", 2, "xy", 1)}
+        "two reads, two of three second looks": ("ab", 1, "xyz", 2),
+        "three reads, two of three second looks": ("abc", 1, "xyz", 2),
+        "two of three reads, two second looks, either": ("abc", 2, "xy", 1),
+        "two of three reads, two of three second looks": ("abc", 2, "xyz", 2)}
 LANES = 2                         # warm processes of each reader, in turn: the next is warm while the last one swaps
 
 
@@ -415,7 +415,7 @@ def main(argv):
     record, clean, votes = None, 1, {}
     if many:
         ask, again, record = all_ways(readers)
-        clean = 3
+        clean = 1 if "--nights" in flags else 3
     else:
         ask = Z.together([readers[k] for k in readers if k in FIRST])
         again = Z.together([readers[k] for k in readers if k in LOOK]) if Z.LOOKS else None
