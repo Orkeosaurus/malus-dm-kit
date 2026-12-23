@@ -46,7 +46,7 @@ kept by the narrator module's known.js from the bridge's `GET /known` (#114 Buil
 **Matching by meaning (#114 Build 3, `panel\meaning.py`).** A player's own line in other words ("the place with the
 broken wheel") is compared with each card's `name`, aliases and `about` (an NPC card's name, `seen_as`, `role` and
 `place`) by a small model on the PC's processor. A close card that the prompt did not already bring comes as one line,
-`[Maybe meant, matched by meaning, not by name (check the card before you use it): <name> (<path>)]`, at most two a
+`[Maybe meant, matched by meaning, not by name (read the card before you answer): <name> (<path>)]`, at most two a
 prompt, each once a conversation, never its summary. So write `about` as what the card is in plain words: it is what
 a player's words are matched against. The switch: `panel\world-config.json`.
 

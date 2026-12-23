@@ -35,7 +35,7 @@ const STAMP = new Date().toISOString().replace(/[-:]/g, "").replace("T", "-").sl
 const ASIDE = path.join(PANEL, "logs", `world-cards-b3-test-${STAMP}`);
 const SLUG = "wc3-hobbs-yard", NAME = "Hobb's Yard";
 const LINE = "I want to go back to the place with the broken wheel.";
-const LEAD = "[Maybe meant, matched by meaning, not by name";
+const LEAD = "[Maybe meant, matched by meaning, not by name (read the card before you answer): ";   // #126's words
 const PY = (() => { try { return JSON.parse(fs.readFileSync(path.join(PANEL, "check-config.json"), "utf8")).python; } catch { return null; } })();
 const PYX = PY && fs.existsSync(PY) ? PY : "python";
 const py = (code) => JSON.parse(execFileSync(PYX, ["-c",
