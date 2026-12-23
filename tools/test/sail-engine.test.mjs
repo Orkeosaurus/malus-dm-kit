@@ -401,3 +401,18 @@ test("how far is away, by the water", () => {
   assert.equal(E.waterOf("a clear day"), null);
   assert.equal(E.waterOf(45), 45, "the DM's own number");
 });
+
+test("a strait's current carries the boat and what they believe alike, whatever her bow does", () => {
+  assert.deepEqual(["east", "south", "west", "north"].map((w) => E.wayFrom("east", w)), ["on", "starboard", "back", "port"]);
+  const v = { ...E.setOut({ boat: "x", to: "y", miles: 40, heading: "east" }), left: 50, off: "port" };
+  const n = E.carried(v, E.wayFrom("east", "south"), 8);
+  assert.deepEqual([n.left, n.aside, n.think], [50, 8, { left: 40, aside: 8 }]);
+  assert.deepEqual([v.left, v.aside], [50, 0], "the record handed in is not changed");
+});
+
+test("a new course is laid from where they believe they are, and their mistake goes with them", () => {
+  const v = { ...E.setOut({ boat: "x", to: "y", miles: 40, heading: "east" }), left: 50, aside: 3 };
+  assert.deepEqual([E.newCourse(v, { heading: "north" }).heading, E.newCourse(v, { heading: "north" }).left], ["north", 50]);
+  const n = E.newCourse(v, { heading: "south", to: "z", miles: 25 });
+  assert.deepEqual([n.to, n.heading, n.left, n.aside, n.think], ["z", "south", 35, 3, { left: 25, aside: 0 }]);
+});

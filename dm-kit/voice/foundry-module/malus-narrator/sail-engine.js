@@ -7,7 +7,7 @@
 //   - strain past Move +4, fouling, too much cargo (Manoeuvres; Boats and Boatbuilding)
 //   - what lies in the way: a lookout's three chances, rocks, shallows, ice, flotsam, straits, whirlpools (Collisions;
 //     Environmental Hazards), a collision's sums, a chase (Chasing and Racing)
-//   - the voyage's record and the lines the DM and the players read
+//   - the voyage's record (what the DM and the players read of it: sail-lines.js)
 // Rivers go by the Death on the Reik Companion (boat-engine.js); the sea starts at the river's mouth.
 
 export const BUILD = "sailing #132 B1 2026-12-23";
@@ -169,6 +169,7 @@ export const RAIN_NAME = { none: "dry", light: "light rain", heavy: "heavy rain"
 // fog: SL off a shot, a Navigation Test and a look past its distance. yards: how far off the target is (none given:
 // far); sight: false for a Perception Test by ear
 const FOG = { misty: { sl: -1, yards: 20 }, foggy: { sl: -2, yards: 10 }, thick: { sl: -3, yards: 5 } };
+export const fogYards = (sight) => FOG[sight]?.yards ?? null;
 export const SIGHT_NAME = { clear: "clear", misty: "misty", foggy: "foggy", thick: "thick fog" };
 export function fogOn(skill, sight, { yards = Infinity, sight: bySight = true } = {}) {
   const f = FOG[sight];
@@ -197,16 +198,28 @@ export function seaSick({ species, used = false, wind = "light" } = {}) {
 // along it, aside, the miles off it to starboard (minus: to port), both true, the DM's alone; think: the same two as the
 // navigator believes, what the players' card shows. off: the way her bow truly points when that is not what they
 // believe: "port" | "starboard" | "back" | null. slight: a little off once already. lost: no place on the chart.
-export function setOut({ boat, to, miles, heading = "north", how = "sail", prevailing = "west", warm = false, from = null, ...rest } = {}) {
+export function setOut({ boat, to, miles, heading = "north", how = "sail", prevailing = "west", warm = false, wind = null, ...rest } = {}) {
   const n = half(Math.max(0, num(miles)));
   return { boat: String(boat ?? ""), to: String(to ?? ""), miles: n, heading: wayOf(heading) ?? "north", how: howOf(how) ?? "sail", prevailing: wayOf(prevailing) ?? "west",
-    warm: !!warm, from, left: n, aside: 0, think: { left: n, aside: 0 }, off: null, slight: false, lost: false, made: 0, day: 1, shift: 0, hours: 0, ...rest };
+    warm: !!warm, wind, left: n, aside: 0, think: { left: n, aside: 0 }, off: null, slight: false, lost: false, made: 0, day: 1, shift: 0, hours: 0, ...rest };
 }
 const DEG = { on: 0, starboard: 1, back: 2, port: 3 };
 const stepBy = (p, way, n) => {   // n miles the way named, from a place {left, aside}
   const d = DEG[way] ?? 0;
   return { left: half(p.left + (d === 0 ? -n : d === 2 ? n : 0)), aside: half(p.aside + (d === 1 ? n : d === 3 ? -n : 0)) };
 };
+// the way named by the compass, seen from her heading: "on" | "starboard" | "back" | "port"
+export const wayFrom = (heading, to) => ["on", "starboard", "back", "port"][(WAYS.indexOf(wayOf(to)) - WAYS.indexOf(wayOf(heading)) + 4) % 4] ?? "on";
+// a strait's current takes her n miles that way, whatever way her bow points: they see the shores go by, so the belief goes too
+export const carried = (v, way, n) => ({ ...v, ...stepBy(v, way, num(n)), think: stepBy(v.think, way, num(n)) });
+// A new course from where they believe they are: heading, and when the DM names them the place and the miles to it. Their
+// mistake goes with them.
+export function newCourse(v, { heading, to, miles } = {}) {
+  const next = { ...v, think: { ...v.think }, heading: wayOf(heading) ?? v.heading, to: to ? String(to) : v.to };
+  if (!(num(miles) > 0)) return next;
+  const wrong = { left: v.left - v.think.left, aside: v.aside - v.think.aside };
+  return { ...next, left: half(num(miles) + wrong.left), aside: half(wrong.aside), think: { left: half(num(miles)), aside: 0 } };
+}
 const plus = (a, b) => Object.keys(DEG).find((k) => DEG[k] === (DEG[a ?? "on"] + DEG[b ?? "on"]) % 4);
 export const LANDFALL = 5;   // miles: a coast or a port this near is seen from the boat (a reading: "Seeing the Light" is Easy within 5)
 // one leg() sailed -> {v, sailed, arrived, abreast: past the place, too far to the side to see it}

@@ -1,0 +1,430 @@
+// Tests for the Foundry half of small boats at sea (sailing #132, Build 1; brief project-files/briefs/sailing.md):
+// malus-narrator/sail.js against Foundry mocks. Setting out, a shift with a test owed, the clock's weather, a day and its
+// bearings, the hands and sea sickness, rocks ahead, a whirlpool, a chase, a ramming, coming in, the panel's Push it and
+// the weather on deck. The real Foundry is the PC step's (dm-kit/build-test/sailing/).
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import { fileURLToPath, pathToFileURL } from "node:url";
+import path from "node:path";
+
+const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../..");
+const M = path.join(ROOT, "dm-kit/voice/foundry-module/malus-narrator");
+
+// ---------------------------------------------------------------- a small Foundry
+class Coll extends Array {
+  get contents() { return [...this]; }
+  get(id) { return this.find((d) => d.id === id); }
+  getName(n) { return this.find((d) => d.name === n); }
+}
+function apply(obj, patch) {
+  for (const [k, v] of Object.entries(patch)) {
+    const parts = k.split(".");
+    let o = obj;
+    for (const p of parts.slice(0, -1)) o = o[p] ??= {};
+    const last = parts.at(-1);
+    if (last.startsWith("-=")) delete o[last.slice(2)];
+    else if (v && typeof v === "object" && !Array.isArray(v) && o[last] && typeof o[last] === "object") apply(o[last], v);
+    else o[last] = v;
+  }
+}
+let nextId = 1;
+const id = (p) => `${p}${nextId++}`;
+function actor(name, { type = "character", owners = [], skills = {}, talents = [], tb = 3, w = 12, species = "Human", flags = {}, system = {} } = {}) {
+  const items = Coll.from([
+    ...Object.entries(skills).map(([n, [total, advances = 5]]) => ({ id: id("i"), name: n, type: "skill", system: { advances: { value: advances }, total: { value: total } } })),
+    ...talents.map((n) => ({ id: id("i"), name: n, type: "talent", system: {} })),
+  ]);
+  const a = {
+    id: id("a"), name, type, documentName: "Actor", flags: { world: { ...flags } }, items, conditions: [], effects: [],
+    system: { details: { species: { value: species } }, characteristics: { t: { bonus: tb, value: tb * 10 }, ag: { bonus: 3 }, s: { bonus: 3 } }, status: { wounds: { value: w, max: w } }, ...system },
+    get itemTypes() { return { skill: this.items.filter((i) => i.type === "skill") }; },
+    getFlag(s, k) { return this.flags[s]?.[k]; },
+    async update(p) { apply(this, p); },
+    testUserPermission(u) { return owners.includes(u.id); },
+    get hasPlayerOwner() { return owners.length > 0; },
+    async addCondition(c) { this.conditions.push(c); },
+    hasCondition(c) { return this.conditions.includes(c); },
+    async addSystemEffect(k) { this.effects.push(k); },
+    async removeSystemEffect(k) { this.effects = this.effects.filter((x) => x !== k); },
+  };
+  game.actors.push(a);
+  return a;
+}
+const boatSheet = (name, { sail = 6, oars = 3, t = 35, w = 20, man = 0, size = "sml", enc = 10, carries = 120, minCrew = 1 } = {}) => actor(name, { type: "vehicle", system: {
+  details: { move: { sail: { value: sail, minCrew }, oars: { value: oars, minCrew: 1 } }, man: { value: man }, size: { value: size } },
+  characteristics: { t: { value: t, bonus: Math.floor(t / 10) } }, status: { wounds: { value: w, max: w }, carries: { max: carries }, encumbrance: { current: enc } } } });
+
+const gm = { id: "gm", name: "Gamemaster", isGM: true, active: true, isSelf: true };
+const claude = { id: "cl", name: "Claude", isGM: true, active: true, isSelf: false };
+const ann = { id: "u1", name: "Ann", isGM: false, active: true, isSelf: false };
+const bea = { id: "u2", name: "Bea", isGM: false, active: true, isSelf: false };
+const cards = [], said = [], clocks = new Map(), sent = [];
+globalThis.game = {
+  user: gm, users: Object.assign(Coll.from([gm, claude, ann, bea]), { activeGM: gm }), actors: new Coll(), scenes: new Coll(), folders: new Coll(), journal: new Coll(), packs: new Map(), items: new Coll(),
+  settings: { get: () => "", register() {} }, socket: { on() {}, emit(ch, m) { sent.push(m); } }, i18n: { localize: (s) => s }, time: { worldTime: 0 },
+  wfrp4e: { config: { systemEffects: { cold1: {}, cold2: {}, heat1: {}, heat2: {} } } },
+};
+const journal = { name: "DM Helper", flags: {}, getFlag(s, k) { return this.flags[s]?.[k]; }, async setFlag(s, k, v) { apply(this.flags, { [s]: { ...(this.flags[s] ?? {}), [k]: v } }); } };
+game.journal.push(journal);
+globalThis.Hooks = { on() {}, once() {}, callAll() {} };
+globalThis.canvas = { scene: null };
+globalThis.ui = { notifications: { info() {} } };
+globalThis.ChatMessage = { create: async (m) => { cards.push(m); return m; } };
+globalThis.CONST = { DOCUMENT_OWNERSHIP_LEVELS: { OWNER: 3 } };
+globalThis.DMHelperWatch = { say: (line) => said.push(line) };
+globalThis.document = undefined;
+globalThis.Roll = class { constructor(f) { this.f = f; } async evaluate() { this.total = /d/.test(this.f) ? 5 : Number(this.f); return this; } };
+globalThis.clockDatabase = { values: () => clocks.values(), addClock: async (c) => { const x = { id: id("c"), ...c }; clocks.set(x.id, x); }, update: async (c) => Object.assign(clocks.get(c.id), c), delete: async (i) => clocks.delete(i) };
+
+// the test engine: a player's character owes, anyone else is rolled now; npc: the next results of code's own rolls
+let owed = [], away = new Set(), npc = [], asked = [], handler = null;
+const PASS = { roll: 21, target: 45, sl: 2, ok: true }, FAIL = { roll: 71, target: 45, sl: -3, ok: false };
+globalThis.MalusTests = {
+  onResult(asker, fn) { if (asker === "sail") handler = fn; },
+  playerAway: (a) => away.has(a.id),
+  owed: ({ asker, scope, space } = {}) => owed.filter((e) => (!asker || e.asker === asker) && (!scope || e.scope === scope) && (!space || e.space === space)),
+  dropOwed: async ({ id: i, asker, scope }) => { const d = owed.filter((e) => (!i || e.id === i) && (!asker || e.asker === asker) && (!scope || e.scope === scope)); owed = owed.filter((e) => !d.includes(e)); return d; },
+  rollNPC: async (a, spec) => { asked.push({ who: a?.name ?? spec.who, ...spec }); return { state: "rolled", result: npc.length ? npc.shift() : PASS }; },
+  giveTest: async (a, spec) => {
+    if (a.type !== "character") return MalusTests.rollNPC(a, spec);
+    asked.push({ who: a.name, ...spec });
+    if (away.has(a.id)) return { state: "away" };
+    owed.push({ id: id("o"), actorId: a.id, name: a.name, asker: spec.asker, scope: spec.scope ?? null, space: "campaign", data: spec.data, test: spec, why: spec.why });
+    return { state: "owed", id: owed.at(-1).id };
+  },
+};
+// a player rolls what they owe -> the words that come back on the DM's line
+async function rolls(a, result) {
+  const e = owed.find((x) => x.actorId === a.id);
+  assert.ok(e, `${a.name} owes a test`);
+  owed = owed.filter((x) => x !== e);
+  return handler({ entry: e, actor: a, result });
+}
+
+const S = await import(pathToFileURL(path.join(M, "sail.js")).href);
+const api = S.initSail();
+const H = 3600, DAY = 24 * H;
+const ann1 = actor("Anna Reed", { owners: ["u1"], skills: { "Sail (Coastal)": [45], Perception: [40], Endurance: [35], "Lore (Oceans)": [34], Row: [50] } });
+const bert = actor("Bert Holt", { owners: ["u2"], skills: { Navigation: [40], Endurance: [45], Perception: [50] } });
+const ctx = (hour, day = 0) => { game.time.worldTime = day * DAY + hour * H; return { now: game.time.worldTime, S: DAY, sph: H, off: 0, season: "summer", pcs: [ann1, bert] }; };
+const dice = (...list) => { api.test.dice.length = 0; api.test.dice.push(...list); };
+const calm = [1, 5, 1, 2, 1];   // dry, mild, clear, a light breeze, from the west (the prevailing wind)
+const rec = (b) => b.flags.world.malusVoyage;
+function fresh() { owed = []; away = new Set(); npc = []; asked = []; cards.length = 0; said.length = 0; clocks.clear(); sent.length = 0; journal.flags = {}; dice(); for (const a of [ann1, bert]) { a.flags.world = {}; a.conditions = []; a.effects = []; a.system.status.wounds.value = 12; } for (const b of game.actors.filter((x) => x.type === "vehicle")) delete b.flags.world.malusVoyage; }
+let n = 0;
+const newBoat = (more) => boatSheet(`Gull ${++n}`, more);
+async function setOut(boat, more = {}, hour = 8, weather = calm) {
+  dice(...weather);
+  const line = await api.act("campaign", { op: "out", boat: boat.name, to: "Far Haven", miles: 120, heading: "east", tiller: "Anna", navigator: "Bert", ...more }, ctx(hour));
+  // both have been to sea before unless a test says otherwise
+  return line;
+}
+const seasoned = () => { for (const a of [ann1, bert]) a.flags.world.malusSea = { used: true, sick: null, bare: null }; };
+
+test("setting out: the weather is drawn in the open, the record stands on the boat's sheet, the players' words say who does what", async () => {
+  fresh();
+  const b = newBoat();
+  const line = await setOut(b);
+  assert.match(line, new RegExp(`^${b.name} puts out for Far Haven, 120 miles to the east, sailed by Anna, Bert navigating\\.`));
+  assert.match(line, /The weather as they put out: Dry, clear/);
+  assert.equal(rec(b).left, 120);
+  assert.equal(rec(b).wind, "west");
+  assert.deepEqual(rec(b).aboard, [ann1.id, bert.id]);
+  assert.equal(cards.length, 1);
+  assert.ok(!cards[0].whisper, "the weather is no secret");
+  assert.doesNotMatch(cards[0].content, /code counts/);
+  assert.match(await setOut(b), /^Refused: .* is at sea already/);
+});
+
+test("setting out: what is missing is asked for, never picked", async () => {
+  fresh();
+  const b = newBoat();
+  assert.match(await setOut(b, { tiller: undefined }), /Refused: who has the tiller\?.*by the players' own word \(the best Sail aboard: Anna, 45\)/);
+  assert.match(await setOut(b, { navigator: undefined }), /Refused: who navigates\?.*the best aboard: Bert, 40.*coast: true/);
+  assert.match(await setOut(b, { tiller: "Bert" }), /Refused: Bert has no Sail, and nobody without it steers a sailing boat at sea.*Anna can\..*Bert may row/);
+  assert.match(await setOut(b, { miles: undefined }), /Refused: how far is it\?/);
+  assert.match(await setOut(b, { heading: "yonder" }), /Refused: which way does she head\?/);
+  assert.match(await setOut(b, { tiller: "Nobody Known" }), /Refused: nobody of this table answers to "Nobody Known"/);
+  assert.equal(rec(b), undefined, "a refusal leaves nothing behind");
+  assert.match(await setOut(newBoat({ sail: 0, oars: 0 })), /Refused: .*gives no Move/);
+  assert.match(await setOut(newBoat({ enc: 200, carries: 120 })), /Refused: .*not seaworthy/);
+  assert.match(await setOut(b, { tiller: "Bert", how: "oars", rowers: ["Bert"], coast: true, navigator: undefined }), /rowed by Bert, the coast in sight/);
+});
+
+test("a shift: the tiller's test is owed in their own window, and the stretch is sailed when it is rolled", async () => {
+  fresh(); seasoned();
+  const b = newBoat();
+  await setOut(b); seasoned();
+  const line = await api.act("campaign", { op: "shift" }, ctx(8));
+  assert.match(line, /Anna owes a test: handling the boat/);
+  assert.deepEqual([asked[0].skill, asked[0].difficulty, asked[0].modifier, asked[0].slBonus], ["Sail (Coastal)", "average", 3, 0], "Lore (Oceans) 34 gives +3");
+  assert.equal(rec(b).left, 120, "nothing moves before the roll");
+  assert.match(await api.act("campaign", { op: "shift" }, ctx(8)), /Refused: Anna still owes a test/);
+  const told = await rolls(ann1, PASS);   // +2 SL, a light breeze behind her
+  assert.match(told, /makes \d+(\.5)? miles in 8 hours: Move /);
+  assert.match(told, /They believe/);
+  assert.match(told, /Now pass \{hours: 8\}/);
+  const made = 120 - rec(b).left;
+  assert.ok(made > 20 && made < 100, `${made} miles in eight hours`);
+  assert.match(told, /Anna owes an Endurance test: a shift at the sails/);
+  assert.match(await rolls(ann1, FAIL), /Fatigued \(on the sheet\)/);
+  assert.deepEqual(ann1.conditions, ["fatigued"]);
+  assert.match(await api.act("campaign", { op: "shift" }, ctx(9)), /Refused: The last stretch's hours have not passed: pass \{hours: 7\} first/);
+});
+
+test("the player away: nothing is rolled for them, and the DM is asked who else", async () => {
+  fresh(); const b = newBoat(); await setOut(b);
+  away.add(ann1.id);
+  assert.match(await api.act("campaign", { op: "shift" }, ctx(8)), /Refused: Anna's player is not in the game, and the test is theirs/);
+  assert.equal(asked.length, 0);
+});
+
+test("the light: a small boat lies to at night unless they sail on; a stretch stops at dusk", async () => {
+  fresh(); const b = newBoat(); await setOut(b, {}, 15); seasoned();
+  await api.act("campaign", { op: "shift" }, ctx(15));
+  assert.match(await rolls(ann1, PASS), /in 3 hours/);
+  assert.match(await api.act("campaign", { op: "shift" }, ctx(20)), /Refused: It is 20:00: a small boat lies to until dawn/);
+  dice(5, 5, 5, 5);
+  assert.match(await api.act("campaign", { op: "shift", night: true }, ctx(20)), /Anna owes a test/);
+});
+
+test("the clock: the wind's checks and each dawn's weather are drawn once, whatever is refused after", async () => {
+  fresh(); const b = newBoat(); await setOut(b, {}, 14); seasoned();
+  // dusk 1: a change, stronger; midnight; dawn 5 then rain 1, heat 5, sight 1, wind 9 (not used), from 7: north
+  dice(1, 3, 5, 5, 1, 5, 1, 9, 7);
+  const line = await api.act("campaign", { op: "shift", push: 5 }, ctx(8, 1));
+  assert.match(line, /Refused: .*cannot be pushed 5/);
+  assert.equal(rec(b).day, 2);
+  assert.equal(rec(b).weather.wind, "fresh", "stronger at dusk, and the dawn's weather keeps the wind's own strength");
+  assert.equal(rec(b).wind, "north");
+  assert.equal(api.test.dice.length, 0);
+  const again = await api.act("campaign", { op: "shift" }, ctx(8, 1));
+  assert.doesNotMatch(again, /Dawn/, "drawn once");
+  assert.equal(owed.length, 1);
+  assert.match(owed[0].why, /tacking/, "a fresh wind on her side: she tacks first");
+  assert.match(await rolls(ann1, FAIL), /Anna owes a test: handling the boat/);
+  assert.match(await rolls(ann1, PASS), /the tack failed, so the wind gives nothing/);
+});
+
+test("a day: the rest of the daylight in one stretch, then the navigator, whose mistake only the DM hears", async () => {
+  fresh(); const b = newBoat(); await setOut(b); seasoned();
+  await api.act("campaign", { op: "day" }, ctx(8));
+  const told = await rolls(ann1, PASS);
+  assert.match(told, /in 10 hours/);
+  assert.match(told, /Bert owes a Navigation test: the day's bearings\. Say nothing/);
+  assert.match(told, /Then the night: pass \{hours: 12\} with its rest word to dawn/);
+  dice(9, 2);   // a quarter further to go
+  cards.length = 0;
+  const nav = await rolls(bert, FAIL);
+  assert.match(nav, /Yours alone: she is off course: floundering, a quarter further to go/);
+  assert.match(nav, /The truth, yours alone: truly/);
+  assert.equal(cards.length, 1);
+  assert.deepEqual(cards[0].whisper, ["cl"], "the dice go to the hidden login alone");
+  const v = rec(b);
+  assert.ok(v.left > v.think.left);
+  const card = api.cardFor(bert);
+  assert.equal(card.title, b.name);
+  assert.ok(card.lines.some((x) => x.includes(`${v.think.left} miles still to go`)), "the players' card shows what they believe");
+  assert.ok(!card.lines.join(" ").includes(String(v.left)));
+  assert.match(api.line("campaign"), /The truth, yours alone/);
+  await rolls(ann1, PASS);
+  assert.match(await api.act("campaign", { op: "day" }, ctx(18)), /Refused: today's bearings are taken/);
+});
+
+test("at the oars: the best Row pulls, the others help, two hours at a time", async () => {
+  fresh(); const b = newBoat();
+  const crew = actor("Old Hans", { type: "npc", skills: { Row: [40, 5], Endurance: [40] } });
+  await setOut(b, { tiller: undefined, how: "oars", rowers: ["Anna", "Old Hans"] }); seasoned();
+  crew.flags.world.malusSea = { used: true };
+  await api.act("campaign", { op: "shift", push: 2 }, ctx(8));
+  assert.match(asked[0].why, /pushing for speed/);
+  assert.deepEqual([asked[0].skill, asked[0].difficulty, asked[0].modifier], ["Row", "vhard", 10], "the push is no Boat Handling Test: help counts, Lore (Oceans) does not");
+  await rolls(ann1, PASS);
+  assert.deepEqual([asked[1].skill, asked[1].difficulty, asked[1].modifier], ["Row", "average", 13]);
+  npc = [FAIL];
+  const told = await rolls(ann1, PASS);
+  assert.match(told, /in 2 hours: .*pushed \+2/);
+  assert.match(told, /Old Hans, two hours at the oars: 71 against 45, -3 SL: Fatigued/);
+  assert.equal(asked.find((x) => x.who === "Old Hans").difficulty, "difficult", "harder after a push");
+  assert.match(await api.act("campaign", { op: "day", close: true }, ctx(10)), /Refused: Anna still owes a test of the last stretch/);
+});
+
+test("a first voyage: sea sick on a failed test, a sheet's illness, used to it for good after a day", async () => {
+  fresh(); const b = newBoat(); await setOut(b);
+  const ill = [];
+  globalThis.MalusSick = { seaSick: async (a, on) => { ill.push([a.name, on]); return on ? "on the sheet" : "off the sheet"; } };
+  await api.act("campaign", { op: "day" }, ctx(8));
+  const told = await rolls(ann1, PASS);
+  assert.match(told, /Bert owes an Endurance test: sea sickness, a first voyage/);
+  assert.equal(asked.filter((x) => /sea sickness/.test(x.why)).length, 1, "Anna has Sail: the sea is nothing new");
+  assert.equal(owed.filter((e) => e.actorId === bert.id).length, 1, "one window at a time: the Navigation waits");
+  const sick = await rolls(bert, FAIL);
+  assert.match(sick, /sea sick \(on the sheet\)/);
+  assert.match(sick, /Bert owes a Navigation test/);
+  assert.deepEqual(ill, [["Bert Holt", true]]);
+  await rolls(bert, PASS); if (owed.length) await rolls(ann1, PASS);
+  assert.equal(owed.length, 0);
+  // the next day's end: the test that gets them used to it
+  dice(5, 5, 5, 5, 1, 5, 1, 2, 1);
+  await api.act("campaign", { op: "day" }, ctx(8, 1));
+  await rolls(ann1, PASS);
+  assert.match(owed.find((e) => e.actorId === bert.id).why, /a day at sea, getting used to it/);
+  assert.match(await rolls(bert, PASS), /over it, and used to the sea for good \(off the sheet\)/);
+  assert.deepEqual(bert.flags.world.malusSea.used, true);
+  delete globalThis.MalusSick;
+});
+
+test("cold on deck: once a stretch, each failure worse, Wounds from the third", async () => {
+  fresh(); const b = newBoat(); await setOut(b, {}, 8, [1, 9, 1, 2, 1]); seasoned();
+  const chilly = rec(b).weather.heat;
+  assert.notEqual(chilly, "mild");
+  for (const [k, want] of [[1, /-10 to Ballistic Skill, Agility and Dexterity \(on the sheet\)|Intelligence and Willpower/], [2, /every other Characteristic too/], [3, /Wounds? from the (?:cold|heat), \d+ left/]]) {
+    await b.update({ "flags.world.malusVoyage.until": 0, "flags.world.malusVoyage.at": 8 * H, "flags.world.malusVoyage.worked": 0 });
+    await api.act("campaign", { op: "shift", hours: 4 }, ctx(8));
+    await rolls(ann1, PASS);
+    if (k === 3) dice(9);
+    assert.match(await rolls(bert, FAIL), want);
+    while (owed.length) await rolls(game.actors.get(owed[0].actorId), PASS);
+  }
+  assert.equal(bert.effects.length, 2);
+  assert.equal(bert.system.status.wounds.value, 6, "9 less Toughness Bonus 3");
+});
+
+test("something ahead: three chances to see it, whose window never says what, then the helm, then the rocks", async () => {
+  fresh(); const b = newBoat(); await setOut(b); seasoned();
+  const line = await api.act("campaign", { op: "sight", hazard: "rocks", lookout: "Bert" }, ctx(9));
+  assert.match(line, /Bert owes a Perception test, keeping watch ahead \(100 yards off rocks\)\. Say nothing/);
+  assert.equal(asked[0].why, "keeping watch ahead");
+  assert.equal(asked[0].difficulty, "hard");
+  assert.match(await rolls(bert, FAIL), /Nothing seen at that distance\. Bert owes a Perception test/);
+  assert.equal(asked[1].difficulty, "challenging");
+  assert.match(await rolls(bert, PASS), /Rocks, seen at 50 yards\. Anna owes the Manoeuvre test/);
+  assert.equal(asked[2].difficulty, "average");
+  dice(15);   // aground on 20 or less
+  const hit = await rolls(ann1, FAIL);
+  assert.match(hit, /runs onto rocks\. .* takes \d+ Damage in the Hull/);
+  assert.match(hit, /hard aground \(15 on 20\).*Strength test at -10/);
+  assert.ok(b.system.status.wounds.value < 20);
+  assert.match(await api.act("campaign", { op: "shift" }, ctx(9)), /Refused: .* is aground/);
+  assert.match(await api.act("campaign", { op: "hull", aground: false }, ctx(9)), /is no longer aground/);
+  assert.match(await api.act("campaign", { op: "shift" }, ctx(9)), /Anna owes a test/);
+});
+
+test("steered clear: the navigator finds the course again", async () => {
+  fresh(); const b = newBoat(); await setOut(b); seasoned();
+  await api.act("campaign", { op: "sight", hazard: "an iceberg", at: 60 }, ctx(9));
+  assert.equal(asked[0].difficulty, "challenging", "first seen at 50 yards");
+  await rolls(bert, PASS);
+  assert.match(await rolls(ann1, PASS), /She is past it\. Bert owes a Navigation test: finding the course again/);
+  assert.match(await api.act("campaign", { op: "sight", hazard: "a dragon" }, ctx(9)), /Refused: what lies ahead is rocks, shallows, an iceberg or flotsam/);
+});
+
+test("a whirlpool: a public clock, a test a Round, out past its path", async () => {
+  fresh(); const b = newBoat({ sail: 40 }); await setOut(b); seasoned();
+  assert.match(await api.act("campaign", { op: "sight", hazard: "gentle rotation" }, ctx(9)), /is caught by a gentle rotation/);
+  assert.equal([...clocks.values()][0].value, 25);
+  assert.match(await api.act("campaign", { op: "shift" }, ctx(9)), /Refused: .* is in a gentle rotation/);
+  await api.act("campaign", { op: "round" }, ctx(9));
+  assert.match(await rolls(ann1, FAIL), /Round 1: she is 23 from the centre/);
+  assert.equal([...clocks.values()][0].value, 23);
+  await api.act("campaign", { op: "round" }, ctx(9));
+  assert.match(await rolls(ann1, PASS), /Round 2: she breaks out of a gentle rotation/);
+  assert.equal(clocks.size, 0);
+  assert.equal(rec(b).whirl, null);
+});
+
+test("a chase: both sides' tests, the Distance on a clock, away past the water's number", async () => {
+  fresh(); const b = newBoat(); await setOut(b); seasoned();
+  npc = [FAIL];
+  const line = await api.act("campaign", { op: "chase", quarry: b.name, pursuer: { name: "The Black Cog", move: 4, skill: 40 }, yards: 600, water: "open" }, ctx(9));
+  assert.match(line, /The Black Cog is after .*, 600 yards behind\. 1000 yards and they are away/);
+  assert.match(line, /Anna owes .*'s Boat Handling test/);
+  assert.equal([...clocks.values()][0].value, 60);
+  assert.match(await api.act("campaign", { op: "chase" }, ctx(9)), /Refused: .*still owes? this step's/);
+  const told = await rolls(ann1, PASS);
+  assert.match(told, /After 10 Rounds/);
+  assert.match(api.line("campaign") || "over", /a chase: The Black Cog|over|At sea/);
+  await api.act("campaign", { op: "chase", end: "the fog came down" }, ctx(9));
+  assert.equal(clocks.size, 0);
+});
+
+test("a ramming: the steering is the players' word, both hulls take it", async () => {
+  fresh(); const b = newBoat(), c = newBoat({ w: 60, t: 45 }); await setOut(b); seasoned();
+  const line = await api.act("campaign", { op: "ram", by: { name: c.name, skill: 40 }, into: b.name, where: "amidships", steer: { into: "softer" } }, ctx(9));
+  assert.match(line, /Anna owes .*'s Manoeuvre test to soften it/);
+  assert.equal(b.system.status.wounds.value, 20, "nothing before the roll");
+  const told = await rolls(ann1, PASS);
+  assert.match(told, /runs into .*, amidships\./);
+  assert.ok(b.system.status.wounds.value < 20);
+});
+
+test("coming in: refused short of the place, then the voyage is closed and what the sea did passes", async () => {
+  fresh(); const b = newBoat(); await setOut(b, { miles: 20 }); seasoned();
+  assert.match(await api.act("campaign", { op: "in" }, ctx(9)), /Refused: Far Haven is still 20 miles off/);
+  await api.act("campaign", { op: "shift" }, ctx(8));
+  const told = await rolls(ann1, PASS);
+  assert.match(told, /Far Haven is reached/);
+  bert.flags.world.malusSea = { used: true, sick: null, bare: { kind: "cold", fails: 2 } }; bert.effects = ["cold1", "cold2"];
+  while (owed.length) await rolls(game.actors.get(owed[0].actorId), PASS);
+  assert.match(await api.act("campaign", { op: "in" }, ctx(12)), /is in at Far Haven after 1 day and 20 miles/);
+  assert.equal(rec(b), undefined);
+  assert.deepEqual(bert.effects, []);
+  assert.equal(api.line("campaign"), "");
+  assert.equal(api.cardFor(bert), null);
+});
+
+test("Push it: only the hand at the tiller, and the next stretch asks for it", async () => {
+  fresh(); const b = newBoat(); await setOut(b); seasoned();
+  assert.equal(api.cardFor(bert).push, null);
+  assert.deepEqual(api.cardFor(ann1).push, { how: "sail", choices: [1], on: 0 });
+  assert.match(api.press(ann1, 1), /You push her/);
+  await new Promise((r) => setTimeout(r, 20));
+  assert.equal(rec(b).push, 0, "the Gamemaster's window does not press for a player's character it does not play");
+  // from Ann's own window it goes to the table's Gamemaster window
+  await b.update({ "flags.world.malusVoyage.push": 1 });
+  await api.act("campaign", { op: "shift" }, ctx(8));
+  assert.match(owed[0].why, /pushing for speed/);
+  assert.match(api.press(bert, 1), /not yours/);
+});
+
+test("on deck: rain and fog count on any test of someone aboard, the sea's lore on a Sail test from the sheet", async () => {
+  fresh(); const b = newBoat(); await setOut(b);
+  Object.assign(rec(b).weather, { rain: "heavy", sight: "foggy" });
+  const f = (...a) => api.onDeck(...a).fields ?? {};
+  assert.deepEqual(f(bert, "skill", "Navigation", {}), { modifier: -10, slBonus: -2 });
+  assert.deepEqual(f(bert, "skill", "Climb", { fields: { modifier: 5 } }), { modifier: -15 });
+  assert.deepEqual(f(bert, "skill", "Gossip", {}), {});
+  assert.deepEqual(f(ann1, "skill", "Sail (Coastal)", {}), { modifier: -7 });
+  assert.deepEqual(f(ann1, "skill", "Sail (Coastal)", {}, { owed: true }), { modifier: -10 }, "sail.js's own test carries the lore already");
+  assert.deepEqual(f(bert, "skill", "Perception", {}, { notes: "listening for breakers" }), { modifier: -10 });
+  const stranger = actor("Someone Ashore", { type: "npc" });
+  assert.deepEqual(f(stranger, "skill", "Climb", {}), {});
+});
+
+test("a strait: its current first, and SL off the helm; a new course on the way", async () => {
+  fresh(); const b = newBoat(); await setOut(b); seasoned();
+  assert.match(await api.act("campaign", { op: "shift", strait: "wild" }, ctx(8)), /Refused: strait is weak, average or dire/);
+  await api.act("campaign", { op: "shift", strait: "weak", current: "west", hours: 1 }, ctx(8));
+  assert.equal(owed[0].test.slBonus, -1);
+  const told = await rolls(ann1, PASS);
+  assert.match(told, /The current \(weak, Move 4\) carries her 3 miles to the west/);
+  while (owed.length) await rolls(game.actors.get(owed[0].actorId), PASS);
+  rec(b).until = 0;
+  await api.act("campaign", { op: "shift", heading: "north", to: "Near Haven", miles: 30 }, ctx(9));
+  assert.deepEqual([rec(b).heading, rec(b).to, rec(b).think.left], ["north", "Near Haven", 30]);
+});
+
+test("becalmed, battened down, and a leap of the calendar", async () => {
+  fresh(); const b = newBoat(); await setOut(b, {}, 8, [1, 5, 1, 1, 1]); seasoned();
+  rec(b).weather.wind = "doldrums";
+  assert.match(await api.act("campaign", { op: "shift" }, ctx(8)), /is becalmed/);
+  assert.equal(owed.length, 0, "no wind, no test");
+  rec(b).weather.wind = "storm"; rec(b).until = 0; rec(b).rough = [ann1.id, bert.id];
+  assert.match(await api.act("campaign", { op: "shift" }, ctx(8)), /getting the sails down in time/);
+  assert.match(await rolls(ann1, FAIL), /a Critical Hit to them now.*battened down and driven/);
+  while (owed.length) await rolls(game.actors.get(owed[0].actorId), PASS);
+  dice();
+  cards.length = 0;
+  await api.act("campaign", { op: "shift" }, ctx(8, 400));
+  assert.ok(cards.length < 40, `${cards.length} cards for a leap of 400 days`);
+});
