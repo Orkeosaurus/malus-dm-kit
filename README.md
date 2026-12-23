@@ -116,7 +116,7 @@ The icons are the Foundry exe (Start, Check), Chrome (Play) and the default (the
   `foundry\build-ambience.js.pre-suno.bak`).
 - `Data\worlds\malus\maps\tutorial\build-tutorial.js`: the old v1 tutorial script.
 - `Data\worlds\malus\maps\tutorial-v3\`: the old tutorial's map art; the sandbox build moves it into its
-  world backup (`Backups\pre-sandbox-<date>`), since the test sandbox replaced the tutorial (2026-11-19).
+  world backup (`pre-sandbox-<date>`, now under `J:\Malus Backups\older`), since the test sandbox replaced the tutorial (2026-11-19).
 - `J:\warhammer fantasy roleplay\build-test\` and `gmcraft-test\`: harnesses, logs and backups mixed;
   sorting the code from the logs is its own job.
 - The old installed module copy is kept at `%LOCALAPPDATA%\FoundryVTT\Backups\malus-narrator-installed-2026-11-18`,

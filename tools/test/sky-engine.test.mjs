@@ -213,3 +213,64 @@ test("the lines name the book and leave the failure to the DM", () => {
   assert.match(E.S.takeoff({ pilot: "Gundrik", craft: "G", yards: 10, coal: 8, fight: true }), /10 yards up, coal for 8 hours from now \(in a fight: that was the craft's Move\)/);
   assert.match(E.S.burst("Gundrik", "G", 20), /up to 5 times its Move \(Move 20, so 100\)/);
 });
+
+// ---------- #118: a shot at a vehicle counts its Size by the books; a craft's own weapon ----------
+test("sizeByLength: Core p. 162's Size by height or length, in yards", () => {
+  assert.equal(E.sizeByLength(0.3).name, "Tiny", "under a foot");
+  assert.equal(E.sizeByLength(0.5).name, "Little", "18 inches");
+  assert.equal(E.sizeByLength(1).name, "Small", "3 feet");
+  assert.equal(E.sizeByLength(2).name, "Average", "6 feet");
+  assert.equal(E.sizeByLength(4).name, "Large", "12 feet");
+  assert.equal(E.sizeByLength(5).name, "Enormous", "15 feet");
+  assert.equal(E.sizeByLength(6.6).name, "Enormous", "20 feet: still 'up to 20'");
+  assert.equal(E.sizeByLength(8).name, "Monstrous", "24 feet");
+  assert.equal(E.sizeByLength(0), null);
+  assert.equal(E.sizeByLength("x"), null);
+  assert.deepEqual(E.SIZES.map((s) => s.mod), [-30, -20, -10, 0, 20, 40, 60]);
+});
+
+test("vehicleSize: the Dwarfs book's lengths; any other vehicle Large (Enemy in Shadows Companion)", () => {
+  const g = E.vehicleSize("Gundrik's Gyrocopter / Gyrocopter");
+  assert.deepEqual([g.name, g.mod, g.yards], ["Enormous", 40, 5]);
+  assert.match(g.why, /Gyrocopter, 5 yards long \(Dwarfs\)/);
+  assert.deepEqual([E.vehicleSize("zz NPC Gyrobomber").name, E.vehicleSize("zz NPC Gyrobomber").yards], ["Monstrous", 8]);
+  assert.equal(E.vehicleSize("War Balloon").mod, 60);
+  assert.equal(E.vehicleSize("Airship (Large)").yards, 45);
+  assert.equal(E.vehicleSize("Medium Airship").yards, 30);
+  assert.equal(E.vehicleSize("The Sky Wolf / Airship").yards, 15, "an airship of no named size: the smallest the book gives");
+  assert.equal(E.vehicleSize("Ironclad").name, "Monstrous");
+  assert.equal(E.vehicleSize("Earth Borer Cab").yards, 8);
+  const cart = E.vehicleSize("Light Wagon");
+  assert.deepEqual([cart.name, cart.mod, cart.yards], ["Large", 20, null]);
+  assert.match(cart.why, /most vehicles are Large targets \(Enemy in Shadows Companion\)/);
+});
+
+test("vehicleShot: the books' size in place of what the system gave, and its line", () => {
+  const s = E.vehicleShot({ name: "Gyrocopter", had: -30 });
+  assert.equal(s.n, 70, "+40 in place of -30");
+  assert.equal(s.mod, 40);
+  assert.equal(s.label, "Shooting at an Enormous target: Gyrocopter, 5 yards long (Dwarfs), Core p. 162");
+  assert.equal(E.vehicleShot({ name: "Gyrocopter" }).n, 40, "the system gave none");
+  assert.equal(E.vehicleShot({ name: "Coach", had: -30 }).label, "Shooting at a Large target: most vehicles are Large targets (Enemy in Shadows Companion)");
+});
+
+test("armsOf: a Gyrocopter's Steam Gun, a Gyrobomber's Clattergun; the others none by code", () => {
+  assert.deepEqual(E.armsOf("Gundrik's Gyrocopter / Gyrocopter"), ["Steam Gun"]);
+  assert.deepEqual(E.armsOf("zz NPC Gyrobomber / Gyrobomber"), ["Clattergun"]);
+  assert.deepEqual(E.armsOf("War Balloon"), []);
+  assert.deepEqual(E.armsOf("Airship (Small)"), []);
+  assert.deepEqual(E.armsMissing("Gyrocopter", ["Steam Gun"]), [], "already on its sheet");
+  assert.deepEqual(E.armsMissing("Gyrocopter", ["steam gun "]), [], "by name, as typed");
+  assert.deepEqual(E.armsMissing("Gyrocopter", ["Brimstone Gun"]), [], "a sheet with a weapon of its own is left as it is (a variant's Brimstone Gun)");
+  assert.deepEqual(E.armsMissing("Gyrocopter", []), ["Steam Gun"]);
+  assert.match(E.S.armed("Gyrocopter", ["Steam Gun"]), /^Gyrocopter carries its Steam Gun \(Dwarfs\)/);
+});
+
+test("bookCraft: a vehicle's names one at a time, its sheet's first; the first that names a Dwarfs craft wins", () => {
+  assert.equal(E.bookCraft("War Balloon / Gyrocopter Hunter")[2], "War Balloon");
+  assert.equal(E.bookCraft(["Gyrobomber", "Gyrocopter"])[2], "Gyrobomber");
+  assert.equal(E.bookCraft("Cart / Coach"), null);
+  assert.equal(E.vehicleSize("War Balloon / Gyrocopter Hunter").name, "Monstrous");
+  assert.deepEqual(E.armsOf("War Balloon / Gyrocopter Hunter"), [], "no Steam Gun on a balloon");
+  assert.deepEqual(E.armsOf("Gundrik's Gyrocopter / Gyrocopter"), ["Steam Gun"]);
+});

@@ -328,6 +328,38 @@ export const freeBlock = (cols, rows) => inPage(({ cols, rows }) => {
   return { error: `no ${cols} by ${rows} block of free squares without a wall on ${hub.name}` };
 }, { cols, rows });
 
+// A test fighter trained for a ranged weapon (#118): an NPC's "> Attack:" with a ranged weapon it has no Ranged
+// (Specialisation) for is refused (Core p. 297; fight.js rangedSkill), so a test that puts a Core Bow, Pistol or bomb in a
+// Core "Human"'s or "Goblin"'s hands gives it the skill too. uuid: the actor's (a token's own actor too); group: the
+// weapon's group ("bow", "blackpowder", "explosives", "engineering", ...). The Core items pack's own skill, else its
+// "Ranged ( )" named for it, else a plain one with every number. -> {name, advances, total} or {error} (a total that is no number)
+export const RANGED_SPEC = { blackpowder: "Blackpowder", bow: "Bow", crossbow: "Crossbow", engineering: "Engineering",
+  entangling: "Entangling", explosives: "Explosives", sling: "Sling", throwing: "Throwing" };
+export const giveRangedSkill = (uuid, group, advances = 10) => inPage(async ({ uuid, group, advances, SPEC }) => {
+  const a = fromUuidSync(uuid);
+  if (!a) return { error: `no actor ${uuid}` };
+  const spec = SPEC[String(group ?? "").toLowerCase()];
+  if (!spec) return { error: `no Ranged Specialisation for the group "${group}"` };
+  const name = `Ranged (${spec})`;
+  let s = a.itemTypes.skill.find((i) => i.name.toLowerCase() === name.toLowerCase());
+  if (!s) {
+    const pack = game.packs.get("wfrp4e-core.items"), idx = pack ? [...await pack.getIndex({ fields: ["type"] })] : [];
+    const e = idx.find((i) => i.type === "skill" && i.name === name) ?? idx.find((i) => i.type === "skill" && /^Ranged\s*\(\s*\)$/.test(i.name));
+    const d = e ? (await pack.getDocument(e._id)).toObject()
+      : { name, type: "skill", system: { characteristic: { value: "bs" }, advanced: { value: "adv" }, grouped: { value: "isSpec" },
+        advances: { value: 0, costModifier: 0, force: false }, modifier: { value: 0 } } };   // every number: one left out totals NaN (#120's PC run 1)
+    delete d._id;
+    d.name = name;
+    foundry.utils.setProperty(d, "system.advances.value", advances);
+    [s] = await a.createEmbeddedDocuments("Item", [d], { skipSpecialisationChoice: true });
+  } else if (Number(s.system?.advances?.value ?? 0) !== advances) await s.update({ "system.advances.value": advances });
+  await new Promise((r) => setTimeout(r, 300));
+  s = a.itemTypes.skill.find((i) => i.name.toLowerCase() === name.toLowerCase()) ?? s;
+  const total = Number(s?.system?.total?.value);
+  if (!Number.isFinite(total)) return { error: `${name} totals ${s?.system?.total?.value}` };
+  return { name: s.name, advances: s.system?.advances?.value ?? null, total };
+}, { uuid, group, advances, SPEC: RANGED_SPEC });
+
 // the tokens setupFight hid for a fight the DM starts, shown again where they stood (the sandbox reset leaves the
 // copies' tokens be)
 export const showHidden = () => inPage(async () => {

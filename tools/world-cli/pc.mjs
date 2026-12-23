@@ -23,7 +23,10 @@ const LOCAL = process.env.LOCALAPPDATA ?? path.join(HOME, "AppData", "Local");
 export const DATA = path.join(LOCAL, "FoundryVTT");
 export const MODULES = path.join(DATA, "Data", "modules");
 export const WORLD = path.join(DATA, "Data", "worlds", "malus");
-export const BACKUPS = path.join(DATA, "Backups", "malus-world-change");
+// Not on C: with the live world (2026-12-23; C: was nearly full). Start Malus and Check Malus name the same root.
+// With J: away a backup throws, and the run it was for stops before it writes anything.
+export const BACKUP_ROOT = "J:\\Malus Backups";
+export const BACKUPS = path.win32.join(BACKUP_ROOT, "malus-world-change");
 export const KEEP_BACKUPS = 5;
 export const DAEMON_PORT = 47833;
 const PID_FILE = path.join(RUNS, "helper.pid");

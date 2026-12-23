@@ -12,6 +12,7 @@ import "./advantage.js";       // Advantage chips on tokens, a rule's mark, a pl
 import "./ranges.js";          // weapon ranges on the map (#81): band gap fix at init, Range Finder's WFRP4e adapter at setup
 import "./copy-owners.js";     // a sandbox copy follows its real PC's owners (#37)
 import "./template-auto.js";   // a hireling template applies in full, its choices picked by dice (#37)
+import "./ranged-skill.js";    // Ranged (Engineering) shoots Blackpowder and Explosives (Core p. 297, #118), every login
 import "./disease-start.js";   // a disease with "Instant" incubation takes hold at once, no roll error (#49), every login
 import { registerEngagedSettings } from "./engaged.js";   // the Engaged status on tokens (#85): its on/off setting is made at init
 import { registerFightSettings } from "./fight.js";   // fights by code: its on/off setting is made at init

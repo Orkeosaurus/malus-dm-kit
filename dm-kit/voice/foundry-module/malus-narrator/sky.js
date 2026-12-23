@@ -18,6 +18,8 @@
 //   - coal on the world clock (a gyrocopter's 8 hours, 4 after the steam gun's repeated use; a War Balloon's week), a
 //     Critical on a craft in the air (the DM rules the drop), a craft bought by a Dwarf (shop.js), a crew cast aboard
 //     (Scene Maker), the DM's "> Move:" with height or land (npc.js) and "> Do: mount|dismount" on a craft (mount.js).
+//   - #118: a bought or cast Gyrocopter gets its Steam Gun (a Gyrobomber its Clattergun) from the Dwarfs items pack; the
+//     names a vehicle goes by, for the size fight.js gives a shot at it.
 // Campaign-neutral: no scene, actor or player name here. Proved in the PC step (dm-kit/build-test/mounts/test-skycraft.mjs).
 import * as E from "./sky-engine.js";
 import * as ME from "./mount-engine.js";
@@ -44,6 +46,14 @@ const baseOf = (td) => G()?.actors?.get?.(td?.actorId) ?? null;
 function kindOf(td) {
   const a = td?.actor, b = baseOf(td);
   return [a?.flags?.world?.[E.FLAG]?.sheet ?? b?.flags?.world?.[E.FLAG]?.sheet, b?.name, a?.name, td?.name].filter(Boolean).join(" / ");
+}
+// the names a vehicle's sheet goes by, its own first, for the size the books give it when it is shot at and the gun it
+// carries (#118): the token's name (the DM's cast "as") only when the sheet has none, so a cart the DM calls "the Monitor"
+// is no Dwarfs ironclad
+export function vehicleNames(td) {
+  const a = td?.actor, b = baseOf(td);
+  const own = [a?.flags?.world?.[E.FLAG]?.sheet ?? b?.flags?.world?.[E.FLAG]?.sheet, b?.name, a?.name].filter(Boolean);
+  return (own.length ? own : [td?.name].filter(Boolean)).join(" / ");
 }
 export function isCraft(td) {
   const a = td?.actor ?? baseOf(td);
@@ -577,6 +587,38 @@ async function onCritical(item) {
   for (const c of tds) if (isCraft(c) && up(c)) tell(E.S.critical(c.name, elev(c)), pilotOf(c)?.actor ?? a);
 }
 
+// ---------------------------------------------------------------- a craft's own weapon (#118)
+// the book's weapon for a craft (sky-engine.js armsOf) that its sheet lacks, from the Dwarfs items pack -> [item data]
+async function armData(name, have = []) {
+  const want = E.armsMissing(name, have);
+  const p = want.length ? G().packs.get(E.ITEMS_PACK) : null;
+  if (!p) return [];
+  const out = [];
+  try {
+    const idx = [...await p.getIndex({ fields: ["type"] })];
+    for (const w of want) {
+      const e = idx.find((x) => x.type === "weapon" && lc(x.name) === lc(w));
+      const d = e ? (await p.getDocument(e._id))?.toObject?.() : null;
+      if (!d) continue;
+      delete d._id;
+      out.push(d);
+    }
+  } catch (e) { console.warn("Malus sky | the Dwarfs items pack", e); }
+  return out;
+}
+const weaponsOf = (a) => [...(a?.itemTypes?.weapon ?? [...(a?.items ?? [])].filter((i) => i.type === "weapon"))].map((i) => i.name);
+// a craft cast on a map (Scene Maker cast) armed as the book has it -> {added: [names], line} | null (no craft)
+export async function arm(sceneId, tokenId) {
+  const td = G().scenes.get(sceneId)?.tokens?.get(tokenId) ?? null;
+  if (!td?.actor || !isCraft(td)) return null;
+  const data = await armData(vehicleNames(td), weaponsOf(td.actor));
+  if (!data.length) return { added: [], line: "" };
+  await td.actor.createEmbeddedDocuments("Item", data);
+  const added = data.map((d) => d.name);
+  dbg("armed", { craft: td.name, added });
+  return { added, line: E.S.armed(td.name, added) };
+}
+
 // ---------------------------------------------------------------- buying one (shop.js offer and its bill)
 let INDEX = null;
 async function craftIndex() {
@@ -613,6 +655,8 @@ export async function paid(bill) {
   data.prototypeToken = { ...pt, name, actorLink: true, disposition: 1, flags: { ...(pt.flags ?? {}), wfrp4e: { ...(pt.flags?.wfrp4e ?? {}), hidePassengers: true } } };
   data.flags = { ...(data.flags ?? {}), world: { ...(data.flags?.world ?? {}), ...(space === "sandbox" ? { sandbox: true } : {}),
     [E.FLAG]: { owner: pc.id, space, made: Date.now(), sheet: bill.sky.name } } };
+  const arms = await armData(bill.sky.name, (data.items ?? []).filter((i) => i.type === "weapon").map((i) => i.name));   // #118
+  if (arms.length) data.items = [...(data.items ?? []), ...arms];
   const craft = await globalThis.Actor.create(data);
   let placed = false;
   for (const scene of [G().scenes.active, globalThis.canvas?.scene].filter(Boolean)) {
@@ -631,7 +675,7 @@ export async function paid(bill) {
       break;
     } catch (e) { console.warn("Malus sky | the craft's token", e); }
   }
-  tell(E.S.paid({ pc: pc.name, craft: name, sheet: bill.sky.name, placed }), pc);
+  tell(`${E.S.paid({ pc: pc.name, craft: name, sheet: bill.sky.name, placed })}${arms.length ? ` ${E.S.armed(name, arms.map((d) => d.name))}` : ""}`, pc);
   await K.whisper(pc, `${name} is yours. ${sailOf(pc) > 0 ? `When ${first(pc.name)} stands beside it on a map, your panel shows Board; aboard, Take off.` : `Only someone with advances in Sail (Skycraft) flies it.`}`, ALIAS);
   K.note("craft paid", { pc: pc.name, craft: name });
   return craft;
@@ -653,9 +697,10 @@ export function initSky(kit) {
   catch (e) { console.warn("Malus sky | test handlers", e); }
   globalThis.MalusSky = {
     build: E.BUILD, engine: E, OPS, isCraft, aboardOf, peopleOn, flying, up, buttonsFor, shotMods, moveLine, crew, sheetFor, isDwarf, paid,
+    arm, vehicleNames,
     npcBoard, npcAlight, lines: E.S,
     // the PC step (dm-kit/build-test/mounts/test-skycraft.mjs): what this window did
-    test: { carried: () => T.carried, pilot: (sceneId, craftId) => pilotOf(G().scenes.get(sceneId)?.tokens?.get(craftId))?.id ?? null, coalTick: (now) => coalTick(now) },
+    test: { arms: async (name) => (await armData(name)).map((d) => d.name), carried: () => T.carried, pilot: (sceneId, craftId) => pilotOf(G().scenes.get(sceneId)?.tokens?.get(craftId))?.id ?? null, coalTick: (now) => coalTick(now) },
   };
   console.log(`Malus DM | skycraft ready (${E.BUILD})`);
   return globalThis.MalusSky;

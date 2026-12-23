@@ -34,11 +34,13 @@ import { PASSED, lateSpend, lateFact, spendKind, markLanded } from "./late-spend
 import { routineWhy, condKey, blowData, stopNote, waitedLine, wakeLine, withNote, combatRefused, BEAT_MS, RUN_WAIT_MS, sheetCase, sheetFoe, sheetFact } from "./blows-engine.js";   // routine blows told by code (#88), the sheet-rolled attack kept (#88 Build 2)
 import { weaponFacts, offhandBook, offhandFix, secondRoll, secondOpen, secondNote, secondAfter, heldModifier, advantageBack, secondRefusal } from "./two-weapon-engine.js";   // two-weapon fighting (#122)
 import { isThrown, blastRating, unusedBlast, isIncendiary, hasDamage, ablazeOf, scatterLanding, backOff, keepInside, caught } from "./blast-engine.js";   // scatter #120, Blast #121
+import { vehicleShot } from "./sky-engine.js";                  // a shot at a vehicle counts its Size by the books (#118)
+import { rangedSkill, untrainedRefusal } from "./ranged-skill.js";   // which skill shoots a ranged weapon (#118)
 
 const MOD = "malus-narrator";
 const MACHINE = { [MOD]: { machine: true } };   // a post no person typed: never forwarded to the DM as table chat
 const BRIDGE = "http://127.0.0.1:30777";
-export const BUILD = "fights-by-code 2026-12-20 magic #93 B2a (wantTouch: a player's touch spell kept as the touch on its target, for a Brawling attack only, taken back when the dialog closes), scatter #120 (a missed throw, Bombs too: its dice in the open, half the distance at most, where it landed in the line) and Blast #121 (everyone within its yards hit, the thrower too, an Incendiary's 1+SL Ablaze), two-weapon #122 (an off-hand Defensive Parry weapon's attack takes the -20, defences offered at their off-hand target, Dual Wielder's second strike told and taken by line, rolled without the first strike's Advantage), misfires #119 (the shooter's primary arm hit, one weapon off the sheet, a PC's misfire waits for Fortune), Surprise #123 (the melee +20 the system's alone, none on shots, a missed shot ends it), nemesis Fortune #98 B2 (a lost defence held for the DM), magic #93 B1 (a spell's harm, a touch's Opposed Test, the three magic lines in a run), routine blows #88 (a result goes with its facts, a reply's fight lines play in the order written; B2: an attack rolled from the sheet at no target kept as the attack on the one foe it could be at), Engaged status #85 (Build 2: outnumbering +20 and +40 by code, -1 Advantage for ending a Round outnumbered; no bow from a melee, the opposed Pistol shot, a setup the system refuses is told, a -20 taken back leaves the card's list), falls by code (Core p. 166), Deathblow and Shooting into Melee on, a shot's look for the test, effects hook, away PCs, reloads, Advantage on Conditions, crit test names its roller, spend reminders #99 (Give me a moment), held hit #103, late spend #105";   // the probe prints it: a window not reloaded since the push shows the old one
+export const BUILD = "fights-by-code 2026-12-23 magic #93 B2a (wantTouch: a player's touch spell kept as the touch on its target, for a Brawling attack only, taken back when the dialog closes), scatter #120 (a missed throw, Bombs too: its dice in the open, half the distance at most, where it landed in the line) and Blast #121 (everyone within its yards hit, the thrower too, an Incendiary's 1+SL Ablaze), skycraft slips #118 (a shot at a vehicle counts its Size by the books, an NPC's ranged weapon needs its Specialisation, Engineering shoots Blackpowder and Explosives by ranged-skill.js; 12-23), two-weapon #122 (an off-hand Defensive Parry weapon's attack takes the -20, defences offered at their off-hand target, Dual Wielder's second strike told and taken by line, rolled without the first strike's Advantage), misfires #119 (the shooter's primary arm hit, one weapon off the sheet, a PC's misfire waits for Fortune), Surprise #123 (the melee +20 the system's alone, none on shots, a missed shot ends it), nemesis Fortune #98 B2 (a lost defence held for the DM), magic #93 B1 (a spell's harm, a touch's Opposed Test, the three magic lines in a run), routine blows #88 (a result goes with its facts, a reply's fight lines play in the order written; B2: an attack rolled from the sheet at no target kept as the attack on the one foe it could be at), Engaged status #85 (Build 2: outnumbering +20 and +40 by code, -1 Advantage for ending a Round outnumbered; no bow from a melee, the opposed Pistol shot, a setup the system refuses is told, a -20 taken back leaves the card's list), falls by code (Core p. 166), Deathblow and Shooting into Melee on, a shot's look for the test, effects hook, away PCs, reloads, Advantage on Conditions, crit test names its roller, spend reminders #99 (Give me a moment), held hit #103, late spend #105";   // the probe prints it: a window not reloaded since the push shows the old one
 export const TAG = "[Fight, from the DM Helper. Worked out and applied by code: do not apply anything yourself.]";
 export const REROLL_MS = 15000;    // a PC who holds Fortune may reroll a lost defence before the hit lands
 export const DEAR_MS = 30000;      // a Critical Wound or 0 Wounds is coming: a little longer (CLAUDE.md "Fortune, Resolve...")
@@ -1243,13 +1245,16 @@ export async function groupShot(tt, shooterTokenId) {
 // melee (-20 Modifier)"), and the card's Modifier figure, so the card does not name a -20 the roll never had
 // (PC step 2026-12-14: the target was right, the list still showed the line).
 export function unsayEngaged(test, m) {
+  const key = "EFFECT.ShootingAtEngagedTarget", loc = globalThis.game?.i18n?.localize?.(key);
+  unsayLine(test, loc && loc !== key ? loc : "Target engaged in melee", m);
+}
+// A line of the system's taken off the card's list of modifiers ("<label> (N Modifier)"), its N off the card's figure
+export function unsayLine(test, label, m) {
   try {
     const b = test?.context?.breakdown;
     if (!b) return;
     if (typeof b.modifier === "number") b.modifier -= Number(m) || 0;
-    const key = "EFFECT.ShootingAtEngagedTarget", loc = globalThis.game?.i18n?.localize?.(key);
-    const label = loc && loc !== key ? loc : "Target engaged in melee";
-    if (typeof b.modifiersBreakdown !== "string" || !b.modifiersBreakdown.includes(label)) return;
+    if (!label || typeof b.modifiersBreakdown !== "string" || !b.modifiersBreakdown.includes(label)) return;
     const esc = label.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
     b.modifiersBreakdown = b.modifiersBreakdown
       .replace(new RegExp(`(?:&#8226;|&bull;|\u2022)?\\s*${esc}\\s*\\([^)]*\\)\\s*(?:<br\\s*/?>|\\n)?`), "")
@@ -1299,6 +1304,54 @@ export function heldOdds(test) {
     sayModifier(test, n, `${dualName()}: the first strike's Advantage, only if both hit (Core p. 136)`);
     return n;
   } catch (e) { console.warn("Malus fight | Dual Wielder's held Advantage", e); return 0; }
+}
+const CHARS = { ws: "Weapon Skill", bs: "Ballistic Skill", s: "Strength", t: "Toughness", i: "Initiative", ag: "Agility",
+  dex: "Dexterity", int: "Intelligence", wp: "Willpower", fel: "Fellowship" };
+const charName = (k) => localized(config().characteristics?.[k], CHARS[k] ?? k);
+// A ranged weapon shot with no skill for it (Core p. 297, #118; ranged-skill.js): WFRP4e 10.1.2 rolls it on Ballistic Skill,
+// but its dialog's default leaves "ws" on the test, so the card says "25 (Weapon Skill)" beside a target worked out from
+// Ballistic Skill 45. The words are put right in every window; the target needs nothing. -> true when it was
+export function rangedLabel(test) {
+  try {
+    const pd = test?.preData;
+    if (pd?.characteristic !== "ws" || test.item?.type !== "weapon" || !isRanged(test.item) || test.item.system?.getSkillToUse?.(test.actor)) return false;
+    pd.characteristic = "bs";
+    const b = test.context?.breakdown;
+    if (b?.characteristic) b.characteristic = `${Number(test.actor?.system?.characteristics?.bs?.value ?? 0)} (${charName("bs")})`;
+    return true;
+  } catch (e) { console.warn("Malus fight | a shot's characteristic on its card", e); return false; }
+}
+// the words WFRP4e 10.1.2 gives a target's Size on the card, whichever of the two it used: a shot's own line, or "larger"
+// for a shooter smaller than an Average target
+function sizeWords(actor) {
+  const i = G()?.i18n, k = "CHAT.TestModifiers.", size = config().actorSizes?.[actor?.system?.details?.size?.value];
+  return [size ? i?.format?.(`${k}ShootingSizeModifier`, { size }) : null, i?.localize?.(`${k}AttackingLarger`)].filter((t) => t && !t.startsWith(k));
+}
+// A shot at a vehicle (#118): WFRP4e 10.1.2 works a vehicle's Size out from its sheet's Length on a scale of its own (up to
+// 10 Tiny, as a Gyrocopter's 5 yards; 21 to 35, the default, Average). The books give it a Size: a Dwarfs craft
+// by its length (Core p. 162's heights; the Dwarfs book's table), any other vehicle Large (Enemy in Shadows Companion),
+// sky-engine.js vehicleShot. The system's own figure (options.sizeModifier; none when it gave 0) is taken back, its line
+// leaves the card's list and the book's goes on. The book's figure takes its place in the options: a hit only Size made is
+// at +0 SL (Core p. 162), which the system reads from there. Every window, once a test (the mark malusSize). -> what it added
+export function vehicleOdds(test) {
+  try {
+    const o = test?.preData?.options;
+    if (!o || o.malusSize != null || !isRanged(test.item)) return 0;   // Size counts for shooting (Core p. 162)
+    const td = tokenDoc(test.context?.targets?.[0]);
+    if (td?.actor?.type !== "vehicle") return 0;
+    let names = null;
+    try { names = globalThis.MalusSky?.vehicleNames?.(td) ?? null; } catch {}
+    names ??= [td.actor?.name, td.name].filter(Boolean).join(" / ");
+    const had = Number(o.sizeModifier) || 0;
+    const shot = vehicleShot({ name: names, had });
+    o.malusSize = shot.n;
+    if (!shot.n) return 0;
+    o.sizeModifier = shot.mod;
+    test.preData.testModifier = (Number(test.preData.testModifier) || 0) + shot.n;
+    sayModifier(test, shot.mod, shot.label);
+    if (had) unsayLine(test, sizeWords(td.actor).find((t) => test.context?.breakdown?.modifiersBreakdown?.includes?.(t)) ?? null, had);
+    return shot.n;
+  } catch (e) { console.warn("Malus fight | a vehicle's Size", e); return 0; }
 }
 // Flight (Core, the Flight trait; mounts and skycraft #111 Build 3, sky.js): a shot at a flier counts one range band
 // further, and a flier's own shot is -20. Once a test (the mark malusFlight stays in its options). One band past
@@ -1351,6 +1404,8 @@ const straying = new Set();   // weapon uuids whose stray shot is being set up (
 export function afterSetup(test, { group = null, outnumber = null } = {}) {
   offhandOdds(test);   // the off-hand -20 the system leaves off an attack (#122): in every window, the engine on or not
   heldOdds(test);      // a second strike's roll without the first strike's Advantage (#122)
+  rangedLabel(test);   // a shot with no skill for it says Ballistic Skill on its card, as it is rolled (#118)
+  vehicleOdds(test);   // a shot at a vehicle counts its Size by the books, not the system's (#118)
   try {
     const o = test?.preData?.options;
     if (!o || !engineRunning() || straying.has(test.item?.uuid)) return null;
@@ -2241,6 +2296,13 @@ export async function npcAttack(a, mode) {
   item ??= items.find((i) => i.type === "weapon" && i.system?.isEquipped && i.system?.isMelee && !i.system?.offhand?.value)
     ?? items.find((i) => i.type === "weapon" && i.system?.isEquipped) ?? items.find((i) => i.type === "trait") ?? items[0];
   if (!item) return tellDM(mode, refusedLine(what, `${at.name} has no weapon or attack trait.`));
+  // Ranged Weapon Groups (Core p. 297, #118): no Ranged Test without the weapon's own Specialisation. The system would
+  // roll it on Ballistic Skill all the same: the DM is told, with what this NPC can attack with.
+  const trained = (i) => i.type !== "weapon" || !isRanged(i) || rangedSkill(i.system?.weaponGroup?.value, actor.itemTypes?.skill).ok;
+  if (!trained(item)) {
+    const need = rangedSkill(item.system?.weaponGroup?.value, actor.itemTypes?.skill).need;
+    return tellDM(mode, refusedLine(what, untrainedRefusal(at.name, item.name, need, items.filter((i) => i !== item && trained(i)).map((i) => i.name))));
+  }
   // Engaged: no ranged attack without a Pistol (Core p. 161, #85). Before any setup: the system's own refusal aborts it.
   const blocked = shotBlocked(at, item);
   if (blocked) return tellDM(mode, refusedLine(what, shotRefusal(at.name, blocked)));

@@ -22,7 +22,8 @@
 //   t  thrown weapons: a Throwing Axe that misses (Scatter, p. 163), a Javelin that hits, a Bomb that misses, hits (Blast,
 //      p. 297) and fumbles on 88, an Incendiary that hits (p. 295). #120 and #121: the scatter by code (its dice set
 //      through the force list, half the distance at most, the landing in the line), the Blast on everyone within it,
-//      and (t8) an untrained thrower's Bomb: no Blast (Core p. 294), the line says why.
+//      and (t8) an NPC with no skill for a Bomb cannot throw it (Core p. 297, #118); one with Ranged (Engineering) can,
+//      without penalty: its Blast works.
 //   s  Surprise (pp. 156-157, 169): a melee attack and a shot on a Surprised foe (+20 in melee only, +1 Advantage, no
 //      defence), Surprise ending after the first attempt (hit or miss) or at the Round's end, a second attack defended,
 //      a Surprised NPC's Turn, a PC's attack from the gold button on a Surprised NPC, a creature's melee trait (#123).
@@ -32,17 +33,20 @@
 //      target whose melee partners stepped out of reach, and one whose melee was two Rounds ago.
 //   f  falls in a fight (p. 166): a fall mid-fight (Prone by the rule, the line's Round and next Turn) and a fall to 0
 //      Wounds (its Critical Wound).
+//   g  Ranged Weapon Groups (p. 297, #118): an NPC's Bow with no Ranged (Bow) refused on its line; with it, shot on the
+//      skill; a Crossbow with no skill shot on Ballistic Skill; a Pistol by Ranged (Engineering) as by Ranged (Blackpowder).
+//      An NPC given a ranged weapon in the other parts gets its Ranged skill (give).
 // Prints PASS / FAIL / GAP / INFO. GAP: a book rule nothing in the kit does yet, known from the system's code before the
 // run (each goes to its own fix issue, which Dustin places). FAIL: something built that does not do what it should.
 // Exit 1 on any FAIL.
 import path from "node:path";
 import { pathToFileURL } from "node:url";
-import { sleep, pass, fail, info, check, finish, ev, inPage, ready, campaign, setupFight, backToStart, freeBlock } from "../fight-engine/fight-lib.mjs";
+import { sleep, pass, fail, info, check, finish, ev, inPage, ready, campaign, setupFight, backToStart, freeBlock, giveRangedSkill } from "../fight-engine/fight-lib.mjs";
 import { F } from "../fight-engine/fight-lib.mjs";
 
 const KEEP = process.argv.includes("--keep");
 const END_COUNTER = process.argv.includes("--end-counter");
-const ONLY = process.argv.includes("--only") ? String(process.argv[process.argv.indexOf("--only") + 1] ?? "").toLowerCase() : "motsdrf";
+const ONLY = process.argv.includes("--only") ? String(process.argv[process.argv.indexOf("--only") + 1] ?? "").toLowerCase() : "motsdrfg";
 const want = (k) => ONLY.includes(k);
 let gaps = 0;
 const gap = (what, got) => { gaps++; console.log(`GAP ${what}${got !== undefined ? `\n     got: ${typeof got === "string" ? got : JSON.stringify(got)}` : ""}`); };
@@ -158,6 +162,7 @@ const card = (aid) => inPage((aid) => {
     scatter: t.result?.scatter ?? null, tables: Object.keys(t.result?.tables ?? {}), other: txt((t.result?.other ?? []).join(" ")).slice(0, 300),
     canDualWield: !!t.result?.canDualWield, engaged: t.preData?.options?.engagedModifier ?? null, mod: Number(t.preData?.testModifier ?? 0),
     mods: txt(t.result?.breakdown?.modifiersBreakdown ?? t.context?.breakdown?.modifiersBreakdown).slice(0, 300), item: t.item?.name ?? null,
+    char: txt(t.result?.breakdown?.characteristic ?? t.context?.breakdown?.characteristic), qualities: Object.keys(t.item?.system?.properties?.qualities ?? {}),
     at: (t.context?.targets ?? []).map((sp) => game.scenes.get(sp.scene)?.tokens?.get(sp.token)?.name ?? null) };
 }, aid);
 // a test set up as the sheet would (the system's own dialog skipped) and not rolled: its target and modifier
@@ -170,7 +175,18 @@ const aim = (X, wid, T, extra = {}) => inPage(async ({ X, wid, T, extra }) => {
 }, { X, wid, T, extra });
 // a Core item on a cast token's own actor, found by name (or made once): a weapon equipped, in the secondary hand or not,
 // with its ammunition, loaded and five of it; a talent or a trait. fresh: a second copy even when it has one.
-const give = (X, what) => inPage(async ({ X, what }) => {
+// An NPC given a ranged weapon gets its Ranged skill too, at 0 advances (#118: an NPC's "> Attack:" with a ranged weapon
+// it has no Ranged (Specialisation) for is refused, Core p. 297); untrained: true leaves it without. A PC copy never
+// (its sheet is its player's; the hidden login hung adding a skill to a copy, 12-19).
+const give = async (X, what) => {
+  const r = await giveIn(X, what);
+  if (!r?.error && r.type === "weapon" && r.ranged && !r.pc && !what.untrained) {
+    r.skill = await giveRangedSkill(X.uuid, r.group, 0);
+    if (r.skill?.error && !/no Ranged Specialisation/.test(r.skill.error)) info(`set-up: ${X.name}'s skill for the ${r.name}: ${r.skill.error}`);
+  }
+  return r;
+};
+const giveIn = (X, what) => inPage(async ({ X, what }) => {
   const a = fromUuidSync(X.uuid), pack = game.packs.get("wfrp4e-core.items");
   if (!pack) return { error: "no wfrp4e-core.items pack" };
   const idx = await pack.getIndex({ fields: ["type", "system.ammunitionType.value"] });
@@ -183,7 +199,7 @@ const give = (X, what) => inPage(async ({ X, what }) => {
     if (what.spec != null) foundry.utils.setProperty(d, "system.specification.value", what.spec);
     [it] = await a.createEmbeddedDocuments("Item", [d]);
   }
-  const out = { id: it.id, name: it.name, type: it.type };
+  const out = { id: it.id, name: it.name, type: it.type, pc: a.type === "character", ranged: !!it.system?.isRanged };
   if (it.type === "weapon") {
     const ag = it.system?.ammunitionGroup?.value;
     let ammo = null;
@@ -704,18 +720,33 @@ async function thrown() {
     }
   }
   for (const x of [P, S1, S2, H]) await revive(x);
-  // an untrained thrower's Bomb has no Qualities (Core p. 294): no Blast, and the line says why
+  // no Ranged (Explosives): an NPC's Bomb is refused on its line (Core p. 297, #118). With Ranged (Engineering) it is thrown
+  // "without penalty": the Bomb keeps its Qualities, so its Blast works (ranged-skill.js). A PC's untrained throw, which
+  // the system lets through with no Qualities, is told by blast.test.mjs alone
   if (!bomb.error && trained["Ranged (Explosives)"]) {
     await drop(H, [trained["Ranged (Explosives)"]]);
-    await give(H, { type: "weapon", name: "Bomb" });
-    const w0 = await woundsOf([P, S1, S2, H]);
-    const { c, r } = await throwAt(bomb, 5, "t8. an untrained thrower's Bomb hits", { blastLoc: 50 });
-    await sleep(2000);
-    const w1 = await woundsOf([P, S1, S2, H]);
-    if (c?.outcome !== "success") fail("t8. set-up: 5 hits", c);
+    await give(H, { type: "weapon", name: "Bomb", untrained: true });
+    let w0 = await woundsOf([P, S1, S2, H]);
+    const n = await throwAt(bomb, 5, "t8. a Bomb with no skill for it", { blastLoc: 50 });
+    const said = (await lines(n.t0)).join(" | ");
+    let w1 = await woundsOf([P, S1, S2, H]);
+    check(!n.c && /has no Ranged \(Explosives\): a Ranged Test needs the weapon's own Specialisation \(Core p\. 297.*cannot shoot the Bomb\./.test(said),
+      "t8. an NPC with no Ranged (Explosives) cannot throw a Bomb (Core p. 297), and the line says why", said.slice(0, 600));
+    check(w1.every((x, i) => x === w0[i]), "t8. and nobody is hurt", { before: w0, after: w1 });
+    await force([]);
+    const eng = await skill(H, "Ranged (Engineering)");
+    if (eng.error) fail("t8. set-up: Ranged (Engineering)", eng.error);
     else {
-      check(/The Bomb's Blast 5 does not work: its thrower is not trained in its skill/.test(r?.line ?? ""), "t8. the line says why an untrained thrower's Bomb has no Blast", r?.line);
-      check(w1[0] < w0[0] && w1[1] === w0[1] && w1[2] === w0[2] && w1[3] === w0[3], `t8. only ${P.name}, struck, is hurt`, { before: w0, after: w1 });
+      w0 = await woundsOf([P, S1, S2, H]);
+      const { c, r } = await throwAt(bomb, 5, "t8. a Bomb by Ranged (Engineering)", { blastLoc: 50 });
+      await sleep(2000);
+      w1 = await woundsOf([P, S1, S2, H]);
+      if (c?.outcome !== "success") fail("t8. set-up: 5 hits", c);
+      else {
+        check(/Blast 5 \(Core p\. 297\): everyone within 5 yards of/.test(r?.line ?? ""), "t8. a Bomb thrown by Ranged (Engineering) keeps its Blast (Core p. 297: without penalty)", { line: r?.line, qualities: c.qualities });
+        check(w1.every((x, i) => x < w0[i]), `t8. everyone within it is hurt (${names})`, { before: w0, after: w1 });
+      }
+      await drop(H, [eng.id]);
     }
     for (const x of [P, S1, S2, H]) await revive(x);
   }
@@ -1030,10 +1061,63 @@ async function falls() {
   check(s2.wounds === 0 && (s2.crits > 0 || /Critical/i.test(r.line ?? "")), `f2. a fall to 0 Wounds: its Critical Wound, at a rolled hit location`, { snap: s2, line: r.line });
 }
 
+// ---------- g. Ranged Weapon Groups (Core p. 297, #118) ----------
+// A Core "Human" has no Ranged skill. Its Weapon Skill and Ballistic Skill are set apart (25 and 45), so a shot rolled on
+// the wrong one shows in its card's target, and one that only says the wrong one in its card's words. Every shot is a set miss (94, no double) at 8 yards (Short Range for each).
+async function groups() {
+  const b = await room("g.", 6, 2); if (!b) return;
+  // a shooter of its own: a part before this one gives its "Test Shooter" a Bow and Ranged (Bow), and a cast reuses a
+  // token of the same name (PC run 1 of #118: g1 passed alone and failed in the full run)
+  const cs = await castAll("g.", [["Test Marksman", sq(b, 0, 0), 40], ["Test Butt", sq(b, 4, 0), 40]]); if (!cs) return;
+  const [X, T] = cs;
+  info(`g. ${X.name}'s Weapon Skill ${await setChar(X, "ws", 25)}, Ballistic Skill ${await setChar(X, "bs", 45)}`);
+  const shot = async (label, w) => {
+    await fresh(X); await load(X, w.id);
+    const p = await npcLine(`> Attack: ${X.name} on ${T.name}, ${w.name}`, [{ roll: 94, hitloc: 50 }]);
+    const c = p.at?.messageId ? await card(p.at.messageId) : null;
+    const r = await told(p.at?.messageId ?? null, p.t0, { ms: 30000 });
+    info(`${label}: ${c ? `target ${c.target}, modifier ${c.mod}, "${c.char}"; ${c.mods || "(no modifier list)"}; qualities ${c.qualities.join(", ") || "none"}` : `no shot (${JSON.stringify(p.at)})`}`);
+    await force([]);
+    return { c, r, p };
+  };
+  // g1. a Bow with no Ranged (Bow): its line does nothing and says why, by the book, and what it can attack with
+  const bow = await give(X, { type: "weapon", name: "Bow", untrained: true });
+  if (bow.error) { fail("g. set-up: a Bow", bow.error); return; }
+  const g1 = await shot("g1. the Bow with no skill", bow);
+  const l1 = (await lines(g1.p.t0)).join(" | ");
+  check(!g1.c && /has no Ranged \(Bow\): a Ranged Test needs the weapon's own Specialisation \(Core p\. 297.*cannot shoot the Bow\./.test(l1),
+    "g1. an NPC's Bow with no Ranged (Bow) is refused on its line (Core p. 297), with the reason", { at: g1.p.at, lines: l1.slice(0, 600) });
+  // g2. with Ranged (Bow) 5: shot on the skill (Ballistic Skill 45 + 5), never on Weapon Skill
+  info(`g2. ${JSON.stringify(await giveRangedSkill(X.uuid, "bow", 5))}`);
+  const g2 = await shot("g2. the Bow with Ranged (Bow) 5", bow);
+  check(!!g2.c && g2.c.target - g2.c.mod === 50, "g2. with Ranged (Bow) 5 the Bow is shot on the skill, 50 before its modifiers (Ballistic Skill 45 + 5, not Weapon Skill 25)", g2.c);
+  check((await inPage(() => globalThis.MalusRangedSkill?.wrapped?.() ?? null)) === true, "g. the system's choice of a weapon's skill is wrapped in this window (ranged-skill.js)");
+  // g3, g4. a Crossbow with no skill is shot on Ballistic Skill (p. 297), nothing added, and its card says so; it loses its
+  // Qualities, which Ranged (Crossbow) gives back (so the two targets are compared before their modifiers)
+  const xb = await give(X, { type: "weapon", name: "Crossbow", untrained: true });
+  if (xb.error) { fail("g. set-up: a Crossbow", xb.error); return; }
+  const g3 = await shot("g3. the Crossbow with no skill", xb);
+  info(`g4. ${JSON.stringify(await giveRangedSkill(X.uuid, "crossbow", 0))}`);
+  const g4 = await shot("g4. the Crossbow with Ranged (Crossbow) 0", xb);
+  check(!!g3.c && !!g4.c && g3.c.target - g3.c.mod === 45 && g4.c.target - g4.c.mod === 45,
+    "g3. a Crossbow with no skill is shot on Ballistic Skill 45 before its modifiers, as with Ranged (Crossbow) at 0 advances", { g3: g3.c, g4: g4.c });
+  check(g3.c?.char === "45 (Ballistic Skill)", "g3. and its card says Ballistic Skill, not Weapon Skill", g3.c?.char);
+  // g5, g6. a Pistol with Ranged (Engineering) 5 (p. 297: Blackpowder without penalty): as with Ranged (Blackpowder) 5
+  const pis = await give(X, { type: "weapon", name: "Pistol", untrained: true });
+  if (pis.error) { fail("g. set-up: a Pistol", pis.error); return; }
+  info(`g5. ${JSON.stringify(await giveRangedSkill(X.uuid, "engineering", 5))}`);
+  const g5 = await shot("g5. the Pistol by Ranged (Engineering) 5", pis);
+  info(`g6. ${JSON.stringify(await giveRangedSkill(X.uuid, "blackpowder", 5))}`);
+  const g6 = await shot("g6. the Pistol by Ranged (Blackpowder) 5", pis);
+  check(!!g5.c && !!g6.c && g5.c.target === g6.c.target && g5.c.target - g5.c.mod === 50,
+    `g5. a Pistol by Ranged (Engineering) 5 is shot as by Ranged (Blackpowder) 5: ${g5.c?.target} and ${g6.c?.target}, 50 before the modifiers`, { g5: g5.c, g6: g6.c });
+  check(!!g5.c?.qualities.length && g5.c.qualities.sort().join() === g6.c?.qualities.sort().join(), "g5. and it keeps the Pistol's Qualities (Core p. 297: without penalty)", { g5: g5.c?.qualities, g6: g6.c?.qualities });
+}
+
 await quietAll();
 try {
   for (const [k, part, name] of [["m", misfires, "misfires"], ["o", offhand, "off-hand"], ["t", thrown, "thrown weapons"], ["s", surprise, "Surprise"],
-    ["d", deathblows, "Deathblow"], ["r", shooting, "Shooting into Melee"], ["f", falls, "falls"]]) {
+    ["d", deathblows, "Deathblow"], ["r", shooting, "Shooting into Melee"], ["f", falls, "falls"], ["g", groups, "Ranged Weapon Groups"]]) {
     if (!want(k)) continue;
     console.log(`---------- ${k}. ${name} ----------`);
     try { await part(); } catch (e) { fail(`${k}. the ${name} checks ran to their end`, e?.message ?? String(e)); }

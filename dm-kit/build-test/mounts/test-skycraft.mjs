@@ -18,7 +18,7 @@ import os from "node:os";
 import path from "node:path";
 import { spawn } from "node:child_process";
 import { pathToFileURL } from "node:url";
-import { sleep, fail, info, check, finish, ev, inPage, reloadClaude } from "../fight-engine/fight-lib.mjs";
+import { sleep, fail, info, check, finish, ev, inPage, reloadClaude, giveRangedSkill } from "../fight-engine/fight-lib.mjs";
 
 const { evaluate, FOUNDRY } = await import(pathToFileURL(path.resolve("tools/claude-login.mjs")).href);
 const SE = await import(pathToFileURL(path.resolve("dm-kit/voice/foundry-module/malus-narrator/sky-engine.js")).href);
@@ -57,6 +57,14 @@ const newDigest = async (before, re, ms = 90000) => {
 };
 const forceTable = (rolls) => ev(`MalusTests.ask("force", ${J(rolls)})`, 15000);
 const forceFight = (rolls) => ev(`MalusFight.ask("force", ${J(rolls)})`, 15000);
+// an attack's card as the system made it (#118): its list of modifiers whole, the characteristic it was rolled on, its text
+const cardOf = (id) => inPage((id) => {
+  const m = game.messages.get(id), t = m?.system?.test, b = t?.result?.breakdown ?? t?.context?.breakdown ?? {};
+  let char = null;
+  try { char = t?.characteristicKey ?? null; } catch {}
+  return { mods: String(b.modifiersBreakdown ?? "").replace(/<[^>]*>/g, " ").replace(/\s+/g, " ").trim(), char, target: Number(t?.result?.target ?? NaN),
+    size: t?.preData?.options?.sizeModifier ?? null, content: String(m?.content ?? "").replace(/<[^>]*>/g, " ").replace(/\s+/g, " ").trim().slice(0, 600) };
+}, id);
 // a line the table's window sent the DM with a rolled owed test (the take-off's words ride on that turn, not the digest)
 const tableLine = (t0, re, ms = 45000) => waitFor(async () => ((await ev(`MalusTests.ask("state")`, 20000)).lines ?? []).filter((x) => x.at >= t0).map((x) => String(x.text)).find((x) => re.test(x)) ?? null, ms, 1500);
 
@@ -330,9 +338,10 @@ try {
   const pressed = card ? await PD.run((id) => { const el = document.querySelector(`[data-message-id="${id}"]`); const b = el && [...el.querySelectorAll("button, a[data-action], [data-action]")].find((x) => /pay/i.test(`${x.dataset?.action ?? ""} ${x.textContent}`)); if (!b) return "no Pay button"; b.click(); return "clicked"; }, card) : "no card";
   info(`3. Pay: ${pressed}`);
   craftActor = await waitFor(() => inPage(({ id, t0 }) => { const a = game.actors.find((a) => a.getFlag("world", "malusSky")?.owner === id && (a.getFlag("world", "malusSky")?.made ?? 0) >= t0 && !a.getFlag("world", "buildBin"));
-    return a ? { id: a.id, name: a.name, type: a.type, vt: a.system?.vehicleType ?? null, owners: game.users.filter((u) => !u.isGM && a.testUserPermission(u, "OWNER")).map((u) => u.name), sandbox: !!a.getFlag("world", "sandbox") } : null; }, { id: D.id, t0: startedAt }), 30000);
+    return a ? { id: a.id, name: a.name, type: a.type, vt: a.system?.vehicleType ?? null, weapons: a.items.filter((i) => i.type === "weapon").map((i) => i.name), owners: game.users.filter((u) => !u.isGM && a.testUserPermission(u, "OWNER")).map((u) => u.name), sandbox: !!a.getFlag("world", "sandbox") } : null; }, { id: D.id, t0: startedAt }), 30000);
   check(!!craftActor && craftActor.type === "vehicle" && craftActor.owners.includes(D.player) && craftActor.sandbox, "3. paid: the craft is made from the Dwarfs sheet, a vehicle, its player's, in the sandbox", craftActor);
   if (!craftActor) throw new Error("no craft was made after the Pay");
+  check(craftActor.weapons.includes("Steam Gun"), "3. #118: the bought Gyrocopter carries its Steam Gun from the Dwarfs items pack (the pack's sheet has none)", craftActor.weapons);
   const l3 = await newDigest(d3, /was made from the Dwarfs sheet, owned by their player/, 60000);
   check(!!l3, "3. the DM's digest says so", l3);
   gyro = await waitFor(() => inPage((id) => window.__sk.box(window.__sk.of(id)), craftActor.id), 15000);
@@ -391,15 +400,39 @@ try {
         const ai = a.items.find((i) => i.type === "ammunition"), wi = a.items.find((i) => i.type === "weapon" && i.name === "Bow");
         if (ai && wi) await wi.update({ "system.currentAmmo.value": ai.id, "system.equipped.value": true });
       }
-      return { weapons: a.items.filter((i) => i.type === "weapon").map((i) => i.name), ammo: a.items.filter((i) => i.type === "ammunition").map((i) => `${i.name} x${i.system?.quantity?.value}`) };
+      return { uuid: a.uuid, weapons: a.items.filter((i) => i.type === "weapon").map((i) => i.name), ammo: a.items.filter((i) => i.type === "ammunition").map((i) => `${i.name} x${i.system?.quantity?.value}`) };
     }, { name, bow: probe.bow, arrow: probe.arrow });
     await inPage(async ({ n, x }) => { const t = window.__sk.tok(n); await t.update({ x }, { animate: false }); await window.__sk.sleep(1200); return true; }, { n: GOB, x: gob.x + 800 });
-    info(`6. the goblin armed: ${J(await arm(GOB))}`);
+    const gobArmed = await arm(GOB);
+    info(`6. the goblin armed: ${J(gobArmed)}`);
+    // #118: a Core Goblin has no Ranged (Bow): no Ranged Test without the weapon's own Specialisation (Core p. 297), the
+    // line is refused and names what it can attack with (the system would roll the Bow on Ballistic Skill all the same)
+    const t6 = Date.now() - 2000;
+    const u6 = await ev(`MalusFight.ask("attack", ${J({ line: `> Attack: ${GOB} on ${gyro.name}, Bow`, mode: MODE })})`, 60000).catch((e) => ({ error: e.message }));
+    const told6 = ((await ev(`MalusFight.ask("state")`, 15000).catch(() => null))?.lines ?? []).filter((l) => l.at >= t6).map((l) => l.text).join(" | ");
+    check(!u6?.messageId && /has no Ranged \(Bow\).*Core p\. 297.*cannot shoot the Bow/.test(told6), "6. #118: a goblin with no Ranged (Bow) is refused the Bow shot by the book (Core p. 297), told what it can attack with", { u6, told6: told6.slice(0, 600) });
+    info(`6. its Ranged (Bow) given: ${J(gobArmed?.uuid ? await giveRangedSkill(gobArmed.uuid, "bow") : { error: "no uuid" })}`);
     await forceFight([{ roll: 97 }, { roll: 3 }]);
     const a6 = await ev(`MalusFight.ask("attack", ${J({ line: `> Attack: ${GOB} on ${gyro.name}, Bow`, mode: MODE })})`, 60000).catch((e) => ({ error: e.message }));
     const m6 = a6?.messageId ? await inPage((id) => { const t = game.messages.get(id)?.system?.test; return JSON.stringify({ mod: t?.preData?.testModifier ?? null, tip: t?.result?.breakdown ?? t?.context?.breakdown ?? null }).slice(0, 1500); }, a6.messageId) : J(a6).slice(0, 400);
     info(`6. the goblin's shot at the flying craft, as the card counted it: ${m6}`);
     check(/Flying target: one range band further/.test(m6 ?? ""), "6. a shot at the flier counts one range band further (by code)", m6);
+    const c6 = a6?.messageId ? await cardOf(a6.messageId) : null;
+    info(`6. #118: the card: ${J(c6)}`);
+    check(/Shooting at an Enormous target: Gyrocopter, 5 yards long \(Dwarfs\), Core p\. 162 \(\+40 Modifier\)/.test(c6?.mods ?? "") && !/Tiny/.test(c6?.mods ?? ""),
+      "6. #118: the shot at the gyrocopter counts it Enormous (+40) by the books, the system's Tiny (-30) taken off the card", c6);
+    check(c6?.size === 40, "6. #118: the test keeps the book's Size (+40), so a hit only its Size made is at +0 SL (Core p. 162)", c6?.size);
+    check(!!c6 && c6.char !== "ws" && !/\(Weapon Skill\)/.test(c6.content), "6. #118: a goblin with Ranged (Bow) shoots on it, not on Weapon Skill", c6);
+    // the same shot at a sheet left at the system's default Length (25, an Average target there): the system gives it no
+    // Size, so nothing is taken back and the target is the same
+    const len = (v) => inPage(async ({ n, v }) => { const a = window.__sk.tok(n).actor, was = a.system.details.length?.value ?? null; await a.update({ "system.details.length.value": v }); return { was, size: a.system.details.size?.value ?? null }; }, { n: gyro.name, v });
+    const l6 = await len(25);
+    try {
+      await forceFight([{ roll: 97 }, { roll: 3 }]);
+      const b6 = await ev(`MalusFight.ask("attack", ${J({ line: `> Attack: ${GOB} on ${gyro.name}, Bow`, mode: MODE })})`, 60000).catch((e) => ({ error: e.message }));
+      const d6 = b6?.messageId ? await cardOf(b6.messageId) : null;
+      check(!!d6 && d6.target === c6?.target && d6.size === 40, `6. #118: at a Length of 25 (the system: ${l6.size}) the shot's target is the same, ${c6?.target}`, { l6, d6, b6: b6?.messageId ? undefined : b6 });
+    } finally { await len(l6.was); }
   } else fail("6. no Bow and arrows in the Core items pack to arm the goblin", probe);
 
   // ---------- 7. coal: the steam gun twice makes it 4 hours; an hour left; out ----------
@@ -471,6 +504,21 @@ try {
     info(`10. cast: ${c10.split("\n")[0]}`);
     check(/Crew: Aboard /.test(c10), "10. cast with crew: the crew is put aboard and named", c10);
     const ng = await waitFor(() => tok(NPCGYRO), 10000);
+    const ngArms = ng ? await inPage((id) => window.__sk.scene().tokens.get(id)?.actor?.items.filter((i) => i.type === "weapon").map((i) => i.name) ?? null, ng.id) : null;
+    // #118: how the system fires a vehicle sheet's weapon (on whose skill), read from its own code for the guide's line
+    const vw = await inPage(async () => {
+      const src = [...(game.system.esmodules ?? [])][0] ?? "wfrp4e.js";
+      const txt = await (await fetch(`/systems/${game.system.id}/${src}`)).text();
+      const out = [];
+      for (let i = txt.indexOf("setupWeapon("); i >= 0 && out.length < 6; i = txt.indexOf("setupWeapon(", i + 1)) {
+        const w = txt.slice(Math.max(0, i - 300), i + 200);
+        if (/vehicle/i.test(w)) out.push(w.replace(/\s+/g, " "));
+      }
+      return { src, size: txt.length, near: out };
+    }).catch((e) => ({ error: e.message }));
+    info(`10. #118: the system's own code firing a vehicle's weapon (setupWeapon beside "vehicle"): ${J(vw).slice(0, 3000)}`);
+    check(/zz NPC Gyrocopter carries its Steam Gun \(Dwarfs\)/.test(c10) && (ngArms ?? []).filter((n) => n === "Steam Gun").length === 1,
+      "10. #118: a cast Gyrocopter carries one Steam Gun from the Dwarfs items pack, and the cast's answer says so", { c10: c10.slice(0, 600), ngArms });
     const crew = ng ? await inPage((id) => { const t = window.__sk.scene().tokens.find((x) => x.flags?.world?.malusAboard?.craft === id); return t ? { id: t.id, name: t.name, sail: t.actor.itemTypes.skill.filter((i) => /^sail\s*\(\s*skycraft/i.test(i.name)).map((i) => i.system?.advances?.value) } : null; }, ng.id) : null;
     info(`10. the crew: ${J(crew)}${probe.crewDwarf ? "" : " (no Dwarf NPC sheet in the packs: another NPC stands in, given Sail below)"}`);
     if (ng && crew) {
@@ -499,9 +547,9 @@ try {
           await a.createEmbeddedDocuments("Item", [am, w]);
           const ai = a.items.find((i) => i.type === "ammunition"), wi = a.items.find((i) => i.type === "weapon" && i.name === "Bow");
           if (ai && wi) await wi.update({ "system.currentAmmo.value": ai.id, "system.equipped.value": true });
-          return a.items.filter((i) => i.type === "weapon").map((i) => i.name);
+          return { uuid: a.uuid, weapons: a.items.filter((i) => i.type === "weapon").map((i) => i.name) };
         }, { id: crew.id, bow: probe.bow, arrow: probe.arrow });
-        info(`10. the crew armed: ${J(armed)}`);
+        info(`10. the crew armed: ${J(armed)}; its Ranged (Bow) (#118, Core p. 297): ${J(await giveRangedSkill(armed.uuid, "bow"))}`);
         await forceFight([{ roll: 97 }, { roll: 3 }]);
         const a10 = await ev(`MalusFight.ask("attack", ${J({ line: `> Attack: ${crew.name} on ${GOB}, Bow`, mode: MODE })})`, 60000).catch((e) => ({ error: e.message }));
         const m10 = a10?.messageId ? await inPage((id) => { const t = game.messages.get(id)?.system?.test; return JSON.stringify({ mod: t?.preData?.testModifier ?? null, tip: t?.result?.breakdown ?? t?.context?.breakdown ?? null }).slice(0, 1500); }, a10.messageId) : J(a10).slice(0, 400);

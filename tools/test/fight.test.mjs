@@ -1420,3 +1420,93 @@ test("offhandOf: the equipped weapon in the secondary hand, or the named one whe
   assert.equal(F.offhandOf({ itemTypes: { weapon: [w("Sword", false)] } }), null);
   assert.equal(F.offhandOf(null), null);
 });
+
+// ---------- #118: a ranged weapon needs its Ranged Specialisation (Core p. 297); a shot at a vehicle counts its Size ----------
+// a shot set up by the system: a Crossbow (or the named group) at a target, the characteristic it chose
+const rangedTest = ({ group = "crossbow", name = "Crossbow", skills = [], char = "ws", ws = 30, bs = 45, mod = 0, breakdown = "" } = {}) => ({
+  item: { type: "weapon", name, uuid: `Item.${name}`, system: { isRanged: true, weaponGroup: { value: group } } },
+  actor: { system: { characteristics: { ws: { value: ws }, bs: { value: bs } } },
+    itemTypes: { skill: skills.map(([n, t]) => ({ name: n, system: { total: { value: t } } })) } },
+  preData: { testModifier: mod, characteristic: char, options: {} },
+  context: { targets: [], breakdown: { modifier: mod, modifiersBreakdown: breakdown } },
+});
+
+test("rangedLabel: a shot with no skill for it says Ballistic Skill on its card, as the system rolls it, its target left alone", () => {
+  foundry();
+  let t = rangedTest();
+  t.context.breakdown.characteristic = "30 (Weapon Skill)";
+  assert.equal(F.rangedLabel(t), true);
+  assert.equal(t.context.breakdown.characteristic, "45 (Ballistic Skill)");
+  assert.equal(t.preData.characteristic, "bs");
+  assert.equal(t.preData.testModifier, 0, "the system rolls it on Ballistic Skill already: nothing is added (PC run of 2026-12-23)");
+  assert.equal(F.rangedLabel(t), false, "once");
+  t = rangedTest({ skills: [["Ranged (Crossbow)", 50]] });
+  t.item.system.getSkillToUse = (a) => a.itemTypes.skill[0];
+  assert.equal(F.rangedLabel(t), false, "a skill the system found: its own card");
+  t = rangedTest();
+  t.item.system.isRanged = false;
+  assert.equal(F.rangedLabel(t), false, "a melee weapon");
+  assert.equal(F.rangedLabel(null), false);
+  t = rangedTest();
+  foundry({ engine: false });
+  F.afterSetup(t);
+  assert.equal(t.preData.characteristic, "bs", "afterSetup puts it right in every window");
+  assert.equal(t.preData.testModifier, 0);
+});
+
+test("vehicleOdds: a shot at a vehicle counts its Size by the books in place of the system's, once, its line on the card", () => {
+  const words = () => {   // the system's words and sizes (wfrp4e.js 21087-21122)
+    foundry();
+    globalThis.game.i18n = { localize: (k) => (k === "CHAT.TestModifiers.AttackingLarger" ? "Attacking a larger creature." : k),
+      format: (k, { size }) => (k === "CHAT.TestModifiers.ShootingSizeModifier" ? `Shooting at a ${size} target.` : k) };
+    globalThis.game.wfrp4e = { config: { actorSizes: { tiny: "Tiny", avg: "Average", lrg: "Large" } } };
+  };
+  words();
+  const craft = (name, size) => ({ type: "vehicle", name, system: { details: { size: { value: size } } } });
+  const gyro = { id: "g1", name: "zz NPC Gyrocopter", actor: craft("Gyrocopter", "tiny") };
+  const wagon = { id: "w1", name: "Wagon", actor: craft("Wagon", "avg") };
+  const coach = { id: "c1", name: "Coach", actor: craft("Coach", "lrg") };
+  const orc = { id: "o1", name: "Orc", actor: { type: "npc", name: "Orc" } };
+  const scene = { id: "s1", tokens: new Map([["g1", gyro], ["w1", wagon], ["c1", coach], ["o1", orc]]) };
+  const scenes = { get: (id) => (id === "s1" ? scene : undefined) };
+  globalThis.game.scenes = scenes;
+  // had: what the system's Size gave the shot, kept in its options (left out when 0)
+  const at = (tok, had = 0, breakdown = "", mod = had) => {
+    const t = rangedTest({ group: "bow", name: "Bow", char: "bs", mod, breakdown });
+    if (had) t.preData.options.sizeModifier = had;
+    t.context.targets = [{ scene: "s1", token: tok }];
+    return t;
+  };
+  let t = at("g1", -30, "<p>&#8226; Shooting at a Tiny target. (-30 Modifier)<br>&#8226; Range - Short Range (+20 Modifier)</p>", -10);
+  assert.equal(F.vehicleOdds(t), 70);
+  assert.equal(t.preData.testModifier, 60, "-30 taken back, +40 for an Enormous Gyrocopter, the range's +20 kept");
+  assert.equal(t.context.breakdown.modifier, 60);
+  assert.doesNotMatch(t.context.breakdown.modifiersBreakdown, /Tiny/);
+  assert.match(t.context.breakdown.modifiersBreakdown, /&#8226; Range - Short Range \(\+20 Modifier\)/);
+  assert.match(t.context.breakdown.modifiersBreakdown, /&#8226; Shooting at an Enormous target: Gyrocopter, 5 yards long \(Dwarfs\), Core p\. 162 \(\+40 Modifier\)/);
+  assert.equal(t.preData.options.sizeModifier, 40, "a hit only its Size made is at +0 SL (Core p. 162): the system reads it here");
+  assert.equal(F.vehicleOdds(t), 0, "once");
+  t = at("w1");
+  assert.equal(F.vehicleOdds(t), 20, "a sheet at the default Length: the system gave no Size, so nothing is taken back");
+  assert.equal(t.preData.testModifier, 20);
+  assert.equal(t.preData.options.sizeModifier, 20);
+  t = at("w1", 10, "<p>&#8226; Attacking a larger creature. (+10 Modifier)</p>");
+  assert.equal(F.vehicleOdds(t), 10, "a small shooter's +10 for a larger target makes way for the book's +20");
+  assert.equal(t.preData.testModifier, 20);
+  assert.doesNotMatch(t.context.breakdown.modifiersBreakdown, /larger/);
+  t = at("c1", 20, "Shooting at a Large target. (+20 Modifier)");
+  assert.equal(F.vehicleOdds(t), 0, "the system's Size is the book's: left as it is");
+  assert.match(t.context.breakdown.modifiersBreakdown, /Shooting at a Large target\. \(\+20 Modifier\)/);
+  globalThis.MalusSky = { vehicleNames: () => "Gundrik's Gyrobomber / Gyrobomber" };
+  assert.equal(F.vehicleOdds(at("g1", -30)), 90, "a Gyrobomber is Monstrous (8 yards)");
+  delete globalThis.MalusSky;
+  assert.equal(F.vehicleOdds(at("o1")), 0, "not a vehicle");
+  t = at("g1");
+  t.item.system.isRanged = false;
+  assert.equal(F.vehicleOdds(t), 0, "a blow: Size is for shooting (Core p. 162)");
+  t = at("g1", -30);
+  foundry({ engine: false });
+  globalThis.game.scenes = scenes;
+  F.afterSetup(t);
+  assert.equal(t.preData.testModifier, 40, "afterSetup puts it right in every window, the system's words or none");
+});

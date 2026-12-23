@@ -111,6 +111,15 @@ class PlayersAndVersions(unittest.TestCase):
         r = cm.check_versions(C, st, {"versions": dict(st["versions"])})
         self.assertIn("nothing updated", r["detail"])
 
+    def test_the_game_system_is_pinned(self):
+        """WFRP4e stays on 10.1.2 until its update has a build of its own (Dustin, 2026-12-22)."""
+        c = dict(C, system_pin="10.1.2")
+        self.assertEqual(cm.check_versions(c, st_with(GOOD), None)["state"], "info")
+        r = cm.check_versions(c, st_with(dict(GOOD, system={"version": "10.2.1"})), None)
+        self.assertEqual(r["state"], "warn")
+        self.assertIn("10.2.1", r["detail"])
+        self.assertIn("10.1.2", r["detail"])
+
 
 class Backup(unittest.TestCase):
     def test_backup_state(self):
@@ -136,6 +145,12 @@ class Backup(unittest.TestCase):
             path, hours, n = cm.backup_state(dict(C, backups=d))
             self.assertEqual(os.path.basename(path), name)
             self.assertLess(hours, 0.5)
+
+    def test_words_after_the_date_do_not_make_an_old_backup_new(self):
+        """The move to J: (2026-12-23) gave every old copy a new creation time."""
+        with tempfile.TemporaryDirectory() as d:
+            os.makedirs(os.path.join(d, "malus-2026-11-18_232513-before-map-rebuild"))
+            self.assertGreater(cm.backup_state(dict(C, backups=d), now=time.mktime((2026, 12, 23, 0, 0, 0, 0, 0, -1)))[1], 800)
 
 
 class RepoSync(unittest.TestCase):

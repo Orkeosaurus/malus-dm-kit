@@ -461,6 +461,13 @@
    "words": ["gyrocopter", "gyrobomber", "war balloon", "airship", "skycraft", "sky pilot"]
   },
   {
+   "file": "guide/mounts/vehicle-shots.md",
+   "when": "a vehicle (a skycraft, coach, cart, wagon or boat) is shot at, or a skycraft's own gun fires.",
+   "event": ["skycraft"],
+   "tool": [],
+   "words": ["steam gun", "clattergun", "aerial bomb"]
+  },
+  {
    "file": "guide/tools/clocks.md",
    "when": "a visible countdown for the players is wanted, or one ticks.",
    "event": [],
