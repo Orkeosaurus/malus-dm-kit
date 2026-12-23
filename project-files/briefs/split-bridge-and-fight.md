@@ -3,8 +3,8 @@
 Thread "Split bridge.py and fight.js by job" (Opus 5.6, 2026-12-23). Suggestion 8 of the project review; Dustin picked it
 at 11:54 PM ET on 12-22 ("work on 1, 2, 6, 8").
 
-**Status: READY, no code moved yet. Turn: right after magic 2a (#93, branch `7j5jww`) has passed its PC test.** The
-split itself is done and proved on a throwaway copy; the scripts that do it are in `split-bridge-and-fight/`.
+**Status: READY (spec #128), no code moved yet. Turn: right after magic 2a (#93, branch `7j5jww`) has passed its PC
+test.** The split itself is done and proved on a throwaway copy; the scripts that do it are in `split-bridge-and-fight/`.
 
 ## Goal
 
