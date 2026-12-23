@@ -3,7 +3,7 @@
 //   node project-files/briefs/split-bridge-and-fight/split_fight.mjs            says what goes where, writes nothing
 //   node project-files/briefs/split-bridge-and-fight/split_fight.mjs --write    writes the parts and the new fight.js
 //   node project-files/briefs/split-bridge-and-fight/split_fight.mjs --same <old fight.js>
-//        proves the parts on disk hold the old file's code: every declaration's text is the same but for the five edits below
+//        proves the parts on disk hold the old file's code: every declaration's text is the same but for the edits below
 // A name no part claims stops it (UNASSIGNED): a build that landed since added it; give it a part in PARTS.
 import fs from "node:fs";
 import path from "node:path";
@@ -50,9 +50,9 @@ const PARTS = {
 // The only code that changes: `playing` was written from two parts (an import cannot be), and F read BUILD, which stays in
 // fight.js, before it exists.
 const EDITS = {
-  "fight-run": [["let playing = Promise.resolve();", "RUN.playing = Promise.resolve();"], ["playing = playing.then", "RUN.playing = RUN.playing.then"]],
+  "fight-run": [["playing = playing.then", "RUN.playing = RUN.playing.then"]],
   "fight-test": [["playing = playing.then", "RUN.playing = RUN.playing.then"], ["build: BUILD, quiet", "build: F.build, quiet"]],
-  "fight-table": [["const F = { build: BUILD, ", "const F = { "]],
+  "fight-table": [["const F = { build: BUILD, ", "const F = { "], ["told: 0, last: null };", "told: 0, last: null, playing: Promise.resolve() };"]],
 };
 
 function read(file) {
@@ -153,7 +153,7 @@ const importLines = (p) => [...wants[p]].sort(([a], [b]) => (a.startsWith("./fig
 
 const files = {};
 for (const p of Object.keys(PARTS)) {
-  const body = edited(p, inPart(p).map((it) => chunks.get(it)).join("")).replace(/export RUN\.playing/, "RUN.playing").replace(/^\n+/, "");
+  const body = edited(p, inPart(p).map((it) => chunks.get(it)).join("")).replace(/^let playing = Promise\.resolve\(\);\n/m, "").replace(/^\n+/, "");
   if (p !== "fight") {
     files[p] = `// Fights by code (fight.js), a part: ${PARTS[p][0]}\n// fight.js holds the map of the parts and passes on what other files import.\n${importLines(p).join("\n")}\n\n${body}`;
     continue;

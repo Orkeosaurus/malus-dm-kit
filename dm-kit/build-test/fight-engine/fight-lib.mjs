@@ -3,6 +3,7 @@
 // state), the table check, the sandbox fight's set-up (the hub, one sandbox copy a player owns, a Core "Human" cast
 // as "Test Bandit", both on the combat tracker unless the DM is to start the fight) and the player's side (player()).
 // Run the scripts from the clone's top folder (tools/claude-login.mjs is found from there).
+import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import { state, post } from "../fresh-conversation/lib.mjs";
@@ -81,9 +82,14 @@ export const STATE = `(() => ({ world: game.world?.id ?? null, ready: !!game.rea
   active: game.scenes.active ? { id: game.scenes.active.id, name: game.scenes.active.name } : null }))()`;
 
 // reload the hidden login's page and wait for the world in it (a test whose own build changed calls it too)
+const MODULE = path.join(HERE, "..", "..", "voice", "foundry-module", "malus-narrator");
 export async function reloadClaude() {
   let was = null;
   try { was = await ev("performance.timeOrigin", 5000); } catch {}
+  // the module's files fetched past the browser's cache first: BUILD speaks for fight.js alone, and a plain reload can keep
+  // an old copy of a part (fight-*.js)
+  const urls = fs.readdirSync(MODULE).filter((n) => /\.(m?js|json|css)$/.test(n)).map((n) => `modules/malus-narrator/${n}`);
+  try { await ev(`Promise.allSettled(${JSON.stringify(urls)}.map((u) => fetch(u, { cache: "reload" }))).then((r) => r.length)`, 30000); } catch {}
   try { await ev("setTimeout(() => location.reload(), 100), 'reloading'", 5000); } catch {}
   const end = Date.now() + 90000;
   while (Date.now() < end) {

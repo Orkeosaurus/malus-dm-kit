@@ -1,0 +1,268 @@
+// Fights by code (fight.js), a part: What the DM is told (pure): the line of every result, refusal, misfire, scatter, Blast and Deathblow. pages.py's look-ups match these words.
+// fight.js holds the map of the parts and passes on what other files import.
+import { fireWords } from "./blast-engine.js";   // scatter #120, Blast #121
+import { PASSED } from "./late-spend.js";   // a Fortune spend after the hit landed (#105)
+import { signed } from "./fight-lines.js";
+import { DEAR_MS } from "./fight-rules.js";
+
+export const TAG = "[Fight, from the DM Helper. Worked out and applied by code: do not apply anything yourself.]";
+// "Lambert fell 4 yards (Core p. 166), landed +1 SL: counted as 2 yards. Rolled 1d10 + 6: 7 + 6 = 13."
+function fallText(fall) {
+  const how = fall.feet != null ? `${fall.feet} feet (${fall.yards} yards)` : `${fall.yards} yard${fall.yards === 1 ? "" : "s"}`;
+  const l = fall.landed;
+  const land = !l ? "" : l.pass ? `, landed ${signed(l.sl)} SL: counted as ${fall.counted} yard${fall.counted === 1 ? "" : "s"}`
+    : `, landed ${l.sl < 0 ? l.sl : "-0"} SL: a failed landing takes nothing off`;
+  const head = `fell ${how} (Core p. 166)${land}`;
+  if (!fall.counted) return `${head}${l?.pass ? ", so no damage." : ": less than a yard, so no damage."}`;
+  const r = fall.roll;
+  return `${head}.${r ? ` Rolled ${r.formula}: ${r.die} + ${r.add} = ${r.total}.` : ""}`;
+}
+// An Engaged character's shot with no Pistol (Core p. 161: "You cannot make ranged attacks whilst Engaged, unless you are
+// armed with a ranged weapon that has the Pistol Quality"): why the line did nothing, and what would work.
+export const shotRefusal = (who, names = []) => `${who} is Engaged with ${names.length ? names.join(", ") : "a foe"}: no ranged attack without a Pistol (Core p. 161). Disengage first, attack in melee, or "> Do: not engaged ${who}" if you rule otherwise.`;
+
+// ---------------------------------------------------------------- a held hit (#103, brief held-hit-and-fortune-card.md)
+// While a hit waits on its player the DM is told so in its digest (never a turn), and a "> Damage:" line that would
+// apply the same hit a second time is refused. The card that said "Apply Damage" stays out of the digest (ownsCard).
+export const HOLD_HEAD = "[Fight, from the DM Helper.]";
+export function holdLine({ pc, player, seconds, moment = false } = {}) {
+  const why = moment ? "they asked for a moment; up to 2 minutes" : `they may spend Fortune; up to ${Math.max(1, Math.round(Number(seconds) || 0))} seconds`;
+  return `${HOLD_HEAD} A hit on ${pc} waits on ${player} (${why}). Code lands it and tells you what it did. Until that line comes: apply nothing (no "> Damage:"), do not tell the hit, and do not say what a spend would change (their private note says it).`;
+}
+export const heldRefusal = (what, token) => `${HOLD_HEAD} "${what}" did nothing: the hit on ${token} was held for its player and code applies it once (its own line says what it did). For other harm, write the line again.`;
+// What an attack's card said, for the line when code cannot finish it (the card itself stays out of the digest).
+// c: {attacker, defender, winner, diff, damage, loc, blast (its yards, when the throw's roll struck), and for an
+// Incendiary's hit ablaze, weapon (#121)}
+export function cardText(c) {
+  if (!c?.attacker || !c?.defender) return "";
+  if (c.winner !== "attacker") return `The card said: ${c.defender} won against ${c.attacker}${c.diff ? ` by ${c.diff} SL` : ""}.`;
+  const dmg = fireWords(c) ? `: ${fireWords(c)}` : c.damage != null && c.damage !== "" ? `: ${c.damage} damage${c.loc ? ` to the ${c.loc}` : ""}` : (c.loc ? `, ${c.loc}` : "");
+  return `The card said: ${c.attacker} hit ${c.defender}${c.diff ? `, won by ${c.diff} SL` : ""}${dmg}.`;
+}
+// blastSaid: the Blast's own words when it went off before the failure ("" when it did not)
+export function failLine({ error, applied = false, card = null, blastSaid = "" } = {}) {
+  const said = applied ? "" : cardText(card);
+  const fire = !blastSaid && card?.winner === "attacker" && fireWords(card) ? `"> Do: condition ${card.defender}, Ablaze ${card.ablaze}"` : "";   // an Incendiary's hit (#121)
+  const missed = !blastSaid && card?.blast ? ` Its Blast ${card.blast} was not worked out: everyone else within ${card.blast} yards is caught too (Core p. 297).` : "";
+  const hit = fire ? `The ${card.weapon} does no damage of its own, and its Ablaze was not given: write ${fire}.` : applied && !fireWords(card) ? "Its damage was applied." : "";
+  const next = applied || blastSaid
+    ? `${[hit, blastSaid && `${blastSaid} All of that was applied.`].filter(Boolean).join(" ")}${missed} Work out the rest by the book (a Critical Wound, Advantage).`
+    : `Nothing was applied. Work it out by the book and ${fire ? `give its Ablaze with ${fire}` : "name its harm with a \"> Damage:\" line"}.${missed}`;
+  return `${TAG} An attack could not be finished by code (${error}). ${said ? `${said} ` : ""}${next}`;
+}
+
+const testText = (t) => `${t.roll} against ${t.target} (${signed(t.sl)} SL${t.crit ? ", a Critical" : ""}${t.fumble ? ", a Fumble" : ""})`;
+function critText(c) {
+  if (c.deflected) return `${c.on}'s ${c.deflected} took 1 damage instead of a Critical Wound to the ${c.loc} (Critical Deflection, Core p. 299).`;
+  if (c.error) return `A Critical Wound to ${c.on}'s ${c.loc} is due, but ${c.error}: roll it from the card.`;
+  const mod = c.modifier ? ` ${signed(c.modifier)}` : "";
+  const w = c.wounds && !/^0$/.test(String(c.wounds)) ? ` (${c.wounds} Wounds)` : "";
+  // #53 (2026-11-23): "not yours to roll" alone read to the DM as "not the player's"; a PC's test names its roller
+  const own = c.waits && c.rolls ? ` Its own test waits for ${c.rolls} in ${c.waits}: theirs to roll, never yours. Its Wounds and Conditions land once it is rolled.`
+    : c.waits ? ` Its own test waits in ${c.waits}: its Wounds and Conditions land once it is rolled there (the code could not roll it).`
+    : c.autoRolled ? " Its own test was rolled by code in the open, and what it gives is applied." : "";
+  return `Critical Wound to ${c.on}'s ${c.loc}, rolled ${c.roll}${mod}: ${c.name}${w}.${c.text ? ` ${c.text}` : ""}${own}`;
+}
+const advText = (adv) => {
+  const e = Object.entries(adv ?? {});
+  return e.length ? `Advantage: ${e.map(([who, n], i) => `${who} ${i === 0 ? "has " : ""}${n}`).join(", ")}.` : "";
+};
+const roundText = (f) => (f.round ? `Round ${f.round}.${f.next ? ` Next: ${f.next}'s turn.` : ""}` : "No fight on the combat tracker.");
+
+// The one line the DM gets for an attack. f: {attacker, defender, weapon, ranged, atk, def, unopposed, failedShot,
+// winner, diff, hit: {loc, damage, wounds, before, after, ward, unknown, ablazeOnly (an Incendiary's, #121)}, crits, oops, notes, advantage, round, next}
+const oopsText = (o) => `${o.who} fumbled. Oops!, rolled ${o.roll}: ${o.text} (not applied: play it; Wounds it costs are a "> Damage:" line).`;
+export function resultLine(f) {
+  const out = [TAG];
+  out.push(`${f.attacker} ${f.ranged ? "shot at" : "attacked"} ${f.defender}${f.weapon ? ` (${f.weapon})` : ""}: ${testText(f.atk)}.`);
+  if (f.def) out.push(`${f.defender} defended with ${f.def.how}: ${testText(f.def)}.`);
+  else if (f.unopposed) out.push(`${f.defender} did not defend (${f.unopposed}).`);
+  if (f.failedShot) out.push("Miss: the shot failed.", scatterText(f.scatter));   // a missed throw scatters (#120)
+  else if (f.winner !== "attacker") out.push(f.def ? `Miss: ${f.defender} won by ${f.diff} SL.` : "Miss: the attack failed.");
+  else if (f.hit?.unknown) out.push(`Hit, ${f.hit.loc}: the weapon has no damage number, so nothing was applied. Name it with a "> Damage:" line.`);
+  else if (f.hit?.ablazeOnly) out.push(`Hit, ${f.hit.loc}: the ${f.weapon || "weapon"} does no damage of its own (Core p. 295: its Damage is Special, only its Ablaze).`);
+  else if (f.hit) {
+    out.push(`Hit, ${f.hit.loc}: ${f.hit.damage} damage${f.hit.ward ? ", but a Ward saved it" : `, ${f.hit.wounds} after armour and Toughness`}.`);
+  }
+  for (const c of f.crits ?? []) out.push(critText(c));
+  // after the Critical Wounds, which cost Wounds of their own: the sheet as it ends up
+  if (f.winner === "attacker" && !f.failedShot && f.hit && !f.hit.unknown && !(f.hit.ablazeOnly && f.hit.after === f.hit.before)) out.push(`${f.defender} Wounds ${f.hit.before} -> ${f.hit.after}.`);
+  if (f.blast) out.push(blastText(f.blast));         // everyone else the Blast caught (#121), where it struck or landed
+  if (f.misfire) out.push(misfireText(f.misfire));   // the shooter's own hit and the weapon gone (#119), then the Fumble's Oops!
+  for (const o of f.oops ?? []) out.push(oopsText(o));
+  out.push(...(f.notes ?? []));
+  const a = advText(f.advantage);
+  if (a) out.push(a);
+  out.push(roundText(f));
+  // a held hit that landed: its time for Fortune is over, so the DM never offers it (#105 B4)
+  if (f.held && f.winner === "attacker" && !f.failedShot && f.hit && !f.hit.unknown) out.push(PASSED);
+  return out.filter(Boolean).join(" ");
+}
+
+// The line for a "> Damage:" line. f: {who, amount, loc, ignore, lost, before, after, ward, crits, notes, round, next}
+export function damageLine(f) {
+  const ign = { armour: ", ignoring armour", toughness: ", ignoring Toughness", all: ", ignoring armour and Toughness" }[f.ignore] ?? "";
+  const byYards = f.fall?.yards != null;
+  if (byYards && !f.fall.counted) return [TAG, `${f.who} ${fallText(f.fall)}`, ...(f.notes ?? []), f.round ? roundText(f) : ""].filter(Boolean).join(" ");
+  const out = [TAG];
+  if (byYards) out.push(`${f.who} ${fallText(f.fall)}`);
+  out.push(`${f.who} took ${f.amount} damage${f.loc ? ` to the ${f.loc}` : ""}${f.fall && !byYards ? ` from a fall${ign} (Core p. 166)` : ign}:`);
+  out.push(f.ward ? "a Ward saved it." : `${f.lost} Wounds lost.`);
+  for (const c of f.crits ?? []) out.push(critText(c));
+  if (!f.ward) out.push(`${f.who} Wounds ${f.before} -> ${f.after}.`);   // after the Critical Wounds' own
+  out.push(...(f.notes ?? []));
+  if (f.round) out.push(roundText(f));
+  return out.join(" ");
+}
+export const refusedLine = (what, why) => `${TAG} "${what}" did nothing: ${why}`;
+
+// A weapon with the Reload flaw and nothing in it cannot shoot (Core: Reload, an Extended Test for its rating in SL).
+// WFRP4e 10.1.2's setupWeapon then starts its reload test and builds its dialog with no context, which throws
+// "reading 'corruption'" (PC step 2026-11-23: wfrp4e.js WeaponDialog.setupData 21404-21408 returns {abort}, and
+// warhammer-lib's _setupTest never looks): the engine never sends one there.
+export const unloaded = (item) => item?.type === "weapon" && !!item.system?.loading && !item.system?.loaded?.value;
+// The line for an NPC whose shot went on reloading. f: {who, weapon, need, have, loaded, skill, error, round, next}
+export function reloadLine(f) {
+  const head = `${TAG} ${f.who} did not shoot: the ${f.weapon} was not loaded (Reload ${f.need}).`;
+  if (f.error) return `${head} Reloading it is its Action, an Extended Test for ${f.need} SL, and reloading it by code failed (${f.error}): play it by the book.${f.round ? ` ${roundText(f)}` : ""}`;
+  return `${head} Its Action went on reloading it, an Extended ${f.skill} Test: ${f.have} of ${f.need} SL, ${f.loaded
+    ? "loaded: it can shoot on a later turn" : "not loaded yet (each Action it spends goes on with it)"}. ${roundText(f)}`;
+}
+// How long a misfire waits before it lands: a PC's while they hold Fortune and the roll was not rerolled with it already
+export const misfireHoldFor = ({ pc = false, fortune = 0, rerolled = false } = {}) => (pc && Number(fortune) > 0 && !rerolled ? DEAR_MS : 0);
+// The misfire's part of the line. m: {who, weapon, damage, units, loc, lost, before, after, ward, crits, notes, destroyed,
+// left: how many of a stack are left, spent: a thrown one the throw spent, kept: why the weapon is still on the sheet,
+// error: why code could not apply the hit}
+export function misfireText(m) {
+  const head = `${m.who}'s ${m.weapon} misfired (Core p. 160): it exploded in their hand`;
+  const gone = !m.destroyed ? `The ${m.weapon} is destroyed, but taking it off ${m.who}'s sheet failed (${m.kept ?? "unknown"}).`
+    : m.spent ? `The ${m.weapon} is destroyed: the one thrown, spent by the throw.`
+      : m.left ? `The ${m.weapon} is destroyed: one off ${m.who}'s sheet, ${m.left} left.` : `The ${m.weapon} is destroyed: off ${m.who}'s sheet.`;
+  if (m.error) {
+    const dmg = m.damage != null ? `${m.damage} damage to their ${m.loc}, the units die as its SL` : `the weapon's Damage plus the units die (${m.units}) to their ${m.loc}`;
+    return `${head}, and applying it by code failed (${m.error}). By the book it is ${dmg}: name it with a "> Damage:" line. ${gone}`;
+  }
+  const out = [`${head}.`];
+  out.push(m.ward ? `${m.damage} damage to their ${m.loc}, but a Ward saved it.`
+    : `${m.damage} damage to their ${m.loc}, the units die as its SL: ${m.lost} after armour and Toughness.`);
+  for (const c of m.crits ?? []) out.push(critText(c));
+  if (!m.ward) out.push(`${m.who} Wounds ${m.before} -> ${m.after}.`);   // after the Critical Wounds' own
+  out.push(...(m.notes ?? []), gone);
+  return out.join(" ");
+}
+// The line for a misfire whose shot's target left the map while it waited (no shot line to ride on).
+// f: {who, weapon, atk: {roll, target, sl, fumble}, misfire: misfireText's record, oops: [{who, roll, text}]}
+export function misfireAloneLine(f) {
+  return [TAG, `${f.who} shot${f.weapon ? ` (${f.weapon})` : ""}: ${testText(f.atk)}. Miss: the shot failed, and its target is no longer on the map.`,
+    misfireText(f.misfire), ...(f.oops ?? []).map(oopsText)].join(" ");
+}
+// The DM's digest while a PC's misfire waits (as holdLine for a held hit)
+export function misfireHoldLine({ pc, player, weapon, seconds } = {}) {
+  return `${HOLD_HEAD} ${pc}'s ${weapon || "weapon"} misfired, and it waits on ${player} (they may spend Fortune to reroll the shot; up to ${Math.max(1, Math.round(Number(seconds) || 0))} seconds). ` +
+    `Code lands it and tells you what it did. Until that line comes: apply nothing (no "> Damage:"), do not tell the misfire, and do not say what a spend would change (their private note says it).`;
+}
+
+// ---------------------------------------------------------------- scatter and Blast (Core pp. 163, 297, 295; #120, #121)
+// The rules and the geometry: blast-engine.js. A missed throw (weapon group Throwing, or Explosives by Dustin's answer 2)
+// scatters: code rolls 1d10 and 2d10 in the open, keeps it to half the distance to the target, and lands it (a wall that
+// stops movement stops it short). A weapon with Blast that struck, or a scattered one where it lands, catches everyone
+// within its yards with no test (p. 297: "All Characters within"; put to Dustin 12-20): the one struck takes the attack's own hit
+// and no second one; every other one, the thrower too, takes the attack's damage (SL + Damage as the system works it
+// out; the weapon's Damage alone after a scatter, his answer 4) on a hit location rolled for each in the open, by
+// the system's applyDamage (spellHarm: armour, Toughness, Critical Wounds, 0 Wounds, Advantage lost). An Incendiary gives
+// each one it reaches 1+SL Ablaze (1 after a scatter), the one struck too. A defence that beat the throw spares only
+// the one who made it. A hidden token in reach is named, not hit: it is the DM's to say whether they are there; so is
+// one behind a wall that stops movement (the book does not say whether a wall stops a Blast). An untrained thrower's
+// weapon has no Qualities (Core p. 294), so no Blast: the line says why, and an Incendiary still burns the one struck.
+// A PC caught goes the way a spell's harm on a PC goes (spellHarm: their Critical Wound test in their window, Death's
+// Fate note); there is no defence for Fortune to reroll, so no wait.
+export const fmtYd = (n) => String(Math.round(Number(n) * 10) / 10);
+const andList = (xs) => (xs.length > 1 ? `${xs.slice(0, -1).join(", ")} and ${xs.at(-1)}` : String(xs[0] ?? ""));
+// The scatter's part of the line. s: {weapon, target, d10, rolled, yards, apart, half, capped, feet, words, wall, near,
+// error}
+export function scatterText(s) {
+  if (!s) return "";
+  if (s.error) return `The ${s.weapon} scatters (Core p. 163), but code could not work out where (${s.error}): roll 1d10 on the diagram and 2d10 yards, no more than half the distance to ${s.target}, and say where it lands.`;
+  const dice = s.feet ? `1d10 = ${s.d10}` : `1d10 = ${s.d10}, 2d10 = ${s.rolled} yards${s.capped ? `, no more than half the ${fmtYd(s.apart)} yards to ${s.target}: ${fmtYd(s.yards)}` : ""}`;
+  const where = s.feet === "thrower" ? "at the thrower's feet" : s.feet === "target" ? `at ${s.target}'s feet` : `${fmtYd(s.yards)} yards from ${s.target}, ${s.words}`;
+  const near = s.near?.length ? ` It came down next to ${andList(s.near)}.` : "";
+  return `The ${s.weapon} scattered (Core p. 163; ${dice}): it landed ${where}${s.wall ? ", stopped short by a wall" : ""}.${near}`;
+}
+// One the Blast caught. v: {name, pc, yards, struck, defended, amount, loc, lost, before, after, ward, crits, notes, ablaze,
+// ablazeFailed (the Ablaze the system refused), ablazeOnly (the hit did nothing else), had (burning already from this
+// throw's Blast), error}
+function caughtText(v) {
+  const fire = v.ablaze ? `${v.ablaze} Ablaze`
+    : v.ablazeFailed ? `${v.ablazeFailed} Ablaze, but giving it failed ("> Do: condition ${v.name}, Ablaze ${v.ablazeFailed}")` : "";
+  if (v.struck && v.defended) return `It went off at ${v.name}'s feet, but their defence beat the throw: they are spared.`;
+  if (v.struck && v.had) return `${v.name}, struck too, already has the Ablaze from this throw's Blast: no second.`;
+  if (v.struck) return fire ? `${v.name}, the one it struck, ${v.ablazeOnly ? "" : "also "}gets ${fire}.` : "";
+  const head = `${v.name}${v.pc ? " (a PC)" : ""}, ${fmtYd(v.yards)} yards off:`;
+  if (v.error) return `${head} code could not apply its ${v.amount} damage (${v.error}): name it with a "> Damage:" line.${fire ? ` ${v.ablazeFailed ? fire : `${fire} given`}.` : ""}`;
+  const out = [], to = v.loc === "roll" ? "a hit location the system rolled" : `the ${v.loc}`;
+  if (v.amount) out.push(v.ward ? `${head} ${v.amount} damage to ${to}, but a Ward saved it${fire ? `; ${fire}` : ""}.`
+    : `${head} ${v.amount} damage to ${to}, ${v.lost} after armour and Toughness${fire ? `, and ${fire}` : ""}.`);
+  else out.push(`${head} ${fire || "nothing"}.`);
+  for (const c of v.crits ?? []) out.push(critText(c));
+  if (v.amount && !v.ward) out.push(`${v.name} Wounds ${v.before} -> ${v.after}.`);
+  out.push(...(v.notes ?? []));
+  return out.join(" ");
+}
+// How the DM gives by hand what code left of a Blast: the weapon's damage, an Incendiary's Ablaze, or both
+const byHand = (b) => [b.damage || !b.incendiary ? `name their harm with "> Damage:" lines` : "",
+  b.incendiary ? `give each their Ablaze with "> Do: condition <name>, Ablaze ${b.ablaze || "1+SL"}"` : ""].filter(Boolean).join(" and ");
+// The Blast's part of the line. b: {weapon, rating, unused, where, scattered, sl, amount, damage, incendiary, ablaze,
+// hit, sheltered, hidden, error}
+export function blastText(b) {
+  if (!b) return "";
+  if (!(Number(b.rating) > 0)) {   // no Blast went off: an untrained thrower's weapon lost it; an Incendiary still burns the one struck
+    const out = [b.unused ? `The ${b.weapon}'s Blast ${b.unused} does not work: its thrower is not trained in its skill, and an untrained user's weapon has no Qualities (Core p. 294). Nobody${b.scattered ? "" : " else"} is caught.` : ""];
+    for (const v of b.hit ?? []) out.push(caughtText(v));
+    if (b.error) out.push(`Code could not finish it (${b.error}): what is left is yours, ${byHand(b)}.`);
+    return out.filter(Boolean).join(" ");
+  }
+  const head = `Blast ${b.rating} (Core p. 297): everyone within ${b.rating} yards of ${b.where} is caught, with no test to avoid it`;
+  const rule = b.scattered ? "the weapon's Damage, no SL, after a scatter" : `the weapon's Damage + ${b.sl} SL`;
+  if (b.error) {
+    const done = (b.hit ?? []).map(caughtText).filter(Boolean).join(" ");
+    return `${head}, but code could not work it out (${b.error}): ${byHand(b)}${b.damage ? ` (${rule})` : ""}.${done ? ` Done already, not again: ${done}` : ""}`;
+  }
+  const how = b.damage ? `${b.amount} damage each (${rule}) on a hit location rolled for each` : `no damage of its own`;
+  const fire = b.incendiary ? `, and ${b.ablaze} Ablaze each (Core p. 295, ${b.scattered ? "1 after a scatter" : "1+SL"})` : "";
+  const out = [`${head}: ${how}${fire}.`];
+  const others = (b.hit ?? []).filter((v) => !v.struck);
+  for (const v of b.hit ?? []) { const t = caughtText(v); if (t) out.push(t); }
+  if (!others.length) out.push(`Nobody else was within it.`);
+  if (b.sheltered?.length) out.push(`Within it but behind a wall, not hit by code: ${andList(b.sheltered)}. The book does not say whether a wall stops a Blast: your call; if it reaches them, ${byHand(b)}.`);
+  if (b.hidden?.length) out.push(`Hidden tokens within it, not hit by code: ${andList(b.hidden)}. If they are really there, ${byHand(b)}.`);
+  return out.join(" ");
+}
+// The DM's digest while a PC's missed Blast weapon waits on their Fortune before it scatters (as misfireHoldLine)
+export function scatterHoldLine({ pc, player, weapon, seconds } = {}) {
+  return `${HOLD_HEAD} ${pc}'s ${weapon || "weapon"} missed and will scatter and go off where it lands, and it waits on ${player} (they may spend Fortune to reroll the throw; up to ${Math.max(1, Math.round(Number(seconds) || 0))} seconds). ` +
+    `Code lands it and tells you what it did. Until that line comes: apply nothing (no "> Damage:"), do not tell where it lands, and do not say what a spend would change (their private note says it).`;
+}
+// What activated it (deathblowWhy's answer), in the line's words
+const DEATHBLOW_WHY = { kill: (d) => `${d} fell to a single blow`, swarm: () => "a Swarm's strike (p. 342)", size: () => "a strike on a smaller foe (Size, p. 341)" };
+// The line's words for a step. f: {attacker, defender, pc, wsb, step: deathblowStep's answer}
+export function deathblowNote({ attacker, defender, pc = false, wsb = 0, step } = {}) {
+  if (!step) return "";
+  const out = [];
+  if (step.sameFoe) out.push(`${defender} was already attacked by ${attacker} this Turn: a Deathblow never takes the same one twice (Core p. 160).`);
+  if (!step.why) return step.deathblowAttack ? [...out, `That Deathblow attack did not kill: ${attacker}'s Deathblows end for this Turn.`].join(" ") : out.join(" ");
+  const what = DEATHBLOW_WHY[step.why];
+  const head = `Deathblow (Core p. 160, on at this table): ${what(defender)}`;
+  if (step.ended) return [...out, `${head}, but ${attacker}'s Deathblows ended this Turn with the one that did not kill.`].join(" ");
+  if (!step.offer) return [...out, `${head}, but ${attacker} has no Deathblow left this Turn (Weapon Skill Bonus ${wsb}).`].join(" ");
+  const into = step.why === "kill" ? ` may step into ${defender}'s place and` : " may";
+  const n = `${step.left} of ${wsb} left this Turn; never the same one twice`;
+  const how = pc
+    ? `That is the player's choice: say ${attacker} may, and ask; their yes is a "> Test for ${attacker}: Attack on <token>" line this Turn.`
+    : `If it does, its next "> Attack:" this Turn${step.why === "kill" ? ` (to step in first: "> Move: ${attacker} to ${defender}, not engaged")` : ""}.`;
+  return [...out, `${head}, so ${attacker}${into} attack another foe within reach (${n}). ${how}`].join(" ");
+}
+// what the DM is told of a stray shot: s {at, roll, target, unmod, die}
+export const strayText = (s) => `Shooting into Melee (Core p. 162, on at this table): the shot was at ${s.at}, ${s.roll} against ${s.target} with the -20 for a target in a melee, a miss; without it ${s.roll} against ${s.unmod}, so it hit one of those Engaged with ${s.at} instead${s.die ? ` (picked at random, ${s.die})` : ""}.`;
+export const groupText = (g) => `Shooting into a Group (Core p. 162): the shooter did not care whom it hit, so no -20; ${g.bonus ? `+${g.bonus} for a group of ${g.n}` : `no bonus for a group of ${g.n}`}, and the shot was at ${g.pick}${g.die ? ` (picked at random from ${g.of}, ${g.die})` : ""}.`;
+// with the engine switched off the DM's attack and damage lines do nothing: the DM is told so and works it out
+export const offLine = (line) => `[Fight, from the DM Helper.] "${line}" did nothing: fights by code is switched off in this world (Malus Narrator setting "Code resolves attacks in a fight"). Work it out by the book: roll it yourself, and set Wounds with wfrp4e-update-actor.`;
