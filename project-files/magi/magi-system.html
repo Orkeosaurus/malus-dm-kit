@@ -143,7 +143,7 @@ footer{max-width:1000px;margin:0 auto;padding:10px max(16px,2vw) 18px;display:fl
  <section id="feedwrap" aria-label="Recent jobs">
   <h2>LOG</h2>
   <ul id="feed"><li class="none">No jobs yet.</li></ul>
-  <p class="note">Live on the PC once installed: Casper's thinking shows as it happens; the others show their last job until the bridge's MAGI feed lands (build 2 of #112). Whispers and secrets never show here.</p>
+  <p class="note">Live on the PC once installed: what each of the three is doing, as it happens, from the DM's bridge. Whispers and secrets never show here.</p>
  </section>
 </main>
 <footer>
@@ -188,10 +188,12 @@ const JOBS = { player: "answered the table", raw: "answered the table", chat: "a
   alert: "a watch tripped", quiet: "quiet-table check", handover: "wrote the handover note", startup: "started up",
   fix: "fixed a reply", refresh: "fresh conversation", squeeze: "squeezed its notes", whisper: "answered a private line",
   test: "a test turn", gate: "sorted a typed line", help: "Table help", fight: "closed a fight",
-  "roll:tell": "told a roll", "roll:nudge": "wrote a quiet nudge", "roll:watch": "told a tripped watch", "roll:back": "handed a roll back" };
+  "roll:tell": "told a roll", "roll:nudge": "wrote a quiet nudge", "roll:watch": "told a tripped watch", "roll:back": "handed a roll back",
+  rulezero: "checked the DM's words" };
 const HAND = { quiet: "quiet-table check", score: "picked the music", music: "picked the music", meet: "spotted a new face",
-  reply: "Table help", help: "Table help", tastes: "read a player's tastes", scribe: "wrote notes for Melchior",
+  reply: "picked music and names", test: "answered Check Malus", help: "Table help", tastes: "read a player's tastes", scribe: "wrote notes for Melchior",
   notes: "wrote notes for Melchior", story: "wrote the story so far" };
+const TURNS = ["player", "roll", "raw", "alert", "quiet", "handover", "startup", "fix"];    // the story DM's own turns
 const DEF = { bridge: "http://127.0.0.1:30777", logs: "J:\\warhammer fantasy roleplay\\Malus DM\\panel\\logs", foundry: "http://localhost:30000", alarm: true };
 const store = { get(k, d) { try { const v = localStorage.getItem("magi." + k); return v === null ? d : JSON.parse(v); } catch { return d; } },
   set(k, v) { try { localStorage.setItem("magi." + k, JSON.stringify(v)); } catch {} } };
@@ -234,16 +236,18 @@ function nightStart() {
 }
 // What each finished job counts as on the board (Claude's reading, told to Dustin): a job done is approval; a failure
 // or refusal is opposite; something held for later is reservation; a job passed from one MAGI to another is discussion.
+// The bridge's feed says the same (dm-kit/panel/magi.py); dm-kit/panel/tests/magi-lines.json holds the two together.
 function verdictOf(r, kind) {
-  if (r.failed || kind === "refused" || r.how === "failed") return ["opposite", ""];
-  if (kind === "gate") {
+  const did = String(r.did || r.how || ""), failed = !!(r.failed || r.error || kind === "refused" || did === "failed");
+  if (kind === "gate" && !failed) {
     const v = String(r.answer || "").trim().split(/\s+/)[0].toUpperCase();
     if (v === "DM") return ["discussion", "casper"];
     if (v === "TALK") return ["reservation", ""];
     return ["approval", ""];
   }
-  if (kind === "roll:back" || r.how === "handback" || kind === "fight:report") return ["discussion", "casper"];
-  return ["approval", ""];
+  if (["dm", "back", "handback"].includes(did) || kind === "fight:report" || (kind === "roll:back" && !did)) return ["discussion", "casper"];
+  if (did === "woke") return ["reservation", ""];                      // a nudge kept back: the table spoke first
+  return [failed ? "opposite" : "approval", ""];
 }
 function parseUsage(text) {
   const out = [];
@@ -253,8 +257,8 @@ function parseUsage(text) {
     if (!r || typeof r !== "object") continue;
     const kind = String(r.kind || "");
     if (kind.startsWith("practice") || kind === "blow") continue;     // practice players and code are outside the MAGI
-    let mind = mindOf(r.model);
-    if (!mind && kind === "fight") mind = "balthasar";                // the fight desk's closing line carries no model
+    const mind = TURNS.includes(kind) ? "casper"                      // also a turn that failed before it had a model
+      : kind === "fight" ? "balthasar" : mindOf(r.model);             // the fight desk's closing line carries no model
     if (!mind || typeof r.t !== "number") continue;
     const [v, w] = verdictOf(r, kind);
     out.push({ t: r.t, mind, job: jobOf(kind), mode: modeWord(r.mode), v, w });
@@ -386,10 +390,14 @@ function compute(sc, st, gate, feed) {
     if (M.melchior.s === "off") M.balthasar.chip = "Standing in for Melchior";
   }
   if (feed && feed.minds && typeof feed.minds === "object") {           // the bridge's own MAGI feed (build 2) wins
+    const name = (k) => NAMES[k].charAt(0) + NAMES[k].slice(1).toLowerCase();
     for (const k of KEYS) {
       const f = feed.minds[k];
-      if (f && typeof f === "object") M[k] = { ...M[k], s: WORD[f.state] ? String(f.state) : M[k].s, doing: f.doing ? String(f.doing) : M[k].doing,
-        chip: f.standin ? `Standing in for ${String(f.standin)}` : M[k].chip };
+      if (f && typeof f === "object") M[k] = { s: WORD[f.state] ? String(f.state) : M[k].s, doing: f.doing ? String(f.doing) : M[k].doing };
+    }
+    for (const k of KEYS) {
+      const other = (feed.minds[k] || {}).standin;
+      if (KEYS.includes(other)) { M[k].chip = `Standing in for ${name(other)}`; M[other].chip = `${name(k)} standing in`; }
     }
   }
   for (const k of KEYS) { const l = lastOf(k); M[k].last = l ? { job: l.job, t: l.t, mode: l.mode } : null; }

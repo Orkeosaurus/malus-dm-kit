@@ -16,7 +16,7 @@ split may show players ("Casper dissents"), Rule Zero above it. **The vote is it
 clerk, roll/fight desks, stand-in when Melchior is off), Casper 3 = Sonnet 5.5 story DM; a job changes name when #104
 moves it. 2 practice stand-ins + judge are outside the MAGI. 3 names on Dustin's side only (Check Malus MAGI board,
 usage report); players keep "The DM", "Rules clerk", "Table help" until the vote build. 4 rename = no behaviour
-change; temperaments written by the vote build. 5 vote filed unqueued: spec #113 (needs-triage). 6 rename build in
+change; temperaments written by the vote build. 5 vote: spec #113, designed 12-23, brief READY ([[magi-vote-design]]). 6 rename build in
 the NEXT FREE SLOT: brief `project-files/briefs/magi-names.md` READY, spec #112 (ready-for-agent), main 015ccb8.
 
 **The MAGI board** (artifact "MAGI system", his asks 12-16): see [[magi-board]].
@@ -24,7 +24,7 @@ the NEXT FREE SLOT: brief `project-files/briefs/magi-names.md` READY, spec #112 
 **OPEN (asked 12-16 ~06:15 UTC):** Build 2 of #112, the bridge writes `panel\logs\magi.json` (format in the brief)
 so the board shows what Balthasar and Melchior are doing live; recc yes, right after Build 1.
 
-**For the vote's design round (#113):** Dustin linked github.com/gabriellsdev/MAGI-System 12-16. MIT, three LLM
+**The vote's design (#113, 12-23): [[magi-vote-design]].** Where it came from: Dustin linked github.com/gabriellsdev/MAGI-System 12-16. MIT, three LLM
 agents debate software decisions (Gemini/Groq/Ollama/OpenAI-style, no Claude); 278 tests pass, offline mock gives
 canned answers; not usable as-is. Idea worth weighing: no blind 2-of-3, a strong objection can carry, and a
 "minority report" keeps the dissent and what would reverse it. In the brief's vote section.

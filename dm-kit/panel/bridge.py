@@ -36,6 +36,7 @@ its start and end) and main(). The rest is split by job (2026-12, brief project-
                       cards, matching by meaning, the Tone line, adventures.
   bridge_sandbox.py   The test sandbox: its reset, findings, the tutorial run, the sandbox check.
   bridge_practice.py  Practice nights (practice.py): the stand-ins started, stopped and shown.
+  bridge_magi.py      The MAGI board's feed (magi.py): what each mind is doing, for logs\\magi.json.
 
 The rules of the parts:
   - A part writes every name of the bridge as `B.<name>` (`import bridge as B`), its own ones too: a test that swaps
@@ -94,6 +95,7 @@ import quirks as QK  # noqa: E402
 import world_cards as WC  # noqa: E402
 import tone as TN  # noqa: E402
 import meaning as MN  # noqa: E402
+import magi as MG  # noqa: E402
 
 PORT = 30777
 STATE_FILES = {"campaign": os.path.join(HERE, "state.json"),
@@ -228,6 +230,7 @@ CONFIG_LOCK = threading.Lock()
 # Fresh conversations (refresh.py): settings, the token log, the refresh records (logs\refresh-<mode>-<stamp>.json)
 REFRESH_CONFIG = os.path.join(HERE, "refresh-config.json")
 USAGE_LOG = os.path.join(LOGDIR, "usage.jsonl")
+MAGI_FILE = os.path.join(LOGDIR, "magi.json")    # Dustin's MAGI board reads it (magi.py, #112 Build 2)
 # The table hand (table_hand.py): settings, its log, the chores hand.js runs, what hand.js last said of the table
 HAND_CONFIG = os.path.join(HERE, "hand-config.json")
 HAND_LOG = os.path.join(LOGDIR, "hand.log")
@@ -456,6 +459,8 @@ from bridge_sandbox import (FACT_SKIP, FINDING_NUM, action_log_tail, next_findin
 from bridge_practice import (PRACTICE_LOG, PRACTICE_WINDOWS, practice_log, practice_call, practice_commit,
     practice_running, practice_refuse, PRACTICE_REFUSED, PracticeTutorial, PracticeTastes, practice_fresh,
     practice_start, practice_op, PRACTICE_IDS, practice_save_logins, practice_ids, practice_page)  # noqa: E402
+from bridge_magi import (FAILED_SECONDS, _magi_turns, _magi_melchior, _magi_balthasar, _magi_emergencies, magi_look,
+    magi_loop)  # noqa: E402
 
 
 class DM(SayPart, GatePart, TurnsPart, PromptPart, ReaderPart, DoPart, RefreshPart, EyesPart, OpeningPart, FightPart,
@@ -558,7 +563,7 @@ class DM(SayPart, GatePart, TurnsPart, PromptPart, ReaderPart, DoPart, RefreshPa
         # the guide's look-ups (pages.py, #89): the parts this conversation has been brought, and this turn's
         "pages": lambda: PG.Bringer(DM_DIR, log=log),
         "turn_parts": list,
-        "page_events": set,                # events the bridge knew itself, for the next DM prompt's look-ups (#108)
+        "page_events": set,                # events the bridge knew itself, for the next prompt's look-ups (#108)
         "turn_do_seq": lambda: None,
         # the roll desk (roll_desk.py): the open tests of the DM's last reply that asked for any, the ones it closed (a
         # late roll of one goes to the DM, never "unasked"), that reply's raw text (the unasked roll's guard), rolls that
@@ -580,6 +585,7 @@ class DM(SayPart, GatePart, TurnsPart, PromptPart, ReaderPart, DoPart, RefreshPa
         "roll_said_pending": lambda: False,
         "roll_n": int,
         "roll_counts": dict,
+        "turn_who": list,                  # the PCs whose roll the desk tells now (the MAGI board)
         # Build 2: the DM's [if quiet] list for this mode ({pushes, used, t}; dropped on a new scene or a fight)
         "quiet_list": lambda: None,
         "tastes_q": lambda: TS.Quiz(),      # the quiz and the tastes check (tastes.py, issue #77)
@@ -809,6 +815,7 @@ def main():
     threading.Thread(target=alert_loop, daemon=True).start()
     threading.Thread(target=scribe_loop, daemon=True).start()
     threading.Thread(target=tastes_loop, daemon=True).start()   # the night's read of what each player enjoys (#77)
+    threading.Thread(target=magi_loop, daemon=True).start()     # what each of the MAGI is doing, for the board (#112)
     log(f"bridge listening on {PORT}, claude = {claude_exe()}")
     srv.serve_forever()
 

@@ -106,7 +106,7 @@ class WhispersPart:
                 continue
             if not names:
                 self.add("error", "The DM wrote a whisper without saying who it's for, so it was held back. "
-                                  "Its text is in panel\\whispers.json.")
+                                  "Its text is in panel\\whispers.json.", held=True)   # no failed turn (bridge_magi.py)
                 names = ["?"]
             w = B.add_whisper(names, body, self.mode)
             if names != ["?"]:

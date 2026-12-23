@@ -5,9 +5,11 @@ test_refresh): nothing is started, killed, spoken or written outside a temporary
 """
 import json
 import os
+import re
 import tempfile
 import time
 import unittest
+from unittest import mock
 
 import fight_desk as FD
 
@@ -66,6 +68,10 @@ class Config(unittest.TestCase):
         self.assertFalse(FD.desk_on(c, "campaign"))
         self.assertTrue(FD.desk_on(c, "tutorial"))
         self.assertEqual(c["sections"], raw["sections"])
+        self.assertEqual(c["leave_out"], raw["leave_out"])
+        self.assertEqual(c["look_ups"], raw["look_ups"])
+        # the built-in lists (used when the file is broken) are the shipped ones
+        self.assertEqual((FD.SECTIONS, FD.LEAVE_OUT, FD.LOOK_UPS), (raw["sections"], raw["leave_out"], raw["look_ups"]))
 
     def test_missing_or_broken_keeps_every_fight_with_the_dm(self):
         with tempfile.TemporaryDirectory() as d:
@@ -79,6 +85,11 @@ class Config(unittest.TestCase):
             c = FD.load_config(p)
             self.assertTrue(FD.desk_on(c, "tutorial"))
             self.assertEqual(c["sections"], FD.SECTIONS)      # a list or the built-in one
+            self.assertEqual((c["leave_out"], c["look_ups"]), (FD.LEAVE_OUT, FD.LOOK_UPS))
+            with open(p, "w", encoding="utf-8") as f:
+                json.dump({"leave_out": [], "look_ups": []}, f)    # an empty list is a choice: nothing left out
+            c = FD.load_config(p)
+            self.assertEqual((c["leave_out"], c["look_ups"]), ([], []))
 
     def test_every_section_is_in_the_real_guide(self):
         with open(GUIDE, encoding="utf-8") as f:
@@ -91,21 +102,47 @@ class Config(unittest.TestCase):
                       "## Ambient sound", "| `make {place"):
             self.assertNotIn(never, text)                     # no plot, no PC names, no maps and music
 
-    def test_the_cut_is_well_under_the_whole_guide(self):
+    def real_cut(self):
         with open(GUIDE, encoding="utf-8") as f:
             guide = f.read()
-        sections = FD.load_config(CONFIG)["sections"]
-        text, _ = FD.cut(guide, sections)
+        c = FD.load_config(CONFIG)
         with open(HEAD, encoding="utf-8") as f:
-            head = f.read()
-        # the DM's text for these lines is its guide and the look-up parts the desk takes whole (guide room #108)
-        parts = "\n".join(FD._parts(sections, FD.KIT_DIR)[0])
-        self.assertTrue(guide and parts)
-        # a config entry that takes a whole section by mistake goes past this: the cut was 47,276 characters when guide
-        # room Build 3 (2026-12-19) moved 5.4 KB the desk never took into parts. The old bound, a third of the guide,
-        # failed then with the cut unchanged, so it is a number now (about 10% over the cut).
-        self.assertLess(len(text), 52_000)
-        self.assertLess(FD.tokens(head + text), 15_000)       # the target is under 30K with Claude Code's own part
+            return guide, f.read(), FD.cut(guide, c["sections"], leave_out=c["leave_out"])[0]
+
+    def test_the_start_stays_under_its_limit(self):
+        """A fight's first turn on the PC is the fixed part (its system line, its tools), its guide, and the fight's own
+        first prompt with the status call. It was 39K against the 30K limit in December (#130): the guide had grown by
+        8K tokens with the sections it copies, and the count here was a third too low to see it."""
+        guide, head, text = self.real_cut()
+        start = FD.start_tokens(head + text)
+        self.assertLess(start, FD.START_TOKENS, (
+            f"the fight desk would start at about {start} tokens, over its {FD.START_TOKENS} limit. A build made the "
+            "sections it copies from the DM's guide longer. In panel/fight-config.json (and its copy in fight_desk.py): a "
+            "rule needed now and then goes in a look-up part (look_ups), a line that is not a fight's in leave_out."))
+        self.assertGreater(FD.tokens(text), 10_000)          # and it still has its rules
+
+    def test_what_is_left_out_is_in_the_guide_and_not_at_the_desk(self):
+        guide, head, text = self.real_cut()
+        lines = guide.splitlines()
+        for entry in FD.load_config(CONFIG)["leave_out"]:
+            i = FD.find(lines, entry)
+            self.assertIsNotNone(i, f"leave_out names a line the guide no longer has: {entry}")
+            self.assertNotIn(lines[i], text)
+        for kept in ("**World rolls go to a player.**", "**Rounds are code's:**", "**`> Move: <who> to <place>",
+                     "**`> NPC: <token name", "limits on moves, turn sheets"):
+            self.assertIn(kept, text)
+
+    def test_the_look_ups_are_parts_code_can_bring(self):
+        import pages as PG
+        parts = {p["file"]: p for p in PG.load(FD.KIT_DIR)}
+        c = FD.load_config(CONFIG)
+        self.assertTrue(c["look_ups"])
+        for f in c["look_ups"]:
+            self.assertTrue((parts.get(f) or {}).get("event"), f"{f} is not a part with an event in guide/parts.json")
+            self.assertNotIn(FD.PART + f, c["sections"])      # brought when needed, or copied whole: never both
+        self.assertEqual(FD.lost_look_ups(c["look_ups"], FD.KIT_DIR), [])
+        self.assertEqual(FD.lost_look_ups(["guide/rules/deathblow.md", "guide/rules/gone.md"], FD.KIT_DIR),
+                         ["guide/rules/gone.md"])
 
 
 class Cut(unittest.TestCase):
@@ -132,6 +169,17 @@ class Cut(unittest.TestCase):
         text, missing = FD.cut(SMALL_GUIDE, ["## RULE ZERO", "## Combat", "**Psychology"])
         self.assertEqual(missing, ["## Combat", "**Psychology"])
         self.assertIn("## RULE ZERO", text)
+
+    def test_left_out_pieces(self):
+        want = ["## Your voice", "- **Fights (Dustin).**"]
+        text, missing = FD.cut(SMALL_GUIDE, want, leave_out=["- **No debuffs.**", "- Grim", "- **Gone from the guide"])
+        self.assertEqual(missing, [])                                   # a line to leave out that is gone costs nothing
+        self.assertNotIn("No debuffs", text)
+        self.assertNotIn("Never lower Wounds", text)                    # with the lines under it
+        self.assertNotIn("Grim", text)
+        self.assertIn("- **Talk in beats.** Short.", text)
+        self.assertIn("  - Open a fight by saying what each group does.", text)
+        self.assertEqual(FD.cut(SMALL_GUIDE, want), FD.cut(SMALL_GUIDE, want, leave_out=[]))
 
     def test_overlaps_are_given_once(self):
         text, _ = FD.cut(SMALL_GUIDE, ["## Party size", "- **No debuffs.**"])
@@ -160,6 +208,17 @@ class Cut(unittest.TestCase):
                 self.assertEqual(json.load(f), {"enabledPlugins": {"grill@x": False}})   # the DM's plugins off, no hooks
             got = FD.build(folder, guide, head, ["## RULE ZERO", "## Gone"], r"J:\Malus DM", settings)
             self.assertEqual(got["missing"], ["## Gone"])
+            # what it leaves out, and the look-ups code will bring: one that is not in the kit counts as missing
+            os.makedirs(os.path.join(d, "guide"))
+            with open(os.path.join(d, "guide", "rare.md"), "w", encoding="utf-8") as f:
+                f.write("When: rare.\n# Rare\n")
+            got = FD.build(folder, guide, head, ["## Your voice"], r"J:\Malus DM", settings, leave_out=["- Grim"],
+                           look_ups=["guide/rare.md", "guide/gone.md"])
+            self.assertEqual(got["missing"], ["guide/gone.md"])
+            with open(os.path.join(folder, "CLAUDE.md"), encoding="utf-8") as f:
+                body = f.read()
+            self.assertNotIn("Grim", body)
+            self.assertNotIn("# Rare", body)
 
 
 class Lines(unittest.TestCase):
@@ -335,11 +394,24 @@ class Prompts(unittest.TestCase):
         # and the table heard "a known quirk I'm noting for the test log"
         with open(GUIDE, encoding="utf-8") as f:
             guide = f.read()
-        guide = " ".join(FD.cut(guide, FD.load_config(CONFIG)["sections"])[0].split())   # the desk's own text, parts too (#108)
+        c = FD.load_config(CONFIG)
+        guide = " ".join(FD.cut(guide, c["sections"], leave_out=c["leave_out"])[0].split())   # the desk's own text, parts too (#108)
         self.assertIn("except an Oops!, which you play", guide)
-        self.assertIn("that answer means it is on", guide)
-        self.assertIn("no read, no second try", guide)
-        self.assertIn("say nothing of it at the table", guide)
+        with open(HEAD, encoding="utf-8") as f:
+            head = " ".join(f.read().split())
+        self.assertIn('answers "still missing", the Condition is on: carry on, no second try', head)
+        with open(os.path.join(os.path.dirname(HERE), "guide", "tools", "failed-change.md"), encoding="utf-8") as f:
+            part = " ".join(f.read().split())                 # its look-up says the rest, with the change that failed (#130)
+        self.assertIn("that answer means it is on", part)
+        self.assertIn("no read, no second try", part)
+        self.assertIn("say nothing of it at the table", part)
+
+    def test_the_head_says_when_to_say_nothing(self):
+        # #130's PC step: told that an old attack still waited for its result, the desk read that out to the table
+        with open(HEAD, encoding="utf-8") as f:
+            head = " ".join(f.read().split())
+        self.assertIn("is no beat: answer `> (quiet)` alone, and nothing is shown", head)
+        self.assertIn("Never tell the table that something is open, waiting or with the tracker", head)
 
     def test_the_desk_never_talks_about_itself_at_the_table(self):
         # #33's ninth run: the desk's first reply opened "Its turn, so I'll make the attack."
@@ -385,34 +457,37 @@ class Prompts(unittest.TestCase):
         self.assertEqual(cmd[cmd.index("--allowedTools") + 1], "mcp__foundry-mcp,Read")
         self.assertEqual(cmd[cmd.index("--tools") + 1], "Read")                 # no Edit, Write, Bash, Grep
         self.assertNotIn("--resume", cmd)
-        self.assertIn("space: \"sandbox\"", cmd[cmd.index("--append-system-prompt") + 1])
+        # its own instructions in place of Claude Code's for a programmer (#130); CLAUDE.md in its folder still loads
+        self.assertNotIn("--append-system-prompt", cmd)
+        self.assertEqual(cmd[-2], "--system-prompt")                             # the system line stays last
+        self.assertIn("space: \"sandbox\"", cmd[-1])
+        self.assertIn("follow CLAUDE.md in your folder", " ".join(cmd[-1].split()))
         self.assertNotIn("sandbox", FD.command("claude", "campaign")[-1])
         self.assertIn("RULE ZERO", FD.command("claude", "campaign")[-1])
         self.assertNotIn("--disallowedTools", cmd)
 
-    def test_the_desk_is_shown_only_the_tools_its_guide_names(self):
+    def test_the_desk_is_shown_only_its_own_tools(self):
+        """By a fixed list, not by the names in its guide: a tool named there once put its description in every fight."""
         offered = ["Bash", "Read", "mcp__foundry-mcp__execute-macro", "mcp__foundry-mcp__move-token",
-                   "mcp__foundry-mcp__get-world-info", "mcp__foundry-mcp__create-roll-table", "mcp__suno__make-song"]
-        guide = "The DM Helper is `execute-macro {macroId: \"DM Helper\"}`; walk a token with `move-token`, leg by leg."
-        deny = FD.denied_tools(offered, guide)
-        self.assertEqual(deny, ["mcp__foundry-mcp__get-world-info", "mcp__foundry-mcp__create-roll-table",
+                   "mcp__foundry-mcp__toggle-token-condition", "mcp__foundry-mcp__search-compendium", "mcp__suno__make-song"]
+        deny = FD.denied_tools(offered)
+        self.assertEqual(deny, ["mcp__foundry-mcp__move-token", "mcp__foundry-mcp__search-compendium",
                                 "mcp__suno__make-song"])                         # built-ins are --tools' (Read only)
         cmd = FD.command("claude", "tutorial", deny=deny)
         self.assertEqual(cmd[cmd.index("--disallowedTools") + 1], ",".join(deny))
-        self.assertEqual(cmd[-2], "--append-system-prompt")                      # the system line stays last
-        self.assertEqual(FD.denied_tools(offered, ""), [t for t in offered if t.startswith("mcp__")
-                                                        and not t.endswith("execute-macro")])   # its head's own tool stays
+        self.assertEqual(cmd[-2], "--system-prompt")
+        self.assertEqual(FD.denied_tools(None), [])
 
-    def test_the_real_guide_keeps_its_own_foundry_tools(self):
-        with open(GUIDE, encoding="utf-8") as f:
-            text, _ = FD.cut(f.read(), FD.load_config(CONFIG)["sections"])
+    def test_the_head_names_the_desks_tools_and_what_to_do_without_the_others(self):
         with open(HEAD, encoding="utf-8") as f:
-            guide = f.read() + text
-        own = ["execute-macro", "toggle-token-condition", "manage-actors", "move-token", "set-door-state",
-               "list-canvas-elements", "search-compendium", "get-compendium-entry-full"]
-        other = ["get-world-info", "create-roll-table", "list-scenes", "get-scene-image", "create-quest-journal"]
-        offered = [f"mcp__foundry-mcp__{n}" for n in own + other]
-        self.assertEqual(FD.denied_tools(offered, guide), [f"mcp__foundry-mcp__{n}" for n in other])
+            head = " ".join(f.read().split())
+        for t in FD.OWN_TOOLS:
+            self.assertIn(f"`{t}", head)
+        self.assertIn("A tool the guide names that you do not have is the DM's", head)
+        self.assertIn("[Look-up, brought by code", head)
+        self.assertIn("never a PC's", head)                      # a token moves by its line (the long bullet left out)
+        self.assertIn("`cast` with `from:` a way in or a door", head)
+        self.assertIn("a `guide\\...` part the guide says to read first", head)
 
 
 class Log(unittest.TestCase):
@@ -938,8 +1013,8 @@ class Desk(DeskCase):
         self.open_fight()
         cmd = self.desks()[0].cmd
         deny = cmd[cmd.index("--disallowedTools") + 1].split(",")
-        self.assertEqual(deny, ["mcp__foundry-mcp__get-world-info", "mcp__suno__make-song"])
-        self.assertEqual(self.d.desk_status()["desk"]["hidden_tools"], 2)
+        self.assertEqual(deny, ["mcp__foundry-mcp__get-world-info", "mcp__foundry-mcp__move-token", "mcp__suno__make-song"])
+        self.assertEqual(self.d.desk_status()["desk"]["hidden_tools"], 3)
 
     def test_with_no_list_from_the_dm_the_desk_is_shown_every_tool(self):
         self.open_fight()
@@ -955,6 +1030,112 @@ class Desk(DeskCase):
         self.assertEqual(st["check"]["missing"], [])
         self.assertGreater(st["check"]["tokens"], 3000)
 
+
+
+class Quiet(DeskCase):
+    def test_a_quiet_answer_shows_nothing_and_keeps_the_fight(self):
+        self.open_fight()
+        told = len(self.dm_texts())
+        self.desk_answers = ["> (quiet)"]
+        self.say('[Fight, from the DM Helper.] "> Attack: Thug on Miri" has no result after 5 minutes: it is still open.', "roll")
+        self.assertEqual(len(self.dm_texts()), told)
+        self.assertIsNotNone(self.d.desk)                               # no failure, no hand-back
+        self.assertEqual(len(self.desks()), 1)
+
+
+class LookUps(DeskCase):
+    """The desk's rare rules come with the moment (#130), as the DM's look-ups do (pages.py): once a fight, from code's own
+    lines and players' words, only the parts its config lists, and never counted as brought to the DM."""
+    BLOW = ("[Fight, from the DM Helper.] Miri attacked Thug: hit. Thug has fallen. Deathblow (Core p. 160, on at this "
+            "table): 2 left. Next: Miri's turn.")
+    HEADS = re.compile(r"\[Look-up, brought by code[^:\]]*: ([\w/.-]+)\.")
+
+    def brought(self, prompt):
+        return self.HEADS.findall(prompt)
+
+    def last(self):
+        return self.desks()[-1].prompts[-1]
+
+    def test_a_deathblow_brings_its_rule_once_a_fight(self):
+        self.open_fight()
+        self.assertEqual(self.brought(self.last()), [])                 # nothing at the start: the desk's guide has a
+        self.say(self.BLOW, "roll")                                     # fight's running lines
+        self.assertEqual(self.brought(self.last()), ["guide/rules/deathblow.md"])
+        self.assertIn("up to its Weapon Skill Bonus times this Turn", self.last())
+        self.assertLess(self.last().index("Look-up, brought"), self.last().index("Miri attacked Thug"))
+        self.say(self.BLOW, "roll")
+        self.assertEqual(self.brought(self.last()), [])
+        self.assertEqual(self.d.pages.brought, {})                      # the DM's own look-ups are untouched
+        self.assertEqual(self.d.turn_parts, [])
+
+    def test_a_new_fight_starts_over(self):
+        self.desk_answers = ["The thug falls.\n\n> Combat: end"]
+        self.open_fight()
+        self.open_fight()
+        self.say(self.BLOW, "roll")
+        self.assertEqual(self.brought(self.last()), ["guide/rules/deathblow.md"])
+
+    def test_a_players_words_bring_the_leap(self):
+        self.open_fight()
+        self.say("[As Miri (Tutorial), played by Sable] I jump down from the wall onto him.")
+        self.assertEqual(self.brought(self.last()), ["guide/rules/leap-fall.md"])
+
+    def test_only_the_desks_own_parts(self):
+        self.open_fight()
+        self.say("[As Miri (Tutorial), played by Sable] I pray to Taal in the dark.")   # sin.md and darkness.md are the DM's
+        self.assertEqual(self.brought(self.last()), [])
+
+    def test_a_roll_nobody_called(self):
+        self.open_fight()
+        with self.d.lock:
+            self.d.page_events |= {"unasked_roll", "ready_check"}
+        self.say("Miri rolled Athletics: 23 against 40, +2 SL, Success.", "roll")
+        self.assertEqual(self.brought(self.last()), ["guide/rules/unasked-roll.md"])
+        self.assertEqual(self.d.page_events, {"unasked_roll", "ready_check"})   # both wait for the DM: it may hand this back
+        self.say("Miri rolled Climb: 23 against 40, +2 SL, Success.", "roll")
+        self.assertEqual(self.brought(self.last()), [])                 # once a fight
+
+    def test_a_change_that_failed_brings_what_to_do_about_it(self):
+        self.open_fight()
+        with self.d.lock:
+            self.d.do_fails.append({"text": "> Do: condition Bandti, Prone", "result": "failed: no token"})
+        self.say("I stab him.")
+        self.assertIn('"> Do: condition Bandti, Prone": no token', self.last())
+        self.assertEqual(self.brought(self.last()), ["guide/tools/failed-change.md"])
+
+    def test_the_switch_holds_for_the_desk_too(self):
+        self.open_fight()
+        with mock.patch.object(B, "cfg", return_value={**B.cfg(), "guide_parts": False}):
+            self.say(self.BLOW, "roll")
+        self.assertEqual(self.brought(self.last()), [])
+
+    def test_a_part_the_desk_read_itself_still_comes_with_its_moment(self):
+        """Its folder is not the kit: a Read of "guide/rules/..." there finds nothing, so a Read never uses a look-up up."""
+        self.open_fight()
+
+        def opens(proc, prompt):
+            ev = tool(proc, "Read")
+            ev["message"]["content"][0]["input"] = {"file_path": "guide/rules/leap-fall.md"}
+            return [ev, said(proc, "He waits.", 21_000), result(proc)]
+        self.desk_answers = [opens]
+        self.say("[As Miri (Tutorial), played by Sable] I wait.")
+        self.say("[As Miri (Tutorial), played by Sable] I leap over the bench.")
+        self.assertEqual(self.brought(self.last()), ["guide/rules/leap-fall.md"])
+
+    def test_a_hand_back_brings_the_dm_the_same_rule(self):
+        self.open_fight()
+        with self.d.lock:
+            self.d.page_events.add("unasked_roll")
+        self.desk_answers = ["> Fight: to the DM a parley"]
+        self.say("Miri rolled Charm: 23 against 40, +2 SL, Success.", "roll")
+        self.assertEqual(self.brought(self.desks()[-1].prompts[-2]), ["guide/rules/unasked-roll.md"])   # the last: its report
+        self.assertIn("guide/rules/unasked-roll.md", self.brought(self.dms()[-1].prompts[-1]))
+
+    def test_a_part_that_is_gone_keeps_the_dm_and_says_so(self):
+        self.set_config(look_ups=["guide/rules/gone.md"])
+        self.open_fight()
+        self.assertEqual(self.desks(), [])
+        self.assertIn("guide/rules/gone.md", self.d.desk_status()["check"]["missing"])
 
 
 class Review(DeskCase):

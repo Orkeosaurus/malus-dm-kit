@@ -70,7 +70,7 @@ _Avoid_: chat log, history
 **Look-up**:
 A part of the DM's guide kept out of the guide itself and read only when its moment comes:
 brought onto the DM's prompt by code when an event raises it, on the answer to the DM's own tool call, by a
-word trigger, or opened by the DM from the guide's "Look-ups" table.
+word trigger, or opened by the DM from the guide's "Look-ups" table. The fight desk is brought a few of its own.
 _Avoid_: lazy load, appendix
 
 **Word trigger**:
@@ -385,3 +385,18 @@ _Avoid_: the AI, the bot, the helpers, Sonnet (the model, not the mind)
 One mind doing another's job while that one is off: today Balthasar keeps the scribe notes while Melchior is not
 running and the table hand's stand-in switch is on, and hands back the moment Melchior is ready.
 _Avoid_: fallback (plain code or the DM taking a job back), backup
+
+**The MAGI board**:
+Dustin's own page (the Claude artifact "MAGI system", source `project-files/magi/magi-system.html`) showing what the
+three minds do, live. It never shows in the game. Check Malus's first row is "the MAGI row", not the board.
+_Avoid_: the overlay, the dashboard
+
+**The MAGI feed**:
+`panel\logs\magi.json`, which the bridge writes for that board: each mind's state and a few words, the last finished
+jobs, the emergencies. Words only: never what anybody typed, rolled or was told (2026-12-23, spec #112 Build 2).
+_Avoid_: the log (that is `usage.jsonl`: one line for each finished job, with its tokens)
+
+**Verdict** (on the MAGI board):
+How a finished job counts there: approval (done), opposite (failed or refused), reservation (kept for later),
+discussion (passed to another mind).
+_Avoid_: result, status

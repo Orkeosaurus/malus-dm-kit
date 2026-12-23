@@ -31,6 +31,8 @@ import os
 import re
 import sys
 
+from fight_desk import START_TOKENS as DESK_START_TOKENS
+
 LINE_KINDS = ("Combat", "Attack", "Test", "Damage", "Heal", "Do", "Move", "NPC", "Cast", "Channel", "Pray")
 LINE = re.compile(r"^\s*>\s*\**\s*(Combat|Attack|Test(?:\s+for\s+[^:]+?)?|Damage|Heal|Do|Move|NPC|Cast|Channel|Pray)\s*\**\s*:\s*(.*)$", re.I)
 SHAPE = {
@@ -49,7 +51,6 @@ NOT_DONE = "did not happen"
 WINDOW = 90                 # seconds before a change in which its cause may sit
 AFTER = 10                  # and after (a reply's lines are carried out a moment after the change shows)
 LATE = 20                   # a DM line carried out later than this is late (#52)
-DESK_START_TOKENS = 30000
 PRONE_CAUSES = re.compile(r"\bfall\b|\bfell\b|\bleap|\bjump|critical|\bcrit\b|0 wounds|zero wounds|knocked down|"
                           r"\bstunned\b|\bp\.\s*\d+", re.I)
 ROUND = re.compile(r"\bround\s+(\d{1,3})\b", re.I)

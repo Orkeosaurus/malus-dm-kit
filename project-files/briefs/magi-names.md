@@ -155,7 +155,7 @@ black, signal orange, teal for ready, red for off, Balthasar at the apex above C
   `magi-demo.html` (rerun it after a change to the board). No permissions, no PC code, no shared status; made-up jobs
   loop and an "Emergency drill" button shows the red screen and alarm. The real board is untouched.
 
-## Build 2 (proposed 2026-12-16, waiting on Dustin's word): the bridge's MAGI feed
+## Build 2: the bridge's MAGI feed (proposed 2026-12-16; Dustin's "swarm it" 2026-12-23)
 
 The bridge writes `panel\logs\magi.json` (atomic replace, at most twice a second, only on change):
 `{"t": <epoch s>, "minds": {"melchior"|"balthasar"|"casper": {"state": "working|ready|idle|off|approval|opposite|
@@ -165,6 +165,46 @@ starts and cleared when it ends: Casper's turns by kind, the gate's verdict, the
 desks, the rules clerk's answers, the scribe's passes (Melchior or Balthasar standing in). Words only, never a line's
 text, a whisper or a brief; a player's name only where the job is theirs ("telling Miri's roll"). Shares `bridge.py`
 (one build at a time on it). The board already reads the file; nothing else changes.
+
+### Build 2 as built (2026-12-23, thread "Build the MAGI board's live feed", on Opus 5.6)
+
+LIVE, PC step PASSED 2026-12-23 on the first run (tested at 54dc2add; code on main at 28ff36fa; Dustin's card "Yes, in
+its turn"). Seen on the PC: every check of `test-magi-feed.mjs`, the shortest gap between two writes 0.5 s and the longest
+silence 5.1 s, 171 private texts and no word of them in the feed, 1,966 unit tests, no error in `bridge.log`. The board's
+page was updated the same day. The sample was left alone: its loop shows nothing the change touches.
+
+Code: `dm-kit/panel/magi.py` (the words, the finished jobs, the file; no bridge in it), `dm-kit/panel/bridge_magi.py` (reads the bridge twice a second, on a thread of its own),
+a few lines in `table_hand.py`, `rules_clerk.py`, `local_model.py` and `bridge_rolls.py` that say which job is under
+way. Nothing in the DM's guide, no desk's head, no world change. Tests: `test_magi.py`, `tools/test/magi-board.test.mjs`;
+both read `dm-kit/panel/tests/magi-lines.json`, so the feed and the page's own reading of `usage.jsonl` cannot part.
+
+Readings the build made (mine, not Dustin's):
+- **Sign of life.** The board drops a feed older than 15 s, so an unchanged file is written again every 5 s.
+- **`state` is working, ready, idle or off.** The four verdict words stay in `recent`: the board makes its 8-second flash
+  from there by itself, and shows discussion when two minds work at once.
+- **"doing" is never empty:** a resting mind says so ("Gatekeeper warm", "Waiting for the table").
+- **What is private looks like anything else.** Dustin plays too, so the board never tells that somebody whispered. A roll
+  names its PC, whose card the table saw anyway, also when the result is for that player alone.
+- **Casper's words are the turn's kind until he uses a tool,** then the tool's ("checking Foundry"), as the page showed
+  before. With both tables at work the campaign shows.
+- **The hidden turns show** (a tripped watch, a quiet table, a handover note, a fresh start) as those words alone.
+- **Several jobs at once for Balthasar:** the shortest shows first (the gate, then a desk, the clerk, the table hand).
+- **Standing in** is said only when Balthasar has the notes for real (`table_hand.standin_due`), not whenever Melchior is
+  off. With a feed the page takes the feed's word for it.
+- **Emergencies from the bridge: one kind,** a DM's turn that failed and is still the last thing in its conversation, for
+  10 minutes ("The DM's last turn failed (campaign): the DM panel says why."). The page finds the others itself.
+  Game events (a PC at 0 Wounds) are not in it: they are play, not trouble, and it would need Dustin's word.
+- **The rules clerk and the local model** write no line in `usage.jsonl`; their last jobs are kept in memory and are gone
+  after a bridge restart.
+- **A DM's turn that timed out or died** leaves no line in `usage.jsonl`, so it is no job in `recent`: the emergency tells.
+- **One new field in `usage.jsonl`:** `did` (tell, back or bad) on the roll desk's lines, as its nudges and watches have,
+  so a roll handed to the DM reads as discussion and a failed telling as opposite.
+- **The page changed after all** (small): three jobs had old or no words ("Table help" for the table hand's music and
+  names), a failed DM turn or nudge showed as done, and a mind's name stood in small letters in "Standing in for".
+
+**PC step:** restart the bridge, then `node dm-kit/build-test/magi-feed/test-magi-feed.mjs` (1 to 6 minutes: one table
+hand call, one rules clerk question, one fresh sandbox conversation with two rolls). Then the page is published again
+from `project-files/magi/magi-system.html`, and the sample from `magi-demo.html`.
 
 ## Out of scope
 
@@ -196,7 +236,9 @@ it goes after such a build, never beside it.
   carry the model.
 - Melchior's number and order follow the anime: MELCHIOR-1, BALTHASAR-2, CASPER-3, written "Melchior 1" in text.
 
-## The vote (a later build, not designed)
+## The vote (a later build, designed 2026-12-23)
+
+**Designed: `magi-vote.md` is the brief, READY.** What follows is what its design round started from.
 
 Filed as spec #113 (needs-triage, not queued) with his words above. What the design round starts from, all standing rules, not new
 decisions: Rule Zero is above the vote (his words); dice, stat blocks and the books are above it too (DM rules: "rules,

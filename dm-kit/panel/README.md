@@ -155,7 +155,11 @@ answers in the chat and out loud through the narrator voice (issue #25, Builds 1
   fight the DM opens with `> Combat: start` and a fight brief goes to a Haiku "fight desk" for its blows:
   a third conversation of its own, in `J:\warhammer fantasy roleplay\Malus Fight` (the bridge makes it at
   start: its `CLAUDE.md` is `dm-kit\fight\HEAD.md` plus the fight sections cut word for word from the
-  DM's guide). It takes the next message after the brief, tells the fight in the DM's voice through
+  DM's guide). It starts a fight under 30K tokens (issue #130): `fight-config.json` also lists what it leaves out
+  of those sections (`leave_out`) and the rare rules code brings it with their moment, once a fight (`look_ups`),
+  and it is shown two Foundry tools, `execute-macro` and `toggle-token-condition`. A cloud test
+  (`test_fight_desk.py`) says when a longer guide would take it past the limit.
+  It takes the next message after the brief, tells the fight in the DM's voice through
   Foundry, and gives the fight back with a report when it ends (`> Combat: end`), or at once when it
   stops being only a fight (a parley or surrender, a prisoner, a newcomer, a chase, a PC about to die
   or burn Fate, a PC attacking a PC): then the DM answers that same message. An error, a slow turn
@@ -179,6 +183,11 @@ by the model that runs them, on your side only (Check Malus, `usage_report.py`);
 | Melchior 1 | the local model (Gemma 4 E4B) | `local_model.py`, `scribe.py`, `local-config.json` |
 | Balthasar 2 | Haiku 5.5 | `gate.py`, `table_hand.py` (and the scribe's stand-in), `rules_clerk.py`, `roll_desk.py`, `fight_desk.py` |
 | Casper 3 | Sonnet 5.5 | `bridge.py` (`DM_MODEL`), the DM's guide `..\CLAUDE.md` |
+
+The bridge keeps `panel\logs\magi.json` for your "MAGI system" board: what each mind is doing now, its last jobs and
+a failed DM turn, in a few words each. It never holds a typed line, an answer, a roll's result or who whispered.
+It is written when something changes (at most twice a second) and every 5 seconds as a sign of life; the board drops one
+older than 15 seconds and then guesses from the bridge's own state. Code: `magi.py` (words, file), `bridge_magi.py`.
 
 How it works: `bridge.py` runs on 127.0.0.1:30777 and keeps Claude Code running headless in
 the Malus DM folder on your Claude subscription (no API key). Its code is split by job into the

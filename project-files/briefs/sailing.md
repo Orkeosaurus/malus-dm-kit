@@ -258,6 +258,9 @@ sea takes at the table (it should be minutes).
 
 ## Readings told to Dustin, not asked
 
+He said "Ok" (2026-12-23, 2:33 PM ET) to the two builds, to no sailing boat steered at sea without Sail, and to the
+navigator's belief shown while only the DM has the truth. The rest stand here for the build.
+
 - Two builds: small boats first, then big ships. The river's rules end at its mouth.
 - Days or shifts are the DM's choice for each voyage; a small boat stops for the night unless told.
 - What the navigator believes is shown to the players and the truth only to the DM.
