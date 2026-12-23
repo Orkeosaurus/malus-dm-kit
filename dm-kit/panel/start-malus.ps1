@@ -7,7 +7,8 @@ $ErrorActionPreference = "Continue"
 $here    = Split-Path -Parent $MyInvocation.MyCommand.Path
 $data    = "$env:LOCALAPPDATA\FoundryVTT"
 $world   = "$data\Data\worlds\malus"
-$backups = "$data\Backups\malus-world"
+# On J:, where this script is too, and not on C: with the world itself (2026-12-23; C: was nearly full).
+$backups = "J:\Malus Backups\malus-world"
 $keep    = 10
 $python  = "C:\Users\daldr\AppData\Local\Programs\Python\Python310\pythonw.exe"
 $foundry = "G:\foundry\Foundry Virtual Tabletop\Foundry Virtual Tabletop.exe"
@@ -30,7 +31,8 @@ if (Test-Path $sync) {
 $dest = Join-Path $backups ("malus-" + (Get-Date -Format "yyyy-MM-dd_HHmmss"))
 robocopy $world $dest /E /R:0 /W:0 /XF LOCK /NFL /NDL /NJH /NJS /NP | Out-Null
 if ($LASTEXITCODE -lt 8) { Log "backup ok: $dest" } else { Log "backup had errors ($LASTEXITCODE): $dest" }
-Get-ChildItem $backups -Directory | Sort-Object CreationTime -Descending | Select-Object -Skip $keep |
+Get-ChildItem $backups -Directory | Where-Object { $_.Name -match '^malus-\d{4}-\d\d-\d\d_\d{6}$' } |
+  Sort-Object Name -Descending | Select-Object -Skip $keep |
   ForEach-Object { Remove-Item $_.FullName -Recurse -Force; Log "removed old backup $($_.Name)" }
 
 # 2. The DM bridge (Claude Code in the background), unless it's already running
