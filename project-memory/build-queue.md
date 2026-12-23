@@ -188,7 +188,9 @@ Related: [[sandbox-design]], [[pc-step]]
     (e2) split bridge.py and fight.js by job #128 (Dustin 12-23 "work on 1, 2, 6, 8"; brief split-bridge-and-fight.md):
     DONE, PASSED 12-23 first run (main 79f96af8 to 247b30f3; his card "Yes, in its turn" 08:42Z); #128 CLOSED; PC free
     from ~09:40Z 12-23: the review thread's 5-minute backup step, then magic 2b (his card 08:42Z), then (e3)'s trial;
-    all three told. #130 (the fight desk starts at 39K, limit 30K) filed, NOT placed ([[split-bridge-fight-design]]).
+    all three told. #130 (the fight desk starts at 39K, limit 30K) BUILT 12-23 on branch claude/project-thread-kfcssu
+    (no shared file; pages.py also open in #129's branch, merges clean); its PC test (sandbox, desk-start and test-desk
+    1,2,3) waits on Dustin's yes and goes after the ones already waiting ([[fight-desk-start-build]]).
     (e3) Rule Zero check on the DM's words #127 (brief rule-zero-check.md): his card 12-23 08:42Z "Trial next, the rest
     after the split". Push 1 + the trial NOW (new files and gate.py only; its PC run needs no Foundry and HAS HIS YES);
     push 2 (the bridge) after (e2) passes ([[rule-zero-check-design]]).
