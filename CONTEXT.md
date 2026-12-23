@@ -70,7 +70,7 @@ _Avoid_: chat log, history
 **Look-up**:
 A part of the DM's guide kept out of the guide itself and read only when its moment comes:
 brought onto the DM's prompt by code when an event raises it, on the answer to the DM's own tool call, by a
-word trigger, or opened by the DM from the guide's "Look-ups" table.
+word trigger, or opened by the DM from the guide's "Look-ups" table. The fight desk is brought a few of its own.
 _Avoid_: lazy load, appendix
 
 **Word trigger**:
