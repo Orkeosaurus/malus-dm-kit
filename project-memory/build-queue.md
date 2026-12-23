@@ -180,6 +180,14 @@ Related: [[sandbox-design]], [[pc-step]]
     on main; guide parts world-cards.md + spotlight.md, spotlight.py and meaning.py (their words only), two PC tests;
     merges clean, no overlap with (a)-(c). Merge + PC step (restart the bridge; test-world-cards-b3.mjs,
     test-spotlight.mjs) after (c), with his yes (card posted 12-23 04:42Z); then tell (e) ([[wording-slips-build]]).
+    (e) magic #93 B2 step 2a (a player's spells) CODED 12-20 on branch claude/project-thread-7j5jww (42d45be + review
+    fixes 78c4a01; merges clean with main ce6c233), not on main; shares fight.js, panel.js, do.js, do_lines.py, pages.py,
+    the guide row. Merge + PC step (dm-kit/build-test/magic/test-pc-casting.mjs) after (d); his yes GIVEN ("yes" to
+    the card "Yes, in its turn", 12-20 08:03Z; the #126 thread asked to tell it when its PC step ends); step 2b
+    (prayers, Sin, dispelling) after 2a passes ([[magic-pc-casting-build]]).
+    (e2) split bridge.py and fight.js by job #128 (Dustin 12-23 "work on 1, 2, 6, 8"; brief split-bridge-and-fight.md
+    READY, the scripts beside it do the move): right after 2a passes, before 2b, (f) and #127; alone on both files
+    while it runs. The turn is on a card to him 12-23 ([[split-bridge-fight-design]]).
 28. 12-18 practice slips #116 (Dustin 12-19 "1"; brief practice-slips-dec18.md): one build. DONE, PASSED 12-19 (pass 2
     at 5a3b2ac; main 503a001, a7cdeac, 5a3b2ac); #116 closed; PC free from ~19:25Z 12-19, mounts B3 (skycraft) thread
     told ([[practice-slips-dec18]]).
