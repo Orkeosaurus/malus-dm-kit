@@ -31,7 +31,7 @@ import { sceneSpace, modeOfSpace } from "./space.js";
 import { setTimeout, clearTimeout } from "./clock.js";   // timers that keep time in a covered window (#52)
 import { untilOf, encounterOfMark } from "./resolve-mark.js";   // a Resolve spend's immunity (spend reminders #99 Build 2)
 
-export const BUILD = "psychology 2026-12-14d, Resolve immunity";
+export const BUILD = "psychology 2026-12-23, Resolve immunity, no vehicle tests or frightens (#129)";
 const MOD = "malus-narrator";
 const BRIDGE = "http://127.0.0.1:30777";
 const HOLD = "malusFearHold";        // a token's world flag: the DM holds its Fear or Terror back
@@ -112,9 +112,10 @@ export function facts(td, { combat = null, memory = null } = {}) {
     x: num(td.x), y: num(td.y), w: num(td.width, 1) * size, h: num(td.height, 1) * size,
   };
 }
+// every creature on the map; a vehicle has no mind to test, and is no creature whose Size causes Fear (Core p. 341)
 export function sceneFacts(scene, combat = encounterOn(scene)) {
   const memory = memoryOf(scene);
-  return [...(scene?.tokens ?? [])].filter((t) => t.actor).map((t) => facts(t, { combat, memory }));
+  return [...(scene?.tokens ?? [])].filter((t) => t.actor && t.actor.type !== "vehicle").map((t) => facts(t, { combat, memory }));
 }
 // "Causes Terror 3 (trait)" for one token, the way a start works it out (status, cast and open's bring carry it)
 export function causesOf(td) {

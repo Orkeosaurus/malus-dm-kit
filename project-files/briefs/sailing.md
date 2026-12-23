@@ -4,11 +4,11 @@ Status: READY. Dustin's answers, 2026-12-23: 4:36 AM ET "recc with one reservati
 of sailing rules.", then 4:38 AM ET, to the two questions that raised, "recc. i would make sailing a whole other build
 considering how big it is in sea of claws." The Norsca book was taken as Sea of Claws (the only owned book with the Norse
 coast and sailing rules) and he was told so. What is under "Decisions" is his: do not re-ask.
-Spec issue: SPEC_SAIL.
+Spec issue: #132.
 Thread: "Design driven vehicles: carts, wagons, boats" (design, 2026-12-23 ET, Opus 5.6 at extra-high effort).
 Builds: two, each a cloud thread and then its PC step (workflow rules 1, 5, 8 and 9).
 QUEUED at the END of the build queue, both, in order. No campaign has started and nobody is at sea yet.
-Needs first: `driven-vehicles.md`, all three builds (aboard, the tiller and oars, a boat's damage, holes and sinking).
+Needs first: `driven-vehicles.md` (#131), all three builds (aboard, the tiller and oars, a boat's damage, holes and sinking).
 
 ## Goal
 

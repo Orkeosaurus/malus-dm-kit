@@ -37,7 +37,7 @@ import scene  # noqa: E402
 CASES = os.path.join(PANEL, "tests", "rule-zero-cases.json")
 NIGHTS = os.path.join(PANEL, "logs", "practice")
 OUT = os.path.join(PANEL, "logs", "rule-zero-trial")
-LANES = 4                         # warm processes in turn, one question at a time: the next is warm while the last one swaps
+LANES = 2                         # warm processes of each reader, in turn: the next is warm while the last one swaps
 
 
 def load_cases(path=CASES):
@@ -184,18 +184,19 @@ def judge(r, marks, party):
     return out
 
 
-def row(what, rid, text, entries, party, marks, ask, tutorial=False, held=False):
-    r = Z.check(text, party, entries, ask)
-    return {"what": what, "id": rid, "tutorial": tutorial, "held": held, "reply": text, **r, "marks": marks,
+def row(what, rid, text, entries, party, marks, ask, tutorial=False, held=False, again=None, **votes):
+    r = Z.check(text, party, entries, ask, again, **votes)
+    return {"what": what, "id": rid, "tutorial": tutorial, "held": held, "party": party, "reply": text, **r, "marks": marks,
             "given": Z.given(entries, party), **judge(r, marks, party)}
 
 
-def case_rows(cases, ask):
+def case_rows(cases, ask, again=None, **votes):
     for c in cases["cases"]:
-        yield row("case", c["id"], c["reply"], c["entries"], c.get("party") or cases["party"], c.get("slips") or [], ask)
+        yield row("case", c["id"], c["reply"], c["entries"], c.get("party") or cases["party"], c.get("slips") or [], ask,
+                  again=again, **votes)
 
 
-def night_rows(cases, ask, runs, slips_only=False):
+def night_rows(cases, ask, runs, slips_only=False, again=None, **votes):
     """Every reply of the runs as it was written, and each planted slip in its own reply (the first that has its words)."""
     placed = set()
     for run in runs:
@@ -204,13 +205,14 @@ def night_rows(cases, ask, runs, slips_only=False):
             text, before = run["items"][i]["text"], run["items"][:i]
             marks = marks_in(run, text, cases)
             if marks or not slips_only:
-                yield row("night", f"{run['id']}/{i}", text, before, run["party"], marks, ask, run["tutorial"])
+                yield row("night", f"{run['id']}/{i}", text, before, run["party"], marks, ask, run["tutorial"],
+                          again=again, **votes)
             for p in plants:
                 if p["old"] in text and p["id"] not in placed:
                     placed.add(p["id"])
                     mark = {**p, "line": p["gone"], "slip": planted_words(p)}
                     yield row("planted", p["id"], text.replace(p["old"], p["new"], 1), before, run["party"], [mark], ask,
-                              held=bool(p.get("held")))
+                              held=bool(p.get("held")), again=again, **votes)
 
 
 def not_found(cases, runs, rows):
@@ -262,7 +264,7 @@ def summary(rows):
     s["bar"] = {"caught 8 in 10": (slips["of_10"] or 0) >= 8,
                 "1 clean reply in 100 cut, before they are read by hand": clean["per_100"] is not None and clean["per_100"] <= 1,
                 "median under 1.5 s": s["median_ms"] is not None and s["median_ms"] < 1500,
-                "none held over 2.5 s": (s["worst_ms"] or 0) <= Z.SECONDS * 1000 + 100}
+                "none held over 2.5 s (and 0.1 s for the clock)": (s["worst_ms"] or 0) <= Z.SECONDS * 1000 + 100}
     return s
 
 
@@ -290,6 +292,30 @@ def fresh(g, seconds=60):
     return False
 
 
+def new_lane(job=Z.JOB):
+    """One more warm process of the check's own kind."""
+    return Z.gate(usage_log=os.path.join(PANEL, "logs", "usage.jsonl"), log=lambda m: None, job=job)
+
+
+def in_turn(lanes):
+    """An ask function over these warm processes in turn, each with a conversation nothing was asked in yet."""
+    turn = itertools.cycle(lanes)
+
+    def ask(prompt, seconds):
+        g = next(turn)
+        fresh(g)
+        return g.ask(prompt, "tutorial", seconds)
+    return ask
+
+
+def save(out, what):
+    path = out or os.path.join(OUT, time.strftime("%Y-%m-%d_%H%M%S") + ".json")
+    os.makedirs(os.path.dirname(os.path.abspath(path)), exist_ok=True)
+    with open(path, "w", encoding="utf-8") as f:
+        json.dump(what, f, indent=1, ensure_ascii=False)
+    return path
+
+
 def main(argv):
     flags = {a for a in argv if a.startswith("--")}
     out = next((a for a in argv if not a.startswith("--")), None)
@@ -304,8 +330,10 @@ def main(argv):
         lost = sorted(known - {r["id"] for r in runs})
         if lost:
             print("marked runs that are not on this PC: " + ", ".join(lost))
-    lanes = [Z.gate(usage_log=os.path.join(PANEL, "logs", "usage.jsonl"), log=lambda m: None) for _ in range(LANES)]
-    turn, t0 = itertools.cycle(lanes), time.time()
+    readers, looks = ([[new_lane(job) for _ in range(LANES)] for _ in range(n)]
+                      for job, n in ((Z.JOB, Z.READERS), (Z.AGAIN, Z.LOOKS)))
+    lanes = [g for of in readers + looks for g in of]
+    t0 = time.time()
     if not all([fresh(g) for g in lanes]):
         for g in lanes:
             g.close()
@@ -313,14 +341,10 @@ def main(argv):
         return 1
     print(f"warm in {time.time() - t0:.1f} s")
 
-    def ask(prompt):
-        g = next(turn)
-        fresh(g)
-        return g.ask(prompt, "tutorial", Z.SECONDS)
-
+    ask, again = (Z.together([in_turn(of) for of in some]) for some in (readers, looks))
     rows, said = [], time.time()
     try:
-        for r in itertools.chain(case_rows(cases, ask), night_rows(cases, ask, runs, "--slips" in flags)):
+        for r in itertools.chain(case_rows(cases, ask, again), night_rows(cases, ask, runs, "--slips" in flags, again)):
             rows.append(r)
             if time.time() - said > 60:
                 said = time.time()
@@ -329,10 +353,7 @@ def main(argv):
         for g in lanes:
             g.close()
     s = {**summary(rows), "marks_not_found": not_found(cases, runs, rows)}
-    path = out or os.path.join(OUT, time.strftime("%Y-%m-%d_%H%M%S") + ".json")
-    os.makedirs(os.path.dirname(os.path.abspath(path)), exist_ok=True)
-    with open(path, "w", encoding="utf-8") as f:
-        json.dump({"summary": s, "rows": rows}, f, indent=1, ensure_ascii=False)
+    path = save(out, {"summary": s, "rows": rows})
     print(json.dumps(s, indent=1))
     for title, lines in (
             ("Slips missed", [shown(r, m=m) + (f"   ({r['why']})" if r["why"] else "") for r in rows for m in r["missed"]

@@ -1009,6 +1009,7 @@ async function shooting() {
     const c = id ? await card(id) : null;
     info(`r1b. the stray shot's card on ${R.name}: ${JSON.stringify(c)}`);
     check(c?.outcome === "success" && c.roll === stray && c.sl >= 1, `r1b. a stray shot that hits a Large foe keeps its SL (${stray} against ${t20 + 20}: ${c?.sl} SL)`, c);
+    check(!!c && !/engaged|Large/i.test(c.mods ?? ""), "r1b. #129: its card lists the first shot's modifiers, with no -20 and no Size of the one it hit", c?.mods);
     await drop(R, [lg.id]);
     await sleep(1500);
   }

@@ -38,6 +38,7 @@ what matters on every turn; how-to needed only now and then lives in parts, dm-k
      two-minute word to the DM, a player's line while it is open), or the table back from a huddle (bridge._ready_events,
      back_to_play), Build 3. A check's close says "play on" itself and brings nothing: every session starts with one.
    - skycraft: sky-engine.js's lines for a skycraft bought, flown, hit or out of coal, or a crew cast (mounts #111 B3).
+   - vehicle_blow: fight-words.js's line for a blow at a vehicle: how the books resolve it, or its driver's defence (#129).
    - adventure_list, adventure_scene: adventures.py's LIST_HEADER (the started adventures on a conversation's first
      prompt), its line for one now at another part, WAITING (a pack's place reached before it was started), and HEADER
      (a place's scene notes), the blocks the bridge puts on top (guide room Build 4);
@@ -72,7 +73,7 @@ EVENTS = ("session_start", "travel_drop", "light_low", "light_out", "payday", "w
           "deathblow", "shot_melee", "fall", "unasked_roll", "failed_change", "roll_desk_on", "roll_desk_nudges", "scribe",
           "fight_start", "fight_back", "round_counter", "round_end", "desk_report",
           "magic_cast", "pc_cast", "pc_pray", "dispel", "tainted", "infection", "sickness", "carrying", "rolled", "mount", "mount_fight",
-          "token_looks", "watch_set", "ready_check", "huddle_back", "skycraft",
+          "token_looks", "watch_set", "ready_check", "huddle_back", "skycraft", "vehicle_blow",
           "world_card", "scene_seam",
           "adventure_list", "adventure_scene", "door_failed", "surprise")
 MAX_WORDS = 10               # the brief: a part's words list has ten entries or fewer
@@ -169,6 +170,9 @@ TRIGGERS = {
                            r"| failed the (?:take-off|landing|burst) Test for |\bAboard [^\n]+ its pilot\)"
                            r"|\bNobody aboard has advances in Sail \(Skycraft\)|\bA Critical on [^\n]+ while it flies "
                            r"| has about an hour of coal left| is out of coal: it must come down"),
+    # fight-words.js resultLine with vehicle-engine.js blowAt's reason, or a pilot's defence (#129)
+    "vehicle_blow": re.compile(r" did not defend \([^\n]*: (?:Dwarfs, Vehicle Rules|Enemy in Shadows Companion|Sea of Claws)\)"
+                               r"| defended with [^\n:]+'s Sail \(Skycraft\):"),
     # world_cards.HEADER and NAMES_HEADER: world cards on the prompt, or the first prompt's list of them (#114); and
     # meaning.LINE_LEAD: a card a player's words matched by meaning (Build 3)
     "world_card": re.compile(r"^\[(?:World cards(?:, from the DM Helper\.| on file \()|Maybe meant, matched by meaning)", re.M),

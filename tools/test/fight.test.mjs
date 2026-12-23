@@ -15,7 +15,7 @@ const F = await import(MOD("fight.js"));
 // ---------- the DM's lines ----------
 test("parseAttackLine: attacker, target, weapon, modifier with its reason, free and charge", () => {
   assert.deepEqual(F.parseAttackLine("> Attack: Bandit 2 on Gundrik"),
-    { attacker: "Bandit 2", target: "Gundrik", weapon: null, modifier: 0, notes: [], free: false, charge: false, group: false, outnumber: null, second: false });
+    { attacker: "Bandit 2", target: "Gundrik", weapon: null, modifier: 0, notes: [], free: false, charge: false, group: false, outnumber: null, second: false, moving: null, called: null });
   const a = F.parseAttackLine("> **Attack:** Bandit Leader on Miri, Crossbow, -10 long range, +20 aimed, charge");
   assert.equal(a.attacker, "Bandit Leader");
   assert.equal(a.target, "Miri");
@@ -1525,4 +1525,32 @@ test("vehicleOdds: a shot at a vehicle counts its Size by the books in place of 
   globalThis.game.scenes = scenes;
   F.afterSetup(t);
   assert.equal(t.preData.testModifier, 40, "afterSetup puts it right in every window, the system's words or none");
+});
+
+test("strayCard: a stray shot's card lists what its target number is made of, the first shot's, without the -20", () => {
+  foundry();
+  globalThis.game.i18n = { localize: (k) => (k === "EFFECT.ShootingAtEngagedTarget" ? "Target engaged in melee" : k) };
+  const first = { context: { breakdown: { modifier: 0, difficulty: "Challenging (+0)", characteristic: "45 (Ballistic Skill)", slBonus: 1, modifiersBreakdown: "<p>&#8226; Range - Short Range (+20 Modifier)<br>&#8226; Target engaged in melee (-20 Modifier)</p>" } } };
+  const stray = { context: { breakdown: { modifier: 20, difficulty: "Easy (+40)", characteristic: "x", slBonus: 0, modifiersBreakdown: "<p>&#8226; Shooting at a Large target. (+20 Modifier)<br>&#8226; Target engaged in melee (-20 Modifier)</p>" } } };
+  F.strayCard(stray, first, -20);
+  assert.deepEqual(stray.context.breakdown, { modifier: 20, difficulty: "Challenging (+0)", characteristic: "45 (Ballistic Skill)", slBonus: 0, modifiersBreakdown: "<p>&#8226; Range - Short Range (+20 Modifier)<br></p>" });
+  assert.match(first.context.breakdown.modifiersBreakdown, /engaged/, "the first shot's own card keeps its line");
+  F.strayCard({ context: {} }, first, -20);
+  F.strayCard(stray, {}, -20);
+  assert.equal(stray.context.breakdown.modifier, 20, "a card with no list is left as it is");
+});
+
+test("a vehicle struck at (#129): the DM's word on a line, and the names of its parts", () => {
+  assert.equal(F.parseAttackLine("> Attack: Orc on Coach, Axe, moving").moving, true);
+  const a = F.parseAttackLine("> Attack: Orc on Coach, standing still, -10 rain");
+  assert.deepEqual([a.moving, a.weapon, a.modifier, a.notes], [false, null, -10, ["rain"]]);
+  assert.deepEqual(F.fightPart("moving"), { moving: true });
+  assert.deepEqual(F.fightPart("it is standing still"), { moving: false });
+  assert.equal(F.fightPart("moving speech"), null);
+  const c = F.parseAttackLine("> Attack: Orc on Coach, Axe, −20 called shot at the wheels, moving");
+  assert.deepEqual([c.called, c.modifier, c.moving, c.weapon, c.notes], [-20, -20, true, "Axe", []]);
+  assert.deepEqual(F.fightPart("−20 called shot at its harness"), { called: -20 }, "the panel counts it as the line's modifier");
+  assert.equal(F.locationName("lArm", { type: "vehicle" }), "vehicle");
+  assert.equal(F.locationName("lArm"), "left arm");
+  assert.deepEqual(F.defenceOptions({ type: "vehicle", system: { characteristics: { t: { value: 60 } } } }), [], "no Dodge: it has no Agility");
 });

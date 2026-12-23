@@ -161,7 +161,7 @@ Related: [[sandbox-design]], [[pc-step]]
     scenes?" wording (not this build's code). DONE, PASSED (his card "Pass it" 12-20 02:15Z). The DM's "do you aim
     scenes?" wording slip is kept, NOT queued, NOT filed. PC free from ~00:50Z 12-20, world cards B2 thread told
     ([[spotlight-sooner-build]]).
-31. Dustin 12-20 ~02:33Z "1 2": world cards #114 B3 started, then #123 Surprise fix. 02:45Z "start 119 122 124 125": threads started; PC order B3, #123, #119, #122, #124, #125; #125 waits for a slot under the cap of 5 (coordinator must message it when one frees). #120, #121 still unplaced. 12-20 05:17Z Dustin "add everything" (to my list): QUEUE ORDER after the fight fixes, my order, cap 5 running: (a) #120+#121 one thread, (b) skycraft slips #118, (c) #110 practice-check gaps, (d) file + fix the DM wording slips ("Nothing in my notes" with world cards B3; spotlight-rotation hint), (e) magic #93 B2, (f) MAGI #112 B2, (g) MAGI vote #113 (design first), (h) branching timeline #45, (i) driven vehicles (design + grill first; steam tank: no book stats, only EiR p.82 scene), (j) local AI DM #104 B1-6 STAYS on hold until he has a new hard drive (his words 12-23, [[local-ai-dm-build]]). World cards #114 closed.
+31. Dustin 12-20 ~02:33Z "1 2": world cards #114 B3 started, then #123 Surprise fix. 02:45Z "start 119 122 124 125": threads started; PC order B3, #123, #119, #122, #124, #125; #125 waits for a slot under the cap of 5 (coordinator must message it when one frees). #120, #121 still unplaced. 12-20 05:17Z Dustin "add everything" (to my list): QUEUE ORDER after the fight fixes, my order, cap 5 running: (a) #120+#121 one thread, (b) skycraft slips #118, (c) #110 practice-check gaps, (d) file + fix the DM wording slips ("Nothing in my notes" with world cards B3; spotlight-rotation hint), (e) magic #93 B2, (f) MAGI #112 B2, (g) MAGI vote #113 (design first), (h) branching timeline #45, (i) driven vehicles #131 (designed 12-23, brief driven-vehicles.md READY, three builds in order: land, fights and crashes, river boats; needs #129 on main first; [[vehicles-design]]), then at the very END sailing #132 (Dustin 12-23 "a whole other build"; brief sailing.md READY, two builds: small boats at sea, big ships; needs all of #131), (j) local AI DM #104 B1-6 STAYS on hold until he has a new hard drive (his words 12-23, [[local-ai-dm-build]]). World cards #114 closed.
     #119 misfires DONE, PASSED 12-20 (main 83f9d81 + bd8f9db; his card "Yes, run it now"); #119 CLOSED; PC free from
     ~05:30Z 12-20, #122 thread told ([[misfire-build]]).
     #124 Surprise guide DONE, PASSED 12-20 (main 3aa2848 to d1e9d4c; PC step 4 passes ~05:45-06:40Z; his card "Pass
@@ -176,22 +176,26 @@ Related: [[sandbox-design]], [[pc-step]]
     12-23, (c) #110 check gaps thread told ([[scatter-blast-build]]).
     (b) #118 skycraft slips DONE, PASSED 12-23 (main 87b69c9, 66c4241, 55395b3; his card "Yes, run it now"); #118 CLOSED;
     PC free from ~05:40Z 12-23, (a)'s #121 Incendiary thread told ([[skycraft-slips-build]]). #129 (a melee hit on a
-    vehicle fails) filed 12-23, NOT placed.
+    vehicle; Dustin 12-23 08:42Z "fix it next") DONE, PASSED 12-23 (run 3 at cb6e41f2, 77/77; main 4e2a00c5 to cb6e41f2; his
+    card "Yes, in its turn"); #129 CLOSED; PC free from ~10:52Z 12-23 but for the Rule Zero trial ([[vehicle-blow-build]]).
+    Driven vehicles #131 has what it needed first.
     (c) #110 check gaps DONE, PASSED 12-23 first run (main acd4dff; his card "Yes, in its turn"); PC free from ~05:55Z
     12-23, (d) #126 thread told. Its bare-hands piece DONE, PASSED 12-23 first run (main 3c729b2, taken between (e)'s
     runs); PC back to (e) from ~06:35Z ([[rule-zero-check-gaps-build]]).
     (d) DM wording slips #126 DONE, PASSED 12-23 (run 2 at 287c478; main 8480068 + 287c478; his card "Yes, in its
     turn"); #126 CLOSED; PC free from ~06:05Z 12-23, (e) magic 2a thread told ([[wording-slips-build]]).
     (e) magic #93 B2 step 2a (a player's spells) DONE, PASSED 12-23 (run 3 at 4d5d077, 54/54; main 58188e2 to 9b181cb;
-    his "yes" 12-20 08:03Z); #93 open for step 2b (prayers, Sin, dispelling; no code yet; shares fight.js, do.js,
-    do_lines.py, the guide). PC free from ~07:50Z 12-23, (e2)'s thread told ([[magic-pc-casting-build]]).
+    his "yes" 12-20 08:03Z); PC free from ~07:50Z 12-23, (e2)'s thread told ([[magic-pc-casting-build]]). Step 2b
+    (prayers, Sin, dispelling) DONE, PASSED 12-23 (run 2 at 2f9d7bd1, 150/150; his card "Yes, in its turn" 08:42Z);
+    #93 CLOSED; PC free from ~10:00Z 12-23, #129 vehicle fix thread told ([[magic-praying-build]]).
     (e2) split bridge.py and fight.js by job #128 (Dustin 12-23 "work on 1, 2, 6, 8"; brief split-bridge-and-fight.md):
     DONE, PASSED 12-23 first run (main 79f96af8 to 247b30f3; his card "Yes, in its turn" 08:42Z); #128 CLOSED; PC free
     from ~09:40Z 12-23: the review thread's 5-minute backup step, then magic 2b (his card 08:42Z), then (e3)'s trial;
     all three told. #130 (the fight desk starts at 39K, limit 30K) filed, NOT placed ([[split-bridge-fight-design]]).
     (e3) Rule Zero check on the DM's words #127 (brief rule-zero-check.md): his card 12-23 08:42Z "Trial next, the rest
-    after the split". Push 1 + the trial NOW (new files and gate.py only; its PC run needs no Foundry and HAS HIS YES);
-    push 2 (the bridge) after (e2) passes ([[rule-zero-check-design]]).
+    after the split". Push 1 + the trial DONE 12-23 (main 0ead909; PC free from ~14:00Z). Push 2 (the bridge: bridge_reader.py,
+    bridge_whispers.py, bridge_eyes.py, bridge_blows.py, bridge_routes.py, table_hand.py, check_malus.py, practice.py, hand.js)
+    being built on branch claude/project-thread-4wnzi2; its PC test waits on his yes, in its turn ([[rule-zero-check-build]]).
 28. 12-18 practice slips #116 (Dustin 12-19 "1"; brief practice-slips-dec18.md): one build. DONE, PASSED 12-19 (pass 2
     at 5a3b2ac; main 503a001, a7cdeac, 5a3b2ac); #116 closed; PC free from ~19:25Z 12-19, mounts B3 (skycraft) thread
     told ([[practice-slips-dec18]]).

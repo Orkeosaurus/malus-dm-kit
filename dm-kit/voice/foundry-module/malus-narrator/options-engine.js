@@ -116,7 +116,7 @@ function fortuneButtons(test, label = "") {
 
 // A held hit as fight.js offers it, with the defence as this window reads it -> the "hit" moment's facts
 export function heldFacts(h, def, now = Date.now()) {
-  return { damage: h.damage, ...(h.ablaze ? { ablaze: h.ablaze, weapon: h.weapon } : {}), loc: h.loc, crit: !!h.crit, dear: !!h.dear,
+  return { damage: h.damage, ...(h.ablaze ? { ablaze: h.ablaze, weapon: h.weapon } : {}), loc: h.loc, ...(h.vehicle ? { vehicle: h.vehicle } : {}), crit: !!h.crit, dear: !!h.dear,
     seconds: Math.max(0, Math.round((h.until - now) / 1000)), atkSL: h.atkSL, atkTarget: h.atkTarget, def };
 }
 
@@ -144,7 +144,8 @@ export function momentNote(m, pools) {
     const h = m.hit ?? {};
     // an Incendiary's hit (#121): its Ablaze is all it does (Core p. 295), so +1 SL helps only when it turns the hit aside
     const fire = fireWords(h);
-    head = `A hit is about to land on ${who}: ${fire || `${h.damage} damage before armour and Toughness, to the ${String(h.loc ?? "body").toLowerCase()}${h.crit ? ", a Critical" : ""}`}. It lands in ${h.seconds} seconds or when you take it.`;
+    // h.vehicle: the vehicle hit, when the PC steers it and rolled its defence (#129)
+    head = `A hit is about to land on ${h.vehicle ? `the ${h.vehicle} ${who} steers` : who}: ${fire || `${h.damage} damage before armour and Toughness${h.vehicle ? "" : `, to the ${String(h.loc ?? "body").toLowerCase()}${h.crit ? ", a Critical" : ""}`}`}. It lands in ${h.seconds} seconds or when you take it.`;
     if (fortune > 0 && h.def) {
       const d = h.def, buttons = [], said = [];
       if (d.failed && d.canReroll && d.messageId) {

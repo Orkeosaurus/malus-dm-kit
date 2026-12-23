@@ -57,6 +57,13 @@ PC check, no Foundry needed:
    `U` alone proves nothing, the script sets that), Node's `blocks` for it is 0, and Check Malus's World backup row says when
    the copy in OneDrive is from.
 
+**PC step, 2026-12-23 4:19 to 4:25 AM ET, at 42c65bc7:** the scheduled task made the first copy by itself
+(`malus-2026-12-22_222007.zip`, 105 MB, 10 seconds after the start), nothing left over, a second run says "already there",
+Check Malus's row is ok ("the first copy is on its way to OneDrive"). **Open: the upload.** CCleaner 7 holds OneDrive asleep
+(its `CCleanerReactivator.exe` is started in OneDrive's place), OneDrive's start with Windows is switched off, its last
+sign-in on record is 2026-06-03, and on 2026-03-22 it said something did not fit. Dustin was asked at 4:30 AM ET to wake it,
+sign in, turn its start on and look at the free storage; if that is full, his card's other choice was a USB stick.
+
 ## What it touches
 
 `dm-kit/panel/start-malus.ps1`, `check_malus.py`, `check-config.json`, `tools/world-cli/pc.mjs`, two docs. New:
