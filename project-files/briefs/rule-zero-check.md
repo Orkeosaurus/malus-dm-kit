@@ -270,10 +270,17 @@ On the PC:
 - **C3, the "too much" rule:** a "he" or "his" sentence counts as naming a PC only right after a sentence of its paragraph
   that opens on that PC ("Marten walks to the fire. He smiles at it.").
 - **`gate.py`** takes a `Job`: the usage kind, the system file's name, the warm-up line, what the log says over the hourly
-  cap, and whether answers go in usage.jsonl (the gate's do, this check's do not: they can hold story). The check's own
+  cap, how many answers a process gives, and whether answers go in usage.jsonl (the gate's do, this check's do not: they can hold story). The check's own
   cap, 240 an hour, is in `rule_zero.gate()`.
 - **`practice.py`**: `hand_act` (what a stand-in's hands did, in words) is split out of `hand_line`, for the trial now and
   the bridge's kept hands in push 2.
+- **C1, the answer's form:** `<number> <kind>: <the slip, word for word> | <the sentence without it>`. The first trial
+  (2026-12-23) asked for what is left alone, and Haiku wrote the slip there instead: it found 39 slips of 56 and 4 were
+  cut. Code checks one half against the other: the slip must be in that sentence, and gone from what is left. An answer
+  that ends on OK took its lines back.
+- **B1, a fresh conversation for each reply** (`Job.swap_after` 1): in one long one Haiku copied its own earlier style, so
+  answers that thought aloud came in runs, twice as slow and often too late. The next process warms up behind the last
+  answer; a reply that comes sooner still goes to the old one.
 - **How the trial counts.** A slip is caught only when nothing of it is left; one cut in part counts as missed and is
   printed. Clean replies are counted among those that were read. A reply that was not read counts in the median with the
   time it was held, and how many there were is printed.

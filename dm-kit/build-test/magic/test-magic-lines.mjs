@@ -45,20 +45,21 @@ const dmState = async () => { const s = await (await fetch(`${BRIDGE}/state?mode
 
 const ask = (run, args) => ev(`MalusMagic.ask(${JSON.stringify(run)}${args !== undefined ? `, ${JSON.stringify(args)}` : ""})`, 120000);
 const askF = (run, args) => ev(`MalusFight.ask(${JSON.stringify(run)}${args !== undefined ? `, ${JSON.stringify(args)}` : ""})`, 30000);
+// the DM's lines since a mark, the last line's time: the window keeps its last 30, so a count finds nothing new once it is full
+const lineMark = async () => Number((await ask("state")).lines.at(-1)?.at ?? 0);
+const linesSince = async (mark) => (await ask("state")).lines.filter((l) => l.at > mark).map((l) => l.text);
 // one line through the table's window, with the dice set; -> the answer it gave the DM (its last line)
 async function line(text, dice = []) {
-  const n0 = (await ask("state")).lines.length;
+  const n0 = await lineMark();
   await ask("force", dice.map((roll) => ({ roll })));
   await ask("line", { text, mode: "tutorial" });
   for (let i = 0; i < 60; i++) {
-    const st = await ask("state");
-    if (st.lines.length > n0) return st.lines.slice(n0).map((l) => l.text).join("\n");
+    const said = await linesSince(n0);
+    if (said.length) return said.join("\n");
     await sleep(500);
   }
   return "(no answer)";
 }
-// the answer that came after `n0` lines (a touch's late line)
-const linesSince = async (n0) => (await ask("state")).lines.slice(n0).map((l) => l.text);
 const tens = (n) => Math.floor(Number(n) / 10);
 const testOf = (said) => { const m = String(said).match(/: (\d+) against (\d+), ([+-]\d+) SL/); return m ? { roll: +m[1], target: +m[2], sl: +m[3] } : null; };
 
@@ -240,7 +241,7 @@ try {
       return true;
     }, { foe: setup.foe, tgt });
     combatOn = true;
-    const n0 = (await ask("state")).lines.length;
+    const n0 = await lineMark();
     await askF("force", [{ roll: 5 }]);   // the caster's Brawling
     const said = await line(`> Cast: ${CASTER}, ${probe.touch.name} on ${TARGET}, unwilling`, [5]);
     info(`9. ${said}`);

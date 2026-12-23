@@ -27,7 +27,7 @@
 //   8. nothing reached the campaign's PCs; no DM turn was given
 // Prints PASS / FAIL / INFO lines and exits 1 if any check failed.
 import { FOE, sleep, fail, info, check, finish, ev, inPage, ready, campaign, setupFight, backToStart, freeBlock, reloadClaude, install } from "../fight-engine/fight-lib.mjs";
-import { TARGET, j, rx, tens, waitFor, dmState, doLine, ask, askF, askT, nLines, linesSince, castsSince, statusLine, postedSince, sameBuild,
+import { TARGET, j, rx, tens, waitFor, dmState, doLine, ask, askF, askT, lineMark, linesSince, castsSince, statusLine, postedSince, sameBuild,
   inPlayer, openPlayer, closePlayer, warns, gold, pressGold, npcCast, casterOf, rollFor, putTarget, keepOf, putBack, takeOffHub } from "./pc-lib.mjs";
 
 const KEEP = process.argv.includes("--keep");
@@ -115,9 +115,10 @@ try {
       else if (Number(s.system?.advances?.value ?? 0) < advances) await s.update({ "system.advances.value": advances });
       return Number(actor.itemTypes.skill.find((x) => x.name === name)?.system?.total?.value) || 0;
     };
-    out.magick = await skill(A, "Language (Magick)", /^Language/, 30);
+    const int = (a) => Number(a.system.characteristics.int.value) || 0;   // the copy at 60 or more, the Bandit just under it: room for +5 SL
+    out.magick = await skill(A, "Language (Magick)", /^Language/, Math.max(30, 60 - int(A)));
     out.pray = await skill(A, "Pray", /^Pray$/, 30);
-    out.foeMagick = await skill(B, "Language (Magick)", /^Language/, 5);
+    out.foeMagick = await skill(B, "Language (Magick)", /^Language/, Math.max(5, out.magick - 5 - int(B)));
     const t = out.blessing ? await A.setupPrayer(A.items.get(out.blessing.id), { skipDialog: true }) : null;
     out.prayer = t ? { cls: t.constructor?.name, rollClass: t.preData?.rollClass ?? null, target: t.preData?.target ?? null, fill: t.preData?.options?.malusFill ?? null } : null;
     return out;
@@ -135,14 +136,15 @@ try {
     const at = (t) => ({ x: t.x + (t.width * s) / 2, y: t.y + (t.height * s) / 2 }), p = at(x), q = at(y);
     return { yards: Math.round(Math.hypot(p.x - q.x, p.y - q.y) * hub.grid.distance / s), units: hub.grid.units, seen: globalThis.DMHelperWatch?.clearSight?.(hub, p, q), willpower: game.actors.get(a).system.characteristics.wp.value }; }, { a: C.id, b: tgt.id }))}`);
   // the SL each of the three gets over the plain sum (a Talent's), so that a die can be set for an SL
+  const sum = (lines) => { const m = lines.join(" ").match(/: (\d+) against (\d+), ([+-]\d+) SL/); return m ? { roll: +m[1], target: +m[2], sl: +m[3] } : null; };
   const extraOf = (c) => (c ? c.sl - (tens(c.target) - tens(c.roll)) : 0);
   let r = await cast(kit.dart.id, rollFor(0, kit.magick) ?? 25);
   const c1 = await cardOf(r.card?.id), dartBonus = extraOf(c1), Tc = Number(c1?.target ?? kit.magick);   // what the copy's casts are rolled against
   if (r.card?.state === "owed") { await pressGold(`${kit.dart.name}: apply`); await sleep(3000); }
   const first = await npcCast(`> Cast: ${FOE}, ${kit.dart.name} on ${TARGET}`, kit.dart.name, { die: rollFor(0, kit.foeMagick) ?? 15 });
-  const n = first.lines.join(" ").match(/: (\d+) against (\d+), ([+-]\d+) SL/), foeBonus = n ? extraOf({ roll: +n[1], target: +n[2], sl: +n[3] }) : 0, Tn = Number(n?.[2] ?? kit.foeMagick);
+  const n = sum(first.lines), foeBonus = extraOf(n), Tn = Number(n?.target ?? kit.foeMagick);
   info(`1. Language (Magick): the copy ${kit.magick} (casts against ${Tc}, ${dartBonus} SL on top), ${FOE} ${kit.foeMagick} (casts against ${Tn}, ${foeBonus} on top); the copy was ${first.asked ? "" : "not "}asked about the spell on ${TARGET}: ${first.lines.join(" || ")}`);
-  const mine = (sl) => rollFor(sl, Tc, dartBonus), foes = (sl) => rollFor(sl, Tn, foeBonus);   // their casts; and their dispels, a plain skill test
+  const mine = (sl) => rollFor(sl, Tc, dartBonus);   // the copy's casts; and both sides' dispels, a plain skill test
   const theirs = (sl) => rollFor(sl, kit.magick), npcs = (sl) => rollFor(sl, kit.foeMagick);
 
   // ---------- 2. a Blessing at another copy ----------
@@ -201,7 +203,7 @@ try {
   check(!(await postedSince(r.t0)).some((x) => /is coming for/.test(x)), "3. at once: nothing rerolls a success", await postedSince(r.t0));
   check((await statusOf(C.id)).sin === 1, "3. Sin is 1 after: one point, by code, and none by the system", await statusOf(C.id));
   // an edit, as the card's own does it from a Gamemaster's window: the same card rolled again with its numbers kept
-  const n3 = await nLines();
+  const n3 = await lineMark();
   await inPage(async (id) => { const t = game.messages.get(id).system.test; t.context.previousResult = foundry.utils.duplicate(t.result); t.context.edited = true; t.preData.roll = t.result.roll; await t.roll(); return true; }, r.card?.id);
   await sleep(3000);
   check((await statusOf(C.id)).sin === 1 && !(await linesSince(n3)).length && !!(await cardOf(r.card?.id))?.wrath, "3. an edit of that card, its Wrath still on it: no more Sin off, no second table, no turn", { sheet: await statusOf(C.id), lines: await linesSince(n3), card: await cardOf(r.card?.id) });
@@ -267,9 +269,13 @@ try {
     info(`5. ${how}; the dialog: ${dl?.title ?? "none"}; ${await submit()}`);
   };
   const atCopy = `> Cast: ${FOE}, ${kit.dart.name} on ${PCT}`, D = kit.dart.name;
+  // what a spell at the copy loses to the copy itself (Magic Resistance takes SL off it), so that a die can be set for an SL
+  const probed = sum((await npcCast(atCopy, D, { die: rollFor(2, Tn, foeBonus) })).lines), atMe = (sl) => rollFor(sl, Tn, extraOf(probed));
+  info(`5. a spell at the copy gets ${extraOf(probed)} SL over the plain sum (${j(probed)}); the dice for +1, +2 and +3: ${[1, 2, 3].map(atMe).join(", ")}`);
+  check(!!probed && [1, 2, 3].every((sl) => atMe(sl) != null), "5. the dice can be set for the SL the checks need", probed);
   await setStatus(C.id, { wounds: "max", fortune: 0, advantage: 0 });
   let w0 = (await statusOf(C.id)).wounds, seen = null;
-  let run = await npcCast(atCopy, D, { die: foes(1), pick: async () => {
+  let run = await npcCast(atCopy, D, { die: atMe(1), pick: async () => {
     const t = Date.now();
     await sleep(4000);
     seen = { gold: await gold(), wounds: (await statusOf(C.id)).wounds, status: await statusLine(), posted: await postedSince(t - 20000), lines: (await ask("state")).lines.filter((l) => l.at >= t).length };
@@ -284,15 +290,15 @@ try {
   const npcCard = (t0) => inPage((t0) => game.messages.contents.filter((m) => m.timestamp >= t0 && m.flags?.["malus-narrator"]?.magicDispel).at(-1)?.id ?? null, t0);
   c = await cardOf(await npcCard(run.t0));
   check(c?.outcome === "failure" && /^Dispelled/.test(c?.text ?? ""), "5. the spell's card says it was dispelled", c);
-  run = await npcCast(atCopy, D, { die: foes(1) });
+  run = await npcCast(atCopy, D, { die: atMe(1) });
   check(!run.asked && run.lines.length === 1 && new RegExp(`It is cast\\..*${rx(PCT)}: \\d+ damage`).test(run.lines[0]), "5. a second spell the same Round: no offer, it lands", run);
   await nextRound();
-  run = await npcCast(atCopy, D, { die: foes(1) });
+  run = await npcCast(atCopy, D, { die: atMe(1) });
   check(run.asked && run.lines.length === 1 && run.lines[0].includes(`${PCT} let it come (their player's choice).`) && new RegExp(`${rx(PCT)}: \\d+ damage`).test(run.lines[0]) && !(await gold()).some((x) => x.includes(D)), "5. the next Round it is offered again; let it come: it lands, and the buttons are gone", run);
   // one SL short, with Fortune in hand
   if (kit.magick > kit.foeMagick) {
     await nextRound({ fortune: 1 });
-    run = await npcCast(atCopy, D, { die: foes(2), pick: async () => {
+    run = await npcCast(atCopy, D, { die: atMe(2), pick: async () => {
       const t = Date.now() - 500;
       await dispelIt(D, theirs(1));
       const waits = await waitFor(async () => (await postedSince(t)).find((x) => x.includes(`${PCT}'s dispel does not stop ${D}: they may spend Fortune on it (a reroll, or +1 SL) within 15 seconds`)), 8000);
@@ -305,7 +311,7 @@ try {
   } else info(`5. the copy's Language (Magick) is not above ${FOE}'s: the +1 SL check was skipped`);
   // lost, and by the system's own Dispel (its skill test carries the card's id as context.dispel)
   await nextRound();
-  run = await npcCast(atCopy, D, { die: foes(3), pick: async () => {
+  run = await npcCast(atCopy, D, { die: atMe(3), pick: async () => {
     const id = await npcCard(Date.now() - 30000);
     info(`5. the system's own Dispel: ${await inPlayer(async ({ id, actorId, die }) => { const a = game.actors.get(actorId), t = await a.setupSkill(a.itemTypes.skill.find((s) => s.name === "Language (Magick)"), { skipDialog: true, skipTargets: true, dispel: id });
       if (!t) return "no test"; t.preData.roll = die; await t.roll(); return `${t.result.roll} against ${t.result.target}, ${t.result.SL} SL (context.dispel ${t.context?.dispel ? "set" : "not set"})`; }, { id, actorId: C.id, die: theirs(1) })}`);
@@ -317,7 +323,7 @@ try {
   // the table's window reloaded while it waits (only when that is this login: Dustin's own window is left alone)
   if (tableIs === "Claude") {
     await nextRound();
-    run = await npcCast(atCopy, D, { die: foes(1), wait: 15000, pick: async () => {
+    run = await npcCast(atCopy, D, { die: atMe(1), wait: 15000, pick: async () => {
       info(`5. the table's window reloaded while the spell waits: ${await reloadClaude()}`);
       await inPage(install);
       await quietAll(true);
@@ -421,7 +427,7 @@ try {
 
   // ---------- 5, last: the player gone while it waits ----------
   await nextRound();
-  run = await npcCast(atCopy, D, { die: foes(1), wait: 110000, pick: closePlayer });
+  run = await npcCast(atCopy, D, { die: atMe(1), wait: 110000, pick: closePlayer });
   info(`5. ${run.lines.join(" || ")}`);
   check(run.lines.length === 1 && run.lines[0].includes(`${PCT} could have dispelled it, but their player is away.`), "5. the player gone for a minute: the spell goes on without them, and the DM's turn says why", run.lines);
 
