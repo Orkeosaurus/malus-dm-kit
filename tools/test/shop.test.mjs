@@ -393,3 +393,49 @@ test("do.js coin: every named PC first, then the coin; a hireling refused; no sh
   assert.match(await run({ actors: ["Nobody Atall"], bp: 5, reason: "x" }), /^failed: no actor "Nobody Atall"/);
   assert.match(await D.runLine({ form: "coin", args: { actors: ["Miri"], bp: 5 } }, { ...env, shop: null }), /^failed: shopping is not loaded/);
 });
+
+// ---------------------------------------------------------------- vehicles and fares (driven vehicles #131)
+const WAGON = { pack: "wfrp4e-eis.actors", id: "e1", name: "Light Wagon", gc: 75, enc: 30, rarity: "common", from: "Enemy in Shadows Companion" };
+function vehicles() {
+  const sold = [];
+  globalThis.MalusVehicle = { sheetFor: async (n) => (/^(light )?wagon$/i.test(n) ? WAGON : null), forSale: (pc, n) => (/wagon/i.test(n) ? { id: "vW", name: "Miri's Light Wagon", gc: 75 } : null),
+    sold: async (pc, id) => { sold.push([pc.name, id]); } };
+  return sold;
+}
+
+test("a wagon: found at its book's price, its stock rolled, offered by a pay card that names its sheet when it is paid", async (t) => {
+  t.after(() => { delete globalThis.MalusVehicle; });
+  const { S, miri } = await world();
+  vehicles();
+  assert.match(await S.act("campaign", { op: "find", item: "wagon" }, ctx()), /^Light Wagon: 75 GC, Common, Enc 30 \(Enemy in Shadows Companion\)/);
+  globalThis.MalusShop.S.forced = [20];
+  assert.match(await S.act("campaign", { op: "stock", item: "Light Wagon", size: "town" }, ctx()), /Light Wagon.*In stock|in stock/i);
+  const r = await S.act("campaign", { op: "offer", to: "Miri", items: [{ item: "Light Wagon", price: "70 GC" }] }, ctx());
+  assert.match(r, /Miri's pay card: Light Wagon for 70 GC, whispered to Sable/);
+  assert.equal(PAYS[0].amt, "70gc0ss0bp");
+  const paid = await S.settle({ user: "uS", bp: 70 * 240 });
+  assert.deepEqual(paid, { line: "Bill: Miri paid 70 GC for a Light Wagon.", space: "campaign", for: "a Light Wagon", vehicle: { pack: "wfrp4e-eis.actors", id: "e1", name: "Light Wagon" }, actor: miri.id });
+});
+
+test("a vehicle sold: the same Sell card; the coin in, then the table's window hands the vehicle over", async (t) => {
+  t.after(() => { delete globalThis.MalusVehicle; });
+  const { S, miri } = await world();
+  const sold = vehicles();
+  assert.match(await S.act("campaign", { op: "sale", from: "Miri", item: "her wagon", price: "30 GC" }, ctx()), /^Miri's Sell card: Miri's Light Wagon for 30 GC, whispered to Sable\..*what is on it goes back to Miri/);
+  const id = CHAT.at(-1).flags["malus-narrator"].saleCard.id;
+  assert.match(CHAT.at(-1).content, /Press Sell and Miri(?:'|&#39;)s Light Wagon is the buyer(?:'|&#39;)s/);
+  game.user = game.users.get("uS");
+  const before = purse(miri), items = miri.items.length;
+  assert.equal(await S.pressSell(miri, id), "ok");
+  assert.deepEqual([purse(miri) - before, miri.items.length], [30 * 240, items]);
+  game.user = game.users.get("uG");
+  for (const f of HOOKS.updateActor) f(miri, { flags: { world: { malusSales: true } } });
+  assert.deepEqual(sold, [["Miri Starling", "vW"]]);
+});
+
+test("a fare: the pay card at the book's price, worked out, not typed", async () => {
+  const { S } = await world();
+  assert.match(await S.act("campaign", { op: "bill", to: "Miri", fare: { by: "coach", miles: 20 } }, ctx()), /^Pay card for 3\/4 \("20 miles inside a coach"\) whispered to Sable\..*Core p\. 262/);
+  assert.equal(PAYS[0].amt, "0gc3ss4bp");
+  assert.match(await S.act("campaign", { op: "bill", to: "Miri", fare: { by: "sedan" } }, ctx()), /^bill's fare/);
+});

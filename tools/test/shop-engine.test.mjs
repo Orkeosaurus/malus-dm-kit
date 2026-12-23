@@ -234,3 +234,16 @@ test("find's line for one item", () => {
   assert.equal(line, "Crossbow: 7 GC, Scarce, Enc 2; Damaging; Reload 2 (Core Rulebook)");
   assert.equal(E.itemLine({ name: "Bolt", bp: 60, rarity: "common", enc: 0, qty: 12, pack: "Core Rulebook" }), "Bolt (12): 5/-, Common, Enc 0 (Core Rulebook)");
 });
+
+// ---------------------------------------------------------------- fares (driven vehicles #131; Core p. 262)
+test("a fare by the book: per mile, per town district, per 20 yards; for as many as pay; what it is not is said", () => {
+  assert.deepEqual(E.fare({ by: "coach", miles: 20 }), { bp: 40, what: "20 miles inside a coach" });
+  assert.deepEqual(E.fare({ by: "coach top", miles: 20, people: 3 }), { bp: 60, what: "20 miles on top of a coach for 3" });
+  assert.equal(E.fare({ by: "barge cabin", miles: 10 }).bp, 50);
+  assert.equal(E.fare({ by: "Barge deck", miles: 10 }).bp, 20);
+  assert.deepEqual(E.fare({ by: "cab", districts: 2 }), { bp: 6, what: "2 town districts in a cab" });
+  assert.deepEqual(E.fare({ by: "ferry", yards: 50 }), { bp: 3, what: "a ferry over 50 yards" });
+  assert.match(E.fare({ by: "cab", miles: 2 }).error, /districts/);
+  assert.match(E.fare({ by: "balloon", miles: 2 }).error, /coach, coach top, barge cabin, barge deck, cab, ferry/);
+  assert.match(E.fare({ by: "coach" }).error, /miles/);
+});

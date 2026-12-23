@@ -303,10 +303,11 @@ async function sheets() {
   catch (e) { console.warn("Malus vehicle | the Enemy in Shadows pack", e); return []; }
   return INDEX;
 }
-// the sheet an offer's item name means -> {pack, id, name, gc: the book's price} | null
+// the sheet an offer's item name means -> {pack, id, name, gc: the book's price, enc, rarity, from} | null
 export async function sheetFor(name) {
   const e = V.sheetFor(name, await sheets());
-  return e ? { pack: e.pack, id: e.id, name: e.name, gc: e.gc || V.vehicleOf(e.name).gc } : null;
+  const v = e ? V.vehicleOf(e.name) : null;
+  return e ? { pack: e.pack, id: e.id, name: e.name, gc: e.gc || v.gc, enc: v.enc, rarity: v.rarity, from: V.PACK_TITLE } : null;
 }
 // Pay landed on a vehicle's bill (upkeep.js after shop.js settle): made from its sheet, its player's, beside the buyer
 // when their token stands on a map outdoors. -> its sheet | null
@@ -337,7 +338,8 @@ export async function paid(bill) {
 }
 // a player's own vehicle a sale card names (shop.js sale) -> {id, name, gc} | null
 export function forSale(pc, name) {
-  const n = lc(name), a = vehiclesOf(pc).find((x) => lc(x.name) === n) ?? vehiclesOf(pc).find((x) => lc(stateOf(x).sheet) === n);
+  const n = lc(name).replace(/^(?:the|his|her|their|my)\s+/, ""), all = vehiclesOf(pc), kind = V.vehicleOf(n)?.name ?? null, of = all.filter((x) => kind && stateOf(x).sheet === kind);
+  const a = all.find((x) => lc(x.name) === n) ?? (of.length === 1 ? of[0] : null) ?? (all.length === 1 && n && lc(all[0].name).includes(n) ? all[0] : null);
   return a ? { id: a.id, name: a.name, gc: V.vehicleOf(stateOf(a).sheet ?? a.name)?.gc ?? 0 } : null;
 }
 // Sell landed: its goods back to its owner, its team out of harness, its tokens gone, its sheet to the Build bin

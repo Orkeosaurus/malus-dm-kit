@@ -216,7 +216,7 @@ test("bought: the sheet is made with its picture and its one role before Foundry
   reset();
   const src = { name: "Light Wagon", type: "vehicle", img: "x.webp", items: [], flags: {}, prototypeToken: { width: 1, height: 1 }, system: { status: { carries: { value: 30 }, wounds: { value: 0, max: 35 } }, details: {} } };
   game.packs.set("wfrp4e-eis.actors", { getIndex: async () => [{ _id: "e1", name: "Light Wagon", type: "vehicle", system: { details: { price: { gc: 75 } } } }], getDocument: async () => ({ toObject: () => structuredClone(src) }) });
-  assert.deepEqual(await V.sheetFor("Wagon, Light").catch(() => null) ?? await V.sheetFor("Light Wagon"), { pack: "wfrp4e-eis.actors", id: "e1", name: "Light Wagon", gc: 75 });
+  assert.deepEqual(await V.sheetFor("wagon"), { pack: "wfrp4e-eis.actors", id: "e1", name: "Light Wagon", gc: 75, enc: 30, rarity: "common", from: "Enemy in Shadows Companion" });
   const f = scene("Wainwright's"); game.scenes.active = f; canvas.scene = f;
   token(f, gundrik, 1000, 1000);
   const made = [], create = Actor.create;
@@ -271,4 +271,33 @@ test("the DM's own: a cast coach goes with its crew and team; a PC's vehicle is 
   assert.match(await V.moveLine(yard, { who: "Cart", to: "the gate" }, walk), /^refused: \[Move\].*Rule Zero/);
   assert.equal(await cart.move([{ x: 500, y: 500 }], { method: "api" }), false, "nor a tool's");
   assert.ok(hooks.preMoveToken.length > 2 && dice.length === 0 && rolled.length === 0);
+});
+
+test("the DM's line for a vehicle: the pace it names, a fight's yards, and as far as its whole length has room", async () => {
+  reset();
+  const f = scene("Narrow lane"); canvas.scene = f;
+  const cart = token(f, wheeled("Cart"), 1000, 3000), man = token(f, actor("Carter", { skills: { Drive: 10 } }), 800, 3000), nag = token(f, horse("Dobbin", { move: 6 }), 1000, 2800);
+  await V.team(f.id, cart.id, [nag.id]);
+  await globalThis.MalusAboard.crew(f.id, cart.id, [man.id]);
+  assert.ok(V.npcDrives(cart));
+  assert.deepEqual(new Set(V.partsOf(cart)), new Set([nag.id, man.id]));
+  const rt = (y) => ({ path: [{ x: 1100, y: 3100 }, { x: 1100, y }], yards: (3100 - y) / 50, doors: [{ id: "far", c: [1000, 1200, 1200, 1200] }, { id: "near", c: [1000, 2800, 1200, 2800] }] });
+  const free = V.planMove(cart, rt(1100), { trot: true });
+  assert.deepEqual([free.ok, free.yards, free.short, free.as, free.path.at(-1)], [true, 40, 0, "run", { x: 1100, y: 1100 }]);
+  f.walls.push({ c: [0, 1500, 4000, 1500], move: 20 });
+  const stopped = V.planMove(cart, rt(1100), {});
+  assert.deepEqual([stopped.path.at(-1).y, stopped.short, stopped.doors.map((d) => d.id)], [1800, 14, ["near"]], "its horse stands before the wall");
+  assert.match(stopped.notes[0], /Cart has no room that way: a wall/);
+  f.walls.length = 0;
+  const c = combat(f, [man]);
+  const fast = V.planMove(cart, rt(1100), { trot: true });
+  assert.deepEqual([fast.yards, fast.short], [18, 22]);
+  assert.match(fast.notes[0], /walk 12, trot 18, run 24/);
+  assert.match(V.planMove(token(f, wheeled("Chair", { w: 1, h: 1 }), 100, 100), rt(1100), { trot: true }).why, /no trot|going nowhere/);
+  await cart.move([{ x: 1000, y: 2100 }], { method: "api" });
+  await wait(60);
+  assert.match(said.at(-1), /Carter drove Cart 18 yards, a Trot/);
+  assert.equal(V.planMove(cart, { path: [{ x: 1100, y: 2200 }, { x: 1100, y: 1900 }], yards: 6 }, { trot: true }).ok, false, "a trot's yards are spent");
+  assert.equal(V.planMove(cart, { path: [{ x: 1100, y: 2200 }, { x: 1100, y: 1900 }], yards: 6 }, { run: true }).yards, 6);
+  game.combats.splice(game.combats.indexOf(c), 1);
 });

@@ -136,6 +136,50 @@ test("cast: a vehicle fresh from its book starts whole, and so does an older she
   } finally { delete globalThis.MalusSky; delete globalThis.Actor; }
 });
 
+test("cast: a coach with its team and crew (#131): dressed before its sheet is made, the team in harness before anyone gets on, a player's animal refused", async () => {
+  const scene = makeScene(); world(scene);
+  const calls = [];
+  const kinds = { Coach: "vehicle", Coachman: "npc", "Draught Horse": "creature" };
+  globalThis.MalusVehicle = { engine: { teamWords: () => [{ n: 2, name: "Draught Horse" }, { n: 1, name: "Bess" }] }, isLand: () => false, partsOf: () => [], specOf: (a) => a.type === "vehicle",
+    redress: async (a) => { if (a.type === "vehicle") calls.push(["redress", a.name]); }, dress: (d) => { if (d.type === "vehicle") { d.dressed = true; d.prototypeToken = { width: 2, height: 3, name: "Coach" }; } return d; },
+    team: async (sc, v, ids) => { calls.push(["team", scene.tokens.get(v).name, ids.map((i) => scene.tokens.get(i).name)]); return { line: "Coach has 2 in harness." }; } };
+  globalThis.MalusAboard = { crew: async (sc, v, ids) => { calls.push(["crew", ids.map((i) => scene.tokens.get(i).name)]); return { line: "Aboard Coach: Coachman (Coachman drives)." }; } };
+  game.actors.push(doc({ id: "bessA", name: "Bess", type: "creature", hasPlayerOwner: true, folder: { id: "castF" }, prototypeToken: { width: 2 } }));
+  game.packs.set("wfrp4e-core.actors", { metadata: { label: "Core" }, getIndex: async () => Object.keys(kinds).map((name) => ({ _id: name, name })), getDocument: async (i) => ({ uuid: `c.${i}`, was: i }) });
+  game.actors.fromCompendium = (d) => ({ name: d.was, type: kinds[d.was], flags: {}, prototypeToken: { width: 1, height: 1, name: d.was } });
+  const made = [];
+  globalThis.Actor = { create: async (d) => {
+    made.push([d.name, !!d.dressed]);
+    const a = doc({ ...d, id: `${d.name}A`, folder: { id: d.folder }, hasPlayerOwner: false,
+      getTokenDocument: async () => ({ toObject: () => ({ name: d.name, width: d.prototypeToken.width, height: d.prototypeToken.height, actorId: `${d.name}A`, flags: {} }) }) });
+    game.actors.push(a); return a; } };
+  try {
+    const cast = () => SM({ action: "cast", place: "The Bell", who: "Coach", team: "2 Draught Horse, Bess", crew: "Coachman" });
+    const r = await cast();
+    assert.match(r, /Coach \[.*Team: "Bess" is a player's: only its player hitches it \(Rule Zero\) Coach has 2 in harness\..*Crew: Aboard Coach: Coachman/, r);
+    assert.deepEqual(made, [["Coach", true], ["Draught Horse", false], ["Coachman", false]]);
+    assert.deepEqual(calls, [["team", "Coach", ["Draught Horse 1", "Draught Horse 2"]], ["crew", ["Coachman"]]]);
+    await cast();
+    assert.deepEqual(calls[2], ["redress", "Coach"], "an older sheet gets its dress when it is cast again");
+  } finally { delete globalThis.MalusVehicle; delete globalThis.MalusAboard; delete globalThis.Actor; }
+});
+
+test("move: a vehicle's own plan is kept as it is, its team no obstacle, and one a player owns goes when an NPC drives it (#131)", async () => {
+  const scene = makeScene(); world(scene);
+  const cart = await tok(scene, "Cart", 500, 600, { actorId: "pcA" }), horse = await tok(scene, "Nag", 600, 600);
+  walker(cart);
+  let npc = false;
+  globalThis.MalusVehicle = { isLand: () => true, partsOf: () => [horse.id], npcDrives: () => npc };
+  stubNPC({ planMove: (t, rt) => ({ ok: true, whole: true, path: [rt.path[0], { x: rt.path[0].x + 100, y: rt.path[0].y }], yards: 2, doors: [], short: 5, as: "walk", speed: 4, notes: ["Cart has no room that way"] }) });
+  try {
+    const go = () => SM({ action: "move", place: "The Bell", who: "Cart", to: "yard", open: true, line: true, by: "dm" });
+    assert.match(await go(), /Cart: players move their own tokens\. Not moved/);
+    npc = true;
+    assert.match(await go(), /^Cart walked 2 yards toward .* and stopped 5 yards short, .*: Cart has no room that way\.$/);
+    assert.deepEqual(at(scene, "Cart"), { x: O + 600, y: O + 600 }, "onto its own horse's square: that goes with it");
+  } finally { delete globalThis.MalusVehicle; delete globalThis.MalusNPC; }
+});
+
 test("move walks an NPC round the bar and out of the open door; a locked door stops it; a PC is never moved", async () => {
   const scene = makeScene(); world(scene);
   const npc = await tok(scene, "Barkeep", 450, 220, { flags: { world: { sceneMaker: { placed: 1 } } } });

@@ -15,7 +15,7 @@
 //   find      {want, indoor?, kind?, limit?}              best catalogue maps for a description
 //   open      {place, map?, floor?, way_in?, at?, time?, season?, weather?, mood?, darkness?,
 //              without?, bring?, party?, go?, card?}     make (or reuse) a place and put the party there
-//   cast      {place?, who: [{name, pack?, count?, role?, at?, of?, hidden?, side?, together?, label?, as?, card?, picture?, face?, known?, on?, crew?}]}
+//   cast      {place?, who: [{name, pack?, count?, role?, at?, of?, hidden?, side?, together?, label?, as?, card?, picture?, face?, known?, on?, crew?, team?}]}
 //             foes or folk from the bestiaries, each token placed by the placement engine (placement.js, token placement
 //             2026-11-26): role (placement-roles.json: innkeeper behind the bar, horse in a stall or the pen, guard by the
 //             door...) or at (a spot, a room, an area, {near: "<token>"}, {door: "<door or way in>"}, "out of sight" with
@@ -25,7 +25,9 @@
 //             label means the same) and plain picture, or their own name and picture once met (token art for
 //             known characters, 2026-11-20; the look engine is the Malus Narrator module's looks-engine.js). A skycraft
 //             with crew: "<name>" or [...] gets them aboard, the first with Sail (Skycraft) at its controls (mounts #111
-//             Build 3, the module's sky.js); a player's own bought craft is cast by its name, where it waits. A cast
+//             Build 3, the module's sky.js); a player's own bought craft is cast by its name, where it waits. A cart,
+//             a wagon, a coach, a handcart, a litter (#131, the module's vehicle.js) the same way, with team: "4 Draught Horse"
+//             in harness in front; the first of the crew with Drive takes the reins, a litter's crew its handles. A cast
 //             Gyrocopter gets its Steam Gun, a Gyrobomber its Clattergun, when its sheet has no weapon (#118)
 //   meet      {who, name?, picture?, card?, place?, known?, op?: sweep | untie, dry?, undo?}   the party now knows
 //             this token's person: their name and picture, on every map; known: false takes a mistake back
@@ -369,9 +371,11 @@ function shareMarks(scene, t) {
     const m = has(t.flags?.wfrp4e?.mount) ?? (!sm?.mounted ? null : sm.isToken ? (sm.tokenData?.scene === scene.id ? has(sm.tokenData?.token) : null)
       : (sm.id ? scene.tokens.find(o => o.id !== t.id && o.actorId === sm.id)?.id ?? null : null));
     if (m) out.rides = m;
-    // skycraft (mounts #111 Build 3): a token in the air shares with those on the ground; people aboard one craft share
+    // skycraft (mounts #111 Build 3): a token in the air shares with those on the ground; people aboard one craft share;
+    // an animal in harness or someone at a vehicle's handles stands where the vehicle has them (#131)
     if ((Number(t._source?.elevation ?? t.elevation) || 0) > 0) out.up = true;
     if (t.flags?.world?.malusAboard?.craft) out.aboard = t.flags.world.malusAboard.craft;
+    if (t.flags?.world?.malusTeam) out.fixed = true;
   } catch (e) {}
   return out;
 }
@@ -1933,8 +1937,8 @@ switch (act) {
     const cat = await catalogue(), rec = recOf(cat, scene);
     // one craft cast with a crew beside it (cast {who: "Gyrocopter", crew: "Dwarf Engineer"}): the crew is that craft's
     const list = [].concat(a.who ?? []).map(w => typeof w === "string" ? { name: w } : w)
-      .map((w, _, all) => a.crew && w.crew == null && all.length === 1 ? { ...w, crew: a.crew } : w);
-    if (!list.length) return "cast needs who: [{name, count?, role?, at?, of?, hidden?, side?, together?, on?, crew?}]";
+      .map((w, _, all) => all.length === 1 ? { ...w, crew: w.crew ?? a.crew, team: w.team ?? a.team } : w);
+    if (!list.length) return "cast needs who: [{name, count?, role?, at?, of?, hidden?, side?, together?, on?, crew?, team?}]";
     const castFolder = await folder(CAST, "Actor");
     const out = [], taken = [];
     let tiedHere = 0, dressed = "";
@@ -1962,9 +1966,9 @@ switch (act) {
     const castActor = async (name, packId) => {
       let actor = game.actors.find(x => x.folder?.id === castFolder.id && lc(x.name) === lc(name));
       // another world NPC by that name; in the sandbox only a sandbox actor (a campaign NPC is never put on a sandbox map)
-      // (a player's own skycraft, bought at the market, is put where it waits: mounts #111 Build 3)
-      if (!actor) actor = game.actors.find(x => lc(x.name) === lc(name) && x.type !== "character" && (!x.hasPlayerOwner || !!x.flags?.world?.malusSky?.owner) && (!SANDBOX || isSandboxActor(x)));
-      if (actor) { if (!actor.prototypeToken?.actorLink) await whole(actor); return { actor }; }
+      // (a player's own skycraft, cart or coach, bought at the market, is put where it waits: mounts #111 Build 3, #131)
+      if (!actor) actor = game.actors.find(x => lc(x.name) === lc(name) && x.type !== "character" && (!x.hasPlayerOwner || !!x.flags?.world?.malusSky?.owner || !!x.flags?.world?.malusVehicle?.owner) && (!SANDBOX || isSandboxActor(x)));
+      if (actor) { await globalThis.MalusVehicle?.redress?.(actor); if (!actor.prototypeToken?.actorLink) await whole(actor); return { actor }; }
       const order = packId ? [packId, ...BESTIARIES.filter(p => p !== packId)] : BESTIARIES;
       let hit = null; const near = [];
       for (const pid of order) {
@@ -1977,6 +1981,7 @@ switch (act) {
       if (!hit) return { error: `"${name}": not found, nothing placed.` + (near.length ? ` Did you mean: ${near.join("; ")}?` : "") };
       const doc = await hit.pack.getDocument(hit.e._id);
       const data = game.actors.fromCompendium(doc);
+      globalThis.MalusVehicle?.dress?.(data);   // a cart, a wagon, a coach: its picture, its squares, its one role, before the sheet is made (#131)
       data.folder = castFolder.id;
       data.flags = foundry.utils.mergeObject(data.flags ?? {}, { world: { [FLAG]: { source: doc.uuid }, ...(SANDBOX ? { sandbox: true } : {}) } });
       actor = await Actor.create(data, { skipSpecialisationChoice: true });
@@ -1998,8 +2003,9 @@ switch (act) {
         const r = eng.place({ at: w.at ?? null, role: w.role ?? null, n: 1, size: gone.width, ignore: new Set([gone.id]), pcs: eng.tokens().filter(t => t.pc), of: w.of ?? null }, roles);
         if (r.error || !r.points.length) { out.push(`${gone.name}: ${r.error ?? "no free ground there"}. Not brought back.`); continue; }
         const spot = r.points[0], gs = dims(scene).size, box = { w: gone.width * gs, h: gone.height * gs };
+        const land = !!globalThis.MalusVehicle?.isLand?.(gone);   // it does not walk in: its whole length needs its room
         let how;
-        if (walksIn(w, [spot])) {
+        if (!land && walksIn(w, [spot])) {
           let by = "the way it left", miss = "";
           if (w.from != null) {
             const way = wayFor(eng, rec, tokenMid(scene, gone), gone.width, { way: w.from, ignore: new Set([gone.id]), pcs: [], opt: { throughClosed: true } }, roles);
@@ -2015,6 +2021,7 @@ switch (act) {
           eng.addToken({ id: gone.id, name: gone.name, x: spot.x, y: spot.y, ...box, mine: true });
           await NPC.bringBack(gone, { by: "dm", hidden: w.hidden !== false });
           how = `came back, at ${spot.words}${w.hidden !== false ? ", hidden" : ""}`;
+          if (land) { await globalThis.MalusVehicle.back(scene.id, gone.id, { hidden: w.hidden !== false }); how += " with its team and everyone on it"; }
         }
         if (w.doing || w.next || w.when) { try { await NPC.setState(scene, gone.name, { doing: w.doing, next: w.next, when: w.when }, { by: "dm", tokens: [gone] }); } catch (e) {} }
         out.push(`${gone.name} [${gone.id}] ${how} (the same token).${await lastKnown([scene.tokens.get(gone.id) ?? gone], w.card)}`);
@@ -2033,7 +2040,8 @@ switch (act) {
         steed = g2.actor;
         if (steed.hasPlayerOwner) { out.push(`"${w.on}" is a player's animal: an NPC never rides it. Nothing placed.`); continue; }
       }
-      const own = Math.max(1, Number(actor.prototypeToken?.width ?? 1));
+      const land = !!globalThis.MalusVehicle?.specOf?.(actor);   // a cart, a wagon, a coach (#131)
+      const own = Math.max(1, Number(actor.prototypeToken?.width ?? 1), land ? Number(actor.prototypeToken?.height ?? 1) : 1);
       const size = Math.max(own, steed ? Math.max(1, Number(steed.prototypeToken?.width ?? 1)) : 1);   // a pair needs its mount's ground
       let pts, pt = null, placedAt = null;
       if (eng) {
@@ -2062,7 +2070,7 @@ switch (act) {
       if (!look) { try { plain = await globalThis.MalusLooks?.castPlain?.(scene, actor, pts.map((p, i) => nameOf(i)), { linked }) ?? null; } catch (e) { plain = null; } }
       // walking in: made at the way in (one point each), walked to their places after
       let inWay = null, at0 = pts;
-      if (eng && !steed && walksIn(w, pts)) {   // a mounted pair is put on its spot
+      if (eng && !steed && !land && walksIn(w, pts)) {   // a mounted pair, or a vehicle with its team, is put on its spot
         const way = wayFor(eng, rec, pts[0], size, { way: w.from ?? null, ignore: new Set(), pcs: [], opt: { throughClosed: true } }, roles);
         const ein = way.error ? null : eng.place({ at: way.name, n: pts.length, size, pcs: [] }, roles);
         if (ein && !ein.error && ein.points.length === pts.length) { inWay = way.name; at0 = ein.points; }
@@ -2122,6 +2130,29 @@ switch (act) {
         }
         mountedWords += ` Mounted: ${said.join("; ")}`;
       }
+      // a vehicle's team (#131): team: "4 Draught Horse" makes the animals and puts them in harness; it is turned to where its
+      // whole length has room (with no team too), before anyone gets on it
+      if (land && made.length) {
+        const said = [];
+        for (const [i, t] of made.entries()) {
+          const ids = [];
+          for (const b of w.team ? globalThis.MalusVehicle.engine.teamWords(w.team) : []) {
+            const g = await castActor(b.name, null);
+            if (g.error) { said.push(g.error); continue; }
+            if (g.actor.type !== "creature" || g.actor.hasPlayerOwner) { said.push(`"${b.name}" is ${g.actor.hasPlayerOwner ? "a player's: only its player hitches it (Rule Zero)" : "no animal"}`); continue; }
+            const bBase = g.actor.prototypeToken?.name ?? g.actor.name, have = scene.tokens.filter(x => lc(x.name).startsWith(lc(bBase))).length;
+            const bName = k => (b.n > 1 || have ? `${bBase} ${have + k + 1}` : bBase);
+            const got2 = await placeTokens(scene, g.actor, Array.from({ length: b.n }, () => ptOf(t, i)), {
+              all: { hidden: w.hidden !== false, disposition: disp, actorLink: false, displayName: HOVER }, each: k => ({ name: bName(k) }) });
+            ids.push(...got2.map(x => x.id));
+          }
+          try { const r = await globalThis.MalusVehicle.team(scene.id, t.id, ids); if (r?.line || r?.error) said.push(r.line || r.error); }
+          catch (e) { said.push(`${t.name}: its team is not in harness (${e.message})`); }
+          if (eng) eng.moveToken(t.id, tokenMid(scene, scene.tokens.get(t.id) ?? t));
+          if (eng) for (const id of ids) { const x = scene.tokens.get(id); if (x) eng.addToken({ id, name: x.name, ...tokenMid(scene, x), w: x.width * dims(scene).size, h: x.height * dims(scene).size, mine: true }); }
+        }
+        if (said.length) mountedWords += ` Team: ${said.join(" ")}`;
+      } else if (w.team) mountedWords += ` Team: ${w.name} takes no team.`;
       // a craft's crew (mounts #111 Build 3): crew: "<name>" or ["<pilot>", "<name>", ...] made on each craft and put
       // aboard in that order by aboard.js (the first who can steer it takes the controls); NPCs only
       if (w.crew && made.length) {
@@ -2223,7 +2254,8 @@ switch (act) {
     // DM must know (a rule's change such as Advantage, a spot the map lacked), never the walk itself
     const NPC = globalThis.MalusNPC, out = lc(a.to) === "out", waits = [], facts = [];
     for (const t of hits) {
-      if (isPlayerToken(t)) { lines.push(`${t.name}: players move their own tokens. Not moved.`); continue; }
+      const land = globalThis.MalusVehicle, parts = land?.partsOf?.(t) ?? [];   // a cart, a wagon, a coach (#131): all that goes with it
+      if (isPlayerToken(t) && !land?.npcDrives?.(t)) { lines.push(`${t.name}: players move their own tokens. Not moved.`); continue; }
       const pcOn = scene.tokens.find(o => o.id !== t.id && isPlayerToken(o) && mountedOn(scene, o)?.id === t.id);   // mounts #111
       if (pcOn) { lines.push(`${t.name} carries ${pcOn.name}: a PC's mount moves only with its player's hand (Rule Zero). Not moved.`); continue; }
       if (NPC?.isGone?.(t)) { lines.push(`${t.name} has gone out: cast it to bring it back. Not moved.`); continue; }
@@ -2231,7 +2263,7 @@ switch (act) {
       // a one-square door); the table's window carries the rider along (malus-narrator/mount.js)
       if (hits.some(o => o.id !== t.id && mountedOn(scene, o)?.id === t.id)) continue;   // its rider's walk takes it
       const steed = mountedOn(scene, t), w = steed ?? t;
-      const from = tokenMid(scene, w), gs = dims(scene).size, ignore = new Set([t.id, w.id]);
+      const from = tokenMid(scene, w), gs = dims(scene).size, ignore = new Set([t.id, w.id, ...parts]);
       let r, rtOut = null;
       if (out) {
         const wo = wayFor(eng, rec, from, w.width, { way: a.way ?? null, ignore, pcs, opt: ropt }, roles);
@@ -2280,7 +2312,7 @@ switch (act) {
       }
       let path = plan?.path ?? rt.path, doors = plan?.doors ?? rt.doors, yards = plan?.yards ?? rt.yards, short = Number(plan?.short) || 0;
       // a walk cut short on squares stops on a free square within its allowance, by the ruler's count, nearest the goal
-      if (short > 0 && isSquare(scene)) {
+      if (short > 0 && isSquare(scene) && !plan?.whole) {   // (whole: the vehicle code found where all of it has room)
         let best = null;
         for (const c of eng.nearestFree(path[path.length - 1], 24, w.width, { ignore, maxSq: 6 })) {
           const r2 = eng.route(from, c, w.width, ropt); if (!r2.ok) continue;
@@ -2292,7 +2324,7 @@ switch (act) {
       }
       // a walk cut short never ends on a taken square (#106): with no free square inside the allowance, or on a map
       // with no squares, it ends at the last free point back along its own path; with none the token stays
-      if (short > 0 && eng.free(path[path.length - 1], w.width, { ignore, mover: eng.tokens().find(x => x.id === w.id) ?? null }).length) {
+      if (short > 0 && !plan?.whole && eng.free(path[path.length - 1], w.width, { ignore, mover: eng.tokens().find(x => x.id === w.id) ?? null }).length) {
         const back = lastFreeOnPath(eng, path, from, w, ignore, ropt, yards, scene);
         if (!back) { lines.push(`${t.name} stays where it is: no free ground on its way.`); continue; }
         short = Math.round((short + yards - back.yards) * 10) / 10; path = back.path; doors = back.doors; yards = back.yards;

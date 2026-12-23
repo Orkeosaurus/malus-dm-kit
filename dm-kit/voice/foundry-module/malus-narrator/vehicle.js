@@ -18,6 +18,7 @@
 import * as V from "./vehicle-drive.js";
 import * as ME from "./mount-engine.js";
 import * as Aboard from "./aboard.js";
+import * as R from "./npc-rules.js";
 import { overlap } from "./aboard-engine.js";
 import { markedOp } from "./hands-engine.js";
 import { allowanceOf } from "./npc.js";
@@ -306,25 +307,49 @@ export async function moveLine(scene, p, walk) {
   if (!d) return `failed: [Move] ${people(v) ? S.tooFewHands(v.name, 0, specOn(v).min) : `nobody has the reins of ${v.name} (cast it with crew, or "> Do: mount <NPC> on ${v.name}")`}`;
   const no = stuck(v);
   if (no) return `failed: [Move] ${no}`;
-  const was = K.posOf(v), n = T.refused.length ? T.refused.at(-1).at : 0;
+  const was = K.posOf(v), n = Date.now(), parts = partsOf(v);
   const said = String((await walk()) ?? "");
   const now = scene.tokens.get(v.id), last = T.refused.at(-1);
   if (now && last?.id === v.id && last.at >= n && K.posOf(now).x === was.x && K.posOf(now).y === was.y) return `failed: [Move] ${last.line}`;
-  if (lc(p.to) === "out" && /^ok\b/i.test(said) && now && globalThis.MalusNPC?.putAway) for (const t of [...teamOf(v), ...handsOf(v), ...Aboard.people(v)]) await globalThis.MalusNPC.putAway(t, { by: "dm" });
+  if (lc(p.to) === "out" && /^ok\b/i.test(said) && now && globalThis.MalusNPC?.putAway) for (const id of parts) await globalThis.MalusNPC.putAway(scene.tokens.get(id), { by: "dm" });
   return said;
 }
-// npc.js planMove asks for a vehicle's: the pace the line named, a fight's yards by the slowest of its team, the rest of
-// the way cut off. cut(yards): the route cut there, {path, doors}. -> null (no land vehicle) | npc.js planMove's answer
-export function planMove(td, rt, a, { cut }) {
+// npc.js planMove asks for a vehicle's: the whole way when its team can keep the pace the line named and its whole length
+// has room there, else as far along it as both allow, square by square back from the goal.
+// -> null (no land vehicle) | npc.js planMove's answer, whole: true (the Scene Maker looks for no other end)
+export function planMove(td, rt, a = {}) {
   if (!isLand(td)) return null;
-  const word = a?.run || a?.charge ? "run" : a?.trot ? "trot" : a?.walk ? "walk" : null, d = Aboard.driver(td), c = d ? fightOf(d) : null;
-  const paces = pacesOf(td), yards = Number(rt.yards) || 0;
+  const word = a.run || a.charge ? "run" : a.trot ? "trot" : a.walk ? "walk" : null, d = Aboard.driver(td), c = d ? fightOf(d) : null;
+  const paces = pacesOf(td), spent = c ? droveOf(d, c).yards : 0, left = c ? (word ? paces[word] ?? 0 : V.fastest(paces)) - spent : Infinity;
   if (word && word !== "walk" && !paces[word]) return { ok: false, why: `${V.paceWords(td.name, paces)}: no ${word}` };
-  if (!c) return { ok: true, path: rt.path, yards, doors: rt.doors ?? [], short: 0, as: word === "trot" ? "run" : word ?? "walk", notes: [] };
-  const spent = droveOf(d, c).yards, most = word ? paces[word] : V.fastest(paces), left = Math.max(0, Math.round((most - spent) * 10) / 10);
   if (!(left > 0)) return { ok: false, why: `it has gone ${spent} yards this Round (${V.paceWords(td.name, paces)})` };
-  if (yards <= left + 0.05) return { ok: true, path: rt.path, yards, doors: rt.doors ?? [], short: 0, as: "run", notes: [] };
-  return { ok: true, ...cut(left), yards: left, short: Math.round((yards - left) * 10) / 10, as: "run", notes: [V.paceWords(td.name, paces)] };
+  const size = K.S_OF(td.parent), b = K.boxOf(td), sq = square(td.parent), to = (n) => (sq ? Math.round(n / size) * size : Math.round(n));
+  const measure = (pts) => Math.round(legsOf(td, pts).reduce((n, l) => n + l.yards, 0) * 10) / 10;
+  const cornersOf = (way) => [{ x: b.x, y: b.y }, ...way.slice(1).map((p) => ({ x: to(p.x - b.w / 2), y: to(p.y - b.h / 2) }))];
+  const all = measure(cornersOf(rt.path));
+  let why = null;
+  for (const way of V.backAlong(rt.path, size)) {
+    const pts = cornersOf(way), yards = measure(pts);
+    if (yards > left + 0.05) { why ??= V.paceWords(td.name, paces); continue; }
+    if (!(yards > 0)) break;
+    const r = roomFor(td, pts);
+    if (!r.ok) { why ??= V.wayLine(td.name, r.by).replace(/\.$/, ""); continue; }
+    const px = V.lengthOf(way) + 1, short = Math.max(0, Math.round((all - yards) * 10) / 10);
+    const doors = (rt.doors ?? []).filter((x) => R.alongPath(rt.path, { x: (x.c[0] + x.c[2]) / 2, y: (x.c[1] + x.c[3]) / 2 }) <= px);
+    return { ok: true, whole: true, path: pts.map((p) => ({ x: p.x + b.w / 2, y: p.y + b.h / 2 })), yards, doors, short, as: word === "walk" || (!word && !c) ? "walk" : "run", notes: short && why ? [why] : [] };
+  }
+  return { ok: false, why: why ?? `${td.name} is there already` };
+}
+// everything that goes where a vehicle goes: its team, those at its handles, those aboard -> their token ids
+export const partsOf = (v) => (isLand(v) ? [...teamOf(v), ...handsOf(v), ...Aboard.people(v)].map((t) => t.id) : []);
+// an NPC has it: the DM moves it, whoever owns it (Scene Maker)
+export const npcDrives = (v) => { const d = isLand(v) ? Aboard.driver(v) : null; return !!d && !K.playsPC(d.actor); };
+// a vehicle that went out and is cast again (Scene Maker): its team and its people come back with it
+export async function back(sceneId, id, { hidden = false } = {}) {
+  const scene = G().scenes.get(sceneId), v = scene?.tokens?.get(id);
+  if (!v || !isLand(v)) return;
+  for (const t of [...scene.tokens].filter((x) => K.gone(x) && (harnessOf(x)?.vehicle === id || Aboard.aboardOf(x)?.craft === id))) await globalThis.MalusNPC?.bringBack?.(t, { by: "dm", hidden });
+  await Aboard.carry(v);
 }
 // "> Do: hitch <animal> to <vehicle>" and "> Do: unhitch <animal>" (do.js): the DM's own animals; a player's is theirs
 export async function line(form, a, { scene, isPlayerToken, pick } = {}) {
@@ -352,7 +377,7 @@ export async function line(form, a, { scene, isPlayerToken, pick } = {}) {
   return no ? `failed: ${no}` : `ok: ${beast.name} is in harness to ${v.name}${n < need ? ` (${n} of the ${need} it is meant to have)` : ""}`;
 }
 // Scene Maker's cast {crew, team}: the animals' tokens it has just made, put in harness; the vehicle first moved and turned
-// to where the whole length has room. ids: their token ids. -> {line} | {error}
+// to where the whole length has room (with no team too). ids: their token ids. -> {line} | {error}
 export async function team(sceneId, vehicleId, ids = []) {
   const scene = G().scenes.get(sceneId), v = scene?.tokens?.get(vehicleId), spec = v ? specOn(v) : null;
   if (!spec) return { error: `${v?.name ?? "that token"} takes no team` };
@@ -367,6 +392,7 @@ export async function team(sceneId, vehicleId, ids = []) {
   lastAt.set(v.id, K.posOf(scene.tokens.get(v.id) ?? v));
   await Aboard.carry(scene.tokens.get(v.id) ?? v);
   const n = teamOf(v).length;
+  if (!beasts.length) return { line: "" };
   return { line: `${v.name} has ${n} in harness${n < spec.min ? ` (${spec.min} is the book's fewest)` : ""}${said.length ? `; ${said[0]}` : ""}. ${V.paceWords(v.name, pacesOf(v))}.` };
 }
 
@@ -386,6 +412,13 @@ export function dress(data) {
   data.flags = { ...(data.flags ?? {}), world: { ...(data.flags?.world ?? {}), [V.FLAG]: { ...(data.flags?.world?.[V.FLAG] ?? {}), sheet: spec.name, art: pic.points } } };
   if (![...(data.items ?? [])].some((i) => i.type === "vehicleRole")) data.items = [...(data.items ?? []), { ...V.ROLE[spec.pull] }];
   return data;
+}
+// a sheet cast before there was a dress() (a grey picture on one square): given it now, once
+export async function redress(actor) {
+  if (!specOf(actor) || flagOf(actor).sheet) return;
+  const had = [...(actor.items ?? [])].length, d = dress(actor.toObject());
+  await actor.update({ img: d.img, "system.details.size.value": d.system.details.size.value, prototypeToken: d.prototypeToken, [`flags.world.${V.FLAG}`]: d.flags.world[V.FLAG] });
+  if (d.items.length > had) await actor.createEmbeddedDocuments("Item", [d.items.at(-1)]);
 }
 
 // ---------------------------------------------------------------- what a land vehicle is to aboard.js
@@ -416,7 +449,7 @@ export function initVehicle(kit) {
   H.on("deleteToken", (td) => { onDeleteToken(td).catch((e) => console.warn("Malus vehicle | a token gone", e)); });
   try { tests()?.onResult?.("vehicle_drive", onDriveResult); } catch (e) { console.warn("Malus vehicle | test handlers", e); }
   globalThis.MalusVehicle = {
-    build: V.BUILD, engine: V, isLand, specOn, faceOf, teamOf, handsOf, harnessOf, pacesOf, runOf, loadOf, onTheMove, moveLine, planMove, line, team, dress,
+    build: V.BUILD, engine: V, isLand, specOn, faceOf, teamOf, handsOf, harnessOf, pacesOf, runOf, loadOf, onTheMove, moveLine, planMove, partsOf, npcDrives, back, line, team, dress, redress, specOf,
     // the PC step (dm-kit/build-test/vehicles): what this window refused and which tests it gave
     test: { refused: () => T.refused.slice(), tests: () => T.tests.slice(), whole: (sceneId, id) => { const v = G().scenes.get(sceneId)?.tokens?.get(id); return v ? wholeBoxes(v) : null; } },
   };

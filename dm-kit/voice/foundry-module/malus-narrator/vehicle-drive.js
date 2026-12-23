@@ -25,23 +25,23 @@ const list = (names) => (names.length <= 1 ? names.join("") : `${names.slice(0, 
 
 // ---------------------------------------------------------------- the vehicles (EiS, "Vehicles of the Empire")
 // w, l: its squares, width by length (a reading: no owned book measures one; the PC probe fits them to the art).
-// pull: "animals" | "people", min to max of them; wheels: 2, 4 or 0 (carried); gc, enc: the book's price and its own
-// Encumbrance. Toughness, Wounds and Carries are the owned sheet's.
+// pull: "animals" | "people", min to max of them; wheels: 2, 4 or 0 (carried); gc, enc, rarity: the book's price, own
+// Encumbrance and Availability. Toughness, Wounds and Carries are the owned sheet's.
 export const VEHICLES = [
-  { name: "Cart", w: 2, l: 2, pull: "animals", min: 1, max: 1, wheels: 2, gc: 20, enc: 10 },
-  { name: "Handcart", w: 1, l: 1, pull: "people", min: 1, max: 2, wheels: 2, gc: 10, enc: 5 },
-  { name: "Chair", w: 1, l: 1, pull: "people", min: 2, max: 2, wheels: 0, gc: 25, enc: 5 },
-  { name: "Small Litter", w: 1, l: 2, pull: "people", min: 2, max: 2, wheels: 0, gc: 30, enc: 10 },
-  { name: "Large Litter", w: 2, l: 2, pull: "people", min: 2, max: 4, wheels: 0, gc: 45, enc: 20 },
-  { name: "Coach", w: 2, l: 3, pull: "animals", min: 2, max: 4, wheels: 4, gc: 150, enc: 100 },
-  { name: "Light Wagon", w: 2, l: 3, pull: "animals", min: 2, max: 4, wheels: 4, gc: 75, enc: 30 },
-  { name: "Medium Wagon", w: 2, l: 3, pull: "animals", min: 2, max: 6, wheels: 4, gc: 100, enc: 50 },
-  { name: "Heavy Wagon", w: 2, l: 4, pull: "animals", min: 2, max: 8, wheels: 4, gc: 125, enc: 75 },
+  { name: "Cart", w: 2, l: 2, pull: "animals", min: 1, max: 1, wheels: 2, gc: 20, enc: 10, rarity: "common" },
+  { name: "Handcart", w: 1, l: 1, pull: "people", min: 1, max: 2, wheels: 2, gc: 10, enc: 5, rarity: "common" },
+  { name: "Chair", w: 1, l: 1, pull: "people", min: 2, max: 2, wheels: 0, gc: 25, enc: 5, rarity: "rare" },
+  { name: "Small Litter", w: 1, l: 2, pull: "people", min: 2, max: 2, wheels: 0, gc: 30, enc: 10, rarity: "common" },
+  { name: "Large Litter", w: 2, l: 2, pull: "people", min: 2, max: 4, wheels: 0, gc: 45, enc: 20, rarity: "exotic" },
+  { name: "Coach", w: 2, l: 3, pull: "animals", min: 2, max: 4, wheels: 4, gc: 150, enc: 100, rarity: "rare" },
+  { name: "Light Wagon", w: 2, l: 3, pull: "animals", min: 2, max: 4, wheels: 4, gc: 75, enc: 30, rarity: "common" },
+  { name: "Medium Wagon", w: 2, l: 3, pull: "animals", min: 2, max: 6, wheels: 4, gc: 100, enc: 50, rarity: "common" },
+  { name: "Heavy Wagon", w: 2, l: 4, pull: "animals", min: 2, max: 8, wheels: 4, gc: 125, enc: 75, rarity: "common" },
 ];
 const NAMED = VEHICLES.map((v) => ({ v, re: new RegExp(`\\b${v.name.replace(" ", "\\s+")}(?:e?s)?$`, "i") }));
 // the vehicle a sheet's (or a price list's) name says it is | null: "Light Wagon", "Coaches", "Dieter's Light Wagon"
 export function vehicleOf(name) {
-  const n = text(name);
+  const n = text(name).replace(/^(?:(?:an?|the)\s+)?wagon$/i, "Light Wagon");   // the Core's plain Wagon: the same price and load
   return NAMED.find((x) => x.re.test(n))?.v ?? null;
 }
 export const PACK = "wfrp4e-eis.actors";
@@ -168,6 +168,23 @@ export function inWay(boxes, { S = 100, bounds = null, walls = [], tokens = [] }
   if (walls.some((w) => stopsFeet(w) && Array.isArray(w.c) && boxes.some((b) => wallThrough(b, w.c, S)))) return { kind: "wall" };
   const t = tokens.find((o) => boxes.some((b) => overlap(b, o.box)));
   return t ? { kind: "token", name: t.name } : null;
+}
+// The length of a way, and the way itself cut shorter and shorter: all of it, then a square less each time
+export const lengthOf = (path) => path.slice(1).reduce((n, p, i) => n + Math.hypot(p.x - path[i].x, p.y - path[i].y), 0);
+export function backAlong(path, S = 100) {
+  const out = [path], all = lengthOf(path);
+  for (let len = all - S; len >= S / 2; len -= S) {
+    const way = [path[0]];
+    let run = 0;
+    for (let i = 1; i < path.length; i++) {
+      const a = path[i - 1], b = path[i], d = Math.hypot(b.x - a.x, b.y - a.y);
+      if (run + d < len) { way.push(b); run += d; continue; }
+      way.push({ x: a.x + ((b.x - a.x) * (len - run)) / d, y: a.y + ((b.y - a.y) * (len - run)) / d });
+      break;
+    }
+    out.push(way);
+  }
+  return out;
 }
 // May the vehicle, its team and its bearers go this way? The whole length needs room at the end and on the way.
 //   box, face: where it stands; path: its corner's points, from there on; team, hands: how many of each; tokens: [{name,

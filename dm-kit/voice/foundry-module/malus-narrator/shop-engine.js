@@ -4,7 +4,7 @@
 // long one stock roll for an item in a place stands, a buyer for a sale (p. 291), an Opposed Haggle Test's result (p. 291,
 // Dealmaker p. 135) and the answer lines. shop.js does the Foundry part (the DM Helper's `shop`, the cards, the coin line).
 // Campaign-neutral: no scene, actor or plot name here. Tests: tools/test/shop-engine.test.mjs.
-export const BUILD = "shopping 2026-12-16 (seller, #102)";
+export const BUILD = "shopping 2026-12-24 (vehicles and fares, #131)";
 export const GC = 240, SS = 12;                       // 1 GC = 20/- = 240d (Core p. 289)
 // the Item Qualities and Item Flaws (Core p. 292), as the system keys them: on a piece they change its price, and a looted
 // piece gets its Flaws from looted gear #102 (loot-engine.js). A weapon's own Qualities and Flaws (Impale, Reload) are no item's.
@@ -205,6 +205,23 @@ export function haggle({ pc = "The PC", trader = "the trader", sl, vs, skill = n
     return { winner, off: 10, upTo: 20, text: `${pc} wins by ${by}, a very large win: 10% ${word}, up to 20% at your call (Core p. 291). ${tail(10)}${selling ? "" : " (or up to 20)"}` };
   }
   return { winner, off: 10, text: `${lead || `${pc} wins by ${by}: `}10% ${word} (Core p. 291). ${tail(10)}` };
+}
+
+// ---------------------------------------------------------------- fares (Core p. 262, "Travel Costs")
+// in pence: per mile, per town district, or per 20 yards (a part of it counts whole). one, many: how it is said
+const FARES = {
+  coach: { d: 2, per: "miles", where: "inside a coach" }, "coach top": { d: 1, per: "miles", where: "on top of a coach" },
+  "barge cabin": { d: 5, per: "miles", where: "in a barge's cabin" }, "barge deck": { d: 2, per: "miles", where: "on a barge's deck" },
+  cab: { d: 3, per: "districts", where: "in a cab" }, ferry: { d: 1, per: "yards", lot: 20 },
+};
+// {by, miles | districts | yards, people?} -> {bp, what} | {error}
+export function fare(a = {}) {
+  const by = lc(a.by).replace(/\s+/g, " "), f = FARES[by];
+  if (!f) return { error: `by is one of: ${Object.keys(FARES).join(", ")}` };
+  const n = Number(a[f.per]), people = Math.max(1, Math.floor(Number(a.people ?? 1)) || 1);
+  if (!(n > 0)) return { error: `a ${by} is paid by ${f.per}: give ${f.per}: <number>` };
+  const word = f.per === "districts" ? "town district" : "mile", way = f.lot ? `a ferry over ${n} yards` : `${n} ${word}${n === 1 ? "" : "s"} ${f.where}`;
+  return { bp: Math.ceil(n / (f.lot ?? 1)) * f.d * people, what: `${way}${people > 1 ? ` for ${people}` : ""}` };
 }
 
 // ---------------------------------------------------------------- answer lines
