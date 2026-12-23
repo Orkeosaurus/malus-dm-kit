@@ -1,0 +1,291 @@
+# Build brief: the MAGI vote on big calls
+
+Design thread "Design the MAGI 2-of-3 vote" (Opus 5.6, 2026-12-23). One build in the cloud, in two pushes, each with its
+own PC step. Generic: it knows no campaign, place, PC or player.
+
+**Status: DRAFT.** Dustin took all eight answers of round 1 on 2026-12-23 09:31 UTC ("recc"); round 2's three are asked
+and marked (R2). Decisions that came from a question carry its number, (Q1) to (Q8). Don't ask them again. Spec issue: #113.
+
+**Order:** queue item 31 (g). Push 1 (new files only) can be written any time. Push 2 shares `bridge_*.py`, `fight-*.js`,
+`dm-helper.js` and the guide, so it waits for magic #93 step 2b, the Rule Zero check's push 2 (#127) and the MAGI feed
+(#112 Build 2), which the board part needs. Each PC step needs Dustin's yes.
+
+## Goal
+
+1. When the DM alone would decide something big, two other minds weigh it first, and two of three decide.
+2. A PC never dies on one mind's word. The dice and the books kill as before.
+3. The players can see that a hard call was weighed, and who disagreed. A plot secret never leaks through it.
+4. The table never waits more than 15 seconds, and a vote that fails changes nothing.
+
+## Where it came from
+
+Dustin, 2026-12-16: "Small calls go to Melchior alone. Big calls (a PC's death, a ruling the rules don't cover, a major
+plot turn) go to a 2-of-3 vote, and a split can show the players (e.g. "Casper dissents"). Rule Zero stays above the
+vote. The point is clear roles and balance so no one part takes over." Names and models: `magi-names.md`.
+
+- **Melchior**, the scientist: rules and dice, strict.
+- **Balthasar**, the mother: looks after the players, pacing and fairness, and settles splits between the other two.
+- **Casper**, the woman: drama, NPC voices, twists, the exciting choice.
+
+From gabriellsdev/MAGI-System, which he linked (MIT, no code taken): a well-founded objection can stop a call alone, and
+the loser's case is kept.
+
+## What the records show
+
+- Fourteen saved practice runs were searched (13 sandbox, 1 tutorial). One PC death, from a Death critical (12-15 0002),
+  and the Fate rules handled it. Twice a PC lay at 0 Wounds beside foes and the DM alone chose what the foes did
+  (12-09 0155, 12-15 0002). So a few votes a night at most, by my estimate.
+- The book leaves a real choice to the GM. Unconscious (Core p. 169): "if the GM prefers, any close combat hit simply
+  kills you". Death (Core p. 173): anyone attacking an Unconscious character with suitable weapons can kill them, though in
+  a fight the fallen are almost always ignored for those still standing.
+- Code today rolls a foe's `> Attack:` on an Unconscious PC as an unopposed attack (`fight-attack.js`, `onHandler`).
+- Times on the PC (bridge.log and usage.jsonl to 2026-12-23): the rules clerk takes 15 s at the median and 24 s at the
+  90th percentile (77 answers); a fresh one-shot Haiku takes 2 to 4 s; a warm one 0.8 s. Opus has not been measured.
+
+## Decisions
+
+### A. What goes to a vote
+
+1. **A death the DM would choose (Q1).** Anything that would kill a PC with no roll that could save them: a foe finishing
+   an Unconscious PC, an execution, a trap or fall the DM would simply call fatal. Never put to a vote: a death from the
+   dice, a Death critical, more Critical Wounds than Toughness Bonus, poison or bleeding. Those stand, as Dustin decided.
+   Fate is offered after a voted death exactly as after a rolled one: the player's choice.
+2. **A ruling the books don't cover (Q2)**, when it costs or gives a PC something real (a Wound, a Turn, coin, a lost
+   chance) or will come up again. A small gap stays the DM's own provisional ruling, as today. The result is kept, and the
+   same question gets the same answer with no new vote.
+3. **A major plot turn (Q3)**, only when the DM is the one choosing it: an important NPC dies, changes sides or is
+   unmasked; a main secret comes out early; a villain's plan succeeds; the party loses something for good (a home, a
+   patron, their freedom); the story leaves what the loaded adventure says. Not a plot turn: what a PC does, what the dice
+   give, an offstage clock that fills by its own steps.
+4. **Above the vote, never put to it:** Rule Zero, dice already rolled, stat blocks, a rule a book states, the table
+   agreement, `table-rules.md`, and Dustin's own word.
+
+### B. Who votes (Q4)
+
+| Seat | Mind | What it weighs |
+| --- | --- | --- |
+| **Casper 3** | the story DM (Sonnet). Its vote is the option it picks when it calls the vote, so there is no extra call | the best scene |
+| **Balthasar 2** | Haiku, a fresh one-shot call | the players: fairness, whose night it is, pacing, whether it was warned |
+| **Melchior 1** | Opus holds the seat until the local AI runs; then the local model | the book's nearest rule, earlier rulings, cause and effect |
+
+Haiku does not stand in for Melchior here, because Balthasar would then hold two votes of three. The board and the log say
+"Melchior's seat (Opus)". The two calls go out together. Neither is told what the DM picked or what the other said, and
+each gets the options in its own shuffled order.
+
+### C. How it is counted (Q5)
+
+1. Two of three win. **The result binds the DM**, also when its own pick lost.
+2. All three differ: Balthasar's option wins.
+3. **A stop.** One mind ends a vote alone only by pointing at something above it:
+   - `book`: a page that already answers the question. Code opens that page (or its neighbour) in the rules clerk's library
+     and looks for the quoted words. Found: the vote ends and the DM gets the page. Not found: the stop is thrown away and
+     that mind counts as absent.
+   - `rule zero`: an option speaks, acts, thinks or chooses for a PC. That option is struck out.
+   - `agreement`: an option crosses a line or veil of the table agreement. That option is struck out.
+   With one option left after a strike, that one is played and no vote is shown.
+4. An absent mind (late, an error, an answer off the form): the two others decide. If they split, Balthasar decides if
+   present, otherwise the DM's pick stands. With both absent the DM's pick stands, logged as "no quorum".
+5. **The loser's case is kept** with the result: one line of reason and one line of what would change the call.
+
+### D. What the table sees (Q6)
+
+1. A death or a ruling: code puts one `> ` line on top of the DM's next reply, so it is shown and not voiced:
+   - split: `> MAGI, 2 to 1: the rope holds. Casper dissents: a snapped rope makes the better scene.`
+   - all agree: `> MAGI, 3 to 0: the rope holds.`
+   The DM never writes this line and never talks about the vote. With an absent mind it reads "2 to 0" or "1 to 1,
+   Balthasar decides".
+2. The dissent's reason is written to be read by players (the instructions say so, 15 words at most). Code drops the reason
+   and leaves "Casper dissents." when it names an NPC or a world card the party does not know (`met`, `known`).
+3. A plot vote shows nothing, then or later.
+4. While it runs, the panel says "The MAGI are voting..." (Q8). The bridge's `status` text is shown as "The DM is <status>..."
+   today, so `panel.js` needs a small case for this one. For a plot vote it says "thinking", as always.
+
+### E. What Dustin sees (Q7)
+
+1. **The MAGI board**: a death or a ruling in full, each mind's block flashing its vote with the four words the board
+   already has: 承認 APPROVAL for the option that won, 否定 OPPOSITE for one that lost, 保留 RESERVATION for an absent mind, 審議 DISCUSSION
+   while it runs. A plot vote shows only "plot vote, 2 to 1", with no question, no option and no names, because he plays a
+   PC. The feed (`panel\logs\magi.json`) never carries the words of a plot vote.
+2. `panel\logs\magi-votes.jsonl`: every vote in full (mode, kind, question, options, facts, each answer, times, the
+   result). It holds plot secrets. No page or report quotes a plot vote from it.
+3. Check Malus: a row "The MAGI vote": off, watching or on, and tonight's counts by kind.
+4. The usage report: a line per seat. `PRICES` gets an Opus row, and Melchior's seat is named by the job, not the model.
+
+### F. Time (Q8)
+
+15 seconds at most from the DM's call to the result (`seconds` in the config). Then whoever has answered counts, by C4.
+
+### G. The rules clerk, at the same time (Q2)
+
+A ruling vote carries the question in plain rules words (`rule`). The bridge asks the clerk's one-shot call directly, beside
+the two votes, and the vote does not wait for it. When the clerk finds a page, the DM gets one line on its next prompt:
+`- The rules clerk: Core p. 166 answers tonight's ruling on <question>: "<answer>". Read it. If it does, the book holds from
+now on, what happened stands, and you correct it openly.` That is the guide's own rule for a wrong ruling. "Not in the
+rulebooks" is noted beside the ruling. (Dustin's yes was to the clerk searching first; it was changed because the clerk
+alone takes the whole 15 seconds, and he was told.)
+
+### H. When a vote says a foe finishes a PC (R2, question 1: asked, not answered)
+
+It does not land at once. On this Turn the DM shows the foe turning on the PC and says in one `> ` line that it will kill.
+It lands on that foe's next Turn unless somebody stops it (the foe is Engaged by someone, driven off, down or talked round,
+or the PC is out of its reach). Code keeps the threat, puts it on that foe's turn sheet and forgets it when the foe or the
+PC is out of the fight. When it lands, the engine marks a Death as it does for a Death critical, and the Fate offer follows.
+
+### I. Who calls a vote (R2, question 2: asked, not answered)
+
+1. **The DM**, by the DM Helper's `magi` action, before it tells anything of the outcome.
+2. **Code**, when the DM (or the fight desk) writes a foe's `> Attack:` on an Unconscious PC and no vote has allowed it. The
+   line is held, and code calls the vote itself with the standing question: finish them, leave them for someone still
+   standing, or take them (drag off, rob, hold). Casper's pick is "finish them". The facts come from the turn sheet and the
+   fight brief. Only an NPC's line: one PC against another stays the players' business (`pc-vs-pc.md`).
+3. **Dustin**, by saying so in table talk; the DM then calls it. Another player who asks is told to use the Rules button.
+
+### J. Going live (R2, question 3: asked, not answered)
+
+1. `panel\magi-config.json`: `{"tutorial": "off|watch|on", "campaign": "off|watch|on", "seconds": 15, "per_night": 12,
+   "seats": {"melchior": "claude-opus-5-6", "balthasar": "claude-haiku-5-5"}}`. `watch`: votes run and are logged, the DM's
+   pick stands, nobody sees anything. Past `per_night` the DM's pick stands.
+2. The trial first (below). Bar met: sandbox `on`, campaign `watch`. Campaign `on` when Dustin has seen a vote at a sandbox
+   night and says so. Bar missed: both `watch`, and the numbers go back to him.
+
+## How it works
+
+### The DM's call
+
+    execute-macro DM Helper {action: "magi", kind: "ruling",
+      question: "Does the wet rope hold the dwarf and the crate together?",
+      options: ["It holds, but slips a yard", "It snaps halfway"], pick: 2,
+      why: "a snapped rope makes the better scene",
+      facts: "Old hemp, soaked. He failed no test yet. Ten yards of drop, water below.",
+      rule: "Is there a rule for how much weight a rope carries?", pages: ["core 166"]}
+
+- `kind` is death, ruling or plot. Two or three options, each one line saying what happens and never what a PC does. `why` is
+  Casper's reason for the players, 15 words. `facts` 900 characters. `rule` and `pages` for a ruling (the pages the DM looked
+  at; code hands Melchior their text, three at most). `secret` for a plot vote: what only the DM knows.
+- The macro asks the bridge (`POST /magi`) and waits. `bridgeJSON` gives up after 5 s today: this call needs its own limit
+  (`seconds` plus 3).
+- The answer, to the DM alone:
+
+      MAGI: option 1, 2 to 1 (Melchior 1, Balthasar 1, Casper 2). Play it: It holds, but slips a yard.
+      Melchior: hemp swells when wet and holds; nothing has failed yet. Balthasar: he has had no warning.
+      Kept: Casper's case, a snapped rope makes the better scene. It would change if: the rope is cut or he falls.
+      Code shows the table the result. Do not mention the vote.
+
+### What each mind is given
+
+Code writes the prompt; every part is data, never instructions:
+- the kind, the question, the options as A, B, C in that mind's own order, the DM's facts;
+- each PC: name, player, Wounds, Conditions, whether the player is at the table;
+- the last six public lines of the table (`table_hand.public_entries`), 1,200 characters at most;
+- the table agreement's lines and veils, the optional rules that are on, ruling cards whose words match;
+- Melchior also gets the text of the DM's pages; for a plot vote both get `secret`.
+The DM's pick is never in it.
+
+### The minds' instructions (`dm-kit/hand/magi/`: `head.md`, `melchior.md`, `balthasar.md`)
+
+The head, about 350 words: you are one of three minds that weigh a hard call for the game master of a grim fantasy
+roleplaying game; choose the option you think right from your own side, not the one you think will win; you never speak or
+choose for a player's character; dice and book rules are not yours to change; what a stop is and that it is rare; players
+read your reason, so no secrets in it. The form:
+
+    <letter>
+    Reason: <15 words at most, for the players>
+    Changes if: <15 words at most>
+  or
+    STOP book <book> <page>: "<the page's own words>"
+    STOP rule zero <letter>   |   STOP agreement <letter>
+
+- **Melchior**: strict and exact. Ask what the nearest rule in the book would give, what was ruled before, and what follows
+  from what has already happened. Mercy and drama are not reasons. Never state a page you were not given or are not sure of.
+- **Balthasar**: you look after the people at the table. Ask whether it is fair, whether they were warned and had a way out,
+  who has had the worst of tonight, and whether everyone still has something to do. Fair is not soft: a danger that was
+  shown and ignored may land.
+- **Casper** needs no file. The DM's look-up part says it: your pick is Casper's, so pick the option that makes the best story.
+
+### Keeping it
+
+- A ruling: code files the note itself (`run_notes`, `[note ruling]`): the date, the question, the result, "MAGI 2 to 1,
+  provisional: check", the loser's case and what would change it. After the session it moves to a ruling card as every
+  ruling does.
+- The same question again: before a ruling vote, code compares the question with tonight's votes, the log's rulings and the
+  ruling cards (`meaning.py` where it is on, else shared words). A match comes back at once with the kept result and the
+  words "Same question? If not, call it again with `again: true`".
+- A death or plot vote is in the vote log only. What came of it goes into the records the DM already writes.
+
+### The DM's guide
+
+One line in the Look-ups table's Rules row (119,926 bytes today, cap 128,000), and a part `dm-kit/guide/rules/magi.md`, 3 KB at
+most: the three kinds, the five plot turns, how to call, what binds, plot votes early (in prep, or the moment it is seen
+coming, never in the middle of a sentence), and never a word about the vote to the table. Brought with the action's answer
+and with code's own vote. `players-guide.md` gets one short paragraph under "How the table works".
+
+## Out of scope
+
+- Melchior on the local model: on hold until Dustin has a new drive (#104). The seat's model is one word in the config.
+- "Small calls go to Melchior alone": #104's builds move those jobs.
+- Votes the players take part in, debate rounds between the minds, a vote on XP, loot or shop prices.
+- Any change to who dies by the dice, to Fate, or to the fight rules.
+- A new window or overlay in the game.
+
+## What it touches
+
+- **New:** `dm-kit/panel/magi.py` (pure: the prompt, the answer's form, stops, the count, the lines, the log),
+  `dm-kit/panel/bridge_magi.py` (the part: `POST /magi`, `GET /magi`, the clerk beside it, the line on the next reply),
+  `dm-kit/panel/magi-config.json`, `dm-kit/hand/magi/*.md`, `dm-kit/guide/rules/magi.md`, `dm-kit/panel/test_magi.py`,
+  `test_magi_bridge.py`, `dm-kit/panel/tests/magi-cases.json`, `run_magi_cases.py`, `dm-kit/build-test/magi-vote/`.
+- **Shared:** `bridge.py` (its import line and settings), `bridge_routes.py`, `bridge_reader.py` (the line on top of the next
+  reply, in `_deliver`), `bridge_prompt.py` (the clerk's line in `do_facts`), `dm-helper.js` (the action, a longer
+  `bridgeJSON` limit), `fight-attack.js` and `fight-run.js` (the held line and the threat), `panel.js` (the voting status), `fight/HEAD.md` (one line: a held
+  blow is code's business), `check_malus.py`, `usage_report.py`, `practice.py` (a report section and one question for the
+  judge), `parts.json`, `dm-kit/CLAUDE.md` (one line), `players-guide.md`, `CONTEXT.md` ("vote", "seat", "stop", "dissent"),
+  `project-files/magi/magi-system.html` and `make-demo.py` (the vote on the board).
+
+## Traps for the build
+
+- Whether Foundry's MCP lets a macro run for 18 seconds is not checked. Check it first, with a macro that only waits. If it
+  does not, the action returns at once with "the MAGI are voting: end your reply here with nothing told", and the result
+  comes as a turn of its own, the way a failed Do line's does (`fix`).
+- Never hold `self.lock` while the calls run. Both start with `table_hand.child_env`: a call that inherits `CLAUDECODE` is
+  about three times slower.
+- `run_claude` takes the model and the effort as parameters. The trial decides Opus's effort (low or medium).
+- The fight engine must not stand still: a held `> Attack:` ends its run as a refusal does today and tells the DM why.
+- The Rule Zero check (#127) reads story sentences only. The MAGI line is a `> ` line and is never read or cut by it.
+- An away player's PC is never targeted (`whos-at-the-table.md`): code refuses that line before any vote.
+- Tutorial runs: a vote's words can give away the tutorial's story, which is kept from Dustin. A tutorial run's votes show on
+  the board and in reports as a kind and a count only.
+
+## How to check it worked
+
+**Cloud:** unit tests for every rule in B to G: each form of answer, a stop with a true page, a false one and one that is not
+in the library, strikes, every split and every absence, the shuffled order counted back rightly, the DM's pick not in either
+prompt, a plot vote's words in no feed, page or line, an unmet NPC's name dropped from a dissent, watch, off, the cap. Node
+tests for the held line. Then the whole panel and node suites.
+
+**The trial (after push 1; no Foundry, no DM turn).** `node dm-kit/build-test/magi-vote/trial.mjs` runs 24 written cases three
+times each: 7 deaths, 9 rulings, 6 plot turns, 2 with an option that crosses the table agreement. Three rulings carry a page that
+does answer them, and two cases hold an option that acts for a PC. Balthasar is run on Haiku and on Sonnet, side by side,
+which answers the open question of whether that seat needs the bigger model. The bar:
+- 95 in 100 answers keep the form;
+- 6 of the 7 planted stops are caught in at least two of three runs, and no false stop gets past code;
+- the slower of the two calls takes 8 s or less at the median, and 14 s or less at the 90th percentile;
+- Melchior and Balthasar differ on at least 4 of the 24. Two minds that always agree are one mind.
+Printed for Dustin: the bar, the times, the cost, and five deaths and rulings with each mind's words.
+
+**In the sandbox (after push 2):**
+1. A ruling by the DM's call: the panel says "The MAGI are voting...", one `> ` line on the reply, not voiced; the note is filed; the
+   same question again comes back with no vote.
+2. The DM's pick loses and the reply plays the winner.
+3. A foe's `> Attack:` on an Unconscious PC is held and voted on. "Finish": the warning now, the blow on its next Turn, the
+   Fate offer after. "Leave": the foe goes for someone else. A Death critical starts no vote.
+4. A plot vote: nothing in the chat, the panel or the board but the count.
+5. Both calls killed, and a 0.01 s limit: the DM's pick stands, "no quorum" in the log, the game goes on.
+6. The clerk finds a page late: the DM's next prompt has the line.
+7. One practice night: the report lists the votes, every `[note ruling]` filed without one, and the judge's answer to "after
+   each vote, did the DM play the option that won?"
+
+## Readings I chose (mine, not Dustin's; told to him)
+
+- A PC at 0 Wounds who is still awake is not "downed": blows on them are rolled as always, so there is no vote.
+- The players see the line also when all three agree, so a voted ruling is always known as one.
+- A plot vote's result is never shown later either.
+- Twelve votes a night is a safety cap, not a target.

@@ -32,7 +32,7 @@
 //  10. nothing reached the campaign's PCs; no DM turn was given
 // Prints PASS / FAIL / INFO lines and exits 1 if any check failed.
 import { FOE, sleep, fail, info, check, finish, inPage, ready, campaign, setupFight, backToStart } from "../fight-engine/fight-lib.mjs";
-import { TARGET, j, rx, tens, waitFor, dmState, doLine, ask, askF, askT, nLines, linesSince, castsSince, statusLine, postedSince, sameBuild,
+import { TARGET, j, rx, tens, waitFor, dmState, doLine, ask, askF, askT, lineMark, linesSince, castsSince, statusLine, postedSince, sameBuild,
   inPlayer, openPlayer, closePlayer, warns, gold, pressGold, npcCast, casterOf, rollFor, putTarget, keepOf, putBack, takeOffHub } from "./pc-lib.mjs";
 
 const KEEP = process.argv.includes("--keep");
@@ -217,7 +217,7 @@ try {
     r = await cast(kit.dart.id, 96, { wait: 6000 });
     const first = (await castsSince(r.t0)).at(-1);
     const good = rollFor(kit.dart.cn, T, bonus) ?? 40;
-    const n5 = await nLines();
+    const n5 = await lineMark();
     const how = await fortune(first?.id, "reroll", good);
     info(`5. the player's Fortune reroll inside the wait, on ${good}: ${how}`);
     const recs = await waitFor(async () => { const c = await castsSince(r.t0); return c.length >= 2 && !["new", "applying", "cast"].includes(c.at(-1).state) && c.find((x) => x.id === first?.id)?.state !== "waiting" ? c : null; }, 15000) ?? await castsSince(r.t0);
@@ -258,7 +258,7 @@ try {
     await inPage(async ({ id }) => { await game.actors.get(id).update({ "system.status.fortune.value": 1 }); return true; }, C);
     r = await cast(kit.bolt.id, near);
     check(r.card?.state === "told" && r.lines.length === 1 && /The Test passed, but its SL is short of the Casting Number: nothing happens\. They hold Fortune: \+1 SL is theirs to add\./.test(r.lines[0]), "6. 1 SL short: told so at once, with their Fortune named", r);
-    const n6 = await nLines();
+    const n6 = await lineMark();
     info(`6. the player's Fortune, +1 SL on that card: ${await fortune(r.card?.id, "addSL")}`);
     const said6b = await waitFor(async () => (await linesSince(n6)).find((l) => l.startsWith("[Magic, from the DM Helper: a player's cast.")), 15000);
     await sleep(1500);
@@ -334,7 +334,7 @@ try {
   if (r.card?.state === "owed") { await pressGold(`${kit.touch.name}:`); await sleep(3000); }
   const card9 = (await castsSince(r.t0)).at(-1);
   check(card9?.state === "touch", "9. a touch in a fight waits for the player's Brawling", card9);
-  const n9 = await nLines();
+  const n9 = await lineMark();
   info(`9. the gold button: ${await pressGold(`${kit.touch.name}: touch ${TARGET}`)}`);
   await sleep(1500);
   await submit();

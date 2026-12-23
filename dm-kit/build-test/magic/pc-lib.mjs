@@ -38,9 +38,10 @@ export const doLine = async (line) => String((await bridge("/do", { mode: "tutor
 export const ask = (run, args) => ev(`MalusMagic.ask(${JSON.stringify(run)}${args !== undefined ? `, ${JSON.stringify(args)}` : ""})`, 120000);
 export const askF = (run, args) => ev(`MalusFight.ask(${JSON.stringify(run)}${args !== undefined ? `, ${JSON.stringify(args)}` : ""})`, 30000);
 export const askT = (run, args = null) => ev(`MalusTests.ask(${JSON.stringify(run)}, ${JSON.stringify(args)})`, 30000);
-// the table's lines for the DM since n0, and the player's casts and prayers code has a record of since t0
-export const nLines = async () => (await ask("state")).lines.length;
-export const linesSince = async (n0) => (await ask("state")).lines.slice(n0).map((l) => l.text);
+// The table's lines for the DM since a mark, and the player's casts and prayers code has a record of since t0. The mark is
+// the last line's time, not a count: the window keeps its last 30 lines, so a count finds nothing new once it is full.
+export const lineMark = async () => Number((await ask("state")).lines.at(-1)?.at ?? 0);
+export const linesSince = async (mark) => (await ask("state")).lines.filter((l) => l.at > mark).map((l) => l.text);
 export const castsSince = async (t0) => (await ask("pcState")).casts.filter((c) => Number(c.at) >= t0);
 export const statusLine = async () => String(await ev("MalusMagic.statusLine()"));
 export const postedSince = (t0) => inPage((t0) => game.messages.contents.filter((m) => m.timestamp >= t0).map((m) => String(m.content).replace(/<[^>]+>/g, " ").replace(/\s+/g, " ").trim()), t0);
@@ -135,7 +136,7 @@ export const pressGold = (words) => inPlayer(async ({ words }) => {
 // An NPC's "> Cast:" line in the table's window, its d100 set. A PC who may dispel it holds it up: pick is called once
 // their buttons are there (without one they let it come). -> {asked, lines: the DM's, t0}
 export async function npcCast(text, spell, { die = null, pick = () => pressGold(`${spell}: let it come`), wait = 40000 } = {}) {
-  const n0 = await nLines(), t0 = Date.now() - 500;
+  const n0 = await lineMark(), t0 = Date.now() - 500;
   if (die != null) await ask("force", [{ roll: die }]);
   await ev(`(() => { MalusMagic.ask("line", ${JSON.stringify({ text, mode: "tutorial" })}).catch(() => {}); return true; })()`);   // its answer comes as the DM's line
   let asked = false;
@@ -187,7 +188,7 @@ export function casterOf(C, tgt) {
   async function cast(item, die, o = {}) {
     await closeDialogs();
     if (tgt()?.uuid) await inPage(async ({ uuid }) => { const a = fromUuidSync(uuid), w = a.system.status.wounds; if (w.value < w.max) await a.update({ "system.status.wounds.value": w.max }); return true; }, tgt());   // no Critical Wound on the way
-    const t0 = Date.now() - 500, n0 = await nLines();
+    const t0 = Date.now() - 500, n0 = await lineMark();
     await startCast(item, die, o);
     const dl = await waitFor(dialog, 15000);
     if (o.open) return { dl, t0, n0 };
