@@ -71,7 +71,7 @@ MAX_PART_BYTES = 3072        # the brief's 3 KB: the cap test fails a bigger par
 EVENTS = ("session_start", "travel_drop", "light_low", "light_out", "payday", "world_news", "fear",
           "deathblow", "shot_melee", "fall", "unasked_roll", "failed_change", "roll_desk_on", "roll_desk_nudges", "scribe",
           "fight_start", "fight_back", "round_counter", "round_end", "desk_report",
-          "magic_cast", "tainted", "infection", "sickness", "carrying", "rolled", "mount", "mount_fight",
+          "magic_cast", "pc_cast", "tainted", "infection", "sickness", "carrying", "rolled", "mount", "mount_fight",
           "token_looks", "watch_set", "ready_check", "huddle_back", "skycraft",
           "world_card", "scene_seam",
           "adventure_list", "adventure_scene", "door_failed", "surprise")
@@ -121,6 +121,8 @@ TRIGGERS = {
     "desk_report": re.compile(r"\[The fight desk's report\. Nobody typed this\.|\[The fight desk failed \("),
     # magic-engine.js TAG: an NPC's cast, channel or prayer by code, or a magic line refused (#93)
     "magic_cast": re.compile(r"\[Magic, from the DM Helper\."),
+    # magic-engine.js PC_TAG, WAIT_TAG, HOLD_TAG: a player's cast or channel by code, its miscast's wait, held power (#93 B2a)
+    "pc_cast": re.compile(r"\[Magic, from the DM Helper: (?:a player's cast|held power)"),
     # corruption-engine.js taintedLine: a fight with a Corruption-trait creature ended (#92)
     "tainted": re.compile(r"\[Fight's end, from the DM Helper: Tainted: "),
     # sick-engine.js fightEndText: the infection tests a fight's end gave, a Disease-trait creature named (#94 B2)

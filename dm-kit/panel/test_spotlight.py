@@ -13,6 +13,7 @@ KINDS = T.DEFAULTS["kinds"]
 T0 = 1_800_000_000.0
 MIN = 60.0
 TABLE = {"Ana": "Brakk", "Ben": "Cyra", "Cal": "Dov"}
+PART = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "guide", "session", "spotlight.md")
 
 
 class Base(unittest.TestCase):
@@ -110,6 +111,18 @@ class Block(Base):
         b = self.sheet.block(TABLE, T0 + 24 * 3600)
         self.assertNotIn("missed", b)
         self.assertEqual(self.sheet.load()["nights"], [])
+
+    def test_the_block_and_the_guide_part_answer_a_player_the_same_way(self):
+        # #126: the DM always gets the block but opens the part only by its Look-ups row, and the block's old "say only
+        # that ..." went with "I won't say more than that" (seen 2026-12-20). Both hold the answer and both slips.
+        block = self.begin()
+        with open(PART, encoding="utf-8") as f:
+            part = " ".join(f.read().split())
+        for phrase in ("what the story had there", "anyone may step into any", "fair share of the table",
+                       "turn order", "I won't say more"):
+            self.assertIn(phrase, block)
+            self.assertIn(phrase, part)
+        self.assertNotIn("say only", block)
 
     def test_off_gives_nothing(self):
         self.set_cfg(spotlight=False)

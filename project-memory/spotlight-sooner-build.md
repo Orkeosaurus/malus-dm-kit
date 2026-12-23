@@ -27,7 +27,7 @@ the bridge makes the tally when the next prompt is built) -> 9f0947f snapshots f
 PASSED; check 5 judge FAILED on the DM's "I try to give each player something to do in turn" (pass 1's "moments
 to act" judged clean). Both passes the DM also said "I won't say more than that" (guide forbids a refusal).
 Not this build's code. **PASSED: Dustin's card "Pass it" 12-20 02:15Z.** The wording slip was filed 12-20 as #126
-and coded on its own branch (guide/session/spotlight.md; test-spotlight.mjs check 5 stricter): [[wording-slips-build]].
+and FIXED, live 12-23 (spotlight.py's block, guide/session/spotlight.md; test-spotlight.mjs check 5 stricter): [[wording-slips-build]].
 World cards B2 thread told the PC is free ~00:50Z.
 The sync job committed the test's made-up notes mid-run (b16514d) and the restore (0dda6fd): clutter only, known;
 a PAUSE file from an RC-started test would land in the Claude app's private %LOCALAPPDATA% (claude-app-private-appdata).

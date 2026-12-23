@@ -1,6 +1,6 @@
 # Brief: magic and prayers (casting by a line, miscasts, damage and effects applied)
 
-Status: Build 1 LIVE, PC step PASSED 2026-12-15 (main e0e3c17 to bc7b829: `test-magic-lines.mjs` all 32 checks, effects `test-magic.mjs` all, panel tests; the sandbox check's one red line, do-options, predates it and needs the Gamemaster window open). Build 2 not started. Was: READY TO BUILD. Dustin answered "recc" to all eight round 1 questions
+Status: Build 1 LIVE, PC step PASSED 2026-12-15 (main e0e3c17 to bc7b829: `test-magic-lines.mjs` all 32 checks, effects `test-magic.mjs` all, panel tests; the sandbox check's one red line, do-options, predates it and needs the Gamemaster window open). Build 2 step 2a CODED 2026-12-20 on branch `claude/project-thread-7j5jww` (not on main; thread "Build magic Build 2 (a player's caster)"): `magic-pc.js`, guide part `guide/magic/pc-casting.md`, Do lines `casting`/`praying`/`interrupt`/`vent`, PC script `dm-kit/build-test/magic/test-pc-casting.mjs`; merged and PC-tested in its turn in the queue, with Dustin's yes. Step 2b not started. Was: READY TO BUILD. Dustin answered "recc" to all eight round 1 questions
 (2026-12-03, 11:57 PM ET) and "recc" to all three round 2 questions (11:58 PM ET), so every answer
 under "Decisions" is his decision: do not re-ask. Spec issue: #93. Decides ticket #71 (the automation map
 #60: ranks 8, 9 and 12 in `research/foundry-automation/takeover-list.md`, and #64's armour penalty).

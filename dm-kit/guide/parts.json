@@ -916,6 +916,14 @@
    "tool": []
   },
   {
+   "file": "guide/magic/pc-casting.md",
+   "when": "a PC casts or channels, or a `[Magic, from the DM Helper: a player's cast` or `: held power` line comes in (code brings this).",
+   "event": [
+    "pc_cast"
+   ],
+   "tool": []
+  },
+  {
    "file": "guide/adventures/running.md",
    "when": "starting a loaded adventure, a `[Started adventures ...]` block, a part done or the last part loaded near its end, an adventure finished (code brings this with an `adventure` answer and with that block).",
    "event": [

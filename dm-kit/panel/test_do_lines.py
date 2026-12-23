@@ -162,6 +162,27 @@ class TestParseShort(unittest.TestCase):
         for bad in ("influence", "influence maybe", "influence off, why"):
             self.assertIn("influence on, <what makes it>", self.p(bad)["error"], bad)
 
+    def test_standing_modifiers(self):   # magic #93 Build 2a: "> Do: casting|praying <who|here>, ..."
+        self.assertEqual(self.p("casting Lambert, -10, 6 rounds, Cloying Tongue"), {"form": "casting", "args": {
+            "kind": "casting", "here": False, "who": "Lambert", "tens": -10, "for": {"n": 6, "unit": "rounds"}, "why": "Cloying Tongue"}})
+        self.assertEqual(self.p("casting Lambert, none, 4 rounds, Speak in Tongues")["args"]["none"], True)
+        a = self.p("casting here, +1 SL Ghyran, the old grove")["args"]
+        self.assertEqual((a["here"], a["sl"], a["lore"], a["why"], "for" in a), (True, 1, "Ghyran", "the old grove", False))
+        a = self.p("casting here, -1 SL, the Winds are thin, and the moon is new")["args"]
+        self.assertEqual((a["sl"], a["lore"], a["why"]), (-1, "", "the Winds are thin, and the moon is new"))
+        a = self.p("praying Sister Anna, -10, 5 rounds, Heed My Lessons")
+        self.assertEqual((a["form"], a["args"]["who"], a["args"]["kind"]), ("praying", "Sister Anna", "praying"))
+        self.assertEqual(self.p("casting Lambert, off"), {"form": "casting", "args": {"kind": "casting", "here": False, "who": "Lambert", "off": True}})
+        self.assertEqual(self.p("casting Lambert, -10, 1 hour")["args"]["for"], {"n": 1, "unit": "hours"})
+        for bad in ("casting Lambert", "casting Lambert, -15", "casting Lambert, -10 SL", "casting Lambert, louder", "casting Lambert, off, now"):
+            self.assertIn("error", self.p(bad), bad)
+
+    def test_held_power(self):   # magic #93 Build 2a
+        self.assertEqual(self.p("interrupt Lambert, the roof comes down"), {"form": "interrupt", "args": {"who": "Lambert", "why": "the roof comes down"}})
+        self.assertEqual(self.p("vent Lambert"), {"form": "vent", "args": {"who": "Lambert"}})
+        self.assertIn("error", self.p("vent"))
+        self.assertIn("error", self.p("interrupt"))
+
     def test_fear_and_terror(self):
         self.assertEqual(self.p("fear 2, Troll"), {"form": "fear", "args": {"op": "start", "kind": "fear", "rating": 2, "source": "Troll",
                          "on": None, "difficulty": "challenging", "modifier": 0, "reason": ""}})

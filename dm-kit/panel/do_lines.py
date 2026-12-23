@@ -255,7 +255,7 @@ def parse(line, registry=None, mode=None):
     form = word.lower().rstrip(":")
     if form in SHORT:
         return SHORT[form](rest.strip())
-    return _err(f'"{word}" is not a Do line: the forms are condition, hide, show, door, light, sheet, xp, coin, round, ping, options, owed drop, extended drop, fear, terror, corruption, disease, advantage, yards, luck, influence, mutate, fall, engaged, not engaged, mount, dismount, and a '
+    return _err(f'"{word}" is not a Do line: the forms are condition, hide, show, door, light, sheet, xp, coin, round, ping, options, owed drop, extended drop, fear, terror, corruption, disease, advantage, yards, luck, influence, casting, praying, interrupt, vent, mutate, fall, engaged, not engaged, mount, dismount, and a '
                 'macro action ("DM Helper accounts {...}")')
 
 
@@ -836,8 +836,81 @@ def _influence(rest):
     return _err(INFLUENCE_FORM)
 
 
+STANDING_FORM = ('write it as "casting <who or here>, <-10 | -1 SL [Lore] | none | off>[, N rounds | minutes | hours | days]'
+                 '[, <reason>]" ("praying" for Pray Tests)')
+STANDING_UNITS = {"round": "rounds", "rounds": "rounds", "minute": "minutes", "minutes": "minutes", "min": "minutes",
+                  "hour": "hours", "hours": "hours", "day": "days", "days": "days"}
+
+
+def _standing(kind):
+    """A standing modifier (magic #93 Build 2a): "casting Lambert, -10, 6 rounds, Cloying Tongue", "casting here, +1 SL
+    Ghyran, the old grove", "praying Sister Anna, none, 4 rounds, Heed My Lessons", "casting Lambert, off". Code adds it
+    to every Casting and Channelling Test (casting) or Pray Test (praying) of that character, or on the players' map
+    (here), a player's and a line's alike (malus-narrator/magic-pc.js standing)."""
+    def parse(rest):
+        parts = [p.strip() for p in re.sub(r"[*_`]", "", rest).split(",")]
+        if len(parts) < 2 or not parts[0] or not parts[1]:
+            return _err(STANDING_FORM)
+        who = clean_name(parts[0])
+        here = who.lower() in ("here", "the scene", "this place")
+        args = {"kind": kind, "here": here, "who": "" if here else who}
+        what = parts[1].lower().rstrip(".")
+        if what == "off":
+            if len(parts) > 2:
+                return _err(f'"{kind} {parts[0]}, off" takes nothing after off')
+            return {"form": kind, "args": {**args, "off": True}}
+        if what == "none":
+            args["none"] = True
+        else:
+            m = re.match(r"^([+-])\s*(\d+)\s*sl(?:\s+(?:to\s+|for\s+)?(.+))?$", what)
+            t = re.match(r"^([+-])\s*(\d+)$", what)
+            if m:
+                args["sl"] = int(m.group(2)) * (-1 if m.group(1) == "-" else 1)
+                lore = parts[1].strip().rstrip(".")
+                args["lore"] = re.sub(r"^[+-]\s*\d+\s*sl\s*(?:to\s+|for\s+)?", "", lore, flags=re.I).strip() if m.group(3) else ""
+                if not 1 <= abs(args["sl"]) <= 6:
+                    return _err("an SL change of 1 to 6")
+            elif t:
+                args["tens"] = int(t.group(2)) * (-1 if t.group(1) == "-" else 1)
+                if args["tens"] % 10 or not 10 <= abs(args["tens"]) <= 60:
+                    return _err("a Difficulty change in tens, -10 to -60 or +10 to +60 (Core p. 153)")
+            else:
+                return _err(STANDING_FORM)
+        rest_parts = parts[2:]
+        if rest_parts:
+            m = re.match(r"^(\d+)\s*([a-z]+)$", rest_parts[0].lower())
+            if m and m.group(2) in STANDING_UNITS:
+                n = int(m.group(1))
+                if not 1 <= n <= 999:
+                    return _err("a time of 1 to 999")
+                args["for"] = {"n": n, "unit": STANDING_UNITS[m.group(2)]}
+                rest_parts = rest_parts[1:]
+        args["why"] = ", ".join(p for p in rest_parts if p)[:120]
+        return {"form": kind, "args": args}
+    return parse
+
+
+def _interrupt(rest):
+    """Held power broken into (magic #93 Build 2a): "interrupt Lambert, the roof comes down": the Hard Cool Test to keep
+    it, as a hurt or Surprised caster gets (a PC's owed in their player's window)."""
+    who, _, why = re.sub(r"[*_`]", "", rest).partition(",")
+    name = clean_name(who)
+    if not name:
+        return _err('write it as "interrupt <who holds the power>, <what breaks in>"')
+    return {"form": "interrupt", "args": {"who": name, "why": why.strip()}}
+
+
+def _vent(rest):
+    """Held power let go (magic #93 Build 2a): "vent Lambert", only on that PC's player's word: no test, no miscast."""
+    name = clean_name(re.sub(r"[*_`]", "", rest).split(",")[0])
+    if not name:
+        return _err('write it as "vent <who holds the power>" (a PC only on their player\'s word)')
+    return {"form": "vent", "args": {"who": name}}
+
+
 SHORT = {"condition": _condition, "engaged": _engaged, "hide": _token("hide"), "show": _token("show"), "door": _door, "light": _light,
-         "sheet": _sheet, "xp": _xp, "coin": _coin, "round": _round, "ping": _ping, "options": _options, "owed": _owed, "extended": _extended, "fear": _fear("fear"), "terror": _fear("terror"), "corruption": _corruption, "disease": _disease, "mutate": _mutate, "fall": _fall, "advantage": _advantage, "yards": _yards, "influence": _influence, "luck": _luck, "mount": _mount, "dismount": _dismount}
+         "sheet": _sheet, "xp": _xp, "coin": _coin, "round": _round, "ping": _ping, "options": _options, "owed": _owed, "extended": _extended, "fear": _fear("fear"), "terror": _fear("terror"), "corruption": _corruption, "disease": _disease, "mutate": _mutate, "fall": _fall, "advantage": _advantage, "yards": _yards, "influence": _influence, "luck": _luck, "mount": _mount, "dismount": _dismount,
+         "casting": _standing("casting"), "praying": _standing("praying"), "interrupt": _interrupt, "vent": _vent}
 
 
 # ---------- what came back ----------

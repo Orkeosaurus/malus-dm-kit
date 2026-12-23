@@ -12,13 +12,16 @@
 // answer (magic-engine.js answerLine), through fight.js's tellDM.
 // Rule Zero: a PC never casts or prays by this line (their player does, from the sheet: Build 2), a PC's test against a
 // spell is theirs to roll, and their defence against a touch is theirs to pick.
+// Build 2a (a player's caster) is magic-pc.js, started from initMagic with this file's helpers; a line counts its
+// standing modifiers ("> Do: casting|praying") here too.
 // Pure parts: magic-engine.js (tools/test/magic-engine.test.mjs). This file on a mock: tools/test/magic-foundry.test.mjs.
 // PC step: dm-kit/build-test/magic/. Campaign-neutral: no scene, actor, spell or god named here.
 import * as E from "./magic-engine.js";
 import { tokenNamed, openTable, locationName } from "./fight.js";
 import { setTimeout, clearTimeout } from "./clock.js";   // timers that keep time in a covered window (#52)
+import * as PC from "./magic-pc.js";
 
-export const BUILD = "magic 2026-12-15 #93 B1 r5 (an NPC casts, channels and prays by a line; Sin after a Wrath, an effect aimed at items, a script's dialog)";   // change it with every push: the PC test reloads a login that runs another
+export const BUILD = "magic 2026-12-20 #93 B2a r2 (a player's cast from the sheet: the dialog filled, the miscast's wait, the gold apply button, held power; standing modifiers on lines too) after B1 r5";   // change it with every push: the PC test reloads a login that runs another
 const MOD = "malus-narrator";
 const CHANNEL = "module.malus-narrator";
 const G = () => globalThis.game;
@@ -59,6 +62,13 @@ function loresOf(actor, item) {
 }
 const windsOf = (lores) => lores.map((l) => config().magicWind?.[l] ?? config().magicWind?.[lc(l)]).filter(Boolean);
 // the worn armour on each location, as the system counts it for damage (actor.status.armour[loc].layers)
+// what a standing modifier tied to one Lore ("+1 SL Ghyran") is matched with: the spell's own Lore; a Petty or Arcane
+// spell (no Lore of its own) is cast with its caster's Lore, so their Arcane Magic talents' Lores
+function spellLoresOf(actor, item) {
+  const own = String(item?.system?.lore?.value ?? "").trim();
+  if (own && !["petty", "arcane", "none"].includes(lc(own))) return [own];
+  return loresOf(actor, null);
+}
 function armourOf(actor) {
   const out = [], st = actor?.status?.armour ?? actor?.system?.status?.armour ?? {};
   for (const [loc, v] of Object.entries(st)) {
@@ -90,8 +100,13 @@ export async function influence(on, why = "", { scene = G().scenes?.active } = {
   return on ? `ok: Malignant Influence is on ${scene.name}${why ? ` (${why})` : ""}: code ticks the system's box on every cast and channel there (a Dark Lore caster's own excepted).`
     : `ok: no Malignant Influence on ${scene.name} now.`;
 }
-// the table state's line (the DM Helper's status)
-export const statusLine = (scene = G().scenes?.active) => E.influenceWords(influenceOf(scene));
+// the table state's line (the DM Helper's status): Malignant Influence, standing modifiers, held power, a player's cast
+// still waiting
+export const statusLine = (scene = G().scenes?.active) => {
+  let more = [];
+  try { more = PC.statusParts(scene); } catch (e) { console.warn("Malus magic | status", e); }
+  return [E.influenceWords(influenceOf(scene)), ...more].filter(Boolean).join(". ");
+};
 
 // ---------------------------------------------------------------- one line
 function forcedDie(test) {
@@ -265,13 +280,25 @@ async function cast({ p, what, mode, scene, ct, actor, item, targets, notes }) {
   }
   if (p.modifier) mods.push(`${p.modifier > 0 ? "+" : ""}${p.modifier} by the line`);
   if (p.sl) mods.push(`${p.sl > 0 ? "+" : ""}${p.sl} SL by the line`);
+  // the standing modifiers on this caster and their place (Build 2a): added as a player's are, inside the book's limits
+  let modifier = p.modifier;
+  const own = spellLoresOf(actor, item);
+  const st = PC.standingFor(actor, scene, p.kind === "pray" ? "praying" : "casting", own, windsOf(own));
+  if (st.none) return refuse(mode, what, `${ct.name} cannot ${p.kind === "pray" ? "pray" : "cast or channel"} now: ${E.standingWords(st.none)} (a standing modifier; "> Do: ${st.none.kind} ${st.none.on === "here" ? "here" : ct.name}, off" takes it off).`);
+  if (st.count) {
+    const add = E.withinLimits({ base: modifier, add: st.tens });
+    modifier += add; slBonus += st.sl;
+    for (const w of st.words) mods.push(`${w} (a standing modifier)`);
+    if (add !== st.tens) mods.push(`the standing modifiers' ${st.tens} cut to ${add} by the book's limits (Core p. 153)`);
+  }
   const flag = influenceOf(scene);
   const influenced = p.kind !== "pray" && E.ticksInfluence({ flag, lores, winds });
   if (influenced) mods.push(E.influenceWords(flag));
   const channelledBefore = p.kind === "cast" ? Number(item.system?.cn?.SL ?? 0) : 0;
   const heldBefore = Number(item.system?.cn?.SL ?? 0);
   const ctx = { skipDialog: true, targets: targets.filter((t) => t !== ct).map((t) => t.object ?? t),
-    fields: { modifier: p.modifier, slBonus, rollMode: "publicroll", ...(influenced ? { malignantInfluence: true } : {}) } };
+    malusLine: true,   // magic-pc.js leaves a line's roll alone (it fills a player's dialog)
+    fields: { modifier, slBonus, rollMode: "publicroll", ...(influenced ? { malignantInfluence: true } : {}) } };
   const setup = p.kind === "pray" ? "setupPrayer" : p.kind === "channel" ? "setupChannell" : "setupCast";
   if (typeof actor[setup] !== "function") return refuse(mode, what, `the system has no ${setup} for ${ct.name}.`);
   const test = await actor[setup](item, ctx);
@@ -385,6 +412,7 @@ const RUNS = {
   state: () => ({ build: BUILD, user: G().user.name, lines: M.lines, log: M.log, quiet: !!F().quiet, influence: influenceOf(G().scenes?.active) }),
   force: (list) => { M.forced = [...(list ?? [])]; return M.forced.length; },
   influence: ({ on, why }) => influence(!!on, why),
+  ...PC.RUNS,   // Build 2a: pcState, standing, interrupt, vent, sweep
 };
 const asked = new Map();
 const isTable = () => !!F().tableGM?.();
@@ -414,6 +442,11 @@ export function initMagic() {
   started = true;
   try { globalThis.MalusTests?.onResult?.(RESIST, onResist); } catch (e) { console.warn("Malus magic | resist handler", e); }
   G().socket.on(CHANNEL, (m) => { onSocket(m).catch((e) => console.warn("Malus magic | socket", e)); });
-  globalThis.MalusMagic = Object.assign(M, { line, touched, influence, statusLine, ask, onResist });
+  try {
+    PC.initPCMagic({ use, land, say, later, roundOf, armourOf, loresOf, spellLoresOf, windsOf, influenceOf, targetOf, rangeOf, areaOf, effectsOf,
+      scripted, damaging, inFight, strip });
+  } catch (e) { console.error("Malus magic | a player's caster (Build 2a)", e); }
+  globalThis.MalusMagic = Object.assign(M, { line, touched, influence, statusLine, ask, onResist,
+    offers: PC.offers, takes: PC.takes, standing: PC.standing, interrupt: PC.interrupt, vent: PC.vent, heldOf: PC.heldOf });
   console.log("Malus magic | ready");
 }

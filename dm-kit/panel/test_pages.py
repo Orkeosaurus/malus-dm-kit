@@ -475,6 +475,14 @@ class TheTriggers(unittest.TestCase):
         self.assertEqual(P.events_in([tag + ' "> Cast: M, Fireball" did nothing: M has no spell "Fireball" on the sheet.']), ["magic_cast"])
         self.assertEqual(P.events_in(["Lambert studies magic."]), [])
 
+    def test_pc_cast_lines_as_magic_engine_writes_them(self):
+        """magic-engine.js PC_TAG, WAIT_TAG, HOLD_TAG (#93 Build 2a): a player's cast, its miscast's wait and held power
+        bring pc-casting.md, never the NPC's part."""
+        js = source("voice", "foundry-module", "malus-narrator", "magic-engine.js")
+        for name in ("PC_TAG", "WAIT_TAG", "HOLD_TAG"):
+            tag = re.search(rf'export const {name} = "([^"]+)";', js).group(1)
+            self.assertEqual(P.events_in([tag + " Lambert cast Dart: 23 against 55, +3 SL. It is cast."]), ["pc_cast"], name)
+
     def test_code_blocks_on_top_raise_their_moments(self):
         import do_lines as DL
         import roll_desk as RD

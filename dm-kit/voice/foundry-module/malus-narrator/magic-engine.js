@@ -215,6 +215,7 @@ const critText = (c) => (c.deflected ? `the Critical Wound was turned by ${c.def
   : `Critical Wound, ${c.loc ?? ""}${c.roll != null ? ` (rolled ${c.roll})` : ""}: ${c.name ?? "?"}${c.wounds ? `, ${c.wounds} Wounds` : ""}${c.waits ? ` (its test waits for ${c.waits})` : ""}`);
 function targetText(t) {
   const out = [];
+  if (t.touch?.rolls) return `${t.name}: the touch waits on ${t.touch.rolls}'s Opposed Melee (Brawling) Test, rolled by their player from their gold button; you get a line when it lands or misses.`;
   if (t.touch?.waiting) return `${t.name}: the touch waits on their defence (${t.touch.pc ? "their player picks and rolls it" : "still being settled"}); you get a line when it lands or misses.`;
   if (t.touch) out.push(t.touch.won ? `the touch landed (${t.touch.text})` : `the touch missed (${t.touch.text}): nothing lands`);
   if (t.touch && !t.touch.won) return `${t.name}: ${out.join("; ")}.`;
@@ -239,9 +240,10 @@ function targetText(t) {
 }
 // f: {kind, caster, spell, test: {roll, target, sl}, cn, channelled, outcome: "cast" | "failed" | "granted" | "refused" |
 //     "channelled", mods: [..], critical, boon, tables: [{label, roll, modifier, name, text, error}], nulled: [..],
-//     overcast: "<text>", targets: [targetText's], scripted, damaging, held: {sl, cn}, sin, round, next, notes: [..]}
+//     overcast: "<text>", targets: [targetText's], scripted, damaging, held: {sl, cn}, sin, round, next, notes: [..],
+//     pc: a player's cast from the sheet (Build 2: its own tag, the boon theirs)}
 export function answerLine(f) {
-  const out = [TAG];
+  const out = [f.pc ? PC_TAG : TAG];
   const mods = (f.mods ?? []).filter(Boolean);
   const modText = mods.length ? ` (${mods.join("; ")})` : "";
   if (f.kind === "channel") {
@@ -252,7 +254,7 @@ export function answerLine(f) {
     const cn = `Casting Number ${f.cn}${f.channelled ? ` (${f.channelled} SL channelled before)` : ""}`;
     out.push(`${f.caster} cast ${f.spell}: ${testText(f.test)}${modText}, ${cn}. ${f.outcome === "cast" ? "It is cast." : "The casting failed: nothing happens."}`);
   }
-  if (f.critical) out.push(`A Critical Casting${f.boon ? `: ${BOON_NAME[f.boon]}` : ""}.`);
+  if (f.critical) out.push(`A Critical Casting${f.boon ? `: ${BOON_NAME[f.boon]}${f.pc ? ", the player's pick" : ""}` : ""}.`);
   for (const t of f.tables ?? []) {
     out.push(t.error ? `${t.label}: not rolled (${t.error}): roll it from the card.` : `${t.label}, rolled in the open: ${rollText(t)} Apply what it says with your lines ("> Damage:", "> Do: condition", "> Do: sheet").`);
   }
@@ -276,3 +278,199 @@ export function answerLine(f) {
 export const DARK = /\b(?:dark|dhar|necromancy|daemonology|chaos|nurgle|slaanesh|tzeentch|khorne|undivided|warp)\b/i;
 export const ticksInfluence = ({ flag = null, lores = [], winds = [] } = {}) => !!flag?.on && ![...lores, ...winds].some((l) => DARK.test(String(l)));
 export const influenceWords = (flag) => (flag?.on ? `Malignant Influence here${flag.why ? ` (${flag.why})` : ""}: a failed cast or channel is a Minor Miscast` : "");
+
+// ==================================================================== Build 2a: a player's spells
+// (brief "Build 2", step 2a). A player casts or channels from their own sheet; code fills in what the rules add, waits
+// for a reroll before a miscast, applies a cast with nothing left to choose, keeps held power. Prayers (2b) share the
+// standing modifiers already.
+export const PC_TAG = "[Magic, from the DM Helper: a player's cast. Rolled by the player from their sheet, applied by code: do not roll or apply any of it again.]";
+export const HOLD_TAG = "[Magic, from the DM Helper: held power.]";   // a caster's held power kept or lost (NPC or PC)
+export const WAIT_TAG = "[Magic, from the DM Helper: a player's cast waits.]";   // the DM's digest while a miscast waits
+
+// ---------------------------------------------------------------- standing modifiers
+// "> Do: casting|praying <who|here>, <-10 | +1 SL [Lore] | none | off>[, N rounds|minutes|hours|days][, <reason>]",
+// read by panel\do_lines.py into args {kind, who, here, off, tens, sl, lore, none, for: {n, unit} | null, why}.
+// casting counts for Casting and Channelling Tests, praying for Pray Tests (brief, "A standing modifier").
+export const STANDING_KINDS = ["casting", "praying"];
+export const MOD_LIMITS = { lo: -30, hi: 60 };   // every modifier together, Very Hard to Very Easy (Core pp. 153, 162)
+export const UNITS = { rounds: 10, minutes: 60, hours: 3600, days: 86400 };   // seconds; a Round is about 10 seconds (Core p. 156)
+export function standingCheck(a = {}) {
+  const kind = lc(a.kind);
+  if (!STANDING_KINDS.includes(kind)) return { error: `"${a.kind}" is neither casting nor praying` };
+  const here = !!a.here, who = String(a.who ?? "").trim();
+  if (!here && !who) return { error: "the line names nobody: a character, or here" };
+  if (a.off) return { kind, here, who, off: true };
+  const tens = Math.trunc(Number(a.tens) || 0), sl = Math.trunc(Number(a.sl) || 0), none = !!a.none;
+  if (!none && !tens && !sl) return { error: "the line changes nothing: -10, -1 SL, none or off" };
+  if (tens % 10) return { error: `${tens}: a Difficulty change goes in tens` };
+  const f = a.for ? { n: Math.trunc(Number(a.for.n) || 0), unit: lc(a.for.unit) } : null;
+  if (f && (!(f.n > 0) || !(f.unit in UNITS))) return { error: "the time is N rounds, minutes, hours or days" };
+  return { kind, here, who, off: false, tens: none ? 0 : tens, sl: none ? 0 : sl, lore: none || !sl ? "" : String(a.lore ?? "").trim(), none,
+    for: f, why: String(a.why ?? "").trim().slice(0, 120) };
+}
+const timeWords = (f) => (f ? `${f.n} ${f.n === 1 ? f.unit.replace(/s$/, "") : f.unit}` : "");
+// "-10 (Cloying Tongue)", "+1 SL to Ghyran (the old grove)", "no casting or channelling at all (Speak in Tongues)"
+export function standingWords(s) {
+  const what = s.none ? (s.kind === "praying" ? "no praying at all" : "no casting or channelling at all")
+    : [s.tens ? signed(s.tens) : "", s.sl ? `${signed(s.sl)} SL${s.lore ? ` to ${s.lore}` : ""}` : ""].filter(Boolean).join(", ");
+  return `${what}${s.why ? ` (${s.why})` : ""}`;
+}
+// a modifier kept to a Lore ("+1 SL Ghyran") counts only for a caster whose spell is of it, by Lore or by Wind
+export function loreMatches(lore, { lores = [], winds = [] } = {}) {
+  const w = lc(lore).replace(/^(?:the\s+)?lore\s+of\s+(?:the\s+)?/, "");
+  if (!w) return true;
+  return [...lores, ...winds].some((x) => { const y = lc(x).replace(/^(?:the\s+)?lore\s+of\s+(?:the\s+)?/, ""); return !!y && (y === w || y.replace(/s$/, "") === w.replace(/s$/, "")); });
+}
+// the standing modifiers that count for one test, added up. list: [{kind, tens, sl, lore, none, why, on}] (on: "here" or
+// a name). -> {tens, sl, none: the first "none" or null, words: [..], count}
+export function standingSum(list, { kind = "casting", lores = [], winds = [] } = {}) {
+  const out = { tens: 0, sl: 0, none: null, words: [], count: 0 };
+  for (const s of list ?? []) {
+    if (lc(s.kind) !== kind) continue;
+    if (s.none) { out.none ??= s; out.count++; continue; }
+    if (s.sl && s.lore && !loreMatches(s.lore, { lores, winds })) continue;
+    out.tens += Number(s.tens) || 0;
+    out.sl += Number(s.sl) || 0;
+    out.words.push(`${standingWords(s)}${s.on === "here" ? ", here" : ""}`);
+    out.count++;
+  }
+  return out;
+}
+// what code may add to a test's modifier so that everything together stays inside the book's limits; it only ever
+// takes off code's own part, never pushes the player's own the other way
+export function withinLimits({ base = 0, add = 0, lo = MOD_LIMITS.lo, hi = MOD_LIMITS.hi } = {}) {
+  const b = Number(base) || 0, a = Number(add) || 0;
+  if (a < 0) return Math.max(a, Math.min(0, lo - b));
+  if (a > 0) return Math.min(a, Math.max(0, hi - b));
+  return 0;
+}
+// how long a standing modifier lasts: rounds in a fight by its rounds, else by the game clock. -> the effect's duration,
+// our own record of when it ends (the table GM's window takes it off then), and the words
+export function standingTime(f, { combat = null, worldTime = 0 } = {}) {
+  if (!f) return { duration: {}, ends: null, words: "until it is taken off" };
+  if (f.unit === "rounds" && combat?.id) {
+    return { duration: { rounds: f.n, startRound: Number(combat.round) || 1, startTurn: Number(combat.turn) || 0, combat: combat.id },
+      ends: { combat: combat.id, round: (Number(combat.round) || 1) + f.n }, words: `${timeWords(f)} of this fight` };
+  }
+  const seconds = f.n * UNITS[f.unit];
+  return { duration: { seconds, startTime: Number(worldTime) || 0 }, ends: { time: (Number(worldTime) || 0) + seconds },
+    words: f.unit === "rounds" ? `${timeWords(f)} (${seconds} seconds of game time: no fight is on)` : timeWords(f) };
+}
+// has it run out? ends {combat, round} counts in that fight (gone: over), {time} by the game clock
+export function standingOver(ends, { combats = [], worldTime = 0 } = {}) {
+  if (!ends) return false;
+  if (ends.combat) { const c = (combats ?? []).find((x) => x?.id === ends.combat); return !c || Number(c.round) >= Number(ends.round); }
+  if (ends.time != null) return Number(worldTime) >= Number(ends.time);
+  return false;
+}
+export function standingLeft(ends, { combats = [], worldTime = 0 } = {}) {
+  if (!ends) return "until taken off";
+  if (ends.combat) { const c = (combats ?? []).find((x) => x?.id === ends.combat); const n = c ? Number(ends.round) - Number(c.round) : 0; return `${n} Round${n === 1 ? "" : "s"} left`; }
+  const s = Math.max(0, Number(ends.time) - Number(worldTime));
+  return s >= 86400 ? `${Math.ceil(s / 86400)} days left` : s >= 3600 ? `${Math.ceil(s / 3600)} hours left` : `${Math.max(1, Math.ceil(s / 60))} minutes left`;
+}
+
+// ---------------------------------------------------------------- what code fills into a player's dialog
+// kind: cast | channel | pray. armour: armourPenalty's answer (nothing for a prayer); influence: the scene's flag when
+// it ticks for this caster; standing: standingSum's; grimoire: grimoireFill's; inFight. -> {refuse, sl, tens,
+// influence, noUntil, notes}. Code adds sl and tens itself when the roll is made, so the player sees them before they roll
+// and cannot take them out; what the player types stays theirs (brief, "Before the roll").
+export function fillFor({ kind = "cast", who = "They", armour = null, influence = null, standing = null, grimoire = null, inFight = false } = {}) {
+  const pray = kind === "pray", out = { refuse: null, sl: 0, tens: 0, influence: false, noUntil: false, notes: [] };
+  if (standing?.none) {
+    out.refuse = `${who} cannot ${pray ? "pray" : "cast or channel"} now: ${standingWords(standing.none)}.`;
+    return out;
+  }
+  if (!pray && armour?.note) { out.sl += Number(armour.sl) || 0; out.notes.push(armour.note); }
+  if (!pray && grimoire) { out.sl += grimoire.sl; out.notes.push(grimoire.note); }
+  if (standing?.count) {
+    out.sl += standing.sl; out.tens += standing.tens;
+    for (const w of standing.words) out.notes.push(`${w} (a standing modifier)`);
+  }
+  if (!pray && influence?.on) { out.influence = true; out.notes.push(influenceWords(influence)); }
+  if (kind === "channel" && inFight) { out.noUntil = true; out.notes.push("in a fight: one Channelling Test an Action, so no \"Channel until success\" (Winds of Magic)"); }
+  return out;
+}
+// a spell not memorised is cast from a grimoire, its Casting Number doubled (Winds of Magic). Where the system has
+// doubled it already (its data shows twice the number), nothing more; else code asks for that many more SL.
+export function grimoireFill({ memorised = true, cn = 0, doubled = false } = {}) {
+  const n = Number(cn) || 0;
+  if (memorised !== false || n <= 0 || doubled) return null;
+  return { sl: -n, note: `-${n} SL: not memorised, so cast from a grimoire with its Casting Number doubled (${n} to ${2 * n}; Winds of Magic)` };
+}
+// "Mantle of Power is still on Gundrik: it must end or be dispelled before it is cast again (Winds of Magic)."
+export const inEffectText = (spell, on) => `${spell} is still in effect on ${listWords(on)}: it must end or be dispelled before it is cast again (Winds of Magic, Spellcasting Limitations).`;
+
+// ---------------------------------------------------------------- the miscast after a player's roll
+// After a success it is rolled at once: nothing rerolls a success. After a failed roll the player may reroll (Fortune
+// or a Dark Deal), so code waits as the fight engine does (fight.js REROLL_MS, DEAR_MS): 15 seconds while they hold
+// Fortune, 30 for a Major Miscast (or worse), Fortune or not; a roll that was a reroll already stands.
+export const HOLD_MS = { reroll: 15000, dear: 30000 };
+export function miscastHold({ pc = false, ok = false, rerolled = false, fortune = 0, tables = [] } = {}) {
+  const miscasts = (tables ?? []).filter((t) => /miscast/i.test(t.label ?? t.key ?? ""));
+  if (!pc || ok || rerolled || !miscasts.length) return 0;
+  if (miscasts.some((t) => /major|catastrophic/i.test(t.label ?? t.key ?? ""))) return HOLD_MS.dear;
+  return Number(fortune) > 0 ? HOLD_MS.reroll : 0;
+}
+// the one line the table sees while it waits
+export const comingLine = ({ caster, labels = [], seconds }) =>
+  `${listWords(labels.map((l) => `A ${l}`))} is coming for ${caster}: they may reroll (Fortune or a Dark Deal) within ${Math.max(1, Math.round(Number(seconds) || 0))} seconds, and the reroll stands in its place.`;
+// the DM's digest while it waits (as fight.js misfireHoldLine)
+export const holdLine = ({ caster, player, spell, labels = [], seconds }) =>
+  `${WAIT_TAG} ${caster}'s ${spell} failed and ${listWords(labels.map((l) => `a ${l}`))} waits on ${player ?? "their player"} (they may reroll; up to ${Math.max(1, Math.round(Number(seconds) || 0))} seconds). ` +
+  "Code rolls it and tells you. Until that line comes: tell nothing of the cast or the miscast, and apply nothing.";
+
+// ---------------------------------------------------------------- what a successful cast still waits for
+// The player's own choices, never code's: a Critical Casting's boon, the spare SL they may overcast with, and a target
+// when the spell needs one. Nothing left: code applies it at once. -> ["boon" | "overcast" | "target"]
+export const needsTarget = (target) => !isSelf(target) && !/^special\b/i.test(lc(target));
+export function waitsFor({ critical = false, boon = null, spare = 0, targets = 0, needsTarget: need = true } = {}) {
+  const out = [];
+  if (critical && !boon) out.push("boon");
+  if (Number(spare) > 0) out.push("overcast");
+  if (need && !Number(targets)) out.push("target");
+  return out;
+}
+// the gold button's words
+export function applyLabel({ spell, targets = [], self = false, boon = null, critical = false } = {}) {
+  if (critical && !boon) return `${spell}: pick the Critical Casting's boon`;
+  if (self) return `${spell}: apply it`;
+  return targets.length ? `${spell}: apply to ${listWords(targets)}` : `${spell}: target someone, then apply`;
+}
+export const BOON_SHORT = { wound: "Critical Wound", power: "Total Power", unstoppable: "Unstoppable Force" };
+// the overcasts the player spent on the card: each column with a count above none
+export function spentOvercasts(usage = {}) {
+  const out = [];
+  for (const [k, u] of Object.entries(usage ?? {})) {
+    const n = Number(u?.count) || 0;
+    if (n > 0) out.push(`${k === "target" && u.AoE ? "area" : COLUMN_WORD[k] ?? k}${n > 1 ? ` x${n}` : ""}`);
+  }
+  return out;
+}
+export function playerOvercastText({ usage = {}, available = 0 } = {}) {
+  const spent = spentOvercasts(usage), left = Number(available) || 0;
+  if (!spent.length) return left > 0 ? `${left} SL spare, not overcast (the player's choice).` : "";
+  return `Overcast by the player: ${listWords(spent)}${left > 0 ? `, ${left} SL left unspent` : ""}.`;
+}
+
+// ---------------------------------------------------------------- held power (Winds of Magic, Channelling)
+// spells: [{name, sl, lore, wind}] with power held (the system's cn.SL); with Winds of Magic Channelling the SL is kept
+// on every spell of the Lore, so it counts once a Lore. -> [{what, sl, spells}]
+export function heldOf(spells) {
+  const by = new Map();
+  for (const s of spells ?? []) {
+    const sl = Number(s.sl) || 0;
+    if (sl <= 0) continue;
+    const what = String(s.wind || s.lore || s.name || "power");
+    const k = lc(what), h = by.get(k) ?? { what, sl: 0, spells: [] };
+    h.sl = Math.max(h.sl, sl); h.spells.push(s.name);
+    by.set(k, h);
+  }
+  return [...by.values()];
+}
+export const heldWords = (who, held) => (held?.length ? `${who} holds ${listWords(held.map((h) => `${h.sl} SL of ${h.what}`))}` : "");
+// Hurt or Surprised while holding power, or the DM's "> Do: interrupt": a Hard (-20) Cool Test or the power is lost and
+// a Minor Miscast follows (Winds of Magic)
+export const HELD_TEST = { skill: "Cool", difficulty: "hard" };
+export const heldLostText = ({ who, held, test, table }) => `${who} lost hold of the power (Hard Cool Test, ${test}): ${listWords(held.map((h) => `${h.sl} SL of ${h.what}`))} gone. ${table}`;
+export const heldKeptText = ({ who, test }) => `${who} kept hold of the power (Hard Cool Test, ${test}).`;

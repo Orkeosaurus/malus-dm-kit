@@ -28,8 +28,10 @@ GAP_SECONDS = 6 * 3600            # no line, reply or mark for this long: the ne
 BLOCK_HEAD = ("[Spotlight tonight, from the DM Helper. Yours alone: never read out, shown or hinted, and never in the "
               "campaign log. One small opening for each player tonight, of the kind named, inside the story you "
               "already have: an offer, never a push. Never tell a player a scene or beat was theirs or anyone's, who has "
-              "had the least, who is next or that you keep count; asked, say only that everyone gets a fair share "
-              "of the table. In the reply that opens one, put \"> Table: spotlight <player>\" "
+              "had the least, who is next or that you keep count. Asked, answer and play on: it is what the story had "
+              "there, anyone may step into any scene, and you try to give everyone a fair share of the table; never a "
+              "turn order (\"each in turn\"), never \"I can't say\" or \"I won't say more\". In the reply that opens "
+              "one, put \"> Table: spotlight <player>\" "
               "on a line of its own (\", <kind>\" after the name if it turned out another kind). How: "
               "guide/session/spotlight.md, once a conversation.]")
 NO_KIND = "no kind known: a moment of their own, any kind"

@@ -176,10 +176,8 @@ Related: [[sandbox-design]], [[pc-step]]
     with main 8c7eac4), not on main: a stand-in's sheet attack is its weapon's roll; own-roll spares fought rolls; new
     `sheet-attack` note. #110's own E1-E3 were already live. Merge + PC step after (a) and (b) #118, with his yes
     ([[rule-zero-check-gaps-build]]).
-    (d) DM wording slips filed as #126 and CODED 12-20 on branch claude/project-thread-9588x0 (head 123d9b2, 12-23), not
-    on main; guide parts world-cards.md + spotlight.md, spotlight.py and meaning.py (their words only), two PC tests;
-    merges clean, no overlap with (a)-(c). Merge + PC step (restart the bridge; test-world-cards-b3.mjs,
-    test-spotlight.mjs) after (c), with his yes (card posted 12-23 04:42Z); then tell (e) ([[wording-slips-build]]).
+    (d) DM wording slips #126 DONE, PASSED 12-23 (run 2 at 287c478; main 8480068 + 287c478; his card "Yes, in its
+    turn"); #126 CLOSED; PC free from ~06:05Z 12-23, (e) magic 2a thread told ([[wording-slips-build]]).
     (e) magic #93 B2 step 2a (a player's spells) CODED 12-20 on branch claude/project-thread-7j5jww (42d45be + review
     fixes 78c4a01; merges clean with main ce6c233), not on main; shares fight.js, panel.js, do.js, do_lines.py, pages.py,
     the guide row. Merge + PC step (dm-kit/build-test/magic/test-pc-casting.mjs) after (d); his yes GIVEN ("yes" to

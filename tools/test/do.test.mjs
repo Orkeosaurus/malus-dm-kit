@@ -243,6 +243,22 @@ test("influence (#93): magic.js sets or clears Malignant Influence on the player
   assert.match(await run(w, "influence", { on: true }), /^failed: magic by code is not loaded/);
 });
 
+test("casting, praying, interrupt, vent (#93 Build 2a): magic-pc.js gets the token, or the map for here; not loaded fails", async () => {
+  const w = world();
+  const asked = [];
+  w.env.magic = { standing: (a, o) => { asked.push(["standing", a.kind, a.here ? "here" : o.token.name, o.scene === w.env.scene]); return "ok: set"; },
+    interrupt: (t, why) => { asked.push(["interrupt", t.name, why]); return "ok: owed"; }, vent: (t) => { asked.push(["vent", t.name]); return "ok: gone"; } };
+  const tok = [...w.env.scene.tokens][0].name;
+  assert.equal(await run(w, "casting", { kind: "casting", who: tok, tens: -10 }), "ok: set");
+  assert.equal(await run(w, "praying", { kind: "praying", here: true, sl: -1 }), "ok: set");
+  assert.equal(await run(w, "interrupt", { who: tok, why: "the roof" }), "ok: owed");
+  assert.equal(await run(w, "vent", { who: tok }), "ok: gone");
+  assert.deepEqual(asked, [["standing", "casting", tok, true], ["standing", "praying", "here", true], ["interrupt", tok, "the roof"], ["vent", tok]]);
+  assert.match(await run(w, "vent", { who: "Nobody" }), /^failed: no token/);
+  w.env.magic = null;
+  assert.match(await run(w, "casting", { kind: "casting", who: tok, tens: -10 }), /^failed: magic by code is not loaded/);
+});
+
 test("options (#99): the PC's player is shown the full note by options.js; deadly passes on; a bad name fails", async () => {
   const w = world();
   const asked = [];
