@@ -193,8 +193,9 @@ Related: [[sandbox-design]], [[pc-step]]
     from ~09:40Z 12-23: the review thread's 5-minute backup step, then magic 2b (his card 08:42Z), then (e3)'s trial;
     all three told. #130 (the fight desk starts at 39K, limit 30K) filed, NOT placed ([[split-bridge-fight-design]]).
     (e3) Rule Zero check on the DM's words #127 (brief rule-zero-check.md): his card 12-23 08:42Z "Trial next, the rest
-    after the split". Push 1 + the trial NOW (new files and gate.py only; its PC run needs no Foundry and HAS HIS YES);
-    push 2 (the bridge) after (e2) passes ([[rule-zero-check-design]]).
+    after the split". Push 1 + the trial DONE 12-23 (main 0ead909; PC free from ~14:00Z). Push 2 (the bridge: bridge_reader.py,
+    bridge_whispers.py, bridge_eyes.py, bridge_blows.py, bridge_routes.py, table_hand.py, check_malus.py, practice.py, hand.js)
+    being built on branch claude/project-thread-4wnzi2; its PC test waits on his yes, in its turn ([[rule-zero-check-build]]).
 28. 12-18 practice slips #116 (Dustin 12-19 "1"; brief practice-slips-dec18.md): one build. DONE, PASSED 12-19 (pass 2
     at 5a3b2ac; main 503a001, a7cdeac, 5a3b2ac); #116 closed; PC free from ~19:25Z 12-19, mounts B3 (skycraft) thread
     told ([[practice-slips-dec18]]).
