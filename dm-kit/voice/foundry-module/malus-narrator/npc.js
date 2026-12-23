@@ -31,7 +31,7 @@ import { FLAG as MOVE_FLAG, bonusOf as moveBonus } from "./move-limit-engine.js"
 import { turnLineFor as nemesisLine } from "./nemesis.js";   // a greenskin leader's nemesis traits and Luck (#98)
 import { mountOf } from "./stack.js";   // a rider stands on its mount's squares (mounts #111 Build 2)
 
-export const BUILD = "npc-state 2026-11-27 b2";
+export const BUILD = "npc-state 2026-12-24 b3, a vehicle's move (#131)";
 const BRIDGE = "http://127.0.0.1:30777";
 export const FLAG = "malusState";
 export const ENGAGED = "malusEngaged";

@@ -301,3 +301,89 @@ test("the DM's line for a vehicle: the pace it names, a fight's yards, and as fa
   assert.equal(V.planMove(cart, { path: [{ x: 1100, y: 2200 }, { x: 1100, y: 1900 }], yards: 6 }, { run: true }).yards, 6);
   game.combats.splice(game.combats.indexOf(c), 1);
 });
+
+// ---------------------------------------------------------------- the road
+const roadCart = async () => {
+  reset();
+  for (const a of game.actors.filter((x) => x.type === "vehicle")) game.actors.splice(game.actors.indexOf(a), 1);
+  const f = scene("The Bögen road"); game.scenes.active = f; canvas.scene = f;
+  const gundrik = actor("Gundrik Gimlisnev", { type: "character", owners: ["u1"], move: 3 }), miri = actor("Miri Starling", { type: "character", owners: ["u2"], move: 5, skills: { Drive: 5 } });
+  const cart = token(f, wheeled("Gundrik's Cart", { owner: gundrik, sheet: "Cart" }), 1000, 1000), g = token(f, gundrik, 900, 1200), m = token(f, miri, 1200, 1000);
+  const nag = actor("Dobbin", { type: "creature", owners: ["u1"], move: 5, flags: { malusMount: { owner: gundrik.id, state: "hitched" } } }), n = token(f, nag, 1000, 800);
+  nag.system.characteristics = { t: { bonus: 4 } };
+  await V.team(f.id, cart.id, [n.id]);
+  return { f, gundrik, miri, cart, g, m, nag, pcs: [gundrik, miri] };
+};
+const road = () => globalThis.MalusVehicle.road;
+
+test("a journey: who sets the pace, who rides and who walks, who has the reins; the players' word seats them", async () => {
+  const { cart, g, gundrik, miri, pcs } = await roadCart();
+  const walking = road().plan("cart", { pcs });
+  assert.deepEqual([walking.move, walking.halve], [3, false]);
+  assert.match(walking.line, /Gundrik on foot sets the pace at Move 3.*in harness: Dobbin; aboard: nobody; beside it: Gundrik on foot and Miri on foot\. Nobody has had the reins yet/);
+  await globalThis.MalusAboard.crew(cart.parent.id, cart.id, []);
+  await click(dustin, gundrik, "getin", cart);
+  await click(dustin, gundrik, "reins", cart);
+  const one = road().plan("Gundrik's Cart", { pcs });
+  assert.match(one.line, /By Gundrik's Cart: .*aboard: Gundrik; beside it: Miri on foot\. Gundrik has the reins with no advances in Drive: a Drive Test every Stage\. Load 6 of 25 Enc/);
+  const both = road().plan("cart", { pcs, aboard: "all", driver: "Miri" });
+  assert.deepEqual([both.move, both.halve], [5, false], "a horse of Move 5 does not halve the Stages");
+  assert.match(both.line, /Dobbin sets the pace at Move 5.*aboard: Gundrik and Miri\. Miri has the reins\./);
+  assert.deepEqual(road().plan("coach", { pcs }).halve, true, "a public coach's Move 6 does");
+  assert.match(road().plan("wagon", { pcs }).error, /no vehicle "wagon" here \(there is Gundrik's Cart\)/);
+  assert.match(road().plan("cart", { pcs, aboard: "Lambert" }).error, /nobody called "Lambert"/);
+  await game.actors.get(cart.actorId).update({ "flags.world.malusVehicle.state": "left", "flags.world.malusVehicle.place": "at the Bell" });
+  assert.match(road().plan("cart", { pcs }).error, /was left at the Bell/);
+  assert.ok(miri && g);
+});
+
+test("a Stage: no Test for a good road and a skilled driver; a PC's owed for a bad road, rain or no Drive; -6 SL rolls the mishap", async () => {
+  const { cart, pcs } = await roadCart();
+  const go = (o) => road().stage("cart", { pcs, stage: 2, aboard: "all", ...o });
+  assert.match((await go({}))[0], /Nobody has the reins of Gundrik's Cart: ask who drives/);
+  assert.match((await go({ driver: "Miri", weather: "Fair" }))[0], /Miri drives Gundrik's Cart: a good road .* no Test/);
+  assert.equal(given.length, 0);
+  assert.match((await go({ driver: "Miri", road: "bad", weather: "Downpour", difficulty: "Hard" }))[0], /Miri drives .* owes a Hard \(-20\) Drive Test for this Stage \(a bad road, downpour\)/);
+  assert.deepEqual([given[0].who, given[0].skill, given[0].difficulty, given[0].asker, given[0].data.stage], ["Miri Starling", "Drive", "Hard", "vehicle_stage", 2]);
+  assert.match((await go({ driver: "Gundrik", weather: "Fair" }))[0], /Gundrik drives .* \(no Drive\)/);
+  const back = (ok, sl) => handlers.vehicle_stage({ entry: { data: given[0].data }, actor: pcs[1], result: { ok, sl } });
+  assert.match(await back(true, 1), /holds: Gundrik's Cart keeps the road/);
+  assert.match(await back(false, -2), /Miri failed .*-2 SL\): it costs Gundrik's Cart time, and you say how/);
+  V.test.mishaps([{ roll: 63, text: "Damaged" }]);
+  assert.match(await back(false, -6), /Vehicle Mishap \(rolled 63\): Damaged\. It goes at a walk at most/);
+  assert.equal(game.actors.get(cart.actorId).flags.world.malusVehicle.harm, "damaged");
+  assert.match((await road().run("cart", { pcs, miles: 2, driver: "Miri" }))[0], /damaged: a walk at most/);
+  assert.match((await road().stage("coach", { pcs, road: "bad" }))[0], /its own drivers see to the road/);
+});
+
+test("a Run: the driver's Test each mile, 10 harder each time, to the first failure; then each animal's Endurance in the open", async () => {
+  const { cart, miri, nag, pcs } = await roadCart(), felt = [];
+  nag.addCondition = async (c) => { felt.push(c); };
+  assert.match((await road().run("cart", { pcs, miles: 3, driver: "Miri", aboard: "all" })).join(" "), /at a Run, 3 miles, 10 miles an hour.*Miri owes the Drive Test for mile 1 of 3: it is in their player's window/);
+  const land = (ok, sl) => handlers.vehicle_run({ entry: { data: given.at(-1).data }, actor: miri, result: { ok, sl } });
+  assert.match(await land(true, 0), /^Mile 1 of 3 is run\. Miri owes the Drive Test for mile 2 of 3 \(-10\)/);
+  assert.equal(given.at(-1).modifier, -10);
+  dice.push({ ok: false, sl: -6 });
+  V.test.hurts([9]);
+  V.test.mishaps([{ roll: 85, text: "Broken" }]);
+  const end = await land(false, -7);
+  assert.match(end, /Miri failed the Drive Test in mile 2 of 3 \(-7 SL\): the team drops to a Walk/);
+  assert.match(end, /Dobbin fails its Endurance: 2 Fatigued and 5 Wounds \(rolled 9, less TB 4\), 7 left/);
+  assert.match(end, /Vehicle Mishap \(rolled 85\): Crash\./, "Broken at more than a walk is a Crash");
+  assert.deepEqual([felt, given.length], [["fatigued", "fatigued"], 2]);
+  assert.match((await road().stage("cart", { pcs }))[0], /crashed and goes nowhere until it is mended/);
+  assert.ok(cart);
+});
+
+test("hours at a trot by the team's own limits; a handcart only walks", async () => {
+  const { pcs, f, gundrik } = await roadCart();
+  const trot = await road().pace("cart", { pcs, pace: "trot", hours: 1, aboard: "all", driver: "Miri" });
+  assert.match(trot[0], /^Dobbin \(in harness\): trot at 7\.5 mph, 7\.5 miles in 1 h; it keeps a trot 4 h \(TB 4\)\./);
+  assert.match((await road().pace("cart", { pcs, pace: "trot", hours: 1, driver: "Miri" }))[0], /trot at 4\.5 mph/, "Gundrik on foot beside it holds it back");
+  assert.match((await road().pace("cart", { pcs, pace: "canter", hours: 0.01, driver: "Miri" })).at(-1), /a Run: Miri owes a Drive Test every mile/);
+  token(f, wheeled("Handcart", { owner: gundrik, w: 1, h: 1 }), 3000, 3000);
+  assert.match((await road().pace("handcart", { pcs, pace: "trot", hours: 1 }))[0], /a walk is all it does/);
+  const plan = road().plan("handcart", { pcs });
+  assert.deepEqual([plan.move, plan.halve], [3, false]);
+  assert.match(plan.line, /at the handles: Gundrik and Miri/);
+});

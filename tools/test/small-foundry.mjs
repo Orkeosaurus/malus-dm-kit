@@ -133,6 +133,7 @@ globalThis.canvas = { scene: null };
 globalThis.ui = { notifications: { info() {}, warn(m) { said.push(`warn: ${m}`); } } };
 globalThis.ChatMessage = { create: async (m) => { whispers.push(m); return m; } };
 globalThis.foundry = { utils: { setProperty(o, k, v) { apply(o, { [k]: v }); } } };
+globalThis.fromUuidSync = (u) => globalThis.game.actors.findLast((a) => a.uuid === u) ?? null;   // by name here: the newest
 globalThis.CONST = { DOCUMENT_OWNERSHIP_LEVELS: { OWNER: 3 } };
 globalThis.Folder = { create: async (d) => { const f = { id: id("f"), ...d }; globalThis.game.folders.push(f); return f; } };
 globalThis.Actor = { create: async (d) => {

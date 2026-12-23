@@ -1290,6 +1290,14 @@ export function initPanel() {
           .catch((e) => { console.warn("Malus DM | Heal", e); send(text, "roll", fields); });
         return;
       }
+      // #131: a line "..., mending <vehicle>": the table GM's window mends it, and what it did rides on the roll
+      const mend = globalThis.MalusVehicle?.mendRolled?.(test, o, fields) ?? null;
+      if (mend) {
+        handedOff();
+        mend.then((line) => send(line ? `${text}\n${line}` : text, "roll", { ...fields, src: "mending" }))
+          .catch((e) => { console.warn("Malus DM | mending", e); send(text, "roll", fields); });
+        return;
+      }
       const again = o?.against ? null : againAgainst(test);   // a Fortune reroll meets the same other side
       const opp = o?.against ? o : again;
       if (opp) {
@@ -1314,6 +1322,7 @@ export function initPanel() {
   // for the PC step's test (dm-kit/build-test/roll-offers): feed made-up entries to the offer tracking, read the buttons
   globalThis.MalusOffers = {
     build: "roll-offers 2026-11-20",
+    mending: "mending 2026-12-24",   // a line "..., mending <vehicle>": the table's window mends it, and says so on the roll (#131)
     rollDesk: "roll-desk 2026-11-25",   // the roll desk's fields (issue #54): what a roll of this text would send
     openTests: "open-tests 2026-12-19b",   // a called test keeps its button through a reply to another player (#116); "b": a roll handed to the table takes its button
     fields: (actor, skill, result, text) => rollFields({ actor, skill, result, offer: offerOf(pending, text), allTests: critsAll() }),

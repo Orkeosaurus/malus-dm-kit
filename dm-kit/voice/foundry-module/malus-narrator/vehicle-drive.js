@@ -14,7 +14,7 @@
 import { first, overlap } from "./aboard-engine.js";
 import { besideSpots, stopsFeet, wallBetween } from "./mount-engine.js";
 
-export const BUILD = "vehicles #131 B1 2026-12-23";
+export const BUILD = "vehicles #131 B1 2026-12-24";
 export const FLAG = "malusVehicle";  // TOKEN: {driver, lent, face, drove}; an owned one's ACTOR: stateOf() below
 export const TEAM = "malusTeam";     // a hitched animal's or a bearer's TOKEN: {vehicle: its token's id, slot, own: {width, height}, hand}
 const num = (v, d = 0) => (Number.isFinite(Number(v)) ? Number(v) : d);
@@ -291,11 +291,19 @@ export const runEndurance = ({ passed, sl = 0 } = {}) => (passed ? { fatigued: 0
 // harm: what stays on the vehicle's sheet until it is mended
 const MISHAPS = [[/out of control/i, { key: "control", name: "Out of Control" }], [/\bdamaged\b/i, { key: "damaged", name: "Damaged", harm: "damaged" }],
   [/\bbroken\b/i, { key: "broken", name: "Broken", harm: "broken" }], [/\bcrash/i, { key: "crash", name: "Crash", harm: "crashed" }]];
-export function mishapOf(row, { fast = false } = {}) {
-  const t = text(row).slice(0, 40), hit = MISHAPS.find(([re]) => re.test(t))?.[1] ?? null;
+// roll: the d100, for a row whose words are only a link (the table's own ranges)
+export function mishapOf(row, { fast = false, roll = null } = {}) {
+  const t = text(row).slice(0, 40), n = num(roll), hit = (MISHAPS.find(([re]) => re.test(t)) ?? (n ? MISHAPS[n <= 50 ? 0 : n <= 79 ? 1 : n <= 95 ? 2 : 3] : null))?.[1] ?? null;
   return hit?.key === "broken" && fast ? { ...MISHAPS[3][1] } : hit ? { ...hit } : null;
 }
 export const HARMS = ["damaged", "broken", "crashed"];
+// what each asks of the DM, in short (EiS, "Out of Control!" to "Crash!")
+export const MISHAP_SAYS = {
+  control: "Nobody steers it, slows it or speeds it up. Unless someone acts, within 1d10 Rounds it strikes something: Damaged at a walk, a Crash if faster.",
+  damaged: "It goes at a walk at most until someone mends it (it is on its sheet).",
+  broken: "It goes nowhere until it is mended (it is on its sheet). It takes 1d10 less its TB, at least 1, and everyone aboard 1 Wound that nothing lessens; the driver makes a Challenging (+0) Athletics Test or falls and is dragged: those are your lines.",
+  crash: "It goes nowhere until it is mended (it is on its sheet). Everyone aboard takes 2d10 less TB and AP, at least 1, rolled in the open, and the vehicle 2d10 less its TB: those are your lines.",
+};
 // A Stage by road: none for a driver with Drive on a good road (Core p. 122). -> {why} | null
 const WET = /rain|downpour|snow|blizzard|storm|sleet|hail/i;
 export function stageTest({ skilled = false, road = "good", weather = "", people = false } = {}) {
@@ -315,6 +323,7 @@ export function journeyOf({ animals = [], bearers = [], beside = [] } = {}) {
 }
 // Core p. 262: a public coach goes at Move 6 with its own drivers
 export const PUBLIC = { coach: { move: 6, name: "a public coach" } };
+export const publicCoach = (by) => /^(?:an?\s+|the\s+)?(?:(?:public|hired|stage)[\s-]*)?coach$/i.test(text(by).trim());
 
 // ---------------------------------------------------------------- mending (EiS, "Repairing Vehicles")
 export function mended({ die = 0, sl = 0, wounds = 0, max = 0 } = {}) {

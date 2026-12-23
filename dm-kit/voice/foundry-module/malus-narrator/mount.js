@@ -29,6 +29,7 @@ import * as Sky from "./sky.js";             // skycraft and flying (Build 3)
 import * as Aboard from "./aboard.js";       // who is aboard a vehicle (#131)
 import * as Land from "./vehicle.js";        // carts, wagons, coaches: on the map (#131)
 import * as Own from "./vehicle-own.js";     // the same, a player's own
+import * as Road from "./vehicle-road.js";
 
 const MOD = "malus-narrator";
 const SOCKET = `module.${MOD}`;
@@ -659,15 +660,16 @@ export function ridersOf(pcs = []) {
 const fatiguedOf = (a) => { try { return Number(a.hasCondition?.("fatigued")?.conditionValue ?? 0) || 0; } catch { return 0; } };
 const BROKEN_BONE = "Compendium.wfrp4e-core.items.2iult41Jehz0F1O8";   // Broken Bone (Major), as Enemy in Shadows' Broken Leg says
 // pcs: the travellers; drawMishap: async () => the Riding Mishap table's text (the DM Helper's table finder) -> lines
-export async function pace({ pcs = [], pace: p = "walk", hours = 0, rests = 0, drawMishap = null, mode = "campaign" } = {}) {
+// animals: a vehicle's team in place of the PCs' own (vehicle-road.js), all at one Move (the slowest's); how: "in harness"
+export async function pace({ pcs = [], animals = null, move = null, how = "led", pace: p = "walk", hours = 0, rests = 0, drawMishap = null, mode = "campaign" } = {}) {
   const lines = [], seen = new Set();
-  for (const pc of pcs) {
-    for (const animal of [mountFor(pc), ...animalsOf(pc).filter((a) => owned(a) && stateOf(a).state === "led")].filter(Boolean)) {
+  for (const pc of animals ? [null] : pcs) {
+    for (const animal of (animals ?? [mountFor(pc), ...animalsOf(pc).filter((a) => owned(a) && stateOf(a).state === "led")]).filter(Boolean)) {
       if (seen.has(animal.id)) continue;
       seen.add(animal.id);
-      const rider = ridden(pc, animal) ? pc : null, tb = tbOf(animal);
-      const ph = E.paceHours({ pace: p, hours, tb, move: moveOf(animal), rests });
-      lines.push(`${animal.name}${rider ? ` (ridden by ${first(pc.name)})` : " (led)"}: ${ph.pace} at ${ph.mph} mph, ${ph.miles} miles in ${hours} h; it keeps a ${ph.pace} ${ph.limit} h (TB ${tb})${ph.over ? `; ${ph.over} hour${ph.over === 1 ? "" : "s"} pushed past it:` : "."}`);
+      const rider = pc && ridden(pc, animal) ? pc : null, tb = tbOf(animal);
+      const ph = E.paceHours({ pace: p, hours, tb, move: move ?? moveOf(animal), rests });
+      lines.push(`${animal.name}${rider ? ` (ridden by ${first(pc.name)})` : ` (${how})`}: ${ph.pace} at ${ph.mph} mph, ${ph.miles} miles in ${hours} h; it keeps a ${ph.pace} ${ph.limit} h (TB ${tb})${ph.over ? `; ${ph.over} hour${ph.over === 1 ? "" : "s"} pushed past it:` : "."}`);
       for (let h = 1; h <= ph.over; h++) {
         const before = fatiguedOf(animal);
         try { await animal.addCondition("fatigued"); } catch {}
@@ -688,7 +690,7 @@ export async function pace({ pcs = [], pace: p = "walk", hours = 0, rests = 0, d
             await animal.createEmbeddedDocuments("ActiveEffect", [{ name: "Lame (Riding Mishap)", img: "icons/svg/downgrade.svg", description: text,
               changes: [{ key: "system.details.move.value", mode: 1, value: "0.5" }], flags: { world: { malusMountLame: true } } }]).catch(() => {});
             if (rider) await getOff(pc, animal);
-            bit += `; lame: half its Walk and it can carry no rider, set on its sheet`;
+            bit += `; lame: half its Walk and it can carry no rider and pull nothing, set on its sheet`;
           }
           if (kind === "leg") {
             try { const bone = await globalThis.fromUuid(BROKEN_BONE); if (bone) await animal.createEmbeddedDocuments("Item", [bone.toObject()]); bit += "; Broken Bone (Major) put on its sheet"; }
@@ -817,7 +819,7 @@ export function initMount() {
   try { fight = Fight.initMountFight(K) ?? {}; } catch (e) { console.error("Malus mount | mounted fights failed to load", e); }
   try { Aboard.initAboard(K); } catch (e) { console.error("Malus mount | people aboard failed to load", e); }
   try { Sky.initSky(K); } catch (e) { console.error("Malus mount | skycraft failed to load", e); }
-  try { Land.initVehicle(K); Own.initOwn(K); } catch (e) { console.error("Malus mount | vehicles failed to load", e); }
+  try { Land.initVehicle(K); Own.initOwn(K); Road.initRoad(K); } catch (e) { console.error("Malus mount | vehicles failed to load", e); }
   globalThis.MalusMount = {
     ...fight, pair,
     build: E.BUILD, engine: E, linkOf, animalsOf, rowFor, press, paid, sold, careDawn, ridersOf, mountFor, pace, line, arrive,

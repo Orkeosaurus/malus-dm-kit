@@ -264,3 +264,13 @@ test("the panel's buttons for one player's character", () => {
   const g = V.buttons({ vehicles: [{ ...v, mine: false, goods: [{ id: "i1", name: "Rope", n: 1 }], own: [{ id: "i2", name: "Ale", n: 6 }] }] });
   assert.deepEqual(g.filter((b) => ["load", "takeout"].includes(b.op)).map((b) => [b.op, b.options.length]), [["load", 1], ["takeout", 1]]);
 });
+
+test("a mishap row that is only a link is read by its roll; a public coach by its words", () => {
+  const key = (roll) => V.mishapOf("@UUID[x]", { roll })?.key;
+  assert.deepEqual([1, 50, 51, 79, 80, 95, 96, 100].map(key), ["control", "control", "damaged", "damaged", "broken", "broken", "crash", "crash"]);
+  assert.equal(V.mishapOf("Broken", { roll: 3, fast: true }).key, "crash", "the words count before the roll");
+  assert.equal(V.mishapOf("something else"), null);
+  for (const by of ["coach", "a public coach", "the stage coach", "hired coach"]) assert.ok(V.publicCoach(by), by);
+  for (const by of ["Gundrik's Coach", "Coach 2", "cart", ""]) assert.ok(!V.publicCoach(by), by);
+  for (const k of ["control", "damaged", "broken", "crash"]) assert.ok(V.MISHAP_SAYS[k]);
+});

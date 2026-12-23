@@ -140,6 +140,19 @@ test("a window that is not the table's leaves a result alone; a fight's end drop
   assert.equal(await T.line({ op: "drop", actor: miri }), "ok: Miri owed no such test");
 });
 
+test("the DM Helper's roll with why \"mending <vehicle>\": the vehicle gets what an NPC's Test gave (#131)", async () => {
+  const { T, orc } = await world(), asked = [];
+  const scene = { tokens: [{ id: "t1", name: "Orc Boss", actor: orc }] };
+  const V = await import("../../dm-kit/voice/foundry-module/malus-narrator/vehicle-drive.js");
+  globalThis.MalusVehicle = { engine: V, mend: async (m) => { asked.push(m); return "Orc Boss mended it."; } };
+  try {
+    assert.match(await T.dmRoll({ who: "Orc Boss", test: "Cool", why: "mending the Light Wagon" }, { scene }), /rolled 27, \+1 SL, Success \(rolled in the open\)\. Orc Boss mended it\.$/);
+    assert.deepEqual([asked[0].who, asked[0].vehicle, asked[0].skill, asked[0].ok, asked[0].sl, asked[0].space], ["Orc Boss", "Light Wagon", "Cool", true, 1, "campaign"]);
+    await T.dmRoll({ who: "Orc Boss", test: "Cool", why: "the bluff" }, { scene });
+    assert.equal(asked.length, 1);
+  } finally { delete globalThis.MalusVehicle; }
+});
+
 test("the DM Helper's roll: real dice for an NPC, hidden to the Claude login, a bare target, and its refusals", async () => {
   const { T, orc } = await world();
   const scene = { tokens: [{ id: "t1", name: "Orc Boss", actor: orc }] };

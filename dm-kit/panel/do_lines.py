@@ -41,6 +41,10 @@ compendium's disease item (at once, or on a failed test that a PC's player rolls
 #111 Build 1, brief project-files/briefs/mounts.md): malus-narrator/mount.js links and seats them, and refuses a PC
 (Rule Zero: their player gets on and off by the panel) or a player's animal.
 
+"> Do: hitch <animal token> to <vehicle token>" and "> Do: unhitch <animal token>" put the DM's own animals in a cart's,
+wagon's or coach's harness and take them out (driven vehicles #131 Build 1, brief project-files/briefs/driven-vehicles.md):
+malus-narrator/vehicle.js seats them in the team and refuses a player's animal (Rule Zero: the panel's Hitch button).
+
 "> Do: owed drop <PC>[, <test>]" takes an owed test that no longer applies off the test engine's list (issue #90,
 brief project-files/briefs/tests-by-code.md); malus-narrator/tests.js answers what was dropped.
 
@@ -255,7 +259,7 @@ def parse(line, registry=None, mode=None):
     form = word.lower().rstrip(":")
     if form in SHORT:
         return SHORT[form](rest.strip())
-    return _err(f'"{word}" is not a Do line: the forms are condition, hide, show, door, light, sheet, xp, coin, round, ping, options, owed drop, extended drop, fear, terror, corruption, disease, advantage, yards, luck, influence, casting, praying, interrupt, vent, dispel, mutate, fall, engaged, not engaged, mount, dismount, and a '
+    return _err(f'"{word}" is not a Do line: the forms are condition, hide, show, door, light, sheet, xp, coin, round, ping, options, owed drop, extended drop, fear, terror, corruption, disease, advantage, yards, luck, influence, casting, praying, interrupt, vent, dispel, mutate, fall, engaged, not engaged, mount, dismount, hitch, unhitch, and a '
                 'macro action ("DM Helper accounts {...}")')
 
 
@@ -821,6 +825,28 @@ def _dismount(rest):
     return {"form": "dismount", "args": {"rider": rider}}
 
 
+HITCH_FORM = 'write it as "hitch <animal token> to <vehicle token>" or "unhitch <animal token>" (a player hitches their own by the panel)'
+
+
+def _hitch(rest):
+    """An animal of the DM's into a vehicle's harness (driven vehicles #131 Build 1): "hitch <animal> to <vehicle>"."""
+    m = re.match(r"^(.+?)\s+(?:on)?to\s+(.+)$", rest, re.I)
+    if not m:
+        return _err(HITCH_FORM)
+    animal, vehicle = clean_name(m.group(1)), clean_name(m.group(2))
+    if not animal or not vehicle or "," in animal or "," in vehicle:
+        return _err(HITCH_FORM)
+    return {"form": "hitch", "args": {"animal": animal, "vehicle": vehicle}}
+
+
+def _unhitch(rest):
+    """An animal out of the harness (driven vehicles #131 Build 1): "unhitch <animal>"."""
+    animal = clean_name(re.sub(r"\s+(?:from|off)\s+.+$", "", rest, flags=re.I))
+    if not animal or "," in animal:
+        return _err(HITCH_FORM)
+    return {"form": "unhitch", "args": {"animal": animal}}
+
+
 INFLUENCE_FORM = 'write it as "influence on, <what makes it>" or "influence off"'
 
 
@@ -919,7 +945,7 @@ def _dispel(rest):
 
 
 SHORT = {"condition": _condition, "engaged": _engaged, "hide": _token("hide"), "show": _token("show"), "door": _door, "light": _light,
-         "sheet": _sheet, "xp": _xp, "coin": _coin, "round": _round, "ping": _ping, "options": _options, "owed": _owed, "extended": _extended, "fear": _fear("fear"), "terror": _fear("terror"), "corruption": _corruption, "disease": _disease, "mutate": _mutate, "fall": _fall, "advantage": _advantage, "yards": _yards, "influence": _influence, "luck": _luck, "mount": _mount, "dismount": _dismount,
+         "sheet": _sheet, "xp": _xp, "coin": _coin, "round": _round, "ping": _ping, "options": _options, "owed": _owed, "extended": _extended, "fear": _fear("fear"), "terror": _fear("terror"), "corruption": _corruption, "disease": _disease, "mutate": _mutate, "fall": _fall, "advantage": _advantage, "yards": _yards, "influence": _influence, "luck": _luck, "mount": _mount, "dismount": _dismount, "hitch": _hitch, "unhitch": _unhitch,
          "casting": _standing("casting"), "praying": _standing("praying"), "interrupt": _interrupt, "vent": _vent, "dispel": _dispel}
 
 
