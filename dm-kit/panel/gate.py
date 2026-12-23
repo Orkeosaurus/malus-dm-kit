@@ -465,9 +465,10 @@ class Job(NamedTuple):
     warm_up: str             # the first line it is asked
     over_cap: str            # what happens over its hourly cap, for the log
     keep_answer: bool        # its answers go in usage.jsonl
+    swap_after: int          # a fresh process takes over after this many answers; 1: each question has its own conversation
 
 
-GATE = Job("gate", "gate-system.md", WARM_UP, "typed lines go to the DM until the count falls", True)
+GATE = Job("gate", "gate-system.md", WARM_UP, "typed lines go to the DM until the count falls", True, SWAP_VERDICTS)
 
 
 def spawn_claude(system, folder=TH.FOLDER, exe=None, run=subprocess.run, system_file=GATE.system_file):
@@ -555,8 +556,10 @@ class Gate:
         with self.lock:
             old, self.cur, self.starting = self.cur, w, False
         if old:
-            old.close()
-        self.log(f"{self.job.kind}: a warm process is ready ({self.started} started)")
+            with self.turn:                       # (a question it is answering right now is answered first)
+                old.close()
+        if self.job.swap_after > 1 or not old:
+            self.log(f"{self.job.kind}: a warm process is ready ({self.started} started)")
 
     def ask(self, text, mode="campaign", timeout=None):
         """One verdict within timeout seconds, the wait for a verdict already being asked included."""
@@ -590,13 +593,14 @@ class Gate:
                     self.cur = None
             w.close()
             self.wake()
-        elif w.verdicts >= SWAP_VERDICTS or w.ctx >= SWAP_TOKENS:
+        elif w.verdicts >= self.job.swap_after or w.ctx >= SWAP_TOKENS:
             with self.lock:
-                due = not self.starting
+                due = not self.starting and self.cur is w
                 if due:
                     self.starting = True
             if due:
-                self.log(f"{self.job.kind}: {w.verdicts} verdicts, {w.ctx} tokens: a fresh process takes over when warm")
+                if self.job.swap_after > 1:       # (else it is so after every answer: nothing to tell)
+                    self.log(f"{self.job.kind}: {w.verdicts} verdicts, {w.ctx} tokens: a fresh process takes over when warm")
                 self.start(self._fresh)
         if self.usage_log:
             r = dict(rec or U.TurnMeter().finish(ev if isinstance(ev, dict) else {}))

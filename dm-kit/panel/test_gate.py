@@ -304,7 +304,7 @@ class TestWarm(unittest.TestCase):
         with tempfile.TemporaryDirectory() as tmp:
             said, proc = [], FakeProc(lambda t: "OK")
             g = G.Gate(system=lambda: "rules", spawn=lambda s: proc, log=said.append, start=now_start,
-                       usage_log=os.path.join(tmp, "usage.jsonl"), job=G.Job("rulezero", "x.md", "Say OK", "none", False))
+                       usage_log=os.path.join(tmp, "usage.jsonl"), job=G.Job("rulezero", "x.md", "Say OK", "none", False, 40))
             g.wake()
             self.assertEqual(g.ask("a reply", "tutorial")[0], "OK")
             g.close()
@@ -313,6 +313,30 @@ class TestWarm(unittest.TestCase):
             with open(os.path.join(tmp, "usage.jsonl"), encoding="utf-8") as f:
                 rec = json.loads(f.readlines()[-1])
             self.assertEqual((rec["kind"], "answer" in rec), ("rulezero", False), "its answers can hold story")
+
+    def test_a_conversation_for_each_question(self):
+        """swap_after 1: the next question goes to a fresh process, and one still answering is not ended by the swap."""
+        procs, said, held = [], [], []
+        def spawn(system):
+            procs.append(FakeProc(lambda t: "OK"))
+            return procs[-1]
+        g = G.Gate(system=lambda: "x", spawn=spawn, log=said.append, start=held.append,
+                   job=G.Job("rulezero", "x.md", "Say OK", "none", False, 1))
+        g.wake()
+        held.pop()()
+        g.ask("one", timeout=5)
+        g.ask("two", timeout=5)                   # the fresh one is not warm yet: the old one answers
+        self.assertEqual(([p.asked for p in procs], len(held)), ([["Say OK", "one", "two"]], 1))
+        with g.turn:                              # a question is with the old one while the fresh one takes over
+            t = threading.Thread(target=held.pop())
+            t.start()
+            t.join(0.3)
+            self.assertIsNone(procs[0].poll())
+        t.join(5)
+        self.assertIsNotNone(procs[0].poll())
+        g.ask("three", timeout=5)
+        self.assertEqual(procs[1].asked, ["Say OK", "three"])
+        self.assertEqual(len(said), 1, "a swap after every answer is not told each time")
 
     def test_each_job_writes_its_own_system_file(self):
         class Done:
