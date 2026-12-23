@@ -230,6 +230,15 @@ info(`the Bandit's shots: ${JSON.stringify(armed)}`);
 for (const g of ["bow", "blackpowder"]) info(`the Bandit's ${g} skill: ${JSON.stringify(await giveRangedSkill(setup.foe.uuid, g))}`);
 
 const melee = (T) => (T.foeMelee ? `, ${T.foeMelee}` : "");   // the Bandit's blow, never its bow or pistol by default
+// The two of them out of the melee before a shot: Engaged, a Bow is refused (Core p. 161, #85) and a Pistol's shot at the
+// one it is Engaged with is opposed like a blow, which nobody answers here (PC run of 2026-12-23: 3d to 3g failed so)
+const unengage = () => inPage(async ({ pc, foe }) => {
+  const c = game.combats.find((x) => x.getFlag("world", "fightTest")), who = [fromUuidSync(pc.uuid), fromUuidSync(foe.uuid)];
+  await c?.unsetFlag("world", "malusEngaged");
+  for (let i = 0; i < 20 && who.some((a) => a?.hasCondition?.("engaged") || a?.statuses?.has?.("engaged")); i++) await window.__ft.sleep(250);
+  for (const a of who) if (a?.flags?.oppose) await a.clearOpposed?.();   // (every attack before this one is over)
+  return who.map((a) => !!a?.hasCondition?.("engaged"));
+}, setup);
 const unhide = () => inPage(async (foe) => { const t = window.__ft.hub()?.tokens.get(foe.token); if (t?.hidden) await t.update({ hidden: false }); return true; }, setup.foe);
 
 // one case of the test: a throw ends that case alone (the first PC step lost checks 3e to 7 to one pistol shot)
@@ -284,6 +293,7 @@ async function fight() {
     await step(label.slice(0, 2), async () => {
       T = await targets();
       if (T[weapon.toLowerCase()] === null) return fail(`${label}: the Bandit holds a ${weapon}`, armed);
+      await unengage();
       // a success by a lot, so a range or close-quarters modifier Foundry adds by itself still leaves a hit
       let s;
       try { s = await foeAttack(`> Attack: ${FOE} on ${setup.pc.token}, ${weapon}`, bigRoll(T[weapon.toLowerCase()]), { roll: missRoll(50) }, { shot: true }); }
@@ -296,6 +306,7 @@ async function fight() {
   await step("3e", async () => {
     T = await targets();
     if (T.bow === null) return;
+    await unengage();
     // 96 or more always fails (Core p. 151): Foundry adds point blank range by itself (+40 here, the second PC step)
     const s = await foeAttack(`> Attack: ${FOE} on ${setup.pc.token}, Bow`, 96, { roll: missRoll(50) }, { shot: true });
     if (s.error) return fail("3e. the missed shot was fired", s);
@@ -303,6 +314,7 @@ async function fight() {
     await expectPlay(`3e. a bow miss (${s.failedShot ? "the shot failed" : "a shield or the dice"})`, await playsFor(keyOf(s)), { has: ["shot"], not: ["impact", "blood"], missed: true });
   });
   await step("3g", async () => {
+    await unengage();   // a shot left unanswered would make the copy's blow its defence
     T = await targets();
     const crit = await pcAttack(lowDouble(T.pcAttack), missRoll(T.foeBest), { defend: "Dodge" });
     if (crit.error) return fail("3g. the copy's Critical was rolled", crit);
@@ -477,11 +489,13 @@ async function screenshots() {
     const hub = window.__ft.hub(), ct = hub.tokens.find((t) => t.actorId === pc.id);
     let o = hub.tokens.find((t) => t.name === OGRE);
     if (!o) {
-      const said = String(await game.macros.getName("Scene Maker").execute({ args: { action: "cast", place: hub.name, who: [{ name: "Ogre", as: OGRE, at: "centre", hidden: false, side: "hostile" }] } }));
+      const said = String(await game.macros.getName("Scene Maker").execute({ args: { action: "cast", place: hub.name, who: [{ name: "Ogre", as: OGRE, at: "centre", hidden: true, side: "hostile" }] } }));
       for (let i = 0; i < 20 && !(o = hub.tokens.find((t) => t.name === OGRE)); i++) await window.__ft.sleep(250);
       if (!o) return { error: `the Scene Maker put no "${OGRE}" on ${hub.name}: ${said}` };
     }
-    // put down at once, not walked there: the camera and the count need it where its document says
+    // cast hidden, as fight-lib.mjs setupFight casts the Bandit: one cast seen walks in, and the walk wins over this update
+    // (PC run of 2026-12-23: the Ogre was off the visible map). Put down at once, not walked there: the camera and the
+    // count need it where its document says
     await o.update({ x: ct.x - o.width * canvas.grid.size, y: ct.y - Math.round(((o.height - 1) * canvas.grid.size) / 2), hidden: false }, { animate: false });
     for (let i = 0; i < 20; i++) { const m = canvas.tokens.get(o.id)?.mesh; if (m && Math.abs(m.x - (o.x + (o.width * canvas.grid.size) / 2)) < 2) break; await window.__ft.sleep(150); }
     return { id: o.id, size: [o.width, o.height], name: o.name };

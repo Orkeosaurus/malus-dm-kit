@@ -1,7 +1,7 @@
 When: a vehicle (a skycraft, coach, cart, wagon or boat) is shot at, or a skycraft's own gun fires.
 # Shots at vehicles; a skycraft's gun (Core p. 162, p. 297; Dwarfs: Forged in Legend)
-- **Size by the books:** the system counts a vehicle a Tiny target (-30). Code takes that back on every shot at a
-  vehicle and puts the book's Size on the card: a Dwarfs craft by its length (a gyrocopter, 5 yards, Enormous +40; any
+- **Size by the books:** the system misreads a vehicle's Size (a gyrocopter as Tiny, -30). Code takes that back on
+  every shot at a vehicle and puts the book's Size on the card: a Dwarfs craft by its length (a gyrocopter, 5 yards, Enormous +40; any
   bigger Dwarfs craft, from a gyrobomber up, Monstrous +60), any other vehicle Large +20 (Enemy in Shadows
   Companion). Never add Size again.
 - **A skycraft's gun:** a gyrocopter cast or bought gets its Steam Gun, a gyrobomber its Clattergun, on the craft's

@@ -22,7 +22,8 @@
 //   t  thrown weapons: a Throwing Axe that misses (Scatter, p. 163), a Javelin that hits, a Bomb that misses, hits (Blast,
 //      p. 297) and fumbles on 88, an Incendiary that hits (p. 295). #120 and #121: the scatter by code (its dice set
 //      through the force list, half the distance at most, the landing in the line), the Blast on everyone within it,
-//      and (t8) an untrained thrower's Bomb: no Blast (Core p. 294), the line says why.
+//      and (t8) an NPC with no skill for a Bomb cannot throw it (Core p. 297, #118); one with Ranged (Engineering) can,
+//      without penalty: its Blast works.
 //   s  Surprise (pp. 156-157, 169): a melee attack and a shot on a Surprised foe (+20 in melee only, +1 Advantage, no
 //      defence), Surprise ending after the first attempt (hit or miss) or at the Round's end, a second attack defended,
 //      a Surprised NPC's Turn, a PC's attack from the gold button on a Surprised NPC, a creature's melee trait (#123).
@@ -161,6 +162,7 @@ const card = (aid) => inPage((aid) => {
     scatter: t.result?.scatter ?? null, tables: Object.keys(t.result?.tables ?? {}), other: txt((t.result?.other ?? []).join(" ")).slice(0, 300),
     canDualWield: !!t.result?.canDualWield, engaged: t.preData?.options?.engagedModifier ?? null, mod: Number(t.preData?.testModifier ?? 0),
     mods: txt(t.result?.breakdown?.modifiersBreakdown ?? t.context?.breakdown?.modifiersBreakdown).slice(0, 300), item: t.item?.name ?? null,
+    char: txt(t.result?.breakdown?.characteristic ?? t.context?.breakdown?.characteristic), qualities: Object.keys(t.item?.system?.properties?.qualities ?? {}),
     at: (t.context?.targets ?? []).map((sp) => game.scenes.get(sp.scene)?.tokens?.get(sp.token)?.name ?? null) };
 }, aid);
 // a test set up as the sheet would (the system's own dialog skipped) and not rolled: its target and modifier
@@ -718,18 +720,33 @@ async function thrown() {
     }
   }
   for (const x of [P, S1, S2, H]) await revive(x);
-  // an untrained thrower's Bomb has no Qualities (Core p. 294): no Blast, and the line says why
+  // no Ranged (Explosives): an NPC's Bomb is refused on its line (Core p. 297, #118). With Ranged (Engineering) it is thrown
+  // "without penalty": the Bomb keeps its Qualities, so its Blast works (ranged-skill.js). A PC's untrained throw, which
+  // the system lets through with no Qualities, is told by blast.test.mjs alone
   if (!bomb.error && trained["Ranged (Explosives)"]) {
     await drop(H, [trained["Ranged (Explosives)"]]);
-    await give(H, { type: "weapon", name: "Bomb" });
-    const w0 = await woundsOf([P, S1, S2, H]);
-    const { c, r } = await throwAt(bomb, 5, "t8. an untrained thrower's Bomb hits", { blastLoc: 50 });
-    await sleep(2000);
-    const w1 = await woundsOf([P, S1, S2, H]);
-    if (c?.outcome !== "success") fail("t8. set-up: 5 hits", c);
+    await give(H, { type: "weapon", name: "Bomb", untrained: true });
+    let w0 = await woundsOf([P, S1, S2, H]);
+    const n = await throwAt(bomb, 5, "t8. a Bomb with no skill for it", { blastLoc: 50 });
+    const said = (await lines(n.t0)).join(" | ");
+    let w1 = await woundsOf([P, S1, S2, H]);
+    check(!n.c && /has no Ranged \(Explosives\): a Ranged Test needs the weapon's own Specialisation \(Core p\. 297.*cannot shoot the Bomb\./.test(said),
+      "t8. an NPC with no Ranged (Explosives) cannot throw a Bomb (Core p. 297), and the line says why", said.slice(0, 600));
+    check(w1.every((x, i) => x === w0[i]), "t8. and nobody is hurt", { before: w0, after: w1 });
+    await force([]);
+    const eng = await skill(H, "Ranged (Engineering)");
+    if (eng.error) fail("t8. set-up: Ranged (Engineering)", eng.error);
     else {
-      check(/The Bomb's Blast 5 does not work: its thrower is not trained in its skill/.test(r?.line ?? ""), "t8. the line says why an untrained thrower's Bomb has no Blast", r?.line);
-      check(w1[0] < w0[0] && w1[1] === w0[1] && w1[2] === w0[2] && w1[3] === w0[3], `t8. only ${P.name}, struck, is hurt`, { before: w0, after: w1 });
+      w0 = await woundsOf([P, S1, S2, H]);
+      const { c, r } = await throwAt(bomb, 5, "t8. a Bomb by Ranged (Engineering)", { blastLoc: 50 });
+      await sleep(2000);
+      w1 = await woundsOf([P, S1, S2, H]);
+      if (c?.outcome !== "success") fail("t8. set-up: 5 hits", c);
+      else {
+        check(/Blast 5 \(Core p\. 297\): everyone within 5 yards of/.test(r?.line ?? ""), "t8. a Bomb thrown by Ranged (Engineering) keeps its Blast (Core p. 297: without penalty)", { line: r?.line, qualities: c.qualities });
+        check(w1.every((x, i) => x < w0[i]), `t8. everyone within it is hurt (${names})`, { before: w0, after: w1 });
+      }
+      await drop(H, [eng.id]);
     }
     for (const x of [P, S1, S2, H]) await revive(x);
   }
@@ -1045,11 +1062,13 @@ async function falls() {
 }
 
 // ---------- g. Ranged Weapon Groups (Core p. 297, #118) ----------
-// A Core "Human" has no Ranged skill. Its Weapon Skill and Ballistic Skill are set apart (25 and 45), so a shot set up on
-// the wrong one shows on its card's target. Every shot is a set miss (94, no double) at 8 yards (Short Range for each).
+// A Core "Human" has no Ranged skill. Its Weapon Skill and Ballistic Skill are set apart (25 and 45), so a shot rolled on
+// the wrong one shows in its card's target, and one that only says the wrong one in its card's words. Every shot is a set miss (94, no double) at 8 yards (Short Range for each).
 async function groups() {
   const b = await room("g.", 6, 2); if (!b) return;
-  const cs = await castAll("g.", [["Test Shooter", sq(b, 0, 0), 40], ["Test Butt", sq(b, 4, 0), 40]]); if (!cs) return;
+  // a shooter of its own: a part before this one gives its "Test Shooter" a Bow and Ranged (Bow), and a cast reuses a
+  // token of the same name (PC run 1 of #118: g1 passed alone and failed in the full run)
+  const cs = await castAll("g.", [["Test Marksman", sq(b, 0, 0), 40], ["Test Butt", sq(b, 4, 0), 40]]); if (!cs) return;
   const [X, T] = cs;
   info(`g. ${X.name}'s Weapon Skill ${await setChar(X, "ws", 25)}, Ballistic Skill ${await setChar(X, "bs", 45)}`);
   const shot = async (label, w) => {
@@ -1057,7 +1076,7 @@ async function groups() {
     const p = await npcLine(`> Attack: ${X.name} on ${T.name}, ${w.name}`, [{ roll: 94, hitloc: 50 }]);
     const c = p.at?.messageId ? await card(p.at.messageId) : null;
     const r = await told(p.at?.messageId ?? null, p.t0, { ms: 30000 });
-    info(`${label}: ${c ? `target ${c.target}, modifier ${c.mod}; ${c.mods || "(no modifier list)"}` : `no shot (${JSON.stringify(p.at)})`}`);
+    info(`${label}: ${c ? `target ${c.target}, modifier ${c.mod}, "${c.char}"; ${c.mods || "(no modifier list)"}; qualities ${c.qualities.join(", ") || "none"}` : `no shot (${JSON.stringify(p.at)})`}`);
     await force([]);
     return { c, r, p };
   };
@@ -1072,13 +1091,17 @@ async function groups() {
   info(`g2. ${JSON.stringify(await giveRangedSkill(X.uuid, "bow", 5))}`);
   const g2 = await shot("g2. the Bow with Ranged (Bow) 5", bow);
   check(!!g2.c && g2.c.target - g2.c.mod === 50, "g2. with Ranged (Bow) 5 the Bow is shot on the skill, 50 before its modifiers (Ballistic Skill 45 + 5, not Weapon Skill 25)", g2.c);
-  // g3, g4. a Crossbow with no skill is shot on Ballistic Skill (p. 297): its target as with Ranged (Crossbow) at 0 advances
+  check((await inPage(() => globalThis.MalusRangedSkill?.wrapped?.() ?? null)) === true, "g. the system's choice of a weapon's skill is wrapped in this window (ranged-skill.js)");
+  // g3, g4. a Crossbow with no skill is shot on Ballistic Skill (p. 297), nothing added, and its card says so; it loses its
+  // Qualities, which Ranged (Crossbow) gives back (so the two targets are compared before their modifiers)
   const xb = await give(X, { type: "weapon", name: "Crossbow", untrained: true });
   if (xb.error) { fail("g. set-up: a Crossbow", xb.error); return; }
   const g3 = await shot("g3. the Crossbow with no skill", xb);
   info(`g4. ${JSON.stringify(await giveRangedSkill(X.uuid, "crossbow", 0))}`);
   const g4 = await shot("g4. the Crossbow with Ranged (Crossbow) 0", xb);
-  check(!!g3.c && !!g4.c && g3.c.target === g4.c.target, `g3. a Crossbow with no skill is shot on Ballistic Skill: ${g3.c?.target} as with Ranged (Crossbow) at 0 advances (${g4.c?.target})`, { g3: g3.c, g4: g4.c });
+  check(!!g3.c && !!g4.c && g3.c.target - g3.c.mod === 45 && g4.c.target - g4.c.mod === 45,
+    "g3. a Crossbow with no skill is shot on Ballistic Skill 45 before its modifiers, as with Ranged (Crossbow) at 0 advances", { g3: g3.c, g4: g4.c });
+  check(g3.c?.char === "45 (Ballistic Skill)", "g3. and its card says Ballistic Skill, not Weapon Skill", g3.c?.char);
   // g5, g6. a Pistol with Ranged (Engineering) 5 (p. 297: Blackpowder without penalty): as with Ranged (Blackpowder) 5
   const pis = await give(X, { type: "weapon", name: "Pistol", untrained: true });
   if (pis.error) { fail("g. set-up: a Pistol", pis.error); return; }
@@ -1086,7 +1109,9 @@ async function groups() {
   const g5 = await shot("g5. the Pistol by Ranged (Engineering) 5", pis);
   info(`g6. ${JSON.stringify(await giveRangedSkill(X.uuid, "blackpowder", 5))}`);
   const g6 = await shot("g6. the Pistol by Ranged (Blackpowder) 5", pis);
-  check(!!g5.c && !!g6.c && g5.c.target === g6.c.target, `g5. a Pistol by Ranged (Engineering) 5 is shot as by Ranged (Blackpowder) 5: ${g5.c?.target} and ${g6.c?.target}`, { g5: g5.c, g6: g6.c });
+  check(!!g5.c && !!g6.c && g5.c.target === g6.c.target && g5.c.target - g5.c.mod === 50,
+    `g5. a Pistol by Ranged (Engineering) 5 is shot as by Ranged (Blackpowder) 5: ${g5.c?.target} and ${g6.c?.target}, 50 before the modifiers`, { g5: g5.c, g6: g6.c });
+  check(!!g5.c?.qualities.length && g5.c.qualities.sort().join() === g6.c?.qualities.sort().join(), "g5. and it keeps the Pistol's Qualities (Core p. 297: without penalty)", { g5: g5.c?.qualities, g6: g6.c?.qualities });
 }
 
 await quietAll();
