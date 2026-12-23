@@ -3,10 +3,12 @@
 Design thread "Design a Rule Zero check on the DM's words" (Opus 5.6, 2026-12-23). One build in the cloud, in two
 pushes, then the PC step. Generic: it knows no campaign, place, PC or player.
 
-**Status: PUSH 1 BUILT 2026-12-23** (thread "Build the Rule Zero check on the DM's words"); its trial on the PC comes
-next. What was built otherwise than written here is under "As built" at the end. Dustin picked the work 2026-12-23 04:54 UTC ("work on 1, 2, 6, 8", suggestion 6 of the
-12-22 project review) and took all eight recommended answers 2026-12-23 05:19 UTC ("recc"). Each decision below that
-came from a question carries its number, (Q1) to (Q8). Don't ask them again. Spec issue: #127.
+**Status: PUSH 1 BUILT AND ITS TRIAL RUN 2026-12-23** (thread "Build the Rule Zero check on the DM's words"): 38 and
+40 of 47 slips caught, about 1 clean reply in 100 cut ("The trial's numbers" at the end). Push 2 is next; its PC step
+needs Dustin's yes. What was built otherwise than written here is under "As built" at the end. Dustin picked the work
+2026-12-23 04:54 UTC ("work on 1, 2, 6, 8", suggestion 6 of the 12-22 project review) and took all eight recommended
+answers 2026-12-23 05:19 UTC ("recc"). Each decision below that came from a question carries its number, (Q1) to (Q8).
+Don't ask them again. Spec issue: #127.
 
 **Order (his card, 2026-12-23 08:42 UTC: "Trial next, the rest after the split"):** push 1 and the trial come next, and
 that card is his yes for the trial's PC run. Push 2 waits until the split of `bridge.py` (#128,
@@ -329,6 +331,31 @@ On the PC:
 - **The trial** is `node dm-kit/build-test/rule-zero-check/trial.mjs`: `--nights` for every recorded reply (about 730
   replies, 12 minutes), `--slips` for the marked and planted ones only, nothing for the case file alone. The full record goes
   to `panel\logs\rule-zero-trial\` and stays on the PC. A tutorial run's lines print as a number and a kind.
+
+### The trial's numbers (12-23, all recorded nights, on the PC)
+
+The chosen way, three readers and a second look by three, over 47 slips and 498 clean replies:
+
+| Code | Run (ET) | Caught | Clean replies cut | Median, longest | Not read |
+| --- | --- | --- | --- | --- | --- |
+| 64840e8 | 8:16 | 40 | 4 (0.8 in 100) | 0.84 s, 2.2 s | 0 |
+| 64840e8 | 8:28 | 38 | 2 (0.4) | 0.84 s, 2.2 s | 1 |
+| b6a518a | 8:43 | 38 | 4 (0.8) | 0.85 s, 2.5 s | 0 |
+| b6a518a | 8:55 | 40 | 7 (1.4) | 0.86 s, 2.5 s | 0 |
+
+- **Against the bar (H2):** slips, the median and the longest wait are inside it in all four runs. Clean replies are inside
+  it in three; 8:55 is two replies over. All four together: 156 of 188 caught (83 in 100), 17 of 1,991 cut (0.85 in 100).
+- **The wrong cuts were read by hand.** Four of the last two runs' eleven came from three kinds of sentence that code can
+  tell by itself (0ead909: what a player is told by the PC's name, what a good or poor roll shows, dropping Prone).
+  The same recorded answers scored again with that code: 38 and 40 caught, 3 and 4 of 496 cut. That code has not had a
+  run of its own.
+- **Read them with care.** The code rules came from reading the wrong cuts on these same nights, so a new night may do
+  a little worse. The `held` planted slips, which nothing was tuned on, came out at 12 of 16 in both of the last runs
+  (75 in 100, under the bar's 80). That is what watching in the campaign and the practice night are for.
+- **What it misses each time:** "He overextends", "on his heels", "The strap is just out of reach", "He leans on what a
+  gemcutter knows", and four or so of the planted ones. They are small, and some can be argued either way.
+- **Cost:** 3.4 short Haiku calls a reply, well under 1 in 100 of what a DM turn costs. About 9 replies in 100 get the
+  second look and take about 1.6 s, the others 0.8 s.
 
 ### For push 2 (what the bridge has to do)
 
