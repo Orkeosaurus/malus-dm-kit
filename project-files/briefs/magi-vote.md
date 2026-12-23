@@ -97,8 +97,8 @@ each gets the options in its own shuffled order.
 2. The dissent's reason is written to be read by players (the instructions say so, 15 words at most). Code drops the reason
    and leaves "Casper dissents." when it names an NPC or a world card the party does not know (`met`, `known`).
 3. A plot vote shows nothing, then or later.
-4. While it runs, the panel says "The DM is waiting for the MAGI's vote..." (the bridge's `status` text, as "checking its
-   notes" is today). For a plot vote it says "thinking", as always.
+4. While it runs, the panel says "The MAGI are voting..." (Q8). The bridge's `status` text is shown as "The DM is <status>..."
+   today, so `panel.js` needs a small case for this one. For a plot vote it says "thinking", as always.
 
 ### E. What Dustin sees (Q7)
 
@@ -153,7 +153,7 @@ PC is out of the fight. When it lands, the engine marks a Death as it does for a
 ### The DM's call
 
     execute-macro DM Helper {action: "magi", kind: "ruling",
-      question: "Does the wet rope hold Gundrik and the crate together?",
+      question: "Does the wet rope hold the dwarf and the crate together?",
       options: ["It holds, but slips a yard", "It snaps halfway"], pick: 2,
       why: "a snapped rope makes the better scene",
       facts: "Old hemp, soaked. He failed no test yet. Ten yards of drop, water below.",
@@ -235,7 +235,7 @@ and with code's own vote. `players-guide.md` gets one short paragraph under "How
   `test_magi_bridge.py`, `dm-kit/panel/tests/magi-cases.json`, `run_magi_cases.py`, `dm-kit/build-test/magi-vote/`.
 - **Shared:** `bridge.py` (its import line and settings), `bridge_routes.py`, `bridge_reader.py` (the line on top of the next
   reply, in `_deliver`), `bridge_prompt.py` (the clerk's line in `do_facts`), `dm-helper.js` (the action, a longer
-  `bridgeJSON` limit), `fight-attack.js` and `fight-run.js` (the held line and the threat), `fight/HEAD.md` (one line: a held
+  `bridgeJSON` limit), `fight-attack.js` and `fight-run.js` (the held line and the threat), `panel.js` (the voting status), `fight/HEAD.md` (one line: a held
   blow is code's business), `check_malus.py`, `usage_report.py`, `practice.py` (a report section and one question for the
   judge), `parts.json`, `dm-kit/CLAUDE.md` (one line), `players-guide.md`, `CONTEXT.md` ("vote", "seat", "stop", "dissent"),
   `project-files/magi/magi-system.html` and `make-demo.py` (the vote on the board).
@@ -272,7 +272,7 @@ which answers the open question of whether that seat needs the bigger model. The
 Printed for Dustin: the bar, the times, the cost, and five deaths and rulings with each mind's words.
 
 **In the sandbox (after push 2):**
-1. A ruling by the DM's call: the panel says it is waiting, one `> ` line on the reply, not voiced; the note is filed; the
+1. A ruling by the DM's call: the panel says "The MAGI are voting...", one `> ` line on the reply, not voiced; the note is filed; the
    same question again comes back with no vote.
 2. The DM's pick loses and the reply plays the winner.
 3. A foe's `> Attack:` on an Unconscious PC is held and voted on. "Finish": the warning now, the blow on its next Turn, the
