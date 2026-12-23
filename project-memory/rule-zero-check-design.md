@@ -26,7 +26,9 @@ or `>` lines. 6 the DM is told on its next prompt. 7 nothing in the game; Check 
 (tutorial words never shown to him). 8 a trial on recorded nights first (8 of 10 slips caught, at most 1 in 100 clean
 replies wrongly cut), sandbox on, campaign after one practice night with no wrong cut; else watch only.
 
-**Queue place:** asked on a card 12-23 (~05:25Z), see [[build-queue]]. The split of bridge.py (review item 8) moves the
-functions this hooks: push 2 goes cleanest after it, and the split's thread must hear if it goes first.
+**Queue place (his card 12-23 08:42Z, don't re-ask):** "Trial next, the rest after the split". Push 1 and the trial come
+next and the card was his yes for the trial's PC run (no Foundry). Push 2 (the bridge) waits until the split of
+bridge.py #128 has passed ([[split-bridge-fight-design]]); its own PC step still needs his yes. The coordinator was
+asked 12-23 to start the build thread.
 
 Related: [[rule-zero-slips-design]], [[practice-slips-design]], [[practice-slips-dec18]], [[gatekeeper-build]]
