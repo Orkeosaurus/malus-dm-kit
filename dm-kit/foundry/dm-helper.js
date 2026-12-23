@@ -304,6 +304,13 @@ function asking(h) {
   return { quick, day, week, text: `asks ${coin(day)} a day or ${coin(week)} a week (${src}${plus ? "; +10% for their work ethic, Up in Arms p. 116" : ""})` };
 }
 const askText = h => asking(h)?.text ?? "asking wage unknown";
+// a big ship's crew (sailing #132): what all her hands ask together, from the profiles that signed on (ship-table.js kinds)
+function crewAsking(ship) {
+  const kinds = (ship?.flags?.world?.malusShip?.kinds ?? []).filter(k => k.n > 0), each = kinds.map(k => asking({ profile: k.name, status: k.status }));
+  if (!kinds.length || each.some(x => !x)) return null;
+  const sum = key => each.reduce((n, x, i) => n + x[key] * kinds[i].n, 0), day = sum("day"), week = sum("week");
+  return { quick: sum("quick"), day, week, text: `ask ${coin(day)} a day or ${coin(week)} a week for all of them (Core p. 309, each kind of hand at its own rate)` };
+}
 
 // ---------- game days: clocks and wages count whole days; one day engine moves both ----------
 // Days are counted from the active calendar (Calendaria); without one, worldTime / 86400 and "day N".
@@ -2163,17 +2170,18 @@ switch (act) {
       const emp = findCharacter(a.employer);
       if (!emp) return `employer must be a player character's name; no character "${a.employer}"`;
       const base = rec ?? { profile: actor?.name, status: actor?.system?.details?.status?.value };
-      const ask = asking(base);
+      const ship = !rec && actor?.type === "vehicle" ? actor : null;   // her whole crew, on one line
+      const ask = ship ? crewAsking(ship) : asking(base);
       const per = lc(a.per) === "week" ? "week" : "day";
       let agreed = a.wage !== undefined ? parseCoin(a.wage) : ask ? (per === "week" ? ask.week : ask.day) : null;
       if (a.wage !== undefined && agreed === null) return 'wage needs coin units, like "9 SS" or "3 GC 12 SS"';
       if (agreed === null) return `${actor?.name ?? a.who} has no profile or Status to price them by; give wage: "<what was agreed>"`;
-      const name = rec?.name ?? actor.name;
+      const name = ship ? `the crew of ${ship.name}` : rec?.name ?? actor.name;
       if (list.some(h => h.status === "employed" && lc(h.name) === lc(name))) return `${name} is already on wages: ${list.find(h => h.status === "employed" && lc(h.name) === lc(name)).id}`;
       const hk = rec ? hooksOf(rec) : {};
       const n = Math.max(0, ...list.map(h => Number(String(h.id).replace(/^h/, "")) || 0)) + 1;
       const dayBP = per === "week" ? agreed / weekLength() : agreed;
-      const h = { id: `h${n}`, name, profile: rec?.profile ?? null, place: found?.place ?? null, actorId: rec?.actorId ?? actor?.id ?? null,
+      const h = { id: `h${n}`, name, profile: rec?.profile ?? null, place: found?.place ?? null, actorId: ship ? null : rec?.actorId ?? actor?.id ?? null,
         employer: emp.name, job: String(a.job ?? ""), per, agreed: `${coin(agreed)} a ${per}`, rates: [{ from: now, bp: dayBP }],
         start: now, end: null, status: "employed", payments: [], danger: [], doubleDays: a.doubleDays !== undefined ? !!a.doubleDays : !!hk.doubleDays,
         hooks: hk, personality: rec?.personality ?? "", missed: 0, dueDay: null, dueBP: 0, requests: [], late: [], created: Date.now() };
@@ -2185,7 +2193,7 @@ switch (act) {
       let next = null;
       for (let k = 0; k <= 2 * weekLength(); k++) if (isPayday(h, now + k, cfg)) { next = now + k; break; }
       const out = [`Employed ${name} (${h.id}) for ${emp.name}${h.job ? `: ${h.job}` : ""}. Agreed ${h.agreed} (${coin(dayBP)} for each day worked), from ${dateText(now)}.` +
-        `${ask && agreed !== (per === "week" ? ask.week : ask.day) ? ` They had asked: ${ask.text.replace(/^asks /, "")}.` : ""}`,
+        `${ask && agreed !== (per === "week" ? ask.week : ask.day) ? ` They had asked: ${ask.text.replace(/^asks? /, "")}.` : ""}`,
         `Payday: every ${cfg.payday ?? PAYDAY}${next != null ? `, next ${dateText(next)}` : ""}; pay counted per day worked.${adv ? ` Advance ${coin(adv)} paid: paid up to ${dateText(paidUpTo(h))}.` : ""}`];
       const notes = [];
       if (h.doubleDays) notes.push("Work Ethic: demands double pay if expected to work on Marktag and Festag (counted automatically; doubleDays: false if they rest those days)");
@@ -2196,7 +2204,7 @@ switch (act) {
       if (BOOK_NOTES[h.profile]) notes.push(`Core p. 309: a ${h.profile} ${BOOK_NOTES[h.profile]}`);
       if (notes.length) out.push(`For you only (Up in Arms p. 116 unless marked): ${notes.join("; ")}.`);
       out.push(`If the job turns unexpectedly dangerous: wages {op: "danger", id: "${h.id}"}. On payday they ask for their pay in character; let the player pay with wages {op: "request", id: "${h.id}"}.`);
-      out.push(`On a map with ${emp.name}, ${name} follows ${emp.name} by itself (outside a fight); a > Move: line or a doing of yours makes it wait there, and "> NPC: ${name}, follows ${emp.name}" starts it again.`);
+      if (!ship) out.push(`On a map with ${emp.name}, ${name} follows ${emp.name} by itself (outside a fight); a > Move: line or a doing of yours makes it wait there, and "> NPC: ${name}, follows ${emp.name}" starts it again.`);
       return out.join("\n");
     }
     const h = list.find(x => x.id === a.id || lc(x.name) === lc(a.id)) ?? list.find(x => lc(x.name).includes(lc(a.id ?? "\u0000")));

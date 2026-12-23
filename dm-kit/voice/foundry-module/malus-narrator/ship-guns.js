@@ -131,7 +131,10 @@ async function land(d, at, hits) {
   if (sealed && hits.some((x) => S.SHOTS[x.shot].crew)) lines.push("She is sealed: shot that sweeps a deck finds nobody.");
   if (at && steamOf(at) && crits.includes("fixtures")) lines.push('Her engine is among her Fixtures: where it is what was struck, `table {name: "Steam Malfunction"}` too.');
   if (burning && !globalThis.MalusBoat?.ablaze) lines.push('She takes 1 Wound a Round for each Ablaze, and at each Round\'s end `table {name: "Fire Intensity"}`.');
-  for (const c of crew) lines.push(at && shipOf(at) ? await strike(at, c.n, c.damage) : `${c.n === 1 ? "One" : c.n} of her crew ${c.n === 1 ? "is" : "are"} struck for ${c.damage} Damage.`);
+  for (const damage of new Set(crew.map((c) => c.damage))) {   // the same Damage on several hands is one line
+    const n = crew.filter((c) => c.damage === damage).reduce((k, c) => k + c.n, 0);
+    lines.push(at && shipOf(at) ? await strike(at, n, damage) : `${n === 1 ? "One" : n} of her crew ${n === 1 ? "is" : "are"} struck for ${damage} Damage.`);
+  }
   return lines;
 }
 // the Gunner's roll was a Fumble the powder answers: that gun is gone, and everyone at it takes its full Damage

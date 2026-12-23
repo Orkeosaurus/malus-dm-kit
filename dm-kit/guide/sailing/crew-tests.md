@@ -5,6 +5,8 @@ rolls the rest, and the SL are added up. DM Helper `sail` does it; `small-boats.
 - **Sign on:** `sail {op: "crew", boat: "<her sheet>", crew: "20 Sailor, 2 Officer"}` (the book's profiles, or a sheet of yours,
   or `{name, n, skill: 45, jobs: ["gunner"]}`). An enemy's ship too, with `party: false`. `more`, `lost: N`, `ashore: ["<name>"]`;
   `zealous: true` keeps no Morale, `need: N` if her sheet has no crew number; `crew: "none"` pays them off.
+- **Pay:** `wages {op: "employ", who: "<the ship>", employer: "<PC>", per: "week"}`: one line for the whole crew at the book's
+  rates, or the `wage` agreed; then as any hireling's. Paid on time is "regular pay" in the week's Morale.
 - **Jobs are each player's choice**, one or two, on their panel ("My job aboard") or by their word:
   `jobs: {"<PC>": "Helm", "<NPC>": ["Captain", "Navigator"]}`. Captain, Helm, Lookout, Deckhand, Navigator, Gunner, Cook,
   Surgeon, Chantyman. Two jobs in one test make both two steps harder. Whoever has no part in a test may lend a hand.

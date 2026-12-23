@@ -11,117 +11,20 @@
 // Sail for the test) and the navigator (no Sail, no Elf, so the sea can make them sick). Dice are forced where a roll
 // decides a check. The table keeps its lines to itself (MalusTests quiet), so no DM turn is spent on them. The sandbox
 // clock moves about a day. The campaign's PCs are compared before and after. Prints PASS / FAIL / INFO; exits 1 on a FAIL.
-import path from "node:path";
-import { pathToFileURL } from "node:url";
-import { sleep, fail, info, check, finish, ev, inPage, reloadClaude, campaign, install, player } from "../fight-engine/fight-lib.mjs";
+import { sleep, fail, info, check, ev, inPage, player } from "../fight-engine/fight-lib.mjs";
 import { playerWindow } from "../player-window.mjs";
+import { E, DH, J, argv, askT, atEight, begin, drop, end, learn, look as lookAt, mark, messages, plain, putBoats, sail, seaDice, toHub, told, waitFor } from "./sea-lib.mjs";
 
-const E = await import(pathToFileURL(path.resolve("dm-kit/voice/foundry-module/malus-narrator/sail-engine.js")).href);
-const argv = process.argv.slice(2), KEEP = argv.includes("--keep");
 const SKIFF = "zz Test Skiff", ROWBOAT = "zz Test Rowboat", COG = "zz Black Cog", TO = "Far Haven", BY = "sailing test (#132)";
-const J = (x) => { try { return JSON.stringify(x); } catch { return String(x); } };
-const plain = (t) => String(t ?? "").replace(/<[^>]*>/g, " ").replace(/\s+/g, " ").trim();
-async function waitFor(fn, ms = 20000, step = 500) {
-  const end = Date.now() + ms;
-  let v;
-  while (Date.now() < end) { try { v = await fn(); if (v) return v; } catch {} await sleep(step); }
-  return v;
-}
-
-// ---------- in the Claude login's page ----------
-function helpers({ BY }) {
-  const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
-  window.__sea = {
-    boat: (name) => game.actors.find((a) => a.name === name && a.getFlag("world", "sailTest") && !a.getFlag("world", "buildBin")) ?? null,
-    // a boat's sheet as sail.js reads it, and its voyage
-    look(name) {
-      const a = this.boat(name), st = a?.system?.status;
-      return a ? { id: a.id, w: Number(st.wounds.value), max: Number(st.wounds.max), hull: { sail: MalusSail.hullOf(a, "sail"), oars: MalusSail.hullOf(a, "oars") }, v: a.flags?.world?.malusVoyage ?? null } : null;
-    },
-    async put(sheet, name) {
-      const old = this.boat(name);
-      if (old) return { id: old.id };
-      const pack = game.packs.get("wfrp4e-soc.actors"), hit = (await pack?.getIndex())?.find((e) => e.name === sheet);
-      if (!hit) return { error: `no "${sheet}" in the Sea of Claws sheets (${[...(pack?.index ?? [])].filter((e) => e.type === "vehicle").map((e) => e.name).join(", ") || "no such pack"})` };
-      const data = game.actors.fromCompendium(await pack.getDocument(hit._id));
-      data.name = name; data.folder = null;
-      data.flags = foundry.utils.mergeObject(data.flags ?? {}, { world: { sandbox: true, sailTest: true } });
-      const a = await Actor.create(data);
-      await a.update({ "system.status.wounds.value": Number(a.system.status.wounds.max) });
-      return { id: a.id };
-    },
-    async bin() {
-      const out = [], at = new Date().toISOString().slice(0, 10);
-      const folder = game.folders.find((f) => f.type === "Actor" && f.name === "Build bin") ?? (await Folder.create({ name: "Build bin", type: "Actor" }));
-      for (const a of game.actors.filter((x) => x.getFlag("world", "sailTest") && !x.getFlag("world", "buildBin"))) {
-        const name = a.name;
-        await a.update({ name: `(bin) ${name}`, folder: folder.id, "flags.world.-=malusVoyage": null, "flags.world.buildBin": { name, folder: a.folder?.id ?? null, by: BY, at } });
-        out.push(name);
-      }
-      return out;
-    },
-    async toHub() {
-      const hub = game.scenes.find((s) => s.getFlag("world", "sandboxFixed") === "hub");
-      if (!hub) return { error: "no sandbox hub (the Sandbox setup build makes it)" };
-      if (!hub.active) { await hub.activate(); for (let i = 0; i < 60 && !game.journal.getName("DM Helper")?.getFlag("world", "dmHelperParked"); i++) await sleep(250); await sleep(1500); }
-      const copies = game.actors.filter((a) => a.type === "character" && a.getFlag("world", "tutorialCopy") && a.hasPlayerOwner && !a.getFlag("world", "buildBin"));
-      const playerOf = (a) => game.users.find((u) => !u.isGM && a.testUserPermission(u, "OWNER"))?.name ?? null;
-      const elf = (a) => /\belf\b/i.test(a.system?.details?.species?.value ?? "");
-      const card = (a) => ({ id: a.id, name: a.name, first: a.name.replace(/\s*\(Tutorial\)$/i, "").split(/\s+/)[0], player: playerOf(a), elf: elf(a),
-        sail: a.itemTypes.skill.some((i) => /^sail\b/i.test(i.name) && !/skycraft/i.test(i.name) && i.system.advances.value > 0) });
-      const all = copies.map(card).filter((c) => c.player);
-      const N = all.find((c) => !c.elf && !c.sail) ?? null, S = all.filter((c) => c.id !== N?.id && c.player !== N?.player).sort((a, b) => b.sail - a.sail)[0] ?? null;
-      return N && S ? { S, N } : { error: `need two copies with a player each, one of them no Elf and without Sail: ${JSON.stringify(all)}` };
-    },
-    DH: async (args) => String(await game.macros.getName("DM Helper").execute({ args: { space: "sandbox", ...args } })),
-    messages: (t0) => game.messages.filter((m) => m.timestamp >= t0).map((m) => ({ by: m.speaker?.alias ?? "", whisper: m.whisper.map((id) => game.users.get(id)?.name), text: String(m.content).replace(/<[^>]*>/g, " ").replace(/\s+/g, " ").trim() })),
-  };
-  return true;
-}
-const DH = (args) => inPage((args) => window.__sea.DH(args), args, 120000);
-const sail = async (args) => { const t = await DH({ action: "sail", ...args }); info(`   sail ${J(args)} -> ${t.replace(/\n/g, " | ").slice(0, 700)}`); return t; };
-const look = (name = SKIFF) => inPage((n) => window.__sea.look(n), name);
-const askT = (run, args = null) => ev(`MalusTests.ask(${J(run)}, ${J(args)})`, 30000);
-const messages = (t0) => inPage((t0) => window.__sea.messages(t0), t0);
-// this file's own d10s and d100: in the login that runs the DM's macro, or in the table's window, where a rolled test lands
-const seaDice = (dice, atTable = false) => ev(`(MalusSail.test.force(${J(dice)}, ${atTable}), true)`);
+const look = (name = SKIFF) => lookAt(name);
 const patch = (name, o) => inPage(async ({ name, o }) => { await window.__sea.boat(name).update(Object.fromEntries(Object.entries(o).map(([k, v]) => [`flags.world.malusVoyage.${k}`, v]))); return true; }, { name, o });
-const drop = () => ev(`MalusTests.dropOwed({ asker: "sail" }).then((d) => d.length)`);
-// the DM's line a rolled test came back with, after a mark: the last line there was before it
-const lines = async () => (await askT("state")).lines ?? [];
-const mark = async () => Number((await lines()).at(-1)?.at ?? 0);
-const told = (since, re, ms = 30000) => waitFor(async () => (await lines()).filter((x) => x.at > since).map((x) => String(x.text)).find((x) => re.test(x)) ?? null, ms, 1000);
 const condition = (id, key) => inPage(({ id, key }) => !!game.actors.get(id).hasCondition(key), { id, key });
 // Fatigued off again, so the next forced die gives the SL it was picked for
 const rested = (id) => inPage(async (id) => { await game.actors.get(id).removeCondition("fatigued"); return true; }, id);
 const sickness = () => inPage((id) => game.actors.get(id).items.some((i) => /sea ?sickness/i.test(i.name)), N.id);
 const CLEAR = { "weather.rain": "none", "weather.sight": "clear", "weather.heat": "mild" };
 
-// ---------- 0. the table, the build, the backup ----------
-const STATE = `(() => ({ world: game.world?.id ?? null, gm: !!game.user?.isGM, players: game.users.filter((u) => u.active && !u.isGM).map((u) => u.name), build: globalThis.MalusSail?.build ?? null,
-  active: game.scenes.active ? { id: game.scenes.active.id, name: game.scenes.active.name } : null, table: (game.users.find((u) => u.active && u.isGM && u.name !== "Claude") ?? game.users.activeGM)?.name ?? null }))()`;
-let here = await ev(STATE);
-if (here.world !== "malus" || !here.gm) { console.log("FAIL the Malus world is not running, or the hidden Claude login is not a Gamemaster there"); process.exit(1); }
-if (here.players.length) { console.log(`FAIL players are in the game (${here.players.join(", ")}): the PC step waits until they leave`); process.exit(1); }
-const prevScene = here.active;
-if (argv.includes("--cleanup")) { await inPage(helpers, { BY }); info(`binned: ${(await inPage(() => window.__sea.bin())).join(", ") || "nothing"}`); finish(); }
-if (here.build !== E.BUILD) {
-  info(`this login runs sailing ${here.build ?? "none"}: reloading it`);
-  if (!(await reloadClaude())) { fail("0. the Claude login came back after a reload"); finish(); }
-  here = await ev(STATE);
-}
-check(here.build === E.BUILD, `0. this login runs ${E.BUILD}`, here.build);
-if (here.build !== E.BUILD) finish();
-await inPage(install); await inPage(helpers, { BY });
-const table = await askT("state").catch((e) => ({ error: e.message }));
-check((table.handlers ?? []).includes("sail"), `0. the table's window (${here.table}) has sailing loaded, where a player's test lands (reload-gm.mjs if not)`, table.error ?? table.handlers);
-if (!(table.handlers ?? []).includes("sail")) finish();
-try {
-  const bk = (await import(pathToFileURL(path.resolve("tools/world-cli/pc.mjs")).href)).backupWorld();
-  check(!!bk?.path, `0. the world is backed up before the test changes anything: ${bk?.path}`);
-} catch (e) { fail("0. world backup", e.message); finish(); }
-const before = await campaign();
-
+const start = await begin({ BY });
 const PS = playerWindow({ port: 9347, ready: `globalThis.MalusSail?.build === ${J(E.BUILD)}` }), PN = playerWindow({ port: 9348, ready: `globalThis.MalusSail?.build === ${J(E.BUILD)}` });
 let S = null, N = null;
 try {
@@ -146,14 +49,12 @@ try {
   check(["cold1", "cold2", "heat1", "heat2"].every((k) => probe.effects.includes(k)), "1. the system has the heat and cold effects by the names code uses", probe.effects);
   check(["Critical Hits - Hull", "Critical Hits - Rigging"].every((n) => probe.tables.some((t) => t.startsWith(n))), "1. the boat's Critical tables stand under the names the DM is told", probe.tables);
 
-  const hub = await inPage(() => window.__sea.toHub(), null, 120000);
-  if (hub.error) throw new Error(hub.error);
-  ({ S, N } = hub);
+  const copies = await toHub();
+  N = copies.find((c) => !c.elf && !c.sail) ?? null;
+  S = copies.filter((c) => c.id !== N?.id).sort((a, b) => b.sail - a.sail)[0] ?? null;
+  if (!N || !S) throw new Error(`need two copies with a player each, one of them no Elf and without Sail: ${J(copies)}`);
   info(`the sailor: ${S.name}, played by ${S.player}; the navigator: ${N.name}, played by ${N.player}`);
-  await askT("quiet", true);
-  await ev("MalusTests.quiet = true");
-  await drop();
-  for (const [sheet, name] of [["Skiff", SKIFF], ["Rowboat", ROWBOAT]]) { const r = await inPage(({ sheet, name }) => window.__sea.put(sheet, name), { sheet, name }, 60000); if (r.error) throw new Error(r.error); }
+  await putBoats([["Skiff", SKIFF], ["Rowboat", ROWBOAT]]);
   const skiff0 = await look(), row0 = await look(ROWBOAT);
   check(skiff0.hull.sail.base === 3 && skiff0.hull.oars.base === 3 && skiff0.hull.sail.man === 1 && skiff0.hull.sail.t === 40 && skiff0.max === 20 && skiff0.hull.sail.crew === 2,
     "1. the Skiff's sheet is read as printed: Move 3 with a crew of 2, Man +1 SL, Toughness 40, 20 Wounds", skiff0);
@@ -161,26 +62,13 @@ try {
 
   await PS.open(S.player); await PN.open(N.player);
   info(`${S.player} and ${N.player} are in the game from headless windows`);
-  // Sail on the sailor's sheet, from its player's own window (the hidden login hung on a copy's skill, 2026-12-19)
   if (!S.sail) {
-    const got = await PS.run(async (id) => {
-      const a = game.actors.get(id), p = game.packs.get("wfrp4e-core.items"), e = [...await p.getIndex({ fields: ["type"] })].find((x) => x.type === "skill" && /^sail\b/i.test(x.name));
-      if (!e) return { error: "no Sail skill in the core pack" };
-      const data = (await p.getDocument(e._id)).toObject();
-      delete data._id; data.name = "Sail (Coastal)"; foundry.utils.setProperty(data, "system.advances.value", 20);
-      await Promise.race([a.createEmbeddedDocuments("Item", [data], { skipSpecialisationChoice: true }), new Promise((r) => setTimeout(r, 20000))]);
-      return a.itemTypes.skill.filter((i) => /^sail/i.test(i.name)).map((i) => ({ name: i.name, advances: i.system.advances.value, total: i.system.total?.value }));
-    }, S.id);
-    check(Array.isArray(got) && got.some((x) => x.advances === 20 && x.total > 20), "1. the sailor has 20 advances in Sail (Coastal) for the test", got);
+    const got = await learn(PS, S.id, { "Sail (Coastal)": 20 });
+    check(Array.isArray(got) && got[0].advances === 20 && got[0].total > 20, "1. the sailor has 20 advances in Sail (Coastal) for the test", got);
   }
   for (const p of [S, N]) await inPage(async (id) => { const a = game.actors.get(id); await a.update({ "flags.world.-=malusSea": null, "system.status.wounds.value": Number(a.system.status.wounds.max) }); return true; }, p.id);
   info(`food in the sandbox: ${(await DH({ action: "food", op: "off", why: "the sailing PC step" })).split("\n")[0]}`);
-  // the sandbox's clock to eight in the morning: a stretch wants eight hours of daylight
-  const hourOf = (said) => { const m = /^Now .*?(\d{1,2}):(\d{2})\b/m.exec(said); return m ? Number(m[1]) + Number(m[2]) / 60 : null; };
-  const h0 = hourOf(await DH({ action: "pass", minutes: 1 }));
-  const wait = ((8 - (h0 ?? 8)) % 24 + 24) % 24;
-  const h1 = wait > 0.01 ? hourOf(await DH({ action: "pass", hours: Math.floor(wait), minutes: Math.round((wait % 1) * 60), rest: "rough" })) : h0;
-  check(Math.abs((h1 ?? 0) - 8) < 0.1, "2. the sandbox clock stands at eight in the morning", { h0, h1 });
+  await atEight();   // a stretch wants eight hours of daylight
 
   // ---------- 2. who may steer: Sail for a sailing boat at sea; anyone may row ----------
   const no = await sail({ op: "out", boat: SKIFF, to: TO, miles: 60, heading: "east", tiller: N.first, navigator: S.first });
@@ -377,22 +265,5 @@ try {
   check((await waitFor(async () => !(await cardN()), 10000)) === true, "8. the players' card is gone");
 } catch (e) {
   fail("the run stopped", String(e?.stack ?? e).slice(0, 900));
-} finally {
-  await PS.close(); await PN.close();
-  await drop().catch(() => {});
-  await seaDice([]).catch(() => {}); await seaDice([], true).catch(() => {});
-  await ev("(MalusTests.forced = [], MalusTests.quiet = false, true)").catch(() => {});
-  await askT("quiet", false).catch(() => {});
-  await inPage(async () => { try { await game.journal.getName("DM Helper (Sandbox)")?.unsetFlag("world", "malusSeaJobs"); } catch {} return true; }).catch(() => {});
-  if (!KEEP) {
-    for (const p of [S, N].filter(Boolean)) await inPage(async (id) => { await game.actors.get(id)?.update({ "flags.world.-=malusSea": null }); return true; }, p.id).catch(() => {});
-    const rs = await inPage(async () => String(await game.macros.getName("Sandbox setup").execute({ args: { action: "reset" } })), null, 180000).catch((e) => `failed: ${e.message}`);
-    info(`sandbox reset: ${rs.split("\n").slice(0, 3).join(" | ")}`);
-    info(`binned: ${(await inPage(() => window.__sea.bin()).catch((e) => [e.message])).join(", ") || "nothing"}`);
-  }
-  if (prevScene && prevScene.id !== (await ev(STATE)).active?.id) { await inPage(async (id) => { await game.scenes.get(id)?.activate(); return true; }, prevScene.id).catch(() => null); info(`the table is back on ${prevScene.name}`); }
 }
-const after = await campaign();
-check(J(after) === J(before), "9. the campaign's PCs are as they were", { before, after });
-info("9. then the Sandbox check: node dm-kit/build-test/sandbox/test-check.mjs");
-finish();
+await end({ ...start, windows: [PS, PN], copies: [S, N] });

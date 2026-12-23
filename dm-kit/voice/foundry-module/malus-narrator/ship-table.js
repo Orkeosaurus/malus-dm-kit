@@ -12,7 +12,7 @@ export const SHIP_ASK = "ship";           // the test engine's name for these fi
 const OFFICER = /officer|captain|mate\b|bosun|boatswain|master/i;
 
 // ---------------------------------------------------------------- the record
-// {kinds: [{name, n, officer, jobs: {role: {skill, n}}, tb, w: a hand's own Wounds}], trained: {skill: advances}, need, people: [{id, name, skill, roles, hand, worthy}],
+// {kinds: [{name, n, officer, jobs: {role: {skill, n}}, tb, w: a hand's own Wounds, status: for their pay}], trained: {skill: advances}, need, people: [{id, name, skill, roles, hand, worthy}],
 //  morale, zealous, week: {days, was: [words]}, mood, event: {next, gone}, stores, port: days since one, fresh: days without
 //  fresh food, broth, guns: [{...}], ballast, sealed: the DM's word on it, or nothing}
 export const shipOf = (boat) => boat?.flags?.world?.[SHIP] ?? null;
@@ -88,7 +88,7 @@ export async function signOn(words, space) {
     }
     const a = await profile(name, space);
     if (!a) throw refuse(`no sheet and no book's profile is called "${name}". The Sea of Claws has Sailor, Officer, Landsman, Huffer, Doktor and Seasoned Mercenary; for others say {name: "${name}", n: ${n}, skill: 45, jobs: ["cook"]}.`);
-    kinds.push({ name: a.name, n, officer: OFFICER.test(a.name), jobs: jobsOf(a), tb: numberIn(a.system?.characteristics?.t?.bonus) ?? 3, w: numberIn(a.system?.status?.wounds?.max) ?? 12 });
+    kinds.push({ name: a.name, n, officer: OFFICER.test(a.name), jobs: jobsOf(a), tb: numberIn(a.system?.characteristics?.t?.bonus) ?? 3, w: numberIn(a.system?.status?.wounds?.max) ?? 12, status: a.system?.details?.status?.value ?? null });
   }
   return kinds;
 }

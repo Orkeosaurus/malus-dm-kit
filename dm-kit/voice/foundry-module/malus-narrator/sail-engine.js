@@ -11,7 +11,7 @@
 //   - the voyage's record (what the DM and the players read of it: sail-lines.js)
 // Rivers go by the Death on the Reik Companion (boat-engine.js); the sea starts at the river's mouth.
 
-export const BUILD = "sailing #132 B1 2026-12-23";
+export const BUILD = "sailing #132 B2 2026-12-23";
 const lc = (s) => String(s ?? "").trim().toLowerCase();
 const num = (n, d = 0) => (Number.isFinite(Number(n)) ? Number(n) : d);
 const half = (n) => Math.round(n * 2) / 2;
