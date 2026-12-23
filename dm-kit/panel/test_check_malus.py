@@ -157,14 +157,14 @@ class Offsite(unittest.TestCase):
     """The weekly copy in OneDrive: an emptied (online only) zip is one that uploaded."""
     NOW = time.mktime((2026, 12, 30, 12, 0, 0, 0, 0, -1))
 
-    def state(self, zips):
+    def state(self, zips, backups=()):
         with tempfile.TemporaryDirectory() as d:
             for name, copied_days_ago, _ in zips:
                 p = os.path.join(d, name)
                 open(p, "w").close()
                 os.utime(p, (self.NOW - copied_days_ago * 86400,) * 2)
             up = {name for name, _, uploaded in zips if uploaded}
-            return cm.offsite_state({"offsite": d}, now=self.NOW, attrs=lambda p: 0x400000 if os.path.basename(p) in up else 0x20)
+            return cm.offsite_state({"offsite": d}, backups, now=self.NOW, attrs=lambda p: 0x400000 if os.path.basename(p) in up else 0x20)
 
     def test_uploaded_is_in_order(self):
         words, fix = self.state([("malus-2026-12-22_120000.zip", 7, True), ("malus-2026-12-29_120000.zip", 0.5, True)])
@@ -181,6 +181,12 @@ class Offsite(unittest.TestCase):
             words, fix = self.state(zips)
             self.assertIn("OneDrive", words)
             self.assertIn("sign in", fix)
+
+    def test_a_weekly_copy_that_stopped_warns(self):
+        old = [("malus-2026-12-10_120000.zip", 20, True)]
+        self.assertIsNone(self.state(old, ["malus-2026-12-10_120000"])[1], "no newer backup, so nothing was due")
+        self.assertIsNone(self.state(old, ["malus-2026-12-30_113000"])[1], "a backup of today has not had its turn")
+        self.assertIn("stopped", self.state(old, ["malus-2026-12-10_120000", "malus-2026-12-28_120000"])[1])
 
     def test_none_yet_says_so(self):
         self.assertIn("no copy", self.state([])[0])

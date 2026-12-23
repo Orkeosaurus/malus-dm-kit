@@ -6,7 +6,7 @@ import path from "node:path";
 import test from "node:test";
 import { due, weeklyCopy, zipFolder } from "../weekly-copy.mjs";
 
-const DAY = 86400000, NOW = Date.parse("2026-12-23T12:00:00Z");
+const DAY = 86400000, NOW = +new Date(2026, 11, 23, 12, 0, 0);
 const A = "malus-2026-12-10_120000", B = "malus-2026-12-22_222007";
 
 test("due: the newest backup, once a week, never the same one twice", () => {
@@ -16,6 +16,7 @@ test("due: the newest backup, once a week, never the same one twice", () => {
   assert.deepEqual(due([A, B], [`${A}.zip`], NOW - 6 * DAY, NOW, true), { copy: B });
   assert.deepEqual(due([A, B], [`${A}.zip`], NOW - 8 * DAY, NOW), { copy: B });
   assert.match(due([], [], 0, NOW).why, /no world backup/);
+  assert.deepEqual(due([A, "malus-2026-12-23_115500"], [], 0, NOW, true), { copy: A }, "one made 5 minutes ago may be half done");
 });
 
 function setup(zips = {}) {

@@ -42,11 +42,18 @@ Dustin's card, 2026-12-23 12:18 AM ET: "OneDrive, by itself". `tools/weekly-copy
 newest `malus-world` backup is zipped on J:, read back, and copied into `C:\Users\daldr\OneDrive\Malus Backups`; two are
 kept. Each zip is then marked "free up space": OneDrive empties its copy on C: only once the file is safe online, so an
 emptied zip is the proof that it uploaded, and Check Malus's World backup row reads that. Read on the PC 12-23: OneDrive
-has an account but was not running, so its sign-in and room are not proved. **Coded, not live: it waits for his card
-"Keep OneDrive running on the PC, so the weekly copy can upload?", then the start in `tools/sync-hidden.vbs`.**
+has an account but was not running, so its sign-in and room are not proved. His card, 12-23 3:42 AM ET: "Yes, keep it
+running". The scheduled task "Malus repo sync" starts the script every 15 minutes (`tools/sync-hidden.vbs`, a second hidden
+run beside the sync); it ends at once when no copy is due, and it leaves a backup under 10 minutes old for the next run.
+Check Malus warns when a copy has not uploaded within a day, and when a newer backup has waited over 9 days.
 
-PC check: `node tools/weekly-copy.mjs --now` prints `copied malus-... MB`; within the hour the zip shows online only and
-Check Malus says when the copy in OneDrive is from.
+PC check, no Foundry needed:
+
+1. OneDrive runs and starts with Windows.
+2. `node tools/weekly-copy.mjs --now` prints `copied malus-....zip, N MB`; a second run prints `idle: ... is already there`.
+3. Within the hour the zip is online only (`attrib` shows `O` or `U` and it takes no room on C:), and Check Malus's World
+   backup row says when the copy in OneDrive is from.
+4. The next scheduled run leaves no window on the screen and no error in `weekly-copy.log`.
 
 ## What it touches
 

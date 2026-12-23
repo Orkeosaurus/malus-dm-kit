@@ -14,9 +14,16 @@ const REPO = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const BACKUP = /^malus-\d{4}-\d{2}-\d{2}_\d{6}$/, ZIP = /^malus-\d{4}-\d{2}-\d{2}_\d{6}\.zip$/;
 const names = (dir, re) => (existsSync(dir) ? readdirSync(dir).filter((n) => re.test(n)).sort() : []);
 
-// What to do, from the names alone: { copy: <backup name> } or { why }.
+// When a backup was made, from its name (this PC's own time).
+const madeAt = (name) => {
+  const [y, mo, d, h, mi, sec] = name.match(/(\d{4})-(\d\d)-(\d\d)_(\d\d)(\d\d)(\d\d)/).slice(1).map(Number);
+  return +new Date(y, mo - 1, d, h, mi, sec);
+};
+
+// What to do, from the names alone: { copy: <backup name> } or { why }. A backup under 10 minutes old may still be
+// being written by Start Malus, so it waits for the next run.
 export function due(backups, zips, lastMs, now, force = false) {
-  const newest = backups.at(-1);
+  const newest = backups.filter((n) => now - madeAt(n) > 600000).at(-1);
   if (!newest) return { why: "there is no world backup yet" };
   if (zips.includes(`${newest}.zip`)) return { why: `${newest} is already there` };
   if (!force && lastMs && now - lastMs < DAYS * 86400000) return { why: "the last copy is under a week old" };

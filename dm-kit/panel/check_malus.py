@@ -118,9 +118,9 @@ def made_at(path):
 ONLINE = 0x400000 | 0x1000     # Windows' marks on a file whose data is online only (recall on access, offline)
 
 
-def offsite_state(c, now=None, attrs=lambda p: getattr(os.stat(p), "st_file_attributes", 0)):
+def offsite_state(c, backups=(), now=None, attrs=lambda p: getattr(os.stat(p), "st_file_attributes", 0)):
     """The weekly copy off the PC (tools/weekly-copy.mjs zips the newest backup into OneDrive): (words, None) when it
-    is in order, else (words, what to do). An emptied file is one OneDrive has uploaded."""
+    is in order, else (words, what to do). An emptied file is one OneDrive has uploaded. backups: Start Malus's own."""
     now = now or time.time()
     zips = sorted(glob.glob(os.path.join(c["offsite"], "malus-*.zip")))
     if not zips:
@@ -134,6 +134,9 @@ def offsite_state(c, now=None, attrs=lambda p: getattr(os.stat(p), "st_file_attr
     words = f"the copy in OneDrive is from {days:.0f} day{'' if round(days) == 1 else 's'} ago"
     if up[-1] != zips[-1] and now - os.path.getmtime(zips[-1]) > 86400:
         return words + ", and a newer one has not uploaded", "Open OneDrive from the Start menu and sign in if it asks."
+    waiting = [b for b in backups if made_at(zips[-1][:-4]) < made_at(b) < now - 86400]
+    if waiting and now - os.path.getmtime(zips[-1]) > 9 * 86400:
+        return words + ", and the weekly copy has stopped", "Tell Claude: the weekly copy to OneDrive has stopped."
     return words, None
 
 
@@ -155,7 +158,7 @@ def check_backup(c, st):
         return result("backup", "World backup", "warn", f"The last backup reported errors ({name}).", 'Run "Start Malus" again.')
     if hours > c["backup_max_hours"]:
         return result("backup", "World backup", "warn", f"The newest backup is {hours:.0f} hours old ({name}).", 'Run "Start Malus" again before you play.')
-    words, fix = offsite_state(c) if c.get("offsite") else ("", None)
+    words, fix = offsite_state(c, glob.glob(os.path.join(c["backups"], "malus-*"))) if c.get("offsite") else ("", None)
     made = f"Made {ago(hours * 3600)}, {n} files ({name})" + (f"; {words}." if words else ".")
     return result("backup", "World backup", "warn" if fix else "ok", made, fix or "")
 
