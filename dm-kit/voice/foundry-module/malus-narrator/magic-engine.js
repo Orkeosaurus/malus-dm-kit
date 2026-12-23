@@ -514,12 +514,36 @@ export function dispelResult({ cast, dispel, need = 0, power = false }) {
   const won = theirs > mine || (theirs === mine && (Number(dispel?.skill) || 0) > (Number(cast?.skill) || 0));
   return { won, left, stands: !won && (power || left >= need) };
 }
+// The cast after the dispels rolled against it, in their order (its own SL may have changed since: a player's +1 SL).
+// dispels: [{who, roll: {roll, target, sl}, skill}]. -> {left, won, stands, texts}
+export function afterDispels({ sl = 0, skill = 0, need = 0, power = false, dispels = [] } = {}) {
+  const out = { left: Number(sl) || 0, won: false, stands: true, texts: [] };
+  for (const d of dispels) {
+    if (!out.stands) break;
+    const castSl = out.left, r = dispelResult({ cast: { sl: castSl, skill }, dispel: { sl: d.roll?.sl, skill: d.skill }, need, power });
+    Object.assign(out, r);
+    out.texts.push(dispelText({ who: d.who, roll: d.roll, castSl, ...r }));
+  }
+  return out;
+}
+// What the caster may overcast with then: the SL over its number (by Winds of Magic; by Core half of them), and Total
+// Power's tens die
+export const spareAfter = ({ left = 0, need = 0, tens = 0, wom = true } = {}) =>
+  (wom ? Math.max(0, left - need) + (Number(tens) || 0) : Math.floor(Math.max(0, left - need) / 2));
+// A player's dispel that did not stop the spell: does code wait for their Fortune? As after a blow, 15 seconds while they
+// hold some and it could still count: a reroll of a failed Test, or +1 SL where that is enough. -> ms, 0 for no wait
+export function dispelHold({ cast, dispel, need = 0, power = false, fortune = 0, failed = false, spent = false } = {}) {
+  const now = (more) => dispelResult({ cast, dispel: { ...dispel, sl: (Number(dispel?.sl) || 0) + more }, need, power }).stands;
+  if (!(Number(fortune) > 0) || spent || !now(0)) return 0;
+  return failed || !now(1) ? HOLD_MS.reroll : 0;
+}
 export function dispelText({ who, roll, castSl, won, left, stands }) {
   const test = `(Opposed Language (Magick) Test: ${testText(roll)}, against its ${signed(castSl)} SL)`;
   if (won) return `${who} dispelled it ${test}.`;
   return `${who} tried to dispel it ${test}: ${stands ? `it stands, at ${signed(left)} SL` : `${signed(left)} SL is left, short of its Casting Number`}.`;
 }
 export const letText = (who) => `${who} let it come (their player's choice).`;
+export const awayText = (who) => `${who} could have dispelled it, but their player is away.`;
 // May this one try? skill: their Language (Magick), 0 without it; down: Surprised, Stunned or Unconscious; spent: a
 // dispel tried this Round already; target: the spell is on them; near: the spell's targets as they stand to them
 // ([{yards, seen}]); wp: their Willpower, in yards.
@@ -540,22 +564,30 @@ export const offerWords = ({ caster, spell, names = [] }) => `${caster}'s ${spel
 export const offerLine = ({ caster, spell, names = [] }) =>
   `${DISPEL_TAG} ${caster}'s ${spell} is cast, and ${listWords(names)} may dispel it: their player picks "Dispel" or "let it come". You may prompt them, never choose for them. ` +
   "Code tells you what came of the spell. Until that line comes: tell nothing of what it does, and apply nothing.";
+// the DM's line when a run has waited long enough for one (as an attack's, blows-engine.js waitedLine)
+export const offerWaitedLine = ({ what, names = [], minutes }) =>
+  `${DISPEL_TAG} "${what}" still waits on ${listWords(names)} after ${minutes} minutes (dispel it, or let it come): its result comes when they pick. Prompt them; never send the line again.`;
+// what the table sees: the offer, a player's dispel that fell short, a dispel rolled when the spell was settled
+export const offerPost = ({ caster, spell, names = [] }) => `${caster} casts ${spell}. ${listWords(names)} may dispel it or let it come, on their gold buttons; the spell waits for that.`;
+export const dispelShortPost = ({ who, spell, seconds }) => `${who}'s dispel does not stop ${spell}: they may spend Fortune on it (a reroll, or +1 SL) within ${Math.max(1, Math.round(Number(seconds) || 0))} seconds.`;
+export const dispelLatePost = ({ who, spell }) => `${spell} is settled already: ${who}'s dispel roll changes nothing.`;
 
 // ---------------------------------------------------------------- the Round's record
-// Kept on the fight for the Round it is in: {combat, round, dispelled: [actor ids], lores: {<token id>: [lore]}}: who has
-// tried a dispel (one a Round), and which Lores were cast on whom.
+// Kept on the fight for the Round it is in: {combat, round, dispelled: [token ids], lores: [{id: a token's, lores}]}: who
+// has tried a dispel (one a Round), and which Lores were cast on whom. (Lists, not keys: Foundry merges a flag's keys, so
+// last Round's would stay.)
 export function roundBook(book, { combat, round }) {
   if (book && book.combat === combat && Number(book.round) === Number(round)) return book;
-  return { combat, round, dispelled: [], lores: {} };
+  return { combat, round, dispelled: [], lores: [] };
 }
-export const withDispel = (book, actorId) => ({ ...book, dispelled: [...new Set([...book.dispelled, actorId])] });
+export const withDispel = (book, id) => ({ ...book, dispelled: [...new Set([...book.dispelled, id])] });
+const loresOn = (book, id) => (book?.lores ?? []).find((x) => x.id === id)?.lores ?? [];
 export function withLore(book, tokenIds, lores) {
-  const all = { ...book.lores };
-  for (const id of tokenIds ?? []) all[id] = [...new Set([...(all[id] ?? []), ...(lores ?? []).map(lc).filter(Boolean)])];
-  return { ...book, lores: all };
+  const ids = [...new Set(tokenIds ?? [])], add = (lores ?? []).map(lc).filter(Boolean);
+  return { ...book, lores: [...book.lores.filter((x) => !ids.includes(x.id)), ...ids.map((id) => ({ id, lores: [...new Set([...loresOn(book, id), ...add])] }))] };
 }
 // "If a target already had a spell from the same Lore cast on it that Round, a spellcaster gains +1 Advantage" (Winds of
 // Magic, Advantage and Magic): the first such target's token id, or null
 export const sameLore = (book, tokenIds, lores) =>
-  (tokenIds ?? []).find((id) => (book?.lores?.[id] ?? []).some((l) => (lores ?? []).some((x) => lc(x) === l))) ?? null;
+  (tokenIds ?? []).find((id) => loresOn(book, id).some((l) => (lores ?? []).some((x) => lc(x) === l))) ?? null;
 export const sameLoreText = (target, lore) => `+1 Advantage: ${target} already had a spell of the same Lore${lore ? ` (${lore})` : ""} cast on it this Round`;

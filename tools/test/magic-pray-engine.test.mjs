@@ -107,13 +107,13 @@ test("who may dispel: the skill, on their feet, once a Round, a target or one th
 test("the Round's record: who dispelled and which Lore on whom, gone with the Round; +1 Advantage for the same Lore", () => {
   const at = { combat: "c1", round: 2 };
   let b = E.roundBook(null, at);
-  assert.deepEqual(b, { combat: "c1", round: 2, dispelled: [], lores: {} });
-  b = E.withDispel(b, "aL"); b = E.withDispel(b, "aL");
-  assert.deepEqual(b.dispelled, ["aL"]);
+  assert.deepEqual(b, { combat: "c1", round: 2, dispelled: [], lores: [] });
+  b = E.withDispel(b, "tL"); b = E.withDispel(b, "tL");
+  assert.deepEqual(b.dispelled, ["tL"]);
   b = E.withLore(b, ["tG", "tH"], ["Fire"]); b = E.withLore(b, ["tG"], ["fire"]); b = E.withLore(b, ["tG"], ["Life"]);
-  assert.deepEqual(b.lores, { tG: ["fire", "life"], tH: ["fire"] });
+  assert.deepEqual(Object.fromEntries(b.lores.map((x) => [x.id, x.lores])), { tG: ["fire", "life"], tH: ["fire"] }, "a list: Foundry merges a flag's keys");
   assert.equal(E.roundBook(b, at), b, "the same Round keeps it");
-  assert.deepEqual(E.roundBook(b, { combat: "c1", round: 3 }).lores, {}, "the next Round starts empty");
+  assert.deepEqual(E.roundBook(b, { combat: "c1", round: 3 }).lores, [], "the next Round starts empty");
   assert.deepEqual(E.roundBook(b, { combat: "c2", round: 2 }).dispelled, []);
   assert.equal(E.sameLore(b, ["tH"], ["Fire"]), "tH");
   assert.equal(E.sameLore(b, ["tH"], ["Life"]), null);
@@ -130,4 +130,41 @@ test("the offer's buttons and what the table and the DM read while it waits", ()
     /^\[Magic, from the DM Helper: a dispel waits\.\] Cult Magus's Blast is cast, and Lambert and Miri may dispel it: their player picks "Dispel" or "let it come"\. /);
   assert.match(E.offerLine({ caster: "Cult Magus", spell: "Blast", names: ["Lambert"] }), /tell nothing of what it does, and apply nothing\.$/);
   assert.equal(E.offerWords({ caster: "Cult Magus", spell: "Blast", names: ["Lambert"] }), "Cult Magus's Blast waits on Lambert: dispel it, or let it come");
+});
+
+test("the cast after the dispels, one after the other, and again when its own SL changed", () => {
+  const d = (who, sl, skill = 40) => ({ who, roll: { roll: 30, target: 45, sl }, skill });
+  const two = E.afterDispels({ sl: 5, skill: 55, need: 2, dispels: [d("Cult Magus", 1), d("Hedge Witch", 3)] });
+  assert.deepEqual([two.left, two.won, two.stands, two.texts.length], [1, false, false, 2]);
+  assert.match(two.texts[1], /^Hedge Witch tried to dispel it .* against its \+4 SL\): \+1 SL is left, short of its Casting Number\.$/);
+  const plus = E.afterDispels({ sl: 6, skill: 55, need: 2, dispels: [d("Cult Magus", 1), d("Hedge Witch", 3)] });
+  assert.deepEqual([plus.left, plus.stands], [2, true], "the caster's +1 SL makes it stand");
+  assert.deepEqual(E.afterDispels({ sl: 1, skill: 55, dispels: [d("A", 4), d("B", 9)] }).texts.length, 1, "gone at the first: the second is not told");
+  assert.deepEqual(E.afterDispels({ sl: 3 }), { left: 3, won: false, stands: true, texts: [] });
+});
+
+test("the SL left to overcast with after a dispel", () => {
+  assert.equal(E.spareAfter({ left: 5, need: 2 }), 3);
+  assert.equal(E.spareAfter({ left: 1, need: 2 }), 0);
+  assert.equal(E.spareAfter({ left: 1, need: 2, tens: 4 }), 4, "Total Power's tens die stays");
+  assert.equal(E.spareAfter({ left: 7, need: 2, wom: false }), 2, "Core: one for each +2 SL");
+});
+
+test("a player's dispel that falls short waits for their Fortune only where it could count", () => {
+  const at = { cast: { sl: 3, skill: 55 }, need: 0 };
+  assert.equal(E.dispelHold({ ...at, dispel: { sl: 1, skill: 40 }, fortune: 1 }), 0, "a Test that passed cannot be rerolled, and +1 SL is not enough");
+  assert.equal(E.dispelHold({ ...at, dispel: { sl: -2, skill: 40 }, fortune: 1, failed: true }), E.HOLD_MS.reroll);
+  assert.equal(E.dispelHold({ ...at, dispel: { sl: 3, skill: 40 }, fortune: 1 }), E.HOLD_MS.reroll, "+1 SL beats it");
+  assert.equal(E.dispelHold({ cast: { sl: 3, skill: 55 }, need: 2, dispel: { sl: 1, skill: 40 }, fortune: 1 }), E.HOLD_MS.reroll, "+1 SL takes it under its number");
+  assert.equal(E.dispelHold({ ...at, dispel: { sl: -2, skill: 40 }, fortune: 0, failed: true }), 0);
+  assert.equal(E.dispelHold({ ...at, dispel: { sl: -2, skill: 40 }, fortune: 2, failed: true, spent: true }), 0, "spent on it already");
+  assert.equal(E.dispelHold({ ...at, dispel: { sl: 4, skill: 40 }, fortune: 2 }), 0, "won: nothing to wait for");
+});
+
+test("the offer's other lines: the table's, the run's wait, a dispel after the end", () => {
+  assert.equal(E.offerPost({ caster: "Cult Magus", spell: "Blast", names: ["Lambert"] }), "Cult Magus casts Blast. Lambert may dispel it or let it come, on their gold buttons; the spell waits for that.");
+  assert.match(E.offerWaitedLine({ what: "> Cast: Cult Magus, Blast on Lambert", names: ["Lambert"], minutes: 5 }), /^\[Magic, from the DM Helper: a dispel waits\.\] "> Cast: Cult Magus, Blast on Lambert" still waits on Lambert after 5 minutes .* never send the line again\.$/);
+  assert.match(E.dispelShortPost({ who: "Lambert", spell: "Blast", seconds: 15 }), /^Lambert's dispel does not stop Blast: they may spend Fortune on it .* within 15 seconds\.$/);
+  assert.equal(E.dispelLatePost({ who: "Lambert", spell: "Blast" }), "Blast is settled already: Lambert's dispel roll changes nothing.");
+  assert.equal(E.awayText("Lambert"), "Lambert could have dispelled it, but their player is away.");
 });

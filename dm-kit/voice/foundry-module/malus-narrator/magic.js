@@ -13,15 +13,18 @@
 // Rule Zero: a PC never casts or prays by this line (their player does, from the sheet: Build 2), a PC's test against a
 // spell is theirs to roll, and their defence against a touch is theirs to pick.
 // Build 2a (a player's caster) is magic-pc.js, started from initMagic with this file's helpers; a line counts its
-// standing modifiers ("> Do: casting|praying") here too.
+// standing modifiers ("> Do: casting|praying") here too. Build 2b: a cast may be dispelled before it is used, by an NPC it
+// is on or a PC who is asked (magic-dispel.js); it waits for them, and goes on after a reload of this window (goOn).
 // Pure parts: magic-engine.js (tools/test/magic-engine.test.mjs). This file on a mock: tools/test/magic-foundry.test.mjs.
 // PC step: dm-kit/build-test/magic/. Campaign-neutral: no scene, actor, spell or god named here.
 import * as E from "./magic-engine.js";
 import { tokenNamed, openTable, locationName } from "./fight.js";
 import { setTimeout, clearTimeout } from "./clock.js";   // timers that keep time in a covered window (#52)
+import { RUN_WAIT_MS } from "./blows-engine.js";
 import * as PC from "./magic-pc.js";
+import * as D from "./magic-dispel.js";
 
-export const BUILD = "magic 2026-12-23 #93 B2a r4 (a player's cast from the sheet: the dialog filled, the miscast's wait, the gold apply button, held power; standing modifiers on lines too) after B1 r5";   // change it with every push: the PC test reloads a login that runs another
+export const BUILD = "magic 2026-12-23 #93 B2b r1 (a player's prayers, the Wrath and Sin; dispelling; the same Lore's Advantage) after B2a r4";   // change it with every push: the PC test reloads a login that runs another
 const MOD = "malus-narrator";
 const CHANNEL = "module.malus-narrator";
 const G = () => globalThis.game;
@@ -67,6 +70,14 @@ function spellLoresOf(actor, item) {
   const own = loresOf(null, item).filter((l) => !["petty", "arcane", "none"].includes(lc(l)));
   return own.length ? own : loresOf(actor, null);
 }
+// the Lore a cast counts as for the Round's record: Petty Magic is of none
+const castLores = (actor, item) => (loresOf(null, item).some((l) => lc(l) === "petty") ? [] : spellLoresOf(actor, item).map((l) => config().magicLores?.[l] ?? l));
+// +1 Advantage in the roll it is gained for (a caster whose target had a spell of the same Lore cast on it this Round)
+const advantageTens = () => { try { return Number(G().settings.get("wfrp4e", "homebrew")?.advantageBonus ?? 10) || 0; } catch { return 10; } };
+function sameLore(scene, targets, actor, item) {
+  const note = D.sameLore(scene, targets, castLores(actor, item));
+  return note ? { note, tens: advantageTens() } : null;
+}
 function armourOf(actor) {
   const out = [], st = actor?.status?.armour ?? actor?.system?.status?.armour ?? {};
   for (const [loc, v] of Object.entries(st)) {
@@ -102,7 +113,7 @@ export async function influence(on, why = "", { scene = G().scenes?.active } = {
 // still waiting
 export const statusLine = (scene = G().scenes?.active) => {
   let more = [];
-  try { more = PC.statusParts(scene); } catch (e) { console.warn("Malus magic | status", e); }
+  try { more = [...PC.statusParts(scene), ...D.statusParts(scene)]; } catch (e) { console.warn("Malus magic | status", e); }
   return [E.influenceWords(influenceOf(scene)), ...more].filter(Boolean).join(". ");
 };
 
@@ -132,6 +143,13 @@ async function use(test, targets) {
     if (own) Object.defineProperty(u, "targets", own); else delete u.targets;
   }
 }
+// what each step of an overcast costs, by the spell's Lore (Winds of Magic), or 1 each
+function overcastTable(test) {
+  let table;
+  try { table = G().settings.get("wfrp4e", "useWoMOvercast") ? config().overCastTable?.(test.spell?.system?.lore?.value ?? test.item?.system?.lore?.value) : null; } catch { table = null; }
+  return table ?? Object.fromEntries(["range", "target", "AoE", "duration", "damage", "other"].map((k) => [k, Array.from({ length: 12 }, () => ({ cost: 1 }))]));
+}
+const stepCost = (test, column) => Number(overcastTable(test)?.[column]?.[0]?.cost ?? 1) || 1;
 // spend the spare SL on the line's columns, one step each, by the system's own overcast
 async function overcast(test, columns, channelled, power) {
   const oc = test.result?.overcast;
@@ -141,10 +159,7 @@ async function overcast(test, columns, channelled, power) {
     oc.total = Number(oc.total ?? 0) + add; oc.available = Number(oc.available ?? 0) + add;
   }
   const spare = Number(oc.available) || 0;
-  let table;
-  try { table = G().settings.get("wfrp4e", "useWoMOvercast") ? config().overCastTable?.(test.spell?.system?.lore?.value ?? test.item?.system?.lore?.value) : null; } catch { table = null; }
-  table ??= Object.fromEntries(["range", "target", "AoE", "duration", "damage", "other"].map((k) => [k, Array.from({ length: 12 }, () => ({ cost: 1 }))]));
-  const plan = E.overcastPlan({ available: spare, usage: oc.usage ?? {}, table, columns, channelled });
+  const plan = E.overcastPlan({ available: spare, usage: oc.usage ?? {}, table: overcastTable(test), columns, channelled });
   for (const s of [...plan.spend]) {
     const before = Number(test.result.overcast.available);
     try { await test._overcast(s.column); } catch (e) { console.warn("Malus magic | overcast", e); }
@@ -289,6 +304,8 @@ async function cast({ p, what, mode, scene, ct, actor, item, targets, notes }) {
     for (const w of st.words) mods.push(`${w} (a standing modifier)`);
     if (add !== st.tens) mods.push(`the standing modifiers' ${st.tens} cut to ${add} by the book's limits (Core p. 153)`);
   }
+  const same = p.kind === "cast" ? sameLore(scene, targets, actor, item) : null;
+  if (same) { modifier += E.withinLimits({ base: modifier, add: same.tens }); mods.push(same.note); }
   const flag = influenceOf(scene);
   const influenced = p.kind !== "pray" && E.ticksInfluence({ flag, lores, winds });
   if (influenced) mods.push(E.influenceWords(flag));
@@ -301,6 +318,7 @@ async function cast({ p, what, mode, scene, ct, actor, item, targets, notes }) {
   if (typeof actor[setup] !== "function") return refuse(mode, what, `the system has no ${setup} for ${ct.name}.`);
   const test = await actor[setup](item, ctx);
   if (!test) return refuse(mode, what, `the system made no roll for ${ct.name}'s ${item.name}.`);
+  if (same) { try { await actor.modifyAdvantage(1); } catch (e) { console.warn("Malus magic | Advantage for the same Lore", e); } }
   const sinOf = () => { const s = actor.system?.status?.sin; const n = Number(typeof s === "object" ? s?.value : s); return Number.isFinite(n) ? n : null; };
   const sinBefore = p.kind === "pray" ? sinOf() : null;
   forcedDie(test);
@@ -343,9 +361,50 @@ async function cast({ p, what, mode, scene, ct, actor, item, targets, notes }) {
     f.critical = true; f.boon = boon;
     if (boon === "unstoppable") { try { await test.message?.setFlag?.(MOD, "unstoppable", true); } catch {} }
   }
-  if (p.kind === "cast" && ok) f.overcast = (await overcast(test, p.overcast, channelledBefore > 0, boon === "power")).text;
   if (!ok) return say(mode, E.answerLine(f));
-  // 3. "Use", then what lands on each target
+  return inRun({ what, mode, scene, ct, actor, item, targets, f, test, msg: test.message, boon, columns: p.overcast, willing: p.willing, channelled: channelledBefore,
+    at: { sl: PC.rolledSl(test), skill: D.magickOf(actor)?.total ?? 0, need: D.neededFor(test, { cn: f.cn, channelled: channelledBefore }), power: boon === "power" } });
+}
+// The rest of a cast, in the run it is a line of: the run waits while PCs may dispel it, as long as it does for an
+// attack's result (blows-engine.js); then the DM is told, and the cast goes on by itself when they have picked.
+async function inRun(c) {
+  let timer = null;
+  const waited = new Promise((done) => {
+    const ms = M.runWaitMs ?? RUN_WAIT_MS;
+    c.asked = (_, now) => {
+      timer = setTimeout(() => { if (now().length) done(say(c.mode, E.offerWaitedLine({ what: c.what, names: now(), minutes: Math.max(1, Math.round(ms / 60000)) }))); }, ms);
+    };
+  });
+  const landing = dispelled(c);
+  landing.catch((e) => console.error("Malus magic | a cast's landing", e));
+  try { return await Promise.race([landing, waited]); } finally { clearTimeout(timer); }
+}
+// may it be dispelled (magic-dispel.js)? then it lands. before: the offers a reload found open on its card
+async function dispelled(c, before = null) {
+  const { f, test, mode } = c;
+  if (f.kind === "cast" && c.boon !== "unstoppable") {
+    const d = await (before ? D.askOn : D.dispels)({ msg: c.msg, test, spell: f.spell, caster: c.ct, scene: c.scene, targets: c.targets, willing: c.willing, mode, offer: true, asked: c.asked, ...c.at,
+      keep: { what: c.what, casterId: c.ct.id, itemId: c.item.id, targetIds: c.targets.map((t) => t.id), f, boon: c.boon, columns: c.columns, willing: c.willing, channelled: c.channelled, at: c.at } }, before);
+    f.dispels = d.texts;
+    Object.assign(f, roundOf(c.ct));
+    if (!d.stands) { f.outcome = "dispelled"; return say(mode, E.answerLine(f)); }
+  }
+  if (f.kind === "cast") f.overcast = (await overcast(test, c.columns, c.channelled > 0, c.boon === "power")).text;
+  return landOn(c);
+}
+// this window reloaded while PCs were asked: the cast as its card's flag keeps it
+async function goOn(msg, d) {
+  const k = d.keep, scene = G().scenes?.get?.(d.sceneId) ?? G().scenes?.active, by = (id) => tokensOf(scene).find((t) => t.id === id) ?? null;
+  const ct = by(k.casterId), test = msg.system?.test, item = test?.item ?? ct?.actor?.items?.get?.(k.itemId);
+  if (!ct || !test || !item) {
+    await msg.setFlag(MOD, "magicDispel", { ...d, state: "done" });
+    return say(d.mode, `${E.refusedLine(k.what, "the Gamemaster window reloaded while it waited, and its card or its caster is gone now: apply it by the spell's text, or let it go.")}`);
+  }
+  return dispelled({ what: k.what, mode: d.mode, scene, ct, actor: ct.actor, item, targets: k.targetIds.map(by).filter(Boolean), f: k.f, test, msg, boon: k.boon, columns: k.columns, willing: k.willing, channelled: k.channelled, at: k.at }, d);
+}
+// 3. "Use", then what lands on each target
+async function landOn({ mode, scene, ct, actor, item, targets, f, test, boon, willing }) {
+  if (f.kind === "cast") await D.castOn(scene, targets, castLores(actor, item));   // the Round's record of the Lore on them
   const u = await use(test, targets);
   if (u.error) f.notes.push(`(The system's magic card was not made: ${u.error}.)`);
   f.scripted = scripted(item); f.damaging = damaging(item);
@@ -353,7 +412,7 @@ async function cast({ p, what, mode, scene, ct, actor, item, targets, notes }) {
   const touch = E.isTouch(rangeOf(item));
   const waits = [];
   for (const tok of targets) {
-    const needs = E.touchNeedsTest({ touch, inFight: inFight(ct), willing: p.willing, same: tok === ct, casterSide: sideOf(ct), targetSide: sideOf(tok) });
+    const needs = E.touchNeedsTest({ touch, inFight: inFight(ct), willing, same: tok === ct, casterSide: sideOf(ct), targetSide: sideOf(tok) });
     if (!needs) { f.targets.push(await land(tok, { test, item, mode, msg: u.msg, boon, spell: item.name })); continue; }
     if (!F().running?.()) {   // the touch's Opposed Test is settled by the fight engine: off, it is the DM's to roll
       f.targets.push({ name: tok.name, touch: { won: false, text: `not rolled: fights by code are off; roll it with "> Attack: ${ct.name}, Unarmed on ${tok.name}" and apply the spell by its text` } });
@@ -442,9 +501,12 @@ export function initMagic() {
   G().socket.on(CHANNEL, (m) => { onSocket(m).catch((e) => console.warn("Malus magic | socket", e)); });
   try {
     PC.initPCMagic({ use, land, say, later, roundOf, armourOf, loresOf, spellLoresOf, windsOf, influenceOf, targetOf, rangeOf, areaOf, effectsOf,
-      scripted, damaging, inFight, strip });
-  } catch (e) { console.error("Malus magic | a player's caster (Build 2a)", e); }
+      scripted, damaging, inFight, strip,
+      sameLore, castOn: (scene, targets, actor, item) => D.castOn(scene, targets, castLores(actor, item)),   // Build 2b (magic-dispel.js)
+      dispels: D.dispels, weighAgain: D.weighAgain, neededFor: D.neededFor, magickTotal: (a) => D.magickOf(a)?.total ?? 0, onLet: D.onLet });
+    D.initDispel({ forcedDie, stepCost, goOn });
+  } catch (e) { console.error("Malus magic | a player's caster (Build 2)", e); }
   globalThis.MalusMagic = Object.assign(M, { line, touched, influence, statusLine, ask, onResist,
-    offers: PC.offers, takes: PC.takes, standing: PC.standing, interrupt: PC.interrupt, vent: PC.vent, heldOf: PC.heldOf, sinChanged: PC.sinChanged, dropCasts: PC.dropCasts, owedCasts: PC.owedCasts });
+    offers: () => [...PC.offers(), ...D.offers()], takes: (test) => PC.takes(test) || D.takes(test), dispelSwitch: D.dispelSwitch, standing: PC.standing, interrupt: PC.interrupt, vent: PC.vent, heldOf: PC.heldOf, sinChanged: PC.sinChanged, dropCasts: PC.dropCasts, owedCasts: PC.owedCasts });
   console.log("Malus magic | ready");
 }
