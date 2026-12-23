@@ -1,5 +1,5 @@
 {
- "about": "The world timeline (brief project-files/briefs/world-timeline.md): dated events from the books Dustin owns (src tier 1 4e books and modules, 2 End Times, 3 novels) and, where they are silent, from the Lexicanum fan wiki's timeline (tier 4, ranked below every book; Dustin's choice 2026-11-21), written in our own words; no record quotes a source. what is the GM truth, say what common folk say when the news comes, signs what could be seen beforehand where the book gives it. src names the book and page; also holds another source's different date. size, reach, far, regions, places and say are ours, never the books'. An event with adventure waits for the party. Made by tools/timeline/build-timeline.py; checked by tools/timeline/lint.mjs. GM material: never shown to players as it stands. Build 2 (the chain): pillars are the people, things and forces the books say events depend on; needs, any and ends are links the books make plain, each checked against its source; state durations and the one end record's place in the chain are ours.",
+ "about": "The world timeline (brief project-files/briefs/world-timeline.md): dated events from the books Dustin owns (src tier 1 4e books and modules, 2 End Times, 3 novels) and, where they are silent, from the Lexicanum fan wiki's timeline (tier 4, ranked below every book; Dustin's choice 2026-11-21), written in our own words; no record quotes a source. what is the GM truth, say what common folk say when the news comes, signs what could be seen beforehand where the book gives it. src names the book and page; also holds another source's different date. size, reach, far, regions, places and say are ours, never the books'. An event with adventure waits for the party. Made by tools/timeline/build-timeline.py; checked by tools/timeline/lint.mjs. GM material: never shown to players as it stands. Build 2 (the chain): pillars are the people, things and forces the books say events depend on; needs, any and ends are links the books make plain, each checked against its source; state durations and the one end record's place in the chain are ours. The branching timeline (brief project-files/briefs/branching-timeline.md): leans, with their strengths and effects, are ours, read from the sources they name; instead marks what a book itself says happens when another event does not.",
  "version": 1,
  "calendar": {
   "seasons": {
@@ -20609,6 +20609,18 @@
      "ref": "whfb.lexicanum.com/wiki/Timeline, 2512 to 2515 (citing Warhammer Armies: Orcs & Goblins (8th Edition) p.29)",
      "tier": 4
     }
+   ],
+   "leans": [
+    {
+     "on": "e-2512-butcher-s-hill",
+     "strength": "strong",
+     "effect": "smaller",
+     "because": "The crown he had found drove the warlord south and lent him his cunning at war.",
+     "src": {
+      "book": "Phil Kelly Sigmar's Blood The End Times Short Story",
+      "ref": "line 337"
+     }
+    }
    ]
   },
   {
@@ -20640,6 +20652,18 @@
      "book": "Lexicanum: Timeline (fan wiki)",
      "ref": "whfb.lexicanum.com/wiki/Timeline, 2515 (citing Warhammer Armies: Dwarfs (8th Edition) p.21)",
      "tier": 4
+    }
+   ],
+   "leans": [
+    {
+     "on": "p-thanquol",
+     "strength": "strong",
+     "effect": "smaller",
+     "because": "His botched summoning is what ruins both armies there.",
+     "src": {
+      "book": "Lexicanum: Timeline (fan wiki)",
+      "ref": "whfb.lexicanum.com/wiki/Timeline, 2515 (citing Warhammer Armies: Dwarfs (8th Edition) p.21)"
+     }
     }
    ]
   },
@@ -20803,6 +20827,18 @@
    "needs": [
     "p-khazrak",
     "p-boris-todbringer"
+   ],
+   "leans": [
+    {
+     "on": "e-2516-immelscheid",
+     "strength": "medium",
+     "effect": "smaller",
+     "because": "The Beastlord who sacked those Drakwald towns is the one the Graf hunts down.",
+     "src": {
+      "book": "Middenheim: City of the White Wolf",
+      "ref": "p. 157"
+     }
+    }
    ]
   },
   {
@@ -20867,6 +20903,18 @@
    "needs": [
     "p-khazrak",
     "p-boris-todbringer"
+   ],
+   "leans": [
+    {
+     "on": "e-2518-esterweld",
+     "strength": "strong",
+     "effect": "smaller",
+     "because": "The Beastlord takes an eye from the Graf to pay for the one he lost the year before.",
+     "src": {
+      "book": "Middenheim: City of the White Wolf",
+      "ref": "p. 157"
+     }
+    }
    ]
   },
   {
@@ -20956,6 +21004,9 @@
      "ref": "whfb.lexicanum.com/wiki/Timeline, 2519 (citing Warhammer Armies: Dwarfs (8th Edition) p.21)",
      "tier": 4
     }
+   ],
+   "needs": [
+    "p-gelt"
    ]
   },
   {
@@ -20999,6 +21050,41 @@
    ]
   },
   {
+   "id": "e-2520-vorgaz-ironjaw",
+   "when": {
+    "y": 2520
+   },
+   "order": 304,
+   "where": {
+    "region": "Averland"
+   },
+   "size": 4,
+   "tags": [
+    "orcs",
+    "war"
+   ],
+   "what": "No Imperial army stops Vorgaz Ironjaw's Waaagh! at Black Fire Pass, so it comes through into the Empire this year and not some years later. It has wrecked the Border Princes on the way, and more tribes have joined it.",
+   "say": "The greenskins are through Black Fire Pass. They burned their way across the Border Princes and now they are in Averland.",
+   "names": [
+    "Vorgaz Ironjaw",
+    "Black Fire Pass",
+    "Border Princes",
+    "Averland"
+   ],
+   "needs": [
+    "p-vorgaz"
+   ],
+   "instead": "e-2520-black-fire-pass",
+   "adventure": null,
+   "src": [
+    {
+     "book": "Empire in Ruins Companion",
+     "ref": "p. 43",
+     "tier": 1
+    }
+   ]
+  },
+  {
    "id": "e-2520-volkmar-grim",
    "when": {
     "y": 2520
@@ -21025,6 +21111,21 @@
      "book": "Lexicanum: Timeline (fan wiki)",
      "ref": "whfb.lexicanum.com/wiki/Timeline, 2520 (citing Sigmar's Blood p.5)",
      "tier": 4
+    }
+   ],
+   "needs": [
+    "p-volkmar"
+   ],
+   "leans": [
+    {
+     "on": "p-mannfred",
+     "strength": "strong",
+     "effect": "smaller",
+     "because": "The witch hunter is sent to look into talk that this vampire is back.",
+     "src": {
+      "book": "Sigmar's Blood The Lore",
+      "ref": "line 191-198"
+     }
     }
    ]
   },
@@ -21283,6 +21384,28 @@
      "ref": "line 163, 201",
      "tier": 2
     }
+   ],
+   "leans": [
+    {
+     "on": "e-2520-volkmar-grim",
+     "strength": "medium",
+     "effect": "smaller",
+     "because": "The dead witch hunter is how the vampire's letter reaches the Electors.",
+     "src": {
+      "book": "Sigmar's Blood The Lore",
+      "ref": "line 201-228"
+     }
+    },
+    {
+     "on": "e-2522-sylvania",
+     "strength": "strong",
+     "effect": "smaller",
+     "because": "Stripping the shrines made the ground ready for the rite that put out the sun.",
+     "src": {
+      "book": "Warhammer The End Times Volume I Nagash The Lore",
+      "ref": "line 3189-3197"
+     }
+    }
    ]
   },
   {
@@ -21308,7 +21431,9 @@
    ],
    "needs": [
     "p-mannfred",
-    "e-2522-sylvania-secedes"
+    "e-2522-sylvania-secedes",
+    "e-2512-butcher-s-hill",
+    "e-2515-osterwald"
    ],
    "adventure": null,
    "src": [
@@ -21353,6 +21478,28 @@
      "book": "Sigmar's Blood The Lore",
      "ref": "line 870, 1099",
      "tier": 2
+    }
+   ],
+   "leans": [
+    {
+     "on": "e-2522-crown-of-sorcery",
+     "strength": "strong",
+     "effect": "smaller",
+     "because": "Getting the stolen crown back is half of what he swears to do.",
+     "src": {
+      "book": "Sigmar's Blood The Lore",
+      "ref": "line 229-243"
+     }
+    },
+    {
+     "on": "e-2520-volkmar-grim",
+     "strength": "strong",
+     "effect": "smaller",
+     "because": "The body of his own witch hunter, dropped before the Electors, is what stirs him to act.",
+     "src": {
+      "book": "Sigmar's Blood The Lore",
+      "ref": "line 1024-1031"
+     }
     }
    ]
   },
@@ -21430,6 +21577,32 @@
      "ref": "whfb.lexicanum.com/wiki/Timeline, 2522 (citing Warhammer Armies: High Elves (8th Edition) p.33)",
      "tier": 4
     }
+   ],
+   "needs": [
+    "p-mannfred",
+    "p-aliathra"
+   ],
+   "leans": [
+    {
+     "on": "p-thorgrim",
+     "strength": "strong",
+     "effect": "smaller",
+     "because": "The dwarf king's throng is what gets the elves out alive.",
+     "src": {
+      "book": "Lexicanum: Timeline (fan wiki)",
+      "ref": "whfb.lexicanum.com/wiki/Timeline, 2522 (citing Warhammer Armies: High Elves (8th Edition) p.33)"
+     }
+    },
+    {
+     "on": "p-teclis",
+     "strength": "medium",
+     "effect": "smaller",
+     "because": "He is one of the two who lead the rescue.",
+     "src": {
+      "book": "Warhammer The End Times Volume I Nagash The Lore",
+      "ref": "line 919-929"
+     }
+    }
    ]
   },
   {
@@ -21495,6 +21668,18 @@
      "ref": "p. 91, line 8932",
      "tier": 2
     }
+   ],
+   "leans": [
+    {
+     "on": "e-2523-morrslieb-near",
+     "strength": "strong",
+     "effect": "smaller",
+     "because": "The quakes the near moon caused were the ratmen's signal to attack.",
+     "src": {
+      "book": "Warhammer The End Times Volume IV Thanquol The Lore",
+      "ref": "line 6385-6403"
+     }
+    }
    ]
   },
   {
@@ -21528,6 +21713,18 @@
      "book": "Warhammer The End Times Volume I Nagash The Lore",
      "ref": "p. 47, line 3277",
      "tier": 2
+    }
+   ],
+   "leans": [
+    {
+     "on": "p-arkhan",
+     "strength": "strong",
+     "effect": "smaller",
+     "because": "The liche stood behind the bastard prince's rebellion.",
+     "src": {
+      "book": "Warhammer The End Times Volume I Nagash The Lore",
+      "ref": "line 3775-3780"
+     }
     }
    ]
   },
@@ -21598,6 +21795,18 @@
      "ref": "line 3321",
      "tier": 2
     }
+   ],
+   "leans": [
+    {
+     "on": "e-2522-crown-of-sorcery",
+     "strength": "strong",
+     "effect": "smaller",
+     "because": "The crown is among the things the liche comes to claim.",
+     "src": {
+      "book": "Warhammer The End Times Volume I Nagash The Lore",
+      "ref": "line 3331-3343"
+     }
+    }
    ]
   },
   {
@@ -21631,6 +21840,18 @@
      "book": "Warhammer The End Times Volume I Nagash The Lore",
      "ref": "line 4131, 4141, 4150",
      "tier": 2
+    }
+   ],
+   "leans": [
+    {
+     "on": "e-2523-mannfred-arkhan",
+     "strength": "strong",
+     "effect": "smaller",
+     "because": "The raid was planned between the two, and the vampire lent some of his knights.",
+     "src": {
+      "book": "Warhammer The End Times Volume I Nagash The Lore",
+      "ref": "line 3757-3785"
+     }
     }
    ]
   },
@@ -21667,6 +21888,18 @@
      "book": "Warhammer The End Times Volume IV Thanquol The Lore",
      "ref": "line 1470, 1530, 1543",
      "tier": 2
+    }
+   ],
+   "leans": [
+    {
+     "on": "e-2522-skavenblight",
+     "strength": "medium",
+     "effect": "smaller",
+     "because": "The seers had sworn the moon would come nearer for the rising, and were late.",
+     "src": {
+      "book": "Warhammer The End Times Volume IV Thanquol The Lore",
+      "ref": "line 248-279"
+     }
     }
    ]
   },
@@ -21773,6 +22006,18 @@
    ],
    "needs": [
     "p-council-of-thirteen"
+   ],
+   "leans": [
+    {
+     "on": "e-2522-skavenblight",
+     "strength": "strong",
+     "effect": "smaller",
+     "because": "The rising in the south was the first stage; this is the second.",
+     "src": {
+      "book": "Warhammer The End Times Volume IV Thanquol The Lore",
+      "ref": "line 74-78"
+     }
+    }
    ]
   },
   {
@@ -21886,6 +22131,28 @@
      "ref": "line 6845",
      "tier": 2
     }
+   ],
+   "leans": [
+    {
+     "on": "e-2523-mannfred-arkhan",
+     "strength": "strong",
+     "effect": "smaller",
+     "because": "The armour kept there is the last of the relics those two agreed to gather.",
+     "src": {
+      "book": "Warhammer The End Times Volume I Nagash The Lore",
+      "ref": "line 3826-3843"
+     }
+    },
+    {
+     "on": "e-2523-arkhan-bretonnia",
+     "strength": "strong",
+     "effect": "later",
+     "because": "The pair left this keep until last, once the staff and the cursed blade were theirs.",
+     "src": {
+      "book": "Warhammer The End Times Volume I Nagash The Lore",
+      "ref": "line 3826-3843"
+     }
+    }
    ]
   },
   {
@@ -21920,6 +22187,18 @@
      "ref": "line 13582",
      "tier": 2
     }
+   ],
+   "leans": [
+    {
+     "on": "e-2522-volkmar-taken",
+     "strength": "strong",
+     "effect": "smaller",
+     "because": "Gelt built it partly on what he had learned ringing Sylvania when Volkmar was taken.",
+     "src": {
+      "book": "Warhammer The End Times Volume I Nagash The Lore",
+      "ref": "line 3189-3207"
+     }
+    }
    ]
   },
   {
@@ -21952,7 +22231,13 @@
    "needs": [
     "p-arkhan",
     "p-aliathra",
-    "e-2522-volkmar-taken"
+    "e-2522-volkmar-taken",
+    "e-2522-nagashizzar",
+    "e-2522-crown-of-sorcery",
+    "e-2523-mannfred-arkhan",
+    "e-2523-arkhan-bretonnia",
+    "e-2524-heldenhame",
+    "p-nagash"
    ],
    "ends": [
     "p-aliathra",
@@ -21997,7 +22282,8 @@
    ],
    "needs": [
     "p-nagash",
-    "e-2524-nagash-returns"
+    "e-2524-nagash-returns",
+    "p-great-vortex"
    ],
    "adventure": null,
    "src": [
@@ -22043,6 +22329,28 @@
      "ref": "line 10276, 10335",
      "tier": 2
     }
+   ],
+   "leans": [
+    {
+     "on": "e-2524-shyish-torn",
+     "strength": "strong",
+     "effect": "smaller",
+     "because": "He shares out among them a part of the death magic he had just torn loose.",
+     "src": {
+      "book": "Warhammer The End Times Volume I Nagash The Lore",
+      "ref": "line 10290-10302"
+     }
+    },
+    {
+     "on": "p-vlad",
+     "strength": "strong",
+     "effect": "smaller",
+     "because": "He is the one brought back.",
+     "src": {
+      "book": "Warhammer The End Times Volume I Nagash The Lore",
+      "ref": "line 10310-10348"
+     }
+    }
    ]
   },
   {
@@ -22084,6 +22392,28 @@
      "ref": "line 13938, 14402, 14504, 14976",
      "tier": 2
     }
+   ],
+   "leans": [
+    {
+     "on": "p-valten",
+     "strength": "strong",
+     "effect": "smaller",
+     "because": "The young smith is the one who holds the broken line together.",
+     "src": {
+      "book": "Warhammer The End Times Volume I Nagash The Lore",
+      "ref": "line 14490-14532"
+     }
+    },
+    {
+     "on": "p-gelt",
+     "strength": "strong",
+     "effect": "smaller",
+     "because": "He is the one who closes the breach.",
+     "src": {
+      "book": "Warhammer The End Times Volume I Nagash The Lore",
+      "ref": "line 14970-14992"
+     }
+    }
    ]
   },
   {
@@ -22120,6 +22450,18 @@
      "book": "Warhammer The End Times Volume I Nagash The Lore",
      "ref": "line 16893, 16937, 16965, 16978",
      "tier": 2
+    }
+   ],
+   "leans": [
+    {
+     "on": "e-2522-volkmar-taken",
+     "strength": "strong",
+     "effect": "later",
+     "because": "The Emperor is sure the old Theogonist, had he been there, would have kept the priests at the wall.",
+     "src": {
+      "book": "Warhammer The End Times Volume I Nagash The Lore",
+      "ref": "line 16937-16950"
+     }
     }
    ]
   },
@@ -22162,6 +22504,38 @@
      "ref": "line 17224, 17841, 18347, 18479, 18569",
      "tier": 2
     }
+   ],
+   "leans": [
+    {
+     "on": "e-2524-mortarchs",
+     "strength": "strong",
+     "effect": "smaller",
+     "because": "Both vampire lords on that field, the ally and the traitor, first marched north for the risen Nagash.",
+     "src": {
+      "book": "Warhammer The End Times Volume I Nagash The Lore",
+      "ref": "line 10345-10363"
+     }
+    },
+    {
+     "on": "p-vlad",
+     "strength": "strong",
+     "effect": "smaller",
+     "because": "His dead rise out of the river to help the Emperor.",
+     "src": {
+      "book": "Warhammer The End Times Volume I Nagash The Lore",
+      "ref": "line 17833-17860"
+     }
+    },
+    {
+     "on": "p-gelt",
+     "strength": "medium",
+     "effect": "smaller",
+     "because": "He raises the newly slain to fight again, and abandons them when the Emperor drops.",
+     "src": {
+      "book": "Warhammer The End Times Volume I Nagash The Lore",
+      "ref": "line 17879-17884"
+     }
+    }
    ]
   },
   {
@@ -22197,6 +22571,18 @@
      "book": "Warhammer The End Times Volume IV Thanquol The Lore",
      "ref": "line 11829",
      "tier": 2
+    }
+   ],
+   "leans": [
+    {
+     "on": "e-2524-karak-azul",
+     "strength": "strong",
+     "effect": "smaller",
+     "because": "With that hold gone and the rest beset, nobody could send the king any aid.",
+     "src": {
+      "book": "Warhammer The End Times Volume IV Thanquol The Lore",
+      "ref": "line 9340-9356"
+     }
     }
    ]
   },
@@ -22235,6 +22621,18 @@
      "ref": "line 13368",
      "tier": 2
     }
+   ],
+   "leans": [
+    {
+     "on": "e-2523-karak-eight-peaks",
+     "strength": "loose",
+     "effect": "smaller",
+     "because": "The same war of the ratmen under the same mountains.",
+     "src": {
+      "book": "Warhammer The End Times Volume IV Thanquol The Lore",
+      "ref": "line 9405-9430"
+     }
+    }
    ]
   },
   {
@@ -22263,6 +22661,18 @@
      "book": "Warhammer The End Times Volume IV Thanquol The Lore",
      "ref": "line 11889",
      "tier": 2
+    }
+   ],
+   "leans": [
+    {
+     "on": "e-2524-karak-azul",
+     "strength": "loose",
+     "effect": "smaller",
+     "because": "One more blow in the ratmen's single plan against all the holds.",
+     "src": {
+      "book": "Warhammer The End Times Volume IV Thanquol The Lore",
+      "ref": "line 11868-11892"
+     }
     }
    ]
   },
@@ -22336,6 +22746,18 @@
      "ref": "p. 81, line 8002",
      "tier": 2
     }
+   ],
+   "leans": [
+    {
+     "on": "e-2525-malekith-phoenix-king",
+     "strength": "strong",
+     "effect": "smaller",
+     "because": "The shrine was under attack while he walked its flame, and he left it a ruin behind him.",
+     "src": {
+      "book": "Warhammer The End Times Volume III Khaine The Lore",
+      "ref": "line 7985-8024"
+     }
+    }
    ]
   },
   {
@@ -22365,6 +22787,18 @@
      "book": "Warhammer The End Times Volume II Glottkin The Lore",
      "ref": "p. 9, line 347",
      "tier": 2
+    }
+   ],
+   "leans": [
+    {
+     "on": "e-2523-morrslieb-near",
+     "strength": "medium",
+     "effect": "smaller",
+     "because": "The moon had been hauled close not two years before.",
+     "src": {
+      "book": "Warhammer The End Times Volume II Glottkin The Lore",
+      "ref": "line 347-360"
+     }
     }
    ]
   },
@@ -22400,7 +22834,8 @@
     }
    ],
    "needs": [
-    "e-2525-glottkin-chosen"
+    "e-2525-glottkin-chosen",
+    "p-glottkin"
    ]
   },
   {
@@ -22443,7 +22878,19 @@
     "tag": "war",
     "region": "Nordland",
     "days": 120
-   }
+   },
+   "leans": [
+    {
+     "on": "e-2525-marienburg-falls",
+     "strength": "medium",
+     "effect": "smaller",
+     "because": "He lands while his allies are busy with the port; it is one attack in several parts.",
+     "src": {
+      "book": "Warhammer The End Times Volume II Glottkin The Lore",
+      "ref": "line 2680-2695"
+     }
+    }
+   ]
   },
   {
    "id": "e-2525-gulf-kislev",
@@ -22475,6 +22922,9 @@
      "ref": "p. 59, line 4289",
      "tier": 2
     }
+   ],
+   "needs": [
+    "e-2525-glottkin-chosen"
    ]
   },
   {
@@ -22511,6 +22961,18 @@
    ],
    "needs": [
     "e-2525-glottkin-chosen"
+   ],
+   "leans": [
+    {
+     "on": "e-2525-gulf-kislev",
+     "strength": "strong",
+     "effect": "smaller",
+     "because": "The raised wreck is the ship that brought him and his riders south.",
+     "src": {
+      "book": "Warhammer The End Times Volume II Glottkin The Lore",
+      "ref": "line 4289-4361"
+     }
+    }
    ]
   },
   {
@@ -22576,6 +23038,28 @@
      "ref": "p. 153, line 14737",
      "tier": 2
     }
+   ],
+   "leans": [
+    {
+     "on": "e-2523-lustria-meteors",
+     "strength": "strong",
+     "effect": "smaller",
+     "because": "The fight over the moon had left the slann too spent to guard their cities.",
+     "src": {
+      "book": "Warhammer The End Times Volume IV Thanquol The Lore",
+      "ref": "line 14751-14773"
+     }
+    },
+    {
+     "on": "e-2524-clan-pestilens",
+     "strength": "strong",
+     "effect": "smaller",
+     "because": "It is the same assault, driven back once and begun again with more ratmen.",
+     "src": {
+      "book": "Warhammer The End Times Volume IV Thanquol The Lore",
+      "ref": "line 12037-12044"
+     }
+    }
    ]
   },
   {
@@ -22609,6 +23093,18 @@
      "book": "Warhammer The End Times Volume IV Thanquol The Lore",
      "ref": "p. 217, line 21142",
      "tier": 2
+    }
+   ],
+   "leans": [
+    {
+     "on": "e-2524-barak-varr",
+     "strength": "loose",
+     "effect": "smaller",
+     "because": "The same war of the ratmen on the dwarf holds.",
+     "src": {
+      "book": "Warhammer The End Times Volume IV Thanquol The Lore",
+      "ref": "line 11868-11892"
+     }
     }
    ]
   },
@@ -22646,6 +23142,28 @@
      "ref": "line 26113, 26155, 26220",
      "tier": 2
     }
+   ],
+   "leans": [
+    {
+     "on": "e-2524-mortarchs",
+     "strength": "strong",
+     "effect": "smaller",
+     "because": "Six of the nine lords he had called to him lead his armies into the desert.",
+     "src": {
+      "book": "Warhammer The End Times Volume I Nagash The Lore",
+      "ref": "line 10362-10375"
+     }
+    },
+    {
+     "on": "e-2524-shyish-torn",
+     "strength": "strong",
+     "effect": "smaller",
+     "because": "Through the death wind he turned lords of two of the old cities to his side.",
+     "src": {
+      "book": "Warhammer The End Times Volume I Nagash The Lore",
+      "ref": "line 23566-23573"
+     }
+    }
    ]
   },
   {
@@ -22678,6 +23196,18 @@
      "book": "Warhammer The End Times Volume I Nagash The Lore",
      "ref": "line 26249",
      "tier": 2
+    }
+   ],
+   "leans": [
+    {
+     "on": "e-2524-mortarchs",
+     "strength": "medium",
+     "effect": "smaller",
+     "because": "The lords he called back sit in council with him while that host marches.",
+     "src": {
+      "book": "Warhammer The End Times Volume I Nagash The Lore",
+      "ref": "line 26249-26256"
+     }
     }
    ]
   },
@@ -22817,7 +23347,8 @@
     "Kurt Helborg"
    ],
    "needs": [
-    "p-louen"
+    "p-louen",
+    "e-2525-glottkin-chosen"
    ],
    "adventure": null,
    "src": [
@@ -22825,6 +23356,28 @@
      "book": "Warhammer The End Times Volume II Glottkin The Lore",
      "ref": "line 4905",
      "tier": 2
+    }
+   ],
+   "leans": [
+    {
+     "on": "e-2525-grave-moss",
+     "strength": "strong",
+     "effect": "smaller",
+     "because": "The curses on the Empire, the choked rivers among them, were known in Bretonnia when its king rode.",
+     "src": {
+      "book": "Warhammer The End Times Volume II Glottkin The Lore",
+      "ref": "line 4780-4830"
+     }
+    },
+    {
+     "on": "e-2525-marienburg-falls",
+     "strength": "medium",
+     "effect": "smaller",
+     "because": "The host that took the port is one of the three closing on the capital he rides to save.",
+     "src": {
+      "book": "Warhammer The End Times Volume II Glottkin The Lore",
+      "ref": "line 5952-5957, 6675-6684"
+     }
     }
    ]
   },
@@ -22935,6 +23488,18 @@
      "ref": "line 5949",
      "tier": 2
     }
+   ],
+   "leans": [
+    {
+     "on": "e-2525-grave-moss",
+     "strength": "strong",
+     "effect": "smaller",
+     "because": "The tribes come up the river on foot, over the moss that covers it.",
+     "src": {
+      "book": "Warhammer The End Times Volume II Glottkin The Lore",
+      "ref": "line 5945-5970"
+     }
+    }
    ]
   },
   {
@@ -22980,6 +23545,78 @@
      "ref": "line 6411, 6828, 7044, 7726",
      "tier": 2
     }
+   ],
+   "leans": [
+    {
+     "on": "e-2525-herdstones",
+     "strength": "strong",
+     "effect": "smaller",
+     "because": "The burst herdstones became gates for daemons, and the shaman brought the beastmen in.",
+     "src": {
+      "book": "Warhammer The End Times Volume II Glottkin The Lore",
+      "ref": "line 7327-7336"
+     }
+    },
+    {
+     "on": "e-2525-orghotts-daemonspew",
+     "strength": "strong",
+     "effect": "smaller",
+     "because": "His is the attack from the east.",
+     "src": {
+      "book": "Warhammer The End Times Volume II Glottkin The Lore",
+      "ref": "line 6676-6686"
+     }
+    },
+    {
+     "on": "e-2525-talabheim-plague",
+     "strength": "strong",
+     "effect": "smaller",
+     "because": "The daemons and bull-men won outside that city follow on to this one.",
+     "src": {
+      "book": "Warhammer The End Times Volume II Glottkin The Lore",
+      "ref": "line 5988-6003"
+     }
+    },
+    {
+     "on": "e-2525-gutrot-spume",
+     "strength": "strong",
+     "effect": "smaller",
+     "because": "His host is one of the three that close in on the capital.",
+     "src": {
+      "book": "Warhammer The End Times Volume II Glottkin The Lore",
+      "ref": "line 6676-6686"
+     }
+    },
+    {
+     "on": "e-2525-altdorf-2",
+     "strength": "strong",
+     "effect": "smaller",
+     "because": "The fog readied the streets for the great summoning.",
+     "src": {
+      "book": "Warhammer The End Times Volume II Glottkin The Lore",
+      "ref": "line 6670-6712"
+     }
+    },
+    {
+     "on": "e-2525-grave-moss",
+     "strength": "strong",
+     "effect": "smaller",
+     "because": "The moss made a road of the river for the northmen.",
+     "src": {
+      "book": "Warhammer The End Times Volume II Glottkin The Lore",
+      "ref": "line 5950-5966"
+     }
+    },
+    {
+     "on": "p-vlad",
+     "strength": "strong",
+     "effect": "smaller",
+     "because": "His dead take back the streets, and a title is the price.",
+     "src": {
+      "book": "Warhammer The End Times Volume II Glottkin The Lore",
+      "ref": "line 8148-8154"
+     }
+    }
    ]
   },
   {
@@ -23021,6 +23658,18 @@
      "ref": "line 8738, 8782, 8871",
      "tier": 2
     }
+   ],
+   "leans": [
+    {
+     "on": "p-vlad",
+     "strength": "strong",
+     "effect": "smaller",
+     "because": "He is the one who destroys the plague doctor once the king is dead.",
+     "src": {
+      "book": "Warhammer The End Times Volume II Glottkin The Lore",
+      "ref": "line 8796-8873"
+     }
+    }
    ]
   },
   {
@@ -23058,6 +23707,18 @@
      "book": "Warhammer The End Times Volume II Glottkin The Lore",
      "ref": "line 9164, 10091, 10101",
      "tier": 2
+    }
+   ],
+   "leans": [
+    {
+     "on": "p-gregor-martak",
+     "strength": "strong",
+     "effect": "smaller",
+     "because": "He finds the lost Emperor and mends the wing of the griffon that carries him home.",
+     "src": {
+      "book": "Warhammer The End Times Volume II Glottkin The Lore",
+      "ref": "line 6511-6524"
+     }
     }
    ]
   },
@@ -23124,6 +23785,18 @@
      "ref": "line 10272",
      "tier": 2
     }
+   ],
+   "leans": [
+    {
+     "on": "e-2525-altdorf-siege",
+     "strength": "strong",
+     "effect": "later",
+     "because": "The Glottkin were sent to break the Empire first, so the next blow could finish it.",
+     "src": {
+      "book": "Warhammer The End Times Volume II Glottkin The Lore",
+      "ref": "line 10290-10310"
+     }
+    }
    ]
   },
   {
@@ -23165,6 +23838,18 @@
      "ref": "line 13145, 13394, 14601, 14642, 14669",
      "tier": 2
     }
+   ],
+   "leans": [
+    {
+     "on": "e-2524-clan-pestilens",
+     "strength": "strong",
+     "effect": "smaller",
+     "because": "The city was one target of that scattered offensive.",
+     "src": {
+      "book": "Warhammer The End Times Volume IV Thanquol The Lore",
+      "ref": "line 12041-12082"
+     }
+    }
    ]
   },
   {
@@ -23201,6 +23886,28 @@
      "ref": "line 7990, 8418",
      "tier": 2
     }
+   ],
+   "leans": [
+    {
+     "on": "e-2524-nagash-returns",
+     "strength": "strong",
+     "effect": "smaller",
+     "because": "The Everchild's death in the rite is what lets loose the madness in her father, his rival.",
+     "src": {
+      "book": "Warhammer The End Times Volume III Khaine The Lore",
+      "ref": "line 4100-4135"
+     }
+    },
+    {
+     "on": "p-teclis",
+     "strength": "strong",
+     "effect": "smaller",
+     "because": "He brings him to the flame and talks the elves into taking him.",
+     "src": {
+      "book": "Warhammer The End Times Volume III Khaine The Lore",
+      "ref": "line 7960-7990"
+     }
+    }
    ]
   },
   {
@@ -23229,7 +23936,9 @@
    ],
    "needs": [
     "p-malekith",
-    "p-great-vortex"
+    "p-great-vortex",
+    "e-2524-shyish-torn",
+    "p-teclis"
    ],
    "ends": [
     "p-great-vortex"
@@ -23245,6 +23954,18 @@
      "book": "Warhammer The End Times Volume IV Thanquol The Lore",
      "ref": "line 14863",
      "tier": 2
+    }
+   ],
+   "leans": [
+    {
+     "on": "e-2525-malekith-phoenix-king",
+     "strength": "strong",
+     "effect": "smaller",
+     "because": "As king he has to be talked into it, and the war against his rule follows him to the isle.",
+     "src": {
+      "book": "Warhammer The End Times Volume III Khaine The Lore",
+      "ref": "line 11500-11530"
+     }
     }
    ]
   },
@@ -23320,6 +24041,18 @@
    "needs": [
     "e-2525-ulthuan-sinks",
     "p-malekith"
+   ],
+   "leans": [
+    {
+     "on": "e-2525-malekith-phoenix-king",
+     "strength": "medium",
+     "effect": "smaller",
+     "because": "The same lord, first on the one throne and then on the other.",
+     "src": {
+      "book": "Warhammer The End Times Volume V Archaon The Lore",
+      "ref": "line 9513-9535"
+     }
+    }
    ]
   },
   {
@@ -23428,6 +24161,18 @@
      "ref": "line 21618, 21851, 22627, 22661",
      "tier": 2
     }
+   ],
+   "leans": [
+    {
+     "on": "e-2524-belegar-falls",
+     "strength": "strong",
+     "effect": "smaller",
+     "because": "The ratmen who won that hold were emptied out of it for this attack.",
+     "src": {
+      "book": "Warhammer The End Times Volume IV Thanquol The Lore",
+      "ref": "line 21690-21700"
+     }
+    }
    ]
   },
   {
@@ -23503,6 +24248,58 @@
    ],
    "needs": [
     "p-boris-todbringer"
+   ],
+   "leans": [
+    {
+     "on": "e-2519-norderingen",
+     "strength": "strong",
+     "effect": "smaller",
+     "because": "He rides for revenge on the beast that put out his eye.",
+     "src": {
+      "book": "Josh Reynolds The Lord of the End Times The End Times Book 5",
+      "ref": "line 109-113"
+     }
+    },
+    {
+     "on": "p-khazrak",
+     "strength": "strong",
+     "effect": "smaller",
+     "because": "Finding that one foe is the only reason he is out there.",
+     "src": {
+      "book": "Josh Reynolds The Lord of the End Times The End Times Book 5",
+      "ref": "line 109-113"
+     }
+    },
+    {
+     "on": "p-valten",
+     "strength": "strong",
+     "effect": "later",
+     "because": "He could leave because he had someone to hand his city to.",
+     "src": {
+      "book": "Josh Reynolds The Lord of the End Times The End Times Book 5",
+      "ref": "line 125-135"
+     }
+    },
+    {
+     "on": "e-2527-altdorf-falls",
+     "strength": "strong",
+     "effect": "later",
+     "because": "The man who took the city off his hands came north only once the capital had gone.",
+     "src": {
+      "book": "Warhammer The End Times Volume IV Thanquol The Lore",
+      "ref": "line 17777-17799, 17950-17963"
+     }
+    },
+    {
+     "on": "e-2525-herdstones",
+     "strength": "loose",
+     "effect": "smaller",
+     "because": "Beastmen of the same forest, where the great rite had been worked two summers before.",
+     "src": {
+      "book": "Josh Reynolds The Lord of the End Times The End Times Book 5",
+      "ref": "line 105-113"
+     }
+    }
    ]
   },
   {
@@ -23541,6 +24338,48 @@
      "book": "Warhammer The End Times Volume IV Thanquol The Lore",
      "ref": "line 18339",
      "tier": 2
+    }
+   ],
+   "leans": [
+    {
+     "on": "e-2519-norderingen",
+     "strength": "strong",
+     "effect": "smaller",
+     "because": "It is the end of the long feud between the two.",
+     "src": {
+      "book": "Warhammer The End Times Volume IV Thanquol The Lore",
+      "ref": "line 17933-17940"
+     }
+    },
+    {
+     "on": "e-2527-altdorf-falls",
+     "strength": "strong",
+     "effect": "later",
+     "because": "Only after the capital was lost did help come north and free the Graf to go.",
+     "src": {
+      "book": "Warhammer The End Times Volume IV Thanquol The Lore",
+      "ref": "line 17777-17800"
+     }
+    },
+    {
+     "on": "p-valten",
+     "strength": "strong",
+     "effect": "later",
+     "because": "The Graf leaves the moment he has this man to put in charge.",
+     "src": {
+      "book": "Warhammer The End Times Volume IV Thanquol The Lore",
+      "ref": "line 17950-17963"
+     }
+    },
+    {
+     "on": "e-2525-herdstones",
+     "strength": "loose",
+     "effect": "smaller",
+     "because": "Beastmen of the same forest, now wilder than the Graf's huntsmen have ever known them.",
+     "src": {
+      "book": "Warhammer The End Times Volume IV Thanquol The Lore",
+      "ref": "line 17945-17952"
+     }
     }
    ]
   },
@@ -23620,6 +24459,48 @@
      "ref": "line 17608, 17729",
      "tier": 2
     }
+   ],
+   "leans": [
+    {
+     "on": "e-2525-nuln-falls",
+     "strength": "loose",
+     "effect": "smaller",
+     "because": "The same skaven rising that took the foundry city also ringed the capital.",
+     "src": {
+      "book": "Warhammer The End Times Volume IV Thanquol The Lore",
+      "ref": "line 17644-17651"
+     }
+    },
+    {
+     "on": "p-valten",
+     "strength": "strong",
+     "effect": "smaller",
+     "because": "He is one of the two who lead the feint to the north.",
+     "src": {
+      "book": "Warhammer The End Times Volume IV Thanquol The Lore",
+      "ref": "line 17685-17732"
+     }
+    },
+    {
+     "on": "p-gregor-martak",
+     "strength": "strong",
+     "effect": "smaller",
+     "because": "He shares the lead of the feint, and the spirits and crows he conjures clear its way.",
+     "src": {
+      "book": "Warhammer The End Times Volume IV Thanquol The Lore",
+      "ref": "line 17685-17732"
+     }
+    },
+    {
+     "on": "p-karl-franz",
+     "strength": "strong",
+     "effect": "smaller",
+     "because": "He is the one who breaks out to the south.",
+     "src": {
+      "book": "Warhammer The End Times Volume IV Thanquol The Lore",
+      "ref": "line 17726-17740"
+     }
+    }
    ]
   },
   {
@@ -23654,6 +24535,18 @@
      "book": "Warhammer The End Times Volume IV Thanquol The Lore",
      "ref": "line 17553",
      "tier": 2
+    }
+   ],
+   "leans": [
+    {
+     "on": "e-2525-nuln-falls",
+     "strength": "medium",
+     "effect": "smaller",
+     "because": "The same grey seer stands behind both.",
+     "src": {
+      "book": "Warhammer The End Times Volume IV Thanquol The Lore",
+      "ref": "line 13417-13435"
+     }
     }
    ]
   },
@@ -23701,6 +24594,48 @@
      "ref": "line 18373, 19072, 20528, 20575, 20590",
      "tier": 2
     }
+   ],
+   "leans": [
+    {
+     "on": "e-2527-skaven-pledge",
+     "strength": "strong",
+     "effect": "smaller",
+     "because": "Sworn to him now, the ratmen gas two gatehouses from within and drop the drawbridges.",
+     "src": {
+      "book": "Warhammer The End Times Volume IV Thanquol The Lore",
+      "ref": "line 18749-18833"
+     }
+    },
+    {
+     "on": "e-2527-todbringer-khazrak",
+     "strength": "strong",
+     "effect": "smaller",
+     "because": "The Graf and the knights he took with him are missing from the walls.",
+     "src": {
+      "book": "Warhammer The End Times Volume IV Thanquol The Lore",
+      "ref": "line 18052-18060"
+     }
+    },
+    {
+     "on": "p-valten",
+     "strength": "strong",
+     "effect": "smaller",
+     "because": "He leads the city's defence until a Verminlord cuts him down at the temple.",
+     "src": {
+      "book": "Warhammer The End Times Volume IV Thanquol The Lore",
+      "ref": "line 20528-20534"
+     }
+    },
+    {
+     "on": "p-gregor-martak",
+     "strength": "strong",
+     "effect": "smaller",
+     "because": "The winter god lends him the last of its might, and the blizzard is his.",
+     "src": {
+      "book": "Warhammer The End Times Volume IV Thanquol The Lore",
+      "ref": "line 19060-19085"
+     }
+    }
    ]
   },
   {
@@ -23734,6 +24669,18 @@
    ],
    "needs": [
     "e-2528-black-pyramid"
+   ],
+   "leans": [
+    {
+     "on": "e-2524-mortarchs",
+     "strength": "medium",
+     "effect": "smaller",
+     "because": "She is one of the servants he had called to him.",
+     "src": {
+      "book": "Warhammer The End Times Volume I Nagash The Lore",
+      "ref": "line 10262-10265"
+     }
+    }
    ]
   },
   {
@@ -23770,6 +24717,28 @@
    "needs": [
     "e-2527-altdorf-falls",
     "p-karl-franz"
+   ],
+   "leans": [
+    {
+     "on": "e-2527-middenheim-falls",
+     "strength": "strong",
+     "effect": "smaller",
+     "because": "It is the last city only because the one in the north is gone too.",
+     "src": {
+      "book": "Warhammer The End Times Volume V Archaon The Lore",
+      "ref": "line 329-345"
+     }
+    },
+    {
+     "on": "e-2525-nuln-falls",
+     "strength": "strong",
+     "effect": "smaller",
+     "because": "It is the last city only because the foundry city to the south is gone too.",
+     "src": {
+      "book": "Warhammer The End Times Volume V Archaon The Lore",
+      "ref": "line 329-345"
+     }
+    }
    ]
   },
   {
@@ -23808,6 +24777,28 @@
    "needs": [
     "p-nagash",
     "e-2525-dead-march-north"
+   ],
+   "leans": [
+    {
+     "on": "e-2524-shyish-torn",
+     "strength": "strong",
+     "effect": "smaller",
+     "because": "His new realm runs on the death wind he stole.",
+     "src": {
+      "book": "Warhammer The End Times Volume V Archaon The Lore",
+      "ref": "line 158-166"
+     }
+    },
+    {
+     "on": "e-2522-sylvania-secedes",
+     "strength": "strong",
+     "effect": "smaller",
+     "because": "He builds on the vampire's old spells of darkness.",
+     "src": {
+      "book": "Warhammer The End Times Volume V Archaon The Lore",
+      "ref": "line 4658-4680"
+     }
+    }
    ]
   },
   {
@@ -23844,6 +24835,18 @@
      "book": "Warhammer The End Times Volume V Archaon The Lore",
      "ref": "line 13529, 13747",
      "tier": 2
+    }
+   ],
+   "leans": [
+    {
+     "on": "p-mannfred",
+     "strength": "strong",
+     "effect": "smaller",
+     "because": "He is the gift that tips the council toward an alliance.",
+     "src": {
+      "book": "Warhammer The End Times Volume V Archaon The Lore",
+      "ref": "line 13732-13757"
+     }
     }
    ]
   },
@@ -23963,6 +24966,18 @@
      "ref": "line 2415, 2835, 4353, 4497, 4624",
      "tier": 2
     }
+   ],
+   "leans": [
+    {
+     "on": "p-gelt",
+     "strength": "strong",
+     "effect": "smaller",
+     "because": "His wall of metal buys the time, and his magic then carries the survivors out.",
+     "src": {
+      "book": "Warhammer The End Times Volume V Archaon The Lore",
+      "ref": "line 4489-4505"
+     }
+    }
    ]
   },
   {
@@ -24000,6 +25015,28 @@
      "ref": "line 7626, 9222, 9339, 9470",
      "tier": 2
     }
+   ],
+   "leans": [
+    {
+     "on": "e-2527-skaven-pledge",
+     "strength": "strong",
+     "effect": "smaller",
+     "because": "With the skaven sworn to the Everchosen, the warlock takes on a task he would rather have refused.",
+     "src": {
+      "book": "Warhammer The End Times Volume V Archaon The Lore",
+      "ref": "line 8071-8079"
+     }
+    },
+    {
+     "on": "e-2524-mortarchs",
+     "strength": "medium",
+     "effect": "smaller",
+     "because": "The queen left in charge of Sylvania is one of the servants he called back.",
+     "src": {
+      "book": "Warhammer The End Times Volume V Archaon The Lore",
+      "ref": "line 9466-9490"
+     }
+    }
    ]
   },
   {
@@ -24036,6 +25073,18 @@
      "ref": "line 12940, 13403",
      "tier": 2
     }
+   ],
+   "leans": [
+    {
+     "on": "p-gelt",
+     "strength": "strong",
+     "effect": "smaller",
+     "because": "The survivors who reach the forest are the ones his magic got out of Averheim.",
+     "src": {
+      "book": "Warhammer The End Times Volume V Archaon The Lore",
+      "ref": "line 4572-4592"
+     }
+    }
    ]
   },
   {
@@ -24071,6 +25120,18 @@
      "book": "Warhammer The End Times Volume V Archaon The Lore",
      "ref": "line 13169, 14524",
      "tier": 2
+    }
+   ],
+   "leans": [
+    {
+     "on": "e-2527-skaven-pledge",
+     "strength": "strong",
+     "effect": "smaller",
+     "because": "The ratmen sworn to him take on the dig and drive the slaves who haul out the rock.",
+     "src": {
+      "book": "Warhammer The End Times Volume V Archaon The Lore",
+      "ref": "line 7122-7151"
+     }
     }
    ]
   },
@@ -24152,6 +25213,28 @@
      "ref": "line 22906, 23068, 23088, 23297, 23324, 23408, 23466",
      "tier": 2
     }
+   ],
+   "leans": [
+    {
+     "on": "p-mannfred",
+     "strength": "strong",
+     "effect": "smaller",
+     "because": "His stab in the back is what breaks the ring round the rift.",
+     "src": {
+      "book": "Warhammer The End Times Volume V Archaon The Lore",
+      "ref": "line 23294-23312"
+     }
+    },
+    {
+     "on": "p-gelt",
+     "strength": "strong",
+     "effect": "smaller",
+     "because": "He holds one of the winds, and with him goes the hope of shutting the rift.",
+     "src": {
+      "book": "Warhammer The End Times Volume V Archaon The Lore",
+      "ref": "line 23294-23312"
+     }
+    }
    ]
   },
   {
@@ -24187,6 +25270,18 @@
      "book": "Warhammer The End Times Volume V Archaon The Lore",
      "ref": "line 23329, 23672, 23689",
      "tier": 2
+    }
+   ],
+   "leans": [
+    {
+     "on": "p-mannfred",
+     "strength": "strong",
+     "effect": "later",
+     "because": "Until he turns on them, the Incarnates are holding the rift in.",
+     "src": {
+      "book": "Warhammer The End Times Volume V Archaon The Lore",
+      "ref": "line 23294-23329"
+     }
     }
    ]
   }

@@ -82,6 +82,8 @@ def alert_loop():
                 d.tick(now, c, rc)
             if B.ROLL_DESK is not None:
                 B.ROLL_DESK.idle(now)                # a warm roll desk with nothing to tell for ten minutes is let go
+            if B.RULE_ZERO is not None:
+                B.RULE_ZERO.idle(now)                # and so is the Rule Zero check
         except Exception as e:
             B.log(f"alert loop error: {e!r}")
             time.sleep(5)
@@ -171,6 +173,7 @@ class EyesPart:
         with self.ev_lock:
             self.events.extend(kept)
             del self.events[:-500]                          # a long quiet stretch never grows without end
+        self._rz_hands(kept, now)                           # what players did with their own hands, for the Rule Zero check
         items = W.alert_items(kept, zero_wounds=c["zero_wounds_alert"])
         lines = [a["line"] for a in items]
         if lines:

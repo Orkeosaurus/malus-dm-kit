@@ -317,6 +317,37 @@ class Gate(unittest.TestCase):
         self.assertEqual(self.check({"health": None}, on)["state"], "info")
 
 
+class RuleZero(unittest.TestCase):
+    """The Rule Zero check's line (2026-12-23, issue #127): its switches, warm or not, tonight's counts."""
+    def check(self, answer=None, err=None, st=None):
+        def get(url):
+            self.assertTrue(url.endswith("/rule-zero"))
+            if err:
+                raise err
+            return answer
+        return cm.check_rule_zero(dict(C, bridge_url="http://127.0.0.1:30777"), st or {"health": {}}, get=get)
+
+    def test_on_watching_off_and_down(self):
+        on = {"rule_zero": {"tutorial": "cut", "campaign": "watch"}, "ready": True,
+              "tonight": {"read": 31, "cut": 2, "not_read": 1, "ms": 850}}
+        r = self.check(on)
+        self.assertEqual((r["state"], r["detail"]), ("ok", "Sandbox on, campaign watching only. Warm. Tonight: 31 replies read, 2 cut, "
+                                                           "1 not read."))
+        r = self.check(dict(on, rule_zero={"tutorial": "watch", "campaign": "watch"}))
+        self.assertIn("31 replies read, 2 it would have cut, 1 not read", r["detail"])
+        r = self.check(dict(on, ready=False, tonight={"read": 0, "cut": 0, "not_read": 0}))
+        self.assertEqual(r["detail"], "Sandbox on, campaign watching only. It warms up with the DM's first turn. Nothing read yet tonight.")
+        r = self.check({"rule_zero": {"tutorial": "off", "campaign": "off"}})
+        self.assertEqual(r["state"], "info")
+        self.assertIn("switched off", r["detail"])
+        self.assertEqual(self.check(err=TimeoutError())["state"], "warn")
+        self.assertEqual(self.check(on, st={"health": None})["state"], "info")
+
+    def test_it_is_one_of_balthasars_jobs(self):
+        self.assertIn("rulezero", cm.ORDER)
+        self.assertEqual(cm.MAGI_ROWS["rulezero"], (cm.BALTHASAR, "Rule Zero check"))
+
+
 class Gather(unittest.TestCase):
     """The gather line (2026-11-25, issue #57): the wait setting and the last hold, from the files."""
     def test_the_setting_and_the_last_hold(self):

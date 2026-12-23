@@ -30,6 +30,7 @@ import usage_report as UR
 RECENT = 14               # the jobs the board lists
 BEAT_SECONDS = 5          # nothing changed: written again this often, since the board drops a feed older than 15 s
 FAILING_SECONDS = 10      # the file could not be written for this long: said in bridge.log
+CHECK_SECONDS = 5         # the Rule Zero check asks several Haikus about one reply: their lines, this close, are one job
 TAIL_BYTES = 256 * 1024   # of usage.jsonl at the start: well over RECENT jobs, also in a fight told by code
 
 DONE = {"player": "answered the table", "raw": "answered the table", "roll": "read a roll", "alert": "a watch tripped",
@@ -45,7 +46,7 @@ DONE = {"player": "answered the table", "raw": "answered the table", "roll": "re
 CASPER = {"player": "answering the table", "raw": "answering the table", "roll": "reading a roll",
           "alert": "reading a tripped watch", "quiet": "looking at a quiet table", "fix": "fixing a change",
           "handover": "writing the handover note", "startup": "starting afresh"}
-BALTHASAR = {"gate": "sorting a typed line", "nudgedesk": "writing a quiet nudge",
+BALTHASAR = {"gate": "sorting a typed line", "rulezero": "checking the DM's words", "nudgedesk": "writing a quiet nudge",
              "watchdesk": "telling a tripped watch", "fight": "telling the fight", "fight:report": "handing the fight back",
              "clerk": "answering a rules question", "clerk:quick": "making a one-click answer",
              "hand:quiet": "looking at a quiet table", "hand:reply": "picking music and names",
@@ -158,10 +159,21 @@ class Tail:
                     job = finished(json.loads(line))
                 except ValueError:                       # the first line of the tail, cut in half
                     continue
-                if job:
+                if job and not self.same_check(job):
                     self.jobs.append(job)
             del self.jobs[:-RECENT]
         return self.jobs
+
+    def same_check(self, job):
+        """Another call of a Rule Zero check that is listed already: the check went well when one of its calls did."""
+        if job["job"] != DONE["rulezero"]:
+            return False
+        for i, j in enumerate(self.jobs):
+            if (j["job"], j["mode"]) == (job["job"], job["mode"]) and 0 <= job["t"] - j["t"] < CHECK_SECONDS:
+                if job["v"] == "approval":
+                    self.jobs[i] = {**j, "v": "approval"}
+                return True
+        return False
 
 
 # ---------- the file ----------

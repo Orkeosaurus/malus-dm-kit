@@ -689,6 +689,7 @@ def told_entry(results, telling):
 TOLD_HEAD = ("[Told to the table by the roll desk since your last reply, in your voice, from your roll brief. Nobody "
              "typed this. Carry on from it; never tell it again.]")
 NOTHING_TOLD = "[The roll desk told nothing of the roll result(s) below: answer them as usual.]"
+NOTHING_LEFT = "the Rule Zero check left nothing of it"
 NOTHING_TOLD_ALERT = "[The roll desk told nothing of the alert(s) below: answer them as usual.]"
 
 

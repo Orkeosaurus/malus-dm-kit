@@ -2,7 +2,7 @@
 """Turn the checked records into the world timeline, dm-kit/foundry/timeline.json (world timeline
 Build 1; brief project-files/briefs/world-timeline.md, section 2 "Making the data", steps 4 to 7).
 
-    python3 tools/timeline/build-timeline.py --cands C.jsonl --records 'out/*.json' \\
+    python3 tools/timeline/build-timeline.py --cands C.jsonl [--records 'out/*.json'] \\
         --fixes fixes.py [--places tools/timeline/places.json] [--out dm-kit/foundry/timeline.json] \\
         [--add] [--check]
 
@@ -13,13 +13,18 @@ Build 1; brief project-files/briefs/world-timeline.md, section 2 "Making the dat
              given outright, as for the Lexicanum gap records: tier 4, no book text, order 10000+)
   --fixes    the recheck's changes: a .json {id: {...}} or a .py that fills a dict F. A change is any
              record field to replace (needs too: a link into the chain), plus "where" (the spot, overriding the gazetteer), "drop" (a
-             reason) and "merge" (the id of the record this one joins as another source)
+             reason) and "merge" (the id of the record this one joins as another source).
+             The branching timeline (#45, brief project-files/briefs/branching-timeline.md): "leans", a list of
+             {on, strength, effect, days?, because, cand}, where cand names the passage (or passages, the first one
+             the source) it was read from, and "instead", the event an alternative stands in for (with no date of
+             its own it takes that event's). With --add an event already in the file is changed under its own id:
+             needs, leans and instead only
   --places   the gazetteer: places, regions, far lands (ours, rough; copied into the output)
   --add      keep the events and pillars already in --out and add the new ones (Builds 2 and 3)
   --check    write nothing: report what would stop the build, and the counts
 
-The build stops (exit 1) on a record whose spot it cannot place, on a field over its length, and on
-a run of words shared with its source (five words in a row with three or more content words, or
+The build stops (exit 1) on a record whose spot it cannot place, on a field over its length, on a lean
+that names no passage, and on a run of words shared with its source (five words in a row with three or more content words, or
 eight in a row): the timeline is written in our own words (brief section 1). It prints counts only,
 never an event's words, so the reply to Dustin can quote it (he does not read the data: spoilers).
 """
@@ -39,7 +44,8 @@ CALENDAR = [{"name": n, "days": d, **({"fest": True} if d == 1 else {})} for n, 
     ("Hexenstag", 1), ("Nachexen", 32), ("Jahrdrung", 33), ("Mitterfruhl", 1), ("Pflugzeit", 33), ("Sigmarzeit", 33),
     ("Sonnstill", 1), ("Sommerzeit", 33), ("Vorgeheim", 33), ("Geheimnistag", 1), ("Nachgeheim", 32), ("Erntezeit", 33),
     ("Mittherbst", 1), ("Brauzeit", 33), ("Kaldezeit", 33), ("Mondstille", 1), ("Ulriczeit", 33), ("Vorhexen", 33)]]
-WHAT_MAX, SAY_MAX, SIGNS_MAX = 300, 160, 200
+WHAT_MAX, SAY_MAX, SIGNS_MAX, BECAUSE_MAX = 300, 160, 200, 120
+LINKS = ("needs", "leans", "instead")                  # what a fix may change on an event already in the file
 STOP = set("the a an of and to in on at by for with from as is was were be been his her their its that this "
            "he she they it who which into but or not are has had have".split())
 
@@ -194,10 +200,38 @@ def clean_when(w):
     return out
 
 
+def plain(cand):
+    return cand["text"].replace("[[", "").replace("]]", "")   # without the finder's date marks
+
+
+def settle_leans(leans, cands, own=()):
+    """The fixes' leans -> (the leans as the file keeps them, what is wrong). A lean is read from the passages its
+    `cand` names, else from the record's own; the first is its source, and `because` may copy none of them."""
+    out, wrong = [], []
+    for lean in leans:
+        lean = dict(lean)
+        named = lean.pop("cand", None) or list(own)
+        named = [named] if isinstance(named, str) else named
+        at, because = f"lean on {lean.get('on')}", lean.get("because") or ""
+        missing = [c for c in named if c not in cands]
+        if missing or not named:
+            wrong.append(f"{at}: read from {', '.join(missing)}, which is not in the candidates" if missing else f"{at}: names no passage (cand)")
+            continue
+        if len(because) > BECAUSE_MAX:
+            wrong.append(f"{at}: because is {len(because)} characters, over {BECAUSE_MAX}")
+        for c in named:
+            hits = shared_runs(because, plain(cands[c]))
+            if hits:
+                wrong.append(f"{at}: because shares {len(hits)} run(s) of words with {c}: " + " | ".join(h[:60] for h in hits))
+        lean["src"] = {k: cands[named[0]][k] for k in ("book", "ref")}
+        out.append(lean)
+    return out, wrong
+
+
 def main(argv=None):
     ap = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
     ap.add_argument("--cands", required=True)
-    ap.add_argument("--records", required=True, nargs="+")
+    ap.add_argument("--records", default=[], nargs="+")
     ap.add_argument("--fixes")
     ap.add_argument("--places", default=os.path.join(ROOT, "tools", "timeline", "places.json"))
     ap.add_argument("--out", default=os.path.join(ROOT, "dm-kit", "foundry", "timeline.json"))
@@ -219,9 +253,21 @@ def main(argv=None):
     gaz = Gazetteer(read_json(a.places))
     problems = []
 
-    unknown = [i for i in fixes if i not in cands]
-    if unknown:
-        problems += [f"{i}: a fix for a candidate that does not exist" for i in unknown]
+    events, seen_ids, pillars = [], set(), []
+    if a.add and os.path.exists(a.out):
+        old = read_json(a.out)
+        events = old.get("events", [])
+        pillars = old.get("pillars", [])               # Build 2's chain: kept as it is
+        seen_ids = {e["id"] for e in events}
+
+    # fixes to events already in the file
+    for e in events:
+        f = fixes.get(e["id"], {})
+        problems += [f"{e['id']}: {k}: only needs, leans and instead of an event in the file can be changed" for k in f if k not in LINKS]
+        leans, wrong = settle_leans(f.get("leans", []), cands)
+        problems += [f"{e['id']}: {w}" for w in wrong]
+        e.update({**{k: f[k] for k in LINKS if k in f}, **({"leans": leans} if leans else {})})
+    problems += [f"{i}: a fix for neither a candidate nor an event in the file" for i in fixes if i not in cands and i not in seen_ids]
 
     by = {}
     dropped = collections.Counter()
@@ -254,17 +300,14 @@ def main(argv=None):
         joined[t].append(r)
         del by[i]
 
-    events, seen_ids, pillars = [], set(), []
-    if a.add and os.path.exists(a.out):
-        old = read_json(a.out)
-        events = old.get("events", [])
-        pillars = old.get("pillars", [])               # Build 2's chain: kept as it is
-        seen_ids = {e["id"] for e in events}
-    have_src = {(s["book"], s["ref"], json.dumps(e["when"], sort_keys=True)) for e in events for s in e.get("src", [])}
+    # what is already in the file: a source and a date, and for an alternative the event it stands in for (the same page often gives both)
+    have_src = {(s["book"], s["ref"], json.dumps(e["when"], sort_keys=True), e.get("instead")) for e in events for s in e.get("src", [])}
 
     new = []
     for i, r in sorted(by.items(), key=lambda kv: order[kv[0]]):
         c = cands[i]
+        if r.get("instead") and not r.get("when"):     # an alternative with no date: the window of what it stands in for
+            r["when"] = next((e["when"] for e in events + new if e["id"] == r["instead"]), None)
         if not r.get("when") or r["when"].get("y") is None:
             problems.append(f"{i}: kept with no date")
             continue
@@ -292,7 +335,7 @@ def main(argv=None):
                 also.append({"when": mw, **s})
             elif s not in src:
                 src.append(s)
-        if (c["book"], c["ref"], json.dumps(when, sort_keys=True)) in have_src:
+        if (c["book"], c["ref"], json.dumps(when, sort_keys=True), r.get("instead")) in have_src:
             continue                                   # already in the file (--add)
         e = {"id": None, "when": when, "order": order[i], "where": where,
              "size": int(r.get("size") or 1), "tags": list(r.get("tags") or []),
@@ -305,6 +348,11 @@ def main(argv=None):
             e["fated"] = True
         if r.get("needs"):                             # a link into the chain, given by the recheck (Build 3)
             e["needs"] = list(r["needs"])
+        if r.get("leans"):
+            e["leans"], wrong = settle_leans(r["leans"], cands, [i] + [m["id"] for m in joined.get(i, [])])
+            problems += [f"{i}: {w}" for w in wrong]
+        if r.get("instead"):
+            e["instead"] = r["instead"]
         e["adventure"] = r.get("adventure") or None
         e["src"] = src
         if also:
@@ -330,7 +378,7 @@ def main(argv=None):
         if not e["what"]:
             problems.append(f"{e['_cand'][0]} ({e['id']}): no what")
         for ci in e["_cand"]:
-            text = cands[ci]["text"].replace("[[", "").replace("]]", "")
+            text = plain(cands[ci])
             for fld in ("what", "say", "signs"):
                 hits = shared_runs(e.get(fld), text)
                 if hits:
@@ -359,6 +407,11 @@ def main(argv=None):
           f"far lands: {sum(1 for e in new if e['where'].get('far'))}")
     print("by source:", json.dumps(dict(books.most_common()), ensure_ascii=False))
     print("by century:", ", ".join(f"{k}s: {v}" if k >= 0 else f"{-k - 999} to {-k} years before the Empire: {v}" for k, v in sorted(cent.items())))
+    leans = [x for e in events + new for x in e.get("leans", [])]
+    def tally(key, words):
+        return ", ".join(f"{w} {sum(1 for x in leans if x.get(key) == w)}" for w in words)
+    print(f"leans: {len(leans)} ({tally('strength', ('strong', 'medium', 'loose'))}; {tally('effect', ('smaller', 'later', 'stops'))}); "
+          f"alternatives: {sum(1 for e in events + new if e.get('instead'))}")
     if repeats:
         print(f"possible repeats to look at: {len(repeats)} groups")
         for g in repeats:
@@ -382,7 +435,10 @@ def main(argv=None):
                   "An event with adventure waits for the party. Made by tools/timeline/build-timeline.py; checked by "
                   "tools/timeline/lint.mjs. GM material: never shown to players as it stands. Build 2 (the chain): pillars are the "
                   "people, things and forces the books say events depend on; needs, any and ends are links the books make plain, "
-                  "each checked against its source; state durations and the one end record's place in the chain are ours."),
+                  "each checked against its source; state durations and the one end record's place in the chain are ours. The "
+                  "branching timeline (brief project-files/briefs/branching-timeline.md): leans, with their strengths and "
+                  "effects, are ours, read from the sources they name; instead marks what a book itself says happens when "
+                  "another event does not."),
         "version": 1,
         "calendar": {"seasons": {"spring": "Mitterfruhl", "summer": "Sonnstill", "autumn": "Mittherbst", "winter": "Mondstille"},
                      "months": CALENDAR},

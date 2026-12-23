@@ -45,14 +45,15 @@ class NudgesPart:
             B.log(f"roll desk ({self.mode}): the [if quiet] list dropped ({why})")
 
     def _desk_text(self, out, job):
-        """A nudge's or a watch's words reach the table as a telling does: the same _deliver, history and voice."""
+        """A nudge's or a watch's words reach the table as a telling does: the same _deliver, history and voice. -> the
+        words as they were shown, "" when the Rule Zero check left nothing of them."""
         self.opening_hold()
         self.scene_asked = None
-        public = self._take_whispers(out)
-        if public:
-            self._deliver(public, mark={"desk": job})
-        self.turn_outcome = "spoke"
-        self._after_reply()
+        out = self._desk_deliver(out, job)
+        if out:
+            self.turn_outcome = "spoke"
+            self._after_reply()
+        return out
 
     def _nudge_tell(self, p):
         """The quiet table's nudge on the worker (decision 5): one desk call in place of the table hand's check and the
@@ -105,7 +106,9 @@ class NudgesPart:
                     else:
                         how, out = "tell", text
             if how == "tell":
-                self._desk_text(out, "nudge")
+                out = self._desk_text(out, "nudge")
+                how, out = ("tell", out) if out else ("bad", RD.NOTHING_LEFT)
+            if how == "tell":
                 if v["do"] == "push":
                     with self.lock:
                         if self.quiet_list is not None and self.quiet_list.get("pushes") == pushes:
@@ -210,9 +213,10 @@ class NudgesPart:
                 else:
                     ans, ms, err, rec = B.ROLL_DESK.ask(prompt, rc["timeout"])
                     how, out = ("bad", err) if err else RD.read_watch(ans, party)
+                if how == "tell":
+                    out = self._desk_text(out, "watch")
+                    how, out = ("tell", out) if out else ("bad", RD.NOTHING_LEFT)
                 if how in ("tell", "quiet"):
-                    if how == "tell":
-                        self._desk_text(out, "watch")
                     entry = dict(RD.told_entry(p["lines"], out if how == "tell" else ""), job="watch")
                     with self.lock:
                         self.roll_told.append(entry)
