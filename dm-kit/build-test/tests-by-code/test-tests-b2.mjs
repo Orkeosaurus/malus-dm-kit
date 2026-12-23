@@ -406,7 +406,9 @@ try {
   const ruled = await waitFor(async () => (await cardsSince(t0)).find((m) => m.token === FO.token && m.test) ?? null, 15000);
   check(!!ruled && !ruled.whisper?.length, `7. a window a rule opened (its title names "${POISON}") was rolled as it stands, in the open`, await cardsSince(t0));
   const openNow = () => inPage(({ uuid }) => [...(foundry.applications.instances?.values?.() ?? [])].filter((a) => typeof a?.bypass === "function" && a.actor?.uuid === uuid).map((a) => a.title), FO);
-  check((await openNow()).length === 0, "7. no window is left open", await openNow());
+  // a closing window stays on Foundry's list for its closing animation, about a second (magic #93 2a's PC step, 12-23)
+  const shut = await waitFor(async () => (await openNow()).length === 0, 4000);
+  check(!!shut, "7. no window is left open", await openNow());
   // the rule window's own card may fall in t0's margin (run 3): only a card that is new since then counts
   const hadCards = new Set((await cardsSince(t0)).map((m) => m.id));
   t0 = Date.now() - 500;
