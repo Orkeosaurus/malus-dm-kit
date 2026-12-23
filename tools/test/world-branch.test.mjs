@@ -172,6 +172,14 @@ test("the strongest effect wins where several leans carry: stopped, then later, 
   assert.equal(P.size["e-c"], 3);
 });
 
+test("an event a ripple stops moves nothing: what could do without it keeps its day", () => {
+  const data = base([ev("e-a", { y: 2513 }), ev("e-b", { y: 2514, m: 2, d: 2 }, { leans: [lean("e-a", "medium", "stops"), lean("e-a", "strong", "later")] }),
+    ev("e-c", { y: 2514, m: 2, d: 4 }), ev("e-d", { y: 2515, m: 2, d: 2 }, { any: ["e-b", "e-c"] })]);
+  const P = plan(data, world(seedWith("e-b", "e-a", [0, 1]), { averted: { "e-a": mark() } }));
+  assert.deepEqual(Object.keys(P.changed), ["e-a", "e-b"]);
+  assert.equal(P.days["e-d"], day(2515, 2, 2));
+});
+
 test("a move can break a chain: an event moved past the end of what it needs stops, and so on, three passes deep", () => {
   // e-b, moved by a ripple, comes after p-1 has ended; that stops it, which moves e-d past the end of p-2; e-e needs e-d
   const data = base([ev("e-a", { y: 2513 }),
@@ -306,8 +314,9 @@ test("an alternative happens only when the event it stands in for does not; what
   assert.deepEqual([book.changed, book.standing], [{}, {}], "an alternative that waits changes nothing");
   const P = plan(data, world("x", { averted: { "e-war": mark() } }));
   assert.deepEqual([...P.happens].sort(), ["e-after", "e-near", "e-peace"]);
-  assert.deepEqual(P.standing, { "e-peace": { by: "e-war", step: 0, through: "instead", on: "e-war", day: D0 } });
-  assert.deepEqual(Object.keys(P.changed), ["e-war"], "what stands in is no change to a record of the books");
+  assert.deepEqual(P.standing, { "e-peace": { by: "e-war", step: 0, through: "instead", on: "e-war", day: D0 },
+    "e-after": { by: "e-war", step: 0, through: "needs", on: "e-peace", day: D0 } });
+  assert.deepEqual(Object.keys(P.changed), ["e-war"], "what happens instead is no change to a record of the books");
   // a mark that only holds the event up, or hurts it, brings no alternative
   for (const st of [{ delayed: { "e-war": { ...mark(), days: 90 } } }, { weakened: { "e-war": mark() } }]) {
     assert.ok(!plan(data, world("x", st)).happens.has("e-peace"));
@@ -319,8 +328,8 @@ test("an alternative of a book's own that needs something still needs it, and ma
   assert.ok(plan(data, world("x", { averted: { "e-war": mark() } })).happens.has("e-peace"));
   const gone = plan(data, world("x", { gone: { "p-lord": mark() } }));
   assert.deepEqual([...gone.happens], ["e-near"]);
-  // neither the books nor this world has it then: no difference, and nothing stands in
-  assert.deepEqual([Object.keys(gone.changed), gone.standing], [["e-war", "e-near"], {}]);
+  // neither the books nor this world has it then: no difference, nothing that leans on it changes, and nothing stands in
+  assert.deepEqual([Object.keys(gone.changed), gone.standing], [["e-war"], {}]);
   const P = plan(alternative(), world("x", { averted: { "e-war": mark(), "e-peace": mark(D0 + 9) } }));
   assert.deepEqual([...P.happens], ["e-near"]);
   assert.equal(P.changed["e-peace"].stopped.through, "mark");
@@ -349,9 +358,38 @@ test("an alternative moves nobody else's hidden day, and one whose event came be
   assert.deepEqual([...plan(old, world("x", { averted: { "e-war": mark() } })).happens], ["e-war"]);
 });
 
-test("an alternative that has happened stays, whatever is taken back", () => {
+test("an alternative that has happened stays, whatever is taken back, and the event it stood in for never comes after it", () => {
+  const data = alternative(), P = plan(data, world("x", { done: ["e-peace"] }));
+  assert.deepEqual([...P.happens].sort(), ["e-after", "e-near", "e-peace"]);
+  assert.equal(P.why["e-war"], "e-peace has happened in its place");
+  // with another mark in the world it is no difference that mark made
+  const more = plan(data, world("x", { done: ["e-peace"], weakened: { "e-after": mark() } }));
+  assert.ok(!more.happens.has("e-war"));
+  assert.deepEqual(Object.keys(more.changed), ["e-after"]);
+  // what has happened itself stays, whichever came first
+  assert.ok(plan(data, world("x", { done: ["e-war", "e-peace"] })).happens.has("e-war"));
+});
+
+test("what needs an alternative is changed like any event: hurt, held up, stopped, and by the ripples that reach it", () => {
   const data = alternative();
-  assert.ok(plan(data, world("x", { done: ["e-peace"] })).happens.has("e-peace"));
+  data.events.push(ev("e-off", { y: 2513 }), ev("e-song", { y: 2516 }, { needs: ["e-after"], leans: [lean("e-off", "strong", "smaller")] }));
+  const P = (more) => plan(data, world("x", { averted: { "e-war": mark(), ...more.averted }, weakened: more.weakened ?? {}, delayed: more.delayed ?? {} }));
+  assert.equal(P({}).changed["e-song"], undefined);
+  assert.deepEqual(P({ averted: { "e-off": mark() } }).changed["e-song"], { smaller: { by: "e-off", step: 1, through: "strong", on: "e-off", day: D0 } });
+  assert.equal(P({ weakened: { "e-after": mark() } }).changed["e-after"].smaller.through, "mark");
+  assert.equal(P({ delayed: { "e-after": { ...mark(), days: 40 } } }).changed["e-song"].later.days, 40);
+  const no = P({ averted: { "e-after": mark() } });
+  assert.deepEqual([no.changed["e-after"].stopped.through, no.changed["e-song"]], ["mark", undefined], "what the books never had is no difference");
+  assert.equal(plan(data, world("x", { averted: { "e-after": mark() } })).changed["e-after"], undefined, "nor is a mark on what does not happen");
+});
+
+test("an alternative may have its own, called up when the first lacks what it needs", () => {
+  const data = alternative({ needs: ["p-lord"] });
+  data.events.push(ev("e-truce", { y: 2515 }, { instead: "e-peace" }));
+  const P = plan(data, world("x", { gone: { "p-lord": mark() } }));
+  assert.deepEqual([...P.happens].sort(), ["e-near", "e-truce"]);
+  assert.deepEqual([Object.keys(P.changed), Object.keys(P.standing)], [["e-war"], ["e-truce"]]);
+  assert.deepEqual([...plan(data, world()).happens].sort(), ["e-near", "e-war"], "and not while the first only waits");
 });
 
 test("a pillar an alternative ends sooner than the books do is gone early: needs fail and leans fire, with the way there", () => {
@@ -367,13 +405,14 @@ test("a pillar an alternative ends sooner than the books do is gone early: needs
 
 test("whatever differs from the books is in `changed`, with a cause that goes back to a mark (400 made-up worlds)", () => {
   const pick = (list, n) => list[W.hash(`${n}`) % list.length];
+  const stood = { instead: 0, needs: 0, none: 0 };
   for (let k = 0; k < 400; k++) {
     const list = [];
     for (let i = 0; i < 9; i++) {
       const id = `e-${i}`, n = `${k}|${i}`, more = {};
-      const past = list.filter((e) => !e.instead).map((e) => e.id), any = (t) => W.hash(`${n}|${t}`) % 3 === 0;
-      if (i > 0 && any("needs")) more.needs = [pick([...past, "p-1", "p-2"], `${n}|n`)];
-      if (i > 1 && any("any")) more.any = [pick(past, `${n}|a1`), pick([...past, "p-2"], `${n}|a2`)];
+      const past = list.filter((e) => !e.instead).map((e) => e.id), all = list.map((e) => e.id), any = (t) => W.hash(`${n}|${t}`) % 3 === 0;
+      if (i > 0 && any("needs")) more.needs = [pick([...all, "p-1", "p-2"], `${n}|n`)];
+      if (i > 1 && any("any")) more.any = [pick(all, `${n}|a1`), pick([...all, "p-2"], `${n}|a2`)];
       if (i > 0 && any("leans")) more.leans = [pick(past, `${n}|l1`), pick(["p-1", "p-2"], `${n}|l2`)].map((on, j) => lean(on, pick(["strong", "medium", "loose"], `${n}|s${j}`), pick(["smaller", "later", "stops"], `${n}|e${j}`)));
       if (any("ends")) more.ends = [pick(["p-1", "p-2"], `${n}|p`)];
       if (i > 2 && any("instead") && !more.needs) more.instead = pick(past, `${n}|i`);
@@ -396,11 +435,20 @@ test("whatever differs from the books is in `changed`, with a cause that goes ba
       assert.ok(marked.has(t.by), `world ${k}: ${t.by}`);
       assert.ok(t.step >= 0 && t.step <= 2);
     }
-    for (const [id, t] of Object.entries(P.standing)) assert.ok(marked.has(t.by) && book.happens.has(list.find((e) => e.id === id).instead) && !P.happens.has(t.on));
+    // what happens here and not by the books: an alternative or what needs one, and as open to change as any other
+    for (const id of P.happens) {
+      if (book.happens.has(id)) continue;
+      const t = P.standing[id], at = `world ${k}, ${id}`;
+      assert.equal(P.size[id] !== book.size[id], !!P.changed[id]?.smaller, at);
+      if (t) assert.ok(marked.has(t.by) && (t.through === "instead" ? !P.happens.has(t.on) : P.happens.has(t.on)), at);
+      stood[t?.through ?? "none"] += 1;
+    }
+    for (const id of Object.keys(P.standing)) assert.ok(P.happens.has(id) && !book.happens.has(id), `world ${k}, ${id}`);
   }
+  assert.ok(stood.instead > 10 && stood.needs > 3, JSON.stringify(stood));
 });
 
-// ---------- what the party hears and finds: a smaller event, a stand-in, an event that never was ----------
+// ---------- what the party hears and finds: a smaller event, an alternative, an event that never was ----------
 test("a smaller event's news reaches as far as its new size does, its region's state runs half as long, and its words stay", () => {
   const data = base([ev("e-a", { y: 2512, m: 9, d: 20 }), ev("e-b", { y: 2512, m: 9, d: 25 }, { size: 3, state: { region: "The March", tag: "war", days: 31 }, leans: [lean("e-a", "strong", "smaller")] })]);
   const st = world("x", { averted: { "e-a": mark() } }), at = day(2512, 9, 25), today = at + 20;
@@ -424,14 +472,13 @@ test("a newssheet prints by the size an event has in this world", () => {
   assert.match(sheet(world("x", { averted: { "e-a": mark() } })).error, /no news of size 2/);
 });
 
-test("an anniversary is of what this world has seen: not of an averted event, a stand-in that waits, a day it was moved from, or news not told", () => {
+test("an anniversary is of what this world has seen: not of an averted event, an alternative that waits, or a day it was moved from", () => {
   const next = day(2513, 9, 25), past = ev("e-old", { y: 2400, m: 9, d: 25 }), then = ev("e-b", { y: 2512, m: 9, d: 25 });
   const anni = (events, more = {}) => W.days(base(events), world("x", more), cal, next - 1, next, MID).lines.filter((l) => /^On this day/.test(l)).join();
   assert.match(anni([past]), /e-old/);
-  assert.equal(anni([ev("e-real", { y: 2400, m: 9, d: 24 }), { ...past, instead: "e-real" }]), "", "a stand-in that waits");
+  assert.equal(anni([ev("e-real", { y: 2400, m: 9, d: 24 }), { ...past, instead: "e-real" }]), "", "an alternative that waits");
   assert.match(anni([then], { done: ["e-b"], told: ["e-b"] }), /e-b/);
-  assert.match(W.days(base([then]), world(), cal, D0, next, MID).lines.join(), /On this day in 2512/, "told on the way there");
-  assert.equal(anni([then], { done: ["e-b"] }), "", "its news never reached the party");
+  assert.match(anni([then], { done: ["e-b"] }), /e-b/, "whether or not its news reached the party, as before the ripples");
   assert.equal(anni([then], { averted: { "e-b": mark() } }), "");
   assert.equal(anni([then], { delayed: { "e-b": { ...mark(), days: 30 } }, done: ["e-b"], told: ["e-b"] }), "", "it came on another day here");
 });
@@ -451,7 +498,7 @@ test("a mark's answer: what stops, stands in, moves and shrinks because of it, e
   assert.ok(lines.length <= 8, a.text);
   assert.match(lines[0], /^Averted on 12 Brauzeit 2512: e-war\. Why: they burned the bridge\. For GM eyes:$/);
   assert.equal(lines[1], "No longer happens (2): e-war (2513, Mittelberg), marked; e-siege (2514, Mittelberg), needs e-war.");
-  assert.equal(lines[2], "Happens instead (2): e-peace (2513, Mittelberg), stands in for e-war; e-song (2515, Mittelberg).");
+  assert.equal(lines[2], "Happens instead (2): e-peace (2513, Mittelberg), stands in for e-war; e-song (2515, Mittelberg), needs e-peace.");
   assert.equal(lines[3], "Moved (1): e-march +400 days, a strong tie to e-war.");
   assert.equal(lines[4], "Smaller (2): e-fair (2514, Mittelberg), a strong tie to e-war; e-wake (2516, Mittelberg), a strong tie to e-fair, second step.");
   assert.match(lines[5], /^Tell what happens instead as its record has it; nothing else takes the place of what no longer happens\.$/);
@@ -485,6 +532,9 @@ test("weaken: an event the party hurt goes ahead one size smaller; it needs its 
   no({ id: "e-zz" }, /no event e-zz/);
   no({ id: "e-war" }, /already weakened/, data, r.state);
   no({ id: "e-war" }, /already happened/, data, world("x", { done: ["e-war"] }), day(2514, 5, 1));
+  // it would say that the event still happens
+  no({ id: "e-peace" }, /does not happen in this world as things stand \(happens only if e-war does not\)/);
+  no({ id: "e-siege" }, /does not happen in this world as things stand \(needs e-war\)/, data, world("x", { averted: { "e-war": mark() } }));
   const other = base([ev("e-adv", { y: 2513 }, { adventure: "A Made-up Adventure" }), ev("e-end", { y: 2520 }, { end: true })]);
   no({ id: "e-adv" }, /waits for the party/, other);
   no({ id: "e-end" }, /the end record/, other);
@@ -515,17 +565,20 @@ test("changed: nothing in a world by the books; else a line for each mark, the n
   assert.deepEqual(said(data, st, { op: "changed" }, D0 + 5).text.split("\n"), [
     "2 marks; 6 events differ from the books. For GM eyes:",
     "e-far weakened on 16 Brauzeit 2512 (a lost banner). Smaller: e-far.",
-    "e-war averted on 12 Brauzeit 2512 (they burned the bridge). Does not happen: e-war, e-siege. Instead: e-peace. Later or sooner: e-march +400 days. Smaller: e-fair, e-wake.",
+    "e-war averted on 12 Brauzeit 2512 (they burned the bridge). Does not happen: e-war, e-siege. Instead: e-peace, e-song. Later or sooner: e-march +400 days. Smaller: e-fair, e-wake.",
   ]);
-  // a stand-in that lacks what it needs itself is in neither list
+  // an alternative that lacks what it needs itself is in neither list
   const own = said(alternative({ needs: ["p-lord"] }), world("x", { gone: { "p-lord": { day: D0, why: "a duel" } } }), { op: "changed" }).text;
-  assert.equal(own, "1 mark; 2 events differ from the books. For GM eyes:\nA made-up lord (p-lord) gone on 12 Brauzeit 2512 (a duel). Does not happen: e-war. Smaller: e-near.");
+  assert.equal(own, "1 mark; 1 event differs from the books. For GM eyes:\nA made-up lord (p-lord) gone on 12 Brauzeit 2512 (a duel). Does not happen: e-war.");
   // a mark that changes nothing still shows, a pillar is named, and a delay says how long
   const more = world("x", { gone: { "p-lord": { day: D0, why: "a duel" } }, averted: { "e-war": { day: D0 + 1, why: "to be sure" } }, delayed: { "e-far": { days: 30, day: D0 + 2, why: "a flood" } } });
   const t = said(data, more, { op: "changed" }).text;
   assert.match(t, /\ne-far delayed by 30 days on 14 Brauzeit 2512 \(a flood\)\. Later or sooner: e-far \+30 days\.\n/);
   assert.match(t, /\ne-war averted on 13 Brauzeit 2512 \(to be sure\)\. Does not happen: e-war, e-siege\./);
   assert.match(t, /\nA made-up lord \(p-lord\) gone on 12 Brauzeit 2512 \(a duel\)\. No event differs by it\.$/);
+  // one mark that did much is told in full: names are cut only when many marks share the room
+  const wide = base([ev("e-m0", { y: 2513 }), ...Array.from({ length: 14 }, (_, k) => ev(`e-n${k}`, { y: 2514 }, { needs: ["e-m0"] }))]);
+  assert.match(said(wide, world("x", { averted: { "e-m0": { day: D0, why: "x" } } }), { op: "changed" }).text, /Does not happen: e-m0(, e-n\d+){14}\.$/);
   // an event that ran smaller is still a difference once its day is past, and the answer never runs past twelve lines
   const many = base(Array.from({ length: 20 }, (_, k) => ev(`e-m${k}`, { y: 2513 })));
   const told = (n) => said(many, world("x", { averted: Object.fromEntries(many.events.slice(0, n).map((e, k) => [e.id, { day: D0 + k, why: "x" }])) }), { op: "changed" }, day(2515, 1, 1)).text.split("\n");
@@ -550,7 +603,8 @@ test("about: its size here, what it leans on and why, what leans on it, what sta
   assert.match(about("e-march"), /\nChanged in this world: 400 days later, a strong tie to e-war \(the mark on e-war\)\./);
   assert.match(about("e-far", world("x", { delayed: { "e-far": { ...mark(), days: -40 } } })), /\nChanged in this world: 40 days sooner, marked \(the mark on e-far\)\./);
   assert.match(about("e-siege"), /\nWill not happen as things stand: needs e-war \(the mark on e-war\)\./);
-  assert.match(about("e-war", world()), /\nIf it does not happen, the books have e-peace instead\./);
+  assert.doesNotMatch(about("e-war", world()), /e-peace/, "no look ahead: what the books have instead shows once it does not happen");
+  assert.match(about("e-war"), /\nWill not happen as things stand: averted \(the mark on e-war\)\.\nThe books have e-peace instead\./);
   assert.match(about("e-war"), /\nLeaned on by: e-fair, e-march\./);
   assert.match(about("e-peace", world()), /\nStands in for: e-war, and happens only if that does not\./);
   assert.doesNotMatch(about("e-far"), /Lean|Changed|instead/);

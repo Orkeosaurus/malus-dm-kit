@@ -325,12 +325,15 @@ Points the design left open, settled in the build. Each has a test in `tools/tes
 another file is named.
 
 **Days**
-- By the book an event's hidden day is moved to after what it needs and after what it leans on. On the real data that
-  puts two events one day past their own window in a few worlds in a hundred, and moves nothing else.
+- By the book an event's hidden day is moved to after what it needs and after what it leans on. So in a world nobody
+  marked, 11 events of the real data can get another hidden day than before this build (two or three of them in any one
+  world, 1 to 67 days on). Which events happen is the same. Two of the 11 can land one day past their own window, in 8
+  and 5 worlds in a hundred; the rest stay inside theirs.
 - A mark changes only events whose day comes after the mark's day. What a mark stops by strict needs alone is known at
   once, at step 0, whatever the days.
-- An event a ripple moved keeps the move even when it then does not happen. The plan is walked again until nothing
-  changes; the cap of 12 passes is a guard only.
+- An event a ripple moved keeps the move when it then lacks what it needs: it was moved first. One that a ripple stops
+  is never moved. The plan is walked again until nothing changes; the cap of 12 passes is a guard only.
+- Two separate moves that reach one event add up, as two of the DM's delays do.
 
 **Steps**
 - An event that lost several needs carries the step of the one furthest from its mark.
@@ -340,24 +343,30 @@ another file is named.
 **Alternatives**
 - One comes on its own hidden day, or the day after the mark that called it up if that is later. Its roll shifts no
   other event's hidden day.
-- An alternative that happens is told as `Happens instead` and is not counted in `Changed by the party`. One that lacks
-  what it needs itself is in neither world, so it is in no list.
-- An alternative may be averted in its turn. An event already averted is refused a second `avert`.
+- An alternative that happens, and what needs one, is told as `Happens instead` with its way there and is not counted in
+  `Changed by the party`. One that lacks what it needs itself is in neither world, so it is in no list and no lean on it
+  fires.
+- An alternative may be averted in its turn. An event already averted is refused a second `avert`. `weaken` is refused on
+  an event that does not happen as things stand.
+- Once an alternative has happened, the event it stood in for never does, even if the mark is taken back.
 
 **Telling**
+- `about` names an event's alternative only once the event does not happen (decision 15, no look ahead).
+- `changed` cuts a mark's names at 8 a kind only when many marks share its twelve lines; a few marks are told in full.
 - An anniversary is only of an event this world saw on its own day; the past, and a figure's last place, give the year an
   event came in this world.
 - A smaller event's region state runs half as long, rounded up.
 
 **The data (Build 2)**: counts only, Dustin does not read it (spoilers).
 - `tools/timeline/list-pairs.mjs` gave 627 pairs over 93 events. One Opus pass read them against the sources; a second,
-  independent one checked every tie: of 108, 71 kept, 35 corrected, 2 dropped. 4 more came out of that check.
-- In the file: 92 leans (74 strong, 12 medium, 6 loose; 84 smaller, 8 later, none stops), 18 new strict needs, 1
+  independent one checked every tie: of 108, 71 kept, 35 corrected, 2 dropped. More came out of that check; the five ties written after it were read again
+  by a third: 4 kept, 1 made weaker.
+- In the file: 92 leans (73 strong, 13 medium, 6 loose; 84 smaller, 8 later, none stops), 18 new strict needs, 1
   alternative (tier 1, the only case found where an owned book says what happens instead). `timeline.json` has 722
   events.
 - Over 300 made-up worlds by the books every linked event still happens and the end comes in its own window. Over 1,289
   single marks no answer runs past 5 lines, and every change goes back to its mark.
 - A lean is written only where losing the other thing takes something from the later event or holds it up. Where it would
   make that event worse (a defender lost), there is none, unless the record tells that person's own deed.
-- Left out because the later event would be pushed far out of its own window: leans on events whose window runs over
-  several seasons.
+- A departure from decision 17 (every tie the sources support is written): about five leans on events whose window runs
+  over several seasons are left out, because the later event would be pushed far out of its own window.

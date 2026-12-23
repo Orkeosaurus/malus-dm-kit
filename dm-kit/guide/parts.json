@@ -301,7 +301,7 @@
   },
   {
    "file": "guide/records/world-chain.md",
-   "when": "the party's deeds in play really removed someone or something the world's events need; a `World, here` line names a region's state; a timeline figure might come on stage; the world ends; a new campaign.",
+   "when": "the party's deeds in play really removed or hurt someone or something the world's events need; a `World, here` line names a region's state; a timeline figure might come on stage; the world ends; a new campaign.",
    "event": [],
    "tool": [
     "DM Helper/world/gone",

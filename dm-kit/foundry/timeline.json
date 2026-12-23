@@ -23371,12 +23371,12 @@
     },
     {
      "on": "e-2525-marienburg-falls",
-     "strength": "strong",
+     "strength": "medium",
      "effect": "smaller",
-     "because": "The plea goes out for fear of the hosts closing in, and the one from the fallen port is among them.",
+     "because": "The host that took the port is one of the three closing on the capital he rides to save.",
      "src": {
       "book": "Warhammer The End Times Volume II Glottkin The Lore",
-      "ref": "line 6409-6423"
+      "ref": "line 5952-5957, 6675-6684"
      }
     }
    ]
@@ -24286,8 +24286,8 @@
      "effect": "later",
      "because": "The man who took the city off his hands came north only once the capital had gone.",
      "src": {
-      "book": "Josh Reynolds The Lord of the End Times The End Times Book 5",
-      "ref": "line 125-135"
+      "book": "Warhammer The End Times Volume IV Thanquol The Lore",
+      "ref": "line 17777-17799, 17950-17963"
      }
     },
     {

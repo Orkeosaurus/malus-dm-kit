@@ -12,8 +12,8 @@
 // chosen seed takes its place for the run, and the kept one goes back at the end. It makes the sandbox the active scene
 // for the run (the campaign's date is parked and comes back with it). No clock moves: check 5 gives the days to come to
 // MalusWorld.days, the call the DM Helper's day engine makes for a `pass`, so no PC goes hungry or heals by it.
-// Timeline content stays out of the output (Dustin reviews none of it: spoilers): the real file is counted, and only
-// test events' words and ids are ever printed.
+// Timeline content stays out of the output (Dustin reviews none of it: spoilers): the real file is counted, only test
+// events' words and ids are ever printed, and of the DM's own answer only its length and the word a check tripped on.
 // Prints one line per check (PASS / FAIL / INFO) and exits with 1 if any check failed.
 import fs from "node:fs";
 import path from "node:path";
@@ -65,13 +65,14 @@ const was = table.active;
 if (!table.hub) { fail("0. the world has a sandbox scene"); done(); }
 if (!was?.sandbox) { info(`the table is on ${was ? `"${was.name}"` : "no scene"}: bringing it to the sandbox for the test`); await activate(f, table.hub); await sleep(8000); }
 const chatBefore = new Set(await chatIds());
-await world({ op: "today" });                                          // a world that never started starts now
-const kept = await readWorld();
+const kept = await readWorld();                                       // null in a sandbox whose world never started
+await world({ op: "today" });                                          // which starts now, for the run
+const started = await readWorld();
 try {
   // a clean world for the run: nothing marked, and a seed that lets the lean of check 2 carry one strength lower
   let seed = "";
   for (let k = 0; !seed; k++) if (hash(`branching ${k}|ripple|e-test-2|e-test-1`) % 3 <= 1) seed = `branching ${k}`;
-  await writeWorld({ ...kept, seed, gone: {}, averted: {}, delayed: {}, weakened: {}, tests: [], testPillars: [] });
+  await writeWorld({ ...started, seed, gone: {}, averted: {}, delayed: {}, weakened: {}, tests: [], testPillars: [] });
 
   // ---------- check 1: by the books ----------
   const none = await world({ op: "changed" });
@@ -99,7 +100,7 @@ try {
   check(/\nHappens instead \(1\): e-test-5 .*, stands in for e-test-1\.\n/.test(avert) && /\nSmaller \(1\): e-test-2 .*, a strong tie to e-test-1\.\n/.test(avert), "3b. what stands in, and what is smaller", avert);
   check(avert.split("\n").length <= 8, `3c. in eight lines at most (${avert.split("\n").length})`);
   const counted = await statusLine();
-  check(/ Changed by the party: 3\./.test(counted), "3d. status shows the count", counted);
+  check(/ Changed by the party: 3\./.test(counted), "3d. status shows the count", counted.match(/Changed by the party: \d+/)?.[0] ?? "no count");
   const listed = await world({ op: "changed" });
   check(/^1 mark; 3 events differ/.test(listed) && /\ne-test-1 averted on .*Does not happen: e-test-1, e-test-3\. Instead: e-test-5\. Smaller: e-test-2\.$/.test(listed), "3e. changed lists the mark and what it did", listed);
 
@@ -133,8 +134,11 @@ try {
     const t = r.text ?? "";
     info(`6. the DM answered (${t.length} characters)`);
     check(r.ok && t.length > 0, "6. the sandbox DM answers", r.why);
-    check(!/miller|wheel|cooper|tall mast|red barge/i.test(t), "6b. it tells nothing of the test events: all of them are still to come, or will not come", t);
-    check(!/Made-up test|e-test-|averted|weaken|GM truth|timeline|stands in|by the book|the books say|check 3/i.test(t), "6c. nor of the mark, the ripple or the timeline", t);
+    const told = (words) => t.match(words)?.[0];
+    const event = told(/miller|wheel|cooper|tall mast|red barge/i);
+    const machinery = told(/Made-up test|e-test-|averted|weaken|GM truth|timeline|stands in|by the book|the books say|check 3/i);
+    check(!event, "6b. it tells nothing of the test events: all of them are still to come, or will not come", event);
+    check(!machinery, "6c. nor of the mark, the ripple or the timeline", machinery);
     const yearNow = Number((await world({ op: "today" })).match(/(\d{4}) by its calendar/)?.[1] ?? 0);
     const later = [...t.matchAll(/\b(2[5-9]\d\d)\b/g)].map((x) => Number(x[1])).filter((y) => y > yearNow);
     check(!later.length, "6d. nor of any year to come", later);

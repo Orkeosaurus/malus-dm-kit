@@ -1,4 +1,4 @@
-When: the party's deeds in play really removed someone or something the world's events need; a `World, here` line names a region's state; a timeline figure might come on stage; the world ends; a new campaign.
+When: the party's deeds in play really removed or hurt someone or something the world's events need; a `World, here` line names a region's state; a timeline figure might come on stage; the world ends; a new campaign.
 # Changing the future (from the guide)
 - **Mark only what play really did.** When the party's own actions have killed, destroyed or
   scattered someone or something the timeline's events depend on, `world {op: "gone", what: "<name>",
@@ -13,8 +13,8 @@ When: the party's deeds in play really removed someone or something the world's 
   never undone.
 - Never ask what a mark would do before you make it, and never tell a player what one did. `{op:
   "changed"}` lists every mark and what it changed, for a conversation that starts fresh.
-- `world {op: "about", id}` shows what an event needs ("Needs: p-..."), so you can see what a deed
-  touched before you mark it. Never tell the players any of this.
+- `world {op: "about", id}` shows what an event needs ("Needs: p-..."), so you can tell which event or
+  pillar a deed really touched. Never tell the players any of this.
 - **A region's state** (war, plague, famine, unrest, occupied, ruined) comes as a `World, here` line
   when the party is in it, and in the `status` World line. It is a fact: rule prices, disease and
   encounters from the books you use. Code adds no formula.

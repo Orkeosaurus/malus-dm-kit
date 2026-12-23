@@ -12,12 +12,10 @@ import { fileURLToPath, pathToFileURL } from "node:url";
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../..");
 const ENGINE = path.join(ROOT, "dm-kit/voice/foundry-module/malus-narrator/world-engine.js");
-const { windowOf, plainCalendar, placeIndex, fold } = await import(pathToFileURL(ENGINE).href);
+const { windowOf, plainCalendar, placeIndex, fold, STRENGTHS, EFFECTS } = await import(pathToFileURL(ENGINE).href);
 
 export const LIMITS = { what: 300, say: 160, signs: 200 };
-export const BECAUSE_MAX = 120;
-const STRENGTHS = ["strong", "medium", "loose"];
-const EFFECTS = ["smaller", "later", "stops"];
+const BECAUSE_MAX = 120;
 const LEAN_KEYS = ["on", "strength", "effect", "days", "because", "src"];
 const SEASONS = ["spring", "summer", "autumn", "winter"];
 const PARTS = ["early", "mid", "late", "start of year"];

@@ -113,8 +113,8 @@ test("leans: each fault is named", () => {
   has(faults(data([ev("e-2513-b", { y: 2513 }, { leans: "e-2512-a" })])), /e-2513-b: leans is not a list/);
   has(one(lean("e-9999-gone")), /e-2513-b: leans names e-9999-gone, which does not exist/);
   has(one(lean("e-2513-b")), /e-2513-b: leans names itself/);
-  has(one(lean("e-2512-a", { strength: "huge" })), /lean on e-2512-a: strength huge is not one of strong, medium, loose/);
-  has(one(lean("e-2512-a", { effect: "bigger" })), /lean on e-2512-a: effect bigger is not one of smaller, later, stops/);
+  has(one(lean("e-2512-a", { strength: "huge" })), /lean on e-2512-a: strength huge is not one of loose, medium, strong/);
+  has(one(lean("e-2512-a", { effect: "bigger" })), /lean on e-2512-a: effect bigger is not one of stops, later, smaller/);
   has(one(lean("e-2512-a", { days: 9 })), /lean on e-2512-a: days only goes with later/);
   for (const days of [0, -3, 1.5, "9"]) has(one(lean("e-2512-a", { effect: "later", days })), /lean on e-2512-a: days is not a whole number above 0/);
   has(one(lean("e-2512-a", { because: " " })), /lean on e-2512-a: no because/);
