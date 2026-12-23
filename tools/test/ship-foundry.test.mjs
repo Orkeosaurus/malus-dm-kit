@@ -107,7 +107,7 @@ async function rolls(a, result) {
 
 game.packs.push(
   pack("wfrp4e-soc", "Actor", [actor("Sailor", { type: "npc", add: false, tb: 3, w: 12, skills: { Sail: [40], Row: [40], "Entertain (Singing)": [35] } }), actor("Officer", { type: "npc", add: false, w: 13, skills: { Leadership: [50], Navigation: [45], Sail: [55], "Ranged (Blackpowder)": [45] } })]),
-  pack("wfrp4e-soc", "Item", [gun("Cannon (small)", { range: 50, damage: 10, enc: 30, crew: 2, reload: 4 }), gun("Cannon (medium)", { range: 75, damage: 14, enc: 50, crew: 3, reload: 5 }), gun("Swivel Gun", { range: 30, damage: 14, enc: 5, crew: 1, reload: 3 })]));
+  pack("wfrp4e-soc", "Item", [gun("Cannon (small)", { range: 50, damage: 10, enc: 30, crew: 2, reload: 4 }), gun("Cannon (medium)", { range: 75, damage: 14, enc: 50, crew: 3, reload: 5 }), gun("Swivel Gun", { range: 30, damage: 14, enc: 5, crew: 1, reload: 3 }), gun("Ballista", { range: 100, damage: 12, enc: 20, crew: 2, reload: 3, group: "crossbow" }), gun("Mortar", { range: 100, damage: 0, enc: 50, crew: 3, reload: 4 })]));
 const api = (await load("sail.js")).initSail(), ship = globalThis.MalusShip, SH = await load("ship.js"), D = await load("ship-days.js");
 api.test.wait = 0;
 api.test.hold = 30;
@@ -121,7 +121,7 @@ const rec = (b) => b.flags.world.malusShip, trip = (b) => b.flags.world.malusVoy
 function fresh() {
   owed = []; away = new Set(); npc = []; asked = []; journal.flags = {}; dice();
   for (const x of [cards, said, told, struck, sent]) x.length = 0;
-  for (const a of [anna, bert]) { a.flags.world = { malusSea: { used: true, sick: null, bare: null } }; a.system.status.fortune.value = a === anna ? 1 : 0; }
+  for (const a of [anna, bert]) { a.flags.world = { malusSea: { used: true, sick: null, bare: null } }; a.system.status.fortune.value = 0; }
   for (const b of game.actors.filter((x) => x.type === "vehicle")) b.flags.world = {};
 }
 let n = 0;
@@ -188,8 +188,11 @@ test("a Crew Test: every player's part is owed at once, the crew does the rest, 
   assert.equal(b.flags.world.malusCrewTest, undefined);
 });
 
+// Fortune is spent in the roller's own window
+const spends = (user, test) => { game.user = user; try { return ship.takes(test); } finally { game.user = gm; } };
 test("someone failed and has Fortune: the sum waits, a reroll takes the place of the roll, and then it stands", async () => {
   fresh();
+  anna.system.status.fortune.value = 1;
   const b = await crewed();
   await act({ op: "test", kind: "manoeuvre" });
   await rolls(bert, PASS);
@@ -198,7 +201,8 @@ test("someone failed and has Fortune: the sum waits, a reroll takes the place of
   assert.match(await act({ op: "test", kind: "chase" }), /Refused: everyone has rolled .* its sum stands in a few seconds/);
   assert.equal(ship.takes({ actor: anna, context: {}, skill: { name: "Sail (Coastal)" }, result: { SL: "+4" } }), false, "a plain roll goes to the DM as ever");
   anna.system.status.fortune.value = 0;
-  assert.equal(ship.takes({ actor: anna, context: { fortuneUsedReroll: true }, skill: { name: "Sail (Coastal)" }, result: { SL: "+4", roll: 12, outcome: "success" } }), true);
+  assert.equal(spends(bea, { actor: anna, context: { fortuneUsedReroll: true }, skill: { name: "Sail (Coastal)" }, result: { SL: "+6", roll: 2, outcome: "success" } }), true, "sent, and not counted: it is not hers");
+  assert.equal(spends(ann, { actor: anna, context: { fortuneUsedReroll: true }, skill: { name: "Sail (Coastal)" }, result: { SL: "+4", roll: 12, outcome: "success" } }), true);
   await new Promise((r) => setTimeout(r, 150));
   assert.equal(told.length, 1);
   assert.match(told[0], /^\[Crew Test, from the DM Helper: .*Anna, Helm \+4 \(counts double: \+8\).*a success\. Already done by code/);
@@ -206,19 +210,31 @@ test("someone failed and has Fortune: the sum waits, a reroll takes the place of
   assert.equal(ship.takes({ actor: anna, context: { fortuneUsedReroll: true }, result: {} }), false, "too late");
 });
 
-test("Fortune spent while the others still roll counts as well", async () => {
+test("Fortune spent while the others still roll counts as well; with nothing failed the sum waits half as long for a last +1 SL", async () => {
   fresh();
+  anna.system.status.fortune.value = 1;
   await crewed();
   await act({ op: "test", kind: "manoeuvre" });
   await rolls(anna, FAIL);
   anna.system.status.fortune.value = 0;
-  assert.equal(ship.takes({ actor: anna, context: { fortuneUsedReroll: true }, skill: { name: "Sail (Coastal)" }, result: { SL: "+1", roll: 31, outcome: "success" } }), true);
+  assert.equal(spends(ann, { actor: anna, context: { fortuneUsedReroll: true }, skill: { name: "Sail (Coastal)" }, result: { SL: "+1", roll: 31, outcome: "success" } }), true);
   await new Promise((r) => setTimeout(r, 20));
   assert.match(await rolls(bert, PASS), /Anna, Helm \+1 \(counts double: \+2\)/);
+  const b = await crewed({ jobs: { Anna: "Helm", Bert: "none" } });
+  anna.system.status.fortune.value = 1;
+  await act({ op: "test", boat: b.name, kind: "manoeuvre" });
+  const t = Date.now();
+  assert.deepEqual(await rolls(anna, { ...PASS, sl: 3 }), { quiet: true });
+  const left = b.flags.world.malusCrewTest.due - t;
+  assert.ok(left >= 10 && left <= 25, `half of 30: ${left}`);
+  spends(ann, { actor: anna, context: { fortuneUsedAddSL: true }, skill: { name: "Sail (Coastal)" }, result: { SL: "+4", roll: 21, outcome: "success" } });
+  await new Promise((r) => setTimeout(r, 120));
+  assert.match(told.at(-1), /Anna, Helm \+4 \(counts double: \+8\)/);
 });
 
 test("nobody spends anything: the sum stands by itself when the time is over", async () => {
   fresh();
+  anna.system.status.fortune.value = 1;
   await crewed();
   await act({ op: "test", kind: "manoeuvre" });
   await rolls(bert, FAIL);
@@ -259,6 +275,7 @@ test("short hands, Morale and a saboteur count on the sum; hard going wears Mora
   const sum = await rolls(bert, { ...FAIL, sl: -9 });
   assert.match(sum, /short hands -\d/);
   assert.match(sum, /someone aboard works against it -2/);
+  assert.ok(cards.some((c) => /something is amiss -2/.test(c.content)) && !cards.some((c) => /works against/.test(c.content)), "the table reads that something is wrong, not what");
   assert.match(sum, /Morale falls by \d+, to \d+/);
   assert.ok(rec(b).morale < 40);
 });
@@ -452,8 +469,11 @@ test("Endeavours of a week at sea: teaching the crew is two tests of the teacher
   assert.match(await act({ op: "week", who: "Anna", do: "train", skill: "Sail" }), /^Anna owes a Leadership test: teaching the crew/);
   assert.match(await rolls(anna, PASS), /Next: Anna owes a Sail \(Coastal\) test: showing them Sail \(Coastal\)/);
   const taught = await rolls(anna, PASS);
-  assert.match(taught, /The crew's Sail \(Coastal\) is 2 better from now on.*44 shillings/);
-  assert.equal(rec(b).trained["Sail (Coastal)"], 2);
+  assert.match(taught, /The crew's Sail is 2 better from now on.*44 shillings/);
+  assert.equal(rec(b).trained.Sail, 2);
+  assert.match(await act({ op: "test", kind: "manoeuvre", without: undefined }), /owe/);
+  assert.match(cards.at(-1).content, /Deckhand \d+ against 57/, "an Officer's Sail 55, and what they were taught");
+  await act({ op: "test", without: "all" });
   assert.match(await act({ op: "week", who: "Bert", do: "trade", put: 100 }), /^Bert owes a Haggle test: a trade on the way, try 1 of 3/);
   await rolls(bert, { ...PASS, sl: 6 });
   await rolls(bert, { ...PASS, sl: 6 });
@@ -510,6 +530,46 @@ test("a broadside: one test, every gun that bears hits a part of its own, and is
   assert.match(await act({ op: "load", boat: b.name }), /A Round of loading.*Every gun is loaded/);
 });
 
+test("what is fired counts: the units die on a ball's Damage, the ball's burst on deck, a swivel gun's bullets in the hull", async () => {
+  fresh();
+  const b = await crewed({ jobs: { Anna: "Gunner" } }), foe = await crewed({ crew: "10 Sailor", jobs: {} });
+  await act({ op: "guns", boat: b.name, set: ["Cannon (medium) port", "Swivel Gun starboard", "Mortar bow"], ballast: true });
+  await act({ op: "battery", boat: b.name, at: foe.name, yards: 60, side: "port" });
+  dice(5, 1);   // a hand on deck
+  const line = await rolls(anna, { ...PASS, roll: 27, sl: 4 });
+  const sl = Number(/: ([+-]\d+) SL in all/.exec(line)[1]), hit = 14 + sl + 7;
+  assert.match(line, new RegExp(`Everyone else within 2 yards of it on deck is struck as well, yours to say how many: sail \\{op: "struck", boat: "${foe.name}", n, damage: ${hit}\\}`));
+  assert.ok(cards.some((c) => c.content.includes(`5 Crew, ${hit} Damage`)), "14, the test's SL and the 7 of her roll");
+  assert.match(await act({ op: "battery", boat: b.name, at: foe.name, yards: 20, side: "starboard", shot: "grapeshot" }), /Refused: none of these guns fires "grapeshot": each takes its own/);
+  await act({ op: "battery", boat: b.name, at: foe.name, yards: 20, side: "starboard" });
+  dice(50);
+  const was = foe.system.status.wounds.value, swivel = await rolls(anna, { ...PASS, sl: 5 });
+  assert.match(swivel, /in the Hull/);
+  assert.match(swivel, /Critical Hits to draw/, "Impale: any round ten");
+  assert.ok(foe.system.status.wounds.value < was, "artillery, however small");
+  await act({ op: "battery", boat: b.name, at: foe.name, yards: 80, side: "bow" });
+  dice(70);
+  assert.match(await rolls(anna, { ...PASS, sl: 5 }), /in the Fixtures.* Everyone else within 5 yards of it on deck is struck as well/);
+});
+
+test("ballistas are another Skill's: a battery of their own, which anyone may shoot; Engineering serves powder", async () => {
+  fresh();
+  const b = await crewed({ jobs: {} }), foe = shipSheet("Prey");
+  assert.match(await act({ op: "crew", boat: b.name, jobs: { Bert: "Gunner" } }), /Refused: Bert cannot be Gunner: nobody tries Ranged \(Blackpowder\) or Ranged \(Engineering\) untrained/);
+  await act({ op: "guns", boat: b.name, set: ["2 Cannon (medium) port", "Ballista port"], ballast: true });
+  bert.system.characteristics.bs = { value: 33 };
+  assert.match(await act({ op: "crew", boat: b.name, jobs: { Bert: "Gunner" } }), /Bert Gunner/, "a ballista is anyone's");
+  const line = await act({ op: "battery", boat: b.name, at: "Prey", yards: 60, side: "port" });
+  assert.match(line, /^2 Cannon \(medium\) bear on Prey.*Her 1 Ballista: another Skill's work, a battery of its own \(with: "Ballista"\)/);
+  assert.equal(owed.length, 0, "he cannot serve powder: the crew's own Gunner does");
+  assert.match(line, /the crew, Gunner/);
+  await act({ op: "battery", boat: b.name, at: "Prey", yards: 60, side: "port", with: "ballista" });
+  assert.deepEqual([owed[0].name, asked.at(-1).skill, asked.at(-1).modifier], ["Bert Holt", "Ranged (Crossbow)", 60]);
+  await rolls(bert, PASS);
+  assert.match(await act({ op: "load", boat: b.name, rounds: 9 }), /of loading .*of loading .*Every gun is loaded/, "each kind by its own hands");
+  delete bert.system.characteristics.bs;
+});
+
 test("a Dwarf steamship: turrets that bear any way, a sealed hull with nobody on deck, an engine among her fixtures", async () => {
   fresh();
   const b = await crewed({ jobs: { Anna: "Gunner" } }), foe = shipSheet("Ironclad");
@@ -558,6 +618,11 @@ test("Splinters: who is struck is drawn from everyone on deck, a player's charac
   assert.deepEqual(struck.map((x) => [x.name, x.amount]), [["Anna", 9]]);
   assert.match(line, /1 Sailor is hurt but on their feet\. Anna is struck for 9 Damage, 6 Wounds/);
   assert.equal(rec(b).kinds[0].n, 3);
+  away.add(anna.id); away.add(bert.id);
+  struck.length = 0;
+  dice(3, 2, 1);
+  assert.match(await act({ op: "struck", boat: b.name, n: 5, damage: 9 }), /3 Sailor are hurt but on their feet\.$/);
+  assert.deepEqual(struck, [], "nobody whose player is away is ever struck");
 });
 
 // ---------------------------------------------------------------- two crews
@@ -575,6 +640,159 @@ test("a chase of two crews: each side a Crew Test, theirs rolled at once; its gu
   assert.match(await act({ op: "battery", boat: foe.name, at: b.name }), /Refused: nobody aboard .* can serve a gun/);
   await act({ op: "crew", boat: foe.name, more: "1 Officer" });
   assert.match(await act({ op: "battery", boat: foe.name, at: b.name }), new RegExp(`1 Cannon \\(small\\) bear on ${b.name}, \\d+ yards off`), "the chase knows how far, and that the hunter's bow points at them");
+});
+
+// ---------------------------------------------------------------- what the review found (12-23)
+const noParty = (b) => { b.flags.world.malusShip.people = b.flags.world.malusShip.people.filter((p) => !p.id); };
+const plain = () => Array(80).fill(5);   // a day's weather that changes nothing
+test("the party comes aboard once: whoever went ashore stays there, a later call takes nobody along, a voyage may name them", async () => {
+  fresh();
+  const b = await crewed();
+  await act({ op: "crew", boat: b.name, ashore: ["Anna"] });
+  assert.deepEqual(rec(b).people.map((p) => p.name), ["Bert"]);
+  await act({ op: "crew", boat: b.name, more: "2 Sailor" });
+  assert.deepEqual(rec(b).people.map((p) => p.name), ["Bert"], "she stays ashore");
+  await atSea(b);
+  assert.deepEqual(trip(b).aboard, [bert.id], "and is not at sea with them");
+  delete b.flags.world.malusVoyage;
+  await atSea(b, { aboard: ["Anna", "Bert"] });
+  assert.deepEqual(rec(b).people.map((p) => p.name), ["Bert", "Anna"]);
+  await act({ op: "crew", boat: b.name, ashore: ["Anna"] });
+  await act({ op: "crew", boat: b.name, party: true });
+  assert.deepEqual(rec(b).people.map((p) => p.name), ["Bert", "Anna"]);
+});
+
+test("a test given up takes its gold buttons with it: a crew paid off, a voyage ended, a chase over", async () => {
+  fresh();
+  const b = await crewed();
+  await atSea(b);
+  await act({ op: "test", kind: "manoeuvre" });
+  assert.equal(owed.length, 2);
+  await act({ op: "crew", boat: b.name, crew: "none" });
+  assert.equal(owed.length, 0);
+  await act({ op: "crew", boat: b.name, crew: "20 Sailor, 2 Officer", jobs: { Anna: "Helm" } });
+  const foe = await crewed({ crew: "22 Sailor", jobs: {} });
+  await act({ op: "chase", quarry: b.name, pursuer: foe.name, distance: 9, water: 30, reach: 10 });
+  assert.equal(owed.length, 1);
+  const cardsNow = cards.length, line = await act({ op: "chase" });
+  assert.match(line, /Refused: Anna Reed still owes this step's Boat Handling test/);
+  assert.equal(cards.length, cardsNow, "and nothing was rolled for the other side");
+  await act({ op: "chase", end: "fog" });
+  assert.equal(owed.length, 0);
+  assert.equal(b.flags.world.malusCrewTest, undefined);
+});
+
+test("hours at the tiller count as days too: stores, the week and the next event go by the clock", async () => {
+  fresh();
+  const b = await crewed({ jobs: { "Old Hans": { jobs: "Captain", skill: 60 } } });
+  noParty(b);
+  await act({ op: "stores", water: 1000, tack: 1000 });
+  await atSea(b, { miles: 9000 });
+  const heads = SH.crewHeads(rec(b));
+  dice(...plain());
+  await act({ op: "shift" });
+  assert.equal(rec(b).port, 0, "the first day is not over");
+  dice(...plain());
+  await act({ op: "shift" }, ctx(8, 1));
+  assert.deepEqual([rec(b).port, rec(b).stores.water, rec(b).event.gone], [1, 1000 - heads, 1]);
+  dice(...plain());
+  await act({ op: "day", days: 2 }, ctx(16, 1));
+  assert.deepEqual([rec(b).port, rec(b).event.gone], [3, 3], "a run counts its own days, and no day twice");
+  dice(...plain());
+  await act({ op: "shift" }, ctx(16, 3));
+  assert.equal(rec(b).port, 3);
+  dice(...plain());
+  await act({ op: "in", at: "a cove" }, ctx(9, 4));
+  assert.equal(rec(b).stores.water, 1000 - 4 * heads, "and the last one as she comes in");
+});
+
+test("the week ends for every crew: Morale is owed until it is reckoned, and one that keeps none starts the next at once", async () => {
+  fresh();
+  const b = await crewed({ jobs: { "Old Hans": { jobs: "Captain", skill: 60 } } });
+  noParty(b);
+  await atSea(b, { miles: 9000 });
+  b.flags.world.malusShip.event = { next: 10, gone: 0 };
+  Object.assign(b.flags.world.malusShip.week, { days: 7, food: "tack", was: ["leave refused"] });
+  dice(...plain());
+  assert.match(await act({ op: "day", days: 1 }), /A week at sea\. Morale: sail/);
+  assert.deepEqual([rec(b).week.days, rec(b).week.due, rec(b).week.was], [0, true, ["leave refused"]]);
+  assert.match(ship.shipText(b), /The week is over and not reckoned: sail \{op: "morale"/);
+  dice(...plain());
+  await act({ op: "day", days: 1 }, ctx(8, 1));
+  dice(...plain());
+  const m = await act({ op: "morale", was: ["Manann displeased", "regular pay"] });
+  assert.match(m, /Manann displeased -10/, "the DM's line has it");
+  assert.match(m, /leave refused -10/);
+  const card = cards.findLast((c) => /The week's Morale/.test(c.content)).content;
+  assert.match(card, /omens -10/);
+  assert.doesNotMatch(card, /Manann/);
+  assert.deepEqual([rec(b).week.days, rec(b).week.due], [1, false], "the day since is the next week's");
+  const c = await crewed({ jobs: { "Old Hans": { jobs: "Captain", skill: 60 } } });
+  noParty(c);
+  await act({ op: "crew", boat: c.name, zealous: true });
+  delete b.flags.world.malusVoyage;
+  await atSea(c, { miles: 9000 });
+  c.flags.world.malusShip.event = { next: 10, gone: 0 };
+  c.flags.world.malusShip.week.days = 7;
+  dice(...plain());
+  const line = await act({ op: "day", days: 1 });
+  assert.match(line, /A week at sea\. *$|A week at sea\.(?! Morale)/);
+  assert.deepEqual([rec(c).week.days, rec(c).week.due], [0, false]);
+});
+
+test("a lesson is in a Skill the crew works by; an Endeavour is spent when its test is given; the crew mends once a week", async () => {
+  fresh();
+  const b = await crewed();
+  b.flags.world.malusShip.endeavour = [bert.id];
+  assert.match(await act({ op: "week", who: "Bert", do: "train", skill: "Haggle" }), /Refused: none of her hands works by Haggle: a lesson is worth it in .*Sail/);
+  const give = MalusTests.giveTest;
+  MalusTests.giveTest = async () => ({ state: "refused", why: "something else is owed" });
+  assert.match(await act({ op: "week", who: "Bert", do: "train", skill: "Navigation" }), /could not be given \(something else is owed\)/);
+  MalusTests.giveTest = give;
+  assert.deepEqual(rec(b).endeavour, [bert.id], "his still");
+  await act({ op: "week", who: "Bert", do: "train", skill: "Navigation" });
+  assert.deepEqual(rec(b).endeavour, []);
+  owed = [];
+  await atSea(b);
+  assert.match(await act({ op: "week", who: "crew", do: "repair", parts: 4 }), /Refused: the crew has had its try: at sea there is one with each full week/);
+  b.flags.world.malusShip.crewMends = true;
+  assert.match(await act({ op: "week", who: "crew", do: "repair", parts: 4 }), /owe.* of the Crew Test: mending the ship/);
+  assert.equal(rec(b).crewMends, false);
+});
+
+test("what the DM calls counts how she handles; an enemy with no voyage of its own is in the same rain", async () => {
+  fresh();
+  const b = await crewed({ jobs: {} }), foe = await crewed({ crew: "22 Sailor, 1 Officer", jobs: {} });
+  await atSea(b);
+  b.flags.world.malusFoul = 5;
+  const h = api.hullOf(b, "sail").handling;
+  assert.ok(h < 0);
+  assert.match(await act({ op: "test", boat: b.name, kind: "progress" }), new RegExp(`how she handles ${h}`));
+  assert.doesNotMatch(await act({ op: "test", boat: b.name, kind: "perception" }), /how she handles/);
+  const gunner = async (rain) => { trip(b).weather.rain = rain; return (await ship.crewTest(foe, { kind: "fire", guns: "powder" })).result.rolls.find((r) => r.role === "gunner").target; };
+  assert.deepEqual([await gunner("none"), await gunner("heavy")], [45, 25], "wet powder");
+});
+
+test("a Dwarf's steamship goes by her engine when nobody says, and Manann has no say over a Dwarf captain's crew", async () => {
+  fresh();
+  const b = shipSheet("Gunboat Grom", { sail: 5 });
+  b._stats = { compendiumSource: "Compendium.wfrp4e-dwarfs.actors.Actor.y" };
+  await act({ op: "crew", boat: b.name, crew: "20 Sailor", dwarfs: true, party: false });
+  await atSea(b);
+  assert.equal(trip(b).how, "engine");
+  await act({ op: "mood", change: 40 });
+  assert.match(ship.shipText(b), /A Dwarf's ship: Manann's Mood, yours alone, neither helps nor hurts her/);
+  b.flags.world.malusShip.event = { next: 1, gone: 0 };
+  dice(...plain());
+  assert.match(await act({ op: "day", days: 1 }), /A SHIPBOARD EVENT, yours alone \(5\):/, "no +40 on it");
+});
+
+test("officers are those signed on as such, and the Captain", async () => {
+  fresh();
+  const b = await crewed({ crew: "19 Sailor", jobs: { Bert: "Captain" } }), T = await load("ship-table.js");
+  assert.equal(T.officersOf(rec(b)), 1);
+  dice(...plain());
+  assert.doesNotMatch(await act({ op: "morale", was: ["regular pay"] }), /officer/, "one to nineteen: neither good nor bad");
 });
 
 // ---------------------------------------------------------------- the panel

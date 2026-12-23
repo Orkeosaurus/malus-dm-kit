@@ -7,12 +7,11 @@ import * as E from "./sail-engine.js";
 import * as L from "./sail-lines.js";
 import * as S from "./ship-engine.js";
 import * as W from "./ship-lines.js";
-import { DIFFICULTY } from "./tests-engine.js";
 import { isPC } from "./party.js";
-import { CREW, G, actorOf, ask, away, first, handSpec, hullOf, keep, lc, list, numberIn, owes, person, post, recordFor, refuse, roll, rolls, skillOf, spaceOf, took, trained, voyageOf, whyNot } from "./sail-table.js";
-import { SHIP_ASK, bandOf, copy, crewOf, handsOf, keepShip, officersOf, pcsOf, shipOf } from "./ship-table.js";
+import { CREW, G, actorOf, ask, away, first, handSpec, hullOf, keep, lc, list, numberIn, owes, person, post, recordFor, refuse, roll, rolls, skillOf, spaceOf, goesBy, took, trained, voyageOf, who, whyNot } from "./sail-table.js";
+import { SHIP_ASK, bandOf, copy, crewOf, handsOf, keepShip, lesson, moodOf, officersOf, pcsOf, shipOf } from "./ship-table.js";
 import { catchUp, dusk, passArgs, sailsDown, tired } from "./sail.js";
-import { crewHeads, crewTest, isHot, loseHands, needOf, shipFor, shipText } from "./ship.js";
+import { comeAboard, crewHeads, crewTest, isHot, loseHands, needOf, shipFor, shipText } from "./ship.js";
 
 const secretly = (text, dice) => post(text, dice, { secret: true, title: "Yours alone" });
 const days = (n) => { const x = Math.round(n * 10) / 10; return `${x} day${x === 1 ? "" : "s"}`; };
@@ -36,7 +35,7 @@ function rowAt(key, n) {
 }
 const stop = (t) => (/[.!?]$/.test(t) ? t : `${t}.`);
 async function shipEvent(s) {
-  const [d] = await rolls(100, 1), mood = S.moodTotal(s.mood), row = rowAt("shipboard-events", d.total + mood);
+  const [d] = await rolls(100, 1), mood = moodOf(s), row = rowAt("shipboard-events", d.total + mood);
   await secretly(`Shipboard Events, ${d.total} and Manann's Mood ${L.signed(mood)}`, [d]);
   return `A SHIPBOARD EVENT, yours alone (${d.total}${mood ? ` ${L.signed(mood)} for Manann's Mood` : ""}): ${row ? stop(row.text) : `the table could not be read: \`table {name: "Shipboard Events", roll: ${d.total}, mod: ${mood}}\`.`} Play it as a scene, never read it out; its Morale and Mood go in by sail {op: "morale" | "mood", change: "2d10"}.`;
 }
@@ -46,6 +45,7 @@ const nextEvent = async () => { const [d] = await rolls(10, 1); await secretly("
 // the ship as she puts out: the count to the next event, what the date and those aboard say to Manann (sail.js out)
 export async function putOut(boat, ctx) {
   const s = copy(shipOf(boat)), lines = [];
+  for (const id of voyageOf(boat).aboard) if (!s.people.some((p) => p.id === id)) { const x = who(G().actors.get(id)); comeAboard(s, x); }   // named for this voyage
   s.event ??= await nextEvent();
   await moodBy(s, S.moodSetOut({ ...dateFacts(ctx), sins: priestSins(s), bananas: [...(boat.items ?? [])].some((i) => /banana/i.test(i.name)) }));
   await keepShip(boat, s);
@@ -76,7 +76,7 @@ async function moodBy(s, keys) {
 }
 // she is in: the port's own event, and what the days at sea did no longer counts (sail.js in)
 export async function landfall(boat) {
-  const s = copy(shipOf(boat)), [h1, h2, a, b] = await rolls(10, 4), n = a.total + b.total + S.portShift(S.moodTotal(s.mood)), row = rowAt("port-stay-events", n);
+  const s = copy(shipOf(boat)), [h1, h2, a, b] = await rolls(10, 4), n = a.total + b.total + S.portShift(moodOf(s)), row = rowAt("port-stay-events", n);
   Object.assign(s, { port: 0, fresh: 0, broth: true, warned: false });
   await keepShip(boat, s);
   await secretly(`Port Stay Events, ${n}, ${h1.total + h2.total} hours after she docks`, [h1, h2, a, b]);
@@ -108,6 +108,17 @@ export async function dayOf(a, ctx, boat, v, at) {
   v.days = { want: Math.min(S.MONTH, Math.max(1, Math.trunc(Number(a.days ?? 1)) || 1)), done: 0, start: at, miles: 0, sl: null, night: a.night === undefined ? full : !!a.night, seas: a.seas ?? null, season: ctx.season ?? null,
     lighthouse: !!a.lighthouse, bell: !!a.bell, ask: null };
   return runDays(boat, v);
+}
+// The days that went by at the tiller, shift by shift: each whole one since her last count is a day of stores, of the count to the
+// next event and of the week (a run of days counts its own, oneDay). The moon and the priest are looked at again: "Each day at
+// sea, review" -> what the table must hear of
+export async function daysGone(boat, v, now, ctx = {}) {
+  const s = copy(shipOf(boat)), out = [], since = v.fed ?? v.began, n = Math.floor((now - since) / v.clk.S);
+  const got = await moodBy(s, S.moodSetOut({ moon: dateFacts(ctx).moon, sins: priestSins(s) }));
+  for (let k = 0; k < Math.min(10, n); k++) out.push(...await shipsDay(boat, v, s));
+  if (n > 0) v.fed = since + n * v.clk.S;
+  if (n > 0 || got.length) await keepShip(boat, s);
+  return out;
 }
 async function runDays(boat, v) {
   const lines = [], log = [];
@@ -149,7 +160,7 @@ async function oneDay(boat, v, eff, on) {
   Object.assign(v, { m, until: d.start + Math.round(d.done * v.clk.S) });
   if (r.arrived || r.abreast) stops.push(L.whereLine(v, r));
   else if (was > 0 && v.think.left <= 0) stops.push(L.whereLine(v));
-  if (share === 1) stops.push(...await shipsDay(boat, v, s));
+  if (share === 1) { stops.push(...await shipsDay(boat, v, s)); v.fed = (v.fed ?? d.start) + v.clk.S; }
   await keepShip(boat, s);
   const over = stops.length > 0 || d.done >= d.want;
   const said = [eff.becalmed ? `Day ${v.day}: becalmed, she does not move.` : eff.batten ? `Day ${v.day}: battened down, driven ${L.miles(r.sailed)}.` : ""].filter(Boolean);
@@ -175,8 +186,10 @@ async function shipsDay(boat, v, s) {
   s.event = e.count;
   if (e.count.gone >= e.count.next) { out.push(await shipEvent(s)); s.event = await nextEvent(); }
   if (s.week.days >= S.WEEK) {
-    s.endeavour = pcsOf(s).map((p) => p.id);
-    out.push(`A week at sea. Morale: sail {op: "morale", was: ["regular pay", ...]} with what was true of it. ${s.endeavour.length ? 'Each player may take one Endeavour: sail {op: "week", who, do: "train" | "repair" | "map" | "trade"}, or one of the books\' others by hand.' : ""}`.trim());
+    Object.assign(s, { endeavour: pcsOf(s).map((p) => p.id), crewMends: true });
+    const morale = !!bandOf(s), sick = morale ? s.people.filter((p) => [...(actorOf(p)?.items ?? [])].some((i) => i.type === "disease")).map((p) => p.name) : [];
+    s.week = morale ? { ...s.week, days: 0, due: true } : { days: 0, was: [], food: null, due: false };
+    out.push(`A week at sea. ${morale ? `Morale: sail {op: "morale", was: ["regular pay", ...]} with what was true of it${sick.length ? ` ("disease" if what ${L.and(sick)} ${sick.length === 1 ? "has" : "have"} is all over the ship)` : ""}. ` : ""}${s.endeavour.length ? 'Each player may take one Endeavour: sail {op: "week", who, do: "train" | "repair" | "map" | "trade"}, or one of the books\' others by hand.' : ""}`.trim());
   }
   return out;
 }
@@ -216,7 +229,7 @@ async function moodOp(space, a) {
   }
   if (a.change !== undefined) { const x = await amount(a.change); s.mood = S.moodShift(s.mood, x.n); got.push(`${a.why ?? "your ruling"} ${L.signed(x.n)}`); if (x.dice.length) await secretly("Manann's Mood", x.dice); }
   await keepShip(boat, s);
-  return `Manann's Mood towards ${boat.name}, yours alone: ${L.signed(S.moodTotal(s.mood))}.${got.length ? ` Now: ${got.join(", ")}.` : ""}${again.length ? ` Counted already, or bettered: ${again.join(", ")}.` : ""} All of it: ${[...s.mood.did.map((d) => `${d.key} ${L.signed(d.n)}`), ...(s.mood.other ? [`other ${L.signed(s.mood.other)}`] : [])].join(", ") || "nothing yet"}. Tell it by omens, never as a number.`;
+  return `Manann's Mood towards ${boat.name}, yours alone: ${L.signed(S.moodTotal(s.mood))}${s.dwarfs ? ", which neither helps nor hurts a Dwarf's ship" : ""}.${got.length ? ` Now: ${got.join(", ")}.` : ""}${again.length ? ` Counted already, or bettered: ${again.join(", ")}.` : ""} All of it: ${[...s.mood.did.map((d) => `${d.key} ${L.signed(d.n)}`), ...(s.mood.other ? [`other ${L.signed(s.mood.other)}`] : [])].join(", ") || "nothing yet"}. Tell it by omens, never as a number.`;
 }
 // of these only one can be true of a week, and the DM's word goes before what code sees
 const ONE_OF = [/\bpay\b/, /food|tack|rations|starving/, /officer/];
@@ -237,16 +250,15 @@ async function moraleOp(space, a) {
   const keys = [...new Set([...said, ...[...s.week.was, ...seen].filter((k) => !ONE_OF.some((re) => re.test(k) && said.some((w) => re.test(w))))])];
   const dice = await rolls(10, S.moraleDice(keys)), r = S.reckon(s.morale, keys, dice.map((d) => d.total)), was = s.morale;
   s.morale = r.morale;
-  s.week = { days: 0, was: [], food: null };
+  s.week = { days: s.week.due ? s.week.days : 0, was: [], food: null, due: false };   // the days after a week's end are the next one's
   await keepShip(boat, s);
-  const parts = r.parts.map((p) => `${p.key} ${L.signed(p.n)}`).join(", ") || "nothing moved it";
-  await post(`The week's Morale: ${parts}: ${was} to ${r.morale}`, dice, { secret: !!a.secret, title: boat.name });
-  return `The week's Morale: ${parts}. ${W.moraleLine(r.morale, bandOf(s))}.`;
+  await post(`The week's Morale: ${W.moraleParts(r.parts, !a.secret)}: ${was} to ${r.morale}`, dice, { secret: !!a.secret, title: boat.name });
+  return `The week's Morale: ${W.moraleParts(r.parts)}. ${W.moraleLine(r.morale, bandOf(s))}.`;
 }
 
 // ---------------------------------------------------------------- op quick: a voyage nobody wants to play
 async function quickOp(space, a) {
-  const boat = shipFor(a, space), s = shipOf(boat), miles = Number(a.miles) || (a.from ? E.voyageMiles(a.from, a.to) : 0), how = a.how ? E.howOf(a.how) : hullOf(boat, "sail").base ? "sail" : "oars";
+  const boat = shipFor(a, space), s = shipOf(boat), miles = Number(a.miles) || (a.from ? E.voyageMiles(a.from, a.to) : 0), how = a.how ? E.howOf(a.how) : goesBy(boat);
   if (voyageOf(boat)) throw refuse(`${boat.name} is at sea already: sail {op: "in"} first.`);
   if (!a.to || !(miles > 0)) throw refuse('quick needs to: "<place>" and miles: N (or from: "<port>" between two great ports).');
   const day = S.dayMiles({ m: hullOf(boat, how).m, night: a.night !== false && crewOf(s) >= needOf(boat, s, how) });
@@ -257,7 +269,7 @@ async function quickOp(space, a) {
   return `${g.result.text} ${await quickDone(boat, then, g.result)}`;
 }
 async function quickDone(boat, d, r) {
-  const s = copy(shipOf(boat)), die = await roll(10), n = S.quickRoll(die.total, { weeks: d.weeks, mood: S.moodTotal(s.mood), sl: r.sl }), cost = S.quickCost(n), row = rowAt("quick-voyage", Math.max(0, n));
+  const s = copy(shipOf(boat)), die = await roll(10), n = S.quickRoll(die.total, { weeks: d.weeks, mood: moodOf(s), sl: r.sl }), cost = S.quickCost(n), row = rowAt("quick-voyage", Math.max(0, n));
   await secretly(`Quick Voyage, ${die.total}: ${n} with the weeks, Manann's Mood and the crew's ${L.signed(r.sl)} SL`, [die]);
   if (r.sl < 0 && bandOf(s)) s.morale += r.sl;
   const lines = [`${boat.name} is ${days(d.days)} to ${d.to}. Yours alone, ${n} on Quick Voyage: ${stop(row?.text ?? "")}`];
@@ -283,16 +295,17 @@ async function weekOp(space, a, ctx) {
   const p = person(a.who, space, ctx), pc = isPC(actorOf(p));
   if (pc && !(s.endeavour ?? []).includes(p.id)) throw refuse(`${p.name} has no Endeavour open: one comes with each full week (${S.WEEK} days) at sea.`);
   if (away(p)) throw refuse(`${p.name}'s player is not in the game, and the Endeavour is theirs.`);
-  const d = { boat: boat.id, week: what, step: 1, name: p.name, ...(await PLAN[what](boat, s, p, a)) };
-  if (pc) s.endeavour = s.endeavour.filter((id) => id !== p.id);
-  await keepShip(boat, s);
-  return weekAsk(p, d);
+  const g = await weekAsk(p, { boat: boat.id, week: what, step: 1, name: p.name, ...(await PLAN[what](boat, s, p, a)) });
+  if (pc && g.given) { const n = copy(shipOf(boat)); n.endeavour = n.endeavour.filter((id) => id !== p.id); await keepShip(boat, n); }   // spent once the test is theirs
+  return g.text;
 }
 // what each needs before its first test; throws what is missing
 const PLAN = {
   train: async (boat, s, p, a) => {
     const i = skillOf(actorOf(p), String(a.skill ?? ""));
     if (!i || !trained(actorOf(p), String(a.skill))) throw refuse(`which of ${p.name}'s own trained Skills do they teach? skill: "Sail".`);
+    const used = [...new Set(s.kinds.flatMap((k) => Object.values(k.jobs)).map((x) => lesson(x.skill)))];
+    if (!used.includes(lesson(i.name))) throw refuse(`none of her hands works by ${i.name}: a lesson is worth it in ${L.and(used)}.`);
     return { skill: i.name, own: Number(i.system?.advances?.value) || 0 };
   },
   repair: async (boat, s, p, a) => {
@@ -318,12 +331,13 @@ const weekSpec = (d) => ({
   map: { skill: d.skill, difficulty: "difficult", why: "drawing the chart" },
   trade: { skill: d.skill, difficulty: S.TRADE.difficulty, why: `a trade on the way, try ${d.step} of ${S.TRADE.tries}` },
 })[d.week];
+// -> {given: the test is theirs, or rolled, text}
 async function weekAsk(p, d) {
   const spec = weekSpec(d), lead = spec.skill === "Leadership" && actorOf(p) ? CREW.captainSL(actorOf(p), "Leadership") : 0;
   const g = await ask(p, { ...spec, slBonus: lead, asker: SHIP_ASK, scope: `week:${d.step}` }, d);
-  if (g.state === "owed") return `${p.name} owes ${/^[AEIOU]/.test(spec.skill) ? "an" : "a"} ${spec.skill} test: ${spec.why}.`;
-  if (g.state !== "rolled") return `${p.name}'s test could not be given (${whyNot(g)}).`;
-  return `${took(p, spec.why, g.result)} ${await weekDone(p, d, g.result)}`;
+  if (g.state === "owed") return { given: true, text: `${p.name} owes ${/^[AEIOU]/.test(spec.skill) ? "an" : "a"} ${spec.skill} test: ${spec.why}.` };
+  if (g.state !== "rolled") return { given: false, text: `${p.name}'s test could not be given (${whyNot(g)}).` };
+  return { given: true, text: `${took(p, spec.why, g.result)} ${await weekDone(p, d, g.result)}` };
 }
 export const weekRolled = ({ entry, actor, result }) => weekDone({ id: actor.id, name: first(entry.name), target: null }, entry.data, result);
 async function weekDone(p, d, r) {
@@ -331,19 +345,19 @@ async function weekDone(p, d, r) {
   if (!s) return "The crew is paid off: it changes nothing.";
   if (d.week === "trade") {
     const total = Math.max(0, d.total + r.sl);
-    if (d.step < S.TRADE.tries) return `${total} of ${S.TRADE.sl} SL. Next: ${await weekAsk(p, { ...d, step: d.step + 1, total })}`;
+    if (d.step < S.TRADE.tries) return `${total} of ${S.TRADE.sl} SL. Next: ${(await weekAsk(p, { ...d, step: d.step + 1, total })).text}`;
     const back = Math.round(S.trade(d.put, total));
     return `${total} of ${S.TRADE.sl} SL in three tries: of ${d.put} GC put in, ${back} come back (give it with > Do: coin).`;
   }
   if (!r.ok) return d.week === "train" ? "The lesson does not take: the crew learns nothing this week." : "It comes to nothing this week.";
   if (d.week === "map") return `A chart of the way between ${L.and(d.ports)}, worth ${Math.max(0, r.sl)} GC: +2 SL on Navigation tests between them (sl: 2). Put it on ${p.name}'s sheet.`;
   if (d.week === "repair") return mended(boat, d);
-  if (d.step === 1) return `Next: ${await weekAsk(p, { ...d, step: 2, lead: r.sl })}`;
-  const got = S.trainCrew({ lead: { ok: true, sl: d.lead }, skill: r, own: d.own, had: s.trained[d.skill] ?? 0, heads: handsOf(s) });
+  if (d.step === 1) return `Next: ${(await weekAsk(p, { ...d, step: 2, lead: r.sl })).text}`;
+  const got = S.trainCrew({ lead: { ok: true, sl: d.lead }, skill: r, own: d.own, had: s.trained[lesson(d.skill)] ?? 0, heads: handsOf(s) });
   if (!got) return `They know as much ${d.skill} as ${p.name} can teach.`;
-  s.trained[d.skill] = got.advances;
+  s.trained[lesson(d.skill)] = got.advances;
   await keepShip(boat, s);
-  return `The crew's ${d.skill} is ${got.advances} better from now on (by code). The grog afterwards: ${got.pence / 12} shillings, two a head, by ${p.name}'s Pay.`;
+  return `The crew's ${lesson(d.skill)} is ${got.advances} better from now on (by code). The grog afterwards: ${got.pence / 12} shillings, two a head, by ${p.name}'s Pay.`;
 }
 async function mended(boat, d) {
   if (d.crit) return "One Critical is mended: take it off her sheet, and her Size in Encumbrance of ship parts and timber with it.";
@@ -354,8 +368,10 @@ async function mended(boat, d) {
   return `${can} Wounds are mended (${h.w + can} of ${h.max}, on her sheet) for ${S.partsFor(can)} Encumbrance of ship parts: take them out of the hold.`;
 }
 async function repairByCrew(boat, a) {
+  if (voyageOf(boat) && !shipOf(boat).crewMends) throw refuse(`the crew has had its try: at sea there is one with each full week (${S.WEEK} days).`);
   const plan = repairPlan(boat, a), then = { after: "repair", ...plan };
   const g = await crewTest(boat, { kind: "maintenance", difficulty: plan.crit ? "hard" : "challenging", modifier: plan.at, why: "mending the ship", then, adds: [{ why: "no craftsman", sl: S.NO_CRAFTSMAN }] });
+  await keepShip(boat, { ...shipOf(boat), crewMends: false });
   if (g.state === "owed") return `${owes(null, g, "mending the ship")}.`;
   return `${g.result.text} ${g.result.ok ? await mended(boat, then) : "It comes to nothing."}`;
 }

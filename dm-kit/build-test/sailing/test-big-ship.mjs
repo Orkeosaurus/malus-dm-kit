@@ -188,7 +188,7 @@ try {
   for (let i = 0; i < 4 && !/A week at sea/.test(week); i++) { await put(SHIP, { "flags.world.malusShip.event": { next: 9, gone: 0 } }); week = await sailDays(8); }
   check(/A week at sea\. Morale: /.test(week), "6. eight days at sea: the week's end asks for Morale and the Endeavours", week);
   const s6 = (await ship()).s, was = s6.morale, wk = await sail({ op: "morale", was: ["regular pay"] });
-  check(/The week's Morale: regular pay \+\d/.test(wk) && /hard tack only -\d/.test(wk) && (await ship()).s.morale !== was && (await ship()).s.week.days === 0, "6. the week's Morale: the DM's word, and what code sees by itself, on one line", wk);
+  check(/The week's Morale: regular pay \+\d/.test(wk) && /hard tack only -\d/.test(wk) && (await ship()).s.morale === was + [...wk.split("Morale ")[1].matchAll(/ ([+-]\d+)/g)].reduce((n, m) => n + Number(m[1]), 0) && !(await ship()).s.week.due, "6. the week's Morale: the DM's word, and what code sees by itself, on one line", wk);
 
   // ---------- 7. an Endeavour: teaching the crew ----------
   await learn(CAPTAIN.W, CAPTAIN.id, { "Sail (Coastal)": 10 });
@@ -218,6 +218,9 @@ try {
   // ---------- 9. a fight: the Wolfship closes from five hundred yards ----------
   const foe = await sail({ op: "crew", boat: FOE, crew: "40 Sailor, 3 Officer", party: false });
   check(foe.startsWith(`${FOE}'s crew: 40 Sailor and 3 Officer`) && !(await look(FOE)).s.people.length, "9. the enemy's crew signs on with nobody of the party", foe);
+  await sail({ op: "guns", boat: FOE, set: ["Ballista bow", "Cannon (large) bow", "Mortar bow", "Swivel Gun any"], ballast: true });
+  const all9 = Object.fromEntries((await look(FOE)).s.guns.map((g) => [g.name, [g.range, g.damage, g.powder]]));
+  check(J(all9) === J({ Ballista: [100, 12, false], "Cannon (large)": [150, 16, true], Mortar: [100, 0, true], "Swivel Gun": [30, 14, true] }), "9. every gun of the book by its own item: reach, Damage, and which of them take powder", (await look(FOE)).s.guns);
   const armed = await sail({ op: "guns", boat: SHIP, set: ["3 Cannon (medium) port", "3 Cannon (medium) starboard", "1 Cannon (small) stern"], ballast: true });
   const g9 = (await ship()).s.guns;
   check(g9.length === 7 && g9[0].range === 75 && g9[0].damage === 14 && g9[0].need >= 1 && g9[0].reload >= 1 && g9[0].powder, "9. the guns are read from the book's items: range 75, Damage 14, their crew and reload", { armed, gun: g9[0] });

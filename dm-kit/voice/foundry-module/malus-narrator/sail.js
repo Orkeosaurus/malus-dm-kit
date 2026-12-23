@@ -24,11 +24,10 @@
 import { setTimeout } from "./clock.js";   // timers that keep time in a covered window (#52)
 import * as E from "./sail-engine.js";
 import * as L from "./sail-lines.js";
-import { isSandboxActor } from "./space.js";
-import { isPC, playersOf, gmPC } from "./party.js";
+import { isPC } from "./party.js";
 import { currentPC } from "./panel.js";
 import { ASK, CREW, DAWN, DUSK, FLAG, FOUL, G, SOCKET, TEST, TS, actorOf, ask, away, best, boatTest, boatsAtSea, countdown, esc, findBoat, first, handSpec, hullOf, hurt, inTurn, keep, keepSea, lc, list,
-  loreOf, noSail, numberIn, owedHere, owes, person, post, recordFor, refuse, resultText, roll, rolls, say, seaOf, skillOf, spaceOf, tableGM, took, total, trained, voyage, voyageOf, who, whyNot } from "./sail-table.js";
+  goesBy, loreOf, noSail, numberIn, owedHere, owes, person, plays, post, recordFor, refuse, resultText, roll, rolls, say, seaOf, skillOf, spaceOf, tableGM, took, total, trained, voyage, voyageOf, who, whyNot } from "./sail-table.js";
 import { chase, chaseLine, chaseRolled, ram, ramRolled } from "./sail-boats.js";
 import { initShip, shipOps } from "./ship.js";
 
@@ -98,16 +97,16 @@ async function out(space, a, ctx) {
   const miles = Number(a.miles) > 0 ? Number(a.miles) : a.from ? E.voyageMiles(a.from, a.to) : null;
   if (!miles) throw refuse(`how far is it? miles: N, off the map${a.from ? ` (the book's own distances are between ${E.PORT_WORDS} only)` : `, or from: "<port>" between two of ${E.PORT_WORDS}`}.`);
   if (!E.wayOf(a.heading)) throw refuse("which way does she head? heading: north, east, south or west, the nearest one (the wind tables ask for no finer).");
-  const how = a.how ? E.howOf(a.how) : hullOf(boat, "sail").base ? "sail" : "oars";
+  const how = a.how ? E.howOf(a.how) : goesBy(boat);
   if (!how) throw refuse(`how is one of ${L.and(E.HOW)}, not "${a.how}".`);
   if (!hullOf(boat, how).base) throw refuse(`${boat.name}'s sheet gives no Move ${how === "oars" ? "at the oars" : how === "sail" ? "under sail" : "for that"}.`);
   if (hullOf(boat, how).unfit) throw refuse(`${boat.name} carries more than half again what she can: she is not seaworthy (Sea of Claws). Something must come off.`);
   const aboard = a.aboard ? list(a.aboard).map((n) => person(n, space, ctx)) : (ctx.pcs ?? []).map(who);
   const v = E.setOut({ boat: boat.name, to: a.to, miles, heading: a.heading, how, prevailing: a.prevailing, warm: a.warm });
-  Object.assign(v, { clk: { S: ctx.S, sph: ctx.sph, off: ctx.off }, began: nowOf(ctx), at: nowOf(ctx), until: nowOf(ctx), charts: a.charts !== false, coast: !!a.coast,
+  Object.assign(v, { clk: { S: ctx.S, sph: ctx.sph, off: ctx.off }, began: nowOf(ctx), at: nowOf(ctx), until: nowOf(ctx), fed: nowOf(ctx), charts: a.charts !== false, coast: !!a.coast,
     hand: null, hands: [], nav: null, look: null, aboard: [], push: 0, worked: 0, out: 0, pushed: false, battened: false, anchored: false, aground: false, snagged: false,
     weeks: 0, navDay: null, first: [], rough: [], st: null, run: null, after: [], sight: null, whirl: null, strait: null, m: null, weather: null });
-  crew(boat, v, a, space, ctx, aboard);
+  crew(boat, v, a, space, ctx, a.aboard || !CREW.hand?.(boat) ? aboard : null);   // of a big ship: those signed on, and whoever is named
   const w = await newWeather(v, ctx.season, { start: true });
   await keep(boat, v);
   const need = hullOf(boat, how).crew, have = 1 + v.hands.length;
@@ -128,7 +127,7 @@ function crew(boat, v, a, space, ctx, aboard = null) {
 function crewed(boat, v, a, hands, aboard) {
   if (a.how !== undefined) setHow(boat, v, a.how);
   if (a.coast !== undefined) v.coast = !!a.coast;
-  Object.assign(v, { hand: hands, look: hands, nav: v.coast ? null : hands, hands: [], aboard: [...new Set([...v.aboard, ...(aboard ?? []).map((p) => p.id), ...hands.people])].filter(Boolean) });
+  Object.assign(v, { hand: hands, look: hands, nav: v.coast ? null : hands, hands: [], aboard: [...new Set([...(aboard ?? []).map((p) => p.id), ...hands.people])].filter(Boolean) });
 }
 // another way of going (sails, oars) -> was it another
 function setHow(boat, v, word) {
@@ -184,6 +183,7 @@ async function shift(space, a, ctx, { toDusk = false } = {}) {
   const { boat, v } = voyage(a, space), now = nowOf(ctx);
   await ready(boat, v, now);
   const lines = await catchUp(boat, v, now, ctx.season);
+  if (CREW.hand?.(boat)) lines.push(...await CREW.days(boat, v, now, ctx));
   await keep(boat, v);   // the weather that was drawn stands, whatever is refused below
   crew(boat, v, a, space, ctx);
   steer(v, a);
@@ -444,6 +444,8 @@ async function day(space, a, ctx) {
   const light = h >= DAWN && h < DUSK;
   if (CREW.hand?.(boat)) {
     await ready(boat, v, now);
+    const gone = await CREW.days(boat, v, now, ctx);
+    if (gone.length) { await keep(boat, v); return [...gone, 'That comes first: then sail {op: "day"} again.'].join("\n"); }
     crew(boat, v, a, space, ctx);
     steer(v, a);
     const lines = await CREW.day(a, ctx, boat, v, now);
@@ -618,11 +620,11 @@ async function hullOp(space, a) {
   await keep(boat, v);
   return lines.join("\n");
 }
-async function comeIn(space, a) {
+async function comeIn(space, a, ctx) {
   const { boat, v } = voyage(a, space);
   if (v.left > 0 && !a.at) throw refuse(`${v.to} is still ${L.miles(v.left)} off, by the truth of it. If they put in somewhere else: sail {op: "in", at: "<where>"}.`);
   for (const e of owedHere(boat)) await TS().dropOwed({ id: e.id });
-  const landed = v.hand.crew ? await CREW.in(boat) : [];
+  const landed = v.hand.crew ? [...await CREW.days(boat, v, nowOf(ctx), ctx), ...await CREW.in(boat)] : [];
   if (v.whirl) await countdown(whirlName(v), null, 0, space);
   for (const id of v.aboard) { const x = G().actors.get(id); if (x) { await warmed(x); if (seaOf(x).sick) { await sickness(x, false); await keepSea(x, { sick: null }); } } }   // ashore it passes
   await boat.update({ [`flags.world.-=${FLAG}`]: null });
@@ -747,7 +749,7 @@ async function onAsk(m) {
   if (!tableGM() || m?.op !== "push") return;
   const u = G().users.get(m.user), pc = G().actors.get(m.pc), boat = G().actors.get(m.boat), v = voyageOf(boat), n = Number(m.n) || 0;
   if (!u || !pc || !v || v.hand?.id !== pc.id || (n && !E.pushTest(v.how, n))) return;
-  if (!(u.isGM ? gmPC()?.id === pc.id || isSandboxActor(pc) : pc.testUserPermission?.(u, "OWNER") || playersOf(pc).some((x) => x.id === u.id))) return;
+  if (!plays(u, pc)) return;
   await inTurn(() => boat.update({ [`flags.world.${FLAG}.push`]: n }));
   say(n ? `${first(pc.name)} pushes ${v.boat} for speed (+${n} Move if the test is passed): the next sail {op: "shift"} or {op: "day"} asks for it.` : `${first(pc.name)} no longer pushes ${v.boat}.`, spaceOf(boat));
 }

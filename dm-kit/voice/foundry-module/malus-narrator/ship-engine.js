@@ -122,9 +122,9 @@ export function officersKey({ officers = 0, crew = 0 } = {}) {
   return o * 30 < c ? "under an officer to thirty" : null;
 }
 // what code knows of a week by itself -> keys of MORALE. food: "good" | "basic" | "tack" | "short" | "starving"
-export function weekFacts({ officers, crew, need, food = "basic", sinceport = 0, disease = false } = {}) {
+export function weekFacts({ officers, crew, need, food = "basic", sinceport = 0 } = {}) {
   const fed = { good: "good food", tack: "hard tack only", short: "short rations", starving: "starving" }[food];
-  return [officersKey({ officers, crew }), fed, num(need) > num(crew) ? "short hands" : null, num(sinceport) >= WEEK ? "a week from port" : null, disease ? "disease" : null].filter(Boolean);
+  return [officersKey({ officers, crew }), fed, num(need) > num(crew) ? "short hands" : null, num(sinceport) >= WEEK ? "a week from port" : null].filter(Boolean);
 }
 export const moraleDice = (keys) => keys.reduce((n, k) => n + Math.abs(MORALE[k] ?? 0), 0);
 // dice: the d10s in the keys' order -> {morale, parts: [{key, n}]}
@@ -238,19 +238,29 @@ export function gunBand(yards, range) {
 }
 // guns: [{name, facing}] -> those that bear on that side; a turret or a swivel gun bears anywhere
 export const bears = (guns, side) => guns.filter((g) => g.facing === "any" || g.facing === side);
-// What a gun fires, and what that does to its reach and its Damage. crew: it strikes those on deck, never the ship ("Small
-// Arms Fire Against Ships"); fire: 1 + SL Ablaze where it lands
+// What each kind of gun fires ("Ammunition for Artillery Pieces"; its Qualities and Flaws are Up in Arms', p. 122 to 124):
+// range: of the gun's own reach; damage: on the gun's. crew: it is aimed at those on deck, never at the ship; fire: 1 + SL
+// Ablaze where it lands; own: a gun the table does not know, by its own item
 export const SHOTS = {
-  ball: { name: "ball", re: /ball|round/, range: 1, damage: 0 }, bolt: { name: "bolt", re: /bolt/, range: 1, damage: 0 },
-  grape: { name: "grapeshot", re: /grape/, range: 0.25, damage: -5, crew: true }, bomb: { name: "bomb", re: /bomb/, range: 1, damage: 12 },
-  incendiary: { name: "incendiary", re: /incend|fire/, range: 0.5, damage: 0, fire: true },
-  small: { name: "small shot", re: /small/, range: 1, damage: 0, crew: true }, bullets: { name: "bullets", re: /bullet/, range: 1, damage: 1, crew: true },
+  bolt: { name: "bolt", re: /bolt/, range: 1, damage: 0, impale: true },
+  ball: { name: "ball", re: /ball|round/, range: 1, damage: 0, blast: 2, impact: true },
+  grape: { name: "grapeshot", re: /grape/, range: 0.25, damage: -5, spread: 5, crew: true },
+  bomb: { name: "bomb", re: /bomb/, range: 1, damage: 12, blast: 5, impact: true, dangerous: true },
+  incendiary: { name: "incendiary", re: /incend|fire/, range: 0.5, damage: 0, blast: 4, fire: true, dangerous: true },
+  bullets: { name: "bullets", re: /bullet/, range: 1, damage: 1, spread: 3, impale: true },
+  small: { name: "small shot", re: /small/, range: 1, damage: 0, spread: 6, crew: true },
+  own: { name: "its own shot", re: /^own$/, range: 1, damage: 0 },
 };
-// the DM's word, or what that gun is loaded with when nobody says -> a key of SHOTS | null: no such shot
-export function shotOf(word, gun = "") {
-  if (word) return Object.keys(SHOTS).find((k) => SHOTS[k].re.test(lc(word))) ?? null;
-  return /mortar/i.test(gun) ? "bomb" : /swivel/i.test(gun) ? "bullets" : /ballista/i.test(gun) ? "bolt" : "ball";
-}
+// shots: the first is what it is loaded with when nobody says
+const GUNS = [{ re: /ballista/, shots: ["bolt"], accurate: true }, { re: /(?<!flame )cannon/, shots: ["ball", "grape"], dangerous: true }, { re: /mortar/, shots: ["bomb", "incendiary"] }, { re: /swivel/, shots: ["bullets", "small"], dangerous: true }];
+const gunKind = (gun) => GUNS.find((k) => k.re.test(lc(gun))) ?? { shots: ["own"] };
+export const shotOf = (word) => Object.keys(SHOTS).find((k) => SHOTS[k].re.test(lc(word))) ?? null;
+export const firesShot = (gun, word) => gunKind(gun).shots.includes(shotOf(word));
+export const loadOf = (gun, word = null) => (word && firesShot(gun, word) ? shotOf(word) : gunKind(gun).shots[0]);
+// what the Gunner is called on: powder by its own Skill (Engineering serves it as well), a ballista by Crossbow. guns: those
+// to be served, none yet: powder
+export const GUN_SKILLS = { powder: ["Ranged (Blackpowder)", "Ranged (Engineering)"], bow: ["Ranged (Crossbow)"] };
+export const gunSkills = (guns = []) => [...(!guns.length || guns.some((g) => g.powder) ? GUN_SKILLS.powder : []), ...(guns.some((g) => !g.powder) ? GUN_SKILLS.bow : [])];
 // "Boat Hit Location": rigged: she has a sail, oared: she has oars -> the part a d100 lands on
 export function partOf(roll, { rigged = true, oared = false, sealed = false } = {}) {
   const d = num(roll);
@@ -259,23 +269,31 @@ export function partOf(roll, { rigged = true, oared = false, sealed = false } = 
   if (d <= 40 && rigged && oared) return "oars";
   return d <= 65 ? "hull" : d <= 84 ? "fixtures" : "cargo";
 }
+// a hit is a Critical on a double, an Impale weapon's on any round ten as well
+export const isCrit = (roll, impale = false) => isDouble(roll) || (impale && num(roll) % 10 === 0);
 export const isDouble = (roll) => num(roll) > 0 && num(roll) % 11 === 0 || num(roll) === 100;
 // "Misfires" (Core p. 160): a failed double Fumbles, a Dangerous gun's failed 9 too; an even one bursts a blackpowder gun
 export const bursts = ({ roll, ok, powder, dangerous = false }) => !ok && !!powder && num(roll) % 2 === 0 && (isDouble(roll) || (dangerous && /9/.test(String(num(roll)))));
-// guns: [{name, facing, range, damage, need, powder, reload, ...}] that bear and are loaded, sl: the test's; each
-// aimed at the enemy's distance by its own reach, the Gunner by the best -> {best: the modifier on the Gunner's roll,
-// shots: [{gun: its index, adj: the SL it loses for its own reach and a short crew, ...}], far: how many cannot reach}
-export function layGuns(guns, { yards, shot = null, hands = null } = {}) {
+// guns: [{name, facing, range, damage, need, powder, reload, ...}] that bear and are loaded; each aimed at the enemy's distance
+// by its own reach, the Gunner by the best. plain: a ballista served without the Skill, on Ballistic Skill alone, loses its
+// Qualities -> {best: the modifier on the Gunner's roll, shots: [{gun: its index, adj: the SL it loses for its own reach and
+// a short crew, ...}], far: how many cannot reach}
+export function layGuns(guns, { yards, shot = null, hands = null, plain = false } = {}) {
   const shots = [];
   for (const g of guns) {
-    const key = shotOf(shot, g.name), s = SHOTS[key], mod = gunBand(yards, g.range * s.range), c = gunCrew(g.need, hands == null ? g.need : hands);
-    if (mod == null || c.none) continue;
-    shots.push({ gun: g.at, name: g.name, shot: key, mod, damage: num(g.damage) + s.damage, crew: c, powder: !!g.powder, dangerous: c.dangerous, near: mod === 40, far: mod === -30, spread: num(g.spread), blast: num(g.blast) });
+    const key = loadOf(g.name, shot), s = SHOTS[key], kind = gunKind(g.name), band = gunBand(yards, g.range * s.range), c = gunCrew(g.need, hands == null ? g.need : hands);
+    if (band == null || c.none) continue;
+    const spread = num(s.spread ?? g.spread), wild = !!(kind.dangerous || g.dangerous || s.dangerous);
+    shots.push({ gun: g.at, name: g.name, shot: key, mod: band + (kind.accurate && !plain ? 10 : 0), damage: num(g.damage) + s.damage + (band === 40 ? spread : band === -30 ? -spread : 0), crew: c, powder: !!g.powder, dangerous: wild || c.dangerous, twice: wild && c.dangerous,
+      hits: band === 40 ? 1 : 1 + spread, blast: num(s.blast ?? g.blast), impact: !!s.impact, impale: !!s.impale && !plain });
   }
   const best = shots.length ? Math.max(...shots.map((x) => x.mod)) : 0;
-  return { best, shots: shots.map((x) => ({ ...x, adj: (x.mod - best) / 10 - (x.crew.imprecise ? 1 : 0) })), far: guns.length - shots.length };
+  return { best, shots: shots.map((x) => ({ ...x, adj: (x.mod - best) / 10 - (x.crew.imprecise ? 1 : 0) - (x.twice ? 1 : 0) })), far: guns.length - shots.length };
 }
-// "Crewed": need 2 to 4, have fewer -> what the gun suffers, each step on top of the last
+// Impact and a misfire add the units die of the Gunner's roll; a 0 is a ten
+export const units = (roll) => num(roll) % 10 || 10;
+// "Crewed": need 2 to 4, have fewer -> what the gun suffers, each step on top of the last (a Flaw it has already: a further
+// -10 on the shot, layGuns)
 export function gunCrew(need, have) {
   const short = Math.max(0, num(need) - Math.max(0, num(have))), none = num(have) <= 0;
   return { none, slow: !none && short >= 1, imprecise: !none && short >= 2, dangerous: !none && short >= 3 };

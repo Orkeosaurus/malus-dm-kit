@@ -2,7 +2,7 @@
 // the people aboard and what each can do, the crew as one hand at the tiller (sailing #132, Build 2).
 // ship.js holds the map of the parts. Top level here uses no other part.
 import * as S from "./ship-engine.js";
-import { G, actorOf, lc, numberIn, refuse, skillOf, spaceOf, total, trained } from "./sail-table.js";
+import { G, actorOf, dwarfSteam, lc, numberIn, refuse, skillOf, spaceOf, total, trained } from "./sail-table.js";
 import { isPC } from "./party.js";
 
 export const SHIP = "malusShip";          // on the ship's sheet: her crew, their jobs, Morale, Mood, stores; it outlasts a voyage
@@ -13,7 +13,7 @@ const OFFICER = /officer|captain|mate\b|bosun|boatswain|master/i;
 
 // ---------------------------------------------------------------- the record
 // {kinds: [{name, n, officer, jobs: {role: {skill, n}}, tb, w: a hand's own Wounds, status: for their pay}], trained: {skill: advances}, need, people: [{id, name, skill, roles, hand, worthy}],
-//  morale, zealous, week: {days, was: [words]}, mood, event: {next, gone}, stores, port: days since one, fresh: days without
+//  morale, zealous, dwarfs: a Dwarf captain's ship, week: {days, was: [words], food, due: it is over and not reckoned yet}, mood, event: {next, gone}, stores, port: days since one, fresh: days without
 //  fresh food, broth, guns: [{...}], ballast, sealed: the DM's word on it, or nothing}
 export const shipOf = (boat) => boat?.flags?.world?.[SHIP] ?? null;
 export const copy = (x) => (x == null ? x : JSON.parse(JSON.stringify(x)));
@@ -21,10 +21,14 @@ export const keepShip = (boat, s) => boat.update({ [`flags.world.${SHIP}`]: copy
 export const handsOf = (s) => (s?.kinds ?? []).reduce((n, k) => n + (Number(k.n) || 0), 0);
 // everyone who works her: the hands and the people with names
 export const crewOf = (s) => handsOf(s) + (s?.people ?? []).filter((p) => p.roles.length || p.hand).length;
-export const officersOf = (s) => (s?.kinds ?? []).filter((k) => k.officer).reduce((n, k) => n + (Number(k.n) || 0), 0);
+// the officers: the hands signed on as such, and whoever aboard is Captain; who else of the party is one is the DM's ("vocally
+// or physically supportive of the captain"): morale {officers: N}
+export const officersOf = (s) => (s?.kinds ?? []).filter((k) => k.officer).reduce((n, k) => n + (Number(k.n) || 0), 0) + (s?.people ?? []).filter((p) => p.roles.includes("captain")).length;
 // Dwarfs, "Watercraft": their seagoing ships are metal, under steam and sealed from keel to crow's nest, the guns in turrets
 export const sealedOf = (boat) => shipOf(boat)?.sealed ?? (/wfrp4e-dwarfs/.test(boat?._stats?.compendiumSource ?? "") && /monitor|ironclad|dreadnought|submersible|nautilus/i.test(boat.name));
-export const steamOf = (boat) => sealedOf(boat) || [...(boat?.items ?? [])].some((i) => /steam engine/i.test(i.name ?? ""));
+export const steamOf = (boat) => dwarfSteam(boat) || sealedOf(boat) || [...(boat?.items ?? [])].some((i) => /steam engine/i.test(i.name ?? ""));
+// "A ship that is captained by a Dwarf, and that has a sizable contingent of Dwarfs amongst the crew" has nothing of Manann's Mood
+export const moodOf = (s) => (s.dwarfs ? 0 : S.moodTotal(s.mood));
 export const pcsOf = (s) => (s?.people ?? []).filter((p) => isPC(actorOf(p)));
 // Morale's own row, or null where the crew has none ("mostly Player Characters", or zealots)
 export const bandOf = (s) => (s && S.hasMorale({ crew: handsOf(s), pcs: pcsOf(s).length, zealous: s.zealous }) ? S.moraleBand(s.morale) : null);
@@ -33,10 +37,12 @@ export const crewHand = (boat) => ({ id: null, name: "the crew", crew: boat.id, 
 
 // ---------------------------------------------------------------- who can do what
 // The lookout's and the deckhand's work anyone may try (a Basic Skill, on its Characteristic); the rest is for whoever has learned it
-const ANYONE = { Perception: "i", Row: "s", Leadership: "fel", Navigation: "i", "Entertain (Singing)": "fel" };
+const ANYONE = { Perception: "i", Row: "s", Leadership: "fel", Navigation: "i", "Entertain (Singing)": "fel", "Ranged (Crossbow)": "bs" };
+// what a job is tested on: a Gunner's goes by the guns (all those aboard, or "powder" | "bow": the ones to be served now)
+export const jobSkills = (role, guns = []) => (role !== "gunner" ? S.ROLES[role].skills : typeof guns === "string" ? S.GUN_SKILLS[guns] : S.gunSkills(guns));
 // what this sheet brings to a job -> {skill: its name on the sheet, n, trained} | null when it cannot do it
-export function jobSkill(a, role) {
-  const can = S.ROLES[role].skills.map((skill) => {
+export function jobSkill(a, role, guns = []) {
+  const can = jobSkills(role, guns).map((skill) => {
     const i = skillOf(a, skill), t = trained(a, skill);
     if (i && t) return { skill: i.name, n: total(i), trained: true };
     if (!ANYONE[skill]) return null;
@@ -49,14 +55,20 @@ const COMMON = ["lookout", "deckhand"];
 function jobsOf(a) {
   const jobs = {};
   for (const role of Object.keys(S.ROLES)) { const x = jobSkill(a, role); if (x && (x.trained || COMMON.includes(role))) jobs[role] = { skill: x.skill, n: x.n }; }
+  const bow = jobSkill(a, "gunner", "bow");   // a ballista: by its Skill, or as anyone may, on Ballistic Skill
+  if (bow?.n) jobs.ballista = { skill: bow.skill, n: bow.n, plain: !bow.trained };
   return jobs;
 }
-// the hand of the crew best at a job, with what they were taught ("Train Crew") -> {skill, n} | null
-export function crewSkill(s, role) {
-  const can = (s?.kinds ?? []).filter((k) => k.n > 0 && k.jobs[role]).map((k) => ({ ...k.jobs[role], n: k.jobs[role].n + (Number(s.trained?.[k.jobs[role].skill]) || 0) }));
+// the hand of the crew best at a job, with what they were taught ("Train Crew"); guns: "bow" when ballistas are to be served
+// -> {skill, n, plain: a ballista without the Skill} | null
+// "Any Sail makes the others Basic": what one Sail teaches, all sailors learn; every other Skill is itself alone
+export const lesson = (skill) => (/^sail\b/i.test(skill) && !/skycraft/i.test(skill) ? "Sail" : skill);
+export function crewSkill(s, role, guns = "powder") {
+  const of = (k) => (role === "gunner" && guns === "bow" && k.jobs.ballista) || k.jobs[role];
+  const can = (s?.kinds ?? []).filter((k) => k.n > 0 && of(k)).map((k) => { const x = of(k), more = Number(s.trained?.[lesson(x.skill)]) || 0; return { ...x, n: x.n + more, plain: !!x.plain && !more }; });
   return can.sort((x, y) => y.n - x.n)[0] ?? null;
 }
-export const crewJobs = (s) => Object.keys(S.ROLES).filter((r) => crewSkill(s, r));
+export const crewJobs = (s, guns) => Object.keys(S.ROLES).filter((r) => crewSkill(s, r, guns));
 
 // ---------------------------------------------------------------- signing on
 const BOOKS = ["wfrp4e-soc", "wfrp4e-up-in-arms", "wfrp4e-core"];   // whose profiles a name is looked for in, in this order

@@ -152,10 +152,10 @@ test("officers to crew: only the worst that is true", () => {
 });
 
 test("what code sees of a week by itself", () => {
-  assert.deepEqual(S.weekFacts({ officers: 2, crew: 20, need: 25, food: "tack", sinceport: 8, disease: true }), ["officer to every ten", "hard tack only", "short hands", "a week from port", "disease"]);
+  assert.deepEqual(S.weekFacts({ officers: 2, crew: 20, need: 25, food: "tack", sinceport: 8 }), ["officer to every ten", "hard tack only", "short hands", "a week from port"]);
   assert.deepEqual(S.weekFacts({ officers: 1, crew: 20, need: 20, sinceport: 7 }), []);
   assert.deepEqual(S.weekFacts({ officers: 1, crew: 20, need: 20, food: "good" }), ["good food"]);
-  for (const k of S.weekFacts({ officers: 0, crew: 90, need: 99, food: "starving", sinceport: 9, disease: true })) assert.ok(S.MORALE[k], k);
+  for (const k of S.weekFacts({ officers: 0, crew: 90, need: 99, food: "starving", sinceport: 9 })) assert.ok(S.MORALE[k], k);
 });
 
 // ---------------------------------------------------------------- Manann's Mood
@@ -282,8 +282,37 @@ test("a gun short of hands: slow, then wild, then dangerous", () => {
 test("range counts by the gun's own reach, and what it fires shortens it", () => {
   assert.deepEqual([5, 20, 50, 51, 100, 101, 150, 151].map((y) => S.gunBand(y, 50)), [40, 20, 0, -10, -10, -30, -30, null]);
   assert.equal(S.gunBand(10, 0), null, "a gun with no reach");
-  assert.deepEqual([["", "Mortar"], ["", "Swivel Gun"], ["", "Ballista"], ["", "Cannon (small)"], ["grapeshot", "Cannon (small)"], ["small shot", "Swivel Gun"], ["custard", "Mortar"]].map(([w, g]) => S.shotOf(w, g)),
-    ["bomb", "bullets", "bolt", "ball", "grape", "small", null]);
+  assert.deepEqual(["Mortar", "Swivel Gun", "Ballista", "Cannon (small)", "Organ Gun"].map((g) => S.loadOf(g)), ["bomb", "bullets", "bolt", "ball", "own"]);
+  assert.deepEqual([["Cannon (small)", "grapeshot"], ["Swivel Gun", "small shot"], ["Mortar", "incendiary"], ["Swivel Gun", "grapeshot"]].map(([g, w]) => S.loadOf(g, w)), ["grape", "small", "incendiary", "bullets"], "a gun only takes its own shot");
+  assert.equal(S.shotOf("custard"), null);
+  assert.deepEqual([S.firesShot("Cannon (small)", "bomb"), S.firesShot("Mortar", "bomb")], [false, true]);
+});
+
+test("the shot brings its own Qualities: a ball bursts and strikes harder, small shot spreads, a bolt impales", () => {
+  const lay = (name, o, more = {}) => S.layGuns([{ at: 0, name, range: 50, damage: 14, need: 2, powder: true, ...more }], { yards: 40, ...o }).shots[0];
+  assert.deepEqual([lay("Cannon (medium)", {})].map((x) => [x.shot, x.blast, x.impact, x.impale, x.dangerous, x.hits]), [["ball", 2, true, false, true, 1]]);
+  const grape = lay("Cannon (medium)", { shot: "grape", yards: 10 });
+  assert.deepEqual([grape.damage, grape.hits, grape.impact], [9, 6, false], "one, and the five nearest");
+  assert.deepEqual([lay("Cannon (medium)", { shot: "grape", yards: 1 })].map((x) => [x.damage, x.hits]), [[14, 1]], "point blank: all of it in one");
+  assert.deepEqual([lay("Cannon (medium)", { shot: "grape", yards: 37 })].map((x) => [x.damage, x.hits]), [[4, 6]], "at the end of its reach it is spent");
+  assert.deepEqual([lay("Swivel Gun", {})].map((x) => [x.shot, x.damage, x.hits, x.impale]), [["bullets", 15, 4, true]]);
+  assert.deepEqual([lay("Mortar", {}, { damage: 0 })].map((x) => [x.damage, x.blast, x.dangerous]), [[12, 5, true]], "the bomb is dangerous, the mortar is not");
+  assert.deepEqual([S.units(37), S.units(40)], [7, 10]);
+  assert.deepEqual([S.isCrit(40), S.isCrit(40, true), S.isCrit(44)], [false, true, true]);
+});
+
+test("a ballista is Accurate in trained hands; anyone else may shoot it, without its Qualities", () => {
+  const g = [{ at: 0, name: "Ballista", range: 100, damage: 12, need: 2, powder: false }];
+  assert.deepEqual([S.layGuns(g, { yards: 80 }), S.layGuns(g, { yards: 80, plain: true })].map((l) => [l.best, l.shots[0].impale]), [[10, true], [0, false]]);
+  assert.deepEqual(S.gunSkills(g), ["Ranged (Crossbow)"]);
+  assert.deepEqual(S.gunSkills([]), ["Ranged (Blackpowder)", "Ranged (Engineering)"]);
+  assert.equal(S.gunSkills([...g, { powder: true }]).length, 3);
+});
+
+test("a short crew that gives a gun a Flaw it has already shoots worse still", () => {
+  const lay = (name) => S.layGuns([{ at: 0, name, range: 150, damage: 16, need: 4, powder: true }], { yards: 100, hands: 1 }).shots[0];
+  assert.deepEqual([lay("Cannon (large)").adj, lay("Organ Gun").adj], [-2, -1]);
+  assert.deepEqual([lay("Organ Gun").dangerous, S.layGuns([{ at: 0, name: "Organ Gun", range: 150, need: 4 }], { yards: 100 }).shots[0].dangerous], [true, false]);
 });
 
 test("a broadside is laid by its best gun; the others lose SL for their own reach and a short crew", () => {
@@ -294,6 +323,7 @@ test("a broadside is laid by its best gun; the others lose SL for their own reac
   assert.deepEqual(short.shots.map((x) => [x.adj, x.crew.slow]), [[-1, true], [-1, false]], "two hands: the large gun is slow and wild, the small one has its two");
   assert.equal(S.layGuns(guns, { yards: 100, hands: 0 }).shots.length, 0);
   assert.deepEqual(S.layGuns(guns.slice(0, 1), { yards: 30, shot: "grapeshot" }).shots.map((x) => [x.shot, x.damage, x.mod]), [["grape", 11, 0]], "a quarter of its reach");
+  assert.deepEqual(S.layGuns(guns.slice(1), { yards: 10, shot: "grapeshot" }).shots.map((x) => x.shot), ["grape", "bullets"], "a gun that does not take the named shot fires its own");
 });
 
 test("where a hit lands, by how she is rigged", () => {

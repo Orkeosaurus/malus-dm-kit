@@ -7,8 +7,8 @@
 // A big ship is a boat's sheet with a crew signed on ("sail" op crew). Everything a small boat does at sea she does too
 // (sail.js): where the hand at the tiller would test, the crew makes a Crew Test (CREW.ask in sail-table.js).
 // A Crew Test: a job of a player's character is owed in their own window, all at once; the crew's own jobs are rolled here
-// at the crew's skill, one roll each; the sum stands when the last player has rolled. Whoever failed and has Fortune left
-// has 20 seconds to spend it first (TEST.hold in sail-table.js).
+// at the crew's skill, one roll each; the sum stands when the last player has rolled. Whoever has Fortune left
+// has 20 seconds to spend it first, 10 when nobody failed (TEST.hold in sail-table.js).
 // Rule Zero: the players choose their jobs; a job nobody took, or whose player is away, is the crew's.
 // Campaign-neutral: no scene, actor or place name here. Tests: tools/test/ship-foundry.test.mjs; PC step: dm-kit/build-test/sailing/.
 import { setTimeout } from "./clock.js";   // timers that keep time in a covered window (#52)
@@ -17,19 +17,23 @@ import * as W from "./ship-lines.js";
 import { fogOn, oceanBonus, rainOn } from "./sail-engine.js";
 import { and } from "./sail-lines.js";
 import { DIFFICULTY, d100Result, difficultyKey } from "./tests-engine.js";
-import { isSandboxActor } from "./space.js";
-import { isPC, playersOf, gmPC } from "./party.js";
+import { isPC } from "./party.js";
 import { currentPC } from "./panel.js";
-import { CREW, G, SOCKET, TEST, TS, actorOf, ask, away, boatsAtSea, esc, findBoat, first, hullOf, inTurn, lc, list, loreOf, person, post, recordFor, refuse, resultText, roll, say, spaceOf, tableGM, voyageOf } from "./sail-table.js";
-import { CREWTEST, SHIP, SHIP_ASK, bandOf, copy, crewHand, crewJobs, crewOf, crewSkill, jobSkill, keepShip, pcsOf, sealedOf, shipOf, signOn, vitalOf, wrongJob } from "./ship-table.js";
-import { DAY_OPS, afterDays, dayOf, landfall, putOut, weekRolled } from "./ship-days.js";
+import { CREW, G, SOCKET, TEST, TS, actorOf, ask, away, boatsAtSea, esc, findBoat, first, goesBy, hullOf, inTurn, lc, list, loreOf, person, plays, post, recordFor, refuse, roll, say, spaceOf, tableGM, voyageOf } from "./sail-table.js";
+import { CREWTEST, SHIP, SHIP_ASK, bandOf, copy, crewHand, crewJobs, crewOf, crewSkill, jobSkill, jobSkills, keepShip, moodOf, sealedOf, shipOf, signOn, vitalOf, wrongJob } from "./ship-table.js";
+import { DAY_OPS, afterDays, dayOf, daysGone, landfall, putOut, weekRolled } from "./ship-days.js";
 import { GUN_OPS, afterFire, gunsLine, loadRolled, strike, trimOf } from "./ship-guns.js";
 
 const now = () => Date.now();
 const rid = () => globalThis.foundry?.utils?.randomID?.() ?? Math.random().toString(36).slice(2, 10);
 export const testOn = (boat) => boat?.flags?.world?.[CREWTEST] ?? null;
 const keepTest = (boat, t) => boat.update({ [`flags.world.${CREWTEST}`]: copy(t) });
-const dropTest = (boat) => boat.update({ [`flags.world.-=${CREWTEST}`]: null });
+// a test given up takes the gold buttons of its parts with it
+async function dropTest(boat) {
+  const id = testOn(boat)?.id;
+  await boat.update({ [`flags.world.-=${CREWTEST}`]: null });
+  for (const e of stillOwed(boat)) if (e.data.test === id) await TS().dropOwed({ id: e.id });
+}
 export const needOf = (boat, s, how = voyageOf(boat)?.how ?? "sail") => Number(s.need ?? hullOf(boat, how).crew) || 0;
 
 // ---------------------------------------------------------------- op crew: signing on, and who does what
@@ -41,7 +45,7 @@ export function shipFor(a, space, { crewed = true } = {}) {
   if (crewed && !shipOf(boat)) throw refuse(`${boat.name} has no crew signed on: sail {op: "crew", boat: "${boat.name}", crew: "20 Sailor, 2 Officer"}.`);
   return boat;
 }
-const fresh = () => ({ kinds: [], trained: {}, need: null, people: [], morale: S.MORALE_START, zealous: false, week: { days: 0, was: [] }, mood: { did: [], other: 0 },
+const fresh = () => ({ kinds: [], trained: {}, need: null, people: [], morale: S.MORALE_START, zealous: false, dwarfs: false, week: { days: 0, was: [], food: null, due: false }, mood: { did: [], other: 0 },
   event: null, stores: null, port: 0, fresh: 0, broth: true, guns: [], ballast: false });
 async function crewOp(space, a, ctx) {
   const boat = shipFor(a, space, { crewed: false }), had = shipOf(boat), s = copy(had) ?? fresh(), lines = [];
@@ -56,15 +60,17 @@ async function crewOp(space, a, ctx) {
   if (a.lost !== undefined) lines.push(loseHands(s, a.lost));
   if (a.need !== undefined) s.need = Number(a.need) || null;
   if (a.zealous !== undefined) s.zealous = !!a.zealous;
+  if (a.dwarfs !== undefined) s.dwarfs = !!a.dwarfs;
   if (a.sealed !== undefined) s.sealed = !!a.sealed;
   const known = (p) => s.people.find((x) => (p.id ? x.id === p.id : lc(x.name) === lc(p.name)));
   const elsewhere = (id) => [...G().actors].some((b) => b !== boat && spaceOf(b) === space && shipOf(b)?.people.some((p) => p.id === id));
-  // the party is aboard, unless it has a ship already or the DM says no (party: false, an enemy's ship)
-  if (a.party !== false) for (const pc of ctx.pcs ?? []) if (!known({ id: pc.id }) && !elsewhere(pc.id)) s.people.push({ id: pc.id, name: first(pc.name), skill: null, roles: [], hand: false, worthy: false });
+  // the party is aboard as her crew signs on, unless it has a ship already or the DM says no (party: false, an enemy's ship);
+  // after that whoever went ashore stays there until party: true, or a job, or a voyage's aboard brings them back
+  if (a.party ?? !had) for (const pc of ctx.pcs ?? []) if (!known({ id: pc.id }) && !elsewhere(pc.id)) comeAboard(s, { id: pc.id, name: first(pc.name) });
   for (const [name, x] of Object.entries(a.jobs ?? {})) {
     const o = x && typeof x === "object" && !Array.isArray(x) ? x : { jobs: x }, p = person(o.skill ? { name, skill: o.skill } : name, space, ctx);
-    const e = known(p) ?? s.people[s.people.push({ id: p.id, name: p.name, skill: p.target, roles: [], hand: false, worthy: false }) - 1];
-    take(e, list(o.jobs).filter((j) => lc(j) !== "none").map((j) => S.roleOf(j) ?? wrongJob(j)));
+    const e = known(p) ?? comeAboard(s, p);
+    take(e, list(o.jobs).filter((j) => lc(j) !== "none").map((j) => S.roleOf(j) ?? wrongJob(j)), s.guns);
     if (o.worthy !== undefined) e.worthy = !!o.worthy;
     if (o.skill) e.skill = Number(o.skill);
   }
@@ -73,11 +79,17 @@ async function crewOp(space, a, ctx) {
   drawSoon();
   return [...lines, `${shipText(boat)}${had ? "" : ` She sails by Crew Tests now. Her stores: sail {op: "stores"}; her guns: {op: "guns"}.`}`].join(" ");
 }
+// someone with a name joins the ship's company -> their entry
+export function comeAboard(s, p) {
+  const e = { id: p.id ?? null, name: p.name, skill: p.target ?? null, roles: [], hand: false, worthy: false };
+  s.people.push(e);
+  return e;
+}
 // jobs as the player or the DM gave them; throws what this sheet cannot do
-function take(e, roles) {
+function take(e, roles, guns) {
   const a = actorOf(e), jobs = [...new Set(roles)];
   if (jobs.length > 2) throw refuse(`${e.name} can hold two jobs at the most.`);
-  for (const r of a ? jobs : []) if (!jobSkill(a, r)) throw refuse(`${e.name} cannot be ${W.roleName(r)}: nobody tries ${S.ROLES[r].skills.join(" or ")} untrained.`);
+  for (const r of a ? jobs : []) if (!jobSkill(a, r, guns)) throw refuse(`${e.name} cannot be ${W.roleName(r)}: nobody tries ${jobSkills(r, guns).join(" or ")} untrained.`);
   e.roles = jobs;
 }
 // so many hands gone, the commonest first
@@ -89,8 +101,8 @@ export function loseHands(s, n) {
 }
 export function shipText(boat) {
   const s = shipOf(boat), t = testOn(boat), last = s.stores ? S.lasts(s.stores, { heads: crewHeads(s), heat: isHot(boat) }) : null;
-  return W.shipLine({ name: boat.name, kinds: s.kinds, need: needOf(boat, s), have: crewOf(s), people: s.people.map((p) => ({ ...p, pc: isPC(actorOf(p)) })), morale: s.morale, band: bandOf(s),
-    mood: S.moodTotal(s.mood), stores: last && Number.isFinite(last.days) ? last : null, waiting: t ? [...new Set(t.wait.map((w) => w.name))] : [] }) + gunsLine(boat, s) + (sealedOf(boat) ? " She is sealed: nobody is exposed on her deck." : "");
+  return W.shipLine({ name: boat.name, kinds: s.kinds, need: needOf(boat, s), have: crewOf(s), people: s.people.map((p) => ({ ...p, pc: isPC(actorOf(p)) })), morale: s.morale, band: bandOf(s), due: s.week.due,
+    mood: s.dwarfs ? null : moodOf(s), stores: last && Number.isFinite(last.days) ? last : null, waiting: t ? [...new Set(t.wait.map((w) => w.name))] : [] }) + gunsLine(boat, s) + (sealedOf(boat) ? " She is sealed: nobody is exposed on her deck." : "");
 }
 export const crewHeads = (s) => s.kinds.reduce((n, k) => n + k.n, 0) + s.people.length;
 export const isHot = (boat) => ["hot", "sweltering"].includes(voyageOf(boat)?.weather?.heat);
@@ -101,17 +113,19 @@ const STEP_KIND = { handle: "progress", push: "progress", tack: "manoeuvre", bat
 // the voyage's code asks the crew as it would ask one hand (sail-table.js ask)
 const askCrew = (p, spec, data, v) => crewTest(G().actors.get(p.crew), { kind: STEP_KIND[data.step] ?? "progress", difficulty: spec.difficulty, modifier: spec.modifier ?? 0, why: spec.why, secret: !!spec.hidden, then: data, v, yards: data.yards,
   adds: [{ why: "the ship and the sea", sl: spec.slBonus ?? 0 }] }).catch((e) => { if (e?.refused) return { state: "refused", why: e.message }; throw e; });
-// o: {kind, difficulty, modifier: on every roll, only: {role: a modifier on that job's roll alone}, yards: how far the target is, adds: [{why, sl}] on the sum, why, secret: the sum is the DM's alone, then:
+// o: {kind, difficulty, modifier: on every roll, only: {role: a modifier on that job's roll alone}, yards: how far the target is, guns: "powder" | "bow", what a Gunner serves, adds: [{why, sl}] on the sum, why, secret: the sum is the DM's alone, then:
 // what the sum goes to, v: the voyage's record} -> {state: "owed", names} | {state: "rolled", result: {sl, ok, text}}
 export async function crewTest(boat, o) {
-  const s = shipOf(boat), v = o.v ?? voyageOf(boat), band = bandOf(s);
+  // a ship with no voyage of her own (the enemy's) is in the weather of the one that has
+  const s = shipOf(boat), near = () => { const x = boatsAtSea(spaceOf(boat)).map(voyageOf)[0]; return x ? { weather: x.weather } : null; }, v = o.v ?? voyageOf(boat) ?? near(), band = bandOf(s);
   notHeld(boat);
   if (testOn(boat) && stillOwed(boat).length) throw refuse(`${boat.name}'s crew has a Crew Test on already, waiting for ${and(stillOwed(boat).map((e) => first(e.name)))}: sail {op: "test", without: "<name>"} lets the crew do that part.`);
   const gone = s.people.filter(away).map((p) => p.name), short = S.shortHanded({ have: crewOf(s), need: needOf(boat, s, v?.how) });
-  const people = s.people.filter((p) => !away(p)).map((p) => ({ ...p, pc: isPC(actorOf(p)) }));
-  const parts = S.whoRolls(o.kind, { people, crew: crewJobs(s) });
+  const can = (p, r) => r !== "gunner" || !o.guns || !actorOf(p) || !!jobSkill(actorOf(p), r, o.guns);   // a Gunner who cannot serve these guns leaves them to the crew
+  const people = s.people.filter((p) => !away(p)).map((p) => ({ ...p, roles: p.roles.filter((r) => can(p, r)), pc: isPC(actorOf(p)) }));
+  const parts = S.whoRolls(o.kind, { people, crew: crewJobs(s, o.guns) });
   if (!parts.length) throw refuse(`nobody aboard ${boat.name} has a job this test asks for (${S.TESTS[o.kind].roles.map(W.roleName).join(", ")}): the players choose theirs, sail {op: "crew", jobs: {"<name>": "Helm"}} sets an NPC's.`);
-  const t = { id: rid(), kind: o.kind, difficulty: o.difficulty ?? "challenging", modifier: o.modifier ?? 0, only: o.only ?? {}, yards: o.yards ?? null, why: o.why ?? S.TESTS[o.kind].name, secret: !!o.secret, vital: vitalOf(boat, o.kind), then: o.then ?? null, space: spaceOf(boat),
+  const t = { id: rid(), kind: o.kind, difficulty: o.difficulty ?? "challenging", modifier: o.modifier ?? 0, only: o.only ?? {}, yards: o.yards ?? null, guns: o.guns ?? null, why: o.why ?? S.TESTS[o.kind].name, secret: !!o.secret, vital: vitalOf(boat, o.kind), then: o.then ?? null, space: spaceOf(boat),
     adds: [...(o.adds ?? []), { why: "short hands", sl: short.sl }, { why: "Morale", sl: band?.crew ?? 0 }].filter((x) => x.sl), bare: short.bare, captain: band?.captain ?? 0, rolls: [], wait: [], due: null };
   const dice = [];
   for (const p of parts) {
@@ -131,11 +145,11 @@ const partSpec = (t, role, skill, more = 0) => ({ skill, difficulty: S.harder(t.
 async function npcPart(boat, s, t, p, v, dice) {
   const a = p.id ? G().actors.get(p.id) : null;
   if (a) {
-    const j = jobSkill(a, p.role), spec = partSpec(t, p.role, j?.skill ?? S.ROLES[p.role].skills[0], p.harder);
+    const j = jobSkill(a, p.role, t.guns ?? []), spec = partSpec(t, p.role, j?.skill ?? jobSkills(p.role, t.guns ?? [])[0], p.harder);
     const g = await ask({ id: a.id, name: p.name }, { ...spec, asker: SHIP_ASK }, { boat: boat.id, yards: t.yards ?? undefined }, v);
     if (g.state === "rolled") { t.rolls.push({ role: p.role, name: p.name, sl: g.result.sl, ok: g.result.ok, roll: g.result.roll }); return; }
   }
-  const own = p.crew || a ? null : s.people.find((x) => x.name === p.name)?.skill, c = own ? { skill: S.ROLES[p.role].skills[0], n: own } : crewSkill(s, p.role);
+  const own = p.crew || a ? null : s.people.find((x) => x.name === p.name)?.skill, c = own ? { skill: jobSkills(p.role, t.guns ?? [])[0], n: own } : crewSkill(s, p.role, t.guns ?? undefined);
   if (!c) return;
   const spec = partSpec(t, p.role, c.skill, p.harder), rain = v?.weather ? rainOn(c.skill, v.weather.rain) : 0, fog = v?.weather ? fogOn(c.skill, v.weather.sight, { yards: t.yards ?? Infinity }) : 0;
   const d = await roll(100), r = d100Result(d.total, Math.max(1, c.n + DIFFICULTY[spec.difficulty] + spec.modifier + rain));
@@ -145,7 +159,7 @@ async function npcPart(boat, s, t, p, v, dice) {
 // a player's own parts, one window at a time; one that cannot be given is the crew's
 async function giveNext(boat, s, t, id, v, dice) {
   for (let w = t.wait.find((x) => x.id === id && !x.given); w; w = t.wait.find((x) => x.id === id && !x.given)) {
-    const a = G().actors.get(id), j = jobSkill(a, w.role), skill = j?.skill ?? S.ROLES[w.role].skills[0], spec = partSpec(t, w.role, skill, w.harder);
+    const a = G().actors.get(id), j = jobSkill(a, w.role, t.guns ?? []), skill = j?.skill ?? jobSkills(w.role, t.guns ?? [])[0], spec = partSpec(t, w.role, skill, w.harder);
     const lore = v?.weather && /^(?:sail|row)\b/i.test(skill) ? oceanBonus(loreOf(a)) : 0;
     const g = await ask({ id, name: w.name }, { ...spec, modifier: spec.modifier + lore, hidden: false, asker: SHIP_ASK, scope: `crew:${w.role}` }, { boat: boat.id, test: t.id, role: w.role, yards: t.yards ?? undefined }, v);
     if (g.state === "owed") { w.given = true; return; }
@@ -157,11 +171,12 @@ async function giveNext(boat, s, t, id, v, dice) {
 // everyone has rolled, and the time for Fortune still runs
 const notHeld = (boat) => { if (testOn(boat)?.due) throw refuse(`everyone has rolled ${boat.name}'s Crew Test: its sum stands in a few seconds (Fortune comes first), and comes with your next prompt.`); };
 const stillOwed = (boat) => (TS()?.owed?.({ asker: SHIP_ASK }) ?? []).filter((e) => e.data?.boat === boat.id && e.data?.test);
+const sumOf = (t) => S.crewSum(t.rolls, { vital: t.vital, adds: t.adds, bare: t.bare });
 // everyone's part is in: the sum, on one card -> the result as a test's
 async function sumUp(boat, t, dice = [], gone = []) {
   if (testOn(boat)) await dropTest(boat);
-  const sum = S.crewSum(t.rolls, { vital: t.vital, adds: t.adds, bare: t.bare }), line = W.sumLine(t.kind, sum);
-  await post(line, dice, { secret: t.secret, title: boat.name });
+  const sum = sumOf(t), line = W.sumLine(t.kind, sum);
+  await post(W.sumLine(t.kind, sum, !t.secret), dice, { secret: t.secret, title: boat.name });
   drawSoon();
   return { sl: sum.total, ok: sum.ok, rolls: t.rolls, text: `${boat.name}, ${line}${gone.length ? ` (${and(gone)}'s player is not in: the crew did that part.)` : ""}` };
 }
@@ -185,19 +200,24 @@ async function landed({ entry, actor, result }) {
   const dice = [];
   await giveNext(boat, shipOf(boat), t, actor.id, voyageOf(boat), dice);
   if (t.wait.length) { await keepTest(boat, t); drawSoon(); return { quiet: true }; }
-  if (mayStillSpend(t)) {
-    t.due = now() + TEST.hold;
+  const hold = holdFor(t);
+  if (hold) {
+    t.due = now() + hold;
     await keepTest(boat, t);
     drawSoon();
-    setTimeout(() => stand(boat.id, t.id), TEST.hold + 50);
+    setTimeout(() => stand(boat.id, t.id), hold + 50);
     return { quiet: true };
   }
   const r = await sumUp(boat, t, dice);
   return `${r.text} ${await goOn(boat, t, r)}`.trim();
 }
-// "Fortune": a failed roll may be rolled again, by whoever has a point left
+// "Fortune": a failed roll may be rolled again and any roll may take +1 SL, by whoever has a point left -> how long the sum is
+// held for them: the full time after a failure, half of it when all is well
 const fortuneOf = (a) => Number(a?.system?.status?.fortune?.value) || 0;
-const mayStillSpend = (t) => t.rolls.some((r) => r.id && !r.ok && fortuneOf(G().actors.get(r.id)) > 0);
+function holdFor(t) {
+  const may = t.rolls.filter((r) => r.id && fortuneOf(G().actors.get(r.id)) > 0);
+  return !may.length ? 0 : may.some((r) => !r.ok) || !sumOf(t).ok ? TEST.hold : TEST.hold / 2;
+}
 // the time for Fortune is over: the sum stands, and the DM hears of it in one line
 export const stand = (id, test) => inTurn(async () => {
   const boat = G().actors.get(id), t = copy(testOn(boat));
@@ -223,9 +243,9 @@ export function takes(test) {
 }
 const onAgain = (m) => inTurn(async () => {
   const boat = G().actors.get(m.boat), t = copy(testOn(boat)), part = t?.rolls.find((r) => r.id === m.id && r.role === m.role);
-  if (!tableGM() || !part || t.id !== m.test) return;
+  if (!tableGM() || !part || t.id !== m.test || !plays(G().users.get(m.user), G().actors.get(m.id))) return;
   Object.assign(part, { sl: Number(m.sl) || 0, ok: !!m.ok, roll: Number(m.roll) || part.roll });
-  if (t.due && !mayStillSpend(t)) t.due = now();
+  if (t.due && !holdFor(t)) t.due = now();
   await keepTest(boat, t);
   drawSoon();
   if (t.due) setTimeout(() => stand(boat.id, t.id), Math.max(0, t.due - now()) + 50);
@@ -241,8 +261,9 @@ async function testOp(space, a) {
   const difficulty = difficultyKey(a.difficulty);
   if (!difficulty) throw refuse(`"${a.difficulty}" is no difficulty.`);
   const against = Math.min(5, Math.max(0, Math.trunc(Number(a.saboteur === true ? 1 : a.saboteur)) || 0));
-  const adds = [{ why: a.slWhy ?? "as you ruled", sl: Number(a.sl) || 0 }, { why: "someone aboard works against it", sl: -against },
-    ...(kind === "maintenance" && !a.craftsman ? [{ why: "no craftsman", sl: S.NO_CRAFTSMAN }] : []), ...(kind === "manoeuvre" ? [{ why: "how she answers", sl: hullOf(boat, "sail").man }] : []), ...(kind === "pests" && a.cat ? [{ why: "the ship's cat", sl: 1 }] : [])];
+  const h = hullOf(boat, voyageOf(boat)?.how ?? goesBy(boat)), sails = ["progress", "chase", "manoeuvre"].includes(kind);
+  const adds = [{ why: a.slWhy ?? "as you ruled", open: a.slWhy ? "" : "the circumstances", sl: Number(a.sl) || 0 }, { why: "someone aboard works against it", open: "something is amiss", sl: -against }, ...(sails ? [{ why: "how she handles", sl: h.handling }] : []),
+    ...(kind === "maintenance" && !a.craftsman ? [{ why: "no craftsman", sl: S.NO_CRAFTSMAN }] : []), ...(kind === "manoeuvre" ? [{ why: "how she answers", sl: h.man }] : []), ...(kind === "pests" && a.cat ? [{ why: "the ship's cat", sl: 1 }] : [])];
   const g = await crewTest(boat, { kind, difficulty, modifier: Number(a.modifier) || 0, adds, why: a.why, secret: !!a.secret });
   if (g.state === "owed") return `${and(g.names)} owe${g.names.length === 1 ? "s a part" : " their parts"} of the Crew Test (gold buttons, all at once). The sum comes with your next prompt.${g.gone.length ? ` ${and(g.gone)} is not in: the crew does that part.` : ""}`;
   return `${g.result.text} ${await afterTest(boat, kind, g.result)}`.trim();
@@ -284,7 +305,7 @@ export function jobsFor(pc) {
   const boat = pc ? [...(G().actors ?? [])].find((b) => shipOf(b)?.people.some((p) => p.id === pc.id)) : null;
   if (!boat) return null;
   const s = shipOf(boat), me = s.people.find((p) => p.id === pc.id), t = testOn(boat), band = bandOf(s);
-  const jobs = Object.keys(S.ROLES).map((role) => ({ role, ...jobSkill(pc, role), on: me.roles.includes(role) })).filter((j) => j.skill);
+  const jobs = Object.keys(S.ROLES).map((role) => ({ role, ...jobSkill(pc, role, s.guns), on: me.roles.includes(role) })).filter((j) => j.skill);
   return { boat: boat.id, ...W.jobCard({ ship: boat.name, jobs, hand: me.hand, idle: !me.roles.length, morale: me.roles.includes("captain") ? W.moraleWords(band) : "",
     test: t && !t.secret ? { kind: t.kind, rolls: t.rolls, waiting: [...new Set(t.wait.map((w) => w.name))], held: !!t.due } : null }) };
 }
@@ -328,12 +349,12 @@ async function onJob(m) {
   if (!tableGM()) return;
   const u = G().users.get(m?.user), pc = G().actors.get(m?.pc), boat = G().actors.get(m?.boat);
   if (!u || !pc || !shipOf(boat)) return;
-  if (!(u.isGM ? gmPC()?.id === pc.id || isSandboxActor(pc) : pc.testUserPermission?.(u, "OWNER") || playersOf(pc).some((x) => x.id === u.id))) return;
+  if (!plays(u, pc)) return;
   await inTurn(async () => {
     const s = copy(shipOf(boat)), me = s.people.find((p) => p.id === pc.id);
     if (!me) return;
     try {
-      if (m.role) take(me, me.roles.includes(m.role) ? me.roles.filter((r) => r !== m.role) : [...me.roles, m.role]);
+      if (m.role) take(me, me.roles.includes(m.role) ? me.roles.filter((r) => r !== m.role) : [...me.roles, m.role], s.guns);
       if (m.hand != null) me.hand = !!m.hand;
     } catch (e) { if (e?.refused) return; throw e; }
     await keepShip(boat, s);
@@ -359,7 +380,9 @@ export function initShip() {
   if (globalThis.MalusShip) return globalThis.MalusShip;
   const H = globalThis.Hooks, d = globalThis.document;
   if (d) { const st = d.createElement("style"); st.textContent = CSS; d.head.appendChild(st); }
-  Object.assign(CREW, { ask: askCrew, hand: (boat) => (shipOf(boat) ? crewHand(boat) : null), day: dayOf, out: putOut, shed,
+  Object.assign(CREW, { ask: askCrew, hand: (boat) => (shipOf(boat) ? crewHand(boat) : null), day: dayOf, days: daysGone, out: putOut, shed,
+    waits: (id) => { const b = G().actors.get(id); return testOn(b) ? [...new Set(stillOwed(b).map((e) => e.name)), ...(testOn(b).due ? [`${b.name}'s crew`] : [])] : []; },
+    giveUp: async (id, step) => { const b = G().actors.get(id); if (testOn(b)?.then?.step === step) await dropTest(b); },
     in: async (boat) => { if (testOn(boat)) await dropTest(boat); return landfall(boat); }, line: (boat) => (shipOf(boat) ? shipText(boat) : ""), trim: trimOf, captainSL });
   for (const h of ["updateActor", "canvasReady"]) H?.on?.(h, drawSoon);
   G().socket?.on?.(SOCKET, (m) => {

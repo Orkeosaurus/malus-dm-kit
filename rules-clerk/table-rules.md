@@ -134,7 +134,11 @@ automatically.
   place on the ship, a double there is a Critical Hit; one loading roll a Round stands for every gun's
   crew; the Gunner's failed even double bursts one gun, and everyone at it takes its Damage; dice draw
   who on deck is struck, from everyone aboard; a nameless hand is out of it when a blow takes as many
-  Wounds as their profile has; a Dwarf ironclad's sealed hull takes what would have hit her crew.
+  Wounds as their profile has, and a character whose player is away is never drawn; a swivel gun is
+  artillery, so its bullets hurt a ship, and only grapeshot and small shot are aimed at those on deck;
+  Impact and a misfire take the units die of the Gunner's roll for every gun; ballistas and powder guns
+  fire as two batteries, each by its own Skill; a Dwarf ironclad's sealed hull takes what would have
+  hit her crew; the Captain counts as an officer, and more of the party when they stand by the captain.
 - Small scenery (Dustin, 2026-11-28): a player may ask whether a small thing is there and be asked
   to say why it is (GM Screen booklet p. 3). Never anything a book or the map fixes, no person, no
   way out, no treasure.

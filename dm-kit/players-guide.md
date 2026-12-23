@@ -298,8 +298,8 @@ Looking at a map with `/map` is never an action: your character hasn't done anyt
 - **On a big ship with a crew.** Your panel shows **My job aboard**: pick one job or two (Captain, Helm, Lookout, Deckhand,
   Navigator, Gunner, Cook, Surgeon, Chantyman), or none. The ship sails by **Crew Tests**: everyone whose job counts rolls
   once with a gold button, the crew rolls the rest, and all the Success Levels are added up, the most important job's twice.
-  Two jobs in one test make both rolls two steps harder. If your part goes badly you have twenty seconds after the last roll to
-  spend Fortune on it before the sum stands. A contented crew sails better than a hungry one. Each week at sea you have one
+  Two jobs in one test make both rolls two steps harder. After the last roll there is time to spend Fortune on your part
+  before the sum stands: twenty seconds when something failed, ten when all went well. A contented crew sails better than a hungry one. Each week at sea you have one
   Endeavour: train the crew, mend the ship, draw a map, trade at the next port. Ships fight with their guns: one Crew Test is
   a whole broadside, and splinters and bursting guns can hurt anyone on deck.
 

@@ -6,7 +6,7 @@
 import * as E from "./sail-engine.js";
 import * as L from "./sail-lines.js";
 import { helperJournalName } from "./space.js";
-import { ASK, CREW, G, TS, ask, away, countdown, findBoat, handSpec, hullOf, hurt, lc, noSail, owes, person, recordFor, refuse, took, voyageOf, whyNot } from "./sail-table.js";
+import { ASK, CREW, G, TS, ask, away, countdown, findBoat, goesBy, handSpec, hullOf, hurt, lc, noSail, owes, person, recordFor, refuse, took, voyageOf, whyNot } from "./sail-table.js";
 
 const JOBS = "malusSeaJobs";     // on the space's DM Helper journal: {chase, ram}
 const journalOf = (space) => G().journal.getName(helperJournalName(space));
@@ -22,7 +22,7 @@ const sheetOf = (s) => (s.boat ? G().actors.get(s.boat) ?? null : null);
 function side(x, space, ctx, label) {
   const o = typeof x === "object" && x ? x : { boat: x }, name = o.boat ?? o.name;
   if (!name) throw refuse(`${label}: "<a boat>", or {name, move, tiller, skill} for one with no sheet.`);
-  const boat = findBoat(name, space), v = voyageOf(boat), how = E.howOf(o.how) ?? v?.how ?? (boat && !hullOf(boat, "sail").base ? "oars" : "sail");
+  const boat = findBoat(name, space), v = voyageOf(boat), how = E.howOf(o.how) ?? v?.how ?? (boat ? goesBy(boat) : "sail");
   const m = Number(o.move) > 0 ? Number(o.move) : boat ? hullOf(boat, how).m : 0;
   if (!(m > 0)) throw refuse(`${name} has no Move here: ${label}: {name: "${name}", move: 5, tiller, skill: 45}.`);
   const hand = o.tiller !== undefined ? person(typeof o.tiller === "object" ? o.tiller : { name: o.tiller, skill: o.skill }, space, ctx) : CREW.hand?.(boat) ?? v?.hand ?? (Number(o.skill) > 0 ? { id: null, name: `${name}'s crew`, target: Number(o.skill) } : null);
@@ -74,9 +74,16 @@ export async function chase(space, a, ctx) {
 }
 const rounds = (n) => `${n} Round${n === 1 ? "" : "s"}`;
 const chaseName = (c) => `${c.pursuer} after ${c.quarry}`;
-async function endChase(space, c) { await keepJob(space, "chase", null); await countdown(chaseName(c), null, 0, space); await TS()?.dropOwed?.({ asker: ASK, scope: "sea chase" }); }
+async function endChase(space, c) {
+  await keepJob(space, "chase", null);
+  await countdown(chaseName(c), null, 0, space);
+  await TS()?.dropOwed?.({ asker: ASK, scope: "sea chase" });
+  for (const s of [c.q, c.p]) await CREW.giveUp?.(s.boat, "chase");
+}
 async function chaseGo(space, c) {
-  if (c.asked && TS()?.owed?.({ asker: ASK, scope: "sea chase", space }).length) throw refuse(`${L.and([c.got.q == null && c.q.hand.name, c.got.p == null && c.p.hand.name])} still owe${c.got.q == null && c.got.p == null ? "" : "s"} this step's Boat Handling test.`);
+  // a step still waited for comes first: nothing is rolled for either side before it is in
+  const late = c.asked ? [...(TS()?.owed?.({ asker: ASK, scope: "sea chase", space }) ?? []).map((e) => e.name), ...[c.q, c.p].flatMap((s) => CREW.waits?.(s.boat) ?? [])] : [];
+  if (late.length) throw refuse(`${L.and([...new Set(late)])} still owe${late.length === 1 ? "s" : ""} this step's Boat Handling test.`);
   const lines = [], sea = seaUnder(c.q, c.p);
   c.got = { q: null, p: null };
   for (const k of ["q", "p"]) {

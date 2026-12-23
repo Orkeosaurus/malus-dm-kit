@@ -254,6 +254,20 @@ hand at the tiller would test, she makes a Crew Test. The DM drives it all by th
   her own bow strikes; ram to ram, both do.
 - Readings where the book is open are in `dm-kit/table-rules.md`, "Big ships at sea". Each SL of a Progress test is a
   tenth of the day's miles, as Build 1 reads it.
+- After the review (two reviewers, about 25 findings, all settled the same day):
+  - The guns' Qualities and Flaws come from Up in Arms' tables, on the shot (`SHOTS` in `ship-engine.js`): a ball has Blast 2
+    and Impact, grapeshot Spread 5, a bomb Blast 5 and Dangerous, a swivel gun's bullets Spread 3 and Impale. Each gun takes
+    only its own shot. Cannon and swivel guns are Dangerous; a short crew that gives a gun a Flaw it has already costs 1 SL more.
+  - Ballistas go by Ranged (Crossbow), or by anyone's Ballistic Skill without their Qualities; powder by Blackpowder or
+    Engineering. Both kinds on one side are two batteries.
+  - The party comes aboard only as the crew first signs on (or by `party: true`, a job, a voyage's `aboard`).
+  - Hours sailed by `shift` count as days by the clock (`v.fed`): stores, events, the week. A week's end starts the next week at
+    once; Morale stays owed on the ship's line until it is reckoned.
+  - The sum is held for Fortune whenever someone who rolled has a point: twenty seconds after a failure, ten when all went well.
+  - The table's card never says that someone works against the ship or what Manann thinks; the DM's line does.
+  - "Disease rampant" is the DM's word: code only says who aboard is ill. The Captain counts as an officer by code.
+  - `dwarfs: true`: a Dwarf captain's ship with Dwarfs among the crew has nothing of Manann's Mood (Sea of Claws, Dwarf sailors).
+  - Every Dwarf ship but the Longship goes by her engine when nobody says.
 - PC test: `node dm-kit/build-test/sailing/test-big-ship.mjs`, after `test-sailing.mjs`; what both share is `sea-lib.mjs`.
 
 **When #131's boat.js is there:** `MalusBoat.hit`, `.critical` and `.ablaze(boat, n, part)` are called from a broadside, so a

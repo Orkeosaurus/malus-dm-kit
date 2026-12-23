@@ -6,7 +6,7 @@ import * as E from "./sail-engine.js";
 import * as L from "./sail-lines.js";
 import { DIFFICULTY } from "./tests-engine.js";
 import { isSandboxActor, modeOfSpace } from "./space.js";
-import { isPC } from "./party.js";
+import { gmPC, isPC, playersOf } from "./party.js";
 
 export const FLAG = "malusVoyage";      // on the boat: the voyage under way
 export const FOUL = "malusFoul";        // on the boat: its level of Fouling, which outlasts a voyage
@@ -21,6 +21,8 @@ export const list = (x) => (x == null || x === "" ? [] : Array.isArray(x) ? x : 
 export const tableGM = () => (G().users.find((u) => u.active && u.isGM && u.name !== "Claude") ?? G().users.activeGM)?.isSelf;
 export const TS = () => globalThis.MalusTests;
 export const spaceOf = (a) => (isSandboxActor(a) ? "sandbox" : "campaign");
+// is this character that user's own to press a button for
+export const plays = (u, pc) => !!u && !!pc && (u.isGM ? gmPC()?.id === pc.id || isSandboxActor(pc) : !!pc.testUserPermission?.(u, "OWNER") || playersOf(pc).some((x) => x.id === u.id));
 export const say = (line, space) => { try { globalThis.DMHelperWatch?.say?.(line, modeOfSpace(space)); } catch (e) { console.warn("Malus sail | digest", e); } };
 // the PC step and the node tests set these. dice: the next dice of these files' own rolls, in order; force(dice, true) sets
 // them in the table's window, where a player's test lands. wait: how long a rolled test looks for its record (recordFor); hold: the time
@@ -32,8 +34,9 @@ export const TEST = { dice: [], wait: 4000, hold: 20000, force: (dice, atTable =
 let chain = Promise.resolve();
 export const inTurn = (fn) => { const p = chain.then(fn, fn); chain = p.catch(() => {}); return p; };
 // A big ship's crew in a hand's place (ship.js puts its own calls in here, sail.js its rolled): ask(p, spec, data, v) gives a
-// Crew Test, hand(boat) is the crew as one hand, day, out, in, shed, line, trim and captainSL are what a crewed ship does
-// beside or instead of a small boat's own
+// Crew Test, hand(boat) is the crew as one hand, waits(id) names whose parts of one are to come, giveUp(id, step) drops the one
+// a step of the voyage waits for; day, days, out, in, shed, line, trim and captainSL are what a crewed ship does beside or
+// instead of a small boat's own
 export const CREW = {};
 export const refuse = (why) => Object.assign(new Error(why), { refused: true });
 
@@ -55,6 +58,10 @@ export function hullOf(boat, how, v = voyageOf(boat)) {
     crew: how === "oars" ? numberIn(mv.oars?.minCrew) : numberIn(mv.sail?.minCrew), dwarf: /wfrp4e-dwarfs/.test(boat?._stats?.compendiumSource ?? ""),
     ram: [...(boat?.items ?? [])].some((i) => /^ram\b/i.test(i.name ?? "")) };
 }
+// "All Dwarf ships are steam powered" and "not dependent on the wind" (Dwarfs, "Watercraft"; their Longship is the one of old)
+export const dwarfSteam = (boat) => hullOf(boat, "sail").dwarf && /gunboat|steam|monitor|ironclad|dreadnought|submersible|nautilus/i.test(boat.name);
+// how she goes when nobody says
+export const goesBy = (boat) => (dwarfSteam(boat) ? "engine" : hullOf(boat, "sail").base ? "sail" : "oars");
 // Damage to the hull: boat.js's way when it is there (its Criticals, holes and sinking), else the Wounds alone
 export async function hurt(boat, damage, { ap = 0, loc = "hull", why = "" } = {}) {
   if (globalThis.MalusBoat?.hit) return String(await globalThis.MalusBoat.hit(boat, { damage, ap, loc, why }));
