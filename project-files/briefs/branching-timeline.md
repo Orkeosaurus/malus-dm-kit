@@ -2,9 +2,9 @@
 
 Design thread: "Build the living world timeline", 2026-11-26 (designed on Fable). Build on Opus,
 two builds, following the implement skill's steps (workflow rule, 2026-11-21).
-Status: **BOTH BUILDS BUILT 2026-12-23** (thread "Build the branching timeline"; Dustin's "swarm it"), cloud
-checks passed; the PC step waits for his yes and its turn in the PC queue. What the build settled is in the last
-section. Dustin answered "recc" (all recommended) to the six questions on 2026-11-26 at 6:27 PM Eastern, so
+Status: **DONE. BOTH BUILDS LIVE, PC step PASSED 2026-12-23** on its first run (thread "Build the branching
+timeline"; Dustin's "swarm it" and his card "Yes, in its turn"): checks 1 to 8, 34 PASS 0 FAIL, at eae83f72 (cloud
+commit bece692). What the build settled is in the last section. Dustin answered "recc" (all recommended) to the six questions on 2026-11-26 at 6:27 PM Eastern, so
 decisions 1 to 6 below are his. Do not re-ask them.
 Spec issue: #45 (https://github.com/Orkeosaurus/malus-dm-kit/issues/45), a sub-issue of #30.
 
