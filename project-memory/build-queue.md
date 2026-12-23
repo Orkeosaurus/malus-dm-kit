@@ -183,8 +183,9 @@ Related: [[sandbox-design]], [[pc-step]]
     (d) DM wording slips #126 DONE, PASSED 12-23 (run 2 at 287c478; main 8480068 + 287c478; his card "Yes, in its
     turn"); #126 CLOSED; PC free from ~06:05Z 12-23, (e) magic 2a thread told ([[wording-slips-build]]).
     (e) magic #93 B2 step 2a (a player's spells) DONE, PASSED 12-23 (run 3 at 4d5d077, 54/54; main 58188e2 to 9b181cb;
-    his "yes" 12-20 08:03Z); #93 open for step 2b (prayers, Sin, dispelling; no code yet; shares fight.js, do.js,
-    do_lines.py, the guide). PC free from ~07:50Z 12-23, (e2)'s thread told ([[magic-pc-casting-build]]).
+    his "yes" 12-20 08:03Z); PC free from ~07:50Z 12-23, (e2)'s thread told ([[magic-pc-casting-build]]). Step 2b
+    (prayers, Sin, dispelling) DONE, PASSED 12-23 (run 2 at 2f9d7bd1, 150/150; his card "Yes, in its turn" 08:42Z);
+    #93 CLOSED; PC free from ~10:00Z 12-23, #129 vehicle fix thread told ([[magic-praying-build]]).
     (e2) split bridge.py and fight.js by job #128 (Dustin 12-23 "work on 1, 2, 6, 8"; brief split-bridge-and-fight.md):
     DONE, PASSED 12-23 first run (main 79f96af8 to 247b30f3; his card "Yes, in its turn" 08:42Z); #128 CLOSED; PC free
     from ~09:40Z 12-23: the review thread's 5-minute backup step, then magic 2b (his card 08:42Z), then (e3)'s trial;
