@@ -6,9 +6,10 @@ branch `claude/project-thread-thoex6`; its merge and PC step wait their turn in 
 the skycraft slips) and Dustin's yes. Generic for any campaign. No question was asked: it follows #110's brief, part E
 ("the practice checks see a passed turn, stop flagging rolls the DM set aside"), and its PC step's own notes.
 
-**Status: LIVE, PC step PASSED 2026-12-23 on its first run** (main acd4dff, ~12:50 AM ET; Dustin's card "Yes, in its
-turn"): checks 1 to 3 all PASS, panel 1,821 tests. Reading the old nights' rows it printed showed one gap left,
-**bare hands** (decision 5): on main 2026-12-23 for its short rerun, check 4 of the same test.
+**Status: LIVE, both PC steps PASSED 2026-12-23 on their first runs** (Dustin's card "Yes, in its turn"): checks 1 to 3
+on main acd4dff (~12:50 AM ET), then check 4, **bare hands** (decision 5, found in the old nights' rows that check 1
+printed), on main 3c729b2 (~1:35 AM ET): "Gundrik (Tutorial) attacked Test Bandit (Unarmed) ... Hit, body: 11 damage,
+8 after armour and Toughness", nothing added to the sheet.
 
 ## Goal
 
