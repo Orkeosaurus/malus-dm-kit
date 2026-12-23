@@ -20,5 +20,6 @@ Malus scribe row, ~35 old guide `.bak` in the DM's folder, CONTEXT.md world card
 8 split bridge.py and fight.js. 9 trim records (build-queue.md is cut at 20,000 bytes when loaded, so its open items
 at the end are lost; this index is 19 KB). 10 hold WFRP4e 10.2.1 (18 module files lean on 10.1.2 internals).
 
-His picks: 1 and 2 "Neither yet" (card, 12-22 11:53 PM ET): don't start them or ask again until he raises them. 3 to 10
-not answered.
+His picks (12-22 11:54 PM ET, "work on 1, 2, 6, 8", then "10"; this replaced a "Neither yet" tap a minute before):
+1 DONE 12-23 ([[world-backups]]); 2 waits for his installer download, 10 the hold is live ([[foundry-14371-update]]);
+6 and 8 have threads of their own (started 12-23). 3, 4, 5, 7 and 9 not picked.

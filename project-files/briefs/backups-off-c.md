@@ -3,7 +3,8 @@
 Thread "Review the whole project for changes" (Opus 5.6, 2026-12-22 ET). Suggestion 1 of the project review; Dustin:
 "work on 1, 2, 6, 8" (11:54 PM ET). One small build in the cloud, then one short PC step.
 
-**Status: coded and cloud-tested, waiting for its PC step.**
+**Status: LIVE, PC step run 2026-12-23 at f02fef87.** Unit tests OK (77), deploy check clean, 46 old copies (2.89 GB) moved
+with every file compared, 0 left on C:, C: 3.04 to 5.96 GB free. Owed: checks 6 and 7, a new backup seen landing on J:.
 
 ## Goal
 
