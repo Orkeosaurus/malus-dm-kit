@@ -2,7 +2,7 @@
  "night": {
   "date": "2026-12-22",
   "started": 1798000956.5175219,
-  "last": 1798020100.849492,
+  "last": 1798020166.3514957,
   "told": true,
   "players": {
    "Dustin (Player)": {
@@ -23,7 +23,10 @@
     "pc": "Lambert Georgroch",
     "kind": null,
     "arrived": 1798000956.5175219,
-    "given": null,
+    "given": {
+     "t": 1798020111.3,
+     "kind": null
+    },
     "lines": 0,
     "recent": [],
     "reminded": 1,
