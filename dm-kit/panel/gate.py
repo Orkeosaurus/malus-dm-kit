@@ -37,6 +37,7 @@ import re
 import subprocess
 import threading
 import time
+from typing import NamedTuple
 
 import table_hand as TH
 import usage as U
@@ -456,12 +457,25 @@ class Warm:
 WARM_UP = "This is a start-up check, not a player's line. Answer exactly: DM"
 
 
-def spawn_claude(system, folder=TH.FOLDER, exe=None, run=subprocess.run):
-    """Start the real process (on the PC)."""
+class Job(NamedTuple):
+    """What one job of a warm Haiku is called and how it speaks of itself. The gatekeeper is one; the Rule Zero check
+    (rule_zero.py) is another, with a process of its own."""
+    kind: str                # its name in usage.jsonl and in the log
+    system_file: str         # where its instructions are written: one name a job, so two never read each other's
+    warm_up: str             # the first line it is asked
+    over_cap: str            # what happens over its hourly cap, for the log
+    keep_answer: bool        # its answers go in usage.jsonl
+
+
+GATE = Job("gate", "gate-system.md", WARM_UP, "typed lines go to the DM until the count falls", True)
+
+
+def spawn_claude(system, folder=TH.FOLDER, exe=None, run=subprocess.run, system_file=GATE.system_file):
+    """Start the real process (on the PC). system_file: where its instructions are written in the folder."""
     exe = exe or TH.claude_exe()
     os.makedirs(folder, exist_ok=True)
     flags = TH.cli_flags(exe, run)
-    path = os.path.join(folder, "gate-system.md")
+    path = os.path.join(folder, system_file)
     if "--system-prompt-file" in flags:
         with open(path, "w", encoding="utf-8") as f:
             f.write(system)
@@ -473,12 +487,13 @@ def spawn_claude(system, folder=TH.FOLDER, exe=None, run=subprocess.run):
 
 class Gate:
     """The warm process, and a fresh one starting behind it. ask() never raises: (answer or None, ms, why it failed).
-    per_hour() gives the gate's own hourly cap (slot()); now() is the clock (tests)."""
+    per_hour() gives the job's own hourly cap (slot()); now() is the clock (tests)."""
 
     def __init__(self, system=None, spawn=None, usage_log=None, log=None, start=None, warm_seconds=WARM_SECONDS,
-                 per_hour=None, now=time.time):
+                 per_hour=None, now=time.time, job=GATE):
+        self.job = job
         self.system = system or (lambda: system_text())
-        self.spawn = spawn or spawn_claude
+        self.spawn = spawn or (lambda system: spawn_claude(system, system_file=job.system_file))
         self.usage_log = usage_log
         self.log = log or (lambda m: None)
         self.start = start or (lambda fn: threading.Thread(target=fn, daemon=True).start())
@@ -512,7 +527,7 @@ class Gate:
                 self.capped = False
                 return True
         if first:
-            self.log(f"gate: {cap} verdicts in the last hour: typed lines go to the DM until the count falls")
+            self.log(f"{self.job.kind}: {cap} verdicts in the last hour: {self.job.over_cap}")
         return False
 
     def wake(self):
@@ -529,10 +544,10 @@ class Gate:
         try:
             w = Warm(self.spawn(self.system()))
             self.started += 1
-            w.ask(WARM_UP, self.warm_seconds)
+            w.ask(self.job.warm_up, self.warm_seconds)
             w.verdicts = 0
         except Exception as e:
-            self.log(f"gate: a fresh process did not start: {e!r}")
+            self.log(f"{self.job.kind}: a fresh process did not start: {e!r}")
             if w:
                 w.close()
             self.starting = False
@@ -541,7 +556,7 @@ class Gate:
             old, self.cur, self.starting = self.cur, w, False
         if old:
             old.close()
-        self.log(f"gate: a warm process is ready ({self.started} started)")
+        self.log(f"{self.job.kind}: a warm process is ready ({self.started} started)")
 
     def ask(self, text, mode="campaign", timeout=None):
         """One verdict within timeout seconds, the wait for a verdict already being asked included."""
@@ -569,7 +584,7 @@ class Gate:
         self.api_ms = None if err else w.api_ms
         if err:
             self.failed += 1
-            self.log(f"gate ({mode}) failed: {err}: a fresh process starts")
+            self.log(f"{self.job.kind} ({mode}) failed: {err}: a fresh process starts")
             with self.lock:
                 if self.cur is w:
                     self.cur = None
@@ -581,7 +596,7 @@ class Gate:
                 if due:
                     self.starting = True
             if due:
-                self.log(f"gate: {w.verdicts} verdicts, {w.ctx} tokens: a fresh process takes over when warm")
+                self.log(f"{self.job.kind}: {w.verdicts} verdicts, {w.ctx} tokens: a fresh process takes over when warm")
                 self.start(self._fresh)
         if self.usage_log:
             r = dict(rec or U.TurnMeter().finish(ev if isinstance(ev, dict) else {}))
@@ -590,9 +605,9 @@ class Gate:
                 r["api_ms"] = self.api_ms     # the API's part of the wait; the rest is Claude Code's
             if err:
                 r["failed"] = err
-            else:
+            elif self.job.keep_answer:
                 r["answer"] = _one(ans, 80)
-            U.log_line(self.usage_log, {"mode": mode, "kind": "gate", **r})
+            U.log_line(self.usage_log, {"mode": mode, "kind": self.job.kind, **r})
         return (None if err else ans), ms, err
 
     def close(self):

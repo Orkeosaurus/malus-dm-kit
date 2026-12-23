@@ -299,6 +299,39 @@ class TestWarm(unittest.TestCase):
             with open(os.path.join(tmp, "usage.jsonl"), encoding="utf-8") as f:
                 self.assertEqual(json.loads(f.readlines()[-1])["api_ms"], 700)
 
+    def test_another_job_with_its_own_settings(self):
+        """The Rule Zero check (rule_zero.py) has a warm Haiku of its own: kind, system file and warm-up."""
+        with tempfile.TemporaryDirectory() as tmp:
+            said, proc = [], FakeProc(lambda t: "OK")
+            g = G.Gate(system=lambda: "rules", spawn=lambda s: proc, log=said.append, start=now_start,
+                       usage_log=os.path.join(tmp, "usage.jsonl"), job=G.Job("rulezero", "x.md", "Say OK", "none", False))
+            g.wake()
+            self.assertEqual(g.ask("a reply", "tutorial")[0], "OK")
+            g.close()
+            self.assertEqual(proc.asked, ["Say OK", "a reply"])
+            self.assertTrue(said[0].startswith("rulezero: a warm process is ready"), said)
+            with open(os.path.join(tmp, "usage.jsonl"), encoding="utf-8") as f:
+                rec = json.loads(f.readlines()[-1])
+            self.assertEqual((rec["kind"], "answer" in rec), ("rulezero", False), "its answers can hold story")
+
+    def test_each_job_writes_its_own_system_file(self):
+        class Done:
+            returncode, stdout, stderr = 0, "--system-prompt-file", ""
+        cmds = []
+        keep = G.subprocess.Popen
+        G.subprocess.Popen = lambda cmd, **k: cmds.append(cmd)
+        try:
+            with tempfile.TemporaryDirectory() as tmp:
+                exe = os.path.join(tmp, "claude-test.exe")
+                G.spawn_claude("the gate's", tmp, exe, lambda *a, **k: Done())
+                G.spawn_claude("the check's", tmp, exe, lambda *a, **k: Done(), system_file="rule-zero-system.md")
+                for name, text in (("gate-system.md", "the gate's"), ("rule-zero-system.md", "the check's")):
+                    with open(os.path.join(tmp, name), encoding="utf-8") as f:
+                        self.assertEqual(f.read(), text)
+                self.assertIn(os.path.join(tmp, "rule-zero-system.md"), cmds[1])
+        finally:
+            G.subprocess.Popen = keep
+
     def test_swap_after_forty_verdicts(self):
         with tempfile.TemporaryDirectory() as tmp:
             g, procs = self.gate(lambda t: "DM", tmp)

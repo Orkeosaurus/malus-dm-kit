@@ -77,6 +77,7 @@ The sync job (scheduled task "Malus repo sync", every 15 minutes, `tools\sync-to
 commits what the DM writes, takes in outside commits only when no player is in the game, deploys
 what they bring, pushes, and writes `%LOCALAPPDATA%\MalusRepoSync\status.json` (green, yellow,
 red; Check Malus shows it). Log: `sync.log` beside it. A `PAUSE` file beside them holds it off.
+The same task starts `tools/weekly-copy.mjs`: once a week a zip of the newest world backup goes into OneDrive.
 
 ## Committing
 
