@@ -226,6 +226,7 @@ export const hasTrait = (a, re) => (a?.itemTypes?.trait ?? []).some((t) => !t.sy
 export const tokenDoc = (sp) => (sp?.token ? G().scenes.get(sp.scene)?.tokens?.get(sp.token) ?? null : null);
 export const combatantOf = (td) => fightOn(td?.parent)?.combatants?.find?.((cb) => cb.tokenId === td?.id) ?? null;
 // out of the melee: at 0 Wounds, dead, or down on the tracker
+export const isVehicle = (actor) => actor?.type === "vehicle";
 export const isDown = (td) => { const a = td?.actor; return !a || wounds(a) <= 0 || !!a.hasCondition?.("dead") || !!(combatantOf(td)?.isDefeated); };
 // -------- the Engaged status (#85 Build 1, engaged.js): the rules of this build stand back when it is switched off
 export const engagedOn = () => { try { return !!globalThis.MalusNPC?.engagedStatusOn?.(); } catch { return false; } };

@@ -176,15 +176,18 @@ Related: [[sandbox-design]], [[pc-step]]
     12-23, (c) #110 check gaps thread told ([[scatter-blast-build]]).
     (b) #118 skycraft slips DONE, PASSED 12-23 (main 87b69c9, 66c4241, 55395b3; his card "Yes, run it now"); #118 CLOSED;
     PC free from ~05:40Z 12-23, (a)'s #121 Incendiary thread told ([[skycraft-slips-build]]). #129 (a melee hit on a
-    vehicle fails) filed 12-23, NOT placed.
+    vehicle; Dustin 12-23 08:42Z "fix it next") DONE, PASSED 12-23 (run 3 at cb6e41f2, 77/77; main 4e2a00c5 to cb6e41f2; his
+    card "Yes, in its turn"); #129 CLOSED; PC free from ~10:52Z 12-23 but for the Rule Zero trial ([[vehicle-blow-build]]).
+    Driven vehicles #131 has what it needed first.
     (c) #110 check gaps DONE, PASSED 12-23 first run (main acd4dff; his card "Yes, in its turn"); PC free from ~05:55Z
     12-23, (d) #126 thread told. Its bare-hands piece DONE, PASSED 12-23 first run (main 3c729b2, taken between (e)'s
     runs); PC back to (e) from ~06:35Z ([[rule-zero-check-gaps-build]]).
     (d) DM wording slips #126 DONE, PASSED 12-23 (run 2 at 287c478; main 8480068 + 287c478; his card "Yes, in its
     turn"); #126 CLOSED; PC free from ~06:05Z 12-23, (e) magic 2a thread told ([[wording-slips-build]]).
     (e) magic #93 B2 step 2a (a player's spells) DONE, PASSED 12-23 (run 3 at 4d5d077, 54/54; main 58188e2 to 9b181cb;
-    his "yes" 12-20 08:03Z); #93 open for step 2b (prayers, Sin, dispelling; no code yet; shares fight.js, do.js,
-    do_lines.py, the guide). PC free from ~07:50Z 12-23, (e2)'s thread told ([[magic-pc-casting-build]]).
+    his "yes" 12-20 08:03Z); PC free from ~07:50Z 12-23, (e2)'s thread told ([[magic-pc-casting-build]]). Step 2b
+    (prayers, Sin, dispelling) DONE, PASSED 12-23 (run 2 at 2f9d7bd1, 150/150; his card "Yes, in its turn" 08:42Z);
+    #93 CLOSED; PC free from ~10:00Z 12-23, #129 vehicle fix thread told ([[magic-praying-build]]).
     (e2) split bridge.py and fight.js by job #128 (Dustin 12-23 "work on 1, 2, 6, 8"; brief split-bridge-and-fight.md):
     DONE, PASSED 12-23 first run (main 79f96af8 to 247b30f3; his card "Yes, in its turn" 08:42Z); #128 CLOSED; PC free
     from ~09:40Z 12-23: the review thread's 5-minute backup step, then magic 2b (his card 08:42Z), then (e3)'s trial;
@@ -192,8 +195,9 @@ Related: [[sandbox-design]], [[pc-step]]
     (no shared file; pages.py also open in #129's branch, merges clean); its PC test (sandbox, desk-start and test-desk
     1,2,3) waits on Dustin's yes and goes after the ones already waiting ([[fight-desk-start-build]]).
     (e3) Rule Zero check on the DM's words #127 (brief rule-zero-check.md): his card 12-23 08:42Z "Trial next, the rest
-    after the split". Push 1 + the trial NOW (new files and gate.py only; its PC run needs no Foundry and HAS HIS YES);
-    push 2 (the bridge) after (e2) passes ([[rule-zero-check-design]]).
+    after the split". Push 1 + the trial DONE 12-23 (main 0ead909; PC free from ~14:00Z). Push 2 (the bridge: bridge_reader.py,
+    bridge_whispers.py, bridge_eyes.py, bridge_blows.py, bridge_routes.py, table_hand.py, check_malus.py, practice.py, hand.js)
+    being built on branch claude/project-thread-4wnzi2; its PC test waits on his yes, in its turn ([[rule-zero-check-build]]).
 28. 12-18 practice slips #116 (Dustin 12-19 "1"; brief practice-slips-dec18.md): one build. DONE, PASSED 12-19 (pass 2
     at 5a3b2ac; main 503a001, a7cdeac, 5a3b2ac); #116 closed; PC free from ~19:25Z 12-19, mounts B3 (skycraft) thread
     told ([[practice-slips-dec18]]).

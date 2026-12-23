@@ -1,6 +1,6 @@
 # Brief: magic and prayers (casting by a line, miscasts, damage and effects applied)
 
-Status: Build 1 LIVE, PC step PASSED 2026-12-15 (main e0e3c17 to bc7b829: `test-magic-lines.mjs` all 32 checks, effects `test-magic.mjs` all, panel tests; the sandbox check's one red line, do-options, predates it and needs the Gamemaster window open). Build 2 step 2a LIVE, PC step PASSED 2026-12-23 (thread "Build magic Build 2 (a player's caster)"; main 58188e2 to 4d5d077; run 3: `test-pc-casting.mjs` 54/54, `test-magic-lines.mjs` 32/32, `tests-by-code/test-tests.mjs` 62/62; effects `test-magic.mjs` 420/420 on run 2's second go): `magic-pc.js`, guide part `guide/magic/pc-casting.md`, Do lines `casting`/`praying`/`interrupt`/`vent`. See "Step 2a as built". Step 2b CODED 2026-12-23 on branch `claude/project-thread-7j5jww` with its tests, not on main and not PC-tested: see "Step 2b as built". Was: READY TO BUILD. Dustin answered "recc" to all eight round 1 questions
+Status: Build 1 LIVE, PC step PASSED 2026-12-15 (main e0e3c17 to bc7b829: `test-magic-lines.mjs` all 32 checks, effects `test-magic.mjs` all, panel tests; the sandbox check's one red line, do-options, predates it and needs the Gamemaster window open). Build 2 step 2a LIVE, PC step PASSED 2026-12-23 (thread "Build magic Build 2 (a player's caster)"; main 58188e2 to 4d5d077; run 3: `test-pc-casting.mjs` 54/54, `test-magic-lines.mjs` 32/32, `tests-by-code/test-tests.mjs` 62/62; effects `test-magic.mjs` 420/420 on run 2's second go): `magic-pc.js`, guide part `guide/magic/pc-casting.md`, Do lines `casting`/`praying`/`interrupt`/`vent`. See "Step 2a as built". Step 2b LIVE, PC step PASSED 2026-12-23 (main 64ba0f8f, test fix 2f9d7bd1; run 2: `test-pc-praying.mjs` 64/64, `test-pc-casting.mjs` 54/54, `test-magic-lines.mjs` 32/32; sandbox check 202 green, its one red line do-options needs a player in the game; effects `test-magic.mjs` not run again): `magic-dispel.js`, guide parts `guide/magic/sin.md` and `dispel.md`. See "Step 2b as built". #93 is done. Was: READY TO BUILD. Dustin answered "recc" to all eight round 1 questions
 (2026-12-03, 11:57 PM ET) and "recc" to all three round 2 questions (11:58 PM ET), so every answer
 under "Decisions" is his decision: do not re-ask. Spec issue: #93. Decides ticket #71 (the automation map
 #60: ranks 8, 9 and 12 in `research/foundry-automation/takeover-list.md`, and #64's armour penalty).
@@ -368,7 +368,7 @@ the 1 to 3 scale with the book's Myrmidia example in our own words, his answers 
 gains the dispel offer and `> Do: dispel`. `players-guide.md`: about six lines on praying, Sin on
 the sheet, and the two dispel buttons.
 
-##### Step 2b as built (coded 2026-12-23; its PC test is still to come)
+##### Step 2b as built (PASSED on the PC 2026-12-23)
 
 Where it is: `magic-pc.js` (prayers, Sin), `magic-dispel.js` (new: dispelling, the Round's record), `magic-engine.js` ("Build
 2b": the pure rules), `magic.js` (an NPC's cast split where it may wait), `do.js` and `do_lines.py` (`sheet ..., sin`,

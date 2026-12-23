@@ -7,7 +7,7 @@ metadata:
 
 Thread "Design a Rule Zero check on the DM's words" (Opus 5.6, 2026-12-23), from Dustin's "work on 1, 2, 6, 8"
 (12-23 04:54Z) on the project review ([[project-review-dec22]]). Design only. Brief
-`project-files/briefs/rule-zero-check.md`: READY 12-23. Spec #127. One build, two pushes; not started.
+`project-files/briefs/rule-zero-check.md`: READY 12-23. Spec #127. One build, two pushes; push 1 and its trial DONE 12-23 ([[rule-zero-check-build]]).
 
 **It replaces his earlier answers** "no live check on DM replies" (#105 decision 5 12-11, #110 question 3 12-15,
 followed in #116 12-19).

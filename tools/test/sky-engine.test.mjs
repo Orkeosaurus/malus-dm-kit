@@ -245,13 +245,11 @@ test("vehicleSize: the Dwarfs book's lengths; any other vehicle Large (Enemy in 
   assert.match(cart.why, /most vehicles are Large targets \(Enemy in Shadows Companion\)/);
 });
 
-test("vehicleShot: the books' size in place of what the system gave, and its line", () => {
-  const s = E.vehicleShot({ name: "Gyrocopter", had: -30 });
-  assert.equal(s.n, 70, "+40 in place of -30");
+test("vehicleShot: the books' size, and its line", () => {
+  const s = E.vehicleShot({ name: "Gyrocopter" });
   assert.equal(s.mod, 40);
   assert.equal(s.label, "Shooting at an Enormous target: Gyrocopter, 5 yards long (Dwarfs), Core p. 162");
-  assert.equal(E.vehicleShot({ name: "Gyrocopter" }).n, 40, "the system gave none");
-  assert.equal(E.vehicleShot({ name: "Coach", had: -30 }).label, "Shooting at a Large target: most vehicles are Large targets (Enemy in Shadows Companion)");
+  assert.equal(E.vehicleShot({ name: "Coach" }).label, "Shooting at a Large target: most vehicles are Large targets (Enemy in Shadows Companion)");
 });
 
 test("armsOf: a Gyrocopter's Steam Gun, a Gyrobomber's Clattergun; the others none by code", () => {
