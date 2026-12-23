@@ -168,8 +168,12 @@ text, a whisper or a brief; a player's name only where the job is theirs ("telli
 
 ### Build 2 as built (2026-12-23, thread "Build the MAGI board's live feed", on Opus 5.6)
 
-CODED, waiting for its turn on the PC and Dustin's yes. Code: `dm-kit/panel/magi.py` (the words, the finished jobs, the
-file; no bridge in it), `dm-kit/panel/bridge_magi.py` (reads the bridge twice a second, on a thread of its own),
+LIVE, PC step PASSED 2026-12-23 on the first run (tested at 54dc2add; code on main at 28ff36fa; Dustin's card "Yes, in
+its turn"). Seen on the PC: every check of `test-magi-feed.mjs`, the shortest gap between two writes 0.5 s and the longest
+silence 5.1 s, 171 private texts and no word of them in the feed, 1,966 unit tests, no error in `bridge.log`. The board's
+page was updated the same day. The sample was left alone: its loop shows nothing the change touches.
+
+Code: `dm-kit/panel/magi.py` (the words, the finished jobs, the file; no bridge in it), `dm-kit/panel/bridge_magi.py` (reads the bridge twice a second, on a thread of its own),
 a few lines in `table_hand.py`, `rules_clerk.py`, `local_model.py` and `bridge_rolls.py` that say which job is under
 way. Nothing in the DM's guide, no desk's head, no world change. Tests: `test_magi.py`, `tools/test/magi-board.test.mjs`;
 both read `dm-kit/panel/tests/magi-lines.json`, so the feed and the page's own reading of `usage.jsonl` cannot part.
@@ -198,7 +202,7 @@ Readings the build made (mine, not Dustin's):
 - **The page changed after all** (small): three jobs had old or no words ("Table help" for the table hand's music and
   names), a failed DM turn or nudge showed as done, and a mind's name stood in small letters in "Standing in for".
 
-**PC step:** restart the bridge, then `node dm-kit/build-test/magi-feed/test-magi-feed.mjs` (about 6 minutes: one table
+**PC step:** restart the bridge, then `node dm-kit/build-test/magi-feed/test-magi-feed.mjs` (1 to 6 minutes: one table
 hand call, one rules clerk question, one fresh sandbox conversation with two rolls). Then the page is published again
 from `project-files/magi/magi-system.html`, and the sample from `magi-demo.html`.
 
@@ -232,7 +236,9 @@ it goes after such a build, never beside it.
   carry the model.
 - Melchior's number and order follow the anime: MELCHIOR-1, BALTHASAR-2, CASPER-3, written "Melchior 1" in text.
 
-## The vote (a later build, not designed)
+## The vote (a later build, designed 2026-12-23)
+
+**Designed: `magi-vote.md` is the brief, READY.** What follows is what its design round started from.
 
 Filed as spec #113 (needs-triage, not queued) with his words above. What the design round starts from, all standing rules, not new
 decisions: Rule Zero is above the vote (his words); dice, stat blocks and the books are above it too (DM rules: "rules,

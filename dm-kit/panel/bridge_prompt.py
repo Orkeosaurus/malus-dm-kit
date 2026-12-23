@@ -145,27 +145,34 @@ class PromptPart:
             with self.lock:
                 self.page_events |= found
 
-    def _pages_block(self, texts, c, said_text="", extra=None):
+    def _pages_block(self, texts, c, said_text="", extra=None, desk=None):
         """The guide's look-ups this prompt brings (pages.py, #89, #108): a session's first prompt brings the
         session-start part, and a code-made line in the digest, the alerts or the blocks code puts on top its own part,
         once a conversation; the bridge's own events (an unasked roll); a player's words (said_text: this prompt's
         text, of which only players' own lines are read, pages.said_by). texts: code-made only, never a player's line.
-        "guide_parts" in watch-config.json switches it off."""
+        desk: the fight desk's prompt (#130): its own few parts, once a fight. The bridge's events stay for the DM, who
+        may get this same message after a hand-back. "guide_parts" in watch-config.json switches it off."""
+        pages = self.pages if desk is None else getattr(desk, "pages", None)
+        if pages is None:
+            return ""
         with self.lock:
-            events, self.page_events = set(self.page_events), set()
+            events = set(self.page_events)
+            if desk is None:
+                self.page_events = set()
         if not c.get("guide_parts", True):
             return ""
         try:
-            block, files = self.pages.block([t for t in texts if t], first=not self.state.get("session_id"),
-                                            session_start=self._session_first(), events=events,
-                                            said=PG.said_by(said_text), pcs=self._pc_names(extra))
+            block, files = pages.block([t for t in texts if t], first=desk is None and not self.state.get("session_id"),
+                                       session_start=desk is None and self._session_first(), events=events,
+                                       said=PG.said_by(said_text), pcs=self._pc_names(extra))
         except Exception as e:
             B.log(f"look-up block error: {e!r}")
             return ""
         if files:
-            self.turn_parts = self.turn_parts + files
+            if desk is None:
+                self.turn_parts = self.turn_parts + files      # the DM's turn's usage line counts them
             names = [f if isinstance(f, str) else f"{f['file']} (by {f['by']})" for f in files]
-            B.log(f"look-ups ({self.mode}): brought {', '.join(names)} ({len(block)} chars)")
+            B.log(f"look-ups ({self.mode}{', fight desk' if desk else ''}): brought {', '.join(names)} ({len(block)} chars)")
         return block
 
     def tool_part(self, macro, action, op=""):
@@ -219,7 +226,7 @@ class PromptPart:
     def _compose(self, kind, text, c, extra=None, desk=None):
         """The prompt for this turn, with the DM Helper's alerts and table digest on top.
         Returns None for an alert turn that has nothing left to say (a prompt already carried it).
-        desk: a prompt for the fight desk (a player line, a whisper or a roll): the digest and its own NPC cards, never
+        desk: a prompt for the fight desk (a player line, a whisper or a roll): the digest, its own look-ups and NPC cards, never
         the alerts (held for the DM), the scribe's notes or the DM's own blocks waiting for its next prompt."""
         self.scene_asked = None                    # set again by _table_lines when this prompt asks for the scene
         if kind == "alert" and not self.sched.pending:
@@ -276,7 +283,7 @@ class PromptPart:
         looks_up = self._pages_block([digest] + list(alerts) + ([text] if kind == "roll" else [])
                                      + [fail_text, notes, on, world["block"], maybe, remind, adv],
                                      c, said_text=text if kind in ("player", "raw", "roll") else "",
-                                     extra=extra) if desk is None else ""
+                                     extra=extra, desk=desk)
         self.turn_alerts = alerts
         if kind == "alert":
             prompt = W.compose_alert_prompt(alerts, digest) + "\n" + W.QUIET_TAIL

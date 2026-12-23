@@ -70,7 +70,7 @@ _Avoid_: chat log, history
 **Look-up**:
 A part of the DM's guide kept out of the guide itself and read only when its moment comes:
 brought onto the DM's prompt by code when an event raises it, on the answer to the DM's own tool call, by a
-word trigger, or opened by the DM from the guide's "Look-ups" table.
+word trigger, or opened by the DM from the guide's "Look-ups" table. The fight desk is brought a few of its own.
 _Avoid_: lazy load, appendix
 
 **Word trigger**:
@@ -150,10 +150,39 @@ A person, thing or force the books say an event depends on (a warlord, an artefa
 is gone, the events that need it do not happen.
 _Avoid_: key figure, dependency
 
+**Lean**:
+A link written in the world timeline that says one event is shaped by another event or by a pillar
+without strictly needing it. It has a strength (strong, medium, loose) and an effect (stops, later,
+smaller), and names the source it was read from.
+_Avoid_: soft dependency, influence
+
+**Alternative**:
+A record a book itself gives for what happens when another event does not. It stands in for that
+event, and happens only then.
+_Avoid_: replacement, fallback event
+
 **World state**:
 What is true in one game world: the hidden day rolled for each vague date, which events were
-averted or delayed, which pillars are gone, and what the party has heard.
+averted, delayed or weakened, which pillars are gone, and what the party has heard.
 _Avoid_: timeline state, save
+
+**Mark**:
+The DM's record that the party really did something to the world's future: `gone`, `avert`, `delay`
+or `weaken`. Talk, plans and luck mark nothing.
+_Avoid_: change (a mark is the cause; what it does is a change), edit
+
+**Changed**:
+Said of an event that, because of a mark, does not happen, happens later or happens smaller.
+_Avoid_: altered, diverged
+
+**Ripple**:
+A change that reaches an event through a lean. Whether it carries is rolled once by code from the
+world's hidden seed, so one world always gives one answer.
+_Avoid_: butterfly effect, consequence
+
+**Step**:
+One lean crossed on the way from a mark. A strict need is not a step. Nothing ripples past two.
+_Avoid_: hop, level
 
 **The plan**:
 The future as it now stands, worked out fresh from the world timeline and the world state each

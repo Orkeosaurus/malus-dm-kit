@@ -168,7 +168,11 @@ answers in the chat and out loud through the narrator voice (issue #25, Builds 1
   fight the DM opens with `> Combat: start` and a fight brief goes to a Haiku "fight desk" for its blows:
   a third conversation of its own, in `J:\warhammer fantasy roleplay\Malus Fight` (the bridge makes it at
   start: its `CLAUDE.md` is `dm-kit\fight\HEAD.md` plus the fight sections cut word for word from the
-  DM's guide). It takes the next message after the brief, tells the fight in the DM's voice through
+  DM's guide). It starts a fight under 30K tokens (issue #130): `fight-config.json` also lists what it leaves out
+  of those sections (`leave_out`) and the rare rules code brings it with their moment, once a fight (`look_ups`),
+  and it is shown two Foundry tools, `execute-macro` and `toggle-token-condition`. A cloud test
+  (`test_fight_desk.py`) says when a longer guide would take it past the limit.
+  It takes the next message after the brief, tells the fight in the DM's voice through
   Foundry, and gives the fight back with a report when it ends (`> Combat: end`), or at once when it
   stops being only a fight (a parley or surrender, a prisoner, a newcomer, a chase, a PC about to die
   or burn Fate, a PC attacking a PC): then the DM answers that same message. An error, a slow turn

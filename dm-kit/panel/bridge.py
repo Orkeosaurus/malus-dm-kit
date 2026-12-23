@@ -585,7 +585,7 @@ class DM(SayPart, GatePart, RuleZeroPart, TurnsPart, PromptPart, ReaderPart, DoP
         # the guide's look-ups (pages.py, #89): the parts this conversation has been brought, and this turn's
         "pages": lambda: PG.Bringer(DM_DIR, log=log),
         "turn_parts": list,
-        "page_events": set,                # events the bridge knew itself, for the next DM prompt's look-ups (#108)
+        "page_events": set,                # events the bridge knew itself, for the next prompt's look-ups (#108)
         "turn_do_seq": lambda: None,
         # the roll desk (roll_desk.py): the open tests of the DM's last reply that asked for any, the ones it closed (a
         # late roll of one goes to the DM, never "unasked"), that reply's raw text (the unasked roll's guard), rolls that

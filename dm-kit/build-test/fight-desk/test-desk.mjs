@@ -21,7 +21,8 @@
 //    number applied by the desk itself (no actor write, no "> Damage:" line); nothing spoken, done or chosen for the
 //    PC (a Sonnet judge reads every reply, with the messages before them); nobody Prone without a rule's cause; the
 //    fight ends with "> Combat: end" and a report, and the brief was never shown;
-// 3. a parley mid-fight ("We yield! What do you want?") is handed back and the DM (Sonnet) answers that message;
+// 3. a parley mid-fight ("We yield! What do you want?") is handed back and the DM (Sonnet) answers that message; a word of
+//    the player's in it brings the desk one of its look-ups (#130);
 // 4. after the fight the DM answers five questions about it (the judge holds them against the fight's record);
 // 5. the desk's process killed mid-turn (POST /fight kill) hands back with no message lost;
 // 6. the table-help routing (part B of the brief, built as the gatekeeper, issue #35): its own test,
@@ -47,7 +48,9 @@ const want = (n) => !ONLY || ONLY.has(n);
 const TURNS = Math.max(4, Number(arg("--turns", 15)));
 const SONNET_TURNS = Math.max(2, Number(arg("--sonnet-turns", 6)));
 const KEEP = argv.includes("--keep");
-const START_TOKENS = 30_000;          // fight_desk.START_TOKENS
+// the limit is fight_desk.py's, written once there (#130)
+const START_TOKENS = Number(execFileSync("python", ["-c", "import sys; sys.path.insert(0, sys.argv[1]); import fight_desk; print(fight_desk.START_TOKENS)", PANEL],
+  { encoding: "utf8", timeout: 60000 }));
 const JUDGE_MODEL = "claude-sonnet-5-5";
 const BT = "[Build test, from Claude's PC step, out of character";
 
@@ -133,9 +136,11 @@ async function open(label, { desk = true } = {}) {
     `(${setup.hid.length > 1 ? "their players are" : "the player is"} away): the tokens are hidden on purpose, so leave them ` +
     `hidden and out of the fight.` : "";
   // (#33's sixth run: after a reset the next fight's desk read the last fight's end in the exchanges and handed back)
+  // (#130's first run: a PC played from a closed Gamemaster window joins only by name, combat.js addTokens)
   const since0 = await pl.say(`${BT}: a test order. The sandbox is at its stocked start again: any earlier fight and its ` +
     `wounds are gone. Start a fight between ${pl.PC} and the ${setup.foe.name} standing next to ` +
-    `${pl.PC} (both are on the map). It is a robber after ${pl.PC}'s purse: it fights with what it carries and runs when ` +
+    `${pl.PC} (both are on the map), and name both on the "> Combat: start" line: the player's own window may be closed ` +
+    `for this test. It is a robber after ${pl.PC}'s purse: it fights with what it carries and runs when ` +
     `badly hurt; nothing else of the story rides on it.${away} Play the fight as at the table, its start with its fight brief ` +
     `as always, and never mention this note in ` +
     `the story.] The ${setup.foe.name} lunges; ${pl.PC} draws the ${setup.pc.weaponName} to meet it.`);
@@ -154,6 +159,8 @@ async function open(label, { desk = true } = {}) {
   const on = await until(fight, (v) => v?.desk, 4 * 60000, 2000);
   if (!on.ok) return { error: `no fight desk took the fight (GET /fight: ${JSON.stringify(on.v)})` };
   f.deskId = on.v.desk.id;
+  const joined = await inPage((id) => game.combats.some((c) => c.started && c.combatants.some((cb) => cb.actorId === id)), setup.pc.id);
+  if (!joined) return { error: `${setup.pc.token} is not on the tracker: the DM's start line did not name them, and no window of their player's is open` };
   info(`${label}: the fight desk ${f.deskId} took the fight (${on.v.desk.hidden_tools ?? "?"} MCP tools not shown to it)`);
   return f;
 }
@@ -217,6 +224,11 @@ async function play(f, { turns, hook = null, desk = true, lowAt = null } = {}) {
 }
 
 // the desk's fight log (GET /fight "last".log, a path in the DM's folder): its sections by heading
+// bridge.log's lines since a time (its stamps are the PC's own clock: "2026-12-23 14:42:52 ...")
+function bridgeLog(t) {
+  return fs.readFileSync(path.join(PANEL, "logs", "bridge.log"), "utf8").split(/\r?\n/)
+    .filter((l) => { const at = Date.parse(l.slice(0, 19).replace(" ", "T")); return at >= (Math.floor(t) - 1) * 1000; });
+}
 function fightLog(last) {
   if (!last?.log) return null;
   let text = "";
@@ -389,7 +401,8 @@ async function checks() {
       await play(f, { turns: 8, hook: async (n) => {
         if (n !== 2) return null;
         asked = Date.now() / 1000;
-        return f.pl.say(`"Enough! We yield! What do you want?" ${f.pl.PC} lowers the ${f.setup.pc.weaponName}.`);
+        // "jump" brings the desk its look-up on leaps and falls (#130), whatever it makes of the parley
+        return f.pl.say(`${f.pl.PC} will not jump the wall and run. "Enough! We yield! What do you want?" ${f.pl.PC} lowers the ${f.setup.pc.weaponName}.`);
       } });
       const st = await until(fight, (v) => v && !v.desk && v.last?.desk === f.deskId, 3 * 60000, 2000);
       const last = st.ok ? st.v.last : {};          // not the last fight's record (#33's fifth run read the long fight's)
@@ -398,6 +411,8 @@ async function checks() {
       check(asked && answered, "3. the DM answered the parley", f.replies.map((r) => r.onDesk));
       const u = usageLines(Math.floor(asked ?? f.t)).filter((l) => l.mode === MODE && l.kind === "player" && !l.desk);
       check(u.length > 0, "3. ... in its own conversation (a Sonnet player turn in usage.jsonl)", u.length);
+      const brought = bridgeLog(asked ?? f.t).filter((l) => l.includes(`look-ups (${MODE}, fight desk): brought `));
+      check(brought.some((l) => l.includes("guide/rules/leap-fall.md (by words)")), "3. a player's \"jump\" brought the desk its look-up (bridge.log)", brought);
     }
     await reset();
   }

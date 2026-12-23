@@ -12,7 +12,8 @@
    reworded.json names those changed on purpose (a stub, a merge) and where their meaning now lives.
 2. The desks: the fight desk's, the roll desk's and the practice judge's whole text before (the old guide, stamps
    cut, the old config) and after (the new guide, the new config with its "part:" entries) hold the same sentences:
-   every sentence before is there after, except those reworded.json names. Order may change.
+   every sentence before is there after, except those reworded.json names. Order may change. The fight desk's look-ups
+   (look_ups) count as its text; what its config leaves out (leave_out) does not (#130).
 Exit 0 when nothing is missing, else 1. Pure: reads files and git, writes nothing.
 """
 import json
@@ -48,7 +49,11 @@ def git_show(ref, path):
 
 
 def entries(cfg):
-    return cfg.get("sections") or cfg.get("entries") or []
+    return (cfg.get("sections") or cfg.get("entries") or []) + [FD.PART + f for f in cfg.get("look_ups") or []]
+
+
+def desk_text(guide, cfg, kit=None):
+    return FD.cut(guide, entries(cfg), kit, cfg.get("leave_out") or ())
 
 
 def desk_check(ref, reworded):
@@ -57,9 +62,9 @@ def desk_check(ref, reworded):
     with open(os.path.join(KIT, "CLAUDE.md"), encoding="utf-8") as f:
         new_guide = f.read()
     for name, path in DESKS.items():
-        old_text, _ = FD.cut(old_guide, entries(json.loads(git_show(ref, path))))
+        old_text, _ = desk_text(old_guide, json.loads(git_show(ref, path)))
         with open(os.path.join(REPO, *path.split("/")), encoding="utf-8") as f:
-            new_text, missing = FD.cut(new_guide, entries(json.loads(f.read())), KIT)
+            new_text, missing = desk_text(new_guide, json.loads(f.read()), KIT)
         have = NL.norm(new_text)
         lost = [s for s in dict.fromkeys(NL.sentences(old_text)) if s not in have and s not in reworded]
         out[name] = (lost, missing, len(old_text), len(new_text))

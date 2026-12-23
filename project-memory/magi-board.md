@@ -14,9 +14,10 @@ artifact was the route.
 
 **How:** installed as an app from the Claude desktop app on the PC + "Connect to the PC": every 2 s curl on the
 bridge /state (both modes) and /gate, Foundry's address; usage.jsonl tail on change; check-last.json and
-%LOCALAPPDATA%\MalusRepoSync\status.json each minute; `claude auth status` every 5 min; reads panel\logs\magi.json if
-the bridge writes one (Build 2 of #112). Read-only. Mirrors to db doc `magi/now` so the project/phone view is live.
-Shows NO SIGNAL until installed and connected (not yet done on the PC as of 12-16 06:25 UTC).
+%LOCALAPPDATA%\MalusRepoSync\status.json each minute; `claude auth status` every 5 min; reads panel\logs\magi.json, the
+bridge's live feed (Build 2 of #112, LIVE 12-23, [[magi-build]]). Read-only. Mirrors to db doc `magi/now` so the
+project/phone view is live. Installed and connected once (the mirror's last write is 12-16 06:16Z): with the app closed
+the page says "PC last seen". Board version 1798054713-8095 (12-23) = repo's magi-system.html at 28ff36fa.
 
 **Look:** blue blocks, Balthasar on top, 提訴/決議, CODE readout, 情報 box (緊急 in an emergency), access code and
 question lines. Music button loops tracks HE picks from his own files (no soundtrack in the page) + HACK:MAGI link.
