@@ -389,3 +389,29 @@ test("bought: the Gyrocopter is made with its Steam Gun, and the DM is told", as
   assert.deepEqual((made[0].items ?? []).map((i) => i.name), ["Steam Gun"]);
   assert.match(said.at(-1), /is theirs.*Gundrik's Gyrocopter carries its Steam Gun \(Dwarfs\)/);
 });
+
+// ---------- #129's PC step: the Dwarfs pack's craft are stored at 0 Wounds, and a craft at 0 is a wreck ----------
+test("a vehicle newly made from its book sheet starts at its full Wounds when the sheet stores 0; any other number stays", async () => {
+  reset();
+  const at = (value, max, type = "vehicle") => { const a = actor("Gyrocopter", { type, vehicle: { move: 20 } }); a.system.status.wounds = { value, max }; return a; };
+  const zero = at(0, 10), hurt = at(4, 10), none = at(0, 0), orc = at(0, 12, "npc");
+  assert.equal(await sky.whole(zero), true);
+  assert.equal(zero.system.status.wounds.value, 10);
+  assert.equal(await sky.whole(hurt), false);
+  assert.equal(hurt.system.status.wounds.value, 4);
+  assert.equal(await sky.whole(none), false, "a sheet with no Wounds at all is left as it is");
+  assert.equal(await sky.whole(orc), false, "only a vehicle");
+  assert.equal(orc.system.status.wounds.value, 0);
+});
+
+test("bought: the craft is handed over whole, not at the 0 Wounds its pack stores", async () => {
+  reset();
+  const create = Actor.create;
+  let craft = null;
+  Actor.create = async (d) => { craft = await create(d); craft.system.status.wounds = { value: 0, max: 10 }; return craft; };
+  const f = scene("Whole road"); game.scenes.active = f;
+  token(f, gundrik, 500, 500);
+  await sky.paid({ sky: { pack: "wfrp4e-dwarfs.actors", id: "d1", name: "Gyrocopter" }, actor: gundrik.id });
+  Actor.create = create;
+  assert.equal(craft.system.status.wounds.value, 10);
+});

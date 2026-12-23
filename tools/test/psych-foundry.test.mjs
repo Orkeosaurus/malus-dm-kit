@@ -118,6 +118,20 @@ test("a fight's start: the warning first, a PC's test owed, an away PC named, an
   assert.doesNotMatch(again, /Miri tests/);
 });
 
+test("a vehicle has no mind and no Fear of its own Size: it tests nothing and starts nothing (PC step of #129)", async () => {
+  const w = await world();
+  w.tok("tH").hidden = true; w.tok("tT").hidden = true;
+  const cart = actor({ id: "aC", name: "Cart", type: "vehicle", sizeNum: 5 }), wagon = actor({ id: "aV", name: "War Wagon", type: "vehicle", sizeNum: 6 });
+  w.scene.tokens.push(token({ id: "tC", name: "Cart", actor: cart, disposition: 1, x: 300, parent: w.scene }),
+    token({ id: "tV", name: "War Wagon", actor: wagon, disposition: -1, x: 800, parent: w.scene }));
+  w.combat.combatants.push({ id: "cbC", tokenId: "tC", name: "Cart" }, { id: "cbV", tokenId: "tV", name: "War Wagon" });
+  const part = await w.P.fightStart(w.combat, w.scene);
+  assert.match(part, /Terror 3, Wight: Miri tests/, "the Wight's Terror still starts for the living");
+  assert.doesNotMatch(part, /Cart|War Wagon/, part);
+  assert.ok(!GIVEN.some((g) => /Cart|Wagon/.test(g.who)), "no test is asked of a vehicle");
+  assert.deepEqual(w.P.sceneFacts(w.scene, w.combat).map((f) => f.id).filter((i) => i === "tC" || i === "tV"), []);
+});
+
 test("two Terrors at once: one sting, an effect on each creature, the Terror's test and no Fear until it is rolled", async () => {
   const w = await world();
   w.tok("tT").hidden = true;

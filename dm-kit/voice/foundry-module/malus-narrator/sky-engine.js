@@ -13,7 +13,7 @@
 import { bandList } from "./ranges-engine.js";
 import { speciesKey } from "./fallen-engine.js";
 
-export const BUILD = "skycraft #111 B3 2026-12-19, #118 2026-12-20 (a vehicle shot at by its Size, a Gyrocopter's Steam Gun), #129 2026-12-23 (its pilot for a blow at it)";
+export const BUILD = "skycraft #111 B3 2026-12-19, #118 2026-12-20 (a vehicle shot at by its Size, a Gyrocopter's Steam Gun), #129 2026-12-23 b (its pilot for a blow at it, a new craft starts at its full Wounds)";
 export const FLAG = "malusSky";       // a craft's TOKEN: {pilot: token id | null, coal: {at, shots, said} | null};
                                       // a bought craft's ACTOR: {owner, pilot (actor id), space, made, sheet}
 export const ABOARD = "malusAboard";  // a person's TOKEN aboard a craft: {craft: the craft's token id, dx, dy, at: {x, y, e} of the craft as they got on}
