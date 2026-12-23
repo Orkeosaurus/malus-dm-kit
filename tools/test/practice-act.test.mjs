@@ -150,7 +150,8 @@ test("#110 follow-up: an attack from the sheet on its own turn is the weapon's r
   const fightOn = (who) => [{ started: true, round: 2, turn: 0, flags: {}, getFlag: () => undefined,
     combatant: { actorId: who.id, actor: who, tokenId: who === hero ? "t-h" : "t-x" } }];
   const open = { id: "h1", type: "handler", system: { opposedData: {} } };
-  const was = { combats: game.combats, placeables: canvas.tokens.placeables, messages: game.messages, setTargets: canvas.tokens.setTargets };
+  const was = { combats: game.combats, placeables: canvas.tokens.placeables, messages: game.messages, setTargets: canvas.tokens.setTargets,
+    wfrp4e: game.wfrp4e, foundry: globalThis.foundry, Item: globalThis.Item };
   me.character = hero;
   canvas.tokens.placeables = [mine, gob];
   game.messages = { contents: [open], get: (id) => (id === "h1" ? open : null) };
@@ -181,6 +182,15 @@ test("#110 follow-up: an attack from the sheet on its own turn is the weapon's r
     bow.system.equipped.value = false;
     assert.equal(await T.act({ roll: "Ranged (Bow)", unasked: true }), "rolled Ranged (Bow) from the sheet");
     bow.system.equipped.value = true;
+    // bare hands (night 2354's Lambert, no weapon): the system's Unarmed item, made for the roll and not put on the sheet
+    game.wfrp4e = { config: { systemItems: { unarmed: { name: "Unarmed", type: "weapon", system: {} } } } };
+    globalThis.foundry = { ...(was.foundry ?? {}), utils: { ...(was.foundry?.utils ?? {}), deepClone: structuredClone } };
+    globalThis.Item = { implementation: class { constructor(src, o) { Object.assign(this, src); this.parent = o?.parent; } } };
+    hero.itemTypes.weapon = [];
+    assert.equal(await T.act({ roll: "Melee (Brawling) attack on Goblin 1", unasked: true }), "rolled an attack with Unarmed at Goblin 1 from the sheet");
+    assert.deepEqual(rolled.at(-1), ["weapon", "Unarmed", true, false]);
+    assert.equal(hero.itemTypes.weapon.length, 0);
+    hero.itemTypes.weapon = [blade, bow];
     game.combats = fightOn({ id: "g" });          // a foe's turn: never an attack of its own, the skill as ever
     assert.equal(await T.act({ roll: "Melee (Basic) attack on Goblin 1", unasked: true }), "rolled Melee (Basic) attack on Goblin 1 from the sheet");
     assert.deepEqual(rolled.at(-1)[0], "skill");
@@ -190,6 +200,7 @@ test("#110 follow-up: an attack from the sheet on its own turn is the weapon's r
   } finally {
     me.character = undefined; game.combats = was.combats; canvas.tokens.placeables = was.placeables;
     game.messages = was.messages; canvas.tokens.setTargets = was.setTargets;
+    game.wfrp4e = was.wfrp4e; globalThis.foundry = was.foundry; globalThis.Item = was.Item;
   }
 });
 

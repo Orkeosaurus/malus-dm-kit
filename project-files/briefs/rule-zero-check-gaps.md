@@ -6,8 +6,9 @@ branch `claude/project-thread-thoex6`; its merge and PC step wait their turn in 
 the skycraft slips) and Dustin's yes. Generic for any campaign. No question was asked: it follows #110's brief, part E
 ("the practice checks see a passed turn, stop flagging rolls the DM set aside"), and its PC step's own notes.
 
-**Status: on main 2026-12-23 for its PC step** (Dustin's card "Yes, in its turn", 12-22 11:47 PM ET). Cloud checks
-passed; a code review's eight findings fixed (decisions 1 to 3 below say how).
+**Status: LIVE, PC step PASSED 2026-12-23 on its first run** (main acd4dff, ~12:50 AM ET; Dustin's card "Yes, in its
+turn"): checks 1 to 3 all PASS, panel 1,821 tests. Reading the old nights' rows it printed showed one gap left,
+**bare hands** (decision 5): on main 2026-12-23 for its short rerun, check 4 of the same test.
 
 ## Goal
 
@@ -61,6 +62,13 @@ Transcript in `dm-kit/build-test/guide-room/report-night.md` (at 5a3b2ac), repor
    code's miss or the harness's, never the DM's. 2354's attack is one.
 4. No guide change and no new judge question: the judge's Oops! finding was right, and with decision 1 code rolls the
    Oops! of such a Fumble as it does for any fought attack.
+5. **Bare hands** (added 12-23, from check 1's rows): Lambert has no weapon, so his "Melee (Brawling)" (2354 run 1
+   23:59, 0051 run 2 01:09) and "Melee (Basic)" (2354 run 2 00:17) attacks on his own turn would still have been skill
+   rolls no code fights. A Brawling attack (Brawling, unarmed, punch, fists, bare hands) is a weapon of the Brawling
+   group in hand, else the system's own Unarmed item (`systemItems.unarmed`, Core pp. 163, 294: +SB+0, Undamaging), made
+   for that roll and never put on the sheet, as `fight.js touchAttack` does; so is a melee attack with no melee weapon
+   in hand. A shot with nothing to shoot, words that name a weapon not in hand and a grapple (its player's call) stay
+   the skill. The foe's own words ("the unarmed guard") say nothing of the weapon. BUILD "practice 2026-12-23 bare hands".
 
 ## Out of scope
 
@@ -98,6 +106,8 @@ roll named by its weapon alone.
    Test Bandit", unasked: true})` says "rolled an attack with <weapon> at Test Bandit from the sheet" and the engine's
    line says the copy attacked the Bandit.
 3. On the Bandit's turn the same words roll no weapon and the engine fights nothing.
+4. On the copy's turn "Melee (Brawling) attack on Test Bandit", dice set to land: "rolled an attack with Unarmed at Test
+   Bandit from the sheet", the engine's line gives the attack (Unarmed) and its damage, no weapon added to the sheet.
 
 The next practice night with a fight then shows it at the table: a stand-in's sheet attack told by code, no own-roll
 break on a fought roll.

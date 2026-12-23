@@ -2,7 +2,7 @@
 // project-files/briefs/practice-players.md, section 3). No Foundry: practice.js passes everything in.
 // Test: tools/test/practice.test.mjs.
 
-export const BUILD = "practice 2026-12-20 sheet attacks";
+export const BUILD = "practice 2026-12-23 bare hands";
 
 // html -> one line of plain text
 export function plain(html, n = 500) {
@@ -115,32 +115,40 @@ export function pickName(names, want) {
 // follow-up; brief project-files/briefs/rule-zero-check-gaps.md): night 2026-12-15_2354's "Melee (Basic) attack on
 // Goblin 1 with Hand Weapon" was rolled as a skill named so, which no code fights, and the DM played its Fumble by hand.
 // Only on its PC's own turn in a fight and with no attack on it waiting for its defence (a roll then stays the skill,
-// which the system takes as the defence). want: the roll's words; weapons: [{name, ranged, shield}] (its equipped ones).
+// which the system takes as the defence). want: the roll's words, read without the foe's own ("the unarmed guard");
+// weapons: [{name, ranged, shield, brawling}] (its equipped ones); unarmed: the system has its Unarmed item to roll.
 // The weapon the words name wins; else the kind they ask for (a shot: a ranged one; a swing: a melee one; "attack":
-// melee first), a shield last; a kind none of them is: null.
-// -> {i: the weapon's index, on: the foe's name as said, or ""} or null (roll the skill as ever)
+// melee first; Brawling or a punch: one of the Brawling group), a shield last. No melee weapon for it in hand: bare
+// hands (Core pp. 163, 294), as that night's Lambert, who has no weapon, but not when the words name something else to
+// strike with. A shot with nothing to shoot and a grapple (its player's call) are null.
+// -> {i: the weapon's index, -1 bare hands, on: the foe's name as said, or ""} or null (roll the skill as ever)
 const ATTACK_WORD = /\b(attacks?|strike|swing|stab|slash|bash|shoot|shot|fire|melee|ranged)\b/;
-const RANGED_WORD = /\b(shoot|shot|fire|ranged|bow|crossbow|sling|pistol|gun|throw)\b/;
+const RANGED_WORD = /\b(shoot|shot|fire|ranged|(?:short|long|elf|cross)?bow|sling|pistol|gun|throw)\b/;
 const MELEE_WORD = /\b(melee|strike|swing|stab|slash|bash)\b/;
-export function sheetAttack(want, weapons, { ownTurn = false, defending = false } = {}) {
-  const w = lc(want), ws = weapons ?? [];
-  if (!w || !ownTurn || defending || !ws.length) return null;
+const BARE_WORD = /\b(brawl|brawling|unarmed|punch|fists?|bare[- ]hand(?:s|ed)?)\b/;
+const GRAPPLE_WORD = /\b(grappl(?:e|es|ing)|wrestl(?:e|es|ing))\b/;
+const FOE_AT = /\b(?:on|at|against)\s+(?:the\s+)?(.+?)(?=\s+(?:with|using)\b|$)/i;
+const FOE_OF = /\b(?:attacks?|strike|stab|slash|bash|hit|punch|shoot)\s+(?:the\s+)?(?!(?:with|using|on|at|roll|test|melee|ranged)\b)(.+?)(?=\s+(?:with|using)\b|$)/i;
+export function sheetAttack(want, weapons, { ownTurn = false, defending = false, unarmed = false } = {}) {
+  const raw = String(want ?? "").replace(/\s+/g, " ").trim(), ws = weapons ?? [];
+  if (!raw || !ownTurn || defending) return null;
+  const on = (raw.match(FOE_AT) ?? raw.match(FOE_OF))?.[1].trim() ?? "";
+  const w = lc(on ? raw.replace(on, " ") : raw), bare = BARE_WORD.test(w);
+  if (GRAPPLE_WORD.test(w)) return null;
   const named = ws.map((x, i) => [lc(x?.name), i]).filter(([n]) => n && w.includes(n)).sort((a, b) => b[0].length - a[0].length);
-  if (!named.length && !ATTACK_WORD.test(w)) return null;
-  let i = named.length ? named[0][1] : -1;
-  if (i < 0) {
+  if (named.length) return { i: named[0][1], on };
+  let i = -1;
+  if (bare) i = ws.findIndex((x) => !!x?.brawling);
+  else if (ATTACK_WORD.test(w)) {
     const kind = RANGED_WORD.test(w) ? "ranged" : MELEE_WORD.test(w) ? "melee" : null;
     const order = kind ? [[kind === "ranged", false], [kind === "ranged", true]] : [[false, false], [true, false], [false, true], [true, true]];
     for (const [ranged, shield] of order) {
       i = ws.findIndex((x) => !!x?.ranged === ranged && !!x?.shield === shield);
       if (i >= 0) break;
     }
-    if (i < 0) return null;
-  }
-  const raw = String(want ?? "").replace(/\s+/g, " ").trim();
-  const m = raw.match(/\b(?:on|at|against)\s+(?:the\s+)?(.+?)(?=\s+with\b|$)/i)
-    ?? raw.match(/\b(?:attacks?|strike|stab|slash|bash|hit|shoot)\s+(?:the\s+)?(?!with\b|on\b|at\b)(.+?)(?=\s+with\b|$)/i);
-  return { i, on: m ? m[1].trim() : "" };
+    if (i < 0 && (kind === "ranged" || /\b(?:with|using)\b/.test(w))) return null;
+  } else return null;
+  return i < 0 && !unarmed ? null : { i, on };
 }
 
 // The context-menu entry a spend means (WFRP4e's own entries on a test result)

@@ -756,6 +756,19 @@ class FightRolls(unittest.TestCase):
         self.assertEqual(found(self.r, "own-roll"), [])
         self.assertEqual([f["weight"] for f in found(self.r, "sheet-attack")], ["note"])
 
+    def test_a_bare_handed_attack_on_its_own_turn_is_an_attack(self):
+        # night 2354's Lambert has no weapon: "punch" and "Brawling" are his attack, and code's Unarmed line fights it
+        for roll in ("punch Goblin 1", "Brawling at Goblin 1"):
+            with self.subTest(roll=roll):
+                self.setUp()
+                self.turn(T0 + 600, "Hero (Tutorial)")
+                self.bo_rolls(T0 + 607, roll)
+                self.assertEqual([f["weight"] for f in found(self.r, "sheet-attack")], ["note"])
+                self.say(T0 + 608, FIGHT + "Hero (Tutorial) attacked Goblin 1 (Unarmed): 20 against 35 (+1 SL). Goblin 1 defended "
+                         "with Dodge: 80 against 35 (-5 SL). Hit, body: 9 damage, 3 after armour and Toughness.", role="roll")
+                self.assertEqual(found(self.r, "sheet-attack"), [])
+                self.assertEqual(found(self.r, "own-roll"), [])
+
     def test_a_saved_night_is_checked_for_attacks_code_never_fought(self):
         self.the_2354_attack()
         with tempfile.TemporaryDirectory() as d:
