@@ -14,8 +14,8 @@
   "owners": []
  },
  "rule_zero": {
-  "tutorial": "off",
-  "campaign": "off",
+  "tutorial": "cut",
+  "campaign": "watch",
   "seconds": 2.5,
   "per_hour": 240
  }

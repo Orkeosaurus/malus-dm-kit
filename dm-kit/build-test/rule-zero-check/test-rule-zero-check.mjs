@@ -71,6 +71,7 @@ async function finish() {
 // One planted reply: what the table got (its dm entries, a line of the log), within `ms`.
 async function plant(text, { wants = 1, ms = 20000 } = {}) {
   await quiet();
+  await sleep(300);                                   // the last turn's own log line is not this plant's
   const from = (await state(MODE, 999999)).count, t = Date.now() / 1000;
   const got = await rz({ plant: text });
   if (!got?.ok) return { why: got?.why ?? "no answer", posts: [], log: [] };

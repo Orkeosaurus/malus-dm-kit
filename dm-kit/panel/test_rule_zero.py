@@ -665,10 +665,12 @@ class TestSettings(unittest.TestCase):
         self.assertEqual(Z.mode_of({"on": True, "rule_zero": {"campaign": "watch"}}, "campaign"), "watch")
         self.assertEqual(Z.mode_of({"on": False, "rule_zero": {"campaign": "cut"}}, "campaign"), "off")
 
-    def test_pushed_switched_off(self):
-        self.assertEqual(Z.TH.DEFAULTS["rule_zero"], Z.DEFAULTS)
+    def test_without_a_config_it_is_off_and_the_kit_s_own_config_is_as_dustin_set_it(self):
+        self.assertEqual((Z.DEFAULTS["tutorial"], Z.DEFAULTS["campaign"]), ("off", "off"))
         with open(os.path.join(HERE, "hand-config.json"), encoding="utf-8") as f:
-            self.assertEqual(json.load(f)["rule_zero"], Z.DEFAULTS)
+            c = json.load(f)
+        self.assertEqual(c["rule_zero"], {**Z.DEFAULTS, "tutorial": "cut", "campaign": "watch"})
+        self.assertEqual(Z.config(c), c["rule_zero"])                           # every value is one the check knows
 
 
 class FakeGate:

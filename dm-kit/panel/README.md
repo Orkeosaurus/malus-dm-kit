@@ -161,6 +161,7 @@ answers in the chat and out loud through the narrator voice (issue #25, Builds 1
   nothing is left it writes again, once. A line that acts for a character on a fight's hidden blow lines
   leaves the set. Switches in `hand-config.json` `"rule_zero"`, one for the sandbox and one for the campaign:
   `off`, `watch` (reads beside the reply, logs it, changes nothing) or `cut`; `per_hour` caps the replies it reads.
+  Sandbox `cut`, campaign `watch` (Dustin, 2026-12-23) until one practice night has no wrong cut.
   Every read is in `panel\logs\rule-zero.log` with its words (a guided tutorial's too, so read that one after
   you have played it); Check Malus says whether it is on and warm and tonight's counts, and a practice night's
   report lists each cut with the judge's word on it.
