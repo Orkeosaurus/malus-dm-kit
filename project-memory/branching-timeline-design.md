@@ -8,7 +8,7 @@ metadata:
 
 Branching timeline, issue #45 (sub-issue of #30, label ready-for-agent, Blocked by #30 Build 2). Designed on Fable in the
 thread "Build the living world timeline" (Dustin 2026-11-26: "work on 45", chose "Switch this thread to Fable").
-**Brief READY: `project-files/briefs/branching-timeline.md` (pushed d5fd7db). NOT built.**
+**Brief: `project-files/briefs/branching-timeline.md`. BOTH BUILDS LIVE, PASSED 12-23: [[branching-timeline-build]].**
 
 Dustin's idea (2026-11-21): "if we intervene in an event that might create a butterfly effect depending on how connected
 it is".

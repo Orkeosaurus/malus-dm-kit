@@ -156,6 +156,12 @@ class Book:
         free[0]["used"] = True
         return free[0]["text"]
 
+    def drop(self, line, why):
+        """A line leaves the set before it is used; the holder's next prompt names it with the reason (notice)."""
+        if not line["used"] and any(x is line for x in self.lines):
+            self.lines = [x for x in self.lines if x is not line]
+            self.refused.append((f'{line["foe"]} {line["kind"]}: {line["text"]}', why))
+
     def left(self):
         """{"<foe> <kind>": lines not used yet}, for GET /blows."""
         out = {}
@@ -236,6 +242,16 @@ def telling(blow, line=None):
         f = facts(blow)
         return fill(line, blow) + (f"\n\n{f}" if f else "")
     return facts(blow, alone=True)
+
+
+def sample(line, pc):
+    """A line of the set filled in as if that blow had just happened to (or from) this PC, and what the dice would say:
+    the Rule Zero check reads it before it is ever told."""
+    foe, kind = {"name": line["foe"]}, line["kind"]
+    a, d = (foe, {"name": pc, "pc": True}) if kind in ("hits", "misses") else ({"name": pc, "pc": True}, foe)
+    hit = kind in ("hits", "is hit")
+    said = f"{shown(a)} {'hits' if hit else 'misses'} {shown(d)}" + (" in the left arm." if hit else ".")
+    return fill(line["text"], {"attacker": a, "defender": d, "hit": hit, "part": "left arm"}), said
 
 
 def result_text(text):

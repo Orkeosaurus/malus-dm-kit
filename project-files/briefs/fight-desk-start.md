@@ -3,8 +3,8 @@
 Thread "Shrink the fight desk's start under its limit" (Opus 5.6, 2026-12-23). Issue #130. Dustin's "swarm it again even
 more" (12-23, 09:28 UTC) started it.
 
-**Status: BUILT 2026-12-23 on branch `claude/project-thread-kfcssu`, not on `main`. Its PC step waits on Dustin's yes and
-its turn in the PC queue.**
+**Status: LIVE, PASSED 2026-12-23, second PC run (`main` 0a6c02f4 + 82f5ce54; Dustin's card "Yes, in its turn", 19:32 UTC).
+Real sandbox fights now start at 24.1K to 26.2K tokens (five fights); the last one before the build started at 36.0K.**
 
 ## Goal
 
@@ -95,3 +95,17 @@ PC step (no player in the game; the bridge restarted after the deploy; sandbox o
 3. `bridge.log` since the restart: no NameError, AttributeError or ImportError.
 
 Undo: `git revert` of the build's commit.
+
+## What the PC runs found (12-23)
+
+- Run 1 (0a6c02f4): the start and the parley passed. Check 2 failed because Gundrik was left off the tracker: a PC played
+  from a closed Gamemaster window joins a fight only when the start line names him. The test's order now asks the DM for
+  both names, and stops at once when the PC is not in the fight.
+- Run 1 also showed the desk telling the table that an old attack was "still open, waiting for its result". `HEAD.md` now
+  says such a message is answered with `> (quiet)`. The unit tests cover it; no live fight has needed it yet.
+- Run 2 (82f5ce54): checks 1, 2 and 3 passed. A fight that goes on to 11 replies ended at 37.1K tokens of conversation; the
+  limit is for the start only.
+- A look-up reached the desk in a live fight (`leap-fall.md`, by the word "jump").
+- Seen, not this build's: the bandit was told as running out into the street while his token stayed on the map ("it is
+  walled off from there"). The turn sheets read "Engaged with: nobody" even after melee blows, in most desk fights since
+  12-08 (`npc.js sheetFacts`). Neither is looked into or filed.

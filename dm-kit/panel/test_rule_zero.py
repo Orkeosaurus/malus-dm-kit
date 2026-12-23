@@ -1,7 +1,7 @@
 """Unit tests for the Rule Zero check (2026-12-23, brief project-files/briefs/rule-zero-check.md, issue #127).
 The Haiku process is a fake; nothing is started, nothing on this PC is changed.
   python -m unittest test_rule_zero -v      (from the panel folder)"""
-import json, os, re, sys, tempfile, types, unittest
+import json, os, re, sys, tempfile, threading, time, types, unittest
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
@@ -131,6 +131,67 @@ class TestGiven(unittest.TestCase):
         self.assertEqual(Z.given_line(whisper, PARTY), ("ysolde", "Kim, to the game master alone: I slip out by the back."))
         for role in ("dm", "error", "note"):
             self.assertIsNone(Z.given_line({"role": role, "text": "x"}), role)
+
+
+    def test_who_typed_it_in_every_form(self):
+        for text, pc, line in (
+                ("[OOC chat] Lee as Marten: I go", "marten", "Lee, as Marten, in the table chat: I go"),
+                ("[OOC chat] Lee: I go", "marten", "Lee, in the table chat: I go"),
+                ("[As Marten, in Khazalid] I go", "marten", "Marten: I go")):
+            self.assertEqual(Z.given_line({"role": "player", "text": text}, PARTY), (pc, line))
+        self.assertEqual(Z.given_line({"role": "player", "private": True, "who": "Lee (Marten)", "pc": "Marten", "text": "I go"}, PARTY),
+                         ("marten", "Lee (Marten), to the game master alone: I go"))
+
+    def test_the_conversation_with_hands_whispers_and_held_chat_at_their_time(self):
+        hist = [{"role": "dm", "t": 1, "text": "old", "clip": "a"}, {"role": "player", "t": 5, "private": True, "who": "Lee", "text": "psst"},
+                {"role": "roll", "t": 7, "text": "a die"}, {"role": "dm", "t": 9, "text": "the early beat", "clip": "b"}]
+        got = Z.entries(hist, [{"role": "hand", "t": 6, "login": "Lee", "pc": "Marten", "text": "moved"}],
+                        [{"t": 5, "dir": "in", "who": "Lee", "pc": "Marten", "text": "psst"}, {"t": 8, "dir": "out", "to": ["Lee"], "text": "no"}],
+                        skip={"b"})
+        self.assertEqual([e["t"] for e in got], [1, 5, 6, 7])
+        self.assertEqual(got[1]["pc"], "Marten")
+
+
+class TestHands(unittest.TestCase):
+    """What a player did with their own hands (watch.py's events), as lines the check is given."""
+
+    USERS = [{"name": "Lee", "pc": "Marten Holt"}, {"name": "Kim", "pc": "Ysolde"}, {"name": "Gamemaster", "pc": None}]
+
+    def hand(self, users=None, **ev):
+        return Z.hand({"t": 1000, "by": "Lee", "pc": True, "actor": "Marten Holt (Tutorial)", **ev}, users or self.USERS, now=1001)
+
+    def test_a_token_moved_is_what_the_check_knows_as_a_step(self):
+        h = self.hand(kind="move", token="Marten Holt (Tutorial)", dist=12.0, fromLabel="the gate", toLabel="the well")
+        self.assertEqual({k: h[k] for k in ("role", "t", "login", "pc", "text")}, {"role": "hand", "t": 1000, "login": "Lee",
+                         "pc": "Marten Holt", "text": "moved Marten's token 12 yards, from the gate to the well"})
+        facts = Z.Facts("Marten walks to the well.", PARTY, [{"role": "dm", "t": 1, "text": "Well?"}, h])
+        self.assertEqual(facts.moved, {"marten"})
+
+    def test_the_others(self):
+        for ev, text in (
+                ({"kind": "travel", "pc": "Marten Holt", "at": "on the road"}, "moved Marten's token on the travel map, on the road"),
+                ({"kind": "door", "door": "cellar hatch", "prev": "closed", "state": "open"}, 'opened the door "cellar hatch"'),
+                ({"kind": "vital", "field": "fortune", "old": 3, "new": 2}, "spent a point of Fortune"),
+                ({"kind": "item", "name": "Rope", "gained": True}, "now has Rope on the sheet"),
+                ({"kind": "item", "name": "Rope", "gained": False}, "no longer has Rope on the sheet")):
+            self.assertEqual((self.hand(**ev) or {}).get("text"), text, ev)
+
+    def test_what_is_nobodys_hands(self):
+        move = {"kind": "move", "token": "Marten Holt", "dist": 4}
+        for ev in ({**move, "by": "Gamemaster", "gm": True},                 # the GM dragged it
+                   {**move, "by": "Kim"},                                    # another player did
+                   {**move, "pc": False, "token": "Goblin"}, {"kind": "door", "by": "Gamemaster", "gm": True, "state": "open"},
+                   {"kind": "vital", "field": "wounds", "old": 9, "new": 4}, {"kind": "vital", "field": "fortune", "old": 1, "new": 3},
+                   {"kind": "chat", "text": "hi"}):
+            self.assertIsNone(self.hand(**ev), ev)
+        plays = [{"name": "Gamemaster", "pc": "Marten Holt"}]                # (a GM login that plays a PC is its player)
+        self.assertEqual(self.hand(plays, **move, by="Gamemaster", gm=True)["pc"], "Marten Holt")
+
+    def test_kept_for_ten_minutes(self):
+        old, new = {"role": "hand", "t": 100}, {"role": "hand", "t": 650}
+        self.assertEqual(Z.keep_hands([old], [new], now=690), [old, new])
+        self.assertEqual(Z.keep_hands([old], [new], now=710), [new])
+        self.assertEqual(len(Z.keep_hands([], [{"t": 700, "n": n} for n in range(90)], now=710)), Z.HANDS)
 
 
 class TestQuestions(unittest.TestCase):
@@ -457,7 +518,8 @@ class TestCheck(unittest.TestCase):
     def test_a_whole_sentence_goes_and_the_rest_stays_to_the_letter(self):
         r = run(self.T, slip(1, "acts"))
         self.assertEqual(r["text"], self.T.replace("Marten leans on the bar. ", ""))
-        self.assertEqual(r["cuts"], [{"n": 1, "kind": "acts", "before": "Marten leans on the bar.", "after": ""}])
+        self.assertEqual(r["cuts"], [{"n": 1, "kind": "acts", "who": "Marten", "before": "Marten leans on the bar.",
+                                      "after": ""}])
 
     def test_half_a_sentence(self):
         t = "The goblin hisses and shifts its knife as the dwarf closes on it.\n\nThe yard is loud."
@@ -593,6 +655,146 @@ class TestCheck(unittest.TestCase):
         ask = says("OK")
         Z.check(t, PARTY[:2], (), ask)
         self.assertNotIn("- Brakka", ask.prompts[0])                             # not named as a player's
+
+
+class TestSettings(unittest.TestCase):
+    def test_the_switches(self):
+        self.assertEqual(Z.config({"on": True}), Z.DEFAULTS)
+        self.assertEqual(Z.config({"on": True, "rule_zero": {"tutorial": "CUT", "campaign": "maybe", "seconds": 60, "per_hour": "x"}}),
+                         {"tutorial": "cut", "campaign": "off", "seconds": 10.0, "per_hour": 240})
+        self.assertEqual(Z.mode_of({"on": True, "rule_zero": {"campaign": "watch"}}, "campaign"), "watch")
+        self.assertEqual(Z.mode_of({"on": False, "rule_zero": {"campaign": "cut"}}, "campaign"), "off")
+
+    def test_without_a_config_it_is_off_and_the_kit_s_own_config_is_as_dustin_set_it(self):
+        self.assertEqual((Z.DEFAULTS["tutorial"], Z.DEFAULTS["campaign"]), ("off", "off"))
+        with open(os.path.join(HERE, "hand-config.json"), encoding="utf-8") as f:
+            c = json.load(f)
+        self.assertEqual(c["rule_zero"], {**Z.DEFAULTS, "tutorial": "cut", "campaign": "watch"})
+        self.assertEqual(Z.config(c), c["rule_zero"])                           # every value is one the check knows
+
+
+class FakeGate:
+    """A warm process that gives one answer."""
+
+    def __init__(self, job, ans, warm=True, cap=True):
+        self.job, self.ans, self.warm, self.cap, self.asked, self.cur, self.woken, self.closed = job, ans, warm, cap, [], object(), 0, 0
+
+    def ready(self):
+        return self.warm
+
+    def slot(self):
+        return self.cap
+
+    def wake(self):
+        self.woken += 1
+
+    def close(self):
+        self.closed, self.cur = self.closed + 1, None
+
+    def ask(self, prompt, mode, seconds):
+        self.asked.append(seconds)
+        return self.ans, 700, None
+
+
+class TestCrew(unittest.TestCase):
+    """The check's own processes, three readers and three second looks."""
+
+    def crew(self, **kw):
+        self.t = 1000.0
+        return Z.Crew(lambda job: FakeGate(job, slip(1, "acts", "Marten") if job is Z.JOB else "1 | Marten | none | cut", **kw), now=lambda: self.t)
+
+    def test_a_reply_read_by_all_of_them(self):
+        c = self.crew()
+        r = c.read("Marten leans on the bar. The rain falls.", PARTY, [])
+        self.assertEqual((r["text"], len(r["answers"]), len(r["again"]), r["ms"]), ("The rain falls.", 3, 3, 1400))
+        self.assertEqual([len(g.asked) for g in c.gates()], [1] * 6)
+        self.assertLessEqual(max(c.readers[0].asked), Z.FIRST)
+
+    def test_a_short_time_limit_is_kept(self):
+        c = self.crew()
+        c.read("Marten leans on the bar. The rain falls.", PARTY, [], seconds=0.01)
+        self.assertEqual(c.readers[0].asked, [0.01])
+
+    def test_not_warm_or_over_the_cap_waits_for_nothing(self):
+        for kw, why in (({"warm": False}, "not warm yet"), ({"cap": False}, "the check's hourly cap")):
+            c = self.crew(**kw)
+            r = c.read("Marten leans on the bar. The rain falls.", PARTY, [])
+            self.assertEqual((r["why"], r["cuts"], r["ms"], c.readers[0].asked), (why, [], 0, []))
+            self.assertEqual(c.readers[0].woken, int("warm" in kw))
+
+    def test_one_read_at_a_time(self):
+        """A whisper and its reply, watched: the second waits for the first. A reply that is held for one gives up in time."""
+        c, text = self.crew(), "Marten leans on the bar. The rain falls."
+        c.reading.acquire()
+        r = c.read(text, PARTY, [], seconds=0.05)
+        self.assertEqual((r["why"], r["text"], r["cuts"], c.readers[0].asked), ("another read was still on", text, [], []))
+        self.assertGreaterEqual(r["ms"], 40)
+        got = []
+        t = threading.Thread(target=lambda: got.append(c.read(text, PARTY, [], seconds=0.05, waits=True)))
+        t.start()
+        time.sleep(0.1)
+        c.reading.release()
+        t.join(5)
+        self.assertEqual((got[0]["text"], got[0]["ms"]), ("The rain falls.", 1400))
+        self.assertTrue(c.reading.acquire(blocking=False))
+
+    def test_let_go_after_ten_idle_minutes(self):
+        c = self.crew()
+        c.idle()
+        self.assertEqual(c.readers[0].closed, 0)
+        self.t += Z.IDLE_SECONDS + 1
+        c.idle()
+        c.idle()
+        self.assertEqual([g.closed for g in c.gates()], [1] * 6)
+        c.wake()
+        self.assertEqual((c.used, c.looks[2].woken), (self.t, 1))
+
+
+CUTS = [{"n": 1, "kind": "acts", "who": "Marten", "before": "Marten leans on the bar.", "after": ""},
+        {"n": 2, "kind": "moves", "who": "Marten", "before": "He walks out and the rain falls.", "after": "The rain falls."}]
+
+
+class TestTold(unittest.TestCase):
+    def test_the_dms_line(self):
+        self.assertEqual(Z.told_line(CUTS[:1]), '- Rule Zero check: the table did not see "Marten leans on the bar." in your last '
+                         "reply. Marten's player has not said or done that. Carry on from what the table saw, and do not mention this.")
+        line = Z.told_line([*CUTS, {**CUTS[0], "who": "Ysolde"}])
+        self.assertIn('"He walks out and the rain falls." (it read "The rain falls.")', line)
+        self.assertIn("Marten, Ysolde: their players have not said or done that.", line)
+        self.assertIn("No player has said or done that.", Z.told_line([{**CUTS[0], "who": ""}]))
+        self.assertIn("Marten did not see", Z.told_line(CUTS[:1], "Marten"))
+        self.assertIn("in your whisper to Marten", Z.told_line(CUTS[:1], "Marten"))
+
+    def test_nothing_left_is_written_again(self):
+        b = Z.again_block(CUTS[:1])
+        self.assertTrue(b.startswith("[") and b.endswith("]"))
+        self.assertIn('Nothing of your last reply was shown: "Marten leans on the bar."', b)
+        self.assertIn("Nothing of your whisper to Marten was shown", Z.again_block(CUTS[:1], "Marten"))
+
+
+class TestLog(unittest.TestCase):
+    def read(self, **kw):
+        return {"text": "a", "cuts": [], "offered": 2, "answers": ["x"], "again": [], "ms": 800, "dropped": 0, "why": None,
+                "empty": False, **kw}
+
+    def test_a_line_for_each_reply(self):
+        for r, did in ((self.read(), "read"), (self.read(cuts=CUTS), "cut"), (self.read(why="slower than 2.5 s"), "not read"),
+                       (self.read(why="nothing to read", answers=[]), "no call"), (self.read(cuts=CUTS, why="slower"), "cut")):
+            self.assertEqual(Z.record(r, "b", what="reply")["did"], did)
+        rec = Z.record(self.read(cuts=CUTS), "b", what="reply", gate="cut")
+        self.assertEqual((rec["before"], rec["after"], rec["cuts"][1]), ("b", "a", {k: CUTS[1][k] for k in ("kind", "who", "before", "after")}))
+        self.assertNotIn("after", Z.record(self.read(), "b"))
+
+    def test_read_back(self):
+        with tempfile.TemporaryDirectory() as d:
+            path = os.path.join(d, "rule-zero.log")
+            self.assertEqual(Z.records(path), [])
+            with open(path, "w", encoding="utf-8") as f:
+                f.write("not json\n" + "".join(json.dumps({"t": t, "did": did, "ms": ms, "what": what}) + "\n" for t, did, ms, what in (
+                    (1, "read", 9, "reply"), (10, "read", 700, "reply"), (11, "cut", 900, "whisper"), (12, "not read", 2500, "reply"),
+                    (13, "no call", 0, "reply"), (14, "cut", 800, "blow lines"), (30, "read", 9, "reply"))))
+            self.assertEqual(Z.tally(Z.records(path, 5, 20)), {"read": 2, "cut": 1, "not_read": 1, "ms": 900})
+            self.assertEqual(Z.tally([]), {"read": 0, "cut": 0, "not_read": 0, "ms": 0})
 
 
 class TestInstructions(unittest.TestCase):

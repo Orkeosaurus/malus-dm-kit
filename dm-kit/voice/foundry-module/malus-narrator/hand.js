@@ -126,13 +126,21 @@ export const helpMessage = (text, to, whisper) => ({ speaker: { alias: "Table he
   ...(Array.isArray(whisper) && whisper.filter(Boolean).length ? { whisper: whisper.filter(Boolean).map(String) } : {}) });
 export const VOLUME_MAX = 60, VOLUME_MIN = 10, VOLUME_STEP = 10;   // the narrator must stay clear of the music
 
-// The logins hand.js tells the bridge about: {id, name, pc, owner}. owner: a GM login, or a player of the PC played
-// from the GM window (gmPlayers).
-export function userList(users, pcFor, gmPlayers) {
+// What the Rule Zero check knows a character by besides its name ("the dwarf", "the student"; #127): off the sheet.
+export function speciesAndCareer(actor) {
+  const careers = [...(actor?.items ?? [])].filter((i) => i.type === "career");
+  return { species: actor?.system?.details?.species?.value || null,
+    career: (careers.find((i) => i.system?.current?.value) ?? careers.at(-1))?.name ?? null };
+}
+
+// The logins hand.js tells the bridge about: {id, name, pc, owner, active, gm, species, career}. owner: a GM login, or a
+// player of the PC played from the GM window (gmPlayers). playedBy(user): the character whose sheet they play from here
+// (the sandbox's copy, or a guided tutorial's claimed one).
+export function userList(users, pcFor, gmPlayers, playedBy = pcFor) {
   const own = new Set((gmPlayers ?? []).map((u) => u.id));
   // active: logged in now; gm: a GM login (gather.py: the players' lines the DM may wait for; issue #57)
   return [...(users ?? [])].map((u) => ({ id: u.id, name: u.name, pc: pcFor(u)?.name ?? null, owner: !!u.isGM || own.has(u.id),
-    active: !!u.active, gm: !!u.isGM }));
+    active: !!u.active, gm: !!u.isGM, ...speciesAndCareer(playedBy(u)) }));
 }
 
 const nowPlaying = (r) => /now "([^"]+)"/.exec(r)?.[1] ?? /^layer 1: (.+)$/.exec(r)?.[1] ?? null;
@@ -233,7 +241,8 @@ async function sendState() {
     const c = isFight(game.combat) ? game.combat.combatant : null;
     await post("/hand-state", { mode: modeOfSpace(sceneSpace(scene)), scene: scene.name,
       tokens: visibleNPCs(scene, isPlayerToken), score: await scoreNow(),
-      users: userList(game.users, (u) => pcOf(u), playersOf(gmPC())), turn: c && !c.hidden ? first(c.name) : null });
+      users: userList(game.users, (u) => pcOf(u), playersOf(gmPC()),
+        modeOfSpace(sceneSpace(scene)) === "tutorial" ? (u) => sandboxPCOf(u) : undefined), turn: c && !c.hidden ? first(c.name) : null });
     stateSent = Date.now();
   } catch { /* bridge not running: next time */ }
 }

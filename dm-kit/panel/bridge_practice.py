@@ -193,7 +193,7 @@ def practice_op(data):
             cfg["dm_turns"] = int(data["cap"])
         B.PRACTICE = PR.Night(cfg=cfg, call=B.practice_call, log=B.practice_log, logdir=B.LOGDIR, usage_log=B.USAGE_LOG,
                             commit=B.practice_commit(), tastes=B.PracticeTastes() if B.TASTES.cfg()["on"] else None,
-                            tutorial=B.PracticeTutorial())
+                            tutorial=B.PracticeTutorial(), rule_zero_log=B.RULE_ZERO_LOG)
         out = B.PRACTICE.begin(only=data.get("only") or None, pcs=[str(x) for x in data.get("pcs") or []],
                              campaign=[str(x) for x in data.get("campaign") or []],
                              present=[str(x) for x in data.get("present") or []], refuse=B.practice_refuse(),

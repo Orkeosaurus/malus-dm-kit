@@ -238,7 +238,7 @@ class FightPart:
 
     def _desk_report(self, desk, why, reason=""):
         """The desk's report for the DM (a turn nobody sees). None when it failed."""
-        res = self._quiet_turn("handover", FD.report_prompt(why, reason), FD.REPORT_SECONDS, desk=desk)
+        res = self._quiet_turn("handover", self._rz_report_top(desk) + FD.report_prompt(why, reason), FD.REPORT_SECONDS, desk=desk)
         reply = self.turn_reply
         self._end_quiet_turn()
         if res != "done" or not reply.strip():
