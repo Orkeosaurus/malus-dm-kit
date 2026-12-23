@@ -510,6 +510,31 @@ test("a broadside: one test, every gun that bears hits a part of its own, and is
   assert.match(await act({ op: "load", boat: b.name }), /A Round of loading.*Every gun is loaded/);
 });
 
+test("a Dwarf steamship: turrets that bear any way, a sealed hull with nobody on deck, an engine among her fixtures", async () => {
+  fresh();
+  const b = await crewed({ jobs: { Anna: "Gunner" } }), foe = shipSheet("Ironclad");
+  foe._stats = { compendiumSource: "Compendium.wfrp4e-dwarfs.actors.Actor.x" };
+  await act({ op: "crew", boat: "Ironclad", crew: "10 Sailor", party: false });
+  assert.match(await act({ op: "guns", boat: "Ironclad", set: ["2 Cannon (medium)"] }), /2 Cannon \(medium\) that bear any way/);
+  assert.deepEqual(rec(foe).guns.map((g) => g.facing), ["any", "any"]);
+  assert.match(await act({ op: "crew", boat: "Ironclad" }), /She is sealed: nobody is exposed on her deck/);
+  await act({ op: "guns", boat: b.name, set: ["2 Cannon (medium) port"] });
+  dice();
+  await act({ op: "battery", boat: b.name, at: "Ironclad", yards: 60, side: "port" });
+  dice(5, 66);   // where a hand would be, and her fixtures on a double
+  const line = await rolls(anna, { ...PASS, sl: 5 });
+  assert.match(line, /in the Hull, \d+ in the Fixtures/);
+  assert.match(line, /`table \{name: "Steam Malfunction"\}` too/);
+  assert.equal(rec(foe).kinds[0].n, 10, "nobody struck");
+  await act({ op: "load", boat: b.name, rounds: 3 });
+  await act({ op: "battery", boat: b.name, at: "Ironclad", yards: 40, side: "port", shot: "grapeshot" });
+  assert.match(await rolls(anna, { ...PASS, sl: 5 }), /shot that sweeps a deck finds nobody/);
+  assert.equal(rec(foe).kinds[0].n, 10);
+  assert.match(await act({ op: "guns", boat: b.name, set: ["2 Cannon (medium)"] }), /Refused: "2 Cannon \(medium\)": which way does it point/, "an open ship's guns point somewhere");
+  await act({ op: "crew", boat: b.name, sealed: true });
+  assert.match(await act({ op: "crew", boat: b.name }), /She is sealed/, "or by the DM's word");
+});
+
 test("a misfire: the Gunner's failed even double bursts a gun, and everyone at it is struck", async () => {
   fresh();
   const b = await crewed({ jobs: { Anna: "Gunner" } }), foe = shipSheet("Prize");

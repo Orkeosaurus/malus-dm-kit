@@ -52,7 +52,8 @@ export function hullOf(boat, how, v = voyageOf(boat)) {
   return { base, m: Math.max(0, (base ?? 0) + load.m + foul.m + snag.m + trim.m), man: (numberIn(d.man) ?? 0) + load.man + foul.man + snag.man + trim.man, handling: foul.handling + trim.handling, unfit: load.unfit,
     t: numberIn(sys.characteristics?.t) ?? 0, tb: numberIn(sys.characteristics?.t?.bonus) ?? Math.floor((numberIn(sys.characteristics?.t) ?? 0) / 10),
     w: numberIn(st.wounds) ?? 0, max: numberIn(st.wounds?.max) ?? 0, enc: numberIn(st.encumbrance?.current) ?? 0,
-    crew: how === "oars" ? numberIn(mv.oars?.minCrew) : numberIn(mv.sail?.minCrew), dwarf: /wfrp4e-dwarfs/.test(boat?._stats?.compendiumSource ?? "") };
+    crew: how === "oars" ? numberIn(mv.oars?.minCrew) : numberIn(mv.sail?.minCrew), dwarf: /wfrp4e-dwarfs/.test(boat?._stats?.compendiumSource ?? ""),
+    ram: [...(boat?.items ?? [])].some((i) => /^ram\b/i.test(i.name ?? "")) };
 }
 // Damage to the hull: boat.js's way when it is there (its Criticals, holes and sinking), else the Wounds alone
 export async function hurt(boat, damage, { ap = 0, loc = "hull", why = "" } = {}) {

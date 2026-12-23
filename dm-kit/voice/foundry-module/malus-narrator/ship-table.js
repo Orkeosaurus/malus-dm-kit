@@ -14,7 +14,7 @@ const OFFICER = /officer|captain|mate\b|bosun|boatswain|master/i;
 // ---------------------------------------------------------------- the record
 // {kinds: [{name, n, officer, jobs: {role: {skill, n}}, tb, w: a hand's own Wounds}], trained: {skill: advances}, need, people: [{id, name, skill, roles, hand, worthy}],
 //  morale, zealous, week: {days, was: [words]}, mood, event: {next, gone}, stores, port: days since one, fresh: days without
-//  fresh food, broth, guns: [{...}], ballast}
+//  fresh food, broth, guns: [{...}], ballast, sealed: the DM's word on it, or nothing}
 export const shipOf = (boat) => boat?.flags?.world?.[SHIP] ?? null;
 export const copy = (x) => (x == null ? x : JSON.parse(JSON.stringify(x)));
 export const keepShip = (boat, s) => boat.update({ [`flags.world.${SHIP}`]: copy(s) });
@@ -22,6 +22,9 @@ export const handsOf = (s) => (s?.kinds ?? []).reduce((n, k) => n + (Number(k.n)
 // everyone who works her: the hands and the people with names
 export const crewOf = (s) => handsOf(s) + (s?.people ?? []).filter((p) => p.roles.length || p.hand).length;
 export const officersOf = (s) => (s?.kinds ?? []).filter((k) => k.officer).reduce((n, k) => n + (Number(k.n) || 0), 0);
+// Dwarfs, "Watercraft": their seagoing ships are metal, under steam and sealed from keel to crow's nest, the guns in turrets
+export const sealedOf = (boat) => shipOf(boat)?.sealed ?? (/wfrp4e-dwarfs/.test(boat?._stats?.compendiumSource ?? "") && /monitor|ironclad|dreadnought|submersible|nautilus/i.test(boat.name));
+export const steamOf = (boat) => sealedOf(boat) || [...(boat?.items ?? [])].some((i) => /steam engine/i.test(i.name ?? ""));
 export const pcsOf = (s) => (s?.people ?? []).filter((p) => isPC(actorOf(p)));
 // Morale's own row, or null where the crew has none ("mostly Player Characters", or zealots)
 export const bandOf = (s) => (s && S.hasMorale({ crew: handsOf(s), pcs: pcsOf(s).length, zealous: s.zealous }) ? S.moraleBand(s.morale) : null);

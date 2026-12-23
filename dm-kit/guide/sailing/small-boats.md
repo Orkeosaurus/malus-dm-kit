@@ -1,7 +1,7 @@
 When: a small boat puts out to sea, a voyage is under way (`At sea: ...`), or something lies ahead of a boat there.
 # Small boats at sea (Sea of Claws)
 DM Helper `sail` does the wind, weather, miles and tests; you tell what it answers. Who steers, rows, navigates or
-pushes is each player's word: ask, never pick. Rivers: Death on the Reik Companion. Big ships: `procedures/sea-voyage.md`.
+pushes is each player's word: ask, never pick. Rivers: Death on the Reik Companion. A big ship: `crew-tests.md`.
 - **Put out:** `sail {op: "out", boat: "<its sheet>", to, miles, heading: "east", tiller: "<PC>", navigator: "<PC>"}`.
   `from: "<port>"` for miles between two great ports; `coast: true` while land stays in sight (no navigator); `how: "oars",
   rowers: ["<PC>", ...]`; `warm: true` on southern seas; someone with no sheet: `{name: "Old Hans", skill: 45}`.

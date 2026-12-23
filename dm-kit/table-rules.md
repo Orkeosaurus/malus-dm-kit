@@ -124,7 +124,17 @@ automatically.
   has been to sea before; nobody navigates while the coast is in sight; a hull driven far too fast
   tests ten times a stretch at most; two boats in a chase run on one course, with the same wind, and
   nobody tacks; a failed attempt to soften or worsen a collision changes nothing; a gale takes 10
-  from a Manoeuvre test; heat's and cold's harm ends ashore.
+  from a Manoeuvre test; heat's and cold's harm ends ashore. In a collision a boat with a ram takes no
+  harm where her own bow strikes (Death on the Reik Companion); ram to ram, both do.
+- Big ships at sea (Dustin, 2026-12-23, #132): by Sea of Claws, with Crew Tests and jobs aboard each
+  player picks. Where the book leaves it open: a Crew Test with 0 SL in all is no success unless the DM
+  rules it one; one Progress and one Navigation test stand for a run of days; heat and cold are not
+  tested aboard a big ship; the range and the target's size count on the Gunner's roll alone (from -30
+  to +60 in all), and a gun with a worse range loses SL by the tens; each gun that hits rolls its own
+  place on the ship, a double there is a Critical Hit; one loading roll a Round stands for every gun's
+  crew; the Gunner's failed even double bursts one gun, and everyone at it takes its Damage; dice draw
+  who on deck is struck, from everyone aboard; a nameless hand is out of it when a blow takes as many
+  Wounds as their profile has; a Dwarf ironclad's sealed hull takes what would have hit her crew.
 - Small scenery (Dustin, 2026-11-28): a player may ask whether a small thing is there and be asked
   to say why it is (GM Screen booklet p. 3). Never anything a book or the map fixes, no person, no
   way out, no treasure.

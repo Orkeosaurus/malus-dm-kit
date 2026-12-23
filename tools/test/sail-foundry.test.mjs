@@ -390,6 +390,15 @@ test("a ramming: the steering is the players' word, both hulls take it", async (
   assert.ok(b.system.status.wounds.value < 20);
 });
 
+test("a boat with a ram strikes and takes no harm by it", async () => {
+  fresh(); const b = newBoat(), c = newBoat({ w: 60, t: 45 });
+  b.items = [...b.items, { type: "vehicleMod", name: "Ram (Small)" }];
+  const line = await api.act("campaign", { op: "ram", by: { boat: b.name, tiller: "Anna" }, into: { boat: c.name, skill: 40 }, where: "amidships" }, ctx(9));
+  assert.match(line, /'s ram takes the shock: no harm to her/);
+  assert.equal(b.system.status.wounds.value, 20);
+  assert.ok(c.system.status.wounds.value < 60);
+});
+
 test("coming in: refused short of the place, then the voyage is closed and what the sea did passes", async () => {
   fresh(); const b = newBoat(); await setOut(b, { miles: 20 }); seasoned();
   assert.match(await api.act("campaign", { op: "in" }, ctx(9)), /Refused: Far Haven is still 20 miles off/);

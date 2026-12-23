@@ -340,13 +340,17 @@ export const FREE_SNAG = { difficulty: "average", sl: 10 };
 export const rating = ({ t, w, rating: r } = {}) => (r != null ? num(r) : Math.floor(Math.max(0, num(t)) / 10) + Math.floor(Math.max(0, num(w)) / 10));
 // from: the boat that ran into the other; into: the other, or a rock {rating}. headOn; struck: where the other was hit
 // ("amidships" | "stern" | null); away: the other was moving straight away from her; steer: what each tiller tried and
-// the SL it made, [{want: "worse" | "softer", sl}] (a failed Test changes nothing: a reading)
+// the SL it made, [{want: "worse" | "softer", sl}] (a failed Test changes nothing: a reading). ram: a boat with a ram at her
+// bow ("Death on the Reik Companion": the other vessel takes all the damage) takes none where her bow is what struck; two
+// rams head on answer each other, and a rock feels none (readings)
 // -> the Damage each takes in the Hull before its Toughness Bonus, and the Armour Points a blow astern leaves it
 export function collide({ from = {}, into = {}, headOn = false, struck = null, away = false, steer = [] } = {}) {
   const adj = steer.reduce((n, x) => n + (x.want === "worse" ? 1 : -1) * Math.max(0, num(x.sl)), 0);
   const m = num(from.m) + (headOn ? num(into.m) : 0) - (away && !headOn ? num(into.m) : 0);
   const hit = (other) => Math.max(0, Math.max(0, rating(other) + adj) + m);
-  return { from: { damage: hit(into), ap: 0 }, into: { damage: hit(from) * (struck === "amidships" ? 2 : 1), ap: struck === "stern" ? 2 : 0 } };
+  const met = headOn && from.ram && into.ram, spared = (x, bow) => !!x.ram && bow && !met;
+  return { from: { damage: spared(from, into.rating == null) ? 0 : hit(into), ap: 0 },
+    into: { damage: spared(into, headOn) ? 0 : hit(from) * (struck === "amidships" ? 2 : 1), ap: struck === "stern" ? 2 : 0 } };
 }
 
 // "Straits": the current's Move, and the SL it takes from every Boat Handling Test

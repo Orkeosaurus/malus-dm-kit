@@ -21,7 +21,7 @@ import { isSandboxActor } from "./space.js";
 import { isPC, playersOf, gmPC } from "./party.js";
 import { currentPC } from "./panel.js";
 import { CREW, G, SOCKET, TEST, TS, actorOf, ask, away, boatsAtSea, esc, findBoat, first, hullOf, inTurn, lc, list, loreOf, person, post, recordFor, refuse, resultText, roll, say, spaceOf, tableGM, voyageOf } from "./sail-table.js";
-import { CREWTEST, SHIP, SHIP_ASK, bandOf, copy, crewHand, crewJobs, crewOf, crewSkill, jobSkill, keepShip, pcsOf, shipOf, signOn, vitalOf, wrongJob } from "./ship-table.js";
+import { CREWTEST, SHIP, SHIP_ASK, bandOf, copy, crewHand, crewJobs, crewOf, crewSkill, jobSkill, keepShip, pcsOf, sealedOf, shipOf, signOn, vitalOf, wrongJob } from "./ship-table.js";
 import { DAY_OPS, afterDays, dayOf, landfall, putOut, weekRolled } from "./ship-days.js";
 import { GUN_OPS, afterFire, gunsLine, loadRolled, strike, trimOf } from "./ship-guns.js";
 
@@ -56,6 +56,7 @@ async function crewOp(space, a, ctx) {
   if (a.lost !== undefined) lines.push(loseHands(s, a.lost));
   if (a.need !== undefined) s.need = Number(a.need) || null;
   if (a.zealous !== undefined) s.zealous = !!a.zealous;
+  if (a.sealed !== undefined) s.sealed = !!a.sealed;
   const known = (p) => s.people.find((x) => (p.id ? x.id === p.id : lc(x.name) === lc(p.name)));
   const elsewhere = (id) => [...G().actors].some((b) => b !== boat && spaceOf(b) === space && shipOf(b)?.people.some((p) => p.id === id));
   // the party is aboard, unless it has a ship already or the DM says no (party: false, an enemy's ship)
@@ -89,7 +90,7 @@ export function loseHands(s, n) {
 export function shipText(boat) {
   const s = shipOf(boat), t = testOn(boat), last = s.stores ? S.lasts(s.stores, { heads: crewHeads(s), heat: isHot(boat) }) : null;
   return W.shipLine({ name: boat.name, kinds: s.kinds, need: needOf(boat, s), have: crewOf(s), people: s.people.map((p) => ({ ...p, pc: isPC(actorOf(p)) })), morale: s.morale, band: bandOf(s),
-    mood: S.moodTotal(s.mood), stores: last && Number.isFinite(last.days) ? last : null, waiting: t ? [...new Set(t.wait.map((w) => w.name))] : [] }) + gunsLine(boat, s);
+    mood: S.moodTotal(s.mood), stores: last && Number.isFinite(last.days) ? last : null, waiting: t ? [...new Set(t.wait.map((w) => w.name))] : [] }) + gunsLine(boat, s) + (sealedOf(boat) ? " She is sealed: nobody is exposed on her deck." : "");
 }
 export const crewHeads = (s) => s.kinds.reduce((n, k) => n + k.n, 0) + s.people.length;
 export const isHot = (boat) => ["hot", "sweltering"].includes(voyageOf(boat)?.weather?.heat);

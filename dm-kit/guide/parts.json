@@ -489,6 +489,28 @@
    "tool": ["DM Helper/sail/chase", "DM Helper/sail/ram"]
   },
   {
+   "file": "guide/sailing/crew-tests.md",
+   "when": "a big ship with a crew of her own is at sea, hands sign on, or a Crew Test is called.",
+   "event": ["big_ship"],
+   "tool": ["DM Helper/sail/crew", "DM Helper/sail/test"],
+   "words": ["sign on", "crew test", "helmsman", "first mate"]
+  },
+  {
+   "file": "guide/sailing/voyage-days.md",
+   "when": "a big ship sails for days, her crew's Morale or stores matter, she lies in port, or a voyage is to be skipped.",
+   "event": [],
+   "tool": ["DM Helper/sail/day", "DM Helper/sail/stores", "DM Helper/sail/mood", "DM Helper/sail/morale", "DM Helper/sail/week",
+            "DM Helper/sail/leave", "DM Helper/sail/quick"],
+   "words": ["shore leave", "ship's stores", "mutiny"]
+  },
+  {
+   "file": "guide/sailing/sea-fight.md",
+   "when": "ships with guns meet at sea, a broadside is fired, or a ship's crew is struck in a fight.",
+   "event": [],
+   "tool": ["DM Helper/sail/guns", "DM Helper/sail/battery", "DM Helper/sail/load", "DM Helper/sail/struck"],
+   "words": ["broadside", "ship's guns", "run out the guns", "fire the cannon"]
+  },
+  {
    "file": "guide/tools/clocks.md",
    "when": "a visible countdown for the players is wanted, or one ticks.",
    "event": [],

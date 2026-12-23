@@ -151,11 +151,12 @@ export async function ramRolled(space, k, result) {
 }
 async function crash(space, job) {
   await keepJob(space, "ram", null);
-  const at = (s) => { const b = sheetOf(s), h = b ? hullOf(b, s.how) : null; return { m: s.m, t: h?.t ?? 0, w: h?.w ?? 0 }; };
+  const at = (s) => { const b = sheetOf(s), h = b ? hullOf(b, s.how) : null; return { m: s.m, t: h?.t ?? 0, w: h?.w ?? 0, ram: !!h?.ram }; };
   const r = E.collide({ from: at(job.by), into: at(job.into), headOn: job.headOn, struck: job.struck, away: job.away, steer: job.steers.map((x) => ({ want: x.want, sl: x.sl })) });
   const lines = [`${job.by.name} runs into ${job.into.name}${job.headOn ? ", head on" : job.struck ? `, ${job.struck === "stern" ? "at the stern" : "amidships"}` : ""}.`];
   for (const [s, hit] of [[job.into, r.into], [job.by, r.from]]) {
     const b = sheetOf(s);
+    if (b && !hit.damage && hullOf(b, s.how)?.ram) { lines.push(`${s.name}'s ram takes the shock: no harm to her.`); continue; }
     lines.push(b ? await hurt(b, hit.damage, { ap: hit.ap, why: "a collision" }) : `${s.name}, which has no sheet, takes ${hit.damage} Damage in the Hull${hit.ap ? ` (${hit.ap} Armour Points at the stern)` : ""}.`);
   }
   return lines.join(" ");

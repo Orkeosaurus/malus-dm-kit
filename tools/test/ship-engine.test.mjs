@@ -301,6 +301,8 @@ test("where a hit lands, by how she is rigged", () => {
   assert.equal(at({}), "crew rigging rigging hull hull hull hull fixtures fixtures cargo cargo");
   assert.equal(at({ rigged: false, oared: true }), "crew oars oars hull hull hull hull fixtures fixtures cargo cargo");
   assert.equal(at({ rigged: true, oared: true }), "crew rigging rigging oars oars hull hull fixtures fixtures cargo cargo");
+  assert.equal(at({ rigged: false }), "crew hull hull hull hull hull hull fixtures fixtures cargo cargo", "a steamship has neither sails nor oars to hit");
+  assert.equal(at({ rigged: false, sealed: true }), "hull hull hull hull hull hull hull fixtures fixtures cargo cargo", "nobody is exposed on a sealed one");
 });
 
 test("a gun bursts on a failed even double, a dangerous one on a failed even roll with a 9 in it too", () => {

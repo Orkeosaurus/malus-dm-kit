@@ -252,10 +252,10 @@ export function shotOf(word, gun = "") {
   return /mortar/i.test(gun) ? "bomb" : /swivel/i.test(gun) ? "bullets" : /ballista/i.test(gun) ? "bolt" : "ball";
 }
 // "Boat Hit Location": rigged: she has a sail, oared: she has oars -> the part a d100 lands on
-export function partOf(roll, { rigged = true, oared = false } = {}) {
+export function partOf(roll, { rigged = true, oared = false, sealed = false } = {}) {
   const d = num(roll);
-  if (d <= 9) return "crew";
-  if (d <= 20) return rigged ? "rigging" : "oars";
+  if (d <= 9) return sealed ? "hull" : "crew";
+  if (d <= 20) return rigged ? "rigging" : oared ? "oars" : "hull";
   if (d <= 40 && rigged && oared) return "oars";
   return d <= 65 ? "hull" : d <= 84 ? "fixtures" : "cargo";
 }

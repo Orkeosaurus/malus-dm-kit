@@ -333,6 +333,16 @@ test("a collision: each takes the other's rating and the Move of the one that hi
   assert.deepEqual(E.collide({ from: { t: 35, w: 10, m: 4 }, into: { rating: 47 } }), { from: { damage: 51, ap: 0 }, into: { damage: 8, ap: 0 } }, "onto a rock");
 });
 
+test("a ram at the bow: the other boat takes it all, unless they meet ram to ram", () => {
+  const skiff = { t: 40, w: 20, m: 6 }, barge = { t: 45, w: 60, m: 3 }, armed = { ...skiff, ram: true }, dam = (o) => { const r = E.collide(o); return [r.from.damage, r.into.damage]; };
+  assert.deepEqual(dam({ from: armed, into: barge }), [0, 12]);
+  assert.deepEqual(dam({ from: armed, into: barge, struck: "amidships" }), [0, 24]);
+  assert.deepEqual(dam({ from: skiff, into: { ...barge, ram: true } }), [16, 12], "hers points elsewhere");
+  assert.deepEqual(dam({ from: skiff, into: { ...barge, ram: true }, headOn: true }), [19, 0]);
+  assert.deepEqual(dam({ from: armed, into: { ...barge, ram: true }, headOn: true }), [19, 15]);
+  assert.deepEqual(dam({ from: armed, into: { rating: 47 } }), [skiff.m + 47, E.rating(skiff) + skiff.m], "no ram against a rock");
+});
+
 test("a tiller that softens or worsens a collision, by the SL it makes", () => {
   const skiff = { t: 40, w: 20, m: 6 }, barge = { t: 45, w: 60, m: 3 };
   const c = (steer) => { const r = E.collide({ from: skiff, into: barge, steer }); return [r.from.damage, r.into.damage]; };

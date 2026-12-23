@@ -14,6 +14,8 @@ JS = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "voice", "fo
 SEA = ("At sea: The Gull for Far Haven, day 1, 08:00: they believe 120 miles still to go. The truth, yours alone: truly 132 "
        "miles to go. Heading east, Anna at the tiller. A Light Breeze from the west, behind her. Dry, clear and neither hot nor cold.")
 CHASE = "At sea, a chase: The Black Cog 600 yards behind The Gull, 1000 is away; sail {op: \"chase\"} is the next step."
+SHIP = ("Osprey's crew: 20 Sailor and 2 Officer. Jobs: Anna Helm, Bert Captain and Navigator. Morale 75, a contented crew. "
+        "Manann's Mood, yours alone: 0.")
 
 
 class Sea(Base):
@@ -65,6 +67,19 @@ class Sea(Base):
         with open(os.path.join(JS, "sail-boats.js"), encoding="utf-8") as f:
             self.assertIn("`At sea, a chase: ", f.read())
         self.assertEqual(P.events_in(["[As Miri] At sea: what do we see?"]), [])
+        self.assertEqual(P.events_in([SEA + "\n" + SHIP]), ["at_sea", "big_ship"])
+        with open(os.path.join(JS, "ship-lines.js"), encoding="utf-8") as f:
+            text = f.read()
+        self.assertIn("${x.name}'s crew: ", text)
+        self.assertIn("Manann's Mood, yours alone: ", text)
+        self.assertEqual(P.events_in(["The captain's crew: a surly lot.", "[As Miri] the Osprey's crew: who are they?"]), [])
+
+    def test_a_ship_with_a_crew_brings_her_own_look_up(self):
+        bridge.TABLE["sea"] = {"tutorial": SEA + "\n" + SHIP}
+        p = self.prompt()
+        self.assertIn(SHIP, p)
+        self.assertIn("guide/sailing/crew-tests.md", p)
+        self.assertNotIn("guide/sailing/sea-fight.md", p)
 
 
 if __name__ == "__main__":

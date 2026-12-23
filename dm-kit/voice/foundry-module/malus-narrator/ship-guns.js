@@ -7,7 +7,7 @@ import * as S from "./ship-engine.js";
 import { SIZES, sizeByLength } from "./sky-engine.js";
 import { difficultyKey } from "./tests-engine.js";
 import { G, actorOf, ask, findBoat, hullOf, hurt, lc, numberIn, owes, person, post, refuse, resultText, roll } from "./sail-table.js";
-import { SHIP_ASK, copy, crewSkill, handsOf, jobSkill, keepShip, shipOf } from "./ship-table.js";
+import { SHIP_ASK, copy, crewSkill, handsOf, jobSkill, keepShip, sealedOf, shipOf, steamOf } from "./ship-table.js";
 import { chaseFacts } from "./sail-boats.js";
 import { crewTest, shipFor } from "./ship.js";
 
@@ -35,7 +35,7 @@ async function gunsOp(space, a) {
     const guns = a.add !== undefined ? s.guns : [];
     for (const w of [].concat(a.set ?? a.add).flatMap((x) => (typeof x === "string" ? x.split(/\s*[,;]\s*/) : [x])).filter(Boolean)) {
       const m = typeof w === "string" ? /^(\d+)?\s*(?:x\s+)?(.+?)\s+(?:on\s+|to\s+|at\s+)?(?:the\s+)?([a-z]+)$/i.exec(w.trim()) : null;
-      const o = m ? { n: m[1], name: m[2], facing: m[3] } : typeof w === "object" ? w : { name: w }, facing = S.facingOf(o.facing);
+      const aimed = m && S.facingOf(m[3]) ? m : /^(\d+)?\s*(?:x\s+)?(.+)$/i.exec(typeof w === "string" ? w.trim() : ""), o = aimed ? { n: aimed[1], name: aimed[2], facing: aimed[3] } : w, facing = S.facingOf(o.facing) ?? (sealedOf(boat) && !o.facing ? "any" : null);
       if (!facing) throw refuse(`"${typeof w === "string" ? w : o.name}": which way does it point? "4 Cannon (medium) port": bow, stern, port, starboard, or any for a turret or a swivel.`);
       const i = await gunItem(boat, o.name), n = Math.max(1, Math.trunc(Number(o.n)) || 1), of = (key, v) => numberIn(o[key]) ?? v ?? 0;
       if (!i && !(Number(o.range) > 0)) throw refuse(`no book of ours has a gun called "${o.name}": Ballista, Cannon (small), Cannon (medium), Cannon (large), Mortar, Swivel Gun, or {name, range, damage, crew, reload, facing}.`);
@@ -104,10 +104,11 @@ async function fired(boat, d, r) {
 }
 // each hit: a d100 for the part it strikes, its own Damage and the test's SL; a double is a Critical
 async function land(d, at, hits) {
-  const h = at ? hullOf(at, "sail") : null, form = { rigged: !h || h.base != null, oared: !!at && hullOf(at, "oars").base != null }, lines = [], dice = [], crew = [], crits = [];
+  const h = at ? hullOf(at, "sail") : null, sealed = !!at && sealedOf(at), form = { rigged: !h || (h.base != null && !sealed), oared: !!at && !sealed && hullOf(at, "oars").base != null, sealed }, lines = [], dice = [], crew = [], crits = [];
   let w = h?.w ?? 0, burning = 0;
   for (const x of hits) {
     const kind = S.SHOTS[x.shot];
+    if (kind.crew && sealed) continue;
     if (kind.crew) { crew.push({ n: x.near ? 1 : 1 + x.spread, damage: x.damage + x.sl + (x.near ? x.spread : x.far ? -x.spread : 0) }); continue; }
     const die = await roll(100), part = S.partOf(die.total, form), damage = x.damage + x.sl;
     dice.push({ die, part, damage });
@@ -127,6 +128,8 @@ async function land(d, at, hits) {
   else if (hull.length && !globalThis.MalusBoat?.hit) lines.push(`${d.name} takes ${hull.map((x) => `${x.damage} in the ${cap(x.part)}`).join(", ")}: ${w} of ${h.max} Wounds left (on her sheet).`);
   if (globalThis.MalusBoat?.critical && at) for (const loc of crits) lines.push(String(await globalThis.MalusBoat.critical(at, { loc, why: "a broadside" })));
   else if (crits.length) lines.push(`Critical Hits to draw, one each: ${crits.map((p) => `\`table {name: "Critical Hits - ${cap(p)}"}\``).join(", ")}; Splinters by sail {op: "struck", boat: "${d.name}", n: <the Rating>, damage: 9}.`);
+  if (sealed && hits.some((x) => S.SHOTS[x.shot].crew)) lines.push("She is sealed: shot that sweeps a deck finds nobody.");
+  if (at && steamOf(at) && crits.includes("fixtures")) lines.push('Her engine is among her Fixtures: where it is what was struck, `table {name: "Steam Malfunction"}` too.');
   if (burning && !globalThis.MalusBoat?.ablaze) lines.push('She takes 1 Wound a Round for each Ablaze, and at each Round\'s end `table {name: "Fire Intensity"}`.');
   for (const c of crew) lines.push(at && shipOf(at) ? await strike(at, c.n, c.damage) : `${c.n === 1 ? "One" : c.n} of her crew ${c.n === 1 ? "is" : "are"} struck for ${c.damage} Damage.`);
   return lines;
