@@ -48,7 +48,7 @@ records on the PC (`panel\logs\practice\2026-12-09_0155\`).
 #103 (same fight.js, panel.js, its digest route) and #100 Build 1 passing. Not known, the PC step reads it: whether
 a PC's Fortune reroll of its own missed attack is ruled late in a fight by code; if so, its own issue.
 
-Ask Dustin before resolving this thread.
+Thread resolved on his "ok" (12-11 4:10 AM ET).
 
 **BUILT: LIVE, PASSED 2026-12-12** (0a99773, 15751f4, fbe4c43, 49824df). As built: [[practice-slips-build]].
 

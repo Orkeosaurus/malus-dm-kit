@@ -54,3 +54,4 @@ Owed: Dustin's look at a sandbox night.
   stands back when the creature's own trait item has an endRound script (check 25 prints what Core's carry).
 - Guide: the fight-start parts have an 8,192-byte cap (8,186 now): only one short bullet fits; no Swarm line.
 - PC test: `node dm-kit/build-test/engaged/test-engaged.mjs --b2` (checks 19 to 25 only), full run includes them.
+  Unknown until the PC run: the exact format of the card's modifier list, and whether Core's traits act themselves.

@@ -32,14 +32,17 @@ throttled timers). #79 CLOSED 12-20 on Dustin's "ok" (thread resolved too); his 
 the melee +20 is the system's alone (once), none on shots; Surprise ends after any first attack (missed shot, free
 attack) and at the Round's end (round-end.js, "X no longer Surprised"). The +1 Surprise Advantage is given before the
 roll (by design) and counts +10 on the card, so s1/s3/s7/s8 expect base+30/+10/+30/+30. Seen that night: a reload put
-both the hidden login and Dustin's GM window on the login page (start-foundry.mjs brought Claude back).
+both the hidden login and Dustin's GM window on the login page (start-foundry.mjs brought Claude back). **#119 misfires LIVE, PC step PASSED 12-20 (main 83f9d81 + bd8f9db; m and t6 all
+PASS; #119 closed; [[misfire-build]]).** **#120 + #121 CODED 12-20 on branch claude/project-thread-sbgk6u (b78e25d);
+part t now checks them (t1-t8, the thrower trained); PC step after #125's ([[scatter-blast-build]]).**
 
 **Facts learned (WFRP4e 10.1.2, keep):** a weapon's `_preUpdate` resets `system.offhand.value` whenever an update
 touches `system.equipped` (two updates); a Core "Human" fights with a Weapon trait, no weapon item; an unrolled
 `setupWeapon` test can show a target 20 above the real shot's (read targets from a rolled card); the system marks
 misfire/misfireDamage on the card only, 94 misfires; scatter only for group "throwing", rolled on click; the Bomb
-(blast 5) gets no template button; the Core Main Gauche (parry, defensive) still takes the off-hand -20 though the
-system's code means to skip it; a fight-combat deleted while `MalusRounds.hold` is false can open a round counter for
+(blast 5) gets no template button; the Core Main Gauche took the off-hand -20 only because the Test Fencer had no
+Melee (Parry): untrained, the system drops its Qualities (Core p. 294, right by the book; #122 two-weapon LIVE, PC
+step PASSED 12-20, main ef659dd, closed, [[two-weapon-build]]); a fight-combat deleted while `MalusRounds.hold` is false can open a round counter for
 a ticking Condition (Bleeding): tests hold it until their reset ends.
 
 Related: [[fight-desk-build]], [[fights-by-code-build]], [[sandbox-design]], [[build-queue]]

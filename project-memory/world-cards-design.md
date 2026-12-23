@@ -33,5 +33,8 @@ refresh.py, scribe.py, the guide.
 **Usage told him 12-17 (guesses):** ~break-even now; cards 2-5% by ~session 30; summaries <1% cost, enable #104 B4's
 measured 2-4%; links/sticky/voice/Tone +1-3%; meaning match free (local).
 
+Brief pushed main 523a5f2. Thread resolved on Dustin's "ok" 2026-12-17 3:40 AM ET; the builds are the coordinator's
+to start in queue order.
+
 Facts found: NPC recall (npc_cards.py) is already a lorebook for people; adventures.Handover (heard replies + map
 arrival) is the pattern to copy; scribe = Haiku stand-in while KoboldCpp is gone.

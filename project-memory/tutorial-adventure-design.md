@@ -36,7 +36,8 @@ Sandbox setup `tutorial {op: start | reset | end | status | claim | release | le
 change file, a play copy per run. Build 1 = playable tutorial; Build 2 = tips box (`tips.js`), host tips, report
 page, then bin the old journal. The DM's guide is not touched (at its cap).
 
-**Next:** he was asked whether to resolve the design thread.
+**Design thread RESOLVED 2026-12-04, 9:27 PM ET on his "ok"** (to the queue place and to resolving). The build
+starts in its own thread when #81 is done.
 
 **BUILD 1 BUILT and PASSED 2026-12-05** (thread "Build the tutorial adventure", PC test at 7317558, all checks;
 `node dm-kit/build-test/tutorial/test-tutorial.mjs check [--remake-maps]`). Masters made by sandbox.js (`tutorial

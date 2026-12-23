@@ -9,7 +9,8 @@ B2 [[world-cards-b2-build]].
 
 **State: LIVE, PC step PASSED 2026-12-20 ~04:30Z, first run, at 69d490b** (main 8c7cffa build, d6a1667 review fixes,
 69d490b install through Windows, 56899d1 brief). His card "Yes, run it now" 03:05Z, paused for his game, "done" 04:21Z.
-#114 CLOSED (all three builds live). PC freed ~04:30Z: the #123 Surprise fix thread told.
+#114 CLOSED (all three builds live). PC freed ~04:30Z: the #123 Surprise fix thread told. Thread resolved on
+Dustin's "ok", 2026-12-20 12:16 AM ET.
 
 **PC results:** fastembed 0.9.1 + onnxruntime 1.23.2 in the bridge's Python 3.10.6 (28 packages new, typing_extensions
 bumped); model 67.2 MB in J:\...\Malus DM\local-model\embed\. Threshold 0.56 from the test file (best ordinary 0.5591),

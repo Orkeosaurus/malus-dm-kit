@@ -9,7 +9,7 @@ Thread "Build world cards Build 1" (2026-12-19, ran on Opus 5.5, not Fable: told
 **State: LIVE, PC step PASSED 2026-12-19 ~20:30Z** (main 07c52c7 build, d1721f0 review fixes, then PC fixes to
 a8ff345; brief line 12907be). #114 stays OPEN for Builds 2 and 3 (not started). PC freed ~20:30Z: guide room B4
 thread told first (Dustin's card 20:22Z "Right after world cards"); it tells practice players Build 4 after.
-Thread left open, waiting on his word to resolve.
+Thread resolved on Dustin's "ok", 2026-12-19 7:24 PM ET.
 
 **PC runs:** 1 at 41cf76a stopped at the test's own street lookup (fixed: names from sandbox start.json). 2 at
 763ffcd: the whole evening, refresh, scribe passed; quiz 9/10 (Q5: the DM answered "what does it hide" from the

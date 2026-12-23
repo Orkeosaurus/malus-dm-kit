@@ -19,6 +19,9 @@ of the cloud container. Verdicts, so none is vetted twice:
   Needs a package.json + lockfile + `node_modules/` in .gitignore, one line in the repo CLAUDE.md check
   list. CHOSEN by Dustin 12-17 ("Add the code checker") and built in `tools/lint/`, LIVE and PASSED 12-17: [[code-checker-build]]
   (it also found 2 small slips in old PC test scripts once build-test was read).
+  BOTH TRIAL SLIPS SETTLED (checked 12-19, thread "Fix the health report losing the world id"; don't re-offer):
+  health.js fixed in ce70450 (`world` = timeline health only; Check Malus reads the world id from /api/status);
+  stack.test.mjs:294 `pc.mesh.sort = pc.mesh.sort` is deliberate (pokes a setter), rule set `props: false`.
 - **fvtt-types (League of Foundry Developers) beta 14.370.0-beta.20261211: skip as a checker.** It matches
   his Foundry 14.370, but `tsc --checkJs` on the narrator module gave 1,702 errors in 4 s, all false alarms
   in the samples read (it does not know WFRP4e's actor methods, our own settings, or document fields such

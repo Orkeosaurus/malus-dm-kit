@@ -34,6 +34,13 @@ marked `by: typed | code` in the window that makes it; (B2) a `code` whisper rid
 never a turn; a `typed` or unmarked whisper goes as today, so no real whisper can be lost; (B3) the public chat door
 reads the mark only if the PC step shows the card can be public.
 
+**LIVE, PASSED 12-11 (thread "Build the held-hit and Fortune whisper fix", Opus):** main 1b74e88 (build), e39c388
+(test fixes, card text spacing, `owns` test route), f2a8b5b (test). PC test `dm-kit/build-test/held-hit/test-held-hit.mjs`
+all checks passed; test-spend.mjs passed again. Note: unasked rolls (a failed test and its Fortune reroll) still each
+get a DM roll turn; the Fortune card's line rides on that turn's digest. B3 NOT built: WFRP4e 10.1.2 useFortune always
+posts "gmroll" (read in the system's source; the test's check 0 reads the installed copy). New `made-by.js`; test
+route `MalusFight.ask("dropHolds")`, called by fight-lib's backToStart.
+
 Shares `fight.js`, `panel.js`, `bridge.py`. Owed after the build: at the first real fight with a held hit, look that
 it lands once.
 

@@ -19,3 +19,4 @@ Thread "Play YouTube music in Foundry" (2026-11-17). Dustin asked "add ability t
 - Facts: playlist import stops at 100 tracks (the watch page has them all); the Claude login's YouTube players never play (sound locked), so music tests need the Gamemaster window; YouTube is blocked from cloud containers.
 
 Related: [[module-search-v14]], [[foundry-claude-gm-login]].
+- NO MUSIC IN TESTS (Dustin 12-08 1:25 AM ET, "keep practicing just dont play music"): PC test runs (practice nights etc.) must not play music, ambience or score. Ending a test once RAISED the volume (restored saved levels); stop players/layers, don't restore volumes.
