@@ -232,7 +232,9 @@ it goes after such a build, never beside it.
   carry the model.
 - Melchior's number and order follow the anime: MELCHIOR-1, BALTHASAR-2, CASPER-3, written "Melchior 1" in text.
 
-## The vote (a later build, not designed)
+## The vote (a later build, designed 2026-12-23)
+
+**Designed: `magi-vote.md` is the brief, READY.** What follows is what its design round started from.
 
 Filed as spec #113 (needs-triage, not queued) with his words above. What the design round starts from, all standing rules, not new
 decisions: Rule Zero is above the vote (his words); dice, stat blocks and the books are above it too (DM rules: "rules,

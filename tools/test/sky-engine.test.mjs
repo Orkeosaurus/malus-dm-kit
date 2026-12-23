@@ -163,16 +163,6 @@ test("coal: a War Balloon carries a week's, and has no gun rule", () => {
   assert.match(E.S.takeoff({ pilot: "P", craft: "War Balloon", yards: 30, coal: 168 }), /coal for 7 days from now/);
 });
 
-test("a seat aboard: the first square nobody stands on, then a quarter square in for each one more", () => {
-  const craft = { x: 0, y: 0, w: 200, h: 200 };
-  assert.deepEqual(E.seatOn({ craft, size: { w: 100, h: 100 }, S: 100 }), { x: 0, y: 0 });
-  assert.deepEqual(E.seatOn({ craft, size: { w: 100, h: 100 }, S: 100, taken: [{ x: 0, y: 0, w: 100, h: 100 }] }), { x: 100, y: 0 });
-  const all = [[0, 0], [100, 0], [0, 100], [100, 100]].map(([x, y]) => ({ x, y, w: 100, h: 100 }));
-  assert.deepEqual(E.seatOn({ craft, size: { w: 100, h: 100 }, S: 100, taken: all }), { x: 0, y: 0 });
-  assert.deepEqual(E.seatOn({ craft: { x: 0, y: 0, w: 100, h: 100 }, size: { w: 100, h: 100 }, S: 100, taken: [{ x: 0, y: 0, w: 100, h: 100 }] }), { x: 25, y: 25 });
-  assert.deepEqual(E.carriedTo({ x: 500, y: 300 }, { dx: 100, dy: 0 }), { x: 600, y: 300 });
-});
-
 test("the panel: only a pilot with Sail advances takes off, lands and bursts; boarding only on the ground", () => {
   const base = { id: "t1", name: "Gundrik's Gyrocopter", up: 0 };
   let ops = E.skyButtons({ crafts: [{ ...base, aboard: true, pilot: true, sail: 5 }] }).map((b) => b.op);

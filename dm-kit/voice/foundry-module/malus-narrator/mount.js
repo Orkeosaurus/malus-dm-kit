@@ -26,6 +26,7 @@ import { currentPC } from "./panel.js";
 import { HAND_METHODS, markedOp } from "./hands-engine.js";
 import * as Fight from "./mount-fight.js";   // mounted fights (Build 2)
 import * as Sky from "./sky.js";             // skycraft and flying (Build 3)
+import * as Aboard from "./aboard.js";       // who is aboard a vehicle (#131)
 
 const MOD = "malus-narrator";
 const SOCKET = `module.${MOD}`;
@@ -323,7 +324,7 @@ export async function press(pc, op, args = {}) {
     if (linkOf(pc).mounted) return `${first(pc.name)} is riding already: Dismount first.`;
     if (!E.touching(boxOf(td), boxOf(m), S_OF(scene))) return `${first(pc.name)} is not beside ${animal.name}.`;
     if (Sky.up(m)) return `${animal.name} is in the air: it comes down first.`;
-    if (Sky.aboardOf(td)) return `${first(pc.name)} is aboard a skycraft: get off it first.`;
+    if (Aboard.aboardOf(td)) return `${first(pc.name)} is aboard ${Aboard.on(td)?.name ?? "a vehicle"}: get off it first.`;
     const a = boxOf(td), b = boxOf(m);
     if (E.wallBetween({ x: a.x + a.w / 2, y: a.y + a.h / 2 }, { x: b.x + b.w / 2, y: b.y + b.h / 2 }, wallsOf(scene))) return `A wall stands between ${first(pc.name)} and ${animal.name}.`;
     if (!E.mayRide(sizeOf(pc), sizeOf(animal))) return `${animal.name} is smaller than ${first(pc.name)}: a mount is never smaller than its rider.`;
@@ -720,7 +721,7 @@ export async function line(form, a, { scene, isPlayerToken, pick } = {}) {
   if (r.error) return `failed: ${r.error}`;
   const rider = r.hit;
   if (isPlayerToken(rider)) return `refused: ${E.L.ruleZero(rider.name)}`;
-  if (form === "dismount" && Sky.aboardOf(rider)) return Sky.npcAlight(rider);   // off a skycraft (Build 3)
+  if (form === "dismount" && Aboard.aboardOf(rider)) return Aboard.npcAlight(rider);   // off a vehicle
   if (form === "dismount") {
     const on = ridesOn(rider) ?? rider.flags?.wfrp4e?.mount, m = on ? scene.tokens.get(on) : null;
     if (!m) return `refused: ${rider.name} is on no mount`;
@@ -736,7 +737,7 @@ export async function line(form, a, { scene, isPlayerToken, pick } = {}) {
   if (f.error) return `failed: ${f.error}`;
   const m = f.hit;
   if (m.id === rider.id) return "failed: a token cannot ride itself";
-  if (Sky.isCraft(m)) return Sky.npcBoard(rider, m);   // aboard a skycraft (Build 3)
+  if (Aboard.kindOf(m)) return Aboard.npcBoard(rider, m);   // aboard a vehicle
   if (isPlayerToken(m) || owned(m.actor)) return `refused: ${m.name} is a player's animal: only its own player's PC rides it (Rule Zero)`;
   if (!E.mayRide(sizeOf(rider.actor), sizeOf(m.actor))) return `refused: ${m.name} is smaller than ${rider.name}: a mount is never smaller than its rider`;
   if (!E.touching(boxOf(rider), boxOf(m), S_OF(scene))) return `refused: ${rider.name} is not beside ${m.name}: walk them there first ("> Move: ${rider.name} to ${m.name}")`;
@@ -800,6 +801,7 @@ export function initMount() {
     playedBy, readersOf, folderFor, carriesPC, methodOf };
   let fight = {};
   try { fight = Fight.initMountFight(K) ?? {}; } catch (e) { console.error("Malus mount | mounted fights failed to load", e); }
+  try { Aboard.initAboard(K); } catch (e) { console.error("Malus mount | people aboard failed to load", e); }
   try { Sky.initSky(K); } catch (e) { console.error("Malus mount | skycraft failed to load", e); }
   globalThis.MalusMount = {
     ...fight, pair,

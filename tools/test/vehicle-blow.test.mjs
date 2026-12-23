@@ -191,7 +191,8 @@ function world(actors, { pilot = null, aboard = {}, boarded = null, moved = [], 
     settings: { get: (m, k) => (k === "fightEngine" ? true : undefined) }, socket: { on: () => {}, emit: (c, x) => { W.sent = x; } }, i18n: { localize: (k) => k, format: (k) => k },
     wfrp4e: { config: { actorSizeNums: FASTER }, rolls: { CharacteristicTest: StandIn } } };
   const who = pilot ? { token: W.tok(pilot.by), item: W.tok(pilot.by).actor.itemTypes.skill.find((s) => /sail/i.test(s.name)) ?? null, skill: "Sail (Skycraft)" } : null;
-  globalThis.MalusSky = { vehicleNames: (td) => td.name, driverOf: (td) => (pilot && td.id === `t-${pilot.craft}` ? who : null), aboardOf: (td) => td.flags.world?.malusAboard ?? null, critLine: () => "" };
+  globalThis.MalusSky = { vehicleNames: (td) => td.name, critLine: () => "" };
+  globalThis.MalusAboard = { driverOf: (td) => (pilot && td.id === `t-${pilot.craft}` ? who : null), aboardOf: (td) => td.flags.world?.malusAboard ?? null };
   F.initFight();
   globalThis.MalusFight.quiet = true;
   globalThis.MalusFight.lines = [];

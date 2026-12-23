@@ -2122,11 +2122,11 @@ switch (act) {
         }
         mountedWords += ` Mounted: ${said.join("; ")}`;
       }
-      // a skycraft's crew (mounts #111 Build 3): crew: "<name>" or ["<pilot>", "<name>", ...] made on each craft and put
-      // aboard in that order by the sky code (the first with Sail (Skycraft) takes the controls); NPCs only
+      // a craft's crew (mounts #111 Build 3): crew: "<name>" or ["<pilot>", "<name>", ...] made on each craft and put
+      // aboard in that order by aboard.js (the first who can steer it takes the controls); NPCs only
       if (w.crew && made.length) {
         const said = [];
-        if (!globalThis.MalusSky?.crew) said.push("the Malus Narrator module is not loaded in this window (F5): nobody put aboard");
+        if (!globalThis.MalusAboard?.crew) said.push("the Malus Narrator module is not loaded in this window (F5): nobody put aboard");
         else for (const [i, t] of made.entries()) {
           const ids = [];
           for (const cn of [].concat(w.crew).map(String).filter(x => x.trim())) {
@@ -2142,7 +2142,7 @@ switch (act) {
             if (ct) ids.push(ct.id);
           }
           try {
-            const r = await globalThis.MalusSky.crew(scene.id, t.id, ids);
+            const r = await globalThis.MalusAboard.crew(scene.id, t.id, ids);
             said.push(r?.line ?? `${t.name}: nobody put aboard (${r?.error ?? "no answer"})`);
           } catch (e) { said.push(`${t.name}: nobody put aboard (${e.message})`); }
         }

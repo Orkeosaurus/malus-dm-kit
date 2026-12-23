@@ -11,6 +11,7 @@ import { resize, sayModifier, vehicleNames } from "./fight-odds.js";
 import { G, combatantOf, config, ensureOppose, isDown, isPCActor, isRanged, isVehicle, sizeNum, tokenDoc, tokenOf, until } from "./fight-table.js";
 
 const sky = () => globalThis.MalusSky ?? null;
+const onBoard = () => globalThis.MalusAboard ?? null;
 // did this token move since its own last Turn in the fight began? (Foundry keeps a fighter's path, move-limit.js keeps it a
 // Round; a path left from a fight that is over says nothing)
 function moved(td) {
@@ -18,14 +19,14 @@ function moved(td) {
   const h = [...(td?.movementHistory ?? td?._source?._movementHistory ?? [])];
   return h.some((w) => w.x !== h[0].x || w.y !== h[0].y || (Number(w.elevation) || 0) !== (Number(h[0].elevation) || 0));
 }
-// who steers it: {token, item: their skill | null} | null. Only a skycraft's is known to code (sky.js)
-export const driverOf = (td) => { try { return sky()?.driverOf?.(td) ?? null; } catch { return null; } };
+// who steers it: {token, item: their skill | null} | null (aboard.js: the vehicles whose controls it knows)
+export const driverOf = (td) => { try { return onBoard()?.driverOf?.(td) ?? null; } catch { return null; } };
 // is the vehicle moving, as the map has it? Its own path, or its pilot's, who is carried with it: the craft may be on no
-// tracker, or have had its own Turn since. The steps a pilot took to get on are not the craft's (sky.js keeps where it stood)
+// tracker, or have had its own Turn since. The steps a pilot took to get on are not the craft's (aboard.js keeps where it stood)
 function onTheMove(td, d = driverOf(td)) {
   if (!td) return false;
   if (moved(td)) return true;
-  const at = d ? sky()?.aboardOf?.(d.token)?.at : null;
+  const at = d ? onBoard()?.aboardOf?.(d.token)?.at : null;
   return moved(d?.token) && !(at && at.x === td.x && at.y === td.y && at.e === (Number(td.elevation) || 0));
 }
 // a PC at 0 Wounds is Prone, not out (Core p. 172), and defends as in any attack; an NPC there is down on the tracker
@@ -40,7 +41,7 @@ const bookOn = (td, actor) => bookOf(vehicleNames(td ?? { actor }), actor?._stat
 export function blowFacts(td, attacker = null, { moving: said = null, called = null } = {}) {
   const d = driverOf(td), driver = canOppose(d) ? d.token : null;
   const moving = said ?? onTheMove(td, d);
-  const aboard = !!attacker && sky()?.aboardOf?.(attacker)?.craft === td.id;
+  const aboard = !!attacker && onBoard()?.aboardOf?.(attacker)?.craft === td.id;
   const b = blowAt({ book: bookOn(td, td.actor), moving, called, aboard, driver: driver?.name ?? null });
   return { ...b, moving, driver: b.kind === "driver" ? driver.id : null };
 }
