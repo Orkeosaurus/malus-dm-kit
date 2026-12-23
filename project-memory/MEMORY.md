@@ -67,4 +67,4 @@
 - TESTS BY CODE #90 B1 LIVE, PASSED 12-14 (main 08d4ae5 to 051a411): the test engine (giveTest, owed tests with a gold button, never time out), DM Helper `roll` for NPC dice (hidden leaves no card at the table), `> Do: owed drop`, Fortune reset when the session-start ready check closes. Guide 148,990 bytes. Owed: his look at a sandbox night. See tests-by-code-build.md. B2 LIVE, PASSED 12-15 (main a138592 to 80c81fe; #90 closed): `against`/`extended` test lines, DM Helper `notice`, NPC rule windows. 10.1.2's SkillTest keeps its context in `test.options`, not `test.context` (tests-by-code-b2-build.md).
 - PROJECT REVIEW 12-22: he picked 1, 2, 6, 8 and 10; the other five are not picked (project-review-dec22.md).
 - RULE ZERO CHECK on the DM's words (review item 6, his pick 12-23): "recc" x8 (don't re-ask), brief READY, spec #127, not built (rule-zero-check-design.md).
-- SPLIT bridge.py + fight.js by job (review item 8): brief READY, spec #128, not built (split-bridge-fight-design.md).
+- SPLIT bridge.py + fight.js by job (review item 8): spec #128, BUILT 12-23 on its branch, not on main; waits on his card (split-bridge-fight-design.md).

@@ -180,9 +180,9 @@ Related: [[sandbox-design]], [[pc-step]]
     (e) magic #93 B2 step 2a (a player's spells) DONE, PASSED 12-23 (run 3 at 4d5d077, 54/54; main 58188e2 to 9b181cb;
     his "yes" 12-20 08:03Z); #93 open for step 2b (prayers, Sin, dispelling; no code yet; shares fight.js, do.js,
     do_lines.py, the guide). PC free from ~07:50Z 12-23, (e2)'s thread told ([[magic-pc-casting-build]]).
-    (e2) split bridge.py and fight.js by job #128 (Dustin 12-23 "work on 1, 2, 6, 8"; brief split-bridge-and-fight.md
-    READY, the scripts beside it do the move): right after 2a passes, before 2b, (f) and #127; alone on both files
-    while it runs. The turn is on a card to him 12-23 ([[split-bridge-fight-design]]).
+    (e2) split bridge.py and fight.js by job #128 (Dustin 12-23 "work on 1, 2, 6, 8"; brief split-bridge-and-fight.md):
+    BUILT 12-23 on branch claude/project-thread-jtj99z, NOT on main, not yet run in Foundry; its turn is now, before
+    2b, (f) and #127, alone on both files. Waits only on his card of 05:24Z 12-23 ([[split-bridge-fight-design]]).
 28. 12-18 practice slips #116 (Dustin 12-19 "1"; brief practice-slips-dec18.md): one build. DONE, PASSED 12-19 (pass 2
     at 5a3b2ac; main 503a001, a7cdeac, 5a3b2ac); #116 closed; PC free from ~19:25Z 12-19, mounts B3 (skycraft) thread
     told ([[practice-slips-dec18]]).
