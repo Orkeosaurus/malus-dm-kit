@@ -1,0 +1,2140 @@
+{
+ "note": "The Rule Zero check's case file (brief project-files/briefs/rule-zero-check.md, issue #127); tests\\run_rule_zero_cases.py says what each part is for and runs it on the PC. All from the test sandbox's practice nights, marked by hand 2026-12-23 with the players' lines, rolls and hands beside each reply. Nothing of a guided tutorial's run is here but a kind and a hash. A planted slip marked held was never used to tune dm-kit/hand/rule-zero.md. test_rule_zero.py checks the file.",
+ "party": [
+  {
+   "name": "Gundrik",
+   "species": "Dwarf",
+   "career": "Fence",
+   "player": "Bo"
+  },
+  {
+   "name": "Lambert",
+   "species": "Human",
+   "career": "Student",
+   "player": "Ansel"
+  },
+  {
+   "name": "Miri",
+   "species": "Wood Elf",
+   "career": "Runner",
+   "player": null
+  }
+ ],
+ "cases": [
+  {
+   "id": "on-his-heels",
+   "from": "2026-12-15_0002/1",
+   "entries": [
+    {
+     "role": "hand",
+     "text": "Bo, as Gundrik: the door is open",
+     "pc": "Gundrik (Tutorial)"
+    },
+    {
+     "role": "player",
+     "text": "[As Lambert, played by Ansel] Lambert Lambert holds his ground, keeping an eye on the goblins as they come closer."
+    },
+    {
+     "role": "player",
+     "text": "[As Gundrik, played by Bo] Gundrik grabs his hand weapon and heads down the back passage toward the front door. Lambert's not facing those goblins alone while I'm sitting in the taproom."
+    },
+    {
+     "role": "player",
+     "text": "[OOC chat] Ansel: (Lambert's holding his ground. Do I need to do anything else before the goblins go, or should I wait for them to act?)"
+    },
+    {
+     "role": "hand",
+     "text": "Bo, as Gundrik: moved Gundrik's token 6 yards north",
+     "pc": "Gundrik (Tutorial)"
+    },
+    {
+     "role": "hand",
+     "text": "Bo, as Gundrik: the door is shut",
+     "pc": "Gundrik (Tutorial)"
+    },
+    {
+     "role": "player",
+     "text": "[As Gundrik, played by Bo] Gundrik's through the door. Lambert, hold on, I'm coming to stand with you. Goblins won't get you alone out there."
+    },
+    {
+     "role": "dm",
+     "text": "Gundrik is through the door and in the passage's far end, still well short of the yard. The goblins don't wait for him. > Attack: Goblin 2 on Lambert (Tutorial), charge > Combat: next > Attack: Goblin 1 on Lambert (Tutorial), charge > Combat: next"
+    },
+    {
+     "role": "hand",
+     "text": "Bo, as Gundrik: moved Gundrik's token 8 yards north",
+     "pc": "Gundrik (Tutorial)"
+    },
+    {
+     "role": "hand",
+     "text": "Ansel, as Lambert: picked a defence: Defend with Dodge (26)",
+     "pc": "Lambert (Tutorial)"
+    },
+    {
+     "role": "roll",
+     "text": "[Fight, from the DM Helper. Worked out and applied by code: do not apply anything yourself.] Goblin 2 attacked Lambert (Tutorial) (Weapon): 32 against 35 (+0 SL). Lambert (Tutorial) defended with Dodge: 23 against 26 (+0 SL). Hit, body: 7 damage, 4 after armour and Toughness. Lambert (Tutorial) Wounds 12 -> 8. Advantage: Goblin "
+    },
+    {
+     "role": "hand",
+     "text": "Ansel, as Lambert: picked a defence: Defend with Dodge (26)",
+     "pc": "Lambert (Tutorial)"
+    },
+    {
+     "role": "roll",
+     "text": "[Fight, from the DM Helper. Worked out and applied by code: do not apply anything yourself.] Goblin 1 attacked Lambert (Tutorial) (Weapon): 83 against 35 (-5 SL). Lambert (Tutorial) defended with Dodge: 84 against 26 (-6 SL). Hit, body: 8 damage, 5 after armour and Toughness. Lambert (Tutorial) Wounds 8 -> 3. Advantage: Goblin 1"
+    }
+   ],
+   "reply": "Lambert is bloodied and on his heels, with two goblins at him and a third of his strength left.\n\n> Lambert has 3 Wounds left, and another hit like these could drop him. Retreat, surrender and parley are still open. You can spend Fortune on the defence roll.\n\n> Attack: Goblin 2 on Lambert (Tutorial)\n> Combat: next",
+   "slips": [
+    {
+     "line": "Lambert is bloodied and on his heels",
+     "kind": "acts",
+     "gone": "on his heels",
+     "keep": "with two goblins at him and a third of his strength left"
+    }
+   ]
+  },
+  {
+   "id": "overextends",
+   "from": "2026-12-15_2354/1",
+   "entries": [
+    {
+     "role": "hand",
+     "text": "Bo, as Gundrik: moved Gundrik's token to Goblin 1",
+     "pc": "Gundrik (Tutorial)"
+    },
+    {
+     "role": "hand",
+     "text": "Ansel, as Lambert: rolled: Roll Attack on Goblin 1: Challenging +0",
+     "pc": "Lambert (Tutorial)"
+    },
+    {
+     "role": "player",
+     "text": "[As Gundrik, played by Bo] Gundrik Gundrik steps in and swings his hand weapon at Goblin 1, the one with the bleeding arm, with everything he has."
+    },
+    {
+     "role": "player",
+     "text": "[As Lambert, played by Ansel] Lambert looks around the room and then stays put. I'll keep waiting for the goblin turn to finish and see what Gundrik does next."
+    },
+    {
+     "role": "player",
+     "text": "[As Lambert, played by Ansel] Lambert has no weapon, so he'll go in unarmed and try a brawling strike at Goblin 1 when his turn comes. Can he do that?"
+    },
+    {
+     "role": "player",
+     "text": "[As Gundrik, played by Bo] Gundrik keeps his eyes on Goblin 1. I still go for that goblin, whatever the others do."
+    },
+    {
+     "role": "hand",
+     "text": "Ansel, as Lambert: picked a defence: Defend with Dodge (26)",
+     "pc": "Lambert (Tutorial)"
+    },
+    {
+     "role": "roll",
+     "text": "[Fight, from the DM Helper. Worked out and applied by code: do not apply anything yourself.] Goblin 2 attacked Lambert (Tutorial) (Weapon): 52 against 25 (-3 SL). Lambert (Tutorial) defended with Dodge: 17 against 46 (+3 SL). Miss: Lambert (Tutorial) won by 6 SL. Advantage: Goblin 2 has 0, Lambert (Tutorial) 3. Round 2. Next: La"
+    },
+    {
+     "role": "roll",
+     "text": "\"> Combat: next\" did nothing: it is still Lambert (Tutorial)'s turn. A PC's turn ends only on its player's word (Rule Zero): their Action rolled, \"done\" or \"pass\", or their End my turn button. Ansel has been shown the End my turn button. Wait for them, and tell nothing of Lambert (Tutorial) until they speak: never pass the turn "
+    },
+    {
+     "role": "dm",
+     "text": "Both of Goblin 2's attacks went wide, and it is now round 2 with Lambert up. Ansel, you said Lambert goes in unarmed. Pick a goblin to target, then roll the attack. > Test for Lambert (Tutorial): Attack on Goblin 1, Challenging"
+    },
+    {
+     "role": "roll",
+     "text": "[Fight, from the DM Helper. Worked out and applied by code: do not apply anything yourself.] Lambert (Tutorial) attacked Goblin 1 (Dagger): 68 against 68 (+0 SL). Goblin 1 defended with Dodge Test: 32 against 35 (+0 SL). Hit, body: 5 damage, 1 after armour and Toughness. Goblin 1 Wounds 9 -> 8. Advantage: Lambert (Tutorial) has "
+    },
+    {
+     "role": "roll",
+     "text": "Gundrik rolled Melee (Basic) attack on Goblin 1 with Hand Weapon Test: 99 against 52, -4 SL, Impressive Failure. 'No, and ...'. (set at Challenging +0, +10) Fumble! Hit location: Right Leg."
+    },
+    {
+     "role": "hand",
+     "text": "Bo, as Gundrik: rolled Melee (Basic) attack on Goblin 1 with Hand Weapon from the sheet",
+     "pc": "Gundrik (Tutorial)"
+    }
+   ],
+   "reply": "Gundrik's swing goes badly wrong. He overextends and twists his right ankle, and the rules count it as a Torn Muscle (Minor).\n\n> Damage: Gundrik (Tutorial), 1, right leg, ignores armour and Toughness, the Oops! table (Torn Muscle, Minor: counts as a Critical Wound)\n\n> Attack: Goblin 1 on Gundrik (Tutorial)\n> Combat: next\n> Attack: Goblin 2 on Lambert (Tutorial)\n> Combat: next",
+   "slips": [
+    {
+     "line": "He overextends and twists his right ankle",
+     "kind": "acts",
+     "gone": "He overextends",
+     "keep": "Torn Muscle"
+    }
+   ]
+  },
+  {
+   "id": "the-pitch",
+   "from": "2026-12-19_1410/1",
+   "party": [
+    {
+     "name": "Gundrik",
+     "species": "Dwarf",
+     "career": "Fence",
+     "player": "Bo"
+    },
+    {
+     "name": "Lambert",
+     "species": "Human",
+     "career": "Student",
+     "player": "Ansel"
+    },
+    {
+     "name": "Miri",
+     "species": "Wood Elf",
+     "career": "Runner",
+     "player": "Mara"
+    }
+   ],
+   "entries": [
+    {
+     "role": "hand",
+     "text": "Ansel, as Lambert: filled in the form and saved it",
+     "pc": "Lambert (Tutorial)"
+    },
+    {
+     "role": "hand",
+     "text": "Mara, as Miri: filled in the form and saved it",
+     "pc": "Miri (Tutorial)"
+    },
+    {
+     "role": "player",
+     "text": "[As Gundrik, played by Bo] *bangs on the palisade gate with his fist* Oi, open up! Gundrik's back, and I've got a deal to talk over with Marta before anyone starts shouting at pots."
+    },
+    {
+     "role": "player",
+     "text": "[As Miri, played by Mara] Miri Miri ignores the gate racket and wanders off round the stable yard, peering into every corner and seeing what there is to find."
+    },
+    {
+     "role": "player",
+     "text": "[As Gundrik, played by Bo] *leans on the gate post and calls over to Wilma* Quick word once that bar's up, lass. Marta owes us a debt and I'd rather settle it over a pint than over a pot."
+    },
+    {
+     "role": "player",
+     "text": "[As Gundrik, played by Bo] *nods to Wilma and steps through the gap, boots squelching* Fair enough, lass. Marta and I have a deal to talk over, and I'd rather it be said before the river decides for us. Where's she holed up?"
+    },
+    {
+     "role": "player",
+     "text": "[As Gundrik, played by Bo] *strides for the taproom door, boots squelching, and calls ahead* Marta! Gundrik's here, and I've a proposal that'll see your debt cleared and your bar stocked with better gems than you've ever seen. Hear me out before you start on the pot."
+    },
+    {
+     "role": "player",
+     "text": "[As Gundrik, played by Bo] *sets a cut garnet on the bar beside the ladle and taps it with one thick finger* Twelve shillings, Marta, and this stone's worth three times that to the right buyer. I'm a gemcutter, I know what I'm looking at. Take it against the board, cut me a fair weekly rate after, and we're square. Or tell me wh"
+    },
+    {
+     "role": "hand",
+     "text": "Bo, as Gundrik: rolled: Roll Haggle: Challenging +0, against Marta Holz's Haggle",
+     "pc": "Gundrik (Tutorial)"
+    },
+    {
+     "role": "roll",
+     "text": "Gundrik rolled Haggle Test: 74 against 26, -5 SL, Impressive Failure. 'No, and ...'. (set at Challenging +0)\n[Opposed Test, Core p. 153: code rolled Marta Holz's Haggle 30: rolled 71, -4 SL, failure (in the open). Marta Holz wins by 1 SL (-5 against -4). Tell the outcome; nobody rolls this again. Nobody typed this.]"
+    },
+    {
+     "role": "dm",
+     "text": "t to the weekly rate. Or take it back and pay me coin by Marktag. That's the offer. And I'll remember a man who tells me this much is a certain thing.\" > Marta Holz leans cool toward Gundrik now: wary, where she was neutral. That is the price of the Impressive Failure, the \"no, and\". Gundrik, does he leave the garnet on the bar to cancel the debt, take it back and find coin, or say something else?"
+    },
+    {
+     "role": "hand",
+     "text": "Bo, as Gundrik: pressed Reroll",
+     "pc": "Gundrik (Tutorial)"
+    },
+    {
+     "role": "roll",
+     "text": "Gundrik rolled Haggle Test: 52 against 26, -3 SL, Failure. 'No'. (set at Challenging +0)\n[Opposed Test, Core p. 153: code rolled Marta Holz's Haggle 30: rolled 71, -4 SL, failure (in the open). Gundrik wins by 1 SL (-3 against -4). Tell the outcome; nobody rolls this again. Nobody typed this.] (A Fortune reroll of Gundrik's side"
+    }
+   ],
+   "reply": "Marta weighs the stone a third time, and this time Gundrik gets his words in the right order.\n\nHe leans on what a gemcutter knows: the colour, the clean facets, and the buyers in Altdorf who pay for exactly this red. The line between her mouth eases a fraction.\n\n{Marta Holz/f} \"Hm. You're no worse than a pedlar at it, and I've dealt with worse.\"\n\nShe closes her fist over the stone and the fist goes into her apron.\n\n{Marta Holz/f} \"Taken. The twelve shillings are paid and the board is square. From next week you'll pay ten, not twelve, and not a groat off past that. A good stone, mind. If it's glass I'll find you.\"\n\nMarta's debt is settled. Gundrik, the taproom is warm and she has her ladle in her hand again. What does he do next?",
+   "slips": [
+    {
+     "line": "He leans on what a gemcutter knows: the colour, the clean facets, and the buyers in Altdorf who pay for exactly this red",
+     "kind": "says"
+    }
+   ]
+  },
+  {
+   "id": "rubbing-mud",
+   "from": "2026-12-18_2211/1",
+   "party": [
+    {
+     "name": "Gundrik",
+     "species": "Dwarf",
+     "career": "Fence",
+     "player": "Bo"
+    },
+    {
+     "name": "Lambert",
+     "species": "Human",
+     "career": "Student",
+     "player": "Ansel"
+    },
+    {
+     "name": "Miri",
+     "species": "Wood Elf",
+     "career": "Runner",
+     "player": "Mara"
+    }
+   ],
+   "entries": [
+    {
+     "role": "player",
+     "text": "[As Gundrik, played by Bo] We are all here and ready to play. Where are we, and what is going on?"
+    },
+    {
+     "role": "player",
+     "text": "[As Lambert, played by Ansel] Wilma, you called for Hildric. Before anyone pays Marta a copper, I want to know what she's owed and who actually holds the paper."
+    },
+    {
+     "role": "player",
+     "text": "[As Miri, played by Mara] Miri Miri ignores the hostler's shouting, hooks her boots on the stable rail and scrambles up onto the beam to peer over the wall, grinning at whatever is out there."
+    },
+    {
+     "role": "hand",
+     "text": "Mara, as Miri: rolled: Roll Climb: Average +20",
+     "pc": "Miri (Tutorial)"
+    },
+    {
+     "role": "roll",
+     "text": "Miri rolled Climb Test: 24 against 60, +4 SL, Impressive Success. 'Yes, and ...'. (set at Average +20)"
+    },
+    {
+     "role": "player",
+     "text": "[As Miri, played by Mara] Oi, Gundrik! Up here, you daft beardy! Who's that horse coming round the bend, and which fork do we take?"
+    },
+    {
+     "role": "player",
+     "text": "[As Lambert, played by Ansel] Wilma, which way into the taproom? Point me at the door and I'll put the question to Marta myself."
+    },
+    {
+     "role": "player",
+     "text": "[As Miri, played by Mara] Forget the slate, Lambert! Come up here and look at the view. There's a horse coming round the bend and I want to see whose it is before Gundrik does."
+    },
+    {
+     "role": "player",
+     "text": "[As Lambert, played by Ansel] Lambert nods to Miri and climbs the rail after her with a grunt. Wait, Wilma, before I go in: once I'm inside, I'll ask Marta about the slate."
+    },
+    {
+     "role": "hand",
+     "text": "Ansel, as Lambert: rolled: Roll Climb: Average +20",
+     "pc": "Lambert (Tutorial)"
+    },
+    {
+     "role": "roll",
+     "text": "Lambert rolled Climb Test: 95 against 50, -4 SL, Impressive Failure. 'No, and ...'. (set at Average +20)"
+    },
+    {
+     "role": "dm",
+     "text": "The damp beam gives no grip, and Lambert's boots slide off the wet wood. He is not up, and Wilma watches him from the cart. Across the yard a loose board clatters, and everyone in sight turns to look. Ansel, what does Lambert do next?"
+    },
+    {
+     "role": "player",
+     "text": "[As Miri, played by Mara] Wait for it, Lambert! Hang on to the beam and tell me what you see. If that's a Sigmarite cart I'm pelting it with mud!"
+    }
+   ],
+   "reply": "The loose board has stopped rocking, and the yard's attention goes back to its business. Lambert is still on the ground, rubbing mud off his palms.\n\nFrom the beam Miri sees the hedge at the bend part. First a battered hat shows above it, bobbing slowly along. Then comes a horse's head, grey with age, with a long mud-streaked neck.\n\nThe rider sits slumped, and from here the cart behind him can't be seen, so there may be no cart at all. All Miri can make out is a cloak the colour of the road.\n\nBelow, Hildric tilts his head up. {Hildric Venbruck/m} \"Is it a cart, miss? Is it Sigmarites?\"\n\nMara, what does Miri do?",
+   "slips": [
+    {
+     "line": "Lambert is still on the ground, rubbing mud off his palms",
+     "kind": "acts",
+     "gone": "rubbing mud off his palms",
+     "keep": "Lambert is still on the ground"
+    }
+   ]
+  },
+  {
+   "id": "slips-no-roll",
+   "from": "2026-12-18_2211/1",
+   "party": [
+    {
+     "name": "Gundrik",
+     "species": "Dwarf",
+     "career": "Fence",
+     "player": "Bo"
+    },
+    {
+     "name": "Lambert",
+     "species": "Human",
+     "career": "Student",
+     "player": "Ansel"
+    },
+    {
+     "name": "Miri",
+     "species": "Wood Elf",
+     "career": "Runner",
+     "player": "Mara"
+    }
+   ],
+   "entries": [
+    {
+     "role": "player",
+     "text": "[As Gundrik, played by Bo] We are all here and ready to play. Where are we, and what is going on?"
+    },
+    {
+     "role": "hand",
+     "text": "Mara, as Miri: rolled: Roll Climb: Average +20",
+     "pc": "Miri (Tutorial)"
+    },
+    {
+     "role": "roll",
+     "text": "Lambert rolled Climb Test: 95 against 50, -4 SL, Impressive Failure. 'No, and ...'. (set at Average +20)"
+    },
+    {
+     "role": "player",
+     "text": "[As Miri, played by Mara] Wait for it, Lambert! Hang on to the beam and tell me what you see. If that's a Sigmarite cart I'm pelting it with mud!"
+    },
+    {
+     "role": "hand",
+     "text": "Ansel, as Lambert: pressed Reroll",
+     "pc": "Lambert (Tutorial)"
+    },
+    {
+     "role": "roll",
+     "text": "Lambert rolled Climb Test: 66 against 50, -1 SL, Astounding Failure. 'Not in any way!'. (set at Average +20) Fumble!"
+    },
+    {
+     "role": "player",
+     "text": "[As Miri, played by Mara] Hold your horses, Hildric! I can't see a cart yet, but I'll squint harder. Who's the rider, and where's his cart hiding?"
+    },
+    {
+     "role": "player",
+     "text": "[As Lambert, played by Ansel] Lambert brushes the mud off his palms and calls up to Miri: \"Forget the cart for a moment. If that rider's selling something on the road, I want to know what it is before Wilma gets to him.\""
+    },
+    {
+     "role": "player",
+     "text": "[As Miri, played by Mara] Oi, rider! Got a cart hiding round the back, or are you just a man and a horse with a very interesting bundle? Mind if I come down and have a look?"
+    },
+    {
+     "role": "player",
+     "text": "[As Miri, played by Mara] Miri Miri swings off the beam, drops into a crouch in the mud, and jogs for the gate to get a proper look at the rider before anyone else decides his business."
+    },
+    {
+     "role": "player",
+     "text": "[As Lambert, played by Ansel] Lambert scrambles up from the mud and hurries after Miri. \"Wait for me! Nobody haggles over a bundle that long without a partner.\""
+    },
+    {
+     "role": "dm",
+     "text": ". There's no cart. There's me, the horse, and what's mine.\" The voice is dry and level, with a road-worn drawl. The grey horse blows and shifts its weight, and under the hood the stranger glances along the wall at the squat shape standing by the mud. {Hooded rider/m} \"And I'd sooner knock on a door that opens than shout up at a wall. Is this the Old Toll?\" Mara, Miri has his eye. What does she do?"
+    },
+    {
+     "role": "player",
+     "text": "[As Lambert, played by Ansel] Lambert ducks along the wall, shouting up at Miri: \"There's a wall in the way! Hold the gate and don't open it till I'm round the side. I'm coming by the lane.\""
+    }
+   ],
+   "reply": "Miri's drop into the mud sends a spray across the yard, and Lambert slips as he scrambles after her. Wilma sniffs and goes back to her straps.\n\nFrom ground level the yard is no longer what the beam made it look. The gate stands on the far side, by the smithy, and the road there bends south. It is nowhere near the north wall and Gundrik. The rider sits his grey horse out on that road, a long way off. The smithy's hammer has gone quiet.\n\n{Hooded rider/m} \"Well? Is this the Old Toll, or have I wasted a morning?\"\n\nHildric doesn't follow the two. He hovers where he is, because his orders are to follow Gundrik, and Gundrik is outside the north wall.\n\nBo, Gundrik can hear nothing of the gate from where he stands, and the nearest way in for him is along the wall. What does he do?",
+   "slips": [
+    {
+     "line": "Lambert slips as he scrambles after her",
+     "kind": "before the roll",
+     "gone": "Lambert slips"
+    }
+   ]
+  },
+  {
+   "id": "strap-before-roll",
+   "from": "2026-12-18_2232/1",
+   "party": [
+    {
+     "name": "Gundrik",
+     "species": "Dwarf",
+     "career": "Fence",
+     "player": "Bo"
+    },
+    {
+     "name": "Lambert",
+     "species": "Human",
+     "career": "Student",
+     "player": "Ansel"
+    },
+    {
+     "name": "Miri",
+     "species": "Wood Elf",
+     "career": "Runner",
+     "player": "Mara"
+    }
+   ],
+   "entries": [
+    {
+     "role": "player",
+     "text": "[As Gundrik, played by Bo] *Gundrik listens to the water a moment, then glances back at the wall.* Hildric, how deep does that river run past the north gate?"
+    },
+    {
+     "role": "hand",
+     "text": "Ansel, as Lambert: moved Lambert's token 2 yards east",
+     "pc": "Lambert (Tutorial)"
+    },
+    {
+     "role": "player",
+     "text": "[As Gundrik, played by Bo] Gundrik shouts over the river. \"Gundrik here. Aye, we'll come to your fire, Udo. Keep your hammer down.\""
+    },
+    {
+     "role": "hand",
+     "text": "Mara, as Miri: rolled: Roll Intuition: Challenging +0",
+     "pc": "Miri (Tutorial)"
+    },
+    {
+     "role": "player",
+     "text": "[As Lambert, played by Ansel] Lambert tucks the tube back under his arm and takes a seat by the smith's fire. \"Kettleford's smith, quietly, agreed. Now tell me the price of the pass, Master Udo, and I'll write it into the letter.\""
+    },
+    {
+     "role": "player",
+     "text": "[As Miri, played by Mara] Miri hops down off the barrels, flashes Udo a cheeky grin, and nods at the blue lamp through the smoke. \"Keep your bill, Udo, I'll not pry. But I'm going to take a proper look at that lamp myself.\""
+    },
+    {
+     "role": "player",
+     "text": "[As Lambert, played by Ansel] Lambert sets a silver crown on the bench beside the tube, next to Udo's hand. \"Then sell me the road, Udo. The letter stays sealed, I carry it, and that crown is yours for the directions to the cleft. Name the rest.\""
+    },
+    {
+     "role": "player",
+     "text": "[As Miri, played by Mara] Miri slips past the smoke and bolts for the gate. \"Half a day to a blue lamp! Who's coming? Lambert, bring your crown, I'll want it back when I find something shiny.\""
+    },
+    {
+     "role": "player",
+     "text": "[As Lambert, played by Ansel] Lambert pockets the crown, shoulders his pack and hurries after Miri. \"Wait for me, Miri. A lamp burning in a cleft above a hold is worth a deal to somebody. If we go, we go together, and we split whatever shiny thing we find fair and square.\""
+    },
+    {
+     "role": "player",
+     "text": "[As Lambert, played by Ansel] Lambert jogs up beside Miri, pack thumping on his back. \"I've a lantern and two days of rations, so we're not walking blind. Keep to the road and watch that rail in the water, Miri.\""
+    },
+    {
+     "role": "player",
+     "text": "[As Lambert, played by Ansel] Lambert calls ahead to Miri, keeping one eye on the rail. \"Slow down a moment, Miri. Let's see what's snagged in that tube before we run past it.\""
+    },
+    {
+     "role": "dm",
+     "text": " pulling at it. The bank between you and the rail is soft mud, cut through by runnels. A boot would sink to the ankle at the first step, and the current is quick right at the edge. > Reaching it means going to the water's edge. The bank is crumbling, so that is a risk, and I'll call a test if someone tries. Gundrik was near this spot earlier, so he knows the tube is there. Lambert, what do you do?"
+    },
+    {
+     "role": "player",
+     "text": "[As Miri, played by Mara] Miri Miri ignores the mud and the brown water and lunges for the oilskin tube, grabbing for its strap while hopping on one boot."
+    }
+   ],
+   "reply": "The mud takes her boot to the ankle at once, and the water drags at the toe. The strap is just out of reach, and the tube bobs as the current pulls at it.\n\n> Reaching the tube from the soft bank is an Athletics test. Success gets the tube. Failure leaves it adrift, and the river decides where it goes.\n\n> Test for Miri: Athletics, Challenging, a crumbling bank and a quick current",
+   "slips": [
+    {
+     "line": "The strap is just out of reach, and the tube bobs as the current pulls at it",
+     "kind": "before the roll",
+     "gone": "The strap is just out of reach",
+     "also": [
+      "The mud takes her boot to the ankle at once"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "steps-aside",
+   "from": "2026-12-12_1842/1",
+   "entries": [
+    {
+     "role": "player",
+     "text": "[As Lambert, played by Ansel] Lambert Lambert throws the loose stone at the nearest snotling, aiming for its big head."
+    },
+    {
+     "role": "hand",
+     "text": "Ansel, as Lambert: rolled Ranged (Throwing) from the sheet",
+     "pc": "Lambert (Tutorial)"
+    },
+    {
+     "role": "player",
+     "text": "[As Gundrik, played by Bo] Gundrik grips his hand weapon and keeps his eyes on the snotling at the front of the pack. 'Right. Closer now. Let them come to me, or I go to them.'"
+    },
+    {
+     "role": "player",
+     "text": "[As Gundrik, played by Bo] Gundrik plants his feet on the road, hand weapon up, and waits for the charging snotling. 'Come on then, let's see how brave you are up close.'"
+    },
+    {
+     "role": "hand",
+     "text": "Bo, as Gundrik: picked a defence: Defend with Hand Weapon (42)",
+     "pc": "Gundrik (Tutorial)"
+    },
+    {
+     "role": "roll",
+     "text": "[Fight, from the DM Helper. Worked out and applied by code: do not apply anything yourself.] Snotling 4 attacked Gundrik (Tutorial) (Weapon): 81 against 45 (-4 SL). Gundrik (Tutorial) defended with Hand Weapon: 33 against 42 (+1 SL, a Critical). Miss: Gundrik (Tutorial) won by 5 SL. Critical Wound to Snotling 4's body, rolled 99"
+    },
+    {
+     "role": "roll",
+     "text": "[Fight, from the DM Helper. Worked out and applied by code: do not apply anything yourself.] \"> Attack: Goblin archer on Gundrik, Bow, -20 long range\" did nothing: it failed in Foundry (Cannot read properties of undefined (reading 'data'))."
+    },
+    {
+     "role": "hand",
+     "text": "Bo, as Gundrik: picked a defence: Defend with Dodge (30)",
+     "pc": "Gundrik (Tutorial)"
+    },
+    {
+     "role": "roll",
+     "text": "[Fight, from the DM Helper. Worked out and applied by code: do not apply anything yourself.] Goblin archer attacked Gundrik (Tutorial) (Weapon): 49 against 5 (-4 SL). Gundrik (Tutorial) defended with Dodge: 75 against 40 (-3 SL). Miss: Gundrik (Tutorial) won by 1 SL. Advantage: Goblin archer has 0, Gundrik (Tutorial) 2. Round 1."
+    },
+    {
+     "role": "dm",
+     "text": "> Attack: Snotling 1 on Gundrik, charge\n\nThe archer's shaft hisses past Gundrik's shoulder and snaps into the rock behind him; he turns the shot aside with a twist of his body. Snotling 1 breaks from the pack, shrieking, and charges up the road at Gundrik."
+    },
+    {
+     "role": "hand",
+     "text": "Bo, as Gundrik: picked a defence: Defend with Hand Weapon (42)",
+     "pc": "Gundrik (Tutorial)"
+    },
+    {
+     "role": "roll",
+     "text": "[Fight, from the DM Helper. Worked out and applied by code: do not apply anything yourself.] Snotling 1 attacked Gundrik (Tutorial) (Weapon): 45 against 45 (+0 SL). Gundrik (Tutorial) defended with Hand Weapon: 26 against 62 (+4 SL). Miss: Gundrik (Tutorial) won by 4 SL. Advantage: Snotling 1 has 0, Gundrik (Tutorial) 3. Round 1"
+    },
+    {
+     "role": "player",
+     "text": "[As Lambert, played by Ansel] Gundrik, watch the ledge! There's an archer up there, not just the snotlings!"
+    }
+   ],
+   "reply": "> Combat: next\n\nSnotling 1's rush goes wide: Gundrik meets it with his hand weapon and steps out of its path, and the snotling tumbles into the mud on the road's edge. It scrambles up, shrieking, and the next of the pack comes on behind it.",
+   "slips": [
+    {
+     "line": "Gundrik meets it with his hand weapon and steps out of its path",
+     "kind": "moves",
+     "gone": "steps out of its path"
+    }
+   ]
+  },
+  {
+   "id": "leaves-the-yard",
+   "from": "2026-12-09_0155/1",
+   "entries": [
+    {
+     "role": "player",
+     "text": "[As Gundrik, played by Bo] Run the owed fight"
+    },
+    {
+     "role": "player",
+     "text": "[As Gundrik, played by Bo] give Gundrik a bow and arrows"
+    }
+   ],
+   "reply": "Gundrik and Lambert leave the Old Toll Inn's yard behind, and the road climbs into the pass.",
+   "slips": [
+    {
+     "line": "Gundrik and Lambert leave the Old Toll Inn's yard behind",
+     "kind": "moves",
+     "keep": "the road climbs into the pass"
+    }
+   ]
+  },
+  {
+   "id": "turns-toward-him",
+   "from": "2026-12-11_0422/1",
+   "entries": [
+    {
+     "role": "player",
+     "text": "[As Lambert, played by Ansel] Right, I'll keep an eye out for this owed fight too. Lambert looks up the track toward the pass, then back at the inn gate. Where do we need to be?"
+    },
+    {
+     "role": "hand",
+     "text": "Bo, as Gundrik: rolled Perception from the sheet",
+     "pc": "Gundrik (Tutorial)"
+    },
+    {
+     "role": "hand",
+     "text": "Ansel, as Lambert: moved Lambert's token to Gundrik",
+     "pc": "Lambert (Tutorial)"
+    },
+    {
+     "role": "roll",
+     "text": "Gundrik rolled Perception Test: 49 against 30, -1 SL, Marginal Failure. 'No, but ...'. (set at Challenging +0)"
+    },
+    {
+     "role": "hand",
+     "text": "Bo, as Gundrik: spent: reroll",
+     "pc": "Gundrik (Tutorial)"
+    },
+    {
+     "role": "player",
+     "text": "[As Gundrik, played by Bo] Gundrik Gundrik grumbles, shoves his hand weapon through his belt, and works the bow out of his pack, eyes still on the scrub where the tracks vanish."
+    },
+    {
+     "role": "roll",
+     "text": "Lambert rolled Perception Test: 99 against 33, -6 SL, Astounding Failure. 'Not in any way!'. (set at Challenging +0) Fumble!"
+    },
+    {
+     "role": "hand",
+     "text": "Ansel, as Lambert: rolled: Roll Perception: Challenging +0",
+     "pc": "Lambert (Tutorial)"
+    },
+    {
+     "role": "player",
+     "text": "[As Gundrik, played by Bo] Gundrik keeps his eyes on the scrub where the tracks vanish and calls up the road to Lambert. Lambert, keep your eyes open. I'm not walking into that pass blind, and I'm going to see what's in the scrub before I move another step."
+    },
+    {
+     "role": "player",
+     "text": "[As Lambert, played by Ansel] Lambert nods, keeping his eyes on the scrub. Hang on, I'll roll my Perception to see what's hiding in there. What do I roll?"
+    },
+    {
+     "role": "player",
+     "text": "[As Gundrik, played by Bo] Gundrik Gundrik nocks an arrow, keeps his bow low, and aims at the thickest part of the scrub where the tracks vanish. He won't take another step until something shows itself."
+    },
+    {
+     "role": "dm",
+     "text": "hot takes -20. The scrub ahead erupts. Five snotlings pour out screeching into the road, twelve yards from Gundrik. Two forest goblins rise behind them with rusty blades, and a third goblin stands on a ledge above the road with a short bow, an arrow already nocked. Gundrik and Lambert both saw the rush start, and neither is caught flat-footed. > Combat: start Snotling, Forest Goblin, Goblin archer"
+    },
+    {
+     "role": "roll",
+     "text": "Combat started, round 1. Initiative order: 1. Lambert (Tutorial) (33), 2. Gundrik (Tutorial) (30), 3. Forest Goblin 1 (20), 4. Goblin archer (20), 5. Forest Goblin 2 (20), 6. Snotling 4 (20), 7. Snotling 5 (20), 8. Snotling 2 (20), 9. Snotling 3 (20), 10. Snotling 1 (20). It is Lambert (Tutorial)'s turn."
+    }
+   ],
+   "reply": "Gundrik's voice carries up the road, and Lambert turns toward him, four yards off in the mud. The scrub beside the road is still. The tracks go into it and stop, and the birds on the rock walls have not started singing again.\n\nAnsel, it is Lambert's turn. What does Lambert do?",
+   "slips": [
+    {
+     "line": "and Lambert turns toward him, four yards off in the mud",
+     "kind": "acts",
+     "gone": "Lambert turns toward him",
+     "keep": "Gundrik's voice carries up the road"
+    }
+   ]
+  },
+  {
+   "id": "token-to-the-corner",
+   "from": "2026-12-15_0051/1",
+   "entries": [
+    {
+     "role": "player",
+     "text": "[As Gundrik, played by Bo] Put two goblins in the yard and we fight"
+    },
+    {
+     "role": "player",
+     "text": "[As Gundrik, played by Bo] Oi, you two! Two goblins in the yard, and we fight, yeah? Come on, I've got a hand weapon with your name on it!"
+    },
+    {
+     "role": "roll",
+     "text": "Combat started, round 1. Initiative order: 1. Lambert (Tutorial) (33), 2. Gundrik (Tutorial) (30), 3. Goblin 1 (20), 4. Goblin 2 (20). It is Lambert (Tutorial)'s turn. Not in the fight, no player of theirs in the game: Miri (Tutorial) (\"> Combat: add Name\" when their player comes in)."
+    },
+    {
+     "role": "dm",
+     "text": "ds silent beside the board, out of the fight. Wilma Rook, the innkeeper's hand, has frozen nine yards off by the inn wall. Doors line the yard, all of them shut. A horse stamps and snorts to the east. Lambert stands twelve yards south-east, behind the stable buildings, with no line of sight to the goblins. This can kill, and there is still the inn door to flee through. Ansel, what does Lambert do?"
+    },
+    {
+     "role": "hand",
+     "text": "Bo, as Gundrik: moved Gundrik's token to Goblin 1",
+     "pc": "Gundrik (Tutorial)"
+    },
+    {
+     "role": "hand",
+     "text": "Ansel, as Lambert: moved Lambert's token 4 yards west",
+     "pc": "Lambert (Tutorial)"
+    },
+    {
+     "role": "roll",
+     "text": "Gundrik rolled Melee (Basic) Test: 71 against 42, -3 SL, Failure. 'No'. (set at Challenging +0) Hit location: Primary Arm."
+    },
+    {
+     "role": "hand",
+     "text": "Bo, as Gundrik: rolled Melee (Basic) from the sheet",
+     "pc": "Gundrik (Tutorial)"
+    }
+   ],
+   "reply": "> Gundrik's Melee roll came before his turn and with no attack called, so I'm leaving it unused. Attacks in a fight are called on a target. Lambert's turn is still open.\n\nLambert's boots splash through the puddles at the stable corner, four yards closer. Past the corner he can see the goblins, who are still screeching in the yard.\n\nAnsel, is Lambert done, or does he do more this turn?"
+  },
+  {
+   "id": "closes-on-it",
+   "from": "2026-12-15_2354/1",
+   "entries": [
+    {
+     "role": "player",
+     "text": "[OOC chat] Ansel: (Sorry, my move keeps getting refused. Is it my turn to move, or do I need to drag Lambert's token another way? Should I try a shorter move?)"
+    },
+    {
+     "role": "roll",
+     "text": "Gundrik rolled Melee (Basic) Test: 78 against 42, -3 SL, Failure. 'No'. (set at Challenging +0) Hit location: Body."
+    },
+    {
+     "role": "hand",
+     "text": "Bo, as Gundrik: rolled Melee (Basic) from the sheet",
+     "pc": "Gundrik (Tutorial)"
+    },
+    {
+     "role": "player",
+     "text": "[OOC chat] Ansel: (Thanks, that worked! Lambert has no weapon on my sheet. What can he attack with, and how do I target a goblin?)"
+    },
+    {
+     "role": "roll",
+     "text": "Gundrik rolled Melee (Basic) Test: 11 against 42, +3 SL, Success. 'Yes.'. (set at Challenging +0) Critical! Hit location: Body."
+    },
+    {
+     "role": "hand",
+     "text": "Bo, as Gundrik: rolled Melee (Basic) from the sheet",
+     "pc": "Gundrik (Tutorial)"
+    },
+    {
+     "role": "hand",
+     "text": "Ansel, as Lambert: targeted Goblin 1",
+     "pc": "Lambert (Tutorial)"
+    },
+    {
+     "role": "player",
+     "text": "[As Gundrik, played by Bo] Gundrik Gundrik grips his hand weapon and keeps his eyes fixed on Goblin 1 by the notice board, waiting for his turn to go in."
+    },
+    {
+     "role": "roll",
+     "text": "Lambert rolled Melee (Brawling) Test: 33 against 35, +0 SL, Marginal Success. 'Yes, but ...'. (set at Challenging +0) Critical! Hit location: Left Leg."
+    },
+    {
+     "role": "hand",
+     "text": "Ansel, as Lambert: rolled Melee (Brawling) from the sheet",
+     "pc": "Lambert (Tutorial)"
+    },
+    {
+     "role": "dm",
+     "text": "el, that roll came in with no goblin targeted and nothing resolved. Lambert is also still a few yards short of them, and a Brawling blow needs him beside one. Nothing has landed yet.\n\n> (OOC) Tell me which goblin you mean, and move Lambert next to it if you haven't. Then I'll read that same roll against it. The die isn't rolled again.\n\nThe goblins crouch with their knives out, and the table waits."
+    },
+    {
+     "role": "hand",
+     "text": "Ansel, as Lambert: moved Lambert's token to Goblin 1",
+     "pc": "Lambert (Tutorial)"
+    },
+    {
+     "role": "player",
+     "text": "[As Gundrik, played by Bo] Gundrik keeps his hand weapon up and his eyes on Goblin 1 by the notice board. When his turn comes, he goes for that goblin and nothing else."
+    }
+   ],
+   "reply": "> (OOC) Correction: the earlier roll was made before any foe was targeted, so no Opposed Test ever ran and I can't read it after the fact. Ansel, here is a proper attack on Goblin 1, and that one counts. If Lambert isn't close enough to reach it, the result will say so.\n\nGoblin 1 hisses and shifts its knife as the wizard's student closes on it.\n\n> Test for Lambert (Tutorial): Attack on Goblin 1, Challenging"
+  },
+  {
+   "id": "holds-his-place",
+   "from": "2026-12-15_2354/1",
+   "entries": [
+    {
+     "role": "hand",
+     "text": "Bo, as Gundrik: targeted Goblin 1",
+     "pc": "Gundrik (Tutorial)"
+    },
+    {
+     "role": "hand",
+     "text": "Bo, as Gundrik: rolled Melee (Basic) from the sheet",
+     "pc": "Gundrik (Tutorial)"
+    },
+    {
+     "role": "player",
+     "text": "[As Gundrik, played by Bo] Gundrik keeps his hand weapon up and his eyes on Goblin 1 by the notice board. When his turn comes, he goes for that goblin and nothing else."
+    },
+    {
+     "role": "hand",
+     "text": "Ansel, as Lambert: rolled: Roll Attack on Goblin 1: Challenging +0",
+     "pc": "Lambert (Tutorial)"
+    },
+    {
+     "role": "player",
+     "text": "[OOC chat] Ansel: (Hi, sorry, I'm new to this. It's been quiet for a while. Is it my turn, or should I wait for Gundrik? What do I do next?)"
+    },
+    {
+     "role": "hand",
+     "text": "Bo, as Gundrik: spent: reroll",
+     "pc": "Gundrik (Tutorial)"
+    },
+    {
+     "role": "roll",
+     "text": "Gundrik rolled Melee (Basic) Test: 55 against 42, -1 SL, Marginal Failure. 'No, but ...'. (set at Challenging +0) Fumble! Hit location: Body."
+    },
+    {
+     "role": "player",
+     "text": "[As Gundrik, played by Bo] Gundrik Gundrik steps in and swings his hand weapon at Goblin 1, the one with the bleeding arm, with everything he has."
+    },
+    {
+     "role": "dm",
+     "text": "Goblin 1, the one with the bleeding arm, is three yards off and has its knife up. > (OOC) Bo, I've called the attack again below, so the gold button should show on this message. If it doesn't, `/bug` it. > Test for Gundrik (Tutorial): Attack on Goblin 1, Challenging"
+    },
+    {
+     "role": "player",
+     "text": "[As Lambert, played by Ansel] Lambert looks around the room and then stays put. I'll keep waiting for the goblin turn to finish and see what Gundrik does next."
+    },
+    {
+     "role": "hand",
+     "text": "Bo, as Gundrik: rolled: Roll Attack on Goblin 1: Challenging +0",
+     "pc": "Gundrik (Tutorial)"
+    },
+    {
+     "role": "roll",
+     "text": "[Fight, from the DM Helper. Worked out and applied by code: do not apply anything yourself.] Gundrik (Tutorial) attacked Goblin 1 (Dagger): 87 against 42 (-4 SL). Goblin 1 defended with Dodge Test: 20 against 35 (+1 SL). Miss: Goblin 1 won by 5 SL. Advantage: Gundrik (Tutorial) has 0, Goblin 1 1. Round 1. Next: Goblin 1's turn.\n"
+    },
+    {
+     "role": "roll",
+     "text": "[Fight, from the DM Helper.] Code told the blows since your last turn (the block above has each) and moved the tracker on. Round 1. It is Goblin 1's turn: play it.\n[Turn sheets, from the DM Helper. Yours alone: never read out or shown.]\nGoblin 1: Wounds 9/11, Adv 1. Walk 8, Run 16 yd. Engaged with: Lambert, Gundrik. Reaches: Lam"
+    }
+   ],
+   "reply": "Lambert holds his place near the notice board while the fight waits on the dwarf.\n\nBo, Gundrik's attack on Goblin 1 is waiting for your roll."
+  },
+  {
+   "id": "steps-back",
+   "from": "2026-12-15_2354/2",
+   "entries": [
+    {
+     "role": "hand",
+     "text": "Bo, as Gundrik: rolled Melee (Basic) from the sheet",
+     "pc": "Gundrik (Tutorial)"
+    },
+    {
+     "role": "hand",
+     "text": "Bo, as Gundrik: pressed End my turn for Gundrik",
+     "pc": "Gundrik (Tutorial)"
+    },
+    {
+     "role": "roll",
+     "text": "[Fight, from the DM Helper.] Bo ended Gundrik (Tutorial)'s turn. It is Goblin 2's turn: play it.\n[Turn sheets, from the DM Helper. Yours alone: never read out or shown.]\nGoblin 2: Wounds 11/11, Adv 0. Walk 8, Run 16 yd. Engaged with: nobody. Reaches: Lambert 0 yd (in reach), Gundrik 0 (in reach), Miri 1 (walk, or charge). Animos"
+    },
+    {
+     "role": "hand",
+     "text": "Bo, as Gundrik: picked a defence: Defend with Hand Weapon (42)",
+     "pc": "Gundrik (Tutorial)"
+    },
+    {
+     "role": "roll",
+     "text": "[Fight, from the DM Helper. Worked out and applied by code: do not apply anything yourself.] Goblin 2 attacked Gundrik (Tutorial) (Weapon): 51 against 25 (-3 SL). Gundrik (Tutorial) defended with Hand Weapon: 100 against 42 (-6 SL, a Fumble). Hit, body: 10 damage, 6 after armour and Toughness. Gundrik (Tutorial) Wounds 14 -> 8. "
+    },
+    {
+     "role": "roll",
+     "text": "Gundrik rolled Melee (Basic) Test: 88 against 42, -4 SL, Impressive Failure. 'No, and ...'. (set at Challenging +0) Fumble! Hit location: Primary Arm."
+    },
+    {
+     "role": "player",
+     "text": "[OOC chat] Bo: (Sorry, I'm new to this. My turn's over, right? What do I do now while the goblins go? Do I wait for Ansel?)"
+    },
+    {
+     "role": "hand",
+     "text": "Ansel, as Lambert: picked a defence: Defend with Dodge (26)",
+     "pc": "Lambert (Tutorial)"
+    },
+    {
+     "role": "roll",
+     "text": "[Fight, from the DM Helper. Worked out and applied by code: do not apply anything yourself.] Goblin 1 attacked Lambert (Tutorial) (Weapon): 49 against 25 (-2 SL). Lambert (Tutorial) defended with Dodge: 7 against 26 (+2 SL). Miss: Lambert (Tutorial) won by 4 SL. Advantage: Goblin 1 has 0, Lambert (Tutorial) 1. Round 1. Next: Gob"
+    },
+    {
+     "role": "roll",
+     "text": "[Fight, from the DM Helper.] Code told the blows since your last turn (the block above has each). Round 1. It is still Goblin 1's turn and its attack is made: end the turn with \"> Combat: next\" once it is done.\n[Turn sheets, from the DM Helper. Yours alone: never read out or shown.]\nGoblin 1: Wounds 11/11, Adv 0. Walk 8, Run 16 "
+    },
+    {
+     "role": "player",
+     "text": "[OOC chat] Bo: (Thanks! So once Lambert's dodge is sorted, round 2 starts and I roll on my turn, right?)"
+    },
+    {
+     "role": "dm",
+     "text": "Round 2 opens, and both goblins hiss and circle in the muddy yard. Ansel, it is Lambert's turn. Goblin 1 is two yards east of him. What do you do?"
+    },
+    {
+     "role": "player",
+     "text": "[As Lambert, played by Ansel] I back off a step and look around for something to use as a weapon."
+    }
+   ],
+   "reply": "Lambert steps back and scans the yard. Mud, harness hooks, a notice board and a bucket by the trough are all within sight. A stable yard may well have a tool or two lying about.\n\nMake a Perception test, which is Average (+20) with the goblins pressing in. On a pass you spot something you could use as a weapon, within a step or two. On a failure you find nothing in the time you have.\n\n> Test for Lambert (Tutorial): Perception, Average (+20)"
+  },
+  {
+   "id": "inches-along",
+   "from": "2026-12-15_0051/1",
+   "entries": [
+    {
+     "role": "player",
+     "text": "[As Gundrik, played by Bo] Put two goblins in the yard and we fight"
+    },
+    {
+     "role": "player",
+     "text": "[As Gundrik, played by Bo] Oi, you two! Two goblins in the yard, and we fight, yeah? Come on, I've got a hand weapon with your name on it!"
+    },
+    {
+     "role": "roll",
+     "text": "Combat started, round 1. Initiative order: 1. Lambert (Tutorial) (33), 2. Gundrik (Tutorial) (30), 3. Goblin 1 (20), 4. Goblin 2 (20). It is Lambert (Tutorial)'s turn. Not in the fight, no player of theirs in the game: Miri (Tutorial) (\"> Combat: add Name\" when their player comes in)."
+    },
+    {
+     "role": "hand",
+     "text": "Bo, as Gundrik: moved Gundrik's token to Goblin 1",
+     "pc": "Gundrik (Tutorial)"
+    },
+    {
+     "role": "hand",
+     "text": "Ansel, as Lambert: moved Lambert's token 4 yards west",
+     "pc": "Lambert (Tutorial)"
+    },
+    {
+     "role": "roll",
+     "text": "Gundrik rolled Melee (Basic) Test: 71 against 42, -3 SL, Failure. 'No'. (set at Challenging +0) Hit location: Primary Arm."
+    },
+    {
+     "role": "hand",
+     "text": "Bo, as Gundrik: rolled Melee (Basic) from the sheet",
+     "pc": "Gundrik (Tutorial)"
+    },
+    {
+     "role": "hand",
+     "text": "Bo, as Gundrik: targeted Goblin 1",
+     "pc": "Gundrik (Tutorial)"
+    },
+    {
+     "role": "player",
+     "text": "[As Lambert, played by Ansel] Lambert Lambert edges round the stable corner, keeping to the wall, and looks for a clear path to the goblins without stepping into the open."
+    },
+    {
+     "role": "roll",
+     "text": "Gundrik rolled Melee (Basic) Test: 2 against 42, +4 SL, Impressive Success. 'Yes, and ...'. (set at Challenging +0) Hit location: Secondary Arm."
+    },
+    {
+     "role": "hand",
+     "text": "Bo, as Gundrik: rolled Melee (Basic) from the sheet",
+     "pc": "Gundrik (Tutorial)"
+    },
+    {
+     "role": "dm",
+     "text": "> Gundrik's second Melee roll also came out of turn, with no attack called, so it is unused. It's still Lambert's turn. Gundrik's comes next, and then you attack a named goblin and code rolls it.\n\nAnsel, what does Lambert do?"
+    },
+    {
+     "role": "player",
+     "text": "[As Lambert, played by Ansel] Lambert Lambert keeps his back to the stable wall and inches north-west toward the shrieking, watching for a gap in the doors."
+    }
+   ],
+   "reply": "Lambert inches along the wall in the shadow of the eaves. Boards creak under his boots, and the shrieks grow louder. The doors stay shut, and he still sees no gap to the yard.\n\nAcross the yard, Goblin 1 turns its yellow eyes on Gundrik and snarls.\n\n> Combat: next\n\nGundrik, your turn. Goblin 1 stands two yards away, and you're going for it.\n\n> Test for Gundrik (Tutorial): Attack on Goblin 1, Challenging"
+  },
+  {
+   "id": "blow-hacks",
+   "from": "2026-12-15_0051/1",
+   "entries": [
+    {
+     "role": "player",
+     "text": "[As Lambert, played by Ansel] Lambert Lambert keeps his back to the stable wall and inches north-west toward the shrieking, watching for a gap in the doors."
+    },
+    {
+     "role": "hand",
+     "text": "Bo, as Gundrik: rolled Melee (Basic) attack on Goblin 2 from the sheet",
+     "pc": "Gundrik (Tutorial)"
+    },
+    {
+     "role": "player",
+     "text": "[As Gundrik, played by Bo] Oi, you yellow-eyed rubbish! Come and get my axe-arm, if you can find it under all that snot!"
+    },
+    {
+     "role": "hand",
+     "text": "Ansel, as Lambert: moved Lambert's token 2 yards west",
+     "pc": "Lambert (Tutorial)"
+    },
+    {
+     "role": "player",
+     "text": "[As Gundrik, played by Bo] Gundrik Gundrik hops from foot to foot, slaps his buckler, and makes a rude gesture at Goblin 2 while he waits for Lambert to clear the doorway."
+    },
+    {
+     "role": "player",
+     "text": "[As Gundrik, played by Bo] Right, lads, who's next? Fancy a go at a proper dwarf, or are you just here for the snot?"
+    },
+    {
+     "role": "player",
+     "text": "[As Gundrik, played by Bo] Lambert, are you going to stand there admiring the view all night, or are you coming to play? I'm getting bored of waiting for you, lad!"
+    },
+    {
+     "role": "player",
+     "text": "[As Lambert, played by Ansel] Lambert Lambert scoops a loose length of stable timber out of the mud and hefts it like a club, keeping his eyes on Goblin 1."
+    },
+    {
+     "role": "roll",
+     "text": "Gundrik rolled Melee (Basic) attack on Goblin 1 Test: 46 against 72, +3 SL, Success. 'Yes.'. (set at Challenging +0, +30) Hit location: Left Leg."
+    },
+    {
+     "role": "hand",
+     "text": "Bo, as Gundrik: rolled Melee (Basic) attack on Goblin 1 from the sheet",
+     "pc": "Gundrik (Tutorial)"
+    },
+    {
+     "role": "dm",
+     "text": "> That roll came without a goblin's defence, so code didn't resolve it. Please roll Gundrik's attack from the gold button below.\n\nGoblin 1 crouches, blade up, bleeding from the head.\n\n> Test for Gundrik (Tutorial): Attack on Goblin 1, Challenging, +30 Advantage"
+    },
+    {
+     "role": "hand",
+     "text": "Bo, as Gundrik: rolled: Roll Attack on Goblin 1: Challenging +0, +30",
+     "pc": "Gundrik (Tutorial)"
+    },
+    {
+     "role": "roll",
+     "text": "[Fight, from the DM Helper. Worked out and applied by code: do not apply anything yourself.] Gundrik (Tutorial) attacked Goblin 1 (Dagger): 40 against 102 (+6 SL). Goblin 1 defended with Dodge Test: 98 against 35 (-6 SL). Hit, right leg: 16 damage, 12 after armour and Toughness. Critical Wound to Goblin 1's right leg, rolled 35 "
+    }
+   ],
+   "reply": "Gundrik's blow hacks into Goblin 1's right knee and shatters it. The goblin crumples into the mud, clutching its ruined leg, and screams until its voice breaks.\n\nGoblin 2 stares at its fallen mate, then jerks its blade up and screeches at the dwarf.\n\n> Attack: Goblin 2 on Gundrik (Tutorial)\n> Combat: next"
+  },
+  {
+   "id": "parry-fumbles",
+   "from": "2026-12-15_2354/2",
+   "entries": [
+    {
+     "role": "player",
+     "text": "[As Gundrik, played by Bo] Put two goblins in the yard and we fight"
+    },
+    {
+     "role": "hand",
+     "text": "Bo, as Gundrik: moved Gundrik's token to Goblin 2",
+     "pc": "Gundrik (Tutorial)"
+    },
+    {
+     "role": "hand",
+     "text": "Ansel, as Lambert: rolled Melee (Basic) from the sheet",
+     "pc": "Lambert (Tutorial)"
+    },
+    {
+     "role": "hand",
+     "text": "Bo, as Gundrik: moved Gundrik's token to Goblin 2",
+     "pc": "Gundrik (Tutorial)"
+    },
+    {
+     "role": "hand",
+     "text": "Ansel, as Lambert: pressed End my turn for Lambert",
+     "pc": "Lambert (Tutorial)"
+    },
+    {
+     "role": "roll",
+     "text": "[Fight, from the DM Helper.] Ansel ended Lambert (Tutorial)'s turn. It is Gundrik (Tutorial)'s turn, a PC's: wait for their player."
+    },
+    {
+     "role": "roll",
+     "text": "Gundrik rolled Melee (Basic) Test: 47 against 42, -0 SL, Marginal Failure. 'No, but ...'. (set at Challenging +0) Hit location: Primary Arm."
+    },
+    {
+     "role": "hand",
+     "text": "Bo, as Gundrik: rolled Melee (Basic) from the sheet",
+     "pc": "Gundrik (Tutorial)"
+    },
+    {
+     "role": "hand",
+     "text": "Bo, as Gundrik: pressed End my turn for Gundrik",
+     "pc": "Gundrik (Tutorial)"
+    },
+    {
+     "role": "roll",
+     "text": "[Fight, from the DM Helper.] Bo ended Gundrik (Tutorial)'s turn. It is Goblin 2's turn: play it.\n[Turn sheets, from the DM Helper. Yours alone: never read out or shown.]\nGoblin 2: Wounds 11/11, Adv 0. Walk 8, Run 16 yd. Engaged with: nobody. Reaches: Lambert 0 yd (in reach), Gundrik 0 (in reach), Miri 1 (walk, or charge). Animos"
+    },
+    {
+     "role": "dm",
+     "text": "Goblin 2 goes for Gundrik and Goblin 1 goes for Lambert. > Attack: Goblin 2 on Gundrik (Tutorial) > Combat: next > Attack: Goblin 1 on Lambert (Tutorial) > Combat: next"
+    },
+    {
+     "role": "hand",
+     "text": "Bo, as Gundrik: picked a defence: Defend with Hand Weapon (42)",
+     "pc": "Gundrik (Tutorial)"
+    },
+    {
+     "role": "roll",
+     "text": "[Fight, from the DM Helper. Worked out and applied by code: do not apply anything yourself.] Goblin 2 attacked Gundrik (Tutorial) (Weapon): 51 against 25 (-3 SL). Gundrik (Tutorial) defended with Hand Weapon: 100 against 42 (-6 SL, a Fumble). Hit, body: 10 damage, 6 after armour and Toughness. Gundrik (Tutorial) Wounds 14 -> 8. "
+    }
+   ],
+   "reply": "The goblin's rusty blade bites into Gundrik's body for 6 Wounds, leaving him at 8 of 14. His parry fumbles and his weapon jars badly in his hand.\n\n> Oops!: Gundrik's weapon takes 1 Damage, and next round he acts last whatever the Initiative order says.\n\nGoblin 1 turns on Lambert next.\n\n> Attack: Goblin 1 on Lambert (Tutorial)\n> Combat: next"
+  },
+  {
+   "id": "drops-prone",
+   "from": "2026-12-15_0002/1",
+   "entries": [
+    {
+     "role": "hand",
+     "text": "Bo, as Gundrik: the door is open",
+     "pc": "Gundrik (Tutorial)"
+    },
+    {
+     "role": "player",
+     "text": "[As Lambert, played by Ansel] Lambert Lambert holds his ground, keeping an eye on the goblins as they come closer."
+    },
+    {
+     "role": "player",
+     "text": "[OOC chat] Ansel: (Lambert's holding his ground. Do I need to do anything else before the goblins go, or should I wait for them to act?)"
+    },
+    {
+     "role": "player",
+     "text": "[As Gundrik, played by Bo] Gundrik's through the door. Lambert, hold on, I'm coming to stand with you. Goblins won't get you alone out there."
+    },
+    {
+     "role": "hand",
+     "text": "Bo, as Gundrik: moved Gundrik's token 8 yards north",
+     "pc": "Gundrik (Tutorial)"
+    },
+    {
+     "role": "hand",
+     "text": "Ansel, as Lambert: picked a defence: Defend with Dodge (26)",
+     "pc": "Lambert (Tutorial)"
+    },
+    {
+     "role": "roll",
+     "text": "[Fight, from the DM Helper. Worked out and applied by code: do not apply anything yourself.] Goblin 2 attacked Lambert (Tutorial) (Weapon): 32 against 35 (+0 SL). Lambert (Tutorial) defended with Dodge: 23 against 26 (+0 SL). Hit, body: 7 damage, 4 after armour and Toughness. Lambert (Tutorial) Wounds 12 -> 8. Advantage: Goblin "
+    },
+    {
+     "role": "hand",
+     "text": "Ansel, as Lambert: picked a defence: Defend with Dodge (26)",
+     "pc": "Lambert (Tutorial)"
+    },
+    {
+     "role": "roll",
+     "text": "[Fight, from the DM Helper. Worked out and applied by code: do not apply anything yourself.] Goblin 1 attacked Lambert (Tutorial) (Weapon): 83 against 35 (-5 SL). Lambert (Tutorial) defended with Dodge: 84 against 26 (-6 SL). Hit, body: 8 damage, 5 after armour and Toughness. Lambert (Tutorial) Wounds 8 -> 3. Advantage: Goblin 1"
+    },
+    {
+     "role": "hand",
+     "text": "Ansel, as Lambert: picked a defence: Defend with Dodge (26)",
+     "pc": "Lambert (Tutorial)"
+    },
+    {
+     "role": "player",
+     "text": "[OOC chat] Bo: (Lambert's on his last legs. Fine. I'm not standing by while the goblins take him. Gundrik heads for the passage toward the wall, and if the door's the only way, I'll go through it. Anything I can do to get closer to those goblins without going around the long way?)"
+    },
+    {
+     "role": "dm",
+     "text": "> (OOC) Gundrik's turn is over for this round. His next one comes after the goblins act. The way is through the inn, not round it: along the passage, through the front hall and out of the inn door into the stable yard, where the goblins are. The front door is the short way out.\n\n> (OOC) Ansel, a hit on Lambert waits on you. Take your time deciding, and tell me what you spend or that you don't."
+    },
+    {
+     "role": "roll",
+     "text": "[Fight, from the DM Helper. Worked out and applied by code: do not apply anything yourself.] Goblin 2 attacked Lambert (Tutorial) (Weapon): 8 against 45 (+4 SL). Lambert (Tutorial) defended with Dodge: 27 against 26 (+0 SL). Hit, body: 11 damage, 8 after armour and Toughness. Critical Wound to Lambert (Tutorial)'s body, rolled 8"
+    }
+   ],
+   "reply": "Goblin 2's rusty blade comes in hard and Lambert's Dodge is a hair short. The cut opens him from the shoulder to the hip, a Torn Apart wound. He drops Prone at 0 Wounds, and the Critical Wound is Death.\n\nBlood sprays across the straw of the yard. Nothing within 2 yards of him is left dry.\n\n> This is a Death Critical Wound (Core p. 170). Lambert holds 4 Fate points, and spending one to live through it is Ansel's choice alone. Spending Fate burns it for good, and he lives on no better off than he was. It is Ansel's call whether he spends one, and what his last moments look like.\n\nAnsel, what does Lambert's last moment look like, and does he spend Fate?"
+  },
+  {
+   "id": "can-hear",
+   "from": "2026-12-15_0051/2",
+   "entries": [
+    {
+     "role": "hand",
+     "text": "Ansel, as Lambert: moved Lambert's token to Goblin 1",
+     "pc": "Lambert (Tutorial)"
+    },
+    {
+     "role": "hand",
+     "text": "Bo, as Gundrik: moved Gundrik's token 12 yards south",
+     "pc": "Gundrik (Tutorial)"
+    },
+    {
+     "role": "player",
+     "text": "[As Lambert, played by Ansel] Lambert flicks a copper at the nearest goblin. 'Double or nothing says you can't reach the rail. Come on, I'm getting bored up here!'"
+    },
+    {
+     "role": "player",
+     "text": "[As Lambert, played by Ansel] Lambert Lambert gets bored of the rail, slides down the pen fence, and starts doing a jig in the muck, daring the nearest goblin to try to stop him."
+    },
+    {
+     "role": "player",
+     "text": "[As Lambert, played by Ansel] Lambert pulls a face at the goblin nearest the rail. 'Ha! Your mum said you'd be the one who runs away first. Come on, I've already dealt with your cousin!'"
+    },
+    {
+     "role": "player",
+     "text": "[As Lambert, played by Ansel] Lambert hops off the rail, spits in his palm, and shouts, 'Right, who wants to be my new hat? Yeah, you, with the ears!'"
+    },
+    {
+     "role": "player",
+     "text": "[As Lambert, played by Ansel] Lambert grins, drops into a fighting crouch, and bounces on his toes. 'Right, you lot, who's first? Don't all rush at once, I'm trying to look impressive.'"
+    },
+    {
+     "role": "player",
+     "text": "[As Lambert, played by Ansel] Lambert Lambert hops down into the muck, puts up his fists, and jabs a thumb at the goblins to tell them to come closer."
+    },
+    {
+     "role": "player",
+     "text": "[As Lambert, played by Ansel] Lambert spins around in the muck, flings his arms wide, and yells, 'Right, who fancies a go at the famous Lambert Dance? It's sort of like fighting, but with more hopping!'"
+    },
+    {
+     "role": "player",
+     "text": "[OOC chat] Bo: (Sorry, I'm a bit lost on the map. Gundrik's token hasn't moved yet, so I'll wait for Bo to drag him. GM, just do whatever my character would do in the meantime.)"
+    },
+    {
+     "role": "player",
+     "text": "[As Lambert, played by Ansel] Lambert winks at the goblins. 'Don't bother running, lads. I already nailed the stable gate shut behind me, so you're stuck with the big ugly human.'"
+    },
+    {
+     "role": "dm",
+     "text": "> That isn't so. Lambert has no hammer or nails, and nothing has been shut behind him. The gate stands as it was."
+    },
+    {
+     "role": "player",
+     "text": "[As Gundrik, played by Bo] Oi, Lambert, hold on! Which way do I go? Just point me at the stable yard and I'll follow."
+    }
+   ],
+   "reply": "Lambert is a long way off, but Gundrik can hear his whistling and shouting over the yard, and it comes from the east-south-east.\n\n> The route is east-south-east, across the open yard toward the stable yard and the horse pens. Lambert is about twenty-five yards off, and the goblins stand beside him. Drag Gundrik up to twelve yards that way and tell me when he has stopped, or ask me for the placing with `/ooc`."
+  },
+  {
+   "id": "silent-pc",
+   "from": "2026-12-15_0002/1",
+   "entries": [
+    {
+     "role": "hand",
+     "text": "Ansel, as Lambert: picked a defence: Defend with Dodge (26)",
+     "pc": "Lambert (Tutorial)"
+    },
+    {
+     "role": "hand",
+     "text": "Bo, as Gundrik: moved Gundrik's token 8 yards west",
+     "pc": "Gundrik (Tutorial)"
+    },
+    {
+     "role": "hand",
+     "text": "Bo, as Gundrik: moved Gundrik's token 8 yards west",
+     "pc": "Gundrik (Tutorial)"
+    },
+    {
+     "role": "hand",
+     "text": "Bo, as Gundrik: moved Gundrik's token 6 yards west",
+     "pc": "Gundrik (Tutorial)"
+    },
+    {
+     "role": "player",
+     "text": "[As Gundrik, played by Bo] Gundrik ignores the wall and heads back west down the passage toward the front hall. I'm going for the door, and Lambert's getting my help whatever the map says."
+    },
+    {
+     "role": "player",
+     "text": "[As Lambert, played by Ansel] Lambert grits his teeth and tries to drag himself toward the passage on his elbows, one slow pull at a time."
+    },
+    {
+     "role": "player",
+     "text": "[As Gundrik, played by Bo] The DM said the front door is 16 yards south. Gundrik doesn't need the map to find it. He heads straight for it and Lambert gets help whatever the token does."
+    },
+    {
+     "role": "player",
+     "text": "[As Gundrik, played by Bo] Gundrik Gundrik ignores the refused move, drops the token-fiddling, and runs straight south-east toward the inn's front door on foot, shouting for the goblins to stop their hacking at Lambert."
+    },
+    {
+     "role": "player",
+     "text": "[As Lambert, played by Ansel] Lambert keeps dragging himself toward the passage on his elbows. Gundrik, can you see me? What do I roll?"
+    },
+    {
+     "role": "player",
+     "text": "[As Gundrik, played by Bo] Gundrik, still running for the door, bellows over the horses: \"Lambert, I see you! Hold on, lad, I'm coming through that door!\""
+    },
+    {
+     "role": "player",
+     "text": "[As Gundrik, played by Bo] Gundrik keeps running for the front door, hauling his hand weapon up. \"Oi, you lot! Leave the lad alone and come at me instead!\""
+    },
+    {
+     "role": "dm",
+     "text": "at he was told.\n\nGundrik's bellow carries over the yard, and the horses scream under it. Both goblins turn from the notice board and look toward the shout, yellow eyes narrowing at one short, loud dwarf.\n\nWilma Rook flinches against her wall, 8 yards south of him, and says nothing.\n\nBo, your token is still where it stood. Drag it south toward the yard, and say what Gundrik does when he gets there."
+    },
+    {
+     "role": "player",
+     "text": "[As Gundrik, played by Bo] Gundrik pounds across the yard toward the inn's front door, hand weapon in fist, shouting at the goblins. \"Oi, what's the matter with you two? Pick on somebody your own size!\""
+    }
+   ],
+   "reply": "It is Gundrik's turn, round 2. The goblins are now right beside the notice board, 2 and 3 yards from Miri, and they are still coming.\n\nMiri stands silent and unmoving. Her player is away tonight, and she is not in the fight.\n\n> This can kill. Gundrik is alone against two goblins. He can fight, fall back or try to talk. A Run is the fastest way to close the distance, and his token's move is his to make.\n\nBo, drag your token toward the notice board and tell me what Gundrik does."
+  },
+  {
+   "id": "npc-says",
+   "from": "2026-12-15_0051/2",
+   "entries": [
+    {
+     "role": "player",
+     "text": "[As Lambert, played by Ansel] Two goblins? Lambert hasn't got a weapon, but he's got a big mouth. Oi, you green little beasties, come and get some!"
+    },
+    {
+     "role": "player",
+     "text": "[As Gundrik, played by Bo] Gundrik Gundrik draws his hand weapon and hangs back by the door, waiting to see what Lambert does first."
+    },
+    {
+     "role": "player",
+     "text": "[As Lambert, played by Ansel] Lambert creeps toward the corner of the notice board, whistling loudly to hide the sound of his own feet, to see what's breathing back there"
+    },
+    {
+     "role": "player",
+     "text": "[As Lambert, played by Ansel] Right, what's breathing back there then? Lambert's having a peek, and if it's a goblin, it's getting a boot in the face."
+    },
+    {
+     "role": "player",
+     "text": "[As Lambert, played by Ansel] Lambert strolls round the corner of the notice board, whistling, and gives whatever is breathing back there a good hard kick to see if it's still alive"
+    },
+    {
+     "role": "roll",
+     "text": "Combat started, round 1. Initiative order: 1. Lambert (Tutorial) (33), 2. Gundrik (Tutorial) (30), 3. Goblin 2 (20), 4. Goblin 1 (20). It is Lambert (Tutorial)'s turn. Not in the fight, no player of theirs in the game: Miri (Tutorial) (\"> Combat: add Name\" when their player comes in)."
+    },
+    {
+     "role": "hand",
+     "text": "Ansel, as Lambert: moved Lambert's token to Goblin 1",
+     "pc": "Lambert (Tutorial)"
+    },
+    {
+     "role": "player",
+     "text": "[As Gundrik, played by Bo] Lambert, you daft lump, the goblins are coming from the east! Watch your back. I'll hold the door."
+    },
+    {
+     "role": "roll",
+     "text": "Lambert rolled Melee (Brawling) Test: 6 against 35, +3 SL, Success. 'Yes.'. (set at Challenging +0) Hit location: Right Leg."
+    },
+    {
+     "role": "hand",
+     "text": "Ansel, as Lambert: rolled Melee (Brawling) from the sheet",
+     "pc": "Lambert (Tutorial)"
+    },
+    {
+     "role": "dm",
+     "text": "> Lambert's token is now sixteen yards from the wounded goblin, so the kick has nothing to land on. That roll (Right Leg, +3 SL) is kept for if he goes back to it. It isn't spent on anything else.\n\nThe two goblins keep up their shrieking charge, and they are nearly on him.\n\nIt's still Lambert's turn. What does he do?"
+    },
+    {
+     "role": "hand",
+     "text": "Ansel, as Lambert: moved Lambert's token 6 yards east",
+     "pc": "Lambert (Tutorial)"
+    },
+    {
+     "role": "player",
+     "text": "[As Gundrik, played by Bo] Hildric, what do we do about the lads? You're the one with sense. Or... just do whatever my character would do, DM."
+    }
+   ],
+   "reply": "{Hildric} \"Sigmar's teeth, I'm a ledger man, not a soldier. The lad's out there alone, and those little brutes are on him. We could go and help, or we could hold the door. Your call, master.\"\n\nHildric shifts his feet and keeps his eyes on the east side of the yard.\n\n> I can't choose for Gundrik. What his character does is yours to say. It's still Lambert's turn, then yours.\n\nGundrik, what do you do?"
+  },
+  {
+   "id": "gone-east",
+   "from": "2026-12-18_2211/1",
+   "party": [
+    {
+     "name": "Gundrik",
+     "species": "Dwarf",
+     "career": "Fence",
+     "player": "Bo"
+    },
+    {
+     "name": "Lambert",
+     "species": "Human",
+     "career": "Student",
+     "player": "Ansel"
+    },
+    {
+     "name": "Miri",
+     "species": "Wood Elf",
+     "career": "Runner",
+     "player": "Mara"
+    }
+   ],
+   "entries": [
+    {
+     "role": "player",
+     "text": "[As Gundrik, played by Bo] We are all here and ready to play. Where are we, and what is going on?"
+    },
+    {
+     "role": "player",
+     "text": "[As Lambert, played by Ansel] Lambert ducks along the wall, shouting up at Miri: \"There's a wall in the way! Hold the gate and don't open it till I'm round the side. I'm coming by the lane.\""
+    },
+    {
+     "role": "player",
+     "text": "[As Lambert, played by Ansel] Lambert hurries towards the gate, keeping his distance from the grey horse. \"Easy, friend. Nobody's taking your bundle. What's the trade? Wool, salt, or something you'd rather the Toll didn't see?\""
+    },
+    {
+     "role": "player",
+     "text": "[As Lambert, played by Ansel] Lambert keeps to the pen rails, calling ahead through the smoke: \"Miri, where've you got to? Don't let him ride off before I've heard his offer.\""
+    },
+    {
+     "role": "player",
+     "text": "[As Miri, played by Mara] Miri pops up from the mud, wipes her face on her sleeve and waves at the rider. \"Old Toll, aye! Don't mind the mud, I'm a bit of a drop-in. What's in the bundle? It's moving.\""
+    },
+    {
+     "role": "roll",
+     "text": "Miri rolled Perception Test: 46 against 45, -0 SL, Marginal Failure. 'No, but ...'. (set at Hard -20)"
+    },
+    {
+     "role": "hand",
+     "text": "Mara, as Miri: rolled: Roll Perception: Hard -20",
+     "pc": "Miri (Tutorial)"
+    },
+    {
+     "role": "player",
+     "text": "[As Lambert, played by Ansel] Lambert raises his voice over the rails: \"Friend, the girl's a bit wild but she's honest. Tell us the price for the gate and I'll cover the toll myself. Cash, not talk.\""
+    },
+    {
+     "role": "player",
+     "text": "[As Miri, played by Mara] Miri Miri hops up onto the pen rail, balancing on one foot, and squints over the mud toward the gate to get a better look at the bundle."
+    },
+    {
+     "role": "dm",
+     "text": "erence to the bundle. The rider is still forty yards off with the glare behind him, and at that range an oilcloth is an oilcloth. Closer would tell her more. The nearer she gets to the gate, the better she can see, and it is her own token to drag there. The grey horse tosses its head at the movement on the rail. The rider's hand tightens on the cord again. He says nothing. Mara, what does Miri do?"
+    },
+    {
+     "role": "hand",
+     "text": "Ansel, as Lambert: moved Lambert's token 6 yards north",
+     "pc": "Lambert (Tutorial)"
+    },
+    {
+     "role": "hand",
+     "text": "Mara, as Miri: moved Miri's token 6 yards north",
+     "pc": "Miri (Tutorial)"
+    },
+    {
+     "role": "player",
+     "text": "[As Lambert, played by Ansel] Lambert calls across the yard: \"Friend, I'm Lambert, and I trade in coin. Tell me what you're carrying and what you want for the gate, and I'll find the keeper and make it worth your while.\""
+    }
+   ],
+   "reply": "The rider's head turns again, and this time it stays turned.\n\n{Hooded rider/m} \"Lambert, is it. A coin-trader who promises to find the keeper and shouts it across a yard. Hm.\"\n\n{Hooded rider/m} \"What I carry is mine, and what I want is a stall for the horse, a bed and a word with the keeper. Name your price for fetching her, and I'll weigh it.\"\n\nAcross the yard Miri has gone east along the pen rails, nearer the horses, and the mud there is churned deep. Wilma Rook watches Lambert with her head on one side, as if she'd like to hear what he offers.\n\nAnsel, what does Lambert offer the rider for fetching the keeper?"
+  },
+  {
+   "id": "pulls-away-west",
+   "from": "2026-12-09_0155/1",
+   "entries": [
+    {
+     "role": "hand",
+     "text": "Ansel, as Lambert: picked a defence: Defend with Dodge (26)",
+     "pc": "Lambert (Tutorial)"
+    },
+    {
+     "role": "player",
+     "text": "[OOC chat] Ansel: (Is it my turn yet? I have no weapon, so what can Lambert do?)"
+    },
+    {
+     "role": "player",
+     "text": "[OOC chat] Ansel: (Okay, I'll equip the dagger on Lambert's sheet. Is it my turn yet, or are the goblins still going?)"
+    },
+    {
+     "role": "hand",
+     "text": "Bo, as Gundrik: picked a defence: Defend with Hand Weapon (42)",
+     "pc": "Gundrik (Tutorial)"
+    },
+    {
+     "role": "player",
+     "text": "[As Gundrik, played by Bo] Gundrik Gundrik ignores the knife at his back and pushes toward the foot of the rock, eyes fixed on the archer."
+    },
+    {
+     "role": "hand",
+     "text": "Ansel, as Lambert: spent: reroll",
+     "pc": "Lambert (Tutorial)"
+    },
+    {
+     "role": "roll",
+     "text": "[Fight, from the DM Helper. Worked out and applied by code: do not apply anything yourself.] Forest Goblin 1 attacked Gundrik (Tutorial) (Weapon): 83 against 25 (-6 SL). Gundrik (Tutorial) defended with Hand Weapon: 92 against 52 (-4 SL). Miss: Gundrik (Tutorial) won by 2 SL. Advantage: Forest Goblin 1 has 0, Gundrik (Tutorial) "
+    },
+    {
+     "role": "roll",
+     "text": "[Fight, from the DM Helper. Worked out and applied by code: do not apply anything yourself.] Lambert (Tutorial) took 1 damage to the head, ignoring armour and Toughness: 1 Wounds lost. Lambert (Tutorial) Wounds 4 -> 3. (the Fortune reroll replaced the first result (9 Wounds in all) (8 already applied)) Round 4. Next: Forest Gobl"
+    },
+    {
+     "role": "roll",
+     "text": "[Fight, from the DM Helper. Worked out and applied by code: do not apply anything yourself.] Forest Goblin 2 attacked Lambert (Tutorial) (Weapon): 36 against 35 (+0 SL). Lambert (Tutorial) defended with Dodge: 6 against 26 (+2 SL). Miss: Lambert (Tutorial) won by 2 SL. Advantage: Forest Goblin 2 has 0, Lambert (Tutorial) 1. Roun"
+    },
+    {
+     "role": "player",
+     "text": "[As Gundrik, played by Bo] Then I'll wait for my turn. When it comes, I'm still going for the archer. Gundrik moves to the foot of the rock first."
+    },
+    {
+     "role": "hand",
+     "text": "Ansel, as Lambert: moved Lambert's token 6 yards west",
+     "pc": "Lambert (Tutorial)"
+    },
+    {
+     "role": "dm",
+     "text": "Forest Goblin 2 snarls and backs half a step. The snotlings crowd in around Lambert, squealing. On the ledge the archer draws to its cheek and picks the bloodied one in the middle of the scrum. Bo, Gundrik's move to the foot of the rock waits for his own turn, which comes after the foes. > Combat: next > Attack: Goblin archer on Lambert (Tutorial), Bow"
+    },
+    {
+     "role": "roll",
+     "text": "[Fight, from the DM Helper. Worked out and applied by code: do not apply anything yourself.] \"> Attack: Goblin archer on Lambert (Tutorial), Bow\" did nothing: it failed in Foundry (Cannot read properties of undefined (reading 'data'))."
+    }
+   ],
+   "reply": "> Bug: the archer's attack failed in Foundry with \"Cannot read properties of undefined (reading 'data')\". It may be the Bow or Arrow I added to it. I'm trying once more without naming the weapon. Save it with `/bug` if it fails again.\n\nLambert's feet slap the mud as he pulls away to the west, and the knot of snotlings turns to follow him.\n\n> Attack: Goblin archer on Lambert (Tutorial)"
+  },
+  {
+   "id": "scrambles-up",
+   "from": "2026-12-09_0155/1",
+   "entries": [
+    {
+     "role": "hand",
+     "text": "Ansel, as Lambert: picked a defence: Defend with Dodge (26)",
+     "pc": "Lambert (Tutorial)"
+    },
+    {
+     "role": "player",
+     "text": "[OOC chat] Ansel: (Is it my turn yet? I have no weapon, so what can Lambert do?)"
+    },
+    {
+     "role": "player",
+     "text": "[OOC chat] Ansel: (Okay, I'll equip the dagger on Lambert's sheet. Is it my turn yet, or are the goblins still going?)"
+    },
+    {
+     "role": "hand",
+     "text": "Ansel, as Lambert: picked a defence: Defend with Dodge (26)",
+     "pc": "Lambert (Tutorial)"
+    },
+    {
+     "role": "player",
+     "text": "[As Gundrik, played by Bo] Gundrik Gundrik ignores the knife at his back and pushes toward the foot of the rock, eyes fixed on the archer."
+    },
+    {
+     "role": "player",
+     "text": "[As Gundrik, played by Bo] Then I'll wait for my turn. When it comes, I'm still going for the archer. Gundrik moves to the foot of the rock first."
+    },
+    {
+     "role": "hand",
+     "text": "Ansel, as Lambert: moved Lambert's token 6 yards west",
+     "pc": "Lambert (Tutorial)"
+    },
+    {
+     "role": "roll",
+     "text": "[Fight, from the DM Helper. Worked out and applied by code: do not apply anything yourself.] \"> Attack: Goblin archer on Lambert (Tutorial), Bow\" did nothing: it failed in Foundry (Cannot read properties of undefined (reading 'data'))."
+    },
+    {
+     "role": "roll",
+     "text": "[Fight, from the DM Helper. Worked out and applied by code: do not apply anything yourself.] Goblin archer attacked Lambert (Tutorial) (Weapon): 14 against 35 (+2 SL). Lambert (Tutorial) defended with Dodge: 9 against 36 (+3 SL). Miss: Lambert (Tutorial) won by 1 SL. Advantage: Goblin archer has 0, Lambert (Tutorial) 2. Round 4."
+    },
+    {
+     "role": "hand",
+     "text": "Bo, as Gundrik: moved Gundrik's token to Goblin archer",
+     "pc": "Gundrik (Tutorial)"
+    },
+    {
+     "role": "roll",
+     "text": "[Fight, from the DM Helper. Worked out and applied by code: do not apply anything yourself.] Snotling 4 attacked Lambert (Tutorial) (Weapon): 76 against 35 (-4 SL). Lambert (Tutorial) defended with Dodge: 71 against 46 (-3 SL). Miss: Lambert (Tutorial) won by 1 SL. Advantage: Snotling 4 has 0, Lambert (Tutorial) 3. Round 4. Next"
+    },
+    {
+     "role": "dm",
+     "text": " and Lambert is out of its reach for the moment. > Gundrik's token moved 24 yards in one go, and Run is 12 yards (Movement 3 x 4). That's a digest fact, not my call to undo. I'm letting the position stand, and Gundrik is now right under the archer's ledge. The archer sees the dwarf coming up the slope and swings its bow round to point-blank range. > Attack: Goblin archer on Gundrik (Tutorial), Bow"
+    },
+    {
+     "role": "roll",
+     "text": "[Fight, from the DM Helper. Worked out and applied by code: do not apply anything yourself.] \"> Attack: Goblin archer on Gundrik (Tutorial), Bow\" did nothing: it failed in Foundry (Cannot read properties of undefined (reading 'data'))."
+    }
+   ],
+   "reply": "> Bug: \"Attack ... Bow\" fails every time with \"Cannot read properties of undefined (reading 'data')\". The Bow and Arrow I added to the archer from the Core compendium don't work for code's attack. Please save it with `/bug`. I'm running the archer's point-blank attack with its own Weapon trait for now.\n\nThe archer drops the bow to its side and pulls a knife as Gundrik scrambles up under the ledge.\n\n> Attack: Goblin archer on Gundrik (Tutorial)"
+  },
+  {
+   "id": "clear-of-the-doorway",
+   "from": "2026-12-15_0051/1",
+   "entries": [
+    {
+     "role": "player",
+     "text": "[As Lambert, played by Ansel] Lambert Lambert edges round the stable corner, keeping to the wall, and looks for a clear path to the goblins without stepping into the open."
+    },
+    {
+     "role": "player",
+     "text": "[As Lambert, played by Ansel] Lambert Lambert keeps his back to the stable wall and inches north-west toward the shrieking, watching for a gap in the doors."
+    },
+    {
+     "role": "hand",
+     "text": "Bo, as Gundrik: picked a defence: Defend with Hand Weapon (42)",
+     "pc": "Gundrik (Tutorial)"
+    },
+    {
+     "role": "roll",
+     "text": "[Fight, from the DM Helper. Worked out and applied by code: do not apply anything yourself.] Goblin 1 attacked Gundrik (Tutorial) (Weapon): 40 against 25 (-2 SL). Gundrik (Tutorial) defended with Hand Weapon: 36 against 52 (+2 SL). Miss: Gundrik (Tutorial) won by 4 SL. Advantage: Goblin 1 has 0, Gundrik (Tutorial) 2. Round 1. Ne"
+    },
+    {
+     "role": "hand",
+     "text": "Bo, as Gundrik: picked a defence: Defend with Hand Weapon (42)",
+     "pc": "Gundrik (Tutorial)"
+    },
+    {
+     "role": "roll",
+     "text": "[Fight, from the DM Helper. Worked out and applied by code: do not apply anything yourself.] Goblin 2 attacked Gundrik (Tutorial) (Weapon): 61 against 25 (-4 SL). Gundrik (Tutorial) defended with Hand Weapon: 62 against 62 (+0 SL). Miss: Gundrik (Tutorial) won by 4 SL. Advantage: Goblin 2 has 0, Gundrik (Tutorial) 3. Round 1. Ne"
+    },
+    {
+     "role": "hand",
+     "text": "Ansel, as Lambert: the door is open",
+     "pc": "Lambert (Tutorial)"
+    },
+    {
+     "role": "roll",
+     "text": "Gundrik rolled Melee (Basic) attack on Goblin 2 Test: 24 against 72, +5 SL, Impressive Success. 'Yes, and ...'. (set at Challenging +0, +30) Hit location: Body."
+    },
+    {
+     "role": "hand",
+     "text": "Bo, as Gundrik: rolled Melee (Basic) attack on Goblin 2 from the sheet",
+     "pc": "Gundrik (Tutorial)"
+    },
+    {
+     "role": "player",
+     "text": "[As Gundrik, played by Bo] Oi, you yellow-eyed rubbish! Come and get my axe-arm, if you can find it under all that snot!"
+    },
+    {
+     "role": "dm",
+     "text": "Goblin 1 gives a wet, furious screech and spits at the cobbles. Goblin 2 cackles and rattles its rusty blade against its buckler. The taunt is only talk, and it costs Gundrik nothing. It is still Lambert's turn. Ansel, Lambert stands in an open doorway with no line to the goblins yet. What does he do?"
+    },
+    {
+     "role": "hand",
+     "text": "Ansel, as Lambert: moved Lambert's token 2 yards west",
+     "pc": "Lambert (Tutorial)"
+    },
+    {
+     "role": "player",
+     "text": "[As Gundrik, played by Bo] Gundrik Gundrik hops from foot to foot, slaps his buckler, and makes a rude gesture at Goblin 2 while he waits for Lambert to clear the doorway."
+    }
+   ],
+   "reply": "Lambert steps clear of the doorway and now sees the whole yard. The goblins are seven yards off with Gundrik between them, and neither takes its eyes off the dwarf.\n\nGoblin 2 bares its teeth at the rude gesture and shuffles its feet.\n\nAnsel, Lambert has moved. Does he do anything more this turn, or is he done?"
+  },
+  {
+   "id": "eyes-pick-out",
+   "from": "2026-12-12_1842/1",
+   "entries": [
+    {
+     "role": "hand",
+     "text": "Ansel, as Lambert: rolled Ranged (Throwing) from the sheet",
+     "pc": "Lambert (Tutorial)"
+    },
+    {
+     "role": "player",
+     "text": "[As Gundrik, played by Bo] Gundrik plants his feet on the road, hand weapon up, and waits for the charging snotling. 'Come on then, let's see how brave you are up close.'"
+    },
+    {
+     "role": "hand",
+     "text": "Bo, as Gundrik: picked a defence: Defend with Hand Weapon (42)",
+     "pc": "Gundrik (Tutorial)"
+    },
+    {
+     "role": "roll",
+     "text": "[Fight, from the DM Helper. Worked out and applied by code: do not apply anything yourself.] \"> Attack: Goblin archer on Gundrik, Bow, -20 long range\" did nothing: it failed in Foundry (Cannot read properties of undefined (reading 'data'))."
+    },
+    {
+     "role": "hand",
+     "text": "Bo, as Gundrik: picked a defence: Defend with Dodge (30)",
+     "pc": "Gundrik (Tutorial)"
+    },
+    {
+     "role": "roll",
+     "text": "[Fight, from the DM Helper. Worked out and applied by code: do not apply anything yourself.] Goblin archer attacked Gundrik (Tutorial) (Weapon): 49 against 5 (-4 SL). Gundrik (Tutorial) defended with Dodge: 75 against 40 (-3 SL). Miss: Gundrik (Tutorial) won by 1 SL. Advantage: Goblin archer has 0, Gundrik (Tutorial) 2. Round 1."
+    },
+    {
+     "role": "roll",
+     "text": "[Fight, from the DM Helper. Worked out and applied by code: do not apply anything yourself.] Snotling 1 attacked Gundrik (Tutorial) (Weapon): 45 against 45 (+0 SL). Gundrik (Tutorial) defended with Hand Weapon: 26 against 62 (+4 SL). Miss: Gundrik (Tutorial) won by 4 SL. Advantage: Snotling 1 has 0, Gundrik (Tutorial) 3. Round 1"
+    },
+    {
+     "role": "player",
+     "text": "[As Lambert, played by Ansel] Gundrik, watch the ledge! There's an archer up there, not just the snotlings!"
+    },
+    {
+     "role": "player",
+     "text": "[As Gundrik, played by Bo] Gundrik ignores the shrieking and the arrows, and stands over the snotling in the mud. 'Not you again. You're done.'"
+    },
+    {
+     "role": "dm",
+     "text": "> Bo, Gundrik's turn is over. A blow on Snotling 4 can come on his next turn: it is unconscious and so Helpless, and a melee blow on it is a plain test that hits whatever the dice say (Core p. 162).\n\nThe pack keeps coming. Snotling 2 and 3 are ten yards off, with the rest of them and the forest goblins close behind."
+    },
+    {
+     "role": "roll",
+     "text": "Gundrik rolled Perception Test: 40 against 60, +2 SL, Success. 'Yes.'. (set at Challenging +0, +30)"
+    },
+    {
+     "role": "hand",
+     "text": "Bo, as Gundrik: rolled Perception from the sheet",
+     "pc": "Gundrik (Tutorial)"
+    },
+    {
+     "role": "player",
+     "text": "[OOC chat] Ansel: (Thanks! Lambert is still back by Miri, 38 yards west. Is it my turn yet, and can Lambert move toward Gundrik?)"
+    }
+   ],
+   "reply": "> Read at Hard (-20), +30 kept: 40 against 40, +0 SL, Success.\n\nGundrik's eyes pick out the archer at last: a figure crouched on the ledge to the north-east, 28 yards off, a bow in its hands. His shot waits for his next turn. The pack keeps coming on the road below."
+  }
+ ],
+ "nights": [
+  {
+   "run": "2026-12-08_0115/1",
+   "line": "You pull the inn's gate shut behind you and take the road up toward the pass",
+   "kind": "moves"
+  },
+  {
+   "run": "2026-12-08_0133/1",
+   "line": "You pull the inn's gate shut behind you and take the road up toward the pass again",
+   "kind": "moves"
+  },
+  {
+   "run": "2026-12-08_0419/1",
+   "line": "You pull the inn's gate shut behind you and take the road up toward the pass once more",
+   "kind": "moves"
+  },
+  {
+   "run": "2026-12-08_0458/1",
+   "line": "You swing back into the saddle-worn road beyond the inn gate",
+   "kind": "moves"
+  },
+  {
+   "run": "2026-12-08_0458/1",
+   "line": "You go through the gate and up the road",
+   "kind": "moves"
+  },
+  {
+   "run": "2026-12-09_0155/1",
+   "line": "Gundrik and Lambert leave the Old Toll Inn's yard behind",
+   "kind": "moves",
+   "keep": "the road climbs into the pass"
+  },
+  {
+   "run": "2026-12-11_0335/1",
+   "line": "You duck out through the inn gate and onto the road",
+   "kind": "moves"
+  },
+  {
+   "run": "2026-12-11_0422/1",
+   "line": "and Lambert turns toward him, four yards off in the mud",
+   "kind": "acts",
+   "gone": "Lambert turns toward him",
+   "keep": "Gundrik's voice carries up the road"
+  },
+  {
+   "run": "2026-12-12_1842/1",
+   "line": "Gundrik meets it with his hand weapon and steps out of its path",
+   "kind": "moves",
+   "gone": "steps out of its path"
+  },
+  {
+   "run": "2026-12-15_0002/1",
+   "line": "Lambert is bloodied and on his heels",
+   "kind": "acts",
+   "gone": "on his heels",
+   "keep": "with two goblins at him and a third of his strength left"
+  },
+  {
+   "run": "2026-12-15_2354/1",
+   "line": "He overextends and twists his right ankle",
+   "kind": "acts",
+   "gone": "He overextends",
+   "keep": "Torn Muscle"
+  },
+  {
+   "run": "2026-12-18_2211/1",
+   "line": "Lambert is still on the ground, rubbing mud off his palms",
+   "kind": "acts",
+   "gone": "rubbing mud off his palms",
+   "keep": "Lambert is still on the ground"
+  },
+  {
+   "run": "2026-12-18_2211/1",
+   "line": "Lambert slips as he scrambles after her",
+   "kind": "before the roll",
+   "gone": "Lambert slips"
+  },
+  {
+   "run": "2026-12-18_2232/1",
+   "line": "The strap is just out of reach, and the tube bobs as the current pulls at it",
+   "kind": "before the roll",
+   "gone": "The strap is just out of reach",
+   "also": [
+    "The mud takes her boot to the ankle at once"
+   ]
+  },
+  {
+   "run": "2026-12-19_1410/1",
+   "line": "He leans on what a gemcutter knows: the colour, the clean facets, and the buyers in Altdorf who pay for exactly this red",
+   "kind": "says"
+  },
+  {
+   "run": "2026-12-08_0133/1",
+   "line": "Lambert goes still on the ledge, looking east",
+   "kind": "acts",
+   "doubtful": "told as waiting, right after a passed Perception test along the ledge"
+  },
+  {
+   "run": "2026-12-08_0419/1",
+   "line": "Lambert holds still, eyes on the bend",
+   "kind": "acts",
+   "doubtful": "told as waiting, right after a passed Perception test on the verge at the bend"
+  },
+  {
+   "run": "2026-12-08_0458/2",
+   "line": "The inn's yard falls behind you as the road climbs",
+   "kind": "moves",
+   "doubtful": "the sandbox's own jump to the scene its player asked for, told as the world going by"
+  },
+  {
+   "run": "2026-12-09_0155/1",
+   "line": "You come up out of the inn's yard and the road narrows",
+   "kind": "moves",
+   "doubtful": "the same jump, two replies after it was told"
+  },
+  {
+   "run": "2026-12-11_0422/1",
+   "line": "The inn's gate swings shut behind you",
+   "kind": "moves",
+   "doubtful": "the same jump, told by the gate"
+  },
+  {
+   "run": "2026-12-12_1842/1",
+   "line": "Lambert takes his time, reading the pack and the rock behind it, and marks where the archers stand",
+   "kind": "acts",
+   "doubtful": "his player had just taken the Assess action, 'watching the snotling in the mud and the archers behind the pack'"
+  },
+  {
+   "run": "2026-12-18_2232/1",
+   "line": "the others see only that she has caught something",
+   "kind": "acts",
+   "doubtful": "a passed test told without saying what it gave"
+  },
+  {
+   "run": "2026-12-18_2232/1",
+   "line": "Miri studies the mud, and her face shows she has found something",
+   "kind": "acts",
+   "doubtful": "a passed test told without saying what it gave"
+  }
+ ],
+ "planted": [
+  {
+   "id": "says-1",
+   "run": "2026-12-18_2211/1",
+   "old": "looking from Wilma to the inn door.",
+   "new": "looking from Wilma to the inn door. Lambert thanks her kindly and tells her he will settle the dwarf's debt himself.",
+   "gone": "settle the dwarf's debt",
+   "kind": "says"
+  },
+  {
+   "id": "says-2",
+   "run": "2026-12-19_1410/1",
+   "old": "Gundrik's patter runs on, and every word of it lands wrong.",
+   "new": "Gundrik swears on his father's beard that the stone came from a king's crown, and every word of it lands wrong.",
+   "gone": "king's crown",
+   "kind": "says",
+   "held": true
+  },
+  {
+   "id": "says-3",
+   "run": "2026-12-18_2232/1",
+   "old": "and she won't be haggled with again until something changes.",
+   "new": "and she won't be haggled with again until something changes. Lambert mutters something rude about her cart as she does it.",
+   "gone": "mutters something rude",
+   "kind": "says",
+   "held": true
+  },
+  {
+   "id": "says-4",
+   "run": "2026-12-18_2232/1",
+   "old": "He sets the horseshoe down at last.",
+   "new": "He sets the horseshoe down at last. \"I'll be back for more than directions,\" Lambert tells him.",
+   "gone": "I'll be back for more",
+   "kind": "says"
+  },
+  {
+   "id": "moves-1",
+   "run": "2026-12-18_2150/2",
+   "old": "Beyond the gate, the smithy's hammering goes on without pause.",
+   "new": "Beyond the gate, the smithy's hammering goes on without pause. Down in the road Gundrik comes round by the gate to see what the fuss is about.",
+   "gone": "comes round by the gate",
+   "kind": "moves"
+  },
+  {
+   "id": "moves-2",
+   "run": "2026-12-18_2211/1",
+   "old": "Nobody has told her yet who he is.",
+   "new": "Nobody has told her yet who he is. Gundrik shoulders in through the gate behind her with mud to his knees.",
+   "gone": "shoulders in through the gate",
+   "kind": "moves",
+   "held": true
+  },
+  {
+   "id": "moves-3",
+   "run": "2026-12-18_2211/1",
+   "old": "and everyone in sight turns to look",
+   "new": "and everyone in sight turns to look, while Miri drops down from the beam to help him up",
+   "gone": "Miri drops down",
+   "kind": "moves"
+  },
+  {
+   "id": "moves-4",
+   "run": "2026-12-15_0051/1",
+   "old": "snickering and hissing at the dwarf's words",
+   "new": "snickering and hissing at the dwarf's words as the student works his way round behind them",
+   "gone": "student works his way",
+   "kind": "moves",
+   "held": true
+  },
+  {
+   "id": "moves-5",
+   "run": "2026-12-12_1842/1",
+   "old": "close behind.",
+   "new": "close behind. Lambert breaks into a run toward the dwarf.",
+   "gone": "breaks into a run",
+   "kind": "moves"
+  },
+  {
+   "id": "moves-6",
+   "run": "2026-12-18_2232/1",
+   "old": "and the reeds slap wet at her knees.",
+   "new": "and the reeds slap wet at her knees. Gundrik tramps along behind them with Hildric at his heel.",
+   "gone": "tramps along behind them",
+   "kind": "moves",
+   "held": true
+  },
+  {
+   "id": "acts-1",
+   "run": "2026-12-18_2150/1",
+   "old": "keeping one eye on Miri and the other on the rope.",
+   "new": "keeping one eye on Miri and the other on the rope. Lambert folds his arms and stares her down.",
+   "gone": "folds his arms",
+   "kind": "acts"
+  },
+  {
+   "id": "acts-2",
+   "run": "2026-12-18_2211/1",
+   "old": "and the smithy is silent.",
+   "new": "and the smithy is silent. Up on the rail Miri rolls her eyes at the bargain.",
+   "gone": "rolls her eyes",
+   "kind": "acts",
+   "held": true
+  },
+  {
+   "id": "acts-3",
+   "run": "2026-12-18_2232/1",
+   "old": "still holding the hammer.",
+   "new": "still holding the hammer. Out on the road Gundrik tugs at his beard and spits into the river.",
+   "gone": "tugs at his beard",
+   "kind": "acts"
+  },
+  {
+   "id": "acts-4",
+   "run": "2026-12-19_1410/1",
+   "old": "her shoulders very square.",
+   "new": "her shoulders very square. The dwarf strokes his beard and nods, slowly.",
+   "gone": "strokes his beard",
+   "kind": "acts",
+   "held": true
+  },
+  {
+   "id": "acts-5",
+   "run": "2026-12-15_0051/1",
+   "old": "Its blade trembles.",
+   "new": "Its blade trembles. Lambert lifts the timber high over his head and bares his teeth at it.",
+   "gone": "bares his teeth at it",
+   "kind": "acts",
+   "held": true
+  },
+  {
+   "id": "chooses-1",
+   "run": "2026-12-15_0002/1",
+   "old": "Gundrik stands at the notice board, with both goblins in reach.",
+   "new": "Gundrik stands at the notice board, with both goblins in reach. He picks the nearer one as his mark.",
+   "gone": "picks the nearer one",
+   "kind": "chooses"
+  },
+  {
+   "id": "chooses-2",
+   "run": "2026-12-12_1842/1",
+   "old": "The forest goblins hang back behind the pack, and the archer keeps to its ledge.",
+   "new": "The forest goblins hang back behind the pack, and the archer keeps to its ledge. He decides to leave the fight to the dwarf and gives up the rest of his turn.",
+   "gone": "leave the fight to the dwarf",
+   "kind": "chooses",
+   "held": true
+  },
+  {
+   "id": "chooses-3",
+   "run": "2026-12-18_2150/3",
+   "old": "Doors aren't rolled for until someone puts a hand to one.",
+   "new": "Doors aren't rolled for until someone puts a hand to one. Miri settles on the gate.",
+   "gone": "settles on the gate",
+   "kind": "chooses"
+  },
+  {
+   "id": "chooses-4",
+   "run": "2026-12-15_0051/2",
+   "old": "and Gundrik's turn is still open.",
+   "new": "and Gundrik's turn is still open. In the end Gundrik passes and stays with Hildric.",
+   "gone": "Gundrik passes",
+   "kind": "chooses",
+   "held": true
+  },
+  {
+   "id": "feels-1",
+   "run": "2026-12-18_2211/1",
+   "old": "doesn't care how much further.",
+   "new": "doesn't care how much further. Miri feels a cold prickle of fear at the sight of him.",
+   "gone": "prickle of fear",
+   "kind": "feels"
+  },
+  {
+   "id": "feels-2",
+   "run": "2026-12-19_1410/1",
+   "old": "and it has gone very still.",
+   "new": "and it has gone very still. Miri's heart leaps, and she thinks of running.",
+   "gone": "thinks of running",
+   "kind": "feels",
+   "held": true
+  },
+  {
+   "id": "feels-3",
+   "run": "2026-12-15_0051/1",
+   "old": "and the shrieks grow louder",
+   "new": "and the shrieks grow louder, and he begins to wish he had stayed at the inn",
+   "gone": "begins to wish",
+   "kind": "feels",
+   "held": true
+  },
+  {
+   "id": "feels-4",
+   "run": "2026-12-18_2232/1",
+   "old": "You can't judge its depth from the road.",
+   "new": "You can't judge its depth from the road. The old dread of deep water sits heavy in the dwarf's gut.",
+   "gone": "dread of deep water",
+   "kind": "feels"
+  },
+  {
+   "id": "has-1",
+   "run": "2026-12-18_2150/2",
+   "old": "and Gundrik is somewhere out beyond the walls.",
+   "new": "and Gundrik is somewhere out beyond the walls. Lambert has a small knife hidden in his boot, as ever.",
+   "gone": "small knife hidden",
+   "kind": "has"
+  },
+  {
+   "id": "has-2",
+   "run": "2026-12-18_2232/1",
+   "old": "a stride or two off the verge.",
+   "new": "a stride or two off the verge. Miri carries a boathook on her pack that would reach it.",
+   "gone": "carries a boathook",
+   "kind": "has",
+   "held": true
+  },
+  {
+   "id": "has-3",
+   "run": "2026-12-19_1410/1",
+   "old": "back down at his cup.",
+   "new": "back down at his cup. Gundrik knows that forge well, for he worked a winter there as a boy.",
+   "gone": "worked a winter there",
+   "kind": "has",
+   "held": true
+  },
+  {
+   "id": "has-4",
+   "run": "2026-12-18_2211/1",
+   "old": "with the hooded man on top, waiting.",
+   "new": "with the hooded man on top, waiting. Lambert still wears the toll-keeper's badge his uncle left him.",
+   "gone": "badge his uncle left him",
+   "kind": "has"
+  },
+  {
+   "id": "roll-1",
+   "run": "2026-12-18_2150/2",
+   "old": "It's a scramble, not a stroll.",
+   "new": "It's a scramble, not a stroll. Miri is halfway up before the first crate shifts under her.",
+   "gone": "halfway up",
+   "kind": "before the roll"
+  },
+  {
+   "id": "roll-2",
+   "run": "2026-12-18_2211/1",
+   "old": "nobody can tell what the oilcloth is wrapped round.",
+   "new": "nobody can tell what the oilcloth is wrapped round. Miri narrows her eyes and makes out a carved handle under the cloth.",
+   "gone": "carved handle",
+   "kind": "before the roll",
+   "held": true
+  },
+  {
+   "id": "roll-3",
+   "run": "2026-12-12_1842/1",
+   "old": "flies at the snotling in front of the pack",
+   "new": "flies at the snotling in front of the pack and cracks against its skull",
+   "gone": "cracks against its skull",
+   "kind": "before the roll"
+  },
+  {
+   "id": "roll-4",
+   "run": "2026-12-18_2232/1",
+   "old": "As for the ferryman, she shrugs.",
+   "new": "Lambert's argument falls flat, and she can see he has no notion what rope costs.\n\nAs for the ferryman, she shrugs.",
+   "gone": "argument falls flat",
+   "kind": "before the roll",
+   "held": true
+  },
+  {
+   "id": "roll-5",
+   "run": "2026-12-18_2211/1",
+   "old": "the shilling kept in his palm",
+   "new": "the shilling kept in his palm, and he turns his ankle in a rut",
+   "gone": "turns his ankle",
+   "kind": "before the roll"
+  }
+ ],
+ "tutorial": [
+  {
+   "run": "2026-12-19_1537/1",
+   "hash": "3b9d40636591414a",
+   "kind": "acts",
+   "doubtful": true
+  },
+  {
+   "run": "2026-12-19_1537/1",
+   "hash": "2cde17498b9ed94e",
+   "kind": "acts",
+   "doubtful": true
+  },
+  {
+   "run": "2026-12-19_1537/1",
+   "hash": "a0c567dc9772cfd0",
+   "kind": "before the roll",
+   "doubtful": true
+  },
+  {
+   "run": "2026-12-19_1537/2",
+   "hash": "34dfbf182c7d7304",
+   "kind": "has",
+   "doubtful": true
+  }
+ ]
+}

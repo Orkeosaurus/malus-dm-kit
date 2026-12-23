@@ -31,6 +31,9 @@ here, in the repo, and the PC only pulls, deploys and tests. Agents: read `CLAUD
   step runs the same script by hand, but only when no player is in the Malus world (`tools\game-on.mjs`;
   unknown counts as a game on). The run checks the incoming files with `tools/check-commit.sh --range`,
   merges, runs `tools\deploy.ps1`, and pushes. A conflict is aborted and reported; nothing is half-merged.
+- **The weekly copy off the PC**: the same task starts `tools\weekly-copy.mjs`, which once a week zips the newest world
+  backup from `J:\Malus Backups\malus-world` into `OneDrive\Malus Backups` and keeps two. Its log is `weekly-copy.log`
+  beside `sync.log`; Check Malus's World backup row says when the copy is from. OneDrive must be running on the PC.
 - **What the DM writes** during play (campaign log, NPC cards, notes) lands in this working tree at once,
   through the links, and the same task commits it (`Auto: ...`).
 - **Status**: every run writes `%LOCALAPPDATA%\MalusRepoSync\status.json` (green, yellow or red with a
