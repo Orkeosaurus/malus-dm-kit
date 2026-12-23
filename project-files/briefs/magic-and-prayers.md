@@ -1,6 +1,6 @@
 # Brief: magic and prayers (casting by a line, miscasts, damage and effects applied)
 
-Status: Build 1 LIVE, PC step PASSED 2026-12-15 (main e0e3c17 to bc7b829: `test-magic-lines.mjs` all 32 checks, effects `test-magic.mjs` all, panel tests; the sandbox check's one red line, do-options, predates it and needs the Gamemaster window open). Build 2 step 2a LIVE, PC step PASSED 2026-12-23 (thread "Build magic Build 2 (a player's caster)"; main 58188e2 to 4d5d077; run 3: `test-pc-casting.mjs` 54/54, `test-magic-lines.mjs` 32/32, `tests-by-code/test-tests.mjs` 62/62; effects `test-magic.mjs` 420/420 on run 2's second go): `magic-pc.js`, guide part `guide/magic/pc-casting.md`, Do lines `casting`/`praying`/`interrupt`/`vent`. See "Step 2a as built". Step 2b not started. Was: READY TO BUILD. Dustin answered "recc" to all eight round 1 questions
+Status: Build 1 LIVE, PC step PASSED 2026-12-15 (main e0e3c17 to bc7b829: `test-magic-lines.mjs` all 32 checks, effects `test-magic.mjs` all, panel tests; the sandbox check's one red line, do-options, predates it and needs the Gamemaster window open). Build 2 step 2a LIVE, PC step PASSED 2026-12-23 (thread "Build magic Build 2 (a player's caster)"; main 58188e2 to 4d5d077; run 3: `test-pc-casting.mjs` 54/54, `test-magic-lines.mjs` 32/32, `tests-by-code/test-tests.mjs` 62/62; effects `test-magic.mjs` 420/420 on run 2's second go): `magic-pc.js`, guide part `guide/magic/pc-casting.md`, Do lines `casting`/`praying`/`interrupt`/`vent`. See "Step 2a as built". Step 2b CODED 2026-12-23 on branch `claude/project-thread-7j5jww` with its tests, not on main and not PC-tested: see "Step 2b as built". Was: READY TO BUILD. Dustin answered "recc" to all eight round 1 questions
 (2026-12-03, 11:57 PM ET) and "recc" to all three round 2 questions (11:58 PM ET), so every answer
 under "Decisions" is his decision: do not re-ask. Spec issue: #93. Decides ticket #71 (the automation map
 #60: ranks 8, 9 and 12 in `research/foundry-automation/takeover-list.md`, and #64's armour penalty).
@@ -290,8 +290,8 @@ button, and venting.
 What the PC test settled, for step 2b to build on (WFRP4e 10.1.2):
 
 - The numbers code adds are shown in the player's dialog and added when they submit it. A cast's target number is worked
-  out as the dialog closes (`preData.target`), so a -10 goes on that as well as on `testModifier`; a prayer or a channel
-  adds `testModifier` when it is rolled.
+  out as the dialog closes (`preData.target`), so a -10 goes on that as well as on `testModifier`; a prayer's is
+  worked out the same way (read for step 2b, 2026-12-23). Only a channel adds `testModifier` when it is rolled.
 - The system sets a cast's targets aside on every roll, so a reroll and a +1 SL lose them: `magic-pc.js` keeps them in
   its flag on the card.
 - A Fortune reroll makes a new card and keeps the numbers; a +1 SL rolls the same card again. Code hears both: the later
@@ -299,6 +299,10 @@ What the PC test settled, for step 2b to build on (WFRP4e 10.1.2):
 - The system offers a Fortune reroll only on a Test that failed, so only those wait before a miscast.
 - The system doubles an unmemorised spell's Casting Number itself: code only says so.
 - `> Do: owed drop <PC>, <spell>` lets go of a cast that will not be applied; without the spell it is about tests only.
+- Two faults of the overcasting, found by reading the system for step 2b and fixed with it (no PC casts yet, so no table
+  met them): an overcast bought after Total Power was taken for a new roll, and the tens die added again each time; and
+  Fortune's +1 SL counted from the SL an overcast had left, and spent a second ingredient. A player's card drawn again by
+  the Gamemaster window also hid its roll from the players.
 
 #### Step 2b: a player's prayers, Sin and dispelling
 
@@ -363,6 +367,29 @@ the 1 to 3 scale with the book's Myrmidia example in our own words, his answers 
 2026-12-04 (one warning before Sin; Petty Concerns), how Sin comes off, how a Wrath result is applied and what a Penance is. `pc-casting.md`
 gains the dispel offer and `> Do: dispel`. `players-guide.md`: about six lines on praying, Sin on
 the sheet, and the two dispel buttons.
+
+##### Step 2b as built (coded 2026-12-23; its PC test is still to come)
+
+Where it is: `magic-pc.js` (prayers, Sin), `magic-dispel.js` (new: dispelling, the Round's record), `magic-engine.js` ("Build
+2b": the pure rules), `magic.js` (an NPC's cast split where it may wait), `do.js` and `do_lines.py` (`sheet ..., sin`,
+`dispel`), the guide parts `guide/magic/sin.md` and `dispel.md`. Tests: `tools/test/magic-pray*.test.mjs`,
+`magic-dispel.test.mjs`; the PC step's `dm-kit/build-test/magic/test-pc-praying.mjs`.
+
+What differs from the text above, and why (the system's own code read on the PC, WFRP4e 10.1.2):
+
+- **The dispel is judged by our code, not by the system's Dispel.** The system answers a dispel by rolling the cast's
+  card again with its SL less: there a double or a Fortune +1 SL of the cast's survives any dispel, the targets are lost
+  and a second ingredient is spent. So the player rolls Language (Magick) from their gold button, the table's window weighs
+  the two by the book (the higher SL, a tie to the higher skill; lost, the cast goes on at the SL left and fails if that
+  is short of its Casting Number), and sets the card. The system's own Dispel on a card with an offer open counts as the
+  offer's; on any other card it stays the system's.
+- **The system's Sin is never taken** (rather than taken and put back): the Wrath is out of its sight while it finishes
+  a player's prayer card, and code takes the one point after the table is rolled.
+- **An offer ends without the player only when they have left the game** (a minute after). A reload of the Gamemaster
+  window goes on waiting. A dispel that falls short waits 15 seconds for Fortune when a reroll or +1 SL could still count.
+- An NPC dispels only an unwanted spell: the line's `willing` or `unwilling`, else its side against the caster's.
+- A Petty spell is of no Lore, so it brings no same-Lore Advantage. An Arcane spell counts as its caster's Lore.
+- Two guide parts, not one: `sin.md` when a PC prays or nears a stricture, `dispel.md` when a dispel waits or came.
 
 ## Out of scope (do not build)
 

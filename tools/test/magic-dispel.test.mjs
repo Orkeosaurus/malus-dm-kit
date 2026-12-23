@@ -57,6 +57,7 @@ test("the player's Dispel is their own Language (Magick) Test: won, nothing land
   assert.deepEqual([s.who, s.item, s.ctx.skipTargets, s.ctx.appendTitle, s.ctx.dispel], ["Lambert Georgroch", "Language (Magick)", true, " - Dispel Dart", undefined]);
   assert.ok(s.ctx.malusOwed, "never taken for a test the DM set");
   assert.notEqual(s.ctx.skipDialog, true, "their own dialog");
+  assert.equal(s.ctx.fields.difficulty, "challenging", "an Opposed Test is Challenging, whatever the world's default outside a fight");
   assert.deepEqual([USED.length, HARM.length, SAID.length], [0, 0, 1]);
   assert.match(last(), /It was cast, and dispelled: nothing happens\. Lambert dispelled it \(Opposed Language \(Magick\) Test: 21 against 45, \+4 SL, against its \+3 SL\)\./);
   const t = game.messages.find((m) => m.flags?.["malus-narrator"]?.magicDispel).system.test;

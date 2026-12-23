@@ -31,117 +31,16 @@
 //   9. a touch in a fight: the player's gold Brawling button, then the spell lands or not
 //  10. nothing reached the campaign's PCs; no DM turn was given
 // Prints PASS / FAIL / INFO lines and exits 1 if any check failed.
-import fs from "node:fs";
-import os from "node:os";
-import path from "node:path";
-import { spawn } from "node:child_process";
-import { fileURLToPath, pathToFileURL } from "node:url";
-import { FOE, sleep, fail, info, check, finish, ev, inPage, ready, campaign, setupFight, backToStart, reloadClaude, install, freeBlock } from "../fight-engine/fight-lib.mjs";
+import { FOE, sleep, fail, info, check, finish, inPage, ready, campaign, setupFight, backToStart } from "../fight-engine/fight-lib.mjs";
+import { TARGET, j, rx, tens, waitFor, dmState, doLine, ask, askF, askT, nLines, linesSince, castsSince, statusLine, postedSince, sameBuild,
+  inPlayer, openPlayer, closePlayer, warns, gold, pressGold, npcCast, casterOf, rollFor, putTarget, keepOf, putBack, takeOffHub } from "./pc-lib.mjs";
 
-const { evaluate, FOUNDRY } = await import(pathToFileURL(path.resolve("tools/claude-login.mjs")).href);
-const HERE = path.dirname(fileURLToPath(import.meta.url));
-const MODDIR = path.join(HERE, "..", "..", "voice", "foundry-module", "malus-narrator");
-const BUILD = /export const BUILD = "([^"]+)"/.exec(fs.readFileSync(path.join(MODDIR, "magic.js"), "utf8"))?.[1] ?? null;
 const KEEP = process.argv.includes("--keep");
-const BRIDGE = "http://127.0.0.1:30777";
-const EDGE = "C:\\Program Files (x86)\\Microsoft\\Edge\\Application\\msedge.exe";
-const PORT = 9345;
-const TARGET = "Test Target";
-const j = (x) => { try { return JSON.stringify(x); } catch { return String(x); } };
-const rx = (t) => String(t).replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
-const tens = (n) => Math.floor(Number(n) / 10);
-
-async function bridge(p, body) {
-  const r = await fetch(BRIDGE + p, body === undefined ? { cache: "no-store" } : {
-    method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body), signal: AbortSignal.timeout(90000) });
-  return r.json();
-}
-async function waitFor(fn, ms = 15000, step = 500) {
-  const end = Date.now() + ms;
-  let v;
-  while (Date.now() < end) { try { v = await fn(); if (v) return v; } catch {} await sleep(step); }
-  return v;
-}
-const dmState = async () => { const s = await bridge("/state?mode=tutorial&since=999999"); return { busy: !!s.busy, count: s.count }; };
-const doLine = async (line) => String((await bridge("/do", { mode: "tutorial", lines: [line] }))?.results?.[0]?.result);
-const ask = (run, args) => ev(`MalusMagic.ask(${JSON.stringify(run)}${args !== undefined ? `, ${JSON.stringify(args)}` : ""})`, 120000);
-const askF = (run, args) => ev(`MalusFight.ask(${JSON.stringify(run)}${args !== undefined ? `, ${JSON.stringify(args)}` : ""})`, 30000);
-const askT = (run, args = null) => ev(`MalusTests.ask(${JSON.stringify(run)}, ${JSON.stringify(args)})`, 30000);
-// the table's lines for the DM since n0, and the player's casts code has a record of since t0
-const nLines = async () => (await ask("state")).lines.length;
-const linesSince = async (n0) => (await ask("state")).lines.slice(n0).map((l) => l.text);
-const castsSince = async (t0) => (await ask("pcState")).casts.filter((c) => Number(c.at) >= t0);
-
-// ---------- the player's window (as ../corruption) ----------
-let child = null, dir = null, P = null;
-const pv = (expr, ms = 30000) => evaluate(P, expr, ms);
-const inPlayer = (fn, arg = null, ms = 60000) => pv(`(${fn.toString()})(${JSON.stringify(arg)})`, ms);
-async function playerPage() {
-  for (let i = 0; i < 60 && !P; i++) {
-    try { const ps = await (await fetch(`http://127.0.0.1:${PORT}/json`)).json(); P = ps.find((x) => x.type === "page" && x.url.startsWith(`${FOUNDRY}/game`)) ?? null; } catch {}
-    if (!P) await sleep(1000);
-  }
-  if (!P) throw new Error("the headless Edge has no game page");
-  let ok = false;
-  for (let i = 0; i < 90 && !ok; i++) { ok = await pv("!!globalThis.game?.ready && !!globalThis.MalusMagic?.offers && !!globalThis.canvas?.ready", 5000).catch(() => false); if (!ok) await sleep(1000); }
-  if (!ok) throw new Error("the player did not reach the game (with magic loaded) within 90 s");
-  await sleep(5000);
-}
-async function openPlayer(name) {
-  if (!fs.existsSync(EDGE)) throw new Error(`no Edge at ${EDGE}`);
-  dir = fs.mkdtempSync(path.join(os.tmpdir(), "malus-pc-casting-test-"));
-  child = spawn(EDGE, ["--headless=new", `--remote-debugging-port=${PORT}`, `--user-data-dir=${dir}`, "--mute-audio",
-    "--window-size=1400,900", "--no-first-run", "--no-default-browser-check", `${FOUNDRY}/join`], { stdio: "ignore" });
-  let join = null;
-  for (let i = 0; i < 60 && !join; i++) {
-    try { const ps = await (await fetch(`http://127.0.0.1:${PORT}/json`)).json(); join = ps.find((x) => x.type === "page" && x.url.startsWith(`${FOUNDRY}/join`)) ?? null; } catch {}
-    if (!join) await sleep(1000);
-  }
-  if (!join) throw new Error("the headless Edge has no join page");
-  await sleep(2000);
-  const joined = await evaluate(join, `(async () => {
-    const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
-    for (let i = 0; i < 30 && !document.querySelector("select[name=userid], select"); i++) await sleep(500);
-    const s = document.querySelector("select[name=userid]") ?? document.querySelector("select");
-    if (!s) return "no join form at " + location.pathname;
-    const o = [...s.options].find((o) => o.textContent.trim() === ${JSON.stringify(name)});
-    if (!o) return "no ${name} on the join form";
-    if (o.disabled) return "${name} is already logged in";
-    s.value = o.value; s.dispatchEvent(new Event("change", { bubbles: true }));
-    await sleep(300);
-    (document.querySelector("button[name=join]") ?? document.querySelector('button[type="submit"]')).click();
-    return "joining";
-  })()`, 30000).catch(() => "");
-  if (joined && joined !== "joining") throw new Error(joined);
-  await playerPage();
-}
-async function closePlayer() {
-  try {
-    const v = await (await fetch(`http://127.0.0.1:${PORT}/json/version`)).json();
-    const ws = new WebSocket(v.webSocketDebuggerUrl);
-    await new Promise((r) => { ws.onopen = () => { ws.send(JSON.stringify({ id: 1, method: "Browser.close" })); setTimeout(r, 1500); }; ws.onerror = r; });
-  } catch {}
-  try { child?.kill(); } catch {}
-  child = null; P = null;
-  await sleep(2500);
-  try { if (dir) fs.rmSync(dir, { recursive: true, force: true, maxRetries: 5, retryDelay: 1000 }); } catch {}
-}
 
 // ---------- 0. the table and the build ----------
 const { prevScene } = await ready();
 const before = await campaign();
-let here = await ev("globalThis.MalusMagic?.build ?? null");
-if (here !== BUILD) {
-  info(`this login runs magic ${here ?? "none"}: reloading it`);
-  if (!(await reloadClaude())) { fail("0. the Claude login came back after a reload"); finish(); }
-  await inPage(install);
-  here = await ev("globalThis.MalusMagic?.build ?? null");
-}
-check(here === BUILD, `0. this login runs ${BUILD}`, here);
-let st0;
-try { st0 = await ask("state"); } catch (e) { st0 = { error: e.message }; }
-if (st0?.build !== BUILD) { fail(`0. the table's window runs ${BUILD} (reload-gm.mjs after the push)`, st0); finish(); }
-info(`0. the table's window is ${st0.user}`);
+await sameBuild();
 const dm0 = await dmState();
 const owedBefore = (await askT("state")).owed;
 
@@ -154,25 +53,11 @@ let keepC = null, tgt = null, combatId = null;
 try {
   await askF("quiet", true);
   await askT("quiet", true);
-  keepC = await inPage(({ id }) => { const a = game.actors.get(id); return { wounds: a.system.status.wounds.value, fortune: a.system.status.fortune?.value ?? 0,
-    items: a.items.map((i) => i.id), effects: a.effects.map((e) => e.id) }; }, C);
+  keepC = await keepOf(C.id);
   // the Test Target: a second Core Human, two squares away, seen by the player
   const old = await ask("dropCasts", { actorId: C.id });
   if (old.length) info(`casts of the copy's still owed from an earlier run, let go: ${old.join(", ")}`);
-  const blk = await freeBlock(2, 1);
-  tgt = await inPage(async ({ TARGET, blk }) => {
-    const hub = window.__ft.hub();
-    let t = hub.tokens.find((x) => x.name === TARGET);
-    if (!t) {
-      const said = String(await game.macros.getName("Scene Maker").execute({ args: { action: "cast", place: hub.name, who: [{ name: "Human", as: TARGET, at: "centre", hidden: true, side: "hostile" }] } }));
-      for (let i = 0; i < 20 && !(t = hub.tokens.find((x) => x.name === TARGET)); i++) await window.__ft.sleep(250);
-      if (!t) return { error: said };
-    }
-    if (!blk.error) await window.__ft.place(t, blk.x, blk.y);
-    await hub.tokens.get(t.id).update({ hidden: false });
-    return { id: t.id, uuid: t.actor.uuid };
-  }, { TARGET, blk });
-  if (tgt.error) throw new Error(`no ${TARGET}: ${tgt.error}`);
+  tgt = await putTarget();
 
   // ---------- 1. the probe, and the copy's spells ----------
   const kit = await inPage(async ({ id, foe }) => {
@@ -234,79 +119,8 @@ try {
   check(!!kit.cast?.fill, "1. a PC's cast set up in the table's window carries code's fill (preData.options.malusFill)", kit.cast);
   check(kit.cast?.breakdown === "string", "1. the test has a list of modifiers to show code's lines in", kit.cast);
   if (kit.grimoire) info(`1. a grimoire spell: Casting Number ${kit.grimoire.source} in its data, ${kit.grimoire.now} as the system reads it (${kit.grimoire.now >= 2 * kit.grimoire.source ? "the system doubles it: code adds nothing" : "code adds the doubling"})`);
-  if (!C.player) throw new Error("the sandbox copy has no player login");
-
   await openPlayer(C.player);
-  info(`${C.player} is in the game from a headless Edge`);
-  check((await pv("globalThis.MalusMagic?.build ?? null")) === BUILD, `0. the player's window runs ${BUILD}`);
-  await inPlayer(() => { window.__warns = []; const w = ui.notifications.warn.bind(ui.notifications); ui.notifications.warn = (m, o) => { window.__warns.push(String(m)); return w(m, o); }; return true; });
-
-  // the player's casting, as their sheet's button does it: the dialog opens; the d100 set for the PC step
-  const startCast = (item, die, { target = tgt.id, channel = false } = {}) => inPlayer(async ({ id, item, die, target, channel }) => {
-    const a = game.actors.get(id);
-    for (const t of [...game.user.targets]) t.setTarget(false, { releaseOthers: false });
-    if (target) canvas.tokens.get(target)?.setTarget(true, { releaseOthers: true });
-    window.__mc = { done: false };
-    const it = a.items.get(item);
-    const p = channel ? a.setupChannell(it, die != null ? { malusForce: die } : {}) : a.setupCast(it, die != null ? { malusForce: die } : {});
-    Promise.resolve(p).then(async (t) => { window.__mc.test = !!t; if (t) await t.roll(); window.__mc.done = true; })
-      .catch((e) => { window.__mc.error = String(e?.message ?? e); window.__mc.done = true; });
-    return "started";
-  }, { id: C.id, item, die, target, channel });
-  const dialog = () => inPlayer(({ id }) => {
-    const app = [...(foundry.applications.instances?.values?.() ?? [])].filter((a) => typeof a?.bypass === "function" && a.actor?.id === id).at(-1);
-    if (!app) return null;
-    const el = app.element;
-    return { cls: app.constructor.name, notes: el?.querySelector?.(".malus-fill")?.textContent?.replace(/\s+/g, " ").trim() ?? null,
-      inputs: [...(el?.querySelectorAll?.("input, select") ?? [])].map((i) => `${i.name}:${i.type === "checkbox" ? i.checked : i.value}${i.disabled ? ":disabled" : ""}`) };
-  }, C);
-  const submit = () => inPlayer(async ({ id }) => {
-    const app = [...(foundry.applications.instances?.values?.() ?? [])].filter((a) => typeof a?.bypass === "function" && a.actor?.id === id).at(-1);
-    if (!app) return "no window";
-    let how = "submit";
-    try { await app.constructor.submit.call(app, null); }
-    catch (e) { try { app.element?.querySelector?.("button[type=submit], button[data-action=submit]")?.click(); } catch {} how = `button (submit threw: ${String(e?.message ?? e).slice(0, 80)})`; }
-    for (let i = 0; i < 30 && !window.__mc?.done; i++) await new Promise((r) => setTimeout(r, 250));
-    if (foundry.applications.instances?.get?.(app.id)) { try { await app.close(); how += ", window closed after"; } catch {} }
-    return how;
-  }, C);
-  const closeDialogs = () => inPlayer(async ({ id }) => { let n = 0;
-    for (const a of [...(foundry.applications.instances?.values?.() ?? [])]) if (typeof a?.bypass === "function" && a.actor?.id === id) { try { await a.close(); n++; } catch {} }
-    return n; }, C);
-  const gold = () => inPlayer(() => [...document.querySelectorAll(".mdm-preset button, .mdm-chat-preset button")].filter((b) => !b.closest("[hidden]")).map((b) => b.textContent.trim()));
-  const pressGold = (words) => inPlayer(async ({ words }) => {
-    const b = [...document.querySelectorAll(".mdm-preset button, .mdm-chat-preset button")].find((x) => !x.closest("[hidden]") && x.textContent.includes(words));
-    if (b) { b.click(); return "clicked"; }
-    const o = (MalusMagic.offers?.() ?? []).find((x) => x.label.includes(words));
-    if (!o) return "no such button";
-    await o.run();
-    return "run by the same call (the button is not drawn in this window)";
-  }, { words });
-  const warns = () => inPlayer(() => window.__warns.splice(0));
-  // one cast from the player's window: the dialog read, submitted; -> {dialog, casts (code's records), lines (the DM's)}
-  async function cast(item, die, o = {}) {
-    await closeDialogs();
-    await inPage(async ({ uuid }) => { const a = fromUuidSync(uuid), w = a.system.status.wounds; if (w.value < w.max) await a.update({ "system.status.wounds.value": w.max }); return true; }, tgt);   // no Critical Wound on the way
-    const t0 = Date.now() - 500, n0 = await nLines();
-    await startCast(item, die, o);
-    const dl = await waitFor(dialog, 15000);
-    if (o.open) return { dl, t0, n0 };
-    const how = dl ? await submit() : "no dialog";
-    const settled = await waitFor(async () => { const c = (await castsSince(t0)).at(-1); return c && !["new", "applying"].includes(c.state) ? c : null; }, o.wait ?? 20000);
-    await sleep(800);
-    return { dl, how, t0, n0, card: settled, lines: await linesSince(n0) };
-  }
-  // the d100 that gives this SL against the target with the card's own SL bonus (no doubles)
-  function rollFor(sl, T, bonus = 0) {
-    const tn = tens(T) + bonus - sl;
-    if (tn < 0 || tn > 9) return null;
-    for (const u of [7, 3, 8, 2, 6, 4, 1, 9, 5, 0]) {
-      const r = tn * 10 + u;
-      if (u === tn || r < 6 || r > 95) continue;
-      if (sl >= 0 ? r <= T : r > T) return r;
-    }
-    return null;
-  }
+  const { submit, closeDialogs, cast, fortune } = casterOf(C, () => tgt);
 
   // ---------- 2. armour in the dialog ----------
   let r;
@@ -381,10 +195,7 @@ try {
 
   // ---------- 4. an NPC's line counts a standing modifier on here ----------
   await doLine("> Do: casting here, -1 SL, PC step thin winds");
-  const n4 = await nLines();
-  await ask("force", [{ roll: 15 }]);
-  await ask("line", { text: `> Cast: ${FOE}, ${kit.dart.name} on ${TARGET}`, mode: "tutorial" });
-  const said4 = (await waitFor(async () => { const l = await linesSince(n4); return l.length ? l : null; }, 30000))?.join(" ") ?? "";
+  const said4 = (await npcCast(`> Cast: ${FOE}, ${kit.dart.name} on ${TARGET}`, kit.dart.name, { die: 15 })).lines.join(" ");   // (since step 2b the copy may be asked to dispel it)
   info(`4. ${said4}`);
   check(/-1 SL \(PC step thin winds\), here \(a standing modifier\)/.test(said4), "4. an NPC's > Cast: counts the standing modifier on here, and names it", said4);
   await doLine("> Do: casting here, off");
@@ -394,7 +205,6 @@ try {
   await ask("influence", { on: true, why: "a test shard" });
   r = await cast(kit.dart.id, 96, { wait: 6000 });
   const st5 = (await castsSince(r.t0)).at(-1);
-  const postedSince = (t0) => inPage((t0) => game.messages.contents.filter((m) => m.timestamp >= t0).map((m) => String(m.content).replace(/<[^>]+>/g, " ").replace(/\s+/g, " ").trim()), t0);
   const posted = await postedSince(r.t0);
   check(st5?.state === "waiting" && posted.some((x) => /A Minor Miscast is coming for .*: they may reroll \(Fortune or a Dark Deal\) within 15 seconds/.test(x)), "5. a failed roll with a miscast waits; the table sees one line", { st5, posted });
   const g5 = await waitFor(async () => { const g = await gold(); return g.some((x) => /take the Minor Miscast now/.test(x)) ? g : null; }, 8000);
@@ -408,14 +218,7 @@ try {
     const first = (await castsSince(r.t0)).at(-1);
     const good = rollFor(kit.dart.cn, T, bonus) ?? 40;
     const n5 = await nLines();
-    const how = await inPlayer(({ msg, die }) => {   // as the options note's Reroll and the card's menu spend it, its die set
-      const t = game.messages.get(msg)?.system?.test;
-      if (!t) return "no test on the card";
-      const dice = t.rollDices.bind(t);
-      t.rollDices = async function () { this.preData.roll = die; return dice(); };
-      t.useFortune("reroll");   // the system does not wait for its own reroll
-      return "rerolled";
-    }, { msg: first?.id, die: good });
+    const how = await fortune(first?.id, "reroll", good);
     info(`5. the player's Fortune reroll inside the wait, on ${good}: ${how}`);
     const recs = await waitFor(async () => { const c = await castsSince(r.t0); return c.length >= 2 && !["new", "applying", "cast"].includes(c.at(-1).state) && c.find((x) => x.id === first?.id)?.state !== "waiting" ? c : null; }, 15000) ?? await castsSince(r.t0);
     await sleep(1000);
@@ -456,7 +259,7 @@ try {
     r = await cast(kit.bolt.id, near);
     check(r.card?.state === "told" && r.lines.length === 1 && /The Test passed, but its SL is short of the Casting Number: nothing happens\. They hold Fortune: \+1 SL is theirs to add\./.test(r.lines[0]), "6. 1 SL short: told so at once, with their Fortune named", r);
     const n6 = await nLines();
-    info(`6. the player's Fortune, +1 SL on that card: ${await inPlayer(({ msg }) => { const t = game.messages.get(msg)?.system?.test; if (!t) return "no test on the card"; t.useFortune("addSL"); return "added"; }, { msg: r.card?.id })}`);
+    info(`6. the player's Fortune, +1 SL on that card: ${await fortune(r.card?.id, "addSL")}`);
     const said6b = await waitFor(async () => (await linesSince(n6)).find((l) => l.startsWith("[Magic, from the DM Helper: a player's cast.")), 15000);
     await sleep(1500);
     const all6b = await linesSince(n6);
@@ -470,7 +273,7 @@ try {
   const g6 = await waitFor(async () => { const g = await gold(); return g.find((x) => x.includes(`${kit.dart.name}: apply to ${TARGET}`)) ?? null; }, 8000);
   check(!!g6, `6. the gold button "${kit.dart.name}: apply to ${TARGET}"`, await gold());
   const st6 = await ask("state");
-  check(String(await ev("MalusMagic.statusLine()")).includes(`${kit.dart.name} is cast, not yet applied`), "6. the table state: cast, not yet applied", st6.influence);
+  check((await statusLine()).includes(`${kit.dart.name} is cast, not yet applied`), "6. the table state: cast, not yet applied", st6.influence);
   info(`6. pressed: ${await pressGold(`${kit.dart.name}: apply`)}`);
   const said6 = await waitFor(async () => (await linesSince(r.n0)).find((l) => l.startsWith("[Magic, from the DM Helper: a player's cast.")), 15000);
   check((await castsSince(r.t0)).find((c) => c.id === r.card?.id)?.state === "applied", "6. it is this cast that was applied", await castsSince(r.t0));
@@ -489,9 +292,9 @@ try {
 
   // ---------- 8. held power ----------
   if (kit.channelling && kit.channelSetup === "function") {
-    r = await cast(kit.bolt.id, 15, { channel: true, target: null });
+    r = await cast(kit.bolt.id, 15, { kind: "channel", target: null });
     const held = await waitFor(async () => (await ask("pcState")).held.find((h) => h.name === PCT), 8000);
-    check(!!held && String(await ev("MalusMagic.statusLine()")).includes(`${PCT} holds`), `8. held power in the table state: ${j(held)}`, held);
+    check(!!held && (await statusLine()).includes(`${PCT} holds`), `8. held power in the table state: ${j(held)}`, held);
     await inPage(async ({ id }) => { await game.actors.get(id).update({ "system.status.fortune.value": 0 }); return true; }, C);
     const t8 = Date.now();
     const said8 = await doLine(`> Do: interrupt ${PCT}, PC step roof`);
@@ -507,7 +310,7 @@ try {
     check(/lost hold of the power \(Hard Cool Test/.test(lost ?? "") && /Minor Miscast, rolled in the open/.test(lost ?? ""), "8. a fail: the power gone and a Minor Miscast rolled", lost);
     check(/for holding the power \(PC step roof\)/.test(lost ?? "") && !/Already done by code/.test(lost ?? ""), "8. the line leaves the miscast's text to the DM, in plain words", lost);
     check(!(await ask("pcState")).held.some((h) => h.name === PCT), "8. nothing held after it");
-    await cast(kit.bolt.id, 15, { channel: true, target: null });
+    await cast(kit.bolt.id, 15, { kind: "channel", target: null });
     check(/^ok: .* let the power go/.test(await doLine(`> Do: vent ${PCT}`)) && !(await ask("pcState")).held.some((h) => h.name === PCT), "8. vent: the power gone, no test");
   } else info(`8. no Channelling skill for ${kit.wind ?? "?"} or no setupChannell: held power was not checked`);
 
@@ -520,7 +323,7 @@ try {
     return c.id;
   }, { ids: [setup.pc.tokenId ?? (await inPage(({ id }) => window.__ft.hub().tokens.find((t) => t.actorId === id)?.id, C)), tgt.id] });
   if (kit.channelling) {
-    r = await cast(kit.bolt.id, 15, { channel: true, target: null, open: true });
+    r = await cast(kit.bolt.id, 15, { kind: "channel", target: null, open: true });
     const until = (r.dl?.inputs ?? []).filter((x) => /until/i.test(x));
     info(`9. the channel dialog in a fight: ${j(r.dl)}`);
     check(!until.length || until.every((x) => /:false:disabled$/.test(x)), "9. in a fight \"Channel until success\" is off and cannot be ticked", until);
@@ -543,7 +346,7 @@ try {
 } catch (e) {
   fail("the test ran to its end", String(e?.stack ?? e?.message ?? e));
 } finally {
-  if (child) { await closePlayer(); info("the headless player browser is closed"); }
+  await closePlayer();
   if (combatId) await inPage(async (id) => { await game.combats.get(id)?.delete(); return true; }, combatId).catch(() => {});
   await ask("influence", { on: false }).catch(() => {});
   for (const l of [`> Do: casting ${PCT}, off`, "> Do: casting here, off"]) await doLine(l).catch(() => {});
@@ -551,20 +354,7 @@ try {
   if (casts.length) info(`the copy's casts still owed at the end, let go: ${casts.join(", ")}`);
   const mine = await inPage(async ({ id }) => (await MalusTests.dropOwed({ actor: game.actors.get(id) })).length, C).catch(() => "?");
   info(`this test's owed entries dropped at the end: ${mine}`);
-  if (keepC) {
-    const back = await inPage(async ({ id, keep, tgt }) => {
-      const a = game.actors.get(id);
-      await a.update({ "system.status.wounds.value": keep.wounds, "system.status.fortune.value": keep.fortune });
-      const items = a.items.filter((i) => !keep.items.includes(i.id)).map((i) => i.id);
-      if (items.length) await a.deleteEmbeddedDocuments("Item", items);
-      const fx = a.effects.filter((e) => !keep.effects.includes(e.id)).map((e) => e.id);
-      if (fx.length) await a.deleteEmbeddedDocuments("ActiveEffect", fx);
-      const hub = window.__ft.hub(), gone = tgt?.id ? [tgt.id].filter((x) => hub.tokens.get(x)) : [];
-      if (gone.length) await hub.deleteEmbeddedDocuments("Token", gone);
-      return { items: items.length, effects: fx.length, tokens: gone.length };
-    }, { id: C.id, keep: keepC, tgt }).catch((e) => String(e?.message ?? e));
-    info(`the copy put back and ${TARGET}'s token taken off the hub: ${j(back)}`);
-  }
+  if (keepC) info(`the copy put back: ${j(await putBack(keepC))}; ${TARGET}'s token taken off the hub: ${tgt?.id ? await takeOffHub(tgt.id) : "none"}`);
   await askF("quiet", false).catch(() => {});
   await askT("quiet", false).catch(() => {});
   await ask("force", []).catch(() => {});

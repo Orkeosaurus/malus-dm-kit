@@ -111,8 +111,9 @@ export async function dispelSwitch(token, on) {
   if (on) await actor.unsetFlag("world", OFF); else await actor.setFlag("world", OFF, true);
   return on ? `ok: ${token.name} dispels a spell on it by itself again, its first chance each Round.` : `ok: ${token.name} dispels nothing by itself now ("> Do: dispel ${token.name}, on" for its default).`;
 }
+// (Challenging, as an Opposed Test is: a world may have another default outside a fight)
 async function npcRoll(tok, skill, spell) {
-  const test = await tok.actor.setupSkill(skill.item, { skipDialog: true, skipTargets: true, malusOwed: true, appendTitle: ` - Dispel ${spell}`, fields: { rollMode: "publicroll" } });
+  const test = await tok.actor.setupSkill(skill.item, { skipDialog: true, skipTargets: true, malusOwed: true, appendTitle: ` - Dispel ${spell}`, fields: { difficulty: "challenging", rollMode: "publicroll" } });
   if (!test) return null;
   api.forcedDie?.(test);
   await test.roll();
@@ -357,7 +358,7 @@ async function rollDispel(actor, id, spell) {
   const skill = magickOf(actor);
   if (!skill) return warn("There is no trained Language (Magick) on your sheet now.");
   let test = null;
-  try { test = await actor.setupSkill(skill.item, { skipTargets: true, malusOwed: true, malusDispel: id, appendTitle: ` - Dispel ${spell}` }); }
+  try { test = await actor.setupSkill(skill.item, { skipTargets: true, malusOwed: true, malusDispel: id, appendTitle: ` - Dispel ${spell}`, fields: { difficulty: "challenging" } }); }
   catch (e) { if (e) console.warn("Malus magic | the dispel's dialog", e); }
   if (!test) return;   // closed: the offer stays
   api.forcedDie?.(test);
