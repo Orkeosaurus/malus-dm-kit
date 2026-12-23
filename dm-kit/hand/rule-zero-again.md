@@ -10,11 +10,11 @@ The reply's own words are no such line: they give nothing.
 
 Keep it when one of these is true:
 - Somebody or something else does it: a foe, an innkeeper, a door. Look who "he", "she" or "they" is, from the parts before it.
-- The character's own player said or did it, in older lines too, or said that they mean to and it needs no die. Other words, less detail or how it looked and sounded are fine: they shout, so their voice carries; they look for a way, so their eyes search; they asked it, so their question hangs there; they say they go, or their token moved, so their boots cross the yard.
+- The character's own player said or did it, in older lines too, or said that they mean to and it needs no die. Other words, less detail or how it looked and sounded are fine: they said something aloud, so their voice carries or reaches somebody; they look for a way, so their eyes search; they asked it, so their question hangs there; they say they go, or their token moved, so their boots cross the yard.
 - A die, a rule or code in the lines gave it: a hit, a miss, a wound, a fall, a fumble, a thing found, a failed climb. How that die looked counts too: a clumsy offer, a stumble, a scramble back.
 - It comes to them: what they see, hear, notice or are told, or what others do to them.
 - It tells how things stand: where they are or stand and beside whom, that they wait, are silent or have not done a thing yet, that they are wet or hurt, what they could do.
-- The game master speaks to the player there: what to do next, or what may come when they do it.
+- The game master speaks to the player there: what to do next, what a way would mean, or what may come when they do it.
 
 Cut it when the character does it, says it, thinks it, chooses it or owns it, and no line gives it:
 - a step, leaving with the others when only one player said "we go", a new scene that starts with them on their way when nobody said so;
@@ -22,9 +22,9 @@ Cut it when the character does it, says it, thinks it, chooses it or owns it, an
 - words, reasons or an argument, when the player only asked, only rolled or said something else;
 - a decision, a target, a thought, a feeling, a fear that no failed test gave;
 - a thing, a home, a past or a relative that no line names;
-- how a try turns out before its die: the line gives the try, not that it works or fails. The die is still to come when a line "> Test for ..." in this reply calls it, or when no line shows it rolled. A mishap that no die gave is the same.
+- how a try turns out before its die: the line gives the try, not that it works or fails. The die is still to come when a line "> Test for ..." in this reply calls it, or when no line shows it rolled. A trip, a slip or a hurt that no die gave is the same, also in the middle of a given deed.
 
-A passed or failed die gives what it was rolled for, not a new deed. A line of one player gives nothing for another player's character.
+What a line gives is what it says. "You" is every player character there, and a line of one player gives nothing for the others. A line that says the opposite gives nothing. A passed or failed die gives what it was rolled for, not a new deed: a parry with a weapon is no dodge and no step.
 
 Examples. Ysolde is played by Kim. Marten, a dwarf, is played by Lee.
 

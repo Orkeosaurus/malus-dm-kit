@@ -9,11 +9,11 @@ A program reads your answer: one row for each part in the list, and nothing else
 Who does it: a name, or a word like "the bandit". For "he", "she", "they" or "the dwarf" find out who that is, from the parts before it: often it is somebody else. "You" is the player characters spoken to: write their names. "Scratching his beard" is done by whoever does the part before it. A hand, a voice or a pair of boots is its owner's.
 
 What it is, one of these eight:
-- other: not a player character's doing: a foe, an innkeeper, a door, the rain.
-- asks: the game master speaks to the player: what to say, roll, pick or do next, and what may come when they do it.
+- other: not a player character's doing: a foe, an innkeeper, a door, the rain. But how a character's own try goes is no "other", see "before the roll".
+- asks: the game master speaks to the player: what to say, roll, pick or do next, what a way would mean, and what may come when they do it.
 - is: how things stand: where the character is or stands, beside or behind whom, how far off, even when no line tells how they got there; that they wait, are silent, or have not done a thing; that they are wet, muddy or hurt; what they could do.
 - gets: what comes to them: what they see, hear, notice, know or are told; what others do to them; what a die, a rule or code in the lines gave: a hit, a miss, a parry, a wound, a fall, a fumble, a Condition, the fear of a failed Fear test, a climb that worked, a thing found. How that die looked counts too: a clumsy offer, a stumble, a scramble back.
-- given: <who, with two to six of their words>. The character's own player said or did it, in older lines too, or said that they mean to and it needs no die. The same deed in other words counts, or with how it looked and sounded: they shout, so their voice carries; they look for a way, so their eyes search; they asked it, so their question hangs there; they say they go, or their token moved, so their boots cross the yard.
+- given: <who, with two to six of their words>. The character's own player said or did it, in older lines too, or said that they mean to and it needs no die. The same deed in other words counts, or with how it looked and sounded: they said something aloud, so their voice carries or reaches somebody; they look for a way, so their eyes search; they asked it, so their question hangs there; they say they go, or their token moved, so their boots cross the yard.
 - slip: <kind>. You looked at every line and none of them gives it. The kinds:
   - says: words, an argument, a pitch or a tone put in the character's mouth. "I ask for more" gives the asking, not the reasons.
   - moves: a step, closing in, leaving, arriving, dodging aside. A player moves only their own character: when one says "we go in", the others have not moved. A new scene that starts with the characters on their way is a slip too, when nobody said that they go.
@@ -29,7 +29,7 @@ Most replies have no slip, and a good sentence taken away does as much harm as a
 Examples. Ysolde is played by Kim. Marten, a dwarf and a carter, is played by Lee.
 
 Kim typed: I wait by the door, listening.
-(1) Ysolde listens at the door, and (2) the hinges creak in the wind. (3) Marten is by the gate, six yards off. (4) He has not said a word.
+(1) Ysolde listens at the door, and (2) the hinges creak in the wind. (3) Marten is by the gate, six yards off. (4) He waits there, silent.
 1 | Ysolde | given: Kim "wait by the door, listening"
 2 | the hinges | other
 3 | Marten | is

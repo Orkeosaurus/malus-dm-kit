@@ -45,8 +45,8 @@ JOB = G.Job("rulezero", "rule-zero-system.md", "This is a start-up check, not a 
 AGAIN = JOB._replace(system_file="rule-zero-again-system.md")
 SECONDS = 2.5                    # an answer later than this: the reply goes out as written
 FIRST = 1.6                      # with a second look, the first may take this long and the second has the rest
-READERS, NEED = 2, 1             # the first look: how many read it at once, and how many of them must find a slip
-LOOKS, CUTS = 2, 1               # the second look at what they found, and how many of these must say to cut
+READERS, NEED = 3, 2             # the first look: how many read it at once, and how many of them must find a slip
+LOOKS, CUTS = 3, 2               # the second look at what they found, and how many of these must say to cut
 PER_HOUR = 240
 KINDS = ("says", "moves", "acts", "chooses", "feels", "has", "before the roll")
 GIVEN_MAX, GIVEN_CHARS, LINE_CHARS = 12, 2400, 300       # (each PC's last two lines and last hand go in past them)
@@ -192,7 +192,7 @@ def _asks(s, named):
 
 TABLE = re.compile(r"(?i:\b(?:tokens?|sheet|SLs?|tab|roll)\b|\btell (?:me|us)\b|\bplayer (?:is|isn)|"
                    r"\bsay (?:what|where|how|which|who|yes|no)\b)|\bI(?:'m|'ll|'ve|'d)?\b")
-MAY_BE = re.compile(r"^\W*(?:if|on an? (?:pass|success|failure|hit|miss))\b", re.I)
+MAY_BE = re.compile(r"^\W*(?:if|(?:on )?(?:a|the) (?:pass|fail|success|failure|hit|miss))\b", re.I)
 
 
 def _table_talk(s):
@@ -373,6 +373,8 @@ def answer(ans, rows, party):
         if not slip:
             continue
         kind, who = (slip["kind"] or slip["bare"] or "").lower(), cells[1]
+        if not kind and re.search(r"\bgets\b", cells[-1], re.I):
+            kind = "before the roll"             # ("slip: gets": it comes to them, and no die gave it)
         if len(cells) < 3 or not kind or not (named(who) is not None or who in ("", "-") or kind == "before the roll"):
             dropped += 1
         else:
@@ -387,16 +389,19 @@ def agreed(finds, need):
 
 
 def confirmed(found, answers, rows, party, need):
-    """The findings that at least need of these second looks say to cut. A row that is missing or says neither keeps it, and
-    so does one that names somebody else as the doer than a PC (or its player)."""
+    """The findings that at least need of these second looks say to cut, and with them the other findings of the same
+    sentence: half a slip left standing is still one. A row that is missing or says neither keeps it, and so does one that
+    names somebody else as the doer than a PC (or its player)."""
     named, players = _named(party), _name_re({str(p["player"]) for p in party if p.get("player")})
 
     def cuts(n, cells):
         who = cells[1]
-        ours = named(who) is not None or (players and players.search(who)) or found.get(n, ("",))[0] == "before the roll"
-        return ours and re.match(r"\W*cut\b", cells[-1], re.I)
+        ours = named(who) is not None or (players and players.search(who)) or (
+            who.lower() in ("", "-", "none") and YOU.search(rows[n].words))              # ("you" has no name to give)
+        return (ours or found.get(n, ("",))[0] == "before the roll") and re.match(r"\W*cut\b", cells[-1], re.I)
     votes = [{n for n, cells in _cells(ans, rows)[0] if cuts(n, cells)} for ans in answers]
-    return {n: f for n, f in found.items() if sum(n in v for v in votes) >= need}
+    sure = {id(rows[n].piece) for n in found if sum(n in v for v in votes) >= need}
+    return {n: f for n, f in found.items() if id(rows[n].piece) in sure}
 
 
 # ---------- the cutting ----------
@@ -533,16 +538,32 @@ ING = re.compile(r"(?:\w+ly\s+|still\s+|already\s+)?(?!nothing\b|something\b|any
 FAR = re.compile(r"(?:(?:about|some|only|still|nearly|almost|barely|more than|less than)\s+)?(?:\d+|one|two|three|four|five|six|"
                  r"seven|eight|nine|ten|twelve|twenty|thirty|a few|a couple of|several)\s+(?:\w+\s+)?(?:yards?|paces?|feet|miles?)\b", re.I)
 
-OPEN = re.compile(r"(?:[A-Z][\w'-]+,\s+)?(?:[A-Z][\w'-]+|you|he|she|they)\s+(?:can|can't|may|could)\b|"
-                  r"(?:is|'s|comes|waits? for)\s+(?:still\s+|now\s+|next\s+)?(?:[\w'-]+'s|his|her|their|your)\s+(?:own\s+)?turn\b|"
-                  r"\bturn\s+(?:is|isn't|comes|stands|has|was|waits)\b|\bis (?:still |now )?up(?:$| (?:again|next|first|after|in)\b)|"
-                  r"\bplay their turns\b|\brolled\b|\bround (?:\d|one|two|three|four|five)\b|\bin (?:the|this|next) round\b", re.I)
+MODAL = re.compile(r"(?:[A-Z][\w'-]+,\s+)?(?:[A-Z][\w'-]+|you|he|she|they)\s+(?:can|can't|may|could|would|might|should|must)\b", re.I)
+OPEN = re.compile(r"^(?:if|once|until|unless|whether|no|not|nobody|nothing|none)\b|\bbeing resolved\b|\b(?:has|have)(?:n't| not)\b|"
+                  r"(?:is|'s|comes|waits? for)\s+(?:still\s+|now\s+|next\s+)?(?:[\w'-]+'s|his|her|their|your)\s+(?:own\s+|next\s+)?turn\b|"
+                  r"\bturn\s+(?:is|isn't|comes|stands|has|was|waits|passes|ends)\b|\bis (?:still |now )?up(?:$| (?:again|next|first|after|in)\b)|"
+                  r"\bplay their turns\b|\brolled\b|\bround (?:\d|one|two|three|four|five)\b|\bin (?:the|this|next) round\b|"
+                  r"\b(?:used|spent) (?:his|her|their|your) (?:Action|Move)\b", re.I)
+RULED = re.compile(r"\bis (?:still |now )?(?:Surprised|Prone|Stunned|Engaged|Entangled|Unconscious|Broken|Fatigued|Bleeding|Blinded)\b")
 
 
 def _still_open(s):
-    """What nobody has done yet: what a PC can do ("She can still try the door"), whose turn it is. Giving up a turn is a
-    deed."""
-    return bool(OPEN.search(s.replace("’", "'")))
+    """What nobody has done: what a PC can do or has not done ("She can still try the door", "no target named"), what hangs
+    on something else ("once he is up"), whose turn it is, a Condition on the sheet. Giving up a turn is a deed."""
+    s = s.replace("’", "'")
+    return bool(MODAL.search(s) or OPEN.search(s) or RULED.search(s))
+
+
+STANDS = re.compile(r"\b(?:is|are|stands?|stays?|waits?|remains?|lies|lie|sits?)\b(?!\s+(?:\w+\s+)?(?:\w+ing|gone|off|on (?:his|her|their|the|your) way)\b)", re.I)
+
+
+def _no_deed(kind, s):
+    """These words are no slip of this kind, whatever a reader says: a place is no step ("Marten is at the gate", "they stay
+    where they are"), standing silent is no deed, and what somebody knows comes to them."""
+    m, first = STANDS.search(s), VERB.search(s)
+    place = m and (not first or m.start() <= first.start())
+    return bool((kind == "moves" and place) or (kind == "acts" and place and re.search(r"\b(?:silent|quiet|unmoving|motionless)\b", s, re.I))
+                or (kind == "feels" and re.search(r"\b(?:knows?|sees?|hears?|notices?)\b", s, re.I)))
 
 
 class Row:
@@ -561,7 +582,7 @@ class Row:
 def _deed(s, joint):
     """This clause does something of its own: it has a verb, or goes on from the one before it ("and climb the stair",
     "scratching his beard")."""
-    joined = re.search(r"[a-z]", joint) and not OWN.match(s) and not OPENS.match(s)
+    joined = re.search(r"[a-z]", joint) and not OWN.match(s) and not OPENS.match(s) and not re.fullmatch(r"\w+ly", s)
     return bool((_verb(s) and not FAR.match(s)) or ING.match(s) or joined)
 
 
@@ -580,8 +601,11 @@ def questions(ps):
                 spans[-1] = (spans[-1][0], b, spans[-1][2] or deed)
             else:
                 spans.append((a, b, deed))
+        could = False
         for a, b, _ in spans:
-            if _still_open(body[a:b]):
+            words = body[a:b]                    # ("he can run to the gate or wait here": both are open)
+            could = bool(MODAL.search(words.replace("’", "'"))) or (could and not OWN.match(words))
+            if could or _still_open(words):
                 continue
             n = len(out) + 1
             out[n] = Row(n, p, a, b)
@@ -621,8 +645,8 @@ def check(text, party, entries=(), ask=None, again=None, need=NEED, cuts=CUTS):
         moved = {name.lower() for line in new for name in MOVED.findall(line)}
         opening = not last_reply(entries)
         # a token its player moved: the map gave that step. A session's first reply tells what the PCs have and owe
-        found = {n: f for n, f in found.items()
-                 if not (f[0] == "moves" and _pc_key(f[1]) in moved) and not (f[0] == "has" and opening)}
+        found = {n: f for n, f in found.items() if not (f[0] == "has" and opening) and not (
+            f[0] == "moves" and _pc_key(f[1]) in moved) and not _no_deed(f[0], rows[n].words)}
         if found and again:
             r["again"], ms, err = again(prompt(*asked, found), SECONDS - r["ms"] / 1000)
             r["ms"] += ms
