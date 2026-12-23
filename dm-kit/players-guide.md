@@ -613,6 +613,20 @@ the witch hunters.
   then press the gold "apply" button. It waits for you and never times out. Nothing to choose: it
   applies by itself. A touch in a fight: your own gold Brawling button first.
 - **Held power** you can let go at the start of your turn, for your Action: tell the DM you vent it.
+- **An NPC's spell you may dispel** (one a Round, with Language (Magick)) waits for you: "Dispel" rolls your
+  Opposed Test, "let it come" lets it land. An NPC that can may dispel yours, in the open, before it lands.
+
+### Prayers and Sin (Core pp. 217-229)
+Pray from your sheet, target first, as with a spell: extras for your SL are bought on the card, then the
+gold "apply" button. A prayer still in effect must end before you pray for it again.
+
+- **Sin** is on your sheet. The DM gives 1 to 3, in the open and with the reason, when you break one of
+  your god's strictures. You are warned once, the first time each is about to be broken; after that, not.
+- **The Wrath of the Gods** comes on a Fumble, or when the units die of your Pray Test is at or under your
+  Sin, even if the prayer is granted. After a failed prayer you have 30 seconds to reroll. Then it is rolled
+  in the open at +10 for each Sin, and 1 Sin goes.
+- **Petty Concerns is on** (Core p. 220): leaning on the same Blessing again and again in one scene brings
+  1 Sin, after one warning.
 
 ## 10. What you can ask for, and what the DM won't do
 
