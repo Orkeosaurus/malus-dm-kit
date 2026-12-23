@@ -93,6 +93,7 @@ future fight test; #84 walk-in still playing in the Gamemaster window (needs-tri
 the fight desk (#33) and the hidden-window fix (#52); #107 (wound spend left roll penalties on; Dustin picked it 12-19 "3"): DONE, PASSED 12-19 (main 06f91d9 +
 a1c76c8, test d20bb84); #107 closed; PC free from ~19:30Z 12-19, guide cleanup #27 thread told ([[spend-reminders-b2-build]]);
 #110 (Dustin 12-15 "file the slips"): built, PASSED 12-15, closed 12-16 ([[rule-zero-slips-build]]); its leftovers from night 2354 are item 31 (c) ([[rule-zero-check-gaps-build]]);
+#127 Rule Zero check on the DM's words (brief rule-zero-check.md READY 12-23; shares bridge.py; place asked on a card 12-23, [[rule-zero-check-design]]);
 #118 (Dustin 12-19 "Fill those", filed, not placed): skycraft PC test findings: a Dwarfs vehicle shot at counts Tiny (-30), `> Attack:` bows rolled on WS, no Steam Gun on the gyrocopter sheet ([[mounts-b3-build]]).
 
 **Finished issues CLOSED 12-15 (Dustin "close the finished builds"):** 32 built-and-passed issues closed as
@@ -179,6 +180,14 @@ Related: [[sandbox-design]], [[pc-step]]
     on main; guide parts world-cards.md + spotlight.md, spotlight.py and meaning.py (their words only), two PC tests;
     merges clean, no overlap with (a)-(c). Merge + PC step (restart the bridge; test-world-cards-b3.mjs,
     test-spotlight.mjs) after (c), with his yes (card posted 12-23 04:42Z); then tell (e) ([[wording-slips-build]]).
+    (e) magic #93 B2 step 2a (a player's spells) CODED 12-20 on branch claude/project-thread-7j5jww (42d45be + review
+    fixes 78c4a01; merges clean with main ce6c233), not on main; shares fight.js, panel.js, do.js, do_lines.py, pages.py,
+    the guide row. Merge + PC step (dm-kit/build-test/magic/test-pc-casting.mjs) after (d); his yes GIVEN ("yes" to
+    the card "Yes, in its turn", 12-20 08:03Z; the #126 thread asked to tell it when its PC step ends); step 2b
+    (prayers, Sin, dispelling) after 2a passes ([[magic-pc-casting-build]]).
+    (e2) split bridge.py and fight.js by job #128 (Dustin 12-23 "work on 1, 2, 6, 8"; brief split-bridge-and-fight.md
+    READY, the scripts beside it do the move): right after 2a passes, before 2b, (f) and #127; alone on both files
+    while it runs. The turn is on a card to him 12-23 ([[split-bridge-fight-design]]).
 28. 12-18 practice slips #116 (Dustin 12-19 "1"; brief practice-slips-dec18.md): one build. DONE, PASSED 12-19 (pass 2
     at 5a3b2ac; main 503a001, a7cdeac, 5a3b2ac); #116 closed; PC free from ~19:25Z 12-19, mounts B3 (skycraft) thread
     told ([[practice-slips-dec18]]).

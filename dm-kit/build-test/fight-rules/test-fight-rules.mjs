@@ -29,8 +29,8 @@
 //      a Surprised NPC's Turn, a PC's attack from the gold button on a Surprised NPC, a creature's melee trait (#123).
 //   d  Deathblow's rest (p. 160; Size p. 341, Swarm p. 342): a kill by a shot, a Swarm's hit, a larger creature's hit, a
 //      free attack's kill (Dustin 12-19, question 5: it counts).
-//   r  Shooting into Melee's rest (p. 162): a Crossbow's stray shot (one bolt, unloaded after), 96-00 never strays, a
-//      target whose melee partners stepped out of reach, and one whose melee was two Rounds ago.
+//   r  Shooting into Melee's rest (p. 162): a Crossbow's stray shot (one bolt, unloaded after), one that hits a Large foe
+//      (its SL kept), 96-00 never strays, a target whose melee partners stepped out of reach, and one whose melee was two Rounds ago.
 //   f  falls in a fight (p. 166): a fall mid-fight (Prone by the rule, the line's Round and next Turn) and a fall to 0
 //      Wounds (its Critical Wound).
 //   g  Ranged Weapon Groups (p. 297, #118): an NPC's Bow with no Ranged (Bow) refused on its line; with it, shot on the
@@ -990,6 +990,25 @@ async function shooting() {
       r.line ?? { card: c1, lines: await lines(t0), chat: await chatSince(t0, /Shooting into|stray|Engaged|Crossbow/i) });
     check(s0.bolts - s1.bolts === 1, "r1. one bolt for the shot and its stray hit together", { before: s0, after: s1 });
     check(!s1.loaded, "r1. the Crossbow is unloaded after the one shot (Reload)", s1);
+  }
+  for (const x of [T, R, R2]) await revive(x, 40);
+
+  // r1b. the one a stray shot hits is Large: its Size is no part of the number the shot was rolled against (the aimed-at
+  // one's is), so the hit keeps its SL; +0 SL is only for a hit the Size itself made (Core p. 162; #118's review)
+  const lg = stray > t20 && stray < 96 ? await give(R, { type: "trait", name: "Size", spec: "Large" }) : { error: "no roll to stray with" };
+  if (lg.error) fail("r1b. set-up: a Large foe in the melee", lg.error);
+  else {
+    await sleep(1500);
+    await unengage(); await noteMelee(T, R);
+    await fresh(X); await load(X, xb.id);
+    const { t0 } = await npcLine(`> Attack: ${X.name} on ${T.name}, ${xb.name}`, [{ roll: stray, hitloc: 50 }]);
+    say("r1b", await told(null, t0, { want: /Shooting into Melee \(Core p\. 162/ }));
+    const id = await inPage(({ t0, name }) => game.messages.contents.filter((m) => m.timestamp >= t0 && m.system?.test?.context?.targets?.some((sp) => game.scenes.get(sp.scene)?.tokens?.get(sp.token)?.name === name)).at(-1)?.id ?? null, { t0, name: R.name });
+    const c = id ? await card(id) : null;
+    info(`r1b. the stray shot's card on ${R.name}: ${JSON.stringify(c)}`);
+    check(c?.outcome === "success" && c.roll === stray && c.sl >= 1, `r1b. a stray shot that hits a Large foe keeps its SL (${stray} against ${t20 + 20}: ${c?.sl} SL)`, c);
+    await drop(R, [lg.id]);
+    await sleep(1500);
   }
   for (const x of [T, R, R2]) await revive(x, 40);
 
