@@ -60,6 +60,11 @@ class TestOffered(unittest.TestCase):
                   "The group of goblins hisses.", '"Who goes there?"', 'Ysolde, "what now?" or do you wait?'):
             self.assertEqual(offered(s), [], s)
 
+    def test_talk_to_a_player_by_name(self):
+        for s in ("Lee, Marten is at the gate.", "Lee and Kim, you are set.", "Lee, Kim, he is at three."):
+            self.assertEqual(offered(s), [], s)
+        self.assertEqual(offered("Marten, his axe up, runs."), ["Marten, his axe up, runs."])
+
     def test_words_round_a_tagged_speech_are_offered(self):
         self.assertEqual(offered('Marten looks up. {Hildric/m} "He did. I saw him." Ysolde waits.'),
                          ["Marten looks up.", "Ysolde waits."])
@@ -128,7 +133,9 @@ class TestQuestions(unittest.TestCase):
     def test_each_part_that_does_something(self):
         for text, parts in (
                 ("Marten is by the gate, scratching his beard.", ["Marten is by the gate", "scratching his beard"]),
-                ("Ysolde nods and the hinges creak in the wind.", ["Ysolde nods and the hinges creak in the wind"]),
+                ("Ysolde nods and the hinges creak in the wind.", ["Ysolde nods", "the hinges creak in the wind"]),
+                ("The dwarf and Ysolde wait by the wall.", ["The dwarf and Ysolde wait by the wall"]),
+                ("Marten turns to her, four yards off in the mud.", ["Marten turns to her"]),
                 ("Ysolde nods to him, and the hinges creak.", ["Ysolde nods to him", "the hinges creak"]),
                 ("You go up the stair and open the door.", ["You go up the stair", "open the door"]),
                 ("Ysolde and Marten leave the yard, and the road climbs.", ["Ysolde and Marten leave the yard", "the road climbs"])):
@@ -136,7 +143,7 @@ class TestQuestions(unittest.TestCase):
 
     def test_a_part_that_does_nothing_goes_along(self):
         for text in ("Behind him, Marten grins at the crow.", "Marten takes the rope, the lamp and the old map.",
-                     "Marten waits by the gate, in the mud, under the arch."):
+                     "Marten waits by the gate, in the mud, under the arch.", "The door jumps against her knee and shoulder."):
             self.assertEqual(self.asked(text), [text[:-1]], text)
 
     def test_talk_about_the_game_and_what_is_still_open_are_not_asked(self):
@@ -144,7 +151,9 @@ class TestQuestions(unittest.TestCase):
                      "Tell me what Marten does.", "It's still Marten's turn.", "Ysolde, Marten is up again.",
                      "She can still try the door.", "It is round 2.",
                      "Once the bar is up, he can run to the gate or wait here.", "Ysolde has not moved yet.", "A fail leaves her in the mud.",
-                     "He would have to go and ask.", "Marten is still Surprised.", "Ysolde used her Move."):
+                     "He would have to go and ask.", "Marten is still Surprised.", "Ysolde used her Move.",
+                     "Marten, if he likes, stands beside her and could help.", "Her look at the cart is still to be made.",
+                     "He has not looked at the scrub, the ledges or the tracks."):
             self.assertEqual(self.asked(text), [], text)
         for text in ("Marten gives up the rest of his turn.", "Marten turns toward him.", "She is up on the wall.",
                      '"I can pay," Marten says.'):
@@ -169,11 +178,19 @@ class TestPrompt(unittest.TestCase):
                   "(1) Ysolde goes up, and (2) the wall crumbles. (3) It is a long way.\n> Test for Ysolde: Climb, Average (+20)"):
             self.assertIn(s, p)
         self.assertNotIn("A tip", p)
+        self.assertIn("nobody has rolled them:\nTest for Ysolde: Climb, Average (+20)\n\n", p)
         self.assertTrue(p.endswith("\n1 | Ysolde goes up\n2 | the wall crumbles\n3 | It is a long way"))
+
+    def test_the_dice_still_to_come(self):
+        called = [{"role": "dm", "text": "Up you go.\n\n> Test for Ysolde: Climb\n> Test for Marten (Tutorial) and Ysolde: Perception"}]
+        self.assertEqual(Z.owed("Well?", called, PARTY), ["Test for Ysolde: Climb", "Test for Marten and Ysolde: Perception"])
+        rolled = called + [{"role": "roll", "text": "Ysolde rolled Climb: 14 against 50, Success."}]
+        self.assertEqual(Z.owed("Well?", rolled, PARTY), [])
+        self.assertEqual(Z.owed("> Test for Marten: Haggle", rolled + [{"role": "dm", "text": "Up."}], PARTY), ["Test for Marten: Haggle"])
 
     def test_the_last_reply_is_its_end(self):
         t = "start " + "word " * 300 + "the end"
-        p = Z.prompt(PARTY, [], [], t, "Ysolde nods.", Z.questions(Z.pieces("Ysolde nods.", PARTY)))
+        p = Z.prompt(PARTY, [], [], t, [], "Ysolde nods.", Z.questions(Z.pieces("Ysolde nods.", PARTY)))
         self.assertIn("the end", p)
         self.assertNotIn("start", p)
 
@@ -207,6 +224,13 @@ class TestAnswer(unittest.TestCase):
     def test_what_comes_to_them_with_no_die_is_told_before_the_roll(self):
         self.assertEqual(self.ans("1 | Marten | slip: gets", "3 | Ysolde | gets"), ({1: ("before the roll", "Marten")}, 0))
 
+    def test_a_mishap_needs_a_die(self):
+        t = "Ysolde slips in the mud. The rain falls."
+        for lines, cut in (([], 1), ([{"role": "roll", "text": "Ysolde rolled Climb: 82 against 40, Failure."}], 0),
+                           ([{"role": "roll", "text": "Marten rolled Climb: 82 against 40, Failure."}], 1)):
+            self.assertEqual(len(run(t, "1 | Ysolde | gets", entries=lines)["cuts"]), cut, lines)
+        self.assertEqual(run("Ysolde slips out by the back. The rain falls.", "1 | Ysolde | gets")["cuts"], [])
+
     def test_enough_readers_must_agree(self):
         finds = [{1: ("acts", "Marten"), 3: ("feels", "Ysolde")}, {3: ("chooses", "Ysolde")}, {}]
         self.assertEqual(Z.agreed(finds, 1), {1: ("acts", "Marten"), 3: ("feels", "Ysolde")})
@@ -220,8 +244,13 @@ class TestAnswer(unittest.TestCase):
         self.assertEqual(sorted(Z.confirmed(found, looks, self.ROWS, PARTY, 2)), [2])
 
     def test_one_sure_slip_takes_the_other_findings_of_its_sentence_along(self):
-        found = {1: ("acts", "Marten"), 2: ("moves", "Marten"), 3: ("acts", "Ysolde")}
-        self.assertEqual(sorted(Z.confirmed(found, ["2 | Marten | none | cut"], self.ROWS, PARTY, 1)), [1, 2])
+        t = "Marten is halfway up when the first crate gives way under him. The rain falls."
+        both = slip(1, "moves") + "\n" + "2 | the crate | slip: before the roll"
+        self.assertEqual(run(t, slip(1, "moves"))["cuts"], [])                   # a place alone is no step
+        self.assertEqual(run(t, both)["text"], "The rain falls.")
+        again = says("2 | Marten | none | cut")
+        self.assertEqual(Z.check(t, PARTY, (), says(both), again, need=1, cuts=1)["text"], "The rain falls.")
+        self.assertNotIn("\n1 | ", again.prompts[0].split(">>>")[1])
 
     def test_a_second_look_that_names_somebody_else_cuts_nothing(self):
         for who, cut in (("the guard", False), ("none", False), ("Lee", True), ("the dwarf", True)):
@@ -361,6 +390,12 @@ class TestCheck(unittest.TestCase):
         self.assertEqual(run(t, slip(1, "has"))["cuts"], [])
         self.assertEqual(len(run(t, slip(1, "has"), entries=[{"role": "dm", "text": "The rain starts."}])["cuts"]), 1)
 
+    def test_a_thing_named_earlier_is_not_made_up(self):
+        t = "The rain falls. Marten holds the two lanterns. The yard is quiet."
+        for line, cut in (("I light a torch.", 1), ("Give me the lanterns.", 0)):
+            before = [typed("Marten", "Lee", line)] + [{"role": "dm", "text": "The rain starts."}] * 30
+            self.assertEqual(len(run(t, slip(1, "has"), entries=before)["cuts"]), cut, line)
+
     def test_several_readers(self):
         a, b = slip(1, "acts"), "1 | Marten | is"
         self.assertEqual(len(run(self.T, a, b)["cuts"]), 1)
@@ -416,7 +451,7 @@ class TestInstructions(unittest.TestCase):
             story = next(line for line in lines if line.startswith("(1)"))
             text = re.sub(r"\(\d\) ", "", story)
             rows = Z.questions(Z.pieces(text, self.PARTY))
-            self.assertIn(f"\n{story}\n", Z.prompt(self.PARTY, [], [], "", text, rows))       # numbered as the code does it
+            self.assertIn(f"\n{story}\n", Z.prompt(self.PARTY, [], [], "", [], text, rows))       # numbered as the code does it
             yield rows, lines
 
     def test_the_file(self):

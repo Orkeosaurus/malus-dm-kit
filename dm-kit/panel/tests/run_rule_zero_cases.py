@@ -202,9 +202,8 @@ def judge(r, marks, party):
 
 def row(what, rid, text, entries, party, marks, ask, tutorial=False, held=False, again=None, **votes):
     r = Z.check(text, party, entries, ask, again, **votes)
-    last = max((i for i, e in enumerate(entries) if e.get("role") == "dm" and e.get("desk") != "blow"), default=-1)
     return {"what": what, "id": rid, "tutorial": tutorial, "held": held, "party": party, "reply": text, **r, "marks": marks,
-            "since": [e for i, e in enumerate(entries) if i == last or (i > last and e.get("role") == "hand")], "given": Z.given(entries, party),
+            "before": entries, "given": Z.given(entries, party),
             **judge(r, marks, party)}
 
 
@@ -266,8 +265,7 @@ def all_ways(readers, seconds=4):
 
 
 def one_way(r, way):
-    """What the check would have done with this reply (a row that holds "reads": record()) read this way. "since"
-    in it: the DM's last reply and the players' hands after it, all that the check itself goes by."""
+    """What the check would have done with this reply (a row that holds "reads": record()) read this way."""
     who, need, looks, cuts = WAYS[way]
 
     def told(names):
@@ -277,7 +275,7 @@ def one_way(r, way):
             late = None if any(a is not None for a in answers) else f"slower than {seconds:.1f} s"
             return answers, min(max(ms for _, ms, _ in got), int(seconds * 1000)), late
         return ask
-    return row(r["what"], r["id"], r["reply"], r["since"], r["party"], r["marks"], told(who), r["tutorial"], r["held"],
+    return row(r["what"], r["id"], r["reply"], r["before"], r["party"], r["marks"], told(who), r["tutorial"], r["held"],
                told(looks) if looks else None, need=need, cuts=cuts)
 
 
@@ -368,6 +366,7 @@ def in_turn(lanes):
 def save(out, what):
     path = out or os.path.join(OUT, time.strftime("%Y-%m-%d_%H%M%S") + ".json")
     os.makedirs(os.path.dirname(os.path.abspath(path)), exist_ok=True)
+    what = {**what, "rows": [{k: v for k, v in r.items() if k != "before"} for r in what["rows"]]}       # (the whole night)
     with open(path, "w", encoding="utf-8") as f:
         json.dump(what, f, indent=1, ensure_ascii=False)
     return path
