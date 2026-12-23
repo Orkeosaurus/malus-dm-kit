@@ -106,7 +106,7 @@ const vehicleBy = (uuid) => { try { const a = globalThis.fromUuidSync?.(uuid); i
 async function mishap(a, fast) {
   let got = T.rows.shift() ?? null;
   if (!got) { try { const r = await openTable(G().wfrp4e?.tables, "vehiclemishap"); got = r ? { roll: r.roll, text: strip([r.name, r.result ?? r.text].filter(Boolean).join(": ")) } : null; } catch (e) { console.warn("Malus vehicle | mishap table", e); } }
-  if (!got) return "At -6 SL a Vehicle Mishap is due, and the table could not be rolled: DM Helper, table {name: \"Vehicle Mishap\"}.";
+  if (!got) return "At -6 SL a Vehicle Mishap is due, and the table could not be rolled: DM Helper, table {name: \"Vehicle Mishaps\"}.";
   const m = V.mishapOf(got.text, { fast, roll: got.roll });
   if (!m) return `Vehicle Mishap (rolled ${got.roll}): ${got.text}. Read it and run it.`;
   const was = stateOf(a).harm;

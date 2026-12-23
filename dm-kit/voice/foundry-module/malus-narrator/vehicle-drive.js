@@ -430,8 +430,8 @@ export const S = {
   drove: (who, v, pace, yards, extra = "") => `${who} drove ${v} ${r1(yards)} yards, a ${pace[0].toUpperCase()}${pace.slice(1)}: their ${spends(pace)} for the Round (table rule).${extra}`,
   driveTestWhy: (v, why) => `driving ${v} (${why})`,
   driveFailed: (who, v, why, sl) => (why === "a Run"
-    ? `${who} failed the Drive Test for a Run (${sl} SL): the team drops to a Walk and each animal makes a Challenging (+0) Endurance Test (Fatigued on a failure).${num(sl) <= -6 ? " At -6 SL the Vehicle Mishap table is drawn (DM Helper, table \"Vehicle Mishap\")." : ""}`
-    : `${who} failed the Drive Test (${sl} SL), driving ${v} with no training: what goes wrong is yours (a wheel in a rut, the team balks, the wrong turn).${num(sl) <= -6 ? " At -6 SL the Vehicle Mishap table is drawn (DM Helper, table \"Vehicle Mishap\")." : ""}`),
+    ? `${who} failed the Drive Test for a Run (${sl} SL): the team drops to a Walk and each animal makes a Challenging (+0) Endurance Test (Fatigued on a failure).${num(sl) <= -6 ? " At -6 SL the Vehicle Mishap table is drawn (DM Helper, table \"Vehicle Mishaps\")." : ""}`
+    : `${who} failed the Drive Test (${sl} SL), driving ${v} with no training: what goes wrong is yours (a wheel in a rut, the team balks, the wrong turn).${num(sl) <= -6 ? " At -6 SL the Vehicle Mishap table is drawn (DM Helper, table \"Vehicle Mishaps\")." : ""}`),
   untrained: (names) => ` ${list(names)} ${names.length === 1 ? "has" : "have"} no Trained (Drive): you may make the team harder to handle (Core gives no number).`,
   mended: (who, v, back, left, max) => `${who} mended ${v} for an hour: ${back} Wound${back === 1 ? "" : "s"} back, ${left} of ${max}. Pass the hour ("pass", 1 hour).`,
   mendedWhole: (who, v, harm) => `${who} mended ${v}: it is ${harm} no longer. Pass the hour ("pass", 1 hour).`,

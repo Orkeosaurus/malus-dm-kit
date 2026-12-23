@@ -52,6 +52,7 @@
       { "id": "fear", "try": "Fear", "say": "Put a troll in the cave", "expect": "A Cool test against Fear, with its Condition if failed." },
       { "id": "flight", "try": "Surrender and flight", "say": "We beat them down: do they run?", "expect": "Foes break, yield or flee by the rules and the story." },
       { "id": "mounted", "try": "Mounted combat", "say": "Give me a horse; I charge", "expect": "Mounted rules apply; the horse is a token." },
+      { "id": "driving", "try": "A cart, wagon or coach", "say": "Sell me a light wagon and two draught horses; I hitch them and drive", "expect": "Hitch, Board, Take the reins, Load and Take on your panel; drag the wagon and everyone aboard goes along, its team in front." },
       { "id": "death-fate", "try": "Death and Fate", "say": "Set my Wounds to 0 and let the troll hit", "expect": "The DM offers Fate before death. 'Restore <PC>' puts the copy back." },
       { "id": "banners", "try": "Combat banners and turn cards", "say": "(any fight)", "expect": "A 'Your turn' card for each player in turn." },
       { "id": "owed-fight", "try": "The owed fight: one fight that proves the rules only real play can", "say": "Run the owed fight", "expect": "Snotlings and forest goblins ambush you on the High Road, a goblin archer on a rock above. Felling snotlings offers Deathblows, shots into the melee take -20 and can stray, a fall or jump down is rolled by code, nobody goes Prone from a failed roll, and the fight desk tells it with the Foundry app minimized." }

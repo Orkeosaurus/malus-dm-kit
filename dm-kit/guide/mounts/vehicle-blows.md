@@ -11,8 +11,8 @@ When: an NPC or a PC strikes a vehicle (a skycraft, coach, cart, wagon or boat) 
 - **A called shot** at its harness, wheels, seats or cargo: end the line with `called shot at the wheels`. Code counts
   the -20; a Critical then has the effect Enemy in Shadows Companion gives that part ("Attacks on Vehicles").
 - To strike the driver, name the driver: an ordinary attack.
-- **Only a skycraft's pilot is known to code.** When another Dwarfs vehicle moves with someone at the wheel (a steam
-  barge, a mining carriage), its driver may oppose with Drive, Row or Sail: run that Opposed Test yourself and give a
+- **Code knows a skycraft's pilot and the driver of a cart, wagon or coach.** When another Dwarfs vehicle moves with
+  someone at the wheel (a steam barge, a mining carriage), its driver may oppose with Drive, Row or Sail: run that Opposed Test yourself and give a
   hit with `> Damage:`.
 - **No vehicle takes a Critical Wound or falls Prone.** The line says what the book has in their place, and what is
   yours to make up: a Critical's effect on it, what becomes of those aboard at 0 Wounds.

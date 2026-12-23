@@ -74,7 +74,7 @@ EVENTS = ("session_start", "travel_drop", "light_low", "light_out", "payday", "w
           "deathblow", "shot_melee", "fall", "unasked_roll", "failed_change", "roll_desk_on", "roll_desk_nudges", "scribe",
           "fight_start", "fight_back", "round_counter", "round_end", "desk_report",
           "magic_cast", "pc_cast", "pc_pray", "dispel", "tainted", "infection", "sickness", "carrying", "rolled", "mount", "mount_fight",
-          "token_looks", "watch_set", "ready_check", "huddle_back", "skycraft", "vehicle_blow",
+          "token_looks", "watch_set", "ready_check", "huddle_back", "skycraft", "vehicle", "vehicle_blow",
           "world_card", "scene_seam",
           "adventure_list", "adventure_scene", "door_failed", "surprise")
 MAX_WORDS = 10               # the brief: a part's words list has ten entries or fewer
@@ -140,7 +140,7 @@ TRIGGERS = {
     # quirks.py TOLD and TOLD_HIRELING: a card code has just rolled a character for (rolled character #96)
     "rolled": re.compile(r"^(?:- )?(?:Rolled by code for .+, true and yours alone|.+'s card \(.+\) now carries the lines their hire rolled)", re.M),
     # mount-engine.js L.paid and L.digestLeft: a PC's animal bought, or waiting outside a map indoors (mounts #111)
-    "mount": re.compile(r"^(?:- )?.+ is theirs: \".+\" was made from the (?!Dwarfs sheet).+ sheet\b|: .+ went onto a map indoors or underground, where no mount goes\.", re.M),
+    "mount": re.compile(r"^(?:- )?.+ is theirs: \".+\" was made from the (?!Dwarfs sheet).+ sheet\b(?!.*\bboards and takes the reins\b)|: .+ went onto a map indoors or underground, where no mount goes\.", re.M),
     # mount-engine.js F.startPart, F.noLine, F.offTracker, F.thrown, F.bolting, F.castOn: a mounted pair in a fight, or
     # a mounted NPC cast (mounts #111 Build 2)
     "mount_fight": re.compile(r"Ridden mounts take no line of their own: | takes no line on the tracker: | came off the tracker: "
@@ -171,6 +171,12 @@ TRIGGERS = {
                            r"| failed the (?:take-off|landing|burst) Test for |\bAboard [^\n]+ its pilot\)"
                            r"|\bNobody aboard has advances in Sail \(Skycraft\)|\bA Critical on [^\n]+ while it flies "
                            r"| has about an hour of coal left| is out of coal: it must come down"),
+    # vehicle-drive.js S.paid, S.digestLeft, S.reins, S.hitched, S.crew, S.drove and S.driveFailed, vehicle-road.js plan: a
+    # cart, wagon or coach bought, hitched, driven, cast with its people or on a journey (driven vehicles #131 Build 1)
+    "vehicle": re.compile(r"\bThe player hitches led animals, boards and takes the reins on their panel\b"
+                          r"|: .+ went onto a map indoors or underground, where no vehicle goes\."
+                          r"| took the reins of [^\n]+\.| hitched [^\n]+ to [^\n]+\.|\bAboard [^\n]+ drives\)"
+                          r"| drove [^\n]+ yards, a (?:Walk|Trot|Run): | failed the Drive Test\b|\bBy [^\n]+ sets? the pace at Move \d"),
     # fight-words.js resultLine with vehicle-engine.js blowAt's reason, or a pilot's defence (#129)
     "vehicle_blow": re.compile(r" did not defend \([^\n]*: (?:Dwarfs, Vehicle Rules|Enemy in Shadows Companion|Sea of Claws)\)"
                                r"| defended with [^\n:]+'s Sail \(Skycraft\):"),

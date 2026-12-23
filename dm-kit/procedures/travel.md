@@ -17,8 +17,11 @@ Travel rules, as written (journal "Travel" in the Enemy in Shadows module; text 
    one Stage (Average with a proper map). Say the number. `travel {stages: N, days: D}` does the
    arithmetic (it reads who rides from the sheets) and lists what falls due on the way (promises,
    paydays). A long or hard ride: `travel {pace, hours}` (`guide/mounts/riding.md`).
+   By cart, wagon or coach: `by: "<vehicle>"`, or `by: "coach"` for a public one, here and on every
+   Stage (`guide/vehicles/driving.md`).
 2. **Each Stage, in this order:**
-   - **Weather.** `travel {stage: k, of: N}` draws it from the module's Weather table (or give
+   - **Weather.** `travel {stage: k, of: N}` (with `by`, and `road: "bad"` where it is: the
+     driver's Drive Test comes with the answer) draws it from the module's Weather table (or give
      the die to a player first: `> Roll for <PC>: 1d100, the weather`, then `roll: <result>`).
      Say its one rule in a `> ` line (rain: -10 to ranged and 75 ft sight; downpour: -10 to all
      physical tests, -20 ranged; snow and blizzard: Endurance or Fatigued). Set DM Tools `fx`.
