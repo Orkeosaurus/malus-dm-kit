@@ -440,7 +440,7 @@ function parseTests(text) {
     for (let p of ends.rest) {
       p = p.replace(/[−–]/g, "-").trim();
       const fp = t.on ? fightPart(p) : null;   // defend: <skill> (the engine reads it), free, charge
-      if (fp) { Object.assign(t, fp); continue; }
+      if (fp) { Object.assign(t, fp); t.modifier += fp.called ?? 0; continue; }
       const d = Object.keys(DIFFICULTY).sort((a, b) => b.length - a.length).find((k) => p.toLowerCase().startsWith(k));
       let mm;
       if (d) t.difficulty = DIFFICULTY[d];
@@ -500,6 +500,7 @@ function presetLabel(t) {
   if (t.group) s += ", into the group (no -20; whom it hits is rolled)";
   if (t.outnumber) s += t.outnumber.bonus ? `, outnumbering (+${t.outnumber.bonus})` : ", not outnumbered";
   if (t.moving != null) s += t.moving ? ", it is moving" : ", it stands still";   // a vehicle attacked in melee (#129)
+  if (t.called != null) s += ", a called shot";
   if (t.extended) s += `, extended ${t.extended} SL${t.xname ? `: ${t.xname}` : ""}`;
   if (t.heal) s += `, on ${t.heal.on}${t.heal.mode !== "heal" ? `, ${t.heal.mode}${t.heal.what ? ` ${t.heal.what}` : ""}` : ""}`;
   if (t.against) s += `, against ${t.against.target != null ? t.against.target : `${t.against.who}'s ${t.against.test}`}`;
@@ -578,8 +579,8 @@ function patchSetup() {
       const fear = (c) => (kind === "weapon" ? globalThis.MalusPsych?.withFear?.(this, c) ?? c : c);
       const group = context?.malusGroup ?? null;
       const odds = t?.on ? t.outnumber ?? null : null;   // the DM's word on outnumbering on the line (#85 Build 2)
-      const moving = t?.on ? t.moving ?? null : null;    // and on whether a vehicle attacked in melee is moving (#129)
-      const shot = (test) => { if (test && kind === "weapon") afterSetup(test, { group, outnumber: odds, moving }); return test; };
+      const vehicle = t?.on ? { moving: t.moving, called: t.called } : {};   // and on a vehicle attacked in melee (#129)
+      const shot = (test) => { if (test && kind === "weapon") afterSetup(test, { group, outnumber: odds, vehicle }); return test; };
       if (!(t?.on && kind === "weapon") && !this.flags?.oppose) {
         return kind === "weapon" ? Promise.resolve(orig.call(this, what, fear(context), options)).then(shot) : orig.call(this, what, context, options);
       }
@@ -597,7 +598,7 @@ function patchSetup() {
           } else await clearStaleOppose(this);
         } catch (e) { console.warn("Malus DM | fight setup failed", e); }
         const test = await orig.call(this, what, fear(context), options);
-        if (test && kind === "weapon") afterSetup(test, { group: prep?.group ?? group, outnumber: odds, moving });
+        if (test && kind === "weapon") afterSetup(test, { group: prep?.group ?? group, outnumber: odds, vehicle });
         // the roll's dialog was cancelled: the Advantage the attack gave goes back (it was never made)
         if (!test && ups) { try { await this.modifyAdvantage(-ups); } catch (e) { console.warn("Malus DM | Advantage back", e); } }
         return test;

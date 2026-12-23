@@ -64,10 +64,10 @@ export const aboardOf = (td) => td?.flags?.world?.[E.ABOARD] ?? null;
 const craftOf = (td) => { const a = aboardOf(td); return a ? td.parent?.tokens?.get?.(a.craft) ?? null : null; };
 export const peopleOn = (c) => [...(c?.parent?.tokens ?? [])].filter((t) => t.id !== c.id && aboardOf(t)?.craft === c.id && !K.gone(t));
 const pilotOf = (c) => { const id = skyOf(c).pilot; return id ? peopleOn(c).find((t) => t.id === id) ?? null : null; };
-// who steers it, and by what, for a blow at it in melee (#129): {token, item: their Sail (Skycraft) | null, skill} | null
+// who steers it, and by what, for a blow at it in melee (#129): {token, item: their Sail (Skycraft) | null} | null
 export function driverOf(c) {
   const p = pilotOf(c);
-  return p ? { token: p, item: [...(p.actor?.itemTypes?.skill ?? [])].find((s) => E.sailAdvances([{ name: s.name, adv: 1 }]) > 0) ?? null, skill: E.SAIL } : null;
+  return p ? { token: p, item: [...(p.actor?.itemTypes?.skill ?? [])].find((s) => E.sailAdvances([{ name: s.name, adv: 1 }]) > 0) ?? null } : null;
 }
 const skillsOf = (a) => [...(a?.itemTypes?.skill ?? [...(a?.items ?? [])].filter((i) => i.type === "skill"))]
   .map((s) => ({ name: s.name, adv: Number(s.system?.advances?.value ?? 0) || 0 }));
@@ -134,7 +134,8 @@ async function board(td, c) {
   const S = K.S_OF(c.parent), cb = K.boxOf(c), me = K.boxOf(td);
   const seat = E.seatOn({ craft: cb, size: { w: me.w, h: me.h }, S, taken: peopleOn(c).map(K.boxOf) });
   await put(td, { x: seat.x, y: seat.y, elevation: elev(c) });
-  await td.update({ [`flags.world.${E.ABOARD}`]: { craft: c.id, dx: seat.x - cb.x, dy: seat.y - cb.y } }, { malusSky: true, malusMount: true });
+  // at: where the craft stood, so the steps they took to it are not read as its own (fight-vehicle.js, #129)
+  await td.update({ [`flags.world.${E.ABOARD}`]: { craft: c.id, dx: seat.x - cb.x, dy: seat.y - cb.y, at: { x: c.x, y: c.y, e: elev(c) } } }, { malusSky: true, malusMount: true });
   const pilot = !pilotOf(c) && sailOf(td.actor) > 0;
   const patch = { ...(pilot ? { [`flags.world.${E.FLAG}.pilot`]: td.id } : {}), ...(c.flags?.wfrp4e?.hidePassengers ? {} : { "flags.wfrp4e.hidePassengers": true }) };
   if (Object.keys(patch).length) await c.update(patch, { malusSky: true });

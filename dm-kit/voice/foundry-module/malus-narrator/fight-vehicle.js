@@ -5,12 +5,11 @@
 // boats whatever the vehicle, so most hits on a wagon or a craft would do nothing; and a pilot who rolls the defence is taken
 // for the one who was hit. The books' ways: vehicle-engine.js.
 import { SIZES, vehicleSize } from "./sky-engine.js";
-import { blowAt, isBoat, standSL, vehicleCrit, vehicleDown } from "./vehicle-engine.js";
+import { blowAt, bookOf, sizeDamage, standSL, vehicleCrit, vehicleDown } from "./vehicle-engine.js";
 import { rollDefence } from "./fight-attack.js";
 import { resize, sayModifier, vehicleNames } from "./fight-odds.js";
-import { G, combatantOf, ensureOppose, isDown, isPCActor, isRanged, sizeNum, tokenDoc, tokenOf, until } from "./fight-table.js";
+import { G, combatantOf, config, ensureOppose, isDown, isPCActor, isRanged, isVehicle, sizeNum, tokenDoc, tokenOf, until } from "./fight-table.js";
 
-export const isVehicle = (actor) => actor?.type === "vehicle";
 const sky = () => globalThis.MalusSky ?? null;
 // did this token move since its own last Turn in the fight began? (Foundry keeps a fighter's path, move-limit.js keeps it a
 // Round; a path left from a fight that is over says nothing)
@@ -19,25 +18,39 @@ function moved(td) {
   const h = [...(td?.movementHistory ?? td?._source?._movementHistory ?? [])];
   return h.some((w) => w.x !== h[0].x || w.y !== h[0].y || (Number(w.elevation) || 0) !== (Number(h[0].elevation) || 0));
 }
-// who steers it: {token, item: their skill | null, skill: its name} | null. Only a skycraft's is known to code (sky.js)
+// who steers it: {token, item: their skill | null} | null. Only a skycraft's is known to code (sky.js)
 export const driverOf = (td) => { try { return sky()?.driverOf?.(td) ?? null; } catch { return null; } };
-const canOppose = (d) => !!d?.token?.actor && !!d.item && !isDown(d.token) && !["unconscious", "surprised"].some((c) => d.token.actor.hasCondition?.(c));
-const sourceOf = (a) => a?._stats?.compendiumSource ?? a?._source?._stats?.compendiumSource ?? "";
+// is the vehicle moving, as the map has it? Its own path, or its pilot's, who is carried with it: the craft may be on no
+// tracker, or have had its own Turn since. The steps a pilot took to get on are not the craft's (sky.js keeps where it stood)
+function onTheMove(td, d = driverOf(td)) {
+  if (!td) return false;
+  if (moved(td)) return true;
+  const at = d ? sky()?.aboardOf?.(d.token)?.at : null;
+  return moved(d?.token) && !(at && at.x === td.x && at.y === td.y && at.e === (Number(td.elevation) || 0));
+}
+// a PC at 0 Wounds is Prone, not out (Core p. 172), and defends as in any attack; an NPC there is down on the tracker
+const canOppose = (d) => {
+  const a = d?.token?.actor;
+  return !!a && !!d.item && !["unconscious", "surprised", "dead"].some((c) => a.hasCondition?.(c)) && (isPCActor(a) || !isDown(d.token));
+};
+const bookOn = (td, actor) => bookOf(vehicleNames(td ?? { actor }), actor?._stats?.compendiumSource ?? actor?._source?._stats?.compendiumSource);
 
 // a blow at this vehicle as the books have it: vehicle-engine.js blowAt, and {moving, driver: the driver's token id | null}.
-// said: the DM's word on the line (true moving, false standing still), else what the map shows
-export function blowFacts(td, attacker = null, said = null) {
-  const names = vehicleNames(td), d = driverOf(td), driver = canOppose(d) ? d.token : null;
-  const moving = said ?? (moved(td) || moved(d?.token));
+// moving, called: the DM's words on the line (vehicle-engine.js vehicleWord); without one of moving, what the map shows
+export function blowFacts(td, attacker = null, { moving: said = null, called = null } = {}) {
+  const d = driverOf(td), driver = canOppose(d) ? d.token : null;
+  const moving = said ?? onTheMove(td, d);
   const aboard = !!attacker && sky()?.aboardOf?.(attacker)?.craft === td.id;
-  const b = blowAt({ names, boat: isBoat(names, sourceOf(td.actor)), moving, aboard, driver: driver?.name ?? null });
+  const b = blowAt({ book: bookOn(td, td.actor), moving, called, aboard, driver: driver?.name ?? null });
   return { ...b, moving, driver: b.kind === "driver" ? driver.id : null };
 }
+// a Size the books give (sky-engine.js vehicleSize) as the system counts them, 0 Tiny to 6 Monstrous
+const sizeOf = (s) => SIZES.findIndex((x) => x.key === s.key);
 // The blow's odds, once the system set the roll up (afterSetup, every window): the facts kept on the test (malusVehicle: the
-// engine and the driver's player read them there), a moving vehicle's -20, and Size: +10 for the smaller of the two in
+// engine and the driver's player read them there), a moving vehicle's or a called shot's -20, and Size: +10 for the smaller of the two in
 // melee (Core p. 341), +20 from a mount bigger than it (Core p. 163), by the Size the books give the vehicle; the system's is
 // by the Sea of Claws' Lengths, right for a boat.
-export function blowOdds(test, said = null) {
+export function blowOdds(test, said = {}) {
   try {
     const o = test?.preData?.options;
     if (!o || o.malusVehicle || isRanged(test.item) || test.context?.defending || test.actor?.isOpposing) return null;
@@ -46,12 +59,12 @@ export function blowOdds(test, said = null) {
     const b = blowFacts(td, tokenDoc(test.context?.speaker), said);
     o.malusVehicle = b;
     if (b.book !== "boat") {
-      const s = vehicleSize(vehicleNames(td)), n = SIZES.findIndex((x) => x.key === s.key), mount = test.actor?.isMounted ? test.actor.mount : null;
+      const s = vehicleSize(vehicleNames(td)), n = sizeOf(s), mount = test.actor?.isMounted ? test.actor.mount : null;
       resize(test, td.actor, (sizeNum(test.actor) < n ? 10 : 0) + (sizeNum(mount) > n ? 20 : 0), `Attacking a target of ${s.name} Size: ${s.why}`);
     }
     if (b.mod) {
       test.preData.testModifier = (Number(test.preData.testModifier) || 0) + b.mod;
-      sayModifier(test, b.mod, "A moving vehicle (Enemy in Shadows Companion)");
+      sayModifier(test, b.mod, b.book === "land" && b.moving ? "A moving vehicle (Enemy in Shadows Companion)" : "A called shot at a part of it");
     }
     return b;
   } catch (e) { console.warn("Malus fight | a blow at a vehicle", e); return null; }
@@ -105,13 +118,32 @@ export async function meetBlow(id, r, A, td) {
   await h.resolveUnopposed();
 }
 // A blow the driver opposed and lost: the system worked its damage out on the driver (their Size, their hit table, what works
-// on a vehicle left out). The same sum once more on the vehicle, at the driver's SL. -> the opposed test whose result counts
+// on a vehicle left out). The same sum once more on the vehicle, at the driver's SL; and a larger attacker's Size, which the
+// system leaves out against any vehicle. -> the opposed test whose result counts, or one like it: {attackerTest, result}
 export async function onTheVehicle(ot, td) {
   const D = ot.defenderTest;
-  if (ot.result?.winner !== "attacker" || !D || D.context?.unopposed) return ot;
-  const t = new ot.constructor(ot.attackerTest, standIn(td.actor, Number(D.result?.SL) || 0, Number(D.result?.target)));
-  await t.evaluate();
-  return t.result?.winner === "attacker" ? t : ot;
+  if (ot.result?.winner !== "attacker" || !D) return ot;
+  let sum = ot;
+  if (!D.context?.unopposed) {
+    const t = new ot.constructor(ot.attackerTest, standIn(td.actor, Number(D.result?.SL) || 0, Number(D.result?.target)));
+    await t.evaluate();
+    if (t.result?.winner === "attacker") sum = t;
+  }
+  return sized(sum, td);
+}
+function sized(ot, td) {
+  const A = ot.attackerTest, r = ot.result, was = r.damage?.value, steps = stepsLarger(A, td);
+  if (steps < 1 || was === null || was === undefined || blowOf(A, td)?.book === "boat") return ot;
+  const s = sizeDamage({ damage: was, steps, sl: Number(r.breakdown?.opposedSL ?? r.differenceSL) || 0, roll: A.result?.roll, had: r.breakdown });
+  const sizeNote = s.damage === was ? "" : `${A.context?.speaker?.alias ?? A.actor?.name} is ${steps} step${steps === 1 ? "" : "s"} larger than ${td.name}: ${s.how} (Core p. 341).`;
+  return { attackerTest: A, defenderTest: ot.defenderTest, result: { ...r, damaging: true, damage: { ...r.damage, value: s.damage }, sizeNote } };
+}
+// how many Sizes larger the attacker is (A.size: a charging rider's is the mount's), none for a Swarm, as the system has it
+function stepsLarger(A, td) {
+  try {
+    if (A.actor?.has?.(G().i18n.localize("NAME.Swarm"))) return 0;
+    return (config().actorSizeNums?.[A.size] ?? sizeNum(A.actor)) - sizeOf(vehicleSize(vehicleNames(td)));
+  } catch (e) { console.warn("Malus fight | a vehicle attacked, the two Sizes", e); return 0; }
 }
 // Its harm. A boat's by the system's own way, the Size table and all; on any other vehicle without the opposed test, since
 // that is what brings the table in: its Toughness Bonus alone, the weapon's Qualities handed over
@@ -124,25 +156,25 @@ export async function harmVehicle(actor, dmg, { ot, book }) {
 export const tooSmall = (attacker, boat) => `${attacker} is too small to harm a boat of ${boat}'s Size (Sea of Claws, Size Comparison Table).`;
 
 // ---------------------------------------------------------------- harm to a vehicle, however it came (fight-harm.js)
-// {book, moving, flying} of a vehicle's sheet, by its token on the players' map
-function harmFacts(actor) {
-  const td = tokenOf(actor), names = vehicleNames(td ?? { actor });
-  const { book } = blowAt({ names, boat: isBoat(names, sourceOf(actor)) });
+// {book, moving, flying} of a vehicle's sheet, by its token on the players' map. moving: what the blow went by, the DM's word
+// with it; null (a shot, a spell, "> Damage:"): what the map shows
+function harmFacts(actor, moving = null) {
+  const td = tokenOf(actor);
   let flying = "";
   try { flying = sky()?.critLine?.(td) ?? ""; } catch {}
-  return { td, book, moving: moved(td) || moved(driverOf(td)?.token), flying };
+  return { td, book: bookOn(td, actor), moving: moving ?? onTheMove(td), flying };
 }
 // a Critical on it: no table is rolled and nothing goes on its sheet -> the engine's record of it (fight-words.js critText)
-export function vehicleCritical(actor) {
-  const { td, ...f } = harmFacts(actor), name = td?.name ?? actor.name;
+export function vehicleCritical(actor, moving = null) {
+  const { td, ...f } = harmFacts(actor, moving), name = td?.name ?? actor.name;
   return { vehicle: true, on: name, text: vehicleCrit({ name, ...f }) };
 }
 // the Critical the system calls for at 0 Wounds: on a vehicle only a boat's, and only once it was there already (Sea of Claws:
 // every hit after 0 Wounds; the hit that takes it there has a line of its own, vehicleAtZero)
-export const critAtZero = (actor, before) => !isVehicle(actor) || (before <= 0 && harmFacts(actor).book === "boat");
+export const critAtZero = (actor, before) => !isVehicle(actor) || (before <= 0 && bookOn(tokenOf(actor), actor) === "boat");
 // 0 Wounds: never Prone; down on the tracker where the book has it out of the fight
-export async function vehicleAtZero(actor, notes) {
-  const { td, ...f } = harmFacts(actor), end = vehicleDown({ name: td?.name ?? actor.name, ...f });
+export async function vehicleAtZero(actor, notes, moving = null) {
+  const { td, ...f } = harmFacts(actor, moving), end = vehicleDown({ name: td?.name ?? actor.name, ...f });
   notes.push(end.text);
   const cb = end.down ? combatantOf(td) : null;
   if (cb && !cb.defeated) { try { await cb.update({ defeated: true }); } catch {} }

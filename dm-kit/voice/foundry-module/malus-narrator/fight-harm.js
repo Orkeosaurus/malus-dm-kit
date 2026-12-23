@@ -7,9 +7,9 @@ import { take as takeWindow } from "./taken.js";            // one mark per test
 import { lc, strip, locationName, fallCount, fallProne, tokenNamed } from "./fight-lines.js";
 import { advantageAfterLoss, parseApplied, locOfTable, heldHit } from "./fight-rules.js";
 import { fightSettled, settledInfo } from "./fight-settle.js";
-import { critAtZero, isVehicle, vehicleCritical, vehicleAtZero } from "./fight-vehicle.js";
+import { critAtZero, vehicleCritical, vehicleAtZero } from "./fight-vehicle.js";
 import { advOf, gained, G, CHANNEL, sleep, isPCActor, rollerOf, nameOf, config, until, MACHINE, wounds, fightOn, tellDM, tbOf, afterCrits, playersScene, recs,
-  roundAndNext, tokenFacts } from "./fight-table.js";
+  roundAndNext, tokenFacts, isVehicle } from "./fight-table.js";
 import { unloaded, failLine, heldRefusal, damageLine, refusedLine } from "./fight-words.js";
 
 const CRIT_WAIT_MS = 4000;         // a Critical Wound's item is waited for this long (its own test may be open)
@@ -166,9 +166,9 @@ export async function oops(actor) {
 }
 
 // 0 Wounds: Prone (Core p. 172) and, for an NPC, down on the tracker (the guide's bloodsplat follows defeated)
-export async function atZero(actor, before, notes, scene) {
+export async function atZero(actor, before, notes, scene, moving = null) {   // moving: a vehicle's, as the blow at it went (#129)
   if (!(before > 0 && wounds(actor) === 0)) return;
-  if (isVehicle(actor)) { await vehicleAtZero(actor, notes); return; }
+  if (isVehicle(actor)) { await vehicleAtZero(actor, notes, moving); return; }
   if (!actor.hasCondition?.("prone")) { try { await actor.addCondition("prone"); } catch {} }
   const pc = isPCActor(actor);
   notes.push(`${nameOf(actor)} is at 0 Wounds: Prone${pc ? "" : ", and marked defeated on the tracker"} (Core p. 172).`);

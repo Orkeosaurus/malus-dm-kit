@@ -21,11 +21,12 @@ import os from "node:os";
 import path from "node:path";
 import { spawn } from "node:child_process";
 import { pathToFileURL } from "node:url";
-import { sleep, fail, info, check, finish, ev, inPage, reloadClaude, giveRangedSkill } from "../fight-engine/fight-lib.mjs";
+import { F, sleep, fail, info, check, finish, ev, inPage, reloadClaude, giveRangedSkill } from "../fight-engine/fight-lib.mjs";
 
 const { evaluate, FOUNDRY } = await import(pathToFileURL(path.resolve("tools/claude-login.mjs")).href);
 const SE = await import(pathToFileURL(path.resolve("dm-kit/voice/foundry-module/malus-narrator/sky-engine.js")).href);
 const BUILD = SE.BUILD;
+const FIGHTS = F.BUILD;   // the blows at vehicles (#129)
 const argv = process.argv.slice(2);
 const KEEP = argv.includes("--keep");
 const CLEANUP = argv.includes("--cleanup");
@@ -208,7 +209,7 @@ function install() {
 const STATE = `(() => ({ world: game.world?.id ?? null, ready: !!game.ready, gm: !!game.user?.isGM,
   players: game.users.filter((u) => u.active && !u.isGM).map((u) => u.name),
   table: (game.users.find((u) => u.active && u.isGM && u.name !== "Claude") ?? game.users.activeGM)?.name ?? null,
-  build: globalThis.MalusSky?.build ?? null,
+  build: globalThis.MalusSky?.build ?? null, fights: globalThis.MalusFight?.build ?? null,
   active: game.scenes.active ? { id: game.scenes.active.id, name: game.scenes.active.name } : null }))()`;
 
 // bins the test's scene, and the craft a copy bought during it (never deleted; the cast sheets stay for the next cast)
@@ -272,15 +273,19 @@ try {
   check(!!bk?.path, "0. the world is backed up before the test changes anything", bk);
   info(`backup: ${bk?.path} (${bk?.files} files)`);
 } catch (e) { console.log(`FAIL world backup: ${e.message}`); process.exit(1); }
-let here = s0.build;
-if (here !== BUILD) {
-  info(`this login runs skycraft ${here ?? "none"}: reloading it`);
+let here = s0;
+const current = (s) => s.build === BUILD && s.fights === FIGHTS;
+if (!current(here)) {
+  info(`this login runs skycraft ${here.build ?? "none"} and ${String(here.fights ?? "no fights by code").slice(0, 60)}: reloading it`);
   if (!(await reloadClaude())) { fail("0. the Claude login came back after a reload"); finish(); }
   await inPage(install);
-  here = (await ev(STATE)).build;
+  here = await ev(STATE);
 }
-check(here === BUILD, `0. this login runs ${BUILD}`, here);
-if (here !== BUILD) finish();
+check(current(here), `0. this login runs ${BUILD}, and ${FIGHTS.slice(0, 60)}`, { build: here.build, fights: here.fights });
+if (!current(here)) finish();
+const tableFights = (await ev(`MalusFight.ask("state")`, 15000).catch(() => null))?.build ?? null;
+check(tableFights === FIGHTS, "0. and so does the table's window, which resolves the blows (F5 it if not)", tableFights);
+if (tableFights !== FIGHTS) finish();
 const prevScene = s0.active;
 info(`the table's window (it runs the sky's code): ${s0.table ?? "none"}`);
 const campaign = () => inPage(() => game.actors.filter((a) => a.type === "character" && !a.getFlag("world", "tutorialCopy") && !a.getFlag("world", "buildBin"))
@@ -650,6 +655,30 @@ try {
           check(/stands still hits automatically: Enemy in Shadows Companion/.test(w1.told) && harmed(w1, 0), `10. #129: a failed blow at the ${probe.wagon} standing still hits at +0 SL`, w1);
           const w2 = await blow(`${hit} ${WAGON}${with_}, moving`, WAGON, [{ roll: 95 }]);
           check(/a called shot at -20/.test(w2.told) && /Miss: the attack failed/.test(w2.told) && w2.target === w1.target - 20, "10. #129: moving, a called shot at -20, and a failed one misses", { w1: w1.target, w2 });
+          const w3 = await blow(`${hit} ${WAGON}${with_}, called shot at the wheels`, WAGON, [{ roll: 95 }]);
+          check(/did not defend \(a called shot at -20/.test(w3.told) && /Miss: the attack failed/.test(w3.told) && w3.target === w1.target - 20, "10. #129: standing still, a called shot at its wheels is no automatic hit", w3);
+          // a Monstrous goblin: two Sizes larger than a wagon (Core p. 341), which the system leaves out against a vehicle
+          const big = await inPage(async (n) => {
+            const a = window.__sk.tok(n).actor, pack = game.packs.get("wfrp4e-core.items"), idx = await pack.getIndex(), e = idx.find((i) => i.type === "trait" && i.name === "Size");
+            const had = a.itemTypes.trait.find((i) => i.name === "Size"), was = had?.system.specification.value ?? null;
+            if (!had && !e) return { error: "no Size trait in the Core items" };
+            if (had) await had.update({ "system.specification.value": "Monstrous" });
+            else { const d = (await pack.getDocument(e._id)).toObject(); delete d._id; d.system.specification.value = "Monstrous"; await a.createEmbeddedDocuments("Item", [d]); }
+            await window.__sk.sleep(800);
+            return { was, size: a.details?.size?.value ?? a.system.details.size.value };
+          }, GOB);
+          if (big.error || big.size !== "mnst") fail("10. #129: set-up: a Monstrous goblin", big);
+          else {
+            const w4 = await blow(`${hit} ${WAGON}${with_}`, WAGON, [{ roll: 14 }]);
+            const sum = w4.dmg + w4.sl, die = 4, want = ((w4.sl >= die ? sum : w4.dmg + die) + die) * 2;
+            check(/2 steps larger than zz Test Wagon: Damaging, Impact, damage x2 \(Core p\. 341\)/.test(w4.told) && w4.hit?.damage === want && w4.before.w - w4.after.w === Math.min(w4.before.w, w4.hit.lost),
+              `10. #129: a Monstrous attacker's blow at the wagon: Damaging, Impact and twice the damage (${want})`, w4);
+          }
+          await inPage(async ({ n, was }) => { const t = window.__sk.tok(n).actor.itemTypes.trait.find((i) => i.name === "Size"); if (t) { if (was) await t.update({ "system.specification.value": was }); else await t.delete(); } await window.__sk.sleep(500); return true; }, { n: GOB, was: big.was ?? null });
+          await setW(WAGON, 1);
+          const w5 = await blow(`${hit} ${WAGON}${with_}, moving`, WAGON, [{ roll: 3 }]);
+          check(/zz Test Wagon is at 0 Wounds\. It was moving: its driver takes a Drive Test at -20/.test(w5.told) && !/destroyed|defeated/.test(w5.told) && w5.after.w === 0 && !w5.after.prone,
+            "10. #129: a moving wagon at 0 Wounds: a Drive Test or a mishap, by the DM's word on the line", w5);
         } else fail("10. #129: no cart or wagon from the packs on the map", probe.vehicles);
         if (probe.boat && await put(probe.boat, BOAT, [70, 10])) {
           const v1 = await blow(`${hit} ${BOAT}${with_}`, BOAT, [{ roll: 12 }]);

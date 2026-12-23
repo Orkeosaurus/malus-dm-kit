@@ -5,6 +5,7 @@ import { routineWhy, condKey, blowData } from "./blows-engine.js";   // routine 
 import { setTimeout, clearTimeout } from "./clock.js";   // timers that keep time in a covered window (#52)
 import { markLanded } from "./late-spend.js";   // a Fortune spend after the hit landed (#105)
 import { tellPlayer } from "./options.js";                    // the spend reminders (#99): a PC's death to its player's window
+import { sureHit } from "./vehicle-engine.js";   // a blow at a vehicle (#129)
 import { clearStaleOppose, strayHit } from "./fight-attack.js";
 import { strikeBlast, applyMisfire, misfireWait, scatterShot, blastAt } from "./fight-blast.js";
 import { deathblow, dualStrike } from "./fight-chain.js";
@@ -16,10 +17,9 @@ import { offer } from "./fight-offers.js";
 import { condsNow } from "./fight-rounds.js";
 import { DEAR_MS, holdFor, groupHit, parseApplied, locOfTable, advantageMoves, endSurprise, misfireOf, strayShot } from "./fight-rules.js";
 import { nameOf, isRanged, G, wounds, fortuneOf, tbOf, isPCActor, isAttack, sceneOf, modeOf, rec, setFlag, targetTokenId, autoRoll, advOf, until, afterCrits,
-  playersScene, tellDM, afterBlow, applying, roundAndNext, withSheets, combatantOf, tokenFacts, told } from "./fight-table.js";
-import { blowOf, critAtZero, driverOf, harmVehicle, isVehicle, onTheVehicle, tooSmall } from "./fight-vehicle.js";
+  playersScene, tellDM, afterBlow, applying, roundAndNext, withSheets, combatantOf, tokenFacts, told, isVehicle } from "./fight-table.js";
+import { blowOf, critAtZero, driverOf, harmVehicle, onTheVehicle, tooSmall, vehicleCritical } from "./fight-vehicle.js";
 import { resultLine, blastText, strayText, groupText, misfireAloneLine } from "./fight-words.js";
-import { sureHit } from "./vehicle-engine.js";   // a blow at a vehicle (#129)
 
 // the facts of an opposed result, before anything is applied
 function factsOf(ot) {
@@ -67,12 +67,12 @@ export async function onResult(msg) {
     r.card = cardFacts(ot);
   } catch {}
   await setFlag(G().messages.get(hid), { state: "pending", at: Date.now() });
-  const craft = struckVehicle(ot.attackerTest, hid);
+  const vehicle = struckVehicle(ot.attackerTest, hid);
   let res = ot.result ?? {};
-  if (craft) {
-    r.defActorUuid = craft.actor.uuid;
-    res = (await onTheVehicle(ot, craft)).result ?? {};
-    if (r.card) Object.assign(r.card, { defender: craft.name, damage: res.damage?.value ?? null, loc: "vehicle" });
+  if (vehicle) {
+    r.defActorUuid = vehicle.actor.uuid;
+    res = (await onTheVehicle(ot, vehicle)).result ?? {};
+    if (r.card) Object.assign(r.card, { defender: vehicle.name, damage: res.damage?.value ?? null, loc: "vehicle" });
   }
   const D = ot.defenderTest;
   const burns = ablazeOnly(ot.attackerTest?.item);   // an Incendiary's hit: its Ablaze alone (#121)
@@ -81,23 +81,23 @@ export async function onResult(msg) {
     // a kept greenskin leader who lost a defence and holds Fortune (nemesis traits #98 Build 2): the hit waits for the DM
     if (await luckHold(r, hid, ot)) return;
     // (a vehicle's driver has their Fortune to think of, no Wounds of their own)
-    const ms = holdFor({ pcDefender: isPCActor(def), fortune: fortuneOf(def), crit: !craft && !!ot.attackerTest?.result?.critical,
-      damage: burns || craft ? 0 : res.damage.value, tb: tbOf(def), wounds: wounds(def) });
+    const ms = holdFor({ pcDefender: isPCActor(def), fortune: fortuneOf(def), crit: !vehicle && !!ot.attackerTest?.result?.critical,
+      damage: burns || vehicle ? 0 : res.damage.value, tb: tbOf(def), wounds: wounds(def) });
     if (ms && !r.take) {
       // a reroll inside "Give me a moment" keeps the longer wait
       r.until = r.extended && r.until > Date.now() + ms ? r.until : Date.now() + ms;
       const loc = res.hitloc?.value;
-      const crit = !craft && !!ot.attackerTest?.result?.critical;
+      const crit = !vehicle && !!ot.attackerTest?.result?.critical;
       const canDeflect = crit && (def.physicalNonDamagedArmourAtLocation?.(loc)?.length ?? 0) > 0;
       // the facts the player's options note needs (options.js): the defence roll and the attack's SL and target
       const A = ot.attackerTest, dMsg = D && !D.context?.unopposed ? (D.message?.id ?? D.context?.messageId ?? null) : null;
       const used = D?.fortuneUsed ?? {};
-      r.hitOffer = { handlerId: hid, actorUuid: def.uuid, loc: locationName(loc, craft?.actor ?? def), ...(craft ? { craft: craft.name } : {}), damage: res.damage?.value ?? null, ...fireOf(A), crit, canDeflect,
+      r.hitOffer = { handlerId: hid, actorUuid: def.uuid, loc: locationName(loc, vehicle?.actor ?? def), ...(vehicle ? { vehicle: vehicle.name } : {}), damage: res.damage?.value ?? null, ...fireOf(A), crit, canDeflect,
         dear: ms === DEAR_MS, atkSL: Number(A?.result?.SL ?? 0), atkTarget: Number(A?.result?.target ?? 0),
         def: dMsg ? { messageId: dMsg, failed: !!D.failed, sl: Number(D.result?.SL ?? 0), target: Number(D.result?.target ?? 0),
           canReroll: !!D.failed && !used.reroll, canAddSL: !used.SL } : null };
       offer({ hit: { ...r.hitOffer, until: r.until, extended: !!r.extended } });
-      if (!r.held) holdSay(r, def, false, craft?.name);
+      if (!r.held) holdSay(r, def, false, vehicle?.name);
       // what the PC holds as the hold begins: a hit dropped later is still closed to a spend (#105 B1); landing overwrites it
       try { if (isPCActor(def)) r.pools ??= { [def.uuid]: { ...poolsOf(def), used: { ...(D?.fortuneUsed ?? {}) } } }; } catch {}
       r.timer = setTimeout(() => settle(hid).catch((e) => console.error("Malus fight | settle", e)), r.until - Date.now());
@@ -139,9 +139,9 @@ export async function settle(hid) {
     await undoAdvantage(r);                       // an earlier result of this attack (a reroll since) no longer stands
     const A = ot.attackerTest, D = ot.defenderTest;
     // a blow at a vehicle (#129): it takes the harm, whoever rolled for it. opp: the one who opposed the attack, or could have
-    const craft = struckVehicle(A, hid), way = craft ? r.blow ??= blowOf(A, craft) : null;
-    const sum = craft ? await onTheVehicle(ot, craft) : ot, res = sum.result ?? {};
-    const atk = A.actor, opp = D.actor, def = craft?.actor ?? opp;
+    const vehicle = struckVehicle(A, hid), way = vehicle ? r.blow ??= blowOf(A, vehicle) : null;
+    const sum = vehicle ? await onTheVehicle(ot, vehicle) : ot, res = sum.result ?? {};
+    const atk = A.actor, opp = D.actor, def = vehicle?.actor ?? opp;
     const conds0 = condKey(condsNow(atk)) + "|" + condKey(condsNow(def));   // a Condition that comes or goes makes it no routine blow (#88)
     if (r.held && defenderGone(def, r.defTokenId ?? targetTokenId(hid), sceneOf(D.context?.speaker) ?? sceneOf(A.context?.speaker))) {
       r.dropped = r.applied = true;               // a held hit with nobody left to take it (a test's clean-up): dropped, no line (#103 A5)
@@ -150,9 +150,9 @@ export async function settle(hid) {
     }
     const scene = sceneOf(D.context?.speaker) ?? sceneOf(A.context?.speaker) ?? playersScene();
     const f = factsOf(ot);
-    if (craft) {
+    if (vehicle) {
       if (f.def) f.def.how = `${f.defender}'s ${f.def.how}`;
-      f.defender = craft.name;
+      f.defender = vehicle.name;
     }
     if (!f.def) f.unopposed = r.unopposed ?? (way ? "its driver did not oppose the blow" : unopposedWhy(def, A.item, r.free, !!r.stray));
     if (r.stray) f.notes.push(strayText(r.stray));
@@ -178,7 +178,7 @@ export async function settle(hid) {
     if (r.touch) {   // a touch spell's Opposed Test (#93): the attack does no harm of its own; magic.js lands the spell or not
       r.applied = true;
       await setFlag(G().messages.get(hid), { state: "applied", at: Date.now(), touch: true });
-      await moveAdvantage(r, advantageMoves({ opposed: !!f.def, winner: f.winner, wounded: false }), atk, def);
+      await moveAdvantage(r, advantageMoves({ opposed: !!f.def, winner: f.winner, wounded: false }), atk, opp);
       const t = (x) => (x ? `${x.result?.roll ?? "?"} against ${x.result?.target ?? "?"}, ${Number(x.result?.SL ?? 0) >= 0 ? "+" : ""}${Number(x.result?.SL ?? 0)} SL` : "");
       const text = f.def ? `Brawling ${t(A)}; ${f.defender}'s ${D.item?.name ?? D.result?.skill ?? "defence"} ${t(D)}` : `Brawling ${t(A)}, unopposed (${f.unopposed})`;
       try { await globalThis.MalusMagic?.touched?.(r.touch, { won: f.winner === "attacker", text }); } catch (e) { console.error("Malus fight | touch", e); }
@@ -195,10 +195,11 @@ export async function settle(hid) {
         // 0+SL is not applied, and its 1+SL Ablaze (the Blast below) is the harm. A double is still a Critical (Core p. 159).
         if (gh?.less) f.notes.push(`Only the group bonus made it hit, so it is a hit at +0 SL${burns ? "" : `: ${gh.less} less damage than the card's`} (Core p. 162).`);
         const dmg = gh ? gh.damage : res.damage?.value;
+        if (res.sizeNote) f.notes.push(res.sizeNote);   // a larger attacker on a vehicle: more than the card's damage (#129)
         let html = burns ? `The ${A.item?.name ?? "Incendiary"} does no damage of its own (Core p. 295, Damage: Special): only its Ablaze, given by the DM Helper.` : null;
         if (!burns) {
           applying.add(hid);
-          try { html = craft ? await harmVehicle(def, dmg, { ot: sum, book: way.book }) : await def.applyDamage(dmg, { opposedTest: ot }); } finally { applying.delete(hid); }
+          try { html = vehicle ? await harmVehicle(def, dmg, { ot: sum, book: way.book }) : await def.applyDamage(dmg, { opposedTest: ot }); } finally { applying.delete(hid); }
         }
         r.applied = true;
         await setFlag(G().messages.get(hid), { state: "applied", at: Date.now(), html: String(html ?? "").slice(0, 2000) });
@@ -213,14 +214,14 @@ export async function settle(hid) {
         if (burns) f.hit = { loc: locationName(loc, def), ablazeOnly: true, before, after: before };
         else {
           ap = parseApplied(html);
-          if (craft && ap.refused) f.notes.push(tooSmall(f.attacker, f.defender));   // a boat's Size table: no Wounds to wait for
+          if (vehicle && ap.refused) f.notes.push(tooSmall(f.attacker, f.defender));   // a boat's Size table: no Wounds to wait for
           else await until(() => wounds(def) !== before, 2000);
           f.hit = { loc: locationName(loc, def), damage: dmg, wounds: ap.lost ?? Math.max(0, before - wounds(def)), before, after: wounds(def), ward: ap.ward };
           woundedDef = before > wounds(def);
         }
         const n0 = f.crits.length;
         if (isVehicle(def)) {   // one line of the book's, never a Critical Wound (#129)
-          if (!ap.refused && (A.result?.critical || (ap.crit && critAtZero(def, before)))) f.crits.push(await critical(def, loc));
+          if (!ap.refused && (A.result?.critical || (ap.crit && critAtZero(def, before)))) f.crits.push(vehicleCritical(def, way?.moving));
           ap.crit = null;
         } else if (A.result?.critical) {
           const arm = r.deflect ? def.physicalNonDamagedArmourAtLocation?.(loc)?.[0] : null;
@@ -232,7 +233,7 @@ export async function settle(hid) {
         if (ap.crit) f.crits.push(await critical(def, locOfTable(ap.crit.table) ?? loc, ap.crit.modifier));
         f.hit.after = await afterCrits(def, f.crits.slice(n0), f.hit.after);
         if (wounds(def) < before) woundedDef = true;
-        await atZero(def, before, f.notes, scene);
+        await atZero(def, before, f.notes, scene, way?.moving);
       }
     }
     const struck = scene?.tokens?.get?.(targetTokenId(hid) ?? D.context?.speaker?.token) ?? null;
@@ -263,11 +264,11 @@ export async function settle(hid) {
     await moveAdvantage(r, moves, atk, opp);
     if (woundedAtk && advOf(atk)) await moveAdvantage(r, [{ who: "attacker", op: "zero" }], atk, opp);
     try { await dualStrike(r, { A, atk, f, scene }); } catch (e) { console.warn("Malus fight | Dual Wielder", e); }   // #122
-    f.advantage = { [f.attacker]: advOf(atk), ...(isVehicle(opp) ? {} : { [craft ? nameOf(opp) : f.defender]: advOf(opp) }) };   // a vehicle has none
-    if (craft) for (const x of [def, driverOf(craft)?.token.actor]) await clearStaleOppose(x);   // the system takes its flag off one of the two
+    f.advantage = { [f.attacker]: advOf(atk), ...(isVehicle(opp) ? {} : { [vehicle ? nameOf(opp) : f.defender]: advOf(opp) }) };   // a vehicle has none
+    if (vehicle) for (const x of [def, driverOf(vehicle)?.token.actor]) await clearStaleOppose(x);   // the system takes its flag off one of the two
     Object.assign(f, roundAndNext(scene, A.context?.speaker?.token));
     if (!r.applied) await setFlag(G().messages.get(hid), { state: f.winner === "attacker" ? "applied" : "miss", at: Date.now() });
-    if (!isRanged(A.item) && !craft) {   // nobody is Engaged with a vehicle, and it falls to no Deathblow
+    if (!isRanged(A.item) && !vehicle) {   // one is Engaged with an opponent (Core p. 159), not with a thing, and it falls to no Deathblow
       meleeResolved({ attacker: atk, defender: def, winner: f.winner, hit: !!f.hit, free: !!r.free, handlerId: hid, scene });
       try {   // a Deathblow that cannot be read costs its note only, never the line of a hit already applied
         const dn = deathblow({ scene, atk, def, f, attackerTokenId: A.context?.speaker?.token, defenderTokenId: targetTokenId(hid) ?? D.context?.speaker?.token,

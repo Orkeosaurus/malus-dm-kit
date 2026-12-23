@@ -54,7 +54,7 @@ class SysOpposed {
     if (D.context.unopposed) await D.roll();
     const a = parseInt(A.result.SL ?? 0), d = parseInt(D.result.SL ?? 0);
     const won = a > d || (a === d && (A.result.target > D.result.target || (D.context.unopposed && A.result.outcome === "success")));
-    const r = { winner: won ? "attacker" : "defender", differenceSL: Math.abs(a - d) };
+    const r = { winner: won ? "attacker" : "defender", differenceSL: Math.abs(a - d), breakdown: { opposedSL: a - d } };
     if (won) {
       // Size counts only against somebody who is no vehicle: a pilot who rolled the defence would be taken for the one hit
       const times = D.actor.type !== "vehicle" ? Math.max(1, FASTER[A.actor.size] - FASTER[D.actor.size]) : 1;
@@ -105,7 +105,7 @@ function actor(name, { type = "npc", size = "avg", wounds = 12, t = 30, ws = 45,
       if ("system.status.wounds.value" in p) this.system.status.wounds.value = p["system.status.wounds.value"];
     },
     async clearOpposed() { delete this.flags.oppose; },
-    async modifyAdvantage(n) { this.system.status.advantage.value += n; },   // throws on a vehicle, as the system's does
+    async modifyAdvantage(n) { if (type === "vehicle") throw new Error("a vehicle has no Advantage"); this.system.status.advantage.value += n; },   // throws on a vehicle, as the system's does
     async setAdvantage(n) { if (type !== "vehicle") this.system.status.advantage.value = n; },
     async setupSkill(s, ctx) {
       if (type === "vehicle") throw new Error("Cannot read properties of undefined (reading 'value')");   // the crash of #129
@@ -139,13 +139,13 @@ function actor(name, { type = "npc", size = "avg", wounds = 12, t = 30, ws = 45,
   return a;
 }
 
-// tokens: [{actor, id?, moved?}]; pilot: {craft: token id, by: token id}; aboard: {token id: craft id}
-function world(actors, { pilot = null, aboard = {}, moved = [], dice = [], user = { id: "gm", name: "Gamemaster", isGM: true }, fight = true } = {}) {
+// pilot: {craft, by} and aboard: {who: craft}, by name; boarded: where the craft stood when they got on; moved: who has a path
+function world(actors, { pilot = null, aboard = {}, boarded = null, moved = [], dice = [], user = { id: "gm", name: "Gamemaster", isGM: true }, fight = true } = {}) {
 
   const hooks = {}, scene = { id: "s1", name: "The Yard", active: true, tokens: new Coll(), grid: { size: 100 }, flags: {} };
   for (const a of actors) {
     const id = `t-${a.name}`;
-    const td = { id, name: a.name, actor: a, actorId: a.id, parent: scene, x: 0, y: 0, elevation: 0, flags: aboard[a.name] ? { world: { malusAboard: { craft: `t-${aboard[a.name]}` } } } : {},
+    const td = { id, name: a.name, actor: a, actorId: a.id, parent: scene, x: 0, y: 0, elevation: 0, flags: aboard[a.name] ? { world: { malusAboard: { craft: `t-${aboard[a.name]}`, ...(boarded ? { at: boarded } : {}) } } } : {},
       movementHistory: moved.includes(a.name) ? [{ x: 0, y: 0, elevation: 0 }, { x: 300, y: 0, elevation: 0 }] : [] };
     scene.tokens.set(id, td);
   }
@@ -279,6 +279,25 @@ test("a free attack, a pilot who is down, or no pilot: a moving craft is hit onl
   assert.match(s, /did not defend \(it is moving, and code knows of no driver able to oppose the blow: Dwarfs, Vehicle Rules\)\. Miss: the attack failed\./);
 });
 
+test("a pilot who walked over and got on this Round has not moved the craft; once it goes, it is moving", async () => {
+  const goblin = actor("Goblin"), craft = gyro(), hargin = actor("Hargin", { skills: { "Sail (Skycraft)": 52 } });
+  const ship = { pilot: { craft: "Gyrocopter", by: "Hargin" }, aboard: { Hargin: "Gyrocopter" }, moved: ["Hargin"] };
+  world([goblin, craft, hargin], { ...ship, boarded: { x: 0, y: 0, e: 0 }, dice: [32] });
+  assert.match(await strike("> Attack: Goblin on Gyrocopter"), /did not defend \(it stands still/);
+  world([goblin, craft, hargin], { ...ship, boarded: { x: 900, y: 0, e: 0 }, dice: [32, 20] });
+  assert.match(await strike("> Attack: Goblin on Gyrocopter"), /defended with Hargin's Sail/, "its pilot's path tells it, when the craft is on no tracker or had its own Turn since");
+});
+
+test("a called shot at a standing wagon's wheels is no automatic hit: at -20, on a success, and the -20 counts once", async () => {
+  const bandit = actor("Bandit"), wagon = actor("Wagon", { type: "vehicle", t: 40, wounds: 30 });
+  world([bandit, wagon], { dice: [37] });
+  let s = await strike("> Attack: Bandit on Wagon, called shot at the wheels");
+  assert.match(s, /37 against 35 .*Wagon did not defend \(a called shot at -20, no defence: Enemy in Shadows Companion\)\. Miss: the attack failed\./);
+  world([bandit, wagon], { moved: ["Wagon"], dice: [32] });
+  s = await strike("> Attack: Bandit on Wagon, Sword, -20 called shot at its harness");
+  assert.match(s, /32 against 35 .*Hit, vehicle/);
+});
+
 test("a wagon standing still is hit whatever the roll, a failed one at +0 SL; a moving one at -20", async () => {
   const bandit = actor("Bandit"), wagon = actor("Wagon", { type: "vehicle", t: 40, wounds: 30 });
   world([bandit, wagon], { dice: [32] });
@@ -334,6 +353,60 @@ test("a Critical on a vehicle is no Critical Wound, and 0 Wounds is no Prone: th
   const settled = W.chat.find(([n]) => n === "malusFightSettled")[1];
   assert.deepEqual([settled.wounds, settled.crits, settled.defender.tokenId], [0, [], "t-Gyrocopter"], "no blood from a machine");
   assert.equal(W.chat.some(([n]) => n === "malusMeleeResolved"), false, "nobody is Engaged with a vehicle");
+});
+
+test("a Giant's blow at a wagon counts its Size, as at any smaller target (Core p. 341); at a boat the Sea of Claws' table does", async () => {
+  const giant = actor("Giant", { size: "mnst" }), wagon = actor("Wagon", { type: "vehicle", t: 40, wounds: 60 }), boat = actor("Rowboat", { type: "vehicle", t: 30, wounds: 60, length: 8 });
+  world([giant, wagon, boat], { dice: [32] });
+  let s = await strike("> Attack: Giant on Wagon");
+  // 32 against 45 is +1 SL: 7 + 1; Damaging puts the 2 for the 1, Impact 2 more, and two steps larger double it: 22, less 4
+  assert.match(s, /Hit, vehicle: 22 damage, 18 after armour and Toughness\./);
+  assert.match(s, /Giant is 2 steps larger than Wagon: Damaging, Impact, damage x2 \(Core p\. 341\)\./);
+  assert.equal(lost(wagon), 18);
+  world([giant, wagon, boat], { dice: [32] });
+  s = await strike("> Attack: Giant on Rowboat");
+  assert.match(s, /Hit, vehicle: 8 damage/);
+  assert.doesNotMatch(s, /steps? larger/);
+});
+
+test("a wagon at 0 Wounds takes a Drive Test or a mishap, by the book: nothing says it is out of the fight", async () => {
+  const bandit = actor("Bandit"), wagon = actor("Wagon", { type: "vehicle", t: 40, wounds: 3 });
+  world([bandit, wagon], { dice: [32], fight: false });
+  const s = await strike("> Attack: Bandit on Wagon, moving");
+  assert.match(s, /Wagon is at 0 Wounds\. It was moving: its driver takes a Drive Test at -20, or you roll on the Vehicle Mishap table/, "the DM's word counts for what the hit does too");
+  world([bandit, wagon], { dice: [32] });
+  wagon.system.status.wounds.value = 3;
+  assert.doesNotMatch(await strike("> Attack: Bandit on Wagon"), /Drive Test|defeated|destroyed/);
+  assert.equal(W.combat.combatants.get("cb-t-Wagon").defeated, false);
+  world([bandit, wagon], { dice: [22], fight: false });
+  wagon.system.status.wounds.value = 30;
+  assert.match(await strike("> Attack: Bandit on Wagon, moving"), /A Critical on Wagon: .*It was moving: its driver takes a Drive Test/);
+});
+
+test("a PC pilot at 0 Wounds is Prone, not out: their player still chooses (Core p. 172)", async () => {
+  const goblin = actor("Goblin"), craft = gyro(), gund = actor("Gundrik", { type: "character", skills: { "Sail (Skycraft)": 52 } });
+  gund.system.status.wounds.value = 0;
+  world([goblin, craft, gund], { pilot: { craft: "Gyrocopter", by: "Gundrik" }, aboard: { Gundrik: "Gyrocopter" }, moved: ["Gyrocopter"], dice: [32] });
+  await F.npcAttack(F.parseAttackLine("> Attack: Goblin on Gyrocopter"), "tutorial");
+  await new Promise((r) => setTimeout(r, 300));
+  assert.deepEqual(F.fightOffers().map((o) => o.label), ["Defend with Sail (Skycraft) (52)", "Don't defend"]);
+  assert.equal(said().length, 0);
+  await F.fightOffers()[1].run();
+  for (let i = 0; i < 40 && !said().length; i++) await new Promise((r) => setTimeout(r, 100));
+  assert.match(said()[0], /did not defend \(its driver did not oppose the blow\)/);
+});
+
+test("a touch spell at a moving craft: its pilot opposes the touch, and the spell is told who won", async () => {
+  const mage = actor("Mage", { weapon: "Unarmed" }), craft = gyro(), hargin = actor("Hargin", { skills: { "Sail (Skycraft)": 52 } }), told = [];
+  world([mage, craft, hargin], { pilot: { craft: "Gyrocopter", by: "Hargin" }, aboard: { Hargin: "Gyrocopter" }, moved: ["Gyrocopter"], dice: [42, 14] });
+  globalThis.MalusMagic = { touched: async (id, x) => told.push([id, x.won, x.text]) };
+  await F.touchAttack(W.tok("Mage"), W.tok("Gyrocopter"), "t1");
+  for (let i = 0; i < 40 && !told.length; i++) await new Promise((r) => setTimeout(r, 100));
+  delete globalThis.MalusMagic;
+  assert.deepEqual(told.map((t) => t.slice(0, 2)), [["t1", false]], said().join("\n"));
+  assert.match(told[0][2], /Gyrocopter's Sail \(Skycraft\) 14 against 52/);
+  assert.equal(hargin.system.status.advantage.value, 1, "the pilot won the Opposed Test (Core p. 164)");
+  assert.equal(lost(craft), 0);
 });
 
 test("a PC at the controls: their player rolls the defence, a lost one waits on their Fortune, and the harm is the craft's", async () => {

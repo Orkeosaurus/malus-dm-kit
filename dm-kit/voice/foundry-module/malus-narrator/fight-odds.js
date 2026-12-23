@@ -8,7 +8,7 @@ import { firstName, attackTarget } from "./fight-lines.js";
 import { attackWeapon, groupBonus, MELEE_SHOT } from "./fight-rules.js";
 import { blowOdds } from "./fight-vehicle.js";
 import { isRanged, hasPistol, engagedOn, engagedTokens, tokenOf, isPCActor, playersScene, isDown, MACHINE, localized, MOD, advOf, config, G, tokenDoc,
-  engineRunning } from "./fight-table.js";
+  engineRunning, isVehicle } from "./fight-table.js";
 import { shotRefusal, refusedLine } from "./fight-words.js";
 
 // May this fighter not shoot this weapon now? -> the names it is Engaged with (an empty list when only the status
@@ -174,7 +174,7 @@ export function vehicleOdds(test) {
     const o = test?.preData?.options;
     if (!o || o.malusSize != null || !isRanged(test.item)) return 0;   // Size counts for shooting (Core p. 162)
     const td = tokenDoc(test.context?.targets?.[0]);
-    if (td?.actor?.type !== "vehicle") return 0;
+    if (!isVehicle(td?.actor)) return 0;
     const shot = vehicleShot({ name: vehicleNames(td) });
     o.malusSize = resize(test, td.actor, shot.mod, shot.label);
     return o.malusSize;
@@ -244,12 +244,13 @@ export const straying = new Set();   // weapon uuids whose stray shot is being s
 // Every ranged test the engine resolves, after the system set it up and before it is rolled (npcAttack, and panel.js for a
 // PC's gold button or sheet roll): the -20 for a target Engaged with someone else, unless the system already gave it
 // (its own "engaged" status), or the shooter took Shooting into a Group (group: the info groupShot gave).
-export function afterSetup(test, { group = null, outnumber = null, moving = null } = {}) {
+// vehicle: the DM's words on a vehicle attacked in melee, {moving, called} (fight-lines.js).
+export function afterSetup(test, { group = null, outnumber = null, vehicle = {} } = {}) {
   offhandOdds(test);   // the off-hand -20 the system leaves off an attack (#122): in every window, the engine on or not
   heldOdds(test);      // a second strike's roll without the first strike's Advantage (#122)
   rangedLabel(test);   // a shot with no skill for it says Ballistic Skill on its card, as it is rolled (#118)
   vehicleOdds(test);   // a shot at a vehicle counts its Size by the books, not the system's (#118)
-  blowOdds(test, moving);   // a blow at one: how the books resolve it, kept on the test (#129)
+  blowOdds(test, vehicle);   // a blow at one: how the books resolve it, kept on the test (#129)
   try {
     const o = test?.preData?.options;
     if (!o || !engineRunning() || straying.has(test.item?.uuid)) return null;

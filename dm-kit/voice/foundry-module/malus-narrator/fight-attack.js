@@ -10,8 +10,8 @@ import { groupShot, straying, strayCard, meleeOthers, pickOne, closeShot, shotBl
 import { attackBonus, defencesAgainst, defenceChoice } from "./fight-rules.js";
 import { unopposedWhy } from "./fight-settle.js";
 import { isAttack, openHandler, engineRunning, G, isRanged, playersScene, targetFor, nameOf, sceneOf, want, until, isPCActor, modeOf, ensureOppose, rec,
-  takeWanted, forced, fightOn, tokenDoc, tokenOf, sleep, engagedTokens, localized, tellDM, gained, roundAndNext, config } from "./fight-table.js";
-import { isVehicle, meetBlow } from "./fight-vehicle.js";
+  takeWanted, forced, fightOn, tokenDoc, tokenOf, sleep, engagedTokens, localized, tellDM, gained, roundAndNext, config, isVehicle } from "./fight-table.js";
+import { meetBlow } from "./fight-vehicle.js";
 import { strayText, shotRefusal, refusedLine, unloaded, reloadLine } from "./fight-words.js";
 
 // the defences an actor has: Dodge, each melee weapon in hand, its first melee trait (as the system's own card offers)
@@ -313,7 +313,7 @@ export async function npcAttack(a, mode) {
     try { if (!actor.hasSystemEffect?.("dualwielder")) await actor.addSystemEffect?.("dualwielder"); } catch (e) { console.warn("Malus fight | Dual Wielder effect", e); }
   }
   forced(test);
-  afterSetup(test, { group: grp?.info ?? null, outnumber: a.outnumber ?? null, moving: a.moving ?? null });   // Shooting into Melee's -20 or the group's marks; a blow's outnumbering, or how it meets a vehicle
+  afterSetup(test, { group: grp?.info ?? null, outnumber: a.outnumber ?? null, vehicle: { moving: a.moving, called: a.called } });   // Shooting into Melee's -20 or the group's marks; a blow's outnumbering, or how it meets a vehicle
   await test?.roll();
   return test;
 }

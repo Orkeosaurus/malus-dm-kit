@@ -84,7 +84,7 @@ export function onChoice({ handlerId, choice }) {
     r.timer = setTimeout(() => settle(handlerId).catch((e) => console.error("Malus fight | settle", e)), r.until - Date.now());
     offer({ hit: { ...r.hitOffer, until: r.until, extended: true } });
     const def = globalThis.fromUuidSync?.(r.hitOffer.actorUuid);
-    if (def) holdSay(r, def, true, r.hitOffer.craft);
+    if (def) holdSay(r, def, true, r.hitOffer.vehicle);
     return;
   }
   if (choice === "deflect") r.deflect = true;
@@ -104,7 +104,7 @@ export function seeHandler(m) {
   const close = closeShot(A.item, A.context?.speaker?.token ?? null, t);
   if (!drive && !defencesAgainst(defenceOptions(t.actor), { ranged, close }).length || t.actor.hasCondition?.("surprised") || t.actor.hasCondition?.("unconscious")) return;   // the engine resolves it unopposed
   if (offers.has(m.id)) return;
-  offers.set(m.id, { kind: "defend", handlerId: m.id, actor, ranged, close, ...(drive ? { opts: [drive.opt], craft: t.name } : {}), from: A.context?.speaker?.alias ?? nameOf(A.actor), weapon: A.item?.name ?? "" });
+  offers.set(m.id, { kind: "defend", handlerId: m.id, actor, ranged, close, ...(drive ? { opts: [drive.opt], vehicle: t.name } : {}), from: A.context?.speaker?.alias ?? nameOf(A.actor), weapon: A.item?.name ?? "" });
   try { globalThis.ui?.notifications?.info(`${A.context?.speaker?.alias ?? nameOf(A.actor)} attacks ${t.name}: choose your defence in the Talk to the DM panel, or roll it from your sheet.`); } catch {}
   changed();
 }
@@ -117,14 +117,14 @@ export function fightOffers() {
       const opts = o.opts ?? defencesAgainst(defenceOptions(o.actor), { ranged: o.ranged, close: o.close });
       for (const x of opts) out.push({
         label: `Defend with ${x.name}${x.target ? ` (${x.target})` : ""}`,
-        title: `${o.from} attacks ${o.craft ? `the ${o.craft} you steer` : "you"}${o.weapon ? ` with ${o.weapon}` : ""}. Your choice and your roll (from your sheet counts the same).`,
+        title: `${o.from} attacks ${o.vehicle ? `the ${o.vehicle} you steer` : "you"}${o.weapon ? ` with ${o.weapon}` : ""}. Your choice and your roll (from your sheet counts the same).`,
         run: () => { offers.delete(o.handlerId); changed(); return rollDefence(o.actor, x, o.handlerId); },
       });
       out.push({ label: "Don't defend", title: "Take the attack without an opposed roll.",
         run: async () => { offers.delete(o.handlerId); changed(); await ensureOppose(o.actor, o.handlerId); return G().messages.get(o.handlerId)?.system?.opposedHandler?.resolveUnopposed(); } });
     } else if (o.kind === "hit") {
       const s = Math.max(0, Math.round((o.until - Date.now()) / 1000));
-      out.push({ label: `${o.craft ? `Hit on the ${o.craft}` : `Hit${o.crit ? " (a Critical)" : ""}, ${o.loc}`}: take it now`, title: `${fireWords(o) || `${o.damage} damage before armour and Toughness`}. It lands by itself in ${s} s. What you could spend first is in your private note in chat.`,
+      out.push({ label: `${o.vehicle ? `Hit on the ${o.vehicle}` : `Hit${o.crit ? " (a Critical)" : ""}, ${o.loc}`}: take it now`, title: `${fireWords(o) || `${o.damage} damage before armour and Toughness`}. It lands by itself in ${s} s. What you could spend first is in your private note in chat.`,
         run: () => choose(o.handlerId, "take") });
       if (!o.extended) out.push({ label: "Give me a moment", title: `The hit waits 2 minutes from now instead of ${s} s, once. It still lands by itself.`,
         run: () => choose(o.handlerId, "moment") });
