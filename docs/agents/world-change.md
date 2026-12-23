@@ -140,7 +140,7 @@ name filters are case-insensitive and match part of a name (`compendium.index` a
 The run folder is `C:\Users\daldr\FoundryMCP\world-change-runs\<file name>\<time>-<mode>\`:
 `report.json`, `before\` (each touched document as it was) and the file's record
 (`..\ledger.json`, what each step made). A file's backup of `Data\worlds\malus` goes to
-`Backups\malus-world-change\` (the newest five kept); a file of reads only takes none.
+`J:\Malus Backups\malus-world-change\` (the newest five kept); a file of reads only takes none.
 
 ## When a run stops
 

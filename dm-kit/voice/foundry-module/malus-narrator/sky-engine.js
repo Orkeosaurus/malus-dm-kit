@@ -166,8 +166,9 @@ export function dur(secs) {
 // -30, Little up to 2 feet -20, Small up to 4 -10, Average up to 7 +0, Large up to 12 +20, Enormous up to 20 +40,
 // Monstrous 20 feet and more +60. The Dwarfs book's vehicle tables give each of its craft a Length in yards ("Attacks
 // against vehicles usually gain a bonus due to the vehicle's Enormous or Monstrous Size", Vehicle Rules); the Enemy in
-// Shadows Companion: "most vehicles are Large targets (+20)" (Attacks on Vehicles). WFRP4e 10.1.2 reads no Size on a
-// vehicle's sheet and counted a Gyrocopter Tiny (-30) (#111 Build 3's PC test).
+// Shadows Companion: "most vehicles are Large targets (+20)" (Attacks on Vehicles). WFRP4e 10.1.2 works
+// a vehicle's Size out from its sheet's Length on a scale of its own (up to 10 Tiny, 21 to 35 Average, over 80
+// Monstrous), so a Gyrocopter, 5 yards, counted Tiny (-30) (#111 Build 3's PC test).
 export const SIZES = [
   { key: "tiny", name: "Tiny", feet: 1, mod: -30 }, { key: "ltl", name: "Little", feet: 2, mod: -20 },
   { key: "sml", name: "Small", feet: 4, mod: -10 }, { key: "avg", name: "Average", feet: 7, mod: 0 },
@@ -207,12 +208,6 @@ export function vehicleSize(name) {
     return { ...s, yards: hit[1], sheet: hit[2], why: `${hit[2]}, ${yd(hit[1])} long (Dwarfs), Core p. 162` };
   }
   return { ...SIZES.find((x) => x.key === "lrg"), yards: null, sheet: null, why: "most vehicles are Large targets (Enemy in Shadows Companion)" };
-}
-// the system's own size line on a test's card ("Shooting at a Tiny target. (-30 Modifier)") -> {name, mod, text, label
-// (the words before its modifier)} | null
-export function sizeLine(text) {
-  const m = String(text ?? "").match(/Shooting at an?\s+(Tiny|Little|Small|Average|Large|Enormous|Monstrous)\s+target\.?\s*\(\s*([+-]?\d+)\s*Modifier\s*\)/i);
-  return m ? { name: m[1], mod: Number(m[2]), text: m[0], label: m[0].replace(/\s*\(\s*[+-]?\d+\s*Modifier\s*\)$/i, "") } : null;
 }
 const an = (w) => (/^[aeiou]/i.test(String(w)) ? "an" : "a");
 // a shot at a vehicle: the books' size in place of what the system gave (had) -> {...vehicleSize, n: the change, label}

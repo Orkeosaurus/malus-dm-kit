@@ -51,6 +51,25 @@ test("isIncendiary and hasDamage: an Incendiary gives Ablaze and has no Damage o
   assert.equal(B.hasDamage(weapon("Throwing Knife", "throwing", { damage: "SB+0" })), true);
 });
 
+test("ablazeOnly: an Incendiary with no Damage of its own harms the one it hits by its Ablaze alone (Core p. 295)", () => {
+  assert.equal(B.ablazeOnly(weapon("Incendiary", "explosives", { damage: "0", Damage: 0 })), true, "the Core item: Damage 0");
+  assert.equal(B.ablazeOnly(weapon("Incendiary", "explosives", { damage: "Special" })), true);
+  assert.equal(B.ablazeOnly(weapon("Incendiary", "explosives", { damage: "+8" })), false, "one with a Damage number of its own hits with it");
+  assert.equal(B.ablazeOnly(weapon("Bomb", "explosives")), false);
+  assert.equal(B.ablazeOnly(null), false);
+});
+
+test("fireFacts, fireWords: what an Incendiary's hit is said to do wherever a damage number would stand", () => {
+  const inc = { item: weapon("Incendiary", "explosives", { damage: "0", Damage: 0 }), result: { SL: "+3", damage: 3 } };
+  assert.deepEqual(B.fireFacts(inc), { ablaze: 4, weapon: "Incendiary" });
+  assert.equal(B.fireWords(B.fireFacts(inc)), "4 Ablaze from the Incendiary, which does no damage of its own");
+  assert.deepEqual(B.fireFacts({ item: weapon("Bomb", "explosives"), result: { SL: 3 } }), {});
+  assert.equal(B.fireWords({ damage: 12 }), "", "any other hit: its damage number stands");
+  assert.deepEqual([B.fireFacts(null), B.fireWords(null)], [{}, ""]);
+  assert.equal(B.fireFacts(inc, { noSL: true }).ablaze, 1, "a hit only the bonus for a group made is at +0 SL (Core p. 162)");
+  assert.equal(B.fireWords({ ablaze: 2, weapon: "Fire Pot", loc: "Head", crit: true }), "2 Ablaze from the Fire Pot, which does no damage of its own, and a Critical to the head");
+});
+
 test("ablazeOf: 1+SL on a hit (never below 1), 1 after a scatter (no SL, Dustin's answer 4)", () => {
   assert.equal(B.ablazeOf({ sl: 3 }), 4);
   assert.equal(B.ablazeOf({ sl: 0 }), 1);
@@ -180,14 +199,14 @@ test("blastText: the rule, each one caught with their harm, the thrower too; nob
   const fire = F.blastText({ weapon: "Incendiary", rating: 4, where: "Post", scattered: false, sl: 2, amount: 0, damage: false, incendiary: true, ablaze: 3,
     hit: [{ name: "Post", struck: true, ablaze: 3 }, { name: "Stander", yards: 2, ablaze: 3 }], sheltered: ["Behind"], hidden: ["Lurker"] });
   assert.match(fire, /no damage of its own, and 3 Ablaze each \(Core p\. 295, 1\+SL\)\. Post, the one it struck, also gets 3 Ablaze\. Stander, 2 yards off: 3 Ablaze\./);
-  assert.match(fire, /Within it but behind a wall, not hit by code: Behind\. The book does not say whether a wall stops a Blast: your call; if it reaches them, name their harm with "> Damage:" lines\. Hidden tokens within it, not hit by code: Lurker\. If they are really there, name their harm with "> Damage:" lines\.$/);
+  assert.match(fire, /Within it but behind a wall, not hit by code: Behind\. The book does not say whether a wall stops a Blast: your call; if it reaches them, give each their Ablaze with "> Do: condition <name>, Ablaze 3"\. Hidden tokens within it, not hit by code: Lurker\. If they are really there, give each their Ablaze with "> Do: condition <name>, Ablaze 3"\.$/);
   const parried = F.blastText({ ...bl, scattered: false, where: "Post", hit: [{ name: "Post", struck: true, defended: true }, bl.hit[0]] });
   assert.match(parried, /It went off at Post's feet, but their defence beat the throw: they are spared\. Stander, 2 yards off/);
   const warded = F.blastText({ ...bl, hit: [{ ...bl.hit[0], ward: true }] });
   assert.match(warded, /Stander, 2 yards off: 12 damage to the body, but a Ward saved it\.$/);
   const failed = F.blastText({ ...bl, hit: [{ name: "Stander", yards: 2, amount: 12, error: "no permission" }] });
   assert.match(failed, /Stander, 2 yards off: code could not apply its 12 damage \(no permission\): name it with a "> Damage:" line\./);
-  assert.match(F.blastText({ ...bl, error: "boom", incendiary: true, ablaze: 1 }), /but code could not work it out \(boom\): name each one's harm with a "> Damage:" line \(the weapon's Damage, no SL, after a scatter, and 1 Ablaze each\)\./);
+  assert.match(F.blastText({ ...bl, error: "boom", incendiary: true, ablaze: 1 }), /but code could not work it out \(boom\): name their harm with "> Damage:" lines and give each their Ablaze with "> Do: condition <name>, Ablaze 1" \(the weapon's Damage, no SL, after a scatter\)\. Done already, not again: /);
   assert.match(F.blastText({ ...bl, hit: [{ ...bl.hit[0], loc: "roll" }] }), /Stander, 2 yards off: 12 damage to a hit location the system rolled, 9 after armour/, "its die failed: the system's own roll");
   assert.equal(F.blastText(null), "");
 });
@@ -209,6 +228,32 @@ test("resultLine: a missed throw says where it landed, then its Blast, before th
   assert.match(l, /Test Thrower shot at Post \(Bomb\): 76 against 40 \(-4 SL\)\. Miss: the shot failed\. The Bomb scattered \(Core p\. 163; .*: it landed 4 yards from Post, straight past.*\. Blast 5 \(Core p\. 297\)/);
   assert.ok(l.indexOf("Blast 5") < l.indexOf("No fight on the combat tracker"));
   assert.doesNotMatch(F.resultLine({ ...f, scatter: null, blast: null }), /scatter|Blast/, "a miss that does not scatter says nothing of it");
+});
+
+test("resultLine: an Incendiary's hit does no damage of its own, its Ablaze is its harm; a Critical still counts (Core p. 159)", () => {
+  const f = { attacker: "Test Thrower", defender: "Post", weapon: "Incendiary", ranged: true, winner: "attacker", unopposed: "no defence against a shot without a shield",
+    atk: { roll: 5, target: 40, sl: 3 }, hit: { loc: "body", ablazeOnly: true, before: 12, after: 12 }, crits: [], oops: [], notes: [], advantage: {},
+    blast: { weapon: "Incendiary", rating: 4, unused: 0, where: "Post", scattered: false, sl: 3, amount: 0, damage: false, incendiary: true, ablaze: 4,
+      hit: [{ name: "Post", struck: true, ablazeOnly: true, ablaze: 4 }], sheltered: [], hidden: [] } };
+  const l = F.resultLine(f);
+  assert.match(l, /Hit, body: the Incendiary does no damage of its own \(Core p\. 295: its Damage is Special, only its Ablaze\)\. Blast 4 \(Core p\. 297\)/);
+  assert.match(l, /Post, the one it struck, gets 4 Ablaze\./, "no 'also': its Ablaze is all it took");
+  assert.doesNotMatch(l, /Wounds 12 -> 12|after armour and Toughness\. /, "no Wounds line when none were lost");
+  const crit = F.resultLine({ ...f, atk: { ...f.atk, roll: 11, crit: true }, hit: { ...f.hit, after: 9 },
+    crits: [{ on: "Post", loc: "body", roll: 40, modifier: 0, name: "Winded", wounds: "3", text: "" }] });
+  assert.match(crit, /Critical Wound to Post's body, rolled 40: Winded \(3 Wounds\)\..* Post Wounds 12 -> 9\./, "a Critical's Wounds are told");
+  assert.match(F.resultLine({ ...f, held: true }), /The time for Fortune on this hit has passed/, "a held hit that landed: Fortune's time is over");
+});
+
+test("blastText: what code left to the DM is named as the weapon does it, an Incendiary's as Ablaze, never as damage", () => {
+  const inc = { ...bl, weapon: "Incendiary", rating: 4, scattered: false, sl: 3, amount: 0, damage: false, incendiary: true, ablaze: 4, hit: [{ name: "Post", struck: true, ablazeOnly: true, ablaze: 4 }] };
+  const wall = F.blastText({ ...inc, sheltered: ["Ann"], hidden: ["Bob"] });
+  assert.match(wall, /not hit by code: Ann\..* your call; if it reaches them, give each their Ablaze with "> Do: condition <name>, Ablaze 4"\./);
+  assert.match(wall, /not hit by code: Bob\. If they are really there, give each their Ablaze/);
+  assert.doesNotMatch(wall, /> Damage:/);
+  const err = F.blastText({ ...inc, error: "boom" });
+  assert.match(err, /could not work it out \(boom\): give each their Ablaze with "> Do: condition <name>, Ablaze 4"\. Done already, not again: Post, the one it struck, gets 4 Ablaze\.$/);
+  assert.match(F.blastText({ ...bl, sheltered: ["Ann"] }), /if it reaches them, name their harm with "> Damage:" lines\./, "a Bomb's is damage");
 });
 
 test("scatterHoldLine: the DM is told a PC's missed Bomb waits on their player, and to tell nothing yet", () => {
@@ -335,7 +380,8 @@ test("blastAt with an Incendiary: no damage of its own, 1+SL Ablaze on everyone 
   assert.deepEqual([post.conditions, stander.conditions, far.conditions], [[["ablaze", 3]], [["ablaze", 3]], []]);
   assert.deepEqual([post.calls, stander.calls], [[], []], "no damage applied");
   assert.equal(rolled.length, 0, "no hit location without damage");
-  assert.match(F.blastText(b), /no damage of its own, and 3 Ablaze each \(Core p\. 295, 1\+SL\)\. post, the one it struck, also gets 3 Ablaze\. stander, 2 yards off: 3 Ablaze\.$/);
+  assert.match(F.blastText(b), /no damage of its own, and 3 Ablaze each \(Core p\. 295, 1\+SL\)\. post, the one it struck, gets 3 Ablaze\. stander, 2 yards off: 3 Ablaze\.$/);
+  assert.equal(b.hit[0].ablazeOnly, true, "the one struck took nothing but its Ablaze");
   const st2 = tok("stander", 3, 1);
   const sc2 = await F.blastAt(scene({ tokens: [st2] }), { x: 250, y: 150 }, { test: attack(inc, { sl: 4 }), rating: 4, scattered: true });
   assert.deepEqual(st2.conditions, [["ablaze", 1]]);
@@ -360,7 +406,48 @@ test("blastAt with no Blast (an untrained thrower's, Core p. 294): nobody else i
   const inc = weapon("Incendiary", "explosives", { blast: 0, damage: "Special", Damage: 0 });
   const i = await F.blastAt(scene({ tokens: [p2, s2] }), { x: 250, y: 150 }, { test: attack(inc, { sl: 2 }), rating: 0, unused: 4, struck: { id: "post", defended: false }, where: "post" });
   assert.deepEqual([p2.conditions, s2.conditions], [[["ablaze", 3]], []], "every affected target: the one struck (p. 295's 1+SL is no Quality)");
-  assert.match(F.blastText(i), /Nobody else is caught\. post, the one it struck, also gets 3 Ablaze\.$/);
+  assert.match(F.blastText(i), /Nobody else is caught\. post, the one it struck, gets 3 Ablaze\.$/);
+});
+
+test("strikeBlast: once a throw, but every one the throw struck gets an Incendiary's Ablaze, nobody twice (#121)", async () => {
+  table();
+  const inc = weapon("Incendiary", "explosives", { blast: 4, damage: "0", Damage: 0 });
+  const throwOf = (id, o = {}, item = inc) => ({ ...attack(item, { sl: 2, damage: 2, ...o }), context: { messageId: id, speaker: { alias: "Thrower" } }, result: { SL: o.sl ?? 2, damage: o.damage ?? 2, outcome: "success" } });
+  // two targets, one near the first and one far from it
+  const post = tok("post", 2, 1), near = tok("near", 3, 1), far = tok("far", 8, 1), s = scene({ tokens: [post, near, far] });
+  const A = throwOf("two");
+  assert.equal((await F.strikeBlast({ A, scene: s, struck: post, won: true })).rating, 4);
+  const second = await F.strikeBlast({ A, scene: s, struck: far, won: true }), third = await F.strikeBlast({ A, scene: s, struck: near, won: true });
+  assert.deepEqual([post, near, far].map((t) => t.conditions), [[["ablaze", 3]], [["ablaze", 3]], [["ablaze", 3]]]);
+  assert.equal(F.blastText(second), "far, the one it struck, gets 3 Ablaze.", "no second Blast");
+  assert.equal(F.blastText(third), "near, struck too, already has the Ablaze from this throw's Blast: no second.");
+  // a shield beat the throw, then the thrower's +1 SL beats the shield: the Blast is over, the one struck burns now
+  const p2 = tok("post", 2, 1), n2 = tok("near", 3, 1), s2 = scene({ tokens: [p2, n2] }), B2 = throwOf("spend");
+  const spared = await F.strikeBlast({ A: B2, scene: s2, struck: p2, won: false });
+  assert.match(F.blastText(spared), /their defence beat the throw: they are spared/);
+  assert.deepEqual([p2.conditions, n2.conditions], [[], [["ablaze", 3]]]);
+  assert.equal(await F.strikeBlast({ A: B2, scene: s2, struck: p2, won: false }), null, "defended still: nothing new");
+  B2.result = { SL: 3, damage: 3, outcome: "success" };
+  assert.equal(F.blastText(await F.strikeBlast({ A: B2, scene: s2, struck: p2, won: true })), "post, the one it struck, gets 4 Ablaze.");
+  assert.deepEqual([p2.conditions, n2.conditions], [[["ablaze", 4]], [["ablaze", 3]]]);
+  // a Bomb's second target took the attack's own damage: no second Blast; a failed throw, a plain weapon: none at all
+  const bomb = weapon("Bomb", "explosives", { blast: 5 }), C = throwOf("bomb", { sl: 1, damage: 13 }, bomb);
+  const s3 = scene({ tokens: [tok("post", 2, 1), tok("far", 8, 1)] });
+  assert.equal((await F.strikeBlast({ A: C, scene: s3, struck: s3.tokens[0], won: true })).amount, 13);
+  assert.equal(await F.strikeBlast({ A: C, scene: s3, struck: s3.tokens[1], won: true }), null);
+  assert.equal(await F.strikeBlast({ A: { ...throwOf("miss"), result: { SL: -2, outcome: "failure" } }, scene: s3, struck: s3.tokens[0], won: false }), null);
+  assert.equal(await F.strikeBlast({ A: throwOf("axe", {}, weapon("Throwing Axe", "throwing", { blast: 0 })), scene: s3, struck: s3.tokens[0], won: true }), null);
+});
+
+test("strikeBlast on a hit only the bonus for a group made: +0 SL (Core p. 162), 1 Ablaze, and a Bomb's damage without the SL", async () => {
+  table({ dice: [40], locs: ["body"] });
+  const at = (item, id, damage) => ({ ...attack(item, { sl: 4, damage }), context: { messageId: id, speaker: { alias: "Thrower" } }, result: { SL: 4, damage, outcome: "success" } });
+  const p = tok("post", 2, 1), s = scene({ tokens: [p] });
+  const b = await F.strikeBlast({ A: at(weapon("Incendiary", "explosives", { blast: 4, damage: "0", Damage: 0 }), "g1", 4), scene: s, struck: p, won: true, noSL: true });
+  assert.deepEqual([b.sl, b.ablaze, p.conditions], [0, 1, [["ablaze", 1]]]);
+  const p2 = tok("post", 2, 1), n = tok("near", 3, 1), s2 = scene({ tokens: [p2, n] });
+  const c = await F.strikeBlast({ A: at(weapon("Bomb", "explosives", { blast: 5 }), "g2", 16), scene: s2, struck: p2, won: true, noSL: true });
+  assert.deepEqual([c.sl, c.amount, n.calls.map((x) => x.n)], [0, 12, [12]]);
 });
 
 test("blastAt: a token behind a wall that stops movement is left to the DM, not hit; a failed hit-location die is the system's own roll", async () => {

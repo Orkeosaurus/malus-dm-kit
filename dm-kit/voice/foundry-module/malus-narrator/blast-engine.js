@@ -51,8 +51,19 @@ export function hasDamage(item) {
   return !!f && f !== "0" && f !== "+0" && !/special|^-$|^–$/.test(f);
 }
 
+// An Incendiary with no Damage number of its own (the Core item's is 0; the book's "Special"): its hit harms the one
+// struck by its 1+SL Ablaze alone, never by the SL the system adds to its 0 (Dustin's answer, #121)
+export const ablazeOnly = (item) => isIncendiary(item) && !hasDamage(item);
+
 // The Ablaze an Incendiary gives each one it reaches: 1+SL on a hit, 1 after a scatter (no SL, Dustin's answer 4)
 export const ablazeOf = ({ sl = 0, scattered = false } = {}) => (scattered ? 1 : 1 + Math.max(0, Math.trunc(num(sl))));
+
+// What an Incendiary's hit is said to do wherever another hit's damage number stands (a held hit, a failure): the
+// attack test -> {ablaze, weapon}, {} for a weapon with Damage of its own (noSL: a hit at +0 SL, made only by the bonus
+// for shooting into a group, Core p. 162); and those facts in words, "" without them (h may hold crit and loc too)
+export const fireFacts = (test, { noSL = false } = {}) => (ablazeOnly(test?.item) ? { ablaze: ablazeOf({ sl: noSL ? 0 : test.result?.SL }), weapon: test.item.name } : {});
+export const fireWords = (h) => (num(h?.ablaze) > 0
+  ? `${h.ablaze} Ablaze from the ${h.weapon || "Incendiary"}, which does no damage of its own${h.crit ? `, and a Critical to the ${lc(h.loc) || "body"}` : ""}` : "");
 
 // ---------------------------------------------------------------- the scatter
 // The diagram, from the thrower's side: fwd along the line from thrower to target (+1 past it), side to the thrower's
