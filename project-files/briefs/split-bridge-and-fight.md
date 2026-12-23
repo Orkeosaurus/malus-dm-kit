@@ -24,7 +24,7 @@ tested in it; its next load brings the new files.
 | Fight desk 1 | 7 PASS, 1 FAIL: it starts at 39K tokens, limit 30K. Every desk since 11-30 did (37,630 on 12-19): filed as #130 |
 | `bridge.log` since the restart | no NameError, AttributeError, ImportError or Traceback |
 
-Not run: Check Malus (its bridge row reads `/health` and `/state`, which every script above used).
+Check Malus's row "The DM (bridge)": ok, "Running and answering" (about 09:23 UTC, read with `check_malus.py`, not the page).
 
 ## As built (12-23)
 
