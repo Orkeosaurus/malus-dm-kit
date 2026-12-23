@@ -628,6 +628,16 @@ export async function arm(sceneId, tokenId) {
   return { added, line: E.S.armed(td.name, added) };
 }
 
+// A vehicle newly made from its book sheet starts whole: the Dwarfs pack stores its craft at 0 Wounds, which reads as a
+// wreck (seen on the PC, #129). Asked only when the sheet is made (Scene Maker cast, paid below), so a craft shot down in
+// play stays down. -> true when it was set
+export async function whole(actor) {
+  const w = actor?.type === "vehicle" ? actor.system?.status?.wounds : null;
+  if (!w || Number(w.value) > 0 || !(Number(w.max) > 0)) return false;
+  await actor.update({ "system.status.wounds.value": Number(w.max) });
+  return true;
+}
+
 // ---------------------------------------------------------------- buying one (shop.js offer and its bill)
 let INDEX = null;
 async function craftIndex() {
@@ -667,6 +677,7 @@ export async function paid(bill) {
   const arms = await armData(bill.sky.name, (data.items ?? []).filter((i) => i.type === "weapon").map((i) => i.name));   // #118
   if (arms.length) data.items = [...(data.items ?? []), ...arms];
   const craft = await globalThis.Actor.create(data);
+  await whole(craft);
   let placed = false;
   for (const scene of [G().scenes.active, globalThis.canvas?.scene].filter(Boolean)) {
     const td = K.tokenOn(scene, pc, { live: true });
@@ -706,7 +717,7 @@ export function initSky(kit) {
   catch (e) { console.warn("Malus sky | test handlers", e); }
   globalThis.MalusSky = {
     build: E.BUILD, engine: E, OPS, isCraft, aboardOf, peopleOn, flying, up, buttonsFor, shotMods, moveLine, crew, sheetFor, isDwarf, paid,
-    arm, vehicleNames, driverOf, critLine,
+    arm, whole, vehicleNames, driverOf, critLine,
     npcBoard, npcAlight, lines: E.S,
     // the PC step (dm-kit/build-test/mounts/test-skycraft.mjs): what this window did
     test: { arms: async (name) => (await armData(name)).map((d) => d.name), carried: () => T.carried, pilot: (sceneId, craftId) => pilotOf(G().scenes.get(sceneId)?.tokens?.get(craftId))?.id ?? null, coalTick: (now) => coalTick(now) },

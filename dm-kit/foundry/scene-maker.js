@@ -1977,6 +1977,7 @@ switch (act) {
       data.folder = castFolder.id;
       data.flags = foundry.utils.mergeObject(data.flags ?? {}, { world: { [FLAG]: { source: doc.uuid }, ...(SANDBOX ? { sandbox: true } : {}) } });
       actor = await Actor.create(data, { skipSpecialisationChoice: true });
+      if (actor?.type === "vehicle") await globalThis.MalusSky?.whole?.(actor);   // the Dwarfs pack stores its craft at 0 Wounds (#129)
       return actor ? { actor } : { error: `"${name}": import failed.` };
     };
     for (const w of list) {
