@@ -1956,12 +1956,15 @@ switch (act) {
     const walksIn = (w, ps) => !!eng && w.hidden === false && w.appears !== true && a.go !== false && playersScene()?.id === scene.id &&
       !NPC?.freshScene?.(scene) && ps.some(seen);
     // 1. already imported, 2. any other world NPC/creature not owned by a player, 3. the bestiaries -> {actor} | {error}
+    // the Dwarfs pack stores its craft at 0 Wounds, which reads as a wreck (#129): made whole on a new sheet, and on one
+    // whose tokens are not linked, since play never touches that sheet (each token has its own Wounds)
+    const whole = async (x) => { if (x?.type === "vehicle") await globalThis.MalusSky?.whole?.(x); };
     const castActor = async (name, packId) => {
       let actor = game.actors.find(x => x.folder?.id === castFolder.id && lc(x.name) === lc(name));
       // another world NPC by that name; in the sandbox only a sandbox actor (a campaign NPC is never put on a sandbox map)
       // (a player's own skycraft, bought at the market, is put where it waits: mounts #111 Build 3)
       if (!actor) actor = game.actors.find(x => lc(x.name) === lc(name) && x.type !== "character" && (!x.hasPlayerOwner || !!x.flags?.world?.malusSky?.owner) && (!SANDBOX || isSandboxActor(x)));
-      if (actor) return { actor };
+      if (actor) { if (!actor.prototypeToken?.actorLink) await whole(actor); return { actor }; }
       const order = packId ? [packId, ...BESTIARIES.filter(p => p !== packId)] : BESTIARIES;
       let hit = null; const near = [];
       for (const pid of order) {
@@ -1977,7 +1980,7 @@ switch (act) {
       data.folder = castFolder.id;
       data.flags = foundry.utils.mergeObject(data.flags ?? {}, { world: { [FLAG]: { source: doc.uuid }, ...(SANDBOX ? { sandbox: true } : {}) } });
       actor = await Actor.create(data, { skipSpecialisationChoice: true });
-      if (actor?.type === "vehicle") await globalThis.MalusSky?.whole?.(actor);   // the Dwarfs pack stores its craft at 0 Wounds (#129)
+      await whole(actor);
       return actor ? { actor } : { error: `"${name}": import failed.` };
     };
     for (const w of list) {

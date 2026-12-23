@@ -3,10 +3,12 @@
 Design thread "Design a Rule Zero check on the DM's words" (Opus 5.6, 2026-12-23). One build in the cloud, in two
 pushes, then the PC step. Generic: it knows no campaign, place, PC or player.
 
-**Status: PUSH 1 BUILT 2026-12-23** (thread "Build the Rule Zero check on the DM's words"); its trial on the PC comes
-next. What was built otherwise than written here is under "As built" at the end. Dustin picked the work 2026-12-23 04:54 UTC ("work on 1, 2, 6, 8", suggestion 6 of the
-12-22 project review) and took all eight recommended answers 2026-12-23 05:19 UTC ("recc"). Each decision below that
-came from a question carries its number, (Q1) to (Q8). Don't ask them again. Spec issue: #127.
+**Status: PUSH 1 BUILT AND ITS TRIAL RUN 2026-12-23** (thread "Build the Rule Zero check on the DM's words"): 38 and
+40 of 47 slips caught, about 1 clean reply in 100 cut ("The trial's numbers" at the end). Push 2 is next; its PC step
+needs Dustin's yes. What was built otherwise than written here is under "As built" at the end. Dustin picked the work
+2026-12-23 04:54 UTC ("work on 1, 2, 6, 8", suggestion 6 of the 12-22 project review) and took all eight recommended
+answers 2026-12-23 05:19 UTC ("recc"). Each decision below that came from a question carries its number, (Q1) to (Q8).
+Don't ask them again. Spec issue: #127.
 
 **Order (his card, 2026-12-23 08:42 UTC: "Trial next, the rest after the split"):** push 1 and the trial come next, and
 that card is his yes for the trial's PC run. Push 2 waits until the split of `bridge.py` (#128,
@@ -270,16 +272,56 @@ On the PC:
 - **C3, the "too much" rule:** a "he" or "his" sentence counts as naming a PC only right after a sentence of its paragraph
   that opens on that PC ("Marten walks to the fire. He smiles at it.").
 - **`gate.py`** takes a `Job`: the usage kind, the system file's name, the warm-up line, what the log says over the hourly
-  cap, how many answers a process gives, and whether answers go in usage.jsonl (the gate's do, this check's do not: they can hold story). The check's own
-  cap, 240 an hour, is in `rule_zero.gate()`.
+  cap, how many answers a process gives, and whether answers go in usage.jsonl (the gate's do, this check's do not: they can
+  hold story). One change reaches the gatekeeper too: an old process is closed only after the answer it is giving.
 - **`practice.py`**: `hand_act` (what a stand-in's hands did, in words) is split out of `hand_line`, for the trial now and
   the bridge's kept hands in push 2.
-- **C1, the answer's form:** a row for each numbered sentence, and the verdict last: `<number> | nobody`, `<number> |
-  <who>: <what they do> | given: <by whom>`, or, a slip, `<number> | <who>: <what they do> | not given | <kind> | <the
-  sentence without it>`. A row about somebody who is no player character cuts nothing. The first trial asked for what is
-  left alone: Haiku found 39 slips of 56 but wrote the slip in that place, so 4 were cut. The second asked for the slip
-  and the rest with no thinking aloud: it said OK to nearly everything and found 13. The rows make it look first. They
-  cost about 1.6 ms a character over 0.65 s.
+- **C1 and C2, the answer's form and who cuts:** code cuts each offered sentence into the parts that do something
+  (`questions()`) and numbers them; the check writes a row for each, `<number> | <who does it> | <what it is>`, and what it
+  is comes from a list: other, asks, is, gets, given: <by whom>, unsure, slip: <kind>. Haiku only points at the slip; code
+  takes out the whole clause that holds it, and what leaned on it (`without()`), and the whole sentence when nothing good
+  is left. It got there in three trials on 12-23, each a full run: (1) asked for what is left, Haiku named 39 slips of 56
+  but wrote the slip in that place: 4 of 47 caught, 10 of 559 clean replies cut; (2) slip and rest, no thinking aloud: it
+  said OK to nearly everything, 10 caught, 27 cut; (3) a row a sentence with "nobody" as a way out: right on 34 of 56, but
+  it copied the sentence whole where the rest should stand, so 12 caught, 18 cut. Then a comparison run (a third of the
+  clean replies) with a row for each PC a sentence names and the words copied: one read 32 of 47 caught and 26 of 148 clean
+  cut; two reads together 34 and 31 of 141; with a second look at what one read found 23 and 5 of 140; more thinking
+  (effort medium) 4.6 s, too slow. A read in five came later than 2.5 s: Haiku had thought first, which can't be turned
+  off, so the instructions say that a late answer is thrown away.
+- **Three readers and a second look by three more (B1 said one call).** `READERS` warm processes read a reply at once and
+  `NEED` (2) of them must find a slip; `LOOKS` (3) others, with instructions of their own (`hand/rule-zero-again.md`), look
+  at what was found and `CUTS` (2) of them must say to cut. So six warm processes, three calls for a reply and three more
+  when something was found. The first look has 1.6 s (`FIRST`), the second the rest of the 2.5. Too few answers to agree
+  is "not read" (A3), whichever look it was.
+- **Why that way.** Three comparison runs over all the nights on 12-23 (6:32, 7:06 and 7:29 AM ET) read each reply with
+  three readers and three second looks and counted eleven ways to vote. At the last: one read alone 42 of 47 slips and
+  48 of 512 clean replies cut; two of three readers and two of three second looks 37 and 12. No single read came near one
+  in a hundred. (Ways where a lone finding goes to the second look were counted too low: only what two readers agreed on
+  was shown to it. The chosen way needs two readers, so its own numbers are right.) The comparison's code is in git at
+  64840e8; the trial reads the chosen way only.
+- **Doubt (D's last line) lives in the votes**, not in the instructions: told "when unsure, OK", Haiku said OK to nearly
+  everything (trial 2). `unsure` is one of the answers a reader may give, and it marks nothing.
+- **C1, follow-on sentences are not asked for.** What only follows from a cut sentence stays when it names no PC: "The
+  hinges groan as it opens" is the world's doing and no slip, though it can read a little bare.
+- **What code settles without Haiku** (`Facts` and `questions()` in `rule_zero.py`; each rule general, found by reading the
+  wrong cuts of a run by hand, and gone over by two reviews):
+  - never offered: talk about the game ("On a pass you spot it", "drag your token to the well"); a sentence that opens on a
+    player's own name ("Bo, it is Gundrik's turn": 176 in the recorded nights, no slip among them) or on PCs' names with a
+    colon ("Gundrik, Lambert: here they come"); "he" or "she" right after somebody's tagged speech, which is that speaker
+    (56, all right).
+  - never asked: a part that is still open (can, may, would, if, once, until, whose turn or call it is, "has not looked
+    yet", "nothing else") or a Condition on the sheet ("is Surprised").
+  - no slip, whatever a reader says: a place as a step ("is at the gate"), standing silent, what comes to them ("finds
+    nothing more"); a step of PCs whose own players all moved their tokens since the last reply; what each one's own player
+    typed in nearly the same words (not when the line refuses or asks, nor for the deed whose die is still to come); a thing
+    that was named earlier in the game; what a session's first reply says the PCs have, owe or agreed to; a foe's or a
+    thing's `before the roll` when no die is to come and no player's line tried it; a fall when a die of that PC came since
+    the last reply; and how a given step looks ("walks on, keeping to the wall").
+  - a slip without a second look: a fall, a slip or a turned ankle of a PC's own with no die of theirs since the last
+    reply, and words in quotation marks that a PC says and no player typed.
+  - when the second look confirms one part of a sentence, the first look's other findings in it go too, except those about
+    another PC: half a slip left standing is still one.
+- **The dice still to come** are in the prompt: those the reply calls, and those the last reply called that nobody rolled.
 - **B1, a fresh conversation for each reply** (`Job.swap_after` 1): in one long one Haiku copied its own earlier style, so
   answers that thought aloud came in runs, twice as slow and often too late. The next process warms up behind the last
   answer; a reply that comes sooner still goes to the old one.
@@ -287,5 +329,44 @@ On the PC:
   printed. Clean replies are counted among those that were read. A reply that was not read counts in the median with the
   time it was held, and how many there were is printed.
 - **The trial** is `node dm-kit/build-test/rule-zero-check/trial.mjs`: `--nights` for every recorded reply (about 730
-  calls, 15 minutes), `--slips` for the marked and planted ones only, nothing for the case file alone. The full record goes
+  replies, 12 minutes), `--slips` for the marked and planted ones only, nothing for the case file alone. The full record goes
   to `panel\logs\rule-zero-trial\` and stays on the PC. A tutorial run's lines print as a number and a kind.
+
+### The trial's numbers (12-23, all recorded nights, on the PC)
+
+The chosen way, three readers and a second look by three, over 47 slips and 498 clean replies:
+
+| Code | Run (ET) | Caught | Clean replies cut | Median, longest | Not read |
+| --- | --- | --- | --- | --- | --- |
+| 64840e8 | 8:16 | 40 | 4 (0.8 in 100) | 0.84 s, 2.2 s | 0 |
+| 64840e8 | 8:28 | 38 | 2 (0.4) | 0.84 s, 2.2 s | 1 |
+| b6a518a | 8:43 | 38 | 4 (0.8) | 0.85 s, 2.5 s | 0 |
+| b6a518a | 8:55 | 40 | 7 (1.4) | 0.86 s, 2.5 s | 0 |
+
+- **Against the bar (H2):** slips, the median and the longest wait are inside it in all four runs. Clean replies are inside
+  it in three; 8:55 is two replies over. All four together: 156 of 188 caught (83 in 100), 17 of 1,991 cut (0.85 in 100).
+- **The wrong cuts were read by hand.** Four of the last two runs' eleven came from three kinds of sentence that code can
+  tell by itself (0ead909: what a player is told by the PC's name, what a good or poor roll shows, dropping Prone).
+  The same recorded answers scored again with that code: 38 and 40 caught, 3 and 4 of 496 cut. That code has not had a
+  run of its own.
+- **Read them with care.** The code rules came from reading the wrong cuts on these same nights, so a new night may do
+  a little worse. The `held` planted slips, which nothing was tuned on, came out at 12 of 16 in both of the last runs
+  (75 in 100, under the bar's 80). That is what watching in the campaign and the practice night are for.
+- **What it misses each time:** "He overextends", "on his heels", "The strap is just out of reach", "He leans on what a
+  gemcutter knows", and four or so of the planted ones. They are small, and some can be argued either way.
+- **Cost:** 3.4 short Haiku calls a reply, well under 1 in 100 of what a DM turn costs. About 9 replies in 100 get the
+  second look and take about 1.6 s, the others 0.8 s.
+
+### For push 2 (what the bridge has to do)
+
+- Six processes: `Z.READERS` of `Z.gate(job=Z.JOB)` and `Z.LOOKS` of `Z.gate(job=Z.AGAIN)`, each side through
+  `Z.together()`, then `Z.check(text, party, entries, ask, again)`. `r["why"]` None: it was read.
+- **The hourly cap is not enforced by the check:** call one gate's `slot()` once for each reply before `check()`, and let
+  the reply go out as written when it says no.
+- **A reply after an early beat of the same turn** (`follows`): leave the early beat's own entry out of `entries`. With it
+  in, the players' lines and dice of this turn count as older than the last reply, and a fall they gave would be cut.
+- The party comes without a PC that is the DM's now, and the players' own hands go in as `{"role": "hand", "login", "pc",
+  "text"}` entries at their time (`practice.hand_act` has the words).
+- `r["cuts"]` holds story: the log may keep it, no page Dustin opens may show a tutorial run's.
+- The trial waits for a fresh conversation before each read. In play two replies can come closer together than a new process
+  takes to warm up: then a process answers a second question in its old conversation. Look at that on the practice night.

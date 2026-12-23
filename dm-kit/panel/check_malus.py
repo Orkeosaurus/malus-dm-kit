@@ -117,7 +117,8 @@ def made_at(path):
 
 ONLINE = 0x400000 | 0x1000     # Windows' marks on a file whose data is online only (recall on access, offline)
 WORLD = re.compile(r"malus-\d{4}-\d\d-\d\d_\d{6}(\.zip)?$")      # Start Malus's own backups, and the weekly zips of them
-OPEN_ONEDRIVE = "Open OneDrive from the Start menu and sign in if it asks."
+OPEN_ONEDRIVE = ("Open OneDrive from the Start menu and sign in if it asks. If it closes again, wake it in CCleaner: "
+                 "Performance Optimizer, Sleeping Programs.")
 
 
 def offsite_state(c, now=None, attrs=lambda p: getattr(os.stat(p), "st_file_attributes", 0)):
