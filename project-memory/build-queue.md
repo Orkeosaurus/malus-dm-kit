@@ -175,9 +175,10 @@ Related: [[sandbox-design]], [[pc-step]]
     with main 8c7eac4), not on main: a stand-in's sheet attack is its weapon's roll; own-roll spares fought rolls; new
     `sheet-attack` note. #110's own E1-E3 were already live. Merge + PC step after (a) and (b) #118, with his yes
     ([[rule-zero-check-gaps-build]]).
-    (d) DM wording slips filed as #126 and CODED 12-20 on branch claude/project-thread-9588x0 (6995cd2 + fde4dcb), not
-    on main; guide parts world-cards.md + spotlight.md and two PC tests only; merges clean, no overlap with (a)-(c).
-    Merge + PC step (test-world-cards-b3.mjs, test-spotlight.mjs) after (c), with his yes ([[wording-slips-build]]).
+    (d) DM wording slips filed as #126 and CODED 12-20 on branch claude/project-thread-9588x0 (head 123d9b2, 12-23), not
+    on main; guide parts world-cards.md + spotlight.md, spotlight.py and meaning.py (their words only), two PC tests;
+    merges clean, no overlap with (a)-(c). Merge + PC step (restart the bridge; test-world-cards-b3.mjs,
+    test-spotlight.mjs) after (c), with his yes (card posted 12-23 04:42Z); then tell (e) ([[wording-slips-build]]).
 28. 12-18 practice slips #116 (Dustin 12-19 "1"; brief practice-slips-dec18.md): one build. DONE, PASSED 12-19 (pass 2
     at 5a3b2ac; main 503a001, a7cdeac, 5a3b2ac); #116 closed; PC free from ~19:25Z 12-19, mounts B3 (skycraft) thread
     told ([[practice-slips-dec18]]).
