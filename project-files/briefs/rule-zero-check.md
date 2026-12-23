@@ -5,7 +5,10 @@ pushes, then the PC step. Generic: it knows no campaign, place, PC or player.
 
 **Status: PUSH 1 BUILT AND ITS TRIAL RUN 2026-12-23** (thread "Build the Rule Zero check on the DM's words"): 38 and
 40 of 47 slips caught, about 1 clean reply in 100 cut ("The trial's numbers" at the end). **PUSH 2 BUILT 2026-12-23** on
-branch `claude/project-thread-4wnzi2`, not on `main`: its PC step needs Dustin's yes ("As built (push 2)"). What was built otherwise than written here is under "As built" at the end. Dustin picked the work
+branch `claude/project-thread-4wnzi2`; Dustin's yes for its PC step came 2026-12-23 19:34 UTC (card "Yes, in its turn":
+"After the tests already waiting. If it passes, the sandbox cuts slips and the campaign only watches until one practice
+night has no wrong cut."). See "As built (push 2)". What was built otherwise than written here is under "As built" at the
+end. Dustin picked the work
 2026-12-23 04:54 UTC ("work on 1, 2, 6, 8", suggestion 6 of the 12-22 project review) and took all eight recommended
 answers 2026-12-23 05:19 UTC ("recc"). Each decision below that came from a question carries its number, (Q1) to (Q8).
 Don't ask them again. Spec issue: #127.
@@ -403,6 +406,8 @@ The chosen way, three readers and a second look by three, over 47 slips and 498 
   tutorial runs it is the characters its players picked. One that fell to Chaos is in neither list.
 - **Practice nights:** `practice_rule_zero.py` has the report's section and the judge's question. The judge answers `right`,
   `wrong` or `not here` (a long run is judged in two halves); wrong in either half wins.
+- **The MAGI board** (#112 Build 2, on main first) shows "checking the DM's words" under Balthasar during a read, and lists
+  a check's three to six short calls as one finished job, so they don't push the others off its list.
 - **For the PC test** `POST /rule-zero` holds a mode's switch for up to an hour, with its own time limit; plants a reply in
   the sandbox by the DM's road (only while the switch is held); and ends the processes.
 - **Check 3, time:** `test-rule-zero-check.mjs` plays ten real replies with the check off and ten with it on, and takes

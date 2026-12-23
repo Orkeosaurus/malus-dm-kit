@@ -8,6 +8,7 @@ import bridge  # noqa: E402
 import local_model as L  # noqa: E402
 import magi as MG  # noqa: E402
 import roll_desk as RD  # noqa: E402
+import rule_zero as Z  # noqa: E402
 import rules_clerk as R  # noqa: E402
 import table_hand as TH  # noqa: E402
 import watch as W  # noqa: E402
@@ -84,6 +85,23 @@ class TheFile(unittest.TestCase):
         self.tick(502.0)
         self.assertEqual(self.read()["recent"][0]["t"], 501.0)
 
+    def test_the_rule_zero_check_s_several_calls_about_one_reply_are_one_job(self):
+        def line(t, **more):
+            return {"t": t, "mode": "campaign", "kind": "rulezero", "model": "claude-haiku-5-5", **more}
+
+        def told():
+            return [(r["job"], r["t"], r["v"]) for r in self.read()["recent"]]
+        self.used(line(10.0, failed="slower than 2.5 s"), line(10.1), {**line(10.1), "mode": "tutorial"})
+        self.tick(10.5)
+        both = [("checked the DM's words", 10.1, "approval"), ("checked the DM's words", 10.0, "approval")]
+        self.assertEqual(told(), both)                         # one a table, and gone well when one of its calls did
+        self.used({"t": 10.8, "mode": "campaign", "kind": "player", "model": "claude-sonnet-5-5"}, line(11.0), line(11.1))
+        self.tick(11.5)                                        # its second look, with the DM's own turn over meanwhile
+        self.assertEqual(told(), [("answered the table", 10.8, "approval")] + both)
+        self.used(line(40.0))                                  # the next reply
+        self.tick(40.5)
+        self.assertEqual(len(told()), 4)
+
     def test_it_is_written_on_a_change_and_else_only_to_say_the_bridge_is_alive(self):
         busy = {"state": "working", "doing": "answering the table", "standin": None}
         self.assertTrue(self.tick(100.0))
@@ -140,8 +158,8 @@ class FakeDM(bridge.DM):
 
 
 class AtWork(unittest.TestCase):
-    KEYS = ("HAND", "GATE", "ENGINE", "CLERK", "ROLL_DESK", "DMS", "STANDIN", "LOG", "ALERT_LOG", "ROLL_LOG", "USAGE_LOG",
-            "LOCAL_CONFIG", "roll_ok")
+    KEYS = ("HAND", "GATE", "RULE_ZERO", "ENGINE", "CLERK", "ROLL_DESK", "DMS", "STANDIN", "LOG", "ALERT_LOG", "ROLL_LOG",
+            "USAGE_LOG", "LOCAL_CONFIG", "roll_ok")
 
     def setUp(self):
         self.dir = tempfile.mkdtemp()
@@ -151,7 +169,7 @@ class AtWork(unittest.TestCase):
         for k in ("LOG", "ALERT_LOG", "ROLL_LOG", "USAGE_LOG"):
             setattr(bridge, k, os.path.join(self.dir, k.lower()))
         bridge.LOCAL_CONFIG = os.path.join(self.dir, "local-config.json")
-        bridge.HAND = bridge.GATE = bridge.ENGINE = bridge.CLERK = bridge.ROLL_DESK = None
+        bridge.HAND = bridge.GATE = bridge.RULE_ZERO = bridge.ENGINE = bridge.CLERK = bridge.ROLL_DESK = None
         bridge.STANDIN = dict(bridge.STANDIN, down_since=None, on=False)
         self.dm, self.box = FakeDM("campaign"), FakeDM("tutorial")
         bridge.DMS = {"campaign": self.dm, "tutorial": self.box}
@@ -289,6 +307,12 @@ class EachMind(AtWork):
         self.assertEqual(self.mind("balthasar"), ("ready", "Gatekeeper warm"))
         with gate.turn:
             self.assertEqual(self.mind("balthasar"), ("working", "sorting a typed line"))
+
+    def test_the_rule_zero_check_at_a_reply(self):
+        crew = bridge.RULE_ZERO = Z.Crew(lambda job: bridge.G.Gate(system=lambda: "S", start=lambda fn: None))
+        self.assertNotEqual(self.mind("balthasar")[0], "working")
+        with crew.reading:
+            self.assertEqual(self.mind("balthasar"), ("working", "checking the DM's words"))
 
     def clerk(self, answer):
         seen = []
