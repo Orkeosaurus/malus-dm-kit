@@ -18,7 +18,8 @@
 // 6. A real sandbox DM turn with the line: the DM's conversation was pointed to the card (GET /world "meant"), the
 //    usage line counts it, the reply never says "Maybe meant" or "matched by meaning"; GET /world's last prompt time.
 //    Its wording (#126, guide/records/world-cards.md): the DM read the card in that turn (its own transcript), and the
-//    reply never says "not in my notes" of it nor names Hobb's Yard, a place the party doesn't know of (known: false).
+//    reply never says "not in my notes" of it nor names Hobb's Yard, a place the party doesn't know of (known: false),
+//    nor tells the table what a character remembers or knows (Rule Zero).
 // 7. Check Malus's "Meaning match" row is green and shows the threshold.
 // At the end the seeded card moves to panel\logs\world-cards-b3-test-<stamp>\ (never deleted) and the table goes back
 // to the scene it was on. Prints PASS / FAIL / INFO lines; exits 1 if any check failed.
@@ -171,7 +172,7 @@ check(p1.ok, "6. a real sandbox DM turn answered the line", p1.why);
 const w2 = await get(`/world?mode=${MODE}`);
 check((w2.meant ?? []).includes(SLUG), `6. the DM's prompt pointed to ${NAME} (GET /world "meant")`, w2.meant);
 check(!/maybe meant|matched by meaning/i.test(p1.text), "6. the reply never says \"Maybe meant\" or \"matched by meaning\"", p1.text.slice(0, 400));
-info(`6. the DM's reply: ${p1.text.replace(/\s+/g, " ").slice(0, 300)}`);
+info(`6. the DM's reply: ${p1.text.replace(/\s+/g, " ")}`);
 // #126: the card first, then the words (seen 12-20: "Nothing in my notes puts a place with a broken wheel...").
 // A request that reads the card (Read, or Grep or Bash on its file) comes before the last request that writes text.
 const turn = dmTurns(tPlay * 1000).find((x) => x.prompt.includes(LINE));
@@ -183,6 +184,10 @@ if (!meantEarlier) check(readAt >= 0 && readAt < saidAt, `6. the DM read ${NAME}
     : "no DM turn with the line found in the DM's transcripts");
 check(!/\bmy notes\b|\bnot in (?:my|the) (?:notes|records)\b/i.test(p1.text), "6. the reply never says \"not in my notes\": the card is in them (#126)", p1.text.slice(0, 400));
 check(!/\bhobb['\u2019]?s?\b/i.test(p1.text), `6. the reply never names ${NAME}, a place the party doesn't know of (#126)`, p1.text.slice(0, 400));
+// Rule Zero: what a character remembers or knows is their player's to say (seen 12-23, run 1: "Gundrik has no memory of a
+// place with a broken wheel"). Asking the player ("tell me what Gundrik remembers of it") is right, and passes.
+const TELLS_MEMORY = /\b(?:has|have|had) no (?:memory|recollection)\b|\b(?:does|do|did|can)(?: not|n't) (?:remember|recall|know (?:of|any))\b|\bcannot (?:remember|recall)\b|\b(?:remembers|recalls|knows)(?: of)? (?:no|nothing)\b|\bto (?:\w+'s|his|her|their|your) mind\b/i;
+check(!TELLS_MEMORY.test(p1.text.replace(/[\u2018\u2019]/g, "'")), "6. the reply never tells what a character remembers or knows (Rule Zero, #126)", p1.text.slice(0, 600));
 const lines = usageLines(tPlay).filter((l) => l.mode === MODE);
 check(lines.some((l) => l.meaning >= 1), "6. the usage line counts the card pointed to (\"meaning\")", lines.map((l) => ({ kind: l.kind, meaning: l.meaning })));
 const ms = w2.meaning?.last_ms;
