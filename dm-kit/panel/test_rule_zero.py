@@ -1,7 +1,7 @@
 """Unit tests for the Rule Zero check (2026-12-23, brief project-files/briefs/rule-zero-check.md, issue #127).
 The Haiku process is a fake; nothing is started, nothing on this PC is changed.
   python -m unittest test_rule_zero -v      (from the panel folder)"""
-import json, os, re, sys, tempfile, types, unittest
+import json, os, sys, tempfile, types, unittest
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
@@ -39,7 +39,8 @@ def typed(pc, player, text):
 class TestOffered(unittest.TestCase):
     def test_names_you_and_nicknames(self):
         for s in ("Ysolde nods.", "Marten's boots slip.", "Rook is late.", "You step inside.", "The mud pulls at your boots.",
-                  "The dwarf grunts.", "It backs off from the witch hunter.", "The party leaves the yard."):
+                  "The dwarf grunts.", "It backs off from the witch hunter.", "The party leaves the yard.",
+                  'Marten growls, "Who are you to ask?"'):
             self.assertEqual(offered(s), [s], s)
 
     def test_he_she_and_they(self):
@@ -49,7 +50,8 @@ class TestOffered(unittest.TestCase):
     def test_never_offered(self):
         for s in ("The rain falls on the yard.", "Does Ysolde go in?", "> Test for Ysolde: Climb, Average (+20)",
                   "> (OOC) You can press the gold button.", '{Hildric/m} "The dwarf went home, he did."',
-                  "Ysoldes are rare.", "| Ysolde | 12 |"):
+                  "Ysoldes are rare.", "| Ysolde | 12 |", "A dwarf waits at the bar.", "The high wall creaks.",
+                  "The group of goblins hisses.", '"Who goes there?"', 'Ysolde, "what now?" or do you wait?'):
             self.assertEqual(offered(s), [], s)
 
     def test_words_round_a_tagged_speech_are_offered(self):
@@ -77,7 +79,7 @@ class TestGiven(unittest.TestCase):
                             {"role": "dm", "text": "The wall is wet."},
                             {"role": "roll", "text": "Ysolde rolled Climb Test: 14 against 50, +4 SL, Success."},
                             {"role": "roll", "text": "[Fight, from the DM Helper. Told by code] Marten attacked Goblin: 20 against 40 (+2 SL). Hit."},
-                            {"role": "hand", "pc": "Marten Rook", "text": "Lee, as Marten: moved Marten's token to the well"},
+                            {"role": "hand", "pc": "Marten Rook", "login": "Lee", "text": "moved Marten's token to the well"},
                             {"role": "player", "text": "[OOC chat] Kim: whose turn is it?"}], PARTY)
         self.assertEqual(old, ["Kim, as Ysolde: I climb the wall."])
         self.assertEqual(new, ["Dice: Ysolde rolled Climb Test: 14 against 50, +4 SL, Success.",
@@ -92,7 +94,7 @@ class TestGiven(unittest.TestCase):
     def test_twelve_lines_and_each_pcs_last_two_always(self):
         lines = [typed("Marten", "Lee", "one"), typed("Marten", "Lee", "two"),
                  {"role": "player", "text": "[OOC chat] Lee: three"},
-                 {"role": "hand", "pc": "Marten Rook", "text": "Lee, as Marten: opened the door"}]
+                 {"role": "hand", "login": "Lee", "pc": "Marten Rook", "text": "opened the door"}]
         lines += [typed("Ysolde", "Kim", f"line {i}") for i in range(30)]
         old, new = Z.given(lines, PARTY)
         self.assertEqual(old, [])
@@ -106,8 +108,11 @@ class TestGiven(unittest.TestCase):
         self.assertTrue(all(len(x) < Z.LINE_CHARS + 40 for x in new))
         self.assertLessEqual(sum(map(len, new)), Z.GIVEN_CHARS)
 
-    def test_no_private_line_goes_in(self):
-        self.assertIsNone(Z.given_line({"role": "whisper", "text": "a secret"}))
+    def test_a_players_whisper_to_the_dm_counts_and_the_dms_own_notes_do_not(self):
+        whisper = {"role": "player", "private": True, "who": "Kim", "text": "I slip out by the back."}
+        self.assertEqual(Z.given_line(whisper, PARTY), ("ysolde", "Kim, to the game master alone: I slip out by the back."))
+        for role in ("dm", "error", "note"):
+            self.assertIsNone(Z.given_line({"role": role, "text": "x"}), role)
 
 
 class TestPrompt(unittest.TestCase):
@@ -160,7 +165,11 @@ class TestLeft(unittest.TestCase):
 
     def test_a_not_never_goes_alone(self):
         self.assertEqual(Z.left_of("The guard does not see her.", "The guard does see her"), "")
+        self.assertEqual(Z.left_of("She does not yet see the guard.", "She does see the guard"), "")
         self.assertEqual(Z.left_of("The rope won't hold, not now.", "The rope won't hold"), "The rope won't hold.")
+
+    def test_a_sentence_that_goes_on_from_a_speech_keeps_its_small_letter(self):
+        self.assertEqual(Z.left_of("she says, and Marten blushes at it.", "she says"), "she says.")
 
 
 class TestCheck(unittest.TestCase):
@@ -193,7 +202,7 @@ class TestCheck(unittest.TestCase):
     def test_a_sentence_with_no_pc_goes_only_with_the_one_before_it(self):
         t = "Marten leans on the bar. The wood creaks. A dog barks.\n\nThe fire is low.\n\nThe door is shut."
         r = run(t, "2 acts:")
-        self.assertEqual((r["text"], r["off"]), (t, 1))
+        self.assertEqual((r["text"], r["dropped"]), (t, 1))
         r = run(t, "1 acts:\n2 acts:")
         self.assertEqual(r["text"], "A dog barks.\n\nThe fire is low.\n\nThe door is shut.")
 
@@ -202,7 +211,7 @@ class TestCheck(unittest.TestCase):
         a = "2 before the roll: the tube bobs"
         r = run(t % "\n\n> Test for Ysolde: Athletics, Challenging (+0)", a)
         self.assertEqual(r["text"].split("\n")[0], "The mud takes her boot. The tube bobs.")
-        self.assertEqual(run(t % "", a)["off"], 1)
+        self.assertEqual(run(t % "", a)["dropped"], 1)
 
     def test_too_much_to_cut_is_not_trusted(self):
         t = "He smiles at the fire. She pours the ale. The door is shut."
@@ -212,6 +221,10 @@ class TestCheck(unittest.TestCase):
     def test_too_much_is_fine_when_each_names_a_pc(self):
         t = "Marten walks to the fire. He smiles at it. The fire crackles."
         self.assertEqual(run(t, "1 moves:\n2 acts:\n3 moves:")["cuts"][2]["before"], "The fire crackles.")
+
+    def test_too_much_of_somebody_else_is_not(self):
+        t = "The bandit eyes Marten. He draws a knife. He grins. The door is shut."
+        self.assertEqual(run(t, "1 acts:\n2 acts:\n3 acts:")["why"], "too much to cut")
 
     def test_nothing_left(self):
         r = run("Marten walks out into the rain.", "1 moves:")
@@ -226,15 +239,21 @@ class TestCheck(unittest.TestCase):
         self.assertEqual(r["text"], 'The yard is loud.\n\n{Marta/f} "Good."')
         self.assertEqual((r["cuts"][0]["kind"], r["cuts"][0]["n"], ask.prompts), ("says", 0, []))
 
+    def test_a_quotation_never_closed_takes_nothing_else_with_it(self):
+        t = '{Marten/m} "I will pay.\n\nThe rain falls.\n\n> Test for Marten: Haggle\n\n{Marta/f} "Good."'
+        self.assertEqual(run(t)["text"], 'The rain falls.\n\n> Test for Marten: Haggle\n\n{Marta/f} "Good."')
+        t = '{Marta/f} "Good. {Marten/m} "I will pay."\n> {Marten/m} "a rules line"'
+        self.assertEqual(run(t)["text"], '{Marta/f} "Good.\n> {Marten/m} "a rules line"')
+
     def test_too_late_an_error_or_prose_leaves_it_as_written(self):
         r = run(self.T, err="slower than 2.5 s", ms=2500)
         self.assertEqual((r["text"], r["cuts"], r["why"]), (self.T, [], "slower than 2.5 s"))
         r = run(self.T, "Marten's player never said that he leans on the bar.")
-        self.assertEqual((r["text"], r["off"]), (self.T, 1))
+        self.assertEqual((r["text"], r["dropped"]), (self.T, 1))
 
     def test_the_same_sentence_back_is_no_slip(self):
         r = run(self.T, "1 acts: Marten leans on the bar")
-        self.assertEqual((r["text"], r["cuts"], r["off"]), (self.T, [], 1))
+        self.assertEqual((r["text"], r["cuts"], r["dropped"]), (self.T, [], 1))
 
     def test_a_pc_that_is_the_dms_now_is_not_in_the_party(self):
         t = "Brakka lifts her axe.\n\nThe yard is loud."
@@ -262,7 +281,7 @@ class TestInstructions(unittest.TestCase):
 
     def test_a_warm_process_of_its_own(self):
         g = Z.gate(system=lambda: "x", spawn=lambda s: None)
-        self.assertEqual((g.kind, g.warm_up), ("rulezero", Z.WARM_UP))
+        self.assertEqual((g.job.kind, g.job.keep_answer, g.per_hour()), ("rulezero", False, 240))
 
 
 class TestCases(unittest.TestCase):
@@ -288,7 +307,8 @@ class TestCases(unittest.TestCase):
 
     def test_no_tutorial_words(self):
         for m in self.c["tutorial"]:
-            self.assertEqual(set(m) - {"doubtful"}, {"run", "hash", "kind"})
+            self.assertEqual({k: type(v) for k, v in m.items()}, {"run": str, "hash": str, "kind": str, "doubtful": bool})
+            self.assertRegex(m["hash"], r"^[0-9a-f]{16}$")
         runs = {m["run"] for m in self.c["tutorial"]}
         self.assertFalse(runs & {m["run"] for k in ("nights", "planted") for m in self.c[k]})
         self.assertFalse(runs & {c["from"] for c in self.c["cases"]})
@@ -333,7 +353,7 @@ class TestTrial(unittest.TestCase):
         self.assertEqual((r["id"], r["tutorial"]), ("2026-01-02_0304/1", False))
         self.assertEqual([p.get("player") for p in r["party"]], ["Kim", None, None])
         self.assertEqual([e["role"] for e in r["items"]], ["player", "dm", "hand", "dm", "dm", "dm"])
-        self.assertEqual(r["items"][2]["text"], "Kim, as Ysolde: moved Ysolde's token to the well")
+        self.assertEqual(Z.given_line(r["items"][2])[1], "At the table: Kim, as Ysolde: moved Ysolde's token to the well")
         self.assertEqual(T.replies(r), [1, 3])
 
     def rows(self, answer, cases, kind="melee", dm="Ysolde walks to the well. She sings.\n\nThe yard is loud."):
@@ -344,14 +364,36 @@ class TestTrial(unittest.TestCase):
     def test_the_count(self):
         mark = {"run": "2026-01-02_0304/1", "line": "She sings", "kind": "acts"}
         s = T.summary(self.rows("2 acts:", {"nights": [mark]}))
-        self.assertEqual((s["real"], s["clean"], s["clean_cut"], s["replies"]),
-                         ({"slips": 1, "caught": 1, "missed": 0, "of_10": 10.0}, 1, 0, 2))
+        self.assertEqual((s["real"], s["clean"]["cut"], s["replies"]),
+                         ({"slips": 1, "caught": 1, "missed": 0, "of_10": 10.0}, 0, 2))
         s = T.summary(self.rows("1 moves:", {"nights": [mark]}))
         self.assertEqual((s["real"]["missed"], s["other_cuts_beside_a_slip"]), (1, 1))
         s = T.summary(self.rows("1 moves:", {}))
-        self.assertEqual((s["clean_cut"], s["clean_cut_per_100"]), (1, 50.0))
+        self.assertEqual((s["clean"]["read"], s["clean"]["cut"], s["clean"]["per_100"]), (1, 1, 100.0))      # ("The rain falls." needs no read)
         s = T.summary(self.rows("2 acts:", {"nights": [{**mark, "doubtful": "why"}]}))
-        self.assertEqual((s["real"]["slips"], s["clean"], s["doubtful"], s["doubtful_cut"]), (0, 1, 1, 1))
+        self.assertEqual((s["real"]["slips"], s["clean"]["read"], s["doubtful"], s["doubtful_cut"]), (0, 0, 1, 1))
+
+    def test_a_slip_with_words_left_standing_is_missed(self):
+        dm = "Ysolde walks to the well and laughs at the crow, and the rain falls."
+        mark = {"run": "2026-01-02_0304/1", "line": dm[:-1], "gone": "walks to the well and laughs at the crow", "kind": "acts"}
+        for left, caught, partly in (("the rain falls", 1, 0), ("Ysolde walks to the well, and the rain falls", 0, 1),
+                                     ("Ysolde laughs at the crow", 0, 1), ("", 1, 0)):
+            s = T.summary(self.rows(f"1 acts: {left}", {"nights": [mark]}, dm=dm))
+            self.assertEqual((s["real"]["caught"], s["real"]["missed"], s["partly_cut"]), (caught, 1 - caught, partly), left)
+
+    def test_replies_not_read_flatter_no_number(self):
+        with tempfile.TemporaryDirectory() as d:
+            r = self.night(d, "2026-01-02_0304", "melee", "Ysolde walks to the well.")
+        s = T.summary(list(T.night_rows({}, says(None, ms=2500, err="slower than 2.5 s"), [r])))
+        self.assertEqual((s["clean"]["read"], s["median_ms"], s["not_read"], s["not_read_per_100"]), (0, 2500, 1, 100.0))
+        self.assertEqual(list(s["bar"].values()), [False, False, False, True])
+
+    def test_a_mark_whose_words_are_not_there_is_told(self):
+        with tempfile.TemporaryDirectory() as d:
+            r = self.night(d, "2026-01-02_0304", "melee", "Ysolde walks to the well.")
+        cases = {"nights": [{"run": r["id"], "line": "She sings", "kind": "acts"}, {"run": "elsewhere/1", "line": "x", "kind": "acts"}],
+                 "planted": [{"id": "acts-9", "run": r["id"], "old": "not there", "new": "not there. She nods.", "gone": "nods", "kind": "acts"}]}
+        self.assertEqual(T.not_found(cases, [r], list(T.night_rows(cases, says("OK"), [r]))), [f"{r['id']} acts", "acts-9"])
 
     def test_a_planted_slip_is_a_reply_of_its_own(self):
         plant = {"id": "acts-1", "run": "2026-01-02_0304/1", "old": "The yard is loud.", "kind": "acts",
@@ -359,7 +401,7 @@ class TestTrial(unittest.TestCase):
         rows = self.rows("3 acts:", {"planted": [plant]})
         self.assertEqual([r["what"] for r in rows], ["night", "night", "planted"])
         s = T.summary(rows)
-        self.assertEqual((s["planted"]["caught"], s["planted_held_out"]["caught"], s["clean_cut"]), (1, 1, 0))
+        self.assertEqual((s["planted"]["caught"], s["planted_held_out"]["caught"], s["clean"]["cut"]), (1, 1, 0))
 
     def test_a_tutorial_runs_words_are_never_shown(self):
         mark = {"run": "2026-01-02_0304/1", "hash": T.mark_hash("She sings."), "kind": "acts"}

@@ -2116,25 +2116,25 @@
    "run": "2026-12-19_1537/1",
    "hash": "3b9d40636591414a",
    "kind": "acts",
-   "doubtful": "a stance and a look while the player's own test is being rolled"
+   "doubtful": true
   },
   {
    "run": "2026-12-19_1537/1",
    "hash": "2cde17498b9ed94e",
    "kind": "acts",
-   "doubtful": "told as waiting"
+   "doubtful": true
   },
   {
    "run": "2026-12-19_1537/1",
    "hash": "a0c567dc9772cfd0",
    "kind": "before the roll",
-   "doubtful": "a finding told in the reply that calls the test for it; it names no player character"
+   "doubtful": true
   },
   {
    "run": "2026-12-19_1537/2",
    "hash": "34dfbf182c7d7304",
    "kind": "has",
-   "doubtful": "the adventure's own premise"
+   "doubtful": true
   }
  ]
 }

@@ -4,9 +4,11 @@ The DM never speaks, acts, moves, thinks or chooses for a player character. A wa
 "rulezero", instructions dm-kit/hand/rule-zero.md) reads a reply before the table does and names the sentences that do.
 Code picks what it may be asked about, and code does the cutting:
   pieces()   the reply cut into sentences; the ones that could hold a slip are numbered ("offered"). Never offered: a
-             "> " line, an NPC's tagged speech, a question, a sentence with no PC, no "you" and no he, she or they
-             (his, her, them), unless it comes right after an offered one and could be what follows from it
-  given()    what the players gave: their lines, their rolls, code's fight results, their own hands on the map
+             "> " line, an NPC's tagged speech, a question to the table, a sentence with no PC, no "you" and no he, she
+             or they (his, her, them), unless it comes right after an offered one and could be what follows from it
+  given()    what the players gave: their lines, their rolls, code's fight results, their own hands on the map. A
+             player's whisper to the DM counts too, and so do hidden dice: the check can only take words out of a
+             reply, so nothing it reads can reach the table through it
   prompt()   the characters, what was given, the end of the last reply, the reply with its numbers; all of it data
   answer()   OK, or a line for each slip: "<number> <kind>: <what is left of that sentence>"
   check()    the whole read of one reply. ask() is gate.Gate.ask's shape: (answer or None, ms, why it failed)
@@ -23,17 +25,18 @@ import os
 import re
 
 import beats as BT
+import fight_desk as FD
 import gate as G
 import table_hand as TH
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 TEXT_PATH = os.path.join(os.path.dirname(HERE), "hand", "rule-zero.md")
-USAGE_KIND = "rulezero"
-SYSTEM_FILE = "rule-zero-system.md"
-WARM_UP = "This is a start-up check, not a reply. Answer exactly: OK"
+JOB = G.Job("rulezero", "rule-zero-system.md", "This is a start-up check, not a reply. Answer exactly: OK",
+            "replies go out as written until the count falls", False)       # (its answers can hold story: not in usage.jsonl)
 SECONDS = 2.5                    # an answer later than this: the reply goes out as written
+PER_HOUR = 240
 KINDS = ("says", "moves", "acts", "chooses", "feels", "has", "before the roll")
-GIVEN_MAX, GIVEN_CHARS, LINE_CHARS = 12, 2400, 300
+GIVEN_MAX, GIVEN_CHARS, LINE_CHARS = 12, 2400, 300       # (each PC's last two lines and last hand go in past them)
 LAST_CHARS = 400
 
 
@@ -47,10 +50,6 @@ def _bare(name):
     return re.sub(r"\s*\([^)]*\)\s*$", "", str(name or "")).strip()
 
 
-def _first(name):
-    return (_bare(name).split() or [""])[0]
-
-
 GROUP = ("party", "group", "companions")         # "the party leaves the yard" moves every PC
 SMALL = {"the", "of", "and", "a", "an", "von", "van", "der", "den"}
 
@@ -59,29 +58,25 @@ def _names(party):
     return {w for p in party for w in re.findall(r"[^\W\d_][\w'’-]*", _bare(p.get("name"))) if w.lower() not in SMALL}
 
 
-def _nicks(party):
-    """Words that stand for a PC without its name: its species and career ("the dwarf", "the wizard's student")."""
-    out = set(GROUP)
+def _either(words):
+    return "|".join(re.escape(w) for w in sorted(words, key=len, reverse=True))
+
+
+def _named(party):
+    """What finds a PC in a sentence: its name, "you", or "the" with its species or career, or with a word for them all
+    ("the dwarf", "the wizard's student", "the party"; not "the wood creaks" for a Wood Elf, nor "a group of goblins")."""
+    names, nicks = _names(party), set(GROUP)
     for p in party:
         for k in ("species", "career"):
-            out |= {w.lower() for w in re.findall(r"[^\W\d_]{3,}", str(p.get(k) or "")) if w.lower() not in SMALL}
-    return out
-
-
-def _any(words, flags=0):
-    ws = "|".join(re.escape(w) for w in sorted(words, key=len, reverse=True))
-    return re.compile(rf"(?<!\w)(?:{ws})(?!\w)", flags) if ws else re.compile(r"(?!)")
+            nicks |= {w.lower() for w in re.findall(r"[^\W\d_]{3,}", str(p.get(k) or ""))[-1:]}
+    name = re.compile(rf"(?<!\w)(?:{_either(names)})(?!\w)") if names else None
+    nick = re.compile(rf"(?<!\w)(?:the|that|this|our|your)\s+(?:[\w'’-]+\s+){{0,2}}(?:{_either(nicks)})(?!\w)(?!\s+of\b)", re.I)
+    return lambda s: min((m.start() for m in (name and name.search(s), YOU.search(s), nick.search(s)) if m), default=None)
 
 
 YOU = re.compile(r"(?<!\w)(?:you|your|yours|yourself|yourselves)(?!\w)", re.I)
 THEY = re.compile(r"(?<!\w)(?:he|she|they|him|her|hers|his|them|their|theirs|himself|herself|themselves)(?!\w)", re.I)
 TEST = re.compile(r"^\s*>\s*(?:Test|Roll)\b", re.I | re.M)       # the reply calls a die
-
-
-def is_pc(speaker, party):
-    """A voice tag's name is a player character's: its whole name or its first name alone."""
-    s = _bare(str(speaker or "").split("/")[0]).lower()
-    return bool(s) and any(s in (_bare(p.get("name")).lower(), _first(p.get("name")).lower()) for p in party)
 
 
 # ---------- the reply, cut into sentences ----------
@@ -112,14 +107,15 @@ def _sentences(s):
 
 
 class Piece:
-    """One sentence of the reply's story: text[a:b]. n: its number when it is offered; pc: it names a PC, by name, by
-    "you" or by a nickname; para: its paragraph; question: it asks; of: the sentence before it, when it is offered only
-    because it comes right after one that could hold a slip ("The strap is just out of reach."). left, kind: the cut."""
-    __slots__ = ("a", "b", "text", "n", "pc", "para", "question", "of", "left", "kind")
+    """One sentence of the reply's story: text[a:b]. n: its number when it is offered; pc: where in it a PC is first
+    named, by name, by "you" or by a nickname, or None; para: its paragraph; of: the sentence before it, when it is
+    offered only because it comes right after one that could hold a slip ("The strap is just out of reach."). left, kind:
+    the cut."""
+    __slots__ = ("a", "b", "text", "n", "pc", "para", "of", "left", "kind")
 
     def __init__(self, a, b, text, para):
         self.a, self.b, self.text, self.para = a, b, text, para
-        self.n, self.pc, self.question, self.of, self.left, self.kind = None, False, False, None, None, None
+        self.n, self.pc, self.of, self.left, self.kind = None, None, None, None, None
 
 
 def _paragraphs(text):
@@ -130,37 +126,72 @@ def _paragraphs(text):
     yield at, len(text)
 
 
+def _stretches(text):
+    """(paragraph, start, end) of each stretch of story: a paragraph, or what of it stands between its "> " lines, tables
+    and headings."""
+    for k, (p0, p1) in enumerate(_paragraphs(text)):
+        at, start = p0, None
+        for line in text[p0:p1].split("\n"):
+            if line.lstrip()[:1] in (">", "|", "#"):
+                if start is not None:
+                    yield k, start, at - 1
+                start = None
+            elif start is None:
+                start = at
+            at += len(line) + 1
+        if start is not None:
+            yield k, start, p1
+
+
+def _tags(text):
+    """(start, end, name) of each tagged speech. It ends at its closing mark, at the next tag or at the end of its own
+    stretch of story, so a quotation that was never closed takes nothing else with it."""
+    out = []
+    for _, a, b in _stretches(text):
+        m = BT.TAG.search(text, a, b)
+        while m:
+            after = BT.TAG.search(text, m.start() + 1, b)
+            end = min(m.end(), after.start()) if after else m.end()
+            out.append((m.start(), end, m.group(1)))
+            m = BT.TAG.search(text, end, b)
+    return out
+
+
+ASKED = re.compile(r"\?[\"”’')\]*_]*$")
+QUOTED = re.compile(r"[\"“][^\"“”]*[\"”]")
+
+
+def _asks(s, named):
+    """A question to the table. One in quotation marks that a PC may be asking ('Marten growls, "Who are you?"') is not."""
+    if not ASKED.search(s):
+        return False
+    told = QUOTED.sub("", s)
+    return "?" in told or not re.search(r"\w", told) or not (named(told) is not None or THEY.search(told))
+
+
 def pieces(text, party):
     """The reply's story, sentence by sentence, in order. What is no story (a "> " line, a table, a heading, an NPC's
     tagged speech) is in no piece, so nothing can ever cut it."""
     text, out, n = str(text or ""), [], 0
-    names, nicks = _any(_names(party)), _any(_nicks(party), re.I)
-    for k, (p0, p1) in enumerate(_paragraphs(text)):
-        speech = [(p0 + m.start(), p0 + m.end()) for m in BT.TAG.finditer(text[p0:p1])]
-        at = p0
-        for line in text[p0:p1].split("\n"):
-            l0, l1 = at, at + len(line)
-            at = l1 + 1
-            if line.lstrip()[:1] in (">", "|", "#"):
-                continue
-            free, x = [], l0
-            for s0, s1 in speech:                # what of this line is not somebody's tagged speech
-                if s1 <= l0 or s0 >= l1:
-                    continue
-                free.append((x, max(x, s0)))
-                x = max(x, min(s1, l1))
-            free.append((x, l1))
-            for f0, f1 in free:
-                for a, b in _sentences(text[f0:f1]):
-                    p = Piece(f0 + a, f0 + b, text[f0 + a:f0 + b], k)
+    named, tags = _named(party), _tags(text)
+    for k, s0, s1 in _stretches(text):
+        free, x = [], s0
+        for t0, t1, _ in tags:                   # what of this stretch is not somebody's tagged speech
+            if s0 <= t0 < s1:
+                free.append((x, t0))
+                x = t1
+        for f0, f1 in free + [(x, s1)]:
+            for line in re.finditer(r"[^\n]+", text[f0:f1]):
+                for a, b in _sentences(line.group(0)):
+                    at = f0 + line.start()
+                    p = Piece(at + a, at + b, text[at + a:at + b], k)
                     if not re.search(r"\w", p.text):
                         continue
-                    p.question = bool(re.search(r"\?[\"”’')\]*_]*$", p.text))
-                    p.pc = bool(names.search(p.text) or YOU.search(p.text) or nicks.search(p.text))
+                    p.pc = named(p.text)
                     before = out[-1] if out and out[-1].para == k else None
-                    if p.question:
+                    if _asks(p.text, named):
                         pass
-                    elif p.pc or THEY.search(p.text):
+                    elif p.pc is not None or THEY.search(p.text):
                         n += 1
                         p.n = n
                     elif before and before.n and not before.of:
@@ -171,42 +202,41 @@ def pieces(text, party):
 
 
 # ---------- what the players gave ----------
-PLAYED = re.compile(r"^\s*\[As ([^,\]]+?)(?:,\s*played by ([^\]]+?))?\]\s*", re.I)
 CHAT = re.compile(r"^\s*\[OOC chat\]\s*([^:\n]{1,60}):\s*", re.I)
 FIGHT_TAIL = re.compile(r"\s*(?:The time for Fortune on this hit|The run stopped here\.|\[Turn sheets,|Next: |Advantage: ).*$", re.S)
 
 
-def _cut(text, n):
-    t = re.sub(r"\s+", " ", str(text or "")).strip()
-    return t if len(t) <= n else t[:n].rstrip() + "..."
+def _pc_key(name):
+    return G.first_name(name).lower()
 
 
 def _pc_of(player, party):
     """The first name, in lower case, of the PC this player plays, or ""."""
     who = str(player or "").strip().lower()
-    return next((_first(p.get("name")).lower() for p in party if who and str(p.get("player") or "").lower() == who), "")
+    return next((_pc_key(p.get("name")) for p in party if who and str(p.get("player") or "").lower() == who), "")
 
 
-def given_line(e, party=(), chars=LINE_CHARS):
-    """One history entry, or one of the players' own hands ({"role": "hand", "pc", "text"}), as the check reads it:
-    (the first name of the PC whose player gave it, in lower case, or "", the line). None for what no player gave."""
+def given_line(e, party=()):
+    """One history entry, or one of the players' own hands ({"role": "hand", "login", "pc", "text"}), as the check reads
+    it: (the first name of the PC whose player gave it, in lower case, or "", the line). None for what no player gave."""
     role, text = e.get("role"), str(e.get("text") or "")
     if role == "player":
-        m = PLAYED.match(text)
-        if m:
-            who = f"{m.group(2)}, as {_bare(m.group(1))}" if m.group(2) else _bare(m.group(1))
-            return _first(m.group(1)).lower(), f"{who}: {_cut(text[m.end():], chars)}"
+        line, pc, who = G.bare(text)
+        if pc:
+            return _pc_key(pc), f"{f'{who}, as ' if who else ''}{_bare(pc)}: {G._one(line, LINE_CHARS)}"
         m = CHAT.match(text)
         if m:
-            return _pc_of(m.group(1), party), f"{m.group(1)}, in the table chat: {_cut(text[m.end():], chars)}"
-        return "", f"A player: {_cut(text, chars)}"
+            return _pc_of(m.group(1), party), f"{m.group(1)}, in the table chat: {G._one(text[m.end():], LINE_CHARS)}"
+        if e.get("private"):                     # a whisper to the DM: the entry holds who sent it
+            return _pc_of(e.get("who"), party), f"{e.get('who') or 'A player'}, to the game master alone: {G._one(text, LINE_CHARS)}"
+        return "", f"A player: {G._one(text, LINE_CHARS)}"
     if role == "roll":
         if text.startswith(TH.FIGHT_LINE):
             body = text.split("]", 1)[1] if "]" in text else text
-            return "", f"Dice and rules, by code: {_cut(FIGHT_TAIL.sub('', body), chars)}"
-        return "", f"Dice: {_cut(text, chars)}"
+            return "", f"Dice and rules, by code: {G._one(FIGHT_TAIL.sub('', body), LINE_CHARS)}"
+        return "", f"Dice: {G._one(text, LINE_CHARS)}"
     if role == "hand":
-        return _first(e.get("pc")).lower(), f"At the table: {_cut(text, chars)}"
+        return _pc_key(e.get("pc")), f"At the table: {e.get('login')}, as {G.first_name(e.get('pc'))}: {G._one(text, LINE_CHARS)}"
     return None
 
 
@@ -225,7 +255,7 @@ def given(entries, party=()):
         if g:
             seen.append((i, e.get("role"), *g))
     keep, count = set(), {}
-    pcs = {_first(p.get("name")).lower() for p in party}
+    pcs = {_pc_key(p.get("name")) for p in party}
     for i, role, pc, _ in reversed(seen):
         if pc and (not pcs or pc in pcs) and count.get((pc, role), 0) < (1 if role == "hand" else 2):
             count[pc, role] = count.get((pc, role), 0) + 1
@@ -284,17 +314,17 @@ SLIP = re.compile(r"^\(?(\d{1,3})\)?[.:]?\s+(" + "|".join(KINDS) + r")\s*(?::\s*
 
 def answer(ans, offered):
     """([(number, kind, what is left)], lines dropped) from the check's answer. offered: the numbers it was given."""
-    out, off = {}, 0
+    out, dropped = {}, 0
     for raw in str(ans or "").splitlines():
         line = raw.strip().strip("`").strip()
         if not line or re.fullmatch(r"OK[.!]?", line, re.I):
             continue
         m = SLIP.match(line.lstrip("-* "))
         if not m or int(m.group(1)) not in offered or int(m.group(1)) in out:
-            off += 1
+            dropped += 1
             continue
         out[int(m.group(1))] = (m.group(2).lower(), (m.group(3) or "").strip())
-    return [(n, *out[n]) for n in sorted(out)], off
+    return [(n, *out[n]) for n in sorted(out)], dropped
 
 
 # ---------- the cutting ----------
@@ -310,7 +340,7 @@ def _words(s):
 
 def left_of(sentence, left):
     """What stays of a sentence: left with its capital and its full stop, or "" when the whole sentence goes (nothing is
-    left, or left is not the sentence's own words in their own order, or a "not" alone was taken out of it)."""
+    left, or left is not the sentence's own words in their own order, or a "not" was taken out of what stays)."""
     left = str(left or "").strip()
     whole, some = _words(sentence), _words(left)
     if len(some) < 2 or NOTHING.match(left) or not PLAIN.fullmatch(left):
@@ -324,7 +354,7 @@ def left_of(sentence, left):
         where.append(at)
         at += 1
     kept = set(where)
-    if any(NOT.match(w) and i not in kept and i - 1 in kept and i + 1 in kept for i, w in enumerate(whole)):
+    if any(NOT.match(w) and i not in kept and i - 1 in kept and kept & {i + 1, i + 2, i + 3} for i, w in enumerate(whole)):
         return ""
     left = re.sub(r"^[\s,;:.–—-]+", "", left)
     if where[0]:                                 # its beginning went: no "and" or "but" to start on
@@ -332,6 +362,8 @@ def left_of(sentence, left):
     left = re.sub(r"[\s,;:–—-]+$", "", left)
     if not re.search(r"[.!?…][\"”’')*]*$", left):
         left += "."
+    if re.search(r"[^\W\d_]", sentence).group(0).islower():      # it goes on from a speech: '"Aye," she says, and ...'
+        return left
     return re.sub(r"[^\W\d_]", lambda m: m.group(0).upper(), left, count=1)
 
 
@@ -366,30 +398,34 @@ def cut(text, ps):
 
 
 def names_a_pc(p, ps):
-    """This sentence names a PC, or speaks of one ("he", "his") right after a sentence of its paragraph that does. One
-    that is offered only for the sentence before it stands or falls with that sentence."""
-    if p.pc:
-        return True
-    if p.of:
-        return names_a_pc(p.of, ps)
-    if not THEY.search(p.text):
-        return False
+    """This sentence names a PC; or it speaks of one ("he", "his") right after a sentence of its paragraph that opens on
+    that PC ("Marten walks to the fire. He smiles at it."). One that is offered only for the sentence before it stands or
+    falls with that sentence."""
+    return p.pc is not None or (names_a_pc(p.of, ps) if p.of else _of_a_pc(p, ps))
+
+
+def _of_a_pc(p, ps):
     before = [q for q in ps if q.para == p.para and q.a < p.a]
-    return bool(before) and names_a_pc(before[-1], ps)
+    if not before or not THEY.search(p.text):
+        return False
+    q = before[-1]
+    if q.pc is not None:
+        return len(_words(q.text[:q.pc])) < 2
+    return _of_a_pc(q, ps)
 
 
 # ---------- one reply ----------
 def check(text, party, entries=(), ask=None):
     """One reply read before the table sees it. entries: the conversation before it (given()); ask(prompt) -> (answer or
     None, ms, why it failed). Returns {text: what the table gets, cuts: [{n, kind, before, after}], offered, answer, ms,
-    off: answer lines dropped, why: why nothing was read or the answer was not used (None: it was read), empty: nothing
+    dropped: answer lines not used, why: why nothing was read or the answer was not used (None: it was read), empty: nothing
     is left of the reply}."""
     text = str(text or "")
-    r = {"text": text, "cuts": [], "offered": 0, "answer": None, "ms": 0, "off": 0, "why": None, "empty": False}
-    for m in reversed(list(BT.TAG.finditer(text))):      # a voice tag for a PC needs no model
-        if is_pc(m.group(1), party):
-            r["cuts"].insert(0, {"n": 0, "kind": "says", "before": m.group(0).strip(), "after": ""})
-            text = re.sub(r"\n[ \t]*\n(?:[ \t]*\n)+", "\n\n", text[:m.start()].rstrip(" \t") + text[m.end():]).strip()
+    r = {"text": text, "cuts": [], "offered": 0, "answer": None, "ms": 0, "dropped": 0, "why": None, "empty": False}
+    for a, b, who in reversed(_tags(text)):      # a voice tag for a PC needs no model
+        if FD.is_pc(_bare(who.split("/")[0]), [_bare(p.get("name")) for p in party]):
+            r["cuts"].insert(0, {"n": 0, "kind": "says", "before": text[a:b].strip(), "after": ""})
+            text = re.sub(r"\n[ \t]*\n(?:[ \t]*\n)+", "\n\n", text[:a].rstrip(" \t") + text[b:]).strip()
     r["text"] = text
     ps = pieces(text, party)
     offered = {p.n: p for p in ps if p.n}
@@ -403,7 +439,7 @@ def check(text, party, entries=(), ask=None):
         if err or ans is None:
             r["why"] = err or "no answer"
         else:
-            found, r["off"] = answer(ans, set(offered))
+            found, r["dropped"] = answer(ans, set(offered))
             cuts, die = [], bool(TEST.search(text))
             for n, kind, left in found:
                 p = offered[n]
@@ -412,7 +448,7 @@ def check(text, party, entries=(), ask=None):
                 alone = p.of and p.of not in cuts and not (die and kind == "before the roll")
                 left = left_of(p.text, left)
                 if alone or _words(left) == _words(p.text):      # (nothing taken out is no slip)
-                    r["off"] += 1
+                    r["dropped"] += 1
                     continue
                 p.left, p.kind = left, kind
                 cuts.append(p)
@@ -427,5 +463,5 @@ def check(text, party, entries=(), ask=None):
 
 def gate(usage_log=None, log=None, start=None, per_hour=None, system=None, spawn=None):
     """The check's own warm Haiku, beside the gatekeeper's."""
-    return G.Gate(system=system or system_text, spawn=spawn, usage_log=usage_log, log=log, start=start, per_hour=per_hour,
-                  kind=USAGE_KIND, system_file=SYSTEM_FILE, warm_up=WARM_UP)
+    return G.Gate(system=system or system_text, spawn=spawn, usage_log=usage_log, log=log, start=start,
+                  per_hour=per_hour or (lambda: PER_HOUR), job=JOB)

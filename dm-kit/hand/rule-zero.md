@@ -12,13 +12,13 @@ The kinds of slip:
 - acts: a deed, a gesture, a stance or a look nobody gave.
 - chooses: a decision, a target, a point spent, a turn given up.
 - feels: a thought, a feeling, a wish, a belief.
-- has: a thing, a place or a past the player never claimed.
-- before the roll: how a character's try turns out, in a reply that itself calls the test for it (a line "> Test for ..."); or a mishap that no die gave.
+- has: a thing, a place, a past or a role the player never claimed.
+- before the roll: how a character's try turns out while its die is still to come (a line "> Test for ..." in this reply calls it, or it was called and nobody has rolled it yet); or a mishap that no die gave.
 
 Never a slip:
-- What the player said or did, told back in other words, with small detail around it. "I creep along the wall" may come back as "Ysolde inches along the wall, and a board creaks under her boot".
+- What the player said or did, told back in other words, with small detail that adds no new deed. "I creep along the wall" may come back as "Ysolde inches along the wall, and a board creaks under her boot".
 - A move on the map. "Kim, as Ysolde: moved Ysolde's token 6 yards north" is the player walking the character, so the reply may tell the steps and where they lead.
-- What the dice, a rule or code gave: a hit, a miss, a parry, a wound, a fall, a fumble and what came of it, a climb that worked, a thing noticed on a passed test.
+- What the dice, a rule or code gave: a hit, a miss, a parry, a wound, a fall, a fumble and what came of it, a Condition, the fear of a failed Fear test, a climb that worked, a thing noticed on a passed test.
 - What a character sees, hears, smells, knows or is told, and what the world or a foe does to them.
 - Where a character stands, or that they wait, hold their place, are silent or have a turn to take.
 - What other people say and do, about a player character too.

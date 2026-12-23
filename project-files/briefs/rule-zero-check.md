@@ -260,13 +260,23 @@ On the PC:
   is doubtful. That makes the slips rarer still, and the hands matter more.
 - **B2, wider:** his, her, him and them count as he, she and they do. A sentence straight after an offered one in the
   same paragraph is offered too ("Boards creak under his boots." then "The bolt gives."), but it is cut only with the one
-  before it, or as `before the roll` when the reply calls a test itself.
+  before it, or as `before the roll` when the reply calls a test itself. A nickname counts only as "the dwarf" does (with
+  the, that, this, our or your before it), and so do "the party", "the group" and "the companions". A question is offered
+  when it is quoted and a PC may be asking it ('Gundrik growls, "Who are you?"').
 - **B3:** 2,400 characters of given lines, not 1,500: at 1,500 a busy round lost a player's move. The whole prompt is
-  2,650 characters at the median and 4,167 at most. Each PC's last two lines and last hand always go in. What a player
-  types as table chat counts for that player's PC.
-- **`gate.py`** takes three settings, not two: the usage kind, the system file's name and the warm-up line. The usage
-  record keeps the answer's words for the gate alone: this check's answers can hold story.
-- **599 of the 674 replies need a call**, with 2.9 sentences offered on average and 11 at most.
-- **The trial** is `node dm-kit/build-test/rule-zero-check/trial.mjs`: `--nights` for every recorded reply (about 660
+  2,650 characters at the median and 4,170 at most. Each PC's last two lines and last hand always go in, past the limits
+  when the party is big. What a player types as table chat counts for that player's PC, and so does a whisper to the DM:
+  the check only takes words out, so nothing it reads can reach the table through it.
+- **C3, the "too much" rule:** a "he" or "his" sentence counts as naming a PC only right after a sentence of its paragraph
+  that opens on that PC ("Marten walks to the fire. He smiles at it.").
+- **`gate.py`** takes a `Job`: the usage kind, the system file's name, the warm-up line, what the log says over the hourly
+  cap, and whether answers go in usage.jsonl (the gate's do, this check's do not: they can hold story). The check's own
+  cap, 240 an hour, is in `rule_zero.gate()`.
+- **`practice.py`**: `hand_act` (what a stand-in's hands did, in words) is split out of `hand_line`, for the trial now and
+  the bridge's kept hands in push 2.
+- **How the trial counts.** A slip is caught only when nothing of it is left; one cut in part counts as missed and is
+  printed. Clean replies are counted among those that were read. A reply that was not read counts in the median with the
+  time it was held, and how many there were is printed.
+- **The trial** is `node dm-kit/build-test/rule-zero-check/trial.mjs`: `--nights` for every recorded reply (about 730
   calls, 15 minutes), `--slips` for the marked and planted ones only, nothing for the case file alone. The full record goes
   to `panel\logs\rule-zero-trial\` and stays on the PC. A tutorial run's lines print as a number and a kind.

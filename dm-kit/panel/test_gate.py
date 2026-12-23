@@ -304,7 +304,7 @@ class TestWarm(unittest.TestCase):
         with tempfile.TemporaryDirectory() as tmp:
             said, proc = [], FakeProc(lambda t: "OK")
             g = G.Gate(system=lambda: "rules", spawn=lambda s: proc, log=said.append, start=now_start,
-                       usage_log=os.path.join(tmp, "usage.jsonl"), kind="rulezero", warm_up="Say OK")
+                       usage_log=os.path.join(tmp, "usage.jsonl"), job=G.Job("rulezero", "x.md", "Say OK", "none", False))
             g.wake()
             self.assertEqual(g.ask("a reply", "tutorial")[0], "OK")
             g.close()
