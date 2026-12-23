@@ -3,9 +3,8 @@
 Thread "Split bridge.py and fight.js by job" (Opus 5.6, 2026-12-23). Suggestion 8 of the project review; Dustin picked it
 at 11:54 PM ET on 12-22 ("work on 1, 2, 6, 8").
 
-**Status (12-23, 07:50 UTC): BUILT on branch `claude/project-thread-jtj99z` in two commits, not on main** (spec #128).
-Magic 2a passed at 07:15 UTC, so it is this build's turn; it goes to main and through its PC step on Dustin's yes (a card,
-12-23 05:24 UTC). "As built" below says what differs from the plan.
+**Status (12-23, 08:45 UTC): on main in two commits, its PC step running** (spec #128), on Dustin's "Yes, in its turn"
+(card, 12-23 08:42 UTC). "As built" below says what differs from the plan.
 
 ## As built (12-23)
 
