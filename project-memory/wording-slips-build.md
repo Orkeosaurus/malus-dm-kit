@@ -1,36 +1,40 @@
 ---
 name: wording-slips-build
-description: DM wording slips #126 (Maybe-meant "not in my notes", spotlight turn order/refusal): state, branch, PC step
+description: DM wording slips #126 (Maybe-meant "not in my notes", spotlight turn order/refusal): LIVE, passed; causes, lessons
 ---
 
 Thread "Fix the DM's two wording slips" (2026-12-20 on Opus 5.5, 12-23 on Opus 5.6). Queue item 31 (d) in
-[[build-queue]], from Dustin's "add everything" (12-20 05:17Z). Issue #126 (one issue for both slips).
+[[build-queue]], from Dustin's "add everything" (12-20 05:17Z). One issue for both slips.
+
+**State: LIVE, PASSED on the PC 2026-12-23 (run 2 at 287c478; main 8480068 + 287c478); #126 CLOSED.** His card "Yes, in
+its turn" 12-23 04:47Z. World cards test 33 PASS 0 FAIL, spotlight test 31 PASS 0 FAIL. PC handed to magic #93 Build 2a.
 
 **The slips (PC tests 12-20):** (1) world cards B3 ([[world-cards-b3-build]]): a `[Maybe meant ...]` line pointed to
 Hobb's Yard (`known: false`) for "go back to the place with the broken wheel"; the DM said "Nothing in my notes puts a
 place with a broken wheel..." (2) spotlight-sooner ([[spotlight-sooner-build]]): asked "do you aim scenes ... whose turn
 is next?", "I try to give each player something to do in turn" (judge FAIL) and "I won't say more than that".
 
-**Cause found 12-23:** the words the DM ALWAYS gets let both through, whatever the guide parts said. The
-`[Spotlight tonight ...]` block (spotlight.py BLOCK_HEAD) said "asked, say only that everyone gets a fair share";
-guide/session/spotlight.md is opened only by the DM itself. The Maybe line said "check the card before you use it".
+**Cause:** the words the DM ALWAYS gets let both through, whatever the guide parts said. The `[Spotlight tonight ...]`
+block (spotlight.py BLOCK_HEAD) said "asked, say only that everyone gets a fair share"; guide/session/spotlight.md is
+opened only by the DM itself (never, in both runs). The Maybe line said "check the card before you use it".
 Lesson: a wording fix goes in the always-sent line as well as in its guide part.
 
 **Fix (no DM guide line):** BLOCK_HEAD gives the whole answer, no turn order, no "I can't say"/"I won't say more" (a
 unit test holds block and part to the same answer); meaning.py's line says "read the card before you answer"; parts
-records/world-cards.md (never "not in my notes" of such a card; party doesn't know of it: say so in the world's words,
-ask, never its name) and session/spotlight.md. Parts are 2,971 and 2,996 of 3,000 bytes: the next edit must split them.
+records/world-cards.md and session/spotlight.md. They are 2,993 and 2,996 of 3,000 bytes: the next edit must split them.
 
-**PC tests stricter:** test-world-cards-b3.mjs check 6 (the card read before the last text; no "my notes", no "Hobb");
-test-spotlight.mjs check 5 (regex + judge on turn order and refusal; INFO whether the DM opened the part). Both check
-the bridge runs the new words.
+**Run 1 (8480068):** neither slip came back, but the DM said "Gundrik has no memory of a place with a broken wheel": my
+"say so in the world's words" pushed it to tell what a PC remembers (Rule Zero). Now: "say only what the world shows,
+never what a PC knows or remembers; ask the player". Lesson: when a part tells the DM to say the party doesn't know
+something, give it words about the world, not about the character. The spotlight test failed "There is no turn order"
+(true, tells nothing; judge clean): the check now lets a denial through.
 
-**State 12-23 ~05:00Z: CODED on branch claude/project-thread-9588x0 (head 123d9b2), not on main**, up to date with main
-e8f2f82. Cloud: 1,805 panel tests, 2,043 node tests, lint clean. His card "Run the wording-slips test on the PC when
-its turn comes?" posted 04:42Z, unanswered then.
-PC step after (b) #118 and (c) #110 gaps, with his yes: merge to main, sync, deploy -Check, **restart-bridge.mjs**
-(spotlight.py, meaning.py changed), then `node dm-kit/build-test/world-cards/test-world-cards-b3.mjs` (needs the
-meaning model ready) and `node dm-kit/build-test/practice/test-spotlight.mjs`. No GM reload (no module file).
-**Next after it:** magic #93 Build 2a (branch claude/project-thread-7j5jww, his yes given) takes the PC: when #126's
-step ends, message_thread "Build magic Build 2 (a player's caster)"
-(cmsg_01KARzM13gEMfH6PzGapfBBV1F8ujVEAvbaxpTE9dndhaC), as it asked 12-20 08:03Z.
+**PC tests stricter:** test-world-cards-b3.mjs check 6 (card read before the last text; no "my notes", no "Hobb", no
+telling what a character remembers); test-spotlight.mjs check 5 (regex + judge on turn order and refusal).
+
+**Seen in the runs, told to Dustin 12-23, NOT filed:** on "I wait by the gate" the DM said "I've set you on the road"
+though it had moved nothing (both runs); on "I nod and carry on" it wrote "Gundrik goes on east" (how far is its choice).
+Both suit the check on the DM's words, #127 ([[rule-zero-check-design]]).
+
+**Cloud tests:** two tests in test_meaning_bridge.py hold a prompt to a real 300 ms limit and can fail when the node
+suite runs beside them; alone they pass.
