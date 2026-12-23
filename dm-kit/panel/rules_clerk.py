@@ -43,6 +43,8 @@ import subprocess
 import threading
 import time
 
+import magi as MG
+
 RULES_DIR = r"J:\warhammer fantasy roleplay\Malus Rules"
 MODEL = "claude-haiku-5-5"
 MAX_LEN = 500           # characters in a question
@@ -177,6 +179,7 @@ class Clerk:
         self.last_ask = {}                      # user_id -> time
         self.last_qa = {}                       # user_id -> {"q", "a", "t"}
         self.hooks = {}                         # question id -> (on_pass, on_answer), for questions from the gate
+        self.work = MG.Work("balthasar", MG.BALTHASAR)   # the question it is at and its last ones, for the MAGI board
         self.items = self._load()
         if start:
             threading.Thread(target=self._worker, daemon=True).start()
@@ -257,14 +260,19 @@ class Clerk:
         if prev and self.now() - prev["t"] > FOLLOW_UP:
             prev = None
         t0 = time.time()
-        try:
-            answer = self.run(make_prompt(item["question"], prev))
-            ok = True
-        except Exception as e:
-            answer, ok = FAIL, False
-            self.log(f"rules clerk failed: {e!r}")
+        with self.work.on("clerk") as job:
+            try:
+                answer = self.run(make_prompt(item["question"], prev))
+                ok = True
+            except Exception as e:
+                answer, ok = FAIL, False
+                self.log(f"rules clerk failed: {e!r}")
+            not_rules = ok and bool(FOR_DM.match(answer))
+            if not_rules and on_pass:
+                job.update(v="discussion", w="casper")
+            elif not ok or not_rules:
+                job["v"] = "opposite"
         secs = time.time() - t0
-        not_rules = ok and bool(FOR_DM.match(answer))
         self.log(f"rules clerk: {item['user']} asked: {item['question']} | answer ({secs:.0f} s"
                  f"{'' if ok else ', failed'}): {' '.join(answer.split())[:600]}")
         if on_pass and (not ok or not_rules):
@@ -367,16 +375,19 @@ class Clerk:
     def _answer_quick(self, item):
         key = item["quick"]
         st = stamp(self.folder, item["question"])        # what this answer is made from, read before asking
-        try:
-            answer, why = str(self.run(make_prompt(item["question"])) or "").strip(), None
-            if not answer:
-                why = "the clerk gave no answer"
-            elif FOR_DM.match(answer):
-                why = "the clerk said FOR THE DM"
-            elif NOT_IN_BOOKS.match(answer):
-                why = "the clerk found it in none of its books"
-        except Exception as e:
-            answer, why = None, f"the clerk failed ({type(e).__name__})"
+        with self.work.on("clerk:quick") as job:
+            try:
+                answer, why = str(self.run(make_prompt(item["question"])) or "").strip(), None
+                if not answer:
+                    why = "the clerk gave no answer"
+                elif FOR_DM.match(answer):
+                    why = "the clerk said FOR THE DM"
+                elif NOT_IN_BOOKS.match(answer):
+                    why = "the clerk found it in none of its books"
+            except Exception as e:
+                answer, why = None, f"the clerk failed ({type(e).__name__})"
+            if why:
+                job["v"] = "opposite"
         with self.qlock:
             self.quick_queued.discard(key)
             data = self._quick_load()

@@ -187,10 +187,12 @@ const JOBS = { player: "answered the table", raw: "answered the table", chat: "a
   alert: "a watch tripped", quiet: "quiet-table check", handover: "wrote the handover note", startup: "started up",
   fix: "fixed a reply", refresh: "fresh conversation", squeeze: "squeezed its notes", whisper: "answered a private line",
   test: "a test turn", gate: "sorted a typed line", help: "Table help", fight: "closed a fight",
-  "roll:tell": "told a roll", "roll:nudge": "wrote a quiet nudge", "roll:watch": "told a tripped watch", "roll:back": "handed a roll back" };
+  "roll:tell": "told a roll", "roll:nudge": "wrote a quiet nudge", "roll:watch": "told a tripped watch", "roll:back": "handed a roll back",
+  rulezero: "checked the DM's words" };
 const HAND = { quiet: "quiet-table check", score: "picked the music", music: "picked the music", meet: "spotted a new face",
-  reply: "Table help", help: "Table help", tastes: "read a player's tastes", scribe: "wrote notes for Melchior",
+  reply: "picked music and names", test: "answered Check Malus", help: "Table help", tastes: "read a player's tastes", scribe: "wrote notes for Melchior",
   notes: "wrote notes for Melchior", story: "wrote the story so far" };
+const TURNS = ["player", "roll", "raw", "alert", "quiet", "handover", "startup", "fix"];    // the story DM's own turns
 const DEF = { bridge: "", logs: "", foundry: "", alarm: true };
 const store = { get(k, d) { try { const v = localStorage.getItem("magi." + k); return v === null ? d : JSON.parse(v); } catch { return d; } },
   set(k, v) { try { localStorage.setItem("magi." + k, JSON.stringify(v)); } catch {} } };
@@ -233,16 +235,18 @@ function nightStart() {
 }
 // What each finished job counts as on the board (Claude's reading, told to Dustin): a job done is approval; a failure
 // or refusal is opposite; something held for later is reservation; a job passed from one MAGI to another is discussion.
+// The bridge's feed says the same (dm-kit/panel/magi.py); dm-kit/panel/tests/magi-lines.json holds the two together.
 function verdictOf(r, kind) {
-  if (r.failed || kind === "refused" || r.how === "failed") return ["opposite", ""];
-  if (kind === "gate") {
+  const did = String(r.did || r.how || ""), failed = !!(r.failed || r.error || kind === "refused" || did === "failed");
+  if (kind === "gate" && !failed) {
     const v = String(r.answer || "").trim().split(/\s+/)[0].toUpperCase();
     if (v === "DM") return ["discussion", "casper"];
     if (v === "TALK") return ["reservation", ""];
     return ["approval", ""];
   }
-  if (kind === "roll:back" || r.how === "handback" || kind === "fight:report") return ["discussion", "casper"];
-  return ["approval", ""];
+  if (["dm", "back", "handback"].includes(did) || kind === "fight:report" || (kind === "roll:back" && !did)) return ["discussion", "casper"];
+  if (did === "woke") return ["reservation", ""];                      // a nudge kept back: the table spoke first
+  return [failed ? "opposite" : "approval", ""];
 }
 function parseUsage(text) {
   const out = [];
@@ -252,8 +256,8 @@ function parseUsage(text) {
     if (!r || typeof r !== "object") continue;
     const kind = String(r.kind || "");
     if (kind.startsWith("practice") || kind === "blow") continue;     // practice players and code are outside the MAGI
-    let mind = mindOf(r.model);
-    if (!mind && kind === "fight") mind = "balthasar";                // the fight desk's closing line carries no model
+    const mind = TURNS.includes(kind) ? "casper"                      // also a turn that failed before it had a model
+      : kind === "fight" ? "balthasar" : mindOf(r.model);             // the fight desk's closing line carries no model
     if (!mind || typeof r.t !== "number") continue;
     const [v, w] = verdictOf(r, kind);
     out.push({ t: r.t, mind, job: jobOf(kind), mode: modeWord(r.mode), v, w });

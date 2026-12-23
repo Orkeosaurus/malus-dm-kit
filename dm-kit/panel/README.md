@@ -180,6 +180,11 @@ by the model that runs them, on your side only (Check Malus, `usage_report.py`);
 | Balthasar 2 | Haiku 5.5 | `gate.py`, `table_hand.py` (and the scribe's stand-in), `rules_clerk.py`, `roll_desk.py`, `fight_desk.py` |
 | Casper 3 | Sonnet 5.5 | `bridge.py` (`DM_MODEL`), the DM's guide `..\CLAUDE.md` |
 
+The bridge keeps `panel\logs\magi.json` for your "MAGI system" board: what each mind is doing now, its last jobs and
+a failed DM turn, in a few words each. It never holds a typed line, an answer, a roll's result or who whispered.
+It is written when something changes (at most twice a second) and every 5 seconds as a sign of life; the board drops one
+older than 15 seconds and then guesses from the bridge's own state. Code: `magi.py` (words, file), `bridge_magi.py`.
+
 How it works: `bridge.py` runs on 127.0.0.1:30777 and keeps Claude Code running headless in
 the Malus DM folder on your Claude subscription (no API key). Its code is split by job into the
 `bridge_*.py` files beside it; the list, and how the parts fit together, is at the top of

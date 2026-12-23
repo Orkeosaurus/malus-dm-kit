@@ -101,7 +101,7 @@ SWAPS = [
     ('<button type="button" id="cfg-reset">Defaults</button>', '<button type="button" id="cfg-reset" hidden>Defaults</button>'),
     # Wording for a sample.
     ("Waiting for the MAGI app on the PC", "Starting the sample", 3),
-    ('<p class="note">Live on the PC once installed: Casper\'s thinking shows as it happens; the others show their last job until the bridge\'s MAGI feed lands (build 2 of #112). Whispers and secrets never show here.</p>',
+    ('<p class="note">Live on the PC once installed: what each of the three is doing, as it happens, from the DM\'s bridge. Whispers and secrets never show here.</p>',
      '<p class="note">A sample: the jobs are made up and play on a loop. This page reads nothing from any computer and sends nothing anywhere.</p>'),
     ('<div id="src" data-k="none">No data yet</div>', '<div id="src" data-k="sample">Sample: made-up jobs, not a real table</div>'),
     ('<button id="demo" type="button">Sample run</button>', '<button id="demo" type="button">Emergency drill</button>'),

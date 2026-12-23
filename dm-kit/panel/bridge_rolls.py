@@ -502,6 +502,7 @@ class RollsPart:
                                             for r in rolls], RD.exchanges_text(hist), digest, views, reroll=p.get("reroll"),
                                 silent=p.get("silent") or (), before=p.get("before") or (),
                                 tutorial=B.tutorial_desk_line(RD.TUTORIAL_LINE) if self.mode == "tutorial" else "")
+        self.turn_who = [] if p["private"] else names   # for the MAGI board: set first, so it never shows the last one's
         self._begin_turn("rolldesk", None)
         how, out, ms, rec, ans = "bad", "no answer", 0, {}, None
         try:
@@ -527,7 +528,8 @@ class RollsPart:
             B.log(f"roll desk ({self.mode}) error: {e!r}")
         since = round(time.time() - min(r["t"] for r in rolls), 2)
         U.log_line(B.USAGE_LOG, {"mode": self.mode, "kind": "roll:tell" if how == "tell" else "roll:back", **(rec or {}),
-                               "rolls": len(rolls), "since_roll": since, **({} if how == "tell" else {"failed": out})})
+                               "did": how, "rolls": len(rolls), "since_roll": since,
+                               **({} if how == "tell" else {"failed": out})})
         RD.log_line(B.ROLL_LOG, {"mode": self.mode, "test": p["line"], "rolls": [str(r["item"][1])[:200] for r in rolls],
                                "sent": [[lab for lab, _ in r["lines"]] for r in rolls], "answer": str(ans or "")[:1500],
                                "did": "told" if how == "tell" else f"to the DM ({how}: {out})", "ms": ms,

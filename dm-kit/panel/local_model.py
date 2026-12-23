@@ -17,6 +17,8 @@ actor, player or plot name lives here.
 """
 import json, os, re, shutil, subprocess, threading, time, urllib.request
 
+import magi as MG
+
 HERE = os.path.dirname(os.path.abspath(__file__))
 CONFIG_PATH = os.path.join(HERE, "local-config.json")
 PID_FILE = os.path.join(HERE, "local-model.pid")
@@ -250,6 +252,7 @@ class Engine:
         self.lock = threading.RLock()
         self.call_lock = threading.Lock()   # scribe calls one at a time
         self.screening = 0                  # chat-screen calls in flight: the scribe waits for them
+        self.work = MG.Work("melchior", MG.MELCHIOR)   # the call under way and the last ones, for the MAGI board
         self._adopt()
         self._sweep_later(0)                # leftovers of earlier runs (an adopted server's DLL is loaded)
 
@@ -498,10 +501,17 @@ class Engine:
         if not self.ready():
             return None
         c = self.cfg()
+
+        def one(kind):
+            with self.work.on(kind) as job:
+                ans = ask(messages, max_tokens, temperature, timeout, url=c["url"], model_name=c["model_name"])
+                if ans is None:
+                    job["v"] = "opposite"
+            return ans
         if priority:
             self.screening += 1
             try:
-                return ask(messages, max_tokens, temperature, timeout, url=c["url"], model_name=c["model_name"])
+                return one("screen")
             finally:
                 self.screening -= 1
         with self.call_lock:
@@ -509,7 +519,7 @@ class Engine:
                 if not self.screening:
                     break
                 time.sleep(0.1)
-            return ask(messages, max_tokens, temperature, timeout, url=c["url"], model_name=c["model_name"])
+            return one("notes")
 
 
 # ---------- the chat screen ----------
