@@ -108,8 +108,13 @@ class WhispersPart:
                 self.add("error", "The DM wrote a whisper without saying who it's for, so it was held back. "
                                   "Its text is in panel\\whispers.json.")
                 names = ["?"]
+            else:
+                body = self._rule_zero(body, "whisper", whisper=" and ".join(names))
+                if not body:
+                    continue                      # nothing left of it: the DM hears so (_rz_settle)
             w = B.add_whisper(names, body, self.mode)
             if names != ["?"]:
+                self.turn_sent += 1
                 self.note_whisper(dir="out", to=names, text=body)
                 self.feed("whisper_out", to=names, text=body)
                 self._render_beats(w["clip"], w["beats"])

@@ -151,6 +151,19 @@ answers in the chat and out loud through the narrator voice (issue #25, Builds 1
   sandbox sitting); `watch` labels every line in `panel\logs\gate.log` and changes nothing.
   `python panel\gate_report.py` reads what it did. The request list is `dm-kit\hand\requests.json`, its instructions
   `dm-kit\hand\gate.md`. Check Malus says whether it is warm.
+- **Rule Zero check (built 2026-12-23, brief `project-files/briefs/rule-zero-check.md`, issue #127):** what the
+  DM, the fight desk and the roll desk write, whispers too, is read before the table sees it, and a line that
+  speaks, acts, moves, thinks or chooses for a player character, or tells how a try goes before its roll, is cut.
+  Warm Haiku processes read (`rule_zero.py`: three at once, two must find it; three more look again, two must
+  say cut), and code does the cutting: it only ever takes words out. They are given what the players said,
+  rolled and did with their own tokens just before. It holds a reply about a second, 2.5 at most, and then the
+  reply goes out as written. The DM reads on its next prompt what the table did not see; a reply of which
+  nothing is left it writes again, once. A line that acts for a character on a fight's hidden blow lines
+  leaves the set. Switches in `hand-config.json` `"rule_zero"`, one for the sandbox and one for the campaign:
+  `off`, `watch` (reads beside the reply, logs it, changes nothing) or `cut`; `per_hour` caps the replies it reads.
+  Every read is in `panel\logs\rule-zero.log` with its words (a guided tutorial's too, so read that one after
+  you have played it); Check Malus says whether it is on and warm and tonight's counts, and a practice night's
+  report lists each cut with the judge's word on it.
 - **Fight desk (since 2026-11-21, brief `project-files/briefs/haiku-fights-and-help.md`, issue #33):** a
   fight the DM opens with `> Combat: start` and a fight brief goes to a Haiku "fight desk" for its blows:
   a third conversation of its own, in `J:\warhammer fantasy roleplay\Malus Fight` (the bridge makes it at
@@ -177,7 +190,7 @@ by the model that runs them, on your side only (Check Malus, `usage_report.py`);
 | Mind | Model | Its files here |
 | --- | --- | --- |
 | Melchior 1 | the local model (Gemma 4 E4B) | `local_model.py`, `scribe.py`, `local-config.json` |
-| Balthasar 2 | Haiku 5.5 | `gate.py`, `table_hand.py` (and the scribe's stand-in), `rules_clerk.py`, `roll_desk.py`, `fight_desk.py` |
+| Balthasar 2 | Haiku 5.5 | `gate.py`, `rule_zero.py`, `table_hand.py` (and the scribe's stand-in), `rules_clerk.py`, `roll_desk.py`, `fight_desk.py` |
 | Casper 3 | Sonnet 5.5 | `bridge.py` (`DM_MODEL`), the DM's guide `..\CLAUDE.md` |
 
 How it works: `bridge.py` runs on 127.0.0.1:30777 and keeps Claude Code running headless in

@@ -14,6 +14,8 @@ its start and end) and main(). The rest is split by job (2026-12, brief project-
   bridge_say.py       A line typed at the DM: in, held for the table (gather.py), sent on; who is at the table; the
                       table hand's state and Check Malus's health block.
   bridge_gate.py      The gatekeeper (gate.py): a typed line sorted before it reaches the DM, the table's chores.
+  bridge_rule_zero.py The Rule Zero check (rule_zero.py): what the DM and its desks write is read before the table sees
+                      it, and a line that acts for a player character is cut.
   bridge_turns.py     The DM's turns, one at a time: a prompt out, its end waited for, quiet and together turns.
   bridge_prompt.py    What stands around the players' words in a prompt: night, scene, cards, papers, pages, Do lines.
   bridge_reader.py    Claude Code itself: started, its stream read, the reply cut into beats and shown.
@@ -77,6 +79,7 @@ import notes as NT  # noqa: E402
 import roster as RO  # noqa: E402
 import roll_desk as RD  # noqa: E402
 import blows as BL  # noqa: E402
+import rule_zero as Z  # noqa: E402
 import handouts as HO  # noqa: E402
 import events as EV  # noqa: E402
 import adventures as AD  # noqa: E402
@@ -267,6 +270,11 @@ GATE_TAKE_SECONDS = 10          # a Table help chore hand.js hasn't taken in thi
 GATE_DONE_SECONDS = 45          # one taken and not done in this long (a request waits up to 10 s for music): the DM
 GATE_HOLD = {}                  # mode -> (off | watch | on, until): the PC test's own switch (POST /gate {mode, set,
                                 # seconds}), never written to hand-config.json, gone when the bridge restarts
+# The Rule Zero check on the DM's words (rule_zero.py, #127): its warm Haikus, its log (it holds story: no page shows its
+# lines), the PC test's own switch (POST /rule-zero), never written to hand-config.json, gone when the bridge restarts
+RULE_ZERO = None                # Z.Crew, made in main()
+RULE_ZERO_LOG = os.path.join(LOGDIR, "rule-zero.log")
+RULE_ZERO_HOLD = {}             # mode -> {set: off | watch | cut, limit: seconds or None, until}
 # The fight desk (fight_desk.py): its switch and the guide's sections, its fixed head, its folder, the start-up check
 FIGHT_CONFIG = os.path.join(HERE, "fight-config.json")
 FIGHT_HEAD = os.path.join(DM_DIR, "fight", "HEAD.md")
@@ -426,6 +434,7 @@ from bridge_routes import peer_gone, Handler  # noqa: E402
 from bridge_say import (last_reply_seconds, health, hand_status, HAND_TEST_SYSTEM, hand_test, hand_capped, hand_alive,
     _hand_states, hand_user, is_owner, gather_hold, SayPart)  # noqa: E402
 from bridge_gate import gate_system, gate_status, gate_hold, gate_kill, GatePart  # noqa: E402
+from bridge_rule_zero import rule_zero_crew, rule_zero_status, rule_zero_hold, rule_zero_kill, RuleZeroPart  # noqa: E402
 from bridge_turns import TurnsPart  # noqa: E402
 from bridge_prompt import PromptPart  # noqa: E402
 from bridge_reader import (HUB, CLIPS_LOCK, CLIPS_USED, unique_clip, voiced_beats, shown_beats, ReaderPart)  # noqa: E402
@@ -458,7 +467,7 @@ from bridge_practice import (PRACTICE_LOG, PRACTICE_WINDOWS, practice_log, pract
     practice_start, practice_op, PRACTICE_IDS, practice_save_logins, practice_ids, practice_page)  # noqa: E402
 
 
-class DM(SayPart, GatePart, TurnsPart, PromptPart, ReaderPart, DoPart, RefreshPart, EyesPart, OpeningPart, FightPart,
+class DM(SayPart, GatePart, RuleZeroPart, TurnsPart, PromptPart, ReaderPart, DoPart, RefreshPart, EyesPart, OpeningPart, FightPart,
     BlowsPart, RollsPart, NudgesPart, WhispersPart, TastesPart):
     def __init__(self, mode="campaign"):
         self.mode = mode
@@ -528,6 +537,15 @@ class DM(SayPart, GatePart, TurnsPart, PromptPart, ReaderPart, DoPart, RefreshPa
         "gate_watch": list,
         "gate_n": int,
         "gate_open": dict,                 # gid -> the line, while hand.js runs its request (gate_done)
+        # the Rule Zero check (rule_zero.py): the players' own hands and held chat of the last ten minutes, what it cut from
+        # this turn's words [{cuts, whisper, empty}], the whispers this turn sent, whether it wrote blow lines, the seconds
+        # its whispers were held so far, and whether the DM is writing a reply again of which nothing was left
+        "rz_kept": list,
+        "turn_cuts": list,
+        "turn_sent": int,
+        "turn_blow_lines": lambda: False,
+        "rz_spent": float,
+        "rz_again": lambda: False,
         # the fight desk (fight_desk.py): the fight it tells, a fight the DM's last reply handed it, the brief this
         # turn's reply carried, the desk this turn went to (None: the DM), the last fight's record (GET /fight)
         "desk": lambda: None,
@@ -664,6 +682,7 @@ class DM(SayPart, GatePart, TurnsPart, PromptPart, ReaderPart, DoPart, RefreshPa
             self.do_told_off = False
             self._roll_forget()
             self._blow_forget()
+            self._rz_forget()
             self.scene_watch = WC.SceneWatch()    # no scene of an earlier night is owed a summary (#114)
             self.state = {"session_id": None, "last_used": now, "history": [], **self._carried(self.state)}
             self._save()
@@ -755,6 +774,7 @@ class DM(SayPart, GatePart, TurnsPart, PromptPart, ReaderPart, DoPart, RefreshPa
         self.do_told_off = False
         self._roll_forget()
         self._blow_forget()
+        self._rz_forget()
         self.scene_watch = WC.SceneWatch()        # no scene of the night that ended is owed a summary (#114)
         self._desk_drop("a new session")
         self.mark_scene(SC.NEW_SESSION)
@@ -780,7 +800,7 @@ def main():
     except OSError:
         log("bridge already running")
         return
-    global ENGINE, SCRIBE, NPCS, NPCS_SANDBOX, CLERK, HAND, GATE, ROLL_DESK, SPOT_LIVE, MEANING
+    global ENGINE, SCRIBE, NPCS, NPCS_SANDBOX, CLERK, HAND, GATE, RULE_ZERO, ROLL_DESK, SPOT_LIVE, MEANING
     SPOT_LIVE = True                              # the real bridge: the spotlight's sheets are kept (spotlight.py)
     TONE.path = TONE_FILE                         # the real bridge: Dustin's Tone line (tone.py, #114 Build 2)
     lcfg()                                        # writes local-config.json with the defaults if it's new
@@ -789,6 +809,7 @@ def main():
     HAND.cfg()                                    # writes hand-config.json with the defaults if it's new
     GATE = G.Gate(system=gate_system, usage_log=USAGE_LOG, log=lambda m: (log(m), _append(HAND_LOG, m)),
                   per_hour=lambda: G.config(HAND.cfg() if HAND else {})["per_hour"])
+    RULE_ZERO = rule_zero_crew()                  # no process runs before the first turn of a mode that has it on
     SCRIBE = S.Scribe(SCRIBE_DIR, call=scribe_model, log=log,   # the local model, or the table hand standing in
                       scenes=lambda mode, date: WC.read_scenes(WC.scene_file(scene_folder(mode), date)))
     NPCS = N.Recall(NPC_DIR, log=log)

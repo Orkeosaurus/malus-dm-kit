@@ -18,6 +18,11 @@ Code picks what it may be asked about, and code does the cutting:
              certain() is one without a second look
   without()  the sentence when the clauses that hold a slip are taken out
   check()    the whole read of one reply. together() makes its ask() out of several warm processes
+  Crew       those processes, all of the check's own, as the bridge keeps them; config(), mode_of(): its switches
+  hand()     what a player did with their own hands (an event of watch.py), as one of the lines given() reads; entries()
+             puts those, what was typed to the DM alone and table chat that no turn answered into the conversation
+  told_line(), again_block()   what the DM hears of a cut
+  record()   one read as a line of the check's log; records(), tally(): the log read back
 
 What the trials of 2026-12-23 taught. Each reply is read in a conversation of its own: in one long one the check copies
 the style of its own earlier answers. It must say of every part what it is: with "nobody" or "OK" as an answer it took
@@ -27,18 +32,21 @@ is the sentence's own words in their own order. Anything else in an answer is dr
 an answer that would cut more than half of the reply without naming a PC: the reply stays as written. What counts as a
 slip is written in rule-zero.md and rule-zero-again.md; code settles only what it can see for itself (Facts).
 
-Not wired to the bridge yet (push 2 of the brief). tests\\run_rule_zero_cases.py tries it on cases and on recorded
-practice nights. Pure: test_rule_zero.py runs with no Claude.
+The bridge's part is bridge_rule_zero.py. tests\\run_rule_zero_cases.py tries the check on cases and on recorded practice
+nights. Pure: test_rule_zero.py runs with no Claude.
 """
 import difflib
+import json
 import os
 import re
+import time
 from concurrent import futures
 
 import beats as BT
 import fight_desk as FD
 import gate as G
 import table_hand as TH
+import watch as W
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 TEXT_PATH = os.path.join(os.path.dirname(HERE), "hand", "rule-zero.md")
@@ -51,6 +59,12 @@ FIRST = 1.6                      # with a second look, the first may take this l
 READERS, NEED = 3, 2             # the first look: how many read it at once, and how many of them must find a slip
 LOOKS, CUTS = 3, 2               # the second look at what they found, and how many of these must say to cut
 PER_HOUR = 240
+MODES = ("off", "watch", "cut")  # watch: read after the reply went out and logged, nothing changed
+DEFAULTS = {"tutorial": "off", "campaign": "off", "seconds": SECONDS, "per_hour": PER_HOUR}  # (hand-config.json "rule_zero")
+IDLE_SECONDS = 600               # the processes are let go when nothing was read for this long; a turn wakes them
+BLOW_LINES_SECONDS = 10          # a fight's set of blow lines is read in the background: it holds nothing up
+HAND_SECONDS, HANDS = 600, 60    # how long, and how many of, the players' own hands are kept
+HAND_KINDS = ("move", "travel", "door", "vital", "item")       # watch.py's events that can be one (hand())
 KINDS = ("says", "moves", "acts", "chooses", "feels", "has", "before the roll")
 GIVEN_MAX, GIVEN_CHARS, LINE_CHARS = 12, 2400, 300       # (each PC's last two lines and last hand go in past them)
 LAST_CHARS = 400
@@ -59,6 +73,27 @@ LAST_CHARS = 400
 def system_text(path=TEXT_PATH):
     with open(path, encoding="utf-8") as f:
         return f.read().strip()
+
+
+def config(c):
+    """The check's switches in hand-config.json ("rule_zero"), a broken value at its default. The whole table hand
+    switched off switches it off too."""
+    given_c = c.get("rule_zero") if isinstance(c, dict) and isinstance(c.get("rule_zero"), dict) else {}
+    out = dict(DEFAULTS)
+    for m in ("tutorial", "campaign"):
+        if str(given_c.get(m, "")).lower() in MODES:
+            out[m] = str(given_c[m]).lower()
+        if not c.get("on", True):
+            out[m] = "off"
+    for k, low, high in (("seconds", 0.01, 10.0), ("per_hour", 1, 10000)):
+        v = given_c.get(k)
+        if isinstance(v, (int, float)) and not isinstance(v, bool):
+            out[k] = type(DEFAULTS[k])(min(high, max(low, v)))
+    return out
+
+
+def mode_of(c, mode):
+    return config(c)["tutorial" if mode == "tutorial" else "campaign"]
 
 
 # ---------- the player characters ----------
@@ -283,7 +318,8 @@ def pieces(text, party):
 
 
 # ---------- what the players gave ----------
-CHAT = re.compile(r"^\s*\[OOC chat\]\s*([^:\n]{1,60}):\s*", re.I)
+IN_A_TONGUE = re.compile(r"^\s*\[As ([^,\]]+), in [^\]]+\]\s*", re.I)       # ("[As Gundrik, in Khazalid]": chat-route.js)
+CHAT = re.compile(r"^\s*\[OOC chat\]\s*([^:\n]{1,60}?)(?:\s+as\s+([^:\n]{1,60}))?:\s*", re.I)
 FIGHT_TAIL = re.compile(r"\s*(?:The time for Fortune on this hit|The run stopped here\.|\[Turn sheets,|Next: |Advantage: )"
                         r".*$", re.S)
 
@@ -309,14 +345,20 @@ def given_line(e, party=()):
     role, text = e.get("role"), str(e.get("text") or "")
     if role == "player":
         line, pc, who = G.bare(text)
+        m = None if pc else IN_A_TONGUE.match(text)
+        if m:
+            line, pc = text[m.end():], m.group(1)
         if pc:
             return _pc_key(pc), f"{f'{who}, as ' if who else ''}{_bare(pc)}: {G._one(line, LINE_CHARS)}"
         m = CHAT.match(text)
         if m:
-            return _pc_of(m.group(1), party), f"{m.group(1)}, in the table chat: {G._one(text[m.end():], LINE_CHARS)}"
+            who, pc = m.groups()
+            return (_pc_key(pc) if pc else _pc_of(who, party),
+                    f"{who}{f', as {_bare(pc)}' if pc else ''}, in the table chat: {G._one(text[m.end():], LINE_CHARS)}")
         if e.get("private"):                     # a whisper to the DM: the entry holds who sent it
-            who = e.get("who")
-            return _pc_of(who, party), f"{who or 'A player'}, to the game master alone: {G._one(text, LINE_CHARS)}"
+            who, pc = e.get("who"), e.get("pc")
+            return (_pc_key(pc) if pc else _pc_of(who, party),
+                    f"{who or 'A player'}, to the game master alone: {G._one(text, LINE_CHARS)}")
         return "", f"A player: {G._one(text, LINE_CHARS)}"
     if role == "roll":
         if text.startswith(TH.FIGHT_LINE):
@@ -327,6 +369,62 @@ def given_line(e, party=()):
         pc = e.get("pc")
         return _pc_key(pc), f"At the table: {e.get('login')}, as {G.first_name(pc)}: {G._one(text, LINE_CHARS)}"
     return None
+
+
+SPENDS = {"fate": "Fate", "fortune": "Fortune", "resilience": "Resilience", "resolve": "Resolve"}
+
+
+def hand(ev, users, now=None):
+    """What a player did with their own hands on the map or the sheet, out of one event of watch.py, as a line for given():
+    {"role": "hand", "t", "login", "pc", "text", ...}. None for anything else: the GM's doing, code's, another PC's token.
+    users: the logins (hand.js's list, {name, pc}); a GM login that plays a PC is that PC's player."""
+    now = time.time() if now is None else now
+    by, kind = str(ev.get("by") or ""), ev.get("kind")
+    own = next((u.get("pc") for u in users or [] if isinstance(u, dict) and u.get("pc") and u.get("name") == by), None)
+    whose = ev.get("token") or ev.get("actor") if kind == "move" else ev.get("pc") if kind == "travel" else ev.get("actor")
+    if kind == "door":
+        whose = own
+    elif not ev.get("pc") or (own and _pc_key(own) != _pc_key(whose)):
+        return None                              # no PC, or another player's
+    if not whose or (ev.get("gm") and not own):
+        return None
+    first = G.first_name(whose)
+    if kind == "move":
+        a, b = ev.get("fromLabel"), ev.get("toLabel")
+        text = f"moved {first}'s token {W._yd(float(ev.get('dist') or 0))} yards" + (f", from {a} to {b}" if a and b else "")
+    elif kind == "travel":
+        text = f"moved {first}'s token on the travel map" + (f", {ev['at']}" if ev.get("at") else "")
+    elif kind == "door":
+        verb = W.DOOR_VERB.get((ev.get("prev") or "closed", ev.get("state")))
+        text = f"{verb} the door \"{ev.get('door') or '?'}\"" if verb else ""
+    elif kind == "vital":
+        spent = SPENDS.get(ev.get("field")) if (ev.get("new") or 0) < (ev.get("old") or 0) else None
+        text = f"spent a point of {spent}" if spent else ""
+    elif kind == "item":
+        text = f"{'now has' if ev.get('gained') else 'no longer has'} {ev.get('name') or 'something'} on the sheet"
+    else:
+        text = ""
+    if not text:
+        return None
+    t = ev.get("t")
+    t = t if isinstance(t, (int, float)) and abs(t - now) < 30 else now       # (a skewed clock: when it arrived)
+    return {"role": "hand", "t": t, "login": by, "pc": _bare(whose), "text": text}
+
+
+def keep_hands(hands, new, now=None):
+    """The kept hands with these new ones: ten minutes of them, HANDS at most."""
+    now = time.time() if now is None else now
+    return [h for h in [*hands, *new] if now - h["t"] < HAND_SECONDS][-HANDS:]
+
+
+def entries(history, kept=(), whispers=(), skip=()):
+    """The conversation before a reply, oldest first. history: the bridge's (without skip, the clips of what this same turn
+    already showed); kept: the players' own hands and held table chat; whispers: tonight's, both ways, as the bridge keeps
+    them (a player's own come from here, with their PC, not from the history)."""
+    told = [e for e in history if isinstance(e, dict) and not e.get("private") and not (e.get("clip") and e["clip"] in skip)]
+    asked = [{"role": "player", "private": True, **{k: w.get(k) for k in ("t", "who", "pc", "text")}}
+             for w in whispers if isinstance(w, dict) and w.get("dir") == "in"]
+    return sorted([*told, *kept, *asked], key=lambda e: float(e.get("t") or 0))
 
 
 def given(entries, party=()):
@@ -859,29 +957,31 @@ def _apart(a, b, party):
     return bool(a and b and not a & b)
 
 
-def check(text, party, entries=(), ask=None, again=None, need=NEED, cuts=CUTS):
+def check(text, party, entries=(), ask=None, again=None, need=NEED, cuts=CUTS, seconds=SECONDS):
     """One reply read before the table sees it. entries: the conversation before it (given()); ask(prompt, seconds) -> (the
     answers of each reader, None for one that has none; ms; why it failed); need: how many readers must find a slip. again,
     cuts: the same for a second look at what they found; None for no second look. Returns {text: what the table gets, cuts:
-    [{n, kind, before, after}], offered, answers, again: the second look's answers, ms, dropped: answer rows not used, why:
-    why nothing was read or the answer was not used (None: it was read), empty: nothing is left of the reply}."""
+    [{n, kind, who, before, after}], offered, answers, again: the second look's answers, ms, dropped: answer rows not used,
+    why: why nothing was read or the answer was not used (None: it was read), empty: nothing is left of the reply}. seconds:
+    how long it may take in all."""
     text = str(text or "")
     r = {"text": text, "cuts": [], "offered": 0, "answers": [], "again": [], "ms": 0, "dropped": 0, "why": None,
          "empty": False}
     for a, b, who in reversed(_tags(text)):      # a voice tag for a PC needs no model
         if FD.is_pc(_bare(who.split("/")[0]), [_bare(p.get("name")) for p in party]):
-            r["cuts"].insert(0, {"n": 0, "kind": "says", "before": text[a:b].strip(), "after": ""})
+            r["cuts"].insert(0, {"n": 0, "kind": "says", "who": G.first_name(_bare(who.split("/")[0])),
+                                 "before": text[a:b].strip(), "after": ""})
             text = re.sub(r"\n[ \t]*\n(?:[ \t]*\n)+", "\n\n", text[:a].rstrip(" \t") + text[b:]).strip()
     r["text"] = text
     ps = pieces(text, party)
     rows = questions(ps)
     r["offered"] = sum(1 for p in ps if p.n)
-    if not rows:
-        r["why"] = "nothing to read"
+    if not rows or not party:
+        r["why"] = "nothing to read" if not rows else "no player character is known"
     else:
         facts = Facts(text, party, entries)
         asked = (party, facts.old, facts.new, facts.last, facts.dice, text, rows)
-        r["answers"], r["ms"], late = ask(prompt(*asked), FIRST if again else SECONDS)
+        r["answers"], r["ms"], late = ask(prompt(*asked), min(FIRST, seconds) if again else seconds)
         reads = [answer(a, rows, party, facts) for a in r["answers"] if a is not None]
         r["dropped"] = sum(n for _, n in reads)
         if not late and len(reads) < need:
@@ -892,7 +992,7 @@ def check(text, party, entries=(), ask=None, again=None, need=NEED, cuts=CUTS):
         certain = {n: f for n, f in sure.items() if facts.certain(rows[n].words, f[1])}
         if again and len(sure) > len(certain):
             r["again"], ms, late = again(prompt(*asked, {n: f for n, f in sure.items() if n not in certain}),
-                                         SECONDS - r["ms"] / 1000)
+                                         seconds - r["ms"] / 1000)
             r["ms"] += ms
             looks = sum(a is not None for a in r["again"])
             if not late and looks < cuts:
@@ -922,9 +1022,21 @@ def check(text, party, entries=(), ask=None, again=None, need=NEED, cuts=CUTS):
                 r["why"] = "too much to cut"
             elif taken:
                 r["text"] = cut(text, ps)
-                r["cuts"] += [{"n": p.n, "kind": p.kind, "before": p.text, "after": p.left} for p in taken]
+                r["cuts"] += [{"n": p.n, "kind": p.kind, "who": _whose(found, rows, p, ps, party), "before": p.text,
+                               "after": p.left} for p in taken]
     r["empty"] = bool(r["cuts"]) and not r["text"].strip()
     return r
+
+
+def _whose(found, rows, p, ps, party):
+    """The first name of the PC a cut sentence was about, or "": as the readers wrote it, else out of the sentence or the
+    ones before it."""
+    told = [found[n][1] for n in found if rows[n].piece is p]
+    for words in [*told, p.text, *(q.text for q in reversed(ps[:ps.index(p)]))]:
+        pcs = _pcs_in(words, party)
+        if pcs:
+            return next(G.first_name(x.get("name")) for x in party if _pc_key(x.get("name")) in pcs)
+    return G.first_name(party[0].get("name")) if len(party) == 1 else ""
 
 
 def together(asks):
@@ -943,3 +1055,121 @@ def gate(usage_log=None, log=None, start=None, per_hour=None, system=None, spawn
     path = AGAIN_PATH if job is AGAIN else TEXT_PATH
     return G.Gate(system=system or (lambda: system_text(path)), spawn=spawn, usage_log=usage_log, log=log, start=start,
                   per_hour=per_hour or (lambda: PER_HOUR), job=job)
+
+
+class Crew:
+    """The check's own warm processes: READERS for the first look, LOOKS for the second. A turn wakes them (wake()), and
+    they are let go when nothing was read for IDLE_SECONDS. make(job) -> one gate(); one hourly cap for them all, counted
+    once a reply."""
+
+    def __init__(self, make, log=None, now=time.time):
+        self.readers, self.looks = [make(JOB) for _ in range(READERS)], [make(AGAIN) for _ in range(LOOKS)]
+        self.log, self.now = log or (lambda m: None), now
+        self.used = now()
+
+    def gates(self):
+        return self.readers + self.looks
+
+    def ready(self):
+        """Enough of both looks are warm for a read that counts."""
+        return sum(g.ready() for g in self.readers) >= NEED and sum(g.ready() for g in self.looks) >= CUTS
+
+    def wake(self):
+        self.used = self.now()
+        for g in self.gates():
+            g.wake()
+
+    def idle(self, now=None):
+        """Twice a second (the bridge's alert loop)."""
+        now = self.now() if now is None else now
+        if now - self.used > IDLE_SECONDS and any(g.cur is not None for g in self.gates()):
+            self.log(f"rule zero check: nothing to read for {IDLE_SECONDS // 60} minutes: let go")
+            self.close()
+
+    def close(self):
+        for g in self.gates():
+            g.close()
+
+    def read(self, text, party, entries, mode="campaign", seconds=SECONDS):
+        """check() with these processes."""
+        self.used = self.now()
+
+        def one(g):
+            return lambda prompt, s: g.ask(prompt, mode, s)
+        first = together([one(g) for g in self.readers])
+
+        def ask(prompt, s):
+            if not self.ready():
+                self.wake()
+                return [], 0, "not warm yet"
+            return first(prompt, s) if self.readers[0].slot() else ([], 0, "the check's hourly cap")
+        return check(text, party, entries, ask, together([one(g) for g in self.looks]), seconds=seconds)
+
+
+# ---------- what the DM hears ----------
+def _cut_words(cuts):
+    """The cut sentences as the DM hears of them, four at most, and whose they were."""
+    words = "; ".join(f'"{G._one(c["before"], 240)}"' + (f' (it read "{G._one(c["after"], 240)}")' if c["after"] else "")
+                      for c in cuts[:4])
+    who = list(dict.fromkeys(c.get("who") for c in cuts if c.get("who")))
+    whose = f"{' and '.join(who)}'s player" if len(who) == 1 else f"{', '.join(who)}: their players" if who else "No player"
+    return words, whose + (" has not" if len(who) == 1 else " have not" if who else " has") + " said or done that."
+
+
+def told_line(cuts, whisper=None):
+    """One line for the DM Helper's block on the DM's next prompt. whisper: whom the cut whisper was for."""
+    words, whose = _cut_words(cuts)
+    seen, where = (whisper, f"in your whisper to {whisper}") if whisper else ("the table", "in your last reply")
+    return (f"- Rule Zero check: {seen} did not see {words} {where}. {whose} Carry on from what {seen} saw, and do not "
+            "mention this.")
+
+
+def again_block(cuts, whisper=None):
+    """The DM's own turn when nothing was left of its reply: it writes it again, once."""
+    words, whose = _cut_words(cuts)
+    what = f"your whisper to {whisper}" if whisper else "your last reply"
+    return (f"[DM Helper, the Rule Zero check. Nobody typed this. Nothing of {what} was shown: {words}. {whose} Write it "
+            "again now: what the world and the NPCs do and what the characters see and hear, never what a character says, "
+            "does, thinks or chooses, then ask what they do. Do not mention this.]")
+
+
+# ---------- the log ----------
+def record(r, before, **more):
+    """One read as a line of rule-zero.log. did: "read", "cut", "not read" (it went out as written, why says what for) or
+    "no call" (no sentence of it could hold a slip). It holds story: no page shows a line of it as it stands."""
+    did = "cut" if r["cuts"] else "no call" if r["why"] == "nothing to read" else "not read" if r["why"] else "read"
+    out = {"did": did, **more, "why": r["why"], "ms": r["ms"], "offered": r["offered"], "before": G._one(before, 3000)}
+    if did == "cut":
+        out["after"] = G._one(r["text"], 3000)
+        out["cuts"] = [{k: c[k] for k in ("kind", "who", "before", "after")} for c in r["cuts"]]
+    if r["answers"]:
+        out["answers"], out["again"] = [[G._one(a, 600) for a in r[k]] for k in ("answers", "again")]
+        out["dropped"] = r["dropped"]
+    return {k: v for k, v in out.items() if v is not None}
+
+
+def records(path, t0=0, t1=None):
+    """The log's lines between these times."""
+    out = []
+    try:
+        with open(path, encoding="utf-8") as f:
+            for line in f:
+                try:
+                    x = json.loads(line)
+                    if t0 <= float(x.get("t") or 0) and (t1 is None or float(x["t"]) <= t1):
+                        out.append(x)
+                except (ValueError, AttributeError):
+                    continue
+    except OSError:
+        pass
+    return out
+
+
+def tally(recs):
+    """{read, cut, not_read, ms: how long a read held the reply at the median} of these lines. A reply with nothing to read
+    in it counts nowhere, and a fight's blow lines are no reply."""
+    recs = [x for x in recs if x.get("what") != "blow lines"]
+    did = [x.get("did") for x in recs]
+    ms = sorted(x.get("ms") or 0 for x in recs if x.get("did") in ("read", "cut"))
+    return {"read": did.count("read") + did.count("cut"), "cut": did.count("cut"), "not_read": did.count("not read"),
+            "ms": ms[len(ms) // 2] if ms else 0}

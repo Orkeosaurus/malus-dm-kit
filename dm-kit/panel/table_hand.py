@@ -52,6 +52,9 @@ DEFAULTS = {
     # the gatekeeper (gate.py, brief haiku-gatekeeper.md): off | watch | on per mode; owners: user ids that count as
     # the table's own logins besides the GM logins and the players of the PC played from the GM window (hand.js)
     "gate": {"tutorial": "on", "campaign": "watch", "owners": []},
+    # the Rule Zero check on the DM's words (rule_zero.py, brief rule-zero-check.md): off | watch | cut per mode, the
+    # seconds a reply may be held for it, how many replies an hour it reads
+    "rule_zero": {"tutorial": "off", "campaign": "off", "seconds": 2.5, "per_hour": 240},
 }
 SWITCH = {"quiet": "quiet_check", "scribe": "scribe_standin", "tastes": "tastes"}   # "reply" needs music or names on
 SCRIBE_TIMEOUT = 120               # a notes pass writes a few hundred words

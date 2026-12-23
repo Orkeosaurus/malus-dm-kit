@@ -180,6 +180,11 @@ def _status_parts(st):
     return (st.get("run") or st.get("last_run") or {}), (st.get("report") or st.get("last") or {})
 
 
+def record_of(st):
+    """The run's record from a /tutorial status answer, {} with none."""
+    return _status_parts(st)[0]
+
+
 def reached(rec, T):
     """{lesson id: {"at", "turn"}}: the first mark of each player lesson, its signal seen or the DM's telling."""
     ids = {l["id"] for l in player_lessons(T)}

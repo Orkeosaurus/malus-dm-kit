@@ -543,6 +543,28 @@ def check_gate(c, st, get=get_json):
                   "once the Gamemaster window is open.")
 
 
+def check_rule_zero(c, st, get=get_json):
+    """The Rule Zero check on the DM's words (2026-12-23, brief rule-zero-check.md, #127): its switches, whether it is warm,
+    and tonight's counts. Never a word it read: some of it is the tutorial's story."""
+    name = "Rule Zero check (the DM's words)"
+    if st.get("health") is None:
+        return result("rulezero", name, "info", "Can't tell: the DM isn't running.")
+    try:
+        r = get(c["bridge_url"] + "/rule-zero") or {}
+    except Exception as e:
+        return result("rulezero", name, "warn", f"The bridge didn't answer ({e.__class__.__name__}).",
+                      "Nothing to do before play: the DM's replies show as written. Tell Claude if it stays.")
+    z, says = r.get("rule_zero") or {}, {"off": "off", "watch": "watching only", "cut": "on"}
+    if all(z.get(m) == "off" for m in ("tutorial", "campaign")):
+        return result("rulezero", name, "info", "It is switched off in panel\\hand-config.json: replies show as written.")
+    t = r.get("tonight") or {}
+    cut = "cut" if "cut" in (z.get("tutorial"), z.get("campaign")) else "it would have cut"
+    counts = (f"Tonight: {t.get('read', 0)} replies read, {t.get('cut', 0)} {cut}, {t.get('not_read', 0)} not read in time."
+              if t.get("read") or t.get("not_read") else "Nothing read yet tonight.")
+    return result("rulezero", name, "ok", f"Sandbox {says.get(z.get('tutorial'), '?')}, campaign {says.get(z.get('campaign'), '?')}. "
+                  + ("Warm. " if r.get("ready") else "It warms up with the DM's first turn. ") + counts)
+
+
 def check_fight(c, st, guide=None, config=None, head=None, get=get_json):
     """The fight desk (2026-11-21, brief haiku-fights-and-help.md, issue #33): every section its guide is cut from is still
     in the DM's guide and its head file is there, read from the files (so it shows with the bridge down too); the bridge's
@@ -1098,7 +1120,7 @@ def check_versions(c, st, last):
 
 
 ORDER = ["foundry", "backup", "repo", "disk", "bridge", "claude", "gm", "inside", "mcp", "voice", "log", "notes", "net", "music", "rules",
-         "local", "hand", "gate", "fight", "rolls", "blows", "gather", "do", "marks", "space", "sandbox", "world", "ranges", "encounters", "adventures", "lookups", "cards", "meaning", "tone", "tastes", "practice", "players", "versions"]
+         "local", "hand", "gate", "rulezero", "fight", "rolls", "blows", "gather", "do", "marks", "space", "sandbox", "world", "ranges", "encounters", "adventures", "lookups", "cards", "meaning", "tone", "tastes", "practice", "players", "versions"]
 
 
 def run_checks(c, st, last, speak, only=None, voice_done=False):
@@ -1107,7 +1129,7 @@ def run_checks(c, st, last, speak, only=None, voice_done=False):
         "claude": check_claude, "gm": check_gm, "inside": check_inside, "mcp": check_mcp,
         "voice": lambda c, st: check_voice(c, st, speak and not voice_done), "log": check_action_log,
         "notes": check_notes, "net": check_internet, "music": check_music, "rules": check_rules, "local": check_local, "hand": check_hand,
-        "gate": check_gate, "fight": check_fight, "rolls": check_rolls, "blows": check_blows, "gather": check_gather, "do": check_do,
+        "gate": check_gate, "rulezero": check_rule_zero, "fight": check_fight, "rolls": check_rolls, "blows": check_blows, "gather": check_gather, "do": check_do,
         "marks": check_marks, "space": check_space, "sandbox": check_sandbox, "world": check_world, "ranges": check_ranges, "encounters": check_encounters,
         "adventures": check_adventures, "lookups": check_lookups, "cards": check_cards, "meaning": check_meaning, "tone": check_tone, "tastes": check_tastes,
         "practice": check_practice,
@@ -1133,7 +1155,8 @@ def run_checks(c, st, last, speak, only=None, voice_done=False):
 MELCHIOR, BALTHASAR, CASPER = "Melchior 1", "Balthasar 2", "Casper 3"
 MAGI_ROWS = {             # row id: (the mind that runs it, the job's short name on the MAGI row)
     "local": (MELCHIOR, "scribe"),
-    "hand": (BALTHASAR, "table hand"), "gate": (BALTHASAR, "gatekeeper"), "rules": (BALTHASAR, "rules clerk"),
+    "hand": (BALTHASAR, "table hand"), "gate": (BALTHASAR, "gatekeeper"),
+    "rulezero": (BALTHASAR, "Rule Zero check"), "rules": (BALTHASAR, "rules clerk"),
     "rolls": (BALTHASAR, "roll desk"), "fight": (BALTHASAR, "fight desk"),
     "claude": (CASPER, "Claude sign-in"),
 }
@@ -1299,7 +1322,7 @@ def main(argv):
         time.sleep(c["retry_seconds"])
         redo = [k for k, r in res.items() if r["state"] in ("wait", "fail")]
         # what depends on the GM window or the bridge is looked at again with them
-        redo += [k for k in ("inside", "players", "versions", "local", "hand", "gate", "log") if k in res and k not in redo]
+        redo += [k for k in ("inside", "players", "versions", "local", "hand", "gate", "rulezero", "log") if k in res and k not in redo]
         if "voice" in redo and voice_done:
             redo.remove("voice")
         st.pop("health", None)

@@ -15,7 +15,8 @@ the dollars.
 The table hand's calls (2026-11-21, brief project-files/briefs/haiku-small-jobs.md: kinds hand:quiet, hand:reply,
 hand:scribe, hand:tastes (issue #77, one a night), one fresh Haiku call each) get their own lines under each conversation: calls by kind,
 tokens, failures, the dollars, and how many quiet-table nudges a QUIET answer saved the DM. The gatekeeper's
-verdicts (kind "gate", gate.py, issue #35) count with them as the job "gate"; gate_report.py says what they did.
+verdicts (kind "gate", gate.py, issue #35) count with them as the job "gate"; gate_report.py says what they did. So do
+the Rule Zero check's reads of the DM's words (kind "rulezero", rule_zero.py, #127: three to six short calls a reply).
 Check Malus's own test call to the table hand (kind hand:test, one each run, logged in the campaign) is not play: it
 gets one "Check Malus" line of its own after the conversations (seen 2026-12-16: "campaign: 0 turns" on a night
 nobody played). It is still Balthasar's and in the night's total.
@@ -59,6 +60,7 @@ PRICES = {
 MINDS = {"sonnet": "Casper 3 (Sonnet)", "haiku": "Balthasar 2 (Haiku)"}
 MELCHIOR = "Melchior 1 (local model)"     # runs on the PC: no Claude usage, no line in usage.jsonl
 HAND = "hand:"            # the table hand's kinds (table_hand.py)
+WARM = {"gate": "gate", "rulezero": "Rule Zero check"}      # the warm Haikus of gate.py, counted with them
 FIGHT = "fight:"          # the fight desk's turns (fight_desk.py); its close line is kind "fight"
 FIGHT_HOW = (("ended", "ended"), ("handback", "handed back"), ("failed", "failed"))
 PRACTICE = "practice:"    # practice nights (practice.py, #100): practice:stand-in, practice:judge
@@ -169,8 +171,8 @@ def summarize(lines):
                                "dollars": 0.0, "parts": {}, "unpriced": {}, "tools": {}, "macros": {}, "hours": {},
                                "first": rec["t"], "last": rec["t"], "sources": {}})
         s["last"] = rec["t"]
-        if kind.startswith(HAND) or kind == "gate":
-            _hand(s, rec, "gate" if kind == "gate" else kind[len(HAND):])
+        if kind.startswith(HAND) or kind in WARM:
+            _hand(s, rec, WARM.get(kind) or kind[len(HAND):])
             continue
         if kind.startswith(FIGHT) or kind == "fight":
             _fight(s, rec, kind)

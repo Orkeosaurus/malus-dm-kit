@@ -328,6 +328,12 @@ The options note at a moment that matters: a held hit, a PC's misfire waiting to
 landing, a failed Psychology test, a death, or a failure the DM marks with `> Do: options <PC>`. It opens with the moment in plain words and ends
 "Your choice. None of it is needed."
 
+**Rule Zero check**:
+The read of the DM's words before the table sees them, which cuts what speaks, acts, moves, thinks or chooses for a
+player character (`dm-kit/panel/rule_zero.py`, spec #127). It only takes words out. On "watch" it reads and logs, and
+changes nothing.
+_Avoid_: filter, censor, the guard (that one stops a GM window from moving a PC's token)
+
 ## The MAGI (the AI minds)
 
 **The MAGI**:
@@ -342,9 +348,9 @@ and the scribe notes (`dm-kit/panel/local_model.py`, `scribe.py`); it costs no C
 _Avoid_: the AI, the bot, the helpers, the scribe (one of its jobs)
 
 **Balthasar 2**:
-Haiku 5.5; the mother (balance: the players, pacing, fairness; settles a split). Today the gatekeeper, the table
-hand, the rules clerk and the roll and fight desks (`gate.py`, `table_hand.py`, `rules_clerk.py`, `roll_desk.py`,
-`fight_desk.py`).
+Haiku 5.5; the mother (balance: the players, pacing, fairness; settles a split). Today the gatekeeper, the
+Rule Zero check, the table hand, the rules clerk and the roll and fight desks (`gate.py`, `rule_zero.py`,
+`table_hand.py`, `rules_clerk.py`, `roll_desk.py`, `fight_desk.py`).
 _Avoid_: the AI, the bot, the helpers, Haiku (the model, not the mind)
 
 **Casper 3**:

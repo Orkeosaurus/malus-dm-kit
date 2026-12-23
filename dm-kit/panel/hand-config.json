@@ -12,5 +12,11 @@
   "tutorial": "on",
   "campaign": "on",
   "owners": []
+ },
+ "rule_zero": {
+  "tutorial": "off",
+  "campaign": "off",
+  "seconds": 2.5,
+  "per_hour": 240
  }
 }

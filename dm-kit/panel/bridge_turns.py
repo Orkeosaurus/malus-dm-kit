@@ -79,6 +79,9 @@ class TurnsPart:
         if kind == "watchdesk":                 # Build 2: a tripped watch told by the desk (or the DM's alert turn)
             self._watch_tell(text)
             return
+        if kind == "rzplant":                   # the PC test's planted reply (the Rule Zero check)
+            self._rz_plant(text)
+            return
         if kind == "blow":                      # a routine hit or miss told by code (blows.py, #88): no model turn
             self._blow_tell(text)
             return
@@ -150,6 +153,7 @@ class TurnsPart:
         self.turn_outcome = None
         self.turn_public = []
         self.turn_brief = None
+        self._rz_turn()
         self.meter = U.TurnMeter()
         self.turn_done.clear()
         with self.ev_lock:

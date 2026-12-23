@@ -236,6 +236,7 @@ class GatePart:
             ev["screened"] = True            # the plain rule would have sent it: the DM's safety net
         with self.ev_lock:
             self.events.append(ev)
+        self._rz_keep([{"role": "player", "t": ev["t"], "text": f"[OOC chat] {ev['author']}: {line}"}])
         # held chatter ("lol", "that was great") is read once the night is over (tastes.py); never by the DM
         self.feed("talk", who=re.sub(r" as .+$", "", str(author or "")).strip() or "someone", text=line)
 

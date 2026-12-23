@@ -514,12 +514,11 @@ class RollsPart:
             if how == "tell":
                 self.opening_hold()
                 self.scene_asked = None                 # a telling never answers "set the scene first" (scene.py)
-                entry = RD.told_entry([str(r["item"][1]) for r in rolls], out)
-                public = self._take_whispers(out)
-                if public:
-                    self._deliver(public, mark={"desk": "roll"})
+                out = self._desk_deliver(out, "roll")
+                how, out = ("tell", out) if out else ("bad", RD.NOTHING_LEFT)
+            if how == "tell":
                 with self.lock:
-                    self.roll_told.append(entry)
+                    self.roll_told.append(RD.told_entry([str(r["item"][1]) for r in rolls], out))
                 self.turn_outcome = "spoke"
                 self._after_reply()
         except Exception as e:
