@@ -9,26 +9,23 @@ import { appendFileSync, copyFileSync, existsSync, mkdirSync, readFileSync, read
 import path from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 
-export const KEEP = 2, DAYS = 7;
+const KEEP = 2, DAYS = 7;           // Check Malus calls a copy late two days after DAYS (check_malus.py `offsite_state`)
 const REPO = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
-const BACKUP = /^malus-\d{4}-\d{2}-\d{2}_\d{6}$/, ZIP = /^malus-\d{4}-\d{2}-\d{2}_\d{6}\.zip$/;
+const BACKUP = /^malus-\d{4}-\d{2}-\d{2}_\d{6}$/, ZIP = /^malus-\d{4}-\d{2}-\d{2}_\d{6}\.zip$/, LEFTOVER = /^malus-.*\.\d+\.(tmp|part\.zip)$/;
 const names = (dir, re) => (existsSync(dir) ? readdirSync(dir).filter((n) => re.test(n)).sort() : []);
 
-// When a backup was made, from its name (this PC's own time).
-const madeAt = (name) => {
-  const [y, mo, d, h, mi, sec] = name.match(/(\d{4})-(\d\d)-(\d\d)_(\d\d)(\d\d)(\d\d)/).slice(1).map(Number);
-  return +new Date(y, mo - 1, d, h, mi, sec);
-};
-
-// What to do, from the names alone: { copy: <backup name> } or { why }. A backup under 10 minutes old may still be
-// being written by Start Malus, so it waits for the next run.
-export function due(backups, zips, lastMs, now, force = false) {
-  const newest = backups.filter((n) => now - madeAt(n) > 600000).at(-1);
+// What to do, from the names: { copy: <backup name> } or { why }. good = the backups Start Malus finished without an
+// error. A newest backup it has not called good may still be being written, so nothing older goes in its place.
+export function due(good, newest, zips, lastMs, now, force = false) {
   if (!newest) return { why: "there is no world backup yet" };
   if (zips.includes(`${newest}.zip`)) return { why: `${newest} is already there` };
   if (!force && lastMs && now - lastMs < DAYS * 86400000) return { why: "the last copy is under a week old" };
+  if (!good.has(newest)) return { why: `Start Malus has not called ${newest} good` };
   return { copy: newest };
 }
+
+// Start Malus writes "backup ok: <folder>" once the whole copy is made, "backup had errors" when it is not.
+export const goodBackups = (log) => new Set([...log.matchAll(/ backup ok: .*?([^\\/\r\n]+)\r?$/gm)].map((m) => m[1]));
 
 const filesIn = (dir) => readdirSync(dir, { recursive: true, withFileTypes: true }).filter((e) => e.isFile()).length;
 // Windows' own tar.exe writes zip files; Git's does not, so it is named in full.
@@ -43,40 +40,48 @@ export function zipFolder(dir, zip, run = (args) => spawnSync(TAR, args, { encod
   if (inside !== want) throw new Error(`the zip holds ${inside} files, the backup ${want}`);
 }
 
-// "Free up space" in OneDrive's own words: it empties its copy on C: only once the file is safe online. So an emptied
-// zip is also the proof that it uploaded, and Check Malus reads that (check_malus.py `offsite_state`).
-const onlineOnly = (file) => spawnSync("attrib.exe", ["+U", "-P", file], { windowsHide: true });
+// OneDrive's side of a zip. "Free up space" (attrib +U) has it empty its copy on C:, which it does only once the file is
+// safe online. So a zip that takes no room on the disk is one that uploaded; Check Malus reads the same.
+const ONEDRIVE = {
+  uploaded: (file) => { const s = statSync(file); return s.size > 0 && s.blocks === 0; },
+  free: (file) => spawnSync("attrib.exe", ["+U", "-P", file], { windowsHide: true }),
+};
 
-// Zips it beside the backups first, so OneDrive never sees half a file, then prunes to KEEP.
-export function weeklyCopy({ backups, offsite, now = Date.now(), force = false, zip = zipFolder, gameOn = () => "off", free = onlineOnly }) {
+// Zips it on J: first and copies it in under a .tmp name, which OneDrive leaves alone, so only a whole zip ever uploads.
+export function weeklyCopy({ backups, offsite, log, gameOn, now = Date.now(), force = false, zip = zipFolder, cloud = ONEDRIVE }) {
   if (!existsSync(path.dirname(offsite))) return { state: "fail", why: `${path.dirname(offsite)} is not there` };
-  const zips = names(offsite, ZIP);
-  const lastMs = zips.length ? Math.max(...zips.map((n) => statSync(path.join(offsite, n)).mtimeMs)) : 0;
-  const d = due(names(backups, BACKUP), zips, lastMs, now, force);
+  const at = (n) => path.join(offsite, n), zips = names(offsite, ZIP);
+  for (const n of zips) if (!cloud.uploaded(at(n))) cloud.free(at(n));     // asked again each run, in case one was missed
+  const lastMs = zips.length ? Math.max(...zips.map((n) => statSync(at(n)).mtimeMs)) : 0;
+  const d = due(goodBackups(existsSync(log) ? readFileSync(log, "utf8") : ""), names(backups, BACKUP).at(-1), zips, lastMs, now, force);
   if (!d.copy) return { state: "idle", why: d.why };
   const game = gameOn();                                     // an upload would slow the players' connection
   if (game !== "off") return { state: "idle", why: `game check says ${game}` };
-  const tmp = path.join(path.dirname(backups), "weekly-copy.part.zip"), to = path.join(offsite, `${d.copy}.zip`), part = `${to}.part`;
-  rmSync(tmp, { force: true });
-  zip(path.join(backups, d.copy), tmp);
-  mkdirSync(offsite, { recursive: true });
-  copyFileSync(tmp, part);
-  renameSync(part, to);
-  const bytes = statSync(to).size;
-  free(to);
-  rmSync(tmp, { force: true });
-  const old = names(offsite, ZIP).reverse().slice(KEEP);
-  for (const n of old) rmSync(path.join(offsite, n));
-  return { state: "copied", name: `${d.copy}.zip`, bytes, pruned: old };
+  const file = `${d.copy}.zip`, tmp = `${file}.${process.pid}.tmp`, stage = path.dirname(backups);
+  const local = path.join(stage, `${d.copy}.${process.pid}.part.zip`);           // tar picks the format by the ending
+  for (const dir of [stage, offsite]) for (const n of names(dir, LEFTOVER)) {     // from a run that was cut off
+    if (now - statSync(path.join(dir, n)).mtimeMs > 3600000) rmSync(path.join(dir, n));
+  }
+  try {
+    zip(path.join(backups, d.copy), local);
+    mkdirSync(offsite, { recursive: true });
+    copyFileSync(local, at(tmp));
+    renameSync(at(tmp), at(file));
+  } finally { rmSync(local, { force: true }); rmSync(at(tmp), { force: true }); }
+  cloud.free(at(file));
+  const all = names(offsite, ZIP).reverse(), safe = all.find((n) => cloud.uploaded(at(n)));
+  const old = all.slice(KEEP).filter((n) => n !== safe);     // the newest one that uploaded always stays
+  for (const n of old) rmSync(at(n));
+  return { state: "copied", name: file, bytes: statSync(at(file)).size, pruned: old };
 }
 
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
-  const force = process.argv.includes("--now");
+  const force = process.argv.includes("--now"), panel = path.join(REPO, "dm-kit", "panel");
   let r;
   try {
-    const c = JSON.parse(readFileSync(path.join(REPO, "dm-kit", "panel", "check-config.json"), "utf8"));
+    const c = JSON.parse(readFileSync(path.join(panel, "check-config.json"), "utf8"));
     const gameOn = () => spawnSync(process.execPath, [path.join(REPO, "tools", "game-on.mjs")], { encoding: "utf8", windowsHide: true, timeout: 60000 }).stdout?.trim() || "unknown";
-    r = weeklyCopy({ backups: c.backups, offsite: c.offsite, force, gameOn });
+    r = weeklyCopy({ backups: c.backups, offsite: c.offsite, log: path.join(panel, "logs", "start-malus.log"), force, gameOn });
   } catch (e) { r = { state: "fail", why: e.message }; }
   const line = r.state === "copied" ? `copied ${r.name}, ${(r.bytes / 1e6).toFixed(0)} MB${r.pruned.length ? `; removed ${r.pruned.join(", ")}` : ""}` : `${r.state}: ${r.why}`;
   console.log(line);

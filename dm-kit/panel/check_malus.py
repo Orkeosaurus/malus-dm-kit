@@ -116,28 +116,31 @@ def made_at(path):
 
 
 ONLINE = 0x400000 | 0x1000     # Windows' marks on a file whose data is online only (recall on access, offline)
+WORLD = re.compile(r"malus-\d{4}-\d\d-\d\d_\d{6}(\.zip)?$")      # Start Malus's own backups, and the weekly zips of them
+OPEN_ONEDRIVE = "Open OneDrive from the Start menu and sign in if it asks."
 
 
-def offsite_state(c, backups=(), now=None, attrs=lambda p: getattr(os.stat(p), "st_file_attributes", 0)):
+def offsite_state(c, now=None, attrs=lambda p: getattr(os.stat(p), "st_file_attributes", 0)):
     """The weekly copy off the PC (tools/weekly-copy.mjs zips the newest backup into OneDrive): (words, None) when it
-    is in order, else (words, what to do). An emptied file is one OneDrive has uploaded. backups: Start Malus's own."""
-    now = now or time.time()
-    zips = sorted(glob.glob(os.path.join(c["offsite"], "malus-*.zip")))
+    is in order, else (words, what to do). An emptied file is one OneDrive has uploaded. Late = the last copy is over
+    9 days old (it is due after 7) and a newer backup has waited over 2."""
+    now, day = now or time.time(), 86400
+    zips, backups = ([p for p in sorted(glob.glob(os.path.join(c[k], "malus-*"))) if WORLD.match(os.path.basename(p))]
+                     for k in ("offsite", "backups"))
+    last = made_at(zips[-1]) if zips else 0
+    late = any(last < made_at(b) < now - 2 * day for b in backups) and (not zips or now - os.path.getmtime(zips[-1]) > 9 * day)
+    fix = "Leave the PC on for half an hour with no game running. If this still shows, tell Claude." if late else None
     if not zips:
-        return "no copy in OneDrive yet", "Tell Claude if this still shows tomorrow."
+        return "no copy in OneDrive yet", fix
     up = [z for z in zips if attrs(z) & ONLINE]
+    stuck = zips[-1] not in up and now - os.path.getmtime(zips[-1]) > day
     if not up:
-        if now - os.path.getmtime(zips[0]) < 86400:
-            return "the first copy is on its way to OneDrive", None
-        return "no copy has reached OneDrive", "Open OneDrive from the Start menu and sign in if it asks."
-    days = (now - made_at(up[-1][:-4])) / 86400
-    words = f"the copy in OneDrive is from {days:.0f} day{'' if round(days) == 1 else 's'} ago"
-    if up[-1] != zips[-1] and now - os.path.getmtime(zips[-1]) > 86400:
-        return words + ", and a newer one has not uploaded", "Open OneDrive from the Start menu and sign in if it asks."
-    waiting = [b for b in backups if made_at(zips[-1][:-4]) < made_at(b) < now - 86400]
-    if waiting and now - os.path.getmtime(zips[-1]) > 9 * 86400:
-        return words + ", and the weekly copy has stopped", "Tell Claude: the weekly copy to OneDrive has stopped."
-    return words, None
+        return ("no copy has reached OneDrive", OPEN_ONEDRIVE) if stuck else ("the first copy is on its way to OneDrive", None)
+    days = round((now - made_at(up[-1])) / day)
+    words = f"the copy in OneDrive is from {days} day{'' if days == 1 else 's'} ago"
+    if stuck:
+        return words + ", and a newer one has not uploaded", OPEN_ONEDRIVE
+    return words + (", and the weekly copy is late" if late else ""), fix
 
 
 def check_backup(c, st):
@@ -158,7 +161,7 @@ def check_backup(c, st):
         return result("backup", "World backup", "warn", f"The last backup reported errors ({name}).", 'Run "Start Malus" again.')
     if hours > c["backup_max_hours"]:
         return result("backup", "World backup", "warn", f"The newest backup is {hours:.0f} hours old ({name}).", 'Run "Start Malus" again before you play.')
-    words, fix = offsite_state(c, glob.glob(os.path.join(c["backups"], "malus-*"))) if c.get("offsite") else ("", None)
+    words, fix = offsite_state(c) if c.get("offsite") else ("", None)
     made = f"Made {ago(hours * 3600)}, {n} files ({name})" + (f"; {words}." if words else ".")
     return result("backup", "World backup", "warn" if fix else "ok", made, fix or "")
 

@@ -159,12 +159,16 @@ class Offsite(unittest.TestCase):
 
     def state(self, zips, backups=()):
         with tempfile.TemporaryDirectory() as d:
+            c = {"offsite": os.path.join(d, "OneDrive"), "backups": os.path.join(d, "J")}
+            for name in backups:
+                os.makedirs(os.path.join(c["backups"], name))
+            os.makedirs(c["offsite"])
             for name, copied_days_ago, _ in zips:
-                p = os.path.join(d, name)
+                p = os.path.join(c["offsite"], name)
                 open(p, "w").close()
                 os.utime(p, (self.NOW - copied_days_ago * 86400,) * 2)
             up = {name for name, _, uploaded in zips if uploaded}
-            return cm.offsite_state({"offsite": d}, backups, now=self.NOW, attrs=lambda p: 0x400000 if os.path.basename(p) in up else 0x20)
+            return cm.offsite_state(c, now=self.NOW, attrs=lambda p: 0x400000 if os.path.basename(p) in up else 0x20)
 
     def test_uploaded_is_in_order(self):
         words, fix = self.state([("malus-2026-12-22_120000.zip", 7, True), ("malus-2026-12-29_120000.zip", 0.5, True)])
@@ -182,14 +186,23 @@ class Offsite(unittest.TestCase):
             self.assertIn("OneDrive", words)
             self.assertIn("sign in", fix)
 
-    def test_a_weekly_copy_that_stopped_warns(self):
+    def test_a_late_weekly_copy_warns(self):
         old = [("malus-2026-12-10_120000.zip", 20, True)]
         self.assertIsNone(self.state(old, ["malus-2026-12-10_120000"])[1], "no newer backup, so nothing was due")
         self.assertIsNone(self.state(old, ["malus-2026-12-30_113000"])[1], "a backup of today has not had its turn")
-        self.assertIn("stopped", self.state(old, ["malus-2026-12-10_120000", "malus-2026-12-28_120000"])[1])
+        self.assertIsNone(self.state(old, ["malus-2026-12-26_120000-before-map"])[1], "a hand-named one is never copied")
+        words, fix = self.state(old, ["malus-2026-12-10_120000", "malus-2026-12-26_120000"])
+        self.assertIn("late", words)
+        self.assertIn("Leave the PC on", fix)
 
-    def test_none_yet_says_so(self):
-        self.assertIn("no copy", self.state([])[0])
+    def test_none_yet_warns_only_once_one_was_due(self):
+        self.assertEqual(self.state([], ["malus-2026-12-30_113000"]), ("no copy in OneDrive yet", None))
+        self.assertIsNotNone(self.state([], ["malus-2026-12-26_120000"])[1])
+
+    def test_other_files_in_the_folder_are_not_read(self):
+        words, fix = self.state([("malus-2026-12-29_120000.zip", 0.5, True), ("malus-old.zip", 90, True)])
+        self.assertIn("from 1 day ago", words)
+        self.assertIsNone(fix)
 
 
 class RepoSync(unittest.TestCase):

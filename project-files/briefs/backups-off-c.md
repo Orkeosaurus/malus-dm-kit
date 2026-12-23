@@ -39,21 +39,23 @@ only a 5.2 GB page file, so what filled it is in folders (`disk-use.mjs` names t
 ## The weekly copy off the PC (part 2)
 
 Dustin's card, 2026-12-23 12:18 AM ET: "OneDrive, by itself". `tools/weekly-copy.mjs`: once a week, with no game on, the
-newest `malus-world` backup is zipped on J:, read back, and copied into `C:\Users\daldr\OneDrive\Malus Backups`; two are
-kept. Each zip is then marked "free up space": OneDrive empties its copy on C: only once the file is safe online, so an
+newest `malus-world` backup, if Start Malus's log calls it "ok", is zipped on J:, read back, and copied into
+`C:\Users\daldr\OneDrive\Malus Backups`; two are kept, and the newest one that uploaded always stays. Each zip is then marked "free up space": OneDrive empties its copy on C: only once the file is safe online, so an
 emptied zip is the proof that it uploaded, and Check Malus's World backup row reads that. Read on the PC 12-23: OneDrive
 has an account but was not running, so its sign-in and room are not proved. His card, 12-23 3:42 AM ET: "Yes, keep it
 running". The scheduled task "Malus repo sync" starts the script every 15 minutes (`tools/sync-hidden.vbs`, a second hidden
-run beside the sync); it ends at once when no copy is due, and it leaves a backup under 10 minutes old for the next run.
-Check Malus warns when a copy has not uploaded within a day, and when a newer backup has waited over 9 days.
+run beside the sync); it ends at once when no copy is due. A failed copy is tried again on each run.
+Check Malus warns when a copy has not uploaded within a day, and when the last copy is over 9 days old while a newer
+backup has waited over 2.
 
 PC check, no Foundry needed:
 
-1. OneDrive runs and starts with Windows.
-2. `node tools/weekly-copy.mjs --now` prints `copied malus-....zip, N MB`; a second run prints `idle: ... is already there`.
-3. Within the hour the zip is online only (`attrib` shows `O` or `U` and it takes no room on C:), and Check Malus's World
-   backup row says when the copy in OneDrive is from.
-4. The next scheduled run leaves no window on the screen and no error in `weekly-copy.log`.
+1. OneDrive runs, is signed in, has room, and starts with Windows (`HKCU\...\CurrentVersion\Run`).
+2. The scheduled task makes the first copy by itself (`schtasks /Run /TN "Malus repo sync"`): `malus-....zip` appears in the
+   OneDrive folder with no window on the screen. Then `node tools/weekly-copy.mjs --now` prints `idle: ... is already there`.
+3. Within the hour the zip has uploaded: it takes no room on the disk (`attrib` shows `O`, or its `0x400000` mark is on;
+   `U` alone proves nothing, the script sets that), Node's `blocks` for it is 0, and Check Malus's World backup row says when
+   the copy in OneDrive is from.
 
 ## What it touches
 
