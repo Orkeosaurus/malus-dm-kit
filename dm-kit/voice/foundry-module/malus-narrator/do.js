@@ -427,7 +427,13 @@ export async function runLine(line, env) {
     if (f.error) return `failed: ${f.error}`;
     const t = env.tests === undefined ? globalThis.MalusTests : env.tests;
     if (!t?.line) return "failed: the test engine is not loaded in the table's window (press F5 there)";
-    return String((await t.line({ op: a.op, actor: f.hit, test: a.test ?? null })) ?? "failed: no answer");
+    const said = String((await t.line({ op: a.op, actor: f.hit, test: a.test ?? null })) ?? "failed: no answer");
+    // a player's cast still to be applied is owed too (magic-pc.js, #93 Build 2a)
+    const m = env.magic === undefined ? globalThis.MalusMagic : env.magic;
+    const casts = a.op === "drop" ? (await m?.dropCasts?.(f.hit, a.test ?? null)) ?? [] : [];
+    if (!casts.length) return said;
+    const gone = `${casts.join(", ")}: cast and not applied, let go`;
+    return /^ok/.test(said) && !/owed no such test/.test(said) ? `${said.replace(/\.?$/, ".")} ${gone}.` : `ok: ${gone}.`;
   }
 
   if (form === "extended") {                                // the DM ends an Extended Test (tests.js, #90 Build 2)

@@ -21,7 +21,7 @@ import { tokenNamed, openTable, locationName } from "./fight.js";
 import { setTimeout, clearTimeout } from "./clock.js";   // timers that keep time in a covered window (#52)
 import * as PC from "./magic-pc.js";
 
-export const BUILD = "magic 2026-12-20 #93 B2a r2 (a player's cast from the sheet: the dialog filled, the miscast's wait, the gold apply button, held power; standing modifiers on lines too) after B1 r5";   // change it with every push: the PC test reloads a login that runs another
+export const BUILD = "magic 2026-12-20 #93 B2a r3 (a player's cast from the sheet: the dialog filled, the miscast's wait, the gold apply button, held power; standing modifiers on lines too) after B1 r5";   // change it with every push: the PC test reloads a login that runs another
 const MOD = "malus-narrator";
 const CHANNEL = "module.malus-narrator";
 const G = () => globalThis.game;
@@ -52,8 +52,7 @@ const nameOf = (t) => t?.name ?? t?.actor?.name ?? "someone";
 const sideOf = (t) => Number(t?.disposition ?? t?.document?.disposition ?? 0);
 function loresOf(actor, item) {
   const out = [];
-  const lore = item?.system?.lore?.value;
-  if (lore) out.push(lore);
+  for (const l of [item?.system?.lore?.value].flat()) if (l) out.push(l);   // a list since 10.x ([""] for an Arcane spell)
   for (const t of actor?.itemTypes?.talent ?? []) {
     const m = String(t.name ?? "").match(/^(?:Arcane Magic|Chaos Magic|Dark Magic)\s*\(([^)]+)\)/i);
     if (m) out.push(m[1]);
@@ -65,9 +64,8 @@ const windsOf = (lores) => lores.map((l) => config().magicWind?.[l] ?? config().
 // what a standing modifier tied to one Lore ("+1 SL Ghyran") is matched with: the spell's own Lore; a Petty or Arcane
 // spell (no Lore of its own) is cast with its caster's Lore, so their Arcane Magic talents' Lores
 function spellLoresOf(actor, item) {
-  const own = String(item?.system?.lore?.value ?? "").trim();
-  if (own && !["petty", "arcane", "none"].includes(lc(own))) return [own];
-  return loresOf(actor, null);
+  const own = loresOf(null, item).filter((l) => !["petty", "arcane", "none"].includes(lc(l)));
+  return own.length ? own : loresOf(actor, null);
 }
 function armourOf(actor) {
   const out = [], st = actor?.status?.armour ?? actor?.system?.status?.armour ?? {};
@@ -447,6 +445,6 @@ export function initMagic() {
       scripted, damaging, inFight, strip });
   } catch (e) { console.error("Malus magic | a player's caster (Build 2a)", e); }
   globalThis.MalusMagic = Object.assign(M, { line, touched, influence, statusLine, ask, onResist,
-    offers: PC.offers, takes: PC.takes, standing: PC.standing, interrupt: PC.interrupt, vent: PC.vent, heldOf: PC.heldOf });
+    offers: PC.offers, takes: PC.takes, standing: PC.standing, interrupt: PC.interrupt, vent: PC.vent, heldOf: PC.heldOf, dropCasts: PC.dropCasts });
   console.log("Malus magic | ready");
 }

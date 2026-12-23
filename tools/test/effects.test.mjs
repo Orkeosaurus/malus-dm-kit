@@ -758,6 +758,18 @@ function fakeMagic({ tokens = {}, users, active = "s1", on = true } = {}) {
 }
 const tokDoc = (t, o = {}) => ({ id: t.id, name: o.name ?? t.id, hidden: !!o.hidden, actorId: o.actorId ?? null, actor: o.actor ?? null, object: t });
 
+test("targetsBefore: a reroll's card or a +1 SL has lost its targets: the player's card flag, else the card it rerolls", () => {
+  const first = card({ id: "m1", targets: [{ scene: "s1", token: "T1" }] });
+  const again = card({ id: "m2" }), third = card({ id: "m3" });
+  again.system.testData.context.previousMessage = "m1"; third.system.testData.context.previousMessage = "m2";
+  const get = (id) => ({ m1: first, m2: again })[id] ?? null;
+  assert.deepEqual(E.magicFacts(third).targets, []);
+  assert.deepEqual(E.targetsBefore(third, get), [{ tokenId: "T1", sceneId: "s1" }]);
+  const flagged = { ...card({ id: "m4" }), flags: { "malus-narrator": { pcMagic: { sceneId: "s1", targets: [{ id: "T2", name: "Goblin" }] } } } };
+  assert.deepEqual(E.targetsBefore(flagged, get), [{ tokenId: "T2", sceneId: "s1" }], "a +1 SL rolls the same card again");
+  assert.deepEqual(E.targetsBefore(card({ id: "m5" }), get), [], "cast at nobody");
+});
+
 test("playMagic: one sequence for a card, at the caster's token now; on another scene or with effects off nothing", () => {
   fakeMagic({ tokens: { C: tokDoc(TOKENS.attacker), T1: tokDoc(TOKENS.defender) } });
   MockSequence.made = [];

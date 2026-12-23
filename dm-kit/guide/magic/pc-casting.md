@@ -8,8 +8,9 @@ The player casts from their own sheet, with their own dialog. Code has already d
 - **A miscast** after a failed roll waits up to 15 seconds (30 for a Major) for a reroll, then code rolls it in the
   open. While `a player's cast waits` stands, tell nothing of the cast or the miscast and apply nothing.
 - **What lands**: with nothing to choose, code uses the spell and applies its damage and scripted effects at once.
-  With a boon, spare SL or no target, it waits for the player's gold button, owed and never timed out; the table state
-  says "<PC>'s <spell> is cast, not yet applied". A touch in a fight waits for the player's own Brawling roll.
+  With a boon, spare SL or no target, it waits for the player's gold button, owed and never timed out; the table
+  state says "<PC>'s <spell> is cast, not yet applied" (no longer applies: `> Do: owed drop <PC>`). A touch in a
+  fight waits for the player's own Brawling roll.
 - **The answer** is one `[Magic, from the DM Helper: a player's cast. ...]` turn with all of it: the roll with what
   was added, the miscast, the player's overcasts and boon, who took what. Tell what it gave; never roll or apply any
   of it. A miscast is yours to apply by its text (`> Damage:`, `> Do: condition`, `> Do: sheet`, a standing

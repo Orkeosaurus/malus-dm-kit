@@ -252,7 +252,7 @@ export function answerLine(f) {
     out.push(`${f.caster} prayed for ${f.spell}: ${testText(f.test)}${modText}. ${f.outcome === "granted" ? "The prayer is granted." : "The prayer is refused: nothing happens."}`);
   } else {
     const cn = `Casting Number ${f.cn}${f.channelled ? ` (${f.channelled} SL channelled before)` : ""}`;
-    out.push(`${f.caster} cast ${f.spell}: ${testText(f.test)}${modText}, ${cn}. ${f.outcome === "cast" ? "It is cast." : "The casting failed: nothing happens."}`);
+    out.push(`${f.caster} cast ${f.spell}: ${testText(f.test)}${modText}, ${cn}. ${f.outcome === "cast" ? "It is cast." : f.short ? `The Test passed, but its SL is short of the Casting Number: nothing happens.${f.short.fortune ? " They hold Fortune: +1 SL is theirs to add." : ""}` : "The casting failed: nothing happens."}`);
   }
   if (f.critical) out.push(`A Critical Casting${f.boon ? `: ${BOON_NAME[f.boon]}${f.pc ? ", the player's pick" : ""}` : ""}.`);
   for (const t of f.tables ?? []) {
@@ -419,6 +419,11 @@ export const comingLine = ({ caster, labels = [], seconds }) =>
 export const holdLine = ({ caster, player, spell, labels = [], seconds }) =>
   `${WAIT_TAG} ${caster}'s ${spell} failed and ${listWords(labels.map((l) => `a ${l}`))} waits on ${player ?? "their player"} (they may reroll; up to ${Math.max(1, Math.round(Number(seconds) || 0))} seconds). ` +
   "Code rolls it and tells you. Until that line comes: tell nothing of the cast or the miscast, and apply nothing.";
+
+// a +1 SL (Fortune) or an edit after the DM had the roll's result, or after code had applied it
+export const changedText = ({ was, now }) => `The roll changed after you had its result: ${signed(was)} SL before, ${signed(now)} SL now (a +1 SL, or an edit). This result stands in place of that one.`;
+export const lateChangeText = ({ caster, spell, was, now }) =>
+  `${PC_TAG} ${caster}'s ${spell}: its roll changed after code had applied it (${signed(was)} SL before, ${signed(now)} SL now): code applies nothing more. If the SL buys something, rule it by the spell's text.`;
 
 // ---------------------------------------------------------------- what a successful cast still waits for
 // The player's own choices, never code's: a Critical Casting's boon, the spare SL they may overcast with, and a target

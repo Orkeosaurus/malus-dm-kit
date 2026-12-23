@@ -16,13 +16,15 @@
 //   1. probe: the cast test's class and fields, the dialog's inputs, a grimoire's Casting Number, the card's buttons,
 //      the core's ActiveEffect duration fields, an applied effect's origin
 //   2. the dialog filled: armour (a Mail Shirt; with Arcane Magic (Metal) it does not count), Malignant Influence
-//      ticked, a standing -10 shown and added at the roll; the DM's one turn names them
+//      ticked, a standing -10 shown and added at the roll (the skill less 10 is what is rolled against); the DM's one
+//      turn names them
 //   3. "> Do: casting <copy>, none": no dialog, the reason shown; "off" takes it off
 //   4. an NPC's "> Cast:" counts "> Do: casting here, -1 SL"
 //   5. a failed roll's miscast waits (Fortune 1): the table's line, the gold "take it now"; pressed: rolled at once;
 //      a Fortune reroll inside the wait counts and the first miscast is never rolled; a Critical Casting: its miscast
 //      rolled at once, the boon on a gold button
-//   6. a damaging spell with no spare SL: applied at once; with spare SL: owed, the gold apply button, then applied
+//   6. a damaging spell with no spare SL: applied at once; 1 SL short: told so, then the player's Fortune +1 SL casts
+//      it and it lands; with spare SL: owed, the gold apply button, then applied
 //   7. a lasting spell cast twice: the second opens no dialog and names who it is on
 //   8. held power: the table state, "> Do: interrupt" gives the owed Hard Cool Test, a fail empties it with a Minor
 //      Miscast; "> Do: vent" empties it; in a fight "Channel until success" is off
@@ -155,6 +157,8 @@ try {
   keepC = await inPage(({ id }) => { const a = game.actors.get(id); return { wounds: a.system.status.wounds.value, fortune: a.system.status.fortune?.value ?? 0,
     items: a.items.map((i) => i.id), effects: a.effects.map((e) => e.id) }; }, C);
   // the Test Target: a second Core Human, two squares away, seen by the player
+  const old = await ask("dropCasts", { actorId: C.id });
+  if (old.length) info(`casts of the copy's still owed from an earlier run, let go: ${old.join(", ")}`);
   const blk = await freeBlock(2, 1);
   tgt = await inPage(async ({ TARGET, blk }) => {
     const hub = window.__ft.hub();
@@ -186,7 +190,8 @@ try {
     const dart = missile[0], bolt = missile.find((x) => Number(x.system?.cn?.value) > 0);
     if (dart) out.dart = { id: (await give(A, dart)).id, name: dart.name, cn: Number(dart.system.cn.value) }; else out.missing.push("a magic missile");
     if (bolt) {
-      out.bolt = { id: (await give(A, bolt)).id, name: bolt.name, cn: Number(bolt.system.cn.value), lore: bolt.system?.lore?.value ?? "" };
+      // memorised (the pack's spells are not: PC run 1) and of a Lore, so that it is channelled with that Lore's Wind
+      out.bolt = { id: (await give(A, bolt, { system: { memorized: { value: true }, lore: { value: ["fire"] } } })).id, name: bolt.name, cn: Number(bolt.system.cn.value), lore: "fire" };
       out.old = { id: (await give(A, bolt, { name: `${bolt.name} (grimoire)`, system: { memorized: { value: false } } })).id, name: `${bolt.name} (grimoire)` };
     } else out.missing.push("a magic missile with CN above 0");
     if (dart) out.npcDart = { id: (await give(B, dart)).id };
@@ -194,8 +199,9 @@ try {
     for (const e of spells.filter((x) => !/^touch/i.test(String(x.system?.range?.value ?? "")) && !x.system?.magicMissile?.value).sort(byCn)) {
       const d = await doc(e);
       const fx = [...(d.targetEffects ?? [])].find((f) => f.system?.transferData?.documentType !== "Item" && !(f.system?.scriptData ?? []).length
-        && !(f.system?.transferData?.avoidTest?.prevention));
-      if (fx) { out.lasting = { id: (await give(A, e)).id, name: e.name, cn: Number(e.system?.cn?.value ?? 0), effect: fx.name }; break; }
+        && (f.system?.transferData?.avoidTest?.value ?? "none") === "none");
+      // its Casting Number set to 0 on the copy's own: the check is what lasts, not the casting
+      if (fx && !/^you$/i.test(String(d.system?.target?.value ?? ""))) { out.lasting = { id: (await give(A, e, { system: { cn: { value: 0 }, memorized: { value: true } } })).id, name: e.name, cn: 0, effect: fx.name }; break; }
     }
     if (!out.lasting) out.missing.push("a lasting spell whose effect has no test or script");
     const touch = spells.filter((x) => /^touch/i.test(String(x.system?.range?.value ?? ""))).sort(byCn)[0];
@@ -219,7 +225,7 @@ try {
     const dur = foundry.documents?.ActiveEffect?.schema?.fields?.duration ?? CONFIG.ActiveEffect?.documentClass?.schema?.fields?.duration;
     out.duration = dur?.fields ? Object.keys(dur.fields) : null;
     out.channelSetup = typeof A.setupChannell;
-    out.fortune = typeof A.useFortuneOnRoll;
+    out.fortune = typeof game.wfrp4e?.rolls?.TestWFRP?.prototype?.useFortune;
     out.wom = { overcast: game.settings.get("wfrp4e", "useWoMOvercast"), influence: game.settings.get("wfrp4e", "useWoMInfluences"), channelling: game.settings.get("wfrp4e", "useWoMChannelling") };
     return out;
   }, { id: C.id, foe: setup.foe }, 180000);
@@ -280,6 +286,7 @@ try {
   // one cast from the player's window: the dialog read, submitted; -> {dialog, casts (code's records), lines (the DM's)}
   async function cast(item, die, o = {}) {
     await closeDialogs();
+    await inPage(async ({ uuid }) => { const a = fromUuidSync(uuid), w = a.system.status.wounds; if (w.value < w.max) await a.update({ "system.status.wounds.value": w.max }); return true; }, tgt);   // no Critical Wound on the way
     const t0 = Date.now() - 500, n0 = await nLines();
     await startCast(item, die, o);
     const dl = await waitFor(dialog, 15000);
@@ -349,9 +356,11 @@ try {
   const said2 = r.lines.find((l) => l.startsWith(`[Magic, from the DM Helper: a player's cast.`)) ?? "";
   check(/a standing modifier/.test(said2) && /Malignant Influence here \(a test shard\)/.test(said2), "2. the DM's one turn names what code added", said2);
   check(r.lines.filter((l) => l.startsWith("[Magic, from the DM Helper: a player's cast.")).length === 1, "2. one turn for the cast", r.lines);
-  const C2 = await inPage(({ id }) => { const m = game.messages.get(id); const t = m?.system?.test; return t ? { target: t.result?.target, sl: t.result?.SL, roll: t.result?.roll, slBonus: t.preData?.slBonus, mod: t.preData?.testModifier, mi: t.preData?.malignantInfluence, fill: t.preData?.options?.malusFill } : null; }, { id: r.card?.id });
+  const C2 = await inPage(({ id }) => { const m = game.messages.get(id); const t = m?.system?.test; const k = t?.actor?.itemTypes?.skill?.find((x) => x.name === "Language (Magick)"); return t ? { skill: k?.system?.total?.value ?? null, target: t.result?.target, sl: t.result?.SL, roll: t.result?.roll, slBonus: t.preData?.slBonus, mod: t.preData?.testModifier, mi: t.preData?.malignantInfluence, fill: t.preData?.options?.malusFill } : null; }, { id: r.card?.id });
   info(`2. the card: ${j(C2)}`);
   check(C2?.fill?.tens === -10 && C2?.mi === true, "2. the -10 and Malignant Influence were on the roll itself", C2);
+  check(C2?.skill != null && C2.target === C2.skill - 10, `2. the roll was made against the skill less 10 (${C2?.skill} - 10)`, C2);   // PC run 1: the number on the test is not enough
+  const T = C2?.skill ?? 50;   // what the later casts are rolled against: no standing -10 on them
   const bonus = C2 ? Number(String(C2.sl).replace(/^\+/, "")) - (tens(C2.target) - tens(C2.roll)) : 0;
   await doLine(`> Do: casting ${PCT}, off`);
   await ask("influence", { on: false });
@@ -379,7 +388,8 @@ try {
   await ask("influence", { on: true, why: "a test shard" });
   r = await cast(kit.dart.id, 96, { wait: 6000 });
   const st5 = (await castsSince(r.t0)).at(-1);
-  const posted = await inPage(() => game.messages.contents.slice(-6).map((m) => String(m.content).replace(/<[^>]+>/g, "").trim()));
+  const postedSince = (t0) => inPage((t0) => game.messages.contents.filter((m) => m.timestamp >= t0).map((m) => String(m.content).replace(/<[^>]+>/g, " ").replace(/\s+/g, " ").trim()), t0);
+  const posted = await postedSince(r.t0);
   check(st5?.state === "waiting" && posted.some((x) => /A Minor Miscast is coming for .*: they may reroll \(Fortune or a Dark Deal\) within 15 seconds/.test(x)), "5. a failed roll with a miscast waits; the table sees one line", { st5, posted });
   const g5 = await waitFor(async () => { const g = await gold(); return g.some((x) => /take the Minor Miscast now/.test(x)) ? g : null; }, 8000);
   check(!!g5, "5. the player's gold \"take it now\" button", g5);
@@ -390,38 +400,64 @@ try {
     await inPage(async ({ id }) => { await game.actors.get(id).update({ "system.status.fortune.value": 1 }); return true; }, C);
     r = await cast(kit.dart.id, 96, { wait: 6000 });
     const first = (await castsSince(r.t0)).at(-1);
-    const how = await inPlayer(async ({ id, msg }) => { try { await game.actors.get(id).useFortuneOnRoll(game.messages.get(msg), "reroll"); return "rerolled"; } catch (e) { return String(e?.message ?? e); } }, { id: C.id, msg: first?.id });
-    info(`5. the player's Fortune reroll inside the wait: ${how}`);
-    await sleep(4000);
-    const recs = await castsSince(r.t0);
-    check(first?.state === "waiting" && recs.find((c) => c.id === first.id)?.state === "rerolled" && recs.length >= 2, "5. a reroll inside the wait counts: the first cast is marked rerolled, the reroll is its own cast", recs);
-    const last = recs.at(-1);
-    if (last?.state === "waiting") { await pressGold("now"); await sleep(3000); }
-    const firsts = (await linesSince(r.n0)).filter((l) => /Minor Miscast, rolled in the open/.test(l));
-    check(firsts.length <= 1, "5. the first roll's miscast was never rolled (one at most: the reroll's own, if it failed too)", await linesSince(r.n0));
-  } else info("5. the system has no useFortuneOnRoll: the reroll inside the wait was not checked (try at the table)");
+    const good = rollFor(kit.dart.cn, T, bonus) ?? 40;
+    const n5 = await nLines();
+    const how = await inPlayer(({ msg, die }) => {   // as the options note's Reroll and the card's menu spend it, its die set
+      const t = game.messages.get(msg)?.system?.test;
+      if (!t) return "no test on the card";
+      const dice = t.rollDices.bind(t);
+      t.rollDices = async function () { this.preData.roll = die; return dice(); };
+      t.useFortune("reroll");   // the system does not wait for its own reroll
+      return "rerolled";
+    }, { msg: first?.id, die: good });
+    info(`5. the player's Fortune reroll inside the wait, on ${good}: ${how}`);
+    const recs = await waitFor(async () => { const c = await castsSince(r.t0); return c.length >= 2 && !["new", "applying", "cast"].includes(c.at(-1).state) && c.find((x) => x.id === first?.id)?.state !== "waiting" ? c : null; }, 15000) ?? await castsSince(r.t0);
+    await sleep(1000);
+    check(first?.state === "waiting" && recs.find((c) => c.id === first.id)?.state === "rerolled" && recs.length === 2, "5. a reroll inside the wait counts: the first cast is marked rerolled, the reroll is its own cast", recs);
+    const said5b = (await linesSince(n5)).filter((l) => l.startsWith("[Magic, from the DM Helper: a player's cast.]") || l.startsWith("[Magic, from the DM Helper: a player's cast. "));
+    info(`5. ${said5b.join(" || ")}`);
+    check(said5b.length === 1 && /A reroll: it stands in place of the first roll/.test(said5b[0]) && !/Minor Miscast/.test(said5b[0].replace(/Malignant Influence here \([^)]*\): a failed cast or channel is a Minor Miscast/g, "")),
+      "5. one turn, for the reroll alone: the first roll's miscast is never rolled", said5b);
+    check(new RegExp(`${rx(TARGET)}: \\d+ damage`).test(said5b[0] ?? "") && recs.at(-1)?.state === "applied", "5. the reroll keeps the target and lands on it", { said5b, last: recs.at(-1) });
+    const fills = await inPage((ids) => ids.map((id) => { const p = game.messages.get(id)?.system?.test?.preData; return p ? { slBonus: p.slBonus, mod: p.testModifier, fill: p.options?.malusFill } : null; }), recs.map((c) => c.id));
+    info(`5. what code added, on the first roll and on the reroll: ${j(fills)}`);
+    check(fills.length === 2 && fills[0]?.slBonus === fills[1]?.slBonus && fills[0]?.mod === fills[1]?.mod, "5. the reroll carries the same numbers: nothing added twice", fills);
+  } else fail("5. the system's test has useFortune: the reroll inside the wait can be checked", kit.fortune);
   await ask("influence", { on: false });
-  const crit = [11, 22, 33, 44, 55].filter((x) => x <= (C2?.target ?? 0)).at(-1);
+  const crit = [11, 22, 33, 44, 55].filter((x) => x <= T).at(-1);
   if (crit) {
     r = await cast(kit.dart.id, crit);
-    const posted5 = await inPage(() => game.messages.contents.slice(-6).map((m) => String(m.content).replace(/<[^>]+>/g, " ").replace(/\s+/g, " ").trim()));
+    const posted5 = await postedSince(r.t0);
     check(r.card?.state === "owed" && (r.card?.waits ?? []).includes("boon"), "5. a Critical Casting: owed until the player picks the boon", r.card);
-    check(posted5.some((x) => /Minor Miscast/i.test(x)) && !posted5.some((x) => /Minor Miscast is coming/.test(x)), "5. its Minor Miscast rolled at once (no wait after a success)", posted5);
+    check((r.card?.f?.tables ?? []).some((t) => /Minor Miscast/.test(t.label) && t.roll) && !posted5.some((x) => /Minor Miscast is coming/.test(x)), "5. its Minor Miscast rolled at once (no wait after a success)", { tables: r.card?.f?.tables, posted5 });
     const g5c = await waitFor(async () => { const g = await gold(); return g.find((x) => /Critical Wound|Total Power|Unstoppable Force/.test(x)) ?? null; }, 8000);
     check(!!g5c, "5. the boon on the player's gold button", await gold());
     if (g5c) info(`5. pressed: ${await pressGold(g5c)}`);
     const said5c = await waitFor(async () => (await linesSince(r.n0)).find((l) => l.startsWith("[Magic, from the DM Helper: a player's cast.")), 15000);
     check(/the player's pick/.test(said5c ?? ""), "5. one turn after the pick, naming the boon as the player's pick", said5c);
-  } else info(`5. no double at or under ${C2?.target}: the Critical Casting check was skipped`);
+  } else info(`5. no double at or under ${T}: the Critical Casting check was skipped`);
 
   // ---------- 6. applied at once; owed with spare SL ----------
-  const T = C2?.target ?? 50;
   const exact = rollFor(kit.bolt.cn, T, bonus);
   if (exact != null) {
     r = await cast(kit.bolt.id, exact);
     info(`6. ${r.lines.join(" || ")}`);
     check(r.card?.state === "applied" && r.lines.some((l) => /It is cast\./.test(l) && new RegExp(`${rx(TARGET)}: \\d+ damage`).test(l)), "6. no spare SL, a target: used and applied at once, one turn", r);
   } else info(`6. no d100 gives exactly ${kit.bolt.cn} SL against ${T}: the apply-at-once check was skipped`);
+  const near = rollFor(kit.bolt.cn - 1, T, bonus);
+  if (near != null) {
+    await inPage(async ({ id }) => { await game.actors.get(id).update({ "system.status.fortune.value": 1 }); return true; }, C);
+    r = await cast(kit.bolt.id, near);
+    check(r.card?.state === "told" && r.lines.length === 1 && /The Test passed, but its SL is short of the Casting Number: nothing happens\. They hold Fortune: \+1 SL is theirs to add\./.test(r.lines[0]), "6. 1 SL short: told so at once, with their Fortune named", r);
+    const n6 = await nLines();
+    info(`6. the player's Fortune, +1 SL on that card: ${await inPlayer(({ msg }) => { const t = game.messages.get(msg)?.system?.test; if (!t) return "no test on the card"; t.useFortune("addSL"); return "added"; }, { msg: r.card?.id })}`);
+    const said6b = await waitFor(async () => (await linesSince(n6)).find((l) => l.startsWith("[Magic, from the DM Helper: a player's cast.")), 15000);
+    await sleep(1500);
+    const all6b = await linesSince(n6);
+    info(`6. ${all6b.join(" || ")}`);
+    check(all6b.length === 1 && /It is cast\./.test(said6b ?? "") && /The roll changed after you had its result/.test(said6b ?? "") && new RegExp(`${rx(TARGET)}: \\d+ damage`).test(said6b ?? ""),
+      "6. the +1 SL casts it: one more turn, and it lands on the target it was cast at", all6b);
+  } else info(`6. no d100 gives exactly ${kit.bolt.cn - 1} SL against ${T}: the +1 SL check was skipped`);
   const spare = rollFor(Math.max(kit.dart.cn + 2, 2), T, bonus) ?? 12;
   r = await cast(kit.dart.id, spare);
   check(r.card?.state === "owed" && (r.card?.waits ?? []).includes("overcast"), "6. spare SL: owed, waiting for the player", r.card);
@@ -501,6 +537,8 @@ try {
   if (combatId) await inPage(async (id) => { await game.combats.get(id)?.delete(); return true; }, combatId).catch(() => {});
   await ask("influence", { on: false }).catch(() => {});
   for (const l of [`> Do: casting ${PCT}, off`, "> Do: casting here, off"]) await doLine(l).catch(() => {});
+  const casts = await ask("dropCasts", { actorId: C.id }).catch(() => []);
+  if (casts.length) info(`the copy's casts still owed at the end, let go: ${casts.join(", ")}`);
   const mine = await inPage(async ({ id }) => (await MalusTests.dropOwed({ actor: game.actors.get(id) })).length, C).catch(() => "?");
   info(`this test's owed entries dropped at the end: ${mine}`);
   if (keepC) {

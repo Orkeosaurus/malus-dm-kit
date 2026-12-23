@@ -259,6 +259,21 @@ test("casting, praying, interrupt, vent (#93 Build 2a): magic-pc.js gets the tok
   assert.match(await run(w, "casting", { kind: "casting", who: tok, tens: -10 }), /^failed: magic by code is not loaded/);
 });
 
+test("owed drop (#90, #93 Build 2a): the owed tests, and a player's cast still to be applied", async () => {
+  const w = world(), who = "Miri Starling (Tutorial)";
+  let casts = [], said = "ok: Miri owed no such test";
+  w.env.tests = { line: async () => said };
+  w.env.magic = { dropCasts: async (a, spell) => (a.name === who && (!spell || spell === "Dart") ? casts : []) };
+  assert.equal(await run(w, "owed", { op: "drop", actor: who }), said, "no cast owed: the test engine's own answer");
+  casts = ["Dart"];
+  assert.equal(await run(w, "owed", { op: "drop", actor: who }), "ok: Dart: cast and not applied, let go.");
+  assert.equal(await run(w, "owed", { op: "drop", actor: who, test: "Cool" }), said);
+  said = "ok: dropped Miri's Cool for Fear 2 (the troll)";
+  assert.equal(await run(w, "owed", { op: "drop", actor: who }), `${said}. Dart: cast and not applied, let go.`);
+  w.env.magic = null;
+  assert.equal(await run(w, "owed", { op: "drop", actor: who }), said);
+});
+
 test("options (#99): the PC's player is shown the full note by options.js; deadly passes on; a bad name fails", async () => {
   const w = world();
   const asked = [];

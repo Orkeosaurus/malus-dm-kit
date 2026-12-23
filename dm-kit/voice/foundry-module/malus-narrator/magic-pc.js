@@ -47,7 +47,7 @@ const warn = (text) => { try { globalThis.ui?.notifications?.warn?.(text, { perm
 
 let api = {};   // magic.js's own helpers (initPCMagic)
 const P = { recs: new Map(), waits: new Map(), heldRerolls: new Map(), heldBusy: new Map(), wounds: new Map(), asked: new Map(),
-  pending: null, busy: new Set(), log: [], touchCtx: new Map() };   // touchCtx: card id -> what a touch's landing needs (a reload loses one still open)
+  pending: null, busy: new Set(), log: [], sls: new Map(), touchCtx: new Map() };   // touchCtx: card id -> what a touch's landing needs (a reload loses one still open)
 const note = (x) => { P.log = [...P.log, { at: Date.now(), ...x }].slice(-60); };
 
 // ---------------------------------------------------------------- which test is a player's cast
@@ -184,7 +184,9 @@ function sayNotes(test, notes, tens = 0) {
     b.modifiersBreakdown = `${had}${had && !/(?:<br\s*\/?>|\n)\s*$/.test(had) ? br : ""}${notes.map((n) => `${esc(n)} (added by the rules)`).join(br)}${br}`;
   } catch (e) { console.warn("Malus magic | the card's list of modifiers", e); }
 }
-// after the dialog, before the roll: what code adds, set again whatever the player did with the fields
+// after the dialog, before the roll: what code adds, set again whatever the player did with the fields. The system has
+// worked a cast's target number out by then, its modifiers in it (preData.target, 10.1.2): the tens go on that too. Any
+// other test has no number of its own yet and adds testModifier when it is rolled.
 export function addFill(test, f) {
   const pd = test?.preData;
   if (!pd || !f) return null;
@@ -193,7 +195,10 @@ export function addFill(test, f) {
   if (f.tens) {
     const diff = Number(config().difficultyModifiers?.[pd.difficulty] ?? 0) || 0;
     tens = E.withinLimits({ base: (Number(pd.testModifier) || 0) + diff, add: f.tens });
-    if (tens) pd.testModifier = (Number(pd.testModifier) || 0) + tens;
+    if (tens) {
+      pd.testModifier = (Number(pd.testModifier) || 0) + tens;
+      if (Number(pd.target)) pd.target = Number(pd.target) + tens;
+    }
     if (tens !== f.tens) notes.push(`the standing modifiers' ${signed(f.tens)} cut to ${signed(tens)}: every modifier together stays within -30 to +60 (Core p. 153)`);
   }
   if (f.sl) pd.slBonus = (Number(pd.slBonus) || 0) + f.sl;
@@ -263,6 +268,17 @@ export function showNotes(app, el) {
 
 // ---------------------------------------------------------------- the card, in the table GM's window
 const flagOf = (m) => m?.getFlag?.(MOD, FLAG) ?? m?.flags?.[MOD]?.[FLAG] ?? null;
+// the cards code still has work on, however far back in the chat (an owed cast never times out): [[message, its flag]]
+const OPEN = ["waiting", "applying", "owed", "touch"];
+function openCards() {
+  const out = [];
+  for (const m of G().messages?.contents ?? [...(G().messages ?? [])]) {
+    if (!m?.flags?.[MOD]?.[FLAG]) continue;
+    const p = flagOf(m);
+    if (OPEN.includes(p?.state)) out.push([m, p]);
+  }
+  return out;
+}
 async function setState(msg, p) {
   P.recs.set(msg.id, p);
   try { await msg.setFlag(MOD, FLAG, p); } catch (e) { console.warn("Malus magic | the cast's flag", e); }
@@ -310,9 +326,8 @@ async function waitOn(msg, ms, mode) {
 export async function resumeCards() {
   if (!isTable()) return 0;
   let n = 0;
-  for (const msg of (G().messages?.contents ?? []).slice(-40)) {
-    const p = flagOf(msg);
-    if (!p || P.recs.has(msg.id) || !["waiting", "applying", "touch"].includes(p.state)) continue;
+  for (const [msg, p] of openCards()) {
+    if (P.recs.has(msg.id) || p.state === "owed") continue;
     P.recs.set(msg.id, { state: "resumed" });
     n++;
     if (p.state === "waiting") {
@@ -337,14 +352,24 @@ function boonsOf(item, res) {
   if (res.totalPower) return [];   // the system's own Total Power made the cast: that is its boon
   return api.damaging?.(item) ? ["wound", "power", "unstoppable"] : ["power", "unstoppable"];
 }
+// the tokens the player cast at. The system's own cast test sets them aside in context._targets and leaves
+// context.targets an empty list, so that no opposed test starts (10.1.2, PC run 1): both lists are read.
 function targetsOfTest(test, scene) {
-  const out = [];
-  for (const t of test?.context?.targets ?? test?.context?._targets ?? []) {
+  const out = [], c = test?.context ?? {};
+  for (const t of [...(c.targets ?? []), ...(c._targets ?? [])]) {
     const id = t?.token ?? t?.id ?? t?.document?.id;
     const td = id ? scene?.tokens?.get?.(id) : null;
     if (td && !out.some((x) => x.id === td.id)) out.push({ id: td.id, name: td.name });
   }
   return out;
+}
+// the same, for a card the system rolled again: a reroll or a +1 SL sets the already empty list aside a second time, so
+// the targets are lost. The first card has them: in our flag, else (not seen by this window) in its own test.
+function castAt(msg, test, prev, scene) {
+  const now = targetsOfTest(test, scene);
+  if (now.length) return now;
+  const pm = prev ? G().messages?.get?.(prev) : null;
+  return flagOf(msg)?.targets ?? flagOf(pm)?.targets ?? targetsOfTest(pm?.system?.test, scene);
 }
 const isCool = (test) => /^cool$/i.test(String(test?.item?.name ?? test?.skill?.name ?? "").trim());
 // createChatMessage, table GM: a player's cast or channel card
@@ -361,43 +386,68 @@ export async function onCard(msg) {
   P.recs.set(msg.id, { state: "new" });
   try { await playerCast(msg, test, prev); } catch (e) { console.error("Malus magic | a player's cast", e); }
 }
-async function playerCast(msg, test, prev, { resumed = false } = {}) {
+// updateChatMessage, table GM: a +1 SL (Fortune) or an edit rolls the same card again, with no new card and no turn from
+// the player's window (takes). An overcast on the card leaves its SL alone, so the SL says which it was.
+export async function onCardChanged(msg) {
+  if (!isTable() || msg?.type !== "test") return;
+  const p = flagOf(msg);
+  if (p?.sl === undefined || p.closed) return;
+  let test = null;
+  try { test = msg.system?.test; } catch { return; }
+  if (!test || !isPlayerCast(test)) return;
+  const sl = slOf(test.result?.SL), was = P.sls.get(msg.id) ?? p.sl;
+  if (sl === was) return;
+  P.sls.set(msg.id, sl);
+  try {
+    if (["told", "owed"].includes(p.state)) return await playerCast(msg, test, test.context?.previousMessage ?? null, { resumed: true, before: { ...p, sl: was } });
+    if (["applying", "applied", "touch"].includes(p.state)) await say(p.mode, E.lateChangeText({ caster: p.caster, spell: p.spell, was, now: sl }));
+  } catch (e) { console.error("Malus magic | a player's cast changed", e); }   // still waiting: its end reads the card again
+}
+// resumed: its reroll's wait is behind it. before: the flag of a card whose SL has changed since (its miscast is rolled)
+async function playerCast(msg, test, prev, { resumed = false, before = null } = {}) {
   const actor = test.actor, item = test.item ?? test.spell, kind = kindOf(test);
   const ctx = test.context ?? {}, res = test.result ?? {};
   const scene = (ctx.speaker?.scene && G().scenes?.get?.(ctx.speaker.scene)) || G().scenes?.active;
   const tok = tokenOfActor(actor, scene, ctx.speaker?.token);
   const mode = modeOf(scene);
   const caster = tok?.name ?? actor.name, spell = item?.name ?? "the spell";
-  const base = { actorId: actor.id, tokenId: tok?.id ?? null, sceneId: scene?.id ?? null, caster, spell, mode, kind, at: Date.now() };
+  const base = { actorId: actor.id, tokenId: tok?.id ?? null, sceneId: scene?.id ?? null, caster, spell, mode, kind, at: Date.now(),
+    sl: slOf(res.SL), targets: kind === "cast" ? castAt(msg, test, prev, scene) : [] };
   if (prev && !resumed) {   // a reroll: it stands in the first roll's place
     const end = P.waits.get(prev);
     const pm = G().messages?.get?.(prev), old = flagOf(pm);
     if (end) end("rerolled");
     else if (old && ["applying", "applied", "touch"].includes(old.state)) {
-      await setState(msg, { ...base, state: "told" });
+      await setState(msg, { ...base, state: "told", closed: true });
       return say(mode, `${E.PC_TAG} ${caster}'s ${spell} was rerolled after code had applied it: the first roll stands and nothing more is applied.`);
     } else if (old?.state === "owed" && pm) await setState(pm, { ...old, state: "rerolled" });
   }
   const ok = kind === "channel" ? res.outcome === "success" : res.castOutcome === "success";
   const tabs = E.tablesToRoll(res);
   const fill = test.preData?.options?.malusFill ?? null;
-  const f = { pc: true, kind, caster, spell, mods: [...(fill?.notes ?? [])], notes: prev ? ["A reroll: it stands in place of the first roll."] : [],
-    test: { roll: res.roll, target: res.target, sl: slOf(res.SL) }, cn: Number(item?.system?.cn?.value ?? 0),
-    outcome: kind === "channel" ? "channelled" : ok ? "cast" : "failed", nulled: tabs.nulled, tables: [], targets: [] };
-  note({ id: msg.id, caster, spell, kind, roll: res.roll, ok });
-  // 1. a miscast after a failed roll waits for a reroll; after a success it comes at once
-  const ms = E.miscastHold({ pc: true, ok, rerolled: !!(ctx.fortuneUsedReroll || prev), fortune: fortuneOf(actor), tables: tabs.roll });
+  const passed = res.outcome === "success";
+  const f = { pc: true, kind, caster, spell, mods: [...(fill?.notes ?? [])],
+    notes: [prev ? "A reroll: it stands in place of the first roll." : "", before?.state === "told" ? E.changedText({ was: before.sl, now: base.sl }) : ""].filter(Boolean),
+    test: { roll: res.roll, target: res.target, sl: base.sl }, cn: Number(item?.system?.cn?.value ?? 0),
+    outcome: kind === "channel" ? "channelled" : ok ? "cast" : "failed", nulled: before ? [] : tabs.nulled, tables: [], targets: [] };
+  if (kind === "cast" && passed && !ok) f.short = { fortune: fortuneOf(actor) > 0 && !ctx.fortuneUsedAddSL };
+  if (!resumed) note({ id: msg.id, caster, spell, kind, roll: res.roll, ok });
+  // 1. a miscast after a failed roll waits for a reroll; after a Test that passed (which nothing rerolls) it comes at once
+  const ms = E.miscastHold({ pc: true, ok: ok || passed, rerolled: !!(ctx.fortuneUsedReroll || prev), fortune: fortuneOf(actor), tables: tabs.roll });
   if (ms && !resumed) {
     const how = await holdMiscast(msg, base, tabs.roll.map((t) => t.label), ms);
     if (how === "rerolled") return setState(msg, { ...base, state: "rerolled" });
+    return playerCast(msg, msg.system?.test ?? test, prev, { resumed: true });   // read again: a +1 SL may have come meanwhile
   }
-  for (const t of tabs.roll) f.tables.push(await rollTable(t));
+  if (!before) for (const t of tabs.roll) f.tables.push(await rollTable(t));
   Object.assign(f, api.roundOf?.(tok) ?? {});
   if (kind === "channel") {
-    // the owner's window writes the held SL by an update this one hears a moment later
+    // the owner's window writes the held SL by an update of its own, heard here before the card or a moment after; the
+    // card says what it will be (channelledDisplay)
     const heldNow = () => Number((actor.items?.get?.(item.id) ?? item)?.system?.cn?.SL ?? 0);
-    const before = heldNow();
-    for (let i = 0; ok && heldNow() === before && i < 20; i++) await new Promise((r) => setTimeout(r, 100));
+    const first = heldNow(), will = Number(res.channelledDisplay ?? NaN);
+    const known = Number.isFinite(will);
+    for (let i = 0; (known ? heldNow() !== will : ok && heldNow() === first) && i < 20; i++) await new Promise((r) => setTimeout(r, 100));
     f.held = { sl: heldNow(), cn: f.cn };
     primeHeld(actor);
     await setState(msg, { ...base, state: "told" });
@@ -407,7 +457,7 @@ async function playerCast(msg, test, prev, { resumed = false } = {}) {
   f.critical = !!res.critical;
   const self = E.isSelf(api.targetOf?.(item));
   const p = { ...base, state: "cast", f, self, need: !self && E.needsTarget(api.targetOf?.(item)), boon: res.critical && res.totalPower ? "power" : null,
-    boons: boonsOf(item, res), targets: targetsOfTest(test, scene), touches: [] };
+    boons: boonsOf(item, res), touches: [] };
   return settle(msg, p);
 }
 // what it still waits for; nothing left: applied now. clicked: the player's apply button (their spare SL stays spare)
@@ -490,10 +540,7 @@ const myTargets = () => [...(G().user?.targets ?? [])].map((t) => ({ id: t.docum
 export function offers() {
   const out = [];
   if (!G()?.messages || G().user?.isGM) return out;
-  const msgs = G().messages.contents ?? [...G().messages];
-  for (const m of msgs.slice(-80)) {
-    const p = flagOf(m);
-    if (!p) continue;
+  for (const [m, p] of openCards()) {
     const actor = G().actors?.get?.(p.actorId);
     if (!actor?.isOwner) continue;
     if (p.state === "waiting") {
@@ -515,6 +562,18 @@ export function offers() {
       out.push({ label: `${p.spell}: touch ${t.name} (Brawling)`, title: `A touch in a fight: your Opposed Melee (Brawling) Test at ${t.name} first (Core p. 236). The spell lands only if you win.`,
         run: () => touchRoll(actor, m.id, t) });
     }
+  }
+  return out;
+}
+// "> Do: owed drop <PC>[, <spell>]" (do.js): a cast that will not be applied any more (its target gone, the scene over)
+// comes off their buttons and the table state. -> the spells' names
+export async function dropCasts(actor, spell = null) {
+  const out = [], want = lc(spell);
+  for (const [m, p] of openCards()) {
+    if (p.actorId !== actor?.id || !["owed", "touch"].includes(p.state) || (want && !lc(p.spell).includes(want))) continue;
+    for (const t of p.touches ?? []) F().wantTouch?.(p.caster, t.name, null);
+    await setState(m, { ...p, state: "dropped", waits: [], touches: [] });
+    out.push(p.spell);
   }
   return out;
 }
@@ -589,7 +648,7 @@ export async function onOp(q) {
 
 // ---------------------------------------------------------------- held power
 const heldOfActor = (actor) => E.heldOf([...(actor?.itemTypes?.spell ?? [])].map((s) => {
-  const lore = s.system?.lore?.value ?? "";
+  const lore = [s.system?.lore?.value].flat().find(Boolean) ?? "";   // a list since 10.x
   return { name: s.name, sl: Number(s.system?.cn?.SL ?? 0), lore, wind: config().magicWind?.[lore] ?? config().magicWind?.[lc(lore)] ?? "" };
 }));
 export const heldOf = heldOfActor;
@@ -704,10 +763,8 @@ export function statusParts(scene = G().scenes?.active) {
     const h = E.heldWords(t.name, heldOfActor(a));
     if (h) out.push(h);
   }
-  const msgs = G().messages?.contents ?? [...(G().messages ?? [])];
-  for (const m of msgs.slice(-80)) {
-    const p = flagOf(m);
-    if (!p || (p.sceneId && scene?.id && p.sceneId !== scene.id)) continue;
+  for (const [, p] of openCards()) {
+    if (p.sceneId && scene?.id && p.sceneId !== scene.id) continue;
     if (p.state === "waiting") out.push(`${p.caster}'s ${p.spell}: a ${E.listWords(p.labels ?? [])} waits on their reroll`);
     if (p.state === "owed") out.push(`${p.caster}'s ${p.spell} is cast, not yet applied (waits for ${E.listWords((p.waits ?? []).map((w) => ({ boon: "the boon", overcast: "their overcast", target: "a target" }[w] ?? w)))})`);
     if (p.state === "touch") out.push(`${p.caster}'s ${p.spell}: the touch on ${E.listWords((p.touches ?? []).map((x) => x.name))} waits on their Brawling roll`);
@@ -726,12 +783,13 @@ export const RUNS = {
   interrupt: ({ token, why }) => interrupt(tokensOf(G().scenes?.active).find((t) => lc(t.name) === lc(token)), why),
   vent: ({ token }) => vent(tokensOf(G().scenes?.active).find((t) => lc(t.name) === lc(token))),
   sweep: () => sweep().then(() => "swept"),
+  dropCasts: ({ actorId, spell }) => dropCasts(G().actors?.get?.(actorId), spell),
 };
 
 // ---------------------------------------------------------------- start
 export function initPCMagic(helpers = {}) {
   api = helpers;
-  P.recs = new Map(); P.waits = new Map(); P.heldRerolls = new Map(); P.heldBusy = new Map(); P.wounds = new Map(); P.asked = new Map();
+  P.recs = new Map(); P.waits = new Map(); P.heldRerolls = new Map(); P.heldBusy = new Map(); P.wounds = new Map(); P.asked = new Map(); P.sls = new Map();
   P.pending = null; P.busy = new Set(); P.log = []; P.touchCtx = new Map();
   patchCasting();
   const H = globalThis.Hooks;
@@ -743,7 +801,10 @@ export function initPCMagic(helpers = {}) {
     onCard(m).catch((e) => console.error("Malus magic | a player's cast", e));
     if (flagOf(m)) H.callAll?.("malusMagicOffers");
   });
-  H.on("updateChatMessage", (m, ch) => { if (ch?.flags?.[MOD]?.[FLAG] !== undefined) H.callAll?.("malusMagicOffers"); });
+  H.on("updateChatMessage", (m, ch) => {
+    if (ch?.flags?.[MOD]?.[FLAG] !== undefined) H.callAll?.("malusMagicOffers");
+    if (ch?.system) onCardChanged(m);
+  });
   H.on("targetToken", (u) => { if (u?.isSelf) H.callAll?.("malusMagicOffers"); });
   H.on("updateActor", (a, ch) => onActorUpdate(a, ch));
   H.on("updateItem", (it, ch) => { if (isTable() && ch?.system?.cn?.SL !== undefined && it?.parent) primeHeld(it.parent); });

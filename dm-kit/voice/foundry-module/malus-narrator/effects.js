@@ -28,7 +28,7 @@ import { itemFacts, tokenNamed, normName } from "./fight.js";   // the item as t
 
 const MOD = "malus-narrator";
 const CHANNEL = "module.malus-narrator";
-export const BUILD = "effects 2026-12-20, a scattered throw lands where code put it (#120), magic, each screen plays its own copy";   // the probe prints it: a window not reloaded since the push shows the old one
+export const BUILD = "effects 2026-12-23, a rerolled cast keeps its targets (#93 B2a), a scattered throw lands where code put it (#120), magic, each screen plays its own copy";   // the probe prints it: a window not reloaded since the push shows the old one
 
 // ====================================================================== pure parts
 // "Notched Hand-Axe" -> "notched hand axe"; marks off letters (Zweihänder -> zweihander)
@@ -224,6 +224,18 @@ export function magicFacts(m) {
     prayed: kind === "prayer" && r.outcome === "success", wrath: kind === "prayer" && !!r.wrath,
     targets: [...(c._targets ?? c.targets ?? [])].filter((t) => t?.token).map((t) => ({ tokenId: t.token, sceneId: t.scene ?? null })),
   };
+}
+
+// A reroll or a +1 SL rolls a cast or a prayer again and the system loses its targets on the way (its list, already set
+// aside, is set aside empty: 10.1.2). They are kept on a player's card (magic-pc.js's flag), else on the card it rerolls.
+// get: a message by its id. -> as magicFacts' targets
+export function targetsBefore(m, get = () => null) {
+  for (let x = m, i = 0; x && i < 6; i++, x = get(x.system?.testData?.context?.previousMessage)) {
+    const p = x.flags?.[MOD]?.pcMagic;
+    const kept = p?.targets?.length ? p.targets.map((t) => ({ tokenId: t.id, sceneId: p.sceneId ?? null })) : magicFacts(x)?.targets ?? [];
+    if (kept.length) return kept;
+  }
+  return [];
 }
 
 // A lore as the system names it (or a talent's words) -> a key of the table: one of its own, "dark" for any other
@@ -566,6 +578,7 @@ function onMagicCard(m, { changed = false } = {}) {
   const f = magicFacts(m);
   if (!f || (!f.cast && !f.miscast && !f.prayed && !f.wrath)) return;   // a failed cast or an unheard prayer: nothing
   magicSeen.add(m.id);
+  if (!f.targets.length) f.targets = targetsBefore(m, (id) => (id ? G()?.messages?.get?.(id) : null));
   const t0 = clock();
   (changed ? Promise.resolve() : diceLanded(m)).then(() => playMagic(m, f, { t0 })).catch((e) => console.warn("Malus effects | magic", e));
 }

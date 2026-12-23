@@ -24,14 +24,17 @@ const flagged = (o) => Object.assign(o, {
 });
 function spell(name, o = {}) {
   return { id: `sp${++n}`, type: "spell", name, uuid: `Item.sp${n}`,
-    system: { lore: { value: o.lore ?? "fire" }, cn: { value: o.cn ?? 4, SL: o.held ?? 0 }, memorized: { value: o.memorised ?? true },
+    system: { lore: { value: [o.lore ?? "fire"] }, cn: { value: o.cn ?? 4, SL: o.held ?? 0 }, memorized: { value: o.memorised ?? true },
       range: { value: o.range ?? "Willpower yards" }, target: { value: o.target ?? "1" }, damage: { value: o.damage ?? "" }, magicMissile: { value: !!o.missile } },
     _source: { system: { cn: { value: o.cn ?? 4 } } }, targetEffects: o.effects ?? [], areaEffects: [], effects: { size: (o.effects ?? []).length } };
 }
 class ActorDoc {}
 function makeTest(a, item, ctx, rollClass) {
   const r = { ...(NEXT.shift() ?? { roll: 20, target: 50, SL: "+3", castOutcome: "success", outcome: "success" }) };
-  return { actor: a, item, spell: item, preData: { rollClass, testModifier: Number(ctx?.fields?.modifier ?? 0), slBonus: Number(ctx?.fields?.slBonus ?? 0),
+  // the system works a cast's target number out as the dialog closes, the modifiers in it (10.1.2, CastTest's constructor);
+  // any other test adds its testModifier when it is rolled
+  const target = /cast/i.test(rollClass) ? 55 + Number(ctx?.fields?.modifier ?? 0) : undefined;
+  return { actor: a, item, spell: item, preData: { rollClass, target, testModifier: Number(ctx?.fields?.modifier ?? 0), slBonus: Number(ctx?.fields?.slBonus ?? 0),
     difficulty: "challenging", malignantInfluence: !!ctx?.fields?.malignantInfluence, channelUntilSuccess: !!ctx?.fields?.channelUntilSuccess, options: {} },
   context: { targets: ctx?.targets, breakdown: { modifier: 0, modifiersBreakdown: "" } }, result: r,
   async roll() { this.rolled = true; } };
@@ -103,7 +106,7 @@ const flagOn = (m) => m.flags?.["malus-narrator"]?.pcMagic;
 const asPlayer = () => { game.user = game.users.get("uR"); };
 function castCard(a, item, r, o = {}) {
   const test = { actor: a, item, preData: { rollClass: o.rollClass ?? "WomCastTest", options: o.fill ? { malusFill: o.fill } : {} },
-    context: { speaker: { scene: "s1", token: "tL" }, targets: (o.targets ?? []).map((t) => ({ token: t })), previousMessage: o.prev ?? null },
+    context: { speaker: { scene: "s1", token: "tL" }, targets: [], _targets: (o.targets ?? []).map((t) => ({ token: t, scene: "s1" })), previousMessage: o.prev ?? null },
     result: { roll: 22, target: 55, SL: "+3", castOutcome: "success", outcome: "success", ...r }, async renderRollCard() {} };
   const m = card(test, o);
   game.messages.push(m);
@@ -120,6 +123,7 @@ test("the dialog: armour, a grimoire, standing modifiers and Malignant Influence
   assert.equal(SETUPS[0].ctx.fields.malignantInfluence, true, "the box ticked in the dialog itself");
   assert.equal(t.preData.slBonus, 1 - 2 - 3, "the player's own +1 SL stays; -2 armour and -3 for the grimoire added");
   assert.equal(t.preData.testModifier, 0, "the player's +10 stays; the standing -10 added");
+  assert.equal(t.preData.target, 55, "and in the target number itself, which the system had worked out already: 55 + 10 - 10");
   assert.equal(t.preData.malignantInfluence, true);
   const fill = t.preData.options.malusFill;
   assert.deepEqual([fill.sl, fill.tens, fill.influence], [-5, -10, true]);
@@ -340,6 +344,7 @@ test("review fixes: a Lore's modifier counts for that Lore's spells only; a play
   const prayer = { id: "pr1", type: "prayer", name: "Blessing of Might", uuid: "Item.pr1", system: {}, targetEffects: [] };
   const t = await w.lambert.setupPrayer(prayer, { fields: {} });
   assert.equal(t.preData.testModifier, -10);
+  assert.equal(t.preData.target, undefined, "no number of its own yet: the system adds the modifier when it is rolled");
   assert.ok(t.preData.options.malusFill.notes.every((x) => !/armour/.test(x)), "no armour on a prayer");
   await PC.standing({ kind: "praying", who: "Lambert", none: true, why: "excommunicated" }, { scene: w.scene, token: w.scene.tokens.get("tL") });
   assert.equal(await w.lambert.setupPrayer(prayer, { fields: {} }), null);
@@ -386,4 +391,96 @@ test("review fixes: only a Cool Test's reroll is the held-power reroll; a droppe
   await PC.onCard(cool);
   assert.match(await going, /kept hold of the power \(Hard Cool Test, rerolled: 12 against 40, \+2 SL\)/);
   assert.equal(w.lambert.items[1].system.cn.SL, 2);
+});
+
+test("PC run 1: an owed cast keeps its button however long the chat grows, until the DM's owed drop", async () => {
+  const w = await world();
+  const m = castCard(w.lambert, w.lambert.items[0], { damage: 4, overcast: { total: 2, available: 2, usage: {} } }, { targets: ["tG"] });
+  await PC.onCard(m);
+  assert.equal(flagOn(m).state, "owed");
+  assert.deepEqual(flagOn(m).targets, [{ id: "tG", name: "Goblin" }], "the target the player cast at, from the list the system sets aside");
+  for (let i = 0; i < 120; i++) game.messages.push(flagged({ id: `x${i}`, type: "base", flags: {} }));
+  asPlayer();
+  assert.deepEqual(PC.offers().map((x) => x.label), ["Dart: apply to Goblin"]);
+  assert.match(w.M.statusLine(w.scene), /Lambert's Dart is cast, not yet applied/);
+  game.user = game.users.get("uG");
+  assert.deepEqual(await PC.dropCasts(w.lambert, "Bolt"), [], "another spell's name drops nothing");
+  assert.deepEqual(await PC.dropCasts(w.lambert, null), ["Dart"]);
+  assert.equal(flagOn(m).state, "dropped");
+  asPlayer();
+  assert.deepEqual(PC.offers(), []);
+  assert.match((await PC.onOp({ op: "apply", id: m.id, from: "uR" })).text, /Dart is not waiting on you now/);
+});
+
+// a +1 SL (or an edit) rolls the same card again: its test changes, no new card comes, the targets are lost (10.1.2)
+async function changeCard(m, r) {
+  Object.assign(m.system.test.result, r);
+  m.system.test.context._targets = []; m.system.test.context.fortuneUsedAddSL = true;
+  for (const f of HOOKS.updateChatMessage ?? []) f(m, { system: { testData: {} } });
+  await new Promise((r2) => setTimeout(r2, 30));
+}
+test("the system's source: a reroll's card comes without the targets, so the first card's are kept", async () => {
+  const w = await world();
+  const none = { overcast: { total: 0, available: 0, usage: {} } };
+  const fail = { roll: 88, SL: "-4", castOutcome: "failure", outcome: "failure" };
+  const m1 = castCard(w.lambert, w.lambert.items[1], fail, { targets: ["tG"] });
+  await PC.onCard(m1);
+  const m2 = castCard(w.lambert, w.lambert.items[1], fail, { prev: m1.id });   // Fortune: failed again
+  await PC.onCard(m2);
+  const m3 = castCard(w.lambert, w.lambert.items[1], { ...none, roll: 15, SL: "+4", damage: 5 }, { prev: m2.id });   // a Dark Deal
+  await PC.onCard(m3);
+  assert.equal(flagOn(m3).state, "applied");
+  assert.deepEqual(HARM, [{ on: "Goblin", amount: 5 }]);
+  // the first card never seen by this window: its own test is read
+  const m4 = castCard(w.lambert, w.lambert.items[0], fail, { targets: ["tC"] });
+  await PC.onCard(castCard(w.lambert, w.lambert.items[0], { ...none, roll: 15, SL: "+4", damage: 1 }, { prev: m4.id }));
+  assert.deepEqual(HARM.at(-1), { on: "Cult Magus", amount: 1 });
+});
+
+test("a passed Test short of its Casting Number: told so at once; the +1 SL that casts it is applied, one more turn", async () => {
+  const w = await world();
+  const none = { overcast: { total: 0, available: 0, usage: {} } };
+  const m = castCard(w.lambert, w.lambert.items[1], { ...none, SL: "+3", castOutcome: "failure", outcome: "success", minormis: true }, { targets: ["tG"] });
+  await PC.onCard(m);
+  assert.equal(flagOn(m).state, "told", "no wait: the system offers no reroll of a Test that passed");
+  assert.match(last(), /The Test passed, but its SL is short of the Casting Number: nothing happens\. They hold Fortune: \+1 SL is theirs to add\./);
+  assert.deepEqual(TABLES, ["minormis"]);
+  await changeCard(m, { SL: "+4", castOutcome: "success", damage: 6 });
+  assert.deepEqual(HARM, [{ on: "Goblin", amount: 6 }]);
+  assert.equal(flagOn(m).state, "applied");
+  assert.equal(SAID.length, 2);
+  assert.match(last(), /22 against 55, \+4 SL, Casting Number 4\. It is cast\..*The roll changed after you had its result: \+3 SL before, \+4 SL now/);
+  assert.deepEqual(TABLES, ["minormis"], "its miscast is not rolled a second time");
+
+  // after code has applied it: one line, nothing more applied; an overcast on the card leaves the SL alone, so no line
+  await changeCard(m, { SL: "+5" });
+  assert.equal(SAID.length, 3);
+  assert.match(last(), /Lambert's Bolt: its roll changed after code had applied it \(\+4 SL before, \+5 SL now\): code applies nothing more/);
+  assert.equal(HARM.length, 1);
+  await changeCard(m, { overcast: { total: 1, available: 0, usage: {} } });
+  assert.equal(SAID.length, 3);
+});
+
+test("a +1 SL on a cast that waits on its player: the button stays, no turn; on a channel the held SL is told again", async () => {
+  const w = await world();
+  const m = castCard(w.lambert, w.lambert.items[1], { SL: "+5", damage: 4, overcast: { total: 1, available: 1, usage: {} } }, { targets: ["tG"] });
+  await PC.onCard(m);
+  await changeCard(m, { SL: "+6", overcast: { total: 2, available: 2, usage: {} } });
+  assert.deepEqual([flagOn(m).state, SAID.length], ["owed", 0]);
+  assert.deepEqual(flagOn(m).targets, [{ id: "tG", name: "Goblin" }]);
+  asPlayer();
+  await PC.offers()[0].run();
+  assert.match(last(), /22 against 55, \+6 SL/);
+
+  game.user = game.users.get("uG");
+  const bolt = w.lambert.items[1];
+  bolt.system.cn.SL = 2;   // the owner's write was heard before the card
+  const t0 = Date.now();
+  const c = castCard(w.lambert, bolt, { SL: "+2", channelledDisplay: "2" }, { rollClass: "ChannelTest" });
+  await PC.onCard(c);
+  assert.ok(Date.now() - t0 < 500, "the card says how much is held: no waiting for a change that has already come");
+  assert.match(last(), /Power held: 2 of 4 SL\./);
+  bolt.system.cn.SL = 3;
+  await changeCard(c, { SL: "+3", channelledDisplay: "3" });
+  assert.match(last(), /Power held: 3 of 4 SL\./);
 });
