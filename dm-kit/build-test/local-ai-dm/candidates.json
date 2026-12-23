@@ -1,20 +1,21 @@
 {
- "note": "The trial's candidates (Dustin, 2026-12-10, 5:09 AM ET, 'recc'; brief local-ai-dm.md, Build 1). Tried one at a time, the two 30B-class first. The repo names come from secondary pages: `trial.py hf <id>` confirms name, size and licence on Hugging Face before a download, and `trial.py search` finds a newer release of the same family and size (take it and say so in the results). gpt-oss-120b takes the grim check first; if it fails it is deleted and mistral-small-4 takes its place. request: sent with every call (thinking off or at its lowest for table jobs). args: extra llama-server flags.",
+ "note": "The trial's candidates. Dustin's four (2026-12-10, 5:09 AM ET, 'recc'; brief local-ai-dm.md, Build 1), brought up to date for 96 GB of RAM on 2026-12-23 by the brief's own rule (a newer release of the same family and size is taken and named in the results): Qwen4 35B-A3B in place of Qwen 3.6 35B-A3B, Qwen 3.8 Flash Next 125B-A6B in place of Qwen 3.5 122B-A10B (whose 4-bit file no longer fits), Mistral 5 Nano 95B-A7B in place of Mistral Small 4 as the stand-in. Tried one at a time, the two 30B-class first. gpt-oss-120b takes the grim check first; if it fails it is deleted and mistral5-nano takes its place. ram_gb: memory it needs once loaded (file less the card's part, less a table read from disk). request: sent with every call (thinking off or at its lowest for table jobs; gpt-oss and Mistral 5 Nano have no off, so think_room more tokens are allowed on top of an answer's own limit, and the time they take counts). args: extra llama-server flags. table: a word table kept in its own file and read from an SSD (llama-server --ple); skip = the split part it replaces.",
  "candidates": [
-  {"id": "gemma4-26b", "name": "Gemma 4 26B-A4B", "class": "30b", "quant": "Q4_K_M", "size_gb": 17,
-   "repos": ["bartowski/google_gemma-4-26B-A4B-it-GGUF", "unsloth/gemma-4-26B-A4B-it-GGUF", "ggml-org/gemma-4-26B-A4B-it-GGUF"],
+  {"id": "gemma4-26b", "name": "Gemma 4 26B-A4B", "class": "30b", "quant": "Q4_K_M", "size_gb": 17, "ram_gb": 15,
+   "repos": ["bartowski/google_gemma-4-26B-A4B-it-GGUF"],
    "search": "gemma-4-26B-A4B GGUF", "request": {"chat_template_kwargs": {"enable_thinking": false}}, "args": []},
-  {"id": "qwen36-35b", "name": "Qwen 3.6 35B-A3B", "class": "30b", "quant": "Q4_K_M", "size_gb": 22,
-   "repos": ["bartowski/Qwen_Qwen3.6-35B-A3B-GGUF", "unsloth/Qwen3.6-35B-A3B-GGUF"],
-   "search": "Qwen3.6-35B-A3B GGUF", "request": {"chat_template_kwargs": {"enable_thinking": false}}, "args": []},
-  {"id": "qwen35-122b", "name": "Qwen 3.5 122B-A10B", "class": "120b", "quant": "Q4_K_M", "size_gb": 75,
-   "repos": ["unsloth/Qwen3.5-122B-A10B-GGUF", "Qwen/Qwen3.5-122B-A10B-GGUF", "bartowski/Qwen_Qwen3.5-122B-A10B-GGUF"],
-   "search": "Qwen3.5-122B-A10B GGUF", "request": {"chat_template_kwargs": {"enable_thinking": false}}, "args": []},
-  {"id": "gpt-oss-120b", "name": "gpt-oss-120b", "class": "120b", "quant": "mxfp4", "size_gb": 63,
-   "repos": ["ggml-org/gpt-oss-120b-GGUF", "unsloth/gpt-oss-120b-GGUF"],
-   "search": "gpt-oss-120b GGUF", "request": {"chat_template_kwargs": {"reasoning_effort": "low"}}, "args": []},
-  {"id": "mistral-small-4", "name": "Mistral Small 4 119B", "class": "120b", "quant": "Q4_K_M", "size_gb": 67,
-   "repos": ["unsloth/Mistral-Small-4-119B-2603-GGUF", "mistralai/Mistral-Small-4-119B-2603-GGUF", "bartowski/mistralai_Mistral-Small-4-119B-2603-GGUF"],
-   "search": "Mistral-Small-4 GGUF", "request": {}, "args": [], "only_if": "gpt-oss-120b fails the grim check"}
+  {"id": "qwen4-35b", "name": "Qwen4 35B-A3B", "class": "30b", "quant": "Q4_K_M", "size_gb": 33, "ram_gb": 25,
+   "repos": ["ggml-org/Qwen4-35B-A3B-GGUF", "bartowski/Qwen4-35B-A3B-GGUF"],
+   "search": "Qwen4-35B-A3B GGUF", "request": {"chat_template_kwargs": {"enable_thinking": false}}, "args": []},
+  {"id": "qwen38-flash", "name": "Qwen 3.8 Flash Next 125B-A6B", "class": "120b", "quant": "UD-Q3_K_XL", "size_gb": 89, "ram_gb": 57,
+   "repos": ["unsloth/Qwen3.8-Flash-Next-GGUF"],
+   "table": {"file": "engram/Qwen3.8-Flash-Next-engram-IQ4_NL.gguf_file", "skip": "-00004-of-00004"},
+   "search": "Qwen3.8-Flash-Next GGUF", "request": {"chat_template_kwargs": {"enable_thinking": false}}, "args": []},
+  {"id": "gpt-oss-120b", "name": "gpt-oss-120b", "class": "120b", "quant": "mxfp4", "size_gb": 63, "ram_gb": 60,
+   "repos": ["ggml-org/gpt-oss-120b-GGUF"],
+   "search": "gpt-oss-120b GGUF", "request": {"chat_template_kwargs": {"reasoning_effort": "low"}}, "think_room": 600, "args": []},
+  {"id": "mistral5-nano", "name": "Mistral 5 Nano 95B-A7B", "class": "120b", "quant": "UD-Q4_K_XL", "size_gb": 53, "ram_gb": 49,
+   "repos": ["unsloth/NemoChonk-Nano-95B-A7B-Preview-GGUF"],
+   "search": "Mistral-5-Nano GGUF", "request": {"chat_template_kwargs": {"reasoning_effort": "low"}}, "think_room": 600, "args": [], "only_if": "gpt-oss-120b fails the grim check"}
  ]
 }

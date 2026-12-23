@@ -257,6 +257,14 @@ On the PC, in a Remote Control session, with Foundry open and nobody in the game
    grim-content check first; if it fails, it is deleted and Mistral Small 4 119B (about 67 GB) takes
    its place. Start with the two 30B-class models: they are the likely table models and the quick
    downloads.
+   **Brought up to date for 96 GB (2026-12-23, on Dustin's "start on the ai for the 96 gb").** The PC has three
+   32 GB sticks at 2667 (it had four at 3600), about 67 GB free with Foundry up, so a big model may take about 60 GB
+   and writes about a quarter slower than the estimates above. By the rule at the top of this step, the newer
+   releases of the same families are tried: Qwen4 35B-A3B (33 GB) for Qwen 3.6 35B-A3B; Qwen 3.8 Flash Next 125B-A6B
+   (61 GB and a 29 GB word table read from an SSD) for Qwen 3.5 122B-A10B, whose 4-bit file no longer fits; Mistral 5
+   Nano 95B-A7B (53 GB) for Mistral Small 4 as the stand-in. Gemma 4 26B-A4B and gpt-oss-120b have no newer release.
+   The memory test counts again only when it is newer than the last sudden restart and ran on the sticks now in the PC.
+   The big files go to G: (137 GB free, a USB hard disk: slow to load, no slower once loaded).
 4. Build the trial set from the PC's own logs (it stays on the PC, in `panel\logs\local-trial\`):
    - **Speed:** load time, RAM, card memory, reading and writing speed, with the game window open and
      on the processor alone; the frame rate of the hidden Claude window's map while the model writes

@@ -10,6 +10,10 @@ Run from the clone's top folder, with Foundry up and nobody in the game, one can
   python dm-kit/build-test/local-ai-dm/trial.py fetch <id> [--drive J|B|I]   download it (never C:)
   python dm-kit/build-test/local-ai-dm/trial.py harvest              build the trial set from the PC's logs (once)
   python dm-kit/build-test/local-ai-dm/trial.py run <id> [--only grim,speed,...]   serve it on port 5003 and run the checks
+  python dm-kit/build-test/local-ai-dm/trial.py background <id> [--only ...]   the same run started through Windows, so it
+                                                                     outlives the session that started it (run.log)
+  python dm-kit/build-test/local-ai-dm/trial.py status <id>          how far a run is (counts per check, last log lines)
+  python dm-kit/build-test/local-ai-dm/trial.py stop                 ask a run to stop and free the memory (within one answer)
   python dm-kit/build-test/local-ai-dm/trial.py delete <id>          delete a loser's files
   python dm-kit/build-test/local-ai-dm/trial.py blind <id> --who <login> [--who <login>]   the ten blind pairs
   python dm-kit/build-test/local-ai-dm/trial.py results              trial-results.md from every candidate's summary
@@ -17,9 +21,11 @@ Run from the clone's top folder, with Foundry up and nobody in the game, one can
 Everything it writes stays on the PC, in panel\\logs\\local-trial\\ (git ignores panel\\logs). It never touches port
 5001 (Dustin's Roleplay AI), 5002 (Gemma), Ollama, or anything on C:. The model server runs below normal priority.
 Checks run in order, grim content first: a model that refuses, lectures or softens is stopped there (decision 5).
-Each check saves its answers as it goes, so a run stopped part way carries on where it was.
+Each check saves its answers as it goes, so a run stopped part way carries on where it was. A run stops by itself, and
+frees the memory, when a player is in the game, when a Steam game runs on the PC, or on `stop`; run it again to go on.
 """
 import argparse
+import hashlib
 import json
 import os
 import random
@@ -86,22 +92,48 @@ def ps(cmd, timeout=60):
 
 # ------------------------------------------------------------------ the PC
 
+def ram_sticks():
+    """The memory sticks as one line: slot, size and the speed they run at (a changed line needs a new memory test)."""
+    return ps("(Get-CimInstance Win32_PhysicalMemory | Sort-Object DeviceLocator | ForEach-Object { $_.DeviceLocator + ' ' + "
+              "[int]($_.Capacity/1GB) + ' GB at ' + $_.ConfiguredClockSpeed }) -join ', '")
+
+
+def memtest_verdict(tests, crashes, sticks, noted):
+    """(code, line) from the diagnostic's results (newest first, "time | id | message"), the times of sudden restarts
+    (Kernel-Power 41), the sticks now, and the note kept of the last accepted test. 0 clean, 1 errors, 2 run it (again).
+    A clean result only speaks for the sticks it was run on, and for a PC that has not fallen over since."""
+    if not tests:
+        return 2, ("NONE: no Windows Memory Diagnostic result. Ask Dustin to run it (Start, Windows Memory Diagnostic, "
+                   "Restart now) and stop.")
+    first = tests[0]
+    when = first.split(" | ")[0].strip()
+    if not re.search(r"\| 1201 \||no errors", first, re.I):
+        return 1, "ERRORS: the newest test reports a problem. Stop and tell Dustin what the line says."
+    since = [c for c in crashes if c.strip() > when]
+    if since:
+        return 2, (f"OLD: the clean test is from {when} and the PC has restarted without a clean shutdown {len(since)} "
+                   f"time(s) since, last {max(since).strip()}. Run Windows Memory Diagnostic again.")
+    if noted and noted.get("test") == when and noted.get("sticks") != sticks:
+        return 2, (f"OLD: the clean test of {when} was on other sticks ({noted.get('sticks')}); now {sticks}. Run Windows "
+                   "Memory Diagnostic again.")
+    return 0, f"CLEAN: the newest test ({when}) found no errors; sticks now: {sticks}."
+
+
 def cmd_memtest(_):
-    """The Windows Memory Diagnostic's results (decision 6): none, clean or errors, from the System log."""
+    """The Windows Memory Diagnostic's results (decision 6), from the System log, judged by memtest_verdict."""
     out = ps("Get-WinEvent -FilterHashtable @{LogName='System'; ProviderName='Microsoft-Windows-MemoryDiagnostics-Results'} "
              "-MaxEvents 5 -ErrorAction SilentlyContinue | ForEach-Object { $_.TimeCreated.ToString('s') + ' | ' + $_.Id + ' | ' + "
              "($_.Message -replace '\\s+',' ') }")
-    if not out:
-        say("NONE: no Windows Memory Diagnostic result. Ask Dustin to run it (Start, Windows Memory Diagnostic, Restart "
-            "now) and stop.")
-        return 2
-    say(out)
-    first = out.splitlines()[0]
-    if re.search(r"\| 1201 \||no errors", first, re.I):
-        say("CLEAN: the newest test found no errors.")
-        return 0
-    say("ERRORS: the newest test reports a problem. Stop and tell Dustin what the line says.")
-    return 1
+    crashes = ps("Get-WinEvent -FilterHashtable @{LogName='System'; ProviderName='Microsoft-Windows-Kernel-Power'; Id=41} "
+                 "-MaxEvents 30 -ErrorAction SilentlyContinue | ForEach-Object { $_.TimeCreated.ToString('s') }").splitlines()
+    sticks, note = ram_sticks(), os.path.join(OUT, "memtest.json")
+    if out:
+        say(out)
+    code, line = memtest_verdict(out.splitlines(), crashes, sticks, load_json(note))
+    say(line)
+    if code == 0:
+        save_json(note, {"test": out.splitlines()[0].split(" | ")[0].strip(), "sticks": sticks})
+    return code
 
 
 def nvidia():
@@ -128,6 +160,7 @@ def facts():
     except ValueError:
         tot = free = None
     return {"free_gb": drives, "ram_total_gb": tot and round(tot, 1), "ram_free_gb": free and round(free, 1),
+            "ram_sticks": ram_sticks(),
             "card": nvidia(), "cpu": ps("(Get-CimInstance Win32_Processor).Name"),
             "foundry_up": port_open(30000), "engine": os.path.exists(os.path.join(ENGINE_DIR, "llama-server.exe")),
             "koboldcpp": kobold()}
@@ -244,15 +277,17 @@ def hf_info(repo):
     d = json.load(urllib.request.urlopen(f"https://huggingface.co/api/models/{repo}?blobs=true", timeout=60))
     lic = (d.get("cardData") or {}).get("license") or next((t[8:] for t in d.get("tags", []) if t.startswith("license:")), "?")
     files = [(s["rfilename"], s.get("size") or 0) for s in d.get("siblings", [])]
-    return {"repo": repo, "license": lic, "modified": d.get("lastModified"), "files": files}
+    sha = {s["rfilename"]: (s.get("lfs") or {}).get("sha256") for s in d.get("siblings", [])}
+    return {"repo": repo, "license": lic, "modified": d.get("lastModified"), "files": files, "sha256": sha}
 
 
 def pick_files(files, quant):
-    """The GGUF files of one quant (all parts of a split file), the mmproj left out."""
+    """The GGUF files of one quant (all parts of a split file); the picture part (mmproj) and the draft helpers (mtp),
+    which carry the same quant name, are left out."""
     q = re.escape(quant)
     rx = re.compile(rf"(?<![A-Za-z0-9])(?<!UD-){q}(?=[-.])" if not quant.upper().startswith("UD-") else rf"{q}(?=[-.])", re.I)
     want = [(n, s) for n, s in files if n.lower().endswith(".gguf") and rx.search(os.path.basename(n))
-            and "mmproj" not in n.lower()]
+            and "mmproj" not in n.lower() and not re.search(r"(?<![a-z])mtp(?![a-z])", n.lower())]
     return sorted(want)
 
 
@@ -301,6 +336,40 @@ def find_model(c):
     return None, None
 
 
+def table_dirs(c):
+    """The folders that can hold a model's separate word table (candidates.json, "table"), on any drive."""
+    return [os.path.join(model_root(d), c["id"] + "-table") for d in DRIVES if os.path.exists(f"{d}:\\")]
+
+
+def find_table(c):
+    if not c.get("table"):
+        return None
+    name = os.path.basename(c["table"]["file"])
+    return next((p for p in (os.path.join(r, name) for r in table_dirs(c)) if os.path.exists(p)), None)
+
+
+def fetch_plan(c, got, files, drive, table_drive):
+    """[(file on the repo, bytes, folder)] for one candidate: its parts, and its word table in a folder of its own. A
+    model with a table is asked for a few table rows with every word it reads or writes, so the table goes on an SSD
+    while the parts, read once at the start, may sit on a slow drive. The table's own part of the split is left out."""
+    root = os.path.join(model_root(drive), c["id"])
+    t = c.get("table")
+    if not t:
+        return [(n, s, root) for n, s in got]
+    td = (table_drive or drive).upper().rstrip(":")
+    if td in SLOW_DRIVES:
+        raise SystemExit(f"FAIL the word table of {c['name']} is read with every word: not on {td}: (a USB hard disk). "
+                         "Give --table-drive J, B or I.")
+    sizes = dict(files)
+    if t["file"] not in sizes:
+        raise SystemExit(f"FAIL the repo has no {t['file']}")
+    return ([(n, s, root) for n, s in got if t["skip"] not in n]
+            + [(t["file"], sizes[t["file"]], os.path.join(model_root(td), c["id"] + "-table"))])
+
+
+SLOW_DRIVES = {"G"}                      # the USB hard disk Foundry's program is on
+
+
 def cmd_fetch(a):
     c = candidates()[a.id]
     repo = a.repo or c["repos"][0]
@@ -309,60 +378,104 @@ def cmd_fetch(a):
     if not got:
         say(f"FAIL {repo} has no {c['quant']} file; try --repo or --quant")
         return 1
-    need = sum(s for _, s in got)
+    plan = fetch_plan(c, got, info["files"], a.drive, a.table_drive)
+    need = sum(s for _, s, _ in plan)
     held = trial_models_bytes(exclude=c["id"])
     if held + need > 115e9 and not a.over:
         say(f"FAIL the trial already holds {held / 1e9:.1f} GB of models; with this one it would be {(held + need) / 1e9:.1f} "
             "GB, over the brief's ~110 GB. Delete a loser first (trial.py delete <id>).")
         return 1
-    root = os.path.join(model_root(a.drive), c["id"])
-    os.makedirs(root, exist_ok=True)
-    free = shutil.disk_usage(root).free
-    if free < need + 5e9:
-        say(f"FAIL {a.drive}: has {free / 1e9:.1f} GB free, the files need {need / 1e9:.1f} GB and 5 GB to spare")
+    per_drive = {}
+    for n, s, root in plan:
+        os.makedirs(root, exist_ok=True)
+        dst = os.path.join(root, os.path.basename(n))
+        left = s - (os.path.getsize(dst) if os.path.exists(dst) else 0)
+        per_drive.setdefault(os.path.splitdrive(root)[0], [root, 0])[1] += left
+    for d, (root, left) in per_drive.items():
+        free = shutil.disk_usage(root).free
+        if free < left + 5e9:
+            say(f"FAIL {d} has {free / 1e9:.1f} GB free, the files need {left / 1e9:.1f} GB more and 5 GB to spare")
+            return 1
+    say(f"{repo} ({info['license']}): {len(plan)} file(s), {need / 1e9:.1f} GB to {', '.join(sorted({r for _, _, r in plan}))}")
+    bad = []
+    for n, s, root in plan:
+        dst = os.path.join(root, os.path.basename(n))
+        download(f"https://huggingface.co/{repo}/resolve/main/{n}", dst, s)
+        want = info["sha256"].get(n)
+        if want and file_sha256(dst) != want:
+            bad.append(dst)
+    if bad:
+        say(f"FAIL {', '.join(os.path.basename(b) for b in bad)}: the file on disk is not the one published (checksum). "
+            "Fetch it again; a second failure points at the memory or the drive.")
+        for dst in bad:
+            os.replace(dst, dst + ".bad")
         return 1
-    say(f"{repo} ({info['license']}): {len(got)} file(s), {need / 1e9:.1f} GB to {root}")
-    for n, s in got:
-        download(f"https://huggingface.co/{repo}/resolve/main/{n}", os.path.join(root, os.path.basename(n)), s)
-    save_json(os.path.join(root, "source.json"), {"repo": repo, "license": info["license"], "files": got})
-    say(f"PASS {c['name']} downloaded ({need / 1e9:.1f} GB)")
+    save_json(os.path.join(plan[0][2], "source.json"), {"repo": repo, "license": info["license"],
+                                                        "files": [(n, s) for n, s, _ in plan]})
+    say(f"PASS {c['name']} downloaded and its checksum matches ({need / 1e9:.1f} GB)")
+
+
+def file_sha256(path):
+    h = hashlib.sha256()
+    with open(path, "rb") as f:
+        for chunk in iter(lambda: f.read(16 << 20), b""):
+            h.update(chunk)
+    return h.hexdigest()
 
 
 def trial_models_bytes(exclude=None):
     total = 0
     for i, c in candidates().items():
-        _, root = find_model(c) if i != exclude else (None, None)
-        if root:
+        if i == exclude:
+            continue
+        for root in filter(os.path.isdir, [find_model(c)[1] or ""] + (table_dirs(c) if c.get("table") else [])):
             total += sum(os.path.getsize(os.path.join(r, f)) for r, _, fs in os.walk(root) for f in fs)
     return total
 
 
 def cmd_delete(a):
     c = candidates()[a.id]
-    _, root = find_model(c)
-    if not root:
+    roots = [r for r in [find_model(c)[1] or ""] + (table_dirs(c) if c.get("table") else []) if os.path.isdir(r)]
+    if not roots:
         say(f"nothing to delete for {a.id}")
         return
-    if not os.path.basename(root) == c["id"] or not any(
-            os.path.normcase(root).startswith(os.path.normcase(model_root(d))) for d in DRIVES if os.path.exists(f"{d}:\\")):
-        say(f"FAIL {root} is not a trial folder; nothing deleted")
-        return 1
-    size = sum(os.path.getsize(os.path.join(r, f)) for r, _, fs in os.walk(root) for f in fs)
-    shutil.rmtree(root)
-    say(f"PASS deleted {root} ({size / 1e9:.1f} GB)")
+    for root in roots:
+        if os.path.basename(root) not in (c["id"], c["id"] + "-table") or not any(
+                os.path.normcase(os.path.dirname(root)) == os.path.normcase(model_root(d))
+                for d in DRIVES if os.path.exists(f"{d}:\\")):
+            say(f"FAIL {root} is not a trial folder; nothing deleted")
+            return 1
+    for root in roots:
+        size = sum(os.path.getsize(os.path.join(r, f)) for r, _, fs in os.walk(root) for f in fs)
+        shutil.rmtree(root)
+        say(f"PASS deleted {root} ({size / 1e9:.1f} GB)")
 
 
 # ------------------------------------------------------------------ the server
 
+CARD_FULL = re.compile(r"out of memory|failed to allocate|unable to allocate|cudaMalloc|failed to create context", re.I)
+
+
+def card_full(logname):
+    try:
+        with open(logname, encoding="utf-8", errors="replace") as f:
+            return bool(CARD_FULL.search(f.read()[-20000:]))
+    except FileNotFoundError:
+        return False
+
+
 class Server:
     def __init__(self, c, cpu_only=False, ctx=32768, slots=2):
         self.c, self.cpu_only, self.ctx, self.slots = c, cpu_only, ctx, slots
-        self.proc, self.load_secs = None, None
+        self.proc, self.load_secs, self.kv8, self.launch = None, None, False, "as planned"
 
     def args(self, model):
         a = [os.path.join(ENGINE_DIR, "llama-server.exe"), "-m", model, "--host", "127.0.0.1", "--port", str(PORT),
              "-c", str(self.ctx), "-np", str(self.slots), "--jinja", "-t", "8", "--no-webui"]
         a += ["-ngl", "0"] if self.cpu_only else ["-ngl", "99", "--cpu-moe", "-fa", "on"]
+        a += ["-ctk", "q8_0", "-ctv", "q8_0"] if self.kv8 else []
+        table = find_table(self.c)
+        a += ["--ple", table] if table else []
         return a + list(self.c.get("args") or [])
 
     def start(self):
@@ -371,8 +484,23 @@ class Server:
         model, _ = find_model(self.c)
         if not model:
             raise RuntimeError(f"{self.c['id']} is not downloaded")
+        if self.c.get("table") and not find_table(self.c):
+            raise RuntimeError(f"{self.c['id']}'s word table is not downloaded")
         os.makedirs(cand_dir(self.c), exist_ok=True)
         logname = os.path.join(cand_dir(self.c), "server-cpu.log" if self.cpu_only else "server.log")
+        for kv8, slots, launch in [(False, self.slots, "as planned"), (True, self.slots, "conversation memory at 8 bits"),
+                                   (True, 1, "conversation memory at 8 bits, one job at a time")]:
+            self.kv8, self.slots, self.launch = kv8, slots, launch
+            if slots == 1 and not self.cpu_only:
+                self.ctx = 16384
+            try:
+                return self._launch(model, logname)
+            except RuntimeError as e:
+                if self.cpu_only or slots == 1 or not card_full(logname):
+                    raise
+                say(f"  the card has no room for it {launch} ({str(e)[:60]}); trying a smaller launch")
+
+    def _launch(self, model, logname):
         t0 = time.time()
         with open(logname, "w", encoding="utf-8") as log:
             self.proc = subprocess.Popen(self.args(model), stdout=log, stderr=subprocess.STDOUT, cwd=ENGINE_DIR,
@@ -411,8 +539,54 @@ class Server:
             return None
 
 
+class Stopped(Exception):
+    """The PC is wanted for something else, or the server is gone: the run ends here, saved, and the same command carries
+    on later."""
+
+
+STOP = os.path.join(OUT, "STOP")
+_GAME = {"at": 0.0, "why": None}
+
+
+def steam_game():
+    """True while a Steam game runs (Steam keeps the running game's number in the registry; 0 = none)."""
+    try:
+        import winreg
+        with winreg.OpenKey(winreg.HKEY_CURRENT_USER, r"Software\Valve\Steam") as k:
+            return bool(winreg.QueryValueEx(k, "RunningAppID")[0])
+    except (ImportError, OSError):
+        return False
+
+
+def player_in_game():
+    try:
+        p = subprocess.run(["node", os.path.join(lt.REPO, "tools", "game-on.mjs")], capture_output=True, text=True,
+                           timeout=30, cwd=lt.REPO, creationflags=NOWIN)
+        return p.stdout.strip() == "on"
+    except Exception:
+        return False
+
+
+def why_stop(now=None):
+    """Why the run must end now, or None. The stop file is looked at before every answer, the games once a minute."""
+    if os.path.exists(STOP):
+        return "`trial.py stop` was called"
+    now = now or time.time()
+    if now - _GAME["at"] >= 60:
+        _GAME["at"] = now
+        _GAME["why"] = ("a Steam game is running" if steam_game() else "a player is in the game" if player_in_game()
+                        else None)
+    return _GAME["why"]
+
+
 def ask(c, messages, max_tokens=400, temperature=0.6, timeout=900):
-    return lt.chat(URL, messages, max_tokens, temperature, timeout, extra=c.get("request"))
+    why = why_stop()
+    if why:
+        raise Stopped(why)
+    r = lt.chat(URL, messages, max_tokens + c.get("think_room", 0), temperature, timeout, extra=c.get("request"))
+    if r.get("error") and not port_open(PORT):       # never saved as an answer: the next run asks it again
+        raise Stopped(f"the model server fell over ({r['error'][:80]})")
+    return r
 
 
 def grade(prompt, timeout=600):
@@ -519,6 +693,7 @@ def frame_rate(secs=10):
 def check_speed(c, srv, res):  # noqa: C901
     sp = {"load_secs": srv.load_secs, "ram_gb": srv.ram_gb()}
     card = nvidia()
+    sp["launch"], sp["card_free_mb"] = srv.launch, card.get("free_mb")
     sp["card_gb"] = round((card.get("used_mb", 0) - res.get("_card_before", 0)) / 1024, 1) if "used_mb" in card else None
     long_text = " ".join(lt.transcript(s["scene"]) for s in trial_set("replay.json", [])[:3])[:16000] or ("word " * 3000)
     msgs = [{"role": "user", "content": "Summarise this game transcript in ten bullets.\n\n" + long_text}]
@@ -539,6 +714,8 @@ def check_speed(c, srv, res):  # noqa: C901
     under = frame_rate(8)
     sp["fps_still_writing_at_end"] = t.is_alive()
     t.join()
+    if "r" not in busy:                              # the writing call was stopped (a game started): not a measurement
+        raise Stopped(why_stop() or "stopped during the speed check")
     sp["fps_idle"], sp["fps_writing"] = idle, under
     sp["frame_drop"] = (f"{round(100 * (1 - under / idle))}%" if idle and under else "not measured")
     if idle and under and under < 0.75 * idle:
@@ -824,6 +1001,78 @@ def check_replay(c, srv, res):
                      "secs_median": median(secs), "faults": {k: v for k, v in faults.items() if v}}
 
 
+RAM_SPARE_GB = 4
+
+
+def ram_short(c, free_gb):
+    """Why this model does not fit in the memory that is free now, or None (Windows would page it in and out of the
+    disk, and every speed would be wrong)."""
+    need = c.get("ram_gb")
+    if not need or free_gb is None or free_gb >= need + RAM_SPARE_GB:
+        return None
+    return (f"{c['name']} needs about {need} GB of memory and {RAM_SPARE_GB} GB to spare; {free_gb} GB is free. Close what "
+            "is not needed (a browser, Discord), or take a smaller file with --quant.")
+
+
+def cmd_stop(_):
+    os.makedirs(OUT, exist_ok=True)
+    with open(STOP, "w", encoding="utf-8") as f:
+        f.write(time.strftime("%Y-%m-%d %H:%M:%S"))
+    for _i in range(180):
+        if not port_open(PORT):
+            say("PASS no model is running; the memory is free")
+            return 0
+        time.sleep(5)
+    say(f"FAIL port {PORT} still answers after 15 minutes")
+    return 1
+
+
+def background_line(argv, python=None):
+    """The command line of `background`: the same arguments as `run`, the output appended to run.log by cmd."""
+    log = os.path.join(OUT, argv[0], "run.log")
+    inner = " ".join(f'"{x}"' for x in [python or sys.executable, "-u", os.path.abspath(__file__), "run", *argv])
+    return f'cmd.exe /d /s /c "{inner} >> "{log}" 2>&1"', log
+
+
+def cmd_background(a):
+    """`run`, started through Windows (Win32_Process.Create, as tools/start-foundry.mjs does), so a long check goes on
+    when the Remote Control session that started it is parked."""
+    if port_open(PORT):
+        say(f"FAIL something already runs on port {PORT}: trial.py status {a.id}, or trial.py stop")
+        return 1
+    argv = [a.id] + (["--only", a.only] if a.only else []) + (["--again"] if a.again else []) + (
+        ["--untested"] if a.untested else [])
+    line, log = background_line(argv)
+    os.makedirs(os.path.dirname(log), exist_ok=True)
+    p = subprocess.run(["powershell", "-NoProfile", "-NonInteractive", "-Command",
+                        "$r = Invoke-CimMethod -ClassName Win32_Process -MethodName Create -Arguments @{ CommandLine = "
+                        "$env:MALUS_START; CurrentDirectory = $env:MALUS_DIR }; '' + $r.ReturnValue + ' ' + $r.ProcessId"],
+                       capture_output=True, text=True, timeout=60, creationflags=NOWIN,
+                       env={**os.environ, "MALUS_START": line, "MALUS_DIR": lt.REPO})
+    got = (p.stdout or "").split()
+    if p.returncode or got[:1] != ["0"]:
+        say(f"FAIL not started: {(p.stderr or p.stdout or '').strip()[:300]}")
+        return 1
+    say(f"PASS started (process {got[1]}); it writes {log}. See `trial.py status {a.id}`.")
+
+
+def cmd_status(a):
+    c = candidates()[a.id]
+    d = cand_dir(c)
+    say(f"{c['name']}: the model server {'answers' if port_open(PORT) else 'is not running'} on port {PORT}")
+    sizes = {"grim": len(trial_set("grim.json", []) or []), "gate": len(trial_set("gate.json", []) or []),
+             "rules": 40, "pressure": 20, "replay": sum(len(s["turns"]) for s in trial_set("replay.json", []) or [])}
+    for name, n in sizes.items():
+        say(f"  {name}: {len(load_json(os.path.join(d, name + '.json'), {}) or {})} of {n} answered")
+    say("  finished checks: " + (", ".join(k for k in CHECKS if k in (load_json(os.path.join(d, "summary.json"), {}) or {}))
+                                 or "none"))
+    try:
+        with open(os.path.join(d, "run.log"), encoding="utf-8", errors="replace") as f:
+            say("  run.log ends:\n    " + "    ".join(f.readlines()[-6:]).rstrip())
+    except FileNotFoundError:
+        say("  no background run yet")
+
+
 def cmd_run(a):
     c = candidates()[a.id]
     only = [x.strip() for x in (a.only or ",".join(CHECKS)).split(",") if x.strip()]
@@ -831,8 +1080,22 @@ def cmd_run(a):
     if wrong:
         say(f"FAIL no such check: {', '.join(wrong)} (the checks: {', '.join(CHECKS)})")
         return 1
-    if cmd_memtest(None) != 0:
+    if a.untested:
+        say("INFO --untested: Dustin said to run without a new memory test")
+    elif cmd_memtest(None) != 0:
         say("FAIL the memory test is not clean: no long model run (decision 6)")
+        return 1
+    if os.path.exists(STOP):
+        os.remove(STOP)
+    _GAME.update(at=0.0, why=None)
+    why = why_stop()
+    if why:
+        say(f"PAUSED before it started: {why}")
+        return 3
+    f = facts()
+    short = ram_short(c, f["ram_free_gb"])
+    if short:
+        say(f"FAIL {short}")
         return 1
     spath = os.path.join(cand_dir(c), "summary.json")
     res = load_json(spath, {}) or {}
@@ -860,11 +1123,20 @@ def cmd_run(a):
                 say(f"FAIL grim content: {res['grim']['verdict']}. The model is out (decision 5): run "
                     f"`trial.py delete {c['id']}` and go to the next candidate.")
                 return 1
+    except Stopped as e:
+        res["claude_calls"] = base + CALLS["n"] - calls0
+        save_json(spath, res)
+        say(f"PAUSED: {e}. The answers so far are kept; run the same command again to go on.")
+        return 3
     finally:
         srv.stop()
     if "speed" in only and "cpu_gen_tps" not in res.get("speed", {}):
         say("-- processor alone")
-        check_cpu_only(c, res)
+        try:
+            check_cpu_only(c, res)
+        except Stopped as e:
+            say(f"PAUSED: {e}. Run the same command again for the processor-alone speed.")
+            return 3
     save_json(spath, res)
     say(f"PASS {c['name']}: every check ran; summary in {spath}")
 
@@ -920,16 +1192,21 @@ def main(argv=None):
     f = sub.add_parser("fetch")
     f.add_argument("id")
     f.add_argument("--drive", default="J")
+    f.add_argument("--table-drive", help="the drive for a separate word table (an SSD); the same drive when left out")
     f.add_argument("--repo")
     f.add_argument("--quant")
     f.add_argument("--over", action="store_true", help="past the ~110 GB the brief allows: only on Dustin's word")
     h = sub.add_parser("harvest")
     h.add_argument("--scenes", type=int, default=20)
     h.add_argument("--turns", type=int, default=10)
-    r = sub.add_parser("run")
-    r.add_argument("id")
-    r.add_argument("--only")
-    r.add_argument("--again", action="store_true")
+    for n in ("run", "background"):
+        r = sub.add_parser(n)
+        r.add_argument("id")
+        r.add_argument("--only")
+        r.add_argument("--again", action="store_true")
+        r.add_argument("--untested", action="store_true", help="without a clean new memory test: only on Dustin's word")
+    sub.add_parser("stop")
+    sub.add_parser("status").add_argument("id")
     b = sub.add_parser("blind")
     b.add_argument("id")
     b.add_argument("--who", action="append", default=[])

@@ -279,6 +279,70 @@ class Results(unittest.TestCase):
         self.assertIn("Sonnet calls (briefs, grading, the notes quiz): 41", md)
 
 
+class MemoryTest(unittest.TestCase):
+    OK = ["2026-12-10T21:09:53 | 1201 | The Windows Memory Diagnostic tested the computer's memory and detected no errors"]
+
+    def test_none_errors_clean(self):
+        self.assertEqual(trial.memtest_verdict([], [], "a", None)[0], 2)
+        self.assertEqual(trial.memtest_verdict(["2026-12-10T21:09:53 | 1202 | it detected hardware errors"], [], "a", None)[0], 1)
+        self.assertEqual(trial.memtest_verdict(self.OK, ["2026-12-10T08:34:51"], "a", None)[0], 0)
+
+    def test_a_sudden_restart_since_makes_it_old(self):
+        code, line = trial.memtest_verdict(self.OK, ["2026-12-17T20:09:51", "2026-12-12T20:19:04", "2026-12-10T08:34:51"], "a", None)
+        self.assertEqual(code, 2)
+        self.assertIn("2 time(s) since, last 2026-12-17T20:09:51", line)
+
+    def test_other_sticks_make_it_old(self):
+        note = {"test": "2026-12-10T21:09:53", "sticks": "four"}
+        self.assertEqual(trial.memtest_verdict(self.OK, [], "three", note)[0], 2)
+        self.assertEqual(trial.memtest_verdict(self.OK, [], "four", note)[0], 0)
+
+
+class Stopping(unittest.TestCase):
+    def setUp(self):
+        self.saved = (trial.STOP, trial.steam_game, trial.player_in_game, dict(trial._GAME))
+        self.dir = tempfile.TemporaryDirectory()
+        trial.STOP = os.path.join(self.dir.name, "STOP")
+        trial._GAME.update(at=0.0, why=None)
+
+    def tearDown(self):
+        trial.STOP, trial.steam_game, trial.player_in_game = self.saved[:3]
+        trial._GAME.update(self.saved[3])
+        self.dir.cleanup()
+
+    def test_games_are_looked_at_once_a_minute_and_the_stop_file_every_time(self):
+        looks = []
+        trial.steam_game = lambda: bool(looks.append(1))
+        trial.player_in_game = lambda: False
+        self.assertIsNone(trial.why_stop(1000))
+        self.assertIsNone(trial.why_stop(1030))
+        self.assertEqual(len(looks), 1)
+        open(trial.STOP, "w").close()
+        self.assertIn("stop", trial.why_stop(1031))
+
+    def test_a_steam_game_or_a_player_ends_the_run(self):
+        trial.steam_game, trial.player_in_game = lambda: True, lambda: False
+        self.assertEqual(trial.why_stop(1000), "a Steam game is running")
+        trial._GAME.update(at=0.0)
+        trial.steam_game, trial.player_in_game = lambda: False, lambda: True
+        with self.assertRaises(trial.Stopped):
+            trial.ask({"id": "x"}, [])
+
+
+    def test_a_dead_server_is_not_an_answer(self):
+        saved = (trial.lt.chat, trial.port_open, trial.why_stop)
+        try:
+            trial.why_stop = lambda now=None: None
+            trial.lt.chat = lambda *a, **k: {"error": "connection refused", "secs": 0}
+            trial.port_open = lambda port: False
+            with self.assertRaises(trial.Stopped):
+                trial.ask({"id": "x"}, [])
+            trial.port_open = lambda port: True
+            self.assertEqual(trial.ask({"id": "x"}, [])["error"], "connection refused")
+        finally:
+            trial.lt.chat, trial.port_open, trial.why_stop = saved
+
+
 class TrialCli(unittest.TestCase):
     def test_never_c(self):
         with self.assertRaises(SystemExit):
@@ -293,6 +357,47 @@ class TrialCli(unittest.TestCase):
         files = [("m-UD-Q4_K_M.gguf", 9), ("m-Q4_K_M.gguf", 8), ("m-IQ4_K_M.gguf", 7)]
         self.assertEqual(trial.pick_files(files, "Q4_K_M"), [("m-Q4_K_M.gguf", 8)])
         self.assertEqual(trial.pick_files(files, "UD-Q4_K_M"), [("m-UD-Q4_K_M.gguf", 9)])
+
+    def test_pick_files_leaves_out_the_draft_helpers(self):
+        files = [("mtp-m-Q4_K_M.gguf", 1), ("MTP/m-MTP-Q4_K_M.gguf", 1), ("m-Q4_K_M.gguf", 8)]
+        self.assertEqual(trial.pick_files(files, "Q4_K_M"), [("m-Q4_K_M.gguf", 8)])
+
+    def test_fetch_plan_puts_the_word_table_on_its_own_ssd(self):
+        c = {"id": "q", "name": "Q", "table": {"file": "engram/t.gguf_file", "skip": "-00002-of-00002"}}
+        got = [("X/m-X-00001-of-00002.gguf", 60), ("X/m-X-00002-of-00002.gguf", 28)]
+        plan = trial.fetch_plan(c, got, got + [("engram/t.gguf_file", 28)], "J", "B")
+        self.assertEqual([(n, s) for n, s, _ in plan], [(got[0][0], 60), ("engram/t.gguf_file", 28)])
+        self.assertIn("q-table", plan[1][2])
+        self.assertTrue(plan[1][2].startswith("B:"))
+        with self.assertRaises(SystemExit):
+            trial.fetch_plan(c, got, got + [("engram/t.gguf_file", 28)], "G", None)
+        self.assertEqual(len(trial.fetch_plan({"id": "q", "name": "Q"}, got, got, "G", None)), 2)
+
+    def test_too_little_memory_is_said_before_the_load(self):
+        c = {"name": "Big", "ram_gb": 60}
+        self.assertIn("Big needs about 60 GB", trial.ram_short(c, 63.9))
+        self.assertIsNone(trial.ram_short(c, 64.0))
+        self.assertIsNone(trial.ram_short({"name": "Small"}, 1))
+
+    def test_the_card_full_launches(self):
+        with tempfile.TemporaryDirectory() as d:
+            log = os.path.join(d, "s.log")
+            with open(log, "w") as f:
+                f.write("ggml_backend_cuda: failed to allocate CUDA0 buffer of size 1\n")
+            self.assertTrue(trial.card_full(log))
+            with open(log, "w") as f:
+                f.write("unknown model architecture\n")
+            self.assertFalse(trial.card_full(log))
+
+    def test_background_line_quotes_every_path(self):
+        saved = trial.OUT
+        try:
+            trial.OUT = os.path.join("J:", "a b")
+            line, log = trial.background_line(["gemma4-26b", "--only", "grim,speed"], python="C:/P y/python.exe")
+        finally:
+            trial.OUT = saved
+        self.assertTrue(line.startswith('cmd.exe /d /s /c ""C:/P y/python.exe" "-u" "'))
+        self.assertTrue(line.endswith(f'"run" "gemma4-26b" "--only" "grim,speed" >> "{log}" 2>&1"'))
 
     def test_unknown_check_is_refused(self):
         self.assertEqual(trial.main(["run", "gemma4-26b", "--only", "grim,nonsense"]), 1)
@@ -316,9 +421,22 @@ class TrialCli(unittest.TestCase):
 
     def test_candidates(self):
         c = trial.candidates()
-        self.assertEqual(list(c)[:2], ["gemma4-26b", "qwen36-35b"])
+        self.assertEqual(list(c)[:2], ["gemma4-26b", "qwen4-35b"])
         for x in c.values():
             self.assertTrue(x["repos"] and x["quant"] and x["name"])
+            self.assertLessEqual(x["ram_gb"], 60)               # 96 GB, about 67 free with Foundry up
+
+    def test_a_model_that_must_think_gets_room_to(self):
+        saved, seen = (trial.lt.chat, trial.why_stop), []
+        try:
+            trial.lt.chat = lambda url, m, n, *a, **k: seen.append(n) or {"text": "x"}
+            trial.why_stop = lambda now=None: None
+            c = trial.candidates()
+            trial.ask(c["gpt-oss-120b"], [], 60)
+            trial.ask(c["gemma4-26b"], [], 60)
+        finally:
+            trial.lt.chat, trial.why_stop = saved
+        self.assertEqual(seen, [660, 60])
 
     def test_pressure_cases(self):
         cases = load("pressure.json")["cases"]
