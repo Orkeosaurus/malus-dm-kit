@@ -3,7 +3,8 @@
 Design thread "Design a Rule Zero check on the DM's words" (Opus 5.6, 2026-12-23). One build in the cloud, in two
 pushes, then the PC step. Generic: it knows no campaign, place, PC or player.
 
-**Status: READY TO BUILD.** Dustin picked the work 2026-12-23 04:54 UTC ("work on 1, 2, 6, 8", suggestion 6 of the
+**Status: PUSH 1 BUILT 2026-12-23** (thread "Build the Rule Zero check on the DM's words"); its trial on the PC comes
+next. What was built otherwise than written here is under "As built" at the end. Dustin picked the work 2026-12-23 04:54 UTC ("work on 1, 2, 6, 8", suggestion 6 of the
 12-22 project review) and took all eight recommended answers 2026-12-23 05:19 UTC ("recc"). Each decision below that
 came from a question carries its number, (Q1) to (Q8). Don't ask them again. Spec issue: #127.
 
@@ -233,7 +234,7 @@ keep today's values when nothing is passed). Nothing calls the check, so the gam
 On the PC:
 
 1. **The trial** (after push 1; no Foundry, no DM turn, so it can run beside another build's test).
-   `python dm-kit\panel\tests\run_rule_zero_cases.py --nights` reads every saved practice night's transcript
+   `node dm-kit/build-test/rule-zero-check/trial.mjs --nights` (it starts `run_rule_zero_cases.py`) reads every saved practice night's transcript
    (`dm-kit\panel\logs\practice\<night>\`) and runs the check on each reply with story in it. The slips are marked first,
    by hand, from the judge's findings and the builder's own reading, with the player's hands beside them; the case file's
    real and clean lines above are the start, and thirty planted slips (every kind in D, in real replies) make the count
@@ -247,3 +248,25 @@ On the PC:
 4. **One practice night** (session, cap 40, seed 7, as 12-18 and 12-19): the report's new section, every cut read by
    hand, the judge's `right` or `wrong` on each, items 110 and 116.
 5. Then the switches as H3, and Check Malus shows the row.
+
+## As built (push 1, 2026-12-23)
+
+- **The marks.** All 28 recorded runs were read by hand with the players' lines, rolls and hands beside each reply: 674
+  replies, 15 clear slips (seven are one habit: the scene jumps on and takes the PCs with it), 12 doubtful ones that
+  count neither way, and 32 planted slips. Half of the planted ones are `held`: the instructions are never tuned on them.
+- **Three rows of the slip table above are not slips, or not surely.** 12-15 0051 "Lambert's boots splash..." and 12-15
+  2354 "...as the wizard's student closes on it": his token had moved 87 and 18 seconds before, so both are clean lines
+  in the case file. 12-12 1842 "Lambert takes his time...": his player had just taken Assess in nearly those words, so it
+  is doubtful. That makes the slips rarer still, and the hands matter more.
+- **B2, wider:** his, her, him and them count as he, she and they do. A sentence straight after an offered one in the
+  same paragraph is offered too ("Boards creak under his boots." then "The bolt gives."), but it is cut only with the one
+  before it, or as `before the roll` when the reply calls a test itself.
+- **B3:** 2,400 characters of given lines, not 1,500: at 1,500 a busy round lost a player's move. The whole prompt is
+  2,650 characters at the median and 4,167 at most. Each PC's last two lines and last hand always go in. What a player
+  types as table chat counts for that player's PC.
+- **`gate.py`** takes three settings, not two: the usage kind, the system file's name and the warm-up line. The usage
+  record keeps the answer's words for the gate alone: this check's answers can hold story.
+- **599 of the 674 replies need a call**, with 2.9 sentences offered on average and 11 at most.
+- **The trial** is `node dm-kit/build-test/rule-zero-check/trial.mjs`: `--nights` for every recorded reply (about 660
+  calls, 15 minutes), `--slips` for the marked and planted ones only, nothing for the case file alone. The full record goes
+  to `panel\logs\rule-zero-trial\` and stays on the PC. A tutorial run's lines print as a number and a kind.
