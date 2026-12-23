@@ -556,7 +556,8 @@ def check_fight(c, st, guide=None, config=None, head=None, get=get_json):
     try:
         gp = guide or os.path.join(DM_DIR, "CLAUDE.md")
         with open(gp, encoding="utf-8") as f:
-            _, missing = FD.cut(f.read(), fc["sections"], os.path.dirname(os.path.abspath(gp)))
+            kit = os.path.dirname(os.path.abspath(gp))
+            missing = FD.cut(f.read(), fc["sections"], kit)[1] + FD.lost_look_ups(fc["look_ups"], kit)
     except OSError as e:
         return result("fight", name, "warn", f"The DM's guide could not be read ({e.__class__.__name__}).", "Tell Claude.")
     if missing:

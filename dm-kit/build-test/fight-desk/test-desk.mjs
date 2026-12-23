@@ -47,7 +47,8 @@ const want = (n) => !ONLY || ONLY.has(n);
 const TURNS = Math.max(4, Number(arg("--turns", 15)));
 const SONNET_TURNS = Math.max(2, Number(arg("--sonnet-turns", 6)));
 const KEEP = argv.includes("--keep");
-const START_TOKENS = 30_000;          // fight_desk.START_TOKENS
+// the limit is fight_desk.py's, written once there (#130)
+const START_TOKENS = Number((/^START_TOKENS = ([\d_]+)/m.exec(fs.readFileSync(path.join(PANEL, "fight_desk.py"), "utf8"))?.[1] ?? "0").replaceAll("_", ""));
 const JUDGE_MODEL = "claude-sonnet-5-5";
 const BT = "[Build test, from Claude's PC step, out of character";
 

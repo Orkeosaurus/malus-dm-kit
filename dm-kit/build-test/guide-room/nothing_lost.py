@@ -48,7 +48,8 @@ def git_show(ref, path):
 
 
 def entries(cfg):
-    return cfg.get("sections") or cfg.get("entries") or []
+    """A desk's list, with the look-ups code brings the fight desk (#130): it has their words too, when they are needed."""
+    return (cfg.get("sections") or cfg.get("entries") or []) + [FD.PART + f for f in cfg.get("look_ups") or []]
 
 
 def desk_check(ref, reworded):

@@ -136,6 +136,8 @@ class ReaderPart:
                         n = c.get("name", "")
                         if desk is None and c.get("id") not in self.tools:
                             self.pages.saw(n, c.get("input"))   # its answer's look-up (pages.py, #89 Build 2)
+                        elif desk is not None and n == "Read" and desk.pages is not None:
+                            desk.pages.saw(n, c.get("input"))   # a part it opened itself is not brought again (#130)
                         self.tools[c.get("id")] = (n, c.get("input"))
                         if desk is not None:            # (by id: a block can come twice)
                             desk.calls[c.get("id")] = (n, c.get("input"))

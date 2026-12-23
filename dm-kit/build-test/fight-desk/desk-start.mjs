@@ -5,17 +5,14 @@
 // and no fight: first as it was (every tool the account has), then shown only its own tools (fight_desk.denied_tools,
 // from the first run's tool list, as the bridge cuts it from the DM's). For each it prints the tools by MCP server and
 // the size of that first turn. Two Haiku calls; it changes nothing (no history, no usage line, no Foundry call).
-// PASS when the second start leaves room for a fight's first prompt and the status call under the 30K target.
+// PASS when the second start shows exactly the desk's own Foundry tools, has its guide in it, and leaves room for a
+// fight's first prompt and the status call under the limit (all three numbers are fight_desk.py's, #130).
 import fs from "node:fs";
 import path from "node:path";
 import { spawn, execFileSync } from "node:child_process";
 import { PANEL, fail, info, check, done } from "../fresh-conversation/lib.mjs";
 import { claudeExe } from "../gm-screen/dm-turn.mjs";
 
-const START_TOKENS = 30_000;          // fight_desk.START_TOKENS
-// a fight's first prompt (the brief, six exchanges, cards) and the status call: 4.8K in the first PC step (its first
-// fight turn was 80395 against 75572 here with the one-line message), so 6K
-const ROOM = 6_000;
 const SAY = "[Build test, from Claude's PC step: no fight is on. Reply with the single word ok and call no tool.]";
 
 // fight_desk.py's own answers, so the command and the cut are the bridge's
@@ -24,7 +21,7 @@ function py(code, input = "") {
     { input, encoding: "utf8", timeout: 60000 }));
 }
 const exe = claudeExe();
-const folder = py("print(json.dumps(FD.FOLDER))");
+const { folder, limit, room, own } = py("print(json.dumps({'folder': FD.FOLDER, 'limit': FD.START_TOKENS, 'room': FD.FIRST_TURN_TOKENS, 'own': [FD.FOUNDRY + t for t in FD.OWN_TOOLS]}))");
 let guide = "";
 try { guide = fs.readFileSync(path.join(folder, "CLAUDE.md"), "utf8"); }
 catch (e) { fail(`the desk's folder has its guide (${folder}\\CLAUDE.md): a bridge start makes it`, String(e?.message ?? e)); done(); }
@@ -70,11 +67,15 @@ function byServer(tools) {
 const a = await start([]);
 if (a.error || !a.tools) { fail("the desk's command answered as it was", a); done(); }
 info(`as it was: ${a.tools.length} tools (${byServer(a.tools)}); MCP servers ${a.servers.map((s) => `${s.name} ${s.status}`).join(", ")}; its first turn ${a.ctx} tokens`);
-const deny = py("a = json.load(sys.stdin); print(json.dumps(FD.denied_tools(a['tools'], a['guide'])))", JSON.stringify({ tools: a.tools, guide }));
+const deny = py("a = json.load(sys.stdin); print(json.dumps(FD.denied_tools(a['tools'])))", JSON.stringify({ tools: a.tools }));
+const guideTokens = py("print(json.dumps(FD.tokens(sys.stdin.buffer.read().decode('utf-8'))))", guide);
 const b = await start(deny);
 if (b.error || !b.tools) { fail("the desk's command answered, shown only its own tools", b); done(); }
-info(`its own tools: ${b.tools.length} (${byServer(b.tools)}): ${b.tools.filter((t) => t.startsWith("mcp__")).map((t) => t.split("__")[2]).join(", ")}; its first turn ${b.ctx} tokens (${deny.length} hidden)`);
-check(b.tools.includes("mcp__foundry-mcp__execute-macro"), "the desk still has execute-macro (the DM Helper, the Scene Maker)", b.tools);
+const shown = b.tools.filter((t) => t.startsWith("mcp__"));
+info(`its own tools: ${b.tools.length} (${byServer(b.tools)}); its first turn ${b.ctx} tokens (${deny.length} hidden), its guide about ${guideTokens} of them`);
+check(shown.length === own.length && own.every((t) => shown.includes(t)), `the desk is shown its own Foundry tools and no other (${own.map((t) => t.split("__")[2]).join(", ")})`, shown);
+// its own system line stands in place of Claude Code's (#130): the CLAUDE.md in its folder must load all the same
+check(b.ctx > guideTokens, `its guide is in its start (${b.ctx} tokens, the guide about ${guideTokens})`);
 check(b.ctx < a.ctx, `hiding the other tools made the start smaller (${a.ctx} to ${b.ctx})`);
-check(b.ctx + ROOM < START_TOKENS, `the start leaves ${ROOM / 1000}K for a fight's first prompt under the ${START_TOKENS / 1000}K target (${b.ctx})`);
+check(b.ctx + room < limit, `the start leaves ${room / 1000}K for a fight's first prompt and the status call under the ${limit / 1000}K limit (${b.ctx})`);
 done();

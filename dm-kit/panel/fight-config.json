@@ -1,5 +1,5 @@
 {
- "note": "The fight desk's switch per mode (haiku: the fight desk tells a fight; sonnet: the DM does) and the sections of dm-kit\\CLAUDE.md its guide is cut from, by the start of a line, and look-up parts taken whole (\"part:guide/...\", guide room #108: what moved out of the guide that the desk had). Changed by Dustin's word only. Brief project-files/briefs/haiku-fights-and-help.md, issue #33.",
+ "note": "The fight desk's switch per mode (haiku: the fight desk tells a fight; sonnet: the DM does) and its guide. sections: the sections of dm-kit\\CLAUDE.md it is cut from, by the start of a line, and look-up parts taken whole (\"part:guide/...\", guide room #108). leave_out: pieces of those that are not a fight's. look_ups: rules needed now and then, brought by code with their moment, once a fight (panel/pages.py). The last two keep its start under 30K tokens (#130, brief project-files/briefs/fight-desk-start.md): test_fight_desk.py says when it is over. Changed by Dustin's word only. Brief project-files/briefs/haiku-fights-and-help.md, issue #33.",
  "campaign": "sonnet",
  "tutorial": "haiku",
  "sections": [
@@ -25,7 +25,6 @@
   "- **No debuffs.**",
   "- Open a fight by saying",
   "- Once blades are out",
-  "- **An NPC that moves walks there**",
   "- **Dead NPCs",
   "**Status.**",
   "| `where",
@@ -34,11 +33,6 @@
   "## NPCs: state and turns",
   "| `> Move:",
   "| `> NPC:",
-  "part:guide/rules/deathblow.md",
-  "part:guide/rules/shooting-melee.md",
-  "part:guide/rules/leap-fall.md",
-  "part:guide/rules/unasked-roll.md",
-  "part:guide/tools/failed-change.md",
   "part:guide/fights/tracker.md",
   "part:guide/fights/attacks.md",
   "part:guide/fights/engaged-advantage.md",
@@ -48,5 +42,22 @@
   "- **A rabble of ten or more",
   "- **No Weapon trait:**",
   "- **Helpless:**"
+ ],
+ "leave_out": [
+  "- If a PC dies, the player chooses",
+  "- XP only by `> Do: xp`",
+  "- After each fight and at each dawn",
+  "- Look up anything you aren't sure of",
+  "- **Routines.**",
+  "- **A hireling follows its employer by itself**",
+  "- **People who left.**",
+  "- A roster line that ends `Set 2 days ago.`"
+ ],
+ "look_ups": [
+  "guide/rules/deathblow.md",
+  "guide/rules/shooting-melee.md",
+  "guide/rules/leap-fall.md",
+  "guide/rules/unasked-roll.md",
+  "guide/tools/failed-change.md"
  ]
 }

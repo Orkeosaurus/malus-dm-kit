@@ -8,6 +8,10 @@ process:
   cuts from the DM's guide at bridge start, by the headings listed in panel\\fight-config.json, under a short
   fixed head (dm-kit\\fight\\HEAD.md). A heading the guide no longer has is named, and the desk stays off
   (the bridge logs it loudly, Check Malus shows it), so the two never drift apart silently.
+- its start under START_TOKENS (issue #130, brief project-files/briefs/fight-desk-start.md): what is not a fight's
+  is left out of the sections it copies (leave_out), a rule needed now and then comes with its moment (look_ups,
+  brought by pages.py as the DM's are), it is shown its own two Foundry tools, and its system line stands in place
+  of Claude Code's instructions for a programmer. start_tokens adds it up; a cloud test holds it to the limit.
 - the switch per mode (fight-config.json: "haiku" or "sonnet"; changed by Dustin's word only).
 - the DM's [fight brief] block (cut from a reply before anyone sees it, like a whisper block), the desk's
   "> Fight: to the DM <reason>" line, the names a fight starts with, a fight between PCs (Sonnet's).
@@ -31,7 +35,12 @@ REPORT_SECONDS = 3 * 60
 WARN_TOKENS = 90_000                  # past this a Haiku prompt costs five times as much: a line for the GM logins
 LIMIT_TOKENS = 100_000                # past this the fight goes back to the DM at the end of the turn
 KEEP_EXCHANGES = 6                    # word for word, both ways
-START_TOKENS = 30_000                 # the target size of the desk's first turn (the PC test checks it)
+START_TOKENS = 30_000                 # the limit for the desk's first turn (the PC test checks it; practice_checks.py
+#                                       and the test scripts read it here)
+# What fills that first turn besides its guide, from the PC's usage log and what Claude Code sends (2026-12-23, #130):
+FIXED_TOKENS = 3_500                  # Claude Code's own part: the system line, the folder, Read and the desk's two tools
+FIRST_TURN_TOKENS = 9_000             # the fight's first prompt and the status call: 7.6K at most in the logs, and room
+CHARS_A_TOKEN = 2.6                   # the guide's text on Haiku 5.5 (four, the old guess, was a third too low)
 FAILED_MAX_CHARS = 60_000             # the fight so far, given to the DM when the desk failed
 KINDS = ("player", "raw", "roll")     # what the desk takes during its fight (a typed line, a whisper, a roll)
 # the guided tutorial (issue #101 Build 2): the one line a desk turn carries while a tutorial runs (tutorial_run.desk_line)
@@ -39,28 +48,41 @@ TUTORIAL_LINE = ("[Tutorial running. Lessons not yet explained: {lessons}. The f
                  "add one plain out-of-character sentence on a `> ` line naming the rule; the tips box on each screen says the rest. "
                  "One at most a reply, never one not listed, and never a reason to make a PC do anything.]")
 
-# The first list (the brief, "Its own process and its own rules"), by the start of a line in dm-kit\CLAUDE.md
+# The shipped lists (panel\fight-config.json holds them; these stand in when that file is broken).
+# What its guide is cut from: the start of a line in dm-kit\CLAUDE.md, or "part:<file>" for a look-up part taken whole
+# (guide room #108: a fight's running lines).
 SECTIONS = [
     "## RULE ZERO", "## Your voice", "- **Strangers by what the eye can tell", "**Danger, fairly",
     "**Fortune, Resolve and Resilience", "**Psychology", "## Rules: how we resolve things",
-    "## Combat: you run Foundry's combat tracker", "## Private whispers", "## Narrator voice",
-    "- **No debuffs.**", "- Open a fight by saying", "- Once blades are out",
-    "- **An NPC that moves walks there**", "- **Dead NPCs", "**Status.**", "| `where", "| `cast",
-    "| `reveal", "## NPCs: state and turns", "| `> Move:", "| `> NPC:",
-    # guide room #108: what moved out of the guide into look-up parts, taken whole (Build 2: a fight's running lines)
-    "part:guide/rules/deathblow.md", "part:guide/rules/shooting-melee.md",
-    "part:guide/rules/leap-fall.md", "part:guide/rules/unasked-roll.md", "part:guide/tools/failed-change.md",
-    "part:guide/fights/tracker.md", "part:guide/fights/attacks.md", "part:guide/fights/engaged-advantage.md",
-    "part:guide/fights/npc-turns.md", "part:guide/fights/round-end.md",
-    # the GM guide reread (#87, 2026-12-03): the booklet's ways to take Advantage away, Swarms, no Weapon trait, Helpless
-    "- **Taking Advantage away", "- **A rabble of ten or more", "- **No Weapon trait:**", "- **Helpless:**",
+    "## Combat: you run Foundry's combat tracker", "## Private whispers",
+    "- Write narration in plain prose that sounds good spoken", "- Put dice rolls, tests, SL math",
+    "- Avoid tables in narration", "- **NPC voices.**", "- **The tag is also the name",
+    "A small change in Foundry whose answer", "| `> Do: condition", "| `> Do: hide",
+    "- **A change that did not happen**", "- Never mention a line", "- **No debuffs.**", "- Open a fight by saying",
+    "- Once blades are out", "- **Dead NPCs", "**Status.**", "| `where", "| `cast", "| `reveal",
+    "## NPCs: state and turns", "| `> Move:", "| `> NPC:", "part:guide/fights/tracker.md",
+    "part:guide/fights/attacks.md", "part:guide/fights/engaged-advantage.md", "part:guide/fights/npc-turns.md",
+    "part:guide/fights/round-end.md", "- **Taking Advantage away", "- **A rabble of ten or more",
+    "- **No Weapon trait:**", "- **Helpless:**",
+]
+# Pieces of those sections that are not a fight's (#130), by the start of a line; a line that is gone costs nothing
+LEAVE_OUT = [
+    "- If a PC dies, the player chooses", "- XP only by `> Do: xp`", "- After each fight and at each dawn",
+    "- Look up anything you aren't sure of", "- **Routines.**", "- **A hireling follows its employer by itself**",
+    "- **People who left.**", "- A roster line that ends `Set 2 days ago.`",
+]
+# The look-up parts code brings the desk with their moment, once a fight (pages.py), in place of a whole copy (#130)
+LOOK_UPS = [
+    "guide/rules/deathblow.md", "guide/rules/shooting-melee.md", "guide/rules/leap-fall.md",
+    "guide/rules/unasked-roll.md", "guide/tools/failed-change.md",
 ]
 
 
 def load_config(path):
-    """fight-config.json, read fresh each time: {"campaign": "sonnet" | "haiku", "tutorial": ..., "sections": [...]}.
-    Missing or broken: every fight stays with the DM."""
-    c = {"campaign": "sonnet", "tutorial": "sonnet", "sections": list(SECTIONS)}
+    """fight-config.json, read fresh each time: {"campaign": "sonnet" | "haiku", "tutorial": ..., "sections": [...],
+    "leave_out": [...], "look_ups": [...]}. Missing or broken: every fight stays with the DM."""
+    c = {"campaign": "sonnet", "tutorial": "sonnet", "sections": list(SECTIONS), "leave_out": list(LEAVE_OUT),
+         "look_ups": list(LOOK_UPS)}
     try:
         with open(path, encoding="utf-8-sig") as f:
             raw = json.load(f)
@@ -71,8 +93,9 @@ def load_config(path):
     for mode in ("campaign", "tutorial"):
         if isinstance(raw.get(mode), str):
             c[mode] = raw[mode].strip().lower()
-    if isinstance(raw.get("sections"), list) and all(isinstance(s, str) and s.strip() for s in raw["sections"]):
-        c["sections"] = list(raw["sections"])
+    for key in ("sections", "leave_out", "look_ups"):
+        if isinstance(raw.get(key), list) and all(isinstance(s, str) and s.strip() for s in raw[key]):
+            c[key] = list(raw[key])
     return c
 
 
@@ -81,8 +104,13 @@ def desk_on(c, mode):
 
 
 def tokens(text):
-    """A rough count (about four characters a token), for the start size."""
-    return len(text or "") // 4
+    """A rough count, for the start size."""
+    return int(len(text or "") / CHARS_A_TOKEN)
+
+
+def start_tokens(body):
+    """About how big the desk's first turn is with this guide (its CLAUDE.md: the head and the cut)."""
+    return FIXED_TOKENS + tokens(body) + FIRST_TURN_TOKENS
 
 
 # ---------- the cut of the guide ----------
@@ -111,6 +139,12 @@ def _piece(lines, i):
     return range(i, end)
 
 
+def find(lines, entry):
+    """The line an entry names: the first that starts with it (its indent aside), or None."""
+    want = entry.strip()
+    return next((n for n, l in enumerate(lines) if l.strip().startswith(want)), None)
+
+
 KIT_DIR = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))   # the DM kit (Malus DM): the parts' home
 PART = "part:"   # an entry that takes a look-up part whole (guide room #108): "part:guide/rules/deathblow.md"
 
@@ -135,22 +169,31 @@ def _parts(entries, kit_dir):
     return out, missing
 
 
-def cut(guide, entries, kit_dir=None):
+def lost_look_ups(look_ups, kit_dir):
+    """The look-up parts the desk counts on that are not in the kit."""
+    return [f for f in look_ups if not os.path.isfile(os.path.join(kit_dir, *f.replace("\\", "/").split("/")))]
+
+
+def cut(guide, entries, kit_dir=None, leave_out=()):
     """(the fight guide, the entries the guide no longer has). Each entry is the start of a line; its piece goes
     under the heading it came from, in the guide's order, each line once. An entry "part:<file>" takes that look-up
-    part (kit_dir/<file>, the guide's folder) whole, after the guide's pieces, under its own first line (#108)."""
+    part (kit_dir/<file>, the guide's folder) whole, after the guide's pieces, under its own first line (#108).
+    leave_out: pieces taken out of those again, named the same way; one the guide no longer has is no loss."""
     lines = (guide or "").splitlines()
     take, missing = set(), []
     parts, missing_parts = _parts(entries, kit_dir)
     for entry in entries:
-        want = entry.strip()
-        if want.startswith(PART):
+        if entry.strip().startswith(PART):
             continue
-        i = next((n for n, l in enumerate(lines) if l.strip().startswith(want)), None)
+        i = find(lines, entry)
         if i is None:
             missing.append(entry)
             continue
         take.update(_piece(lines, i))
+    for entry in leave_out:
+        i = find(lines, entry)
+        if i is not None:
+            take.difference_update(_piece(lines, i))
     out, heading, shown = [], None, set()
     for n, line in enumerate(lines):
         if line.startswith("## "):
@@ -173,14 +216,17 @@ def cut(guide, entries, kit_dir=None):
     return "\n".join(out).strip() + "\n", missing + missing_parts
 
 
-def build(folder, guide_path, head_path, entries, dm_dir, settings_src=None):
+def build(folder, guide_path, head_path, entries, dm_dir, settings_src=None, leave_out=(), look_ups=()):
     """Write the desk's folder: CLAUDE.md (the head, then the cut) and .claude\\settings.json (the DM folder's plugins
-    switched off, as for the DM; no hooks). {"path", "missing", "tokens"}; raises when a file cannot be read or written."""
+    switched off, as for the DM; no hooks). {"path", "missing", "tokens"}; raises when a file cannot be read or written.
+    A look-up part it counts on that is not in the kit is missing too: nothing else would give the desk that rule."""
     with open(guide_path, encoding="utf-8") as f:
         guide = f.read()
     with open(head_path, encoding="utf-8") as f:
         head = f.read().replace("{dm_dir}", dm_dir)
-    text, missing = cut(guide, entries, os.path.dirname(os.path.abspath(guide_path)))
+    kit = os.path.dirname(os.path.abspath(guide_path))
+    text, missing = cut(guide, entries, kit, leave_out)
+    missing += lost_look_ups(look_ups, kit)
     body = head.rstrip() + "\n\n" + text
     os.makedirs(os.path.join(folder, ".claude"), exist_ok=True)
     path = os.path.join(folder, "CLAUDE.md")
@@ -304,21 +350,25 @@ SANDBOX = (" SANDBOX MODE: this fight is in the test sandbox. Only ever change s
 
 
 FOUNDRY = "mcp__foundry-mcp__"
-OWN_TOOLS = ("execute-macro",)        # named in the desk's head (the DM Helper, the Scene Maker)
+# The Foundry tools the desk is shown, named in its head: the DM Helper and the Scene Maker, and a Condition whose line
+# failed. Everything else it changes by a line, or the fight is the DM's. A fixed list (#130): each tool puts its
+# description in every prompt, and a tool the DM's guide only mentioned cost every fight up to 2K tokens. In 36 logged
+# fights the desk needed none of the others and strayed into them 23 times.
+OWN_TOOLS = ("execute-macro", "toggle-token-condition")
 
 
-def denied_tools(offered, guide):
+def denied_tools(offered):
     """The MCP tools the desk is not shown, from the tool names the DM's process offers (its init event): every one but
-    the foundry-mcp tools the desk's guide names in backticks (`move-token`, `execute-macro {...}`). Each tool shown
-    puts its description and schema in every prompt: the DM's whole list made the desk's first turn 80K, not 30K
-    (#33's first PC step, 2026-11-23). Built-in tools are --tools' (Read only)."""
-    named = set(re.findall(r"`([a-z][a-z0-9-]*)", guide or "")) | set(OWN_TOOLS)
-    return [t for t in offered or [] if str(t).startswith("mcp__")
-            and not (t.startswith(FOUNDRY) and t[len(FOUNDRY):] in named)]
+    its own two. With the DM's whole list the desk's first turn was 80K, not 30K (#33's first PC step, 2026-11-23).
+    Built-in tools are --tools' (Read only)."""
+    own = {FOUNDRY + t for t in OWN_TOOLS}
+    return [t for t in offered or [] if str(t).startswith("mcp__") and t not in own]
 
 
 def command(exe, mode, deny=None):
-    """The desk's Claude Code command line: Haiku, stream-json like the DM, Foundry and Read only, never resumed.
+    """The desk's Claude Code command line: Haiku, stream-json like the DM, Foundry and Read only, never resumed. Its
+    system line stands in place of Claude Code's own (3.6K tokens on editing files, memory and git, #130); the
+    CLAUDE.md in its folder loads all the same.
     deny: the MCP tools it is not shown (denied_tools); the system line stays last."""
     return [exe, "-p", "--input-format", "stream-json", "--output-format", "stream-json", "--verbose",
             "--model", MODEL,
@@ -328,7 +378,7 @@ def command(exe, mode, deny=None):
             "--permission-mode", "dontAsk",          # anything not allowed above is refused, never asked
             "--disable-slash-commands",              # no skills or commands
             "--no-session-persistence",              # one fight, never resumed
-            "--append-system-prompt", RULE_ZERO + (SANDBOX if mode == "tutorial" else "")]
+            "--system-prompt", RULE_ZERO + (SANDBOX if mode == "tutorial" else "")]
 
 
 class Desk:
@@ -350,6 +400,7 @@ class Desk:
         self.closed = False
         self.calls = {}            # tool_use id -> (name, input) of each call it made, for its fight log (no transcript)
         self.hidden_tools = 0      # the MCP tools it was not shown (denied_tools)
+        self.pages = None          # the look-ups code brings it (a pages.Bringer of its config's look_ups; bridge_fight.py)
 
     def view(self, now=None):
         now = time.time() if now is None else now

@@ -681,6 +681,17 @@ class TheWords(unittest.TestCase):
         self.assertEqual(self.b.block(["- Miri jumped the fence (digest)."], said=P.said_by("[Table state ...] jump")), ("", []))
         self.assertEqual(self.bring("You jump the gap and climb down."), ("", []))   # no speaker line: not a player's
 
+    def test_a_bringer_with_a_short_list_brings_no_other_part(self):
+        """The fight desk's (#130): its own parts by word, by event and by a Read; the rest are the DM's."""
+        b = P.Bringer(self.kit, only=["guide/rules/leap-fall.md"])
+        self.assertEqual([p["file"] for p in b.parts()], ["guide/rules/leap-fall.md"])
+        self.assertEqual((b.events(), self.b.events()), ({"fall"}, {"fall"}))
+        said = P.said_by("[As Miri Starling, played by Sable] I jump down and attack Gundrik.")
+        block, files = b.block([], said=said, pcs=self.PCS)
+        self.assertEqual(files, [{"file": "guide/rules/leap-fall.md", "by": "words"}])
+        self.assertNotIn("text of pc-vs-pc", block)
+        self.assertEqual(len(self.b.block([], said=said, pcs=self.PCS)[1]), 2)
+
     def test_an_event_and_words_bring_it_once(self):
         tag = "[Fight, from the DM Helper.] Miri fell 4 yards (Core p. 166). Rolled 1d10 + 12: 3 + 12 = 15."
         text, files = self.b.block([tag], said=P.said_by("[As Miri] I jump."), pcs=self.PCS)

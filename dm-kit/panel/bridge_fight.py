@@ -6,6 +6,7 @@ import json, os, re, subprocess, threading, time
 import fight_desk as FD
 import nemeses as NM
 import npc_cards as N
+import pages as PG
 import refresh as RF
 import tone as TN
 import usage as U
@@ -20,7 +21,7 @@ def fight_build():
     try:
         c = FD.load_config(B.FIGHT_CONFIG)
         got = FD.build(B.FIGHT_FOLDER, os.path.join(B.DM_DIR, "CLAUDE.md"), B.FIGHT_HEAD, c["sections"], B.DM_DIR,
-                       os.path.join(B.DM_DIR, ".claude", "settings.json"))
+                       os.path.join(B.DM_DIR, ".claude", "settings.json"), c["leave_out"], c["look_ups"])
         B.FIGHT_CHECK.update(t=time.time(), missing=got["missing"], tokens=got["tokens"], error=None)
     except Exception as e:
         B.FIGHT_CHECK.update(t=time.time(), missing=[], tokens=None, error=f"the fight desk's folder was not made: {e!r}"[:300])
@@ -108,6 +109,7 @@ class FightPart:
         base = B.NPCS if self.mode == "campaign" else B.NPCS_SANDBOX
         cards = N.Recall(base.folder, B.log) if base is not None else None
         desk = FD.Desk(self.mode, p["brief"], p["at"], cards)
+        desk.pages = PG.Bringer(B.DM_DIR, B.log, only=FD.load_config(B.FIGHT_CONFIG)["look_ups"])
         with self.lock:
             groups = RF.exchanges(self.state["history"], FD.KEEP_EXCHANGES, drop_unanswered=True)
         texts = [p["brief"]] + [str(e.get("text") or "") for g in groups for e in g]
@@ -215,15 +217,9 @@ class FightPart:
         return res
 
     def _desk_start(self, desk):
-        # shown only its own tools: the MCP tools the DM's process has, less the foundry-mcp ones its guide names
-        guide = None
-        try:
-            with open(os.path.join(B.FIGHT_FOLDER, "CLAUDE.md"), encoding="utf-8") as f:
-                guide = f.read()
-        except OSError as e:
-            B.log(f"fight desk ({self.mode}): its guide was not read ({e!r}), so it is shown every tool")
-        deny = FD.denied_tools(self.offered, guide) if guide is not None and self.offered else []
-        if guide is not None and not self.offered:
+        # shown only its own tools: the MCP tools the DM's process has, less the desk's two (fight_desk.OWN_TOOLS)
+        deny = FD.denied_tools(self.offered)
+        if not self.offered:
             B.log(f"fight desk ({self.mode}): the DM's tool list is not known yet, so the desk is shown every tool")
         desk.hidden_tools = len(deny)
         cmd = FD.command(B.claude_exe(), self.mode, deny=deny)
