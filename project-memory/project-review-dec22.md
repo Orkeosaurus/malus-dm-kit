@@ -20,4 +20,5 @@ Malus scribe row, ~35 old guide `.bak` in the DM's folder, CONTEXT.md world card
 8 split bridge.py and fight.js. 9 trim records (build-queue.md is cut at 20,000 bytes when loaded, so its open items
 at the end are lost; this index is 19 KB). 10 hold WFRP4e 10.2.1 (18 module files lean on 10.1.2 internals).
 
-His picks: none yet.
+His picks: 1 and 2 "Neither yet" (card, 12-22 11:53 PM ET): don't start them or ask again until he raises them. 3 to 10
+not answered.
