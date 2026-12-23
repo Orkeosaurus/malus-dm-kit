@@ -36,3 +36,8 @@ of claws." (don't re-ask):** small boats at sea run by Sea of Claws' sailing rul
 Sailing is OUT of the river boats build: its own brief (`briefs/sailing.md`) and spec, at the END of the queue, two
 builds (small boats at sea, then big ships; the split is Claude's). Until then voyages run by hand
 (`procedures/sea-voyage.md`). The Norsca book = Sea of Claws.
+
+**Four readings, Dustin 12-23 2:33 PM ET "Ok" (don't re-ask):** one panicked team animal makes the whole vehicle run away,
+a Drive test gets it back; someone run down may Dodge, not parry, and the ram's SL adds no damage; at sea nobody without
+Sail steers a sailing boat (they may row; on a river they can, slowly); a lost navigator's belief is shown to the
+players, the truth only to the DM. #129 passed 12-23, so #131 Build 1 is free to start in its turn.

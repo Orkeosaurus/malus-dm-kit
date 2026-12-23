@@ -8,7 +8,7 @@ Thread: "Design driven vehicles: carts, wagons, boats" (design, 2026-12-23 ET, O
 Builds: three, each a cloud thread and then its PC step (workflow rules 1, 5, 8 and 9).
 QUEUED: at item 31 (i) of the build queue, after the branching timeline #45 (his round 1 answer 13).
 Sailing, on the sea and in big ships, is **not** in this brief: `sailing.md` (spec #132, at the end of the queue).
-Needs first: #129 (a melee blow at a vehicle), on main and passed. Build 3 needs Build 1; Build 2 needs Build 1.
+Needs first: #129 (a melee blow at a vehicle): on main, PASSED 2026-12-23. Build 3 needs Build 1; Build 2 needs Build 1.
 
 ## Goal
 
@@ -412,6 +412,9 @@ patrol boat's numbers; a hired barge's fares.
 Watch list (a real table): the first journey in the party's own wagon; a player who drives a whole fight; the first runaway.
 
 ## Readings told to Dustin, not asked
+
+He said "Ok" (2026-12-23, 2:33 PM ET) to the two put to him in his thread: the panicked animal, and a ram dodged but not
+parried with no SL added. The rest stand here for the build.
 
 - The squares of each cart, wagon and coach, and Trot at 3 x Move yards a Round.
 - A Broken animal in the team makes the whole vehicle Out of Control; getting it in hand is a Challenging (+0) Drive

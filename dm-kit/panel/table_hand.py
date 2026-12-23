@@ -30,6 +30,7 @@ import subprocess
 import threading
 import time
 
+import magi as MG
 import usage as U
 
 MODEL = "claude-haiku-5-5"
@@ -184,6 +185,7 @@ class Hand:
         self.lock = threading.Lock()
         self.hour, self.calls, self.capped = None, 0, False
         self.off_menu = 0              # answers thrown away (not on the menu), counted
+        self.work = MG.Work("balthasar", MG.BALTHASAR, logged=True)   # the call under way, for the MAGI board
 
     def cfg(self):
         return load_config(self.config_path)
@@ -236,7 +238,8 @@ class Hand:
         ans, ev, err = None, {}, None
         try:
             system = system if system is not None else job_text(job)
-            ans, ev = self.run(system, prompt, float(timeout or c["timeout_seconds"]))
+            with self.work.on(f"hand:{job}"):
+                ans, ev = self.run(system, prompt, float(timeout or c["timeout_seconds"]))
         except subprocess.TimeoutExpired:
             err = f"slower than {int(float(timeout or c['timeout_seconds']))} s"
         except Exception as e:
