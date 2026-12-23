@@ -1527,6 +1527,19 @@ test("vehicleOdds: a shot at a vehicle counts its Size by the books in place of 
   assert.equal(t.preData.testModifier, 40, "afterSetup puts it right in every window, the system's words or none");
 });
 
+test("strayCard: a stray shot's card lists what its target number is made of, the first shot's, without the -20", () => {
+  foundry();
+  globalThis.game.i18n = { localize: (k) => (k === "EFFECT.ShootingAtEngagedTarget" ? "Target engaged in melee" : k) };
+  const first = { context: { breakdown: { modifier: 0, difficulty: "Challenging (+0)", characteristic: "45 (Ballistic Skill)", slBonus: 1, modifiersBreakdown: "<p>&#8226; Range - Short Range (+20 Modifier)<br>&#8226; Target engaged in melee (-20 Modifier)</p>" } } };
+  const stray = { context: { breakdown: { modifier: 20, difficulty: "Easy (+40)", characteristic: "x", slBonus: 0, modifiersBreakdown: "<p>&#8226; Shooting at a Large target. (+20 Modifier)<br>&#8226; Target engaged in melee (-20 Modifier)</p>" } } };
+  F.strayCard(stray, first, -20);
+  assert.deepEqual(stray.context.breakdown, { modifier: 20, difficulty: "Challenging (+0)", characteristic: "45 (Ballistic Skill)", slBonus: 0, modifiersBreakdown: "<p>&#8226; Range - Short Range (+20 Modifier)<br></p>" });
+  assert.match(first.context.breakdown.modifiersBreakdown, /engaged/, "the first shot's own card keeps its line");
+  F.strayCard({ context: {} }, first, -20);
+  F.strayCard(stray, {}, -20);
+  assert.equal(stray.context.breakdown.modifier, 20, "a card with no list is left as it is");
+});
+
 test("a vehicle struck at (#129): the DM's word on a line, and the names of its parts", () => {
   assert.equal(F.parseAttackLine("> Attack: Orc on Coach, Axe, moving").moving, true);
   const a = F.parseAttackLine("> Attack: Orc on Coach, standing still, -10 rain");

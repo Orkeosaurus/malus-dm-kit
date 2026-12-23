@@ -6,7 +6,7 @@ import { weaponFacts, offhandBook, secondRefusal } from "./two-weapon-engine.js"
 import { duals, dualLive, dualName, offhandOf } from "./fight-chain.js";
 import { reload } from "./fight-harm.js";
 import { lc, tokenNamed, normName, strip } from "./fight-lines.js";
-import { groupShot, straying, meleeOthers, pickOne, closeShot, shotBlocked, afterSetup } from "./fight-odds.js";
+import { groupShot, straying, strayCard, meleeOthers, pickOne, closeShot, shotBlocked, afterSetup } from "./fight-odds.js";
 import { attackBonus, defencesAgainst, defenceChoice } from "./fight-rules.js";
 import { unopposedWhy } from "./fight-settle.js";
 import { isAttack, openHandler, engineRunning, G, isRanged, playersScene, targetFor, nameOf, sceneOf, want, until, isPCActor, modeOf, ensureOppose, rec,
@@ -127,6 +127,7 @@ export async function strayHit(A, td, f, surpriseNote = "") {
     if (!test?.preData) throw new Error("the system did not set the shot up");
     test.preData.roll = Number(A.result?.roll);
     test.preData.target = s.unmod;
+    strayCard(test, A, o.engagedModifier);
     // the Size in that target is the aimed-at one's, not the one's it hits: a hit only Size made is at +0 SL (Core p. 162)
     if (test.preData.options) test.preData.options.sizeModifier = Number(o.sizeModifier) || 0;
     if (A.result?.hitloc?.roll != null) test.preData.hitloc = Number(A.result.hitloc.roll);

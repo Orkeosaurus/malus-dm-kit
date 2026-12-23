@@ -76,6 +76,14 @@ export function unsayEngaged(test, m) {
   const key = "EFFECT.ShootingAtEngagedTarget", loc = globalThis.game?.i18n?.localize?.(key);
   unsayLine(test, loc && loc !== key ? loc : "Target engaged in melee", m);
 }
+// A stray shot's target number is the first shot's without the -20: its card lists that shot's modifiers, not what the system
+// worked out for the one it hits (#129)
+export function strayCard(test, first, engaged) {
+  const b = test?.context?.breakdown, was = first?.context?.breakdown;
+  if (!b || !was) return;
+  for (const k of ["modifier", "modifiersBreakdown", "difficulty", "characteristic"]) if (k in was) b[k] = was[k];
+  unsayEngaged(test, engaged);
+}
 // A line of the system's taken off the card's list of modifiers ("<label> (N Modifier)"), its N off the card's figure
 export function unsayLine(test, label, m) {
   try {
