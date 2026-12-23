@@ -34,8 +34,19 @@ only a 5.2 GB page file, so what filled it is in folders (`disk-use.mjs` names t
 
 ## Out of scope
 
-- A copy off the PC (his card of 12-23: OneDrive, a USB stick or none; its own small change).
 - Freeing whatever else fills C: (`disk-use.mjs` only reports it; anything that goes is his call).
+
+## The weekly copy off the PC (part 2)
+
+Dustin's card, 2026-12-23 12:18 AM ET: "OneDrive, by itself". `tools/weekly-copy.mjs`: once a week, with no game on, the
+newest `malus-world` backup is zipped on J:, read back, and copied into `C:\Users\daldr\OneDrive\Malus Backups`; two are
+kept. Each zip is then marked "free up space": OneDrive empties its copy on C: only once the file is safe online, so an
+emptied zip is the proof that it uploaded, and Check Malus's World backup row reads that. Read on the PC 12-23: OneDrive
+has an account but was not running, so its sign-in and room are not proved. **Coded, not live: it waits for his card
+"Keep OneDrive running on the PC, so the weekly copy can upload?", then the start in `tools/sync-hidden.vbs`.**
+
+PC check: `node tools/weekly-copy.mjs --now` prints `copied malus-... MB`; within the hour the zip shows online only and
+Check Malus says when the copy in OneDrive is from.
 
 ## What it touches
 

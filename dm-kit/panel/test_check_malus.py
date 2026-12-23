@@ -153,6 +153,39 @@ class Backup(unittest.TestCase):
             self.assertGreater(cm.backup_state(dict(C, backups=d), now=time.mktime((2026, 12, 23, 0, 0, 0, 0, 0, -1)))[1], 800)
 
 
+class Offsite(unittest.TestCase):
+    """The weekly copy in OneDrive: an emptied (online only) zip is one that uploaded."""
+    NOW = time.mktime((2026, 12, 30, 12, 0, 0, 0, 0, -1))
+
+    def state(self, zips):
+        with tempfile.TemporaryDirectory() as d:
+            for name, copied_days_ago, _ in zips:
+                p = os.path.join(d, name)
+                open(p, "w").close()
+                os.utime(p, (self.NOW - copied_days_ago * 86400,) * 2)
+            up = {name for name, _, uploaded in zips if uploaded}
+            return cm.offsite_state({"offsite": d}, now=self.NOW, attrs=lambda p: 0x400000 if os.path.basename(p) in up else 0x20)
+
+    def test_uploaded_is_in_order(self):
+        words, fix = self.state([("malus-2026-12-22_120000.zip", 7, True), ("malus-2026-12-29_120000.zip", 0.5, True)])
+        self.assertIn("from 1 day ago", words)
+        self.assertIsNone(fix)
+
+    def test_a_fresh_copy_has_a_day_to_upload(self):
+        self.assertIsNone(self.state([("malus-2026-12-29_120000.zip", 0.1, False)])[1])
+        self.assertIsNone(self.state([("malus-2026-12-22_120000.zip", 7, True), ("malus-2026-12-29_120000.zip", 0.1, False)])[1])
+
+    def test_a_copy_that_never_left_the_pc_warns(self):
+        for zips in ([("malus-2026-12-22_120000.zip", 3, False)],
+                     [("malus-2026-12-15_120000.zip", 12, True), ("malus-2026-12-22_120000.zip", 5, False)]):
+            words, fix = self.state(zips)
+            self.assertIn("OneDrive", words)
+            self.assertIn("sign in", fix)
+
+    def test_none_yet_says_so(self):
+        self.assertIn("no copy", self.state([])[0])
+
+
 class RepoSync(unittest.TestCase):
     def check(self, status, age=60):
         with tempfile.TemporaryDirectory() as d:
