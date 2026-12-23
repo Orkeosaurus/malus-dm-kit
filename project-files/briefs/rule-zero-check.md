@@ -274,10 +274,12 @@ On the PC:
   cap, 240 an hour, is in `rule_zero.gate()`.
 - **`practice.py`**: `hand_act` (what a stand-in's hands did, in words) is split out of `hand_line`, for the trial now and
   the bridge's kept hands in push 2.
-- **C1, the answer's form:** `<number> <kind>: <the slip, word for word> | <the sentence without it>`. The first trial
-  (2026-12-23) asked for what is left alone, and Haiku wrote the slip there instead: it found 39 slips of 56 and 4 were
-  cut. Code checks one half against the other: the slip must be in that sentence, and gone from what is left. An answer
-  that ends on OK took its lines back.
+- **C1, the answer's form:** a row for each numbered sentence, and the verdict last: `<number> | nobody`, `<number> |
+  <who>: <what they do> | given: <by whom>`, or, a slip, `<number> | <who>: <what they do> | not given | <kind> | <the
+  sentence without it>`. A row about somebody who is no player character cuts nothing. The first trial asked for what is
+  left alone: Haiku found 39 slips of 56 but wrote the slip in that place, so 4 were cut. The second asked for the slip
+  and the rest with no thinking aloud: it said OK to nearly everything and found 13. The rows make it look first. They
+  cost about 1.6 ms a character over 0.65 s.
 - **B1, a fresh conversation for each reply** (`Job.swap_after` 1): in one long one Haiku copied its own earlier style, so
   answers that thought aloud came in runs, twice as slow and often too late. The next process warms up behind the last
   answer; a reply that comes sooner still goes to the old one.
