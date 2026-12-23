@@ -388,13 +388,13 @@ class TheTriggers(unittest.TestCase):
         self.assertIn("skycraft", part["event"])
 
     def test_fight_lines_as_fight_js_writes_them(self):
-        """fight.js deathblowNote, strayText, groupText and fallText (#108)."""
-        js = source("voice", "foundry-module", "malus-narrator", "fight.js")
+        """fight-words.js deathblowNote, strayText, groupText and fallText (#108)."""
+        js = source("voice", "foundry-module", "malus-narrator", "fight-words.js")
         for frag in ("const head = `Deathblow (Core p. 160, on at this table): ${what(defender)}`;",
                      "`Shooting into Melee (Core p. 162, on at this table): the shot was at ${s.at}",
                      "`Shooting into a Group (Core p. 162): the shooter did not care whom it hit",
                      "const head = `fell ${how} (Core p. 166)${land}`;"):
-            self.assertIn(frag, js, "fight.js changed: update pages.TRIGGERS")
+            self.assertIn(frag, js, "fight-words.js changed: update pages.TRIGGERS")
         tag = "[Fight, from the DM Helper. Worked out and applied by code: do not apply anything yourself.] "
         self.assertEqual(P.events_in([tag + "Miri attacked Bandit 2 (Sword): 23 against 45. Hit, head: Bandit 2 Wounds 0. "
                                       "Deathblow (Core p. 160, on at this table): Bandit 2 fell to a single blow, so Miri may "
@@ -564,9 +564,9 @@ class TheTriggers(unittest.TestCase):
         self.assertIn('out.append(f"[Adventure {p[\'title\']} is now at part {s.get(\'part\')}: read "', src,
                       "adventures.py changed: update pages.TRIGGERS adventure_list")
         self.assertEqual(P.events_in(["- Scene notes from a loaded adventure are on the way"]), [])
-        bridge = source("panel", "bridge.py")
-        self.assertRegex(bridge, r"\[fail_text, notes, on,[^\n]*\badv\]", "bridge.py changed: the adventure block no longer "
-                         "reaches the look-ups")
+        bridge = source("panel", "bridge_prompt.py")
+        self.assertRegex(bridge, r"\[fail_text, notes, on,[^\n]*\badv\]", "bridge_prompt.py changed: the adventure block no "
+                         "longer reaches the look-ups")
 
     def test_a_failed_door_or_light_line_as_do_lines_writes_it(self):
         """do_lines' fail block for a door, light, hide or show line brings the tools behind them (Build 4); another

@@ -93,7 +93,6 @@ future fight test; #84 walk-in still playing in the Gamemaster window (needs-tri
 the fight desk (#33) and the hidden-window fix (#52); #107 (wound spend left roll penalties on; Dustin picked it 12-19 "3"): DONE, PASSED 12-19 (main 06f91d9 +
 a1c76c8, test d20bb84); #107 closed; PC free from ~19:30Z 12-19, guide cleanup #27 thread told ([[spend-reminders-b2-build]]);
 #110 (Dustin 12-15 "file the slips"): built, PASSED 12-15, closed 12-16 ([[rule-zero-slips-build]]); its leftovers from night 2354 are item 31 (c) ([[rule-zero-check-gaps-build]]);
-#127 Rule Zero check on the DM's words (brief rule-zero-check.md READY 12-23; shares bridge.py; place asked on a card 12-23, [[rule-zero-check-design]]);
 #118 (Dustin 12-19 "Fill those", filed, not placed): skycraft PC test findings: a Dwarfs vehicle shot at counts Tiny (-30), `> Attack:` bows rolled on WS, no Steam Gun on the gyrocopter sheet ([[mounts-b3-build]]).
 
 **Finished issues CLOSED 12-15 (Dustin "close the finished builds"):** 32 built-and-passed issues closed as
@@ -183,6 +182,9 @@ Related: [[sandbox-design]], [[pc-step]]
     (e2) split bridge.py and fight.js by job #128 (Dustin 12-23 "work on 1, 2, 6, 8"; brief split-bridge-and-fight.md):
     BUILT 12-23 on branch claude/project-thread-jtj99z, NOT on main, not yet run in Foundry; its turn is now, before
     2b, (f) and #127, alone on both files. Waits only on his card of 05:24Z 12-23 ([[split-bridge-fight-design]]).
+    (e3) Rule Zero check on the DM's words #127 (brief rule-zero-check.md): his card 12-23 08:42Z "Trial next, the rest
+    after the split". Push 1 + the trial NOW (new files and gate.py only; its PC run needs no Foundry and HAS HIS YES);
+    push 2 (the bridge) after (e2) passes ([[rule-zero-check-design]]).
 28. 12-18 practice slips #116 (Dustin 12-19 "1"; brief practice-slips-dec18.md): one build. DONE, PASSED 12-19 (pass 2
     at 5a3b2ac; main 503a001, a7cdeac, 5a3b2ac); #116 closed; PC free from ~19:25Z 12-19, mounts B3 (skycraft) thread
     told ([[practice-slips-dec18]]).

@@ -5,8 +5,11 @@ pushes, then the PC step. Generic: it knows no campaign, place, PC or player.
 
 **Status: READY TO BUILD.** Dustin picked the work 2026-12-23 04:54 UTC ("work on 1, 2, 6, 8", suggestion 6 of the
 12-22 project review) and took all eight recommended answers 2026-12-23 05:19 UTC ("recc"). Each decision below that
-came from a question carries its number, (Q1) to (Q8). Don't ask them again. Spec issue: #127. Its place in the queue
-is his to give (`project-memory/build-queue.md`).
+came from a question carries its number, (Q1) to (Q8). Don't ask them again. Spec issue: #127.
+
+**Order (his card, 2026-12-23 08:42 UTC: "Trial next, the rest after the split"):** push 1 and the trial come next, and
+that card is his yes for the trial's PC run. Push 2 waits until the split of `bridge.py` (#128,
+`split-bridge-and-fight.md`) has passed its PC step; push 2's own PC step still needs his yes.
 
 This replaces three earlier answers of his, all "no live model check on DM replies, practice nights watch it": #105
 decision 5 (12-11), #110 question 3 (12-15) and #116, which followed them (12-19).
@@ -201,9 +204,8 @@ cards and the roll desk's note to the DM all get the text as the table saw it.
   `practice.py` (the report's section, the judge's question), `dm-kit/panel/README.md`, `CONTEXT.md` (one entry).
 - `hand.js` in the narrator module: species and career on the user list. A reload of the Gamemaster window.
 - Not touched: the DM's guide, `fight.js`, `panel.js`, `chat-story.js`, the world.
-- **The split of `bridge.py` and `fight.js` (review suggestion 8, its own brief)** moves the functions named here into
-  smaller files, word for word. If it has landed, find them by name with a search; nothing else in this brief changes.
-  If it has not, tell its thread before push 2, because its move scripts are checked against `bridge.py` as it stood.
+- **The split of `bridge.py` and `fight.js` (#128) lands before push 2** and moves the functions named here into smaller
+  files, word for word. Find them by name with a search; `split-bridge-and-fight.md` says where each job went.
 
 ## Traps for the build
 

@@ -1,0 +1,409 @@
+// Fights by code (fight.js), a part: An attack ends: the opposed result or the failed shot, applied once and told in one line.
+// fight.js holds the map of the parts and passes on what other files import.
+import { ablazeOnly, fireFacts, blastRating, isThrown, unusedBlast } from "./blast-engine.js";   // scatter #120, Blast #121
+import { routineWhy, condKey, blowData } from "./blows-engine.js";   // routine blows told by code (#88), the sheet-rolled attack kept (#88 Build 2)
+import { setTimeout, clearTimeout } from "./clock.js";   // timers that keep time in a covered window (#52)
+import { markLanded } from "./late-spend.js";   // a Fortune spend after the hit landed (#105)
+import { tellPlayer } from "./options.js";                    // the spend reminders (#99): a PC's death to its player's window
+import { clearStaleOppose, strayHit } from "./fight-attack.js";
+import { strikeBlast, applyMisfire, misfireWait, scatterShot, blastAt } from "./fight-blast.js";
+import { deathblow, dualStrike } from "./fight-chain.js";
+import { moveAdvantage, undoAdvantage, critical, oops, atZero, failed } from "./fight-harm.js";
+import { locationName, lc } from "./fight-lines.js";
+import { luckHold, poolsOf, lateBack, holdSay, lateSkill, holdEnd } from "./fight-luck.js";
+import { meleeOthers } from "./fight-odds.js";
+import { offer } from "./fight-offers.js";
+import { condsNow } from "./fight-rounds.js";
+import { DEAR_MS, holdFor, groupHit, parseApplied, locOfTable, advantageMoves, endSurprise, misfireOf, strayShot } from "./fight-rules.js";
+import { nameOf, isRanged, G, wounds, fortuneOf, tbOf, isPCActor, isAttack, sceneOf, modeOf, rec, setFlag, targetTokenId, autoRoll, advOf, until, afterCrits,
+  playersScene, tellDM, afterBlow, applying, roundAndNext, withSheets, combatantOf, tokenFacts, told } from "./fight-table.js";
+import { resultLine, blastText, strayText, groupText, misfireAloneLine } from "./fight-words.js";
+
+// the facts of an opposed result, before anything is applied
+function factsOf(ot) {
+  const A = ot.attackerTest, D = ot.defenderTest, r = ot.result ?? {};
+  const unopposed = !!D?.context?.unopposed;
+  const t = (x) => ({ roll: x?.result?.roll, target: x?.result?.target, sl: Number(x?.result?.SL ?? 0), crit: !!x?.result?.critical, fumble: !!x?.result?.fumble });
+  const defName = unopposed ? nameOf(D?.actor) : (D?.context?.speaker?.alias ?? nameOf(D?.actor));
+  return {
+    attacker: A?.context?.speaker?.alias ?? nameOf(A?.actor), defender: defName, weapon: A?.item?.name ?? "", ranged: isRanged(A?.item),
+    atk: t(A), def: unopposed ? null : { ...t(D), how: D?.item?.name ?? D?.context?.title ?? "a test" }, unopposed: null,
+    winner: r.winner, diff: Number(r.differenceSL ?? 0), crits: [], oops: [], notes: [], advantage: {},
+  };
+}
+export function unopposedWhy(actor, item, free, stray = false) {
+  if (stray) return "a stray shot: it was not aimed at them";
+  if (free) return "a free attack";
+  if (actor?.hasCondition?.("unconscious")) return "Unconscious";
+  if (actor?.hasCondition?.("surprised")) return "Surprised";
+  if (isRanged(item)) return "no defence against a shot without a shield";
+  return "no defence";
+}
+
+// -------- a result (opposed message): hold for a PC's reroll if the rules give one, then settle
+export async function onResult(msg) {
+  const ot = msg.system?.opposedTest;
+  const hid = msg.system?.handlerId;
+  if (!ot || !hid || !isAttack(ot.attackerTest)) return;
+  const r = rec(hid);
+  r.mode ??= modeOf(sceneOf(ot.defenderTest?.context?.speaker) ?? sceneOf(ot.attackerTest?.context?.speaker));
+  if (r.applied) {   // a reroll after the hit was applied: the first result stands, and the spend is given back (#105 B1)
+    await setFlag(msg, { state: "late" });
+    try { await msg.system.updateResultMessage?.("Applied once already by the DM Helper: this later result changes nothing."); } catch {}
+    await lateBack(r, ot).catch((e) => console.warn("Malus fight | late spend", e));
+    return;
+  }
+  r.result = msg.id;
+  clearTimeout(r.timer);
+  try {   // for the hold guard and the failure line (#103): whose hit, and what the card says
+    r.defTokenId = targetTokenId(hid) ?? ot.defenderTest?.context?.speaker?.token ?? r.defTokenId ?? null;
+    r.defActorUuid = ot.defenderTest?.actor?.uuid ?? r.defActorUuid ?? null;
+    r.card = cardFacts(ot);
+  } catch {}
+  await setFlag(G().messages.get(hid), { state: "pending", at: Date.now() });
+  const res = ot.result ?? {};
+  const D = ot.defenderTest;
+  const burns = ablazeOnly(ot.attackerTest?.item);   // an Incendiary's hit: its Ablaze alone (#121)
+  if (res.winner === "attacker" && (burns || (Number.isFinite(Number(res.damage?.value)) && res.damage?.value !== null))) {
+    const def = D?.actor;
+    // a kept greenskin leader who lost a defence and holds Fortune (nemesis traits #98 Build 2): the hit waits for the DM
+    if (await luckHold(r, hid, ot)) return;
+    const ms = holdFor({ pcDefender: isPCActor(def), fortune: fortuneOf(def), crit: !!ot.attackerTest?.result?.critical,
+      damage: burns ? 0 : res.damage.value, tb: tbOf(def), wounds: wounds(def) });
+    if (ms && !r.take) {
+      // a reroll inside "Give me a moment" keeps the longer wait
+      r.until = r.extended && r.until > Date.now() + ms ? r.until : Date.now() + ms;
+      const loc = res.hitloc?.value;
+      const crit = !!ot.attackerTest?.result?.critical;
+      const canDeflect = crit && (def.physicalNonDamagedArmourAtLocation?.(loc)?.length ?? 0) > 0;
+      // the facts the player's options note needs (options.js): the defence roll and the attack's SL and target
+      const A = ot.attackerTest, dMsg = D && !D.context?.unopposed ? (D.message?.id ?? D.context?.messageId ?? null) : null;
+      const used = D?.fortuneUsed ?? {};
+      r.hitOffer = { handlerId: hid, actorUuid: def.uuid, loc: locationName(loc, def), damage: res.damage?.value ?? null, ...fireOf(A), crit, canDeflect,
+        dear: ms === DEAR_MS, atkSL: Number(A?.result?.SL ?? 0), atkTarget: Number(A?.result?.target ?? 0),
+        def: dMsg ? { messageId: dMsg, failed: !!D.failed, sl: Number(D.result?.SL ?? 0), target: Number(D.result?.target ?? 0),
+          canReroll: !!D.failed && !used.reroll, canAddSL: !used.SL } : null };
+      offer({ hit: { ...r.hitOffer, until: r.until, extended: !!r.extended } });
+      if (!r.held) holdSay(r, def);
+      // what the PC holds as the hold begins: a hit dropped later is still closed to a spend (#105 B1); landing overwrites it
+      try { if (isPCActor(def)) r.pools ??= { [def.uuid]: { ...poolsOf(def), used: { ...(D?.fortuneUsed ?? {}) } } }; } catch {}
+      r.timer = setTimeout(() => settle(hid).catch((e) => console.error("Malus fight | settle", e)), r.until - Date.now());
+      return;
+    }
+  }
+  await settle(hid);
+}
+// A shot into a group whose hit only the group bonus made (groupHit: +0 SL), else null; and an Incendiary's facts with it
+const groupMade = (A, damage = 0) => {
+  const g = A?.preData?.options?.malusGroup;
+  return g ? groupHit({ bonus: g.bonus, roll: A.result?.roll, target: A.result?.target, sl: A.result?.SL, damage, autoWin: autoRoll().autoWin }) : null;
+};
+export const fireOf = (A) => fireFacts(A, { noSL: !!groupMade(A) });
+// the card's facts, read while they can be (a card whose actor is gone may throw)
+function cardFacts(ot) {
+  try {
+    const A = ot?.attackerTest, D = ot?.defenderTest, res = ot?.result ?? {};
+    const dmg = res.damage?.value;
+    return { attacker: A?.context?.speaker?.alias ?? nameOf(A?.actor), defender: D?.context?.speaker?.alias ?? nameOf(D?.actor),
+      winner: res.winner, diff: Number(res.differenceSL ?? 0) || 0, damage: Number.isFinite(Number(dmg)) && dmg !== null ? Number(dmg) : null, ...fireOf(A),
+      blast: A?.result?.outcome === "success" ? blastRating(A.item) : 0,
+      loc: res.hitloc?.value ? locationName(res.hitloc.value, D?.actor) : "" };
+  } catch { return null; }
+}
+
+export async function settle(hid) {
+  const r = rec(hid);
+  if (r.settling || r.applied) return;
+  r.settling = true;
+  r.blastSaid = "";
+  clearTimeout(r.timer);
+  offer({ done: hid });
+  holdEnd(r);
+  try {
+    const msg = G().messages.get(r.result);
+    const ot = msg?.system?.opposedTest;
+    if (!ot) return;
+    await undoAdvantage(r);                       // an earlier result of this attack (a reroll since) no longer stands
+    const A = ot.attackerTest, D = ot.defenderTest, res = ot.result ?? {};
+    const atk = A.actor, def = D.actor;
+    const conds0 = condKey(condsNow(atk)) + "|" + condKey(condsNow(def));   // a Condition that comes or goes makes it no routine blow (#88)
+    if (r.held && defenderGone(def, r.defTokenId ?? targetTokenId(hid), sceneOf(D.context?.speaker) ?? sceneOf(A.context?.speaker))) {
+      r.dropped = r.applied = true;               // a held hit with nobody left to take it (a test's clean-up): dropped, no line (#103 A5)
+      await setFlag(G().messages.get(hid), { state: "dropped", at: Date.now() });
+      return;
+    }
+    const scene = sceneOf(D.context?.speaker) ?? sceneOf(A.context?.speaker) ?? playersScene();
+    const f = factsOf(ot);
+    if (!f.def) f.unopposed = r.unopposed ?? unopposedWhy(def, A.item, r.free, !!r.stray);
+    if (r.stray) f.notes.push(strayText(r.stray));
+    if (r.stray?.surpriseNote) f.notes.push(r.stray.surpriseNote);
+    const grp = f.ranged ? A.preData?.options?.malusGroup ?? null : null;   // Shooting into a Group (afterSetup)
+    if (grp) f.notes.push(groupText(grp));
+    // an unopposed attack hits only on a success (Core p. 159); the system lets a failed roll at 0 SL through
+    if (!f.def && f.winner === "attacker" && A.result?.outcome !== "success" && !def?.hasCondition?.("unconscious")) f.winner = "defender";
+    // a hit only the group bonus made succeeds with +0 SL (Core p. 162): its damage without the SL, and against a
+    // defence (a shield) the opposed test is won again at +0 SL, or lost (higher SL wins; a tie, the higher target)
+    const burns = ablazeOnly(A.item);             // an Incendiary's hit: its Ablaze alone (#121, below)
+    const gh = grp && f.winner === "attacker" && (burns || res.damage?.value != null) ? groupMade(A, res.damage?.value ?? 0) : null;
+    if (gh && f.def) {
+      const dsl = Number(D.result?.SL ?? 0);
+      if (!(dsl < 0 || (dsl === 0 && Number(A.result?.target) > Number(D.result?.target)))) {
+        f.winner = "defender";
+        f.notes.push(`Only the group bonus made the shot hit, so it is a hit at +0 SL (Core p. 162), and at +0 SL ${f.defender}'s defence (${dsl >= 0 ? "+" : ""}${dsl} SL) wins.`);
+      }
+    }
+    if (r.touch) {   // a touch spell's Opposed Test (#93): the attack does no harm of its own; magic.js lands the spell or not
+      r.applied = true;
+      await setFlag(G().messages.get(hid), { state: "applied", at: Date.now(), touch: true });
+      await moveAdvantage(r, advantageMoves({ opposed: !!f.def, winner: f.winner, wounded: false }), atk, def);
+      const t = (x) => (x ? `${x.result?.roll ?? "?"} against ${x.result?.target ?? "?"}, ${Number(x.result?.SL ?? 0) >= 0 ? "+" : ""}${Number(x.result?.SL ?? 0)} SL` : "");
+      const text = f.def ? `Brawling ${t(A)}; ${f.defender}'s ${D.item?.name ?? D.result?.skill ?? "defence"} ${t(D)}` : `Brawling ${t(A)}, unopposed (${f.unopposed})`;
+      try { await globalThis.MalusMagic?.touched?.(r.touch, { won: f.winner === "attacker", text }); } catch (e) { console.error("Malus fight | touch", e); }
+      return;
+    }
+    let woundedDef = false, woundedAtk = false;
+    if (f.winner === "attacker") {
+      const loc = res.hitloc?.value ?? "body";
+      if (!burns && (res.damage?.value === null || res.damage?.value === undefined)) {
+        f.hit = { loc: locationName(loc, def), unknown: true };
+      } else {
+        const before = wounds(def);
+        // an Incendiary's hit does no damage of its own (Core p. 295, Damage: Special; Dustin's answer, #121): the system's
+        // 0+SL is not applied, and its 1+SL Ablaze (the Blast below) is the harm. A double is still a Critical (Core p. 159).
+        if (gh?.less) f.notes.push(`Only the group bonus made it hit, so it is a hit at +0 SL${burns ? "" : `: ${gh.less} less damage than the card's`} (Core p. 162).`);
+        const dmg = gh ? gh.damage : res.damage?.value;
+        let html = burns ? `The ${A.item?.name ?? "Incendiary"} does no damage of its own (Core p. 295, Damage: Special): only its Ablaze, given by the DM Helper.` : null;
+        if (!burns) {
+          applying.add(hid);
+          try { html = await def.applyDamage(dmg, { opposedTest: ot }); } finally { applying.delete(hid); }
+        }
+        r.applied = true;
+        await setFlag(G().messages.get(hid), { state: "applied", at: Date.now(), html: String(html ?? "").slice(0, 2000) });
+        try {   // what each PC holds as the hit lands, and the defence's own roll marked landed (#105 B1, B2)
+          r.pools = {};
+          for (const x of [def, atk]) if (isPCActor(x)) r.pools[x.uuid] = { ...poolsOf(x), used: { ...((x === def ? D : A)?.fortuneUsed ?? {}) } };
+          const dMsg = f.def ? (D.message ?? (D.context?.messageId ? G().messages.get(D.context.messageId) : null)) : null;
+          if (dMsg && isPCActor(def)) await markLanded(dMsg, { actor: def.uuid, skill: lateSkill(D), hid });
+        } catch (e) { console.warn("Malus fight | landed mark", e); }
+        try { await msg.system.updateResultMessage(html); } catch (e) { console.warn("Malus fight | card", e); }
+        let ap = {};
+        if (burns) f.hit = { loc: locationName(loc, def), ablazeOnly: true, before, after: before };
+        else {
+          await until(() => wounds(def) !== before, 2000);
+          ap = parseApplied(html);
+          f.hit = { loc: locationName(loc, def), damage: dmg, wounds: ap.lost ?? Math.max(0, before - wounds(def)), before, after: wounds(def), ward: ap.ward };
+          woundedDef = before > wounds(def);
+        }
+        const n0 = f.crits.length;
+        if (A.result?.critical) {
+          const arm = r.deflect ? def.physicalNonDamagedArmourAtLocation?.(loc)?.[0] : null;
+          if (arm) {
+            await arm.system.damageItem(1, [loc]);
+            f.crits.push({ on: nameOf(def), loc: locationName(loc, def), deflected: arm.name });
+          } else f.crits.push(await critical(def, loc, Number(A.result?.critModifier ?? 0)));
+        }
+        if (ap.crit) f.crits.push(await critical(def, locOfTable(ap.crit.table) ?? loc, ap.crit.modifier));
+        f.hit.after = await afterCrits(def, f.crits.slice(n0), f.hit.after);
+        if (wounds(def) < before) woundedDef = true;
+        await atZero(def, before, f.notes, scene);
+      }
+    }
+    const struck = scene?.tokens?.get?.(targetTokenId(hid) ?? D.context?.speaker?.token) ?? null;
+    f.blast = await strikeBlast({ A, hid, scene, struck, won: f.winner === "attacker", noSL: !!gh });
+    r.blastSaid = blastText(f.blast);             // for the failure line, should the rest fail
+    const nDef = f.crits.length;                  // the Critical Wounds so far are the defender's (effects on the map)
+    // a defender's successful double with a weapon is a Critical too (Core p. 160): the attacker takes it
+    if (f.def && D.result?.critical && D.result?.hitloc?.result) {
+      const loc = atk.convertHitLoc?.(D.result.hitloc.result) ?? D.result.hitloc.result;
+      const before = wounds(atk);
+      const c = await critical(atk, loc, Number(D.result?.critModifier ?? 0));
+      f.crits.push(c);
+      await afterCrits(atk, [c], before);
+      woundedAtk = true;
+      await atZero(atk, before, f.notes, scene);
+    }
+    if (A.result?.fumble) f.oops.push(await oops(atk));
+    if (f.def && D.result?.fumble) f.oops.push(await oops(def));
+    for (const c of f.crits) if (c.death) f.notes.push(c.pc ? `${c.on}'s Critical Wound is Death: Fate can save them (the player's choice).` : `${c.on}'s Critical Wound is Death: marked dead.`);
+    for (const c of f.crits) if (c.death && c.pc && c.uuid) tellPlayer({ actorUuid: c.uuid, kind: "death", why: `a Critical Wound (${c.name}) is Death` });
+    if (!r.stray) {   // Surprise ends after the first attack on them, a free attack too (Core pp. 157, 169); a stray shot was not at them
+      const n = await endSurprise(def, f.defender);
+      if (n) f.notes.push(n);
+    }
+    // a stray shot was aimed at someone else: the shooter gains nothing by it; the one it hit loses all Advantage when it
+    // wounds them (Core p. 164), as anyone who loses Wounds does
+    const moves = r.stray ? (woundedDef ? [{ who: "defender", op: "zero" }] : []) : advantageMoves({ opposed: !!f.def, winner: f.winner, wounded: woundedDef });
+    await moveAdvantage(r, moves, atk, def);
+    if (woundedAtk && advOf(atk)) await moveAdvantage(r, [{ who: "attacker", op: "zero" }], atk, def);
+    try { await dualStrike(r, { A, atk, f, scene }); } catch (e) { console.warn("Malus fight | Dual Wielder", e); }   // #122
+    f.advantage = { [f.attacker]: advOf(atk), [f.defender]: advOf(def) };
+    Object.assign(f, roundAndNext(scene, A.context?.speaker?.token));
+    if (!r.applied) await setFlag(G().messages.get(hid), { state: f.winner === "attacker" ? "applied" : "miss", at: Date.now() });
+    if (!isRanged(A.item)) {
+      meleeResolved({ attacker: atk, defender: def, winner: f.winner, hit: !!f.hit, free: !!r.free, handlerId: hid, scene });
+      try {   // a Deathblow that cannot be read costs its note only, never the line of a hit already applied
+        const dn = deathblow({ scene, atk, def, f, attackerTokenId: A.context?.speaker?.token, defenderTokenId: targetTokenId(hid) ?? D.context?.speaker?.token,
+          deadByCrit: f.crits.slice(0, nDef).some((c) => c.death) });
+        if (dn) f.notes.push(dn);
+      } catch (e) { console.warn("Malus fight | Deathblow", e); }
+    }
+    fightSettled(() => settledInfo({ handlerId: hid, sceneId: scene?.id ?? null, item: A.item, winner: f.winner,
+      attacker: tokenFacts(scene, A.context?.speaker?.token), defender: tokenFacts(scene, targetTokenId(hid) ?? D.context?.speaker?.token),
+      defence: f.def ? defenceKind(D) : "", wounds: Number.isFinite(f.hit?.before) ? f.hit.before - wounds(def) : 0,
+      crits: f.crits.map((c, i) => ({ ...c, side: i < nDef ? "defender" : "attacker" })), fumble: !!A.result?.fumble, down: wounds(def) <= 0 }));
+    f.held = !!r.held;
+    const line = resultLine(f);
+    r.line = line;
+    let blow = null;
+    try {   // the result as data, with the rule that says whether code may tell it (#88); facts that cannot be read wake the holder
+      const aTok = A.context?.speaker?.token ?? null, dTok = targetTokenId(hid) ?? D.context?.speaker?.token ?? null;
+      const hit = f.winner === "attacker" && !!f.hit;
+      blow = blowData({ attacker: { name: f.attacker, tokenId: aTok, pc: isPCActor(atk) }, defender: { name: f.defender, tokenId: dTok, pc: isPCActor(def) },
+        hit, part: f.hit?.loc, lost: f.hit?.wounds, before: f.hit?.before, after: f.hit?.after, max: Number(def?.system?.status?.wounds?.max ?? 0) || null,
+        defence: f.def ? defenceKind(D) : "", ranged: f.ranged, weapon: f.weapon, round: f.round ?? null, next: f.next ?? null, nextPC: f.nextPC, free: !!r.free,
+        why: routineWhy({ hit, unknown: !!f.hit?.unknown, crit: !!(f.atk?.crit || f.def?.crit), fumble: !!(f.atk?.fumble || f.def?.fumble),
+          critWounds: f.crits.length, oops: f.oops.length, ward: !!f.hit?.ward, atkWounds: wounds(atk), defWounds: wounds(def),
+          defPC: isPCActor(def), atkPC: isPCActor(atk), after: f.hit?.after, max: def?.system?.status?.wounds?.max,
+          conds: conds0 !== condKey(condsNow(atk)) + "|" + condKey(condsNow(def)), notes: f.notes.length + (f.blast ? 1 : 0) + (f.hit?.ablazeOnly ? 1 : 0),
+          atkIn: !!combatantOf(scene?.tokens?.get?.(aTok)), defIn: !!combatantOf(scene?.tokens?.get?.(dTok)) }) });
+    } catch (e) { console.warn("Malus fight | blow facts", e); blow = null; }
+    const ans = await tellDM(r.mode, withSheets(line, f), blow);
+    if (blow) await afterBlow(r.mode, blow, ans, scene);
+  } catch (e) {
+    console.error("Malus fight | settle", e);
+    r.failed = true;
+    await failed(r.mode, e, r.applied, r.card, r.blastSaid);
+  } finally { r.settling = false; }
+}
+
+// Every resolved melee attack passes through here, from an NPC line or a player's own roll. The NPC movement
+// build (brief npc-state-movement.md) adds its note of who is Engaged (Core p. 159) at this one place.
+export function meleeResolved(info) {
+  try { globalThis.Hooks?.callAll?.("malusMeleeResolved", info); } catch (e) { console.warn("Malus fight | melee hook", e); }
+}
+
+// Effects on the map (issue #50, effects.js plays them): every attack settled for good, every failed shot and every
+// "> Damage:" line passes through here once, after the numbers are applied. Nothing waits on it, and the fight's own
+// numbers, line and timing stay as they were. It takes a function that makes the facts, so a fact that cannot be
+// read costs the effect only, never the DM's line.
+export function fightSettled(facts) {
+  try { globalThis.Hooks?.callAll?.("malusFightSettled", facts()); } catch (e) { console.warn("Malus fight | settled hook", e); }
+}
+// What the defender rolled: "" unopposed, "melee" a melee weapon or trait or a Melee skill (a parry, a shield),
+// "dodge", else "other"
+export function defenceKind(test) {
+  if (!test) return "";
+  const i = test.item;
+  if ((i?.type === "weapon" && !isRanged(i)) || (i?.type === "trait" && i.system?.isMelee)) return "melee";
+  const name = lc(i?.name ?? test.context?.title ?? "");
+  if (i?.type === "skill" && /^melee\b/.test(name)) return "melee";
+  if (/\bdodge\b/.test(name)) return "dodge";
+  return "other";
+}
+// A weapon or attack trait as the hook carries it (effects.js picks its animation from these)
+export const itemFacts = (item) => ({ name: String(item?.name ?? ""), type: item?.type === "trait" ? "trait" : "weapon",
+  group: item?.type === "weapon" ? String(item.system?.weaponGroup?.value ?? "") : "", ranged: isRanged(item) });
+// The hook's facts, plain values only: crits are [{side: "defender" | "attacker", death, deflected?}] (one turned by
+// armour is none), wounds what the defender lost in all
+export function settledInfo({ handlerId = null, messageId = null, sceneId = null, attacker = null, defender = null, item = null,
+  winner = "defender", defence = "", wounds = 0, crits = [], fumble = false, down = false, landed = null } = {}) {
+  const tok = (t) => ({ tokenId: t?.tokenId ?? null, hidden: !!t?.hidden });
+  return {
+    handlerId, messageId, sceneId, attacker: tok(attacker), defender: tok(defender),
+    item: item ? itemFacts(item) : null,
+    winner: winner === "attacker" ? "attacker" : "defender", defence: defence || "",
+    wounds: Math.max(0, Number(wounds) || 0),
+    crits: (crits ?? []).filter((c) => c && !c.deflected).map((c) => ({ on: c.side === "attacker" ? "attacker" : "defender", death: !!c.death })),
+    fumble: !!fumble, down: !!down,
+    // where a missed throw came down (#120), px on the scene: effects.js plays the throw (and a bomb's blast) there
+    landed: landed && Number.isFinite(Number(landed.x)) && Number.isFinite(Number(landed.y)) ? { x: Math.round(Number(landed.x)), y: Math.round(Number(landed.y)) } : null,
+  };
+}
+// the defender of a held hit is gone: its actor deleted, or its token no longer on the fight's scene
+function defenderGone(def, tokenId, scene) {
+  if (!def) return true;
+  try {
+    if (!def.isToken && def.id && G().actors?.get && !G().actors.get(def.id)) return true;
+    if (tokenId && scene?.tokens?.get && !scene.tokens.get(tokenId)) return true;
+  } catch {}
+  return false;
+}
+
+// -------- a failed shot: the system posts "failed" and makes no result (and leaves the target flagged)
+export async function onFailedShot(msg) {
+  const aid = msg.flags?.["dice-so-nice"]?.linkedTo;
+  if (!aid || told.has(aid)) return;
+  const am = G().messages.get(aid);
+  const A = am?.system?.test;
+  if (!isAttack(A) || !isRanged(A.item)) return;
+  told.add(aid);
+  const item = A.item, o = A.preData?.options ?? {}, who = A.context?.speaker?.alias ?? nameOf(A.actor);
+  const aTok = A.context?.speaker?.token ?? null;
+  const strays = strayShot({ roll: A.result?.roll, target: A.result?.target, engagedModifier: o.engagedModifier, outcome: A.result?.outcome, autoFail: autoRoll().autoFail });
+  // a misfire (#119), once for the shot, whatever it was aimed at: a PC's waits for their Fortune first (a reroll in time
+  // is a shot of its own, and this one is told nothing), then it lands at once, before the line is written
+  const sp0 = A.context?.targets?.[0], scene0 = sp0 ? G().scenes.get(sp0.scene) : null;
+  const td0 = sp0 ? scene0?.tokens?.get(sp0.token) : null;
+  const strayFirst = !!(strays && td0 && meleeOthers(td0, aTok).length);
+  let mis = misfireOf(A);
+  if (mis && strayFirst) mis = null;   // a stray hit, no Fumble (above)
+  // a missed throw scatters (#120), Bombs and Incendiaries too: not one that misfired (it blew up in the hand), nor one
+  // that goes astray into a melee (it hits one of those Engaged there instead)
+  const throwMiss = !mis && !strayFirst && !!td0 && isThrown(item);
+  const rating = throwMiss ? blastRating(item) : 0, unused = throwMiss && !rating ? unusedBlast(item) : 0;
+  let misfire = null, scatter = null, blast = null;
+  if (mis) {
+    const how = await misfireWait(aid, A, mis, { mode: modeOf(scene0) });
+    if (how === "rerolled" || how === "dropped") return;
+    await markLanded(am, { hid: aid });   // first: its Fortune entries close on the roll's menu (late-spend.js), the misfire stands
+    misfire = await applyMisfire(A, who, mis, { item, scene: scene0 });
+  } else if (throwMiss) {
+    if (rating) {   // its Blast will land (#121): a PC's waits for their Fortune first, as a misfire does, then stands
+      const how = await misfireWait(aid, A, { rating }, { mode: modeOf(scene0), kind: "scatter" });
+      if (how === "rerolled" || how === "dropped") return;
+      await markLanded(am, { hid: aid });
+    }
+    if (scene0?.tokens?.get?.(td0.id)) {   // (a target gone while it waited: nothing to scatter from)
+      scatter = await scatterShot(A, td0, aTok, { scene: scene0 });
+      if ((rating || unused) && !scatter.error) blast = await blastAt(scene0, scatter.at, { test: A, item, rating, unused, scattered: true, where: "where it landed" });
+    }
+  }
+  for (const sp of A.context?.targets ?? []) {
+    const td = G().scenes.get(sp.scene)?.tokens?.get(sp.token);
+    if (!td?.actor) continue;
+    await clearStaleOppose(td.actor);
+    const f = { attacker: who, defender: td.name, weapon: item?.name, ranged: true,
+      atk: { roll: A.result?.roll, target: A.result?.target, sl: Number(A.result?.SL ?? 0), crit: !!A.result?.critical, fumble: !!A.result?.fumble },
+      failedShot: true, winner: "defender", crits: [], oops: [], notes: [], advantage: {} };
+    if (o.malusGroup) f.notes.push(groupText(o.malusGroup));
+    // a missed shot is an attempt to attack them too: a Surprised target's Surprise ends (Core p. 169, #123)
+    const surpriseNote = await endSurprise(td.actor, td.name);
+    if (surpriseNote) f.notes.push(surpriseNote);
+    // Shooting into Melee: a miss that only the -20 made is a hit on one of the target's Engaged opponents; that hit's own
+    // line says it all (an Oops! cannot come with it: a roll that passes without the -20 is no Fumble)
+    if (strays && await strayHit(A, td, f, surpriseNote)) continue;
+    if (A.result?.fumble) f.oops.push(await oops(A.actor));
+    if (misfire) { f.misfire = misfire; misfire = null; }   // told on the first line only
+    if (scatter) { f.scatter = scatter; f.blast = blast; scatter = blast = null; }   // so is a scatter, and its Blast
+    Object.assign(f, roundAndNext(td.parent, aTok));
+    fightSettled(() => settledInfo({ messageId: aid, sceneId: td.parent?.id ?? null, item, winner: "defender", fumble: !!A.result?.fumble,
+      attacker: tokenFacts(td.parent, aTok), defender: tokenFacts(td.parent, td.id), landed: f.scatter?.at ?? null,
+      crits: (f.misfire?.crits ?? []).map((c) => ({ ...c, side: "attacker" })) }));
+    let blow = null;
+    try {
+      blow = blowData({ attacker: { name: f.attacker, tokenId: aTok, pc: isPCActor(A.actor) }, defender: { name: f.defender, tokenId: td.id, pc: isPCActor(td.actor) },
+        hit: false, ranged: true, weapon: f.weapon, round: f.round ?? null, next: f.next ?? null, nextPC: f.nextPC, max: Number(td.actor?.system?.status?.wounds?.max ?? 0) || null,
+        why: routineWhy({ hit: false, fumble: !!f.atk?.fumble, oops: f.oops.length, atkWounds: wounds(A.actor), defWounds: wounds(td.actor),
+          defPC: isPCActor(td.actor), atkPC: isPCActor(A.actor), notes: f.notes.length + (f.scatter ? 1 : 0) + (f.blast ? 1 : 0),
+          atkIn: !!combatantOf(td.parent?.tokens?.get?.(aTok)), defIn: !!combatantOf(td) }) });
+    } catch (e) { console.warn("Malus fight | blow facts", e); blow = null; }
+    const mode = modeOf(td.parent);
+    const ans = await tellDM(mode, withSheets(resultLine(f), f), blow);
+    if (blow) await afterBlow(mode, blow, ans, td.parent);
+  }
+  // its target gone from the map while it waited: the misfire still lands, and is told by itself
+  if (misfire) {
+    await tellDM(modeOf(scene0), misfireAloneLine({ who, weapon: item?.name, misfire, oops: A.result?.fumble ? [await oops(A.actor)] : [],
+      atk: { roll: A.result?.roll, target: A.result?.target, sl: Number(A.result?.SL ?? 0), fumble: !!A.result?.fumble } }));
+  }
+}

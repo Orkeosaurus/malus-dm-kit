@@ -1,0 +1,145 @@
+// Fights by code (fight.js), a part: Reading the DM's lines (pure): names, hit locations, "> Attack:", "> Damage:", a fall, "> Test for".
+// fight.js holds the map of the parts and passes on what other files import.
+import { outnumberWord } from "./npc-rules.js";   // outnumbering by code (#85 Build 2)
+
+// ====================================================================== pure parts
+export const lc = (s) => String(s ?? "").trim().toLowerCase();
+export const normName = (s) => lc(s).replace(/[*_`"“”]/g, "").replace(/^the\s+/, "").replace(/\s+/g, " ").trim();
+export const firstName = (s) => normName(s).replace(/\s*\(tutorial\)$/, "").split(/[\s(]+/)[0] ?? "";
+export const signed = (n) => `${Number(n) >= 0 ? "+" : ""}${Number(n)}`;
+export const strip = (html) => String(html ?? "").replace(/<br\s*\/?>/gi, " ").replace(/<[^>]*>/g, "")
+  .replace(/&nbsp;/g, " ").replace(/&amp;/g, "&").replace(/&lt;/g, "<").replace(/&gt;/g, ">").replace(/&#39;|&apos;/g, "'")
+  .replace(/&quot;/g, '"').replace(/@UUID\[[^\]]*\]\{([^}]*)\}/g, "$1").replace(/\s+/g, " ").trim();
+
+// Hit locations as the DM writes them -> the system's keys.
+const LOCS = [["head", "head"], ["left arm", "lArm"], ["right arm", "rArm"], ["body", "body"], ["chest", "body"], ["torso", "body"],
+  ["left leg", "lLeg"], ["right leg", "rLeg"], ["roll", "roll"], ["random", "roll"]];
+export const LOC_NAMES = { head: "head", lArm: "left arm", rArm: "right arm", body: "body", lLeg: "left leg", rLeg: "right leg" };
+export function locationKey(word) {
+  const w = lc(word).replace(/^(?:to|in|on|at)\s+/, "").replace(/^the\s+/, "").replace(/\s+(?:hit|location)$/, "");
+  return LOCS.find(([k]) => w === k)?.[1] ?? null;
+}
+// a four-legged creature's sheet (the Up in Arms "quadruped" hit table) keeps the two-legged keys: its arms are front legs
+const QUAD_NAMES = { lArm: "front left leg", rArm: "front right leg", lLeg: "back left leg", rLeg: "back right leg" };
+const fourLegged = (actor) => actor?.system?.details?.hitLocationTable?.value === "quadruped";
+export const locationName = (key, actor = null) => (fourLegged(actor) ? QUAD_NAMES[key] : null) ?? LOC_NAMES[key] ?? String(key ?? "").replace(/([A-Z])/g, " $1").toLowerCase().trim();
+
+// "> Attack: <NPC token> on <target token>[, <weapon>][, +/-N reason][, free][, charge][, group][, second strike]"
+// "group": the shooter does not care whom the shot hits (Shooting into a Group in place of Shooting into Melee, Core p. 162)
+// "second strike": Dual Wielder's strike with the secondary hand's weapon after a hit (Core p. 136, #122)
+const GROUP_WORD = /^(?:(?:shoots?\s+)?into\s+(?:the|a)\s+)?(?:group|melee\s+group|crowd)$/i;
+const SECOND_WORD = /^(?:(?:a|the|its|his|her|their)\s+)?(?:second\s+strike|dual[\s-]*wield(?:er|ing)?(?:\s+strike)?|off[\s-]*hand\s+strike)$/i;
+export function parseAttackLine(line) {
+  const m = String(line ?? "").trim().replace(/\*+/g, "").match(/^>\s*Attack\s*:\s*(.+?)\s+on\s+(.+)$/i);
+  if (!m) return null;
+  const [target, ...parts] = m[2].split(/\s*[,;]\s*(?![^()]*\))/);
+  const a = { attacker: m[1].trim(), target: target.trim(), weapon: null, modifier: 0, notes: [], free: false, charge: false, group: false, outnumber: null, second: false };
+  if (!a.attacker || !a.target) return null;
+  for (let p of parts) {
+    p = p.replace(/[−–]/g, "-").trim();
+    if (!p) continue;
+    let mm;
+    const odds = outnumberWord(p);   // the DM's word on outnumbering replaces code's count (#85 Build 2)
+    if (odds) { a.outnumber = odds; continue; }
+    if (/^(?:a\s+)?free(?:\s+attack)?$/i.test(p)) a.free = true;
+    else if (GROUP_WORD.test(p)) a.group = true;
+    else if (SECOND_WORD.test(p)) a.second = true;
+    else if (/^charg(?:e|es|ed|ing)$/i.test(p)) a.charge = true;
+    else if ((mm = p.match(/^([+-]\s*\d+)\s*(.*)$/))) { a.modifier += Number(mm[1].replace(/\s/g, "")); if (mm[2]) a.notes.push(mm[2]); }
+    else if (!a.weapon) a.weapon = p.replace(/^(?:with|using)\s+/i, "").replace(/^(?:a|an|the|his|her|its|their)\s+/i, "");
+    else a.notes.push(p);
+  }
+  return a;
+}
+
+// "> Damage: <token>, N[, location][, ignores armour | ignores toughness | ignores armour and toughness]"
+// "> Damage: <token>, fall of N yards[, landed +S SL][, location]": a fall, which code rolls (fallCount below)
+export function parseDamageLine(line) {
+  const m = String(line ?? "").trim().replace(/\*+/g, "").match(/^>\s*Damage\s*:\s*(.+)$/i);
+  if (!m) return null;
+  const parts = m[1].split(/\s*[,;]\s*/).map((s) => s.trim()).filter(Boolean);
+  const who = parts.shift();
+  const head = String(parts.shift() ?? "");
+  const fell = fallAmount(head), n = fell ? null : head.match(/^(\d{1,3})\b/);
+  if (!who || (!n && !fell)) return null;
+  const d = { who, amount: n ? Number(n[1]) : 0, loc: null, ignore: null, notes: [] };
+  if (fell) d.fall = { ...fell, landed: null };
+  for (const p of parts) {
+    const k = locationKey(p);
+    if (k) { d.loc = k; continue; }
+    if (/ignor|no\s+armou?r|through\s+armou?r/i.test(p)) {
+      const ap = /armou?r|\bap\b/i.test(p), tb = /toughness|\btb\b/i.test(p), all = /\b(?:all|both|everything)\b/i.test(p);
+      d.ignore = all || (ap && tb) ? "all" : tb ? "toughness" : "armour";
+      continue;
+    }
+    if (FALL_WORD.test(p)) { d.fall ??= { yards: null, feet: null, landed: null }; continue; }
+    const l = d.fall?.yards != null ? landedPart(p) : null;
+    if (l) { d.fall.landed = l; continue; }
+    d.notes.push(p);
+  }
+  return d;
+}
+
+// ---------------------------------------------------------------- Leaping, and Falling (Core p. 166)
+// "When falling, you suffer 1d10 Damage, plus 3 Damage for every yard you fall. Any suffered Damage is reduced by your
+// Toughness Bonus, but not any Armour Points you may be wearing." Someone falling on purpose may first take an Average
+// (+20) Athletics Test: on a pass the fall counts as 1 yard less, plus 1 yard less per SL, and at 0 or less there is no
+// Damage. Catfall (p. 134) gives the same test on any fall. "If more Wounds are suffered from a fall than your Toughness
+// Bonus, you also gain the Prone Condition." The DM writes the yards and the landing's SL; code does the sums.
+// "fall of 4 yards", "fell 1 yard", "a 3-yard fall", "2 yards", "fall of 12 feet" -> { yards, feet } (whole yards)
+const FALL_HEAD = /^(?:a\s+)?(?:(?:fall|falls|fell|falling|fallen|drop|drops|dropped|jump(?:s|ed)?\s+down)\s+(?:of\s+)?)?(\d{1,3})[\s-]*(yards?|yds?|feet|foot|ft)\b/i;
+// the words that make a line with a number a fall (never "falling rocks": harm that falls on you is no fall)
+const FALL_WORD = /^(?:(?:from\s+)?(?:a|the)\s+)?(?:fall|falling|fell|fall\s+damage|falling\s+damage)$/i;
+export function fallAmount(p) {
+  const m = String(p ?? "").trim().match(FALL_HEAD);
+  if (!m) return null;
+  const n = Number(m[1]);
+  return /^f/i.test(m[2]) ? { yards: Math.floor(n / 3), feet: n } : { yards: n, feet: null };
+}
+// "landed +2 SL", "Athletics -1 SL", "Catfall passed", "landed badly" -> { pass, sl }; null for anything else
+export function landedPart(p) {
+  const s = String(p ?? "").replace(/[−–]/g, "-").trim();
+  if (!/^(?:landed|landing|lands|athletics|catfall)\b/i.test(s)) return null;
+  const sl = s.match(/([+-])?\s*(\d+)\s*SL\b/i);
+  if (/\bfail|\bbad(?:ly)?\b/i.test(s)) return { pass: false, sl: sl ? -Number(sl[2]) : 0 };
+  if (sl) return sl[1] === "-" ? { pass: false, sl: -Number(sl[2]) } : { pass: true, sl: Number(sl[2]) };
+  return /\b(?:pass(?:ed|es)?|success(?:ful)?|succeed(?:ed|s)?)\b/i.test(s) ? { pass: true, sl: 0 } : null;
+}
+// -> { yards, less, counted, formula }: formula null when it counts as 0 yards (no Damage)
+export function fallCount({ yards, landed } = {}) {
+  const y = Math.max(0, Number(yards) || 0);
+  const less = landed?.pass ? 1 + Math.max(0, Number(landed.sl) || 0) : 0;
+  const counted = Math.max(0, y - less);
+  return { yards: y, less, counted, formula: counted > 0 ? `1d10 + ${3 * counted}` : null };
+}
+export const fallProne = ({ lost, tb, ward = false } = {}) => !ward && Number(lost) > (Number(tb) || 0);
+
+// The fight words a "> Test for <PC>: Attack on <token>, ..." line may carry, one part at a time.
+export function fightPart(p) {
+  const s = String(p ?? "").replace(/\*+/g, "").trim();
+  let m;
+  if ((m = s.match(/^defend(?:s|ing)?(?:\s+with)?\s*[:=]?\s*["“]?([^"”]+?)["”]?$/i))) return { defend: m[1].trim() };
+  if (/^(?:a\s+)?free(?:\s+attack)?$/i.test(s)) return { free: true };
+  if (/^charg(?:e|es|ed|ing)$/i.test(s)) return { charge: true };
+  if (GROUP_WORD.test(s)) return { group: true };
+  const odds = outnumberWord(s);   // "outnumbering 2 to 1", "not outnumbered": the DM's ruling (#85 Build 2)
+  if (odds) return { outnumber: odds };
+  return null;
+}
+// "Attack on Bandit 2" -> { name: "Attack", on: "Bandit 2" }; no "on": { name, on: "" }
+export function attackTarget(name) {
+  const m = String(name ?? "").trim().match(/^(.+?)\s+(?:on|at|against)\s+(.+)$/i);
+  return m ? { name: m[1].trim(), on: m[2].trim() } : { name: String(name ?? "").trim(), on: "" };
+}
+
+// The one token a name means: an exact name, else the one name that starts with it. Two of them is none.
+export function tokenNamed(tokens, name) {
+  const n = normName(name);
+  if (!n) return null;
+  const all = (tokens ?? []).filter((t) => t && normName(t.name));
+  const exact = all.filter((t) => normName(t.name) === n);
+  if (exact.length === 1) return exact[0];
+  if (exact.length > 1) return null;
+  const starts = all.filter((t) => normName(t.name).startsWith(n + " ") || normName(t.name).startsWith(n));
+  return starts.length === 1 ? starts[0] : null;
+}

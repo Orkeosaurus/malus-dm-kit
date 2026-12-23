@@ -1,0 +1,86 @@
+// Fights by code (fight.js), a part: A second blow in the same Turn: Deathblow (Core p. 160) and Dual Wielder's second strike (Core p. 136).
+// fight.js holds the map of the parts and passes on what other files import.
+import { secondRoll, secondOpen, secondNote, secondAfter, advantageBack } from "./two-weapon-engine.js";   // two-weapon fighting (#122)
+import { normName } from "./fight-lines.js";
+import { deathblowWhy, deathblowStep } from "./fight-rules.js";
+import { wounds, isPCActor, fightOn, sizeNum, hasTrait, WANT_MS, G, localized, MOD, advOf } from "./fight-table.js";
+import { deathblowNote } from "./fight-words.js";
+
+// -------- Deathblow: each melee attack in a fight is a step of its attacker's Turn (deathblowStep), kept here on the table
+// GM by the fight's Round and Turn. -> the line's words, or ""
+const chains = new Map();     // "<combat>|<round>|<combatant whose Turn>|<attacker token>" -> deathblowStep's record
+export function deathblow({ scene, atk, def, f, attackerTokenId, defenderTokenId, deadByCrit = false }) {
+  const c = fightOn(scene);
+  if (!c || !atk || !attackerTokenId) return "";
+  const turn = `${c.id}|${c.round}|${c.combatant?.id ?? c.turn}|`;   // by combatant: an add or remove on the tracker shifts the index
+  const key = `${turn}${attackerTokenId}`;
+  for (const k of chains.keys()) if (!k.startsWith(turn)) chains.delete(k);   // an earlier Turn's
+  const hit = f.winner === "attacker" && !!f.hit && !f.hit.unknown;
+  const dead = !!def?.hasCondition?.("dead") || deadByCrit;
+  const sa = sizeNum(atk), sd = sizeNum(def);
+  const why = deathblowWhy({ melee: true, hit, before: f.hit?.before, max: Number(def?.system?.status?.wounds?.max ?? 0), after: wounds(def), dead,
+    swarm: hasTrait(atk, /^swarm\b/i), larger: Number.isFinite(sa) && Number.isFinite(sd) && sa > sd });
+  const wsb = Number(atk.system?.characteristics?.ws?.bonus ?? 0);
+  const step = deathblowStep(chains.get(key) ?? null, { wsb, defender: defenderTokenId ?? null, why });
+  chains.set(key, step.chain);
+  return deathblowNote({ attacker: f.attacker, defender: f.defender, pc: isPCActor(atk), wsb, step });
+}
+
+// -------- Dual Wielder (Core p. 136, #122; pure parts in two-weapon-engine.js): a hit that opens a second strike is kept
+// here on the table GM by its attacker's token, for that Turn of the fight (outside a fight, WANT_MS). An NPC's line says
+// so, and "> Attack: <NPC> on <token>, second strike" takes it once with the system's own off-hand roll (offhandReverse,
+// as its card's Dual Wield button does for a PC's player). Either way the second strike's result settles here too. The
+// Advantage the first strike gave goes on the attacker's actor too (flag DUAL_FLAG), so that the second strike's roll
+// leaves it out in whichever window it is set up (a PC's is in its player's).
+export const duals = new Map();      // attacker token id -> {turn, at, roll, crit, gained, used}
+export const DUAL_FLAG = "dualWielder";
+const turnKey = (c) => `${c.id}|${c.round}|${c.combatant?.id ?? c.turn}`;
+const turnOf = (scene) => { const c = fightOn(scene); return c ? turnKey(c) : null; };
+// a first strike's record (here, or the flag on its actor) stands for the Turn of the fight it was made in (the fight's
+// id leads the key, so any window can check it), or outside a fight WANT_MS
+export function thisTurn(d) {
+  if (!d) return false;
+  if (!d.turn) return Date.now() - (Number(d.at) || 0) < WANT_MS;
+  const c = G().combats?.get?.(String(d.turn).split("|")[0]);
+  return !!c && turnKey(c) === d.turn;
+}
+export const dualLive = (d) => thisTurn(d) && !d.used;
+export const dualName = () => localized("NAME.DualWielder", "Dual Wielder");
+// the weapon in the secondary hand: the named one (null when it is not there), else the first, as the system's Dual Wield
+// button picks it
+export function offhandOf(actor, name = null) {
+  const ws = (actor?.itemTypes?.weapon ?? []).filter((w) => w.system?.offhand?.value && w.system?.isEquipped);
+  if (!name) return ws[0] ?? null;
+  return ws.find((w) => normName(w.name) === normName(name)) ?? ws.find((w) => normName(w.name).startsWith(normName(name))) ?? null;
+}
+// After an attack's Advantage moved (settle): keep a hit that opens a second strike, and put its words on an NPC's line;
+// on a second strike, take back the first strike's Advantage when it missed, and say its -10 to defences.
+export async function dualStrike(r, { A, atk, f, scene }) {
+  const tokenId = A.context?.speaker?.token ?? null;
+  if (!tokenId || !atk) return;
+  const hit = f.winner === "attacker" && !f.failedShot && !!f.hit;
+  if (A.options?.dualWieldOffhand ?? A.preData?.options?.dualWieldOffhand) {
+    // the record stays (used) for a Fortune reroll's settle of this same second strike
+    const d = duals.get(tokenId), flag = atk.flags?.[MOD]?.[DUAL_FLAG];
+    const first = thisTurn(d) ? d : thisTurn(flag) ? flag : null;
+    if (d) d.used = true;
+    if (flag) try { await atk.unsetFlag(MOD, DUAL_FLAG); } catch (e) { console.warn("Malus fight | Dual Wielder flag", e); }
+    const now = advOf(atk), back = advantageBack({ hit, gained: first?.gained ?? 0, now });
+    if (back) { await atk.setAdvantage(now - back); r.adv.push({ uuid: atk.uuid, before: now, after: advOf(atk) }); }
+    f.notes.push(secondAfter({ attacker: f.attacker, hit, tookBack: back }));
+    return;
+  }
+  duals.delete(tokenId);
+  if (!secondOpen({ canDualWield: !!A.result?.canDualWield, hit, free: !!r.free, stray: !!r.stray })) return;
+  const weapon2 = offhandOf(atk);
+  if (!weapon2) return;
+  // a Critical first strike: the Critical table's roll is the second's (settle rolls the attack's own Critical first; one
+  // turned by Critical Deflection or not rolled leaves the reversed roll)
+  const c0 = A.result?.critical && !f.hit?.unknown ? f.crits[0] : null;
+  const critRoll = c0 && !c0.deflected && !c0.error ? (c0.roll ?? null) : null;
+  const gained = r.adv.filter((x) => x.uuid === atk.uuid).reduce((n, x) => n + Math.max(0, x.after - x.before), 0);
+  const d = { turn: turnOf(scene), at: Date.now(), roll: secondRoll({ roll: A.result?.roll, critRoll }), crit: critRoll != null, gained, used: false };
+  duals.set(tokenId, d);
+  if (gained) try { await atk.setFlag(MOD, DUAL_FLAG, { turn: d.turn, at: d.at, gained }); } catch (e) { console.warn("Malus fight | Dual Wielder flag", e); }
+  if (!isPCActor(atk)) f.notes.push(secondNote({ attacker: f.attacker, weapon: weapon2.name, roll: d.roll, crit: d.crit }));   // a PC's is their player's button
+}

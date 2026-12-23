@@ -23,7 +23,7 @@ test("every part loads whichever is asked first", async () => {
 });
 
 test("nobody outside the parts imports one: they import fight.js", () => {
-  for (const f of [...under(DIR), ...under(path.join(ROOT, "tools/test")), ...under(path.join(ROOT, "dm-kit/build-test"))]) {
+  for (const f of [DIR, ...["tools/test", "dm-kit/build-test", "dm-kit/foundry", "foundry-macros"].map((d) => path.join(ROOT, d))].flatMap(under)) {
     if (path.dirname(f) === DIR && /^fight(-\w+)?\.js$/.test(path.basename(f))) continue;
     for (const p of parts) assert.ok(!new RegExp(`(from|import\\()\\s*["'][^"']*${p.replace(".", "\\.")}["']`).test(fs.readFileSync(f, "utf8")), `${path.relative(ROOT, f)} imports ${p}`);
   }
