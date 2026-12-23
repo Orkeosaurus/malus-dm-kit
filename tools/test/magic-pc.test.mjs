@@ -484,3 +484,58 @@ test("a +1 SL on a cast that waits on its player: the button stays, no turn; on 
   await changeCard(c, { SL: "+3", channelledDisplay: "3" });
   assert.match(last(), /Power held: 3 of 4 SL\./);
 });
+
+test("second review: a +1 SL on an owed Critical Casting keeps the miscast already rolled, and the boon picked", async () => {
+  const w = await world();
+  const m = castCard(w.lambert, w.lambert.items[0], { roll: 33, SL: "+2", critical: true, minormis: true, damage: 2, overcast: { total: 1, available: 1, usage: {} } }, { targets: ["tG"] });
+  await PC.onCard(m);
+  assert.deepEqual(TABLES, ["minormis"], "rolled at once: the Test passed");
+  await changeCard(m, { SL: "+3", overcast: { total: 2, available: 2, usage: {} } });
+  assert.deepEqual([flagOn(m).state, SAID.length], ["owed", 0]);
+  assert.deepEqual(PC.owedCasts(w.lambert), ["Dart"]);
+  await PC.onOp({ op: "boon", id: m.id, boon: "power", from: "uR" });
+  assert.equal(m.system.test.result.overcast.available, 5);
+  await changeCard(m, { SL: "+4", overcast: { total: 3, available: 3, usage: {} } });   // the system rolls the card afresh
+  assert.equal(flagOn(m).boon, "power", "their pick stands");
+  assert.equal(m.system.test.result.overcast.available, 6, "and its tens die is on the card again");
+  await PC.onOp({ op: "apply", id: m.id, targets: [], from: "uR" });
+  assert.equal(SAID.length, 1);
+  assert.match(last(), /33 against 55, \+4 SL.*Total Power.*Minor Miscast, rolled in the open: rolled 37/);
+  assert.deepEqual(TABLES, ["minormis"], "one roll of it");
+
+  const m2 = castCard(w.lambert, w.lambert.items[0], { roll: 44, critical: true, minormis: true, overcast: { total: 0, available: 0, usage: {} } }, { targets: ["tG"] });
+  await PC.onCard(m2);
+  assert.match((await PC.dropCasts(w.lambert, "Dart"))[0], /^Dart \(Minor Miscast, rolled in the open: rolled 37/, "a dropped cast's miscast still happened");
+});
+
+test("second review: a cast cut by a reload is never applied again; a touch still to be rolled lands with the +1 SL", async () => {
+  const w = await world();
+  const none = { overcast: { total: 0, available: 0, usage: {} } };
+  const cut = castCard(w.lambert, w.lambert.items[1], { ...none, damage: 4 }, { targets: ["tG"] });
+  cut.flags = { "malus-narrator": { pcMagic: { actorId: "aL", tokenId: "tL", sceneId: "s1", caster: "Lambert", spell: "Bolt", mode: "tutorial", kind: "cast", state: "applying", sl: 3, targets: [{ id: "tG", name: "Goblin" }] } } };
+  await PC.resumeCards();
+  assert.equal(flagOn(cut).state, "told");
+  await changeCard(cut, { SL: "+4" });
+  assert.equal(HARM.length, 0, "the DM has it to finish by hand: code does not apply it a second time");
+
+  const m = castCard(w.lambert, w.lambert.items.find((i) => i.name === "Hot Hand"), { ...none, damage: 3 }, { targets: ["tG"] });
+  await PC.onCard(m);
+  const said = SAID.length, id = flagOn(m).touches[0].id;
+  await changeCard(m, { SL: "+4", damage: 4 });
+  assert.equal(SAID.length, said, "nothing has landed yet, so nothing is told");
+  await w.M.touched(id, { won: true, text: "won" });
+  await new Promise((r) => setTimeout(r, 10));
+  assert.deepEqual(HARM.at(-1), { on: "Goblin", amount: 4 });
+  assert.match(last(), /\+4 SL/);
+});
+
+test("second review: a +1 SL while code is still telling the first result is not lost", async () => {
+  const w = await world();
+  const m = castCard(w.lambert, w.lambert.items[1], { SL: "+3", castOutcome: "failure", minormis: true, overcast: { total: 0, available: 0, usage: {} } }, { targets: ["tG"] });
+  const going = PC.onCard(m);   // no flag on the card yet
+  Object.assign(m.system.test.result, { SL: "+4", castOutcome: "success", damage: 6 });
+  for (const f of HOOKS.updateChatMessage ?? []) f(m, { system: { testData: {} } });
+  await going;
+  assert.deepEqual([flagOn(m).state, HARM.length], ["applied", 1]);
+  assert.deepEqual(TABLES, ["minormis"]);
+});

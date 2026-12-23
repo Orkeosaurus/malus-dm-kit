@@ -21,7 +21,7 @@ import { tokenNamed, openTable, locationName } from "./fight.js";
 import { setTimeout, clearTimeout } from "./clock.js";   // timers that keep time in a covered window (#52)
 import * as PC from "./magic-pc.js";
 
-export const BUILD = "magic 2026-12-20 #93 B2a r3 (a player's cast from the sheet: the dialog filled, the miscast's wait, the gold apply button, held power; standing modifiers on lines too) after B1 r5";   // change it with every push: the PC test reloads a login that runs another
+export const BUILD = "magic 2026-12-23 #93 B2a r3 (a player's cast from the sheet: the dialog filled, the miscast's wait, the gold apply button, held power; standing modifiers on lines too) after B1 r5";   // change it with every push: the PC test reloads a login that runs another
 const MOD = "malus-narrator";
 const CHANNEL = "module.malus-narrator";
 const G = () => globalThis.game;
@@ -445,6 +445,6 @@ export function initMagic() {
       scripted, damaging, inFight, strip });
   } catch (e) { console.error("Malus magic | a player's caster (Build 2a)", e); }
   globalThis.MalusMagic = Object.assign(M, { line, touched, influence, statusLine, ask, onResist,
-    offers: PC.offers, takes: PC.takes, standing: PC.standing, interrupt: PC.interrupt, vent: PC.vent, heldOf: PC.heldOf, dropCasts: PC.dropCasts });
+    offers: PC.offers, takes: PC.takes, standing: PC.standing, interrupt: PC.interrupt, vent: PC.vent, heldOf: PC.heldOf, dropCasts: PC.dropCasts, owedCasts: PC.owedCasts });
   console.log("Malus magic | ready");
 }

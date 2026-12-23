@@ -280,6 +280,12 @@ button, the DM is told who owes it, and it never times out: code never rolls it 
 _Avoid_: pending test (that is a test the DM's reply asked for), forced roll, owed fight (a
 sandbox test card line)
 
+**Owed cast**:
+A spell a player has cast that still waits for what only they can choose: an overcast, a Critical
+Casting's boon, a target. It shows as a gold button and never times out; the table state says it
+is cast and not yet applied (2026-12-23, magic #93 Build 2a).
+_Avoid_: pending spell, held power (that is channelled SL not yet cast)
+
 **Unseen roll**:
 A roll made for a player character without the player knowing, with the character's real numbers,
 its result to the DM alone. Only for noticing something hidden, and never where failing costs the

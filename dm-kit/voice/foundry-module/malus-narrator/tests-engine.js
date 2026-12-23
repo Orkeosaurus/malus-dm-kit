@@ -258,9 +258,10 @@ export function dropLine(dropped, why) {
   return `[Owed tests dropped, from the DM Helper: ${one(why)}: ${join(dropped.map((e) => `${first(e.name)}'s ${owedText(e)}`))}. ` +
     "They are no longer owed. Nobody typed this.]";
 }
-// What "> Do: owed drop" answers.
+// What "> Do: owed drop" answers. OWED_NONE: nothing was dropped (do.js reads it, to look at a caster's owed casts too)
+export const OWED_NONE = "owed no such test";
 export function dropAnswer(name, dropped) {
-  if (!dropped?.length) return `ok: ${first(name)} owed no such test`;
+  if (!dropped?.length) return `ok: ${first(name)} ${OWED_NONE}`;
   return `ok: dropped ${join(dropped.map((e) => `${first(e.name)}'s ${owedText(e)}`))}`;
 }
 

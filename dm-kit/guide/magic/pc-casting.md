@@ -2,18 +2,17 @@ When: a PC casts or channels, or a `[Magic, from the DM Helper: a player's cast`
 
 # A PC casts or channels: their player rolls, code does the rest
 
-The player casts from their own sheet, with their own dialog. Code has already done all of this, so never do it again:
+The player casts from their own sheet. Code has already done all of this, so never do it again:
 - **Before the roll**: the armour penalty, a grimoire's doubled Casting Number, your standing modifiers and Malignant
   Influence, shown in their dialog and added at the roll. In a fight "Channel until success" is off.
 - **A miscast** after a failed roll waits up to 15 seconds (30 for a Major) for a reroll, then code rolls it in the
   open. While `a player's cast waits` stands, tell nothing of the cast or the miscast and apply nothing.
 - **What lands**: with nothing to choose, code uses the spell and applies its damage and scripted effects at once.
   With a boon, spare SL or no target, it waits for the player's gold button, owed and never timed out; the table
-  state says "<PC>'s <spell> is cast, not yet applied" (no longer applies: `> Do: owed drop <PC>`). A touch in a
-  fight waits for the player's own Brawling roll.
-- **The answer** is one `[Magic, from the DM Helper: a player's cast. ...]` turn with all of it: the roll with what
-  was added, the miscast, the player's overcasts and boon, who took what. Tell what it gave; never roll or apply any
-  of it. A miscast is yours to apply by its text (`> Damage:`, `> Do: condition`, `> Do: sheet`, a standing
+  state says "<PC>'s <spell> is cast, not yet applied" (no longer applies: `> Do: owed drop <PC>, <spell>`).
+  A touch in a fight waits for the player's own Brawling roll.
+- **The answer** is one `[Magic, from the DM Helper: a player's cast. ...]` turn with all of it. Tell what it gave;
+  never roll or apply any of it. A Fortune +1 SL on it later brings a second turn, in place of the first. A miscast is yours to apply by its text (`> Damage:`, `> Do: condition`, `> Do: sheet`, a standing
   modifier); "No scripted effect: apply it by the spell's text" means the spell itself. Look a spell up with
   `search-compendium` or the Winds of Magic text in `books/`.
 

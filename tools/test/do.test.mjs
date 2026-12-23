@@ -263,13 +263,15 @@ test("owed drop (#90, #93 Build 2a): the owed tests, and a player's cast still t
   const w = world(), who = "Miri Starling (Tutorial)";
   let casts = [], said = "ok: Miri owed no such test";
   w.env.tests = { line: async () => said };
-  w.env.magic = { dropCasts: async (a, spell) => (a.name === who && (!spell || spell === "Dart") ? casts : []) };
+  w.env.magic = { dropCasts: async (a, spell) => (a.name === who && spell === "Dart" ? casts : []), owedCasts: (a) => (a.name === who ? casts : []) };
   assert.equal(await run(w, "owed", { op: "drop", actor: who }), said, "no cast owed: the test engine's own answer");
   casts = ["Dart"];
-  assert.equal(await run(w, "owed", { op: "drop", actor: who }), "ok: Dart: cast and not applied, let go.");
+  assert.equal(await run(w, "owed", { op: "drop", actor: who }), "ok: Miri owed no such test. Cast and not yet applied: Dart (name it on the line to let it go).",
+    "a bare line is about their tests: the cast stays the player's");
+  assert.equal(await run(w, "owed", { op: "drop", actor: who, test: "Dart" }), "ok: Dart: cast and not applied, let go.");
   assert.equal(await run(w, "owed", { op: "drop", actor: who, test: "Cool" }), said);
   said = "ok: dropped Miri's Cool for Fear 2 (the troll)";
-  assert.equal(await run(w, "owed", { op: "drop", actor: who }), `${said}. Dart: cast and not applied, let go.`);
+  assert.equal(await run(w, "owed", { op: "drop", actor: who }), said);
   w.env.magic = null;
   assert.equal(await run(w, "owed", { op: "drop", actor: who }), said);
 });

@@ -28,7 +28,8 @@
 //   luck {who, how: reroll|sl|act}               nemesis Fortune (#98 B2): a leader spends one of his Fortune points on his latest
 //                                                test or to choose when he acts (nemesis.js luck); {pass: true} is code's own, it
 //                                                lets a held hit land when the reply had no luck line
-//   owed {op: drop, actor, test?}                the test engine (issue #90): an owed test that no longer applies is taken off
+//   owed {op: drop, actor, test?}                the test engine (issue #90): an owed test that no longer applies is taken off,
+//                                               or a player's cast not yet applied, by its spell's name (magic-pc.js, #93)
 //                                                the list (tests.js MalusTests.line); the answer says what was dropped
 //   extended {op: drop, actor, name?}            an Extended Test the DM ends (#90 Build 2): the sheet's item of that name
 //                                                goes (tests.js MalusTests.extendedLine); no name: the only one there is
@@ -80,6 +81,7 @@
 import { sceneSpace, isSandboxActor } from "./space.js";
 import { isFight } from "./rounds-engine.js";
 import { advantageAfter } from "./advantage-engine.js";
+import { OWED_NONE } from "./tests-engine.js";
 
 // ---------- pure parts (tools/test/do.test.mjs) ----------
 export const DOOR_STATES = { closed: 0, open: 1, locked: 2 };   // CONST.WALL_DOOR_STATES (the probe checks them)
@@ -428,12 +430,19 @@ export async function runLine(line, env) {
     const t = env.tests === undefined ? globalThis.MalusTests : env.tests;
     if (!t?.line) return "failed: the test engine is not loaded in the table's window (press F5 there)";
     const said = String((await t.line({ op: a.op, actor: f.hit, test: a.test ?? null })) ?? "failed: no answer");
-    // a player's cast still to be applied is owed too (magic-pc.js, #93 Build 2a)
+    // a player's cast still to be applied is owed too (magic-pc.js, #93 Build 2a), and goes only by its name: a bare
+    // "owed drop" is about their tests (a Fear that ended), and the cast is still the player's
     const m = env.magic === undefined ? globalThis.MalusMagic : env.magic;
-    const casts = a.op === "drop" ? (await m?.dropCasts?.(f.hit, a.test ?? null)) ?? [] : [];
+    if (a.op !== "drop" || !m?.dropCasts) return said;
+    const none = said.includes(OWED_NONE), full = said.replace(/\.?$/, ".");
+    if (!a.test) {
+      const theirs = none ? m.owedCasts?.(f.hit) ?? [] : [];
+      return theirs.length ? `${full} Cast and not yet applied: ${theirs.join(", ")} (name it on the line to let it go).` : said;
+    }
+    const casts = await m.dropCasts(f.hit, a.test);
     if (!casts.length) return said;
-    const gone = `${casts.join(", ")}: cast and not applied, let go`;
-    return /^ok/.test(said) && !/owed no such test/.test(said) ? `${said.replace(/\.?$/, ".")} ${gone}.` : `ok: ${gone}.`;
+    const gone = `${casts.join(", ")}: cast and not applied, let go.`;
+    return none ? `ok: ${gone}` : `${full} ${gone}`;
   }
 
   if (form === "extended") {                                // the DM ends an Extended Test (tests.js, #90 Build 2)

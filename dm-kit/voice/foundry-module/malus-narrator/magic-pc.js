@@ -9,7 +9,8 @@
 //   choose is used and applied at once (magic.js use and land, as an NPC's); one with something to choose (a Critical
 //   Casting's boon, spare SL to overcast, a target) waits for the player's gold button, owed, never timing out. A touch
 //   in a fight goes through the fight engine's Opposed Melee (Brawling) Test, the PC's side rolled by their player.
-//   The DM gets one turn with the whole result (magic-engine.js answerLine, its PC_TAG).
+//   The DM gets one turn with the whole result (magic-engine.js answerLine, its PC_TAG). A Fortune +1 SL or an edit
+//   rolls the same card again (updateChatMessage): the new result stands in place of the old, unless code applied it.
 // - Held power: a caster hurt or Surprised while holding it, or the DM's "> Do: interrupt", takes a Hard Cool Test
 //   (the test engine: a PC's owed); a fail empties it and rolls a Minor Miscast. "> Do: vent" lets it go.
 // Rule Zero: code never picks a PC's target, overcast, boon or vent; it never answers a roll for them.
@@ -340,7 +341,7 @@ export async function resumeCards() {
       })().catch((e) => console.error("Malus magic | a cast resumed", e));
       continue;
     }
-    await setState(msg, { ...p, state: "told", touches: [] });
+    await setState(msg, { ...p, state: "told", closed: true, touches: [] });   // closed: a +1 SL later must not apply it again
     const left = p.state === "touch" ? `the touch on ${E.listWords((p.touches ?? []).map((x) => x.name))} was still to be rolled (their Opposed Melee (Brawling) Test): if they win it, apply the spell by its text`
       : "it was being applied: what code put on is on the chat; apply the rest by the spell's text";
     await say(p.mode, `${E.PC_TAG} ${p.caster}'s ${p.spell}: the Gamemaster window reloaded part-way, so ${left}.`);
@@ -385,6 +386,7 @@ export async function onCard(msg) {
   if (!isPlayerCast(test) || P.recs.has(msg.id) || flagOf(msg)) return;
   P.recs.set(msg.id, { state: "new" });
   try { await playerCast(msg, test, prev); } catch (e) { console.error("Malus magic | a player's cast", e); }
+  await onCardChanged(msg);   // a +1 SL while code was still telling it
 }
 // updateChatMessage, table GM: a +1 SL (Fortune) or an edit rolls the same card again, with no new card and no turn from
 // the player's window (takes). An overcast on the card leaves its SL alone, so the SL says which it was.
@@ -399,11 +401,14 @@ export async function onCardChanged(msg) {
   if (sl === was) return;
   P.sls.set(msg.id, sl);
   try {
-    if (["told", "owed"].includes(p.state)) return await playerCast(msg, test, test.context?.previousMessage ?? null, { resumed: true, before: { ...p, sl: was } });
-    if (["applying", "applied", "touch"].includes(p.state)) await say(p.mode, E.lateChangeText({ caster: p.caster, spell: p.spell, was, now: sl }));
+    if (["told", "owed"].includes(p.state)) return await playerCast(msg, test, test.context?.previousMessage ?? null, { before: { ...p, sl: was } });
+    const c = p.state === "touch" ? P.touchCtx.get(msg.id) : null;
+    if (c) { c.test = test; c.f.test = { ...c.f.test, sl }; return; }   // the touch is still to be rolled: it lands with the card as it is now
+    if (["applying", "applied"].includes(p.state)) await say(p.mode, E.lateChangeText({ caster: p.caster, spell: p.spell, was, now: sl }));
   } catch (e) { console.error("Malus magic | a player's cast changed", e); }   // still waiting: its end reads the card again
 }
-// resumed: its reroll's wait is behind it. before: the flag of a card whose SL has changed since (its miscast is rolled)
+// resumed: its reroll's wait is behind it. before: this same card's flag from before its SL changed: its miscast is
+// rolled already, and known to the DM ("told") or still to be told with the cast ("owed", which keeps the boon picked too)
 async function playerCast(msg, test, prev, { resumed = false, before = null } = {}) {
   const actor = test.actor, item = test.item ?? test.spell, kind = kindOf(test);
   const ctx = test.context ?? {}, res = test.result ?? {};
@@ -413,7 +418,8 @@ async function playerCast(msg, test, prev, { resumed = false, before = null } = 
   const caster = tok?.name ?? actor.name, spell = item?.name ?? "the spell";
   const base = { actorId: actor.id, tokenId: tok?.id ?? null, sceneId: scene?.id ?? null, caster, spell, mode, kind, at: Date.now(),
     sl: slOf(res.SL), targets: kind === "cast" ? castAt(msg, test, prev, scene) : [] };
-  if (prev && !resumed) {   // a reroll: it stands in the first roll's place
+  const first = !resumed && !before, owed = before?.state === "owed" ? before : null;
+  if (prev && first) {   // a reroll: it stands in the first roll's place
     const end = P.waits.get(prev);
     const pm = G().messages?.get?.(prev), old = flagOf(pm);
     if (end) end("rerolled");
@@ -429,12 +435,12 @@ async function playerCast(msg, test, prev, { resumed = false, before = null } = 
   const f = { pc: true, kind, caster, spell, mods: [...(fill?.notes ?? [])],
     notes: [prev ? "A reroll: it stands in place of the first roll." : "", before?.state === "told" ? E.changedText({ was: before.sl, now: base.sl }) : ""].filter(Boolean),
     test: { roll: res.roll, target: res.target, sl: base.sl }, cn: Number(item?.system?.cn?.value ?? 0),
-    outcome: kind === "channel" ? "channelled" : ok ? "cast" : "failed", nulled: before ? [] : tabs.nulled, tables: [], targets: [] };
+    outcome: kind === "channel" ? "channelled" : ok ? "cast" : "failed", nulled: owed?.f?.nulled ?? (before ? [] : tabs.nulled), tables: owed?.f?.tables ?? [], targets: [] };
   if (kind === "cast" && passed && !ok) f.short = { fortune: fortuneOf(actor) > 0 && !ctx.fortuneUsedAddSL };
-  if (!resumed) note({ id: msg.id, caster, spell, kind, roll: res.roll, ok });
-  // 1. a miscast after a failed roll waits for a reroll; after a Test that passed (which nothing rerolls) it comes at once
+  if (first) note({ id: msg.id, caster, spell, kind, roll: res.roll, ok });
+  // 1. a miscast after a failed roll waits for a reroll; after a Test that passed (Fortune rerolls only a failed one) at once
   const ms = E.miscastHold({ pc: true, ok: ok || passed, rerolled: !!(ctx.fortuneUsedReroll || prev), fortune: fortuneOf(actor), tables: tabs.roll });
-  if (ms && !resumed) {
+  if (ms && first) {
     const how = await holdMiscast(msg, base, tabs.roll.map((t) => t.label), ms);
     if (how === "rerolled") return setState(msg, { ...base, state: "rerolled" });
     return playerCast(msg, msg.system?.test ?? test, prev, { resumed: true });   // read again: a +1 SL may have come meanwhile
@@ -445,9 +451,9 @@ async function playerCast(msg, test, prev, { resumed = false, before = null } = 
     // the owner's window writes the held SL by an update of its own, heard here before the card or a moment after; the
     // card says what it will be (channelledDisplay)
     const heldNow = () => Number((actor.items?.get?.(item.id) ?? item)?.system?.cn?.SL ?? 0);
-    const first = heldNow(), will = Number(res.channelledDisplay ?? NaN);
+    const had = heldNow(), will = Number(res.channelledDisplay ?? NaN);
     const known = Number.isFinite(will);
-    for (let i = 0; (known ? heldNow() !== will : ok && heldNow() === first) && i < 20; i++) await new Promise((r) => setTimeout(r, 100));
+    for (let i = 0; (known ? heldNow() !== will : ok && heldNow() === had) && i < 20; i++) await new Promise((r) => setTimeout(r, 100));
     f.held = { sl: heldNow(), cn: f.cn };
     primeHeld(actor);
     await setState(msg, { ...base, state: "told" });
@@ -458,6 +464,10 @@ async function playerCast(msg, test, prev, { resumed = false, before = null } = 
   const self = E.isSelf(api.targetOf?.(item));
   const p = { ...base, state: "cast", f, self, need: !self && E.needsTarget(api.targetOf?.(item)), boon: res.critical && res.totalPower ? "power" : null,
     boons: boonsOf(item, res), touches: [] };
+  if (owed?.boon && p.boons.includes(owed.boon)) {   // their pick stands; the new roll lost Total Power's extra SL
+    p.boon = owed.boon;
+    if (p.boon === "power") await totalPower(msg, p);
+  }
   return settle(msg, p);
 }
 // what it still waits for; nothing left: applied now. clicked: the player's apply button (their spare SL stays spare)
@@ -565,15 +575,19 @@ export function offers() {
   }
   return out;
 }
-// "> Do: owed drop <PC>[, <spell>]" (do.js): a cast that will not be applied any more (its target gone, the scene over)
-// comes off their buttons and the table state. -> the spells' names
+// a character's casts still to be applied: the spells' names
+export const owedCasts = (actor) => openCards().filter(([, p]) => p.actorId === actor?.id && ["owed", "touch"].includes(p.state)).map(([, p]) => p.spell);
+// "> Do: owed drop <PC>, <spell>" (do.js): a cast that will not be applied any more (its target gone, the scene over)
+// comes off their buttons and the table state. No spell: all of them (the PC step's clean-up). -> the spells' names,
+// with the miscast already rolled for one that the DM has not been told of
 export async function dropCasts(actor, spell = null) {
   const out = [], want = lc(spell);
   for (const [m, p] of openCards()) {
     if (p.actorId !== actor?.id || !["owed", "touch"].includes(p.state) || (want && !lc(p.spell).includes(want))) continue;
     for (const t of p.touches ?? []) F().wantTouch?.(p.caster, t.name, null);
     await setState(m, { ...p, state: "dropped", waits: [], touches: [] });
-    out.push(p.spell);
+    const tables = p.state === "owed" ? p.f?.tables ?? [] : [];
+    out.push(`${p.spell}${tables.length ? ` (${tables.map(tableText).join(" ")})` : ""}`);
   }
   return out;
 }
