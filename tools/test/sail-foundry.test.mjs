@@ -206,13 +206,20 @@ test("the clock: the wind's checks and each dawn's weather are drawn once, whate
   assert.match(await rolls(ann1, PASS), /the tack failed, so the wind gives nothing/);
 });
 
-test("a day: the rest of the daylight in one stretch, then the navigator, whose mistake only the DM hears", async () => {
-  fresh(); const b = newBoat(); await setOut(b); seasoned();
+test("a day: shift after shift to dusk, each when nobody owes a test of the last, then the navigator, whose mistake only the DM hears", async () => {
+  fresh(); const b = newBoat(); await setOut(b, { miles: 400 }); seasoned();
   await api.act("campaign", { op: "day" }, ctx(8));
+  dice(1, 9);   // the wind at midday: a change, weaker: none at all
+  const first = await rolls(ann1, PASS);
+  assert.match(first, /makes [\d.]+ miles in 8 hours/);
+  assert.doesNotMatch(first, /Now pass/, "the day is not over");
+  assert.match(first, /Anna owes an Endurance test: a shift at the sails\.$/, "the next shift waits for it");
   const told = await rolls(ann1, PASS);
-  assert.match(told, /in 10 hours/);
+  assert.match(told, /The wind at midday: a Light Breeze becomes no wind at all/, "the afternoon has its own wind");
+  assert.match(told, /becalmed: under sail she does not move in 2 hours/);
   assert.match(told, /Bert owes a Navigation test: the day's bearings\. Say nothing/);
-  assert.match(told, /Then the night: pass \{hours: 12\} with its rest word to dawn/);
+  assert.match(told, /Now pass \{hours: 10\}.* Then the night: pass \{hours: 12\} with its rest word to dawn/);
+  rec(b).weather.wind = "light";
   dice(9, 2);   // a quarter further to go
   cards.length = 0;
   const nav = await rolls(bert, FAIL);
@@ -227,7 +234,6 @@ test("a day: the rest of the daylight in one stretch, then the navigator, whose 
   assert.ok(card.lines.some((x) => x.includes(`${v.think.left} miles still to go`)), "the players' card shows what they believe");
   assert.ok(!card.lines.join(" ").includes(String(v.left)));
   assert.match(api.line("campaign"), /The truth, yours alone/);
-  await rolls(ann1, PASS);
   assert.match(await api.act("campaign", { op: "day" }, ctx(18)), /Refused: today's bearings are taken/);
 });
 
@@ -257,18 +263,20 @@ test("a first voyage: sea sick on a failed test, a sheet's illness, used to it f
   const told = await rolls(ann1, PASS);
   assert.match(told, /Bert owes an Endurance test: sea sickness, a first voyage/);
   assert.equal(asked.filter((x) => /sea sickness/.test(x.why)).length, 1, "Anna has Sail: the sea is nothing new");
-  assert.equal(owed.filter((e) => e.actorId === bert.id).length, 1, "one window at a time: the Navigation waits");
   const sick = await rolls(bert, FAIL);
   assert.match(sick, /sea sick \(on the sheet\)/);
-  assert.match(sick, /Bert owes a Navigation test/);
+  assert.doesNotMatch(sick, /Navigation/, "Anna still owes hers: the afternoon comes first");
   assert.deepEqual(ill, [["Bert Holt", true]]);
-  await rolls(bert, PASS); if (owed.length) await rolls(ann1, PASS);
+  // each day's end: the test that gets them used to it
+  await rolls(ann1, PASS); await rolls(ann1, PASS);
+  const bertOwes = () => owed.find((e) => e.actorId === bert.id)?.why;
+  assert.equal(bertOwes(), "a day at sea, getting used to it");
+  assert.match(await rolls(bert, FAIL), /still sea sick\. Bert owes a Navigation test/, "one window at a time");
+  await rolls(bert, PASS);
   assert.equal(owed.length, 0);
-  // the next day's end: the test that gets them used to it
-  dice(5, 5, 5, 5, 1, 5, 1, 2, 1);
+  dice(5, 5, 5, 1, 5, 1, 2, 1);   // dusk, midnight, dawn, then the dawn's weather
   await api.act("campaign", { op: "day" }, ctx(8, 1));
-  await rolls(ann1, PASS);
-  assert.match(owed.find((e) => e.actorId === bert.id).why, /a day at sea, getting used to it/);
+  while (!bertOwes()) await rolls(ann1, PASS);
   assert.match(await rolls(bert, PASS), /over it, and used to the sea for good \(off the sheet\)/);
   assert.deepEqual(bert.flags.world.malusSea.used, true);
   delete globalThis.MalusSick;
@@ -306,16 +314,20 @@ test("something ahead: three chances to see it, whose window never says what, th
   assert.match(hit, /hard aground \(15 on 20\).*Strength test at -10/);
   assert.ok(b.system.status.wounds.value < 20);
   assert.match(await api.act("campaign", { op: "shift" }, ctx(9)), /Refused: .* is aground/);
-  assert.match(await api.act("campaign", { op: "hull", aground: false }, ctx(9)), /is no longer aground/);
+  assert.match(await api.act("campaign", { op: "hull", aground: false }, ctx(9)), /is no longer aground\.\nBert owes a Navigation test: finding the course again/, "past the rocks at last");
+  await rolls(bert, PASS);
   assert.match(await api.act("campaign", { op: "shift" }, ctx(9)), /Anna owes a test/);
 });
 
 test("steered clear: the navigator finds the course again", async () => {
   fresh(); const b = newBoat(); await setOut(b); seasoned();
-  await api.act("campaign", { op: "sight", hazard: "an iceberg", at: 60 }, ctx(9));
+  assert.match(await api.act("campaign", { op: "sight", hazard: "an iceberg", at: 60 }, ctx(9)), /Refused: who keeps watch\? lookout: "<name>", by the players' own word \(the best Perception aboard: Bert, 50\)/);
+  assert.equal(asked.length, 0, "nobody is picked");
+  await api.act("campaign", { op: "sight", hazard: "an iceberg", at: 60, lookout: "Bert" }, ctx(9));
   assert.equal(asked[0].difficulty, "challenging", "first seen at 50 yards");
   await rolls(bert, PASS);
   assert.match(await rolls(ann1, PASS), /She is past it\. Bert owes a Navigation test: finding the course again/);
+  await rolls(bert, PASS);
   assert.match(await api.act("campaign", { op: "sight", hazard: "a dragon" }, ctx(9)), /Refused: what lies ahead is rocks, shallows, an iceberg or flotsam/);
 });
 
@@ -346,6 +358,26 @@ test("a chase: both sides' tests, the Distance on a clock, away past the water's
   assert.match(api.line("campaign") || "over", /a chase: The Black Cog|over|At sea/);
   await api.act("campaign", { op: "chase", end: "the fog came down" }, ctx(9));
   assert.equal(clocks.size, 0);
+});
+
+test("a chase: one wind for both, on the course of the boat at sea; the ocean's lore and the rule of Sail are the sea's alone", async () => {
+  fresh(); const b = newBoat(); await setOut(b); seasoned();
+  Object.assign(rec(b).weather, { wind: "near" });   // from the west, behind her: 25% more under sail
+  npc = [{ ...PASS, sl: 0 }];
+  await api.act("campaign", { op: "chase", quarry: b.name, pursuer: { name: "The Black Cog", move: 6, skill: 40 }, distance: 40 }, ctx(9));
+  assert.equal(asked[0].modifier, 3, "Lore (Oceans)");
+  assert.match(await rolls(ann1, { ...PASS, sl: 0 }), /400 yards apart/, "the wind is behind them both");
+  Object.assign(rec(b).weather, { wind: "storm" }); rec(b).strait = "average";
+  npc = [{ ...PASS, sl: 6 }];
+  await api.act("campaign", { op: "chase" }, ctx(9));
+  assert.equal(owed[0].test.slBonus, -2, "the strait counts at both tillers");
+  assert.match(await rolls(ann1, { ...PASS, sl: 0 }), /300 yards apart/, "sails down, a Move of 6 is one and a half, and only the better crew gains");
+  await api.act("campaign", { op: "chase", end: true }, ctx(9));
+  assert.match(await api.act("campaign", { op: "chase", quarry: b.name, pursuer: { name: "The Black Cog", move: 6, tiller: "Bert" }, distance: 40 }, ctx(9)), /Refused: Bert has no Sail, and nobody without it steers a sailing boat at sea/);
+  fresh(); const punt = newBoat();   // on a river: no voyage, no ocean, and anyone may steer
+  await api.act("campaign", { op: "chase", quarry: { boat: punt.name, tiller: "Anna" }, pursuer: { name: "The Toll Boat", move: 6, tiller: "Bert" }, distance: 40 }, ctx(9));
+  assert.deepEqual(asked.map((x) => [x.who, x.modifier]), [["Anna Reed", 0], ["Bert Holt", 0]]);
+  await api.act("campaign", { op: "chase", end: true }, ctx(9));
 });
 
 test("a ramming: the steering is the players' word, both hulls take it", async () => {
@@ -439,6 +471,90 @@ test("a strait: its current first, and SL off the helm; a new course on the way"
   rec(b).until = 0;
   await api.act("campaign", { op: "shift", heading: "north", to: "Near Haven", miles: 30 }, ctx(9));
   assert.deepEqual([rec(b).heading, rec(b).to, rec(b).think.left], ["north", "Near Haven", 30]);
+});
+
+test("a day in a gale is an hour at a time; the DM's words and the push hold for all of it; it stops where the place should be", async () => {
+  fresh(); const b = newBoat(); await setOut(b, { tiller: { name: "A hired sailor", skill: 60 }, lookout: "Anna", miles: 1000 }, 15); seasoned();
+  Object.assign(rec(b).weather, { wind: "strong" }); rec(b).rough = [ann1.id, bert.id];
+  const gale = await api.act("campaign", { op: "day", push: 1, lighthouse: true, bell: true }, ctx(15));
+  assert.match(gale, /^A gale calls for a test every hour: each one here stands for 1 hour \(hours: N/);
+  assert.equal(gale.match(/A gale calls/g).length, 1);
+  assert.equal(asked.filter((x) => x.why === "handling the boat").length, 3);
+  assert.equal(asked.filter((x) => x.why === "pushing for speed").length, 3, "a push named with the day is for each of its stretches");
+  assert.match(gale, /Now pass \{hours: 3\}/);
+  assert.deepEqual([owed[0].name, owed[0].test.skill, owed[0].test.slBonus], ["Bert Holt", "Navigation", 2], "the bell tower heard at dusk");
+  fresh(); const c = newBoat(); await setOut(c, { miles: 30 }); seasoned();
+  rec(c).left = 90;                          // truly far off still
+  await api.act("campaign", { op: "day" }, ctx(8));
+  const told = await rolls(ann1, PASS);
+  assert.match(told, /They believe Far Haven should be in sight by now\. The truth, yours alone/);
+  assert.match(told, /Now pass \{hours: 8\}/);
+  assert.equal(rec(c).run, null, "what they do now is theirs to say");
+  fresh(); const d = newBoat(); await setOut(d); seasoned();
+  assert.match(await api.act("campaign", { op: "shift", seas: "maw" }, ctx(8)), /^These waters call for a test every Round: each one here stands for 1 hour/);
+});
+
+test("a navigator who is no player's character rolls unseen", async () => {
+  fresh(); const b = newBoat(), pilot = actor("Old Pieter", { type: "npc", skills: { Navigation: [55] } });
+  await setOut(b, { navigator: "Old Pieter" }, 19); seasoned();
+  npc = [FAIL]; dice(5, 1);
+  assert.match(await api.act("campaign", { op: "day" }, ctx(19)), /Old Pieter, the day's bearings: 71 against 45, -3 SL\. Yours alone: she is off course/);
+  assert.equal(asked.at(-1).hidden, true);
+  await api.act("campaign", { op: "shift", night: true, navigator: { name: "A pilot", skill: 40 } }, ctx(19));
+  owed = []; asked = [];
+  await api.act("campaign", { op: "day", again: true, close: true }, ctx(20, 0));
+  while (owed.length) await rolls(game.actors.get(owed[0].actorId), PASS);
+  rec(b).navDay = null; rec(b).until = 0;
+  await api.act("campaign", { op: "day" }, ctx(20));
+  assert.deepEqual([asked.at(-1).who, asked.at(-1).hidden], ["A pilot", true]);
+  assert.ok(pilot);
+});
+
+test("a player who is away fails nothing: the sight is given again to whoever takes their place", async () => {
+  fresh(); const b = newBoat(); await setOut(b, { lookout: "Bert" }); seasoned();
+  away.add(bert.id);
+  assert.match(await api.act("campaign", { op: "sight", hazard: "rocks" }, ctx(9)), /Bert's test could not be given \(their player is not in the game\)\. Ask the players who else keeps watch, then sail \{op: "sight", hazard: "rocks", at: 100, lookout: "<name>"\}/);
+  away.clear();
+  await api.act("campaign", { op: "sight", hazard: "rocks" }, ctx(9));
+  away.add(ann1.id);
+  assert.match(await rolls(bert, PASS), /Rocks, seen at 100 yards\. Anna's test could not be given .*who else takes the tiller, then sail \{op: "sight", hazard: "rocks", at: 100, tiller: "<name>"\}: nothing has happened yet/);
+  assert.equal(b.system.status.wounds.value, 20);
+  assert.match(await api.act("campaign", { op: "sight", hazard: "rocks", at: 100, tiller: { name: "A hired sailor", skill: 60 } }, ctx(9)), /Bert owes a Perception test/);
+  assert.match(await rolls(bert, PASS), /A hired sailor, steering clear: 21 against 45, \+2 SL\. She is past it/);
+});
+
+test("the weather counts once for everyone who tests in it: on deck by the panel, ashore of the record here", async () => {
+  fresh(); const b = newBoat(); await setOut(b); seasoned();
+  Object.assign(rec(b).weather, { rain: "heavy" });
+  const master = actor("Red Olga", { type: "npc", skills: { "Sail (Coastal)": [50] } });
+  await api.act("campaign", { op: "chase", quarry: b.name, pursuer: { name: "The Black Cog", move: 6, tiller: "Red Olga" }, distance: 40 }, ctx(9));
+  assert.deepEqual(asked.map((x) => [x.who, x.modifier]), [["Anna Reed", 3], ["Red Olga", -10]], "Anna's -10 is added by onDeck when her test is set up");
+  assert.ok(master);
+});
+
+test("a strait counts on every test at the tiller; a becalmed boat drifts onto a thing without her speed; a voyage closed in a whirlpool leaves no countdown", async () => {
+  fresh(); const b = newBoat(); await setOut(b, { lookout: "Bert" }); seasoned();
+  await api.act("campaign", { op: "shift", strait: "dire", hours: 1 }, ctx(8));
+  await rolls(ann1, PASS);
+  while (owed.length) await rolls(game.actors.get(owed[0].actorId), PASS);
+  await api.act("campaign", { op: "sight", hazard: "flotsam" }, ctx(9));
+  await rolls(bert, PASS);
+  assert.equal(owed[0].test.slBonus, -3);
+  rec(b).m = 0; dice(90);
+  assert.match(await rolls(ann1, FAIL), /takes 3 Damage in the Hull/, "flotsam's 3 and no Move");
+  await rolls(bert, PASS);
+  await api.act("campaign", { op: "sight", hazard: "whirlpool" }, ctx(9));
+  assert.equal(clocks.size, 1);
+  await api.act("campaign", { op: "in", at: "the bottom of the sea" }, ctx(9));
+  assert.equal(clocks.size, 0);
+});
+
+test("a strait's current can bring her in", async () => {
+  fresh(); const b = newBoat(); await setOut(b, { miles: 10 }); seasoned();
+  await api.act("campaign", { op: "shift", strait: "dire", hours: 1 }, ctx(8));
+  const told = await rolls(ann1, PASS);
+  assert.match(told, /The current \(dire, Move 16\) carries her 10 miles to the east\. Far Haven is reached/);
+  assert.doesNotMatch(told, /makes/);
 });
 
 test("becalmed, battened down, and a leap of the calendar", async () => {

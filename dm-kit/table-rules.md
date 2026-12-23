@@ -120,8 +120,11 @@ automatically.
   told what their navigator believes, and the DM alone knows if it is wrong. Where the book leaves it
   open: a Light Breeze or less is calm water, up to a Near Gale choppy, more a gale, unless the DM
   says otherwise; a port is seen from 5 miles; a small boat lies to at night unless its crew sail on;
-  heat and cold are tested once a stretch of sailing; a failed attempt to soften or worsen a collision
-  changes nothing; a gale takes 10 from a Manoeuvre test; heat's and cold's harm ends ashore.
+  heat, cold and rough weather's sea sickness are tested once a stretch of sailing; whoever has Sail
+  has been to sea before; nobody navigates while the coast is in sight; a hull driven far too fast
+  tests ten times a stretch at most; two boats in a chase run on one course, with the same wind, and
+  nobody tacks; a failed attempt to soften or worsen a collision changes nothing; a gale takes 10
+  from a Manoeuvre test; heat's and cold's harm ends ashore.
 - Small scenery (Dustin, 2026-11-28): a player may ask whether a small thing is there and be asked
   to say why it is (GM Screen booklet p. 3). Never anything a book or the map fixes, no person, no
   way out, no treasure.

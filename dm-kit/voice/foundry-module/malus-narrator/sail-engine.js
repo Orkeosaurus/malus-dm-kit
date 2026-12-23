@@ -1,5 +1,6 @@
 // Malus Narrator: small boats at sea, the pure half (sailing #132, Build 1; brief project-files/briefs/sailing.md).
-// No Foundry: sail.js passes everything in. Campaign-neutral: no scene, actor or place name here.
+// No Foundry: sail.js passes everything in. Campaign-neutral: no scene or actor here, and the only places are the great
+// ports of the book's own table of distances.
 // Test: tools/test/sail-engine.test.mjs. The rules are the Sea of Claws' "Seafaring" journal, its page named at each part:
 //   - speed: miles by Move, the shift, the SL of the Boat Handling Test, pushing it, tired hands (Making Progress)
 //   - the weather in four parts, the wind by heading, tacking, battening down (Weather)
@@ -11,7 +12,6 @@
 // Rivers go by the Death on the Reik Companion (boat-engine.js); the sea starts at the river's mouth.
 
 export const BUILD = "sailing #132 B1 2026-12-23";
-export const SOURCE = "Sea of Claws";
 const lc = (s) => String(s ?? "").trim().toLowerCase();
 const num = (n, d = 0) => (Number.isFinite(Number(n)) ? Number(n) : d);
 const half = (n) => Math.round(n * 2) / 2;
@@ -151,7 +151,7 @@ export function leg({ m, how = "sail", wind = "light", rel = "tail", side = null
   if (e.becalmed) return { mode: "becalmed", m: 0, miles: 0, way: "on", effect: e };
   if (e.batten) {
     if (anchor) return { mode: "anchored", m: 0, miles: 0, way: "on", effect: e };
-    const v = num(m) / 4;   // "25% of its normal speed in the direction the wind is blowing it"
+    const v = num(m) / 4;   // sails down, a quarter of her speed is left her, and it goes where the wind goes
     return { mode: "battened", m: v, miles: milesFor(v, hours), way: rel === "tail" ? "on" : rel === "head" ? "back" : side === "port" ? "starboard" : "port", effect: e };
   }
   const v = speedFor({ m, sl, pct: e.tack && tack !== true ? 0 : e.pct, push });
@@ -203,7 +203,7 @@ export function seaSick({ species, used = false, wind = "light" } = {}) {
 export function setOut({ boat, to, miles, heading = "north", how = "sail", prevailing = "west", warm = false, wind = null, ...rest } = {}) {
   const n = half(Math.max(0, num(miles)));
   return { boat: String(boat ?? ""), to: String(to ?? ""), miles: n, heading: wayOf(heading) ?? "north", how: howOf(how) ?? "sail", prevailing: wayOf(prevailing) ?? "west",
-    warm: !!warm, wind, left: n, aside: 0, think: { left: n, aside: 0 }, off: null, slight: false, lost: false, made: 0, day: 1, shift: 0, hours: 0, ...rest };
+    warm: !!warm, wind, left: n, aside: 0, think: { left: n, aside: 0 }, off: null, slight: false, lost: false, made: 0, day: 1, ...rest };
 }
 const DEG = { on: 0, starboard: 1, back: 2, port: 3 };
 const stepBy = (p, way, n) => {   // n miles the way named, from a place {left, aside}
@@ -212,8 +212,6 @@ const stepBy = (p, way, n) => {   // n miles the way named, from a place {left, 
 };
 // the way named by the compass, seen from her heading: "on" | "starboard" | "back" | "port"
 export const wayFrom = (heading, to) => ["on", "starboard", "back", "port"][(WAYS.indexOf(wayOf(to)) - WAYS.indexOf(wayOf(heading)) + 4) % 4] ?? "on";
-// a strait's current takes her n miles that way, whatever way her bow points: they see the shores go by, so the belief goes too
-export const carried = (v, way, n) => ({ ...v, ...stepBy(v, way, num(n)), think: stepBy(v.think, way, num(n)) });
 // A new course from where they believe they are: heading, and when the DM names them the place and the miles to it. Their
 // mistake goes with them.
 export function newCourse(v, { heading, to, miles } = {}) {
@@ -232,15 +230,19 @@ export function voyageMiles(from, to) {
 }
 const plus = (a, b) => Object.keys(DEG).find((k) => DEG[k] === (DEG[a ?? "on"] + DEG[b ?? "on"]) % 4);
 export const LANDFALL = 5;   // miles: a coast or a port this near is seen from the boat (a reading: "Seeing the Light" is Easy within 5)
-// one leg() sailed -> {v, sailed, arrived, abreast: past the place, too far to the side to see it}
-export function sailOn(v, stretch) {
-  const way = plus(v.off, stretch.way), side = Math.abs(v.aside);
-  let n = num(stretch.miles), arrived = false;
-  if (way === "on" && v.left > 0 && n >= v.left && side <= LANDFALL) { n = v.left; arrived = true; }
-  const next = { ...v, ...stepBy(v, way, n), think: stepBy(v.think, stretch.way, n), made: half(num(v.made) + n) };
+// miles gone, truly one way and by their reckoning another, which are the same while she heads where they think
+// -> {v, sailed, arrived, abreast: past the place, too far to the side to see it}
+function goes(v, way, believed, miles) {
+  let n = num(miles), arrived = false;
+  if (way === "on" && v.left > 0 && n >= v.left && Math.abs(v.aside) <= LANDFALL) { n = v.left; arrived = true; }
+  const next = { ...v, ...stepBy(v, way, n), think: stepBy(v.think, believed, n), made: half(num(v.made) + n) };
   if (arrived) Object.assign(next, { left: 0, aside: 0, think: { left: 0, aside: 0 }, off: null, lost: false });
   return { v: next, sailed: n, arrived, abreast: !arrived && next.left <= 0 && v.left > 0 };
 }
+// one leg() sailed
+export const sailOn = (v, stretch) => goes(v, plus(v.off, stretch.way), stretch.way, stretch.miles);
+// a strait's current takes her that way, whatever way her bow points: they see the shores go by, so the belief goes too
+export const carried = (v, way, miles) => goes(v, way, way, miles);
 // how far apart the truth and the navigator's belief are, in miles
 export const gap = (v) => half(Math.hypot(v.left - v.think.left, v.aside - v.think.aside));
 
@@ -385,6 +387,7 @@ export function whirlRound(s, { ok = false, sl = 0, m = 0 } = {}) {
 const SLOW = { 3: -1, 2: -2, 1: -3 };
 export const slowBoat = (m) => { const n = Math.floor(num(m)); return n >= 4 ? 0 : SLOW[Math.max(1, n)]; };
 export function chaseMove({ m, sl } = {}) {
+  if (!(num(m) > 0)) return 0;   // becalmed under sail
   const n = num(sl) + slowBoat(m), base = Math.max(1, Math.floor(yardsFor(m) / 10));
   return Math.max(0, base + (n >= 4 ? 1 : n >= 0 ? 0 : n >= -3 ? -1 : -2));
 }

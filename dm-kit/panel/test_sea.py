@@ -47,7 +47,9 @@ class Sea(Base):
     def test_the_tables_state_that_has_it_already_is_enough(self):
         bridge.TABLE["sea"] = {"tutorial": SEA}
         self.dm._state_block = lambda kind: "[Table state]\n" + SEA
-        self.assertEqual(self.prompt().count("At sea:"), 1)
+        p = self.prompt()
+        self.assertEqual(p.count(SEA), 1)
+        self.assertIn("guide/sailing/small-boats.md", p, "its look-up comes all the same")
 
     def test_what_watch_js_posts_is_kept_for_each_table(self):
         bridge.observe({"state": {"sea": {"campaign": "", "tutorial": SEA}}, "events": []})
@@ -60,7 +62,7 @@ class Sea(Base):
         self.assertEqual(P.events_in([CHASE]), ["sea_chase"])
         with open(os.path.join(JS, "sail-lines.js"), encoding="utf-8") as f:
             self.assertIn("`At sea: ${v.boat} for ", f.read())
-        with open(os.path.join(JS, "sail.js"), encoding="utf-8") as f:
+        with open(os.path.join(JS, "sail-boats.js"), encoding="utf-8") as f:
             self.assertIn("`At sea, a chase: ", f.read())
         self.assertEqual(P.events_in(["[As Miri] At sea: what do we see?"]), [])
 

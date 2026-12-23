@@ -279,10 +279,10 @@ class PromptPart:
         adv = ""
         if desk is None or kind in ("alert", "quiet"):
             adv = self._adventure_block(([] if kind in ("alert", "quiet") else [text]) + [digest] + list(alerts), c)
-        sea = self._sea_block(state) if desk is None else ""
+        sea, at_sea = self._sea_block(state) if desk is None else ("", "")
         # a code-made "roll" prompt is read too (the Combat started note, a line sent at once: Fear and Terror, #91)
         looks_up = self._pages_block([digest] + list(alerts) + ([text] if kind == "roll" else [])
-                                     + [fail_text, notes, on, world["block"], maybe, remind, sea, adv],
+                                     + [fail_text, notes, on, world["block"], maybe, remind, at_sea, adv],
                                      c, said_text=text if kind in ("player", "raw", "roll") else "",
                                      extra=extra, desk=desk)
         self.turn_alerts = alerts
@@ -387,15 +387,15 @@ class PromptPart:
 
     def _sea_block(self, state=""):
         """The voyage under way in one line (sail.js line, posted with the table's state; sailing #132): on a
-        conversation's first prompt and whenever more of it than the hour changed; "" with nobody at sea, or when
-        the table's state on this prompt has it already."""
+        conversation's first prompt and whenever more of it than the hour changed -> (the block, "" when the table's
+        state on this prompt has the line already; the line itself, for its look-ups). Both "" with no news of a voyage."""
         line = (B.TABLE.get("sea") or {}).get(self.mode) or ""
         mark = re.sub(r", \d\d:\d\d:", ":", line)
         if not line or (mark == self.sea_told and self.state.get("session_id")):
             self.sea_told = mark
-            return ""
+            return "", ""
         self.sea_told = mark
-        return "" if "\nAt sea" in "\n" + state else f"{B.SEA_HEADER}\n{line}"
+        return "" if "\nAt sea" in "\n" + state else f"{B.SEA_HEADER}\n{line}", line
 
     def _table_lines(self):
         """The scene mark's line while it stands, and a catch-up for anyone who joined (scene.py)."""

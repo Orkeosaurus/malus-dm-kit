@@ -176,7 +176,7 @@ TRIGGERS = {
     # fight-words.js resultLine with vehicle-engine.js blowAt's reason, or a pilot's defence (#129)
     "vehicle_blow": re.compile(r" did not defend \([^\n]*: (?:Dwarfs, Vehicle Rules|Enemy in Shadows Companion|Sea of Claws)\)"
                                r"| defended with [^\n:]+'s Sail \(Skycraft\):"),
-    # sail-lines.js statusLine and sail.js line: a boat at sea, a chase there (sailing #132)
+    # sail-lines.js statusLine and sail-boats.js chaseLine: a boat at sea, a chase there (sailing #132)
     "at_sea": re.compile(r"^At sea: ", re.M),
     "sea_chase": re.compile(r"^At sea, a chase: ", re.M),
     # world_cards.HEADER and NAMES_HEADER: world cards on the prompt, or the first prompt's list of them (#114); and

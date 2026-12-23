@@ -300,6 +300,19 @@ try {
   const gale = await stretch({ "weather.wind": "strong", wind: "north" }, [{ step: "batten", roll: 95 }]);
   check(/Critical/.test(gale.l ?? "") && /battened down and driven [\d.]+ miles? off to starboard/.test(gale.l ?? ""), "5. a gale abeam: the sails not down in time take a Critical Hit, and she is driven before it", gale);
 
+  await at({ "weather.wind": "light", wind: "west", left: 500, "think.left": 500 });
+  await sail({ op: "day" });
+  await PS.rollOwed(S.id, "sail", { step: "handle", sl: 0 });
+  check(!!(await PS.owes(S.id, "sail", { step: "tired" })) && !(await PN.owes(N.id, "sail", { step: "nav", ms: 0 })), "5. a day in one: eight hours, then the afternoon waits for the sailor's Endurance test");
+  await seaDice([5], true);   // midday's wind check, no change
+  await PN.rollOwed(N.id, "sail", { step: "tired", roll: 3 });
+  await PS.rollOwed(S.id, "sail", { step: "tired", roll: 3 });
+  m = await mark();
+  await PS.rollOwed(S.id, "sail", { step: "handle", sl: 0 });
+  const dusk5 = await told(m, /The daylight is gone/);
+  check(/in 2 hours/.test(dusk5 ?? "") && /Now pass \{hours: 10\}/.test(dusk5 ?? "") && !!(await PN.owes(N.id, "sail", { step: "nav" })), "5. then the last two hours of light, and the navigator at dusk", dusk5);
+  await drop();
+
   // ---------- 6. rocks: seen and steered clear of; missed, struck, aground ----------
   await at({ "weather.wind": "light", wind: "west" });
   const watch = await sail({ op: "sight", hazard: "rocks", at: 50, lookout: N.first });
@@ -322,7 +335,9 @@ try {
   check(hit6.v.aground === true && /hard aground \(10 on 20\)/.test(l6 ?? ""), "6. and is hard aground on the forced 10", l6);
   await drop();
   check(/^Refused: .* is aground/.test(await sail({ op: "shift" })), "6. aground she sails nowhere");
-  await sail({ op: "hull", aground: false });
+  const off6 = await sail({ op: "hull", aground: false });
+  check(/no longer aground/.test(off6) && !!(await PN.owes(N.id, "sail", { step: "nav" })), "6. pulled free, the navigator has the course to find again", off6);
+  await drop();
 
   // ---------- 7. a chase by tens of Rounds, then by Rounds; a ram amidships ----------
   await at({ "weather.wind": "light", wind: "west" });

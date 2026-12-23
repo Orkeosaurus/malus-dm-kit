@@ -4,7 +4,7 @@ When: one boat runs from another, a chase at sea or on a river is on, or a boat 
   A side is a boat's name (its voyage says who steers) or `{boat | name, tiller, how, move, skill}`; `move` and `skill` for
   one with no sheet. `water` sets how far is away: `fog` 100 yards, `inlets` 300, `mist` 500, `chop` 700, `open` 1,000, or
   your number in tens of yards. `reach`: the distance, in tens of yards, at which either side can touch the other (10 for
-  bows; more for ship's guns).
+  bows; more for ship's guns). At sea code counts wind, weather and a strait for both, and a sailing boat's tiller needs Sail.
 - Say the distance, what escape takes and why, before the first roll. The table sees it as a clock; code keeps it.
 - **Each step:** `sail {op: "chase"}`: both tillers' Boat Handling tests, a PC's owed on their gold button. Out of reach a
   step is ten Rounds; in reach, one Round, and each side has its Actions too: shots by `> Attack:` and `> Test` lines

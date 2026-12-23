@@ -381,6 +381,7 @@ test("how far a boat gets in a chase, slow boats the worse for it", () => {
   assert.equal(d(3, 4), 1, "Move 3: one SL off, so +3");
   assert.equal(d(2, 1), 0, "Move 2: two SL off, so -1");
   assert.equal(d(1, 2), 0);
+  assert.equal(d(0, 6), 0, "becalmed, she gets nowhere");
 });
 
 test("the book's chase: a longship after a carrack, ten Rounds at a time until the guns can speak", () => {
@@ -405,9 +406,13 @@ test("how far is away, by the water", () => {
 test("a strait's current carries the boat and what they believe alike, whatever her bow does", () => {
   assert.deepEqual(["east", "south", "west", "north"].map((w) => E.wayFrom("east", w)), ["on", "starboard", "back", "port"]);
   const v = { ...E.setOut({ boat: "x", to: "y", miles: 40, heading: "east" }), left: 50, off: "port" };
-  const n = E.carried(v, E.wayFrom("east", "south"), 8);
-  assert.deepEqual([n.left, n.aside, n.think], [50, 8, { left: 40, aside: 8 }]);
+  const n = E.carried(v, E.wayFrom("east", "south"), 8).v;
+  assert.deepEqual([n.left, n.aside, n.think, n.made], [50, 8, { left: 40, aside: 8 }, 8]);
   assert.deepEqual([v.left, v.aside], [50, 0], "the record handed in is not changed");
+  const there = E.carried({ ...v, left: 6 }, "on", 8);
+  assert.deepEqual([there.arrived, there.sailed, there.v.left], [true, 6, 0], "a current can take her all the way in");
+  const past = E.carried({ ...v, left: 6, aside: 20 }, "on", 8);
+  assert.deepEqual([past.arrived, past.abreast, past.v.left], [false, true, -2], "or past it, out of sight");
 });
 
 test("a new course is laid from where they believe they are, and their mistake goes with them", () => {
