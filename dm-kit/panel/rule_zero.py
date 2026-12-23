@@ -133,13 +133,13 @@ def _sentences(s):
 class Piece:
     """One sentence of the reply's story: text[a:b]. n: its number when it is offered; pc: where in it a PC is first
     named, by name, by "you" or by a nickname, or None; para: its paragraph; of: the sentence before it, when it is
-    offered only because it comes right after one that could hold a slip ("The strap is just out of reach."). left, kind:
-    the cut."""
-    __slots__ = ("a", "b", "text", "n", "pc", "para", "of", "left", "kind")
+    offered only because it comes right after one that could hold a slip ("The strap is just out of reach."). told:
+    _told_to(). left, kind: the cut."""
+    __slots__ = ("a", "b", "text", "n", "pc", "para", "of", "told", "left", "kind")
 
     def __init__(self, a, b, text, para):
         self.a, self.b, self.text, self.para = a, b, text, para
-        self.n, self.pc, self.of, self.left, self.kind = None, None, None, None, None
+        self.n, self.pc, self.of, self.told, self.left, self.kind = None, None, None, 0, None, None
 
 
 def _paragraphs(text):
@@ -196,7 +196,8 @@ def _asks(s, named):
 TABLE = re.compile(r"(?i:\b(?:tokens?|sheet|roll)\b(?! of\b)|\bSLs?\b|"
                    r"\b(?:chat|combat|journal|skills?|items?|actors?) tab\b|\btell (?:me|us)\b|\bplayer (?:is|isn)|"
                    r"\bsay (?:what|where|how|which|who|yes|no)\b)|\bI(?:'m|'ll|'ve|'d)?\b")
-MAY_BE = re.compile(r"^\W*(?:if|waiting (?:on|for)|(?:on )?(?:a|the) (?:pass|fail|success|failure|hit|miss))\b", re.I)
+MAY_BE = re.compile(r"^\W*(?:if|waiting (?:on|for)|(?:on )?(?:a|the) (?:pass|fail|success|failure|hit|miss|"
+                    r"(?:good|better|poor|bad|worse|passed|failed) (?:one|roll|result|test)))\b", re.I)
 
 
 def _spoken_to(party):
@@ -208,6 +209,26 @@ def _spoken_to(party):
     who = {w for w in who if w.lower() not in {n.lower() for n in pcs}}
     ways = [rf"(?:{_either(w)})(?:(?:,| and) (?:{_either(w)}))*{end}" for w, end in ((who, "[,:]"), (pcs, ":")) if w]
     return re.compile(rf"\W*(?:{'|'.join(ways)})") if ways else None
+
+
+HE_OR_YOU = re.compile(r"(?:you|he|she|they)\b", re.I)
+IT_IS = re.compile(r"(?:it|that|there|you|he|she|they)(?:['’](?:s|re)| is| are|(?: has| have|['’]ve)"
+                   r"(?= (?:the|an?|his|her|their|your|only|still|no|two|three)\b))", re.I)
+
+
+def _told_to(s, party):
+    """Where the part ends that tells a PC's player how things stand, the PC's name in front ("Marten, the gate is still
+    shut, and ...": after "shut"), or 0. "Marten, you walk in", "Marten, his axe up, runs" and "Marten, Ysolde and Brakka
+    wait" tell of the characters."""
+    pcs = _either(_names(party))
+    m = re.match(rf"\W*(?:{pcs})(?:(?:,| and) (?:{pcs}))*,\s+(?!(?:{pcs})(?!\w))", s) if pcs else None
+    if not m:
+        return 0
+    _, a, b = _clauses(_body(s[m.end():]))[0]
+    said = s[m.end() + a:m.end() + b]
+    stands = IT_IS.match(said) or (
+        OWN.match(said) and not HE_OR_YOU.match(said) and _verb(re.sub(r"\b\w+ed\b", "", said)))
+    return m.end() + b if stands else 0
 
 
 def _table_talk(s, spoken_to):
@@ -253,7 +274,7 @@ def pieces(text, party):
                         pass
                     elif p.pc is not None or THEY.search(p.text):
                         n += 1
-                        p.n = n
+                        p.n, p.told = n, _told_to(p.text, party)
                     elif before and before.n and not before.of:
                         n += 1
                         p.n, p.of = n, before
@@ -636,7 +657,7 @@ OPEN = re.compile(r"^(?:no|nobody|nothing|none)\b|^not\b(?![^,]*,)|\bbeing resol
                   r"\bround (?:\d|one|two|three|four|five)\b|\bin (?:the|this|next) round\b|"
                   r"\b(?:used|spent) (?:his|her|their|your) (?:Action|Move)\b", re.I)
 RULED = re.compile(r"\bis (?:still |now )?(?:Surprised|Prone|Stunned|Engaged|Entangled|Unconscious|Broken|Fatigued|Bleeding|"
-                   r"Blinded)\b")
+                   r"Blinded)\b|\b(?:drops|falls|goes|lands) Prone\b")
 
 
 def _could(s):
@@ -670,9 +691,9 @@ def _deed(s, joint):
 
 
 def questions(ps):
-    """{number: Row} of the reply's offered sentences: one for each clause that does something, _still_open() ones left
-    out. A clause that does nothing goes with the one before it, or with the next when it opens the sentence ("Behind him,
-    Marten grins")."""
+    """{number: Row} of the reply's offered sentences: one for each clause that does something, _still_open() ones and what
+    a player is told (_told_to()) left out. A clause that does nothing goes with the one before it, or with the next when it
+    opens the sentence ("Behind him, Marten grins")."""
     out = {}
     for p in ps:
         if not p.n:
@@ -680,7 +701,9 @@ def questions(ps):
         body, spans = _body(p.text), []
         for joint, a, b in _clauses(body):
             deed = _deed(body[a:b], joint) or (not spans and not OPENS.match(body) and len(_words(body[a:b])) > 3)
-            if spans and not (deed and spans[-1][2]):           # ("four yards off" goes along, but reads as a mere place)
+            after_told = spans and spans[-1][0] < p.told < a and OWN.match(body[a:b]) and (
+                _verb(body[a:b]) or HE_OR_YOU.match(body[a:b]))
+            if spans and not after_told and not (deed and spans[-1][2]):      # ("four yards off": reads as a mere place)
                 end = spans[-1][3] if FAR.match(body[a:b]) else b
                 spans[-1] = (spans[-1][0], b, spans[-1][2] or deed, end, spans[-1][4])
             else:
@@ -689,7 +712,7 @@ def questions(ps):
         for a, b, _, end, joint in spans:
             words = body[a:b].replace("’", "'")  # ("he can run to the gate or wait here": both are open)
             could = _could(words) or (could and not OWN.match(words))
-            if could or "until" in joint or _still_open(words):
+            if could or "until" in joint or a < p.told or _still_open(words):
                 continue
             n = len(out) + 1
             out[n] = Row(n, p, a, b, end)

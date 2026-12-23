@@ -148,6 +148,17 @@ class TestQuestions(unittest.TestCase):
                 ("Ysolde and Marten leave the yard, and the road climbs.", ["Ysolde and Marten leave the yard", "the road climbs"])):
             self.assertEqual(self.asked(text), parts, text)
 
+    def test_what_a_player_is_told_by_the_characters_name(self):
+        for text, parts in (("Marten, the gate is still shut.", []), ("Marten, he has two leads and the stool under him.", []),
+                            ("Ysolde and Marten, the smith is waiting at his fire.", []), ("Marten, it's still out there.", []),
+                            ("Marten, the crowd parts, and you walk through.", ["you walk through"]),
+                            ("Marten, you walk to the gate.", ["Marten, you walk to the gate"]),
+                            ("Marten, you have left the inn.", ["Marten, you have left the inn"]),
+                            ("Marten, his axe raised, runs.", ["Marten, his axe raised", "runs"]),
+                            ("Marten, Ysolde and Brakka stand at the gate.", ["Marten, Ysolde and Brakka stand at the gate"]),
+                            ("Marten, Ysolde nods at you.", ["Marten, Ysolde nods at you"])):
+            self.assertEqual(self.asked(text), parts, text)
+
     def test_a_part_that_does_nothing_goes_along(self):
         for text in ("Behind him, Marten grins at the crow.", "Marten takes the rope, the lamp and the old map.",
                      "Marten waits by the gate, in the mud, under the arch.", "The door jumps against her knee and shoulder."):
@@ -156,9 +167,9 @@ class TestQuestions(unittest.TestCase):
     def test_talk_about_the_game_and_what_is_still_open_are_not_asked(self):
         for text in ("Drag Marten's token to the well.", "On a pass Ysolde spots it.", "If the climb goes well, she gets up.",
                      "Tell me what Marten does.", "It's still Marten's turn.", "Ysolde, Marten is up again.",
-                     "She can still try the door.", "It is round 2.", "Waiting on Marten's blow.", "Ysolde, Marten: here they come.",
+                     "She can still try the door.", "It is round 2.", "He drops Prone at 0 Wounds.", "Waiting on Marten's blow.", "Ysolde, Marten: here they come.",
                      "It is still Lee's call on Marten's part.", "A closer look means going past her.", "Marten does nothing else.",
-                     "Once the bar is up, he can run to the gate or wait here.", "Ysolde has not moved yet.", "A fail leaves her in the mud.",
+                     "Once the bar is up, he can run to the gate or wait here.", "Ysolde has not moved yet.", "A fail leaves her in the mud.", "A poor one shows her only rock.",
                      "He would have to go and ask.", "Marten is still Surprised.", "Ysolde used her Move.",
                      "Marten, if he likes, stands beside her and could help.", "Her look at the cart is still to be made.",
                      "He has not looked at the scrub, the ledges or the tracks."):
