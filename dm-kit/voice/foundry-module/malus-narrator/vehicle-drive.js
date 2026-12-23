@@ -38,17 +38,17 @@ export const VEHICLES = [
   { name: "Medium Wagon", w: 2, l: 3, pull: "animals", min: 2, max: 6, wheels: 4, gc: 100, enc: 50, rarity: "common" },
   { name: "Heavy Wagon", w: 2, l: 4, pull: "animals", min: 2, max: 8, wheels: 4, gc: 125, enc: 75, rarity: "common" },
 ];
-const NAMED = VEHICLES.map((v) => ({ v, re: new RegExp(`\\b${v.name.replace(" ", "\\s+")}(?:e?s)?$`, "i") }));
-// the vehicle a sheet's (or a price list's) name says it is | null: "Light Wagon", "Coaches", "Dieter's Light Wagon"
-export function vehicleOf(name) {
-  const n = text(name).replace(/^(?:(?:an?|the)\s+)?wagon$/i, "Light Wagon");   // the Core's plain Wagon: the same price and load
-  return NAMED.find((x) => x.re.test(n))?.v ?? null;
-}
+const NAMED = VEHICLES.map((v) => { const own = `${v.name.replace(" ", "\\s+")}(?:e?s)?$`; return { v, ends: new RegExp(`\\b${own}`, "i"), whole: new RegExp(`^(?:(?:an?|the|one)\\s+)?${own}`, "i") }; });
+const plain = (name) => text(name).replace(/^(?:(?:an?|the)\s+)?wagon$/i, "Light Wagon");   // the Core's plain Wagon: the same price and load
+// the vehicle a vehicle's own sheet is, by the end of its name | null: "Light Wagon", "Dieter's Light Wagon"
+export const vehicleOf = (name) => NAMED.find((x) => x.ends.test(plain(name)))?.v ?? null;
+// the vehicle asked for in a shop, by its whole name | null: "a cart", "Coaches"; never "Rocking chair" or "Toy cart"
+export const vehicleNamed = (name) => NAMED.find((x) => x.whole.test(plain(name)))?.v ?? null;
 export const PACK = "wfrp4e-eis.actors";
 export const PACK_TITLE = "Enemy in Shadows Companion";
 // index: [{pack, id, name, type}] of the owned Actor packs -> the sheet a vehicle is made from | null
 export function sheetFor(name, index) {
-  const v = vehicleOf(name);
+  const v = vehicleNamed(name);
   return v ? (index ?? []).find((e) => e.pack === PACK && e.type === "vehicle" && lc(e.name) === lc(v.name)) ?? null : null;
 }
 // The picture on its token, and the way its shafts point: Forgotten Adventures' free pieces (installed by
@@ -87,14 +87,14 @@ export function headingAlong(path, was = null) {
   for (let i = 1; i < pts.length; i++) f = headingOf(pts[i - 1], pts[i], f);
   return f ?? "n";
 }
-// Its box once it faces another way: about its own middle, on the grid (S a square, gx and gy where the grid starts).
+// Its box once it faces another way: about its own middle, on the grid (S a square).
 // Lying to standing rounds one way and standing to lying the other, so turning there and back ends where it began.
 // snap false: a map with no grid.
-export function turned(box, spec, face, { S = 100, gx = 0, gy = 0, snap = true } = {}) {
+export function turned(box, spec, face, { S = 100, snap = true } = {}) {
   const z = sizeFor(spec, face), w = z.width * S, h = z.height * S;
   if (Math.abs(w - box.w) < 1 && Math.abs(h - box.h) < 1) return { x: box.x, y: box.y, w, h };
-  const to = (v, g) => { const q = (v - g) / S; return Math.round(snap ? (upright(face) ? Math.floor(q + 1e-6) : Math.ceil(q - 1e-6)) * S + g : v); };
-  return { x: to(box.x + (box.w - w) / 2, gx), y: to(box.y + (box.h - h) / 2, gy), w, h };
+  const to = (v) => Math.round(snap ? (upright(face) ? Math.floor(v / S + 1e-6) : Math.ceil(v / S - 1e-6)) * S : v);
+  return { x: to(box.x + (box.w - w) / 2), y: to(box.y + (box.h - h) / 2), w, h };
 }
 // a place given along (forward from the front edge, backward negative) and across (from the left side) the vehicle, as a box
 function ahead(box, face, along, across, len, wide) {
@@ -191,8 +191,8 @@ export function backAlong(path, S = 100) {
 //   box, solid}]: any of them stops it where it would end, a solid one (another vehicle and its team, a creature of Large
 //   size) on the way too. What it already touches where it stands does not hold it there.
 // -> {ok: true, face, box} (where it ends) | {ok: false, by} (inWay's)
-export function roomFor({ box, spec, face, path, team = 0, hands = 0, S = 100, gx = 0, gy = 0, snap = true, bounds = null, walls = [], tokens = [] }) {
-  const pts = corners([{ x: box.x, y: box.y }, ...(path ?? [])]), grid = { S, gx, gy, snap };
+export function roomFor({ box, spec, face, path, team = 0, hands = 0, S = 100, snap = true, bounds = null, walls = [], tokens = [] }) {
+  const pts = corners([{ x: box.x, y: box.y }, ...(path ?? [])]), grid = { S, snap };
   const start = wholeOf({ box, face, team, hands, S });
   const free = walls.filter((w) => !inWay(start, { S, walls: [w] })), big = tokens.filter((t) => t.solid && !start.some((b) => overlap(b, t.box)));
   let f = isFace(face) ? face : "n", at = { ...box };
@@ -258,10 +258,11 @@ export const slowest = (pullers = []) => pullers.reduce((a, b) => (!a || num(b.w
 
 // The driver's Challenging (+0) Drive test for a move in a fight, once a Round: a Run always, any other pace for a driver
 // with no advances in Drive. done: the reason of the one already asked this Round. -> {why} | null
+export const OWES = { run: "a Run", untrained: "no Drive" };
 export function driveTest({ fight = false, pace = null, skilled = false, done = null, people = false } = {}) {
   if (!fight || !pace || people) return null;
-  if (pace === "run") return done === "a Run" ? null : { why: "a Run" };
-  return skilled || done ? null : { why: "no Drive" };
+  if (pace === "run") return done === OWES.run ? null : { why: OWES.run };
+  return skilled || done ? null : { why: OWES.untrained };
 }
 
 // ---------------------------------------------------------------- the load
@@ -308,7 +309,7 @@ export const MISHAP_SAYS = {
 const WET = /rain|downpour|snow|blizzard|storm|sleet|hail/i;
 export function stageTest({ skilled = false, road = "good", weather = "", people = false } = {}) {
   if (people) return null;
-  const why = [!skilled && "no Drive", lc(road) === "bad" && "a bad road", WET.test(weather) && lc(weather)].filter(Boolean);
+  const why = [!skilled && OWES.untrained, lc(road) === "bad" && "a bad road", WET.test(weather) && lc(weather)].filter(Boolean);
   return why.length ? { why: why.join(", ") } : null;
 }
 // A journey by a vehicle: the slowest of its team (or its bearers) and of anyone who goes beside it. The Stages halve when
@@ -359,8 +360,8 @@ export function stateOf(flag) {
 
 // ---------------------------------------------------------------- the panel's buttons
 // vehicles: those a PC owns, stands beside, sits on or holds the handles of: {id: token or actor id, name, people: carried
-//   by people, beside, aboard, reins: "me" | "other" | null, hands: at its handles, handsLeft, places: seats left | null,
-//   mine, state, here: on this map, place, fight, hitch: [{id, name}] led animals beside it, team: [{id, name, mine}],
+//   by people, beside, aboard, reins: "me" | "other" | null, hands: at its handles, handsLeft, mine, state, here: on
+//   this map, place, fight, hitch: [{id, name}] led animals beside it, team: [{id, name, mine}],
 //   own, goods: [{id, name, n}] what the PC could load and what is on it}
 export function buttons({ vehicles = [] } = {}) {
   const out = [], add = (op, v, label, title, more = {}) => out.push({ op, id: v.id, label, title, ...more });
@@ -372,7 +373,7 @@ export function buttons({ vehicles = [] } = {}) {
       if (v.reins === "me") add("letgo", v, "Let go", `Let go of the reins of ${v.name}, so someone else aboard can take them.`);
       else if (!v.reins && !v.people) add("reins", v, "Take the reins", `Drive ${v.name}: drag it, or your own token, and everyone aboard goes with it.`);
     } else if (v.beside) {
-      if (v.places !== 0) add("getin", v, `Board ${v.name}`, `Climb onto ${v.name}.${inFight}`);
+      add("getin", v, `Board ${v.name}`, `Climb onto ${v.name}.${inFight}`);
       if (v.people && v.handsLeft !== 0) add("hands", v, "Take the handles", `Take a place at the handles of ${v.name}. The first there leads: they drag it, at a walk.`);
     }
     const near = v.aboard || v.beside;
@@ -384,8 +385,8 @@ export function buttons({ vehicles = [] } = {}) {
     if (near && v.own?.length) add("load", v, "Load", `Put something of yours on ${v.name}. Everyone sees one line about it.`, { options: v.own, amount: true });
     if (near && v.goods?.length) add("takeout", v, "Take", `Take something off ${v.name}. Everyone sees one line about it.`, { options: v.goods, amount: true });
     if (!v.mine) continue;
-    if (v.state === "left") add("vbring", v, `Bring ${v.name}`, `${v.name} is ${v.place || "left behind"}: have it with you again.`);
-    else if (!v.aboard) add("vleave", v, `Leave ${v.name}`, `Leave ${v.name} at a place you name, its team with it.`, { place: true });
+    if (v.state === "left" || !v.here) add("vbring", v, `Bring ${v.name}`, `${v.name} is ${v.state === "left" ? v.place || "left behind" : "not on this map yet"}: have it with you.`);
+    if (v.state !== "left" && !v.aboard) add("vleave", v, `Leave ${v.name}`, `Leave ${v.name} at a place you name, its team with it.`, { place: true });
   }
   return out;
 }
@@ -405,6 +406,7 @@ export const S = {
   handsOff: (who, v, n, need) => `${who} let go of the handles of ${v}${n < need ? `: it needs ${need}, so it stays where it is` : ""}.`,
   handsFull: (v) => `every place at the handles of ${v} is taken`,
   tooFewHands: (v, n, need) => `${v} does not move: it needs ${need} at its handles, and ${n === 0 ? "nobody is" : n === 1 ? "one is" : `${n} are`} there.`,
+  askHands: (v, need) => `nobody is at the handles of ${v} (it takes ${need}): ask who takes them, then give driver: "<their names>"`,
   noTeam: (v, n, need) => `${v} does not move: it needs ${need === 1 ? "an animal" : `${need} animals`} in harness, and it has ${n || "none"}.`,
   noDriver: (v) => `Nobody has the reins of ${v}: someone aboard presses Take the reins on their panel first.`,
   harm: (v, harm) => (harm === "crashed" ? `${v} crashed and goes nowhere until it is mended.` : `${v} is broken and goes nowhere until it is mended.`),
@@ -417,8 +419,7 @@ export const S = {
   cutLoose: (who, a, v) => `${who} cut ${a} loose from ${v} (their Action, with a blade in hand: if they have none, say so).`,
   hitchFull: (v, max) => `${v} takes ${max === 1 ? "one animal" : `${max} animals`} at most`,
   hitchRidden: (a) => `${a} is ridden: its rider gets off first`,
-  paid: ({ pc, name, sheet, item }) => `${first(pc)}'s ${sheet} is theirs: "${name}" was made from the ${PACK_TITLE} sheet, owned by their player` +
-    `${item ? ` (the "${item}" on ${first(pc)}'s sheet was only its price tag and is gone from it)` : ""}. The player hitches led animals, boards and takes the reins on their panel.`,
+  paid: ({ pc, name, sheet }) => `${first(pc)}'s ${sheet} is theirs: "${name}" was made from the ${PACK_TITLE} sheet, owned by their player. The player hitches led animals, boards and takes the reins on their panel.`,
   noSheet: (pc, item) => `${first(pc)} paid for a "${item}", but its Enemy in Shadows Companion sheet was not found, so no vehicle was made. Tell Dustin.`,
   sold: (pc, name, goods) => `${name} is sold: its sheet went to the Build bin (never deleted)${goods.length ? `, and what was on it is back with ${first(pc)}: ${list(goods)}` : ""}.`,
   left: (pc, v, place) => `${first(pc)} left ${v} ${place}.`,
@@ -427,9 +428,9 @@ export const S = {
   digestLeft: (pc, v, place) => `${v} (${first(pc)}'s) waits ${place} with its team: ${first(pc)} went onto a map indoors or underground, where no vehicle goes.`,
   loaded: (who, what, v, words) => `${who} loaded ${what} on ${v} (${words}).`,
   took: (who, what, v, words) => `${who} took ${what} off ${v} (${words}).`,
-  drove: (who, v, pace, yards, extra = "") => `${who} drove ${v} ${r1(yards)} yards, a ${pace[0].toUpperCase()}${pace.slice(1)}: their ${spends(pace)} for the Round (table rule).${extra}`,
+  drove: (who, v, pace, yards) => `${who} drove ${v} ${r1(yards)} yards, a ${pace[0].toUpperCase()}${pace.slice(1)}: their ${spends(pace)} for the Round (table rule).`,
   driveTestWhy: (v, why) => `driving ${v} (${why})`,
-  driveFailed: (who, v, why, sl) => (why === "a Run"
+  driveFailed: (who, v, why, sl) => (why === OWES.run
     ? `${who} failed the Drive Test for a Run (${sl} SL): the team drops to a Walk and each animal makes a Challenging (+0) Endurance Test (Fatigued on a failure).${num(sl) <= -6 ? " At -6 SL the Vehicle Mishap table is drawn (DM Helper, table \"Vehicle Mishaps\")." : ""}`
     : `${who} failed the Drive Test (${sl} SL), driving ${v} with no training: what goes wrong is yours (a wheel in a rut, the team balks, the wrong turn).${num(sl) <= -6 ? " At -6 SL the Vehicle Mishap table is drawn (DM Helper, table \"Vehicle Mishaps\")." : ""}`),
   untrained: (names) => ` ${list(names)} ${names.length === 1 ? "has" : "have"} no Trained (Drive): you may make the team harder to handle (Core gives no number).`,

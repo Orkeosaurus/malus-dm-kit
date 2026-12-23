@@ -51,6 +51,13 @@ export function nearSheets(name, index) {
     && words.some((w) => norm(e.name).includes(w))).map((e) => e.name))].slice(0, 6);
 }
 export const animalName = (pc, sheet) => `${first(pc)}'s ${sheet}`;
+// that name, or with the first number nobody has: a team bought at once is "... Horse", "... Horse 2"
+export function freeName(name, taken = []) {
+  const has = new Set(taken.map(lc));
+  let n = 1;
+  while (has.has(lc(n > 1 ? `${name} ${n}` : name))) n++;
+  return n > 1 ? `${name} ${n}` : name;
+}
 // a thing bought that reads as an animal but has no sheet: refused, and the digest says so
 export const ANIMAL_WORDS = /\b(horse|pony|mule|donkey|destrier|warhorse|ox|oxen|dog|hound|boar|wolf|demigryph|griffon|pegasus|squig|spider|camel|mount)\b/i;
 export const looksAnimal = (item) => !!item && ANIMAL_ITEM_TYPES.has(item.type) && ANIMAL_WORDS.test(String(item.name ?? "")) && !/\b(saddle|harness|barding|feed|fodder|shoe|whistle|collar|leash)\b/i.test(String(item.name ?? ""));

@@ -75,10 +75,13 @@ async function post(text) {
   try { await globalThis.ChatMessage.create({ content: `<p>${esc(text)}</p>`, speaker: { alias: "Goods" }, flags: { [MOD]: { machine: true } } }); }
   catch (e) { console.warn("Malus vehicle | a line at the table", e); }
 }
+const shareItem = (a) => [...(a?.items ?? [])].find((i) => i.flags?.world?.[HARNESS]) ?? null;
+// a token of its own still in harness on another map: an old one's end is not the end of its work
+const pullsElsewhere = (t) => !!t.actorLink && G().scenes.some((s) => [...s.tokens].some((x) => x.actorId === t.actorId && x.id !== t.id && Land.harnessOf(x) && !K.gone(x)));
 // What each animal pulls, as one item on its sheet: the vehicle and all on it, a tenth of it, shared evenly (EiS).
+// off: the token just let out of harness, whose share goes
 async function burden(v, off = null) {
-  const shareItem = (a) => [...(a?.items ?? [])].find((i) => i.flags?.world?.[HARNESS]) ?? null;
-  if (off?.actor && !Land.harnessOf(off)) await shareItem(off.actor)?.delete();
+  if (off?.actor && !Land.harnessOf(off) && !pullsElsewhere(off)) await shareItem(off.actor)?.delete();
   if (!v) return;
   const beasts = Land.teamOf(v), share = V.shareOf({ own: Land.specOn(v)?.enc, load: Land.loadOf(v).load, count: beasts.length });
   for (const t of beasts) {
@@ -96,11 +99,12 @@ const arriving = new Set();   // actor ids: a token of theirs was made a moment 
 async function remember(v, off = null) {
   if (!K.tableGM()) return;
   await burden(v, off);
-  const a = G().actors.get(v.actorId);
+  const a = v ? G().actors.get(v.actorId) : null;
   if (!a || !owned(a)) return;
   const st = stateOf(a), here = new Set([...v.parent.tokens].filter((t) => !K.gone(t)).map((t) => t.actorId)), waits = (id) => !!id && (!here.has(id) || arriving.has(id));
   const d = Aboard.driver(v)?.actorId ?? (waits(st.driver) ? st.driver : null);
-  const next = { aboard: [...new Set([...Aboard.people(v).map((t) => t.actorId), ...st.aboard.filter(waits)])], driver: d, team: Land.teamOf(v).map((t) => t.actorId) };
+  const team = new Set([...Land.teamOf(v).map((t) => t.actorId), ...beasts(a).map((b) => b.id).filter(waits)]);
+  const next = { aboard: [...new Set([...Aboard.people(v).map((t) => t.actorId), ...st.aboard.filter(waits)])], driver: d, team: [...team] };
   if (JSON.stringify(next) !== JSON.stringify({ aboard: st.aboard, driver: st.driver, team: st.team })) await keep(a, next);
 }
 
@@ -155,8 +159,15 @@ export async function press(pc, op, args, { scene, ask }) {
 }
 
 // ---------------------------------------------------------------- the click, done (the table GM's window)
-// mount.js has checked that this user plays the PC
-export async function onAsk(m, { pc }) {
+// mount.js has checked that this user plays the PC. One click at a time: a second press of the same button finds what the
+// first one left, so nothing is moved twice
+let queue = Promise.resolve();
+export function onAsk(m, o) {
+  const done = queue.then(() => doAsk(m, o));
+  queue = done.catch(() => {});
+  return done;
+}
+async function doAsk(m, { pc }) {
   if (!K.tableGM()) return;
   const scene = G().scenes.get(m.scene), td = scene ? K.tokenOn(scene, pc, { live: true }) : null, v = sceneToken(scene, m.animal), who = first(pc.name);
   const say = (line) => tell(line, pc), no = async (line) => { say(line); await K.whisper(pc, line, ALIAS); };
@@ -235,8 +246,18 @@ async function leave(pc, a, scene, typed) {
 async function bring(pc, a, scene, td) {
   await keep(a, { state: "with", place: "", auto: false });
   for (const b of beasts(a)) await K.setState(b, { place: "", away: false });
-  if (td && outdoors(scene)) await comeAlong(scene, td, a, pc);
+  if (td && outdoors(scene) && !(await comeAlong(scene, td, a, pc))) return K.whisper(pc, `${a.name} finds no room beside ${first(pc.name)} here: make some, and press Bring again.`, ALIAS);
   tell(S.brought(pc.name, a.name), pc);
+}
+// An animal in harness to a vehicle that will not bring it to this map: the DM's own cart on another map, one sold. It is
+// led again. -> true when it was one
+export async function strayed(scene, animal) {
+  const v = G().actors.get(K.stateOf(animal).hitchedTo), t = K.tokenOn(scene, animal, { live: true });
+  if ((v && owned(v) && !binned(v)) || (t && Land.pulling(t))) return false;
+  for (const s of G().scenes) for (const x of [...s.tokens].filter((y) => y.actorId === animal.id && Land.harnessOf(y))) await Land.release(x);
+  await shareItem(animal)?.delete();
+  await K.setState(animal, { state: "led", hitchedTo: null });
+  return true;
 }
 // an owned vehicle beside its owner's token, turned the way it finds room, its team in harness -> its token | null
 async function comeAlong(scene, td, a, pc) {
@@ -319,7 +340,7 @@ export async function paid(bill) {
   if (!src) { tell(S.noSheet(pc.name, bill.vehicle.name), pc); return null; }
   let data = src.toObject();
   delete data._id;
-  const space = K.spaceOf(pc), name = V.ownName(pc.name, bill.vehicle.name);
+  const space = K.spaceOf(pc), name = ME.freeName(V.ownName(pc.name, bill.vehicle.name), G().actors.map((x) => x.name));
   data.flags = { ...(data.flags ?? {}), world: { ...(data.flags?.world ?? {}), ...(space === "sandbox" ? { sandbox: true } : {}), [V.FLAG]: { owner: pc.id, space, made: Date.now(), sheet: bill.vehicle.name, state: "with" } } };
   data = Land.dress(data);
   data.name = name;
@@ -338,8 +359,8 @@ export async function paid(bill) {
 }
 // a player's own vehicle a sale card names (shop.js sale) -> {id, name, gc} | null
 export function forSale(pc, name) {
-  const n = lc(name).replace(/^(?:the|his|her|their|my)\s+/, ""), all = vehiclesOf(pc), kind = V.vehicleOf(n)?.name ?? null, of = all.filter((x) => kind && stateOf(x).sheet === kind);
-  const a = all.find((x) => lc(x.name) === n) ?? (of.length === 1 ? of[0] : null) ?? (all.length === 1 && n && lc(all[0].name).includes(n) ? all[0] : null);
+  const n = lc(name).replace(/^(?:the|his|her|their|my)\s+/, ""), all = vehiclesOf(pc), kind = V.vehicleNamed(n)?.name ?? null, of = all.filter((x) => kind && stateOf(x).sheet === kind);
+  const a = all.find((x) => lc(x.name) === n) ?? (of.length === 1 ? of[0] : null) ?? (all.length === 1 && n && ` ${lc(all[0].name)}`.includes(` ${n}`) ? all[0] : null);
   return a ? { id: a.id, name: a.name, gc: V.vehicleOf(stateOf(a).sheet ?? a.name)?.gc ?? 0 } : null;
 }
 // Sell landed: its goods back to its owner, its team out of harness, its tokens gone, its sheet to the Build bin
@@ -352,7 +373,7 @@ export async function sold(pc, id) {
     for (const t of Aboard.people(v)) await Aboard.alight(t, v);
     for (const t of [...Land.handsOf(v), ...Land.teamOf(v)]) await Land.release(t);
   }
-  for (const b of team) await K.setState(b, { state: "led", hitchedTo: null, place: "", away: false });
+  for (const b of team) { await shareItem(b)?.delete(); await K.setState(b, { state: "led", hitchedTo: null, place: "", away: false }); }
   for (const s of G().scenes) await K.stow(s, a);
   await K.bin(a, "vehicles: sold");
   tell(S.sold(pc.name, name, goods), pc);
@@ -360,19 +381,10 @@ export async function sold(pc, id) {
 }
 
 // ---------------------------------------------------------------- mending (EiS, "Repairing Vehicles")
-async function d10() {
-  const forced = T.dice.shift();
-  const r = await new globalThis.Roll("1d10").evaluate();
-  if (forced) return forced;
-  try { await r.toMessage({ flavor: "Mending: 1d10 + SL Wounds back", flags: { [MOD]: { machine: true } } }); } catch {}
-  return Number(r.total) || 1;
-}
 // the vehicle a mender means, on the players' map first, then a player's own; no name: the one there is
 function toMend(name, space) {
-  const n = lc(name), scene = G().scenes.active, here = [...(scene?.tokens ?? [])].filter((t) => Land.isLand(t) && !K.gone(t)).map((t) => ({ name: t.name, actor: t.actor }));
-  const all = [...here, ...G().actors.filter((a) => a.type === "vehicle" && owned(a) && !binned(a) && !here.some((h) => h.actor?.id === a.id)).map((a) => ({ name: a.name, actor: a }))].filter((x) => x.actor && K.spaceOf(x.actor) === space);
-  for (const fits of [(x) => lc(x.name) === n, (x) => lc(x.name).startsWith(n), (x) => lc(x.name).includes(n)]) { const hits = all.filter(fits); if (hits.length === 1) return hits[0]; }
-  return null;
+  const all = Land.known(space), hits = lc(name) ? Land.byName(all, name) : all;
+  return hits.length === 1 ? hits[0] : null;
 }
 const mends = new Map();   // the mender's actor id -> what their last test did, for a Fortune reroll of it
 // A test's result on a vehicle: a Damaged, Broken or Crashed state is mended by a test of its own (a spare wheel by Drive);
@@ -380,7 +392,7 @@ const mends = new Map();   // the mender's actor id -> what their last test did,
 export async function mend({ who, id = who, vehicle, skill = "", ok, sl = 0, space = "campaign", again = false }) {
   const x = toMend(vehicle, space);
   if (!x) return `No vehicle called "${vehicle || "that"}" was found to mend: nothing changed on a sheet.`;
-  const last = again ? mends.get(id) : null, a = x.actor, w = a.system?.status?.wounds ?? {}, max = num({ value: w.max });
+  const last = again ? mends.get(id) : null, a = x.a, w = a.system?.status?.wounds ?? {}, max = num({ value: w.max });
   const was = last && last.actor === a.uuid ? last : { actor: a.uuid, wounds: num(w), harm: stateOf(a).harm, die: null };
   const set = async (wounds, harm) => {
     if (num(a.system?.status?.wounds) !== wounds) await a.update({ "system.status.wounds.value": wounds });
@@ -390,7 +402,7 @@ export async function mend({ who, id = who, vehicle, skill = "", ok, sl = 0, spa
   if (!ok) { await set(was.wounds, was.harm); return S.mendFailed(first(who), x.name); }
   if (was.harm) { await set(was.wounds, null); return S.mendedWhole(first(who), x.name, was.harm); }
   if (/^drive\b/i.test(skill)) return `${first(who)}'s Drive Test only fits a spare wheel, and ${x.name} needs none: nothing mended.`;
-  was.die ??= await d10();
+  was.die ??= await Land.d10("Mending: 1d10 + SL Wounds back", { forced: T.dice.shift() });
   const r = V.mended({ die: was.die, sl: Number(sl) || 0, wounds: was.wounds, max });
   await set(r.wounds, null);
   return S.mended(first(who), x.name, r.back, r.wounds, max);

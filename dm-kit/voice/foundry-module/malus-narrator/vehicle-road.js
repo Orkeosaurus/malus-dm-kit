@@ -33,48 +33,46 @@ const named = (a) => (K.playsPC(a) ? first(a.name) : a?.name ?? "someone");
 const list = (names) => (names.length > 1 ? `${names.slice(0, -1).join(", ")} and ${names.at(-1)}` : names[0] ?? "nobody");
 
 // ---------------------------------------------------------------- the vehicle meant, and who goes with it
-// every land vehicle of this space: the ones a PC owns, and those standing on the players' map -> [{a, v: its token | null}]
-function all(space) {
-  const scene = G().scenes.active;
-  const here = [...(scene?.tokens ?? [])].filter((t) => Land.isLand(t) && !K.gone(t)).map((t) => ({ a: t.actor, v: t, name: t.name }));
-  const kept = G().actors.filter((a) => a.type === "vehicle" && Land.flagOf(a).owner && !a.getFlag?.("world", "buildBin") && !here.some((h) => h.a?.id === a.id)).map((a) => ({ a, v: null, name: a.name }));
-  return [...here, ...kept].filter((x) => x.a && K.spaceOf(x.a) === space);
-}
-const byName = (things, name) => {
-  const n = lc(name).replace(/^the\s+/, "");
-  for (const fits of [(x) => lc(x.name) === n, (x) => lc(x.name).startsWith(n), (x) => lc(x.name).includes(n)]) { const hits = n ? things.filter(fits) : []; if (hits.length) return hits; }
-  return [];
-};
-// by: a vehicle's name | "coach"; pcs: the travellers; aboard: "all" | names (who rides this time); driver: a name
+// "Miri and Lambert", ["Miri", "Lambert"] -> the names
+const namesIn = (x) => [].concat(x ?? []).flatMap((s) => String(s).split(/\s*,\s*|\s+and\s+/)).map((s) => s.trim()).filter(Boolean);
+// by: a vehicle's name | "coach"; pcs: the travellers; aboard: "all" | names (who rides this time); driver: a name, or the
+// names of those at the handles of one that people carry, push or pull
 // -> {error} | {public, name, ...} | {name, a, v, spec, harm, team, hands, aboard, beside, driver, skilled, load, journey}
 export function rigOf(by, { pcs = [], space = "campaign", aboard = null, driver = null } = {}) {
   if (V.publicCoach(by)) return { public: true, name: V.PUBLIC.coach.name, journey: V.journeyOf({ animals: [V.PUBLIC.coach] }) };
-  const hits = byName(all(space), by);
+  const all = Land.known(space), hits = Land.byName(all, by);
   if (hits.length !== 1) {
-    const known = (hits.length ? hits : all(space)).map((x) => x.name);
+    const known = (hits.length ? hits : all).map((x) => x.name);
     return { error: hits.length ? `${hits.length} vehicles answer to "${by}" (${known.join(", ")}): name one` : `there is no vehicle "${by}" here${known.length ? ` (there is ${list(known)})` : ""}; "coach" is a public one` };
   }
   const { a, v, name } = hits[0], st = stateOf(a), spec = Land.specOf(a), folk = V.byPeople(spec);
   if (Land.flagOf(a).owner && st.state === "left") return { error: `${name} was left ${st.place || "behind"}: its owner's player presses Bring first` };
   if (st.harm === "broken" || st.harm === "crashed") return { error: S.harm(name, st.harm) };
   const kept = (ids) => ids.map((id) => G().actors.get(id)).filter(Boolean), live = (tokens, ids) => (tokens?.length ? tokens.map((t) => t.actor).filter(Boolean) : kept(ids));
-  const names = aboard === null || aboard === undefined || lc(aboard) === "all" ? [] : [].concat(aboard).flatMap((s) => String(s).split(/\s*,\s*|\s+and\s+/)).filter(Boolean), lost = names.find((n) => !byName(pcs, n).length);
+  const names = lc(aboard) === "all" ? [] : namesIn(aboard), lost = names.find((n) => !Land.byName(pcs, n).length);
   if (lost) return { error: `nobody called "${lost}" is on this journey` };
-  const said = names.length ? names.map((n) => byName(pcs, n)[0]) : lc(aboard) === "all" ? [...pcs] : null;
-  const on = said ?? live(v ? Aboard.people(v) : null, st.aboard);
-  let who = driver ? byName([...pcs, ...on, ...[...(G().scenes.active?.tokens ?? [])].map((t) => t.actor).filter(Boolean)], driver)[0] : (v ? Aboard.driver(v)?.actor : null) ?? G().actors.get(st.driver) ?? null;
-  if (driver && !who) return { error: `nobody called "${driver}" goes with ${name}` };
-  if (folk) who = null;
+  const said = names.length ? names.map((n) => Land.byName(pcs, n)[0]) : lc(aboard) === "all" ? [...pcs] : null;
+  const seated = said ?? live(v ? Aboard.people(v) : null, st.aboard);
+  const around = [...pcs, ...seated, ...[...(G().scenes.active?.tokens ?? [])].map((t) => t.actor).filter(Boolean)];
+  const asked = namesIn(driver).map((n) => ({ n, a: Land.byName(around, n)[0] })), nobody = asked.find((x) => !x.a);
+  if (nobody) return { error: `nobody called "${nobody.n}" goes with ${name}` };
+  // who carries or pushes one is never code's pick: those at its handles on the map, or whom the DM names once they said so
+  const hands = !folk ? [] : asked.length ? asked.map((x) => x.a).slice(0, spec.max) : live(v ? Land.handsOf(v) : null, []);
+  if (folk && !hands.length) return { error: S.askHands(name, spec.min) };
+  const on = seated.filter((x) => !hands.some((h) => h.id === x.id));
+  const who = folk ? null : asked.length ? asked[0].a : (v ? Aboard.driver(v)?.actor : null) ?? G().actors.get(st.driver) ?? null;
   const riders = who && !on.some((x) => x.id === who.id) ? [who, ...on] : on;
   const mount = (p) => { const m = globalThis.MalusMount?.mountFor?.(p); return m ? { who: first(p.name), move: moveOf(m), on: m.name } : { who: first(p.name), move: moveOf(p), on: null }; };
   const team = folk ? [] : live(v ? Land.teamOf(v) : null, st.team), walk = pcs.filter((p) => !riders.some((x) => x.id === p.id));
-  const hands = !folk ? [] : live(v ? Land.handsOf(v) : null, []).length ? Land.handsOf(v).map((t) => t.actor) : walk.filter((p) => !globalThis.MalusMount?.mountFor?.(p)).slice(0, spec.max);
   const pull = folk ? hands : team;
   if (pull.length < spec.min) return { error: folk ? S.tooFewHands(name, pull.length, spec.min) : S.noTeam(name, pull.length, spec.min) };
   const beside = walk.filter((p) => !hands.some((h) => h.id === p.id)).map(mount), asPull = (x) => ({ name: folk ? named(x) : x.name, move: moveOf(x) });
   return { name, a, v, spec, folk, harm: st.harm, team, hands, aboard: riders, beside, driver: who, skilled: !!who && Land.drives(who),
-    load: V.loadOf({ goods: Land.goodsEnc(a), people: riders.length, carries: Land.carriesOf(a) }), journey: V.journeyOf({ animals: folk ? [] : team.map(asPull), bearers: folk ? hands.map(asPull) : [], beside }) };
+    people: riders.length, load: loadWith(a, riders.length), journey: V.journeyOf({ animals: folk ? [] : team.map(asPull), bearers: folk ? hands.map(asPull) : [], beside }) };
 }
+
+// its load with so many aboard it on this journey
+const loadWith = (a, people) => V.loadOf({ goods: Land.goodsEnc(a), people, carries: Land.carriesOf(a) });
 
 // ---------------------------------------------------------------- the plan
 // -> {error} | {move, who, halve, public, line}
@@ -91,15 +89,9 @@ export function plan(by, o = {}) {
 }
 
 // ---------------------------------------------------------------- a driver's Test on the road
-// the load's -SL is counted on the driver's own sheet, as in a fight (vehicle.js askDrive)
-async function drive(r, { why, difficulty = "challenging", modifier = 0, asker, data = {} }) {
-  const t = tests();
-  if (!t?.giveTest) return { state: "failed", why: "the test engine is not loaded in this window" };
-  const spec = { skill: "Drive", difficulty, modifier, slBonus: r.load.penalty, why: S.driveTestWhy(r.name, why) };
-  return (await (K.playsPC(r.driver) ? t.giveTest(r.driver, { ...spec, asker, data: { ...data, why, vehicle: r.a.uuid } }) : t.rollNPC(r.driver, spec))) ?? { state: "failed", why: "no answer" };
-}
-const notGiven = (r, got) => `${named(r.driver)}'s Drive Test could not be given (${got.state === "away" ? "their player is not in the game" : got.why ?? "no reason given"}).`;
-const vehicleBy = (uuid) => { try { const a = globalThis.fromUuidSync?.(uuid); if (a?.system) return a; } catch { /* gone */ } return [...all("campaign"), ...all("sandbox")].map((x) => x.a).find((a) => a.uuid === uuid) ?? null; };
+// people: how many were aboard as it was given, so the next mile's Test counts the same load
+const drive = (r, o) => Land.giveDrive(r.driver, r.name, { ...o, penalty: r.load.penalty, data: { ...o.data, vehicle: r.a.uuid, people: r.people } });
+const vehicleBy = (uuid) => { try { const a = globalThis.fromUuidSync?.(uuid); if (a?.system) return a; } catch { /* gone */ } return [...Land.known("campaign"), ...Land.known("sandbox")].map((x) => x.a).find((a) => a.uuid === uuid) ?? null; };
 
 // Vehicle Mishap (Enemy in Shadows), rolled in the open; Damaged, Broken and Crashed stay on its sheet until it is mended
 async function mishap(a, fast) {
@@ -125,7 +117,7 @@ export async function stage(by, { road = "good", weather = "", difficulty = "cha
   if (!t) return [`${named(r.driver)} drives ${r.name}: a good road and a driver who knows the work, so no Test.`];
   const got = await drive(r, { why: t.why, difficulty, asker: "vehicle_stage", data: { stage: k } });
   if (got.state === "owed") return [`${named(r.driver)} drives ${r.name} and owes a ${difficultyText({ difficulty: difficultyKey(difficulty) }) || "Challenging (+0)"} Drive Test for this Stage (${t.why}): it is in their player's window.`];
-  if (got.state !== "rolled") return [notGiven(r, got)];
+  if (got.state !== "rolled") return [Land.notGiven(r.driver, r.name, got)];
   return [await stageSays(r.a, r.name, named(r.driver), t.why, got.result)];
 }
 async function stageSays(a, name, who, why, result) {
@@ -165,7 +157,7 @@ async function runFrom(r, from, of) {
   for (let mile = from; mile <= of; mile++) {
     const got = await drive(r, { why: `a Run, mile ${mile} of ${of}`, modifier: V.runModifier(mile), asker: "vehicle_run", data: { mile, of, team, name: r.name } });
     if (got.state === "owed") return [...lines, `${named(r.driver)} owes the Drive Test for mile ${mile} of ${of}${mile > 1 ? ` (${V.runModifier(mile)})` : ""}: it is in their player's window.`];
-    if (got.state !== "rolled") return [...lines, notGiven(r, got)];
+    if (got.state !== "rolled") return [...lines, Land.notGiven(r.driver, r.name, got)];
     lines.push(...(await mileSays({ a: r.a, name: r.name, who: named(r.driver), team: r.team, mile, of, result: got.result })));
     if (!got.result?.ok) break;
   }
@@ -187,24 +179,18 @@ async function winded(beast) {
   for (let i = 0; i < e.fatigued; i++) { try { await beast.addCondition("fatigued"); } catch (err) { console.warn("Malus vehicle | Fatigued", err); } }
   let hurt = "";
   if (e.wounds) {
-    const die = T.dice.shift() ?? (await d10(beast)), tb = num(beast.system?.characteristics?.t?.bonus), n = Math.max(1, die - tb), left = Math.max(0, num(beast.system?.status?.wounds) - n);
+    const die = await Land.d10("Run past its strength (Enemy in Shadows): 1d10 less its Toughness Bonus", { alias: beast.name, forced: T.dice.shift() }), tb = num(beast.system?.characteristics?.t?.bonus), n = Math.max(1, die - tb), left = Math.max(0, num(beast.system?.status?.wounds) - n);
     await beast.update({ "system.status.wounds.value": left });
     hurt = ` and ${n} Wound${n === 1 ? "" : "s"} (rolled ${die}, less TB ${tb}), ${left} left`;
   }
   return `${beast.name} fails its Endurance: ${e.fatigued} Fatigued${hurt}, put on its sheet.`;
-}
-async function d10(beast) {
-  const r = await new globalThis.Roll("1d10").evaluate();
-  try { await r.toMessage({ flavor: "Run past its strength (Enemy in Shadows): 1d10 less its Toughness Bonus", speaker: { alias: beast.name }, flags: { "malus-narrator": { machine: true } } }); } catch { /* the number stands */ }
-  return Number(r.total) || 1;
 }
 const onRun = async ({ entry, actor, result }) => {
   const d = entry?.data ?? {}, a = vehicleBy(d.vehicle), name = d.name ?? a?.name ?? "the vehicle";
   const team = (d.team ?? []).map((u) => { try { return globalThis.fromUuidSync?.(u) ?? null; } catch { return null; } }).filter(Boolean);
   const lines = await mileSays({ a, name, who: first(actor?.name), team, mile: num(d.mile), of: num(d.of), result });
   if (result?.ok && d.mile < d.of && a) {
-    const load = V.loadOf({ goods: Land.goodsEnc(a), people: stateOf(a).aboard.length, carries: Land.carriesOf(a) });
-    lines.push(...(await runFrom({ a, name, driver: actor, team, load }, num(d.mile) + 1, num(d.of))));
+    lines.push(...(await runFrom({ a, name, driver: actor, team, people: num(d.people), load: loadWith(a, num(d.people)) }, num(d.mile) + 1, num(d.of))));
   }
   return lines.join(" ");
 };

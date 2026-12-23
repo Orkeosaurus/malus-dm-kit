@@ -442,9 +442,13 @@ async function craftBill(st, pc, user, c, x) {
 async function vehicleBill(st, pc, user, it, x, off) {
   const exact = x.price !== undefined ? E.parseCoin(x.price) : null;
   if (x.price !== undefined && exact === null) return `${it.name}: price needs coin, like "75 GC"`;
-  const bp = exact ?? E.offPrice(it.bp, off);
-  const no = await payCard(st, pc, user, bp, it.name, { for: `a ${it.name}`, vehicle: it.vehicle, actor: pc.id });
-  return no || `${first(pc.name)}'s pay card: ${it.name} for ${E.coinText(bp)}, whispered to ${user.name}. Paid, its sheet is made, ${first(pc.name)}'s own, beside them on a map outdoors. Its animals are bought as animals.`;
+  const bp = exact ?? E.offPrice(it.bp, off), n = Math.max(1, Math.floor(Number(x.qty ?? 1) || 1));
+  if (n > 4) return `${it.name}: 4 at a time at most, one pay card each`;
+  for (let i = 0; i < n; i++) {
+    const no = await payCard(st, pc, user, bp, it.name, { for: `a ${it.name}`, vehicle: it.vehicle, actor: pc.id });
+    if (no) return i ? `${no} (${i} of the ${n} cards went out)` : no;
+  }
+  return `${first(pc.name)}'s pay card: ${it.name} for ${E.coinText(bp)}${n > 1 ? `, ${n} of them, a card each` : ""}, whispered to ${user.name}. Paid, its sheet is made, ${first(pc.name)}'s own, beside them on a map outdoors. Its animals are bought as animals.`;
 }
 // the system's own pay request card for a bill of ours, and the bill on our list (the caller saves the store): paid, it
 // comes back from settle() with what `more` says. -> "" | why no card was posted
@@ -519,6 +523,7 @@ export async function pressSell(actor, id) {
   const s = list.find((x) => x.id === id);
   if (!s || s.stage !== "open") return "failed: this sale is closed";
   if (s.vehicle) {   // a sheet of its own: the coin in, then the table's window hands it over (onActor)
+    if (list.some((x) => x.vehicle === s.vehicle && x.stage === "sold") || !globalThis.MalusVehicle?.vehiclesOf?.(actor)?.some((a) => a.id === s.vehicle)) return `failed: ${s.name} is no longer theirs to sell`;
     const r = await addCoin(actor, s.bp);
     return r.ok ? closeSale(actor, s, list) : `failed: ${r.why ?? "the coin could not be added"}`;
   }

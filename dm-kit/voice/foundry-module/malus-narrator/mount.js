@@ -270,8 +270,8 @@ async function arrive(tdIn) {
   if (kind === "none") return;
   const pc = td.actor, here = E.mapPlace(scene.name, flags), space = spaceOf(pc);
   for (const animal of animalsOf(pc)) {
+    if (stateOf(animal).state === "hitched" && !(await Own.strayed(scene, animal))) continue;   // it comes with its vehicle (vehicle-own.js)
     const st = stateOf(animal), rides = ridden(pc, animal);
-    if (st.state === "hitched") continue;   // it comes with its vehicle (vehicle-own.js)
     // one left by the player stays where they left it; one code left outside an indoor map comes back outdoors
     if (st.dead || (owned(animal) && st.state === "left" && !(st.auto && kind === "outdoor"))) { await stow(scene, animal); continue; }
     if (kind === "indoor") {
@@ -516,7 +516,8 @@ async function folderFor(space) {
   return (f ?? await globalThis.Folder.create({ name, type: "Actor", ...(space === "sandbox" ? { flags: { world: { sandbox: true } } } : {}) })).id;
 }
 // Pay landed for a thing on a PC's sheet (shop.js onItem). An animal: its creature made from the owned sheet, the
-// player's, linked to the PC (not mounted); the bought item stays as its packs and is flagged to it. -> the animal | null
+// player's, linked to the PC (not mounted); the bought item stays as its packs and is flagged to it. Several bought on one
+// card (a team) are an animal each. -> the first of them | null
 export async function paid(pc, item) {
   if (!tableGM() || !pc || !item) return null;
   const index = await sheetIndex(), sheet = E.animalOf(item, index), space = spaceOf(pc);
@@ -524,10 +525,14 @@ export async function paid(pc, item) {
     if (E.looksAnimal(item)) say(E.L.noSheet(pc.name, item.name, E.nearSheets(item.name, index)), space);
     return null;
   }
-  const src = await G().packs.get(sheet.pack).getDocument(sheet.id);
-  const data = src.toObject();
+  const src = await G().packs.get(sheet.pack).getDocument(sheet.id), many = Math.max(1, Math.min(8, Math.floor(Number(item.system?.quantity?.value) || 1)));
+  let made = null;
+  for (let i = 0; i < many; i++) { const a = await makeAnimal(pc, item, sheet, src.toObject(), space); made ??= a; }
+  return made;
+}
+async function makeAnimal(pc, item, sheet, data, space) {
   delete data._id;
-  const name = E.animalName(pc.name, sheet.name), quad = E.fourLegged(sheet.name);
+  const name = E.freeName(E.animalName(pc.name, sheet.name), G().actors.map((a) => a.name)), quad = E.fourLegged(sheet.name);
   const OWNER = globalThis.CONST?.DOCUMENT_OWNERSHIP_LEVELS?.OWNER ?? 3;
   data.name = name;
   data.folder = await folderFor(space);

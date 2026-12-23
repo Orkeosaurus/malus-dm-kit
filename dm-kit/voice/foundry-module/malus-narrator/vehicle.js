@@ -71,7 +71,8 @@ export const carriesOf = (a) => numOf(a?.system?.status?.carries) || Number(a?.s
 export const loadOf = (v) => V.loadOf({ goods: goodsEnc(v?.actor), people: Aboard.people(v).length, carries: carriesOf(v?.actor) });
 
 // who sets its pace: the slowest of its team, or of those at its handles -> {name, walk, run} | null
-const pullers = (v) => (people(v) ? handsOf(v) : teamOf(v)).map((t) => { const al = allowanceOf(t.actor); return { name: t.name, walk: Number(al.walk) || 0, run: Number(al.run) || 0 }; });
+// In harness a Run is twice the Walk (EiS, "Vehicle Speeds": 4 x Move), whatever Stride a horse has on its own.
+const pullers = (v) => (people(v) ? handsOf(v) : teamOf(v)).map((t) => { const al = allowanceOf(t.actor), walk = Number(al.walk) || 0; return { name: t.name, walk, run: Math.min(Number(al.run) || 0, 2 * walk) }; });
 export const runOf = (v) => V.slowest(pullers(v))?.run ?? 0;   // its Run for the Round, the whole of a driver's Turn
 export const pacesOf = (v) => V.pacesOf(V.slowest(pullers(v)) ?? {}, { people: people(v), harm: harmOf(v) });
 // "" when it can go, else why not (nobody has the reins is the caller's to say)
@@ -85,6 +86,19 @@ export function stuck(v) {
 const fightOn = (scene) => [...(G()?.combats ?? [])].some((c) => c.started && (c.scene?.id ?? c.sceneId) === scene?.id);
 // has it been driven since its driver's Turn began?
 export const onTheMove = (v) => { const d = Aboard.driver(v), c = d ? fightOf(d) : null; return !!c && droveOf(d, c).yards > 0; };
+
+// every land vehicle of a space: those standing on the players' map, and the ones a PC owns -> [{a, v: its token | null, name}]
+export function known(space) {
+  const here = [...(G().scenes.active?.tokens ?? [])].filter((t) => isLand(t) && !K.gone(t)).map((t) => ({ a: t.actor, v: t, name: t.name }));
+  const kept = G().actors.filter((a) => a.type === "vehicle" && flagOf(a).owner && !a.getFlag?.("world", "buildBin") && !here.some((h) => h.a?.id === a.id)).map((a) => ({ a, v: null, name: a.name }));
+  return [...here, ...kept].filter((x) => x.a && K.spaceOf(x.a) === space);
+}
+// the things ({name}) a name means: that very name, else those that start with it, else those that hold it
+export function byName(things, name) {
+  const n = lc(name);
+  for (const fits of [(x) => lc(x.name) === n, (x) => lc(x.name).startsWith(n), (x) => lc(x.name).includes(n)]) { const hits = n ? things.filter(fits) : []; if (hits.length) return hits; }
+  return [];
+}
 
 // ---------------------------------------------------------------- telling
 const tell = (line, actor) => { if (line) K.say(line, K.spaceOf(actor)); };
@@ -208,20 +222,30 @@ async function tally(v, movement, path) {
   tell(S.drove(named(d), v.name, pace, total), d.actor);
   if (t) await askDrive(v, d, t.why);
 }
-// a Drive test for a vehicle's driver: a PC's owed in their player's window, an NPC's rolled now. The load's penalty is
-// counted here, once: the test is made on the driver's own sheet, where the system's penalty for the vehicle does not reach.
-// -> {state, result?} of the test engine's
-export async function askDrive(v, d, why, { difficulty = "challenging", modifier = 0, asker = "vehicle_drive", data = {} } = {}) {
+// A Drive test for a driver, here and on the road (vehicle-road.js): a PC's owed in their player's window, an NPC's rolled now.
+// penalty: the load's -SL, counted here, once: the test is made on the driver's own sheet, where the system's penalty for
+// the vehicle does not reach. -> {state, result?, why?} of the test engine's
+export async function giveDrive(driver, vehicle, { why, difficulty = "challenging", modifier = 0, penalty = 0, asker, data = {} }) {
   const t = tests();
-  if (!t?.giveTest) { tell(`${d.name}'s Drive Test could not be given (the test engine is not loaded in the table's window).`, d.actor); return { state: "failed" }; }
-  const spec = { skill: "Drive", difficulty, modifier, slBonus: loadOf(v).penalty, why: S.driveTestWhy(v.name, why) };
-  const facts = { ...data, scene: v.parent?.id ?? null, vehicle: v.id, driver: d.id, why };
-  const r = K.playsPC(d.actor) ? await t.giveTest(d.actor, { ...spec, asker, data: facts }) : await t.rollNPC(d.actor, spec);
-  T.tests.push({ at: Date.now(), driver: d.name, why, slBonus: spec.slBonus, state: r?.state ?? null });
+  if (!t?.giveTest) return { state: "failed", why: "the test engine is not loaded in the table's window" };
+  const spec = { skill: "Drive", difficulty, modifier, slBonus: penalty, why: S.driveTestWhy(vehicle, why) };
+  const r = (await (K.playsPC(driver) ? t.giveTest(driver, { ...spec, asker, data: { ...data, why } }) : t.rollNPC(driver, spec))) ?? { state: "failed", why: "no answer" };
+  T.tests.push({ at: Date.now(), driver: driver.name, why, slBonus: penalty, state: r.state ?? null });
   if (T.tests.length > 20) T.tests.shift();
-  if (r?.state === "rolled" && !K.playsPC(d.actor)) { const line = r.result.ok ? "" : S.driveFailed(named(d), v.name, why, r.result.sl); if (line) tell(line, d.actor); }
-  else if (r?.state !== "owed" && r?.state !== "rolled") tell(`${first(d.name)}'s Drive Test for ${v.name} could not be given (${r?.state === "away" ? "their player is not in the game" : r?.why ?? "no reason given"}).`, d.actor);
-  return r ?? { state: "failed" };
+  return r;
+}
+export const notGiven = (driver, vehicle, r) => `${K.playsPC(driver) ? first(driver.name) : driver.name}'s Drive Test for ${vehicle} could not be given (${r.state === "away" ? "their player is not in the game" : r.why ?? "no reason given"}).`;
+async function askDrive(v, d, why) {
+  const r = await giveDrive(d.actor, v.name, { why, penalty: loadOf(v).penalty, asker: "vehicle_drive", data: { scene: v.parent?.id ?? null, vehicle: v.id, driver: d.id } });
+  if (r.state === "rolled") { if (!r.result.ok) tell(S.driveFailed(named(d), v.name, why, r.result.sl), d.actor); }
+  else if (r.state !== "owed") tell(notGiven(d.actor, v.name, r), d.actor);
+}
+// a d10 rolled in the open -> the number. forced: the PC step's own, which rolls and posts nothing
+export async function d10(flavor, { alias = null, forced = null } = {}) {
+  if (forced) return forced;
+  const r = await new globalThis.Roll("1d10").evaluate();
+  try { await r.toMessage({ flavor, ...(alias ? { speaker: { alias } } : {}), flags: { "malus-narrator": { machine: true } } }); } catch { /* the number stands */ }
+  return Number(r.total) || 1;
 }
 const onDriveResult = ({ entry, actor, result }) => {
   const d = entry?.data ?? {}, v = G().scenes.get(d.scene)?.tokens?.get(d.vehicle);
@@ -255,11 +279,9 @@ export async function release(td, { stay = false } = {}) {
     const spot = V.inWay([at], { S: size, bounds, walls, tokens: taken.map((box) => ({ box })) }) ? ME.freeBeside({ box: v ? K.boxOf(v) : at, size: at, S: size, bounds, taken, walls, rings: 6 }) ?? at : at;
     await Aboard.put(now, { x: spot.x, y: spot.y, elevation: 0, width: w, height: ht });
   }
-  if (v) {
-    const next = lead ? handsOf(v)[0] : null;
-    if (next) await Aboard.take(next, token(v, v.id) ?? v);
-    await changed(v);
-  }
+  const next = v && lead ? handsOf(v)[0] : null;
+  if (next) await Aboard.take(next, token(v, v.id) ?? v);
+  await changed(v, td);
   return v;
 }
 export const hitch = (v, td) => harness(v, td, false);
@@ -268,10 +290,11 @@ export async function holdHandles(v, td) {
   if (!no && !Aboard.driver(v)) await Aboard.take(td, token(v, v.id) ?? v);
   return no;
 }
-// what follows any change to who is on it, who drives and what pulls it (vehicle-own.js keeps an owned one's sheet by it)
+// what follows any change to who is on it, who drives and what pulls it (vehicle-own.js keeps an owned one's sheet by it).
+// v: the vehicle's token (null: it is gone); off: the token just let out of harness
 let after = null;
 export const onChange = (fn) => { after = fn; };
-async function changed(v) { try { await after?.(token(v, v.id) ?? v); } catch (e) { K.note("vehicle not kept", { vehicle: v?.name, error: String(e?.message ?? e) }); } }
+async function changed(v, off = null) { try { await after?.(v ? token(v, v.id) ?? v : null, off); } catch (e) { K.note("vehicle not kept", { vehicle: v?.name, error: String(e?.message ?? e) }); } }
 
 // a bearer moved off by hand has let go; a vehicle or an animal gone from the map leaves nobody in harness to it
 async function onUpdateToken(td, ch, opts) {
@@ -283,8 +306,13 @@ async function onUpdateToken(td, ch, opts) {
 }
 async function onDeleteToken(td) {
   if (!K?.tableGM() || !td?.parent) return;
-  if (isLand(td)) for (const t of [...td.parent.tokens].filter((x) => harnessOf(x)?.vehicle === td.id)) await release(t);
-  else if (harnessOf(td)) { const v = pulling(td); if (v) { if (vOf(v).driver === td.id) await Aboard.letGo(v); await placeTeam(v); await changed(v); } }
+  if (isLand(td)) {
+    const kept = !!(flagOf(td.actor).owner || flagOf(baseOf(td)).owner);   // a player's own: its team comes with it to the next map
+    for (const t of [...td.parent.tokens].filter((x) => harnessOf(x)?.vehicle === td.id)) {
+      await release(t);
+      if (!kept && K.owned(t.actor)) await K.setState(t.actor, { state: "led", hitchedTo: null });
+    }
+  } else if (harnessOf(td)) { const v = pulling(td); if (v) { if (vOf(v).driver === td.id) await Aboard.letGo(v); await placeTeam(v); await changed(v); } }
 }
 
 // ---------------------------------------------------------------- the DM's lines (the table GM's window)

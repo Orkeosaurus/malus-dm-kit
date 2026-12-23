@@ -411,6 +411,25 @@ patrol boat's numbers; a hired barge's fares.
 
 Watch list (a real table): the first journey in the party's own wagon; a player who drives a whole fight; the first runaway.
 
+## Build 1 as built (2026-12-23, before its PC step)
+
+Where the code settled what the brief left open:
+
+- **Run in harness** is twice the Walk for every animal: a horse's Stride does not count in a team.
+- **A person aboard** is 6 Enc whatever their Size: no table by Size is in the owned books' text. The PC step prints what
+  the system itself counts; its numbers go in then.
+- **Size on the sheet:** the system works it out from the Length, which no owned book gives for a land vehicle, so the
+  sheet may read Tiny. The odds to hit one already use the books' Large (#118, #129). No Length is made up.
+- **The role item** is a name only ("Driver", "Bearer"); the PC step prints its fields.
+- **Mending** tells the DM to `pass` the hour; code does not turn the clock for one PC's work.
+- **The DM's own vehicle** may be cast indoors, as something standing in a barn. A player's never comes in.
+- **`> Do: unhitch`** lets a player's animal out too (a harness cut in a fight); only `hitch` is refused for one.
+- **Who carries a litter or pushes a handcart on the road** is never picked by code: those at its handles on the map, or
+  `driver: "<names>"` once the players said so.
+- **A PC's animal in the DM's cart** comes out of harness when that cart is gone or stays behind on the last map.
+- **Several at once:** `qty` on a vehicle makes a pay card each (4 at most); one card for two horses makes two animals,
+  the second named "... 2".
+
 ## Readings told to Dustin, not asked
 
 He said "Ok" (2026-12-23, 2:33 PM ET) to the two put to him in his thread: the panicked animal, and a ram dodged but not

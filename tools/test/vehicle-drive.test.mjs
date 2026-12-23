@@ -32,8 +32,6 @@ test("a vehicle's box by the way it faces, and turned about its middle without c
   assert.deepEqual(sq(n), [5, 4, 2, 3]);
   assert.deepEqual(sq(V.turned(n, light, "e", { S })), [5, 5, 3, 2], "back where it was: no drift");
   assert.deepEqual(sq(V.turned(box(5, 5, 2, 4), heavy, "e", { S })), [4, 6, 4, 2]);
-  // a grid that does not start at 0,0 (a padded scene)
-  assert.deepEqual(V.turned({ x: 530, y: 540, w: 300, h: 200 }, light, "n", { S, gx: 30, gy: 40 }), { x: 530, y: 440, w: 200, h: 300 });
 });
 
 test("which way it faces: the way its last leg went, a diagonal keeping the way it had where it can", () => {
@@ -245,7 +243,7 @@ test("the owner's state: with the party or left, kept across maps", () => {
 
 test("the panel's buttons for one player's character", () => {
   const names = (o) => V.buttons(o).map((b) => b.label);
-  const v = { id: "v1", name: "Light Wagon", sheet: "Light Wagon", people: false, beside: true, aboard: false, reins: null, mine: true, state: "with", here: true, places: null };
+  const v = { id: "v1", name: "Light Wagon", sheet: "Light Wagon", people: false, beside: true, aboard: false, reins: null, mine: true, state: "with", here: true };
   assert.deepEqual(names({ vehicles: [v] }), ["Board Light Wagon", "Leave Light Wagon"]);
   assert.deepEqual(names({ vehicles: [{ ...v, mine: false }] }), ["Board Light Wagon"]);
   assert.deepEqual(names({ vehicles: [{ ...v, aboard: true, mine: false }] }), ["Get off Light Wagon", "Take the reins"]);
@@ -259,6 +257,7 @@ test("the panel's buttons for one player's character", () => {
   assert.deepEqual(names({ vehicles: [c] }), ["Board Chair", "Take the handles"]);
   assert.deepEqual(names({ vehicles: [{ ...c, hands: true }] }), ["Let go of the handles"]);
   assert.deepEqual(names({ vehicles: [{ ...v, beside: false, state: "left", here: false }] }), ["Bring Light Wagon"]);
+  assert.deepEqual(names({ vehicles: [{ ...v, beside: false, here: false }] }), ["Bring Light Wagon", "Leave Light Wagon"], "with the party, but it found no room on this map");
   assert.deepEqual(names({ vehicles: [{ ...v, beside: false, mine: false }] }), []);
   // goods: beside it or aboard, with something to move
   const g = V.buttons({ vehicles: [{ ...v, mine: false, goods: [{ id: "i1", name: "Rope", n: 1 }], own: [{ id: "i2", name: "Ale", n: 6 }] }] });

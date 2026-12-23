@@ -302,6 +302,91 @@ test("the DM's line for a vehicle: the pace it names, a fight's yards, and as fa
   game.combats.splice(game.combats.indexOf(c), 1);
 });
 
+// ---------------------------------------------------------------- what the code review found (2026-12-23)
+const share = (a) => a.items.find((i) => i.flags.world?.malusHarness);
+
+test("out of harness an animal carries no share of the load; one pulling on another map keeps its own", async () => {
+  reset();
+  const f = scene("Smithy"); canvas.scene = f;
+  const cart = token(f, wheeled("Trade Cart", { owner: gundrik, sheet: "Cart" }), 1000, 1000), mule = token(f, horse("Mule", { owner: gundrik }), 700, 1100);
+  token(f, gundrik, 900, 1200);
+  await click(dustin, gundrik, "hitch", cart, { with: mule.id });
+  assert.ok(share(mule.actor), "in harness it has one");
+  await click(dustin, gundrik, "unhitch", cart, { with: mule.id });
+  assert.equal(share(mule.actor), undefined, "and out of it, none");
+  await click(dustin, gundrik, "hitch", cart, { with: mule.id });
+  const next = scene("Further on");
+  await V.arrive(token(next, gundrik, 1000, 1000));
+  assert.ok(next.tokens.some((t) => t.actorId === mule.actorId), "it came with the cart");
+  await cart.delete();
+  await wait();
+  assert.ok(share(mule.actor), "the old map's cart is gone, the mule still pulls on the new one");
+  assert.deepEqual([mule.actor.flags.world.malusMount.state, cart.actor.flags.world.malusVehicle.team], ["hitched", [mule.actorId]]);
+  await V.sold(gundrik, cart.actorId);
+  assert.deepEqual([share(mule.actor), mule.actor.flags.world.malusMount.state], [undefined, "led"]);
+});
+
+test("a PC's horse in the DM's cart is led again when that cart is gone, or stays behind on the last map", async () => {
+  reset();
+  const f = scene("Toll"); canvas.scene = f;
+  const pc = actor("Sable Test", { type: "character", owners: ["u1"], species: "Human" }), cart = token(f, wheeled("Tinker's Cart", { sheet: "Cart" }), 1000, 1000), roan = token(f, horse("Roan", { owner: pc }), 700, 1100);
+  token(f, pc, 900, 1200);
+  await click(dustin, pc, "hitch", cart, { with: roan.id });
+  assert.equal(roan.actor.flags.world.malusMount.state, "hitched");
+  const next = scene("The next ford"), there = token(next, pc, 1000, 1000);
+  await globalThis.MalusMount.arrive(there);
+  assert.deepEqual([roan.actor.flags.world.malusMount.state, share(roan.actor), roan.flags.world.malusTeam], ["led", undefined, undefined]);
+  assert.ok(next.tokens.some((t) => t.actorId === roan.actorId), "beside its owner, as any led animal");
+  roan.x = 700; roan.y = 1100;
+  canvas.scene = f;
+  await click(dustin, pc, "hitch", cart, { with: roan.id });
+  assert.equal(roan.actor.flags.world.malusMount.state, "hitched");
+  await cart.delete();
+  await wait();
+  assert.deepEqual([roan.actor.flags.world.malusMount.state, roan.flags.world.malusTeam, share(roan.actor)], ["led", undefined, undefined]);
+});
+
+test("a button pressed twice moves its goods once", async () => {
+  reset();
+  const f = scene("Granary"); canvas.scene = f;
+  const pc = actor("Hasty Test", { type: "character", owners: ["u1"], items: [{ name: "Anvil", type: "trapping", system: { quantity: { value: 1 }, encumbrance: { value: 6 } } }] });
+  const cart = token(f, wheeled("Cart"), 1000, 1000); token(f, pc, 900, 1000);
+  const slow = cart.actor.createEmbeddedDocuments;
+  cart.actor.createEmbeddedDocuments = async function (...a) { await wait(20); return slow.apply(this, a); };
+  const m = { op: "load", animal: cart.id, scene: f.id, item: pc.items[0].id, amount: 1 }, own = await load("vehicle-own.js");
+  await Promise.all([own.onAsk(m, { pc }), own.onAsk(m, { pc })]);
+  assert.deepEqual([cart.actor.items.length, pc.items.length], [1, 0]);
+});
+
+test("a vehicle with no room on a map is offered again, and says so", async () => {
+  reset();
+  const f = scene("Alley"); canvas.scene = f;
+  const pc = actor("Narrow Test", { type: "character", owners: ["u1"] }), a = wheeled("Long Wagon", { owner: pc, sheet: "Heavy Wagon", w: 2, h: 4 });
+  f.dimensions.sceneRect = { x: 0, y: 0, width: 300, height: 300 };
+  await V.arrive(token(f, pc, 100, 100));
+  assert.match(said.at(-1), /found no room beside Narrow/);
+  assert.equal(ask(pc, f, "vbring").label, "Bring Long Wagon");
+  await click(dustin, pc, "vbring", a);
+  assert.match(whispers.at(-1).content, /Long Wagon finds no room beside Narrow here/);
+  f.dimensions.sceneRect = { x: 0, y: 0, width: 4000, height: 4000 };
+  await click(dustin, pc, "vbring", a);
+  assert.ok(f.tokens.some((t) => t.actorId === a.id));
+});
+
+test("in harness a Run is twice the Walk, whatever Stride the horse has; a name taken gets a number", async () => {
+  reset();
+  const f = scene("Heath"); canvas.scene = f;
+  const cart = token(f, wheeled("Cart"), 1000, 2000), cob = token(f, horse("Cob", { move: 8, traits: ["Trained (Drive)", "Stride"] }), 1000, 1700);
+  await V.team(f.id, cart.id, [cob.id]);
+  assert.deepEqual(V.pacesOf(cart), { walk: 16, trot: 24, run: 32 });
+  assert.equal(V.runOf(cart), 32);
+  const pc = actor("Wealthy Test", { type: "character", owners: ["u1"] }), buy = () => V.paid({ vehicle: { pack: "wfrp4e-eis.actors", id: "e1", name: "Light Wagon" }, actor: pc.id });
+  assert.deepEqual([(await buy()).name, (await buy()).name], ["Wealthy's Light Wagon", "Wealthy's Light Wagon 2"]);
+  assert.equal(V.forSale(pc, "Wealthy's Light Wagon 2").name, "Wealthy's Light Wagon 2");
+  assert.equal(V.forSale(pc, "rocking wagon"), null);
+  assert.equal(await V.sheetFor("toy light wagon"), null, "a shop's vehicle goes by its whole name");
+});
+
 // ---------------------------------------------------------------- the road
 const roadCart = async () => {
   reset();
@@ -359,10 +444,12 @@ test("a Stage: no Test for a good road and a skilled driver; a PC's owed for a b
 test("a Run: the driver's Test each mile, 10 harder each time, to the first failure; then each animal's Endurance in the open", async () => {
   const { cart, miri, nag, pcs } = await roadCart(), felt = [];
   nag.addCondition = async (c) => { felt.push(c); };
+  await cart.actor.createEmbeddedDocuments("Item", [{ name: "Bricks", type: "trapping", system: { quantity: { value: 1 }, encumbrance: { value: 18 } } }]);
   assert.match((await road().run("cart", { pcs, miles: 3, driver: "Miri", aboard: "all" })).join(" "), /at a Run, 3 miles, 10 miles an hour.*Miri owes the Drive Test for mile 1 of 3: it is in their player's window/);
   const land = (ok, sl) => handlers.vehicle_run({ entry: { data: given.at(-1).data }, actor: miri, result: { ok, sl } });
   assert.match(await land(true, 0), /^Mile 1 of 3 is run\. Miri owes the Drive Test for mile 2 of 3 \(-10\)/);
   assert.equal(given.at(-1).modifier, -10);
+  assert.equal(given.at(-1).slBonus, -2, "the same people on it: 30 Enc of 25, though its sheet lists nobody");
   dice.push({ ok: false, sl: -6 });
   V.test.hurts([9]);
   V.test.mishaps([{ roll: 85, text: "Broken" }]);
@@ -382,8 +469,11 @@ test("hours at a trot by the team's own limits; a handcart only walks", async ()
   assert.match((await road().pace("cart", { pcs, pace: "trot", hours: 1, driver: "Miri" }))[0], /trot at 4\.5 mph/, "Gundrik on foot beside it holds it back");
   assert.match((await road().pace("cart", { pcs, pace: "canter", hours: 0.01, driver: "Miri" })).at(-1), /a Run: Miri owes a Drive Test every mile/);
   token(f, wheeled("Handcart", { owner: gundrik, w: 1, h: 1 }), 3000, 3000);
-  assert.match((await road().pace("handcart", { pcs, pace: "trot", hours: 1 }))[0], /a walk is all it does/);
-  const plan = road().plan("handcart", { pcs });
+  assert.match(road().plan("handcart", { pcs }).error, /nobody is at the handles of Handcart \(it takes 1\): ask who takes them/, "code never picks who pushes it");
+  assert.match((await road().pace("handcart", { pcs, pace: "trot", hours: 1, driver: "Gundrik" }))[0], /a walk is all it does/);
+  const plan = road().plan("handcart", { pcs, driver: "Gundrik and Miri", aboard: "all" });
   assert.deepEqual([plan.move, plan.halve], [3, false]);
-  assert.match(plan.line, /at the handles: Gundrik and Miri/);
+  assert.match(plan.line, /at the handles: Gundrik and Miri; aboard: nobody/);
+  assert.match(road().plan("handcart", { pcs, driver: "Miri" }).line, /at the handles: Miri; aboard: nobody; beside it: Gundrik on foot/);
+  assert.match(road().plan("handcart", { pcs, driver: "Miri and Otto" }).error, /nobody called "Otto"/);
 });

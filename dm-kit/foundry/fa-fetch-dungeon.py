@@ -6,9 +6,10 @@ Free FA content only, personal use. The file list comes from FA's own public inv
 manifest FA Nexus syncs from, no sign-in); only items it marks tier "free" are taken, from FA's
 public free_assets bucket. Every file is checked against the manifest's sha256.
 
-Usage:  python -I fa-fetch-dungeon.py [--dry-run] [--list OUT.json] [--only WORDS]
+Usage:  python -I fa-fetch-dungeon.py [--dry-run] [--list OUT.json] [--only WORDS] [--find REGEX]
   --dry-run   pick and total the files, download nothing
   --only      just the kinds of piece whose label holds these words ("carts, wagons"), each file named
+  --find      only names the free pieces whose path matches (letter case aside), picks and downloads nothing
   --list      write the picked files (path, category, grid, bytes, ext, tiles) to OUT.json
 Re-running skips files already on disk with the right size. Nothing is ever deleted.
 """
@@ -204,8 +205,16 @@ def main():
     ap.add_argument("--dry-run", action="store_true")
     ap.add_argument("--list")
     ap.add_argument("--only")
+    ap.add_argument("--find")
     a = ap.parse_args()
     latest, inv = load_manifest()
+    if a.find:
+        rx = re.compile(a.find, re.I)
+        paths = sorted(i["path"] for i in inv if i.get("tier") == "free" and rx.search(i["path"]))
+        print(f"FA inventory {latest}: {len(paths)} free pieces match {a.find!r}")
+        for p in paths:
+            print(f"    {p}")
+        return
     chosen = pick(inv, a.only)
     total = sum(c["bytes"] for c in chosen)
     by = collections.Counter()

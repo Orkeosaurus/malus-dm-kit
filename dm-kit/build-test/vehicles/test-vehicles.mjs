@@ -6,7 +6,8 @@
 //   node dm-kit/build-test/mounts/test-skycraft.mjs               check 1, on its own: skycraft still pass after aboard.js
 //   node dm-kit/build-test/vehicles/test-vehicles.mjs             checks 2 to 10, then the sandbox reset and the bin
 //   node dm-kit/build-test/vehicles/test-vehicles.mjs --pictures  only fetches Forgotten Adventures' free carts and wagons into
-//                                                                Data\assets (fa-fetch-dungeon.py --only), and lists them
+//                                                                Data\assets (fa-fetch-dungeon.py --only), lists them, and
+//                                                                names its free boats for Build 3 (--find, nothing fetched)
 //   node dm-kit/build-test/vehicles/test-vehicles.mjs --keep      as the first, leaving the scenes and the copies as they end
 //   node dm-kit/build-test/vehicles/test-vehicles.mjs --cleanup   bins the test's scenes and what it bought (nothing deleted)
 // It backs the world up first and works in the sandbox only: four scenes of its own (flag world.vehiclesTest), a field, a
@@ -40,6 +41,8 @@ if (PICTURES) {
   const r = spawnSync("python", ["-I", py, "--only", "carts, wagons"], { encoding: "utf8", timeout: 540000 });
   console.log(`${r.stdout ?? ""}${r.stderr ?? ""}`);
   check(r.status === 0 && !/FAILED/.test(r.stdout ?? ""), "the free carts, wagons and coaches are in Data\\assets\\fa-free", r.error?.message ?? `exit ${r.status}`);
+  const b = spawnSync("python", ["-I", py, "--find", "(^|[/_])(boats?|ships?|barges?|canoes?|rafts?|dinghy|rowboats?)([/_]|$)"], { encoding: "utf8", timeout: 180000 });
+  info(`the free boats, for Build 3:\n${`${b.stdout ?? ""}${b.stderr ?? ""}`.split("\n").slice(0, 120).join("\n")}`);
   finish();
 }
 
@@ -283,12 +286,20 @@ try {
     for (const [k, col] of [["vehiclemishap", null], ["weather", "Summer"]]) { try { out.tables[k] = !!(await game.wfrp4e.tables.findTable(k, col ?? undefined)); } catch (e) { out.tables[k] = String(e.message); } }
     const w = await game.wfrp4e.tables.findTable("weather", "Summer").catch(() => null), fair = [...(w?.results ?? [])].find((r) => /\bfair\b/i.test(`${r.name ?? ""} ${r.description ?? ""} ${r.text ?? ""}`));
     out.fair = fair?.range?.[0] ?? null;
+    // what the books' module and the system know that the brief left open: a role's own fields, a vehicle's Size, and what a
+    // person of another Size weighs aboard
+    const Role = CONFIG.Item.dataModels?.vehicleRole, wagon = idx.find((x) => x.name === "Light Wagon"), sheet = wagon ? await pack.getDocument(wagon._id) : null;
+    const up = []; for (let p = sheet?.system ? Object.getPrototypeOf(sheet.system) : null; p && p !== Object.prototype; p = Object.getPrototypeOf(p)) up.push(p);
+    const source = (name) => { const p = up.find((x) => Object.hasOwn(x, name)); const f = p ? Object.getOwnPropertyDescriptor(p, name)?.value : null; return typeof f === "function" ? String(f).slice(0, 1500) : null; };
+    out.open = { role: Role?.schema?.fields ? Object.fromEntries(Object.entries(Role.schema.fields).map(([k, f]) => [k, f.fields ? Object.keys(f.fields) : f.constructor.name])) : null,
+      checkSize: source("checkSize"), encumbrance: source("computeEncumbrance") ?? up.flatMap((p) => Object.getOwnPropertyNames(p)).filter((n) => /enc|passeng|crew/i.test(n)) };
     const items = globalThis.MalusShop?.itemIndex ? await MalusShop.itemIndex() : [];
     const b = items.find((i) => i.name === "Draught Horse");
     out.beast = b ? { name: b.name, bp: b.bp } : null;
     return out;
   }, { names: V.VEHICLES.map((v) => v.name), dir: "assets/fa-free/!Core_Settlements/Vehicles/Carts_and_Wagons" }, 180000);
   for (const s of probe.sheets) info(`2. sheet: ${J(s)}`);
+  info(`2. a vehicle's role, its Size and its load, as the system has them: ${J(probe.open)}`);
   info(`2. Forgotten Adventures' pieces on this PC (${probe.pictures.length}):\n${probe.pictures.map((p) => `       ${p}`).join("\n")}`);
   check(probe.sheets.every((s) => !s.missing), "2. the nine Enemy in Shadows vehicle sheets are there by name", probe.sheets.filter((s) => s.missing));
   const priced = probe.sheets.filter((s) => { const v = V.vehicleOf(s.name); return s.gc !== v.gc || !(s.carries > 0) || !(s.wounds > 0) || s.squares !== `${v.w}x${v.l}` || !s.role; });
@@ -313,16 +324,18 @@ try {
   check(/^ok/.test(await doLine(`> Do: coin ${D.name}, +100gc, the PC step's wagon money`)), "3. coin for the wagon and its horses");
   await sleep(2000);
   const coin0 = await purse(D.id), d3 = await digestNow(), t3 = Date.now();
-  const o3 = await helper({ action: "shop", op: "offer", to: D.name, items: [{ item: "Light Wagon" }, { item: "Draught Horse" }, { item: "Draught Horse" }] });
+  const o3 = await helper({ action: "shop", op: "offer", to: D.name, items: [{ item: "Light Wagon" }, { item: "Draught Horse", qty: 2 }] });
   info(`3. offer: ${o3}`);
-  check(o3.includes(`${DN}'s pay card: Light Wagon for 75 GC`) && (o3.match(/card: Draught Horse/g) ?? []).length === 2, "3. a pay card for the wagon at 75 GC and an item card for each horse", o3);
-  check((await payCards(PD, t3, 3)).length === 3, "3. the three cards are in the buyer's own window, and Pay is pressed there");
+  check(o3.includes(`${DN}'s pay card: Light Wagon for 75 GC`) && /card: Draught Horse \(2\)/.test(o3), "3. a pay card for the wagon at 75 GC and one item card for two horses", o3);
+  check((await payCards(PD, t3, 2)).length === 2, "3. both cards are in the buyer's own window, and Pay is pressed there");
   const sheet = await waitFor(wagonSheet, 30000), horses = await waitFor(async () => { const l = await beasts(); return l.length >= 2 ? l : null; }, 30000) ?? await beasts();
   if (!sheet || horses.length < 2) throw new Error(`Pay made ${sheet ? "the wagon" : "no wagon"} and ${horses.length} horses`);
   await inPage(async ({ ids }) => { for (const id of ids) await game.actors.get(id).setFlag("world", "vehiclesTest", "bought"); return true; }, { ids: [sheet.id, ...horses.map((h) => h.id)] });
+  check(horses.length === 2 && horses[0].name !== horses[1].name, "3. two horses on one card are two animals, each with a name of its own", horses.map((h) => h.name));
   info(`3. the wagon's sheet: ${J(sheet)}`);
   check(sheet.name === V.ownName(D.name, "Light Wagon") && J(sheet.owners) === J([D.player]) && sheet.sandbox && sheet.folder === "Sandbox", "3. the wagon's sheet is its player's own, in the sandbox", sheet);
-  check(sheet.img === V.pictureOf(V.vehicleOf("Light Wagon")).img && sheet.roles.length === 1 && sheet.size === "lrg", "3. it kept its own picture, its one role and its size (no ship's picture)", sheet);
+  check(sheet.img === V.pictureOf(V.vehicleOf("Light Wagon")).img && sheet.roles.length === 1, "3. it kept its own picture and its one role (no ship's picture)", sheet);
+  info(`3. its Size on the sheet: ${sheet.size} (the system works it out from the Length, which no book gives; the rules' own odds count it Large)`);
   check(sheet.wounds.max > 0 && sheet.wounds.value === sheet.wounds.max, "3. it is handed over whole", sheet.wounds);
   const coin3 = await purse(D.id);
   check(coin0 - coin3 === 75 * 240 + 2 * (probe.beast?.bp ?? 0), "3. the coin left the purse at the book's prices", { coin0, coin3, horse: probe.beast?.bp });
@@ -508,6 +521,11 @@ try {
   info(`9. ${c9}`);
   check(J(await payCards(PH, t9e, 1)) === "[40]" && !!(await newDigest(d9, [`${HN}`, "paid"])) && h9 - (await purse(H.id)) === 40, "9. twenty miles inside a public coach: a 40 pence card, paid by its own player", { c9, before: h9, after: await purse(H.id) });
   await dropOwed();
+
+  // the barrels on the wagon again: with eighty Encumbrance on their back nobody carries a chair
+  const back9 = await inPage(({ id, name }) => game.actors.get(id).items.find((i) => i.name === name)?.id ?? null, { id: D.id, name: BARREL });
+  info(`9. Load the barrels again: ${await PD.press(D.id, "load", W, { item: back9, amount: "8" })}`);
+  check(await waitFor(async () => (await goodsOn(W)).find((g) => g.name === BARREL)?.n === 9, 15000) === true, "9. all nine barrels are on the wagon", await goodsOn(W));
 
   // ---------- 7. a handcart and a chair ----------
   info(`7. ${HN} gets off: ${await PH.press(H.id, "getoff", W)}`);

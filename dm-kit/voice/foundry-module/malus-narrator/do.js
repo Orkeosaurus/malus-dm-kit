@@ -70,8 +70,9 @@
 //                                                player's animal as the NPC's mount; a skycraft for the mount puts the NPC
 //                                                aboard it (sky.js, mounts #111 Build 3), dismount from a landed one
 //   hitch {animal, vehicle} | unhitch {animal}   the DM's own animal into a cart's, wagon's or coach's harness, or out of
-//                                                it (driven vehicles #131, vehicle.js MalusVehicle.line); a player's
-//                                                animal is refused (Rule Zero: its player hitches it by the panel)
+//                                                it (driven vehicles #131, vehicle.js MalusVehicle.line); hitch
+//                                                refuses a player's animal (Rule Zero: its player hitches it by the
+//                                                panel), unhitch lets any out (a harness cut in a fight)
 //   advantage {token, by | value}                a fighter's Advantage, by the system's own setAdvantage (issue #86): +N or
 //                                                -N changes it, a number sets it; only in a fight on the players' map
 //                                                and only for a token in it; the answer is the fact "<name> has N"

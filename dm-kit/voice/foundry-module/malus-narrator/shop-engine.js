@@ -208,7 +208,7 @@ export function haggle({ pc = "The PC", trader = "the trader", sl, vs, skill = n
 }
 
 // ---------------------------------------------------------------- fares (Core p. 262, "Travel Costs")
-// in pence: per mile, per town district, or per 20 yards (a part of it counts whole). one, many: how it is said
+// in pence: per mile, per town district, or per 20 yards (a part of it counts whole)
 const FARES = {
   coach: { d: 2, per: "miles", where: "inside a coach" }, "coach top": { d: 1, per: "miles", where: "on top of a coach" },
   "barge cabin": { d: 5, per: "miles", where: "in a barge's cabin" }, "barge deck": { d: 2, per: "miles", where: "on a barge's deck" },

@@ -399,7 +399,7 @@ const WAGON = { pack: "wfrp4e-eis.actors", id: "e1", name: "Light Wagon", gc: 75
 function vehicles() {
   const sold = [];
   globalThis.MalusVehicle = { sheetFor: async (n) => (/^(light )?wagon$/i.test(n) ? WAGON : null), forSale: (pc, n) => (/wagon/i.test(n) ? { id: "vW", name: "Miri's Light Wagon", gc: 75 } : null),
-    sold: async (pc, id) => { sold.push([pc.name, id]); } };
+    vehiclesOf: () => (sold.length ? [] : [{ id: "vW" }]), sold: async (pc, id) => { sold.push([pc.name, id]); } };
   return sold;
 }
 
@@ -413,6 +413,9 @@ test("a wagon: found at its book's price, its stock rolled, offered by a pay car
   const r = await S.act("campaign", { op: "offer", to: "Miri", items: [{ item: "Light Wagon", price: "70 GC" }] }, ctx());
   assert.match(r, /Miri's pay card: Light Wagon for 70 GC, whispered to Sable/);
   assert.equal(PAYS[0].amt, "70gc0ss0bp");
+  assert.match(await S.act("campaign", { op: "offer", to: "Miri", items: [{ item: "Light Wagon", qty: 2 }] }, ctx()), /Light Wagon for 75 GC, 2 of them, a card each, whispered/);
+  assert.equal(PAYS.length, 3);
+  assert.match(await S.act("campaign", { op: "offer", to: "Miri", items: [{ item: "Light Wagon", qty: 9 }] }, ctx()), /4 at a time at most/);
   const paid = await S.settle({ user: "uS", bp: 70 * 240 });
   assert.deepEqual(paid, { line: "Bill: Miri paid 70 GC for a Light Wagon.", space: "campaign", for: "a Light Wagon", vehicle: { pack: "wfrp4e-eis.actors", id: "e1", name: "Light Wagon" }, actor: miri.id });
 });
@@ -431,6 +434,12 @@ test("a vehicle sold: the same Sell card; the coin in, then the table's window h
   game.user = game.users.get("uG");
   for (const f of HOOKS.updateActor) f(miri, { flags: { world: { malusSales: true } } });
   assert.deepEqual(sold, [["Miri Starling", "vW"]]);
+  // a second card for it, still open, gives no coin for a vehicle already handed over
+  miri.flags.world.malusSales.push({ id: "again", vehicle: "vW", name: "Miri's Light Wagon", bp: 7200, stage: "open", at: Date.now() });
+  game.user = game.users.get("uS");
+  const now = purse(miri);
+  assert.match(await S.pressSell(miri, "again"), /^failed: Miri's Light Wagon is no longer theirs/);
+  assert.equal(purse(miri), now);
 });
 
 test("a fare: the pay card at the book's price, worked out, not typed", async () => {

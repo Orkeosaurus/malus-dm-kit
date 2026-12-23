@@ -14,7 +14,7 @@ When: a cart, wagon, coach, handcart, chair or litter is bought, hitched, boarde
 - **Journeys:** `travel {stages: N, days: D, by: "<vehicle>"}` says who sets the pace, who drives and who walks;
   `by: "coach"` is a public one (Move 6, its own drivers). Each Stage `travel {stage, of, by, road: "bad"?}`: no Test on
   a good road for a driver with Drive; one with none, on a bad road, or in rain or worse. Ask who drives and who rides,
-  then add `driver: "<name>"`, `aboard: "all"` or names. A failure costs time, you say how.
+  then add `driver: "<name>"` (or who is at the handles), `aboard: "all"` or names. A failure costs time, you say how.
   `travel {pace: "trot", hours, by}` keeps the team's limits; `travel {run: <miles>, by}` tests every mile.
 - **Fares:** `shop bill {to, fare: {by: "coach" | "coach top" | "barge cabin" | "barge deck" | "cab" | "ferry", miles: N}}`
   (`districts` for a cab, `yards` for a ferry): the book's price.
