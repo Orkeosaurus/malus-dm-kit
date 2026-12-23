@@ -7,11 +7,12 @@
 //   days(space, from, to)   the world's lines for game days from+1 .. to (the helper's runDays: pass, tick, a hand move)
 //   statusLine(space)       the one line status gains
 //   act(space, args)        the helper's `world` action: news, sheet (Build 3), heard, history, about, today, test; from Build 2 (the
-//                           chain) gone, avert, delay, restore, who, newparty, reset
+//                           chain) gone, avert, delay, restore, who, newparty, reset; from the branching timeline (#45)
+//                           weaken, changed
 //   health()                for Check Malus: how many events loaded, or why not
 // Day numbers are the DM Helper's own: whole days of world time, counted from midnight by the active calendar.
 // The world state is flag world.dmHelperWorld on that space's helper journal ("DM Helper" or "DM Helper (Sandbox)"):
-// seed, start, averted, gone, delayed (each with its day and why), done, told, heard, warned, here (region states the
+// seed, start, averted, gone, delayed, weakened (each with its day and why), done, told, heard, warned, here (region states the
 // party was last found in), ended, tests, v, and noSpotSaid (the no-place line
 // was said once). The sandbox has its own. A sandbox reset puts back the helper's start (sandbox.js restoreHelper),
 // so the sandbox's world goes back to what it was when the sandbox was built, or to none.
@@ -22,7 +23,7 @@ import * as E from "./world-engine.js";
 import { activeSpace, helperJournalName } from "./space.js";
 
 const FLAG = "dmHelperWorld";
-const BUILD = "world 2026-12-04 sheet b";   // change it when world.js or world-engine.js changes
+const BUILD = "world 2026-12-23 branching";   // change it when world.js or world-engine.js changes
 const file = () => `worlds/${game.world.id}/dm-helper/timeline.json`;
 const CAL = () => globalThis.CALENDARIA?.api ?? null;
 let data = null, dataError = null, calCache = null, calError = null;
@@ -101,7 +102,7 @@ const readWorld = (space) => journalOf(space)?.getFlag("world", FLAG) ?? null;
 async function save(space, st) {
   const j = journalOf(space);
   if (!j) return;
-  // replace the whole flag: an update merges nested objects, so a key deleted from gone, averted or delayed (restore,
+  // replace the whole flag: an update merges nested objects, so a key deleted from gone, averted, delayed or weakened (restore,
   // test clear) would otherwise stay in the stored state (PC step 2026-12-04, check 8c)
   await j.unsetFlag("world", FLAG);
   await j.setFlag("world", FLAG, st);

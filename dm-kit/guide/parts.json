@@ -307,7 +307,9 @@
     "DM Helper/world/gone",
     "DM Helper/world/avert",
     "DM Helper/world/delay",
+    "DM Helper/world/weaken",
     "DM Helper/world/restore",
+    "DM Helper/world/changed",
     "DM Helper/world/who",
     "DM Helper/world/newparty",
     "DM Helper/world/reset"

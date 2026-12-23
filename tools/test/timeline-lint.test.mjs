@@ -94,6 +94,56 @@ test("links: needs, any and ends exist; no loops; nothing dated before what it n
   has(errs, /2 records end the world/);
 });
 
+// the branching timeline (#45; brief project-files/briefs/branching-timeline.md, "Design" section 1)
+const lean = (on, more = {}) => ({ on, strength: "medium", effect: "smaller", because: "the same made-up lord rides in both.", src: { book: "Made-up Book", ref: "p. 2" }, ...more });
+
+test("leans and an alternative: a clean made-up set passes, and is counted", () => {
+  const d = data([ev("e-2512-a", { y: 2512 }), ev("e-2513-b", { y: 2513 }, { needs: ["e-2512-a"], leans: [lean("p-x"), lean("e-2512-c", { strength: "strong", effect: "later", days: 40 })] }),
+    ev("e-2512-c", { y: 2512 }, { leans: [lean("e-2512-a", { strength: "loose", effect: "stops" })] }), ev("e-2513-d", { y: 2513 }, { instead: "e-2513-b" })],
+  [{ id: "p-x", name: "A made-up thing", kind: "thing", stat: null }]);
+  assert.deepEqual(faults(d), []);
+  const { counts } = lint(d);
+  assert.deepEqual(counts.leans, { total: 3, strong: 1, medium: 1, loose: 1, smaller: 1, later: 1, stops: 1 });
+  assert.equal(counts.alternatives, 1);
+});
+
+test("leans: each fault is named", () => {
+  const one = (l, more = {}) => faults(data([ev("e-2512-a", { y: 2512 }), ev("e-2513-b", { y: 2513 }, { leans: [l], ...more }), ev("e-2520-z", { y: 2520 })],
+    [{ id: "p-x", name: "A made-up thing", kind: "thing", stat: null }]));
+  has(faults(data([ev("e-2513-b", { y: 2513 }, { leans: "e-2512-a" })])), /e-2513-b: leans is not a list/);
+  has(one(lean("e-9999-gone")), /e-2513-b: leans names e-9999-gone, which does not exist/);
+  has(one(lean("e-2513-b")), /e-2513-b: leans names itself/);
+  has(one(lean("e-2512-a", { strength: "huge" })), /lean on e-2512-a: strength huge is not one of strong, medium, loose/);
+  has(one(lean("e-2512-a", { effect: "bigger" })), /lean on e-2512-a: effect bigger is not one of smaller, later, stops/);
+  has(one(lean("e-2512-a", { days: 9 })), /lean on e-2512-a: days only goes with later/);
+  for (const days of [0, -3, 1.5, "9"]) has(one(lean("e-2512-a", { effect: "later", days })), /lean on e-2512-a: days is not a whole number above 0/);
+  has(one(lean("e-2512-a", { because: " " })), /lean on e-2512-a: no because/);
+  has(one(lean("e-2512-a", { because: "x".repeat(121) })), /lean on e-2512-a: because is 121 characters, over 120/);
+  has(one(lean("e-2512-a", { src: { book: "X" } })), /lean on e-2512-a: src needs book and ref/);
+  has(one(lean("e-2512-a", { strength: "strong", effect: "stops" })), /lean on e-2512-a: a strong lean that stops is a strict need/);
+  has(one(lean("e-2512-a", { why: "x" })), /lean on e-2512-a: unknown field why/);
+  has(one(lean("e-2512-a"), { needs: ["e-2512-a"] }), /both needs and leans on e-2512-a/);
+  has(one(lean("p-x"), { any: ["p-x", "e-2512-a"] }), /both needs and leans on p-x/);
+  has(one(lean("e-2520-z")), /e-2513-b: dated before e-2520-z, which it leans on/);
+  has(faults(data([ev("e-2512-a", { y: 2512 }), ev("e-2513-b", { y: 2513 }, { leans: [lean("e-2512-a"), lean("e-2512-a", { strength: "loose" })] })])), /leans on e-2512-a twice/);
+  has(faults(data([ev("e-2512-a", { y: 2512 }, { leans: [lean("e-2512-b")] }), ev("e-2512-b", { y: 2512 }, { needs: ["e-2512-a"] })])), /a loop: e-2512-a -> e-2512-b -> e-2512-a/);
+});
+
+test("alternatives: the event it stands in for exists, a book says so, one each, and never the end", () => {
+  const errs = faults(data([ev("e-2512-a", { y: 2512 }), ev("e-2512-b", { y: 2512 }, { instead: "e-2512-a" }), ev("e-2512-c", { y: 2512 }, { instead: "e-2512-a" }),
+    ev("e-2512-d", { y: 2512 }, { instead: "e-9999-gone" }), ev("e-2512-e", { y: 2512 }, { instead: "e-2512-e" }),
+    ev("e-2512-f", { y: 2512 }, { instead: "e-2512-b", src: [{ book: "A wiki", ref: "a page", tier: 4 }] }), ev("e-2512-g", { y: 2512 }, { instead: "e-2512-d", end: true }),
+    ev("e-2512-h", { y: 2512 }, { instead: "e-2512-f", needs: ["e-2512-f"] })]));
+  has(errs, /e-2512-c: instead names e-2512-a, which already has the alternative e-2512-b/);
+  has(errs, /e-2512-d: instead names e-9999-gone, which is not an event/);
+  has(errs, /e-2512-e: instead names itself/);
+  has(errs, /e-2512-f: an alternative needs a source of tier 1 to 3/);
+  has(errs, /e-2512-g: an alternative is not the end record/);
+  has(errs, /e-2512-h: both stands in for e-2512-f and needs or leans on it/);
+  // what an event leans on may not itself stand in for that event
+  has(faults(data([ev("e-2512-a", { y: 2512 }, { leans: [lean("e-2512-b")] }), ev("e-2512-b", { y: 2512 }, { instead: "e-2512-a" })])), /a loop: e-2512-a -> e-2512-b -> e-2512-a/);
+});
+
 test("the real timeline passes the lint", () => {
   const { errors, counts } = lint(REAL);
   assert.deepEqual(errors, []);
@@ -108,6 +158,7 @@ test("the real timeline: news needs what folk say, and no book markup or quotes 
       assert.ok(!/\[\[|\]\]/.test(t), `${e.id} ${k} carries the finder's date marks`);
       assert.ok(!/["“”]/.test(t), `${e.id} ${k} carries a quotation mark`);
     }
+    for (const l of e.leans ?? []) assert.ok(!/["“”]|\[\[|\]\]/.test(l.because), `${e.id}: a lean's because carries a quotation or date mark`);
   }
   assert.ok(/our own words/.test(REAL.about));
 });

@@ -2,7 +2,9 @@
 
     python3 -m unittest discover -s tools/timeline -p "test_*.py"
 """
+import contextlib
 import importlib.util
+import io
 import json
 import os
 import tempfile
@@ -130,6 +132,75 @@ class BuildTest(unittest.TestCase):
                                   "--fixes", fpath]), 0)
         with open(out) as f:
             self.assertEqual(json.load(f)["events"][0]["needs"], ["e-2512-x"])
+
+    # the branching timeline (#45): leans and alternatives come in through the fixes file
+    LORD = {"id": "p-lord", "name": "A Lord", "kind": "person", "stat": None}
+
+    def on_top(self, events, cands, fixes, recs=None):
+        """--add on a made-up file: (exit code, the file as it was, the file as it is, what was printed)."""
+        d = tempfile.mkdtemp()
+        out, cpath, ppath, fpath, rpath = (os.path.join(d, n) for n in ("timeline.json", "c.jsonl", "places.json", "f.json", "r.json"))
+        old = {"version": 1, "pillars": [self.LORD], "events": events}
+        with open(cpath, "w") as f:
+            f.write("\n".join(json.dumps(c) for c in cands) + "\n")
+        for path, obj in ((out, old), (ppath, PLACES), (fpath, fixes), (rpath, recs or [])):
+            with open(path, "w") as f:
+                json.dump(obj, f)
+        said = io.StringIO()
+        with contextlib.redirect_stdout(said):
+            code = bt.main(["--cands", cpath, "--places", ppath, "--out", out, "--add", "--fixes", fpath]
+                           + (["--records", rpath] if recs else []))
+        with open(out) as f:
+            return code, old, json.load(f), said.getvalue()
+
+    @staticmethod
+    def event(i, y, **k):
+        return {"id": i, "when": {"y": y}, "order": 1, "where": {"name": "Aldorf"}, "size": 3, "tags": [], "what": "An old one.",
+                "say": "They say old.", "adventure": None, "src": [{"book": "Book 1", "ref": "p. 9", "tier": 1}], **k}
+
+    def test_leans_and_needs_go_onto_events_already_in_the_file(self):
+        events = [self.event("e-2512-aldorf", 2512), self.event("e-2514-aldorf", 2514)]
+        because = "The same made-up lord leads both."
+        fixes = {"e-2514-aldorf": {"needs": ["p-lord"], "leans": [
+            {"on": "e-2512-aldorf", "strength": "medium", "effect": "smaller", "because": because, "cand": ["c2", "c1"]},
+            {"on": "p-lord", "strength": "strong", "effect": "later", "days": 40, "because": because, "cand": "c1"}]}}
+        code, old, got, said = self.on_top(events, [cand("c1", 1), cand("c2", 2, tier=2)], fixes)
+        self.assertEqual(code, 0, said)
+        self.assertEqual(got["events"][0], old["events"][0])
+        self.assertEqual(got["events"][1], {**old["events"][1], "needs": ["p-lord"], "leans": [
+            {"on": "e-2512-aldorf", "strength": "medium", "effect": "smaller", "because": because, "src": {"book": "Book 2", "ref": "p. 2"}},
+            {"on": "p-lord", "strength": "strong", "effect": "later", "days": 40, "because": because, "src": {"book": "Book 1", "ref": "p. 1"}}]})
+        self.assertIn("leans: 2 (strong 1, medium 1, loose 0; smaller 1, later 1, stops 0); alternatives: 0", said)
+        self.assertNotIn("lord", said)                 # counts only
+
+    def test_a_leans_because_is_checked_for_copied_words_and_length_and_needs_its_passage(self):
+        events = [self.event("e-2512-aldorf", 2512), self.event("e-2514-aldorf", 2514)]
+        def lean(**k):
+            return {"e-2514-aldorf": {"leans": [{"on": "e-2512-aldorf", "strength": "loose", "effect": "smaller", "because": "Ours.", "cand": "c1", **k}]}}
+        for fixes, words in ((lean(because="The miller was crowned king of all the turnips."), "because shares 1 run"),
+                             (lean(because="x" * 121), "because is 121 characters, over 120"),
+                             (lean(cand=None), "names no passage"), (lean(cand="c9"), "c9, which is not in the candidates"),
+                             ({"e-2514-aldorf": {"size": 5}}, "size: only needs, leans and instead"),
+                             ({"e-1999-none": {"leans": []}}, "neither a candidate nor an event")):
+            code, old, got, said = self.on_top(events, [cand("c1", 1)], fixes)
+            self.assertEqual((code, got), (1, old), words)
+            self.assertIn(words, said)
+
+    def test_an_alternative_with_no_date_takes_the_window_of_the_event_it_stands_in_for(self):
+        events = [self.event("e-2514-aldorf", 2514, when={"y": 2514, "season": "spring"})]
+        fixes = {"c1": {"instead": "e-2514-aldorf", "leans": [{"on": "p-lord", "strength": "loose", "effect": "smaller", "because": "Ours."}]}}
+        code, _, got, said = self.on_top(events, [cand("c1", 1)], fixes, [rec("c1", place="Port", when=None)])
+        self.assertEqual(code, 0, said)
+        by = {e["id"]: e for e in got["events"]}
+        self.assertEqual(by["e-2514-port"]["when"], {"y": 2514, "season": "spring"})
+        self.assertEqual(by["e-2514-port"]["instead"], "e-2514-aldorf")
+        self.assertEqual(by["e-2514-port"]["leans"][0]["src"], {"book": "Book 1", "ref": "p. 1"})   # its own passage
+        self.assertIn("alternatives: 1", said)
+
+    def test_adding_nothing_changes_no_record(self):
+        events = [self.event("e-2512-aldorf", 2512), self.event("e-2514-aldorf", 2514, leans=[{"on": "p-lord"}], instead="e-2512-aldorf")]
+        code, old, got, _ = self.on_top(events, [cand("c1", 1)], {})
+        self.assertEqual((code, got["events"], got["pillars"]), (0, old["events"], old["pillars"]))
 
     def test_shared_runs(self):
         self.assertEqual(bt.shared_runs("he was crowned king of all the turnips today", SOURCE), ["was crowned king of all the turnips"])

@@ -4,13 +4,13 @@
 // It is given:
 //   data  the world timeline (dm-kit/foundry/timeline.json): events, pillars, places, regions, far lands, reach
 //   state the world state of one game world (world.js keeps it in a flag): {seed, start, averted, gone, delayed,
-//         done, told, heard, warned, ended, tests, v, noSpotSaid} (newWorld makes one; tests are the sandbox's made-up
+//         weakened, done, told, heard, warned, ended, tests, v, noSpotSaid} (newWorld makes one; tests are the sandbox's made-up
 //         events; noSpotSaid is world.js's, set once it has said the party has no place on the travel maps)
 //   cal   a small calendar adapter: day(y, m, d) -> day number; monthDays(y, m); fest(y, name) -> day number;
 //         start(y) -> the first day of year y; ymd(n) -> {y, m?, d?, fest?}; monthName(m), festName(f) for words
 //         (plainCalendar, and anchoredCalendar for the game's own day numbers)
 // The DM Helper's `world` action is ask(); its status line is statusText() (engine half, tools/test/world-ask.test.mjs).
-// Nothing here asks a model for anything: the dates, the news and the cancelling are worked out from the one data
+// Nothing here asks a model for anything: the dates, the news, the cancelling and the ripples are worked out from the one data
 // file, and the words in every line are the file's own. GENERIC: no setting, place or person name lives in this
 // file; they live in the data.
 
@@ -87,7 +87,7 @@ export function rolledDays(data, state, cal) {
     if (!isWorldEvent(e)) continue;
     const w = windowOf(e.when, cal);
     win[e.id] = w;
-    const k = `${w[0]}:${w[1]}`;
+    const k = `${w[0]}:${w[1]}${e.instead ? `:${e.id}` : ""}`;   // an alternative rolls alone, so it moves nobody else's day
     if (!groups.has(k)) groups.set(k, []);
     groups.get(k).push(e);
   }
@@ -103,84 +103,207 @@ export function rolledDays(data, state, cal) {
 }
 
 // ---------- the plan (decision 6): the future as it now stands, worked out fresh each time, never stored ----------
-// -> {days: {id: day}, happens: Set of ids, order: [ids in day order], why: {id: reason it does not happen}}
-export function plan(data, state, cal) {
-  const ev = byId(data);
-  const { day: rolled } = rolledDays(data, state, cal);
-  const st = state ?? {};
-  const start = Number.isFinite(st.start) ? st.start : -Infinity;
-  const averted = new Set(Object.keys(st.averted ?? {}));
-  // gone: {pillarId: day it went, or {day, why}}; delayed: {eventId: days, or {days, day, why}} (Build 2 keeps the why)
-  const gone = Object.fromEntries(Object.entries(st.gone ?? {}).map(([k, v]) => [k, v && typeof v === "object" ? v.day : v]));
-  const delayed = Object.fromEntries(Object.entries(st.delayed ?? {}).map(([k, v]) => [k, v && typeof v === "object" ? v.days : v]));
-  const done = new Set(st.done ?? []);            // happened in this running world: never undone
-  const pillars = new Set((data.pillars ?? []).map((p) => p.id));
-  // a delay moves an event and everything that needs it, directly or through others
-  const shift = {};
-  const dependents = new Map();
-  for (const e of ev.values()) for (const n of [...(e.needs ?? []), ...(e.any ?? [])]) {
-    if (!dependents.has(n)) dependents.set(n, []);
-    dependents.get(n).push(e.id);
-  }
-  for (const [id, d] of Object.entries(delayed)) {
-    const seen = new Set(), q = [id];
-    while (q.length) {
-      const x = q.shift();
-      if (seen.has(x)) continue;
-      seen.add(x);
-      shift[x] = (shift[x] ?? 0) + Number(d || 0);
-      for (const y of dependents.get(x) ?? []) q.push(y);
-    }
-  }
-  // day order with "never on or before what it needs" (topological: an event waits for what it needs)
-  const days = {};
-  const visiting = new Set();
+// Ripples (the branching timeline, #45; brief project-files/briefs/branching-timeline.md, "Design" section 2): a mark
+// (gone, averted, delayed, weakened) is step 0. What strictly needs a thing that no longer happens does not happen
+// either, all the way down and at the same step. What only leans on it changes by a roll of the world's own seed, one
+// step further on, and nothing leans further than step 2. A mark reaches only what comes after the day it was made.
+export const LATER_DAYS = 100;                     // a lean that moves an event and names no span: one season (ours)
+const STRENGTHS = ["loose", "medium", "strong"];   // of three rolls, one, two or all three carry
+const EFFECTS = ["stops", "later", "smaller"];     // the strongest first
+const PASSES = 12;                                 // the passes settle in three or so; this only stops a loop the lint missed
+// does this lean carry in this world? `lower` drops it one strength; below loose nothing carries
+const carries = (seed, id, lean, lower) =>
+  hash(`${seed}|ripple|${id}|${lean.on}`) % 3 <= STRENGTHS.indexOf(lean.strength) - (lower ? 1 : 0);
+const linksOf = (e) => [...(e.needs ?? []), ...(e.any ?? [])];
+// how a change got to an event: from `c`, the mark or the change before it, by way of `through` on `on`
+const traceOf = (c, through, on, step = c.step) => ({ by: c.by, step, through, on, day: c.day });
+const markTrace = (id, m) => ({ by: id, step: 0, through: "mark", on: id, day: m.day });
+// the marks of play, {id: {day, why, days?}} each; an entry may be the bare day, or a delay's bare number of days
+function marksOf(st) {
+  const read = (o, bare) => Object.fromEntries(Object.entries(o ?? {}).map(([k, v]) => [k, v && typeof v === "object" ? v : { [bare]: v }]));
+  return { gone: read(st.gone, "day"), averted: read(st.averted, "day"), delayed: read(st.delayed, "days"), weakened: read(st.weakened, "day") };
+}
+// each first day moved on until no event falls on or before what `links` ties it to
+function follow(ev, first, links) {
+  const days = {}, path = new Set();
   const dayOf = (id) => {
     if (id in days) return days[id];
-    if (!(id in rolled)) return null;
-    if (visiting.has(id)) return rolled[id];
-    visiting.add(id);
-    let d = rolled[id] + (shift[id] ?? 0);
-    const e = ev.get(id);
-    for (const n of [...(e.needs ?? []), ...(e.any ?? [])]) {
-      if (pillars.has(n)) continue;
+    if (!(id in first)) return null;                   // a pillar, or an event that waits for an adventure
+    if (path.has(id)) return first[id];
+    path.add(id);
+    let d = first[id];
+    for (const n of links(ev.get(id))) {
       const nd = dayOf(n);
       if (nd !== null && d <= nd) d = nd + 1;
     }
-    visiting.delete(id);
+    path.delete(id);
     days[id] = d;
     return d;
   };
-  for (const id of Object.keys(rolled)) dayOf(id);
-  const order = Object.keys(days).sort((a, b) => days[a] - days[b] || String(a).localeCompare(String(b)));
-  const happens = new Set(), why = {};
-  const pillarEnd = {};                       // pillarId -> day an event that happens ends it
-  const holdsAt = (n, d) => {
-    if (pillars.has(n)) {
-      if (Number.isFinite(gone[n]) && gone[n] <= d) return false;
-      if (n in gone && !Number.isFinite(gone[n])) return false;
-      if (Number.isFinite(pillarEnd[n]) && pillarEnd[n] < d) return false;
-      return true;
+  for (const id of Object.keys(first)) dayOf(id);
+  return days;
+}
+// -> {days: {id: day}, happens: Set of ids, order: [ids in day order], why: {id: reason it does not happen},
+//     size: {id: size in this world}, changed: {id: {stopped?, smaller?, later?}}, standing: {id: how},
+//     book: the plan of the same world with nothing marked (this one, when nothing is)}
+// changed holds only what differs from the books because of a mark. Each entry says how it got there: {by: the mark's
+// event or pillar, step, through: "mark" | "needs" | the lean's strength, on: what it needs or leans on, day: the
+// mark's day}, and `later` its days. standing: {id of an alternative that happens: the way there, "instead" of `on`}.
+export function plan(data, state, cal) {
+  const st = state ?? {}, ev = byId(data), marks = marksOf(st);
+  const { day: rolled } = rolledDays(data, st, cal);
+  const w = { ev, marks, seed: String(st.seed ?? "0"), start: Number.isFinite(st.start) ? st.start : -Infinity,
+    done: new Set(st.done ?? []),                  // happened in this running world: never undone
+    pillars: new Set((data.pillars ?? []).map((p) => p.id)), needers: new Map(),
+    // by the book an event comes after what it needs and after what it leans on, whatever the hidden days rolled
+    bookDays: follow(ev, rolled, (e) => [...linksOf(e), ...(e.leans ?? []).map((l) => l.on)]) };
+  for (const e of ev.values()) for (const n of linksOf(e)) w.needers.set(n, [...(w.needers.get(n) ?? []), e.id]);
+  const marked = Object.values(marks).some((m) => Object.keys(m).length);
+  const book = marked ? settle({ ...w, marks: marksOf({}), done: new Set() }, null) : null, P = settle(w, book);
+  return { ...P, book: book ?? P };
+}
+// A ripple that moves an event changes the days, and an event that does not happen may call up an alternative, so the
+// way through is walked again with those in it, until what it finds is what it walked with.
+function settle(w, book) {
+  let P = null, was = "[{},{}]";
+  for (let k = 0; k < PASSES; k++) {
+    P = walk(w, book, P?.moves ?? {}, P?.standing ?? {});
+    const now = JSON.stringify([P.moves, P.standing]);
+    if (now === was) break;
+    was = now;
+  }
+  return P;
+}
+// one way through the events in day order. book: the same world with nothing marked (null when this is that one);
+// moves: the ripples' own, {id: {days, trace}}, and stands: the alternatives that happen, both from the pass before
+function walk(w, book, moves, stands) {
+  const { ev, marks, seed, start, done, pillars, needers, bookDays } = w;
+  // a move takes along everything that needs the event, directly or through others
+  const shift = {}, moved = {};
+  const move = (id, days, trace) => {
+    const seen = new Set(), q = [[id, trace]];
+    while (q.length) {
+      const [x, t] = q.shift();
+      if (seen.has(x)) continue;
+      seen.add(x);
+      shift[x] = (shift[x] ?? 0) + days;
+      if (!moved[x] || Math.abs(days) > Math.abs(moved[x].days)) moved[x] = { ...t, days };
+      for (const y of needers.get(x) ?? []) q.push([y, traceOf(t, "needs", x)]);
     }
-    return happens.has(n) && days[n] < d;
+  };
+  for (const [id, m] of Object.entries(marks.delayed)) move(id, Number(m.days || 0), markTrace(id, m));
+  for (const [id, m] of Object.entries(moves)) move(id, m.days, m.trace);
+  // an alternative comes after the day of the mark that called it up
+  const firstDay = (id) => Math.max(bookDays[id], (stands[id]?.day ?? -Infinity) + 1) + (shift[id] ?? 0);
+  const days = follow(ev, Object.fromEntries(Object.keys(bookDays).map((id) => [id, firstDay(id)])), linksOf);
+  const order = Object.keys(days).sort((a, b) => days[a] - days[b] || String(a).localeCompare(String(b)));
+
+  const happens = new Set(), why = {}, size = {}, changed = {}, found = {};
+  // by the book, or already happened here; an alternative is never the past by the book
+  const past = (id, d) => done.has(id) || (d < start && !ev.get(id).instead);
+  const goneBy = (p, d) => p in marks.gone && !(marks.gone[p].day > d);
+  const lacks = (e, holds) => {                                       // the strict needs that fail, or null
+    const need = (e.needs ?? []).filter((n) => !holds(n)), any = e.any ?? [];
+    if (need.length) return { failed: need, why: `needs ${need.join(", ")}` };
+    return any.length && !any.some(holds) ? { failed: any, why: `needs one of ${any.join(", ")}` } : null;
+  };
+  const ended = {};                                                   // pillar -> {day, by}: the first event that ends it
+  // what took a pillar away by day d, when the books still have it then: its mark, or an event that ended it sooner
+  const lost = (p, d) => {
+    if (goneBy(p, d)) return markTrace(p, marks.gone[p]);
+    const end = ended[p];
+    return end?.day < d && !(book?.ended[p]?.day < d) ? stands[end.by] ?? moved[end.by] ?? null : null;
+  };
+  // the change behind the things that failed: the one furthest from its mark
+  const behind = (failed, d) => {
+    let t = null;
+    for (const n of failed) {
+      const c = pillars.has(n) ? lost(n, d) : changed[n]?.stopped ?? struck[n]?.trace;
+      if (c && (!t || c.step > t.step)) t = traceOf(c, "needs", n);
+    }
+    return t;
+  };
+  // First what the marks stop by strict needs alone, all of it step 0. It does not wait for its day: an event held up
+  // and then averted is known not to come before the day it was held up to.
+  const struck = {};
+  const strike = (id) => {
+    if (id in struck) return struck[id];
+    struck[id] = null;                                                // a loop, which the lint refuses, ends here
+    const e = ev.get(id), d = days[id];
+    if (d === undefined || past(id, d)) return null;
+    if (id in marks.averted) return (struck[id] = { trace: markTrace(id, marks.averted[id]) });
+    const no = lacks(e, (n) => (pillars.has(n) ? !goneBy(n, d) : !strike(n)));
+    return no ? (struck[id] = { trace: behind(no.failed, d) }) : null;
+  };
+  for (const id of order) if (strike(id) && book?.happens.has(id)) changed[id] = { stopped: struck[id].trace };
+
+  // what an event leans on, when that has changed: its trace, and `lower`: whether the lean rolls one strength lower.
+  // Only moved in time is no change here.
+  const leanedOn = (n, d) => {
+    const off = pillars.has(n) ? lost(n, d) : changed[n]?.stopped, c = off ?? changed[n]?.smaller;
+    return c && c.step <= 1 ? { ...c, lower: !off || c.step === 1 } : null;
+  };
+  // the ripples that reach an event: [{effect, days, trace}], the strongest first
+  const ripples = (e, d) => {
+    const got = [];
+    for (const l of e.leans ?? []) {
+      const c = leanedOn(l.on, d);
+      if (!c || !(Number.isFinite(c.day) ? c.day < d : !done.has(e.id)) || !carries(seed, e.id, l, c.lower)) continue;
+      const effect = l.effect === "stops" && c.lower ? "smaller" : l.effect;
+      if (e.end && effect !== "later") continue;                      // the end is stopped only through its strict needs
+      got.push({ effect, days: effect === "later" ? Number(l.days ?? LATER_DAYS) : 0,
+        trace: traceOf(c, l.strength, l.on, c.step + 1) });
+    }
+    return got.sort((a, b) => EFFECTS.indexOf(a.effect) - EFFECTS.indexOf(b.effect) || b.days - a.days || a.trace.step - b.trace.step);
   };
   for (const id of order) {
-    const e = ev.get(id), d = days[id];
-    let ok;
-    if (done.has(id) || d < start) ok = true;                       // by the book, or already happened here
-    else if (averted.has(id)) { ok = false; why[id] = "averted"; }
-    else {
-      const need = (e.needs ?? []).filter((n) => !holdsAt(n, d));
-      const any = e.any ?? [];
-      ok = !need.length && (!any.length || any.some((n) => holdsAt(n, d)));
-      if (!ok) why[id] = need.length ? `needs ${need.join(", ")}` : `needs one of ${any.join(", ")}`;
+    const e = ev.get(id), d = days[id], waits = e.instead && !stands[id];
+    let stopped = null, smaller = null, ok = past(id, d);
+    if (!ok && id in marks.averted) [stopped, why[id]] = [markTrace(id, marks.averted[id]), "averted"];
+    else if (!ok && waits) why[id] = `happens only if ${e.instead} does not`;
+    else if (!ok) {
+      const no = lacks(e, (n) => (pillars.has(n) ? !goneBy(n, d) && !(ended[n]?.day < d) : happens.has(n) && days[n] < d));
+      ok = !no;
+      if (no) {
+        why[id] = no.why;
+        // a pillar the books end by then: the event came too late, so what moved it is behind this
+        stopped = behind(no.failed, d) ?? (moved[id] ? traceOf(moved[id], "needs", no.failed[0]) : null);
+      }
     }
-    if (ok) {
-      happens.add(id);
-      for (const p of e.ends ?? []) if (!Number.isFinite(pillarEnd[p]) || pillarEnd[p] > d) pillarEnd[p] = d;
+    if (book && id in marks.weakened && !e.end) smaller = markTrace(id, marks.weakened[id]);
+    // a marked event is as its mark has it; every other one takes the strongest ripple that reaches it
+    if (book && d >= start && !(id in marks.averted || id in marks.delayed || id in marks.weakened)) {
+      const got = ripples(e, d), later = got.find((r) => r.effect === "later");
+      if (later) found[id] = later;                                   // kept even if it then does not happen: it was moved first
+      if (ok && got[0]?.effect === "stops" && !done.has(id)) { ok = false; stopped = got[0].trace; why[id] = `leans on ${stopped.on}`; }
+      else if (got[0]?.effect === "smaller") smaller = got[0].trace;
     }
+    size[id] = Math.max(1, Number(e.size ?? 1) - (smaller ? 1 : 0));
+    if (book?.happens.has(id) || stands[id]) {
+      const by = stands[id] ? shift[id] ?? 0 : days[id] - book.days[id];
+      if (!ok) { if (stopped) changed[id] = { stopped }; }
+      else if (smaller || by) changed[id] = { ...(smaller ? { smaller } : {}), ...(by && moved[id] ? { later: { ...moved[id], days: by } } : {}) };
+    }
+    if (!ok) continue;
+    happens.add(id);
+    for (const p of e.ends ?? []) ended[p] ??= { day: d, by: id };
   }
-  return { days, happens, order, why };
+  const standing = {};
+  for (const e of ev.values()) {
+    const gone = changed[e.instead]?.stopped;
+    if (gone) standing[e.id] = traceOf(gone, "instead", e.instead);
+  }
+  return { days, happens, order, why, size, changed, standing, ended, moves: found };
+}
+
+// the events as this world has them, by id: a smaller one with its size here and its region's state half as long
+function inWorld(data, P) {
+  const ev = byId(data);
+  for (const [id, c] of Object.entries(P.changed)) {
+    const e = ev.get(id);
+    if (c.smaller) ev.set(id, { ...e, size: P.size[id], ...(e.state ? { state: { ...e.state, days: Math.ceil(Number(e.state.days ?? 1) / 2) } } : {}) });
+  }
+  return ev;
 }
 
 // ---------- places and distances ----------
@@ -293,7 +416,7 @@ function stateSpot(e, data) {
 }
 // the states running on `today` at `spot` (a world point), or everywhere when spot is null: [{id, tag, region, from, to}]
 export function statesAt(data, state, cal, today, spot, P = plan(data, state, cal)) {
-  const ev = byId(data), out = [];
+  const ev = inWorld(data, P), out = [];
   for (const id of P.order) {
     const e = ev.get(id), d = P.days[id];
     if (!e?.state || !P.happens.has(id) || d > today) continue;
@@ -317,7 +440,7 @@ export function days(data, state0, cal, from, to, party) {
   const state = structuredClone(state0 ?? {});
   state.done = state.done ?? []; state.told = state.told ?? []; state.warned = state.warned ?? [];
   const P = plan(data, state, cal);
-  const ev = byId(data);
+  const ev = inWorld(data, P);
   const start = Number.isFinite(state.start) ? state.start : from;
   const done = new Set(state.done), told = new Set(state.told), warned = new Set(state.warned);
   const out = [];
@@ -332,8 +455,10 @@ export function days(data, state0, cal, from, to, party) {
     const a = arrival(ev.get(id), P.days[id], data, party);
     if (a !== null) arrive[id] = a;
   }
-  // anniversaries: day-exact events of size 3 or more, or within 50 miles, before the world started
-  const annis = (data.events ?? []).filter((e) => isWorldEvent(e) && Number.isFinite(Number(e.when?.m)) && Number.isFinite(Number(e.when?.d))
+  // anniversaries: day-exact events of size 3 or more, or within 50 miles, that this world has seen on their day: before
+  // it started, or since with their news told
+  const seen = (id) => P.happens.has(id) && !P.changed[id]?.later && (P.days[id] < start || told.has(id));
+  const annis = [...ev.values()].filter((e) => isWorldEvent(e) && Number.isFinite(Number(e.when?.m)) && Number.isFinite(Number(e.when?.d))
     && (Number(e.size ?? 1) >= 3 || milesTo(data, spotOf(e.where, data), party) <= 50));
   for (let t = from + 1; t <= to; t++) {
     const lines = [];
@@ -363,7 +488,7 @@ export function days(data, state0, cal, from, to, party) {
     let room = Math.max(0, LINES_A_DAY - lines.length);
     const anni = room > 0 ? annis.find((e) => {
       const ymd = cal.ymd(t);
-      return ymd && Number(e.when.m) === ymd.m && Number(e.when.d) === ymd.d && Number(e.when.y) < ymd.y;
+      return ymd && Number(e.when.m) === ymd.m && Number(e.when.d) === ymd.d && Number(e.when.y) < ymd.y && seen(e.id);
     }) : null;
     if (anni) room -= 1;                                   // last in the day's three
     while (room > 0 && queue.length) {
@@ -414,7 +539,7 @@ export function days(data, state0, cal, from, to, party) {
 // what is known at a spot from the last 90 days: [{id, day, line, heard}]
 export function newsAt(data, state, cal, today, spot, { max = 8 } = {}) {
   const P = plan(data, state, cal);
-  const ev = byId(data);
+  const ev = inWorld(data, P);
   const start = Number.isFinite(state?.start) ? state.start : -Infinity;
   const heard = new Set(state?.heard ?? []);
   const got = [];
@@ -444,7 +569,7 @@ export function history(data, state, cal, today, q = {}) {
   let note = "";
   if (q.year !== undefined || q.y2 !== undefined) {
     const a = Number(q.year ?? q.y2), b = Number(q.y2 ?? q.year);
-    pool = pool.filter((e) => Number(e.when.y) <= b && Number(e.when.y2 ?? e.when.y) >= a);
+    pool = pool.filter((e) => { const w = whenHere(e, P, cal); return Number(w.y) <= b && Number(w.y2 ?? w.y) >= a; });
   }
   if (q.about) {
     const w = fold(q.about);
@@ -465,7 +590,7 @@ export function history(data, state, cal, today, q = {}) {
     if (!at && !byName.length) note = ` (no place called ${q.place} in the timeline)`;
   }
   pool.sort((a, b) => P.days[b.id] - P.days[a.id]);
-  const lines = pool.slice(0, max).map((e) => fit(`${yearText(e.when)} (${e.id}): `, [[`${e.what ?? ""} `, 60], [src(e), WHOLE]]));
+  const lines = pool.slice(0, max).map((e) => fit(`${yearText(whenHere(e, P, cal))} (${e.id}): `, [[`${e.what ?? ""} `, 60], [src(e), WHOLE]]));
   return { lines, more: Math.max(0, pool.length - max), note };
 }
 export function yearText(w) {
@@ -473,11 +598,13 @@ export function yearText(w) {
   const c = w.approx ? "c. " : "";
   return `${c}${w.season ? `${w.part && w.part !== "start of year" ? `${w.part} ` : ""}${w.season} ` : ""}${y(w.y)}${w.y2 && w.y2 !== w.y ? ` to ${y(w.y2)}` : ""}`;
 }
+// an event's `when` as this world has it: the books' own, or the year of its day here once something moved it
+const whenHere = (e, P, cal) => (P.changed[e.id]?.later ? { y: Number(cal.ymd(P.days[e.id]).y) } : e.when);
 export function about(data, state, cal, id) {
-  const e = byId(data).get(id);
-  if (!e) return null;
+  const book = byId(data).get(id);
+  if (!book) return null;
   const P = plan(data, state, cal);
-  return { e, day: P.days[id] ?? null, happens: P.happens.has(id), why: P.why[id] ?? null };
+  return { e: inWorld(data, P).get(id), book, day: P.days[id] ?? null, happens: P.happens.has(id), why: P.why[id] ?? null, changed: P.changed[id] ?? {} };
 }
 
 // ---------- a calendar adapter from a plain description, for tests and for world.js ----------
@@ -526,7 +653,7 @@ export function dateName(cal, n) {
 
 // ---------- the world state, and the DM Helper's `world` action (brief, Design section 4) ----------
 export function newWorld({ seed, start, version = 1 } = {}) {
-  return { v: version, seed: String(seed ?? "0"), start, averted: {}, gone: {}, delayed: {}, done: [], told: [], heard: [],
+  return { v: version, seed: String(seed ?? "0"), start, averted: {}, gone: {}, delayed: {}, weakened: {}, done: [], told: [], heard: [],
     warned: [], ended: null, tests: [] };
 }
 // the timeline with the sandbox's made-up test events (world {op: "test"}) added; they live in the world state only
@@ -579,8 +706,8 @@ function whereWords(w) {
   return "nowhere given";
 }
 const OPS = 'world ops: news {at?} | sheet {at?, ids?, max?, min?, masthead?} | heard {ids} | history {place?, year?, y2?, about?, max?} | about {id} | today | ' +
-  'gone {what, why} | avert {id, why} | delay {id, days, why} | restore {what} | who {name} | newparty | ' +
-  'reset {confirm: "back to the books"} | test {what, in?, at?, size?, say?, signs?} or {clear: true} (sandbox only).';
+  'gone {what, why} | avert {id, why} | delay {id, days, why} | weaken {id, why} | restore {what} | changed | who {name} | newparty | ' +
+  'reset {confirm: "back to the books"} | test {what, in?, at?, size?, say?, signs?, leans?, instead?} or {clear: true} (sandbox only).';
 
 // ---------- newssheets (Build 3): a printed sheet of the news known at a spot, in the data's own "say" words ----------
 // A sheet prints only what people say (never the GM truth): the biggest news first, by default only news that travels
@@ -633,27 +760,55 @@ export function findPillar(data, what) {
   if (!w) return null;
   return (data.pillars ?? []).find((p) => p.id === String(what).trim() || [p.name, ...(p.aliases ?? [])].some((n) => fold(n) === w)) ?? null;
 }
-// what changed in the plan from `a` to `b`, for events still to come after `today`: {stops, starts, moves}
-function planDiff(a, b, today) {
-  const stops = [], starts = [], moves = [];
-  for (const id of new Set([...a.order, ...b.order])) {
-    const was = a.happens.has(id) && a.days[id] > today, now = b.happens.has(id) && b.days[id] > today;
-    if (was && !(b.happens.has(id))) stops.push(id);
-    else if (!a.happens.has(id) && now) starts.push(id);
-    else if (was && now && a.days[id] !== b.days[id]) moves.push([id, b.days[id] - a.days[id]]);
-  }
-  return { stops, starts, moves };
+// how a change got to an event, in words (a trace of the plan's)
+function howText(t) {
+  const way = t.through === "mark" ? "marked" : t.through === "needs" ? `needs ${t.on}` : t.through === "instead" ? `stands in for ${t.on}` : `a ${t.through} tie to ${t.on}`;
+  return t.step === 2 ? `${way}, second step` : way;
 }
-function diffText(data, d, max = 8) {
+const NAMES_MAX = 8;
+const some = (list, sep = "; ") => `${list.slice(0, NAMES_MAX).join(sep)}${list.length > NAMES_MAX ? `${sep}and ${list.length - NAMES_MAX} more` : ""}`;
+const signed = (days) => `${days > 0 ? "+" : ""}${days} days`;
+// what a mark (or taking one back) made different: the plan before `a` and after `b`, for events still to come after
+// `today`. For GM eyes, at most seven lines: one a kind, each event with how it got there, and what to do about it.
+function diffText(data, a, b, today) {
   const ev = byId(data);
-  const name = (id) => { const e = ev.get(id); return e ? `${id} (${yearText(e.when)}${e.where?.name ? `, ${e.where.name}` : e.where?.region ? `, ${e.where.region}` : ""})` : id; };
-  const list = (ids) => `${ids.slice(0, max).map(name).join("; ")}${ids.length > max ? `; and ${ids.length - max} more` : ""}`;
-  const out = [];
-  if (d.stops.length) out.push(`No longer happens (${d.stops.length}): ${list(d.stops)}.`);
-  if (d.starts.length) out.push(`Happens again (${d.starts.length}): ${list(d.starts)}.`);
-  if (d.moves.length) out.push(`Moved (${d.moves.length}): ${d.moves.slice(0, max).map(([id, k]) => `${id} ${k > 0 ? "+" : ""}${k} days`).join("; ")}${d.moves.length > max ? `; and ${d.moves.length - max} more` : ""}.`);
+  const name = (id, t) => { const e = ev.get(id); return `${id} (${yearText(e.when)}${e.where?.name ? `, ${e.where.name}` : e.where?.region ? `, ${e.where.region}` : ""})${t ? `, ${howText(t)}` : ""}`; };
+  const kinds = { "No longer happens": [], "Happens again": [], "Happens instead": [], Moved: [], Smaller: [], "Back to full size": [] };
+  for (const id of a.order) {
+    const was = a.happens.has(id) && a.days[id] > today, now = b.happens.has(id) && b.days[id] > today, c = b.changed[id];
+    if (was && !b.happens.has(id)) kinds["No longer happens"].push(name(id, c?.stopped));
+    if (now && !a.happens.has(id)) kinds[b.book.happens.has(id) ? "Happens again" : "Happens instead"].push(name(id, b.standing[id]));
+    if (was && now && a.days[id] !== b.days[id]) kinds.Moved.push(`${id} ${signed(b.days[id] - a.days[id])}${c?.later ? `, ${howText(c.later)}` : ""}`);
+    if (now && b.size[id] < b.book.size[id] && !(was && a.size[id] === b.size[id])) kinds.Smaller.push(name(id, c.smaller));
+    if (was && now && a.size[id] < b.size[id]) kinds["Back to full size"].push(name(id));
+  }
+  const out = Object.entries(kinds).filter(([, list]) => list.length).map(([kind, list]) => `${kind} (${list.length}): ${some(list)}.`);
   if (!out.length) out.push("Nothing still to come changes.");
+  if (kinds["Happens instead"].length) out.push("Tell what happens instead as its record has it; nothing else takes the place of what no longer happens.");
+  else if (kinds["No longer happens"].length) out.push("Nothing replaces what no longer happens: play what follows as ordinary story.");
   return out.join("\n");
+}
+// everything that differs from the books in this world, a line for each mark, the newest first; at most `max` lines
+function changedText(data, state, cal, max = 12) {
+  const P = plan(data, state, cal), marks = [];
+  for (const [kind, list] of Object.entries(marksOf(state))) {
+    for (const [id, m] of Object.entries(list)) marks.push({ id, m, words: kind === "delayed" ? `delayed by ${m.days} days` : kind });
+  }
+  if (!marks.length) return "Nothing in this world differs from the books.";
+  marks.sort((x, y) => (y.m.day ?? -Infinity) - (x.m.day ?? -Infinity));
+  const by = (id, kind) => P.order.filter((x) => (kind ? P.changed[x]?.[kind] : P.standing[x])?.by === id);
+  const line = ({ id, m, words }) => {
+    const p = (data.pillars ?? []).find((x) => x.id === id), got = [];
+    const put = (label, list) => { if (list.length) got.push(` ${label}: ${some(list, ", ")}.`); };
+    put("Does not happen", by(id, "stopped"));
+    put("Instead", by(id));
+    put("Later or sooner", by(id, "later").map((x) => `${x} ${signed(P.changed[x].later.days)}`));
+    put("Smaller", by(id, "smaller"));
+    return `${p ? `${p.name} (${id})` : id} ${words}${Number.isFinite(m.day) ? ` on ${dateName(cal, m.day)}` : ""}${m.why ? ` (${m.why})` : ""}.${got.join("") || " No event differs by it."}`;
+  };
+  const show = marks.length < max ? marks : marks.slice(0, max - 2), rest = marks.slice(show.length), n = Object.keys(P.changed).length;
+  return [`${marks.length} mark${s_(marks.length)}; ${n} event${s_(n)} differ${n === 1 ? "s" : ""} from the books. For GM eyes:`, ...show.map(line),
+    ...(rest.length ? [`${rest.length} older marks not shown: ${some(rest.map((x) => x.id), ", ")}.`] : [])].join("\n");
 }
 // has this event already happened in this running world (or before it began, by the book)?
 function alreadyHappened(data, state, cal, today, id) {
@@ -676,12 +831,12 @@ export function who(data, state, cal, today, name) {
   const goneDay = p ? (state.gone?.[p.id] && typeof state.gone[p.id] === "object" ? state.gone[p.id].day : state.gone?.[p.id]) : undefined;
   const endBy = p ? P.order.find((id) => P.happens.has(id) && (ev.get(id).ends ?? []).includes(p.id) && P.days[id] <= today) : null;
   if (p && p.id in (state.gone ?? {})) out.push(`${head}: gone in this world, marked by the DM${Number.isFinite(goneDay) ? ` on ${dateName(cal, goneDay)}` : ""}${state.gone[p.id]?.why ? ` (${state.gone[p.id].why})` : ""}.`);
-  else if (endBy) out.push(`${head}: gone by the book (${endBy}, ${yearText(ev.get(endBy).when)}).`);
+  else if (endBy) out.push(`${head}: gone by the book (${endBy}, ${yearText(whenHere(ev.get(endBy), P, cal))}).`);
   else out.push(`${head}: ${p?.kind === "person" || !p ? "alive and at large as far as the timeline knows." : "still stands as far as the timeline knows."}`);
   const past = list.filter((id) => P.days[id] <= today).slice(-1)[0];
   const next = list.find((id) => P.days[id] > today);
-  if (past) out.push(`Last placed: ${yearText(ev.get(past).when)}, ${whereWords(ev.get(past).where)} (${past}).`);
-  if (next) out.push(`Next placed by the books: ${yearText(ev.get(next).when)}, ${whereWords(ev.get(next).where)} (${next}); its day stays hidden.`);
+  if (past) out.push(`Last placed: ${yearText(whenHere(ev.get(past), P, cal))}, ${whereWords(ev.get(past).where)} (${past}).`);
+  if (next) out.push(`Next placed by the books: ${yearText(whenHere(ev.get(next), P, cal))}, ${whereWords(ev.get(next).where)} (${next}); its day stays hidden.`);
   if (!past && !next) out.push("No event places them on a date.");
   if (p?.stat) out.push(`Stats: ${p.stat.book} ${p.stat.ref}.`);
   else if (p?.kind === "person") out.push("No owned 4e stat block: use the nearest owned 4e profile with the gear the books describe, and tell the table it is a stand-in.");
@@ -705,18 +860,22 @@ export function ask(data0, state0, cal, today, party, args = {}, ctx = {}) {
     if (p.id in (state.gone ?? {})) return say(`${p.name} (${p.id}) is already gone in this world. Nothing was changed.`);
     const before = plan(data, state, cal);
     state.gone = { ...(state.gone ?? {}), [p.id]: { day: today, why } };
-    return say(`Gone from ${dateName(cal, today)}: ${p.name} (${p.id}). Why: ${why}. For GM eyes:\n${diffText(data, planDiff(before, plan(data, state, cal), today))}\nNothing replaces what no longer happens: play what follows as ordinary story.`);
+    return say(`Gone from ${dateName(cal, today)}: ${p.name} (${p.id}). Why: ${why}. For GM eyes:\n${diffText(data, before, plan(data, state, cal), today)}`);
   }
-  if (op === "avert" || op === "delay") {
+  if (op === "avert" || op === "delay" || op === "weaken") {
     const id = String(args.id ?? "").trim(), e = byId(data).get(id);
     if (!e) return say(`world ${op}: no event ${id || "(none given)"} in the timeline. Nothing was changed.`);
     if (e.adventure) return say(`world ${op}: ${id} is the plot of ${e.adventure}, which waits for the party; it is not in the plan. Nothing was changed.`);
     if (!why) return say(`world ${op} needs why: what the party did in play. Nothing was changed.`);
     if (alreadyHappened(data, state, cal, today, id)) return say(`world ${op}: ${id} has already happened in this world, and what happened is never undone. Nothing was changed.`);
     const before = plan(data, state, cal);
-    if (op === "avert") {
-      state.averted = { ...(state.averted ?? {}), [id]: { day: today, why } };
-      return say(`Averted on ${dateName(cal, today)}: ${id}. Why: ${why}. For GM eyes:\n${diffText(data, planDiff(before, plan(data, state, cal), today))}`);
+    if (op !== "delay") {
+      const kind = `${op}ed`;                          // averted, weakened
+      if (op === "weaken" && e.end) return say(`world weaken: ${id} is the end record, which a hurt does not make smaller. Nothing was changed.`);
+      if (state[kind]?.[id]) return say(`world ${op}: ${id} is already ${kind} in this world. Nothing was changed.`);
+      state[kind] = { ...(state[kind] ?? {}), [id]: { day: today, why } };
+      return say(`${op === "avert" ? "Averted" : "Weakened"} on ${dateName(cal, today)}: ${id}${op === "weaken" ? ", which still happens, one size smaller" : ""}. ` +
+        `Why: ${why}. For GM eyes:\n${diffText(data, before, plan(data, state, cal), today)}`);
     }
     const k = Math.round(Number(args.days));
     if (!Number.isFinite(k) || k === 0 || Math.abs(k) > 4000) return say("world delay needs days: a whole number of days, not 0 (negative brings it sooner). Nothing was changed.");
@@ -724,17 +883,18 @@ export function ask(data0, state0, cal, today, party, args = {}, ctx = {}) {
     state.delayed = { ...(state.delayed ?? {}), [id]: { days: had + k, day: today, why } };
     const after = plan(data, state, cal);
     if (after.days[id] <= today) { return { text: `world delay: that would put ${id} on or before today. Nothing was changed.`, state: structuredClone(state0) }; }
-    return say(`Delayed on ${dateName(cal, today)}: ${id} by ${k} days (${had + k} in all), and everything that needs it. Why: ${why}. For GM eyes:\n${diffText(data, planDiff(before, after, today))}`);
+    return say(`Delayed on ${dateName(cal, today)}: ${id} by ${k} days (${had + k} in all), and everything that needs it. Why: ${why}. For GM eyes:\n${diffText(data, before, after, today)}`);
   }
   if (op === "restore") {
     const what = String(args.what ?? args.id ?? "").trim();
     const p = findPillar(data, what), key = p ? p.id : what;
-    const where = ["gone", "averted", "delayed"].filter((k) => state[k] && key in state[k]);
-    if (!where.length) return say(`world restore: ${what || "(nothing given)"} is not gone, averted or delayed in this world. Nothing was changed.`);
+    const where = ["gone", "averted", "delayed", "weakened"].filter((k) => state[k] && key in state[k]);
+    if (!where.length) return say(`world restore: ${what || "(nothing given)"} is not gone, averted, delayed or weakened in this world. Nothing was changed.`);
     const before = plan(data, state, cal);
     for (const k of where) { const c = { ...state[k] }; delete c[key]; state[k] = c; }
-    return say(`Restored: ${p ? `${p.name} (${p.id})` : key} (it was ${where.join(", ")}). For GM eyes:\n${diffText(data, planDiff(before, plan(data, state, cal), today))}`);
+    return say(`Restored: ${p ? `${p.name} (${p.id})` : key} (it was ${where.join(", ")}). For GM eyes:\n${diffText(data, before, plan(data, state, cal), today)}`);
   }
+  if (op === "changed") return say(changedText(data, state, cal));
   if (op === "who") {
     if (!String(args.name ?? "").trim()) return say('world who needs name: a figure of the timeline.');
     return say(who(data, state, cal, today, args.name));
@@ -742,15 +902,15 @@ export function ask(data0, state0, cal, today, party, args = {}, ctx = {}) {
   if (op === "newparty") {
     const n = (state.heard ?? []).length;
     state.heard = []; state.told = []; state.warned = []; state.here = [];
-    return say(`New party: what the party had heard (${n}), was told and was warned of is cleared. The world itself carries on: its date, and what was gone, averted or delayed, stay.`);
+    return say(`New party: what the party had heard (${n}), was told and was warned of is cleared. The world itself carries on: its date, and what was gone, averted, delayed or weakened, stay.`);
   }
   if (op === "reset") {
     if (String(args.confirm ?? "").trim().toLowerCase() !== "back to the books") {
-      return say('world reset puts this world back to the books: a new hidden roll for every vague date, nothing gone, averted or delayed, nothing heard. Only on Dustin\'s word: world {op: "reset", confirm: "back to the books"}. Nothing was changed.');
+      return say('world reset puts this world back to the books: a new hidden roll for every vague date, nothing gone, averted, delayed or weakened, nothing heard. Only on Dustin\'s word: world {op: "reset", confirm: "back to the books"}. Nothing was changed.');
     }
     const fresh = newWorld({ seed: String(ctx.seed ?? hash(`${state.seed}|${today}|reset`)), start: today, version: state.v ?? 1 });
     if (ctx.sandbox) fresh.tests = [];
-    return { text: `The world is back to the books from ${dateName(cal, today)}: a new hidden roll for every vague date; nothing gone, averted or delayed; nothing heard.`, state: fresh };
+    return { text: `The world is back to the books from ${dateName(cal, today)}: a new hidden roll for every vague date; nothing gone, averted, delayed or weakened; nothing heard.`, state: fresh };
   }
   if (op === "news") {
     let spot = party, at = "here";
@@ -812,14 +972,21 @@ export function ask(data0, state0, cal, today, party, args = {}, ctx = {}) {
     const id = String(args.id ?? "").trim();
     const a = about(data, state, cal, id);
     if (!a) return say(`No event ${id || "(none given)"} in the timeline. Ids are in the news and history lines.`);
-    const { e } = a, size = Number(e.size ?? 1);
-    const out = [`${e.id}: ${yearText(e.when)}, ${whereWords(e.where)}, size ${size} (${sizeWords(data, size)})${e.tags?.length ? `, tags ${e.tags.join(", ")}` : ""}.`,
+    const { e } = a, size = Number(e.size ?? 1), full = Number(a.book.size ?? 1);
+    const mark = (t) => (t ? ` (the mark on ${t.by})` : "");
+    const out = [`${e.id}: ${yearText(e.when)}, ${whereWords(e.where)}, size ${size} (${sizeWords(data, size)})${size < full ? `, size ${full} in the books` : ""}${e.tags?.length ? `, tags ${e.tags.join(", ")}` : ""}.`,
       `GM truth: ${e.what ?? ""}`];
     if (e.say) out.push(`People say: "${e.say}"`);
     if (e.signs) out.push(`Signs: ${e.signs}`);
     if (e.needs?.length) out.push(`Needs: ${e.needs.join(", ")}.`);
     if (e.any?.length) out.push(`Needs one of: ${e.any.join(", ")}.`);
     if (e.ends?.length) out.push(`Ends: ${e.ends.join(", ")}.`);
+    if (e.leans?.length) out.push(`Leans on: ${some(e.leans.map((l) => `${l.on} (${l.strength}, ${l.effect}${l.effect === "later" ? ` by ${l.days ?? LATER_DAYS} days` : ""}: ${String(l.because ?? "").replace(/\.$/, "")})`))}.`);
+    const leaners = (data.events ?? []).filter((x) => (x.leans ?? []).some((l) => l.on === id)).map((x) => x.id);
+    if (leaners.length) out.push(`Leaned on by: ${some(leaners, ", ")}.`);
+    if (e.instead) out.push(`Stands in for: ${e.instead}, and happens only if that does not.`);
+    const other = (data.events ?? []).find((x) => x.instead === id);
+    if (other) out.push(`If it does not happen, the books have ${other.id} instead.`);
     if (e.state) out.push(`Leaves: ${e.state.tag} in ${e.state.region ?? "its region"} for ${e.state.days ?? "?"} days.`);
     if (e.adventure) out.push(`Waits for the party: the plot of ${e.adventure}.`);
     else if (a.day === null) out.push("Not in the plan (its date did not read).");
@@ -829,7 +996,10 @@ export function ask(data0, state0, cal, today, party, args = {}, ctx = {}) {
         : (state.told ?? []).includes(e.id) ? `Has happened, on ${dateName(cal, a.day)}.`
         : "Has happened, but its news has not reached the party; its day stays hidden.");
     } else if (a.happens) out.push("Still to come: in the plan; its day stays hidden.");
-    else out.push(`${a.day <= today ? "Did not happen" : "Will not happen as things stand"}: ${a.why}.`);
+    else out.push(`${a.day <= today ? "Did not happen" : "Will not happen as things stand"}: ${a.why}${mark(a.changed.stopped)}.`);
+    const { smaller, later } = a.changed;
+    const how = [smaller && `smaller, ${howText(smaller)}${mark(smaller)}`, later && `${Math.abs(later.days)} days ${later.days > 0 ? "later" : "sooner"}, ${howText(later)}${mark(later)}`].filter(Boolean);
+    if (how.length) out.push(`Changed in this world: ${how.join("; ")}.`);
     if (e.also?.length) out.push(`Other dates: ${e.also.map((x) => `${yearText(x.when ?? {})} (${x.book} ${x.ref}, tier ${x.tier})`).join("; ")}.`);
     out.push(`Sources: ${(e.src ?? []).map((x) => `${x.book} ${x.ref} (tier ${x.tier})`).join("; ") || "none"}.`);
     return say(out.join("\n"));
@@ -848,7 +1018,7 @@ export function ask(data0, state0, cal, today, party, args = {}, ctx = {}) {
       state.tests = [];
       state.testPillars = [];
       for (const k of ["done", "told", "heard", "warned", "here"]) state[k] = (state[k] ?? []).filter((id) => !gone.has(id));
-      for (const k of ["gone", "averted", "delayed"])
+      for (const k of ["gone", "averted", "delayed", "weakened"])
         for (const id of Object.keys(state[k] ?? {}))   // and any test id an earlier run left behind
           if (gone.has(id) || tp.some((p) => p.id === id) || /^[ep]-test-\d+$/.test(id)) delete state[k][id];
       return say(`Removed ${n} test event${s_(n)}${np ? ` and ${np} test pillar${s_(np)}` : ""}.`);
@@ -898,6 +1068,15 @@ export function ask(data0, state0, cal, today, party, args = {}, ctx = {}) {
       if (bad.length) return say(`world test: ${k} names ${bad.join(", ")}, not a pillar${k === "needs" ? " or test event" : ""} here. Nothing was added.`);
       e[k] = list;
     }
+    if (args.instead !== undefined) {
+      e.instead = String(args.instead);
+      if (!known.has(e.instead) || /^p-/.test(e.instead)) return say(`world test: instead names ${e.instead}, not a test event here. Nothing was added.`);
+    }
+    for (const l of args.leans === undefined ? [] : [args.leans].flat()) {
+      if (!known.has(l?.on)) return say(`world test: leans names ${l?.on ?? "nothing"}, not a pillar or test event here. Nothing was added.`);
+      if (!STRENGTHS.includes(l.strength) || !EFFECTS.includes(l.effect)) return say(`world test: a lean is {on, strength: ${[...STRENGTHS].reverse().join(", ")}, effect: ${[...EFFECTS].reverse().join(", ")}, days?}. Nothing was added.`);
+      e.leans = [...(e.leans ?? []), { on: l.on, strength: l.strength, effect: l.effect, ...(l.effect === "later" && l.days ? { days: Number(l.days) } : {}), because: "a made-up tie.", src: { book: "Made-up test event", ref: "sandbox" } }];
+    }
     if (args.end === true) e.end = true;
     state.tests.push(e);
     return say(`Added test event ${e.id} on ${dateName(cal, d)}${words}, size ${size} (${sizeWords(data, size)}). It is the sandbox's alone; ` +
@@ -906,13 +1085,14 @@ export function ask(data0, state0, cal, today, party, args = {}, ctx = {}) {
   return say(OPS);
 }
 
-// the one line `status` gains (decision 14)
+// the one line `status` gains (decision 14), with how many events the party has changed
 export function statusText(data0, state, cal, today, party) {
   const data = withTests(data0, state);
   if (Number.isFinite(state?.ended)) return `World: the world ended on ${dateName(cal, state.ended)} (the timeline's end record).`;
-  if (!party) return 'World: news reaches the party only once its place is set on the travel maps (Scene Maker journey {op: "set"}).';
-  const n = unheard(data, state, cal, today, party);
-  const head = n ? `World: ${n} news item${s_(n)} here not yet heard by the party (world {op: "news"}).` : "World: no news here the party has not heard.";
-  const st = statesAt(data, state, cal, today, party);
-  return st.length ? `${head} Here now: ${st.map((x) => `${x.region}: ${x.tag} (${x.id})`).join("; ")}.` : head;
+  const P = plan(data, state, cal), n = Object.keys(P.changed).length, count = n ? ` Changed by the party: ${n}.` : "";
+  if (!party) return `World: news reaches the party only once its place is set on the travel maps (Scene Maker journey {op: "set"}).${count}`;
+  const news = unheard(data, state, cal, today, party);
+  const head = news ? `World: ${news} news item${s_(news)} here not yet heard by the party (world {op: "news"}).` : "World: no news here the party has not heard.";
+  const st = statesAt(data, state, cal, today, party, P);
+  return `${head}${st.length ? ` Here now: ${st.map((x) => `${x.region}: ${x.tag} (${x.id})`).join("; ")}.` : ""}${count}`;
 }
