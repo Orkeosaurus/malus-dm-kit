@@ -8,6 +8,9 @@
 //   node dm-kit/build-test/vehicles/test-vehicles.mjs --pictures  only fetches Forgotten Adventures' free carts and wagons into
 //                                                                Data\assets (fa-fetch-dungeon.py --only), lists them, and
 //                                                                names its free boats for Build 3 (--find, nothing fetched)
+//   node dm-kit/build-test/vehicles/test-vehicles.mjs --look      only how they are drawn: each of the nine on the field, turned
+//                                                                all four ways, measured against its squares, with
+//                                                                screenshots for a person (about two minutes, no player window)
 //   node dm-kit/build-test/vehicles/test-vehicles.mjs --keep      as the first, leaving the scenes and the copies as they end
 //   node dm-kit/build-test/vehicles/test-vehicles.mjs --cleanup   bins the test's scenes and what it bought (nothing deleted)
 // It backs the world up first and works in the sandbox only: four scenes of its own (flag world.vehiclesTest), a field, a
@@ -17,17 +20,21 @@
 // drives, loads; H rides along, and drives untrained. The DM's Handcart, Chair and Coach are cast. The dice are forced
 // where a roll decides a check. The tests keep their lines to themselves (quiet), so no DM turn is spent on them. The
 // campaign's PCs are compared before and after. Prints PASS / FAIL / INFO lines; exits 1 on a FAIL.
+import fs from "node:fs";
+import os from "node:os";
 import path from "node:path";
 import { spawnSync } from "node:child_process";
 import { pathToFileURL } from "node:url";
 import { F, sleep, fail, info, check, finish, ev, inPage, reloadClaude } from "../fight-engine/fight-lib.mjs";
 import { playerWindow } from "./player-window.mjs";
+import { cdp } from "../effects/fx-lib.mjs";
+import { findGamePage } from "../../../tools/claude-login.mjs";
 
 const MODULE = path.resolve("dm-kit/voice/foundry-module/malus-narrator");
 const V = await import(pathToFileURL(path.join(MODULE, "vehicle-drive.js")).href);
 const AE = await import(pathToFileURL(path.join(MODULE, "aboard-engine.js")).href);
 const argv = process.argv.slice(2);
-const KEEP = argv.includes("--keep"), CLEANUP = argv.includes("--cleanup"), PICTURES = argv.includes("--pictures");
+const KEEP = argv.includes("--keep"), CLEANUP = argv.includes("--cleanup"), PICTURES = argv.includes("--pictures"), LOOK = argv.includes("--look");
 const BRIDGE = "http://127.0.0.1:30777", MODE = "tutorial";
 const S = 100, COLS = 60, ROWS = 40;                          // the field: 60 by 40 squares of 2 yards
 const DROVER = "zz Test Drover", RIDER1 = "zz Test Rider", CART = "zz Test Handcart", CHAIR = "zz Test Chair", COACH = "zz Test Coach";
@@ -222,7 +229,7 @@ const middle = (b) => [b.x + b.w / 2, b.y + b.h / 2];
 // the squares behind a vehicle (two), and a token's place along its left and its right side: clear of where a team goes
 const behind = (l) => { const [c, r] = sq(l.v), w = l.v.w / S, h = l.v.h / S; return { n: [[c, r + h], [c + 1, r + h]], s: [[c, r - 1], [c + 1, r - 1]], e: [[c - 1, r], [c - 1, r + 1]], w: [[c + w, r], [c + w, r + 1]] }[l.face]; };
 const flanks = (l, t) => { const [c, r] = sq(l.v), w = l.v.w / S, h = l.v.h / S, tw = t.w / S, th = t.h / S; return ["n", "s"].includes(l.face) ? [[c - tw, r], [c + w, r]] : [[c, r - th], [c, r + h]]; };
-const turnOfArt = (face) => { const v = V.vehicleOf("Light Wagon"); return V.artFor(v, face, V.pictureOf(v).points).rotation; };
+const turnOfArt = (face) => { const v = V.vehicleOf("Light Wagon"); return V.artFor(v, face, V.pictureOf(v)).rotation; };
 // what is left of a Round for someone on the map, as the move limit counts it
 const roundOf = (id) => inPage(({ id }) => { const t = window.__vt.scene("field").tokens.get(id); return MalusMoveLimit.state(t); }, { id });
 const startFight = (ids) => inPage(async ({ ids }) => {
@@ -269,6 +276,67 @@ const payCards = async (W, t, n) => {
 };
 // a dialog a window opened (the Sea of Claws module's "add roles and tests?" is one)
 const dialogs = () => [...(foundry.applications.instances?.values?.() ?? []), ...Object.values(ui.windows ?? {})].filter((a) => /dialog/i.test(a?.constructor?.name ?? "") || /\brole|\bcrew\b/i.test(String(a?.title ?? ""))).map((a) => `${a.constructor.name}: ${a.title ?? ""}`);
+
+// ---------- how they are drawn (--look) ----------
+// one vehicle's picture as this window draws it: its size in pixels and scale, the point of it on the token's middle, its turn
+const drawn = (id) => inPage(({ id }) => {
+  const t = window.__vt.scene("field").tokens.get(id), m = t?.object?.mesh;
+  if (!m?.texture?.valid) return null;
+  return { src: t.texture.src, w: m.texture.width * Math.abs(m.scale.x), l: m.texture.height * Math.abs(m.scale.y), anchor: [m.anchor.x, m.anchor.y], turn: m.rotation, at: [m.position.x, m.position.y] };
+}, { id });
+// what of that is wrong for a vehicle facing this way | null: its body as large as its squares hold, about their middle, and
+// its shafts, which point down the picture, to the front
+function misdrawn(spec, l, d) {
+  if (!d) return "nothing is drawn";
+  const pic = V.pictureAt(d.src), body = [(d.w * pic.wide) / S, (d.l * pic.long) / S], full = [body[0] / spec.w, body[1] / spec.l], mid = middle(l.v);
+  const down = [-Math.sin(d.turn), Math.cos(d.turn)], front = { n: [0, -1], e: [1, 0], s: [0, 1], w: [-1, 0] }[l.face], bad = [];
+  if (!pic.at) bad.push("a picture nobody measured");
+  if (Math.max(...full) > 1.03 || Math.max(...full) < 0.97) bad.push(`its body is ${body.map((x) => x.toFixed(2)).join(" x ")} squares, not ${spec.w} x ${spec.l}`);
+  if (Math.hypot(d.at[0] - mid[0], d.at[1] - mid[1]) > 3 || Math.abs(d.anchor[1] - pic.mid) > 0.01) bad.push("its body is off its squares");
+  if (down[0] * front[0] + down[1] * front[1] < 0.99) bad.push("its shafts do not point to the front");
+  return bad.length ? `${bad.join("; ")} (${J(d)})` : null;
+}
+async function looks() {
+  const page = (await findGamePage()).page, spots = V.VEHICLES.map((v, i) => ({ v, as: `zz Look ${v.name}`, c: 7 + (i % 5) * 11, r: i < 5 ? 11 : 29 }));
+  for (const [party, c, r] of [[D, 1, 38], [H, 3, 38]]) await put(party.token, c, r);
+  for (const x of spots) {
+    const said = await SM({ action: "cast", who: [{ name: x.v.name, as: x.as, at: at(x.c, x.r), hidden: false, ...(x.v.pull === "animals" ? { team: `${Math.min(4, x.v.max)} Draught Horse` } : {}) }] });
+    x.id = (await waitFor(() => named(x.as), 10000))?.id ?? null;
+    if (!x.id) { fail(`look: ${x.v.name} is on the field`, said); continue; }
+    await inPage(async ({ id }) => { await window.__vt.scene("field").tokens.get(id).actor.setFlag("world", "vehiclesTest", "bought"); return true; }, { id: x.id });   // the clean-up bins its sheet
+  }
+  await cdp(page, "Page.bringToFront").catch((e) => info(`could not bring the hidden login to the front (${e.message})`));
+  await inPage(() => { for (const id of ["interface", "ui-left", "ui-right", "ui-top", "ui-bottom"]) { const el = document.getElementById(id); if (el) el.style.visibility = "hidden"; } canvas.tokens.releaseAll(); return true; });
+  for (const face of ["n", "e", "s", "w"]) {
+    const there = spots.filter((x) => x.id);
+    await inPage(async ({ ids, face }) => { for (const id of ids) await globalThis.MalusVehicle.test.turn(window.__vt.scene("field").id, id, face); return true; }, { ids: there.map((x) => x.id), face });
+    await Promise.all(there.map(async (x) => {
+      const l = await still(x.id);
+      let bad = null;
+      await waitFor(async () => { bad = misdrawn(x.v, l, await drawn(x.id)); return !bad; }, 8000);
+      check(l.face === face && !bad, `look: ${x.v.name} facing ${face} is drawn true to its squares, front first`, bad ?? l);
+    }));
+    if (["s", "w"].includes(face)) continue;   // measured, not pictured
+    for (const [what, x, y] of [["small-1", 18, 11], ["small-2", 45, 11], ["large-1", 18, 29], ["large-2", 45, 29]]) {
+      await inPage(async ({ x, y }) => { await canvas.animatePan({ x: x * 100, y: y * 100, scale: 0.5, duration: 0 }); await window.__vt.sleep(800); return true; }, { x, y });
+      try {
+        const shot = await cdp(page, "Page.captureScreenshot", { format: "png" }), file = path.join(os.tmpdir(), `malus-vehicles-${what}-${face}.png`);
+        fs.writeFileSync(file, Buffer.from(shot.data, "base64"));
+        info(`look: a picture of it: ${file}`);
+      } catch (e) { info(`look: no screenshot (${e.message})`); }
+    }
+  }
+  await inPage(() => { for (const id of ["interface", "ui-left", "ui-right", "ui-top", "ui-bottom"]) { const el = document.getElementById(id); if (el) el.style.visibility = ""; } return true; });
+}
+if (LOOK) {
+  try { await looks(); } catch (e) { fail("look: the test ran to its end", e.stack ?? String(e)); } finally {
+    if (prevScene && prevScene.id !== (await ev(STATE)).active?.id) await inPage(async (id) => { await game.scenes.get(id)?.activate(); return true; }, prevScene.id).catch(() => null);
+    if (!KEEP) for (const l of await inPage(cleanup, { by: "vehicles test (#131)" })) info(`clean-up: ${l}`);
+  }
+  const now = await campaign();
+  check(J(now) === J(before), "look: the campaign PCs' sheets, purses and Wounds are as they were", { before, now });
+  finish();
+}
 
 let wagon = null;   // the bought wagon's token on the field
 try {

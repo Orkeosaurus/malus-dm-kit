@@ -78,7 +78,7 @@ RULES = [
     ("piece", "webs", r"^!Effects/Webs/", None, 0),
     ("piece", "webs", r"^Underdark/!Wilderness/Decor/Spider_Cocoons/", None, 3),
     ("piece", "mine rails and carts", C + r"Workplace_Equipment/Mining/", OFF, 4),
-    ("piece", "carts, wagons and coaches", C + r"Vehicles/Carts_and_Wagons/", OFF, 4),    # driven vehicles #131
+    ("piece", "carts, wagons and coaches", C + r"Vehicles/(Carts_and_Wagons|Carriages)/", OFF, 4),    # driven vehicles #131
     ("piece", "timber supports", C + r"Structures/Beams_and_Supports/", OFF, 4),
     ("piece", "ladders", B + r"Stairs_and_Ladders/Ladders/", OFF, 4),
     ("piece", "stairs", B + r"Stairs_and_Ladders/Stairs_Stone/[^/]+$", OFF, 2),

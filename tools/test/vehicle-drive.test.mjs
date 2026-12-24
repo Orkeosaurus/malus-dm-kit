@@ -82,12 +82,38 @@ test("everyone keeps their seat through a turn", () => {
   assert.deepEqual(V.seatTurned(backRight, size, E, E), backRight);
 });
 
-test("how the picture is turned: its own way of pointing, and big enough on its side", () => {
-  assert.deepEqual(V.artFor(light, "n", "n"), { rotation: 0, scale: 1 });
-  assert.deepEqual(V.artFor(light, "e", "n"), { rotation: 90, scale: 1.5 });
-  assert.deepEqual(V.artFor(light, "s", "n"), { rotation: 180, scale: 1 });
-  assert.deepEqual(V.artFor(light, "n", "s"), { rotation: 180, scale: 1 }, "a picture whose shafts point down");
-  assert.deepEqual(V.artFor(cart, "w", "n"), { rotation: 270, scale: 1 });
+test("a picture somebody chose themselves: its own way of pointing, and the same size on its side", () => {
+  const up = V.pictureAt("worlds/malus/my-cart.webp", "n"), own = { x: 0.5, y: 0.5 };
+  assert.deepEqual(V.artFor(light, "n", up), { rotation: 0, scale: 1, ...own });
+  assert.deepEqual(V.artFor(light, "e", up), { rotation: 90, scale: 1.5, ...own });
+  assert.deepEqual(V.artFor(light, "s", up), { rotation: 180, scale: 1, ...own });
+  assert.deepEqual(V.artFor(light, "n", V.pictureAt("my-cart.webp", "s")), { rotation: 180, scale: 1, ...own }, "a picture whose shafts point down");
+  assert.deepEqual(V.artFor(cart, "w", up), { rotation: 270, scale: 1, ...own });
+  assert.equal(V.pictureAt(undefined, "x").points, "n");
+});
+
+// what Foundry draws: the largest size whose whole unturned picture fits the token's box, times the scale
+const drawnSquares = (spec, face, pic) => {
+  const art = V.artFor(spec, face, pic), box = V.sizeFor(spec, face), fits = Math.min(box.width / pic.at[0], box.height / pic.at[1]) * art.scale;
+  return { art, body: [pic.at[0] * fits * pic.wide, pic.at[1] * fits * pic.long], ahead: pic.at[1] * fits * (1 - pic.mid) };
+};
+test("a known piece: its body fills the vehicle's squares whichever way it lies, its shafts reach out in front", () => {
+  for (const spec of V.VEHICLES) {
+    const pic = V.pictureOf(spec);
+    for (const [face, rotation] of [["n", 180], ["e", 270], ["s", 0], ["w", 90]]) {
+      const { art, body, ahead } = drawnSquares(spec, face, pic), full = [body[0] / spec.w, body[1] / spec.l];
+      assert.equal(art.rotation, rotation, `${spec.name} facing ${face}: the picture points down`);
+      assert.ok(Math.abs(Math.max(...full) - 1) < 0.01, `${spec.name} facing ${face}: its body is ${body} squares, not ${spec.w} by ${spec.l}`);
+      assert.ok(ahead > spec.l / 2, `${spec.name}: its shafts lie past its front edge`);
+      assert.deepEqual([art.x, art.y], [0.5, pic.mid]);
+    }
+  }
+});
+test("a picture is known by its file, written as an address or not; a sheet made before keeps the coal cart, turned right", () => {
+  const coal = "assets/fa-free/!Core_Settlements/Vehicles/Carts_and_Wagons/Filled/Cart_Wood_Ashen_Filled_A1_2x3.webp";
+  assert.equal(V.pictureAt(coal, "n").points, "s");
+  assert.equal(V.pictureAt(encodeURIComponent(coal).replaceAll("%2F", "/"), "n").points, "s");
+  assert.equal(V.pictureAt(V.pictureOf(light).img), V.pictureOf(light));
 });
 
 test("the whole length finds room, or what is in the way is named", () => {
