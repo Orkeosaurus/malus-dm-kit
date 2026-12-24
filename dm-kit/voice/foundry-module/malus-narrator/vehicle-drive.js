@@ -14,7 +14,7 @@
 import { first, overlap } from "./aboard-engine.js";
 import { besideSpots, stopsFeet, wallBetween } from "./mount-engine.js";
 
-export const BUILD = "vehicles #131 B1 2026-12-24 d";
+export const BUILD = "vehicles #131 B1 2026-12-24 e";
 export const FLAG = "malusVehicle";  // TOKEN: {driver, lent, face, drove}; an owned one's ACTOR: stateOf() below
 export const TEAM = "malusTeam";     // a hitched animal's or a bearer's TOKEN: {vehicle: its token's id, slot, own: {width, height}, hand}
 const num = (v, d = 0) => (Number.isFinite(Number(v)) ? Number(v) : d);

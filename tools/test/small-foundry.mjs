@@ -96,9 +96,15 @@ export function token(sc, a, x, y, { name = a.name, elevation = 0, disposition =
     async unsetFlag(s, k) { delete this.flags[s]?.[k]; },
     get movementHistory() { return this._source._movementHistory; },
     async clearMovementHistory() { this._source._movementHistory = []; },
-    async update(p, o = {}) {
+    async update(p, o = {}, inMove = false) {
       const ch = { ...p }, was = { ...this._source }, now = this._source, from = { x: was.x, y: was.y };
-      if ((await fire("preUpdateToken", this, ch, o, globalThis.game.user.id)) === false) return;
+      // Foundry 14.370 makes a movement of every change of place or size (read on the PC, #131): preMoveToken judges it, and
+      // refused, those fields fall out of the change
+      if (!inMove && PLACE.some((k) => k in ch && ch[k] !== was[k])) {
+        const origin = Object.fromEntries(PLACE.map((k) => [k, was[k]])), destination = { ...origin, ...Object.fromEntries(PLACE.filter((k) => k in ch).map((k) => [k, ch[k]])) };
+        const movement = { origin, destination, passed: { waypoints: [{ ...destination }], distance: 0 }, pending: { waypoints: [], distance: 0 }, method: o.method ?? "api" };
+        if ((await fire("preMoveToken", this, movement, o)) === false) for (const k of PLACE) delete ch[k];
+      }
       apply(this, ch);
       for (const k of PLACE) if (k in ch) { now[k] = ch[k]; if (screen.covered) this[k] = was[k]; }
       if ((now.x !== was.x || now.y !== was.y) && inFight(this)) now._movementHistory.push(...(now._movementHistory.length ? [] : [{ ...from, action: "walk" }]), { x: now.x, y: now.y, action: "walk" });
@@ -113,7 +119,7 @@ export function token(sc, a, x, y, { name = a.name, elevation = 0, disposition =
       await fire("moveToken", this, movement, o);   // once: one module here, though Foundry tells every window
       const gm = game.users.find((u) => u.isGM);
       as(gm);
-      await this.update({ x: e.x, y: e.y, ...(e.elevation != null ? { elevation: e.elevation } : {}), ...(e.width ? { width: e.width } : {}), ...(e.height ? { height: e.height } : {}) }, o);
+      await this.update({ x: e.x, y: e.y, ...(e.elevation != null ? { elevation: e.elevation } : {}), ...(e.width ? { width: e.width } : {}), ...(e.height ? { height: e.height } : {}) }, o, true);
       if (who !== gm) { await wait(); as(who); }
       return true;
     },
