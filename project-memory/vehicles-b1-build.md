@@ -14,10 +14,12 @@ check 208 green. Before the last fix (vehicle.js only): mounts 67/0 and stacking
 (pure rules), `vehicle.js` (the map), `vehicle-own.js` (own, load, buy, mend), `vehicle-road.js` (journeys). Guide part
 `guide/vehicles/driving.md`. PC test `dm-kit/build-test/vehicles/test-vehicles.mjs` (~5 min; `--pictures`, `--cleanup`).
 
-**LEFT: the pictures.** Every vehicle wears the one cart picture (`PICTURES` in vehicle-drive.js). `test-vehicles.mjs --pictures`
-fetches 87 free Forgotten Adventures files (1.7 MB). Dustin said yes on the card, but the session on the PC runs it only on his
-own typed words in the thread: asked 12-24. Then fill `PICTURES`. In the free set: carts 2x3, wagons 3x6 (one 2x5), loads,
-cloth covers 2x3, cages, wheels; NO coach. For Build 3: rowboats, sailboats, oars, one raft; no barge, ferry or ship.
+**Pictures LIVE, PASSED 12-24** (main 47fcd016: `--look` 40/0, vehicles 94/0, sandbox check 210 green). The 87 free Forgotten
+Adventures pieces are on the PC (his typed "yes" 05:31Z). Their shafts point DOWN the picture; `PICTURES` in vehicle-drive.js
+has each one's measured body, `artFor` draws the body to the squares. **LEFT: a real coach** (wears a covered wagon). FA's free
+`Vehicles/Carriages` folder has 30 pieces, body and roof apart (Taxi 3x3, Personal 3x2, roofs 2x2): asked Dustin 12-24, needs
+his typed yes; fa-fetch-dungeon.py takes the folder already. A token has one picture: body and roof must be joined into one.
+Litters wear a bed, the chair an armchair. For Build 3: free rowboats, sailboats, oars, one raft; no barge, ferry or ship.
 
 **Settled in the code (the brief, "Build 1 as built"):** a Run in harness is twice the Walk whatever Stride a horse has; everyone
 aboard is 6 Enc; a shop's vehicle goes by its whole name ("toy cart" is none); who carries a litter on the road is named by the
