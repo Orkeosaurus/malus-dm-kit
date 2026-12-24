@@ -274,6 +274,10 @@ hand at the tiller would test, she makes a Crew Test. The DM drives it all by th
 Critical, a hole, a fire and sinking go by its code on both ships; until then the DM is told which table to draw. Still to
 write then: the deck map of a boarding from the catalogue, and the PC test's fire, hole and boarding.
 
+**Both builds PASSED in Foundry, 2026-12-24** (five runs, main 3cea954e to 698a3652): small boats 58 of 58, big ships 65 of 65,
+vehicles 94, skycraft 77, the Sandbox check's 210 lines. The fight rules test failed one check twice on a fault of its own (a missed
+attack settled and told twice); fixed in 1ed3ca15, 38 of 38 after it. The map half waits for `boat.js` (#131 Build 3).
+
 What the PC runs taught (2026-12-24):
 
 - The hands a Move takes stand at `system.details.move.sail.crew` (`oars`, `custom` too); an engine's Move is `move.custom`.

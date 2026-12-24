@@ -191,9 +191,10 @@ export async function turnTo(v, face) {
   const spec = specOn(v), was = K.boxOf(v), had = faceOf(v), size = K.S_OF(v.parent), to = V.turned(was, spec, face, { S: size, snap: square(v.parent) });
   const same = had === face && to.w === was.w && to.h === was.h;
   if (same && vOf(v).face === face) return v;
-  const art = V.artFor(spec, face, V.stateOf(flagOf(v.actor)).art);
+  const art = V.artFor(spec, face, V.pictureAt(v.texture?.src, V.stateOf(flagOf(v.actor)).art));
   const seats = same ? [] : Aboard.people(v).map((t) => { const f = Aboard.aboardOf(t); return { t, f, ...V.seatTurned(f, K.boxOf(t), { ...was, face: had }, { ...to, face }) }; });
-  await v.update({ [`flags.world.${V.FLAG}.face`]: face, rotation: art.rotation, "texture.scaleX": art.scale, "texture.scaleY": art.scale }, { ...MARK, animate: false });
+  await v.update({ [`flags.world.${V.FLAG}.face`]: face, rotation: art.rotation, "texture.scaleX": art.scale, "texture.scaleY": art.scale,
+    "texture.anchorX": art.x, "texture.anchorY": art.y }, { ...MARK, animate: false });
   if (!same) await Aboard.put(token(v, v.id) ?? v, { x: to.x, y: to.y, elevation: Aboard.elev(v), width: to.w / size, height: to.h / size });
   for (const s of seats) await s.t.update({ "flags.world.malusAboard": { ...s.f, dx: s.dx, dy: s.dy } }, { ...MARK });
   return token(v, v.id) ?? v;
@@ -439,11 +440,11 @@ export async function team(sceneId, vehicleId, ids = []) {
 export function dress(data) {
   const spec = data?.type === "vehicle" ? V.vehicleOf(data.flags?.world?.[V.FLAG]?.sheet ?? data.name) : null;
   if (!spec) return data;
-  const pic = V.pictureOf(spec), art = V.artFor(spec, "n", pic.points), z = V.sizeFor(spec, "n"), pt = data.prototypeToken ?? {};
+  const pic = V.pictureOf(spec), art = V.artFor(spec, "n", pic), z = V.sizeFor(spec, "n"), pt = data.prototypeToken ?? {};
   data.img = pic.img;
   data.system = { ...(data.system ?? {}), details: { ...(data.system?.details ?? {}), size: { ...(data.system?.details?.size ?? {}), value: "lrg" } } };
   data.prototypeToken = { ...pt, width: z.width, height: z.height, rotation: art.rotation, lockRotation: false,
-    texture: { ...(pt.texture ?? {}), src: pic.img, fit: "contain", scaleX: art.scale, scaleY: art.scale },
+    texture: { ...(pt.texture ?? {}), src: pic.img, fit: "contain", scaleX: art.scale, scaleY: art.scale, anchorX: art.x, anchorY: art.y },
     flags: { ...(pt.flags ?? {}), world: { ...(pt.flags?.world ?? {}), [V.FLAG]: { face: "n" } }, wfrp4e: { ...(pt.flags?.wfrp4e ?? {}), hidePassengers: true } } };
   data.flags = { ...(data.flags ?? {}), world: { ...(data.flags?.world ?? {}), [V.FLAG]: { ...(data.flags?.world?.[V.FLAG] ?? {}), sheet: spec.name, art: pic.points } } };
   if (![...(data.items ?? [])].some((i) => i.type === "vehicleRole")) data.items = [...(data.items ?? []), { ...V.ROLE[spec.pull] }];
@@ -487,7 +488,8 @@ export function initVehicle(kit) {
   globalThis.MalusVehicle = {
     build: V.BUILD, engine: V, isLand, specOn, faceOf, teamOf, handsOf, harnessOf, pacesOf, runOf, loadOf, onTheMove, moveLine, planMove, partsOf, npcDrives, back, line, team, dress, redress, specOf,
     // the PC step (dm-kit/build-test/vehicles): what this window refused and which tests it gave
-    test: { refused: () => T.refused.slice(), tests: () => T.tests.slice(), whole: (sceneId, id) => { const v = G().scenes.get(sceneId)?.tokens?.get(id); return v ? wholeBoxes(v) : null; } },
+    test: { refused: () => T.refused.slice(), tests: () => T.tests.slice(), whole: (sceneId, id) => { const v = G().scenes.get(sceneId)?.tokens?.get(id); return v ? wholeBoxes(v) : null; },
+      turn: async (sceneId, id, face) => { const v = G().scenes.get(sceneId)?.tokens?.get(id); if (v) await placeTeam(await turnTo(v, face)); return !!v; } },
   };
   console.log(`Malus DM | land vehicles ready (${V.BUILD})`);
   return globalThis.MalusVehicle;
