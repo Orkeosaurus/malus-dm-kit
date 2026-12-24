@@ -314,7 +314,10 @@ test("hitch and unhitch go to the vehicles' code, with the map (#131)", async ()
   assert.equal(await run(w, "hitch", { animal: "Nag", vehicle: "Coach" }), "ok: in harness");
   assert.equal(await run(w, "unhitch", { animal: "Nag" }), "ok: in harness");
   assert.deepEqual(asked, [["hitch", { animal: "Nag", vehicle: "Coach" }, true, "function"], ["unhitch", { animal: "Nag" }, true, "function"]]);
+  w.env.vehicle.wreck = { line: async (a, o) => `ok: ${a.vehicle}, ${!!o.scene}, ${typeof o.pick}` };
+  assert.equal(await run(w, "inhand", { vehicle: "Coach" }), "ok: Coach, true, function", "a runaway in hand again, by the DM's own test (Build 2)");
   w.env.vehicle = null;
+  assert.match(await run(w, "inhand", { vehicle: "Coach" }), /^failed: vehicles are not loaded/);
   assert.match(await run(w, "hitch", { animal: "Nag", vehicle: "Coach" }), /^failed: vehicles are not loaded/);
   w.env.scene = null;
   assert.match(await run(w, "unhitch", { animal: "Nag" }), /^failed: no map is up/);

@@ -71,7 +71,7 @@ const advText = (adv) => {
 const roundText = (f) => (f.round ? `Round ${f.round}.${f.next ? ` Next: ${f.next}'s turn.` : ""}` : "No fight on the combat tracker.");
 
 // The one line the DM gets for an attack. f: {attacker, defender, weapon, ranged, atk, def, unopposed, failedShot,
-// winner, diff, hit: {loc, damage, wounds, before, after, ward, unknown, ablazeOnly (an Incendiary's, #121)}, crits, oops, notes, advantage, round, next}
+// winner, diff, hit: {loc, damage, wounds, before, after, ward, unknown, ablazeOnly (an Incendiary's, #121), none: why it does no harm (#131)}, crits, oops, notes, advantage, round, next}
 const oopsText = (o) => `${o.who} fumbled. Oops!, rolled ${o.roll}: ${o.text} (not applied: play it; Wounds it costs are a "> Damage:" line).`;
 export function resultLine(f) {
   const out = [TAG];
@@ -82,12 +82,13 @@ export function resultLine(f) {
   else if (f.winner !== "attacker") out.push(f.def ? `Miss: ${f.defender} won by ${f.diff} SL.` : "Miss: the attack failed.");
   else if (f.hit?.unknown) out.push(`Hit, ${f.hit.loc}: the weapon has no damage number, so nothing was applied. Name it with a "> Damage:" line.`);
   else if (f.hit?.ablazeOnly) out.push(`Hit, ${f.hit.loc}: the ${f.weapon || "weapon"} does no damage of its own (Core p. 295: its Damage is Special, only its Ablaze).`);
+  else if (f.hit?.none) out.push(`Hit, ${f.hit.loc}: no Damage. ${f.hit.none}`);   // an arrow in the wood of a wagon (#131)
   else if (f.hit) {
     out.push(`Hit, ${f.hit.loc}: ${f.hit.damage} damage${f.hit.ward ? ", but a Ward saved it" : `, ${f.hit.wounds} after armour and Toughness`}.`);
   }
   for (const c of f.crits ?? []) out.push(critText(c));
   // after the Critical Wounds, which cost Wounds of their own: the sheet as it ends up
-  if (f.winner === "attacker" && !f.failedShot && f.hit && !f.hit.unknown && !(f.hit.ablazeOnly && f.hit.after === f.hit.before)) out.push(`${f.defender} Wounds ${f.hit.before} -> ${f.hit.after}.`);
+  if (f.winner === "attacker" && !f.failedShot && f.hit && !f.hit.unknown && !((f.hit.ablazeOnly || f.hit.none) && f.hit.after === f.hit.before)) out.push(`${f.defender} Wounds ${f.hit.before} -> ${f.hit.after}.`);
   if (f.blast) out.push(blastText(f.blast));         // everyone else the Blast caught (#121), where it struck or landed
   if (f.misfire) out.push(misfireText(f.misfire));   // the shooter's own hit and the weapon gone (#119), then the Fumble's Oops!
   for (const o of f.oops ?? []) out.push(oopsText(o));
@@ -115,6 +116,8 @@ export function damageLine(f) {
   if (f.round) out.push(roundText(f));
   return out.join(" ");
 }
+// The line for a cart or coach driven at someone (vehicle-wreck.js, #131). f: {round, next}
+export const runDownLine = (text, f) => `${TAG} ${text} ${roundText(f)}`;
 export const refusedLine = (what, why) => `${TAG} "${what}" did nothing: ${why}`;
 
 // A weapon with the Reload flaw and nothing in it cannot shoot (Core: Reload, an Extended Test for its rating in SL).

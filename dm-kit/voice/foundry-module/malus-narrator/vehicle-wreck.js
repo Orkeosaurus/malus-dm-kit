@@ -254,9 +254,11 @@ async function burn(v) {
 }
 
 // ---------------------------------------------------------------- a Critical, 0 Wounds, a failed Run (fight-vehicle.js, vehicle.js)
+// how it goes, by the DM's word on moving first (true, false; null: none): a walk, where the map shows no move of it
+const goes = (v, moving) => (moving === false ? null : gaitOf(v) ?? (moving ? { pace: "walk", yards: Land.pacesOf(v).walk ?? 0 } : null));
 // what a Critical at a part does; damage: the blow's, for the half that goes on. -> the DM's line ("" for no part)
-export async function critAt(v, { part = null, damage = 0 } = {}) {
-  const spec = Land.specOn(v), g = gaitOf(v), e = W.critEffect(spec, part, { moving: !!g });
+export async function critAt(v, { part = null, damage = 0, moving = null } = {}) {
+  const spec = Land.specOn(v), g = goes(v, moving), e = W.critEffect(spec, part, { moving: !!g });
   if (!e) return "";
   note("a Critical at a part", { vehicle: v.name, part, key: e.key });
   const lines = [];
@@ -274,7 +276,7 @@ export async function critAt(v, { part = null, damage = 0 } = {}) {
   if (e.harm) {
     if (isLoose(live(v))) await over(v);
     await setHarm(v.actor, e.harm);
-    lines.push(e.tips ? await tip(live(v)) : e.key === "wheels" ? L.wheel(v.name) : L.pole(v.name));
+    lines.push(e.key !== "wheels" ? L.pole(v.name) : e.tips ? await tip(live(v)) : L.wheel(v.name));
   }
   return say(lines);
 }
@@ -293,8 +295,8 @@ async function half(v, damage) {
   return folk.includes(hit) ? L.halfWho(named(hit), n, await hurt(hit, `${n}, roll, through ${v.name}`)) : L.halfItem(v.name, hit.name, n);
 }
 // hurt by a Critical, or at 0 Wounds, as it moved: the driver's Hard (-20) Drive Test, or the table
-export async function steady(v0) {
-  const v = live(v0), g = gaitOf(v), harm = Land.harmOf(v);
+export async function steady(v0, { moving = null } = {}) {
+  const v = live(v0), g = goes(v, moving), harm = Land.harmOf(v);
   if (!g || isLoose(v) || harm === "broken" || harm === "crashed" || V.byPeople(Land.specOn(v))) return "";
   const d = Aboard.driver(v), fast = g.pace !== "walk";
   if (!able(d)) return say(L.nobodySteers(v.name), await mishap(rigOn(v), fast));
@@ -474,25 +476,38 @@ async function inItsWay(v, t, move) {
   return got.state === "rolled" ? settle(v, t, null, roll(got.result)) : L.dodgeAway(named(t), got.state === "away" ? "their player is not in the game" : got.why ?? "no reason given");
 }
 // "> Attack: Coach on Goblin, ram" (fight-attack.js npcAttack, the table's window). a: the token the line named: the vehicle,
-// or whoever drives it. -> the DM's line
+// or whoever drives it. -> {text: the DM's lines} | {error}
 export async function ramLine(attacker, target) {
   const v = Land.isLand(attacker) ? attacker : Aboard.on(attacker), no = L.ramNo;
-  if (!v || !Land.isLand(v)) return `${attacker?.name ?? "That"} has no vehicle to ram with.`;
+  if (!v || !Land.isLand(v)) return { error: `${attacker?.name ?? "that"} drives no cart, wagon or coach.` };
   const d = Aboard.driver(v);
-  if (d && K.playsPC(d.actor)) return no.pc(named(d), v.name);
-  if (attacker.id !== v.id && d?.id !== attacker.id) return no.reins(v.name);
+  if (d && K.playsPC(d.actor)) return { error: no.pc(named(d), v.name) };
+  if (attacker.id !== v.id && d?.id !== attacker.id) return { error: no.reins(v.name) };
   return inTurn(async () => {
     const plan = ramPlan(v, target);
-    if (plan.error) return plan.error;
-    if (plan.path.length && (await v.move(plan.path, { method: "api", autoRotate: false, showRuler: false })) === false) return `${v.name} could not be driven there.`;
+    if (plan.error) return plan;
+    if (plan.path.length && (await v.move(plan.path, { method: "api", autoRotate: false, showRuler: false })) === false) return { error: `${v.name} could not be driven there.` };
     await Aboard.carry(live(v));
-    return ram(live(v), live(target), plan.yards);
+    return { text: await ram(live(v), live(target), plan.yards) };
   });
 }
 
 // ---------------------------------------------------------------- the player's buttons (every window that plays a PC)
 const aims = new Map();      // a vehicle's token id -> the part this window's next attack on it goes for
 export const aimAt = (id) => aims.get(id) ?? null;
+const clearAim = (id) => { if (aims.delete(id)) K.drawSoon(); };
+// ---------------------------------------------------------------- what the fight engine asks (fight-vehicle.js; in every window)
+const partOn = (v, word) => W.partOf(word, Land.specOn(v));
+// the land vehicle someone sits on, and what its sides take off a shot at them -> {v, mod} | null
+function coverFor(td) {
+  const v = td ? Aboard.on(td) : null, mod = v && Land.isLand(v) ? W.coverOf(Land.specOn(v)) : 0;
+  return mod ? { v, mod } : null;
+}
+// the Drive of whoever steers a moving vehicle, to meet a blow at themselves with -> the skill | null
+function driveOf(td) {
+  const v = td ? Aboard.on(td) : null;
+  return v && Land.isLand(v) && !isLoose(v) && Aboard.driver(v)?.id === td.id && gaitOf(v) ? Aboard.driverOf(v).item : null;
+}
 export function viewFor(pc, scene) {
   try {
     const td = pc && K && scene ? K.tokenOn(scene, pc, { live: true }) : null, c = td ? fightOf(td) : null;
@@ -603,7 +618,7 @@ export function initWreck(kit) {
   for (const [asker, fn] of Object.entries(ON)) {
     try { tests()?.onResult?.(asker, ({ entry, actor, result }) => inTurn(async () => (await fn(from(entry), result, actor)) || { quiet: true })); } catch (e) { quiet("test handlers")(e); }
   }
-  globalThis.MalusVehicle.wreck = { engine: W, looseOf, gaitOf, fastNow, critAt, steady, runaway, runFailed, joinFight, noLine, leap, ramLine, line, aimAt, clearAim: (id) => aims.delete(id), turn: turnChanged };
+  globalThis.MalusVehicle.wreck = { engine: W, looseOf, gaitOf, fastNow, critAt, steady, runaway, runFailed, joinFight, noLine, leap, ramLine, line, aimAt, clearAim, partOn, coverFor, driveOf, turn: turnChanged };
   // the PC step: dice to come (each throw takes one, a runaway's Rounds too), and what this window did
   Object.assign(globalThis.MalusVehicle.test, { throws: (dice) => { T.dice.push(...dice); return T.dice.length; }, wrecks: () => T.log.slice() });
   console.log(`Malus DM | vehicles in a fight ready (${W.BUILD})`);

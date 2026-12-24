@@ -408,6 +408,25 @@ class TheTriggers(unittest.TestCase):
         self.assertEqual(P.events_in(["[As Miri] I drive the wagon into the yard and hitch it to the post"]), [])
         self.assertEqual([p["file"] for p in P.load(KIT) if "vehicle" in (p.get("event") or [])], ["guide/vehicles/driving.md"])
 
+    def test_a_wreck_as_vehicle_wreck_engine_writes_it(self):
+        """vehicle-wreck-engine.js L and vehicle-engine.js vehicleCrit: a cart, wagon or coach in a fight (#131 Build 2)."""
+        js = source("voice", "foundry-module", "malus-narrator", "vehicle-wreck-engine.js")
+        for bit in ("${v} is Out of Control (${why})", "Vehicle Mishap (rolled ${roll}): ${name}.", ": Drive against ${t}'s Dodge.",
+                    "is Broken: it goes nowhere until it is mended", "Crashes: it goes nowhere until it is mended", "Drive Test to keep ${v} on the road",
+                    "does no appreciable Damage to ${v}", "it strikes ${v}, their cover (Up in Arms)"):
+            self.assertIn(bit, js, "vehicle-wreck-engine.js changed: update pages.TRIGGERS")
+        self.assertIn("a vehicle takes no Critical Wound.${done", source("voice", "foundry-module", "malus-narrator", "vehicle-engine.js"))
+        for line in ("Coach is Out of Control (its harness is cut): nobody steers it, slows it or speeds it up.",
+                     "Vehicle Mishap (rolled 63): Damaged. Coach is Damaged: a walk at most until someone mends it (it is on its sheet).",
+                     "Otto drives Coach at Goblin, 12 yards: Drive against Goblin's Dodge. Coach runs Goblin down for 13 Damage.",
+                     "A Critical on Coach: a vehicle takes no Critical Wound. A wheel of Coach breaks: it goes nowhere until it is mended.",
+                     "Hit, vehicle: no Damage. Bow does no appreciable Damage to Coach (table rule: bullets, arrows and bolts leave the wood of a land vehicle as it was).",
+                     "Miss: the shot failed. Missed Rider by a hair: it strikes Coach, their cover (Up in Arms)."):
+            self.assertEqual(P.events_in([line]), ["wreck"], line)
+        for line in ("[As Miri] I try to keep the coach on the road", "A Critical on Coach: a vehicle takes no Critical Wound."):
+            self.assertEqual(P.events_in([line]), [], line)
+        self.assertEqual([p["file"] for p in P.load(KIT) if "wreck" in (p.get("event") or [])], ["guide/vehicles/wrecks.md"])
+
     def test_a_blow_at_a_vehicle_as_the_fight_code_writes_it(self):
         """vehicle-engine.js blowAt's reasons in fight-words.js's line, and a pilot's defence (#129)."""
         js = source("voice", "foundry-module", "malus-narrator", "vehicle-engine.js")

@@ -221,17 +221,17 @@ test("the DM's ram line: an NPC driver's vehicle; a player's own refused; a PC w
   const l = token(f, lambert, 1800, 1100);
   combat(f, [d, l]);
   dice.push({ ok: true, sl: 2 });
-  const line = await wreck.ramLine(v, l);
+  const line = (await wreck.ramLine(v, l)).text;
   assert.match(line, /Drover drives Gate Coach at Lambert Georgroch, 6 yards.*Lambert's Dodge Test is in their player's window/);
   assert.equal(given.at(-1).asker, "vehicle_dodge");
   const was = at(l);
   assert.match(await handlers.vehicle_dodge({ entry: given.at(-1), actor: lambert, result: { ok: true, sl: 4 } }), /Lambert jumps clear of Gate Coach, and their player picks/);
   assert.deepEqual(at(l), was, "code never moves a player's character");
   assert.match(whispers.at(-1).content, /move your token out of its way/);
-  assert.match(await wreck.ramLine(v, l), /this turn already/);
+  assert.match((await wreck.ramLine(v, l)).error, /this turn already/);
   const mine = await coachOut("Square", { passenger: null });
   const g = token(mine.f, actor("Gob"), 1700, 1000);
-  assert.match(await wreck.ramLine(mine.v, g), /their player runs someone down with their own button \(Rule Zero\)/);
+  assert.match((await wreck.ramLine(mine.v, g)).error, /their player runs someone down with their own button \(Rule Zero\)/);
 });
 
 test("into something big: both take the other's rating and the Move of the one that hit", async () => {
@@ -240,7 +240,7 @@ test("into something big: both take the other's rating and the Move of the one t
   const cart = token(f, wheeled("Hay Cart", { sheet: "Cart", wounds: 12 }), 1700, 1000);
   combat(f, [d]);
   dice.push({ ok: true, sl: 1 });
-  assert.match(await wreck.ramLine(v, cart), /Crossing Coach and Hay Cart run into each other/);
+  assert.match((await wreck.ramLine(v, cart)).text, /Crossing Coach and Hay Cart run into each other/);
   assert.deepEqual(hurts, ["Hay Cart: 16, roll, the collision", "Crossing Coach: 14, the collision"]);   // 5+3+8; 5+1+8
 });
 
@@ -349,7 +349,37 @@ test("a part aimed at: this window's pick, kept for the next attack", async () =
     assert.deepEqual(b.options.map((o) => o.id), ["", "harness", "wheels", "seats", "cargo"]);
     assert.match(await MM.press(lambert, "vaim", { animal: v.id, item: "wheels" }), /goes at the wheels: a called shot at -20/);
     assert.equal(wreck.aimAt(v.id), "wheels");
+    wreck.clearAim(v.id);
+    assert.equal(wreck.aimAt(v.id), null, "the attack it was for is set up");
+    await MM.press(lambert, "vaim", { animal: v.id, item: "seats" });
     assert.match(await MM.press(lambert, "vaim", { animal: v.id, item: "" }), /whatever you can hit/);
     assert.equal(wreck.aimAt(v.id), null);
   } finally { riki.targets = new Set(); as(gm); }
+});
+
+test("what the fight engine asks: a part by its word, whose cover, the driver's Drive only while it moves; the DM's word on moving", async () => {
+  const { f, v, d, p } = await coachOut("Toll Road");
+  const c = combat(f, [d, p]), bystander = token(f, actor("Pedlar", {}), 3000, 3000);
+  assert.deepEqual([wreck.partOn(v, "axle"), wreck.partOn(v, "roof")], ["wheels", null]);
+  assert.deepEqual([wreck.coverFor(p)?.mod, wreck.coverFor(p)?.v.id, wreck.coverFor(bystander), wreck.coverFor(v)], [-10, v.id, null, null]);
+  assert.equal(wreck.driveOf(d), null, "it stands");
+  assert.equal(await wreck.steady(v, { moving: false }), "");
+  assert.match(await wreck.steady(v, { moving: true }), /Gundrik owes a Hard \(-20\) Drive Test/, "the DM says that it moves");
+  await drive(v, dustin, 8);
+  assert.equal(wreck.driveOf(d)?.name, "Drive");
+  assert.equal(wreck.driveOf(p), null, "a passenger has no reins");
+  assert.equal(await wreck.steady(v, { moving: false }), "", "the DM says that it stood by then");
+  V.test.throws([2]);
+  await wreck.critAt(v, { part: "harness", damage: 5 });
+  assert.equal(wreck.driveOf(d), null, "nobody steers a runaway");
+  assert.ok(c);
+});
+
+test("a chair's seat: half the blow goes on to whoever sits in it, a carrying pole breaks and it goes nowhere", async () => {
+  const f = scene("Promenade"); canvas.scene = f; game.scenes.active = f;
+  const v = token(f, wheeled("Sedan Chair", { sheet: "Chair", w: 1, h: 1 }), 1000, 1000), t = token(f, lambert, 1000, 1100);
+  await globalThis.MalusAboard.board(t, v);
+  V.test.throws([1]);
+  assert.match(await wreck.critAt(v, { part: "seats", damage: 9 }), /Half the Damage \(4\) goes on to Lambert aboard.*A carrying pole of Sedan Chair breaks/);
+  assert.equal(harm(v), "broken");
 });

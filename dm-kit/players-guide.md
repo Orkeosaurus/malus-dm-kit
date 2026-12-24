@@ -295,6 +295,11 @@ Looking at a map with `/map` is never an action: your character hasn't done anyt
   **Load** and **Take** move goods between you and the vehicle, and everyone sees a line about it. A handcart, a chair
   or a litter has **Take the handles** instead, and only walks. The panel tells how fast it goes and how full it is.
   **Leave** it somewhere, or **Bring** it along; it stays outside when you go indoors.
+- **A fight on wheels.** Target a foe straight ahead of your team and the driver has **Run down**: your Drive against
+  their Dodge, your Action. Target somebody else's cart or wagon and **Aim** sends your next attack at its harness, wheels,
+  seats or cargo (a called shot, -20). A coach or a wagon is cover for those aboard; arrows and bullets do its wood nothing.
+  Out of control, everyone aboard has **Jump off** and **Get it in hand** (a Drive test, your Action). Do neither and
+  it runs on, with you on it, until it hits something: the other time the game moves your token for you.
 - **At sea in a small boat.** Say who has the tiller (or rows), who navigates and who keeps watch. Your panel then
   shows an **At sea** card: the boat, the day, the wind and weather, and how far there is still to go *by your
   navigator's reckoning*, which can be wrong. Whoever has the tiller or the oars gets **Push it**: a little more speed

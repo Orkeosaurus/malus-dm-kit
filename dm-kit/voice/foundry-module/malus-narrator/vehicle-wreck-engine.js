@@ -29,28 +29,30 @@ export const bothTake = ({ hitter = 0, struck = 0, move = 0, net = 0 } = {}) => 
 };
 
 // ---------------------------------------------------------------- its parts (EiS, "Attacks on Vehicles")
-const PARTS = { harness: "at the harness", wheels: "at the wheels", seats: "at the seats", cargo: "at the cargo", poles: "at the poles" };
-const WORDS = [["harness", /^(?:harness|traces|shafts?|team)$/], ["wheels", /^(?:wheels?|axles?)$/], ["seats", /^(?:seats?|seating|passengers?)$/], ["cargo", /^(?:cargo|goods|load)$/], ["poles", /^poles?$/]];
+const PARTS = { harness: "at the harness", wheels: "at the wheels", seats: "at the seats", cargo: "at the cargo" };
+const WORDS = [["harness", /^(?:harness|traces|shafts?|team)$/], ["wheels", /^(?:wheels?|axles?)$/], ["seats", /^(?:seats?|seating|passengers?|poles?)$/], ["cargo", /^(?:cargo|goods|load)$/]];
+// carried, with no wheels: a chair, a litter. Its seat and the poles under it are one part (EiS)
+const carried = (spec) => !!spec && byPeople(spec) && !spec.wheels;
 // what there is of them on this one -> [{id, label}]
 export function partsOf(spec) {
-  const has = !spec ? [] : !byPeople(spec) ? ["harness", "wheels", "seats", "cargo"] : spec.wheels ? ["wheels", "cargo"] : ["poles", "seats"];
-  return has.map((id) => ({ id, label: PARTS[id] }));
+  const has = !spec ? [] : !byPeople(spec) ? ["harness", "wheels", "seats", "cargo"] : spec.wheels ? ["wheels", "cargo"] : ["seats"];
+  return has.map((id) => ({ id, label: id === "seats" && carried(spec) ? "at the seat and its poles" : PARTS[id] }));
 }
 // the part a word means on this vehicle | null: it has none such. People carry a chair by its shafts: those are its poles
 export function partOf(word, spec) {
   const w = lc(word), id = WORDS.find(([, re]) => re.test(w))?.[0] ?? null, has = partsOf(spec).map((p) => p.id);
   if (has.includes(id)) return id;
-  return id === "harness" && has.includes("poles") ? "poles" : null;
+  return id === "harness" && carried(spec) ? "seats" : null;
 }
 // What a Critical there does, on top of the blow. -> null (nothing of its own) | {key, ...}
 //   loose   the team is cut free and the vehicle rolls on Out of Control      stands  the same, standing still
 //   wheels  it goes nowhere until mended; tips: a two-wheeler goes over, and everyone and everything falls out
-//   poles   dropped, and it goes nowhere until mended                         half    half the Damage to someone or something on it
+//   half    half the Damage to someone or something on it, and a chair or a litter drops with a pole broken (harm)
 export function critEffect(spec, part, { moving = false } = {}) {
   if (part === "harness") return { key: moving ? "loose" : "stands", team: "off" };
   if (part === "wheels") return { key: "wheels", harm: "broken", tips: spec?.wheels === 2 && !byPeople(spec) };
-  if (part === "poles") return { key: "poles", harm: "broken" };
-  return part === "seats" || part === "cargo" ? { key: "half" } : null;
+  if (part === "seats" || part === "cargo") return carried(spec) ? { key: "half", harm: "broken" } : { key: "half" };
+  return null;
 }
 export const halfOf = (damage) => Math.max(1, Math.floor(num(damage) / 2));
 

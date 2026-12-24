@@ -271,10 +271,14 @@ export async function addTokens(c, scene, names, all) {
   const have = new Set(c.combatants.map((cb) => cb.tokenId));
   const mounts = [];
   for (const t of [...want.values()]) { const r = riddenOf(t); if (r) { mounts.push(r); want.delete(t.id); } }
+  // nor do a cart, wagon or coach and the animals in its harness: they move on its driver's turn (#131, vehicle-wreck.js)
+  const noLine = (t) => { try { return !!globalThis.MalusVehicle?.wreck?.noLine?.(t); } catch { return false; } };
+  const rigs = [...want.values()].filter(noLine);
+  for (const t of rigs) want.delete(t.id);
   const add = [...want.values()].filter((t) => !have.has(t.id))
     .map((t) => ({ tokenId: t.id, sceneId: scene.id, actorId: t.actorId, hidden: t.hidden }));
   const made = add.length ? await c.createEmbeddedDocuments("Combatant", add) : [];
-  return { made, missing, mounts, away: away.filter((t) => !want.has(t.id) && !have.has(t.id)).map((t) => t.name) };
+  return { made, missing, mounts, rigs, away: away.filter((t) => !want.has(t.id) && !have.has(t.id)).map((t) => t.name) };
 }
 // what psych.js started at a fight's start or for a joiner (#91): "" when it is not loaded or nothing starts
 async function psychPart(c, scene, made) {
@@ -282,6 +286,8 @@ async function psychPart(c, scene, made) {
   catch (e) { console.warn("Malus combat | Fear and Terror", e); return ""; }
 }
 export const mountsText = (mounts) => { try { return String(globalThis.MalusMount?.startPart?.(mounts ?? []) ?? ""); } catch { return ""; } };
+export const rigsText = (rigs) => (!rigs?.length ? ""
+  : ` ${rigs.length === 1 ? "No line of its own, it moves on its driver's turn" : "No line of their own, they move on the driver's turn"}: ${rigs.map((t) => t.name).join(", ")}.`);
 export const awayText = (away) => (away.length
   ? ` Not in the fight, no player of theirs in the game: ${away.join(", ")} ("> Combat: add Name" when their player comes in).` : "");
 
@@ -337,7 +343,7 @@ async function run(cmd) {
     // the round counter becomes the fight: the flag off first, so the banner, the engine and the music take it as one
     if (counter) await c.update({ [`flags.${SCOPE}.counter`]: null });
     const all = !arg || /^(all|everyone|everybody)$/i.test(arg);
-    const { made, missing, away, mounts } = await addTokens(c, scene, all ? [] : words(arg), all);
+    const { made, missing, away, mounts, rigs } = await addTokens(c, scene, all ? [] : words(arg), all);
     await readyArms(actorsOf(counter ? [...c.combatants] : made));   // the counter's NPCs come into the fight loaded too
     await rollFor(c, c.combatants.filter((cb) => cb.initiative == null).map((cb) => cb.id));
     if (!c.started) { await c.update({ turn: 0 }); await c.startCombat(); }
@@ -351,7 +357,7 @@ async function run(cmd) {
       : `Combat was already running; ${made.length} joined`;
     // Fear and Terror (#91): code starts what the creatures here cause, the warning to the table first
     const psych = await psychPart(c, scene, fresh || counter ? null : made);
-    return `${head}, round ${c.round}. Initiative order: ${order(c)}. It is ${c.combatant?.name}'s turn.${miss}${stacks}${awayText(away)}${mountsText(mounts)}${psych}${sheetText(c)}`;
+    return `${head}, round ${c.round}. Initiative order: ${order(c)}. It is ${c.combatant?.name}'s turn.${miss}${stacks}${awayText(away)}${mountsText(mounts)}${rigsText(rigs)}${psych}${sheetText(c)}`;
   }
   if (!c) return `"> Combat: ${cmd}" did nothing: no combat is running on ${scene.name}. Use "> Combat: start ..." first.`;
   if (isCounter(c)) {
@@ -381,12 +387,12 @@ async function run(cmd) {
       return null;
     }
     case "add": case "join": {
-      const { made, missing, mounts } = await addTokens(c, scene, words(arg), false);
+      const { made, missing, mounts, rigs } = await addTokens(c, scene, words(arg), false);
       await readyArms(actorsOf(made));
       await rollFor(c, made.map((cb) => cb.id));
       const miss = missing.length ? ` No token on the scene matched: ${missing.join(", ")}.` : "";
       const psych = made.length ? await psychPart(c, scene, made) : "";   // a joiner's Fear or Terror, and what it now faces
-      const ridden = mountsText(mounts);
+      const ridden = mountsText(mounts) + rigsText(rigs);
       return made.length || miss || ridden ? `Added to the combat: ${made.map((cb) => cb.name).join(", ") || "nobody"}. Initiative order now: ${order(c)}.${miss}${ridden}${psych}` : null;
     }
     case "remove": case "flee": case "fled": case "drop": {

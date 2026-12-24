@@ -73,6 +73,8 @@
 //                                                it (driven vehicles #131, vehicle.js MalusVehicle.line); hitch
 //                                                refuses a player's animal (Rule Zero: its player hitches it by the
 //                                                panel), unhitch lets any out (a harness cut in a fight)
+//   inhand {vehicle}                             "in hand <vehicle>": a runaway cart, wagon or coach under control again by
+//                                                the DM's own test (#131 Build 2, vehicle-wreck.js line)
 //   advantage {token, by | value}                a fighter's Advantage, by the system's own setAdvantage (issue #86): +N or
 //                                                -N changes it, a number sets it; only in a fight on the players' map
 //                                                and only for a token in it; the answer is the fact "<name> has N"
@@ -230,7 +232,7 @@ export async function runLine(line, env) {
   if (scene && sceneSpace(scene) !== space) {
     return `failed: the players are on "${scene.name}", a ${sceneSpace(scene)} scene, and this line is the ${space}'s: nothing was changed`;
   }
-  if (["condition", "hide", "show", "door", "light", "npc", "move", "round", "ping", "engaged", "advantage", "yards", "mount", "dismount", "hitch", "unhitch"].includes(form) && !scene) return "failed: no map is up for the players";
+  if (["condition", "hide", "show", "door", "light", "npc", "move", "round", "ping", "engaged", "advantage", "yards", "mount", "dismount", "hitch", "unhitch", "inhand"].includes(form) && !scene) return "failed: no map is up for the players";
   const where = scene ? ` on "${scene.name}"` : "";
   const tokens = () => [...(scene?.tokens ?? [])];
   const tokenNamed = (name, npcOnly) => {
@@ -432,6 +434,12 @@ export async function runLine(line, env) {
     const k = env.vehicle === undefined ? globalThis.MalusVehicle : env.vehicle;
     if (!k?.line) return "failed: vehicles are not loaded in the table's window (press F5 there)";
     return String((await k.line(form, a, { scene, isPlayerToken: env.isPlayerToken, pick })) ?? "failed: no answer");
+  }
+
+  if (form === "inhand") {                                // a runaway in hand again (vehicle-wreck.js, #131 Build 2)
+    const k = env.vehicle === undefined ? globalThis.MalusVehicle : env.vehicle;
+    if (!k?.wreck?.line) return "failed: vehicles are not loaded in the table's window (press F5 there)";
+    return String((await k.wreck.line(a, { scene, pick })) ?? "failed: no answer");
   }
 
   if (form === "luck") {                                    // a nemesis's Fortune (nemesis.js, fight.js; #98 Build 2)

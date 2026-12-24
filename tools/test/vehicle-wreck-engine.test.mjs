@@ -23,12 +23,13 @@ test("a collision: Toughness Bonus and the tens of its Wounds, and the Move of w
 test("the parts a player may aim at, and the DM's words for them", () => {
   assert.deepEqual(W.partsOf(spec("Coach")).map((p) => p.id), ["harness", "wheels", "seats", "cargo"]);
   assert.deepEqual(W.partsOf(spec("Handcart")).map((p) => p.id), ["wheels", "cargo"], "people push it: no harness, no seats");
-  assert.deepEqual(W.partsOf(spec("Chair")).map((p) => p.id), ["poles", "seats"], "carried: no wheels");
+  assert.deepEqual(W.partsOf(spec("Chair")), [{ id: "seats", label: "at the seat and its poles" }], "carried: no wheels, and one part to aim at");
   assert.equal(W.partOf("traces", spec("Coach")), "harness");
   assert.equal(W.partOf("wheel", spec("Cart")), "wheels");
   assert.equal(W.partOf("axle", spec("Cart")), "wheels");
   assert.equal(W.partOf("seating", spec("Cart")), "seats");
-  assert.equal(W.partOf("shafts", spec("Small Litter")), "poles");
+  for (const w of ["shafts", "poles", "seat"]) assert.equal(W.partOf(w, spec("Small Litter")), "seats", w);
+  assert.equal(W.partOf("shafts", spec("Cart")), "harness");
   assert.equal(W.partOf("wheels", spec("Chair")), null, "it has none");
   assert.equal(W.partOf("roof", spec("Coach")), null);
 });
@@ -40,7 +41,7 @@ test("what a Critical at a part does", () => {
   assert.deepEqual(W.critEffect(spec("Cart"), "wheels"), { key: "wheels", harm: "broken", tips: true }, "two wheels: over it goes");
   assert.deepEqual(W.critEffect(spec("Coach"), "seats"), { key: "half" });
   assert.deepEqual(W.critEffect(spec("Coach"), "cargo"), { key: "half" });
-  assert.deepEqual(W.critEffect(spec("Chair"), "poles"), { key: "poles", harm: "broken" });
+  assert.deepEqual(W.critEffect(spec("Chair"), "seats"), { key: "half", harm: "broken" }, "a carrying pole breaks, and it drops");
   assert.equal(W.critEffect(spec("Coach"), null), null, "a Critical at nothing in particular");
   assert.equal(W.halfOf(11), 5);
   assert.equal(W.halfOf(1), 1, "never nothing");

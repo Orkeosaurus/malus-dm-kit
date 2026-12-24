@@ -8,9 +8,9 @@ export const MOMENT_MS = 120000;   // "Give me a moment" on a held hit: 2 minute
 
 // The defences that count against an attack: any against a blow; against a shot only a shield of 2 or more, unless the
 // shooter is Engaged with its target (close, #85): "the target may Oppose your attack with any Melee Skill" (Core
-// p. 161), so a melee weapon in hand or a melee trait counts too, never Dodge.
+// p. 161), so a melee weapon in hand or a melee trait counts too, never Dodge, nor a driver's Drive (#131).
 export const defencesAgainst = (opts, { ranged = false, close = false } = {}) => (opts ?? []).filter((o) => !ranged
-  || (o.kind === "weapon" && Number(o.shield) >= 2) || (close && o.kind !== "dodge"));
+  || (o.kind === "weapon" && Number(o.shield) >= 2) || (close && !["dodge", "drive"].includes(o.kind)));
 // The weapon a PC's "Attack on <token>" rolls, as the panel's button resolves it: the named weapon, else the first one
 // equipped, a Hand Weapon, the first weapon.
 const ATTACK_WORDS = ["attack", "melee attack", "ranged attack"];

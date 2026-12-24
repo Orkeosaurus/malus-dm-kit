@@ -400,7 +400,8 @@ def check_pc_hands_off(rec, sc=None):
         if k not in ("move", "sheet", "turn") or (k != "turn" and not ev.get("pc")):
             continue
         # a PC carried by its mount (mounts #111): its player's own move of the mount, or a Broken mount bolting with
-        # them, which is Dustin's one exception to "code never moves a PC"
+        # them, which is Dustin's exception to "code never moves a PC"; and one aboard a cart or a coach (#131), driven, run
+        # away with, tipped out or crashed (the second exception): vehicle-wreck.js marks those moves the same way
         if k == "move" and ev.get("mount"):
             continue
         # a turn event is about the PC whose turn ended ("passed"), never the one it went to; the tracker's own set-up

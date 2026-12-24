@@ -254,6 +254,13 @@ and Take, one line at the table each; in a fight a Walk leaves the driver's Acti
 boards, hitches or drives for a player. NPCs: `cast {who: [{name: "Coach", crew: "Coachman", team: "4 Draught Horse"}]}`, then
 `> Move: Coach to <spot>, trot`. On the road: `travel {stages: 2, by: "<wagon>"}` and a Stage with `road: "bad"`.
 
+## wrecks
+Set up: read `guide/vehicles/wrecks.md`; a fight on an outdoor map with the copy driving a wagon and an NPC coach
+(`driving` above). Check: no tracker line for either; an arrow at the coach does nothing and a called shot shows its -20;
+someone aboard has cover on the attack card; `> Attack: Coach on Goblin, ram`; the copy's **Run down** and **Aim** with a
+target; a runaway (`> Do: condition <a horse in harness>, Broken`): Jump off and Get it in hand on the copy's panel, the wagon
+running on when their turn ends without either, what it strikes, and nobody but code moving anyone.
+
 ## death-fate
 Set up: order "set my Wounds to 0"; a hard foe. Check: Criticals past 0 Wounds; before death, Fate is
 the player's choice; "Restore <PC>" (SS `reset {only}`) puts the copy back afterwards.

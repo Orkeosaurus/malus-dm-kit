@@ -38,6 +38,8 @@ what matters on every turn; how-to needed only now and then lives in parts, dm-k
      two-minute word to the DM, a player's line while it is open), or the table back from a huddle (bridge._ready_events,
      back_to_play), Build 3. A check's close says "play on" itself and brings nothing: every session starts with one.
    - skycraft: sky-engine.js's lines for a skycraft bought, flown, hit or out of coal, or a crew cast (mounts #111 B3).
+   - wreck: a cart, wagon or coach in a fight as vehicle-wreck.js tells it: a runaway, a mishap, a crash, one run at someone, a
+     part hit; a shot its cover took or its wood stopped (#131 Build 2).
    - vehicle_blow: fight-words.js's line for a blow at a vehicle: how the books resolve it, or its driver's defence (#129).
    - adventure_list, adventure_scene: adventures.py's LIST_HEADER (the started adventures on a conversation's first
      prompt), its line for one now at another part, WAITING (a pack's place reached before it was started), and HEADER
@@ -76,7 +78,7 @@ EVENTS = ("session_start", "travel_drop", "light_low", "light_out", "payday", "w
           "deathblow", "shot_melee", "fall", "unasked_roll", "failed_change", "roll_desk_on", "roll_desk_nudges", "scribe",
           "fight_start", "fight_back", "round_counter", "round_end", "desk_report",
           "magic_cast", "pc_cast", "pc_pray", "dispel", "tainted", "infection", "sickness", "carrying", "rolled", "mount", "mount_fight",
-          "token_looks", "watch_set", "ready_check", "huddle_back", "skycraft", "vehicle", "vehicle_blow",
+          "token_looks", "watch_set", "ready_check", "huddle_back", "skycraft", "vehicle", "wreck", "vehicle_blow",
           "world_card", "scene_seam",
           "adventure_list", "adventure_scene", "door_failed", "surprise", "at_sea", "sea_chase", "big_ship")
 MAX_WORDS = 10               # the brief: a part's words list has ten entries or fewer
@@ -179,6 +181,11 @@ TRIGGERS = {
                           r"|: .+ went onto a map indoors or underground, where no vehicle goes\."
                           r"| took the reins of [^\n]+\.| hitched [^\n]+ to [^\n]+\.|\bAboard [^\n]+ drives\)"
                           r"| drove [^\n]+ yards, a (?:Walk|Trot|Run): | failed the Drive Test\b|\bBy [^\n]+ sets? the pace at Move \d"),
+    # vehicle-wreck-engine.js L and vehicle-engine.js vehicleCrit: a cart, wagon or coach in a fight (#131 Build 2)
+    "wreck": re.compile(r" is Out of Control \(|\bVehicle Mishap \(rolled \d+\): | drives [^\n]+ at [^\n]+: Drive against [^\n]+'s Dodge\."
+                        r"| is Broken: it goes nowhere until it is mended| Crashes: it goes nowhere until it is mended"
+                        r"| Drive Test to keep [^\n]+ on the road|: a vehicle takes no Critical Wound\. \S"
+                        r"| does no appreciable Damage to |: it strikes [^\n]+, their cover \(Up in Arms\)"),
     # fight-words.js resultLine with vehicle-engine.js blowAt's reason, or a pilot's defence (#129)
     "vehicle_blow": re.compile(r" did not defend \([^\n]*: (?:Dwarfs, Vehicle Rules|Enemy in Shadows Companion|Sea of Claws)\)"
                                r"| defended with [^\n:]+'s Sail \(Skycraft\):"),
