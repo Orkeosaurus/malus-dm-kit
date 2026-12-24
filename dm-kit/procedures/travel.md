@@ -1,6 +1,7 @@
 # Travel: journeys
 Read this for any journey of more than a few hours. Two ways; pick by what the journey is.
-Underground Stages go by `delve.md`, days at sea by `sea-voyage.md` (2026-12-03).
+Underground Stages go by `delve.md`; at sea by the DM Helper's `sail`: a small boat `guide/sailing/small-boats.md`, a big
+ship `crew-tests.md` beside it.
 
 ## A short or safe trip
 Within a day, a patrolled road, nothing at stake: as before. The DM Helper's `travel {days}`

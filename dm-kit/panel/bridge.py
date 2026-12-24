@@ -146,6 +146,7 @@ RESUME_HOURS = 8         # a gap longer than this starts a fresh DM conversation
 # are never loaded for it; foundry-mcp (from ~/.claude.json) is the only MCP server it needs.
 DM_ENV = {"MALUS_PANEL": "1", "ENABLE_CLAUDEAI_MCP_SERVERS": "false"}
 CLOCK_LINE = "[Clock %H:%M, real time at the table]"   # top of every prompt, both modes (CLAUDE.md, "Table care")
+SEA_HEADER = "[The voyage, from the DM Helper. Yours alone: the players' card shows only what they believe.]"   # over sail.js's line (#132)
 os.makedirs(LOGDIR, exist_ok=True)
 
 # DM Helper eyes: settings, logs, and what the table's client last said about the game.
@@ -515,6 +516,7 @@ class DM(SayPart, GatePart, RuleZeroPart, TurnsPart, PromptPart, ReaderPart, DoP
         "refresh_asked": lambda: False,    # POST /refresh: at the next moment no block forbids
         "refresh_keep": lambda: None,      # POST /refresh's own number of exchanges to carry (None: the setting's)
         "prefix": list,                    # blocks for the top of the next prompt ("the refresh did not happen")
+        "sea_told": str,                   # the voyage's line as this conversation last had it (sail.js, #132)
         "squeezed": lambda: False,         # Claude Code compacted the conversation by itself
         "rebase": lambda: False,           # measure the start again at the end of this turn (after a squeeze)
         "lost": lambda: False,             # the conversation could not be resumed

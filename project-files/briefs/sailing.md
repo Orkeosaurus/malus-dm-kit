@@ -205,6 +205,75 @@ card, Push it, My job aboard and the Endeavours.
 - The submersible's torpedo runs under water (the ship is in, on the surface). Air ships: skycraft are built.
 - Any new module; Claude-made art while installed or free art fits.
 
+## Build 1 as built (2026-12-23, branch claude/project-thread-p45e80)
+
+The voyage runs whole without a map: wind, weather, miles, tests, bearings, hazards, whirlpools, chases and rams, on the
+boat's own sheet. Nothing in it waits for driven vehicles (#131); where `MalusBoat` is there it is used, else the Wounds come
+off the sheet and the DM draws the Critical from its table.
+
+- Files: `sail-engine.js` and `sail-lines.js` (pure), `sail.js` (the voyage), `sail-boats.js` (a chase, a ram),
+  `sail-table.js` (what they share); `sick.js`, `panel.js`, `watch.js`, `narrator.js`, `dm-helper.js`; the bridge's `bridge.py`,
+  `bridge_eyes.py`, `bridge_prompt.py`, `bridge_reader.py`, `pages.py`; the guide parts under `guide/sailing/`.
+- The branch holds #131's first commit too (9dbc949, "who is aboard" out of `sky.js`), so it goes to main after #131's Build 1.
+- `scene-maker.js` is untouched by this build: `journey {op: "show", map: "Sea of Claws"}` opens the sea's chart already, and the tokens are
+  put at the port by `journey {op: "set"}` on landfall (the guide says so). Nothing on the chart moves by itself, so the truth of
+  a wrong course cannot show there.
+- `tests.js` is untouched too: rain, fog and the sea's lore are added where every test is set up (`onDeck`, asked by `panel.js`).
+- Readings where the book is open are in `dm-kit/table-rules.md`, "Small boats at sea". An Average boat snags flotsam as a Large
+  one does (the book names Tiny to Small, Large, and larger).
+- PC test: `node dm-kit/build-test/sailing/test-sailing.mjs [--dm]`, then the Sandbox check. It casts its own Skiff and Rowboat.
+
+**When #131's boat.js is there (its Build 3), the map half of this build:**
+
+- What this build calls, each optional: `MalusBoat.hit(boat, {damage, ap, loc: "hull", why})`, `MalusBoat.critical(boat, {loc:
+  "rigging", why})`, both answering the DM's line; `MalusBoat.leave(boat, where)` on landfall; `MalusAboard.driverOf(token)`
+  for who has the tiller.
+- Still to write then: her Move in yards on a map from the wind and the last Boat Handling test, a Manoeuvre test when
+  something is in the way of a drag, a collision on the map calling `sail ram`'s sum.
+- `cast` cannot find a Sea of Claws boat: `wfrp4e-soc.actors` is not in `scene-maker.js`'s `BESTIARIES`. #131's Build 3 needs
+  it for its Skiff.
+
+## Build 2 as built (2026-12-23, the same branch)
+
+A boat's sheet with a crew signed on (`sail {op: "crew"}`) is a big ship: everything Build 1 does goes on, and where one
+hand at the tiller would test, she makes a Crew Test. The DM drives it all by the one `sail` action; there is no separate
+`> Crew test:` line and nothing new in `do.js`, `do_lines.py`, `food.js`, `upkeep.js`, `shop.js` or the fight's files.
+
+- Files: `ship-engine.js` and `ship-lines.js` (pure), `ship.js` (signing on, jobs, the Crew Test, the panel's "My job
+  aboard"), `ship-days.js` (days, stores, events, Mood, Morale, Endeavours, a port, a voyage in one roll), `ship-guns.js`
+  (guns, broadside, loading, who is struck), `ship-table.js` (what they share); hooks in `sail.js`, `sail-table.js`,
+  `sail-boats.js`, one line in `panel.js`, three facts of the date and the crew's wages in `dm-helper.js`; guide parts `crew-tests.md`,
+  `voyage-days.md`, `sea-fight.md`; the event `big_ship` in `pages.py`.
+- Stores are the ship's own count by the day; the party's food count is switched off while she feeds them.
+- A crew's wages are one line of the hireling ledger (`wages {op: "employ", who: "<the ship>"}`), at each kind's own rate, paid
+  as any hireling's; "regular pay" in the week's Morale stays the DM's word.
+- Dwarf ships: a monitor, ironclad, dreadnought or submersible from the Dwarfs book is sealed (a crew hit goes to the hull,
+  grapeshot finds nobody) and its guns stand in turrets; `sealed: true` says so of any other. The books tie the Steam
+  Malfunction table to no Critical, so the DM is offered it on a Critical in the Fixtures.
+- A ram: Death on the Reik Companion's words ("the other vessel takes all the damage") read as: a boat with one takes none where
+  her own bow strikes; ram to ram, both do.
+- Readings where the book is open are in `dm-kit/table-rules.md`, "Big ships at sea". Each SL of a Progress test is a
+  tenth of the day's miles, as Build 1 reads it.
+- After the review (two reviewers, about 25 findings, all settled the same day):
+  - The guns' Qualities and Flaws come from Up in Arms' tables, on the shot (`SHOTS` in `ship-engine.js`): a ball has Blast 2
+    and Impact, grapeshot Spread 5, a bomb Blast 5 and Dangerous, a swivel gun's bullets Spread 3 and Impale. Each gun takes
+    only its own shot. Cannon and swivel guns are Dangerous; a short crew that gives a gun a Flaw it has already costs 1 SL more.
+  - Ballistas go by Ranged (Crossbow), or by anyone's Ballistic Skill without their Qualities; powder by Blackpowder or
+    Engineering. Both kinds on one side are two batteries.
+  - The party comes aboard only as the crew first signs on (or by `party: true`, a job, a voyage's `aboard`).
+  - Hours sailed by `shift` count as days by the clock (`v.fed`): stores, events, the week. A week's end starts the next week at
+    once; Morale stays owed on the ship's line until it is reckoned.
+  - The sum is held for Fortune whenever someone who rolled has a point: twenty seconds after a failure, ten when all went well.
+  - The table's card never says that someone works against the ship or what Manann thinks; the DM's line does.
+  - "Disease rampant" is the DM's word: code only says who aboard is ill. The Captain counts as an officer by code.
+  - `dwarfs: true`: a Dwarf captain's ship with Dwarfs among the crew has nothing of Manann's Mood (Sea of Claws, Dwarf sailors).
+  - Every Dwarf ship but the Longship goes by her engine when nobody says.
+- PC test: `node dm-kit/build-test/sailing/test-big-ship.mjs`, after `test-sailing.mjs`; what both share is `sea-lib.mjs`.
+
+**When #131's boat.js is there:** `MalusBoat.hit`, `.critical` and `.ablaze(boat, n, part)` are called from a broadside, so a
+Critical, a hole, a fire and sinking go by its code on both ships; until then the DM is told which table to draw. Still to
+write then: the deck map of a boarding from the catalogue, and the PC test's fire, hole and boarding.
+
 ## What it touches
 
 Build 1: new `sail.js` and a pure `sail-engine.js` (shifts, wind by heading, progress, bearings, hazards, chase, strain,

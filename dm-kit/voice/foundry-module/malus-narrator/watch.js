@@ -263,7 +263,11 @@ function tableState() {
   try { views = globalThis.MalusView?.tableViews?.() ?? {}; } catch (e) { console.warn("DM Helper watch | in view", e); }
   return { paused: game.paused, test: isTest(), scene: active?.name ?? null, sceneAt, mode: sceneMode(active),
     space: sceneMode(active) === "tutorial" ? "sandbox" : "campaign", combat, worldTime: game.time?.worldTime ?? null, views,
-    date: gameDate() };
+    date: gameDate(), sea: seaLines() };
+}
+// a voyage under way in one line for each table's DM (sail.js, #132), "" with nobody at sea; the bridge puts it on her prompt
+function seaLines() {
+  try { return { campaign: globalThis.MalusSail?.line?.("campaign") ?? "", tutorial: globalThis.MalusSail?.line?.("sandbox") ?? "" }; } catch { return { campaign: "", tutorial: "" }; }
 }
 // The game date as the calendar writes it ("13 Brauzeit 2512 IC"), for the DM's notes (notes.py); null without Calendaria
 function gameDate() {

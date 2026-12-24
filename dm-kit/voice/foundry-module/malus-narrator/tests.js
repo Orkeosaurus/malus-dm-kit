@@ -831,7 +831,7 @@ export function initTests() {
   onResult("rule", onRuleRolled);
   G().socket.on(CHANNEL, onSocket);
   globalThis.MalusTests = Object.assign(T, { ask, giveTest, rollNPC, onResult, owed, owedFor, owedLine, dropOwed, openOwed, windowOf, playerAway,
-    isEngineTest, dmRoll, line, label: E.label, statusLine: (space) => owedLine(space), handlers: () => [...handlers.keys()],
+    isEngineTest, tell, dmRoll, line, label: E.label, statusLine: (space) => owedLine(space), handlers: () => [...handlers.keys()],
     isUnseen, opposed, extendedOn, extendedFind, extendedLabel, extendedRoll, extendedFromLine, isExtended, extendedResult, extendedLine, extendedText: E.extendedText,
     notice, testedValue, onRuleWindow,
     table: () => tableUser()?.name ?? null });

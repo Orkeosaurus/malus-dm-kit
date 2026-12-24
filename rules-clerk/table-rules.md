@@ -127,6 +127,30 @@ automatically.
   artillery and fire do full harm. Running someone down (a table rule): Drive against Dodge, and the
   damage is the vehicle's Toughness Bonus plus a tenth of its Wounds plus its Move (the Sea of Claws
   collision sum). Vehicles go on maps outdoors only.
+- Small boats at sea (Dustin, 2026-12-23, #132): by Sea of Claws. Rivers stay with the Death on the
+  Reik Companion. Nobody without Sail steers a sailing boat at sea; they may row. The players are
+  told what their navigator believes, and the DM alone knows if it is wrong. Where the book leaves it
+  open: a Light Breeze or less is calm water, up to a Near Gale choppy, more a gale, unless the DM
+  says otherwise; a port is seen from 5 miles; a small boat lies to at night unless its crew sail on;
+  heat, cold and rough weather's sea sickness are tested once a stretch of sailing; whoever has Sail
+  has been to sea before; nobody navigates while the coast is in sight; a hull driven far too fast
+  tests ten times a stretch at most; two boats in a chase run on one course, with the same wind, and
+  nobody tacks; a failed attempt to soften or worsen a collision changes nothing; a gale takes 10
+  from a Manoeuvre test; heat's and cold's harm ends ashore. In a collision a boat with a ram takes no
+  harm where her own bow strikes (Death on the Reik Companion); ram to ram, both do.
+- Big ships at sea (Dustin, 2026-12-23, #132): by Sea of Claws, with Crew Tests and jobs aboard each
+  player picks. Where the book leaves it open: a Crew Test with 0 SL in all is no success unless the DM
+  rules it one; one Progress and one Navigation test stand for a run of days; heat and cold are not
+  tested aboard a big ship; the range and the target's size count on the Gunner's roll alone (from -30
+  to +60 in all), and a gun with a worse range loses SL by the tens; each gun that hits rolls its own
+  place on the ship, a double there is a Critical Hit; one loading roll a Round stands for every gun's
+  crew; the Gunner's failed even double bursts one gun, and everyone at it takes its Damage; dice draw
+  who on deck is struck, from everyone aboard; a nameless hand is out of it when a blow takes as many
+  Wounds as their profile has, and a character whose player is away is never drawn; a swivel gun is
+  artillery, so its bullets hurt a ship, and only grapeshot and small shot are aimed at those on deck;
+  Impact and a misfire take the units die of the Gunner's roll for every gun; ballistas and powder guns
+  fire as two batteries, each by its own Skill; a Dwarf ironclad's sealed hull takes what would have
+  hit her crew; the Captain counts as an officer, and more of the party when they stand by the captain.
 - Small scenery (Dustin, 2026-11-28): a player may ask whether a small thing is there and be asked
   to say why it is (GM Screen booklet p. 3). Never anything a book or the map fixes, no person, no
   way out, no treasure.

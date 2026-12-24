@@ -139,4 +139,6 @@ Hooks.once("ready", async () => {
   try { (await import("./world.js")).initWorld(); } catch (e) { console.error("Malus DM | the world timeline failed to load", e); }
   try { (await import("./shop.js")).initShop(); } catch (e) { console.error("Malus DM | shopping failed to load", e); }
   try { (await import("./mount.js")).initMount(); } catch (e) { console.error("Malus DM | mounts failed to load", e); }
+  // small boats at sea (sailing #132): after the test engine it gives its tests through, and sick.js (sea sickness)
+  try { (await import("./sail.js")).initSail(); } catch (e) { console.error("Malus DM | sailing failed to load", e); }
 });

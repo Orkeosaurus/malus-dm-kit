@@ -128,6 +128,8 @@ if (!globalThis.MalusSick) { try { (await import("/modules/malus-narrator/sick.j
 if (!globalThis.MalusWorld) { try { (await import("/modules/malus-narrator/world.js")).initWorld(); } catch (e) { /* module not installed */ } }
 // shopping and coin (issue #95, brief briefs/shopping.md): malus-narrator's shop.js, the same way
 if (!globalThis.MalusShop) { try { (await import("/modules/malus-narrator/shop.js")).initShop(); } catch (e) { /* module not installed */ } }
+// small boats at sea (issue #132, brief briefs/sailing.md): malus-narrator's sail.js, the same way
+if (!globalThis.MalusSail) { try { (await import("/modules/malus-narrator/sail.js")).initSail(); } catch (e) { /* module not installed */ } }
 // the condition of looted gear and a foe's purse (issue #102, brief briefs/loot-condition.md): malus-narrator's loot.js, the same way
 if (!globalThis.MalusLoot) { try { (await import("/modules/malus-narrator/loot.js")).initLoot(); } catch (e) { /* module not installed */ } }
 
@@ -304,6 +306,13 @@ function asking(h) {
   return { quick, day, week, text: `asks ${coin(day)} a day or ${coin(week)} a week (${src}${plus ? "; +10% for their work ethic, Up in Arms p. 116" : ""})` };
 }
 const askText = h => asking(h)?.text ?? "asking wage unknown";
+// a big ship's crew (sailing #132): what all her hands ask together, from the profiles that signed on (ship-table.js kinds)
+function crewAsking(ship) {
+  const kinds = (ship?.flags?.world?.malusShip?.kinds ?? []).filter(k => k.n > 0), each = kinds.map(k => asking({ profile: k.name, status: k.status }));
+  if (!kinds.length || each.some(x => !x)) return null;
+  const sum = key => each.reduce((n, x, i) => n + x[key] * kinds[i].n, 0), day = sum("day"), week = sum("week");
+  return { quick: sum("quick"), day, week, text: `ask ${coin(day)} a day or ${coin(week)} a week for all of them (Core p. 309, each kind of hand at its own rate)` };
+}
 
 // ---------- game days: clocks and wages count whole days; one day engine moves both ----------
 // Days are counted from the active calendar (Calendaria); without one, worldTime / 86400 and "day N".
@@ -1660,6 +1669,8 @@ switch (act) {
     try { const line = globalThis.MalusSick?.carryLine?.(scene); if (line) out.push(line); } catch (e) { /* sick.js not loaded */ }
     // a fallen PC with no NPC card yet (#82; Malus Narrator fallen.js)
     try { out.push(...(await globalThis.MalusFallen?.reminders?.(SPACE) ?? [])); } catch (e) { /* fallen.js not loaded */ }
+    // a voyage under way, a chase at sea (sailing, issue #132; Malus Narrator sail.js)
+    try { const line = globalThis.MalusSail?.line?.(SPACE); if (line) out.push(line); } catch (e) { /* sail.js not loaded */ }
     // tests a rule forced on a PC that their player has not rolled yet (the test engine, issue #90; Malus Narrator tests.js)
     try { const line = globalThis.MalusTests?.statusLine?.(SPACE); if (line) out.push(line); }
     catch (e) { /* the test engine not loaded */ }
@@ -2184,17 +2195,18 @@ switch (act) {
       const emp = findCharacter(a.employer);
       if (!emp) return `employer must be a player character's name; no character "${a.employer}"`;
       const base = rec ?? { profile: actor?.name, status: actor?.system?.details?.status?.value };
-      const ask = asking(base);
+      const ship = !rec && actor?.type === "vehicle" ? actor : null;   // her whole crew, on one line
+      const ask = ship ? crewAsking(ship) : asking(base);
       const per = lc(a.per) === "week" ? "week" : "day";
       let agreed = a.wage !== undefined ? parseCoin(a.wage) : ask ? (per === "week" ? ask.week : ask.day) : null;
       if (a.wage !== undefined && agreed === null) return 'wage needs coin units, like "9 SS" or "3 GC 12 SS"';
       if (agreed === null) return `${actor?.name ?? a.who} has no profile or Status to price them by; give wage: "<what was agreed>"`;
-      const name = rec?.name ?? actor.name;
+      const name = ship ? `the crew of ${ship.name}` : rec?.name ?? actor.name;
       if (list.some(h => h.status === "employed" && lc(h.name) === lc(name))) return `${name} is already on wages: ${list.find(h => h.status === "employed" && lc(h.name) === lc(name)).id}`;
       const hk = rec ? hooksOf(rec) : {};
       const n = Math.max(0, ...list.map(h => Number(String(h.id).replace(/^h/, "")) || 0)) + 1;
       const dayBP = per === "week" ? agreed / weekLength() : agreed;
-      const h = { id: `h${n}`, name, profile: rec?.profile ?? null, place: found?.place ?? null, actorId: rec?.actorId ?? actor?.id ?? null,
+      const h = { id: `h${n}`, name, profile: rec?.profile ?? null, place: found?.place ?? null, actorId: ship ? null : rec?.actorId ?? actor?.id ?? null,
         employer: emp.name, job: String(a.job ?? ""), per, agreed: `${coin(agreed)} a ${per}`, rates: [{ from: now, bp: dayBP }],
         start: now, end: null, status: "employed", payments: [], danger: [], doubleDays: a.doubleDays !== undefined ? !!a.doubleDays : !!hk.doubleDays,
         hooks: hk, personality: rec?.personality ?? "", missed: 0, dueDay: null, dueBP: 0, requests: [], late: [], created: Date.now() };
@@ -2206,7 +2218,7 @@ switch (act) {
       let next = null;
       for (let k = 0; k <= 2 * weekLength(); k++) if (isPayday(h, now + k, cfg)) { next = now + k; break; }
       const out = [`Employed ${name} (${h.id}) for ${emp.name}${h.job ? `: ${h.job}` : ""}. Agreed ${h.agreed} (${coin(dayBP)} for each day worked), from ${dateText(now)}.` +
-        `${ask && agreed !== (per === "week" ? ask.week : ask.day) ? ` They had asked: ${ask.text.replace(/^asks /, "")}.` : ""}`,
+        `${ask && agreed !== (per === "week" ? ask.week : ask.day) ? ` They had asked: ${ask.text.replace(/^asks? /, "")}.` : ""}`,
         `Payday: every ${cfg.payday ?? PAYDAY}${next != null ? `, next ${dateText(next)}` : ""}; pay counted per day worked.${adv ? ` Advance ${coin(adv)} paid: paid up to ${dateText(paidUpTo(h))}.` : ""}`];
       const notes = [];
       if (h.doubleDays) notes.push("Work Ethic: demands double pay if expected to work on Marktag and Festag (counted automatically; doubleDays: false if they rest those days)");
@@ -2217,7 +2229,7 @@ switch (act) {
       if (BOOK_NOTES[h.profile]) notes.push(`Core p. 309: a ${h.profile} ${BOOK_NOTES[h.profile]}`);
       if (notes.length) out.push(`For you only (Up in Arms p. 116 unless marked): ${notes.join("; ")}.`);
       out.push(`If the job turns unexpectedly dangerous: wages {op: "danger", id: "${h.id}"}. On payday they ask for their pay in character; let the player pay with wages {op: "request", id: "${h.id}"}.`);
-      out.push(`On a map with ${emp.name}, ${name} follows ${emp.name} by itself (outside a fight); a > Move: line or a doing of yours makes it wait there, and "> NPC: ${name}, follows ${emp.name}" starts it again.`);
+      if (!ship) out.push(`On a map with ${emp.name}, ${name} follows ${emp.name} by itself (outside a fight); a > Move: line or a doing of yours makes it wait there, and "> NPC: ${name}, follows ${emp.name}" starts it again.`);
       return out.join("\n");
     }
     const h = list.find(x => x.id === a.id || lc(x.name) === lc(a.id)) ?? list.find(x => lc(x.name).includes(lc(a.id ?? "\u0000")));
@@ -2536,6 +2548,20 @@ switch (act) {
     return String(await SH.act(SPACE, rest, { today: now, dateText: dateText(now), placeName, placeSize: rec?.size ?? null }));
   }
 
+  case "sail": {
+    // Boats at sea (issue #132, brief briefs/sailing.md): one voyage at a time by verbs, out, shift, day, sight, round,
+    // ram, chase, hull, in, and for a big ship crew, test, stores, mood, morale, leave, quick, week, guns, battery, load,
+    // struck (Malus Narrator sail.js and ship.js). Its hours pass by `pass`, never here.
+    const SA = globalThis.MalusSail;
+    if (!SA?.act) return "Sailing: not loaded (the Malus Narrator module's sail.js). Reload the window (F5) after a deploy.";
+    const { action, space, ...rest } = a;
+    if (["out", "shift", "day"].includes(String(rest.op ?? "").toLowerCase()) && !clockIsMine()) return otherClock();
+    const read = (fn) => { try { return fn() ?? null; } catch (e) { return null; } };   // the day she puts out counts with Manann
+    return String(await SA.act(SPACE, rest, { now: game.time.worldTime, S: DAYS.S, sph: DAYS.sph, off: DAYS.off,
+      season: CAL?.getCurrentSeason?.()?.name ?? "summer", pcs: partyActors({}).filter(isHere),
+      weekday: dayInfo(today()).weekday, monthDay: read(() => CAL.timestampToDate(game.time.worldTime).day), moon: read(() => loc(CAL.getMoonPhase(0).name)) }));
+  }
+
   case "due": {
     // What is pending on each PC and hireling: conditions, wounds, injuries, timed effects, Corruption, reminders.
     const j = await journal();
@@ -2758,7 +2784,7 @@ switch (act) {
       "travel {region?, days?, hours?, pressure?} or {stages, days?, mounted?} (who rides is read from the sheets) or {pace: walk|trot|canter, hours, rests?} or {run: miles, by} (by: a vehicle, or \"coach\" for a public one, goes with each; road: \"bad\", driver, aboard) or {stage, of, roll?} or {stage, encounter} | downtime {op: event|income} | spark {kind: tavern|job|contract|npc} | config {set? | reset?} | " +
       "status {scene?} | roll {who, test | target, difficulty?, mod?, why?, hidden?} | notice {who, test, cost: false, why?, difficulty?, mod?} | watch {op: add|list|remove|clear, ...} | name-door {door, name, scene?} | pass {days?, hours?, minutes?} | " +
       "offstage {op: add|list|advance|setback|pause|resume|found|edit|remove|clear, ...} | adventure {op: list|start|part|scene|finish, slug?} | wages {op: employ|list|request|paid|danger|late|raise|dismiss|left|clear, ...} | " +
-      "accounts {op: add|list|due|close|reopen|edit|give|remove|clear, ...} | shop {op: find|stock|offer|bill|buyer|sale|haggle, ...} | people {op: list|forget|clear, name?} | who-has {skill} | due | sheet-check | mutations | fallen {op: list|undo|caught|takeover|untake, who?} | ambitions | pages {op: setup|write} | geo {op: add|list|remove|clear} | " +
+      "accounts {op: add|list|due|close|reopen|edit|give|remove|clear, ...} | shop {op: find|stock|offer|bill|buyer|sale|haggle, ...} | sail {op: out|shift|day|sight|round|ram|chase|hull|in, ...; a big ship: crew|test|stores|mood|morale|leave|quick|week|guns|battery|load|struck, ...} | people {op: list|forget|clear, name?} | who-has {skill} | due | sheet-check | mutations | fallen {op: list|undo|caught|takeover|untake, who?} | ambitions | pages {op: setup|write} | geo {op: add|list|remove|clear} | " +
       "soundscape {op: status|play|resume|stop|set|keep|clear|moods|mood, ...} | table {name, roll?, mod?, from?, all?} or {find} | " +
       "nemesis {op: make|list|get|asset|brutal|known|luck|card|end|forget|clear, ...} | loot {from, owner?, god?, carried?, damage?, tainted?, coin?, asis?, pile?, check?}";
 }

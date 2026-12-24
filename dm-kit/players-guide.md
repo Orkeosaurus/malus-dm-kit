@@ -295,6 +295,20 @@ Looking at a map with `/map` is never an action: your character hasn't done anyt
   **Load** and **Take** move goods between you and the vehicle, and everyone sees a line about it. A handcart, a chair
   or a litter has **Take the handles** instead, and only walks. The panel tells how fast it goes and how full it is.
   **Leave** it somewhere, or **Bring** it along; it stays outside when you go indoors.
+- **At sea in a small boat.** Say who has the tiller (or rows), who navigates and who keeps watch. Your panel then
+  shows an **At sea** card: the boat, the day, the wind and weather, and how far there is still to go *by your
+  navigator's reckoning*, which can be wrong. Whoever has the tiller or the oars gets **Push it**: a little more speed
+  for the next stretch if you pass a hard test, and a more tiring one after it. Tests come to you as gold buttons: Sail
+  or Row for the stretch, Navigation at the day's end, Endurance for the hands, for heat and cold, and for a first
+  voyage's sea sickness. Without Sail nobody can steer a sailing boat at sea, but anyone can row. Rain and fog count by
+  themselves on tests you make on deck.
+- **On a big ship with a crew.** Your panel shows **My job aboard**: pick one job or two (Captain, Helm, Lookout, Deckhand,
+  Navigator, Gunner, Cook, Surgeon, Chantyman), or none. The ship sails by **Crew Tests**: everyone whose job counts rolls
+  once with a gold button, the crew rolls the rest, and all the Success Levels are added up, the most important job's twice.
+  Two jobs in one test make both rolls two steps harder. After the last roll there is time to spend Fortune on your part
+  before the sum stands: twenty seconds when something failed, ten when all went well. A contented crew sails better than a hungry one. Each week at sea you have one
+  Endeavour: train the crew, mend the ship, draw a map, trade at the next port. Ships fight with their guns: one Crew Test is
+  a whole broadside, and splinters and bursting guns can hurt anyone on deck.
 
 ## 8. The table's own rules
 

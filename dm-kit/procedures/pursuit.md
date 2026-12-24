@@ -1,5 +1,6 @@
 # Pursuit: the party runs, or gives chase
 Read this when one side breaks and runs. The fight round ends and the chase begins.
+Boat after boat, at sea or on a river: `sail {op: "chase"}` keeps it by code, `guide/sailing/sea-chase.md`.
 
 ## Getting out of a fight (Up in Arms p. 127; Core p. 165)
 Say the three ways in one `> ` line when a PC wants out: drop all your Advantage when you have

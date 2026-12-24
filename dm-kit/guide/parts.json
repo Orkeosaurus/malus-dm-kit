@@ -1,5 +1,5 @@
 {
- "note": "Every look-up the DM has (guide look-ups #89, brief project-files/briefs/guide-lookups.md): the guide's parts (dm-kit/guide/<subject>/<part>.md, 3 KB at most, first line 'When: ...') and the procedures, whole. file: from the Malus DM folder. when: the moment (the guide's Look-ups table names each file). event: the moments code brings it on the DM's prompt (panel/pages.py: session_start, travel_drop, light_low, light_out, payday, world_news, fear; guide room #108: deathblow, shot_melee, fall, unasked_roll, failed_change, roll_desk_on, roll_desk_nudges, scribe; Build 2: fight_start, fight_back, round_counter, round_end, desk_report; Corruption #92: tainted; disease and healing #94: infection, sickness, carrying; rolled character #96: rolled; guide room's Next to move (Build 3): token_looks, watch_set, ready_check, huddle_back; world cards #114: world_card, scene_seam; Build 4: adventure_list, adventure_scene, door_failed; Surprise #124: surprise), once a conversation. tool: the DM Helper and Scene Maker actions whose answer carries it, \"<macro>/<action>[/<op>]\" (Build 2), only when the DM made that call itself. test_pages.py keeps this file, the files and the guide's table in step. words (guide room #108, brief project-files/briefs/guide-room.md): plain words or short phrases matched whole-word, an ending allowed, on players' own lines and whispers only; {pc} is another PC's name; ten at most; once a conversation.",
+ "note": "Every look-up the DM has (guide look-ups #89, brief project-files/briefs/guide-lookups.md): the guide's parts (dm-kit/guide/<subject>/<part>.md, 3 KB at most, first line 'When: ...') and the procedures, whole. file: from the Malus DM folder. when: the moment (the guide's Look-ups table names each file). event: the moments code brings it on the DM's prompt (panel/pages.py: session_start, travel_drop, light_low, light_out, payday, world_news, fear; guide room #108: deathblow, shot_melee, fall, unasked_roll, failed_change, roll_desk_on, roll_desk_nudges, scribe; Build 2: fight_start, fight_back, round_counter, round_end, desk_report; Corruption #92: tainted; disease and healing #94: infection, sickness, carrying; rolled character #96: rolled; guide room's Next to move (Build 3): token_looks, watch_set, ready_check, huddle_back; world cards #114: world_card, scene_seam; Build 4: adventure_list, adventure_scene, door_failed; Surprise #124: surprise; sailing #132: at_sea, sea_chase), once a conversation. tool: the DM Helper and Scene Maker actions whose answer carries it, \"<macro>/<action>[/<op>]\" (Build 2), only when the DM made that call itself. test_pages.py keeps this file, the files and the guide's table in step. words (guide room #108, brief project-files/briefs/guide-room.md): plain words or short phrases matched whole-word, an ending allowed, on players' own lines and whispers only; {pc} is another PC's name; ten at most; once a conversation.",
  "parts": [
   {
    "file": "guide/session/closing.md",
@@ -481,6 +481,41 @@
    "event": ["skycraft"],
    "tool": [],
    "words": ["steam gun", "clattergun", "aerial bomb"]
+  },
+  {
+   "file": "guide/sailing/small-boats.md",
+   "when": "a small boat puts out to sea, a voyage is under way (`At sea: ...`), or something lies ahead of a boat there.",
+   "event": ["at_sea"],
+   "tool": ["DM Helper/sail"],
+   "words": ["set sail", "put to sea", "out to sea", "open sea"]
+  },
+  {
+   "file": "guide/sailing/sea-chase.md",
+   "when": "one boat runs from another, a chase at sea or on a river is on, or a boat rams another.",
+   "event": ["sea_chase"],
+   "tool": ["DM Helper/sail/chase", "DM Helper/sail/ram"]
+  },
+  {
+   "file": "guide/sailing/crew-tests.md",
+   "when": "a big ship with a crew of her own is at sea, hands sign on, or a Crew Test is called.",
+   "event": ["big_ship"],
+   "tool": ["DM Helper/sail/crew", "DM Helper/sail/test"],
+   "words": ["sign on", "crew test", "helmsman", "first mate"]
+  },
+  {
+   "file": "guide/sailing/voyage-days.md",
+   "when": "a big ship sails for days, her crew's Morale or stores matter, she lies in port, or a voyage is to be skipped.",
+   "event": [],
+   "tool": ["DM Helper/sail/day", "DM Helper/sail/stores", "DM Helper/sail/mood", "DM Helper/sail/morale", "DM Helper/sail/week",
+            "DM Helper/sail/leave", "DM Helper/sail/quick"],
+   "words": ["shore leave", "ship's stores", "mutiny"]
+  },
+  {
+   "file": "guide/sailing/sea-fight.md",
+   "when": "ships with guns meet at sea, a broadside is fired, or a ship's crew is struck in a fight.",
+   "event": [],
+   "tool": ["DM Helper/sail/guns", "DM Helper/sail/battery", "DM Helper/sail/load", "DM Helper/sail/struck"],
+   "words": ["broadside", "ship's guns", "run out the guns", "fire the cannon"]
   },
   {
    "file": "guide/tools/clocks.md",

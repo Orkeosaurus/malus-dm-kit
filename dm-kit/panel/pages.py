@@ -45,6 +45,8 @@ what matters on every turn; how-to needed only now and then lives in parts, dm-k
    - door_failed: do_lines.fail_line for a "> Do: door", "light", "hide" or "show" line that did not happen (Build 4).
    - surprise: someone is Surprised (issue #124): do_lines' fact for the DM's "> Do: condition <token>, Surprised" (do.js),
      a foe's turn sheet (npc-rules.js allowance), or the digest's line for the Condition set by another hand (watch.py).
+   - at_sea, sea_chase, big_ship: the voyage's line, a chase's, or a crewed ship's own (ship-lines.js), from sail.js
+     (sailing #132), on the bridge's block or in the DM Helper's status.
    Only code-made text is read for events (the digest, the alerts, the blocks code puts on top), never a player's line.
 4. Tied to words (guide room #108, brief project-files/briefs/guide-room.md). For a moment only a player's words
    announce (a jump, one PC attacking another, help offered), parts.json's "words" on a part: plain words or short
@@ -76,7 +78,7 @@ EVENTS = ("session_start", "travel_drop", "light_low", "light_out", "payday", "w
           "magic_cast", "pc_cast", "pc_pray", "dispel", "tainted", "infection", "sickness", "carrying", "rolled", "mount", "mount_fight",
           "token_looks", "watch_set", "ready_check", "huddle_back", "skycraft", "vehicle", "vehicle_blow",
           "world_card", "scene_seam",
-          "adventure_list", "adventure_scene", "door_failed", "surprise")
+          "adventure_list", "adventure_scene", "door_failed", "surprise", "at_sea", "sea_chase", "big_ship")
 MAX_WORDS = 10               # the brief: a part's words list has ten entries or fewer
 HEADER = ("[Look-up, brought by code for this moment: {file}. Nobody typed this; it is yours alone. "
           "It is the guide's own text: follow it for what has just happened.]")
@@ -180,6 +182,10 @@ TRIGGERS = {
     # fight-words.js resultLine with vehicle-engine.js blowAt's reason, or a pilot's defence (#129)
     "vehicle_blow": re.compile(r" did not defend \([^\n]*: (?:Dwarfs, Vehicle Rules|Enemy in Shadows Companion|Sea of Claws)\)"
                                r"| defended with [^\n:]+'s Sail \(Skycraft\):"),
+    # sail-lines.js statusLine and sail-boats.js chaseLine: a boat at sea, a chase there (sailing #132)
+    "at_sea": re.compile(r"^At sea: ", re.M),
+    "sea_chase": re.compile(r"^At sea, a chase: ", re.M),
+    "big_ship": re.compile(r"^[^\n\[\]]{1,60}'s crew: [^\n]*Manann's Mood, yours alone: ", re.M),
     # world_cards.HEADER and NAMES_HEADER: world cards on the prompt, or the first prompt's list of them (#114); and
     # meaning.LINE_LEAD: a card a player's words matched by meaning (Build 3)
     "world_card": re.compile(r"^\[(?:World cards(?:, from the DM Helper\.| on file \()|Maybe meant, matched by meaning)", re.M),

@@ -1,12 +1,19 @@
 # Sea voyage
-Read this when the party goes to sea for a day or more. Sea of Claws, as written (journals
+**A small boat** (a skiff, a row boat, the party's own barge at sea) goes by code: DM Helper `sail`,
+`guide/sailing/small-boats.md` (2026-12-23, #132). Weather, wind, miles, the navigator, tiredness, rocks and
+chases are its work; Shipboard Events and Manann's Mood below stay yours if a voyage in one matters that much.
+**A big ship**, most of whose crew are not the party, goes by code too (2026-12-23, #132): `sail {op: "crew"}` signs
+them on, `guide/sailing/crew-tests.md`; her days, stores, Morale, Mood and ports are `voyage-days.md`, her guns
+`sea-fight.md`. Code counts, rolls and keeps the numbers.
+**The rest of this file is the same voyage by hand**, for a day `sail` fails or a table that wants it so; never do by
+hand what `sail` did. Sea of Claws, as written (journals
 "Seafaring", "Sailing Larger Vessels", "Extended Voyages"; `books/foundry_wfrp4e-soc.txt`;
 `digests/wfrp4e-sea-of-claws-digest.md`). Tables are drawn with the DM Helper's `table`
 (names in `digests/tables-index.md`). Rivers: the Death on the Reik Companion's rules.
 
-**Where the numbers live:** one line in the campaign log's "Current Situation", rewritten each
-day at sea: the ship, Manann's Mood, Morale, days to the next event, miles left. No code keeps
-them. The days to the next event are your secret.
+**Where the numbers live, by hand:** one line in the campaign log's "Current Situation", rewritten each
+day at sea: the ship, Manann's Mood, Morale, days to the next event, miles left. The days to the next
+event are your secret.
 
 ## A voyage nobody wants to play out ("Very Quick Long Voyages")
 Length: distance (the book's Voyage Distances table) over 18 miles a day for each point of the

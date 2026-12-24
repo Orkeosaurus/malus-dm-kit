@@ -38,6 +38,8 @@ def observe(data):
         B.TABLE["combat"] = bool(st["combat"])
     if st.get("date") and m:
         B.TABLE.setdefault("dates", {})[m] = str(st["date"])[:60]   # the game date, for notes (notes.py)
+    if isinstance(st.get("sea"), dict):                # a voyage under way, a line for each mode's DM (sail.js, #132)
+        B.TABLE["sea"] = {k: str(v or "")[:1500] for k, v in st["sea"].items()}
     if "views" in st:
         B.TABLE["views"] = st["views"]                 # each PC's "In view" block on the active scene (scene.py)
     try:
