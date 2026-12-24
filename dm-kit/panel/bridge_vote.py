@@ -4,7 +4,7 @@ for a foe's blow on a player character who lies unconscious, what is kept of it,
 A part of bridge.py, which holds the map and the rules of the parts.
 """
 import datetime as dt
-import os, re, threading, time
+import os, re, subprocess, threading, time
 import gate as G
 import magi_vote as V
 import notes as NT
@@ -22,7 +22,11 @@ CLERK_SOURCE = re.compile(r"^\W*source\s*:\s*(.+?)\s*$", re.I | re.M)      # the
 
 
 def vote_run(system, prompt, seconds, model, effort, broken=False):
-    """One mind's call: (its words, the result event). broken: the PC test's, a program that is not there."""
+    """One mind's call: (its words, the result event). broken: the PC test's, a program that is not there (True) or one that
+    takes all the time there is ("late")."""
+    if broken == "late":
+        time.sleep(seconds)
+        raise subprocess.TimeoutExpired("claude", seconds)
     return TH.run_claude(system, prompt, seconds, exe="no-such-claude" if broken else None, model=model, effort=effort)
 
 
@@ -43,8 +47,8 @@ def vote_held(mode):
 
 def vote_hold(data):
     """POST /magi {mode, set: off | watch | on, seconds, limit?, broken?} (the PC test): this mode's switch for that long,
-    whatever magi-config.json says, a vote's own time limit, and calls that fail; seconds 0 lets go. Never written to a
-    file."""
+    whatever magi-config.json says, a vote's own time limit, and calls that fail (broken: true, or "late"); seconds 0 lets
+    go. Never written to a file."""
     m = "tutorial" if data.get("mode") == "tutorial" else "campaign"
     if data.get("set") not in V.MODES:
         return {"ok": False, "why": "set is off, watch or on"}
@@ -55,13 +59,13 @@ def vote_hold(data):
         return {"ok": False, "why": "seconds and limit are numbers"}
     B.VOTE_HOLD.pop(m, None)
     if n:
-        B.VOTE_HOLD[m] = {"set": data["set"], "limit": limit, "broken": data.get("broken") is True, "until": time.time() + n}
+        B.VOTE_HOLD[m] = {"set": data["set"], "limit": limit, "broken": data.get("broken") in (True, "late") and data["broken"], "until": time.time() + n}
     B.log(f"magi vote ({m}): {data['set']} for {round(n)} s (PC test)" if n else f"magi vote ({m}): the test's switch is lifted")
     return {"ok": True, "mode": m, "set": data["set"] if n else None, "seconds": round(n), "limit": limit}
 
 
 def vote_records(mode=None):
-    """Tonight's votes in the log (a night as the usage report has it), those that were held."""
+    """Tonight's votes in the log (a night as the usage report has it), those that were held. A PC test's are marked "test"."""
     since = dt.datetime.combine(UR.night_of(time.time()), dt.time(UR.NIGHT_STARTS)).timestamp()
     return [x for x in Z.records(B.VOTE_LOG, since) if x.get("result") and mode in (None, x.get("mode"))]
 
@@ -85,8 +89,8 @@ class VotePart:
         """(off | watch | on, the config) for this mode: magi-config.json, or the PC test's own switch while it lasts."""
         c, held = V.load_config(B.MAGI_CONFIG), B.vote_held(self.mode)
         if held is None:
-            return c[self.mode], {**c, "broken": False}
-        return held["set"], {**c, "seconds": held["limit"] or c["seconds"], "broken": held["broken"]}
+            return c[self.mode], {**c, "broken": False, "test": False}
+        return held["set"], {**c, "seconds": held["limit"] or c["seconds"], "broken": held["broken"], "test": True}
 
     def _vote_forget(self):
         self.vote_lines = []
@@ -94,8 +98,9 @@ class VotePart:
     # ---------- the call ----------
     def magi_op(self, data):
         """POST /magi: the DM's call (the DM Helper's `magi` action) or code's own ({by: "code", foe, pc, standing, facts,
-        stopped?}, fight-finish.js; stopped: the blow could not land anyway, so no vote: does is "stopped"). It answers when the vote is over, `seconds` of the config at most: {ok, text: for the DM alone, does?:
-        what the fight code does with the foe, None: as without a vote}; ok False: it was no call, or another vote runs."""
+        stopped?}, fight-finish.js; stopped: the blow could not land anyway, so there is no vote and does is "stopped"). It
+        answers when the vote is over, `seconds` of the config at most: {ok, text: for the DM alone, does?: what the fight
+        code does with the foe, None: as without a vote}; ok False: it was no call, or another vote runs."""
         t0, code = time.monotonic(), data.get("by") == "code"
         foe, pc, standing = V.one_line(data.get("foe")), V.one_line(data.get("pc")), data.get("standing") or []
         vote, why = V.foe_vote(foe, pc, standing, data.get("facts")) if code else V.call(data)
@@ -116,7 +121,7 @@ class VotePart:
             return {"ok": False, "why": "another vote is still running: call it again when it is over"}
         beside = False
         try:
-            if len(B.vote_records(self.mode)) >= c["per_night"]:
+            if not c["test"] and sum(not x.get("test") for x in B.vote_records(self.mode)) >= c["per_night"]:
                 B.log(f"magi vote ({self.mode}, {gate}): {vote['kind']}: not held, {c['per_night']} tonight already")
                 return answer(None, gate)
             if gate == "watch":
@@ -169,7 +174,7 @@ class VotePart:
             r = V.settle(vote, answers, table, library)
             ms = round(1000 * (time.monotonic() - t0))
             G.log_line(B.VOTE_LOG, V.whole(vote, answers, r, mode=self.mode, gate=gate, by="code" if vote.get("standing") else "dm",
-                                           ms=ms, **({"tutorial": True} if story else {})))
+                                           ms=ms, **({"tutorial": True} if story else {}), **({"test": True} if c["test"] else {})))
             B.log(f"magi vote ({self.mode}, {gate}): {vote['kind']}: {r['how']} {r['score']}".rstrip() + f", {ms} ms")
             if on:
                 self.vote_board = {"t": round(time.time(), 1), **V.board(vote, r, self.mode, story)}

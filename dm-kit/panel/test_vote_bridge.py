@@ -333,6 +333,26 @@ class TestSwitch(Base):
         bridge.vote_hold({"mode": "tutorial", "set": "on", "seconds": 0})
         self.assertEqual((bridge.vote_status()["held"], self.dm.vote_cfg()[0]), ({}, "off"))
 
+    def test_a_pc_tests_votes_have_no_cap_and_use_none_of_the_nights(self):
+        self.switch("on", per_night=1)
+        bridge.vote_hold({"mode": "tutorial", "set": "on", "seconds": 60})
+        self.call(PLOT)
+        self.call(PLOT)
+        bridge.vote_hold({"mode": "tutorial", "set": "on", "seconds": 0})
+        self.call(PLOT)
+        self.call(PLOT)
+        self.assertEqual([x.get("test") for x in self.votes()], [True, True, None])
+
+    def test_the_pc_tests_minds_that_are_late(self):
+        bridge.vote_hold({"mode": "tutorial", "set": "on", "seconds": 60, "limit": 0.05, "broken": "late"})
+        bridge.vote_run = self.was["vote_run"]
+        t0 = time.monotonic()
+        self.assertIn("nobody else answered in time", self.call(PLOT)["text"])
+        self.assertLess(time.monotonic() - t0, 2)
+        self.assertEqual({a["why"] for a in self.votes()[0]["answers"].values()}, {"late"})
+        bridge.vote_hold({"mode": "tutorial", "set": "on", "seconds": 60, "broken": "loud"})
+        self.assertIs(self.dm.vote_cfg()[1]["broken"], False)
+
     def test_a_vote_that_breaks_leaves_the_dms_pick(self):
         was, V.settle = V.settle, lambda *a: 1 / 0
         try:
