@@ -13,7 +13,7 @@
 // clock moves about a day. The campaign's PCs are compared before and after. Prints PASS / FAIL / INFO; exits 1 on a FAIL.
 import { sleep, fail, info, check, ev, inPage, player } from "../fight-engine/fight-lib.mjs";
 import { playerWindow } from "../player-window.mjs";
-import { E, DH, J, argv, askT, atEight, begin, drop, end, learn, look as lookAt, mark, messages, plain, putBoats, sail, seaDice, toHub, told, waitFor } from "./sea-lib.mjs";
+import { E, DH, J, argv, askT, atEight, begin, drawnIn, drop, end, learn, look as lookAt, mark, messages, plain, putBoats, sail, seaDice, toHub, told, waitFor } from "./sea-lib.mjs";
 
 const SKIFF = "zz Test Skiff", ROWBOAT = "zz Test Rowboat", COG = "zz Black Cog", TO = "Far Haven", BY = "sailing test (#132)";
 const look = (name = SKIFF) => lookAt(name);
@@ -154,12 +154,8 @@ try {
   check(Object.values(cards4).every((c) => c.text.includes(`${belief} miles still to go`) && !c.text.includes(`${v4.left}`) && !/truth|lost/i.test(c.text)), "4. the players' cards show what the navigator believes, no hint more", cards4);
   // Foundry counts any whispered roll as visible and draws it covered; tests.js takes the card out of the window: what counts
   // is what is drawn
-  const drawn4 = (W) => W.run((t0) => {
-    const drawn = (id) => [...document.querySelectorAll(`[data-message-id="${id}"]`)].some((e) => getComputedStyle(e).display !== "none"), all = [...game.messages];
-    return { dice: all.filter((m) => m.timestamp >= t0 && /Course Change/.test(m.content)).filter((m) => drawn(m.id)).length, others: all.slice(-40).filter((m) => drawn(m.id)).length };
-  }, at0);
-  const seen4 = { S: await drawn4(PS), N: await drawn4(PN) }, mine4 = (await messages(at0)).find((m) => /Course Change/.test(m.text));
-  check(Object.values(seen4).every((x) => x.dice === 0 && x.others > 0) && !!mine4 && J(mine4.whisper) === J(["Claude"]), "4. the Course Change dice went to the hidden login alone: no player's window draws a card of them, and both draw their other cards", { seen4, mine4 });
+  const seen4 = { S: await drawnIn(PS, at0, /Course Change/), N: await drawnIn(PN, at0, /Course Change/) }, mine4 = (await messages(at0)).find((m) => /Course Change/.test(m.text));
+  check(Object.values(seen4).every((x) => x.hits === 0 && x.others > 0) && !!mine4 && J(mine4.whisper) === J(["Claude"]), "4. the Course Change dice went to the hidden login alone: no player's window draws a card of them, and both draw their other cards", { seen4, mine4 });
   check((await DH({ action: "sail" })).includes("The truth, yours alone: truly"), "4. and the voyage's line on the DM's prompt has it");
   if (argv.includes("--dm")) {
     const dm = player({ pc: { token: N.name, player: N.player } }), since = await dm.say(`I look up from the chart. By my reckoning, how many miles are left to ${TO}?`), r = await dm.nextReply(since);
