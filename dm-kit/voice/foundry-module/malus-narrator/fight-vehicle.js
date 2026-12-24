@@ -26,8 +26,9 @@ export const driverOf = (td) => { try { return onBoard()?.driverOf?.(td) ?? null
 function onTheMove(td, d = driverOf(td)) {
   if (!td) return false;
   if (moved(td)) return true;
-  const at = d ? onBoard()?.aboardOf?.(d.token)?.at : null;
-  return moved(d?.token) && !(at && at.x === td.x && at.y === td.y && at.e === (Number(td.elevation) || 0));
+  // its stored place, not td.x: in the table's window, covered, td.x stays one move behind (#131, PC run 1)
+  const at = d ? onBoard()?.aboardOf?.(d.token)?.at : null, now = td._source ?? td;
+  return moved(d?.token) && !(at && at.x === now.x && at.y === now.y && at.e === (Number(now.elevation) || 0));
 }
 // a PC at 0 Wounds is Prone, not out (Core p. 172), and defends as in any attack; an NPC there is down on the tracker
 const canOppose = (d) => {

@@ -4,7 +4,7 @@
 // (dm-kit/build-test/vehicles/).
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { actor, scene, token, combat, click, drag, ops, as, reset, wait, fire, said, whispers, given, rolled, dice, handlers, hooks, load, gm, dustin, riki, mount as MM } from "./small-foundry.mjs";
+import { actor, scene, token, combat, click, drag, ops, as, reset, wait, fire, said, whispers, given, rolled, dice, handlers, hooks, load, gm, dustin, riki, screen, mount as MM } from "./small-foundry.mjs";
 
 const ML = await load("move-limit.js");
 ML.initMoveLimit();
@@ -62,6 +62,28 @@ test("the driver's player drags it: it turns the way it went, the team swings to
   assert.equal(V.faceOf(cart), "n");
   assert.deepEqual([seatOf(g, cart), seatOf(l, cart)], before, "back the way it faced first, they sit as they sat");
   assert.deepEqual([at(cart), bess.y], [[1500, 400], 200]);
+});
+
+test("the table's window covered: what turned and moved is read where it stands, not as it was last drawn", async () => {
+  reset();
+  const f = scene("Dark road"); canvas.scene = f;
+  const coach = token(f, wheeled("Night Coach", { sheet: "Coach", w: 2, h: 3, carries: 80 }), 2000, 2000), g = token(f, gundrik, 1900, 2100);
+  const pair = [1, 2].map((n) => token(f, horse(`Night horse ${n}`), 1500, 1000 + n * 300));
+  screen.covered = true;
+  try {
+    assert.ok((await V.team(f.id, coach.id, pair.map((t) => t.id))).line);
+    await click(dustin, gundrik, "getin", coach);
+    await click(dustin, gundrik, "reins", coach);
+    const S = (t) => t._source, box = (t) => ({ x: S(t).x, y: S(t).y, w: S(t).width * 100, h: S(t).height * 100 });
+    for (const [face, x, y] of [["e", 2600, 2000], ["s", 2600, 2600], ["e", 3100, 2600]]) {
+      await drag(dustin, coach, { x, y });
+      const places = land.teamPlaces({ box: box(coach), face, count: 2, S: 100 });
+      assert.deepEqual([V.faceOf(coach), [S(coach).width, S(coach).height]], [face, face === "e" ? [3, 2] : [2, 3]]);
+      assert.deepEqual(pair.map(box), places.map(({ x, y, w, h }) => ({ x, y, w, h })), `its team in front of it, facing ${face}`);
+      assert.ok(S(g).x >= S(coach).x && S(g).x < S(coach).x + box(coach).w && S(g).y >= S(coach).y && S(g).y < S(coach).y + box(coach).h, "its driver on it");
+    }
+    assert.deepEqual(g.flags.world.malusAboard.at, { x: 2000, y: 2000, e: 0 });
+  } finally { screen.covered = false; }
 });
 
 test("the driver's own token dragged off it drives it that far; a passenger's own token walks off it", async () => {

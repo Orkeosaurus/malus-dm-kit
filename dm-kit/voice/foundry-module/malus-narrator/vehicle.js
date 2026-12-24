@@ -49,7 +49,7 @@ export function specOf(actor, base = null) {
 }
 export const specOn = (td) => specOf(td?.actor, baseOf(td));
 export const isLand = (td) => !!specOn(td);
-export const faceOf = (v) => (V.isFace(vOf(v).face) ? vOf(v).face : (Number(v?.width) || 1) > (Number(v?.height) || 1) ? "e" : "n");
+export const faceOf = (v) => { const { width, height } = K.squaresOf(v); return V.isFace(vOf(v).face) ? vOf(v).face : width > height ? "e" : "n"; };
 const inSlot = (a, b) => (Number(harnessOf(a).slot) || 0) - (Number(harnessOf(b).slot) || 0);
 const heldBy = (v, hand) => [...(v?.parent?.tokens ?? [])].filter((t) => { const h = harnessOf(t); return h?.vehicle === v.id && !!h.hand === hand && !K.gone(t); }).sort(inSlot);
 export const teamOf = (v) => heldBy(v, false);     // its animals, in the order they were hitched
@@ -101,7 +101,6 @@ export function byName(things, name) {
 }
 
 // ---------------------------------------------------------------- telling
-const tell = (line, actor) => { if (line) K.say(line, K.spaceOf(actor)); };
 function refuse(line, v) {
   T.refused.push({ at: Date.now(), vehicle: v?.name ?? null, id: v?.id ?? null, line });
   if (T.refused.length > 20) T.refused.shift();
@@ -219,7 +218,7 @@ async function tally(v, movement, path) {
   const paces = pacesOf(v), slow = V.slowest(pullers(v)), before = droveOf(d, c, { kept: true }), total = before.yards + yards, pace = V.paceFor(total, paces) ?? "run";
   const t = V.driveTest({ fight: true, pace, skilled: drives(d.actor), done: before.test, people: people(v) });
   await drove(d, c, { yards: total, share: slow?.run > 0 ? total / slow.run : 1, test: t ? t.why : before.test });
-  tell(S.drove(named(d), v.name, pace, total), d.actor);
+  Aboard.tell(S.drove(named(d), v.name, pace, total), d.actor);
   if (t) await askDrive(v, d, t.why);
 }
 // A Drive test for a driver, here and on the road (vehicle-road.js): a PC's owed in their player's window, an NPC's rolled now.
@@ -237,8 +236,8 @@ export async function giveDrive(driver, vehicle, { why, difficulty = "challengin
 export const notGiven = (driver, vehicle, r) => `${K.playsPC(driver) ? first(driver.name) : driver.name}'s Drive Test for ${vehicle} could not be given (${r.state === "away" ? "their player is not in the game" : r.why ?? "no reason given"}).`;
 async function askDrive(v, d, why) {
   const r = await giveDrive(d.actor, v.name, { why, penalty: loadOf(v).penalty, asker: "vehicle_drive", data: { scene: v.parent?.id ?? null, vehicle: v.id, driver: d.id } });
-  if (r.state === "rolled") { if (!r.result.ok) tell(S.driveFailed(named(d), v.name, why, r.result.sl), d.actor); }
-  else if (r.state !== "owed") tell(notGiven(d.actor, v.name, r), d.actor);
+  if (r.state === "rolled") { if (!r.result.ok) Aboard.tell(S.driveFailed(named(d), v.name, why, r.result.sl), d.actor); }
+  else if (r.state !== "owed") Aboard.tell(notGiven(d.actor, v.name, r), d.actor);
 }
 // a d10 rolled in the open -> the number. forced: the PC step's own, which rolls and posts nothing
 export async function d10(flavor, { alias = null, forced = null } = {}) {
@@ -260,7 +259,7 @@ async function harness(v, td, hand) {
   const boxes = wholeBoxes(v, hand ? { hands: list.length + 1 } : { team: list.length + 1 }), by = V.inWay(boxes, around(v, [td.id]));
   if (by) return V.wayLine(v.name, by);
   await td.update({ [`flags.world.${V.TEAM}`]: { vehicle: v.id, slot: list.length ? Number(harnessOf(list.at(-1)).slot) + 1 : 0,
-    own: { width: Number(td.width) || 1, height: Number(td.height) || 1 }, ...(hand ? { hand: true } : {}) } }, { ...MARK });
+    own: K.squaresOf(td), ...(hand ? { hand: true } : {}) } }, { ...MARK });
   await placeTeam(token(v, v.id) ?? v);
   await changed(v);
   return "";
@@ -302,7 +301,7 @@ async function onUpdateToken(td, ch, opts) {
   const h = harnessOf(td);
   if (!h?.hand) return;
   const v = await release(td, { stay: true });
-  if (v) tell(S.handsOff(named(td), v.name, handsOf(v).length, specOn(v)?.min ?? 1), td.actor);
+  if (v) Aboard.tell(S.handsOff(named(td), v.name, handsOf(v).length, specOn(v)?.min ?? 1), td.actor);
 }
 async function onDeleteToken(td) {
   if (!K?.tableGM() || !td?.parent) return;

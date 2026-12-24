@@ -93,6 +93,9 @@ test("the Flight trait: a shot at the craft counts one band further; his own sho
   assert.deepEqual(r.mods.map((m) => m.n), [-20], "carried aboard a flying craft: shooting while flying");
   r = sky.shotMods({ context: { speaker: { scene: f.id, token: a.id }, targets: [{ scene: f.id, token: a.id }] }, item: { system: { range: { bands: BANDS } } }, actor: archer });
   assert.equal(r, null, "nobody in it flies");
+  Object.assign(a, { x: 3900, y: 3900 });   // a covered window draws it where it was: the range is from where it stands
+  r = sky.shotMods({ context: { speaker: { scene: f.id, token: a.id }, targets: [{ scene: f.id, token: c.id }] }, item: { system: { range: { bands: BANDS } } }, actor: archer });
+  assert.deepEqual(r.mods.map((m) => m.from), ["short"]);
   f.tokens.splice(f.tokens.indexOf(a), 1);
 });
 

@@ -76,9 +76,10 @@ export const nameOf = (td) => (K.playsPC(td?.actor) ? E.first(td.name) : td?.nam
 // what this window told and did, for the PC step: mount.js's log and the test engine's (read in the table window through
 // MalusTests.ask("state"); nothing written to the world)
 function dbg(what, more = {}) {
-  try { K.note(what, more); const t = globalThis.MalusTests; if (t && Array.isArray(t.log)) t.log = [...t.log, { at: Date.now(), what: `${what} ${JSON.stringify(more).slice(0, 300)}` }].slice(-60); } catch {}
+  try { K.note(what, more); const t = globalThis.MalusTests; if (t && Array.isArray(t.log)) t.log = [...t.log, { at: Date.now(), what: `${what} ${JSON.stringify(more).slice(0, 600)}` }].slice(-60); } catch {}
 }
-const tell = (line, actor) => { if (!line) return; K.say(line, K.spaceOf(actor)); if (K.tableGM()) dbg("aboard told", { text: String(line).slice(0, 240) }); };
+// a fact for the DM's digest, about a vehicle or who is on it
+export const tell = (line, actor) => { if (!line) return; K.say(line, K.spaceOf(actor)); if (K.tableGM()) dbg("aboard told", { text: String(line).slice(0, 500) }); };
 
 // ---------------------------------------------------------------- moving tokens (code's own moves say so)
 // a token to x, y and a height, by move() with walls ignored (a carry follows the vehicle, the walls were the vehicle's
@@ -166,7 +167,7 @@ export async function board(td, v) {
   const seat = E.seatOn({ craft: vb, size: { w: me.w, h: me.h }, S, taken: people(v).map(K.boxOf) });
   await put(td, { x: seat.x, y: seat.y, elevation: elev(v) });
   // at: where the vehicle stood, so the steps they took to it are not read as its own (fight-vehicle.js, #129)
-  await td.update({ [`flags.world.${E.ABOARD}`]: { craft: v.id, dx: seat.x - vb.x, dy: seat.y - vb.y, at: { x: v.x, y: v.y, e: elev(v) } } }, { ...MARK });
+  await td.update({ [`flags.world.${E.ABOARD}`]: { craft: v.id, dx: seat.x - vb.x, dy: seat.y - vb.y, at: { ...K.posOf(v), e: elev(v) } } }, { ...MARK });
   if (!v.flags?.wfrp4e?.hidePassengers) await v.update({ "flags.wfrp4e.hidePassengers": true }, { ...MARK });
   await passengers(v, td.actorId, true);
   await changed(v);

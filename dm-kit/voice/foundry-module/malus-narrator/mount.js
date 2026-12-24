@@ -47,7 +47,9 @@ const spaceOf = (actor) => (isSandboxActor(actor) ? "sandbox" : "campaign");
 // ---------------------------------------------------------------- reading the world
 const S_OF = (scene) => Number(scene?.grid?.size) || 100;
 const posOf = (td) => ({ x: Number(td?._source?.x ?? td?.x) || 0, y: Number(td?._source?.y ?? td?.y) || 0 });
-const boxOf = (td) => { const S = S_OF(td.parent), p = posOf(td); return { ...p, w: (Number(td.width) || 1) * S, h: (Number(td.height) || 1) * S }; };
+// its squares, stored like its place: in a window nobody sees (the table's, covered) td.x and td.width stay one move behind
+const squaresOf = (td) => ({ width: Number(td?._source?.width ?? td?.width) || 1, height: Number(td?._source?.height ?? td?.height) || 1 });
+const boxOf = (td) => { const S = S_OF(td.parent), q = squaresOf(td); return { ...posOf(td), w: q.width * S, h: q.height * S }; };
 const sizeOf = (actor) => String(actor?.system?.details?.size?.value ?? "avg");
 const gone = (td) => !!td?.flags?.world?.malusState?.gone;
 export function linkOf(actor) {
@@ -816,7 +818,7 @@ export function initMount() {
   G().socket?.on?.(SOCKET, (m) => { if (m?.mountAsk) onAsk(m.mountAsk); });
   try { tests()?.onResult?.("mountCare", onCareResult); tests()?.onResult?.("mountMishap", onMishapResult); } catch (e) { console.warn("Malus mount | test handlers", e); }
   // mounted fights (Build 2): mount-fight.js works through this file's own hands
-  const K = { tableGM, say, whisper, note, linkOf, stateOf, owned, ridden, tokenOn, ridesOn, riderOf, boxOf, posOf, sizeOf, S_OF, wallsOf, boundsOf,
+  const K = { tableGM, say, whisper, note, linkOf, stateOf, owned, ridden, tokenOn, ridesOn, riderOf, boxOf, posOf, squaresOf, sizeOf, S_OF, wallsOf, boundsOf,
     sayHere: (line, space) => { try { globalThis.DMHelperWatch?.say?.(line, modeOfSpace(space)); } catch (e) { console.warn("Malus mount | digest", e); } },
     gone, moveTo, carryPair, getOff, spaceOf, playsPC, pathOf, drawSoon, modeOf: (space) => modeOfSpace(space), testing: () => T.test,
     playedBy, readersOf, folderFor, carriesPC, methodOf, setState, stow, placeAt, bin, animalsOf };

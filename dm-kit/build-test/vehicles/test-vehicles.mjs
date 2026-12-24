@@ -61,9 +61,18 @@ const helper = (args, ms = 120000) => inPage(async (args) => String(await game.m
 const SM = (args) => inPage(async (args) => String(await game.macros.getName("Scene Maker").execute({ args })), { space: "sandbox", ...args });
 const doLine = async (line) => { const r = await post("/do", { mode: MODE, lines: [line] }); return r?.results?.[0]?.result ?? `no result: ${J(r).slice(0, 200)}`; };
 const digest = async () => { try { return (await post("/digest", { mode: MODE, clear: false })).digest ?? ""; } catch (e) { return `error: ${e}`; } };
-const digestNow = async () => new Set((await digest()).split("\n"));
-// a line that came into the DM's digest since `before`, with these words in it
-const newDigest = (before, words, ms = 60000) => waitFor(async () => (await digest()).split("\n").find((l) => !before.has(l) && [].concat(words).every((w) => (w instanceof RegExp ? w.test(l) : l.includes(w)))) ?? null, ms, 1000);
+const digestNow = async () => Object.assign(new Set((await digest()).split("\n")), { at: Date.now() });
+// a line that came into the DM's digest since `before`, with these words in it; else, when a reply of the DM's took the
+// digest first or the table's covered window sent it late, the same line in that window's own log of what it told the DM
+const newDigest = async (before, words, ms = 60000) => {
+  const has = (l) => [].concat(words).every((w) => (w instanceof RegExp ? w.test(l) : l.includes(w)));
+  const line = await waitFor(async () => (await digest()).split("\n").find((l) => !before.has(l) && has(l)) ?? null, ms, 1000);
+  if (line) return line;
+  const log = (await ev(`MalusTests.ask("state")`, 20000).catch(() => null))?.log ?? [];
+  const told = log.filter((x) => x.at >= before.at).map((x) => String(x.what)).find((x) => /^aboard told /.test(x) && has(x)) ?? null;
+  info(`   not in the digest within ${ms / 1000} s; the table's log of what it told the DM: ${told ?? "not there either"}`);
+  return told;
+};
 const quiet = async (on) => { await ev(`MalusFight.ask("quiet", ${!!on})`, 15000); await ev(`MalusTests.ask("quiet", ${!!on})`, 15000); };
 // a line the table's window made of an owed test's result (kept there while the tests are quiet)
 const tableLine = (t0, re, ms = 45000) => waitFor(async () => ((await ev(`MalusTests.ask("state")`, 20000)).lines ?? []).filter((x) => x.at >= t0).map((x) => String(x.text)).find((x) => re.test(x)) ?? null, ms, 1500);
@@ -284,7 +293,7 @@ try {
     };
     await walk(dir);
     for (const [k, col] of [["vehiclemishap", null], ["weather", "Summer"]]) { try { out.tables[k] = !!(await game.wfrp4e.tables.findTable(k, col ?? undefined)); } catch (e) { out.tables[k] = String(e.message); } }
-    const w = await game.wfrp4e.tables.findTable("weather", "Summer").catch(() => null), fair = [...(w?.results ?? [])].find((r) => /\bfair\b/i.test(`${r.name ?? ""} ${r.description ?? ""} ${r.text ?? ""}`));
+    const w = game.wfrp4e.tables.findTable("weather", "Summer") ?? null, fair = [...(w?.results ?? [])].find((r) => /\bfair\b/i.test(`${r.name ?? ""} ${r.description ?? ""} ${r.text ?? ""}`));
     out.fair = fair?.range?.[0] ?? null;
     // what the books' module and the system know that the brief left open: a role's own fields, a vehicle's Size, and what a
     // person of another Size weighs aboard

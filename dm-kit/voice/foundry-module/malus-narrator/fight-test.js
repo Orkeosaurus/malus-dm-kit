@@ -9,7 +9,7 @@ import { luckPass, holdEnd } from "./fight-luck.js";
 import { meleeOthers } from "./fight-odds.js";
 import { offer } from "./fight-offers.js";
 import { noteTestLine, playOrders } from "./fight-run.js";
-import { G, engineOn, ownsCard, wounds, advOf, playersScene, FORCED_MS, RUN, recs, isDown, F, isTableGM, CHANNEL } from "./fight-table.js";
+import { G, engineOn, ownsCard, wounds, advOf, playersScene, FORCED_MS, RUN, recs, isDown, F, isTableGM, CHANNEL, drawnLate } from "./fight-table.js";
 
 // ---------------------------------------------------------------- the PC step's test (dm-kit/build-test/fight-engine)
 // It runs in the hidden Claude login and asks the engine, wherever that runs (the table GM's window, or the hidden
@@ -57,7 +57,8 @@ export const TEST_RUNS = {
   look: ({ shooter, target }) => {
     const scene = playersScene(), toks = scene ? (scene.tokens.contents ?? [...scene.tokens]) : [], N = globalThis.MalusNPC;
     const sh = shooter ? tokenNamed(toks, shooter) : null, tt = target ? tokenNamed(toks, target) : null;
-    const out = { scene: scene?.name ?? null, canvas: G().canvas?.scene?.id === scene?.id };
+    const out = { scene: scene?.name ?? null, canvas: G().canvas?.scene?.id === scene?.id, unseen: !!globalThis.document?.hidden,
+      late: drawnLate(scene).map((t) => ({ name: t.name, drawn: [t.x, t.y], stands: [t._source.x, t._source.y] })) };   // a covered window's tokens (#131)
     if (sh?.actor) {
       const a = sh.actor, act = a.getActiveTokens?.() ?? [];
       out.shooter = { name: sh.name, active: act.length, oppose: a.flags?.oppose ?? null, attacked: !!a.attacker, statuses: [...(a.statuses ?? [])], adv: advOf(a) };

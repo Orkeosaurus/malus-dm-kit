@@ -34,7 +34,6 @@ const num = (x) => Number(x?.value ?? x) || 0;
 const T = { dice: [] };
 let K = null;
 
-const tell = (line, actor) => { if (line) K.say(line, K.spaceOf(actor)); };
 const stateOf = (a) => V.stateOf(Land.flagOf(a));
 const owned = (a) => !!Land.flagOf(a).owner;
 const binned = (a) => !!a?.getFlag?.("world", "buildBin");
@@ -170,7 +169,7 @@ export function onAsk(m, o) {
 async function doAsk(m, { pc }) {
   if (!K.tableGM()) return;
   const scene = G().scenes.get(m.scene), td = scene ? K.tokenOn(scene, pc, { live: true }) : null, v = sceneToken(scene, m.animal), who = first(pc.name);
-  const say = (line) => tell(line, pc), no = async (line) => { say(line); await K.whisper(pc, line, ALIAS); };
+  const say = (line) => Aboard.tell(line, pc), no = async (line) => { say(line); await K.whisper(pc, line, ALIAS); };
   if (m.op === "vbring" || m.op === "vleave") {
     const a = v?.actor ?? G().actors.get(m.animal);
     if (Land.flagOf(a).owner !== pc.id) return;
@@ -241,13 +240,13 @@ async function leave(pc, a, scene, typed) {
   await keep(a, { state: "left", place, auto: false, aboard: [], driver: null });
   for (const b of beasts(a)) await K.setState(b, { place, away: true });
   if (scene) await putAway(scene, a);
-  tell(S.left(pc.name, a.name, place), pc);
+  Aboard.tell(S.left(pc.name, a.name, place), pc);
 }
 async function bring(pc, a, scene, td) {
   await keep(a, { state: "with", place: "", auto: false });
   for (const b of beasts(a)) await K.setState(b, { place: "", away: false });
   if (td && outdoors(scene) && !(await comeAlong(scene, td, a, pc))) return K.whisper(pc, `${a.name} finds no room beside ${first(pc.name)} here: make some, and press Bring again.`, ALIAS);
-  tell(S.brought(pc.name, a.name), pc);
+  Aboard.tell(S.brought(pc.name, a.name), pc);
 }
 // An animal in harness to a vehicle that will not bring it to this map: the DM's own cart on another map, one sold. It is
 // led again. -> true when it was one
@@ -265,7 +264,7 @@ async function comeAlong(scene, td, a, pc) {
   const mine = new Set([had?.id, ...team.map((b) => K.tokenOn(scene, b)?.id)]);
   const tokens = [...scene.tokens].filter((t) => !mine.has(t.id) && !K.gone(t)).map((t) => ({ name: t.name, box: K.boxOf(t) }));
   const spot = V.spotFor({ near: K.boxOf(td), spec, team: team.length, S: size, bounds: K.boundsOf(scene), walls: K.wallsOf(scene), tokens, rings: 8 });
-  if (!spot) { tell(`${a.name} (${first(pc.name)}'s) found no room beside ${first(pc.name)} on "${scene.name}": it waits off the map until there is some (the player's Bring brings it).`, pc); return null; }
+  if (!spot) { Aboard.tell(`${a.name} (${first(pc.name)}'s) found no room beside ${first(pc.name)} on "${scene.name}": it waits off the map until there is some (the player's Bring brings it).`, pc); return null; }
   let v = await K.placeAt(scene, a, spot.box.x, spot.box.y);
   if (!v) return null;
   v = await Land.turnTo(v, spot.face);
@@ -275,7 +274,7 @@ async function comeAlong(scene, td, a, pc) {
     if (has && Land.harnessOf(has)?.vehicle === v.id && !K.gone(has)) continue;
     const t = await K.placeAt(scene, b, spot.box.x, spot.box.y);
     const why = t ? await Land.hitch(sceneToken(scene, v.id) ?? v, t) : "no token could be made";
-    if (why) tell(`${b.name} could not be put in harness to ${a.name}: ${why}`, pc);
+    if (why) Aboard.tell(`${b.name} could not be put in harness to ${a.name}: ${why}`, pc);
     else await K.setState(b, { state: "hitched", hitchedTo: a.id, place: "", away: false });
   }
   await Aboard.carry(sceneToken(scene, v.id) ?? v);
@@ -305,7 +304,7 @@ export async function arrive(tdIn) {
       await keep(a, { state: "left", place, auto: true, aboard: [], driver: null });
       await putAway(scene, a);
       await K.whisper(pc, S.leftIndoors(a.name, place), ALIAS);
-      tell(S.digestLeft(pc.name, a.name, place), pc);
+      Aboard.tell(S.digestLeft(pc.name, a.name, place), pc);
       continue;
     }
     const v = await comeAlong(scene, td, a, pc);
@@ -337,7 +336,7 @@ export async function paid(bill) {
   const pc = G().actors.get(bill.actor);
   if (!pc) return null;
   const src = await G().packs.get(bill.vehicle.pack)?.getDocument?.(bill.vehicle.id);
-  if (!src) { tell(S.noSheet(pc.name, bill.vehicle.name), pc); return null; }
+  if (!src) { Aboard.tell(S.noSheet(pc.name, bill.vehicle.name), pc); return null; }
   let data = src.toObject();
   delete data._id;
   const space = K.spaceOf(pc), name = ME.freeName(V.ownName(pc.name, bill.vehicle.name), G().actors.map((x) => x.name));
@@ -353,7 +352,7 @@ export async function paid(bill) {
     const td = K.tokenOn(scene, pc, { live: true });
     if (td && outdoors(scene) && await comeAlong(scene, td, a, pc)) break;
   }
-  tell(S.paid({ pc: pc.name, name, sheet: bill.vehicle.name }), pc);
+  Aboard.tell(S.paid({ pc: pc.name, name, sheet: bill.vehicle.name }), pc);
   await K.whisper(pc, `${name} is yours. Rename it on its sheet if you like. ${V.byPeople(V.vehicleOf(bill.vehicle.name)) ? "Beside it, your panel shows Take the handles and Board." : `Lead your animals beside it and your panel shows Hitch; then Board and Take the reins.`}`, ALIAS);
   return a;
 }
@@ -376,7 +375,7 @@ export async function sold(pc, id) {
   for (const b of team) { await shareItem(b)?.delete(); await K.setState(b, { state: "led", hitchedTo: null, place: "", away: false }); }
   for (const s of G().scenes) await K.stow(s, a);
   await K.bin(a, "vehicles: sold");
-  tell(S.sold(pc.name, name, goods), pc);
+  Aboard.tell(S.sold(pc.name, name, goods), pc);
   return a;
 }
 

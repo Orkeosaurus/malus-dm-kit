@@ -429,6 +429,14 @@ Where the code settled what the brief left open:
 - **A PC's animal in the DM's cart** comes out of harness when that cart is gone or stays behind on the last map.
 - **Several at once:** `qty` on a vehicle makes a pay card each (4 at most); one card for two horses makes two animals,
   the second named "... 2".
+- **What the PC step's first run told (2026-12-24, at bfe97fec):** all nine sheets have the book's price, Carries and Wounds.
+  A role item has a description, a GM description and a test. The system never sets a vehicle's squares from its Size. The
+  free Forgotten Adventures set has carts (2x3) and wagons (3x6, 2x5) with loads and cloth covers, no coach; and for
+  Build 3 rowboats, sailboats, oars and one raft, no barge or ferry.
+- **A covered window sees tokens late.** The table's Gamemaster window, behind another one, draws no walk to its end:
+  `td.x`, `td.width` and `token.center` stay one move behind `td._source`. Vehicle, mount and skycraft code reads the
+  stored place, and `fight-table.js` `catchUp` sets late tokens down before an NPC's attack, because the system measures a
+  shot's range between the drawn centers. `npc.js` `box` (reach, Engaged, #133) still reads the drawn place.
 
 ## Readings told to Dustin, not asked
 

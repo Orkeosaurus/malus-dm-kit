@@ -52,12 +52,17 @@ const helper = (args, ms = 120000) => inPage(async (args) => String(await game.m
 const SM = (args) => inPage(async (args) => String(await game.macros.getName("Scene Maker").execute({ args })), { space: "sandbox", ...args });
 const doLine = async (line) => { const r = await post("/do", { mode: MODE, lines: [line] }); return r?.results?.[0]?.result ?? `no result: ${J(r).slice(0, 200)}`; };
 const digest = async () => { try { return (await post("/digest", { mode: MODE, clear: false })).digest ?? ""; } catch (e) { return `error: ${e}`; } };
-const digestNow = async () => new Set((await digest()).split("\n"));
-const newDigest = async (before, re, ms = 90000) => {
+const digestNow = async () => Object.assign(new Set((await digest()).split("\n")), { at: Date.now() - 500 });
+// a line that came into the DM's digest since `before`; else, when a reply of the DM's took the digest first or the table's
+// covered window sent it late, the same line in that window's own log of what it told the DM
+const newDigest = async (before, re, ms = 60000) => {
   const t0 = Date.now();
   const l = await waitFor(async () => (await digest()).split("\n").find((x) => re.test(x) && !before.has(x)) ?? null, ms, 1000);
-  info(`   the digest line ${l ? `came after ${Math.round((Date.now() - t0) / 1000)} s` : `did not come in ${ms / 1000} s`}`);
-  return l;
+  if (l) { info(`   the digest line came after ${Math.round((Date.now() - t0) / 1000)} s`); return l; }
+  const log = (await ev(`MalusTests.ask("state")`, 20000).catch(() => null))?.log ?? [];
+  const told = log.filter((x) => x.at >= before.at).map((x) => String(x.what)).find((x) => /^(?:sky|aboard) told /.test(x) && re.test(x)) ?? null;
+  info(`   the digest line did not come in ${ms / 1000} s; the table's log of what it told the DM: ${told ?? "not there either"}`);
+  return told;
 };
 const forceTable = (rolls) => ev(`MalusTests.ask("force", ${J(rolls)})`, 15000);
 const forceFight = (rolls) => ev(`MalusFight.ask("force", ${J(rolls)})`, 15000);
@@ -74,6 +79,9 @@ const tableLine = (t0, re, ms = 45000) => waitFor(async () => ((await ev(`MalusT
 
 // a blow at a vehicle (#129): the attack line played in the table's window with its dice set -> {told: the engine's line for
 // it, hit: {damage, lost}, before, after (the vehicle's sheet), dmg, sl (the attack's own)}. player: what a player's window does meanwhile
+// how the table's window sees two tokens before a shot: the yards between them as it draws them, and which tokens it draws
+// elsewhere than they stand (a covered window; #131's PC run 1)
+const lookAt = async (by, at) => { const l = await ev(`MalusFight.ask("look", ${J({ shooter: by, target: at })})`, 15000).catch((e) => ({ error: e.message })); info(`   the table's window: ${J({ yards: l.shooter?.yards, statuses: l.shooter?.statuses, late: l.late, unseen: l.unseen, error: l.error })}`); };
 const quietFight = (on) => ev(`MalusFight.ask("quiet", ${!!on})`, 15000);
 // a melee attack of a token's own, by name (step 6 gives the goblin a bow, and a line that names nothing takes that)
 const meleeOf = (name) => inPage((n) => { const a = window.__sk.tok(n)?.actor; return a?.itemTypes.weapon.find((w) => w.system.isMelee)?.name ?? a?.itemTypes.trait.find((t) => t.system.rollable?.damage && t.system.isMelee)?.name ?? null; }, name);
@@ -471,6 +479,7 @@ try {
     const told6 = ((await ev(`MalusFight.ask("state")`, 15000).catch(() => null))?.lines ?? []).filter((l) => l.at >= t6).map((l) => l.text).join(" | ");
     check(!u6?.messageId && /has no Ranged \(Bow\).*Core p\. 297.*cannot shoot the Bow/.test(told6), "6. #118: a goblin with no Ranged (Bow) is refused the Bow shot by the book (Core p. 297), told what it can attack with", { u6, told6: told6.slice(0, 600) });
     info(`6. its Ranged (Bow) given: ${J(gobArmed?.uuid ? await giveRangedSkill(gobArmed.uuid, "bow") : { error: "no uuid" })}`);
+    await lookAt(GOB, gyro.name);
     await forceFight([{ roll: 97 }, { roll: 3 }]);
     const a6 = await ev(`MalusFight.ask("attack", ${J({ line: `> Attack: ${GOB} on ${gyro.name}, Bow`, mode: MODE })})`, 60000).catch((e) => ({ error: e.message }));
     const m6 = a6?.messageId ? await inPage((id) => { const t = game.messages.get(id)?.system?.test; return JSON.stringify({ mod: t?.preData?.testModifier ?? null, tip: t?.result?.breakdown ?? t?.context?.breakdown ?? null }).slice(0, 1500); }, a6.messageId) : J(a6).slice(0, 400);
@@ -487,6 +496,7 @@ try {
     const len = (v) => inPage(async ({ n, v }) => { const a = window.__sk.tok(n).actor, was = a.system.details.length?.value ?? null; await a.update({ "system.details.length.value": v }); return { was, size: a.system.details.size?.value ?? null }; }, { n: gyro.name, v });
     const l6 = await len(25);
     try {
+      await lookAt(GOB, gyro.name);
       await forceFight([{ roll: 97 }, { roll: 3 }]);
       const b6 = await ev(`MalusFight.ask("attack", ${J({ line: `> Attack: ${GOB} on ${gyro.name}, Bow`, mode: MODE })})`, 60000).catch((e) => ({ error: e.message }));
       const d6 = b6?.messageId ? await cardOf(b6.messageId) : null;
@@ -505,10 +515,7 @@ try {
   }, { id: gyro.id, pc: D.id });
   info(`7. the steam gun fired twice (its roll's hook, as the vehicle sheet sets it): ${J(gun)}`);
   check(gun.coal?.shots === 2 && SE.coalHours(gun.coal) === 4, "7. after the steam gun's second shot the coal lasts 4 hours", gun.coal);
-  // run 1: the goblin's shot (step 6) sends a fight turn that can take the digest with it before this reads it: the
-  // table's log keeps each line sky.js sent the DM
-  let l7 = await newDigest(d7, /steam gun has fired more than once this flight/, 30000);
-  if (!l7) l7 = await waitFor(async () => ((await ev(`MalusTests.ask("state")`, 20000)).log ?? []).filter((x) => x.at >= t7).map((x) => String(x.what)).find((x) => /^sky told .*steam gun has fired more than once this flight/.test(x)) ?? null, 20000, 1500);
+  const l7 = await newDigest(d7, /steam gun has fired more than once this flight/, 30000);
   const g7 = ((await ev(`MalusTests.ask("state")`, 20000)).log ?? []).filter((x) => x.at >= t7 && /^sky steam gun/.test(String(x.what))).map((x) => String(x.what));
   info(`7. the table's log of the shots: ${J(g7)}`);
   check(!!l7, "7. the DM is told", l7);
@@ -584,7 +591,10 @@ try {
     info(`10. #118: the system's own code firing a vehicle's weapon (setupWeapon beside "vehicle"): ${J(vw).slice(0, 3000)}`);
     check(/zz NPC Gyrocopter carries its Steam Gun \(Dwarfs\)/.test(c10) && (ngArms ?? []).filter((n) => n === "Steam Gun").length === 1,
       "10. #118: a cast Gyrocopter carries one Steam Gun from the Dwarfs items pack, and the cast's answer says so", { c10: c10.slice(0, 600), ngArms });
-    const crew = ng ? await inPage((id) => { const t = window.__sk.scene().tokens.find((x) => x.flags?.world?.malusAboard?.craft === id); return t ? { id: t.id, name: t.name, sail: t.actor.itemTypes.skill.filter((i) => /^sail\s*\(\s*skycraft/i.test(i.name)).map((i) => i.system?.advances?.value) } : null; }, ng.id) : null;
+    // (their name once they have it: a cast stranger's token is renamed a moment after it is made)
+    const crew = ng ? await inPage(async (id) => { const t = window.__sk.scene().tokens.find((x) => x.flags?.world?.malusAboard?.craft === id);
+      for (let i = 0; t && i < 40 && t.name === game.actors.get(t.actorId)?.name; i++) await window.__sk.sleep(500);
+      return t ? { id: t.id, name: t.name, sail: t.actor.itemTypes.skill.filter((i) => /^sail\s*\(\s*skycraft/i.test(i.name)).map((i) => i.system?.advances?.value) } : null; }, ng.id) : null;
     info(`10. the crew: ${J(crew)}${probe.crewDwarf ? "" : " (no Dwarf NPC sheet in the packs: another NPC stands in, given Sail below)"}`);
     if (ng && crew) {
       if (!ng.sky?.pilot) {
@@ -661,6 +671,7 @@ try {
           await sleep(1500);
           await inPage(async (id) => { const t = window.__sk.scene().tokens.get(id); await t.move([{ x: t.x + 600, y: t.y }], { method: "api", autoRotate: false, constrainOptions: { ignoreWalls: true, ignoreCost: true } }); await window.__sk.sleep(2500); }, ng.id);
           const hist = await inPage((ids) => ids.map((id) => { const t = window.__sk.scene().tokens.get(id); return { name: t.name, x: t.x, path: (t.movementHistory ?? []).map((w) => [w.x, w.y]) }; }), [ng.id, crew.id]);
+          await lookAt(GOB, NPCGYRO);
           const b6 = await blow(`${hit} ${NPCGYRO}${with_}`, NPCGYRO, [{ roll: 95 }, { roll: 3 }]);
           check(b6.told.includes(`defended with ${crew.name}'s Sail (Skycraft)`), "10. #129: flown in its pilot's Turn of a fight: it is moving, by the map, with no word from the DM", { b6, hist });
         } finally { await inPage(async (id) => { await game.combats.get(id)?.delete(); if (globalThis.MalusRounds) MalusRounds.hold = false; return true; }, fightId).catch((e) => fail("10. #129: the test's fight could not be taken off the tracker", String(e))); }

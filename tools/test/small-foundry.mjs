@@ -77,6 +77,10 @@ export function scene(name, flags = {}) {
   return s;
 }
 const inFight = (t) => [...globalThis.game.combats].some((c) => c.started && c.scene === t.parent && c.combatants.some((x) => x.tokenId === t.id));
+// covered: this window draws no frame (the table's, behind another): a token's own x, y and squares stay one move behind
+// their stored ones, as seen on the PC (psychology #91, vehicles #131)
+export const screen = { covered: false };
+const PLACE = ["x", "y", "elevation", "width", "height"];
 // a token: its update and move fire Foundry's hooks with the changes and the options, as the real ones do. The window that
 // moves it judges the move (preMoveToken); the changes are seen by the Gamemaster's
 export function token(sc, a, x, y, { name = a.name, elevation = 0, disposition = 0, width = null, height = null } = {}) {
@@ -89,14 +93,14 @@ export function token(sc, a, x, y, { name = a.name, elevation = 0, disposition =
     get movementHistory() { return this._source._movementHistory; },
     async clearMovementHistory() { this._source._movementHistory = []; },
     async update(p, o = {}) {
-      const ch = { ...p }, from = { x: this.x, y: this.y };
+      const ch = { ...p }, was = { ...this._source }, now = this._source, from = { x: was.x, y: was.y };
       apply(this, p);
-      for (const k of ["x", "y", "elevation", "width", "height"]) if (k in p) this._source[k] = p[k];
-      if ((this.x !== from.x || this.y !== from.y) && inFight(this)) this._source._movementHistory.push(...(this._source._movementHistory.length ? [] : [{ ...from, action: "walk" }]), { x: this.x, y: this.y, action: "walk" });
+      for (const k of PLACE) if (k in p) { now[k] = p[k]; if (screen.covered) this[k] = was[k]; }
+      if ((now.x !== was.x || now.y !== was.y) && inFight(this)) now._movementHistory.push(...(now._movementHistory.length ? [] : [{ ...from, action: "walk" }]), { x: now.x, y: now.y, action: "walk" });
       await fire("updateToken", this, ch, o, globalThis.game.user.id);
     },
     async move(wps, o = {}) {
-      const { game } = globalThis, who = game.user, list = [wps].flat(), e = list.at(-1), origin = { x: this.x, y: this.y, elevation: this.elevation };
+      const { game } = globalThis, who = game.user, list = [wps].flat(), e = list.at(-1), origin = { x: this._source.x, y: this._source.y, elevation: this._source.elevation };
       const yards = [origin, ...list].slice(1).reduce((n, p, i) => { const q = [origin, ...list][i]; return n + Math.max(Math.abs(p.x - q.x), Math.abs(p.y - q.y)) / 50; }, 0);
       const movement = { origin, destination: { ...e }, passed: { waypoints: list.map((p) => ({ ...p })), distance: yards }, pending: { waypoints: [], distance: 0 }, method: o.method ?? "dragging" };
       if ((await fire("preMoveToken", this, movement, o)) === false) return false;

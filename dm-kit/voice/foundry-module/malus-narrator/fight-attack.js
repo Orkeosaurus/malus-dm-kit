@@ -9,7 +9,7 @@ import { lc, tokenNamed, normName, strip } from "./fight-lines.js";
 import { groupShot, straying, strayCard, meleeOthers, pickOne, closeShot, shotBlocked, afterSetup } from "./fight-odds.js";
 import { attackBonus, defencesAgainst, defenceChoice } from "./fight-rules.js";
 import { unopposedWhy } from "./fight-settle.js";
-import { isAttack, openHandler, engineRunning, G, isRanged, playersScene, targetFor, nameOf, sceneOf, want, until, isPCActor, modeOf, ensureOppose, rec,
+import { isAttack, openHandler, engineRunning, G, isRanged, playersScene, targetFor, nameOf, sceneOf, want, until, catchUp, isPCActor, modeOf, ensureOppose, rec,
   takeWanted, forced, fightOn, tokenDoc, tokenOf, sleep, engagedTokens, localized, tellDM, gained, roundAndNext, config, isVehicle } from "./fight-table.js";
 import { meetBlow } from "./fight-vehicle.js";
 import { strayText, shotRefusal, refusedLine, unloaded, reloadLine } from "./fight-words.js";
@@ -257,6 +257,7 @@ export async function npcAttack(a, mode) {
   if (!tt?.actor) return tellDM(mode, refusedLine(what, `no single token "${a.target}" on ${scene.name}.`));
   const actor = at.actor;
   if (isPCActor(actor)) return tellDM(mode, refusedLine(what, `${at.name} is a PC: their player rolls the attack ("> Test for <PC>: Attack on <token>").`));
+  await catchUp(scene);   // the range is measured between the tokens as this window draws them
   // Dual Wielder's second strike (Core p. 136, #122): only right after this NPC's hit that opened it, this Turn, once
   let second = null;
   if (a.second) {
