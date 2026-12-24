@@ -49,18 +49,19 @@ const isVehicle = (a) => a?.type === "vehicle";
 const isBoat = (a) => isVehicle(a) && !isSkycraft({ type: a.type, vehicleType: a.system?.vehicleType, name: a.name }) && !a.flags?.world?.[LAND]?.sheet &&
   !(vehicleOf(a.name) && !numberIn(a.system?.details?.move?.sail) && !numberIn(a.system?.details?.move?.oars));
 export const voyageOf = (boat) => boat?.flags?.world?.[FLAG] ?? null;
+// The sheet's Move (WFRP4e 10.1.2): {value, sail, oars, custom: each {value, crew: the hands it takes}, primary}.
 // what she can do as she lies in the water. base: the sheet's Move for the way she goes; m: with her load, her fouling and
 // what is snagged on her taken off; man: SL on a Manoeuvre Test; handling: SL on every Boat Handling Test
 export function hullOf(boat, how, v = voyageOf(boat)) {
   const sys = boat?.system ?? {}, d = sys.details ?? {}, st = sys.status ?? {}, mv = d.move ?? {};
-  const base = how === "sail" ? numberIn(mv.sail) : how === "oars" ? numberIn(mv.oars) : numberIn(mv.engine) ?? numberIn(mv) ?? numberIn(mv.sail);
+  const base = how === "sail" ? numberIn(mv.sail) : how === "oars" ? numberIn(mv.oars) : numberIn(mv.custom) ?? numberIn(mv) ?? numberIn(mv.sail);
   const trim = CREW.trim?.(boat) ?? { m: 0, man: 0, handling: 0 };   // a big ship's guns all on one side
   const load = E.overload(numberIn(st.encumbrance?.current), numberIn(st.carries?.max) ?? numberIn(st.encumbrance?.max));
   const foul = E.fouling(boat?.flags?.world?.[FOUL]), snag = v?.snagged ? E.snagged(d.size?.value ?? "sml") : { man: 0, m: 0 };
   return { base, m: Math.max(0, (base ?? 0) + load.m + foul.m + snag.m + trim.m), man: (numberIn(d.man) ?? 0) + load.man + foul.man + snag.man + trim.man, handling: foul.handling + trim.handling, unfit: load.unfit,
     t: numberIn(sys.characteristics?.t) ?? 0, tb: numberIn(sys.characteristics?.t?.bonus) ?? Math.floor((numberIn(sys.characteristics?.t) ?? 0) / 10),
     w: numberIn(st.wounds) ?? 0, max: numberIn(st.wounds?.max) ?? 0, enc: numberIn(st.encumbrance?.current) ?? 0,
-    crew: how === "oars" ? numberIn(mv.oars?.minCrew) : numberIn(mv.sail?.minCrew), dwarf: /wfrp4e-dwarfs/.test(boat?._stats?.compendiumSource ?? ""),
+    crew: numberIn((how === "oars" ? mv.oars : how === "engine" && numberIn(mv.custom) ? mv.custom : mv.sail)?.crew), dwarf: /wfrp4e-dwarfs/.test(boat?._stats?.compendiumSource ?? ""),
     ram: [...(boat?.items ?? [])].some((i) => /^ram\b/i.test(i.name ?? "")) };
 }
 // "All Dwarf ships are steam powered" and "not dependent on the wind" (Dwarfs, "Watercraft"; their Longship is the one of old)

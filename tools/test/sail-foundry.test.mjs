@@ -50,8 +50,8 @@ function actor(name, { type = "character", owners = [], skills = {}, talents = [
   game.actors.push(a);
   return a;
 }
-const boatSheet = (name, { sail = 6, oars = 3, t = 35, w = 20, man = 0, size = "sml", enc = 10, carries = 120, minCrew = 1 } = {}) => actor(name, { type: "vehicle", system: {
-  details: { move: { sail: { value: sail, minCrew }, oars: { value: oars, minCrew: 1 } }, man: { value: man }, size: { value: size } },
+const boatSheet = (name, { sail = 6, oars = 3, t = 35, w = 20, man = 0, size = "sml", enc = 10, carries = 120, crew = 1 } = {}) => actor(name, { type: "vehicle", system: {
+  details: { move: { sail: { value: sail, crew }, oars: { value: oars, crew: 1 } }, man: { value: man }, size: { value: size } },
   characteristics: { t: { value: t, bonus: Math.floor(t / 10) } }, status: { wounds: { value: w, max: w }, carries: { max: carries }, encumbrance: { current: enc } } } });
 
 const gm = { id: "gm", name: "Gamemaster", isGM: true, active: true, isSelf: true };
@@ -439,6 +439,15 @@ test("a cart, a wagon or a skycraft never puts to sea, a boat with a wagon's nam
   }
   const ship = boatSheet("The Black Coach"); dice(...calm);
   await out("The Black Coach"); assert.ok(rec(ship), "she has sails: a boat, whatever she is called");
+});
+
+test("the hands a boat's Move takes are read off her sheet, by the way she goes", async () => {
+  fresh(); const b = boatSheet("Heron", { crew: 3 });
+  assert.match(await setOut(b), /Her book Move needs 3 hands and she has 1: what that costs her is your ruling/);
+  assert.deepEqual([api.hullOf(b, "sail").crew, api.hullOf(b, "oars").crew], [3, 1]);
+  const steamer = boatSheet("Kettle", { crew: 12 }); steamer.system.details.move.custom = { label: "Steam", value: 5, crew: 8 };
+  assert.deepEqual([api.hullOf(steamer, "engine").base, api.hullOf(steamer, "engine").crew], [5, 8]);
+  assert.equal(api.hullOf(b, "engine").crew, 3, "no engine of her own on the sheet: the sails' crew");
 });
 
 test("on deck: rain and fog count on any test of someone aboard, the sea's lore on a Sail test from the sheet", async () => {

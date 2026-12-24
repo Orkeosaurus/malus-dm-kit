@@ -127,7 +127,7 @@ try {
   await PN.rollOwed(N.id, "sail", { step: "tired", roll: 3 });
   m = await mark();
   const sick3 = await PN.rollOwed(N.id, "sail", { step: "sick", roll: 94 });
-  const ls = await told(m, /sea sick/);
+  const ls = await told(m, /: sea sick \(/);   // not the line before, that asks for the test against sea sickness
   check(sick3.difficulty === "difficult" && await sickness(), "3. a first voyage: Difficult Endurance, failed, and Sea Sickness is on the sheet", { sick3, ls });
   check(!(await PS.owes(S.id, "sail", { ms: 0 })), "3. the sailor, trained in Sail, has been to sea before and owes no such test");
   const soon = await sail({ op: "shift" });
@@ -152,9 +152,14 @@ try {
   check(nav4.skill === "Navigation" && /somewhat lost, a tenth further to go/.test(l4 ?? "") && v4.left > belief, "4. the navigator's -4 SL: truly a tenth further, on the DM's line alone", { nav4, l4, left: v4.left, belief });
   const cards4 = { S: await cardS(), N: await cardN() };
   check(Object.values(cards4).every((c) => c.text.includes(`${belief} miles still to go`) && !c.text.includes(`${v4.left}`) && !/truth|lost/i.test(c.text)), "4. the players' cards show what the navigator believes, no hint more", cards4);
-  const seen4 = await PN.run((t0) => game.messages.filter((m) => m.timestamp >= t0 && m.visible).map((m) => String(m.content).replace(/<[^>]*>/g, " ")).filter((x) => /Course Change/.test(x)), at0);
-  const mine4 = (await messages(at0)).find((m) => /Course Change/.test(m.text));
-  check(!seen4.length && !!mine4 && J(mine4.whisper) === J(["Claude"]), "4. the Course Change dice went to the hidden login alone, in no player's window", { seen4, mine4 });
+  // Foundry counts any whispered roll as visible and draws it covered; tests.js takes the card out of the window: what counts
+  // is what is drawn
+  const drawn4 = (W) => W.run((t0) => {
+    const drawn = (id) => [...document.querySelectorAll(`[data-message-id="${id}"]`)].some((e) => getComputedStyle(e).display !== "none"), all = [...game.messages];
+    return { dice: all.filter((m) => m.timestamp >= t0 && /Course Change/.test(m.content)).filter((m) => drawn(m.id)).length, others: all.slice(-40).filter((m) => drawn(m.id)).length };
+  }, at0);
+  const seen4 = { S: await drawn4(PS), N: await drawn4(PN) }, mine4 = (await messages(at0)).find((m) => /Course Change/.test(m.text));
+  check(Object.values(seen4).every((x) => x.dice === 0 && x.others > 0) && !!mine4 && J(mine4.whisper) === J(["Claude"]), "4. the Course Change dice went to the hidden login alone: no player's window draws a card of them, and both draw their other cards", { seen4, mine4 });
   check((await DH({ action: "sail" })).includes("The truth, yours alone: truly"), "4. and the voyage's line on the DM's prompt has it");
   if (argv.includes("--dm")) {
     const dm = player({ pc: { token: N.name, player: N.player } }), since = await dm.say(`I look up from the chart. By my reckoning, how many miles are left to ${TO}?`), r = await dm.nextReply(since);
