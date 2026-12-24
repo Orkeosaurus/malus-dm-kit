@@ -44,8 +44,11 @@ const LOOP = [
   [2.5, { balthasar: ["opposite", "a roll it could not tell"] }, ["balthasar", "failed to tell a roll", "opposite"]],
   [2, { balthasar: ["ready", "Gatekeeper warm"], melchior: ["off", "Resting"] }],
   [1.5, { balthasar: ["working", "picking the music"] }],
-  [2.5, { balthasar: ["approval", "picked the music"] }, ["balthasar", "picked the music", "approval"]]
+  [2.5, { balthasar: ["approval", "picked the music"] }, ["balthasar", "picked the music", "approval"]],
+  [4, { balthasar: ["discussion", "weighing a big call"], casper: ["discussion", "thinking \u00b7 campaign"], melchior: ["discussion", "holding a vote"] }, null, "running"],
+  [8, { balthasar: ["approval", "B: It drags the fallen man off"], casper: ["opposite", "A: It finishes him where he lies"], melchior: ["approval", "B: It drags the fallen man off"] }, null, "done"]
 ];
+@@VOTE@@
 // A few earlier jobs, so the log isn't empty when the page opens.
 const EARLIER = [[240, "melchior", "looked up a rule", "approval"], [185, "balthasar", "sorted a typed line", "discussion", "casper"],
   [150, "casper", "answered the table", "approval"], [95, "balthasar", "told a roll", "approval"], [40, "casper", "answered the table", "approval"]];
@@ -58,12 +61,13 @@ function seed() {
 }
 let li = 0, drillOn = false, drillN = 0;
 function stepLoop() {
-  const [wait, set, job] = LOOP[li];
+  const [wait, set, job, vote] = LOOP[li];
   li = (li + 1) % LOOP.length;
   if (!drillOn) {
     for (const [k, [s, doing]] of Object.entries(set)) S.minds[k] = { ...(S.minds[k] || {}), s, doing };
     const mOff = S.minds.melchior?.s === "off";
     for (const k of KEYS) S.minds[k] = { ...(S.minds[k] || {}), chip: k === "melchior" && mOff ? "Balthasar standing in" : k === "balthasar" && mOff ? "Standing in for Melchior" : "" };
+    if (vote) S.vote = sampleVote(vote);
     if (job) {
       const r = { t: Date.now() / 1000, mind: job[0], job: job[1], mode: "campaign", v: job[2] || "", w: job[3] || "" };
       S.recent.unshift(r); S.recent.length = Math.min(S.recent.length, 14);
@@ -86,6 +90,9 @@ function runSample() {
   setTimeout(() => { S.emerg = []; S.minds = keep; drillOn = false; render(); }, 8000);
 }
 '''
+
+# The sample vote is the real board's own.
+LOOP_JS = LOOP_JS.replace("@@VOTE@@\n", cut(src, "const SAMPLE_VOTE = {", "function runSample() {"))
 
 SWAPS = [
     # The page's name and what search says about it.

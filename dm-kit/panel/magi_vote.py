@@ -151,6 +151,42 @@ def call(data):
             "secret": clip(data.get("secret"), FACTS) if kind == "plot" else ""}, None
 
 
+FOE_DOES = ("finish", "leave", "take")                # what the three options of foe_vote are to the fight code
+
+
+def foe_vote(foe, pc, standing=(), facts=""):
+    """Code's own vote, with the standing question: a foe's blow is written on a player character who lies unconscious.
+    The book leaves this one to the game master (Core p. 169 and 173), so no page answers it. Casper's pick is the blow
+    that was written. standing: who of the other side is still on their feet."""
+    others = " or ".join(one_line(s) for s in list(standing)[:3])
+    vote, why = call({
+        "kind": "death", "question": f"{pc} lies unconscious within reach of {foe}. What does {foe} do?",
+        "options": [f"{foe} kills {pc} on its next Turn, unless somebody stops it",
+                    f"{foe} leaves {pc} lying and turns on {others}" if others else f"{foe} leaves {pc} lying and moves on",
+                    f"{foe} takes {pc}: drags them off, robs them or holds them"],
+        "pick": 1, "why": "a foe that means to kill ends what it began", "facts": facts})
+    return ({**vote, "standing": True}, None) if vote else (None, why)
+
+
+def foe_does(r):
+    """What the fight code does with it: finish (after a warning), leave or take. r None: no vote was held, and the blow
+    that was written stands."""
+    if r is None:
+        return "finish"
+    return FOE_DOES[r["option"]] if r["option"] is not None else "leave"
+
+
+def foe_words(does, foe, pc, standing=()):
+    """What whoever tells the fight is told to do with it."""
+    others = " or ".join(one_line(s) for s in list(standing)[:3])
+    return {"finish": f"The blow does not land yet. Tell how {foe} turns on {pc}, and say in one \"> \" line of your own that "
+                      f"{foe} kills {pc} on its next Turn unless somebody stops it. Nothing more for {foe} this Turn. On that "
+                      f"Turn write \"> Attack: {foe} at {pc}\" again: code lands it then, or tells you what stopped it.",
+            "leave": f"{foe} leaves {pc} lying. " + (f"Write its line at {others} instead." if others else
+                                                    f"Tell where {foe} goes instead."),
+            "take": f"{foe} takes {pc} and does not strike: tell how it drags them off, robs them or holds them."}[does]
+
+
 # ---------- what each mind is given ----------
 def system(seat, folder=JOB_DIR):
     """A seat's instructions: what every mind is told, then its own side."""
@@ -426,6 +462,8 @@ def agreed_line(quote, agreed):
 
 def check_stop(stop, vote, table, library):
     """Does this stop hold? (what it points at, None) or (None, why it is thrown away)."""
+    if vote.get("standing") and stop["kind"] != "agreement":
+        return None, "the book leaves this question open, and code wrote its options"
     if stop["kind"] == "book":
         cite = library.says(stop["page"], stop["quote"]) if library is not None else None
         return (cite, None) if cite else (None, "the words are not on that page")
@@ -568,11 +606,12 @@ def table_line(vote, r, unknown=()):
 
 
 def for_dm(vote, r, mode="on"):
-    """What the DM's call answers, to the DM alone."""
-    option, quiet = r["option"], "Do not mention the vote."
+    """What the DM's call answers, to the DM alone. r is None when no vote was held."""
+    quiet = "Do not mention the vote."
     pick = f"option {vote['pick'] + 1}: {vote['options'][vote['pick']]}"
-    if mode != "on":
+    if mode != "on" or r is None:
         return f"MAGI: your own pick stands, {pick}. Do not mention a vote."
+    option = r["option"]
     if r["how"] == "book":
         b = r["book"]
         return (f"MAGI: no vote. {NAMES[b['by']]} found a page that answers it: {b['cite']}: \"{b['quote']}\". "
@@ -642,6 +681,35 @@ def board(vote, r=None, mode="", tutorial=False):
 def whole(vote, answers, r, **more):
     """The vote log's line: every word of it. It holds secrets of the story: no page and no report quotes a plot vote."""
     return {**more, **vote, "answers": answers, "result": r}
+
+
+# ---------- the rulings that were made before ----------
+STAMPED = re.compile(r"^- \d{4}-\d\d-\d\d \d\d:\d\d(?:, [^:\n]*)?: (.*)$")
+
+
+def log_rulings(log_text, heading, mark=""):
+    """The rulings a [note ruling] filed under this heading of a log (notes.py), oldest first: [{question, result, where}].
+    A log's ruling is one text: it is both the question and its answer."""
+    out = []
+    for item in re.split(r"^(?=- )", _section(log_text, heading), flags=re.M):
+        m = STAMPED.match(item.split("\n", 1)[0])
+        if m and m.group(1).startswith(mark):
+            said = one_line(m.group(1)[len(mark):])
+            out.append({"question": said, "result": said, "where": "the log"})
+    return out
+
+
+def bearing(question, kept, most=3, least=2):
+    """The kept rulings that share the most words with this question, for the minds: their results, clipped."""
+    mine = key_words(question)
+    near = sorted(((len(mine & key_words(k["question"])), k) for k in kept), key=lambda x: -x[0])
+    return list(dict.fromkeys(clip(k["result"], 200) for n, k in near if n >= least))[:most]
+
+
+def kept_for_dm(kept):
+    """What the DM's call answers when this was ruled before."""
+    return (f"MAGI: no vote, this was ruled before ({kept['where']}): {ended(clip(kept['result'], 400))} Play that: the same "
+            "question gets the same answer. Not the same question? Call it again with `again: true`.")
 
 
 # ---------- the same question again ----------

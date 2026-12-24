@@ -348,6 +348,31 @@ class RuleZero(unittest.TestCase):
         self.assertEqual(cm.MAGI_ROWS["rulezero"], (cm.BALTHASAR, "Rule Zero check"))
 
 
+class Vote(unittest.TestCase):
+    """The MAGI vote's line (2026-12-24, issue #113): its switches and tonight's votes by kind, never a word of one."""
+    def check(self, answer=None, err=None, st=None):
+        def get(url):
+            self.assertTrue(url.endswith("/magi"))
+            if err:
+                raise err
+            return answer
+        return cm.check_vote(dict(C, bridge_url="http://127.0.0.1:30777"), st or {"health": {}}, get=get)
+
+    def test_on_watching_off_and_down(self):
+        none = {"death": 0, "ruling": 0, "plot": 0}
+        on = {"magi": {"tutorial": "on", "campaign": "watch"}, "tonight": {"tutorial": none, "campaign": none}}
+        r = self.check(on)
+        self.assertEqual((r["state"], r["detail"]), ("ok", "Sandbox on, campaign watching only. No vote yet tonight."))
+        r = self.check(dict(on, tonight={"tutorial": {"death": 1, "ruling": 2, "plot": 0}, "campaign": {"death": 0, "ruling": 1, "plot": 1}}))
+        self.assertIn("Voted on tonight: 1 death, 3 rulings, 1 plot turn.", r["detail"])
+        r = self.check({"magi": {"tutorial": "off", "campaign": "off"}})
+        self.assertEqual(r["state"], "info")
+        self.assertIn("the DM decides big calls alone", r["detail"])
+        self.assertEqual(self.check(err=TimeoutError())["state"], "warn")
+        self.assertEqual(self.check(on, st={"health": None})["state"], "info")
+        self.assertIn("vote", cm.ORDER)
+
+
 class Gather(unittest.TestCase):
     """The gather line (2026-11-25, issue #57): the wait setting and the last hold, from the files."""
     def test_the_setting_and_the_last_hold(self):

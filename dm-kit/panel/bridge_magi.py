@@ -31,7 +31,19 @@ def _magi_turns():
     return casper, balthasar
 
 
+def _magi_vote():
+    """The vote the board shows: the last one of either conversation, or the one that runs."""
+    return max((d.vote_board for d in list(B.DMS.values()) if d.vote_board), key=lambda v: v["t"], default=None)
+
+
+def _magi_voting():
+    """Does a vote run whose result will stand? (Not on `watch`: nobody is told of that one.)"""
+    return any((d.vote_now or {}).get("on") for d in list(B.DMS.values()))
+
+
 def _magi_melchior():
+    if B._magi_voting():
+        return "working", MG.MELCHIOR["vote"]
     st = B.ENGINE.status() if B.ENGINE is not None else {"state": "off", "reason": ""}
     state, why = st["state"], st["reason"].split(" (")[0]      # what stands in brackets can be an error's own text
     work = B.ENGINE.work.now() if B.ENGINE is not None else None
@@ -50,7 +62,8 @@ def _magi_balthasar(desk):
     """desk: his roll or fight desk's words, when one of them has the turn. The shortest job first: it is over soonest."""
     sorting = MG.BALTHASAR["gate"] if B.GATE is not None and B.GATE.turn.locked() else None
     checking = MG.BALTHASAR["rulezero"] if B.RULE_ZERO is not None and B.RULE_ZERO.reading.locked() else None
-    work = sorting or checking or desk or (B.CLERK and B.CLERK.work.now()) or (B.HAND and B.HAND.work.now())
+    voting = MG.BALTHASAR["vote"] if B._magi_voting() else None
+    work = sorting or checking or voting or desk or (B.CLERK and B.CLERK.work.now()) or (B.HAND and B.HAND.work.now())
     if work:
         return "working", work
     if B.GATE is not None and B.GATE.ready():
@@ -78,7 +91,7 @@ def magi_look(now):
     return {"minds": {k: {"state": s, "doing": w, "standin": "melchior" if k == "balthasar" and standin else None}
                       for k, (s, w) in minds.items()},
             "recent": [j for x in (B.CLERK, B.ENGINE) if x is not None for j in list(x.work.done)],
-            "emergencies": B._magi_emergencies(now)}
+            "emergencies": B._magi_emergencies(now), "vote": B._magi_vote()}
 
 
 def magi_loop():

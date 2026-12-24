@@ -338,6 +338,25 @@ class Report(unittest.TestCase):
         self.assertIn("Outside the MAGI: practice $2.10\n", out)
         self.assertIn("Night total, API-equivalent: $6.60", out)
 
+    def test_a_magi_votes_calls_are_their_seats(self):
+        """The MAGI vote (#113): a line for each seat, the seat's own mind whichever model holds it, and no DM turn."""
+        t0 = time.mktime((2026, 12, 24, 23, 0, 0, 0, 0, -1))
+        mk = lambda dt, kind, model, **kw: {"t": t0 + dt, "mode": "tutorial", "kind": kind, "model": model, **kw}
+        lines = [mk(0, "player", "claude-sonnet-5-5", requests=1, input=1_000_000, output=0),
+                 mk(1, "magi:melchior", "claude-opus-5-6", seconds=6.0, input=100_000, output=10_000),
+                 mk(2, "magi:balthasar", "claude-haiku-5-5", seconds=2.0, input=1_000_000, output=0),
+                 mk(3, "magi:melchior", "claude-opus-5-6", seconds=15.0, failed="late", input=0, output=0),
+                 mk(4, "magi:balthasar", "claude-sonnet-5-5", seconds=3.0, input=100_000, output=0, watch=True)]
+        s = UR.summarize(lines)["tutorial"]
+        self.assertEqual((s["turns"], s["votes"]["Melchior"]["calls"], s["votes"]["Balthasar"]["calls"]), (1, 2, 2))
+        self.assertEqual({k: v["calls"] for k, v in s["minds"].items()},
+                         {"Casper 3 (Sonnet)": 1, "Melchior's seat (Opus)": 2, "Balthasar 2 (Haiku)": 1, "Balthasar's seat (Sonnet)": 1})
+        out = UR.render(UR.summarize(lines), "Night")
+        self.assertIn("sandbox: 1 turns, 1 requests", out)
+        self.assertIn("  MAGI vote, Melchior's seat: 2 call(s), 1 failed, average 10.5 s; API-equivalent $0.60\n"
+                      "  MAGI vote, Balthasar's seat: 2 call(s), 0 failed, average 2.5 s; API-equivalent $0.30\n", out)
+        self.assertIn("Night total, API-equivalent: $2.90", out)
+
     def test_check_malus_test_calls_are_not_play(self):
         """Check Malus asks the table hand one test call each run, logged as hand:test in the campaign (seen 12-16:
         "campaign: 0 turns" on a night nobody played). It is its own line, still Balthasar's and in the night's total."""

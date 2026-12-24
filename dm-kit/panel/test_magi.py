@@ -102,6 +102,15 @@ class TheFile(unittest.TestCase):
         self.tick(40.5)
         self.assertEqual(len(told()), 4)
 
+    def test_the_last_vote_is_in_it_and_a_new_one_is_a_change(self):
+        look = {"minds": IDLE, "recent": [], "emergencies": []}
+        self.assertTrue(self.feed.tick(look, 1.0))
+        self.assertIsNone(self.read()["vote"])
+        vote = {"t": 1.2, "kind": "plot", "mode": "campaign", "state": "running"}
+        self.assertTrue(self.feed.tick({**look, "vote": vote}, 1.5))
+        self.assertEqual(self.read()["vote"], vote)
+        self.assertFalse(self.feed.tick({**look, "vote": dict(vote)}, 2.0))
+
     def test_it_is_written_on_a_change_and_else_only_to_say_the_bridge_is_alive(self):
         busy = {"state": "working", "doing": "answering the table", "standin": None}
         self.assertTrue(self.tick(100.0))
@@ -402,6 +411,22 @@ class EachMind(AtWork):
         self.assertEqual(look(), "melchior")
         L.set_config(bridge.LOCAL_CONFIG, scribe=False)          # no notes at all: nobody stands in
         self.assertIsNone(look())
+
+
+class AVote(AtWork):
+    """The MAGI vote (#113) on the board: who works, and the newest vote of the two conversations."""
+    def test_melchior_s_seat_and_balthasar_are_at_work_while_one_runs(self):
+        self.box.vote_now = {"shown": False, "on": True}                          # a plot vote
+        self.assertEqual(self.mind("melchior"), ("working", "holding a vote (Opus)"))
+        self.assertEqual(self.mind("balthasar"), ("working", "weighing a big call"))
+        self.box.vote_now = {"shown": False, "on": False}                         # on `watch` nobody is told
+        self.assertEqual((self.mind("melchior")[0], self.mind("balthasar")[0]), ("off", "idle"))
+
+    def test_the_newest_vote_of_the_two_shows(self):
+        self.assertIsNone(bridge.magi_look(time.time())["vote"])
+        self.dm.vote_board = {"t": 5.0, "kind": "ruling"}
+        self.box.vote_board = {"t": 9.0, "kind": "plot"}
+        self.assertEqual(bridge.magi_look(time.time())["vote"], {"t": 9.0, "kind": "plot"})
 
 
 class Emergencies(AtWork):
