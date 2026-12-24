@@ -321,8 +321,9 @@ try {
   info("both players' windows are in");
   const stale = await dropOwed();
   if (stale.length) info(`owed vehicle tests left by an earlier run, dropped: ${stale.join(", ")}`);
-  // the skills for the test, each on their own player's sheet from their own window (the reset puts the sheets back)
-  const setDrive = (W, id, n) => W.run(async ({ id, n }) => { const a = game.actors.get(id), i = a.itemTypes.skill.find((x) => /^drive\b/i.test(x.name)); if (!i) return "no Drive on the sheet"; await i.update({ "system.advances.value": n }); return `Drive +${n}, ${a.itemTypes.skill.find((x) => x.id === i.id).system.total?.value}`; }, { id, n });
+  // the skills for the test, each on their own player's sheet from their own window (the reset puts the sheets back); no
+  // Experience is spent on them, so the system is told not to ask about it: its dialog held PC run 2 up
+  const setDrive = (W, id, n) => W.run(async ({ id, n }) => { const a = game.actors.get(id), i = a.itemTypes.skill.find((x) => /^drive\b/i.test(x.name)); if (!i) return "no Drive on the sheet"; await i.update({ "system.advances.value": n }, { skipExperienceChecks: true }); return `Drive +${n}, ${a.itemTypes.skill.find((x) => x.id === i.id).system.total?.value}`; }, { id, n });
   info(`${DN}: ${await setDrive(PD, D.id, 30)}; ${HN}: ${await setDrive(PH, H.id, 0)}`);
   const driveD = await drivePct(D.id), driveH = await drivePct(H.id);
   check(driveD?.adv === 30 && driveH?.adv === 0, "0. one copy has Drive, the other has none, for the test", { driveD, driveH });
@@ -649,6 +650,8 @@ try {
   if (!KEEP) {
     const rs = await inPage(async () => String(await game.macros.getName("Sandbox setup").execute({ args: { action: "reset" } })), null, 180000).catch((e) => `failed: ${e.message}`);
     info(`sandbox reset: ${rs.split("\n").slice(0, 3).join(" | ")}`);
+    const back = await inPage(({ ids }) => { const adv = (l) => Number([...(l ?? [])].find((i) => i.type === "skill" && /^drive\b/i.test(i.name))?.system?.advances?.value ?? 0); return ids.map((id) => { const a = game.actors.get(id); return { who: a.name, start: adv(a.getFlag("world", "sandboxStartSheet")?.items), now: adv(a.items) }; }); }, { ids: [D.id, H.id] }).catch((e) => e.message);
+    check(Array.isArray(back) && back.every((b) => b.now === b.start), "0. the sandbox reset put both copies' Drive back", { back, warnings: rs.split("\n").filter((l) => /WARNING/.test(l)) });
   }
   if (prevScene && prevScene.id !== (await ev(STATE)).active?.id) {
     await inPage(async (id) => { await game.scenes.get(id)?.activate(); return true; }, prevScene.id).catch(() => null);

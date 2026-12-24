@@ -437,6 +437,9 @@ Where the code settled what the brief left open:
   `td.x`, `td.width` and `token.center` stay one move behind `td._source`. Vehicle, mount and skycraft code reads the
   stored place, and `fight-table.js` `catchUp` sets late tokens down before an NPC's attack, because the system measures a
   shot's range between the drawn centers. `npc.js` `box` (reach, Engaged, #133) still reads the drawn place.
+- **Advances set by code ask nobody** (second PC run, at d333667e): the system opens its Experience dialog when a
+  character's advances change, in a window where nobody answers, unless the update says `skipExperienceChecks: true`. The
+  test's Drive and the sandbox reset (`sandbox.js`, which puts such advances back) both say it now.
 
 ## Readings told to Dustin, not asked
 

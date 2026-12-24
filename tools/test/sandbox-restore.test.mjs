@@ -106,3 +106,16 @@ test("a creation that still waits is given up after the time limit, with a warni
   assert.equal(await S.restoreActor(b), false);
   assert.match(S.said.join("\n"), /WARNING: Hireling's sheet not fully back/);
 });
+
+// #131's PC run 2: a copy's Drive advances changed in a player's window waited on the system's Experience dialog
+test("advances changed in play go back without the system's Experience dialog, which nobody answers here", async () => {
+  const S = load(100);
+  const drive = (n) => ({ _id: "s1", name: "Drive", type: "skill", system: { advances: { value: n } } });
+  const a = actor({ items: [drive(0)], system: { characteristics: { ag: { advances: 9 } } }, start: { system: { characteristics: { ag: { advances: 5 } } }, items: [drive(10)], effects: [] } });
+  const { update, updateEmbeddedDocuments } = a, asks = (opts) => (opts?.skipExperienceChecks ? null : new Promise(() => {}));
+  a.update = async function (d, opts) { await asks(opts); return update.call(this, d); };
+  a.updateEmbeddedDocuments = async function (t, ups, opts) { await asks(opts); return updateEmbeddedDocuments.call(this, t, ups); };
+  assert.equal(await S.restoreActor(a), true, S.said.join("\n"));
+  assert.equal(a.items.get("s1").system.advances.value, 10);
+  assert.equal(a.system.characteristics.ag.advances, 5);
+});
