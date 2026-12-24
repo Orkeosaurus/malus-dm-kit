@@ -109,7 +109,10 @@ class Base(BridgeBase):
             return []
 
     def used(self):
-        return [json.loads(x) for x in self.read(bridge.USAGE_LOG).splitlines()]
+        try:
+            return [json.loads(x) for x in self.read(bridge.USAGE_LOG).splitlines()]
+        except FileNotFoundError:
+            return []
 
     def until(self, there):
         end = time.time() + 5
@@ -380,6 +383,7 @@ class TestSwitch(Base):
         bridge.vote_hold({"mode": "tutorial", "set": "on", "seconds": 60, "limit": 0.01})
         self.assertIn("nobody else answered in time", self.call(PLOT)["text"])
         self.go.set()
+        self.until(lambda: len(self.used()) == 4)                              # the late ones are done: none writes into the next test
         self.assertLessEqual(bridge.vote_status()["held"]["tutorial"]["until"], 60)
         bridge.vote_hold({"mode": "tutorial", "set": "on", "seconds": 0})
         self.assertEqual((bridge.vote_status()["held"], self.dm.vote_cfg()[0]), ({}, "off"))
@@ -401,6 +405,7 @@ class TestSwitch(Base):
         self.assertIn("nobody else answered in time", self.call(PLOT)["text"])
         self.assertLess(time.monotonic() - t0, 2)
         self.assertEqual({a["why"] for a in self.votes()[0]["answers"].values()}, {"late"})
+        self.until(lambda: len(self.used()) == 2)
         self.assertFalse(bridge.vote_hold({"mode": "tutorial", "set": "on", "seconds": 60, "minds": "loud"})["ok"])
 
     def test_the_pc_tests_minds_that_outvote_the_dm(self):
