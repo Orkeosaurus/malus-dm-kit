@@ -24,15 +24,16 @@ import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import { spawnSync } from "node:child_process";
+import { pathToFileURL } from "node:url";
 import { sleep, fail, info, check, finish, inPage } from "../fight-engine/fight-lib.mjs";
-import { cdp } from "../effects/fx-lib.mjs";
-import { findGamePage } from "../../../tools/claude-login.mjs";
+import { cdp, screenFor, SHOT_CSS, SHOT_CSS_LIST } from "../effects/fx-lib.mjs";
 import {
   argv, at, begin, behind, clearDigest, digestNow, doLine, drive, drivePct, dropOwed, end, endFight, first, flanks, forceHere, forceTable, goodsOn,
   helper, inFront, J, lastTest, look, middle, moved, named, newDigest, nextTurnOf, purse, put, quiet, roundOf, S, same, seated, setDrive, SM, sq,
   startFight, still, tableLine, tok, turnOfArt, V, waitFor, whole
 } from "./vehicle-lib.mjs";
 
+const { findGamePage } = await import(pathToFileURL(path.resolve("tools/claude-login.mjs")).href);
 const PICTURES = argv.includes("--pictures"), LOOK = argv.includes("--look"), BY = "vehicles test (#131)";
 const DROVER = "zz Test Drover", RIDER1 = "zz Test Rider", CART = "zz Test Handcart", CHAIR = "zz Test Chair", COACH = "zz Test Coach";
 const BARREL = "zz Test Barrel";
@@ -95,10 +96,12 @@ async function looks() {
     const said = await SM({ action: "cast", who: [{ name: x.v.name, as: x.as, at: at(x.c, x.r), hidden: false, ...(x.v.pull === "animals" ? { team: `${Math.min(4, x.v.max)} Draught Horse` } : {}) }] });
     x.id = (await waitFor(() => named(x.as), 10000))?.id ?? null;
     if (!x.id) { fail(`look: ${x.v.name} is on the field`, said); continue; }
-    await inPage(async ({ id }) => { await window.__vt.scene("field").tokens.get(id).actor.setFlag("world", "vehiclesTest", "bought"); return true; }, { id: x.id });   // the clean-up bins its sheet
+    // the clean-up bins a sheet made for this; one the sandbox had already (a cast takes it) stays
+    await inPage(async ({ id, t0 }) => { const a = window.__vt.scene("field").tokens.get(id).actor; if ((a._stats?.createdTime ?? 0) >= t0) await a.setFlag("world", "vehiclesTest", "bought"); return true; }, { id: x.id, t0: startedAt });
   }
   await cdp(page, "Page.bringToFront").catch((e) => info(`could not bring the hidden login to the front (${e.message})`));
-  await inPage(() => { for (const id of ["interface", "ui-left", "ui-right", "ui-top", "ui-bottom"]) { const el = document.getElementById(id); if (el) el.style.visibility = "hidden"; } canvas.tokens.releaseAll(); return true; });
+  await inPage(screenFor, { on: true, css: SHOT_CSS, list: SHOT_CSS_LIST });
+  await inPage(() => { canvas.tokens.releaseAll(); return true; });
   for (const face of ["n", "e", "s", "w"]) {
     const there = spots.filter((x) => x.id);
     await inPage(async ({ ids, face }) => { for (const id of ids) await globalThis.MalusVehicle.test.turn(window.__vt.scene("field").id, id, face); return true; }, { ids: there.map((x) => x.id), face });
@@ -118,10 +121,12 @@ async function looks() {
       } catch (e) { info(`look: no screenshot (${e.message})`); }
     }
   }
-  await inPage(() => { for (const id of ["interface", "ui-left", "ui-right", "ui-top", "ui-bottom"]) { const el = document.getElementById(id); if (el) el.style.visibility = ""; } return true; });
 }
 if (LOOK) {
-  try { await looks(); } catch (e) { fail("look: the test ran to its end", e.stack ?? String(e)); } finally { await end({ by: BY, ...T, reset: false }); }
+  try { await looks(); } catch (e) { fail("look: the test ran to its end", e.stack ?? String(e)); } finally {
+    await inPage(screenFor, { on: false }).catch(() => null);
+    await end({ by: BY, ...T, reset: false });
+  }
 }
 
 let wagon = null;   // the bought wagon's token on the field
