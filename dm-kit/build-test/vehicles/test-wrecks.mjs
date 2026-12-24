@@ -49,9 +49,10 @@ const cond = (id, c, on = true) => onRoad(async ({ key, id, c, on }) => { const 
 const ready = async (v, c, r) => {
   const said = await onRoad(async ({ key, id, team, c, r }) => {
     const s = window.__vt.scene(key), v = s.tokens.get(id), a = v.actor, f = "flags.world.malusVehicle", code = { malusStack: true, malusMount: true, malusAboard: true, animate: false };
+    const E = MalusVehicle.engine, spec = MalusVehicle.specOn(v), size = E.sizeFor(spec, "e"), art = E.artFor(spec, "e", E.stateOf(a.flags.world.malusVehicle).art);
     await a.update({ "system.status.wounds.value": Number(a.system.status.wounds.max), [`${f}.harm`]: null });
     if (a.hasCondition("ablaze")) await a.removeCondition("ablaze", a.hasCondition("ablaze").conditionValue ?? 1);
-    await v.update({ ...window.__vt.px(s, c, r), [`${f}.face`]: "e", [`${f}.-=loose`]: null, [`${f}.-=walks`]: null, [`${f}.-=tried`]: null, [`${f}.-=rammed`]: null }, code);
+    await v.update({ ...window.__vt.px(s, c, r), width: size.width, height: size.height, rotation: art.rotation, [`${f}.face`]: "e", [`${f}.-=loose`]: null, [`${f}.-=walks`]: null, [`${f}.-=tried`]: null, [`${f}.-=rammed`]: null }, code);
     const off = team.filter((id) => !MalusVehicle.teamOf(s.tokens.get(v.id)).some((t) => t.id === id));
     const said = await MalusVehicle.team(s.id, v.id, off);
     await window.__vt.sleep(800);
@@ -84,6 +85,7 @@ const told = (t0, re, ms = 30000) => waitFor(async () => ((await wheels()).log ?
 const engineLines = async (t0) => ((await ev(`MalusFight.ask("state")`, 15000)).lines ?? []).filter((l) => l.at >= t0).map((l) => String(l.text));
 // an attack line in the table's window with its dice -> {told: the engine's line, target, mods: as the card counted it}
 const strike = async (line, dice, re = / attacked |did nothing|could not/) => {
+  await sleep(500);                                                  // the last one's lines are in by now
   const t0 = Date.now();
   await ev(`MalusFight.ask("force", ${J(dice.map((roll) => ({ roll })))})`, 15000);
   const r = await ev(`MalusFight.ask("attack", ${J({ line, mode: MODE })})`, 60000).catch((e) => ({ error: e.message }));
@@ -121,7 +123,7 @@ const calm = async () => {
   const owed = await dropOwed(ids), mended = await whole(everyone());
   await onRoad(async ({ key }) => { const s = window.__vt.scene(key), l = s.walls.map((w) => w.id); if (l.length) await s.deleteEmbeddedDocuments("Wall", l); return l.length; });   // the test's own walls
   if (gob) { await put(gob.id, 60, 34); await put(archer.id, 64, 34); }
-  if (rider && !(await bodyOf(rider.id)).aboard) await put(rider.id, 68, 34);
+  if (rider) { if ((await bodyOf(rider.id)).aboard) await doLine(`> Do: dismount ${RIDER}`); await put(rider.id, 68, 34); }
   if (owed.length || mended.length) info(`   set back: ${[...mended, ...owed.map((x) => `${x} dropped`)].join("; ")}`);
 };
 const step = async (n, what, fn) => {
@@ -193,7 +195,7 @@ try {
     check(lines.length === 4 && lines.includes(ARCHER) && !lines.some((n) => n === WAGON || /Horse/.test(n)), "1. a wagon and a horse in harness take no line on the tracker, an archer does", lines);
   });
 
-  await step(2, "a Run failed by 6 SL: Damaged", async () => {
+  await step(2, "a Run failed by 6 SL: Damaged, then a Crash", async () => {
     await ready(wagon, 6, ROAD); await crewUp(wagon);
     await startFight([D.token, H.token, gob.id]);
     const { line, l } = await failRun({ roll: 60, text: "Damaged" });
@@ -202,6 +204,10 @@ try {
     check(/Vehicle Mishap \(rolled 60\): Damaged\. .*a walk at most/.test(line) && w.harm === "damaged" && now.paces.walk > 0 && !now.paces.trot && !now.paces.run, "2. the table's row is done: Damaged on its sheet, a walk at most", { harm: w.harm, paces: now.paces });
     await drive(PD, wagon.id, 1, 0);
     check(same((await look(wagon.id)).v, l.v), "2. and no yard more this Round", (await PD.overLimit())?.line ?? (await PD.refused())?.line);
+    await calm(); await ready(wagon, 6, ROAD); await crewUp(wagon);
+    await startFight([D.token, H.token, gob.id]);
+    const c = await failRun({ roll: 97, text: "Crash" }, [6, 5, 5]), w2 = await wreckOf(wagon.id);
+    check(/Vehicle Mishap \(rolled 97\): Crash\. zz Test Wagon Crashes/.test(c.line) && w2.harm === "crashed" && !w2.aboard.length, "2. the row Crash: done at once, everyone set down", w2);
   });
 
   await step(3, "Out of Control: three Rounds, Jump off, Get it in hand", async () => {
@@ -310,6 +316,7 @@ try {
     await put(rider.id, ...behind(await still(wagon.id))[1]);
     info(`7. ${await doLine(`> Do: mount ${RIDER} on ${WAGON}`)}`);
     await put(archer.id, 21, ROAD + 9);
+    await startFight([archer.id, D.token]);
     const shoot = (who, dice, more = "") => strike(`> Attack: ${ARCHER} on ${who}, Bow${more}`, dice);
     const c1 = await shoot(RIDER, [97, 97]);
     check(/Cover aboard zz Test Wagon/.test(c1.mods ?? ""), "7. a shot at a passenger counts the light wagon's sides, -10", { mods: c1.mods, target: c1.target });
@@ -323,13 +330,15 @@ try {
     check(/A wheel of zz Test Wagon breaks/.test(s2.told) && w2.harm === "broken" && w2.w === w0.w, "7. its Critical breaks a wheel: it goes nowhere, its Wounds untouched", { told: s2.told, w2 });
     const g = await strike(`> Attack: ${ARCHER} on ${WAGON}, zz Test Cannon`, [12]), w3 = await wreckOf(wagon.id);
     check(w3.w < w2.w && !/no appreciable/.test(g.told), "7. a piece of the Engineering group does its full Damage", { told: g.told, w: [w2.w, w3.w] });
+    await endFight();
     info(`7. ${await doLine(`> Do: dismount ${RIDER}`)}`);
   });
 
-  await step(8, "running a goblin down", async () => {
-    await ready(wagon, 6, ROAD); await crewUp(wagon);
+  await step(8, "running a goblin down, and a leap aboard", async () => {
+    await ready(wagon, 6, ROAD); await crewUp(wagon, { h: false });
     const l0 = await still(wagon.id), nose = Math.max(...l0.team.map((t) => t.x + t.w)) / S;
     await put(gob.id, nose + 4, ROAD);
+    await put(H.token, 11, ROAD + 2);                                // beside where it will stand
     await startFight([D.token, H.token, gob.id]);
     info(`8. ${DN} targets ${(await target(PD, gob.id)).join()}`);
     const ops = await waitFor(async () => { const o = await PD.ops(); return o.includes(`vram:${wagon.id}:${gob.id}`) ? o : null; }, 10000) ?? await PD.ops();
@@ -341,12 +350,17 @@ try {
     info(`8. ${line}`);
     const n = W.ramDamage({ rating: W.ratingOf({ tb: w.tb, wounds: w.w }), move: Math.round(w.move) });
     check(moved(l0, l1)[0] === 4, "8. their own window drives it up to the goblin", moved(l0, l1));
-    check(Number(line?.match(/down for (\d+) Damage/)?.[1]) === n && g1.w === Math.max(0, g0.w - Math.max(1, n - g0.tb)) || (g1.w < g0.w && Number(line?.match(/down for (\d+) Damage/)?.[1]) === n), `8. ${n} Damage: its Toughness Bonus, the tens of its Wounds and its Move, less the goblin's own Toughness Bonus and armour`, { line, g0, g1 });
+    check(Number(line?.match(/down for (\d+) Damage/)?.[1]) === n && g1.w < g0.w && g1.w >= g0.w - n + g0.tb, `8. ${n} Damage: its Toughness Bonus, the tens of its Wounds and its Move, less the goblin's own Toughness Bonus and armour`, { line, g0, g1 });
     const twice = await PD.press(D.id, "vram", wagon.id, { with: gob.id });
     check(/has run at someone this turn already|not in the path/.test(twice), "8. once a Turn", twice);
     const no = await strike(`> Attack: ${WAGON} on ${GOB}, ram`, [], /did nothing/);
     check(/their player runs someone down with their own button \(Rule Zero\)/.test(no.told), "8. the DM's line is refused for a player's vehicle", no.told);
     await target(PD, "none");
+    await nextTurnOf(H.token);
+    const t1 = Date.now();
+    info(`8. ${HN}: ${await PH.press(H.id, "getin", wagon.id)}; ${await PH.rollOwed(H.id, "vehicle_leap", 5)}`);
+    const leapt = await tableLine(t1, /leaps onto zz Test Wagon/);
+    check(!!leapt && (await wreckOf(wagon.id)).aboard.includes((await tok(H.token)).name), "8. Board beside it as it moves: a leap, an Athletics Test first", leapt);
   });
 
   await step(9, "the coach at a copy, who dodges and picks the square", async () => {
@@ -412,6 +426,7 @@ try {
     info(`12. ${await PH.press(H.id, "getin", cart.id)}; ${await doLine(`> Do: mount ${RIDER} on ${CART}`)}`);
     if (!(await waitFor(async () => (await look(cart.id)).people.length === 2, 10000))) throw new Error(`not both aboard the cart: ${J((await look(cart.id)).people)}`);
     await beside(cart.id);
+    await startFight([gob.id, H.token]);
     const a = await strike(swing(CART, "standing still, called shot at the wheels"), [11]), w = await wreckOf(cart.id), l2 = await look(cart.id);
     check(/loses a wheel, tips over and sheds its load/.test(a.told) && /a fall of 1 yard/.test(a.told) && w.harm === "broken" && !l2.people.length, "12. a two-wheeler that loses a wheel tips over: both are out, a fall of 1 yard each", { told: a.told, w });
   });

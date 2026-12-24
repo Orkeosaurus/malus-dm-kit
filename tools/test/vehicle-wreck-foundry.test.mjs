@@ -301,7 +301,7 @@ test("Board beside a moving vehicle: a leap, 20 harder from standing still", asy
   combat(f, [d, l]);
   await drive(v, dustin, 8);
   assert.match(MM.rowFor(lambert, f).buttons.find((b) => b.op === "getin").title, /Leap onto/);
-  await click(riki, lambert, "getin", v);
+  assert.match(await click(riki, lambert, "getin", v), /^Lambert leaps for Pass Coach: roll the Athletics Test/, "the panel does not say they are on it yet");
   assert.deepEqual([given.at(-1).skill, given.at(-1).difficulty, given.at(-1).asker], ["Athletics", "hard", "vehicle_leap"]);
   assert.match(await handlers.vehicle_leap({ entry: given.at(-1), actor: lambert, result: { ok: false, sl: -1 } }), /Lambert misses Pass Coach/);
   assert.deepEqual([hurts, aboard(l)], [["Lambert Georgroch: fall of 2 yards"], null]);

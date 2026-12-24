@@ -153,7 +153,7 @@ export async function press(pc, op, args, { scene, ask }) {
   if (["load", "takeout"].includes(op) && !args.item) return "Pick what to move in the box beside the button.";
   const beast = args.with ? sceneToken(scene, args.with) : null, name = v?.name ?? a.name;
   ask({ op, pc: pc.id, animal: args.animal, scene: scene?.id ?? null, with: args.with ?? null, item: args.item ?? null, amount: Number(args.amount) || null, place: args.place ?? "" });
-  return { getin: `${who} climbs onto ${name}.`, getoff: `${who} gets off ${name}.`, reins: `${who} takes the reins of ${name}: drag it, or your own token.`, letgo: `${who} lets go of the reins.`,
+  return { getin: v && (Wreck.looseOf(v) || Wreck.gaitOf(v)) ? `${who} leaps for ${name}: roll the Athletics Test that opens (or its gold button).` : `${who} climbs onto ${name}.`, getoff: `${who} gets off ${name}.`, reins: `${who} takes the reins of ${name}: drag it, or your own token.`, letgo: `${who} lets go of the reins.`,
     hands: `${who} goes to the handles of ${name}.`, handsoff: `${who} lets go of the handles.`, hitch: `${beast?.name ?? "The animal"} goes into harness.`, unhitch: `${beast?.name ?? "The animal"} comes out of harness.`,
     cutloose: `${who} cuts ${beast?.name ?? "it"} loose.`, load: `Loading ${name}.`, takeout: `Taking it off ${name}.`, vleave: S.left(pc.name, name, ME.leftPlace(args.place, scene ? ME.mapPlace(scene.name, scene.flags?.world) : "")), vbring: S.brought(pc.name, name) }[op] ?? "Done.";
 }
