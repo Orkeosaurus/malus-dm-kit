@@ -107,5 +107,4 @@ Undo: `git revert` of the build's commit.
   limit is for the start only.
 - A look-up reached the desk in a live fight (`leap-fall.md`, by the word "jump").
 - Seen, not this build's: the bandit was told as running out into the street while his token stayed on the map ("it is
-  walled off from there"). The turn sheets read "Engaged with: nobody" even after melee blows, in most desk fights since
-  12-08 (`npc.js sheetFacts`). Neither is looked into or filed.
+  walled off from there"). The turn sheets read "Engaged with: nobody" after melee blows. Both are in #133.
