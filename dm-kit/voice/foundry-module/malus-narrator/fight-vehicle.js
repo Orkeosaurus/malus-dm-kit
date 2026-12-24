@@ -9,6 +9,7 @@
 // defence, running someone down. The rules and the hands are vehicle-wreck.js's; this file asks it.
 import { blastRating } from "./blast-engine.js";
 import { SIZES, vehicleSize } from "./sky-engine.js";
+import { L, coverCatches, harmless } from "./vehicle-wreck-engine.js";
 import { CALLED_MOD, blowAt, bookOf, sizeDamage, standSL, vehicleCrit, vehicleDown } from "./vehicle-engine.js";
 import { rollDefence } from "./fight-attack.js";
 import { hurt } from "./fight-harm.js";
@@ -131,13 +132,13 @@ export function noHarm(A, actor) {
   if (!W || !isRanged(i)) return "";
   const group = i.type === "trait" ? (/^ranged\b/i.test(i.name) ? "bow" : "") : i.system?.weaponGroup?.value;
   const fire = FLAMING.test(`${i.name} ${i.ammo?.name ?? ""}`);
-  return W.engine.harmless({ group, blast: blastRating(i) > 0, fire }) ? W.engine.L.noHarm(i.name, td.name) : "";
+  return harmless({ group, blast: blastRating(i) > 0, fire }) ? L.noHarm(i.name, td.name) : "";
 }
 // A shot at someone aboard that missed by a hair: their cover takes it, at +0 SL (Up in Arms). -> the line | ""
 export async function coverCaught(A, td) {
   const s = A?.preData?.options?.malusShot, v = s?.cover ? td?.parent?.tokens?.get?.(s.vehicle) : null, W = landOf(v);
-  if (!W || !W.engine.coverCatches({ cover: s.cover, sl: A.result?.SL })) return "";
-  const head = W.engine.L.coverCaught(td.name, v.name), dull = noHarm(A, v.actor), n = Number(A.item?.system?.Damage ?? A.item?.Damage);
+  if (!W || !coverCatches({ cover: s.cover, sl: A.result?.SL })) return "";
+  const head = L.coverCaught(td.name, v.name), dull = noHarm(A, v.actor), n = Number(A.item?.system?.Damage ?? A.item?.Damage);
   if (dull) return `${head} ${dull}`;
   return n > 0 ? `${head} ${(await hurt(v, `${n}, roll`)).text}` : `${head} Name what it does to ${v.name} with a "> Damage:" line.`;
 }

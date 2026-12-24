@@ -2,15 +2,17 @@
 // driver's fight"). The rules are vehicle-wreck-engine.js (pure, tools/test/vehicle-wreck-engine.test.mjs); this file is
 // their hands, through mount.js's own (the kit K it is handed), aboard.js and vehicle.js.
 //   - Out of Control (runaway): kept on the vehicle's token, world.malusVehicle.loose. On its old driver's turn code carries
-//     it straight on with everyone aboard: Dustin's exception to "code never moves a PC", as on a bolting mount. A player
-//     has Jump off and Get it in hand; the DM "> Do: in hand <vehicle>" (do.js).
+//     it straight on with everyone aboard: Dustin's second exception to "code never moves a PC", after a bolting mount. A
+//     player has Jump off and Get it in hand; the DM "> Do: in hand <vehicle>" and "> Do: crash <vehicle>" (do.js).
 //   - Damaged, Broken, Crash: on its sheet; the dice rolled in the open, each person's harm by the fight engine (hurt).
 //   - what a Critical at a part does (critAt), the driver's -20 Drive after one or at 0 Wounds (steady), a failed Run
 //     (runFailed), the Vehicle Mishap table on a map (mishap): asked by fight-vehicle.js and vehicle.js.
 //   - running someone down (ram): the driver's player by their button, an NPC driver by "> Attack: Coach on Goblin, ram".
 //   - the tracker: no line for a vehicle or an animal in harness; one cut loose that will fight gets one.
 //   - a frightened animal in harness bolts with the vehicle; an Ablaze vehicle burns at each Round's end.
-// All of it runs in the table GM's window, but the player's own click (press) and the refusal of a hand's add to the tracker.
+// What changes the map or a sheet runs in the table GM's window, but for a player's own drive at someone (press). Every window
+// answers what its own buttons and its own attacks ask (viewFor, press, "what the fight engine asks") and refuses a hand's add
+// to the tracker.
 // What it does comes back as the DM's lines; whoever asked tells them. Campaign-neutral: no scene, actor or player name here.
 // Proved in the PC step (dm-kit/build-test/vehicles/test-wrecks.mjs).
 import * as W from "./vehicle-wreck-engine.js";
@@ -34,7 +36,7 @@ const first = ME.first;
 const T = { dice: [], log: [] };       // the PC step's: dice to come, and what this window did
 let K = null;
 
-const say = (...lines) => lines.flat().filter(Boolean).join(" ");
+const joined = (...lines) => lines.flat().filter(Boolean).join(" ");   // the DM's lines, one after another
 const tell = (line, v) => { if (line) { note("told", { line: line.slice(0, 400) }); Aboard.tell(line, v?.actor); } };
 const note = (what, more = {}) => { T.log.push({ at: Date.now(), what, ...more }); if (T.log.length > 60) T.log.shift(); };
 const flagOf = (v) => v?.flags?.world?.[V.FLAG] ?? {};
@@ -59,7 +61,7 @@ const able = (td) => !!td?.actor && !K.gone(td) && !isDown(td) && !has(td.actor,
 const isBig = (td) => noLine(td) || ME.sizeStep(K.sizeOf(td.actor)) >= ME.sizeStep("lrg");
 
 // ---------------------------------------------------------------- dice and harm
-// dice in the open -> their sum. forced: the PC step's own numbers, one a throw, which roll and post nothing
+// dice in the open -> their sum. The PC step's own numbers (T.dice), one a throw, roll and post nothing
 async function throwOpen(formula, flavor, alias) {
   if (T.dice.length) return T.dice.shift();
   const r = await new globalThis.Roll(formula).evaluate();
@@ -87,14 +89,14 @@ async function setDown(td, v) {
   if (spot) await Aboard.put(live(td), { x: spot.x, y: spot.y, elevation: 0 });
   return live(td);
 }
-const over = (v) => Aboard.keep(live(v), { loose: undefined }).then(() => { pending.delete(v.id); });   // no longer a runaway
+const endRun = (v) => Aboard.keep(live(v), { loose: undefined }).then(() => { pending.delete(v.id); });   // no longer a runaway
 
 // ---------------------------------------------------------------- the mishaps (EiS, "Out of Control!" to "Crash!")
 // r: what is hurt: {a: its sheet, name, v: its token | null (a journey), people: [tokens, or {actor, name}], driver}
 export const rigOn = (v) => ({ a: v.actor, name: v.name, v, people: Aboard.people(v), driver: Aboard.driver(v) });
 const nameOf = (p) => (K.playsPC(p.actor) ? first(p.name) : p.name);
 export async function crash(r) {
-  if (r.v && isLoose(r.v)) await over(r.v);
+  if (r.v && isLoose(r.v)) await endRun(r.v);
   await setHarm(r.a, "crashed");
   const lines = [], own = await throwOpen("2d10", "Crash! 2d10 less its Toughness Bonus", r.name);
   lines.push(await hurt({ ...tokenLike(r), actor: r.a }, `${own}, the crash`));
@@ -102,17 +104,17 @@ export async function crash(r) {
   for (const p of r.people) down.push(r.v ? await setDown(p, live(r.v)) : p);
   if (r.v) lines.push(L.thrownOut(down.map(nameOf)));
   for (const p of down) lines.push(await hurt(p, `${await throwOpen("2d10", "Crash! 2d10 less Toughness Bonus and Armour", p.name)}, roll, the crash`));
-  return L.crash(r.name, say(lines));
+  return L.crash(r.name, joined(lines));
 }
 // the vehicle's own token for the fight engine, or its sheet's name on a journey
 const tokenLike = (r) => (r.v ? { id: r.v.id, name: r.name, parent: r.v.parent } : { name: r.name });
 export async function broken(r) {
-  if (r.v && isLoose(r.v)) await over(r.v);
+  if (r.v && isLoose(r.v)) await endRun(r.v);
   await setHarm(r.a, "broken");
   const lines = [await hurt({ ...tokenLike(r), actor: r.a }, `${await throwOpen("1d10", "Broken: 1d10 less its Toughness Bonus", r.name)}, what broke`)];
   for (const p of r.people) lines.push(await hurt(live(p), "1, ignores armour and toughness, shaken"));
   if (r.driver && !V.byPeople(Land.specOf(r.a))) lines.push(await holdOn(r));
-  return L.broken(r.name, say(lines));
+  return L.broken(r.name, joined(lines));
 }
 // Broken: the driver lets go of the reins in time, or is pulled off and dragged
 async function holdOn(r) {
@@ -127,17 +129,19 @@ async function pulledOff({ td, v, move }) {
   for (const c of ["prone", "entangled"]) if (!has(p.actor, c)) { try { await p.actor.addCondition?.(c); } catch (e) { console.warn("Malus vehicle | dragged", e); } }
   return L.dragged(nameOf(p), move || "its Movement", fell);
 }
-// the Vehicle Mishap table, rolled in the open and done. fast: it was going faster than a walk
-export async function mishap(r, fast) {
-  const got = await Road.drawMishap(fast);
+// the Vehicle Mishap table, rolled in the open and done. gait: how it went as the Test was called for, {pace, yards}: a player
+// may roll it a Turn later, when this Turn's yards say nothing of it (null: a walk)
+export async function mishap(r, gait) {
+  const got = await Road.openMishap(isFast(gait));
   if (!got?.m) return L.mishapUnread(got);
   const head = L.mishap(got.roll, got.m.name);
-  if (got.m.key === "crash") return say(head, await crash(r));
-  if (got.m.key === "broken") return say(head, await broken(r));
-  if (got.m.key === "damaged") { await setHarm(r.a, "damaged"); return say(head, L.damaged(r.name)); }
-  return say(head, r.v ? await runaway(r.v, { why: "a mishap" }) : V.CONTROL_SAYS);
+  if (got.m.key === "crash") return joined(head, await crash(r));
+  if (got.m.key === "broken") return joined(head, await broken(r));
+  if (got.m.key === "damaged") { await setHarm(r.a, "damaged"); return joined(head, L.damaged(r.name)); }
+  if (!r.v) return joined(head, V.CONTROL_SAYS);
+  return joined(head, isLoose(live(r.v)) ? "" : (await runaway(r.v, { why: "a mishap", gait: gait ?? { pace: "walk" } })) || L.standsLoose(r.name));
 }
-const notGiven = (who, skill, got) => `${who}'s ${skill} Test could not be given (${got.state === "away" ? "their player is not in the game" : got.why ?? "no reason given"}).`;
+const notGiven = (who, skill, got) => `${who}'s ${skill} Test could not be given (${Land.whyNot(got)}).`;
 // a test: a PC's owed in their player's window, anyone else's rolled now
 async function give(actor, spec, more) {
   const t = tests();
@@ -156,7 +160,14 @@ export function gaitOf(v) {
   const pace = flagOf(v).walks === `${c.id}:${c.round}` ? "walk" : V.paceFor(y, paces) ?? "run";
   return { pace, yards: paces[pace] ?? y };
 }
-export const fastNow = (v) => { const g = gaitOf(v); return !!g && g.pace !== "walk"; };
+const isFast = (g) => !!g && g.pace !== "walk";
+// a gait told by its pace alone, or of a Turn ago: the yards its team makes of it now, a walk when it can do no more
+// -> {pace, yards} | null: nothing pulls it
+function gaitNow(v, g) {
+  if (g.yards > 0) return g;
+  const paces = Land.pacesOf(v), pace = paces[g.pace] > 0 ? g.pace : "walk";
+  return paces[pace] > 0 ? { pace, yards: paces[pace] } : null;
+}
 // the Move that counts in a collision: its slowest animal's, or what a runaway without a team still has
 export function moveOf(v) {
   const l = looseOf(v), own = v ? Land.runOf(v) / 4 : 0;
@@ -164,12 +175,13 @@ export function moveOf(v) {
 }
 
 // ---------------------------------------------------------------- Out of Control
-// bolt: a frightened animal drags it off, from standing too, as fast as it goes; gait: how it went, when its team is already off
+// bolt: a frightened animal drags it off, from standing too, as fast as it goes; gait: how it went, when the map no longer
+// shows it (its team is off already, the Test was rolled late)
 // -> the DM's line ("" when it stands, or is a runaway already)
 export async function runaway(v0, { why, bolt = false, gait = null } = {}) {
   const v = live(v0), harm = Land.harmOf(v);
   if (isLoose(v) || harm === "broken" || harm === "crashed" || V.byPeople(Land.specOn(v))) return "";
-  const paces = Land.pacesOf(v), most = ["run", "trot", "walk"].find((p) => paces[p] > 0), g = bolt && most ? { pace: most, yards: paces[most] } : gait ?? gaitOf(v);
+  const paces = Land.pacesOf(v), most = ["run", "trot", "walk"].find((p) => paces[p] > 0), g = bolt && most ? { pace: most, yards: paces[most] } : gait ? gaitNow(v, gait) : gaitOf(v);
   if (!g) return "";
   const n = await throwHidden(10), d = Aboard.driver(v), c = fightOn(v.parent), at = d ? lineOf(c, d.id) : -1;
   await Aboard.keep(v, { loose: W.looseNow({ n, ...g, combat: c?.id ?? null, round: c?.round ?? 0, driver: d?.id ?? null, why, began: at < 0 || at <= (Number(c?.turn) || 0) }) });
@@ -182,7 +194,7 @@ export async function runaway(v0, { why, bolt = false, gait = null } = {}) {
 const pending = new Map();   // vehicle token id -> {combat, key}: a PC with its reins, waited for until their turn ends
 async function inHand(v, td) {
   const team = Land.teamOf(v), calmed = [];
-  await over(v);
+  await endRun(v);
   for (const t of team) {   // a frightened animal is calm again: the same as a bolting mount's
     const n = level(t.actor, "broken");
     if (n) { try { await t.actor.removeCondition?.("broken", n); calmed.push(t.name); } catch (e) { console.warn("Malus vehicle | Broken", e); } }
@@ -198,19 +210,23 @@ async function goOn(v0, c) {
   pending.delete(v.id);
   const face = Land.faceOf(v), move = moveOf(v);
   const r = W.straightOn({ box: K.boxOf(v), spec: Land.specOn(v), face, yards: l.yards, team: Land.teamOf(v).length, perSquare: Number(v.parent?.grid?.distance) || 2, ...Land.around(v) });
-  const struck = !!r.hit && r.hit.kind !== "edge", after = W.looseAfter(l, { round: c?.round ?? l.last, struck });
+  const after = W.looseAfter(l, { round: c?.round ?? l.last, struck: !!r.hit && r.hit.kind !== "edge" });
   await Aboard.keep(v, { loose: after.loose });
   if (r.yards) { await Aboard.put(live(v), { x: r.box.x, y: r.box.y, elevation: Aboard.elev(v) }); await Aboard.carry(live(v)); }
   note("ran on", { vehicle: v.name, yards: r.yards, hit: r.hit, over: r.over.map((t) => t.name), left: after.loose.n });
   const lines = [L.goesOn({ v: v.name, yards: r.yards, face, over: r.over.map((t) => t.name), hit: r.hit || after.strikes ? L.strikesWhat(r.hit) : "", left: after.strikes ? 0 : after.loose.n })];
-  for (const t of r.over) lines.push(await inItsWay(live(v), v.parent.tokens.get(t.id), move));
-  if (!after.strikes) return say(lines, r.hit ? L.atEdge(v.name) : "");
+  for (const t of r.over.map((x) => v.parent.tokens.get(x.id)).filter((x) => x?.actor)) lines.push(await meet(live(v), t, null, move));
+  if (!after.strikes) return joined(lines, r.hit ? L.atEdge(v.name) : "");
   const into = r.hit?.id ? v.parent.tokens.get(r.hit.id) : null;
   if (into?.actor) lines.push(await hurt(into, `${W.ramDamage({ rating: ratingOf(v), move })}, roll, struck by ${v.name}`));
-  await over(v);
-  if (W.strikes(l.pace) === "crash") lines.push(await crash(rigOn(live(v))));
-  else { await setHarm(v.actor, "damaged"); lines.push(L.damaged(v.name)); }
-  return say(lines);
+  return joined(lines, await struck(v, l.pace));
+}
+// the end of a runaway that struck something: Damaged at a walk, a Crash if faster (EiS)
+async function struck(v, pace) {
+  await endRun(v);
+  if (W.harmAt(pace) === "crashed") return crash(rigOn(live(v)));
+  await setHarm(v.actor, "damaged");
+  return L.damaged(v.name);
 }
 const ratingOf = (v) => W.ratingOf({ tb: tbOf(v.actor), wounds: woundsOf(v.actor) });
 
@@ -245,8 +261,15 @@ export async function turnChanged(c, round = false) {
       continue;
     }
     const got = await drive(held, v, W.HAND, { why: "getting it in hand" });
-    tell(got.state === "rolled" && got.result.ok ? await inHand(v, held) : say(L.handFailed(named(held), v.name, got.result?.sl ?? "?"), await goOn(v, c)), v);
+    tell(got.state === "rolled" && got.result.ok ? await inHand(v, held) : joined(L.handFailed(named(held), v.name, got.result?.sl ?? "?"), await goOn(v, c)), v);
   }
+}
+// a fight over with a runaway on its map: nobody's turn carries it on now, and its Rounds are the DM's to count
+function onFightOver(c) {
+  burned.delete(c?.id);
+  for (const [id, w] of [...pending]) if (w.combat === c?.id) pending.delete(id);
+  if (!K.tableGM()) return;
+  for (const v of [...(sceneOf(c)?.tokens ?? [])].filter((t) => looseOf(t)?.combat === c?.id && !K.gone(t))) tell(L.stillLoose({ v: v.name, ...looseOf(v) }), v);
 }
 async function burn(v) {
   const n = W.burnOf({ die: await throwOpen("1d10", "Ablaze: 1d10, and nothing taken off", v.name), level: level(v.actor, "ablaze") });
@@ -274,18 +297,18 @@ export async function critAt(v, { part = null, damage = 0, moving = null } = {})
   }
   if (e.key === "half") lines.push(await half(live(v), damage));
   if (e.harm) {
-    if (isLoose(live(v))) await over(v);
+    if (isLoose(live(v))) await endRun(v);
     await setHarm(v.actor, e.harm);
     lines.push(e.key !== "wheels" ? L.pole(v.name) : e.tips ? await tip(live(v)) : L.wheel(v.name));
   }
-  return say(lines);
+  return joined(lines);
 }
 // a two-wheeler goes over: everyone aboard falls a yard
 async function tip(v) {
   const down = [], lines = [];
   for (const p of Aboard.people(v)) down.push(await setDown(p, live(v)));
   for (const p of down) lines.push(await hurt(p, "fall of 1 yard"));
-  return say(L.tips(v.name, down.map(nameOf)), lines);
+  return joined(L.tips(v.name, down.map(nameOf)), lines);
 }
 // half a blow's Damage on someone or something aboard, picked by a die
 async function half(v, damage) {
@@ -298,26 +321,30 @@ async function half(v, damage) {
 export async function steady(v0, { moving = null } = {}) {
   const v = live(v0), g = goes(v, moving), harm = Land.harmOf(v);
   if (!g || isLoose(v) || harm === "broken" || harm === "crashed" || V.byPeople(Land.specOn(v))) return "";
-  const d = Aboard.driver(v), fast = g.pace !== "walk";
-  if (!able(d)) return say(L.nobodySteers(v.name), await mishap(rigOn(v), fast));
-  const got = await drive(d, v, W.STEADY, { why: "hurt as it moved", asker: "vehicle_steady", data: { fast } });
+  const d = Aboard.driver(v);
+  if (!able(d)) return joined(L.nobodySteers(v.name), await mishap(rigOn(v), g));
+  const got = await drive(d, v, W.STEADY, { why: "hurt as it moved", asker: "vehicle_steady", data: { gait: g } });
   if (got.state === "owed") return L.steadyOwed(named(d), v.name);
   if (got.state !== "rolled") return Land.notGiven(d.actor, v.name, got);
-  return steadySays(v, d, got.result, fast);
+  return steadySays(v, d, got.result, g);
 }
-const steadySays = async (v, d, result, fast) => (result?.ok ? L.steadied(named(d), v.name) : say(L.notSteadied(named(d), result?.sl), await mishap(rigOn(live(v)), fast)));
-// a Run's Drive Test failed: the team drops to a Walk, each animal tests its Endurance; at -6 SL the table too
-export async function runFailed(v, d, sl) {
-  const c = fightOf(d), most = Land.runOf(v), lines = [L.runLost(named(d), v.name, sl)];
+const steadySays = async (v, d, result, gait) => (result?.ok ? L.steadied(named(d), v.name) : joined(L.notSteadied(named(d), result?.sl), await mishap(rigOn(live(v)), gait)));
+// has this token's next Turn begun since that Round?
+const turnSince = (c, td, round) => c.round > round && (c.round > round + 1 || lineOf(c, td.id) <= (Number(c.turn) || 0));
+// a Run's Drive Test failed: the team drops to a Walk, each animal tests its Endurance; at -6 SL the table too.
+// gait, round: how it went as the Test was called for, and when: a Turn that began since is not charged for the last one's
+export async function runFailed(v, d, sl, { gait = null, round = null } = {}) {
+  const on = fightOf(d), c = on && !(round && turnSince(on, d, round)) ? on : null, most = Land.runOf(v), lines = [L.runLost(named(d), v.name, sl, !!c)];
   if (c) { await drove(d, c, { yards: Math.max(most, droveOf(d, c).yards), share: 1, test: V.OWES.run }); }
   for (const t of Land.teamOf(v)) lines.push(await Road.winded(t.actor));
-  if (Number(sl) <= -6) return say(lines, await mishap(rigOn(live(v)), true));
+  if (Number(sl) <= -6) return joined(lines, await mishap(rigOn(live(v)), gait ?? { pace: "run" }));
   if (c) await Aboard.keep(live(v), { walks: `${c.id}:${c.round}` });
-  return say(lines);
+  return joined(lines);
 }
 
 // ---------------------------------------------------------------- jumping off and on
-async function jump(td, v) {
+// down from a runaway: a player by Jump off, an NPC by "> Do: dismount" (aboard.js npcAlight) -> the DM's line
+export async function jump(td, v) {
   const got = await give(td.actor, W.jumpTest(), { why: `jumping off ${v.name} while it runs`, asker: "vehicle_jump", data: { scene: v.parent.id, vehicle: v.id, who: td.id } });
   if (got.state === "owed") return L.jumpOwed(named(td), v.name);
   if (got.state !== "rolled") return notGiven(named(td), "Athletics", got);
@@ -328,7 +355,7 @@ async function landed(td, v, result) {
   if (Aboard.on(live(td))?.id !== v.id) return L.gone(named(td), v.name);
   const had = Aboard.driver(v)?.id === td.id, p = await setDown(td, live(v)), line = L.jumped(named(p), v.name, await hurt(p, `fall of ${W.JUMP_YARDS} yards, ${landing(result)}`));
   const c = fightOn(v.parent);
-  return had && pending.has(v.id) ? say(line, await goOn(v, c)) : line;   // nobody left at the reins to wait for
+  return had && pending.has(v.id) ? joined(line, await goOn(v, c)) : line;   // nobody left at the reins to wait for
 }
 // Board beside a vehicle on the move (vehicle-own.js, aboard.js npcBoard). -> the DM's line | null: it stands, board as ever
 export async function leap(td, v) {
@@ -339,6 +366,7 @@ export async function leap(td, v) {
   return got.state === "rolled" ? leapSays(td, v, got.result) : notGiven(named(td), "Athletics", got);
 }
 async function leapSays(td, v, result) {
+  if (!ME.touching(K.boxOf(live(td)), K.boxOf(live(v)), K.S_OF(v.parent))) return L.leapLate(named(td), v.name);   // rolled late
   if (!result?.ok) return L.leapMissed(named(td), v.name, await hurt(live(td), "fall of 2 yards"));
   if (!Aboard.on(live(td))) await Aboard.board(live(td), live(v));
   return L.leapt(named(td), v.name);
@@ -356,8 +384,9 @@ export async function joinFight(t) {
   } catch (e) { console.warn("Malus vehicle | a line for a loose animal", e); return ""; }
 }
 const seen = new Map();      // an animal in harness (its token id) -> its Wounds as last read
-const harnessed = (a) => (a ? [...(a.token?.parent ?? G().scenes.active)?.tokens ?? []].filter((t) => (a.token ? t.id === a.token.id : t.actorId === a.id) && Land.pulling(t) && !Land.harnessOf(t).hand) : []);
-const drives = (a) => (a ? [...(a.token?.parent ?? G().scenes.active)?.tokens ?? []].filter((t) => (a.token ? t.id === a.token.id : t.actorId === a.id) && Land.isLand(Aboard.on(t)) && Aboard.driver(Aboard.on(t))?.id === t.id) : []);
+const tokensOf = (a) => (a ? [...(a.token?.parent ?? G().scenes.active)?.tokens ?? []].filter((t) => (a.token ? t.id === a.token.id : t.actorId === a.id)) : []);
+const harnessed = (a) => tokensOf(a).filter((t) => Land.pulling(t) && !Land.harnessOf(t).hand);
+const drives = (a) => tokensOf(a).filter((t) => Land.isLand(Aboard.on(t)) && Aboard.driver(Aboard.on(t))?.id === t.id);
 async function onEffect(e) {
   const a = e?.parent;
   if (!K?.tableGM() || a?.documentName !== "Actor") return;
@@ -365,7 +394,7 @@ async function onEffect(e) {
   if (is("ablaze")) for (const t of harnessed(a)) if (W.frightOf({ traits: traitsOf(a), fire: true })) {
     const line = L.frightFire(t.name);
     await a.addCondition?.("broken");
-    tell(say(line, await runaway(Land.pulling(t), { why: L.bolts(t.name), bolt: true })), Land.pulling(t));
+    tell(joined(line, await runaway(Land.pulling(t), { why: L.bolts(t.name), bolt: true })), Land.pulling(t));
   }
   if (is("broken")) for (const t of harnessed(a)) { const v = Land.pulling(t); tell(await runaway(v, { why: L.bolts(t.name), bolt: true }), v); }
   if (is("dead") || is("unconscious")) for (const t of drives(a)) await driverDown(t);
@@ -383,15 +412,15 @@ async function onWounds(a) {
     seen.set(t.id, after);
     if (after >= before || !W.frightOf({ traits: traitsOf(a), before, after, max: num(a.system?.status?.wounds?.max) })) continue;
     const v = Land.pulling(t), line = await runaway(v, { why: L.boltsHurt(t.name), bolt: true });
-    tell(say(L.frightHalf(t.name), line), v);
+    tell(joined(L.frightHalf(t.name), line), v);
   }
   for (const t of drives(a)) await driverDown(t);
 }
 // no line on the tracker for a vehicle, nor for an animal in harness (the window that adds runs this hook)
 function onPreCreateCombatant(cb, data) {
   try {
-    const td = cb?.token ?? sceneOf(cb?.parent)?.tokens?.get?.(data?.tokenId ?? cb?.tokenId), h = td ? Land.harnessOf(td) : null;
-    if (!td || !(Land.isLand(td) || (h && !h.hand)) || !isFight(cb?.parent ?? { started: true })) return undefined;
+    const td = cb?.token ?? sceneOf(cb?.parent)?.tokens?.get?.(data?.tokenId ?? cb?.tokenId);
+    if (!noLine(td) || !isFight(cb?.parent ?? { started: true })) return undefined;
     K.sayHere(L.noLine(td.name), K.spaceOf(td.actor));
     return false;
   } catch (e) { console.warn("Malus vehicle | the tracker", e); return undefined; }
@@ -422,28 +451,35 @@ export function ramPlan(v, target) {
 async function ram(v, target, yards) {
   const d = Aboard.driver(v), c = fightOf(d);
   if (c) await Aboard.keep(v, { rammed: turnKey(c) });
-  const head = L.ram(named(d), v.name, target.name, yards), got = await drive(d, v, { difficulty: "challenging" }, { why: `running down ${target.name}`, asker: "vehicle_ram", data: { target: target.id } });
-  if (got.state === "owed") return say(head, L.ramOwed(named(d)));
-  return got.state === "rolled" ? say(head, await meet(v, target, got.result)) : say(head, Land.notGiven(d.actor, v.name, got));
+  const head = L.ram(named(d), v.name, target.name, yards), got = await drive(d, v, { difficulty: "challenging" }, { why: `running down ${target.name}`, asker: "vehicle_ram", data: { target: target.id, move: moveOf(v), stood: [K.posOf(v), K.posOf(target)] } });
+  if (got.state === "owed") return joined(head, L.testOwed(named(d), "Drive"));
+  return got.state === "rolled" ? joined(head, await meet(v, target, got.result, moveOf(v))) : joined(head, Land.notGiven(d.actor, v.name, got));
 }
+// the driver's Test, rolled in their own time: only while both still stand as they did
+const ramSays = (v, target, result, d) => {
+  const as = (t, p) => { const q = K.posOf(t); return !p || (Math.abs(q.x - p.x) < 1 && Math.abs(q.y - p.y) < 1); };
+  if (isLoose(v)) return L.ramNo.loose(v.name);
+  return as(v, d.stood?.[0]) && as(target, d.stood?.[1]) ? meet(v, target, result, d.move) : L.ramLate(v.name, target.name);
+};
 const roll = (r) => ({ ok: !!r?.ok, sl: Number(r?.sl) || 0, target: Number(r?.target) || 0 });
-// Drive is rolled: the other's Dodge, or for another vehicle its driver's Drive
-async function meet(v, target, drove1) {
-  const it = Land.isLand(target) ? Aboard.driver(target) : target, by = roll(drove1), steer = Land.isLand(target);
-  if (!able(it) || (steer && !gaitOf(target))) return settle(v, target, by, null);
-  const why = steer ? `${v.name} drives at them` : `out of the way of ${v.name}`, data = { scene: v.parent.id, vehicle: v.id, target: target.id, by };
-  const got = steer ? await drive(it, target, { difficulty: "challenging" }, { why, asker: "vehicle_dodge", data: { ...data, vehicle: v.id } }) : await give(it.actor, { skill: "Dodge", difficulty: "challenging" }, { why, asker: "vehicle_dodge", data });
-  if (got.state === "owed") { return steer ? `${named(it)}'s Drive Test is in their player's window.` : L.dodgeOwed(named(it)); }
-  return got.state === "rolled" ? settle(v, target, by, roll(got.result)) : L.dodgeAway(named(it), got.state === "away" ? "their player is not in the game" : got.why ?? "no reason given");
+// It comes at someone: their Dodge, or for another vehicle on the move its driver's Drive. drove1: the driver's own Test (null: a
+// runaway, which nobody drives); move: the vehicle's as it came, since the other's player may roll when it goes no more
+async function meet(v, target, drove1, move) {
+  const steer = Land.isLand(target), it = steer ? Aboard.driver(target) : target, by = drove1 ? roll(drove1) : null;
+  if (!able(it) || (steer && !gaitOf(target))) return settle(v, target, by, null, move);
+  const o = { why: steer ? `${v.name} drives at them` : `out of the way of ${v.name}`, asker: "vehicle_dodge", data: { scene: v.parent.id, vehicle: v.id, target: target.id, by, move } };
+  const got = steer ? await drive(it, target, { difficulty: "challenging" }, o) : await give(it.actor, { skill: "Dodge", difficulty: "challenging" }, o), skill = steer ? "Drive" : "Dodge";
+  if (got.state === "owed") return L.testOwed(named(it), skill);
+  return got.state === "rolled" ? settle(v, target, by, roll(got.result), move) : L.dodgeAway(named(it), skill, Land.whyNot(got));
 }
-// by: the driver's roll (null: a runaway, which nobody drives); against: the other's, null when they could not
-async function settle(v, target, by, against) {
-  const steer = Land.isLand(target), won = !by ? !against?.ok : against ? opposedOutcome(by, against).winner === "a" : by.ok, n = W.ramDamage({ rating: ratingOf(v), move: moveOf(v) });
+// by: the driver's roll, or null; against: the other's, null when they could not
+async function settle(v, target, by, against, move) {
+  const steer = Land.isLand(target), won = !by ? !against?.ok : against ? opposedOutcome(by, against).winner === "a" : by.ok, n = W.ramDamage({ rating: ratingOf(v), move });
   if (steer || (isBig(target) && won)) {
-    const net = by && against ? by.sl - against.sl : 0, both = W.bothTake({ hitter: ratingOf(v), struck: ratingOf(target), move: moveOf(v), net });
+    const net = by && against ? by.sl - against.sl : 0, both = W.bothTake({ hitter: ratingOf(v), struck: ratingOf(target), move, net });
     if (steer && !by?.ok && !against) return L.ramMissed(v.name, target.name);
     const tText = both.struck ? await hurt(target, `${both.struck}, roll, the collision`) : "", vText = both.hitter ? await hurt(live(v), `${both.hitter}, the collision`) : "";
-    return say(L.ramBoth({ v: v.name, t: target.name, vText, tText }), L.ramNet(net));
+    return joined(L.ramBoth({ v: v.name, t: target.name, vText, tText }), L.ramNet(net));
   }
   if (won) return L.ramHit(v.name, target.name, n, await hurt(live(target), `${n}, roll, run down by ${v.name}`));
   if (!against) return L.ramMissed(v.name, target.name);
@@ -467,14 +503,6 @@ async function clearOf(v, t) {
   const spot = ME.freeBeside({ box: me, size: { w: me.w, h: me.h }, S, bounds: K.boundsOf(scene), taken, walls: K.wallsOf(scene), rings: 6 });
   if (spot) await K.moveTo(live(t), spot.x, spot.y);
 }
-// someone a runaway goes over: their Dodge, against nobody's hand
-async function inItsWay(v, t, move) {
-  if (!t?.actor) return "";
-  if (!able(t)) return settle(v, t, null, null);
-  const got = await give(t.actor, { skill: "Dodge", difficulty: "challenging" }, { why: `out of the way of ${v.name}`, asker: "vehicle_dodge", data: { scene: v.parent.id, vehicle: v.id, target: t.id, by: null, move } });
-  if (got.state === "owed") return L.dodgeOwed(named(t));
-  return got.state === "rolled" ? settle(v, t, null, roll(got.result)) : L.dodgeAway(named(t), got.state === "away" ? "their player is not in the game" : got.why ?? "no reason given");
-}
 // "> Attack: Coach on Goblin, ram" (fight-attack.js npcAttack, the table's window). a: the token the line named: the vehicle,
 // or whoever drives it. -> {text: the DM's lines} | {error}
 export async function ramLine(attacker, target) {
@@ -496,6 +524,7 @@ export async function ramLine(attacker, target) {
 const aims = new Map();      // a vehicle's token id -> the part this window's next attack on it goes for
 export const aimAt = (id) => aims.get(id) ?? null;
 const clearAim = (id) => { if (aims.delete(id)) K.drawSoon(); };
+
 // ---------------------------------------------------------------- what the fight engine asks (fight-vehicle.js; in every window)
 const partOn = (v, word) => W.partOf(word, Land.specOn(v));
 // the land vehicle someone sits on, and what its sides take off a shot at them -> {v, mod} | null
@@ -578,27 +607,28 @@ async function handSays(v, td, result) {
   if (!isLoose(v)) return "";
   if (result?.ok) return inHand(v, td);
   const line = L.handFailed(named(td), v.name, result?.sl);
-  return pending.has(v.id) ? say(line, await goOn(v, fightOn(v.parent))) : line;
+  return pending.has(v.id) ? joined(line, await goOn(v, fightOn(v.parent))) : line;
 }
-// "> Do: in hand <vehicle>" (do.js): another way worked, by the DM's test
-export async function line(a, { scene, pick } = {}) {
+// "> Do: in hand <vehicle>" and "> Do: crash <vehicle>" (do.js): another way worked, by the DM's test; it struck something the
+// map does not show, or its Rounds ran out with no fight on to count them
+export async function line(form, a, { scene, pick } = {}) {
   if (!scene || typeof pick !== "function") return "failed: no map is up for the players";
   const f = pick([...scene.tokens].filter(Land.isLand), a.vehicle, "vehicle", ` on "${scene.name}"`);
   if (f.error) return `failed: ${f.error}`;
   if (!isLoose(f.hit)) return `refused: ${L.notLoose(f.hit.name)}`;
-  return `ok: ${await inTurn(() => inHand(f.hit, null))}`;
+  return `ok: ${await inTurn(() => (form === "crash" ? struck(live(f.hit), looseOf(live(f.hit))?.pace) : inHand(f.hit, null)))}`;
 }
 
 // ---------------------------------------------------------------- an owed test, rolled (the test engine's handlers)
 const from = (entry) => { const d = entry?.data ?? {}, scene = G().scenes.get(d.scene), v = scene?.tokens?.get?.(d.vehicle) ?? null; return { d, scene, v, td: scene?.tokens?.get?.(d.who) ?? null }; };
 const ON = {
   vehicle_hand: ({ v, td }, r) => (v && td ? handSays(v, td, r) : ""),
-  vehicle_steady: ({ d, v, td }, r) => (v && td ? steadySays(v, td, r, !!d.fast) : ""),
+  vehicle_steady: ({ d, v, td }, r) => (v && td ? steadySays(v, td, r, d.gait) : ""),
   vehicle_jump: ({ v, td }, r) => (v && td ? landed(td, v, r) : ""),
   vehicle_leap: ({ v, td }, r) => (v && td ? leapSays(td, v, r) : ""),
   vehicle_hold: ({ d, v, td }, r, actor) => { const p = td ?? { actor, name: actor.name }; return r?.ok ? L.held(nameOf(p)) : pulledOff({ td: p, v, move: d.move }); },
-  vehicle_ram: ({ d, scene, v }, r) => { const t = scene?.tokens?.get?.(d.target); return v && t ? meet(v, t, r) : ""; },
-  vehicle_dodge: ({ d, scene, v }, r) => { const t = scene?.tokens?.get?.(d.target); return v && t ? settle(v, t, d.by ?? null, roll(r)) : ""; },
+  vehicle_ram: ({ d, scene, v }, r) => { const t = scene?.tokens?.get?.(d.target); return v && t ? ramSays(v, t, r, d) : ""; },
+  vehicle_dodge: ({ d, scene, v }, r) => { const t = scene?.tokens?.get?.(d.target); return v && t ? settle(v, t, d.by ?? null, roll(r), d.move) : ""; },
 };
 
 // ---------------------------------------------------------------- wiring (mount.js initMount, after vehicle-road.js)
@@ -609,7 +639,7 @@ export function initWreck(kit) {
   initWreck.done = true;
   const quiet = (what) => (e) => console.warn(`Malus vehicle | ${what}`, e);
   H.on("updateCombat", onUpdateCombat);
-  H.on("deleteCombat", (c) => { burned.delete(c?.id); for (const [id, w] of [...pending]) if (w.combat === c?.id) pending.delete(id); });
+  H.on("deleteCombat", onFightOver);
   H.on("preCreateCombatant", onPreCreateCombatant);
   for (const h of ["createActiveEffect", "updateActiveEffect"]) H.on(h, (e) => { if (K.tableGM()) inTurn(() => onEffect(e)).catch(quiet("a condition")); });
   const hurtNow = (a, ch) => { if (K.tableGM() && a && ch?.system?.status?.wounds) inTurn(() => onWounds(a)).catch(quiet("Wounds")); };
@@ -618,7 +648,7 @@ export function initWreck(kit) {
   for (const [asker, fn] of Object.entries(ON)) {
     try { tests()?.onResult?.(asker, ({ entry, actor, result }) => inTurn(async () => (await fn(from(entry), result, actor)) || { quiet: true })); } catch (e) { quiet("test handlers")(e); }
   }
-  globalThis.MalusVehicle.wreck = { engine: W, looseOf, gaitOf, fastNow, critAt, steady, runaway, runFailed, joinFight, noLine, leap, ramLine, line, aimAt, clearAim, partOn, coverFor, driveOf, turn: turnChanged };
+  globalThis.MalusVehicle.wreck = { engine: W, looseOf, gaitOf, critAt, steady, runaway, runFailed, joinFight, noLine, leap, ramLine, line, aimAt, clearAim, partOn, coverFor, driveOf, turn: turnChanged };
   // the PC step: dice to come (each throw takes one, a runaway's Rounds too), and what this window did
   Object.assign(globalThis.MalusVehicle.test, { throws: (dice) => { T.dice.push(...dice); return T.dice.length; }, wrecks: () => T.log.slice() });
   console.log(`Malus DM | vehicles in a fight ready (${W.BUILD})`);

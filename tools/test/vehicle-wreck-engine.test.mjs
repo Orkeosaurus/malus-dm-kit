@@ -64,8 +64,6 @@ test("cover aboard, and a miss that hits the vehicle instead", () => {
 });
 
 test("dice: the crash's, the fire's, a jump's yards, a leap aboard", () => {
-  assert.equal(W.lessTB(9, 5), 4);
-  assert.equal(W.lessTB(3, 5), 1, "never less than 1");
   assert.equal(W.burnOf({ die: 6, level: 1 }), 6, "no Toughness taken off: the wood is the fuel");
   assert.equal(W.burnOf({ die: 6, level: 3 }), 8);
   assert.deepEqual(W.leapTest({ matched: true }), { skill: "Athletics", difficulty: "challenging" });
@@ -100,9 +98,7 @@ test("Out of Control: a Round on its old driver's turn, once a Round, until its 
   assert.deepEqual(W.looseAfter(l, { round: 4 }), { loose: { ...l, n: 1, last: 4 }, strikes: false });
   assert.deepEqual(W.looseAfter({ ...l, n: 1 }, { round: 5 }).strikes, true, "the last of its Rounds: it strikes something");
   assert.equal(W.looseAfter(l, { round: 4, struck: true }).strikes, true);
-  assert.equal(W.strikes("walk"), "damaged");
-  assert.equal(W.strikes("trot"), "crash");
-  assert.equal(W.strikes("run"), "crash");
+  assert.deepEqual(["walk", "trot", "run"].map(W.harmAt), ["damaged", "crashed", "crashed"]);
 });
 
 test("a runaway goes straight on as it faces, over what is small, up to what is solid, never onto anyone at its end", () => {

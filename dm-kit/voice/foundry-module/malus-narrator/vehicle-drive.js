@@ -14,8 +14,8 @@
 import { first, overlap } from "./aboard-engine.js";
 import { besideSpots, stopsFeet, wallBetween } from "./mount-engine.js";
 
-export const BUILD = "vehicles #131 B2 2026-12-24 a";
-export const FLAG = "malusVehicle";  // TOKEN: {driver, lent, face, drove}; an owned one's ACTOR: stateOf() below
+export const BUILD = "vehicles #131 B2 2026-12-24 b";
+export const FLAG = "malusVehicle";  // TOKEN: {driver, lent, face, and in a fight loose, walks, rammed, tried: vehicle-wreck.js}; an owned one's ACTOR: stateOf() below
 export const TEAM = "malusTeam";     // a hitched animal's or a bearer's TOKEN: {vehicle: its token's id, slot, own: {width, height}, hand}
 const num = (v, d = 0) => (Number.isFinite(Number(v)) ? Number(v) : d);
 const r1 = (n) => Math.round(num(n) * 10) / 10;
@@ -408,7 +408,8 @@ export const S = {
   harm: (v, harm) => (harm === "crashed" ? `${v} crashed and goes nowhere until it is mended.` : `${v} is broken and goes nowhere until it is mended.`),
   pullerDown: (a, v) => `${v} does not move: ${a} cannot walk. Get it out of the harness, or help it up first.`,
   undo: (v) => `${v}'s way is not undone: drive it back.`,
-  stay: (v) => `You are on ${v}, and it is moving: press Get off on your panel to leave it.`,
+  stay: (v, loose) => `You are on ${v}, and it is ${loose ? "out of control" : "moving"}: press ${loose ? "Jump off" : "Get off"} on your panel to leave it.`,
+  loose: (v) => `${v} is Out of Control: nobody steers it until someone has it in hand.`,
   harness: (a, v) => `${a} is in harness: it moves with ${v}. Unhitch it on your panel first.`,
   hitched: (who, a, v, n, need) => `${who} hitched ${a} to ${v}${n < need ? ` (${n} of the ${need} it needs to move)` : ""}.`,
   unhitched: (who, a, v) => `${who} took ${a} out of the harness of ${v}.`,

@@ -11,7 +11,8 @@
 //     yards and 1 more a size step above Average, Prone, and the MOUNT steps aside: the rider's token is not moved.
 //   - the bolting mount: a ridden mount that is Broken tests Cool on its rider's turn; still Broken, a PC's player is
 //     offered Calm (a Challenging Ride test) and Jump off; still Broken after the choice or at the turn's end, code runs
-//     it its Run away from the nearest foe CARRYING ITS RIDER (Dustin's one exception to "code never moves a PC").
+//     it its Run away from the nearest foe CARRYING ITS RIDER (one of Dustin's two exceptions to "code never moves a
+//     PC"; the other is a runaway or crashing vehicle, vehicle-wreck.js).
 //   - one Advantage pool: a Trained (War) mount and a rider with an advance in Ride show one number, a loss halves it
 //     (fight.js asks poolLoss); a ridden mount without Trained (War) holds none.
 //   - Shock Cavalry: a mounted pair whose mount has Trained (Shock Cavalry) and whose move in a fight passed over

@@ -2,7 +2,8 @@
 // project-files/briefs/driven-vehicles.md). The rules are vehicle-drive.js (pure, tools/test/vehicle-drive.test.mjs); this
 // file is their hands on the map. Who sits on one, who has the reins and the carry are aboard.js's: this file tells it what
 // a land vehicle is (the kind LAND below). What a player owns, loads, buys and mends is vehicle-own.js.
-//   - on the map: a vehicle's TOKEN keeps world.malusVehicle {driver (a token id), lent, face}; each hitched animal's token,
+//   - on the map: a vehicle's TOKEN keeps world.malusVehicle {driver (a token id), lent, face; in a fight also what
+//     vehicle-wreck.js keeps there: loose, walks, rammed, tried}; each hitched animal's token,
 //     and each bearer's at a handle, keeps world.malusTeam {vehicle, slot, own: {width, height}, hand}.
 //   - a move (settle, the table GM's window): the vehicle faces the way its last leg went, turned about its middle; its
 //     people keep their seats, its team swings to the front, its bearers to their handles.
@@ -79,6 +80,7 @@ export const pacesOf = (v) => V.pacesOf(V.slowest(pullers(v)) ?? {}, { people: p
 // "" when it can go, else why not (nobody has the reins is the caller's to say)
 export function stuck(v) {
   const spec = specOn(v), harm = harmOf(v);
+  if (Wreck.looseOf(v)) return S.loose(v.name);
   if (harm === "broken" || harm === "crashed") return S.harm(v.name, harm);
   const pull = pullers(v), n = pull.length, down = pull.find((p) => !(p.walk > 0));
   if (n < spec.min) return V.byPeople(spec) ? S.tooFewHands(v.name, n, spec.min) : S.noTeam(v.name, n, spec.min);
@@ -165,7 +167,8 @@ function drag(v, td, movement, operation) {
 // someone aboard moved by hand to `to`: "" (another seat, or off it) | why not
 function still(v, td, to) {
   if (!to || overlap(K.boxOf(v), { ...K.boxOf(td), x: Number(to.x), y: Number(to.y) })) return "";
-  return onTheMove(v) ? S.stay(v.name) : "";
+  const loose = !!Wreck.looseOf(v);
+  return loose || onTheMove(v) ? S.stay(v.name, loose) : "";
 }
 
 // ---------------------------------------------------------------- after a move (the table GM's window, by aboard.js's carry)
@@ -237,10 +240,12 @@ export async function giveDrive(driver, vehicle, { why, difficulty = "challengin
   if (T.tests.length > 20) T.tests.shift();
   return r;
 }
-export const notGiven = (driver, vehicle, r) => `${K.playsPC(driver) ? first(driver.name) : driver.name}'s Drive Test for ${vehicle} could not be given (${r.state === "away" ? "their player is not in the game" : r.why ?? "no reason given"}).`;
+export const whyNot = (r) => (r.state === "away" ? "their player is not in the game" : r.why ?? "no reason given");
+export const notGiven = (driver, vehicle, r) => `${K.playsPC(driver) ? first(driver.name) : driver.name}'s Drive Test for ${vehicle} could not be given (${whyNot(r)}).`;
 async function askDrive(v, d, why) {
-  const r = await giveDrive(d.actor, v.name, { why, penalty: loadOf(v).penalty, asker: "vehicle_drive", data: { scene: v.parent?.id ?? null, vehicle: v.id, driver: d.id } });
-  if (r.state === "rolled") { if (!r.result.ok) Aboard.tell(await driveFailed(v, d, why, r.result.sl), d.actor); }
+  const then = { gait: Wreck.gaitOf(v), round: fightOf(d)?.round ?? null };   // a player may roll it a Turn later: how it went, and when
+  const r = await giveDrive(d.actor, v.name, { why, penalty: loadOf(v).penalty, asker: "vehicle_drive", data: { scene: v.parent?.id ?? null, vehicle: v.id, driver: d.id, ...then } });
+  if (r.state === "rolled") { if (!r.result.ok) Aboard.tell(await driveFailed(v, d, why, r.result.sl, then), d.actor); }
   else if (r.state !== "owed") Aboard.tell(notGiven(d.actor, v.name, r), d.actor);
 }
 // a d10 rolled in the open -> the number. forced: the PC step's own, which rolls and posts nothing
@@ -253,12 +258,12 @@ export async function d10(flavor, { alias = null, forced = null } = {}) {
 const onDriveResult = async ({ entry, actor, result }) => {
   const d = entry?.data ?? {}, scene = G().scenes.get(d.scene), v = scene?.tokens?.get(d.vehicle), td = scene?.tokens?.get(d.driver);
   if (result?.ok) return `${v?.name ?? "The vehicle"} stays in hand.`;
-  return v && td ? driveFailed(v, td, d.why, result?.sl) : S.driveFailed(first(actor?.name), v?.name ?? "the vehicle", result?.sl);
+  return v && td ? driveFailed(v, td, d.why, result?.sl, d) : S.driveFailed(first(actor?.name), v?.name ?? "the vehicle", result?.sl);
 };
 // a Run's failure, by the book; with no training, what goes wrong is the DM's. At -6 SL the Vehicle Mishap table, either way
-async function driveFailed(v, d, why, sl) {
-  if (why === V.OWES.run) return Wreck.runFailed(v, d, sl);
-  return S.driveFailed(named(d), v.name, sl) + (Number(sl) <= -6 ? ` ${await Wreck.mishap(Wreck.rigOn(v), Wreck.fastNow(v))}` : "");
+async function driveFailed(v, d, why, sl, then) {
+  if (why === V.OWES.run) return Wreck.runFailed(v, d, sl, then);
+  return S.driveFailed(named(d), v.name, sl) + (Number(sl) <= -6 ? ` ${await Wreck.mishap(Wreck.rigOn(v), then.gait)}` : "");
 }
 
 // ---------------------------------------------------------------- the team and the handles (the table GM's window)
@@ -404,7 +409,8 @@ export async function line(form, a, { scene, isPlayerToken, pick } = {}) {
     if (!v || harnessOf(beast).hand) return `refused: ${beast.name} is in no harness`;
     await release(beast);
     if (K.owned(beast.actor)) await K.setState(beast.actor, { state: "led", hitchedTo: null });
-    return `ok: ${beast.name} is out of the harness of ${v.name}${teamOf(v).length ? "" : ", which has nothing left to pull it"}`;
+    const joins = await Wreck.joinFight(scene.tokens.get(beast.id) ?? beast);
+    return `ok: ${beast.name} is out of the harness of ${v.name}${teamOf(v).length ? "" : ", which has nothing left to pull it"}${joins ? `. ${joins}` : ""}`;
   }
   const g = pick([...scene.tokens].filter(isLand), a.vehicle, "vehicle", ` on "${scene.name}"`);
   if (g.error) return `failed: ${g.error}`;
@@ -474,6 +480,7 @@ const LAND = {
   station: async (td, v) => people(v) && handsOf(v).length < specOn(v).max && !(await holdHandles(v, td)),
   crewDrives: (v) => !people(v),
   leap: (td, v) => Wreck.leap(td, v),                                          // onto one that is moving (Build 2)
+  jump: (td, v) => (Wreck.looseOf(v) ? Wreck.jump(td, v) : null),              // off a runaway
   hands: handsOf, holds: (td) => (harnessOf(td)?.hand ? pulling(td) : null),
   lines: {
     boarded: (who, v, took) => `${S.boarded(who, v)}${took ? ` ${S.reinsTaken(who, v)}` : ""}`,

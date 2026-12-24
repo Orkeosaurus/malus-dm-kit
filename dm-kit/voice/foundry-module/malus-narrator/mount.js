@@ -480,7 +480,7 @@ function draw() {
       const opts = ["owner", "stable", "nobody", ...hires];
       if (!opts.includes(a.carer)) opts.push(a.carer);
       parts.push(`<select data-mount-care="${esc(b.id)}" title="${esc(b.title)}">${opts.map((o) => `<option value="${esc(o)}"${o === a.carer ? " selected" : ""}>${esc(a.name)}: cared for by ${esc(o === "owner" ? first(G().actors.get(r.pc)?.name) : o === "stable" ? "the stable" : o)}</option>`).join("")}</select>`);
-    } else if (b.options) {   // what of a sheet's goes on or off a vehicle, and how many (#131)
+    } else if (b.options) {   // a pick: what of a sheet's goes on or off a vehicle and how many, the part an attack goes for (#131)
       const key = `${esc(b.op)}:${esc(b.id)}`;
       parts.push(`<select data-mount-item="${key}" title="${esc(b.title)}">${b.options.map((o) => `<option value="${esc(o.id)}"${o.id === b.pick ? " selected" : ""}>${esc(o.name)}${o.n > 1 ? ` (${o.n})` : ""}</option>`).join("")}</select>` +
         `${b.amount ? `<input data-mount-amount="${key}" placeholder="all" size="3" title="How many; empty for all of them">` : ""}<button data-mount-op="${esc(b.op)}" data-mount-id="${esc(b.id)}" title="${esc(b.title)}">${esc(b.label)}</button>`);

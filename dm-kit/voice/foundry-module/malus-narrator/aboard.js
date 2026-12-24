@@ -32,7 +32,8 @@ const T = { carried: 0 };
 //  still(v, td, to): "" or the line why someone aboard is not moved by hand to `to` (its top-left corner),
 //  and, for a vehicle on the ground (vehicle.js): hands(v) those at its handles, not aboard, who may have the controls;
 //    holds(td) the vehicle whose handle a token has; drag(v, td, movement, operation) true when moving that token by hand
-//    moved the vehicle instead; settle(v, {marked, movement}) the vehicle itself put right after a move, before its people
+//    moved the vehicle instead; leap(td, v) and jump(td, v) getting on or off one that moves, by a Test: the DM's line of
+//    what came of it, null when it takes none; settle(v, {marked, movement}) the vehicle itself put right after a move, before its people
 //    are carried; changed(v) told after anyone gets on or off, or takes or leaves the controls; station(td, v) one of a
 //    cast's crew put elsewhere than aboard (true: done), crewDrives(v) its first named takes controls nobody trained took,
 //  lines: {boarded(who, vehicle, took), alighted(who, vehicle), full(vehicle), crew(vehicle, names, driver), ruleZero(who, vehicle)}}
@@ -292,6 +293,8 @@ export async function npcAlight(td) {
   if (!v || !k) { await leave(td, null); return `refused: ${td.name} is aboard nothing on this map`; }
   const no = k.shut?.(v, true);
   if (no) return `refused: ${no}`;
+  const jumped = await k.jump?.(td, v);
+  if (jumped) return `ok: ${jumped}`;
   if (!(await alight(td, v))) return `failed: no free square beside ${v.name}: move someone first`;
   return `ok: ${k.lines.alighted(td.name, v.name)}`;
 }

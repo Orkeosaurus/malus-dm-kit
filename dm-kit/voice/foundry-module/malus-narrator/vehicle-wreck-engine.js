@@ -11,7 +11,7 @@ import { first, overlap } from "./aboard-engine.js";
 import { hasTrait, touching, trainedOf } from "./mount-engine.js";
 import { byPeople, headingOf, inWay, turned, wholeOf } from "./vehicle-drive.js";
 
-export const BUILD = "vehicles #131 B2 2026-12-24 a";
+export const BUILD = "vehicles #131 B2 2026-12-24 b";
 const num = (v, d = 0) => (Number.isFinite(Number(v)) ? Number(v) : d);
 const lc = (s) => String(s ?? "").trim().toLowerCase();
 const list = (names) => (names.length <= 1 ? names.join("") : `${names.slice(0, -1).join(", ")} and ${names.at(-1)}`);
@@ -68,7 +68,6 @@ export const coverOf = (spec) => COVER[spec?.name] ?? 0;
 export const coverCatches = ({ cover = 0, sl = 0, hit = false } = {}) => num(cover) < 0 && !hit && num(sl) <= 0 && num(sl) >= -2;
 
 // ---------------------------------------------------------------- dice and tests
-export const lessTB = (die, tb) => Math.max(1, num(die) - num(tb));
 // Ablaze at a Round's end: 1d10 and 1 more for each level past the first. Its Toughness takes nothing off (Death on the Reik
 // Companion says why of a boat: the wood is the fuel)
 export const burnOf = ({ die = 0, level = 1 } = {}) => num(die) + Math.max(0, num(level, 1) - 1);
@@ -105,7 +104,8 @@ export function looseAfter(loose, { round = 0, struck = false } = {}) {
   const n = num(loose?.n) - 1;
   return { loose: { ...loose, n, last: num(round) }, strikes: struck || n <= 0 };
 }
-export const strikes = (pace) => (pace === "walk" ? "damaged" : "crash");
+// what striking something does to it, by its pace
+export const harmAt = (pace) => (pace === "walk" ? "damaged" : "crashed");
 
 const STEP = { n: [0, -1], e: [1, 0], s: [0, 1], w: [-1, 0] };
 // How far a vehicle nobody steers gets in a Round: straight on as it faces, a square at a time. It stops at a wall, another
@@ -170,12 +170,13 @@ export function buttons(vehicles = []) {
 
 // ---------------------------------------------------------------- the lines (the DM's digest, unless they say otherwise)
 const pl = (n, one) => `${n} ${one}${num(n) === 1 ? "" : "s"}`;
-const IN_HAND = (v) => `"> Do: in hand ${v}"`;
+const IN_HAND = (v) => `"> Do: in hand ${v}"`, CRASH = (v) => `"> Do: crash ${v}"`;
 export const L = {
   noLine: (v) => `${v} takes no line of its own on the tracker: it moves on its driver's turn.`,
   // Out of Control
   loose: ({ v, why, pace, yards, n, driver }) => `${v} is Out of Control (${why}): nobody steers it, slows it or speeds it up. Each Round ${driver ? `on ${driver}'s turn` : "as it begins"} code carries it straight on, ${pl(yards, "yard")} (a ${pace}), everyone aboard with it. It strikes something in ${pl(n, "Round")} at the latest (only you know the number). The players aboard have Jump off and Get it in hand on their panels; anything else they try is their words and your test, then ${IN_HAND(v)}.`,
-  looseNoFight: ({ v, why, pace, n }) => `${v} is Out of Control (${why}), at a ${pace}, and no fight is on: the Rounds are yours to count. In ${pl(n, "Round")} it strikes something: ${pace === "walk" ? `it is Damaged` : "a Crash"}. The players aboard have Jump off and Get it in hand on their panels; anything else they try is your test, then ${IN_HAND(v)}.`,
+  looseNoFight: ({ v, why, pace, n }) => `${v} is Out of Control (${why}), at a ${pace}, and no fight is on: the Rounds are yours to count. In ${pl(n, "Round")} it strikes something: then ${CRASH(v)} (${pace === "walk" ? "at a walk it is only Damaged" : "a Crash"}). The players aboard have Jump off and Get it in hand on their panels; anything else they try is your test, then ${IN_HAND(v)}.`,
+  stillLoose: ({ v, pace, n }) => `The fight is over and ${v} is still Out of Control, at a ${pace}: its Rounds are yours to count. In ${pl(n, "Round")} it strikes something: then ${CRASH(v)} (${pace === "walk" ? "at a walk it is only Damaged" : "a Crash"}); in hand another way: ${IN_HAND(v)}.`,
   loosePlayer: (v) => `${v} is out of control! Your panel has "Jump off" and, for whoever takes the reins, "Get it in hand" (a Drive Test, your Action).`,
   standsLoose: (v) => `${v} stands where it is, with nothing in harness.`,
   hisTurn: (who, v) => `${who} has a moment with the reins of ${v}, still Out of Control: Get it in hand, or Jump off, on their panel. Nothing by the end of their turn, and it goes on.`,
@@ -188,11 +189,12 @@ export const L = {
   triedAlready: (who, v) => `${who} has tried to get ${v} in hand this turn.`,
   goesOn: ({ v, yards, face, over, hit, left }) => `${v} runs on, ${pl(yards, "yard")} ${{ n: "north", e: "east", s: "south", w: "west" }[face]}${hit ? `, and ${hit}` : ""}.${over.length ? ` In its way: ${list(over)}.` : ""}${left ? ` ${pl(left, "Round")} left before it strikes something.` : ""}`,
   strikesWhat: (by) => (by?.kind === "wall" ? "strikes a wall" : by?.kind === "token" ? `runs into ${by.name}` : by?.kind === "edge" ? "comes to the map's edge" : "strikes something in its way (a tree, a ditch, a corner: yours to name)"),
-  atEdge: (v) => `${v} is at the map's edge, still Out of Control: whether it goes off the map with everyone aboard, or meets something there, is yours.`,
+  atEdge: (v) => `${v} is at the map's edge, still Out of Control: whether it goes off the map with everyone aboard, or meets something there (${CRASH(v)}), is yours.`,
   // jumping
   jumpOwed: (who, v) => `${who} jumps off ${v} while it runs: an Average (+20) Athletics Test, in their player's window, then a fall of ${JUMP_YARDS} yards, less with a good leap (Core p. 166).`,
   jumped: (who, v, fell) => `${who} is off ${v}. ${fell}`,
   leapOwed: (who, v, matched) => `${who} leaps for ${v} while it moves: ${matched ? "a Challenging (+0)" : "a Hard (-20)"} Athletics Test${matched ? "" : ", 20 harder from standing still"}, in their player's window (Enemy in Shadows, "Move Over!").`,
+  leapLate: (who, v) => `${who} is too late: ${v} has gone by. Nothing more.`,
   leapt: (who, v) => `${who} leaps onto ${v} as it goes.`,
   leapMissed: (who, v, fell) => `${who} misses ${v}. ${fell}`,
   gone: (who, v) => `${who} is no longer on ${v}: nothing more.`,
@@ -218,7 +220,7 @@ export const L = {
   nobodySteers: (v) => `Nobody able has the reins of ${v}, hurt as it moved.`,
   mishap: (roll, name) => `Vehicle Mishap (rolled ${roll}): ${name}.`,
   mishapUnread: (got) => (got ? `Vehicle Mishap (rolled ${got.roll}): ${got.text}. Read it and run it.` : `A Vehicle Mishap is due, and the table could not be rolled: DM Helper, table {name: "Vehicle Mishaps"}.`),
-  runLost: (who, v, sl) => `${who} failed the Drive Test for a Run (${sl} SL): the team drops to a Walk, and ${v} goes no further this Round.`,
+  runLost: (who, v, sl, same = true) => `${who} failed the Drive Test for a Run (${sl} SL): the team drops to a Walk${same ? `, and ${v} goes no further this Round` : ""}.`,
   // the team
   frightFire: (a) => `${a} is struck by fire and Broken (Core p. 338, Bestial).`,
   frightHalf: (a) => `${a} has lost more than half its Wounds and wants only to run (Core p. 338, Bestial).`,
@@ -228,9 +230,9 @@ export const L = {
   burns: (v, n, text) => `${v} burns: ${pl(n, "Damage").replace(/s$/, "")}, nothing taken off (the wood is the fuel). ${text}`,
   // running someone down
   ram: (who, v, t, yards) => `${who} drives ${v} at ${t}${yards ? `, ${pl(yards, "yard")}` : ""}: Drive against ${t}'s Dodge.`,
-  ramOwed: (who) => `${who}'s Drive Test is in their player's window.`,
-  dodgeOwed: (who) => `${who}'s Dodge Test is in their player's window.`,
-  dodgeAway: (who, why) => `${who}'s Dodge Test could not be given (${why}): settle it with them, and a hit goes on with "> Damage:".`,
+  ramLate: (v, t) => `${t} is no longer where ${v} drove at them: nothing more.`,
+  testOwed: (who, skill) => `${who}'s ${skill} Test is in their player's window.`,
+  dodgeAway: (who, skill, why) => `${who}'s ${skill} Test could not be given (${why}): settle it with them, and a hit goes on with "> Damage:".`,
   ramHit: (v, t, n, text) => `${v} runs ${t} down for ${n} Damage. ${text}`,
   ramMissed: (v, t) => `${v} does not get ${t}.`,
   dodged: (t, v) => `${t} is out of the way of ${v}.`,

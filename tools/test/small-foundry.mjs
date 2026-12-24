@@ -134,6 +134,7 @@ export function token(sc, a, x, y, { name = a.name, elevation = 0, disposition =
 // a fight on a map with these tokens on its tracker
 export function combat(sc, tokens) {
   const c = { id: id("c"), started: true, scene: sc, round: 1, turn: 0, flags: {}, combatants: tokens.map((t) => ({ id: id("cb"), tokenId: t.id, token: t, actorId: t.actorId, actor: t.actor })), getFlag() { return undefined; },
+    get combatant() { return this.combatants[this.turn] ?? null; },
     async createEmbeddedDocuments(kind, list) { const made = list.map((d) => ({ id: id("cb"), ...d, token: sc.tokens.get(d.tokenId), actor: sc.tokens.get(d.tokenId)?.actor })); this.combatants.push(...made); return made; },
     async rollInitiative() {} };
   globalThis.game.combats.push(c);

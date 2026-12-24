@@ -12,7 +12,7 @@
 // Build 2 (mounted fights, at the end of this file): a mount's training, when it throws its rider, a Broken mount
 // calmed or bolting, the one Advantage pool, a Shock Cavalry ride-through, the fight's buttons and lines
 
-export const BUILD = "mounts B2, a team in harness #131, wrecks 2026-12-24 c";
+export const BUILD = "mounts B2, a team in harness #131, wrecks 2026-12-24 d";
 export const FLAG = "malusMount";      // on an owned animal's actor: {owner, state, place, carer, item, space, neglect, made}
 export const STATES = ["ridden", "led", "left", "hitched"];   // hitched: in harness to a vehicle (vehicle-own.js)
 const lc = (s) => String(s ?? "").trim().toLowerCase();
@@ -478,13 +478,13 @@ export const F = {
   rallied: (mount, left) => `${mount} tested Cool on its rider's turn and ${left > 0 ? `is still Broken ${left}` : "is Broken no more"}.`,
   rallyFailed: (mount, n) => `${mount} failed its Cool Test: still Broken ${n}.`,
   bolting: (pc, mount, n) => `${mount} is Broken ${n} under ${first(pc)}: their panel offers Calm (a Challenging Ride Test) and Jump off. ` +
-    `If it is still Broken when their choice is made or their turn ends, code runs it away with ${first(pc)} on it (Dustin's one exception to "code never moves a PC").`,
+    `If it is still Broken when their choice is made or their turn ends, code runs it away with ${first(pc)} on it (one of Dustin's two exceptions to "code never moves a PC"; a runaway or crashing vehicle is the other).`,
   boltPlayer: (mount) => `${mount} is Broken and will bolt with you on it. Your panel: Calm it (a Ride Test) or Jump off. If you do neither, it runs when your turn ends.`,
   calmOwed: (pc, mount) => `${first(pc)} owes a Challenging (+0) Ride Test to calm ${mount}.`,
   calmed: (rider, mount) => `${rider} calmed ${mount}: it is Broken no more and does not bolt.`,
   calmPart: (rider, mount, left) => `${rider}'s Ride Test left ${mount} Broken ${left}.`,
   calmFailed: (rider, mount) => `${rider} failed to calm ${mount}.`,
-  bolted: ({ mount, rider, yards, foe, pc }) => `${mount} bolted ${yd(yards)} away from ${foe}${rider ? `, carrying ${rider}${pc ? " (code moved the PC with it: a bolting mount is the one exception)" : ""}` : ", riderless"}. ` +
+  bolted: ({ mount, rider, yards, foe, pc }) => `${mount} bolted ${yd(yards)} away from ${foe}${rider ? `, carrying ${rider}${pc ? " (code moved the PC with it, as a bolting mount does)" : ""}` : ", riderless"}. ` +
     `A flight out of a melee is yours to rule (Core p. 165); tell where they are now.`,
   noBolt: (mount, rider, why) => `${mount} is Broken${rider ? ` under ${rider}` : ""} and should bolt, but code found ${why}: tell where it runs, or that it only rears and turns.`,
   jumped: (pc, mount) => `${first(pc)}'s player had ${first(pc)} jump off ${mount}.`,

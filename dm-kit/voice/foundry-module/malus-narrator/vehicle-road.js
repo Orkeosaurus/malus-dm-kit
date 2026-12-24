@@ -90,15 +90,15 @@ export function plan(by, o = {}) {
 }
 
 // ---------------------------------------------------------------- a driver's Test on the road
-// people: how many were aboard as it was given, so the next mile's Test counts the same load
 const sheetOf = (uuid) => { try { return globalThis.fromUuidSync?.(uuid) ?? null; } catch { return null; } };
+// people: how many were aboard as it was given, so the next mile's Test counts the same load
 const drive = (r, o) => Land.giveDrive(r.driver, r.name, { ...o, penalty: r.load.penalty, data: { ...o.data, vehicle: r.a.uuid, people: r.people, aboard: riders(r) } });
 const riders = (r) => (r.aboard ?? []).map((x) => x.uuid ?? x);   // the sheets of those who ride, by uuid
 const vehicleBy = (uuid) => { try { const a = globalThis.fromUuidSync?.(uuid); if (a?.system) return a; } catch { /* gone */ } return [...Land.known("campaign"), ...Land.known("sandbox")].map((x) => x.a).find((a) => a.uuid === uuid) ?? null; };
 
 // The Vehicle Mishap table (Enemy in Shadows), rolled in the open, for the road and for a fight on a map (vehicle-wreck.js,
 // which does what it says) -> {roll, text, m: vehicle-drive.js mishapOf's | null} | null
-export async function drawMishap(fast) {
+export async function openMishap(fast) {
   let got = T.rows.shift() ?? null;
   if (!got) { try { const r = await openTable(G().wfrp4e?.tables, "vehiclemishap"); got = r ? { roll: r.roll, text: strip([r.name, r.result ?? r.text].filter(Boolean).join(": ")) } : null; } catch (e) { console.warn("Malus vehicle | mishap table", e); } }
   return got ? { ...got, m: V.mishapOf(got.text, { fast, roll: got.roll }) } : null;
@@ -107,7 +107,7 @@ export async function drawMishap(fast) {
 function mishap({ a, name, driver, aboard = [] }, fast) {
   if (!a) return "The vehicle's sheet is gone: a Vehicle Mishap is due, and it is yours to run.";
   const tok = (x) => ({ actor: x, name: x.name }), folk = aboard.map(sheetOf).filter(Boolean);
-  return Wreck.mishap({ a, name, v: null, people: folk.map(tok), driver: driver ? tok(driver) : null }, fast);
+  return Wreck.mishap({ a, name, v: null, people: folk.map(tok), driver: driver ? tok(driver) : null }, { pace: fast ? "run" : "walk" });
 }
 
 // ---------------------------------------------------------------- a Stage
@@ -193,7 +193,7 @@ export async function winded(beast) {
 }
 const onRun = async ({ entry, actor, result }) => {
   const d = entry?.data ?? {}, a = vehicleBy(d.vehicle), name = d.name ?? a?.name ?? "the vehicle";
-  const team = (d.team ?? []).map((u) => { try { return globalThis.fromUuidSync?.(u) ?? null; } catch { return null; } }).filter(Boolean);
+  const team = (d.team ?? []).map(sheetOf).filter(Boolean);
   const lines = await mileSays({ a, name, driver: actor, aboard: d.aboard, team, mile: num(d.mile), of: num(d.of), result });
   if (result?.ok && d.mile < d.of && a) {
     lines.push(...(await runFrom({ a, name, driver: actor, aboard: d.aboard, team, people: num(d.people), load: loadWith(a, num(d.people)) }, num(d.mile) + 1, num(d.of))));

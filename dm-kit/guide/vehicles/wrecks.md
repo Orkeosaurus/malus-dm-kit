@@ -6,9 +6,9 @@ Condition to them; tell what it looks like.
 - **A failed Run:** the team drops to a Walk, each animal tests Endurance; at -6 SL the Vehicle Mishap table.
 - **Out of Control** (a mishap, a cut harness, a driver down, a Broken animal in the team): each Round on the old
   driver's turn it runs straight on with everyone aboard, over the small, up to what is solid. How many Rounds it has is
-  yours alone. Players aboard have **Jump off** and **Get it in hand** (their Action). Another idea: their words,
+  yours alone. Players aboard have **Jump off** and **Get it in hand** (their Action); an NPC jumps by `> Do: dismount`. Another idea: their words,
   your Test, then `> Do: in hand <vehicle>`. It ends Damaged at a walk, in a Crash if faster; what it struck in open
-  ground is yours to name. With no fight on, you count its Rounds.
+  ground is yours to name. With no fight on, you count its Rounds, then `> Do: crash <vehicle>`.
 - **Damaged** walks at most; **Broken** or **Crashed** goes nowhere until mended (`driving.md`).
 - **A called shot at a part** (`called shot at the wheels`; a player picks **Aim** on the panel): a Critical there
   cuts the team loose (harness), stops it, a cart tipping everyone out (wheels), or sends half the Damage on to someone or
