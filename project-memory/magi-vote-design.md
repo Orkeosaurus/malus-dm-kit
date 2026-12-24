@@ -7,7 +7,7 @@ metadata:
 
 Thread "Design the MAGI 2-of-3 vote" (Opus 5.6, 2026-12-23), from Dustin's "swarm it" (12-23 09:27Z), queue item 31 (g).
 Design only. Names and roles: [[magi-design]]. Spec #113 (ready-for-agent). Brief `project-files/briefs/magi-vote.md`:
-**READY 12-23, not started.** One build, two pushes. Push 1 (new files + the trial) shares no file; push 2 waits for the
+**CODED 12-24 on a branch, PC steps owed ([[magi-vote-build]]).** One build, two pushes. Push 1 (new files + the trial) shares no file; push 2 waits for the
 Rule Zero check's push 2 (#127) and the MAGI feed (#112 B2) to pass on the PC. Each PC step needs his yes.
 
 **DECIDED (Dustin "recc" to all: 1 to 8 at 12-23 09:31Z, 9 to 11 at 19:33Z; don't re-ask):**
