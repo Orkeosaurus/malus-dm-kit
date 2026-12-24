@@ -186,12 +186,21 @@ export async function placeTeam(v) {
   // the one who leads at the handles goes the vehicle's way, which is counted as driven (tally): not once more as walked
   await Promise.all([...team, ...hands].map((t, i) => (t === hands[0] ? carried(t, () => go(t, i)) : go(t, i))));
 }
+const isDrawn = (v, art) => Number(v.rotation) === art.rotation && Number(v.texture?.scaleX ?? 1) === art.scale && Number(v.texture?.anchorY ?? 0.5) === art.y;
+// A vehicle's picture lies with its body's middle on the middle of its squares. The Isometric Perspective module (14.0.6, on
+// Dustin's PC) puts every token's picture back on the picture's own middle, on a flat map too, whenever a token is made,
+// changed or drawn: this comes after it, in every window (read and seen on the PC, 2026-12-24).
+function pinPicture(token) {
+  const m = token?.mesh, t = token?.document?.texture;
+  if (!m?.anchor || !t || (m.anchor.x === (t.anchorX ?? 0.5) && m.anchor.y === (t.anchorY ?? 0.5)) || !isLand(token.document)) return;
+  m.anchor.set(t.anchorX ?? 0.5, t.anchorY ?? 0.5);
+}
 // a vehicle turned to face another way: its box about its own middle, its picture, everyone's seat
 export async function turnTo(v, face) {
   const spec = specOn(v), was = K.boxOf(v), had = faceOf(v), size = K.S_OF(v.parent), to = V.turned(was, spec, face, { S: size, snap: square(v.parent) });
   const same = had === face && to.w === was.w && to.h === was.h;
-  if (same && vOf(v).face === face) return v;
   const art = V.artFor(spec, face, V.pictureAt(v.texture?.src, V.stateOf(flagOf(v.actor)).art));
+  if (same && vOf(v).face === face && isDrawn(v, art)) return v;
   const seats = same ? [] : Aboard.people(v).map((t) => { const f = Aboard.aboardOf(t); return { t, f, ...V.seatTurned(f, K.boxOf(t), { ...was, face: had }, { ...to, face }) }; });
   await v.update({ [`flags.world.${V.FLAG}.face`]: face, rotation: art.rotation, "texture.scaleX": art.scale, "texture.scaleY": art.scale,
     "texture.anchorX": art.x, "texture.anchorY": art.y }, { ...MARK, animate: false });
@@ -450,9 +459,11 @@ export function dress(data) {
   if (![...(data.items ?? [])].some((i) => i.type === "vehicleRole")) data.items = [...(data.items ?? []), { ...V.ROLE[spec.pull] }];
   return data;
 }
-// a sheet cast before there was a dress() (a grey picture on one square): given it now, once
+// A sheet cast before there was a dress() (a grey picture on one square) is given it now, once; and so is one that wears
+// another kind's piece, as each did while the cart's was the only one. A picture somebody chose elsewhere stays.
 export async function redress(actor) {
-  if (!specOf(actor) || flagOf(actor).sheet) return;
+  const spec = specOf(actor), worn = V.pictureAt(actor?.img);
+  if (!spec || (flagOf(actor).sheet && (!worn.at || worn === V.pictureOf(spec)))) return;
   const had = [...(actor.items ?? [])].length, d = dress(actor.toObject());
   await actor.update({ img: d.img, "system.details.size.value": d.system.details.size.value, prototypeToken: d.prototypeToken, [`flags.world.${V.FLAG}`]: d.flags.world[V.FLAG] });
   if (d.items.length > had) await actor.createEmbeddedDocuments("Item", [d.items.at(-1)]);
@@ -483,6 +494,10 @@ export function initVehicle(kit) {
   initVehicle.done = true;
   H.on("preMoveToken", onPreMove);
   H.on("updateToken", (td, ch, opts) => { onUpdateToken(td, ch, opts).catch((e) => console.warn("Malus vehicle | a bearer", e)); });
+  // the game is ready by now (narrator.js), so these come after the other modules' own hooks: the last one's word stands
+  H.on("refreshToken", pinPicture);
+  for (const h of ["createToken", "updateToken"]) H.on(h, (td) => pinPicture(td?.object));
+  for (const t of globalThis.canvas?.tokens?.placeables ?? []) pinPicture(t);          // the map this window opened on
   H.on("deleteToken", (td) => { onDeleteToken(td).catch((e) => console.warn("Malus vehicle | a token gone", e)); });
   try { tests()?.onResult?.("vehicle_drive", onDriveResult); } catch (e) { console.warn("Malus vehicle | test handlers", e); }
   globalThis.MalusVehicle = {
