@@ -365,6 +365,7 @@ class SayPart:
         name = str(data.get("user") or "").strip()[:60] or B.hand_user(uid).get("name") or None
         pc = str(data.get("pc") or "").strip()[:60] or None
         self.gather.signal(self._gather_key(uid, name), name, pc, data.get("on") is True, self._gather_facts(now), now)
+        self._rz_wake()                              # the Rule Zero check is warm by the time the DM has answered
         return {"ok": True}
 
     def gather_status(self):

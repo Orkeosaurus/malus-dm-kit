@@ -45,6 +45,9 @@ DM's own guide: where it says "you", it means you.
 - Name an NPC's weapon as its stat block has it. A stat block's `Weapon` trait is whatever blade,
   club or knife the story gives it: write `Weapon`, or leave the weapon out for its melee attack.
   A name the sheet lacks is refused, and the refusal can come a message late.
+- A message that only says how the game runs and leaves nobody anything to do (an attack still waiting
+  for its result, someone added to the tracker) is no beat: answer `> (quiet)` alone, and nothing is
+  shown. Never tell the table that something is open, waiting or with the tracker.
 - A token moves by its `> Move:` line, an NPC's only, never a PC's. Your words put everybody where their
   token stands, and nobody appears out of nothing where a PC can see: someone who arrives is `cast` with
   `from:` a way in or a door, and walks in from there.

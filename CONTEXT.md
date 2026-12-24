@@ -150,10 +150,39 @@ A person, thing or force the books say an event depends on (a warlord, an artefa
 is gone, the events that need it do not happen.
 _Avoid_: key figure, dependency
 
+**Lean**:
+A link written in the world timeline that says one event is shaped by another event or by a pillar
+without strictly needing it. It has a strength (strong, medium, loose) and an effect (stops, later,
+smaller), and names the source it was read from.
+_Avoid_: soft dependency, influence
+
+**Alternative**:
+A record a book itself gives for what happens when another event does not. It stands in for that
+event, and happens only then.
+_Avoid_: replacement, fallback event
+
 **World state**:
 What is true in one game world: the hidden day rolled for each vague date, which events were
-averted or delayed, which pillars are gone, and what the party has heard.
+averted, delayed or weakened, which pillars are gone, and what the party has heard.
 _Avoid_: timeline state, save
+
+**Mark**:
+The DM's record that the party really did something to the world's future: `gone`, `avert`, `delay`
+or `weaken`. Talk, plans and luck mark nothing.
+_Avoid_: change (a mark is the cause; what it does is a change), edit
+
+**Changed**:
+Said of an event that, because of a mark, does not happen, happens later or happens smaller.
+_Avoid_: altered, diverged
+
+**Ripple**:
+A change that reaches an event through a lean. Whether it carries is rolled once by code from the
+world's hidden seed, so one world always gives one answer.
+_Avoid_: butterfly effect, consequence
+
+**Step**:
+One lean crossed on the way from a mark. A strict need is not a step. Nothing ripples past two.
+_Avoid_: hop, level
 
 **The plan**:
 The future as it now stands, worked out fresh from the world timeline and the world state each
@@ -328,6 +357,12 @@ The options note at a moment that matters: a held hit, a PC's misfire waiting to
 landing, a failed Psychology test, a death, or a failure the DM marks with `> Do: options <PC>`. It opens with the moment in plain words and ends
 "Your choice. None of it is needed."
 
+**Rule Zero check**:
+The read of the DM's words before the table sees them, which cuts what speaks, acts, moves, thinks or chooses for a
+player character (`dm-kit/panel/rule_zero.py`, spec #127). It only takes words out. On "watch" it reads and logs, and
+changes nothing.
+_Avoid_: filter, censor, the guard (that one stops a GM window from moving a PC's token)
+
 ## The MAGI (the AI minds)
 
 **The MAGI**:
@@ -342,9 +377,9 @@ and the scribe notes (`dm-kit/panel/local_model.py`, `scribe.py`); it costs no C
 _Avoid_: the AI, the bot, the helpers, the scribe (one of its jobs)
 
 **Balthasar 2**:
-Haiku 5.5; the mother (balance: the players, pacing, fairness; settles a split). Today the gatekeeper, the table
-hand, the rules clerk and the roll and fight desks (`gate.py`, `table_hand.py`, `rules_clerk.py`, `roll_desk.py`,
-`fight_desk.py`).
+Haiku 5.5; the mother (balance: the players, pacing, fairness; settles a split). Today the gatekeeper, the
+Rule Zero check, the table hand, the rules clerk and the roll and fight desks (`gate.py`, `rule_zero.py`,
+`table_hand.py`, `rules_clerk.py`, `roll_desk.py`, `fight_desk.py`).
 _Avoid_: the AI, the bot, the helpers, Haiku (the model, not the mind)
 
 **Casper 3**:

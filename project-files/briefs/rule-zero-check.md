@@ -4,8 +4,13 @@ Design thread "Design a Rule Zero check on the DM's words" (Opus 5.6, 2026-12-23
 pushes, then the PC step. Generic: it knows no campaign, place, PC or player.
 
 **Status: PUSH 1 BUILT AND ITS TRIAL RUN 2026-12-23** (thread "Build the Rule Zero check on the DM's words"): 38 and
-40 of 47 slips caught, about 1 clean reply in 100 cut ("The trial's numbers" at the end). Push 2 is next; its PC step
-needs Dustin's yes. What was built otherwise than written here is under "As built" at the end. Dustin picked the work
+40 of 47 slips caught, about 1 clean reply in 100 cut ("The trial's numbers" at the end). **PUSH 2 LIVE 2026-12-23**: its
+PC test passed on the first run (checks 0 to 7, main 0d3a7ad), and the switches stand as his card says (sandbox `cut`,
+campaign `watch`, main 388efdf). STILL OWED: one practice night (`--night`), which needs his Gamemaster window open; with
+no wrong cut in it the campaign goes to `cut` and #127 closes. Dustin's yes for the PC step came 2026-12-23 19:34 UTC (card "Yes, in its turn":
+"After the tests already waiting. If it passes, the sandbox cuts slips and the campaign only watches until one practice
+night has no wrong cut."). See "As built (push 2)". What was built otherwise than written here is under "As built" at the
+end. Dustin picked the work
 2026-12-23 04:54 UTC ("work on 1, 2, 6, 8", suggestion 6 of the 12-22 project review) and took all eight recommended
 answers 2026-12-23 05:19 UTC ("recc"). Each decision below that came from a question carries its number, (Q1) to (Q8).
 Don't ask them again. Spec issue: #127.
@@ -370,3 +375,59 @@ The chosen way, three readers and a second look by three, over 47 slips and 498 
 - `r["cuts"]` holds story: the log may keep it, no page Dustin opens may show a tutorial run's.
 - The trial waits for a fresh conversation before each read. In play two replies can come closer together than a new process
   takes to warm up: then a process answers a second question in its old conversation. Look at that on the practice night.
+
+## As built (push 2, 2026-12-23)
+
+- **Where it sits.** `bridge_rule_zero.py` is a part of the bridge like the others: the switches, what the check is given,
+  the read, and what follows a cut. `_deliver` calls it for every public text (not for code's own blow lines),
+  `_take_whispers` for each whisper. `rule_zero.Crew` holds the six processes: they start with the first turn of a mode
+  that has the check on, or when a player types, and are let go after ten idle minutes.
+- **The voice does not wait for the read.** With the switch on `cut` the clips of the reply as written start before the
+  read. Nothing cut: they are used. Something cut: the reply gets a new clip name and clips of its own, and the first ones
+  are never named to a window.
+- **One time limit for a reply and its whispers.** The 2.5 seconds are shared: each whisper's read takes from it.
+- **An emptied reply** (C4) is written again in one turn of its own (`_rz_write_again`), not a fix turn: fix turns are
+  silent and are dropped while the fight desk has a fight. The worker runs it as soon as the emptied one ends, before any
+  player's line that waits. When nothing is left of the second one either, that one goes out as written.
+- **Who hears of a cut:** the one who wrote it, the DM or that fight desk, on its own next prompt (`rz_told`). A desk whose
+  fight ends hears of it on top of its report. So a cut in the reply that starts a fight is told to the DM, not the desk.
+- **A turn that ends while its words are read** (a new session, the fight desk out of time) shows nothing of them:
+  `TurnGone`. A read holds a reply for up to 2.5 seconds, so that moment is no longer too short to matter.
+- **One read at a time** (`Crew.reading`): a process asked twice at once answers neither. On `watch` a reply waits behind
+  its whispers, up to half a minute, as nobody is held up by it.
+- **One small change with the check off:** a reply that began with a whisper alone before a tool call, and wrote nothing
+  after it, used to send that whisper twice (once more from Claude Code's result line). Now it goes once.
+- **The roll desk needs no line for the DM** (F): its "Told" block on the DM's next prompt holds the words the table saw.
+  A nudge or a watch of which nothing is left counts as badly told, and the desk's own rules for that apply.
+- **Blow lines** (E3) are filled in as if they had happened (`blows.sample`) and read together in the background, with
+  10 seconds. One that acts for a player character is taken out of the set (`Book.drop`), and whoever holds the fight
+  hears so with its other notices.
+- **Kept hands:** `Z.hand` turns a watch.py event into what a player's own hand did (a token moved, a door, a point spent,
+  a thing gained) when that player's login did it; ten minutes and sixty of them are kept.
+- **The party** is each login's character and those an "In view" block names whose player has no login. While a guided
+  tutorial runs it is the characters its players picked. One that fell to Chaos is in neither list.
+- **Practice nights:** `practice_rule_zero.py` has the report's section and the judge's question. The judge answers `right`,
+  `wrong` or `not here` (a long run is judged in two halves); wrong in either half wins.
+- **The MAGI board** (#112 Build 2, on main first) shows "checking the DM's words" under Balthasar during a read, and lists
+  a check's three to six short calls as one finished job, so they don't push the others off its list.
+- **For the PC test** `POST /rule-zero` holds a mode's switch for up to an hour, with its own time limit; plants a reply in
+  the sandbox by the DM's road (only while the switch is held); and ends the processes.
+- **Check 3, time:** `test-rule-zero-check.mjs` plays ten real replies with the check off and ten with it on, and takes
+  "written" from Claude Code's own transcript. Check 4 is the same script with `--night`.
+
+**The PC step** (after Dustin's yes, in its turn): the push in, deploy, `restart-bridge.mjs`, `reload-gm.mjs`, the unit
+tests, `node dm-kit/build-test/practice/sound.mjs mute`, then
+`node dm-kit/build-test/rule-zero-check/test-rule-zero-check.mjs`, then the same with `--night`, and `sound.mjs unmute`.
+Every cut it prints from a real reply is read by hand. Then the switches in `hand-config.json` as his card says.
+
+### The PC test (12-23, first run, on the PC)
+
+- 6 of 6 planted slips cut, 6 of 6 clean replies word for word, a whisper sent without its slip, the DM told of a cut on
+  its next prompt, a reply that was nothing but a slip written again, and as written without its processes, out of time
+  and on `watch`. Unit tests 2,057, no error in `bridge.log`.
+- A read that cuts nothing took 0.70 to 1.46 s, one that cuts 1.38 to 1.66 s (both looks).
+- Check 7 timed 10 replies each way, but only 3 of the 10 with the check on were read: the table was on the High Road, so
+  the DM answered the inn lines with out-of-character notes, which the check does not read. The practice night has the
+  real replies.
+- On `watch` one planted slip was only half found ("Gundrik draws steel" stayed, "and steps between them" went); the same
+  line was cut whole twice before. Two votes of three can part like that.

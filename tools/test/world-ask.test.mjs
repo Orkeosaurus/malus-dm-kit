@@ -50,7 +50,7 @@ test("dates in words: a month day, and a festival day by its name", () => {
 
 test("a new world: a seed, the day it started and the data's version", () => {
   const st = W.newWorld({ seed: "abc", start: D0, version: 3 });
-  assert.deepEqual(st, { v: 3, seed: "abc", start: D0, averted: {}, gone: {}, delayed: {}, done: [], told: [], heard: [], warned: [], ended: null, tests: [] });
+  assert.deepEqual(st, { v: 3, seed: "abc", start: D0, averted: {}, gone: {}, delayed: {}, weakened: {}, done: [], told: [], heard: [], warned: [], ended: null, tests: [] });
 });
 
 test("ask news: what is known at the party's spot from the last 90 days, with which the party has heard", () => {
@@ -215,7 +215,7 @@ test("ask test (check 8): a test pillar, test events that need it or end the wor
 test("ask: an unknown op lists the ops, the chain's among them", () => {
   const st = W.newWorld({ seed: "x", start: D0 });
   assert.match(W.ask(base([]), st, cal, D0, ALT, { op: "zz" }).text, /^world ops: news \{at\?\} \| sheet \{at\?, ids\?, max\?, min\?, masthead\?\} \| heard \{ids\} \| history/);
-  assert.match(W.ask(base([]), st, cal, D0, ALT, {}).text, /gone \{what, why\} \| avert \{id, why\} \| delay \{id, days, why\} \| restore \{what\} \| who \{name\}/);
+  assert.match(W.ask(base([]), st, cal, D0, ALT, {}).text, /gone \{what, why\} \| avert \{id, why\} \| delay \{id, days, why\} \| weaken \{id, why\} \| restore \{what\}/);
 });
 
 // Build 2: the chain. A made-up warlord, his rising, his war, and the end that needs the war.
@@ -239,7 +239,7 @@ test("ask gone: a pillar the party removed cancels what needs it, for GM eyes, w
   assert.match(back.text, /^Restored: Grimbold the made-up \(p-lord\) \(it was gone\)\./);
   assert.match(back.text, /Happens again \(3\)/);
   assert.ok(W.plan(data, back.state, cal).happens.has("e-2515-end"));
-  assert.match(W.ask(data, back.state, cal, D0, ALT, { op: "restore", what: "p-lord" }).text, /is not gone, averted or delayed/);
+  assert.match(W.ask(data, back.state, cal, D0, ALT, { op: "restore", what: "p-lord" }).text, /is not gone, averted, delayed or weakened/);
 });
 
 test("ask avert and delay: an event and what needs it; never what already happened; restore undoes either", () => {

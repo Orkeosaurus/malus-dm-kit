@@ -210,6 +210,18 @@ model's chat screen is not used there.
   POST /hand-state    also {users: [{id, name, pc, owner}], turn}: who plays which PC, the table's own logins, whose
                       turn it is in a fight (the gate's prompt and its music rule)
 
+The Rule Zero check (2026-12-23, brief project-files/briefs/rule-zero-check.md, issue #127; rule_zero.py, bridge_rule_zero.py):
+what the DM, the fight desk and the roll desk write is read by warm Haikus before the table sees it, and a sentence (or the
+part of it) that speaks, acts, moves, thinks or chooses for a player character is cut. The DM hears of it on its next
+prompt; a reply of which nothing is left is written again, once. No answer within 2.5 s: it goes out as written.
+hand-config.json "rule_zero": off | watch (read beside the reply, only logged) | cut, per mode. logs\\rule-zero.log holds
+one line a read, with the words: no page shows them.
+  GET  /rule-zero     its switches, whether it is warm, tonight's counts: read, cut, not read
+  POST /rule-zero     the PC test: {mode, set: off|watch|cut, seconds, limit?} its own switch for a while, with its own time
+                      limit; {kill: true} ends the warm processes; {mode: tutorial, plant: "<a reply>"} shows that reply in
+                      the sandbox by the DM's road, while the test's switch is held
+  POST /hand-state    users also carry species and career ("the dwarf" is Gundrik)
+
 The fight desk (2026-11-21, brief project-files/briefs/haiku-fights-and-help.md part A, issue #33; fight_desk.py): the DM's
 reply with "> Combat: start" carries a [fight brief] block, cut out like a whisper block. With the mode's switch on "haiku"
 (panel\\fight-config.json; Dustin's word only) and not a fight between PCs, a third conversation per mode takes the fight
@@ -437,6 +449,8 @@ class Handler(BaseHTTPRequestHandler):
             return self._send(200, {"chores": got, "waited": wait > 0})
         if self.path.startswith("/gate"):
             return self._send(200, B.gate_status())
+        if self.path.startswith("/rule-zero"):
+            return self._send(200, B.rule_zero_status())
         if self.path.startswith("/rolldesk"):
             return self._send(200, B.roll_status())
         if self.path.startswith("/blows"):
@@ -531,7 +545,8 @@ class Handler(BaseHTTPRequestHandler):
             users = [{"id": str(u.get("id") or ""), "name": str(u.get("name") or "")[:60],
                       "pc": (str(u.get("pc") or "")[:60] or None), "owner": u.get("owner") is True,
                       **({"active": u["active"] is True} if "active" in u else {}),    # logged in (gather.py's table)
-                      **({"gm": True} if u.get("gm") is True else {})}
+                      **({"gm": True} if u.get("gm") is True else {}),
+                      **{k: str(u[k])[:60] for k in ("species", "career") if u.get(k)}}     # (the Rule Zero check)
                      for u in (data.get("users") if isinstance(data.get("users"), list) else [])[:30] if isinstance(u, dict)]
             B.HAND_STATE[m] = {"t": time.time(), "scene": str(data.get("scene") or "")[:120], "tokens": toks,
                              "score": data.get("score") if isinstance(data.get("score"), dict) else {},
@@ -544,6 +559,12 @@ class Handler(BaseHTTPRequestHandler):
             if data.get("set") is not None:
                 return self._send(200, B.gate_hold(data.get("mode"), str(data.get("set")), data.get("seconds", 300)))
             return self._send(200, B.gate_kill() if data.get("kill") else B.gate_status())
+        if self.path == "/rule-zero":              # the Rule Zero check's PC test (rule_zero.py, #127)
+            if data.get("plant") is not None:
+                return self._send(200, B.dm_for(data.get("mode", "campaign")).rule_zero_plant(data["plant"]))
+            if data.get("set") is not None:
+                return self._send(200, B.rule_zero_hold(data))
+            return self._send(200, B.rule_zero_kill() if data.get("kill") else B.rule_zero_status())
         if self.path == "/part-test":              # the PC step's test of the helpers' look-ups (#89 Build 2)
             return self._send(200, B.part_test(data))
         if self.path == "/quirks":                 # the helper will not roll this card after all (quirks.py, #96)

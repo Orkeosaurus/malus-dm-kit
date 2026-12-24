@@ -76,6 +76,7 @@ class BlowsPart:
             n, bad = self.blow_book.add(bodies, self.turn_seq)
             if n:
                 self.blow_ask = False
+                self.turn_blow_lines = True       # the Rule Zero check reads them once the reply is out (_rz_settle)
             B.log(f"blows ({self.mode}): {n} blow line(s) joined the set, {bad} refused")
             BL.log_line(B.BLOWS_LOG, {"mode": self.mode, "did": "lines", "joined": n, "refused": bad,
                                     "left": self.blow_book.left()})

@@ -324,17 +324,19 @@ class Report(unittest.TestCase):
                  mk(4.5, kind="roll:back", rolls=1, failed="the desk's hourly cap"),   # no call made: no model
                  mk(4.6, kind="player", requests=1, input=1_000_000, output=0),       # a DM turn from before models
                  mk(5, kind="gate", **haiku),
+                 mk(5.5, kind="rulezero", **haiku),
                  mk(6, kind="blow", told=True, line=True),                         # code: no mind
                  mk(7, kind="practice:stand-in", model="claude-haiku-5-5", input=1_000_000, output=0),
                  mk(8, kind="practice:judge", model="claude-sonnet-5-5", input=1_000_000, output=0)]
         m = UR.summarize(lines)["tutorial"]["minds"]
-        self.assertEqual({k: v["calls"] for k, v in m.items()}, {"Casper 3 (Sonnet)": 2, "Balthasar 2 (Haiku)": 4})
-        self.assertAlmostEqual(m["Balthasar 2 (Haiku)"]["dollars"], 4 * 0.10)
+        self.assertEqual({k: v["calls"] for k, v in m.items()}, {"Casper 3 (Sonnet)": 2, "Balthasar 2 (Haiku)": 5})
+        self.assertAlmostEqual(m["Balthasar 2 (Haiku)"]["dollars"], 5 * 0.10)
         self.assertAlmostEqual(m["Casper 3 (Sonnet)"]["dollars"], 4.00)
         out = UR.render(UR.summarize(lines), "Night")
-        self.assertIn("By mind, API-equivalent: Casper 3 (Sonnet) $4.00; Balthasar 2 (Haiku) $0.40\n", out)
+        self.assertIn("By mind, API-equivalent: Casper 3 (Sonnet) $4.00; Balthasar 2 (Haiku) $0.50\n", out)
+        self.assertIn("Rule Zero check", out)
         self.assertIn("Outside the MAGI: practice $2.10\n", out)
-        self.assertIn("Night total, API-equivalent: $6.50", out)
+        self.assertIn("Night total, API-equivalent: $6.60", out)
 
     def test_check_malus_test_calls_are_not_play(self):
         """Check Malus asks the table hand one test call each run, logged as hand:test in the campaign (seen 12-16:
