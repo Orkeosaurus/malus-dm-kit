@@ -6,9 +6,8 @@ metadata:
 ---
 
 Thread "Build driven vehicles Build 2", on Dustin's "Swarm it at 6" (12-24 05:31Z). **CODED, PUSHED, NOT on main, NOT tested in
-Foundry** (branch `claude/project-thread-tz0t1s`, f6d333a, main f2ea8ef merged in). The PC step waits for (1) his yes on the card
-posted 12-24 ~06:50Z and (2) the "Build driven vehicles Build 1" thread's look at the cart pictures to be over. Merge the newest
-main first: that thread still changes vehicle.js.
+Foundry** (branch `claude/project-thread-tz0t1s`, main e271dae6 merged in). The PC step waits for his yes on the card posted 12-24
+~06:47Z, nothing else: the cart pictures passed at 47fcd016 and that thread has left the PC (06:55Z). Merge the newest main first.
 
 **Checked in the cloud:** 2,522 node tests, 2,103 Python tests, code checker clean, both reviews settled, the PC test rehearsed 63/63.
 

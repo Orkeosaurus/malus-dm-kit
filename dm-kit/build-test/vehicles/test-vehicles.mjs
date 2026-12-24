@@ -112,7 +112,7 @@ async function looks() {
       check(l.face === face && !bad, `look: ${x.v.name} facing ${face} is drawn true to its squares, front first`, bad ?? l);
     }));
     if (["s", "w"].includes(face)) continue;   // measured, not pictured
-    for (const [what, x, y] of [["small-1", 18, 11], ["small-2", 45, 11], ["large-1", 18, 29], ["large-2", 45, 29]]) {
+    for (const [what, x, y] of [["small-1", 18, 11], ["small-2", 45, 11], ["large-1", 18, 32], ["large-2", 45, 32]]) {
       await inPage(async ({ x, y }) => { await canvas.animatePan({ x: x * 100, y: y * 100, scale: 0.5, duration: 0 }); await window.__vt.sleep(800); return true; }, { x, y });
       try {
         const shot = await cdp(page, "Page.captureScreenshot", { format: "png" }), file = path.join(os.tmpdir(), `malus-vehicles-${what}-${face}.png`);
