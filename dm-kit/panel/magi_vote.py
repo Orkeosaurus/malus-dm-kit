@@ -61,9 +61,9 @@ def load_config(path=CONFIG_PATH):
     for mode in ("tutorial", "campaign"):
         if raw.get(mode) in MODES:
             c[mode] = raw[mode]
-    for k in ("seconds", "per_night"):
+    for k, most in (("seconds", DEFAULTS["seconds"]), ("per_night", 1000)):
         if isinstance(raw.get(k), (int, float)) and not isinstance(raw[k], bool) and raw[k] >= 0:
-            c[k] = raw[k]
+            c[k] = min(raw[k], most)                      # the table never waits longer than the brief's 15 seconds
     for k in ("seats", "effort"):
         for seat in SEATS:
             v = (raw.get(k) or {}).get(seat) if isinstance(raw.get(k), dict) else None
@@ -130,7 +130,8 @@ def call(data):
     if kind not in KINDS:
         return None, "kind is death, ruling or plot"
     question = clip(data.get("question"), QUESTION)
-    options = [clip(o, OPTION) for o in data.get("options") or [] if one_line(o)] if isinstance(data.get("options"), list) else []
+    options = data["options"] if isinstance(data.get("options"), list) else []
+    options = [clip(o, OPTION) for o in options if one_line(o)]
     if not question:
         return None, "question: what is being decided, in one line"
     if not 2 <= len(options) <= len(LETTERS):
@@ -166,7 +167,8 @@ KIND_WORDS = {"death": "a death: an option may kill a player character with no r
 
 
 def pc_line(pc):
-    bits = [f"played by {pc['player']}" if pc.get("player") else "no player named",
+    who = " ".join(one_line(pc.get(k)) for k in ("species", "career") if one_line(pc.get(k)))
+    bits = [who or None, f"played by {pc['player']}" if pc.get("player") else "no player named",
             "not at the table tonight" if pc.get("here") is False else None,
             f"Wounds {pc['wounds']}" if pc.get("wounds") not in (None, "") else None,
             ", ".join(pc.get("conditions") or []) or None]
@@ -221,8 +223,10 @@ def prompt(vote, seat, order, table):
 
 # ---------- the answer ----------
 STOP = re.compile(r"^stop\s+(book|rule\s+zero|agreement)\b\s*(.*)$", re.I)
-VOTE = re.compile(r"^(?:option\s+|vote\s*:\s*)?([A-C])(?:\s*[.):]?|[.):]\s+\S.*)$", re.I)     # the letter, its option beside it or not
-WRAPPED = re.compile(r"^(\W*stop\b[^\"\u201c\n]*[\"\u201c][^\"\u201d]*[\"\u201d])", re.I | re.M)      # a quote over several lines
+# the letter, its option beside it or not
+VOTE = re.compile(r"^(?:option\s+|vote\s*:\s*)?([A-C])(?:\s*[.):]?|[.):]\s+\S.*)$", re.I)
+# a stop whose quote runs over several lines
+WRAPPED = re.compile(r"^(\W*stop\b[^\"\u201c\n]*[\"\u201c][^\"\u201d]*[\"\u201d])", re.I | re.M)
 FIELD = re.compile(r"^(reason|changes\s+if)\s*:\s*(.*)$", re.I)
 QUOTED = re.compile(r"[\"\u201c](.+)[\"\u201d]")
 
@@ -244,10 +248,10 @@ def read(answer, order):
             if kind == "book":
                 stop["page"] = where
             else:
-                i = LETTERS.find(where[:1].upper()) if len(where) == 1 else -1
-                if not 0 <= i < len(order):
+                letter = re.fullmatch(r"(?:option\s+)?([A-C])", where, re.I)
+                if not letter or LETTERS.index(letter.group(1).upper()) >= len(order):
                     return None
-                stop["option"] = order[i]
+                stop["option"] = order[LETTERS.index(letter.group(1).upper())]
             out["stops"].append(stop)
             continue
         m = VOTE.match(line)
@@ -282,7 +286,8 @@ def columns(text):
         return "\n".join(x.strip() for x in lines)
     left, right = [], []
     for x in lines:
-        gap = next((m.end() for m in re.finditer(r" {2,}", x) if m.start() <= at <= m.end() + 1 and x[:m.start()].strip()), None)
+        gap = next((m.end() for m in re.finditer(r" {2,}", x)
+                    if m.start() <= at <= m.end() + 1 and x[:m.start()].strip()), None)
         if gap is None and len(x) > at and x[:at].strip():        # a line across the page
             left.append(x.strip())
             continue
@@ -296,22 +301,25 @@ class Library:
     """The rules clerk's library (Malus Rules\\books): <book>\\p171.txt, a printed page, or <book>\\<journal> <page>.txt.
     Each file begins with the line it is cited by, "[Core p. 171]"."""
 
-    ALIASES = {"core": ("core", "core rulebook", "the core rulebook", "wfrp core rulebook"),
-               "dwarfs": ("dwarfs", "dwarf players guide", "dwarf player s guide"), "sea-of-claws": ("sea of claws",),
-               "imperial-zoo": ("imperial zoo", "the imperial zoo")}
-
     def __init__(self, folder):
         self.folder = folder
+
+    def _names(self, book):
+        """What a book may be called: its folder's name and the one its pages are cited by, without "the"."""
+        first = next((f for f in sorted(os.listdir(os.path.join(self.folder, book))) if f.endswith(".txt")), None)
+        page = self._open(os.path.join(self.folder, book, first)) if first else None
+        cited = re.split(r" p\. \d|, ['\u2018\u2019]", page["cite"])[0] if page else ""
+        return {re.sub(r"^the ", "", fold(n)) for n in (book, cited)} - {""}
 
     def _book(self, ref):
         """(the book's folder, what follows its name) for "core 166", "Core p. 166" or "Winds of Magic, 'Channelling'". A
         path is only ever made of names this folder holds: no reference leads out of it."""
-        want = fold(ref)
+        want = re.sub(r"^the ", "", fold(ref))
         try:
             books = sorted(d for d in os.listdir(self.folder) if os.path.isdir(os.path.join(self.folder, d)))
         except OSError:
             return None, ""
-        names = sorted(((fold(a), b) for b in books for a in self.ALIASES.get(b, ()) + (b,)), key=lambda x: -len(x[0]))
+        names = sorted(((n, b) for b in books for n in self._names(b)), key=lambda x: -len(x[0]))
         for name, book in names:
             if f"{want} ".startswith(f"{name} "):
                 return book, want[len(name):].strip()
@@ -322,7 +330,7 @@ class Library:
         if book is None or not rest:
             return []
         folder = os.path.join(self.folder, book)
-        m = re.fullmatch(r"(?:pp?|pages?)? ?(\d{1,3})(?: .*)?", rest)
+        m = re.fullmatch(r"(?:rulebook )?(?:pp?|pages?)? ?(\d{1,3})(?: .*)?", rest)
         if m:
             n = int(m.group(1))
             return [os.path.join(folder, f"p{k:03d}.txt") for k in ((n, n - 1, n + 1) if beside else (n,))]
@@ -363,7 +371,8 @@ def _section(text, heading):
 
 
 def _items(text):
-    return [x for x in (one_line(p).strip(" .") for p in re.split(r"[;\n]", text)) if x and not x.startswith(("(", "<", "_"))]
+    items = (one_line(p).strip(" .") for p in re.split(r"[;\n]", text))
+    return [x for x in items if x and not x.startswith(("(", "<", "_"))]
 
 
 def agreement(log_text):
@@ -392,13 +401,27 @@ def optional_rules(table_rules, chars=140):
 
 
 # ---------- the count ----------
-EVERYONE = ("the party", "the group", "the player characters", "the characters", "the pcs", "you", "they", "everyone")
+PARTY = ("the party", "the group", "the player characters", "the characters", "the pcs", "you", "everyone")
+PRONOUN = re.compile(r"\b(?:he|she|they)\b", re.I)
 
 
-def names_pc(option, pcs):
-    """Does this option speak of a player character: by the whole name, the first name, or as "the party"?"""
-    names = [p["name"] for p in pcs or [] if one_line(p.get("name"))]
-    return any(named_in(n, option) for n in names + [n.split()[0] for n in names] + list(EVERYONE))
+def names_pc(text, pcs):
+    """Does this speak of a player character: by name or first name, as "the dwarf" or "the student", or as the party?"""
+    names = []
+    for p in pcs or []:
+        name = one_line(p.get("name"))
+        names += [name, name.split(" ")[0], f"the {one_line(p.get('species'))}", f"the {one_line(p.get('career'))}"]
+    return any(named_in(n, text) for n in names + list(PARTY) if n and fold(n) != "the")
+
+
+def agreed_line(quote, agreed):
+    """The line or veil of the table agreement these words are, or None: all of it, or two words of it at least."""
+    q = f" {fold(quote)} "
+    for line in (agreed.get("lines") or []) + (agreed.get("veils") or []):
+        words = f" {fold(line)} "
+        if words.strip() and (words in q or (len(q.split()) >= 2 and q in words)):
+            return line
+    return None
 
 
 def check_stop(stop, vote, table, library):
@@ -406,68 +429,66 @@ def check_stop(stop, vote, table, library):
     if stop["kind"] == "book":
         cite = library.says(stop["page"], stop["quote"]) if library is not None else None
         return (cite, None) if cite else (None, "the words are not on that page")
-    option = vote["options"][stop["option"]]
-    if stop["kind"] == "rule zero":
-        if not said_in(stop["quote"], option):
-            return None, "the words are not in that option"
-        return (option, None) if names_pc(option, table.get("pcs")) else (None, "the option names no player character")
-    agreed = table.get("agreement") or {}
-    for line in (agreed.get("lines") or []) + (agreed.get("veils") or []):
-        if packed(stop["quote"]) and (said_in(stop["quote"], line) or said_in(line, stop["quote"])):
-            return line, None
-    return None, "the table agreed no such line"
+    if stop["kind"] == "agreement":
+        line = agreed_line(stop["quote"], table.get("agreement") or {})
+        return (line, None) if line else (None, "the table agreed no such line")
+    option, pcs = vote["options"][stop["option"]], table.get("pcs")
+    if not said_in(stop["quote"], option, min(2, len(fold(option).split()))):
+        return None, "the words are not in that option"
+    # "He begs for mercy" is a player character's when the question is about one
+    if names_pc(option, pcs) or (PRONOUN.search(option) and names_pc(vote["question"], pcs)):
+        return option, None
+    return None, "the option names no player character"
 
 
 def settle(vote, answers, table, library=None):
     """What came of a vote. answers: {seat: {"answer": its words or None, "order", "why": why there is none, "ms"}}.
-    -> {option: the one to play or None, how, votes: {mind: {option, reason, changes, why}}, score, struck: {option:
-    {by, kind, line}}, book: {by, cite, quote} or None}.
-    how: majority, balthasar (they split and he decides), pick (the DM's own stands), alone (one voice was there), no
-    quorum, struck (one option is left), book (a page answers it), none left."""
-    votes = {"casper": {"option": vote["pick"], "reason": vote["why"], "changes": "", "why": None}}
+    -> {option: the one to play or None, how, score, book: {by, cite, quote} or None,
+        struck: {option: {by, kind, line}},
+        votes: {mind: {option, reason, changes, why: why it has no vote, said: the option it named, stops, thrown}}}
+    how: majority; balthasar (they split and he decides); pick (they split without him: the DM's own stands); no quorum
+    (fewer than two voices: the DM's own pick stands, unless it is struck); struck (one option is left); none left; book
+    (a page answers it)."""
+    votes = {"casper": {"option": vote["pick"], "reason": vote["why"], "changes": "", "why": None, "said": vote["pick"],
+                        "stops": [], "thrown": []}}
     struck, book = {}, None
     for seat in SEATS:
         a = answers.get(seat) or {}
         got = read(a["answer"], a["order"]) if a.get("answer") else None
-        v = votes[seat] = {"option": None, "reason": "", "changes": "",
+        v = votes[seat] = {"option": None, "reason": "", "changes": "", "said": None, "stops": [], "thrown": [],
                            "why": a.get("why") or ("off the form" if got is None else None)}
         if got is None:
             continue
-        v.update({k: got[k] for k in ("option", "reason", "changes")})
+        v.update({k: got[k] for k in ("option", "reason", "changes")}, said=got["option"])
         for stop in got["stops"]:
             found, why = check_stop(stop, vote, table, library)
-            if not found:
-                v.setdefault("thrown", []).append({**stop, "why": why})
-            elif stop["kind"] == "book":
+            (v["stops"] if found else v["thrown"]).append({**stop, "why": why} if why else {**stop, "found": found})
+            if found and stop["kind"] == "book":
                 book = book or {"by": seat, "cite": found, "quote": stop["quote"]}
-                v["stop"] = "book"
-            else:
+            elif found:
                 struck.setdefault(stop["option"], {"by": seat, "kind": stop["kind"], "line": found})
-                v["stop"] = stop["kind"]
-        if v["option"] is None and not v.get("stop"):
-            v["why"] = f"its stop was thrown away: {v['thrown'][0]['why']}"
+        false_book = any(t["kind"] == "book" for t in v["thrown"])      # that mind is absent, whatever else it wrote
+        if false_book or (v["option"] is None and not v["stops"]):
+            v.update(option=None, why=f"its stop was thrown away: {v['thrown'][0]['why']}")
+    for v in votes.values():
+        if v["option"] in struck:
+            v.update(option=None, why="struck")
     out = {"option": None, "how": "", "votes": votes, "score": "", "struck": struck, "book": book}
     if book:
         return {**out, "how": "book"}
     left = [i for i in range(len(vote["options"])) if i not in struck]
     if len(left) < 2:
         return {**out, "option": left[0] if left else None, "how": "struck" if left else "none left"}
-    for v in votes.values():
-        if v["option"] in struck:
-            v["why"], v["option"] = "its option was struck", None
     here = {m: votes[m]["option"] for m in MINDS if votes[m]["option"] is not None}
-    pick = here.get("casper")
-    if not set(here) - {"casper"}:
-        return {**out, "option": pick, "how": "no quorum"}
-    tally = sorted(((sum(1 for o in here.values() if o == i), -i) for i in left), reverse=True)
-    if len(here) == 1:
-        return {**out, "option": next(iter(here.values())), "how": "alone", "score": "1 to 0"}
-    if tally[0][0] >= 2:
-        return {**out, "option": -tally[0][1], "how": "majority", "score": f"{tally[0][0]} to {len(here) - tally[0][0]}"}
-    out["score"] = "1 to 1" if len(here) == 2 else "1 to 1 to 1"
-    if "balthasar" in here:
-        return {**out, "option": here["balthasar"], "how": "balthasar"}
-    return {**out, "option": pick, "how": "pick"}
+    if len(here) < 2:                                     # one voice alone decides nothing, least of all a death
+        return {**out, "option": here.get("casper"), "how": "no quorum"}
+    counts = {i: sum(1 for o in here.values() if o == i) for i in left}
+    most = max(left, key=counts.get)
+    if counts[most] >= 2:
+        return {**out, "option": most, "how": "majority", "score": f"{counts[most]} to {len(here) - counts[most]}"}
+    decides = "balthasar" if "balthasar" in here else "casper"
+    return {**out, "option": here[decides], "how": "balthasar" if decides == "balthasar" else "pick",
+            "score": " to ".join("1" * len(here))}
 
 
 def losers(vote, r):
@@ -477,9 +498,9 @@ def losers(vote, r):
 
 
 def changes(r):
-    """What would change this call: what a mind that chose it said, else the loser's own line."""
-    seats = sorted(SEATS, key=lambda s: r["votes"][s]["option"] != r["option"])
-    return next((r["votes"][s]["changes"] for s in seats if r["votes"][s]["changes"]), "")
+    """What would change this call, as a mind that chose it said (Casper gives no such line)."""
+    return next((v["changes"] for v in (r["votes"][s] for s in SEATS)
+                 if v["changes"] and r["option"] is not None and v["option"] == r["option"]), "")
 
 
 # ---------- the run ----------
@@ -502,7 +523,8 @@ def hold(vote, table, ask, seconds, rng=random, seats=SEATS):
         t.start()
     for t in threads:
         t.join(max(0.0, seconds - (time.monotonic() - t0)))
-    return {s: got.get(s) or {"answer": None, "order": orders[s], "why": "late", "ms": round(1000 * seconds)} for s in seats}
+    late = {"answer": None, "why": "late", "ms": round(1000 * seconds)}
+    return {s: got.get(s) or {**late, "order": orders[s]} for s in seats}
 
 
 # ---------- who hears what ----------
@@ -521,14 +543,21 @@ def lower_first(text):
     return text[:1].lower() + text[1:] if first.lower() in SMALL_STARTS else text
 
 
+def tells(name, text):
+    """Does this text give the name away: the whole of it, or a part ("Rolf" of "Rolf Brandt") written as a name?"""
+    words = set(re.findall(r"[^\W\d_]+", re.sub(POSSESSIVE, "", str(text or ""))))
+    return named_in(name, text) or any(p in words for p in re.findall(r"[^\W\d_]+", str(name or ""))
+                                       if p[0].isupper() and p.lower() not in SMALL_STARTS)
+
+
 def table_line(vote, r, unknown=()):
     """The `> ` line the players see for a death or a ruling, or None: a plot vote, no vote shown, nobody there.
     unknown: names the party has not met or learned; a reason that holds one is left out, and so is an option."""
-    if vote["kind"] == "plot" or r["option"] is None or r["how"] not in ("majority", "balthasar", "pick", "alone"):
+    if vote["kind"] == "plot" or r["option"] is None or r["how"] not in ("majority", "balthasar", "pick"):
         return None
 
     def told(text):
-        return "" if any(named_in(n, text) for n in unknown) else one_line(text)
+        return "" if any(tells(n, text) for n in unknown) else one_line(text)
     who = {"balthasar": ", Balthasar decides", "pick": ", Casper decides"}.get(r["how"], "")
     what = told(vote["options"][r["option"]])
     line = f"> MAGI, {r['score']}{who}" + (f": {ended(lower_first(what))}" if what else ".")
@@ -540,14 +569,14 @@ def table_line(vote, r, unknown=()):
 
 def for_dm(vote, r, mode="on"):
     """What the DM's call answers, to the DM alone."""
-    option = r["option"]
+    option, quiet = r["option"], "Do not mention the vote."
     pick = f"option {vote['pick'] + 1}: {vote['options'][vote['pick']]}"
     if mode != "on":
         return f"MAGI: your own pick stands, {pick}. Do not mention a vote."
     if r["how"] == "book":
         b = r["book"]
-        return (f"MAGI: no vote. {NAMES[b['by']]} found a page that answers it: {b['cite']}: \"{b['quote']}\". Read that page and "
-                "play what it says. Do not mention the vote.")
+        return (f"MAGI: no vote. {NAMES[b['by']]} found a page that answers it: {b['cite']}: \"{b['quote']}\". "
+                f"Read that page and play what it says. {quiet}")
     out = []
     for i, s in sorted(r["struck"].items()):
         why = ("it acts for a player character (Rule Zero)" if s["kind"] == "rule zero" else
@@ -555,22 +584,26 @@ def for_dm(vote, r, mode="on"):
         out.append(f"Option {i + 1} is struck: {why}.")
     if option is None:
         ask = "every option crosses something above the vote: find another way" if r["how"] == "none left" else (
-            "nobody else answered in time and your own pick is struck: choose one of the others")
-        return " ".join([f"MAGI: {ask}."] + out + ["Do not mention the vote."])
+            "too few answered in time and your own pick is struck: choose one of the others")
+        return " ".join([f"MAGI: {ask}."] + out + [quiet])
     if r["how"] == "no quorum":
-        return " ".join([f"MAGI: nobody answered in time, so your own pick stands, {pick}."] + out + ["Do not mention the vote."])
+        return " ".join([f"MAGI: nobody else answered in time, so your own pick stands, {pick}."] + out + [quiet])
     if r["how"] == "struck":
-        return " ".join(out + [f"MAGI: one option is left. Play it: {ended(vote['options'][option])}", "Do not mention the vote."])
-    names = ", ".join(f"{NAMES[m]} {r['votes'][m]['option'] + 1 if r['votes'][m]['option'] is not None else 'absent'}" for m in MINDS)
+        return " ".join(out + [f"MAGI: one option is left. Play it: {ended(vote['options'][option])}", quiet])
+
+    def named(v):
+        return str(v["option"] + 1) if v["option"] is not None else "struck" if v["why"] == "struck" else "absent"
+    names = ", ".join(f"{NAMES[m]} {named(r['votes'][m])}" for m in MINDS)
     how = {"balthasar": ", Balthasar decides", "pick": ", your own pick stands"}.get(r["how"], "")
     out.insert(0, f"MAGI: option {option + 1}, {r['score']}{how} ({names}). Play it: {ended(vote['options'][option])}")
     out.append(" ".join(f"{NAMES[s]}: {ended(r['votes'][s]['reason'])}" for s in SEATS if r["votes"][s]["reason"]))
-    lost = " ".join(f"{NAMES[m]}'s case, {ended(r['votes'][m]['reason'])}" for m in losers(vote, r) if r["votes"][m]["reason"])
+    lost = [(NAMES[m], r["votes"][m]["reason"]) for m in losers(vote, r)]
+    lost = " ".join(f"{name}'s case, {ended(why)}" for name, why in lost if why)
     if lost or changes(r):
         out.append(" ".join(x for x in (f"Kept: {lost}" if lost else "",
                                         f"It would change if: {ended(changes(r))}" if changes(r) else "") if x))
     out.append("The vote is the story's secret: never show it, now or later." if vote["kind"] == "plot" else
-               "Code shows the table the result. Do not mention the vote.")
+               f"Code shows the table the result. {quiet}")
     return "\n".join(x for x in out if x)
 
 
@@ -578,7 +611,7 @@ def note(vote, r):
     """A ruling's note for the records ([note ruling]), or None: the question, the result, the loser's case."""
     if vote["kind"] != "ruling" or r["option"] is None:
         return None
-    how = f"MAGI {r['score']}" if r["score"] else "The DM's own ruling"
+    how = f"MAGI {r['score']}" if r["score"] else "The one option left" if r["how"] == "struck" else "The DM's own ruling"
     lines = [f"{ended(vote['question'])} {ended(vote['options'][r['option']])} {how}, provisional: check."]
     lines += [f"{NAMES[m]}'s case for \"{vote['options'][r['votes'][m]['option']]}\": {ended(r['votes'][m]['reason'])}"
               for m in losers(vote, r) if r["votes"][m]["reason"]]
@@ -612,9 +645,9 @@ def whole(vote, answers, r, **more):
 
 
 # ---------- the same question again ----------
-IDLE = set("""a an the and or of to in on at by for from with is are was were be been do does did can could may might will would
-shall should must it its he she they them his her their this that these those what which who whom how when where why if than then
-so as not no any some there here have has had one more""".split())
+IDLE = set("""a an the and or of to in on at by for from with is are was were be been do does did can could may might
+will would shall should must it its he she they them his her their this that these those what which who whom how when
+where why if than then so as not no any some there here have has had one more""".split())
 
 
 def key_words(text):

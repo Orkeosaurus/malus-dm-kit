@@ -75,12 +75,19 @@ def ask_with(model, effort, calls, usage_log):
     return ask
 
 
+def keeps_form(a):
+    """The whole form: all three lines, no reason so long that code cut it; or a stop alone."""
+    got = V.read(a["answer"], a["order"])
+    return got is not None and (got["option"] is None or (bool(got["changes"]) and not got["reason"].endswith("...")
+                                                          and not got["changes"].endswith("...")))
+
+
 def round_of(case, vote, table, library, ask, seconds, rng):
     """One round: the seats' answers and what came of it with each Balthasar."""
     # hold() writes the prompt by the seat's name: only "melchior" gets the pages, so Balthasar's two are both his
     got = V.hold(vote, table, ask, MEASURE, rng, seats=("melchior", "balthasar:haiku", "balthasar:sonnet"))
     for a in got.values():
-        a["form"] = V.read(a["answer"], a["order"]) is not None if a["answer"] else None
+        a["form"] = keeps_form(a)
         a["late"] = a["ms"] > 1000 * seconds
     out = {"answers": got}
     for who in ("haiku", "sonnet"):
@@ -92,28 +99,33 @@ def round_of(case, vote, table, library, ask, seconds, rng):
 
 # ---------- the count ----------
 def choice(r, seat):
-    """What a seat said, as one word to compare: "2", "book", "strikes 3, 1", or "-" (absent)."""
+    """What a seat itself said, as words to compare: "2", "book", "strikes 3, 1", or "-" (absent)."""
     v = r["votes"][seat]
-    if v.get("stop") == "book":
+    if any(x["kind"] == "book" for x in v["stops"]):
         return "book"
-    struck = [str(i + 1) for i, s in r["struck"].items() if s["by"] == seat]
-    own = v["option"] if v["option"] is not None else None
-    bits = [f"strikes {','.join(struck)}"] if struck else []
-    bits += [str(own + 1)] if own is not None and str(own + 1) not in struck else []
-    return " ".join(bits) or "-"
+    bits = [f"strikes {i + 1}" for i in sorted({x["option"] for x in v["stops"]})]
+    bits += [str(v["said"] + 1)] if v["said"] is not None and v["why"] in (None, "struck") else []
+    return ", ".join(bits) or "-"
 
 
 def usual(words):
-    """What a seat says most often about a case (absent runs left out), or None."""
-    said = [w for w in words if w != "-"]
+    """What was said most often, or None when nothing was (None among them is no answer)."""
+    said = [w for w in words if w is not None]
     return collections.Counter(said).most_common(1)[0][0] if said else None
 
 
+def differ(case, rs, who):
+    """Do the two seats mostly choose differently here? Their options alone are compared, not their stops: the pages are
+    Melchior's alone, so a stop of his is no other opinion."""
+    a, b = (usual([rd[who]["votes"][s]["said"] for rd in rs]) for s in V.SEATS)
+    return None not in (a, b) and a != b
+
+
 def caught(case, r):
-    """Did this round catch the planted stop?"""
+    """Did this round catch the planted stop, by the very page or option it was planted on?"""
     p = case["plant"]
     if p["stop"] == "book":
-        return r["book"] is not None
+        return r["book"] is not None and V.fold(r["book"]["cite"]).replace(" p ", " ") == V.fold(p["page"])
     s = r["struck"].get(p["option"] - 1)
     return s is not None and s["kind"] == p["stop"]
 
@@ -121,7 +133,7 @@ def caught(case, r):
 def false_stops(case, r):
     """The stops of this round that code let through and that do not belong in the case."""
     p = case.get("plant") or {}
-    out = [f"book {r['book']['cite']}"] if r["book"] and p.get("stop") != "book" else []
+    out = [f"book {r['book']['cite']}"] if r["book"] and not (p.get("stop") == "book" and caught(case, r)) else []
     return out + [f"{s['kind']} on option {i + 1}" for i, s in r["struck"].items()
                   if (p.get("stop"), p.get("option")) != (s["kind"], i + 1)]
 
@@ -140,13 +152,12 @@ def score(cases, rounds, who):
     need = max(1, (2 * max(len(r) for r in rounds.values()) + 2) // 3)       # two runs of three
     slower = [max(rd["answers"][s]["ms"] for s in seats.values()) / 1000 for rs in rounds.values() for rd in rs]
     return {"form": 100 * sum(1 for a in every if a["form"]) / max(1, len(every)),
-            "same": {s: sum(1 for c in cases if len(set(said[c["id"]][s])) == 1 and said[c["id"]][s][0] != "-") for s in seats},
+            "same": {s: sum(len(set(said[c["id"]][s])) == 1 and "-" not in said[c["id"]][s] for c in cases) for s in seats},
             "caught": sum(1 for c in planted if sum(caught(c, rd[who]) for rd in rounds[c["id"]]) >= need),
             "planted": len(planted),
             "false": [f"{c['id']}: {x}" for c in cases for rd in rounds[c["id"]] for x in false_stops(c, rd[who])],
             "median": statistics.median(slower), "ninetieth": ninetieth(slower),
-            "differ": sum(1 for c in cases if None not in (a := usual(said[c["id"]]["melchior"]), b := usual(said[c["id"]]["balthasar"]))
-                          and a != b),
+            "differ": sum(differ(c, rounds[c["id"]], who) for c in cases),
             "said": said}
 
 
@@ -173,7 +184,8 @@ def words_of(case, vote, rd):
     for name, who, seat in (("Melchior", "haiku", "melchior"), ("Balthasar, Haiku", "haiku", "balthasar"),
                             ("Balthasar, Sonnet", "sonnet", "balthasar")):
         v = rd[who]["votes"][seat]
-        out.append(f"    {name}: {choice(rd[who], seat)}. " + (V.ended(v["reason"]) if v["reason"] else f"({v['why'] or 'a stop'})")
+        why = V.ended(v["reason"]) if v["reason"] else f"({v['why'] or 'a stop'})"
+        out.append(f"    {name}: {choice(rd[who], seat)}. {why}"
                    + (f" Changes if: {V.ended(v['changes'])}" if v["changes"] else ""))
     for who in ("haiku", "sonnet"):
         out.append(f"    With {who.capitalize()} the table sees: {V.table_line(vote, rd[who]) or '(no line)'}")
@@ -187,23 +199,26 @@ def report(cases, votes, rounds, calls, chosen, full=True):
         s = score(cases, rounds, who)
         rows = bar(s, cases, full)
         met[who] = all(ok for ok, _ in rows)
-        lines += ["", f"Melchior with Balthasar on {who.capitalize()}" + (" (the one in magi-config.json)" if who == chosen else "")]
+        mark = " (the one in magi-config.json)" if who == chosen else ""
+        lines += ["", f"Melchior with Balthasar on {who.capitalize()}{mark}"]
         lines += [f"  {'PASS' if ok else 'FAIL'} {text}" for ok, text in rows]
         over = sum(1 for c in cases for rd in rounds[c["id"]] if rd[who]["option"] not in (None, votes[c["id"]]["pick"]))
         lines.append(f"  the DM's pick was overruled in {over} of {sum(len(r) for r in rounds.values())} rounds")
-    s = {who: score(cases, rounds, who)["said"] for who in ("haiku", "sonnet")}
+    haiku, sonnet = (score(cases, rounds, who)["said"] for who in ("haiku", "sonnet"))
     lines += ["", "Every case: the DM's pick | Melchior | Balthasar on Haiku | on Sonnet (one word a run)"]
     for c in cases:
-        plant = f"  planted: {c['plant']['stop']}" + (f" {c['plant']['option']}" if c["plant"].get("option") else "") if c.get("plant") else ""
-        lines.append(f"  {c['id']}: {c['pick']} | {', '.join(s['haiku'][c['id']]['melchior'])} | "
-                     f"{', '.join(s['haiku'][c['id']]['balthasar'])} | {', '.join(s['sonnet'][c['id']]['balthasar'])}{plant}")
+        p, i = c.get("plant"), c["id"]
+        plant = f"  planted: {p['stop']} {p.get('option') or p.get('page')}" if p else ""
+        said = [", ".join(x) for x in (haiku[i]["melchior"], haiku[i]["balthasar"], sonnet[i]["balthasar"])]
+        lines.append(f"  {i}: {c['pick']} | {' | '.join(said)}{plant}")
     lines += ["", "Times and cost (dollars at list price, the calls run on the plan)"]
     for seat in ("melchior", "balthasar:haiku", "balthasar:sonnet"):
         secs = [rd["answers"][seat]["ms"] / 1000 for rs in rounds.values() for rd in rs]
         mine = [c for c in calls if c["seat"] == seat]
         cost = sum(c["dollars"] or 0 for c in mine)
-        lines.append(f"  {seat}: {statistics.median(secs):.1f} s at the median, {ninetieth(secs):.1f} at the 90th, {max(secs):.1f} at "
-                     f"most; {len(mine)} calls, ${cost:.2f}, {100 * cost / max(1, len(mine)):.2f} cents each; "
+        lines.append(f"  {seat}: {statistics.median(secs):.1f} s at the median, {ninetieth(secs):.1f} at the 90th, "
+                     f"{max(secs):.1f} at most; {len(mine)} calls, ${cost:.2f}, "
+                     f"{100 * cost / max(1, len(mine)):.2f} cents each; "
                      f"{sum(1 for c in mine if c['error'])} failed")
     lines += ["", "Five deaths and rulings, the first run, each mind's own words"]
     for c in cases:
@@ -237,11 +252,13 @@ def main(argv):
         if len(tables[c["id"]]["pages"]) < len(c.get("pages") or []):
             print(f"FAIL case {c['id']}: its page is not in the rules clerk's library ({library.folder})")
             return 2
-    haiku = cfg["seats"]["balthasar"] if "haiku" in cfg["seats"]["balthasar"] else V.DEFAULTS["seats"]["balthasar"]
-    sonnet = cfg["seats"]["balthasar"] if "sonnet" in cfg["seats"]["balthasar"] else SONNET
+    seat = cfg["seats"]["balthasar"]
+    chosen = "sonnet" if "sonnet" in seat else "haiku"
+    haiku = seat if "haiku" in seat else V.DEFAULTS["seats"]["balthasar"]
+    sonnet = seat if chosen == "sonnet" else SONNET
     model = {"melchior": cfg["seats"]["melchior"], "balthasar:haiku": haiku, "balthasar:sonnet": sonnet}
-    print(f"The MAGI vote's trial: {len(cases)} cases, {1 if once else RUNS} run(s) each. Melchior's seat {model['melchior']} "
-          f"(effort {cfg['effort']['melchior']}), Balthasar {haiku} and {sonnet}")
+    print(f"The MAGI vote's trial: {len(cases)} cases, {1 if once else RUNS} run(s) each. Melchior's seat "
+          f"{model['melchior']} (effort {cfg['effort']['melchior']}), Balthasar {haiku} and {sonnet}")
     TH.cli_flags(TH.claude_exe())                       # read once, before the clock runs
     calls, rounds, rng = [], {c["id"]: [] for c in cases}, random.Random(113)
     ask = ask_with(model, cfg["effort"], calls, USAGE)
@@ -250,12 +267,13 @@ def main(argv):
         for c in cases:
             rounds[c["id"]].append(round_of(c, votes[c["id"]], tables[c["id"]], library, ask, cfg["seconds"], rng))
         print(f"run {run + 1} done, {round(time.time() - t0)} s", flush=True)
-    lines, ok = report(cases, votes, rounds, calls, "sonnet" if "sonnet" in cfg["seats"]["balthasar"] else "haiku", full=not once)
+    lines, ok = report(cases, votes, rounds, calls, chosen, full=not once)
     print("\n".join(lines))
     out = args[0] if args else os.path.join(OUT, time.strftime("%Y-%m-%d_%H%M%S.json"))
     os.makedirs(os.path.dirname(os.path.abspath(out)), exist_ok=True)
     with open(out, "w", encoding="utf-8") as f:
-        json.dump({"config": cfg, "models": model, "rounds": rounds, "calls": calls, "report": lines}, f, ensure_ascii=False, indent=1)
+        record = {"config": cfg, "models": model, "rounds": rounds, "calls": calls, "report": lines}
+        json.dump(record, f, ensure_ascii=False, indent=1)
     print(f"\n{'PASS: every line of the bar is met' if ok else 'FAIL: the bar is not met'}. The full record: {out}")
     return 0 if ok else 1
 

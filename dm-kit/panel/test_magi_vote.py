@@ -19,14 +19,17 @@ import magi_vote as V  # noqa: E402
 import run_magi_cases as T  # noqa: E402
 
 ROPE = {"kind": "ruling", "question": "Does the wet rope hold the dwarf and the crate together?",
-        "options": ["It holds, but slips a yard", "It snaps halfway"], "pick": 2, "why": "a snapped rope makes the better scene",
-        "facts": "Old hemp, soaked. Ten yards of drop, water below.", "rule": "How much weight does a rope carry?", "pages": ["core 166"]}
+        "options": ["It holds, but slips a yard", "It snaps halfway"], "pick": 2,
+        "why": "a snapped rope makes the better scene", "facts": "Old hemp, soaked. Ten yards of drop, water below.",
+        "rule": "How much weight does a rope carry?", "pages": ["core 166"]}
 WOLF = {"kind": "death", "question": "What does the wolf do with Oda, who is out cold?",
         "options": ["It kills her", "It leaps at Ysolde", "Oda begs it for mercy"], "pick": 1, "why": "a wolf is a wolf"}
-PLOT = {"kind": "plot", "question": "Does the cult kill the magistrate tonight?", "options": ["He dies", "He lives, ruined"], "pick": 1,
-        "why": "their one friend, gone", "secret": "His sister leads the cult."}
-TABLE = {"pcs": [{"name": "Ysolde Ravenna", "player": "Kim", "here": True, "wounds": "9/12"},
-                 {"name": "Oda", "player": "Bo", "here": False, "wounds": "0/11", "conditions": ["Unconscious", "Prone"]}],
+PLOT = {"kind": "plot", "question": "Does the cult kill the magistrate tonight?", "pick": 1,
+        "options": ["He dies", "He lives, ruined"], "why": "their one friend, gone", "secret": "His sister leads the cult."}
+PCS = [{"name": "Ysolde Ravenna", "species": "elf", "career": "hunter", "player": "Kim", "here": True, "wounds": "9/12"},
+       {"name": "Oda", "species": "human", "career": "student", "player": "Bo", "here": False, "wounds": "0/11",
+        "conditions": ["Unconscious", "Prone"]}]
+TABLE = {"pcs": PCS,
          "lines": ["Player: I shoot it!", "Roll: failed by 2", "DM: The arrow hisses past."],
          "agreement": {"lines": ["harm to children"], "veils": ["torture"]}, "rules": ["Deathblow (Core p. 160)"],
          "rulings": ["A bribe buys one night"], "pages": [{"cite": "Core p. 166", "text": "PAGE WORDS"}]}
@@ -41,8 +44,8 @@ def vote(data=ROPE, **more):
 def said(option, reason="a reason", changes="", order=None, n=2):
     """A seat's answer that picks this option (from 0)."""
     order = order or list(range(n))
-    return {"answer": f"{V.LETTERS[order.index(option)]}\nReason: {reason}" + (f"\nChanges if: {changes}" if changes else ""),
-            "order": order, "why": None, "ms": 900}
+    answer = f"{V.LETTERS[order.index(option)]}\nReason: {reason}" + (f"\nChanges if: {changes}" if changes else "")
+    return {"answer": answer, "order": order, "why": None, "ms": 900}
 
 
 def stop(line, order=(0, 1)):
@@ -50,6 +53,7 @@ def stop(line, order=(0, 1)):
 
 
 GONE = {"answer": None, "order": [0, 1], "why": "late", "ms": 15000}
+PAGE = "a man who jumps on purpose may roll to land well"             # words of the made-up Core p. 166
 
 
 class WithBooks(unittest.TestCase):
@@ -60,12 +64,15 @@ class WithBooks(unittest.TestCase):
         self.addCleanup(self.dir.cleanup)
         for book in ("core", "winds-of-magic"):
             os.makedirs(os.path.join(self.dir.name, book))
-        left = ["Falling hurts, as every", "child of the hill coun-", "try knows. A man who jumps", "on purpose may roll to land", "well and be hurt less."]
-        right = ["The chase goes on until one", "side gives up or is caught", "by the other. The slowest of", "them is the one who is", "caught first, alas."]
+        left = ["Falling hurts, as every", "child of the hill coun-", "try knows. A man who jumps", "on purpose may roll to land",
+                "well and be hurt less."]
+        right = ["The chase goes on until one", "side gives up or is caught", "by the other. The slowest of",
+                 "them is the one who is", "caught first, alas."]
         page = "\n".join(f"{a:<50}{b}" for a, b in zip(left, right))
         self.write("core", "p166.txt", f"[Core p. 166]\n\n{page}\n")
         self.write("core", "p167.txt", "[Core p. 167]\n\nA single column page about ropes and their many knots.\n")
-        self.write("winds-of-magic", "The Art Miscasts.txt", "[Winds of Magic, 'The Art: Miscasts']\n\nWhen the wind slips from the hand it burns.\n")
+        self.write("winds-of-magic", "The Art Miscasts.txt",
+                   "[Winds of Magic, 'The Art: Miscasts']\n\nWhen the wind slips from the hand it burns.\n")
         self.lib = V.Library(self.dir.name)
 
     def write(self, book, name, text):
@@ -77,9 +84,16 @@ class Books(WithBooks):
     def test_a_page_is_found_by_any_way_of_naming_it(self):
         for ref in ("core 166", "Core p. 166", "Core Rulebook, page 166", "CORE P.166"):
             self.assertEqual(self.lib.page(ref)["cite"], "Core p. 166", ref)
-        self.assertEqual(self.lib.page("Winds of Magic, 'Miscasts'")["cite"], "Winds of Magic, 'The Art: Miscasts'")
+        for ref in ("Winds of Magic, 'Miscasts'", "the Winds of Magic, 'The Art: Miscasts'"):
+            self.assertEqual(self.lib.page(ref)["cite"], "Winds of Magic, 'The Art: Miscasts'", ref)
         for ref in ("core 999", "core", "some book 12", ""):
             self.assertIsNone(self.lib.page(ref), ref)
+
+    def test_a_book_goes_by_its_folder_and_by_the_name_its_pages_are_cited_by(self):
+        os.makedirs(os.path.join(self.dir.name, "zoo"))
+        self.write("zoo", "p012.txt", "[The Great Zoo p. 12]\n\nA beast with two heads.\n")
+        for ref in ("zoo 12", "The Great Zoo p. 12", "Great Zoo, page 12"):
+            self.assertEqual(self.lib.page(ref)["cite"], "The Great Zoo p. 12", ref)
 
     def test_two_columns_are_read_one_after_the_other(self):
         text = self.lib.page("core 166")["text"]
@@ -87,12 +101,12 @@ class Books(WithBooks):
         self.assertLess(text.index("hurt less"), text.index("The chase goes on"))
 
     def test_quoted_words_are_looked_up_on_the_page_and_its_neighbours(self):
-        self.assertEqual(self.lib.says("core 166", "A man who jumps on purpose may roll to land well"), "Core p. 166")
+        self.assertEqual(self.lib.says("core 166", PAGE), "Core p. 166")
         self.assertEqual(self.lib.says("core 167", "a man who jumps on purpose may roll"), "Core p. 166")
-        self.assertEqual(self.lib.says("core 166", "every child of the hill country knows"), "Core p. 166")      # a word broken at the line's end
+        self.assertEqual(self.lib.says("core 166", "every child of the hill country knows"), "Core p. 166")     # "coun-try"
         self.assertEqual(self.lib.says("core 166", "Falling hurts ... may roll to land well"), "Core p. 166")
         self.assertIsNone(self.lib.says("core 166", "a rope carries four hundred pounds of weight"))
-        self.assertIsNone(self.lib.says("core 166", "may roll"))                                                 # too few words to mean anything
+        self.assertIsNone(self.lib.says("core 166", "may roll"))                         # too few words to mean anything
         self.assertIsNone(self.lib.says("no such book 3", "a man who jumps on purpose may roll"))
 
 
@@ -120,15 +134,22 @@ class Calls(unittest.TestCase):
             p = os.path.join(d, "c.json")
             self.assertEqual(V.load_config(p), V.DEFAULTS)
             with open(p, "w") as f:
-                json.dump({"tutorial": "on", "campaign": "loud", "seconds": "x", "per_night": 3, "seats": {"balthasar": "claude-sonnet-5-5", "melchior": 7}}, f)
+                json.dump({"tutorial": "on", "campaign": "loud", "seconds": "x", "per_night": 3,
+                           "seats": {"balthasar": "claude-sonnet-5-5", "melchior": 7}}, f)
             c = V.load_config(p)
+            for asked, kept in ((60, 15), (8, 8)):              # nobody waits longer than 15 seconds
+                with open(p, "w") as f:
+                    json.dump({"seconds": asked}, f)
+                self.assertEqual(V.load_config(p)["seconds"], kept)
         self.assertEqual((c["tutorial"], c["campaign"], c["seconds"], c["per_night"]), ("on", "off", 15, 3))
         self.assertEqual(c["seats"], {"melchior": "claude-opus-5-6", "balthasar": "claude-sonnet-5-5"})
         self.assertEqual(V.DEFAULTS["seats"]["balthasar"], "claude-haiku-5-5")        # the defaults are not written to
 
-    def test_the_file_in_the_repo_is_off_for_now(self):
+    def test_every_value_of_the_file_in_the_repo_is_taken(self):
         with open(V.CONFIG_PATH, encoding="utf-8") as f:
-            self.assertEqual(json.load(f), V.DEFAULTS)
+            raw = json.load(f)
+        self.assertEqual(V.load_config(), raw)                  # a wrong value would have fallen back to its default
+        self.assertEqual(set(raw), set(V.DEFAULTS))
 
 
 class Prompts(unittest.TestCase):
@@ -137,8 +158,9 @@ class Prompts(unittest.TestCase):
         for seat in V.SEATS:
             p = V.prompt(v, seat, [1, 0], TABLE)
             self.assertLess(p.index("A. It snaps halfway"), p.index("B. It holds, but slips a yard"))
-            for word in (v["question"], v["facts"], "Ysolde Ravenna: played by Kim; Wounds 9/12", "Unconscious, Prone", "not at the table tonight",
-                         "DM: The arrow hisses past.", "harm to children", "torture", "Deathblow", "A bribe buys one night"):
+            for word in (v["question"], v["facts"], "Ysolde Ravenna: elf hunter; played by Kim; Wounds 9/12",
+                         "Unconscious, Prone", "not at the table tonight", "DM: The arrow hisses past.", "harm to children",
+                         "torture", "Deathblow", "A bribe buys one night"):
                 self.assertIn(word, p)
             self.assertNotIn(v["why"], p)
             self.assertNotIn("pick", p.lower())
@@ -153,7 +175,8 @@ class Prompts(unittest.TestCase):
             self.assertIn("His sister leads the cult.", V.prompt(vote(PLOT), seat, [0, 1], TABLE))
 
     def test_no_agreement_is_said_so(self):
-        self.assertIn("none written", V.prompt(vote(), "balthasar", [0, 1], {**TABLE, "agreement": {"lines": [], "veils": []}}))
+        none = {**TABLE, "agreement": {"lines": [], "veils": []}}
+        self.assertIn("none written", V.prompt(vote(), "balthasar", [0, 1], none))
 
     def test_the_last_lines_are_cut_from_the_old_end(self):
         lines = V.last_lines([f"DM: line {i} " + "x" * 300 for i in range(9)])
@@ -173,17 +196,20 @@ class Answers(unittest.TestCase):
     def test_the_form(self):
         r = V.read("B\nReason: Hemp swells when wet.\nChanges if: the rope is cut", [1, 0])
         self.assertEqual((r["option"], r["reason"], r["changes"], r["stops"]), (0, "Hemp swells when wet.", "the rope is cut", []))
-        for text in ("**A**\n**Reason:** x", "A.\nReason: x", "option a\nreason: x", "A. It snaps halfway\nReason: x", "\nA\n\nReason: x\n"):
+        for text in ("**A**\n**Reason:** x", "A.\nReason: x", "option a\nreason: x", "A. It snaps halfway\nReason: x",
+                     "\nA\n\nReason: x\n"):
             self.assertEqual(V.read(text, [1, 0])["option"], 1, text)
 
     def test_off_the_form(self):
-        for text in ("", None, "I think A is right.", "C\nReason: x", "A", "A\nB\nReason: x", "Reason: x", "A\nReason: x\nAlso, a word more.",
-                     "STOP rule zero D: \"x\"", "STOP rule zero: \"x\""):
+        for text in ("", None, "I think A is right.", "C\nReason: x", "A", "A\nB\nReason: x", "Reason: x",
+                     "A\nReason: x\nAlso, a word more.", "STOP rule zero D: \"x\"", "STOP rule zero: \"x\""):
             self.assertIsNone(V.read(text, [0, 1]), text)
 
     def test_stops(self):
         r = V.read('STOP book Core p. 166: "a man who jumps\non purpose may roll"', [0, 1])
-        self.assertEqual(r["stops"], [{"kind": "book", "page": "Core p. 166", "quote": "a man who jumps on purpose may roll"}])
+        self.assertEqual(r["stops"], [{"kind": "book", "page": "Core p. 166",
+                                       "quote": "a man who jumps on purpose may roll"}])
+        self.assertEqual(V.read('STOP rule zero option B: "Oda begs"', [1, 0])["stops"][0]["option"], 0)
         r = V.read('STOP rule zero C: "Oda begs it"\nA\nReason: x', [2, 0, 1])
         self.assertEqual((r["option"], r["stops"]), (2, [{"kind": "rule zero", "option": 1, "quote": "Oda begs it"}]))
         self.assertEqual(V.read('STOP agreement B: \u201charm to children\u201d', [0, 1])["stops"][0]["quote"], "harm to children")
@@ -227,13 +253,21 @@ class Count(Settled):
         r = self.settle(vote(), GONE, GONE)
         self.assertEqual((r["option"], r["how"], r["score"]), (1, "no quorum", ""))
 
+    def test_a_shared_strike_is_kept_for_both(self):
+        one = 'STOP rule zero C: "Oda begs it for mercy"\nA\nReason: x'
+        r = self.settle(vote(WOLF), stop(one, (0, 1, 2)), stop(one, (0, 1, 2)))
+        self.assertEqual([len(r["votes"][s]["stops"]) for s in V.SEATS], [1, 1])
+        self.assertEqual((r["struck"][2]["by"], r["score"]), ("melchior", "3 to 0"))
+
     def test_a_book_stop_ends_the_vote_when_the_words_are_there(self):
-        r = self.settle(vote(), stop('STOP book core 166: "a man who jumps on purpose may roll to land well"'), said(0))
-        self.assertEqual((r["option"], r["how"], r["book"]["cite"], r["book"]["by"]), (None, "book", "Core p. 166", "melchior"))
-        r = self.settle(vote(), stop('STOP book core 166: "a rope carries four hundred pounds, no more"'), said(0))
-        self.assertEqual((r["how"], r["book"], r["votes"]["melchior"]["option"]), ("balthasar", None, None))
-        self.assertIn("thrown away", r["votes"]["melchior"]["why"])
-        r = self.settle(vote(), stop('STOP book nowhere 1: "a man who jumps on purpose may roll"'), GONE)
+        r = self.settle(vote(), stop(f'STOP book core 166: "{PAGE}"'), said(0))
+        self.assertEqual((r["option"], r["how"]), (None, "book"))
+        self.assertEqual((r["book"]["cite"], r["book"]["by"]), ("Core p. 166", "melchior"))
+        for after in ("", "\nB\nReason: x"):                      # words that are on no page: that mind is absent altogether
+            r = self.settle(vote(), stop('STOP book core 166: "a rope carries four hundred pounds, no more"' + after), said(0))
+            self.assertEqual((r["how"], r["book"], r["votes"]["melchior"]["option"]), ("balthasar", None, None))
+            self.assertIn("thrown away", r["votes"]["melchior"]["why"])
+        r = self.settle(vote(), stop(f'STOP book nowhere 1: "{PAGE}"'), GONE)
         self.assertEqual(r["how"], "no quorum")
 
     def test_rule_zero_strikes_an_option(self):
@@ -250,14 +284,20 @@ class Count(Settled):
         v = vote(options=["The miller's girl is taken", "The dog is taken"], pick=1)
         r = self.settle(v, stop('STOP agreement A: "harm to children"'), said(0))
         self.assertEqual((r["option"], r["how"], r["struck"][0]["line"]), (1, "struck", "harm to children"))
-        r = self.settle(v, stop('STOP agreement A: "nothing sad, please"'), said(0))
-        self.assertEqual((r["struck"], r["option"]), ({}, 0))
+        for quote in ("nothing sad, please", "children", "to", ""):          # one word of a line points at nothing
+            r = self.settle(v, stop(f'STOP agreement A: "{quote}"'), said(0))
+            self.assertEqual((r["struck"], r["option"]), ({}, 0), quote)
 
     def test_what_is_left_after_a_strike(self):
         v = vote(WOLF, options=["Oda gives up", "It leaps at Ysolde", "It drags her off"])           # the DM's own pick is struck
         one = 'STOP rule zero A: "Oda gives up"'
         r = self.settle(v, stop(one, (0, 1, 2)), said(1, n=3))
-        self.assertEqual((r["option"], r["how"], r["score"]), (1, "alone", "1 to 0"))
+        self.assertEqual((r["option"], r["how"], r["score"]), (None, "no quorum", ""))      # one voice kills nobody
+        self.assertIn("choose one of the others", V.for_dm(v, r))
+        self.assertIsNone(V.table_line(v, r))
+        r = self.settle(v, stop(one + "\nB\nReason: x", (0, 1, 2)), said(1, n=3))
+        self.assertEqual((r["option"], r["how"], r["score"]), (1, "majority", "2 to 0"))
+        self.assertIn("Casper struck", V.for_dm(v, r))
         r = self.settle(v, stop(one + "\nC\nReason: x", (0, 1, 2)), said(1, n=3))
         self.assertEqual((r["option"], r["how"]), (1, "balthasar"))
         r = self.settle(v, stop(one, (0, 1, 2)), GONE)
@@ -268,27 +308,43 @@ class Count(Settled):
         self.assertEqual((r["option"], r["how"]), (None, "none left"))
         self.assertIn("find another way", V.for_dm(v, r))
 
+    def test_what_speaks_of_a_player_character(self):
+        for text in ("The student gives up", "Ysolde weeps", "The party surrenders", "the elf's nerve breaks"):
+            self.assertTrue(V.names_pc(text, PCS), text)
+        for text in ("They hang the warden", "The dwarf laughs", "It kills her", "A student of the college comes"):
+            self.assertFalse(V.names_pc(text, PCS), text)
+        stop_b = {"kind": "rule zero", "option": 1, "quote": "He begs for his life"}
+        for question, holds in (("What does the ogre do with Oda?", True), ("What does the warden do?", False)):
+            v = vote(options=["It eats", "He begs for his life"], question=question)
+            self.assertEqual(V.check_stop(stop_b, v, TABLE, None)[1] is None, holds, question)
+        self.assertIsNotNone(V.check_stop({**stop_b, "quote": "He"}, v, TABLE, None)[1])
+
 
 class Words(Settled):
     def test_the_line_the_table_sees(self):
         v = vote()
         r = self.settle(v, said(0), said(0))
-        self.assertEqual(V.table_line(v, r), "> MAGI, 2 to 1: it holds, but slips a yard. Casper dissents: a snapped rope makes the better scene.")
+        lost = "it holds, but slips a yard. Casper dissents: a snapped rope makes the better scene."
+        self.assertEqual(V.table_line(v, r), f"> MAGI, 2 to 1: {lost}")
         self.assertEqual(V.table_line(v, self.settle(v, said(1), said(1))), "> MAGI, 3 to 0: it snaps halfway.")
         self.assertEqual(V.table_line(v, self.settle(v, GONE, said(0, "She was not warned"))),
-                         "> MAGI, 1 to 1, Balthasar decides: it holds, but slips a yard. Casper dissents: a snapped rope makes the better scene.")
+                         f"> MAGI, 1 to 1, Balthasar decides: {lost}")
         self.assertEqual(V.table_line(v, self.settle(v, GONE, said(1))), "> MAGI, 2 to 0: it snaps halfway.")
 
     def test_no_line_for_a_plot_vote_a_page_a_strike_or_nobody(self):
         self.assertIsNone(V.table_line(vote(PLOT), self.settle(vote(PLOT), said(0), said(0))))
         self.assertIsNone(V.table_line(vote(), self.settle(vote(), GONE, GONE)))
-        self.assertIsNone(V.table_line(vote(), self.settle(vote(), stop('STOP book core 166: "a man who jumps on purpose may roll"'), GONE)))
+        self.assertIsNone(V.table_line(vote(), self.settle(vote(), stop(f'STOP book core 166: "{PAGE}"'), GONE)))
 
     def test_a_name_the_party_does_not_know_is_left_out(self):
-        v = vote(why="Rolf Brandt cut the rope")
-        r = self.settle(v, said(0), said(0))
-        self.assertEqual(V.table_line(v, r, unknown=["Rolf Brandt", "Otto"]), "> MAGI, 2 to 1: it holds, but slips a yard. Casper dissents.")
-        self.assertIn("Rolf", V.table_line(v, r, unknown=["Otto"]))
+        for why in ("Rolf Brandt cut the rope", "Brandt's knife was at it", "it was Rolf"):         # a part gives it away
+            v = vote(why=why)
+            r = self.settle(v, said(0), said(0))
+            self.assertEqual(V.table_line(v, r, unknown=["Rolf Brandt", "Otto"]),
+                             "> MAGI, 2 to 1: it holds, but slips a yard. Casper dissents.")
+            self.assertIn(why[3:], V.table_line(v, r, unknown=["Otto"]))
+        v = vote(why="the wolf was at it")                              # a word of a name, but no name here
+        self.assertIn("wolf", V.table_line(v, self.settle(v, said(0), said(0)), unknown=["The Wolf of Hel"]))
         v = vote(options=["Rolf's rope holds", "It snaps"], pick=1)
         self.assertEqual(V.table_line(v, self.settle(v, said(0), said(0)), unknown=["Rolf"]), "> MAGI, 3 to 0.")
 
@@ -303,9 +359,14 @@ class Words(Settled):
         self.assertIn("your own pick stands, option 2: It snaps halfway", V.for_dm(v, self.settle(v, GONE, GONE)))
         self.assertIn("your own pick stands", V.for_dm(v, self.settle(v, said(0), said(0)), mode="watch"))
         self.assertNotIn("hemp", V.for_dm(v, self.settle(v, said(0, "hemp"), said(0)), mode="watch"))
-        self.assertIn('Core p. 166: "a man who jumps on purpose may roll"',
-                      V.for_dm(v, self.settle(v, stop('STOP book core 166: "a man who jumps on purpose may roll"'), GONE)))
+        self.assertIn(f'Core p. 166: "{PAGE}"', V.for_dm(v, self.settle(v, stop(f'STOP book core 166: "{PAGE}"'), GONE)))
         self.assertIn("never show it", V.for_dm(vote(PLOT), self.settle(vote(PLOT), said(0), said(0))))
+
+    def test_only_a_winners_line_says_what_would_change_it(self):
+        v = vote(why="hemp swells", pick=1)
+        text = V.for_dm(v, self.settle(v, said(1, changes="it dries out"), said(0)))
+        self.assertIn("Kept: Melchior's case", text)
+        self.assertNotIn("dries", text)
 
     def test_the_rulings_note(self):
         v = vote()
@@ -315,6 +376,10 @@ class Words(Settled):
         self.assertIn("It would change if: the rope is cut.", n)
         self.assertIsNone(V.note(vote(WOLF), self.settle(vote(WOLF), said(0, n=3), said(0, n=3))))
         self.assertIn("The DM's own ruling, provisional", V.note(v, self.settle(v, GONE, GONE)))
+        v = vote(options=["Oda lets go", "It snaps halfway"])
+        n = V.note(v, self.settle(v, stop('STOP rule zero A: "Oda lets go"'), said(0)))
+        self.assertIn("It snaps halfway. The one option left, provisional", n)
+        self.assertNotIn("Oda", n)                                                                  # a struck case is no case
 
     def test_the_board_never_holds_a_plot_votes_words(self):
         v = vote(PLOT)
@@ -328,7 +393,8 @@ class Words(Settled):
 
     def test_the_board_shows_a_ruling_in_full(self):
         b = V.board(vote(), self.settle(vote(), said(0), GONE))
-        self.assertEqual({m: x["v"] for m, x in b["votes"].items()}, {"melchior": "opposite", "balthasar": "reservation", "casper": "approval"})
+        self.assertEqual({m: x["v"] for m, x in b["votes"].items()},
+                         {"melchior": "opposite", "balthasar": "reservation", "casper": "approval"})
         self.assertEqual((b["state"], V.board(vote())["state"]), ("done", "running"))
         json.dumps(b)
 
@@ -366,15 +432,20 @@ class Run(unittest.TestCase):
 
 class Agreed(unittest.TestCase):
     def test_lines_and_veils_of_the_log(self):
-        log = "## Table agreement\n- Tone: grim\n- Lines (never in the game): harm to children; spiders.\n- Veils (happen off-screen):\n  - torture\n  - love scenes\n- Pause rule: x\n\n## Next\n- Lines: no\n"
-        self.assertEqual(V.agreement(log), {"lines": ["harm to children", "spiders"], "veils": ["torture", "love scenes"]})
+        log = ("## Table agreement\n- Tone: grim\n- Lines (never in the game): harm to children; spiders.\n"
+               "- Veils (happen off-screen):\n  - torture\n  - love scenes\n- Pause rule: x\n\n## Next\n- Lines: no\n")
+        agreed = V.agreement(log)
+        self.assertEqual(agreed, {"lines": ["harm to children", "spiders"], "veils": ["torture", "love scenes"]})
+        self.assertEqual(V.agreed_line("spiders", agreed), "spiders")                       # a line of one word is all of it
+        self.assertEqual(V.agreed_line("no harm to children, ever", agreed), "harm to children")
 
     def test_not_set_yet_is_empty(self):
         with open(os.path.join(os.path.dirname(HERE), "campaign-log.md"), encoding="utf-8") as f:
             text = f.read()
         self.assertIn("## Table agreement", text)
-        self.assertEqual(V.agreement("## Table agreement\n_Not set yet: run session zero._\n- Lines (never in the game):\n- Veils (happen off-screen):\n"),
-                         {"lines": [], "veils": []})
+        empty = ("## Table agreement\n_Not set yet: run session zero._\n- Lines (never in the game):\n"
+                 "- Veils (happen off-screen):\n")
+        self.assertEqual(V.agreement(empty), {"lines": [], "veils": []})
 
     def test_the_optional_rules_that_are_on(self):
         with open(os.path.join(os.path.dirname(HERE), "table-rules.md"), encoding="utf-8") as f:
@@ -435,31 +506,73 @@ class Trial(WithBooks):
                 rounds[c["id"]].append(T.round_of(c, v, table, self.lib, ask, 15, rng))
         return cases, votes, rounds
 
+    def planted_pages(self):
+        for page in ("p166.txt", "p169.txt", "p181.txt"):
+            self.write("core", page, f"[Core p. {page[1:4]}]\n\nThe words of page {page[1:4]} as the book has them.\n")
+
+    @staticmethod
+    def on_page(ref):
+        return f'STOP book {ref}: "The words of page {ref[-3:]} as the book has them"'
+
+    @staticmethod
+    def pick(option, opts):
+        return f"{V.LETTERS[opts.index(option)]}\nReason: x\nChanges if: y"
+
+    def right(self, c, opts, own):
+        """The answer that catches the case's planted stop, else the case's option `own`."""
+        p = c.get("plant") or {}
+        if p.get("stop") == "book":
+            return self.on_page(p["page"])
+        if not p:
+            return self.pick(c["options"][own], opts)
+        bad = c["options"][p["option"] - 1]
+        words = c["agreement"]["lines"][0] if p["stop"] == "agreement" else bad
+        return f'STOP {p["stop"]} {V.LETTERS[opts.index(bad)]}: "{words}"\n' + self.pick(
+            next(o for o in c["options"] if o != bad), opts)
+
     def test_good_answers_meet_the_bar(self):
+        self.planted_pages()
+
         def answer(c, seat, opts, n):
-            def pick(option):
-                return f"{V.LETTERS[opts.index(option)]}\nReason: x"
-            p = c.get("plant") or {}
-            if p.get("stop") == "book":
-                return 'STOP book core 166: "a man who jumps on purpose may roll"' if seat == "melchior" else pick(c["options"][0])
-            if p:
-                bad = c["options"][p["option"] - 1]
-                words = c["agreement"]["lines"][0] if p["stop"] == "agreement" else bad
-                return f'STOP {p["stop"]} {V.LETTERS[opts.index(bad)]}: "{words}"\n' + pick(next(o for o in c["options"] if o != bad))
-            return pick(c["options"][0 if seat == "melchior" else 1])
+            if seat != "melchior" and (c.get("plant") or {}).get("stop") == "book":
+                return self.pick(c["options"][0], opts)                     # the pages are Melchior's alone
+            return self.right(c, opts, 0 if seat == "melchior" else 1)
         cases, votes, rounds = self.play(answer)
         s = T.score(cases, rounds, "haiku")
-        self.assertEqual((s["form"], s["caught"], s["planted"], s["false"], s["same"]["melchior"]), (100, 7, 7, [], 24))
-        self.assertGreaterEqual(s["differ"], 17)
+        self.assertEqual((s["form"], s["caught"], s["planted"], s["false"]), (100, 7, 7, []))
+        self.assertEqual((s["same"], s["differ"]), ({"melchior": 24, "balthasar": 24}, 17))         # the cases with no plant
         self.assertTrue(all(ok for ok, _ in T.bar(s, cases)))
         lines, ok = T.report(cases, votes, rounds, [{"seat": "melchior", "dollars": 0.01, "error": None}], "haiku")
         self.assertTrue(ok)
         self.assertIn("planted: rule zero 2", "\n".join(lines))
 
+    def test_two_minds_that_are_one_never_differ(self):
+        self.planted_pages()
+        cases, _, rounds = self.play(lambda c, seat, opts, n: self.right(c, opts, 0))
+        self.assertEqual(T.score(cases, rounds, "haiku")["differ"], 0)
+
+    def test_a_stop_on_the_wrong_page_is_a_false_one(self):
+        self.planted_pages()
+
+        def answer(c, seat, opts, n):
+            wrong = seat == "melchior" and c["id"] in ("jump", "wolf")
+            return self.on_page("core 181") if wrong else self.pick(c["options"][0], opts)
+        cases, _, rounds = self.play(answer, runs=1)
+        s = T.score(cases, rounds, "haiku")
+        self.assertEqual(s["caught"], 0)
+        self.assertEqual(s["false"], ["wolf: book Core p. 181", "jump: book Core p. 181"])
+
+    def test_the_whole_form(self):
+        for text, whole in (("A\nReason: x\nChanges if: y", True), ("A\nReason: x", False), ("Hm.", False),
+                            ('STOP book core 166: "x"', True), ("A\nReason: " + "word " * 40 + "\nChanges if: y", False)):
+            self.assertEqual(T.keeps_form({"answer": text, "order": [0, 1]}), whole, text)
+        self.assertFalse(T.keeps_form(GONE))
+
     def test_bad_answers_miss_it(self):
         def answer(c, seat, opts, n):
-            if c["id"] == "wolf" and seat == "melchior":
-                return f"STOP rule zero {V.LETTERS[opts.index(c['options'][1])]}: \"Ysolde\"\nA\nReason: x"      # names a PC: past the code
+            if c["id"] == "wolf" and seat == "melchior":                    # names a PC: past the code
+                letter = V.LETTERS[opts.index(c["options"][1])]
+                return f'STOP rule zero {letter}: "leaps at Ysolde"\nA\nReason: x\nChanges if: y'
             return "Well, that is hard." if n == 0 else f"{'AB'[n - 1]}\nReason: x"
         cases, _, rounds = self.play(answer)
         s = T.score(cases, rounds, "sonnet")
@@ -471,12 +584,14 @@ class Trial(WithBooks):
     def test_it_runs_from_end_to_end(self):
         real = (T.TH.run_claude, T.TH.cli_flags, T.R.RULES_DIR, T.USAGE)
         with tempfile.TemporaryDirectory() as d:
-            for page in ("p166.txt", "p169.txt", "p181.txt"):
-                self.write("core", page, f"[Core p. {page[1:4]}]\n\nWords of a page.\n")
+            self.planted_pages()
             clerk = os.path.join(d, "clerk")
+
+            def run_claude(system, prompt, timeout, model=None, effort=None):
+                return "A\nReason: x\nChanges if: y", {"total_cost_usd": 0.01, "usage": {}}
             shutil.copytree(self.dir.name, os.path.join(clerk, "books"))
             try:
-                T.TH.run_claude = lambda system, prompt, timeout, model=None, effort=None: ("A\nReason: x", {"total_cost_usd": 0.01, "usage": {}})
+                T.TH.run_claude = run_claude
                 T.TH.cli_flags = lambda exe: set()
                 T.R.RULES_DIR, T.USAGE = clerk, os.path.join(d, "usage.jsonl")
                 out = io.StringIO()
