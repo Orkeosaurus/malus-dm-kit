@@ -449,8 +449,10 @@ Where the code settled what the brief left open:
   flags under `buildBin`, so a binned one is found by its id.
 - **The system writes a sheet's size back to its tokens at every update of the sheet** (fourth PC run, at 53f9a86e: a
   player's horse, told on its sheet that it is hitched, was two squares wide again until the wagon next moved). In harness
-  or at a handle a token keeps its squares (`vehicle.js` `onPreUpdateToken`). A player's own two horses in harness are held
-  by a vehicle before they are anyone's: nobody is told to step off.
+  or at a handle a token keeps its squares: Foundry 14 makes a movement of a change of size too, and `vehicle.js`
+  `onPreMove` refuses it. In `preUpdateToken` it is too late: the movement is made, with x and y filled in (fifth run, at
+  98c8586a). A player's own two horses in harness are held by a vehicle before they are anyone's: nobody is told to step
+  off.
 
 ## Readings told to Dustin, not asked
 
