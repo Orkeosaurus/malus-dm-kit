@@ -1,7 +1,8 @@
 # Brief: driven vehicles (carts, wagons, coaches, litters and river boats)
 
-Status: READY. Dustin answered "recc with one reservation. the norsca rulebook i have has a lot of sailing rules." to
-all 13 round 1 questions (2026-12-23, 4:36 AM ET), and "recc. i would make sailing a whole other build considering how
+Status: **Build 1 LIVE, PASSED 2026-12-24** on its sixth PC run (`main` d333667e to 1099371c; Dustin's card "Yes, in its
+turn", 03:19 UTC; thread "Build driven vehicles Build 1"). Builds 2 and 3 READY, not started.
+Dustin answered "recc with one reservation. the norsca rulebook i have has a lot of sailing rules." to all 13 round 1 questions (2026-12-23, 4:36 AM ET), and "recc. i would make sailing a whole other build considering how
 big it is in sea of claws." to round 2 (4:38 AM ET). Every answer under "Decisions" is his decision: do not re-ask.
 Spec issue: #131.
 Thread: "Design driven vehicles: carts, wagons, boats" (design, 2026-12-23 ET, Opus 5.6 at extra-high effort).
@@ -411,7 +412,13 @@ patrol boat's numbers; a hired barge's fares.
 
 Watch list (a real table): the first journey in the party's own wagon; a player who drives a whole fight; the first runaway.
 
-## Build 1 as built (2026-12-23, before its PC step)
+## Build 1 as built (2026-12-23; PC step PASSED 2026-12-24)
+
+**The passing run, at 1099371c:** `test-vehicles.mjs` 94 PASS 0 FAIL (307 s), `test-skycraft.mjs` 77/0, the Sandbox check 208
+green, no campaign PC's sheet changed. Not run again after the last fix, which touched `vehicle.js` alone: mounts 67/0 and
+token stacking 56/0 at 98c8586a, the table rules 37/0 at d333667e.
+**Left:** the pictures. Every vehicle wears the one cart picture until `test-vehicles.mjs --pictures` has fetched the free
+Forgotten Adventures wagons (87 files, 1.7 MB) and `PICTURES` in `vehicle-drive.js` names them.
 
 Where the code settled what the brief left open:
 

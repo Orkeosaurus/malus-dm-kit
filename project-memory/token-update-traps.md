@@ -1,0 +1,28 @@
+---
+name: token-update-traps
+description: Foundry 14 + WFRP4e 10.1.2 token and sheet update traps; read before code that moves tokens
+metadata:
+  type: reference
+---
+
+Learned in the six PC runs of driven vehicles Build 1 (12-24, [[vehicles-b1-build]]). All proved on the PC.
+
+- **A covered window sees tokens late.** The Gamemaster window behind another window draws no walk to its end: `td.x`, `td.width`
+  and `token.center` stay one move behind. Read `td._source`. Vehicle, mount and skycraft code does; `fight-table.js` `catchUp`
+  sets late tokens down before an NPC's attack (the system measures a shot between drawn centers). **Still reading the drawn
+  place: `npc.js` `box` (reach, Engaged), `fight-blast.js`, `do.js`.** A likely cause of #133 "Engaged with: nobody" (its point
+  3, "not explained yet"); not proved, not told on the issue.
+- **The system writes a sheet's size back to its tokens at every update of the sheet** (`checkSize`), so any status or flag on a
+  horse makes its token 2 squares wide again.
+- **Foundry 14 judges a change of size as a movement:** x, y, elevation, width and height are filled in before `preUpdateToken`
+  sees them. To keep a size, return `false` from `preMoveToken` when x and y are unchanged (`vehicle.js` `onPreMove`). The
+  cloud's mock (`tools/test/small-foundry.mjs`) does the same now.
+- **Changing a character's advances opens the system's Experience dialog** and hangs in a window nobody watches: pass
+  `skipExperienceChecks: true`.
+- A sheet put in the Build bin keeps its flags under `buildBin`: find a binned one by its id.
+- The Encumbrance penalty on a vehicle is a plain number (28 for -28).
+
+**For PC tests:** reload the Gamemaster window AFTER the deploy (`reload-gm.mjs --if-stale`, then `--check`); it needs one
+click from Dustin before sound works again. A narrator file's BUILD string goes up with every fix, or `--check` cannot tell.
+
+Related: [[pc-step]], [[token-stacking-build]], [[fight-desk-start-build]], [[engaged-status-build]]
