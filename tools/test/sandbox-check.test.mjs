@@ -175,3 +175,9 @@ test("check.json: every bridge endpoint is one the bridge serves", () => {
     else assert.ok(gets.includes(`self.path.startswith("${p}")`), `GET ${p}`);
   }
 });
+
+test("check.json: a line that expects a capital Refused has its own bad, or judge takes the refusal for a fault", () => {
+  const wants = C.lines.filter((l) => l.macro && /^\^Refused/.test(l.expect ?? ""));
+  assert.ok(wants.length >= 2, "the lines are read");
+  assert.deepEqual(wants.filter((l) => !l.bad || new RegExp(l.bad, "im").test("Refused: no")).map((l) => l.id), []);
+});

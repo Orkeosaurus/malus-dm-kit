@@ -49,23 +49,33 @@ const isVehicle = (a) => a?.type === "vehicle";
 const isBoat = (a) => isVehicle(a) && !isSkycraft({ type: a.type, vehicleType: a.system?.vehicleType, name: a.name }) && !a.flags?.world?.[LAND]?.sheet &&
   !(vehicleOf(a.name) && !numberIn(a.system?.details?.move?.sail) && !numberIn(a.system?.details?.move?.oars));
 export const voyageOf = (boat) => boat?.flags?.world?.[FLAG] ?? null;
+// The Dwarfs book's ships under steam ("Watercraft"), by the sheet each was made from: the crew its table gives (their sheets
+// carry none), a sealed hull on those that go to sea, and the steel ram of "all Dwarf ships other than the gunboat"
+const DWARF_STEAM = [["gKX4ACCnmuuNdA4y", /steam barge/i, { crew: 4, ram: true }], ["YBap2SdTac1i6dpX", /gunboat/i, { crew: 8 }],
+  ["cv3J5LOjkhxKYJLA", /monitor/i, { crew: 20, ram: true, sealed: true }], ["NoEyipqMm7I9rezt", /ironclad/i, { crew: 75, ram: true, sealed: true }],
+  ["876p1V4YrvyTDSdf", /dreadnought/i, { crew: 120, ram: true, sealed: true }], ["r3yPPM2qiJtZMI2o", /submersible|nautilus/i, { crew: 20, ram: true, sealed: true }]];
+const isDwarf = (boat) => /wfrp4e-dwarfs/.test(boat?._stats?.compendiumSource ?? "");
+// -> {crew, ram, sealed} | null for any other boat
+export function dwarfSteam(boat) {
+  const id = String(boat?._stats?.compendiumSource ?? "").split(".").at(-1);
+  return isDwarf(boat) ? (DWARF_STEAM.find(([sheet]) => sheet === id) ?? DWARF_STEAM.find(([, name]) => name.test(boat.name)))?.[2] ?? null : null;
+}
+// The sheet's Move (WFRP4e 10.1.2): {value, sail, oars, custom: each {value, crew: the hands it takes}, primary}.
 // what she can do as she lies in the water. base: the sheet's Move for the way she goes; m: with her load, her fouling and
 // what is snagged on her taken off; man: SL on a Manoeuvre Test; handling: SL on every Boat Handling Test
 export function hullOf(boat, how, v = voyageOf(boat)) {
   const sys = boat?.system ?? {}, d = sys.details ?? {}, st = sys.status ?? {}, mv = d.move ?? {};
-  const base = how === "sail" ? numberIn(mv.sail) : how === "oars" ? numberIn(mv.oars) : numberIn(mv.engine) ?? numberIn(mv) ?? numberIn(mv.sail);
-  const trim = CREW.trim?.(boat) ?? { m: 0, man: 0, handling: 0 };   // a big ship's guns all on one side
+  const base = how === "sail" ? numberIn(mv.sail) : how === "oars" ? numberIn(mv.oars) : numberIn(mv.custom) ?? numberIn(mv) ?? numberIn(mv.sail);
+  const steam = dwarfSteam(boat), trim = CREW.trim?.(boat) ?? { m: 0, man: 0, handling: 0 };   // a big ship's guns all on one side
   const load = E.overload(numberIn(st.encumbrance?.current), numberIn(st.carries?.max) ?? numberIn(st.encumbrance?.max));
   const foul = E.fouling(boat?.flags?.world?.[FOUL]), snag = v?.snagged ? E.snagged(d.size?.value ?? "sml") : { man: 0, m: 0 };
   return { base, m: Math.max(0, (base ?? 0) + load.m + foul.m + snag.m + trim.m), man: (numberIn(d.man) ?? 0) + load.man + foul.man + snag.man + trim.man, handling: foul.handling + trim.handling, unfit: load.unfit,
     t: numberIn(sys.characteristics?.t) ?? 0, tb: numberIn(sys.characteristics?.t?.bonus) ?? Math.floor((numberIn(sys.characteristics?.t) ?? 0) / 10),
     w: numberIn(st.wounds) ?? 0, max: numberIn(st.wounds?.max) ?? 0, enc: numberIn(st.encumbrance?.current) ?? 0,
-    crew: how === "oars" ? numberIn(mv.oars?.minCrew) : numberIn(mv.sail?.minCrew), dwarf: /wfrp4e-dwarfs/.test(boat?._stats?.compendiumSource ?? ""),
-    ram: [...(boat?.items ?? [])].some((i) => /^ram\b/i.test(i.name ?? "")) };
+    crew: numberIn((how === "oars" ? mv.oars : how === "engine" && numberIn(mv.custom) ? mv.custom : mv.sail)?.crew) ?? steam?.crew ?? null, dwarf: isDwarf(boat),
+    ram: !!steam?.ram || [...(boat?.items ?? [])].some((i) => /^ram\b/i.test(i.name ?? "")) };
 }
-// "All Dwarf ships are steam powered" and "not dependent on the wind" (Dwarfs, "Watercraft"; their Longship is the one of old)
-export const dwarfSteam = (boat) => hullOf(boat, "sail").dwarf && /gunboat|steam|monitor|ironclad|dreadnought|submersible|nautilus/i.test(boat.name);
-// how she goes when nobody says
+// how she goes when nobody says: "all Dwarf ships are steam powered" and "not dependent on the wind" (their Longship is the one of old)
 export const goesBy = (boat) => (dwarfSteam(boat) ? "engine" : hullOf(boat, "sail").base ? "sail" : "oars");
 // Damage to the hull: boat.js's way when it is there (its Criticals, holes and sinking), else the Wounds alone
 export async function hurt(boat, damage, { ap = 0, loc = "hull", why = "" } = {}) {
