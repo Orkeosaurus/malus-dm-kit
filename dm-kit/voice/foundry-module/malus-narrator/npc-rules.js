@@ -541,11 +541,11 @@ export const AGE_SHOWN = 3600;              // a state older than an hour of gam
 
 // "> Move: <who> to <place>[, walk | run | charge | disengage | flee | fly][, won][, no free attack][, not engaged]
 //   [, with the key][, shut][, then <doing words>]"; leaving: "> Move: <who> out[ by <way in>]" (or "to out ...")
-// -> {who, to, by?, how: {walk?, run?, charge?, disengage?, flee?, fly?, won?, noFree?, notEngaged?, up?: yards, land?,
+// -> {who, to, by?, how: {walk?, run?, trot? (a vehicle's team, #131), charge?, disengage?, flee?, fly?, won?, noFree?, notEngaged?, up?: yards, land?,
 //     noTest?}, key, shut, then}. Skycraft and fliers (mounts #111 Build 3): "N yards up" (or "up N yards") rises to that
 //     height, "land" (or "down") comes down, "no test" is the DM's ruling with no take-off or landing test (sky.js).
 export const MOVE_LINE = /^>\s*Move\s*:\s*(.+)$/i;
-const HOW_WORDS = [[/^walk(?:s|ing)?$/, "walk"], [/^run(?:s|ning)?$/, "run"], [/^charg(?:e|es|ing)$/, "charge"],
+const HOW_WORDS = [[/^walk(?:s|ing)?$/, "walk"], [/^run(?:s|ning)?$/, "run"], [/^trot(?:s|ting)?$/, "trot"], [/^charg(?:e|es|ing)$/, "charge"],
   [/^disengag(?:e|es|ing)$/, "disengage"], [/^flee(?:s|ing)?$/, "flee"], [/^fl(?:y|ies|ying)$/, "fly"], [/^(?:it\s+)?won(?:\s+the\s+test)?$/, "won"],
   [/^no\s+free\s+attacks?$/, "noFree"], [/^not\s+engaged$/, "notEngaged"]];
 export function parseMoveLine(line) {

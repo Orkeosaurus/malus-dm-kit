@@ -29,9 +29,9 @@ is left off the tracker unless the DM's `> Combat: start` line names them. Have 
 
 **Not seen live yet:** the desk's `> (quiet)` answer (unit tests only).
 
-**Seen in the PC run, not this build's, not looked into, not filed:** the turn sheets read "Engaged with: nobody" even after
-melee blows (desk fights since 12-08 mostly show it; `npc.js sheetFacts`); the bandit was told as running out into the
-street while his token stayed put ("walled off from there").
+**Seen in the PC run, not this build's, filed as #133 (Dustin 12-23 "file as issue"), not placed:** the turn sheets read
+"Engaged with: nobody" after melee blows (12 of 13 checked sheets in the 12-09 and 12-23 fights; the 12-08 fight was right).
+The bandit told as running out while his token stayed put ("walled off from there") is noted in it.
 
 **Not built, offered:** more look-ups for the desk (spells and prayers, mounted fights, Surprise, Fear) at no start cost; the
 roll desk still counts 4 characters a token (its text is about 10,250 real tokens, its test says 10,000).

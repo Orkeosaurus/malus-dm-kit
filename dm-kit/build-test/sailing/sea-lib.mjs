@@ -121,13 +121,13 @@ export const learn = (W, id, skills) => W.run(async ({ id, skills }) => {
   const a = game.actors.get(id), p = game.packs.get("wfrp4e-core.items"), index = [...await p.getIndex({ fields: ["type"] })], out = [];
   for (const [name, advances] of Object.entries(skills)) {
     const own = a.itemTypes.skill.find((i) => i.name === name);
-    if (own) { if (own.system.advances.value < advances) await own.update({ "system.advances.value": advances }); }
+    if (own) { if (own.system.advances.value < advances) await own.update({ "system.advances.value": advances }, { skipExperienceChecks: true }); }
     else {
       const base = name.split(" (")[0].toLowerCase(), e = index.find((x) => x.type === "skill" && (x.name.toLowerCase() === name.toLowerCase() || x.name.toLowerCase().split(" (")[0].trim() === base));
       if (!e) return { error: `no ${name} skill in the core pack` };
       const data = (await p.getDocument(e._id)).toObject();
       delete data._id; data.name = name; foundry.utils.setProperty(data, "system.advances.value", advances);
-      await Promise.race([a.createEmbeddedDocuments("Item", [data], { skipSpecialisationChoice: true }), new Promise((r) => setTimeout(r, 20000))]);
+      await Promise.race([a.createEmbeddedDocuments("Item", [data], { skipSpecialisationChoice: true, skipExperienceChecks: true }), new Promise((r) => setTimeout(r, 20000))]);
     }
     const i = a.itemTypes.skill.find((x) => x.name === name);
     out.push({ name, advances: i?.system.advances.value ?? 0, total: i?.system.total?.value ?? 0 });

@@ -115,6 +115,18 @@ automatically.
   flies one; take-off and landing are Average (+20) Sail (Skycraft) tests; only a Dwarf may buy one.
   People aboard move with the craft. Height is on the token; the air and the ground never fight in
   melee. Coal: 8 hours, 4 with the steam gun fired more than once; a war balloon a week.
+- Carts, wagons and coaches (Dustin, 2026-12-23, #131): by the Enemy in Shadows Companion and Core p. 122.
+  Anyone aboard may take the reins, one at a time, and everyone on it goes along. A driver's turn (a
+  table rule): a Walk or a Trot is the driver's Move and leaves their Action; a Run takes both, and a
+  Challenging (+0) Drive test each Round. A driver with no advances in Drive tests every Round it moves
+  in a fight and once a Stage on a journey; a skilled one only on a bad road or in rain or worse. A
+  person aboard counts as 6 Encumbrance. Code may carry a character on a runaway vehicle, one that
+  tips out, sinks or crashes (the second exception, after a bolting mount); the player may jump off
+  first, and a crash is the book's 2d10 Wounds each, rolled in the open. Arrows, bolts and bullets do a
+  cart, wagon or coach no harm, but a called shot with a Critical can cut the harness or break a wheel;
+  artillery and fire do full harm. Running someone down (a table rule): Drive against Dodge, and the
+  damage is the vehicle's Toughness Bonus plus a tenth of its Wounds plus its Move (the Sea of Claws
+  collision sum). Vehicles go on maps outdoors only.
 - Small boats at sea (Dustin, 2026-12-23, #132): by Sea of Claws. Rivers stay with the Death on the
   Reik Companion. Nobody without Sail steers a sailing boat at sea; they may row. The players are
   told what their navigator believes, and the DM alone knows if it is wrong. Where the book leaves it

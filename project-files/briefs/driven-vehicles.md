@@ -1,7 +1,8 @@
 # Brief: driven vehicles (carts, wagons, coaches, litters and river boats)
 
-Status: READY. Dustin answered "recc with one reservation. the norsca rulebook i have has a lot of sailing rules." to
-all 13 round 1 questions (2026-12-23, 4:36 AM ET), and "recc. i would make sailing a whole other build considering how
+Status: **Build 1 LIVE, PASSED 2026-12-24** on its sixth PC run (`main` d333667e to 1099371c; Dustin's card "Yes, in its
+turn", 03:19 UTC; thread "Build driven vehicles Build 1"). Builds 2 and 3 READY, not started.
+Dustin answered "recc with one reservation. the norsca rulebook i have has a lot of sailing rules." to all 13 round 1 questions (2026-12-23, 4:36 AM ET), and "recc. i would make sailing a whole other build considering how
 big it is in sea of claws." to round 2 (4:38 AM ET). Every answer under "Decisions" is his decision: do not re-ask.
 Spec issue: #131.
 Thread: "Design driven vehicles: carts, wagons, boats" (design, 2026-12-23 ET, Opus 5.6 at extra-high effort).
@@ -410,6 +411,55 @@ left to go down with two copies aboard (Jump first, then both in the water with 
 patrol boat's numbers; a hired barge's fares.
 
 Watch list (a real table): the first journey in the party's own wagon; a player who drives a whole fight; the first runaway.
+
+## Build 1 as built (2026-12-23; PC step PASSED 2026-12-24)
+
+**The passing run, at 1099371c:** `test-vehicles.mjs` 94 PASS 0 FAIL (307 s), `test-skycraft.mjs` 77/0, the Sandbox check 208
+green, no campaign PC's sheet changed. Not run again after the last fix, which touched `vehicle.js` alone: mounts 67/0 and
+token stacking 56/0 at 98c8586a, the table rules 37/0 at d333667e.
+**Left:** the pictures. Every vehicle wears the one cart picture until `test-vehicles.mjs --pictures` has fetched the free
+Forgotten Adventures wagons (87 files, 1.7 MB) and `PICTURES` in `vehicle-drive.js` names them.
+
+Where the code settled what the brief left open:
+
+- **Run in harness** is twice the Walk for every animal: a horse's Stride does not count in a team.
+- **A person aboard** is 6 Enc whatever their Size: no table by Size is in the owned books' text. The PC step prints what
+  the system itself counts; its numbers go in then.
+- **Size on the sheet:** the system works it out from the Length, which no owned book gives for a land vehicle, so the
+  sheet may read Tiny. The odds to hit one already use the books' Large (#118, #129). No Length is made up.
+- **The role item** is a name only ("Driver", "Bearer"); the PC step prints its fields.
+- **Mending** tells the DM to `pass` the hour; code does not turn the clock for one PC's work.
+- **The DM's own vehicle** may be cast indoors, as something standing in a barn. A player's never comes in.
+- **`> Do: unhitch`** lets a player's animal out too (a harness cut in a fight); only `hitch` is refused for one.
+- **Who carries a litter or pushes a handcart on the road** is never picked by code: those at its handles on the map, or
+  `driver: "<names>"` once the players said so.
+- **A PC's animal in the DM's cart** comes out of harness when that cart is gone or stays behind on the last map.
+- **Several at once:** `qty` on a vehicle makes a pay card each (4 at most); one card for two horses makes two animals,
+  the second named "... 2".
+- **What the PC step's first run told (2026-12-24, at bfe97fec):** all nine sheets have the book's price, Carries and Wounds.
+  A role item has a description, a GM description and a test. The system never sets a vehicle's squares from its Size. The
+  free Forgotten Adventures set has carts (2x3) and wagons (3x6, 2x5) with loads and cloth covers, no coach; and for
+  Build 3 rowboats, sailboats, oars and one raft, no barge or ferry.
+- **A covered window sees tokens late.** The table's Gamemaster window, behind another one, draws no walk to its end:
+  `td.x`, `td.width` and `token.center` stay one move behind `td._source`. Vehicle, mount and skycraft code reads the
+  stored place, and `fight-table.js` `catchUp` sets late tokens down before an NPC's attack, because the system measures a
+  shot's range between the drawn centers. `npc.js` `box` (reach, Engaged, #133) still reads the drawn place.
+- **Advances set by code ask nobody** (second PC run, at d333667e): the system opens its Experience dialog when a
+  character's advances change, in a window where nobody answers, unless the update says `skipExperienceChecks: true`. The
+  test's Drive and the sandbox reset (`sandbox.js`, which puts such advances back) both say it now.
+- **Held by a vehicle, nobody steps aside** (third PC run, at 58f570dd: a cast coach got no team and its coachman was put
+  off). The Scene Maker makes a team and a crew on the vehicle's own ground: they go in harness at once, before the
+  vehicle looks for room, and the rule for two tokens on one square (`placement.js` `held`, `stackPlan`) never moves
+  anyone aboard, in harness or at the handles. A step aside planned before they got on is put back (`aboard.js`,
+  `vehicle.js` `onUpdateToken`). The team's cast also sets the vehicle on the grid's lines.
+- **The system's own Encumbrance penalty is a plain number** (28 for our -28 SL); a sheet put in the Build bin keeps its
+  flags under `buildBin`, so a binned one is found by its id.
+- **The system writes a sheet's size back to its tokens at every update of the sheet** (fourth PC run, at 53f9a86e: a
+  player's horse, told on its sheet that it is hitched, was two squares wide again until the wagon next moved). In harness
+  or at a handle a token keeps its squares: Foundry 14 makes a movement of a change of size too, and `vehicle.js`
+  `onPreMove` refuses it. In `preUpdateToken` it is too late: the movement is made, with x and y filled in (fifth run, at
+  98c8586a). A player's own two horses in harness are held by a vehicle before they are anyone's: nobody is told to step
+  off.
 
 ## Readings told to Dustin, not asked
 

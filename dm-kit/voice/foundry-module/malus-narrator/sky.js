@@ -319,7 +319,7 @@ export async function moveLine(scene, p, walk) {
 // the yards between two tokens' middles as the system measures a shot (the canvas grid when that scene is drawn)
 function yardsBetween(a, b) {
   const scene = a.parent, S = K.S_OF(scene);
-  const mid = (t) => { const p = K.posOf(t); return { x: p.x + (Number(t.width) || 1) * S / 2, y: p.y + (Number(t.height) || 1) * S / 2 }; };
+  const mid = (t) => { const b = K.boxOf(t); return { x: b.x + b.w / 2, y: b.y + b.h / 2 }; };
   const pa = mid(a), pb = mid(b);
   const grid = globalThis.canvas?.scene?.id === scene?.id ? globalThis.canvas.grid : scene?.grid;
   try { const d = grid?.measurePath?.([pa, pb])?.distance; if (Number.isFinite(d)) return d; } catch {}

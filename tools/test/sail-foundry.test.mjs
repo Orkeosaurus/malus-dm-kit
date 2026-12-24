@@ -428,6 +428,19 @@ test("Push it: only the hand at the tiller, and the next stretch asks for it", a
   assert.match(api.press(bert, 1), /not yours/);
 });
 
+test("a cart, a wagon or a skycraft never puts to sea, a boat with a wagon's name does", async () => {
+  fresh(); const dry = (name, more = {}) => { const b = boatSheet(name); b.system.details.move = {}; Object.assign(b.system, more.system); b.flags.world = { ...b.flags.world, ...more.flags }; return b; };
+  const out = (boat) => api.act("campaign", { op: "out", boat, to: "Far Haven", miles: 120, heading: "east", tiller: "Anna", navigator: "Bert" }, ctx(8));
+  const wagon = dry("Anna's Light Wagon"), renamed = dry("Old Bess", { flags: { malusVehicle: { sheet: "Coach" } } }), flier = dry("Copper Bird", { system: { vehicleType: "air" } });
+  for (const v of [wagon, renamed, flier]) {
+    let said; try { said = await out(v.name); } catch (e) { said = e.message; }
+    assert.match(String(said), /no boat's sheet of this table is called/, v.name);
+    assert.equal(rec(v) ?? null, null, v.name);
+  }
+  const ship = boatSheet("The Black Coach"); dice(...calm);
+  await out("The Black Coach"); assert.ok(rec(ship), "she has sails: a boat, whatever she is called");
+});
+
 test("on deck: rain and fog count on any test of someone aboard, the sea's lore on a Sail test from the sheet", async () => {
   fresh(); const b = newBoat(); await setOut(b);
   Object.assign(rec(b).weather, { rain: "heavy", sight: "foggy" });
@@ -440,6 +453,22 @@ test("on deck: rain and fog count on any test of someone aboard, the sea's lore 
   assert.deepEqual(f(bert, "skill", "Perception", {}, { notes: "listening for breakers" }), { modifier: -10 });
   const stranger = actor("Someone Ashore", { type: "npc" });
   assert.deepEqual(f(stranger, "skill", "Climb", {}), {});
+});
+
+test("on deck: a shot in fog is measured from where the tokens are, not from where a covered window still draws them", async () => {
+  fresh(); const b = newBoat(); await setOut(b);
+  Object.assign(rec(b).weather, { rain: "none", sight: "foggy" });
+  // drawn: 10 yards apart; set down: 120 yards apart
+  const at = (drawn, x) => ({ center: { x: drawn, y: 0 }, document: { x: drawn - 50, y: -50, width: 1, height: 1, _source: { x: x - 50, y: -50, width: 1, height: 1 } } });
+  const me = at(0, 0), foe = at(500, 6000), was = [globalThis.canvas, game.user.targets, bert.getActiveTokens];
+  Object.assign(globalThis, { canvas: { grid: { size: 100, distance: 2 } } });
+  game.user.targets = new Set([foe]); bert.getActiveTokens = () => [me];
+  const bow = { system: { attackType: "ranged", weaponGroup: { value: "bow" } } };
+  try {
+    assert.deepEqual(api.onDeck(bert, "weapon", "Bow", {}, { item: bow }).fields, { modifier: 0, slBonus: -2 });
+    foe.document._source.x = 450;   // set down 10 yards off after all
+    assert.deepEqual(api.onDeck(bert, "weapon", "Bow", {}, { item: bow }), {});
+  } finally { [globalThis.canvas, game.user.targets, bert.getActiveTokens] = was; }
 });
 
 test("a test the DM dropped is not asked again behind another", async () => {

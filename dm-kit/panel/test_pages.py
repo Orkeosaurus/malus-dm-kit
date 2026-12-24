@@ -387,6 +387,27 @@ class TheTriggers(unittest.TestCase):
         part = [p for p in P.load(KIT) if p["file"] == "guide/mounts/skycraft.md"][0]
         self.assertIn("skycraft", part["event"])
 
+    def test_vehicle_lines_as_vehicle_drive_writes_them(self):
+        """vehicle-drive.js S and vehicle-road.js plan: a cart, wagon or coach bought, hitched, driven, left outside, cast
+        with its people, or on a journey (driven vehicles #131 Build 1)."""
+        js = source("voice", "foundry-module", "malus-narrator", "vehicle-drive.js")
+        for bit in ("The player hitches led animals, boards and takes the reins on their panel.", "went onto a map indoors or underground, where no vehicle goes.",
+                    "took the reins of ${v}", "hitched ${a} to ${v}", "Aboard ${v}: ${list(names) || \"nobody\"}${driver ? ` (${driver} drives)`",
+                    "drove ${v} ${r1(yards)} yards, a ", "failed the Drive Test"):
+            self.assertIn(bit, js, "vehicle-drive.js changed: update pages.TRIGGERS")
+        self.assertIn("the pace at Move ${j.move}", source("voice", "foundry-module", "malus-narrator", "vehicle-road.js"))
+        for line in ("- Gundrik's Light Wagon is theirs: \"Gundrik's Light Wagon\" was made from the Enemy in Shadows Companion sheet, "
+                     "owned by their player. The player hitches led animals, boards and takes the reins on their panel.",
+                     "- Gundrik's Cart (Gundrik's) waits outside The Field with its team: Gundrik went onto a map indoors or underground, where no vehicle goes.",
+                     "- Miri took the reins of Light Wagon.", "- Gundrik hitched Dobbin to Light Wagon (1 of the 2 it needs to move).",
+                     "Aboard Coach: Coachman and Guard (Coachman drives).",
+                     "- Miri drove Light Wagon 20 yards, a Run: their Move and Action for the Round (table rule).",
+                     "- Miri failed the Drive Test (-2 SL), driving Cart with no training: what goes wrong is yours",
+                     "By Gundrik's Cart: Dobbin sets the pace at Move 5, 5 miles an hour at a walk; in harness: Dobbin"):
+            self.assertEqual(P.events_in([line]), ["vehicle"], line)
+        self.assertEqual(P.events_in(["[As Miri] I drive the wagon into the yard and hitch it to the post"]), [])
+        self.assertEqual([p["file"] for p in P.load(KIT) if "vehicle" in (p.get("event") or [])], ["guide/vehicles/driving.md"])
+
     def test_a_blow_at_a_vehicle_as_the_fight_code_writes_it(self):
         """vehicle-engine.js blowAt's reasons in fight-words.js's line, and a pilot's defence (#129)."""
         js = source("voice", "foundry-module", "malus-narrator", "vehicle-engine.js")

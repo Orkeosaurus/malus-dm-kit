@@ -91,6 +91,8 @@ async function onChat(msg) {
     try { await globalThis.MalusSick?.billPaid?.(paid); } catch (e) { console.warn("Malus DM | upkeep: a healer's visit", e); }
     // a skycraft bought (mounts #111 Build 3): paid, its craft is made from the Dwarfs sheet, the buyer's (sky.js)
     if (paid.sky) { try { await globalThis.MalusSky?.paid?.(paid); } catch (e) { console.warn("Malus DM | upkeep: a skycraft", e); } }
+    // a cart, a wagon, a coach (#131): the same, from its Enemy in Shadows sheet (vehicle-own.js)
+    if (paid.vehicle) { try { await globalThis.MalusVehicle?.paid?.(paid); } catch (e) { console.warn("Malus DM | upkeep: a vehicle", e); } }
   }
 }
 

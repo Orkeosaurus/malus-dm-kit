@@ -692,7 +692,9 @@ const yardsTo = (a) => {
   try {
     const t = [...(G().user?.targets ?? [])][0], me = a.getActiveTokens?.()[0], c = globalThis.canvas;
     if (!t || !me) return Infinity;
-    return Math.hypot(t.center.x - me.center.x, t.center.y - me.center.y) / c.grid.size * c.grid.distance;
+    // where the tokens are set down: a covered window draws them a move behind (#131)
+    const mid = ({ document: { _source: d } }) => ({ x: d.x + d.width * c.grid.size / 2, y: d.y + d.height * c.grid.size / 2 }), p = mid(t), q = mid(me);
+    return Math.hypot(p.x - q.x, p.y - q.y) / c.grid.size * c.grid.distance;
   } catch { return Infinity; }
 };
 export function onDeck(actor, kind, name, context = {}, { item = null, owed = false, notes = "" } = {}) {

@@ -494,9 +494,11 @@ async function snapActors(ids) {
 // and "addItems" ones after, and some open a dialog (Item Dialog, Choices) that nobody answers on the hidden Claude
 // login. The first reset deleted and re-made every item and hung on one (PC step, 2026-11-19). So a reset changes
 // sheets in place, makes again only what is missing, takes those scripts out while it makes them (an update puts them
-// back; an update runs none of them), and never waits more than 20 s on any of it.
+// back; an update runs none of them), and never waits more than 20 s on any of it. A character's advances put back are no
+// Experience spent: without skipExperienceChecks the system asks about them in a dialog of its own (#131's PC run 2).
 const CREATE_TRIGGERS = ["immediate", "onCreate", "addItems"];
 const WAIT_MS = 20000;
+const PUT_BACK = { skipExperienceChecks: true };
 const withTimeout = (p, what) => Promise.race([p, sleep(WAIT_MS).then(() => { throw new Error(`${what}: no answer in ${WAIT_MS / 1000} s (a dialog waiting on this login?)`); })]);
 const quietEffect = e => {
   const sd = e?.system?.scriptData;
@@ -529,7 +531,7 @@ async function restoreEmbedded(parent, type, want) {
     for (const [k, v] of Object.entries(o)) if (!SAME_KEYS.has(k) && JSON.stringify(cur[k] ?? null) !== JSON.stringify(v ?? null)) ch[k] = v;
     if (Object.keys(ch).length) ups.push({ _id: o._id, ...ch });
   }
-  if (ups.length) await withTimeout(parent.updateEmbeddedDocuments(type, ups, { recursive: false }), `updating ${ups.length} ${type}(s) on ${parent.name}`);
+  if (ups.length) await withTimeout(parent.updateEmbeddedDocuments(type, ups, { recursive: false, ...PUT_BACK }), `updating ${ups.length} ${type}(s) on ${parent.name}`);
   await createQuiet(parent, type, want.filter(o => !coll.get(o._id)));
   return { gone: gone.length, changed: ups.length };
 }
@@ -539,7 +541,7 @@ async function restoreActor(x) {
   try {
     const ch = foundry.utils.diffObject(x.toObject().system, st.system);
     // skipCorruption: a count put back is no exposure: no test for mutation, no player told (Corruption #92)
-    if (!foundry.utils.isEmpty(ch)) await withTimeout(x.update({ system: ch }, { skipCorruption: true }), `updating ${x.name}'s sheet`);
+    if (!foundry.utils.isEmpty(ch)) await withTimeout(x.update({ system: ch }, { skipCorruption: true, ...PUT_BACK }), `updating ${x.name}'s sheet`);
     await restoreEmbedded(x, "Item", st.items);
     await restoreEmbedded(x, "ActiveEffect", st.effects);
     const fw = x.flags?.world ?? {};

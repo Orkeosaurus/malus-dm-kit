@@ -101,7 +101,7 @@ export function dataOf(td, at = null) {
   return { id: td.id, name: td.name, x: p.x + w / 2, y: p.y + h / 2, w, h, pc: isPlayerToken(td), hidden: !!td.hidden,
     gone: !!td.flags?.world?.malusState?.gone, body: isBody(td), vehicle: (G()?.actors?.get?.(td.actorId) ?? td.actor)?.type === "vehicle",
     rides, ...((Number(td._source?.elevation ?? td.elevation) || 0) > 0 ? { up: true } : {}),   // skycraft (#111 Build 3): the air and the ground
-    ...(td.flags?.world?.malusAboard?.craft ? { aboard: td.flags.world.malusAboard.craft } : {}) };
+    ...(td.flags?.world?.malusAboard?.craft ? { aboard: td.flags.world.malusAboard.craft } : {}), ...(td.flags?.world?.malusTeam ? { fixed: true } : {}) };
 }
 // a rider stands on its mount's squares (mounts #111: placement.js pairUp; an older placement.js without it: as before)
 const paired = (list, moved = null) => (P?.pairUp ? P.pairUp(list, moved) : list);
@@ -115,7 +115,7 @@ const pairsOn = (scene) => {
 // ---------------------------------------------------------------- a player's own move (every window; decision B)
 const hooks = { preMove: 0, preUpdate: 0, lastEnd: null, refused: [], told: [] };
 // does this window show that token to its user?
-function seenHere(o) {
+export function seenHere(o) {
   if (o.hidden) return false;
   try { if (globalThis.canvas?.scene?.id === o.parent?.id && o.object) return o.object.visible !== false; } catch {}
   return true;
@@ -152,6 +152,7 @@ function endOfMove(td, movement) {
 function onPreMove(td, movement) {
   hooks.preMove++;
   const end = endOfMove(td, movement);
+  if (end && globalThis.MalusAboard?.notWalk?.(td, end)) return undefined;   // another seat, or the vehicle driven by its driver's token (#131)
   return end ? judge(td, end, "preMoveToken") : undefined;
 }
 // the fall-back, only for a Foundry in which preMoveToken never fires: a plain change of x and y

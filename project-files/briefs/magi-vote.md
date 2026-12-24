@@ -295,7 +295,7 @@ Printed for Dustin: the bar, the times, the cost, and five deaths and rulings wi
 7. One practice night: the report lists the votes, every `[note ruling]` filed without one, and the judge's answer to "after
    each vote, did the DM play the option that won?"
 
-## Readings I chose (mine, not Dustin's; told to him)
+## Readings I chose (told to Dustin 2026-12-23; his "ok" 2026-12-24 03:20 UTC)
 
 - A PC at 0 Wounds who is still awake is not "downed": blows on them are rolled as always, so there is no vote.
 - The players see the line also when all three agree, so a voted ruling is always known as one.

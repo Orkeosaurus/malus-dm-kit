@@ -289,6 +289,21 @@ test("a pilot who walked over and got on this Round has not moved the craft; onc
   assert.match(await strike("> Attack: Goblin on Gyrocopter"), /defended with Hargin's Sail/, "its pilot's path tells it, when the craft is on no tracker or had its own Turn since");
 });
 
+// The table's window, covered, draws no walk to its end: td.x stays one move behind td._source (#131, PC run 1)
+test("in a window nobody sees: the craft its pilot flew on counts as moving, and tokens are set down where they stand before a blow", async () => {
+  const goblin = actor("Goblin"), craft = gyro(), hargin = actor("Hargin", { skills: { "Sail (Skycraft)": 52 } });
+  world([goblin, craft, hargin], { pilot: { craft: "Gyrocopter", by: "Hargin" }, aboard: { Hargin: "Gyrocopter" }, moved: ["Hargin"], boarded: { x: 0, y: 0, e: 0 }, dice: [32, 20] });
+  const c = W.tok("Gyrocopter"), g = W.tok("Goblin");
+  c._source = { x: 600, y: 0, elevation: 0, width: 1, height: 1 };   // flown on; drawn where it was
+  assert.match(await strike("> Attack: Goblin on Gyrocopter"), /defended with Hargin's Sail/);
+  Object.assign(g, { width: 1, height: 1, _source: { x: 800, y: 0, elevation: 0, width: 1, height: 1 }, object: { stopAnimation() { g.x = g._source.x; } } });
+  const setup = goblin.setupWeapon, seen = [];
+  goblin.setupWeapon = function (...a) { seen.push(g.x); return setup.apply(this, a); };
+  W.dice.push(32, 20);
+  await F.npcAttack(F.parseAttackLine("> Attack: Goblin on Gyrocopter"), "tutorial");
+  assert.deepEqual(seen, [800], "the system measures a shot's range between the tokens as they are drawn");
+});
+
 test("a called shot at a standing wagon's wheels is no automatic hit: at -20, on a success, and the -20 counts once", async () => {
   const bandit = actor("Bandit"), wagon = actor("Wagon", { type: "vehicle", t: 40, wounds: 30 });
   world([bandit, wagon], { dice: [37] });

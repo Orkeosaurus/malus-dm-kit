@@ -52,10 +52,10 @@ export async function inPage(what, arg) {
   const G = globalThis.game;
   const seen = (globalThis.__malusReloadSeen ??= []);
   const keep = (e) => { e.n = (globalThis.__malusReloadN = (globalThis.__malusReloadN ?? 0) + 1); seen.push(e); if (seen.length > 400) seen.splice(0, seen.length - 400); };
-  if (!globalThis.__malusReloadListening) {
-    globalThis.__malusReloadListening = true;
+  if (!globalThis.__malusReloadListening && G?.socket) {   // a page still loading has no socket yet: the next call listens
     G.socket.on(CH, (m) => { const r = m?.malusReloadReply; if (r && r.to === G.user.id) keep({ ...r }); });
     globalThis.Hooks?.on?.("userConnected", (u, on) => keep({ conn: !!on, user: u?.id ?? null }));
+    globalThis.__malusReloadListening = true;
   }
   const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
   const players = () => G.users.filter((u) => u.active && !u.isGM).map((u) => u.name);

@@ -362,7 +362,7 @@ if (CLEANUP_ONLY) {
 check("the hidden login came back from its reload running the routines", await reloadClaude(), "MalusRoutines.tick");
 env = await inPage(setup);
 check("deployed: npc.js Build 2, routines.js, the Scene Maker's last known and walk notes, the DM Helper's people",
-  env.deployed.build === "npc-state 2026-11-27 b2" && env.deployed.routines && env.deployed.sceneMaker && env.deployed.helper, JSON.stringify(env.deployed));
+  /^npc-state /.test(env.deployed.build) && env.deployed.routines && env.deployed.sceneMaker && env.deployed.helper, JSON.stringify(env.deployed));
 if (!env.deployed.routines) process.exit(1);
 info("the routines walk on", `${env.table}'s window (the table GM)`);
 

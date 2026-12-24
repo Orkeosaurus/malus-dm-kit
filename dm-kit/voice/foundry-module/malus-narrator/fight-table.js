@@ -55,6 +55,16 @@ export async function until(fn, ms, step = 100) {
   while (Date.now() < end) { try { if (fn()) return true; } catch {} await sleep(step); }
   try { return !!fn(); } catch { return false; }
 }
+// A window nobody sees (the table's, covered) draws no walk to its end: td.x and token.center stay one move behind the
+// stored place (psychology #91, vehicles #131), and the system measures a shot's range between the two centers.
+const PLACE = ["x", "y", "width", "height"];
+export const drawnLate = (scene) => [...(scene?.tokens ?? [])].filter((td) => td?.object && td._source && PLACE.some((k) => td[k] !== td._source[k]));
+// before a blow is worked out here: a walk still being drawn gets a moment to end, then its token is set down where it stands
+export async function catchUp(scene, ms = 1000) {
+  if (!drawnLate(scene).length) return;
+  await until(() => !drawnLate(scene).length, ms);
+  for (const td of drawnLate(scene)) { try { td.object.stopAnimation(); } catch (e) { console.warn("Malus fight | a token drawn elsewhere", td.name, e); } }
+}
 // A Critical Wound's own Wounds land a moment after its item does (the system's _onCreate does not wait for its
 // update): wait for them, so 0 Wounds and the line both see the sheet as it ends up. now: the Wounds before them.
 export async function afterCrits(actor, crits, now, ms = 2000) {

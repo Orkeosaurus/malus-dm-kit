@@ -6,8 +6,10 @@ Free FA content only, personal use. The file list comes from FA's own public inv
 manifest FA Nexus syncs from, no sign-in); only items it marks tier "free" are taken, from FA's
 public free_assets bucket. Every file is checked against the manifest's sha256.
 
-Usage:  python -I fa-fetch-dungeon.py [--dry-run] [--list OUT.json]
+Usage:  python -I fa-fetch-dungeon.py [--dry-run] [--list OUT.json] [--only WORDS] [--find REGEX]
   --dry-run   pick and total the files, download nothing
+  --only      just the kinds of piece whose label holds these words ("carts, wagons"), each file named
+  --find      only names the free pieces whose path matches (letter case aside), picks and downloads nothing
   --list      write the picked files (path, category, grid, bytes, ext, tiles) to OUT.json
 Re-running skips files already on disk with the right size. Nothing is ever deleted.
 """
@@ -76,6 +78,7 @@ RULES = [
     ("piece", "webs", r"^!Effects/Webs/", None, 0),
     ("piece", "webs", r"^Underdark/!Wilderness/Decor/Spider_Cocoons/", None, 3),
     ("piece", "mine rails and carts", C + r"Workplace_Equipment/Mining/", OFF, 4),
+    ("piece", "carts, wagons and coaches", C + r"Vehicles/Carts_and_Wagons/", OFF, 4),    # driven vehicles #131
     ("piece", "timber supports", C + r"Structures/Beams_and_Supports/", OFF, 4),
     ("piece", "ladders", B + r"Stairs_and_Ladders/Ladders/", OFF, 4),
     ("piece", "stairs", B + r"Stairs_and_Ladders/Stairs_Stone/[^/]+$", OFF, 2),
@@ -145,10 +148,12 @@ def load_manifest():
     return plan["latest"], inv
 
 
-def pick(inv):
+def pick(inv, only=None):
     free = [i for i in inv if i.get("tier") == "free"]
     chosen, seen = [], set()
     for cat, label, inc, exc, cap in RULES:
+        if only and only.lower() not in label.lower():
+            continue
         rx, ex = re.compile(inc), re.compile(exc) if exc else None
         hits = [i for i in free if rx.search(i["path"]) and not (ex and ex.search(i["path"]))
                 and i["path"] not in seen]
@@ -199,9 +204,18 @@ def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--dry-run", action="store_true")
     ap.add_argument("--list")
+    ap.add_argument("--only")
+    ap.add_argument("--find")
     a = ap.parse_args()
     latest, inv = load_manifest()
-    chosen = pick(inv)
+    if a.find:
+        rx = re.compile(a.find, re.I)
+        paths = sorted(i["path"] for i in inv if i.get("tier") == "free" and rx.search(i["path"]))
+        print(f"FA inventory {latest}: {len(paths)} free pieces match {a.find!r}")
+        for p in paths:
+            print(f"    {p}")
+        return
+    chosen = pick(inv, a.only)
     total = sum(c["bytes"] for c in chosen)
     by = collections.Counter()
     sz = collections.Counter()
@@ -211,6 +225,9 @@ def main():
     print(f"FA inventory {latest}: {len(chosen)} free files picked, {total/1048576:.1f} MB")
     for k in by:
         print(f"  {k[0]:8s} {k[1]:32s} {by[k]:5d} files {sz[k]/1048576:7.1f} MB")
+    if a.only:
+        for c in chosen:
+            print(f"    {c['path']}{c['ext']}  {c['bytes'] // 1024} KB")
     if total > BUDGET:
         sys.exit(f"Over budget ({total/1048576:.0f} MB > {BUDGET/1048576:.0f} MB); nothing downloaded.")
     if a.list:

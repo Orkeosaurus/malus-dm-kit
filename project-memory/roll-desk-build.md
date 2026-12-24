@@ -33,6 +33,13 @@ Dustin plays it in the sandbox and says yes, decision 7). PC test switches: `POS
 timeout, seconds}` / `{kill:true}`, never the file. `GET /rolldesk`. Logs: `panel\logs\roll-desk.log`, usage.jsonl
 `roll:tell` / `roll:back`; usage_report "roll desk" line; Check Malus "Roll desk" line.
 
+**12-23, found in the MAGI feed's PC test (once in two runs, sandbox):** the desk told the table its working-out ("The
+pass line applies at +3 SL ..."), then the real telling. Fix LIVE, PASSED 12-24 02:50Z (main dd1d439b; his card "Yes, in
+its turn"): code refuses such a telling (`BRIEF_LINE`, `SL_TOLD`), the DM tells the roll; the prompt says so too. The
+refusal has only fired in unit tests; live it shows in roll-desk.log as "the desk's working-out". Quick rerun:
+`test-rolls.mjs --only 2,5` (2 min). Seen there, not fixed: "when you look beneath them" in a telling, passed by the
+judge and by the Rule Zero check ([[rule-zero-check-build]]).
+
 **Kept clear of:** combat.js and fight.js (round-end / NPC card design #68 in another thread); their rolls send no
 `src`, so they go to the DM as today.
 

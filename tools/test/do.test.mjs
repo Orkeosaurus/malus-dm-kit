@@ -308,6 +308,18 @@ test("options (#99): the PC's player is shown the full note by options.js; deadl
   assert.match(await run(w, "options", { actor: "Miri Starling (Tutorial)" }), /^failed: the options note is not loaded/);
 });
 
+test("hitch and unhitch go to the vehicles' code, with the map (#131)", async () => {
+  const w = world(), asked = [];
+  w.env.vehicle = { line: async (form, a, o) => { asked.push([form, a, !!o.scene, typeof o.pick]); return "ok: in harness"; } };
+  assert.equal(await run(w, "hitch", { animal: "Nag", vehicle: "Coach" }), "ok: in harness");
+  assert.equal(await run(w, "unhitch", { animal: "Nag" }), "ok: in harness");
+  assert.deepEqual(asked, [["hitch", { animal: "Nag", vehicle: "Coach" }, true, "function"], ["unhitch", { animal: "Nag" }, true, "function"]]);
+  w.env.vehicle = null;
+  assert.match(await run(w, "hitch", { animal: "Nag", vehicle: "Coach" }), /^failed: vehicles are not loaded/);
+  w.env.scene = null;
+  assert.match(await run(w, "unhitch", { animal: "Nag" }), /^failed: no map is up/);
+});
+
 test("xp: one update with the total and the log entry", async () => {
   const w = world();
   assert.equal(await run(w, "xp", { actor: "Miri Starling (Tutorial)", amount: 50, reason: "the session" }), "ok");

@@ -7,6 +7,8 @@ import * as L from "./sail-lines.js";
 import { DIFFICULTY } from "./tests-engine.js";
 import { isSandboxActor, modeOfSpace } from "./space.js";
 import { gmPC, isPC, playersOf } from "./party.js";
+import { isSkycraft } from "./sky-engine.js";
+import { FLAG as LAND, vehicleOf } from "./vehicle-drive.js";
 
 export const FLAG = "malusVoyage";      // on the boat: the voyage under way
 export const FOUL = "malusFoul";        // on the boat: its level of Fouling, which outlasts a voyage
@@ -42,7 +44,10 @@ export const refuse = (why) => Object.assign(new Error(why), { refused: true });
 
 // ---------------------------------------------------------------- the boat's sheet
 export const numberIn = (v) => { const n = parseFloat(String(v && typeof v === "object" ? v.value : v ?? "")); return Number.isFinite(n) ? n : null; };
-const isBoat = (a) => a?.type === "vehicle";
+const isVehicle = (a) => a?.type === "vehicle";
+// a boat: no skycraft, and no cart, wagon or coach (vehicle.js, #131), which have no Move of their own by sail or oars
+const isBoat = (a) => isVehicle(a) && !isSkycraft({ type: a.type, vehicleType: a.system?.vehicleType, name: a.name }) && !a.flags?.world?.[LAND]?.sheet &&
+  !(vehicleOf(a.name) && !numberIn(a.system?.details?.move?.sail) && !numberIn(a.system?.details?.move?.oars));
 export const voyageOf = (boat) => boat?.flags?.world?.[FLAG] ?? null;
 // what she can do as she lies in the water. base: the sheet's Move for the way she goes; m: with her load, her fouling and
 // what is snagged on her taken off; man: SL on a Manoeuvre Test; handling: SL on every Boat Handling Test
@@ -89,7 +94,7 @@ export const who = (a) => ({ id: a.id, name: isPC(a) ? first(a.name) : a.name, t
 function findOne(name, space, ctx) {
   const n = lc(name);
   if (!n) return null;
-  const mine = (a) => !isBoat(a) && spaceOf(a) === space;
+  const mine = (a) => !isVehicle(a) && spaceOf(a) === space;
   const by = (all) => all.find((a) => lc(a.name) === n) ?? all.find((a) => lc(first(a.name)) === n) ?? all.find((a) => lc(a.name).startsWith(n)) ?? null;
   return by([...(ctx.pcs ?? [])]) ?? by([...G().actors].filter(mine)) ?? null;
 }

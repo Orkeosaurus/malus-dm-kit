@@ -10,12 +10,16 @@
 //                                                   fail until another settlement: Core p. 291)
 //     offer  {to, items: [{item, qty?, price?, qualities?, flaws?}], off?}   the system's own item card for each item,
 //                                                   whispered to the buyer's window, its price set; the buyer presses Pay
-//     bill   {to, amount, for}                     the system's pay request card for what is no item (a room, a toll)
+//     bill   {to, amount, for}                     the system's pay request card for what is no item (a room, a toll);
+//                                                   fare: {by, miles | districts | yards, people?} instead of an amount
+//                                                   works out a coach's, barge's, cab's or ferry's price (Core p. 262)
 //     buyer  {item, size?, asking?, mod?, why?}     selling: a roll for a buyer, a step easier for each halving of the
 //                                                   asking price; the base is half the listed price (Core p. 291); seller: "<PC>" counts
 //                                                   the Item Qualities and Flaws on that PC's own piece (#102)
 //     sale   {from, item, price}                   our own small card to the seller's window: one Sell button; pressed,
 //                                                   one of the item leaves their sheet and the coin is added
+//     A cart, wagon, coach or litter (#131, vehicle-own.js) is found, in stock, offered and sold like an item, though it
+//     is a sheet: Pay makes it the buyer's, Sell bins it and gives its goods back.
 //     haggle {pc, sl, vs, trader?, vsSkill?, selling?}   an Opposed Haggle Test's result by the book (Core p. 291,
 //                                                   Dealmaker p. 135): what to put in the offer. Until tests by code's
 //                                                   Build 2 (#90) reads the opposed line itself, the DM gives both SLs.
@@ -219,8 +223,15 @@ export async function lookUp(name, from = "") {
   const words = n.split(" ").filter(Boolean);
   return all.filter((e) => words.every((w) => norm(e.name).includes(w)));
 }
+// a cart, a wagon, a coach or a litter by its book's sheet, told like an item (vehicle-own.js sheetFor) | null
+async function vehicleFor(name) {
+  const v = name && globalThis.MalusVehicle?.sheetFor ? await globalThis.MalusVehicle.sheetFor(name) : null;
+  return v ? { vehicle: { pack: v.pack, id: v.id, name: v.name }, name: v.name, bp: Math.round(Number(v.gc) * E.GC), rarity: v.rarity, enc: v.enc, from: v.from, qty: 1, qualities: [], flaws: [] } : null;
+}
 // one entry for a name, or {error}; several exact ones with the same price and rarity count as one (Core first)
 async function oneItem(a) {
+  const v = await vehicleFor(a.item);
+  if (v) return { hit: v };
   const hits = await lookUp(a.item, a.from);
   if (!hits.length) return { error: `no "${a.item}" in the owned books' item lists${a.from ? ` from "${a.from}"` : ""}: an item no book lists is yours to price (give price and rarity where the action takes them)` };
   const same = hits.every((h) => norm(h.name) === norm(hits[0].name) && h.bp === hits[0].bp && h.rarity === hits[0].rarity);
@@ -298,7 +309,8 @@ async function find(a) {
   if (!a.item) return 'find needs item: "<name>"';
   const craft = globalThis.MalusSky?.sheetFor ? await globalThis.MalusSky.sheetFor(a.item) : null;   // a skycraft (#111 Build 3)
   if (craft) return `${craft.name}: a Dwarf skycraft, ${E.coinText(Math.round(Number(craft.gc) * E.GC))} (the Dwarfs book; Exotic). Only a Dwarf buys one: offer {to: "<Dwarf PC>", item: "${craft.name}"} posts its pay card.`;
-  const hits = await lookUp(a.item, a.from);
+  const v = await vehicleFor(a.item);
+  const hits = v ? [v] : await lookUp(a.item, a.from);
   if (!hits.length) {
     const n = (await itemIndex()).length;
     return `No "${a.item}" in the owned books' item lists (${n} items searched${a.from ? `, from "${a.from}"` : ""}). Never give it a listed thing's price; an item no book lists is yours to price.`;
@@ -372,6 +384,7 @@ async function offer(space, a) {
     const f = await oneItem({ item: x.item, from: x.from });
     if (f.error) { out.push(`${x.item}: ${f.error}`); continue; }
     const it = f.hit;
+    if (it.vehicle) { out.push(await vehicleBill(st, buyer, user, it, x, a.off ?? 0)); continue; }
     const doc = await G().packs.get(it.pack)?.getDocument?.(it.id);
     if (!doc) { out.push(`${it.name}: could not be loaded from ${it.from}`); continue; }
     const data = doc.toObject();
@@ -422,35 +435,50 @@ async function craftBill(st, pc, user, c, x) {
   if (x.price !== undefined && exact === null) return `${c.name}: price needs coin, like "250 GC"`;
   const bp = exact ?? Math.round(Number(c.gc) * E.GC);
   if (!(bp > 0)) return `${c.name}: its sheet gives no price; give price`;
+  const no = await payCard(st, pc, user, bp, c.name, { for: `a ${c.name}`, sky: { pack: c.pack, id: c.id, name: c.name }, actor: pc.id });
+  return no || L.billed(pc.name, c.name, E.coinText(bp), user.name);
+}
+// the same for a cart, a wagon, a coach (#131): anyone buys one, at the book's price or the DM's
+async function vehicleBill(st, pc, user, it, x, off) {
+  const exact = x.price !== undefined ? E.parseCoin(x.price) : null;
+  if (x.price !== undefined && exact === null) return `${it.name}: price needs coin, like "75 GC"`;
+  const bp = exact ?? E.offPrice(it.bp, off), n = Math.max(1, Math.floor(Number(x.qty ?? 1) || 1));
+  if (n > 4) return `${it.name}: 4 at a time at most, one pay card each`;
+  for (let i = 0; i < n; i++) {
+    const no = await payCard(st, pc, user, bp, it.name, { for: `a ${it.name}`, vehicle: it.vehicle, actor: pc.id });
+    if (no) return i ? `${no} (${i} of the ${n} cards went out)` : no;
+  }
+  return `${first(pc.name)}'s pay card: ${it.name} for ${E.coinText(bp)}${n > 1 ? `, ${n} of them, a card each` : ""}, whispered to ${user.name}. Paid, its sheet is made, ${first(pc.name)}'s own, beside them on a map outdoors. Its animals are bought as animals.`;
+}
+// the system's own pay request card for a bill of ours, and the bill on our list (the caller saves the store): paid, it
+// comes back from settle() with what `more` says. -> "" | why no card was posted
+async function payCard(st, pc, user, bp, product, more = {}) {
   const PayMsg = globalThis.CONFIG?.ChatMessage?.dataModels?.pay;
   if (!PayMsg?.createPayMessage) return "the WFRP4e pay request card isn't available in this system version";
   const id = rid();
-  try { await PayMsg.createPayMessage(E.payString(bp), { product: c.name, player: user.name }, { flags: { world: { malusBill: { id, bp, actor: pc.id } } } }); }
-  catch (e) { console.error("Malus shop | the craft's pay card", e); return `the system's pay card could not be posted (${e?.message ?? e}); no bill is open`; }
-  st.bills.push({ id, user: user.id, payer: pc.name, bp, for: `a ${c.name}`, t: Date.now(), paid: false, sky: { pack: c.pack, id: c.id, name: c.name }, actor: pc.id });
-  return L.billed(pc.name, c.name, E.coinText(bp), user.name);
+  try { await PayMsg.createPayMessage(E.payString(bp), { product, player: user.name }, { flags: { world: { malusBill: { id, bp, actor: pc.id } } } }); }
+  catch (e) { console.error("Malus shop | a pay card", e); return `the system's pay card could not be posted (${e?.message ?? e}); no bill is open`; }
+  st.bills.push({ id, user: user.id, payer: pc.name, bp, for: product, t: Date.now(), paid: false, ...more });
+  return "";
 }
 
 async function bill(space, a) {
   const pc = pcNamed(a.to, space);
   if (!pc) return `bill needs to: a PC of the ${space}${a.to ? ` (no "${a.to}")` : ""}`;
   if (!tracked(pc)) return `${pc.name} is no player's character: coin is tracked for PCs only`;
-  const bp = E.parseCoin(a.amount);
+  const f = a.fare ? E.fare(a.fare) : null;
+  if (f?.error) return `bill's fare: ${f.error}`;
+  const bp = f ? f.bp : E.parseCoin(a.amount);
   if (!(bp > 0)) return 'bill needs amount: coin, like "3ss" or "1 GC 4/-"';
-  const what = String(a.for ?? "").trim();
+  const what = String(a.for ?? f?.what ?? "").trim();
   if (!what) return 'bill needs for: what it pays for ("a week at the inn")';
   const user = cardWindow(pc);
   if (!user) return `No player of ${pc.name} is in the game, so no pay card was posted. Ask again when they are on.`;
-  const PayMsg = globalThis.CONFIG?.ChatMessage?.dataModels?.pay;
-  if (!PayMsg?.createPayMessage) return "the WFRP4e pay request card isn't available in this system version";
-  const id = rid();
-  try { await PayMsg.createPayMessage(E.payString(bp), { product: what, player: user.name }, { flags: { world: { malusBill: { id, bp, actor: pc.id } } } }); }
-  catch (e) { console.error("Malus shop | the pay card", e); return `the system's pay card could not be posted (${e?.message ?? e}); no bill is open`; }
-  const st = storeOf(space);
-  st.bills.push({ id, user: user.id, payer: pc.name, bp, for: what, t: Date.now(), paid: false });
+  const st = storeOf(space), no = await payCard(st, pc, user, bp, what);
+  if (no) return no;
   await saveStore(space, st);
   return `Pay card for ${E.coinText(bp)} ("${what}") whispered to ${user.name}${user.isGM ? " (the Gamemaster window, where they play)" : ""}. ` +
-    "When they press Pay your digest says so. Never take the coin yourself.";
+    `When they press Pay your digest says so. Never take the coin yourself.${f ? " (The book's price, Core p. 262, a loose guide: a faster one twice that, a slower one as little as half: give amount instead.)" : ""}`;
 }
 
 async function sale(space, a) {
@@ -462,28 +490,30 @@ async function sale(space, a) {
   const items = [...pc.items].filter((i) => i.type !== "money" && ITEM_TYPES.has(i.type));
   const exact = items.filter((i) => norm(i.name) === n);
   const hits = exact.length ? exact : items.filter((i) => norm(i.name).startsWith(n));
-  if (!hits.length) return `${pc.name} has no "${a.item}" on the sheet`;
+  const v = hits.length ? null : globalThis.MalusVehicle?.forSale?.(pc, a.item) ?? null;   // a cart, a wagon of theirs (#131)
+  if (!hits.length && !v) return `${pc.name} has no "${a.item}" on the sheet`;
   if (new Set(hits.map((i) => i.name)).size > 1) return `${hits.length} things on ${pc.name}'s sheet answer to "${a.item}": ${hits.map((i) => i.name).join(", ")}. Name one exactly`;
   const bp = E.parseCoin(a.price);
   if (!(bp > 0)) return 'sale needs price: the agreed price, like "12/-"';
   const user = cardWindow(pc);
   if (!user) return `No player of ${pc.name} is in the game, so no card was posted. Ask again when they are on.`;
-  const it = hits[0], id = rid();
+  const it = v ?? hits[0], id = rid();
   const list = [...(pc.getFlag("world", SALES) ?? [])].filter((s) => s.stage === "open" || Date.now() - Number(s.at ?? 0) < 7 * 86400000);
-  list.push({ id, itemId: it.id, name: it.name, bp, stage: "open", at: Date.now() });
+  list.push({ id, ...(v ? { vehicle: v.id } : { itemId: it.id }), name: it.name, bp, stage: "open", at: Date.now() });
   await pc.update({ [`flags.world.${SALES}`]: list });
   await globalThis.ChatMessage.create({ content: saleHtml(pc, list.at(-1)), speaker: { alias: ALIAS }, whisper: [...new Set([user.id, ...readersOf(pc)])],
     flags: { [MOD]: { machine: true, saleCard: { actor: pc.id, id } } } });
   // a looted piece carries its Flaws (#102): the DM's price should be the one buyer {item, seller} gave, each Flaw halving it
   const fl = itemFlawsOf(it);
   const flawNote = fl.length ? ` It carries ${fl.map((k) => k[0].toUpperCase() + k.slice(1)).join(" and ")}: each Flaw halves the price (Core p. 292), as buyer {item, seller: "${first(pc.name)}"} counts it.` : "";
+  if (v) return `${first(pc.name)}'s Sell card: ${it.name} for ${E.coinText(bp)}, whispered to ${user.name}. Nothing changes until they press Sell; then what is on it goes back to ${first(pc.name)} and its sheet goes to the Build bin. Its team stays theirs.`;
   return `${first(pc.name)}'s Sell card: ${it.name} for ${E.coinText(bp)}, whispered to ${user.name}. Nothing leaves the sheet until they press Sell; your digest says when they do.${flawNote}`;
 }
 function saleHtml(actor, s, { can = false } = {}) {
   if (!s) return `<div class="malus-sale"><p><i>This sale is closed.</i></p></div>`;
   if (s.stage === "sold") return `<div class="malus-sale"><p><b>Sold:</b> ${esc(s.name)} for ${esc(E.coinText(s.bp))}.</p></div>`;
   return `<div class="malus-sale"><p><b>Sell:</b> ${esc(s.name)} for ${esc(E.coinText(s.bp))}</p>` +
-    `<p>Press Sell and one ${esc(s.name)} leaves ${esc(first(actor.name))}'s sheet and the coin goes into the purse.</p>` +
+    `<p>Press Sell and ${s.vehicle ? `${esc(s.name)} is the buyer's: what is on it goes back to ${esc(first(actor.name))}'s sheet, its animals stay,` : `one ${esc(s.name)} leaves ${esc(first(actor.name))}'s sheet`} and the coin goes into the purse.</p>` +
     `<button type="button" data-malus-sale="${esc(s.id)}"${can ? "" : " disabled"}>Sell</button></div>`;
 }
 // the seller's own press, in their window: the coin in, one of the thing out, the card closed
@@ -492,6 +522,11 @@ export async function pressSell(actor, id) {
   const list = [...(actor.getFlag("world", SALES) ?? [])];
   const s = list.find((x) => x.id === id);
   if (!s || s.stage !== "open") return "failed: this sale is closed";
+  if (s.vehicle) {   // a sheet of its own: the coin in, then the table's window hands it over (onActor)
+    if (list.some((x) => x.vehicle === s.vehicle && x.stage === "sold") || !globalThis.MalusVehicle?.vehiclesOf?.(actor)?.some((a) => a.id === s.vehicle)) return `failed: ${s.name} is no longer theirs to sell`;
+    const r = await addCoin(actor, s.bp);
+    return r.ok ? closeSale(actor, s, list) : `failed: ${r.why ?? "the coin could not be added"}`;
+  }
   const item = actor.items.get(s.itemId) ?? [...actor.items].find((i) => norm(i.name) === norm(s.name));
   if (!item) return `failed: ${s.name} is no longer on the sheet`;
   const snap = item.toObject();
@@ -504,6 +539,9 @@ export async function pressSell(actor, id) {
     else await actor.createEmbeddedDocuments("Item", [snap], { keepId: true }).catch(() => {});
     return `failed: ${r.why ?? "the coin could not be added"}`;
   }
+  return closeSale(actor, s, list);
+}
+async function closeSale(actor, s, list) {
   s.stage = "sold"; s.by = G().user.id; s.done = Date.now();
   await actor.update({ [`flags.world.${SALES}`]: list });
   return "ok";
@@ -562,7 +600,7 @@ export async function act(space, a = {}, ctx = {}) {
     return `error: ${e?.message ?? e}`;
   }
   return 'shop ops: find {item, qualities?, flaws?} | stock {item, size, mod?, why?} | offer {to, items: [{item, qty?, price?}], off?} | ' +
-    'bill {to, amount, for} | buyer {item, size, asking?, seller?} | sale {from, item, price} | haggle {pc, sl, vs, trader?}';
+    'bill {to, amount, for | fare: {by, miles | districts | yards, people?}} | buyer {item, size, asking?, seller?} | sale {from, item, price} | haggle {pc, sl, vs, trader?}';
 }
 
 // ---------------------------------------------------------------- the coin line (do.js)
@@ -595,7 +633,7 @@ export async function settle({ user, bp } = {}) {
     if (!b) continue;
     b.paid = Date.now();
     await saveStore(space, st);
-    return { line: `Bill: ${first(b.payer)} paid ${E.coinText(b.bp)} for ${b.for}.`, space, for: b.for, ...(b.sky ? { sky: b.sky, actor: b.actor } : {}) };
+    return { line: `Bill: ${first(b.payer)} paid ${E.coinText(b.bp)} for ${b.for}.`, space, for: b.for, ...(b.sky ? { sky: b.sky, actor: b.actor } : {}), ...(b.vehicle ? { vehicle: b.vehicle, actor: b.actor } : {}) };
   }
   return null;
 }
@@ -625,7 +663,7 @@ function onActor(actor, change) {
     toldSales.add(s.id);
     sayDM(`${first(actor.name)} sold ${s.name} for ${E.coinText(s.bp)} (their own Sell).`, modeOfSpace(spaceOf(actor)));
     // an animal's packs sold (mounts #111): the animal goes with them, its sheet binned (mount.js)
-    Promise.resolve(globalThis.MalusMount?.sold?.(actor, s)).catch((e) => console.warn("Malus shop | an animal sold", e));
+    Promise.resolve(s.vehicle ? globalThis.MalusVehicle?.sold?.(actor, s.vehicle) : globalThis.MalusMount?.sold?.(actor, s)).catch((e) => console.warn("Malus shop | an animal or a vehicle sold", e));
   }
 }
 

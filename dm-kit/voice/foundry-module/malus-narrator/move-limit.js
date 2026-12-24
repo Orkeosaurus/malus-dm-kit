@@ -13,6 +13,8 @@
 //     never moves one: the whole move is refused (as the taken square is, #106).
 //   - the DM's "> Do: yards" line (decision F), the table GM's window: a sprint's Run + SL, yards a ruling gives, or
 //     the count started again. Extra yards sit on the PC's token (flag world.malusMove) until its next Turn starts.
+//   - a vehicle on the ground (#131, vehicle.js): its driver's player drags it, and the way it goes is held to the pace of
+//     its team and counted on the driver; nobody carried on it spends a yard of their own.
 //   - an undo (Foundry's own) gives a move's yards back, for a player only until the tracker steps on (as before):
 //     a later one is refused whole (preUpdateToken).
 // Pure parts: move-limit-engine.js (tools/test/move-limit.test.mjs); the glue is proved in the PC step
@@ -28,6 +30,7 @@ const SOCKET = `module.${MOD}`;
 const G = () => globalThis.game;
 const num = (v, d = 0) => (Number.isFinite(Number(v)) ? Number(v) : d);
 const tableGM = () => (G()?.users?.find?.((u) => u.active && u.isGM && u.name !== "Claude") ?? G()?.users?.activeGM)?.isSelf;
+const r1 = (n) => Math.round(num(n) * 10) / 10;
 const flagOf = (td) => { try { return td?.getFlag?.("world", E.FLAG) ?? td?.flags?.world?.[E.FLAG] ?? null; } catch { return td?.flags?.world?.[E.FLAG] ?? null; } };
 
 // ---------------------------------------------------------------- the count (decision D)
@@ -51,9 +54,11 @@ export function keepRoundHistory(cls = globalThis.CONFIG?.Combat?.documentClass)
 
 // ---------------------------------------------------------------- whose yards a move spends
 // A move of a PC's token spends that PC's yards; so does a move of the mount a PC rides. -> {pc, mount} | null
+// A vehicle a PC drives: {pc: the driver, vehicle}.
 export function moverOf(td) {
   const scene = td?.parent;
   if (!scene) return null;
+  if (globalThis.MalusVehicle?.isLand?.(td)) { const d = globalThis.MalusAboard?.driver?.(td); return d && isPCToken(d) ? { pc: d, mount: null, vehicle: td } : null; }
   if (isPCToken(td)) { const m = mountOf(td); return { pc: td, mount: m ? scene.tokens?.get?.(m) ?? null : null }; }
   const rider = [...(scene.tokens ?? [])].find((r) => r.id !== td.id && isPCToken(r) && mountOf(r) === td.id);
   return rider ? { pc: rider, mount: td } : null;
@@ -108,13 +113,42 @@ function moveLegs(td, movement) {
 // -> {name, limit, base, bonus, why, spent, left, mounted, pending}
 export function stateOf(who, c, o = {}) { const { exact, ...st } = measure(who, c, o); return st; }
 function measure(who, c, o = {}) {
+  if (who.vehicle) return measureDriven(who, c, o);
   const from = who.mount ?? who.pc;                       // a mounted PC goes by its mount's allowance (decision C)
   const al = allowanceOf(from.actor), opt = { action: o.action, amphibious: amphibious(from.actor) };
   const l = E.limitOf(al, { ...opt, bonus: E.bonusOf(flagOf(who.pc), c?.id) });
-  // a mount that is not on the tracker has no path of its own: its rider's counts, whichever token is moved
-  const spent = E.yardsIn(historyLegs(who.pc), al, opt), pending = E.yardsIn(o.legs, al, opt);
-  const r = (n) => Math.round(n * 10) / 10;
-  return { name: who.pc.name, ...l, spent: r(spent), left: r(Math.max(0, l.limit - spent)), mounted: !!who.mount, pending: r(pending), exact: { spent, pending } };
+  // a mount that is not on the tracker has no path of its own: its rider's counts, whichever token is moved. The yards a
+  // vehicle carried the PC are not theirs; what they drove one is, as much of the Round as it took
+  const flag = flagOf(who.pc), own = E.yardsIn(historyLegs(who.pc), al, opt) - E.yardsIn([{ yards: E.carriedOf(flag, c?.id), action: "walk" }], al, opt);
+  const spent = Math.max(0, own) + droveOf(who.pc, c).share * E.reachOf(al, o.action ?? "walk", opt), pending = E.yardsIn(o.legs, al, opt);
+  return { name: who.pc.name, ...l, spent: r1(spent), left: r1(Math.max(0, l.limit - spent)), mounted: !!who.mount, pending: r1(pending), exact: { spent, pending } };
+}
+
+// The same for a vehicle's driver: the yards of its team's fastest pace, less the share of the Round the driver has walked
+function measureDriven(who, c, o = {}) {
+  const paces = globalThis.MalusVehicle.pacesOf(who.vehicle), most = Math.max(0, ...Object.values(paces)), al = allowanceOf(who.pc.actor);
+  const own = Math.max(0, E.yardsIn(historyLegs(who.pc), al) - E.carriedOf(flagOf(who.pc), c?.id)), walked = num(al.run) > 0 ? Math.min(1, own / al.run) : 0;
+  const limit = r1(most * (1 - walked)), spent = droveOf(who.pc, c).yards, pending = (o.legs ?? []).reduce((n, l) => n + Math.max(0, num(l.yards)), 0);
+  return { name: who.vehicle.name, limit, base: r1(most), bonus: 0, why: null, spent: r1(spent), left: r1(Math.max(0, limit - spent)), mounted: false, paces, pending: r1(pending), exact: { spent, pending } };
+}
+
+// ---------------------------------------------------------------- driving and being carried (vehicle.js, aboard.js: #131)
+// This window's own count of what a driver has driven, for the moment before the table's window has written it: the
+// driver's player may drag again at once. It ends with the driver's flag, at their next Turn.
+const drivenHere = new Map();         // the driver's token id -> {combat, yards, share}
+// what this driver has driven since their Turn began -> {yards, share, test}. kept: only what the table's window wrote
+export function droveOf(td, c, { kept = false } = {}) {
+  const d = E.droveOf(flagOf(td), c?.id), h = kept ? null : drivenHere.get(td?.id);
+  return h && h.combat === c?.id && h.yards > d.yards ? { ...d, yards: h.yards, share: h.share } : d;
+}
+export const drove = (td, c, d) => td.setFlag("world", E.FLAG, E.droveAfter(flagOf(td), c.id, d));
+// a move a vehicle makes of someone's token (go): what Foundry adds to their path by it is not their own movement
+export async function carried(td, go) {
+  const c = isPCToken(td) ? fightOf(td) : null, yards = () => historyLegs(td.parent?.tokens?.get?.(td.id) ?? td).reduce((n, l) => n + l.yards, 0);
+  if (!c) return go();
+  const before = yards(), out = await go(), more = yards() - before;
+  if (more > 0.05) await td.setFlag("world", E.FLAG, E.carriedAfter(flagOf(td), c.id, more));
+  return out;
 }
 
 // ---------------------------------------------------------------- the wall (every window)
@@ -131,14 +165,16 @@ function tell(line) {
 // the verdict on this window's user making this move: {held, ...state, ok, line?} | null (not held)
 export function judge(td, movement, operation, user = G()?.user) {
   const who = moverOf(td);
-  if (!who) return null;
+  if (!who || globalThis.MalusAboard?.notWalk?.(td, movement?.destination)) return null;   // a seat, or the vehicle's own move: judged as that
   const c = fightOf(who.pc);
   const method = movement?.method ?? operation?.movement?.[td.id]?.method ?? operation?.method;
   const gm = !!user?.isGM;
   const held = E.held({ fight: !!c, battleMap: battleMap(td.parent), pc: true, gm, claude: user?.name === "Claude", ownPC: gm ? ownPC(who.pc.actor) : false, method });
   if (!held) return null;
   const { exact, ...st } = measure(who, c, { action: actionOf(td, movement), legs: moveLegs(td, movement) });
-  return { held, method: method ?? null, ...st, ...E.verdict({ name: st.name, limit: st.limit, spent: exact.spent, pending: exact.pending, why: st.why }) };
+  const v = E.verdict({ name: st.name, limit: st.limit, spent: exact.spent, pending: exact.pending, why: st.why });
+  if (who.vehicle && !v.ok) v.line = `${v.line} ${globalThis.MalusVehicle.engine.paceWords(who.vehicle.name, st.paces)}.`;
+  return { held, method: method ?? null, ...st, ...v };
 }
 function onPreMove(td, movement, operation) {
   hooks.preMove++;
@@ -182,6 +218,7 @@ export async function yards(td, a = {}) {
   if (!c) return `refused: a PC's movement is only counted in a fight, and ${who.pc.name} is in none on this map`;
   const from = who.mount ?? who.pc, al = allowanceOf(from.actor);
   if (a.again) {
+    drivenHere.delete(who.pc.id);
     try { await who.pc.clearMovementHistory?.(); } catch (e) { return `failed: ${who.pc.name}'s path could not be cleared (${e?.message ?? e})`; }
     try { if (flagOf(who.pc)) await who.pc.unsetFlag("world", E.FLAG); } catch (e) { console.warn("Malus move limit | flag", e); }
     return E.againLine({ name: who.pc.name, limit: stateOf(who, c).limit });
@@ -202,14 +239,19 @@ export async function yards(td, a = {}) {
 async function dropBonus(td) {
   try { if (td && flagOf(td)) await td.unsetFlag("world", E.FLAG); } catch (e) { console.warn("Malus move limit | flag", e); }
 }
-function onMoveToken(td, movement) {
+function onMoveToken(td, movement, operation) {
   if ((movement?.method ?? null) === "undo") return;
   const who = moverOf(td);
-  if (who) movedAt.set(who.pc.id, Date.now());
+  if (!who) return;
+  movedAt.set(who.pc.id, Date.now());
+  const c = who.vehicle && ![operation, movement].some((o) => o?.malusAboard) ? fightOf(who.pc) : null, yards = num(movement?.passed?.distance);
+  if (!c || !(yards > 0)) return;
+  const was = droveOf(who.pc, c), run = Math.max(0.1, num(globalThis.MalusVehicle.runOf?.(td), 0));
+  drivenHere.set(who.pc.id, { combat: c.id, yards: r1(was.yards + yards), share: Math.min(1, (was.yards + yards) / run) });
 }
 function onUpdateCombat(c, changed) {
   if (!isFight(c)) return;
-  if ("turn" in (changed ?? {}) || "round" in (changed ?? {})) stepAt = Date.now();
+  if ("turn" in (changed ?? {}) || "round" in (changed ?? {})) { stepAt = Date.now(); drivenHere.delete(c.combatant?.tokenId ?? c.combatant?.token?.id); }
   // the round counter became the fight ("> Combat: start" on it): what was walked while it counted is not the fight's
   const f = changed?.flags?.[MOD];
   if (tableGM() && f && "counter" in f && !f.counter) Promise.resolve(c.clearMovementHistories?.()).catch((e) => console.warn("Malus move limit | takeover", e));
@@ -258,7 +300,7 @@ export function initMoveLimit(H = globalThis.Hooks) {
     });
   } catch (e) { console.warn("Malus move limit | socket", e); }
   globalThis.MalusMoveLimit = {
-    build: E.BUILD, get patched() { return hooks.patched; }, yards, ask,
+    build: E.BUILD, get patched() { return hooks.patched; }, yards, ask, carried,
     // where a token's PC stands this Round: {name, limit, base, bonus, why, spent, left, mounted, fight} | null
     state: (td) => { const who = moverOf(td); if (!who) return null; const c = fightOf(who.pc); return { ...stateOf(who, c), fight: !!c }; },
     hooks: () => ({ preMove: hooks.preMove, judged: hooks.judged, last: hooks.last }),

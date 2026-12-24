@@ -288,6 +288,13 @@ Looking at a map with `/map` is never an action: your character hasn't done anyt
   you let go). Aboard, your token goes wherever the craft goes; you cannot step off in the air.
   Shots at a flier count one range band further, and its own shots are -20. Coal runs out: 8 hours.
   A flying mount (a griffon) gets **Fly up** and **Land** on your panel instead.
+- **Your cart, wagon or coach.** Buy one, and the animals to pull it, from a trader. Lead an animal up to it and
+  press **Hitch**; it takes its place in front. Your panel then has **Board** and **Get off**, and for whoever is
+  aboard **Take the reins** and **Let go**: one of you drives by dragging the vehicle, and everyone on it goes along.
+  Anyone may drive; without the Drive skill you owe a test each Round in a fight, and once a Stage on the road.
+  **Load** and **Take** move goods between you and the vehicle, and everyone sees a line about it. A handcart, a chair
+  or a litter has **Take the handles** instead, and only walks. The panel tells how fast it goes and how full it is.
+  **Leave** it somewhere, or **Bring** it along; it stays outside when you go indoors.
 - **At sea in a small boat.** Say who has the tiller (or rows), who navigates and who keeps watch. Your panel then
   shows an **At sea** card: the boat, the day, the wind and weather, and how far there is still to go *by your
   navigator's reckoning*, which can be wrong. Whoever has the tiller or the oars gets **Push it**: a little more speed
@@ -353,7 +360,9 @@ These are Dustin's decisions for this table. Where they differ from the book, th
   shooting -30). Night Vision sees clearly to 20 yards a level. Total darkness needs a light for
   everyone.
 - **How long lights burn** for candles and torches is a table rule (the 4e books give no time).
-- **Getting on or off a mount** uses your Move (a table rule; no book gives a time). No book prices
+- **Driving in a fight** (a table rule): a Walk or a Trot is the driver's Move and leaves their Action; a Run takes
+  both, and a Drive test.
+- **Getting on or off a mount** or a vehicle uses your Move (a table rule; no book gives a time). No book prices
   stabling: the DM names an inn's price, and it stays the same.
 
 **Experience, absence and death**

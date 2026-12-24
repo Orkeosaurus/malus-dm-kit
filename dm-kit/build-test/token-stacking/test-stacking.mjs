@@ -492,6 +492,7 @@ try {
       out.after = { rider: st.sq(rd), mount: st.sq(mt) };
       out.pairs = st.pairs(); out.told = st.since(t0);
       try { await rd.actor.update({ "system.status.mount.mounted": false }); } catch {}
+      await st.put(mt, 6, 4);   // a horse nobody sits on takes its square (#111): not left under its rider for check 14
       return out;
     }, null, 120000);
     info(`13. ${J(m)}`);

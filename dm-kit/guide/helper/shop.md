@@ -16,7 +16,8 @@ args: {action: "shop", op: ...}}`:
    item card in that player's window, its price set (`off: 10` after a won haggle, or `price` agreed in
    the story). Several items: one offer. The player presses Pay; your digest says when it lands. Don't
    narrate the purchase before that.
-5. No item (a room, a toll, a fine, a healer): `bill {to, amount, for}`: the system's pay card.
+5. No item (a room, a toll, a fine, a healer): `bill {to, amount, for}`: the system's pay card. A fare
+   (coach, barge, cab, ferry): `bill {to, fare: {by: "coach", miles: 20}}`, the book's price (Core p. 262).
 
 **Selling.** `buyer {item, size?, asking?, seller?: "<PC>"}`: the base is half the listed price (`seller`
 counts the Item Flaws on that PC's own piece, a looted one's too); each halving of the asking price makes

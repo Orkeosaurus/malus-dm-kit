@@ -282,6 +282,16 @@ class TestParseShort(unittest.TestCase):
         for bad in ("> Do: mount Goblin 2", "> Do: mount Goblin 2, Goblin 3 on Giant Wolf", "> Do: dismount"):
             self.assertIn("error", DL.parse(bad), bad)
 
+    def test_hitch_and_unhitch(self):
+        # driven vehicles #131 Build 1: the DM's own teams; vehicle.js refuses a player's animal (Rule Zero)
+        self.assertEqual(DL.parse("> Do: hitch Draught Horse 2 to the Coach"), {"form": "hitch", "args": {"animal": "Draught Horse 2", "vehicle": "Coach"}})
+        self.assertEqual(DL.parse("> Do: hitch **Nag** onto Light Wagon")["args"], {"animal": "Nag", "vehicle": "Light Wagon"})
+        self.assertEqual(DL.parse("> Do: unhitch Draught Horse 2"), {"form": "unhitch", "args": {"animal": "Draught Horse 2"}})
+        self.assertEqual(DL.parse("> Do: unhitch Draught Horse 2 from the Coach")["args"], {"animal": "Draught Horse 2"})
+        for bad in ("> Do: hitch Nag", "> Do: hitch Nag, Mule to Cart", "> Do: unhitch", "> Do: unhitch Nag, Mule"):
+            self.assertIn("error", DL.parse(bad), bad)
+        self.assertIn("unhitch", self.p("hich Nag to Cart")["error"], "the list of forms names it")
+
     def test_advantage(self):
         # a fighter's Advantage (issue #86): +N and -N change it, a bare number sets it
         self.assertEqual(self.p("advantage Bandit 2, +1"), {"form": "advantage", "args": {"token": "Bandit 2", "by": 1}})

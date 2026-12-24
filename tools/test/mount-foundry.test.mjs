@@ -237,6 +237,12 @@ test("buying: Pay makes the animal from its owned sheet, the player's, linked, f
   assert.equal(await api.paid(lambert, { id: "i2", name: "Draught Horse", type: "container" }), null);
   assert.match(said.at(-1), /no owned book has a creature sheet/);
   assert.equal(await api.paid(lambert, { id: "i3", name: "Lantern", type: "trapping" }), null);
+  // two on one card: an animal each, each with a name of its own (a team, #131)
+  const pair = { id: "i4", name: "Dog", type: "container", system: { quantity: { value: 2 } }, async update(p) { apply(this, p); }, flags: {} };
+  const buyer = actor("Pair Test", { type: "character", owners: ["u1"] });
+  await api.paid(buyer, pair);
+  assert.deepEqual(Array.from(api.animalsOf(buyer)).map((x) => x.name), ["Pair's Dog", "Pair's Dog 2"]);
+  said.length = 2;
   assert.equal(said.length, 2, "a lantern is no animal: nothing said");
   // the player sells it back: unlinked, binned, and the DM's line names it as it was (PC run 2: "(bin) Lambert's ...")
   assert.equal(await api.sold(lambert, { itemId: "i1", name: "Riding Horse" }), a);

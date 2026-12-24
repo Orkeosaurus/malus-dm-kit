@@ -121,12 +121,13 @@ function hash(str) { let h = 2166136261; for (const ch of String(str)) { h ^= ch
 
 // ---------- two tokens never share a square (token stacking, #106) ----------
 // A token here: {id, name, x, y (its CENTRE), w, h (pixels), pc?, hidden?, gone?, body?, vehicle?, rides?: <token id>,
-// up?: in the air (an elevation above 0), aboard?: <the skycraft token it is aboard>}.
+// up?: in the air (an elevation above 0), aboard?: <the vehicle's token it is aboard>, fixed?: in harness to a vehicle or at
+// its handles (#131), so it stands where that has it}.
 // A grid: {square: true, size, x?, y?} (where the lines cross), or null on a map with no squares.
 // A token takes its square unless it has gone out (it stands nowhere) or is a dead foe's body. A player character who
 // is down still takes theirs.
 const takesSquare = t => !!t && !t.gone && !(t.body && !t.pc);
-// Only a rider and its mount, someone on a cart, coach or boat (a vehicle's token), people aboard one skycraft, or a
+// Only a rider and its mount, someone on a cart, coach or boat (a vehicle's token), people aboard one vehicle, or a
 // token in the air over one on the ground (mounts and skycraft #111, Build 3) may share.
 const mayShare = (a, b) => (!!a.vehicle !== !!b.vehicle) || (!!a.up !== !!b.up) || (a.aboard != null && a.aboard === b.aboard) ||
   (a.rides != null && a.rides === b.id) || (b.rides != null && b.rides === a.id);
@@ -168,19 +169,24 @@ function stacked(a, b, grid) {
   const r = t => Math.max(Number(t.w) || 100, Number(t.h) || 100) / 2;
   return dist(a, b) < (r(a) + r(b)) * 0.6;
 }
+// held by a vehicle: aboard it, in its harness or at its handles. It stands where the vehicle has it
+const held = t => !!t.fixed || t.aboard != null;
 // Who steps aside when a and b are stacked. arrived: the ids that just came (the later of two NPCs steps); showing: the
-// ids of hidden NPCs about to be shown (they count as seen). Code never moves a player character.
-//   -> {kind: "pcs"}                       two PCs: nobody moves, both are told
+// ids of hidden NPCs about to be shown (they count as seen). Code never moves a player character, and never one held by
+// a vehicle: the other steps aside, or nobody does.
+//   -> {kind: "held"}                      both held by a vehicle: nobody moves, nobody is told
+//      {kind: "pcs"}                       two PCs (or a PC and one held): nobody moves, both are told
 //      {kind: "hidden", pc, npc}           a PC on a hidden NPC: nobody moves until it is shown
 //      {kind: "npc", step, on}             the NPC `step` moves off `on`
 function stackPlan(a, b, arrived = [], showing = []) {
   const hid = t => !!t.hidden && !showing.includes(t.id);
+  if (held(a) && held(b)) return { kind: "held", a, b };
   if (a.pc && b.pc) return { kind: "pcs", a, b };
   if (a.pc || b.pc) {
     const pc = a.pc ? a : b, npc = a.pc ? b : a;
-    return hid(npc) ? { kind: "hidden", pc, npc } : { kind: "npc", step: npc, on: pc };
+    return held(npc) ? { kind: "pcs", a, b } : hid(npc) ? { kind: "hidden", pc, npc } : { kind: "npc", step: npc, on: pc };
   }
-  const step = arrived.includes(a.id) && !arrived.includes(b.id) ? a : b;
+  const step = held(a) || held(b) ? (held(a) ? b : a) : arrived.includes(a.id) && !arrived.includes(b.id) ? a : b;
   return { kind: "npc", step, on: step === a ? b : a };
 }
 
@@ -1133,6 +1139,7 @@ function prepare(map) {
       const [a, b] = pair, plan = stackPlan(a, b, arrived, showing);
       if (plan.kind === "pcs") { done.add(`${a.id}|${b.id}`); out.pcs.push({ a: nm(a), b: nm(b) }); continue; }
       if (plan.kind === "hidden") { done.add(`${a.id}|${b.id}`); out.hidden.push({ pc: nm(plan.pc), npc: nm(plan.npc) }); continue; }
+      if (plan.kind === "held") { done.add(`${a.id}|${b.id}`); continue; }
       const t = plan.step, s = stepAside(t.id, { keep: o.keep?.[t.id] ?? [] });
       if (s.error) { done.add(`${a.id}|${b.id}`); out.stuck.push({ id: t.id, name: t.name, on: plan.on.name, onPc: !!plan.on.pc, why: s.error }); continue; }
       t.x = s.to.x; t.y = s.to.y;

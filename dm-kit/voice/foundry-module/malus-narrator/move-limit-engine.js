@@ -7,7 +7,7 @@
 //   - the DM's "> Do: yards" line: a sprint's yards, the yards kept on the token, the answers (decision F)
 // Campaign-neutral: no scene, actor or player name here. Test: tools/test/move-limit.test.mjs.
 
-export const BUILD = "move limit #115 2026-12-17 r3";   // bump on every change to move-limit.js or this file: the PC test reloads a login that runs another
+export const BUILD = "move limit #115, a vehicle's driver #131 2026-12-24";   // bump on every change to move-limit.js or this file: the PC test reloads a login that runs another
 
 const num = (v, d = 0) => (Number.isFinite(Number(v)) ? Number(v) : d);
 const r1 = (n) => Math.round(num(n) * 10) / 10;
@@ -102,9 +102,21 @@ export const FLAG = "malusMove";
 export function bonusOf(flag, combatId) {
   return flag && combatId && flag.combat === combatId ? Math.max(0, num(flag.bonus)) : 0;
 }
+// what the Round's flag holds already, for this fight only: a new count beside the others
+const kept = (flag, combatId) => (flag && combatId && flag.combat === combatId ? flag : {});
 export function bonusAfter(flag, combatId, add) {
-  return { combat: combatId, bonus: r1(bonusOf(flag, combatId) + Math.max(0, num(add))) };
+  return { ...kept(flag, combatId), combat: combatId, bonus: r1(bonusOf(flag, combatId) + Math.max(0, num(add))) };
 }
+// ---------------------------------------------------------------- aboard a vehicle and driving one (#131)
+// carried: yards of the recorded path that were the vehicle's, not the fighter's own steps. drove: {yards the vehicle went
+// this Round, share: of the driver's Round (a Run is the whole of it), test: why a Drive test was asked | null}
+export const carriedOf = (flag, combatId) => Math.max(0, num(kept(flag, combatId).carried));
+export const carriedAfter = (flag, combatId, yards) => ({ ...kept(flag, combatId), combat: combatId, bonus: bonusOf(flag, combatId), carried: r1(carriedOf(flag, combatId) + Math.max(0, num(yards))) });
+export function droveOf(flag, combatId) {
+  const d = kept(flag, combatId).drove ?? {};
+  return { yards: Math.max(0, num(d.yards)), share: Math.max(0, num(d.share)), test: d.test ?? null };
+}
+export const droveAfter = (flag, combatId, drove) => ({ ...kept(flag, combatId), combat: combatId, bonus: bonusOf(flag, combatId), drove: { yards: r1(drove.yards), share: Math.round(num(drove.share) * 1000) / 1000, test: drove.test ?? null } });
 const sl = (n) => `${n < 0 ? "-" : "+"} ${Math.abs(n)} SL`;
 export function gaveLine({ name, yards, sprint = null, run = null, left }) {
   const how = sprint === null || sprint === undefined ? "" : ` (a sprint: Run ${r1(run)} ${sl(Math.trunc(num(sprint)))})`;

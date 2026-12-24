@@ -246,6 +246,14 @@ Mounted fights (`guide/mounts/fights.md`): `cast {who: [{name: "Goblin", on: "Gi
 tracker line, the panel's attack button on the copy's turn, a Stunned rider's Ride test, a fall with the horse stepping
 aside, a Broken horse's Calm and Jump off, then the bolt carrying the copy; one Advantage number on a war-trained pair.
 
+## driving
+Set up: read `guide/vehicles/driving.md`; an outdoor map; DH `shop {op: "offer", to: "<copy>", items: [{item: "Light Wagon"},
+{item: "Draught Horse", qty: 2}]}` and the player pays. Check: the wagon's sheet made, owned by the player; Hitch twice, the
+pair side by side in front; Board, Take the reins, the wagon dragged with everyone on it, turning with its team in front; Load
+and Take, one line at the table each; in a fight a Walk leaves the driver's Action, a Run asks for a Drive test. The DM never
+boards, hitches or drives for a player. NPCs: `cast {who: [{name: "Coach", crew: "Coachman", team: "4 Draught Horse"}]}`, then
+`> Move: Coach to <spot>, trot`. On the road: `travel {stages: 2, by: "<wagon>"}` and a Stage with `road: "bad"`.
+
 ## death-fate
 Set up: order "set my Wounds to 0"; a hard foe. Check: Criticals past 0 Wounds; before death, Fate is
 the player's choice; "Restore <PC>" (SS `reset {only}`) puts the copy back afterwards.

@@ -12,7 +12,8 @@ or Broken, +1 Broken per SL below 0). Then the runner moves up to their Run away
 - **Simple** (Core p. 166; Up in Arms p. 127): each side moves as one group. Distance 0 is
   caught, 10 is gone. Each round every runner and chaser tests Athletics (on foot), Ride or
   Drive; compare the quarry's lowest SL with the pursuers' highest: the difference moves the
-  Distance. +1 SL per point of Movement faster than the other side. At 0 the quarry must leave
+  Distance. +1 SL per point of Movement faster than the other side. A cart, wagon or
+  coach goes by its driver's Drive for everyone aboard, at its slowest animal's Movement. At 0 the quarry must leave
   its slowest behind, or someone stops to face them.
 - **Complex** (Up in Arms p. 128): when speeds differ or each runner matters. Each point of
   Distance is 10 yards. Tests are Average (+20); Move 3 or less makes them harder (Move 3

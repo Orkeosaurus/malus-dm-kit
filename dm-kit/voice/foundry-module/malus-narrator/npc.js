@@ -31,7 +31,7 @@ import { FLAG as MOVE_FLAG, bonusOf as moveBonus } from "./move-limit-engine.js"
 import { turnLineFor as nemesisLine } from "./nemesis.js";   // a greenskin leader's nemesis traits and Luck (#98)
 import { mountOf } from "./stack.js";   // a rider stands on its mount's squares (mounts #111 Build 2)
 
-export const BUILD = "npc-state 2026-11-27 b2";
+export const BUILD = "npc-state 2026-12-24 b3, a vehicle's move (#131)";
 const BRIDGE = "http://127.0.0.1:30777";
 export const FLAG = "malusState";
 export const ENGAGED = "malusEngaged";
@@ -245,6 +245,8 @@ const dirWord = (a) => ["charge", "flee", "fly", "run", "walk"].find((k) => a?.[
 export function planMove(td, rt, a = {}) {
   const scene = td?.parent, per = yardsPerPx(scene), sq = num(scene?.grid?.distance, 2);
   const pace = dirWord(a), notes = [];
+  const drive = globalThis.MalusVehicle?.planMove?.(td, rt, a);   // a cart, a wagon, a coach: its team's pace, its whole length (#131)
+  if (drive) return { ...drive, ...(drive.ok ? { speed: R.paceSpeed(drive.as, drive.yards, sq) } : {}) };
   // the book's limits hold for a fighter on the tracker; anyone else in the room walks as out of a fight
   const c0 = fightOn(scene), c = c0 && [...(c0.combatants ?? [])].some((x) => (x.tokenId ?? x.token?.id) === td.id) ? c0 : null;
   if (!c) {
@@ -615,6 +617,12 @@ export async function runLine(form, args, env = {}) {
       try { const r = await sky.moveLine(scene, p, walk); if (r != null) return r; }
       catch (e) { console.warn("Malus NPC | a flying move", e); return `failed: [Move] ${String(e?.message ?? e).slice(0, 160)}`; }
     }
+    // a cart, a wagon, a coach an NPC drives (#131, vehicle.js)
+    const land = env.vehicle === undefined ? globalThis.MalusVehicle : env.vehicle;
+    if (land?.moveLine) {
+      try { const r = await land.moveLine(scene, p, walk); if (r != null) return r; }
+      catch (e) { console.warn("Malus NPC | a vehicle's move", e); return `failed: [Move] ${String(e?.message ?? e).slice(0, 160)}`; }
+    }
     return walk();
   }
   return `failed: unknown form "${form}"`;
@@ -637,6 +645,7 @@ export function rosterOf(scene) {
   const pcs = pcTokens(scene), clock = clockNow();
   const raw = [];
   for (const td of npcTokens(scene)) {
+    if (td.flags?.world?.malusTeam && !td.flags.world.malusTeam.hand) continue;   // an animal in harness is part of its vehicle (#131)
     const st = stateOf(td) ?? {};
     let near = null;
     for (const p of pcs) { const d = distYards(td, p); if (!near || d < near.yards) near = { name: pcName(p), yards: d }; }
