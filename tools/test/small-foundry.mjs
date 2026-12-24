@@ -56,7 +56,11 @@ export function actor(name, { type = "npc", owners = [], flags = {}, skills = {}
     },
     items: new Coll(), statuses: new Set(),
     getFlag(s, k) { return this.flags[s]?.[k]; },
-    async update(p) { apply(this, p); },
+    // WFRP4e writes the sheet's size back to the actor's tokens at every update of it, a vehicle's aside (read on the PC, #131)
+    async update(p) {
+      apply(this, p);
+      if (type !== "vehicle") for (const s of globalThis.game.scenes) for (const t of s.tokens) if (t.actor === this && (t._source.width !== proto.width || t._source.height !== proto.height)) await t.update({ width: proto.width, height: proto.height });
+    },
     testUserPermission(u) { return owners.includes(u.id) || Number(this.ownership?.[u.id]) >= 3; },
     get hasPlayerOwner() { return owners.length > 0; },
     hasCondition() { return null; },
@@ -94,8 +98,9 @@ export function token(sc, a, x, y, { name = a.name, elevation = 0, disposition =
     async clearMovementHistory() { this._source._movementHistory = []; },
     async update(p, o = {}) {
       const ch = { ...p }, was = { ...this._source }, now = this._source, from = { x: was.x, y: was.y };
-      apply(this, p);
-      for (const k of PLACE) if (k in p) { now[k] = p[k]; if (screen.covered) this[k] = was[k]; }
+      if ((await fire("preUpdateToken", this, ch, o, globalThis.game.user.id)) === false) return;
+      apply(this, ch);
+      for (const k of PLACE) if (k in ch) { now[k] = ch[k]; if (screen.covered) this[k] = was[k]; }
       if ((now.x !== was.x || now.y !== was.y) && inFight(this)) now._movementHistory.push(...(now._movementHistory.length ? [] : [{ ...from, action: "walk" }]), { x: now.x, y: now.y, action: "walk" });
       await fire("updateToken", this, ch, o, globalThis.game.user.id);
     },

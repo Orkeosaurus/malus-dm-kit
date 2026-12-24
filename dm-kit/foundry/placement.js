@@ -174,18 +174,18 @@ const held = t => !!t.fixed || t.aboard != null;
 // Who steps aside when a and b are stacked. arrived: the ids that just came (the later of two NPCs steps); showing: the
 // ids of hidden NPCs about to be shown (they count as seen). Code never moves a player character, and never one held by
 // a vehicle: the other steps aside, or nobody does.
-//   -> {kind: "pcs"}                       two PCs (or a PC and one held): nobody moves, both are told
-//      {kind: "held"}                      both held by a vehicle: nobody moves, nobody is told
+//   -> {kind: "held"}                      both held by a vehicle: nobody moves, nobody is told
+//      {kind: "pcs"}                       two PCs (or a PC and one held): nobody moves, both are told
 //      {kind: "hidden", pc, npc}           a PC on a hidden NPC: nobody moves until it is shown
 //      {kind: "npc", step, on}             the NPC `step` moves off `on`
 function stackPlan(a, b, arrived = [], showing = []) {
   const hid = t => !!t.hidden && !showing.includes(t.id);
+  if (held(a) && held(b)) return { kind: "held", a, b };
   if (a.pc && b.pc) return { kind: "pcs", a, b };
   if (a.pc || b.pc) {
     const pc = a.pc ? a : b, npc = a.pc ? b : a;
     return held(npc) ? { kind: "pcs", a, b } : hid(npc) ? { kind: "hidden", pc, npc } : { kind: "npc", step: npc, on: pc };
   }
-  if (held(a) && held(b)) return { kind: "held", a, b };
   const step = held(a) || held(b) ? (held(a) ? b : a) : arrived.includes(a.id) && !arrived.includes(b.id) ? a : b;
   return { kind: "npc", step, on: step === a ? b : a };
 }
