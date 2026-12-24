@@ -169,10 +169,13 @@ function stacked(a, b, grid) {
   const r = t => Math.max(Number(t.w) || 100, Number(t.h) || 100) / 2;
   return dist(a, b) < (r(a) + r(b)) * 0.6;
 }
+// held by a vehicle: aboard it, in its harness or at its handles. It stands where the vehicle has it
+const held = t => !!t.fixed || t.aboard != null;
 // Who steps aside when a and b are stacked. arrived: the ids that just came (the later of two NPCs steps); showing: the
-// ids of hidden NPCs about to be shown (they count as seen). Code never moves a player character, and never one that is
-// fixed to a vehicle: the other steps aside, or nobody does.
-//   -> {kind: "pcs"}                       two PCs (or a PC and one fixed): nobody moves, both are told
+// ids of hidden NPCs about to be shown (they count as seen). Code never moves a player character, and never one held by
+// a vehicle: the other steps aside, or nobody does.
+//   -> {kind: "pcs"}                       two PCs (or a PC and one held): nobody moves, both are told
+//      {kind: "held"}                      both held by a vehicle: nobody moves, nobody is told
 //      {kind: "hidden", pc, npc}           a PC on a hidden NPC: nobody moves until it is shown
 //      {kind: "npc", step, on}             the NPC `step` moves off `on`
 function stackPlan(a, b, arrived = [], showing = []) {
@@ -180,9 +183,10 @@ function stackPlan(a, b, arrived = [], showing = []) {
   if (a.pc && b.pc) return { kind: "pcs", a, b };
   if (a.pc || b.pc) {
     const pc = a.pc ? a : b, npc = a.pc ? b : a;
-    return npc.fixed ? { kind: "pcs", a, b } : hid(npc) ? { kind: "hidden", pc, npc } : { kind: "npc", step: npc, on: pc };
+    return held(npc) ? { kind: "pcs", a, b } : hid(npc) ? { kind: "hidden", pc, npc } : { kind: "npc", step: npc, on: pc };
   }
-  const step = !!a.fixed !== !!b.fixed ? (a.fixed ? b : a) : arrived.includes(a.id) && !arrived.includes(b.id) ? a : b;
+  if (held(a) && held(b)) return { kind: "held", a, b };
+  const step = held(a) || held(b) ? (held(a) ? b : a) : arrived.includes(a.id) && !arrived.includes(b.id) ? a : b;
   return { kind: "npc", step, on: step === a ? b : a };
 }
 
@@ -1135,6 +1139,7 @@ function prepare(map) {
       const [a, b] = pair, plan = stackPlan(a, b, arrived, showing);
       if (plan.kind === "pcs") { done.add(`${a.id}|${b.id}`); out.pcs.push({ a: nm(a), b: nm(b) }); continue; }
       if (plan.kind === "hidden") { done.add(`${a.id}|${b.id}`); out.hidden.push({ pc: nm(plan.pc), npc: nm(plan.npc) }); continue; }
+      if (plan.kind === "held") { done.add(`${a.id}|${b.id}`); continue; }
       const t = plan.step, s = stepAside(t.id, { keep: o.keep?.[t.id] ?? [] });
       if (s.error) { done.add(`${a.id}|${b.id}`); out.stuck.push({ id: t.id, name: t.name, on: plan.on.name, onPc: !!plan.on.pc, why: s.error }); continue; }
       t.x = s.to.x; t.y = s.to.y;

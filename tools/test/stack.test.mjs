@@ -80,6 +80,15 @@ test("an animal in harness, or a bearer at a vehicle's handles, never steps asid
   assert.equal(P.stackPlan(pc, horse).kind, "pcs", "nor does a player's token move for it: both stay");
 });
 
+test("someone aboard a vehicle keeps their seat: the other steps aside; two held by vehicles both stay, and nobody is told (#131)", () => {
+  const man = tok("coachman", 3, 3, { aboard: "coach" }), horse = tok("horse", 3, 3), pc = tok("pc", 3, 3, { pc: true }), team = tok("team", 3, 3, { fixed: true });
+  assert.equal(P.stackPlan(man, horse, ["coachman"]).step.id, "horse", "though they are the one that came (PC run 3: the coachman was stepped off)");
+  assert.equal(P.stackPlan(pc, man).kind, "pcs");
+  assert.equal(P.stackPlan(man, team).kind, "held");
+  assert.equal(P.stackPlan(man, tok("b", 3, 3, { aboard: "cart" }), ["b"]).kind, "held");
+  assert.deepEqual(eng([man, team]).unstack({ arrived: ["coachman"] }), { moved: [], pcs: [], hidden: [], stuck: [] });
+});
+
 // ---------------------------------------------------------------- the engine's plan
 // one room 10 squares wide and 6 high with a wall down the middle (a closed door in it), on squares
 const W = (x1, y1, x2, y2, more = {}) => ({ c: [x1, y1, x2, y2], move: true, sight: true, door: 0, ds: 0, ...more });

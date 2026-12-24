@@ -295,6 +295,36 @@ test("the DM's own: a cast coach goes with its crew and team; a PC's vehicle is 
   assert.ok(hooks.preMoveToken.length > 2 && dice.length === 0 && rolled.length === 0);
 });
 
+test("a coach cast as the Scene Maker casts it: everyone made on its own ground, half a square off the grid; a late step aside is put back", async () => {
+  reset();
+  const f = scene("Coach yard"); canvas.scene = f;
+  const coach = token(f, wheeled("Coach", { w: 2, h: 3, carries: 80 }), 1950, 2250);
+  const four = [1, 2, 3, 4].map((n) => token(f, horse(`Draught Horse ${n}`), 1950, 2300));
+  const t = await V.team(f.id, coach.id, four.map((x) => x.id));
+  assert.match(t.line ?? t.error, /^Coach has 4 in harness\. Coach: walk/);
+  assert.deepEqual([coach.x % 100, coach.y % 100], [0, 0], "on the grid's lines");
+  const inPlace = () => assert.deepEqual(four.map((h) => [...at(h), ...size(h)]), land.teamPlaces({ box: { x: coach.x, y: coach.y, w: 200, h: 300 }, face: V.faceOf(coach), count: 4 }).map((b) => [b.x, b.y, b.w / 100, b.h / 100]));
+  assert.equal(V.faceOf(coach), "n");
+  inPlace();
+  const crew = ["Coachman", "Guard"].map((n) => token(f, actor(`Yard ${n}`), 1950, 2300));
+  assert.match((await globalThis.MalusAboard.crew(f.id, coach.id, crew.map((x) => x.id))).line, /^Aboard Coach: Yard Coachman and Yard Guard \(Yard Coachman drives\)/);
+  // the watcher for two tokens on one square planned a step aside before they were seated, and makes it now
+  const seats = crew.map((x) => seatOf(x, coach)), aside = { method: "api", malusStack: true };
+  await crew[0].move([{ x: coach.x + 400, y: coach.y }], aside);
+  await four[2].move([{ x: coach.x - 400, y: coach.y }], aside);
+  await wait(60);
+  assert.deepEqual(crew.map((x) => seatOf(x, coach)), seats, "back in their seats");
+  assert.equal(globalThis.MalusAboard.driver(coach)?.id, crew[0].id, "and the reins where they were");
+  assert.equal(said.some((l) => /got off/.test(l)), false);
+  inPlace();
+  // no room for the four: said, and they stand beside it as they are, out of harness
+  const lane = scene("Narrow yard"); canvas.scene = lane;
+  lane.dimensions.sceneRect = { x: 0, y: 0, width: 500, height: 500 };
+  const stuck = token(lane, wheeled("Coach", { w: 2, h: 3, carries: 80 }), 100, 100), two = [1, 2, 3, 4].map((n) => token(lane, horse(`Nag ${n}`), 100, 100));
+  assert.match((await V.team(lane.id, stuck.id, two.map((x) => x.id))).error, /has no room there with 4 animals in front/);
+  assert.deepEqual(two.map((x) => [V.harnessOf(x), ...size(x)]), two.map(() => [null, 2, 2]));
+});
+
 test("the DM's line for a vehicle: the pace it names, a fight's yards, and as far as its whole length has room", async () => {
   reset();
   const f = scene("Narrow lane"); canvas.scene = f;

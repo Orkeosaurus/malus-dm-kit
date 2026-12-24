@@ -252,14 +252,18 @@ const onDriveResult = ({ entry, actor, result }) => {
 };
 
 // ---------------------------------------------------------------- the team and the handles (the table GM's window)
-// put a token in harness, or at a handle -> "" | why not (nothing done)
+// tokens in harness, or at the handles, all at once and in this order (they stay where they stand: placeTeam moves them)
+function enlist(v, tds, hand = false) {
+  const list = hand ? handsOf(v) : teamOf(v), next = list.length ? Number(harnessOf(list.at(-1)).slot) + 1 : 0;
+  return Promise.all(tds.map((td, i) => td.update({ [`flags.world.${V.TEAM}`]: { vehicle: v.id, slot: next + i, own: K.squaresOf(td), ...(hand ? { hand: true } : {}) } }, { ...MARK })));
+}
+// one more in harness, or at a handle, where the whole length has room -> "" | why not (nothing done)
 async function harness(v, td, hand) {
   const spec = specOn(v), list = hand ? handsOf(v) : teamOf(v);
   if (list.length >= spec.max) return hand ? S.handsFull(v.name) : S.hitchFull(v.name, spec.max);
   const boxes = wholeBoxes(v, hand ? { hands: list.length + 1 } : { team: list.length + 1 }), by = V.inWay(boxes, around(v, [td.id]));
   if (by) return V.wayLine(v.name, by);
-  await td.update({ [`flags.world.${V.TEAM}`]: { vehicle: v.id, slot: list.length ? Number(harnessOf(list.at(-1)).slot) + 1 : 0,
-    own: K.squaresOf(td), ...(hand ? { hand: true } : {}) } }, { ...MARK });
+  await enlist(v, [td], hand);
   await placeTeam(token(v, v.id) ?? v);
   await changed(v);
   return "";
@@ -298,7 +302,8 @@ async function changed(v, off = null) { try { await after?.(v ? token(v, v.id) ?
 // a bearer moved off by hand has let go; a vehicle or an animal gone from the map leaves nobody in harness to it
 async function onUpdateToken(td, ch, opts) {
   if (!K?.tableGM() || opts?.malusAboard || opts?.malusMount || !("x" in (ch ?? {}) || "y" in (ch ?? {}))) return;
-  const h = harnessOf(td);
+  const h = harnessOf(td), at = opts?.malusStack ? pulling(td) : null;
+  if (at) { await Aboard.carry(at); return; }   // stepped aside (stack.js) a moment after it was hitched: back to its place
   if (!h?.hand) return;
   const v = await release(td, { stay: true });
   if (v) Aboard.tell(S.handsOff(named(td), v.name, handsOf(v).length, specOn(v)?.min ?? 1), td.actor);
@@ -403,24 +408,25 @@ export async function line(form, a, { scene, isPlayerToken, pick } = {}) {
   const no = await hitch(v, beast), need = specOn(v).min, n = teamOf(v).length;
   return no ? `failed: ${no}` : `ok: ${beast.name} is in harness to ${v.name}${n < need ? ` (${n} of the ${need} it is meant to have)` : ""}`;
 }
-// Scene Maker's cast {crew, team}: the animals' tokens it has just made, put in harness; the vehicle first moved and turned
-// to where the whole length has room (with no team too). ids: their token ids. -> {line} | {error}
+// Scene Maker's cast {crew, team}: the animals' tokens it has just made (on the vehicle's own ground), put in harness; the
+// vehicle moved and turned to where the whole length has room, on the grid (with no team too). ids: their token ids.
+// In harness first: so none of them counts as in the way, or steps aside (stack.js). -> {line} | {error}
 export async function team(sceneId, vehicleId, ids = []) {
   const scene = G().scenes.get(sceneId), v = scene?.tokens?.get(vehicleId), spec = v ? specOn(v) : null;
   if (!spec) return { error: `${v?.name ?? "that token"} takes no team` };
   const beasts = [].concat(ids).map((id) => scene.tokens.get(id)).filter(Boolean).slice(0, spec.max);
   if (V.byPeople(spec) && beasts.length) return { error: `${v.name} is carried or pushed by people` };
-  const spot = V.spotFor({ near: K.boxOf(v), spec, team: beasts.length, ...around(v, beasts.map((t) => t.id)), faces: [faceOf(v), "e", "w", "n", "s"], here: true });
-  if (!spot) { for (const b of beasts) { const p = Aboard.beside(v, b); if (p) await Aboard.put(b, { ...p, elevation: 0 }); } return { error: `${v.name} has no room there with ${beasts.length} animals in front: cast it on more open ground` }; }
-  await Aboard.put(v, { x: spot.box.x, y: spot.box.y, elevation: 0, width: spot.box.w / K.S_OF(scene), height: spot.box.h / K.S_OF(scene) });
+  await enlist(v, beasts);
+  const size = K.S_OF(scene), was = K.boxOf(v), onGrid = (n) => (square(scene) ? Math.round(n / size) * size : n);
+  const spot = V.spotFor({ near: { ...was, x: onGrid(was.x), y: onGrid(was.y) }, spec, team: beasts.length, ...around(v), faces: [faceOf(v), "e", "w", "n", "s"], here: true });
+  if (!spot) { for (const b of beasts) await release(b); return { error: `${v.name} has no room there with ${beasts.length} animals in front: cast it on more open ground` }; }
+  await Aboard.put(v, { x: spot.box.x, y: spot.box.y, elevation: 0, width: spot.box.w / size, height: spot.box.h / size });
   await turnTo(scene.tokens.get(v.id) ?? v, spot.face);
-  const said = [];
-  for (const b of beasts) { const no = await hitch(scene.tokens.get(v.id) ?? v, b); if (no) said.push(no); }
   lastAt.set(v.id, K.posOf(scene.tokens.get(v.id) ?? v));
   await Aboard.carry(scene.tokens.get(v.id) ?? v);
   const n = teamOf(v).length;
   if (!beasts.length) return { line: "" };
-  return { line: `${v.name} has ${n} in harness${n < spec.min ? ` (${spec.min} is the book's fewest)` : ""}${said.length ? `; ${said[0]}` : ""}. ${V.paceWords(v.name, pacesOf(v))}.` };
+  return { line: `${v.name} has ${n} in harness${n < spec.min ? ` (${spec.min} is the book's fewest)` : ""}. ${V.paceWords(v.name, pacesOf(v))}.` };
 }
 
 // ---------------------------------------------------------------- made from its sheet
