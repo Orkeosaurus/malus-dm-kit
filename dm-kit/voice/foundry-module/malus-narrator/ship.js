@@ -34,7 +34,7 @@ async function dropTest(boat) {
   await boat.update({ [`flags.world.-=${CREWTEST}`]: null });
   for (const e of stillOwed(boat)) if (e.data.test === id) await TS().dropOwed({ id: e.id });
 }
-export const needOf = (boat, s, how = voyageOf(boat)?.how ?? "sail") => Number(s.need ?? hullOf(boat, how).crew) || 0;
+export const needOf = (boat, s, how = voyageOf(boat)?.how ?? goesBy(boat)) => Number(s.need ?? hullOf(boat, how).crew) || 0;
 
 // ---------------------------------------------------------------- op crew: signing on, and who does what
 // the ship a call means: by name, the one at sea, or the only one with a crew

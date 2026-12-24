@@ -274,6 +274,15 @@ hand at the tiller would test, she makes a Crew Test. The DM drives it all by th
 Critical, a hole, a fire and sinking go by its code on both ships; until then the DM is told which table to draw. Still to
 write then: the deck map of a boarding from the catalogue, and the PC test's fire, hole and boarding.
 
+What the PC runs taught (2026-12-24):
+
+- The hands a Move takes stand at `system.details.move.sail.crew` (`oars`, `custom` too); an engine's Move is `move.custom`.
+- A Dwarf ship's sheet leaves out her crew and her ram. Both come from the Dwarfs book ("Watercraft"), by the sheet she was made
+  from, whatever she is called: every one but the gunboat has a ram (`DWARF_STEAM`, sail-table.js).
+- No Sailor and no Officer of the book can serve a gun or sing: a ship that is to fire needs the party's Gunner, or hands signed
+  on with a skill, `{name: "Gunner", n: 6, skill: 45, jobs: ["gunner"]}`. A gun's crew all need its Skill (Up in Arms, "Crewed").
+- Foundry counts a whispered roll as visible in every window; tests.js hides its card. A PC test looks at what is drawn.
+
 ## What it touches
 
 Build 1: new `sail.js` and a pure `sail-engine.js` (shifts, wind by heading, progress, bearings, hazards, chase, strain,

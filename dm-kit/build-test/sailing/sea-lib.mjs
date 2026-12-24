@@ -24,7 +24,7 @@ export function helpers({ BY }) {
     // a boat's sheet as sail.js reads it; its voyage, its crew's record and the Crew Test that is on
     look(name) {
       const a = this.boat(name), st = a?.system?.status;
-      return a ? { id: a.id, w: Number(st.wounds.value), max: Number(st.wounds.max), hull: { sail: MalusSail.hullOf(a, "sail"), oars: MalusSail.hullOf(a, "oars") }, v: a.flags?.world?.malusVoyage ?? null, s: a.flags?.world?.malusShip ?? null, t: a.flags?.world?.malusCrewTest ?? null } : null;
+      return a ? { id: a.id, w: Number(st.wounds.value), max: Number(st.wounds.max), hull: { sail: MalusSail.hullOf(a, "sail"), oars: MalusSail.hullOf(a, "oars"), engine: MalusSail.hullOf(a, "engine") }, v: a.flags?.world?.malusVoyage ?? null, s: a.flags?.world?.malusShip ?? null, t: a.flags?.world?.malusCrewTest ?? null } : null;
     },
     async put(sheet, name, book = "wfrp4e-soc.actors") {
       const old = this.boat(name);
@@ -134,6 +134,13 @@ export const learn = (W, id, skills) => W.run(async ({ id, skills }) => {
   }
   return out;
 }, { id, skills });
+// What a player's window draws of the chat lines that say re, since t0: {hits, others: how many of the last 40 cards it draws at
+// all}. Foundry counts any whispered roll as visible and draws it covered, and tests.js takes a hidden roll's card out of the
+// window: so what counts is what is drawn (PC run 1, 2026-12-24).
+export const drawnIn = (W, t0, re) => W.run(({ t0, src }) => {
+  const drawn = (m) => [...document.querySelectorAll(`[data-message-id="${m.id}"]`)].some((e) => getComputedStyle(e).display !== "none"), all = [...game.messages], re = new RegExp(src, "i");
+  return { hits: all.filter((m) => m.timestamp >= t0 && re.test(`${m.speaker?.alias ?? ""} ${m.flavor ?? ""} ${m.content}`) && drawn(m)).length, others: all.slice(-40).filter(drawn).length };
+}, { t0, src: re.source });
 // the sandbox's clock moved on to eight in the morning -> true when it stands there
 export async function atEight() {
   const hourOf = (said) => { const m = /^Now .*?(\d{1,2}):(\d{2})\b/m.exec(said); return m ? Number(m[1]) + Number(m[2]) / 60 : null; };

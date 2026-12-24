@@ -25,8 +25,8 @@ export const crewOf = (s) => handsOf(s) + (s?.people ?? []).filter((p) => p.role
 // or physically supportive of the captain"): morale {officers: N}
 export const officersOf = (s) => (s?.kinds ?? []).filter((k) => k.officer).reduce((n, k) => n + (Number(k.n) || 0), 0) + (s?.people ?? []).filter((p) => p.roles.includes("captain")).length;
 // Dwarfs, "Watercraft": their seagoing ships are metal, under steam and sealed from keel to crow's nest, the guns in turrets
-export const sealedOf = (boat) => shipOf(boat)?.sealed ?? (/wfrp4e-dwarfs/.test(boat?._stats?.compendiumSource ?? "") && /monitor|ironclad|dreadnought|submersible|nautilus/i.test(boat.name));
-export const steamOf = (boat) => dwarfSteam(boat) || sealedOf(boat) || [...(boat?.items ?? [])].some((i) => /steam engine/i.test(i.name ?? ""));
+export const sealedOf = (boat) => shipOf(boat)?.sealed ?? !!dwarfSteam(boat)?.sealed;
+export const steamOf = (boat) => !!dwarfSteam(boat) || sealedOf(boat) || [...(boat?.items ?? [])].some((i) => /steam engine/i.test(i.name ?? ""));
 // "A ship that is captained by a Dwarf, and that has a sizable contingent of Dwarfs amongst the crew" has nothing of Manann's Mood
 export const moodOf = (s) => (s.dwarfs ? 0 : S.moodTotal(s.mood));
 export const pcsOf = (s) => (s?.people ?? []).filter((p) => isPC(actorOf(p)));
