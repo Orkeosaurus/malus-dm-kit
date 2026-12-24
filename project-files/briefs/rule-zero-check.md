@@ -4,8 +4,10 @@ Design thread "Design a Rule Zero check on the DM's words" (Opus 5.6, 2026-12-23
 pushes, then the PC step. Generic: it knows no campaign, place, PC or player.
 
 **Status: PUSH 1 BUILT AND ITS TRIAL RUN 2026-12-23** (thread "Build the Rule Zero check on the DM's words"): 38 and
-40 of 47 slips caught, about 1 clean reply in 100 cut ("The trial's numbers" at the end). **PUSH 2 BUILT 2026-12-23** on
-branch `claude/project-thread-4wnzi2`; Dustin's yes for its PC step came 2026-12-23 19:34 UTC (card "Yes, in its turn":
+40 of 47 slips caught, about 1 clean reply in 100 cut ("The trial's numbers" at the end). **PUSH 2 LIVE 2026-12-23**: its
+PC test passed on the first run (checks 0 to 7, main 0d3a7ad), and the switches stand as his card says (sandbox `cut`,
+campaign `watch`, main 388efdf). STILL OWED: one practice night (`--night`), which needs his Gamemaster window open; with
+no wrong cut in it the campaign goes to `cut` and #127 closes. Dustin's yes for the PC step came 2026-12-23 19:34 UTC (card "Yes, in its turn":
 "After the tests already waiting. If it passes, the sandbox cuts slips and the campaign only watches until one practice
 night has no wrong cut."). See "As built (push 2)". What was built otherwise than written here is under "As built" at the
 end. Dustin picked the work
@@ -417,3 +419,15 @@ The chosen way, three readers and a second look by three, over 47 slips and 498 
 tests, `node dm-kit/build-test/practice/sound.mjs mute`, then
 `node dm-kit/build-test/rule-zero-check/test-rule-zero-check.mjs`, then the same with `--night`, and `sound.mjs unmute`.
 Every cut it prints from a real reply is read by hand. Then the switches in `hand-config.json` as his card says.
+
+### The PC test (12-23, first run, on the PC)
+
+- 6 of 6 planted slips cut, 6 of 6 clean replies word for word, a whisper sent without its slip, the DM told of a cut on
+  its next prompt, a reply that was nothing but a slip written again, and as written without its processes, out of time
+  and on `watch`. Unit tests 2,057, no error in `bridge.log`.
+- A read that cuts nothing took 0.70 to 1.46 s, one that cuts 1.38 to 1.66 s (both looks).
+- Check 7 timed 10 replies each way, but only 3 of the 10 with the check on were read: the table was on the High Road, so
+  the DM answered the inn lines with out-of-character notes, which the check does not read. The practice night has the
+  real replies.
+- On `watch` one planted slip was only half found ("Gundrik draws steel" stayed, "and steps between them" went); the same
+  line was cut whole twice before. Two votes of three can part like that.
