@@ -154,6 +154,11 @@ async function deathblows() {
   say("1c", r);
   check(r.line?.includes(`${VA.name} was already attacked by ${B} this Turn: a Deathblow never takes the same one twice (Core p. 160).`), "1c. the same victim twice in a Turn is said", r.line);
   check(r.line?.includes(`That Deathblow attack did not kill: ${B}'s Deathblows end for this Turn.`), "1c. a Deathblow attack that did not kill ends the chain", r.line);
+  // told() presses "take" on whatever it sees pending: one that comes after the miss was told must settle nothing again
+  const miss = await ev(`MalusFight.ask("state")`, 15000), missRec = (miss.recs ?? []).find((x) => x.id === r.h?.id);
+  info(`1c: a "take" reached this miss: ${missRec?.take ? "yes" : "no"}; state when read: ${r.h?.state}`);
+  const twice = (miss.lines ?? []).filter((l) => l.at >= t0 && l.text.includes(`attacked ${VA.name}`)).map((l) => l.text);
+  check(twice.length === 1, "1c. the miss is told once", twice);
 
   // 1d. a kill after the chain ended: nothing more this Turn
   ({ at, t0 } = await npcLine(`> Attack: ${B} on ${VC.name}`, [{ roll: 4, hitloc: 50 }, { roll: 94 }]));

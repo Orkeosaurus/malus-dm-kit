@@ -635,3 +635,30 @@ test("hurt: a '> Damage:' line's own harm for whoever wrecks a vehicle, given ba
   assert.match(walker.text, /Coach took 9 damage: 5 Wounds lost/, "someone on no map: a journey");
   assert.match((await globalThis.MalusFight.hurt(W.tok("Rider"), "a scratch")).text, /could not be applied: put it on with "> Damage: Rider, a scratch"/);
 });
+
+// The table rules' check 1d on the PC (2026-12-24): a miss was settled again by a "take" that came after it was told
+test("a miss is settled once: a late \"take it now\" tells nothing again and changes nothing", async () => {
+  const goblin = actor("Goblin"), bandit = actor("Bandit");
+  world([goblin, bandit], { dice: [94, 20] });
+  assert.match(await strike("> Attack: Goblin on Bandit"), /Miss: Bandit won by/);
+  const hid = W.game.messages.find((m) => m.type === "handler").id, adv = bandit.system.status.advantage.value;
+  await new Promise((r) => setTimeout(r, 50));
+  globalThis.MalusFight.choose(hid, "take");
+  await new Promise((r) => setTimeout(r, 400));
+  assert.equal(said().length, 1, said().join("\n"));
+  assert.equal(W.chat.filter(([n]) => n === "malusMeleeResolved").length, 1, "one attack, one step of its attacker's Turn");
+  assert.equal(bandit.system.status.advantage.value, adv);
+});
+
+test("a reroll after a miss was told is a new result: it is settled and told", async () => {
+  const goblin = actor("Goblin"), bandit = actor("Bandit");
+  world([goblin, bandit], { dice: [94, 20] });
+  await strike("> Attack: Goblin on Bandit");
+  const h = W.game.messages.find((m) => m.type === "handler");
+  Object.assign(h.attack.result, { roll: 4, SL: "+6", outcome: "success" });
+  await h.system.opposedHandler.computeOpposeResult();
+  for (let i = 0; i < 40 && said().length < 2; i++) await new Promise((r) => setTimeout(r, 100));
+  assert.equal(said().length, 2);
+  assert.match(said()[1], /Hit, left arm/);
+  assert.ok(lost(bandit) > 0);
+});

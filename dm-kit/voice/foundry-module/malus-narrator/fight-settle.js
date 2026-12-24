@@ -127,6 +127,7 @@ function cardFacts(ot) {
 export async function settle(hid) {
   const r = rec(hid);
   if (r.settling || r.applied) return;
+  if (r.result && r.settled === r.result) return;   // told already: a miss is never `applied`, and a "take it now" that came late settled it again. A reroll is a new result
   r.settling = true;
   r.blastSaid = "";
   clearTimeout(r.timer);
@@ -287,6 +288,7 @@ export async function settle(hid) {
     f.held = !!r.held;
     const line = resultLine(f);
     r.line = line;
+    r.settled = msg.id;      // the result this line is about: r.result may name a reroll by now
     let blow = null;
     try {   // the result as data, with the rule that says whether code may tell it (#88); facts that cannot be read wake the holder
       const aTok = A.context?.speaker?.token ?? null, dTok = targetTokenId(hid) ?? D.context?.speaker?.token ?? null;
