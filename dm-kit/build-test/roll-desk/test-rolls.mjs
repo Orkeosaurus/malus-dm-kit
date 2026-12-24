@@ -574,7 +574,8 @@ if (told.length || qa) {
 
 // ---------- the end ----------
 // PC step 2: a hand-back without its "> " was told to the table ("Desk: to the DM ..."): nothing of the desk may show
-const selfTalk = /\bDesk\s*:|\bto the DM\b|\broll desk\b/i;
+// (2026-12-23: nor how it chose its lines, "The pass line applies at +3 SL ...")
+const selfTalk = /\bDesk\s*:|\bto the DM\b|\broll desk\b|\b(?:the|a|no) (?:pass|fail)(?: ?[+-]\d+)? line\b|[+-]\d+ line\b/i;
 const shown = deskEntries(await since(0)).filter((e) => e.t >= T0 && selfTalk.test(String(e.text ?? "")));
 const shownW = whispersSince(T0).filter((w) => selfTalk.test(String(w.text ?? "")));
 check(!shown.length && !shownW.length, "the desk's own words (a hand-back, \"Desk:\") reached no telling and no whisper",

@@ -8,9 +8,13 @@ metadata:
 Thread "Build the Rule Zero check on the DM's words" (Opus 5.6, 12-23). Brief `project-files/briefs/rule-zero-check.md`
 ("As built", "The trial's numbers" and "For push 2" at its end). Design and Dustin's answers: [[rule-zero-check-design]].
 
-**State 12-23 ~14:15Z:** push 1 (rule_zero.py, hand/rule-zero.md + rule-zero-again.md, the cases, the trial, gate.py's
-`Job`) is ON MAIN (last code 0ead909); nothing calls it, the game is unchanged. Its trial is DONE, numbers sent to him.
-Push 2 (the bridge) is coded on branch claude/project-thread-4wnzi2, NOT on main before his yes for its PC step.
+**State 12-24 00:30Z: LIVE.** Trial done, PC test PASSED 12-23 ~20:18Z on its first run (checks 0 to 7, main 0d3a7ad).
+DUSTIN'S YES 12-23 19:34Z (don't re-ask; card "Yes, in its turn": "After the tests already waiting. If it passes, the
+sandbox cuts slips and the campaign only watches until one practice night has no wrong cut."). Switches stand so (main
+388efdf: sandbox `cut`, campaign `watch`).
+**OWED: one practice night** (`node dm-kit/build-test/rule-zero-check/test-rule-zero-check.mjs --night`, ~1 hour, needs
+his Gamemaster window open: asked 12-23 20:28Z, not in by 00:28Z; the thread waits for his word). Its cuts are read by
+hand; no wrong cut = campaign to `cut`, then close #127. The PC step's commands: the brief, end of "As built (push 2)".
 
 **The trial's numbers (47 slips, 498 clean replies, four full runs of the chosen way):** 40, 38, 38, 40 caught (83 in
 100; bar 80); 4, 2, 4, 7 clean replies cut (0.85 in 100; bar 1); median 0.85 s, longest 2.5 s. The last code rules

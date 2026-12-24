@@ -494,6 +494,11 @@ def unasked_help(pc):
 # a hand-back with its "> " or without (PC step 2, 2026-11-25: Haiku left the "> " off, and code told the table it)
 HANDBACK = re.compile(r"^[ \t]*(?:>[ \t]*)?\**[ \t]*Desk[ \t]*:[ \t]*\**[ \t]*to[ \t]+the[ \t]+DM\b[ \t:,-]*(.*)$", re.I | re.M)
 SELF = re.compile(r"\bDesk[ \t]*:|\bthe[ \t]+DM\b|\broll[ \t]+desk\b", re.I)      # the desk speaking of itself
+# The desk's working-out in a telling (2026-12-23: "The pass line applies at +3 SL, and the +2 line sits beneath it ...",
+# told to the table): one of the brief's lines by its name ("the Pass +2 line"), or SL anywhere but on a "> " line.
+BRIEF_LINE = re.compile(r"\b(?i:the|an?|no|its|this|that)[ \t]+[`\"*]*(?:(?i:pass|fail)(?:[ \t]*[+-]\d+)?|Critical|Fumble|Finds|"
+                        r"Then|Never|Private)[`\"*]*[ \t]+line\b|[+-]\d+[`\"*]*[ \t]+line\b", re.M)
+SL_TOLD = re.compile(r"^(?![ \t]*>).*?(\bSLs?\b|\b[Ss]uccess[ \t]+[Ll]evels?\b)", re.M)
 MACHINE = re.compile(r"^[ \t]*>[ \t]*\**[ \t]*(Test\b|Roll[ \t]+for\b|Combat\b|Attack\b|Damage\b|Heal\b|Cast\b|Channel\b|Pray\b|Table\b|Do\b|Fight[ \t]*:)",
                      re.I | re.M)
 ANY_BRIEF = re.compile(r"\[\s*/?\s*(?:roll|fight)\s+brief\s*\]|\[\s*/?\s*if\s+quiet\s*\]", re.I)
@@ -580,9 +585,10 @@ def tell_prompt(test_line, rolls, exchanges="", digest="", views=(), reroll=Fals
     tail.append("Only what the world shows: never what a PC does, even in passing (\"when you lift it\", \"as you "
                 "lean closer\"), thinks or feels.")
     end = names[0] if len(names) == 1 else f"one of them ({' or '.join(names)})"
-    parts.append(" ".join(tail) + "\n" + "Answer with the telling only: one to three short beats, about 80 words, "
-                 f"ending on the Then line if the DM wrote one, else on one question to {end} by name. If you can't "
-                 "tell it from these lines alone, answer only this line: > Desk: to the DM <why>")
+    parts.append(" ".join(tail) + "\n" + "Answer with the telling only, from its first word (never which lines apply, or "
+                 "why): one to three short beats, about 80 words, ending on the Then line if the DM wrote one, else on "
+                 f"one question to {end} by name. If you can't tell it from these lines alone, answer only this line: "
+                 "> Desk: to the DM <why>")
     return "\n\n".join(parts)
 
 
@@ -613,10 +619,11 @@ def named_in_story(text, name):
 
 
 def check_telling(text, rollers, private=False, pcs=(), several=False):
-    """Why code won't deliver a telling (a reason in words), or None: a machine line or a brief block in it, over
-    MAX_WORDS words, a PC's voice tag or a PC's name as a label ("Miri: ..."), a whisper to someone who didn't roll;
-    with Private: yes, every result in its roller's own whisper (read_answer drops what is outside them); without it,
-    no whisper at all and, in a test for several PCs (several), each roller named in the story, not only asked."""
+    """Why code won't deliver a telling (a reason in words), or None: a machine line or a brief block in it, the desk
+    speaking of itself or of how it chose its lines, over MAX_WORDS words, a PC's voice tag or a PC's name as a label
+    ("Miri: ..."), a whisper to someone who didn't roll; with Private: yes, every result in its roller's own whisper
+    (read_answer drops what is outside them); without it, no whisper at all and, in a test for several PCs (several),
+    each roller named in the story, not only asked."""
     t = str(text or "")
     if ANY_BRIEF.search(t):
         return "a brief block in the telling"
@@ -626,6 +633,9 @@ def check_telling(text, rollers, private=False, pcs=(), several=False):
     m = SELF.search(t)
     if m:
         return f'the desk speaking of itself ("{m.group(0).strip()}")'
+    m = BRIEF_LINE.search(t) or SL_TOLD.search(t)
+    if m:
+        return f'the desk\'s working-out ("{m.group(m.lastindex or 0)}")'
     n = words(t)
     if n > MAX_WORDS:
         return f"{n} words, over {MAX_WORDS}"

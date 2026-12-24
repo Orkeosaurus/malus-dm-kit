@@ -350,6 +350,11 @@ or which push was used.
   "Charm Animal".
 - `GET /rolldesk` and `POST /rolldesk {mode, set: "sonnet", wait, timeout, seconds}` or `{kill: true}`
   are the PC test's view and switches, never written to `roll-config.json`.
+- **From the MAGI feed's PC step (2026-12-23):** a telling that says how the desk chose its lines ("The
+  pass line applies at +3 SL, and the +2 line sits beneath it ...", told to the sandbox's table once) is
+  refused, so the DM tells the roll: a brief's line by its name, or SL anywhere but on a `> ` line. The
+  prompt now says so too. PASSED on the PC 2026-12-24 (dd1d439b, checks 2 and 5): both tellings came
+  clean, so the refusal itself has only been seen in the unit tests, on the words Haiku wrote.
 - **From the third PC step (2026-11-25):** in a test that named several PCs, each result told must
   carry its roller's name in a sentence of the story, not only in the closing question (one PC's
   pass had reached the table as plain narration while the other had not rolled), and a PC's name
