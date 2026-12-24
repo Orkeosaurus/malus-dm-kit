@@ -283,7 +283,8 @@ export async function npcBoard(rider, v) {
   if (no) return `refused: ${no}`;
   if (!ME.touching(K.boxOf(rider), K.boxOf(v), K.S_OF(v.parent))) return `refused: ${rider.name} is not beside ${v.name}: walk them there first ("> Move: ${rider.name} to ${v.name}")`;
   if (placesLeft(v) === 0) return `refused: ${L.full(v.name)}`;
-  return `ok: ${L.boarded(rider.name, v.name, await board(rider, v))}`;
+  const leapt = await kindOf(v).leap?.(rider, v);
+  return `ok: ${leapt ?? L.boarded(rider.name, v.name, await board(rider, v))}`;
 }
 // "> Do: dismount <NPC>" for an NPC aboard a vehicle: it steps down beside it
 export async function npcAlight(td) {

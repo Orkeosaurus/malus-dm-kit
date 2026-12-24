@@ -46,7 +46,7 @@
 import { setInterval } from "./clock.js";   // timers that keep time in a covered window (#52)
 import { defenceOptions, clearStaleOppose, preparePCAttack, onHandler, rollDefence, sheetCaseOf, keepSheetAttack, touchAttack } from "./fight-attack.js";
 import { misfireRerolled } from "./fight-blast.js";
-import { critReply, critAsk, critical, failed, spellHarm } from "./fight-harm.js";
+import { critReply, critAsk, critical, failed, hurt, spellHarm } from "./fight-harm.js";
 import { lc, strip, tokenNamed } from "./fight-lines.js";
 import { luckPass, luckTaken, luckFor } from "./fight-luck.js";
 import { guard, onOffer, choose, onChoice, seeHandler, fightOffers } from "./fight-offers.js";
@@ -65,7 +65,7 @@ export { normName, firstName, strip, locationKey, locationName, parseAttackLine,
 export { engineOn, engineRunning, ownsCard, registerFightSettings, afterCrits, hasPistol } from "./fight-table.js";
 export { defenceOptions, clearStaleOppose, engineTakes, preparePCAttack, isStraying, rollDefence, sheetCaseOf, keepSheetAttack, sheetRoll, npcAttack,
   touchAttack } from "./fight-attack.js";
-export { openTable, critReply, critAsk, putCrit, reload, namedDamage, spellHarm } from "./fight-harm.js";
+export { openTable, critReply, critAsk, putCrit, reload, namedDamage, hurt, spellHarm } from "./fight-harm.js";
 export { offhandOf } from "./fight-chain.js";
 export { shotBlocked, shotBlockedFor, closeShot, testShotRefusal, meleeOthers, groupShot, unsayEngaged, unsayLine, sayModifier, strayCard, offhandOdds, heldOdds,
   rangedLabel, vehicleOdds, afterSetup } from "./fight-odds.js";
@@ -130,6 +130,7 @@ export function initFight() {
     note: noteTestLine, choose, defenceOptions, clearStaleOppose, ask, prepare: preparePCAttack,
     forceHere: (list) => TEST_RUNS.force(list),   // this window's own rolls (a PC's defence the test rolls)
     luckFor, luckTaken, luckPass,                     // a nemesis's Fortune (#98 Build 2): nemesis.js and the PC step
+    hurt,                                             // a crash, a fall off a cart (#131 Build 2, vehicle-wreck.js)
     say: tellDM, harm: spellHarm, touch: touchAttack, critical, forcedRoll: forced, roundAndNext,   // magic.js (#93) works through these
     // a player's touch spell (#93 Build 2a, magic-pc.js): their next Brawling roll at that target is the touch's test
     wantTouch,

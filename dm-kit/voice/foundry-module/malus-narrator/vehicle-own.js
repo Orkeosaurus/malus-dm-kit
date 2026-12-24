@@ -14,6 +14,7 @@ import * as V from "./vehicle-drive.js";
 import * as ME from "./mount-engine.js";
 import * as Aboard from "./aboard.js";
 import * as Land from "./vehicle.js";
+import * as Wreck from "./vehicle-wreck.js";
 import { traitsOf } from "./mount-fight.js";
 import { setTimeout, clearTimeout } from "./clock.js";   // timers that keep time in a covered window (#52)
 
@@ -113,7 +114,7 @@ function viewOf(pc, td, v, scene) {
   const aboard = Aboard.aboardOf(td)?.craft === v.id, hands = h?.vehicle === v.id, beside = !aboard && !hands && !K.ridesOn(td) && !Aboard.aboardOf(td) && !h && ME.touching(me, it, size);
   const near = (t) => ME.touching(it, K.boxOf(t), size) || ME.touching(me, K.boxOf(t), size), folk = V.byPeople(spec);
   const led = !folk && team.length < spec.max ? K.animalsOf(pc).filter((a) => K.owned(a) && K.stateOf(a).state === "led" && !K.stateOf(a).dead).map((a) => K.tokenOn(scene, a, { live: true })).filter((t) => t && near(t)) : [];
-  return { id: v.id, name: v.name, people: folk, beside, aboard, hands, handsLeft: folk ? spec.max - Land.handsOf(v).length : 0, reins: d ? (d.id === td.id ? "me" : "other") : null,
+  return { id: v.id, name: v.name, people: folk, beside, aboard, hands, handsLeft: folk ? spec.max - Land.handsOf(v).length : 0, reins: d ? (d.id === td.id ? "me" : "other") : null, loose: !!Wreck.looseOf(v), moving: !!Wreck.gaitOf(v),
     mine: Land.flagOf(v.actor).owner === pc.id, state: "with", here: true, fight: inFight(scene, pc),
     hitch: led.map((t) => ({ id: t.id, name: t.name })), team: team.map((t) => ({ id: t.id, name: t.name, mine: K.stateOf(t.actor).owner === pc.id })),
     own: movable(pc), goods: movable(v.actor) };
@@ -180,6 +181,8 @@ async function doAsk(m, { pc }) {
   if (m.op === "getin") {
     const a = K.boxOf(td), b = K.boxOf(v), mid = (o) => ({ x: o.x + o.w / 2, y: o.y + o.h / 2 });
     if (!x.beside || ME.wallBetween(mid(a), mid(b), K.wallsOf(scene))) return;
+    const leapt = await Wreck.leap(td, v);   // it is moving: an Athletics Test
+    if (leapt) return say(leapt);
     await Aboard.board(td, v);
     return say(S.boarded(who, v.name, fight));
   }
@@ -194,7 +197,7 @@ async function doAsk(m, { pc }) {
     return say(S.handsOff(who, v.name, Land.handsOf(v).length, Land.specOn(v).min));
   }
   if (m.op === "getoff") {
-    if (!x.aboard) return;
+    if (!x.aboard || x.loose) return;
     const moving = Land.onTheMove(v);
     if (!(await Aboard.alight(td, v))) return no(`No free square beside ${v.name} for ${who} to get down to: make room first.`);
     return say(S.alighted(who, v.name, fight, moving));
@@ -217,7 +220,8 @@ async function doAsk(m, { pc }) {
     if (!x.team.some((t) => t.id === m.with && t.mine) || !(x.beside || x.aboard)) return;
     await Land.release(beast);
     await K.setState(beast.actor, { state: "led", hitchedTo: null });
-    return say((fight ? S.cutLoose : S.unhitched)(who, beast.name, v.name));
+    const line = (fight ? S.cutLoose : S.unhitched)(who, beast.name, v.name), joins = await Wreck.joinFight(sceneToken(scene, beast.id));
+    return say(joins ? `${line} ${joins}` : line);
   }
   if (m.op === "load" || m.op === "takeout") {
     const [from, to, list, line] = m.op === "load" ? [pc, v.actor, x.own, S.loaded] : [v.actor, pc, x.goods, S.took];

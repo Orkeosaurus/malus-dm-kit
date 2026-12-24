@@ -145,7 +145,7 @@ test("in a fight: a Trot is the driver's Move, a Run asks the Drive test, and pa
   assert.equal(ML.stateOf({ pc: l, mount: null }, c).spent, 0, "a passenger has walked nothing");
   await drag(dustin, cart, { x: 1000, y: 1900 });                         // 22: a run
   assert.deepEqual([given.length, given[0].skill, given[0].difficulty], [1, "Drive", "challenging"]);
-  assert.match(handlers.vehicle_drive({ entry: { data: given[0].data }, actor: gundrik, result: { ok: false, sl: -2 } }), /Gundrik/);
+  assert.match(await handlers.vehicle_drive({ entry: { data: given[0].data }, actor: gundrik, result: { ok: false, sl: -2 } }), /Gundrik/);
   assert.equal(await drag(dustin, cart, { x: 1000, y: 1600 }), false, "28 of 24");
   await click(dustin, gundrik, "getoff", cart);
   assert.match(said.at(-1), /got off Cart.*their Move/);
@@ -502,7 +502,7 @@ test("a Stage: no Test for a good road and a skilled driver; a PC's owed for a b
   assert.match(await back(true, 1), /holds: Gundrik's Cart keeps the road/);
   assert.match(await back(false, -2), /Miri failed .*-2 SL\): it costs Gundrik's Cart time, and you say how/);
   V.test.mishaps([{ roll: 63, text: "Damaged" }]);
-  assert.match(await back(false, -6), /Vehicle Mishap \(rolled 63\): Damaged\. It goes at a walk at most/);
+  assert.match(await back(false, -6), /Vehicle Mishap \(rolled 63\): Damaged\. Gundrik's Cart is Damaged: a walk at most/);
   assert.equal(game.actors.get(cart.actorId).flags.world.malusVehicle.harm, "damaged");
   assert.match((await road().run("cart", { pcs, miles: 2, driver: "Miri" }))[0], /damaged: a walk at most/);
   assert.match((await road().stage("coach", { pcs, road: "bad" }))[0], /its own drivers see to the road/);
@@ -520,10 +520,12 @@ test("a Run: the driver's Test each mile, 10 harder each time, to the first fail
   dice.push({ ok: false, sl: -6 });
   V.test.hurts([9]);
   V.test.mishaps([{ roll: 85, text: "Broken" }]);
+  V.test.throws([12, 7, 7, 7, 7]);
   const end = await land(false, -7);
   assert.match(end, /Miri failed the Drive Test in mile 2 of 3 \(-7 SL\): the team drops to a Walk/);
   assert.match(end, /Dobbin fails its Endurance: 2 Fatigued and 5 Wounds \(rolled 9, less TB 4\), 7 left/);
   assert.match(end, /Vehicle Mishap \(rolled 85\): Crash\./, "Broken at more than a walk is a Crash");
+  assert.match(end, /> Damage: Gundrik's Cart, 12, the crash.*> Damage: Miri Starling, 7, roll, the crash/, "each who rides takes 2d10 (no fight engine here: the line to put it on)");
   assert.deepEqual([felt, given.length], [["fatigued", "fatigued"], 2]);
   assert.match((await road().stage("cart", { pcs }))[0], /crashed and goes nowhere until it is mended/);
   assert.ok(cart);

@@ -13,7 +13,7 @@
 //     and Action (table rule, Dustin 2026-12-23); the Drive test a Run or an untrained driver owes is given here.
 //   - the DM's lines: "> Move: Coach to the bridge, trot" (npc.js moveLine, planMove), "> Do: hitch|unhitch" (do.js), a cast's
 //     crew and team (Scene Maker).
-// It works through mount.js's hands (the kit K it is handed). Campaign-neutral: no scene, actor or player name here.
+// A fight, a runaway and a crash are vehicle-wreck.js's (Build 2). It works through mount.js's hands (the kit K it is handed). Campaign-neutral: no scene, actor or player name here.
 // Proved in the PC step (dm-kit/build-test/vehicles/).
 import * as V from "./vehicle-drive.js";
 import * as ME from "./mount-engine.js";
@@ -25,6 +25,7 @@ import { allowanceOf } from "./npc.js";
 import { traitsOf } from "./mount-fight.js";
 import { carried, drove, droveOf, fightOf, legsOf } from "./move-limit.js";
 import { seenHere } from "./stack.js";
+import * as Wreck from "./vehicle-wreck.js";
 
 const MARK = { malusMount: true, malusAboard: true };   // on this file's own moves and writes, as in aboard.js
 const G = () => globalThis.game;
@@ -116,7 +117,7 @@ function others(v, except = []) {
   const seen = (t) => !!G().user?.isGM || seenHere(t), mine = new Set([v.id, ...except, ...teamOf(v).map((t) => t.id), ...handsOf(v).map((t) => t.id), ...Aboard.people(v).map((t) => t.id)]);
   const big = (t) => ME.sizeStep(K.sizeOf(t.actor)) >= ME.sizeStep("lrg");
   return [...v.parent.tokens].filter((t) => !mine.has(t.id) && !K.gone(t) && seen(t) && !(Aboard.elev(t) > 0) && !t.actor?.hasCondition?.("dead"))
-    .map((t) => ({ name: t.name, box: K.boxOf(t), solid: t.actor?.type === "vehicle" || !!harnessOf(t) || big(t) }));
+    .map((t) => ({ id: t.id, name: t.name, box: K.boxOf(t), solid: t.actor?.type === "vehicle" || !!harnessOf(t) || big(t) }));
 }
 export const around = (v, except = []) => ({ S: K.S_OF(v.parent), snap: square(v.parent), bounds: K.boundsOf(v.parent), walls: K.wallsOf(v.parent), tokens: others(v, except) });
 // a movement's points for the token's corner, from where it stood to where it ends (Foundry's steps between are left out)
@@ -239,7 +240,7 @@ export async function giveDrive(driver, vehicle, { why, difficulty = "challengin
 export const notGiven = (driver, vehicle, r) => `${K.playsPC(driver) ? first(driver.name) : driver.name}'s Drive Test for ${vehicle} could not be given (${r.state === "away" ? "their player is not in the game" : r.why ?? "no reason given"}).`;
 async function askDrive(v, d, why) {
   const r = await giveDrive(d.actor, v.name, { why, penalty: loadOf(v).penalty, asker: "vehicle_drive", data: { scene: v.parent?.id ?? null, vehicle: v.id, driver: d.id } });
-  if (r.state === "rolled") { if (!r.result.ok) Aboard.tell(S.driveFailed(named(d), v.name, why, r.result.sl), d.actor); }
+  if (r.state === "rolled") { if (!r.result.ok) Aboard.tell(await driveFailed(v, d, why, r.result.sl), d.actor); }
   else if (r.state !== "owed") Aboard.tell(notGiven(d.actor, v.name, r), d.actor);
 }
 // a d10 rolled in the open -> the number. forced: the PC step's own, which rolls and posts nothing
@@ -249,10 +250,16 @@ export async function d10(flavor, { alias = null, forced = null } = {}) {
   try { await r.toMessage({ flavor, ...(alias ? { speaker: { alias } } : {}), flags: { "malus-narrator": { machine: true } } }); } catch { /* the number stands */ }
   return Number(r.total) || 1;
 }
-const onDriveResult = ({ entry, actor, result }) => {
-  const d = entry?.data ?? {}, v = G().scenes.get(d.scene)?.tokens?.get(d.vehicle);
-  return result?.ok ? `${v?.name ?? "The vehicle"} stays in hand.` : S.driveFailed(first(actor?.name), v?.name ?? "the vehicle", d.why, result?.sl);
+const onDriveResult = async ({ entry, actor, result }) => {
+  const d = entry?.data ?? {}, scene = G().scenes.get(d.scene), v = scene?.tokens?.get(d.vehicle), td = scene?.tokens?.get(d.driver);
+  if (result?.ok) return `${v?.name ?? "The vehicle"} stays in hand.`;
+  return v && td ? driveFailed(v, td, d.why, result?.sl) : S.driveFailed(first(actor?.name), v?.name ?? "the vehicle", result?.sl);
 };
+// a Run's failure, by the book; with no training, what goes wrong is the DM's. At -6 SL the Vehicle Mishap table, either way
+async function driveFailed(v, d, why, sl) {
+  if (why === V.OWES.run) return Wreck.runFailed(v, d, sl);
+  return S.driveFailed(named(d), v.name, sl) + (Number(sl) <= -6 ? ` ${await Wreck.mishap(Wreck.rigOn(v), Wreck.fastNow(v))}` : "");
+}
 
 // ---------------------------------------------------------------- the team and the handles (the table GM's window)
 // tokens in harness, or at the handles, all at once and in this order (they stay where they stand: placeTeam moves them)
@@ -466,6 +473,7 @@ const LAND = {
   still, drag, settle, changed,
   station: async (td, v) => people(v) && handsOf(v).length < specOn(v).max && !(await holdHandles(v, td)),
   crewDrives: (v) => !people(v),
+  leap: (td, v) => Wreck.leap(td, v),                                          // onto one that is moving (Build 2)
   hands: handsOf, holds: (td) => (harnessOf(td)?.hand ? pulling(td) : null),
   lines: {
     boarded: (who, v, took) => `${S.boarded(who, v)}${took ? ` ${S.reinsTaken(who, v)}` : ""}`,

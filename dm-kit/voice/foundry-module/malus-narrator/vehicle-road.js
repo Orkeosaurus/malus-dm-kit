@@ -15,6 +15,7 @@ import * as V from "./vehicle-drive.js";
 import * as ME from "./mount-engine.js";
 import * as Aboard from "./aboard.js";
 import * as Land from "./vehicle.js";
+import * as Wreck from "./vehicle-wreck.js";
 import { openTable, strip } from "./fight.js";
 import { difficultyKey, difficultyText } from "./tests-engine.js";
 
@@ -90,19 +91,23 @@ export function plan(by, o = {}) {
 
 // ---------------------------------------------------------------- a driver's Test on the road
 // people: how many were aboard as it was given, so the next mile's Test counts the same load
-const drive = (r, o) => Land.giveDrive(r.driver, r.name, { ...o, penalty: r.load.penalty, data: { ...o.data, vehicle: r.a.uuid, people: r.people } });
+const sheetOf = (uuid) => { try { return globalThis.fromUuidSync?.(uuid) ?? null; } catch { return null; } };
+const drive = (r, o) => Land.giveDrive(r.driver, r.name, { ...o, penalty: r.load.penalty, data: { ...o.data, vehicle: r.a.uuid, people: r.people, aboard: riders(r) } });
+const riders = (r) => (r.aboard ?? []).map((x) => x.uuid ?? x);   // the sheets of those who ride, by uuid
 const vehicleBy = (uuid) => { try { const a = globalThis.fromUuidSync?.(uuid); if (a?.system) return a; } catch { /* gone */ } return [...Land.known("campaign"), ...Land.known("sandbox")].map((x) => x.a).find((a) => a.uuid === uuid) ?? null; };
 
-// Vehicle Mishap (Enemy in Shadows), rolled in the open; Damaged, Broken and Crashed stay on its sheet until it is mended
-async function mishap(a, fast) {
+// The Vehicle Mishap table (Enemy in Shadows), rolled in the open, for the road and for a fight on a map (vehicle-wreck.js,
+// which does what it says) -> {roll, text, m: vehicle-drive.js mishapOf's | null} | null
+export async function drawMishap(fast) {
   let got = T.rows.shift() ?? null;
   if (!got) { try { const r = await openTable(G().wfrp4e?.tables, "vehiclemishap"); got = r ? { roll: r.roll, text: strip([r.name, r.result ?? r.text].filter(Boolean).join(": ")) } : null; } catch (e) { console.warn("Malus vehicle | mishap table", e); } }
-  if (!got) return "At -6 SL a Vehicle Mishap is due, and the table could not be rolled: DM Helper, table {name: \"Vehicle Mishaps\"}.";
-  const m = V.mishapOf(got.text, { fast, roll: got.roll });
-  if (!m) return `Vehicle Mishap (rolled ${got.roll}): ${got.text}. Read it and run it.`;
-  const was = stateOf(a).harm;
-  if (m.harm && V.HARMS.indexOf(m.harm) > V.HARMS.indexOf(was)) await a.update({ [`flags.world.${V.FLAG}`]: { ...Land.flagOf(a), harm: m.harm } });
-  return `Vehicle Mishap (rolled ${got.roll}): ${m.name}. ${V.MISHAP_SAYS[m.key]}`;
+  return got ? { ...got, m: V.mishapOf(got.text, { fast, roll: got.roll }) } : null;
+}
+// on the road: those who ride on this journey (aboard: their sheets' uuids) take its harm by code; no token is moved
+function mishap({ a, name, driver, aboard = [] }, fast) {
+  if (!a) return "The vehicle's sheet is gone: a Vehicle Mishap is due, and it is yours to run.";
+  const tok = (x) => ({ actor: x, name: x.name }), folk = aboard.map(sheetOf).filter(Boolean);
+  return Wreck.mishap({ a, name, v: null, people: folk.map(tok), driver: driver ? tok(driver) : null }, fast);
 }
 
 // ---------------------------------------------------------------- a Stage
@@ -118,14 +123,15 @@ export async function stage(by, { road = "good", weather = "", difficulty = "cha
   const got = await drive(r, { why: t.why, difficulty, asker: "vehicle_stage", data: { stage: k } });
   if (got.state === "owed") return [`${named(r.driver)} drives ${r.name} and owes a ${difficultyText({ difficulty: difficultyKey(difficulty) }) || "Challenging (+0)"} Drive Test for this Stage (${t.why}): it is in their player's window.`];
   if (got.state !== "rolled") return [Land.notGiven(r.driver, r.name, got)];
-  return [await stageSays(r.a, r.name, named(r.driver), t.why, got.result)];
+  return [await stageSays({ ...r, aboard: riders(r) }, t.why, got.result)];
 }
-async function stageSays(a, name, who, why, result) {
+async function stageSays(r, why, result) {
+  const { name } = r, who = named(r.driver);
   if (result?.ok) return `${who}'s Drive Test (${why}) holds: ${name} keeps the road.`;
   const sl = num(result?.sl);
-  return `${who} failed the Drive Test (${why}, ${sl} SL): it costs ${name} time, and you say how (a wheel in a ditch, an hour lost).${sl <= -6 ? ` ${await mishap(a, false)}` : ""}`;
+  return `${who} failed the Drive Test (${why}, ${sl} SL): it costs ${name} time, and you say how (a wheel in a ditch, an hour lost).${sl <= -6 ? ` ${await mishap(r, false)}` : ""}`;
 }
-const onStage = async ({ entry, actor, result }) => { const d = entry?.data ?? {}, a = vehicleBy(d.vehicle); return stageSays(a, a?.name ?? "the vehicle", first(actor?.name), d.why, result); };
+const onStage = async ({ entry, actor, result }) => { const d = entry?.data ?? {}, a = vehicleBy(d.vehicle); return stageSays({ a, name: a?.name ?? "the vehicle", driver: actor, aboard: d.aboard }, d.why, result); };
 
 // ---------------------------------------------------------------- hours at a trot or a canter
 // drawMishap: the DM Helper's Riding Mishaps -> lines
@@ -158,20 +164,20 @@ async function runFrom(r, from, of) {
     const got = await drive(r, { why: `a Run, mile ${mile} of ${of}`, modifier: V.runModifier(mile), asker: "vehicle_run", data: { mile, of, team, name: r.name } });
     if (got.state === "owed") return [...lines, `${named(r.driver)} owes the Drive Test for mile ${mile} of ${of}${mile > 1 ? ` (${V.runModifier(mile)})` : ""}: it is in their player's window.`];
     if (got.state !== "rolled") return [...lines, Land.notGiven(r.driver, r.name, got)];
-    lines.push(...(await mileSays({ a: r.a, name: r.name, who: named(r.driver), team: r.team, mile, of, result: got.result })));
+    lines.push(...(await mileSays({ a: r.a, name: r.name, driver: r.driver, aboard: riders(r), team: r.team, mile, of, result: got.result })));
     if (!got.result?.ok) break;
   }
   return lines;
 }
-async function mileSays({ a, name, who, team, mile, of, result }) {
+async function mileSays({ a, name, driver, aboard, team, mile, of, result }) {
   if (result?.ok) return [mile >= of ? `Mile ${mile} of ${of} is run: ${name} has done it all at a Run.` : `Mile ${mile} of ${of} is run.`];
-  const sl = num(result?.sl), lines = [`${who} failed the Drive Test in mile ${mile} of ${of} (${sl} SL): the team drops to a Walk, and the Run is over.`];
+  const sl = num(result?.sl), lines = [`${named(driver)} failed the Drive Test in mile ${mile} of ${of} (${sl} SL): the team drops to a Walk, and the Run is over.`];
   for (const beast of team) lines.push(await winded(beast));
-  if (sl <= -6) lines.push(await mishap(a, true));
+  if (sl <= -6) lines.push(await mishap({ a, name, driver, aboard }, true));
   return lines;
 }
 // an animal's Challenging (+0) Endurance after the Run failed: Fatigued, once more at -4 SL, and at -6 1d10 less its TB
-async function winded(beast) {
+export async function winded(beast) {
   const got = await tests()?.rollNPC?.(beast, { skill: "Endurance", difficulty: "challenging", why: "run in harness (Enemy in Shadows)" });
   if (got?.state !== "rolled") return `${beast.name}'s Endurance Test could not be rolled (${got?.why ?? "no test engine"}): roll it yourself (Fatigued on a failure).`;
   const e = V.runEndurance({ passed: !!got.result.ok, sl: num(got.result.sl) });
@@ -188,9 +194,9 @@ async function winded(beast) {
 const onRun = async ({ entry, actor, result }) => {
   const d = entry?.data ?? {}, a = vehicleBy(d.vehicle), name = d.name ?? a?.name ?? "the vehicle";
   const team = (d.team ?? []).map((u) => { try { return globalThis.fromUuidSync?.(u) ?? null; } catch { return null; } }).filter(Boolean);
-  const lines = await mileSays({ a, name, who: first(actor?.name), team, mile: num(d.mile), of: num(d.of), result });
+  const lines = await mileSays({ a, name, driver: actor, aboard: d.aboard, team, mile: num(d.mile), of: num(d.of), result });
   if (result?.ok && d.mile < d.of && a) {
-    lines.push(...(await runFrom({ a, name, driver: actor, team, people: num(d.people), load: loadWith(a, num(d.people)) }, num(d.mile) + 1, num(d.of))));
+    lines.push(...(await runFrom({ a, name, driver: actor, aboard: d.aboard, team, people: num(d.people), load: loadWith(a, num(d.people)) }, num(d.mile) + 1, num(d.of))));
   }
   return lines.join(" ");
 };
