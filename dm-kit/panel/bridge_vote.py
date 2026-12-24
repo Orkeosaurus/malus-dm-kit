@@ -93,8 +93,8 @@ class VotePart:
 
     # ---------- the call ----------
     def magi_op(self, data):
-        """POST /magi: the DM's call (the DM Helper's `magi` action) or code's own ({by: "code", foe, pc, standing, facts},
-        fight-finish.js). It answers when the vote is over, `seconds` of the config at most: {ok, text: for the DM alone, does?:
+        """POST /magi: the DM's call (the DM Helper's `magi` action) or code's own ({by: "code", foe, pc, standing, facts,
+        stopped?}, fight-finish.js; stopped: the blow could not land anyway, so no vote: does is "stopped"). It answers when the vote is over, `seconds` of the config at most: {ok, text: for the DM alone, does?:
         what the fight code does with the foe, None: as without a vote}; ok False: it was no call, or another vote runs."""
         t0, code = time.monotonic(), data.get("by") == "code"
         foe, pc, standing = V.one_line(data.get("foe")), V.one_line(data.get("pc")), data.get("standing") or []
@@ -110,6 +110,8 @@ class VotePart:
             return {"ok": True, "does": does, "text": V.foe_words(does, foe, pc, standing) if does else ""}
         if gate == "off":
             return answer(None, "off")
+        if code and data.get("stopped"):
+            return {"ok": True, "does": "stopped" if gate == "on" else None, "text": ""}
         if not self._vote_begin(vote, gate == "on", c["seconds"] if code else 0):
             return {"ok": False, "why": "another vote is still running: call it again when it is over"}
         beside = False

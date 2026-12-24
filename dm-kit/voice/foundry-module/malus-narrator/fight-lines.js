@@ -7,6 +7,7 @@ import { vehicleWord } from "./vehicle-engine.js";   // a blow at a vehicle: mov
 export const lc = (s) => String(s ?? "").trim().toLowerCase();
 export const normName = (s) => lc(s).replace(/[*_`"“”]/g, "").replace(/^the\s+/, "").replace(/\s+/g, " ").trim();
 export const firstName = (s) => normName(s).replace(/\s*\(tutorial\)$/, "").split(/[\s(]+/)[0] ?? "";
+export const shortName = (s) => String(s ?? "").split(/\s*\(/)[0].trim() || String(s ?? "");   // a token's name without "(Tutorial)"
 export const signed = (n) => `${Number(n) >= 0 ? "+" : ""}${Number(n)}`;
 export const strip = (html) => String(html ?? "").replace(/<br\s*\/?>/gi, " ").replace(/<[^>]*>/g, "")
   .replace(/&nbsp;/g, " ").replace(/&amp;/g, "&").replace(/&lt;/g, "<").replace(/&gt;/g, ">").replace(/&#39;|&apos;/g, "'")

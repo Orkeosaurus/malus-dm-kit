@@ -117,6 +117,16 @@ export function damageLine(f) {
 }
 export const refusedLine = (what, why) => `${TAG} "${what}" did nothing: ${why}`;
 
+// ---------------------------------------------------------------- a blow at a PC who lies Unconscious (#113, fight-finish.js)
+// f: {what: the DM's line, foe, pc, round, next}. blowHeld's text is the bridge's (magi_vote.foe_words)
+export const blowHeld = (f) => `${TAG} "${f.what}" waits: the MAGI voted on it. ${f.text}${f.round ? ` ${roundText(f)}` : ""}`;
+export const blowWaits = (f) => refusedLine(f.what, `${f.foe}'s blow at ${f.pc} lands ${f.when}. The others have their chance to stop it first.${f.round ? ` ${roundText(f)}` : ""}`);
+export const blowOff = (f) => refusedLine(f.what, `${f.why}, so no blow at ${f.pc} now, and any warning of it is over. Play what stands in the way.`);
+export const blowDecided = (f) => refusedLine(f.what, f.does === "take"
+  ? `the MAGI's answer holds: ${f.foe} takes ${f.pc} and does not strike. Tell how it drags them off, robs them or holds them.`
+  : `the MAGI's answer holds: ${f.foe} leaves ${f.pc} lying. Write its line at somebody still standing, or tell where it goes.`);
+export const blowLands = (f) => `${TAG} ${f.foe}'s blow${f.weapon ? ` (${f.weapon})` : ""} kills ${f.pc} where they lie Unconscious, with no roll (Core p. 169). It is Death: Fate can save them (the player's choice). ${roundText(f)}`;
+
 // A weapon with the Reload flaw and nothing in it cannot shoot (Core: Reload, an Extended Test for its rating in SL).
 // WFRP4e 10.1.2's setupWeapon then starts its reload test and builds its dialog with no context, which throws
 // "reading 'corruption'" (PC step 2026-11-23: wfrp4e.js WeaponDialog.setupData 21404-21408 returns {abort}, and

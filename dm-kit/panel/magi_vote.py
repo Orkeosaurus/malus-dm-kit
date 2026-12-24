@@ -179,9 +179,13 @@ def foe_does(r):
 def foe_words(does, foe, pc, standing=()):
     """What whoever tells the fight is told to do with it."""
     others = " or ".join(one_line(s) for s in list(standing)[:3])
+    return f"{_foe_words(does, foe, pc, others)} Do not mention a vote."
+
+
+def _foe_words(does, foe, pc, others):
     return {"finish": f"The blow does not land yet. Tell how {foe} turns on {pc}, and say in one \"> \" line of your own that "
                       f"{foe} kills {pc} on its next Turn unless somebody stops it. Nothing more for {foe} this Turn. On that "
-                      f"Turn write \"> Attack: {foe} at {pc}\" again: code lands it then, or tells you what stopped it.",
+                      f"Turn write \"> Attack: {foe} on {pc}\" again: code lands it then, or tells you what stopped it.",
             "leave": f"{foe} leaves {pc} lying. " + (f"Write its line at {others} instead." if others else
                                                     f"Tell where {foe} goes instead."),
             "take": f"{foe} takes {pc} and does not strike: tell how it drags them off, robs them or holds them."}[does]

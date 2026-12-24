@@ -399,15 +399,20 @@ class TestFoe(Base):
     def test_it_leaves_or_takes_them(self):
         self.wants = {"melchior": "turns on Marten", "balthasar": "turns on Marten"}
         got = self.dm.magi_op(FOE)
-        self.assertEqual((got["does"], got["text"]), ("leave", "Bandit 2 leaves Ysolde lying. Write its line at Marten Rook instead."))
+        self.assertEqual((got["does"], got["text"]), ("leave", "Bandit 2 leaves Ysolde lying. Write its line at Marten Rook instead. Do not mention a vote."))
         self.wants = {"melchior": "takes Ysolde", "balthasar": "takes Ysolde"}
         self.assertEqual(self.dm.magi_op({**FOE, "standing": []})["does"], "take")
 
     def test_without_the_switch_the_blow_goes_on_as_ever(self):
         for to in ("off", "watch"):
             self.switch(to)
+            self.assertEqual(self.dm.magi_op({**FOE, "stopped": True}), {"ok": True, "does": None, "text": ""})
             self.assertEqual(self.dm.magi_op(FOE), {"ok": True, "does": None, "text": ""})
         self.until(lambda: self.votes())
+
+    def test_a_blow_that_could_not_land_is_not_voted_on(self):
+        self.assertEqual(self.dm.magi_op({**FOE, "stopped": True}), {"ok": True, "does": "stopped", "text": ""})
+        self.assertEqual((self.asked, self.votes()), ([], []))
 
     def test_nobody_answers_and_the_blow_stands_after_its_warning(self):
         bridge.vote_hold({"mode": "tutorial", "set": "on", "seconds": 60, "broken": True})
