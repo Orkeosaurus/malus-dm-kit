@@ -410,6 +410,22 @@ class TestFoe(Base):
             self.assertEqual(self.dm.magi_op(FOE), {"ok": True, "does": None, "text": ""})
         self.until(lambda: self.votes())
 
+    def test_a_practice_run_records_a_ruling_noted_without_a_vote(self):
+        class Night:
+            state, seen = "on", []
+
+            def entry(self, e):
+                self.seen.append(e)
+        was, bridge.PRACTICE = bridge.PRACTICE, Night()
+        try:
+            note = {"kind": "note", "target": "ruling", "body": "Mud slows a cart.", "text": "[note ruling]", "open": False}
+            self.dm.run_notes([note])
+            self.dm.run_notes([{**note, "target": "log", "text": "[note log]"}])
+            self.dm.run_notes([note], by="code", kind="magi")                       # a vote's own note
+            self.assertEqual([(e["role"], e["text"]) for e in Night.seen], [("mark", "[note ruling] Mud slows a cart.")])
+        finally:
+            bridge.PRACTICE = was
+
     def test_a_blow_that_could_not_land_is_not_voted_on(self):
         self.assertEqual(self.dm.magi_op({**FOE, "stopped": True}), {"ok": True, "does": "stopped", "text": ""})
         self.assertEqual((self.asked, self.votes()), ([], []))

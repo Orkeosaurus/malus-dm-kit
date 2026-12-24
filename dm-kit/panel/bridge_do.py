@@ -343,6 +343,9 @@ class DoPart:
                 self.scene_watch.summary()           # the scene's summary is in (#114)
                 with self.lock:
                     self.turn_scenes += 1
+            if (r == "ok" and b["kind"] == "note" and b["target"].strip().lower() == "ruling" and by != "code" and kind != "test"
+                    and self.mode == "tutorial" and B.practice_on()):      # a practice run's record of a ruling with no vote (#113)
+                B.PRACTICE.entry({"role": "mark", "text": f"{b['text']} {b['body']}", "t": time.time()})
             items.append({"n": n, "text": b["text"], "result": r, "why": None if on else "notes off"})
             DL.log_line(B.DO_LOG, {"mode": self.mode, "by": by, "turn": kind, "line": b["text"], "form": b["kind"],
                                  "result": r, "ms": 0})
