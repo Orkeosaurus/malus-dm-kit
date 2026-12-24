@@ -85,6 +85,7 @@ test("someone aboard a vehicle keeps their seat: the other steps aside; two held
   assert.equal(P.stackPlan(man, horse, ["coachman"]).step.id, "horse", "though they are the one that came (PC run 3: the coachman was stepped off)");
   assert.equal(P.stackPlan(pc, man).kind, "pcs");
   assert.equal(P.stackPlan(man, team).kind, "held");
+  assert.equal(P.stackPlan(tok("h1", 3, 3, { fixed: true, pc: true }), tok("h2", 3, 3, { fixed: true, pc: true })).kind, "held", "a player's own two horses in harness: nobody is told to step off (PC run 4)");
   assert.equal(P.stackPlan(man, tok("b", 3, 3, { aboard: "cart" }), ["b"]).kind, "held");
   assert.deepEqual(eng([man, team]).unstack({ arrived: ["coachman"] }), { moved: [], pcs: [], hidden: [], stuck: [] });
 });

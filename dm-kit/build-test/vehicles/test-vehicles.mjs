@@ -61,6 +61,7 @@ const helper = (args, ms = 120000) => inPage(async (args) => String(await game.m
 const SM = (args) => inPage(async (args) => String(await game.macros.getName("Scene Maker").execute({ args })), { space: "sandbox", ...args });
 const doLine = async (line) => { const r = await post("/do", { mode: MODE, lines: [line] }); return r?.results?.[0]?.result ?? `no result: ${J(r).slice(0, 200)}`; };
 const digest = async () => { try { return (await post("/digest", { mode: MODE, clear: false })).digest ?? ""; } catch (e) { return `error: ${e}`; } };
+const clearDigest = () => post("/digest", { mode: MODE, clear: true }).catch((e) => info(`the sandbox's digest was not cleared: ${e.message}`));
 const digestNow = async () => Object.assign(new Set((await digest()).split("\n")), { at: Date.now() });
 // a line that came into the DM's digest since `before`, with these words in it; else, when a reply of the DM's took the
 // digest first or the table's covered window sent it late, the same line in that window's own log of what it told the DM
@@ -83,6 +84,8 @@ const forceTable = (rolls) => ev(`MalusTests.ask("force", ${J(rolls)})`, 15000);
 function install() {
   const vt = (window.__vt = window.__vt ?? {});
   const wait = (ms) => new Promise((r) => setTimeout(r, ms));
+  // what the watcher for two tokens on one square tells, from the table's window (stack.js say)
+  if (!vt.aside) { vt.aside = []; game.socket.on("module.malus-narrator", (m) => { if (m?.stackSaid) vt.aside.push(m.stackSaid); }); }
   Object.assign(vt, {
     sleep: wait,
     scene: (key) => game.scenes.find((s) => s.getFlag("world", "vehiclesTest") === key && !s.getFlag("world", "buildBin")) ?? null,
@@ -270,6 +273,7 @@ const dialogs = () => [...(foundry.applications.instances?.values?.() ?? []), ..
 let wagon = null;   // the bought wagon's token on the field
 try {
   await quiet(true);
+  await clearDigest();   // an earlier run's same lines there would hide this run's
   // ---------- 2. the probe ----------
   const probe = await inPage(async ({ names, dir }) => {
     const out = { sheets: [], pictures: [], tables: {}, beast: null };
@@ -373,6 +377,9 @@ try {
   l3 = await still(W);
   check(l3.team.length === 2 && inFront(l3) && l3.team.every((t) => Math.min(t.w, t.h) === S), "3. both in harness side by side in front, a square wide each", { wagon: l3.v, face: l3.face, team: l3.team });
   check((await beasts()).every((b) => b.flag.state === "hitched" && b.flag.hitchedTo === sheet.id), "3. each horse's sheet says it is hitched, and to what", (await beasts()).map((b) => b.flag));
+  // the system writes a sheet's own size to its token at every update of it: not in harness
+  await inPage(async ({ id }) => { const a = game.actors.get(id), w = Number(a.system.status.wounds.value); await a.update({ "system.status.wounds.value": w - 1 }); await window.__vt.sleep(1500); await a.update({ "system.status.wounds.value": w }); await window.__vt.sleep(1500); return true; }, { id: horses[1].id });
+  check(inFront(await still(W)), "3. a horse whose sheet changes keeps to its square in harness", (await look(W)).team);
   info(`3. Unhitch ${led[1].name}: ${await PD.press(D.id, "unhitch", W, { with: led[1].id })}`);
   const off = await waitFor(async () => { const t = await tok(led[1].id); return !t.team ? t : null; }, 15000) ?? await tok(led[1].id);
   check(!off.team && off.w === led[1].w && off.h === led[1].h, "3. unhitched: its own size again", { was: led[1], now: off });
@@ -640,6 +647,9 @@ try {
   check(gone?.bin && gone.folder === "Build bin" && /^\(bin\) /.test(gone.name) && all11 === 9, "11. sold: its sheet is in the Build bin, and the barrels on it are back with the seller", { gone, barrels: all11 });
   check((await beasts()).length === 2 && (await beasts()).every((b) => b.flag.state === "led" && !b.flag.hitchedTo), "11. its horses are led again", (await beasts()).map((b) => b.flag));
   check(!!(await newDigest(d11, ["is sold", "Build bin"])), "11. the DM's digest says so");
+  const aside = await inPage(({ t0 }) => window.__vt.aside.filter((x) => x.at >= t0).map((x) => x.line), { t0: startedAt });
+  info(`11. told about two tokens on one square, in the whole test: ${J(aside)}`);
+  check(!aside.some((l) => /Draught Horse|zz Test Coach/.test(l)), "11. nobody was told that a team in harness or a coach shares a square", aside);
 } catch (e) {
   fail("the run stopped", String(e?.stack ?? e).slice(0, 700));
 } finally {
@@ -652,6 +662,7 @@ try {
   await PH.close();
   if (!KEEP) {
     const rs = await inPage(async () => String(await game.macros.getName("Sandbox setup").execute({ args: { action: "reset" } })), null, 180000).catch((e) => `failed: ${e.message}`);
+    await clearDigest();   // the test's own lines are no news for the sandbox's DM
     info(`sandbox reset: ${rs.split("\n").slice(0, 3).join(" | ")}`);
     const back = await inPage(({ ids }) => { const adv = (l) => Number([...(l ?? [])].find((i) => i.type === "skill" && /^drive\b/i.test(i.name))?.system?.advances?.value ?? 0); return ids.map((id) => { const a = game.actors.get(id); return { who: a.name, start: adv(a.getFlag("world", "sandboxStartSheet")?.items), now: adv(a.items) }; }); }, { ids: [D.id, H.id] }).catch((e) => e.message);
     check(Array.isArray(back) && back.every((b) => b.now === b.start), "0. the sandbox reset put both copies' Drive back", { back, warnings: rs.split("\n").filter((l) => /WARNING/.test(l)) });

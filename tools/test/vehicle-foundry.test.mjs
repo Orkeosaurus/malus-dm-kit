@@ -269,6 +269,21 @@ test("mending: a pass gives back 1d10 + SL Wounds; a broken one is made whole fi
   assert.ok(f);
 });
 
+test("in harness a horse stays a square wide, whatever the system writes from its sheet; out of it, it has the sheet's size", async () => {
+  reset();
+  const f = scene("Ford"); canvas.scene = f;
+  const wagon = token(f, wheeled("Ford Wagon", { owner: gundrik, sheet: "Light Wagon", w: 2, h: 3 }), 2000, 2000), man = token(f, gundrik, 2200, 2000);
+  const [a, b] = ["Bess", "Dolly"].map((n, i) => token(f, horse(n, { owner: gundrik }), 1800 + i * 400, 2000 + i * 200));
+  await click(dustin, gundrik, "hitch", wagon, { with: a.id });
+  await click(dustin, gundrik, "hitch", wagon, { with: b.id });
+  assert.deepEqual([a, b].map(size), [[1, 2], [1, 2]], "its sheet is told it is hitched, and the token keeps its harness's width");
+  await b.actor.update({ "system.status.wounds.value": 5 });
+  assert.deepEqual(size(b), [1, 2], "wounded, the same");
+  await click(dustin, gundrik, "unhitch", wagon, { with: b.id });
+  assert.deepEqual(size(b), [2, 2]);
+  assert.equal(man.parent, f);
+});
+
 test("the DM's own: a cast coach goes with its crew and team; a PC's vehicle is not the DM's to move", async () => {
   reset();
   const f = scene("High road"); canvas.scene = f;

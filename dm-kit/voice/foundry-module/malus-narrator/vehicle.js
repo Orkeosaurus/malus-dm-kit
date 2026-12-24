@@ -299,6 +299,13 @@ let after = null;
 export const onChange = (fn) => { after = fn; };
 async function changed(v, off = null) { try { await after?.(v ? token(v, v.id) ?? v : null, off); } catch (e) { K.note("vehicle not kept", { vehicle: v?.name, error: String(e?.message ?? e) }); } }
 
+// The system writes a sheet's own size back to its tokens at every update of the sheet (WFRP4e 10.1.2): in harness, or at a
+// handle, a token keeps the squares placeTeam gave it. Every window: the one whose user updated the sheet writes it.
+function onPreUpdateToken(td, ch, opts) {
+  if (opts?.malusAboard || opts?.malusMount || !harnessOf(td) || "x" in (ch ?? {}) || "y" in (ch ?? {})) return;
+  delete ch.width;
+  delete ch.height;
+}
 // a bearer moved off by hand has let go; a vehicle or an animal gone from the map leaves nobody in harness to it
 async function onUpdateToken(td, ch, opts) {
   if (!K?.tableGM() || opts?.malusAboard || opts?.malusMount || !("x" in (ch ?? {}) || "y" in (ch ?? {}))) return;
@@ -478,6 +485,7 @@ export function initVehicle(kit) {
   if (!H || initVehicle.done) return globalThis.MalusVehicle;
   initVehicle.done = true;
   H.on("preMoveToken", onPreMove);
+  H.on("preUpdateToken", onPreUpdateToken);
   H.on("updateToken", (td, ch, opts) => { onUpdateToken(td, ch, opts).catch((e) => console.warn("Malus vehicle | a bearer", e)); });
   H.on("deleteToken", (td) => { onDeleteToken(td).catch((e) => console.warn("Malus vehicle | a token gone", e)); });
   try { tests()?.onResult?.("vehicle_drive", onDriveResult); } catch (e) { console.warn("Malus vehicle | test handlers", e); }

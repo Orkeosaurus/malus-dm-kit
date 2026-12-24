@@ -447,6 +447,10 @@ Where the code settled what the brief left open:
   `vehicle.js` `onUpdateToken`). The team's cast also sets the vehicle on the grid's lines.
 - **The system's own Encumbrance penalty is a plain number** (28 for our -28 SL); a sheet put in the Build bin keeps its
   flags under `buildBin`, so a binned one is found by its id.
+- **The system writes a sheet's size back to its tokens at every update of the sheet** (fourth PC run, at 53f9a86e: a
+  player's horse, told on its sheet that it is hitched, was two squares wide again until the wagon next moved). In harness
+  or at a handle a token keeps its squares (`vehicle.js` `onPreUpdateToken`). A player's own two horses in harness are held
+  by a vehicle before they are anyone's: nobody is told to step off.
 
 ## Readings told to Dustin, not asked
 
