@@ -2,7 +2,7 @@
  "night": {
   "date": "2026-12-23",
   "started": 1798082985.9209893,
-  "last": 1798089222.531183,
+  "last": 1798090163.1334298,
   "told": true,
   "players": {
    "Gamemaster": {
@@ -12,10 +12,10 @@
     "given": null,
     "lines": 0,
     "recent": [],
-    "reminded": 1,
+    "reminded": 2,
     "quiet": false,
     "told": true,
-    "reminded_at": 1798086927.3
+    "reminded_at": 1798089728.3
    },
    "Dustin (Player)": {
     "pc": "Gundrik Gimlisnev",
