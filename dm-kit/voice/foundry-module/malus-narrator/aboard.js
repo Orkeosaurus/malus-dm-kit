@@ -233,6 +233,7 @@ async function onUpdateToken(td, ch, opts, userId) {
     // someone aboard moved by a hand: off the vehicle's squares is off it; on them, a new spot on it
     const v = td.parent.tokens.get(ab.craft);
     if (!v) { await leave(td, null); return; }
+    if (opts?.malusStack) { await carry(v); return; }   // stepped aside (stack.js) a moment after they got on: back to their seat
     const k = kindOf(v);
     if (k?.shut?.(v)) { K.note("moved aboard while nobody gets off", { token: td.name, craft: v.name, by: G().users.get(userId)?.name ?? null }); return; }
     const vb = K.boxOf(v), tb = K.boxOf(td);
@@ -312,6 +313,7 @@ export async function crew(sceneId, craftId, ids = []) {
     if (!(await k.station?.(t, now()))) await board(t, now());
     names.push(t.name);
   }
+  await carry(now());   // everyone to their seat, whoever stepped aside for another of them meanwhile
   const lead = list.find((t) => on(t)?.id === v.id);
   if (lead && k.crewDrives?.(now()) && !driver(now())) await take(lead, now());   // nobody trained among them: the first named drives
   return { line: k.lines.crew(v.name, names, driver(now())?.name ?? null) + (left.length ? ` No seat for ${left.join(", ")}: beside it.` : "") };

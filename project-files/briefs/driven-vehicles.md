@@ -440,6 +440,13 @@ Where the code settled what the brief left open:
 - **Advances set by code ask nobody** (second PC run, at d333667e): the system opens its Experience dialog when a
   character's advances change, in a window where nobody answers, unless the update says `skipExperienceChecks: true`. The
   test's Drive and the sandbox reset (`sandbox.js`, which puts such advances back) both say it now.
+- **Held by a vehicle, nobody steps aside** (third PC run, at 58f570dd: a cast coach got no team and its coachman was put
+  off). The Scene Maker makes a team and a crew on the vehicle's own ground: they go in harness at once, before the
+  vehicle looks for room, and the rule for two tokens on one square (`placement.js` `held`, `stackPlan`) never moves
+  anyone aboard, in harness or at the handles. A step aside planned before they got on is put back (`aboard.js`,
+  `vehicle.js` `onUpdateToken`). The team's cast also sets the vehicle on the grid's lines.
+- **The system's own Encumbrance penalty is a plain number** (28 for our -28 SL); a sheet put in the Build bin keeps its
+  flags under `buildBin`, so a binned one is found by its id.
 
 ## Readings told to Dustin, not asked
 

@@ -77,7 +77,7 @@ const quiet = async (on) => { await ev(`MalusFight.ask("quiet", ${!!on})`, 15000
 // a line the table's window made of an owed test's result (kept there while the tests are quiet)
 const tableLine = (t0, re, ms = 45000) => waitFor(async () => ((await ev(`MalusTests.ask("state")`, 20000)).lines ?? []).filter((x) => x.at >= t0).map((x) => String(x.text)).find((x) => re.test(x)) ?? null, ms, 1500);
 const forceHere = (rolls) => ev(`(MalusTests.forced = ${J(rolls)}, true)`);                    // the DM Helper's own rolls, in this login
-const forceTable = (rolls) => ev(`MalusTests.ask("force", ${J(rolls)})`, 15000);                // rolls the table's window makes
+const forceTable = (rolls) => ev(`MalusTests.ask("force", ${J(rolls)})`, 15000);                // rolls the table's window makes: numbers
 
 // ---------- in the Claude login's page ----------
 function install() {
@@ -90,7 +90,8 @@ function install() {
     live: (t) => !!t && !t.hidden && !t.flags?.world?.malusState?.gone,
     of: (s, actorId) => s?.tokens.find((t) => t.actorId === actorId && vt.live(t)) ?? null,
     tok: (s, name) => s?.tokens.find((t) => t.name === name && vt.live(t)) ?? null,
-    box: (t) => (t ? { id: t.id, name: t.name, x: t.x, y: t.y, w: t.width * 100, h: t.height * 100, rotation: t.rotation, aboard: t.flags?.world?.malusAboard ?? null, team: t.flags?.world?.malusTeam ?? null } : null),
+    // where it stands by its stored place: this headless window draws a move late
+    box: (t) => (t ? { id: t.id, name: t.name, x: t._source.x, y: t._source.y, w: t._source.width * 100, h: t._source.height * 100, rotation: t._source.rotation, aboard: t.flags?.world?.malusAboard ?? null, team: t.flags?.world?.malusTeam ?? null } : null),
     // a token set down on a square, in code's own name
     async put(t, c, r) { await t.update({ ...vt.px(t.parent, c, r) }, { malusStack: true, malusMount: true, malusAboard: true, animate: false }); await wait(600); return vt.box(t.parent.tokens.get(t.id)); },
     // a vehicle with everything that goes with it, as the code sees it
@@ -368,7 +369,8 @@ try {
   const ops3 = await waitFor(async () => { const o = await PD.ops(); return led.every((h) => o.includes(`hitch:${W}:${h.id}`)) ? o : null; }, 15000) ?? await PD.ops();
   check(led.every((h) => ops3.includes(`hitch:${W}:${h.id}`)) && ops3.includes(`getin:${W}`), "3. the panel offers Board, and Hitch for each led horse", ops3);
   for (const h of led) info(`3. Hitch ${h.name}: ${await PD.press(D.id, "hitch", W, { with: h.id })}`);
-  l3 = await waitFor(async () => { const l = await look(W); return l.team.length === 2 ? l : null; }, 15000) ?? await look(W);
+  await waitFor(async () => (await look(W)).team.length === 2, 15000);
+  l3 = await still(W);
   check(l3.team.length === 2 && inFront(l3) && l3.team.every((t) => Math.min(t.w, t.h) === S), "3. both in harness side by side in front, a square wide each", { wagon: l3.v, face: l3.face, team: l3.team });
   check((await beasts()).every((b) => b.flag.state === "hitched" && b.flag.hitchedTo === sheet.id), "3. each horse's sheet says it is hitched, and to what", (await beasts()).map((b) => b.flag));
   info(`3. Unhitch ${led[1].name}: ${await PD.press(D.id, "unhitch", W, { with: led[1].id })}`);
@@ -471,7 +473,7 @@ try {
   check(l6.people.length === 4 && l6.load.carries === 30 && J(l6.load) === J(want6), `6. 90 Enc of goods and four people on Carries 30: ${V.loadWords(want6)}`, l6.load);
   const sys6 = (await wagonSheet())?.enc;
   info(`6. the system's own Encumbrance for it: ${J(sys6)}`);
-  check(Number(sys6?.penalty) === l6.load.penalty, "6. the penalty is the system's own number", { system: sys6, ours: l6.load });
+  check(Number(sys6?.penalty) === -l6.load.penalty, "6. the penalty is the system's own number (it keeps it without the minus)", { system: sys6, ours: l6.load });
   const chat6 = await waitFor(() => PH.run(() => [...game.messages.contents].reverse().slice(0, 12).map((m) => m.content ?? "").find((c) => /loaded 9 zz Test Barrel on/.test(c)) ?? null), 10000);
   check(!!chat6, "6. everyone sees one line about it, the other player too", chat6);
   const share = V.shareOf({ own: V.vehicleOf("Light Wagon").enc, load: l6.load.load, count: 2 });
@@ -518,7 +520,7 @@ try {
   info(`9. mile 1: ${await PD.rollOwed(D.id, "vehicle_run", 5)}`);
   check(!!(await tableLine(t9d, /owes the Drive Test for mile 2 of 3 \(-10\)/)), "9. passed: the second mile's is owed, 10 harder");
   const miss = Math.min(95, driveD.total - 10 + 12);
-  await forceTable([{ roll: 5 }, { roll: 95 }]);
+  await forceTable([5, 95]);
   info(`9. mile 2: ${await PD.rollOwed(D.id, "vehicle_run", miss)}`);
   const f9 = await tableLine(t9d, /failed the Drive Test in mile 2 of 3/);
   await forceTable([]);
@@ -632,9 +634,10 @@ try {
   check(/Sell card: .* for 40 GC/.test(s11), "11. a sale card for the wagon", s11);
   const sale = await waitFor(() => PD.run(({ t }) => [...game.messages.contents].reverse().find((m) => m.timestamp >= t - 5000 && m.flags?.["malus-narrator"]?.saleCard)?.id ?? null, { t: t11 }), 15000);
   info(`11. Sell: ${sale ? await PD.run((id) => { const b = document.querySelector(`[data-message-id="${id}"] button[data-malus-sale]`); if (!b) return "no button"; b.click(); return "clicked"; }, sale) : "no card"}`);
-  const gone = await waitFor(async () => { const a = await wagonSheet(); return a?.bin ? a : null; }, 25000) ?? await wagonSheet();
+  const sold = () => inPage(({ id }) => { const a = game.actors.get(id); return a ? { name: a.name, folder: a.folder?.name ?? null, bin: !!a.getFlag("world", "buildBin") } : null; }, { id: sheet.id });   // by its id: the bin takes its flags
+  const gone = await waitFor(async () => { const a = await sold(); return a?.bin ? a : null; }, 25000) ?? await sold();
   const all11 = await inPage(({ id, name }) => game.actors.get(id).items.filter((i) => i.name === name).reduce((n, i) => n + Number(i.system.quantity.value), 0), { id: D.id, name: BARREL });
-  check(gone?.bin && /^\(bin\) /.test(gone.name) && all11 === 9, "11. sold: its sheet is in the Build bin, and the barrels on it are back with the seller", { gone, barrels: all11 });
+  check(gone?.bin && gone.folder === "Build bin" && /^\(bin\) /.test(gone.name) && all11 === 9, "11. sold: its sheet is in the Build bin, and the barrels on it are back with the seller", { gone, barrels: all11 });
   check((await beasts()).length === 2 && (await beasts()).every((b) => b.flag.state === "led" && !b.flag.hitchedTo), "11. its horses are led again", (await beasts()).map((b) => b.flag));
   check(!!(await newDigest(d11, ["is sold", "Build bin"])), "11. the DM's digest says so");
 } catch (e) {
