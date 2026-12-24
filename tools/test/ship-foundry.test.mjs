@@ -49,7 +49,7 @@ function actor(name, { type = "character", owners = [], skills = {}, talents = [
 }
 const shipSheet = (name, { sail = 7, oars = null, t = 50, w = 90, man = 0, enc = 100, carries = 1000, minCrew = 20, length = 25, items = [] } = {}) => {
   const b = actor(name, { type: "vehicle", system: {
-    details: { move: { sail: { value: sail, minCrew }, oars: { value: oars, minCrew: 1 } }, man: { value: man }, size: { value: "enor" }, length: { value: length } },
+    details: { move: { sail: { value: sail, crew: minCrew }, oars: { value: oars, crew: 1 } }, man: { value: man }, size: { value: "enor" }, length: { value: length } },
     characteristics: { t: { value: t, bonus: Math.floor(t / 10) } }, status: { wounds: { value: w, max: w }, carries: { max: carries }, encumbrance: { current: enc } } } });
   b.items.push(...items);
   return b;
