@@ -511,3 +511,14 @@ test("the fight over with a runaway on the map: the DM counts its Rounds, and 'c
   assert.match(await wreck.line("crash", { vehicle: "March Coach" }, { scene: f, pick }), /^ok: March Coach Crashes/);
   assert.deepEqual([harm(v), hurts.length, aboard(d), aboard(p)], ["crashed", 3, null, null]);
 });
+
+test("the PC step's words to the table's window: dice and mishap rows in place of what waited, and what it did and told", async () => {
+  const { v, d } = await coachOut("Test Lane");
+  V.test.throws([1, 2]); V.test.mishaps([{ roll: 60, text: "Damaged" }]);
+  const now = V.test.table({ dice: [4], mishaps: [{ roll: 20, text: "Out of Control" }] });
+  assert.deepEqual([now.build, now.dice, now.mishaps], [V.build, 1, 1]);
+  assert.deepEqual([V.test.table().dice, V.test.table().mishaps], [1, 1], "asked nothing, it changes nothing");
+  assert.match(await wreck.runFailed(v, d, -6), /Vehicle Mishap \(rolled 20\): Out of Control\..* 4 Rounds/);
+  assert.equal(V.test.table().log.at(-1).what, "runaway");
+  assert.deepEqual([V.test.table({ dice: [], mishaps: [] }).dice, V.test.table().mishaps], [0, 0]);
+});

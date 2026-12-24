@@ -39,7 +39,7 @@ import { setTimeout, clearTimeout } from "./clock.js";   // timers that keep tim
 import { namesEffect } from "./round-end-engine.js";
 import { take } from "./taken.js";                       // one mark per test window, shared with round-end.js and fight.js
 
-export const BUILD = "tests-by-code 2026-12-24 b2r7, an NPC mends a vehicle (#131), a rule may leave part of a result to the DM (#93), a PC's rule window owed (#94)";
+export const BUILD = "tests-by-code 2026-12-24 b2r8, an NPC mends a vehicle (#131), a rule may leave part of a result to the DM (#93), a PC's rule window owed (#94)";
 const MOD = "malus-narrator";
 const KEY = "owedTests";
 const CHANNEL = "module.malus-narrator";
@@ -796,6 +796,7 @@ const TEST_RUNS = {
   unhandle: (asker) => handlers.delete(String(asker)),
   forget: () => { otherSides.clear(); return true; },   // a fresh Opposed Test: no other side kept from an earlier check
   force: (rolls) => { T.forced = [...(rolls ?? [])].map((r) => ({ roll: Number(r) })); return T.forced.length; },
+  vehicles: (a) => globalThis.MalusVehicle?.test?.table?.(a ?? {}) ?? null,   // runaways and crashes (vehicle-wreck.js initWreck, #131)
 };
 const asked = new Map();
 export async function ask(run, args) {

@@ -37,7 +37,7 @@ const T = { dice: [], log: [] };       // the PC step's: dice to come, and what 
 let K = null;
 
 const joined = (...lines) => lines.flat().filter(Boolean).join(" ");   // the DM's lines, one after another
-const tell = (line, v) => { if (line) { note("told", { line: line.slice(0, 400) }); Aboard.tell(line, v?.actor); } };
+const tell = (line, v) => { if (line) { note("told", { line: line.slice(0, 1500) }); Aboard.tell(line, v?.actor); } };
 const note = (what, more = {}) => { T.log.push({ at: Date.now(), what, ...more }); if (T.log.length > 60) T.log.shift(); };
 const flagOf = (v) => v?.flags?.world?.[V.FLAG] ?? {};
 export const looseOf = (v) => flagOf(v).loose ?? null;
@@ -649,7 +649,13 @@ export function initWreck(kit) {
     try { tests()?.onResult?.(asker, ({ entry, actor, result }) => inTurn(async () => (await fn(from(entry), result, actor)) || { quiet: true })); } catch (e) { quiet("test handlers")(e); }
   }
   globalThis.MalusVehicle.wreck = { engine: W, looseOf, gaitOf, critAt, steady, runaway, runFailed, joinFight, noLine, leap, ramLine, line, aimAt, clearAim, partOn, coverFor, driveOf, turn: turnChanged };
-  // the PC step: dice to come (each throw takes one, a runaway's Rounds too), and what this window did
-  Object.assign(globalThis.MalusVehicle.test, { throws: (dice) => { T.dice.push(...dice); return T.dice.length; }, wrecks: () => T.log.slice() });
+  // the PC step: dice to come (each throw takes one, a runaway's Rounds too), what this window did, and both of the table's
+  // window, asked from the test's own (tests.js ask "vehicles"): dice and mishap rows in place of any still waiting there
+  const test = globalThis.MalusVehicle.test;
+  Object.assign(test, { throws: (dice) => { T.dice.push(...dice); return T.dice.length; }, wrecks: () => T.log.slice(),
+    table: ({ dice = null, mishaps = null } = {}) => {
+      if (dice) T.dice.splice(0, Infinity, ...dice);
+      return { build: V.BUILD, dice: T.dice.length, mishaps: mishaps ? test.mishaps(mishaps, { anew: true }) : test.mishaps([]), log: T.log };
+    } });
   console.log(`Malus DM | vehicles in a fight ready (${W.BUILD})`);
 }

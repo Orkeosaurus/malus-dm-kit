@@ -208,5 +208,5 @@ export function initRoad(kit) {
   initRoad.done = true;
   try { tests()?.onResult?.("vehicle_stage", onStage); tests()?.onResult?.("vehicle_run", onRun); } catch (e) { console.warn("Malus vehicle | the road's tests", e); }
   globalThis.MalusVehicle.road = { plan, stage, pace, run };
-  Object.assign(globalThis.MalusVehicle.test, { mishaps: (rows) => { T.rows.push(...rows); return T.rows.length; }, hurts: (dice) => { T.dice.push(...dice); return T.dice.length; } });
+  Object.assign(globalThis.MalusVehicle.test, { mishaps: (rows, { anew = false } = {}) => { T.rows.splice(anew ? 0 : T.rows.length, Infinity, ...rows); return T.rows.length; }, hurts: (dice) => { T.dice.push(...dice); return T.dice.length; } });
 }
