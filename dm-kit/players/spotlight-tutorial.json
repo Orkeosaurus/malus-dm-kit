@@ -2,7 +2,7 @@
  "night": {
   "date": "2026-12-23",
   "started": 1798082985.9209893,
-  "last": 1798090720.0544052,
+  "last": 1798091845.765007,
   "told": true,
   "players": {
    "Gamemaster": {
@@ -45,6 +45,17 @@
     "reminded": 0,
     "quiet": false,
     "told": true
+   },
+   "Sable": {
+    "pc": "Miri Starling",
+    "kind": null,
+    "arrived": 1798091536.7224329,
+    "given": null,
+    "lines": 0,
+    "recent": [],
+    "reminded": 0,
+    "quiet": false,
+    "told": false
    }
   }
  },
