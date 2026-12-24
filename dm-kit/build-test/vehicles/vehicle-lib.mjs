@@ -176,13 +176,14 @@ export async function begin({ by, scenes, D, H }) {
   info(`D, who drives: ${set.D.name}, played by ${set.D.player}; H, who rides along: ${set.H.name}, played by ${set.H.player}`);
   return { ...set, PD: playerWindow(9347, LOADED), PH: playerWindow(9348, LOADED), prevScene: s0.active, before, startedAt: Date.now() };
 }
-// the end, whatever stopped the run: nothing forced or owed left, the windows closed, the sandbox reset, the scenes binned
-export async function end({ by, D, H, PD, PH, prevScene, before }) {
+// the end, whatever stopped the run: nothing forced or owed left, the windows closed, the sandbox reset, the scenes binned.
+// reset: false for a run that touched neither copy's sheet
+export async function end({ by, D, H, PD, PH, prevScene, before, reset = true }) {
   const ids = [D.id, H.id], tidy = [endFight, () => forceHere([]), () => forceTable([]), () => wheels({ dice: [], mishaps: [] }), () => dropOwed(ids), () => quiet(false)];
   for (const f of tidy) await f().catch((e) => info(`tidying up: ${e.message}`));
   await PD.close();
   await PH.close();
-  if (!KEEP) {
+  if (!KEEP && reset) {
     const rs = await inPage(async () => String(await game.macros.getName("Sandbox setup").execute({ args: { action: "reset" } })), null, 180000).catch((e) => `failed: ${e.message}`);
     await clearDigest();   // the test's own lines are no news for the sandbox's DM
     info(`sandbox reset: ${rs.split("\n").slice(0, 3).join(" | ")}`);
@@ -225,7 +226,7 @@ export const middle = (b) => [b.x + b.w / 2, b.y + b.h / 2];
 // the squares behind a vehicle (two), and a token's place along its left and its right side: clear of where a team goes
 export const behind = (l) => { const [c, r] = sq(l.v), w = l.v.w / S, h = l.v.h / S; return { n: [[c, r + h], [c + 1, r + h]], s: [[c, r - 1], [c + 1, r - 1]], e: [[c - 1, r], [c - 1, r + 1]], w: [[c + w, r], [c + w, r + 1]] }[l.face]; };
 export const flanks = (l, t) => { const [c, r] = sq(l.v), w = l.v.w / S, h = l.v.h / S, tw = t.w / S, th = t.h / S; return ["n", "s"].includes(l.face) ? [[c - tw, r], [c + w, r]] : [[c, r - th], [c, r + h]]; };
-export const turnOfArt = (face) => { const v = V.vehicleOf("Light Wagon"); return V.artFor(v, face, V.pictureOf(v).points).rotation; };
+export const turnOfArt = (face) => { const v = V.vehicleOf("Light Wagon"); return V.artFor(v, face, V.pictureOf(v)).rotation; };
 // what is left of a Round for someone on the map, as the move limit counts it
 export const roundOf = (id) => inPage(({ key, id }) => { const t = window.__vt.scene(key).tokens.get(id); return MalusMoveLimit.state(t); }, { key: MAP.key, id });
 export const startFight = (ids) => inPage(async ({ key, ids }) => {

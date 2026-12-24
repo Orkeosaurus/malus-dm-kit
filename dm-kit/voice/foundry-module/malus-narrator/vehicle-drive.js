@@ -14,7 +14,7 @@
 import { first, overlap } from "./aboard-engine.js";
 import { besideSpots, stopsFeet, wallBetween } from "./mount-engine.js";
 
-export const BUILD = "vehicles #131 B2 2026-12-24 c";
+export const BUILD = "vehicles #131 B2 2026-12-24 d";
 export const FLAG = "malusVehicle";  // TOKEN: {driver, lent, face, and in a fight loose, walks, rammed, tried: vehicle-wreck.js}; an owned one's ACTOR: stateOf() below
 export const TEAM = "malusTeam";     // a hitched animal's or a bearer's TOKEN: {vehicle: its token's id, slot, own: {width, height}, hand}
 const num = (v, d = 0) => (Number.isFinite(Number(v)) ? Number(v) : d);
@@ -51,11 +51,28 @@ export function sheetFor(name, index) {
   const v = vehicleNamed(name);
   return v ? (index ?? []).find((e) => e.pack === PACK && e.type === "vehicle" && lc(e.name) === lc(v.name)) ?? null : null;
 }
-// The picture on its token, and the way its shafts point: Forgotten Adventures' free pieces (installed by
-// dm-kit/foundry/fa-fetch-tutorial.py and fa-fetch-dungeon.py). One with no picture of its own yet wears the cart's.
+// The picture on its token: Forgotten Adventures' free pieces, seen from above (installed by dm-kit/foundry/
+// fa-fetch-dungeon.py and fa-fetch-tutorial.py). Their shafts or pole are part of the picture and point down it, so what
+// fills the vehicle's squares is its body alone; the shafts lie over the team in front. Looked at on the PC, 2026-12-24:
+// at: the picture's squares, across and along; wide, long: the shares of it the body fills; mid: how far down it the
+// body's middle is.
 const FA = "assets/fa-free/!Core_Settlements/Vehicles/Carts_and_Wagons/";
-export const PICTURES = { Cart: { img: `${FA}Filled/Cart_Wood_Ashen_Filled_A1_2x3.webp`, points: "n" } };
+const piece = (file, at, wide, long, mid) => ({ img: `${FA}${file}.webp`, points: "s", at, wide, long, mid });
+export const PICTURES = {
+  "Cart": piece("Cart_Wood_Ashen_B1_2x3", [2, 3], 0.82, 0.53, 0.29),
+  "Handcart": piece("Cart_Wood_Ashen_A1_2x3", [2, 3], 0.83, 0.53, 0.29),
+  "Light Wagon": piece("Wagon_Wood_Ashen_A1_3x6", [3, 6], 0.74, 0.51, 0.36),
+  "Medium Wagon": piece("Wagon_Wood_Ashen_A4_3x6", [3, 6], 0.74, 0.51, 0.36),
+  "Heavy Wagon": piece("Wagon_Wood_Dark_D1_2x5", [2, 5], 0.8, 0.63, 0.34),
+  "Coach": piece("Wagon_Wood_Dark_B3_3x6", [3, 6], 0.74, 0.55, 0.36),
+};
+const KNOWN = [...Object.values(PICTURES), piece("Filled/Cart_Wood_Ashen_Filled_A1_2x3", [2, 3], 0.83, 0.53, 0.29)];   // the coal cart every sheet wore until 2026-12-24
 export const pictureOf = (spec) => PICTURES[spec?.name] ?? PICTURES.Cart;
+// what is known of the picture a token wears now; of one somebody chose themselves, only the way it points
+export function pictureAt(src, points) {
+  const file = (s) => { try { return lc(decodeURIComponent(s)); } catch { return lc(s); } };
+  return KNOWN.find((p) => file(p.img) === file(src)) ?? { points: isFace(points) ? points : "n" };
+}
 // the one role on a made vehicle's sheet: who drives it, or who carries it
 export const ROLE = { animals: { name: "Driver", type: "vehicleRole" }, people: { name: "Bearer", type: "vehicleRole" } };
 export const ownName = (pc, sheet) => `${first(pc)}'s ${sheet}`;
@@ -139,11 +156,15 @@ export function seatTurned(seat, size, from, to) {
   const inside = (v, room) => Math.max(0, Math.min(Math.max(0, room), v));
   return { dx: inside(put[0], to.w - W), dy: inside(put[1], to.h - H) };
 }
-// How its picture is drawn: the token's rotation, and the scale that keeps its true size when Foundry fits it into a box
-// lying the other way. points: the way the picture's own front points.
-export function artFor(spec, face, points = "n") {
-  const turn = (FACES.indexOf(face) - FACES.indexOf(isFace(points) ? points : "n") + 4) % 4;
-  return { rotation: turn * 90, scale: turn % 2 ? spec.l / spec.w : 1 };
+// How its picture (pictureOf, pictureAt) is drawn: the token's rotation, the scale over the size Foundry gives it (the
+// largest whose whole picture, unturned, fits the token's box), and the point of it that sits on the box's middle. A
+// known piece: its body as large as the vehicle's squares hold. Another: the whole picture, the same size either way round.
+export function artFor(spec, face, pic) {
+  const turn = (FACES.indexOf(face) - FACES.indexOf(isFace(pic?.points) ? pic.points : "n") + 4) % 4, rotation = turn * 90;
+  if (!pic?.at) return { rotation, scale: turn % 2 ? spec.l / spec.w : 1, x: 0.5, y: 0.5 };
+  const [w, l] = pic.at, box = sizeFor(spec, face), fits = Math.min(box.width / w, box.height / l);
+  const size = Math.min(spec.w / (w * pic.wide), spec.l / (l * pic.long));
+  return { rotation, scale: Math.round((size / fits) * 1000) / 1000, x: 0.5, y: pic.mid };
 }
 
 // ---------------------------------------------------------------- room for the whole length

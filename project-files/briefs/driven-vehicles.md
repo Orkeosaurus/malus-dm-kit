@@ -2,8 +2,9 @@
 
 Status: **Build 1 LIVE, PASSED 2026-12-24** on its sixth PC run (`main` d333667e to 1099371c; Dustin's card "Yes, in its
 turn", 03:19 UTC; thread "Build driven vehicles Build 1"). **Build 2 CODED 2026-12-24** on its own branch,
-`claude/project-thread-tz0t1s`, not on `main` and not tested in Foundry yet: its PC step waits for Dustin's yes and for
-sailing's (#132) to be done (thread "Build driven vehicles Build 2"; see "Build 2 as built"). Build 3 READY, not started.
+`claude/project-thread-tz0t1s`, not on `main` and not tested in Foundry yet: its PC step waits for Dustin's yes and
+for the look at Build 1's pictures to be over (thread "Build driven vehicles Build 2"; see "Build 2 as built"). Build 3
+READY, not started.
 Dustin answered "recc with one reservation. the norsca rulebook i have has a lot of sailing rules." to all 13 round 1 questions (2026-12-23, 4:36 AM ET), and "recc. i would make sailing a whole other build considering how
 big it is in sea of claws." to round 2 (4:38 AM ET). Every answer under "Decisions" is his decision: do not re-ask.
 Spec issue: #131.
@@ -419,8 +420,13 @@ Watch list (a real table): the first journey in the party's own wagon; a player 
 **The passing run, at 1099371c:** `test-vehicles.mjs` 94 PASS 0 FAIL (307 s), `test-skycraft.mjs` 77/0, the Sandbox check 208
 green, no campaign PC's sheet changed. Not run again after the last fix, which touched `vehicle.js` alone: mounts 67/0 and
 token stacking 56/0 at 98c8586a, the table rules 37/0 at d333667e.
-**Left:** the pictures. Every vehicle wears the one cart picture until `test-vehicles.mjs --pictures` has fetched the free
-Forgotten Adventures wagons (87 files, 1.7 MB) and `PICTURES` in `vehicle-drive.js` names them.
+**The pictures** (after the pass, 2026-12-24; Dustin's typed "yes" to the download, 05:31 UTC). The 87 free pieces are on the
+PC. Seen there: their shafts point DOWN the picture and are part of it, so Build 1 as passed drew every vehicle back to
+front, its body about half its squares. `PICTURES` in `vehicle-drive.js` now names a piece for each cart and wagon with
+what its body fills, and `artFor` draws the body to the vehicle's squares, the shafts over the team in front.
+`test-vehicles.mjs --look` measures all nine, four ways each, and takes pictures of them. A Heavy Wagon wears the flat 2x5
+wagon, the one body of its shape. A Coach wears a covered wagon until the carriages (a body and a roof of its own each) are
+in; the chair and the litters have no piece of their own yet.
 
 Where the code settled what the brief left open:
 

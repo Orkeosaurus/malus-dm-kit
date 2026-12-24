@@ -49,10 +49,10 @@ const cond = (id, c, on = true) => onRoad(async ({ key, id, c, on }) => { const 
 const ready = async (v, c, r) => {
   const said = await onRoad(async ({ key, id, team, c, r }) => {
     const s = window.__vt.scene(key), v = s.tokens.get(id), a = v.actor, f = "flags.world.malusVehicle", code = { malusStack: true, malusMount: true, malusAboard: true, animate: false };
-    const E = MalusVehicle.engine, spec = MalusVehicle.specOn(v), size = E.sizeFor(spec, "e"), art = E.artFor(spec, "e", E.stateOf(a.flags.world.malusVehicle).art);
     await a.update({ "system.status.wounds.value": Number(a.system.status.wounds.max), [`${f}.harm`]: null });
     if (a.hasCondition("ablaze")) await a.removeCondition("ablaze", a.hasCondition("ablaze").conditionValue ?? 1);
-    await v.update({ ...window.__vt.px(s, c, r), width: size.width, height: size.height, rotation: art.rotation, [`${f}.face`]: "e", [`${f}.-=loose`]: null, [`${f}.-=walks`]: null, [`${f}.-=tried`]: null, [`${f}.-=rammed`]: null }, code);
+    await MalusVehicle.test.turn(s.id, v.id, "e");
+    await v.update({ ...window.__vt.px(s, c, r), [`${f}.-=loose`]: null, [`${f}.-=walks`]: null, [`${f}.-=tried`]: null, [`${f}.-=rammed`]: null }, code);
     const off = team.filter((id) => !MalusVehicle.teamOf(s.tokens.get(v.id)).some((t) => t.id === id));
     const said = await MalusVehicle.team(s.id, v.id, off);
     await window.__vt.sleep(800);

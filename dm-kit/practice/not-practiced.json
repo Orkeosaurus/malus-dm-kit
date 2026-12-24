@@ -2,6 +2,7 @@
  "about": "Test card lines no practice scenario plays yet, each with why (tools/test/practice.test.mjs: every line of dm-kit/sandbox/test-card.json has a scenario or an entry here).",
  "notPracticed": {
   "driving": "a cart, wagon or coach (driven vehicles #131): buying, hitching and dragging it are the vehicles PC step's (dm-kit/build-test/vehicles); a practice login presses no Hitch or Load yet",
+  "wrecks": "a fight on wheels (driven vehicles #131 Build 2): rams, runaways, tips and crashes are the vehicles PC step's (dm-kit/build-test/vehicles/test-wrecks.mjs), with their dice forced",
   "ready-map": "a scene (Places): not on Build 3's list of scenes (brief section 5); a free session run may reach it",
   "made-dungeon": "a scene (Places): not on Build 3's list of scenes (brief section 5); a free session run may reach it",
   "made-cave": "a scene (Places): not on Build 3's list of scenes (brief section 5); a free session run may reach it",

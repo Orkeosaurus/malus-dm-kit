@@ -246,7 +246,7 @@ test("bought: the sheet is made with its picture and its one role before Foundry
   const a = await V.paid({ vehicle: { pack: "wfrp4e-eis.actors", id: "e1", name: "Light Wagon" }, actor: gundrik.id });
   Actor.create = create;
   assert.deepEqual([made[0].items.length, made[0].items[0].type, made[0].name], [1, "vehicleRole", "Gundrik's Light Wagon"]);
-  assert.match(made[0].prototypeToken.texture?.src ?? "", /Cart_Wood/);
+  assert.match(made[0].prototypeToken.texture?.src ?? "", /Wagon_Wood_Ashen_A1/);
   assert.ok(a.testUserPermission(dustin));
   const t = f.tokens.find((x) => x.actorId === a.id);
   assert.deepEqual([size(t).sort(), a.system.status.wounds.value], [[2, 3], 35]);
