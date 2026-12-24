@@ -27,6 +27,8 @@ Rule Zero check's push 2 (#127) and the MAGI feed (#112 B2) to pass on the PC. E
 9. A voted killing blow lands on the foe's next Turn, after a plain warning, unless somebody stops it.
 10. Votes are called by the DM, Dustin (table talk) and code (a foe about to kill an unconscious PC), not other players.
 11. A PC trial of about 24 written cases, then sandbox, then campaign on his word after a sandbox night.
+His "ok" 12-24 03:20Z to four readings: a PC awake at 0 Wounds gets no vote; the line shows also at 3 to 0; a plot vote is
+never revealed; 12 votes a night at most.
 
 **Facts (don't re-measure):** 14 saved practice runs searched (13 sandbox, 1 tutorial): 1 PC death, by a Death critical
 (12-15 0002, Fate spent); twice a PC lay at 0 Wounds by foes and the DM alone chose what they did (12-09 0155, 12-15
