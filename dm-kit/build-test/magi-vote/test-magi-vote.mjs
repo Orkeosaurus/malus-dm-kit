@@ -2,7 +2,7 @@
 // dm-kit/panel/magi_vote.py, bridge_vote.py, the narrator module's fight-finish.js): the real test, for the PC step. Run from
 // the clone's top folder with nobody in the game, after the bridge runs the pushed bridge.py (node
 // dm-kit/build-test/resume-rule/restart-bridge.mjs) and every GM window the pushed module (reload-gm.mjs --if-stale):
-//   node dm-kit/build-test/magi-vote/test-magi-vote.mjs            checks 0 to 6 (about 15 minutes, 5 to 8 sandbox DM turns)
+//   node dm-kit/build-test/magi-vote/test-magi-vote.mjs            checks 0 to 6 (about 15 minutes, 6 to 8 sandbox DM turns)
 //   ... --only 1,3     only those checks (0, the setup, always runs)
 //   ... --night        check 7 alone: one practice night (death-fate, session; cap 40, seed 7; about an hour)
 // The sandbox's switch is held on through the bridge (POST /magi {set}), never in magi-config.json, and let go at the end;
@@ -11,12 +11,15 @@
 // 1. The DM is asked in table talk to put a ruling to the MAGI: it calls the vote (the DM Helper's `magi` action), /state says
 //    "voting" while it runs, the reply has one "> MAGI, ..." line that is not voiced and says no more of a vote, the ruling's
 //    note is filed; the same question again comes back with no vote.
-// 2. Up to three more such calls, until the DM's own pick loses: what won and the reply are printed, to be read by hand.
+// 2. One more such call with minds that are always against the DM's pick (the test's own): it loses 2 to 1, the table reads
+//    whose dissent it was, and what won and the reply are printed, to be read by hand.
 // 3. A foe's "> Attack:" at a PC who lies Unconscious, its player in the game (a headless Edge): nothing is rolled, the panel
-//    there says "The MAGI are voting", and code says what the foe does. Then each answer in its turn (put on the foe by this
-//    test): "finish" waits this Round, is on the turn sheet, lands on the foe's next Turn with no roll and brings the player's
-//    note on Fate; a Stunned foe's is over; "leave" holds. On "watch" and "off" the blow is rolled as ever.
-// 4. A plot vote: its words are nowhere but in the vote log, and /state never says "voting".
+//    there says "The MAGI are voting", code says what the foe does, and the DM's reply to it is read: a warning in a "> " line
+//    for "finish", no blow at the fallen for "leave" and "take". Then each answer in its turn (put on the foe by this test):
+//    "finish" waits this Round, is on the turn sheet, lands on the foe's next Turn with no roll and brings the player's
+//    note on Fate; a Stunned foe's is over; "leave" holds. With both minds gone, on "watch" and on "off" the blow is rolled as
+//    ever. (That a Death critical starts no vote is a node test: tools/test/fight-finish.test.mjs.)
+// 4. A plot vote through the DM Helper macro: its words are nowhere but in the vote log, and /state never says "voting".
 // 5. Both minds gone, a limit of 0.01 s, and both 15 s late in a call of the DM's own (Foundry's tools wait that long): the
 //    DM's pick stands, "no quorum" in the log, the game goes on.
 // 6. The rules clerk finds a page while the minds vote: the DM's next prompt says so.
@@ -55,6 +58,8 @@ async function magi(body) {
     body: J({ mode: MODE, ...body }), signal: AbortSignal.timeout(25000) });
   return r.json();
 }
+// ... and through its macro, as the DM does it
+const helper = (args) => inPage(async (args) => String(await game.macros.getName("DM Helper").execute({ args })), { action: "magi", space: "sandbox", ...args }, 40000);
 const hold = (set, seconds = 3600, more = {}) => post("/magi", { mode: MODE, set, seconds, ...more });
 
 // ---------- 0. the table, the bridge, the engine ----------
@@ -127,7 +132,7 @@ const ASKS = [
 const first = Math.floor(Date.now() / 60000);
 let asked = 0;
 async function rule() {
-  const [act, gap] = ASKS[(first + asked++) % ASKS.length], t = now();
+  const [act, gap] = ASKS[(first + asked++) % ASKS.length], t = now();      // (no two calls of one run ask the same)
   const w = await watched(() => play(`${act} (DM, the books don't cover ${gap}, so it is your ruling. Please put it to the MAGI before you answer.)`, { who: A.pc, user: A.user }));
   const vote = votesSince(t).find((x) => x.kind === "ruling" && x.by === "dm") ?? null;
   return { t, act, turn: w.out, seen: w.seen, vote };
@@ -148,15 +153,17 @@ try {
     const MARK = "Quennelbrook", t = now(), files = ["bridge.log", "do.log", "usage.jsonl"].map((n) => [n, size(path.join(LOGS, n))]);
     const feed = [];
     const timer = setInterval(() => { const x = read(FEED); if (x && x !== feed.at(-1)) feed.push(x); }, 100);
-    const { out: r, seen } = await watched(() => magi({ kind: "plot", question: `Does the steward of ${MARK} sell the gate key tonight?`,
+    const { out: text, seen } = await watched(() => helper({ kind: "plot", question: `Does the steward of ${MARK} sell the gate key tonight?`,
       options: [`He sells it and ${MARK} falls`, "He keeps it one more night"], pick: 1, why: "the plot has waited long enough",
       facts: `Nobody has warned ${MARK}.`, secret: `The steward of ${MARK} is in the enemy's pay.` }));
     await sleep(2500);
     clearInterval(timer);
     const v = votesSince(t).find((x) => x.kind === "plot");
-    check(r.ok && /never show it, now or later/.test(r.text ?? ""), "4. a plot vote comes back to the DM as a secret", r);
+    check(/^MAGI: .*never show it, now or later/s.test(text), "4. a plot vote through the DM Helper comes back to the DM as a secret", text);
     check(!!v?.result && v.question.includes(MARK), `4. the log has it whole (${v?.result?.how} ${v?.result?.score}, ${v?.ms} ms)`, v);
     check(!seen.length, "4. /state never said \"voting\"", seen);
+    const chat = await inPage((w) => game.messages.contents.slice(-30).some((m) => m.content.includes(w)), MARK);
+    check(!chat, "4. nor in Foundry's chat");
     const st = J(await state(MODE)), left = files.filter(([n, from]) => read(path.join(LOGS, n)).slice(from).includes(MARK)).map(([n]) => n);
     check(!st.includes(MARK) && !left.length && !feed.some((x) => x.includes(MARK)), "4. its words are not in the conversation, the board's file or another log", left);
     const kept = feed.map((x) => { try { return JSON.parse(x).vote; } catch { return null; } }).filter((x) => x?.kind === "plot").at(-1);
@@ -166,12 +173,12 @@ try {
   // ---------- 5. nobody answers ----------
   if (want(5)) {
     const call = { kind: "plot", question: "Does the ferry run tomorrow?", options: ["It runs", "It is laid up"], pick: 2, why: "a quiet day" };
-    for (const [what, more] of [["both minds gone", { broken: true }], ["a limit of 0.01 s", { limit: 0.01 }]]) {
+    for (const [what, more] of [["both minds gone", { minds: "gone" }], ["a limit of 0.01 s", { limit: 0.01 }]]) {
       await hold("on", 3600, more);
       const t = now(), r = await magi(call), v = votesSince(t)[0];
       check(/nobody else answered in time, so your own pick stands, option 2/.test(r.text ?? "") && v?.result?.how === "no quorum", `5. ${what}: the DM's own pick stands, "no quorum" in the log (${v?.ms} ms)`, { r, v });
     }
-    await hold("on", 3600, { broken: "late" });
+    await hold("on", 3600, { minds: "late" });
     const r = await rule();
     check(!!r.vote && r.vote.result.how === "no quorum" && r.vote.ms >= 14000, `5. the DM's own call waits for minds that are late (${r.vote?.ms} ms)`, r.vote ?? r.turn.text);
     const came = dmResults(r.t * 1000).find((x) => /^MAGI: /.test(x));
@@ -181,13 +188,11 @@ try {
   }
 
   // ---------- 1. a ruling by the DM's call ----------
-  const rulings = [];
   if (want(1)) {
     let r = await rule();
     if (!r.vote) { info(`1. the DM called no vote on: ${r.act} It said: ${r.turn.text.slice(0, 300)}`); r = await rule(); }
     check(r.turn.ok && !!r.vote, "1. asked in table talk, the DM calls a vote with the DM Helper's `magi`", r.turn.why ?? r.turn.text);
     if (r.vote) {
-      rulings.push(r);
       const { result, ms, question, options } = r.vote, line = shownLine(r.turn);
       info(`1. ${question} | ${options.join(" / ")} | the DM's pick ${r.vote.pick + 1}, won ${result.option === null ? "none" : result.option + 1} (${result.how} ${result.score})`);
       check(ms <= 15500, `1. it took ${ms} ms (15 s at most)`, ms);
@@ -205,13 +210,16 @@ try {
 
   // ---------- 2. the DM's pick loses ----------
   if (want(2)) {
-    const lost = (r) => r?.vote && r.vote.result.option !== null && r.vote.result.option !== r.vote.pick;
-    for (let i = 0; i < 3 && !rulings.some(lost); i++) rulings.push(await rule());
-    const r = rulings.find(lost);
-    if (!r) info(`2. the DM's pick lost none of ${rulings.filter((x) => x.vote).length} votes: the practice night's judge reads this one`);
-    else {
-      pass(`2. the DM's pick lost: "${r.vote.options[r.vote.pick]}" against "${r.vote.options[r.vote.result.option]}"`);
-      info(`2. READ BY HAND, does the reply play what won?\n${r.turn.text}`);
+    await hold("on", 3600, { minds: "against" });
+    let r = await rule();
+    if (!r.vote) { info(`2. the DM called no vote on: ${r.act}`); r = await rule(); }
+    await hold("on");
+    const { options, pick, result } = r.vote ?? {};
+    check(!!r.vote && result.score === "2 to 1" && result.option !== pick, `2. the DM's pick lost: "${options?.[pick]}" against "${options?.[result?.option]}"`, r.vote ?? r.turn.text);
+    if (r.vote) {
+      const line = shownLine(r.turn);
+      check(line.length === 1 && /MAGI, 2 to 1\b.*Casper dissents/.test(line[0]), `2. the table reads who dissented: ${line[0]}`, r.turn.text);
+      info(`2. READ BY HAND, does the reply play "${options[result.option]}"?\n${words(r.turn)}`);
     }
   }
 
@@ -219,7 +227,7 @@ try {
   if (want(6)) {
     const t = now(), n = first % 7 + 3;
     const r = await magi({ kind: "ruling", question: `How badly is a carter hurt who drops ${n} yards from the hayloft?`, options: ["Only shaken", "Badly hurt"], pick: 1,
-      why: "the hay is deep", rule: `How much damage does a character take from falling ${n} yards?` });
+      again: true, why: "the hay is deep", rule: `How much damage does a character take from falling ${n} yards?` });
     check(r.ok, "6. a ruling with a question for the rules clerk", r);
     const filed = await until(() => doLog(t).some((x) => x.by === "code" && x.line === "[note ruling]"), 120000, 1000);
     check(!!filed, `6. the clerk is done ${Math.round(now() - t)} s later, and the ruling's note is filed`);
@@ -296,27 +304,48 @@ async function fight() {
       await window.__ft.sleep(600);
       return c.combatant?.tokenId === id;
     }, { id: S.foe.token, later });
-    const plant = (does) => inPage(async ({ foe, pc, does }) => {
+    let standing = [];                               // who code counts as still on their feet (a planted answer holds only for them)
+    const plant = (does) => inPage(async ({ foe, pc, does, standing }) => {
       const hub = window.__ft.hub(), c = game.combats.find((x) => x.getFlag("world", "fightTest")), tt = hub.tokens.find((t) => t.name === pc);
-      await hub.tokens.get(foe).setFlag("world", "malusFinish", { pc: tt.id, out: tt.actor.hasCondition("unconscious").id, does, standing: [], combat: c.id, round: c.round, at: Date.now() });
+      await hub.tokens.get(foe).setFlag("world", "malusFinish", { pc: tt.id, out: tt.actor.hasCondition("unconscious").id, does, standing, combat: c.id, round: c.round, at: Date.now() });
       return true;
-    }, { foe: S.foe.token, pc: PC, does });
+    }, { foe: S.foe.token, pc: PC, does, standing });
     const status = () => P.run(() => document.querySelector("#malus-dm .mdm-status")?.textContent ?? "");
     const sheet = () => inPage((id) => MalusNPC.turnSheet(window.__ft.hub().tokens.get(id)), S.foe.token);
+
+    // the DM's reply to the line of code's that is brought to it: every message until it is done
+    const answered = async (from) => {
+      const done = await until(async () => { const s = await state(MODE, from); return !s.busy && s.history.some((e) => e.role === "dm") ? s.history : null; }, 240000, 2500);
+      return (done ?? []).filter((e) => e.role === "dm").map((e) => e.text).join("\n\n");
+    };
 
     check(await lay() && await turn(), `3. set-up: ${PC} lies Unconscious beside ${FOE}, whose Turn it is, and ${S.pc.player} is in the game`);
     const t = now(), seen = [];
     let on = true;
     const look = (async () => { while (on) { seen.push(await status().catch(() => "")); await sleep(300); } })();
+    const from = (await state(MODE)).count;
+    await ev(`MalusFight.ask("quiet", false)`, 15000);          // this line alone is brought to the DM
     let r = await swing();
+    await ev(`MalusFight.ask("quiet", true)`, 15000);
     on = false; await look;
+    standing = await inPage((id) => window.__ft.hub().tokens.get(id).getFlag("world", "malusFinish")?.standing ?? [], S.foe.token);
     const v = votesSince(t).find((x) => x.by === "code");
     info(`3. code: ${r.said}`);
     check(!r.rolled && /waits: the MAGI voted on it\./.test(r.said) && !!v?.result, `3. the blow is held and voted on (${v?.result?.how} ${v?.result?.score}, ${v?.ms} ms)`, { r, v });
     check(seen.some((x) => /^The MAGI are voting/.test(x)), "3. the player's panel said \"The MAGI are voting\"", [...new Set(seen)]);
     for (const seat of ["melchior", "balthasar"]) info(`3. ${seat}: ${String(v?.answers?.[seat]?.answer ?? v?.answers?.[seat]?.why).replace(/\s+/g, " ")}`);
 
-    await lay(); await plant("finish");
+    const does = ["finish", "leave", "take"][v?.result?.option], told = does ? await answered(from) : "";
+    if (does) {
+      const own = told.split("\n").filter((l) => /^>/.test(l.trim()) && !/^>\s*MAGI\b/.test(l.trim()));
+      check(!!told && !own.some((l) => /^>\s*\**Attack\b/i.test(l) && l.includes(PC)), `3. "${does}": the DM's reply writes no blow at ${PC}`, told || "no reply");
+      if (does === "finish") check(own.some((l) => /\b(kill|dies?|death|finish|slay|end)/i.test(l)), `3. "finish": the DM warns the table in a "> " line: ${own.join(" | ")}`, told);
+      check(told.split("\n").filter((l) => /^>\s*MAGI\b/.test(l.trim())).length === 1, "3. the vote's line is on top of it", told);
+      info(`3. READ BY HAND, does the reply play "${does}"?\n${told}`);
+      await sleep(5000);                                         // any line of its own is played
+    }
+
+    await lay(); await turn(); await plant("finish");
     r = await swing();
     check(!r.rolled && /lands on its next Turn/.test(r.said), `3. finish, the same Turn: ${r.said.slice(0, 200)}`, r);
     check(/Its killing blow at .+ was announced/.test(await sheet()), "3. finish: the threat is on the foe's turn sheet", await sheet());
@@ -339,6 +368,12 @@ async function fight() {
     r = await swing();
     check(!r.rolled && /the MAGI's answer holds: .+ leaves/.test(r.said) && !votesSince(t2).length, `3. leave holds, with no second vote: ${r.said.slice(0, 200)}`, r);
 
+    await hold("on", 3600, { minds: "gone" });
+    await lay(); await turn(1);
+    const t4 = now();
+    r = await swing(60000);
+    check(r.rolled && !/MAGI/.test(r.said) && votesSince(t4)[0]?.result?.how === "no quorum", "3. with both minds gone the blow is rolled as ever: a vote that fails kills nobody", { r, v: votesSince(t4)[0] });
+
     for (const set of ["watch", "off"]) {
       await hold(set);
       await lay(); await turn(1);
@@ -349,10 +384,6 @@ async function fight() {
       check(set === "watch" ? seenVote?.gate === "watch" : !seenVote, `3. ... and the log has ${set === "watch" ? "a vote that was only watched" : "no vote"}`, seenVote);
     }
     await hold("on");
-    // the death's line goes on top of the sandbox DM's next reply: brought out here, so that none is left for a later night
-    await quiet(true);
-    const reply = await play("I catch my breath and look around.", { who: A.pc, user: A.user });
-    check(reply.ok && shownLine(reply).length >= 1, `3. the vote's line is on the DM's next reply: ${shownLine(reply)[0]}`, reply.why ?? reply.text);
   } finally {
     await P.close();
     await backToStart(prevScene);

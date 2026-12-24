@@ -63,6 +63,10 @@ class Section(unittest.TestCase):
         self.assertIn('- melee #1: death, 2 to 1: "Does the rope of 2 hold?" What won: "It snaps" (the judge: **not played**)', out)
         self.assertEqual(out[-2:], ["Rulings the DM noted without a vote: 1.", '- melee #1: "Mud slows a cart."'])
 
+    def test_a_plot_votes_words_are_not_in_what_the_run_saves(self):
+        v = PV.of_run([line(1, "plot")])["votes"][0]
+        self.assertEqual((v["question"], v["won"], v["score"]), ("", None, "2 to 1"))
+
     def test_a_plot_vote_and_the_tutorial_are_a_kind_and_a_count(self):
         out = PV.section([self.run_of(line(1, "plot")), self.run_of(line(2, "death"), rulings=["The smith lies."], kind="tutorial")])
         self.assertIn("- melee #1: plot, 2 to 1", out)

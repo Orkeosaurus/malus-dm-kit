@@ -2533,9 +2533,12 @@ switch (act) {
     // The MAGI vote (issue #113, brief briefs/magi-vote.md): the bridge asks the two other minds and counts (magi_vote.py,
     // bridge_vote.py), 15 s at most. What it answers is for the DM alone; code shows the table a death's or a ruling's line.
     const { action, space, ...call } = a;
-    let pcs = [];
-    try { pcs = globalThis.MalusFight?.partyFacts?.(playersScene()) ?? []; } catch (e) { console.warn("DM Helper | the party for the MAGI", e); }
-    const r = await bridgeJSON("/magi", { ...call, mode: SANDBOX ? "tutorial" : "campaign", pcs }, 18);
+    let pcs = [], foes = [];
+    try {
+      pcs = globalThis.MalusFight?.partyFacts?.(playersScene()) ?? [];
+      foes = globalThis.MalusFight?.foeNames?.(playersScene()) ?? [];
+    } catch (e) { console.warn("DM Helper | the table for the MAGI", e); }
+    const r = await bridgeJSON("/magi", { ...call, mode: SANDBOX ? "tutorial" : "campaign", pcs, foes }, 18);
     if (r?.ok) return r.text;
     return r?.error ? `MAGI: no vote (${r.error}), so your own pick stands. Do not mention a vote.` : `refused: ${r?.why ?? "no answer"}`;
   }

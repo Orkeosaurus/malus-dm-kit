@@ -233,7 +233,8 @@ mode. logs\\magi-votes.jsonl holds every word of every vote.
                       (magi_vote.call has the fields) -> {ok, text: for the DM alone}, when the vote is over;
                       {mode, by: "code", foe, pc, standing, facts, stopped?}  a foe's blow on an unconscious player
                       character (malus-narrator/fight-finish.js) -> {ok, does: finish | leave | take | stopped | null, text};
-                      {mode, set: off|watch|on, seconds, limit?, broken?}  the PC test's own switch for a while
+                      {mode, by: "code", warned: ms}  no vote -> {ok, heard: has a player spoken since that warning?}
+                      {mode, set: off|watch|on, seconds, limit?, minds?}  the PC test's own switch for a while
 
 The fight desk (2026-11-21, brief project-files/briefs/haiku-fights-and-help.md part A, issue #33; fight_desk.py): the DM's
 reply with "> Combat: start" carries a [fight brief] block, cut out like a whisper block. With the mode's switch on "haiku"

@@ -83,11 +83,11 @@ class Base(BridgeBase):
     def switch(self, to, campaign="off", **more):
         self.put(bridge.MAGI_CONFIG, json.dumps({"tutorial": to, "campaign": campaign, **more}))
 
-    def run_mind(self, system, prompt, seconds, model, effort, broken=False):
+    def run_mind(self, system, prompt, seconds, model, effort, gone=False):
         seat = "melchior" if "opus" in model else "balthasar"
         self.asked.append(types.SimpleNamespace(seat=seat, system=system, prompt=prompt, seconds=seconds, model=model, effort=effort))
         self.go.wait(5)
-        if broken:
+        if gone:
             raise FileNotFoundError("no-such-claude")
         letter = re.search(rf"^([ABC])\. .*(?:{self.wants[seat]})", prompt, re.M).group(1)
         return f"{letter}\nReason: the {seat} way\nChanges if: it dries", {"usage": {"output_tokens": 20}}
@@ -186,6 +186,34 @@ class TestRuling(Base):
         self.call(again=True)
         self.assertEqual(len(self.asked), 4)
 
+    def test_the_same_question_with_another_number_is_another_question(self):
+        leap = {"question": "Does the carter clear a leap of 4 yards in his mail?", "options": ["He lands it", "He falls short"], "rule": ""}
+        self.wants = {"melchior": "He lands", "balthasar": "He lands"}
+        self.call(**leap)
+        self.assertIn("ruled before", self.call(**leap)["text"])
+        self.assertIn("MAGI: option 1", self.call(**{**leap, "question": leap["question"].replace("4", "9")})["text"])
+
+    def test_a_new_session_goes_by_its_log_alone(self):
+        self.dm.kill = lambda: None
+        self.dm.run_notes = lambda *a, **k: None                              # the note was not filed
+        self.call()
+        self.dm.new_session()
+        self.assertIn("MAGI: option 1", self.call()["text"])
+
+    def test_a_vote_in_a_whispers_answer_stays_between_the_two(self):
+        self.dm.turn_whisper = "Marten"
+        self.go.clear()
+        t = threading.Thread(target=self.call)
+        t.start()
+        self.until(lambda: len(self.asked) == 2)
+        self.assertFalse(self.dm.snapshot()["voting"])
+        self.go.set()
+        t.join(5)
+        self.assertEqual(self.dm.vote_lines, [])
+        self.assertEqual({k: v for k, v in self.dm.vote_board.items() if k != "t"},
+                         {"kind": "ruling", "mode": "tutorial", "state": "done", "score": "2 to 1"})
+        self.assertTrue(self.votes()[0]["whisper"])
+
     def test_a_ruling_of_the_log_or_a_card_is_kept_too(self):
         got = self.call(question="Does a bribe buy more than one night from the watch?")
         self.assertIn("ruled before (the log): A bribe buys one night from the watch, no more. Play that", got["text"])
@@ -233,6 +261,17 @@ class TestClerk(Base):
         self.assertIn("The rules clerk points at Core p. 166: check it.", self.read(bridge.SANDBOX_LOG))
         self.assertIn("How much weight does a rope carry?", clerk.asked[0])
         self.assertIsNone(clerk.work.now())
+
+    def test_a_page_found_after_the_session_ended_is_in_the_note_alone(self):
+        clerk = bridge.CLERK = FakeClerk("A rope of good hemp carries two grown men.\nSource: Core p. 166")
+        clerk.gate.clear()
+        self.dm.kill = lambda: None
+        self.call()
+        self.dm.new_session()
+        clerk.gate.set()
+        self.until(lambda: "wet rope" in self.read(bridge.SANDBOX_LOG))
+        self.assertIn("The rules clerk points at Core p. 166: check it.", self.read(bridge.SANDBOX_LOG))
+        self.assertFalse([x for x in self.dm.do_facts if "rules clerk" in x])
 
     def test_not_in_the_rulebooks_is_noted_beside_the_ruling(self):
         bridge.CLERK = FakeClerk("That isn't in the rulebooks I can open.")
@@ -300,6 +339,18 @@ class TestSwitch(Base):
         self.switch("on")
         self.assertIn("MAGI: option 1", self.call()["text"])                   # and it is no kept ruling
 
+    def test_a_vote_that_is_only_watched_holds_nobody_up(self):
+        self.switch("watch")
+        self.go.clear()
+        self.call()
+        t0 = time.monotonic()
+        self.assertEqual(self.dm.magi_op(FOE), {"ok": True, "does": None, "text": ""})
+        self.assertIn("your own pick stands", self.call(PLOT)["text"])
+        self.assertLess(time.monotonic() - t0, 1)
+        self.go.set()
+        self.until(lambda: self.votes() and self.dm.vote_now is None)
+        self.assertEqual(len(self.votes()), 1)
+
     def test_past_the_nights_cap_the_dms_pick_stands(self):
         self.switch("on", per_night=1)
         self.call()
@@ -307,7 +358,7 @@ class TestSwitch(Base):
         self.assertIn("your own pick stands, option 1: He dies", got["text"])
         self.assertEqual((len(self.asked), len(self.votes())), (2, 1))
         self.assertIsNone(self.dm.vote_now)
-        self.assertEqual(self.dm.magi_op(FOE)["does"], "finish")               # the blow that was written, after its warning
+        self.assertIsNone(self.dm.magi_op(FOE)["does"])                        # the blow that was written is rolled as ever
         self.switch("watch", per_night=1)
         self.call(PLOT)
         self.assertIsNone(self.dm.vote_now)
@@ -318,7 +369,7 @@ class TestSwitch(Base):
     def test_the_pc_tests_own_switch(self):
         self.switch("off")
         self.assertFalse(bridge.vote_hold({"mode": "tutorial", "set": "loud"})["ok"])
-        self.assertTrue(bridge.vote_hold({"mode": "tutorial", "set": "on", "seconds": 60, "broken": True})["ok"])
+        self.assertTrue(bridge.vote_hold({"mode": "tutorial", "set": "on", "seconds": 60, "minds": "gone"})["ok"])
         got = self.call()
         self.assertIn("nobody else answered in time, so your own pick stands, option 2: It snaps halfway", got["text"])
         self.assertEqual(self.votes()[0]["result"]["how"], "no quorum")
@@ -344,14 +395,20 @@ class TestSwitch(Base):
         self.assertEqual([x.get("test") for x in self.votes()], [True, True, None])
 
     def test_the_pc_tests_minds_that_are_late(self):
-        bridge.vote_hold({"mode": "tutorial", "set": "on", "seconds": 60, "limit": 0.05, "broken": "late"})
+        bridge.vote_hold({"mode": "tutorial", "set": "on", "seconds": 60, "limit": 0.05, "minds": "late"})
         bridge.vote_run = self.was["vote_run"]
         t0 = time.monotonic()
         self.assertIn("nobody else answered in time", self.call(PLOT)["text"])
         self.assertLess(time.monotonic() - t0, 2)
         self.assertEqual({a["why"] for a in self.votes()[0]["answers"].values()}, {"late"})
-        bridge.vote_hold({"mode": "tutorial", "set": "on", "seconds": 60, "broken": "loud"})
-        self.assertIs(self.dm.vote_cfg()[1]["broken"], False)
+        self.assertFalse(bridge.vote_hold({"mode": "tutorial", "set": "on", "seconds": 60, "minds": "loud"})["ok"])
+
+    def test_the_pc_tests_minds_that_outvote_the_dm(self):
+        bridge.vote_hold({"mode": "tutorial", "set": "on", "seconds": 60, "minds": "against"})
+        for pick in (1, 2):
+            got = self.call(pick=pick, again=True)
+            self.assertIn(f"MAGI: option {3 - pick}, 2 to 1", got["text"])
+        self.assertEqual(self.asked, [])
 
     def test_a_vote_that_breaks_leaves_the_dms_pick(self):
         was, V.settle = V.settle, lambda *a: 1 / 0
@@ -438,7 +495,7 @@ class TestFoe(Base):
                 self.seen.append(e)
         was, bridge.PRACTICE = bridge.PRACTICE, Night()
         try:
-            note = {"kind": "note", "target": "ruling", "body": "Mud slows a cart.", "text": "[note ruling]", "open": False}
+            note = {"kind": "note", "target": "Ruling", "body": "Mud slows a cart.", "text": "[note Ruling]", "open": False}
             self.dm.run_notes([note])
             self.dm.run_notes([{**note, "target": "log", "text": "[note log]"}])
             self.dm.run_notes([note], by="code", kind="magi")                       # a vote's own note
@@ -450,10 +507,46 @@ class TestFoe(Base):
         self.assertEqual(self.dm.magi_op({**FOE, "stopped": True}), {"ok": True, "does": "stopped", "text": ""})
         self.assertEqual((self.asked, self.votes()), ([], []))
 
-    def test_nobody_answers_and_the_blow_stands_after_its_warning(self):
-        bridge.vote_hold({"mode": "tutorial", "set": "on", "seconds": 60, "broken": True})
-        self.assertEqual(self.dm.magi_op(FOE)["does"], "finish")
-        self.assertEqual(self.dm.vote_lines, [])
+    def test_a_vote_that_fails_kills_nobody_and_the_blow_is_rolled_as_ever(self):
+        bridge.vote_hold({"mode": "tutorial", "set": "on", "seconds": 60, "minds": "gone"})
+        self.assertEqual(self.dm.magi_op(FOE), {"ok": True, "does": None, "text": ""})
+        bridge.vote_hold({"mode": "tutorial", "set": "on", "seconds": 0})
+        self.run_mind = lambda *a, **k: ("off the form", {}) if "haiku" in a[3] else Base.run_mind(self, *a, **k)
+        bridge.vote_run = lambda *a, **k: self.run_mind(*a, **k)
+        self.wants = {"melchior": "turns on Marten"}
+        self.assertIsNone(self.dm.magi_op(FOE)["does"])                        # one against code's own voice, and no third
+        self.wants = {"melchior": "kills Ysolde"}
+        self.assertEqual(self.dm.magi_op(FOE)["does"], "finish")               # two of two
+        self.assertEqual(self.dm.vote_lines, ["> MAGI, 2 to 0: Bandit 2 kills Ysolde on its next Turn, unless somebody stops it."])
+
+    def test_the_dms_own_call_about_such_a_blow_is_left_to_code(self):
+        table = {"pcs": [{"name": "Ysolde", "wounds": "0/12", "conditions": ["Prone", "Unconscious"]}, {"name": "Marten Rook", "conditions": []}],
+                 "foes": ["Innkeeper", "Bandit 2"]}
+        death = {"kind": "death", "question": "Does the Bandit cut Ysolde's throat?", "options": ["He does", "He runs"], "pick": 1, "why": "x"}
+        got = self.call(death, **table)
+        self.assertFalse(got["ok"])
+        self.assertIn('write "> Attack: Bandit 2 on Ysolde" and follow what comes back', got["why"])
+        self.assertEqual((self.asked, self.dm.vote_now), ([], None))
+        self.wants = {"melchior": "He does", "balthasar": "He does"}
+        for other in ({"again": True}, {"question": "Does the Bandit cut Marten's throat?"}, {"question": "Does the fire reach Ysolde?"}):
+            self.assertIn("it does not land at once", self.call({**death, **other}, **table)["text"])
+        self.wants = {"melchior": HOLDS, "balthasar": HOLDS}
+        self.assertIn("MAGI: option 1", self.call(**table)["text"])            # a ruling is no blow
+
+    def test_has_a_player_answered_the_warning(self):
+        ask = lambda: self.dm.magi_op({"by": "code", "warned": at})["heard"]
+        self.dm.add("player", "I look around.")
+        time.sleep(0.01)
+        at = 1000 * time.time()
+        time.sleep(0.01)
+        self.assertFalse(ask())
+        self.dm.add("player", "I open the door.")                              # typed before the warning was told
+        self.assertFalse(ask())
+        self.dm.add("dm", "The bandit stands over Ysolde.\n\n> It kills her next.")
+        self.assertFalse(ask())
+        self.dm.add("player", "I throw myself at him!")
+        self.assertTrue(ask())
+        self.assertEqual(self.asked, [])
 
     def test_it_waits_for_a_vote_that_runs(self):
         self.wants = {"melchior": f"{HOLDS}|takes Ysolde", "balthasar": f"{HOLDS}|takes Ysolde"}
@@ -479,7 +572,7 @@ class TestTutorial(Base):
         self.call()
         self.assertEqual({k: v for k, v in self.dm.vote_board.items() if k != "t"},
                          {"kind": "ruling", "mode": "tutorial", "state": "done", "score": "2 to 1"})
-        self.assertTrue(self.votes()[0]["tutorial"])
+        self.assertTrue(self.votes()[0]["guided"])
 
 
 if __name__ == "__main__":

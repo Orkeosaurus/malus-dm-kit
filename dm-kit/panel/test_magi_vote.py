@@ -389,7 +389,7 @@ class Words(Settled):
             for word in ("magistrate", "ruined", "dies", "sister", "friend"):
                 self.assertNotIn(word, text)
         self.assertEqual(V.board(v, r, "sandbox"), {"kind": "plot", "mode": "sandbox", "state": "done", "score": "2 to 1"})
-        self.assertNotIn("rope", json.dumps(V.board(vote(), self.settle(vote(), said(0), said(0)), tutorial=True)))
+        self.assertNotIn("rope", json.dumps(V.board(vote(), self.settle(vote(), said(0), said(0)), secret=True)))
 
     def test_the_board_shows_a_ruling_in_full(self):
         b = V.board(vote(), self.settle(vote(), said(0), GONE))

@@ -33,7 +33,10 @@ Call it before you tell anything of the outcome, and wait for the answer (15 sec
 - A line from the rules clerk on a later prompt: read that page. If it answers, the book holds from now on, what happened
   stands, and you correct it openly.
 
-**A foe's `> Attack:` at an Unconscious PC**: write it as ever. With the vote on, code holds the blow, calls the vote
-itself and tells you what the foe does: follow those words.
+- A death by a foe's hand never lands at once: warn in one `> ` line, and it comes on that foe's next Turn unless somebody
+  stops it.
+
+**A foe's blow at an Unconscious PC** is never your call: write its `> Attack:` as ever. With the vote on, code holds the
+blow, calls the vote itself and tells you what the foe does: follow those words.
 
 **Dustin asks for a vote** in table talk: call it. Another player who asks has the Rules button.

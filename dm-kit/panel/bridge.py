@@ -285,7 +285,7 @@ RULE_ZERO_HOLD = {}             # mode -> {set: off | watch | cut, limit: second
 # no report quotes a plot vote from it), the PC test's own switch (POST /magi), gone when the bridge restarts
 MAGI_CONFIG = V.CONFIG_PATH
 VOTE_LOG = os.path.join(LOGDIR, "magi-votes.jsonl")
-VOTE_HOLD = {}                  # mode -> {set: off | watch | on, limit: seconds or None, broken, until}
+VOTE_HOLD = {}                  # mode -> {set: off | watch | on, limit: seconds or None, minds, until}
 # The fight desk (fight_desk.py): its switch and the guide's sections, its fixed head, its folder, the start-up check
 FIGHT_CONFIG = os.path.join(HERE, "fight-config.json")
 FIGHT_HEAD = os.path.join(DM_DIR, "fight", "HEAD.md")
@@ -479,7 +479,7 @@ from bridge_practice import (PRACTICE_LOG, PRACTICE_WINDOWS, practice_log, pract
     practice_start, practice_op, PRACTICE_IDS, practice_save_logins, practice_ids, practice_page)  # noqa: E402
 from bridge_magi import (FAILED_SECONDS, _magi_turns, _magi_vote, _magi_voting, _magi_melchior, _magi_balthasar,
     _magi_emergencies, magi_look, magi_loop)  # noqa: E402
-from bridge_vote import (CLERK_SOURCE, vote_run, vote_read, vote_held, vote_hold, vote_records, vote_status, VotePart)  # noqa: E402
+from bridge_vote import (CLERK_SOURCE, VOTE_MINDS, vote_run, vote_stand_in, vote_read, vote_held, vote_hold, vote_records, vote_status, VotePart)  # noqa: E402
 
 
 class DM(SayPart, GatePart, RuleZeroPart, TurnsPart, PromptPart, ReaderPart, DoPart, RefreshPart, EyesPart, OpeningPart, FightPart,
@@ -566,10 +566,11 @@ class DM(SayPart, GatePart, RuleZeroPart, TurnsPart, PromptPart, ReaderPart, DoP
         "rz_owed": lambda: None,
         "rz_again": lambda: False,
         # the MAGI vote (bridge_vote.py): the one that runs {shown: the table may know, on}, the last one as the MAGI board
-        # shows it, the "> MAGI" lines waiting for the next reply
+        # shows it, the "> MAGI" lines waiting for the next reply, the rulings voted on in this conversation
         "vote_now": lambda: None,
         "vote_board": lambda: None,
         "vote_lines": list,
+        "vote_ruled": list,
         # the fight desk (fight_desk.py): the fight it tells, a fight the DM's last reply handed it, the brief this
         # turn's reply carried, the desk this turn went to (None: the DM), the last fight's record (GET /fight)
         "desk": lambda: None,

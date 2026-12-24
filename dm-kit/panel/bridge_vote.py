@@ -21,13 +21,22 @@ import bridge as B
 CLERK_SOURCE = re.compile(r"^\W*source\s*:\s*(.+?)\s*$", re.I | re.M)      # the last line of the rules clerk's answer
 
 
-def vote_run(system, prompt, seconds, model, effort, broken=False):
-    """One mind's call: (its words, the result event). broken: the PC test's, a program that is not there (True) or one that
-    takes all the time there is ("late")."""
-    if broken == "late":
+def vote_run(system, prompt, seconds, model, effort, gone=False):
+    """One mind's call: (its words, the result event). gone: the PC test's, a program that is not there."""
+    return TH.run_claude(system, prompt, seconds, exe="no-such-claude" if gone else None, model=model, effort=effort)
+
+
+VOTE_MINDS = ("gone", "late", "against")      # what the PC test may make of both minds
+
+
+def vote_stand_in(minds, vote, prompt, seconds):
+    """The PC test's minds: "late" takes all the time there is, "against" chooses another option than the DM's pick."""
+    if minds == "late":
         time.sleep(seconds)
         raise subprocess.TimeoutExpired("claude", seconds)
-    return TH.run_claude(system, prompt, seconds, exe="no-such-claude" if broken else None, model=model, effort=effort)
+    other = next(o for i, o in enumerate(vote["options"]) if i != vote["pick"])
+    letter = next(x for x in V.LETTERS if f"\n{x}. {other}\n" in prompt)
+    return f"{letter}\nReason: the other way is the fairer one here\nChanges if: something new comes to light"
 
 
 def vote_read(path):
@@ -40,18 +49,20 @@ def vote_read(path):
 
 
 def vote_held(mode):
-    """The PC test's own switch for this mode while it lasts: {set, limit, broken, until}, else None."""
+    """The PC test's own switch for this mode while it lasts: {set, limit, minds, until}, else None."""
     held = B.VOTE_HOLD.get(mode)
     return held if held and time.time() < held["until"] else None
 
 
 def vote_hold(data):
-    """POST /magi {mode, set: off | watch | on, seconds, limit?, broken?} (the PC test): this mode's switch for that long,
-    whatever magi-config.json says, a vote's own time limit, and calls that fail (broken: true, or "late"); seconds 0 lets
-    go. Never written to a file."""
+    """POST /magi {mode, set: off | watch | on, seconds, limit?, minds?} (the PC test): this mode's switch for that long,
+    whatever magi-config.json says, a vote's own time limit, and what becomes of both minds (VOTE_MINDS); seconds 0 lets go.
+    Never written to a file."""
     m = "tutorial" if data.get("mode") == "tutorial" else "campaign"
     if data.get("set") not in V.MODES:
         return {"ok": False, "why": "set is off, watch or on"}
+    if data.get("minds") not in (None, *B.VOTE_MINDS):
+        return {"ok": False, "why": f"minds is one of {', '.join(B.VOTE_MINDS)}"}
     try:
         n = max(0.0, min(3600.0, float(data.get("seconds", 300))))
         limit = min(15.0, max(0.01, float(data["limit"]))) if data.get("limit") is not None else None
@@ -59,7 +70,7 @@ def vote_hold(data):
         return {"ok": False, "why": "seconds and limit are numbers"}
     B.VOTE_HOLD.pop(m, None)
     if n:
-        B.VOTE_HOLD[m] = {"set": data["set"], "limit": limit, "broken": data.get("broken") in (True, "late") and data["broken"], "until": time.time() + n}
+        B.VOTE_HOLD[m] = {"set": data["set"], "limit": limit, "minds": data.get("minds"), "until": time.time() + n}
     B.log(f"magi vote ({m}): {data['set']} for {round(n)} s (PC test)" if n else f"magi vote ({m}): the test's switch is lifted")
     return {"ok": True, "mode": m, "set": data["set"] if n else None, "seconds": round(n), "limit": limit}
 
@@ -89,19 +100,22 @@ class VotePart:
         """(off | watch | on, the config) for this mode: magi-config.json, or the PC test's own switch while it lasts."""
         c, held = V.load_config(B.MAGI_CONFIG), B.vote_held(self.mode)
         if held is None:
-            return c[self.mode], {**c, "broken": False, "test": False}
-        return held["set"], {**c, "seconds": held["limit"] or c["seconds"], "broken": held["broken"], "test": True}
+            return c[self.mode], {**c, "minds": None, "test": False}
+        return held["set"], {**c, "seconds": held["limit"] or c["seconds"], "minds": held["minds"], "test": True}
 
     def _vote_forget(self):
-        self.vote_lines = []
+        self.vote_lines, self.vote_ruled = [], []
 
     # ---------- the call ----------
     def magi_op(self, data):
         """POST /magi: the DM's call (the DM Helper's `magi` action) or code's own ({by: "code", foe, pc, standing, facts,
         stopped?}, fight-finish.js; stopped: the blow could not land anyway, so there is no vote and does is "stopped"). It
         answers when the vote is over, `seconds` of the config at most: {ok, text: for the DM alone, does?: what the fight
-        code does with the foe, None: as without a vote}; ok False: it was no call, or another vote runs."""
-        t0, code = time.monotonic(), data.get("by") == "code"
+        code does with the foe, None: as without a vote}; ok False: it was no call, or another vote runs. {by: "code",
+        warned: ms}: no vote, {ok, heard: has a player spoken since the warning of that time was told?}."""
+        code = data.get("by") == "code"
+        if code and data.get("warned") is not None:
+            return {"ok": True, "heard": self._vote_heard(data["warned"])}
         foe, pc, standing = V.one_line(data.get("foe")), V.one_line(data.get("pc")), data.get("standing") or []
         vote, why = V.foe_vote(foe, pc, standing, data.get("facts")) if code else V.call(data)
         if vote is None:
@@ -117,9 +131,17 @@ class VotePart:
             return answer(None, "off")
         if code and data.get("stopped"):
             return {"ok": True, "does": "stopped" if gate == "on" else None, "text": ""}
-        if not self._vote_begin(vote, gate == "on", c["seconds"] if code else 0):
+        own = None if code else V.codes_own(vote, data.get("pcs"), data.get("foes"))
+        if own and gate == "on":
+            return {"ok": False, "why": f"{own[1]} lies Unconscious, and {own[0]}'s blow at them is code's to put to the vote: write \"> Attack: "
+                                        f"{own[0]} on {own[1]}\" and follow what comes back. It is no blow of theirs? Call it again with `again: true`"}
+        whisper = not code and bool(self.turn_whisper)          # one player's own business: the table hears nothing of it
+        if not self._vote_begin(gate == "on" and vote["kind"] != "plot" and not whisper, gate == "on",
+                                c["seconds"] if code and gate == "on" else 0):
+            if gate == "watch":                                 # nobody may notice a vote that is only watched
+                return answer(None, "watch")
             return {"ok": False, "why": "another vote is still running: call it again when it is over"}
-        beside = False
+        beside, t0 = False, time.monotonic()
         try:
             if not c["test"] and sum(not x.get("test") for x in B.vote_records(self.mode)) >= c["per_night"]:
                 B.log(f"magi vote ({self.mode}, {gate}): {vote['kind']}: not held, {c['per_night']} tonight already")
@@ -132,18 +154,25 @@ class VotePart:
             if kept:
                 B.log(f"magi vote ({self.mode}): a ruling asked again: the kept one is given")
                 return {"ok": True, "text": V.kept_for_dm(kept)}
-            return answer(self._vote_hold(vote, data, c, gate, t0))
+            return answer(self._vote_hold(vote, data, c, gate, t0, whisper))
         finally:
             if not beside:
                 self.vote_now = None
 
-    def _vote_begin(self, vote, shown, wait):
-        """One vote at a time in a conversation. False when another still runs after `wait` seconds."""
+    def _vote_heard(self, at):
+        """Has a player spoken since the DM told of something at `at` (ms)? A line typed before that reply is no answer to it."""
+        with self.lock:
+            roles = [e["role"] for e in self.state["history"] if 1000 * e["t"] > float(at)]
+        return "dm" in roles and "player" in roles[roles.index("dm"):]
+
+    def _vote_begin(self, shown, on, wait):
+        """One vote at a time in a conversation (shown: the table may know that it runs; on: it binds). False when another
+        still runs after `wait` seconds."""
         until = time.monotonic() + wait
         while True:
             with self.lock:
                 if self.vote_now is None:
-                    self.vote_now = {"shown": shown and vote["kind"] != "plot", "on": shown}
+                    self.vote_now = {"shown": shown, "on": on}
                     return True
             if time.monotonic() >= until:
                 return False
@@ -158,30 +187,35 @@ class VotePart:
         finally:
             self.vote_now = None
 
-    def _vote_hold(self, vote, data, c, gate, t0):
-        """Holds the vote, logs it and, when the switch is on, keeps it and has the table told. -> what came of it
-        (magi_vote.settle), or None: something broke, and the DM's own pick stands."""
+    def _vote_hold(self, vote, data, c, gate, t0, whisper=False):
+        """Holds the vote, logs it and, when the switch is on, keeps it and has the table told (not of a whisper's). -> what
+        came of it (magi_vote.settle), or None: something broke, and the DM's own pick stands."""
         on, talk = gate == "on", id(self.state)
-        story = self.mode == "tutorial" and B.tutorial_load() is not None          # its words are kept from Dustin
-        search = self._vote_search(vote) if on else None
+        guided = self.mode == "tutorial" and B.tutorial_load() is not None         # its words are kept from Dustin
+        secret = guided or whisper
+        search = self._vote_search(vote, talk) if on else None
         r = None
         try:
             if on:
-                self.vote_board = {"t": round(time.time(), 1), **V.board(vote, None, self.mode, story)}
+                self.vote_board = {"t": round(time.time(), 1), **V.board(vote, None, self.mode, secret)}
             library = V.Library(os.path.join(R.RULES_DIR, "books"))
             table = self._vote_table(vote, data, library)
-            answers = V.hold(vote, table, self._vote_asker(c, gate), max(0.01, c["seconds"] - (time.monotonic() - t0)))
+            answers = V.hold(vote, table, self._vote_asker(vote, c, gate), max(0.01, c["seconds"] - (time.monotonic() - t0)))
             r = V.settle(vote, answers, table, library)
             ms = round(1000 * (time.monotonic() - t0))
-            G.log_line(B.VOTE_LOG, V.whole(vote, answers, r, mode=self.mode, gate=gate, by="code" if vote.get("standing") else "dm",
-                                           ms=ms, **({"tutorial": True} if story else {}), **({"test": True} if c["test"] else {})))
+            marks = {"guided": guided, "whisper": whisper, "test": c["test"]}
+            G.log_line(B.VOTE_LOG, V.whole(vote, answers, r, mode=self.mode, gate=gate, by="code" if vote.get("by_code") else "dm",
+                                           ms=ms, **{k: True for k, v in marks.items() if v}))
             B.log(f"magi vote ({self.mode}, {gate}): {vote['kind']}: {r['how']} {r['score']}".rstrip() + f", {ms} ms")
             if on:
-                self.vote_board = {"t": round(time.time(), 1), **V.board(vote, r, self.mode, story)}
-                line = V.table_line(vote, r, self._vote_strangers())
-                if line and id(self.state) == talk:                                  # (not into a new session)
-                    with self.lock:
-                        self.vote_lines.append(line)
+                self.vote_board = {"t": round(time.time(), 1), **V.board(vote, r, self.mode, secret)}
+                line = None if whisper else V.table_line(vote, r, self._vote_strangers())
+                with self.lock:
+                    if id(self.state) == talk:                                       # (not into a new session)
+                        self.vote_lines += [line] if line else []
+                        if vote["kind"] == "ruling" and r["option"] is not None:
+                            self.vote_ruled.append({"question": vote["question"], "result": vote["options"][r["option"]],
+                                                    "where": "by a vote tonight"})
         except Exception as e:
             B.log(f"magi vote ({self.mode}) error: {e!r}")
             if on and r is None:
@@ -193,12 +227,14 @@ class VotePart:
                 self._vote_note(vote, r)
         return r
 
-    def _vote_asker(self, c, gate):
+    def _vote_asker(self, vote, c, gate):
         """hold()'s ask: one call, and its line in usage.jsonl."""
         def ask(seat, prompt, seconds):
             t0, ev, err = time.monotonic(), {}, None
             try:
-                words, ev = B.vote_run(V.system(seat), prompt, seconds, c["seats"][seat], c["effort"][seat], c["broken"])
+                if c["minds"] in ("late", "against"):
+                    return B.vote_stand_in(c["minds"], vote, prompt, seconds)
+                words, ev = B.vote_run(V.system(seat), prompt, seconds, c["seats"][seat], c["effort"][seat], c["minds"] == "gone")
                 return words
             except Exception as e:
                 err = "late" if type(e).__name__ == "TimeoutExpired" else type(e).__name__
@@ -235,11 +271,10 @@ class VotePart:
 
     # ---------- a ruling, kept ----------
     def _vote_rulings(self):
-        """Every ruling this conversation has kept: [{question, result, where}], tonight's votes first, then its log, then
-        the ruling cards."""
-        out = [{"question": x["question"], "result": x["options"][x["result"]["option"]], "where": "by a vote tonight"}
-               for x in reversed(B.vote_records(self.mode))
-               if x["kind"] == "ruling" and x.get("gate") == "on" and x["result"].get("option") is not None]
+        """Every ruling this conversation has kept: [{question, result, where}], its own votes first (a vote's note waits for
+        the rules clerk), then its log, then the ruling cards."""
+        with self.lock:
+            out = list(reversed(self.vote_ruled))
         sandbox = self.mode == "tutorial"
         out += reversed(V.log_rulings(B.vote_read(B.SANDBOX_LOG if sandbox else B.CAMPAIGN_LOG),
                                       NT.SANDBOX_HEAD if sandbox else NT.RULING_HEAD, "Ruling: " if sandbox else ""))
@@ -249,7 +284,7 @@ class VotePart:
 
     def _vote_kept(self, vote):
         """The kept ruling this question asks again, or None: by its words, else by its meaning where that is on."""
-        kept = self._vote_rulings()
+        kept = V.same_numbers(vote["question"], self._vote_rulings())
         same = V.same_question(vote["question"], kept)
         if same or not kept or B.MEANING is None or B.MEANING.gate():
             return same
@@ -264,9 +299,10 @@ class VotePart:
             self.run_notes([{"kind": "note", "target": "ruling", "body": "\n".join(x for x in (body, clerk) if x),
                              "text": "[note ruling]", "open": False}], by="code", kind="magi")
 
-    def _vote_search(self, vote):
+    def _vote_search(self, vote, talk):
         """The rules clerk looks in the books while the minds vote (a ruling with a `rule`). None: nothing to look up; else a
-        function that is given the vote's result: the note is filed when the clerk is done too."""
+        function that is given the vote's result: the note is filed when the clerk is done too. talk: the conversation it
+        was asked in (id of self.state)."""
         if vote["kind"] != "ruling" or not vote["rule"] or B.CLERK is None:
             return None
         over, came = threading.Event(), []
@@ -282,7 +318,7 @@ class VotePart:
                 B.CLERK.log(f"rules clerk: a ruling's vote got no answer: {e!r}")
             over.wait()
             if came[0]:
-                self._vote_clerk(vote, came[0], says or "")
+                self._vote_clerk(vote, came[0], says or "", talk)
         threading.Thread(target=look, daemon=True).start()
 
         def done(r):
@@ -290,8 +326,9 @@ class VotePart:
             over.set()
         return done
 
-    def _vote_clerk(self, vote, r, says):
-        """The clerk is done and the vote is over: the ruling's note, and a page it found on the DM's next prompt."""
+    def _vote_clerk(self, vote, r, says, talk):
+        """The clerk is done and the vote is over: the ruling's note, and a page it found on the DM's next prompt (not on a
+        new session's: the note names the page)."""
         try:
             source = B.CLERK_SOURCE.findall(says)
             if R.NOT_IN_BOOKS.match(says):
@@ -301,10 +338,11 @@ class VotePart:
             else:
                 self._vote_note(vote, r, f"The rules clerk points at {source[-1]}: check it.")
                 with self.lock:
-                    self.do_facts.append(
-                        f"- The rules clerk: {source[-1]} answers tonight's ruling on \"{vote['question']}\": "
-                        f"\"{V.clip(B.CLERK_SOURCE.sub('', says), 500)}\". Read it. If it does, the book holds from now on, what happened "
-                        "stands, and you correct it openly.")
+                    if id(self.state) == talk:
+                        self.do_facts.append(
+                            f"- The rules clerk: {source[-1]} answers tonight's ruling on \"{vote['question']}\": "
+                            f"\"{V.clip(B.CLERK_SOURCE.sub('', says), 500)}\". Read it. If it does, the book holds from now on, what "
+                            "happened stands, and you correct it openly.")
         except Exception as e:
             B.log(f"magi vote ({self.mode}): the ruling was not kept: {e!r}")
 

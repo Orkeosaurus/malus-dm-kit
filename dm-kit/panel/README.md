@@ -193,14 +193,14 @@ answers in the chat and out loud through the narrator voice (issue #25, Builds 1
   and Opus (`magi_vote.py`, one fresh call each, out together) are the two others; two of three win and bind the DM. The
   DM calls it with the DM Helper's `magi` action, and a foe's blow at an Unconscious character calls it by itself (the
   narrator module's `fight-finish.js`): a killing blow then lands only on that foe's next Turn, after a warning. It takes 15
-  seconds at most, and then the DM's own pick stands. Players see one line for a death or a ruling. **A plot vote is a
+  seconds at most, and then the DM's own pick stands (a foe's blow is then rolled as it was written). Players see one line for a death or a ruling. **A plot vote is a
   secret:** its words are in `panel\logs\magi-votes.jsonl` alone, so don't read that file if you play. Switches in
   `magi-config.json`, one for the sandbox (`tutorial`) and one for the campaign: `off`, `watch` (votes run and are logged,
   the DM's pick stands, nobody sees anything) or `on`; `per_night` caps the votes. Check Malus has a row for it.
 
 **The MAGI (since 2026-12-16, spec #112, brief `project-files/briefs/magi-names.md`):** the three AI minds, named
 by the model that runs them, on your side only (Check Malus, `usage_report.py`); players still see "The DM",
-"Rules clerk" and "Table help". A job takes the name of the mind that runs it. Words: `CONTEXT.md`, "The MAGI".
+"Rules clerk" and "Table help". The one place players read the names is the line of a vote (above). A job takes the name of the mind that runs it. Words: `CONTEXT.md`, "The MAGI".
 
 | Mind | Model | Its files here |
 | --- | --- | --- |

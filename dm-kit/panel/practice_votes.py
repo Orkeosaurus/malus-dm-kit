@@ -26,15 +26,17 @@ NOUN = {"death": ("death", "deaths"), "ruling": ("ruling", "rulings"), "plot": (
 
 def of_run(records, transcript=()):
     """{votes: [{t, kind, score, watch, question, won, ms}], rulings: [words]} of one run. records: the vote log's lines of
-    its time (the sandbox's are taken); won: the option that won, None when none did."""
+    its time (the sandbox's are taken); won: the option that won, None when none did. A plot vote's question and won are
+    left out: the run is saved as it is here, and its words are the vote log's alone."""
     votes = []
     for x in records or []:
         r = x.get("result")
         if x.get("mode") != "tutorial" or not r:
             continue
-        won = x["options"][r["option"]] if r.get("option") is not None else None
+        plot = x["kind"] == "plot"
+        won = x["options"][r["option"]] if r.get("option") is not None and not plot else None
         votes.append({"t": x.get("t") or 0, "kind": x["kind"], "score": r.get("score") or "no vote", "watch": x.get("gate") == "watch",
-                      "question": x["question"], "won": won, "ms": x.get("ms") or 0})
+                      "question": "" if plot else x["question"], "won": won, "ms": x.get("ms") or 0})
     rulings = [V.one_line(str(e.get("text"))[len(NOTED):]) for e in transcript or []
                if e.get("role") == "mark" and str(e.get("text")).startswith(NOTED)]
     return {"votes": votes, "rulings": rulings}

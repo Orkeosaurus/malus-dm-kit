@@ -7,6 +7,7 @@ import awards as AW
 import blows as BL
 import do_lines as DL
 import notes as NT
+import practice_votes as PV
 import refresh as RF
 import watch as W
 
@@ -345,7 +346,7 @@ class DoPart:
                     self.turn_scenes += 1
             if (r == "ok" and b["kind"] == "note" and b["target"].strip().lower() == "ruling" and by != "code" and kind != "test"
                     and self.mode == "tutorial" and B.practice_on()):      # a practice run's record of a ruling with no vote (#113)
-                B.PRACTICE.entry({"role": "mark", "text": f"{b['text']} {b['body']}", "t": time.time()})
+                B.PRACTICE.entry({"role": "mark", "text": f"{PV.NOTED} {b['body']}", "t": time.time()})
             items.append({"n": n, "text": b["text"], "result": r, "why": None if on else "notes off"})
             DL.log_line(B.DO_LOG, {"mode": self.mode, "by": by, "turn": kind, "line": b["text"], "form": b["kind"],
                                  "result": r, "ms": 0})

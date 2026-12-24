@@ -49,7 +49,9 @@ function world({ answer = { ok: true, does: "finish", text: "It turns on Lambert
   globalThis.fromUuidSync = (u) => people.find((a) => a.uuid === u) ?? null;
   globalThis.fetch = async (url, o) => {
     if (!String(url).endsWith("/magi")) return { json: async () => ({}) };
-    W.asked.push(JSON.parse(o.body));
+    const q = JSON.parse(o.body);
+    if (q.warned != null) return { json: async () => ({ ok: true, heard: W.heard }) };
+    W.asked.push(q);
     if (W.meanwhile) W.meanwhile();
     if (W.answer instanceof Error) throw W.answer;
     return { json: async () => W.answer };
@@ -159,7 +161,17 @@ test("leave: nothing is rolled, the foe still has its Action, and the answer hol
   assert.deepEqual(W.rolls, []);
 });
 
-test("no vote held, no bridge, or a refusal: the blow is rolled as ever", async () => {
+test("a character Unconscious with Wounds left is no opponent that holds the foe, and neither is another who lies there", async () => {
+  world({ engaged: [["Ogre", "Lambert"]] });
+  assert.match(await say(), /waits: the MAGI voted on it\./);
+  assert.match(sheet(), /was announced/);
+  W.combat.round = 3;
+  W.pairs = [["Ogre", "Lambert"], ["Ogre", "Miri"]];
+  W.tok("Miri").actor.conds.set("unconscious", "m1");
+  assert.match(await say(), /kills Lambert where they lie/);
+});
+
+test("no vote held, none that had a quorum, no bridge, or a refusal: the blow is rolled as ever", async () => {
   for (const answer of [{ ok: true, does: null, text: "" }, new Error("down"), { ok: false, why: "another vote is still running" }]) {
     world({ answer });
     await say();
@@ -200,11 +212,40 @@ test("healed while the MAGI voted: nothing is threatened", async () => {
   assert.equal(sheet(), "");
 });
 
-test("with no fight on: the warning first, and the blow only in a later reply", async () => {
+test("with no fight on: the warning first, and the blow only once a player has answered it", async () => {
   world({ fight: false });
   await say();
-  assert.match(await say(), /lands on its next Turn/);
-  W.tok("Ogre").flags.malusFinish.at -= 6000;
+  assert.match(await say(), /lands only after the warning is told and a player has answered it\./);
+  W.heard = true;
   assert.match(await say(), /kills Lambert where they lie Unconscious.*No fight on the combat tracker\./);
-  assert.equal(deaths().length, 1);
+  assert.deepEqual([deaths().length, W.asked.length], [1, 1]);
+});
+
+test("a warning given before the fight goes into it: no second vote, and no blow before a player has answered", async () => {
+  world({ fight: false });
+  await say();
+  globalThis.game.combats = [W.combat];
+  assert.match(sheet(), /was announced/);
+  assert.match(await say(), /only after the warning is told/);
+  W.heard = true;
+  W.combat.turn = 1;
+  assert.match(await say(), /lands on its own Turn, and it is Miri's now\./);
+  W.combat.turn = 0;
+  assert.match(await say(), /kills Lambert where they lie/);
+  assert.equal(W.asked.length, 1);
+});
+
+test("who may be named as a foe: every NPC of the scene who is not down", () => {
+  world();
+  assert.deepEqual(globalThis.MalusFight.foeNames(W.scene), ["Ogre", "Goblin"]);
+  W.tok("Goblin").actor.system.status.wounds.value = 0;
+  assert.deepEqual(globalThis.MalusFight.foeNames(W.scene), ["Ogre"]);
+});
+
+test("the dice kill with no vote: one line of the engine asks the MAGI, and only a foe's written attack comes to it", async () => {
+  const { readdirSync, readFileSync } = await import("node:fs");
+  const dir = new URL("../../dm-kit/voice/foundry-module/malus-narrator/", import.meta.url);
+  const with_ = (re) => readdirSync(dir).filter((f) => f.endsWith(".js") && re.test(readFileSync(new URL(f, dir), "utf8")));
+  assert.deepEqual(with_(/\/magi`/), ["fight-finish.js"]);
+  assert.deepEqual(with_(/blowAtFallen\(/), ["fight-attack.js", "fight-finish.js"]);
 });

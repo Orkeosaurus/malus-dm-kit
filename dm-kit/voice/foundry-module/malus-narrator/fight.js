@@ -47,7 +47,7 @@
 import { setInterval } from "./clock.js";   // timers that keep time in a covered window (#52)
 import { defenceOptions, clearStaleOppose, preparePCAttack, onHandler, rollDefence, sheetCaseOf, keepSheetAttack, touchAttack } from "./fight-attack.js";
 import { misfireRerolled } from "./fight-blast.js";
-import { partyFacts, threatLine } from "./fight-finish.js";
+import { foeNames, partyFacts, threatLine } from "./fight-finish.js";
 import { critReply, critAsk, critical, failed, spellHarm } from "./fight-harm.js";
 import { lc, strip, tokenNamed } from "./fight-lines.js";
 import { luckPass, luckTaken, luckFor } from "./fight-luck.js";
@@ -132,7 +132,7 @@ export function initFight() {
     note: noteTestLine, choose, defenceOptions, clearStaleOppose, ask, prepare: preparePCAttack,
     forceHere: (list) => TEST_RUNS.force(list),   // this window's own rolls (a PC's defence the test rolls)
     luckFor, luckTaken, luckPass,                     // a nemesis's Fortune (#98 Build 2): nemesis.js and the PC step
-    threatLine, partyFacts,                           // a threatened killing blow on the turn sheet; the party for the MAGI (#113)
+    threatLine, partyFacts, foeNames,                 // a threatened killing blow on the turn sheet; the table for the MAGI (#113)
     say: tellDM, harm: spellHarm, touch: touchAttack, critical, forcedRoll: forced, roundAndNext,   // magic.js (#93) works through these
     // a player's touch spell (#93 Build 2a, magic-pc.js): their next Brawling roll at that target is the touch's test
     wantTouch,

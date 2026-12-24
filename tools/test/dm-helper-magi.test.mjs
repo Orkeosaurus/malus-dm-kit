@@ -32,12 +32,12 @@ async function call(answer, args = CALL) {
 }
 
 test("the DM's call goes to the bridge with the party beside it, and its answer comes back word for word", async () => {
-  globalThis.MalusFight = { partyFacts: () => [{ name: "Anna", wounds: "3/12" }] };
+  globalThis.MalusFight = { partyFacts: () => [{ name: "Anna", wounds: "3/12" }], foeNames: () => ["Wolf 2"] };
   try {
     const { out, sent } = await call(() => ({ ok: true, text: "MAGI: option 1, 2 to 1." }));
     assert.equal(out, "MAGI: option 1, 2 to 1.");
     const { action, ...said } = CALL;
-    assert.deepEqual(sent, [{ ...said, mode: "campaign", pcs: [{ name: "Anna", wounds: "3/12" }] }]);
+    assert.deepEqual(sent, [{ ...said, mode: "campaign", pcs: [{ name: "Anna", wounds: "3/12" }], foes: ["Wolf 2"] }]);
   } finally { delete globalThis.MalusFight; }
 });
 
@@ -46,7 +46,7 @@ test("a call that is none is refused with the reason; the party that cannot be r
   try {
     const { out, sent } = await call(() => ({ ok: false, why: "kind is death, ruling or plot" }));
     assert.equal(out, "refused: kind is death, ruling or plot");
-    assert.deepEqual(sent[0].pcs, []);
+    assert.deepEqual([sent[0].pcs, sent[0].foes], [[], []]);
   } finally { delete globalThis.MalusFight; }
 });
 

@@ -154,32 +154,36 @@ def call(data):
 FOE_DOES = ("finish", "leave", "take")                # what the three options of foe_vote are to the fight code
 
 
+def on_feet(standing):
+    """Who of the other side is still standing, as an option names them, "" for nobody."""
+    return " or ".join(one_line(s) for s in list(standing)[:3])
+
+
 def foe_vote(foe, pc, standing=(), facts=""):
-    """Code's own vote, with the standing question: a foe's blow is written on a player character who lies unconscious.
+    """Code's own vote, always the same question: a foe's blow is written on a player character who lies unconscious.
     The book leaves this one to the game master (Core p. 169 and 173), so no page answers it. Casper's pick is the blow
     that was written. standing: who of the other side is still on their feet."""
-    others = " or ".join(one_line(s) for s in list(standing)[:3])
+    others = on_feet(standing)
     vote, why = call({
         "kind": "death", "question": f"{pc} lies unconscious within reach of {foe}. What does {foe} do?",
         "options": [f"{foe} kills {pc} on its next Turn, unless somebody stops it",
                     f"{foe} leaves {pc} lying and turns on {others}" if others else f"{foe} leaves {pc} lying and moves on",
                     f"{foe} takes {pc}: drags them off, robs them or holds them"],
         "pick": 1, "why": "a foe that means to kill ends what it began", "facts": facts})
-    return ({**vote, "standing": True}, None) if vote else (None, why)
+    return ({**vote, "by_code": True}, None) if vote else (None, why)
 
 
 def foe_does(r):
-    """What the fight code does with it: finish (after a warning), leave or take. r None: no vote was held, and the blow
-    that was written stands."""
-    if r is None:
-        return "finish"
+    """What the fight code does with it: finish (after a warning), leave or take. None: the line stands as it was written
+    and is rolled as ever, because no vote was held or it had no quorum. A vote that fails never kills."""
+    if r is None or (r["how"] == "no quorum" and r["option"] is not None):
+        return None
     return FOE_DOES[r["option"]] if r["option"] is not None else "leave"
 
 
 def foe_words(does, foe, pc, standing=()):
     """What whoever tells the fight is told to do with it."""
-    others = " or ".join(one_line(s) for s in list(standing)[:3])
-    return f"{_foe_words(does, foe, pc, others)} Do not mention a vote."
+    return f"{_foe_words(does, foe, pc, on_feet(standing))} Do not mention a vote."
 
 
 def _foe_words(does, foe, pc, others):
@@ -189,6 +193,18 @@ def _foe_words(does, foe, pc, others):
             "leave": f"{foe} leaves {pc} lying. " + (f"Write its line at {others} instead." if others else
                                                     f"Tell where {foe} goes instead."),
             "take": f"{foe} takes {pc} and does not strike: tell how it drags them off, robs them or holds them."}[does]
+
+
+def codes_own(vote, pcs, foes):
+    """(foe, character) when the DM calls a death vote that code calls by itself: it names a character who lies Unconscious
+    and a foe of the scene. Else None. pcs, foes: the table as the game has it."""
+    if vote["kind"] != "death" or vote["again"]:
+        return None
+    said = " ".join([vote["question"], *vote["options"]])
+    pc = next((p["name"] for p in pcs or [] if isinstance(p, dict) and p.get("name") and "Unconscious" in (p.get("conditions") or [])
+               and tells(p["name"], said)), None)
+    foe = next((f for f in foes or [] if tells(re.sub(r"\s+#?\d+$", "", one_line(f)), said)), None)       # "Bandit 2": "the bandit"
+    return (one_line(foe), one_line(pc)) if foe and pc else None
 
 
 # ---------- what each mind is given ----------
@@ -466,7 +482,7 @@ def agreed_line(quote, agreed):
 
 def check_stop(stop, vote, table, library):
     """Does this stop hold? (what it points at, None) or (None, why it is thrown away)."""
-    if vote.get("standing") and stop["kind"] != "agreement":
+    if vote.get("by_code") and stop["kind"] != "agreement":
         return None, "the book leaves this question open, and code wrote its options"
     if stop["kind"] == "book":
         cite = library.says(stop["page"], stop["quote"]) if library is not None else None
@@ -489,8 +505,8 @@ def settle(vote, answers, table, library=None):
         struck: {option: {by, kind, line}},
         votes: {mind: {option, reason, changes, why: why it has no vote, said: the option it named, stops, thrown}}}
     how: majority; balthasar (they split and he decides); pick (they split without him: the DM's own stands); no quorum
-    (fewer than two voices: the DM's own pick stands, unless it is struck); struck (one option is left); none left; book
-    (a page answers it)."""
+    (fewer than two voices, or code's own vote split without him: the DM's own pick stands, unless it is struck); struck
+    (one option is left); none left; book (a page answers it)."""
     votes = {"casper": {"option": vote["pick"], "reason": vote["why"], "changes": "", "why": None, "said": vote["pick"],
                         "stops": [], "thrown": []}}
     struck, book = {}, None
@@ -529,6 +545,8 @@ def settle(vote, answers, table, library=None):
     if counts[most] >= 2:
         return {**out, "option": most, "how": "majority", "score": f"{counts[most]} to {len(here) - counts[most]}"}
     decides = "balthasar" if "balthasar" in here else "casper"
+    if decides == "casper" and vote.get("by_code"):       # Casper's voice is code's own here: it kills nobody by itself
+        return {**out, "option": here["casper"], "how": "no quorum"}
     return {**out, "option": here[decides], "how": "balthasar" if decides == "balthasar" else "pick",
             "score": " to ".join("1" * len(here))}
 
@@ -616,6 +634,9 @@ def for_dm(vote, r, mode="on"):
     if mode != "on" or r is None:
         return f"MAGI: your own pick stands, {pick}. Do not mention a vote."
     option = r["option"]
+    if vote["kind"] == "death" and option is not None:
+        quiet = ("If a foe kills a character by this, it does not land at once: say in one \"> \" line that it will, and it lands "
+                 f"on that foe's next Turn unless somebody stops it. {quiet}")
     if r["how"] == "book":
         b = r["book"]
         return (f"MAGI: no vote. {NAMES[b['by']]} found a page that answers it: {b['cite']}: \"{b['quote']}\". "
@@ -666,13 +687,13 @@ def note(vote, r):
 VERDICT = {True: "approval", False: "opposite", None: "reservation"}      # the board's words: won, lost, absent
 
 
-def board(vote, r=None, mode="", tutorial=False):
-    """The board's "vote" key: a death or a ruling in full; a plot vote, or any vote of the guided tutorial, as a kind and
-    a count, with no question, no option and no name. r None: the vote runs."""
+def board(vote, r=None, mode="", secret=False):
+    """The board's "vote" key: a death or a ruling in full; a plot vote, or a secret one (the guided tutorial's, a
+    whisper's), as a kind and a count, with no question, no option and no name. r None: the vote runs."""
     out = {"kind": vote["kind"], "mode": mode, "state": "running" if r is None else "done"}
     if r is not None:
         out["score"] = r["score"] or {"book": "a page answers it"}.get(r["how"], "no vote")
-    if vote["kind"] == "plot" or tutorial:
+    if vote["kind"] == "plot" or secret:
         return out
     out.update(question=vote["question"], options=list(vote["options"]))
     if r is not None:
@@ -728,6 +749,12 @@ def key_words(text):
         if w not in IDLE and len(w) > 2:
             out.add(re.sub(r"(?<=\w{3})(?:ing|ed|es|s)$", "", w))
     return out
+
+
+def same_numbers(question, kept):
+    """The kept rulings that hold every number of this question: a leap of 9 yards is not the leap of 4 ruled on before."""
+    numbers = set(re.findall(r"\d+", one_line(question)))
+    return [k for k in kept or [] if numbers <= set(re.findall(r"\d+", one_line(k.get("question"))))]
 
 
 def same_question(question, kept, least=0.75):
