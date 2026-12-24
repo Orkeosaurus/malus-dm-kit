@@ -6,7 +6,7 @@ import * as L from "./sail-lines.js";
 import * as S from "./ship-engine.js";
 import { SIZES, sizeByLength } from "./sky-engine.js";
 import { difficultyKey } from "./tests-engine.js";
-import { G, actorOf, ask, away, findBoat, hullOf, hurt, lc, numberIn, owes, person, post, refuse, resultText, roll } from "./sail-table.js";
+import { G, actorOf, ask, away, findBoat, first, hullOf, hurt, lc, numberIn, owes, person, post, refuse, resultText, roll } from "./sail-table.js";
 import { SHIP_ASK, copy, crewSkill, handsOf, jobSkill, keepShip, sealedOf, shipOf, steamOf } from "./ship-table.js";
 import { chaseFacts } from "./sail-boats.js";
 import { crewTest, shipFor } from "./ship.js";
@@ -206,10 +206,10 @@ async function loadOp(space, a, ctx) {
     if (g.state !== "rolled") throw refuse(`${p.name}'s test could not be given (${g.why ?? "their player is not in"}).`);
     return `${p.name}: ${resultText(g.result)}. ${await loaded(boat, [g.result.sl], kind)}`;
   }
-  const lines = [];
+  const lines = [], own = s.people.filter((x) => x.roles?.includes("gunner")).map((x) => `"${first(x.name)}"`);   // the party's own, whom only the DM's word sets to it
   for (const kind of kinds) {
     const c = crewSkill(s, "gunner", kind), g = [];
-    if (!c) { lines.push(`none of ${boat.name}'s hands can serve a ${kind === "bow" ? "ballista" : "gun"}: who: "<name>".`); continue; }
+    if (!c) { lines.push(`none of ${boat.name}'s hands can serve a ${kind === "bow" ? "ballista" : "gun"}: who: ${own.join(" or ") || '"<name>"'}.`); continue; }
     for (let k = 0, left = Math.max(...empty.filter((x) => served(x) === kind).map((x) => x.load)); k < rounds && left > 0; k++) {
       const x = await ask({ id: null, name: `${boat.name}'s gun crews`, target: c.n }, { skill: c.skill, difficulty: "challenging", modifier: 10, why: "loading the guns" }, {});
       g.push(x.result.sl);

@@ -773,6 +773,27 @@ test("what the DM calls counts how she handles; an enemy with no voyage of its o
   assert.deepEqual([await gunner("none"), await gunner("heavy")], [45, 25], "wet powder");
 });
 
+test("a Dwarf ship by her book's table, whatever she is called: a steel ram on all but the gunboat, and the crew she takes", async () => {
+  fresh(); const steam = (name, id) => { const b = shipSheet(name); b.system.details.move = { value: 6, sail: { value: null, crew: null }, oars: { value: null, crew: null }, custom: { label: "Steam Engine", value: 6, crew: null }, primary: "sail" };
+    b._stats = { compendiumSource: `Compendium.wfrp4e-dwarfs.actors.Actor.${id}` }; return b; };
+  const iron = steam("The Black Anvil", "NoEyipqMm7I9rezt"), gunboat = steam("Grudge", "YBap2SdTac1i6dpX"), h = (b) => api.hullOf(b, "engine");
+  assert.deepEqual([h(iron).base, h(iron).ram, h(iron).crew], [6, true, 75]);
+  assert.deepEqual([h(gunboat).base, h(gunboat).ram, h(gunboat).crew], [6, false, 8]);
+  assert.match(await act({ op: "crew", boat: iron.name, crew: "10 Sailor", party: false }), /She is sealed/);
+  assert.match(await act({ op: "crew", boat: iron.name }), /75/, "ten hands of the seventy-five");
+  assert.doesNotMatch(await act({ op: "crew", boat: gunboat.name, crew: "8 Sailor", party: false }), /She is sealed/);
+  assert.equal(h(shipSheet("Ironclad of Marienburg")).ram, false, "a name alone makes no Dwarf ship");
+});
+
+test("no hand can serve the guns: the refusal names whoever has the Gunner's job", async () => {
+  fresh(); const b = await crewed({ jobs: { Anna: "Gunner" } });
+  await act({ op: "guns", boat: b.name, set: ["3 Cannon (medium) port"] });
+  await b.update({ "flags.world.malusShip.guns": rec(b).guns.map((g) => ({ ...g, load: g.reload })) });
+  await act({ op: "crew", boat: b.name, crew: "20 Sailor" });
+  assert.match(await act({ op: "load", boat: b.name }), /Refused: none of .* hands can serve a gun: who: "Anna"/);
+  assert.match(await act({ op: "load", boat: b.name, who: "Anna" }), /Anna.* owes a test: loading the guns/);
+});
+
 test("a Dwarf's steamship goes by her engine when nobody says, and Manann has no say over a Dwarf captain's crew", async () => {
   fresh();
   const b = shipSheet("Gunboat Grom", { sail: 5 });

@@ -13,7 +13,7 @@ import path from "node:path";
 import { pathToFileURL } from "node:url";
 import { sleep, fail, info, check, inPage } from "../fight-engine/fight-lib.mjs";
 import { playerWindow } from "../player-window.mjs";
-import { E, DH, J, atEight, begin, end, learn, look, mark, messages, putBoats, sail, seaDice, toHub, told, waitFor } from "./sea-lib.mjs";
+import { E, DH, J, atEight, begin, drawnIn, end, learn, look, mark, messages, putBoats, sail, seaDice, toHub, told, waitFor } from "./sea-lib.mjs";
 
 const S = await import(pathToFileURL(path.resolve("dm-kit/voice/foundry-module/malus-narrator/ship-engine.js")).href);
 const SHIP = "zz Test Carrack", FOE = "zz Test Wolfship", IRON = "zz Test Ironclad", TO = "Far Haven", ASK = "ship";
@@ -30,10 +30,10 @@ async function parts(name = SHIP, how = {}) {
   for (let i = 0; i < 12; i++) {
     const t = (await look(name))?.t, w = t?.wait.find((x) => x.given) ?? t?.wait[0];
     if (!w) break;
-    const c = crew.find((x) => x.id === w.id), before = t.wait.length;
+    const c = crew.find((x) => x.id === w.id);
     if (!c) throw new Error(`${w.name} owes a part and has no window here`);
     out.push({ who: c.first, role: w.role, ...(await c.W.rollOwed(c.id, ASK, how[c.first] ?? { roll: 3 })) });
-    await waitFor(async () => { const now = (await look(name))?.t; return !now || now.id !== t.id || now.wait.length < before || now.wait.some((x) => x.id === w.id && x.role !== w.role); }, 15000);
+    await waitFor(async () => { const now = (await look(name))?.t; return !now || now.id !== t.id || !now.wait.some((x) => x.id === w.id && x.role === w.role); }, 15000);
   }
   return out;
 }
@@ -58,7 +58,7 @@ try {
   const c0 = await ship(), f0 = await look(FOE), i0 = await look(IRON);
   check(c0.hull.sail.base === 5 && c0.hull.sail.crew === 10 && c0.max === 90 && c0.hull.sail.t === 55, "1. the Carrack's sheet is read as printed: Move 5 with at least 10 hands, Toughness 55, 90 Wounds", c0);
   check(f0.hull.sail.base === 7 && f0.hull.oars.base === 4 && f0.max === 180, "1. the Wolfship's too: Move 7 under sail, 4 at the oars, 180 Wounds", f0);
-  check(i0.hull.sail.dwarf && i0.hull.sail.ram, "1. the Ironclad is known for a Dwarf ship with a ram", i0);
+  check(i0.hull.engine.dwarf && i0.hull.engine.ram && i0.hull.engine.base === 6 && i0.hull.engine.crew === 75, "1. the Ironclad is known for a Dwarf ship: Move 6 by her engine, a steel ram and 75 hands by the book's table, which her sheet leaves out", i0);
 
   const copies = await toHub(ASK);
   if (copies.length < 3) throw new Error(`need three copies with a player each: ${J(copies)}`);
@@ -93,7 +93,7 @@ try {
   // ---------- 3. a Manoeuvre test: two owe at once, the crew rolls the rest, the helm counts double ----------
   await seaDice([40, 40, 40, 40]);
   const owes3 = await sail({ op: "test", kind: "manoeuvre", why: "coming about under a lee shore" }), t3 = (await ship()).t;
-  check(t3.wait.length === 2 && t3.wait.every((w) => w.given) && t3.rolls.length === 3 && t3.rolls.every((r) => !r.id), "3. the Captain and the Helm owe their parts at once; the Navigator's, Deckhand's and Chantyman's are the crew's, rolled already", { owes3, t3 });
+  check(t3.wait.length === 2 && t3.wait.every((w) => w.given) && J(t3.rolls.map((r) => r.role).sort()) === J(["deckhand", "navigator"]) && t3.rolls.every((r) => !r.id), "3. the Captain and the Helm owe their parts at once; the Navigator's and the Deckhand's are the crew's, rolled already (no Sailor and no Officer of the book sings)", { owes3, t3 });
   const both = [await HELM.W.owes(HELM.id, ASK), await CAPTAIN.W.owes(CAPTAIN.id, ASK)];
   check(/^Sail/.test(both[0]?.skill ?? "") && both[1]?.skill === "Leadership" && !(await GUNNER.W.owes(GUNNER.id, ASK, { ms: 0 })), "3. each by their own skill, in their own window; the Gunner owes nothing", both);
   const r3 = await crewRolls({ [HELM.first]: { sl: 3 }, [CAPTAIN.first]: { sl: 1 } });
@@ -110,12 +110,14 @@ try {
   let m = await mark();
   await parts(SHIP, { [CAPTAIN.first]: { roll: 95 }, [HELM.first]: { sl: 1 } });
   const held = (await ship()).t;
-  check(!!held?.due && held.rolls.length === 5, "4. everyone has rolled, the Captain failed and has Fortune: the sum is held", held);
+  check(!!held?.due && held.rolls.length === 4, "4. everyone has rolled, the Captain failed and has Fortune: the sum is held", held);
   check(/^Refused: everyone has rolled/.test(await sail({ op: "test", kind: "perception" })), "4. and nothing else is asked of the crew until it stands");
   const again = await CAPTAIN.W.run(async (id) => {
     const msg = [...game.messages].reverse().find((x) => x.system?.test?.actor?.id === id && x.system.test.result?.roll === 95), t = msg?.system.test;
     if (!t) return "no card with that roll";
-    MalusTests.forced.push({ roll: 3 });
+    // the system's own reroll, on its own die: a 3 (Foundry: face = ceil((1 - u) * faces)), once
+    const was = CONFIG.Dice.randomUniform;
+    CONFIG.Dice.randomUniform = () => { CONFIG.Dice.randomUniform = was; return 1 - 2.5 / 100; };
     await t.useFortune("reroll");
     return "rerolled";
   }, CAPTAIN.id);
@@ -177,8 +179,8 @@ try {
   const mood = await sail({ op: "mood", did: ["hat overboard"], change: "-1d10", why: "an oath" });
   check(/yours alone: -\d+/.test(mood) && /hat overboard -5/.test(mood) && /Counted already/.test(await sail({ op: "mood", did: ["hat overboard"] })), "6. the Mood: the book's thing counts once, the DM's own ruling beside it", mood);
   for (const c of crew) {
-    const leak = await c.W.run((t0) => ({ chat: game.messages.filter((x) => x.timestamp >= t0 && x.visible).map((x) => String(x.content)).filter((x) => /Mood/i.test(x)).length, panel: /Mood/i.test(document.querySelector("#malus-dm")?.textContent ?? "") }), t0);
-    check(leak.chat === 0 && !leak.panel, `6. nothing of the Mood stands in ${c.first}'s window`, leak);
+    const chat = await drawnIn(c.W, t0, /Mood/), panel = await c.W.run(() => /Mood/i.test(document.querySelector("#malus-dm")?.textContent ?? ""));
+    check(chat.hits === 0 && chat.others > 0 && !panel, `6. nothing of the Mood is drawn in ${c.first}'s window, chat or panel`, { chat, panel });
   }
   await put(SHIP, { "flags.world.malusShip.event": { next: 9, gone: 0 } });
   const low = await sailDays(7);
@@ -188,7 +190,8 @@ try {
   for (let i = 0; i < 4 && !/A week at sea/.test(week); i++) { await put(SHIP, { "flags.world.malusShip.event": { next: 9, gone: 0 } }); week = await sailDays(8); }
   check(/A week at sea\. Morale: /.test(week), "6. eight days at sea: the week's end asks for Morale and the Endeavours", week);
   const s6 = (await ship()).s, was = s6.morale, wk = await sail({ op: "morale", was: ["regular pay"] });
-  check(/The week's Morale: regular pay \+\d/.test(wk) && /hard tack only -\d/.test(wk) && (await ship()).s.morale === was + [...wk.split("Morale ")[1].matchAll(/ ([+-]\d+)/g)].reduce((n, m) => n + Number(m[1]), 0) && !(await ship()).s.week.due, "6. the week's Morale: the DM's word, and what code sees by itself, on one line", wk);
+  const parts6 = [...(/week's Morale: (.*?)\. Morale \d/.exec(wk)?.[1] ?? "").matchAll(/ ([+-]\d+)/g)];
+  check(/The week's Morale: regular pay \+\d/.test(wk) && /hard tack only -\d/.test(wk) && (await ship()).s.morale === was + parts6.reduce((n, m) => n + Number(m[1]), 0) && parts6.length > 2 && !(await ship()).s.week.due, "6. the week's Morale: the DM's word, and what code sees by itself, on one line", wk);
 
   // ---------- 7. an Endeavour: teaching the crew ----------
   await learn(CAPTAIN.W, CAPTAIN.id, { "Sail (Coastal)": 10 });
@@ -237,9 +240,16 @@ try {
   const w0 = (await look(FOE)).w, fire = await crewRolls({}, /gun|touches/), w1 = (await look(FOE)).w;
   check(/Every gun hits/.test(fire.line ?? "") && w1 < w0 && /Critical Hits? to draw|Critical/.test(fire.line ?? ""), "9. a broadside: every gun that bears hits a part of its own, off her sheet, and a double is a Critical", { line: fire.line, w0, w1 });
   check((await ship()).s.guns.filter((g) => g.load > 0).length === 3 && /^Refused: the guns to port are not loaded yet/.test(await sail({ op: "battery", boat: SHIP, at: FOE, yards: 60, side: "port" })), "9. and is empty until it is loaded");
-  const load = [];
-  for (let i = 0; i < 6 && (await ship()).s.guns.some((g) => g.load); i++) load.push(await sail({ op: "load", boat: SHIP, rounds: 6 }));
-  check(/Every gun is loaded/.test(load.at(-1) ?? "") && (await ship()).s.guns.every((g) => !g.load), "9. Rounds of loading, one roll each, until they are ready again", load);
+  // a gun's crew all need its Skill (Up in Arms, "Crewed"), and no Sailor and no Officer of the book has it: the party's Gunner leads
+  const none9 = await sail({ op: "load", boat: SHIP }), load = [];
+  check(none9.startsWith(`Refused: none of ${SHIP}'s hands can serve a gun: who: "${GUNNER.first}"`), "9. none of her hands can load: the DM is told who can, the party's Gunner", none9);
+  for (let i = 0; i < 6 && (await ship()).s.guns.some((g) => g.load); i++) {
+    await sail({ op: "load", boat: SHIP, who: GUNNER.first });
+    m = await mark();
+    await GUNNER.W.rollOwed(GUNNER.id, ASK, { sl: 4 });
+    load.push(await told(m, /Every gun is loaded|Still to load/));
+  }
+  check(load.length > 1 && /Still to load/.test(load[0] ?? "") && /Every gun is loaded/.test(load.at(-1) ?? "") && (await ship()).s.guns.every((g) => !g.load), "9. Rounds of loading, one roll of hers each, until they are ready again", load);
   await seaDice([25, 1]);   // the 25th on deck is one of the party (22 hands before them)
   const hurt0 = await inPage((ids) => ids.map((id) => Number(game.actors.get(id).system.status.wounds.value)), crew.map((c) => c.id));
   const splinters = await sail({ op: "struck", boat: SHIP, n: 2, damage: 9 });
