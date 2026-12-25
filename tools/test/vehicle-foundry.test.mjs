@@ -268,7 +268,7 @@ test("cast again: a sheet that wears another kind's piece gets its own; a pictur
   const coach = (img) => Object.assign(wheeled("Coach", { h: 3 }), { img });
   const old = coach("assets/fa-free/!Core_Settlements/Vehicles/Carts_and_Wagons/Filled/Cart_Wood_Ashen_Filled_A1_2x3.webp"), own = coach("worlds/malus/my-coach.webp");
   for (const a of [old, own]) { a.toObject = () => structuredClone({ name: a.name, type: a.type, img: a.img, flags: a.flags, system: a.system, prototypeToken: {}, items: [{ type: "vehicleRole" }] }); await V.redress(a); }
-  assert.match(old.img, /Wagon_Wood_Dark_B3/);
+  assert.match(old.img, /malus-made\/Coach_/);
   assert.deepEqual([old.prototypeToken.rotation, old.flags.world.malusVehicle.art], [180, "s"]);
   assert.equal(own.img, "worlds/malus/my-coach.webp");
 });

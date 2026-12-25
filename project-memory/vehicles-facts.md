@@ -31,5 +31,5 @@ exist on vehicles; passengers.list {id, count, roleIds} by ACTOR id, drawn small
 `wfrp4e.hidePassengers`). The library's text of the Morale table stops at 11 (no row for 10 or less).
 
 **Art:** Data\assets\fa-free has one Forgotten Adventures cart (`Cart_Wood_Ashen_Filled_A1_2x3.webp`), used by the Scene
-Maker's `dress`. The free set was checked 12-24: wagons, rowboats and sailboats yes, no coach, barge or ferry; the list and
+Maker's `dress`. The free set was checked 12-24: wagons, rowboats and sailboats yes, a coach only as body and roof, no barge or ferry; the list and
 the fetch are in [[vehicles-b1-build]].

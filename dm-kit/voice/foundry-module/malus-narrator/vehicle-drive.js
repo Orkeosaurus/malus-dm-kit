@@ -14,7 +14,7 @@
 import { first, overlap } from "./aboard-engine.js";
 import { besideSpots, stopsFeet, wallBetween } from "./mount-engine.js";
 
-export const BUILD = "vehicles #131 B2 2026-12-25 f";
+export const BUILD = "vehicles #131 B2 2026-12-25 g";
 export const FLAG = "malusVehicle";  // TOKEN: {driver, lent, face, and in a fight loose, walks, rammed, tried: vehicle-wreck.js}; an owned one's ACTOR: stateOf() below
 export const TEAM = "malusTeam";     // a hitched animal's or a bearer's TOKEN: {vehicle: its token's id, slot, own: {width, height}, hand}
 const num = (v, d = 0) => (Number.isFinite(Number(v)) ? Number(v) : d);
@@ -66,12 +66,13 @@ export const PICTURES = {
   "Light Wagon": piece("Wagon_Wood_Ashen_A1_3x6", [3, 6], 0.74, 0.51, 0.36),
   "Medium Wagon": piece("Wagon_Wood_Ashen_A4_3x6", [3, 6], 0.74, 0.51, 0.36),
   "Heavy Wagon": piece("Wagon_Wood_Dark_D1_2x5", [2, 5], 0.8, 0.63, 0.34),
-  "Coach": piece("Wagon_Wood_Dark_B3_3x6", [3, 6], 0.74, 0.55, 0.36),
+  "Coach": piece("Coach_Wood_Dark_Roof_Black", [3, 3.555], 0.683, 0.865, 0.498, "assets/malus-made/"),   // a carriage and its roof in one: dm-kit/foundry/coach-picture.mjs
   "Chair": piece("Seating/Thrones/Throne_Leather_Brown_Wood_Dark_A1_1x2", [1, 2], 0.94, 0.51, 0.5, HOME),
   "Small Litter": BED,
   "Large Litter": BED,
 };
-const KNOWN = [...Object.values(PICTURES), piece("Filled/Cart_Wood_Ashen_Filled_A1_2x3", [2, 3], 0.83, 0.53, 0.29)];   // the coal cart every sheet wore until 2026-12-24
+// and what sheets wore before: the coal cart, every one of them until 2026-12-24; a covered wagon, the Coach until the 25th
+const KNOWN = [...Object.values(PICTURES), piece("Filled/Cart_Wood_Ashen_Filled_A1_2x3", [2, 3], 0.83, 0.53, 0.29), piece("Wagon_Wood_Dark_B3_3x6", [3, 6], 0.74, 0.55, 0.36)];
 export const pictureOf = (spec) => PICTURES[spec?.name] ?? PICTURES.Cart;
 // what is known of the picture a token wears now; of one somebody chose themselves, only the way it points
 export function pictureAt(src, points) {

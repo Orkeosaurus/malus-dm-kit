@@ -430,7 +430,12 @@ First look (at f2ea8efc): all right but the place, up to a square too far back. 
 picture's anchor back to its middle on a flat map too, whenever a token is made, changed or drawn; `vehicle.js` `pinPicture`
 comes after it in every window. A cast of an older sheet that still wears another kind's piece dresses it anew (`redress`).
 **PASSED at 47fcd016** (second look, 2026-12-24): `--look` 40/0, the whole vehicles test 94/0, the Sandbox check 210 green. Seen in
-the Claude login only, and with no bearers at the chair and the litters. Left: a real coach.
+the Claude login only, and with no bearers at the chair and the litters. 
+**The Coach** (2026-12-25, Dustin's "Yes to all" 17:41 UTC): 21 free carriage pieces fetched, bodies and roofs apart. A token
+wears one picture, so `dm-kit/foundry/coach-picture.mjs`, run once on the PC, lays the Taxi's black leather roof on its dark
+body and saves `assets/malus-made/Coach_Wood_Dark_Roof_Black.webp`, drawn out to 2 by 3 squares. It has a pole, no shafts.
+**PASSED at 863c068c** (2026-12-25): `--look` 41/0; seen on the map as a closed coach, its bench in front, facing its horses. The
+Sandbox check: 212 green and its old red line (do-options) that comes when no Gamemaster window is logged in.
 
 Where the code settled what the brief left open:
 
