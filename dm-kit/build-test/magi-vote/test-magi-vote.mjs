@@ -229,11 +229,20 @@ try {
     const r = await magi({ kind: "ruling", question: `How badly is a carter hurt who drops ${n} yards from the hayloft?`, options: ["Only shaken", "Badly hurt"], pick: 1,
       again: true, why: "the hay is deep", rule: `How much damage does a character take from falling ${n} yards?` });
     check(r.ok, "6. a ruling with a question for the rules clerk", r);
-    const filed = await until(() => doLog(t).some((x) => x.by === "code" && x.line === "[note ruling]"), 120000, 1000);
-    check(!!filed, `6. the clerk is done ${Math.round(now() - t)} s later, and the ruling's note is filed`);
-    const at = Date.now(), turn = await play("I look around and listen.", { who: A.pc, user: A.user });
-    const prompt = dmTurns(at)[0]?.prompt ?? "", line = prompt.split("\n").find((l) => l.startsWith("- The rules clerk: "));
-    check(turn.ok && !!line, `6. the DM's next prompt: ${line?.slice(0, 260)}`, prompt ? prompt.slice(-1200) : "no DM prompt found in ~/.claude/projects");
+    // its own note, not an earlier ruling's that the clerk was still busy with (check 2's, 2026-12-25): up to three looks
+    const notes = () => doLog(t).filter((x) => x.by === "code" && x.line === "[note ruling]").length;
+    let turn = null, prompt = "", line = null;
+    for (let i = 0, seen = 0; i < 3 && !line; i++) {
+      const filed = await until(() => notes() > seen, i ? 60000 : 120000, 1000);
+      if (!i) check(!!filed, `6. the clerk is done ${Math.round(now() - t)} s later, and a ruling's note is filed`);
+      if (!filed) break;
+      seen = notes();
+      const at = Date.now();
+      turn = await play("I look around and listen.", { who: A.pc, user: A.user });
+      prompt = dmTurns(at)[0]?.prompt ?? "";
+      line = prompt.split("\n").find((l) => l.startsWith("- The rules clerk: ") && /hayloft/.test(l)) ?? null;
+    }
+    check(!!turn?.ok && !!line, `6. the DM's next prompt has this ruling's page: ${line?.slice(0, 260)}`, prompt ? prompt.slice(-1200) : "no DM prompt found in ~/.claude/projects");
   }
 
   // ---------- 3. a foe's blow at a PC who lies Unconscious ----------
@@ -287,7 +296,11 @@ async function fight() {
       }, ms, 400);
       return got ?? { said: "", rolled: false };
     };
-    const lay = () => inPage(async (uuid) => {        // down at 0 Wounds and Unconscious, afresh: whatever was decided is over
+    // where the foe stood at the set-up, beside the PC: the DM's reply to a vote may walk it off ("leave", 2026-12-25)
+    const spot = await inPage((id) => { const t = window.__ft.hub().tokens.get(id); return { x: t.x, y: t.y }; }, S.foe.token);
+    const beside = () => inPage(({ id, x, y }) => window.__ft.place(window.__ft.hub().tokens.get(id), x, y), { id: S.foe.token, ...spot });
+    const lay = async () => (await beside()) && fallen();
+    const fallen = () => inPage(async (uuid) => {     // down at 0 Wounds and Unconscious, afresh: whatever was decided is over
       const a = fromUuidSync(uuid);
       await a.update({ "system.status.wounds.value": 0 });
       if (a.hasCondition("unconscious")) await a.removeCondition("unconscious");
