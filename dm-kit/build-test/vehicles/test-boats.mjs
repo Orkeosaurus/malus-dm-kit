@@ -424,7 +424,8 @@ try {
       const bow = await of("weapon", (i) => i.name === "Bow"), arrows = await of("ammunition", (i) => i.system?.ammunitionType?.value === "bow");
       if (!bow || !arrows) return { error: "no Bow or no arrows in the Core items" };
       arrows.system.quantity = { value: 30 };
-      const [w, x] = await a.createEmbeddedDocuments("Item", [bow, arrows]);
+      // Foundry can hand them back in another order than asked.
+      const made = await a.createEmbeddedDocuments("Item", [bow, arrows]), w = made.find((i) => i.type === "weapon"), x = made.find((i) => i.type === "ammunition");
       await w.update({ "system.equipped.value": true, "system.currentAmmo.value": x.id });
       return { uuid: a.uuid };
     }, { id: archer.id });
