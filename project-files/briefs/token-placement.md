@@ -267,6 +267,9 @@ How a ready map gets its marks (cloud and PC together, players out):
    labelled, rooms tinted) as a proof sheet. Claude looks again and corrects. A map counts as
    marked when its proof sheet has been looked at.
 4. Pictures and proof sheets never go into the repo (map art); the marks do.
+5. `node tools/marks/try-marks.mjs` prints a `CUT` line for ground the marks close off and names what does it. Look at
+   each: a river's far bank or a yard behind its shut gate is right; a rug marked as part of a bed, a ramp or a
+   flight of steps marked as furniture is a wrong mark (#134).
 
 ## Builds
 
@@ -277,6 +280,13 @@ instructions.
 
 **Build 2:** the other 69 ready maps marked and proofed; the one-time `check {all: true}` report
 for Dustin (R2-5).
+
+**Boxed in (#134, 2026-12-25):** a bandit beside a painted bed could never leave his corner and was told a wall was in
+the way. Now `route` looks for the roomy way first and then for one a person squeezes through (right along furniture,
+0.15 of a square from a wall; a horse gives up less); nobody is placed in a nook under 10 squares that furniture closes
+off while the room has open floor, unless that spot was asked for; a refusal names the door, the person, the furniture
+or the water in the way, or says the way is too narrow. Wrong marks put right on the inn, the river barge and the keep.
+PC test: `dm-kit/build-test/token-placement/test-boxed-in.mjs`.
 
 **Later:** book scenes marked in prep when the campaign nears them; the digest warning.
 
