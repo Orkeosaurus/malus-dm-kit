@@ -706,3 +706,63 @@ test("a walk cut short never ends on a taken square: it ends at the last free po
     assert.deepEqual(at(scene, "Barkeep"), { x: O + 700, y: O + 500 });
   } finally { delete globalThis.MalusNPC; }
 });
+
+// ---------- river boats (#131 Build 3) ----------
+const MOD = "../../dm-kit/voice/foundry-module/malus-narrator/";
+const RIVER = { maps: [{ id: "test-inn", title: "Test ford", kind: "battle", says: "a ford", ways_in: [{ name: "the road", at: [150, 550] }],
+  marks: { solid: [{ poly: [[400, 0], [1100, 0], [1100, 1100], [400, 1100]], name: "the river" }, { box: [1200, 200, 80, 80, 0], name: "a rock" }], areas: [{ name: "west bank", poly: [[0, 0], [400, 0], [400, 1100], [0, 1100]] }],
+    spots: [{ name: "the tiller", at: [750, 450] }] } }] };
+async function boats(scene, calls) {
+  const engine = await import(MOD + "vehicle-drive.js"), boatEngine = await import(MOD + "boat-engine.js");
+  const fetched = globalThis.fetch;
+  globalThis.fetch = async (u) => (/map-catalogue/.test(String(u)) ? { ok: true, json: async () => RIVER } : fetched(u));
+  globalThis.MalusVehicle = { engine, isLand: () => false, isBoat: (t) => t.name === "Row Boat" || t.name === "Rowboat", isDriven: () => true, partsOf: () => [], specOf: (a) => engine.craftNamed(a.name), redress: async () => {},
+    dress: (d) => { const z = engine.craftNamed(d.name); d.prototypeToken = { width: z.w, height: z.l, name: d.name }; return d; }, team: async (sc, v) => { calls.push(["team", scene.tokens.get(v).name]); return { line: "On the water." }; } };
+  globalThis.MalusBoat = { engine: boatEngine, moor: async (sc, a, p, o) => { calls.push(["moor", a.name, p, o]); return { line: `${a.name} is moored.` }; } };
+  globalThis.MalusAboard = { crew: async () => ({ line: "Crewed." }) };
+  const names = ["Rowboat", "Barge"];
+  game.packs.set("wfrp4e-soc.actors", { metadata: { label: "Sea of Claws" }, getIndex: async () => names.map((name) => ({ _id: name, name })), getDocument: async (i) => ({ uuid: `c.${i}`, was: i }) });
+  game.actors.fromCompendium = (d) => ({ name: d.was, type: "vehicle", flags: {}, prototypeToken: { width: 1, height: 1, name: d.was } });
+  globalThis.Actor = { create: async (d) => {
+    const a = doc({ ...d, id: `${d.name}A`, folder: { id: d.folder }, hasPlayerOwner: false,
+      getTokenDocument: async () => ({ toObject: () => ({ name: d.name, width: d.prototypeToken.width, height: d.prototypeToken.height, actorId: `${d.name}A`, flags: {} }) }) });
+    game.actors.push(a); return a; } };
+}
+const noBoats = () => { for (const k of ["MalusVehicle", "MalusBoat", "MalusAboard", "Actor"]) delete globalThis[k]; };
+
+test("cast: a row boat is the Sea of Claws' Rowboat and goes on the water; a barge is a map of her own, and nothing is placed (#131 Build 3)", async () => {
+  const scene = makeScene(); scene.walls = coll([]); world(scene);
+  const calls = [];
+  try {
+    await boats(scene, calls);
+    const r = await SM({ action: "cast", place: "The Bell", who: [{ name: "Row Boat", at: "the river" }, { name: "Typical Barge", at: "the river" }] });
+    assert.equal(scene.tokens.length, 1, r);
+    const t = scene.tokens[0];
+    assert.equal(t.name, "Rowboat", r);
+    assert.ok(t.x >= O + 400 && t.x + t.width * 100 <= O + 1100, `on the river: ${t.x - O}, ${t.y - O}`);
+    assert.match(r, /Typical Barge is a map of her own|open \{/, r);
+    const f = scene.flags.world.sceneMaker;
+    assert.equal(f.water.length, 1, "the ready map's water is kept for the boats, the rock is not");
+    assert.deepEqual(calls, [["team", "Rowboat"]]);
+    assert.match(await SM({ action: "cast", place: "The Bell", who: [{ name: "Innkeeper", at: "the river" }] }), /no spot, room or way in called "the river"/, "nobody else is put on the water");
+    assert.equal(scene.tokens.length, 1);
+  } finally { noBoats(); }
+});
+
+test("open: boat makes the map her deck with her marker at the tiller, and current is the way the river runs (#131 Build 3)", async () => {
+  const scene = makeScene(); scene.walls = coll([]); world(scene);
+  const calls = [];
+  try {
+    await boats(scene, calls);
+    scene.activate = async () => {}; scene.view = async () => {};
+    const open = (more) => SM({ action: "open", place: "The Bell", map: "test-inn", party: [], go: false, ...more });
+    const r = await open({ boat: "Typical Barge", current: "south" });
+    assert.match(r, /Barge is moored/, r);
+    assert.deepEqual(calls, [["moor", "Barge", { x: 900, y: 600 }, { tiller: true }]].map((c) => [c[0], c[1], calls[0][2], c[3]]));
+    assert.equal(scene.flags.world.sceneMaker.current, "s");
+    assert.match(await open({ boat: "Row Boat" }), /Row Boat is not a boat with a map of her own/);
+    assert.match(await open({ current: "sideways" }), /current: "sideways" is no way the river runs/);
+    await open({ current: "none" });
+    assert.equal(scene.flags.world.sceneMaker.current, null);
+  } finally { noBoats(); }
+});

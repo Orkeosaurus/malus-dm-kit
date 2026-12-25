@@ -277,6 +277,6 @@ export function initBoat(kit) {
   H.on("updateToken", (td, ch) => { onUpdateToken(td, ch).catch((e) => console.warn("Malus boat | a move", e)); });
   Wreck.initBoatWreck(K);
   try { tests()?.onResult?.("boat_handling", ({ entry, actor, result }) => handled({ actor, name: actor?.name }, entry?.data?.name ?? "the boat", result)); } catch (e) { console.warn("Malus boat | test handlers", e); }
-  globalThis.MalusBoat = { build: E.BUILD, engine: E, waterOn, aboard, rigOn, helmOf, asked, trainedIn, stateOf, moor, river: River.initRiver(K), ...Wreck.API };
+  globalThis.MalusBoat = { build: E.BUILD, engine: E, waterOn, aboard, rigOn, helmOf, asked, trainedIn, stateOf, stuck, moor, river: River.initRiver(K), ...Wreck.API };
   console.log(`Malus DM | river boats ready (${E.BUILD})`);
 }

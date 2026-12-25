@@ -6,7 +6,8 @@
 //   - hazard: the river's own (debris, rocks, shallows, the boom, rigging, oars, tiller), on a map or on a journey.
 //   - aground, and pulled off; holed, with a clock the table sees ("The boat is filling"): a Round at a time in a fight, a minute at a
 //     time by the world's clock else; bailed, patched; going down, everyone aboard into the water, after a warning in time to jump.
-//   - in the water: world.malusSwim {under} on a person's TOKEN. The Swim Test, and drowning by code each Round of a fight.
+//   - in the water: world.malusSwim {under, air: Rounds of breath left, deck} on a person's TOKEN. The Swim Test, and drowning by code
+//     each Round of a fight.
 // Dustin's exception to "code never moves a PC" (answer 6): a boat that goes down, or a boom, puts people in the water beside her.
 // Everything here runs in the table GM's window and gives back the DM's lines. Campaign-neutral: no scene, actor or player name here.
 // Proved in the PC step (dm-kit/build-test/vehicles/test-boats.mjs).
@@ -62,7 +63,7 @@ const her = (a) => tokenOf(a)?.name ?? a.name;
 const sceneOf = (c) => c?.scene ?? G().scenes.get(c?.sceneId) ?? null;
 const fightOn = (scene) => [...(G().combats ?? [])].find((c) => c.started && isFight(c) && sceneOf(c)?.id === scene?.id) ?? null;
 const inFight = (a) => fightOn(tokenOf(a)?.parent);
-const nowOf = (a) => spaceNow(K.spaceOf(a)) ?? Number(G().time?.worldTime) ?? 0;
+const nowOf = (a) => spaceNow(K.spaceOf(a)) ?? (Number(G().time?.worldTime) || 0);
 const tell = (line, a) => { if (line) Aboard.tell(line, a); };
 const d100 = (flavor, a) => throwOpen("1d100", flavor, her(a));
 
@@ -301,19 +302,20 @@ const rightSays = async (rig, p, result, failed) => (result?.ok ? B.righted(name
 // ---------------------------------------------------------------- going down, and in the water (Core, "Swim" and "Drowning")
 export const swimming = (td) => !!td?.flags?.world?.[SWIM];
 export async function sink(a, rig = null) {
-  const v = tokenOf(a), people = folkOf(a, rig), name = her(a), lines = [B.goesDown(name, people.map(nameOf))];
+  const v = tokenOf(a), people = folkOf(a, rig), name = her(a), ready = stateOf(a).warned, lines = [B.goesDown(name, people.map(nameOf))];
   await countdown(clockOf(a), null, 0, K.spaceOf(a));
   await keep(a, { sunk: true, holes: [], fires: Object.fromEntries(Object.keys(stateOf(a).fires).map((k) => [k, 0])) });
   await burning(a);
-  for (const p of people) lines.push(await intoWater(p, v));
+  for (const p of people) lines.push(await intoWater(p, v, ready));
   if (v) await live(v).update({ hidden: true, "flags.world.malusState.gone": true }, { malusMount: true });
   K.drawSoon();
   return joined(lines);
 }
 // a person into the water beside a small boat (on a deck map of a boat gone down they stay where they are: there is water there now;
-// swept off one, the nearest of the river's own). p: a token, or {actor, name} on a journey -> the DM's line
-async function intoWater(p, v) {
-  const td = p.id && p.parent ? live(p) : null, swims = Boat.trainedIn(p.actor, "Swim");
+// swept off one, the nearest of the river's own). p: a token, or {actor, name} on a journey; ready: they saw it coming and took a
+// breath -> the DM's line
+async function intoWater(p, v, ready = false) {
+  const td = p.id && p.parent ? live(p) : null, swims = Boat.trainedIn(p.actor, "Swim"), air = ready ? Number(p.actor?.system?.characteristics?.t?.bonus) || 0 : 0;
   if (td) {
     const scene = td.parent, box = K.boxOf(td), on = Aboard.on(td), water = Boat.waterOn(scene).length > 0;
     if (on) await Aboard.leave(td, on);
@@ -323,19 +325,19 @@ async function intoWater(p, v) {
       const spot = ME.freeBeside({ box: v && !Land.isDeck(v) ? K.boxOf(v) : box, size: { w: box.w, h: box.h }, S: K.S_OF(scene), bounds: K.boundsOf(scene), taken, walls: [], rings: 12, fits: water ? (b) => Boat.wetAt(scene, b) : null });
       if (spot) await Aboard.put(live(td), { x: spot.x, y: spot.y, elevation: 0 });
     }
-    await live(td).update({ [`flags.world.${SWIM}`]: { under: !swims, deck: !!down } }, { malusMount: true });
+    await live(td).update({ [`flags.world.${SWIM}`]: { under: !swims, air, deck: !!down } }, { malusMount: true });
   }
   if (K.playsPC(p.actor)) await K.whisper(p.actor, B.inWaterPlayer(swims), ALIAS);
-  const line = B.inWater(nameOf(p), swims);
+  const line = B.inWater(nameOf(p), swims, air);
   if (!swims) return line;
-  const got = await Boat.give(p.actor, { skill: "Swim", difficulty: "challenging" }, { why: B.swimWhy, asker: "boat_swim", data: dataOf(v, p) });
-  return got.state === "owed" ? line : got.state === "rolled" ? joined(line, await swimSays(td, p, got.result)) : joined(line, Boat.notGiven(p, "Swim", got));
+  const got = await Boat.give(p.actor, { skill: "Swim", difficulty: "challenging" }, { why: B.swimWhy, asker: "boat_swim", data: { ...dataOf(v, p), air } });
+  return got.state === "owed" ? line : got.state === "rolled" ? joined(line, await swimSays(td, p, got.result, air)) : joined(line, Boat.notGiven(p, "Swim", got));
 }
-async function swimSays(td, p, result) {
+async function swimSays(td, p, result, air = 0) {
   if (td && swimming(live(td))) await live(td).update({ [`flags.world.${SWIM}`]: { ...live(td).flags.world[SWIM], under: !result?.ok } }, { malusMount: true });
-  return result?.ok ? B.swims(nameOf(p)) : B.under(nameOf(p), result?.sl ?? "?");
+  return result?.ok ? B.swims(nameOf(p)) : B.under(nameOf(p), result?.sl ?? "?", td && swimming(live(td)) ? live(td).flags.world[SWIM].air : air);
 }
-export const jump = async (td, v) => joined(B.jumped(nameOf(td), v.name), await intoWater(td, v));
+export const jump = async (td, v) => joined(B.jumped(nameOf(td), v.name), await intoWater(td, v, true));
 // someone in the water moved, or got aboard something: on dry ground they are out of it
 export async function moved(td) {
   if (!swimming(td)) return;
@@ -387,7 +389,11 @@ export async function roundPassed(c) {
     if (n) lines.push(await ships(a, n, true));
     tell(joined(lines), a);
   }
-  for (const td of [...scene.tokens].filter((t) => !K.gone(t) && t.flags?.world?.[SWIM]?.under)) tell(B.drowning(nameOf(td), await hurt(td, "1, ignores armour and toughness, drowning")), td.actor);
+  for (const td of [...scene.tokens].filter((t) => !K.gone(t) && t.flags?.world?.[SWIM]?.under)) {
+    const air = Number(td.flags.world[SWIM].air) || 0;
+    if (air > 0) await td.update({ [`flags.world.${SWIM}`]: { ...td.flags.world[SWIM], air: air - 1 } }, { malusMount: true });
+    else tell(B.drowning(nameOf(td), await hurt(td, "1, ignores armour and toughness, drowning")), td.actor);
+  }
 }
 // an Incendiary, a torch, the DM's own Condition: her fire begins in the hull
 async function onEffect(e) {
@@ -411,7 +417,7 @@ function from(entry, actor) {
 const ON = {
   boat_bail: ({ a, p }, r) => (a ? bailSays(a, p, r) : ""),
   boat_pull: ({ a, p }, r) => (a ? pulled(a, { who: nameOf(p), ok: !!r?.ok, sl: r?.sl }) : ""),
-  boat_swim: ({ p }, r) => swimSays(p.id ? p : null, p, r),
+  boat_swim: ({ d, p }, r) => swimSays(p.id ? p : null, p, r, Number(d.air) || 0),
   boat_boom: ({ v, a, p }, r) => (a ? boomSays(v, p, r, a) : ""),
   boat_keep: ({ v, a, p }, r) => (a ? keepSays(v, p, r, a) : ""),
   boat_right: ({ d, v, a, p }, r) => {

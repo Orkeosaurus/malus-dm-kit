@@ -66,3 +66,34 @@ test("hours at a pace and miles at a Run go to the vehicle's code; without it th
   delete globalThis.MalusVehicle;
   for (const a of [{ run: 3 }, { pace: "trot", hours: 1 }, { stages: 2 }]) assert.match(await travel({ ...a, by: "Cart" }), /is not loaded in this window/);
 });
+
+// a stand-in for MalusBoat.river (#131 Build 3), which is proved in boat-foundry.test.mjs
+function onWater(plan = {}) {
+  setup();
+  const say = (op) => async (by, o) => { asked.push([op, by, o]); return [`${op} on the river`]; };
+  globalThis.MalusBoat = { river: { takes: (by) => /^(otter|barge)$/i.test(by), plan: (by, o) => { asked.push(["plan", by, o]); return { water: true, line: "By Otter, at the oars.", ...plan }; }, stage: say("stage"), pace: say("pace"), run: say("run"), hazard: say("hazard") } };
+}
+
+test("a journey by river boat goes to the boats' code: its Stages keep their number, and each knows the river and the hours", async () => {
+  try {
+    onWater();
+    const plan = await travel({ stages: 3, days: 3, by: "Otter", river: "up" });
+    assert.match(plan, /^Journey: 3 Stages\..*by river, so nobody's own Move counts\.\nBy Otter, at the oars\./);
+    assert.match(plan, /travel \{stage: 1, of: 3, by: "Otter", river: "up", hours: <under way>\}/);
+    const st = await travel({ stage: 1, of: 3, by: "Otter", river: "up", hours: 8, driver: "Miri", way: "oars", season: "Autumn", roll: 40 });
+    assert.match(st, /stage on the river\n[^]*travel \{stage: 2, of: 3, by: "Otter", river: "up"\}/);
+    const o = asked.at(-1)[2];
+    assert.deepEqual([o.river, o.hours, o.driver, o.way, o.stage], ["up", 8, "Miri", "oars", 1]);
+    assert.equal(await travel({ miles: 40, by: "Otter", river: "down" }), "By Otter, at the oars.");
+    assert.equal(asked.at(-1)[2].miles, 40);
+    assert.equal(await travel({ hazard: "rocks", by: "Otter" }), "hazard on the river");
+    assert.equal(asked.at(-1)[2].hazard, "rocks");
+    assert.match(await travel({ pace: "walk", hours: 3, by: "Otter", river: "down" }), /pace on the river/);
+    onWater({ public: true });
+    assert.match(await travel({ stages: 2, by: "barge" }), /travel \{stage: 1, of: 2, by: "barge"\}/);
+    assert.equal(await travel({ hazard: "rocks", by: "Cart" }), 'travel hazard: there is no river boat "Cart" here.');
+    assert.match(await travel({ miles: 10, by: "Cart" }), /a road journey is travel \{stages, by\}/);
+    await travel({ stage: 1, by: "Cart", season: "Autumn", roll: 40 });
+    assert.equal(asked.at(-1)[2].river, undefined, "a cart goes by road as before");
+  } finally { delete globalThis.MalusBoat; }
+});

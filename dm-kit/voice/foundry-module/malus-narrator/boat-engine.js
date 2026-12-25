@@ -303,6 +303,8 @@ export function buttons(v) {
 
 // ---------------------------------------------------------------- the lines (to the DM's digest, unless they say otherwise)
 const WORK = { sail: "tiller", oars: "oars" };
+// under water (Core p. 181): a breath taken in time lasts a Round for each Toughness Bonus; caught unready there is none
+const breath = (air) => (air > 0 ? `${pl(air, "Round")} on the breath they took, then 1 Wound each Round` : "caught unready, 1 Wound each Round");
 export const B = {
   crew: (v, names, driver) => `Aboard ${v}: ${list(names) || "nobody"}${driver ? ` (${driver} has her in hand)` : ""}.`,
   took: (who, v, how, trained) => `${who} took the ${WORK[how]} of ${v}${trained ? "" : how === "sail" ? " (no Sail: no Boat Handling Test but by Agility, one each Round she moves in a fight, once a Stage on a journey)" : " (no advances in Row: a Challenging (+0) Row Test each Round she moves in a fight, once a Stage on a journey)"}.`,
@@ -391,11 +393,11 @@ export const B = {
   // going down
   goesDown: (v, names) => `${v} goes down.${names.length ? ` In the water: ${list(names)}.` : ""} What was in her sinks or floats as you say.`,
   downPlayer: (v) => `${v} is going down: "Jump in the water" on your panel, or go down with her.`,
-  inWater: (who, swims) => (swims ? `${who} is in the water and owes a Swim Test.` : `${who} is in the water and cannot swim: caught unready, 1 Wound each Round until someone has them out (Core p. 181).`),
+  inWater: (who, swims, air) => (swims ? `${who} is in the water and owes a Swim Test.` : `${who} is in the water and cannot swim: ${breath(air)} until someone has them out (Core p. 181).`),
   inWaterPlayer: (swims) => (swims ? "You are in the water. Roll the Swim Test that opens (or its gold button)." : "You are in the water, and you cannot swim. Say what you do!"),
   swimWhy: "keeping your head above water",
   swims: (who) => `${who} keeps their head above water, and swims at half their Move.`,
-  under: (who, sl) => `${who} goes under (${sl} SL): 1 Wound each Round, nothing taken off, until they are up or someone has them; at 0 Wounds Unconscious, and dead in as many Rounds as their Toughness Bonus (Core p. 181).`,
+  under: (who, sl, air) => `${who} goes under (${sl} SL): ${breath(air)}, nothing taken off, until they are up or someone has them; at 0 Wounds Unconscious, and dead in as many Rounds as their Toughness Bonus (Core p. 181).`,
   jumped: (who, v) => `${who} jumped off ${v} into the water.`,
   overboard: (who, v) => `${who} is swept off ${v}.`,
   drowning: (who, text) => `${who} is under water: ${text}`,

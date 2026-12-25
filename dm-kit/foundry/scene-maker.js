@@ -439,7 +439,11 @@ const playedSpots = scene => scene.getFlag("world", FLAG)?.named ?? [];
 async function placer(scene, rec, o = {}) {
   const P = await placementEngine(), lib = await propLibrary().catch(() => null);
   const map = placementMap(scene, rec, lib, P);
-  if (o.afloat) map.solids = map.solids.filter(x => !globalThis.MalusBoat?.engine?.waterIn([x]).length);   // for a boat, water is free ground
+  if (o.afloat) {                                             // for a boat, water is free ground, and a place she can be told to
+    const wet = map.solids.filter(x => globalThis.MalusBoat?.engine?.waterIn([x]).length);
+    map.solids = map.solids.filter(x => !wet.includes(x));
+    map.areas = [...map.areas, ...wet.map(x => ({ name: x.name, poly: x.poly }))];
+  }
   if (o.square) map.grid = { square: true, x: 0, y: 0 };      // the squares pass, before the scene itself is square
   const eng = P.prepare(map);
   eng.setPlayed(playedSpots(scene).map(x => ({ ...x, at: fromYards(scene, x.at) })));
@@ -516,7 +520,7 @@ async function moorBoat(scene, rec, name) {
   if (spec && !spec.deck) return boats.engine.B.notDeck(name);
   const got = await castActor(name);
   if (got.error) return `boat: ${got.error}`;
-  const at = namedPoint(scene, rec, "the tiller"), p = (at ?? namedPoint(scene, rec, "centre")).p, gs = dims(scene).size, sq = n => isSquare(scene) ? Math.floor(n / gs) * gs : Math.round(n - gs / 2);
+  const at = (marksOf(scene, rec)?.spots ?? []).find(s => s.kind === "tiller" || /\btiller\b/i.test(s.name ?? "")), p = at ? fromImage(scene, at.at) : namedPoint(scene, rec, "centre").p, gs = dims(scene).size, sq = n => isSquare(scene) ? Math.floor(n / gs) * gs : Math.round(n - gs / 2);
   const r = await boats.moor(scene.id, got.actor, { x: sq(p.x), y: sq(p.y) }, { tiller: !!at });
   return r.error ?? r.line;
 }

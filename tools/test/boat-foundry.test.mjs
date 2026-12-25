@@ -13,6 +13,7 @@ const hurts = [];
 globalThis.MalusFight = { hurt: async (td, words) => { hurts.push(`${td.name}: ${words}`); return { text: `${td.name} hurt.` }; } };
 const gundrik = actor("Gundrik Gimlisnev", { type: "character", owners: ["u1"], species: "Dwarf", skills: { Row: 5, Swim: 5 }, move: 3 });
 const lambert = actor("Lambert Georgroch", { type: "character", owners: ["u2"] });
+for (const a of [gundrik, lambert]) a.system.characteristics = { ...a.system.characteristics, t: { value: 30, bonus: 1 } };
 // a river sixteen squares wide, running south, dry ground west of x 1000 and east of x 2600
 const WATER = [[[1000, 0], [2600, 0], [2600, 4000], [1000, 4000]]];
 const river = (name, more = {}) => { const f = scene(name, { water: WATER, current: "s", ...more }); canvas.scene = f; game.scenes.active = f; return f; };
@@ -103,14 +104,16 @@ test("getting off is for dry ground; a jump is a Swim Test, and someone who cann
   assert.equal(await drag(riki, l, { x: 700, y: 1000 }), false, "nor over the water by a drag");
   const c = combat(f, [g, l]);
   await click(riki, lambert, "bjump", v);
-  assert.match(said.at(-1), /Lambert jumped off Deep boat into the water\. Lambert is in the water and cannot swim/);
+  assert.match(said.at(-1), /Lambert jumped off Deep boat into the water\. Lambert is in the water and cannot swim: 1 Round on the breath they took, then 1 Wound each Round/);
   assert.deepEqual([aboard(l), inWater(l).under], [null, true]);
   assert.ok(whispers.some((w) => /you cannot swim/.test(w.content)));
   await newRound(c, 2);
+  assert.deepEqual([hurts, inWater(l).air], [[], 0], "a breath taken in time lasts a Round for each Toughness Bonus");
+  await newRound(c, 3);
   assert.deepEqual(hurts, ["Lambert Georgroch: 1, ignores armour and toughness, drowning"]);
   await click(dustin, gundrik, "bjump", v);
   assert.deepEqual([given.at(-1).skill, given.at(-1).asker, inWater(g).under], ["Swim", "boat_swim", false]);
-  assert.match(await handlers.boat_swim({ entry: given.at(-1), actor: gundrik, result: { ok: false, sl: -3 } }), /Gundrik goes under \(-3 SL\)/);
+  assert.match(await handlers.boat_swim({ entry: given.at(-1), actor: gundrik, result: { ok: false, sl: -3 } }), /Gundrik goes under \(-3 SL\): 1 Round on the breath they took/);
   assert.equal(inWater(g).under, true);
   await l.update({ x: 600, y: 1000 }); await wait();
   assert.equal(inWater(l), null, "on dry ground");
@@ -312,4 +315,46 @@ test("an owned boat comes along where there is water, and is moored where there 
   await click(dustin, gundrik, "vbring", a);
   const v = f.tokens.find((t) => t.actorId === a.id);
   assert.ok(v && v.x >= 1000 && v.x < 2600, "on the water beside them");
+});
+
+test("the boom: a Dodge, or it strikes and may sweep someone over the side, unready and into the river", async () => {
+  const f = river("Boom"), v = token(f, boat("Heron", "Fishing Skiff"), 1500, 1000), l = token(f, lambert, 1500, 1000);
+  await globalThis.MalusAboard.board(l, v);
+  rolls(1);
+  assert.match((await Boat.river.hazard("Heron", { hazard: "boom", pcs: [lambert] }))[0], /Heron and .*boom.*The boom swings at Lambert: a Challenging \(\+0\) Dodge/);
+  assert.match(await handlers.boat_boom({ entry: given.at(-1), actor: lambert, result: { ok: false, sl: -1 } }), /The boom catches Lambert\. .*owes a Challenging \(\+0\) Athletics Test/);
+  assert.match(hurts.at(-1), /^Lambert Georgroch: \d+, roll, the boom$/);
+  assert.match(await handlers.boat_keep({ entry: given.at(-1), actor: lambert, result: { ok: false, sl: -1 } }), /Lambert is swept off Heron\. Lambert is in the water and cannot swim: caught unready/);
+  assert.deepEqual([aboard(l), inWater(l).under, inWater(l).air], [null, true, 0]);
+});
+
+test("bought: the Death on the Reik Companion's price and numbers on the Sea of Claws sheet, on the water beside its buyer; its broken parts mended before its Wounds; sold", async () => {
+  const src = { name: "Rowboat", type: "vehicle", img: "rowboat.webp", items: [], flags: {}, prototypeToken: { width: 1, height: 1, texture: { src: "rowboat.webp" } }, system: { status: { carries: { value: 1 }, wounds: { value: 0, max: 5 } }, characteristics: { t: { value: 5 } }, details: {} } };
+  const barge = { ...structuredClone(src), name: "Barge" };
+  game.packs.set("wfrp4e-soc.actors", { getIndex: async () => [{ _id: "r1", name: "Rowboat", type: "vehicle", system: { details: {} } }, { _id: "b1", name: "Barge", type: "vehicle", system: { details: {} } }], getDocument: async (id) => ({ toObject: () => structuredClone(id === "b1" ? barge : src) }) });
+  assert.deepEqual(await V.sheetFor("row boat"), { pack: "wfrp4e-soc.actors", id: "r1", name: "Row Boat", gc: 6, enc: 0, rarity: "common", from: Boat.PACK_TITLE ?? (await V.sheetFor("row boat")).from });
+  const f = river("Boatyard"), made = [], create = Actor.create; token(f, gundrik, 900, 1000);
+  Actor.create = async (d) => { made.push(structuredClone(d)); return create(d); };
+  const a = await V.paid({ vehicle: { pack: "wfrp4e-soc.actors", id: "r1", name: "Row Boat" }, actor: gundrik.id });
+  assert.equal(a.name, "Gundrik's Row Boat");
+  Actor.create = create;
+  const { system: sys, items, prototypeToken: pt } = made[0];
+  assert.deepEqual([sys.status.wounds.max, sys.characteristics.t.initial, sys.status.carries.max, items.map((i) => i.type), pt.texture.src, [pt.width, pt.height]], [10, 35, 60, ["vehicleRole"], "rowboat.webp", [2, 5]]);
+  const v = f.tokens.find((t) => t.actorId === a.id);
+  assert.ok(v && v.x >= 1000 && Math.max(v.width, v.height) === 5, "on the river");
+  assert.match(said.at(-1), /Gundrik.*'s Row Boat is theirs: "Gundrik's Row Boat" was made from the/);
+  await Boat.critical(a, { loc: "steering" });
+  await a.update({ "system.status.wounds.value": 3 });
+  const mend = () => V.mend({ who: "Gundrik Gimlisnev", id: `m${Math.random()}`, op: "mend", vehicle: a.name, skill: "Trade (Boatbuilding)", ok: true, sl: 2 });
+  assert.match(await mend(), /Gundrik mended the steering of Gundrik's Row Boat/);
+  assert.deepEqual([Boat.stateOf(a).rudderless, a.system.status.wounds.value], [false, 3]);
+  globalThis.Roll = class { async evaluate() { this.total = 4; return this; } async toMessage() {} };
+  assert.match(await mend(), /6 Wounds/);
+  assert.equal(a.system.status.wounds.value, 9);
+  const b = await V.paid({ vehicle: { pack: "wfrp4e-soc.actors", id: "b1", name: "Typical Barge" }, actor: gundrik.id });
+  assert.ok(!f.tokens.some((t) => t.actorId === b.id), "a barge is no token on another map");
+  assert.match(said.at(-1), /She is a map of her own: open \{place, map: "river-barge", boat: "Gundrik's Typical Barge"\}/);
+  assert.equal(V.forSale(gundrik, "typical barge").gc, 225);
+  await V.sold(gundrik, a.id); await V.sold(gundrik, b.id);
+  assert.ok(!f.tokens.some((t) => t.actorId === a.id && !t.hidden), "put away with her sheet");
 });

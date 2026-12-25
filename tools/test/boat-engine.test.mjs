@@ -207,3 +207,27 @@ test("the panel's buttons for a boat", () => {
   assert.deepEqual(ops({ beside: true, aground: true }), ["bpull"]);
   assert.deepEqual(ops({ beside: true }), []);
 });
+
+test("what a Test is for tells the work: patching her, or pulling her off", () => {
+  assert.deepEqual(E.workOn("patching the Otter"), { op: "patch", what: "Otter" });
+  assert.deepEqual(E.workOn("Difficult, patching up Gundrik's Row Boat."), { op: "patch", what: "Gundrik's Row Boat" });
+  assert.deepEqual(E.workOn("pulling the Otter off the rocks"), { op: "pull", what: "Otter" });
+  assert.equal(E.workOn("mending the cart"), null);
+  assert.equal(E.workOn(undefined), null);
+});
+
+test("a patch that gives costs 1d10 less 4, and never mends her", () => {
+  assert.deepEqual([1, 4, 5, 10].map(E.patchCosts), [0, 0, 1, 6]);
+});
+
+test("a fire that is out leaves her state, and old flags or none read as a sound boat", () => {
+  assert.deepEqual(E.stateOf({ fires: { hull: 0, sail: 2 } }).fires, { sail: 2 });
+  const none = E.stateOf(undefined);
+  assert.deepEqual([none.holes, none.fill, none.warned, none.sunk, none.fires], [[], 0, false, false, {}]);
+});
+
+test("her pace on a map is worded with the river's share, and her quickest way is the one a chase counts", () => {
+  assert.equal(E.B.pace("Otter", 8, "s"), "Otter: 8 yards a Round (10.4 with the river, 5.6 against it)");
+  assert.equal(E.B.pace("Otter", 8, null), "Otter: 8 yards a Round");
+  assert.deepEqual(["Row Boat", "Fishing Skiff", "Patrol Boat"].map((n) => E.paceMost(E.BOATS.find((b) => b.name === n))), [4, 6, 9]);
+});
