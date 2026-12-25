@@ -586,6 +586,16 @@ Where the code settled what the brief left open:
   is an attack on that person); shots, hazards and collisions may find someone.
 - **The wind** counts for a boat under sail alone: a rowed one gets no wind roll. The -10 is a calm's, the -20 a torn rig's.
 - **No own Encumbrance is printed** for a boat, so pulling one off counts what is in her, and the shop's line says "Enc 0".
+- **The DM's boats keep their own hurts each** (found on the PC): a boat nobody owns is unlinked, so two skiffs share no Wounds and
+  one cast again is whole; a player's own boat is linked, and her sheet keeps what happened to her.
+- **Told to go to someone ashore,** she comes as near as the water lets her and that counts as there. A straight course over a
+  bend of land stops her at the bank, and the DM's line says so.
+- **Her picture:** Sea of Claws gives its boats a round badge (a ship from the side), which shows no heading: it is never turned
+  or stretched (`points: "none"`). A picture drawn from above, chosen by someone, turns with her.
+- **The Patrol Boat keeps her sheet's own Wounds, Carries and price:** its traits (Armoured 2, Sturdy 2) raise them to what both books
+  print (120, 80, 655). Code writes only what is still short: Toughness 60, Move 9.
+- **A boat whose sheet gives no Move** (a Critical's own effect, such as a mast lost) is not sailed on: the DM hears what lies on
+  her sheet and that she can be rowed. A gale and a current still take her.
 
 **The two reviews (2026-12-25)** found, and the code now has: a boat that heeled over sank everyone in the same breath, with no
 word to jump; a hole on a journey warned and named nobody; an owned barge's marker left the tiller for the nearest water, and a

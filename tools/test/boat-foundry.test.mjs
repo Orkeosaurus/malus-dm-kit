@@ -202,6 +202,20 @@ test("a hit finds a part: someone aboard, or her hull with a Critical drawn from
   assert.equal(state(v).rudderless, true);
 });
 
+test("a Critical that takes her oars or her sail: only one with no other way left drifts", async () => {
+  const row = (name) => ({ name, formula: "1d10", results: [{ range: [1, 10], name }] });
+  game.tables = { getName: (n) => ({ "Critical Hits - Oars": { ...row("Shattered Oars"), name: n }, "Critical Hits - Rigging": { ...row("Mast Shattered"), name: n } })[n] ?? null };
+  try {
+    const { v } = await rowedOut("Oarless");
+    rolls(5);
+    assert.match(await Boat.critical(v.actor, { loc: "oars" }), /Her oars are gone: Oarless boat only drifts/, "a row boat");
+    const ship = { ...v.actor, name: "Wolf of the Sea", system: { ...v.actor.system, details: { move: { sail: { value: 7 }, oars: { value: 4 } } } }, flags: { world: {} } };
+    const has = async (loc, re) => { rolls(5); assert.match(await Boat.critical(ship, { loc }), re, loc); };
+    await has("oars", /Her oars are gone: .* has only her sail until she has others/);
+    await has("rigging", /Her sail and rigging are gone: .* only drifts until she is rigged again/);
+  } finally { delete game.tables; }
+});
+
 test("a shot: small arms trouble the timbers little, but may strike someone aboard; a big gun keeps the part it found", async () => {
   const { v } = await rowedOut("Shot");
   rolls(3, 1);
