@@ -121,6 +121,34 @@ test("what blocks the way is named in plain words, and a painted wall is not tak
   assert.equal(across(barrel, { name: "the yard wall", wall: true, poly: rect(0, 480, 1000, 20) }), "the way is blocked by the yard wall");
 });
 
+test("the solid named is the one that must go for the way to open, not one that only touches it", () => {
+  const map = (...solids) => E.prepare({ bounds: { x: 0, y: 0, w: 1000, h: 600 }, size: S, yards: 2, walls: [], tokens: [], solids });
+  const river = { name: "the river", poly: rect(500, 0, 100, 600) }, cart = { name: "a cart", poly: rect(430, 200, 80, 100) };
+  assert.equal(map(cart, river).route(at(150, 250), at(850, 250), 1).why, "the way is blocked by the river");
+  // a gap too thin to squeeze through is no way, wherever it lies on the engine's own grid
+  for (let y = 240; y < 265; y += 2) {
+    const r = map({ poly: rect(500, 0, 60, y) }, { poly: rect(500, y + 8, 60, 600) }).route(at(150, 250), at(850, 250), 1);
+    assert.ok(!r.ok && /too narrow|blocked by furniture/.test(r.why), `gap at ${y}: ${JSON.stringify(r)}`);
+  }
+});
+
+test("a squeezing walker never slips through a slanted wall or a locked door", () => {
+  const map = (slant = {}) => ({ bounds: { x: 0, y: 0, w: 1200, h: 600 }, size: S, yards: 2, tokens: [],
+    walls: [W(500, 0, 500, 268), W(500, 331, 500, 600), W(500, 268, 500, 331, { id: "gap", door: 1, ds: 1 }), W(550, 450, 850, 150, slant)] });
+  walks(map(), at(250, 300), at(750, 350));
+  const locked = { id: "slant", door: 1, ds: 2, name: "the slanted door" }, r = E.prepare(map(locked)).route(at(250, 300), at(850, 250), 1);
+  assert.ok(r.ok ? !r.doors.some(d => d.id === "slant") : /locked/.test(r.why), JSON.stringify(r));
+  let rnd = 77; const f = () => { rnd = (rnd * 1103515245 + 12345) & 0x7fffffff; return rnd / 0x7fffffff; };
+  let ok = 0;
+  for (let i = 0; i < 300; i++) {
+    const m = { bounds: { x: 0, y: 0, w: 800, h: 600 }, size: S, yards: 2, grid: { square: true }, tokens: [], solids: [], walls: Array.from({ length: 2 + (i % 5) }, () => {
+      const x = Math.round(f() * 800), y = Math.round(f() * 600), a = f() * 6.283, L = 150 + f() * 400; return W(x, y, Math.round(x + Math.cos(a) * L), Math.round(y + Math.sin(a) * L)); }) };
+    const eng = E.prepare(m), spots = [at(50, 50), at(750, 50), at(50, 550), at(750, 550), at(450, 250)].filter(p => !eng.free(p, 1).length);
+    for (const b of spots.slice(1)) { const w = eng.route(spots[0], b, 1); if (w.ok) { ok++; assert.deepEqual(wrongSteps(m, w), [], JSON.stringify({ walls: m.walls.map(x => x.c), path: w.path })); } }
+  }
+  assert.ok(ok > 400, `only ${ok} walks tried`);
+});
+
 // a store room 5 squares by 4 with crates right across its south-east corner square
 const store = (more = {}) => ({
   bounds: { x: 0, y: 0, w: 1000, h: 800 }, size: S, yards: 2, grid: { square: true }, marked: true, tokens: [],
@@ -154,6 +182,44 @@ test("the nook is used when it is all the floor left, and when it is where someb
   const named = E.prepare(store({ spots: [{ name: "behind the crates", at: NOOK }] })).place({ at: "behind the crates" }, ROLES);
   assert.ok(same(named.points[0], NOOK), JSON.stringify(named));
   assert.ok(same(E.prepare(store()).place({ at: { x: NOOK.x, y: NOOK.y } }, ROLES).points[0], NOOK));
+});
+
+test("people spread through a room leave the nook empty while a square is open", () => {
+  const map = { bounds: { x: 0, y: 0, w: 1000, h: 600 }, size: S, yards: 2, grid: { square: true }, marked: true, tokens: [],
+    walls: [W(100, 100, 600, 100), W(600, 100, 600, 500), W(600, 500, 100, 500), W(100, 500, 100, 100)], solids: [{ name: "a shelf", poly: rect(390, 100, 20, 400) }],
+    rooms: [{ name: "store", at: at(250, 250) }], areas: [], spots: [] };
+  for (let seed = 1; seed <= 40; seed++) {
+    const got = E.prepare(map).nearestFree(at(250, 250), 4, 1, { region: E.prepare(map).regionAt(at(250, 250)), spread: true, seed });
+    assert.deepEqual([got.length, got.filter(p => p.x > 400)], [4, []], `seed ${seed}`);
+  }
+});
+
+// a taproom with a round bar closed all the way round in its very middle, and two tables, one shut in by crates
+const roundBar = () => ({
+  bounds: { x: 0, y: 0, w: 1000, h: 1000 }, size: S, yards: 2, grid: { square: true }, marked: true, tokens: [],
+  walls: [W(100, 100, 400, 100), W(400, 100, 500, 100, { id: "door", door: 1, ds: 1 }), W(500, 100, 900, 100), W(900, 100, 900, 900), W(900, 900, 100, 900), W(100, 900, 100, 100)],
+  solids: [[320, 320, 360, 60], [320, 620, 360, 60], [320, 380, 60, 240], [620, 380, 60, 240]].map(b => ({ name: "the round bar", poly: rect(...b) })).concat(
+    [{ name: "crates", poly: rect(100, 640, 220, 40) }, { name: "crates", poly: rect(300, 680, 40, 220) }, { name: "a table", poly: rect(215, 815, 70, 70) }, { name: "a table", poly: rect(815, 815, 70, 70) }]),
+  rooms: [{ name: "taproom", at: at(500, 500) }], areas: [], ways: [{ name: "the lane", at: at(450, 50) }],
+  spots: [{ name: "inside the bar", at: at(500, 500), kind: "bar-back", cap: 1 }, { name: "the shut table", at: at(250, 850), kind: "seat", seats: [at(250, 750), at(150, 850)] },
+    { name: "the open table", at: at(850, 850), kind: "seat", seats: [at(750, 850), at(850, 750)] }]
+});
+const inBar = p => p.x > 380 && p.x < 620 && p.y > 380 && p.y < 620;
+
+test("the middle of a room is not a spot somebody asked for: nobody is put inside a closed bar, but its barkeep", () => {
+  for (const req of [{ n: 3 }, { role: "guard" }, { at: "taproom" }, { at: "taproom", n: 4, side: "neutral" }, { role: "patron", at: "taproom", n: 3, side: "neutral" }]) {
+    const { points } = E.prepare(roundBar()).place(req, ROLES);
+    assert.ok(points.length === (req.n ?? 1) && !points.some(inBar), `${JSON.stringify(req)}: ${JSON.stringify(points)}`);
+  }
+  for (const req of [{ role: "barkeep" }, { at: "inside the bar" }]) assert.ok(inBar(E.prepare(roundBar()).place(req, ROLES).points[0]), JSON.stringify(req));
+});
+
+test("nobody is seated at a table shut in by crates, unless it was asked for by name", () => {
+  const shutIn = p => p.x < 300 && p.y > 680;
+  const three = E.prepare(roundBar()).place({ role: "patron", n: 3, side: "neutral" }, ROLES).points;
+  assert.deepEqual([three.length, three.filter(shutIn)], [3, []]);
+  assert.ok(three.some(p => p.x > 700 && p.y > 700), `somebody at the open table: ${JSON.stringify(three)}`);
+  assert.ok(shutIn(E.prepare(roundBar()).place({ at: "the shut table" }, ROLES).points[0]));
 });
 
 test("a river's far bank and a deck with its own way in are ground like any other, not a nook", () => {

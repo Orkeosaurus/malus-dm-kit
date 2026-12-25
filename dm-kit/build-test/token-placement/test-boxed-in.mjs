@@ -7,7 +7,7 @@
 // Needs: Foundry up with the Malus world, the hidden "Claude" login, no player in the game, the push deployed
 // (placement.js, map-catalogue.json). Run it from the clone's top folder. It backs the world up first, plays no music,
 // and works in the sandbox only, on "zz Boxed-in test", a fresh copy of the inn the hub is made from (seven-rays-inn):
-//   1  a bandit put in each corner by the west bedroom's bed, where he was "walled off", walks out to the yard
+//   1  a bandit put in three corners round the west bedroom's bed, where he was "walled off", walks out to the yard
 //   2  a smith walks out of the smithy over its ramp, which was marked as furniture
 //   3  a horse of two squares is still refused at the inn's doors, and is told they are too narrow, not that a wall is in the way
 //   4  three people cast into that bedroom each walk out again
@@ -32,20 +32,20 @@ const bin = () => inPage(async ({ T, by }) => {
 }, { T, by: BY });
 
 await table();
+try {
+  const bk = (await import(pathToFileURL(path.resolve("tools/world-cli/pc.mjs")).href)).backupWorld();
+  check(!!bk?.path, "0. the world is backed up before anything changes", bk);
+} catch (e) { fail("0. world backup", e.message); finish("test"); }
 if (process.argv.includes("--cleanup")) { info(await bin()); finish("clean-up"); }
 
 const live = await inPage(async () => {
   const get = async (f) => { const r = await fetch(`worlds/${game.world.id}/dm-helper/${f}?t=${Date.now()}`, { cache: "no-store" }); return r.ok ? r.text() : ""; };
   const [engine, maps] = await Promise.all([get("placement.js"), get("map-catalogue.json")]);
   delete globalThis.MalusPlacement;                    // the Scene Maker keeps its engine for a minute: take the new one
-  return { engine: engine.includes("cutOff"), maps: maps.includes("the closed inner gate") };
+  return { engine: engine.includes("inNook"), maps: maps.includes("the closed inner gate") };
 });
 check(live.engine && live.maps, "0. the new placement.js and map-catalogue.json are deployed", live);
 if (!live.engine || !live.maps) finish("test");
-try {
-  const bk = (await import(pathToFileURL(path.resolve("tools/world-cli/pc.mjs")).href)).backupWorld();
-  check(!!bk?.path, "0. the world is backed up before the test changes anything", bk);
-} catch (e) { fail("0. world backup", e.message); finish("test"); }
 
 info(await bin());                                      // a scene an earlier run kept
 const opened = await SM({ action: "open", map: "seven-rays-inn", time: "day", season: "spring", go: false, card: false, mood: null });
@@ -63,10 +63,11 @@ const where = (name) => inPage(({ T, name }) => {
 }, { T, name });
 const cast = (name, label, spot, more = {}) => SM({ action: "cast", who: [{ name, label, at: spot, hidden: false, side: "neutral", ...more }] });
 const walk = (who, to = "yard") => SM({ action: "move", who, to, open: true });
-const walked = (said) => /(walked|moved) [\d.]+ yards to/.test(said);
+const walked = (said) => /(walked|moved)[^\n]* yards to/.test(said);
 const outside = (p) => !!p && p.x > 2950;               // the inn's yard side (the inn itself ends at about 2,850)
 
-const CORNERS = [["the corner by the bedside table", 1344, 1216], ["the corner by the wardrobe", 1728, 1216]];
+// the first is where the Test Bandit stood when he was refused (#133's thread, picture pixels)
+const CORNERS = [["the corner by the bedroom's door", 1344, 960], ["the corner by the bedside table", 1344, 1216], ["the corner by the wardrobe", 1728, 1216]];
 for (const [i, [what, x, y]] of CORNERS.entries()) {
   const name = `zz Bandit ${i + 1}`, put = await cast("Human", name, at(x, y)), from = await where(name);
   check(!!from && Math.hypot(from.x - x, from.y - y) < 64, `1. a bandit stands in ${what}`, { put, from });

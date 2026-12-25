@@ -7,7 +7,7 @@
 //
 // <scene.json> is the pack scene as tools/marks/foundry_pack.py prints it (map art data: keep it out of the repo).
 // The entry is read from dm-kit/foundry/map-catalogue.json. Exit code 1 when a mark is wrong. A CUT line names ground
-// the marks close off and what does it: right for a river's far bank, wrong for a rug marked as part of a bed (#134).
+// the marks close off and what does it: right for a river's far bank, wrong for a ramp marked as furniture (#134).
 import { readFileSync, writeFileSync } from "node:fs";
 import { createRequire } from "node:module";
 import path from "node:path";
@@ -77,7 +77,7 @@ export function lintMarks(sc, entry) {
 }
 
 // the ground the map's furniture or water cuts off from the rest, squares counted with every door open: a river's far
-// bank belongs here, a rug marked as part of a bed or a ramp marked as furniture does not (boxed in, #134). Ground
+// bank belongs here, ground behind a ramp or steps marked as furniture does not (boxed in, #134). Ground
 // behind walls is left out: another floor drawn beside this one, a sealed cave.
 export function cutGround(sc, entry) {
   const { map, X, Y, size: S } = layout(sc, entry), eng = P.prepare({ ...map, grid: { square: true, x: 0, y: 0 } });
@@ -90,8 +90,8 @@ export function cutGround(sc, entry) {
     if (home) home.push(p); else pieces.push([p]);
   }
   const [main, ...rest] = pieces.sort((a, b) => b.length - a.length);
-  return rest.map(c => ({ squares: c.length, at: [Math.round(c[0].x - X), Math.round(c[0].y - Y)], words: eng.describe(c[0]), why: eng.route(c[0], main[0], 1, open).why }))
-    .filter(c => /blocked by/.test(c.why));
+  return rest.map(c => ({ squares: c.length, at: [Math.round(c[0].x - X), Math.round(c[0].y - Y)], words: eng.describe(c[0]), ...eng.route(c[0], main[0], 1, open) }))
+    .filter(c => c.solids).map(({ squares, at, words, why }) => ({ squares, at, words, why }));
 }
 
 const CAST = [["barkeep", 1, 1], ["patron", 4, 1], ["guard", 1, 1], ["horse", 2, 2], ["stablehand", 1, 1], ["merchant", 1, 1], ["smith", 1, 1],

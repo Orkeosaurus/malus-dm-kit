@@ -268,8 +268,8 @@ How a ready map gets its marks (cloud and PC together, players out):
    marked when its proof sheet has been looked at.
 4. Pictures and proof sheets never go into the repo (map art); the marks do.
 5. `node tools/marks/try-marks.mjs` prints a `CUT` line for ground the marks close off and names what does it. Look at
-   each: a river's far bank or a yard behind its shut gate is right; a rug marked as part of a bed, a ramp or a
-   flight of steps marked as furniture is a wrong mark (#134).
+   each: a river's far bank or a yard behind its shut gate is right; a ramp or a flight of steps marked as
+   furniture is a wrong mark (#134). A mark that only takes in too much (a bed with the rug before it) prints no line.
 
 ## Builds
 
@@ -282,11 +282,11 @@ instructions.
 for Dustin (R2-5).
 
 **Boxed in (#134, 2026-12-25):** a bandit beside a painted bed could never leave his corner and was told a wall was in
-the way. Now `route` looks for the roomy way first and then for one a person squeezes through (right along furniture,
-0.15 of a square from a wall; a horse gives up less); nobody is placed in a nook under 10 squares that furniture closes
-off while the room has open floor, unless that spot was asked for; a refusal names the door, the person, the furniture
+the way. Now `route` looks for the roomy way first and then for one a person squeezes through (a gap of 0.45
+of a square is always wide enough; a horse gives up less); nobody is placed in a nook under 10 squares that furniture closes
+off while the room has open floor, unless that spot was named (or is where the role works: a barkeep's bar); a refusal names the door, the person, the furniture
 or the water in the way, or says the way is too narrow. Wrong marks put right on the inn, the river barge and the keep.
-PC test: `dm-kit/build-test/token-placement/test-boxed-in.mjs`.
+Bigger closed-off ground (a far bank, a yard behind its gate) is a place like any other.
 
 **Later:** book scenes marked in prep when the campaign nears them; the digest warning.
 
@@ -340,6 +340,9 @@ In the PC step (docs/agents/pc-step.md; players out, world backup first), a test
   inside the pen wall and on no painted horse, Marta behind the bar, the notice board flat on a wall, nobody on a wall.
 - Timing: a `cast` of six stays under a second; `check` on the hub under two.
 - The test scenes are removed by the script's `--cleanup` after Dustin's OK, as in earlier builds.
+- Boxed in (#134): `node dm-kit/build-test/token-placement/test-boxed-in.mjs`: on a fresh copy of the inn a bandit walks
+  out of three corners round the west bedroom's bed, a smith out of the smithy, three guests out of that bedroom; a horse is
+  refused at the doors and told why. The scene is binned when all pass. Then `test-placement.mjs` once more.
 
 Finished (workflow rule 5) when the PC step has passed, it is pushed, the reply says what was
 checked, and project memory (`token-placement-design.md`) says it is live.
