@@ -368,12 +368,13 @@ try {
   await step(9, "the coach at a copy, who dodges and picks the square", async () => {
     await ready(wagon, 6, ROAD);
     await crewUp(wagon, { h: false });
-    // the coach driven at the copy, the coachman's d100 and the player's own given -> what became of it
+    // the coach driven at the copy, the coachman's d100 and the player's own given -> what became of it. The coachman has no
+    // Drive on their sheet, so their Turn's Test for that comes too, and takes a die of its own
     const meet = async (drives, dodges) => {
       const l0 = await ready(coach, 6, 22), nose = Math.max(...l0.team.map((t) => t.x + t.w)) / S;
       await put(H.token, nose + 3, 22);
       await startFight([coach.man, H.token, D.token]);
-      await forceTable([drives]);
+      await forceTable([drives, drives]);
       const a = await strike(`> Attack: ${COACH} on ${H.name}, ram`, [], /Dodge Test|did nothing|run into/), l1 = await still(coach.id), by = await lastTest((await tokActor(coach.man)));
       const t0 = Date.now(), h0 = await tok(H.token), b0 = await bodyOf(H.token);
       info(`9. ${await PH.rollOwed(H.id, "vehicle_dodge", dodges)}`);
@@ -381,12 +382,12 @@ try {
       info(`9. the coachman's Drive: ${J(by)}; the Dodge: ${J(own)}; ${line}`);
       return { a, line, by, own, h0, b0, b1: await bodyOf(H.token), squares: moved(l0, l1)[0] };
     };
-    const x = await meet(29, 1), wins = x.by && x.own ? opposedOutcome({ ...x.by, ok: true }, { ...x.own, ok: true }).winner === "a" : null;
+    const x = await meet(5, 99);
     check(x.squares === 3 && /Dodge Test is in their player's window/.test(x.a.told), "9. the coach is driven up to the copy, whose Dodge is their player's own", { told: x.a.told, squares: x.squares });
-    check(wins !== null && (wins ? / down for /.test(x.line ?? "") && x.b1.w < x.b0.w : /jumps clear/.test(x.line ?? "") && x.b1.w === x.b0.w), "9. Drive against Dodge: whoever has more SL wins it", { wins, by: x.by, own: x.own, line: x.line, w: [x.b0.w, x.b1.w] });
+    check(x.by?.roll === 5 && opposedOutcome(x.by, x.own).winner === "a" && / down for /.test(x.line ?? "") && x.b1.w < x.b0.w, "9. a Dodge that fails against a Drive that does not: run down", { by: x.by, own: x.own, line: x.line, w: [x.b0.w, x.b1.w] });
     await whole([H.token]);
-    const y = await meet(90, 1);
-    check(/jumps clear/.test(y.line ?? "") && same(await tok(H.token), y.h0) && y.b1.w === y.b0.w, "9. dodged: unhurt, and code moves no player's character", { line: y.line, by: y.by, own: y.own, w: [y.b0.w, y.b1.w] });
+    const y = await meet(60, 1);
+    check(y.by?.roll === 60 && /jumps clear/.test(y.line ?? "") && same(await tok(H.token), y.h0) && y.b1.w === y.b0.w, "9. dodged: unhurt, and code moves no player's character", { line: y.line, by: y.by, own: y.own, w: [y.b0.w, y.b1.w] });
     const whisper = await waitFor(() => PH.run(() => [...game.messages.contents].reverse().slice(0, 10).map((m) => m.content ?? "").find((c) => /move your token out of its way/.test(c)) ?? null), 10000);
     check(!!whisper, "9. their player is told to pick the square", whisper);
     await PH.drag(H.token, y.h0.x, y.h0.y + 2 * S);
