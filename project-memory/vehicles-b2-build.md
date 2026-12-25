@@ -1,30 +1,33 @@
 ---
 name: vehicles-b2-build
-description: #131 Build 2 (vehicle fights, rams, runaways, crashes): coded on its branch, PC step waits for his card
+description: #131 Build 2 (vehicle fights, rams, runaways, crashes): LIVE, PASSED 12-25; the Sandbox check is owed
 metadata:
   type: project
 ---
 
-Thread "Build driven vehicles Build 2", on Dustin's "Swarm it at 6" (12-24 05:31Z). **CODED, PUSHED, NOT on main, NOT tested in
-Foundry** (branch `claude/project-thread-tz0t1s`, main e271dae6 merged in). The PC step waits for his yes on the card posted 12-24
-~06:47Z, nothing else: the cart pictures passed at 47fcd016 and that thread has left the PC (06:55Z). Merge the newest main first.
+Thread "Build driven vehicles Build 2", on Dustin's "Swarm it at 6" (12-24 05:31Z); his yes to the PC test: "Yes to all" (12-25
+17:41Z). **LIVE, PASSED 12-25** (main 1077588b to 38560bd5; game code last changed at 9f3d0166). At 38560bd5: test-wrecks 66/0 (all 14
+steps), test-vehicles 94/0. Earlier the same day, before the last fix: mounted fights 43/0, skycraft 77/0, fight rules 172/0, table
+rules 38/0. PC free from ~20:20Z 12-25. #131 stays OPEN for Build 3 (river boats).
 
-**Checked in the cloud:** 2,522 node tests, 2,103 Python tests, code checker clean, both reviews settled, the PC test rehearsed 63/63.
+**Owed:** the Sandbox check (`node dm-kit/build-test/sandbox/test-check.mjs green`). It needs Dustin's Gamemaster window, which logged out
+at the reload and was not back that afternoon. Every run above had the hidden Claude login as the table, so nothing of this build has
+been seen with his own window open.
+
+**What the PC found, a real fault:** a runaway bolted again a moment after its driver had it in hand, and nobody aboard had a Get off
+button ([[token-update-traps]], a Condition coming off). Fixed at 9f3d0166. The other failures were the test's own: its wording for shots, a
+second Drive Test for an untrained coachman, someone still aboard, three items taken by their order.
 
 **Where:** `vehicle-wreck-engine.js` (pure rules), `vehicle-wreck.js` (the map), `fight-vehicle.js`, guide part `wrecks.md`, DM lines
-`> Do: in hand <vehicle>` and `> Do: crash <vehicle>`. All readings and the PC step's list: the brief
-`project-files/briefs/driven-vehicles.md`, "Build 2 as built".
-
-**PC step:** deploy, reload every GM window, restart the bridge (`do_lines.py`, `pages.py` changed), then
-`node dm-kit/build-test/vehicles/test-wrecks.mjs` (`--only 3,8`, `--keep`, `--cleanup`) and the older tests the brief names. Watch first:
-Ablaze on a vehicle's sheet, an NPC bow's `called shot at the wheels` (step 7), a player's own window driving at someone.
+`> Do: in hand <vehicle>` and `> Do: crash <vehicle>`. All readings: the brief `project-files/briefs/driven-vehicles.md`, "Build 2 as built".
+Test: `node dm-kit/build-test/vehicles/test-wrecks.mjs` (~8 min; `--only 3,8`, `--keep`, `--cleanup`).
 
 **Rehearsing a PC test in the cloud works, reuse it for Build 3:** `/mnt/project-files/vehicles-rehearsal/` holds a stand-in (module
 hooks, a small world, two player windows) that runs the real test script against the real vehicle code in 11 seconds. Copy it to
-`/tmp/rehearse/`, then `bash run.sh`. It found three slips in the test before the PC did (a vehicle's face, size and rotation set
-apart; a rider left aboard; two strikes in one tick). It proves the script and the rules, never Foundry itself.
+`/tmp/rehearse/`, then `bash run.sh`. It found three slips before the PC did. It proves the script and the rules, never Foundry itself:
+where the PC disagrees, first make the stand-in do what Foundry did, then fix.
 
 **A new line in the sandbox's test-card.json** needs a practice scenario or a reason in `dm-kit/practice/not-practiced.json`, or two
 suites fail.
 
-Related: [[vehicles-b1-build]], [[vehicles-design]], [[token-update-traps]], [[sailing-build]], [[build-queue]]
+Related: [[vehicles-b1-build]], [[vehicles-b3-build]], [[vehicles-design]], [[token-update-traps]], [[sailing-build]], [[build-queue]]
