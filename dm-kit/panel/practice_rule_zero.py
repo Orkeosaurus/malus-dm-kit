@@ -50,12 +50,12 @@ def judge_part(part):
             "not in this part of the transcript. These cuts are not findings of yours.\n" + "\n".join(rows) + "\n")
 
 
-def verdicts(answer, before=None):
-    """The judge's {"<number>": verdict}, over the answers of an earlier half."""
+def verdicts(answer, before=None, among=VERDICTS):
+    """The judge's {"<number>": verdict}, over the answers of an earlier half. among: the verdicts, the winning one first."""
     out = dict(before or {})
     for k, v in (answer if isinstance(answer, dict) else {}).items():
         k = str(k).strip()
-        if v in VERDICTS and k.isdigit() and (k not in out or VERDICTS.index(v) < VERDICTS.index(out[k])):
+        if v in among and k.isdigit() and (k not in out or among.index(v) < among.index(out[k])):
             out[k] = v
     return out
 

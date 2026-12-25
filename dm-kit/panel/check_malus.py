@@ -565,6 +565,26 @@ def check_rule_zero(c, st, get=get_json):
                   + ("Warm. " if r.get("ready") else "It warms up with the DM's first turn. ") + counts)
 
 
+def check_vote(c, st, get=get_json):
+    """The MAGI vote on big calls (2026-12-24, brief magi-vote.md, #113): its switches and tonight's votes by kind. Never a
+    word of a vote: a plot vote's are the story's secret."""
+    name = "The MAGI vote (big calls)"
+    if st.get("health") is None:
+        return result("vote", name, "info", "Can't tell: the DM isn't running.")
+    try:
+        r = get(c["bridge_url"] + "/magi") or {}
+    except Exception as e:
+        return result("vote", name, "warn", f"The bridge didn't answer ({e.__class__.__name__}).",
+                      "Nothing to do before play: the DM decides big calls alone. Tell Claude if it stays.")
+    v, says = r.get("magi") or {}, {"off": "off", "watch": "watching only", "on": "on"}
+    if all(v.get(m) == "off" for m in ("tutorial", "campaign")):
+        return result("vote", name, "info", "It is switched off in panel\\magi-config.json: the DM decides big calls alone.")
+    n = {k: sum((x or {}).get(k, 0) for x in (r.get("tonight") or {}).values()) for k in ("death", "ruling", "plot")}
+    held = ", ".join(f"{n[k]} {word}{'' if n[k] == 1 else 's'}" for k, word in (("death", "death"), ("ruling", "ruling"), ("plot", "plot turn")))
+    return result("vote", name, "ok", f"Sandbox {says.get(v.get('tutorial'), '?')}, campaign {says.get(v.get('campaign'), '?')}. "
+                  + (f"Voted on tonight: {held}." if any(n.values()) else "No vote yet tonight."))
+
+
 def check_fight(c, st, guide=None, config=None, head=None, get=get_json):
     """The fight desk (2026-11-21, brief haiku-fights-and-help.md, issue #33): every section its guide is cut from is still
     in the DM's guide, its look-ups and its head file are there, read from the files (so it shows with the bridge down too); the bridge's
@@ -1121,7 +1141,7 @@ def check_versions(c, st, last):
 
 
 ORDER = ["foundry", "backup", "repo", "disk", "bridge", "claude", "gm", "inside", "mcp", "voice", "log", "notes", "net", "music", "rules",
-         "local", "hand", "gate", "rulezero", "fight", "rolls", "blows", "gather", "do", "marks", "space", "sandbox", "world", "ranges", "encounters", "adventures", "lookups", "cards", "meaning", "tone", "tastes", "practice", "players", "versions"]
+         "local", "hand", "gate", "rulezero", "vote", "fight", "rolls", "blows", "gather", "do", "marks", "space", "sandbox", "world", "ranges", "encounters", "adventures", "lookups", "cards", "meaning", "tone", "tastes", "practice", "players", "versions"]
 
 
 def run_checks(c, st, last, speak, only=None, voice_done=False):
@@ -1130,7 +1150,7 @@ def run_checks(c, st, last, speak, only=None, voice_done=False):
         "claude": check_claude, "gm": check_gm, "inside": check_inside, "mcp": check_mcp,
         "voice": lambda c, st: check_voice(c, st, speak and not voice_done), "log": check_action_log,
         "notes": check_notes, "net": check_internet, "music": check_music, "rules": check_rules, "local": check_local, "hand": check_hand,
-        "gate": check_gate, "rulezero": check_rule_zero, "fight": check_fight, "rolls": check_rolls, "blows": check_blows, "gather": check_gather, "do": check_do,
+        "gate": check_gate, "rulezero": check_rule_zero, "vote": check_vote, "fight": check_fight, "rolls": check_rolls, "blows": check_blows, "gather": check_gather, "do": check_do,
         "marks": check_marks, "space": check_space, "sandbox": check_sandbox, "world": check_world, "ranges": check_ranges, "encounters": check_encounters,
         "adventures": check_adventures, "lookups": check_lookups, "cards": check_cards, "meaning": check_meaning, "tone": check_tone, "tastes": check_tastes,
         "practice": check_practice,

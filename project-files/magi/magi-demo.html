@@ -76,6 +76,16 @@ main{max-width:1000px;margin:0 auto;padding:4px max(16px,2vw) 8px}
 #feed i.approval{color:var(--grn)}#feed i.opposite{color:var(--red)}#feed i.reservation{color:#f2b81e}#feed i.discussion{color:var(--blue)}
 #feed em{font-style:normal;color:var(--dim);font-size:13px}
 #feed .none{display:block;color:var(--dim)}
+#vote{margin-top:14px;border-top:1px solid var(--or);padding-top:8px}
+#vote[hidden]{display:none}
+#vote h2{margin:0 0 4px;font:16px var(--mono);color:var(--or)}
+#vote p{margin:0 0 6px;font-size:17px;overflow-wrap:anywhere}
+#vote ul{list-style:none;margin:0;padding:0}
+#vote li{display:grid;grid-template-columns:7.6em 3.2em minmax(0,1fr);gap:8px;padding:5px 0;border-bottom:1px solid #22180c;font-size:15px;align-items:baseline;overflow-wrap:anywhere}
+#vote li.op{grid-template-columns:1.4em minmax(0,1fr);color:var(--dim)}
+#vote li.op.won{color:var(--grn)}
+#vote i{font:13px var(--mono);padding:0 5px;border:1px solid currentColor;justify-self:start}
+#vote i.approval{color:var(--grn)}#vote i.opposite{color:var(--red)}#vote i.reservation{color:#f2b81e}#vote i.discussion{color:var(--blue)}
 .note{color:var(--dim);font-size:14px;margin:8px 0 0}
 button{font:15px var(--mono);color:var(--or);background:#000;border:1px solid var(--or);min-height:44px;padding:0 14px;cursor:pointer}
 button:hover{background:#1c1206}
@@ -139,6 +149,7 @@ footer{max-width:1000px;margin:0 auto;padding:10px max(16px,2vw) 18px;display:fl
   <div class="rd" id="r-casper" data-s="unknown"><b>CASPER • 3</b><span class="who">The woman · Sonnet 5.5 · drama, voices, twists</span><span class="st">NO SIGNAL</span><span class="do"></span><span class="last"></span><span class="chip" hidden></span></div>
   <div class="rd" id="r-melchior" data-s="unknown"><b>MELCHIOR • 1</b><span class="who">The scientist · local model · rules, dice, notes</span><span class="st">NO SIGNAL</span><span class="do"></span><span class="last"></span><span class="chip" hidden></span></div>
  </section>
+ <section id="vote" aria-label="The last vote of the MAGI" hidden><h2 id="vt-h"></h2><p id="vt-q"></p><ul id="vt-o"></ul></section>
  <section id="feedwrap" aria-label="Recent jobs">
   <h2>LOG</h2>
   <ul id="feed"><li class="none">No jobs yet.</li></ul>
@@ -188,7 +199,7 @@ const JOBS = { player: "answered the table", raw: "answered the table", chat: "a
   fix: "fixed a reply", refresh: "fresh conversation", squeeze: "squeezed its notes", whisper: "answered a private line",
   test: "a test turn", gate: "sorted a typed line", help: "Table help", fight: "closed a fight",
   "roll:tell": "told a roll", "roll:nudge": "wrote a quiet nudge", "roll:watch": "told a tripped watch", "roll:back": "handed a roll back",
-  rulezero: "checked the DM's words" };
+  rulezero: "checked the DM's words", "magi:melchior": "weighed a big call", "magi:balthasar": "weighed a big call" };
 const HAND = { quiet: "quiet-table check", score: "picked the music", music: "picked the music", meet: "spotted a new face",
   reply: "picked music and names", test: "answered Check Malus", help: "Table help", tastes: "read a player's tastes", scribe: "wrote notes for Melchior",
   notes: "wrote notes for Melchior", story: "wrote the story so far" };
@@ -199,7 +210,7 @@ const store = { get(k, d) { try { const v = localStorage.getItem("magi." + k); r
 let CFG = { ...DEF, ...store.get("cfg", {}) };
 const use = (n) => (window.claude && window.claude.use ? window.claude.use(n).catch(() => null) : Promise.resolve(null));
 
-const S = { src: "none", srcText: "No data yet", minds: {}, recent: [], emerg: [], codes: { code: 0, file: "MAGI_SYS", ext: null } };
+const S = { src: "none", srcText: "No data yet", minds: {}, recent: [], emerg: [], codes: { code: 0, file: "MAGI_SYS", ext: null }, vote: null };
 let busySince = 0, downFor = 0, lastSign = 0, signedOut = false, lastSlow = 0, slow = {}, known = new Set(), actx = null;
 let D = null, live = false, docRef = null, lastWrite = 0, lastSent = "", demoOn = false, usageM = 0, tail = [];
 
@@ -238,6 +249,7 @@ function nightStart() {
 // The bridge's feed says the same (dm-kit/panel/magi.py); dm-kit/panel/tests/magi-lines.json holds the two together.
 function verdictOf(r, kind) {
   const did = String(r.did || r.how || ""), failed = !!(r.failed || r.error || kind === "refused" || did === "failed");
+  if (kind.startsWith("magi:")) return [failed ? "reservation" : "discussion", ""];     // a seat's call in a vote
   if (kind === "gate" && !failed) {
     const v = String(r.answer || "").trim().split(/\s+/)[0].toUpperCase();
     if (v === "DM") return ["discussion", "casper"];
@@ -255,8 +267,10 @@ function parseUsage(text) {
     let r; try { r = JSON.parse(line); } catch { continue; }
     if (!r || typeof r !== "object") continue;
     const kind = String(r.kind || "");
-    if (kind.startsWith("practice") || kind === "blow") continue;     // practice players and code are outside the MAGI
-    const mind = TURNS.includes(kind) ? "casper"                      // also a turn that failed before it had a model
+    // Practice players and code are outside the MAGI; a vote on `watch` is seen by nobody.
+    if (kind.startsWith("practice") || kind === "blow" || r.watch) continue;
+    const mind = kind.startsWith("magi:") ? kind.slice(5)             // a vote's seat, whichever model holds it
+      : TURNS.includes(kind) ? "casper"                               // also a turn that failed before it had a model
       : kind === "fight" ? "balthasar" : mindOf(r.model);             // the fight desk's closing line carries no model
     if (!mind || typeof r.t !== "number") continue;
     const [v, w] = verdictOf(r, kind);
@@ -268,6 +282,33 @@ function parseUsage(text) {
   codes = { code: out.filter((r) => r.t >= ns).length, file: file || "MAGI_SYS", ext };
   return out.reverse().slice(0, 14);
 }
+
+// The MAGI's last vote on a big call, or the one that runs (magi_vote.board, issue #113), from the feed or the mirror. A
+// death or a ruling comes in full; a plot vote, and any vote of the guided tutorial, as a kind and a count: Dustin plays too.
+const KINDS = { death: "death", ruling: "ruling", plot: "plot turn" };
+function voteOf(v) {
+  if (!v || typeof v !== "object" || !KINDS[v.kind] || !(+v.t > 0)) return null;
+  const out = { t: +v.t, kind: v.kind, mode: String(v.mode || ""), state: v.state === "running" ? "running" : "done", score: String(v.score || "") };
+  if (!v.question) return out;
+  out.question = String(v.question);
+  out.options = (Array.isArray(v.options) ? v.options : []).slice(0, 3).map(String);
+  if (Number.isInteger(v.option)) out.option = v.option;
+  if (v.votes && typeof v.votes === "object") {
+    out.votes = {};
+    for (const k of KEYS) {
+      const m = v.votes[k] || {};
+      out.votes[k] = { v: VERD.includes(m.v) ? m.v : "reservation", option: Number.isInteger(m.option) ? m.option : null, reason: String(m.reason || "") };
+    }
+  }
+  return out;
+}
+// A vote takes 15 s at most and its result stays on the blocks for 20: then they show their own work again.
+const VOTE_RUNS = 30, VOTE_SHOWS = 20;
+function voteNow(now) {
+  const v = S.vote, age = v ? now - v.t : Infinity;
+  return v && age < (v.state === "running" ? VOTE_RUNS : VOTE_SHOWS) ? v : null;
+}
+const letter = (i) => "ABC"[i] || "?";
 
 const COL = { working: "#48b6de", ready: "#48b6de", idle: "#3a8eae", off: "#2a0907", stale: "#1d4a5c", unknown: "#1d4a5c",
   approval: "#3fd47a", opposite: "#e8412e", reservation: "#f2b81e", discussion: "#7fd8f2" };
@@ -297,19 +338,31 @@ function render() {
   $("#code").textContent = `CODE:${c.code > 999 ? "999+" : pad(c.code)}`;
   $("#file").textContent = `FILE:${String(c.file || "MAGI_SYS")}`;
   $("#ext").textContent = `EXTENTION:${c.ext == null ? "---" : pad(c.ext)}`;
-  $("#delib").textContent = KEYS.some((k) => (S.minds[k] || {}).s === "discussion") ? "審議中" : "";
+  const vote = voteNow(Date.now() / 1000);
+  $("#delib").textContent = vote && vote.state === "done" ? vote.score.toUpperCase() : KEYS.some((k) => (S.minds[k] || {}).s === "discussion") ? "審議中" : "";
   $("#exmode").textContent = `EX_MODE:${em.length ? "ON" : "OFF"}`;
   $("#prio").textContent = `PRIORITY:${em.length ? "EMERGENCY" : "AAA"}`;
   $("#infotx").textContent = em.length ? "\u7dca\u6025" : "\u60c5\u5831";
   $("#magi").classList.toggle("alarm", em.length > 0);
   const q = S.recent[0];
-  $("#qst").textContent = (q ? `${(NAMES[q.mind] || "").toLowerCase()} > ${q.job}` : "awaiting query") + " |";
+  $("#qst").textContent = clip(vote ? (vote.question || KINDS[vote.kind]) + (vote.option === undefined ? "" : ` > ${vote.options[vote.option]}`)
+    : q ? `${(NAMES[q.mind] || "").toLowerCase()} > ${q.job}` : "awaiting query", 100) + " |";
+  renderVote(S.vote);
   $("#feed").innerHTML = S.recent.length
     ? S.recent.map((r) => `<li data-m="${esc(r.mind)}"><time>${esc(clock(r.t))}</time><b>${esc(NAMES[r.mind] || "")}</b><span>${esc(r.job)}</span>${VERD.includes(r.v) ? `<i class="${r.v}">${esc(WORD[r.v].split(" ")[0])}</i>` : "<i hidden></i>"}<em>${esc(r.mode || "")}</em></li>`).join("")
     : '<li class="none">No jobs yet.</li>';
   const src = $("#src"); src.dataset.k = S.src; src.textContent = S.srcText;
   $("#emerg").hidden = !em.length;
   $("#emlist").innerHTML = em.map((e) => `<li>${esc(e.text)}</li>`).join("");
+}
+function renderVote(v) {
+  $("#vote").hidden = !v;
+  if (!v) return;
+  $("#vt-h").textContent = ["VOTE", KINDS[v.kind], v.state === "running" ? "the MAGI are voting" : v.score, v.mode, ago(v.t)].filter(Boolean).join(" \u00b7 ");
+  $("#vt-q").textContent = v.question || "Its words stay with the story.";
+  $("#vt-o").innerHTML = (v.options || []).map((o, i) => `<li class="op${i === v.option ? " won" : ""}"><b>${letter(i)}</b><span>${esc(o)}</span></li>`).join("")
+    + (v.votes ? ["balthasar", "casper", "melchior"].map((k) => { const m = v.votes[k];
+      return `<li><b>${NAMES[k]}</b><i class="${m.v}">${esc(WORD[m.v].split(" ")[0])}</i><span>${m.option === null ? "no vote" : letter(m.option)}${m.reason ? ": " + esc(m.reason) : ""}</span></li>`; }).join("") : "");
 }
 function ctx() {
   try { actx = actx || new (window.AudioContext || window.webkitAudioContext)(); if (actx.state === "suspended") actx.resume().catch(() => {}); } catch (e) { actx = null; }
@@ -395,8 +448,19 @@ const LOOP = [
   [2.5, { balthasar: ["opposite", "a roll it could not tell"] }, ["balthasar", "failed to tell a roll", "opposite"]],
   [2, { balthasar: ["ready", "Gatekeeper warm"], melchior: ["off", "Resting"] }],
   [1.5, { balthasar: ["working", "picking the music"] }],
-  [2.5, { balthasar: ["approval", "picked the music"] }, ["balthasar", "picked the music", "approval"]]
+  [2.5, { balthasar: ["approval", "picked the music"] }, ["balthasar", "picked the music", "approval"]],
+  [4, { balthasar: ["discussion", "weighing a big call"], casper: ["discussion", "thinking \u00b7 campaign"], melchior: ["discussion", "holding a vote"] }, null, "running"],
+  [8, { balthasar: ["approval", "B: It drags the fallen man off"], casper: ["opposite", "A: It finishes him where he lies"], melchior: ["approval", "B: It drags the fallen man off"] }, null, "done"]
 ];
+const SAMPLE_VOTE = { kind: "death", mode: "campaign", score: "2 to 1", question: "The ogre stands over the fallen man. What does it do?",
+  options: ["It finishes him where he lies.", "It drags the fallen man off to its larder."], option: 1,
+  votes: { balthasar: { v: "approval", option: 1, reason: "The table gets a chase instead of a corpse." },
+    casper: { v: "opposite", option: 0, reason: "It is hungry, and nobody stands near." },
+    melchior: { v: "approval", option: 1, reason: "It eats at home, as its kind does." } } };
+function sampleVote(state) {
+  const { option, votes, score, ...asked } = SAMPLE_VOTE, t = Date.now() / 1000;
+  return voteOf(state === "running" ? { ...asked, t, state } : { ...SAMPLE_VOTE, t, state });
+}
 // A few earlier jobs, so the log isn't empty when the page opens.
 const EARLIER = [[240, "melchior", "looked up a rule", "approval"], [185, "balthasar", "sorted a typed line", "discussion", "casper"],
   [150, "casper", "answered the table", "approval"], [95, "balthasar", "told a roll", "approval"], [40, "casper", "answered the table", "approval"]];
@@ -409,12 +473,13 @@ function seed() {
 }
 let li = 0, drillOn = false, drillN = 0;
 function stepLoop() {
-  const [wait, set, job] = LOOP[li];
+  const [wait, set, job, vote] = LOOP[li];
   li = (li + 1) % LOOP.length;
   if (!drillOn) {
     for (const [k, [s, doing]] of Object.entries(set)) S.minds[k] = { ...(S.minds[k] || {}), s, doing };
     const mOff = S.minds.melchior?.s === "off";
     for (const k of KEYS) S.minds[k] = { ...(S.minds[k] || {}), chip: k === "melchior" && mOff ? "Balthasar standing in" : k === "balthasar" && mOff ? "Standing in for Melchior" : "" };
+    if (vote) S.vote = sampleVote(vote);
     if (job) {
       const r = { t: Date.now() / 1000, mind: job[0], job: job[1], mode: "campaign", v: job[2] || "", w: job[3] || "" };
       S.recent.unshift(r); S.recent.length = Math.min(S.recent.length, 14);

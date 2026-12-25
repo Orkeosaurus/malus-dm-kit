@@ -443,6 +443,18 @@ class TheTriggers(unittest.TestCase):
         self.assertEqual(P.events_in(["Bandit did not defend (Surprised). Hit, body: 9 damage, 5 after armour and Toughness."]), [])
         self.assertEqual(P.events_in(["- Hargin rolled Sail (Skycraft): 14 against 52 (+4 SL)"]), [])
 
+    def test_a_blow_held_for_the_vote_as_the_fight_code_writes_it(self):
+        """fight-words.js blowHeld and blowDecided (#113)."""
+        js = source("voice", "foundry-module", "malus-narrator", "fight-words.js")
+        for frag in ('`${TAG} "${f.what}" waits: the MAGI voted on it. ${f.text}', "`the MAGI's answer holds: ${f.foe} takes",
+                     "`the MAGI's answer holds: ${f.foe} leaves"):
+            self.assertIn(frag, js, "fight-words.js changed: update pages.TRIGGERS")
+        tag = "[Fight, from the DM Helper. Worked out and applied by code: do not apply anything yourself.] "
+        for line in ('"> Attack: Bandit 2 on Anna" waits: the MAGI voted on it. Bandit 2 leaves Anna lying.',
+                     '"> Attack: Bandit 2 on Anna" did nothing: the MAGI\'s answer holds: Bandit 2 takes Anna and does not strike.'):
+            self.assertEqual(P.events_in([tag + line]), ["magi_vote"], line)
+        self.assertEqual([p["file"] for p in P.load(KIT) if "magi_vote" in (p.get("event") or [])], ["guide/rules/magi.md"])
+
     def test_fight_lines_as_fight_js_writes_them(self):
         """fight-words.js deathblowNote, strayText, groupText and fallText (#108)."""
         js = source("voice", "foundry-module", "malus-narrator", "fight-words.js")
@@ -762,6 +774,7 @@ class TheWords(unittest.TestCase):
                            ("guide/rules/assistance.md", "[As Gundrik] I'll give Miri a hand with the lock."),
                            ("guide/rules/shooting-melee.md", "[As Miri] I shoot into the melee at the orc."),
                            ("guide/lights/darkness.md", "[As Miri] It's pitch black down here."),
+                           ("guide/rules/magi.md", "[As Gundrik] (DM, let the MAGI vote on that)"),
                            ("guide/fights/surprise.md", "[As Gundrik] We lie in wait by the ford and ambush them.")):
             self.assertTrue(P.words_match(parts[file], P.said_by(line), pcs), (file, line))
         self.assertFalse(P.words_match(parts["guide/rules/pc-vs-pc.md"], P.said_by("[As Gundrik] I attack the orc."), pcs))

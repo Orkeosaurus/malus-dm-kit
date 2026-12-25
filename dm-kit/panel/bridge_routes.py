@@ -222,6 +222,20 @@ one line a read, with the words: no page shows them.
                       the sandbox by the DM's road, while the test's switch is held
   POST /hand-state    users also carry species and career ("the dwarf" is Gundrik)
 
+The MAGI vote (2026-12-24, brief project-files/briefs/magi-vote.md, issue #113; magi_vote.py, bridge_vote.py): a big call
+(a death the DM would choose, a ruling, one of five plot turns) goes to three minds: the DM's own pick (Casper), a one-shot
+Haiku (Balthasar) and a one-shot Opus (Melchior's seat), 15 s at most. Two of three win and bind the DM. A death or a ruling
+puts one `> MAGI, 2 to 1: ...` line on top of its next reply; a plot vote is told to the DM alone, and no page, report or log
+line of the bridge quotes one. panel\\magi-config.json: off | watch (the DM's pick stands, the vote is only logged) | on, per
+mode. logs\\magi-votes.jsonl holds every word of every vote.
+  GET  /magi          its switches, the PC test's own, whether one runs, tonight's counts by kind
+  POST /magi          the DM's call, from the DM Helper's `magi` action: {mode, kind, question, options, pick, why, ...}
+                      (magi_vote.call has the fields) -> {ok, text: for the DM alone}, when the vote is over;
+                      {mode, by: "code", foe, pc, standing, facts, stopped?}  a foe's blow on an unconscious player
+                      character (malus-narrator/fight-finish.js) -> {ok, does: finish | leave | take | stopped | null, text};
+                      {mode, by: "code", warned: ms}  no vote -> {ok, heard: has a player spoken since that warning?}
+                      {mode, set: off|watch|on, seconds, limit?, minds?}  the PC test's own switch for a while
+
 The fight desk (2026-11-21, brief project-files/briefs/haiku-fights-and-help.md part A, issue #33; fight_desk.py): the DM's
 reply with "> Combat: start" carries a [fight brief] block, cut out like a whisper block. With the mode's switch on "haiku"
 (panel\\fight-config.json; Dustin's word only) and not a fight between PCs, a third conversation per mode takes the fight
@@ -451,6 +465,8 @@ class Handler(BaseHTTPRequestHandler):
             return self._send(200, B.gate_status())
         if self.path.startswith("/rule-zero"):
             return self._send(200, B.rule_zero_status())
+        if self.path.startswith("/magi"):
+            return self._send(200, B.vote_status())
         if self.path.startswith("/rolldesk"):
             return self._send(200, B.roll_status())
         if self.path.startswith("/blows"):
@@ -565,6 +581,9 @@ class Handler(BaseHTTPRequestHandler):
             if data.get("set") is not None:
                 return self._send(200, B.rule_zero_hold(data))
             return self._send(200, B.rule_zero_kill() if data.get("kill") else B.rule_zero_status())
+        if self.path == "/magi":                   # a vote of the MAGI (magi_vote.py, #113); set: the PC test's own switch
+            return self._send(200, B.vote_hold(data) if data.get("set") is not None else
+                              B.dm_for(data.get("mode", "campaign")).magi_op(data))
         if self.path == "/part-test":              # the PC step's test of the helpers' look-ups (#89 Build 2)
             return self._send(200, B.part_test(data))
         if self.path == "/quirks":                 # the helper will not roll this card after all (quirks.py, #96)

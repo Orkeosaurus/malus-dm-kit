@@ -1,0 +1,14 @@
+{
+ "tutorial": "watch",
+ "campaign": "off",
+ "seconds": 15,
+ "per_night": 12,
+ "seats": {
+  "melchior": "claude-opus-5-6",
+  "balthasar": "claude-haiku-5-5"
+ },
+ "effort": {
+  "melchior": "low",
+  "balthasar": "low"
+ }
+}

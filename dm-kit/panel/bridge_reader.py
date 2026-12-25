@@ -433,9 +433,11 @@ class ReaderPart:
         name = time.strftime("dm-%Y%m%d-%H%M%S") + ("-2" if follows else "")
         clip, voicing = B.unique_clip(name), False
         desk = (mark or {}).get("desk")
+        told = self._vote_top(desk)                 # code's "> MAGI" lines: on top, and never the Rule Zero check's to read
+        top = "".join(line + "\n\n" for line in told)
         if desk != "blow":
             if self.rule_zero_cfg()[0] == "cut":    # the voice does not wait for the check: these clips are used when
-                self._render_beats(clip, B.shown_beats(text, self.mode)[1])     # nothing is cut, and never named otherwise
+                self._render_beats(clip, B.shown_beats(top + text, self.mode)[1])     # nothing is cut, and never named otherwise
                 voicing = True
             kept = self._rule_zero(text, desk or ("fight" if self.turn_desk is not None else "reply"))
             if not kept:
@@ -443,7 +445,8 @@ class ReaderPart:
                 return ""
             if kept != text:
                 text, clip, voicing = kept, B.unique_clip(name), False
-        text, beats = B.shown_beats(text, self.mode)
+        text, beats = B.shown_beats(top + text, self.mode)
+        self._vote_told(told)
         seq = self.turn_do_seq if self.turn_do_seq is not None and self.turn_do_seq == self.turn_seq else None
         voiced = B.voiced_beats(beats)
         orders, self.turn_orders = self.turn_orders, None    # this piece's fight lines, played in the order written (#88)

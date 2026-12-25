@@ -20,7 +20,8 @@ function cut(from, to) {
 const board = new Function(`${cut("const KEYS = [", "const COL = {")}
 ${cut("function compute(", "async function sh(")}
 ${cut("// A job's verdict shows on its block", "// What counts as an emergency")}
-return { parseUsage, look: (sc, st, gate, feed, recent = []) => { S.recent = recent; return compute(sc, st, gate, feed); } };`)();
+return { parseUsage, voteOf, look: (sc, st, gate, feed, recent = []) => {
+  S.recent = recent; S.vote = voteOf(feed && feed.vote); return compute(sc, st, gate, feed); } };`)();
 
 test("a usage line is the same job on the page as in the bridge's feed", () => {
   for (const { line, is } of lines) assert.deepEqual(board.parseUsage(JSON.stringify(line)), is ? [is] : [], JSON.stringify(line));
@@ -58,4 +59,34 @@ test("a job just finished flashes its verdict, also with the feed", () => {
   const M = board.look(idle, idle, null, feed(), [done]);
   assert.deepEqual([M.balthasar.s, M.balthasar.doing], ["discussion", "handed a roll back"]);
   assert.deepEqual([M.casper.s, M.casper.doing], ["discussion", "taking it from Balthasar"]);
+});
+
+// The MAGI vote (issue #113): the feed's "vote" key, as magi_vote.board writes it.
+const asked = { kind: "death", mode: "campaign", question: "The brute stands over him. What does it do?",
+  options: ["It finishes him.", "It turns on the others."] };
+const voted = (t, more = {}) => ({ ...asked, t, state: "done", option: 1, how: "majority", score: "2 to 1", votes: {
+  melchior: { v: "approval", option: 1, reason: "Two still stand." }, balthasar: { v: "reservation", option: null, reason: "" },
+  casper: { v: "opposite", option: 0, reason: "It is cruel." } }, ...more });
+const states = (M) => ["melchior", "balthasar", "casper"].map((k) => M[k].s);
+
+test("while the MAGI vote every block is in discussion, also Melchior's with the local model off", () => {
+  const now = Date.now() / 1000;
+  const M = board.look(idle, idle, null, { ...feed(), vote: { ...asked, t: now - 3, state: "running" } });
+  assert.deepEqual(states(M), ["discussion", "discussion", "discussion"]);
+  const lost = board.look(idle, idle, null, { ...feed(), vote: { ...asked, t: now - 60, state: "running" } });     // the bridge died in it
+  assert.deepEqual(states(lost), ["off", "ready", "ready"]);
+});
+
+test("a finished vote flashes each mind's own vote for a while, over the jobs that made it", () => {
+  const now = Date.now() / 1000, job = { t: now - 1, mind: "melchior", job: "weighed a big call", mode: "campaign", v: "discussion", w: "" };
+  const M = board.look(idle, idle, null, { ...feed(), vote: voted(now - 2) }, [job]);
+  assert.deepEqual(states(M), ["approval", "reservation", "opposite"]);
+  assert.deepEqual([M.melchior.doing, M.balthasar.doing, M.casper.doing], ["B: It turns on the others.", "no vote", "A: It finishes him."]);
+  assert.deepEqual(states(board.look(idle, idle, null, { ...feed(), vote: voted(now - 40) })), ["off", "ready", "ready"]);
+});
+
+test("a plot vote is a kind and a count, whatever else the feed holds", () => {
+  const v = board.voteOf({ t: 5, kind: "plot", mode: "campaign", state: "done", score: "2 to 1" });
+  assert.deepEqual(v, { t: 5, kind: "plot", mode: "campaign", state: "done", score: "2 to 1" });
+  for (const bad of [null, "x", {}, { t: 5, kind: "other" }, { kind: "death" }]) assert.equal(board.voteOf(bad), null);
 });

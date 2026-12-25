@@ -3,8 +3,10 @@
 Design thread "Design the MAGI 2-of-3 vote" (Opus 5.6, 2026-12-23). One build in the cloud, in two pushes, each with its
 own PC step. Generic: it knows no campaign, place, PC or player.
 
-**Status: READY, 2026-12-23, not started.** Dustin took all eleven answers as recommended: (Q1) to (Q8) at 09:31 UTC, (Q9) to
-(Q11) at 19:33 UTC. A decision that came from a question carries its number. Don't ask them again. Spec issue: #113.
+**Status: ON MAIN since 2026-12-25 (624c097). PC step 1 (2026-12-25, 3:30 PM ET): the trial MISSED its bar with Balthasar on
+Haiku (the same answer in all runs on 10 of 24 cases, bar 18; every other line met), met it with Sonnet in that seat. So the
+sandbox's switch is `watch`, the campaign's `off`, and the seat's model is Dustin's to choose. The sandbox test: checks 0, 1,
+2, 4, 5 passed; check 3's killing blow and Fate note and check 6's page are owed a rerun (`--only 3,6`), see "PC step 1".**
 
 **Order:** queue item 31 (g). Push 1 (new files and the trial) shares nothing and can start as soon as a build slot is free.
 Push 2 shares `bridge*.py`, `fight-*.js`, `panel.js`, `dm-helper.js` and the guide: it waits until the Rule Zero check's push 2
@@ -301,3 +303,61 @@ Printed for Dustin: the bar, the times, the cost, and five deaths and rulings wi
 - The players see the line also when all three agree, so a voted ruling is always known as one.
 - A plot vote's result is never shown later either.
 - Twelve votes a night is a safety cap, not a target.
+
+## As built (both pushes, 2026-12-24, thread "Build the MAGI 2-of-3 vote", Opus 5.6)
+
+Reviewed on two axes (standards, spec) and fixed. Nothing here has run on the PC yet.
+
+**Files:** `magi_vote.py` (pure), `bridge_vote.py` (the bridge's part), `fight-finish.js` (the held blow), `practice_votes.py` (the
+practice report), `dm-kit/hand/magi/*.md`, `dm-kit/guide/rules/magi.md`, `tests/magi-cases.json`, `tests/run_magi_cases.py`.
+
+**The PC steps, in order:**
+
+    node dm-kit/build-test/magi-vote/trial.mjs                   12 min, about 216 short calls, no Foundry, no DM turn
+    node dm-kit/build-test/magi-vote/test-magi-vote.mjs          checks 0 to 6, about 15 min, 6 to 8 sandbox DM turns
+    node dm-kit/build-test/magi-vote/test-magi-vote.mjs --night  check 7, a practice night, about an hour
+
+The trial picks Opus's effort and Balthasar's model (`magi-config.json`: `effort`, `seats`). Bar met: `tutorial` to `on`,
+`campaign` stays `off`. The test holds its own switch through the bridge, so it doesn't need the config changed.
+
+**Readings the build chose:**
+
+- **A vote that fails kills nobody.** For code's own vote (a foe's `> Attack:` at an Unconscious PC) "the DM's pick stands" means
+  the line as it was written: with no quorum, past the night's cap, or with one mind against code's own voice and no third,
+  the blow is rolled as ever. Only two voices, or Balthasar's in a three-way split, make it a sure death.
+- **One death, one vote.** The DM's own `magi` call about a foe and an Unconscious PC is sent back: write the `> Attack:` line, code
+  holds it (`again: true` when it is something else). Another death by a foe's hand is told with "it does not land at once".
+- An answer holds until that PC's Unconscious, the fight or who is still standing changes. A warning given before
+  `> Combat: start` goes into the fight. Without a Turn to count by, the blow lands only once a player has spoken after it.
+- **No vote on a blow that could not land:** the foe is Engaged with somebody on their feet, down, Broken or Stunned. Code
+  refuses that line and names what stands in the way. An absent player's PC is refused whatever the switch says.
+- No vote for a shot into a group. The fallen one, or another who lies Unconscious, never counts as holding the foe.
+- **A vote in the answer to a whisper** stays private: no line for the table, no "The MAGI are voting", a count on the board.
+- On `watch` nobody waits for anything: a second call while one runs is simply not voted on.
+- Kept rulings: this conversation's votes, then its log, then the ruling cards. A question with another number in it ("a leap
+  of 9 yards") is another question. A ruling's note waits for the rules clerk when the call has a `rule`.
+- A page the clerk finds after a new session opened is in the ruling's note only.
+- The table agreement of the campaign's log is used in the sandbox too: the same people sit there.
+- One vote at a time in a conversation. Code's own waits for one that runs; the DM's call is told to come again.
+- The board shows a finished vote for 20 s and keeps the last one in its VOTE section.
+- The practice judge is asked only about votes that bound the DM, never about a plot vote, whose words stay out of the
+  run's saved file too.
+- The PC test's votes are marked `test` in the log and use up none of the night's cap.
+
+**To watch in the PC step:** whether Foundry's MCP lets a macro run 18 s (check 5: both minds are 15 s late in a call of the DM's
+own). If it does not, use the fallback under "Traps for the build".
+
+## PC step 1 (2026-12-25, at 624c097)
+
+**The trial** (7 minutes, 216 calls, $1.62 at list price): Melchior's seat (Opus, effort low) same in all runs on 21 of 24, 7 of
+7 planted stops, no false stop, slower call 5.1 s median and 7.3 s at the 90th. Balthasar on Haiku: 100 in 100 keep the form,
+the same on only 10 of 24 (three cases gave three different answers), differs from Melchior on 10; 0.06 cents a call. On
+Sonnet: 95 in 100 keep the form and the same on 18 of 24, both exactly the bar, differs on 7; 0.72 cents a call. The record
+stays on the PC: `panel\logs\magi-trial\2026-12-25_153137.json`.
+
+**The sandbox test** (4 minutes): Foundry's MCP did let a macro wait 15 s (check 5). Two FAILs, both the test's own: the live
+vote came out "leave", the DM's reply walked the foe off with a `> Move:` line, and the test planted "finish" without putting
+it back, so code refused the blow at 7 yards (as it should). Check 6 passed on check 2's clerk line; its own came later.
+Fixed in the test: the foe is put back beside the PC before every blow, and check 6 looks for its own ruling's line.
+Read by hand: the DM played "leave" and the lost ruling, but in check 2 it asked Difficult (-10) where its own option said the
+Hard test "stays as it was" (the DM's slip, not code's; watch for it at the practice night).

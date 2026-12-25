@@ -69,7 +69,8 @@ Hand back for:
 - questioning a prisoner;
 - someone arriving who is not in the brief;
 - a chase (someone runs and someone follows);
-- a PC about to die, or about to burn Fate;
+- a PC about to die, or about to burn Fate (a foe's blow at an Unconscious PC that code answers with "waits: the MAGI
+  voted on it" is code's business: do what its words say, and hand back only when the blow lands);
 - a PC's mutate test, a `[Mutation ...]` line, or a PC falling to Chaos;
 - a PC attacking another PC;
 - anything the brief does not cover.

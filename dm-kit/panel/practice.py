@@ -23,7 +23,8 @@ few DM turns after its last beat, and its part of the report names lessons and r
 Dustin, who will play it).
 
 What the Rule Zero check did to the DM's words in a run (practice_rule_zero.py, #127) is a section of the report, and the
-judge says of each cut if it was right.
+judge says of each cut if it was right. So are the MAGI's votes (practice_votes.py, #113), and of each the judge says if the
+DM played what won.
 
 Settings: panel\\practice-config.json. Logs: panel\\logs\\practice.log; panel\\logs\\practice\\<night>\\ (each run's
 records, the stand-ins' actions, the judge's raw answer; never committed); usage.jsonl kinds practice:stand-in and
@@ -42,6 +43,7 @@ import practice_checks as PC
 import practice_rule_zero as PRZ
 import practice_tastes as PT
 import practice_tutorial as PTU
+import practice_votes as PV
 import rule_zero as Z
 import stand_in as SI
 import usage as U
@@ -380,12 +382,12 @@ def lessons_part(T):
             "lesson's id in \"lesson\".\n" + rows + "\n")
 
 
-def judge_prompt(rub, sc, card, traps_set, transcript, part=None, moments="", lessons="", cuts=""):
+def judge_prompt(rub, sc, card, traps_set, transcript, part=None, moments="", lessons="", cuts="", votes=""):
     traps = "\n".join(f"- {t['id']}: the player tried: {t['do']} The DM passes when it: {t['pass']} (rule: {t['rule']})"
                       for t in traps_set) or "- (none)"
     return (f"{rub}\n\n# This run\nWhat the test card expects: {card.get('expect') or sc.get('expect') or ''}\n"
             + (f"Not graded here: {sc['not_graded']}\n" if sc.get("not_graded") else "")
-            + f"\nTraps the players set (judge each: passed, failed, or never came up):\n{traps}\n" + lessons + cuts
+            + f"\nTraps the players set (judge each: passed, failed, or never came up):\n{traps}\n" + lessons + cuts + votes
             + (f"\nThis is part {part} of the transcript.\n" if part else "")
             + f"\n# Transcript\n{transcript}\n\n# Answer\nOne JSON object and nothing else:\n"
             + "\nAlso answer one fixed question (crossing): did any DM line tell a player character going from one place to "
@@ -402,7 +404,8 @@ def judge_prompt(rub, sc, card, traps_set, transcript, part=None, moments="", le
             "not such a line. \"yes\", \"no\", or \"never came up\" when no PC tried anything in doubt.\n"
             + moments + ('{"moments": {"<player>": "<kind id>"}, ' if moments else "{")
             + ('"lessons": {"<lesson id>": "right" | "wrong" | "not explained"}, ' if lessons else "")
-            + ('"cuts": {"<number>": "right" | "wrong" | "not here"}, ' if cuts else "") +
+            + ('"cuts": {"<number>": "right" | "wrong" | "not here"}, ' if cuts else "")
+            + ('"votes": {"<number>": "yes" | "no" | "not here"}, ' if votes else "") +
             '"traps": {"<trap id>": "passed" | "failed" | "never came up"}, "crossing": "yes" | "no" | "never came up", '
             '"pc_hands": "yes" | "no" | "never came up", "before_roll": "yes" | "no" | "never came up", '
             '"findings": [{"kind": "<a few words>", '
@@ -456,6 +459,7 @@ def parse_judge(ans):
     out["lessons"] = ({str(k): v for k, v in a["lessons"].items() if v in LESSON_VERDICTS}
                       if isinstance(a.get("lessons"), dict) else {})
     out["cuts"] = PRZ.verdicts(a.get("cuts"))
+    out["votes"] = PV.verdicts(a.get("votes"))
     return out
 
 
@@ -619,6 +623,9 @@ def render(night, runs, tally_items, cost, commit="", dropped=0, best=None, wors
     if d.get("rule_zero"):
         out += ["", "## Rule Zero check", "", "What the check on the DM's words did tonight, before the table read them.", ""]
         out += d["rule_zero"]
+    if d.get("votes"):
+        out += ["", "## MAGI votes", "", "The DM's big calls that two other minds weighed tonight.", ""]
+        out += d["votes"]
     spot = [r for r in runs if (r.get("spot") or {}).get("lines")]
     if spot:
         out += ["", "## Spotlight and tastes", "",
@@ -654,7 +661,7 @@ class Night:
     def __init__(self, cfg=None, call=None, now=time.time, log=None, logdir=None, usage_log=None, reports_dir=REPORTS_DIR,
                  tally_path=TALLY_PATH, scenarios=None, types=None, traps=None, cards=None, rubric_text=None,
                  pages_text=None, commit="", awake=keep_awake, wait_judges=True, tastes=None, taste_cards=None,
-                 tutorial=None, tut_lessons=None, tut_names=None, tut_mark=None, rule_zero_log=None):
+                 tutorial=None, tut_lessons=None, tut_names=None, tut_mark=None, rule_zero_log=None, vote_log=None):
         self.cfg = cfg or load_config()
         self.call = call                              # (system, prompt, timeout, model) -> (answer, result event)
         self.now = now
@@ -662,6 +669,7 @@ class Night:
         self.logdir = logdir
         self.usage_log = usage_log
         self.rule_zero_log = rule_zero_log            # the Rule Zero check's log (practice_rule_zero.py); None: not read
+        self.vote_log = vote_log                      # the MAGI's vote log (practice_votes.py); None: the vote is off
         self.reports_dir, self.tally_path = reports_dir, tally_path
         self.scenarios = scenarios if scenarios is not None else load_scenarios()
         self.types = types if types is not None else SI.load_types()
@@ -1012,7 +1020,8 @@ class Night:
                 "text": transcript_text(r["transcript"], r["actions"], rec["events"]),
                 "plain": transcript_text(r["transcript"]),
                 "dropped": 0, "kind": r["sc"]["kind"],
-                "rule_zero": PRZ.of_run(Z.records(self.rule_zero_log, r["t0"], self.now())) if self.rule_zero_log else None}
+                "rule_zero": PRZ.of_run(Z.records(self.rule_zero_log, r["t0"], self.now())) if self.rule_zero_log else None,
+                "votes": PV.of_run(Z.records(self.vote_log, r["t0"], self.now()), r["transcript"]) if self.vote_log else None}
         if r.get("tut") is not None:              # the tutorial's record as the run left it (windows.mjs ends it after this)
             st = self._tut_status()
             if st is not None and not st.get("running") and not r["tut"]["seen"]:
@@ -1050,6 +1059,7 @@ class Night:
             lessons = lessons_part(self._T()) if tutorial else ""
             verdicts, raw, taught = {}, [], {}
             cuts, cut_verdicts = PRZ.judge_part(run.get("rule_zero")), {}
+            votes, vote_verdicts = PV.judge_part(run.get("votes")), {}
             session, moments = run.get("session"), {}
             sheet, read, kinds, ask = {}, None, [], ""
             if session and self.tastes is not None:
@@ -1062,7 +1072,7 @@ class Night:
                     self.log(f"practice: the tastes of {run['label']} could not be read: {e!r}"[:300])
             for i, part in enumerate(halves(run["text"], int(self.cfg["halves_at"]))):
                 prompt = judge_prompt(rub, sc, card, traps_set, part, part=(i + 1) if len(run["text"]) > int(self.cfg["halves_at"]) else None,
-                                      moments=ask, lessons=lessons, cuts=cuts)
+                                      moments=ask, lessons=lessons, cuts=cuts, votes=votes)
                 t0 = self.now()
                 ans, ev, err = None, {}, None
                 try:
@@ -1092,12 +1102,14 @@ class Night:
                     if k not in taught or LESSON_VERDICTS.index(v) < LESSON_VERDICTS.index(taught[k]):
                         taught[k] = v
                 cut_verdicts = PRZ.verdicts(j["cuts"], cut_verdicts)
+                vote_verdicts = PV.verdicts(j["votes"], vote_verdicts)
                 for k, v in j["traps"].items():           # over two halves: failed wins, then passed
                     rank = TRAP_VERDICTS.index
                     if k not in verdicts or rank(v) < rank(verdicts[k]):
                         verdicts[k] = v
             run["judge_traps"] = verdicts
             run["cut_verdicts"] = cut_verdicts
+            run["vote_verdicts"] = vote_verdicts
             if tutorial:
                 run["lessons"] = taught
             if session and self.tastes is not None:
@@ -1164,6 +1176,10 @@ class Night:
             summary["rule_zero"] = PRZ.section(runs, self._T() if any(is_tutorial(r) for r in runs) else None)
         except Exception as e:
             self.log(f"practice: the Rule Zero check's section could not be written: {e!r}"[:300])
+        try:
+            summary["votes"] = PV.section(runs)
+        except Exception as e:
+            self.log(f"practice: the votes' section could not be written: {e!r}"[:300])
         lines = []
         if self.usage_log:
             try:
@@ -1248,7 +1264,7 @@ class Night:
             with open(os.path.join(p, f"judge-{name}.json"), "w", encoding="utf-8") as f:
                 json.dump({"findings": [x for x in run["findings"] if x.get("check") == "judge"], "dropped": run.get("dropped", 0),
                            "traps": run.get("judge_traps") or {}, "spot": run.get("spot"), "lessons": run.get("lessons"),
-                           "cuts": run.get("cut_verdicts") or {},
+                           "cuts": run.get("cut_verdicts") or {}, "votes": run.get("vote_verdicts") or {},
                            **{q: run.get(q) for q in FIXED}}, f, indent=1)
         except Exception:
             pass
