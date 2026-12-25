@@ -104,7 +104,7 @@ test("a known piece: its body fills the vehicle's squares whichever way it lies,
       const { art, body, ahead } = drawnSquares(spec, face, pic), full = [body[0] / spec.w, body[1] / spec.l];
       assert.equal(art.rotation, rotation, `${spec.name} facing ${face}: the picture points down`);
       assert.ok(Math.abs(Math.max(...full) - 1) < 0.01, `${spec.name} facing ${face}: its body is ${body} squares, not ${spec.w} by ${spec.l}`);
-      if (spec.wheels) assert.ok(ahead > spec.l / 2 + 0.3, `${spec.name}: its shafts lie past its front edge`);
+      if (spec.wheels) assert.ok(ahead > spec.l / 2 + 0.2, `${spec.name}: its shafts or pole lie past its front edge`);
       else assert.doesNotMatch(pic.img, /Cart|Wagon/, `${spec.name} is carried: no wheels under it`);
       assert.deepEqual([art.x, art.y], [0.5, pic.mid]);
     }

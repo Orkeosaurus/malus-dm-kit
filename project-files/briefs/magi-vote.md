@@ -6,7 +6,7 @@ own PC step. Generic: it knows no campaign, place, PC or player.
 **Status: ON MAIN since 2026-12-25 (624c097). PC step 1 (2026-12-25, 3:30 PM ET): the trial MISSED its bar with Balthasar on
 Haiku (the same answer in all runs on 10 of 24 cases, bar 18; every other line met), met it with Sonnet in that seat. So the
 sandbox's switch is `watch`, the campaign's `off`, and the seat's model is Dustin's to choose. The sandbox test: checks 0, 1,
-2, 4, 5 passed; check 3's killing blow and Fate note and check 6's page are owed a rerun (`--only 3,6`), see "PC step 1".**
+2, 4, 5 passed in run 1, checks 3 and 6 in the rerun at 27d15c3: the sandbox test PASSED. Owed: his pick for the seat, check 7.**
 
 **Order:** queue item 31 (g). Push 1 (new files and the trial) shares nothing and can start as soon as a build slot is free.
 Push 2 shares `bridge*.py`, `fight-*.js`, `panel.js`, `dm-helper.js` and the guide: it waits until the Rule Zero check's push 2
@@ -361,3 +361,11 @@ it back, so code refused the blow at 7 yards (as it should). Check 6 passed on c
 Fixed in the test: the foe is put back beside the PC before every blow, and check 6 looks for its own ruling's line.
 Read by hand: the DM played "leave" and the lost ruling, but in check 2 it asked Difficult (-10) where its own option said the
 Hard test "stays as it was" (the DM's slip, not code's; watch for it at the practice night).
+
+**The rerun** (`--only 3,6` at 27d15c3, 2 minutes): all passed. The live vote came out "finish" 2 to 1; the DM set the blow and
+warned in a "> " line, the blow landed on the foe's next Turn with no roll, and the player's note on Fate came. Read by hand
+in the vote log: Balthasar on Haiku twice gave a letter that its own reason spoke against (the fallen PC: the letter meant
+the kill, the reason "leaving him lying is fairest"; the hayloft: "Badly hurt" with "shaken, not broken"). Code counted the
+letter, as it must; by its reason the death vote would have gone the other way. It weighs against Haiku in that seat. Melchior
+cited run 1's ruling from the same sandbox conversation, so that vote was not a fresh one (the test's doing).
+
