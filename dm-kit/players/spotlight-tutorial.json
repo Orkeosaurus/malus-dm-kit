@@ -1,61 +1,20 @@
 {
  "night": {
-  "date": "2026-12-23",
-  "started": 1798082985.9209893,
-  "last": 1798095502.8961093,
+  "date": "2026-12-25",
+  "started": 1798176306.8481584,
+  "last": 1798176360.887395,
   "told": true,
   "players": {
    "Gamemaster": {
     "pc": "Gundrik Gimlisnev",
     "kind": null,
-    "arrived": 1798082985.9209893,
+    "arrived": 1798176306.8481584,
     "given": null,
-    "lines": 0,
-    "recent": [],
-    "reminded": 2,
-    "quiet": false,
-    "told": true,
-    "reminded_at": 1798089728.3
-   },
-   "Dustin (Player)": {
-    "pc": "Gundrik Gimlisnev",
-    "kind": null,
-    "arrived": 1798082985.9209893,
-    "given": {
-     "t": 1798086930.4,
-     "kind": null
-    },
-    "lines": 0,
-    "recent": [],
-    "reminded": 1,
-    "quiet": false,
-    "told": true,
-    "reminded_at": 1798086927.3
-   },
-   "Riki": {
-    "pc": "Lambert Georgroch",
-    "kind": null,
-    "arrived": 1798082985.9209893,
-    "given": {
-     "t": 1798082985.6,
-     "kind": null
-    },
     "lines": 0,
     "recent": [],
     "reminded": 0,
     "quiet": false,
     "told": true
-   },
-   "Sable": {
-    "pc": "Miri Starling",
-    "kind": null,
-    "arrived": 1798091536.7224329,
-    "given": null,
-    "lines": 0,
-    "recent": [],
-    "reminded": 0,
-    "quiet": false,
-    "told": false
    }
   }
  },
@@ -66,23 +25,28 @@
     "date": "2026-12-19"
    },
    "kinds": {},
-   "missed": false
+   "missed": true
   },
   "Dustin (Player)": {
    "last": {
     "kind": null,
-    "date": "2026-12-19"
+    "date": "2026-12-23"
    },
    "kinds": {},
-   "missed": true
+   "missed": false
   },
   "Riki": {
    "last": {
     "kind": null,
-    "date": "2026-12-22"
+    "date": "2026-12-23"
    },
    "kinds": {},
    "missed": false
+  },
+  "Sable": {
+   "last": null,
+   "kinds": {},
+   "missed": true
   }
  },
  "nights": [
@@ -120,6 +84,11 @@
    "date": "2026-12-22",
    "planned": 2,
    "given": 1
+  },
+  {
+   "date": "2026-12-23",
+   "planned": 4,
+   "given": 2
   }
  ]
 }
