@@ -58,7 +58,7 @@ export function keepRoundHistory(cls = globalThis.CONFIG?.Combat?.documentClass)
 export function moverOf(td) {
   const scene = td?.parent;
   if (!scene) return null;
-  if (globalThis.MalusVehicle?.isLand?.(td)) { const d = globalThis.MalusAboard?.driver?.(td); return d && isPCToken(d) ? { pc: d, mount: null, vehicle: td } : null; }
+  if (globalThis.MalusVehicle?.isDriven?.(td)) { const d = globalThis.MalusAboard?.driver?.(td); return d && isPCToken(d) ? { pc: d, mount: null, vehicle: td } : null; }
   if (isPCToken(td)) { const m = mountOf(td); return { pc: td, mount: m ? scene.tokens?.get?.(m) ?? null : null }; }
   const rider = [...(scene.tokens ?? [])].find((r) => r.id !== td.id && isPCToken(r) && mountOf(r) === td.id);
   return rider ? { pc: rider, mount: td } : null;
@@ -124,13 +124,18 @@ function measure(who, c, o = {}) {
   return { name: who.pc.name, ...l, spent: r1(spent), left: r1(Math.max(0, l.limit - spent)), mounted: !!who.mount, pending: r1(pending), exact: { spent, pending } };
 }
 
-// The same for a vehicle's driver: the yards of its team's fastest pace, less the share of the Round the driver has walked
+// The same for a vehicle's driver: the yards of its team's fastest pace, less the share of the Round the driver has walked.
+// A boat has no Run: what its rower or steersman has walked comes off their Move. Its yards are those
+// it would have made in still water (flow: the river's help or hindrance on this move)
 function measureDriven(who, c, o = {}) {
   const paces = globalThis.MalusVehicle.pacesOf(who.vehicle), most = Math.max(0, ...Object.values(paces)), al = allowanceOf(who.pc.actor);
-  const own = Math.max(0, E.yardsIn(historyLegs(who.pc), al) - E.carriedOf(flagOf(who.pc), c?.id)), walked = num(al.run) > 0 ? Math.min(1, own / al.run) : 0;
-  const limit = r1(most * (1 - walked)), spent = droveOf(who.pc, c).yards, pending = (o.legs ?? []).reduce((n, l) => n + Math.max(0, num(l.yards)), 0);
+  const own = Math.max(0, E.yardsIn(historyLegs(who.pc), al) - E.carriedOf(flagOf(who.pc), c?.id)), of = globalThis.MalusVehicle.isBoat?.(who.vehicle) ? al.walk : al.run, walked = num(of) > 0 ? Math.min(1, own / of) : 0;
+  const limit = r1(most * (1 - walked)), spent = droveOf(who.pc, c).yards, pending = (o.legs ?? []).reduce((n, l) => n + Math.max(0, num(l.yards)), 0) / (o.flow ?? 1);
   return { name: who.vehicle.name, limit, base: r1(most), bonus: 0, why: null, spent: r1(spent), left: r1(Math.max(0, limit - spent)), mounted: false, paces, pending: r1(pending), exact: { spent, pending } };
 }
+
+// the river's share in a boat's move (vehicle.js flowOf): 1 on land, on still water and across the stream
+const flowOf = (v, m) => num(globalThis.MalusVehicle.flowOf?.(v, m?.origin ?? v._source ?? v, m?.destination), 1) || 1;
 
 // ---------------------------------------------------------------- driving and being carried (vehicle.js, aboard.js: #131)
 // This window's own count of what a driver has driven, for the moment before the table's window has written it: the
@@ -171,9 +176,9 @@ export function judge(td, movement, operation, user = G()?.user) {
   const gm = !!user?.isGM;
   const held = E.held({ fight: !!c, battleMap: battleMap(td.parent), pc: true, gm, claude: user?.name === "Claude", ownPC: gm ? ownPC(who.pc.actor) : false, method });
   if (!held) return null;
-  const { exact, ...st } = measure(who, c, { action: actionOf(td, movement), legs: moveLegs(td, movement) });
+  const { exact, ...st } = measure(who, c, { action: actionOf(td, movement), legs: moveLegs(td, movement), flow: who.vehicle ? flowOf(who.vehicle, movement) : 1 });
   const v = E.verdict({ name: st.name, limit: st.limit, spent: exact.spent, pending: exact.pending, why: st.why });
-  if (who.vehicle && !v.ok) v.line = `${v.line} ${globalThis.MalusVehicle.engine.paceWords(who.vehicle.name, st.paces)}.`;
+  if (who.vehicle && !v.ok) v.line = `${v.line} ${globalThis.MalusVehicle.paceWords(who.vehicle, st.paces)}.`;
   return { held, method: method ?? null, ...st, ...v };
 }
 function onPreMove(td, movement, operation) {
@@ -244,7 +249,7 @@ function onMoveToken(td, movement, operation) {
   const who = moverOf(td);
   if (!who) return;
   movedAt.set(who.pc.id, Date.now());
-  const c = who.vehicle && ![operation, movement].some((o) => o?.malusAboard) ? fightOf(who.pc) : null, yards = num(movement?.passed?.distance);
+  const c = who.vehicle && ![operation, movement].some((o) => o?.malusAboard) ? fightOf(who.pc) : null, yards = who.vehicle ? num(movement?.passed?.distance) / flowOf(who.vehicle, movement) : 0;
   if (!c || !(yards > 0)) return;
   const was = droveOf(who.pc, c), run = Math.max(0.1, num(globalThis.MalusVehicle.runOf?.(td), 0));
   drivenHere.set(who.pc.id, { combat: c.id, yards: r1(was.yards + yards), share: Math.min(1, (was.yards + yards) / run) });

@@ -3,7 +3,9 @@
 Status: **Build 1 LIVE, PASSED 2026-12-24** on its sixth PC run (`main` d333667e to 1099371c; Dustin's card "Yes, in its
 turn", 03:19 UTC; thread "Build driven vehicles Build 1"). **Build 2 LIVE, PASSED 2026-12-25** (`main`
 1077588b to 38560bd5; Dustin's "Yes to all", 17:41 UTC; thread "Build driven vehicles Build 2"; see "Build 2 as built"),
-the Sandbox check still owed. Build 3 READY, not started.
+the Sandbox check still owed. **Build 3 CODED 2026-12-25** on its own branch, `claude/project-thread-8stt0v`, not on `main`
+and not tested in Foundry yet: its PC step comes after the MAGI vote's and #133's, on Dustin's yes (thread "Build driven
+vehicles Build 3 (river boats)"; see "Build 3 as built").
 Dustin answered "recc with one reservation. the norsca rulebook i have has a lot of sailing rules." to all 13 round 1 questions (2026-12-23, 4:36 AM ET), and "recc. i would make sailing a whole other build considering how
 big it is in sea of claws." to round 2 (4:38 AM ET). Every answer under "Decisions" is his decision: do not re-ask.
 Spec issue: #131.
@@ -534,6 +536,63 @@ Where the code settled what the brief left open:
 
 The review (Standards and Spec, two readers) is settled; not taken: a file of its own for running someone down, one record
 in place of `{moving, called, part}`.
+
+## Build 3 as built (2026-12-25; its PC step not run yet)
+
+**Where.** `boat-engine.js` (the rules and every line said, pure), `boat.js` (a boat on her map, the Boat Handling Test, the
+buttons), `boat-wreck.js` (hits, Criticals, holes, fire, aground, sinking, the water) and `boat-river.js` (journeys) are new in the
+narrator module. A small boat is a vehicle of `vehicle.js` with water in place of land; a barge or patrol boat is a second kind,
+`deck`, whose token is a marker. `vehicle-own.js` buys, moors and mends her, `fight-vehicle.js` asks `MalusBoat` what a blow or
+a shot does, and so does the sailing code (#132) for big ships: their Criticals, holes and fire are now code's too. The Scene
+Maker keeps a map's water and `current` on the scene, `cast` puts a small boat on the nearest water and `open {boat}` moors a big
+one at the tiller; the DM Helper's `travel` knows `river`, `miles` and `hazard`. Guide parts `river-boats.md` and `on-the-water.md`.
+
+**The PC step,** after the push to `main`, the deploy, the reload of every GM window and the restart of the bridge
+(`pages.py`): `node dm-kit/build-test/vehicles/test-boats.mjs` (12 steps, two player windows, about 10 minutes), then
+`test-boats.mjs --look` (a person looks at its screenshots: does each bow point the way its line says?), then, as they stood
+before: `test-vehicles.mjs` and `test-wrecks.mjs` beside it, `sailing/test-sailing.mjs`, `sailing/test-big-ship.mjs` and the
+Sandbox check. `test-boats.mjs` was rehearsed against the stand-in Foundry with the real boat code (86 checks). Look first at
+what only Foundry can show: the marks of the barge map as water, the Sea of Claws pictures' heading, a Critical's item on a
+vehicle's sheet, the counter "The boat is filling", the system's dialogs on a new vehicle.
+
+Where the code settled what the brief left open:
+
+- **Water is what the map's own marks call it** (river, lake, pond...). A map with none marked refuses nothing, and the DM is
+  told so once. A boat takes a square whose middle is water; casting off or coming round, her ends may hang over the bank.
+- **A row boat's Move is the driver's Move for the Round** (table rule), 2 x Move yards, the river's 30% on or off by the way of
+  each stretch. DotR's percentages for river and wind are added together, not multiplied.
+- **Who rows:** an NPC aboard has an oar by itself; a PC only by their own button, or on a journey when the DM names them in
+  `driver: "<who has her in hand>, <who else rows>"` after their players said so. Too few hands at the oars: she does not
+  go, and the line says how many she needs (a skiff with a torn sail needs two).
+- **On a journey everyone who travels is aboard** unless `aboard` names some.
+- **Nobody goes down unwarned:** the count that would sink her stops one short the first time, however much time the DM lets
+  pass, and every player aboard is told to jump or go down with her. The next count sinks her. One that heels over in a very
+  strong side wind and is not righted in her Toughness Bonus of turns goes the same way: told, then down at the next count.
+- **Who is in her on a journey** is kept on her sheet from its first Stage or hazard, so the clock warns the right people when
+  no token of theirs is aboard; boarding her on a map ends it.
+- **Breath:** who jumps, or was warned, has their Toughness Bonus in Rounds before the first Wound (Core p. 181); who is swept
+  off by the boom, or sinks unwarned, has none. Code counts it in a fight; outside one it is the DM's.
+- **On a deck map** everyone on the deck is aboard; when she goes down they stay where they stand, in water.
+- **A Critical that does not fit her** (a mast on a row boat, the ship's cannon) gives way to the next lower row, as Sea of
+  Claws says. Its words are the item's own on her sheet; only what it breaks (rig, oars, steering, Splinters, a hole) is code's.
+- **Fire** begins in the hull unless a part is named; the DM's `> Do: condition <boat>, Ablaze, off` puts it out.
+- **A patch** is by `patching <boat>` (twenty minutes, whose water comes in first), a repair by `mending <boat>`: the steering,
+  the rig or the oars first, a Test each, then 1d10 Wounds, 1d10 hours a Test; holes and Wounds only when the line ends `on the
+  slipway` (or `in dry dock`), since code cannot see where she lies. Hauling off by an idea of their own: `pulling <boat> off`.
+- **An owned boat follows** to a map with water and is moored at the last place on one without; her player's Bring has her again.
+  A barge never follows (her marker stands where the DM opened her deck), nor does a boat that went down.
+- **Pulling her off:** a PC helps only by their player's own **Help pull**; the DM's people beside her, no foes, by themselves.
+- **A blow in melee** lands on the boat, never on someone aboard (Sea of Claws: whoever strikes picks the part, and one at the crew
+  is an attack on that person); shots, hazards and collisions may find someone.
+- **The wind** counts for a boat under sail alone: a rowed one gets no wind roll. The -10 is a calm's, the -20 a torn rig's.
+- **No own Encumbrance is printed** for a boat, so pulling one off counts what is in her, and the shop's line says "Enc 0".
+
+**The two reviews (2026-12-25)** found, and the code now has: a boat that heeled over sank everyone in the same breath, with no
+word to jump; a hole on a journey warned and named nobody; an owned barge's marker left the tiller for the nearest water, and a
+sunk boat came back afloat on the next map; mending went by the cart's rule; a PC beside a grounded boat was counted as
+helping without a word from their player; no cover on a barge's deck; button names and a ferry's fare wrong in the guide.
+Left as they are, on purpose: a sea ship's Criticals, holes and fire run through this build's code (the sailing build left them
+to it, "Sailing" on `boat.js`), and `isBoat(v) ? Boat.x : V.x` stands in several places of `vehicle.js`.
 
 ## Readings told to Dustin, not asked
 

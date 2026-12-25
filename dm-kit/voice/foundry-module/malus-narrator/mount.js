@@ -31,6 +31,7 @@ import * as Land from "./vehicle.js";        // carts, wagons, coaches: on the m
 import * as Own from "./vehicle-own.js";     // the same, a player's own
 import * as Road from "./vehicle-road.js";
 import * as Wreck from "./vehicle-wreck.js";
+import * as Boat from "./boat.js";           // river boats (#131, Build 3)
 
 const MOD = "malus-narrator";
 const SOCKET = `module.${MOD}`;
@@ -220,22 +221,23 @@ async function getOff(pc, animal = null) {
 }
 
 // ---------------------------------------------------------------- an animal's token on a map
-async function makeToken(scene, animal, x, y) {
+async function makeToken(scene, animal, x, y, link = true) {
   let data;
   try { data = (await animal.getTokenDocument({ x, y, hidden: false })).toObject(); }
   catch { data = { ...(animal.prototypeToken?.toObject?.() ?? {}), actorId: animal.id }; }
-  Object.assign(data, { x: Math.round(x), y: Math.round(y), hidden: false, actorLink: true });
+  Object.assign(data, { x: Math.round(x), y: Math.round(y), hidden: false, actorLink: link });
   delete data._id;
   const [t] = await scene.createEmbeddedDocuments("Token", [data], { malusMount: true });
   return t ?? null;
 }
-// put an animal's token at x, y: its own token on this map if there is one (shown again), else a new one
-async function placeAt(scene, animal, x, y) {
+// put an animal's token at x, y: its own token on this map if there is one (shown again), else a new one (link: false, one with
+// Wounds of its own: a boat of the DM's, boat.js moor)
+async function placeAt(scene, animal, x, y, { link = true } = {}) {
   let m = tokenOn(scene, animal);
   if (m) {
     if (m.hidden || gone(m)) await m.update({ hidden: false, "flags.world.malusState.-=gone": null }, { malusMount: true });
     await moveTo(scene.tokens.get(m.id) ?? m, x, y);
-  } else m = await makeToken(scene, animal, x, y);
+  } else m = await makeToken(scene, animal, x, y, link);
   return m ? scene.tokens.get(m.id) ?? m : null;
 }
 // an animal's tokens on a map put away (hidden, taking no square): a left one, a dead one, one on a map indoors
@@ -321,6 +323,7 @@ export async function press(pc, op, args = {}) {
   if (Sky.OPS.has(op)) return Sky.press(pc, op, args, { scene, ask });   // a craft's or a flying mount's token id (Build 3)
   if (Own.OPS.has(op)) return Own.press(pc, op, args, { scene, ask });   // a cart's, a wagon's (#131)
   if (Wreck.OPS.has(op)) return Wreck.press(pc, op, args, { scene, ask });   // a runaway, someone run down, a part aimed at
+  if (Boat.OPS.has(op)) return Boat.press(pc, op, args, { scene, ask });   // a river boat's oars, tiller, bucket
   const animal = G().actors.get(args.animal) ?? null;
   if (!animal || !animalsOf(pc).includes(animal)) return "That animal is not yours.";
   if (stateOf(animal).dead) return `${animal.name} is dead.`;
@@ -396,6 +399,10 @@ async function onAsk(m) {
   }
   if (Own.OPS.has(m?.op)) {   // a cart, a wagon, a coach (#131)
     if (u && pc && playedBy(pc, u)) await Own.onAsk(m, { pc }).catch((e) => { note("a vehicle's button failed", { op: m.op, error: String(e?.message ?? e) }); console.warn("Malus mount | vehicle", m.op, e); });
+    return;
+  }
+  if (Boat.OPS.has(m?.op)) {   // a river boat's oars, tiller, bucket
+    if (u && pc && playedBy(pc, u)) await Boat.onAsk(m, { pc }).catch((e) => { note("a boat's button failed", { op: m.op, error: String(e?.message ?? e) }); console.warn("Malus mount | boat", m.op, e); });
     return;
   }
   if (Wreck.OPS.has(m?.op)) {
@@ -832,7 +839,7 @@ export function initMount() {
   try { fight = Fight.initMountFight(K) ?? {}; } catch (e) { console.error("Malus mount | mounted fights failed to load", e); }
   try { Aboard.initAboard(K); } catch (e) { console.error("Malus mount | people aboard failed to load", e); }
   try { Sky.initSky(K); } catch (e) { console.error("Malus mount | skycraft failed to load", e); }
-  try { Land.initVehicle(K); Own.initOwn(K); Road.initRoad(K); Wreck.initWreck(K); } catch (e) { console.error("Malus mount | vehicles failed to load", e); }
+  try { Land.initVehicle(K); Own.initOwn(K); Road.initRoad(K); Wreck.initWreck(K); Boat.initBoat(K); } catch (e) { console.error("Malus mount | vehicles failed to load", e); }
   globalThis.MalusMount = {
     ...fight, pair,
     build: E.BUILD, engine: E, linkOf, animalsOf, rowFor, press, paid, sold, careDawn, ridersOf, mountFor, pace, line, arrive,

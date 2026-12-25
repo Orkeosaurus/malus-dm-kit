@@ -117,7 +117,7 @@ async function fired(boat, d, r) {
 // double is a Critical. A swivel gun is artillery ("Small arms fire, from ranged weapons other than artillery"): its bullets
 // hurt a ship like any gun's; only grapeshot and small shot are aimed at those on deck
 async function land(d, at, hits, units) {
-  const h = at ? hullOf(at, "sail") : null, sealed = !!at && sealedOf(at), form = { rigged: !h || (h.base != null && !sealed), oared: !!at && !sealed && hullOf(at, "oars").base != null, sealed }, lines = [], dice = [], crew = [], crits = [], near = [];
+  const h = at ? hullOf(at, "sail") : null, sealed = !!at && sealedOf(at), form = { rigged: !h || (h.base != null && !sealed), oared: !!at && !sealed && hullOf(at, "oars").base != null, sealed }, lines = [], dice = [], crew = [], crits = [], near = [], struck = new Set();
   let w = h?.w ?? 0, burning = 0;
   for (const x of hits) {
     const kind = S.SHOTS[x.shot], damage = Math.max(0, x.damage + x.sl + (x.impact ? units : 0));
@@ -129,8 +129,8 @@ async function land(d, at, hits, units) {
     if (part === "crew" && !kind.fire) { crew.push({ n: x.hits, damage }); continue; }
     if (kind.fire) { burning += 1 + x.sl; lines.push(`${1 + x.sl} Ablaze in the ${cap(part)}.`); await globalThis.MalusBoat?.ablaze?.(at, 1 + x.sl, part); continue; }
     if (at) {
-      const said = await hurt(at, damage, { loc: part, why: `${x.name}` });
-      if (globalThis.MalusBoat?.hit) lines.push(said);
+      const said = await hurt(at, damage, { loc: part, why: `${x.name}`, crit: S.isCrit(die.total, x.impale) });
+      if (globalThis.MalusBoat?.hit) { lines.push(said); if (S.isCrit(die.total, x.impale)) struck.add(part); continue; }   // her Criticals are in it
     }
     if (S.isCrit(die.total, x.impale) || (at && (w === 0 || damage - h.tb > w))) crits.push(part);
     w = Math.max(0, w - Math.max(0, damage - (h?.tb ?? 0)));
@@ -139,10 +139,9 @@ async function land(d, at, hits, units) {
   const hull = dice.filter((x) => x.part !== "crew");
   if (!at && hull.length) lines.push(`She has no sheet here: ${hull.map((x) => `${x.damage} Damage in the ${cap(x.part)}`).join(", ")}, less her Toughness Bonus each.`);
   else if (hull.length && !globalThis.MalusBoat?.hit) lines.push(`${d.name} takes ${hull.map((x) => `${x.damage} in the ${cap(x.part)}`).join(", ")}: ${w} of ${h.max} Wounds left (on her sheet).`);
-  if (globalThis.MalusBoat?.critical && at) for (const loc of crits) lines.push(String(await globalThis.MalusBoat.critical(at, { loc, why: "a broadside" })));
-  else if (crits.length) lines.push(`Critical Hits to draw, one each: ${crits.map((p) => `\`table {name: "Critical Hits - ${cap(p)}"}\``).join(", ")}; Splinters by sail {op: "struck", boat: "${d.name}", n: <the Rating>, damage: 9}.`);
+  if (crits.length) lines.push(`Critical Hits to draw, one each: ${crits.map((p) => `\`table {name: "Critical Hits - ${cap(p)}"}\``).join(", ")}; Splinters by sail {op: "struck", boat: "${d.name}", n: <the Rating>, damage: 9}.`);
   if (sealed && hits.some((x) => S.SHOTS[x.shot].crew)) lines.push("She is sealed: shot that sweeps a deck finds nobody.");
-  if (at && steamOf(at) && crits.includes("fixtures")) lines.push('Her engine is among her Fixtures: where it is what was struck, `table {name: "Steam Malfunction"}` too.');
+  if (at && steamOf(at) && (crits.includes("fixtures") || struck.has("fixtures"))) lines.push('Her engine is among her Fixtures: where it is what was struck, `table {name: "Steam Malfunction"}` too.');
   if (burning && !globalThis.MalusBoat?.ablaze) lines.push('She takes 1 Wound a Round for each Ablaze, and at each Round\'s end `table {name: "Fire Intensity"}`.');
   for (const damage of new Set(crew.map((c) => c.damage))) {   // the same Damage on several hands is one line
     const n = crew.filter((c) => c.damage === damage).reduce((k, c) => k + c.n, 0);

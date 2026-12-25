@@ -35,7 +35,7 @@ const list = (names) => (names.length > 1 ? `${names.slice(0, -1).join(", ")} an
 
 // ---------------------------------------------------------------- the vehicle meant, and who goes with it
 // "Miri and Lambert", ["Miri", "Lambert"] -> the names
-const namesIn = (x) => [].concat(x ?? []).flatMap((s) => String(s).split(/\s*,\s*|\s+and\s+/)).map((s) => s.trim()).filter(Boolean);
+export const namesIn = (x) => [].concat(x ?? []).flatMap((s) => String(s).split(/\s*,\s*|\s+and\s+/)).map((s) => s.trim()).filter(Boolean);
 // by: a vehicle's name | "coach"; pcs: the travellers; aboard: "all" | names (who rides this time); driver: a name, or the
 // names of those at the handles of one that people carry, push or pull
 // -> {error} | {public, name, ...} | {name, a, v, spec, harm, team, hands, aboard, beside, driver, skilled, load, journey}

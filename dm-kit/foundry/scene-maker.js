@@ -14,7 +14,9 @@
 // actions
 //   find      {want, indoor?, kind?, limit?}              best catalogue maps for a description
 //   open      {place, map?, floor?, way_in?, at?, time?, season?, weather?, mood?, darkness?,
-//              without?, bring?, party?, go?, card?}     make (or reuse) a place and put the party there
+//              without?, bring?, party?, go?, card?, boat?, current?}     make (or reuse) a place and put the party there.
+//             boat: "<a barge's or patrol boat's sheet, or its own name>" makes the map her deck, her marker at the tiller;
+//             current: "south" is the way a river runs there (river boats #131 Build 3, the module's boat.js)
 //   cast      {place?, who: [{name, pack?, count?, role?, at?, of?, hidden?, side?, together?, label?, as?, card?, picture?, face?, known?, on?, crew?, team?}]}
 //             foes or folk from the bestiaries, each token placed by the placement engine (placement.js, token placement
 //             2026-11-26): role (placement-roles.json: innkeeper behind the bar, horse in a stall or the pen, guard by the
@@ -27,7 +29,8 @@
 //             with crew: "<name>" or [...] gets them aboard, the first with Sail (Skycraft) at its controls (mounts #111
 //             Build 3, the module's sky.js); a player's own bought craft is cast by its name, where it waits. A cart,
 //             a wagon, a coach, a handcart, a litter (#131, the module's vehicle.js) the same way, with team: "4 Draught Horse"
-//             in harness in front; the first of the crew with Drive takes the reins, a litter's crew its handles. A cast
+//             in harness in front; the first of the crew with Drive takes the reins, a litter's crew its handles; a coracle, a row boat or a skiff goes on the
+//             nearest water, the first of its crew with Row or Sail at her oars or tiller. A cast
 //             Gyrocopter gets its Steam Gun, a Gyrobomber its Clattergun, when its sheet has no weapon (#118)
 //   meet      {who, name?, picture?, card?, place?, known?, op?: sweep | untie, dry?, undo?}   the party now knows
 //             this token's person: their name and picture, on every map; known: false takes a mistake back
@@ -101,7 +104,7 @@ const FLAG = "sceneMaker";
 const PLACES = SANDBOX ? "Sandbox places" : "Places";
 const CAST = SANDBOX ? "Sandbox cast" : "Places: cast";
 const BESTIARIES = ["wfrp4e-core.actors", "wfrp4e-eis.actors", "wfrp4e-middenheim.actors", "wfrp4e-tribes.actors",
-  "wfrp4e-dwarfs.actors", "wfrp4e-wom.actors", "wfrp4e-up-in-arms.actors"];
+  "wfrp4e-dwarfs.actors", "wfrp4e-wom.actors", "wfrp4e-up-in-arms.actors", "wfrp4e-soc.actors"];
 const WINTER = ["ulriczeit", "vorhexen", "nachexen", "jahrdrung"];
 const STOP = new Set(["a", "an", "the", "of", "in", "on", "at", "with", "and", "or", "by", "to", "some", "small", "big", "map", "place"]);
 // Packs whose scenes still store a tile's x/y as its top-left corner (pre-v14 data, though stamped v14). v14 reads x/y
@@ -436,6 +439,11 @@ const playedSpots = scene => scene.getFlag("world", FLAG)?.named ?? [];
 async function placer(scene, rec, o = {}) {
   const P = await placementEngine(), lib = await propLibrary().catch(() => null);
   const map = placementMap(scene, rec, lib, P);
+  if (o.afloat) {                                             // for a boat, water is free ground, and a place she can be told to
+    const wet = map.solids.filter(x => globalThis.MalusBoat?.engine?.waterIn([x]).length);
+    map.solids = map.solids.filter(x => !wet.includes(x));
+    map.areas = [...map.areas, ...wet.map(x => ({ name: x.name, poly: x.poly }))];
+  }
   if (o.square) map.grid = { square: true, x: 0, y: 0 };      // the squares pass, before the scene itself is square
   const eng = P.prepare(map);
   eng.setPlayed(playedSpots(scene).map(x => ({ ...x, at: fromYards(scene, x.at) })));
@@ -456,6 +464,67 @@ function mountedOn(scene, t) {
     return s && s.id !== t.id ? s : null;
   } catch (e) { return null; }
 }
+// ---------- the sheet a cast is made from ----------
+// 1. already imported, 2. any other world NPC/creature not owned by a player, 3. the bestiaries -> {actor} | {error}
+// the Dwarfs pack stores its craft at 0 Wounds, which reads as a wreck (#129): made whole on a new sheet, and on one
+// whose tokens are not linked, since play never touches that sheet (each token has its own Wounds)
+const wholeCraft = async (x) => { if (x?.type === "vehicle") await globalThis.MalusSky?.whole?.(x); };
+async function castActor(name, packId = null) {
+  const castFolder = await folder(CAST, "Actor");
+  // a river boat goes by the Death on the Reik Companion's name for it too: "Row Boat" is the sheet "Rowboat" (#131 Build 3)
+  const sheet = lc(globalThis.MalusVehicle?.engine?.craftNamed?.(name)?.sheet ?? name);
+  let actor = game.actors.find(x => x.folder?.id === castFolder.id && [lc(name), sheet].includes(lc(x.name)));
+  // another world NPC by that name; in the sandbox only a sandbox actor (a campaign NPC is never put on a sandbox map)
+  // (a player's own skycraft, cart or coach, bought at the market, is put where it waits: mounts #111 Build 3, #131)
+  if (!actor) actor = game.actors.find(x => lc(x.name) === lc(name) && x.type !== "character" && (!x.hasPlayerOwner || !!x.flags?.world?.malusSky?.owner || !!x.flags?.world?.malusVehicle?.owner) && (!SANDBOX || isSandboxActor(x)));
+  if (actor) { await globalThis.MalusVehicle?.redress?.(actor); if (!actor.prototypeToken?.actorLink) await wholeCraft(actor); return { actor }; }
+  const order = packId ? [packId, ...BESTIARIES.filter(p => p !== packId)] : BESTIARIES;
+  let hit = null; const near = [];
+  for (const pid of order) {
+    const pack = game.packs.get(pid); if (!pack) continue;
+    const idx = await pack.getIndex();
+    const e = idx.find(e => lc(e.name) === lc(name)) ?? idx.find(e => lc(e.name) === sheet);
+    if (e) { hit = { pack, e }; break; }
+    for (const x of idx) if (lc(x.name).includes(lc(name)) && near.length < 8) near.push(`${x.name} (${pack.metadata.label})`);
+  }
+  if (!hit) return { error: `"${name}": not found, nothing placed.` + (near.length ? ` Did you mean: ${near.join("; ")}?` : "") };
+  const doc = await hit.pack.getDocument(hit.e._id);
+  const data = game.actors.fromCompendium(doc);
+  globalThis.MalusVehicle?.dress?.(data);   // a cart, a wagon, a coach: its picture, its squares, its one role, before the sheet is made (#131)
+  data.folder = castFolder.id;
+  data.flags = foundry.utils.mergeObject(data.flags ?? {}, { world: { [FLAG]: { source: doc.uuid }, ...(SANDBOX ? { sandbox: true } : {}) } });
+  actor = await Actor.create(data, { skipSpecialisationChoice: true });
+  await wholeCraft(actor);
+  return actor ? { actor } : { error: `"${name}": import failed.` };
+}
+
+// ---------- a river (driven vehicles #131, Build 3: the module's boat.js) ----------
+// Where the water of a map is, and which way it runs, kept on the scene for the boats: the marks a ready map calls river, lake,
+// water... (map-catalogue.json, solid), and the DM's current: "south". -> "" | what was wrong
+async function keepWater(scene, rec, current) {
+  const E = globalThis.MalusBoat?.engine, flag = scene.getFlag("world", FLAG) ?? {}, marks = marksOf(scene, rec), upd = {};
+  if (!E) return current == null ? "" : "current: the Malus Narrator module is not loaded in this window (F5)";
+  if (flag.water === undefined && marks) {
+    const P = await placementEngine(), d = dims(scene);
+    upd[`flags.world.${FLAG}.water`] = E.waterIn(P.fromMarks(marks, { x: d.sceneX, y: d.sceneY }, 1).solids);
+  }
+  const way = current == null ? null : E.currentOf(current);
+  if (current != null && (way || /^(?:none|still|no)\b/.test(lc(current)))) upd[`flags.world.${FLAG}.current`] = way;
+  if (Object.keys(upd).length) await scene.update(upd);
+  return current == null || `flags.world.${FLAG}.current` in upd ? "" : `current: "${current}" is no way the river runs (north, south-east... or none)`;
+}
+// open {boat}: this map is the deck of that boat, whose marker goes to the tiller, before anyone is placed
+async function moorBoat(scene, rec, name) {
+  const boats = globalThis.MalusBoat, spec = globalThis.MalusVehicle?.engine?.craftNamed?.(name) ?? null;
+  if (!boats?.moor) return "boat: the Malus Narrator module is not loaded in this window (F5), so she has no marker";
+  if (spec && !spec.deck) return boats.engine.B.notDeck(name);
+  const got = await castActor(name);
+  if (got.error) return `boat: ${got.error}`;
+  const at = (marksOf(scene, rec)?.spots ?? []).find(s => s.kind === "tiller" || /\btiller\b/i.test(s.name ?? "")), p = at ? fromImage(scene, at.at) : namedPoint(scene, rec, "centre").p, gs = dims(scene).size, sq = n => isSquare(scene) ? Math.floor(n / gs) * gs : Math.round(n - gs / 2);
+  const r = await boats.moor(scene.id, got.actor, { x: sq(p.x), y: sq(p.y) }, { tiller: !!at });
+  return r.error ?? r.line;
+}
+
 // Puts a token at x, y (its top-left) without walking. In v14.370 a plain update({x, y}) is cut at
 // the first wall like move() (NPC movement's probe, 2026-11-26), so it goes by move() with walls
 // ignored, and by a plain update only where move() is missing or did not get there.
@@ -1391,7 +1460,7 @@ async function makePlace(a) {
     background: { src: pic.path }, navigation: true, active: false, tokenVision: true, fog: { exploration: true },
     grid: squareGrid({ size: made.pps ?? D.PX, distance: 2, units: "yd" }, { built: true }),
     environment: out ? { darknessLevel: 0, globalLight: { enabled: true, darkness: { min: 0, max: DAYLIGHT_MAX } } } : { darknessLevel: 1, globalLight: { enabled: false } },
-    flags: { world: { [FLAG]: { place: name, map: rec.id, made: Date.now(), indoor: !out, underground: !out, rec,
+    flags: { world: { [FLAG]: { place: name, map: rec.id, made: Date.now(), indoor: !out, underground: !out, river: !!made.river, rec,
       make: { kind: made.theme.kind, by: made.theme.by, land: made.theme.landName, season: made.theme.season ?? null, snow: made.theme.snow ?? null, state: made.theme.state, purpose: made.theme.purposeName, now: made.theme.squat?.by ?? null, seed: made.seed, picture: pic.path,
         rooms: made.plan.rooms.map(o => ({ name: o.name, use: o.use ?? null, things: o.things ?? [] })) } } } }
   }));
@@ -1867,6 +1936,9 @@ switch (act) {
     if (a.mood) upd[`flags.world.${FLAG}.mood`] = String(a.mood);
     if (Object.keys(upd).length) await scene.update(upd);
     if (made) await keepQuiet(scene, "made by open");   // its start, before anyone is placed
+    const amiss = await keepWater(scene, rec, a.current);
+    if (amiss) notes.push(amiss);
+    if (a.boat) notes.push(await moorBoat(scene, rec, String(a.boat)));
 
     const go = a.go !== false;
     if (!go) {
@@ -1939,7 +2011,6 @@ switch (act) {
     const list = [].concat(a.who ?? []).map(w => typeof w === "string" ? { name: w } : w)
       .map((w, _, all) => all.length === 1 ? { ...w, crew: w.crew ?? a.crew, team: w.team ?? a.team } : w);
     if (!list.length) return "cast needs who: [{name, count?, role?, at?, of?, hidden?, side?, together?, on?, crew?, team?}]";
-    const castFolder = await folder(CAST, "Actor");
     const out = [], taken = [];
     let tiedHere = 0, dressed = "";
     // every token is placed by the placement engine (token placement, 2026-11-26); without it, the old free-spot search
@@ -1959,36 +2030,14 @@ switch (act) {
     const seen = p => pcEyes.some(pc => eng.clearSight(pc, p));
     const walksIn = (w, ps) => !!eng && w.hidden === false && w.appears !== true && a.go !== false && playersScene()?.id === scene.id &&
       !NPC?.freshScene?.(scene) && ps.some(seen);
-    // 1. already imported, 2. any other world NPC/creature not owned by a player, 3. the bestiaries -> {actor} | {error}
-    // the Dwarfs pack stores its craft at 0 Wounds, which reads as a wreck (#129): made whole on a new sheet, and on one
-    // whose tokens are not linked, since play never touches that sheet (each token has its own Wounds)
-    const whole = async (x) => { if (x?.type === "vehicle") await globalThis.MalusSky?.whole?.(x); };
-    const castActor = async (name, packId) => {
-      let actor = game.actors.find(x => x.folder?.id === castFolder.id && lc(x.name) === lc(name));
-      // another world NPC by that name; in the sandbox only a sandbox actor (a campaign NPC is never put on a sandbox map)
-      // (a player's own skycraft, cart or coach, bought at the market, is put where it waits: mounts #111 Build 3, #131)
-      if (!actor) actor = game.actors.find(x => lc(x.name) === lc(name) && x.type !== "character" && (!x.hasPlayerOwner || !!x.flags?.world?.malusSky?.owner || !!x.flags?.world?.malusVehicle?.owner) && (!SANDBOX || isSandboxActor(x)));
-      if (actor) { await globalThis.MalusVehicle?.redress?.(actor); if (!actor.prototypeToken?.actorLink) await whole(actor); return { actor }; }
-      const order = packId ? [packId, ...BESTIARIES.filter(p => p !== packId)] : BESTIARIES;
-      let hit = null; const near = [];
-      for (const pid of order) {
-        const pack = game.packs.get(pid); if (!pack) continue;
-        const idx = await pack.getIndex();
-        const e = idx.find(e => lc(e.name) === lc(name));
-        if (e) { hit = { pack, e }; break; }
-        for (const x of idx) if (lc(x.name).includes(lc(name)) && near.length < 8) near.push(`${x.name} (${pack.metadata.label})`);
-      }
-      if (!hit) return { error: `"${name}": not found, nothing placed.` + (near.length ? ` Did you mean: ${near.join("; ")}?` : "") };
-      const doc = await hit.pack.getDocument(hit.e._id);
-      const data = game.actors.fromCompendium(doc);
-      globalThis.MalusVehicle?.dress?.(data);   // a cart, a wagon, a coach: its picture, its squares, its one role, before the sheet is made (#131)
-      data.folder = castFolder.id;
-      data.flags = foundry.utils.mergeObject(data.flags ?? {}, { world: { [FLAG]: { source: doc.uuid }, ...(SANDBOX ? { sandbox: true } : {}) } });
-      actor = await Actor.create(data, { skipSpecialisationChoice: true });
-      await whole(actor);
-      return actor ? { actor } : { error: `"${name}": import failed.` };
-    };
+    // a boat (#131 Build 3) looks for its place with the water free to it; one with a deck to walk is a map, never a token here
+    const craftOf = n => { const own = actorNamed(n); return globalThis.MalusVehicle?.engine?.craftNamed?.(n) ?? (own ? globalThis.MalusVehicle?.specOf?.(own) : null) ?? null; };
+    const byLand = eng, afloat = eng && list.some(w => craftOf(w.name)?.water) ? await placer(scene, rec, { afloat: true }) : null;
+    if (afloat) await keepWater(scene, rec, null);
     for (const w of list) {
+      const boat = craftOf(w.name)?.water ? craftOf(w.name) : null;
+      if (boat?.deck) { out.push(globalThis.MalusBoat?.engine?.B.deckOnly(w.name) ?? `"${w.name}": a map of her own. Nothing placed.`); continue; }
+      eng = boat && afloat ? afloat : byLand;
       let count = Math.max(1, Math.min(30, Number(w.count ?? 1)));
       if (eng && w.at != null) {                 // a place that does not exist: nothing is imported or placed
         const r0 = eng.resolve(w.at, w);
@@ -2003,7 +2052,7 @@ switch (act) {
         const r = eng.place({ at: w.at ?? null, role: w.role ?? null, n: 1, size: gone.width, ignore: new Set([gone.id]), pcs: eng.tokens().filter(t => t.pc), of: w.of ?? null }, roles);
         if (r.error || !r.points.length) { out.push(`${gone.name}: ${r.error ?? "no free ground there"}. Not brought back.`); continue; }
         const spot = r.points[0], gs = dims(scene).size, box = { w: gone.width * gs, h: gone.height * gs };
-        const land = !!globalThis.MalusVehicle?.isLand?.(gone);   // it does not walk in: its whole length needs its room
+        const land = !!globalThis.MalusVehicle?.isDriven?.(gone);   // it does not walk in: its whole length needs its room
         let how;
         if (!land && walksIn(w, [spot])) {
           let by = "the way it left", miss = "";
@@ -2040,7 +2089,7 @@ switch (act) {
         steed = g2.actor;
         if (steed.hasPlayerOwner) { out.push(`"${w.on}" is a player's animal: an NPC never rides it. Nothing placed.`); continue; }
       }
-      const land = !!globalThis.MalusVehicle?.specOf?.(actor);   // a cart, a wagon, a coach (#131)
+      const land = !!globalThis.MalusVehicle?.specOf?.(actor);   // a cart, a wagon, a coach, a small boat (#131)
       const own = Math.max(1, Number(actor.prototypeToken?.width ?? 1), land ? Number(actor.prototypeToken?.height ?? 1) : 1);
       const size = Math.max(own, steed ? Math.max(1, Number(steed.prototypeToken?.width ?? 1)) : 1);   // a pair needs its mount's ground
       let pts, pt = null, placedAt = null;
@@ -2244,7 +2293,8 @@ switch (act) {
     if (!hits.length) hits = scene.tokens.filter(t => want.some(n => lc(t.name).startsWith(lc(n))));
     if (!hits.length) return `No token called ${want.join(", ")} on "${scene.name}".`;
     const cat = await catalogue(), rec = recOf(cat, scene);
-    const eng = await placer(scene, rec), roles = await placementRoles().catch(() => ({}));
+    const rowed = hits.some(t => globalThis.MalusVehicle?.isBoat?.(t));   // a boat's way is over water (#131 Build 3)
+    const eng = await placer(scene, rec, { afloat: rowed }), roles = await placementRoles().catch(() => ({}));
     const pcs = eng.tokens().filter(t => t.pc), lines = [], done = [];
     const opt = a.by ? { malusNpc: String(a.by) } : {};
     const ropt = { throughClosed: a.open === true || !!a.key, key: !!a.key };

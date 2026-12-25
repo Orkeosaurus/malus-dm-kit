@@ -143,18 +143,21 @@ export function gapYards(a, b, pxPerYard = PX_PER_YARD) {
   const dy = Math.max(0, Math.abs((a.y + a.h / 2) - (b.y + b.h / 2)) - (a.h + b.h) / 2);
   return Math.hypot(dx, dy) / pxPerYard;
 }
+// The yards `a` has to go before `b` is in reach, in a straight line (0: in reach, unless a wall is between them).
 // On a square scene (grid: {square: true, size: px a square}; square grid build 2026-11-30, brief briefs/square-grid.md
 // part G) reach is a neighbouring square, corners included: the gap between the edges is under half a square, for a
 // token of any size. A foe with one empty square between is not in reach. Gridless: 2 yards between edges, as before.
-export const inReach = (a, b, { wallBetween = false, pxPerYard = PX_PER_YARD, grid = null } = {}) => {
-  if (wallBetween) return false;
-  if (grid?.square && num(grid.size) > 0) {
-    // judged on the squares they stand on (a token not yet snapped: a Shift-drag, a map before the squares pass)
-    const S = num(grid.size), sq = (t) => ({ ...t, x: Math.round(num(t.x) / S) * S, y: Math.round(num(t.y) / S) * S });
-    return gapYards(sq(a), sq(b), 1) < S / 2;
-  }
-  return gapYards(a, b, pxPerYard) <= REACH_YARDS + 0.05;
-};
+export function yardsToReach(a, b, { pxPerYard = PX_PER_YARD, grid = null } = {}) {
+  const S = grid?.square ? num(grid.size) : 0;
+  if (!(S > 0)) return Math.max(0, gapYards(a, b, pxPerYard) - REACH_YARDS);
+  // judged on the squares they stand on: the nearest, for a token not yet snapped (a Shift-drag, a map before the squares
+  // pass), and the whole square a token smaller than one stands in
+  const side = (at, len) => (len < S ? [Math.floor((at + len / 2) / S) * S, S] : [Math.round(at / S) * S, len]);
+  const sq = (t) => { const [x, w] = side(num(t.x), num(t.w)), [y, h] = side(num(t.y), num(t.h)); return { x, y, w, h }; };
+  const yards = gapYards(sq(a), sq(b), pxPerYard);
+  return yards * pxPerYard < S / 2 ? 0 : yards;
+}
+export const inReach = (a, b, { wallBetween = false, ...scale } = {}) => !wallBetween && yardsToReach(a, b, scale) <= 0.05;
 
 // The Combat's record (flag world.malusEngaged): { "<id>|<id>": the Round of the last melee attack between them }.
 export const pairKey = (a, b) => [String(a), String(b)].sort().join("|");
@@ -366,8 +369,9 @@ export function traitLines(traits = [], { larger = false, engagedNames = "" } = 
   if (plain.length) out.push(`also ${plain.join(", ")}`);
   return out;
 }
-function reachWord(y, a, movement, engaged) {
-  if (y <= 0.05) return "in reach";
+function reachWord({ yards, apart }, a, movement, engaged) {
+  const y = num(yards);
+  if (y <= 0.05) return apart || "in reach";
   const plus = y >= num(movement) - 0.05 ? " for +1 Adv" : "";
   if (a.move === "none") return "no Move";
   if (a.move === "stand") return y <= a.walk ? "a crawl" : "not this Turn";
@@ -376,7 +380,7 @@ function reachWord(y, a, movement, engaged) {
   return "not this Turn";
 }
 // f: { name, wounds: {value, max}, advantage, movement, allowance, engaged: [{name, advantage}], reach: [{name, yards}]
-//      (route lengths to reach each PC), traits: [names], next, larger?: larger than every foe it is Engaged with }
+//      (the yards to go to reach each PC; apart: what keeps one 0 yards off out of reach), traits: [names], next, larger?: larger than every foe it is Engaged with }
 export function turnSheet(f) {
   const a = f.allowance ?? allowance({ movement: f.movement });
   const w = f.wounds ?? {};
@@ -390,7 +394,7 @@ export function turnSheet(f) {
   const engNames = eng.map((e) => e.name).join(", ");
   parts.push(`Engaged with: ${engNames || "nobody"}.`);
   if ((f.reach ?? []).length) {
-    const words = (f.reach ?? []).map((r, i) => `${r.name} ${Math.round(num(r.yards))}${i === 0 ? " yd" : ""} (${reachWord(num(r.yards), a, f.movement, eng.length > 0)})`);
+    const words = (f.reach ?? []).map((r, i) => `${r.name} ${Math.round(num(r.yards))}${i === 0 ? " yd" : ""} (${reachWord(r, a, f.movement, eng.length > 0)})`);
     parts.push(`Reaches: ${words.join(", ")}.`);
   }
   for (const t of traitLines(f.traits, { larger: !!f.larger, engagedNames: engNames })) parts.push(t[0].toUpperCase() + t.slice(1) + ".");

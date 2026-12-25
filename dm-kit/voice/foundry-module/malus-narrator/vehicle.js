@@ -12,6 +12,8 @@
 //     passenger on the move are not dragged about.
 //   - in a fight the way driven is counted on the driver (move-limit.js): a Walk or a Trot is their Move, a Run their Move
 //     and Action (table rule, Dustin 2026-12-23); the Drive test a Run or an untrained driver owes is given here.
+//   - a river boat (Build 3) is driven the same way, on water squares alone: boat.js says how she goes, who rows and what a
+//     Boat Handling Test counts; her numbers are boat-engine.js's.
 //   - the DM's lines: "> Move: Coach to the bridge, trot" (npc.js moveLine, planMove), "> Do: hitch|unhitch" (do.js), a cast's
 //     crew and team (Scene Maker).
 // A fight, a runaway and a crash are vehicle-wreck.js's (Build 2). It works through mount.js's hands (the kit K it is handed). Campaign-neutral: no scene, actor or player name here.
@@ -27,6 +29,7 @@ import { traitsOf } from "./mount-fight.js";
 import { carried, drove, droveOf, fightOf, legsOf } from "./move-limit.js";
 import { seenHere } from "./stack.js";
 import * as Wreck from "./vehicle-wreck.js";
+import * as Boat from "./boat.js";
 
 const MARK = { malusMount: true, malusAboard: true };   // on this file's own moves and writes, as in aboard.js
 const G = () => globalThis.game;
@@ -42,15 +45,19 @@ const baseOf = (td) => G()?.actors?.get?.(td?.actorId) ?? null;
 export const flagOf = (a) => a?.flags?.world?.[V.FLAG] ?? {};
 const vOf = (v) => v?.flags?.world?.[V.FLAG] ?? {};
 export const harnessOf = (td) => td?.flags?.world?.[V.TEAM] ?? null;
-// what land vehicle a sheet is, by the name code made it from, else its own; null for anything else
+// what vehicle or river boat a sheet is, by the name code made it from, else its own; null for anything else
 export function specOf(actor, base = null) {
   const a = actor ?? base;
   if (a?.type !== "vehicle") return null;
-  for (const n of [flagOf(actor).sheet, flagOf(base).sheet, base?.name, actor?.name]) { const s = n ? V.vehicleOf(n) : null; if (s) return s; }
+  for (const n of [flagOf(actor).sheet, flagOf(base).sheet, base?.name, actor?.name]) { const s = n ? V.craftOf(n) : null; if (s) return s; }
   return null;
 }
 export const specOn = (td) => specOf(td?.actor, baseOf(td));
-export const isLand = (td) => !!specOn(td);
+const isA = (td, fits) => { const s = td ? specOn(td) : null; return !!s && fits(s); };
+export const isLand = (td) => isA(td, (s) => !s.water);
+export const isBoat = (td) => isA(td, (s) => !!s.water && !s.deck);      // a small boat, a token on the water
+export const isDeck = (td) => isA(td, (s) => !!s.deck);                  // the marker by the tiller of a boat that is a map of her own
+export const isDriven = (td) => isA(td, (s) => !s.deck);                 // what moves on a map with everyone on it
 export const faceOf = (v) => { const { width, height } = K.squaresOf(v); return V.isFace(vOf(v).face) ? vOf(v).face : width > height ? "e" : "n"; };
 const inSlot = (a, b) => (Number(harnessOf(a).slot) || 0) - (Number(harnessOf(b).slot) || 0);
 const heldBy = (v, hand) => [...(v?.parent?.tokens ?? [])].filter((t) => { const h = harnessOf(t); return h?.vehicle === v.id && !!h.hand === hand && !K.gone(t); }).sort(inSlot);
@@ -70,15 +77,20 @@ const numOf = (x) => Number(x?.value ?? x) || 0;
 // the Encumbrance of what is on a sheet, item by item (what is stowed in a container counts too)
 export const goodsEnc = (a) => [...(a?.items ?? [])].reduce((n, i) => n + (i.system?.encumbrance === undefined ? 0 : numOf(i.system.encumbrance) * (i.system?.quantity === undefined ? 1 : Math.max(0, numOf(i.system.quantity)))), 0);
 export const carriesOf = (a) => numOf(a?.system?.status?.carries) || Number(a?.system?.status?.carries?.max) || Number(a?.system?.status?.encumbrance?.max) || 0;
-export const loadOf = (v) => V.loadOf({ goods: goodsEnc(v?.actor), people: Aboard.people(v).length, carries: carriesOf(v?.actor) });
+export const loadOf = (v) => (specOn(v)?.water ? Boat.loadOn(v) : V.loadOf({ goods: goodsEnc(v?.actor), people: Aboard.people(v).length, carries: carriesOf(v?.actor) }));
 
 // who sets its pace: the slowest of its team, or of those at its handles -> {name, walk, run} | null
 // In harness a Run is twice the Walk (EiS, "Vehicle Speeds": 4 x Move), whatever Stride a horse has on its own.
 const pullers = (v) => (people(v) ? handsOf(v) : teamOf(v)).map((t) => { const al = allowanceOf(t.actor), walk = Number(al.walk) || 0; return { name: t.name, walk, run: Math.min(Number(al.run) || 0, 2 * walk) }; });
-export const runOf = (v) => V.slowest(pullers(v))?.run ?? 0;   // its Run for the Round, the whole of a driver's Turn
-export const pacesOf = (v) => V.pacesOf(V.slowest(pullers(v)) ?? {}, { people: people(v), harm: harmOf(v) });
+// its Run for the Round, the whole of a driver's Turn; a boat has none, and all she makes is her rower's Move, half a Turn
+export const runOf = (v) => (isBoat(v) ? 2 * (Boat.pacesOf(v).walk ?? 0) : V.slowest(pullers(v))?.run ?? 0);
+export const pacesOf = (v) => (isBoat(v) ? Boat.pacesOf(v) : V.pacesOf(V.slowest(pullers(v)) ?? {}, { people: people(v), harm: harmOf(v) }));
+export const paceWords = (v, paces = pacesOf(v), name = v.name) => (isBoat(v) ? Boat.paceWords(v, paces, name) : V.paceWords(name, paces));
+// the river's share in a move from one point to another: 1 on land and on still water
+export const flowOf = (v, from, to) => (isBoat(v) ? Boat.flowOf(v, from, to) : 1);
 // "" when it can go, else why not (nobody has the reins is the caller's to say)
 export function stuck(v) {
+  if (isBoat(v)) return Boat.stuck(v);
   const spec = specOn(v), harm = harmOf(v);
   if (Wreck.looseOf(v)) return S.loose(v.name);
   if (harm === "broken" || harm === "crashed") return S.harm(v.name, harm);
@@ -90,9 +102,9 @@ const fightOn = (scene) => [...(G()?.combats ?? [])].some((c) => c.started && (c
 // has it been driven since its driver's Turn began?
 export const onTheMove = (v) => { const d = Aboard.driver(v), c = d ? fightOf(d) : null; return !!c && droveOf(d, c).yards > 0; };
 
-// every land vehicle of a space: those standing on the players' map, and the ones a PC owns -> [{a, v: its token | null, name}]
+// every vehicle and boat of a space: those standing on the players' map, and the ones a PC owns -> [{a, v: its token | null, name}]
 export function known(space) {
-  const here = [...(G().scenes.active?.tokens ?? [])].filter((t) => isLand(t) && !K.gone(t)).map((t) => ({ a: t.actor, v: t, name: t.name }));
+  const here = [...(G().scenes.active?.tokens ?? [])].filter((t) => specOn(t) && !K.gone(t)).map((t) => ({ a: t.actor, v: t, name: t.name }));
   const kept = G().actors.filter((a) => a.type === "vehicle" && flagOf(a).owner && !a.getFlag?.("world", "buildBin") && !here.some((h) => h.a?.id === a.id)).map((a) => ({ a, v: null, name: a.name }));
   return [...here, ...kept].filter((x) => x.a && K.spaceOf(x.a) === space);
 }
@@ -121,7 +133,7 @@ function others(v, except = []) {
   return [...v.parent.tokens].filter((t) => !mine.has(t.id) && !K.gone(t) && seen(t) && !(Aboard.elev(t) > 0) && !t.actor?.hasCondition?.("dead"))
     .map((t) => ({ id: t.id, name: t.name, box: K.boxOf(t), solid: t.actor?.type === "vehicle" || !!harnessOf(t) || big(t) }));
 }
-export const around = (v, except = []) => ({ S: K.S_OF(v.parent), snap: square(v.parent), bounds: K.boundsOf(v.parent), walls: K.wallsOf(v.parent), tokens: others(v, except) });
+export const around = (v, except = []) => ({ S: K.S_OF(v.parent), snap: square(v.parent), bounds: K.boundsOf(v.parent), walls: K.wallsOf(v.parent), tokens: others(v, except), afloat: isBoat(v) ? Boat.afloatOn(v.parent) : null });
 // a movement's points for the token's corner, from where it stood to where it ends (Foundry's steps between are left out)
 function pointsOf(td, movement) {
   const at = (p) => ({ x: Number(p?.x), y: Number(p?.y) });
@@ -141,11 +153,12 @@ function onPreMove(td, movement, operation) {
     if (!to || (Number(to.x) === Number(from.x) && Number(to.y) === Number(from.y))) return to && h ? false : undefined;
     const v0 = h ? pulling(td) : null;
     if (v0 && !h.hand) return refuse(S.harness(td.name, v0.name), v0);
-    if (!isLand(td)) return undefined;
+    if (isDeck(td)) return G().user?.isGM ? undefined : refuse(Boat.B.staysPut(td.name), td);
+    if (!isDriven(td)) return undefined;
     const u = G().user, method = K.methodOf(td, operation, movement), d = Aboard.driver(td);
     if (method === "undo") return refuse(S.undo(td.name), td);
     if (u?.isGM && method !== "api" && !(d && K.playsPC(d.actor))) return undefined;      // the DM's own hand sets a vehicle down where it likes
-    if (!u?.isGM && !(d && K.playedBy(d.actor, u))) return refuse(d ? S.reinsTaken(d.name, td.name) : people(td) ? S.tooFewHands(td.name, 0, specOn(td).min) : S.noDriver(td.name), td);
+    if (!u?.isGM && !(d && K.playedBy(d.actor, u))) return refuse(isBoat(td) ? Boat.notYours(td, d) : d ? S.reinsTaken(d.name, td.name) : people(td) ? S.tooFewHands(td.name, 0, specOn(td).min) : S.noDriver(td.name), td);
     const no = stuck(td);
     if (no) return refuse(no, td);
     const r = roomFor(td, pointsOf(td, movement));
@@ -196,7 +209,7 @@ const isDrawn = (v, art) => Number(v.rotation) === art.rotation && Number(v.text
 // changed or drawn: this comes after it, in every window (read and seen on the PC, 2026-12-24).
 function pinPicture(token) {
   const m = token?.mesh, t = token?.document?.texture;
-  if (!m?.anchor || !t || (m.anchor.x === (t.anchorX ?? 0.5) && m.anchor.y === (t.anchorY ?? 0.5)) || !isLand(token.document)) return;
+  if (!m?.anchor || !t || (m.anchor.x === (t.anchorX ?? 0.5) && m.anchor.y === (t.anchorY ?? 0.5)) || !isDriven(token.document)) return;
   m.anchor.set(t.anchorX ?? 0.5, t.anchorY ?? 0.5);
 }
 // a vehicle turned to face another way: its box about its own middle, its picture, everyone's seat
@@ -230,8 +243,9 @@ async function tally(v, movement, path) {
   const d = Aboard.driver(v), c = d ? fightOf(d) : null;
   if (!c) return;
   const measured = Number(movement?.passed?.distance);
-  const yards = Number.isFinite(measured) && measured > 0 ? measured : legsOf(v, path).reduce((n, l) => n + l.yards, 0);
+  const yards = (Number.isFinite(measured) && measured > 0 ? measured : legsOf(v, path).reduce((n, l) => n + l.yards, 0)) / flowOf(v, path[0], path.at(-1));
   if (!(yards > 0)) return;
+  if (isBoat(v)) return Boat.tally(v, d, c, yards);
   const paces = pacesOf(v), slow = V.slowest(pullers(v)), before = droveOf(d, c, { kept: true }), total = before.yards + yards, pace = V.paceFor(total, paces) ?? "run";
   const t = V.driveTest({ fight: true, pace, skilled: drives(d.actor), done: before.test, people: people(v) });
   await drove(d, c, { yards: total, share: slow?.run > 0 ? total / slow.run : 1, test: t ? t.why : before.test });
@@ -335,7 +349,7 @@ async function onUpdateToken(td, ch, opts) {
 }
 async function onDeleteToken(td) {
   if (!K?.tableGM() || !td?.parent) return;
-  if (isLand(td)) {
+  if (isDriven(td)) {
     const kept = !!(flagOf(td.actor).owner || flagOf(baseOf(td)).owner);   // a player's own: its team comes with it to the next map
     for (const t of [...td.parent.tokens].filter((x) => harnessOf(x)?.vehicle === td.id)) {
       await release(t);
@@ -347,7 +361,7 @@ async function onDeleteToken(td) {
 // ---------------------------------------------------------------- the DM's lines (the table GM's window)
 const lc = (s) => String(s ?? "").trim().toLowerCase().replace(/^the\s+/, "");
 function findLand(scene, name) {
-  const n = lc(name), all = [...(scene?.tokens ?? [])].filter((t) => !K.gone(t) && isLand(t)), exact = all.filter((t) => lc(t.name) === n);
+  const n = lc(name), all = [...(scene?.tokens ?? [])].filter((t) => !K.gone(t) && isDriven(t)), exact = all.filter((t) => lc(t.name) === n);
   const hits = exact.length ? exact : all.filter((t) => lc(t.name).startsWith(n));
   return hits.length === 1 ? hits[0] : null;
 }
@@ -361,6 +375,7 @@ export async function moveLine(scene, p, walk) {
   const d = Aboard.driver(v);
   if (d && K.playsPC(d.actor)) return `refused: [Move] ${S.ruleZero(d.name, v.name)}`;
   if (lc(p.to) === "out") { const pc = Aboard.people(v).find((t) => K.playsPC(t.actor)); if (pc) return `refused: [Move] ${pc.name} is aboard ${v.name}: open the next map, and it comes with everyone in their seats`; }
+  if (!d && isBoat(v)) return `failed: [Move] ${Boat.B.nobodyRows(v.name)}`;
   if (!d) return `failed: [Move] ${people(v) ? S.tooFewHands(v.name, 0, specOn(v).min) : `nobody has the reins of ${v.name} (cast it with crew, or "> Do: mount <NPC> on ${v.name}")`}`;
   const no = stuck(v);
   if (no) return `failed: [Move] ${no}`;
@@ -375,36 +390,36 @@ export async function moveLine(scene, p, walk) {
 // has room there, else as far along it as both allow, square by square back from the goal.
 // -> null (no land vehicle) | npc.js planMove's answer, whole: true (the Scene Maker looks for no other end)
 export function planMove(td, rt, a = {}) {
-  if (!isLand(td)) return null;
+  if (!isDriven(td)) return null;
   const word = a.run || a.charge ? "run" : a.trot ? "trot" : a.walk ? "walk" : null, d = Aboard.driver(td), c = d ? fightOf(d) : null;
   const paces = pacesOf(td), spent = c ? droveOf(d, c).yards : 0, left = c ? (word ? paces[word] ?? 0 : V.fastest(paces)) - spent : Infinity;
-  if (word && word !== "walk" && !paces[word]) return { ok: false, why: `${V.paceWords(td.name, paces)}: no ${word}` };
-  if (!(left > 0)) return { ok: false, why: `it has gone ${spent} yards this Round (${V.paceWords(td.name, paces)})` };
+  if (word && word !== "walk" && !paces[word]) return { ok: false, why: `${paceWords(td, paces)}: no ${word}` };
+  if (!(left > 0)) return { ok: false, why: `it has gone ${spent} yards this Round (${paceWords(td, paces)})` };
   const size = K.S_OF(td.parent), b = K.boxOf(td), sq = square(td.parent), to = (n) => (sq ? Math.round(n / size) * size : Math.round(n));
   const measure = (pts) => Math.round(legsOf(td, pts).reduce((n, l) => n + l.yards, 0) * 10) / 10;
   const cornersOf = (way) => [{ x: b.x, y: b.y }, ...way.slice(1).map((p) => ({ x: to(p.x - b.w / 2), y: to(p.y - b.h / 2) }))];
   const all = measure(cornersOf(rt.path));
-  let why = null;
+  let why = null, bank = isBoat(td);   // bank: nothing but the land has stopped her short of the goal
   for (const way of V.backAlong(rt.path, size)) {
     const pts = cornersOf(way), yards = measure(pts);
-    if (yards > left + 0.05) { why ??= V.paceWords(td.name, paces); continue; }
+    if (yards / flowOf(td, pts[0], pts.at(-1)) > left + 0.05) { why ??= paceWords(td, paces); bank = false; continue; }
     if (!(yards > 0)) break;
     const r = roomFor(td, pts);
-    if (!r.ok) { why ??= V.wayLine(td.name, r.by).replace(/\.$/, ""); continue; }
-    const px = V.lengthOf(way) + 1, short = Math.max(0, Math.round((all - yards) * 10) / 10);
+    if (!r.ok) { why ??= V.wayLine(td.name, r.by).replace(/\.$/, ""); bank &&= r.by?.kind === "land"; continue; }
+    const px = V.lengthOf(way) + 1, off = Math.max(0, Math.round((all - yards) * 10) / 10), near = bank && off > 0 && off <= (Math.max(b.w, b.h) / size + 2) * (Number(td.parent.grid?.distance) || 2), short = near ? 0 : off;
     const doors = (rt.doors ?? []).filter((x) => R.alongPath(rt.path, { x: (x.c[0] + x.c[2]) / 2, y: (x.c[1] + x.c[3]) / 2 }) <= px);
-    return { ok: true, whole: true, path: pts.map((p) => ({ x: p.x + b.w / 2, y: p.y + b.h / 2 })), yards, doors, short, as: word === "walk" || (!word && !c) ? "walk" : "run", notes: short && why ? [why] : [] };
+    return { ok: true, whole: true, path: pts.map((p) => ({ x: p.x + b.w / 2, y: p.y + b.h / 2 })), yards, doors, short, as: isBoat(td) || word === "walk" || (!word && !c) ? "walk" : "run", notes: near ? [Boat.B.alongside] : short && why ? [why] : [] };
   }
   return { ok: false, why: why ?? `${td.name} is there already` };
 }
 // everything that goes where a vehicle goes: its team, those at its handles, those aboard -> their token ids
-export const partsOf = (v) => (isLand(v) ? [...teamOf(v), ...handsOf(v), ...Aboard.people(v)].map((t) => t.id) : []);
+export const partsOf = (v) => (isDriven(v) ? [...teamOf(v), ...handsOf(v), ...Aboard.people(v)].map((t) => t.id) : []);
 // an NPC has it: the DM moves it, whoever owns it (Scene Maker)
-export const npcDrives = (v) => { const d = isLand(v) ? Aboard.driver(v) : null; return !!d && !K.playsPC(d.actor); };
+export const npcDrives = (v) => { const d = isDriven(v) ? Aboard.driver(v) : null; return !!d && !K.playsPC(d.actor); };
 // a vehicle that went out and is cast again (Scene Maker): its team and its people come back with it
 export async function back(sceneId, id, { hidden = false } = {}) {
   const scene = G().scenes.get(sceneId), v = scene?.tokens?.get(id);
-  if (!v || !isLand(v)) return;
+  if (!v || !isDriven(v)) return;
   for (const t of [...scene.tokens].filter((x) => K.gone(x) && (harnessOf(x)?.vehicle === id || Aboard.aboardOf(x)?.craft === id))) await globalThis.MalusNPC?.bringBack?.(t, { by: "dm", hidden });
   await Aboard.carry(v);
 }
@@ -441,16 +456,18 @@ export async function team(sceneId, vehicleId, ids = []) {
   const scene = G().scenes.get(sceneId), v = scene?.tokens?.get(vehicleId), spec = v ? specOn(v) : null;
   if (!spec) return { error: `${v?.name ?? "that token"} takes no team` };
   const beasts = [].concat(ids).map((id) => scene.tokens.get(id)).filter(Boolean).slice(0, spec.max);
-  if (V.byPeople(spec) && beasts.length) return { error: `${v.name} is carried or pushed by people` };
+  if (beasts.length && (spec.water || V.byPeople(spec))) return { error: spec.water ? `${v.name} is a boat: no animal pulls her` : `${v.name} is carried or pushed by people` };
   await enlist(v, beasts);
   const size = K.S_OF(scene), was = K.boxOf(v), onGrid = (n) => (square(scene) ? Math.round(n / size) * size : n);
-  const spot = V.spotFor({ near: { ...was, x: onGrid(was.x), y: onGrid(was.y) }, spec, team: beasts.length, ...around(v), faces: [faceOf(v), "e", "w", "n", "s"], here: true });
+  const spot = V.spotFor({ near: { ...was, x: onGrid(was.x), y: onGrid(was.y) }, spec, team: beasts.length, ...around(v), faces: [faceOf(v), "e", "w", "n", "s"], here: true, ...(spec.water ? { rings: Boat.FAR } : {}) });
+  if (!spot && spec.water) return { error: Boat.B.noWaterHere(v.name) };
   if (!spot) { for (const b of beasts) await release(b); return { error: `${v.name} has no room there with ${beasts.length} animals in front: cast it on more open ground` }; }
   await Aboard.put(v, { x: spot.box.x, y: spot.box.y, elevation: 0, width: spot.box.w / size, height: spot.box.h / size });
   await turnTo(scene.tokens.get(v.id) ?? v, spot.face);
   lastAt.set(v.id, K.posOf(scene.tokens.get(v.id) ?? v));
   await Aboard.carry(scene.tokens.get(v.id) ?? v);
   const n = teamOf(v).length;
+  if (spec.water) return { line: Boat.placed(scene.tokens.get(v.id) ?? v) };
   if (!beasts.length) return { line: "" };
   return { line: `${v.name} has ${n} in harness${n < spec.min ? ` (${spec.min} is the book's fewest)` : ""}. ${V.paceWords(v.name, pacesOf(v))}.` };
 }
@@ -460,8 +477,9 @@ export async function team(sceneId, vehicleId, ids = []) {
 // that says what it is, and one role on its sheet. Without a picture and a role the Sea of Claws module swaps in a ship's
 // and asks every window whether to add roles and tests (read on the PC, 2026-12-23). Anything else is left as it is.
 export function dress(data) {
-  const spec = data?.type === "vehicle" ? V.vehicleOf(data.flags?.world?.[V.FLAG]?.sheet ?? data.name) : null;
+  const spec = data?.type === "vehicle" ? V.craftOf(data.flags?.world?.[V.FLAG]?.sheet ?? data.name) : null;
   if (!spec) return data;
+  if (spec.water) return Boat.dress(data, spec);
   const pic = V.pictureOf(spec), art = V.artFor(spec, "n", pic), z = V.sizeFor(spec, "n"), pt = data.prototypeToken ?? {};
   data.img = pic.img;
   data.system = { ...(data.system ?? {}), details: { ...(data.system?.details ?? {}), size: { ...(data.system?.details?.size ?? {}), value: "lrg" } } };
@@ -476,6 +494,7 @@ export function dress(data) {
 // another kind's piece, as each did while the cart's was the only one. A picture somebody chose elsewhere stays.
 export async function redress(actor) {
   const spec = specOf(actor), worn = V.pictureAt(actor?.img);
+  if (spec?.water) return Boat.redress(actor);
   if (!spec || (flagOf(actor).sheet && (!worn.at || worn === V.pictureOf(spec)))) return;
   const had = [...(actor.items ?? [])].length, d = dress(actor.toObject());
   await actor.update({ img: d.img, "system.details.size.value": d.system.details.size.value, prototypeToken: d.prototypeToken, [`flags.world.${V.FLAG}`]: d.flags.world[V.FLAG] });
@@ -483,7 +502,7 @@ export async function redress(actor) {
 }
 
 // ---------------------------------------------------------------- what a land vehicle is to aboard.js
-const LAND = {
+export const LAND = {
   key: "land", flag: V.FLAG, seat: "driver", is: isLand,
   skill: (a) => driveItem(a),
   takes: (td, v) => !K.playsPC(td.actor) && !people(v) && drives(td.actor),   // a player takes the reins with their own button
@@ -516,7 +535,7 @@ export function initVehicle(kit) {
   H.on("deleteToken", (td) => { onDeleteToken(td).catch((e) => console.warn("Malus vehicle | a token gone", e)); });
   try { tests()?.onResult?.("vehicle_drive", onDriveResult); } catch (e) { console.warn("Malus vehicle | test handlers", e); }
   globalThis.MalusVehicle = {
-    build: V.BUILD, engine: V, isLand, specOn, faceOf, teamOf, handsOf, harnessOf, pacesOf, runOf, loadOf, onTheMove, moveLine, planMove, partsOf, npcDrives, back, line, team, dress, redress, specOf,
+    build: V.BUILD, engine: V, isLand, isBoat, isDeck, isDriven, specOn, faceOf, teamOf, handsOf, harnessOf, pacesOf, paceWords, runOf, flowOf, loadOf, onTheMove, moveLine, planMove, partsOf, npcDrives, back, line, team, dress, redress, specOf,
     // the PC step (dm-kit/build-test/vehicles): what this window refused and which tests it gave
     test: { refused: () => T.refused.slice(), tests: () => T.tests.slice(), whole: (sceneId, id) => { const v = G().scenes.get(sceneId)?.tokens?.get(id); return v ? wholeBoxes(v) : null; },
       turn: async (sceneId, id, face) => { const v = G().scenes.get(sceneId)?.tokens?.get(id); if (v) await placeTeam(await turnTo(v, face)); return !!v; } },

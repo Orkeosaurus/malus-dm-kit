@@ -19,7 +19,8 @@ Travel rules, as written (journal "Travel" in the Enemy in Shadows module; text 
    arithmetic (it reads who rides from the sheets) and lists what falls due on the way (promises,
    paydays). A long or hard ride: `travel {pace, hours}` (`guide/mounts/riding.md`).
    By cart, wagon or coach: `by: "<vehicle>"`, or `by: "coach"` for a public one, here and on every
-   Stage (`guide/vehicles/driving.md`).
+   Stage (`guide/vehicles/driving.md`). By river: `by: "<their boat>"` or `by: "barge"`, with `river: "down"` or
+   `"up"` (`guide/vehicles/river-boats.md`); `travel {miles, by, river}` tells the hours.
 2. **Each Stage, in this order:**
    - **Weather.** `travel {stage: k, of: N}` (with `by`, and `road: "bad"` where it is: the
      driver's Drive Test comes with the answer) draws it from the module's Weather table (or give

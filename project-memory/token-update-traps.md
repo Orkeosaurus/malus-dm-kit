@@ -10,8 +10,10 @@ Learned in the six PC runs of driven vehicles Build 1 (12-24, [[vehicles-b1-buil
 - **A covered window sees tokens late.** The Gamemaster window behind another window draws no walk to its end: `td.x`, `td.width`
   and `token.center` stay one move behind. Read `td._source`. Vehicle, mount and skycraft code does; `fight-table.js` `catchUp`
   sets late tokens down before an NPC's attack (the system measures a shot between drawn centers). **Still reading the drawn
-  place: `npc.js` `box` (reach, Engaged), `fight-blast.js`, `do.js`.** A likely cause of #133 "Engaged with: nobody" (its point
-  3, "not explained yet"); not proved, not told on the issue.
+  place: `fight-blast.js`, `do.js`, `scene-maker.js` `tokenMid` (a move's start).** `npc.js` (reach, Engaged) reads the stored
+  one since #133, where this was one of four causes ([[turn-sheet-engaged-build]]).
+- **Foundry's `testCollision` answers one way only** (#133): a wall on whose line the walk starts is left out, one it touches
+  at its end counts. For "is a wall between these two", ask from each side to just past the middle (`npc.js` `wallBetween`).
 - **The system writes a sheet's size back to its tokens at every update of the sheet** (`checkSize`), so any status or flag on a
   horse makes its token 2 squares wide again.
 - **Foundry 14 judges a change of size as a movement:** x, y, elevation, width and height are filled in before `preUpdateToken`

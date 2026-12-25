@@ -7,7 +7,7 @@
 //   - the DM's "> Do: yards" line: a sprint's yards, the yards kept on the token, the answers (decision F)
 // Campaign-neutral: no scene, actor or player name here. Test: tools/test/move-limit.test.mjs.
 
-export const BUILD = "move limit #115, a vehicle's driver #131 2026-12-24";   // bump on every change to move-limit.js or this file: the PC test reloads a login that runs another
+export const BUILD = "move limit #115, a vehicle's driver, a boat's #131 B3 2026-12-25";   // bump on every change to move-limit.js or this file: the PC test reloads a login that runs another
 
 const num = (v, d = 0) => (Number.isFinite(Number(v)) ? Number(v) : d);
 const r1 = (n) => Math.round(num(n) * 10) / 10;

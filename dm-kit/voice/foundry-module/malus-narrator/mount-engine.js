@@ -12,7 +12,7 @@
 // Build 2 (mounted fights, at the end of this file): a mount's training, when it throws its rider, a Broken mount
 // calmed or bolting, the one Advantage pool, a Shock Cavalry ride-through, the fight's buttons and lines
 
-export const BUILD = "mounts B2, a team in harness #131, wrecks 2026-12-24 d";
+export const BUILD = "mounts B2, a team in harness, boats #131 B3 2026-12-25 c";
 export const FLAG = "malusMount";      // on an owned animal's actor: {owner, state, place, carer, item, space, neglect, made}
 export const STATES = ["ridden", "led", "left", "hitched"];   // hitched: in harness to a vehicle (vehicle-own.js)
 const lc = (s) => String(s ?? "").trim().toLowerCase();
@@ -157,14 +157,15 @@ const cross = (p, q, c) => {
 export const stopsFeet = (w) => !!w && Number(w.move ?? 20) !== 0 && !(Number(w.door) && Number(w.ds) === 1);
 export const wallBetween = (p, q, walls = []) => walls.some((w) => stopsFeet(w) && Array.isArray(w.c) && cross(p, q, w.c));
 // The nearest free spot beside a box for a token of `size`: inside the map's bounds, on no other token's squares
-// (taken: their boxes), with no wall between the box's middle and the spot's. -> {x, y} (top-left) | null
-export function freeBeside({ box, size, S, bounds = null, taken = [], walls = [], rings = 3 }) {
+// (taken: their boxes), with no wall between the box's middle and the spot's. fits(box): what else it must be, dry ground
+// or water beside a boat (boat.js). -> {x, y} (top-left) | null
+export function freeBeside({ box, size, S, bounds = null, taken = [], walls = [], rings = 3, fits = null }) {
   const s = Number(S) || 100, w = Number(size?.w) || s, h = Number(size?.h) || s;
   const mid = { x: Number(box.x) + (Number(box.w) || s) / 2, y: Number(box.y) + (Number(box.h) || s) / 2 };
   for (const p of besideSpots(box, { w, h }, s, rings)) {
     const b = { x: p.x, y: p.y, w, h };
     if (bounds && (p.x < bounds.x || p.y < bounds.y || p.x + w > bounds.x + bounds.w || p.y + h > bounds.y + bounds.h)) continue;
-    if (taken.some((t) => overlaps(b, t))) continue;
+    if (taken.some((t) => overlaps(b, t)) || (fits && !fits(b))) continue;
     if (wallBetween(mid, { x: p.x + w / 2, y: p.y + h / 2 }, walls)) continue;
     return { x: p.x, y: p.y };
   }
@@ -201,7 +202,7 @@ export function buttons({ riding = null, animals = [], outdoors = true } = {}) {
   return out;
 }
 // the places a "left" animal can be, as the player types them; nothing typed: where the PC is
-export const leftPlace = (typed, here) => String(typed ?? "").trim().slice(0, 80) || (here ? `at ${here}` : "left behind");
+export const leftPlace = (typed, here) => String(typed ?? "").trim().slice(0, 80).replace(/^(?=(?:the|an?|our|my|his|her|their)\s)/i, "at ") || (here ? `at ${here}` : "left behind");
 // where an animal waits when its PC goes indoors: outside the last place it stood on a map
 export const outsidePlace = (lastAt) => (String(lastAt ?? "").trim() ? `outside ${String(lastAt).trim()}` : "outside");
 

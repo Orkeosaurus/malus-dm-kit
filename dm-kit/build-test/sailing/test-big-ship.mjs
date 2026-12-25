@@ -13,13 +13,12 @@ import path from "node:path";
 import { pathToFileURL } from "node:url";
 import { sleep, fail, info, check, inPage } from "../fight-engine/fight-lib.mjs";
 import { playerWindow } from "../player-window.mjs";
-import { E, DH, J, atEight, begin, drawnIn, end, learn, look, mark, messages, putBoats, sail, seaDice, toHub, told, waitFor } from "./sea-lib.mjs";
+import { E, DH, J, atEight, begin, drawnIn, end, learn, look, mark, mend, messages, putBoats, sail, seaDice, toHub, told, waitFor } from "./sea-lib.mjs";
 
 const S = await import(pathToFileURL(path.resolve("dm-kit/voice/foundry-module/malus-narrator/ship-engine.js")).href);
 const SHIP = "zz Test Carrack", FOE = "zz Test Wolfship", IRON = "zz Test Ironclad", TO = "Far Haven", ASK = "ship";
 const ship = () => look(SHIP), sl = (text) => Number(/([+-]?\d+) SL in all/.exec(text ?? "")?.[1]);
 const put = (name, o) => inPage(async ({ name, o }) => { await window.__sea.boat(name).update(o); return true; }, { name, o });
-const mend = (name) => inPage(async (n) => { const b = window.__sea.boat(n); await b.update({ "system.status.wounds.value": Number(b.system.status.wounds.max) }); return true; }, name);
 
 const start = await begin({ BY: "big ships test (#132)", asker: ASK });
 const crew = [];   // {id, name, first, player, W: their window, role}
@@ -236,7 +235,7 @@ try {
   await sail({ op: "battery", boat: SHIP, at: FOE, yards: 60, side: "port" });
   const lay = await GUNNER.W.owes(GUNNER.id, ASK);
   check(/Blackpowder/.test(lay?.skill ?? "") && lay.modifier === 60 && !(await HELM.W.owes(HELM.id, ASK, { ms: 0 }))?.modifier, "9. Fire Battery: the range and her size stand on the Gunner's roll alone", lay);
-  await seaDice([30, 33, 70], true);
+  await seaDice([30, 70, 33], true);   // the double last: its Splinters draw who they strike by these same dice
   const w0 = (await look(FOE)).w, fire = await crewRolls({}, /gun|touches/), w1 = (await look(FOE)).w;
   check(/Every gun hits/.test(fire.line ?? "") && w1 < w0 && /Critical Hits? to draw|Critical/.test(fire.line ?? ""), "9. a broadside: every gun that bears hits a part of its own, off her sheet, and a double is a Critical", { line: fire.line, w0, w1 });
   check((await ship()).s.guns.filter((g) => g.load > 0).length === 3 && /^Refused: the guns to port are not loaded yet/.test(await sail({ op: "battery", boat: SHIP, at: FOE, yards: 60, side: "port" })), "9. and is empty until it is loaded");
@@ -270,7 +269,7 @@ try {
   await sail({ op: "in", at: "a quiet cove" });
   const off = await sail({ op: "crew", boat: SHIP, crew: "none" });
   check(/paid off/.test(off) && !(await ship()).s && (await waitFor(async () => !(await card(HELM)), 8000)) === true, "10. paid off: the ship is a boat again, and My job aboard is gone from the panels", off);
-  info("not checked here: a fire, a hole and the deck map of a boarding (they come with the river boats' build, #131's boat.js)");
+  info("not checked here: a fire, a hole and a deck map (vehicles/test-boats.mjs checks them on river boats)");
 } catch (e) {
   fail("the run stopped", String(e?.stack ?? e).slice(0, 900));
 }

@@ -261,6 +261,14 @@ someone aboard has cover on the attack card; `> Attack: Coach on Goblin, ram`; t
 target; a runaway (`> Do: condition <a horse in harness>, Broken`): Jump off and Get it in hand on the copy's panel, the wagon
 running on when their turn ends without either, what it strikes, and nobody but code moving anyone.
 
+## river-boats
+Set up: read `guide/vehicles/river-boats.md`; `open` a ready map with a river (`small-jetty`, `lakeshore`), `current: "south"`; DH `shop
+{op: "offer", to: "<copy>", items: [{item: "Row Boat"}]}` and the player pays. Check: she lies on the water; Board, Take the oars; dry
+land refused; further down the river than up it. `travel {hazard: "rocks", by: "<boat>"}`: Damage, aground or holed by the dice,
+the counter, Bail and Pull her off; everyone warned once before she goes down, then in the water with a Swim Test. A deck:
+`open {place, map: "river-barge", boat: "Typical Barge"}`, the marker by the tiller, Take the tiller beside it. A journey: `travel
+{miles: 20, by: "<boat>", river: "down"}`, then a Stage. The DM never rows, steers or jumps for a player.
+
 ## death-fate
 Set up: order "set my Wounds to 0"; a hard foe. Check: Criticals past 0 Wounds; before death, Fate is
 the player's choice; "Restore <PC>" (SS `reset {only}`) puts the copy back afterwards.

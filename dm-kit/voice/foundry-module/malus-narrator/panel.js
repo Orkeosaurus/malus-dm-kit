@@ -416,6 +416,16 @@ const pcNames = () => (tutorial() && tutorialRunning() ? claimedCopies()
   : game.actors.filter((a) => a.type === "character" && isPC(a) && isTutorialCopy(a) === tutorial()))
   .map((a) => a.name.replace(/\s*\(Tutorial\)$/, ""));
 
+// #131: "Boat Handling" is no skill on a sheet: the boat this PC is on says whose Test it is, by which skill, and what
+// counts on it (boat.js asked). On no boat that code knows: Sail or Row, whichever they have advances in
+function boatTest(t) {
+  if (!/^boat[\s-]*handling$/i.test(t.name)) return t;
+  const boat = globalThis.MalusBoat, who = t.names[0] ?? firstName(pc()?.name), b = boat?.asked?.(who) ?? null;
+  if (b) return { ...t, name: b.name, who: b.who, names: [firstName(b.who)], everyone: false, modifier: t.modifier + b.modifier, slBonus: t.slBonus + b.slBonus, notes: [...b.notes, ...t.notes] };
+  const a = game.actors.find((x) => x.type === "character" && isPC(x) && nameMatches(who, x.name));
+  return { ...t, name: ["Sail", "Row"].find((s) => a && boat?.trainedIn?.(a, s)) ?? "Row", notes: ["handling a boat", ...t.notes] };
+}
+
 function parseTests(text) {
   const out = [];
   const lines = String(text ?? "").split("\n");
@@ -448,7 +458,7 @@ function parseTests(text) {
       else if ((mm = p.match(/^([+-]\s*\d+)\s*(.*)$/))) { t.modifier += Number(mm[1].replace(/\s/g, "")); if (mm[2]) t.notes.push(mm[2]); }
       else if (p) t.notes.push(p);
     }
-    out.push(claim(t, paragraphOf(lines, i), pcNames()));
+    out.push(boatTest(claim(t, paragraphOf(lines, i), pcNames())));
   }
   return out.length ? out : guessTests(text);
 }

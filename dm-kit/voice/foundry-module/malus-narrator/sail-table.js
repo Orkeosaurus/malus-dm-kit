@@ -75,11 +75,19 @@ export function hullOf(boat, how, v = voyageOf(boat)) {
     crew: numberIn((how === "oars" ? mv.oars : how === "engine" && numberIn(mv.custom) ? mv.custom : mv.sail)?.crew) ?? steam?.crew ?? null, dwarf: isDwarf(boat),
     ram: !!steam?.ram || [...(boat?.items ?? [])].some((i) => /^ram\b/i.test(i.name ?? "")) };
 }
+// why she makes no way that way of going, for the DM: what lies broken on her sheet (a Critical's own effect can take her Move), and
+// the way she still has -> the words | "" when her sheet gives her a Move for it
+export function noWay(boat, how) {
+  if (hullOf(boat, how).base) return "";
+  const by = (x) => (x === "oars" ? "at the oars" : x === "sail" ? "under sail" : "for that"), hurts = [...(boat?.items ?? [])].filter((i) => i.type === "critical").map((i) => i.name);
+  const other = ["sail", "oars"].find((x) => x !== how && hullOf(boat, x).base);
+  return `${boat.name}'s sheet gives no Move ${by(how)}${hurts.length ? ` (on it: ${hurts.join(", ")})` : ""}${other ? `. ${by(other)[0].toUpperCase()}${by(other).slice(1)} she has ${hullOf(boat, other).base}: how: "${other}"` : ""}.`;
+}
 // how she goes when nobody says: "all Dwarf ships are steam powered" and "not dependent on the wind" (their Longship is the one of old)
 export const goesBy = (boat) => (dwarfSteam(boat) ? "engine" : hullOf(boat, "sail").base ? "sail" : "oars");
 // Damage to the hull: boat.js's way when it is there (its Criticals, holes and sinking), else the Wounds alone
-export async function hurt(boat, damage, { ap = 0, loc = "hull", why = "" } = {}) {
-  if (globalThis.MalusBoat?.hit) return String(await globalThis.MalusBoat.hit(boat, { damage, ap, loc, why }));
+export async function hurt(boat, damage, { ap = 0, loc = "hull", why = "", crit = false } = {}) {
+  if (globalThis.MalusBoat?.hit) return String(await globalThis.MalusBoat.hit(boat, { damage, ap, loc, why, crit }));
   const h = hullOf(boat, "sail"), lost = Math.max(0, damage - h.tb - ap), after = Math.max(0, h.w - lost);
   if (lost) await boat.update({ "system.status.wounds.value": after });
   return `${boat.name} takes ${damage} Damage in the ${loc[0].toUpperCase()}${loc.slice(1)}, ${lost} Wound${lost === 1 ? "" : "s"} after her Toughness${ap ? ` and ${ap} Armour Points` : ""}: ${after} of ${h.max} left.` +

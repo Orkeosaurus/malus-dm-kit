@@ -141,6 +141,7 @@ test("an animal's state: led by default, its carer its owner, and the buttons a 
   assert.equal(E.stateOf({ state: "left" }).auto, undefined);
   assert.match(E.buttons({ riding: horse })[0].title, /uses your Move/);
   assert.equal(E.leftPlace("  stabled at the Red Moon ", "the market"), "stabled at the Red Moon");
+  assert.equal(E.leftPlace("the old mill", "the market"), "at the old mill");
   assert.equal(E.leftPlace("", "the market"), "at the market");
   assert.equal(E.leftPlace("", ""), "left behind");
 });

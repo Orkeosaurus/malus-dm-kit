@@ -3,7 +3,9 @@ When: an NPC or a PC strikes a vehicle (a skycraft, coach, cart, wagon or boat) 
 - `> Attack: Goblin on Gyrocopter`: code goes by the book the vehicle is in, and its line says how. **A Dwarfs craft**
   standing still, or struck from aboard, counts as -10 SL; a moving one is opposed by its pilot's Sail (Skycraft), a
   PC pilot's player rolling it. **A cart, coach or wagon** standing still is hit whatever the roll; a moving one is a
-  called shot at -20. **A boat** is always hit, but a small attacker may do it no harm.
+  called shot at -20. **A boat** is always hit, and code does a river boat's
+  Criticals (`guide/vehicles/on-the-water.md`); to strike someone aboard, attack them. From off a barge or a patrol boat, a shot
+  at someone on her deck is at -10 or -20, by code.
 - **Moving or not:** in a fight code reads it from the map, for a vehicle or pilot on the tracker (moved since their
   last Turn began). When the story says otherwise, the vehicle is on no tracker, or no fight is on, end the line with
   `moving` or `standing still` (`> Attack: Orc on Coach, moving`; a PC's: `> Test for <PC>: Attack on Coach,

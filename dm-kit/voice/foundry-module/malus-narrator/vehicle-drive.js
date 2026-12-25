@@ -13,8 +13,9 @@
 
 import { first, overlap } from "./aboard-engine.js";
 import { besideSpots, stopsFeet, wallBetween } from "./mount-engine.js";
+import * as Boats from "./boat-engine.js";
 
-export const BUILD = "vehicles #131 B2 2026-12-25 g";
+export const BUILD = "vehicles #131 B3 2026-12-25 k";
 export const FLAG = "malusVehicle";  // TOKEN: {driver, lent, face, and in a fight loose, walks, rammed, tried: vehicle-wreck.js}; an owned one's ACTOR: stateOf() below
 export const TEAM = "malusTeam";     // a hitched animal's or a bearer's TOKEN: {vehicle: its token's id, slot, own: {width, height}, hand}
 const num = (v, d = 0) => (Number.isFinite(Number(v)) ? Number(v) : d);
@@ -44,12 +45,17 @@ const plain = (name) => text(name).replace(/^(?:(?:an?|the)\s+)?wagon$/i, "Light
 export const vehicleOf = (name) => NAMED.find((x) => x.ends.test(plain(name)))?.v ?? null;
 // the vehicle asked for in a shop, by its whole name | null: "a cart", "Coaches"; never "Rocking chair" or "Toy cart"
 export const vehicleNamed = (name) => NAMED.find((x) => x.whole.test(plain(name)))?.v ?? null;
+// The same with the river's boats (boat-engine.js, Build 3), whose squares, room on a map and owner go by this file's rules too
+export const craftOf = (name) => vehicleOf(name) ?? Boats.boatOf(name);
+export const craftNamed = (name) => vehicleNamed(name) ?? Boats.boatNamed(name);
+export const B = Boats.B;            // a boat's lines, beside S
 export const PACK = "wfrp4e-eis.actors";
 export const PACK_TITLE = "Enemy in Shadows Companion";
-// index: [{pack, id, name, type}] of the owned Actor packs -> the sheet a vehicle is made from | null
+export const PACKS = [PACK, Boats.PACK];
+// index: [{pack, id, name, type}] of the owned Actor packs -> the sheet a vehicle or a boat is made from | null
 export function sheetFor(name, index) {
-  const v = vehicleNamed(name);
-  return v ? (index ?? []).find((e) => e.pack === PACK && e.type === "vehicle" && lc(e.name) === lc(v.name)) ?? null : null;
+  const v = craftNamed(name), pack = v?.water ? Boats.PACK : PACK;
+  return v ? (index ?? []).find((e) => e.pack === pack && e.type === "vehicle" && lc(e.name) === lc(v.sheet ?? v.name)) ?? null : null;
 }
 // The picture on its token: Forgotten Adventures' free pieces, seen from above (installed by dm-kit/foundry/
 // fa-fetch-dungeon.py and fa-fetch-tutorial.py). Their shafts or pole are part of the picture and point down it, so what
@@ -73,11 +79,11 @@ export const PICTURES = {
 };
 // and what sheets wore before: the coal cart, every one of them until 2026-12-24; a covered wagon, the Coach until the 25th
 const KNOWN = [...Object.values(PICTURES), piece("Filled/Cart_Wood_Ashen_Filled_A1_2x3", [2, 3], 0.83, 0.53, 0.29), piece("Wagon_Wood_Dark_B3_3x6", [3, 6], 0.74, 0.55, 0.36)];
-export const pictureOf = (spec) => PICTURES[spec?.name] ?? PICTURES.Cart;
+export const pictureOf = (spec) => PICTURES[spec?.name] ?? (spec?.water ? null : PICTURES.Cart);   // a boat without one wears its own sheet's
 // what is known of the picture a token wears now; of one somebody chose themselves, only the way it points
 export function pictureAt(src, points) {
   const file = (s) => { try { return lc(decodeURIComponent(s)); } catch { return lc(s); } };
-  return KNOWN.find((p) => file(p.img) === file(src)) ?? { points: isFace(points) ? points : "n" };
+  return KNOWN.find((p) => file(p.img) === file(src)) ?? { points: isFace(points) || points === "none" ? points : "n" };
 }
 // the one role on a made vehicle's sheet: who drives it, or who carries it
 export const ROLE = { animals: { name: "Driver", type: "vehicleRole" }, people: { name: "Bearer", type: "vehicleRole" } };
@@ -165,7 +171,9 @@ export function seatTurned(seat, size, from, to) {
 // How its picture (pictureOf, pictureAt) is drawn: the token's rotation, the scale over the size Foundry gives it (the
 // largest whose whole picture, unturned, fits the token's box), and the point of it that sits on the box's middle. A
 // known piece: its body as large as the vehicle's squares hold. Another: the whole picture, the same size either way round.
+// One that shows no heading (points "none", a badge or a side view, as the Sea of Claws' boats wear) is never turned.
 export function artFor(spec, face, pic) {
+  if (pic?.points === "none") return { rotation: 0, scale: 1, x: 0.5, y: 0.5 };
   const turn = (FACES.indexOf(face) - FACES.indexOf(isFace(pic?.points) ? pic.points : "n") + 4) % 4, rotation = turn * 90;
   if (!pic?.at) return { rotation, scale: turn % 2 ? spec.l / spec.w : 1, x: 0.5, y: 0.5 };
   const [w, l] = pic.at, box = sizeFor(spec, face), fits = Math.min(box.width / w, box.height / l);
@@ -187,12 +195,13 @@ function wallThrough(b, c, S) {
   }
   return true;
 }
-// What stands in the way of these boxes: {kind: "edge"} the map's, {kind: "wall"}, {kind: "token", name} | null.
-// walls: Foundry's wall data; bounds: the map; tokens: [{name, box}]
-export function inWay(boxes, { S = 100, bounds = null, walls = [], tokens = [] } = {}) {
+// What stands in the way of these boxes: {kind: "edge"} the map's, {kind: "wall"}, {kind: "land"} for a boat, {kind: "token", name} | null.
+// walls: Foundry's wall data; bounds: the map; tokens: [{name, box}]; afloat: for a boat, whether a box lies all on water
+export function inWay(boxes, { S = 100, bounds = null, walls = [], tokens = [], afloat = null } = {}) {
   const outside = (b) => b.x < bounds.x - 1 || b.y < bounds.y - 1 || b.x + b.w > bounds.x + bounds.w + 1 || b.y + b.h > bounds.y + bounds.h + 1;
   if (bounds && boxes.some(outside)) return { kind: "edge" };
   if (walls.some((w) => stopsFeet(w) && Array.isArray(w.c) && boxes.some((b) => wallThrough(b, w.c, S)))) return { kind: "wall" };
+  if (afloat && !boxes.every(afloat)) return { kind: "land" };
   const t = tokens.find((o) => boxes.some((b) => overlap(b, o.box)));
   return t ? { kind: "token", name: t.name } : null;
 }
@@ -217,30 +226,35 @@ export function backAlong(path, S = 100) {
 //   box, face: where it stands; path: its corner's points, from there on; team, hands: how many of each; tokens: [{name,
 //   box, solid}]: any of them stops it where it would end, a solid one (another vehicle and its team, a creature of Large
 //   size) on the way too. What it already touches where it stands does not hold it there.
+//   A boat that casts off or bends comes round as she goes: for half her length her ends may hang over the bank, her middle never.
 // -> {ok: true, face, box} (where it ends) | {ok: false, by} (inWay's)
-export function roomFor({ box, spec, face, path, team = 0, hands = 0, S = 100, snap = true, bounds = null, walls = [], tokens = [] }) {
+export function roomFor({ box, spec, face, path, team = 0, hands = 0, S = 100, snap = true, bounds = null, walls = [], tokens = [], afloat = null }) {
   const pts = corners([{ x: box.x, y: box.y }, ...(path ?? [])]), grid = { S, snap };
   const start = wholeOf({ box, face, team, hands, S });
   const free = walls.filter((w) => !inWay(start, { S, walls: [w] })), big = tokens.filter((t) => t.solid && !start.some((b) => overlap(b, t.box)));
+  const wet = afloat && start.every(afloat) ? afloat : null;   // one that stands on dry land is let back to the water
   let f = isFace(face) ? face : "n", at = { ...box };
   for (let i = 1; i < pts.length; i++) {
     const a = pts[i - 1], b = pts[i];
     f = headingOf(a, b, f);
     const t = turned({ ...box, x: a.x, y: a.y }, spec, f, grid), off = { x: t.x - a.x, y: t.y - a.y };
-    const n = Math.max(1, Math.ceil(Math.hypot(b.x - a.x, b.y - a.y) / (S / 2)));
+    const len = Math.hypot(b.x - a.x, b.y - a.y), n = Math.max(1, Math.ceil(len / (S / 2)));
+    let swung = !wet;
     for (let k = 0; k <= n; k++) {
       at = { x: a.x + ((b.x - a.x) * k) / n + off.x, y: a.y + ((b.y - a.y) * k) / n + off.y, w: t.w, h: t.h };
-      const by = inWay(wholeOf({ box: at, face: f, team, hands, S }), { S, walls: free, tokens: big });
+      const whole = wholeOf({ box: at, face: f, team, hands, S });
+      swung ||= whole.every(wet) || (len * k) / n > Math.max(t.w, t.h) / 2;
+      const by = inWay(swung ? whole : [{ x: at.x + (at.w - S) / 2, y: at.y + (at.h - S) / 2, w: S, h: S }], { S, walls: [], tokens: [], afloat: wet }) ?? inWay(whole, { S, walls: free, tokens: big });
       if (by) return { ok: false, by };
     }
   }
   if (pts.length > 1) at = turned({ ...box, x: pts.at(-1).x, y: pts.at(-1).y }, spec, f, grid);
-  const by = inWay(wholeOf({ box: at, face: f, team, hands, S }), { S, bounds, walls: free, tokens });
+  const by = inWay(wholeOf({ box: at, face: f, team, hands, S }), { S, bounds, walls: free, tokens, afloat });
   return by ? { ok: false, by } : { ok: true, face: f, box: at };
 }
 // The nearest ground beside a box (or on it, here: true) where the whole length has room, with no wall between the two.
 // faces: the ways to try, in order. -> {box, face} | null
-export function spotFor({ near, spec, team = 0, hands = 0, S = 100, bounds = null, walls = [], tokens = [], faces = FACES, rings = 6, here = false }) {
+export function spotFor({ near, spec, team = 0, hands = 0, S = 100, bounds = null, walls = [], tokens = [], afloat = null, faces = FACES, rings = 6, here = false }) {
   const mid = { x: near.x + near.w / 2, y: near.y + near.h / 2 };
   let best = null;
   for (const face of [...new Set(faces)]) {
@@ -248,7 +262,7 @@ export function spotFor({ near, spec, team = 0, hands = 0, S = 100, bounds = nul
     for (const p of [...(here ? [{ x: near.x, y: near.y }] : []), ...besideSpots(near, size, S, rings)]) {
       const box = { ...p, ...size }, c = { x: box.x + box.w / 2, y: box.y + box.h / 2 }, d = Math.hypot(c.x - mid.x, c.y - mid.y);
       if (best && d >= best.d - 1) break;                      // the rest of this ring and the next ones are no nearer
-      if (inWay(wholeOf({ box, face, team, hands, S }), { S, bounds, walls, tokens }) || wallBetween(mid, c, walls)) continue;
+      if (inWay(wholeOf({ box, face, team, hands, S }), { S, bounds, walls, tokens, afloat }) || wallBetween(mid, c, walls)) continue;
       best = { box, face, d };
       break;
     }
@@ -257,6 +271,7 @@ export function spotFor({ near, spec, team = 0, hands = 0, S = 100, bounds = nul
 }
 export const wayLine = (name, by) => (by?.kind === "token" ? `${name} has no room that way: ${by.name} is in the way.`
   : by?.kind === "edge" ? `${name} has no room that way: it would go over the map's edge.`
+    : by?.kind === "land" ? Boats.B.noWater(name)
     : `${name} has no room that way: a wall or some other obstacle is in the way.`);
 
 // ---------------------------------------------------------------- the pace (EiS, "Travel Speed"; table rule, answer 5)
@@ -300,10 +315,10 @@ export function loadOf({ goods = 0, people = 0, carries = 0 } = {}) {
   const over = most > 0 ? Math.floor(((load - most) / most) * 10 + 1e-9) : 0;
   return { load, carries: most, room: r1(most - load), penalty: over > 0 ? -over : 0 };
 }
-export function loadWords(l) {
+export function loadWords(l, on = "Drive") {
   const head = `${l.load} of ${l.carries} Enc`;
   if (!(l.carries > 0)) return `${l.load} Enc`;
-  if (l.penalty < 0) return `${head}: overloaded, ${l.penalty} SL on Drive`;
+  if (l.penalty < 0) return `${head}: overloaded, ${l.penalty} SL on ${on}`;
   if (l.room < 0) return `${head}: strained, no penalty yet`;
   const more = Math.floor(l.room / PERSON) + 1;
   return `${head}, ${more === 1 ? "one person" : `${more} people`} more would strain it`;
@@ -358,6 +373,8 @@ export function mendingWhat(why) {
   const m = text(why).match(/\bmending\b\s*(?:the\s+)?(.*)$/i);
   return m ? m[1].replace(/[.,;]+$/, "").trim() : null;
 }
+// the same, and what else a test may do to a river boat -> {op: "mend" | "patch" | "pull", what} | null
+export const workOn = (why) => { const what = mendingWhat(why); return what === null ? Boats.workOn(why) : { op: "mend", what }; };
 
 // ---------------------------------------------------------------- a cast's team in words
 // "4 Draught Horse", "2 Ponies, 1 Mule", ["2 Mules", "Pony"] -> [{name, n}]
@@ -371,13 +388,13 @@ export function teamWords(team) {
 
 // ---------------------------------------------------------------- an owned vehicle's state, on its sheet
 // {owner: the PC's id, space, made, sheet, state: "with" | "left", place, lastAt, auto (left outside by code), harm, aboard:
-//  who sat on it last (actor ids), driver, team: its animals (actor ids), art: the picture's own heading}
+//  who sat on it last (actor ids), driver, team: its animals (actor ids), art: the picture's own heading, "none" for a badge}
 const ids = (v) => [...new Set((Array.isArray(v) ? v : []).filter((x) => typeof x === "string" && x))];
 export function stateOf(flag) {
   const f = flag ?? {};
   return { owner: f.owner ?? null, space: f.space === "sandbox" ? "sandbox" : "campaign", made: num(f.made), sheet: f.sheet ?? null,
     state: f.state === "left" ? "left" : "with", place: String(f.place ?? ""), lastAt: String(f.lastAt ?? ""), auto: !!f.auto,
-    harm: HARMS.includes(f.harm) ? f.harm : null, aboard: ids(f.aboard), driver: f.driver ?? null, team: ids(f.team), art: isFace(f.art) ? f.art : "n" };
+    harm: HARMS.includes(f.harm) ? f.harm : null, aboard: ids(f.aboard), driver: f.driver ?? null, team: ids(f.team), art: isFace(f.art) || f.art === "none" ? f.art : "n" };
 }
 
 // ---------------------------------------------------------------- the panel's buttons
@@ -392,13 +409,14 @@ export function buttons({ vehicles = [] } = {}) {
     if (v.hands) { add("handsoff", v, "Let go of the handles", `Let go of ${v.name}: with too few at its handles it does not move.`); continue; }
     if (v.aboard && v.loose) continue;   // a runaway: Jump off, and Get it in hand (vehicle-wreck-engine.js)
     if (v.aboard) {
-      add("getoff", v, `Get off ${v.name}`, `Get down onto a free square beside it.${inFight}`);
-      if (v.reins === "me") add("letgo", v, "Let go", `Let go of the reins of ${v.name}, so someone else aboard can take them.`);
+      if (!v.boat || v.landing) add("getoff", v, `Get off ${v.name}`, `Get down onto a free square beside it.${inFight}`);
+      if (v.boat) { /* her oars and her tiller: boat-engine.js, below */ } else if (v.reins === "me") add("letgo", v, "Let go", `Let go of the reins of ${v.name}, so someone else aboard can take them.`);
       else if (!v.reins && !v.people) add("reins", v, "Take the reins", `Drive ${v.name}: drag it, or your own token, and everyone aboard goes with it.`);
-    } else if (v.beside) {
+    } else if (v.beside && !v.deck) {
       add("getin", v, `Board ${v.name}`, v.moving ? `Leap onto ${v.name} as it goes: an Athletics Test, 20 harder from standing still, and a fall of 2 yards on a miss.${inFight}` : `Climb onto ${v.name}.${inFight}`);
       if (v.people && v.handsLeft !== 0) add("hands", v, "Take the handles", `Take a place at the handles of ${v.name}. The first there leads: they drag it, at a walk.`);
     }
+    if (v.boat) out.push(...Boats.buttons(v));
     const near = v.aboard || v.beside;
     if (near && !v.fight) for (const a of v.hitch ?? []) add("hitch", v, `Hitch ${a.name}`, `Put ${a.name} in harness in front of ${v.name}.`, { with: a.id });
     if (near) for (const a of (v.team ?? []).filter((x) => x.mine)) {
@@ -408,6 +426,7 @@ export function buttons({ vehicles = [] } = {}) {
     if (near && v.own?.length) add("load", v, "Load", `Put something of yours on ${v.name}. Everyone sees one line about it.`, { options: v.own, amount: true });
     if (near && v.goods?.length) add("takeout", v, "Take", `Take something off ${v.name}. Everyone sees one line about it.`, { options: v.goods, amount: true });
     if (!v.mine) continue;
+    if (v.deck) continue;                                                     // a map of her own: the DM opens it
     if (v.state === "left" || !v.here) add("vbring", v, `Bring ${v.name}`, `${v.name} is ${v.state === "left" ? v.place || "left behind" : "not on this map yet"}: have it with you.`);
     if (v.state !== "left" && !v.aboard) add("vleave", v, `Leave ${v.name}`, `Leave ${v.name} at a place you name, its team with it.`, { place: true });
   }

@@ -35,7 +35,8 @@ const T = { carried: 0 };
 //    moved the vehicle instead; leap(td, v) and jump(td, v) getting on or off one that moves, by a Test: the DM's line of
 //    what came of it, null when it takes none; settle(v, {marked, movement}) the vehicle itself put right after a move, before its people
 //    are carried; changed(v) told after anyone gets on or off, or takes or leaves the controls; station(td, v) one of a
-//    cast's crew put elsewhere than aboard (true: done), crewDrives(v) its first named takes controls nobody trained took,
+//    cast's crew put elsewhere than aboard (true: done), crewDrives(v) its first named takes controls nobody trained took;
+//    ground(v) what the squares beside it must be to step down to: a box -> yes or no (a boat's: dry; boat.js),
 //  lines: {boarded(who, vehicle, took), alighted(who, vehicle), full(vehicle), crew(vehicle, names, driver), ruleZero(who, vehicle)}}
 const KINDS = [];
 export function addKind(k) {
@@ -187,7 +188,7 @@ export async function leave(td, v) {
 export function beside(v, td) {
   const scene = v.parent, me = K.boxOf(td);
   const taken = [...scene.tokens].filter((t) => t.id !== td.id && t.id !== v.id && !K.gone(t) && !(elev(t) > 0) && aboardOf(t)?.craft !== v.id).map(K.boxOf);
-  return ME.freeBeside({ box: K.boxOf(v), size: { w: me.w, h: me.h }, S: K.S_OF(scene), bounds: K.boundsOf(scene), taken, walls: K.wallsOf(scene), rings: 2 });
+  return ME.freeBeside({ box: K.boxOf(v), size: { w: me.w, h: me.h }, S: K.S_OF(scene), bounds: K.boundsOf(scene), taken, walls: K.wallsOf(scene), rings: 2, fits: kindOf(v)?.ground?.(v) ?? null });
 }
 // a person off the vehicle and down beside it. -> false when no square beside it is free (nothing done)
 export async function alight(td, v) {

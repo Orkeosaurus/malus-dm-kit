@@ -1,7 +1,8 @@
-// What the vehicles' PC tests share (driven vehicles #131): test-vehicles.mjs (Build 1) and test-wrecks.mjs (Build 2). The
-// start every run makes (the right world, nobody playing, this build in every window, a world backup, the test's own scenes
-// with two copies on the first), the words to the table, reading the map, a fight's Turns, and the end (sandbox reset, bin).
-// Both work on scenes of their own with the flag world.vehiclesTest, so either one's --cleanup bins what the other left.
+// What the vehicles' PC tests share (driven vehicles #131): test-vehicles.mjs (Build 1), test-wrecks.mjs (Build 2) and
+// test-boats.mjs (Build 3). The start every run makes (the right world, nobody playing, this build in every window, a world
+// backup, the test's own scenes with two copies on the first), the words to the table, reading the map, a fight's Turns, and
+// the end (sandbox reset, bin). All work on scenes of their own with the flag world.vehiclesTest, so any one's --cleanup bins
+// what another left.
 import path from "node:path";
 import { pathToFileURL } from "node:url";
 import { F, sleep, fail, info, check, finish, ev, inPage, reloadClaude } from "../fight-engine/fight-lib.mjs";
@@ -10,14 +11,16 @@ import { playerWindow } from "./player-window.mjs";
 export const MODULE = path.resolve("dm-kit/voice/foundry-module/malus-narrator");
 export const V = await import(pathToFileURL(path.join(MODULE, "vehicle-drive.js")).href);
 export const AE = await import(pathToFileURL(path.join(MODULE, "aboard-engine.js")).href);
+export const BE = await import(pathToFileURL(path.join(MODULE, "boat-engine.js")).href);
 export const argv = process.argv.slice(2), KEEP = argv.includes("--keep");
 export const MODE = "tutorial", S = 100;
 const BRIDGE = "http://127.0.0.1:30777";
-const LOADED = `globalThis.MalusVehicle?.build === ${JSON.stringify(V.BUILD)} && !!globalThis.MalusVehicle.wreck && globalThis.MalusFight?.build === ${JSON.stringify(F.BUILD)}`;
+const LOADED = `globalThis.MalusVehicle?.build === ${JSON.stringify(V.BUILD)} && !!globalThis.MalusVehicle.wreck && globalThis.MalusBoat?.build === ${JSON.stringify(BE.BUILD)} && globalThis.MalusFight?.build === ${JSON.stringify(F.BUILD)}`;
 export const J = (x) => { try { return JSON.stringify(x); } catch { return String(x); } };
 export const first = AE.first;
-// the scene the helpers below read and how many squares it has: the test's first, set by begin()
+// the scene the helpers below read and how many squares it has: the test's first, set by begin(); another by useMap
 const MAP = { key: "field", cols: 60, rows: 40 };
+export const useMap = (key, cols = 60, rows = 40) => Object.assign(MAP, { key, cols, rows });
 
 // ---------- talking to the table ----------
 export async function post(p, body) {
@@ -187,8 +190,8 @@ export async function end({ by, D, H, PD, PH, prevScene, before, reset = true })
     const rs = await inPage(async () => String(await game.macros.getName("Sandbox setup").execute({ args: { action: "reset" } })), null, 180000).catch((e) => `failed: ${e.message}`);
     await clearDigest();   // the test's own lines are no news for the sandbox's DM
     info(`sandbox reset: ${rs.split("\n").slice(0, 3).join(" | ")}`);
-    const back = await inPage(({ ids }) => { const adv = (l) => Number([...(l ?? [])].find((i) => i.type === "skill" && /^drive\b/i.test(i.name))?.system?.advances?.value ?? 0); return ids.map((id) => { const a = game.actors.get(id); return { who: a.name, start: adv(a.getFlag("world", "sandboxStartSheet")?.items), now: adv(a.items) }; }); }, { ids }).catch((e) => e.message);
-    check(Array.isArray(back) && back.every((b) => b.now === b.start), "0. the sandbox reset put both copies' Drive back", { back, warnings: rs.split("\n").filter((l) => /WARNING/.test(l)) });
+    const back = await inPage(({ ids }) => { const adv = (l) => ["drive", "row", "sail", "swim"].map((n) => [...(l ?? [])].filter((i) => i.type === "skill" && i.name.toLowerCase().split(" (")[0].trim() === n).reduce((sum, i) => sum + Number(i.system?.advances?.value ?? 0), 0)).join(", "); return ids.map((id) => { const a = game.actors.get(id); return { who: a.name, start: adv(a.getFlag("world", "sandboxStartSheet")?.items), now: adv(a.items) }; }); }, { ids }).catch((e) => e.message);
+    check(Array.isArray(back) && back.every((b) => b.now === b.start), "0. the sandbox reset put both copies' Drive, Row, Sail and Swim back", { back, warnings: rs.split("\n").filter((l) => /WARNING/.test(l)) });
   }
   if (prevScene && prevScene.id !== (await ev(STATE)).active?.id) {
     await inPage(async (id) => { await game.scenes.get(id)?.activate(); return true; }, prevScene.id).catch(() => null);
@@ -251,7 +254,7 @@ export const endFight = () => inPage(async () => { for (const c of game.combats.
 export const goodsOn = (id) => inPage(({ key, id }) => window.__vt.scene(key).tokens.get(id).actor.items.filter((i) => i.system?.quantity).map((i) => ({ id: i.id, name: i.name, n: Number(i.system.quantity.value) })), { key: MAP.key, id });
 
 // ---------- the copies ----------
-export const dropOwed = (ids) => inPage(async ({ ids }) => { const out = []; for (const id of ids) for (const e of MalusTests.owedFor(game.actors.get(id)).filter((e) => /^vehicle_/.test(e.asker ?? ""))) { await MalusTests.dropOwed({ id: e.id }); out.push(e.asker); } return out; }, { ids });
+export const dropOwed = (ids) => inPage(async ({ ids }) => { const out = []; for (const id of ids) for (const e of MalusTests.owedFor(game.actors.get(id)).filter((e) => /^(?:vehicle|boat)_/.test(e.asker ?? ""))) { await MalusTests.dropOwed({ id: e.id }); out.push(e.asker); } return out; }, { ids });
 // a copy's advances in Drive, set in its own player's window: Foundry's hidden login held PC run 1 up over a player's sheet, and
 // the system, told nothing, asks about the Experience spent and holds that window up (PC run 2)
 export const setDrive = (W, id, n) => W.run(async ({ id, n }) => { const a = game.actors.get(id), i = a.itemTypes.skill.find((x) => /^drive\b/i.test(x.name)); if (!i) return "no Drive on the sheet"; await i.update({ "system.advances.value": n }, { skipExperienceChecks: true }); return `Drive +${n}, ${a.itemTypes.skill.find((x) => x.id === i.id).system.total?.value}`; }, { id, n });
