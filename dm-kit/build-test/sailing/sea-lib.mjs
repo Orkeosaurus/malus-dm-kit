@@ -115,6 +115,19 @@ export async function toHub(asker = "sail") {
   return hub.copies;
 }
 export async function putBoats(rows) { for (const [sheet, name, book] of rows) { const r = await inPage((x) => window.__sea.put(x.sheet, x.name, x.book), { sheet, name, book }, 60000); if (r.error) throw new Error(r.error); } }
+// A boat whole again: what the Criticals left on her sheet (each draws its own row by dice, and a lost mast takes her Move), what
+// they broke, the hole's clock, and her Wounds
+const fillingGone = (n) => inPage(async (n) => { for (const c of [...(globalThis.clockDatabase?.values?.() ?? [])].filter((x) => x.name.includes(`The boat is filling (${n}`))) await globalThis.clockDatabase.delete(c.id); return true; }, n);
+export const mend = async (name) => {
+  await inPage(async (n) => {
+    const b = window.__sea.boat(n), hurts = b.items.filter((i) => ["critical", "injury"].includes(i.type)).map((i) => i.id);
+    if (hurts.length) await b.deleteEmbeddedDocuments("Item", hurts);
+    await b.update({ "flags.world.-=malusBoat": null });
+    await b.update({ "system.status.wounds.value": Number(b.system.status.wounds.max) });
+    return true;
+  }, name);
+  await fillingGone(name);
+};
 // a player's copy fresh for the sea, from its own window: advances in skills the test needs (the hidden login hung on a copy's
 // skill, 2026-12-19), written as {"Sail (Coastal)": 20}
 export const learn = (W, id, skills) => W.run(async ({ id, skills }) => {
@@ -156,6 +169,7 @@ export async function end({ asker = "sail", windows = [], copies = [], scene, be
   await ev("(MalusTests.forced = [], MalusTests.quiet = false, true)").catch(() => {});
   await askT("quiet", false).catch(() => {});
   await inPage(async () => { try { await game.journal.getName("DM Helper (Sandbox)")?.unsetFlag("world", "malusSeaJobs"); } catch {} return true; }).catch(() => {});
+  await fillingGone("zz Test").catch(() => {});
   if (!KEEP) {
     for (const p of copies.filter(Boolean)) await inPage(async (id) => { await game.actors.get(id)?.update({ "flags.world.-=malusSea": null }); return true; }, p.id).catch(() => {});
     const rs = await inPage(async () => String(await game.macros.getName("Sandbox setup").execute({ args: { action: "reset" } })), null, 180000).catch((e) => `failed: ${e.message}`);

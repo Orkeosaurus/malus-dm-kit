@@ -6,7 +6,7 @@
 import * as E from "./sail-engine.js";
 import * as L from "./sail-lines.js";
 import { helperJournalName } from "./space.js";
-import { ASK, CREW, G, TS, ask, away, countdown, findBoat, goesBy, handSpec, hullOf, hurt, lc, noSail, owes, person, recordFor, refuse, took, voyageOf, whyNot } from "./sail-table.js";
+import { ASK, CREW, G, TS, ask, away, countdown, findBoat, goesBy, handSpec, hullOf, hurt, lc, noSail, noWay, owes, person, recordFor, refuse, took, voyageOf, whyNot } from "./sail-table.js";
 
 const JOBS = "malusSeaJobs";     // on the space's DM Helper journal: {chase, ram}
 const journalOf = (space) => G().journal.getName(helperJournalName(space));
@@ -24,7 +24,7 @@ function side(x, space, ctx, label) {
   if (!name) throw refuse(`${label}: "<a boat>", or {name, move, tiller, skill} for one with no sheet.`);
   const boat = findBoat(name, space), v = voyageOf(boat), how = E.howOf(o.how) ?? v?.how ?? (boat ? goesBy(boat) : "sail");
   const m = Number(o.move) > 0 ? Number(o.move) : boat ? hullOf(boat, how).m : 0;
-  if (!(m > 0)) throw refuse(`${name} has no Move here: ${label}: {name: "${name}", move: 5, tiller, skill: 45}.`);
+  if (!(m > 0)) throw refuse(`${(boat && noWay(boat, how)) || `${name} has no Move here.`} ${label}: {name: "${name}", move: 5, tiller, skill: 45} gives her one.`);
   const hand = o.tiller !== undefined ? person(typeof o.tiller === "object" ? o.tiller : { name: o.tiller, skill: o.skill }, space, ctx) : CREW.hand?.(boat) ?? v?.hand ?? (Number(o.skill) > 0 ? { id: null, name: `${name}'s crew`, target: Number(o.skill) } : null);
   if (!hand) throw refuse(`who steers ${name}? ${label}: {boat: "${name}", tiller: "<name>"}, or skill: 45 for a crew with no sheet.`);
   if (away(hand)) throw refuse(`${hand.name}'s player is not in the game, and ${name}'s tests are theirs.`);

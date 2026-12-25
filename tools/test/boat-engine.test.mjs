@@ -239,5 +239,8 @@ test("her pace on a map is worded with the river's share, and her quickest way i
 test("a boat's own badge shows no heading: it is never turned nor drawn larger, whichever way she faces", () => {
   const badge = V.pictureAt("modules/some-boats/ship.webp", "none");
   for (const face of ["n", "e", "s", "w"]) assert.deepEqual(V.artFor(row, face, badge), { rotation: 0, scale: 1, x: 0.5, y: 0.5 }, face);
+  const kept = V.stateOf({ art: "none" }).art;   // as her marker's own record is read back
+  assert.equal(V.artFor(row, "e", V.pictureAt("modules/some-boats/ship.webp", kept)).rotation, 0);
+  assert.deepEqual([V.stateOf({ art: "s" }).art, V.stateOf({}).art, V.stateOf({ art: "upwards" }).art], ["s", "n", "n"]);
   assert.equal(V.artFor(row, "e", V.pictureAt("my-boat.webp", "n")).rotation, 90, "one somebody chose, drawn from above, is turned");
 });

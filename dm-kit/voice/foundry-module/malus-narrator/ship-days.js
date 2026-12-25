@@ -8,7 +8,7 @@ import * as L from "./sail-lines.js";
 import * as S from "./ship-engine.js";
 import * as W from "./ship-lines.js";
 import { isPC } from "./party.js";
-import { CREW, G, actorOf, ask, away, first, handSpec, hullOf, keep, lc, list, numberIn, owes, person, post, recordFor, refuse, roll, rolls, skillOf, spaceOf, goesBy, took, trained, voyageOf, who, whyNot } from "./sail-table.js";
+import { CREW, G, actorOf, ask, away, first, handSpec, hullOf, keep, lc, list, noWay, numberIn, owes, person, post, recordFor, refuse, roll, rolls, skillOf, spaceOf, goesBy, took, trained, voyageOf, who, whyNot } from "./sail-table.js";
 import { SHIP_ASK, bandOf, copy, crewOf, handsOf, keepShip, lesson, moodOf, officersOf, pcsOf, shipOf } from "./ship-table.js";
 import { catchUp, dusk, passArgs, sailsDown, tired } from "./sail.js";
 import { comeAboard, crewHeads, crewTest, isHot, loseHands, needOf, shipFor, shipText } from "./ship.js";
@@ -104,6 +104,7 @@ async function leaveOp(space, a) {
 export async function dayOf(a, ctx, boat, v, at) {
   const s = shipOf(boat), full = crewOf(s) >= needOf(boat, s, v.how);
   if (hullOf(boat, v.how, v).unfit) throw refuse(`${boat.name} carries more than half again what she can: she is not seaworthy. Something must go over the side.`);
+  if (noWay(boat, v.how)) throw refuse(noWay(boat, v.how));
   if (a.seas !== undefined) { const h = E.handling({ seas: a.seas }); if (h.error) throw refuse(`${h.error}.`); }
   v.days = { want: Math.min(S.MONTH, Math.max(1, Math.trunc(Number(a.days ?? 1)) || 1)), done: 0, start: at, miles: 0, sl: null, night: a.night === undefined ? full : !!a.night, seas: a.seas ?? null, season: ctx.season ?? null,
     lighthouse: !!a.lighthouse, bell: !!a.bell, ask: null };
