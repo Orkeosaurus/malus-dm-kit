@@ -428,6 +428,9 @@ try {
     info(`11. ${await PD.press(D.id, "vhand", wagon.id)}; ${await PD.rollOwed(D.id, "vehicle_hand", 5)}`);
     const got = await tableLine(t0, /in hand again\. .* is Broken no more/);
     check(!!got && !(await bodyOf(wagon.team[0])).conds.includes("broken"), "11. in hand again: the horse is calm", got);
+    await sleep(3000);
+    const w2 = await wreckOf(wagon.id), since = ((await wheels()).log ?? []).filter((x) => x.at >= t0 && x.what === "told").map((x) => x.line);
+    check(!w2.loose && !since.some((l) => /bolts/.test(l)), "11. and it stays in hand: Broken coming off does not frighten it again", { loose: w2.loose, since });
   });
 
   await step(12, "a cart's wheel: everyone tipped out", async () => {
