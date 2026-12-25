@@ -20,11 +20,12 @@ import { pathToFileURL } from "node:url";
 import path from "node:path";
 import { sleep, fail, info, check, ev, inPage, giveRangedSkill } from "../fight-engine/fight-lib.mjs";
 import {
-  argv, at, begin, behind, clearDigest, doLine, drive, drivePct, dropOwed, end, endFight, first, flanks, forceTable, inFront, J, look, MODE, moved, named,
+  argv, at, begin, behind, clearDigest, doLine, drive, drivePct, dropOwed, end, endFight, first, flanks, forceTable, inFront, J, lastTest, look, MODE, moved, named,
   nextTurnOf, put, quiet, S, same, seated, setDrive, SM, sq, startFight, still, tableLine, tok, waitFor, wheels, whole
 } from "./vehicle-lib.mjs";
 
 const W = await import(pathToFileURL(path.resolve("dm-kit/voice/foundry-module/malus-narrator/vehicle-wreck-engine.js")).href);
+const { opposedOutcome } = await import(pathToFileURL(path.resolve("dm-kit/voice/foundry-module/malus-narrator/tests-engine.js")).href);
 const BY = "vehicles wrecks test (#131)", KEY = "highway";
 const ONLY = argv.includes("--only") ? String(argv[argv.indexOf("--only") + 1] ?? "").split(",").map(Number) : null;
 const WAGON = "zz Test Wagon", COACH = "zz Test Coach", CART = "zz Test Cart", GOB = "zz Test Goblin", ARCHER = "zz Test Archer", RIDER = "zz Test Rider";
@@ -36,6 +37,7 @@ const { D, H, PD, PH } = T, DN = first(D.name), HN = first(H.name), ids = [D.id,
 
 // ---------- in the page, on the highway ----------
 const onRoad = (fn, arg = {}, ms) => inPage(fn, { key: KEY, ...arg }, ms);
+const tokActor = (id) => onRoad(({ key, id }) => window.__vt.scene(key).tokens.get(id).actor.id, { id });
 // what a wreck leaves: on the vehicle's sheet, on its token, on those aboard
 const wreckOf = (id) => onRoad(({ key, id }) => {
   const s = window.__vt.scene(key), v = s.tokens.get(id), w = v.actor.system.status.wounds;
@@ -84,7 +86,7 @@ const walkSquares = (l) => Math.floor(l.paces.walk / 2), runSquares = (l) => Mat
 const told = (t0, re, ms = 30000) => waitFor(async () => ((await wheels()).log ?? []).filter((x) => x.at >= t0 && x.what === "told").map((x) => x.line).find((x) => re.test(x)) ?? null, ms, 1000);
 const engineLines = async (t0) => ((await ev(`MalusFight.ask("state")`, 15000)).lines ?? []).filter((l) => l.at >= t0).map((l) => String(l.text));
 // an attack line in the table's window with its dice -> {told: the engine's line, target, mods: as the card counted it}
-const strike = async (line, dice, re = / attacked |did nothing|could not/) => {
+const strike = async (line, dice, re = / attacked | shot at |did nothing|could not/) => {
   await sleep(500);                                                  // the last one's lines are in by now
   const t0 = Date.now();
   await ev(`MalusFight.ask("force", ${J(dice.map((roll) => ({ roll })))})`, 15000);
@@ -366,20 +368,29 @@ try {
   await step(9, "the coach at a copy, who dodges and picks the square", async () => {
     await ready(wagon, 6, ROAD);
     await crewUp(wagon, { h: false });
-    const l0 = await ready(coach, 6, 22), nose = Math.max(...l0.team.map((t) => t.x + t.w)) / S;
-    await put(H.token, nose + 3, 22);
-    await startFight([coach.man, H.token, D.token]);
-    await forceTable([29]);
-    const a = await strike(`> Attack: ${COACH} on ${H.name}, ram`, [], /Dodge Test|did nothing|run into/), l1 = await still(coach.id);
-    check(moved(l0, l1)[0] === 3 && /Dodge Test is in their player's window/.test(a.told), "9. the coach is driven up to the copy, whose Dodge is their player's own", { told: a.told, moved: moved(l0, l1) });
-    const t0 = Date.now(), h0 = await tok(H.token), b0 = await bodyOf(H.token);
-    info(`9. ${await PH.rollOwed(H.id, "vehicle_dodge", 1)}`);
-    const line = await tableLine(t0, /jumps clear of zz Test Coach/);
-    check(!!line && same(await tok(H.token), h0) && (await bodyOf(H.token)).w === b0.w, "9. dodged: unhurt, and code moves no player's character", line);
+    // the coach driven at the copy, the coachman's d100 and the player's own given -> what became of it
+    const meet = async (drives, dodges) => {
+      const l0 = await ready(coach, 6, 22), nose = Math.max(...l0.team.map((t) => t.x + t.w)) / S;
+      await put(H.token, nose + 3, 22);
+      await startFight([coach.man, H.token, D.token]);
+      await forceTable([drives]);
+      const a = await strike(`> Attack: ${COACH} on ${H.name}, ram`, [], /Dodge Test|did nothing|run into/), l1 = await still(coach.id), by = await lastTest((await tokActor(coach.man)));
+      const t0 = Date.now(), h0 = await tok(H.token), b0 = await bodyOf(H.token);
+      info(`9. ${await PH.rollOwed(H.id, "vehicle_dodge", dodges)}`);
+      const line = await tableLine(t0, /jumps clear of zz Test Coach|zz Test Coach runs .* down/), own = await lastTest(H.id);
+      info(`9. the coachman's Drive: ${J(by)}; the Dodge: ${J(own)}; ${line}`);
+      return { a, line, by, own, h0, b0, b1: await bodyOf(H.token), squares: moved(l0, l1)[0] };
+    };
+    const x = await meet(29, 1), wins = x.by && x.own ? opposedOutcome({ ...x.by, ok: true }, { ...x.own, ok: true }).winner === "a" : null;
+    check(x.squares === 3 && /Dodge Test is in their player's window/.test(x.a.told), "9. the coach is driven up to the copy, whose Dodge is their player's own", { told: x.a.told, squares: x.squares });
+    check(wins !== null && (wins ? / down for /.test(x.line ?? "") && x.b1.w < x.b0.w : /jumps clear/.test(x.line ?? "") && x.b1.w === x.b0.w), "9. Drive against Dodge: whoever has more SL wins it", { wins, by: x.by, own: x.own, line: x.line, w: [x.b0.w, x.b1.w] });
+    await whole([H.token]);
+    const y = await meet(90, 1);
+    check(/jumps clear/.test(y.line ?? "") && same(await tok(H.token), y.h0) && y.b1.w === y.b0.w, "9. dodged: unhurt, and code moves no player's character", { line: y.line, by: y.by, own: y.own, w: [y.b0.w, y.b1.w] });
     const whisper = await waitFor(() => PH.run(() => [...game.messages.contents].reverse().slice(0, 10).map((m) => m.content ?? "").find((c) => /move your token out of its way/.test(c)) ?? null), 10000);
     check(!!whisper, "9. their player is told to pick the square", whisper);
-    await PH.drag(H.token, h0.x, h0.y + 2 * S);
-    check((await tok(H.token)).y === h0.y + 2 * S, "9. and moves there themselves, though it is the coachman's Turn", (await PH.overLimit())?.line);
+    await PH.drag(H.token, y.h0.x, y.h0.y + 2 * S);
+    check((await tok(H.token)).y === y.h0.y + 2 * S, "9. and moves there themselves, though it is the coachman's Turn", (await PH.overLimit())?.line);
   });
 
   await step(10, "the driver killed, and '> Do: crash' once the fight is over", async () => {
@@ -420,7 +431,11 @@ try {
 
   await step(12, "a cart's wheel: everyone tipped out", async () => {
     await ready(cart, 6, 30);
-    if ((await look(wagon.id)).people.some((t) => t.id === H.token)) await PH.press(H.id, "getoff", wagon.id);
+    if ((await bodyOf(H.token)).aboard) {   // on the wagon since step 11: down first, and only then set beside the cart
+      info(`12. ${await PH.press(H.id, "getoff", wagon.id)}`);
+      if (!(await waitFor(async () => !(await bodyOf(H.token)).aboard, 15000))) throw new Error(`${HN} did not get off ${WAGON}: ${(await PH.refused())?.line ?? "no refusal seen"}`);
+      await still(wagon.id);
+    }
     const l = await still(cart.id), [one, two] = behind(l);
     await put(H.token, ...one); await put(rider.id, ...two);
     info(`12. ${await PH.press(H.id, "getin", cart.id)}; ${await doLine(`> Do: mount ${RIDER} on ${CART}`)}`);
