@@ -6,6 +6,7 @@ import json, os, threading, time, types, unittest
 import bridge
 import roll_desk as RD
 import rule_zero as Z
+import scene as SC
 import table_hand as TH
 import watch as W
 from test_do_lines import BridgeBase, assistant, TXT, TOOL, RESULT
@@ -337,6 +338,42 @@ class TestWhispers(Base):
         self.assertEqual(self.crew.reads[-1]["seconds"], 2.5)
 
 
+class TestCatchUp(Base):
+    """The private catch-up for a player who joins tells what happened before, which the check has not seen: it is not read."""
+    JOINED = SC.JOINED.format(pc="Marten", player="Lee (Player)") + "\n" + SC.JOINED.format(pc="Ysolde", player="Kim")
+
+    def joins(self, prompt, text):
+        self.dm._begin_turn("player", None)
+        self.dm._rz_prompt(prompt)
+        self.run_turn("player", [assistant(TXT(text)), dict(RESULT, result=text)], None)
+
+    def sent(self):
+        return [w["text"] for w in bridge._load_whispers()]
+
+    def test_a_joiners_whisper_goes_out_as_written_and_takes_no_time_from_the_reply(self):
+        for who in ("Marten", "Lee", "Marten, Ysolde"):
+            self.crew.reads.clear()
+            self.joins(f"12:00\n{self.JOINED}\n\nhello", f"{CLEAN} {SLIP}\n\n[whisper {who}]\n{SLIP}\n[/whisper]")
+            self.assertEqual((self.sent()[-1], self.shown()[-1]), (SLIP, CLEAN), who)
+            self.assertEqual([(r["text"], r["seconds"]) for r in self.crew.reads], [(f"{CLEAN} {SLIP}", 2.5)])
+        self.assertEqual([(x["what"], x["did"], x.get("why")) for x in self.log()][:2],
+                         [("whisper", "no call", Z.CATCH_UP), ("reply", "cut", None)])
+
+    def test_anybody_elses_whisper_and_the_next_turns_are_read(self):
+        one = SC.JOINED.format(pc="Marten", player="Lee")
+        text = "[whisper {}]\nThe key is cold. " + SLIP + "\n[/whisper]\n\n" + CLEAN
+        self.joins(one, text.format("Ysolde"))
+        self.joins(one, text.format("Marten, Ysolde"))
+        self.turn(text.format("Marten"))
+        self.assertEqual(self.sent(), ["The key is cold."] * 3)
+
+    def test_the_turn_reads_its_own_prompt(self):
+        """_turn and the fight desk's hand their prompt over, so a prompt sent again after a lost conversation counts too."""
+        for name in ("bridge_turns.py", "bridge_fight.py"):
+            with open(os.path.join(os.path.dirname(bridge.__file__), name), encoding="utf-8") as f:
+                self.assertIn("self._rz_prompt(prompt)", f.read(), name)
+
+
 class TestWhatItIsGiven(Base):
     def test_the_party_with_its_players_species_and_careers(self):
         bridge.HAND_STATE["tutorial"]["users"] += [{"name": "Kim's old login", "pc": "Ysolde", "active": False}]
@@ -369,6 +406,17 @@ class TestWhatItIsGiven(Base):
         self.turn(CLEAN)
         self.assertEqual([(e["login"], e["text"]) for e in self.crew.reads[0]["entries"] if e["role"] == "hand"],
                          [("Lee", "moved Marten's token 6 yards, from the gate to the well")])
+
+    def test_what_code_told_the_dm_of_a_pc_is_kept_too(self):
+        now = time.time()
+        self.dm.observe([{"kind": "upkeep", "t": now, "by": "DM Helper", "line": "Marten got off Gyrocopter 1.", "mode": "tutorial"},
+                         {"kind": "upkeep", "t": now, "by": "DM Helper", "line": "A day passes.", "mode": "tutorial"},
+                         {"kind": "vital", "t": now, "by": "Lee", "pc": True, "actor": "Marten Rook", "field": "fortune", "old": 3,
+                          "new": 2, "mode": "tutorial"}], now)
+        self.assertIn("Marten got off Gyrocopter 1.", self.dm._compose("player", "hello", self.cfg, {}))
+        self.turn(CLEAN)
+        self.assertEqual([(e["role"], e["text"]) for e in self.crew.reads[0]["entries"] if e["role"] in ("code", "hand")],
+                         [("code", "Marten got off Gyrocopter 1."), ("hand", "spent a point of Fortune")])
 
     def test_held_table_chat_and_whispers_to_the_dm_count(self):
         self.dm._hold_chat("Lee as Marten", "lol I lean on the bar")

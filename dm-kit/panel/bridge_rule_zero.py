@@ -8,6 +8,7 @@ import threading, time
 import blows as BL
 import gate as G
 import rule_zero as Z
+import scene as SC
 import table_hand as TH
 import usage_report as UR
 import watch as W
@@ -98,7 +99,12 @@ class RuleZeroPart:
     def _rz_turn(self):
         """A turn the table may see begins: nothing cut, nothing sent, nothing held yet."""
         self.turn_cuts, self.turn_whispers, self.turn_blow_lines, self.rz_spent = [], 0, False, 0.0
+        self.turn_joined = []
         self._rz_wake()
+
+    def _rz_prompt(self, prompt):
+        """The prompt of the turn that just began: whom it asks a private catch-up for."""
+        self.turn_joined = SC.joined_in(prompt)
 
     def _rz_forget(self):
         self.rz_kept, self.rz_told, self.rz_owed = [], [], None
@@ -127,16 +133,17 @@ class RuleZeroPart:
         return list(party.values())
 
     def _rz_keep(self, new):
-        """Kept for the check for ten minutes: what a player did or said that no history entry holds."""
+        """Kept for the check for ten minutes: what a player did or said, or code told of a PC, that no history entry holds."""
         with self.ev_lock:
             self.rz_kept = Z.keep_hands(self.rz_kept, new)
 
     def _rz_hands(self, events, now):
-        """The players' own hands among these events (watch.py): a token moved, a door, a point spent, a thing gained."""
+        """What these events (watch.py) tell of the PCs: their players' own hands (a token moved, a door, a point spent, a thing
+        gained), and what code tells the DM (a craft boarded by a panel button, Wounds, a Condition)."""
         try:
-            if self.rule_zero_cfg()[0] != "off" and any(e.get("kind") in Z.HAND_KINDS for e in events):
-                seats = self._rz_seats()
-                self._rz_keep([h for h in (Z.hand(e, seats, now) for e in events) if h])
+            if self.rule_zero_cfg()[0] != "off" and any(e.get("kind") in (*Z.HAND_KINDS, *Z.CODE_KINDS) for e in events):
+                seats, party = self._rz_seats(), self._rz_party()
+                self._rz_keep([h for h in (Z.hand(e, seats, now) or Z.by_code(e, party, now) for e in events) if h])
         except Exception as e:
             B.log(f"rule zero check ({self.mode}): the players' moves were not kept: {e!r}")
 
@@ -156,6 +163,10 @@ class RuleZeroPart:
             if gate == "off":
                 return text
             party, entries = self._rz_party(), self._rz_entries()
+            joined = {Z.whose(pc, party) for pc in self.turn_joined} - {""}
+            if whisper and joined and all(Z.whose(n, party) in joined for n in whisper.split(" and ")):
+                self._rz_log(Z.not_asked(text, Z.CATCH_UP), text, what, gate)
+                return text
             if gate == "watch":
                 threading.Thread(target=self._rz_watch, args=(text, what, party, entries, seconds), daemon=True).start()
                 return text

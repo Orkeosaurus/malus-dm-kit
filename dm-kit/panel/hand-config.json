@@ -15,7 +15,7 @@
  },
  "rule_zero": {
   "tutorial": "cut",
-  "campaign": "watch",
+  "campaign": "cut",
   "seconds": 2.5,
   "per_hour": 240
  }

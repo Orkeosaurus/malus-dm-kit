@@ -196,9 +196,9 @@ Related: [[sandbox-design]], [[pc-step]]
     24.1K to 26.2K; main 0a6c02f4 + 82f5ce54; his card "Yes, in its turn" 19:32Z); #130 CLOSED; PC free from ~20:10Z
     12-23, branching timeline #45 thread told ([[fight-desk-start-build]]).
     (e3) Rule Zero check on the DM's words #127 (brief rule-zero-check.md): his card 12-23 08:42Z "Trial next, the rest
-    after the split". Push 1 + the trial DONE 12-23 (main 0ead909; PC free from ~14:00Z). Push 2 (the bridge: bridge_reader.py,
-    bridge_whispers.py, bridge_eyes.py, bridge_blows.py, bridge_routes.py, table_hand.py, check_malus.py, practice.py, hand.js)
-    being built on branch claude/project-thread-4wnzi2; its PC test waits on his yes, in its turn ([[rule-zero-check-build]]).
+    after the split". Push 1 + the trial DONE 12-23 (main 0ead909). Push 2 (the bridge) DONE, PASSED 12-23 first run (main 0d3a7ad; his card
+    "Yes, in its turn" 19:34Z); practice night and wrong-cut fix PASSED 12-25 (main 80c6800), both switches on `cut`; #127
+    CLOSED; PC free from ~05:35Z 12-25 ([[rule-zero-check-build]]).
 28. 12-18 practice slips #116 (Dustin 12-19 "1"; brief practice-slips-dec18.md): one build. DONE, PASSED 12-19 (pass 2
     at 5a3b2ac; main 503a001, a7cdeac, 5a3b2ac); #116 closed; PC free from ~19:25Z 12-19, mounts B3 (skycraft) thread
     told ([[practice-slips-dec18]]).

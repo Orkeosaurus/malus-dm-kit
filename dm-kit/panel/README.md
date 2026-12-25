@@ -156,12 +156,14 @@ answers in the chat and out loud through the narrator voice (issue #25, Builds 1
   speaks, acts, moves, thinks or chooses for a player character, or tells how a try goes before its roll, is cut.
   Warm Haiku processes read (`rule_zero.py`: three at once, two must find it; three more look again, two must
   say cut), and code does the cutting: it only ever takes words out. They are given what the players said,
-  rolled and did with their own tokens just before. It holds a reply about a second, 2.5 at most, and then the
+  rolled and did with their own tokens just before, and what code told the DM of a character (a craft boarded or
+  left by a panel button, Wounds, a Condition). Two things are never cut: the private catch-up for a player who
+  joins (it is not read) and what is told in the past tense ("You paid for the cart"), a recap. It holds a reply about a second, 2.5 at most, and then the
   reply goes out as written. The DM reads on its next prompt what the table did not see; a reply of which
   nothing is left it writes again, once. A line that acts for a character on a fight's hidden blow lines
   leaves the set. Switches in `hand-config.json` `"rule_zero"`, one for the sandbox and one for the campaign:
   `off`, `watch` (reads beside the reply, logs it, changes nothing) or `cut`; `per_hour` caps the replies it reads.
-  Sandbox `cut`, campaign `watch` (Dustin, 2026-12-23) until one practice night has no wrong cut.
+  Both on `cut`: the campaign since 2026-12-25, after a practice night with no wrong cut (Dustin's card, 2026-12-23).
   Every read is in `panel\logs\rule-zero.log` with its words (a guided tutorial's too, so read that one after
   you have played it); Check Malus says whether it is on and warm and tonight's counts, and a practice night's
   report lists each cut with the judge's word on it.

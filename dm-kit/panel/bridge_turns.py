@@ -200,6 +200,7 @@ class TurnsPart:
     def _turn(self, kind, prompt, whisper_pc, c):
         """One turn the table may see: send the prompt, wait for the reply."""
         self._begin_turn(kind, whisper_pc)
+        self._rz_prompt(prompt)
         self.seams, self.lost = {}, False          # a new turn: earlier seams have passed
         self.turn_luck = NM.HOLD_MARK in str(prompt or "")   # a hit held for a nemesis's Fortune (#98 B2): see _luck_pass
         try:

@@ -1,5 +1,74 @@
 {
- "night": null,
+ "night": {
+  "date": "2026-12-24",
+  "started": 1798173874.7256095,
+  "last": 1798175107.2225513,
+  "told": true,
+  "players": {
+   "Ansel": {
+    "pc": "Lambert Georgroch",
+    "kind": "mystery",
+    "arrived": 1798173874.7256095,
+    "given": {
+     "t": 1798174681.7,
+     "kind": "mystery"
+    },
+    "lines": 0,
+    "recent": [],
+    "reminded": 2,
+    "quiet": true,
+    "told": true,
+    "reminded_at": 1798174536.5
+   },
+   "Bo": {
+    "pc": "Gundrik Gimlisnev",
+    "kind": null,
+    "arrived": 1798173874.7256095,
+    "given": {
+     "t": 1798174252.9,
+     "kind": null
+    },
+    "lines": 19,
+    "recent": [
+     1798174790.0,
+     1798174885.4,
+     1798174942.6,
+     1798175080.8
+    ],
+    "reminded": 1,
+    "quiet": false,
+    "told": true,
+    "reminded_at": 1798174248.9
+   },
+   "Mara": {
+    "pc": "Miri Starling",
+    "kind": "exploring",
+    "arrived": 1798173874.7256095,
+    "given": {
+     "t": 1798174539.7,
+     "kind": "exploring"
+    },
+    "lines": 22,
+    "recent": [
+     1798174806.0,
+     1798174903.4,
+     1798174928.3,
+     1798174946.9,
+     1798174971.2,
+     1798174997.9,
+     1798175022.0,
+     1798175046.7,
+     1798175066.1,
+     1798175081.6,
+     1798175100.5
+    ],
+    "reminded": 2,
+    "quiet": false,
+    "told": true,
+    "reminded_at": 1798174536.5
+   }
+  }
+ },
  "had": {},
  "nights": []
 }
