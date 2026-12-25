@@ -11,7 +11,7 @@ import { first, overlap } from "./aboard-engine.js";
 import { hasTrait, touching, trainedOf } from "./mount-engine.js";
 import { byPeople, headingOf, inWay, turned, wholeOf } from "./vehicle-drive.js";
 
-export const BUILD = "vehicles #131 B2 2026-12-24 e";
+export const BUILD = "vehicles #131 B2 2026-12-25 f";
 const num = (v, d = 0) => (Number.isFinite(Number(v)) ? Number(v) : d);
 const lc = (s) => String(s ?? "").trim().toLowerCase();
 const list = (names) => (names.length <= 1 ? names.join("") : `${names.slice(0, -1).join(", ")} and ${names.at(-1)}`);
