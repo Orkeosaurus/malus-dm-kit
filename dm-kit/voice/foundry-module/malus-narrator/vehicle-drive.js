@@ -14,7 +14,7 @@
 import { first, overlap } from "./aboard-engine.js";
 import { besideSpots, stopsFeet, wallBetween } from "./mount-engine.js";
 
-export const BUILD = "vehicles #131 B1 2026-12-24 f";
+export const BUILD = "vehicles #131 B1 2026-12-24 g";
 export const FLAG = "malusVehicle";  // TOKEN: {driver, lent, face, drove}; an owned one's ACTOR: stateOf() below
 export const TEAM = "malusTeam";     // a hitched animal's or a bearer's TOKEN: {vehicle: its token's id, slot, own: {width, height}, hand}
 const num = (v, d = 0) => (Number.isFinite(Number(v)) ? Number(v) : d);
@@ -53,11 +53,13 @@ export function sheetFor(name, index) {
 }
 // The picture on its token: Forgotten Adventures' free pieces, seen from above (installed by dm-kit/foundry/
 // fa-fetch-dungeon.py and fa-fetch-tutorial.py). Their shafts or pole are part of the picture and point down it, so what
-// fills the vehicle's squares is its body alone; the shafts lie over the team in front. Looked at on the PC, 2026-12-24:
+// fills the vehicle's squares is its body alone; the shafts lie over the team in front. A carried chair is a leather
+// armchair, a litter a bed: neither has poles. Looked at on the PC, 2026-12-24:
 // at: the picture's squares, across and along; wide, long: the shares of it the body fills; mid: how far down it the
 // body's middle is.
-const FA = "assets/fa-free/!Core_Settlements/Vehicles/Carts_and_Wagons/";
-const piece = (file, at, wide, long, mid) => ({ img: `${FA}${file}.webp`, points: "s", at, wide, long, mid });
+const FA = "assets/fa-free/!Core_Settlements/", ROAD = `${FA}Vehicles/Carts_and_Wagons/`, HOME = `${FA}Furniture/`;
+const piece = (file, at, wide, long, mid, from = ROAD) => ({ img: `${from}${file}.webp`, points: "s", at, wide, long, mid });
+const BED = piece("Bedding/Beds/Single_Beds/Single_Bed_Ashen_A_1x2", [1, 2], 0.93, 0.82, 0.51, HOME);
 export const PICTURES = {
   "Cart": piece("Cart_Wood_Ashen_B1_2x3", [2, 3], 0.82, 0.53, 0.29),
   "Handcart": piece("Cart_Wood_Ashen_A1_2x3", [2, 3], 0.83, 0.53, 0.29),
@@ -65,6 +67,9 @@ export const PICTURES = {
   "Medium Wagon": piece("Wagon_Wood_Ashen_A4_3x6", [3, 6], 0.74, 0.51, 0.36),
   "Heavy Wagon": piece("Wagon_Wood_Dark_D1_2x5", [2, 5], 0.8, 0.63, 0.34),
   "Coach": piece("Wagon_Wood_Dark_B3_3x6", [3, 6], 0.74, 0.55, 0.36),
+  "Chair": piece("Seating/Thrones/Throne_Leather_Brown_Wood_Dark_A1_1x2", [1, 2], 0.94, 0.51, 0.5, HOME),
+  "Small Litter": BED,
+  "Large Litter": BED,
 };
 const KNOWN = [...Object.values(PICTURES), piece("Filled/Cart_Wood_Ashen_Filled_A1_2x3", [2, 3], 0.83, 0.53, 0.29)];   // the coal cart every sheet wore until 2026-12-24
 export const pictureOf = (spec) => PICTURES[spec?.name] ?? PICTURES.Cart;

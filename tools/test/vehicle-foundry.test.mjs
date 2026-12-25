@@ -253,6 +253,26 @@ test("bought: the sheet is made with its picture and its one role before Foundry
   assert.match(said.at(-1), /Gundrik's Light Wagon is theirs/);
 });
 
+test("a vehicle's picture is put back on its body's middle after another module moved it; nobody else's is touched", () => {
+  const f = scene("Yard"), v = token(f, wheeled("Light Wagon", { h: 3 }), 1000, 1000), man = token(f, gundrik, 500, 500);
+  const drawn = (td, y) => { td.texture = { src: "x.webp", anchorX: 0.5, anchorY: y }; const o = { document: td, mesh: { anchor: { x: 0.5, y: 0.5, set(x, y) { this.x = x; this.y = y; } } } }; td.object = o; return o; };
+  const wagon = drawn(v, 0.36), person = drawn(man, 0.4);
+  for (const t of [wagon, person]) for (const h of hooks.refreshToken) h(t);
+  assert.deepEqual([wagon.mesh.anchor.y, person.mesh.anchor.y], [0.36, 0.5]);
+  wagon.mesh.anchor.set(0.5, 0.5);
+  for (const h of hooks.updateToken) h(v, { name: "x" }, {});
+  assert.equal(wagon.mesh.anchor.y, 0.36);
+});
+
+test("cast again: a sheet that wears another kind's piece gets its own; a picture somebody chose stays", async () => {
+  const coach = (img) => Object.assign(wheeled("Coach", { h: 3 }), { img });
+  const old = coach("assets/fa-free/!Core_Settlements/Vehicles/Carts_and_Wagons/Filled/Cart_Wood_Ashen_Filled_A1_2x3.webp"), own = coach("worlds/malus/my-coach.webp");
+  for (const a of [old, own]) { a.toObject = () => structuredClone({ name: a.name, type: a.type, img: a.img, flags: a.flags, system: a.system, prototypeToken: {}, items: [{ type: "vehicleRole" }] }); await V.redress(a); }
+  assert.match(old.img, /Wagon_Wood_Dark_B3/);
+  assert.deepEqual([old.prototypeToken.rotation, old.flags.world.malusVehicle.art], [180, "s"]);
+  assert.equal(own.img, "worlds/malus/my-coach.webp");
+});
+
 test("mending: a pass gives back 1d10 + SL Wounds; a broken one is made whole first; a Fortune reroll starts again", async () => {
   reset();
   const f = game.scenes.active, a = game.actors.find((x) => x.name === "Gundrik's Light Wagon");

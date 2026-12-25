@@ -192,6 +192,7 @@ class FightPart:
         with self.lock:
             self.turn_desk = desk
         res = "died"
+        self._rz_prompt(prompt)
         self.turn_luck = NM.HOLD_MARK in str(prompt or "")
         try:
             if desk.proc is None or desk.proc.poll() is not None:

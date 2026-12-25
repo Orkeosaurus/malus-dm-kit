@@ -423,7 +423,12 @@ front, its body about half its squares. `PICTURES` in `vehicle-drive.js` now nam
 what its body fills, and `artFor` draws the body to the vehicle's squares, the shafts over the team in front.
 `test-vehicles.mjs --look` measures all nine, four ways each, and takes pictures of them. A Heavy Wagon wears the flat 2x5
 wagon, the one body of its shape. A Coach wears a covered wagon until the carriages (a body and a roof of its own each) are
-in; the chair and the litters have no piece of their own yet.
+in. The chair wears a leather armchair and the litters a bed, both in the kit's art already.
+First look (at f2ea8efc): all right but the place, up to a square too far back. The Isometric Perspective module sets every
+picture's anchor back to its middle on a flat map too, whenever a token is made, changed or drawn; `vehicle.js` `pinPicture`
+comes after it in every window. A cast of an older sheet that still wears another kind's piece dresses it anew (`redress`).
+**PASSED at 47fcd016** (second look, 2026-12-24): `--look` 40/0, the whole vehicles test 94/0, the Sandbox check 210 green. Seen in
+the Claude login only, and with no bearers at the chair and the litters. Left: a real coach.
 
 Where the code settled what the brief left open:
 

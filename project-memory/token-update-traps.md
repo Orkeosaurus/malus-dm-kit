@@ -17,6 +17,9 @@ Learned in the six PC runs of driven vehicles Build 1 (12-24, [[vehicles-b1-buil
 - **Foundry 14 judges a change of size as a movement:** x, y, elevation, width and height are filled in before `preUpdateToken`
   sees them. To keep a size, return `false` from `preMoveToken` when x and y are unchanged (`vehicle.js` `onPreMove`). The
   cloud's mock (`tools/test/small-foundry.mjs`) does the same now.
+- **The Isometric Perspective module (14.0.6) sets every token picture's anchor back to 0.5, 0.5**, on flat maps too, whenever a
+  token is made, changed or drawn. A picture that must sit off its middle needs its own `refreshToken` hook after theirs
+  (`vehicle.js` `pinPicture`).
 - **Changing a character's advances opens the system's Experience dialog** and hangs in a window nobody watches: pass
   `skipExperienceChecks: true`.
 - A sheet put in the Build bin keeps its flags under `buildBin`: find a binned one by its id.

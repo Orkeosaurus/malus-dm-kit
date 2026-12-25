@@ -65,9 +65,12 @@ PER_HOUR = DEFAULTS["per_hour"]
 WAITS = 30                       # a read nobody waits for may wait this long for the one before it
 IDLE_SECONDS = 600               # the processes are let go when nothing was read for this long; a turn wakes them
 BLOW_LINES_SECONDS = 10          # a fight's set of blow lines is read in the background: it holds nothing up
-HAND_SECONDS, HANDS = 600, 60    # how long, and how many of, the players' own hands are kept
+HAND_SECONDS, HANDS = 600, 120   # how long, and how many of, the players' own hands and code's lines are kept
 KINDS = ("says", "moves", "acts", "chooses", "feels", "has", "before the roll")
 GIVEN_MAX, GIVEN_CHARS, LINE_CHARS = 12, 2400, 300       # (each PC's last two lines and last hand go in past them)
+CODE_MAX = 6                     # and the newest of the lines code told the DM of a PC
+CATCH_UP = "a catch-up for a player who joined"          # it tells what happened before, which the check has not seen
+NOTHING = "nothing to read"
 LAST_CHARS = 400
 
 
@@ -334,6 +337,12 @@ def _pcs_in(s, party):
     return {_pc_key(p.get("name")) for p in party} & {re.sub(r"['’]s$", "", w.lower()) for w in WORD.findall(str(s or ""))}
 
 
+def whose(name, party):
+    """The first name, in lower case, of the PC this names: by its own name or by its player's login. "" for nobody's."""
+    pc = _pc_key(name)
+    return pc if any(_pc_key(p.get("name")) == pc for p in party) else _pc_of(name, party) or _pc_of(W.who_name(name), party)
+
+
 def _pc_of(player, party):
     """The first name, in lower case, of the PC this player plays, or ""."""
     who = str(player or "").strip().lower()
@@ -369,9 +378,13 @@ def given_line(e, party=()):
     if role == "hand":
         pc = e.get("pc")
         return _pc_key(pc), f"At the table: {e.get('login')}, as {G.first_name(pc)}: {G._one(text, LINE_CHARS)}"
+    if role == "code":
+        pcs = _pcs_in(text, party)
+        return pcs.pop() if len(pcs) == 1 else "", f"{BY_CODE} {G._one(text, LINE_CHARS)}"
     return None
 
 
+BY_CODE = "At the table, by code:"
 SPENDS = {"fate": "Fate", "fortune": "Fortune", "resilience": "Resilience", "resolve": "Resolve"}
 
 
@@ -409,9 +422,28 @@ def hand(ev, users, now=None):
         text = f"{'now has' if ev.get('gained') else 'no longer has'} {ev.get('name') or 'something'} on the sheet"
     if not text:
         return None
+    return {"role": "hand", "t": _when(ev, now), "login": by, "pc": _bare(whose), "text": text}
+
+
+def _when(ev, now):
     t = ev.get("t")
-    t = t if isinstance(t, (int, float)) and abs(t - now) < 30 else now       # (a skewed clock: when it arrived)
-    return {"role": "hand", "t": t, "login": by, "pc": _bare(whose), "text": text}
+    return t if isinstance(t, (int, float)) and abs(t - now) < 30 else now       # (a skewed clock: when it arrived)
+
+
+# watch.py's events that tell the DM something of a PC which is no player's own hand: what a button on their panel did ("Marten
+# got off the cart"), what the rules did to them, what a GM login set or moved
+CODE_KINDS = ("upkeep", "vital", "condition", "item", "move", "travel")
+
+
+def by_code(ev, party, now=None):
+    """What the DM's next prompt says of a PC because of this event of watch.py, in the same words, as a line for given():
+    {"role": "code", "t", "text"}. None when it says nothing of one. Ask hand() first: a player's own hand is told as theirs."""
+    now = time.time() if now is None else now
+    if ev.get("kind") not in CODE_KINDS or (ev.get("kind") == "vital" and ev.get("field") != "wounds"):
+        return None
+    told = [str(ev.get("line") or "")] if ev["kind"] == "upkeep" else [line for _, _, line in W.coalesce([ev], now)]
+    text = re.sub(r"\s+", " ", re.sub(r"\s*\(Tutorial\)", "", " ".join(told))).strip()
+    return {"role": "code", "t": _when(ev, now), "text": text} if _pcs_in(text, party) else None
 
 
 def keep_hands(hands, new, now=None):
@@ -433,7 +465,8 @@ def entries(history, kept=(), whispers=(), skip=()):
 def given(entries, party=()):
     """The lines for the prompt from the conversation up to this reply (history entries, oldest first, the players' own
     hands among them): (before the DM's last reply, since it). GIVEN_MAX lines and GIVEN_CHARS characters at most, the
-    newest first to go in, except that each PC's last two lines and its last hand always do."""
+    newest first to go in, except that each PC's last two lines and its last hand always do, and the newest CODE_MAX of what
+    code told the DM of a PC (by_code())."""
     last, seen = None, []
     for i, e in enumerate(entries or []):
         if not isinstance(e, dict):
@@ -444,20 +477,24 @@ def given(entries, party=()):
         g = given_line(e, party)
         if g:
             seen.append((i, e.get("role"), *g))
+    code = {line: i for i, role, _, line in seen if role == "code"}              # (one told twice: the last time)
+    code = set(sorted(code.values())[-CODE_MAX:])
+    seen = [x for x in seen if x[1] != "code" or x[0] in code]
     keep, count = set(), {}
     pcs = {_pc_key(p.get("name")) for p in party}
-    for i, role, pc, _ in reversed(seen):
+    for i, role, pc, _ in reversed([x for x in seen if x[1] != "code"]):
         if pc and (not pcs or pc in pcs) and count.get((pc, role), 0) < (1 if role == "hand" else 2):
             count[pc, role] = count.get((pc, role), 0) + 1
             keep.add(i)
     chars = sum(len(line) for i, _, _, line in seen if i in keep)
-    for i, _, _, line in reversed(seen):
-        if i in keep:
+    for i, role, _, line in reversed(seen):
+        if i in keep or role == "code":
             continue
         if len(keep) >= GIVEN_MAX or chars + len(line) > GIVEN_CHARS:
             break
         keep.add(i)
         chars += len(line)
+    keep |= code
     old = [line for i, _, _, line in seen if i in keep and last is not None and i < last]
     new = [line for i, _, _, line in seen if i in keep and (last is None or i > last)]
     return old, new
@@ -478,7 +515,7 @@ def _is_reply(e):
 
 
 def since(entries, role):
-    """The words of every entry of this role ("roll", "hand") that came since the DM's last reply."""
+    """The words of every entry of this role ("roll", "hand", "code") that came since the DM's last reply."""
     out = []
     for e in reversed(entries or []):
         if _is_reply(e):
@@ -840,6 +877,7 @@ HOLDS = re.compile(r"\b(?:has|have|holds?|carr(?:y|ies)|wears?|bears?|keeps?)\b(
 OWES = re.compile(r"\b(?:has|have|had|owes?)\b", re.I)
 NOT_GIVEN = re.compile(r"\b(?:not|never|no|without)\b|n't\b|\?", re.I)
 PASSED = re.compile(r"\brolled\b.*\bSuccess\b", re.S)
+HURT = re.compile(r"\bis now\b|\bWounds\b|\bf(?:ell|alls?|allen)\b|\bthrown\b|\bknocked\b", re.I)            # (in code's words)
 MOVED = re.compile(r"\bmoved (\S+?)['’]s token\b")
 
 
@@ -859,22 +897,46 @@ def _no_deed(kind, s):
                 (first and COMES.match(s, first.start()) and not AT_HEART.search(s)))
 
 
+DEEDS = ("says", "moves", "acts", "chooses")
+BEFORE = r"(?:(?i:earlier|yesterday|before that|so far|last (?:night|time|session)|and|then|first)\W+)*"
+DID = (r"(?:(?:\w+ly|then|first|already|both|all|never|also)\s+)*"
+       r"(?:(?!(?:n|f|bl|sp|h|br|s|w|succ|proc|exc|ind)eed\b|shed\b)\w{2,}ed|had|was|were|went|came|took|got|left|bought|broke|"
+       r"gave|found|lost|won|fought|made|paid|stole|ran|rode|drove|flew|slept|ate|drank|swore|said|told|stood|sat|fell|held|kept|"
+       r"brought|sold|spent|met|led|drew|threw|struck|began|chose|wrote|spoke|woke|sank|sang|sent|caught|hid)\b(?!-)")
+
+
+def _earlier(rows, party):
+    """The numbers of the parts that tell what a PC did before now, in the past tense: "You paid for the cart", and what goes on
+    from there, "climbed onto it". The game master tells the now as "Marten walks", so this is a recap, and no deed. ("You set
+    it down" may be either, and is not in it.)"""
+    name = _either(_names(party)) or "(?!)"
+    who = rf"(?:(?i:you|he|she|they)|(?i:the|both|all)\s+[\w'’-]+|(?:{name})(?:\s+(?:and\s+)?(?:{name}))*)\s+"
+    told, goes_on, out = re.compile(BEFORE + who + DID), re.compile(BEFORE + DID), set()
+    for n, x in rows.items():
+        if told.match(x.words) or (n - 1 in out and rows[n - 1].piece is x.piece and goes_on.match(x.words)):
+            out.add(n)
+    return out
+
+
 class Facts:
     """What the lines before a reply gave, as far as code can see it. The readers see what given() leaves of them, code
     sees them all. old, new: the lines the readers get; last: the DM's last words; dice: those still to come; rolls: those
-    that came since the last reply; typed: all that players typed; moved: the PCs whose token their player moved since."""
+    that came since the last reply; code: what code told of a PC since; typed: all that players typed; moved: the PCs whose
+    token their player moved since."""
 
     def __init__(self, text, party, entries):
         self.party, self.entries = party, [e for e in entries or [] if isinstance(e, dict)]
         self.named = _named(party)
         self.old, self.new = given(entries, party)
         self.last, self.dice, self.rolls = last_reply(entries), owed(text, entries, party), since(entries, "roll")
+        self.code = since(entries, "code")
         self.typed = [_words(str(e.get("text") or "")) for e in self.entries if e.get("role") == "player"]
         self.moved = {name.lower() for t in since(entries, "hand") for name in MOVED.findall(t)}
 
     def mishap(self, words, who):
-        """A fall, a slip or a turned ankle of this PC: their own dice since the last reply, one of which may have given it
-        ([]: none did); None when it is none, or not theirs ("the shadow of the gate falls across Marten")."""
+        """A fall, a slip or a turned ankle of this PC: their own dice since the last reply, and what code told of a hurt or a
+        Condition of theirs, one of which may have given it ([]: none did); None when it is none, or not theirs ("the shadow of
+        the gate falls across Marten")."""
         pcs, m = _pcs_in(who, self.party), MISHAP.search(words)
         if not pcs or not m:
             return None
@@ -882,7 +944,7 @@ class Facts:
         owner = re.search(r"['’]s\b|^your\b", head)
         if head and not LIMB.search(head) and not PRONOUN.match(head) and not (self.named(head) == 0 and not owner):
             return None
-        return [line for line in self.rolls if pcs & _pcs_in(line, self.party)]
+        return [line for line in [*self.rolls, *filter(HURT.search, self.code)] if pcs & _pcs_in(line, self.party)]
 
     def misquoted(self, words, who):
         """Words in quotation marks that a PC says here and that no player ever typed: less than half of them stand together
@@ -949,11 +1011,18 @@ class Facts:
         return kind == "has" and self.named_before(words)
 
     def certain(self, words, who):
-        """A slip, and code can see it for itself."""
-        return self.mishap(words, who) == [] or self.misquoted(words, who)
+        """A slip, and code can see it for itself. A mishap when code told something of them ("the cart overturned with Marten
+        aboard") is for the second look."""
+        told = any(_pcs_in(who, self.party) & _pcs_in(line, self.party) for line in self.code)
+        return (self.mishap(words, who) == [] and not told) or self.misquoted(words, who)
 
 
 # ---------- one reply ----------
+def not_asked(text, why):
+    """What check() returns for words nobody is asked about."""
+    return {"text": text, "cuts": [], "offered": 0, "answers": [], "again": [], "ms": 0, "dropped": 0, "why": why, "empty": False}
+
+
 def _apart(a, b, party):
     """These two doers are different PCs."""
     a, b = _pcs_in(a, party), _pcs_in(b, party)
@@ -968,8 +1037,7 @@ def check(text, party, entries=(), ask=None, again=None, need=NEED, cuts=CUTS, s
     why: why nothing was read or the answer was not used (None: it was read), empty: nothing is left of the reply}. seconds:
     how long it may take in all."""
     text = str(text or "")
-    r = {"text": text, "cuts": [], "offered": 0, "answers": [], "again": [], "ms": 0, "dropped": 0, "why": None,
-         "empty": False}
+    r = not_asked(text, None)
     for a, b, who in reversed(_tags(text)):      # a voice tag for a PC needs no model
         if FD.is_pc(_bare(who.split("/")[0]), [_bare(p.get("name")) for p in party]):
             r["cuts"].insert(0, {"n": 0, "kind": "says", "who": G.first_name(_bare(who.split("/")[0])),
@@ -980,7 +1048,7 @@ def check(text, party, entries=(), ask=None, again=None, need=NEED, cuts=CUTS, s
     rows = questions(ps)
     r["offered"] = sum(1 for p in ps if p.n)
     if not rows or not party:
-        r["why"] = "nothing to read" if not rows else "no player character is known"
+        r["why"] = NOTHING if not rows else "no player character is known"
     else:
         facts = Facts(text, party, entries)
         asked = (party, facts.old, facts.new, facts.last, facts.dice, text, rows)
@@ -990,7 +1058,8 @@ def check(text, party, entries=(), ask=None, again=None, need=NEED, cuts=CUTS, s
         if not late and len(reads) < need:
             late = f"{len(reads)} of {len(r['answers'])} readers answered"
         found = {} if late else agreed([f for f, _ in reads], need)
-        found = {n: f for n, f in found.items() if not facts.known(rows[n].words, *f)}
+        before = _earlier(rows, party)
+        found = {n: f for n, f in found.items() if not (n in before and f[0] in DEEDS) and not facts.known(rows[n].words, *f)}
         sure = {n: f for n, f in found.items() if not _no_deed(f[0], rows[n].words)}
         certain = {n: f for n, f in sure.items() if facts.certain(rows[n].words, f[1])}
         if again and len(sure) > len(certain):
@@ -1153,8 +1222,9 @@ def again_block(cuts, whisper=None):
 # ---------- the log ----------
 def record(r, before, **more):
     """One read as a line of rule-zero.log. did: "read", "cut", "not read" (it went out as written, why says what for) or
-    "no call" (no sentence of it could hold a slip). It holds story: no page shows a line of it as it stands."""
-    did = "cut" if r["cuts"] else "no call" if r["why"] == "nothing to read" else "not read" if r["why"] else "read"
+    "no call" (no sentence of it could hold a slip, or it is a catch-up). It holds story: no page shows a line of it as it
+    stands."""
+    did = "cut" if r["cuts"] else "no call" if r["why"] in (NOTHING, CATCH_UP) else "not read" if r["why"] else "read"
     out = {"did": did, **more, "why": r["why"], "ms": r["ms"], "offered": r["offered"], "before": G._one(before, 3000)}
     if did == "cut":
         out["after"] = G._one(r["text"], 3000)
