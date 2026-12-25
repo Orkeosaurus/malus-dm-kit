@@ -5,10 +5,10 @@ pushes, then the PC step. Generic: it knows no campaign, place, PC or player.
 
 **Status: PUSH 1 BUILT AND ITS TRIAL RUN 2026-12-23** (thread "Build the Rule Zero check on the DM's words"): 38 and
 40 of 47 slips caught, about 1 clean reply in 100 cut ("The trial's numbers" at the end). **PUSH 2 LIVE 2026-12-23**: its
-PC test passed on the first run (checks 0 to 7, main 0d3a7ad), and the switches stand as his card says (sandbox `cut`,
+PC test passed on the first run (checks 0 to 7, main 0d3a7ad), and the switches were set as his card says (sandbox `cut`,
 campaign `watch`, main 388efdf). The practice night PASSED 2026-12-25 (37 replies read, none cut), but 3 wrong
-cuts turned up in other builds' sandbox tests: fixed the same day (last section), and the campaign goes to `cut` once that
-fix has passed on the PC. Dustin's yes for the PC step came 2026-12-23 19:34 UTC (card "Yes, in its turn":
+cuts turned up in other builds' sandbox tests: fixed the same day (last section), that fix PASSED on the PC, and
+**both switches are on `cut`. Finished, #127 closed.** Dustin's yes for the PC step came 2026-12-23 19:34 UTC (card "Yes, in its turn":
 "After the tests already waiting. If it passes, the sandbox cuts slips and the campaign only watches until one practice
 night has no wrong cut."). See "As built (push 2)". What was built otherwise than written here is under "As built" at the
 end. Dustin picked the work
@@ -456,4 +456,8 @@ Every cut it prints from a real reply is read by hand. Then the switches in `han
 - **Checked on the recorded nights:** the answers of the last six trial runs, scored again with the new code, give the same
   numbers to the reply: 37 to 40 of 47 slips caught, 2 to 5 of 496 clean replies cut. None of the 59 slips in the case file
   is told in the past tense but one made-up past ("has"), which is still judged.
-- **For the PC:** checks 9 and 10 of `test-rule-zero-check.mjs` (`--only 1,2,3,9,10`, about 6 minutes).
+- **On the PC** (12bd1bf1, first run): checks 1, 2, 3, 9 and 10 of `test-rule-zero-check.mjs` passed. 5 of 6 planted slips
+  cut, 6 of 6 clean replies and 8 of 8 told-by-code replies word for word, a catch-up sent as written with the reply beside it
+  read in 0.62 s. The sixth slip was found, but so was the sentence after it: "too much to cut", so it was posted as written.
+- **The campaign went to `cut`** after that, as his card says. A cut in a real session is in `panel\logs\rule-zero.log` with the
+  words before and after.
