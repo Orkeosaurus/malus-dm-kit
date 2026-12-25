@@ -127,7 +127,7 @@ async function checks() {
   else {
     l = await look();
     info(`5. ${J(gone.at)} squares off: ${l.sheet}`);
-    check(nobody(l.sheet) && !/in reach/.test(l.sheet) && new RegExp(`${PC} [23] yd \\(walk`).test(l.sheet), "5. one empty square between: Engaged with nobody, and a step away on the sheet", l.sheet);
+    check(nobody(l.sheet) && !near(l.sheet) && new RegExp(`${PC} [23](?: yd)? \\(walk`).test(l.sheet), "5. one empty square between: Engaged with nobody, and a step away on the sheet", l.sheet);
     await inPage(async ({ foe, was }) => { await window.__ft.place(window.__ft.hub().tokens.get(foe), was.x, was.y); await window.__ft.sleep(1500); return true; }, { foe: setup.foe.token, was: gone.was });
     l = await look();
     check(named(l.sheet) && near(l.sheet), `5. back beside ${PC} inside the Round: Engaged again`, l.sheet);

@@ -115,6 +115,12 @@ test("yardsToReach: how far to go to be in reach, 0 exactly where inReach says y
     assert.equal(R.yardsToReach(tok("a", 0, 0), tok("b", x, y), g), yards, `squares, ${x},${y}`);
     assert.equal(R.inReach(tok("a", 0, 0), tok("b", x, y), g), yards === 0);
   }
+  // a token smaller than a square (a rat, a halfling) counts as the square it stands in, on either side
+  for (const w of [30, 50, 80]) for (const col of [-1, 1, 2]) {
+    const small = tok("s", col * 100 + (100 - w) / 2, (100 - w) / 2, { w, h: w });
+    assert.equal(R.yardsToReach(tok("a", 0, 0), small, g), col === 2 ? 2 : 0, `${w} px wide, column ${col}`);
+    assert.equal(R.inReach(small, tok("a", 0, 0), g), col !== 2);
+  }
   for (const [x, yards] of [[100, 0], [200, 0], [300, 2]]) assert.equal(R.yardsToReach(tok("a", 0, 0), tok("b", x, 0)), yards, `gridless, ${x}`);
 });
 
@@ -230,7 +236,7 @@ test("turnSheet: a Bestial wolf past half Wounds says so; Prone and Engaged show
 });
 
 test("turnSheet: a PC no yards off but not in reach is said with what is between, never as in reach (#133)", () => {
-  const s = R.turnSheet({ ...banditFacts(), reach: [{ name: "Gundrik", yards: 0, block: "a wall between" }, { name: "Miri", yards: 0 }] });
+  const s = R.turnSheet({ ...banditFacts(), reach: [{ name: "Gundrik", yards: 0, apart: "a wall between" }, { name: "Miri", yards: 0, apart: "" }] });
   assert.match(s, /Reaches: Gundrik 0 yd \(a wall between\), Miri 0 \(in reach\)\./);
 });
 

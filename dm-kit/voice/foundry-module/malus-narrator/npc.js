@@ -21,7 +21,7 @@
 // remembered on the DM Helper journal (flag world.dmHelperPeople; the sandbox's on its own twin): putAway writes them,
 // cameBack (the Scene Maker's cast) answers with the last known line and takes them off the list.
 // Campaign-neutral: no campaign, map, PC or player name in this file. Tests: tools/test/npc-rules.test.mjs (the rules),
-// tools/test/npc-roster.test.mjs (this file with a small Foundry), tools/test/routines.test.mjs (the routines).
+// tools/test/npc-roster.test.mjs (this file with a small Foundry), tools/test/turn-sheet.test.mjs (Engaged and the turn sheet), tools/test/routines.test.mjs (the routines).
 import { setTimeout, clearTimeout } from "./clock.js";   // timers that keep time in a covered window (#52)
 import { isPC, playsNameOf, playersOf } from "./party.js";
 import * as R from "./npc-rules.js";
@@ -99,13 +99,13 @@ export const distYards = (a, b) => Math.hypot(centre(a).x - centre(b).x, centre(
 export const gap = (a, b) => R.gapYards(box(a), box(b), 1 / yardsPerPx(a.parent));
 // a wall that stops movement between two tokens' centres (the canvas's own test, when this client has the scene drawn).
 // Foundry's test leaves out a wall whose line the walk starts on and counts one it only touches at its end, so for a
-// fighter in a doorway the answer hangs on who is asked first (#133): a wall is between two only when it is both ways
+// fighter in a doorway the answer hung on who was asked first (#133): each asks just past the middle between them
 function wallBetween(a, b) {
   try {
     const backend = globalThis.CONFIG?.Canvas?.polygonBackends?.move;
     if (!backend?.testCollision || G()?.canvas?.scene?.id !== a.parent?.id) return false;
-    const stops = (from, to) => !!backend.testCollision(centre(from), centre(to), { type: "move", mode: "any" });
-    return stops(a, b) && stops(b, a);
+    const stops = (p, q) => !!backend.testCollision(p, { x: p.x + 0.51 * (q.x - p.x), y: p.y + 0.51 * (q.y - p.y) }, { type: "move", mode: "any" });
+    return stops(centre(a), centre(b)) || stops(centre(b), centre(a));
   } catch { return false; }
 }
 // the scene's squares, for reach (square grid build, 2026-11-30): {square, size} | null on a gridless scene
@@ -433,10 +433,10 @@ export function sheetFacts(td, { routeYards = null } = {}) {
   const used = num(tally(td).moved);
   const left = { ...a, walk: Math.max(0, a.walk - used), run: Math.max(0, a.run - used), fly: Math.max(0, a.fly - used) };
   const reach = pcTokens(td.parent).filter((p) => foes(td, p)).map((p) => {
-    // one measure with Engaged: "in reach" here is inReach's answer (#133)
-    if (inReach(td, p)) return { name: pcName(p), yards: 0 };
-    const r = routeYards?.(td, p), yards = Number.isFinite(r) ? r : R.yardsToReach(box(td), box(p), scaleOf(td.parent));
-    return { name: pcName(p), yards, ...(yards > 0.05 ? {} : { block: upOf(td) === upOf(p) ? "a wall between" : "one of them is in the air" }) };
+    // one measure with Engaged: "in reach" on the sheet is inReach's answer (#133)
+    const near = inReach(td, p), r = near ? 0 : routeYards?.(td, p);
+    return { name: pcName(p), yards: Number.isFinite(r) ? r : R.yardsToReach(box(td), box(p), scaleOf(td.parent)),
+      apart: near ? "" : upOf(td) === upOf(p) ? "a wall between" : "one of them is in the air" };
   }).sort((x, y) => x.yards - y.yards);
   return {
     name: td.name, wounds: f.wounds, advantage: f.advantage, movement: f.movement, allowance: used ? left : a,

@@ -140,7 +140,7 @@ export function actor(name, { type = "npc", size = "avg", wounds = 12, t = 30, w
   return a;
 }
 
-// a document's flags as Foundry keeps them: a write lands a moment later, when the server has answered
+// a document's flags: a write lands a moment later, when the server has answered (Foundry merges an object into the old one; this replaces it)
 const flagged = (o) => Object.assign(o, { getFlag(m, k) { return this.flags[m]?.[k]; },
   async setFlag(m, k, v) { await new Promise((r) => setTimeout(r, 20)); (this.flags[m] ??= {})[k] = structuredClone(v); return this; } });
 

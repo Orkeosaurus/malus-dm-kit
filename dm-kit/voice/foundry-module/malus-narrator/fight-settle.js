@@ -126,9 +126,12 @@ function cardFacts(ot) {
 
 export async function settle(hid) {
   const r = rec(hid);
+  if (r.settling) r.asked = r.result;      // a reroll that lands while the result before it is being told: settled after it (below)
   if (r.settling || r.applied) return;
   if (r.result && r.settled === r.result) return;   // told already: a miss is never `applied`, and a "take it now" that came late settled it again. A reroll is a new result
   r.settling = true;
+  r.asked = null;
+  const about = r.result;
   r.blastSaid = "";
   clearTimeout(r.timer);
   offer({ done: hid });
@@ -311,6 +314,7 @@ export async function settle(hid) {
     r.failed = true;
     await failed(r.mode, e, r.applied, r.card, r.blastSaid);
   } finally { r.settling = false; }
+  if (r.asked && r.asked !== about && r.asked === r.result) await settle(hid);
 }
 
 // Every resolved melee attack passes through here, from an NPC line or a player's own roll. The NPC movement
