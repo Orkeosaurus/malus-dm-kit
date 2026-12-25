@@ -95,7 +95,7 @@ the fight desk (#33) and the hidden-window fix (#52); #107 (wound spend left rol
 a1c76c8, test d20bb84); #107 closed; PC free from ~19:30Z 12-19, guide cleanup #27 thread told ([[spend-reminders-b2-build]]);
 #110 (Dustin 12-15 "file the slips"): built, PASSED 12-15, closed 12-16 ([[rule-zero-slips-build]]); its leftovers from night 2354 are item 31 (c) ([[rule-zero-check-gaps-build]]);
 #118 (Dustin 12-19 "Fill those", filed, not placed): skycraft PC test findings: a Dwarfs vehicle shot at counts Tiny (-30), `> Attack:` bows rolled on WS, no Steam Gun on the gyrocopter sheet ([[mounts-b3-build]]).
-#133 (Dustin 12-23 "file as issue"; started 12-25 on "Swarm it"): turn sheets say "Engaged with: nobody" after melee blows: CODED 12-25 on branch claude/project-thread-mtadqz, not on main; PC test after #131 B2 and MAGI vote #113, on his yes ([[turn-sheet-engaged-build]]).
+#133 (Dustin 12-23 "file as issue"; started 12-25 on "Swarm it"): turn sheets say "Engaged with: nobody" after melee blows: DONE, PASSED 12-25, main 05308be8, his card "Yes, in its turn"; both PC runs 19/19, without and with his Gamemaster window; #133 CLOSED; PC back to river boats #131 B3 from ~23:25Z 12-25 ([[turn-sheet-engaged-build]]).
 
 **Finished issues CLOSED 12-15 (Dustin "close the finished builds"):** 32 built-and-passed issues closed as
 completed, no comment: #2, #20, #22, #24, #25, #27, #28, #30, #31, #37, #38 (music B2 was built in the four small
