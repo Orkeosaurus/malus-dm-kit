@@ -7,8 +7,9 @@ metadata:
 
 Thread "Fix "Engaged with: nobody" on turn sheets" (Opus 5.6, 12-25), from Dustin's "Swarm it" 12-25. Issue #133.
 
-**State: CODED 12-25 on branch `claude/project-thread-mtadqz`, all cloud checks pass. NOT on main, NOT run in Foundry.**
-Its PC test goes after vehicles #131 B2 and the MAGI vote #113, one at a time, on Dustin's yes.
+**State: LIVE 12-25 (main 05308be8; his card "Yes, in its turn" 21:34Z). PC run with NO Gamemaster window PASSED: turn sheet
+19/19, engaged 104/104, table rules 38/38. Run WITH his Gamemaster window PASSED too, 19/19 (at 1e924593, river boats in it).
+#133 CLOSED 12-25.** Nothing owed. Foundry's one-way wall test showed at 26 of the hub's 27 shut doors.
 
 **Four causes, each reproduced by a cloud test before the fix:**
 1. The sheet under a result was made before the blow was on the Engaged record (`settle` told a hook nobody waited for).
