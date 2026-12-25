@@ -129,6 +129,17 @@ automatically.
   collision sum); something as big as a cart hits back by the same sum, and two drivers' tests make it
   worse or lighter for both. A Broken animal in harness bolts with the whole vehicle. Vehicles go on
   maps outdoors only.
+- River boats (Dustin, 2026-12-23, #131): by the Death on the Reik Companion and Core p. 262, with the Sea of
+  Claws tables for what breaks on them. Rowing or sailing a boat in a fight is the driver's Move (a table rule):
+  twice her Move in yards, 30% more with the river and 30% less against it, with no Run. Anyone may row; whoever
+  rows without Row, or steers without Sail, tests once each Round she moves in a fight and once a Stage on a
+  journey, skilled hands only when something calls for it and once a Stage. Code puts a character in the water only
+  when the boat goes down or the boom sweeps them off, and everyone aboard is told once before she goes. Where the
+  books leave it open: the river's and the wind's percentages are added up, and only a sail feels the wind; a hole
+  lets in a point a minute, or its rating each Round of a fight, until her Toughness; pulling a boat off the ground
+  is harder by what is in her, since no book prints her own weight; a Critical that does not fit her gives way to the next
+  one down its table; fire starts in the hull; a patch is tested once a Stage; whoever saw it coming goes under with a
+  breath taken (Core p. 181), whoever did not goes without.
 - Small boats at sea (Dustin, 2026-12-23, #132): by Sea of Claws. Rivers stay with the Death on the
   Reik Companion. Nobody without Sail steers a sailing boat at sea; they may row. The players are
   told what their navigator believes, and the DM alone knows if it is wrong. Where the book leaves it

@@ -222,6 +222,9 @@ test("fire: a Wound a Round for each Ablaze, each part's own d10, out when it di
   rolls(1, 9);                                                       // it dies down by 9
   await newRound(c, 3);
   assert.deepEqual([wounds(v), state(v).fires, v.actor.statuses.has("ablaze")], [3, {}, false]);
+  await Boat.ablaze(v.actor, 1, "hull");
+  await fire("deleteActiveEffect", { parent: v.actor, statuses: new Set(["ablaze"]) }); await wait();
+  assert.deepEqual([state(v).fires, said.at(-1)], [{}, "The fire on Burning boat is out."], "put out by hand");
 });
 
 test("a barge is her own deck: a marker at the tiller, taken by whoever stands beside it and left when they walk off", async () => {

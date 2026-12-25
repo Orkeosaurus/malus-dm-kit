@@ -483,6 +483,20 @@
    "words": ["runaway", "run them down", "run him down", "run her down", "run it down", "ram them", "ram it"]
   },
   {
+   "file": "guide/vehicles/river-boats.md",
+   "when": "a coracle, row boat, skiff, barge or patrol boat on a river is bought, boarded, rowed, sailed, moored, cast or taken on a journey.",
+   "event": ["boat"],
+   "tool": [],
+   "words": ["coracle", "row boat", "rowboat", "skiff", "barge", "ferry", "take the oars", "take the tiller", "row across", "downriver"]
+  },
+  {
+   "file": "guide/vehicles/on-the-water.md",
+   "when": "a river boat is struck, shot at, holed, aground, burning, heeling over or sinking, or someone is in the water.",
+   "event": ["boat_trouble"],
+   "tool": [],
+   "words": ["swim", "swimming", "drowning", "overboard", "aground", "capsize", "bail her out"]
+  },
+  {
    "file": "guide/mounts/vehicle-shots.md",
    "when": "a vehicle (a skycraft, coach, cart, wagon or boat) is shot at, or a skycraft's own gun fires.",
    "event": ["skycraft"],

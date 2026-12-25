@@ -411,7 +411,7 @@ class TheTriggers(unittest.TestCase):
     def test_a_wreck_as_vehicle_wreck_engine_writes_it(self):
         """vehicle-wreck-engine.js L and vehicle-engine.js vehicleCrit: a cart, wagon or coach in a fight (#131 Build 2)."""
         js = source("voice", "foundry-module", "malus-narrator", "vehicle-wreck-engine.js")
-        for bit in ("${v} is Out of Control (${why})", "Vehicle Mishap (rolled ${roll}): ${name}.", ": Drive against ${t}'s Dodge.",
+        for bit in ("${v} is Out of Control (${why})", "Vehicle Mishap (rolled ${roll}): ${name}.", ": ${skill} against ${t}'s Dodge.", 'skill = "Drive"',
                     "is Broken: it goes nowhere until it is mended", "Crashes: it goes nowhere until it is mended", "Drive Test to keep ${v} on the road",
                     "does no appreciable Damage to ${v}", "it strikes ${v}, their cover (Up in Arms)"):
             self.assertIn(bit, js, "vehicle-wreck-engine.js changed: update pages.TRIGGERS")
@@ -426,6 +426,31 @@ class TheTriggers(unittest.TestCase):
         for line in ("[As Miri] I try to keep the coach on the road", "A Critical on Coach: a vehicle takes no Critical Wound."):
             self.assertEqual(P.events_in([line]), [], line)
         self.assertEqual([p["file"] for p in P.load(KIT) if "wreck" in (p.get("event") or [])], ["guide/vehicles/wrecks.md"])
+
+    def test_a_river_boat_as_boat_engine_writes_it(self):
+        """boat-engine.js B: a river boat bought, taken in hand, cast, on a journey; and what harms her (#131 Build 3)."""
+        js = source("voice", "foundry-module", "malus-narrator", "boat-engine.js")
+        for bit in ("was made from the ${PACK_TITLE} sheet with the Death on the Reik Companion's numbers", "took the ${WORK[how]} of ${v}", 'WORK = { sail: "tiller", oars: "oars" }', "has her in hand)`",
+                    "yards: their Move for the Round (table rule).", '" is the deck of ${v}: the marker at the tiller ', "failed the Boat Handling Test (", '"under sail" : "at the oars"}: Move ${move}',
+                    "By a hired barge (Move ", ": the river has something for ", "Damage to her hull, ", "is hard aground: a dead stop.", "is holed and fills: ", "is going down (${fill} of ${t}): ",
+                    "goes down.${", " What was in her ", "is in the water and owes a Swim Test.", "is in the water and cannot swim", "heels over and takes on water: ", "Ablaze in the ${part}. Each Round's end she takes ",
+                    "It is on her sheet with its own words."):
+            self.assertIn(bit, js, "boat-engine.js changed: update pages.TRIGGERS")
+        for line in ("- Gundrik's Row Boat is theirs: \"Gundrik's Row Boat\" was made from the Sea of Claws sheet with the Death on the Reik Companion's numbers, owned by their player.",
+                     "- Gundrik took the oars of Otter.", "- Miri took the tiller of Berta (no Sail: no Boat Handling Test but by Agility).", "Aboard Ferry: Boatman and Mate (Boatman has her in hand).",
+                     "- Gundrik rowed Otter 6 yards: their Move for the Round (table rule).", "\"The deck\" is the deck of Berta: the marker at the tiller is the boat herself.",
+                     "Lambert failed the Boat Handling Test (-2 SL) on Pike: what goes wrong is yours", "By Swift, under sail: Move 6, 4.2 miles an hour up the river before the wind.",
+                     "By a hired barge (Move 8, Core p. 262), her own crew at the tiller", "Skipper failed the Test (-2 SL): the river has something for Swift. Pick what fits"):
+            self.assertEqual(P.events_in([line]), ["boat"], line)
+        for line in ("Otter and rocks: Otter takes 15 Damage to her hull, 12 Wounds: 0 of 10 left.", "Otter is hard aground: a dead stop.", "- Otter is holed and fills: each Round adds",
+                     "- Otter is going down (34 of 35): at this Round's end.", "- Otter goes down. In the water: Gundrik and Lambert. What was in her sinks or floats as you say.",
+                     "- Gundrik jumped off Otter into the water. Gundrik is in the water and owes a Swim Test.", "Swift heels over and takes on water: she is righted by",
+                     "Otter burns: 2 Ablaze in the hull. Each Round's end she takes a Wound for each", "A Critical on Berta, hull: Sprung plank. It is on her sheet with its own words."):
+            self.assertEqual(P.events_in([line]), ["boat_trouble"], line)
+        for line in ("[As Gundrik] I take the oars and we go down the river before the wind", "[As Miri] is the ship going down?", "A Critical on Coach: a vehicle takes no Critical Wound."):
+            self.assertEqual(P.events_in([line]), [], line)
+        for event, file in (("boat", "river-boats.md"), ("boat_trouble", "on-the-water.md")):
+            self.assertEqual([p["file"] for p in P.load(KIT) if event in (p.get("event") or [])], [f"guide/vehicles/{file}"])
 
     def test_a_blow_at_a_vehicle_as_the_fight_code_writes_it(self):
         """vehicle-engine.js blowAt's reasons in fight-words.js's line, and a pilot's defence (#129)."""

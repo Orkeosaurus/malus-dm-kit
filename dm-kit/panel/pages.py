@@ -79,6 +79,7 @@ EVENTS = ("session_start", "travel_drop", "light_low", "light_out", "payday", "w
           "fight_start", "fight_back", "round_counter", "round_end", "desk_report",
           "magic_cast", "pc_cast", "pc_pray", "dispel", "tainted", "infection", "sickness", "carrying", "rolled", "mount", "mount_fight",
           "token_looks", "watch_set", "ready_check", "huddle_back", "skycraft", "vehicle", "wreck", "vehicle_blow",
+          "boat", "boat_trouble",
           "world_card", "scene_seam",
           "adventure_list", "adventure_scene", "door_failed", "surprise", "at_sea", "sea_chase", "big_ship")
 MAX_WORDS = 10               # the brief: a part's words list has ten entries or fewer
@@ -144,7 +145,7 @@ TRIGGERS = {
     # quirks.py TOLD and TOLD_HIRELING: a card code has just rolled a character for (rolled character #96)
     "rolled": re.compile(r"^(?:- )?(?:Rolled by code for .+, true and yours alone|.+'s card \(.+\) now carries the lines their hire rolled)", re.M),
     # mount-engine.js L.paid and L.digestLeft: a PC's animal bought, or waiting outside a map indoors (mounts #111)
-    "mount": re.compile(r"^(?:- )?.+ is theirs: \".+\" was made from the (?!Dwarfs sheet).+ sheet\b(?!.*\bboards and takes the reins\b)|: .+ went onto a map indoors or underground, where no mount goes\.", re.M),
+    "mount": re.compile(r"^(?:- )?.+ is theirs: \".+\" was made from the (?!Dwarfs sheet|Sea of Claws sheet with).+ sheet\b(?!.*\bboards and takes the reins\b)|: .+ went onto a map indoors or underground, where no mount goes\.", re.M),
     # mount-engine.js F.startPart, F.noLine, F.offTracker, F.thrown, F.bolting, F.castOn: a mounted pair in a fight, or
     # a mounted NPC cast (mounts #111 Build 2)
     "mount_fight": re.compile(r"Ridden mounts take no line of their own: | takes no line on the tracker: | came off the tracker: "
@@ -189,6 +190,17 @@ TRIGGERS = {
     # fight-words.js resultLine with vehicle-engine.js blowAt's reason, or a pilot's defence (#129)
     "vehicle_blow": re.compile(r" did not defend \([^\n]*: (?:Dwarfs, Vehicle Rules|Enemy in Shadows Companion|Sea of Claws)\)"
                                r"| defended with [^\n:]+'s Sail \(Skycraft\):"),
+    # boat-engine.js B.paid, B.took, B.crew, B.rowed, B.isDeck, B.handleFailed, B.plan, B.hired and B.failed: a river boat bought, taken in
+    # hand, cast with its crew, or on a journey (#131 Build 3)
+    "boat": re.compile(r"\bwas made from the Sea of Claws sheet with the Death on the Reik Companion's numbers\b"
+                       r"| took the (?:oars|tiller) of [^\n]+\.|\bAboard [^\n]+ has her in hand\)| yards: their Move for the Round \(table rule\)\."
+                       r"|\" is the deck of [^\n]+: the marker at the tiller | failed the Boat Handling Test \("
+                       r"|\bBy [^\n]+, (?:under sail|at the oars): Move \d|\bBy a hired barge \(Move \d|: the river has something for "),
+    # boat-engine.js B.groundRoll, B.aground, B.holed, B.lastChance, B.goesDown, B.inWater, B.keels, B.ablaze, B.crit, B.hull: what harms a boat
+    "boat_trouble": re.compile(r" Damage to her hull, \d+ Wounds?: | is hard aground: a dead stop\.| is holed and fills: | is going down \(\d+ of \d+\): "
+                               r"|(?:^|[ \]-])\S[^\n]* goes down\.(?: In the water: [^\n]+\.)? What was in her | is in the water and (?:owes a Swim Test|cannot swim)"
+                               r"| heels over and takes on water: | Ablaze in the [^\n]+\. Each Round's end she takes | A Critical on [^\n]+ on her sheet with its own words\."
+                               r"|^A Critical on [^\n]+ on her sheet with its own words\.", re.M),
     # sail-lines.js statusLine and sail-boats.js chaseLine: a boat at sea, a chase there (sailing #132)
     "at_sea": re.compile(r"^At sea: ", re.M),
     "sea_chase": re.compile(r"^At sea, a chase: ", re.M),

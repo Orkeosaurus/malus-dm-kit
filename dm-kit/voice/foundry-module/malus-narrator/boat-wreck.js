@@ -401,6 +401,13 @@ async function onEffect(e) {
   if (a?.documentName !== "Actor" || a.type !== "vehicle" || !e.statuses?.has?.("ablaze") || !Land.specOf(a)?.water || E.ablazeIn(stateOf(a).fires) > 0) return;
   tell(await ablaze(a, Number(a.hasCondition?.("ablaze")?.conditionValue) || 1, "hull"), a);
 }
+// put out: her Ablaze Condition taken off by hand ("> Do: condition <boat>, Ablaze, off")
+async function onEffectGone(e) {
+  const a = e?.parent, fires = a?.type === "vehicle" && e.statuses?.has?.("ablaze") ? stateOf(a).fires : {};
+  if (!E.ablazeIn(fires)) return;
+  await keep(a, { fires: Object.fromEntries(Object.keys(fires).map((k) => [k, 0])) });
+  tell(B.fireOut(her(a)), a);
+}
 // a voyage's end (sail.js): a player's own boat is moored there -> the DM's line | ""
 export async function leave(a, where) {
   if (!Land.flagOf(a).owner) return "";
@@ -434,7 +441,7 @@ export function initBoatWreck(kit) {
   H.on("updateCombat", (c, ch) => { if (K.tableGM() && isFight(c) && c.started && "round" in (ch ?? {})) inTurn(() => roundPassed(c)).catch(quiet("a Round")); });
   H.on("deleteCombat", (c) => counted.delete(c?.id));
   H.on("updateWorldTime", () => { if (K.tableGM()) inTurn(minutesPass).catch(quiet("the clock")); });
-  H.on("createActiveEffect", (e) => { if (K.tableGM()) inTurn(() => onEffect(e)).catch(quiet("a fire")); });
+  for (const [ev, fn] of [["createActiveEffect", onEffect], ["deleteActiveEffect", onEffectGone]]) H.on(ev, (e) => { if (K.tableGM()) inTurn(() => fn(e)).catch(quiet("a fire")); });
   for (const [asker, fn] of Object.entries(ON)) {
     try { globalThis.MalusTests?.onResult?.(asker, ({ entry, actor, result }) => inTurn(async () => (await fn(from(entry, actor), result)) || { quiet: true })); } catch (e) { quiet("test handlers")(e); }
   }

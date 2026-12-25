@@ -373,7 +373,7 @@ export const B = {
   pulled: (who, v) => `${who} hauls ${v} free: she floats again.`,
   notPulled: (who, v, sl) => `${who} cannot shift ${v} (${sl} SL): she is still aground.`,
   pullOwed: (who, v, mod) => `${who} hauls at ${v}: a Challenging (+0) Strength Test at ${mod}, in their player's window.`,
-  holed: (v, t, fight) => `${v} is holed and fills: ${fight ? `each Round adds to the clock "The boat is filling", and she goes down at ${t}` : `she goes down in ${t} minutes`} unless someone patches her. Each turn of water is -10 to handle her. On a map everyone aboard has Bail; a patch: "> Test for <PC>: Trade (Boatbuilding), Difficult, patching ${v}" (Carpentry 10 harder), 20 minutes.`,
+  holed: (v, t, fight) => `${v} is holed and fills: ${fight ? `each Round adds to the clock "The boat is filling", and she goes down at ${t}` : `she goes down in ${t} minutes`} unless someone patches her. Each turn of water is -10 to handle her. On a map everyone aboard has Bail; a patch: "> Test for <PC>: Trade (Boatbuilding), Difficult, patching ${v}" (Trade (Carpenter) 10 harder), 20 minutes.`,
   clock: (v) => `The boat is filling (${v})`,
   lastChance: (v, fill, t, fight) => `${v} is going down (${fill} of ${t}): ${fight ? "at this Round's end" : "within the minute"}. Each player aboard is told to jump now or go down with her; an NPC jumps by "> Do: dismount <NPC>".`,
   filling: (v, fill, t) => `${v} has shipped ${fill} of ${t}.`,
@@ -427,6 +427,7 @@ export const B = {
   ablaze: (v, n, part) => `${v} burns: ${n} Ablaze in the ${part}. Each Round's end she takes a Wound for each, and the fire may spread.`,
   burns: (v, n, left, max) => `The fire takes ${pl(n, "Wound")} from ${v}: ${left} of ${max} left.`,
   fire: { dies: (part, n) => `In the ${part} it dies down (${n} Ablaze).`, steady: (part, n) => `In the ${part} it burns on (${n} Ablaze).`, grows: (part, n) => `In the ${part} it blazes up (${n} Ablaze).`, spreads: (part, n, to) => `From the ${part} it spreads to the ${to} (${n} Ablaze there).` },
+  fireOut: (v) => `The fire on ${v} is out.`,
   cargoBurns: (n) => `It spoils ${n} Encumbrance of cargo.`,
   // ramming
   ramBoth: (v, t, a, b) => `${v} and ${t} strike each other. ${a} ${b}`,
