@@ -384,12 +384,13 @@ export async function roundPassed(c) {
   const scene = sceneOf(c);
   if (!scene || c.round <= (counted.get(c.id) ?? 1)) return;
   counted.set(c.id, c.round);
+  const under = [...scene.tokens].filter((t) => !K.gone(t) && t.flags?.world?.[SWIM]?.under).map((t) => t.id);   // who goes under as this Round ends has their breath whole
   for (const v of [...scene.tokens].filter((t) => !K.gone(t) && t.actor?.type === "vehicle" && t.actor.flags?.world?.[E.FLAG])) {
     const a = v.actor, lines = [await burnRound(a)], n = E.shipsBy(stateOf(a), true);
     if (n) lines.push(await ships(a, n, true));
     tell(joined(lines), a);
   }
-  for (const td of [...scene.tokens].filter((t) => !K.gone(t) && t.flags?.world?.[SWIM]?.under)) {
+  for (const td of under.map((id) => scene.tokens.get(id)).filter((t) => t && !K.gone(t) && t.flags?.world?.[SWIM]?.under)) {
     const air = Number(td.flags.world[SWIM].air) || 0;
     if (air > 0) await td.update({ [`flags.world.${SWIM}`]: { ...td.flags.world[SWIM], air: air - 1 } }, { malusMount: true });
     else tell(B.drowning(nameOf(td), await hurt(td, "1, ignores armour and toughness, drowning")), td.actor);

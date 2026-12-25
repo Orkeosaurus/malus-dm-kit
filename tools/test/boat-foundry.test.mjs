@@ -133,6 +133,7 @@ test("holed in a fight she fills each Round, everyone is warned once, and then s
   assert.deepEqual([v.hidden, aboard(g), aboard(l)], [true, null, null]);
   assert.match(said.join("\n"), /Sinking boat goes down\. In the water: Gundrik and Lambert/);
   assert.deepEqual([inWater(g).under, inWater(l).under], [false, true]);
+  assert.equal(inWater(l).air, 1, "warned, their breath is whole: this Round's end takes none of it");
   for (const t of [g, l]) assert.ok(Boat.waterOn(f).length && t.x >= 1000 && t.x < 2600, `${t.name} is in the river`);
   assert.notDeepEqual(at(g), at(l));
 });
