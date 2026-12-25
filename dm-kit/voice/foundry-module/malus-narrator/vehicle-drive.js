@@ -366,12 +366,12 @@ export function mended({ die = 0, sl = 0, wounds = 0, max = 0 } = {}) {
   return { back, wounds: num(wounds) + back };
 }
 // a test's reason that mends: "mending the Light Wagon" -> "Light Wagon"; "mending" alone -> ""; anything else -> null
-// the same, and what else a test may do to a river boat -> {op: "mend" | "patch" | "pull", what} | null
-export const workOn = (why) => { const what = mendingWhat(why); return what === null ? Boats.workOn(why) : { op: "mend", what }; };
 export function mendingWhat(why) {
   const m = text(why).match(/\bmending\b\s*(?:the\s+)?(.*)$/i);
   return m ? m[1].replace(/[.,;]+$/, "").trim() : null;
 }
+// the same, and what else a test may do to a river boat -> {op: "mend" | "patch" | "pull", what} | null
+export const workOn = (why) => { const what = mendingWhat(why); return what === null ? Boats.workOn(why) : { op: "mend", what }; };
 
 // ---------------------------------------------------------------- a cast's team in words
 // "4 Draught Horse", "2 Ponies, 1 Mule", ["2 Mules", "Pony"] -> [{name, n}]

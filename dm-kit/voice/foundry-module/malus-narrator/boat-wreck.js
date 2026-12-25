@@ -51,17 +51,19 @@ function tokenOf(a) {
   const on = (s) => [...(s?.tokens ?? [])].find((t) => t.actorId === a?.id && !K.gone(t)) ?? null;
   return on(G().scenes.active) ?? [...G().scenes].map(on).find(Boolean) ?? null;
 }
-// who is on her: on a map, those aboard; on a journey, whom the rig names; at sea, the voyage's -> [tokens, or {actor, name}]
+// who is on her: on a journey, whom the rig or her sheet names (by their token, where they sit in her on a map too); on a map, those
+// aboard; at sea, the voyage's -> [tokens, or {actor, name}]
 function folkOf(a, rig) {
-  if (rig?.people) return rig.people;
-  const v = tokenOf(a);
-  if (v && Land.specOn(v)?.water) return Boat.aboard(v);
+  const v = tokenOf(a), river = v && Land.specOn(v)?.water, on = river ? Boat.aboard(v) : [], far = rig?.people ?? Boat.folkOn(a);
+  if (rig?.people || far.length) return far.map((p) => (p.parent ? p : on.find((t) => t.actor?.uuid === p.actor.uuid) ?? p));
+  if (river) return on;
   return (voyageOf(a)?.aboard ?? []).map((id) => G().actors.get(id)).filter(Boolean).map((x) => ({ actor: x, name: x.name }));
 }
 const nameOf = (p) => Boat.nameOf(p);
 const her = (a) => tokenOf(a)?.name ?? a.name;
 const sceneOf = (c) => c?.scene ?? G().scenes.get(c?.sceneId) ?? null;
 const fightOn = (scene) => [...(G().combats ?? [])].find((c) => c.started && isFight(c) && sceneOf(c)?.id === scene?.id) ?? null;
+const onMap = (people) => people.some((p) => p.parent);
 const inFight = (a) => fightOn(tokenOf(a)?.parent);
 const nowOf = (a) => spaceNow(K.spaceOf(a)) ?? (Number(G().time?.worldTime) || 0);
 const tell = (line, a) => { if (line) Aboard.tell(line, a); };
@@ -157,17 +159,20 @@ export async function hole(a, rating = 1) {
 // n more in her. Nobody goes down unwarned: what would sink her stops one short the first time, and each player aboard is told
 // -> the DM's line ("" when there is nothing new to say)
 async function ships(a, n, fight) {
-  const st = stateOf(a), t = toughnessOf(a), v = her(a), full = st.fill + n >= t, last = full && !st.warned;
+  const st = stateOf(a), t = toughnessOf(a), v = her(a), full = st.heeled || st.fill + n >= t, last = full && !st.warned;
   const fill = last ? Math.max(st.fill, t - 1) : Math.min(t, st.fill + n), warned = st.warned || last || fill + n >= t;
   await keep(a, { fill, rate: fight ? n : 1, at: nowOf(a), warned });
   if (full && !last) return sink(a);
   await showClock(a, stateOf(a));
-  if (warned && !st.warned) {
-    for (const p of folkOf(a)) if (K.playsPC(p.actor)) await K.whisper(p.actor, B.downPlayer(v), ALIAS);
-    return B.lastChance(v, fill, t, fight);
-  }
+  if (warned && !st.warned) return B.lastChance(v, fill, t, fight, await warn(a));
   const half = st.fill < t / 2 && fill >= t / 2;
   return half ? B.halfFull(v, fill, t) : fight ? B.filling(v, fill, t) : "";
+}
+// each player aboard told that she goes: their turn to jump -> do they sit in her on a map?
+async function warn(a, rig = null) {
+  const people = folkOf(a, rig);
+  for (const p of people) if (K.playsPC(p.actor)) await K.whisper(p.actor, B.downPlayer(her(a), !!p.parent), ALIAS);
+  return onMap(people);
 }
 // a ship of the sea that is no river boat, for whoever mends her (vehicle-own.js): the sheets with a state here, in this space
 export const hurtShips = (space) => troubled().filter((a) => !Land.specOf(a) && K.spaceOf(a) === space).map((a) => ({ a, v: tokenOf(a), name: her(a) }));
@@ -224,8 +229,9 @@ export async function patch(a, { who, ok, again = false }) {   // again: a Fortu
   return joined(wet, B.patched(who, v, back, woundsOf(a), mostOf(a)));
 }
 // the first thing broken on her that a mending Test makes good (vehicle-own.js mend) -> its word | null: only Wounds are left to mend
-export async function mendPart(a) {
-  const st = stateOf(a), what = st.holes.length || st.patched ? "hull" : st.rudderless ? "steering" : st.torn ? "sail and rigging" : st.oarless ? "oars" : null;
+// dry: she is out of the water, where alone her hull is mended
+export async function mendPart(a, { dry = true } = {}) {
+  const st = stateOf(a), what = dry && (st.holes.length || st.patched) ? "hull" : st.rudderless ? "steering" : st.torn ? "sail and rigging" : st.oarless ? "oars" : null;
   if (what) await keep(a, { hull: { holes: [], patched: false, warned: false }, steering: { rudderless: false }, "sail and rigging": { torn: false }, oars: { oarless: false } }[what]);
   if (what === "hull") await showClock(a, stateOf(a));
   return what;
@@ -239,20 +245,31 @@ export async function ground(a, { rig = null } = {}) {
   return joined(lines, B.aground(her(a), loadNow(a, rig)));
 }
 const loadNow = (a, rig) => { const v = tokenOf(a); return Math.round((rig?.load ?? (v && Land.specOn(v)?.water ? Boat.loadOn(v) : { load: Land.goodsEnc(a) })).load); };
-// the best of those at it hauls, everyone else beside her or aboard helps, as many as their Strength Bonus (Core, "Assistance")
+// One hauls. Those beside her or aboard help, as many as the one's Strength Bonus (Core, "Assistance"): the PCs whose players
+// pressed Help pull (Rule Zero), the DM's own people and animals that are no foes
 export async function pull(td, v) {
-  if (!stateOf(v.actor).aground) return B.notAground(v.name);
-  const S = K.S_OF(v.parent), near = [...v.parent.tokens].filter((t) => t.id !== td.id && t.actor && t.actor.type !== "vehicle" && !K.gone(t) && ME.touching(K.boxOf(v), K.boxOf(t), S)), on = Boat.aboard(v).filter((t) => t.id !== td.id && !near.includes(t));
-  const helpers = Math.min(near.length + on.length, Number(td.actor.system?.characteristics?.s?.bonus) || 0), modifier = 10 * helpers - loadNow(v.actor, null);
+  const st = stateOf(v.actor);
+  if (!st.aground) return B.notAground(v.name);
+  const S = K.S_OF(v.parent), on = Boat.aboard(v), helps = (t) => (K.playsPC(t.actor) ? st.haulers.includes(t.actorId) : Number(t.disposition ?? 0) >= 0);
+  const others = [...v.parent.tokens].filter((t) => t.id !== td.id && t.actor && t.actor.type !== "vehicle" && !K.gone(t) && (on.includes(t) || ME.touching(K.boxOf(v), K.boxOf(t), S)));
+  const helpers = Math.min(others.filter(helps).length, Number(td.actor.system?.characteristics?.s?.bonus) || 0), modifier = 10 * helpers - loadNow(v.actor, null);
   const got = await Boat.give(td.actor, { characteristic: "Strength", difficulty: "challenging", modifier }, { why: B.pullWhy(v.name), asker: "boat_pull", data: dataOf(v, td) });
   if (got.state === "owed") return B.pullOwed(nameOf(td), v.name, modifier < 0 ? String(modifier) : `+${modifier}`);
   return got.state === "rolled" ? pulled(v.actor, { who: nameOf(td), ...got.result }) : Boat.notGiven(td, "Strength", got);
+}
+// this player's PC will help whoever pulls her off -> the DM's line
+export async function haul(td, v) {
+  const st = stateOf(v.actor);
+  if (!st.aground) return B.notAground(v.name);
+  await keep(v.actor, { haulers: [...new Set([...st.haulers, td.actorId])] });
+  K.drawSoon();
+  return B.hauls(nameOf(td), v.name);
 }
 // a Strength Test to pull her off, however it was called for -> the DM's line
 export async function pulled(a, { who, ok, sl = 0 }) {
   if (!stateOf(a).aground) return B.notAground(her(a));
   if (!ok) return B.notPulled(who, her(a), sl);
-  await keep(a, { aground: false, at: nowOf(a) });
+  await keep(a, { aground: false, haulers: [], at: nowOf(a) });
   K.drawSoon();
   return joined(B.pulled(who, her(a)), stateOf(a).holes.length ? B.fillsAgain(her(a)) : "");
 }
@@ -287,10 +304,13 @@ async function boomSays(v, p, result, a) {
 }
 const keepSays = async (v, p, result, a) => (result?.ok ? B.boomKept(nameOf(p)) : joined(B.overboard(nameOf(p), her(a)), await intoWater(p, v)));
 // She keels over in a very strong side wind: a Boat Handling Test a turn, 5 harder after each that fails, for as many turns as her
-// Toughness Bonus; then she goes down
+// Toughness Bonus. Past that she goes down at the next count of the water, a minute or a Round, once each player aboard was told to jump
 export async function keel(rig, { failed = 0 } = {}) {
   const of = tbOf(rig.a), v = her(rig.a);
-  if (failed >= of) return sink(rig.a, rig);
+  if (failed >= of) {
+    await keep(rig.a, { heeled: true, warned: true, at: nowOf(rig.a) });
+    return B.pastRighting(v, !!inFight(rig.a), await warn(rig.a, rig));
+  }
   const got = await Boat.handle(rig, { why: "righting her", wind: null, modifier: E.righting(failed), asker: "boat_right", data: { failed, people: rig.people.map((p) => p.actor.uuid) } }), who = nameOf(got.who);
   const head = failed ? "" : B.keels(v, of);
   if (got.state === "owed") return joined(head, B.rightOwed(who, v, failed + 1, of));
@@ -304,9 +324,10 @@ export const swimming = (td) => !!td?.flags?.world?.[SWIM];
 export async function sink(a, rig = null) {
   const v = tokenOf(a), people = folkOf(a, rig), name = her(a), ready = stateOf(a).warned, lines = [B.goesDown(name, people.map(nameOf))];
   await countdown(clockOf(a), null, 0, K.spaceOf(a));
-  await keep(a, { sunk: true, holes: [], fires: Object.fromEntries(Object.keys(stateOf(a).fires).map((k) => [k, 0])) });
+  await keep(a, { sunk: true, heeled: false, holes: [], folk: [], haulers: [], fires: Object.fromEntries(Object.keys(stateOf(a).fires).map((k) => [k, 0])) });
   await burning(a);
   for (const p of people) lines.push(await intoWater(p, v, ready));
+  if (v && !Land.isDeck(v)) for (const t of Aboard.people(v)) await Aboard.leave(t, v);   // on this map only: they were not on the journey
   if (v) await live(v).update({ hidden: true, "flags.world.malusState.gone": true }, { malusMount: true });
   K.drawSoon();
   return joined(lines);

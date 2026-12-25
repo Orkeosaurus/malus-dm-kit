@@ -130,7 +130,7 @@ async function land(d, at, hits, units) {
     if (kind.fire) { burning += 1 + x.sl; lines.push(`${1 + x.sl} Ablaze in the ${cap(part)}.`); await globalThis.MalusBoat?.ablaze?.(at, 1 + x.sl, part); continue; }
     if (at) {
       const said = await hurt(at, damage, { loc: part, why: `${x.name}`, crit: S.isCrit(die.total, x.impale) });
-      if (globalThis.MalusBoat?.hit) { lines.push(said); w = Math.max(0, w - Math.max(0, damage - h.tb)); if (S.isCrit(die.total, x.impale)) struck.add(part); continue; }   // her Criticals are in it
+      if (globalThis.MalusBoat?.hit) { lines.push(said); if (S.isCrit(die.total, x.impale)) struck.add(part); continue; }   // her Criticals are in it
     }
     if (S.isCrit(die.total, x.impale) || (at && (w === 0 || damage - h.tb > w))) crits.push(part);
     w = Math.max(0, w - Math.max(0, damage - (h?.tb ?? 0)));

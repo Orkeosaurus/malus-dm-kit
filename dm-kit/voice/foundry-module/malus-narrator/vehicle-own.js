@@ -18,6 +18,7 @@ import * as Land from "./vehicle.js";
 import * as Wreck from "./vehicle-wreck.js";
 import * as Boat from "./boat.js";
 import * as Hull from "./boat-wreck.js";
+import { dryWord } from "./boat-engine.js";
 import { traitsOf } from "./mount-fight.js";
 import { setTimeout, clearTimeout } from "./clock.js";   // timers that keep time in a covered window (#52)
 
@@ -144,7 +145,7 @@ export function viewFor(pc, scene) {
     }
     for (const a of vehiclesOf(pc)) if (!list.some((x) => sceneToken(scene, x.id)?.actorId === a.id)) {
       const st = stateOf(a);
-      if (Land.specOf(a)?.deck) continue;                       // a map of her own: the DM opens it
+      if (Land.specOf(a)?.deck || Boat.stateOf(a).sunk) continue;   // a map of her own: the DM opens it
       if (st.state === "left" && !water(a) || fitsMap(a, scene)) list.push({ ...nobody, id: a.id, name: a.name, mine: true, state: st.state, place: st.place, here: false });
       if (st.state === "left") notes.push(`${a.name} waits ${st.place}`);
     }
@@ -257,9 +258,10 @@ async function leave(pc, a, scene, typed) {
   Aboard.tell(S.left(pc.name, a.name, place), pc);
 }
 async function bring(pc, a, scene, td) {
+  if (Boat.stateOf(a).sunk) return K.whisper(pc, B.sunk(a.name), ALIAS);
   await keep(a, { state: "with", place: "", auto: false });
   for (const b of beasts(a)) await K.setState(b, { place: "", away: false });
-  if (td && fitsMap(a, scene) && !(await comeAlong(scene, td, a, pc))) return K.whisper(pc, water(a) ? B.noWaterBring(a.name) : `${a.name} finds no room beside ${first(pc.name)} here: make some, and press Bring again.`, ALIAS);
+  if (td && !Land.specOf(a)?.deck && fitsMap(a, scene) && !(await comeAlong(scene, td, a, pc))) return K.whisper(pc, water(a) ? B.noWaterBring(a.name) : `${a.name} finds no room beside ${first(pc.name)} here: make some, and press Bring again.`, ALIAS);
   Aboard.tell(S.brought(pc.name, a.name), pc);
 }
 // An animal in harness to a vehicle that will not bring it to this map: the DM's own cart on another map, one sold. It is
@@ -293,6 +295,7 @@ async function comeAlong(scene, td, a, pc) {
   }
   await Aboard.carry(sceneToken(scene, v.id) ?? v);
   await keep(a, { state: "with", place: "", auto: false, lastAt: ME.mapPlace(scene.name, scene.flags?.world) });
+  if (spec.water) await Boat.ashore(a);
   return sceneToken(scene, v.id) ?? v;
 }
 // those who sat on it as the last map ended, back on it, and the reins to whoever had them
@@ -308,7 +311,7 @@ async function seatListed(v, st = stateOf(G().actors.get(v.actorId))) {
 // a boat whose owner has come to a map without water waits where she last lay, until the player's Bring
 async function moorOff(pc, a, st, scene) {
   await putAway(scene, a);
-  if (st.state === "left" || Land.specOf(a).deck) return;
+  if (st.state === "left") return;
   const place = st.lastAt ? `at ${st.lastAt}` : "at the nearest bank";
   await keep(a, { state: "left", place, auto: false, aboard: [], driver: null });
   await K.whisper(pc, B.mooredPlayer(a.name, place), ALIAS);
@@ -321,6 +324,7 @@ export async function arrive(tdIn) {
   const pc = td.actor;
   for (const a of vehiclesOf(pc)) {
     const st = stateOf(a);
+    if (Land.specOf(a)?.deck || Boat.stateOf(a).sunk) continue;   // her marker stands where the DM opened her deck; one that went down is gone
     if (water(a) && !fitsMap(a, scene)) { await moorOff(pc, a, st, scene); continue; }
     if (st.state === "left" && !(st.auto && kind === "outdoor")) { await putAway(scene, a); continue; }
     if (kind === "indoor") {
@@ -422,9 +426,9 @@ function toMend(name, space) {
 }
 const mends = new Map();   // the mender's actor id -> what their last test did, for a Fortune reroll of it
 // A test's result on a vehicle: a Damaged, Broken or Crashed state is mended by a test of its own (a spare wheel by Drive);
-// else 1d10 + SL Wounds back. -> the DM's line
+// else 1d10 + SL Wounds back. A river boat's: mendBoat. -> the DM's line
 export async function mend({ who, id = who, op = "mend", vehicle, skill = "", ok, sl = 0, space = "campaign", again = false }) {
-  const x = toMend(vehicle, space);
+  const at = dryWord(vehicle), x = toMend(at.what, space) ?? toMend(vehicle, space);
   if (op !== "mend") {   // a river boat patched, or pulled off the ground
     if (!x || !isHull(x.a)) return `No river boat called "${vehicle || "that"}" was found: nothing changed on a sheet.`;
     return op === "patch" ? Hull.patch(x.a, { who: first(who), ok, again }) : Hull.pulled(x.a, { who: first(who), ok, sl });
@@ -437,6 +441,7 @@ export async function mend({ who, id = who, op = "mend", vehicle, skill = "", ok
     if (stateOf(a).harm !== harm) await keep(a, { harm });
   };
   mends.set(id, was);
+  if (water(a)) return mendBoat(x, { who: first(who), ok, dry: at.dry, was, max, set });
   if (!ok) { await set(was.wounds, was.harm); return S.mendFailed(first(who), x.name); }
   if (was.harm) { await set(was.wounds, null); return S.mendedWhole(first(who), x.name, was.harm); }
   if (isHull(a)) was.part ??= was.die === null ? await Hull.mendPart(a) : null;   // what is broken on her comes before her Wounds
@@ -446,6 +451,19 @@ export async function mend({ who, id = who, op = "mend", vehicle, skill = "", ok
   const r = V.mended({ die: was.die, sl: Number(sl) || 0, wounds: was.wounds, max });
   await set(r.wounds, null);
   return S.mended(first(who), x.name, r.back, r.wounds, max);
+}
+// A river boat (DotR p. 30): each Test that succeeds takes 1d10 hours, and mends what is broken on her first, then 1d10 Wounds;
+// her hull, so her holes and her Wounds, only out of the water (dry: the line says so). was: what the Test found, for a reroll
+async function mendBoat(x, { who, ok, dry, was, max, set }) {
+  if (!ok) { await set(was.wounds, was.harm); return B.mendFailed(who, x.name); }
+  was.part ??= was.die === null ? await Hull.mendPart(x.a, { dry }) : null;
+  if (!was.part && !dry) return B.notDry(who, x.name);
+  was.hours ??= await Land.d10("Mending her: 1d10 hours", { forced: T.dice.shift() });
+  if (was.part) return B.mendedPart(who, x.name, was.part, was.hours);
+  was.die ??= await Land.d10("Mending her: 1d10 Wounds back", { forced: T.dice.shift() });
+  const r = V.mended({ die: was.die, wounds: was.wounds, max });
+  await set(r.wounds, null);
+  return B.mended(who, x.name, r.back, r.wounds, max, was.hours);
 }
 // a player's own test of a line that says "mending <vehicle>" (panel.js, their window): the table's window does it and its
 // line rides on the roll. -> null (no such line) | a promise of the line

@@ -109,8 +109,8 @@ export function shotOdds(test, said = {}) {
       mod = CALLED_MOD - called;
       label = "A called shot at a part of it";
     } else {
-      const c = td?.actor?.hasCondition?.("surprised") ? null : wreck().coverFor(td);
-      if (!c || onBoard()?.aboardOf?.(tokenDoc(test.context?.speaker))?.craft === c.v.id) return null;
+      const c = td?.actor?.hasCondition?.("surprised") ? null : wreck().coverFor(td, tokenDoc(test.context?.speaker));
+      if (!c) return null;
       o.malusShot = { cover: c.mod, vehicle: c.v.id };
       mod = c.mod;
       label = `Cover aboard ${c.v.name} (Up in Arms)`;
@@ -124,11 +124,11 @@ export function shotOdds(test, said = {}) {
 }
 
 // ---------------------------------------------------------------- shots at a land vehicle (#131)
-// Bullets, arrows, bolts and sling stones do it no Damage (table rule); one that burns, a Blast and Engineering pieces do.
-// A creature's Ranged trait is a bow's. -> the line that says so | ""
 // A river boat, a ship: her own ways (boat-wreck.js, #131 Build 3) | null
 const hullOf = (td, actor) => (globalThis.MalusBoat?.shot && bookOn(td, actor) === "boat" ? globalThis.MalusBoat : null);
 const FLAMING = /\b(?:fire|flaming|burning|incendiary)\b/i;
+// Bullets, arrows, bolts and sling stones do it no Damage (table rule); one that burns, a Blast and Engineering pieces do.
+// A creature's Ranged trait is a bow's. -> the line that says so | ""
 export function noHarm(A, actor) {
   const td = isVehicle(actor) ? tokenOf(actor) : null, i = A?.item;
   return landOf(td) && isRanged(i) && harmless(shotOf(i)) ? L.noHarm(i.name, td.name) : "";
@@ -145,9 +145,9 @@ export async function spared(A, actor, damage) {
 }
 // A shot at someone aboard that missed by a hair: their cover takes it, at +0 SL (Up in Arms). -> the line | ""
 export async function coverCaught(A, td) {
-  const s = A?.preData?.options?.malusShot, v = s?.cover ? td?.parent?.tokens?.get?.(s.vehicle) : null, W = landOf(v);
-  if (!W || !coverCatches({ cover: s.cover, sl: A.result?.SL })) return "";
-  const head = L.coverCaught(td.name, v.name), dull = noHarm(A, v.actor), n = Number(A.item?.system?.Damage ?? A.item?.Damage);
+  const s = A?.preData?.options?.malusShot, v = s?.cover ? td?.parent?.tokens?.get?.(s.vehicle) : null, hull = v && !landOf(v) ? hullOf(v, v.actor) : null;
+  if (!(landOf(v) || hull) || !coverCatches({ cover: s.cover, sl: A.result?.SL })) return "";
+  const head = L.coverCaught(td.name, v.name), dull = hull ? (hull.engine.smallArms(shotOf(A.item)) ? hull.engine.B.smallArms(A.item.name, v.name) : "") : noHarm(A, v.actor), n = Number(A.item?.system?.Damage ?? A.item?.Damage);
   if (dull) return `${head} ${dull}`;
   return n > 0 ? `${head} ${(await hurt(v, `${n}, roll`)).text}` : `${head} Name what it does to ${v.name} with a "> Damage:" line.`;
 }

@@ -487,7 +487,7 @@ function land(name, { drives = null, gait = null, aim = null, seated = [] } = {}
   const asked = [], aims = new Map(aim ? [[`t-${name}`, aim]] : []), is = (td) => td?.name === name, spec = vehicleOf(name);
   globalThis.MalusVehicle = { isLand: is, wreck: { engine: WE, gaitOf: (td) => (is(td) ? gait : null), partOn: (td, word) => WE.partOf(word, spec),
     aimAt: (id) => aims.get(id) ?? null, clearAim: (id) => { if (aims.delete(id)) asked.push(["clear"]); },
-    coverFor: (td) => (seated.includes(td?.name) && WE.coverOf(spec) ? { v: W.tok(name), mod: WE.coverOf(spec) } : null),
+    coverFor: (td, by) => (seated.includes(td?.name) && !by?.flags.world?.malusAboard && WE.coverOf(spec) ? { v: W.tok(name), mod: WE.coverOf(spec) } : null),
     driveOf: (td) => (drives && td?.name === drives && gait ? td.actor.itemTypes.skill.find((s) => s.name === "Drive") : null),
     critAt: async (td, o) => { asked.push(["crit", td.name, o]); return `(the ${o.part})`; }, steady: async (td, o) => { asked.push(["steady", td.name, o]); return "(steady)"; },
     ramLine: async (a, t) => (asked.push(["ram", a.name, t.name]), a.name === "Gundrik" ? { error: "their player runs someone down" } : { text: `${a.name} runs ${t.name} down.` }), noLine: is } };

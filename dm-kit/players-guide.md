@@ -305,7 +305,7 @@ Looking at a map with `/map` is never an action: your character hasn't done anyt
   hand drags it, on water only: quicker down the river, slower up it. **Get off** needs dry ground beside you; anywhere else it is
   **Jump in the water**. A barge or a patrol boat has a deck to walk: stand by the tiller for **Take the tiller**. Without Row or
   Sail you owe a test each Round she moves in a fight, and once a Stage on a journey.
-- **A boat in trouble.** Run aground, she sits fast until somebody has pulled her off (**Pull her off**, better together). Holed, she
+- **A boat in trouble.** Run aground, she sits fast until somebody has pulled her off (**Pull her off**; the others press **Help pull**). Holed, she
   fills, and a counter shows how much: **Bail**, or have someone patch her. You are warned before she goes down: jump, or go with
   her, and the game puts you in the water. With Swim you test to keep your head up; without it you are under water, and
   drowning costs a Wound a Round once your breath is gone. Say what you do, and shout for a hand.

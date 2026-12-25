@@ -11,15 +11,15 @@ tell what it looks like.
   ask each player what they do. Players have **Bail** (ten Rounds a Test).
 - **Patching her:** `> Test for <PC>: Trade (Boatbuilding), Difficult, patching <boat>`, twenty minutes; Trade (Carpenter) 10
   harder. Her Toughness is tested each Stage she goes on a patch.
-- **Aground** she goes nowhere and ships no water. Players beside her or aboard have **Pull her off**; the more she carries, the
-  harder. An idea of their own: `> Test for <PC>: Strength, Challenging, pulling <boat> off`.
+- **Aground** she goes nowhere and ships no water. Players beside her or aboard have **Pull her off** and **Help pull**; your own
+  people there help by themselves. The more she carries, the harder. An idea of their own: `> Test for <PC>: Strength, Challenging, pulling <boat> off`.
 - **Afire:** a Wound for each Ablaze each Round's end; it dies down, grows or spreads. Putting it out is the
   players' idea and your Test, then `> Do: condition <boat>, Ablaze, off`.
 - **Going down**, she puts everyone still aboard in the water (Dustin's one exception, with a swinging boom): never move them yourself.
-- **In the water:** with Swim, an owed Test in a current, none in calm water, and half their Move. Failed, or no Swim: under water. A
+- **In the water:** with Swim, an owed Test as they go in (later ones only in a current, yours to call), and half their Move. Failed, or no Swim: under water. A
   breath taken in time lasts as many Rounds as their Toughness Bonus, then 1 Wound a Round, taken by code in a fight and by
   you outside one. At 0 they are Unconscious, and dead in Toughness Bonus Rounds. On dry ground or aboard something they are out; another try, or a
   hand from a friend, is your Test.
 - **Running into a boat:** `> Attack: <boat> on <target>, ram`; a player has **Run down**. A chase: `guide/sailing/sea-chase.md`.
-- **Mending:** `> Test for <PC>: Trade (Boatbuilding), Challenging, mending <boat>`: a broken part or a hole first, a Test each; then 1d10 +
-  SL Wounds. A boatyard asks 1 GC a Wound.
+- **Mending:** `> Test for <PC>: Trade (Boatbuilding), Challenging, mending <boat>`: a broken part first, then 1d10 Wounds, 1d10
+  hours a Test (code's dice). Holes and Wounds only out of the water: `mending <boat> on the slipway`. A boatyard asks 1 GC a Wound.

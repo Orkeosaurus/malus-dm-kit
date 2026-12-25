@@ -21,7 +21,7 @@ import { overlap } from "./aboard-engine.js";
 import { drove, droveOf } from "./move-limit.js";
 import { numberIn, skillOf } from "./sail-table.js";
 
-export const OPS = new Set(["btiller", "boars", "brow", "brest", "bjump", "bbail", "bpull"]);
+export const OPS = new Set(["btiller", "boars", "brow", "brest", "bjump", "bbail", "bpull", "bhaul"]);
 export const FAR = 20;               // squares: how far off a boat still finds the water nearest the place she was put
 export const B = E.B, PACK_TITLE = E.PACK_TITLE;
 const ALIAS = "Your boat";
@@ -46,6 +46,11 @@ const flagOf = (v) => v?.flags?.world?.[V.FLAG] ?? {};
 export const stateOf = (a) => E.stateOf(a?.flags?.world?.[E.FLAG]);
 // Foundry merges what is written into what is there, so a fire that is out is written as 0, never left out
 export const keep = (a, patch) => a.update({ [`flags.world.${E.FLAG}`]: { ...(a.flags?.world?.[E.FLAG] ?? {}), ...patch } });
+// Who is in her on a journey, kept on her sheet, so that the clock knows whom to tell when no token of theirs is aboard; on a map
+// they board again, and the map tells -> [{actor, name}]
+export const folkOn = (a) => stateOf(a).folk.map((u) => globalThis.fromUuidSync?.(u)).filter(Boolean).map((x) => ({ actor: x, name: x.name }));
+export const sail = (r) => keep(r.a, { folk: r.people.map((p) => p.actor.uuid) });
+export const ashore = async (a) => { if (stateOf(a).folk.length) await keep(a, { folk: [] }); };
 const adv = (i) => Number(i?.system?.advances?.value) || 0;
 const totalOf = (i) => Number(i?.system?.total?.value ?? i?.total?.value) || 0;
 export const trainedIn = (a, skill) => adv(skillOf(a, skill)) > 0;
@@ -74,7 +79,7 @@ export function rowersOf(v) {
   const theirs = !K.playsPC(d.actor);
   return Aboard.people(v).filter((t) => t.id !== d.id && (took.includes(t.id) || (!K.playsPC(t.actor) && (theirs || trainedIn(t.actor, "Row"))))).slice(0, Math.max(0, spec.crew - 1));
 }
-const goodsOf = (a, people, spec) => E.loadOf({ goods: Land.goodsEnc(a), people, spec, carries: spec.carries ?? Land.carriesOf(a) });
+const goodsOf = (a, people, spec) => V.loadOf({ goods: Land.goodsEnc(a), people: E.weighing(people, spec), carries: spec.carries ?? Land.carriesOf(a) });
 export const loadOn = (v) => goodsOf(v.actor, aboard(v).length, Land.specOn(v));
 // a boat as the Test and the hazards need her, on a map or on a journey (boat-river.js makes one with no token):
 // {a: her sheet, name, v: her token | null, spec, how, state, people, driver, rowers, load}; people: tokens, or {actor, name}
@@ -183,6 +188,8 @@ async function onUpdateToken(td, ch) {
   const stepped = "x" in (ch ?? {}) || "y" in (ch ?? {});
   if (!K?.tableGM() || !td?.parent || !(stepped || ch?.flags?.world?.malusAboard)) return;
   await Wreck.moved(live(td));
+  const boat = ch?.flags?.world?.malusAboard ? Aboard.on(live(td)) : null;
+  if (boat && Land.isBoat(boat)) await ashore(boat.actor);   // on a map again
   for (const v of [...td.parent.tokens].filter((t) => flagOf(t).driver === td.id && Land.isDeck(t) && !beside(t, live(td)))) {
     await Aboard.letGo(v);
     Aboard.tell(B.letGo(nameOf(td), v.name), td.actor);
@@ -194,7 +201,7 @@ async function onUpdateToken(td, ch) {
 export function viewOf(v, td, x) {
   const spec = Land.specOn(v), st = stateOf(v.actor), rowers = rowersOf(v), deck = !!spec.deck, at = deck ? x.beside : x.aboard;
   return { boat: true, deck, ways: E.waysOf(spec), how: deck ? "sail" : howOf(v), aboard: at, beside: deck ? false : x.beside, deckhand: deck && aboard(v).some((t) => t.id === td.id), rowing: rowers.some((t) => t.id === td.id),
-    oarsLeft: spec.crew - 1 - rowers.length, broken: { torn: st.torn, oarless: st.oarless }, landing: x.aboard && !deck ? landing(v, td) : null, water: st.fill > 0 || (!!st.holes.length && !st.aground), aground: st.aground };
+    oarsLeft: spec.crew - 1 - rowers.length, broken: { torn: st.torn, oarless: st.oarless }, landing: x.aboard && !deck ? landing(v, td) : null, water: st.fill > 0 || (!!st.holes.length && !st.aground), aground: st.aground, hauling: st.haulers.includes(td.actorId) };
 }
 export const noteOf = (v) => { const st = stateOf(v.actor), t = Wreck.toughnessOf(v.actor); return [st.aground && "aground", st.holes.length && "holed", st.fill > 0 && `${st.fill} of ${t} full`, st.torn && "no sail", st.oarless && "no oars", st.rudderless && "steering broken"].filter(Boolean).join(", "); };
 // the player's own click, in their window; the table's window does it (onAsk). -> a line for the player
@@ -205,7 +212,7 @@ export async function press(pc, op, args, { scene, ask }) {
   if ((op === "btiller" || op === "boars") && d) return B.has(d.name, v.name);
   ask({ op, pc: pc.id, animal: v.id, scene: scene.id });
   return { btiller: `${who} takes the tiller of ${v.name}${Land.isDeck(v) ? "." : ": drag her, or your own token."}`, boars: `${who} takes the oars of ${v.name}: drag her, or your own token.`, brow: `${who} takes an oar.`, brest: `${who} stops rowing.`,
-    bjump: `${who} jumps: roll the Swim Test if one opens.`, bbail: `${who} bails: roll the Strength Test that opens (or its gold button).`, bpull: `${who} hauls at ${v.name}: roll the Strength Test that opens (or its gold button).` }[op] ?? "Done.";
+    bjump: `${who} jumps: roll the Swim Test if one opens.`, bbail: `${who} bails: roll the Strength Test that opens (or its gold button).`, bpull: `${who} hauls at ${v.name}: roll the Strength Test that opens (or its gold button).`, bhaul: `${who} will help whoever pulls.` }[op] ?? "Done.";
 }
 // the table's window: mount.js has checked that this user plays the PC
 export const onAsk = (m, { pc }) => Wreck.inTurn(async () => {
@@ -229,6 +236,7 @@ export const onAsk = (m, { pc }) => Wreck.inTurn(async () => {
   if (m.op === "bjump") return on && !deck ? say(await Wreck.jump(td, v)) : undefined;
   if (m.op === "bbail") return on || by ? say(await Wreck.bail(td, v)) : undefined;
   if (m.op === "bpull") return on || by ? say(await Wreck.pull(td, v)) : undefined;
+  if (m.op === "bhaul") return on || by ? say(await Wreck.haul(td, v)) : undefined;
 });
 
 // ---------------------------------------------------------------- made from her sheet, and put on a map
@@ -258,6 +266,8 @@ export const placed = (v) => `${B.pace(v.name, 2 * E.paceMost(Land.specOn(v)), c
 export async function moor(sceneId, actor, at, { tiller = true } = {}) {
   const scene = G().scenes.get(sceneId), spec = Land.specOf(actor);
   if (!scene || !spec?.deck) return { error: B.notDeck(actor?.name ?? "that") };
+  if (stateOf(actor).sunk) return { error: B.sunk(actor.name) };
+  await ashore(actor);
   const had = [...scene.tokens].find((t) => t.actorId === actor.id && !K.gone(t));
   if (had) return { id: had.id, line: B.isDeck(had.name, scene.name) };
   const made = await K.placeAt(scene, actor, at.x, at.y);

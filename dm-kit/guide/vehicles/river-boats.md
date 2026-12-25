@@ -15,7 +15,7 @@ When: a coracle, row boat, skiff, barge or patrol boat on a river is bought, boa
   each Stage `travel {stage, of, by, river, hours: <under way>}`: one wind roll under sail, one Test, the miles made. Once the
   players said so: `driver: "<who steers>, <who else rows>"`, `aboard: "<names>"`, `way: "oars" | "sail"`.
 - **A hired barge:** `by: "barge"` (Move 8, her own crew, no Tests). The fare: `shop bill {to, fare: {by: "barge cabin" |
-  "barge deck" | "ferry", miles: N}}`.
+  "barge deck", miles: N}}`; a ferry's is `{by: "ferry", yards: N}`.
 - **On the way (prices by `shop bill`):** a lock is an easy pass for skilled hands; else an Average (+20) Boat Handling Test, a
   failure knocks her about (`travel {hazard: "shallows"}`). Tolls: some shillings to 1 GC for a small barge, 6 to 12 GC for the
   largest. A Huffer pilots a hard stretch: 6/- a small boat, 3 GC a large one.

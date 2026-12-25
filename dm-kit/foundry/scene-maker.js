@@ -1936,8 +1936,8 @@ switch (act) {
     if (a.mood) upd[`flags.world.${FLAG}.mood`] = String(a.mood);
     if (Object.keys(upd).length) await scene.update(upd);
     if (made) await keepQuiet(scene, "made by open");   // its start, before anyone is placed
-    const wet = await keepWater(scene, rec, a.current);
-    if (wet) notes.push(wet);
+    const amiss = await keepWater(scene, rec, a.current);
+    if (amiss) notes.push(amiss);
     if (a.boat) notes.push(await moorBoat(scene, rec, String(a.boat)));
 
     const go = a.go !== false;

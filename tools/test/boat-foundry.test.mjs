@@ -296,6 +296,76 @@ test("a Stage on the river: the wind in the open, the Test, the miles; a very st
   assert.match((await Boat.river.stage("Swift", { river: "down", hours: 10, stage: 2, pcs: [gundrik], driver: "Skipper, Gundrik" })).join(" "), /She is rowed.*Gundrik handles Swift this Stage and owes/);
 });
 
+test("past righting nobody goes down unasked: each player aboard is told to jump, and the next minute takes her", async () => {
+  const { v, g, l } = await rowedOut("Keeling"), before = whispers.length;
+  dice.push(...Array(3).fill({ ok: false, sl: -1 }));
+  const s = token(v.parent, actor("Bargee", { skills: { Row: 30 } }), 1000, 1000);
+  await globalThis.MalusAboard.letGo(v); await globalThis.MalusAboard.crew(v.parent.id, v.id, [s.id]);
+  const W = await load("boat-wreck.js"), line = await W.keel(Boat.rigOn(v));
+  assert.match(line, /heels over.*(?:cannot right.*){3}is past righting and goes down within the minute\. Each player aboard is told to jump now/);
+  assert.deepEqual([state(v).sunk, state(v).heeled, aboard(l)], [false, true, v.id]);
+  assert.equal(whispers.slice(before).filter((w) => /Jump in the water/.test(w.content)).length, 2);
+  assert.match((await Boat.river.stage("Keeling boat", { river: "down", hours: 5, stage: 2, pcs: [] })).join(), /is past righting/);
+  game.time.worldTime += 60; await Boat.minutes();
+  assert.deepEqual([state(v).sunk, aboard(g), aboard(l), inWater(l).under], [true, null, null, true]);
+});
+
+test("holed on a journey, with no token of theirs aboard, the travellers are warned by the clock and named as she goes down", async () => {
+  river("Far away");
+  const a = boat("Wanderer", "Row Boat", { owner: gundrik });
+  a.flags.world.malusVehicle.driver = gundrik.id;
+  rolls(90, 10);
+  assert.match((await Boat.river.hazard("Wanderer", { hazard: "rocks", pcs: [gundrik, lambert] }))[0], /is holed/);
+  game.time.worldTime += 7200; await Boat.minutes();
+  assert.match(said.at(-1), /Wanderer is going down \(34 of 35\): within the minute\. Each player aboard is told .*stop here and ask each what they do/);
+  assert.equal(whispers.filter((w) => /say now that you jump/.test(w.content)).length, 2);
+  game.time.worldTime += 60; await Boat.minutes();
+  assert.match(said.at(-1), /Wanderer goes down\. In the water: Gundrik and Lambert/);
+  assert.equal(given.at(-1).asker, "boat_swim");
+  a.flags.world.malusVehicle.owner = null; a.name = "gone";
+});
+
+test("a boat that went down does not come along to the next map, and a barge's marker stays where her deck was opened", async () => {
+  const sunk = boat("Gundrik's Wreck", "Row Boat", { owner: gundrik }), barge = boat("Gundrik's Barge", "Typical Barge", { owner: gundrik });
+  sunk.flags.world.malusBoat = { sunk: true };
+  const f = river("Barge at the quay"), m = await Boat.moor(f.id, barge, { x: 1500, y: 1500 }), g = token(f, gundrik, 900, 1000), v = f.tokens.get(m.id);
+  await V.arrive(g);
+  assert.deepEqual(at(v), [1500, 1500], "her marker is at the tiller still");
+  assert.ok(!f.tokens.some((t) => t.actorId === sunk.id));
+  assert.ok(!ops(gundrik, f).includes("vbring"), ops(gundrik, f).join());
+  assert.match((await Boat.moor(f.id, Object.assign(boat("Old hulk", "Typical Barge"), {}), { x: 0, y: 0 })).line, /is the deck of Old hulk/);
+  const next = river("Downstream"), g2 = token(next, gundrik, 900, 1000);
+  await V.arrive(g2);
+  assert.ok(!next.tokens.some((t) => t.actorId === barge.id || t.actorId === sunk.id));
+  for (const a of [sunk, barge]) { a.flags.world.malusVehicle.owner = null; a.name = "gone"; }
+});
+
+test("pulling her off: a PC helps by their own button alone, the DM's friendly hands by themselves, a foe never", async () => {
+  const { f, v } = await rowedOut("Mud");
+  gundrik.system.characteristics.s = { value: 40, bonus: 4 };
+  token(f, actor("Bargehand"), 900, 1200).disposition = 0;
+  token(f, actor("Cutthroat"), 900, 1300).disposition = -1;
+  await v.actor.update({ "flags.world.malusBoat": { aground: true } });
+  const carried = Boat.rigOn(v).load.load;
+  await click(dustin, gundrik, "bpull", v);
+  assert.equal(given.at(-1).modifier, 10 - carried, "the hand on the bank alone: nobody said that Lambert pulls");
+  await click(riki, lambert, "bhaul", v);
+  assert.match(said.at(-1), /Lambert stands ready to help pull Mud boat off/);
+  assert.ok(!ops(lambert, f).includes("bhaul") && ops(lambert, f).includes("bpull"));
+  await click(dustin, gundrik, "bpull", v);
+  assert.equal(given.at(-1).modifier, 20 - carried);
+  await handlers.boat_pull({ entry: given.at(-1), actor: gundrik, result: { ok: true, sl: 1 } });
+  assert.deepEqual([state(v).aground, state(v).haulers], [false, []]);
+});
+
+test("a barge is cover for those on her deck, from off it alone", async () => {
+  const f = river("Broadside"), a = boat("Berthold", "Patrol Boat"), m = await Boat.moor(f.id, a, { x: 700, y: 700 }), g = token(f, gundrik, 600, 700), swimmer = token(f, actor("Marsh thing"), 1500, 700), mate = token(f, actor("Warden"), 500, 700);
+  const cover = globalThis.MalusVehicle.wreck.coverFor;
+  assert.deepEqual([cover(g, swimmer)?.mod, cover(g, swimmer)?.v.id, cover(g, mate), cover(swimmer, g)], [-20, m.id, null, null]);
+  const { v, g: rower } = await rowedOut("Low");
+  assert.equal(v.parent.name === "Low" && cover(rower, null), null, "a row boat hides nobody");
+});
+
 test("a player's Stage is owed in their window, and its result words the miles", async () => {
   const a = boat("Gundrik's Row Boat", "Row Boat", { owner: gundrik });
   river("Elsewhere");
@@ -349,12 +419,16 @@ test("bought: the Death on the Reik Companion's price and numbers on the Sea of 
   assert.match(said.at(-1), /Gundrik.*'s Row Boat is theirs: "Gundrik's Row Boat" was made from the/);
   await Boat.critical(a, { loc: "steering" });
   await a.update({ "system.status.wounds.value": 3 });
-  const mend = () => V.mend({ who: "Gundrik Gimlisnev", id: `m${Math.random()}`, op: "mend", vehicle: a.name, skill: "Trade (Boatbuilding)", ok: true, sl: 2 });
-  assert.match(await mend(), /Gundrik mended the steering of Gundrik's Row Boat/);
-  assert.deepEqual([Boat.stateOf(a).rudderless, a.system.status.wounds.value], [false, 3]);
+  const mend = (where = "") => V.mend({ who: "Gundrik Gimlisnev", id: `m${Math.random()}`, op: "mend", vehicle: a.name + where, skill: "Trade (Boatbuilding)", ok: true, sl: 2 });
   globalThis.Roll = class { async evaluate() { this.total = 4; return this; } async toMessage() {} };
-  assert.match(await mend(), /6 Wounds/);
-  assert.equal(a.system.status.wounds.value, 9);
+  await Boat.hole(a, 1);
+  assert.match(await mend(), /Gundrik mended the steering of Gundrik's Row Boat in 4 hours.*Pass the time/);
+  assert.deepEqual([Boat.stateOf(a).rudderless, a.system.status.wounds.value], [false, 3]);
+  assert.match(await mend(), /cannot mend the hull of Gundrik's Row Boat in the water.*nothing changed/);
+  assert.deepEqual([Boat.stateOf(a).holes, a.system.status.wounds.value], [[1], 3]);
+  assert.match(await mend(" on the slipway"), /mended the hull of Gundrik's Row Boat/);
+  assert.match(await mend(" on the slipway"), /mended Gundrik's Row Boat in 4 hours: 4 Wounds back, 7 of 10/, "1d10 Wounds, whatever the SL");
+  assert.deepEqual([Boat.stateOf(a).holes, a.system.status.wounds.value], [[], 7]);
   const b = await V.paid({ vehicle: { pack: "wfrp4e-soc.actors", id: "b1", name: "Typical Barge" }, actor: gundrik.id });
   assert.ok(!f.tokens.some((t) => t.actorId === b.id), "a barge is no token on another map");
   assert.match(said.at(-1), /She is a map of her own: open \{place, map: "river-barge", boat: "Gundrik's Typical Barge"\}/);

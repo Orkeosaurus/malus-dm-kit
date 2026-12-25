@@ -62,7 +62,7 @@ export const halfOf = (damage) => Math.max(1, Math.floor(num(damage) / 2));
 const HARMLESS = new Set(["bow", "crossbow", "blackpowder", "sling"]);
 export const harmless = ({ group = "", blast = false, fire = false } = {}) => HARMLESS.has(lc(group)) && !blast && !fire;
 // The penalty on a shot at someone sitting on it (Up in Arms, "Artillery and Damage to Structures")
-const COVER = { Coach: -10, "Light Wagon": -10, "Medium Wagon": -20, "Heavy Wagon": -20 };
+const COVER = { Coach: -10, "Light Wagon": -10, "Medium Wagon": -20, "Heavy Wagon": -20, "Typical Barge": -10, "Large Barge": -10, "Patrol Boat": -20 };
 export const coverOf = (spec) => COVER[spec?.name] ?? 0;
 // a shot at them that missed by 0 to -2 SL hits the vehicle
 export const coverCatches = ({ cover = 0, sl = 0, hit = false } = {}) => num(cover) < 0 && !hit && num(sl) <= 0 && num(sl) >= -2;

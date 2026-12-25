@@ -134,7 +134,8 @@ automatically.
   twice her Move in yards, 30% more with the river and 30% less against it, with no Run. Anyone may row; whoever
   rows without Row, or steers without Sail, tests once each Round she moves in a fight and once a Stage on a
   journey, skilled hands only when something calls for it and once a Stage. Code puts a character in the water only
-  when the boat goes down or the boom sweeps them off, and everyone aboard is told once before she goes. Where the
+  when the boat goes down or the boom sweeps them off, and everyone aboard is told once before she goes:
+  one that heels over past righting goes a minute, or a Round, after they were told. Where the
   books leave it open: the river's and the wind's percentages are added up, and only a sail feels the wind; a hole
   lets in a point a minute, or its rating each Round of a fight, until her Toughness; pulling a boat off the ground
   is harder by what is in her, since no book prints her own weight; a Critical that does not fit her gives way to the next

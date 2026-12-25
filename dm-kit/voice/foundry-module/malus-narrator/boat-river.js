@@ -94,7 +94,9 @@ export async function stage(by, { river = null, hours = 0, difficulty = "challen
   if (r.public) return ["By a hired barge: her own crew sees to the river, and no Test is the party's."];
   if (r.state.aground) return [B.stuckFast(r.name)];
   if (!r.driver) return [B.plan({ v: r.name, how: r.how, move: r.spec[r.how].move, river: way, mph: mphOf(r, way), miles: 0, hours: null, aboard: r.people.map(Boat.nameOf), hand: null, load: loadWords(r.load), state: "" })];
+  if (r.state.heeled) return [B.pastRighting(r.name, false, false)];
   if (shortOf(r)) return [shortOf(r)];
+  await Boat.sail(r);
   const lines = [await patchLine(r)].filter(Boolean), d = { how: r.how, river: way, hours: num(hours), stage: k, name: r.name, people: r.people.map((p) => p.actor.uuid), hand: r.driver.actor.uuid };
   if (broken(r)) return [...lines, r.how === "sail" ? B.noSail(r.name) : B.noOars(r.name), B.adrift({ v: r.name, mph: mphOf(r, way), hours: d.hours, river: way })];
   const w = r.how === "sail" ? await windFor(r, Number(k) === 1) : null;
@@ -135,15 +137,16 @@ export async function pace(by, { river = null, hours = 0, ...o } = {}) {
   return [B.stage({ v: r.public ? E.PUBLIC.name.replace(/^a/, "A") : r.name, mph, hours: num(hours), bits: [way ? `${way} the river` : "still water", ...(r.public || r.how === "oars" ? [] : ["no wind counted"])] })];
 }
 export const run = async (by) => [`${E.publicBarge(by) ? "A hired barge" : by} has no Run: a boat goes at the pace of its oars or its sails.`];
-// travel {hazard, by}: she is on the players' map, everyone aboard as they stand there; else on a journey
+// travel {hazard, by}: on a journey that has begun, or with no token on the players' map, whoever travels is aboard; else as they stand there
 export async function hazard(by, { hazard: word = "", ...o } = {}) {
   const r = rigOf(by, o);
   if (r.error) return [`By river: ${r.error}.`];
   if (r.public) return ["A hired barge is her owner's: what the river does to her is your story, with no dice of code's."];
   const kinds = E.hazardsFor(r.spec), kind = E.hazardOf(word);
   if (!kind || !kinds.includes(kind)) return [`hazard for ${r.name}: ${kinds.map((x) => `"${x}"`).join(", ")}.`];
-  const v = boatsOf(o.space ?? "campaign").find((x) => x.a === r.a)?.v ?? null;
-  return [await Wreck.inTurn(() => Wreck.hazard(v ? Boat.rigOn(v) : r, kind))];
+  const v = boatsOf(o.space ?? "campaign").find((x) => x.a === r.a)?.v ?? null, here = v && !r.state.folk.length;
+  if (!here) await Boat.sail(r);
+  return [await Wreck.inTurn(() => Wreck.hazard(here ? Boat.rigOn(v) : r, kind))];
 }
 
 export function initRiver(kit) {

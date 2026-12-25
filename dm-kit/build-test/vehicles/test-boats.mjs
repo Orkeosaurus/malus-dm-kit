@@ -83,7 +83,7 @@ const ready = async (id, c, r) => {
     await v.update(window.__vt.px(s, c, r), code);
     await MalusVehicle.test.turn(s.id, id, "e");
     await v.update(window.__vt.px(s, c, r), code);
-    for (const x of [...(globalThis.clockDatabase?.values?.() ?? [])].filter((x) => x.name.includes("The boat is filling"))) await globalThis.clockDatabase.delete(x.id);
+    for (const x of [...(globalThis.clockDatabase?.values?.() ?? [])].filter((x) => x.name === `Sandbox: The boat is filling (${v.name})`)) await globalThis.clockDatabase.delete(x.id);
     await window.__vt.sleep(800);
     return true;
   }, { id, c, r });
@@ -255,7 +255,7 @@ try {
     const t0 = Date.now(), l0 = await crewUp(boat.id);
     check(!!(await heard(t0, new RegExp(`${DN} took the oars of `))), "2. Take the oars, on the player's own panel, and the DM hears it");
     const ops = await waitFor(async () => { const o = await PH.ops(); return o.includes(`brow:${boat.id}`) ? o : null; }, 10000) ?? await PH.ops();
-    check(ops.includes(`brow:${boat.id}`) && !ops.includes(`boars:${boat.id}`) && ops.includes(`getoff:${boat.id}`), "2. the other one aboard has Row too, and Get off by the bank", ops);
+    check(ops.includes(`brow:${boat.id}`) && !ops.includes(`boars:${boat.id}`) && ops.includes(`getoff:${boat.id}`), "2. the other one aboard has Take an oar, and Get off by the bank", ops);
     info(`2. ${HN}: ${await PH.press(H.id, "brow", boat.id)}`);
     check(!!(await heard(t0, new RegExp(`${HN} took an oar of .* \\(2 at the oars\\)`))), "2. two at the oars");
     await startFight([D.token, H.token, gob.id]);
@@ -345,7 +345,8 @@ try {
     await helper({ action: "pass", minutes: 2 });
     await sleep(3000);
     check((await boatOf(skiff.id)).st.fill === 0, "6. hard aground she ships no water");
-    await waitFor(async () => (await PH.ops()).includes(`bpull:${skiff.id}`), 10000);
+    const mud = await waitFor(async () => { const x = await PH.ops(); return x.includes(`bpull:${skiff.id}`) ? x : null; }, 10000) ?? await PH.ops();
+    check(mud.includes(`bhaul:${skiff.id}`), "6. aground, a player's panel has Pull her off and Help pull", mud);
     let t0 = Date.now();
     info(`6. ${await PH.press(H.id, "bpull", skiff.id)}; ${await PH.rollOwed(H.id, "boat_pull", 5)}`);
     const free = await tableLine(t0, /hauls .* free/);
@@ -476,7 +477,19 @@ try {
     check(!!up && (await boatOf(skiff.id)).st.torn, "9. righted by a Test of its own; the sail stays torn on her sheet", up);
     await forceHere([{ roll: 5 }]);
     const m = await helper({ action: "roll", who: MATE1, test: "Dexterity", why: `mending ${SKIFF}` });
-    check(/mended the sail and rigging of/.test(m) && !(await boatOf(skiff.id)).st.torn, "9. mended: the sail first, a Test of its own", m);
+    check(/mended the sail and rigging of .* hours?:/.test(m) && !(await boatOf(skiff.id)).st.torn, "9. mended: the sail first, a Test of its own, 1d10 hours", m);
+    const mend = async (where) => { await forceHere([{ roll: 5 }]); return helper({ action: "roll", who: MATE1, test: "Dexterity", why: `mending ${SKIFF}${where}` }); }, wet = await mend("");
+    await onRiver(({ key, id }) => window.__vt.scene(key).tokens.get(id).actor.update({ "system.status.wounds.value": 5 }), { id: skiff.id });
+    const dry = await mend(" on the slipway"), w9 = (await boatOf(skiff.id)).w;
+    check(/cannot mend the hull/.test(wet) && /Wounds? back/.test(dry) && w9 > 5 && w9 <= 15, "9. her hull only on the slipway: 1d10 Wounds back", { wet, dry, w9 });
+    const s4 = await stage([10, 5], 100, { river: "down" });
+    for (let i = 1; i <= 4; i++) info(`9. righting her, ${i} of 4: ${await PD.rollOwed(D.id, "boat_right", 100)}`);
+    const past = await tableLine(s4.t0, /is past righting/), b9 = await boatOf(skiff.id);
+    check(!!past && !b9.st.sunk && b9.st.heeled, "9. never righted: everyone aboard is told to jump, and she is not down yet", { past, st: b9.st });
+    const t9 = Date.now();
+    await helper({ action: "pass", minutes: 1 });
+    const down = await heard(t9, /goes down\. In the water/);
+    check(!!down && down.includes(DN) && down.includes(HN) && (await boatOf(skiff.id)).st.sunk, "9. the next minute she goes, with both travellers named in the water", down);
   });
 
   // ---------------------------------------------------------------------------------------------------------------------
@@ -517,6 +530,15 @@ try {
     check(b1.w < b0.w, "10. a blow at the marker lands on her sheet", { hit, w: [b0.w, b1.w] });
     check(b1.aboard.includes(dt.name) && b1.aboard.includes(`${GOB} 9`), "10. whoever stands on the deck is aboard", b1.aboard);
     await endFight();
+    const more = await onMap(DECK, async ({ key, id, pc, who }) => {
+      const s = window.__vt.scene(key), v = s.tokens.get(id), t = s.tokens.get(pc), was = [v._source.x, v._source.y], cover = MalusVehicle.wreck.coverFor(t);
+      await v.actor.update({ "flags.world.malusVehicle.owner": who });
+      await MalusVehicle.arrive(t);
+      const now = s.tokens.get(id)._source;
+      await v.actor.update({ "flags.world.malusVehicle.owner": null });
+      return { cover: cover?.mod ?? 0, stays: now.x === was[0] && now.y === was[1] };
+    }, { id: m.id, pc: dt.id, who: D.id });
+    check(more.cover === -10 && more.stays, "10. her sides are cover for those on deck (-10), and a player's own barge keeps her marker by the tiller when they arrive", more);
     t0 = Date.now();
     await PD.drag(dt.id, m.x - 4 * m.gs, m.y);
     check(!!(await heard(t0, new RegExp(`${DN} let go of`))) && !(await boatOf(m.id, DECK)).driver, "10. walking away leaves the tiller");

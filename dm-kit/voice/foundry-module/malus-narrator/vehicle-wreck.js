@@ -544,9 +544,12 @@ const clearAim = (id) => { if (aims.delete(id)) K.drawSoon(); };
 
 // ---------------------------------------------------------------- what the fight engine asks (fight-vehicle.js; in every window)
 const partOn = (v, word) => W.partOf(word, Land.specOn(v));
-// the land vehicle someone sits on, and what its sides take off a shot at them -> {v, mod} | null
-function coverFor(td) {
-  const v = td ? Aboard.on(td) : null, mod = v && Land.isLand(v) ? W.coverOf(Land.specOn(v)) : 0;
+// the vehicle someone sits on, or the barge whose deck they stand on, and what its sides take off a shot at them -> {v, mod} | null
+// by: who shoots; from the same vehicle there is none
+function coverFor(td, by = null) {
+  const deck = [...(td?.parent?.tokens ?? [])].find((t) => Land.isDeck(t) && !K.gone(t) && Boat.aboard(t).some((x) => x.id === td.id)) ?? null, v = deck ?? (td ? Aboard.on(td) : null);
+  if (!v || (by && (deck ? Boat.aboard(deck).some((x) => x.id === by.id) : Aboard.on(by)?.id === v.id))) return null;
+  const mod = W.coverOf(Land.specOn(v));
   return mod ? { v, mod } : null;
 }
 // the Drive of whoever steers a moving vehicle, to meet a blow at themselves with -> the skill | null

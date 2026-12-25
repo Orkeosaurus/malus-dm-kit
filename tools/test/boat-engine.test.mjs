@@ -2,6 +2,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import * as E from "../../dm-kit/voice/foundry-module/malus-narrator/boat-engine.js";
+import * as V from "../../dm-kit/voice/foundry-module/malus-narrator/vehicle-drive.js";
 
 const S = 100;
 const box = (x, y, w, h) => ({ x: x * S, y: y * S, w: w * S, h: h * S });
@@ -20,7 +21,7 @@ test("the river book's numbers go on the sheet, the patrol boat's too", () => {
   // Death on the Reik Companion p. 33: price, Carries, Move, T, Wounds
   const facts = (b) => [b.gc, b.carries, (b.sail ?? b.oars).move, b.t, b.wounds];
   assert.deepEqual([row, skiff, barge, large, patrol].map(facts), [[6, 60, 4, 35, 10], [45, 120, 6, 40, 20], [225, 300, 8, 45, 60], [445, 500, 6, 45, 90], [655, 80, 9, 60, 120]]);
-  assert.deepEqual([patrol.ap, patrol.ram], [1, true]);
+  assert.equal(patrol.ap, 1);
   assert.deepEqual(facts(coracle), [2, 5, 3, 25, 10], "Sea of Claws");
   const n = E.numbersOf(patrol);
   assert.deepEqual([n.characteristics.t.initial, n.status.wounds.max, n.status.carries.max, n.details.price.gc, n.details.move.sail.value], [60, 120, 80, 655, 9]);
@@ -113,14 +114,13 @@ test("a Boat Handling Test: the skill, the wind, the load, how she handles, Lore
   assert.equal(E.handling({ how: "sail", state: E.stateOf({ torn: true, rudderless: true }) }).modifier, -30, "the worse of the two");
   assert.equal(E.handling({ how: "sail", trained: false }).characteristic, "Agility", "nobody with Sail");
   assert.equal(E.handling({ how: "oars", trained: false }).skill, "Row", "anyone may row");
-  assert.equal(E.isHandling("Boat Handling"), true);
-  assert.equal(E.isHandling("Row"), false);
 });
 
 test("her load: the crew her sheet counts weighs nothing, everyone past it 6", () => {
-  assert.deepEqual(E.loadOf({ goods: 48, people: 4, spec: row }), { load: 60, carries: 60, room: 0, penalty: 0 });
-  assert.equal(E.loadOf({ goods: 60, people: 4, spec: row }).penalty, -2);
-  assert.equal(E.loadOf({ goods: 0, people: 1, spec: coracle }).penalty, 0);
+  const load = (goods, people, spec) => V.loadOf({ goods, people: E.weighing(people, spec), carries: spec.carries });
+  assert.deepEqual(load(48, 4, row), { load: 60, carries: 60, room: 0, penalty: 0 });
+  assert.equal(load(60, 4, row).penalty, -2);
+  assert.equal(load(0, 1, coracle).penalty, 0);
 });
 
 test("the pace on a map, and why she stays where she is", () => {
@@ -156,8 +156,8 @@ test("the holed count: a minute at a time, a Round's sum of Ratings in a fight, 
   assert.equal(E.shipsBy(E.stateOf({}), true), 0);
   assert.equal(E.turnsIn(E.stateOf({ holes: [3, 1], fill: 8, rate: 4 })), 2, "two Rounds of it");
   assert.equal(E.turnsIn(E.stateOf({ fill: 5 })), 5);
-  assert.equal(E.isFull(E.stateOf({ fill: 34 }), 35), false);
-  assert.equal(E.isFull(E.stateOf({ fill: 35 }), 35), true);
+  assert.equal(E.shipsBy(E.stateOf({ heeled: true }), true), 1, "past righting: the next count takes her down, hole or none");
+  assert.equal(E.shipsBy(E.stateOf({ heeled: true, sunk: true }), true), 0);
   assert.equal(E.bailed(9, { ok: true, sl: 3 }), 6);
   assert.equal(E.bailed(2, { ok: true, sl: 3 }), 0);
   assert.equal(E.bailed(9, { ok: false, sl: -2 }), 9);
@@ -204,7 +204,8 @@ test("the panel's buttons for a boat", () => {
   assert.deepEqual(ops({ aboard: true, reins: "other", how: "oars", oarsLeft: 1 }), ["brow"]);
   assert.deepEqual(ops({ aboard: true, reins: "other", how: "oars", oarsLeft: 1, rowing: true }), ["brest"]);
   assert.deepEqual(ops({ aboard: true, reins: "other", how: "sail", landing: false, water: true }), ["bjump", "bbail"]);
-  assert.deepEqual(ops({ beside: true, aground: true }), ["bpull"]);
+  assert.deepEqual(ops({ beside: true, aground: true }), ["bpull", "bhaul"]);
+  assert.deepEqual(ops({ beside: true, aground: true, hauling: true }), ["bpull"]);
   assert.deepEqual(ops({ beside: true }), []);
 });
 
@@ -214,6 +215,7 @@ test("what a Test is for tells the work: patching her, or pulling her off", () =
   assert.deepEqual(E.workOn("pulling the Otter off the rocks"), { op: "pull", what: "Otter" });
   assert.equal(E.workOn("mending the cart"), null);
   assert.equal(E.workOn(undefined), null);
+  assert.deepEqual(["Otter on the slipway", "Otter in dry dock", "Otter, hauled out", "Otter"].map(E.dryWord), [true, true, true, false].map((dry) => ({ what: "Otter", dry })));
 });
 
 test("a patch that gives costs 1d10 less 4, and never mends her", () => {
