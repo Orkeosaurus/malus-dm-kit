@@ -171,11 +171,13 @@ try {
     const gun = foundry.utils.deepClone(bow);
     gun.name = "zz Test Cannon";
     gun.system.weaponGroup.value = "engineering";
-    const [w, g, x] = await a.createEmbeddedDocuments("Item", [bow, gun, arrows]);
+    const made = await a.createEmbeddedDocuments("Item", [bow, gun, arrows]);   // not always in the order they were asked for
+    const w = made.find((i) => i.type === "weapon" && i.name === bow.name), g = made.find((i) => i.name === gun.name), x = made.find((i) => i.type === "ammunition");
     for (const i of [w, g]) await i.update({ "system.equipped.value": true, "system.currentAmmo.value": x.id });
     return { uuid: a.uuid, bow: a.items.get(w.id).name, gun: a.items.get(g.id).name, group: a.items.get(g.id).system.weaponGroup.value, damage: a.items.get(g.id).system.Damage };
   }, { id: archer.id });
   if (armed.error) throw new Error(armed.error);
+  check(armed.bow === "Bow" && armed.gun === "zz Test Cannon" && armed.group === "engineering", "0. the archer has a bow and a cannon", armed);
   info(`0. the archer: ${J(armed)}; ${J(await giveRangedSkill(armed.uuid, "bow", 20))}; ${J(await giveRangedSkill(armed.uuid, "engineering", 20))}`);
   const axe = await onRoad(({ key, id }) => { const a = window.__vt.scene(key).tokens.get(id).actor; return a.itemTypes.weapon.find((w) => w.system.isMelee)?.name ?? a.itemTypes.trait.find((t) => t.system.rollable?.damage && t.system.isMelee)?.name ?? null; }, { id: gob.id });
   const swing = (v, words) => `> Attack: ${GOB} on ${v}${axe ? `, ${axe}` : ""}, ${CLEAR}, ${words}`;
