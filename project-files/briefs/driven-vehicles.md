@@ -4,7 +4,7 @@ Status: **Build 1 LIVE, PASSED 2026-12-24** on its sixth PC run (`main` d333667e
 turn", 03:19 UTC; thread "Build driven vehicles Build 1"). **Build 2 (fights and crashes) is on `main`,
 its PC step under way 2026-12-25** (thread "Build driven vehicles Build 2"; see "Build 2 as built"). **Build 3 CODED
 2026-12-25** on its own branch, `claude/project-thread-8stt0v`, not on `main` and not tested in Foundry yet: its PC step comes
-after Build 2's and the MAGI vote's, on Dustin's yes (thread "Build driven vehicles Build 3 (river boats)"; see "Build 3 as built").
+after Build 2's, the MAGI vote's and #133's, on Dustin's yes (thread "Build driven vehicles Build 3 (river boats)"; see "Build 3 as built").
 Dustin answered "recc with one reservation. the norsca rulebook i have has a lot of sailing rules." to all 13 round 1 questions (2026-12-23, 4:36 AM ET), and "recc. i would make sailing a whole other build considering how
 big it is in sea of claws." to round 2 (4:38 AM ET). Every answer under "Decisions" is his decision: do not re-ask.
 Spec issue: #131.
