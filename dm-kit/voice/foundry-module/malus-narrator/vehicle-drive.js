@@ -14,8 +14,8 @@
 import { first, overlap } from "./aboard-engine.js";
 import { besideSpots, stopsFeet, wallBetween } from "./mount-engine.js";
 
-export const BUILD = "vehicles #131 B1 2026-12-24 g";
-export const FLAG = "malusVehicle";  // TOKEN: {driver, lent, face, drove}; an owned one's ACTOR: stateOf() below
+export const BUILD = "vehicles #131 B2 2026-12-25 f";
+export const FLAG = "malusVehicle";  // TOKEN: {driver, lent, face, and in a fight loose, walks, rammed, tried: vehicle-wreck.js}; an owned one's ACTOR: stateOf() below
 export const TEAM = "malusTeam";     // a hitched animal's or a bearer's TOKEN: {vehicle: its token's id, slot, own: {width, height}, hand}
 const num = (v, d = 0) => (Number.isFinite(Number(v)) ? Number(v) : d);
 const r1 = (n) => Math.round(num(n) * 10) / 10;
@@ -324,13 +324,8 @@ export function mishapOf(row, { fast = false, roll = null } = {}) {
   return hit?.key === "broken" && fast ? { ...MISHAPS[3][1] } : hit ? { ...hit } : null;
 }
 export const HARMS = ["damaged", "broken", "crashed"];
-// what each asks of the DM, in short (EiS, "Out of Control!" to "Crash!")
-export const MISHAP_SAYS = {
-  control: "Nobody steers it, slows it or speeds it up. Unless someone acts, within 1d10 Rounds it strikes something: Damaged at a walk, a Crash if faster.",
-  damaged: "It goes at a walk at most until someone mends it (it is on its sheet).",
-  broken: "It goes nowhere until it is mended (it is on its sheet). It takes 1d10 less its TB, at least 1, and everyone aboard 1 Wound that nothing lessens; the driver makes a Challenging (+0) Athletics Test or falls and is dragged: those are your lines.",
-  crash: "It goes nowhere until it is mended (it is on its sheet). Everyone aboard takes 2d10 less TB and AP, at least 1, rolled in the open, and the vehicle 2d10 less its TB: those are your lines.",
-};
+// what a runaway on a journey asks of the DM (EiS, "Out of Control!"); on a map, and the other rows: vehicle-wreck.js
+export const CONTROL_SAYS = "Nobody steers it, slows it or speeds it up. Unless someone acts, within 1d10 Rounds it strikes something: Damaged at a walk, a Crash if faster.";
 // A Stage by road: none for a driver with Drive on a good road (Core p. 122). -> {why} | null
 const WET = /rain|downpour|snow|blizzard|storm|sleet|hail/i;
 export function stageTest({ skilled = false, road = "good", weather = "", people = false } = {}) {
@@ -394,12 +389,13 @@ export function buttons({ vehicles = [] } = {}) {
   for (const v of vehicles) {
     const inFight = v.fight ? " In a fight it uses your Move (table rule)." : "";
     if (v.hands) { add("handsoff", v, "Let go of the handles", `Let go of ${v.name}: with too few at its handles it does not move.`); continue; }
+    if (v.aboard && v.loose) continue;   // a runaway: Jump off, and Get it in hand (vehicle-wreck-engine.js)
     if (v.aboard) {
       add("getoff", v, `Get off ${v.name}`, `Get down onto a free square beside it.${inFight}`);
       if (v.reins === "me") add("letgo", v, "Let go", `Let go of the reins of ${v.name}, so someone else aboard can take them.`);
       else if (!v.reins && !v.people) add("reins", v, "Take the reins", `Drive ${v.name}: drag it, or your own token, and everyone aboard goes with it.`);
     } else if (v.beside) {
-      add("getin", v, `Board ${v.name}`, `Climb onto ${v.name}.${inFight}`);
+      add("getin", v, `Board ${v.name}`, v.moving ? `Leap onto ${v.name} as it goes: an Athletics Test, 20 harder from standing still, and a fall of 2 yards on a miss.${inFight}` : `Climb onto ${v.name}.${inFight}`);
       if (v.people && v.handsLeft !== 0) add("hands", v, "Take the handles", `Take a place at the handles of ${v.name}. The first there leads: they drag it, at a walk.`);
     }
     const near = v.aboard || v.beside;
@@ -438,7 +434,8 @@ export const S = {
   harm: (v, harm) => (harm === "crashed" ? `${v} crashed and goes nowhere until it is mended.` : `${v} is broken and goes nowhere until it is mended.`),
   pullerDown: (a, v) => `${v} does not move: ${a} cannot walk. Get it out of the harness, or help it up first.`,
   undo: (v) => `${v}'s way is not undone: drive it back.`,
-  stay: (v) => `You are on ${v}, and it is moving: press Get off on your panel to leave it.`,
+  stay: (v, loose) => `You are on ${v}, and it is ${loose ? "out of control" : "moving"}: press ${loose ? "Jump off" : "Get off"} on your panel to leave it.`,
+  loose: (v) => `${v} is Out of Control: nobody steers it until someone has it in hand.`,
   harness: (a, v) => `${a} is in harness: it moves with ${v}. Unhitch it on your panel first.`,
   hitched: (who, a, v, n, need) => `${who} hitched ${a} to ${v}${n < need ? ` (${n} of the ${need} it needs to move)` : ""}.`,
   unhitched: (who, a, v) => `${who} took ${a} out of the harness of ${v}.`,
@@ -456,9 +453,7 @@ export const S = {
   took: (who, what, v, words) => `${who} took ${what} off ${v} (${words}).`,
   drove: (who, v, pace, yards) => `${who} drove ${v} ${r1(yards)} yards, a ${pace[0].toUpperCase()}${pace.slice(1)}: their ${spends(pace)} for the Round (table rule).`,
   driveTestWhy: (v, why) => `driving ${v} (${why})`,
-  driveFailed: (who, v, why, sl) => (why === OWES.run
-    ? `${who} failed the Drive Test for a Run (${sl} SL): the team drops to a Walk and each animal makes a Challenging (+0) Endurance Test (Fatigued on a failure).${num(sl) <= -6 ? " At -6 SL the Vehicle Mishap table is drawn (DM Helper, table \"Vehicle Mishaps\")." : ""}`
-    : `${who} failed the Drive Test (${sl} SL), driving ${v} with no training: what goes wrong is yours (a wheel in a rut, the team balks, the wrong turn).${num(sl) <= -6 ? " At -6 SL the Vehicle Mishap table is drawn (DM Helper, table \"Vehicle Mishaps\")." : ""}`),
+  driveFailed: (who, v, sl) => `${who} failed the Drive Test (${sl} SL), driving ${v} with no training: what goes wrong is yours (a wheel in a rut, the team balks, the wrong turn).`,
   untrained: (names) => ` ${list(names)} ${names.length === 1 ? "has" : "have"} no Trained (Drive): you may make the team harder to handle (Core gives no number).`,
   mended: (who, v, back, left, max) => `${who} mended ${v} for an hour: ${back} Wound${back === 1 ? "" : "s"} back, ${left} of ${max}. Pass the hour ("pass", 1 hour).`,
   mendedWhole: (who, v, harm) => `${who} mended ${v}: it is ${harm} no longer. Pass the hour ("pass", 1 hour).`,

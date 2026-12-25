@@ -4,13 +4,13 @@ import { setTimeout, clearTimeout } from "./clock.js";   // timers that keep tim
 import { tellPlayer } from "./options.js";                    // the spend reminders (#99): a PC's death to its player's window
 import { playersOf } from "./party.js";
 import { take as takeWindow } from "./taken.js";            // one mark per test window, shared with round-end.js (#75)
-import { lc, strip, locationName, fallCount, fallProne, tokenNamed } from "./fight-lines.js";
+import { lc, strip, locationName, fallCount, fallProne, parseDamageLine, tokenNamed } from "./fight-lines.js";
 import { advantageAfterLoss, parseApplied, locOfTable, heldHit } from "./fight-rules.js";
 import { fightSettled, settledInfo } from "./fight-settle.js";
 import { critAtZero, vehicleCritical, vehicleAtZero } from "./fight-vehicle.js";
 import { advOf, gained, G, CHANNEL, sleep, isPCActor, rollerOf, nameOf, config, until, MACHINE, wounds, fightOn, tellDM, tbOf, afterCrits, playersScene, recs,
   roundAndNext, tokenFacts, isVehicle } from "./fight-table.js";
-import { unloaded, failLine, heldRefusal, damageLine, refusedLine } from "./fight-words.js";
+import { TAG, unloaded, failLine, heldRefusal, damageLine, refusedLine } from "./fight-words.js";
 
 const CRIT_WAIT_MS = 4000;         // a Critical Wound's item is waited for this long (its own test may be open)
 const CRIT_TAKE_MS = 1500;         // a player's window says it took a PC's Critical Wound within this
@@ -196,20 +196,40 @@ export async function namedDamage(d, mode, { began = null, line = null } = {}) {
   if (!d.fall && heldHit([...recs.values()], { tokenId: tok.id, actorUuid: actor.uuid, began })) {
     return tellDM(mode, heldRefusal(String(line ?? what).trim().replace(/\*+/g, ""), tok.name));
   }
+  const f = await harmBy(tok, d, scene);
+  if (f) await tellDM(mode, damageLine({ ...f, ...roundAndNext(scene, null) }));
+}
+// Harm by a "> Damage:" line's own rules, applied and not told: what vehicle-wreck.js does to those aboard (#131). tok: a
+// token, or {actor, name} of someone on no map; words: the line's after the name ("13, roll", "fall of 2 yards, landed +1 SL")
+// -> {who, before, after, ..., text: the line for the DM without its head and its Round} | {error, text}
+export async function hurt(tok, words) {
+  const d = parseDamageLine(`> Damage: X, ${words}`), name = tok?.name ?? tok?.actor?.name ?? "someone";
+  if (!d || !tok?.actor) return { error: "no harm to do", text: `${name}: "${words}" could not be applied: put it on with "> Damage: ${name}, ${words}".` };
+  try {
+    const f = (await harmBy(tok, d, tok.parent ?? playersScene())) ?? { who: name, amount: 0 };
+    return { ...f, text: f.amount || f.fall ? damageLine(f).slice(TAG.length + 1) : "" };
+  } catch (e) {
+    console.error("Malus fight | harm", e);
+    return { error: String(e?.message ?? e), text: `${name}: "${words}" could not be applied (${String(e?.message ?? e).slice(0, 80)}): put it on with "> Damage: ${name}, ${words}".` };
+  }
+}
+// d: parseDamageLine's record. -> damageLine's record, without the Round | null: nothing to apply
+async function harmBy(tok, d, scene) {
+  const actor = tok.actor;
   // a fall (Core p. 166): Toughness Bonus counts, armour never; by its yards code rolls the 1d10 in the open, and a fall
   // names no hit location, so the system rolls one (only a Critical Wound uses it)
   const fall = d.fall ? { ...d.fall } : null;
   if (fall) d.ignore = d.ignore === "toughness" || d.ignore === "all" ? "all" : "armour";
   if (fall?.yards != null) {
     Object.assign(fall, fallCount(fall));
-    if (!fall.formula) return tellDM(mode, damageLine({ who: tok.name, fall, notes: d.notes.map((n) => `(${n})`), ...roundAndNext(scene, null) }));
+    if (!fall.formula) return { who: tok.name, fall, notes: d.notes.map((n) => `(${n})`) };
     const roll = await new globalThis.Roll(fall.formula).roll({ allowInteractive: false });
     try { await roll.toMessage({ speaker: { alias: tok.name }, flavor: `Falling ${fall.counted} yard${fall.counted === 1 ? "" : "s"} (Core p. 166)` }, { rollMode: "publicroll" }); }
     catch (e) { console.warn("Malus fight | fall roll card", e); }
     fall.roll = { formula: fall.formula, die: roll.dice?.[0]?.total ?? roll.total - 3 * fall.counted, add: 3 * fall.counted, total: roll.total };
     d.amount = roll.total;
   }
-  if (!d.amount) return;
+  if (!d.amount) return null;
   const T = config().DAMAGE_TYPE ?? {};
   const type = { armour: T.IGNORE_AP, toughness: T.IGNORE_TB, all: T.IGNORE_ALL }[d.ignore] ?? T.NORMAL;
   const before = wounds(actor);
@@ -227,10 +247,9 @@ export async function namedDamage(d, mode, { began = null, line = null } = {}) {
     try { await actor.addCondition("prone"); } catch {}
     f.notes.push(`More Wounds lost than ${tok.name}'s Toughness Bonus (${tbOf(actor)}): Prone (Core p. 166).`);
   }
-  Object.assign(f, roundAndNext(scene, null));
-  fightSettled(() => settledInfo({ sceneId: scene.id, defender: tokenFacts(scene, tok.id), item: null, winner: "attacker",
+  if (tok.id) fightSettled(() => settledInfo({ sceneId: scene?.id ?? null, defender: tokenFacts(scene, tok.id), item: null, winner: "attacker",
     wounds: isVehicle(actor) ? 0 : before - wounds(actor), crits: f.crits.map((c) => ({ ...c, side: "defender" })), down: wounds(actor) <= 0 }));
-  await tellDM(mode, damageLine(f));
+  return f;
 }
 
 // A spell's damage (magic.js, #93): the system's own applyDamage with the test and the spell (its armour and Toughness

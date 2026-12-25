@@ -1,7 +1,9 @@
 # Brief: driven vehicles (carts, wagons, coaches, litters and river boats)
 
 Status: **Build 1 LIVE, PASSED 2026-12-24** on its sixth PC run (`main` d333667e to 1099371c; Dustin's card "Yes, in its
-turn", 03:19 UTC; thread "Build driven vehicles Build 1"). Builds 2 and 3 READY, not started.
+turn", 03:19 UTC; thread "Build driven vehicles Build 1"). **Build 2 LIVE, PASSED 2026-12-25** (`main`
+1077588b to 38560bd5; Dustin's "Yes to all", 17:41 UTC; thread "Build driven vehicles Build 2"; see "Build 2 as built"),
+the Sandbox check still owed. Build 3 READY, not started.
 Dustin answered "recc with one reservation. the norsca rulebook i have has a lot of sailing rules." to all 13 round 1 questions (2026-12-23, 4:36 AM ET), and "recc. i would make sailing a whole other build considering how
 big it is in sea of claws." to round 2 (4:38 AM ET). Every answer under "Decisions" is his decision: do not re-ask.
 Spec issue: #131.
@@ -470,6 +472,63 @@ Where the code settled what the brief left open:
   `onPreMove` refuses it. In `preUpdateToken` it is too late: the movement is made, with x and y filled in (fifth run, at
   98c8586a). A player's own two horses in harness are held by a vehicle before they are anyone's: nobody is told to step
   off.
+
+## Build 2 as built (2026-12-24; its PC step passed 2026-12-25)
+
+**Where.** `vehicle-wreck-engine.js` (the rules, pure) and `vehicle-wreck.js` (their hands on the map) are new. The fight
+engine asks them through `MalusVehicle.wreck`: `fight-vehicle.js` (a part aimed at, arrows, cover, Drive as a defence, what a
+Critical and 0 Wounds do), `fight-harm.js` `hurt` (a `> Damage:` line's own harm, applied and not told), `fight-attack.js`
+(`ram`, the DM's words). `combat.js` gives a vehicle and its team no line. `vehicle-road.js` runs the Mishap table on a
+journey with the same code. Guide part `wrecks.md`; the DM's lines `> Do: in hand <vehicle>` and `> Do: crash <vehicle>`.
+
+**The PC step,** after the push to `main`, the deploy, the reload of every GM window and the restart of the bridge
+(`do_lines.py`, `pages.py`): `node dm-kit/build-test/vehicles/test-wrecks.mjs` (14 steps, two player windows, about 10
+minutes), then, as they stood before: `test-vehicles.mjs` beside it, `mounts/test-mounted-fights.mjs`,
+`mounts/test-skycraft.mjs`, `fight-rules/test-fight-rules.mjs`, `fight-engine/test-table-rules.mjs` and the Sandbox check.
+`test-wrecks.mjs` was rehearsed against a stand-in Foundry with the real vehicle code (63 checks); both vehicles tests share
+`vehicle-lib.mjs`, and ask the table's window for its dice and the mishap's row by `MalusTests.ask("vehicles", ...)`.
+Look first at these, which only Foundry can show: a Condition on a vehicle's sheet (Ablaze), a `called shot at the wheels`
+by an NPC's bow (below), a player's own window driving at someone.
+
+**What it showed (2026-12-25, the hidden Claude login as the table all through).** At 38560bd5 `test-wrecks.mjs` 66 PASS, 0
+FAIL (all 14 steps, 450 s) and `test-vehicles.mjs` 94, 0. Before the last change to the game code (9f3d0166, one hook of
+`vehicle-wreck.js`): mounted fights 43, 0; skycraft 77, 0; fight rules 172, 0; table rules 38, 0. **Owed: the Sandbox check**
+(`sandbox/test-check.mjs green`), which needs Dustin's Gamemaster window: it logged out at the reload and did not come back
+that afternoon, so nothing here has been seen with his own window as the table.
+
+- **A real fault, fixed (9f3d0166):** a runaway bolted again a moment after its driver had it in hand. WFRP4e writes a
+  Condition's last step as 0 before it takes it off, and `vehicle-wreck.js` took that update of the horse's Broken for a new
+  fright. It now acts on a Condition only when there is more of it than before (`grew`).
+- The rest were the test's own: a shot reads "shot at", not "attacked"; an untrained coachman rolls a Drive Test for the
+  Turn's driving too, so his set dice need one more; someone aboard must get off before they are put elsewhere; Foundry does
+  not always hand items back in the order they were asked for.
+
+Where the code settled what the brief left open:
+
+- **A runaway belongs to nobody:** no drag, no Get off, no `> Move:`; those aboard have Jump off, and Get it in hand once a
+  Turn. On a PC driver's Turn it waits for them and goes on when their Turn ends. The one who takes free reins may try.
+- **Its pace** is the pace it had: a horse that bolts takes it to a Run, from standing too. It goes over whoever is small
+  (each a Dodge against it) and stops at what is solid, or short of a token it would end on. At the map's edge it stays,
+  still Out of Control, and the DM says what is there.
+- **With no fight on** nobody's Turn carries it: the DM counts its Rounds and ends it with `> Do: crash <vehicle>` (Damaged
+  at a walk, a Crash if faster). A fight that ends with one running tells the DM so. The brief had no such line.
+- **A Test rolled late** lands as it stood when it was called: the gait of that Turn, the Move of the vehicle as it came. A
+  leap or a ram whose target has gone by since is nothing more.
+- **A chair or a litter** has no harness and no wheels: its seat and poles are one part, and a Critical there drops it. A
+  handcart has wheels and cargo. Neither can be Out of Control.
+- **Cover** is for whoever sits on a coach or a wagon; not from beside them on the same vehicle, not while Surprised (Up in
+  Arms gives it to someone who knows of the shot).
+- **Running someone down** gives no Advantage, and one try a Turn. The target must stand straight ahead of the team.
+- **A PC may leave the vehicle by a failed Test:** when it is Broken and the driver fails the Athletics Test to let go of the
+  reins, code sets them down beside it, Prone and Entangled (Enemy in Shadows, "Broken"). By the book, like a thrown rider.
+- **Getting down from one that moves in hand** (no runaway) is the DM's call, as in Build 1.
+- **A spell's own extra Critical** on a vehicle at 0 Wounds already asks for no further Drive Test.
+- **An NPC's weapon attack lost the DM's words** (`called shot at the wheels`, `not outnumbered`): the panel's wrapper of
+  `setupWeapon` worked the odds out before the engine's own line could. The words now go along with the attack
+  (`malusWords`). It was so before this build, for a trait's attack never. The PC step's step 7 proves it.
+
+The review (Standards and Spec, two readers) is settled; not taken: a file of its own for running someone down, one record
+in place of `{moving, called, part}`.
 
 ## Readings told to Dustin, not asked
 

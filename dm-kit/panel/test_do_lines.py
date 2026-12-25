@@ -292,6 +292,20 @@ class TestParseShort(unittest.TestCase):
             self.assertIn("error", DL.parse(bad), bad)
         self.assertIn("unhitch", self.p("hich Nag to Cart")["error"], "the list of forms names it")
 
+    def test_in_hand(self):
+        """Driven vehicles #131 Build 2: a runaway brought in hand another way than its own test, by the DM's word."""
+        self.assertEqual(DL.parse("> Do: in hand Coach"), {"form": "inhand", "args": {"vehicle": "Coach"}})
+        self.assertEqual(DL.parse("> Do: in hand: the **Light Wagon**")["args"], {"vehicle": "Light Wagon"})
+        for bad in ("> Do: in hand", "> Do: in Coach", "> Do: in hand Coach, Cart"):
+            self.assertIn("in hand <vehicle", DL.parse(bad)["error"], bad)
+        self.assertIn("in hand", self.p("hich Nag to Cart")["error"], "the list of forms names it")
+
+    def test_crash(self):
+        """The same runaway striking something the map does not show."""
+        self.assertEqual(DL.parse("> Do: crash the **Light Wagon**"), {"form": "crash", "args": {"vehicle": "Light Wagon"}})
+        for bad in ("> Do: crash", "> Do: crash Coach, Cart"):
+            self.assertIn("crash <vehicle", DL.parse(bad)["error"], bad)
+
     def test_advantage(self):
         # a fighter's Advantage (issue #86): +N and -N change it, a bare number sets it
         self.assertEqual(self.p("advantage Bandit 2, +1"), {"form": "advantage", "args": {"token": "Bandit 2", "by": 1}})

@@ -709,8 +709,8 @@ try {
           }
           await inPage(async ({ n, was }) => { const t = window.__sk.tok(n).actor.itemTypes.trait.find((i) => i.name === "Size"); if (t) { if (was) await t.update({ "system.specification.value": was }); else await t.delete(); } await window.__sk.sleep(500); return true; }, { n: GOB, was: big.was ?? null });
           const w5 = await blow(`${hit} ${WAGON}${with_}, moving`, WAGON, [{ roll: 3 }], { wounds: 1 });
-          check(/zz Test Wagon is at 0 Wounds\. It was moving: its driver takes a Drive Test at -20/.test(w5.told) && !/destroyed|defeated/.test(w5.told) && w5.after.w === 0 && !w5.after.prone,
-            "10. #129: a moving wagon at 0 Wounds: a Drive Test or a mishap, by the DM's word on the line", w5);
+          check(/zz Test Wagon is at 0 Wounds\. Nobody able has the reins of zz Test Wagon, hurt as it moved\. Vehicle Mishap \(rolled \d+\): /.test(w5.told) && !/destroyed|defeated/.test(w5.told) && w5.after.w === 0 && !w5.after.prone,
+            "10. #129: a moving wagon at 0 Wounds, by the DM's word on the line, with nobody at its reins: the mishap table by code (#131)", w5);
         } else fail("10. #129: no cart or wagon from the packs on the map", probe.vehicles);
         if (probe.boat && await put(probe.boat, BOAT, [70, 10])) {
           const v1 = await blow(`${hit} ${BOAT}${with_}`, BOAT, [{ roll: 12 }]);

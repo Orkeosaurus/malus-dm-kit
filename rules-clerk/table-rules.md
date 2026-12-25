@@ -126,7 +126,9 @@ automatically.
   cart, wagon or coach no harm, but a called shot with a Critical can cut the harness or break a wheel;
   artillery and fire do full harm. Running someone down (a table rule): Drive against Dodge, and the
   damage is the vehicle's Toughness Bonus plus a tenth of its Wounds plus its Move (the Sea of Claws
-  collision sum). Vehicles go on maps outdoors only.
+  collision sum); something as big as a cart hits back by the same sum, and two drivers' tests make it
+  worse or lighter for both. A Broken animal in harness bolts with the whole vehicle. Vehicles go on
+  maps outdoors only.
 - Small boats at sea (Dustin, 2026-12-23, #132): by Sea of Claws. Rivers stay with the Death on the
   Reik Companion. Nobody without Sail steers a sailing boat at sea; they may row. The players are
   told what their navigator believes, and the DM alone knows if it is wrong. Where the book leaves it

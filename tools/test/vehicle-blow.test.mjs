@@ -18,6 +18,7 @@ class Coll extends Map {
   find(fn) { return this.contents.find(fn); }
   some(fn) { return this.contents.some(fn); }
 }
+const RANGED = new Set(["bow", "crossbow", "blackpowder", "sling", "engineering"]);
 const signed = (n) => (n >= 0 ? `+${n}` : `${n}`);
 
 // ---- the system's tests
@@ -88,7 +89,7 @@ class Handler {
 }
 
 // ---- actors, tokens, the map
-function actor(name, { type = "npc", size = "avg", wounds = 12, t = 30, ws = 45, length = 25, skills = {}, damage = 7, weapon = "Sword", fortune = 0, owner = null, compendiumSource = null } = {}) {
+function actor(name, { type = "npc", size = "avg", wounds = 12, t = 30, ws = 45, length = 25, skills = {}, damage = 7, weapon = "Sword", group = "basic", fortune = 0, owner = null, compendiumSource = null } = {}) {
   const a = {
     id: `a-${name}`, uuid: `Actor.${name}`, name, type, size, flags: {}, effects: [], conds: new Set(), itemTypes: { skill: [], weapon: [], trait: [], talent: [] },
     _stats: { compendiumSource }, isOwner: true, hasPlayerOwner: !!owner,
@@ -134,7 +135,7 @@ function actor(name, { type = "npc", size = "avg", wounds = 12, t = 30, ws = 45,
   };
   for (const [n, v] of Object.entries(skills)) a.itemTypes.skill.push({ id: `s-${n}`, type: "skill", name: n, system: { total: { value: v }, advances: { value: 10 } } });
   if (type !== "vehicle") a.itemTypes.weapon.push({ id: "w1", uuid: `Item.${name}`, type: "weapon", name: weapon, Damage: damage, properties: { qualities: {}, flaws: {} },
-    system: { isMelee: true, isRanged: false, isEquipped: true, weaponGroup: { value: "basic" }, properties: { qualities: {}, flaws: {} } } });
+    system: { isMelee: !RANGED.has(group), isRanged: RANGED.has(group), isEquipped: true, weaponGroup: { value: group }, Damage: damage, properties: { qualities: {}, flaws: {} } } });
   a.items = [...a.itemTypes.weapon, ...a.itemTypes.skill];
   return a;
 }
@@ -173,7 +174,8 @@ function world(actors, { pilot = null, aboard = {}, boarded = null, moved = [], 
         m.system.opposedData.defenderMessageId = id;
         await m.system.opposedHandler.computeOpposeResult();
         await t.actor.clearOpposed();
-      } else for (const sp of t.context.targets) {
+      } else if (t.item.system.isRanged && t.result.outcome === "failure") W.post({ id: `miss${++seq}`, type: "base", content: "OPPOSED.FailedRanged", flags: { "dice-so-nice": { linkedTo: id } } });   // a failed shot opens no Opposed Test
+      else for (const sp of t.context.targets) {
         const target = scene.tokens.get(sp.token), hid = `h${++seq}`;
         const m = { id: hid, type: "handler", attack: t, target, system: { opposedData: { messageId: hid }, get opposedHandler() { return new Handler(m); } } };
         await target.actor.update({ "flags.oppose": { opposeMessageId: hid } });
@@ -184,6 +186,7 @@ function world(actors, { pilot = null, aboard = {}, boarded = null, moved = [], 
   const users = [user, ...(user.isGM ? [] : [{ id: "gm", name: "Gamemaster", isGM: true, active: true }])].map((u) => ({ active: true, isSelf: u.id === user.id, targets: new Set(), ...u }));
   users.activeGM = users.find((u) => u.isGM);
   globalThis.Hooks = { on: (n, fn) => (hooks[n] ??= []).push(fn), callAll: (n, ...a) => { W.chat.push([n, ...a]); } };
+  globalThis.ChatMessage = { create: async (m) => { W.cards.push(m.content); } };
   globalThis.fetch = async () => ({ json: async () => ({}) });
   globalThis.fromUuidSync = (u) => actors.find((a) => a.uuid === u) ?? null;
   globalThis.foundry = { utils: { deepClone: (x) => structuredClone(x) } };
@@ -474,6 +477,163 @@ test("a routine blow at a vehicle is never told by code: the DM gets it", async 
   await strike("> Attack: Goblin on Wagon");
   const blow = globalThis.MalusFight.lines[0].blow;
   assert.equal(blow.routine, false);
+});
+
+// ---------------------------------------------------------------- a land vehicle that code drives (#131 Build 2). Its own half,
+// vehicle-wreck.js, is a stand-in here (tools/test/vehicle-wreck-foundry.test.mjs has the real one): what it was asked is kept
+const WE = await import("../../dm-kit/voice/foundry-module/malus-narrator/vehicle-wreck-engine.js");
+const { vehicleOf } = await import("../../dm-kit/voice/foundry-module/malus-narrator/vehicle-drive.js");
+function land(name, { drives = null, gait = null, aim = null, seated = [] } = {}) {
+  const asked = [], aims = new Map(aim ? [[`t-${name}`, aim]] : []), is = (td) => td?.name === name, spec = vehicleOf(name);
+  globalThis.MalusVehicle = { isLand: is, wreck: { engine: WE, gaitOf: (td) => (is(td) ? gait : null), partOn: (td, word) => WE.partOf(word, spec),
+    aimAt: (id) => aims.get(id) ?? null, clearAim: (id) => { if (aims.delete(id)) asked.push(["clear"]); },
+    coverFor: (td) => (seated.includes(td?.name) && WE.coverOf(spec) ? { v: W.tok(name), mod: WE.coverOf(spec) } : null),
+    driveOf: (td) => (drives && td?.name === drives && gait ? td.actor.itemTypes.skill.find((s) => s.name === "Drive") : null),
+    critAt: async (td, o) => { asked.push(["crit", td.name, o]); return `(the ${o.part})`; }, steady: async (td, o) => { asked.push(["steady", td.name, o]); return "(steady)"; },
+    ramLine: async (a, t) => (asked.push(["ram", a.name, t.name]), a.name === "Gundrik" ? { error: "their player runs someone down" } : { text: `${a.name} runs ${t.name} down.` }), noLine: is } };
+  return asked;
+}
+const bow = (n, o = {}) => actor(n, { weapon: "Bow", group: "bow", skills: { "Ranged (Bow)": 45 }, ...o });
+const cannon = () => actor("Gunner", { weapon: "Cannon", group: "engineering", damage: 20, skills: { "Ranged (Engineering)": 45 } });
+const wagon = (o = {}) => actor("Coach", { type: "vehicle", t: 40, wounds: 50, ...o });
+const crits = (asked, what) => asked.filter(([k]) => k === what).map(([, name, o]) => [name, o]);
+
+test("a Critical at a part of a wagon that code drives: code does what it does, half its Damage with it, then the driver's Drive Test", async () => {
+  const bandit = actor("Bandit"), coach = wagon();
+  world([bandit, coach], { dice: [22] });
+  let asked = land("Coach", { gait: { pace: "trot", yards: 15 } });
+  let s = await strike("> Attack: Bandit on Coach, called shot at the axle");
+  // 22 against 35 is +1 SL: 7 + 1
+  assert.deepEqual(crits(asked, "crit"), [["Coach", { part: "wheels", damage: 8, moving: true }]]);
+  assert.deepEqual(crits(asked, "steady"), [["Coach", { moving: true }]]);
+  assert.match(s, /called shot at -20.*A Critical on Coach: a vehicle takes no Critical Wound\. \(the wheels\) \(steady\)/);
+  assert.doesNotMatch(s, /or you roll on the Vehicle Mishap table/);
+  world([bandit, coach], { dice: [22] });
+  asked = land("Coach");
+  s = await strike("> Attack: Bandit on Coach, standing still");
+  assert.deepEqual([crits(asked, "crit"), crits(asked, "steady")], [[], [["Coach", { moving: false }]]], "no part named: nothing of its own");
+  delete globalThis.MalusVehicle;
+});
+
+test("a wagon that code drives, brought to 0 Wounds: one Drive Test, with a Critical too, and nothing left to the DM but the telling", async () => {
+  const bandit = actor("Bandit"), coach = wagon({ wounds: 3 });
+  world([bandit, coach], { dice: [32] });
+  let asked = land("Coach", { gait: { pace: "trot", yards: 15 } });
+  let s = await strike("> Attack: Bandit on Coach");
+  assert.match(s, /Coach is at 0 Wounds\. \(steady\) What is left of it is yours to tell\./);
+  coach.system.status.wounds.value = 3;
+  world([bandit, coach], { dice: [22] });
+  asked = land("Coach", { gait: { pace: "trot", yards: 15 } });
+  s = await strike("> Attack: Bandit on Coach, called shot at the harness");
+  assert.equal(crits(asked, "steady").length, 1);
+  assert.match(s, /\(the harness\).*0 Wounds\. \(steady\)/);
+  delete globalThis.MalusVehicle;
+});
+
+test("an arrow does a wagon no Damage, and says so; a Critical at the harness or the wheels still has its effect, at the seats none", async () => {
+  const archer = bow("Archer"), coach = wagon();
+  world([archer, coach], { dice: [32] });
+  let asked = land("Coach");
+  let s = await strike("> Attack: Archer on Coach");
+  assert.match(s, /Hit, vehicle: no Damage\. Bow does no appreciable Damage to Coach/);
+  assert.doesNotMatch(s, /Wounds 50/);
+  assert.equal(lost(coach), 0);
+  assert.equal(W.applied.length, 0);
+  world([archer, coach], { dice: [22] });
+  asked = land("Coach", { gait: { pace: "walk", yards: 10 } });
+  s = await strike("> Attack: Archer on Coach, called shot at the wheels");
+  assert.match(s, /22 against 45 /, "45, +20 for its Size, -20 for a called shot");
+  assert.match(s, /no appreciable Damage.*A Critical on Coach: .*\(the wheels\)/);
+  assert.deepEqual([crits(asked, "crit").length, crits(asked, "steady").length], [1, 0], "the wheel, and no Drive Test for a scratch");
+  assert.equal(lost(coach), 0);
+  world([archer, coach], { dice: [22] });
+  asked = land("Coach");
+  s = await strike("> Attack: Archer on Coach, called shot at the seats");
+  assert.deepEqual(asked, []);
+  assert.doesNotMatch(s, /A Critical on/);
+  delete globalThis.MalusVehicle;
+});
+
+test("a cannon does a wagon its full Damage, and a boat or a craft is shot at as ever", async () => {
+  const gunner = cannon(), archer = bow("Archer"), coach = wagon(), boat = actor("Rowboat", { type: "vehicle", t: 30, wounds: 10 });
+  world([gunner, archer, coach, boat], { dice: [32] });
+  land("Coach");
+  assert.match(await strike("> Attack: Gunner on Coach"), /Hit, vehicle: 23 damage, 19 after/);
+  world([gunner, archer, coach, boat], { dice: [32] });
+  assert.match(await strike("> Attack: Archer on Rowboat"), /Hit, vehicle: 10 damage, 7 after/);
+  delete globalThis.MalusVehicle;
+});
+
+test("a shot at someone aboard: their cover counts, once, never while they are Surprised; a miss by a hair strikes the vehicle", async () => {
+  const archer = bow("Archer"), gunner = cannon(), rider = actor("Rider"), coach = wagon();
+  world([archer, gunner, rider, coach], { aboard: { Rider: "Coach" }, dice: [36] });
+  land("Coach", { seated: ["Rider"] });
+  let s = await strike("> Attack: Archer on Rider");
+  assert.match(s, /36 against 35 .*Miss: the shot failed\. Missed Rider by a hair: it strikes Coach, their cover \(Up in Arms\)\. Bow does no appreciable Damage/);
+  world([archer, gunner, rider, coach], { aboard: { Rider: "Coach" }, dice: [36] });
+  s = await strike("> Attack: Gunner on Rider");
+  assert.match(s, /it strikes Coach, their cover \(Up in Arms\)\. .*Coach took 20 damage: 16 Wounds lost/);
+  world([archer, gunner, rider, coach], { aboard: { Rider: "Coach" }, dice: [66] });
+  assert.doesNotMatch(await strike("> Attack: Archer on Rider"), /strikes Coach/, "a miss by 3 SL is a miss");
+  world([archer, gunner, rider, coach], { aboard: { Rider: "Coach" }, dice: [36] });
+  rider.conds.add("surprised");
+  assert.match(await strike("> Attack: Archer on Rider"), /36 against 45 .*Hit/);
+  rider.conds.clear();
+  rider.system.status.wounds.value = 12;
+  world([archer, gunner, rider, coach], { aboard: { Rider: "Coach", Archer: "Coach" }, dice: [36] });
+  assert.match(await strike("> Attack: Archer on Rider"), /36 against 45 .*Hit/, "from beside them there is no side in between");
+  delete globalThis.MalusVehicle;
+});
+
+test("the driver of a moving wagon may meet a blow with Drive, never a shot", async () => {
+  const goblin = actor("Goblin"), driver = actor("Driver", { ws: 25, skills: { Drive: 60 } }), coach = wagon();
+  world([goblin, driver, coach], { aboard: { Driver: "Coach" }, dice: [42, 14] });
+  land("Coach", { drives: "Driver", gait: { pace: "walk", yards: 10 } });
+  assert.match(await strike("> Attack: Goblin on Driver"), /Driver defended with Drive: 14 against 60 /);
+  assert.equal(F.defencesAgainst(F.defenceOptions(driver), { ranged: true, close: true }).some((o) => o.kind === "drive"), false, "a pistol in a melee neither");
+  land("Coach", { drives: "Driver" });
+  assert.equal(F.defenceOptions(driver).some((o) => o.kind === "drive"), false, "it stands");
+  delete globalThis.MalusVehicle;
+});
+
+test("a player's pick on the panel aims their next attack, once; an NPC's goes by the line alone", async () => {
+  const gund = actor("Gundrik", { type: "character" }), bandit = actor("Bandit"), coach = wagon();
+  world([gund, bandit, coach]);
+  const asked = land("Coach", { aim: "wheels" }), roll = async (a) => { const t = await a.setupWeapon(a.itemTypes.weapon[0], { targets: [W.tok("Coach")] }); F.afterSetup(t, {}); return t; };
+  const npc = await roll(bandit), t = await roll(gund), again = await roll(gund);
+  assert.deepEqual([npc, t, again].map((x) => [x.preData.options.malusVehicle.part, x.preData.options.malusVehicle.mod]), [[null, 0], ["wheels", -20], [null, 0]]);
+  assert.deepEqual(asked, [["clear"]]);
+  const shooter = bow("Gundrik", { type: "character" });
+  world([shooter, coach]);
+  land("Coach", { aim: "harness" });
+  const shot = await roll(shooter);
+  assert.deepEqual([shot.preData.options.malusShot, shot.preData.testModifier], [{ part: "harness" }, 0], "-20, and +20 for its Size");
+  delete globalThis.MalusVehicle;
+});
+
+test("'ram' on an attack line is the vehicle's own business; a word the wreck engine refuses says why", async () => {
+  const goblin = actor("Goblin"), gund = actor("Gundrik", { type: "character" }), coach = wagon();
+  world([goblin, gund, coach]);
+  const asked = land("Coach");
+  assert.match(await strike("> Attack: Coach on Goblin, ram"), /Coach runs Goblin down\. Round 2\./);
+  globalThis.MalusFight.lines = [];
+  assert.match(await strike("> Attack: Gundrik on Goblin, runs them down"), /did nothing: their player runs someone down/);
+  assert.deepEqual(asked, [["ram", "Coach", "Goblin"], ["ram", "Gundrik", "Goblin"]]);
+  globalThis.MalusFight.lines = [];
+  delete globalThis.MalusVehicle;
+  assert.match(await strike("> Attack: Coach on Goblin, ram"), /did nothing: /);
+});
+
+test("hurt: a '> Damage:' line's own harm for whoever wrecks a vehicle, given back in words and not told (vehicle-wreck.js, #131)", async () => {
+  const rider = actor("Rider"), coach = wagon();
+  world([rider, coach]);
+  const r = await globalThis.MalusFight.hurt(W.tok("Rider"), "13, roll, the crash");
+  assert.match(r.text, /^Rider took 13 damage: 10 Wounds lost\. Rider Wounds 12 -> 2\. \(the crash\)$/);
+  assert.equal(W.applied.at(-1).loc, "roll");
+  assert.equal(said().length, 0, "the caller tells it");
+  const walker = await globalThis.MalusFight.hurt({ actor: coach, name: "Coach" }, "9, what broke");
+  assert.match(walker.text, /Coach took 9 damage: 5 Wounds lost/, "someone on no map: a journey");
+  assert.match((await globalThis.MalusFight.hurt(W.tok("Rider"), "a scratch")).text, /could not be applied: put it on with "> Damage: Rider, a scratch"/);
 });
 
 // The table rules' check 1d on the PC (2026-12-24): a miss was settled again by a "take" that came after it was told

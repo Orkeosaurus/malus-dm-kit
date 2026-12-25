@@ -6,7 +6,7 @@ import { weaponFacts, offhandFix, heldModifier } from "./two-weapon-engine.js"; 
 import { DUAL_FLAG, thisTurn, dualName } from "./fight-chain.js";
 import { firstName, attackTarget } from "./fight-lines.js";
 import { attackWeapon, groupBonus, MELEE_SHOT } from "./fight-rules.js";
-import { blowOdds } from "./fight-vehicle.js";
+import { blowOdds, shotOdds } from "./fight-vehicle.js";
 import { isRanged, hasPistol, engagedOn, engagedTokens, tokenOf, isPCActor, playersScene, isDown, MACHINE, localized, MOD, advOf, config, G, tokenDoc,
   engineRunning, isVehicle } from "./fight-table.js";
 import { shotRefusal, refusedLine } from "./fight-words.js";
@@ -244,7 +244,7 @@ export const straying = new Set();   // weapon uuids whose stray shot is being s
 // Every ranged test the engine resolves, after the system set it up and before it is rolled (npcAttack, and panel.js for a
 // PC's gold button or sheet roll): the -20 for a target Engaged with someone else, unless the system already gave it
 // (its own "engaged" status), or the shooter took Shooting into a Group (group: the info groupShot gave).
-// vehicle: the DM's words on a vehicle attacked in melee, {moving, called} (fight-lines.js).
+// vehicle: the DM's words on a vehicle attacked, {moving, called, part} (fight-lines.js).
 export function afterSetup(test, { group = null, outnumber = null, vehicle = {} } = {}) {
   offhandOdds(test);   // the off-hand -20 the system leaves off an attack (#122): in every window, the engine on or not
   heldOdds(test);      // a second strike's roll without the first strike's Advantage (#122)
@@ -256,6 +256,7 @@ export function afterSetup(test, { group = null, outnumber = null, vehicle = {} 
     if (!o || !engineRunning() || straying.has(test.item?.uuid)) return null;
     if (!isRanged(test.item)) return meleeOdds(test, outnumber);
     flightOdds(test);
+    shotOdds(test, vehicle);   // a shot at a part of a cart, or at someone aboard one (#131)
     if (group) {   // Shooting into a Group: no -20, the system's own (its "engaged" status) taken back too
       // (the line's own malusGroup is already in the options when the system made the test, so it is not what says
       // the -20 was taken back: engagedModifier at 0 is. PC step 2026-12-14: the system's -20 stayed on a group shot.)

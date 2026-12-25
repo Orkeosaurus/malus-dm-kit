@@ -499,7 +499,7 @@ function presetLabel(t) {
   if (t.group) s += ", into the group (no -20; whom it hits is rolled)";
   if (t.outnumber) s += t.outnumber.bonus ? `, outnumbering (+${t.outnumber.bonus})` : ", not outnumbered";
   if (t.moving != null) s += t.moving ? ", it is moving" : ", it stands still";   // a vehicle attacked in melee (#129)
-  if (t.called != null) s += ", a called shot";
+  if (t.called != null) s += `, a called shot${t.part ? ` at the ${t.part}` : ""}`;
   if (t.extended) s += `, extended ${t.extended} SL${t.xname ? `: ${t.xname}` : ""}`;
   if (t.heal) s += `, on ${t.heal.on}${t.heal.mode !== "heal" ? `, ${t.heal.mode}${t.heal.what ? ` ${t.heal.what}` : ""}` : ""}`;
   if (t.against) s += `, against ${t.against.target != null ? t.against.target : `${t.against.who}'s ${t.against.test}`}`;
@@ -581,8 +581,11 @@ function patchSetup() {
       // an attacker afraid of its target's kind: -1 SL where the system does not take it itself (psych.js, #91)
       const fear = (c) => (kind === "weapon" ? globalThis.MalusPsych?.withFear?.(this, c) ?? c : c);
       const group = context?.malusGroup ?? null;
-      const odds = t?.on ? t.outnumber ?? null : null;   // the DM's word on outnumbering on the line (#85 Build 2)
-      const vehicle = t?.on ? { moving: t.moving, called: t.called } : {};   // and on a vehicle attacked in melee (#129)
+      // an NPC's attack line (fight-attack.js npcAttack) hands over the DM's words on it: these odds are worked out first
+      const words = kind === "weapon" ? context?.malusWords ?? null : null;
+      if (words) { context = { ...context }; delete context.malusWords; }
+      const odds = words ? words.outnumber : t?.on ? t.outnumber ?? null : null;   // the DM's word on outnumbering on the line (#85 Build 2)
+      const vehicle = words ? words.vehicle : t?.on ? { moving: t.moving, called: t.called, part: t.part } : {};   // and on a vehicle attacked (#129, #131)
       const shot = (test) => { if (test && kind === "weapon") afterSetup(test, { group, outnumber: odds, vehicle }); return test; };
       if (!(t?.on && kind === "weapon") && !this.flags?.oppose) {
         return kind === "weapon" ? Promise.resolve(orig.call(this, what, fear(context), options)).then(shot) : orig.call(this, what, context, options);

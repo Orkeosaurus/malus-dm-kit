@@ -12,10 +12,11 @@ import { attackBonus, defencesAgainst, defenceChoice } from "./fight-rules.js";
 import { unopposedWhy } from "./fight-settle.js";
 import { isAttack, openHandler, engineRunning, G, isRanged, playersScene, targetFor, nameOf, sceneOf, want, until, catchUp, isPCActor, modeOf, ensureOppose, rec,
   takeWanted, forced, fightOn, tokenDoc, tokenOf, sleep, engagedTokens, localized, tellDM, gained, roundAndNext, config, isVehicle } from "./fight-table.js";
-import { meetBlow } from "./fight-vehicle.js";
-import { strayText, shotRefusal, refusedLine, unloaded, reloadLine } from "./fight-words.js";
+import { driveDefence, meetBlow, runDown } from "./fight-vehicle.js";
+import { runDownLine, strayText, shotRefusal, refusedLine, unloaded, reloadLine } from "./fight-words.js";
 
-// the defences an actor has: Dodge, each melee weapon in hand, its first melee trait (as the system's own card offers)
+// the defences an actor has: Dodge, each melee weapon in hand, its first melee trait (as the system's own card offers), and
+// Drive for the driver of a moving cart, wagon or coach (#131)
 export function defenceOptions(actor) {
   if (isVehicle(actor)) return [];   // it has none of its own: its driver may (fight-vehicle.js, #129)
   const ch = actor?.system?.characteristics ?? {};
@@ -33,7 +34,8 @@ export function defenceOptions(actor) {
   }
   const tr = (actor?.itemTypes?.trait ?? []).find((t) => t.system?.isMelee);
   if (tr) opts.push({ id: tr.id, kind: "trait", name: tr.name, skill: tr.name, target: ch.ws?.value ?? 0, item: tr });
-  return opts;
+  const drive = driveDefence(actor);
+  return drive ? [...opts, drive] : opts;
 }
 // a flag left by a finished, missing or non-attack test: clear it, or the system treats the next roll as a defence
 export async function clearStaleOppose(actor) {
@@ -256,6 +258,10 @@ export async function npcAttack(a, mode) {
   let tt = tokenNamed(toks, a.target);
   if (!at?.actor) return tellDM(mode, refusedLine(what, `no single token "${a.attacker}" on ${scene.name}.`));
   if (!tt?.actor) return tellDM(mode, refusedLine(what, `no single token "${a.target}" on ${scene.name}.`));
+  if (a.ram) {   // the vehicle's own business, its Round and all (#131)
+    const r = await runDown(at, tt);
+    return tellDM(mode, r.error ? refusedLine(what, r.error) : runDownLine(r.text, roundAndNext(scene, at.id)));
+  }
   const actor = at.actor;
   if (isPCActor(actor)) return tellDM(mode, refusedLine(what, `${at.name} is a PC: their player rolls the attack ("> Test for <PC>: Attack on <token>").`));
   await catchUp(scene);   // the range is measured between the tokens as this window draws them
@@ -300,8 +306,10 @@ export async function npcAttack(a, mode) {
   const b = attackBonus({ charge, free, ranged: isRanged(item), surprised: !!tt.actor.hasCondition?.("surprised"), stunned: !!tt.actor.hasCondition?.("stunned") });
   if (b.ups) { await actor.modifyAdvantage(b.ups); gained.add(actor.uuid); }
   want(at.name, tt.name, { free });
+  const words = { outnumber: a.outnumber ?? null, vehicle: { moving: a.moving, called: a.called, part: a.part } };   // the DM's, for the odds
   const ctx = { skipDialog: true, targets: [targetFor(tt)], fields: { modifier: a.modifier + b.modifier + (grp?.info.bonus ?? 0), rollMode: "publicroll" },
     ...(grp ? { malusGroup: grp.info } : {}),   // panel.js's wrapper of setupWeapon reads it: no -20 for this shot
+    ...(item.type === "weapon" ? { malusWords: words } : {}),   // and these: it works the odds out before the line below can
     ...(second ? { appendTitle: ` (${localized("SHEET.Offhand", "Offhand")})`, dualWieldOffhand: true, ...(second.first.roll != null ? { offhandReverse: second.first.roll } : {}) } : {}) };
   // the system's own refusals (an arm that cannot be used, no ammunition, a status's dialog script) end the setup with
   // no test and only an error on that window's screen: the DM is told what it said, never left with silence
@@ -317,7 +325,7 @@ export async function npcAttack(a, mode) {
     try { if (!actor.hasSystemEffect?.("dualwielder")) await actor.addSystemEffect?.("dualwielder"); } catch (e) { console.warn("Malus fight | Dual Wielder effect", e); }
   }
   forced(test);
-  afterSetup(test, { group: grp?.info ?? null, outnumber: a.outnumber ?? null, vehicle: { moving: a.moving, called: a.called } });   // Shooting into Melee's -20 or the group's marks; a blow's outnumbering, or how it meets a vehicle
+  afterSetup(test, { group: grp?.info ?? null, ...words });   // Shooting into Melee's -20 or the group's marks; a blow's outnumbering, or how it meets a vehicle
   await test?.roll();
   return test;
 }

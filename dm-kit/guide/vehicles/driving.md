@@ -8,8 +8,9 @@ When: a cart, wagon, coach, handcart, chair or litter is bought, hitched, boarde
 - **Pulled by:** a cart 1 animal, a coach or light wagon 2 to 4, a medium wagon to 6, a heavy one to 8. A handcart,
   chair or litter needs people at its handles, and only walks.
 - **In a fight (table rule):** a Walk or Trot is the driver's Move and leaves their Action; a Run takes both and a
-  Challenging (+0) Drive Test. With no advances in Drive: one every Round it moves. Code gives them. A failure with no
-  training is yours to tell; a -6 SL draws `table {name: "Vehicle Mishaps"}`. Cutting an animal loose is an Action.
+  Challenging (+0) Drive Test. With no advances in Drive: one every Round it moves. Code gives them, and does what a
+  failed Run or a -6 SL brings (`wrecks.md`); any other failure with no training is yours to tell. Cutting an animal
+  loose is an Action.
 - **Load:** a person is 6 Enc. Each full 10% over Carries is -1 SL on Drive, counted by code.
 - **Journeys:** `travel {stages: N, days: D, by: "<vehicle>"}` says who sets the pace, who drives and who walks;
   `by: "coach"` is a public one (Move 6, its own drivers). Each Stage `travel {stage, of, by, road: "bad"?}`: no Test on

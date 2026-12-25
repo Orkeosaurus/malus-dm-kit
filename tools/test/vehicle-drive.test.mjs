@@ -298,5 +298,4 @@ test("a mishap row that is only a link is read by its roll; a public coach by it
   assert.equal(V.mishapOf("something else"), null);
   for (const by of ["coach", "a public coach", "the stage coach", "hired coach"]) assert.ok(V.publicCoach(by), by);
   for (const by of ["Gundrik's Coach", "Coach 2", "cart", ""]) assert.ok(!V.publicCoach(by), by);
-  for (const k of ["control", "damaged", "broken", "crash"]) assert.ok(V.MISHAP_SAYS[k]);
 });

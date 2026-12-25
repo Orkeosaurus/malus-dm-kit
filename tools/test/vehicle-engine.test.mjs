@@ -7,8 +7,9 @@ import * as V from "../../dm-kit/voice/foundry-module/malus-narrator/vehicle-eng
 test("vehicleWord: the DM's word on a line: moving, standing still, a called shot at a vehicle's part; anything else is none", () => {
   for (const w of ["moving", "it is moving", "on the move", "in motion", "a moving vehicle", "Moving."]) assert.deepEqual(V.vehicleWord(w), { moving: true }, w);
   for (const w of ["standing still", "stationary", "stopped", "not moving", "parked", "a stationary vehicle", "it stands still"]) assert.deepEqual(V.vehicleWord(w), { moving: false }, w);
-  for (const w of ["called shot at the wheels", "a called shot at its harness", "called shot to the seats", "called shot on the cargo"]) assert.deepEqual(V.vehicleWord(w), { called: 0 }, w);
-  assert.deepEqual(V.vehicleWord("-20 called shot at the wheels"), { called: -20 }, "a -20 the line has already");
+  for (const [w, part] of [["called shot at the wheels", "wheels"], ["a called shot at its harness", "harness"], ["called shot to the seats", "seats"], ["called shot on the cargo", "cargo"], ["called shot at the front axle", "axle"], ["called shot at its poles", "poles"]])
+    assert.deepEqual(V.vehicleWord(w), { called: 0, part }, w);
+  assert.deepEqual(V.vehicleWord("-20 called shot at the wheels"), { called: -20, part: "wheels" }, "a -20 the line has already");
   for (const w of ["sword", "+20 from above", "free", "charge", "Moving Blade", "still wounded", "called shot to the head", "called shot", "-20 for the wheels", ""]) assert.equal(V.vehicleWord(w), null, w);
 });
 
@@ -74,10 +75,13 @@ test("vehicleCrit, vehicleDown: never a Critical Wound; each book's own words", 
   assert.match(gyro, /no Critical Wound.*Dwarfs.*It drops\./);
   assert.match(V.vehicleCrit({ name: "Coach", book: "land", moving: true }), /no Critical Wound.*harness, wheels or seats.*Drive Test at -20.*Vehicle Mishap/);
   assert.doesNotMatch(V.vehicleCrit({ name: "Coach", book: "land" }), /Mishap/);
+  assert.equal(V.vehicleCrit({ name: "Coach", book: "land", moving: true, done: "A wheel of Coach breaks." }), "A Critical on Coach: a vehicle takes no Critical Wound. A wheel of Coach breaks.", "#131: what code did, in place of what is left to the DM");
+  assert.equal(V.vehicleCrit({ name: "Coach", book: "land", done: "" }), "A Critical on Coach: a vehicle takes no Critical Wound.");
   assert.match(V.vehicleCrit({ name: "Cog", book: "boat" }), /Sea of Claws, "Boat Critical Hits"/);
   assert.deepEqual([V.vehicleDown({ name: "Gyro", book: "dwarfs" }).down, V.vehicleDown({ name: "Cog", book: "boat" }).down], [true, false]);
   assert.match(V.vehicleDown({ name: "Gyro", book: "dwarfs" }).text, /destroyed/);
   const coach = V.vehicleDown({ name: "Coach", book: "land", moving: true });
   assert.match(coach.text, /Vehicle Mishap/);
   assert.equal(coach.down, false, "the book has it take a mishap, not leave the fight");
+  assert.equal(V.vehicleDown({ name: "Coach", book: "land", moving: true, done: "Otto keeps Coach on the road." }).text, "Coach is at 0 Wounds. Otto keeps Coach on the road. What is left of it is yours to tell.");
 });

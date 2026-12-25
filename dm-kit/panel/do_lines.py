@@ -44,6 +44,8 @@ compendium's disease item (at once, or on a failed test that a PC's player rolls
 "> Do: hitch <animal token> to <vehicle token>" and "> Do: unhitch <animal token>" put the DM's own animals in a cart's,
 wagon's or coach's harness and take them out (driven vehicles #131 Build 1, brief project-files/briefs/driven-vehicles.md):
 malus-narrator/vehicle.js seats them in the team and refuses a player's animal (Rule Zero: the panel's Hitch button).
+"> Do: in hand <vehicle token>" ends a runaway that the table brought under control another way than its own Drive Test, and
+"> Do: crash <vehicle token>" one that strikes something the map does not show (Build 2; malus-narrator/vehicle-wreck.js).
 
 "> Do: owed drop <PC>[, <test>]" takes an owed test that no longer applies off the test engine's list (issue #90,
 brief project-files/briefs/tests-by-code.md); malus-narrator/tests.js answers what was dropped.
@@ -259,7 +261,7 @@ def parse(line, registry=None, mode=None):
     form = word.lower().rstrip(":")
     if form in SHORT:
         return SHORT[form](rest.strip())
-    return _err(f'"{word}" is not a Do line: the forms are condition, hide, show, door, light, sheet, xp, coin, round, ping, options, owed drop, extended drop, fear, terror, corruption, disease, advantage, yards, luck, influence, casting, praying, interrupt, vent, dispel, mutate, fall, engaged, not engaged, mount, dismount, hitch, unhitch, and a '
+    return _err(f'"{word}" is not a Do line: the forms are condition, hide, show, door, light, sheet, xp, coin, round, ping, options, owed drop, extended drop, fear, terror, corruption, disease, advantage, yards, luck, influence, casting, praying, interrupt, vent, dispel, mutate, fall, engaged, not engaged, mount, dismount, hitch, unhitch, in hand, crash, and a '
                 'macro action ("DM Helper accounts {...}")')
 
 
@@ -847,6 +849,24 @@ def _unhitch(rest):
     return {"form": "unhitch", "args": {"animal": animal}}
 
 
+def _in_hand(rest):
+    """A runaway cart, wagon or coach under control again (driven vehicles #131 Build 2): "in hand <vehicle>"."""
+    m = re.match(r"^hand\b\s*:?\s*(.+)$", rest, re.I)
+    vehicle = clean_name(m.group(1)) if m else ""
+    if not vehicle or "," in vehicle:
+        return _err('write it as "in hand <vehicle token>"')
+    return {"form": "inhand", "args": {"vehicle": vehicle}}
+
+
+def _crash(rest):
+    """A runaway strikes something the map does not show, or its Rounds ran out with no fight on (#131 Build 2): "crash
+    <vehicle>"."""
+    vehicle = clean_name(rest)
+    if not vehicle or "," in vehicle:
+        return _err('write it as "crash <vehicle token>" (a runaway that strikes something)')
+    return {"form": "crash", "args": {"vehicle": vehicle}}
+
+
 INFLUENCE_FORM = 'write it as "influence on, <what makes it>" or "influence off"'
 
 
@@ -945,7 +965,7 @@ def _dispel(rest):
 
 
 SHORT = {"condition": _condition, "engaged": _engaged, "hide": _token("hide"), "show": _token("show"), "door": _door, "light": _light,
-         "sheet": _sheet, "xp": _xp, "coin": _coin, "round": _round, "ping": _ping, "options": _options, "owed": _owed, "extended": _extended, "fear": _fear("fear"), "terror": _fear("terror"), "corruption": _corruption, "disease": _disease, "mutate": _mutate, "fall": _fall, "advantage": _advantage, "yards": _yards, "influence": _influence, "luck": _luck, "mount": _mount, "dismount": _dismount, "hitch": _hitch, "unhitch": _unhitch,
+         "sheet": _sheet, "xp": _xp, "coin": _coin, "round": _round, "ping": _ping, "options": _options, "owed": _owed, "extended": _extended, "fear": _fear("fear"), "terror": _fear("terror"), "corruption": _corruption, "disease": _disease, "mutate": _mutate, "fall": _fall, "advantage": _advantage, "yards": _yards, "influence": _influence, "luck": _luck, "mount": _mount, "dismount": _dismount, "hitch": _hitch, "unhitch": _unhitch, "in": _in_hand, "crash": _crash,
          "casting": _standing("casting"), "praying": _standing("praying"), "interrupt": _interrupt, "vent": _vent, "dispel": _dispel}
 
 

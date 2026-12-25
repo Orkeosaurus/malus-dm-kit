@@ -18,7 +18,7 @@ import { condsNow } from "./fight-rounds.js";
 import { DEAR_MS, holdFor, groupHit, parseApplied, locOfTable, advantageMoves, endSurprise, misfireOf, strayShot } from "./fight-rules.js";
 import { nameOf, isRanged, G, wounds, fortuneOf, tbOf, isPCActor, isAttack, sceneOf, modeOf, rec, setFlag, targetTokenId, autoRoll, advOf, until, afterCrits,
   playersScene, tellDM, afterBlow, applying, roundAndNext, withSheets, combatantOf, tokenFacts, told, isVehicle } from "./fight-table.js";
-import { blowOf, critAtZero, driverOf, harmVehicle, onTheVehicle, tooSmall, vehicleCritical } from "./fight-vehicle.js";
+import { blowOf, coverCaught, critAtZero, driverOf, harmVehicle, noHarm, onTheVehicle, tooSmall, vehicleCritical } from "./fight-vehicle.js";
 import { resultLine, blastText, strayText, groupText, misfireAloneLine } from "./fight-words.js";
 
 // the facts of an opposed result, before anything is applied
@@ -168,6 +168,7 @@ export async function settle(hid) {
     // a hit only the group bonus made succeeds with +0 SL (Core p. 162): its damage without the SL, and against a
     // defence (a shield) the opposed test is won again at +0 SL, or lost (higher SL wins; a tie, the higher target)
     const burns = ablazeOnly(A.item);             // an Incendiary's hit: its Ablaze alone (#121, below)
+    const dull = f.winner === "attacker" ? noHarm(A, def) : "";   // an arrow in the wood of a wagon (#131)
     const gh = grp && f.winner === "attacker" && (burns || res.damage?.value != null) ? groupMade(A, res.damage?.value ?? 0) : null;
     if (gh && f.def) {
       const dsl = Number(D.result?.SL ?? 0);
@@ -197,8 +198,8 @@ export async function settle(hid) {
         if (gh?.less) f.notes.push(`Only the group bonus made it hit, so it is a hit at +0 SL${burns ? "" : `: ${gh.less} less damage than the card's`} (Core p. 162).`);
         const dmg = gh ? gh.damage : res.damage?.value;
         if (res.sizeNote) f.notes.push(res.sizeNote);   // a larger attacker on a vehicle: more than the card's damage (#129)
-        let html = burns ? `The ${A.item?.name ?? "Incendiary"} does no damage of its own (Core p. 295, Damage: Special): only its Ablaze, given by the DM Helper.` : null;
-        if (!burns) {
+        let html = dull ? dull : burns ? `The ${A.item?.name ?? "Incendiary"} does no damage of its own (Core p. 295, Damage: Special): only its Ablaze, given by the DM Helper.` : null;
+        if (!burns && !dull) {
           applying.add(hid);
           try { html = vehicle ? await harmVehicle(def, dmg, { ot: sum, book: way.book }) : await def.applyDamage(dmg, { opposedTest: ot }); } finally { applying.delete(hid); }
         }
@@ -212,7 +213,8 @@ export async function settle(hid) {
         } catch (e) { console.warn("Malus fight | landed mark", e); }
         try { await msg.system.updateResultMessage(html); } catch (e) { console.warn("Malus fight | card", e); }
         let ap = {};
-        if (burns) f.hit = { loc: locationName(loc, def), ablazeOnly: true, before, after: before };
+        if (dull) f.hit = { loc: locationName(loc, def), none: dull, before, after: before };
+        else if (burns) f.hit = { loc: locationName(loc, def), ablazeOnly: true, before, after: before };
         else {
           ap = parseApplied(html);
           if (vehicle && ap.refused) f.notes.push(tooSmall(f.attacker, f.defender));   // a boat's Size table: no Wounds to wait for
@@ -222,7 +224,9 @@ export async function settle(hid) {
         }
         const n0 = f.crits.length;
         if (isVehicle(def)) {   // one line of the book's, never a Critical Wound (#129)
-          if (!ap.refused && (A.result?.critical || (ap.crit && critAtZero(def, before)))) f.crits.push(vehicleCritical(def, way?.moving));
+          const c = !ap.refused && (A.result?.critical || (ap.crit && critAtZero(def, before)))
+            ? await vehicleCritical(def, { moving: way?.moving, part: (way ?? A.preData?.options?.malusShot)?.part ?? null, damage: dmg, before, dull: !!dull }) : null;
+          if (c) f.crits.push(c);
           ap.crit = null;
         } else if (A.result?.critical) {
           const arm = r.deflect ? def.physicalNonDamagedArmourAtLocation?.(loc)?.[0] : null;
@@ -413,6 +417,8 @@ export async function onFailedShot(msg) {
     // Shooting into Melee: a miss that only the -20 made is a hit on one of the target's Engaged opponents; that hit's own
     // line says it all (an Oops! cannot come with it: a roll that passes without the -20 is no Fumble)
     if (strays && await strayHit(A, td, f, surpriseNote)) continue;
+    const caught = strays || misfire || scatter ? "" : await coverCaught(A, td);   // their cover aboard a wagon takes it (#131)
+    if (caught) f.notes.push(caught);
     if (A.result?.fumble) f.oops.push(await oops(A.actor));
     if (misfire) { f.misfire = misfire; misfire = null; }   // told on the first line only
     if (scatter) { f.scatter = scatter; f.blast = blast; scatter = blast = null; }   // so is a scatter, and its Blast

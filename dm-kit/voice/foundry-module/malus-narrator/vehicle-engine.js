@@ -18,13 +18,13 @@ export const STILL_SL = -10;
 export const CALLED_MOD = -20;
 
 // the DM's word on an attack's line -> {moving: true | false} | {called: what the line itself counts for it, 0 when it names
-// no number} for a called shot at a part of a vehicle | null (no such word)
+// no number, part: the word for it (vehicle-wreck-engine.js partOf reads it)} for a called shot at a part of a vehicle | null (no such word)
 export function vehicleWord(p) {
   const s = String(p ?? "").trim().toLowerCase().replace(/[.!]+$/, "").replace(/^(?:it\s+is|it's|it|while)\s+/, "").replace(/^(?:a|the)\s+(.+)\s+vehicle$/, "$1");
   if (/^(?:moving|on the move|in motion)$/.test(s)) return { moving: true };
   if (/^(?:not moving|stationary|stopped|parked|stands? still|standing still)$/.test(s)) return { moving: false };
-  const m = s.match(/^([+-]\s*\d+)?\s*(?:a\s+)?called shot\s+(?:at|to|on|against)\s+(?:(?:the|its|a)\s+)?(?:\w+\s+)?(?:harness|traces|shafts?|wheels?|axles?|seats?|seating|cargo)\b/);
-  return m ? { called: Number((m[1] ?? "0").replace(/\s/g, "")) } : null;
+  const m = s.match(/^([+-]\s*\d+)?\s*(?:a\s+)?called shot\s+(?:at|to|on|against)\s+(?:(?:the|its|a)\s+)?(?:\w+\s+)?(harness|traces|shafts?|poles?|wheels?|axles?|seats?|seating|cargo)\b/);
+  return m ? { called: Number((m[1] ?? "0").replace(/\s/g, "")), part: m[2] } : null;
 }
 
 // Whose rules a vehicle goes by: its sheet's pack, else its names (sky.js vehicleNames). A Dwarfs craft by sky-engine.js
@@ -76,16 +76,20 @@ export function sizeDamage({ damage, steps = 0, sl = 0, roll = 0, had = {} } = {
   return { damage: n, how: steps >= 2 ? `Damaging, Impact, damage x${steps}` : "Damaging" };
 }
 
-// What a Critical on a vehicle is: never a Critical Wound. flying: sky.js's own words for a craft in the air ("" on the ground)
-export function vehicleCrit({ name, book, moving = false, flying = "" } = {}) {
+// What a Critical on a vehicle is: never a Critical Wound. flying: sky.js's own words for a craft in the air ("" on the ground);
+// done: what code did about it on a land vehicle it knows (vehicle-wreck.js, #131), in its lines ("": nothing came of it);
+// null: a land vehicle code does not know, whose DM does it by hand
+export function vehicleCrit({ name, book, moving = false, flying = "", done = null } = {}) {
   if (book === "boat") return `A Critical Hit on ${name}: a boat takes no Critical Wound. Its location and what it does are in Sea of Claws, "Boat Critical Hits": roll it there.`;
   if (book === "dwarfs") return `A Critical on ${name}: no Critical Wound. What it does is yours to make up from the craft's own parts (Dwarfs, Vehicle Rules).${flying ? ` ${flying}` : ""}`;
+  if (done !== null) return `A Critical on ${name}: a vehicle takes no Critical Wound.${done ? ` ${done}` : ""}`;
   return `A Critical on ${name}: a vehicle takes no Critical Wound; only a called shot at its harness, wheels or seats has an effect of its own (Enemy in Shadows Companion).${moving ? ` ${MISHAP}` : ""}`;
 }
 const MISHAP = "It was moving: its driver takes a Drive Test at -20, or you roll on the Vehicle Mishap table.";
-// What a vehicle at 0 Wounds is -> {text, down: it is out of the fight, which only the Dwarfs book says ("destruction")}
-export function vehicleDown({ name, book, moving = false } = {}) {
+// What a vehicle at 0 Wounds is -> {text, down: it is out of the fight, which only the Dwarfs book says ("destruction")}.
+// done: as in vehicleCrit
+export function vehicleDown({ name, book, moving = false, done = null } = {}) {
   if (book === "boat") return { text: `${name} is at 0 Wounds: every hit from now on is a Critical Hit on it (Sea of Claws, "Boat Critical Hits").`, down: false };
   if (book === "dwarfs") return { text: `${name} is at 0 Wounds: destroyed (Dwarfs, Vehicle Rules). What becomes of those aboard is yours to tell.`, down: true };
-  return { text: `${name} is at 0 Wounds.${moving ? ` ${MISHAP}` : ""} What is left of it is yours to tell.`, down: false };
+  return { text: [`${name} is at 0 Wounds.`, done ?? (moving ? MISHAP : ""), "What is left of it is yours to tell."].filter(Boolean).join(" "), down: false };
 }

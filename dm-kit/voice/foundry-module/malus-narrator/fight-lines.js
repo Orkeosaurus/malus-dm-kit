@@ -30,13 +30,15 @@ export const locationName = (key, actor = null) => (actor?.type === "vehicle" ? 
 // "> Attack: <NPC token> on <target token>[, <weapon>][, +/-N reason][, free][, charge][, group][, second strike]"
 // "group": the shooter does not care whom the shot hits (Shooting into a Group in place of Shooting into Melee, Core p. 162)
 // "second strike": Dual Wielder's strike with the secondary hand's weapon after a hit (Core p. 136, #122)
+// "ram": a cart, wagon or coach, or its driver, runs the target down (#131, vehicle-wreck.js)
 const GROUP_WORD = /^(?:(?:shoots?\s+)?into\s+(?:the|a)\s+)?(?:group|melee\s+group|crowd)$/i;
 const SECOND_WORD = /^(?:(?:a|the|its|his|her|their)\s+)?(?:second\s+strike|dual[\s-]*wield(?:er|ing)?(?:\s+strike)?|off[\s-]*hand\s+strike)$/i;
+const RAM_WORD = /^(?:ram(?:s|ming)?|run(?:s|ning)?\s+(?:\w+\s+)?(?:down|over))(?:\s+(?:it|them))?$/i;
 export function parseAttackLine(line) {
   const m = String(line ?? "").trim().replace(/\*+/g, "").match(/^>\s*Attack\s*:\s*(.+?)\s+on\s+(.+)$/i);
   if (!m) return null;
   const [target, ...parts] = m[2].split(/\s*[,;]\s*(?![^()]*\))/);
-  const a = { attacker: m[1].trim(), target: target.trim(), weapon: null, modifier: 0, notes: [], free: false, charge: false, group: false, outnumber: null, second: false, moving: null, called: null };
+  const a = { attacker: m[1].trim(), target: target.trim(), weapon: null, modifier: 0, notes: [], free: false, charge: false, group: false, outnumber: null, second: false, moving: null, called: null, part: null, ram: false };
   if (!a.attacker || !a.target) return null;
   for (let p of parts) {
     p = p.replace(/[−–]/g, "-").trim();
@@ -44,6 +46,7 @@ export function parseAttackLine(line) {
     let mm;
     const odds = outnumberWord(p);   // the DM's word on outnumbering replaces code's count (#85 Build 2)
     if (odds) { a.outnumber = odds; continue; }
+    if (RAM_WORD.test(p)) { a.ram = true; continue; }   // a vehicle driven at someone (#131)
     const veh = vehicleWord(p);      // "moving", "standing still", "called shot at the wheels": a vehicle attacked in melee (#129)
     if (veh) { Object.assign(a, veh); a.modifier += veh.called ?? 0; continue; }
     if (/^(?:a\s+)?free(?:\s+attack)?$/i.test(p)) a.free = true;

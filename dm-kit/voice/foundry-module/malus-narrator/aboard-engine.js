@@ -3,7 +3,7 @@
 // Taken out of sky-engine.js, so a skycraft, a cart and a boat seat people the one way. Campaign-neutral: no scene,
 // actor or player name here. Test: tools/test/aboard-engine.test.mjs.
 
-export const BUILD = "aboard #131 B1 2026-12-24 c";
+export const BUILD = "aboard #131 B2 2026-12-24 e";
 export const ABOARD = "malusAboard";  // a person's TOKEN aboard a vehicle: {craft: the vehicle's token id, dx, dy, at: {x, y, e} of the vehicle as they got on}
 export const first = (s) => String(s ?? "").replace(/\s*\(tutorial\)\s*$/i, "").trim().split(/\s+/)[0] || "Someone";
 // two boxes {x, y, w, h} share ground (a shared edge is none)

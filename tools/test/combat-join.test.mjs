@@ -143,3 +143,18 @@ test("the fight bar folds fighters of one kind side by side into one face with a
   assert.deepEqual(g.slice(-3).map((x) => x.n), [2, 1, 2]);
   assert.equal(g[g.length - 2].t, sn[2]);
 });
+
+test("a cart and its team take no line, named or not, and the start says so (#131)", async () => {
+  const { copies, bandit } = world({ gmIn: true, inGame: ["dustin", "sable", "riki"] });
+  const cart = { ...bandit, id: "cart", name: "Cart" }, nag = { ...bandit, id: "nag", name: "Nag" };
+  const sc = scene([...copies, bandit, cart, nag]);
+  globalThis.MalusVehicle = { wreck: { noLine: (t) => t.actorId === "cart" || t.actorId === "nag" } };
+  const r = await C.addTokens(combat(), sc, ["Test Bandit", "Cart"], false);
+  assert.equal(r.made.length, 4);
+  assert.deepEqual(r.rigs.map((t) => t.name), ["Cart"]);
+  assert.equal(C.rigsText(r.rigs), " No line of its own, it moves on its driver's turn: Cart.");
+  const all = await C.addTokens(combat(), sc, [], true);
+  assert.equal(C.rigsText(all.rigs), " No line of their own, they move on the driver's turn: Cart, Nag.");
+  assert.equal(C.rigsText([]), "");
+  delete globalThis.MalusVehicle;
+});

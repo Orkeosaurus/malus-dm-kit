@@ -476,6 +476,13 @@
    "words": ["cart", "wagon", "coach", "handcart", "litter", "coachman", "sedan chair", "take the reins"]
   },
   {
+   "file": "guide/vehicles/wrecks.md",
+   "when": "a cart, wagon or coach is in a fight: it runs away, crashes, is run at someone, its harness, wheels or seats are hit, or someone aboard is shot at.",
+   "event": ["wreck"],
+   "tool": [],
+   "words": ["runaway", "run them down", "run him down", "run her down", "run it down", "ram them", "ram it"]
+  },
+  {
    "file": "guide/mounts/vehicle-shots.md",
    "when": "a vehicle (a skycraft, coach, cart, wagon or boat) is shot at, or a skycraft's own gun fires.",
    "event": ["skycraft"],

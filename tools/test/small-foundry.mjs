@@ -63,7 +63,19 @@ export function actor(name, { type = "npc", owners = [], flags = {}, skills = {}
     },
     testUserPermission(u) { return owners.includes(u.id) || Number(this.ownership?.[u.id]) >= 3; },
     get hasPlayerOwner() { return owners.length > 0; },
-    hasCondition() { return null; },
+    // Conditions as WFRP4e has them: one effect each, with a value, told to the world as it is made, as it goes up and as it
+    // goes down; the last of it is written as 0 first, and only then taken off (the wagon that bolted again, #131 B2 PC step)
+    conditions: {},
+    fx(k) { const a = this; return { parent: a, uuid: `${a.uuid ?? `Actor.${a.id}`}.ActiveEffect.${k}`, statuses: new Set([k]), conditionValue: a.conditions[k] ?? 1 }; },
+    hasCondition(k) { return this.statuses.has(k) ? { conditionValue: this.conditions[k] ?? 1 } : null; },
+    async addCondition(k, n = 1) { const had = this.statuses.has(k); this.statuses.add(k); this.conditions[k] = (had ? this.conditions[k] ?? 1 : 0) + n; await fire(had ? "updateActiveEffect" : "createActiveEffect", this.fx(k)); },
+    async removeCondition(k, n = 1) {
+      if (!this.statuses.has(k)) return;
+      this.conditions[k] = Math.max(0, (this.conditions[k] ?? 1) - n);
+      const e = this.fx(k);
+      await fire("updateActiveEffect", e);
+      if (!this.conditions[k]) { this.statuses.delete(k); delete this.conditions[k]; await fire("deleteActiveEffect", e); }
+    },
     async createEmbeddedDocuments(kind, list) { return list.map((d) => item(this, d)); },
     async getTokenDocument(d) { return { toObject: () => ({ ...proto, ...this.prototypeToken, ...d, actorId: this.id }) }; },
   };
@@ -129,7 +141,10 @@ export function token(sc, a, x, y, { name = a.name, elevation = 0, disposition =
 }
 // a fight on a map with these tokens on its tracker
 export function combat(sc, tokens) {
-  const c = { id: id("c"), started: true, scene: sc, round: 1, turn: 0, flags: {}, combatants: tokens.map((t) => ({ id: id("cb"), tokenId: t.id, token: t, actorId: t.actorId, actor: t.actor })), getFlag() { return undefined; } };
+  const c = { id: id("c"), started: true, scene: sc, round: 1, turn: 0, flags: {}, combatants: tokens.map((t) => ({ id: id("cb"), tokenId: t.id, token: t, actorId: t.actorId, actor: t.actor })), getFlag() { return undefined; },
+    get combatant() { return this.combatants[this.turn] ?? null; },
+    async createEmbeddedDocuments(kind, list) { const made = list.map((d) => ({ id: id("cb"), ...d, token: sc.tokens.get(d.tokenId), actor: sc.tokens.get(d.tokenId)?.actor })); this.combatants.push(...made); return made; },
+    async rollInitiative() {} };
   globalThis.game.combats.push(c);
   return c;
 }

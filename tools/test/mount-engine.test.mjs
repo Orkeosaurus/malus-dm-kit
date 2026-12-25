@@ -334,13 +334,13 @@ test("the fight's buttons: the mount's attack once a turn on the rider's own tur
   assert.deepEqual(E.fightButtons({ riding: null, myTurn: true }), []);
 });
 
-test("Build 2's lines: thrown, bolted, and Rule Zero's one exception said plainly", () => {
+test("Build 2's lines: thrown, bolted, and Rule Zero's exception said plainly", () => {
   const t = E.F.thrown({ rider: "Miri", mount: "Bess", why: "Stunned in the saddle", yards: 3, fell: true, aside: true, noticed: false, dragged: true, pc: true });
   assert.match(t, /Miri is thrown from Bess \(Stunned in the saddle\): a fall of 3 yards, rolled and applied by code, and Miri is Prone where they fell; Bess stepped aside\./);
   assert.match(t, /did not notice/);
   assert.match(t, /Being Dragged/);
   assert.match(E.F.thrown({ rider: "Goblin 1", mount: "Giant Wolf 1", why: "its mount is dead", yards: 3, fell: false, aside: false, noticed: null }), /write "> Damage: Goblin 1, fall of 3 yards"/);
-  assert.match(E.F.bolted({ mount: "Bess", rider: "Miri", yards: 28, foe: "Orc 1", pc: true }), /Bess bolted 28 yards away from Orc 1, carrying Miri \(code moved the PC with it: a bolting mount is the one exception\)/);
+  assert.match(E.F.bolted({ mount: "Bess", rider: "Miri", yards: 28, foe: "Orc 1", pc: true }), /Bess bolted 28 yards away from Orc 1, carrying Miri \(code moved the PC with it, as a bolting mount does\)/);
   assert.match(E.F.bolted({ mount: "Bess", rider: null, yards: 8, foe: "Orc 1" }), /riderless/);
   assert.match(E.F.startPart([{ mount: "Bess", rider: "Miri" }]), /Ridden mounts take no line of their own: Bess acts on Miri's turn\./);
   assert.equal(E.F.startPart([]), "");
