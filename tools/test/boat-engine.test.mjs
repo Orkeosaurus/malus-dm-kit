@@ -233,3 +233,9 @@ test("her pace on a map is worded with the river's share, and her quickest way i
   assert.equal(E.B.pace("Otter", 8, null), "Otter: 8 yards a Round");
   assert.deepEqual(["Row Boat", "Fishing Skiff", "Patrol Boat"].map((n) => E.paceMost(E.BOATS.find((b) => b.name === n))), [4, 6, 9]);
 });
+
+test("a boat's own badge shows no heading: it is never turned nor drawn larger, whichever way she faces", () => {
+  const badge = V.pictureAt("modules/some-boats/ship.webp", "none");
+  for (const face of ["n", "e", "s", "w"]) assert.deepEqual(V.artFor(row, face, badge), { rotation: 0, scale: 1, x: 0.5, y: 0.5 }, face);
+  assert.equal(V.artFor(row, "e", V.pictureAt("my-boat.webp", "n")).rotation, 90, "one somebody chose, drawn from above, is turned");
+});

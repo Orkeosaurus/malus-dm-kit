@@ -113,6 +113,7 @@ export function token(sc, a, x, y, { name = a.name, elevation = 0, disposition =
       // Foundry 14.370 makes a movement of every change of place or size (read on the PC, #131): preMoveToken judges it, and
       // refused, those fields fall out of the change
       if (!inMove && PLACE.some((k) => k in ch && ch[k] !== was[k])) {
+        Object.defineProperty(o, this.id, { value: true });   // it writes the move on the options, once: options used again throw (read on the PC, #131 B3)
         const origin = Object.fromEntries(PLACE.map((k) => [k, was[k]])), destination = { ...origin, ...Object.fromEntries(PLACE.filter((k) => k in ch).map((k) => [k, ch[k]])) };
         const movement = { origin, destination, passed: { waypoints: [{ ...destination }], distance: 0 }, pending: { waypoints: [], distance: 0 }, method: o.method ?? "api" };
         if ((await fire("preMoveToken", this, movement, o)) === false) for (const k of PLACE) delete ch[k];

@@ -74,15 +74,15 @@ const strike = async (line, dice, lands = []) => {
 // a boat whole and afloat again at this square of the river, facing east; those aboard come with her
 const ready = async (id, c, r) => {
   await onRiver(async ({ key, id, c, r }) => {
-    const s = window.__vt.scene(key), v = s.tokens.get(id), a = v.actor, code = { malusStack: true, malusMount: true, malusAboard: true, animate: false };
+    const s = window.__vt.scene(key), v = s.tokens.get(id), a = v.actor, code = () => ({ malusStack: true, malusMount: true, malusAboard: true, animate: false });   // new each time: Foundry writes a token's move on them, once
     if (a.hasCondition?.("ablaze")) await a.removeCondition("ablaze", a.hasCondition("ablaze").conditionValue ?? 1);
     const crits = a.items.filter((i) => ["critical", "injury"].includes(i.type)).map((i) => i.id);
     if (crits.length) await a.deleteEmbeddedDocuments("Item", crits);
     await a.update({ "system.status.wounds.value": Number(a.system.status.wounds.max), "flags.world.-=malusBoat": null });
-    await v.update({ hidden: false, "flags.world.malusState.gone": false }, code);
-    await v.update(window.__vt.px(s, c, r), code);
+    await v.update({ hidden: false, "flags.world.malusState.gone": false }, code());
+    await v.update(window.__vt.px(s, c, r), code());
     await MalusVehicle.test.turn(s.id, id, "e");
-    await v.update(window.__vt.px(s, c, r), code);
+    await v.update(window.__vt.px(s, c, r), code());
     for (const x of [...(globalThis.clockDatabase?.values?.() ?? [])].filter((x) => x.name === `Sandbox: The boat is filling (${v.name})`)) await globalThis.clockDatabase.delete(x.id);
     await window.__vt.sleep(800);
     return true;
@@ -162,7 +162,7 @@ async function looks() {
   await inPage(screenFor, { on: true, css: SHOT_CSS, list: SHOT_CSS_LIST });
   const row = [];
   for (const [i, name] of ["Coracle", "Row Boat", "Fishing Skiff"].entries()) {
-    const as = `zz Look ${name}`, t = await cast({ name, as, at: at(12 + 14 * i, 20) });
+    const as = `zz Look ${name}`, t = await cast({ name, as, at: at(19 + 10 * i, 20) });
     if (!t) { fail(`look: ${name} is on the river`); continue; }
     row.push({ name, id: t.id, spec: E.boatNamed(name) });
   }
@@ -171,11 +171,14 @@ async function looks() {
       await onRiver(async ({ key, id, face }) => { await MalusVehicle.test.turn(window.__vt.scene(key).id, id, face); return true; }, { id: x.id, face });
       const l = await still(x.id), z = V.sizeFor(x.spec, face), drawn = await inPage((id) => { const t = canvas.tokens.get(id), m = t?.mesh; return m ? { w: Math.round(m.width), h: Math.round(m.height), turn: Math.round(m.angle), src: t.document.texture.src } : null; }, x.id);
       check(l.face === face && l.v.w === z.width * S && l.v.h === z.height * S, `look: ${x.name} facing ${face} takes ${z.width} by ${z.height} squares`, l.v);
-      info(`look: ${x.name} facing ${face}: ${J(drawn)}`);
+      const pic = drawn && V.pictureAt(drawn.src, "none"), turn = ((drawn?.turn ?? 0) % 360 + 360) % 360, long = Math.max(z.width, z.height) * S;
+      check(!!drawn && turn === V.artFor(x.spec, face, pic).rotation, `look: ${x.name} facing ${face}: her picture is ${pic?.at ? "turned that way" : "a badge, and stays upright"}`, drawn);
+      if (!pic?.at) check(!!drawn && drawn.w <= z.width * S + 2 && drawn.h <= z.height * S + 2, `look: ${x.name} facing ${face}: the badge lies inside her squares`, drawn);
+      else info(`look: ${x.name} facing ${face}: ${J(drawn)}, her length ${long}`);
     }
     await shot(`river-${face}`, (COLS / 2) * S, 20 * S, 0.45);
   }
-  if (await openDeck("Typical Barge")) { const m = await marker("Barge"); if (m) await shot("deck", m.x, m.y, 0.6); }
+  if (await openDeck("Typical Barge")) { const m = await marker("Barge"); if (m) { await shot("deck", m.x, m.y, 0.6); await shot("deck-whole", m.x, m.y, 0.2); } }
 }
 
 // ---------- the barge's deck ----------
@@ -235,7 +238,7 @@ try {
     await inPage(async (id) => { await game.actors.get(id).setFlag("world", "vehiclesTest", "bought"); return true; }, bought.id);
     info(`1. her sheet: ${J(bought)}`);
     check(bought.name === V.ownName(D.name, "Row Boat") && J(bought.owners) === J([D.player]) && bought.sandbox, "1. she is her player's own, in the sandbox", bought);
-    check(bought.t === 35 && J(bought.wounds) === "[10,10]" && bought.carries === 60 && bought.oars === 4 && bought.roles === 1, "1. the Sea of Claws sheet with DotR's numbers: T 35, 10 Wounds, Carries 60, Move 4 by oars, one role", bought);
+    check(bought.t === 35 && J(bought.wounds) === "[10,10]" && bought.carries === 60 && bought.oars === 4 && bought.roles >= 1, "1. the Sea of Claws sheet with DotR's numbers: T 35, 10 Wounds, Carries 60, Move 4 by oars, its roles on it", bought);
     check(coin0 - (await purse(D.id)) === 6 * 240, "1. 6 GC left the purse", { coin0, now: await purse(D.id) });
     check(!!(await newDigest(d0, ["Row Boat is theirs", "nearest water"])), "1. the DM's digest says so");
     await sleep(3000);

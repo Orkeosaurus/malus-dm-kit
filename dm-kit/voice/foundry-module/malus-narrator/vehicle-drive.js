@@ -15,7 +15,7 @@ import { first, overlap } from "./aboard-engine.js";
 import { besideSpots, stopsFeet, wallBetween } from "./mount-engine.js";
 import * as Boats from "./boat-engine.js";
 
-export const BUILD = "vehicles #131 B3 2026-12-25 h";
+export const BUILD = "vehicles #131 B3 2026-12-25 i";
 export const FLAG = "malusVehicle";  // TOKEN: {driver, lent, face, and in a fight loose, walks, rammed, tried: vehicle-wreck.js}; an owned one's ACTOR: stateOf() below
 export const TEAM = "malusTeam";     // a hitched animal's or a bearer's TOKEN: {vehicle: its token's id, slot, own: {width, height}, hand}
 const num = (v, d = 0) => (Number.isFinite(Number(v)) ? Number(v) : d);
@@ -83,7 +83,7 @@ export const pictureOf = (spec) => PICTURES[spec?.name] ?? (spec?.water ? null :
 // what is known of the picture a token wears now; of one somebody chose themselves, only the way it points
 export function pictureAt(src, points) {
   const file = (s) => { try { return lc(decodeURIComponent(s)); } catch { return lc(s); } };
-  return KNOWN.find((p) => file(p.img) === file(src)) ?? { points: isFace(points) ? points : "n" };
+  return KNOWN.find((p) => file(p.img) === file(src)) ?? { points: isFace(points) || points === "none" ? points : "n" };
 }
 // the one role on a made vehicle's sheet: who drives it, or who carries it
 export const ROLE = { animals: { name: "Driver", type: "vehicleRole" }, people: { name: "Bearer", type: "vehicleRole" } };
@@ -171,7 +171,9 @@ export function seatTurned(seat, size, from, to) {
 // How its picture (pictureOf, pictureAt) is drawn: the token's rotation, the scale over the size Foundry gives it (the
 // largest whose whole picture, unturned, fits the token's box), and the point of it that sits on the box's middle. A
 // known piece: its body as large as the vehicle's squares hold. Another: the whole picture, the same size either way round.
+// One that shows no heading (points "none", a badge or a side view, as the Sea of Claws' boats wear) is never turned.
 export function artFor(spec, face, pic) {
+  if (pic?.points === "none") return { rotation: 0, scale: 1, x: 0.5, y: 0.5 };
   const turn = (FACES.indexOf(face) - FACES.indexOf(isFace(pic?.points) ? pic.points : "n") + 4) % 4, rotation = turn * 90;
   if (!pic?.at) return { rotation, scale: turn % 2 ? spec.l / spec.w : 1, x: 0.5, y: 0.5 };
   const [w, l] = pic.at, box = sizeFor(spec, face), fits = Math.min(box.width / w, box.height / l);
