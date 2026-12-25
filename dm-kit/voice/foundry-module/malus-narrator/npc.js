@@ -31,7 +31,7 @@ import { FLAG as MOVE_FLAG, bonusOf as moveBonus } from "./move-limit-engine.js"
 import { turnLineFor as nemesisLine } from "./nemesis.js";   // a greenskin leader's nemesis traits and Luck (#98)
 import { mountOf } from "./stack.js";   // a rider stands on its mount's squares (mounts #111 Build 2)
 
-export const BUILD = "npc-state 2026-12-25 a, one measure of reach for Engaged and the turn sheet, by where the tokens stand (#133), a vehicle's move (#131)";
+export const BUILD = "npc-state 2026-12-25 a, one measure of reach for Engaged and the turn sheet, by where the tokens stand (#133), an announced killing blow on the turn sheet (#113), a vehicle's move (#131)";
 const BRIDGE = "http://127.0.0.1:30777";
 export const FLAG = "malusState";
 export const ENGAGED = "malusEngaged";
@@ -461,7 +461,9 @@ export function turnSheet(td, opts) {
   const sheet = R.turnSheet(sheetFacts(td, opts));
   // a kept greenskin leader (#98): his trait names and Luck, from the DM Helper's record for this map's space
   const nem = nemesisLine(sceneSpace(td.parent), [td.name], { card: td.flags?.world?.malusLook?.card, actor: td.actorLink ? td.actor?.name : "" });
-  return nem ? `${sheet} ${nem}` : sheet;
+  let threat = "";      // a killing blow it has announced at a PC who lies Unconscious (#113, fight-finish.js)
+  try { threat = globalThis.MalusFight?.threatLine?.(td) ?? ""; } catch (e) { console.warn("Malus NPC | a threat", e); }
+  return [sheet, nem, threat].filter(Boolean).join(" ");
 }
 // The sheets for the NPC turns that come before the next PC's turn (allied NPCs and hirelings get none: section 6)
 export function sheetsFor(combat, opts = {}) {

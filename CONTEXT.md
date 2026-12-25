@@ -367,8 +367,9 @@ _Avoid_: filter, censor, the guard (that one stops a GM window from moving a PC'
 
 **The MAGI**:
 The kit's three AI minds, named after Evangelion's MAGI, one name per model: a job takes the name of the mind that
-runs it (spec #112). The names are Dustin's alone (Check Malus, the usage report); players see "The DM", "Rules
-clerk" and "Table help". The practice stand-ins and judge are outside the MAGI, and code is no mind.
+runs it (spec #112). In their daily jobs the names are Dustin's alone (Check Malus, the usage report): players see
+"The DM", "Rules clerk" and "Table help". In a vote players see "MAGI" and the name of a mind that dissents. The
+practice stand-ins and judge are outside the MAGI, and code is no mind.
 _Avoid_: the AIs, the models, the helpers
 
 **Melchior 1**:
@@ -399,8 +400,29 @@ _Avoid_: the overlay, the dashboard
 
 **The MAGI feed**:
 `panel\logs\magi.json`, which the bridge writes for that board: each mind's state and a few words, the last finished
-jobs, the emergencies. Words only: never what anybody typed, rolled or was told (2026-12-23, spec #112 Build 2).
+jobs, the emergencies, the last vote. Words only: never what anybody typed, rolled or was told (2026-12-23, spec #112
+Build 2), but for a vote on a death or a ruling, which it holds in full; a plot vote is in it as a count.
 _Avoid_: the log (that is `usage.jsonl`: one line for each finished job, with its tokens)
+
+**Vote** (the MAGI vote, spec #113):
+The three minds weighing a call the DM alone would make: a death it would choose, a ruling the books don't cover, a
+major plot turn. Two of three win and bind the DM; when all three differ Balthasar decides
+(`dm-kit/panel/magi_vote.py`, `bridge_vote.py`). A plot vote is never shown.
+_Avoid_: poll, consensus, decision (what Dustin makes)
+
+**Seat**:
+A mind's place in the vote. Casper's is the DM's own pick, so nobody is asked for it; Melchior's is held by Opus until
+the local model runs.
+_Avoid_: role, voter
+
+**Stop**:
+One mind ending a vote alone, or striking one option, by pointing at something above it: a rulebook page, Rule Zero, the
+table agreement. Code looks the words up; not found, the stop is thrown away.
+_Avoid_: veto, block
+
+**Dissent**:
+The losing mind's reason, kept with the result and shown to players in one line when it holds no secret.
+_Avoid_: objection, minority report
 
 **Verdict** (on the MAGI board):
 How a finished job counts there: approval (done), opposite (failed or refused), reservation (kept for later),

@@ -190,18 +190,30 @@ answers in the chat and out loud through the narrator voice (issue #25, Builds 1
   written to the file) and `POST /fight {"mode": "tutorial", "kill": true}` ends the desk's process
   mid-fight, so the DM takes the fight back.
 
+- **The MAGI vote (built 2026-12-24, brief `project-files/briefs/magi-vote.md`, issue #113):** a death the DM alone
+  would decide, a ruling the books don't cover or a major plot turn goes to a vote. The DM's own pick is one voice; Haiku
+  and Opus (`magi_vote.py`, one fresh call each, out together) are the two others; two of three win and bind the DM. The
+  DM calls it with the DM Helper's `magi` action, and a foe's blow at an Unconscious character calls it by itself (the
+  narrator module's `fight-finish.js`): a killing blow then lands only on that foe's next Turn, after a warning. It takes 15
+  seconds at most, and then the DM's own pick stands (a foe's blow is then rolled as it was written). Players see one line for a death or a ruling. **A plot vote is a
+  secret:** its words are in `panel\logs\magi-votes.jsonl` alone, so don't read that file if you play. Switches in
+  `magi-config.json`, one for the sandbox (`tutorial`) and one for the campaign: `off`, `watch` (votes run and are logged,
+  the DM's pick stands, nobody sees anything) or `on`; `per_night` caps the votes. Check Malus has a row for it.
+
 **The MAGI (since 2026-12-16, spec #112, brief `project-files/briefs/magi-names.md`):** the three AI minds, named
 by the model that runs them, on your side only (Check Malus, `usage_report.py`); players still see "The DM",
-"Rules clerk" and "Table help". A job takes the name of the mind that runs it. Words: `CONTEXT.md`, "The MAGI".
+"Rules clerk" and "Table help". The one place players read the names is the line of a vote (above). A job takes the name of the mind that runs it. Words: `CONTEXT.md`, "The MAGI".
 
 | Mind | Model | Its files here |
 | --- | --- | --- |
 | Melchior 1 | the local model (Gemma 4 E4B) | `local_model.py`, `scribe.py`, `local-config.json` |
+| Melchior's seat in a vote | Opus 5.6, until the local model runs | `magi_vote.py`, `magi-config.json`, `..\hand\magi\` |
 | Balthasar 2 | Haiku 5.5 | `gate.py`, `rule_zero.py`, `table_hand.py` (and the scribe's stand-in), `rules_clerk.py`, `roll_desk.py`, `fight_desk.py` |
 | Casper 3 | Sonnet 5.5 | `bridge.py` (`DM_MODEL`), the DM's guide `..\CLAUDE.md` |
 
 The bridge keeps `panel\logs\magi.json` for your "MAGI system" board: what each mind is doing now, its last jobs and
-a failed DM turn, in a few words each. It never holds a typed line, an answer, a roll's result or who whispered.
+a failed DM turn, in a few words each. It never holds a typed line, an answer, a roll's result or who whispered. The one
+exception is the last vote on a death or a ruling, in full (a plot vote is only a count there).
 It is written when something changes (at most twice a second) and every 5 seconds as a sign of life; the board drops one
 older than 15 seconds and then guesses from the bridge's own state. Code: `magi.py` (words, file), `bridge_magi.py`.
 

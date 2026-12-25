@@ -42,22 +42,25 @@ The MAGI (2026-12-16, spec #112, brief project-files/briefs/magi-names.md): each
 model ran it (MINDS: Casper 3 is Sonnet, the story DM; Balthasar 2 is Haiku, the table hand, gatekeeper and desks).
 Under each mode's heading a "MAGI:" line gives each mind's calls and dollars, and the end gives the night by mind.
 Melchior 1, the local model, runs on the PC and costs no Claude usage. The practice stand-ins and judge are outside
-the MAGI, and code (blows) is no mind. usage.jsonl is unchanged: its lines already carry the model.
+the MAGI, and code (blows) is no mind. usage.jsonl is unchanged: its lines already carry the model. The MAGI vote's calls
+(kinds "magi:melchior" and "magi:balthasar", bridge_vote.py, #113) belong to the seat that was asked, whichever model holds
+it, and have a line of their own.
 """
 import datetime as dt
 import json
 import os
 import sys
 
-# Dollars per million tokens, API list prices (2026-11-20). Sonnet 5.5 is the DM's model. The five-minute cache
+# Dollars per million tokens, API list prices (2026-11-20; Opus 5.6's looked up 2026-12-24). Sonnet 5.5 is the DM's model. The five-minute cache
 # write is the usual 1.25 times input; Claude Code says per request which one it wrote.
 PRICES = {
     "sonnet": {"input": 2.00, "output": 10.00, "cache_read": 0.10, "cache_write_1h": 4.00, "cache_write_5m": 2.50},
     "haiku": {"input": 0.10, "output": 0.50, "cache_read": 0.01, "cache_write_1h": 0.20, "cache_write_5m": 0.125},
+    "opus": {"input": 4.00, "output": 20.00, "cache_read": 0.20, "cache_write_1h": 8.00, "cache_write_5m": 5.00},
 }
 # The mind that runs each model (the MAGI, spec #112): a job takes the name of the mind that runs it, so a job moved to
 # another model changes name by itself, and a model change is one line here. A model with no row keeps its own name.
-MINDS = {"sonnet": "Casper 3 (Sonnet)", "haiku": "Balthasar 2 (Haiku)"}
+MINDS = {"sonnet": "Casper 3 (Sonnet)", "haiku": "Balthasar 2 (Haiku)", "opus": "Melchior's seat (Opus)"}
 MELCHIOR = "Melchior 1 (local model)"     # runs on the PC: no Claude usage, no line in usage.jsonl
 HAND = "hand:"            # the table hand's kinds (table_hand.py)
 WARM = {"gate": "gate", "rulezero": "Rule Zero check"}      # the warm Haikus of gate.py, counted with them
@@ -65,6 +68,7 @@ FIGHT = "fight:"          # the fight desk's turns (fight_desk.py); its close li
 FIGHT_HOW = (("ended", "ended"), ("handback", "handed back"), ("failed", "failed"))
 PRACTICE = "practice:"    # practice nights (practice.py, #100): practice:stand-in, practice:judge
 BLOW = "blow"             # routine blows told by code (blows.py, #88): one line per attack result, no tokens
+VOTE = "magi:"            # a seat's call in a MAGI vote (bridge_vote.py, #113): magi:melchior, magi:balthasar
 ROLL = "roll:"            # the roll desk's tellings (roll_desk.py): roll:tell, roll:back
 TURN_KINDS = ("player", "roll", "raw", "alert", "quiet", "handover", "startup", "fix")
 PLAYER_KINDS = ("player", "roll", "raw")   # a turn that answers someone at the table
@@ -117,7 +121,7 @@ def mind_of(model):
     return next((n for k, n in MINDS.items() if m and k in m), None)
 
 
-def _tally_mind(s, rec, total, default=None):
+def _tally_mind(s, rec, total, default=None, seat=None):
     """One call into its mode's tally by mind (the MAGI line): calls and dollars, or unpriced. A line with no model
     counts under default's mind (a DM turn: Sonnet, as price_of has it); with no default it made no call (a desk's
     hourly cap, a telling that never got its turn) and is not counted."""
@@ -125,6 +129,8 @@ def _tally_mind(s, rec, total, default=None):
     if not model:
         return
     key = mind_of(model) or str(model)
+    if seat and not key.startswith(seat):                 # Balthasar's seat on Sonnet is no job of Casper's
+        key = f"{seat}'s seat ({next((k.capitalize() for k in PRICES if k in model.lower()), model)})"
     m = s.setdefault("minds", {}).setdefault(key, {"calls": 0, "dollars": 0.0, "unpriced": 0})
     m["calls"] += 1
     if total is None:
@@ -179,6 +185,9 @@ def summarize(lines):
             continue
         if kind.startswith(ROLL):
             _roll(s, rec, kind[len(ROLL):])
+            continue
+        if kind.startswith(VOTE):
+            _vote(s, rec, kind[len(VOTE):].capitalize())
             continue
         if kind == BLOW:                                 # a fight's attack result (#88): told by code, or the holder's
             b = s.setdefault("blows", {"told": 0, "lines": 0, "holder": 0, "why": {}})
@@ -410,6 +419,20 @@ def _roll(s, rec, how):
         r["dollars"] += total
 
 
+def _vote(s, rec, seat):
+    """One seat's call in a MAGI vote (never a DM turn)."""
+    v = s.setdefault("votes", {}).setdefault(seat, {"calls": 0, "failed": 0, "seconds": 0.0, "dollars": 0.0, "unpriced": 0})
+    v["calls"] += 1
+    v["failed"] += 1 if rec.get("failed") else 0
+    v["seconds"] += rec["seconds"] if isinstance(rec.get("seconds"), (int, float)) else 0.0
+    total, _ = cost(rec)
+    _tally_mind(s, rec, total, seat=seat)
+    if total is None:
+        v["unpriced"] += 1
+    else:
+        v["dollars"] += total
+
+
 def _k(n):
     return f"{n / 1e6:.2f}M" if n >= 1e6 else f"{round(n / 1000)}K"
 
@@ -541,6 +564,10 @@ def render(summary, title, do=None):
                 lines.append(f"    quiet table: {h['quiet_saved']} of {h['jobs']['quiet']} nudge(s) answered QUIET, "
                              f"so the DM had no turn for them")
             grand += h["dollars"]
+        for seat, v in sorted((s.get("votes") or {}).items(), reverse=True):
+            lines.append(f"  MAGI vote, {seat}'s seat: {v['calls']} call(s), {v['failed']} failed, average "
+                         f"{v['seconds'] / v['calls']:.1f} s; API-equivalent {_mind_dollars(v)}")
+            grand += v["dollars"]
         pr = s.get("practice")
         if pr:
             calls = ", ".join(f"{k} {v}" for k, v in sorted(pr["calls"].items()))

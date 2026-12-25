@@ -24,6 +24,10 @@ Learned in the six PC runs of driven vehicles Build 1 (12-24, [[vehicles-b1-buil
   (`vehicle.js` `pinPicture`).
 - **Changing a character's advances opens the system's Experience dialog** and hangs in a window nobody watches: pass
   `skipExperienceChecks: true`.
+- **A Condition coming off fires `updateActiveEffect` first** (written down to 0, then deleted), so code that acts on "Broken was
+  updated" acts as it ends (#131 B2: a calmed horse bolted again). Act only when `conditionValue` went up (`vehicle-wreck.js` `grew`).
+- **`createEmbeddedDocuments` can hand documents back in another order** than asked: find them by name or type, not by place.
+- An NPC with no advances in Drive rolls a Drive Test for its Turn's driving too, so a PC test's set dice need one more.
 - A sheet put in the Build bin keeps its flags under `buildBin`: find a binned one by its id.
 - The Encumbrance penalty on a vehicle is a plain number (28 for -28).
 

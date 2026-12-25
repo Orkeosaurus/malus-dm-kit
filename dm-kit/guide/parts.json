@@ -895,6 +895,19 @@
    ]
   },
   {
+   "file": "guide/rules/magi.md",
+   "when": "you alone would decide a PC's death with no roll, a ruling the books don't cover or a major plot turn (with `magi`), or a foe's blow waited for a vote (code brings this).",
+   "event": [
+    "magi_vote"
+   ],
+   "tool": [
+    "DM Helper/magi"
+   ],
+   "words": [
+    "magi"
+   ]
+  },
+  {
    "file": "guide/rules/tainted-fight.md",
    "when": "a fight with a creature that has the Corruption trait ended and a `[Fight's end, ... Tainted:` line names who had contact (code brings this).",
    "event": [

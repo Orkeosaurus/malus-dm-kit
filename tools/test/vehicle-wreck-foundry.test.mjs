@@ -163,17 +163,25 @@ test("a dead driver, a Broken horse, fire: what the team does; a mount trained f
   game.combats.length = 0;
   r = await coachOut("Heath");
   c = combat(r.f, [r.d, r.p]);
-  V.test.throws([4]);
+  V.test.throws([4, 4]);   // one to spare: a second bolt would have its die
   await r.team[0].actor.addCondition("broken"); await wait(60);
   assert.match(said.at(-1), /Heath horse 1 is Broken and bolts in harness.*32 yards \(a run\)/, "from standing, as fast as it goes");
   await turn(c, r.p); await turn(c, r.d, 2);
   await click(dustin, gundrik, "vhand", r.v);
   assert.match(await handlers.vehicle_hand({ entry: given.at(-1), actor: gundrik, result: { ok: true, sl: 0 } }), /Heath horse 1 is Broken no more/);
+  await wait(80);
+  assert.equal(loose(r.v), null, "and it stays in hand: Broken coming off frightens nobody");
+  await r.team[0].actor.addCondition("broken", 2); await wait(60);
+  assert.ok(loose(r.v), "Broken anew, it bolts anew");
+  V.test.throws([4]);
+  assert.match(await V.wreck.line("in hand", { vehicle: r.v.name }, { scene: r.f, pick: (list, name) => ({ hit: list.find((t) => t.name === name) }) }), /^ok: /);
+  await wait(80);
+  assert.equal(loose(r.v), null, "two of it taken off at once, the same");
 
   game.combats.length = 0;
   r = await coachOut("Moor");
   combat(r.f, [r.d, r.p]);
-  V.test.throws([4]);
+  // the die to spare is this one's
   await r.team[1].actor.addCondition("ablaze"); await wait(80);
   assert.ok(r.team[1].actor.statuses.has("broken"));
   assert.match(said.join(" "), /Moor horse 2 is struck by fire and Broken/);
@@ -184,6 +192,16 @@ test("a dead driver, a Broken horse, fire: what the team does; a mount trained f
   await V.team(r.f.id, r.v.id, [calm.id, other.id]);
   await calm.actor.addCondition("ablaze"); await wait(60);
   assert.equal(loose(r.v), null);
+
+  // Broken twice before it was harnessed: one of them off is no fright, one more is
+  const shy = token(r.f, horse("Fen filly"), 500, 1100);
+  await shy.actor.addCondition("broken", 2);
+  await V.team(r.f.id, r.v.id, [shy.id]);
+  V.test.throws([4]);
+  await shy.actor.removeCondition("broken"); await wait(80);
+  assert.equal(loose(r.v), null);
+  await shy.actor.addCondition("broken"); await wait(60);
+  assert.ok(loose(r.v));
 });
 
 test("running someone down: the player drives at a target straight ahead; Drive against Dodge; the collision's sum as Damage", async () => {
