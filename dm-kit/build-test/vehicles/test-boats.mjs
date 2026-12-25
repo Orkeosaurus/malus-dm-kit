@@ -191,7 +191,7 @@ async function openDeck(name) {
   return { said, ...got };
 }
 const marker = (name) => onMap(DECK, ({ key, name }) => { const s = window.__vt.scene(key), v = s.tokens.find((t) => MalusVehicle.isDeck(t) && !t.hidden && t.name.includes(name)), a = v?.actor, st = a?.system.status, mv = a?.system.details.move; return v ? { id: v.id, name: v.name, x: v._source.x, y: v._source.y, gs: s.grid.size, w: v._source.width, h: v._source.height,
-  sheet: { t: Number(a.system.characteristics.t.value), wounds: Number(st.wounds.max), carries: Number(st.carries.max), sail: Number(mv.sail?.value), gc: Number(a.system.details.price?.gc) } } : null; }, { name });
+  sheet: { t: Number(a.system.characteristics.t.value), wounds: Number(st.wounds.max), now: Number(st.wounds.value), carries: Number(st.carries.max), sail: Number(mv.sail?.value), gc: Number(a.system.details.price?.gc) } } : null; }, { name });
 // a token of this deck set down so many squares from the marker
 const byTiller = (m, id, dc, dr) => onMap(DECK, async ({ key, id, x, y }) => { const t = window.__vt.scene(key).tokens.get(id); await t.update({ x, y }, { malusStack: true, malusMount: true, malusAboard: true, animate: false }); await window.__vt.sleep(800); return { x: t._source.x, y: t._source.y }; }, { id, x: m.x + dc * m.gs, y: m.y + dr * m.gs });
 const onDeck = (id) => onMap(DECK, ({ key, id }) => window.__vt.box(window.__vt.of(window.__vt.scene(key), id)), { id });
@@ -551,7 +551,7 @@ try {
   await step(11, "the patrol boat's numbers", async () => {
     const o = await openDeck("Patrol Boat");
     const m = o && await marker("Patrol Boat");
-    check(!!m && m.sheet.t === 60 && m.sheet.wounds === 120 && m.sheet.carries === 80 && m.sheet.sail === 9 && m.sheet.gc === 655, "11. DotR's: T 60, 120 Wounds, Carries 80, Move 9 by sail, 655 GC", m);
+    check(!!m && m.sheet.t === 60 && m.sheet.wounds === 120 && m.sheet.now === 120 && m.sheet.carries === 80 && m.sheet.sail === 9 && m.sheet.gc === 655, "11. DotR's: T 60, 120 Wounds, Carries 80, Move 9 by sail, 655 GC", m);
   });
 
   await step(12, "nothing of the boats' code failed in the table's window", async () => {
