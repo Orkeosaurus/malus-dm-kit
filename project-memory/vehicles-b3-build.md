@@ -6,8 +6,8 @@ metadata:
 ---
 
 Thread "Build driven vehicles Build 3 (river boats)", on Dustin's "Swarm it" (12-25 18:23Z). **CODED and PUSHED 12-25, NOT on
-main, NOT tested in Foundry** (branch `claude/project-thread-8stt0v`, main 38560bd merged in). Built on Opus 5.6. The PC test
-waits for his yes on the card and for its turn: after #131 Build 2, the MAGI vote and the turn sheet fix #133. Merge the newest
+main, NOT tested in Foundry** (branch `claude/project-thread-8stt0v`, main 2779e6a merged in). Built on Opus 5.6. The PC test
+waits for his yes on the card and for its turn: after the MAGI vote and the turn sheet fix #133 (Build 2 passed 12-25). Merge the newest
 main first; a push of game files to main goes live by itself, so not before that.
 
 **Checked in the cloud:** 2,571 node tests; panel suite 2,083 with one timing slip under load (a different test each time, each
