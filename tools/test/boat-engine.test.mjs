@@ -23,8 +23,10 @@ test("the river book's numbers go on the sheet, the patrol boat's too", () => {
   assert.deepEqual([row, skiff, barge, large, patrol].map(facts), [[6, 60, 4, 35, 10], [45, 120, 6, 40, 20], [225, 300, 8, 45, 60], [445, 500, 6, 45, 90], [655, 80, 9, 60, 120]]);
   assert.equal(patrol.ap, 1);
   assert.deepEqual(facts(coracle), [2, 5, 3, 25, 10], "Sea of Claws");
-  const n = E.numbersOf(patrol);
-  assert.deepEqual([n.characteristics.t.initial, n.status.wounds.max, n.status.carries.max, n.details.price.gc, n.details.move.sail.value], [60, 120, 80, 655, 9]);
+  const n = E.numbersOf(barge);
+  assert.deepEqual([n.characteristics.t.initial, n.status.wounds.max, n.status.carries.max, n.details.price.gc, n.details.move.sail.value], [45, 60, 300, 225, 8]);
+  // the patrol boat's own sheet stores 75, 125 and 390, and its Armoured and Sturdy make them 120, 80 and 655
+  assert.deepEqual(E.numbersOf(patrol), { characteristics: { t: { initial: 60, advances: 0, modifier: 0 } }, details: { move: { sail: { value: 9 } } }, status: { wounds: { value: 120 } } });
   assert.deepEqual([row.w, row.l], [2, 5], "ten yards long, a third as wide");
   assert.deepEqual(E.BOATS.filter((b) => b.deck), [barge, large, patrol]);
 });
@@ -232,4 +234,10 @@ test("her pace on a map is worded with the river's share, and her quickest way i
   assert.equal(E.B.pace("Otter", 8, "s"), "Otter: 8 yards a Round (10.4 with the river, 5.6 against it)");
   assert.equal(E.B.pace("Otter", 8, null), "Otter: 8 yards a Round");
   assert.deepEqual(["Row Boat", "Fishing Skiff", "Patrol Boat"].map((n) => E.paceMost(E.BOATS.find((b) => b.name === n))), [4, 6, 9]);
+});
+
+test("a boat's own badge shows no heading: it is never turned nor drawn larger, whichever way she faces", () => {
+  const badge = V.pictureAt("modules/some-boats/ship.webp", "none");
+  for (const face of ["n", "e", "s", "w"]) assert.deepEqual(V.artFor(row, face, badge), { rotation: 0, scale: 1, x: 0.5, y: 0.5 }, face);
+  assert.equal(V.artFor(row, "e", V.pictureAt("my-boat.webp", "n")).rotation, 90, "one somebody chose, drawn from above, is turned");
 });

@@ -242,9 +242,10 @@ export const onAsk = (m, { pc }) => Wreck.inTurn(async () => {
 // ---------------------------------------------------------------- made from her sheet, and put on a map
 const deep = (to, from) => { for (const [k, x] of Object.entries(from)) to[k] = x && typeof x === "object" && !Array.isArray(x) ? deep({ ...(to[k] && typeof to[k] === "object" ? to[k] : {}) }, x) : x; return to; };
 // A boat's create data, before Actor.create (vehicle.js dress): DotR's numbers where the sheet has others, the squares she takes,
-// her own sheet's picture, and one role, for the same reason a cart gets one
+// her own sheet's picture (a badge with a ship's side on it: it shows no heading and is never turned), and a role when her sheet
+// has none, for the same reason a cart gets one
 export function dress(data, spec) {
-  const pt = data.prototypeToken ?? {}, z = V.sizeFor(spec, "n"), src = pt.texture?.src || data.img, points = data.flags?.world?.[V.FLAG]?.art ?? "n", art = V.artFor(spec, "n", { points });
+  const pt = data.prototypeToken ?? {}, z = V.sizeFor(spec, "n"), src = pt.texture?.src || data.img, points = data.flags?.world?.[V.FLAG]?.art ?? "none", art = V.artFor(spec, "n", { points });
   data.system = deep({ ...(data.system ?? {}) }, E.numbersOf(spec));
   data.prototypeToken = { ...pt, width: z.width, height: z.height, rotation: art.rotation, lockRotation: false, texture: { ...(pt.texture ?? {}), src, fit: "contain", scaleX: art.scale, scaleY: art.scale, anchorX: 0.5, anchorY: 0.5 },
     flags: { ...(pt.flags ?? {}), world: { ...(pt.flags?.world ?? {}), [V.FLAG]: { face: "n" } }, wfrp4e: { ...(pt.flags?.wfrp4e ?? {}), hidePassengers: true } } };

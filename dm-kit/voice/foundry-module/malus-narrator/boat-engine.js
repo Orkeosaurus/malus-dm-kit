@@ -8,7 +8,7 @@
 //   - the panel's buttons, and the lines the table and the DM's digest hear (what a wrong call gets back stands where it is read)
 // A boat's state lies on its sheet, world.malusBoat (stateOf). A boat's lines call it "she", as the river does.
 
-export const BUILD = "boats #131 B3 2026-12-25 b";
+export const BUILD = "boats #131 B3 2026-12-25 d";
 export const FLAG = "malusBoat";
 const num = (v, d = 0) => (Number.isFinite(Number(v)) ? Number(v) : d);
 const r1 = (n) => Math.round(num(n) * 10) / 10;
@@ -29,7 +29,7 @@ export const BOATS = [
   { name: "Fishing Skiff", sheet: "Skiff", w: 3, l: 8, sail: { move: 6, hands: 1 }, oars: { move: 3, hands: 2 }, crew: 3, gc: 45, carries: 120, t: 40, wounds: 20, rarity: "common" },
   { name: "Typical Barge", sheet: "Barge", w: 1, l: 1, deck: true, sail: { move: 8, hands: 1 }, crew: 4, gc: 225, carries: 300, t: 45, wounds: 60, rarity: "common" },
   { name: "Large Barge", sheet: "Large Barge", w: 1, l: 1, deck: true, sail: { move: 6, hands: 1 }, crew: 4, gc: 445, carries: 500, t: 45, wounds: 90, rarity: "scarce" },
-  { name: "Patrol Boat", sheet: "Patrol Boat", w: 1, l: 1, deck: true, sail: { move: 9, hands: 1 }, crew: 6, gc: 655, carries: 80, t: 60, wounds: 120, ap: 1, rarity: "rare" },
+  { name: "Patrol Boat", sheet: "Patrol Boat", w: 1, l: 1, deck: true, sail: { move: 9, hands: 1 }, crew: 6, gc: 655, carries: 80, t: 60, wounds: 120, ap: 1, traits: true, rarity: "rare" },
 ].map((b) => ({ water: true, pull: "crew", min: 0, max: 0, wheels: 0, enc: 0, ...b }));
 export const PACK = "wfrp4e-soc.actors", PACK_TITLE = "Sea of Claws";
 const NAMES = { "Coracle": "coracles?", "Row Boat": "row(?:ing)?[\\s-]*boats?", "Fishing Skiff": "(?:fishing\\s+)?skiffs?", "Typical Barge": "(?:(?:typical|river)\\s+)?barges?",
@@ -44,11 +44,14 @@ export const waysOf = (spec) => ["sail", "oars"].filter((how) => spec?.[how]);
 export const paceMost = (spec) => Math.max(0, ...waysOf(spec).map((how) => num(spec[how].move)));
 export const SKILL = { sail: "Sail", oars: "Row" };
 export const ROLE = { name: "Crew", type: "vehicleRole" };
-// what is written on a sheet made from the book's own, where DotR's table differs (Foundry update data)
+// What is written on a sheet made from the book's own, where DotR's table differs (Foundry update data). traits: her own sheet
+// comes to DotR's Wounds, Carries and price by itself, from smaller ones and its Armoured and Sturdy: those three stay as they are
+// (written over, they were raised a second time: read on the PC, 2026-12-25)
 export function numbersOf(spec) {
   const move = Object.fromEntries(waysOf(spec).map((how) => [how, { value: spec[how].move }]));
-  return { characteristics: { t: { initial: spec.t, advances: 0, modifier: 0 } }, details: { move, price: { gc: spec.gc, ss: 0, bp: 0 } },
-    status: { wounds: { value: spec.wounds, max: spec.wounds }, carries: { max: spec.carries } } };
+  const t = { initial: spec.t, advances: 0, modifier: 0 }, wounds = { value: spec.wounds };
+  if (spec.traits) return { characteristics: { t }, details: { move }, status: { wounds } };
+  return { characteristics: { t }, details: { move, price: { gc: spec.gc, ss: 0, bp: 0 } }, status: { wounds: { ...wounds, max: spec.wounds }, carries: { max: spec.carries } } };
 }
 
 // ---------------------------------------------------------------- water
