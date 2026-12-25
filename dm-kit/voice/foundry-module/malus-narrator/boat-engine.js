@@ -8,7 +8,7 @@
 //   - the panel's buttons, and the lines the table and the DM's digest hear (what a wrong call gets back stands where it is read)
 // A boat's state lies on its sheet, world.malusBoat (stateOf). A boat's lines call it "she", as the river does.
 
-export const BUILD = "boats #131 B3, at sea #132 B3 2026-12-26 b";
+export const BUILD = "boats #131 B3, at sea #132 B3 2026-12-26 c";
 export const FLAG = "malusBoat";
 const num = (v, d = 0) => (Number.isFinite(Number(v)) ? Number(v) : d);
 const r1 = (n) => Math.round(num(n) * 10) / 10;
@@ -449,8 +449,8 @@ export const B = {
   critOff: (v, part, name, words) => `A Critical on ${v}, ${part}: ${name}. It could not be put on her sheet: ${words}`,
   splintersByHand: (v, n) => `Splinters (${n}): sail {op: "struck", boat: "${v}", n: ${n}, damage: ${SPLINTER}}.`,
   critByHand: (v, part) => `A Critical on ${v}: draw \`table {name: "${TABLES[part] ?? TABLES.hull}"}\` and put it on her sheet.`,
-  torn: (v) => `Her sail and rigging are gone: ${v} only drifts until she is rigged again.`,
-  oarless: (v) => `Her oars are gone: ${v} only drifts until she has others.`,
+  torn: (v, other) => `Her sail and rigging are gone: ${v} ${other ? "has only her oars" : "only drifts"} until she is rigged again.`,   // other: she still has another way of going
+  oarless: (v, other) => `Her oars are gone: ${v} ${other ? "has only her sail" : "only drifts"} until she has others.`,
   rudderless: (v) => `Her steering is broken: ${v} is handled at -30 until it is mended.`,
   splinters: (n, texts) => `Splinters (${n}): ${texts.join(" ") || "nobody is there to be struck."}`,
   crewHit: (who, text) => `It strikes ${who} instead. ${text}`,

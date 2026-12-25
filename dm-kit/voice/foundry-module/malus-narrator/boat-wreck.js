@@ -126,6 +126,12 @@ async function drawn(part, spec, a) {
   return { name: item?.name ?? rowName(row), item };
 }
 const rowName = (r) => strip(String(r.name || r.text || r.description || "")).trim();
+// what is broken leaves her another way of going: the oars of one with no sail, the sail of one with no oars. A ship of the sea's
+// ways are her sheet's
+function otherWay(a, broken) {
+  const [other, gone] = { torn: ["oars", "oarless"], oarless: ["sail", "torn"] }[broken] ?? [], spec = specOf(a);
+  return !!other && !stateOf(a)[gone] && !!(spec ? spec[other] : Number(a.system?.details?.move?.[other]?.value) > 0);
+}
 // loc: the part (none: a d100 finds it), "steering" for a broken tiller, which has no table of its own -> the DM's lines
 export async function critical(a, { loc = null, rig = null } = {}) {
   const v = her(a), spec = specOf(a), part = E.partOf(loc ?? E.partAt(await d100("Where the Critical is", a), spec));
@@ -140,7 +146,7 @@ export async function critical(a, { loc = null, rig = null } = {}) {
     try { await a.createEmbeddedDocuments("Item", [data]); } catch (e) { console.warn("Malus boat | a Critical on her sheet", e); lines[0] = B.critOff(v, at, got.name, words); }
   }
   const broken = E.breaks(got.name, at), n = E.ratingIn(words, "Splinters"), holed = E.ratingIn(words, "Holed");
-  if (broken) { await keep(a, { [broken]: true }); lines.push(B[broken](v)); }
+  if (broken) { await keep(a, { [broken]: true }); lines.push(B[broken](v, otherWay(a, broken))); }
   if (n) lines.push(await splinters(a, n, rig));
   if (holed) lines.push(await hole(a, holed));
   return joined(lines);
