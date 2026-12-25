@@ -29,7 +29,7 @@ is left off the tracker unless the DM's `> Combat: start` line names them. Have 
 
 **Not seen live yet:** the desk's `> (quiet)` answer (unit tests only).
 
-**Seen in the PC run, not this build's, filed as #133 (Dustin 12-23 "file as issue"), not placed:** the turn sheets read
+**Seen in the PC run, not this build's, filed as #133 (Dustin 12-23 "file as issue"); causes found and fix coded 12-25 ([[turn-sheet-engaged-build]]):** the turn sheets read
 "Engaged with: nobody" after melee blows (12 of 13 checked sheets in the 12-09 and 12-23 fights; the 12-08 fight was right).
 The bandit told as running out while his token stayed put ("walled off from there") is noted in it.
 

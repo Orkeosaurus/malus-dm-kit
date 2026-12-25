@@ -70,3 +70,4 @@
 - PROJECT REVIEW 12-22: he picked 1, 2, 6, 8 and 10; the other five are not picked (project-review-dec22.md).
 - RULE ZERO CHECK on the DM's words (review item 6, his pick 12-23): "recc" x8 (don't re-ask), spec #127; trial 83% of slips caught, 0.85% clean replies cut; LIVE, PASSED 12-23, practice night and wrong-cut fix PASSED 12-25 (main 80c6800): cuts in sandbox AND campaign; #127 closed (rule-zero-check-build.md, rule-zero-check-design.md).
 - SPLIT bridge.py + fight.js by job (review item 8): LIVE, PASSED 12-23 (main 79f96af8 to 247b30f3; #128 closed): one file a job, bridge_*.py and fight-*.js (split-bridge-fight-design.md).
+- TURN SHEETS "Engaged with: nobody" #133 CODED 12-25 on its branch (mtadqz), PC test after #131 B2 and MAGI vote on his yes (turn-sheet-engaged-build.md).
