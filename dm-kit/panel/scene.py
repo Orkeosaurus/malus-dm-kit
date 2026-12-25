@@ -67,6 +67,12 @@ AWAY_SECONDS = 600       # a login after less time away than this is a reload (F
 JOINED = ("[{pc} ({player}) has just joined. Give them a private catch-up in a whisper block: where the party is, who "
           "{pc} can see (the lines above \"Hidden from\" in {pc}'s In view block below), what has happened since the session "
           "began. Three to five lines.]")
+JOINED_LINE = re.compile(r"^\[(\S.*?) \(.*\) has just joined\. Give them a private catch-up ", re.M)
+
+
+def joined_in(prompt):
+    """The PCs a prompt asks a catch-up for, as its JOINED lines name them."""
+    return JOINED_LINE.findall(str(prompt or ""))
 
 
 class Arrivals:

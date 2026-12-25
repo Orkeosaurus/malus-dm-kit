@@ -6,8 +6,9 @@ pushes, then the PC step. Generic: it knows no campaign, place, PC or player.
 **Status: PUSH 1 BUILT AND ITS TRIAL RUN 2026-12-23** (thread "Build the Rule Zero check on the DM's words"): 38 and
 40 of 47 slips caught, about 1 clean reply in 100 cut ("The trial's numbers" at the end). **PUSH 2 LIVE 2026-12-23**: its
 PC test passed on the first run (checks 0 to 7, main 0d3a7ad), and the switches stand as his card says (sandbox `cut`,
-campaign `watch`, main 388efdf). STILL OWED: one practice night (`--night`), which needs his Gamemaster window open; with
-no wrong cut in it the campaign goes to `cut` and #127 closes. Dustin's yes for the PC step came 2026-12-23 19:34 UTC (card "Yes, in its turn":
+campaign `watch`, main 388efdf). The practice night PASSED 2026-12-25 (37 replies read, none cut), but 3 wrong
+cuts turned up in other builds' sandbox tests: fixed the same day (last section), and the campaign goes to `cut` once that
+fix has passed on the PC. Dustin's yes for the PC step came 2026-12-23 19:34 UTC (card "Yes, in its turn":
 "After the tests already waiting. If it passes, the sandbox cuts slips and the campaign only watches until one practice
 night has no wrong cut."). See "As built (push 2)". What was built otherwise than written here is under "As built" at the
 end. Dustin picked the work
@@ -403,7 +404,7 @@ The chosen way, three readers and a second look by three, over 47 slips and 498 
   10 seconds. One that acts for a player character is taken out of the set (`Book.drop`), and whoever holds the fight
   hears so with its other notices.
 - **Kept hands:** `Z.hand` turns a watch.py event into what a player's own hand did (a token moved, a door, a point spent,
-  a thing gained) when that player's login did it; ten minutes and sixty of them are kept.
+  a thing gained) when that player's login did it; ten minutes of them are kept.
 - **The party** is each login's character and those an "In view" block names whose player has no login. While a guided
   tutorial runs it is the characters its players picked. One that fell to Chaos is in neither list.
 - **Practice nights:** `practice_rule_zero.py` has the report's section and the judge's question. The judge answers `right`,
@@ -431,3 +432,28 @@ Every cut it prints from a real reply is read by hand. Then the switches in `han
   real replies.
 - On `watch` one planted slip was only half found ("Gundrik draws steel" stayed, "and steps between them" went); the same
   line was cut whole twice before. Two votes of three can part like that.
+
+### The practice night, and three wrong cuts elsewhere (12-25)
+
+- **The night** (commit 6dd169b4, 23 minutes, 40 DM turns): 37 replies read, none cut, none left unread, no wrong cut by the
+  judge. Read by hand: no slip in it, so none missed. Reads 0.42 to 1.27 s, median 0.73.
+- **The log of the other builds' sandbox tests** since 12-23 had 16 more reads of the DM's own words, and **3 of them were
+  wrong cuts.** So the campaign stayed on `watch` until they were fixed:
+  - "Gundrik is out of the seat and on the ground." The player had pressed the panel's button to get off the gyrocopter. Code
+    told the DM so; the check was not told.
+  - "You paid 250 GC for the gyrocopter, boarded it and took the controls." and "your panel shows you as Gunner aboard the
+    carrack", both in the private catch-up for a player who had just joined.
+- **What code tells the DM of a character, the check is told too** (`Z.by_code`): the helper's own lines that name one, Wounds,
+  Conditions, things gained or lost, a token a GM login moved. In the DM's own words for it, as "At the table, by code: ...", the
+  newest six beside the players' lines. A fall that code told of (Prone, thrown) is no slip, and one it may have told of
+  ("came down hard with Marten aboard") always gets the second look.
+- **A catch-up is not read** (`turn_joined`, from the prompt's own "has just joined" line): it tells what happened before,
+  which the check has not seen, to one player. It also shared the 2.5 seconds with the reply: with two of them the reply itself
+  was left unread. An exception to decision 5 ("whispers"); every other whisper is read as before.
+- **The past tense is a recap** (`Z._earlier`): "You paid for the cart, climbed onto it" is never cut as said, done, moved or
+  chosen. The game master tells the now in the present tense. "Has" and "feels" are still judged (a made-up past), and so is
+  "Marten has drawn his axe". A session's first reply may hold a recap of the last one, so this matters in the campaign.
+- **Checked on the recorded nights:** the answers of the last six trial runs, scored again with the new code, give the same
+  numbers to the reply: 37 to 40 of 47 slips caught, 2 to 5 of 496 clean replies cut. None of the 59 slips in the case file
+  is told in the past tense but one made-up past ("has"), which is still judged.
+- **For the PC:** checks 9 and 10 of `test-rule-zero-check.mjs` (`--only 1,2,3,9,10`, about 6 minutes).

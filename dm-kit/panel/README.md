@@ -156,7 +156,9 @@ answers in the chat and out loud through the narrator voice (issue #25, Builds 1
   speaks, acts, moves, thinks or chooses for a player character, or tells how a try goes before its roll, is cut.
   Warm Haiku processes read (`rule_zero.py`: three at once, two must find it; three more look again, two must
   say cut), and code does the cutting: it only ever takes words out. They are given what the players said,
-  rolled and did with their own tokens just before. It holds a reply about a second, 2.5 at most, and then the
+  rolled and did with their own tokens just before, and what code told the DM of a character (a craft boarded or
+  left by a panel button, Wounds, a Condition). Two things are never cut: the private catch-up for a player who
+  joins (it is not read) and what is told in the past tense ("You paid for the cart"), a recap. It holds a reply about a second, 2.5 at most, and then the
   reply goes out as written. The DM reads on its next prompt what the table did not see; a reply of which
   nothing is left it writes again, once. A line that acts for a character on a fight's hidden blow lines
   leaves the set. Switches in `hand-config.json` `"rule_zero"`, one for the sandbox and one for the campaign:

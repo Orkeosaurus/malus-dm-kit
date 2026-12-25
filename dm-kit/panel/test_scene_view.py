@@ -13,6 +13,7 @@ import unittest
 
 import bridge as B
 import refresh as RF
+import scene as SC
 import watch as W
 
 GUNDRIK_VIEW = ("[In view of Gundrik, from Foundry (what Dustin's screen shows). Facts, not typed by anyone. "
@@ -279,6 +280,11 @@ class LateJoiner(SceneCase):
         self.table(presence("Sable", "Miri", True))
         self.assertIn(self.JOINED, self.asks(d))
         self.assertNotIn("has just joined", self.asks(d))
+
+    def test_a_prompt_says_whom_its_catch_ups_are_for(self):
+        lines = "\n".join(SC.JOINED.format(pc=pc, player=who) for pc, who in (("Miri", "Sable"), ("Gundrik", "Dustin (Player)")))
+        self.assertEqual(SC.joined_in(f"12:00\n{lines}\n\n[As Miri] hello"), ["Miri", "Gundrik"])
+        self.assertEqual(SC.joined_in("hello"), [])
 
     def test_the_catch_up_carries_what_the_joiner_can_see(self):
         d = self.under_way()

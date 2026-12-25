@@ -191,7 +191,54 @@ class TestHands(unittest.TestCase):
         old, new = {"role": "hand", "t": 100}, {"role": "hand", "t": 650}
         self.assertEqual(Z.keep_hands([old], [new], now=690), [old, new])
         self.assertEqual(Z.keep_hands([old], [new], now=710), [new])
-        self.assertEqual(len(Z.keep_hands([], [{"t": 700, "n": n} for n in range(90)], now=710)), Z.HANDS)
+        self.assertEqual(len(Z.keep_hands([], [{"t": 700, "n": n} for n in range(150)], now=710)), Z.HANDS)
+
+
+class TestByCode(unittest.TestCase):
+    """What code told the DM of a player character (a button pressed on their panel, Wounds, a Condition) the check is told too."""
+
+    def told(self, **ev):
+        return (Z.by_code({"t": 1000, "by": "DM Helper", **ev}, PARTY, now=1001) or {}).get("text")
+
+    def test_a_button_on_a_players_panel(self):
+        got = Z.by_code({"kind": "upkeep", "t": 1000, "by": "DM Helper", "line": "Marten got off  Gyrocopter 1."}, PARTY, now=1001)
+        self.assertEqual(got, {"role": "code", "t": 1000, "text": "Marten got off Gyrocopter 1."})
+        self.assertEqual(Z.given_line(got, PARTY), ("marten", "At the table, by code: Marten got off Gyrocopter 1."))
+        self.assertEqual(self.told(kind="upkeep", urgent="chaos", line="Marten falls to Chaos."), "Marten falls to Chaos.")
+
+    def test_the_sheet_and_the_gms_own_hand_on_the_map(self):
+        pc = {"actor": "Marten Rook (Tutorial)", "actorId": "m", "pc": True, "gm": True, "by": "Gamemaster"}
+        for ev, text in (({"kind": "vital", "field": "wounds", "old": 5, "new": 0}, "Marten Rook: Wounds 5 -> 0 (set by the GM)."),
+                         ({"kind": "condition", "name": "Prone", "added": True}, "Marten Rook is now Prone."),
+                         ({"kind": "item", "name": "Rope", "gained": True}, "Marten Rook gained Rope."),
+                         ({"kind": "move", "token": "Marten Rook (Tutorial)", "from": [0, 0], "to": [9, 0], "dist": 9,
+                           "fromLabel": "the gate", "toLabel": "the well"},
+                          "The GM (Gamemaster) moved Marten Rook 9 yd: the gate -> the well.")):
+            self.assertEqual(self.told(**{**pc, **ev}), text)
+
+    def test_what_is_no_news_of_a_pc(self):
+        for ev in ({"kind": "upkeep", "line": "A day passes. Wages are due."}, {"kind": "upkeep", "line": ""},
+                   {"kind": "vital", "actor": "Goblin", "field": "wounds", "old": 5, "new": 0},
+                   {"kind": "vital", "actor": "Marten Rook", "field": "advantage", "old": 0, "new": 1},
+                   {"kind": "help", "line": "Marten's line was kept from the DM"}, {"kind": "chat", "text": "Marten?", "author": "Lee"}):
+            self.assertIsNone(self.told(**ev), ev)
+
+    def test_it_takes_no_room_from_what_the_players_typed(self):
+        code = [{"role": "code", "t": 1, "text": f"Marten: Wounds {n} -> {n - 1}."} for n in range(20, 0, -1)]
+        lines = [typed("Ysolde", "Kim", f"line {i}") for i in range(20)]
+        _, new = Z.given([*code, *lines, code[-1], code[-1]], PARTY)
+        self.assertEqual(sum("line" in x for x in new), Z.GIVEN_MAX)
+        self.assertEqual([x for x in new if "by code" in x],           # the newest, and none of them twice
+                         [f"At the table, by code: Marten: Wounds {n} -> {n - 1}." for n in range(Z.CODE_MAX, 0, -1)])
+
+    def test_a_fall_code_told_of_is_no_slip_and_one_it_may_have_told_of_is_looked_at_twice(self):
+        t = "Marten falls to the grass."
+        for line, cut, looks in (("Marten is now Prone.", 0, 0), ("Gyrocopter 1 came down hard with Marten aboard.", 0, 1),
+                                 ("Ysolde is now Prone.", 1, 0), (None, 1, 0)):
+            again = says("1 | Marten | code | keep")
+            r = Z.check(t + "\n\nThe rain falls. The yard is loud.", PARTY, [{"role": "code", "t": 1, "text": line}] if line else [],
+                        says(slip(1, "moves")), again, need=1, cuts=1)
+            self.assertEqual((len(r["cuts"]), len(again.prompts)), (cut, looks), line)
 
 
 class TestQuestions(unittest.TestCase):
@@ -447,6 +494,24 @@ class TestWhatCodeSettles(unittest.TestCase):
                                ("Marten owes the guild a cart.", "chooses", 0)):
             self.cuts(t, slip(1, kind))
             self.assertEqual(self.asked(), asked, t)
+
+    def test_what_happened_earlier_is_the_dms_to_tell(self):
+        for t, kind, asked in (
+                ("You paid 250 GC for the cart.", "acts", 0), ("Last time, you broke open the chest.", "acts", 0),
+                ("Earlier you asked Marta about the ledger.", "says", 0), ("Marten had walked to the inn.", "moves", 0),
+                ("The dwarf then agreed to the price.", "chooses", 0), ("Ysolde and Marten rode through the night.", "moves", 0),
+                ("Marten worked a winter there.", "has", 1), ("You felt a chill at that.", "feels", 1),        # (a past made up)
+                ("The stone came loose in his grip.", "before the roll", 1), ("Marten has drawn his axe.", "acts", 1),
+                ("Marten's left hand grips the axe.", "acts", 1), ("You set your pack down.", "acts", 1),
+                ("You need the key, and Marten goes for it.", "moves", 1), ("Marten climbs out, covered in mud.", "moves", 1),
+                ("Startled, Marten jumps back.", "moves", 1), ("Still armed, he backs off.", "moves", 1)):
+            last = [{"role": "dm", "t": 1, "text": "Well?"}]
+            self.cuts(t, "\n".join(slip(n, kind) for n in Z.questions(Z.pieces(t, PARTY))), entries=last)
+            self.assertEqual(self.asked(), asked, t)
+
+    def test_a_recap_in_one_sentence_stays_whole(self):
+        t = "You paid 250 GC for the cart, climbed onto it and took the reins."
+        self.assertEqual(self.cuts(t, "\n".join(slip(n, "acts") for n in (1, 2, 3)), again="1 | x | none | cut\n2 | x | none | cut\n3 | x | none | cut"), 0)
 
     def test_how_a_throw_ends_with_no_die_called(self):
         t, a = "The hammer lands square on the goblin's skull.", "1 | the hammer | slip: before the roll"
@@ -779,7 +844,8 @@ class TestLog(unittest.TestCase):
 
     def test_a_line_for_each_reply(self):
         for r, did in ((self.read(), "read"), (self.read(cuts=CUTS), "cut"), (self.read(why="slower than 2.5 s"), "not read"),
-                       (self.read(why="nothing to read", answers=[]), "no call"), (self.read(cuts=CUTS, why="slower"), "cut")):
+                       (self.read(why="nothing to read", answers=[]), "no call"), (Z.not_asked("b", Z.CATCH_UP), "no call"),
+                       (self.read(cuts=CUTS, why="slower"), "cut")):
             self.assertEqual(Z.record(r, "b", what="reply")["did"], did)
         rec = Z.record(self.read(cuts=CUTS), "b", what="reply", gate="cut")
         self.assertEqual((rec["before"], rec["after"], rec["cuts"][1]), ("b", "a", {k: CUTS[1][k] for k in ("kind", "who", "before", "after")}))

@@ -2,7 +2,7 @@
 // worked", 2 to 4; code dm-kit/panel/rule_zero.py, bridge_rule_zero.py): the real test, for the PC step. Run from the
 // clone's top folder with nobody in the game and no guided tutorial running, after the bridge runs the pushed bridge.py
 // (node dm-kit/build-test/resume-rule/restart-bridge.mjs) and the Gamemaster window has the pushed hand.js (reload-gm.mjs):
-//   node dm-kit/build-test/rule-zero-check/test-rule-zero-check.mjs            checks 0 to 7 (about 25 minutes; 22 sandbox
+//   node dm-kit/build-test/rule-zero-check/test-rule-zero-check.mjs            all but check 8 (about 28 minutes; 24 sandbox
 //                                                                              DM turns, 20 of them check 7's)
 //   ... --only 1,2     only those checks (0, the setup, always runs)
 //   ... --turns 4      check 7 with 4 replies off and 4 on, not 10 and 10
@@ -23,6 +23,10 @@
 //    over the 2.5 s limit (2.7 with what starting and stopping takes); the voice is no later with it on.
 // 8. (--night) A practice night: its report has the section "Rule Zero check", and the judge calls no cut wrong. The two
 //    owed items on the DM's words (110 pc_hands, 116 before_roll) are printed as the report has them.
+// 9. What code tells the DM of a character the check is told too (12-25: a player got off a craft by a panel button, and the
+//    DM's words for it were cut): made-up events like watch.js's own (POST /observe), then a planted reply that tells each,
+//    twice: posted word for word. A slip about the same character is still cut.
+// 10. The private catch-up for a player who joins goes out as the DM wrote it, not read (a made-up login; two DM turns).
 // It leaves its lines in the sandbox's conversation and changes nothing else in the world. No line of a guided tutorial is
 // ever printed. Prints PASS / FAIL / INFO lines; exits 1 if any check failed.
 import fs from "node:fs";
@@ -302,6 +306,44 @@ if (want(7)) {
     check(median(on.voiced) <= Math.max(median(off.voiced), median(held)) + 0.5,
       `7. written to the first voice clip, median: off ${sec(median(off.voiced))}, on ${sec(median(on.voiced))}: no later`);
   }
+}
+// ---------- 9. what code told the DM of a character ----------
+const observe = (...events) => post("/observe", { events: events.map((e) => ({ t: Date.now() / 1000, mode: MODE, gm: false, by: "DM Helper", ...e })) });
+const upkeep = (line) => ({ kind: "upkeep", line });
+if (want(9)) {
+  const TOLD = [
+    [upkeep(`${A.pc} got off Gyrocopter 1.`), `The gyrocopter settles with a last hiss of steam. ${A.pc} is out of the seat and on the ground. Off to the north a lone figure waits on the grass.`],
+    [upkeep(`${B.pc} got onto Cart 1. ${B.pc} took the reins of Cart 1.`), `The mule flicks an ear. ${B.pc} climbs up on the box and takes the reins. Rain drips from the brim of the carter's hat.`],
+    [upkeep(`${A.pc} boarded Gyrocopter 1 and took its controls.`), `The boiler ticks as it warms. ${A.pc} is in the seat now, with the controls in hand. The stable boy backs away from the blades.`],
+    [{ kind: "condition", actor: A.pc, actorId: "rule-zero-test", pc: true, by: A.user, name: "Prone", added: true },
+      `The yard is slick with rain. ${A.pc} goes down flat in the mud. Somebody by the gate laughs.`],
+  ];
+  for (const [ev, text] of [...TOLD, ...TOLD]) {
+    await observe(ev);
+    const g = await plant(text);
+    check(squeeze(g.text) === squeeze(text) && g.log[0]?.did === "read", `9. code told of it, so it is posted word for word (${g.log[0]?.did ?? g.why ?? "no log line"}, ${g.log[0]?.ms ?? "?"} ms): ${ev.line ?? `${A.pc} is now ${ev.name}.`}`,
+      { posted: g.text, log: g.log[0] });
+  }
+  let g;
+  for (let i = 0; i < 3 && g?.log[0]?.did !== "cut"; i++) g = await plant(SLIPS[0].join("\n\n"));
+  check(g.log[0]?.did === "cut", "9. a slip about the same character is still cut", g.log[0]);
+  await observe(upkeep("The craft, the cart and the fall told of above were a test of the DM Helper's: nothing of it happened. Do not mention it."));
+}
+
+// ---------- 10. the catch-up for a player who joins ----------
+if (want(10)) {
+  const first = await play("I look around. What is new?", { who: B.pc, user: B.user });           // a session is under way
+  check(first.ok, "10. the DM answers", first.why);
+  const now = Date.now() / 1000, who = { kind: "presence", who: A.user, by: A.user, pc: A.pc };
+  await observe({ ...who, on: false, t: now - 700 }, { ...who, on: true, t: now });               // away for over ten minutes
+  const turn = await play("I nod to whoever comes in.", { who: B.pc, user: B.user });
+  const prompt = dmTurns(now * 1000)[0]?.prompt ?? "", log = logSince(now);
+  check(turn.ok && prompt.includes(" has just joined. Give them a private catch-up"), "10. the DM is asked for a catch-up", prompt.slice(-1200) || turn.why);
+  const sent = JSON.parse(read(WHISPERS) || "{}").whispers?.filter((w) => w.t >= now && w.mode === MODE) ?? [];
+  await post("/whisper-status", { status: Object.fromEntries(sent.map((w) => [w.id, "the Rule Zero check's test"])), done: sent.map((w) => w.id) });
+  const line = log.find((x) => x.what === "whisper"), reply = log.find((x) => x.what === "reply");
+  check(sent.length > 0 && line?.did === "no call" && /catch-up/.test(line.why ?? ""), "10. it goes out as the DM wrote it, not read", { sent: sent.length, line });
+  info(`10. the reply beside it: ${reply?.did ?? "no log line"}${reply?.why ? ` (${reply.why})` : ""}, ${reply?.ms ?? "?"} ms`);
 }
 info(`tonight's counts: ${JSON.stringify((await get("/rule-zero")).tonight)}`);
 await finish();

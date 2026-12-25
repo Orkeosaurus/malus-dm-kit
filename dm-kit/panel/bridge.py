@@ -545,11 +545,13 @@ class DM(SayPart, GatePart, RuleZeroPart, TurnsPart, PromptPart, ReaderPart, DoP
         "gate_watch": list,
         "gate_n": int,
         "gate_open": dict,                 # gid -> the line, while hand.js runs its request (gate_done)
-        # the Rule Zero check (rule_zero.py): the players' own hands and held chat of the last ten minutes, what it cut from
-        # this turn's words [{cuts, whisper, empty}], the whispers this turn sent, whether it wrote blow lines, the seconds
+        # the Rule Zero check (rule_zero.py): the players' own hands, held chat and what code told of a PC, of the last ten
+        # minutes, whom this turn's prompt asks a catch-up for (their PCs), what the check cut from this turn's words [{cuts,
+        # whisper, empty}], the whispers this turn sent, whether it wrote blow lines, the seconds
         # its whispers were held so far, the lines that tell a reply's writer what was cut [(its fight desk or None, line)],
         # the item that has a reply written again of which nothing was left, and whether this turn is that second try
         "rz_kept": list,
+        "turn_joined": list,
         "turn_cuts": list,
         "turn_whispers": int,
         "turn_blow_lines": lambda: False,
