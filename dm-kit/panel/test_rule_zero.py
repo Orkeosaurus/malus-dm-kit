@@ -734,7 +734,7 @@ class TestSettings(unittest.TestCase):
         self.assertEqual((Z.DEFAULTS["tutorial"], Z.DEFAULTS["campaign"]), ("off", "off"))
         with open(os.path.join(HERE, "hand-config.json"), encoding="utf-8") as f:
             c = json.load(f)
-        self.assertEqual(c["rule_zero"], {**Z.DEFAULTS, "tutorial": "cut", "campaign": "watch"})
+        self.assertEqual(c["rule_zero"], {**Z.DEFAULTS, "tutorial": "cut", "campaign": "cut"})
         self.assertEqual(Z.config(c), c["rule_zero"])                           # every value is one the check knows
 
 
