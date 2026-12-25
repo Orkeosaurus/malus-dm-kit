@@ -21,7 +21,7 @@ import { isEngineTest, owedFor, openOwed, isUnseen, opposed, extendedOn, extende
 import { label as owedLabel, lineEnds, sameExtended, extendedText } from "./tests-engine.js";
 import { healEnds } from "./sick-engine.js";   // disease and healing (#94): a Heal line's endings   // Build 2: against, extended N
 // Who is typing a line for the table, so the DM answers lines that come together in one turn (typing.js, #57)
-import { startTyping, waitingLine } from "./typing.js";
+import { startTyping, statusLine } from "./typing.js";
 // the DM's voice plays on each login from its own queue (issue #25 Build 1): the panel's play buttons use it
 import { hearAgain } from "./chat-story.js";
 import { entryClips, newestStory } from "./story.js";
@@ -299,9 +299,8 @@ async function poll() {
     drawSound();
     tableChip(st.table?.state);
     Hooks.callAll("malusState", st);   // the ready check (ready.js) reads its part of the state
-    // lines held for another player still typing (gather.py, #57): "The DM is waiting for Riki to finish typing…"
-    const waiting = !st.busy && st.waiting ? (waitingLine(st.waiting, game.user.id) ?? "thinking") : null;
-    setStatus(st.busy ? `The DM is ${st.status}…` : waiting ? `The DM is ${waiting}…` : "Your move.", st.busy || waiting ? "busy" : "");
+    const { text, busy } = statusLine(st, game.user.id);
+    setStatus(text, busy ? "busy" : "");
   } catch {
     if (online !== false) setStatus(game.user.isGM ? "Can't reach the DM. Start it with the Start Malus shortcut."
       : "Can't reach the DM. It runs on the GM's PC: the GM needs Foundry open with the DM started.", "err");

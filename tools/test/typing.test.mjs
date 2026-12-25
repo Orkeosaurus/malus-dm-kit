@@ -163,3 +163,13 @@ test("the waiting line as each login sees it: the one typing sees you, never the
   assert.equal(T.waitingLine({ line: "waiting for Riki to finish typing" }, "uR"), "waiting for Riki to finish typing", "an older bridge");
   assert.equal(T.waitingLine(null, "uS"), null);
 });
+
+test("the panel's status line: a MAGI vote has its own words, over a busy DM and over an idle one", () => {
+  assert.deepEqual(T.statusLine({ busy: true, status: "thinking" }, "uS"), { text: "The DM is thinking…", busy: true });
+  assert.deepEqual(T.statusLine({ busy: true, status: "thinking", voting: true }, "uS"), { text: "The MAGI are voting…", busy: true });
+  assert.deepEqual(T.statusLine({ busy: false, voting: true }, "uS"), { text: "The MAGI are voting…", busy: true }, "a blow code holds");
+  const waiting = { typing: [{ id: "uR", name: "Riki" }] };
+  assert.deepEqual(T.statusLine({ busy: false, waiting }, "uR"), { text: "The DM is waiting for you to finish typing…", busy: true });
+  assert.deepEqual(T.statusLine({ busy: false, waiting: { typing: [] } }, "uR"), { text: "The DM is thinking…", busy: true });
+  assert.deepEqual(T.statusLine({ busy: false, waiting: null, voting: false }, "uR"), { text: "Your move.", busy: false });
+});

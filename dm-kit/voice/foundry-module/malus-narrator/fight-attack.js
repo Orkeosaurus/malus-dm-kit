@@ -4,6 +4,7 @@ import { sheetCase, sheetFoe, sheetFact } from "./blows-engine.js";   // routine
 import { rangedSkill, untrainedRefusal } from "./ranged-skill.js";   // which skill shoots a ranged weapon (#118)
 import { weaponFacts, offhandBook, secondRefusal } from "./two-weapon-engine.js";   // two-weapon fighting (#122)
 import { duals, dualLive, dualName, offhandOf } from "./fight-chain.js";
+import { blowAtFallen } from "./fight-finish.js";
 import { reload } from "./fight-harm.js";
 import { lc, tokenNamed, normName, strip } from "./fight-lines.js";
 import { groupShot, straying, strayCard, meleeOthers, pickOne, closeShot, shotBlocked, afterSetup } from "./fight-odds.js";
@@ -296,6 +297,8 @@ export async function npcAttack(a, mode) {
     await tellDM(mode, reloadLine({ who: at.name, weapon: item.name, ...r, ...roundAndNext(scene, at.id) }));
     return { reload: r };
   }
+  // a player character who lies Unconscious: the MAGI vote decides first (#113). Not a shot into a group: nobody chose them
+  if (!(a.group && isRanged(item)) && await blowAtFallen({ what, at, tt, scene, mode, item, ranged: isRanged(item) })) return;
   await clearStaleOppose(actor);
   // "group": the shooter does not care whom it hits (Shooting into a Group, Core p. 162): the one it is at is rolled now
   const grp = a.group && isRanged(item) ? await groupShot(tt, at.id) : null;

@@ -39,6 +39,7 @@ its start and end) and main(). The rest is split by job (2026-12, brief project-
   bridge_sandbox.py   The test sandbox: its reset, findings, the tutorial run, the sandbox check.
   bridge_practice.py  Practice nights (practice.py): the stand-ins started, stopped and shown.
   bridge_magi.py      The MAGI board's feed (magi.py): what each mind is doing, for logs\\magi.json.
+  bridge_vote.py      The MAGI vote on big calls (magi_vote.py): held, kept, and told on top of the next reply.
 
 The rules of the parts:
   - A part writes every name of the bridge as `B.<name>` (`import bridge as B`), its own ones too: a test that swaps
@@ -99,6 +100,7 @@ import world_cards as WC  # noqa: E402
 import tone as TN  # noqa: E402
 import meaning as MN  # noqa: E402
 import magi as MG  # noqa: E402
+import magi_vote as V  # noqa: E402
 
 PORT = 30777
 STATE_FILES = {"campaign": os.path.join(HERE, "state.json"),
@@ -279,6 +281,11 @@ GATE_HOLD = {}                  # mode -> (off | watch | on, until): the PC test
 RULE_ZERO = None                # Z.Crew, made in main()
 RULE_ZERO_LOG = os.path.join(LOGDIR, "rule-zero.log")
 RULE_ZERO_HOLD = {}             # mode -> {set: off | watch | cut, limit: seconds or None, until}
+# The MAGI vote on big calls (magi_vote.py, #113): its settings, its log (whole votes, plot secrets among them: no page and
+# no report quotes a plot vote from it), the PC test's own switch (POST /magi), gone when the bridge restarts
+MAGI_CONFIG = V.CONFIG_PATH
+VOTE_LOG = os.path.join(LOGDIR, "magi-votes.jsonl")
+VOTE_HOLD = {}                  # mode -> {set: off | watch | on, limit: seconds or None, minds, until}
 # The fight desk (fight_desk.py): its switch and the guide's sections, its fixed head, its folder, the start-up check
 FIGHT_CONFIG = os.path.join(HERE, "fight-config.json")
 FIGHT_HEAD = os.path.join(DM_DIR, "fight", "HEAD.md")
@@ -470,12 +477,13 @@ from bridge_sandbox import (FACT_SKIP, FINDING_NUM, action_log_tail, next_findin
 from bridge_practice import (PRACTICE_LOG, PRACTICE_WINDOWS, practice_log, practice_call, practice_commit,
     practice_running, practice_refuse, PRACTICE_REFUSED, PracticeTutorial, PracticeTastes, practice_fresh,
     practice_start, practice_op, PRACTICE_IDS, practice_save_logins, practice_ids, practice_page)  # noqa: E402
-from bridge_magi import (FAILED_SECONDS, _magi_turns, _magi_melchior, _magi_balthasar, _magi_emergencies, magi_look,
-    magi_loop)  # noqa: E402
+from bridge_magi import (FAILED_SECONDS, _magi_turns, _magi_vote, _magi_voting, _magi_melchior, _magi_balthasar,
+    _magi_emergencies, magi_look, magi_loop)  # noqa: E402
+from bridge_vote import (CLERK_SOURCE, VOTE_MINDS, vote_run, vote_stand_in, vote_read, vote_held, vote_hold, vote_records, vote_status, VotePart)  # noqa: E402
 
 
 class DM(SayPart, GatePart, RuleZeroPart, TurnsPart, PromptPart, ReaderPart, DoPart, RefreshPart, EyesPart, OpeningPart, FightPart,
-    BlowsPart, RollsPart, NudgesPart, WhispersPart, TastesPart):
+    BlowsPart, RollsPart, NudgesPart, WhispersPart, TastesPart, VotePart):
     def __init__(self, mode="campaign"):
         self.mode = mode
         self.state_file = STATE_FILES[mode]
@@ -559,6 +567,12 @@ class DM(SayPart, GatePart, RuleZeroPart, TurnsPart, PromptPart, ReaderPart, DoP
         "rz_told": list,
         "rz_owed": lambda: None,
         "rz_again": lambda: False,
+        # the MAGI vote (bridge_vote.py): the one that runs {shown: the table may know, on}, the last one as the MAGI board
+        # shows it, the "> MAGI" lines waiting for the next reply, the rulings voted on in this conversation
+        "vote_now": lambda: None,
+        "vote_board": lambda: None,
+        "vote_lines": list,
+        "vote_ruled": list,
         # the fight desk (fight_desk.py): the fight it tells, a fight the DM's last reply handed it, the brief this
         # turn's reply carried, the desk this turn went to (None: the DM), the last fight's record (GET /fight)
         "desk": lambda: None,
@@ -697,6 +711,7 @@ class DM(SayPart, GatePart, RuleZeroPart, TurnsPart, PromptPart, ReaderPart, DoP
             self._roll_forget()
             self._blow_forget()
             self._rz_forget()
+            self._vote_forget()
             self.scene_watch = WC.SceneWatch()    # no scene of an earlier night is owed a summary (#114)
             self.state = {"session_id": None, "last_used": now, "history": [], **self._carried(self.state)}
             self._save()
@@ -750,6 +765,7 @@ class DM(SayPart, GatePart, RuleZeroPart, TurnsPart, PromptPart, ReaderPart, DoP
                     "table": {"seen_ago": round(time.time() - TABLE["seen"], 1), "paused": TABLE["paused"],
                               "state": self.state.get("table_state", "play")},
                     "ready": self.ready.view(time.time()),
+                    "voting": bool((self.vote_now or {}).get("shown")),       # "The MAGI are voting..." (never a plot vote)
                     "tastes": self.tastes_q.view(),      # who is asked and who answered: never a note's text
                     "mode": self.mode, "opening": self.opening.view() if self.opening is not None else None}
 
@@ -789,6 +805,7 @@ class DM(SayPart, GatePart, RuleZeroPart, TurnsPart, PromptPart, ReaderPart, DoP
         self._roll_forget()
         self._blow_forget()
         self._rz_forget()
+        self._vote_forget()
         self.scene_watch = WC.SceneWatch()        # no scene of the night that ended is owed a summary (#114)
         self._desk_drop("a new session")
         self.mark_scene(SC.NEW_SESSION)

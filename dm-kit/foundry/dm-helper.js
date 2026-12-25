@@ -58,6 +58,9 @@
 //   who-has {skill | skills, tutorial?, actors?}          which PCs can roll it, at what, and who is here
 //   roll    {who, test | target, difficulty?, mod?, why?, hidden?}   an NPC's roll that is not an attack, by Foundry's dice (the
 //                                                         test engine, issue #90): in the open, or hidden to the Claude login alone
+//   magi    {kind: death | ruling | plot, question, options: [2 or 3], pick, why, facts?, rule?, pages?, secret?, again?}
+//                                                         the MAGI vote on a big call (issue #113): two more minds weigh it with
+//                                                         you, 15 s at most, and two of three bind you; the answer is yours alone
 //   notice  {who, test, cost: false, why?, difficulty?, mod?}   the unseen roll (#90 Build 2): a PC's Perception, Intuition or a
 //                                                         listed talent's test, real numbers, to the hidden Claude login alone;
 //                                                         who: a PC, several, or "everyone"; the list is dm-helper/unseen-rolls.json
@@ -182,14 +185,14 @@ const cfgOf = j => j?.getFlag("world", "dmHelperConfig") ?? {};
 // world.dmHelperAdventures); after each change a copy goes to the bridge (POST /adventures), which hands the DM a map's
 // scene notes and lists the started adventures on a new conversation's first prompt. Nothing of it is ever shown to a player.
 const BRIDGE = "http://127.0.0.1:30777";
-async function bridgeJSON(path, body) {
-  const ctl = new AbortController(), t = setTimeout(() => ctl.abort(), 5000);
+async function bridgeJSON(path, body, seconds = 5) {
+  const ctl = new AbortController(), t = setTimeout(() => ctl.abort(), seconds * 1000);
   try {
     const r = await fetch(BRIDGE + path, body === undefined ? { signal: ctl.signal }
       : { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body), signal: ctl.signal });
     if (!r.ok) return { error: `the bridge answered ${r.status}` };
     return await r.json();
-  } catch (e) { return { error: `the bridge did not answer (${e?.name === "AbortError" ? "no answer in 5 s" : e?.message ?? e})` }; }
+  } catch (e) { return { error: `the bridge did not answer (${e?.name === "AbortError" ? `no answer in ${seconds} s` : e?.message ?? e})` }; }
   finally { clearTimeout(t); }
 }
 const advOf = j => foundry.utils.deepClone(j?.getFlag("world", "dmHelperAdventures") ?? {});
@@ -2546,6 +2549,20 @@ switch (act) {
     return await TE.notice(a, { scene: playersScene(), space: SPACE });
   }
 
+  case "magi": {
+    // The MAGI vote (issue #113, brief briefs/magi-vote.md): the bridge asks the two other minds and counts (magi_vote.py,
+    // bridge_vote.py), 15 s at most. What it answers is for the DM alone; code shows the table a death's or a ruling's line.
+    const { action, space, ...call } = a;
+    let pcs = [], foes = [];
+    try {
+      pcs = globalThis.MalusFight?.partyFacts?.(playersScene()) ?? [];
+      foes = globalThis.MalusFight?.foeNames?.(playersScene()) ?? [];
+    } catch (e) { console.warn("DM Helper | the table for the MAGI", e); }
+    const r = await bridgeJSON("/magi", { ...call, mode: SANDBOX ? "tutorial" : "campaign", pcs, foes }, 18);
+    if (r?.ok) return r.text;
+    return r?.error ? `MAGI: no vote (${r.error}), so your own pick stands. Do not mention a vote.` : `refused: ${r?.why ?? "no answer"}`;
+  }
+
   case "healer": {
     // A healer for hire (issue #94 Build 2, brief briefs/disease-and-healing.md): the book's fee on the system's pay card
     // first (shop.js's bill), the healer's Heal test rolled by code only once it is paid (Malus Narrator sick.js).
@@ -2802,7 +2819,7 @@ switch (act) {
   default:
     return "actions: place {name, size, extra?, more?, reroll?, kind?} | hire {place, who} | places | forget {name | all} | " +
       "travel {region?, days?, hours?, pressure?} or {stages, days?, mounted?} (who rides is read from the sheets) or {pace: walk|trot|canter, hours, rests?} or {run: miles, by} (by: a vehicle, or \"coach\" for a public one, goes with each; road: \"bad\", driver, aboard) or {stage, of, roll?} or {stage, encounter} | downtime {op: event|income} | spark {kind: tavern|job|contract|npc} | config {set? | reset?} | " +
-      "status {scene?} | roll {who, test | target, difficulty?, mod?, why?, hidden?} | notice {who, test, cost: false, why?, difficulty?, mod?} | watch {op: add|list|remove|clear, ...} | name-door {door, name, scene?} | pass {days?, hours?, minutes?} | " +
+      "status {scene?} | roll {who, test | target, difficulty?, mod?, why?, hidden?} | notice {who, test, cost: false, why?, difficulty?, mod?} | magi {kind: death|ruling|plot, question, options, pick, why, facts?, rule?, pages?, secret?, again?} | watch {op: add|list|remove|clear, ...} | name-door {door, name, scene?} | pass {days?, hours?, minutes?} | " +
       "offstage {op: add|list|advance|setback|pause|resume|found|edit|remove|clear, ...} | adventure {op: list|start|part|scene|finish, slug?} | wages {op: employ|list|request|paid|danger|late|raise|dismiss|left|clear, ...} | " +
       "accounts {op: add|list|due|close|reopen|edit|give|remove|clear, ...} | shop {op: find|stock|offer|bill|buyer|sale|haggle, ...} | sail {op: out|shift|day|sight|round|ram|chase|hull|in, ...; a big ship: crew|test|stores|mood|morale|leave|quick|week|guns|battery|load|struck, ...} | people {op: list|forget|clear, name?} | who-has {skill} | due | sheet-check | mutations | fallen {op: list|undo|caught|takeover|untake, who?} | ambitions | pages {op: setup|write} | geo {op: add|list|remove|clear} | " +
       "soundscape {op: status|play|resume|stop|set|keep|clear|moods|mood, ...} | table {name, roll?, mod?, from?, all?} or {find} | " +

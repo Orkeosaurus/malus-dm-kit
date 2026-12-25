@@ -40,6 +40,10 @@ happens in Foundry.
 - **The DM only knows what reaches it**: what you type, the rolls you make, and what your character
   can see from where their token stands. It cannot scroll the chat the way you can. If something it
   needs is missing, it asks.
+- **Big calls are put to a vote.** When the DM alone would decide a character's death, or a ruling the books don't
+  cover, two other minds weigh it first and two of three decide: Casper (the DM), Balthasar (who looks after the
+  players) and Melchior (who asks what the rules would say). The strip says "The MAGI are voting" for up to 15
+  seconds, then one line gives the result and why anyone disagreed. What the dice decide is never put to a vote.
 - **A user called "Claude" shows as offline.** That is normal: it is the DM's working login.
 - **A session starts** with a ready check (a popup with "Ready" and "Give me a minute"), then a short
   spoken "Previously..." and the scene. Fortune goes back up to your Fate.
