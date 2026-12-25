@@ -41,7 +41,3 @@ group: The Old Toll Inn
 ## Players know
 Udo Brenner, the smith at the inn gate. He is hard of hearing and turns his good ear to whoever
 speaks. He gave the party a sealed letter to carry to the smith at Kettleford.
-
-## Notes from play (to file)
-- 2026-12-24 23:47, 1 Pflugzeit, 2512 IC: Gundrik valued his iron fairly and told him his hinge stock is worth half the asking. Udo respects the eye but still gave no more about the letter. Why: Gundrik traded a gemcutter's appraisal for Udo's honesty and won only respect.
-- 2026-12-24 23:47, 1 Pflugzeit, 2512 IC: Told Gundrik the Kettleford smith is Ruprecht Haas, at the sign of the cracked anvil, big and short-tempered. Udo says Haas owes him nothing and refused a larger share. Why: improvised so the same name stands later.
