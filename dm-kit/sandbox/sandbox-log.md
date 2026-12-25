@@ -16,3 +16,4 @@ A reset (the "Sandbox setup" macro) puts this file back to its start, keeping "T
 - 2026-12-19: world cards and scene summaries build test (Lantern Men, Horse Charm, Drowned Bell, Iron Seal, wading ruling): played.
 
 ## Notes
+- 2026-12-24 23:44, 1 Pflugzeit, 2512 IC: Ruling: Udo's offer for the sealed letter is 3 shillings from the Kettleford smith on delivery, plus the road and a bed from Marta. Improvised in the sandbox.
