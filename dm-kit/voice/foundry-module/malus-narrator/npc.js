@@ -21,7 +21,7 @@
 // remembered on the DM Helper journal (flag world.dmHelperPeople; the sandbox's on its own twin): putAway writes them,
 // cameBack (the Scene Maker's cast) answers with the last known line and takes them off the list.
 // Campaign-neutral: no campaign, map, PC or player name in this file. Tests: tools/test/npc-rules.test.mjs (the rules),
-// tools/test/npc-roster.test.mjs (this file with a small Foundry), tools/test/routines.test.mjs (the routines).
+// tools/test/npc-roster.test.mjs (this file with a small Foundry), tools/test/turn-sheet.test.mjs (Engaged and the turn sheet), tools/test/routines.test.mjs (the routines).
 import { setTimeout, clearTimeout } from "./clock.js";   // timers that keep time in a covered window (#52)
 import { isPC, playsNameOf, playersOf } from "./party.js";
 import * as R from "./npc-rules.js";
@@ -31,7 +31,7 @@ import { FLAG as MOVE_FLAG, bonusOf as moveBonus } from "./move-limit-engine.js"
 import { turnLineFor as nemesisLine } from "./nemesis.js";   // a greenskin leader's nemesis traits and Luck (#98)
 import { mountOf } from "./stack.js";   // a rider stands on its mount's squares (mounts #111 Build 2)
 
-export const BUILD = "npc-state 2026-12-24 b4, an announced killing blow on the turn sheet (#113), a vehicle's move (#131)";
+export const BUILD = "npc-state 2026-12-25 a, one measure of reach for Engaged and the turn sheet, by where the tokens stand (#133), an announced killing blow on the turn sheet (#113), a vehicle's move (#131)";
 const BRIDGE = "http://127.0.0.1:30777";
 export const FLAG = "malusState";
 export const ENGAGED = "malusEngaged";
@@ -85,27 +85,35 @@ function seatOf(td) {
     return id ? td.parent?.tokens?.get?.(id) ?? null : null;
   } catch { return null; }
 }
+// Where a token stands is its stored place (_source). A window nobody sees (the table's, covered) draws no walk to its
+// end, so td.x and td.width stay one move behind there, and a sheet read from them put fighters where they had been (#133)
+const placeOf = (td) => Object.fromEntries(["x", "y", "width", "height"].map((k) => [k, td?._source?.[k] ?? td?.[k]]));
+const spotOf = (td) => { const p = placeOf(td); return { x: num(p.x), y: num(p.y) }; };
 export function box(td) {
-  const size = num(td?.parent?.grid?.size, 100), on = seatOf(td) ?? td;
+  const size = num(td?.parent?.grid?.size, 100), on = placeOf(seatOf(td) ?? td);
   return { id: td.id, x: num(on.x), y: num(on.y), w: num(on.width, 1) * size, h: num(on.height, 1) * size };
 }
 const centre = (td) => { const b = box(td); return { x: b.x + b.w / 2, y: b.y + b.h / 2 }; };
 export const distYards = (a, b) => Math.hypot(centre(a).x - centre(b).x, centre(a).y - centre(b).y) * yardsPerPx(a.parent);
 // the gap between two tokens' edges in yards (npc-rules gapYards, at this scene's scale)
 export const gap = (a, b) => R.gapYards(box(a), box(b), 1 / yardsPerPx(a.parent));
-// a wall that stops movement between two tokens' centres (the canvas's own test, when this client has the scene drawn)
+// a wall that stops movement between two tokens' centres (the canvas's own test, when this client has the scene drawn).
+// Foundry's test leaves out a wall whose line the walk starts on and counts one it only touches at its end, so for a
+// fighter in a doorway the answer hung on who was asked first (#133): each asks just past the middle between them
 function wallBetween(a, b) {
   try {
     const backend = globalThis.CONFIG?.Canvas?.polygonBackends?.move;
     if (!backend?.testCollision || G()?.canvas?.scene?.id !== a.parent?.id) return false;
-    return !!backend.testCollision(centre(a), centre(b), { type: "move", mode: "any" });
+    const stops = (p, q) => !!backend.testCollision(p, { x: p.x + 0.51 * (q.x - p.x), y: p.y + 0.51 * (q.y - p.y) }, { type: "move", mode: "any" });
+    return stops(centre(a), centre(b)) || stops(centre(b), centre(a));
   } catch { return false; }
 }
 // the scene's squares, for reach (square grid build, 2026-11-30): {square, size} | null on a gridless scene
 export const gridOf = (scene) => (num(scene?.grid?.type, 0) === 1 ? { square: true, size: num(scene?.grid?.size, 100) } : null);
 // a token in the air (an elevation above 0) and one on the ground are never in reach (mounts and skycraft #111, Build 3)
 const upOf = (t) => num(t?._source?.elevation ?? t?.elevation, 0) > 0;
-export const inReach = (a, b) => upOf(a) === upOf(b) && R.inReach(box(a), box(b), { wallBetween: wallBetween(a, b), pxPerYard: 1 / yardsPerPx(a.parent), grid: gridOf(a.parent) });
+const scaleOf = (scene) => ({ pxPerYard: 1 / yardsPerPx(scene), grid: gridOf(scene) });
+export const inReach = (a, b) => upOf(a) === upOf(b) && R.inReach(box(a), box(b), { wallBetween: wallBetween(a, b), ...scaleOf(a.parent) });
 // Foes by disposition: hostile against friendly and PCs. Neutral tokens are nobody's foe (section 5).
 const HOSTILE = -1, FRIENDLY = 1;
 const side = (td) => (isPCToken(td) ? FRIENDLY : num(td.disposition, 0));
@@ -214,8 +222,8 @@ export const chargedThisTurn = (td) => R.chargedThisTurn(stateOf(td)?.turn, nowO
 export async function addMoved(td, yards, how = null) {
   const c = fightOn(td?.parent);
   if (!c) return null;
-  const now = nowOf(c), t = stateOf(td)?.turn;
-  const turn = R.sameTurn(t, now) ? { ...t } : { ...now, moved: 0, how: null, from: [num(td.x), num(td.y)] };
+  const now = nowOf(c), t = stateOf(td)?.turn, at = spotOf(td);
+  const turn = R.sameTurn(t, now) ? { ...t } : { ...now, moved: 0, how: null, from: [at.x, at.y] };
   turn.moved = Math.round((num(turn.moved) + num(yards)) * 10) / 10;
   if (how === "charge" || !turn.how) turn.how = how ?? turn.how;
   await td.setFlag("world", FLAG, { ...(stateOf(td) ?? {}), turn });
@@ -425,8 +433,10 @@ export function sheetFacts(td, { routeYards = null } = {}) {
   const used = num(tally(td).moved);
   const left = { ...a, walk: Math.max(0, a.walk - used), run: Math.max(0, a.run - used), fly: Math.max(0, a.fly - used) };
   const reach = pcTokens(td.parent).filter((p) => foes(td, p)).map((p) => {
-    const r = routeYards?.(td, p);
-    return { name: pcName(p), yards: Number.isFinite(r) ? r : Math.max(0, gap(td, p) - R.REACH_YARDS) };
+    // one measure with Engaged: "in reach" on the sheet is inReach's answer (#133)
+    const near = inReach(td, p), r = near ? 0 : routeYards?.(td, p);
+    return { name: pcName(p), yards: Number.isFinite(r) ? r : R.yardsToReach(box(td), box(p), scaleOf(td.parent)),
+      apart: near ? "" : upOf(td) === upOf(p) ? "a wall between" : "one of them is in the air" };
   }).sort((x, y) => x.yards - y.yards);
   return {
     name: td.name, wounds: f.wounds, advantage: f.advantage, movement: f.movement, allowance: used ? left : a,
@@ -711,7 +721,7 @@ export function pcMoved(td, yards, fromBox, { now, combat } = {}) {
     const rec = engagedRecord(combat);
     for (const o of [...(td.parent?.tokens ?? [])]) {
       if (o.id === td.id || isGone(o) || isDown(o) || !foes(td, o) || t.told.has(`left:${o.id}`)) continue;
-      const wasNear = R.inReach(fromBox, box(o), { pxPerYard: 1 / yardsPerPx(td.parent), grid: gridOf(td.parent) });
+      const wasNear = R.inReach(fromBox, box(o), scaleOf(td.parent));
       if (!wasNear || inReach(td, o)) continue;
       if (!R.engagedWith(rec, td.id, num(combat.round), [o.id]).length) continue;
       t.told.add(`left:${o.id}`);
@@ -735,10 +745,11 @@ function onUpdateToken(td, changes, opts, userId) {
   const c = fightOn(td.parent);
   if (!c) return;
   const prev = prevPos.get(td.id);
-  prevPos.set(td.id, { x: num(td.x), y: num(td.y) });
+  const at = spotOf(td);
+  prevPos.set(td.id, at);
   if (!prev) return;
   const fromBox = { ...box(td), x: prev.x, y: prev.y };
-  const yards = Math.hypot(num(td.x) - prev.x, num(td.y) - prev.y) * yardsPerPx(td.parent);
+  const yards = Math.hypot(at.x - prev.x, at.y - prev.y) * yardsPerPx(td.parent);
   const passed = opts?.movement?.[td.id]?.passed?.distance;      // the walked path, when Foundry measured it
   for (const line of pcMoved(td, Number.isFinite(passed) && passed > 0 ? passed : yards, fromBox, { now: nowOf(c), combat: c })) {
     try { globalThis.DMHelperWatch?.say?.(line, sceneMode(td.parent)); } catch (e) { console.warn("Malus NPC | digest", e); }
@@ -750,8 +761,8 @@ async function onUpdateCombat(c, changed) {
   if (!tableGM() || !("turn" in (changed ?? {}) || "round" in (changed ?? {}))) return;
   const td = c.combatant?.token;
   if (!td || isPCToken(td)) return;
-  const st = stateOf(td) ?? {};
-  try { await td.setFlag("world", FLAG, { ...st, turn: { ...nowOf(c), moved: 0, how: null, from: [num(td.x), num(td.y)] } }); }
+  const st = stateOf(td) ?? {}, at = spotOf(td);
+  try { await td.setFlag("world", FLAG, { ...st, turn: { ...nowOf(c), moved: 0, how: null, from: [at.x, at.y] } }); }
   catch (e) { console.warn("Malus NPC | tally", e); }
 }
 function tokenOfActor(actor, scene) {
@@ -779,10 +790,10 @@ export function initNPC() {
   const H = globalThis.Hooks;
   if (!H || !G()?.user?.isGM) return;
   H.on("updateToken", onUpdateToken);
-  H.on("createToken", (td) => { prevPos.set(td.id, { x: num(td.x), y: num(td.y) }); if (tableGM()) rosterSoon(); });
+  H.on("createToken", (td) => { prevPos.set(td.id, spotOf(td)); if (tableGM()) rosterSoon(); });
   H.on("deleteToken", () => { if (tableGM()) rosterSoon(); });
   H.on("updateCombat", onUpdateCombat);
-  H.on("malusMeleeResolved", onMelee);
+  H.on("malusMeleeResolved", (info) => { const noted = onMelee(info); info?.waits?.push(noted); });   // the sheets wait for it
   H.on("canvasReady", () => { if (tableGM()) rosterSoon(true); });
   H.on("updateScene", (s, ch) => { if (ch?.active) shownAt.set(s.id, Date.now()); if (ch?.active && tableGM()) rosterSoon(true); });
   H.on("updateUser", (u, ch) => {
@@ -790,7 +801,7 @@ export function initNPC() {
     if (ch.viewedScene) shownAt.set(ch.viewedScene, Date.now());      // a map the players were pulled to is fresh too
     if (tableGM()) rosterSoon(true);
   });
-  for (const s of G()?.scenes ?? []) for (const t of s.tokens ?? []) prevPos.set(t.id, { x: num(t.x), y: num(t.y) });
+  for (const s of G()?.scenes ?? []) for (const t of s.tokens ?? []) prevPos.set(t.id, spotOf(t));
   if (tableGM()) rosterSoon(true);
   console.log(`Malus NPC | ready (${BUILD})`);
 }
