@@ -126,13 +126,22 @@ export function shotOdds(test, said = {}) {
 // ---------------------------------------------------------------- shots at a land vehicle (#131)
 // Bullets, arrows, bolts and sling stones do it no Damage (table rule); one that burns, a Blast and Engineering pieces do.
 // A creature's Ranged trait is a bow's. -> the line that says so | ""
+// A river boat, a ship: her own ways (boat-wreck.js, #131 Build 3) | null
+const hullOf = (td, actor) => (globalThis.MalusBoat?.shot && bookOn(td, actor) === "boat" ? globalThis.MalusBoat : null);
 const FLAMING = /\b(?:fire|flaming|burning|incendiary)\b/i;
 export function noHarm(A, actor) {
-  const td = isVehicle(actor) ? tokenOf(actor) : null, W = landOf(td), i = A?.item;
-  if (!W || !isRanged(i)) return "";
-  const group = i.type === "trait" ? (/^ranged\b/i.test(i.name) ? "bow" : "") : i.system?.weaponGroup?.value;
-  const fire = FLAMING.test(`${i.name} ${i.ammo?.name ?? ""}`);
-  return harmless({ group, blast: blastRating(i) > 0, fire }) ? L.noHarm(i.name, td.name) : "";
+  const td = isVehicle(actor) ? tokenOf(actor) : null, i = A?.item;
+  return landOf(td) && isRanged(i) && harmless(shotOf(i)) ? L.noHarm(i.name, td.name) : "";
+}
+const shotOf = (i) => ({ group: i.type === "trait" ? (/^ranged\b/i.test(i.name) ? "bow" : "") : i.system?.weaponGroup?.value, blast: blastRating(i) > 0, fire: FLAMING.test(`${i.name} ${i.ammo?.name ?? ""}`) });
+// The same for a hit about to land, once (fight-settle.js). At a boat a d100 finds where it strikes her (Sea of Claws): someone
+// exposed on her may take it, small arms do her timbers nothing, and else that part is kept for a Critical (malusShot)
+export async function spared(A, actor, damage) {
+  const td = isVehicle(actor) ? tokenOf(actor) : null, hull = td ? hullOf(td, actor) : null, i = A?.item;
+  if (!hull || !isRanged(i)) return noHarm(A, actor);
+  const shot = shotOf(i), r = await hull.shot(actor, { damage: Number(damage) || 0, what: i.name, small: hull.engine.smallArms(shot) });
+  if (!r.text && A.preData?.options) A.preData.options.malusShot = { ...(A.preData.options.malusShot ?? {}), part: r.part };
+  return r.text ?? "";
 }
 // A shot at someone aboard that missed by a hair: their cover takes it, at +0 SL (Up in Arms). -> the line | ""
 export async function coverCaught(A, td) {
@@ -256,6 +265,8 @@ function harmFacts(actor, moving = null) {
 export async function vehicleCritical(actor, { moving = null, part = null, damage = 0, before = null, dull = false } = {}) {
   const { td, ...f } = harmFacts(actor, moving), name = td?.name ?? actor.name, W = landOf(td);
   if (dull && !["harness", "wheels"].includes(part)) return null;
+  const hull = f.book === "boat" ? hullOf(td, actor) : null;
+  if (hull) return { vehicle: true, on: name, text: String(await hull.critical(actor, { loc: part })) };   // drawn and put on her sheet (#131 Build 3)
   const done = W ? [part ? await W.critAt(td, { part, damage, moving: f.moving }) : ""] : null;
   if (W && !dull && (wounds(actor) > 0 || before === 0)) done.push(await W.steady(td, { moving: f.moving }));
   return { vehicle: true, on: name, text: vehicleCrit({ name, ...f, done: done && done.filter(Boolean).join(" ") }) };

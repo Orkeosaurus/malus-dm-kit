@@ -48,6 +48,7 @@ export const vehicleNamed = (name) => NAMED.find((x) => x.whole.test(plain(name)
 // The same with the river's boats (boat-engine.js, Build 3), whose squares, room on a map and owner go by this file's rules too
 export const craftOf = (name) => vehicleOf(name) ?? Boats.boatOf(name);
 export const craftNamed = (name) => vehicleNamed(name) ?? Boats.boatNamed(name);
+export const B = Boats.B;            // a boat's lines, beside S
 export const PACK = "wfrp4e-eis.actors";
 export const PACK_TITLE = "Enemy in Shadows Companion";
 export const PACKS = [PACK, Boats.PACK];
@@ -222,6 +223,7 @@ export function backAlong(path, S = 100) {
 //   box, face: where it stands; path: its corner's points, from there on; team, hands: how many of each; tokens: [{name,
 //   box, solid}]: any of them stops it where it would end, a solid one (another vehicle and its team, a creature of Large
 //   size) on the way too. What it already touches where it stands does not hold it there.
+//   A boat that casts off or bends comes round as she goes: for half her length her ends may hang over the bank, her middle never.
 // -> {ok: true, face, box} (where it ends) | {ok: false, by} (inWay's)
 export function roomFor({ box, spec, face, path, team = 0, hands = 0, S = 100, snap = true, bounds = null, walls = [], tokens = [], afloat = null }) {
   const pts = corners([{ x: box.x, y: box.y }, ...(path ?? [])]), grid = { S, snap };
@@ -233,10 +235,13 @@ export function roomFor({ box, spec, face, path, team = 0, hands = 0, S = 100, s
     const a = pts[i - 1], b = pts[i];
     f = headingOf(a, b, f);
     const t = turned({ ...box, x: a.x, y: a.y }, spec, f, grid), off = { x: t.x - a.x, y: t.y - a.y };
-    const n = Math.max(1, Math.ceil(Math.hypot(b.x - a.x, b.y - a.y) / (S / 2)));
+    const len = Math.hypot(b.x - a.x, b.y - a.y), n = Math.max(1, Math.ceil(len / (S / 2)));
+    let swung = !wet;
     for (let k = 0; k <= n; k++) {
       at = { x: a.x + ((b.x - a.x) * k) / n + off.x, y: a.y + ((b.y - a.y) * k) / n + off.y, w: t.w, h: t.h };
-      const by = inWay(wholeOf({ box: at, face: f, team, hands, S }), { S, walls: free, tokens: big, afloat: wet });
+      const whole = wholeOf({ box: at, face: f, team, hands, S });
+      swung ||= whole.every(wet) || (len * k) / n > Math.max(t.w, t.h) / 2;
+      const by = inWay(swung ? whole : [{ x: at.x + (at.w - S) / 2, y: at.y + (at.h - S) / 2, w: S, h: S }], { S, walls: [], tokens: [], afloat: wet }) ?? inWay(whole, { S, walls: free, tokens: big });
       if (by) return { ok: false, by };
     }
   }
@@ -307,10 +312,10 @@ export function loadOf({ goods = 0, people = 0, carries = 0 } = {}) {
   const over = most > 0 ? Math.floor(((load - most) / most) * 10 + 1e-9) : 0;
   return { load, carries: most, room: r1(most - load), penalty: over > 0 ? -over : 0 };
 }
-export function loadWords(l) {
+export function loadWords(l, on = "Drive") {
   const head = `${l.load} of ${l.carries} Enc`;
   if (!(l.carries > 0)) return `${l.load} Enc`;
-  if (l.penalty < 0) return `${head}: overloaded, ${l.penalty} SL on Drive`;
+  if (l.penalty < 0) return `${head}: overloaded, ${l.penalty} SL on ${on}`;
   if (l.room < 0) return `${head}: strained, no penalty yet`;
   const more = Math.floor(l.room / PERSON) + 1;
   return `${head}, ${more === 1 ? "one person" : `${more} people`} more would strain it`;
@@ -361,6 +366,8 @@ export function mended({ die = 0, sl = 0, wounds = 0, max = 0 } = {}) {
   return { back, wounds: num(wounds) + back };
 }
 // a test's reason that mends: "mending the Light Wagon" -> "Light Wagon"; "mending" alone -> ""; anything else -> null
+// the same, and what else a test may do to a river boat -> {op: "mend" | "patch" | "pull", what} | null
+export const workOn = (why) => { const what = mendingWhat(why); return what === null ? Boats.workOn(why) : { op: "mend", what }; };
 export function mendingWhat(why) {
   const m = text(why).match(/\bmending\b\s*(?:the\s+)?(.*)$/i);
   return m ? m[1].replace(/[.,;]+$/, "").trim() : null;

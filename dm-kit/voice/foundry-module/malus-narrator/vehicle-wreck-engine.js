@@ -11,7 +11,7 @@ import { first, overlap } from "./aboard-engine.js";
 import { hasTrait, touching, trainedOf } from "./mount-engine.js";
 import { byPeople, headingOf, inWay, turned, wholeOf } from "./vehicle-drive.js";
 
-export const BUILD = "vehicles #131 B2 2026-12-24 e";
+export const BUILD = "vehicles #131 B3 2026-12-25 a";
 const num = (v, d = 0) => (Number.isFinite(Number(v)) ? Number(v) : d);
 const lc = (s) => String(s ?? "").trim().toLowerCase();
 const list = (names) => (names.length <= 1 ? names.join("") : `${names.slice(0, -1).join(", ")} and ${names.at(-1)}`);
@@ -158,7 +158,7 @@ export function buttons(vehicles = []) {
       add("vjump", v, "Jump off", `Leap down from ${v.name} while it runs: an Average (+20) Athletics Test, then a fall of ${JUMP_YARDS} yards, less with a good leap.`);
       if (v.reins !== "other" && !v.tried) add("vhand", v, "Get it in hand", `Your Action: a Challenging (+0) Drive Test to bring ${v.name} back under control.`);
     }
-    if (v.reins === "me" && v.ram && !v.loose) add("vram", v, `Run down ${v.ram.name}`, `Your Action, made as part of your Move: drive ${v.name} at ${v.ram.name}, your Drive against their Dodge. Something as big as a cart hits back.`, { with: v.ram.id });
+    if (v.reins === "me" && v.ram && !v.loose) add("vram", v, `Run down ${v.ram.name}`, `Your Action, made as part of your Move: drive ${v.name} at ${v.ram.name}, your ${v.skill ?? "Drive"} against their Dodge. Something as big as a cart hits back.`, { with: v.ram.id });
     if (v.parts?.length) {
       const at = v.parts.find((p) => p.id === v.aim);
       add("vaim", v, "Aim", `Where on ${v.name} your next attack goes: a part is a called shot at -20.${at ? ` Now: ${at.label}.` : ""}`,
@@ -229,7 +229,7 @@ export const L = {
   joins: (a) => `${a} is loose, and fights on its own: it has a line on the tracker.`,
   burns: (v, n, text) => `${v} burns: ${pl(n, "Damage").replace(/s$/, "")}, nothing taken off (the wood is the fuel). ${text}`,
   // running someone down
-  ram: (who, v, t, yards) => `${who} drives ${v} at ${t}${yards ? `, ${pl(yards, "yard")}` : ""}: Drive against ${t}'s Dodge.`,
+  ram: (who, v, t, yards, skill = "Drive") => `${who} drives ${v} at ${t}${yards ? `, ${pl(yards, "yard")}` : ""}: ${skill} against ${t}'s Dodge.`,
   ramLate: (v, t) => `${t} is no longer where ${v} drove at them: nothing more.`,
   testOwed: (who, skill) => `${who}'s ${skill} Test is in their player's window.`,
   dodgeAway: (who, skill, why) => `${who}'s ${skill} Test could not be given (${why}): settle it with them, and a hit goes on with "> Damage:".`,

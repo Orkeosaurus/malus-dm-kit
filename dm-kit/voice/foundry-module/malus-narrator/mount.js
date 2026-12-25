@@ -31,6 +31,7 @@ import * as Land from "./vehicle.js";        // carts, wagons, coaches: on the m
 import * as Own from "./vehicle-own.js";     // the same, a player's own
 import * as Road from "./vehicle-road.js";
 import * as Wreck from "./vehicle-wreck.js";
+import * as Boat from "./boat.js";           // river boats (#131, Build 3)
 
 const MOD = "malus-narrator";
 const SOCKET = `module.${MOD}`;
@@ -321,6 +322,7 @@ export async function press(pc, op, args = {}) {
   if (Sky.OPS.has(op)) return Sky.press(pc, op, args, { scene, ask });   // a craft's or a flying mount's token id (Build 3)
   if (Own.OPS.has(op)) return Own.press(pc, op, args, { scene, ask });   // a cart's, a wagon's (#131)
   if (Wreck.OPS.has(op)) return Wreck.press(pc, op, args, { scene, ask });   // a runaway, someone run down, a part aimed at
+  if (Boat.OPS.has(op)) return Boat.press(pc, op, args, { scene, ask });   // a river boat's oars, tiller, bucket
   const animal = G().actors.get(args.animal) ?? null;
   if (!animal || !animalsOf(pc).includes(animal)) return "That animal is not yours.";
   if (stateOf(animal).dead) return `${animal.name} is dead.`;
@@ -396,6 +398,10 @@ async function onAsk(m) {
   }
   if (Own.OPS.has(m?.op)) {   // a cart, a wagon, a coach (#131)
     if (u && pc && playedBy(pc, u)) await Own.onAsk(m, { pc }).catch((e) => { note("a vehicle's button failed", { op: m.op, error: String(e?.message ?? e) }); console.warn("Malus mount | vehicle", m.op, e); });
+    return;
+  }
+  if (Boat.OPS.has(m?.op)) {   // a river boat's oars, tiller, bucket
+    if (u && pc && playedBy(pc, u)) await Boat.onAsk(m, { pc }).catch((e) => { note("a boat's button failed", { op: m.op, error: String(e?.message ?? e) }); console.warn("Malus mount | boat", m.op, e); });
     return;
   }
   if (Wreck.OPS.has(m?.op)) {
@@ -832,7 +838,7 @@ export function initMount() {
   try { fight = Fight.initMountFight(K) ?? {}; } catch (e) { console.error("Malus mount | mounted fights failed to load", e); }
   try { Aboard.initAboard(K); } catch (e) { console.error("Malus mount | people aboard failed to load", e); }
   try { Sky.initSky(K); } catch (e) { console.error("Malus mount | skycraft failed to load", e); }
-  try { Land.initVehicle(K); Own.initOwn(K); Road.initRoad(K); Wreck.initWreck(K); } catch (e) { console.error("Malus mount | vehicles failed to load", e); }
+  try { Land.initVehicle(K); Own.initOwn(K); Road.initRoad(K); Wreck.initWreck(K); Boat.initBoat(K); } catch (e) { console.error("Malus mount | vehicles failed to load", e); }
   globalThis.MalusMount = {
     ...fight, pair,
     build: E.BUILD, engine: E, linkOf, animalsOf, rowFor, press, paid, sold, careDawn, ridersOf, mountFor, pace, line, arrive,

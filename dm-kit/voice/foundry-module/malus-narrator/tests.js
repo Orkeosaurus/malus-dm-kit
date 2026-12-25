@@ -39,7 +39,7 @@ import { setTimeout, clearTimeout } from "./clock.js";   // timers that keep tim
 import { namesEffect } from "./round-end-engine.js";
 import { take } from "./taken.js";                       // one mark per test window, shared with round-end.js and fight.js
 
-export const BUILD = "tests-by-code 2026-12-24 b2r8, an NPC mends a vehicle (#131), a rule may leave part of a result to the DM (#93), a PC's rule window owed (#94)";
+export const BUILD = "tests-by-code 2026-12-25 b2r9, an NPC mends a vehicle, patches a boat (#131), a rule may leave part of a result to the DM (#93), a PC's rule window owed (#94)";
 const MOD = "malus-narrator";
 const KEY = "owedTests";
 const CHANNEL = "module.malus-narrator";
@@ -384,10 +384,11 @@ export async function dmRoll(a = {}, { scene = null, space = null } = {}) {
   const r = await rollNPC(a.target != null && !actor ? null : actor, { ...spec, who: name });
   if (r.state !== "rolled") return `failed: ${r.why}`;
   const test = a.target != null ? "d100" : E.testName(spec);
-  const said = E.npcAnswer({ name, test, result: r.result, hidden: spec.hidden }), V = globalThis.MalusVehicle, vehicle = V?.engine?.mendingWhat?.(spec.why) ?? null;
-  if (vehicle === null || !V.mend) return said;
-  // #131: a smith or a cartwright mending a vehicle (why: "mending <vehicle>"): the vehicle's sheet gets what the Test gave
-  return `${said}. ${await V.mend({ who: name, id: actor?.id ?? name, vehicle, skill: test, ok: !!r.result.ok, sl: r.result.sl, space: sp })}`;
+  const said = E.npcAnswer({ name, test, result: r.result, hidden: spec.hidden }), V = globalThis.MalusVehicle, work = V?.engine?.workOn?.(spec.why) ?? null;
+  if (!work || !V.mend) return said;
+  // #131: a smith or a cartwright mending a vehicle (why: "mending <vehicle>"; a river boat also "patching <boat>", "pulling
+  // <boat> off"): the vehicle's sheet gets what the Test gave
+  return `${said}. ${await V.mend({ who: name, id: actor?.id ?? name, op: work.op, vehicle: work.what, skill: test, ok: !!r.result.ok, sl: r.result.sl, space: sp })}`;
 }
 
 

@@ -18,7 +18,7 @@ import { condsNow } from "./fight-rounds.js";
 import { DEAR_MS, holdFor, groupHit, parseApplied, locOfTable, advantageMoves, endSurprise, misfireOf, strayShot } from "./fight-rules.js";
 import { nameOf, isRanged, G, wounds, fortuneOf, tbOf, isPCActor, isAttack, sceneOf, modeOf, rec, setFlag, targetTokenId, autoRoll, advOf, until, afterCrits,
   playersScene, tellDM, afterBlow, applying, roundAndNext, withSheets, combatantOf, tokenFacts, told, isVehicle } from "./fight-table.js";
-import { blowOf, coverCaught, critAtZero, driverOf, harmVehicle, noHarm, onTheVehicle, tooSmall, vehicleCritical } from "./fight-vehicle.js";
+import { blowOf, coverCaught, critAtZero, driverOf, harmVehicle, noHarm, onTheVehicle, spared, tooSmall, vehicleCritical } from "./fight-vehicle.js";
 import { resultLine, blastText, strayText, groupText, misfireAloneLine } from "./fight-words.js";
 
 // the facts of an opposed result, before anything is applied
@@ -168,7 +168,7 @@ export async function settle(hid) {
     // a hit only the group bonus made succeeds with +0 SL (Core p. 162): its damage without the SL, and against a
     // defence (a shield) the opposed test is won again at +0 SL, or lost (higher SL wins; a tie, the higher target)
     const burns = ablazeOnly(A.item);             // an Incendiary's hit: its Ablaze alone (#121, below)
-    const dull = f.winner === "attacker" ? noHarm(A, def) : "";   // an arrow in the wood of a wagon (#131)
+    const dull = f.winner !== "attacker" ? "" : burns ? noHarm(A, def) : await spared(A, def, res.damage?.value);   // an arrow in the wood of a wagon, or in whoever stands on a boat (#131)
     const gh = grp && f.winner === "attacker" && (burns || res.damage?.value != null) ? groupMade(A, res.damage?.value ?? 0) : null;
     if (gh && f.def) {
       const dsl = Number(D.result?.SL ?? 0);

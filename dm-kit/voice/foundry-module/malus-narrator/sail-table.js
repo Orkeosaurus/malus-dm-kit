@@ -78,8 +78,8 @@ export function hullOf(boat, how, v = voyageOf(boat)) {
 // how she goes when nobody says: "all Dwarf ships are steam powered" and "not dependent on the wind" (their Longship is the one of old)
 export const goesBy = (boat) => (dwarfSteam(boat) ? "engine" : hullOf(boat, "sail").base ? "sail" : "oars");
 // Damage to the hull: boat.js's way when it is there (its Criticals, holes and sinking), else the Wounds alone
-export async function hurt(boat, damage, { ap = 0, loc = "hull", why = "" } = {}) {
-  if (globalThis.MalusBoat?.hit) return String(await globalThis.MalusBoat.hit(boat, { damage, ap, loc, why }));
+export async function hurt(boat, damage, { ap = 0, loc = "hull", why = "", crit = false } = {}) {
+  if (globalThis.MalusBoat?.hit) return String(await globalThis.MalusBoat.hit(boat, { damage, ap, loc, why, crit }));
   const h = hullOf(boat, "sail"), lost = Math.max(0, damage - h.tb - ap), after = Math.max(0, h.w - lost);
   if (lost) await boat.update({ "system.status.wounds.value": after });
   return `${boat.name} takes ${damage} Damage in the ${loc[0].toUpperCase()}${loc.slice(1)}, ${lost} Wound${lost === 1 ? "" : "s"} after her Toughness${ap ? ` and ${ap} Armour Points` : ""}: ${after} of ${h.max} left.` +

@@ -8,6 +8,7 @@
 //   - bought (shop.js offer, Pay), sold (its goods back to its owner, its sheet to the Build bin), mended.
 //   - new maps: it comes with its owner's token, its team in harness, those who sat on it back on it; a map indoors or
 //     underground leaves it outside.
+// A river boat (Build 3) is owned, loaded, bought and left the same way: her oars and tiller, and the water she needs, are boat.js's.
 // An owned vehicle's sheet keeps world.malusVehicle (vehicle-drive.js stateOf). Campaign-neutral: no scene, actor or player
 // name here. Proved in the PC step (dm-kit/build-test/vehicles/).
 import * as V from "./vehicle-drive.js";
@@ -15,6 +16,8 @@ import * as ME from "./mount-engine.js";
 import * as Aboard from "./aboard.js";
 import * as Land from "./vehicle.js";
 import * as Wreck from "./vehicle-wreck.js";
+import * as Boat from "./boat.js";
+import * as Hull from "./boat-wreck.js";
 import { traitsOf } from "./mount-fight.js";
 import { setTimeout, clearTimeout } from "./clock.js";   // timers that keep time in a covered window (#52)
 
@@ -27,7 +30,7 @@ const HARNESS = "malusHarness";      // on the item that is an animal's share of
 const ARRIVE_MS = 2200;              // after a PC's token is put on a map: once its led animals have come (mount.js, 1200)
 const OWNER = () => globalThis.CONST?.DOCUMENT_OWNERSHIP_LEVELS?.OWNER ?? 3;
 const G = () => globalThis.game;
-const S = V.S;
+const S = V.S, B = V.B;
 const first = ME.first;
 const lc = (s) => String(s ?? "").trim().toLowerCase();
 const esc = (s) => String(s ?? "").replace(/[<>&"]/g, (ch) => ({ "<": "&lt;", ">": "&gt;", "&": "&amp;", '"': "&quot;" })[ch]);
@@ -42,6 +45,10 @@ const keep = (a, patch) => a.update({ [`flags.world.${V.FLAG}`]: { ...Land.flagO
 export const vehiclesOf = (pc) => (pc ? G().actors.filter((a) => a.type === "vehicle" && Land.flagOf(a).owner === pc.id && !binned(a)) : []);
 const inFight = (scene, a) => [...(G().combats ?? [])].some((c) => c.started && (c.scene?.id ?? c.sceneId) === scene?.id && [...(c.combatants ?? [])].some((cb) => cb.actorId === a?.id));
 const outdoors = (scene) => !!scene && ME.mapKind(scene.flags?.world ?? {}, scene.name) === "outdoor";
+const water = (a) => !!Land.specOf(a)?.water;
+const isHull = (a) => water(a) || !!a?.flags?.world?.malusBoat;      // a ship of the sea with a hole in her is patched the same way
+// may this one be on this map? A boat where there is water, a cart outdoors
+const fitsMap = (a, scene) => (water(a) ? Boat.hasWater(scene) : outdoors(scene));
 const sceneToken = (scene, id) => scene?.tokens?.get?.(id) ?? null;
 
 // ---------------------------------------------------------------- goods
@@ -114,10 +121,11 @@ function viewOf(pc, td, v, scene) {
   const aboard = Aboard.aboardOf(td)?.craft === v.id, hands = h?.vehicle === v.id, beside = !aboard && !hands && !K.ridesOn(td) && !Aboard.aboardOf(td) && !h && ME.touching(me, it, size);
   const near = (t) => ME.touching(it, K.boxOf(t), size) || ME.touching(me, K.boxOf(t), size), folk = V.byPeople(spec);
   const led = !folk && team.length < spec.max ? K.animalsOf(pc).filter((a) => K.owned(a) && K.stateOf(a).state === "led" && !K.stateOf(a).dead).map((a) => K.tokenOn(scene, a, { live: true })).filter((t) => t && near(t)) : [];
-  return { id: v.id, name: v.name, people: folk, beside, aboard, hands, handsLeft: folk ? spec.max - Land.handsOf(v).length : 0, reins: d ? (d.id === td.id ? "me" : "other") : null, loose: !!Wreck.looseOf(v), moving: !!Wreck.gaitOf(v),
+  const row = { id: v.id, name: v.name, people: folk, beside, aboard, hands, handsLeft: folk ? spec.max - Land.handsOf(v).length : 0, reins: d ? (d.id === td.id ? "me" : "other") : null, loose: !!Wreck.looseOf(v), moving: !!Wreck.gaitOf(v),
     mine: Land.flagOf(v.actor).owner === pc.id, state: "with", here: true, fight: inFight(scene, pc),
     hitch: led.map((t) => ({ id: t.id, name: t.name })), team: team.map((t) => ({ id: t.id, name: t.name, mine: K.stateOf(t.actor).owner === pc.id })),
     own: movable(pc), goods: movable(v.actor) };
+  return spec.water ? { ...row, ...Boat.viewOf(v, td, row) } : row;
 }
 const nobody = { beside: false, aboard: false, hands: false, reins: null, team: [], hitch: [] };
 // -> {buttons, notes}: its load and its pace in words for anyone aboard it, at its handles or beside it
@@ -126,17 +134,18 @@ export function viewFor(pc, scene) {
     if (!pc || !K) return { buttons: [], notes: [] };
     const td = scene ? K.tokenOn(scene, pc, { live: true }) : null, list = [], notes = [];
     for (const v of td ? scene.tokens : []) {
-      if (K.gone(v) || v.hidden || !Land.isLand(v)) continue;
-      const x = viewOf(pc, td, v, scene), near = x.aboard || x.beside || x.hands;
+      if (K.gone(v) || v.hidden || !Land.specOn(v)) continue;
+      const x = viewOf(pc, td, v, scene), near = x.aboard || x.beside || x.hands || x.deckhand;
       if (!near && !x.mine) continue;
       list.push(x);
       if (!near) continue;
       const paces = Land.pacesOf(v);
-      notes.push(`${v.name}: ${V.loadWords(Land.loadOf(v))}${Object.keys(paces).length ? `; ${V.paceWords("", paces).replace(/^: /, "")}` : ""}`);
+      notes.push(`${v.name}: ${V.loadWords(Land.loadOf(v), x.boat ? "Boat Handling" : "Drive")}${Object.keys(paces).length ? `; ${Land.paceWords(v, paces, "").replace(/^: /, "")}` : ""}${x.boat && Boat.noteOf(v) ? `; ${Boat.noteOf(v)}` : ""}`);
     }
     for (const a of vehiclesOf(pc)) if (!list.some((x) => sceneToken(scene, x.id)?.actorId === a.id)) {
       const st = stateOf(a);
-      if (st.state === "left" || outdoors(scene)) list.push({ ...nobody, id: a.id, name: a.name, mine: true, state: st.state, place: st.place, here: false });
+      if (Land.specOf(a)?.deck) continue;                       // a map of her own: the DM opens it
+      if (st.state === "left" && !water(a) || fitsMap(a, scene)) list.push({ ...nobody, id: a.id, name: a.name, mine: true, state: st.state, place: st.place, here: false });
       if (st.state === "left") notes.push(`${a.name} waits ${st.place}`);
     }
     return { buttons: V.buttons({ vehicles: list }), notes };
@@ -149,11 +158,12 @@ export async function press(pc, op, args, { scene, ask }) {
   if (!a || (!v && !["vbring", "vleave"].includes(op))) return `${who} and that are not both on this map.`;
   if (v && !td) return `${who} has no token on this map.`;
   if (op === "reins" && Aboard.driver(v)) return S.reinsTaken(Aboard.driver(v).name, v.name);
+  const boat = Land.specOf(a)?.water;
   if (op === "vleave" && v && (Aboard.people(v).length || Land.handsOf(v).length)) return `Someone is still on ${v.name}: everyone gets off first.`;
   if (["load", "takeout"].includes(op) && !args.item) return "Pick what to move in the box beside the button.";
   const beast = args.with ? sceneToken(scene, args.with) : null, name = v?.name ?? a.name;
   ask({ op, pc: pc.id, animal: args.animal, scene: scene?.id ?? null, with: args.with ?? null, item: args.item ?? null, amount: Number(args.amount) || null, place: args.place ?? "" });
-  return { getin: v && (Wreck.looseOf(v) || Wreck.gaitOf(v)) ? `${who} leaps for ${name}: roll the Athletics Test that opens (or its gold button).` : `${who} climbs onto ${name}.`, getoff: `${who} gets off ${name}.`, reins: `${who} takes the reins of ${name}: drag it, or your own token.`, letgo: `${who} lets go of the reins.`,
+  return { getin: v && (Wreck.looseOf(v) || Wreck.gaitOf(v)) ? `${who} leaps for ${name}: roll the Athletics Test that opens (or its gold button).` : `${who} climbs onto ${name}.`, getoff: `${who} gets off ${name}.`, reins: `${who} takes the reins of ${name}: drag it, or your own token.`, letgo: boat ? B.letGo(who, name) : `${who} lets go of the reins.`,
     hands: `${who} goes to the handles of ${name}.`, handsoff: `${who} lets go of the handles.`, hitch: `${beast?.name ?? "The animal"} goes into harness.`, unhitch: `${beast?.name ?? "The animal"} comes out of harness.`,
     cutloose: `${who} cuts ${beast?.name ?? "it"} loose.`, load: `Loading ${name}.`, takeout: `Taking it off ${name}.`, vleave: S.left(pc.name, name, ME.leftPlace(args.place, scene ? ME.mapPlace(scene.name, scene.flags?.world) : "")), vbring: S.brought(pc.name, name) }[op] ?? "Done.";
 }
@@ -176,12 +186,12 @@ async function doAsk(m, { pc }) {
     if (Land.flagOf(a).owner !== pc.id) return;
     return m.op === "vleave" ? leave(pc, a, scene, m.place) : bring(pc, a, scene, td);
   }
-  if (!td || !v || !Land.isLand(v)) return;
+  if (!td || !v || !Land.specOn(v)) return;
   const x = viewOf(pc, td, v, scene), beast = m.with ? sceneToken(scene, m.with) : null, fight = x.fight;
   if (m.op === "getin") {
     const a = K.boxOf(td), b = K.boxOf(v), mid = (o) => ({ x: o.x + o.w / 2, y: o.y + o.h / 2 });
-    if (!x.beside || ME.wallBetween(mid(a), mid(b), K.wallsOf(scene))) return;
-    const leapt = await Wreck.leap(td, v);   // it is moving: an Athletics Test
+    if (!x.beside || x.deck || ME.wallBetween(mid(a), mid(b), K.wallsOf(scene))) return;
+    const leapt = x.boat ? null : await Wreck.leap(td, v);   // it is moving: an Athletics Test
     if (leapt) return say(leapt);
     await Aboard.board(td, v);
     return say(S.boarded(who, v.name, fight));
@@ -197,17 +207,17 @@ async function doAsk(m, { pc }) {
     return say(S.handsOff(who, v.name, Land.handsOf(v).length, Land.specOn(v).min));
   }
   if (m.op === "getoff") {
-    if (!x.aboard || x.loose) return;
+    if (!x.aboard || x.loose || x.deck) return;
     const moving = Land.onTheMove(v);
     if (!(await Aboard.alight(td, v))) return no(`No free square beside ${v.name} for ${who} to get down to: make room first.`);
     return say(S.alighted(who, v.name, fight, moving));
   }
   if (m.op === "reins") {
-    if (!x.aboard || x.people || !(await Aboard.take(td, v))) return;
+    if (!x.aboard || x.people || x.boat || !(await Aboard.take(td, v))) return;
     const raw = Land.teamOf(v).filter((t) => !ME.trainedOf(traitsOf(t.actor)).has("drive")).map((t) => t.name);
     return say(S.reins(who, v.name, Land.drives(pc)) + (raw.length ? S.untrained(raw) : ""));
   }
-  if (m.op === "letgo") { if (x.reins !== "me") return; await Aboard.letGo(v); return say(S.letGo(who, v.name)); }
+  if (m.op === "letgo") { if (x.reins !== "me") return; await Aboard.letGo(v); return say((x.boat ? B : S).letGo(who, v.name)); }
   if (m.op === "hitch") {
     if (!x.hitch.some((h) => h.id === m.with) || fight || !(x.beside || x.aboard)) return;
     if (K.riderOf(beast)) return no(S.hitchRidden(beast.name));
@@ -225,10 +235,10 @@ async function doAsk(m, { pc }) {
   }
   if (m.op === "load" || m.op === "takeout") {
     const [from, to, list, line] = m.op === "load" ? [pc, v.actor, x.own, S.loaded] : [v.actor, pc, x.goods, S.took];
-    if (!(x.beside || x.aboard || x.hands) || !list.some((i) => i.id === m.item)) return;
+    if (!(x.beside || x.aboard || x.hands || x.deckhand) || !list.some((i) => i.id === m.item)) return;
     const what = await shift(from, to, from.items.get(m.item), m.amount);
     await burden(v);
-    const text = line(who, what, v.name, V.loadWords(Land.loadOf(v)));
+    const text = line(who, what, v.name, V.loadWords(Land.loadOf(v), x.boat ? "Boat Handling" : "Drive"));
     await post(text);
     return say(text);
   }
@@ -249,7 +259,7 @@ async function leave(pc, a, scene, typed) {
 async function bring(pc, a, scene, td) {
   await keep(a, { state: "with", place: "", auto: false });
   for (const b of beasts(a)) await K.setState(b, { place: "", away: false });
-  if (td && outdoors(scene) && !(await comeAlong(scene, td, a, pc))) return K.whisper(pc, `${a.name} finds no room beside ${first(pc.name)} here: make some, and press Bring again.`, ALIAS);
+  if (td && fitsMap(a, scene) && !(await comeAlong(scene, td, a, pc))) return K.whisper(pc, water(a) ? B.noWaterBring(a.name) : `${a.name} finds no room beside ${first(pc.name)} here: make some, and press Bring again.`, ALIAS);
   Aboard.tell(S.brought(pc.name, a.name), pc);
 }
 // An animal in harness to a vehicle that will not bring it to this map: the DM's own cart on another map, one sold. It is
@@ -267,7 +277,7 @@ async function comeAlong(scene, td, a, pc) {
   const spec = Land.specOf(a), team = beasts(a), size = K.S_OF(scene), had = K.tokenOn(scene, a);
   const mine = new Set([had?.id, ...team.map((b) => K.tokenOn(scene, b)?.id)]);
   const tokens = [...scene.tokens].filter((t) => !mine.has(t.id) && !K.gone(t)).map((t) => ({ name: t.name, box: K.boxOf(t) }));
-  const spot = V.spotFor({ near: K.boxOf(td), spec, team: team.length, S: size, bounds: K.boundsOf(scene), walls: K.wallsOf(scene), tokens, rings: 8 });
+  const spot = V.spotFor({ near: K.boxOf(td), spec, team: team.length, S: size, bounds: K.boundsOf(scene), walls: K.wallsOf(scene), tokens, rings: spec.water ? Boat.FAR : 8, afloat: spec.water ? Boat.afloatOn(scene) : null });
   if (!spot) { Aboard.tell(`${a.name} (${first(pc.name)}'s) found no room beside ${first(pc.name)} on "${scene.name}": it waits off the map until there is some (the player's Bring brings it).`, pc); return null; }
   let v = await K.placeAt(scene, a, spot.box.x, spot.box.y);
   if (!v) return null;
@@ -295,6 +305,15 @@ async function seatListed(v, st = stateOf(G().actors.get(v.actorId))) {
   const d = st.driver && !Aboard.driver(v) ? Aboard.people(v).find((t) => t.actorId === st.driver) : null;
   if (d) await Aboard.take(d, v);
 }
+// a boat whose owner has come to a map without water waits where she last lay, until the player's Bring
+async function moorOff(pc, a, st, scene) {
+  await putAway(scene, a);
+  if (st.state === "left" || Land.specOf(a).deck) return;
+  const place = st.lastAt ? `at ${st.lastAt}` : "at the nearest bank";
+  await keep(a, { state: "left", place, auto: false, aboard: [], driver: null });
+  await K.whisper(pc, B.mooredPlayer(a.name, place), ALIAS);
+  Aboard.tell(B.moored(first(pc.name), a.name, place), pc);
+}
 // a PC's token put on a map
 export async function arrive(tdIn) {
   const scene = tdIn.parent, td = sceneToken(scene, tdIn.id), kind = ME.mapKind(scene?.flags?.world ?? {}, scene?.name);
@@ -302,6 +321,7 @@ export async function arrive(tdIn) {
   const pc = td.actor;
   for (const a of vehiclesOf(pc)) {
     const st = stateOf(a);
+    if (water(a) && !fitsMap(a, scene)) { await moorOff(pc, a, st, scene); continue; }
     if (st.state === "left" && !(st.auto && kind === "outdoor")) { await putAway(scene, a); continue; }
     if (kind === "indoor") {
       const place = ME.outsidePlace(st.lastAt);
@@ -315,22 +335,27 @@ export async function arrive(tdIn) {
     if (v) await seatListed(v, st);   // as it was before it came: each change on the way writes the list anew
   }
   if (kind !== "outdoor") return;
-  for (const v of [...scene.tokens].filter((t) => Land.isLand(t) && !K.gone(t) && !t.hidden && owned(G().actors.get(t.actorId)))) await seatListed(v);
+  for (const v of [...scene.tokens].filter((t) => Land.isDriven(t) && !K.gone(t) && !t.hidden && owned(G().actors.get(t.actorId)))) await seatListed(v);
 }
 
 // ---------------------------------------------------------------- buying one, and selling it
 let INDEX = null;
 async function sheets() {
-  const p = INDEX ? null : G().packs.get(V.PACK);
-  if (!p) return INDEX ?? [];
-  try { INDEX = [...await p.getIndex({ fields: ["type", "system.details.price"] })].map((e) => ({ pack: V.PACK, id: e._id, name: e.name, type: e.type, gc: num(e.system?.details?.price?.gc) })); }
-  catch (e) { console.warn("Malus vehicle | the Enemy in Shadows pack", e); return []; }
-  return INDEX;
+  if (INDEX) return INDEX;
+  const all = [];
+  for (const pack of V.PACKS) {
+    const p = G().packs.get(pack);
+    if (!p) continue;
+    try { all.push(...[...await p.getIndex({ fields: ["type", "system.details.price"] })].map((e) => ({ pack, id: e._id, name: e.name, type: e.type, gc: num(e.system?.details?.price?.gc) }))); }
+    catch (e) { console.warn(`Malus vehicle | the pack ${pack}`, e); return all; }
+  }
+  if (all.length) INDEX = all;
+  return all;
 }
 // the sheet an offer's item name means -> {pack, id, name, gc: the book's price, enc, rarity, from} | null
 export async function sheetFor(name) {
-  const e = V.sheetFor(name, await sheets());
-  const v = e ? V.vehicleOf(e.name) : null;
+  const e = V.sheetFor(name, await sheets()), v = e ? V.craftNamed(name) : null;
+  if (v?.water) return { pack: e.pack, id: e.id, name: v.name, gc: v.gc, enc: v.enc, rarity: v.rarity, from: Boat.PACK_TITLE };   // the Death on the Reik Companion's price
   return e ? { pack: e.pack, id: e.id, name: e.name, gc: e.gc || v.gc, enc: v.enc, rarity: v.rarity, from: V.PACK_TITLE } : null;
 }
 // Pay landed on a vehicle's bill (upkeep.js after shop.js settle): made from its sheet, its player's, beside the buyer
@@ -354,7 +379,13 @@ export async function paid(bill) {
   await globalThis.MalusSky?.whole?.(a);
   for (const scene of [...new Set([G().scenes.active, globalThis.canvas?.scene])].filter(Boolean)) {
     const td = K.tokenOn(scene, pc, { live: true });
-    if (td && outdoors(scene) && await comeAlong(scene, td, a, pc)) break;
+    if (td && !Land.specOf(a)?.deck && fitsMap(a, scene) && await comeAlong(scene, td, a, pc)) break;
+  }
+  const boat = water(a) ? Land.specOf(a) : null;
+  if (boat) {
+    Aboard.tell(B.paid({ pc: pc.name, name, sheet: boat.name, deck: boat.deck }), pc);
+    await K.whisper(pc, B.paidPlayer(name, boat.deck), ALIAS);
+    return a;
   }
   Aboard.tell(S.paid({ pc: pc.name, name, sheet: bill.vehicle.name }), pc);
   await K.whisper(pc, `${name} is yours. Rename it on its sheet if you like. ${V.byPeople(V.vehicleOf(bill.vehicle.name)) ? "Beside it, your panel shows Take the handles and Board." : `Lead your animals beside it and your panel shows Hitch; then Board and Take the reins.`}`, ALIAS);
@@ -362,9 +393,9 @@ export async function paid(bill) {
 }
 // a player's own vehicle a sale card names (shop.js sale) -> {id, name, gc} | null
 export function forSale(pc, name) {
-  const n = lc(name).replace(/^(?:the|his|her|their|my)\s+/, ""), all = vehiclesOf(pc), kind = V.vehicleNamed(n)?.name ?? null, of = all.filter((x) => kind && stateOf(x).sheet === kind);
+  const n = lc(name).replace(/^(?:the|his|her|their|my)\s+/, ""), all = vehiclesOf(pc), kind = V.craftNamed(n)?.name ?? null, of = all.filter((x) => kind && stateOf(x).sheet === kind);
   const a = all.find((x) => lc(x.name) === n) ?? (of.length === 1 ? of[0] : null) ?? (all.length === 1 && n && ` ${lc(all[0].name)}`.includes(` ${n}`) ? all[0] : null);
-  return a ? { id: a.id, name: a.name, gc: V.vehicleOf(stateOf(a).sheet ?? a.name)?.gc ?? 0 } : null;
+  return a ? { id: a.id, name: a.name, gc: Land.specOf(a)?.gc ?? 0 } : null;
 }
 // Sell landed: its goods back to its owner, its team out of harness, its tokens gone, its sheet to the Build bin
 export async function sold(pc, id) {
@@ -373,7 +404,7 @@ export async function sold(pc, id) {
   const goods = [], name = a.name, team = beasts(a);
   for (const i of [...a.items].filter((x) => GOODS.has(x.type) && countOf(x) > 0)) goods.push(await shift(a, pc, i, countOf(i)));
   for (const s of G().scenes) for (const v of [...s.tokens].filter((t) => t.actorId === a.id)) {
-    for (const t of Aboard.people(v)) await Aboard.alight(t, v);
+    for (const t of Aboard.people(v)) if (!(await Aboard.alight(t, v))) await Aboard.leave(t, v);
     for (const t of [...Land.handsOf(v), ...Land.teamOf(v)]) await Land.release(t);
   }
   for (const b of team) { await shareItem(b)?.delete(); await K.setState(b, { state: "led", hitchedTo: null, place: "", away: false }); }
@@ -386,14 +417,18 @@ export async function sold(pc, id) {
 // ---------------------------------------------------------------- mending (EiS, "Repairing Vehicles")
 // the vehicle a mender means, on the players' map first, then a player's own; no name: the one there is
 function toMend(name, space) {
-  const all = Land.known(space), hits = lc(name) ? Land.byName(all, name) : all;
+  const all = [...Land.known(space), ...Hull.hurtShips(space)], hits = lc(name) ? Land.byName(all, name) : all;
   return hits.length === 1 ? hits[0] : null;
 }
 const mends = new Map();   // the mender's actor id -> what their last test did, for a Fortune reroll of it
 // A test's result on a vehicle: a Damaged, Broken or Crashed state is mended by a test of its own (a spare wheel by Drive);
 // else 1d10 + SL Wounds back. -> the DM's line
-export async function mend({ who, id = who, vehicle, skill = "", ok, sl = 0, space = "campaign", again = false }) {
+export async function mend({ who, id = who, op = "mend", vehicle, skill = "", ok, sl = 0, space = "campaign", again = false }) {
   const x = toMend(vehicle, space);
+  if (op !== "mend") {   // a river boat patched, or pulled off the ground
+    if (!x || !isHull(x.a)) return `No river boat called "${vehicle || "that"}" was found: nothing changed on a sheet.`;
+    return op === "patch" ? Hull.patch(x.a, { who: first(who), ok, again }) : Hull.pulled(x.a, { who: first(who), ok, sl });
+  }
   if (!x) return `No vehicle called "${vehicle || "that"}" was found to mend: nothing changed on a sheet.`;
   const last = again ? mends.get(id) : null, a = x.a, w = a.system?.status?.wounds ?? {}, max = num({ value: w.max });
   const was = last && last.actor === a.uuid ? last : { actor: a.uuid, wounds: num(w), harm: stateOf(a).harm, die: null };
@@ -404,6 +439,8 @@ export async function mend({ who, id = who, vehicle, skill = "", ok, sl = 0, spa
   mends.set(id, was);
   if (!ok) { await set(was.wounds, was.harm); return S.mendFailed(first(who), x.name); }
   if (was.harm) { await set(was.wounds, null); return S.mendedWhole(first(who), x.name, was.harm); }
+  if (isHull(a)) was.part ??= was.die === null ? await Hull.mendPart(a) : null;   // what is broken on her comes before her Wounds
+  if (was.part) return B.mendedPart(first(who), x.name, was.part);
   if (/^drive\b/i.test(skill)) return `${first(who)}'s Drive Test only fits a spare wheel, and ${x.name} needs none: nothing mended.`;
   was.die ??= await Land.d10("Mending: 1d10 + SL Wounds back", { forced: T.dice.shift() });
   const r = V.mended({ die: was.die, sl: Number(sl) || 0, wounds: was.wounds, max });
@@ -414,14 +451,14 @@ export async function mend({ who, id = who, vehicle, skill = "", ok, sl = 0, spa
 // line rides on the roll. -> null (no such line) | a promise of the line
 const lastOffer = new Map(), waiting = new Map();
 export function mendRolled(test, offer, fields = {}) {
-  const a = test?.actor, said = (offer?.notes ?? []).map((n) => V.mendingWhat(n)).find((x) => x !== null), had = lastOffer.get(a?.id);
+  const a = test?.actor, said = (offer?.notes ?? []).map((n) => V.workOn(n)).find((x) => x !== null), had = lastOffer.get(a?.id);
   const what = said ?? (fields.reroll && had && Date.now() - had.at < 1800000 && test?.item?.name === had.skill ? had.what : null);
   if (!a || what === null) return null;
   lastOffer.set(a.id, { what, at: Date.now(), skill: test?.item?.name });
-  const m = { id: Math.random().toString(36).slice(2, 10), who: a.name, actor: a.id, vehicle: what, skill: test.item?.name ?? "", ok: !!test.succeeded, sl: Number(String(test.result?.SL ?? 0).replace(/^\+/, "")) || 0, again: !!fields.reroll, space: K.spaceOf(a) };
+  const m = { id: Math.random().toString(36).slice(2, 10), who: a.name, actor: a.id, ...what, vehicle: what.what, skill: test.item?.name ?? "", ok: !!test.succeeded, sl: Number(String(test.result?.SL ?? 0).replace(/^\+/, "")) || 0, again: !!fields.reroll, space: K.spaceOf(a) };
   if (K.tableGM()) return mend({ ...m, id: a.id });
   return new Promise((done) => {
-    const t = setTimeout(() => { waiting.delete(m.id); done(`(The table's window did not take the mending of ${what || "it"}: apply it by hand.)`); }, 8000);
+    const t = setTimeout(() => { waiting.delete(m.id); done(`(The table's window did not take the work on ${what.what || "it"}: apply it by hand.)`); }, 8000);
     waiting.set(m.id, (line) => { clearTimeout(t); waiting.delete(m.id); done(line); });
     G().socket.emit(SOCKET, { vehicleMend: m });
   });

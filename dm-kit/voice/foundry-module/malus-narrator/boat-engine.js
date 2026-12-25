@@ -41,6 +41,7 @@ export const boatOf = (name) => (/\bsteam\b/i.test(plain(name)) ? null : BY.find
 // the boat asked for in a shop, by its whole name | null
 export const boatNamed = (name) => BY.find((x) => x.whole.test(plain(name)))?.b ?? null;
 export const waysOf = (spec) => ["sail", "oars"].filter((how) => spec?.[how]);
+export const paceMost = (spec) => Math.max(0, ...waysOf(spec).map((how) => num(spec[how].move)));
 export const SKILL = { sail: "Sail", oars: "Row" };
 export const ROLE = { name: "Crew", type: "vehicleRole" };
 // what is written on a sheet made from the book's own, where DotR's table differs (Foundry update data)
@@ -140,14 +141,13 @@ export const hoursOf = (miles, mph) => (mph > 0 ? r1(num(miles) / mph) : null);
 
 // ---------------------------------------------------------------- the state on a boat's sheet
 // {holes: [a Rating each], fill: water shipped, in points of her Toughness, rate: how much the last count added, at: the game
-//  time it was last counted, patched,
-//  aground, sunk, torn: sail and rigging gone, oarless, rudderless, wind: {strength, direction}, share: this day's speed with nobody
-//  who can sail, fires: {part: Ablaze}, bailed: {actor id: when}}
+//  time it was last counted, warned: everyone aboard was told she is about to go, patched, aground, sunk, torn: sail and rigging gone, oarless, rudderless, wind: {strength, direction},
+//  fires: {part: Ablaze}, bailed: {actor id: when}}
 export function stateOf(flag) {
   const f = flag ?? {}, bool = (k) => !!f[k];
-  return { holes: (Array.isArray(f.holes) ? f.holes : []).map((h) => Math.max(1, num(h, 1))), fill: Math.max(0, num(f.fill)), rate: Math.max(1, num(f.rate, 1)), at: f.at ?? null, patched: bool("patched"), aground: bool("aground"), sunk: bool("sunk"),
+  return { holes: (Array.isArray(f.holes) ? f.holes : []).map((h) => Math.max(1, num(h, 1))), fill: Math.max(0, num(f.fill)), rate: Math.max(1, num(f.rate, 1)), at: f.at ?? null, warned: bool("warned"), patched: bool("patched"), aground: bool("aground"), sunk: bool("sunk"),
     torn: bool("torn"), oarless: bool("oarless"), rudderless: bool("rudderless"), wind: STRENGTHS.includes(f.wind?.strength) ? { strength: f.wind.strength, direction: f.wind.direction } : null,
-    share: num(f.share, 1), fires: { ...(f.fires ?? {}) }, bailed: { ...(f.bailed ?? {}) } };
+    fires: Object.fromEntries(Object.entries(f.fires ?? {}).filter(([, n]) => num(n) > 0)), bailed: { ...(f.bailed ?? {}) } };
 }
 // how much she ships at each count: in a fight a Round's sum of Ratings (SoC), else one a minute (DotR: she sinks in as many
 // minutes as her Toughness)
@@ -157,6 +157,7 @@ export const turnsIn = (st) => (st.fill > 0 ? Math.ceil(st.fill / st.rate) : 0);
 export const isFull = (st, t) => num(t) > 0 && st.fill >= num(t);
 export const AGROUND = 12;           // Damage as she strikes
 export const PATCH_MINUTES = 20, BAIL_ROUNDS = 10;
+export const patchCosts = (d10) => Math.max(0, num(d10) - 4);       // Wounds, when a patch gives (DotR)
 // Bailing: ten Rounds' work, then a Challenging (+0) Strength Test; each SL takes one off (SoC)
 export const bailed = (fill, { ok, sl = 0 } = {}) => Math.max(0, num(fill) - (ok ? Math.max(0, num(sl)) : 0));
 
@@ -194,6 +195,11 @@ export function handling({ how = "oars", trained = true, man = 0, load = 0, lore
   add(sls, lore ? 1 : 0, "for Lore (Riverways)");
   const sum = (x) => x.reduce((n, y) => n + y, 0), out = { modifier: sum(mods), slBonus: sum(sls), why };
   return how === "sail" && !trained ? { characteristic: "Agility", ...out } : { skill: SKILL[how], ...out };
+}
+// what a test's "why" does to a boat: "patching the Otter", "pulling the Otter off" -> {op: "patch" | "pull", what} | null
+export function workOn(why) {
+  const s = String(why ?? ""), at = (re) => s.match(re)?.[1].replace(/[.,;]+$/, "").trim(), patch = at(/\bpatching\b\s*(?:up\s+)?(?:the\s+)?(.*)$/i), pull = at(/\b(?:pulling|hauling)\s+(?:the\s+)?(.+?)\s+(?:off|free|loose)\b/i);
+  return patch !== undefined ? { op: "patch", what: patch } : pull !== undefined ? { op: "pull", what: pull } : null;
 }
 export const isHandling = (name) => /^boat[\s-]*handling$/i.test(String(name ?? "").trim());
 // what each load past a tenth over costs; the crew her sheet counts already weigh nothing (SoC, "Encumbrance")
@@ -273,12 +279,13 @@ export function burnt(fires, part, d10, die = 0, to = null) {
 export const ablazeIn = (fires) => Object.values(fires ?? {}).reduce((n, x) => n + Math.max(0, num(x)), 0);
 
 // ---------------------------------------------------------------- the panel's buttons
-// Beside vehicle-drive.js's own (Board, Get off, Load, Leave). v: {id, name, aboard, beside, ways, reins: "me" | "other" | null,
+// Beside vehicle-drive.js's own (Board, Get off, Load, Leave). v: {id, name, aboard: on her (a deck map's: at her tiller),
+//   beside, deckhand: anywhere on her deck, ways, reins: "me" | "other" | null,
 //   how: how she goes now, rowing: this one has an oar, oarsLeft, broken: {torn, oarless}, landing: dry ground beside her,
 //   water: she ships some, aground, deck}
 export function buttons(v) {
   const out = [], add = (op, label, title) => out.push({ op, id: v.id, label, title });
-  const near = v.aboard || v.beside;
+  const near = v.aboard || v.beside || v.deckhand;
   if (v.aboard) {
     if (!v.reins) for (const how of v.ways ?? []) {
       if (how === "sail" && !v.broken?.torn) add("btiller", "Take the tiller", `Steer ${v.name}: ${v.deck ? "the Boat Handling Tests are yours." : "drag her, or your own token, and everyone aboard goes with her."}`);
@@ -306,15 +313,21 @@ export const B = {
   oarsFull: (v) => `every oar of ${v} is taken`,
   nobodyHas: (v, ways) => `Nobody has ${v} in hand: someone aboard presses ${ways.map((h) => (h === "sail" ? "Take the tiller" : "Take the oars")).join(" or ")} on their panel first.`,
   fewHands: (v, n, need) => `${v} does not move: she needs ${need} at her oars, and has ${n}.`,
+  shortHanded: (v, n, need) => `${v} needs ${need} at her oars, and has ${n}: ask the players who rows, then give driver: "<who has her in hand>, <who else rows>".`,
   noSail: (v) => `${v} does not move: her sail and rigging are gone, and she only drifts.`,
   noOars: (v) => `${v} does not move: her oars are gone, and she only drifts.`,
   stuckFast: (v) => `${v} is aground: she goes nowhere until she is pulled off.`,
   sunk: (v) => `${v} has gone down.`,
+  pace: (v, yards, current) => `${v}: ${r1(yards)} yards a Round${current ? ` (${r1(yards * (1 + CURRENT / 100))} with the river, ${r1(yards * (1 - CURRENT / 100))} against it)` : ""}`,
+  nobodyRows: (v) => `nobody has ${v} in hand (cast her with crew, or "> Do: mount <NPC> on ${v}")`,
+  staysPut: (v) => `The marker of ${v} stays at her tiller: her Boat Handling Tests move her, not a drag.`,
+  overSide: (v) => `There is water there. Row ${v} to dry ground first, or press Jump in the water on your panel.`,
   noWater: (v) => `${v} has no way there: that is dry land.`,
   noWaterHere: (v) => `${v} finds no water here with room for her: cast her on a map with a river, or name open water as her place (at).`,
   unmarked: (map) => `No water is marked on "${map}", so nothing keeps her off the land there: mind it yourself.`,
   deckOnly: (v) => `${v} is a map of her own, not a token on another: open {place, map: "river-barge", boat: "${v}"}. Nothing placed.`,
   isDeck: (v, map) => `"${map}" is the deck of ${v}: the marker at the tiller is the boat herself. A blow, a shot or a ram at it lands on her sheet; whoever stands beside it may take the tiller.`,
+  notDeck: (v) => `${v} is not a boat with a map of her own (Typical Barge, Large Barge, Patrol Boat): cast {who: "${v}"} puts a small one on the water of an open map.`,
   noTiller: (map) => `"${map}" has no tiller marked, so the marker stands in the middle of the map: move it where she is steered from.`,
   rowed: (who, v, how, yards) => `${who} ${how === "sail" ? "sailed" : "rowed"} ${v} ${r1(yards)} yards: their Move for the Round (table rule).`,
   untrained: { sail: "no Sail", oars: "no Row" },
@@ -324,6 +337,7 @@ export const B = {
   best: (who, asked, v) => `${who} makes it for ${v}: ${asked} is not the one ${v.startsWith("the ") ? "steering" : "who has her in hand"}.`,
   paid: ({ pc, name, sheet, deck }) => `${pc}'s ${sheet} is theirs: "${name}" was made from the ${PACK_TITLE} sheet with the Death on the Reik Companion's numbers, owned by their player.${deck ? ` She is a map of her own: open {place, map: "river-barge", boat: "${name}"}.` : " She lies on the nearest water of a map that has some."}`,
   paidPlayer: (name, deck) => `${name} is yours. Rename her on her sheet if you like. ${deck ? "She has a deck to walk: at her tiller your panel shows Take the tiller." : "Beside her, your panel shows Board; aboard, Take the oars or Take the tiller."}`,
+  mooredAt: (v, where) => `${v} is moored at ${where}: her player's Bring has her again.`,
   moored: (pc, v, place) => `${v} (${pc}'s) is moored ${place}: this map has no water. She comes along when her player presses Bring on one that has.`,
   mooredPlayer: (v, place) => `${v} is moored ${place}. Press Bring on a map with water to have her again.`,
   noWaterBring: (v) => `There is no water here for ${v}.`,
@@ -352,11 +366,14 @@ export const B = {
   holedRoll: (n, chance, yes) => `Holed on 01-${chance}: ${n}${yes ? "" : ", no"}.`,
   aground: (v, enc) => `${v} is hard aground: a dead stop. Pulling her off is a Challenging (+0) Strength Test at -${enc} (what is in her, in Encumbrance; the book adds the boat's own, and prints none): anyone beside her or aboard has Pull her off, people and beasts help, and cargo put ashore makes it easier.`,
   notAground: (v) => `${v} is not aground.`,
+  fillsAgain: (v) => `Her hole is still open, so ${v} fills now that she floats.`,
   pullWhy: (v) => `pulling ${v} off`,
   pulled: (who, v) => `${who} hauls ${v} free: she floats again.`,
   notPulled: (who, v, sl) => `${who} cannot shift ${v} (${sl} SL): she is still aground.`,
   pullOwed: (who, v, mod) => `${who} hauls at ${v}: a Challenging (+0) Strength Test at ${mod}, in their player's window.`,
-  holed: (v, t, fight) => `${v} is holed and fills: ${fight ? `each Round adds to the clock "The boat is filling", and she goes down at ${t}` : `she goes down in ${t} minutes`} unless someone patches her. Each turn of water is -10 to handle her. Aboard, everyone has Bail; a patch: "> Test for <PC>: Trade (Boatbuilding), Difficult, patching ${v}" (Carpentry 10 harder), 20 minutes.`,
+  holed: (v, t, fight) => `${v} is holed and fills: ${fight ? `each Round adds to the clock "The boat is filling", and she goes down at ${t}` : `she goes down in ${t} minutes`} unless someone patches her. Each turn of water is -10 to handle her. On a map everyone aboard has Bail; a patch: "> Test for <PC>: Trade (Boatbuilding), Difficult, patching ${v}" (Carpentry 10 harder), 20 minutes.`,
+  clock: (v) => `The boat is filling (${v})`,
+  lastChance: (v, fill, t, fight) => `${v} is going down (${fill} of ${t}): ${fight ? "at this Round's end" : "within the minute"}. Each player aboard is told to jump now or go down with her; an NPC jumps by "> Do: dismount <NPC>".`,
   filling: (v, fill, t) => `${v} has shipped ${fill} of ${t}.`,
   halfFull: (v, fill, t) => `${v} is half full (${fill} of ${t}): tell them she is going down.`,
   bailWhy: (v) => `bailing ${v}`,
@@ -368,6 +385,8 @@ export const B = {
   patched: (who, v, back, left, max) => `${who} patched ${v} in 20 minutes: she ships no more water, and has ${pl(back, "Wound")} back, ${left} of ${max}. What is in her still wants bailing. A patch is no repair: her Toughness is tested each day she travels on it.`,
   patchHolds: (v) => `The patch on ${v} holds for the day.`,
   patchGives: (v, text) => `The patch on ${v} gives: ${text}`,
+  tooLate: (who, v) => `${who} was still at it when ${v} filled.`,
+  mendedPart: (who, v, what) => `${who} mended the ${what} of ${v}: that is sound again. Wounds are a Test of their own.`,
   noHole: (v) => `${v} has no hole to patch.`,
   // going down
   goesDown: (v, names) => `${v} goes down.${names.length ? ` In the water: ${list(names)}.` : ""} What was in her sinks or floats as you say.`,
@@ -391,6 +410,8 @@ export const B = {
   // hits
   crit: (v, part, name) => `A Critical on ${v}, ${part}: ${name}. It is on her sheet with its own words.`,
   critNone: (v, part) => `A Critical on ${v}, ${part}: she has nothing there that breaks.`,
+  critOff: (v, part, name, words) => `A Critical on ${v}, ${part}: ${name}. It could not be put on her sheet: ${words}`,
+  splintersByHand: (v, n) => `Splinters (${n}): sail {op: "struck", boat: "${v}", n: ${n}, damage: ${SPLINTER}}.`,
   critByHand: (v, part) => `A Critical on ${v}: draw \`table {name: "${TABLES[part] ?? TABLES.hull}"}\` and put it on her sheet.`,
   torn: (v) => `Her sail and rigging are gone: ${v} only drifts until she is rigged again.`,
   oarless: (v) => `Her oars are gone: ${v} only drifts until she has others.`,
