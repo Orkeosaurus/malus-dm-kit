@@ -16,9 +16,10 @@ check 208 green. Before the last fix (vehicle.js only): mounts 67/0 and stacking
 
 **Pictures LIVE, PASSED 12-24** (main 47fcd016: `--look` 40/0, vehicles 94/0, sandbox check 210 green). The 87 free Forgotten
 Adventures pieces are on the PC (his typed "yes" 05:31Z). Their shafts point DOWN the picture; `PICTURES` in vehicle-drive.js
-has each one's measured body, `artFor` draws the body to the squares. **LEFT: a real coach** (wears a covered wagon). FA's free
-`Vehicles/Carriages` folder has 30 pieces, body and roof apart (Taxi 3x3, Personal 3x2, roofs 2x2): asked Dustin 12-24, needs
-his typed yes; fa-fetch-dungeon.py takes the folder already. A token has one picture: body and roof must be joined into one.
+has each one's measured body, `artFor` draws the body to the squares. **The Coach** has its own since
+12-25 (main 863c068c, `--look` 41/0; his "Yes to all" 17:41Z): FA's carriages come as body and roof, a token wears one picture,
+so `dm-kit/foundry/coach-picture.mjs` joins them on the PC into `Data\assets\malus-made\` (run it again if the PC is set up
+anew, after fa-fetch-dungeon.py). Nothing of Build 1 is left.
 Litters wear a bed, the chair an armchair. For Build 3: free rowboats, sailboats, oars, one raft; no barge, ferry or ship.
 
 **Settled in the code (the brief, "Build 1 as built"):** a Run in harness is twice the Walk whatever Stride a horse has; everyone
