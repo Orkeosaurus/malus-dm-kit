@@ -3,9 +3,10 @@
 Design thread "Design the MAGI 2-of-3 vote" (Opus 5.6, 2026-12-23). One build in the cloud, in two pushes, each with its
 own PC step. Generic: it knows no campaign, place, PC or player.
 
-**Status: CODED 2026-12-24 on branch `claude/project-thread-vt5xi6`, not on main. The trial and the sandbox test on the PC wait
-for Dustin's yes; what was built is under "As built" at the end.** Dustin took all eleven answers as recommended: (Q1) to (Q8) at 09:31 UTC, (Q9) to
-(Q11) at 19:33 UTC. A decision that came from a question carries its number. Don't ask them again. Spec issue: #113.
+**Status: ON MAIN since 2026-12-25 (624c097). PC step 1 (2026-12-25, 3:30 PM ET): the trial MISSED its bar with Balthasar on
+Haiku (the same answer in all runs on 10 of 24 cases, bar 18; every other line met), met it with Sonnet in that seat. So the
+sandbox's switch is `watch`, the campaign's `off`, and the seat's model is Dustin's to choose. The sandbox test: checks 0, 1,
+2, 4, 5 passed; check 3's killing blow and Fate note and check 6's page are owed a rerun (`--only 3,6`), see "PC step 1".**
 
 **Order:** queue item 31 (g). Push 1 (new files and the trial) shares nothing and can start as soon as a build slot is free.
 Push 2 shares `bridge*.py`, `fight-*.js`, `panel.js`, `dm-helper.js` and the guide: it waits until the Rule Zero check's push 2
@@ -345,3 +346,18 @@ The trial picks Opus's effort and Balthasar's model (`magi-config.json`: `effort
 
 **To watch in the PC step:** whether Foundry's MCP lets a macro run 18 s (check 5: both minds are 15 s late in a call of the DM's
 own). If it does not, use the fallback under "Traps for the build".
+
+## PC step 1 (2026-12-25, at 624c097)
+
+**The trial** (7 minutes, 216 calls, $1.62 at list price): Melchior's seat (Opus, effort low) same in all runs on 21 of 24, 7 of
+7 planted stops, no false stop, slower call 5.1 s median and 7.3 s at the 90th. Balthasar on Haiku: 100 in 100 keep the form,
+the same on only 10 of 24 (three cases gave three different answers), differs from Melchior on 10; 0.06 cents a call. On
+Sonnet: 95 in 100 keep the form and the same on 18 of 24, both exactly the bar, differs on 7; 0.72 cents a call. The record
+stays on the PC: `panel\logs\magi-trial\2026-12-25_153137.json`.
+
+**The sandbox test** (4 minutes): Foundry's MCP did let a macro wait 15 s (check 5). Two FAILs, both the test's own: the live
+vote came out "leave", the DM's reply walked the foe off with a `> Move:` line, and the test planted "finish" without putting
+it back, so code refused the blow at 7 yards (as it should). Check 6 passed on check 2's clerk line; its own came later.
+Fixed in the test: the foe is put back beside the PC before every blow, and check 6 looks for its own ruling's line.
+Read by hand: the DM played "leave" and the lost ruling, but in check 2 it asked Difficult (-10) where its own option said the
+Hard test "stays as it was" (the DM's slip, not code's; watch for it at the practice night).
