@@ -12,7 +12,7 @@
 // Build 2 (mounted fights, at the end of this file): a mount's training, when it throws its rider, a Broken mount
 // calmed or bolting, the one Advantage pool, a Shock Cavalry ride-through, the fight's buttons and lines
 
-export const BUILD = "mounts B2, a team in harness, boats #131 B3 2026-12-25 b";
+export const BUILD = "mounts B2, a team in harness, boats #131 B3 2026-12-25 c";
 export const FLAG = "malusMount";      // on an owned animal's actor: {owner, state, place, carer, item, space, neglect, made}
 export const STATES = ["ridden", "led", "left", "hitched"];   // hitched: in harness to a vehicle (vehicle-own.js)
 const lc = (s) => String(s ?? "").trim().toLowerCase();
@@ -202,7 +202,7 @@ export function buttons({ riding = null, animals = [], outdoors = true } = {}) {
   return out;
 }
 // the places a "left" animal can be, as the player types them; nothing typed: where the PC is
-export const leftPlace = (typed, here) => String(typed ?? "").trim().slice(0, 80) || (here ? `at ${here}` : "left behind");
+export const leftPlace = (typed, here) => String(typed ?? "").trim().slice(0, 80).replace(/^(?=(?:the|an?|our|my|his|her|their)\s)/i, "at ") || (here ? `at ${here}` : "left behind");
 // where an animal waits when its PC goes indoors: outside the last place it stood on a map
 export const outsidePlace = (lastAt) => (String(lastAt ?? "").trim() ? `outside ${String(lastAt).trim()}` : "outside");
 

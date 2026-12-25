@@ -399,16 +399,16 @@ export function planMove(td, rt, a = {}) {
   const measure = (pts) => Math.round(legsOf(td, pts).reduce((n, l) => n + l.yards, 0) * 10) / 10;
   const cornersOf = (way) => [{ x: b.x, y: b.y }, ...way.slice(1).map((p) => ({ x: to(p.x - b.w / 2), y: to(p.y - b.h / 2) }))];
   const all = measure(cornersOf(rt.path));
-  let why = null;
+  let why = null, bank = isBoat(td);   // bank: nothing but the land has stopped her short of the goal
   for (const way of V.backAlong(rt.path, size)) {
     const pts = cornersOf(way), yards = measure(pts);
-    if (yards / flowOf(td, pts[0], pts.at(-1)) > left + 0.05) { why ??= paceWords(td, paces); continue; }
+    if (yards / flowOf(td, pts[0], pts.at(-1)) > left + 0.05) { why ??= paceWords(td, paces); bank = false; continue; }
     if (!(yards > 0)) break;
     const r = roomFor(td, pts);
-    if (!r.ok) { why ??= V.wayLine(td.name, r.by).replace(/\.$/, ""); continue; }
-    const px = V.lengthOf(way) + 1, short = Math.max(0, Math.round((all - yards) * 10) / 10);
+    if (!r.ok) { why ??= V.wayLine(td.name, r.by).replace(/\.$/, ""); bank &&= r.by?.kind === "land"; continue; }
+    const px = V.lengthOf(way) + 1, off = Math.max(0, Math.round((all - yards) * 10) / 10), near = bank && off > 0 && off <= (Math.max(b.w, b.h) / size + 2) * (Number(td.parent.grid?.distance) || 2), short = near ? 0 : off;
     const doors = (rt.doors ?? []).filter((x) => R.alongPath(rt.path, { x: (x.c[0] + x.c[2]) / 2, y: (x.c[1] + x.c[3]) / 2 }) <= px);
-    return { ok: true, whole: true, path: pts.map((p) => ({ x: p.x + b.w / 2, y: p.y + b.h / 2 })), yards, doors, short, as: isBoat(td) || word === "walk" || (!word && !c) ? "walk" : "run", notes: short && why ? [why] : [] };
+    return { ok: true, whole: true, path: pts.map((p) => ({ x: p.x + b.w / 2, y: p.y + b.h / 2 })), yards, doors, short, as: isBoat(td) || word === "walk" || (!word && !c) ? "walk" : "run", notes: near ? [Boat.B.alongside] : short && why ? [why] : [] };
   }
   return { ok: false, why: why ?? `${td.name} is there already` };
 }

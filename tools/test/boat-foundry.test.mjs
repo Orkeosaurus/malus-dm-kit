@@ -436,3 +436,45 @@ test("bought: the Death on the Reik Companion's price and numbers on the Sea of 
   await V.sold(gundrik, a.id); await V.sold(gundrik, b.id);
   assert.ok(!f.tokens.some((t) => t.actorId === a.id && !t.hidden), "put away with her sheet");
 });
+
+test("each of the DM's boats keeps its own Wounds: a new token is not linked to the book's sheet, and one that went down is no other's fate", async () => {
+  const sheet = (a) => { a.toObject = () => structuredClone({ name: a.name, type: a.type, flags: a.flags, system: a.system, prototypeToken: { actorLink: true }, items: [{ type: "vehicleRole" }] }); return a; };
+  const old = sheet(boat("Skiff", "Fishing Skiff"));
+  delete old.flags.world.malusVehicle; old.system.details.move = { sail: { value: 3 } }; old.system.status.wounds = { value: 14, max: 14 };
+  await V.redress(old);
+  assert.deepEqual([old.prototypeToken.actorLink, old.prototypeToken.width, old.system.details.move.sail.value, old.system.status.wounds.max, old.flags.world.malusVehicle.sheet], [false, 3, 6, 20, "Fishing Skiff"], "an older sheet gets DotR's numbers too");
+  await old.update({ "system.status.wounds.value": 0, "flags.world.malusBoat": { sunk: true } });
+  await V.redress(old);
+  assert.deepEqual([Boat.stateOf(old).sunk, old.system.status.wounds.value], [false, 20], "cast again, she is the next skiff");
+  const own = boat("Gundrik's Wreck", "Row Boat", { owner: gundrik });
+  own.flags.world.malusBoat = { sunk: true };
+  await V.redress(own);
+  assert.equal(Boat.stateOf(own).sunk, true, "a player's own stays down");
+  const f = scene("Two decks"), links = [], make = f.createEmbeddedDocuments; canvas.scene = f; game.scenes.active = f;
+  f.createEmbeddedDocuments = function (kind, list) { links.push(...list.map((d) => d.actorLink)); return make.call(this, kind, list); };
+  await Boat.moor(f.id, boat("Barge", "Typical Barge"), { x: 500, y: 500 });
+  await Boat.moor(f.id, boat("Gundrik's Barge", "Typical Barge", { owner: gundrik }), { x: 900, y: 500 });
+  assert.deepEqual(links, [false, true]);
+});
+
+test("told to go to somebody ashore, a boat comes alongside, and that is no failure; land in mid-river still is", async () => {
+  const f = river("Alongside"), v = token(f, boat("Otter"), 1000, 1000), s = token(f, actor("Bargee", { skills: { Row: 30 } }), 900, 1000);
+  await globalThis.MalusAboard.crew(f.id, v.id, [s.id]);
+  const way = (x) => ({ path: [{ x: 1100, y: 1250 }, { x, y: 1250 }], yards: Math.abs(x - 1100) / 50, doors: [] });
+  const by = V.planMove(v, way(2750), {});
+  assert.deepEqual([by.ok, by.short, by.notes], [true, 0, ["as near as the water lets her come"]], "her bow at the bank");
+  assert.ok(by.path.at(-1).x + 250 <= 2600);
+  const far = V.planMove(v, way(3500), {});
+  assert.ok(far.ok && far.short > 14, "the goal is far beyond the bank");
+  assert.match(far.notes[0], /dry land/);
+});
+
+test("she keeps her own name in the Tests that follow, on a journey too", async () => {
+  river("Far from any map");
+  const a = boat("Skiff", "Fishing Skiff", { owner: gundrik }), W = await load("boat-wreck.js");
+  a.token = { parent: game.scenes.active, name: "Swiftwater", actor: a, flags: {} };
+  await handlers.boat_right({ entry: { data: { boat: a.uuid, people: [gundrik.uuid], failed: 0 } }, actor: gundrik, result: { ok: false, sl: -1 } });
+  assert.match(given.at(-1).why ?? "", /righting her/);
+  assert.equal(given.at(-1).why.includes("Swiftwater"), true, given.at(-1).why);
+  a.flags.world.malusVehicle.owner = null; a.name = "gone"; void W;
+});

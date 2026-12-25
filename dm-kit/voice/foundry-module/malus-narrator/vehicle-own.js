@@ -428,10 +428,10 @@ const mends = new Map();   // the mender's actor id -> what their last test did,
 // A test's result on a vehicle: a Damaged, Broken or Crashed state is mended by a test of its own (a spare wheel by Drive);
 // else 1d10 + SL Wounds back. A river boat's: mendBoat. -> the DM's line
 export async function mend({ who, id = who, op = "mend", vehicle, skill = "", ok, sl = 0, space = "campaign", again = false }) {
-  const at = dryWord(vehicle), x = toMend(at.what, space) ?? toMend(vehicle, space);
+  const at = dryWord(vehicle), x = toMend(at.what, space) ?? toMend(vehicle, space), hand = G().actors.get(id) ?? G().actors.find((a) => a.name === who), name = hand && !K.playsPC(hand) ? who : first(who);
   if (op !== "mend") {   // a river boat patched, or pulled off the ground
     if (!x || !isHull(x.a)) return `No river boat called "${vehicle || "that"}" was found: nothing changed on a sheet.`;
-    return op === "patch" ? Hull.patch(x.a, { who: first(who), ok, again }) : Hull.pulled(x.a, { who: first(who), ok, sl });
+    return op === "patch" ? Hull.patch(x.a, { who: name, ok, again }) : Hull.pulled(x.a, { who: name, ok, sl });
   }
   if (!x) return `No vehicle called "${vehicle || "that"}" was found to mend: nothing changed on a sheet.`;
   const last = again ? mends.get(id) : null, a = x.a, w = a.system?.status?.wounds ?? {}, max = num({ value: w.max });
@@ -441,16 +441,16 @@ export async function mend({ who, id = who, op = "mend", vehicle, skill = "", ok
     if (stateOf(a).harm !== harm) await keep(a, { harm });
   };
   mends.set(id, was);
-  if (water(a)) return mendBoat(x, { who: first(who), ok, dry: at.dry, was, max, set });
-  if (!ok) { await set(was.wounds, was.harm); return S.mendFailed(first(who), x.name); }
-  if (was.harm) { await set(was.wounds, null); return S.mendedWhole(first(who), x.name, was.harm); }
+  if (water(a)) return mendBoat(x, { who: name, ok, dry: at.dry, was, max, set });
+  if (!ok) { await set(was.wounds, was.harm); return S.mendFailed(name, x.name); }
+  if (was.harm) { await set(was.wounds, null); return S.mendedWhole(name, x.name, was.harm); }
   if (isHull(a)) was.part ??= was.die === null ? await Hull.mendPart(a) : null;   // what is broken on her comes before her Wounds
-  if (was.part) return B.mendedPart(first(who), x.name, was.part);
-  if (/^drive\b/i.test(skill)) return `${first(who)}'s Drive Test only fits a spare wheel, and ${x.name} needs none: nothing mended.`;
+  if (was.part) return B.mendedPart(name, x.name, was.part);
+  if (/^drive\b/i.test(skill)) return `${name}'s Drive Test only fits a spare wheel, and ${x.name} needs none: nothing mended.`;
   was.die ??= await Land.d10("Mending: 1d10 + SL Wounds back", { forced: T.dice.shift() });
   const r = V.mended({ die: was.die, sl: Number(sl) || 0, wounds: was.wounds, max });
   await set(r.wounds, null);
-  return S.mended(first(who), x.name, r.back, r.wounds, max);
+  return S.mended(name, x.name, r.back, r.wounds, max);
 }
 // A river boat (DotR p. 30): each Test that succeeds takes 1d10 hours, and mends what is broken on her first, then 1d10 Wounds;
 // her hull, so her holes and her Wounds, only out of the water (dry: the line says so). was: what the Test found, for a reroll

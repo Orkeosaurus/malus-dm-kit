@@ -144,7 +144,7 @@ export async function hazard(by, { hazard: word = "", ...o } = {}) {
   if (r.public) return ["A hired barge is her owner's: what the river does to her is your story, with no dice of code's."];
   const kinds = E.hazardsFor(r.spec), kind = E.hazardOf(word);
   if (!kind || !kinds.includes(kind)) return [`hazard for ${r.name}: ${kinds.map((x) => `"${x}"`).join(", ")}.`];
-  const v = boatsOf(o.space ?? "campaign").find((x) => x.a === r.a)?.v ?? null, here = v && !r.state.folk.length;
+  const v = boatsOf(o.space ?? "campaign").find((x) => x.a.uuid === r.a.uuid)?.v ?? null, here = v && !r.state.folk.length;
   if (!here) await Boat.sail(r);
   return [await Wreck.inTurn(() => Wreck.hazard(here ? Boat.rigOn(v) : r, kind))];
 }

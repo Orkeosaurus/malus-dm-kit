@@ -8,7 +8,7 @@
 //   - the panel's buttons, and the lines the table and the DM's digest hear (what a wrong call gets back stands where it is read)
 // A boat's state lies on its sheet, world.malusBoat (stateOf). A boat's lines call it "she", as the river does.
 
-export const BUILD = "boats #131 B3 2026-12-25 d";
+export const BUILD = "boats #131 B3 2026-12-25 e";
 export const FLAG = "malusBoat";
 const num = (v, d = 0) => (Number.isFinite(Number(v)) ? Number(v) : d);
 const r1 = (n) => Math.round(num(n) * 10) / 10;
@@ -337,6 +337,7 @@ export const B = {
   unmarked: (map) => `No water is marked on "${map}", so nothing keeps her off the land there: mind it yourself.`,
   deckOnly: (v) => `${v} is a map of her own, not a token on another: open {place, map: "river-barge", boat: "${v}"}. Nothing placed.`,
   isDeck: (v, map) => `"${map}" is the deck of ${v}: the marker at the tiller is the boat herself. A blow, a shot or a ram at it lands on her sheet; whoever stands beside it may take the tiller.`,
+  alongside: "as near as the water lets her come",
   notDeck: (v) => `${v} is not a boat with a map of her own (Typical Barge, Large Barge, Patrol Boat): cast {who: "${v}"} puts a small one on the water of an open map.`,
   noTiller: (map) => `"${map}" has no tiller marked, so the marker stands in the middle of the map: move it where she is steered from.`,
   rowed: (who, v, how, yards) => `${who} ${how === "sail" ? "sailed" : "rowed"} ${v} ${r1(yards)} yards: their Move for the Round (table rule).`,

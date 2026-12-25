@@ -451,7 +451,7 @@ const ON = {
   boat_keep: ({ v, a, p }, r) => (a ? keepSays(v, p, r, a) : ""),
   boat_right: ({ d, v, a, p }, r) => {
     const folk = (d.people ?? []).map((u) => globalThis.fromUuidSync?.(u)).filter(Boolean).map((x) => ({ actor: x, name: x.name }));
-    const rig = v ? Boat.rigOn(v) : a ? Boat.rigOff({ a, people: folk, driver: folk.find((x) => x.actor.uuid === p.actor.uuid) ?? p, how: "sail" }) : null;
+    const rig = v ? Boat.rigOn(v) : a ? { ...Boat.rigOff({ a, people: folk, driver: folk.find((x) => x.actor.uuid === p.actor.uuid) ?? p, how: "sail" }), name: her(a) } : null;
     return rig ? rightSays(rig, p, r, Number(d.failed) || 0) : "";
   },
 };

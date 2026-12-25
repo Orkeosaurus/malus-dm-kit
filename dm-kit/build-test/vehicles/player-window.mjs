@@ -87,15 +87,17 @@ export function playerWindow(port, loaded) {
   // an owed test rolled the way its gold button does, with a forced die -> "rolled ..." | why not
   me.rollOwed = (pcId, asker, roll) => me.run(async ({ id, asker, roll }) => {
     const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+    const done = globalThis.__rolledOwed ??= new Set();   // one just rolled stands here until the table's window has cleared it
     let e = null;
-    for (let i = 0; i < 40 && !(e = MalusTests.owedFor(game.actors.get(id)).find((x) => x.asker === asker)); i++) await sleep(500);
+    for (let i = 0; i < 40 && !(e = MalusTests.owedFor(game.actors.get(id)).find((x) => x.asker === asker && !done.has(x.id))); i++) await sleep(500);
     if (!e) return "nothing owed here";
     const find = () => [...(foundry.applications.instances?.values?.() ?? [])].find((a) => typeof a?.bypass === "function" && a.actor?.id === id);
     for (let a; (a = find());) { try { await a.close(); } catch { break; } await sleep(200); }
     MalusTests.forced.push({ roll });
     let app = null;
     MalusTests.openOwed(e.id); for (let i = 0; i < 20 && !(app = find()); i++) await sleep(250);
-    if (!app) return "no window opened";
+    if (!app) { MalusTests.forced.pop(); return "no window opened"; }
+    done.add(e.id);
     const what = `(${e.test?.skill ?? e.why}, ${e.test?.difficulty ?? "?"}${e.test?.modifier ? ` ${e.test.modifier}` : ""}${e.test?.slBonus ? `, ${e.test.slBonus} SL` : ""}: ${e.test?.why ?? e.why ?? ""})`;
     try { await app.constructor.submit.call(app, null); return `rolled ${what}`; }
     catch (x) { try { app.element?.querySelector?.("button[type=submit], button[data-action=submit]")?.click(); } catch { /* said below */ } return `rolled by its button ${what} (submit threw: ${String(x?.message ?? x).slice(0, 80)})`; }

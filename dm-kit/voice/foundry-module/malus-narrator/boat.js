@@ -243,21 +243,25 @@ export const onAsk = (m, { pc }) => Wreck.inTurn(async () => {
 const deep = (to, from) => { for (const [k, x] of Object.entries(from)) to[k] = x && typeof x === "object" && !Array.isArray(x) ? deep({ ...(to[k] && typeof to[k] === "object" ? to[k] : {}) }, x) : x; return to; };
 // A boat's create data, before Actor.create (vehicle.js dress): DotR's numbers where the sheet has others, the squares she takes,
 // her own sheet's picture (a badge with a ship's side on it: it shows no heading and is never turned), and a role when her sheet
-// has none, for the same reason a cart gets one
+// has none, for the same reason a cart gets one. The book's boats are linked to their sheet: here a token keeps its own Wounds,
+// holes and water, as a cart's does, so that the DM's next barge is not the one that went down; a player's own is linked (vehicle-own.js)
 export function dress(data, spec) {
   const pt = data.prototypeToken ?? {}, z = V.sizeFor(spec, "n"), src = pt.texture?.src || data.img, points = data.flags?.world?.[V.FLAG]?.art ?? "none", art = V.artFor(spec, "n", { points });
   data.system = deep({ ...(data.system ?? {}) }, E.numbersOf(spec));
-  data.prototypeToken = { ...pt, width: z.width, height: z.height, rotation: art.rotation, lockRotation: false, texture: { ...(pt.texture ?? {}), src, fit: "contain", scaleX: art.scale, scaleY: art.scale, anchorX: 0.5, anchorY: 0.5 },
+  data.prototypeToken = { ...pt, actorLink: false, width: z.width, height: z.height, rotation: art.rotation, lockRotation: false, texture: { ...(pt.texture ?? {}), src, fit: "contain", scaleX: art.scale, scaleY: art.scale, anchorX: 0.5, anchorY: 0.5 },
     flags: { ...(pt.flags ?? {}), world: { ...(pt.flags?.world ?? {}), [V.FLAG]: { face: "n" } }, wfrp4e: { ...(pt.flags?.wfrp4e ?? {}), hidePassengers: true } } };
   data.flags = { ...(data.flags ?? {}), world: { ...(data.flags?.world ?? {}), [V.FLAG]: { ...(data.flags?.world?.[V.FLAG] ?? {}), sheet: spec.name, art: points } } };
   if (![...(data.items ?? [])].some((i) => i.type === "vehicleRole")) data.items = [...(data.items ?? []), { ...E.ROLE }];
   return data;
 }
-// a boat's sheet the world had before there was a dress(): its squares and its mark, once; its numbers stay as they are
+// Before the DM casts her sheet again: one that went down (at sea, sail.js plays on the sheet itself) is the next boat of her kind,
+// whole. And a sheet the world had before there was a dress() gets its numbers, its squares and its mark, once
 export async function redress(actor) {
-  if (Land.flagOf(actor).sheet) return;
+  const f = Land.flagOf(actor);
+  if (!f.owner && stateOf(actor).sunk) await actor.update({ "system.status.wounds.value": Number(actor.system?.status?.wounds?.max) || 0, "flags.world.-=malusBoat": null });
+  if (f.sheet) return;
   const had = [...(actor.items ?? [])].length, d = dress(actor.toObject(), Land.specOf(actor));
-  await actor.update({ prototypeToken: d.prototypeToken, [`flags.world.${V.FLAG}`]: d.flags.world[V.FLAG] });
+  await actor.update({ system: E.numbersOf(Land.specOf(actor)), prototypeToken: d.prototypeToken, [`flags.world.${V.FLAG}`]: d.flags.world[V.FLAG] });
   if (d.items.length > had) await actor.createEmbeddedDocuments("Item", [d.items.at(-1)]);
 }
 // what the DM hears of a boat just cast, on the water nearest her place
@@ -267,11 +271,12 @@ export const placed = (v) => `${B.pace(v.name, 2 * E.paceMost(Land.specOn(v)), c
 export async function moor(sceneId, actor, at, { tiller = true } = {}) {
   const scene = G().scenes.get(sceneId), spec = Land.specOf(actor);
   if (!scene || !spec?.deck) return { error: B.notDeck(actor?.name ?? "that") };
-  if (stateOf(actor).sunk) return { error: B.sunk(actor.name) };
-  await ashore(actor);
-  const had = [...scene.tokens].find((t) => t.actorId === actor.id && !K.gone(t));
+  const own = !!Land.flagOf(actor).owner, here = [...scene.tokens].filter((t) => t.actorId === actor.id), down = own ? stateOf(actor).sunk && actor : here.find((t) => stateOf(t.actor).sunk);
+  if (down) return { error: B.sunk(down.name) };
+  const had = here.find((t) => !K.gone(t));
+  if (had || own) await ashore(had?.actor ?? actor);
   if (had) return { id: had.id, line: B.isDeck(had.name, scene.name) };
-  const made = await K.placeAt(scene, actor, at.x, at.y);
+  const made = await K.placeAt(scene, actor, at.x, at.y, { link: own });
   if (!made) return { error: `${actor.name}: her marker could not be made.` };
   return { id: made.id, line: `${B.isDeck(made.name, scene.name)}${tiller ? "" : ` ${B.noTiller(scene.name)}`}` };
 }

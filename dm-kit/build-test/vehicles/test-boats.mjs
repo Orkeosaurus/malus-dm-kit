@@ -38,6 +38,9 @@ const WATER = [[[0, NORTH * S], [COLS * S, NORTH * S], [COLS * S, SOUTH * S], [0
 
 const T = await begin({ by: BY, D: [6, 11], H: [8, 11], scenes: [{ key: KEY, name: "zz Boats test river", cols: COLS, rows: ROWS, more: { sceneMaker: { water: WATER, current: "e" } } }] });
 const { D, H, PD, PH } = T, DN = first(D.name), HN = first(H.name), ids = [D.id, H.id];
+// boats' sheets that earlier casts left in the sandbox go to the bin, so that this run casts new ones by the code it tests
+const older = await inPage(async (by) => { const out = []; for (const a of game.actors.filter((x) => x.type === "vehicle" && x.folder?.name === "Sandbox cast" && x.getFlag("world", "sandbox") && !x.getFlag("world", "buildBin") && !x.getFlag("world", "malusVehicle")?.owner && MalusBoat.engine.boatOf(x.name))) out.push(await window.__vt.binActor(a, by)); return out; }, BY);
+info(`boats' cast sheets of earlier runs put in the bin: ${older.join(", ") || "none"}`);
 
 // ---------- in the page ----------
 const onMap = (key, fn, arg = {}, ms) => inPage(fn, { key, ...arg }, ms);
@@ -494,6 +497,8 @@ try {
     await helper({ action: "pass", minutes: 1 });
     const down = await heard(t9, /goes down\. In the water/);
     check(!!down && down.includes(DN) && down.includes(HN) && (await boatOf(skiff.id)).st.sunk, "9. the next minute she goes, with both travellers named in the water", down);
+    const next = await cast({ name: "Fishing Skiff", as: "zz Next Skiff", at: at(46, 20) }), n9 = next && await boatOf(next.id);
+    check(!!n9 && !n9.st.sunk && !n9.st.torn && n9.w === 20, "9. the DM's next skiff is another boat, whole and afloat", n9);
   });
 
   // ---------------------------------------------------------------------------------------------------------------------
