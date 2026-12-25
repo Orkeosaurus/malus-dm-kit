@@ -27,7 +27,7 @@ import * as L from "./sail-lines.js";
 import { isPC } from "./party.js";
 import { currentPC } from "./panel.js";
 import { ASK, CREW, DAWN, DUSK, FLAG, FOUL, G, SOCKET, TEST, TS, actorOf, ask, away, best, boatTest, boatsAtSea, countdown, esc, findBoat, first, handSpec, hullOf, hurt, inTurn, keep, keepSea, lc, list,
-  goesBy, loreOf, noSail, numberIn, owedHere, owes, person, plays, post, recordFor, refuse, resultText, roll, rolls, say, seaOf, skillOf, spaceOf, tableGM, took, total, trained, voyage, voyageOf, who, whyNot } from "./sail-table.js";
+  goesBy, loreOf, noSail, noWay, numberIn, owedHere, owes, person, plays, post, recordFor, refuse, resultText, roll, rolls, say, seaOf, skillOf, spaceOf, tableGM, took, total, trained, voyage, voyageOf, who, whyNot } from "./sail-table.js";
 import { chase, chaseLine, chaseRolled, ram, ramRolled } from "./sail-boats.js";
 import { initShip, shipOps } from "./ship.js";
 
@@ -99,7 +99,7 @@ async function out(space, a, ctx) {
   if (!E.wayOf(a.heading)) throw refuse("which way does she head? heading: north, east, south or west, the nearest one (the wind tables ask for no finer).");
   const how = a.how ? E.howOf(a.how) : goesBy(boat);
   if (!how) throw refuse(`how is one of ${L.and(E.HOW)}, not "${a.how}".`);
-  if (!hullOf(boat, how).base) throw refuse(`${boat.name}'s sheet gives no Move ${how === "oars" ? "at the oars" : how === "sail" ? "under sail" : "for that"}.`);
+  if (!hullOf(boat, how).base) throw refuse(noWay(boat, how));
   if (hullOf(boat, how).unfit) throw refuse(`${boat.name} carries more than half again what she can: she is not seaworthy (Sea of Claws). Something must come off.`);
   const aboard = a.aboard ? list(a.aboard).map((n) => person(n, space, ctx)) : (ctx.pcs ?? []).map(who);
   const v = E.setOut({ boat: boat.name, to: a.to, miles, heading: a.heading, how, prevailing: a.prevailing, warm: a.warm });
@@ -134,7 +134,7 @@ function setHow(boat, v, word) {
   const how = E.howOf(word);
   if (!how) throw refuse(`how is one of ${L.and(E.HOW)}, not "${word}".`);
   if (how === v.how) return false;
-  if (!hullOf(boat, how).base) throw refuse(`${boat.name}'s sheet gives no Move for ${how}.`);
+  if (!hullOf(boat, how).base) throw refuse(noWay(boat, how));
   Object.assign(v, { how, worked: 0, pushed: false, push: 0 });
   return true;
 }
@@ -231,6 +231,7 @@ function newStretch(boat, v, start, o) {
   hours = Math.max(0.5, Math.round(hours * 2) / 2);
   const h = hullOf(boat, v.how, v);
   if (h.unfit) throw refuse(`${v.boat} carries more than half again what she can: she is not seaworthy. Something must go over the side.`);
+  if (!h.base && !adrift && !o.strait) throw refuse(noWay(boat, v.how));   // her mast went by the board: wind and current still take her
   const todo = eff.becalmed ? [] : eff.batten ? (v.battened ? [] : ["batten"]) : [...(eff.tack ? ["tack"] : []), ...(v.push ? ["push"] : []), "handle"];
   if (todo.length && away(v.hand)) throw refuse(`${v.hand.name}'s player is not in the game, and the test is theirs: ask who else takes ${v.how === "oars" ? "the oars" : "the tiller"}.`);
   if (!eff.batten) v.battened = false;

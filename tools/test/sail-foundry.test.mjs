@@ -441,6 +441,33 @@ test("a cart, a wagon or a skycraft never puts to sea, a boat with a wagon's nam
   await out("The Black Coach"); assert.ok(rec(ship), "she has sails: a boat, whatever she is called");
 });
 
+test("a mast gone by the board: she makes no way under sail, and the DM hears what broke and what she still has", async () => {
+  fresh(); seasoned();
+  const b = newBoat();
+  await setOut(b); seasoned();
+  b.items.push({ id: "crit1", name: "Broken Mast", type: "critical", system: {} });   // as its own effect leaves her sheet
+  b.system.details.move.sail.value = 0;
+  const why = /Refused: Gull \d+'s sheet gives no Move under sail \(on it: Broken Mast\)\. At the oars she has 3: how: "oars"\./;
+  assert.match(await api.act("campaign", { op: "shift" }, ctx(8)), why);
+  assert.match(await api.act("campaign", { op: "day" }, ctx(8)), why);
+  assert.equal(asked.length, 0, "nobody rolls for a boat that cannot sail");
+  assert.match(await api.act("campaign", { op: "chase", quarry: b.name, pursuer: { name: "The Black Cog", move: 4, skill: 40 }, yards: 600, water: "open" }, ctx(8)), new RegExp(`${why.source} quarry: \\{name: "Gull \\d+", move: 5, tiller, skill: 45\\} gives her one\\.`));
+  assert.match(await api.act("campaign", { op: "shift", how: "oars", rowers: ["Bert", "Anna"] }, ctx(8)), /Anna owes a test: handling the boat/, "rowed, she goes on");
+});
+
+test("a mast gone by the board: the wind and a current still take her", async () => {
+  fresh(); seasoned();
+  const b = newBoat();
+  await setOut(b); seasoned();
+  b.system.details.move.sail.value = 0;
+  rec(b).weather.wind = "strong"; rec(b).heading = "north";
+  assert.doesNotMatch(await api.act("campaign", { op: "shift" }, ctx(8)), /Refused/, "a gale abeam");
+  const c = newBoat();
+  await setOut(c); seasoned(); owed = [];
+  c.system.details.move.sail.value = 0;
+  assert.doesNotMatch(await api.act("campaign", { op: "shift", boat: c.name, strait: "weak", current: "west" }, ctx(8)), /Refused/, "in a strait");
+});
+
 test("the hands a boat's Move takes are read off her sheet, by the way she goes", async () => {
   fresh(); const b = boatSheet("Heron", { crew: 3 });
   assert.match(await setOut(b), /Her book Move needs 3 hands and she has 1: what that costs her is your ruling/);

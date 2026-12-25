@@ -15,7 +15,7 @@ import { first, overlap } from "./aboard-engine.js";
 import { besideSpots, stopsFeet, wallBetween } from "./mount-engine.js";
 import * as Boats from "./boat-engine.js";
 
-export const BUILD = "vehicles #131 B3 2026-12-25 j";
+export const BUILD = "vehicles #131 B3 2026-12-25 k";
 export const FLAG = "malusVehicle";  // TOKEN: {driver, lent, face, and in a fight loose, walks, rammed, tried: vehicle-wreck.js}; an owned one's ACTOR: stateOf() below
 export const TEAM = "malusTeam";     // a hitched animal's or a bearer's TOKEN: {vehicle: its token's id, slot, own: {width, height}, hand}
 const num = (v, d = 0) => (Number.isFinite(Number(v)) ? Number(v) : d);
@@ -388,13 +388,13 @@ export function teamWords(team) {
 
 // ---------------------------------------------------------------- an owned vehicle's state, on its sheet
 // {owner: the PC's id, space, made, sheet, state: "with" | "left", place, lastAt, auto (left outside by code), harm, aboard:
-//  who sat on it last (actor ids), driver, team: its animals (actor ids), art: the picture's own heading}
+//  who sat on it last (actor ids), driver, team: its animals (actor ids), art: the picture's own heading, "none" for a badge}
 const ids = (v) => [...new Set((Array.isArray(v) ? v : []).filter((x) => typeof x === "string" && x))];
 export function stateOf(flag) {
   const f = flag ?? {};
   return { owner: f.owner ?? null, space: f.space === "sandbox" ? "sandbox" : "campaign", made: num(f.made), sheet: f.sheet ?? null,
     state: f.state === "left" ? "left" : "with", place: String(f.place ?? ""), lastAt: String(f.lastAt ?? ""), auto: !!f.auto,
-    harm: HARMS.includes(f.harm) ? f.harm : null, aboard: ids(f.aboard), driver: f.driver ?? null, team: ids(f.team), art: isFace(f.art) ? f.art : "n" };
+    harm: HARMS.includes(f.harm) ? f.harm : null, aboard: ids(f.aboard), driver: f.driver ?? null, team: ids(f.team), art: isFace(f.art) || f.art === "none" ? f.art : "n" };
 }
 
 // ---------------------------------------------------------------- the panel's buttons

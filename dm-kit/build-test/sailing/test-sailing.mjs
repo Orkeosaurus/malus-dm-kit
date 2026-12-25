@@ -13,7 +13,7 @@
 // clock moves about a day. The campaign's PCs are compared before and after. Prints PASS / FAIL / INFO; exits 1 on a FAIL.
 import { sleep, fail, info, check, ev, inPage, player } from "../fight-engine/fight-lib.mjs";
 import { playerWindow } from "../player-window.mjs";
-import { E, DH, J, argv, askT, atEight, begin, drawnIn, drop, end, learn, look as lookAt, mark, messages, plain, putBoats, sail, seaDice, toHub, told, waitFor } from "./sea-lib.mjs";
+import { E, DH, J, argv, askT, atEight, begin, drawnIn, drop, end, learn, look as lookAt, mark, mend, messages, plain, putBoats, sail, seaDice, toHub, told, waitFor } from "./sea-lib.mjs";
 
 const SKIFF = "zz Test Skiff", ROWBOAT = "zz Test Rowboat", COG = "zz Black Cog", TO = "Far Haven", BY = "sailing test (#132)";
 const look = (name = SKIFF) => lookAt(name);
@@ -188,6 +188,7 @@ try {
   check(/is becalmed: under sail she does not move in 1 hour/.test(calm.said) && !/owes a test: handling/.test(calm.said), "5. no wind at all: she lies becalmed, and nobody rolls", calm);
   const gale = await stretch({ "weather.wind": "strong", wind: "north" }, [{ step: "batten", roll: 95 }]);
   check(/Critical/.test(gale.l ?? "") && /battened down and driven [\d.]+ miles? off to starboard/.test(gale.l ?? ""), "5. a gale abeam: the sails not down in time take a Critical Hit, and she is driven before it", gale);
+  await mend(SKIFF);
 
   await at({ "weather.wind": "light", wind: "west", left: 500, "think.left": 500 });
   await sail({ op: "day" });
@@ -212,7 +213,7 @@ try {
   const clear6 = await PS.rollOwed(S.id, "sail", { step: "avoid", roll: 3 });
   check(clear6.difficulty === "average" && !!(await told(m, /She is past it/)), "6. seen at fifty yards, an Average Manoeuvre test steers clear", clear6);
   await sleep(1500); await drop();
-  await inPage(async (n) => { const b = window.__sea.boat(n); await b.update({ "system.status.wounds.value": Number(b.system.status.wounds.max) }); return true; }, SKIFF);
+  await mend(SKIFF);
   await patch(SKIFF, { m: 4 });
   await sail({ op: "sight", hazard: "rocks", at: 50, lookout: N.first });
   await PN.rollOwed(N.id, "sail", { step: "look", roll: 95 });
@@ -220,7 +221,7 @@ try {
   m = await mark();
   await PN.rollOwed(N.id, "sail", { step: "look", roll: 94 });
   const l6 = await told(m, /runs onto rocks/), hit6 = await look();
-  check(/takes 51 Damage in the Hull/.test(l6 ?? "") && hit6.w === 0, "6. seen at neither distance she strikes: Rating 47 and her Move 4, more than a Skiff can take", { l6, w: hit6.w });
+  check(/takes 51 Damage to her hull/.test(l6 ?? "") && hit6.w === 0, "6. seen at neither distance she strikes: Rating 47 and her Move 4, more than a Skiff can take", { l6, w: hit6.w });
   check(hit6.v.aground === true && /hard aground \(10 on 20\)/.test(l6 ?? ""), "6. and is hard aground on the forced 10", l6);
   await drop();
   check(/^Refused: .* is aground/.test(await sail({ op: "shift" })), "6. aground she sails nowhere");
@@ -244,10 +245,10 @@ try {
   info(`7. ${steps.join(" || ")}`);
   check(/After 10 Rounds/.test(steps[0]) && steps.some((x) => /After 1[1-9] Rounds/.test(x)) && /boats alongside/.test(steps.at(-1)), "7. ten Rounds a step until they can touch, then Round by Round, to alongside", steps);
   check(!(await clocks()).length, "7. the clock goes when it is over", await clocks());
-  await inPage(async (n) => { const b = window.__sea.boat(n); await b.update({ "system.status.wounds.value": Number(b.system.status.wounds.max) }); return true; }, SKIFF);
+  await mend(SKIFF);
   const ram = await sail({ op: "ram", by: { boat: ROWBOAT, how: "oars", tiller: "Old Hans", skill: 45 }, into: { boat: SKIFF, tiller: S.first }, where: "amidships" });
   const sum = E.collide({ from: { m: 3, t: 35, w: 10 }, into: { t: 40, w: 20 }, struck: "amidships" }), r7 = await look(), b7 = await look(ROWBOAT);
-  check(ram.includes(`takes ${sum.into.damage} Damage in the Hull`) && r7.max - r7.w === Math.max(0, sum.into.damage - 4) && b7.max - b7.w === Math.min(b7.max, Math.max(0, sum.from.damage - 3)),
+  check(ram.includes(`takes ${sum.into.damage} Damage to her hull`) && r7.max - r7.w === Math.max(0, sum.into.damage - 4) && b7.max - b7.w === Math.min(b7.max, Math.max(0, sum.from.damage - 3)),
     `7. the Rowboat rams her amidships: ${sum.into.damage} Damage to the Skiff, ${sum.from.damage} to itself, less each one's Toughness`, { ram, skiff: r7.w, rowboat: b7.w });
 
   // ---------- 8. on deck: rain on a test from the sheet, once; and in ----------
