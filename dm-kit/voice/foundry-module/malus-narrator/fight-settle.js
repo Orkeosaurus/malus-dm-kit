@@ -17,7 +17,7 @@ import { offer } from "./fight-offers.js";
 import { condsNow } from "./fight-rounds.js";
 import { DEAR_MS, holdFor, groupHit, parseApplied, locOfTable, advantageMoves, endSurprise, misfireOf, strayShot } from "./fight-rules.js";
 import { nameOf, isRanged, G, wounds, fortuneOf, tbOf, isPCActor, isAttack, sceneOf, modeOf, rec, setFlag, targetTokenId, autoRoll, advOf, until, afterCrits,
-  playersScene, tellDM, afterBlow, applying, roundAndNext, withSheets, combatantOf, tokenFacts, told, isVehicle } from "./fight-table.js";
+  playersScene, sleep, tellDM, afterBlow, applying, roundAndNext, withSheets, combatantOf, tokenFacts, told, isVehicle } from "./fight-table.js";
 import { blowOf, coverCaught, critAtZero, driverOf, harmVehicle, noHarm, onTheVehicle, tooSmall, vehicleCritical } from "./fight-vehicle.js";
 import { resultLine, blastText, strayText, groupText, misfireAloneLine } from "./fight-words.js";
 
@@ -271,10 +271,12 @@ export async function settle(hid) {
     try { await dualStrike(r, { A, atk, f, scene }); } catch (e) { console.warn("Malus fight | Dual Wielder", e); }   // #122
     f.advantage = { [f.attacker]: advOf(atk), ...(isVehicle(opp) ? {} : { [vehicle ? nameOf(opp) : f.defender]: advOf(opp) }) };   // a vehicle has none
     if (vehicle) for (const x of [def, driverOf(vehicle)?.token.actor]) await clearStaleOppose(x);   // the system takes its flag off one of the two
+    // one is Engaged with an opponent (Core p. 159), not with a thing. Noted before the turn sheets are made: they say who (#133)
+    const melee = !isRanged(A.item) && !vehicle;
+    if (melee) await meleeResolved({ attacker: atk, defender: def, winner: f.winner, hit: !!f.hit, free: !!r.free, handlerId: hid, scene });
     Object.assign(f, roundAndNext(scene, A.context?.speaker?.token));
     if (!r.applied) await setFlag(G().messages.get(hid), { state: f.winner === "attacker" ? "applied" : "miss", at: Date.now() });
-    if (!isRanged(A.item) && !vehicle) {   // one is Engaged with an opponent (Core p. 159), not with a thing, and it falls to no Deathblow
-      meleeResolved({ attacker: atk, defender: def, winner: f.winner, hit: !!f.hit, free: !!r.free, handlerId: hid, scene });
+    if (melee) {   // a vehicle falls to no Deathblow
       try {   // a Deathblow that cannot be read costs its note only, never the line of a hit already applied
         const dn = deathblow({ scene, atk, def, f, attackerTokenId: A.context?.speaker?.token, defenderTokenId: targetTokenId(hid) ?? D.context?.speaker?.token,
           deadByCrit: f.crits.slice(0, nDef).some((c) => c.death) });
@@ -312,9 +314,15 @@ export async function settle(hid) {
 }
 
 // Every resolved melee attack passes through here, from an NPC line or a player's own roll. The NPC movement
-// build (brief npc-state-movement.md) adds its note of who is Engaged (Core p. 159) at this one place.
-export function meleeResolved(info) {
-  try { globalThis.Hooks?.callAll?.("malusMeleeResolved", info); } catch (e) { console.warn("Malus fight | melee hook", e); }
+// build (brief npc-state-movement.md) adds its note of who is Engaged (Core p. 159) at this one place. A listener whose
+// work the DM's line has to wait for puts its promise in `waits`; one that never ends holds the line NOTED_MS at most.
+const NOTED_MS = 2000;
+export async function meleeResolved(info) {
+  const waits = [];
+  try { globalThis.Hooks?.callAll?.("malusMeleeResolved", { ...info, waits }); } catch (e) { console.warn("Malus fight | melee hook", e); }
+  if (!waits.length) return;
+  const noted = await Promise.race([Promise.allSettled(waits).then(() => true), sleep(NOTED_MS)]);
+  if (!noted) console.warn("Malus fight | the Engaged record was not written in time: this result's turn sheets may leave the blow out");
 }
 
 // Effects on the map (issue #50, effects.js plays them): every attack settled for good, every failed shot and every

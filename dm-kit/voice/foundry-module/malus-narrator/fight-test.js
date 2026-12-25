@@ -53,7 +53,7 @@ export const TEST_RUNS = {
   luckPass: ({ mode = null } = {}) => { luckPass(null, mode); return true; },   // as the bridge's chore does when a reply ended
   // what this window sees for a shot, read only (test-table-rules.mjs, 2026-11-28): the shooter as the system's weapon
   // dialog finds it (its token on the canvas, an attack it is defending against), and whom the engine counts as Engaged
-  // with the target, with each token near it and why it is in or out
+  // with the target, with each token near it and why it is in or out; an NPC target's turn sheet as this window makes it (#133)
   look: ({ shooter, target }) => {
     const scene = playersScene(), toks = scene ? (scene.tokens.contents ?? [...scene.tokens]) : [], N = globalThis.MalusNPC;
     const sh = shooter ? tokenNamed(toks, shooter) : null, tt = target ? tokenNamed(toks, target) : null;
@@ -69,6 +69,7 @@ export const TEST_RUNS = {
       out.round = c?.round ?? null;
       out.record = c?.getFlag?.("world", "malusEngaged") ?? null;
       out.engaged = N.engagedWith(tt).map((o) => o.name);
+      out.sheet = tt.actor && !N.isPCToken(tt) ? N.turnSheet(tt) : null;
       out.others = meleeOthers(tt, sh?.id ?? null).map((o) => o.name);
       out.near = toks.filter((o) => o.id !== tt.id && N.gap(tt, o) <= 4).map((o) => ({ name: o.name, gap: Math.round(N.gap(tt, o) * 100) / 100,
         reach: N.inReach(tt, o), gone: N.isGone(o), down: isDown(o), wounds: wounds(o.actor), x: o.x, y: o.y }));

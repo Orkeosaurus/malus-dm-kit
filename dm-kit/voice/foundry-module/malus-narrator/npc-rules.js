@@ -146,14 +146,19 @@ export function gapYards(a, b, pxPerYard = PX_PER_YARD) {
 // On a square scene (grid: {square: true, size: px a square}; square grid build 2026-11-30, brief briefs/square-grid.md
 // part G) reach is a neighbouring square, corners included: the gap between the edges is under half a square, for a
 // token of any size. A foe with one empty square between is not in reach. Gridless: 2 yards between edges, as before.
+const squareOf = (grid) => (grid?.square && num(grid.size) > 0 ? num(grid.size) : 0);
+// the yards `a` has to go before `b` is in reach, in a straight line (0: in reach, unless something is between them)
+export function yardsToReach(a, b, { pxPerYard = PX_PER_YARD, grid = null } = {}) {
+  const S = squareOf(grid);
+  if (!S) return Math.max(0, gapYards(a, b, pxPerYard) - REACH_YARDS);
+  // judged on the squares they stand on (a token not yet snapped: a Shift-drag, a map before the squares pass)
+  const sq = (t) => ({ ...t, x: Math.round(num(t.x) / S) * S, y: Math.round(num(t.y) / S) * S });
+  return gapYards(sq(a), sq(b), pxPerYard);
+}
 export const inReach = (a, b, { wallBetween = false, pxPerYard = PX_PER_YARD, grid = null } = {}) => {
   if (wallBetween) return false;
-  if (grid?.square && num(grid.size) > 0) {
-    // judged on the squares they stand on (a token not yet snapped: a Shift-drag, a map before the squares pass)
-    const S = num(grid.size), sq = (t) => ({ ...t, x: Math.round(num(t.x) / S) * S, y: Math.round(num(t.y) / S) * S });
-    return gapYards(sq(a), sq(b), 1) < S / 2;
-  }
-  return gapYards(a, b, pxPerYard) <= REACH_YARDS + 0.05;
+  const yards = yardsToReach(a, b, { pxPerYard, grid }), S = squareOf(grid);
+  return S ? yards * pxPerYard < S / 2 : yards <= 0.05;
 };
 
 // The Combat's record (flag world.malusEngaged): { "<id>|<id>": the Round of the last melee attack between them }.
@@ -366,7 +371,9 @@ export function traitLines(traits = [], { larger = false, engagedNames = "" } = 
   if (plain.length) out.push(`also ${plain.join(", ")}`);
   return out;
 }
-function reachWord(y, a, movement, engaged) {
+function reachWord({ yards, block }, a, movement, engaged) {
+  if (block) return block;
+  const y = num(yards);
   if (y <= 0.05) return "in reach";
   const plus = y >= num(movement) - 0.05 ? " for +1 Adv" : "";
   if (a.move === "none") return "no Move";
@@ -376,7 +383,7 @@ function reachWord(y, a, movement, engaged) {
   return "not this Turn";
 }
 // f: { name, wounds: {value, max}, advantage, movement, allowance, engaged: [{name, advantage}], reach: [{name, yards}]
-//      (route lengths to reach each PC), traits: [names], next, larger?: larger than every foe it is Engaged with }
+//      (the yards to go to reach each PC; block: why one 0 yards off is not in reach), traits: [names], next, larger?: larger than every foe it is Engaged with }
 export function turnSheet(f) {
   const a = f.allowance ?? allowance({ movement: f.movement });
   const w = f.wounds ?? {};
@@ -390,7 +397,7 @@ export function turnSheet(f) {
   const engNames = eng.map((e) => e.name).join(", ");
   parts.push(`Engaged with: ${engNames || "nobody"}.`);
   if ((f.reach ?? []).length) {
-    const words = (f.reach ?? []).map((r, i) => `${r.name} ${Math.round(num(r.yards))}${i === 0 ? " yd" : ""} (${reachWord(num(r.yards), a, f.movement, eng.length > 0)})`);
+    const words = (f.reach ?? []).map((r, i) => `${r.name} ${Math.round(num(r.yards))}${i === 0 ? " yd" : ""} (${reachWord(r, a, f.movement, eng.length > 0)})`);
     parts.push(`Reaches: ${words.join(", ")}.`);
   }
   for (const t of traitLines(f.traits, { larger: !!f.larger, engagedNames: engNames })) parts.push(t[0].toUpperCase() + t.slice(1) + ".");

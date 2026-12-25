@@ -109,6 +109,15 @@ test("inReach on a square scene (square grid build, part G): a neighbouring squa
   assert.equal(R.inReach(tok("a", 0, 0), tok("b", 210, 0), { pxPerYard: 50 }), false);
 });
 
+test("yardsToReach: how far to go to be in reach, 0 exactly where inReach says yes (#133)", () => {
+  const g = { grid: { square: true, size: 100 }, pxPerYard: 50 };
+  for (const [x, y, yards] of [[100, 0, 0], [100, 100, 0], [200, 0, 2], [300, 0, 4], [200, 100, 2], [140, 30, 0]]) {
+    assert.equal(R.yardsToReach(tok("a", 0, 0), tok("b", x, y), g), yards, `squares, ${x},${y}`);
+    assert.equal(R.inReach(tok("a", 0, 0), tok("b", x, y), g), yards === 0);
+  }
+  for (const [x, yards] of [[100, 0], [200, 0], [300, 2]]) assert.equal(R.yardsToReach(tok("a", 0, 0), tok("b", x, 0)), yards, `gridless, ${x}`);
+});
+
 test("engagedWith: a melee attack this Round or last, still in reach; standing beside a foe is not Engaged", () => {
   let rec = {};
   rec = R.noteMelee(rec, "bandit", "pc1", 2);
@@ -218,6 +227,11 @@ test("turnSheet: a Bestial wolf past half Wounds says so; Prone and Engaged show
   assert.match(s, /To leave Lambert: Disengage needs more Advantage \(has 0, Lambert 1\)/);
   assert.match(s, /Night Vision/, "a trait not in the table is named only");
   assert.match(s, /Plan: none set/);
+});
+
+test("turnSheet: a PC no yards off but not in reach is said with what is between, never as in reach (#133)", () => {
+  const s = R.turnSheet({ ...banditFacts(), reach: [{ name: "Gundrik", yards: 0, block: "a wall between" }, { name: "Miri", yards: 0 }] });
+  assert.match(s, /Reaches: Gundrik 0 yd \(a wall between\), Miri 0 \(in reach\)\./);
 });
 
 test("turnSheet: a foe with no traits prints none; Flight and a larger size are shown when they bind", () => {
