@@ -390,6 +390,14 @@ const tokensOf = (a) => (a ? [...(a.token?.parent ?? G().scenes.active)?.tokens 
 const harnessed = (a) => tokensOf(a).filter((t) => Land.pulling(t) && !Land.harnessOf(t).hand);
 const drivenBy = (t) => [...(t?.parent?.tokens ?? [])].find((v) => !K.gone(v) && Land.specOn(v) && Aboard.driver(v)?.id === t.id) ?? null;
 const drives = (a) => tokensOf(a).filter(drivenBy);
+// a Condition that is new, or more than it was. The system writes every step down too, the last one as 0 before it takes the
+// Condition off: a horse calmed that way bolted again (#131 B2 PC step)
+const counts = new Map();    // a Condition (its effect's uuid) -> how many of it, as last seen
+function grew(e, made) {
+  const n = Number(e?.conditionValue ?? 1), was = made ? 0 : counts.get(e?.uuid) ?? n;
+  counts.set(e?.uuid, n);
+  return n > was;
+}
 async function onEffect(e) {
   const a = e?.parent;
   if (!K?.tableGM() || a?.documentName !== "Actor") return;
@@ -650,7 +658,8 @@ export function initWreck(kit) {
   H.on("updateCombat", onUpdateCombat);
   H.on("deleteCombat", onFightOver);
   H.on("preCreateCombatant", onPreCreateCombatant);
-  for (const h of ["createActiveEffect", "updateActiveEffect"]) H.on(h, (e) => { if (K.tableGM()) inTurn(() => onEffect(e)).catch(quiet("a condition")); });
+  for (const h of ["createActiveEffect", "updateActiveEffect"]) H.on(h, (e) => { if (grew(e, h === "createActiveEffect") && K.tableGM()) inTurn(() => onEffect(e)).catch(quiet("a condition")); });
+  H.on("deleteActiveEffect", (e) => { counts.delete(e?.uuid); });
   const hurtNow = (a, ch) => { if (K.tableGM() && a && ch?.system?.status?.wounds) inTurn(() => onWounds(a)).catch(quiet("Wounds")); };
   H.on("updateActor", hurtNow);
   H.on("updateActorDelta", (d, ch) => hurtNow(d?.syntheticActor ?? d?.parent?.actor, ch));

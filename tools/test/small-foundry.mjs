@@ -63,11 +63,19 @@ export function actor(name, { type = "npc", owners = [], flags = {}, skills = {}
     },
     testUserPermission(u) { return owners.includes(u.id) || Number(this.ownership?.[u.id]) >= 3; },
     get hasPlayerOwner() { return owners.length > 0; },
-    // Conditions as WFRP4e has them: one effect each, with a value, told to the world as it is made
+    // Conditions as WFRP4e has them: one effect each, with a value, told to the world as it is made, as it goes up and as it
+    // goes down; the last of it is written as 0 first, and only then taken off (the wagon that bolted again, #131 B2 PC step)
     conditions: {},
+    fx(k) { const a = this; return { parent: a, uuid: `${a.uuid ?? `Actor.${a.id}`}.ActiveEffect.${k}`, statuses: new Set([k]), conditionValue: a.conditions[k] ?? 1 }; },
     hasCondition(k) { return this.statuses.has(k) ? { conditionValue: this.conditions[k] ?? 1 } : null; },
-    async addCondition(k, n = 1) { const had = this.statuses.has(k); this.statuses.add(k); this.conditions[k] = (had ? this.conditions[k] ?? 1 : 0) + n; await fire(had ? "updateActiveEffect" : "createActiveEffect", { parent: this, statuses: new Set([k]) }); },
-    async removeCondition(k, n = 1) { this.conditions[k] = (this.conditions[k] ?? 1) - n; if (this.conditions[k] <= 0) { this.statuses.delete(k); delete this.conditions[k]; } },
+    async addCondition(k, n = 1) { const had = this.statuses.has(k); this.statuses.add(k); this.conditions[k] = (had ? this.conditions[k] ?? 1 : 0) + n; await fire(had ? "updateActiveEffect" : "createActiveEffect", this.fx(k)); },
+    async removeCondition(k, n = 1) {
+      if (!this.statuses.has(k)) return;
+      this.conditions[k] = Math.max(0, (this.conditions[k] ?? 1) - n);
+      const e = this.fx(k);
+      await fire("updateActiveEffect", e);
+      if (!this.conditions[k]) { this.statuses.delete(k); delete this.conditions[k]; await fire("deleteActiveEffect", e); }
+    },
     async createEmbeddedDocuments(kind, list) { return list.map((d) => item(this, d)); },
     async getTokenDocument(d) { return { toObject: () => ({ ...proto, ...this.prototypeToken, ...d, actorId: this.id }) }; },
   };

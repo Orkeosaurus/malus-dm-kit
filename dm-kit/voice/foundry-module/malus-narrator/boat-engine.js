@@ -8,7 +8,7 @@
 //   - the panel's buttons and every line said
 // A boat's state lies on its sheet, world.malusBoat (stateOf). A boat's lines call it "she", as the river does.
 
-export const BUILD = "boats #131 B3 2026-12-25 a";
+export const BUILD = "boats #131 B3 2026-12-25 b";
 export const FLAG = "malusBoat";
 const num = (v, d = 0) => (Number.isFinite(Number(v)) ? Number(v) : d);
 const r1 = (n) => Math.round(num(n) * 10) / 10;
