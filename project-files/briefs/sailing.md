@@ -205,6 +205,39 @@ card, Push it, My job aboard and the Endeavours.
 - The submersible's torpedo runs under water (the ship is in, on the surface). Air ships: skycraft are built.
 - Any new module; Claude-made art while installed or free art fits.
 
+## Build 3: the map half (design, 2026-12-26, on the lines above)
+
+`boat.js` (#131 Build 3) is live, so what waited for it is built now, from the decisions above; nothing new was asked.
+
+- **Which sea:** while a boat of this table is on a voyage, every small boat on a map with water goes by the sea: that
+  voyage's wind, weather and strait. The voyage's own boat adds her last Boat Handling result. With nobody at sea it is a river.
+- **Speed on a map:** 2 yards a point of Move a Round. Her Move is Sea of Claws' for the way she goes, less load, fouling and
+  water in her, plus her last stretch's Progress and push. The wind's percentage goes by the way she is dragged (north is up).
+  Becalmed, or in a Violent Storm, she does not move by a drag; where the table says "batten down" (across or against a Strong
+  Gale under sail) that way is refused. Nobody without Sail moves a boat under sail.
+- **A Manoeuvre test** when the straight line of a drag is blocked and she went round: difficulty by how far off it lay (100, 50,
+  10 yards, the nearest), Man and a gale's -10 in it, owed by whoever has her. Failed, she strikes it: a boat or a big
+  creature by the collision sum; the shore or a wall as shallows (Rating 10, aground on 40). Code never puts her elsewhere.
+- **Running into a boat on a map** (`> Attack: ..., ram`, Run down) uses `sail ram`'s sum at sea: bow, amidships, stern and head
+  on from how the two lie, both tillers' tests worse and softer, a ram spared.
+- **A sea fight's Rounds without a map:** each step of a chase, and `sail {op: "round"}` outside one, burns and fills both
+  ships. A burning ship's steps are single Rounds. Half full: -1 Move and -1 SL (the book), and guns fired then let 1 more in.
+  `sail {op: "bail", boat, hands: N}` is ten Rounds' bailing for a crew; a player bails by the DM's test line. The book has no
+  rule for putting a ship's fire out: the players' idea, the DM's test, then `sail {op: "hull", boat, fire: 0}`.
+- **Boarding:** `sail {op: "board"}` at Distance 0 ends the chase, holds the two ships together and tells the DM both crews'
+  numbers and how to open the deck: `open {map: "river-barge", boat: "<ship>"}`, where any ship's sheet may now stand as the
+  marker. No sea ship's deck and no open sea is among the owned or installed maps, so the barge's deck stands in, told as hers.
+  The fight's Rounds on the deck burn and fill both ships. The book has no boarding rule: the party's own foes are on the
+  tracker, the rest of both crews are the DM's (one opposed Leadership test of the captains a Round, a ruling), losses by
+  `sail {op: "crew", lost: N}`.
+- **One boat, one sheet:** a voyage's boat put on a map is linked to her sheet, so what the map does to her goes back to sea.
+- **Found while reading:** a skiff bought in a shop, or cast on a map once, could not put to sea (`findBoat` took her for a
+  cart), and would have sailed at the river table's Move. Both are mended here.
+
+**Its PC step:** in `test-sailing.mjs` a skiff at sea on a water map (wind before and against, a drag round a boat with a forced
+failure, a run down, a bought skiff put to sea); in `test-big-ship.mjs` a fire and a hole through a chase's steps, a crew
+bailing, a boarding on the deck map with its Rounds; a list of any map with a deck or a ship in every installed pack.
+
 ## Build 1 as built (2026-12-23, branch claude/project-thread-p45e80)
 
 The voyage runs whole without a map: wind, weather, miles, tests, bearings, hazards, whirlpools, chases and rams, on the

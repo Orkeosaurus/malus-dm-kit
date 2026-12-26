@@ -92,6 +92,25 @@ const CHANGE = { lost: "they can no longer find her place on the chart", tenth: 
   side: "a quarter turn off, and they do not know it", about: "turned about and heading back, and they do not know it" };
 export const navLine = (key, change) => `${NAV[key]}${change ? `: ${CHANGE[change]}` : ""}${key === "slight" && !change ? " (the next one rolls on Course Change)" : ""}`;
 
+// ---------------------------------------------------------------- small boats on a battle map (boat-sea.js), ships' Rounds
+const YD = (n) => s(Math.round(n * 10) / 10, "yard");
+const LIES = { "head on": "head on", stern: "at the stern", amidships: "amidships" };
+export const MAP = {
+  // before: with the wind behind her, against: into it, both for the way she goes now
+  pace: (v, { yards, before, against }) => `${v}: ${YD(yards)} a Round at sea${before !== yards || against !== yards ? ` (${YD(before)} before the wind, ${against == null ? "no way" : YD(against)} against it)` : ""}`,
+  noSail: (who, v) => `${who} has no Sail, and nobody without it steers a sailing boat at sea (Sea of Claws): someone else takes the tiller of ${v}, or she is rowed.`,
+  becalmed: (v) => `${v} does not move under sail: there is no wind at all. She can be rowed.`,
+  storm: (v) => `${v} is battened down in this storm: she drives where the wind takes her, and no hand steers her.`,
+  notThatWay: (v, wind, from) => `${v} cannot carry sail across ${wind} from the ${from} or into it: run before it, or row.`,
+  shore: "the shore", wall: "what stands there",
+  round: (what) => `steering round ${what}`,
+  avoidOwed: (who, v, what, yards) => `${who} steers ${v} round ${what}, ${YD(yards)} off as she began: a Manoeuvre Test in their player's window. Failed, she strikes it.`,
+  clear: (who, v, what) => `${who} takes ${v} clear of ${what}.`,
+  strikes: (who, v, what, sl) => `${who} cannot keep ${v} off ${what} (${signed(sl)} SL): she strikes it on her way round.`,
+  lies: (how) => (LIES[how] ? `It is ${LIES[how]}.` : ""),
+  spared: (v) => `${v}'s ram takes the shock: no harm to her.`,
+};
+
 // ---------------------------------------------------------------- the players' card, "At sea"
 // {title, lines: [text], push: {on, by, choices: [1 | 2], how} | null}: who: the PC reading it is the hand at the tiller or the oars
 export function card(v, { clock = "", hand = null, mine = false } = {}) {

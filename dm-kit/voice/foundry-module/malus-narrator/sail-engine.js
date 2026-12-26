@@ -11,7 +11,7 @@
 //   - the voyage's record (what the DM and the players read of it: sail-lines.js)
 // Rivers go by the Death on the Reik Companion (boat-engine.js); the sea starts at the river's mouth.
 
-export const BUILD = "sailing #132 B2 2026-12-25 b, hulls by MalusBoat";
+export const BUILD = "sailing #132 B3 2026-12-26 a, boats on a map, a sea fight's Rounds, boarding";
 const lc = (s) => String(s ?? "").trim().toLowerCase();
 const num = (n, d = 0) => (Number.isFinite(Number(n)) ? Number(n) : d);
 const half = (n) => Math.round(n * 2) / 2;
@@ -351,6 +351,26 @@ export function collide({ from = {}, into = {}, headOn = false, struck = null, a
   const met = headOn && from.ram && into.ram, spared = (x, bow) => !!x.ram && bow && !met;
   return { from: { damage: spared(from, into.rating == null) ? 0 : hit(into), ap: 0 },
     into: { damage: spared(into, headOn) ? 0 : hit(from) * (struck === "amidships" ? 2 : 1), ap: struck === "stern" ? 2 : 0 } };
+}
+
+// ---------------------------------------------------------------- on a battle map (Build 3), where north is up
+// the nearest of the four ways from one point to another | null: she did not move
+export function wayTo(from, to) {
+  const dx = num(to?.x) - num(from?.x), dy = num(to?.y) - num(from?.y);
+  if (Math.hypot(dx, dy) < 1) return null;
+  return Math.abs(dx) > Math.abs(dy) ? (dx > 0 ? "east" : "west") : dy > 0 ? "south" : "north";
+}
+// a hazard so many yards off: the nearest of the book's three distances -> how hard the Manoeuvre Test to avoid it is
+export const avoidAt = (yards) => [...LOOKOUT].sort((x, y) => Math.abs(x.yards - num(yards)) - Math.abs(y.yards - num(yards)) || x.yards - y.yards)[0].avoid;
+// How a boat strikes another by their faces (n, e, s, w) and the middles of their boxes (length: the struck one's, in the same
+// measure) -> "head on" | "stern" (from behind, as she goes away) | "amidships" (the middle half of her side) | null: bow or quarter
+export function lieOf({ face, struck, from, at, length }) {
+  const i = "nesw".indexOf(face), j = "nesw".indexOf(struck);
+  if (i < 0 || j < 0) return null;
+  if (i === j) return "stern";
+  if ((i + 2) % 4 === j) return "head on";
+  const off = struck === "n" || struck === "s" ? num(from?.y) - num(at?.y) : num(from?.x) - num(at?.x);
+  return Math.abs(off) <= num(length) / 4 ? "amidships" : null;
 }
 
 // "Straits": the current's Move, and the SL it takes from every Boat Handling Test

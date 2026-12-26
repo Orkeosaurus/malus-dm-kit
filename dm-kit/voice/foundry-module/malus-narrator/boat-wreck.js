@@ -238,8 +238,9 @@ export async function mendPart(a, { dry = true } = {}) {
 }
 
 // ---------------------------------------------------------------- aground, and off again
-export async function ground(a, { rig = null } = {}) {
-  const lines = [await hit(a, { damage: E.AGROUND, loc: "hull", why: "running aground", rig })];
+// damage: what she strikes with; 0 for one that has struck already (boat-sea.js)
+export async function ground(a, { rig = null, damage = E.AGROUND } = {}) {
+  const lines = [damage ? await hit(a, { damage, loc: "hull", why: "running aground", rig }) : ""];
   await keep(a, { aground: true });
   K.drawSoon();
   return joined(lines, B.aground(her(a), loadNow(a, rig)));

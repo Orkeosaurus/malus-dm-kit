@@ -8,7 +8,8 @@ import { DIFFICULTY } from "./tests-engine.js";
 import { isSandboxActor, modeOfSpace } from "./space.js";
 import { gmPC, isPC, playersOf } from "./party.js";
 import { isSkycraft } from "./sky-engine.js";
-import { FLAG as LAND, vehicleOf } from "./vehicle-drive.js";
+import { FLAG as LAND, craftOf, vehicleOf } from "./vehicle-drive.js";
+import { FLAG as STATE, halfFull, stateOf } from "./boat-engine.js";
 
 export const FLAG = "malusVoyage";      // on the boat: the voyage under way
 export const FOUL = "malusFoul";        // on the boat: its level of Fouling, which outlasts a voyage
@@ -45,10 +46,21 @@ export const refuse = (why) => Object.assign(new Error(why), { refused: true });
 // ---------------------------------------------------------------- the boat's sheet
 export const numberIn = (v) => { const n = parseFloat(String(v && typeof v === "object" ? v.value : v ?? "")); return Number.isFinite(n) ? n : null; };
 const isVehicle = (a) => a?.type === "vehicle";
+// the river's own boat a sheet was made as (vehicle.js: bought in a shop, or cast on a map) | null: any other sheet
+const madeAs = (a) => { const c = craftOf(a?.flags?.world?.[LAND]?.sheet ?? ""); return c?.water ? c : null; };
 // a boat: no skycraft, and no cart, wagon or coach (vehicle.js, #131), which have no Move of their own by sail or oars
-const isBoat = (a) => isVehicle(a) && !isSkycraft({ type: a.type, vehicleType: a.system?.vehicleType, name: a.name }) && !a.flags?.world?.[LAND]?.sheet &&
+const isBoat = (a) => isVehicle(a) && !isSkycraft({ type: a.type, vehicleType: a.system?.vehicleType, name: a.name }) && (!a.flags?.world?.[LAND]?.sheet || !!madeAs(a)) &&
   !(vehicleOf(a.name) && !numberIn(a.system?.details?.move?.sail) && !numberIn(a.system?.details?.move?.oars));
 export const voyageOf = (boat) => boat?.flags?.world?.[FLAG] ?? null;
+// the water in her, by boat-wreck.js's count: half her Toughness of it costs a Move and an SL ("Holed")
+export const heavy = (boat) => halfFull(stateOf(boat?.flags?.world?.[STATE]), numberIn(boat?.system?.characteristics?.t) ?? 0);
+// Her sheet's Move for a way of going. A boat made with the Death on the Reik Companion's numbers has the river's there, on a
+// quicker scale: at sea she makes the Sea of Claws' own (a Critical that took it leaves her what the sheet says)
+function sheetMove(boat, how, atSea) {
+  const mv = boat?.system?.details?.move ?? {}, base = how === "sail" ? numberIn(mv.sail) : how === "oars" ? numberIn(mv.oars) : numberIn(mv.custom) ?? numberIn(mv) ?? numberIn(mv.sail);
+  const made = atSea ? madeAs(boat) : null;
+  return made?.[how] && base === made[how].move ? made.sea[how] : base;
+}
 // The Dwarfs book's ships under steam ("Watercraft"), by the sheet each was made from: the crew its table gives (their sheets
 // carry none), a sealed hull on those that go to sea, and the steel ram of "all Dwarf ships other than the gunboat"
 const DWARF_STEAM = [["gKX4ACCnmuuNdA4y", /steam barge/i, { crew: 4, ram: true }], ["YBap2SdTac1i6dpX", /gunboat/i, { crew: 8 }],
@@ -62,14 +74,15 @@ export function dwarfSteam(boat) {
 }
 // The sheet's Move (WFRP4e 10.1.2): {value, sail, oars, custom: each {value, crew: the hands it takes}, primary}.
 // what she can do as she lies in the water. base: the sheet's Move for the way she goes; m: with her load, her fouling and
-// what is snagged on her taken off; man: SL on a Manoeuvre Test; handling: SL on every Boat Handling Test
+// what is snagged on her taken off; man: SL on a Manoeuvre Test; handling: SL on every Boat Handling Test. At sea: she is on a
+// voyage, or another boat of this table is
 export function hullOf(boat, how, v = voyageOf(boat)) {
   const sys = boat?.system ?? {}, d = sys.details ?? {}, st = sys.status ?? {}, mv = d.move ?? {};
-  const base = how === "sail" ? numberIn(mv.sail) : how === "oars" ? numberIn(mv.oars) : numberIn(mv.custom) ?? numberIn(mv) ?? numberIn(mv.sail);
+  const base = sheetMove(boat, how, !!v || !!seaHere(spaceOf(boat))), wet = heavy(boat) ? 1 : 0;
   const steam = dwarfSteam(boat), trim = CREW.trim?.(boat) ?? { m: 0, man: 0, handling: 0 };   // a big ship's guns all on one side
   const load = E.overload(numberIn(st.encumbrance?.current), numberIn(st.carries?.max) ?? numberIn(st.encumbrance?.max));
   const foul = E.fouling(boat?.flags?.world?.[FOUL]), snag = v?.snagged ? E.snagged(d.size?.value ?? "sml") : { man: 0, m: 0 };
-  return { base, m: Math.max(0, (base ?? 0) + load.m + foul.m + snag.m + trim.m), man: (numberIn(d.man) ?? 0) + load.man + foul.man + snag.man + trim.man, handling: foul.handling + trim.handling, unfit: load.unfit,
+  return { base, m: Math.max(0, (base ?? 0) + load.m + foul.m + snag.m + trim.m - wet), man: (numberIn(d.man) ?? 0) + load.man + foul.man + snag.man + trim.man, handling: foul.handling + trim.handling - wet, unfit: load.unfit,
     t: numberIn(sys.characteristics?.t) ?? 0, tb: numberIn(sys.characteristics?.t?.bonus) ?? Math.floor((numberIn(sys.characteristics?.t) ?? 0) / 10),
     w: numberIn(st.wounds) ?? 0, max: numberIn(st.wounds?.max) ?? 0, enc: numberIn(st.encumbrance?.current) ?? 0,
     crew: numberIn((how === "oars" ? mv.oars : how === "engine" && numberIn(mv.custom) ? mv.custom : mv.sail)?.crew) ?? steam?.crew ?? null, dwarf: isDwarf(boat),
@@ -146,6 +159,8 @@ export async function post(text, dice = [], { secret = false, title = "At sea" }
 // ---------------------------------------------------------------- the record
 export const keep = (boat, v) => boat.update({ [`flags.world.${FLAG}`]: JSON.parse(JSON.stringify(v)) });
 export const boatsAtSea = (space) => [...(G().actors ?? [])].filter((a) => isBoat(a) && voyageOf(a) && spaceOf(a) === space);
+// the voyage under way in a space, the first of them: whose wind and weather a map with water there lies in | null, a river
+export const seaHere = (space) => voyageOf(boatsAtSea(space)[0]) ?? null;
 export function findBoat(name, space) {
   const n = lc(name), all = [...G().actors].filter((a) => isBoat(a) && spaceOf(a) === space);
   return all.find((a) => lc(a.name) === n) ?? all.find((a) => lc(a.name).includes(n)) ?? null;
@@ -163,15 +178,18 @@ export async function boatTest(boat, difficulty, why) {
   const g = await TS()?.rollNPC?.(null, { target: Math.max(1, hullOf(boat, "sail").t + DIFFICULTY[difficulty]), who: boat.name, why });
   return g?.state === "rolled" ? g.result : null;
 }
-// A person's test -> tests.js's answer. The weather is counted by onDeck (sail.js) for those aboard a boat at sea who have a
-// sheet, and here for anyone else.
+// The rain's and the fog's share in a test on deck, for whoever onDeck (sail.js) does not count it for: it does for those aboard
+// a boat at sea who have a sheet -> {modifier, slBonus}
+export function weatherOn(a, skill, v, yards = Infinity) {
+  const counted = !v || (!!a && boatsAtSea(spaceOf(a)).some((b) => voyageOf(b).aboard.includes(a.id)));
+  return counted ? { modifier: 0, slBonus: 0 } : { modifier: E.rainOn(skill, v.weather.rain), slBonus: E.fogOn(skill, v.weather.sight, { yards }) };
+}
+// A person's test -> tests.js's answer
 export async function ask(p, spec, data, v = null) {
   if (p?.crew) return CREW.ask(p, spec, data, v);
   const T = TS(), a = actorOf(p);
   if (!T?.giveTest) throw refuse("the test engine is not loaded in this window: press F5 there");
-  const counted = !!a && boatsAtSea(spaceOf(a)).some((b) => voyageOf(b).aboard.includes(a.id));
-  const rain = v && !counted ? E.rainOn(spec.skill, v.weather.rain) : 0, fog = v && !counted ? E.fogOn(spec.skill, v.weather.sight, { yards: data.yards ?? Infinity }) : 0;
-  const modifier = (spec.modifier ?? 0) + rain, slBonus = (spec.slBonus ?? 0) + fog;
+  const wet = weatherOn(a, spec.skill, v, data.yards ?? Infinity), modifier = (spec.modifier ?? 0) + wet.modifier, slBonus = (spec.slBonus ?? 0) + wet.slBonus;
   if (a) return T.giveTest(a, { ...spec, modifier, slBonus, asker: spec.asker ?? ASK, data });
   const g = await T.rollNPC(null, { target: Math.max(1, (p.target ?? 30) + DIFFICULTY[spec.difficulty] + modifier), who: p.name, why: spec.why, hidden: !!spec.hidden });
   return g.state === "rolled" ? { ...g, result: { ...g.result, sl: g.result.sl + slBonus } } : g;

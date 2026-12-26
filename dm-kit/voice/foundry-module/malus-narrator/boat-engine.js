@@ -8,7 +8,7 @@
 //   - the panel's buttons, and the lines the table and the DM's digest hear (what a wrong call gets back stands where it is read)
 // A boat's state lies on its sheet, world.malusBoat (stateOf). A boat's lines call it "she", as the river does.
 
-export const BUILD = "boats #131 B3 2026-12-25 e";
+export const BUILD = "boats #131 B3, at sea #132 B3 2026-12-26 a";
 export const FLAG = "malusBoat";
 const num = (v, d = 0) => (Number.isFinite(Number(v)) ? Number(v) : d);
 const r1 = (n) => Math.round(num(n) * 10) / 10;
@@ -21,15 +21,16 @@ const pl = (n, one) => `${n} ${one}${num(n) === 1 ? "" : "s"}`;
 // w, l: its squares, two yards a square: the Sea of Claws sheet's Length, a third of it wide (a reading: no book gives a width).
 // sheet: the name of the sheet it is made from. sail, oars: how it can go, {move: DotR's, on the river; hands: the fewest that
 // takes}. crew: the hands its load counts already (their sheets). gc, carries, t, wounds, ap: DotR's table, which stands
-// where a sheet says otherwise. deck: she is a map of her own, and her token there a marker by the tiller.
+// where a sheet says otherwise. deck: she is a map of her own, and her token there a marker by the tiller. sea: her Move by the Sea
+// of Claws' own table, whose points are slower: what she makes out there, whatever DotR's table wrote on her sheet (#132).
 // The Coracle, and a skiff's oars, are in Sea of Claws alone.
 export const BOATS = [
-  { name: "Coracle", sheet: "Coracle", w: 1, l: 2, oars: { move: 3, hands: 1 }, crew: 1, gc: 2, carries: 5, t: 25, wounds: 10, rarity: "common" },
-  { name: "Row Boat", sheet: "Rowboat", w: 2, l: 5, oars: { move: 4, hands: 1 }, crew: 2, gc: 6, carries: 60, t: 35, wounds: 10, rarity: "common" },
-  { name: "Fishing Skiff", sheet: "Skiff", w: 3, l: 8, sail: { move: 6, hands: 1 }, oars: { move: 3, hands: 2 }, crew: 3, gc: 45, carries: 120, t: 40, wounds: 20, rarity: "common" },
-  { name: "Typical Barge", sheet: "Barge", w: 1, l: 1, deck: true, sail: { move: 8, hands: 1 }, crew: 4, gc: 225, carries: 300, t: 45, wounds: 60, rarity: "common" },
-  { name: "Large Barge", sheet: "Large Barge", w: 1, l: 1, deck: true, sail: { move: 6, hands: 1 }, crew: 4, gc: 445, carries: 500, t: 45, wounds: 90, rarity: "scarce" },
-  { name: "Patrol Boat", sheet: "Patrol Boat", w: 1, l: 1, deck: true, sail: { move: 9, hands: 1 }, crew: 6, gc: 655, carries: 80, t: 60, wounds: 120, ap: 1, traits: true, rarity: "rare" },
+  { name: "Coracle", sheet: "Coracle", w: 1, l: 2, oars: { move: 3, hands: 1 }, crew: 1, gc: 2, carries: 5, t: 25, wounds: 10, rarity: "common", sea: { oars: 3 } },
+  { name: "Row Boat", sheet: "Rowboat", w: 2, l: 5, oars: { move: 4, hands: 1 }, crew: 2, gc: 6, carries: 60, t: 35, wounds: 10, rarity: "common", sea: { oars: 3 } },
+  { name: "Fishing Skiff", sheet: "Skiff", w: 3, l: 8, sail: { move: 6, hands: 1 }, oars: { move: 3, hands: 2 }, crew: 3, gc: 45, carries: 120, t: 40, wounds: 20, rarity: "common", sea: { sail: 3, oars: 3 } },
+  { name: "Typical Barge", sheet: "Barge", w: 1, l: 1, deck: true, sail: { move: 8, hands: 1 }, crew: 4, gc: 225, carries: 300, t: 45, wounds: 60, rarity: "common", sea: { sail: 3, oars: 3 } },
+  { name: "Large Barge", sheet: "Large Barge", w: 1, l: 1, deck: true, sail: { move: 6, hands: 1 }, crew: 4, gc: 445, carries: 500, t: 45, wounds: 90, rarity: "scarce", sea: { sail: 3, oars: 3 } },
+  { name: "Patrol Boat", sheet: "Patrol Boat", w: 1, l: 1, deck: true, sail: { move: 9, hands: 1 }, crew: 6, gc: 655, carries: 80, t: 60, wounds: 120, ap: 1, traits: true, rarity: "rare", sea: { sail: 4, oars: 4 } },
 ].map((b) => ({ water: true, pull: "crew", min: 0, max: 0, wheels: 0, enc: 0, ...b }));
 export const PACK = "wfrp4e-soc.actors", PACK_TITLE = "Sea of Claws";
 const NAMES = { "Coracle": "coracles?", "Row Boat": "row(?:ing)?[\\s-]*boats?", "Fishing Skiff": "(?:fishing\\s+)?skiffs?", "Typical Barge": "(?:(?:typical|river)\\s+)?barges?",
@@ -156,6 +157,8 @@ export function stateOf(flag) {
 // how much she ships at each count: in a fight a Round's sum of Ratings (SoC), else one a minute (DotR: she sinks in as many
 // minutes as her Toughness)
 export const shipsBy = (st, fight) => (st.sunk ? 0 : st.heeled ? 1 : !st.holes.length || st.aground ? 0 : fight ? st.holes.reduce((n, h) => n + h, 0) : 1);
+// is the water in her half her Toughness? The book takes a Move and an SL then, and her gun ports let more in (SoC, "Holed")
+export const halfFull = (st, t) => num(t) > 0 && st.fill >= num(t) / 2;
 // the turns' worth of water in her: -10 on Boat Handling and a per cent of her speed each (DotR)
 export const turnsIn = (st) => (st.fill > 0 ? Math.ceil(st.fill / st.rate) : 0);
 export const AGROUND = 12;           // Damage as she strikes
@@ -199,10 +202,11 @@ export function handling({ how = "oars", trained = true, man = 0, load = 0, lore
   const sum = (x) => x.reduce((n, y) => n + y, 0), out = { modifier: sum(mods), slBonus: sum(sls), why };
   return how === "sail" && !trained ? { characteristic: "Agility", ...out } : { skill: SKILL[how], ...out };
 }
-// what a test's "why" does to a boat: "patching the Otter", "pulling the Otter off" -> {op: "patch" | "pull", what} | null
+// what a test's "why" does to a boat: "patching the Otter", "pulling the Otter off", "bailing out the Otter" -> {op, what} | null
+const WORKS = { patch: /\bpatching\b\s*(?:up\s+)?(?:the\s+)?(.*)$/i, pull: /\b(?:pulling|hauling)\s+(?:the\s+)?(.+?)\s+(?:off|free|loose)\b/i, bail: /\bbailing\b\s*(?:out\s+)?(?:the\s+)?(.*)$/i };
 export function workOn(why) {
-  const s = String(why ?? ""), at = (re) => s.match(re)?.[1].replace(/[.,;]+$/, "").trim(), patch = at(/\bpatching\b\s*(?:up\s+)?(?:the\s+)?(.*)$/i), pull = at(/\b(?:pulling|hauling)\s+(?:the\s+)?(.+?)\s+(?:off|free|loose)\b/i);
-  return patch !== undefined ? { op: "patch", what: patch } : pull !== undefined ? { op: "pull", what: pull } : null;
+  for (const [op, re] of Object.entries(WORKS)) { const what = String(why ?? "").match(re)?.[1].replace(/[.,;]+$/, "").trim(); if (what !== undefined) return { op, what }; }
+  return null;
 }
 // of so many aboard, those who weigh: the crew her sheet counts already do not (SoC, "Encumbrance"). The load itself: vehicle-drive.js loadOf
 export const weighing = (people, spec) => Math.max(0, num(people) - num(spec?.crew));

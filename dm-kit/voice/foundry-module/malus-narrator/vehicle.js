@@ -161,7 +161,9 @@ function onPreMove(td, movement, operation) {
     if (!u?.isGM && !(d && K.playedBy(d.actor, u))) return refuse(isBoat(td) ? Boat.notYours(td, d) : d ? S.reinsTaken(d.name, td.name) : people(td) ? S.tooFewHands(td.name, 0, specOn(td).min) : S.noDriver(td.name), td);
     const no = stuck(td);
     if (no) return refuse(no, td);
-    const r = roomFor(td, pointsOf(td, movement));
+    const points = pointsOf(td, movement), against = isBoat(td) ? Boat.notThatWay(td, points) : "";
+    if (against) return refuse(against, td);
+    const r = roomFor(td, points);
     return r.ok ? undefined : refuse(V.wayLine(td.name, r.by), td);
   } catch (e) { console.warn("Malus vehicle | a move", e); return undefined; }
 }
@@ -240,6 +242,7 @@ async function settle(v, { marked = false, movement = null } = {}) {
 // ---------------------------------------------------------------- a driver's turn (table rule, answer 5)
 // what a move in a fight spent: kept on the driver's token, told to the DM, and the Drive test it calls for
 async function tally(v, movement, path) {
+  if (isBoat(v)) await Boat.steered(v, path);
   const d = Aboard.driver(v), c = d ? fightOf(d) : null;
   if (!c) return;
   const measured = Number(movement?.passed?.distance);
