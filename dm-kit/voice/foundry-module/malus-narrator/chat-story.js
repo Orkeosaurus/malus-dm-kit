@@ -19,6 +19,7 @@ import { gmPCPlayerOnline } from "./party.js";
 import { forViewer } from "./private.js";
 import { storyMessages, storyFlags, speakerToken, toPost, dmName } from "./story.js";
 import { voiceQueue } from "./voice-queue.js";
+import { stopMessage, localTime } from "./dm-stopped.js";   // "the DM has stopped" (#137)
 
 const BRIDGE = "http://127.0.0.1:30777";
 const CHANNEL = "module.malus-narrator";
@@ -60,6 +61,11 @@ async function postReply(entry, index, mode, { whisper } = {}) {
   }
 }
 
+async function postStop(entry, mode) {
+  posted.add(entry.clip);
+  try { await ChatMessage.create(stopMessage(entry, mode)); } catch (e) { console.warn("Malus DM | the DM has stopped", e); }
+}
+
 async function pull(mode) {
   if (!tableGM()) return;
   const first = since[mode] === undefined;
@@ -70,7 +76,8 @@ async function pull(mode) {
     st = await (await fetch(`${BRIDGE}/state?since=0&mode=${mode}`, { cache: "no-store" })).json();
   }
   const history = forViewer(st.history, null);  // the table's view: nothing private, no desk lines
-  for (const { entry, index } of toPost(history, from, posted, Date.now() / 1000, { fresh: first })) await postReply(entry, index, mode);
+  for (const { entry, index } of toPost(history, from, posted, Date.now() / 1000, { fresh: first }))
+    await (entry.stop ? postStop(entry, mode) : postReply(entry, index, mode));
   since[mode] = st.count;
 }
 
@@ -222,7 +229,7 @@ export function initChatStory() {
   document.head.appendChild(css);
   initPoster();
   Hooks.on("createChatMessage", (msg) => { try { hear(msg); } catch (e) { console.warn("Malus DM | story voice", e); } });
-  Hooks.on("renderChatMessageHTML", (msg, el) => { try { addPlayButton(msg, el); } catch {} });
+  Hooks.on("renderChatMessageHTML", (msg, el) => { try { addPlayButton(msg, el); localTime(msg, el); } catch {} });
   game.socket.on(CHANNEL, (msg) => {
     if (msg?.voiceHush) Q.hush();
     if (msg?.voiceAsk) tell();

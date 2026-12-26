@@ -209,12 +209,12 @@ class TurnsPart:
         try:
             if self.proc is None or self.proc.poll() is not None:
                 self._start()
-            self.turn_proc = self.proc
+            proc = self.turn_proc = self.proc
             self.turn_done.clear()                 # (the last process may have ended only now: that was no end of this turn)
             self.turn_new_conv = not self.state.get("session_id")
             msg = {"type": "user", "message": {"role": "user", "content": prompt}}
-            self.proc.stdin.write(json.dumps(msg) + "\n")
-            self.proc.stdin.flush()
+            proc.stdin.write(json.dumps(msg) + "\n")   # (proc: an error at once may have ended self.proc already)
+            proc.stdin.flush()
             if not self.turn_done.wait(15 * 60):
                 self._dm_failed(kind, "timeout")
                 self.kill()
