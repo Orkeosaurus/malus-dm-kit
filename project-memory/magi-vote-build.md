@@ -30,8 +30,7 @@ alone. The test now fails with no vote and stops a night with no DM turn for 15 
 **#136 (a stand-in's owed Fear test button rolled nothing; fixed in this thread, PASSED, closed):** an owed test opens the
 system's roll window in the player's window by itself, a stand-in never sees popups, and its click on the gold button
 answered "open". `practice.js` clickRoll sends that window and says "rolled" only once its own roll is in the chat.
-Night 2's other slips are #138 (needs-triage, NOT placed): Die Another Day not taking the PC out of the fight, the
-defence popup, 2-minute pauses after a move, End my turn refused.
+Night 2's other slips are #138: fixed, LIVE, PASSED 12-26 ([[die-another-day-build]]).
 
 **Watch at his night:** in the test the DM asked Difficult (-10) where its own winning option said the Hard test stays.
 

@@ -129,3 +129,8 @@ for good" (12:06 AM): the originals of FoundryMCP and the records are gone. Free
 the two game links, the shortcuts and the tests were checked from there. **What it taught:** the Claude app stops offering a
 folder for PC sessions once a link stands in its place, and the session that was pinned to it ends without a word. PC sessions
 ask for `J:\Malus\repos\malus-dm-kit`. The two scheduled tasks keep naming the old path, which works through the link.
+
+**First PC step from the clone's J: folder, 12-26 7:10 PM ET:** the hidden login back, sync green (19 waiting commits, main
+7cc49a74), deploy clean with macros, the DM bridge restarted, the world check passed (3 actors and 4 scenes more than at
+midnight, from other threads). **Still owed:** `--clear` for `repos.old` (0.06 GB, 1,075 files, none changed since the copy), on
+Dustin's typed word: the PC session does not take a card's answer passed on for a delete that can't be undone.

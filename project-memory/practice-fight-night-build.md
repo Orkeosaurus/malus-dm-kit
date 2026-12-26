@@ -8,13 +8,14 @@ metadata:
 Thread "Play a practice fight on current code" (Opus 5.6, 12-26), on Dustin's "sawrm it" (12-26 02:50Z). Brief
 `project-files/briefs/practice-fight-night.md` (the PC step is in it). No game file changed.
 
-**State 12-26 07:50Z: on main (0515d5d). Dustin's card 12-26 03:33Z: "Yes, several fights" (don't re-ask; it covers filing
-what breaks).** Its turn has come (the campaign rehearsal is over, 07:33Z); the PC is synced and clean; it waits only for his
-own Gamemaster window to be logged in (asked 07:50Z), then a bridge restart (the bridge imports practice_checks.py) and the
-command below. What breaks is filed as issues, nothing is fixed or placed there.
+**State 12-26 23:15Z: on main (0515d5d), the night NOT run. Dustin's card 12-26 03:33Z: "Yes, several fights" (don't re-ask;
+it covers filing what breaks).** It waited overnight for his Gamemaster window; now its turn is after #138, the river boats'
+pictures and "Fix what the campaign rehearsal found" (told to message this thread). Then ask him to log in his window, start a PC
+session in J:\Malus\repos\malus-dm-kit (the clone's new place), sync, restart the bridge (it imports practice_checks.py) and run
+the command below. What breaks is filed as issues, nothing is fixed or placed there.
 
-**The one command:** `node dm-kit/build-test/guide-room/fight-night.mjs --scenario melee,scatter,surprise,off-hand,misfire
---cap 150 --seed 26` (the Sonnet DM, not the fight desk; `--desk` for the desk). 60 DM turns are about 36 min and $1.85
+**The one command:** `node dm-kit/build-test/guide-room/fight-night.mjs --scenario melee,death-fate,scatter,surprise,off-hand,misfire
+--cap 150 --seed 26` (#138's thread waits to hear how death-fate went) (the Sonnet DM, not the fight desk; `--desk` for the desk). 60 DM turns are about 36 min and $1.85
 at list price; a run is 45 turns at most.
 
 **Fixed in the night's checks (false faults since the 12-15 night):** a `> Heal:` line stopped the whole "lines" check;
