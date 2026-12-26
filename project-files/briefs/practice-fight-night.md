@@ -3,7 +3,7 @@
 Thread "Play a practice fight on current code" (Opus 5.6, 2026-12-26; workflow rule 1 asks for Fable, this thread runs on
 Opus). Item 14 of the project review's second pass (2026-12-25), started on Dustin's "sawrm it" (2026-12-26 02:50 UTC).
 
-**Status: cloud part done. The PC night waits for Dustin's yes and for its turn: after sailing's map half, the MAGI vote's
+**Status: cloud part done. Dustin said yes to it (card "Yes, several fights", 2026-12-26 03:33 UTC). It waits for its turn: after sailing's map half, the MAGI vote's
 night (#113, #136), #135 and the campaign rehearsal.**
 
 ## Goal
