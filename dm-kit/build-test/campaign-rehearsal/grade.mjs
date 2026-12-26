@@ -54,7 +54,7 @@ export function report(f, { stamp, commit, back }) {
     ...f.notes.map((n) => `- note: ${n}`), "",
     "## Numbers", "",
     `- a reply took ${secs.length ? `${Math.round(middle(secs))} s in the middle, ${Math.round(Math.max(...secs))} s at the longest` : "no measured time"}`,
-    `- cost at list prices: $${sum(own.map((u) => u.total_cost_usd ?? 0)).toFixed(2)}`,
+    `- cost at list prices: ${typeof f.dollars === "number" ? `$${f.dollars.toFixed(2)}` : "not counted"}`,
     ...counts(own.map((u) => `${u.kind} on ${u.model ?? "no model"}`)).sort().map(([k, n]) => `- ${k}: ${n}`),
     `- Rule Zero check: ${f.ruleZero.read} read, ${f.ruleZero.cut} cut`, `- DM lines that did not happen: ${f.doFails}`,
     `- records written: ${files.map(([k, n]) => `${k}: ${n}`).join(", ") || "none"}`, "",

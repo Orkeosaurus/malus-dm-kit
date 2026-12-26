@@ -292,7 +292,7 @@ export async function play({ say, lookOnly = false, stopAsked = () => false }) {
     f.usage = usageLines(t0);
     const got = await mind.ask("checks", { rec: { ...rec, usage: f.usage } }).catch((e) => { f.errors.push(e.message); return { findings: [{ check: "the checks did not run", weight: "break" }], text: "" }; });
     const rz = jsonLines(path.join(logs, "rule-zero.log"), t0).filter((x) => x.mode === MODE && x.what !== "blow lines");
-    return { ...f, findings: got.findings, text: got.text, t0, records: { ...io.files(), changed: [], added: [], sandbox: differ(sandbox, listing(path.join(KIT, "sandbox"))) },
+    return { ...f, findings: got.findings, text: got.text, dollars: got.dollars ?? null, t0, records: { ...io.files(), changed: [], added: [], sandbox: differ(sandbox, listing(path.join(KIT, "sandbox"))) },
       ruleZero: { read: rz.filter((x) => x.did === "read" || x.did === "cut").length, cut: rz.filter((x) => x.did === "cut").length },
       doFails: jsonLines(path.join(logs, "do.log"), t0).filter((x) => x.mode === MODE && x.line && /^failed/i.test(String(x.result))).length };
   } finally {

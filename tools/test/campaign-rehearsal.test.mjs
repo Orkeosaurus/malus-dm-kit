@@ -269,7 +269,7 @@ const good = () => ({
   usage: [turn({}), turn({ kind: "roll" }), { mode: "campaign", kind: "hand:quiet", model: "claude-haiku-5-5", t: 11 }, { mode: "campaign", kind: "gate", model: "claude-haiku-5-5", t: 12 }],
   fight: "over", rolls: 3, xp: { rows: [{ pc: "A Pc", kind: "xp", amount: 100 }], before: { "A Pc": 50 }, held: { "A Pc": 50 }, after: { "A Pc": 150 }, told: true },
   records: { changed: ["campaign-log.md", "npcs/hans-secretname.md"], added: ["handouts/recap-2026-12-27.json", "scenes/2026-12-27/x.md"], agreement: true, log: true, previously: 72, sandbox: [] },
-  findings: [], ruleZero: { read: 20, cut: 0 }, doFails: 0,
+  findings: [], dollars: 1.234, ruleZero: { read: 20, cut: 0 }, doFails: 0,
 });
 const failed = (f) => grade(f).filter((c) => c.ok === false).map((c) => c.id);
 
@@ -304,6 +304,7 @@ test("the report tells nothing of the story", () => {
   assert.match(text, /test-named \(slip\) x1/);
   assert.match(text, /asked to keep it short/);
   assert.match(text, /npcs: 1/);
+  assert.match(text, /list prices: \$1\.23\n/);
   assert.doesNotMatch(text, /Secretname|secretname|Hans|cellar|A Pc/);
 });
 
@@ -420,6 +421,10 @@ test("the players' heads answer by line, and a broken ask is an error, not a han
   await h.ask("cast", { cast: two });
   assert.deepEqual((await h.ask("turn", { login: "A", seen: ["hello"] })).action, { wait: 1 });
   await assert.rejects(h.ask("turn", { login: "nobody" }), /nobody/);
+  // a line's total_cost_usd runs on through its conversation (the first evening read $38 for a few dollars): the tokens count
+  const line = (t, total) => ({ t, mode: "campaign", kind: "player", model: "claude-sonnet-5-5", input: 1000, output: 1000, total_cost_usd: total });
+  const one = (await h.ask("checks", { rec: { usage: [line(1, 5)] } })).dollars, three = (await h.ask("checks", { rec: { usage: [line(1, 5), line(2, 10), line(3, 15)] } })).dollars;
+  assert.ok(one > 0 && one < 1 && Math.abs(three - 3 * one) < 0.02, `${one} and ${three}`);
   h.close();
   const dying = heads(process.execPath);                              // node cannot read heads.py: gone at once: every ask is an error, and the run lives on
   await Promise.all([1, 2, 3].map(() => assert.rejects(dying.ask("turn", { login: "A", seen: ["x".repeat(200000)] }))));

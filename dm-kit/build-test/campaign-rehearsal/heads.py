@@ -6,7 +6,7 @@ players may think at once.
     {"id", "op": "goals", "goals": ["...{pc}..."]}                              what each wants in this part of the evening
     {"id", "op": "turn", "login", "seen", "sheet", "buttons", "note"}           -> {"action", "why"?}
     {"id", "op": "did", "login", "action", "result"}
-    {"id", "op": "checks", "rec": {...}}                                        -> {"findings", "text"}  (practice_checks.py)
+    {"id", "op": "checks", "rec": {...}}                                        -> {"findings", "text", "dollars"}  (practice_checks.py)
 
 The heads are the practice nights' own (panel/stand_in.py, practice/HEAD.md, types/plain.md, its model); nothing here writes a file.
 --fake: no model is called, each turn answers {"wait": 1} (the cloud test).
@@ -65,7 +65,9 @@ class Table:
     @staticmethod
     def checks(rec):
         findings, names = PC.run_checks(rec, CHECKS)
-        return {"findings": findings, "checks": names, "text": PR.transcript_text(rec.get("transcript"), rec.get("actions"), rec.get("events"))}
+        # by the tokens: a usage line's own total_cost_usd counts on from the first turn of its conversation
+        dollars = sum(m["dollars"] for m in PR.cost_of(rec.get("usage"), 0, float("inf")).values())
+        return {"findings": findings, "checks": names, "dollars": round(dollars, 2), "text": PR.transcript_text(rec.get("transcript"), rec.get("actions"), rec.get("events"))}
 
 
 def main(argv):
