@@ -23,7 +23,8 @@ import { askT, CLEAR, E, drop, helpers, learn, look as sheetOf, patch, putBoats,
 
 const BY = "the sea on a map test (#132)", KEY = "sea", DECK = "ship", PLACE = "zz Sea test deck";
 const ONLY = argv.includes("--only") ? String(argv[argv.indexOf("--only") + 1] ?? "").split(",").map(Number) : null;
-const SKIFF = "Fishing Skiff", RIVER = "zz Test Ferry Skiff", MOORED = "zz Test Moored Skiff", SHIP = "zz Test Sea Carrack", FOE = "zz Test Sea Wolfship", CORSAIR = "zz Test Corsair";
+// CALLED: what the DM calls her; SKIFF: the Sea of Claws' own name, which her sheet and her token wear
+const CALLED = "Fishing Skiff", SKIFF = "Skiff", RIVER = "zz Test Ferry Skiff", MOORED = "zz Test Moored Skiff", SHIP = "zz Test Sea Carrack", FOE = "zz Test Sea Wolfship", CORSAIR = "zz Test Corsair";
 const COLS = 60, ROWS = 40, SHORE = 8;                              // the water is every row from SHORE down
 const WATER = [[[0, SHORE * S], [COLS * S, SHORE * S], [COLS * S, ROWS * S], [0, ROWS * S]]];
 
@@ -71,19 +72,19 @@ try {
   const aSkiff = !ONLY || ONLY.some((n) => n <= 5), ships = !ONLY || ONLY.some((n) => n === 6 || n === 7);
   if (aSkiff) {
     info("---------- 1. a skiff the DM cast is put to sea ----------");
-    const said0 = await SM({ action: "cast", who: [{ name: SKIFF, as: RIVER, at: at(4, 30), hidden: false }] }), river = await waitFor(() => named(RIVER), 10000);
+    const said0 = await SM({ action: "cast", who: [{ name: CALLED, as: RIVER, at: at(4, 30), hidden: false }] }), river = await waitFor(() => named(RIVER), 10000);
     if (!river) throw new Error(`no skiff on the water: ${said0}`);
     const own = await wears(river.id);
     check(/12 yards a Round/.test(said0) && !/at sea/.test(said0), "1. nobody is at sea: a skiff makes the river's 12 yards a Round", said0);
     await inPage(async (id) => { await game.actors.get(id).setFlag("world", "sailTest", true); return true; }, own.actor);
     await seaDice([1, 4, 1, 2, 1]);
-    const out = await sail({ op: "out", boat: SKIFF, to: "Far Haven", miles: 60, heading: "east", tiller: DN, aboard: [DN, HN], coast: true });
+    const out = await sail({ op: "out", boat: CALLED, to: "Far Haven", miles: 60, heading: "east", tiller: DN, aboard: [DN, HN], coast: true });
     check(out.startsWith(`${SKIFF} puts out for Far Haven, 60 miles to the east, sailed by ${DN}`), "1. a skiff the DM cast can put to sea", out);
     await wind("light");
-    const said = await SM({ action: "cast", who: [{ name: SKIFF, at: at(14, SHORE + 2), hidden: false }] });
+    const said = await SM({ action: "cast", who: [{ name: CALLED, at: at(14, SHORE + 2), hidden: false }] });
     info(`1. ${said.split("\n").slice(0, 3).join(" | ").slice(0, 500)}`);
     boat = await waitFor(() => named(SKIFF), 10000);
-    moored = await cast({ name: SKIFF, as: MOORED, at: at(44, 20) });
+    moored = await cast({ name: CALLED, as: MOORED, at: at(44, 20) });
     if (!boat || !moored) throw new Error("the skiffs are not on the water");
     const mine = await wears(boat.id), other = await wears(moored.id);
     check(mine.linked && mine.actor === own.actor && /yards a Round at sea/.test(said), "1. cast by her name she is herself, on her own sheet, and the DM is told what she makes at sea", { mine, said });
