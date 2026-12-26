@@ -5,7 +5,8 @@
 //   node dm-kit/build-test/off-c/off-c.mjs            what is where; changes nothing
 //   node dm-kit/build-test/off-c/off-c.mjs --move     closes the hidden login, the DM bridge and Foundry, backs the world up,
 //                                                     then copies, compares and links everything that no Claude session holds
-//   node dm-kit/build-test/off-c/off-c.mjs --claude   waits until the Claude app is closed, then moves what it holds
+//   node dm-kit/build-test/off-c/off-c.mjs --claude   waits until the Claude app is closed (a day at most) and nothing is
+//                                                     played, moves what the app holds, then opens the app again
 //   node dm-kit/build-test/off-c/off-c.mjs --undo <name>   puts one folder back on C: (Foundry closed first, as --move does)
 //   node dm-kit/build-test/off-c/off-c.mjs --clear    deletes the originals on C:, each only while it is still what was copied
 //   node dm-kit/build-test/off-c/off-c.mjs --watch    follows a run that is under way
@@ -121,6 +122,34 @@ async function closeGame() {
   say(f.length ? "Foundry is closed" : "Foundry was not running");
 }
 
+// Why the --claude run waits, or null when it may go ahead.
+export function whyWait({ app, practice, game, dm }) {
+  if (app) return "the Claude app is open";
+  if (practice) return "a practice night is running";
+  if (game !== "off") return `the game check says ${game || "nothing"}`;
+  if (dm) return "the DM is in the middle of an answer";
+  return null;
+}
+const gameOn = () => spawnSync(process.execPath, [`${HOME}\\repos\\malus-dm-kit\\tools\\game-on.mjs`], { encoding: "utf8", windowsHide: true, timeout: 60000 })
+  .stdout?.trim().split(/\s+/).at(-1);
+async function untilFree(hours = 24) {
+  let last = "", said = 0;
+  for (const end = Date.now() + hours * 3600000; ;) {
+    const all = processes(), app = all.some(isApp);
+    const why = whyWait(app ? { app } : { practice: all.some(isPractice), game: gameOn(), dm: await dmBusy() });
+    if (!why) return;
+    if (Date.now() > end) throw new Error(`${why}, a day long; nothing moved`);
+    if (why !== last || Date.now() - said > 3 * 3600000) { say(`waiting: ${why}`); last = why; said = Date.now(); }
+    await sleep(10000);
+  }
+}
+function openClaude() {
+  const r = spawnSync("powershell.exe", ["-NoProfile", "-NonInteractive", "-Command",
+    "$a = Get-StartApps | Where-Object AppID -like 'Claude_*' | Select-Object -First 1; if ($a) { Start-Process explorer.exe \"shell:AppsFolder\\$($a.AppID)\"; $a.AppID }"],
+  { encoding: "utf8", windowsHide: true, timeout: 60000 });
+  say(r.stdout?.trim() ? "the Claude app is opened again" : "the Claude app can be opened again (it was not found to open by itself)");
+}
+
 // The repo sync is held off by its own PAUSE file for the length of a run, and taken off again only when this put it there.
 async function pauseSync() {
   const at = `${LOCAL}\\MalusRepoSync\\PAUSE`;
@@ -194,14 +223,10 @@ const RUNS = {
     } finally { release(); }
   },
   async claude() {
-    say("waiting for the Claude app to be closed (up to 3 hours)");
-    for (const end = Date.now() + 3 * 3600000; running(isApp).length; ) {
-      if (Date.now() > end) throw new Error("the Claude app was not closed in 3 hours; nothing moved");
-      await sleep(3000);
-    }
-    const release = await pauseSync();
-    let bad;
+    await untilFree();
+    let release = () => {}, bad;
     try {
+      release = await pauseSync();
       const hadBridge = running(isBridge).length > 0;
       await stopBridge();
       const left = await gone(isClaude, 30000);
@@ -212,8 +237,7 @@ const RUNS = {
         startOutside(commandLine(`${LOCAL}\\Programs\\Python\\Python310\\pythonw.exe`, [path.join(panel, "bridge.py")]), panel);
         say("the DM bridge is started again");
       }
-    } finally { release(); }
-    say("the Claude app can be opened again");
+    } finally { release(); openClaude(); }
     return bad;
   },
   async undo(name) {
