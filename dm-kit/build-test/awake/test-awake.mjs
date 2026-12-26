@@ -7,7 +7,7 @@
 //   2 with nobody in, the bridge does not hold the PC awake;
 //   3 a player logs in (a headless browser window of the test's own): the bridge holds it within 40 s, and Windows says so;
 //   4 the player leaves: still held, for 15 minutes (an F5, a dropped line); --after sees the end of that;
-//   5 Check Malus's Windows restart row, beside what Windows keeps.
+//   5 Check Malus's Windows restart row.
 // It changes nothing in the world. Prints PASS / FAIL / INFO lines; exits 1 if any check failed. GENERIC: the logins come
 // from Foundry.
 import path from "node:path";
@@ -70,7 +70,6 @@ check(left.held, "4. a minute after the player left it is still held", left);
 info(`4. run it again with --after from ${new Date(Date.now() + 15 * 60000).toLocaleTimeString("en-US")} on`);
 
 const r = power("restart");
-info(`5. Windows keeps: ${J(r.raw)}, restart waiting: ${r.read.waiting}`);
-check(["ok", "warn"].includes(r.row?.state), "5. Check Malus has its Windows restart row", r.row);
+check(r.row?.state === (r.waiting ? "warn" : "ok"), `5. Check Malus's Windows restart row (waiting: ${r.waiting})`, r.row);
 info(`5. ${r.row?.state}: ${r.row?.detail} ${r.row?.fix ?? ""}`);
 done();

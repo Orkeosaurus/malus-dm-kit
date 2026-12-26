@@ -33,9 +33,9 @@ game comes back by itself once somebody signs in.
 4. **Start Malus is safe to run then:** it waits up to 2 minutes for the disks (Foundry is on a USB disk), two starts take
    turns (the second makes no second backup), and its backups keep the newest 10 and also the last one of each of the newest 10 days, so that a day of
    restarts pushes out no good older copy.
-5. **Active hours are Dustin's to set** (administrator rights): 12 PM to 6 AM, 18 hours, the most Windows allows. Check
-   Malus gets a row, "Windows restart": yellow when a restart waits, or when the active hours leave part of the evening
-   open (`check-config.json` `play_hours`, 6 PM to 3 AM).
+5. **The active hours stay as they are**, 8 AM to 5 PM (Dustin 12-25 11:12 PM ET, "i dont want to do that"; don't ask
+   again, and nothing reminds him of them). So Windows may still restart in the evening for an update. Check Malus gets a
+   row, "Windows restart": yellow only while a restart waits, so that it can be done before the game.
 
 ## Out of scope
 

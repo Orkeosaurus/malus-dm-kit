@@ -30,43 +30,22 @@ def st_with(h, seen=10):
 
 
 class WindowsRestart(unittest.TestCase):
-    """A game night Windows may not cut short (brief no-windows-stops.md)."""
-    C = {"play_hours": [18, 3]}
+    """An update that waits for a restart is told before the game (brief no-windows-stops.md)."""
+    def row(self, waiting):
+        return cm.check_restart({}, {}, read=lambda: waiting)
 
-    def row(self, hours, waiting=False):
-        return cm.check_restart(self.C, {}, read=lambda: {"hours": hours, "waiting": waiting})
-
-    def test_active_hours_over_the_evening_are_fine(self):
-        for hours in ((12, 6), (18, 3), (17, 5)):
-            self.assertEqual(self.row(hours)["state"], "ok", hours)
-        self.assertIn("between 12 PM and 6 AM", self.row((12, 6))["detail"])
-
-    def test_active_hours_that_leave_part_of_it_open_warn_with_the_fix(self):
-        for hours in ((8, 17), (12, 2), (19, 6), (0, 0)):
-            r = self.row(hours)
-            self.assertEqual(r["state"], "warn", hours)
-            self.assertIn("Change active hours", r["fix"])
-
-    def test_a_waiting_restart_comes_first(self):
-        r = self.row((12, 6), waiting=True)
+    def test_a_waiting_restart_warns_before_the_game(self):
+        r = self.row(True)
         self.assertEqual(r["state"], "warn")
         self.assertIn("before you play", r["fix"])
 
-    def test_hours_that_cannot_be_read_are_no_alarm(self):
-        self.assertEqual(self.row(None)["state"], "info")
-
-    def test_the_hours_windows_goes_by(self):
-        """As read on the PC 2026-12-25; SmartActiveHoursState 1 = "Automatically adjust active hours" is on."""
-        pc = {"ActiveHoursStart": 8, "ActiveHoursEnd": 17, "SmartActiveHoursStart": 19, "SmartActiveHoursEnd": 10}
-        self.assertEqual(cm.active_hours(pc), (8, 17))
-        self.assertEqual(cm.active_hours(dict(pc, SmartActiveHoursState=2)), (8, 17))
-        self.assertEqual(cm.active_hours(dict(pc, SmartActiveHoursState=1)), (19, 10))
-        self.assertIsNone(cm.active_hours({}))
+    def test_no_restart_waiting_is_fine_and_says_nothing_of_the_active_hours(self):
+        r = self.row(False)
+        self.assertEqual((r["state"], r["detail"], r["fix"]), ("ok", "No restart is waiting.", ""))
 
     def test_no_row_off_windows_and_a_place_on_the_page(self):
-        self.assertIsNone(cm.check_restart(self.C, {}, read=lambda: {}))
+        self.assertIsNone(self.row(None))
         self.assertIn("restart", cm.ORDER)
-        self.assertEqual(cm.load_config()["play_hours"], [18, 3])
 
 
 class Inside(unittest.TestCase):

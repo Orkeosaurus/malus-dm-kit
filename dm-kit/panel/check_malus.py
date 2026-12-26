@@ -210,63 +210,31 @@ def check_disks(c, st):
     return result("disk", "Disk space", state, "; ".join(parts) or "Couldn't read the drives.", fix)
 
 
-def active_hours(values):
-    """(from, to) out of Windows' own settings, or None. While Windows adjusts the hours by itself
-    (SmartActiveHoursState 1), it goes by its own pair and not by the one that was set."""
-    pair = "SmartActiveHours" if values.get("SmartActiveHoursState") == 1 else "ActiveHours"
-    try:
-        return int(values[pair + "Start"]), int(values[pair + "End"])
-    except (KeyError, TypeError, ValueError):
-        return None
-
-
-def windows_update():
-    """{waiting, hours: (from, to) or None}: does a restart for an update wait, and the active hours, in which Windows
-    does not restart by itself. Read from Windows' own settings; {} off Windows."""
+def restart_waiting():
+    """Does Windows wait to restart for an update? Read from Windows' own settings; None off Windows."""
     if os.name != "nt":
-        return {}
+        return None
     import winreg
-    top, base = winreg.HKEY_LOCAL_MACHINE, r"SOFTWARE\Microsoft\Windows\CurrentVersion"
 
     def there(path):
         try:
-            winreg.CloseKey(winreg.OpenKey(top, path))
+            winreg.CloseKey(winreg.OpenKey(winreg.HKEY_LOCAL_MACHINE, r"SOFTWARE\Microsoft\Windows\CurrentVersion" + path))
             return True
         except FileNotFoundError:
             return False
-    values = {}
-    try:
-        with winreg.OpenKey(top, r"SOFTWARE\Microsoft\WindowsUpdate\UX\Settings") as k:
-            for i in range(winreg.QueryInfoKey(k)[1]):
-                name, value, _ = winreg.EnumValue(k, i)
-                values[name] = value
-    except OSError:
-        pass
-    return {"hours": active_hours(values), "waiting": there(base + r"\WindowsUpdate\Auto Update\RebootRequired")
-            or there(base + r"\Component Based Servicing\RebootPending")}
+    return there(r"\WindowsUpdate\Auto Update\RebootRequired") or there(r"\Component Based Servicing\RebootPending")
 
 
-def hour_words(h):
-    return f"{h % 12 or 12} {'AM' if h % 24 < 12 else 'PM'}"
-
-
-def check_restart(c, st, read=windows_update):
-    """Can Windows restart for an update in the middle of a game night (brief no-windows-stops.md)?"""
-    w = read()
-    if not w:
+def check_restart(c, st, read=restart_waiting):
+    """Can Windows restart for an update in the middle of a game night (brief no-windows-stops.md)? The active hours are
+    left out on purpose: Dustin keeps them as they are."""
+    waiting = read()
+    if waiting is None:
         return None
-    first, last = c["play_hours"]
-    if w["waiting"]:
+    if waiting:
         return result("restart", "Windows restart", "warn", "Windows is waiting to restart for an update.",
                       "Restart the PC before you play. Start Malus opens by itself once you sign in.")
-    if not w["hours"]:
-        return result("restart", "Windows restart", "info", "No restart is waiting. Couldn't read the active hours.")
-    a, b = w["hours"]
-    text = f"No restart is waiting. Windows won't restart by itself between {hour_words(a)} and {hour_words(b)}."
-    if all((h - a) % 24 < (b - a) % 24 for h in range(first, first + (last - first) % 24)):
-        return result("restart", "Windows restart", "ok", text)
-    return result("restart", "Windows restart", "warn", text + f" You usually play between {hour_words(first)} and {hour_words(last)}.",
-                  "Settings, Update & Security, Windows Update, Change active hours: 12 PM to 6 AM.")
+    return result("restart", "Windows restart", "ok", "No restart is waiting.")
 
 
 def check_bridge(c, st):

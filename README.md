@@ -82,7 +82,6 @@ Git 2.55 for Windows (Git Credential Manager), Node 22 or later, Python 3.10, Fo
    - `schtasks /create /tn "Malus start at sign-in" /xml tools\pc-setup\malus-sign-in-start.xml` (runs
      `tools\sign-in-start.vbs` 20 seconds after each sign-in: Start Malus without its check page, then the hidden Claude
      login). Off: `schtasks /change /tn "Malus start at sign-in" /disable`.
-   Active hours (Settings, Update & Security, Windows Update): 12 PM to 6 AM, set by hand (administrator rights).
 5. With Foundry running and the hidden Claude login up: `tools\deploy.ps1`, then `tools\deploy.ps1 -Check`.
 6. The five Desktop shortcuts:
 
