@@ -56,13 +56,15 @@ bridge imports `practice_checks.py`, so it needs one restart.
 
 ## PC step (docs/agents/pc-step.md, steps 1 to 3 first)
 
-Needs Dustin's own Gamemaster window logged in, and nobody else in the game. No music.
+Needs Dustin's own Gamemaster window logged in, and nobody else in the game. No music. (The players' lines and most fight
+lines now go through the hidden Claude login when no Gamemaster is in, #135, but a `> Combat:` line on its own is played
+only by a person's window, `hostUser` in `combat.js`: without it the night would test another table than his.)
 
 1. `node dm-kit/build-test/resume-rule/restart-bridge.mjs`
 2. `node dm-kit/build-test/guide-room/fight-night.mjs --scenario melee,scatter,surprise,off-hand,misfire --cap 150 --seed 26`
    (up to 3 hours by its own limit; it backs the world up first). It writes `dm-kit/build-test/guide-room/report-night.md`: the checks and the transcript.
-3. Read by hand, no run: Lambert's 12 to 0 Wounds in night 2026-12-25_2000, which nobody ordered. The lines within three
-   minutes of it in `dm-kit/panel/logs/practice/2026-12-25_2000/run-*.txt`. (`--records` would write over the report.)
+3. (Done 2026-12-26, nothing to file: Lambert's 12 to 0 Wounds in night 2026-12-25_2000 was asked for by his own player, out
+   of character; today's `damage-once` flags neither his nor Gundrik's.)
 4. `powershell -NoProfile -ExecutionPolicy Bypass -File tools/sync-to-repo.ps1 -Commit -Push`, so the report reaches the cloud.
 
 ## How to check it worked
