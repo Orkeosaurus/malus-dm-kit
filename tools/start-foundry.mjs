@@ -5,8 +5,9 @@
 //   node tools/start-foundry.mjs           from the clone's top folder (allow-listed in .claude/settings.json)
 //
 // Foundry closed:   runs Start Malus without its check page (dm-kit\panel\start-malus.ps1 -NoCheck: repo sync,
-//                   dated world backup, DM bridge, Foundry on the Malus world), waits for the world (up to 5 min:
-//                   Foundry is on the USB disk G:, which can take a minute to wake), then logs Claude in.
+//                   dated world backup, DM bridge, Foundry on the Malus world), waits for the world (up to 8 min:
+//                   Foundry is on the USB disk G:, which can take a minute to wake, and longer just after a
+//                   sign-in to Windows), then logs Claude in.
 // Foundry running:  only logs Claude in when it is not in already. It refuses when more than one user is connected,
 //                   since a player may be in (pc-step.md: the login is brought back only with no player in).
 // It never picks a world on the setup screen, never logs in as Dustin's own Gamemaster user and never uses or
@@ -22,7 +23,7 @@ import { spawnSync } from "node:child_process";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import { findGamePage, evaluate, FOUNDRY } from "./claude-login.mjs";
 
-export const LAUNCH_MS = 5 * 60_000;
+export const LAUNCH_MS = 8 * 60_000;
 export const LOGIN_MS = 3 * 60_000;
 const POLL_MS = 3000;
 const WORLD = "malus";
