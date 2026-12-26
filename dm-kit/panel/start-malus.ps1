@@ -50,7 +50,7 @@ if ($i) { Log "waited $(2 * $i) s for the disks" }
 # 0. One run of the repo's sync job before the backup: it commits the kit and, with no player in
 #    the game yet, takes in and deploys what was pushed from elsewhere. At most 30 seconds, then
 #    carry on whatever happens (a run still going finishes in the background).
-$sync = "C:\Users\daldr\repos\malus-dm-kit\tools\sync-to-repo.ps1"
+$sync = "J:\Malus\repos\malus-dm-kit\tools\sync-to-repo.ps1"
 if (Test-Path $sync) {
   try {
     $p = Start-Process powershell.exe -ArgumentList "-NoProfile", "-ExecutionPolicy", "Bypass", "-WindowStyle", "Hidden", "-File", "`"$sync`"", "-Auto" -WindowStyle Hidden -PassThru

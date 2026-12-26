@@ -2,7 +2,7 @@
 
 A cloud thread has pushed to `main`. The PC step takes that push onto the PC, deploys it and runs
 the real test in Foundry. It is a short Remote Control session started in
-`C:\Users\daldr\repos\malus-dm-kit`. It runs things and reports; it writes and edits no repo file.
+`J:\Malus\repos\malus-dm-kit` (the old `C:\Users\daldr\repos` is a link the Claude app does not offer). It runs things and reports; it writes and edits no repo file.
 A fix goes back to the cloud thread as a new commit (workflow rule 8, Dustin, 2026-11-19).
 
 Run each command from the clone's top folder, spelled exactly as below, one per call. The
