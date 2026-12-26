@@ -210,6 +210,52 @@ def check_disks(c, st):
     return result("disk", "Disk space", state, "; ".join(parts) or "Couldn't read the drives.", fix)
 
 
+def windows_update():
+    """{waiting, hours: (from, to) or None}: does a restart for an update wait, and the active hours, in which Windows
+    does not restart by itself. Read from Windows' own settings; {} off Windows."""
+    if os.name != "nt":
+        return {}
+    import winreg
+    top, base = winreg.HKEY_LOCAL_MACHINE, r"SOFTWARE\Microsoft\Windows\CurrentVersion"
+
+    def there(path):
+        try:
+            winreg.CloseKey(winreg.OpenKey(top, path))
+            return True
+        except FileNotFoundError:
+            return False
+    try:
+        with winreg.OpenKey(top, r"SOFTWARE\Microsoft\WindowsUpdate\UX\Settings") as k:
+            hours = tuple(int(winreg.QueryValueEx(k, n)[0]) for n in ("ActiveHoursStart", "ActiveHoursEnd"))
+    except (OSError, ValueError):
+        hours = None
+    return {"hours": hours, "waiting": there(base + r"\WindowsUpdate\Auto Update\RebootRequired")
+            or there(base + r"\Component Based Servicing\RebootPending")}
+
+
+def hour_words(h):
+    return f"{h % 12 or 12} {'AM' if h % 24 < 12 else 'PM'}"
+
+
+def check_restart(c, st, read=windows_update):
+    """Can Windows restart for an update in the middle of a game night (brief no-windows-stops.md)?"""
+    w = read()
+    if not w:
+        return None
+    first, last = c["play_hours"]
+    if w["waiting"]:
+        return result("restart", "Windows restart", "warn", "Windows is waiting to restart for an update.",
+                      "Restart the PC before you play. Start Malus opens by itself once you sign in.")
+    if not w["hours"]:
+        return result("restart", "Windows restart", "info", "No restart is waiting. Couldn't read the active hours.")
+    a, b = w["hours"]
+    text = f"No restart is waiting. Windows won't restart by itself between {hour_words(a)} and {hour_words(b)}."
+    if all((h - a) % 24 < (b - a) % 24 for h in range(first, first + (last - first) % 24)):
+        return result("restart", "Windows restart", "ok", text)
+    return result("restart", "Windows restart", "warn", text + f" You usually play between {hour_words(first)} and {hour_words(last)}.",
+                  "Settings, Update & Security, Windows Update, Change active hours: 12 PM to 6 AM.")
+
+
 def check_bridge(c, st):
     try:
         st["health"] = get_json(c["bridge_url"] + "/health")
@@ -1140,13 +1186,13 @@ def check_versions(c, st, last):
     return result("versions", "Versions", "info", f"Foundry {now['Foundry']}, game system {now['game system']}; nothing updated since the last check.")
 
 
-ORDER = ["foundry", "backup", "repo", "disk", "bridge", "claude", "gm", "inside", "mcp", "voice", "log", "notes", "net", "music", "rules",
+ORDER = ["foundry", "backup", "repo", "disk", "restart", "bridge", "claude", "gm", "inside", "mcp", "voice", "log", "notes", "net", "music", "rules",
          "local", "hand", "gate", "rulezero", "vote", "fight", "rolls", "blows", "gather", "do", "marks", "space", "sandbox", "world", "ranges", "encounters", "adventures", "lookups", "cards", "meaning", "tone", "tastes", "practice", "players", "versions"]
 
 
 def run_checks(c, st, last, speak, only=None, voice_done=False):
     funcs = {
-        "foundry": check_foundry, "backup": check_backup, "repo": check_repo, "disk": check_disks, "bridge": check_bridge,
+        "foundry": check_foundry, "backup": check_backup, "repo": check_repo, "disk": check_disks, "restart": check_restart, "bridge": check_bridge,
         "claude": check_claude, "gm": check_gm, "inside": check_inside, "mcp": check_mcp,
         "voice": lambda c, st: check_voice(c, st, speak and not voice_done), "log": check_action_log,
         "notes": check_notes, "net": check_internet, "music": check_music, "rules": check_rules, "local": check_local, "hand": check_hand,

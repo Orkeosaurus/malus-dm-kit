@@ -192,6 +192,7 @@ def practice_op(data):
         if data.get("cap"):
             cfg["dm_turns"] = int(data["cap"])
         B.PRACTICE = PR.Night(cfg=cfg, call=B.practice_call, log=B.practice_log, logdir=B.LOGDIR, usage_log=B.USAGE_LOG,
+                            awake=lambda on: B.AWAKE.hold("practice", on),
                             commit=B.practice_commit(), tastes=B.PracticeTastes() if B.TASTES.cfg()["on"] else None,
                             tutorial=B.PracticeTutorial(), rule_zero_log=B.RULE_ZERO_LOG,
                             vote_log=B.VOTE_LOG if B.DMS["tutorial"].vote_cfg()[0] != "off" else None)

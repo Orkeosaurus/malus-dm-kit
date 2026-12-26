@@ -29,6 +29,38 @@ def st_with(h, seen=10):
     return {"health": {"table_seen_seconds": seen, "health": h}}
 
 
+class WindowsRestart(unittest.TestCase):
+    """A game night Windows may not cut short (brief no-windows-stops.md)."""
+    C = {"play_hours": [18, 3]}
+
+    def row(self, hours, waiting=False):
+        return cm.check_restart(self.C, {}, read=lambda: {"hours": hours, "waiting": waiting})
+
+    def test_active_hours_over_the_evening_are_fine(self):
+        for hours in ((12, 6), (18, 3), (17, 5)):
+            self.assertEqual(self.row(hours)["state"], "ok", hours)
+        self.assertIn("between 12 PM and 6 AM", self.row((12, 6))["detail"])
+
+    def test_active_hours_that_leave_part_of_it_open_warn_with_the_fix(self):
+        for hours in ((8, 17), (12, 2), (19, 6), (0, 0)):
+            r = self.row(hours)
+            self.assertEqual(r["state"], "warn", hours)
+            self.assertIn("Change active hours", r["fix"])
+
+    def test_a_waiting_restart_comes_first(self):
+        r = self.row((12, 6), waiting=True)
+        self.assertEqual(r["state"], "warn")
+        self.assertIn("before you play", r["fix"])
+
+    def test_hours_that_cannot_be_read_are_no_alarm(self):
+        self.assertEqual(self.row(None)["state"], "info")
+
+    def test_no_row_off_windows_and_a_place_on_the_page(self):
+        self.assertIsNone(cm.check_restart(self.C, {}, read=lambda: {}))
+        self.assertIn("restart", cm.ORDER)
+        self.assertEqual(cm.load_config()["play_hours"], [18, 3])
+
+
 class Inside(unittest.TestCase):
     def test_all_good(self):
         self.assertEqual(cm.check_inside(C, st_with(GOOD))["state"], "ok")

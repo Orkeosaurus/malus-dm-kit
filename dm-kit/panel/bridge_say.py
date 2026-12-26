@@ -33,6 +33,17 @@ def health():
             "dm": {"busy": bool(d and d.busy), "last_reply_seconds": B.last_reply_seconds()}}
 
 
+def last_player_line():
+    """When a player last wrote or rolled, in either conversation (epoch), or None."""
+    return max((float(e.get("t") or 0) for d in list(B.DMS.values()) for e in list(d.state["history"])
+                if e.get("role") in ("player", "roll")), default=None)
+
+
+def game_on(now):
+    """Is a game on that Windows must not put to sleep (awake.py)?"""
+    return B.AWAKE_TABLE.on(B._hand_states(), B.last_player_line(), now)
+
+
 def hand_status():
     """GET /hand: the table hand's settings, its calls this hour, the chores waiting, what hand.js last said."""
     if B.HAND is None:

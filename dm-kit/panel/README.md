@@ -82,8 +82,8 @@ answers in the chat and out loud through the narrator voice (issue #25, Builds 1
   `/rules <question>` in Foundry's chat does the same. The DM isn't told and loses no time.
   Questions and answers: `panel\logs\rules.log`.
 - **Check Malus** (desktop shortcut; Start Malus runs it too): checks Foundry, the DM, the
-  voice (one short test line, never during a game), the backup, disk space, the rules clerk and
-  the rest, and opens a page with a green tick or a red cross and a plain-words fix for each.
+  voice (one short test line, never during a game), the backup, disk space, a Windows restart that waits, the
+  rules clerk and the rest, and opens a page with a green tick or a red cross and a plain-words fix for each.
   Its first row is the MAGI (below): each mind ready, off, standing in or in trouble, read off the
   rows under it, which carry the mind's name in front (on the page only: `check-last.json`, which the
   DM reads at a session's start, keeps the plain names and no MAGI row).

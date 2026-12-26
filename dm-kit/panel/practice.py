@@ -5,7 +5,7 @@ Dustin presses "Practice night" before bed. The bridge (POST /practice {start: t
 (dm-kit/practice/windows.mjs), which logs the practice logins in, each in its own headless Edge, and does everything in
 Foundry. This file is the night's brain, on the bridge:
 
-  begin     checks the night may start, plans the runs (scenarios), keeps the PC awake
+  begin     checks the night may start, plans the runs (scenarios), keeps the PC awake (awake.py)
   run_start draws a run's cast (each stand-in's login, PC, player type and traps) from a seed the report prints
   entry     every sandbox conversation entry while a run is on (bridge DM.add): the run's transcript and DM turns
   turn      one stand-in's turn: its window's news in, one action out (stand_in.py, one Haiku call)
@@ -642,25 +642,13 @@ def render(night, runs, tally_items, cost, commit="", dropped=0, best=None, wors
     return "\n".join(out).rstrip() + "\n"
 
 
-# ---------- keeping the PC awake ----------
-def keep_awake(on):
-    if os.name != "nt":
-        return
-    try:
-        import ctypes
-        ES_CONTINUOUS, ES_SYSTEM_REQUIRED = 0x80000000, 0x00000001
-        ctypes.windll.kernel32.SetThreadExecutionState(ES_CONTINUOUS | (ES_SYSTEM_REQUIRED if on else 0))
-    except Exception:
-        pass
-
-
 # ---------- the night ----------
 class Night:
     """One practice night. Every method is safe to call from the bridge's handler threads."""
 
     def __init__(self, cfg=None, call=None, now=time.time, log=None, logdir=None, usage_log=None, reports_dir=REPORTS_DIR,
                  tally_path=TALLY_PATH, scenarios=None, types=None, traps=None, cards=None, rubric_text=None,
-                 pages_text=None, commit="", awake=keep_awake, wait_judges=True, tastes=None, taste_cards=None,
+                 pages_text=None, commit="", awake=lambda on: None, wait_judges=True, tastes=None, taste_cards=None,
                  tutorial=None, tut_lessons=None, tut_names=None, tut_mark=None, rule_zero_log=None, vote_log=None):
         self.cfg = cfg or load_config()
         self.call = call                              # (system, prompt, timeout, model) -> (answer, result event)
