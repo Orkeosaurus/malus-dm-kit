@@ -132,7 +132,7 @@ function startBridge() {
 }
 // As on any evening (Start Malus: sync, dated backup, bridge, Foundry, the Claude login). -> "" or what went wrong
 async function openAsAlways() {
-  const said = lastLine(node("tools/start-foundry.mjs", [], 10 * 60000));
+  const said = lastLine(node("tools/start-foundry.mjs", [], 13 * 60000));
   if (!/^PASS/.test(said)) return said || "no answer";
   if (!await bridgeUp().catch(() => false)) startBridge();                 // Foundry had stayed open: Start Malus did not run
   return until("the DM bridge's start", bridgeUp, 2 * 60000).then(() => "", (e) => e.message);
