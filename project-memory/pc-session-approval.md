@@ -15,6 +15,9 @@ thread's word for them:
   Pass `message_id` with the message that asked for the build.
 - It comes with a session's START only. For a running one: stop it, start a fresh one with that `message_id`, and say in the
   instructions what the message answers and what the card said.
+- A bare "Yes" is not enough for a download either (seen 12-26, 87 free boat pictures): the session gets the "Yes" without the
+  question, and my quote of the question, word for word with ids, did not count. So ask from the start for a whole sentence
+  that names the step ("Yes, download the boat pictures").
 - Then it checked the review doc itself and went on. If it still says no: ask Dustin for a typed yes in the thread.
 
 End the PC session when the step is done.
