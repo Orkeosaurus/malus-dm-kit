@@ -11,4 +11,4 @@
 ## Earlier
 (nothing yet)
 
-<!-- tastes-data: {"name":"a player","pc":"","uid":"","quiz":null,"words":null,"said":[],"seems":{},"nights":["2026-12-06"],"checked":[],"earlier":[]} -->
+<!-- tastes-data: {"name":"a player","pc":"","uid":"","quiz":null,"words":null,"said":[],"seems":{},"nights":["2026-12-06","2026-12-26"],"checked":[],"earlier":[],"practice_ok":false} -->
