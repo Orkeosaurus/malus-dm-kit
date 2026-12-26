@@ -43,7 +43,8 @@ export const ROOTS = [
   { name: "clerk", path: CLERK, skip: (r) => MADE.test(r) || under("books")(r) },
   { name: "action-log", path: `${DATA}\\Data\\malus-log` },
   { name: "voice", path: `${DATA}\\Data\\malus-narrator` },
-  { name: "foundry-data", path: `${DATA}\\Data`, skip: under("worlds", "modules", "systems", "malus-log", "malus-narrator"), copies: () => false },
+  { name: "foundry-data", path: `${DATA}\\Data`, copies: () => false,
+    skip: (r) => r === "assets/README.txt" || under("worlds", "modules", "systems", "malus-log", "malus-narrator")(r) },  // Foundry writes that one anew at each start
   // the DM's and the clerk's own Claude Code conversations: new ones move out, what lies beside them (its notes) is kept whole;
   // an old one may grow (someone asks the rules clerk) or go (Claude Code clears those past a month), as on any day
   { name: "conversations", path: real(path.join(os.homedir(), ".claude", "projects")), skip: (r) => !/^J--warhammer-fantasy-roleplay-Malus-(DM|Rules)/i.test(r), copies: (r) => !/\.jsonl$/i.test(r),
