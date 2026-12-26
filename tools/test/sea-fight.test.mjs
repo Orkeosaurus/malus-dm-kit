@@ -119,6 +119,18 @@ test("the clock does not count again the water a chase or a fight on a map has c
   assert.equal(await pass(2), 63);
 });
 
+test("a new hole: how long she has, in minutes and in Rounds, with the water already in her", async () => {
+  const o = await two({ t: 65 });
+  assert.match(await act({ op: "hull", boat: o.theirs.name, hole: 1 }), /goes down in 65 minutes, or in 65 Rounds of a chase or a fight, unless/);
+  await act({ op: "round", boat: o.theirs.name, rounds: 5 });
+  assert.match(await act({ op: "hull", boat: o.theirs.name, hole: 9 }), /goes down in 60 minutes, or in 6 Rounds of/);
+  assert.match(await act({ op: "hull", boat: o.theirs.name, hole: 70 }), /or in 2 Rounds of/, "nobody goes down unwarned");
+  await act({ op: "round", boat: o.theirs.name });
+  assert.equal(state(o.theirs).sunk, false);
+  await act({ op: "round", boat: o.theirs.name });
+  assert.equal(state(o.theirs).sunk, true, "the second Round, as the DM was told");
+});
+
 test("half full, a ship goes slower in the chase she is in", async () => {
   const o = await two();
   for (const b of [o.ours, o.theirs]) b.system.details.move.sail.value = 10;

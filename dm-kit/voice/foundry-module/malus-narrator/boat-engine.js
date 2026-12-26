@@ -8,7 +8,7 @@
 //   - the panel's buttons, and the lines the table and the DM's digest hear (what a wrong call gets back stands where it is read)
 // A boat's state lies on its sheet, world.malusBoat (stateOf). A boat's lines call it "she", as the river does.
 
-export const BUILD = "boats #131 B3, at sea #132 B3 2026-12-26 d";
+export const BUILD = "boats #131 B3, at sea #132 B3 2026-12-26 e";
 export const FLAG = "malusBoat";
 const num = (v, d = 0) => (Number.isFinite(Number(v)) ? Number(v) : d);
 const r1 = (n) => Math.round(num(n) * 10) / 10;
@@ -157,7 +157,10 @@ export function stateOf(flag) {
 }
 // how much she ships at each count: in a fight a Round's sum of Ratings (SoC), else one a minute (DotR: she sinks in as many
 // minutes as her Toughness)
-export const shipsBy = (st, fight) => (st.sunk ? 0 : st.heeled ? 1 : !st.holes.length || st.aground ? 0 : fight ? st.holes.reduce((n, h) => n + h, 0) : 1);
+const ratings = (st) => st.holes.reduce((n, h) => n + h, 0);
+export const shipsBy = (st, fight) => (st.sunk ? 0 : st.heeled ? 1 : !st.holes.length || st.aground ? 0 : fight ? ratings(st) : 1);
+// how long she stays up with her holes open: {minutes, rounds}. Never the very next count when nobody is warned yet (boat-wreck.js ships)
+export const lasts = (st, t) => { const at = (by) => Math.max(st.warned ? 1 : 2, Math.ceil((num(t) - st.fill) / by)); return { minutes: at(1), rounds: at(Math.max(1, ratings(st))) }; };
 // is the water in her half her Toughness? The book takes a Move and an SL then, and her gun ports let more in (SoC, "Holed")
 export const halfFull = (st, t) => num(t) > 0 && st.fill >= num(t) / 2;
 // the turns' worth of water in her: -10 on Boat Handling and a per cent of her speed each (DotR)
@@ -401,7 +404,7 @@ export const B = {
   pulled: (who, v) => `${who} hauls ${v} free: she floats again.`,
   notPulled: (who, v, sl) => `${who} cannot shift ${v} (${sl} SL): she is still aground.`,
   pullOwed: (who, v, mod) => `${who} hauls at ${v}: a Challenging (+0) Strength Test at ${mod}, in their player's window.`,
-  holed: (v, t, fight) => `${v} is holed and fills: ${fight ? `each Round adds to the clock "The boat is filling", and she goes down at ${t}` : `she goes down in ${t} minutes`} unless someone patches her. Each turn of water is -10 to handle her. On a map everyone aboard has Bail; a patch: "> Test for <PC>: Trade (Boatbuilding), Difficult, patching ${v}" (Trade (Carpenter) 10 harder), 20 minutes.`,
+  holed: (v, t, fight, { minutes, rounds }) => `${v} is holed and fills: ${fight ? `each Round adds to the clock "The boat is filling", and she goes down at ${t}` : `she goes down in ${pl(minutes, "minute")}, or in ${pl(rounds, "Round")} of a chase or a fight,`} unless someone patches her. Each turn of water is -10 to handle her. On a map everyone aboard has Bail; a patch: "> Test for <PC>: Trade (Boatbuilding), Difficult, patching ${v}" (Trade (Carpenter) 10 harder), 20 minutes.`,
   clock: (v) => `The boat is filling (${v})`,
   lastChance: (v, fill, t, fight, onMap) => `${v} is going down (${fill} of ${t}): ${fight ? "at this Round's end" : "within the minute"}. ${lastWords(onMap)}`,
   filling: (v, fill, t) => `${v} has shipped ${fill} of ${t}.`,

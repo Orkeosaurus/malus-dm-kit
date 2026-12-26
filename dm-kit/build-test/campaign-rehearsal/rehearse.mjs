@@ -12,7 +12,7 @@
 // is started through Windows and carries on when this window or its session ends; --restore may be run any number of times.
 // Nothing of the story is printed or logged. The evening's files stay in J:\Malus Backups\rehearsal-<stamp>.
 import { createHash } from "node:crypto";
-import { spawnSync } from "node:child_process";
+import { spawn, spawnSync } from "node:child_process";
 import { appendFileSync, existsSync, mkdirSync, readFileSync, realpathSync, renameSync, rmSync, writeFileSync } from "node:fs";
 import os from "node:os";
 import path from "node:path";
@@ -269,11 +269,15 @@ const RUNS = {
 };
 
 // ---------- the two halves ----------
+// The PC stays awake until this run ends (as practice.py keep_awake does for a practice night): its pipe closes with us.
+const stayAwake = () => spawn(PYTHON, ["-c", "import ctypes, sys; ctypes.windll.kernel32.SetThreadExecutionState(0x80000001); sys.stdin.read()"],
+  { stdio: ["pipe", "ignore", "ignore"], windowsHide: true }).on("error", (e) => say(`the PC may fall asleep: ${e.code}`));
 async function innerMain(mode) {
   inner = true;
   process.env.TEMP = process.env.TMP = TEMP;                 // the players' windows keep their profiles there (nothing on C:)
   for (const stray of ["unhandledRejection", "uncaughtException"]) process.on(stray, (e) => say(plain("a stray error", e instanceof Error ? e : new Error(String(e)))));
   say(`START ${mode}`);
+  stayAwake();
   let line;
   try { const bad = await RUNS[mode](); line = bad ? `END CHECK ${bad} not as they should be` : "END PASS"; } catch (e) { line = `END FAIL ${e.path ? e.code : e.message}`; }
   say(line);

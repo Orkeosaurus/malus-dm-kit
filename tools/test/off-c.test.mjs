@@ -5,7 +5,7 @@ import os from "node:os";
 import path from "node:path";
 import test from "node:test";
 import { asideOf, clear, copyOver, look, manifestOf, state, swap, undo } from "../../dm-kit/build-test/off-c/relocate.mjs";
-import { B, ITEMS, J, LEFTOVER, backupPlace, isApp, isClaude, whyWait, withDataPath } from "../../dm-kit/build-test/off-c/off-c.mjs";
+import { B, ITEMS, J, LEFTOVER, backupPlace, isApp, isClaude, isMcp, isMover, whyWait, withDataPath } from "../../dm-kit/build-test/off-c/off-c.mjs";
 import { isBridge, isFoundry, isHidden, isPlayer, isSync } from "../../dm-kit/build-test/game-programs.mjs";
 
 function setup() {
@@ -171,7 +171,10 @@ test("the programs to close are told apart by what they run", () => {
   assert.ok(isHidden(p("msedge.exe", "--user-data-dir=C:\\x\\MalusClaudeLogin")) && !isHidden(p("msedge.exe", "")));
   assert.ok(isSync(p("powershell.exe", "-File C:\\x\\tools\\sync-to-repo.ps1 -Auto")));
   assert.deepEqual([isClaude(dm), isApp(dm), isClaude(app), isApp(app)], [true, false, true, true]);
-  assert.ok(isApp(p("node.exe", "node C:\\Users\\daldr\\FoundryMCP\\ninjos-foundry-mcp\\build\\server\\wrapper.js")) && !isApp(p("node.exe", "node other.js")));
+  const mcp = p("node.exe", "node C:\\Users\\daldr\\FoundryMCP\\ninjos-foundry-mcp\\build\\server\\backend-main.js");
+  assert.ok(isMcp(mcp) && !isMcp(p("node.exe", "node other.js")));
+  assert.ok(!isApp(mcp), "the MCP backend stays up while a Foundry window is connected: it is no sign of the app");
+  assert.ok(isMover(p("node.exe", '"C:\\n\\node.exe" "J:\\x y\\off-c.mjs" --inner claude')) && !isMover(p("node.exe", "node off-c.mjs --stop")));
 });
 
 test("the Claude app's own folders move only with the app closed and nothing played", () => {
