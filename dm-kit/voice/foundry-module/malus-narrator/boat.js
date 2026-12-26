@@ -262,26 +262,30 @@ export const onAsk = (m, { pc }) => Wreck.inTurn(async () => {
 // ---------------------------------------------------------------- made from her sheet, and put on a map
 const deep = (to, from) => { for (const [k, x] of Object.entries(from)) to[k] = x && typeof x === "object" && !Array.isArray(x) ? deep({ ...(to[k] && typeof to[k] === "object" ? to[k] : {}) }, x) : x; return to; };
 // A boat's create data, before Actor.create (vehicle.js dress): DotR's numbers where the sheet has others, the squares she takes,
-// her own sheet's picture (a badge with a ship's side on it: it shows no heading and is never turned), and a role when her sheet
-// has none, for the same reason a cart gets one. The book's boats are linked to their sheet: here a token keeps its own Wounds,
+// her picture on the map, and a role when her sheet has none, for the same reason a cart gets one. A small boat wears a free piece
+// drawn from above, which turns with her (vehicle-drive.js PICTURES); a deck's marker keeps the sheet's own (a badge with a ship's
+// side on it: it shows no heading and is never turned), and her sheet shows that one always. The book's boats are linked to their sheet: here a token keeps its own Wounds,
 // holes and water, as a cart's does, so that the DM's next barge is not the one that went down; a player's own is linked (vehicle-own.js)
 export function dress(data, spec) {
-  const pt = data.prototypeToken ?? {}, z = V.sizeFor(spec, "n"), src = pt.texture?.src || data.img, points = data.flags?.world?.[V.FLAG]?.art ?? "none", art = V.artFor(spec, "n", { points });
+  const pt = data.prototypeToken ?? {}, z = V.sizeFor(spec, "n"), pic = V.pictureOf(spec) ?? { img: pt.texture?.src || data.img, points: "none" }, art = V.artFor(spec, "n", pic);
   data.system = deep({ ...(data.system ?? {}) }, E.numbersOf(spec));
-  data.prototypeToken = { ...pt, actorLink: false, width: z.width, height: z.height, rotation: art.rotation, lockRotation: false, texture: { ...(pt.texture ?? {}), src, fit: "contain", scaleX: art.scale, scaleY: art.scale, anchorX: 0.5, anchorY: 0.5 },
+  data.prototypeToken = { ...pt, actorLink: false, width: z.width, height: z.height, rotation: art.rotation, lockRotation: false, texture: { ...(pt.texture ?? {}), src: pic.img, fit: "contain", scaleX: art.scale, scaleY: art.scale, anchorX: art.x, anchorY: art.y },
     flags: { ...(pt.flags ?? {}), world: { ...(pt.flags?.world ?? {}), [V.FLAG]: { face: "n" } }, wfrp4e: { ...(pt.flags?.wfrp4e ?? {}), hidePassengers: true } } };
-  data.flags = { ...(data.flags ?? {}), world: { ...(data.flags?.world ?? {}), [V.FLAG]: { ...(data.flags?.world?.[V.FLAG] ?? {}), sheet: spec.name, art: points } } };
+  data.flags = { ...(data.flags ?? {}), world: { ...(data.flags?.world ?? {}), [V.FLAG]: { ...(data.flags?.world?.[V.FLAG] ?? {}), sheet: spec.name, art: pic.points } } };
   if (![...(data.items ?? [])].some((i) => i.type === "vehicleRole")) data.items = [...(data.items ?? []), { ...E.ROLE }];
   return data;
 }
 // Before the DM casts her sheet again: one that went down (at sea, sail.js plays on the sheet itself) is the next boat of her kind,
-// whole. And a sheet the world had before there was a dress() gets its numbers, its squares and its mark, once
+// whole. And a sheet the world had before there was a dress() gets its numbers, its squares and its mark, once; one that was cast
+// while every boat wore the badge gets her picture. One somebody chose elsewhere stays
 export async function redress(actor) {
   const f = Land.flagOf(actor);
   if (!f.owner && stateOf(actor).sunk) await actor.update({ "system.status.wounds.value": Number(actor.system?.status?.wounds?.max) || 0, "flags.world.-=malusBoat": null });
-  if (f.sheet) return;
-  const had = [...(actor.items ?? [])].length, d = dress(actor.toObject(), Land.specOf(actor));
-  await actor.update({ system: E.numbersOf(Land.specOf(actor)), prototypeToken: d.prototypeToken, [`flags.world.${V.FLAG}`]: d.flags.world[V.FLAG] });
+  const spec = Land.specOf(actor);
+  if (f.sheet && !(V.pictureOf(spec) && V.isBadge(actor.prototypeToken?.texture?.src))) return;
+  const had = [...(actor.items ?? [])].length, d = dress(actor.toObject(), spec);
+  if (f.sheet) return void await actor.update({ "prototypeToken.rotation": d.prototypeToken.rotation, "prototypeToken.texture": d.prototypeToken.texture, [`flags.world.${V.FLAG}.art`]: d.flags.world[V.FLAG].art });
+  await actor.update({ system: E.numbersOf(spec), prototypeToken: d.prototypeToken, [`flags.world.${V.FLAG}`]: d.flags.world[V.FLAG] });
   if (d.items.length > had) await actor.createEmbeddedDocuments("Item", [d.items.at(-1)]);
 }
 // what the DM hears of a boat just cast, on the water nearest her place

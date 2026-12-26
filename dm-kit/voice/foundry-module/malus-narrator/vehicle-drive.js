@@ -79,11 +79,13 @@ export const PICTURES = {
 };
 // and what sheets wore before: the coal cart, every one of them until 2026-12-24; a covered wagon, the Coach until the 25th
 const KNOWN = [...Object.values(PICTURES), piece("Filled/Cart_Wood_Ashen_Filled_A1_2x3", [2, 3], 0.83, 0.53, 0.29), piece("Wagon_Wood_Dark_B3_3x6", [3, 6], 0.74, 0.55, 0.36)];
-export const pictureOf = (spec) => PICTURES[spec?.name] ?? (spec?.water ? null : PICTURES.Cart);   // a boat without one wears its own sheet's
+export const pictureOf = (spec) => PICTURES[spec?.name] ?? (spec?.water ? null : PICTURES.Cart);   // a boat without one (a deck's marker) wears its own sheet's
+// the Sea of Claws' own picture of a boat: a round badge, a ship seen from the side
+export const isBadge = (src) => /(?:^|\/)modules\/wfrp4e-soc\//i.test(String(src ?? ""));
 // what is known of the picture a token wears now; of one somebody chose themselves, only the way it points
 export function pictureAt(src, points) {
   const file = (s) => { try { return lc(decodeURIComponent(s)); } catch { return lc(s); } };
-  return KNOWN.find((p) => file(p.img) === file(src)) ?? { points: isFace(points) || points === "none" ? points : "n" };
+  return KNOWN.find((p) => file(p.img) === file(src)) ?? { points: isBadge(src) || points === "none" ? "none" : isFace(points) ? points : "n" };
 }
 // the one role on a made vehicle's sheet: who drives it, or who carries it
 export const ROLE = { animals: { name: "Driver", type: "vehicleRole" }, people: { name: "Bearer", type: "vehicleRole" } };
