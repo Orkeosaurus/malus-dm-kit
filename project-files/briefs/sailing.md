@@ -242,6 +242,21 @@ its Rounds; a list of any map with a deck or a ship in every installed pack. The
 
 ### Build 3 as built (2026-12-26, branch claude/project-thread-p45e80)
 
+**PASSED in Foundry, 2026-12-26** (four runs, main ea2d2906 to a31f32e1, on Dustin's card "Yes, in its turn"): the sea map test 52 of
+52, river boats 87, vehicles 95, small boats 58, big ships 65, the Sandbox check's 216 lines; wrecks 66 of 66 one commit earlier, before
+a change of one line's words. With this #132 is done.
+
+What its PC runs taught:
+
+- The rules' name and the sheet's differ: a "Fishing Skiff" is cast with the book's sheet "Skiff". `findBoat` takes either.
+- Foundry writes a chat card's dice down as text in the very list it is given, so code that read its dice after the card found
+  none: a ship's hands never bailed a drop. The card gets a copy now, and the stand-ins of the node tests do as Foundry does.
+- A ship renamed on her sheet keeps the book's name on her token: her marker on the deck is named for her sheet.
+- "She goes down in 65 minutes" was true of the clock and wrong in a sea fight: a new hole now says the minutes and the Rounds.
+- By the book's Size table no Human harms a ship of a Carrack's Size with a blow; the DM is told so.
+- The installed packs were read for a sea ship's deck: only the Berebeli's, which is the river barge already in the catalogue.
+
+
 - Files: `boat-sea.js` (new: a small boat at sea on a map), with hooks in `boat.js`, `vehicle.js`, `vehicle-wreck.js` and
   `vehicle-own.js`; `boat-wreck.js` and `boat-engine.js` (Rounds counted at once, a crew's bailing, gun ports, fire by the DM's
   word); `sail.js`, `sail-boats.js`, `sail-engine.js`, `sail-lines.js`, `sail-table.js`; `ship.js`, `ship-guns.js`, `ship-table.js`;
