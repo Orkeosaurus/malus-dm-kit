@@ -167,6 +167,13 @@ class TheTableIsTold(Base):
         self.assertEqual(self.news(), 2)
         self.assertTrue(self.turn(EXPIRED)[0].get("clip"), "another reason is news")
 
+    def test_a_reset_time_that_wavers_is_the_same_stop_and_another_limit_is_not(self):
+        back = time.time() + 2700
+        self.turn(told_limits(1, "rejected", back), LIMIT)
+        self.assertNotIn("clip", self.turn(told_limits(1, "rejected", back + 40), LIMIT)[0])
+        self.assertAlmostEqual(self.state()["stopped"]["until"], back + 40, delta=1)
+        self.assertIn("clip", self.turn(told_limits(1, "rejected", back + 5 * 3600), LIMIT)[0])
+
     def test_the_dm_s_own_turns(self):
         for kind in ("alert", "quiet", "fix"):
             self.assertNotIn("clip", self.turn(OVERLOADED, kind=kind)[0])

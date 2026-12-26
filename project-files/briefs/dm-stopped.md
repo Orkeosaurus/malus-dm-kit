@@ -1,8 +1,9 @@
 # The table is told when the DM stops (issue #137)
 
 Item 12 of the project review's second pass, started 2026-12-26 on Dustin's "swarm it" in the project chat (thread "Warn
-the table when the DM fails"). Status: **being built on branch `claude/project-thread-o5uke2`; PC test owed**, on Dustin's
-yes, after the MAGI vote's practice night and the lost presses (#135).
+the table when the DM fails"). Status: **coded on branch
+`claude/project-thread-o5uke2`, rehearsed whole in the cloud; PC test owed**, on Dustin's yes, after the MAGI vote's
+practice night and the lost presses (#135).
 
 ## Goal
 
@@ -48,7 +49,11 @@ At 92% the window said `allowed_warning` while the event's own status still said
    is not known. `logs\plan.log` gets a line each time a share moves, so a few evenings will show it.
 6. **The MAGI board's emergency line** gives the reason instead of "the DM panel says why".
 7. The fight desk and the roll desk keep handing a failed turn to the DM. Only the DM's own failure is a stop.
-8. A whisper the DM wrote with no name on it stays a line in the panel: no turn failed.
+8. A whisper the DM wrote with no name on it stays a line in the panel: no turn failed. A turn that "New session" ends is no
+   stop either.
+9. **A line right behind a failed one is no longer lost.** The failed turn's process used to be ended beside the next
+   turn: when it ended late, that turn was over at once, its line gone and nobody told. It is now ended before the turn
+   is, and its end counts for its own turn only.
 
 ## Out of scope
 
@@ -68,8 +73,9 @@ At 92% the window said `allowed_warning` while the event's own status still said
 
 ## How to check it worked
 
-Cloud: `test_dm_stopped.py`, `test_check_malus.py`, `tools/test/dm-stopped.test.mjs`, and the real bridge with the real
-Claude Code against the stand-in for Claude's servers.
+Cloud: `test_dm_stopped.py`, `test_dm_stopped_bridge.py`, `test_check_malus.py`, `tools/test/dm-stopped.test.mjs`, and the
+real bridge with the real Claude Code against the stand-in for Claude's servers, the PC test's own script run on top of it
+(kept in the project's files, `dm-stopped-rehearsal/`).
 
 PC test, sandbox only, no plan used for the failures: `node dm-kit/build-test/dm-stopped/test-dm-stopped.mjs`.
 `POST /plan {mode: "tutorial", fail: "limit", back_in: 90}` makes the sandbox DM's next turn fail without a call.

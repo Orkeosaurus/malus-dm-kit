@@ -71,7 +71,7 @@ class StoppedPart:
         now, was = time.time(), self.stopped
         stop = stop or S.why(how, self.turn_error, self.turn_limit, detail)
         asked, lasting = kind not in B.UNASKED, stop["kind"] in S.LASTING
-        same = bool(was) and all(was.get(k) == stop.get(k) for k in ("kind", "until"))
+        same = S.same(was, stop)
         said = str((self.turn_error or {}).get("result") or detail)[:300]
         B.log(f"dm stopped ({self.mode}, {kind} turn): {stop}" + (f": {said}" if said else ""))
         if not asked and same:

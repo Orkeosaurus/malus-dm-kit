@@ -50,6 +50,11 @@ def why(how="error", ev=None, limit=None, detail=""):
     return {"kind": "other", "said": re.sub(r"\s+", " ", said).strip()[:200]}
 
 
+def same(a, b):
+    """Is it one and the same stop? A reset time that wavers by some minutes is no news."""
+    return bool(a and b) and a["kind"] == b["kind"] and abs((a.get("until") or 0) - (b.get("until") or 0)) < 600
+
+
 # ---------- its words ----------
 def words(stop, lost=False):
     """{"say": the line for the table's chat, "strip": the status line}, each with {when} where a known time goes.
