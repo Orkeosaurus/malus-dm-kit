@@ -60,5 +60,7 @@ On the PC, with no player in the game:
 2. `node dm-kit/build-test/awake/test-awake.mjs`: all PASS; 16 minutes later the same with `--after`.
 3. `schtasks /create /tn "Malus start at sign-in" /xml tools\pc-setup\malus-sign-in-start.xml`, then
    `schtasks /run /tn "Malus start at sign-in"` with Malus open: `panel\logs\sign-in.log` ends in PASS and nothing is
-   started twice.
+   started twice. If Windows refuses to make the task (a sign-in task can want administrator rights), the same start goes
+   into the user's own Run list instead, which needs none and is no file on C::
+   `reg add HKCU\Software\Microsoft\Windows\CurrentVersion\Run /v "Malus start at sign-in" /t REG_SZ /d "wscript.exe \"C:\Users\daldr\repos\malus-dm-kit\tools\sign-in-start.vbs\""`.
 4. The start from nothing: the same `/run` with Foundry and the bridge closed, or the next real sign-in.

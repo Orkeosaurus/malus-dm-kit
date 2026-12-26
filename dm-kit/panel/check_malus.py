@@ -210,6 +210,16 @@ def check_disks(c, st):
     return result("disk", "Disk space", state, "; ".join(parts) or "Couldn't read the drives.", fix)
 
 
+def active_hours(values):
+    """(from, to) out of Windows' own settings, or None. While Windows adjusts the hours by itself
+    (SmartActiveHoursState 1), it goes by its own pair and not by the one that was set."""
+    pair = "SmartActiveHours" if values.get("SmartActiveHoursState") == 1 else "ActiveHours"
+    try:
+        return int(values[pair + "Start"]), int(values[pair + "End"])
+    except (KeyError, TypeError, ValueError):
+        return None
+
+
 def windows_update():
     """{waiting, hours: (from, to) or None}: does a restart for an update wait, and the active hours, in which Windows
     does not restart by itself. Read from Windows' own settings; {} off Windows."""
@@ -224,12 +234,15 @@ def windows_update():
             return True
         except FileNotFoundError:
             return False
+    values = {}
     try:
         with winreg.OpenKey(top, r"SOFTWARE\Microsoft\WindowsUpdate\UX\Settings") as k:
-            hours = tuple(int(winreg.QueryValueEx(k, n)[0]) for n in ("ActiveHoursStart", "ActiveHoursEnd"))
-    except (OSError, ValueError):
-        hours = None
-    return {"hours": hours, "waiting": there(base + r"\WindowsUpdate\Auto Update\RebootRequired")
+            for i in range(winreg.QueryInfoKey(k)[1]):
+                name, value, _ = winreg.EnumValue(k, i)
+                values[name] = value
+    except OSError:
+        pass
+    return {"hours": active_hours(values), "waiting": there(base + r"\WindowsUpdate\Auto Update\RebootRequired")
             or there(base + r"\Component Based Servicing\RebootPending")}
 
 

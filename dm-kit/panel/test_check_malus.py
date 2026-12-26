@@ -55,6 +55,14 @@ class WindowsRestart(unittest.TestCase):
     def test_hours_that_cannot_be_read_are_no_alarm(self):
         self.assertEqual(self.row(None)["state"], "info")
 
+    def test_the_hours_windows_goes_by(self):
+        """As read on the PC 2026-12-25; SmartActiveHoursState 1 = "Automatically adjust active hours" is on."""
+        pc = {"ActiveHoursStart": 8, "ActiveHoursEnd": 17, "SmartActiveHoursStart": 19, "SmartActiveHoursEnd": 10}
+        self.assertEqual(cm.active_hours(pc), (8, 17))
+        self.assertEqual(cm.active_hours(dict(pc, SmartActiveHoursState=2)), (8, 17))
+        self.assertEqual(cm.active_hours(dict(pc, SmartActiveHoursState=1)), (19, 10))
+        self.assertIsNone(cm.active_hours({}))
+
     def test_no_row_off_windows_and_a_place_on_the_page(self):
         self.assertIsNone(cm.check_restart(self.C, {}, read=lambda: {}))
         self.assertIn("restart", cm.ORDER)
