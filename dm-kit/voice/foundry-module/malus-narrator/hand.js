@@ -21,17 +21,23 @@
 //     a sheet read only for the asker's own character. An answer that starts "failed:" posts nothing: the bridge
 //     hands the line to the DM. Nothing here moves, speaks, rolls or decides for a character or changes a sheet.
 // /hand-state also says who plays which PC and which logins are the table's own (users), and whose turn it is.
+// In a fight it carries the tracker too (fight: round, whose turn, a player's or not, who comes next; turn-check.js,
+// #141): the bridge puts it on the DM's prompt. A turn that changes is sent within a second, and before anything code
+// tells the DM (MalusHand.flush).
 // Do lines (2026-11-25, brief project-files/briefs/do-lines.md, #56; panel\do_lines.py) add two chores:
 //   - do: the DM's "> Do:" lines of one piece of a reply, run in order by do.js; the answer is their results as a JSON
 //     list ("ok", "ok: <fact>", "failed: <why>", "refused: <why>"). A do chore lives 5 minutes at the bridge;
 //   - state: the DM Helper's status (space: "sandbox" for the sandbox), handed to the DM at set moments.
 // Players see only the "Table help" lines. Campaign-neutral: no scene, actor or plot name in this file.
-import { setTimeout, setInterval } from "./clock.js";   // timers that keep time in a covered window (#52)
+import { setTimeout, clearTimeout, setInterval } from "./clock.js";   // timers that keep time in a covered window (#52)
 import { tableGM, onStart, busy as holds } from "./table.js";   // which window acts as the table (#135)
 import { sceneSpace, modeOfSpace } from "./space.js";
 import { pcOf, gmPC, playersOf, sandboxPCOf, isPC } from "./party.js";
 import { runLines } from "./do.js";
 import { isFight } from "./rounds-engine.js";   // the round counter (#75 Build 2) is no fight
+import { playersAt } from "./hands.js";
+import { factsOf, report } from "./turn-check.js";
+export const BUILD = "table hand 2026-12-26, the tracker with its state #141";   // the PC test reads it: a window not reloaded since the push has none
 const BRIDGE = "http://127.0.0.1:30777";
 const PAGE = Math.random().toString(36).slice(2, 10);   // this page load, for the bridge's held ask (Chores.take who)
 const READABLE = new Set([30, 50]);     // CONST.TOKEN_DISPLAY_MODES HOVER and ALWAYS: players can read the name
@@ -233,20 +239,24 @@ const post = (path, body) => fetch(BRIDGE + path, { method: "POST", headers: { "
 
 let stateSent = 0, stateTimer = null;
 async function sendState() {
+  if (stateTimer) clearTimeout(stateTimer);
   stateTimer = null;
   if (!game.user.isGM || !tableGM()) return;
   const scene = playersScene(game.users, game.scenes);
   if (!scene) return;
   try {
     const c = isFight(game.combat) ? game.combat.combatant : null;
+    const on = game.combats?.find?.((x) => x.scene?.id === scene.id && x.started && isFight(x));   // the fight on the players' map
     await post("/hand-state", { mode: modeOfSpace(sceneSpace(scene)), scene: scene.name,
       tokens: visibleNPCs(scene, isPlayerToken), score: await scoreNow(),
       users: userList(game.users, (u) => pcOf(u), playersOf(gmPC()),
-        modeOfSpace(sceneSpace(scene)) === "tutorial" ? (u) => sandboxPCOf(u) : undefined), turn: c && !c.hidden ? first(c.name) : null });
+        modeOfSpace(sceneSpace(scene)) === "tutorial" ? (u) => sandboxPCOf(u) : undefined), turn: c && !c.hidden ? first(c.name) : null,
+      fight: on ? report(factsOf(on, { isPC, playersAt })) : null });
     stateSent = Date.now();
   } catch { /* bridge not running: next time */ }
 }
 const stateSoon = () => { if (!stateTimer) stateTimer = setTimeout(sendState, 800); };
+const flush = async () => { if (stateTimer) await sendState(); };   // a change not sent yet goes now
 const stateStale = () => Date.now() - stateSent > 5000;
 
 let busy = false, running = false;   // running: a chore is being done, not only asked for
@@ -304,12 +314,15 @@ async function choreLoop() {
 
 export function initHand() {
   if (globalThis.MalusHand) return;
-  globalThis.MalusHand = { state: () => sendState(), runChore, visibleNPCs, playersScene };
+  globalThis.MalusHand = { build: BUILD, state: () => sendState(), flush, runChore, visibleNPCs, playersScene };
   const css = document.createElement("style");     // "Table help" lines, on every window
   css.textContent = `.malus-help{font-size:12px;font-style:italic;opacity:.85;border-left:2px solid #7a6440;padding-left:6px}.malus-help .mh-to{font-style:normal;font-weight:bold}`;
   document.head.appendChild(css);
   if (!game.user.isGM) return;
   for (const h of ["createToken", "updateToken", "deleteToken", "canvasReady"]) Hooks.on(h, () => { if (tableGM()) stateSoon(); });
+  for (const h of ["createCombat", "updateCombat", "deleteCombat", "createCombatant", "updateCombatant", "deleteCombatant"]) {
+    Hooks.on(h, () => { if (tableGM()) stateSoon(); });                 // whose turn it is (#141)
+  }
   Hooks.on("updateUser", (u, changes) => { if ("viewedScene" in (changes ?? {}) && tableGM()) stateSoon(); });
   Hooks.on("userConnected", () => { if (tableGM()) stateSoon(); });   // who is logged in (gather.py's table)
   holds("a chore of the DM's", () => running);

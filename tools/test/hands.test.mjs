@@ -232,6 +232,36 @@ test("combat.js: '> Combat: next' on a silent PC's turn leaves the tracker; 'nex
   assert.equal(c.turn, 1);
 });
 
+// the turn a reply gives the table (turn-check.js, #141; its own tests: turn-check.test.mjs), read by combat.js's look
+test("combat.js: a reply that gives another fighter the turn than the tracker's gets the DM one line, a right one none", async () => {
+  const { c, users } = world();                          // round 3, Lambert's turn
+  users.get("gm").isSelf = true;
+  game.scenes = { active: c.scene };
+  const replies = { campaign: [], tutorial: [] };
+  let busy = false;
+  const say = [];
+  globalThis.fetch = async (url, o) => {
+    if (o?.method === "POST") { say.push(JSON.parse(o.body)); return { ok: true, json: async () => ({ ok: true }) }; }
+    const u = new URL(url), h = replies[u.searchParams.get("mode")];
+    return { ok: true, json: async () => ({ count: h.length, busy, history: h.slice(Number(u.searchParams.get("since"))) }) };
+  };
+  await C.pollDM();                                      // the first look only learns where the talk is
+  replies.campaign.push({ role: "dm", text: "The mist lifts. It's Lambert's turn." });
+  for (let i = 0; i < 4; i++) await C.pollDM();
+  assert.equal(say.length, 0);
+  busy = true;
+  replies.campaign.push({ role: "dm", text: "The goblin squeals. It's Goblin 1's turn." });
+  for (let i = 0; i < 3; i++) await C.pollDM();
+  assert.equal(say.length, 0, "the DM still writes");
+  busy = false;
+  for (let i = 0; i < 4; i++) await C.pollDM();
+  assert.equal(say.length, 1);
+  assert.equal(say[0].kind, "roll");
+  assert.equal(say[0].mode, "campaign");
+  assert.match(say[0].text, /The tracker is on round 3, Lambert's turn \(a player's\)\. Your reply told the table Goblin 1's turn/);
+  assert.equal(c.turn, 0, "the tracker is never moved to fit the words");
+});
+
 test("End my turn: the player's window asks, the Gamemaster window moves the tracker on and wakes the DM", async () => {
   let { c } = world({ me: "riki" });
   assert.equal(H.endMyTurn(), "asked");

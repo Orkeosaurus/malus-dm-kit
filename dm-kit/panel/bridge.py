@@ -17,7 +17,8 @@ its start and end) and main(). The rest is split by job (2026-12, brief project-
   bridge_rule_zero.py The Rule Zero check (rule_zero.py): what the DM and its desks write is read before the table sees
                       it, and a line that acts for a player character is cut.
   bridge_turns.py     The DM's turns, one at a time: a prompt out, its end waited for, quiet and together turns.
-  bridge_prompt.py    What stands around the players' words in a prompt: night, scene, cards, papers, pages, Do lines.
+  bridge_prompt.py    What stands around the players' words in a prompt: night, scene, cards, papers, pages, Do lines,
+                      Foundry's tracker in a fight (tracker.py).
   bridge_reader.py    Claude Code itself: started, its stream read, the reply cut into beats and shown.
   bridge_do.py        What a reply asks code to do: `> Do:` lines, XP awards (awards.py), notes and world cards
                       (notes.py).

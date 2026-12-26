@@ -13,6 +13,7 @@ import quirks as QK
 import refresh as RF
 import roll_desk as RD
 import scene as SC
+import tracker as TR
 import watch as W
 import world_cards as WC
 
@@ -305,7 +306,8 @@ class PromptPart:
             if views:
                 B.log(f"in view ({self.mode} {kind}): " + views.replace("\n", " | ")[:900])
             who = self._roster_block() if desk is None else ""
-            prompt = "\n\n".join(x for x in (block, looks_up, state, who, npc, views, self._table_lines(), remind, base)
+            prompt = "\n\n".join(x for x in (block, looks_up, state, who, npc, views, self._table_lines(), remind,
+                                           TR.line(B.HAND_STATE.get(self.mode)), base)
                                  if x)
         if kind in ("alert", "quiet"):
             who = self._roster_block()
@@ -317,7 +319,7 @@ class PromptPart:
                 prompt = npc + "\n\n" + prompt
             if remind:
                 prompt = remind + "\n\n" + prompt
-            lines = self._table_lines()
+            lines = "\n".join(x for x in (self._table_lines(), TR.line(B.HAND_STATE.get(self.mode))) if x)
             if lines:
                 prompt = lines + "\n\n" + prompt
             if state:

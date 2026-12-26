@@ -37,10 +37,13 @@ are the readings behind his "fix the issues", and the report told him the five i
 - Before each reply in a fight the DM is told in one line: the round, whose turn it is, whether a player holds it, and who
   comes next. It comes from the Gamemaster window's own report (`/hand-state`) and is left out when that is old.
 - After each reply in a fight, once its fight lines have run, code reads the reply for a turn it announces ("It is X's
-  turn", "X, it's your turn", "Round 3"). When that isn't what the tracker shows, the DM gets a correcting note at
-  once, on its own turn, and says it right to the table. Code never moves the tracker to fit the words: skipping a
-  player's turn would be Rule Zero.
-- "Next: X's turn" on an attack result is read from the tracker, not worked out from who attacked.
+  turn", "X, it's your turn", "Round 3"; "X, what do you do?" only against another player's turn). When that isn't what
+  the tracker shows, the DM gets a correcting note a few seconds later, on its own turn, and says it right to the table:
+  two notes for one turn at most. Code never moves the tracker to fit the words: skipping a player's turn would be Rule
+  Zero.
+- A reply that is right when written is not faulted for a turn a player ended since.
+- "Next: X's turn" on an attack result was read from the tracker already (`fight-rules.js` nextIndex): nothing to change.
+- The guide gets no new line: its fight parts are at their size limit, and the tracker line says it on every prompt.
 
 ### 4. A silent table is looked at again (`watch.py`, `bridge_eyes.py`)
 - After a QUIET answer the check comes back every `quiet_minutes` (5), until a nudge goes out or somebody acts.
@@ -65,8 +68,9 @@ are the readings behind his "fix the issues", and the report told him the five i
 `dm-kit/panel/`: `gate.py`, `bridge_gate.py`, `session_zero.py` (new), `bridge_prompt.py`, `bridge_opening.py`, `ready.py`,
 `watch.py`, `bridge_eyes.py`, `table_hand.py`, `bridge_routes.py`, `rule_zero.py`, their tests and case files.
 `dm-kit/hand/`: `gate.md`, `quiet.md`, `rule-zero.md`, `rule-zero-again.md`.
-Narrator module: `hand.js`, `combat.js`, `fight-run.js`, `fight-table.js`, one new pure file for the turn check.
-`dm-kit/guide/`: the session zero and tracker parts. Nothing new in the guide itself.
+Narrator module: `hand.js`, `hands.js`, `combat.js`, `fight.js`, `fight-table.js`, and `turn-check.js` (new). Bridge:
+`tracker.py` (new).
+`dm-kit/guide/`: the session zero part. Nothing new in the guide itself.
 
 ## How to check it
 1. Cloud: the panel, timeline and adventure Python tests, the node tests and lint, `node --check`, the JSON files.

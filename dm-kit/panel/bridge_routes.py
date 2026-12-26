@@ -231,6 +231,8 @@ one line a read, with the words: no page shows them.
                       limit; {kill: true} ends the warm processes; {mode: tutorial, plant: "<a reply>"} shows that reply in
                       the sandbox by the DM's road, while the test's switch is held
   POST /hand-state    users also carry species and career ("the dwarf" is Gundrik)
+  POST /hand-state    fight: {round, turn, pc, next, nextPC}, Foundry's tracker, or null (tracker.py, #141): the line on
+                      every prompt in a fight, and the player a silent fight waits for
 
 The MAGI vote (2026-12-24, brief project-files/briefs/magi-vote.md, issue #113; magi_vote.py, bridge_vote.py): a big call
 (a death the DM would choose, a ruling, one of five plot turns) goes to three minds: the DM's own pick (Casper), a one-shot
@@ -337,6 +339,7 @@ import npc_cards as N
 import quirks as QK
 import roll_desk as RD
 import sandbox_check as SCK
+import tracker as TR
 import watch as W
 
 import bridge as B
@@ -580,7 +583,8 @@ class Handler(BaseHTTPRequestHandler):
                      for u in (data.get("users") if isinstance(data.get("users"), list) else [])[:30] if isinstance(u, dict)]
             B.HAND_STATE[m] = {"t": time.time(), "scene": str(data.get("scene") or "")[:120], "tokens": toks,
                              "score": data.get("score") if isinstance(data.get("score"), dict) else {},
-                             "users": users, "turn": (str(data.get("turn") or "")[:60] or None)}
+                             "users": users, "turn": (str(data.get("turn") or "")[:60] or None),
+                             "fight": TR.clean(data.get("fight"))}      # Foundry's tracker (tracker.py, #141)
             B.HAND_SEEN["t"] = time.time()
             if B.GATE is not None and any(G.mode_of(B.HAND.cfg(), md) != "off" for md in ("tutorial", "campaign")):
                 B.GATE.wake()                             # the table GM's window is open: warm the gate up
