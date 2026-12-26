@@ -1,7 +1,7 @@
 // The table is told when the DM stops (issue #137, brief project-files/briefs/dm-stopped.md): the PC step. Run from the
 // clone's top folder with no player in the game, after the bridge runs the pushed code
 // (node dm-kit/build-test/resume-rule/restart-bridge.mjs) and the Gamemaster window, if one is open, was reloaded
-// (reload-gm.mjs --if-stale):
+// (reload-gm.mjs --if-stale). It reloads the hidden Claude login itself:
 //   node dm-kit/build-test/dm-stopped/test-dm-stopped.mjs
 // The sandbox DM is made to fail by a switch of the bridge's (POST /dm-stopped, in memory only), so no failure costs a call:
 // (Its lines begin with "I" or name the DM, so the gatekeeper sends each one on.)
@@ -16,6 +16,7 @@
 // GENERIC: it knows no campaign, PC or player.
 import { execFileSync } from "node:child_process";
 import { MODE, sleep, fail, info, check, done, get, post, state, play, preflight } from "../fresh-conversation/lib.mjs";
+import { reloadClaude } from "../fight-engine/fight-lib.mjs";
 
 const { f } = await preflight();
 const set = (fail_, more = {}) => post("/dm-stopped", { mode: MODE, fail: fail_, ...more });
@@ -23,6 +24,8 @@ if (!(await get("/claude-plan").catch(() => null))) {
   fail("0. the bridge runs this build (GET /claude-plan): restart it with node dm-kit/build-test/resume-rule/restart-bridge.mjs");
   done();
 }
+check(await reloadClaude(), "0. the hidden login is in again, with the module's files as they are on disk");
+
 // The chat lines with a mark of this build since `at`, and the status line this login's module makes of GET /state.
 const lines = (at) => f.ev(`game.messages.filter((m) => m.timestamp >= ${at} && m.flags?.world?.malusDM?.kind === "stopped")
   .map((m) => ({ from: m.speaker?.alias, text: m.content.replace(/<[^>]+>/g, ""), whisper: m.whisper.length, mode: m.flags.world.malusDM.mode }))`);

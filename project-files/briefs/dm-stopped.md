@@ -80,8 +80,8 @@ Cloud: `test_dm_stopped.py`, `test_dm_stopped_bridge.py`, `test_check_malus.py`,
 real bridge with the real Claude Code against the stand-in for Claude's servers, the PC test's own script run on top of it
 (kept in the project's files, `dm-stopped-rehearsal/`).
 
-PC test, sandbox only, no plan used for the failures: restart the bridge (`restart-bridge.mjs`), load the hidden login again
-(`node dm-kit/panel/claude-login.mjs`), then `node dm-kit/build-test/dm-stopped/test-dm-stopped.mjs`.
+PC test, sandbox only, no plan used for the failures: restart the bridge (`restart-bridge.mjs`), then
+`node dm-kit/build-test/dm-stopped/test-dm-stopped.mjs` (it reloads the hidden login itself).
 `POST /dm-stopped {mode: "tutorial", fail: "limit", back_in: 90}` makes the sandbox DM's next turn fail without a call.
 
 1. A line said in the sandbox gets one "Table help" line in chat with the reason and the time; the status line says the same.
