@@ -19,7 +19,7 @@ const VOICE = "malus-combat/";
 import { bannerCount, touchesAdvantage } from "./advantage-engine.js";   // each fighter's Advantage on the banner (#86)
 import { leftWords } from "./stack-engine.js";   // a fight's start names two tokens still on one square (#106)
 import { setTimeout, setInterval, clearTimeout } from "./clock.js";   // timers that keep time in a covered window (#52)
-import { hostUser } from "./table.js";   // the window a Gamemaster sits at (#135)
+import { hostUser, tableGM } from "./table.js";   // the window a Gamemaster sits at, and the one that acts as the table (#135)
 import { isPC as isPartyPC, pcOf, tutorialCopyOf, gmPCPlayerOnline, inGame, claimUserOf, isPlayCopy } from "./party.js";
 import { isCounter, isFight, SCOPE } from "./rounds-engine.js";
 import { holdFor, isHeld, endMyTurn, playersAt } from "./hands.js";   // a PC's turn ends only on its player's word (#110)
@@ -200,7 +200,8 @@ const tellDM = async (mode, text) => {
 let playing = 0;                      // looks whose replies' lines are being run
 const turnWatch = createWatch();      // the turn each reply gives the table (#141)
 export async function pollDM() {
-  if (!isTableGM()) return;
+  const host = isTableGM();
+  if (!host && !tableGM()) return;     // the hidden login is the table when no Gamemaster sits at one: it checks the turn too (#141)
   for (const mode of ["campaign", "tutorial"]) {
     let st;
     try { st = await bridge(`/state?mode=${mode}&since=${seen[mode] ?? 0}`); } catch { return; }   // bridge not running
@@ -208,8 +209,8 @@ export async function pollDM() {
     seen[mode] = st.count;
     for (const entry of st.history ?? []) turnWatch.heard(mode, entry);
     playing++;
-    try { await playReplies(mode, st.history ?? []); } finally { playing--; }
-    checkTurn(mode, !!st.busy);
+    try { if (host) await playReplies(mode, st.history ?? []); } finally { playing--; }
+    if (tableGM()) checkTurn(mode, !!st.busy);
   }
 }
 async function playReplies(mode, history) {

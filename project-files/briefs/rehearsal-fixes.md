@@ -44,6 +44,8 @@ are the readings behind his "fix the issues", and the report told him the five i
   two notes for one turn at most. Code never moves the tracker to fit the words: skipping a player's turn would be Rule
   Zero.
 - A reply that is right when written is not faulted for a turn a player ended since.
+- The look runs in the window that is the table (`table.js` tableGM): a Gamemaster's, and the hidden login when nobody sits at
+  one, as in the rehearsal.
 - "Next: X's turn" on an attack result was read from the tracker already (`fight-rules.js` nextIndex): nothing to change.
 - The guide gets no new line: its fight parts are at their size limit, and the tracker line says it on every prompt.
 
@@ -83,9 +85,12 @@ Narrator module: `hand.js`, `hands.js`, `combat.js`, `fight.js`, `fight-table.js
 
 ## How to check it
 1. Cloud: the panel, timeline and adventure Python tests, the node tests and lint, `node --check`, the JSON files.
-2. PC, no Foundry: `run_gate_cases.py` (every case right on the real Haiku) and `run_rule_zero_cases.py` (the case file).
-3. PC, in Foundry on the test sandbox: a fight reply that names the wrong turn gets its note at once and the DM corrects
-   it; a fight left alone on a player's turn gives a nudge naming them; a silent table is looked at twice.
+2. PC, no Foundry, the real Haiku: `gate/test-gate.mjs --only 1` (the gate's case file), `rule-zero-check/trial.mjs` (its case
+   file) and `trial.mjs --evening`: every reply the check read in the rehearsal, read again three times each. The three wrong
+   cuts must be gone, the two right ones still made and the missed slip caught. It prints times and counts, no word of the story.
+3. PC, in Foundry on the test sandbox: `rehearsal-fixes/test-fixes.mjs`. A reply that names the wrong turn gets its note at
+   once and the DM corrects it, a right one none; a silent fight's nudge names the player it waits for; a hidden foe's turn
+   is never told. That a silent table is looked at again needs somebody logged in who plays: step 4 shows it.
 4. PC: a second rehearsal (`campaign-rehearsal/rehearse.mjs --run`, about two hours, everything put back). Passed when the
    agreement is written before the first scene, no question was held, no turn drift stands longer than one reply, no
    silence is longer than ten minutes, and no cut of the Rule Zero check is wrong.

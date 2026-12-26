@@ -4,6 +4,8 @@
 // turn, nothing written but the usage log and panel\logs\rule-zero-trial\. About 15 minutes with --nights.
 //   node dm-kit/build-test/rule-zero-check/trial.mjs --nights     every recorded practice night (the trial)
 //   node dm-kit/build-test/rule-zero-check/trial.mjs --slips      the marked and planted slips only (about 2 minutes)
+//   node dm-kit/build-test/rule-zero-check/trial.mjs --evening    the campaign rehearsal's replies read again, by time alone:
+//                                                                 its wrong cuts gone, its right ones kept (about 5 minutes)
 //   node dm-kit/build-test/rule-zero-check/trial.mjs              the case file alone (under a minute)
 // Exit 0: every line of the bar is met before the cuts are read by hand.
 import { spawn } from "node:child_process";
@@ -12,9 +14,9 @@ import { fileURLToPath } from "node:url";
 
 const PANEL = path.join(path.dirname(fileURLToPath(import.meta.url)), "..", "..", "panel");
 const flags = process.argv.slice(2);
-const bad = flags.filter((f) => !["--nights", "--slips"].includes(f));
+const bad = flags.filter((f) => !["--nights", "--slips", "--evening"].includes(f));
 if (bad.length) {
-  console.log(`FAIL unknown: ${bad.join(" ")} (--nights, --slips or nothing)`);
+  console.log(`FAIL unknown: ${bad.join(" ")} (--nights, --slips, --evening or nothing)`);
   process.exit(2);
 }
 const run = spawn("python", ["-u", path.join(PANEL, "tests", "run_rule_zero_cases.py"), ...flags],

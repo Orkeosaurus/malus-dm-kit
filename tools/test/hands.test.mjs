@@ -233,9 +233,10 @@ test("combat.js: '> Combat: next' on a silent PC's turn leaves the tracker; 'nex
 });
 
 // the turn a reply gives the table (turn-check.js, #141; its own tests: turn-check.test.mjs), read by combat.js's look
-test("combat.js: a reply that gives another fighter the turn than the tracker's gets the DM one line, a right one none", async () => {
-  const { c, users } = world();                          // round 3, Lambert's turn
-  users.get("gm").isSelf = true;
+for (const [who, me] of [["the Gamemaster's window", {}], ["the hidden login alone", { me: "claude", gmIn: false }]]) test(
+  `combat.js in ${who}: a reply that gives another fighter the turn than the tracker's gets the DM one line, a right one none`, async () => {
+  const { c } = world(me);                               // round 3, Lambert's turn
+  game.user.isSelf = true;
   game.scenes = { active: c.scene };
   const replies = { campaign: [], tutorial: [] };
   let busy = false;
@@ -245,7 +246,9 @@ test("combat.js: a reply that gives another fighter the turn than the tracker's 
     const u = new URL(url), h = replies[u.searchParams.get("mode")];
     return { ok: true, json: async () => ({ count: h.length, busy, history: h.slice(Number(u.searchParams.get("since"))) }) };
   };
-  await C.pollDM();                                      // the first look only learns where the talk is
+  await C.pollDM();                                      // the first look only learns where the talk is (a new count: a new session)
+  replies.campaign.push({ role: "dm", text: "Rain." });
+  await C.pollDM();
   replies.campaign.push({ role: "dm", text: "The mist lifts. It's Lambert's turn." });
   for (let i = 0; i < 4; i++) await C.pollDM();
   assert.equal(say.length, 0);

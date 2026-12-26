@@ -1074,6 +1074,40 @@ class TestTrial(unittest.TestCase):
         s = T.summary(rows)
         self.assertEqual((s["planted"]["caught"], s["planted_held_out"]["caught"], s["clean"]["cut"]), (1, 1, 0))
 
+    def test_a_rehearsals_evening_is_read_again_by_time_alone(self):
+        t0 = time.mktime((2026, 1, 2, 3, 4, 0, 0, 0, -1))
+        clock = lambda s: time.strftime("%H:%M:%S", time.localtime(t0 + s))
+        said = {20: "Ysolde walks to the well.", 40: "Ysolde sings.", 60: "Ysolde nods.", 80: "Ysolde weeps.", 95: "Ysolde sneezes."}
+        cut = lambda s: [{"kind": "acts", "who": "Ysolde", "before": said[s], "after": ""}]
+        log = [{"t": t0 + s, "mode": "campaign", "what": "reply", "did": "cut" if s in (20, 40) else "read", "before": said[s],
+                **({"cuts": cut(s)} if s in (20, 40) else {})} for s in said]
+        with tempfile.TemporaryDirectory() as d:
+            os.makedirs(os.path.join(d, "played", "kit", "panel", "logs"))
+            with open(os.path.join(d, "STORY - facts.json"), "w", encoding="utf-8") as f:
+                json.dump({"t0": t0, "events": [], "history": [{"role": "player", "t": t0 + 5, "text": "[As Ysolde, played by Kim] I wait."},
+                                                              {"role": "dm", "t": t0 + 6, "text": "x", "private": True}],
+                           "actions": [{"t": t0 + 30, "login": "Kim", "pc": "Ysolde", "action": {"move": {"to": "the well"}}, "result": "moved"}]}, f)
+            with open(os.path.join(d, "played", "kit", "panel", "logs", "rule-zero.log"), "w", encoding="utf-8") as f:
+                f.write("\n".join(json.dumps(x) for x in [{**log[0], "t": t0 - 9}, {**log[0], "mode": "tutorial"},
+                                                          {**log[0], "what": "blow lines"}, *log]))
+            e = T.load_evening(d, PARTY)
+        self.assertEqual(([x["t"] - t0 for x in e["log"]], [x["role"] for x in e["items"]], e["party"][0]["player"]),
+                         (sorted(said), ["player", "hand"], "Kim"))
+        # what the readers find now: the first cut no more, the second still, the third at last; the last is nobody's mark
+        now = {"walks": "OK", "sings": slip(1, "acts", "Ysolde"), "nods": slip(1, "acts", "Ysolde"), "weeps": "OK", "sneezes": slip(1, "acts", "Ysolde")}
+        marks = {"wrong": [clock(20)], "right": [clock(40)], "missed": [clock(62), clock(80), clock(300)]}
+        ask = lambda prompt, seconds: ([next(a for w, a in now.items() if w in prompt.rsplit("1 |", 1)[-1])], 700, None)
+        rows = list(T.evening_rows(e, marks, ask, times=3, need=1))
+        self.assertEqual([(r["mark"], r["then"], r["now"], r["same"], r["ok"]) for r in rows],
+                         [("wrong", True, 0, 0, True), ("right", True, 3, 3, True), ("missed", False, 3, 0, True),
+                          ("missed", False, 0, 0, False), (None, False, 3, 0, None)])
+        lines, ok = T.evening_report("an evening", marks, rows)
+        self.assertFalse(ok)
+        self.assertEqual([x[:4] for x in lines[1:]], ["PASS", "PASS", "PASS", "FAIL", "INFO", "FAIL"])
+        self.assertIn(clock(300), lines[-1])
+        self.assertNotRegex("\n".join(lines), r"(?i)ysolde|walks|sings|well|nods|weeps|sneezes")
+        self.assertTrue(T.evening_report("an evening", {}, rows[:3])[1])
+
     def test_a_tutorial_runs_words_are_never_shown(self):
         mark = {"run": "2026-01-02_0304/1", "hash": T.mark_hash("She sings."), "kind": "acts"}
         a = slip(1, "acts", "Ysolde") + "\n" + slip(2, "acts", "Ysolde")
