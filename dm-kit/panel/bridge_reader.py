@@ -127,13 +127,14 @@ class ReaderPart:
                 if t == "result":                # what a closed desk still had buffered: never the DM's turn's text,
                     B.log(f"fight desk ({self.mode}): a late answer from a closed fight desk, not shown")   # beats or count
                 continue
-            if t == "rate_limit_event":
-                self._limits_heard(ev)
-            elif t == "system" and ev.get("subtype") == "api_retry":
-                self._trying_again(ev)
+            if t == "rate_limit_event" or (t == "system" and ev.get("subtype") == "api_retry"):
+                try:                              # (never the end of this thread: the turn would wait 15 minutes)
+                    (self._limits_heard if t == "rate_limit_event" else self._trying_again)(ev)
+                except Exception as e:
+                    B.log(f"{t} not read ({self.mode}): {e!r}")
             elif t == "assistant":
                 self.meter.feed(ev)
-                if self.status == B.TROUBLE:
+                if self.status == B.STATUS_TROUBLE:
                     self.status = "thinking"
                 for c in (ev.get("message") or {}).get("content", []):
                     if c.get("type") == "text" and c.get("text", "").strip():

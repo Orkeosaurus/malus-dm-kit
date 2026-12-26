@@ -53,17 +53,17 @@ class Claude:
 class Base(BridgeBase):
     def setUp(self):
         super().setUp()
-        self.was = {k: getattr(bridge, k) for k in ("PLAN_LOG", "PLAN")}
-        bridge.PLAN_LOG = os.path.join(self.tmp, "plan.log")
-        bridge.PLAN = S.Plan(log=lambda line: bridge._append(bridge.PLAN_LOG, line))
-        bridge.STOP_TEST.clear()
+        self.was = {k: getattr(bridge, k) for k in ("CLAUDE_PLAN_LOG", "CLAUDE_PLAN")}
+        bridge.CLAUDE_PLAN_LOG = os.path.join(self.tmp, "claude-plan.log")
+        bridge.CLAUDE_PLAN = S.ClaudePlan(log=lambda line: bridge._append(bridge.CLAUDE_PLAN_LOG, line))
+        bridge.DM_STOP_TEST.clear()
         self.dm._after_reply = lambda: None
         self.dm.kill = self.kill
         self.dm.proc = None
         self.seen = bridge.HUB.last()
 
     def tearDown(self):
-        bridge.STOP_TEST.clear()
+        bridge.DM_STOP_TEST.clear()
         self.kill()
         for k, v in self.was.items():
             setattr(bridge, k, v)
@@ -162,7 +162,7 @@ class TheTableIsTold(Base):
         again = self.turn(*limit)
         self.assertEqual(len(again), 1, "the panel's log still has each")
         self.assertNotIn("clip", again[0])
-        self.dm.stopped["told"] -= bridge.TELL_AGAIN + 1
+        self.dm.stopped["told"] -= bridge.STOP_TOLD_SECONDS + 1
         self.assertTrue(self.turn(*limit)[0].get("clip"))
         self.assertEqual(self.news(), 2)
         self.assertTrue(self.turn(EXPIRED)[0].get("clip"), "another reason is news")
@@ -215,6 +215,54 @@ class TheTableIsTold(Base):
         last = self.dm.state["history"][-1]
         self.assertEqual((last["role"], last["stop"]["kind"]), ("error", "limit"))
 
+    def test_a_recovery_that_breaks_is_told_too(self):
+        def broken(*a):
+            raise RuntimeError("no notes")
+        self.dm._recover = broken
+        self.dm.resumed = True
+        got = self.turn(dict(failed("No conversation found with session ID: old"), num_turns=0))
+        self.assertEqual([e["stop"]["kind"] for e in got], ["start"])
+        self.assertFalse(self.state()["busy"])
+
+    def test_a_new_session_while_a_lost_conversation_is_picked_up_is_no_stop(self):
+        self.dm.state.update(history=[{"role": "dm", "text": "Rain.", "t": time.time()}], session_id="old")
+        runs = [[dict(failed("No conversation found with session ID: old"), num_turns=0)], []]
+
+        def start():
+            self.dm.resumed = bool(self.dm.state.get("session_id"))
+            self.dm.proc = Claude(runs.pop(0))
+            threading.Thread(target=self.dm._reader, args=(self.dm.proc,), daemon=True).start()
+            if not runs:
+                threading.Timer(0.05, self.dm.new_session).start()
+        self.dm._start, self.dm._fetch_state = start, lambda why: ""
+        self.dm._dm_turn("player", "I open the door", None, bridge.cfg())
+        self.assertEqual(runs, [])
+        self.assertEqual(self.dm.state["history"], [])
+        self.assertIsNone(self.state()["stopped"])
+
+    def handover(self, *events):
+        self.dm.state.update(history=[{"role": "dm", "text": "Rain.", "t": time.time()}], session_id="old")
+        self.dm._start = lambda: None
+        self.dm.proc = Claude(list(events))
+        threading.Thread(target=self.dm._reader, args=(self.dm.proc,), daemon=True).start()
+        self.dm._one(("handover", "asked"))
+        return [e for e in self.dm.state["history"] if e["role"] == "error"]
+
+    def test_a_limit_met_while_the_dm_writes_its_own_notes(self):
+        got = self.handover(told_limits(1, "rejected"), LIMIT)
+        self.assertEqual([(e["stop"]["kind"], bool(e.get("clip"))) for e in got], [("limit", True)])
+        self.assertNotIn("last line", got[0]["text"])
+        self.assertTrue(self.state()["stopped"])
+
+    def test_a_passing_failure_there_is_the_refresh_s_own(self):
+        self.assertEqual(self.handover(OVERLOADED), [])
+        self.assertIsNone(self.state()["stopped"])
+
+    def test_an_event_nobody_expected_does_not_end_the_reader(self):
+        got = self.turn({"type": "rate_limit_event", "rate_limit_info": {"unifiedWindows": {"five_hour": {"utilization": 0.3,
+                         "resetsAt": "soon"}}}}, dict(RETRY, attempt="four"), *SPOKE)
+        self.assertEqual([e["role"] for e in got], ["dm"])
+
 
 class ALineRightAfterAFailedOne(Base):
     def test_the_old_process_ending_late_does_not_end_the_new_turn(self):
@@ -258,7 +306,7 @@ class TheStatusLine(Base):
         self.assertIsNone(self.state()["stopped"])
 
     def test_the_words_after_the_trouble_put_it_back(self):
-        self.dm.turn_kind, self.dm.busy, self.dm.status = "player", True, bridge.TROUBLE
+        self.dm.turn_kind, self.dm.busy, self.dm.status = "player", True, bridge.STATUS_TROUBLE
         self.dm.turn_text = []
         self.dm._reader(FakeProc([assistant(TXT("The door"))]))
         self.assertEqual(self.dm.status, "thinking")
@@ -266,24 +314,24 @@ class TheStatusLine(Base):
 
 class ThePlan(Base):
     def test_what_is_used_and_its_log(self):
-        self.assertIsNone(bridge.plan_status()["plan"])
+        self.assertIsNone(bridge.claude_plan()["plan"])
         self.turn(told_limits(0.31), *SPOKE)
-        got = bridge.plan_status()["plan"]
+        got = bridge.claude_plan()["plan"]
         self.assertEqual([(w["name"], w["used"]) for w in got["windows"]], [("5-hour", 31), ("weekly", 62)])
-        with open(bridge.PLAN_LOG) as f:
+        with open(bridge.CLAUDE_PLAN_LOG) as f:
             self.assertIn("5-hour 31% (resets ", f.read())
 
     def test_the_test_s_switch_fails_the_sandbox_s_turns_with_no_call(self):
-        self.assertFalse(bridge.plan_hold({"mode": "campaign", "fail": "limit"})["ok"])
-        self.assertFalse(bridge.plan_hold({"mode": "tutorial", "fail": "nonsense"})["ok"])
-        self.assertFalse(bridge.plan_hold({"mode": "tutorial", "fail": "limit", "via": "relay"})["ok"])
-        self.assertTrue(bridge.plan_hold({"mode": "tutorial", "fail": "limit", "back_in": 90})["ok"])
+        self.assertFalse(bridge.dm_stop_hold({"mode": "campaign", "fail": "limit"})["ok"])
+        self.assertFalse(bridge.dm_stop_hold({"mode": "tutorial", "fail": "nonsense"})["ok"])
+        self.assertFalse(bridge.dm_stop_hold({"mode": "tutorial", "fail": "limit", "via": "relay"})["ok"])
+        self.assertTrue(bridge.dm_stop_hold({"mode": "tutorial", "fail": "limit", "back_in": 90})["ok"])
         got = self.turn()                         # a stand-in that never answers: it would hang if it were asked
         self.assertEqual(got[0]["stop"]["kind"], "limit")
         self.assertAlmostEqual(got[0]["stop"]["until"], time.time() + 90, delta=5)
         self.assertIsNone(self.dm.proc)
         self.assertFalse(self.state()["busy"])
-        bridge.plan_hold({"mode": "tutorial", "fail": None})
+        bridge.dm_stop_hold({"mode": "tutorial", "fail": None})
         self.assertEqual(self.turn(*SPOKE)[-1]["role"], "dm")
 
 

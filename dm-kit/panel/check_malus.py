@@ -524,14 +524,16 @@ def check_plan(c, st, get=get_json, post=post_json):
         return result("plan", name, "info", "Can't tell: the DM isn't running.")
     hand_test(c, st, post)
     try:
-        plan = (get(c["bridge_url"] + "/plan") or {}).get("plan")
+        plan = (get(c["bridge_url"] + "/claude-plan") or {}).get("plan")
     except Exception as e:
         return result("plan", name, "warn", f"The bridge didn't answer ({e.__class__.__name__}).",
                       "Nothing to do before play. Tell Claude if it stays.")
     if not plan:
         return result("plan", name, "info", "Not known yet: Claude Code says it with its next answer.")
     now, windows, out = time.time(), plan["windows"], plan["out"]
-    used = f"Used: {DS.shares(windows, now)}." if windows else ""
+    hours = round((now - plan["t"]) / 3600)
+    heard = f" (heard {hours} hour{'s' * (hours > 1)} ago)" if hours else ""      # the small call failed: an old reading
+    used = f"Used{heard}: {DS.shares(windows, now)}." if windows else ""
     if out:
         until = f" {DS.when(out['until'], now)}" if out["until"] else ""
         return result("plan", name, "fail", f"The {out['name']} limit is reached: the DM can't answer until it resets{until}. {used}".strip(),
@@ -1243,9 +1245,9 @@ def magi_row(res, standin=True):
     """The MAGI row: each mind ready, off, standing in or in trouble, read off the rows this check already made (res,
     by id), no new calls. Every Haiku and Sonnet job runs inside the bridge, so with the bridge down Balthasar and
     Casper are off. Balthasar 2 is in trouble when one of its rows is; Casper 3 when Claude is signed out or the plan is
-    used up (a sign-in running out soon, or a plan close to its limit, is still ready). Melchior 1 is ready only while the local model runs; off, it says Balthasar
-    stands in when standin (its switches, standin_switches) is on and the table hand can. The row's mark is the
-    worst of Balthasar's and Casper's; Melchior off is no trouble."""
+    used up (a sign-in running out soon, or a plan close to its limit, is still ready). Melchior 1 is ready only while the
+    local model runs; off, it says Balthasar stands in when standin (its switches, standin_switches) is on and the table
+    hand can. The row's mark is the worst of Balthasar's and Casper's; Melchior off is no trouble."""
     state_of = lambda k: (res.get(k) or {}).get("state")
     bridge = state_of("bridge")
     off = ("off", bridge if bridge in TROUBLE else "wait")

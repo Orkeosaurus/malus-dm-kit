@@ -436,9 +436,13 @@ class Emergencies(AtWork):
     def test_a_turn_of_the_dm_s_that_failed_until_somebody_says_something(self):
         self.assertEqual(self.look(), [])
         self.dm.state["history"] = [{"role": "player", "text": "I open the door", "t": time.time()},
-                                    {"role": "error", "text": "The DM couldn't answer: usage limit reached", "t": time.time()}]
-        got = self.look()
-        self.assertEqual(got, ["Campaign: The DM couldn't answer: usage limit reached"])
+                                    {"role": "error", "text": "The DM has stopped: Claude is signed out.", "t": time.time(),
+                                     "stop": {"kind": "signin"}}]
+        self.assertEqual(self.look(), ["Campaign: The DM has stopped: Claude is signed out."])
+        self.dm.state["history"][-1].update(text='The DM couldn\'t answer (Claude Code said: "odd").', stop={"kind": "other"})
+        self.assertEqual(self.look(), ["Campaign: the DM's last turn failed, the DM panel says why."], "an error's own text stays off the board")
+        del self.dm.state["history"][-1]["stop"]
+        self.assertEqual(self.look(), ["Campaign: the DM's last turn failed, the DM panel says why."])
         self.dm.state["history"].append({"role": "player", "text": "Hello?", "t": time.time()})
         self.assertEqual(self.look(), [])
 

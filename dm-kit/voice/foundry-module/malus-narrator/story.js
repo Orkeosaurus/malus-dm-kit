@@ -89,9 +89,9 @@ export function speakerToken(scenes, speaker) {
   return null;
 }
 
-// The DM replies, and the lines that the DM has stopped (dm-stopped.js, #137), of a /state history (starting at index `since`) still to post: not posted yet (by clip), and on the
-// first read after the window loads (fresh) only those of the last two minutes, so a reload never posts old ones again.
-// nowSec in the bridge's seconds.
+// The DM replies, and the lines that the DM has stopped (dm-stopped.js, #137), of a /state history (starting at index
+// `since`) still to post: not posted yet (by clip), and on the first read after the window loads (fresh) only those of the
+// last two minutes, so a reload never posts old ones again. nowSec in the bridge's seconds.
 export const FRESH_S = 120;
 export function toPost(history, since, posted, nowSec, { fresh = true } = {}) {
   return (history ?? []).map((entry, i) => ({ entry, index: since + i }))

@@ -3,7 +3,7 @@
 // (node dm-kit/build-test/resume-rule/restart-bridge.mjs) and the Gamemaster window, if one is open, was reloaded
 // (reload-gm.mjs --if-stale):
 //   node dm-kit/build-test/dm-stopped/test-dm-stopped.mjs
-// The sandbox DM is made to fail by a switch of the bridge's (POST /plan, in memory only), so no failure costs a call:
+// The sandbox DM is made to fail by a switch of the bridge's (POST /dm-stopped, in memory only), so no failure costs a call:
 // (Its lines begin with "I" or name the DM, so the gatekeeper sends each one on.)
 //   1 a line said while the plan's limit is "reached": one line in chat from Table help with the reason and the time, for
 //     everyone, and the status line says when it is back;
@@ -18,9 +18,9 @@ import { execFileSync } from "node:child_process";
 import { MODE, sleep, fail, info, check, done, get, post, state, play, preflight } from "../fresh-conversation/lib.mjs";
 
 const { f } = await preflight();
-const set = (fail_, more = {}) => post("/plan", { mode: MODE, fail: fail_, ...more });
-if (!(await get("/plan").catch(() => null))) {
-  fail("0. the bridge runs this build (GET /plan): restart it with node dm-kit/build-test/resume-rule/restart-bridge.mjs");
+const set = (fail_, more = {}) => post("/dm-stopped", { mode: MODE, fail: fail_, ...more });
+if (!(await get("/claude-plan").catch(() => null))) {
+  fail("0. the bridge runs this build (GET /claude-plan): restart it with node dm-kit/build-test/resume-rule/restart-bridge.mjs");
   done();
 }
 // The chat lines with a mark of this build since `at`, and the status line this login's module makes of GET /state.
@@ -76,7 +76,7 @@ check(s.text === "Your move." && !(await state(MODE, 999999)).stopped, "5. the s
 
 // ---------- 6. the real plan ----------
 const h = await post("/hand-test", { mode: MODE }).catch((e) => ({ ok: false, why: String(e?.message ?? e) }));
-const { plan } = await get("/plan");
+const { plan } = await get("/claude-plan");
 check(["five_hour", "seven_day"].every((w) => plan?.windows.some((x) => x.window === w && x.used >= 0 && x.resets > Date.now() / 1000)),
   "6. how much of the plan is used, for both limits", { plan, hand: h });
 const row = JSON.parse(execFileSync("python", ["-c", "import sys; sys.path.insert(0, 'dm-kit/panel'); import check_malus as c, json; "

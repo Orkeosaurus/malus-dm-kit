@@ -16,6 +16,11 @@ OFFLINE = re.compile(r"connection|ECONN|ENOTFOUND|EAI_AGAIN|getaddrinfo|timed ou
 LOST = " The last line said to it got no answer, so say it again then."
 
 
+def number(x):
+    """x, or None when Claude Code wrote something else than a number there."""
+    return x if isinstance(x, (int, float)) else None
+
+
 def window_name(window):
     return WINDOWS.get(window) or str(window or "usage").replace("_", " ")
 
@@ -25,7 +30,7 @@ def out_of(limit):
     up while the event says "allowed": the plan's extra usage pays then, and the DM goes on."""
     if not isinstance(limit, dict) or limit.get("status") != "rejected":
         return None
-    return {"window": limit.get("rateLimitType") or "usage", "until": limit.get("resetsAt")}
+    return {"window": limit.get("rateLimitType") or "usage", "until": number(limit.get("resetsAt"))}
 
 
 def why(how="error", ev=None, limit=None, detail=""):
@@ -33,7 +38,7 @@ def why(how="error", ev=None, limit=None, detail=""):
     "start" (it could not be started). limit: the last rate_limit_info of that turn."""
     ev = ev or {}
     said = str(ev.get("result") or "") or " ".join(map(str, ev.get("errors") or [])) or str(detail or "")
-    status, err = ev.get("api_error_status") or 0, ev.get("api_error")
+    status, err = number(ev.get("api_error_status")) or 0, ev.get("api_error")
     out = out_of(limit)
     if out or err == "usage_limit_reached" or LIMIT.search(said):
         out = out or {"window": "seven_day" if "weekly" in said.lower() else "five_hour" if "5-hour" in said else None,
@@ -103,27 +108,31 @@ def fill(text, until, now):
 
 
 # ---------- how much of the plan is used ----------
-class Plan:
+class ClaudePlan:
     """What Claude Code last said of the plan's limits, whichever of the bridge's calls heard it. One per bridge."""
 
     def __init__(self, log=None):
         self.log = log or (lambda line: None)
         self.t, self.windows, self.out, self.said = None, {}, None, None
 
-    def heard(self, info, now):
-        """A rate_limit_event's rate_limit_info (each answer has one)."""
+    def heard(self, info, now, dm=False):
+        """A rate_limit_event's rate_limit_info (each answer has one). dm: the DM's own, not a small call's. A limit that was
+        reached is over when the DM is answered, or when any answer names that window again: a limit of the DM's own
+        model says nothing in the answers of another."""
         if not isinstance(info, dict):
             return
         seen = info.get("unifiedWindows")
         if not isinstance(seen, dict):               # an older Claude Code names one window at a time
             seen = {info.get("rateLimitType"): {k: info.get(k) for k in ("utilization", "resetsAt", "status")}}
-        found = {k: {"used": round(w["utilization"] * 100), "resets": w.get("resetsAt"),
+        found = {k: {"used": round(w["utilization"] * 100), "resets": number(w.get("resetsAt")),
                      "warn": w.get("status") == "allowed_warning"}
                  for k, w in seen.items() if k and isinstance(w, dict) and isinstance(w.get("utilization"), (int, float))}
         out = out_of(info)
         if not found and not out:
             return
-        self.t, self.windows, self.out = now, {**self.windows, **found}, out
+        self.t, self.windows = now, {**self.windows, **found}
+        if out or dm or (self.out and (self.out["window"] in found or not self.out["until"])):
+            self.out = out
         line = self.line(now)
         if line != self.said:
             self.said = line

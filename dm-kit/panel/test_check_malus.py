@@ -684,9 +684,9 @@ class ClaudePlan(unittest.TestCase):
     def test_the_small_call_is_made_first_and_only_once_for_both_rows(self):
         st = {"health": {}}
         self.row(self.plan(31, 62), st)
-        self.assertEqual(self.asked, ["http://b/hand-test", "http://b/plan"])
+        self.assertEqual(self.asked, ["http://b/hand-test", "http://b/claude-plan"])
         self.row(self.plan(31, 62), st)
-        self.assertEqual(self.asked, ["http://b/plan"])
+        self.assertEqual(self.asked, ["http://b/claude-plan"])
         self.assertEqual(cm.check_hand(dict(C, bridge_url="http://b"), st, post=None)["state"], "ok")
 
     def test_close_to_a_limit(self):
@@ -708,6 +708,11 @@ class ClaudePlan(unittest.TestCase):
         self.assertEqual(self.row(OSError())["state"], "warn")
         self.assertEqual(self.row(None, st={"health": None})["state"], "info")
         self.assertEqual(self.asked, [])
+
+    def test_a_share_heard_long_ago_says_so(self):
+        plan = self.plan(31, 62)
+        plan["t"] -= 2 * 3600
+        self.assertIn("(heard 2 hours ago)", self.row(plan)["detail"])
 
     def test_it_stands_under_the_sign_in(self):
         self.assertEqual(cm.ORDER.index("plan"), cm.ORDER.index("claude") + 1)

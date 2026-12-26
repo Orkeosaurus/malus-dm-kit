@@ -78,7 +78,9 @@ def _magi_emergencies(now):
     for mode, d in list(B.DMS.items()):
         last = (d.state.get("history") or [{}])[-1]
         if last.get("role") == "error" and not last.get("held") and now - float(last.get("t") or 0) < B.FAILED_SECONDS:
-            out.append(f"{MG.MODES[mode].capitalize()}: {last.get('text')}")
+            why = (last.get("stop") or {}).get("kind", "other")       # ("other" quotes the error's own text)
+            out.append(f"{MG.MODES[mode].capitalize()}: " + ("the DM's last turn failed, the DM panel says why." if why == "other"
+                                                             else last["text"]))
     return out
 
 

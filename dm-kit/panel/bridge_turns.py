@@ -94,11 +94,13 @@ class TurnsPart:
             if kind in FD.KINDS and self._desk_item(kind, text, whisper_pc, extra, c):
                 return
         if kind == "handover":                  # a refresh (refresh.py): never costs the conversation
+            self.turn_error = None
             try:
                 self._refresh(text)
             except Exception as e:
                 B.log(f"refresh error ({self.mode}): {e!r}")
                 self._end_quiet_turn()
+            self._refresh_met_a_stop()
             return
         try:
             prompt = self._compose(kind, text, c, extra)
@@ -123,8 +125,8 @@ class TurnsPart:
                 self.recover_lines = (lines, held_ms)    # the prompt goes again: its lines with it
                 self._recover(kind, prompt, whisper_pc, c)
             except Exception as e:
-                B.log(f"recovery error ({self.mode}): {e!r}")
                 self._end_quiet_turn()
+                self._dm_failed(kind, "start", f"recovery error: {e!r}")
 
     def _with_tone(self, prompt, where, kind):
         """The prompt with the mode's Tone line at its end (tone.py, #114 Build 2), for the story DM's prompts only:
@@ -209,12 +211,8 @@ class TurnsPart:
         try:
             if self.proc is None or self.proc.poll() is not None:
                 self._start()
-            proc = self.turn_proc = self.proc
-            self.turn_done.clear()                 # (the last process may have ended only now: that was no end of this turn)
             self.turn_new_conv = not self.state.get("session_id")
-            msg = {"type": "user", "message": {"role": "user", "content": prompt}}
-            proc.stdin.write(json.dumps(msg) + "\n")   # (proc: an error at once may have ended self.proc already)
-            proc.stdin.flush()
+            self._prompt_to(self.proc, prompt)
             if not self.turn_done.wait(15 * 60):
                 self._dm_failed(kind, "timeout")
                 self.kill()
@@ -227,6 +225,14 @@ class TurnsPart:
             self._dm_failed(kind, "start", repr(e))
             self.kill()
         self._end_turn(kind, c)
+
+    def _prompt_to(self, proc, prompt):
+        """The turn that runs goes to this Claude Code process. (turn_done: the last process may have ended only now, and that
+        was no end of this turn. proc: an error at once may have ended self.proc before the prompt is written out.)"""
+        self.turn_proc = proc
+        self.turn_done.clear()
+        proc.stdin.write(json.dumps({"type": "user", "message": {"role": "user", "content": prompt}}) + "\n")
+        proc.stdin.flush()
 
     # ---------- fresh conversations: the handover and the fresh start (brief sections 3 to 5) ----------
     def _quiet_turn(self, kind, prompt, timeout, desk=None):
@@ -257,10 +263,7 @@ class TurnsPart:
                     self._start()
                 proc = self.proc
                 self.turn_new_conv = not self.state.get("session_id")
-            self.turn_proc = proc
-            self.turn_done.clear()                 # (as in _turn)
-            proc.stdin.write(json.dumps({"type": "user", "message": {"role": "user", "content": prompt}}) + "\n")
-            proc.stdin.flush()
+            self._prompt_to(proc, prompt)
         except Exception as e:
             B.log(f"{kind} turn ({self.mode}): couldn't reach Claude Code: {e!r}")
             return "died"

@@ -105,7 +105,7 @@ class ItsWords(unittest.TestCase):
 class ThePlan(unittest.TestCase):
     def setUp(self):
         self.lines = []
-        self.plan = S.Plan(log=self.lines.append)
+        self.plan = S.ClaudePlan(log=self.lines.append)
 
     def view(self, now=NOW):
         return self.plan.view(now)
@@ -134,6 +134,21 @@ class ThePlan(unittest.TestCase):
         self.assertEqual([w["window"] for w in later["windows"]], ["seven_day"], "nobody knows the new window's share yet")
         self.plan.heard(limit_event(five=0.02), NOW + 60)
         self.assertIsNone(self.view(NOW + 60)["out"])
+
+    def test_a_limit_of_the_dm_s_own_model_stands_until_the_dm_answers(self):
+        """The small calls run on another model: their answer says nothing of the DM's."""
+        self.plan.heard({**limit_event("rejected"), "rateLimitType": "seven_day_sonnet", "resetsAt": RESET7}, NOW, dm=True)
+        self.plan.heard(limit_event(), NOW + 5)
+        self.assertEqual(self.view()["out"], {"window": "seven_day_sonnet", "name": "weekly Sonnet", "until": RESET7})
+        self.plan.heard(limit_event(), NOW + 9, dm=True)
+        self.assertIsNone(self.view()["out"])
+
+    def test_numbers_that_are_no_numbers_are_left_out(self):
+        odd = limit_event("rejected", five=1)
+        odd["resetsAt"] = odd["unifiedWindows"]["five_hour"]["resetsAt"] = "8:55pm"
+        self.plan.heard(odd, NOW)
+        self.assertEqual((self.view()["out"]["until"], self.view()["windows"][0]["resets"]), (None, None))
+        self.assertEqual(S.why(ev=dict(LIMIT, api_error_status="429"), limit=odd), {"kind": "limit", "window": "five_hour", "until": None})
 
     def test_an_older_claude_code_names_one_window_only(self):
         self.plan.heard({"status": "allowed_warning", "rateLimitType": "seven_day", "utilization": 0.83, "resetsAt": RESET7}, NOW)

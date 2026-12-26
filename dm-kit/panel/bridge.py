@@ -254,10 +254,12 @@ CHORES = TH.Chores(log=lambda m: _append(HAND_LOG, m))
 HAND_STATE = {}  # mode -> {t, scene, tokens: [{id, name}], score: {...}} from hand.js (POST /hand-state)
 HAND_STATE_SECONDS = 60         # older than this, the bridge doesn't know who is on the map
 MUSIC_LIBRARY = os.path.join(DM_DIR, "foundry", "music-library.json")
+# The DM stops (dm_stopped.py, #137): how much of the Claude plan is used (GET /claude-plan), and the PC test's own switch
+# (POST /dm-stopped: mode -> {stop, until}), sandbox and memory only
+CLAUDE_PLAN_LOG = os.path.join(LOGDIR, "claude-plan.log")
+CLAUDE_PLAN = DS.ClaudePlan(log=lambda line: _append(CLAUDE_PLAN_LOG, line))
+DM_STOP_TEST = {}
 # The scribe's stand-in: since when the local model hasn't been ready, whether a stand-in pass is running
-PLAN_LOG = os.path.join(LOGDIR, "plan.log")
-PLAN = DS.Plan(log=lambda line: _append(PLAN_LOG, line))   # how much of the Claude plan is used (GET /plan, #137)
-STOP_TEST = {}                  # mode -> {stop, until}: the PC test's own switch (POST /plan), sandbox and memory only
 STANDIN = {"down_since": None, "on": False, "mode": "campaign", "final_done": set(),
            "hold_local_until": 0}   # the PC test's own switch (POST /hand-test {hold_local}): the scribe sees no local model
 # The gatekeeper (gate.py): the warm Haiku that sorts typed lines, its log, when hand.js was last heard from
@@ -493,7 +495,8 @@ from bridge_magi import (FAILED_SECONDS, _magi_turns, _magi_vote, _magi_voting, 
     _magi_emergencies, magi_look, magi_loop)  # noqa: E402
 from bridge_vote import (CLERK_SOURCE, VOTE_MINDS, vote_run, vote_stand_in, vote_read, vote_held, vote_hold, vote_records, vote_status, VotePart)  # noqa: E402
 
-from bridge_stopped import TELL_AGAIN, FORGET, TROUBLE, UNASKED, plan_status, plan_hold, StoppedPart  # noqa: E402
+from bridge_stopped import (STOP_TOLD_SECONDS, STOP_SHOWN_SECONDS, STATUS_TROUBLE, UNASKED, claude_plan, dm_stop_hold,
+    StoppedPart)  # noqa: E402
 
 
 class DM(SayPart, GatePart, RuleZeroPart, TurnsPart, PromptPart, ReaderPart, DoPart, RefreshPart, EyesPart, OpeningPart, FightPart,
@@ -857,7 +860,7 @@ def main():
     lcfg()                                        # writes local-config.json with the defaults if it's new
     ENGINE = L.Engine(LOCAL_CONFIG, log=log)      # adopts a model server an earlier bridge started
     HAND = TH.Hand(HAND_CONFIG, usage_log=USAGE_LOG, hand_log=HAND_LOG, log=log, on_cap=hand_capped,
-                   heard=lambda info: PLAN.heard(info, time.time()))
+                   heard=lambda info: CLAUDE_PLAN.heard(info, time.time()))
     HAND.cfg()                                    # writes hand-config.json with the defaults if it's new
     GATE = G.Gate(system=gate_system, usage_log=USAGE_LOG, log=lambda m: (log(m), _append(HAND_LOG, m)),
                   per_hour=lambda: G.config(HAND.cfg() if HAND else {})["per_hour"])
