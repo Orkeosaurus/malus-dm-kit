@@ -441,6 +441,18 @@ test("a cart, a wagon or a skycraft never puts to sea, a boat with a wagon's nam
   await out("The Black Coach"); assert.ok(rec(ship), "she has sails: a boat, whatever she is called");
 });
 
+test("a boat goes to sea by the rules' name for her sheet too, but a boat of that very name comes first", async () => {
+  fresh(); seasoned();
+  const b = boatSheet("Skiff");
+  dice(...calm);
+  assert.match(await api.act("campaign", { op: "out", boat: "Fishing Skiff", to: "Far Haven", miles: 120, heading: "east", tiller: "Anna", navigator: "Bert" }, ctx(8)), /^Skiff puts out/);
+  assert.ok(rec(b));
+  const own = boatSheet("Anna's Fishing Skiff");
+  assert.equal(api.boat("Fishing Skiff", "campaign")?.id, own.id);
+  assert.equal(api.boat("Skiff", "campaign")?.id, b.id);
+  assert.equal(api.boat("Coracle", "campaign"), null);
+});
+
 test("a mast gone by the board: she makes no way under sail, and the DM hears what broke and what she still has", async () => {
   fresh(); seasoned();
   const b = newBoat();
