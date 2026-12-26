@@ -58,8 +58,12 @@ are the readings behind his "fix the issues", and the report told him the five i
 - Kept: who is already in melee with whom; a reminder that a player owes a test or a choice; a list of what each player
   still has to decide.
 - Cut: a bodily act of a player character that their player never said.
-- Each kind goes in the case file as invented lines, no story of the campaign's. What code can tell for sure is settled in
-  code; the rest is an example in the instructions. The held slips stay held.
+- Code settles the plain forms before anybody is asked (`_still_open()`): "is in melee with", "still owes her Climb test",
+  "still has to choose", "decides whether", "it is up to Marten", "For Marten: the lamp". A deed next to one of them
+  ("swings at the goblin and is in melee with it") is still read, and so is closing to melee or a choice told.
+- The other forms ("has the big one in front of him", "Marten picks a foe" in a list of what is left) and the bodily act
+  (a jaw that sets) are an example in both instruction files. The first file may now be 6,500 characters, 500 more.
+- Five made-up cases in the case file: three where nothing may go, two bodily acts that must. The held slips stay held.
 
 ## Out of scope
 - The tracker moving on by itself, and "End my turn" for another player's PC.

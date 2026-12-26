@@ -292,6 +292,40 @@ class TestQuestions(unittest.TestCase):
         self.assertEqual(self.asked("The crows are quiet, and Marten turns away, but he can't see the gate."),
                          ["The crows are quiet", "Marten turns away"])
 
+    def test_who_is_in_melee_with_whom_is_not_asked(self):
+        for text in ("Marten is in melee with the big goblin, and Ysolde with the other two.", "Ysolde is still toe to toe with the archer.",
+                     "Marten stands locked with the leader in the doorway.", "Ysolde and Marten are both Engaged with Goblin 2.",
+                     "The leader is engaged with Marten.", "You are still in melee with it, Marten.", "Marten and the goblin are locked in melee.",
+                     "Ysolde is out of melee.", "That leaves Marten in melee with the leader."):
+            self.assertEqual(self.asked(text), [], text)
+        for text in ("Marten closes to melee with the leader.", "Marten fights his way to the door.", "Ysolde locks the door.",
+                     "Marten faces the leader.", "Marten is engaged to the miller's daughter.", "Ysolde leaves the melee.",
+                     "Marten leaves the bandit locked in the cellar."):
+            self.assertEqual(self.asked(text), [text[:-1]], text)
+        self.assertEqual(self.asked("Marten swings at the goblin and is in melee with it."), ["Marten swings at the goblin"])
+
+    def test_a_test_or_an_answer_still_owed_is_not_asked(self):
+        for text in ("Ysolde still owes her Climb test.", "Marten, you still owe me that Cool test.", "We are still waiting on Marten's Cool test.",
+                     "Ysolde's Climb is still owed.", "There is still a Cool test open for Marten.", "Before that, Marten has his Cool test to make.",
+                     "Marten's test comes first.", "Marten still has to pass that test.", "Marten owes the guard an answer."):
+            self.assertEqual(self.asked(text), [], text)
+        for text in ("Ysolde owes the innkeeper three shillings.", "Marten is still owed three shillings.", "Marten passes the test.", "They test the rope.", "Marten tests the first rung.",
+                     "Marten rolls his shoulders."):
+            self.assertEqual(self.asked(text), [text[:-1]], text)
+
+    def test_what_a_player_still_has_to_decide_is_not_asked(self):
+        for text in ("Ysolde still has to say whether she goes in.", "Marten has yet to choose a side.", "Marten decides whether he takes the coin.",
+                     "It is up to Ysolde whether the gate opens.", "The lamp is Marten's to give or keep.", "For Marten: the lamp, keep it or hand it over.",
+                     "That leaves Ysolde with the choice of the door.", "Still to settle: Ysolde and the door, Marten and the lamp.",
+                     "What Ysolde does about the door is still open.",
+                     "Three things are open: whether Ysolde goes in, what Marten does with the lamp, and which way they take.",
+                     "Ysolde: which door she takes.\nMarten: what becomes of the lamp."):
+            self.assertEqual([w for w in self.asked(text) if "Three things" not in w], [], text)
+        for text in ("Marten decides to leave.", "Marten decides that the coin is false.", "Ysolde chooses the left door.",
+                     "Marten makes his choice.", "Ysolde says what she thinks of him.", "What Marten wants is gold.", "Marten leaves the lamp with the guard.",
+                     "Marten has a score to settle.", "Marten has a daughter to think about."):
+            self.assertEqual(self.asked(text), [text[:-1]], text)
+
     def test_numbers_run_through_the_reply(self):
         rows = Z.questions(Z.pieces("Ysolde nods. The rain falls.\n\nMarten spits, and the crow laughs.", PARTY))
         self.assertEqual([(n, x.n, x.piece.n) for n, x in rows.items()], [(1, 1, 1), (2, 2, 2), (3, 3, 3), (4, 4, 3)])
@@ -880,7 +914,7 @@ class TestInstructions(unittest.TestCase):
         t = Z.system_text()
         for k in Z.KINDS:
             self.assertIn(f"  - {k}: ", t)
-        self.assertLess(len(t), 6000)
+        self.assertLess(len(t), 6500)
         examples = list(self.examples(Z.TEXT_PATH))
         self.assertGreater(len(examples), 5)
         for rows, lines in examples:                                             # answers the code can read, one a question

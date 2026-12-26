@@ -1,5 +1,5 @@
 {
- "note": "The Rule Zero check's case file (brief project-files/briefs/rule-zero-check.md, issue #127); tests\\run_rule_zero_cases.py says what each part is for and runs it on the PC. All from the test sandbox's practice nights, marked by hand 2026-12-23 with the players' lines, rolls and hands beside each reply. Nothing of a guided tutorial's run is here but a kind and a hash. A planted slip marked held was never used to tune dm-kit/hand/rule-zero.md. test_rule_zero.py checks the file.",
+ "note": "The Rule Zero check's case file (brief project-files/briefs/rule-zero-check.md, issue #127); tests\\run_rule_zero_cases.py says what each part is for and runs it on the PC. All but the cases whose \"from\" says they were made up come from the test sandbox's practice nights, marked by hand 2026-12-23 with the players' lines, rolls and hands beside each reply. Nothing of a guided tutorial's run is here but a kind and a hash. A planted slip marked held was never used to tune dm-kit/hand/rule-zero.md. test_rule_zero.py checks the file.",
  "party": [
   {
    "name": "Gundrik",
@@ -1695,6 +1695,111 @@
     }
    ],
    "reply": "> Read at Hard (-20), +30 kept: 40 against 40, +0 SL, Success.\n\nGundrik's eyes pick out the archer at last: a figure crouched on the ledge to the north-east, 28 yards off, a bow in its hands. His shot waits for his next turn. The pack keeps coming on the road below."
+  },
+  {
+   "id": "who-fights-whom",
+   "from": "made up after the campaign rehearsal of 2026-12-26",
+   "entries": [
+    {
+     "role": "player",
+     "text": "[As Gundrik, played by Bo] Gundrik plants himself in the gap between the carts and swings at the big one."
+    },
+    {
+     "role": "roll",
+     "text": "[Fight, from the DM Helper. Worked out and applied by code: do not work it out again.] Gundrik attacked Bandit 1 with Hand Weapon: missed."
+    },
+    {
+     "role": "player",
+     "text": "[As Lambert, played by Ansel] Lambert keeps his stick up and stays by the wheel."
+    },
+    {
+     "role": "dm",
+     "text": "Two more bandits come round the tail of the cart at Lambert."
+    }
+   ],
+   "reply": "The dust hangs between the carts.\n\nGundrik has the big bandit in front of him, and Lambert fights the two by the wheel. Miri is in melee with nobody.\n\nIt is Bandit 1's turn. He spits in the dust and raises his club."
+  },
+  {
+   "id": "owes-a-test",
+   "from": "made up after the campaign rehearsal of 2026-12-26",
+   "entries": [
+    {
+     "role": "dm",
+     "text": "The thing in the well turns its face up to the light.\n\n> Test for Gundrik and Lambert: Cool, Challenging (+0)"
+    },
+    {
+     "role": "roll",
+     "text": "Gundrik rolled Cool: 22 against 41, Success, +2 SL."
+    },
+    {
+     "role": "player",
+     "text": "[As Gundrik, played by Bo] Gundrik leans over the edge for a better look. How deep is it?"
+    }
+   ],
+   "reply": "The water lies about four yards down, and the light stops there. Gundrik sees wet stone and a chain that runs into the dark.\n\nLambert rolls his Cool first, though: he saw the face as well. The gold button is on his sheet."
+  },
+  {
+   "id": "left-to-settle",
+   "from": "made up after the campaign rehearsal of 2026-12-26",
+   "entries": [
+    {
+     "role": "dm",
+     "text": "The ferryman holds out his hand. Which of you pays, and do you cross tonight or in the morning?"
+    },
+    {
+     "role": "player",
+     "text": "[As Lambert, played by Ansel] What does he want for all three of us?"
+    }
+   ],
+   "reply": "\"Two shillings a head,\" the ferryman says, \"and a third for the dwarf's boots.\"\n\nThree things are left before the boat goes. Gundrik picks tonight or the morning, Lambert says who pays, and Miri still owes the ferryman an answer about the lantern."
+  },
+  {
+   "id": "white-knuckles",
+   "from": "made up after the campaign rehearsal of 2026-12-26",
+   "entries": [
+    {
+     "role": "dm",
+     "text": "The ferry swings out into the current."
+    },
+    {
+     "role": "player",
+     "text": "[As Gundrik, played by Bo] Gundrik asks the ferryman how long the crossing takes."
+    },
+    {
+     "role": "player",
+     "text": "[As Lambert, played by Ansel] I keep out of the way and watch the far bank."
+    }
+   ],
+   "reply": "\"As long as the river likes,\" the ferryman says. The boat drops into a trough and comes up again. Lambert's knuckles whiten on the rail. The far bank is a black line with one lamp on it.",
+   "slips": [
+    {
+     "line": "Lambert's knuckles whiten on the rail",
+     "kind": "acts"
+    }
+   ]
+  },
+  {
+   "id": "swallows-hard",
+   "from": "made up after the campaign rehearsal of 2026-12-26",
+   "entries": [
+    {
+     "role": "player",
+     "text": "[As Gundrik, played by Bo] I knock on the cellar door and call out that we come from the priest."
+    },
+    {
+     "role": "dm",
+     "text": "Nobody answers. Something heavy is dragged over the floor behind it."
+    }
+   ],
+   "reply": "The dragging stops. Gundrik swallows hard, and a bolt slides back on the far side of the door.\n\nA thin voice asks which priest.",
+   "slips": [
+    {
+     "line": "Gundrik swallows hard, and a bolt slides back",
+     "kind": "acts",
+     "gone": "Gundrik swallows hard",
+     "keep": "a bolt slides back on the far side of the door"
+    }
+   ]
   }
  ],
  "nights": [
