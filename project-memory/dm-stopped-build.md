@@ -1,14 +1,13 @@
 ---
 name: dm-stopped-build
-description: "#137, the table told when the DM stops: CODED on its branch, PC test owed; traps"
+description: "#137, the table told when the DM stops, and the Claude plan's use: LIVE, how to test, traps"
 metadata:
   type: project
 ---
 
 Thread "Warn the table when the DM fails", review item 12 ([[project-review-dec22]]), started 12-26 on Dustin's "sawrm it".
-Built on Opus (not Fable; told to him). Branch `claude/project-thread-o5uke2`, NOT on main. Brief
-`project-files/briefs/dm-stopped.md` has every decision. **PC test owed; his card "Yes, in its turn" (12-26 03:33Z, don't re-ask): after the MAGI
-practice night and #135, whose thread tells this one when the PC is free; the campaign rehearsal comes after and is told then.** It merges cleanly with #135's branch (checked 12-26).
+**LIVE, PASSED 12-26 on the second PC run (main d57c150, fix 889dd84; his card "Yes, in its turn"); #137 CLOSED.** Built on
+Opus (not Fable; told to him). Brief `project-files/briefs/dm-stopped.md` has every decision.
 
 **What it is:** a DM's turn that fails leaves one "Table help" line in chat (why, when it is back, say your line again) and a
 red status line, each window in its own local time. A lasting stop (plan limit, signed out) is told once, again after 10
@@ -25,6 +24,13 @@ after 10 tries, about 3 minutes. Every answer carries both windows' share (`rate
 **Traps for the bridge:** a turn's prompt goes out through `_prompt_to` only (it clears `turn_done` after `turn_proc` is set);
 kill the process before the turn ends, never in a thread: a late end used to swallow the next line with nobody told. An
 exception in `_reader` ends that thread and the turn then waits 15 minutes: guard what reads Claude Code's own fields.
+"New session" ends the DM's process well before it replaces `self.state` (slow on Windows, instant in the cloud's tests): what
+ran then sees `turn_outcome == "dropped"`, not a new state. A test that calls `new_session` moves `SANDBOX_DIR` first, or it
+files the real handover note away.
+
+**Seen on the PC, not this build's:** the panel suite had 2 errors in `test_vote_bridge` (a damaged usage.jsonl line: `log_line` in
+`usage.py` had no lock). The MAGI vote thread wrote the lock and a test (7ba6ba4 on claude/project-thread-vt5xi6), which it
+pushes to main itself; the panel suite on the PC is owed once more after that, by the next build's PC step.
 
 **Rehearsal in the cloud** (real bridge, real Claude Code, stand-in server and Foundry page):
 `/mnt/project-files/dm-stopped-rehearsal/README.md`. Good for any later bridge work.

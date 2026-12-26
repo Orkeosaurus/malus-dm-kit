@@ -32,7 +32,7 @@ main efd10d93; never run it again without his word). Copies of each and the whol
 `J:\Malus Backups\clear-out-20261226-023724` (keep it; nothing prunes it). Left: 5,331 messages (2,925 "not sure"),
 98 in the bin (binned that day, or still used). 11 clear C: (1.68 GB free 12-25 8:42 PM ET). 12 show the table when the DM's turn fails (role "error" goes only to
 the panel's log, hidden while playing through chat; the strip says "Your move."; Claude Code's `rate_limit_event` is not
-read by the bridge): started 12-26 on his "sawrm it", coded, PC test owed ([[dm-stopped-build]]). 13 rehearse campaign mode once (last campaign DM turn 2026-11-20 02:04 ET): started 12-26 on his "sawrm it", PC run owed ([[campaign-rehearsal-build]]). 14 one whole stand-in
+read by the bridge): DONE 12-26, started on his "sawrm it" ([[dm-stopped-build]]). 13 rehearse campaign mode once (last campaign DM turn 2026-11-20 02:04 ET): started 12-26 on his "sawrm it", PC run owed ([[campaign-rehearsal-build]]). 14 one whole stand-in
 fight on Sonnet (`fight-night.mjs`; last was 12-15). 15 one sandbox evening for the 14 looks he owes. 16 empty the bin and
 old test chat (world data 87 MB: chat 26, actors 23). 17 a ten-minute join test by Sable and Riki. 18 repeat the quiet
 player reminder (`spotlight.py` tells it once, never after a moment). 19 four wrong record lines. 20 the 29 practice
