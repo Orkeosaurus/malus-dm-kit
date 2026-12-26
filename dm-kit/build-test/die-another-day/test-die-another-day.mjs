@@ -8,8 +8,8 @@
 // player in the game from a headless Edge (magic/pc-lib.mjs). The engine is quiet (its lines stay in Foundry, no DM turn)
 // and its dice are set to miss, so nobody is hurt.
 //   1  how far: beside a foe two squares wide the In view block, the roster and the DM Helper's status say "in reach"
-//   2  one turn for all: "> Combat: next" onto the foe tells the DM it is the foe's turn; a foe's "> Attack:" written while
-//      the tracker stands on the PC moves it on only once that PC's player is done
+//   2  one turn for all: "> Combat: next" onto the foe tells the DM it is the foe's turn, and that its Action is made if it
+//      struck early; a foe's "> Attack:" written while the tracker stands on the PC moves it on only once that PC's player is done
 //   3  Die Another Day by its line: a plain "fate -1" is refused in a fight; then the point, the Death wound and the dead
 //      mark come off, the PC leaves the tracker, an attack and named harm at them are refused, a second point too, "> Combat:
 //      add" leaves them out, the foe's sheet does not name them; "undo" gives the point back and lets them in again
@@ -130,16 +130,18 @@ async function checks() {
   let lines = await run(ATTACK);
   let after = await tracker();
   check(t.up === after.up && after.up !== FOE, `2. with ${PC}'s player silent, the foe's attack leaves the turn theirs`, { before: t, after });
-  await turnTo("pc");
-  await say("done");
-  await sleep(2500);
-  t = await tracker();
-  if (t.up !== FOE) {
+  // the foe struck while the Round's last fighter still acted: that blow was its Action of the Round that begins with it
+  for (const [when, said] of [["struck early", `It is ${FOE}'s turn, and its Action this Round is made: no second one.`], ["not struck yet", `It is ${FOE}'s turn: play it.`]]) {
+    await turnTo("pc");
+    await say("done");
+    await sleep(2500);
+    t = await tracker();
+    if (t.up === FOE) { info(`2. ${when}: the player's "done" moved the tracker by itself: the bare "> Combat: next" is not tried`); continue; }
     lines = await run("> Combat: next");
-    check((await tracker()).up === FOE, `2. "> Combat: next" after "done" reaches ${FOE}`, await tracker());
-    check(lines.some((l) => l.includes(`It is ${FOE}'s turn: play it.`)), "2. and the DM is told whose turn it is", lines);
-    check(!lines.some((l) => /Code told the blows/.test(l)), "2. with no word of blows that never were", lines);
-  } else info('2. the player\'s "done" moved the tracker by itself: the bare "> Combat: next" is not tried');
+    check((await tracker()).up === FOE, `2. ${when}: "> Combat: next" after "done" reaches ${FOE}`, await tracker());
+    check(lines.some((l) => l.includes(said)), `2. ${when}: the DM is told "${said}"`, lines);
+    check(!lines.some((l) => /Code told the blows/.test(l)), `2. ${when}: no word of blows that never were`, lines);
+  }
   await turnTo("pc");
   await inPlayer(async (id) => { const a = game.actors.get(id), t = await a.setupSkill("Perception", { skipDialog: true, fields: { rollMode: "publicroll" } }); await t.roll(); return true; }, ids.pc);
   await sleep(2500);
