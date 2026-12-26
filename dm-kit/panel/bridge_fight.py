@@ -261,7 +261,10 @@ class FightPart:
         path = FD.log_path(B.LOGDIR, self.mode, desk.t0)
         try:
             FD.write_log(path, self.mode, desk.brief, hist, said, report, calls=list(desk.calls.values()))
-            rel = os.path.relpath(path, B.DM_DIR)
+            try:
+                rel = os.path.relpath(path, B.DM_DIR)
+            except ValueError:                    # the log is on another drive than the kit: its whole path
+                rel = path
         except Exception as e:
             B.log(f"fight log not written: {e!r}")
             rel = None

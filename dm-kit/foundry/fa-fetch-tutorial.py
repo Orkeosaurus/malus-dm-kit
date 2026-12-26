@@ -5,7 +5,7 @@ Free FA content, personal use. Source list = ASSETS below (FA cloud paths, no ex
 import os, sys, urllib.parse, urllib.request
 
 BASE = "https://r2-public.forgotten-adventures.net/assets/free_assets/"
-OUT = os.path.expandvars(r"%LOCALAPPDATA%\FoundryVTT\Data\assets\fa-free")
+OUT = r"B:\Malus\FoundryVTT\Data\assets\fa-free"
 C = "!Core_Settlements/"
 ASSETS = [
     C + "Textures/Stone_Floors/Cobblestone_A_Dirt1",

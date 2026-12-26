@@ -19,8 +19,9 @@ sailing boat at sea. A steam engine steers by Trade (Engineer) there, a Dwarf sh
 
 **Owned sheets:** EiS land sheets have T, Wounds, Carries, price, motive power only: Length 0 or empty (the system reads
 Size Tiny), no Move, no roles, grey stand-in picture, 1x1 token, unlinked. Sea of Claws boats carry Sail/Oars Move and
-crew, Man, hit location table, roles, crew tests, a drawn ship picture, linked. Its Patrol Boat SHEET (T40 W75 390 GC)
-is wrong against its own printed table and DotR (T60 W120 655 GC).
+crew, Man, hit location table, roles, crew tests, a drawn ship picture, linked. Its Patrol Boat SHEET stores
+W75 c125 390 GC, and its traits (Armoured 2, Sturdy 2) raise them to the printed W120 c80 655 GC by themselves: never write the
+printed numbers on it (read on the PC 12-25). Its picture is a round badge, a ship from the side, so it shows no heading.
 
 **Traps:** the Sea of Claws module, on ANY new vehicle actor: swaps the grey stand-in picture for a ship's
 (`preCreateActor`), and in EVERY window opens a "add roles and tests?" dialog when the sheet has no role or test item

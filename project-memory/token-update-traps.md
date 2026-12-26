@@ -27,6 +27,13 @@ Learned in the six PC runs of driven vehicles Build 1 (12-24, [[vehicles-b1-buil
 - **A Condition coming off fires `updateActiveEffect` first** (written down to 0, then deleted), so code that acts on "Broken was
   updated" acts as it ends (#131 B2: a calmed horse bolted again). Act only when `conditionValue` went up (`vehicle-wreck.js` `grew`).
 - **`createEmbeddedDocuments` can hand documents back in another order** than asked: find them by name or type, not by place.
+- **New options for each token move:** Foundry writes the move on the options object once, so one object used for two moves of a
+  token throws "Cannot redefine property" (#131 B3).
+- **A linked sheet is one body for every token of it:** the DM's two skiffs shared their Wounds. What the DM may cast twice is unlinked.
+- **A Critical's item changes the sheet by its own effect** (Sea of Claws' "Mast Shattered" sets the sail's Move to 0), and the table's
+  row is random: a test takes such items off before its next step.
+- **A Gamemaster window coming in takes the table over at once, 25-30 s before it is ready** (12-25): presses in between are lost, and
+  a switch set in the login that was the table stays on there. Start a PC test with the windows settled; put switches back in both.
 - An NPC with no advances in Drive rolls a Drive Test for its Turn's driving too, so a PC test's set dice need one more.
 - A sheet put in the Build bin keeps its flags under `buildBin`: find a binned one by its id.
 - The Encumbrance penalty on a vehicle is a plain number (28 for -28).

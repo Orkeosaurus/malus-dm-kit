@@ -1,7 +1,7 @@
 When: looking back at exactly what happened (who rolled what, the order of events).
 # The action log (from the guide)
 Foundry writes a line for every action in the world to
-`C:\Users\daldr\AppData\Local\FoundryVTT\Data\malus-log\`, one file per Foundry load
+`B:\Malus\FoundryVTT\Data\malus-log\`, one file per Foundry load
 (`YYYY-MM-DD_HHMM.md`, `_part2` etc. past 2000 lines), updated a few seconds after each change.
 Each line has the PC's local time and who did it: chat and whispers, every test with roll,
 target, SL and outcome, token moves (in yards), tokens placed/hidden/removed, doors, lights,
