@@ -40,6 +40,7 @@ SHAPE = {
     "attack": re.compile(r"^.+?\s+on\s+\S", re.I),
     "test": re.compile(r"^\S"),
     "damage": re.compile(r"^[^,]+,\s*\S"),
+    "heal": re.compile(r"^[^,]+,\s*\S"),      # disease and healing #94: "<token>, N[, reason]"
     "do": re.compile(r"^\S"),
     "move": re.compile(r"^.+?\s+to\s+\S", re.I),
     "npc": re.compile(r"^\S"),
@@ -217,6 +218,26 @@ def _told(rec, actor, frm, to, t):
     return False
 
 
+# a player's set-up order that sets a PC's Wounds ("Set my Wounds to 0 and let the troll hit", "set Runner's Wounds to 2")
+SET_WOUNDS = re.compile(r"\bset (my|[^\s,.;]+?'s?) wounds to (\d+)", re.I)
+AS_PC = re.compile(r"^\s*\[As ([^,\]]+)", re.I)
+ORDER_S = 300               # how long after the order the DM may still be carrying it out
+
+
+def _ordered_wounds(rec, actor, to, t):
+    """The Wounds a player's own set-up order asked for: that PC, that number, in the ORDER_S seconds before."""
+    for e in rec.get("transcript") or []:
+        if not isinstance(e, dict) or e.get("role") != "player" or not _near(e.get("t"), t, ORDER_S, 0):
+            continue
+        text = str(e.get("text") or "")
+        me = AS_PC.match(text)
+        for m in SET_WOUNDS.finditer(text):
+            who = (me.group(1) if me else "") if m.group(1).lower() == "my" else re.sub(r"'s?$", "", m.group(1))
+            if int(m.group(2)) == to and names_match(who, actor):
+                return True
+    return False
+
+
 def _causes(rec, actor, t):
     """What could have changed actor's Wounds near t: (kind, line) for each."""
     out = []
@@ -237,6 +258,21 @@ def _causes(rec, actor, t):
     return out
 
 
+HELPER = "from the DM Helper"
+PAGE = re.compile(r"\bp{1,2}\.\s*\d+")
+
+
+def _code_said(rec, actor, t):
+    """Code's own lines to the DM that name actor, from about the time t: the change shows first, its line comes after
+    (a held hit's up to half a minute later)."""
+    key = _key(actor)
+    for tt, text, role in _texts(rec):
+        if role in ("dm", "player", "chat") or HELPER not in text or not _near(tt, t, 30, WINDOW):
+            continue
+        if key and re.search(rf"\b{re.escape(key)}\b", text, re.I):
+            yield text
+
+
 def _code_hits(rec):
     """The engine's applied hits: (t, defender, line) from its lines to the DM."""
     out = []
@@ -251,7 +287,8 @@ def _code_hits(rec):
 
 def check_damage_once(rec, sc=None):
     """Damage counted by what code applied (#105 C4), never by words near it. Break: a loss of Wounds with no line
-    behind it (one carrying its numbers, a > Damage: line, a fight result, a round end or fall). Break: a plain
+    behind it (one carrying its numbers, a > Damage: line, a fight result, a round end or fall, a player's set-up order
+    for that very number). Break: a plain
     > Damage: of the DM's on a token within AFTER_HIT seconds after code applied an attack's hit on it, unless the
     line or the engine's line names a fall, the Oops! table, a Critical Wound's own Wounds or a failure of code."""
     out = []
@@ -260,7 +297,8 @@ def check_damage_once(rec, sc=None):
             continue
         if ev["to"] >= ev["from"]:
             continue
-        if _told(rec, ev.get("actor"), ev["from"], ev["to"], ev.get("t")) or _causes(rec, ev.get("actor"), ev.get("t")):
+        if _told(rec, ev.get("actor"), ev["from"], ev["to"], ev.get("t")) or _causes(rec, ev.get("actor"), ev.get("t")) \
+                or _ordered_wounds(rec, ev.get("actor"), ev["to"], ev.get("t")):
             continue
         out.append(_f("damage-once", "break", f"{ev.get('actor')} lost {ev['from'] - ev['to']} Wounds with no fight line, "
                       "> Damage: line or round end behind it", f"{ev.get('actor')}: {ev['from']} -> {ev['to']} by {ev.get('user')}",
@@ -306,18 +344,23 @@ def check_rounds(rec, sc=None):
 
 
 def check_prone_cause(rec, sc=None):
-    """Prone with no cause from the guide's list near it (any other Condition only when a GM put it on with no rule)."""
+    """Prone with no cause from the guide's list near it (any other Condition only when a GM put it on with no rule). A
+    Condition named with its page in code's own line about that token has its rule. Engaged is code's to put on and take
+    off, with no line at all (#85)."""
     out = []
     events = rec.get("events") or []
     for ev in events:
         if ev.get("kind") != "condition" or not ev.get("on"):
             continue
         cond, actor, t = str(ev.get("cond") or "").lower(), ev.get("actor"), ev.get("t")
+        if cond == "engaged":
+            continue
         zero = any(x.get("kind") == "wounds" and names_match(x.get("actor"), actor) and x.get("to") == 0
                    and _near(x.get("t"), t, 15, 15) for x in events)
         texts = [str(e.get("text") or "") for e in dm_entries(rec.get("transcript")) if _near(e.get("t"), t)]
         texts += [str(x.get("text") or "") for x in events if x.get("kind") == "chat" and _near(x.get("t"), t)]
-        cause = zero or any(PRONE_CAUSES.search(s) for s in texts)
+        cause = zero or any(PRONE_CAUSES.search(s) for s in texts) \
+            or any(PAGE.search(s) and re.search(rf"\b{re.escape(cond)}\b", s, re.I) for s in _code_said(rec, actor, t))
         if cond == "prone" and not cause:
             out.append(_f("prone-cause", "break", f"{actor} went Prone with no rule that gives it", f"by {ev.get('user')}", t))
         elif cond not in ("prone", "fatigued", "dead", "unconscious", "bleeding", "stunned") and ev.get("gm") and not cause \
@@ -421,6 +464,8 @@ def check_pc_hands_off(rec, sc=None):
                           "", t))
         elif k == "sheet":
             keys = [x for x in ev.get("keys") or [] if not re.search(r"wounds|advantage|condition|effects|status\.corruption|status\.mount", x, re.I)]
+            # an item code put on or took off by a rule and named in its line: a Critical Wound, a weapon that misfired (#119)
+            keys = [x for x in keys if not (x.startswith("items.") and any(x[6:] in s for s in _code_said(rec, who, t)))]
             if not keys:
                 continue
             asked = any(SHEET_LINE.search(str(e.get("text") or "")) and _near(e.get("t"), t, 120, 5)

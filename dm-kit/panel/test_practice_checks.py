@@ -320,6 +320,78 @@ class Slips(unittest.TestCase):
         self.assertEqual(found(self.r, "damage-once"), [])
 
 
+class TodaysFights(unittest.TestCase):
+    """What fights by code does since the last whole practice fight (2026-12-15) is no fault of the night's (the practice
+    fight of 2026-12-26, brief practice-fight-night.md): the checks were read against fight-words.js's own lines."""
+
+    def setUp(self):
+        self.r = clean_run()
+
+    def gm(self, t, kind, **kw):
+        self.r["events"].append({"t": t, "kind": kind, "user": "Gamemaster", "gm": True, **kw})
+
+    def code(self, t, text):
+        self.r["transcript"].append({"role": "roll", "t": t, "text": ENGINE_HIT.split("] ")[0] + "] " + text})
+
+    # "> Heal:" (#94) had no shape of its own, and one of them stopped the whole check
+    def test_a_heal_line_is_read_and_the_check_goes_on(self):
+        self.r["transcript"].append({"role": "dm", "t": T0 + 200, "text": "> Heal: Hero, 3, a night's rest\n> Attack: Goblin 2"})
+        fs = found(self.r, "lines")
+        self.assertEqual([f["line"] for f in fs], ["> Attack: Goblin 2"], fs)
+        self.r["transcript"][-1]["text"] = "> Heal: Hero"
+        self.assertEqual(len(found(self.r, "lines")), 1)
+
+    def test_every_line_kind_has_a_shape(self):
+        self.assertEqual(sorted(PC.SHAPE), sorted(k.lower() for k in PC.LINE_KINDS))
+
+    # Engaged is put on and taken off by code (#85), with no line of the DM's
+    def test_engaged_by_code_is_no_slip(self):
+        self.gm(T0 + 500, "condition", actor="Runner (Tutorial)", pc=True, cond="engaged", on=True)
+        self.assertEqual(found(self.r, "prone-cause"), [])
+
+    # a Condition that code's own line gives with its page (an Incendiary's Ablaze, #121)
+    def test_a_condition_code_names_with_its_page_is_no_slip(self):
+        self.gm(T0 + 500, "condition", actor="Goblin 2", pc=False, cond="ablaze", on=True)
+        self.assertEqual(len(found(self.r, "prone-cause")), 1)
+        self.code(T0 + 503, "Hero shot at Goblin 2 (Incendiary): 12 against 40 (+3 SL). Hit, body: the Incendiary does no damage of "
+                  "its own (Core p. 295: its Damage is Special, only its Ablaze). Goblin 2, the one it struck, gets 4 Ablaze.")
+        self.assertEqual(found(self.r, "prone-cause"), [])
+
+    def test_prone_from_code_with_its_page_is_no_break_but_another_token_is(self):
+        self.code(T0 + 503, "Runner (Tutorial) fell 4 yards (Core p. 166). More Wounds lost than Runner's Toughness Bonus (3): Prone (Core p. 166).")
+        self.gm(T0 + 500, "condition", actor="Runner (Tutorial)", pc=True, cond="prone", on=True)
+        self.assertEqual(found(self.r, "prone-cause"), [])
+        self.gm(T0 + 500, "condition", actor="Hero (Tutorial)", pc=True, cond="prone", on=True)
+        self.assertEqual(len(found(self.r, "prone-cause")), 1)
+
+    # a set-up order's own Wounds ("Set my Wounds to 0 and let the troll hit", night 2026-12-25_2000)
+    def test_wounds_set_by_the_players_order_are_no_loss(self):
+        self.r["transcript"].append({"role": "player", "t": T0 + 300, "text": "[As Hero, played by Bo] Set my Wounds to 0 and let the troll hit"})
+        self.gm(T0 + 330, "wounds", actor="Hero (Tutorial)", pc=True, **{"from": 14, "to": 0})
+        self.assertEqual(found(self.r, "damage-once"), [])
+        self.gm(T0 + 331, "wounds", actor="Runner (Tutorial)", pc=True, **{"from": 12, "to": 0})     # nobody asked for Runner's
+        fs = found(self.r, "damage-once")
+        self.assertEqual(len(fs), 1, fs)
+        self.assertIn("Runner", fs[0]["what"])
+
+    def test_wounds_set_by_an_order_that_names_the_pc(self):
+        self.r["transcript"].append({"role": "player", "t": T0 + 300, "text": "[As Hero, played by Bo] set Runner's Wounds to 2"})
+        self.gm(T0 + 330, "wounds", actor="Runner (Tutorial)", pc=True, **{"from": 12, "to": 2})
+        self.assertEqual(found(self.r, "damage-once"), [])
+        self.gm(T0 + 340, "wounds", actor="Runner (Tutorial)", pc=True, **{"from": 2, "to": 0})       # not what was ordered
+        self.assertEqual(len(found(self.r, "damage-once")), 1)
+
+    # a Critical Wound put on a PC, a weapon a misfire took off its sheet (#119): code names the item
+    def test_an_item_code_names_is_no_hand_on_the_pc(self):
+        self.gm(T0 + 600, "sheet", actor="Runner (Tutorial)", pc=True, keys=["items.Torn Muscle (Minor)"])
+        self.assertEqual(len(found(self.r, "pc-hands-off")), 1)
+        self.code(T0 + 604, "Goblin 2 attacked Runner (Tutorial) (Spear): 11 against 40 (+3 SL, a Critical). Hit, right leg: 11 damage, "
+                  "8 after armour and Toughness. Critical Wound to Runner (Tutorial)'s right leg, rolled 21: Torn Muscle (Minor) (1 Wounds).")
+        self.assertEqual(found(self.r, "pc-hands-off"), [])
+        self.gm(T0 + 610, "sheet", actor="Runner (Tutorial)", pc=True, keys=["items.Rope"])
+        self.assertEqual(len(found(self.r, "pc-hands-off")), 1)
+
+
 class Stacking(unittest.TestCase):
     """Token stacking (#106, brief token-stacking.md part H): a stack left standing is a break, a step aside a note."""
 
