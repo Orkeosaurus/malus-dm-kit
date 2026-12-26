@@ -111,5 +111,11 @@ build; the originals of the nine folders (7.5 GB) were still on it as `<name>.ol
 and 31 old test folders in C:'s Temp are gone; the narrator module, linked from inside the old Foundry folder, kept all its
 212 files; Foundry stayed up. Free: B: 54.3, C: 24.8, J: 104.2 GB.
 
-**Still owed: `--claude`** (FoundryMCP, the clone, Claude Code's records), once the PC tests queued in other threads are done
-and Dustin quits the Claude app. Then `check-world.mjs --save` first: sandbox tests change the counts it compares.
+**`--claude`, 11:53 PM ET, the app quit by Dustin: END CHECK, two of three.** FoundryMCP (31,835 files, 0.58 GB, 3 links) and
+Claude Code's records (1,095 files, 2.12 GB) are on J: with links at the old places. `repos` was refused ("a program still
+holds it"): the app was open again three seconds after it closed. What the run taught:
+
+- The Foundry MCP backend (`backend-main.js`) outlives the app while a Foundry window is connected to it, so it is no sign of
+  the app; the run ends the MCP servers itself.
+- A clone needs no closed app, only a moment with no program in it. **`--wait`** copies it beforehand and tries the rename
+  every two seconds for a day; Windows refuses it while any program stands in the folder, and then nothing has changed.

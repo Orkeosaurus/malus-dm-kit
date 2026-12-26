@@ -13,7 +13,8 @@ const line = (ok, what) => { if (!ok) bad++; console.log(`${ok ? "PASS" : "FAIL"
 
 const ASK = `(async () => {
   const count = {};
-  for (const c of game.collections) if (c.documentName !== "ChatMessage" && c.documentName !== "Setting") count[c.documentName] = c.size + (c.invalidDocumentIds?.size ? " and " + c.invalidDocumentIds.size + " unreadable" : "");
+  const moving = ["ChatMessage", "Setting", "FogExploration"];            // the game writes chat and settings; fog is what this window has seen
+  for (const c of game.collections) if (!moving.includes(c.documentName)) count[c.documentName] = c.size + (c.invalidDocumentIds?.size ? " and " + c.invalidDocumentIds.size + " unreadable" : "");
   count.modulesOn = game.modules.filter((m) => m.active).length;
   count.packs = game.packs.size;
   const get = async (url) => { try { const r = await fetch(foundry.utils.getRoute(url), { cache: "no-store" }); return r.status; } catch (e) { return String(e.message); } };
