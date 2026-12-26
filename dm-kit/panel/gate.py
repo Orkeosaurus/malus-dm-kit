@@ -16,10 +16,10 @@ The verdict comes from ONE warm Haiku process (Warm: stream-json, no tools, no M
 empty folder beside the DM kit) with dm-kit/hand/gate.md, the how-to sheet and the request list as its instructions.
 A fresh one is started in the background and swapped in after SWAP_VERDICTS verdicts or SWAP_TOKENS tokens. A verdict
 later than VERDICT_SECONDS, an error or anything off the menu: the line goes to the DM. Code checks every verdict
-(settle()): TALK on an in-character line, on a question or on an answer to what the DM asked is DM; a DO off the list, or a sheet read for someone with no character, is
-DM; music asked from a login that isn't the table's own gets a HELP line that says why and where their own volume
-slider is; a HELP over HELP_WORDS words is CLERK; nothing that needs Foundry is kept from the DM when nobody is there
-to post it.
+(settle()): TALK on an in-character line, on a question or on an answer to what the DM asked is DM; a DO off the list,
+or a sheet read for someone with no character, is DM; music asked from a login that isn't the table's own gets a HELP
+line that says why and where their own volume slider is; a HELP over HELP_WORDS words is CLERK; nothing that needs
+Foundry is kept from the DM when nobody is there to post it.
 
 What it reads per line (prompt()): who typed it and which PC they play, the door, the line, the end of the DM's last
 public reply, the last three public table lines, one line of state. Never a whisper, a hidden line, a card or a
@@ -137,14 +137,21 @@ def asked_by_name(last_dm, names):
     return bool(q) and any(TH.name_in(n, q) for n in names if n and str(n).strip())
 
 
+ALL = re.compile(r"\b(?:you (?:all|both|two|three|four)|(?:all|each|any|both|which|the rest) of you|(?:every|any)(?:one|body))\b",
+                 re.I)
+
+
 def asked_table(last_dm, names, others=()):
     """The DM's last reply asked this player something, or the whole table: a paragraph of it with a question names them, or
-    names nobody else (others: the other players and their PCs). Lines of table business ("> ") count too."""
+    puts it to nobody else (others: the other players and their PCs): "Brakka, the door is open. What do you do?" and "What
+    does Brakka do?" are his, "Brakka stands at the door. What do you all do?" is everybody's. Lines of table business
+    ("> ") count too."""
+    names, others = ([str(n).strip() for n in x if n and str(n).strip()] for x in (names, others))
     for para in re.split(r"\n\s*\n", TH.render_public(last_dm or "")):
-        if "?" not in para:
-            continue
-        if any(TH.name_in(n, para) for n in names if n and str(n).strip()) or \
-                not any(TH.name_in(n, para) for n in others if n and str(n).strip()):
+        put = " ".join(re.findall(r"[^.!?…\n]*\?", para))
+        his = [rf"(?:^|[.!?…)>]|\band)\W*{re.escape(n)}\s*[,:]" for n in others]
+        if put and (ALL.search(put) or any(TH.name_in(n, para) for n in names) or not (
+                any(TH.name_in(n, put) for n in others) or any(re.search(h, para, re.I | re.M) for h in his))):
             return True
     return False
 
@@ -165,21 +172,29 @@ STOP = re.compile(
     r"(?:\W+(?:please|pls|now|here|there|guys|everyone|(?:for )?a (?:sec|second|minute|moment|bit)))*\W*$"
     r"|\b(?:stop|pause|end|finish|quit|leave it)\b(?: \w+){0,2}? (?:here|there|tonight|for (?:tonight|today|now|the (?:night|evening)|"
     r"a (?:bit|minute|moment|sec|while))|(?:the|this|our) (?:session|game|night|evening))\b"
-    r"|\bwrap(?: \w+)? up\b|\bcall it (?:a (?:night|day)|here|there|quits)\b"
-    r"|\b(?:take|have|need|want|grab|time for) (?:\w+ ){0,3}(?:break|breather|time ?out)\b"
+    r"|\bwrap(?: \w+)? up\b|\bcall(?:ing)? it (?:a (?:night|day)|here|there|quits)\b|\blet'?s call it\W*$"
+    r"|\bdone for (?:tonight|today|now|the (?:night|evening))\b"
+    r"|^\W*(?:(?:quick|short|smoke|food|tea|coffee|toilet|bio|ok|guys)\W+)*break(?: time)?"
+    r"(?:\W+(?:guys|everyone|please|pls|now|all|anyone))*\W*$"
+    r"|\btake (?:5|five|10|ten)(?: (?:guys|everyone|mins?|minutes))*\W*$"
+    r"|\b(?:time|want|wanna|like|love|gonna|going)(?: to)? (?:stop|pause|quit)(?: (?:now|here|soon|please|pls|guys))*\W*$"
+    r"|\b(?:take|have|need|want|grab|time for) (?:\w+ ){0,3}(?:break|breather|time ?out)\b(?! (?:the|an?|it|my|his|her|their|into|through|down)\b)"
     r"|\bneed (?:a|an|one|two|five|ten|\d+) (?:minutes?|mins?|moment|sec(?:ond)?s?)\b"
     r"|\b(?:have|need|got|had) to (?:go|leave|run|stop|drop|log off|head (?:out|off))(?: (?:now|soon|guys|everyone|all|sorry))*\W*$"
     r"|\bgotta (?:go|leave|run|stop|drop)(?: (?:now|soon|guys|everyone|all|sorry))*\W*$"
     r"|\bthat'?s (?:it|all|enough) for (?:me|us|today|tonight|now)\b|\blog(?:ging)? off\b"
     r"|\b(?:skip|stop|cut)(?: \w+){0,2} (?:scene|part|bit)\b|\bfade to black\b", re.I)
 OWN_TURN = r"(?:my|our|your|his|her|their|the \w+['’]?s?|\w+['’]s) (?:turn|go)\b"
-TURN = re.compile(r"\bwho(?:se|['’]?s) (?:\w+ )?(?:turn|go)\b|\bwho(?:['’]?s| is)? ?(?:goes|acts|moves)? ?(?:next|up)\b"
+HOW_TO = re.compile(r"^\W*(?:\w+\W+)?how (?:do|can|to|would)\b", re.I)       # ("how do i log off": the how-to sheet has it)
+TURN = re.compile(r"\bwho(?:se|['’]?s) (?:\w+ )?(?:turn|go)\b"
+                  r"|\bwho(?:['’]?s| is)? ?(?:goes|acts|moves)? ?(?:next|up)\b(?! (?:to|on|at|in|against|there|the)\b)"
                   rf"|\bis it\b[^?]{{0,20}}\b{OWN_TURN}|\bam i (?:up|next)\b"
                   r"|^\W*(?:(?:ok|so|wait|and)\W+)*my (?:turn|go)(?: (?:now|yet|again))*\W*$", re.I)
 FILLER = re.compile(r"^\W*(?:(?:so|and|but|ok|okay|wait|um+|uh+|hm+|sorry|hey|well|oh|guys|everyone)\b\W*)+", re.I)
 ASKS = re.compile(r"^(?:how|what|where|why|who|which|whose)\b(?! (?:an?\b|the (?:hell|heck|fu)))"
                   r"|^(?:is|are|am|can|could|do|does|did|should|would|will|may|has|have|was|were) (?:i|we|you|he|she|it|they|the|"
                   r"that|this|those|these|there|my|our|your|his|her|their|any\w*|some\w*)\b"
+                  r"|^(?:any|some)(?:one|body) (?:know|got|have|has|remember|else|see)\b"
                   r"|\b(?:am|are|do|did|can|could|should|must) (?:i|we)\b"
                   r"|\b(?:not sure|no idea|any ideas?|unsure|dunno|don['’]?t know|wondering|confused)\b", re.I)
 ANSWER_WORDS = 4           # a first line this long after the DM asked is an answer; a shorter one ("lol", "haha nice") may be held
@@ -192,9 +207,10 @@ def asks(line):
 
 
 def spoken_to(line, names):
-    """The line is one player's word to another ("Kim, you want a coffee?", "did you see that, Kim?"): it opens or ends on
-    their name. Table talk, question or not."""
-    return any(re.search(rf"^\W*(?:(?:hey|hi|yo|oi|ok|haha|lol)\W+)?{n}\b|,\s*{n}\W*$", str(line or ""), re.I)
+    """The line is one player's word to another ("Kim, you want a coffee?", "Kim did you see that", "did you see that, Kim?").
+    Table talk, question or not. "Kim is down, can we help?" and "Kim and I go in" only tell of them."""
+    return any(re.search(rf"^\W*(?:(?:hey|hi|yo|oi|ok|haha|lol)\W+)?{n}(?:\s*[,:!?]|\s+(?:(?:are|do|did|can|could|will|would|have) )?"
+                         rf"(?:you|u|ya)\b|\W*$)|,\s*{n}\W*$", str(line or ""), re.I)
                for n in (re.escape(str(x).strip()) for x in names if x and str(x).strip()))
 
 
@@ -207,7 +223,8 @@ def straight(line, asked_first=False):
         return "the session's start"
     if W.NAMES_DM.search(str(line or "")):
         return "names the DM"
-    if STOP.search(str(line or "")) and not MUSIC.search(str(line or "")):
+    stop = STOP.search(str(line or ""))
+    if stop and not MUSIC.search(stop.group(0)) and not HOW_TO.search(line):
         return "asks to stop"
     if TURN.search(str(line or "")):
         return "asks whose turn it is"
@@ -401,7 +418,8 @@ def failed(d):
 
 def sort_line(gate, straight_why, ask_prompt, door, asker, reqs, mode, can_post=True, **said):
     """One line's verdict: code's straight-through reason, else the warm process's verdict checked by settle() (said: its
-    line, asked and others), else a failure (the DM). ask_prompt() builds the prompt only when the gate is asked. -> (verdict dict, answer, ms)."""
+    line, asked and others), else a failure (the DM). ask_prompt() builds the prompt only when the gate is asked.
+    -> (verdict dict, answer, ms)."""
     if straight_why:
         return {"verdict": "DM", "why": straight_why}, None, 0
     if not gate.ready():

@@ -142,10 +142,13 @@ class TestStraightThrough(unittest.TestCase):
         """The campaign rehearsal of 2026-12-26: a player's wish to stop was held as table talk."""
         for line in ["pause", "Pause please", "stop.", "can we stop here for tonight?", "lets take a break", "i need five minutes",
                      "I have to go", "gotta run guys", "that's it for me tonight", "let's call it a night", "lets end the session here",
-                     "can we wrap up soon", "time to stop for the night", "need a quick break"]:
+                     "can we wrap up soon", "time to stop for the night", "need a quick break",
+                     "im done for tonight", "im calling it a night", "lets call it", "break time", "quick break guys", "let's take 5",
+                     "time to stop", "I'd like to stop now", "lets stop here for tonight, great music"]:
             self.assertEqual(G.straight(line), "asks to stop", line)
         for line in ["stop the music please", "pause the song", "brb, getting a drink", "lol", "that broke my heart",
-                     "how do i stop bleeding", "next"]:
+                     "how do i stop bleeding", "next", "how do i log off", "how do i take a break in the panel", "stop the music for tonight",
+                     "I want to break the door", "that took 5 minutes", "i call it the Beast"]:
             self.assertNotEqual(G.straight(line), "asks to stop", line)
 
     def test_whose_turn_is_never_asked(self):
@@ -163,6 +166,24 @@ class TestStraightThrough(unittest.TestCase):
         self.assertTrue(G.asked_table("What did you like best tonight?", ["Kim"], ["Dana"]))  # everyone
         self.assertTrue(G.asked_table("> (OOC) What tone do you want?", ["Kim"], ["Dana"]))   # a line of table business too
         self.assertFalse(G.asked_table("The lamp gutters.", ["Kim"], ["Dana"]))
+        for text in ("Brakka stands at the door, listening. What do you all do?", "Brakka is through the gap. What do you do?"):
+            self.assertTrue(G.asked_table(text, ["Kim"], ["Dana", "Brakka"]), text)         # told of, not asked
+        for text in ("Brakka, the door is open. What do you do?", "The door is open. What does Brakka do?",
+                     "> (OOC) Dana: the door is open. Do you go in?"):
+            self.assertFalse(G.asked_table(text, ["Kim"], ["Dana", "Brakka"]), text)
+
+    def test_a_question_without_its_mark(self):
+        for line in ("anyone know what we roll here", "so what do we roll", "is it raining still"):
+            self.assertTrue(G.asks(line), line)
+        for line in ("anyone but the miller", "what a night", "somebody stole my dice lol"):
+            self.assertFalse(G.asks(line), line)
+
+    def test_one_players_word_to_another(self):
+        for line in ("Dana, you want a coffee?", "Dana you want a coffee?", "hey Dana did you see that?", "did you see that, Dana?", "Dana?"):
+            self.assertTrue(G.spoken_to(line, ["Dana", "Brakka"]), line)
+        for line in ("Brakka is bleeding out, can we help him?", "Brakka's down, what do we do now?", "Brakka and I go through the door together",
+                     "what does Brakka see?", "can we help Brakka"):
+            self.assertFalse(G.spoken_to(line, ["Dana", "Brakka"]), line)
         self.assertFalse(G.asked_table("", ["Kim"], []))
 
 

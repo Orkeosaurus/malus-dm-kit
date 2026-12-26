@@ -1012,6 +1012,7 @@ class Desk(DeskCase):
         c = dict(B.cfg(), alerts_on=True, min_gap_seconds=0, quiet_minutes=5)
         self.d.sched.activity(now - 301)
         self.d.sched.last_reply_end = now - 301
+        self.d.sched.add(["Thug 1 is down to 0 Wounds."], now - 100, busy=False)     # held for the DM, and holds no nudge back
         n = len(self.desks()[0].prompts)
         with mock.patch.dict(B.TABLE, {"seen": now, "mode": None, "paused": False}):
             self.d.tick(now, c)

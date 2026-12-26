@@ -210,11 +210,7 @@ class EyesPart:
         idle = not self.busy and self.inbox.empty()
         if idle and self.refresh_due(now, rc or RF.load_config(B.REFRESH_CONFIG)):
             return
-        if B.TABLE.get("mode") and B.TABLE["mode"] != self.mode:
-            return       # the table is on the other mode's scene: this conversation's nudges and alerts wait
-        alive = now - B.TABLE["seen"] < B.TABLE_ALIVE_SECONDS
-        kind = self.sched.decide(now, c, idle=idle, live=self.live(), paused=B.TABLE["paused"], table_alive=alive,
-                                 table_state=self.state.get("table_state", "play"))
+        kind = self._due(now, c, idle)
         if kind == "quiet" and self.quiet_checking:
             return                                  # a check for this lull is still out
         told = self._silence_nudge(now) if kind == "quiet" else ""
@@ -225,7 +221,7 @@ class EyesPart:
         if kind == "quiet" and self.nudge_desk_on():
             prev = self.sched.last_turn             # the roll desk writes the nudge itself (Build 2, decision 5)
             self.sched.fired(kind, now)
-            self.inbox.put(("nudgedesk", {"t": now, "prev": prev, "minutes": c["quiet_minutes"]}))
+            self.inbox.put(("nudgedesk", {"t": now, "prev": prev}))
             return
         if kind == "alert" and self._watch_take(now):
             return                                  # the roll desk tells the watch (Build 2, decision 6)
@@ -246,14 +242,42 @@ class EyesPart:
             return [(W.who_name(e.get("author")), e.get("text") or "") for e in self.events
                     if e.get("kind") == "chat" and not e.get("machine")]
 
-    def _silence_nudge(self, now):
-        """The nudge a silence gets with nobody asked whether it is one (#142), or "": a fight that waits on somebody's
-        turn (Foundry's tracker), and a question of the DM's that ten minutes have not answered, unless the players
-        have been talking to each other."""
-        mins = W.minutes(self.sched.silence(now))
+    def _due(self, now, c, idle, alerts=True):
+        """The unprompted turn that is due now (Scheduler.decide), or None. A table nobody is at gets no nudge: its
+        silence counts from when somebody is back."""
+        if B.TABLE.get("mode") and B.TABLE["mode"] != self.mode:
+            return None  # the table is on the other mode's scene: this conversation's nudges and alerts wait
+        kind = self.sched.decide(now, c, idle=idle, live=self.live(), paused=B.TABLE["paused"],
+                                 table_alive=now - B.TABLE["seen"] < B.TABLE_ALIVE_SECONDS,
+                                 table_state=self.state.get("table_state", "play"), alerts=alerts)
+        if kind == "quiet" and self._table_empty(now):
+            self.sched.looked_at = now
+            return None
+        return kind
+
+    def _table_empty(self, now):
+        """The Gamemaster window says who is logged in, and nobody who plays is (a GM login with a character plays too)."""
+        st = B.HAND_STATE.get(self.mode) or {}
+        users = [u for u in st.get("users") or [] if isinstance(u, dict)]
+        return bool(users) and now - float(st.get("t") or 0) <= B.HAND_STATE_SECONDS and not any(
+            u.get("active") and (u.get("pc") or not u.get("gm")) for u in users)
+
+    def _silent_minutes(self, c, now=None):
+        """How long the table has been silent, in words for a prompt: never less than the timer that found it."""
+        return max(int(c["quiet_minutes"]), W.minutes(self.sched.silence(time.time() if now is None else now)))
+
+    def _fight_nudge(self, now):
+        """The nudge for a silent fight, which waits on somebody's turn (Foundry's tracker), or ""."""
         fight = TR.now_on(B.HAND_STATE.get(self.mode), now)
+        return (W.FIGHT_NUDGE_PC if fight["pc"] else W.FIGHT_NUDGE_NPC).format(
+            who=fight["turn"], minutes=W.minutes(self.sched.silence(now))) if fight else ""
+
+    def _silence_nudge(self, now):
+        """The nudge a silence gets with nobody asked whether it is one (#142), or "": a fight's, and a question of the
+        DM's that ten minutes have not answered, unless the players have been talking to each other."""
+        fight, mins = self._fight_nudge(now), W.minutes(self.sched.silence(now))
         if fight:
-            return (W.FIGHT_NUDGE_PC if fight["pc"] else W.FIGHT_NUDGE_NPC).format(who=fight["turn"], minutes=mins)
+            return fight
         if mins < W.UNANSWERED_MINUTES or self._held_chat():
             return ""
         with self.lock:
@@ -261,15 +285,12 @@ class EyesPart:
         return W.WAITING_NUDGE.format(minutes=mins, asked=asked) if asked else ""
 
     def _desk_silence(self, now, c):
-        """The fight desk has the fight, and the DM's own nudges wait: a silent fight's goes to the desk."""
-        if self.desk is None or (B.TABLE.get("mode") and B.TABLE["mode"] != self.mode):
+        """The fight desk has the fight, and the DM's own nudges and alerts wait: a silent fight's nudge goes to the desk."""
+        if self.desk is None or self._due(now, c, not self.busy and self.inbox.empty(), alerts=False) != "quiet":
             return
-        kind = self.sched.decide(now, c, idle=not self.busy and self.inbox.empty(), live=self.live(), paused=B.TABLE["paused"],
-                                 table_alive=now - B.TABLE["seen"] < B.TABLE_ALIVE_SECONDS,
-                                 table_state=self.state.get("table_state", "play"))
-        if kind == "quiet" and TR.now_on(B.HAND_STATE.get(self.mode), now):
-            told = self._silence_nudge(now)
-            self.sched.fired(kind, now)
+        told = self._fight_nudge(now)
+        if told:
+            self.sched.fired("quiet", now)
             self.inbox.put(("raw", told))
 
     def quiet_check(self, t0, c, prev_turn):
@@ -279,8 +300,7 @@ class EyesPart:
         try:
             with self.lock:
                 hist = list(self.state["history"])
-            mins = max(int(c["quiet_minutes"]), W.minutes(self.sched.silence(time.time())))
-            prompt = TH.quiet_prompt(hist, mins, self._held_chat(), again=self.sched.looks > 1)
+            prompt = TH.quiet_prompt(hist, self._silent_minutes(c), self._held_chat(), again=self.sched.looks > 1)
             ans, secs = B.HAND.ask("quiet", prompt, mode=self.mode)
             verdict = TH.parse_quiet(ans)
             if ans is not None and verdict is None:

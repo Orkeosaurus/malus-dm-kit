@@ -235,12 +235,28 @@ async function scoreNow() {
     return { cue: c?.cue ?? null, level: c?.level ?? null, by: c?.by ?? null, hold: SC?.S?.hold ?? null };
   } catch { return {}; }
 }
-const post = (path, body) => fetch(BRIDGE + path, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
+const post = (path, body, more) => fetch(BRIDGE + path, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body), ...more });
 
+// One report at a time, in order: a later one never lands before an older one. done(): what is on its way is there, or
+// `wait` ms are over (a bridge that hangs holds up no line to the DM).
+export function inOrder(send, wait = 1500) {
+  let last = null;
+  return {
+    run() {
+      const mine = Promise.resolve(last).then(send).finally(() => { if (last === mine) last = null; });
+      return (last = mine);
+    },
+    done: () => last && Promise.race([last, new Promise((r) => setTimeout(r, wait))]),
+  };
+}
 let stateSent = 0, stateTimer = null;
-async function sendState() {
+const reports = inOrder(reportState);
+function sendState() {
   if (stateTimer) clearTimeout(stateTimer);
   stateTimer = null;
+  return reports.run();
+}
+async function reportState() {
   if (!game.user.isGM || !tableGM()) return;
   const scene = playersScene(game.users, game.scenes);
   if (!scene) return;
@@ -251,12 +267,12 @@ async function sendState() {
       tokens: visibleNPCs(scene, isPlayerToken), score: await scoreNow(),
       users: userList(game.users, (u) => pcOf(u), playersOf(gmPC()),
         modeOfSpace(sceneSpace(scene)) === "tutorial" ? (u) => sandboxPCOf(u) : undefined), turn: c && !c.hidden ? first(c.name) : null,
-      fight: on ? report(factsOf(on, { isPC, playersAt })) : null });
+      fight: on ? report(factsOf(on, { isPC, playersAt })) : null }, { signal: AbortSignal.timeout(10000) });
     stateSent = Date.now();
   } catch { /* bridge not running: next time */ }
 }
 const stateSoon = () => { if (!stateTimer) stateTimer = setTimeout(sendState, 800); };
-const flush = async () => { if (stateTimer) await sendState(); };   // a change not sent yet goes now
+const flush = async () => { if (stateTimer) sendState(); await reports.done(); };   // a change not sent yet, or on its way, is there first
 const stateStale = () => Date.now() - stateSent > 5000;
 
 let busy = false, running = false;   // running: a chore is being done, not only asked for

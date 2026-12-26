@@ -40,7 +40,7 @@ test("the turn the tracker is on is never caught, whatever name the reply uses f
 test("a turn that is over, still to come, denied, asked about or spoken by somebody is no turn given", () => {
   for (const s of ["It's not Ysolde's turn yet.", "It isn't Ysolde's turn.", "Wait until it's Ysolde's turn.", "When it's Ysolde's turn she can stand.",
     "Ysolde's turn is over.", "Ysolde's turn is next.", "Ysolde's turn comes after the goblin's.", "Ysolde, you're up next.", "Ysolde, it's your turn next.",
-    "Then it's Ysolde's turn.", "After Brakka it is Ysolde's turn.", "Is it Ysolde's turn?", "\u201cYour turn, Ysolde,\u201d the goblin spits.",
+    "Ysolde, you're up right after.", "Ysolde, your turn is coming up.", "Ysolde, your turn follows.", "Then it's Ysolde's turn.", "After Brakka it is Ysolde's turn.", "Is it Ysolde's turn?", "\u201cYour turn, Ysolde,\u201d the goblin spits.",
     "\"It's Ysolde's turn!\" the crowd shouts.", "> Combat: turn Ysolde", "It was Ysolde's turn.", "The lamp is Hanna's turn to carry.",
     "It's Hanna's turn.", "The goblins eye Ysolde.", ""]) assert.equal(wrong(s), null, s);
 });
@@ -49,6 +49,36 @@ test("asking a player what they do counts only against another player's turn, an
   assert.equal(wrong("Ysolde, what do you do?", fight({ turn: 0, key: "c1:2:0" })), null, "a foe's turn: the DM may ask for an answer to it");
   assert.equal(wrong("Brakka, Ysolde, what do you do?"), null);
   assert.equal(wrong("Brakka, the way is clear. Ysolde, what do you do?")?.who, "Ysolde");
+});
+
+test("a name that opens on a letter English has not is a name like any other", () => {
+  const turns = [...TURNS, { name: "\u00c9mile", pc: true, players: ["Zo\u00eb"] }];
+  assert.equal(wrong("\u00c9mile, Brakka, what do you do?", fight({ turns, turn: 5 })), null);
+  assert.equal(wrong("Zo\u00eb, your turn.", fight({ turns }))?.who, "\u00c9mile");
+  assert.equal(wrong("What does \u00c9mile do?", fight({ turns }))?.who, "\u00c9mile");
+});
+
+test("a hidden foe's turn: the bridge hears it is hidden, and no reply is faulted for not saying so", () => {
+  const turns = TURNS.map((t, i) => ({ ...t, hidden: i === 0 || i === 2 }));
+  assert.equal(wrong("It's Ysolde's turn.", fight({ turns, turn: 2 })), null);
+  assert.deepEqual(T.report(fight({ turns, turn: 1 })), { round: 2, turn: "Brakka Ironfist", pc: true, hidden: false, next: "Ysolde", nextPC: true });
+  assert.equal(T.report(fight({ turns, turn: 2 })).hidden, true);
+});
+
+test("hand.js: a report on its way is there before a line goes out, none overtakes another, and a hung one holds nothing up", async () => {
+  const H = await import(pathToFileURL(path.join(ROOT, "dm-kit/voice/foundry-module/malus-narrator/hand.js")).href);
+  const log = [], free = [];
+  const q = H.inOrder(() => new Promise((r) => { log.push("sent"); free.push(() => { log.push("there"); r(); }); }), 30);
+  assert.equal(q.done(), null, "nothing on its way: nothing to wait for");
+  q.run(); const second = q.run();
+  await new Promise((r) => setTimeout(r, 5));
+  assert.deepEqual(log, ["sent"], "the second waits for the first");
+  free[0](); await new Promise((r) => setTimeout(r, 5));
+  assert.deepEqual(log, ["sent", "there", "sent"]);
+  const done = q.done(); free[1](); await done; await second;
+  assert.equal(log.at(-1), "there");
+  q.run(); const t0 = Date.now(); await q.done();
+  assert.ok(Date.now() - t0 >= 25, "a hung one: the wait ends by itself");
 });
 
 test("a round the tracker is not in is caught", () => {
@@ -141,8 +171,8 @@ test("the tracker's facts from Foundry's combat: whose turn, a player's or not, 
     cb("Otto", pc("o"))] };
   const f = T.factsOf(c, { isPC: (a) => a?.type === "character", playersAt: (a) => (a.id === "y" ? [{ name: "Kim" }] : []) });
   assert.equal(f.key, "c1:2:1");
-  assert.deepEqual(f.turns[1], { name: "Ysolde", pc: true, players: ["Kim"], out: false });
-  assert.deepEqual(T.report(f), { round: 2, turn: "Ysolde", pc: true, next: "Otto", nextPC: true });
+  assert.deepEqual(f.turns[1], { name: "Ysolde", pc: true, players: ["Kim"], out: false, hidden: false });
+  assert.deepEqual(T.report(f), { round: 2, turn: "Ysolde", pc: true, hidden: false, next: "Otto", nextPC: true });
   assert.equal(T.factsOf({ ...c, started: false }, {}), null);
   assert.equal(T.factsOf(null, {}), null);
 });

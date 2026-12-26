@@ -421,7 +421,7 @@ class Library:
 
 
 # ---------- what the table has agreed ----------
-def _section(text, heading):
+def section(text, heading):
     m = re.search(rf"^##[ \t]+{re.escape(heading)}[^\n]*$", str(text or ""), re.M | re.I)
     return re.split(r"^##[ \t]", text[m.end():], maxsplit=1, flags=re.M)[0] if m else ""
 
@@ -434,7 +434,7 @@ def _items(text):
 def agreement(log_text):
     """The lines and veils of the campaign log's "Table agreement": {lines: [...], veils: [...]}, empty until it is set."""
     out, at = {"lines": [], "veils": []}, None
-    for raw in _section(log_text, "Table agreement").splitlines():
+    for raw in section(log_text, "Table agreement").splitlines():
         m = re.match(r"^- (Lines|Veils)\b[^:]*:(.*)$", raw, re.I)
         if m:
             at = m.group(1).lower()
@@ -449,7 +449,7 @@ def agreement(log_text):
 def optional_rules(table_rules, chars=140):
     """The optional rules that are on (table-rules.md, "Optional rules"), each its first sentence."""
     out = []
-    for item in re.split(r"^- ", _section(table_rules, "Optional rules"), flags=re.M)[1:]:
+    for item in re.split(r"^- ", section(table_rules, "Optional rules"), flags=re.M)[1:]:
         m = re.match(r"ON\b(?:\s*\([^)]*\))?\s*:\s*(.*)", one_line(item))
         if m:
             out.append(clip(re.split(r"(?<=[a-z)])\.\s(?=[A-Z])", m.group(1))[0], chars))
@@ -716,7 +716,7 @@ def log_rulings(log_text, heading, mark=""):
     """The rulings a [note ruling] filed under this heading of a log (notes.py), oldest first: [{question, result, where}].
     A log's ruling is one text: it is both the question and its answer."""
     out = []
-    for item in re.split(r"^(?=- )", _section(log_text, heading), flags=re.M):
+    for item in re.split(r"^(?=- )", section(log_text, heading), flags=re.M):
         m = STAMPED.match(item.split("\n", 1)[0])
         if m and m.group(1).startswith(mark):
             said = one_line(m.group(1)[len(mark):])

@@ -13,23 +13,28 @@ const plain = (name) => String(name ?? "").replace(/\s*\(Tutorial\)\s*$/i, "").t
 const quote = (s) => s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 
 // ---------------------------------------------------------------- the tracker's facts
-// c: Foundry's combat (a fight, not the round counter) -> {key, round, turn, turns: [{name, pc, players, out}]}, or null
+// c: Foundry's combat (a fight, not the round counter) -> {key, round, turn, turns: [{name, pc, players, out, hidden}]}, or null
+// hidden: the players' tracker shows "Someone unseen" there
 export function factsOf(c, { isPC, playersAt }) {
   if (!c?.started || !c.turns?.length) return null;
   const turns = [...c.turns].map((cb) => {
     const pc = !!cb.actor && !!isPC(cb.actor);
-    return { name: cb.name, pc, players: pc ? playersAt(cb.actor).map((u) => u.name) : [], out: !!(cb.isDefeated ?? cb.defeated) };
+    return { name: cb.name, pc, players: pc ? playersAt(cb.actor).map((u) => u.name) : [], out: !!(cb.isDefeated ?? cb.defeated),
+      hidden: !!cb.hidden };
   });
   const turn = Math.min(Math.max(Number(c.turn) || 0, 0), turns.length - 1);
   return { key: `${c.id}:${c.round}:${c.turn}`, round: c.round || 1, turn, turns };
 }
-// what the bridge puts on the DM's prompt: the round, whose turn, and who comes after (the fallen passed over)
+// what the bridge puts on the DM's prompt: the round, whose turn, and who comes after (the fallen and the hidden passed over)
 export function report(f) {
   if (!f) return null;
   const n = f.turns.length, now = f.turns[f.turn];
   let next = null;
-  for (let s = 1; s < n && !next; s++) if (!f.turns[(f.turn + s) % n].out) next = f.turns[(f.turn + s) % n];
-  return { round: f.round, turn: plain(now.name), pc: now.pc, next: next ? plain(next.name) : null, nextPC: !!next?.pc };
+  for (let s = 1; s < n && !next; s++) {
+    const t = f.turns[(f.turn + s) % n];
+    if (!t.out && !t.hidden) next = t;
+  }
+  return { round: f.round, turn: plain(now.name), pc: now.pc, hidden: !!now.hidden, next: next ? plain(next.name) : null, nextPC: !!next?.pc };
 }
 
 // ---------------------------------------------------------------- the turn a reply gives
@@ -43,25 +48,27 @@ const LATER_ON = /\b(?:until|till|when|whenever|once|before|after|if|unless)\b/i
 const DENIED = /\b(?:not|never)\b[^,;:–—]*$|n't\b[^,;:–—]*$/i;                                          // in its own clause
 const THEN = /\b(?:then|next)[\s,:]*$/i;                                                               // right before it
 const notNow = (before) => LATER_ON.test(before) || DENIED.test(before) || THEN.test(before);
-const LATER = /^\s*(?:,\s*)?(?:is\s+|was\s+|will\s+|comes\s+|has\s+)?(?:be\s+|just\s+|now\s+|already\s+)?(?:next|over|done|after|later|soon|ends?|ended|finished|passed|comes)\b/i;
+const LATER = /^\s*(?:,\s*)?(?:(?:is|was|will|comes|has|be|just|now|already|right|straight)\s+)*(?:next|over|done|after|later|soon|ends?|ended|finished|passed|comes|coming|follows)\b/i;
 
 // the reply as the table hears it: no "> " lines, no speech, no marks of emphasis
 const heardText = (text) => String(text ?? "").split("\n").filter((l) => !/^\s*[*_`]*\s*>/.test(l)).join("\n")
   .replace(/“[^”\n]*”|"[^"\n]*"/g, " … ").replace(/[*_`#]+/g, "").replace(/’/g, "'");
 const sentences = (text) => text.split(/(?<=[.!?…])\s+|\n+/).map((s) => s.trim()).filter(Boolean);
 
+// a name's own ends: \b knows no letter but a to z ("Émile")
+const FROM = "(?<![\\p{L}\\p{N}_])", TO = "(?![\\p{L}\\p{N}_])";
 function patterns(names) {
-  const N = `(?:the\\s+)?(${names.map(quote).join("|")})`;
-  const re = (s) => new RegExp(s, "gi");
+  const N = `${FROM}(?:the\\s+)?(${names.map(quote).join("|")})${TO}`;
+  const re = (s) => new RegExp(s, "giu");
   return {
     given: [
       re(`\\bit(?:'s| is)\\s+(?:now\\s+|still\\s+)?${N}'s?\\s+turn\\b`),
       re(`(?:^|[:,;–—-]\\s*)(?:now\\s+)?${N}'s?\\s+turn\\b`),
-      re(`\\b${N},?\\s+(?:it(?:'s| is)\\s+)?(?:now\\s+)?your\\s+turn\\b`),
-      re(`\\b${N},?\\s+you(?:'re| are)\\s+up\\b`),
+      re(`${N},?\\s+(?:it(?:'s| is)\\s+)?(?:now\\s+)?your\\s+turn\\b`),
+      re(`${N},?\\s+you(?:'re| are)\\s+up\\b`),
       re(`\\byour\\s+turn,?\\s+${N}\\b`),
       re(`\\byou(?:'re| are)\\s+up,?\\s+${N}\\b`)],
-    asked: [re(`\\b${N},\\s+(?:so\\s+)?what\\s+do\\s+you\\s+do\\b`), re(`\\bwhat\\s+does\\s+${N}\\s+do\\b`)],
+    asked: [re(`${N},\\s+(?:so\\s+)?what\\s+do\\s+you\\s+do\\b`), re(`\\bwhat\\s+does\\s+${N}\\s+do\\b`)],
   };
 }
 const ROUND = new RegExp(`(?:^|\\bit(?:'s| is)\\s+(?:now\\s+)?|[:;–—-]\\s*)round\\s+(\\d+|${NUMBERS.slice(1).join("|")})\\b(?!\\s+(?:of|is|was|ends?|ended|and)\\b)`, "gi");
@@ -69,7 +76,7 @@ const ROUND = new RegExp(`(?:^|\\bit(?:'s| is)\\s+(?:now\\s+)?|[:;–—-]\\s*)r
 // text, the tracker's facts -> null, or what the reply gave the table that the tracker does not show:
 // {who: the fighter it named (null: only the round is wrong), round: the round it named (null: none, or the right one)}
 export function mismatch(text, f) {
-  if (!f) return null;
+  if (!f || f.turns[f.turn].hidden) return null;       // a hidden foe's turn: the table is not to hear whose it is
   const own = new Set(labels(f.turns[f.turn]));
   const byLabel = new Map();
   for (const t of f.turns) for (const l of labels(t)) if (!own.has(l) && !byLabel.has(l)) byLabel.set(l, t);
@@ -87,7 +94,7 @@ export function mismatch(text, f) {
     seek(given, false);
     if (f.turns[f.turn].pc) seek(asked, true);
     // asked together with the one whose turn it is ("Brakka, Kim, what do you do?"): nobody's turn is taken
-    const naming = (l) => new RegExp(`\\b${quote(l)}\\b`, "i").test(s);
+    const naming = (l) => new RegExp(`${FROM}${quote(l)}${TO}`, "iu").test(s);
     for (const x of found.sort((a, b) => a.at - b.at)) {
       if (own.has(x.name) || (x.ask && [...own].some(naming))) who = null;
       else if (!x.ask || byLabel.get(x.name)?.pc) who = plain(byLabel.get(x.name).name);

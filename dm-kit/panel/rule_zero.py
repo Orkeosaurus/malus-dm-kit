@@ -241,13 +241,13 @@ MAY_BE = re.compile(r"^\W*(?:if|waiting (?:on|for)|(?:on )?(?:a|the) (?:pass|fai
 
 def _spoken_to(party):
     """What finds a sentence that opens on a player's own name ("Kim, it is Ysolde's turn", "Kim and Lee, the gate is shut")
-    or on a PC's with a colon ("Ysolde, Marten: here they come", "For Marten: the lamp"). The game master talks to the player
-    there, about where the character is and what comes next."""
+    or on a PC's with a colon ("Ysolde, Marten: here they come"). The game master talks to the player there, about where the
+    character is and what comes next."""
     pcs = _names(party)
     who = {str(p["player"]).strip() for p in party if str(p.get("player") or "").strip()}
     who = {w for w in who if w.lower() not in {n.lower() for n in pcs}}
     ways = [rf"(?:{_either(w)})(?:(?:,| and) (?:{_either(w)}))*{end}" for w, end in ((who, "[,:]"), (pcs, ":")) if w]
-    return re.compile(rf"\W*(?:(?:For|And)\s+)?(?:{'|'.join(ways)})") if ways else None
+    return re.compile(rf"\W*(?:{'|'.join(ways)})") if ways else None
 
 
 HE_OR_YOU = re.compile(r"(?:you|he|she|they)\b", re.I)
@@ -800,13 +800,15 @@ MELEE = re.compile(r"\b(?:is|are|stands?(?! up)|stays?|remains?|(?:that|this|it)
                    r"(?:(?:in|out of) (?:the |a )?melee|(?:engaged|locked) (?:in|with)|toe to toe|face to face)\b", re.I)
 A_TEST = r"\btest\b(?!\s+(?:the|an?|his|her|its|their|your|each|every)\b)"           # ("They test the rope" is a deed)
 OWED = re.compile(rf"\bowes?\b.*(?:\b(?:rolls?|answers?|reply|choice|decision)\b|{A_TEST})|"
-                  rf"\b(?:still|first|waits?|waiting|to (?:make|roll|take|pass))\b.*{A_TEST}|"
-                  rf"{A_TEST}.*\b(?:still|first|open|owed|waits?|waiting|to (?:make|roll|take|pass|come))\b|"
+                  rf"\b(?:still (?:has|have|needs?|open|owed|waiting)|waits?|waiting)\b.*{A_TEST}|"
+                  rf"{A_TEST}.*\b(?:(?:comes?|goes) first|still|open|owed|waits?|waiting|to (?:make|roll|take|pass|come))\b|"
                   r"\b(?:is|are) still (?:open\b|owed$)", re.I)
 DECIDES = re.compile(r"\b(?:still (?:has|have)|(?:has|have) (?:still|yet)) to \w+|"
                      r"\b(?:has|have) (?:to (?:say|choose|decide|pick|answer)|(?:the|a) (?:choice|decision))\b|"
-                     r"\b(?:decides?|chooses?|picks?) (?:whether|if|which|what|where|how)\b|\bsays? whether\b|"
-                     r"\b(?:is|are) (?:still |all )*(?:up to\b|(?:[\w'-]+'s|his|hers|theirs|yours) to \w+)|"
+                     r"\b(?:decides?|chooses?|picks?) (?:whether|if|which|what|where|how)\b(?!.*[:;–—])|\bsays? whether\b|"
+                     r"^(?:it|that|this|what|whether|the rest)\b.*(?:'s|\bis|\bare) (?:still |all )*up to\b|"
+                     r"\b(?:is|are) (?:still |all )*(?:[\w'-]+'s|his|hers|theirs|yours) to \w+|"
+                     r"^for [\w'-]+: (?!(?:he|she|they|you)\b).*\b(?:or|whether|which|what)\b|"
                      r"\b(?:that|this|it) leaves\b.*\bwith (?:the|a|this|that) (?:choice|decision|question)\b|"
                      r"\bstill to (?:settle|decide|choose|say|answer)\b|"
                      r"^(?:what|where|how|which [\w'-]+) [\w'-]+ (?:do|does|go|goes|takes?|says?|picks?)\b(?!.*\b(?:is|was)\b)",

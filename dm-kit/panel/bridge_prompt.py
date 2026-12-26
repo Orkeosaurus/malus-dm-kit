@@ -291,8 +291,7 @@ class PromptPart:
         if kind == "alert":
             prompt = W.compose_alert_prompt(alerts, digest) + "\n" + W.QUIET_TAIL
         elif kind == "quiet":
-            mins = max(int(c["quiet_minutes"]), W.minutes(self.sched.silence(time.time())))
-            parts = [text or W.QUIET_NUDGE.format(minutes=mins)]     # text: code knows whom the table waits for (#142)
+            parts = [text or W.QUIET_NUDGE.format(minutes=self._silent_minutes(c))]     # text: code knows whom the table waits for (#142)
             block = W.compose_alert_prompt(alerts, digest, riding=True)
             if block:
                 parts.append(block)

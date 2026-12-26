@@ -11,7 +11,7 @@ Only in the campaign, never in the sandbox. Code never writes the agreement, and
 Pure: the bridge gives the log's text. Test: test_session_zero.py."""
 import re
 
-from magi_vote import _section
+from magi_vote import section
 
 NOT_SET = re.compile(r"not set yet", re.I)
 # the lines a session zero always fills, whatever the table says ("no lines, no veils" is a fair answer, so those two are not here)
@@ -20,6 +20,7 @@ FIELDS = (("Tone", "the tone and the mix"), ("Why the PCs stay together", "why t
 TRIES = 2                  # the DM hears a refused check this often ...
 TRIES_SECONDS = 600        # ... in this long; after that the block on its next prompt says it
 AFTER_BREAK = re.compile(r"\b(?:break|back)\b", re.I)
+STARTS = re.compile(r"\bsession\b.*\b(?:starts?|opens?|begins?)\b|\b(?:start|open|begin)\w* .*\bsession\b", re.I)
 
 BLOCK = ("[Session zero is not finished: \"Table agreement\" in `campaign-log.md` still lacks {missing}. Made by code, nobody "
          "typed this. The story waits for it. Go on with `session-zero.md` (read it if it is not in this conversation): one question "
@@ -34,7 +35,7 @@ FIRST = "[Session zero comes before the session's opening: start it, or go on wh
 
 def missing(log_text):
     """What the table agreement still lacks, in words, [] when session zero is done (or the log has no such section)."""
-    text = _section(log_text, "Table agreement")
+    text = section(log_text, "Table agreement")
     if not text.strip():
         return []
     out = []
@@ -58,8 +59,10 @@ def block(log_text):
 
 
 def refuses(reason):
-    """A ready check of the DM's that waits for session zero: any but the one after a break."""
-    return not AFTER_BREAK.search(str(reason or ""))
+    """A ready check of the DM's that waits for session zero: any but the one after a break ("back from the break", but not
+    "session 2 starts, welcome back")."""
+    reason = str(reason or "")
+    return bool(STARTS.search(reason)) or not AFTER_BREAK.search(reason)
 
 
 class Tries:

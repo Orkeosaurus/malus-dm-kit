@@ -58,14 +58,14 @@ class Missing(unittest.TestCase):
 
     def test_the_real_log_still_has_the_lines_code_reads(self):
         with open(os.path.join(os.path.dirname(HERE), "campaign-log.md"), encoding="utf-8") as f:
-            section = Z._section(f.read(), "Table agreement")
+            section = Z.section(f.read(), "Table agreement")
         for label, _ in Z.FIELDS:
             self.assertRegex(section, rf"(?m)^- {label}")
 
 
 class Checks(unittest.TestCase):
     def test_which_checks_wait(self):
-        for r in ("the session starts", "the first scene", "", "we begin"):
+        for r in ("the session starts", "the first scene", "", "we begin", "session 2 starts, welcome back"):
             self.assertTrue(Z.refuses(r), r)
         for r in ("back from the break", "everyone back?"):
             self.assertFalse(Z.refuses(r), r)

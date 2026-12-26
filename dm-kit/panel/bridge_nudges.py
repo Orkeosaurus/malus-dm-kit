@@ -79,7 +79,7 @@ class NudgesPart:
         if not counts and not free:
             return self._nudge_today(p, "nobody to ask and no push left", direct=True)
         waiting = RD.unanswered(hist, getattr(self, "nudge_last", None))
-        mins = max(p.get("minutes") or c["quiet_minutes"], W.minutes(self.sched.silence(time.time())))
+        mins = self._silent_minutes(c)
         prompt = RD.nudge_prompt(mins, RD.exchanges_text(hist, RD.NUDGE_EXCHANGES),
                                  held, counts, asked, pushes, used, waiting)
         self._begin_turn("nudgedesk", None)
@@ -150,7 +150,7 @@ class NudgesPart:
         if told:
             self.inbox.put(("quiet", told))
             return "dm"
-        p = {"t": now, "prev": prev, "minutes": c["quiet_minutes"]}
+        p = {"t": now, "prev": prev}
         if self.nudge_desk_on():
             self.inbox.put(("nudgedesk", p))
             return "desk"

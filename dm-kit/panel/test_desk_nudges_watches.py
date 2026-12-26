@@ -243,7 +243,7 @@ class Bridge(unittest.TestCase):
     def nudge(self, answer):
         self.desk.answer = answer
         self.dm.sched.last_turn = -5.0
-        self.dm.inbox.put(("nudgedesk", {"t": time.time(), "prev": -5.0, "minutes": 5}))
+        self.dm.inbox.put(("nudgedesk", {"t": time.time(), "prev": -5.0}))
         self.work()
 
     # -- the [if quiet] list --
@@ -331,7 +331,7 @@ class Bridge(unittest.TestCase):
                       lambda: setattr(self.desk, "cap", True)):
             self.desk.err, self.desk.cap = None, False
             setup()
-            self.dm.inbox.put(("nudgedesk", {"t": time.time(), "prev": -5.0, "minutes": 5}))
+            self.dm.inbox.put(("nudgedesk", {"t": time.time(), "prev": -5.0}))
             self.work()
             self.assertEqual(self.queued(), [("quiet", "")])
             self.assertEqual(self.told("nudge"), [])
@@ -344,7 +344,7 @@ class Bridge(unittest.TestCase):
 
     def test_a_table_that_woke_meanwhile_gets_nothing(self):
         self.desk.answer = "ASK Lambert: Lambert, what do you do?"
-        self.dm.inbox.put(("nudgedesk", {"t": time.time() - 10, "prev": -5.0, "minutes": 5}))
+        self.dm.inbox.put(("nudgedesk", {"t": time.time() - 10, "prev": -5.0}))
         self.dm.sched.activity(time.time())
         self.work()
         self.assertEqual((self.desk.asked, self.told("nudge"), self.queued()), ([], [], []))

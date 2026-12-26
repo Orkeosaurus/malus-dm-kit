@@ -589,16 +589,17 @@ class AlertScheduler:
         return [(l, self.meta.get(l)) for _, l in self.pending]
 
     # --- decision ---
-    def decide(self, now, cfg, idle, live, paused, table_alive, table_state="play"):
+    def decide(self, now, cfg, idle, live, paused, table_alive, table_state="play", alerts=True):
         """None, "alert" or "quiet": whether the bridge should queue an unprompted turn now.
-        In a huddle or a break (table_state) alerts still fire but the quiet nudge does not."""
+        In a huddle or a break (table_state) alerts still fire but the quiet nudge does not. alerts=False: they wait
+        for somebody else (the fight desk has the fight), and hold no nudge back."""
         if not idle or self.arrived_busy:
             return None
         if not (live and not paused and cfg["alerts_on"] and table_alive):
             return None
         if now < self.last_turn + cfg["min_gap_seconds"]:
             return None
-        fresh = [t for t, _ in self.pending if now - t <= cfg["stale_alert_minutes"] * 60]
+        fresh = [t for t, _ in self.pending if alerts and now - t <= cfg["stale_alert_minutes"] * 60]
         if fresh:                           # (stale ones get no turn of their own; they ride along later)
             if now >= max(min(fresh) + cfg["bundle_seconds"], self.hold_until):
                 return "alert"

@@ -474,6 +474,23 @@ class QuietCheck(Case):
             self.assertIn(f"{fight['turn']}'s turn", text)
         self.assertEqual(self.hand.prompts, [], "nobody is asked whether it is quiet")
 
+    def test_a_table_nobody_is_at_gets_no_nudge(self):
+        rc, gm = dict(bridge.RF.DEFAULTS, on=False), {"name": "GM", "active": True, "gm": True, "pc": None}
+        self.addCleanup(bridge.HAND_STATE.pop, "campaign", None)
+        for user, nudged in (({"name": "Ana", "active": False, "gm": False, "pc": "Miri"}, False),
+                             ({"name": "Ana", "active": True, "gm": False, "pc": "Miri"}, True),
+                             ({"name": "Bo", "active": True, "gm": True, "pc": "Osric"}, True)):        # plays from a GM login
+            d, now = self.dm(), time.time()
+            d.state["history"].append({"role": "dm", "text": "Good night, all. Same time next week?", "t": now})
+            self.lull(d, 11)
+            bridge.HAND_STATE["campaign"] = {"t": now, "users": [gm, user], "tokens": []}
+            d.tick(now, dict(W.DEFAULTS), rc)
+            self.assertEqual(not d.inbox.empty(), nudged, user)
+            if not nudged:                                          # somebody is back: the silence counts from there
+                user["active"] = True
+                d.tick(now + 1, dict(W.DEFAULTS), rc)
+                self.assertTrue(d.inbox.empty())
+
     def test_without_the_hand_the_nudge_is_todays(self):
         bridge.HAND = None
         d = self.dm()

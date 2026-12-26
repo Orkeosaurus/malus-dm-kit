@@ -15,8 +15,10 @@ Code decides what code can see for itself; the Haiku instructions only help. Non
 are the readings behind his "fix the issues", and the report told him the five in one line each.
 
 ### 1. Every question and answer reaches the DM (`gate.py`)
-- A request to stop, pause, take a break or end the session goes straight to the DM, before the gate is asked.
-- TALK (held, the DM hears of it later) is refused for a line that asks something: it goes to the DM.
+- A request to stop, pause, take a break or end the session goes straight to the DM, before the gate is asked. So does
+  "whose turn is it": only the DM knows, and the gate held it. "How do I log off" is still the how-to sheet's.
+- TALK (held, the DM hears of it later) is refused for a line that asks something: it goes to the DM. The one exception is a
+  line one player says to another ("Dana, you want a coffee?"); "Brakka is down, can we help him?" only tells of one.
 - TALK is refused for a player's first line after a reply of the DM's that asked the table or that player something,
   when the line is four words or more. "lol" and "haha nice" stay table talk.
 - HELP, CLERK and DO are not touched: those lines are answered.
@@ -35,7 +37,7 @@ are the readings behind his "fix the issues", and the report told him the five i
 
 ### 3. The DM's turn stays with the tracker (narrator module + bridge)
 - Before each reply in a fight the DM is told in one line: the round, whose turn it is, whether a player holds it, and who
-  comes next. It comes from the Gamemaster window's own report (`/hand-state`) and is left out when that is old.
+  comes next. A hidden foe's turn is told to the DM as hidden, and no reply is faulted in it. It comes from the Gamemaster window's own report (`/hand-state`) and is left out when that is old.
 - After each reply in a fight, once its fight lines have run, code reads the reply for a turn it announces ("It is X's
   turn", "X, it's your turn", "Round 3"; "X, what do you do?" only against another player's turn). When that isn't what
   the tracker shows, the DM gets a correcting note a few seconds later, on its own turn, and says it right to the table:
@@ -52,6 +54,7 @@ are the readings behind his "fix the issues", and the report told him the five i
   DM that a foe's turn is its own to play. During the fight desk's fight it goes to the desk.
 - The check is told how long it has really been, and that it looked before. After 10 minutes with a question of the DM's
   unanswered, and no table chat meanwhile, code sends the nudge itself, with the question in it.
+- With nobody logged in who plays, there is no nudge; the silence counts from when somebody is back.
 - One nudge a silence, as before. The two nudges code sends want a line to the table; the usual one may still be left.
 
 ### 5. The Rule Zero check keeps what is the DM's to say (`rule_zero.py`, its two instruction files)

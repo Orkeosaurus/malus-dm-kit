@@ -310,7 +310,8 @@ class TestQuestions(unittest.TestCase):
                      "Marten's test comes first.", "Marten still has to pass that test.", "Marten owes the guard an answer."):
             self.assertEqual(self.asked(text), [], text)
         for text in ("Ysolde owes the innkeeper three shillings.", "Marten is still owed three shillings.", "Marten passes the test.", "They test the rope.", "Marten tests the first rung.",
-                     "Marten rolls his shoulders."):
+                     "Marten rolls his shoulders.", "Marten hurries to take the test.", "Ysolde first tightens her straps for the test.",
+                     "Marten still frets about the test."):
             self.assertEqual(self.asked(text), [text[:-1]], text)
 
     def test_what_a_player_still_has_to_decide_is_not_asked(self):
@@ -323,8 +324,11 @@ class TestQuestions(unittest.TestCase):
             self.assertEqual([w for w in self.asked(text) if "Three things" not in w], [], text)
         for text in ("Marten decides to leave.", "Marten decides that the coin is false.", "Ysolde chooses the left door.",
                      "Marten makes his choice.", "Ysolde says what she thinks of him.", "What Marten wants is gold.", "Marten leaves the lamp with the guard.",
-                     "Marten has a score to settle.", "Marten has a daughter to think about."):
+                     "Marten has a score to settle.", "Marten has a daughter to think about.",
+                     "Marten chooses which goblin to face: the big one.", "For Marten: a nod at the smith.", "Ysolde is up to the gate in three strides."):
             self.assertEqual(self.asked(text), [text[:-1]], text)
+        for text in ("For Marten: he nods and goes in.", "And Marten: he shrugs at the smith.", "For Ysolde: she bars the door behind them."):
+            self.assertTrue(self.asked(text), text)
 
     def test_numbers_run_through_the_reply(self):
         rows = Z.questions(Z.pieces("Ysolde nods. The rain falls.\n\nMarten spits, and the crow laughs.", PARTY))
