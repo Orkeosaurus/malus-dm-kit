@@ -1,7 +1,7 @@
 """The bridge tells the table when the DM stops (bridge_stopped.py; issue #137, brief project-files/briefs/dm-stopped.md):
 a whole turn with Claude Code's events played by a stand-in, seen where the windows see it, in GET /state and /events.
 Run from the panel folder: python -m unittest test_dm_stopped_bridge -v"""
-import json, os, queue, threading, time, unittest
+import json, os, queue, threading, time, unittest, unittest.mock
 
 import bridge
 import dm_stopped as S
@@ -53,7 +53,9 @@ class Claude:
 class Base(BridgeBase):
     def setUp(self):
         super().setUp()
-        self.was = {k: getattr(bridge, k) for k in ("CLAUDE_PLAN_LOG", "CLAUDE_PLAN")}
+        self.was = {k: getattr(bridge, k) for k in ("CLAUDE_PLAN_LOG", "CLAUDE_PLAN", "SANDBOX_DIR", "HANDOVER_DIR", "LOGDIR")}
+        bridge.SANDBOX_DIR = bridge.HANDOVER_DIR = bridge.LOGDIR = self.tmp          # (a new session files the handover note away)
+        self.presses = []
         bridge.CLAUDE_PLAN_LOG = os.path.join(self.tmp, "claude-plan.log")
         bridge.CLAUDE_PLAN = S.ClaudePlan(log=lambda line: bridge._append(bridge.CLAUDE_PLAN_LOG, line))
         bridge.DM_STOP_TEST.clear()
@@ -64,6 +66,8 @@ class Base(BridgeBase):
 
     def tearDown(self):
         bridge.DM_STOP_TEST.clear()
+        for t in self.presses:
+            t.join(5)
         self.kill()
         for k, v in self.was.items():
             setattr(bridge, k, v)
@@ -73,6 +77,23 @@ class Base(BridgeBase):
         p, self.dm.proc = self.dm.proc, None
         if p is not None:
             p.end()
+
+    def press_new_session(self):
+        """Somebody presses New session a moment into the turn. On the PC the DM's process takes a while to end, so the turn's
+        own thread goes on before the new session has begun: stop_speaking stands between the two."""
+        def press():
+            time.sleep(0.05)
+            with unittest.mock.patch.object(bridge.voice, "stop_speaking", lambda: time.sleep(0.2)):
+                self.dm.new_session()
+        self.presses.append(threading.Thread(target=press))
+        self.presses[-1].start()
+
+    def after_new_session(self):
+        for t in self.presses:
+            t.join(5)
+        self.assertEqual(self.dm.state["history"], [])
+        self.assertIsNone(self.state()["stopped"])
+        self.assertEqual(self.news(), 0, "the table was told of a stop")
 
     def turn(self, *events, kind="player", ends=False, whisper=None):
         """One whole turn of the DM's; -> the history entries it left."""
@@ -141,11 +162,10 @@ class TheTableIsTold(Base):
         def start():
             self.dm.proc = Claude([])
             threading.Thread(target=self.dm._reader, args=(self.dm.proc,), daemon=True).start()
-            threading.Timer(0.05, self.dm.new_session).start()
+            self.press_new_session()
         self.dm._start = start
         self.dm._dm_turn("player", "I open the door", None, bridge.cfg())
-        self.assertEqual(self.dm.state["history"], [])
-        self.assertIsNone(self.state()["stopped"])
+        self.after_new_session()
 
     def test_a_new_session_keeps_only_a_stop_that_still_stands(self):
         self.turn(OVERLOADED)
@@ -233,12 +253,11 @@ class TheTableIsTold(Base):
             self.dm.proc = Claude(runs.pop(0))
             threading.Thread(target=self.dm._reader, args=(self.dm.proc,), daemon=True).start()
             if not runs:
-                threading.Timer(0.05, self.dm.new_session).start()
+                self.press_new_session()
         self.dm._start, self.dm._fetch_state = start, lambda why: ""
         self.dm._dm_turn("player", "I open the door", None, bridge.cfg())
         self.assertEqual(runs, [])
-        self.assertEqual(self.dm.state["history"], [])
-        self.assertIsNone(self.state()["stopped"])
+        self.after_new_session()
 
     def handover(self, *events):
         self.dm.state.update(history=[{"role": "dm", "text": "Rain.", "t": time.time()}], session_id="old")

@@ -66,6 +66,8 @@ class StoppedPart:
         """A DM's turn ended with no answer. how, detail: as dm_stopped.why takes them; the turn's own error and limit are
         read here. Always a line in the panel's log; in chat (its `clip`, by which it is posted once) a lasting stop once,
         and a passing one whenever a line of the table's was lost."""
+        if self.turn_outcome == "dropped":
+            return                                  # New session ended it (bridge.new_session, from its first moment on)
         now, was = time.time(), self.stopped
         stop = stop or DS.why(how, self.turn_error, self.turn_limit, detail)
         asked, lasting = kind not in B.UNASKED, stop["kind"] in DS.LASTING

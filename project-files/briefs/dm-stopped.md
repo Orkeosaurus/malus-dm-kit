@@ -53,7 +53,7 @@ At 92% the window said `allowed_warning` while the event's own status still said
    the old wording: the board never shows an error's own text.
 7. The fight desk and the roll desk keep handing a failed turn to the DM. Only the DM's own failure is a stop.
 8. A whisper the DM wrote with no name on it stays a line in the panel: no turn failed. A turn that "New session" ends is no
-   stop either.
+   stop either, from the moment the button is pressed (on the PC the DM's process ends well before the new session begins).
 9. **A line right behind a failed one is no longer lost.** The failed turn's process used to be ended beside the next
    turn: when it ended late, that turn was over at once, its line gone and nobody told. It is now ended before the turn
    is, and its end counts for its own turn only.
