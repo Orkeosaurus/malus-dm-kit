@@ -1,7 +1,7 @@
 # The five things the campaign rehearsal found, fixed
 
 Dustin, 2026-12-26 1:56 PM ET: "Fix the issues the test campaign found". The findings, with their times, are in the
-Result of `campaign-rehearsal.md`. Build model: Opus 5.6 (Fable's cap). One build, five parts; each part stands alone.
+Result of `campaign-rehearsal.md`. Issues #139 (part 1) to #143 (part 5). Build model: Opus 5.6 (Fable's cap). One build, five parts; each part stands alone.
 
 ## Goal
 

@@ -9,13 +9,14 @@ or a break) is one of:
   DO       one entry of the request list (dm-kit/hand/requests.json): code does it (hand.js, through /chores)
   TALK     chatter that needs no answer, out of character only: held for the DM's next digest
 Code decides first, with no call and no wait (straight()): a line that names the DM, a line that is speech or an
-action on its face, the first line of a player the DM's last reply asked by name. Only the rest is asked.
+action on its face, the first line of a player the DM's last reply asked by name, a wish to stop or take a break, whose
+turn it is. Only the rest is asked.
 
 The verdict comes from ONE warm Haiku process (Warm: stream-json, no tools, no MCP, no settings, in the table hand's
 empty folder beside the DM kit) with dm-kit/hand/gate.md, the how-to sheet and the request list as its instructions.
 A fresh one is started in the background and swapped in after SWAP_VERDICTS verdicts or SWAP_TOKENS tokens. A verdict
 later than VERDICT_SECONDS, an error or anything off the menu: the line goes to the DM. Code checks every verdict
-(settle()): TALK on an in-character line is DM; a DO off the list, or a sheet read for someone with no character, is
+(settle()): TALK on an in-character line, on a question or on an answer to what the DM asked is DM; a DO off the list, or a sheet read for someone with no character, is
 DM; music asked from a login that isn't the table's own gets a HELP line that says why and where their own volume
 slider is; a HELP over HELP_WORDS words is CLERK; nothing that needs Foundry is kept from the DM when nobody is there
 to post it.
@@ -136,6 +137,18 @@ def asked_by_name(last_dm, names):
     return bool(q) and any(TH.name_in(n, q) for n in names if n and str(n).strip())
 
 
+def asked_table(last_dm, names, others=()):
+    """The DM's last reply asked this player something, or the whole table: a paragraph of it with a question names them, or
+    names nobody else (others: the other players and their PCs). Lines of table business ("> ") count too."""
+    for para in re.split(r"\n\s*\n", TH.render_public(last_dm or "")):
+        if "?" not in para:
+            continue
+        if any(TH.name_in(n, para) for n in names if n and str(n).strip()) or \
+                not any(TH.name_in(n, para) for n in others if n and str(n).strip()):
+            return True
+    return False
+
+
 def first_name(name):
     return str(name or "").replace("(Tutorial)", "").strip().split(" ")[0] if name else ""
 
@@ -143,6 +156,48 @@ def first_name(name):
 # a line that is itself a question ("how do i attack him" right after "what do you do?") is asked, not passed as the answer
 QUESTION = re.compile(r"\?\s*$|^\s*(how|what|where|why|when|who|which|whose|is|are|am|can|could|do|does|did|should|would|"
                       r"will|may|has|have)\b", re.I)
+# The campaign rehearsal of 2026-12-26 (project-files/briefs/rehearsal-fixes.md): the gate called eight lines table talk
+# that the DM should have had. A wish to stop and whose turn it is never wait for the gate; a question or an answer to the DM is
+# never TALK (settle()). One line too many costs a DM turn; one held costs the table its evening.
+MUSIC = re.compile(r"\b(?:music|songs?|tracks?|tunes?|sounds?|playlist|volume)\b", re.I)
+STOP = re.compile(
+    r"^\W*(?:(?:please|ok|okay|hey|guys|everyone|wait|can we|could we|let'?s)\W+)*(?:pause|stop|time ?out)\b"
+    r"(?:\W+(?:please|pls|now|here|there|guys|everyone|(?:for )?a (?:sec|second|minute|moment|bit)))*\W*$"
+    r"|\b(?:stop|pause|end|finish|quit|leave it)\b(?: \w+){0,2}? (?:here|there|tonight|for (?:tonight|today|now|the (?:night|evening)|"
+    r"a (?:bit|minute|moment|sec|while))|(?:the|this|our) (?:session|game|night|evening))\b"
+    r"|\bwrap(?: \w+)? up\b|\bcall it (?:a (?:night|day)|here|there|quits)\b"
+    r"|\b(?:take|have|need|want|grab|time for) (?:\w+ ){0,3}(?:break|breather|time ?out)\b"
+    r"|\bneed (?:a|an|one|two|five|ten|\d+) (?:minutes?|mins?|moment|sec(?:ond)?s?)\b"
+    r"|\b(?:have|need|got|had) to (?:go|leave|run|stop|drop|log off|head (?:out|off))(?: (?:now|soon|guys|everyone|all|sorry))*\W*$"
+    r"|\bgotta (?:go|leave|run|stop|drop)(?: (?:now|soon|guys|everyone|all|sorry))*\W*$"
+    r"|\bthat'?s (?:it|all|enough) for (?:me|us|today|tonight|now)\b|\blog(?:ging)? off\b"
+    r"|\b(?:skip|stop|cut)(?: \w+){0,2} (?:scene|part|bit)\b|\bfade to black\b", re.I)
+OWN_TURN = r"(?:my|our|your|his|her|their|the \w+['’]?s?|\w+['’]s) (?:turn|go)\b"
+TURN = re.compile(r"\bwho(?:se|['’]?s) (?:\w+ )?(?:turn|go)\b|\bwho(?:['’]?s| is)? ?(?:goes|acts|moves)? ?(?:next|up)\b"
+                  rf"|\bis it\b[^?]{{0,20}}\b{OWN_TURN}|\bam i (?:up|next)\b"
+                  r"|^\W*(?:(?:ok|so|wait|and)\W+)*my (?:turn|go)(?: (?:now|yet|again))*\W*$", re.I)
+FILLER = re.compile(r"^\W*(?:(?:so|and|but|ok|okay|wait|um+|uh+|hm+|sorry|hey|well|oh|guys|everyone)\b\W*)+", re.I)
+ASKS = re.compile(r"^(?:how|what|where|why|who|which|whose)\b(?! (?:an?\b|the (?:hell|heck|fu)))"
+                  r"|^(?:is|are|am|can|could|do|does|did|should|would|will|may|has|have|was|were) (?:i|we|you|he|she|it|they|the|"
+                  r"that|this|those|these|there|my|our|your|his|her|their|any\w*|some\w*)\b"
+                  r"|\b(?:am|are|do|did|can|could|should|must) (?:i|we)\b"
+                  r"|\b(?:not sure|no idea|any ideas?|unsure|dunno|don['’]?t know|wondering|confused)\b", re.I)
+ANSWER_WORDS = 4           # a first line this long after the DM asked is an answer; a shorter one ("lol", "haha nice") may be held
+
+
+def asks(line):
+    """A question, with or without its mark."""
+    line = str(line or "")
+    return "?" in line or bool(ASKS.search(FILLER.sub("", line.strip())))
+
+
+def spoken_to(line, names):
+    """The line is one player's word to another ("Kim, you want a coffee?", "did you see that, Kim?"): it opens or ends on
+    their name. Table talk, question or not."""
+    return any(re.search(rf"^\W*(?:(?:hey|hi|yo|oi|ok|haha|lol)\W+)?{n}\b|,\s*{n}\W*$", str(line or ""), re.I)
+               for n in (re.escape(str(x).strip()) for x in names if x and str(x).strip()))
+
+
 BEGIN = re.compile(r"^let's begin the (session|sandbox)\.?$", re.I)    # the panel's Begin button
 
 
@@ -152,6 +207,10 @@ def straight(line, asked_first=False):
         return "the session's start"
     if W.NAMES_DM.search(str(line or "")):
         return "names the DM"
+    if STOP.search(str(line or "")) and not MUSIC.search(str(line or "")):
+        return "asks to stop"
+    if TURN.search(str(line or "")):
+        return "asks whose turn it is"
     if on_its_face(line):
         return "speech or an action"
     if asked_first and not QUESTION.search(str(line or "")):
@@ -290,8 +349,10 @@ def match_request(rest, reqs):
     return None
 
 
-def settle(v, door, asker, reqs, can_post=True):
-    """The verdict after code's checks: {verdict, why, answer?, request?, arg?}. asker: {id, name, pc, owner}."""
+def settle(v, door, asker, reqs, can_post=True, line="", asked=False, others=()):
+    """The verdict after code's checks: {verdict, why, answer?, request?, arg?}. asker: {id, name, pc, owner}. line: what was
+    typed; asked: it is their first since the DM asked them or the table something (asked_table()); others: the names of the
+    other players and their PCs."""
     if v is None:
         return {"verdict": "DM", "why": "no verdict"}
     kind, rest = v
@@ -302,6 +363,11 @@ def settle(v, door, asker, reqs, can_post=True):
     if kind == "TALK":
         if door != "ooc":
             return {"verdict": "DM", "why": "TALK on an in-character line"}
+        if not spoken_to(line, others):
+            if asks(line):
+                return {"verdict": "DM", "why": "TALK on a question"}
+            if asked and len(str(line).split()) >= ANSWER_WORDS:
+                return {"verdict": "DM", "why": "TALK on an answer to the DM"}
         return {"verdict": "TALK", "why": "the gate's verdict"}
     if kind == "CLERK":
         return {"verdict": "CLERK", "why": "the gate's verdict"}
@@ -333,9 +399,9 @@ def failed(d):
     return str(d.get("why") or "").startswith(FAILED)
 
 
-def sort_line(gate, straight_why, ask_prompt, door, asker, reqs, mode, can_post=True):
-    """One line's verdict: code's straight-through reason, else the warm process's verdict checked by settle(), else a
-    failure (the DM). ask_prompt() builds the prompt only when the gate is asked. -> (verdict dict, answer, ms)."""
+def sort_line(gate, straight_why, ask_prompt, door, asker, reqs, mode, can_post=True, **said):
+    """One line's verdict: code's straight-through reason, else the warm process's verdict checked by settle() (said: its
+    line, asked and others), else a failure (the DM). ask_prompt() builds the prompt only when the gate is asked. -> (verdict dict, answer, ms)."""
     if straight_why:
         return {"verdict": "DM", "why": straight_why}, None, 0
     if not gate.ready():
@@ -349,7 +415,7 @@ def sort_line(gate, straight_why, ask_prompt, door, asker, reqs, mode, can_post=
     v = parse_verdict(ans)
     if v is None:
         gate.off_menu += 1
-    return settle(v, door, asker, reqs, can_post), ans, ms
+    return settle(v, door, asker, reqs, can_post, **said), ans, ms
 
 
 def digest_line(d, who, line):
