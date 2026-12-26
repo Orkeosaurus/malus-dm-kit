@@ -11,9 +11,9 @@ import { groupShot, straying, strayCard, meleeOthers, pickOne, closeShot, shotBl
 import { attackBonus, defencesAgainst, defenceChoice } from "./fight-rules.js";
 import { unopposedWhy } from "./fight-settle.js";
 import { isAttack, openHandler, engineRunning, G, isRanged, playersScene, targetFor, nameOf, sceneOf, want, until, catchUp, isPCActor, modeOf, ensureOppose, rec,
-  takeWanted, forced, fightOn, tokenDoc, tokenOf, sleep, engagedTokens, localized, tellDM, gained, roundAndNext, config, isVehicle } from "./fight-table.js";
+  takeWanted, forced, fightOn, tokenDoc, tokenOf, sleep, engagedTokens, localized, tellDM, gained, roundAndNext, takeTurn, config, isOut, isVehicle } from "./fight-table.js";
 import { driveDefence, meetBlow, runDown } from "./fight-vehicle.js";
-import { runDownLine, strayText, shotRefusal, refusedLine, unloaded, reloadLine } from "./fight-words.js";
+import { runDownLine, outRefusal, strayText, shotRefusal, refusedLine, unloaded, reloadLine } from "./fight-words.js";
 
 // the defences an actor has: Dodge, each melee weapon in hand, its first melee trait (as the system's own card offers), and
 // Drive for the driver of a moving cart, wagon or coach (#131)
@@ -258,6 +258,7 @@ export async function npcAttack(a, mode) {
   let tt = tokenNamed(toks, a.target);
   if (!at?.actor) return tellDM(mode, refusedLine(what, `no single token "${a.attacker}" on ${scene.name}.`));
   if (!tt?.actor) return tellDM(mode, refusedLine(what, `no single token "${a.target}" on ${scene.name}.`));
+  if (isOut(tt)) return tellDM(mode, outRefusal(what, tt.name));
   if (a.ram) {   // the vehicle's own business, its Round and all (#131)
     const r = await runDown(at, tt);
     return tellDM(mode, r.error ? refusedLine(what, r.error) : runDownLine(r.text, roundAndNext(scene, at.id)));
@@ -292,6 +293,7 @@ export async function npcAttack(a, mode) {
   const blocked = shotBlocked(at, item);
   if (blocked) return tellDM(mode, refusedLine(what, shotRefusal(at.name, blocked)));
   if (second && unloaded(item)) return tellDM(mode, refusedLine(what, secondRefusal("loaded", at.name, { weapon: item.name })));
+  if (!free && !second) await takeTurn(scene, at.id);
   if (unloaded(item)) {   // no shot: its Action reloads it (never setupWeapon, which throws on an unloaded weapon)
     const r = await reload(actor, item);
     await tellDM(mode, reloadLine({ who: at.name, weapon: item.name, ...r, ...roundAndNext(scene, at.id) }));

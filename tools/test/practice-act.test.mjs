@@ -237,3 +237,31 @@ test("the Tips box: each tip is seen once a run, and again when a new run starts
     assert.equal(T.take().length, 2);
   } finally { delete globalThis.MalusTips; }
 });
+
+test("#138: the defence's own button is reached the ways a stand-in asks for it", async () => {
+  const up = () => { clicked.length = 0; buttons = [button("Defend with Dodge (52)"), button("Don't defend")]; };
+  for (const a of [{ answer: "Don't defend" }, { answer: "Don\u2019t defend" }, { defend: "Don't defend" }, { defend: "none" }, { defend: "nothing" },
+    { hit: "take" }]) {
+    up();
+    assert.equal(await T.act(a), "chose: Don't defend", JSON.stringify(a));
+    assert.deepEqual(clicked, ["Don't defend"]);
+  }
+  up();
+  assert.equal(await T.act({ answer: "Defend with Dodge" }), "chose: Defend with Dodge (52)");
+  up(); buttons.push(button("Hit, Body: take it now"));
+  assert.equal(await T.act({ hit: "take" }), "chose: Hit, Body: take it now", "a hit that waits comes first");
+  up();
+  assert.equal(await T.act({ hit: "deflect" }), "refused: no such choice is waiting. Your buttons: Defend with Dodge (52), Don't defend");
+  buttons = [];
+  assert.match(await T.act({ hit: "take" }), /^refused: no such choice is waiting$/);
+  assert.match(await T.act({ answer: "Don't defend" }), /^refused: no such button/);
+});
+
+test("#138: End my turn on somebody else's turn says whose the banner shows", async () => {
+  const q = document.querySelector;
+  endBtn = null;
+  document.querySelector = (s) => (/mc-now/.test(s) ? { textContent: " Troll's turn " } : q(s));
+  assert.equal(await T.act({ end: true }), "refused: no End my turn button: the fight banner says Troll's turn");
+  document.querySelector = q;
+  assert.equal(await T.act({ end: true }), "refused: no End my turn button");
+});

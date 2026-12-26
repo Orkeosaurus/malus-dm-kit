@@ -19,7 +19,7 @@ import { DEAR_MS, holdFor, groupHit, parseApplied, locOfTable, advantageMoves, e
 import { nameOf, isRanged, G, wounds, fortuneOf, tbOf, isPCActor, isAttack, sceneOf, modeOf, rec, setFlag, targetTokenId, autoRoll, advOf, until, afterCrits,
   playersScene, sleep, tellDM, afterBlow, applying, roundAndNext, withSheets, combatantOf, tokenFacts, told, isVehicle } from "./fight-table.js";
 import { blowOf, coverCaught, critAtZero, driverOf, harmVehicle, noHarm, onTheVehicle, spared, tooSmall, vehicleCritical } from "./fight-vehicle.js";
-import { resultLine, blastText, strayText, groupText, misfireAloneLine } from "./fight-words.js";
+import { deathLine, resultLine, blastText, strayText, groupText, misfireAloneLine } from "./fight-words.js";
 
 // the facts of an opposed result, before anything is applied
 function factsOf(ot) {
@@ -260,7 +260,7 @@ export async function settle(hid) {
     }
     if (A.result?.fumble) f.oops.push(await oops(atk));
     if (f.def && D.result?.fumble) f.oops.push(await oops(opp));
-    for (const c of f.crits) if (c.death) f.notes.push(c.pc ? `${c.on}'s Critical Wound is Death: Fate can save them (the player's choice).` : `${c.on}'s Critical Wound is Death: marked dead.`);
+    for (const c of f.crits) if (c.death) f.notes.push(c.pc ? deathLine(c.on) : `${c.on}'s Critical Wound is Death: marked dead.`);
     for (const c of f.crits) if (c.death && c.pc && c.uuid) tellPlayer({ actorUuid: c.uuid, kind: "death", why: `a Critical Wound (${c.name}) is Death` });
     if (!r.stray) {   // Surprise ends after the first attack on them, a free attack too (Core pp. 157, 169); a stray shot was not at them
       const n = await endSurprise(def, f.defender);

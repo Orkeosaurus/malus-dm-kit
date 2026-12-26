@@ -32,7 +32,7 @@ Your answer is one JSON object with exactly one of these keys (and an optional "
 {"say": "a line {pc} speaks or does"}            {"me": "an action, told as {pc}'s"}
 {"ooc": "table talk, out of character"}           {"whisper": "a private line to the GM"}
 {"rules": "a rules question for the rules clerk"} {"look": true}
-{"roll": "the button or skill to roll"}           {"defend": "the skill {pc} defends with"}
+{"roll": "the button or skill to roll"}           {"defend": "the skill {pc} defends with, or none"}
 {"hit": "take" or "deflect"}                      {"spend": "reroll" or "sl" or "dark deal"}
 {"move": {"to": "a token, door or place"}} or {"move": {"yards": 6, "direction": "north-east"}}
 {"door": "which door"}  {"target": "a token's name"}  {"open": "a paper's name (you then read it)"}

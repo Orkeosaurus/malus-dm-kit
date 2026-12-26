@@ -18,13 +18,13 @@
 // Pure parts: magic-engine.js (tools/test/magic-engine.test.mjs). This file on a mock: tools/test/magic-foundry.test.mjs.
 // PC step: dm-kit/build-test/magic/. Campaign-neutral: no scene, actor, spell or god named here.
 import * as E from "./magic-engine.js";
-import { tokenNamed, openTable, locationName } from "./fight.js";
+import { tokenNamed, openTable, locationName, isOut, outWhy } from "./fight.js";
 import { setTimeout, clearTimeout } from "./clock.js";   // timers that keep time in a covered window (#52)
 import { RUN_WAIT_MS } from "./blows-engine.js";
 import * as PC from "./magic-pc.js";
 import * as D from "./magic-dispel.js";
 
-export const BUILD = "magic 2026-12-23 #93 B2b r1 (a player's prayers, the Wrath and Sin; dispelling; the same Lore's Advantage) after B2a r4";   // change it with every push: the PC test reloads a login that runs another
+export const BUILD = "magic 2026-12-26 #138 (nobody out by Die Another Day is a target) after #93 B2b r1 (a player's prayers, the Wrath and Sin; dispelling; the same Lore's Advantage) after B2a r4";   // change it with every push: the PC test reloads a login that runs another
 const MOD = "malus-narrator";
 const CHANNEL = "module.malus-narrator";
 const G = () => globalThis.game;
@@ -276,6 +276,7 @@ export async function line(text, mode = "campaign") {
   for (const n of names) {
     const tt = tokenNamed(toks, n);
     if (!tt?.actor) return refuse(mode, what, `no single token "${n}" on ${scene.name}.`);
+    if (isOut(tt)) return refuse(mode, what, outWhy(tt.name));
     if (!targets.includes(tt)) targets.push(tt);
   }
   if (!targets.length && E.isSelf(targetOf(item))) targets.push(ct);

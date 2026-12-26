@@ -1641,7 +1641,10 @@ switch (act) {
     const npcState = t => t.getFlag?.("world", "malusState") ?? t.flags?.world?.malusState ?? null;
     const others = scene.tokens.filter(t => !isPC(t.actor) && !npcState(t)?.gone).map(t => {
       const p = centreOf(t);
-      const near = pcPts.map(x => ({ n: x.t.name, d: Math.hypot(x.p.x - p.x, x.p.y - p.y) * YD(scene) })).sort((x, y) => x.d - y.d)[0];
+      // in reach, or how far, by the fights' own measure (npc.js apart, #138); middle to middle without it
+      const far = x => { try { const m = globalThis.MalusNPC?.apart?.(t, x.t); if (m) return { d: m.yards, reach: m.reach }; } catch (e) { /* as before */ }
+        return { d: Math.hypot(x.p.x - p.x, x.p.y - p.y) * YD(scene) }; };
+      const near = pcPts.map(x => ({ n: x.t.name, ...far(x) })).sort((x, y) => x.d - y.d)[0];
       return { t, near };
     }).sort((x, y) => (x.near?.d ?? 1e9) - (y.near?.d ?? 1e9));
     // nobody a PC could see is told as seen: walls only, as the In view block's (issue #25, the fourth PC step)
@@ -1649,7 +1652,7 @@ switch (act) {
       && !pcPts.some(x => EYES.clearSight(scene, x.p, centreOf(t)));
     if (others.length) out.push(`Others (${others.length}${others.length > 15 ? ", nearest 15" : ""}):`);
     for (const { t, near } of others.slice(0, 15)) {
-      out.push(`- ${t.name}${t.hidden ? " [hidden]" : unseen(t) ? " [out of every PC's sight]" : ""}: ${whereIs(t)}${near ? `, ${Math.round(near.d)} yd from ${near.n}` : ""}` +
+      out.push(`- ${t.name}${t.hidden ? " [hidden]" : unseen(t) ? " [out of every PC's sight]" : ""}: ${whereIs(t)}${near ? `, ${near.reach ? "in reach of" : `${Math.round(near.d)} yd from`} ${near.n}` : ""}` +
         `${wounds(t.actor) ? `, ${wounds(t.actor)}` : ""}${t.actor?.effects?.size ? `; ${fx(t.actor)}` : ""}.` +
         causesOf(t) + stateWords(npcState(t), t));
     }

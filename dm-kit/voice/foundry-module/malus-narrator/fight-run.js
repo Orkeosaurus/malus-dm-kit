@@ -102,7 +102,7 @@ async function playReplies(history, mode, on) {
 // the bridge: [{k: "move" | "attack" | "damage" | "combat", line}], the "> Move:" lines written after the first attack
 // or "> Combat:" line among them (the ones before it ran with the reply's Do lines, as ever). A result code told lets
 // the run go on after a beat; anything that gives the holder a turn stops it (tellDM adds the lines not played).
-// At its end the holder gets a turn only if a foe is still to act after blows code told.
+// At its end the holder gets a turn only if a foe is still to act, after blows code told or a last "> Combat:" line (#138).
 export async function playOrders(e, mode, on, { beat = BEAT_MS, wait = RUN_WAIT_MS } = {}) {
   const orders = e.orders.map((o) => ({ k: String(o.k), line: String(o.line ?? "") }));
   for (const line of String(e.text ?? "").split("\n")) {      // "> Heal:" lines (#94): no part of the run's order
@@ -162,7 +162,7 @@ export async function playOrders(e, mode, on, { beat = BEAT_MS, wait = RUN_WAIT_
       const SH = "\n[Turn sheets, from the DM Helper.";   // (as combat.js runAll: the sheets go last)
       const plain = notes.map((n) => (n.includes(SH) ? n.slice(0, n.indexOf(SH)) : n)), sheets = notes.filter((n) => n.includes(SH)).map((n) => n.slice(n.indexOf(SH)));
       if (notes.length) await tellDM(mode, plain.join(" ") + (sheets.length ? sheets.at(-1) : ""));
-      else if (told && !stopped) await wake(mode, playersScene(), false, last?.blow ?? null);
+      else if (!stopped && (told || orders.at(-1)?.k === "combat")) await wake(mode, playersScene(), false, last?.blow ?? null, told > 0);
     } catch (err) { console.error("Malus fight | run end", err); }
   }
 }

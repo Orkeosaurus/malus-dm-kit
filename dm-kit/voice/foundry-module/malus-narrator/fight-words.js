@@ -120,6 +120,12 @@ export function damageLine(f) {
 export const runDownLine = (text, f) => `${TAG} ${text} ${roundText(f)}`;
 export const refusedLine = (what, why) => `${TAG} "${what}" did nothing: ${why}`;
 
+// ---------------------------------------------------------------- a PC's death, and Fate (#138, fate.js; Core p. 170)
+const fateLines = (pc) => `Fate can save them (the player's choice). Once they named the option: "> Do: fate ${pc}, another day" (Die Another Day: out of this encounter) or "> Do: fate ${pc}, missed" (How Did That Miss?: they fight on).`;
+export const deathLine = (pc) => `${pc}'s Critical Wound is Death: ${fateLines(pc)}`;
+export const outWhy = (pc) => `${pc} is out of this encounter by Die Another Day (Core p. 170): nothing in it can hurt them. Write the line at somebody still in the fight, or tell what the foe does instead.`;
+export const outRefusal = (what, pc) => refusedLine(what, outWhy(pc));
+
 // ---------------------------------------------------------------- a blow at a PC who lies Unconscious (#113, fight-finish.js)
 // f: {what: the DM's line, foe, pc, round, next}. blowHeld's text is the bridge's (magi_vote.foe_words)
 export const blowHeld = (f) => `${TAG} "${f.what}" waits: the MAGI voted on it. ${f.text}${f.round ? ` ${roundText(f)}` : ""}`;
@@ -128,7 +134,7 @@ export const blowOff = (f) => refusedLine(f.what, `${f.why}, so no blow at ${f.p
 export const blowDecided = (f) => refusedLine(f.what, f.does === "take"
   ? `the MAGI's answer holds: ${f.foe} takes ${f.pc} and does not strike. Tell how it drags them off, robs them or holds them.`
   : `the MAGI's answer holds: ${f.foe} leaves ${f.pc} lying. Write its line at somebody still standing, or tell where it goes.`);
-export const blowLands = (f) => `${TAG} ${f.foe}'s blow${f.weapon ? ` (${f.weapon})` : ""} kills ${f.pc} where they lie Unconscious, with no roll (Core p. 169). It is Death: Fate can save them (the player's choice). ${roundText(f)}`;
+export const blowLands = (f) => `${TAG} ${f.foe}'s blow${f.weapon ? ` (${f.weapon})` : ""} kills ${f.pc} where they lie Unconscious, with no roll (Core p. 169). It is Death: ${fateLines(f.pc)} ${roundText(f)}`;
 
 // A weapon with the Reload flaw and nothing in it cannot shoot (Core: Reload, an Extended Test for its rating in SL).
 // WFRP4e 10.1.2's setupWeapon then starts its reload test and builds its dialog with no context, which throws

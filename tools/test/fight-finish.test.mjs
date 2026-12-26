@@ -94,7 +94,7 @@ test("finish: not again this Round, not on somebody else's Turn, then on its own
   assert.match(await say(), /lands on its own Turn, and it is Miri's now\./);
   W.combat.turn = 0;
   const s = await say();
-  assert.match(s, /Ogre's blow \(Club\) kills Lambert where they lie Unconscious, with no roll \(Core p\. 169\)\. It is Death: Fate can save them \(the player's choice\)\. Round 3\. Next: Miri's turn\./);
+  assert.match(s, /Ogre's blow \(Club\) kills Lambert where they lie Unconscious, with no roll \(Core p\. 169\)\. It is Death: Fate can save them \(the player's choice\)\. .*"> Do: fate Lambert, another day".*"> Do: fate Lambert, missed".* Round 3\. Next: Miri's turn\./);
   assert.equal(W.asked.length, 1, "one vote for the whole of it");
   assert.deepEqual(W.rolls, []);
   assert.equal(deaths().length, 1, "their player's window has the Fate offer");

@@ -32,7 +32,7 @@ import { setTimeout, clearTimeout } from "./clock.js";   // timers that keep tim
 import { tableGM } from "./table.js";   // which window acts as the table (#135)
 import { untilOf, encounterOfMark } from "./resolve-mark.js";   // a Resolve spend's immunity (spend reminders #99 Build 2)
 
-export const BUILD = "psychology 2026-12-23, Resolve immunity, no vehicle tests or frightens (#129)";
+export const BUILD = "psychology 2026-12-26, a PC out by Die Another Day tests nothing (#138), Resolve immunity, no vehicle tests or frightens (#129)";
 const MOD = "malus-narrator";
 const BRIDGE = "http://127.0.0.1:30777";
 const HOLD = "malusFearHold";        // a token's world flag: the DM holds its Fear or Terror back
@@ -103,7 +103,7 @@ export function facts(td, { combat = null, memory = null } = {}) {
     id: td.id, name: td.name, kind: kindOf(td), side: pc ? E.FRIENDLY : Math.sign(num(td.disposition, 0)), size: sizeOf(a),
     fear: fear ? Math.max(1, rating(fear)) : 0, terror: terror ? Math.max(1, rating(terror)) : 0,
     hidden: !!td.hidden, held: !!(td.getFlag?.("world", HOLD) ?? td.flags?.world?.[HOLD]),
-    down: !a || !!cond(a, "dead") || !!cond(a, "unconscious") || !!globalThis.MalusNPC?.isGone?.(td),
+    down: !a || !!cond(a, "dead") || !!cond(a, "unconscious") || !!globalThis.MalusNPC?.isGone?.(td) || !!globalThis.MalusNPC?.isOut?.(td),
     pc, player: pc ? playerOf(a) : null, away: pc && !!tests()?.playerAway?.(a),
     // a Resolve spend's mark (#99 Build 2), read by its own encounter's rounds, so the words carry its last round
     immune: im ? "Immunity to Psychology" : resolveImmune(a, td?.parent) ? E.immuneNow({ immuneUntil: untilOf(a, "psych") }) : null,

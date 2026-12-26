@@ -6,7 +6,7 @@ import { tellPlayer } from "./options.js";                    // the spend remin
 import { spellHarm } from "./fight-harm.js";
 import { locationName, LOC_NAMES } from "./fight-lines.js";
 import { holdEnd } from "./fight-luck.js";
-import { fortuneOf, nameOf, isPCActor, playerName, MACHINE, G, blasted } from "./fight-table.js";
+import { fortuneOf, nameOf, isOut, isPCActor, playerName, MACHINE, G, blasted } from "./fight-table.js";
 import { misfireHoldFor, misfireHoldLine, scatterHoldLine, fmtYd } from "./fight-words.js";
 
 // -------- a misfire (the rule and the pure parts: fight-rules.js): the hit on the shooter, the weapon off the sheet, a PC's wait
@@ -88,10 +88,10 @@ function wallAt(scene, a, b, mode = "any") {
   } catch { return null; }
 }
 const isGoneTok = (t) => { try { return !!globalThis.MalusNPC?.isGone?.(t); } catch { return false; } };
-// the tokens a scatter or a Blast can reach: an actor's, not dead, not put away by "> Move: ... out"
+// the tokens a scatter or a Blast can reach: an actor's, not dead, not put away by "> Move: ... out", not out by Die Another Day (#138)
 function reachable(scene) {
   const size = gridSize(scene);
-  return [...(scene?.tokens ?? [])].filter((t) => t?.actor && !t.actor.hasCondition?.("dead") && !isGoneTok(t))
+  return [...(scene?.tokens ?? [])].filter((t) => t?.actor && !t.actor.hasCondition?.("dead") && !isGoneTok(t) && !isOut(t))
     .map((t) => ({ id: t.id, name: t.name, x: Number(t.x), y: Number(t.y), w: Number(t.width) || 1, h: Number(t.height) || 1, size,
       elevation: Number(t._source?.elevation ?? t.elevation) || 0, hidden: !!t.hidden }));
 }

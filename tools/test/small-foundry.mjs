@@ -78,6 +78,7 @@ export function actor(name, { type = "npc", owners = [], flags = {}, skills = {}
       if (!this.conditions[k]) { this.statuses.delete(k); delete this.conditions[k]; await fire("deleteActiveEffect", e); }
     },
     async createEmbeddedDocuments(kind, list) { return list.map((d) => item(this, d)); },
+    async deleteEmbeddedDocuments(kind, ids) { for (const i of ids) await this.items.get(i)?.delete(); },
     async getTokenDocument(d) { return { toObject: () => ({ ...proto, ...this.prototypeToken, ...d, actorId: this.id }) }; },
   };
   for (const d of items) item(a, d);
@@ -143,7 +144,9 @@ export function token(sc, a, x, y, { name = a.name, elevation = 0, disposition =
 }
 // a fight on a map with these tokens on its tracker
 export function combat(sc, tokens) {
-  const c = { id: id("c"), started: true, scene: sc, round: 1, turn: 0, flags: {}, combatants: tokens.map((t) => ({ id: id("cb"), tokenId: t.id, token: t, actorId: t.actorId, actor: t.actor })), getFlag() { return undefined; },
+  const c = { id: id("c"), started: true, scene: sc, round: 1, turn: 0, flags: {}, combatants: tokens.map((t) => ({ id: id("cb"), tokenId: t.id, token: t, actorId: t.actorId, actor: t.actor })), getFlag(s, k) { return this.flags[s]?.[k]; },
+    async setFlag(s, k, v) { apply(this, { [`flags.${s}.${k}`]: v }); },
+    async deleteEmbeddedDocuments(kind, ids) { this.combatants = this.combatants.filter((x) => !ids.includes(x.id)); if (this.turn >= this.combatants.length) this.turn = 0; },
     get combatant() { return this.combatants[this.turn] ?? null; },
     async createEmbeddedDocuments(kind, list) { const made = list.map((d) => ({ id: id("cb"), ...d, token: sc.tokens.get(d.tokenId), actor: sc.tokens.get(d.tokenId)?.actor })); this.combatants.push(...made); return made; },
     async rollInitiative() {} };

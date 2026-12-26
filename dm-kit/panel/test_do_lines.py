@@ -318,6 +318,20 @@ class TestParseShort(unittest.TestCase):
             self.assertIn("error", self.p(bad), bad)
         self.assertIn("advantage", self.p("advnatage Orc, +1")["error"], "the list of forms names it")
 
+    def test_fate(self):
+        # a Fate point spent to live (issue #138, Core p. 170): the option is the player's, so a line without one is no line
+        self.assertEqual(self.p("fate Miri, another day"), {"form": "fate", "args": {"actor": "Miri", "how": "another day"}})
+        for words in ("Die Another Day", "**die another day**", '"Die Another Day".'):
+            self.assertEqual(self.p(f"fate the Miri, {words}")["args"], {"actor": "Miri", "how": "another day"}, words)
+        for words in ("missed", "miss", "How Did That Miss?", "it missed"):
+            self.assertEqual(self.p(f"fate Miri Starling, {words}")["args"], {"actor": "Miri Starling", "how": "missed"}, words)
+        self.assertEqual(self.p("fate Miri, undo")["args"], {"actor": "Miri", "how": "undo"})
+        self.assertEqual(self.p("fate Miri, another day, spent")["args"], {"actor": "Miri", "how": "another day", "spent": True})
+        for bad in ("fate", "fate Miri", "fate Miri, spent", "fate Miri, -1", "fate , missed", "fate Miri, Gundrik, missed", "fate Miri, undo, spent"):
+            self.assertIn("error", self.p(bad), bad)
+        self.assertIn("ask", self.p("fate Miri")["error"], "no option named: the DM asks its player")
+        self.assertIn("fate", self.p("ftae Miri, missed")["error"], "the list of forms names it")
+
     def test_yards(self):
         # a PC's movement in a fight (issue #115): a sprint's SL, yards a ruling gives, or the count started again
         self.assertEqual(self.p("yards Gundrik, sprint -2"), {"form": "yards", "args": {"token": "Gundrik", "sprint": -2}})

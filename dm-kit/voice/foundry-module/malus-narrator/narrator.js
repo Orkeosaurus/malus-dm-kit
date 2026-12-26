@@ -120,6 +120,8 @@ Hooks.once("ready", async () => {
   try { (await import("./stack.js")).initStack(); } catch (e) { console.error("Malus DM | token stacking failed to load", e); }
   // a player's character cannot be moved past its combat move (#115): the wall on every window, after npc.js and stack.js
   try { (await import("./move-limit.js")).initMoveLimit(); } catch (e) { console.error("Malus DM | the combat move limit (#115) failed to load", e); }
+  // a Fate point spent to live (#138): Die Another Day takes a PC out of the encounter
+  try { (await import("./fate.js")).initFate(); } catch (e) { console.error("Malus DM | Fate by a line (#138) failed to load", e); }
   try { (await import("./hands.js")).initHands(); } catch (e) { console.error("Malus DM | a PC's turn and token (#110) failed to load", e); }
   try { (await import("./fight.js")).initFight(); } catch (e) { console.error("Malus DM | fights by code failed to load", e); }
   try { (await import("./tests.js")).initTests(); } catch (e) { console.error("Malus DM | the test engine failed to load", e); }

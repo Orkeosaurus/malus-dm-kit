@@ -12,7 +12,7 @@ When: a fight runs: the "Combat started ... Initiative order" message, or a figh
   closing in, no "holds his ground"): describe the foes and ask them by name.
 - Never move a PC's token, by any tool or order, `/ooc` too: code refuses your tools on it. A player
   whose drag fails: tell them how and `/bug` it; the move stands as they said it.
-- `> Combat: add Name` (newcomers, rolled in), `> Combat: defeated Name` (unconscious or dead, greyed on the tracker), `> Combat: remove Name` (fled or gone; a PC only after its player chose Die Another Day), `> Combat: turn Name`
+- `> Combat: add Name` (newcomers, rolled in), `> Combat: defeated Name` (unconscious or dead, greyed on the tracker), `> Combat: remove Name` (fled or gone; a PC only by `> Do: fate`: Die Another Day), `> Combat: turn Name`
   (to fix the order), `> Combat: end` when the last foe falls, flees or yields.
 - **A foe who flees (Rule Zero):** tell it running and where to, and `> Combat: remove` it; when it
   was the last, `> Combat: end` and ask the PCs what they do. Whether anyone follows is the

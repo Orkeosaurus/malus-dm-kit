@@ -10,7 +10,7 @@ import { fightSettled, settledInfo } from "./fight-settle.js";
 import { critAtZero, vehicleCritical, vehicleAtZero } from "./fight-vehicle.js";
 import { advOf, gained, G, CHANNEL, sleep, isPCActor, rollerOf, nameOf, config, until, MACHINE, wounds, fightOn, tellDM, tbOf, afterCrits, playersScene, recs,
   roundAndNext, tokenFacts, isVehicle } from "./fight-table.js";
-import { TAG, unloaded, failLine, heldRefusal, damageLine, refusedLine } from "./fight-words.js";
+import { TAG, deathLine, unloaded, failLine, heldRefusal, damageLine, refusedLine } from "./fight-words.js";
 
 const CRIT_WAIT_MS = 4000;         // a Critical Wound's item is waited for this long (its own test may be open)
 const CRIT_TAKE_MS = 1500;         // a player's window says it took a PC's Critical Wound within this
@@ -271,7 +271,7 @@ export async function spellHarm(tok, amount, { test = null, item = null, loc = "
     out.after = await afterCrits(actor, out.crits, out.after);
     if (wounds(actor) < before && advOf(actor)) await actor.setAdvantage(advantageAfterLoss(actor));   // losing Wounds loses all Advantage (Core p. 164)
     await atZero(actor, before, out.notes, scene);
-    for (const c of out.crits) if (c.death) out.notes.push(c.pc ? `${c.on}'s Critical Wound is Death: Fate can save them (the player's choice).` : `${c.on}'s Critical Wound is Death: marked dead.`);
+    for (const c of out.crits) if (c.death) out.notes.push(c.pc ? deathLine(c.on) : `${c.on}'s Critical Wound is Death: marked dead.`);
     for (const c of out.crits) if (c.death && c.pc && c.uuid) tellPlayer({ actorUuid: c.uuid, kind: "death", why: `a Critical Wound (${c.name}) is Death` });
     return out;
   } catch (e) {

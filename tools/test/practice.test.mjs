@@ -201,6 +201,7 @@ test("Build 3: the My tastes form has the practice tick box, off by default, and
 
 // the fight banner as a stand-in sees it (dm-kit/practice/banner.mjs): a fight stood 26 minutes on a turn nobody told of
 const B = await import(pathToFileURL(path.join(ROOT, "dm-kit/practice/banner.mjs")).href);
+const PACE = await import(pathToFileURL(path.join(ROOT, "dm-kit/practice/pace.mjs")).href);
 const bannerIn = (el) => new Function("document", `return ${B.FIGHT}`)({ querySelector: () => el });
 const banner = (round, now, mine, hidden = false) => ({ hidden, classList: { contains: (c) => c === "mc-mine" && mine },
   querySelector: (s) => ({ textContent: s === ".mc-round" ? ` ${round} ` : now }) });
@@ -224,4 +225,12 @@ test("a stand-in is told once when its turn comes, and again the next Round", ()
 test("the prompt's note names whose turn it is, and only the one whose turn it is hears the fight waits", () => {
   assert.match(B.bannerNote({ round: "Round 1", now: "Goblin 2's turn", mine: false }), /Goblin 2's turn\.$/);
   assert.match(B.bannerNote({ round: "Round 1", now: "Hero · your turn", mine: true }), /waits for you.*"end": true/);
+});
+
+test("#138: a stand-in that only used its hands goes on at its own pace; words, dice and a wait wait for the table", () => {
+  for (const a of [{ move: { to: "Troll" } }, { target: "Troll" }, { look: true }, { sheet: true }, { open: "notice" }, { door: "barn" }])
+    assert.equal(PACE.goesOn(a, 0), true, JSON.stringify(a));
+  for (const a of [{ say: "Hold!" }, { me: "spits" }, { roll: "Dodge" }, { defend: "Dodge" }, { end: true }, { wait: 30 }, null])
+    assert.equal(PACE.goesOn(a, 0), false, JSON.stringify(a));
+  assert.equal(PACE.goesOn({ look: true }, PACE.HANDS_IN_A_ROW), false, "not for ever on its hands alone");
 });
