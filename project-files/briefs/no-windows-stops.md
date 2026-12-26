@@ -3,7 +3,7 @@
 Thread "Review the whole project for changes" (Opus 5.6, 2026-12-25 ET). Item 23 of the project review; Dustin: "23"
 (10:48 PM ET). One small build in the cloud, then one PC step.
 
-**Status: coded, PC step owed.**
+**Status: LIVE, PASSED on the PC 2026-12-26 1:05 AM ET (main 5ecd61f0). Owed: one real sign-in to Windows (check 4).**
 
 ## Goal
 
@@ -66,3 +66,15 @@ On the PC, with no player in the game:
    into the user's own Run list instead, which needs none and is no file on C::
    `reg add HKCU\Software\Microsoft\Windows\CurrentVersion\Run /v "Malus start at sign-in" /t REG_SZ /d "wscript.exe \"C:\Users\daldr\repos\malus-dm-kit\tools\sign-in-start.vbs\""`.
 4. The start from nothing: the same `/run` with Foundry and the bridge closed, or the next real sign-in.
+
+## As run (2026-12-26, 12:42 to 1:05 AM ET)
+
+- `test-awake.mjs`: held with a test player in from 12:44:12 on, still held a minute after the player left, let go by itself at 12:59:12
+  (`bridge.log`, "awake:" lines). `held` is true only when Windows took the request.
+- **Not shown:** the PC going to sleep. Another program asked Windows to stay awake all through the test, so Windows' own
+  sum said "awake" before, during and after. Which one takes administrator rights to see (`powercfg /requests`).
+- Two starts at once: one waited, one backup made, nothing started twice, no backup removed (11 there).
+- The sign-in task was made without administrator rights; run by hand with everything open it ended in PASS after some seconds and
+  started nothing twice. Off: `schtasks /change /tn "Malus start at sign-in" /disable`.
+- Check Malus: "Windows restart" green, no red row. The panel suite: all 2,266 OK with 10a155f3 in.
+- Not run: the start from nothing (check 4). It comes with the next restart of the PC: `panel\logs\sign-in.log` must end in PASS.

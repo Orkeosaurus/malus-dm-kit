@@ -25,4 +25,5 @@ Facts read on the PC 12-25: C: 24.7 GB free; J: 41 (Steam reserved 96 GB there f
 weekly copy has not left the PC; 8 unexpected stops 12-10 to 12-17, none since; one hardware error (WHEA) 12-25 12:55
 PM. All 2,692 node and 2,196 Python panel tests green on ea2d2906.
 
-**Picks:** none yet (asked 12-25 ET).
+**Picks:** 23 (12-25 10:48 PM ET): DONE, live 12-26 1:05 AM ET (main 5ecd61f0; [[no-windows-stops-build]]);
+the active hours stay as they are on his word, never ask again. The others are not picked.
