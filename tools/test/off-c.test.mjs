@@ -1,6 +1,6 @@
 // Moving the project's folders off C: (thread "Move the live Foundry world off C:", 2026-12-25): the mover's promises.
 import assert from "node:assert/strict";
-import { chmodSync, existsSync, lstatSync, mkdirSync, mkdtempSync, readFileSync, readlinkSync, realpathSync, symlinkSync, writeFileSync, utimesSync } from "node:fs";
+import { chmodSync, existsSync, lstatSync, mkdirSync, mkdtempSync, readFileSync, readlinkSync, realpathSync, rmSync, symlinkSync, writeFileSync, utimesSync } from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import test from "node:test";
@@ -134,6 +134,17 @@ test("read-only files (git's own) copy twice and clear", () => {
   assert.equal(copyOver(from, to).ok, true);
   assert.equal(swap(from, to).ok, true);
   assert.equal(clear(from, to).ok, true);
+});
+
+test("a copy made before is brought up to date: new files come, files gone from the original go", () => {
+  const { from, to } = setup();
+  assert.ok(copyOver(from, to).ok);
+  rmSync(path.join(from, "Cache", "c1"));
+  writeFileSync(path.join(from, "Data", "new.db"), "new");
+  assert.match(swap(from, to).why, /copy again/);
+  assert.ok(copyOver(from, to).ok);
+  assert.ok(!existsSync(path.join(to, "Cache", "c1")) && existsSync(path.join(to, "Data", "new.db")));
+  assert.deepEqual(swap(from, to), { ok: true });
 });
 
 test("an old duplicate leaves the drive with no link in its place", () => {

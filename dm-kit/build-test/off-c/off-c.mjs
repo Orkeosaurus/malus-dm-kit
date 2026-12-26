@@ -7,7 +7,9 @@
 //                                                     then copies, compares and links everything that no Claude session holds
 //   node dm-kit/build-test/off-c/off-c.mjs --claude   waits until the Claude app is closed (a day at most) and nothing is
 //                                                     played, moves what the app holds, then opens the app again
-//   node dm-kit/build-test/off-c/off-c.mjs --stop     ends a --claude run that is still waiting; one that moves is left alone
+//   node dm-kit/build-test/off-c/off-c.mjs --wait     moves what --claude left, in the first moment no program holds it (a day
+//                                                     at most): it is copied beforehand, so a second is enough
+//   node dm-kit/build-test/off-c/off-c.mjs --stop     ends a run that is still waiting; one that moves is left alone
 //   node dm-kit/build-test/off-c/off-c.mjs --undo <name>   puts one folder back on C: (Foundry closed first, as --move does)
 //   node dm-kit/build-test/off-c/off-c.mjs --clear    deletes the originals on C:, each only while it is still what was copied
 //   node dm-kit/build-test/off-c/off-c.mjs --watch    follows a run that is under way
@@ -176,6 +178,25 @@ const RUNS = {
     } finally { release(); openClaude(); }
     return bad;
   },
+  // Closes nothing and asks nobody: Windows refuses the rename while any program is in the folder, and then nothing changed.
+  async wait() {
+    const end = Date.now() + 24 * 3600000, told = new Map();
+    let left = ITEMS.filter((i) => i.claude && !/^(moved|linked)/.test(state(i.from, i.to)));
+    for (; left.length; await sleep(2000)) {
+      for (const i of left) {
+        let r;
+        try {
+          r = swap(i.from, i.to, opts(i));
+          if (/no whole copy|copy again/.test(r.why ?? "")) { r = copyOver(i.from, i.to); if (r.ok) r = swap(i.from, i.to, opts(i)); }
+        } catch (e) { r = { ok: false, why: e.message }; }        // a file came or went under it (git at work): next time round
+        if (r.ok) { say(`${i.name}: moved, each file compared: ${i.to}`); left = left.filter((x) => x !== i); continue; }
+        const t = told.get(i.name);
+        if (!t || Date.now() - t > 3 * 3600000) { say(`waiting: ${i.name}: ${r.why}`); told.set(i.name, Date.now()); }
+      }
+      if (Date.now() > end) throw new Error(`a day long never free: ${left.map((i) => i.name).join(", ")}`);
+    }
+    return 0;
+  },
   async undo(name) {
     const i = ITEMS.find((x) => x.name === name);
     if (!i) throw new Error(`no folder called "${name}"`);
@@ -183,6 +204,7 @@ const RUNS = {
     try {
       if (!i.claude) await closeGame();
       const r = undo(i.from);
+      if (r.ok) rmSync(manifestOf(i.to), { force: true });       // the copy may hold newer files now: no later run may tidy it
       say(r.ok ? `${i.name} is back at ${i.from}; what was written since stays in ${i.to}` : `FAIL ${i.name}: ${r.why}`);
       return r.ok ? 0 : 1;
     } finally { release(); }
@@ -249,10 +271,10 @@ async function main() {
   if (a === "--watch") return RUN.watch();
   if (a === "--stop") return stopWaiting();
   const mode = a.slice(2);
-  if (!(mode in RUNS) || (mode === "undo" && !arg)) { console.log("usage: --move | --claude | --stop | --undo <name> | --clear | --watch"); process.exitCode = 1; return; }
+  if (!(mode in RUNS) || (mode === "undo" && !arg)) { console.log("usage: --move | --claude | --wait | --stop | --undo <name> | --clear | --watch"); process.exitCode = 1; return; }
   if (!mayRun(mode)) return;
   if (!(await RUN.start(SELF, [mode, ...(arg ? [arg] : [])], "J:\\"))) { console.log("FAIL the run did not start"); process.exitCode = 1; return; }
-  if (mode === "claude") { console.log(RUN.lastRun()); return; }     // it waits for the app this window lives in
+  if (mode === "claude" || mode === "wait") { console.log(RUN.lastRun()); return; }     // they wait for the app this window lives in
   return RUN.watch();
 }
 if (process.argv[1] && realpathSync(process.argv[1]) === realpathSync(SELF)) main().catch((e) => { console.log(`FAIL ${e.stack}`); process.exitCode = 1; });
