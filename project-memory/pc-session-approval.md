@@ -9,6 +9,8 @@ Seen 12-26 (item 23, a new Windows task). For a lasting change to Windows the PC
 thread's word for them:
 
 - A tap on a decision card does NOT travel to the PC session. Only messages Dustin typed in the thread do.
+- The same for a delete that can't be undone (seen 12-26, `repos.old`: his card "Yes, delete all three for good", quoted
+  word for word in the instructions, was not enough). Ask him for typed words from the start, not for a card.
 - By default the session gets the LATEST typed message, which can be about something else ("i dont want to do that").
   Pass `message_id` with the message that asked for the build.
 - It comes with a session's START only. For a running one: stop it, start a fresh one with that `message_id`, and say in the
