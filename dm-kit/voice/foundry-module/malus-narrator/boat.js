@@ -7,6 +7,7 @@
 //     strikes it lands on her sheet; whoever stands beside it may take the tiller; everyone on the deck is aboard.
 //   - where the water is: the ready map's own marks, kept on the scene by the Scene Maker (flags.world.sceneMaker water, current).
 //   - the Boat Handling Test (helmOf): whose it is, by what skill, with the load, the wind, the other rowers and what is broken.
+//   - at sea (a voyage of sail.js is under way) her pace, that Test and what lies in her way are boat-sea.js's.
 //   - the panel's buttons for a boat; what harms her, fills her or puts people in the water is boat-wreck.js's, a journey boat-river.js's.
 // A boat's state is on her SHEET, world.malusBoat (boat-engine.js stateOf). It works through mount.js's hands (the kit K it is
 // handed). Campaign-neutral: no scene, actor or player name here. Proved in the PC step (dm-kit/build-test/vehicles/test-boats.mjs).
@@ -17,9 +18,10 @@ import * as Aboard from "./aboard.js";
 import * as Land from "./vehicle.js";
 import * as Wreck from "./boat-wreck.js";
 import * as River from "./boat-river.js";
+import * as Sea from "./boat-sea.js";
 import { overlap } from "./aboard-engine.js";
 import { drove, droveOf } from "./move-limit.js";
-import { numberIn, skillOf } from "./sail-table.js";
+import { isBoat as isAnyBoat, numberIn, skillOf, voyageOf } from "./sail-table.js";
 
 export const OPS = new Set(["btiller", "boars", "brow", "brest", "bjump", "bbail", "bpull", "bhaul"]);
 export const FAR = 20;               // squares: how far off a boat still finds the water nearest the place she was put
@@ -38,7 +40,8 @@ const currentOn = (scene) => E.currentOf(sceneFlag(scene).current);
 // may a boat's box lie here? | null: no water is marked on this map, so nothing holds her
 export const afloatOn = (scene) => { const w = waterOn(scene), size = K.S_OF(scene); return w.length ? (box) => E.afloat(box, w, size) : null; };
 export const wetAt = (scene, box) => E.wet(box, waterOn(scene), K.S_OF(scene));
-export const flowOf = (v, from, to) => E.currentAlong(from, to, currentOn(v.parent));
+// the river's share in a move, or at sea the wind's
+export const flowOf = (v, from, to) => { const at = Sea.seaOn(v); return E.currentAlong(from, to, currentOn(v.parent)) * (at ? Sea.flow(v, howOf(v), from, to, at) : 1); };
 
 // ---------------------------------------------------------------- reading a boat
 const live = (td) => td?.parent?.tokens?.get?.(td.id) ?? td;
@@ -89,18 +92,35 @@ export const rigOff = ({ a, people, driver, how, rowers = [] }) => {
   const spec = Land.specOf(a), at = people.filter((p) => p !== driver && (rowers.includes(p) || !K.playsPC(p.actor)));
   return { a, name: a.name, v: null, spec, how, state: stateOf(a), people, driver, rowers: how === "oars" ? at.slice(0, Math.max(0, spec.crew - 1)) : [], load: goodsOf(a, people.length, spec) };
 };
-export const pacesOf = (v) => E.paceOf({ spec: Land.specOn(v), how: howOf(v), state: stateOf(v.actor), hands: 1 + rowersOf(v).length });
-export const paceWords = (v, paces, name) => B.pace(name, paces?.walk ?? 0, currentOn(v.parent));
-export const stuck = (v) => E.whyStill({ spec: Land.specOn(v), how: howOf(v), state: stateOf(v.actor), hands: 1 + rowersOf(v).length, name: v.name });
+export function pacesOf(v) {
+  const how = howOf(v), at = Sea.seaOn(v);
+  return at && how ? (stuck(v) ? {} : Sea.pace(v, how, at)) : E.paceOf({ spec: Land.specOn(v), how, state: stateOf(v.actor), hands: 1 + rowersOf(v).length });
+}
+export function paceWords(v, paces, name) {
+  const how = howOf(v), at = Sea.seaOn(v);
+  return at && how && paces?.walk ? Sea.paceWords(v, how, at, name) : B.pace(name, paces?.walk ?? 0, currentOn(v.parent));
+}
+export function stuck(v) {
+  const how = howOf(v), at = Sea.seaOn(v), why = E.whyStill({ spec: Land.specOn(v), how, state: stateOf(v.actor), hands: 1 + rowersOf(v).length, name: v.name });
+  return why || (at ? Sea.stuck(v, how, at) : "");
+}
+// a way the wind forbids her at sea (vehicle.js, before a move) -> the line | ""
+export const notThatWay = (v, points) => { const at = Sea.seaOn(v); return at ? Sea.notThatWay(v, howOf(v), points, at) : ""; };
+export const atSea = (v) => !!Sea.seaOn(v);
+export const meetAtSea = Sea.meet;
+// after a move, in a fight or not: what lay in her way at sea (vehicle.js tally)
+export const steered = (v, path, lay) => { const at = Sea.seaOn(v); return at ? Sea.steered(v, path, lay, at) : null; };
 export const notYours = (v, d) => (d ? `${B.has(d.name, v.name)}` : B.nobodyHas(v.name, E.waysOf(Land.specOn(v))));
 
 // ---------------------------------------------------------------- the Boat Handling Test
 // whose it is, and what it counts. At the oars the best Row makes it, the trained others help (Core, "Assistance"); at the
 // tiller whoever steers. -> {who, trained, spec: boat-engine.js handling's} | null: nobody has her in hand
-export function helmOf(r, { wind = r.state.wind } = {}) {
+// manoeuvre: at sea Man and a gale count on a Manoeuvre Test alone; a river has no such difference
+export function helmOf(r, { wind = r.state.wind, manoeuvre = true } = {}) {
   if (!r?.driver?.actor || !r.how) return null;
   const skill = E.SKILL[r.how], hands = r.how === "oars" ? [r.driver, ...r.rowers] : [r.driver], knows = (p) => trainedIn(p.actor, skill);
-  const who = [...hands].sort((x, y) => knows(y) - knows(x) || totalOf(skillOf(y.actor, skill)) - totalOf(skillOf(x.actor, skill)))[0], trained = knows(who);
+  const who = [...hands].sort((x, y) => knows(y) - knows(x) || totalOf(skillOf(y.actor, skill)) - totalOf(skillOf(x.actor, skill)))[0], trained = knows(who), at = Sea.seaOn(r.v);
+  if (at) return { who, trained, spec: Sea.helm(r, who, at, { manoeuvre }) };
   const spec = E.handling({ how: r.how, trained, man: numberIn(r.a.system?.details?.man) ?? 0, load: r.load.penalty, lore: loreOf(who.actor), helpers: hands.filter((p) => p !== who && knows(p)).length,
     cap: bonusOf(who.actor, "s"), wind, state: r.state });
   return { who, trained, spec };
@@ -115,8 +135,8 @@ export async function give(actor, spec, { why, asker, data = {} }) {
 export const nameOf = (p) => (K.playsPC(p?.actor) ? first(p.name) : p?.name ?? "someone");
 export const notGiven = (p, what, r) => `${nameOf(p)}'s ${what} Test could not be given (${Land.whyNot(r)}).`;
 // her Boat Handling Test, given to whoever makes it -> {state, result?, who, trained}
-export async function handle(r, { why = "", difficulty = "challenging", modifier = 0, wind, asker = "boat_handling", data = {} } = {}) {
-  const h = helmOf(r, wind === undefined ? {} : { wind });
+export async function handle(r, { why = "", difficulty = "challenging", modifier = 0, wind, manoeuvre = true, asker = "boat_handling", data = {} } = {}) {
+  const h = helmOf(r, { manoeuvre, ...(wind === undefined ? {} : { wind }) });
   if (!h) return { state: "failed", why: B.nobodyHas(r.name, E.waysOf(r.spec)), who: null };
   const { why: words, ...spec } = h.spec;
   const got = await give(h.who.actor, { ...spec, difficulty, modifier: spec.modifier + modifier }, { why: `${B.testWhy(r.name, why)}${words.length ? `: ${words.join(", ")}` : ""}`, asker,
@@ -146,7 +166,7 @@ export async function tally(v, d, c, yards) {
   await drove(d, c, { yards: total, share: run > 0 ? Math.min(1, total / run) : 1, test: t ? t.why : before.test });
   Aboard.tell(B.rowed(nameOf(d), v.name, r.how, total), d.actor);
   if (!t) return;
-  const got = await handle(r, { why: B.untrained[r.how] });
+  const got = await handle(r, { why: B.untrained[r.how], manoeuvre: false });
   if (got.state === "rolled") { if (!got.result.ok) Aboard.tell(handled(got.who, v.name, got.result), d.actor); }
   else if (got.state !== "owed") Aboard.tell(notGiven(got.who ?? d, "Boat Handling", got), d.actor);
 }
@@ -176,7 +196,7 @@ const smallKind = () => ({ ...Land.LAND, key: "boat", is: Land.isBoat, still, gr
   lines: { ...Land.LAND.lines, boarded: (who, v, took) => `${V.S.boarded(who, v)}${took ? ` ${B.has(who, v)}` : ""}`, crew: B.crew } });
 // on a deck map nobody boards: whoever stands beside the marker may take the tiller, an NPC by "> Do: mount <NPC> on <boat>"
 const deckKind = (small) => ({ key: "deck", flag: V.FLAG, seat: "driver", is: Land.isDeck, skill: (a) => skillOf(a, "Sail"), hands: atTiller, holds: (td) => [...(td?.parent?.tokens ?? [])].find((t) => t.id !== td.id && !K.gone(t) && Land.isDeck(t) && beside(t, td) && isPerson(td)) ?? null,
-  leap: async (td, v) => (await takeHer(td, v, "sail") ? B.took(td.name, v.name, "sail", trainedIn(td.actor, "Sail")) : B.has(Aboard.driver(v)?.name ?? "somebody else", v.name)), lines: small.lines });
+  leap: async (td, v) => (Land.specOn(v).sea ? B.seaTiller(v.name) : await takeHer(td, v, "sail") ? B.took(td.name, v.name, "sail", trainedIn(td.actor, "Sail")) : B.has(Aboard.driver(v)?.name ?? "somebody else", v.name)), lines: small.lines });
 // she has her in hand, by oars or by sail
 async function takeHer(td, v, way) {
   if (Aboard.driver(v)) return false;
@@ -265,20 +285,22 @@ export async function redress(actor) {
   if (d.items.length > had) await actor.createEmbeddedDocuments("Item", [d.items.at(-1)]);
 }
 // what the DM hears of a boat just cast, on the water nearest her place
-export const placed = (v) => `${B.pace(v.name, 2 * E.paceMost(Land.specOn(v)), currentOn(v.parent))}.${waterOn(v.parent).length ? "" : ` ${B.unmarked(v.parent.name)}`}`;
-// Scene Maker's open {boat}: the marker of a boat that is a map of her own, by the tiller. at: the token's corner; actor: her sheet
+export const placed = (v) => `${Sea.seaOn(v) ? Sea.placed(v, E.waysOf(Land.specOn(v))) : B.pace(v.name, 2 * E.paceMost(Land.specOn(v)), currentOn(v.parent))}.${waterOn(v.parent).length ? "" : ` ${B.unmarked(v.parent.name)}`}`;
+// Scene Maker's open {boat}: the marker of a boat that is a map of her own, by the tiller. at: the token's corner; actor: her sheet.
+// A ship of the sea (a boarding, sail-boats.js) has the map stand for her deck, and her one sheet is linked, as a player's own boat's is
 // -> {line, id} | {error}
 export async function moor(sceneId, actor, at, { tiller = true } = {}) {
-  const scene = G().scenes.get(sceneId), spec = Land.specOf(actor);
-  if (!scene || !spec?.deck) return { error: B.notDeck(actor?.name ?? "that") };
-  const own = !!Land.flagOf(actor).owner, here = [...scene.tokens].filter((t) => t.actorId === actor.id), down = own ? stateOf(actor).sunk && actor : here.find((t) => stateOf(t.actor).sunk);
+  const scene = G().scenes.get(sceneId), spec = Land.specOf(actor), sea = !spec && isAnyBoat(actor);
+  if (!scene || !(spec?.deck || sea)) return { error: B.notDeck(actor?.name ?? "that") };
+  const own = sea || !!Land.flagOf(actor).owner || !!voyageOf(actor), here = [...scene.tokens].filter((t) => t.actorId === actor.id), down = own ? stateOf(actor).sunk && actor : here.find((t) => stateOf(t.actor).sunk);
   if (down) return { error: B.sunk(down.name) };
   const had = here.find((t) => !K.gone(t));
   if (had || own) await ashore(had?.actor ?? actor);
-  if (had) return { id: had.id, line: B.isDeck(had.name, scene.name) };
-  const made = await K.placeAt(scene, actor, at.x, at.y, { link: own });
+  const says = (name) => (sea ? B.isSeaDeck(name, scene.name) : B.isDeck(name, scene.name));
+  if (had) return { id: had.id, line: says(had.name) };
+  const made = await K.placeAt(scene, actor, at.x, at.y, { link: own, ...(sea ? { more: { width: 1, height: 1, flags: { world: { [V.FLAG]: { deck: true } } } } } : {}) });
   if (!made) return { error: `${actor.name}: her marker could not be made.` };
-  return { id: made.id, line: `${B.isDeck(made.name, scene.name)}${tiller ? "" : ` ${B.noTiller(scene.name)}`}` };
+  return { id: made.id, line: `${says(made.name)}${tiller || sea ? "" : ` ${B.noTiller(scene.name)}`}` };
 }
 
 // ---------------------------------------------------------------- wiring (mount.js initMount, after vehicle-wreck.js)
@@ -292,6 +314,7 @@ export function initBoat(kit) {
   initBoat.done = true;
   H.on("updateToken", (td, ch) => { onUpdateToken(td, ch).catch((e) => console.warn("Malus boat | a move", e)); });
   Wreck.initBoatWreck(K);
+  Sea.initBoatSea(K);
   try { tests()?.onResult?.("boat_handling", ({ entry, actor, result }) => handled({ actor, name: actor?.name }, entry?.data?.name ?? "the boat", result)); } catch (e) { console.warn("Malus boat | test handlers", e); }
   globalThis.MalusBoat = { build: E.BUILD, engine: E, waterOn, aboard, rigOn, helmOf, asked, trainedIn, stateOf, stuck, moor, river: River.initRiver(K), ...Wreck.API };
   console.log(`Malus DM | river boats ready (${E.BUILD})`);

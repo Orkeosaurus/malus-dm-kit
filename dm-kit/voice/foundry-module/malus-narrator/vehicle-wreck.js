@@ -230,7 +230,7 @@ async function struck(v, pace) {
   await setHarm(v.actor, "damaged");
   return L.damaged(v.name);
 }
-const ratingOf = (v) => W.ratingOf({ tb: tbOf(v.actor), wounds: woundsOf(v.actor) });
+export const ratingOf = (v) => W.ratingOf({ tb: tbOf(v.actor), wounds: woundsOf(v.actor) });
 
 // ---------------------------------------------------------------- whose turn it is (the table GM's window)
 let busy = Promise.resolve();
@@ -495,6 +495,7 @@ async function settle(v, target, by, against, move) {
   if (craft || (isBig(target) && won)) {
     const net = by && against ? by.sl - against.sl : 0, both = W.bothTake({ hitter: ratingOf(v), struck: ratingOf(target), move, net });
     if (craft && !by?.ok && !against) return L.ramMissed(v.name, target.name);
+    if (Land.isBoat(v) && Boat.atSea(v)) return joined(L.ramBoth({ v: v.name, t: target.name, vText: "", tText: await Boat.meetAtSea(v, target, { by, against, move }) }));
     const tText = both.struck ? await crushed(target, both.struck, "roll, the collision", `${v.name} running into her`) : "", vText = both.hitter ? await crushed(live(v), both.hitter, "the collision", `running into ${target.name}`) : "";
     return joined(L.ramBoth({ v: v.name, t: target.name, vText, tText }), L.ramNet(net));
   }

@@ -6,6 +6,8 @@
 //   - hazard: the river's own (debris, rocks, shallows, the boom, rigging, oars, tiller), on a map or on a journey.
 //   - aground, and pulled off; holed, with a clock the table sees ("The boat is filling"): a Round at a time in a fight, a minute at a
 //     time by the world's clock else; bailed, patched; going down, everyone aboard into the water, after a warning in time to jump.
+//   - a sea fight with no map (sail-boats.js): its Rounds burn her and fill her the same way (rounds), a ship's hands bail (crewBails),
+//     and the ship alongside in a boarding goes by the Rounds of the fight on the deck map.
 //   - in the water: world.malusSwim {under, air: Rounds of breath left, deck} on a person's TOKEN. The Swim Test, and drowning by code
 //     each Round of a fight.
 // Dustin's exception to "code never moves a PC" (answer 6): a boat that goes down, or a boom, puts people in the water beside her.
@@ -52,20 +54,27 @@ function tokenOf(a) {
   return on(G().scenes.active) ?? [...G().scenes].map(on).find(Boolean) ?? null;
 }
 // who is on her: on a journey, whom the rig or her sheet names (by their token, where they sit in her on a map too); on a map, those
-// aboard; at sea, the voyage's -> [tokens, or {actor, name}]
+// aboard; at sea, the voyage's, but whoever has a token on her own deck (there: aboard, or in the water already) or on the deck of
+// the ship she lies alongside -> [tokens, or {actor, name}]
 function folkOf(a, rig) {
-  const v = tokenOf(a), river = v && Land.specOn(v)?.water, on = river ? Boat.aboard(v) : [], far = rig?.people ?? Boat.folkOn(a);
+  const v = tokenOf(a), deck = !!v && Land.isDeck(v), river = v && Land.specOn(v)?.water, on = river || deck ? Boat.aboard(v) : [], far = rig?.people ?? Boat.folkOn(a);
   if (rig?.people || far.length) return far.map((p) => (p.parent ? p : on.find((t) => t.actor?.uuid === p.actor.uuid) ?? p));
-  if (river) return on;
-  return (voyageOf(a)?.aboard ?? []).map((id) => G().actors.get(id)).filter(Boolean).map((x) => ({ actor: x, name: x.name }));
+  if (river && !deck) return on;
+  const other = tokenOf(besideOf(a)), decks = [deck && v, other && Land.isDeck(other) && other].filter(Boolean).map((t) => t.parent);
+  const stands = (id) => decks.some((s) => [...s.tokens].some((t) => t.actorId === id && !K.gone(t)));
+  return [...on, ...(voyageOf(a)?.aboard ?? []).filter((id) => !stands(id)).map((id) => G().actors.get(id)).filter(Boolean).map((x) => ({ actor: x, name: x.name }))];
 }
 const nameOf = (p) => Boat.nameOf(p);
 const her = (a) => tokenOf(a)?.name ?? a.name;
 const sceneOf = (c) => c?.scene ?? G().scenes.get(c?.sceneId) ?? null;
 const fightOn = (scene) => [...(G().combats ?? [])].find((c) => c.started && isFight(c) && sceneOf(c)?.id === scene?.id) ?? null;
 const onMap = (people) => people.some((p) => p.parent);
-const inFight = (a) => fightOn(tokenOf(a)?.parent);
+// the fight whose Rounds count for her: on her own map, or on the deck of the ship she lies alongside
+const besideOf = (a) => globalThis.MalusSail?.alongside?.(a) ?? null;
+const inFight = (a) => { const other = besideOf(a); return fightOn(tokenOf(a)?.parent) ?? (other ? fightOn(tokenOf(other)?.parent) : null); };
 const nowOf = (a) => spaceNow(K.spaceOf(a)) ?? (Number(G().time?.worldTime) || 0);
+// the game time her water is counted up to: now, or later when Rounds were counted that the clock has still to pass
+const countedTo = (a) => Math.max(nowOf(a), stateOf(a).at ?? 0);
 const tell = (line, a) => { if (line) Aboard.tell(line, a); };
 const d100 = (flavor, a) => throwOpen("1d100", flavor, her(a));
 
@@ -117,6 +126,12 @@ async function drawn(part, spec, a) {
   return { name: item?.name ?? rowName(row), item };
 }
 const rowName = (r) => strip(String(r.name || r.text || r.description || "")).trim();
+// what is broken leaves her another way of going: the oars of one with no sail, the sail of one with no oars. A ship of the sea's
+// ways are her sheet's
+function otherWay(a, broken) {
+  const [other, gone] = { torn: ["oars", "oarless"], oarless: ["sail", "torn"] }[broken] ?? [], spec = specOf(a);
+  return !!other && !stateOf(a)[gone] && !!(spec ? spec[other] : Number(a.system?.details?.move?.[other]?.value) > 0);
+}
 // loc: the part (none: a d100 finds it), "steering" for a broken tiller, which has no table of its own -> the DM's lines
 export async function critical(a, { loc = null, rig = null } = {}) {
   const v = her(a), spec = specOf(a), part = E.partOf(loc ?? E.partAt(await d100("Where the Critical is", a), spec));
@@ -131,7 +146,7 @@ export async function critical(a, { loc = null, rig = null } = {}) {
     try { await a.createEmbeddedDocuments("Item", [data]); } catch (e) { console.warn("Malus boat | a Critical on her sheet", e); lines[0] = B.critOff(v, at, got.name, words); }
   }
   const broken = E.breaks(got.name, at), n = E.ratingIn(words, "Splinters"), holed = E.ratingIn(words, "Holed");
-  if (broken) { await keep(a, { [broken]: true }); lines.push(B[broken](v)); }
+  if (broken) { await keep(a, { [broken]: true }); lines.push(B[broken](v, otherWay(a, broken))); }
   if (n) lines.push(await splinters(a, n, rig));
   if (holed) lines.push(await hole(a, holed));
   return joined(lines);
@@ -151,17 +166,17 @@ const showClock = (a, st) => countdown(clockOf(a), st.fill > 0 || st.holes.lengt
 export async function hole(a, rating = 1) {
   const st = stateOf(a), fight = !!inFight(a);
   if (st.sunk) return "";
-  await keep(a, { holes: [...st.holes, Math.max(1, rating)], at: nowOf(a), patched: false });
+  await keep(a, { holes: [...st.holes, Math.max(1, rating)], at: countedTo(a), patched: false });
   await showClock(a, stateOf(a));
   K.drawSoon();
   return B.holed(her(a), toughnessOf(a), fight);
 }
 // n more in her. Nobody goes down unwarned: what would sink her stops one short the first time, and each player aboard is told
 // -> the DM's line ("" when there is nothing new to say)
-async function ships(a, n, fight) {
+async function ships(a, n, fight, rate = fight ? n : 1, at = countedTo(a)) {
   const st = stateOf(a), t = toughnessOf(a), v = her(a), full = st.heeled || st.fill + n >= t, last = full && !st.warned;
-  const fill = last ? Math.max(st.fill, t - 1) : Math.min(t, st.fill + n), warned = st.warned || last || fill + n >= t;
-  await keep(a, { fill, rate: fight ? n : 1, at: nowOf(a), warned });
+  const fill = last ? Math.max(st.fill, t - 1) : Math.min(t, st.fill + n), warned = st.warned || last || fill + rate >= t;   // the next count is the last
+  await keep(a, { fill, rate, at, warned });
   if (full && !last) return sink(a);
   await showClock(a, stateOf(a));
   if (warned && !st.warned) return B.lastChance(v, fill, t, fight, await warn(a));
@@ -189,7 +204,7 @@ async function minutesPass() {
     if (!E.shipsBy(st, false) || inFight(a)) continue;
     const n = Math.floor((now - (st.at ?? now)) / 60);
     if (st.at === null) await keep(a, { at: now });
-    if (n > 0) tell(await ships(a, n, false), a);
+    if (n > 0) tell(await ships(a, n, false, 1, st.at + 60 * n), a);
   }
 }
 
@@ -212,6 +227,25 @@ async function bailSays(a, p, result) {
   await showClock(a, stateOf(a));
   K.drawSoon();
   return B.baled(nameOf(p), her(a), fill, t, st.fill - fill);
+}
+// "bailing <boat>" on the DM's own test line, for someone with no Bail button (vehicle-own.js mend). again: a Fortune reroll, which
+// puts back what the first roll took out
+export async function bailedOut(a, { who, id = null, ok, sl = 0, again = false }) {
+  const had = again ? lastBail.get(id) : null;
+  if (had?.boat === a.uuid) await keep(a, { fill: stateOf(a).fill + had.off });
+  const st = stateOf(a);
+  if (!(st.fill > 0) && !E.shipsBy(st, true)) return B.dry(her(a));
+  const line = await bailSays(a, { name: who }, { ok, sl });
+  lastBail.set(id, { boat: a.uuid, off: st.fill - stateOf(a).fill });
+  return line;
+}
+const lastBail = new Map();          // who bailed by a test line -> {boat, off: what it took out of her}
+// ten Rounds of bailing by a ship's nameless hands (ship.js bailOp). dice: [{ok, sl}], a Test each -> the DM's line
+export async function crewBails(a, dice) {
+  const st = stateOf(a), fill = dice.reduce(E.bailed, st.fill), t = toughnessOf(a);
+  await keep(a, { fill, crewBail: st.rounds, warned: st.warned && fill + st.rate >= t });
+  await showClock(a, stateOf(a));
+  return B.crewBails(her(a), dice.length, dice, st.fill - fill, fill, t);
 }
 // "patching <boat>" (panel.js by vehicle-own.js mendRolled): twenty minutes' work, whose water comes in now -> the DM's line
 export async function patch(a, { who, ok, again = false }) {   // again: a Fortune reroll of the same twenty minutes
@@ -238,8 +272,9 @@ export async function mendPart(a, { dry = true } = {}) {
 }
 
 // ---------------------------------------------------------------- aground, and off again
-export async function ground(a, { rig = null } = {}) {
-  const lines = [await hit(a, { damage: E.AGROUND, loc: "hull", why: "running aground", rig })];
+// damage: what she strikes with; 0 for one that has struck already (boat-sea.js)
+export async function ground(a, { rig = null, damage = E.AGROUND } = {}) {
+  const lines = [damage ? await hit(a, { damage, loc: "hull", why: "running aground", rig }) : ""];
   await keep(a, { aground: true });
   K.drawSoon();
   return joined(lines, B.aground(her(a), loadNow(a, rig)));
@@ -375,6 +410,17 @@ export async function ablaze(a, n = 1, loc = "hull") {
   await burning(a);
   return B.ablaze(her(a), now, part);
 }
+// her fire as the DM sets it (sail hull {fire}): 0 is out, n more in the hull, -n beaten down, the worst of it first -> the DM's line
+export async function fire(a, n) {
+  if (n > 0) return ablaze(a, n, "hull");
+  const fires = { ...stateOf(a).fires }, all = E.ablazeIn(fires);
+  if (!all) return B.noFire(her(a));
+  for (let k = n === 0 ? all : Math.min(all, -n); k > 0; k--) { const [worst] = Object.entries(fires).sort((x, y) => y[1] - x[1])[0]; fires[worst] -= 1; }
+  await keep(a, { fires });
+  await burning(a);
+  const left = E.ablazeIn(fires);
+  return left ? B.lessFire(her(a), left) : B.fireOut(her(a));
+}
 // the flames on her token go by her fires
 async function burning(a) {
   const on = E.ablazeIn(stateOf(a).fires) > 0, has = !!(a.statuses?.has?.("ablaze") || a.hasCondition?.("ablaze"));
@@ -401,16 +447,32 @@ async function burnRound(a) {
 
 // ---------------------------------------------------------------- a Round of a fight, and what else happens to her
 const counted = new Map();           // a fight -> the Round it was last counted for
+const ROUND = 10;                    // seconds
+// n Rounds of her fires and her water -> the DM's lines. What would sink her stops one short the first time (ships). The clock does
+// not count them again when it goes on
+async function pass(a, n) {
+  const lines = [], at = countedTo(a) + ROUND * n;
+  for (let i = 0; i < n && E.ablazeIn(stateOf(a).fires) > 0; i++) lines.push(await burnRound(a));
+  const rate = E.shipsBy(stateOf(a), true);
+  if (rate) lines.push(await ships(a, n * rate, true, rate, at));
+  if (!stateOf(a).sunk) await keep(a, { rounds: stateOf(a).rounds + n, at });
+  return joined(lines);
+}
+const hurting = (a) => a?.type === "vehicle" && !!a.flags?.world?.[E.FLAG] && !stateOf(a).sunk;
+// n Rounds of a sea fight with no map (sail-boats.js); a fight on a map counts its own -> the DM's lines
+export const rounds = async (a, n = 1) => (!hurting(a) || inFight(a) ? "" : pass(a, n));
+// her gun ports opened to fire while she is half full: 1 more this Round ("Holed") -> the DM's line | ""
+export async function ports(a) {
+  const st = stateOf(a);
+  return !st.sunk && E.shipsBy(st, true) && E.halfFull(st, toughnessOf(a)) ? joined(B.ports(her(a)), await ships(a, 1, true, E.shipsBy(st, true))) : "";
+}
 export async function roundPassed(c) {
   const scene = sceneOf(c);
   if (!scene || c.round <= (counted.get(c.id) ?? 1)) return;
   counted.set(c.id, c.round);
   const under = [...scene.tokens].filter((t) => !K.gone(t) && t.flags?.world?.[SWIM]?.under).map((t) => t.id);   // who goes under as this Round ends has their breath whole
-  for (const v of [...scene.tokens].filter((t) => !K.gone(t) && t.actor?.type === "vehicle" && t.actor.flags?.world?.[E.FLAG])) {
-    const a = v.actor, lines = [await burnRound(a)], n = E.shipsBy(stateOf(a), true);
-    if (n) lines.push(await ships(a, n, true));
-    tell(joined(lines), a);
-  }
+  const here = [...scene.tokens].filter((t) => !K.gone(t) && t.actor?.type === "vehicle").map((t) => t.actor), by = here.map(besideOf).filter((a) => a && !here.some((x) => x.uuid === a.uuid));
+  for (const a of [...here, ...by].filter(hurting)) tell(await pass(a, 1), a);
   for (const td of under.map((id) => scene.tokens.get(id)).filter((t) => t && !K.gone(t) && t.flags?.world?.[SWIM]?.under)) {
     const air = Number(td.flags.world[SWIM].air) || 0;
     if (air > 0) await td.update({ [`flags.world.${SWIM}`]: { ...td.flags.world[SWIM], air: air - 1 } }, { malusMount: true });
@@ -455,7 +517,7 @@ const ON = {
     return rig ? rightSays(rig, p, r, Number(d.failed) || 0) : "";
   },
 };
-export const API = { hit, critical, ablaze, leave, shot, hole, ground, hazard, patch, pulled, mendPart, sink, round: roundPassed, minutes: minutesPass };
+export const API = { hit, critical, ablaze, leave, shot, hole, ground, hazard, patch, pulled, mendPart, sink, fire, rounds, ports, crewBails, bailedOut, inFight, round: roundPassed, minutes: minutesPass };
 
 export function initBoatWreck(kit) {
   K = kit;

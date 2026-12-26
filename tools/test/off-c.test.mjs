@@ -5,7 +5,7 @@ import os from "node:os";
 import path from "node:path";
 import test from "node:test";
 import { asideOf, clear, copyOver, look, manifestOf, state, swap, undo } from "../../dm-kit/build-test/off-c/relocate.mjs";
-import { B, ITEMS, J, LEFTOVER, backupPlace, isApp, isBridge, isClaude, isFoundry, isHidden, isPlayer, isSync, withDataPath } from "../../dm-kit/build-test/off-c/off-c.mjs";
+import { B, ITEMS, J, LEFTOVER, backupPlace, isApp, isBridge, isClaude, isFoundry, isHidden, isPlayer, isSync, whyWait, withDataPath } from "../../dm-kit/build-test/off-c/off-c.mjs";
 
 function setup() {
   const dir = realpathSync(mkdtempSync(path.join(os.tmpdir(), "offc-")));
@@ -171,6 +171,14 @@ test("the programs to close are told apart by what they run", () => {
   assert.ok(isSync(p("powershell.exe", "-File C:\\x\\tools\\sync-to-repo.ps1 -Auto")));
   assert.deepEqual([isClaude(dm), isApp(dm), isClaude(app), isApp(app)], [true, false, true, true]);
   assert.ok(isApp(p("node.exe", "node C:\\Users\\daldr\\FoundryMCP\\ninjos-foundry-mcp\\build\\server\\wrapper.js")) && !isApp(p("node.exe", "node other.js")));
+});
+
+test("the Claude app's own folders move only with the app closed and nothing played", () => {
+  assert.match(whyWait({ app: true }), /Claude app is open/);
+  assert.match(whyWait({ practice: true, game: "off" }), /practice night/);
+  for (const game of ["on", "unknown", undefined]) assert.match(whyWait({ game }), /game check/);
+  assert.match(whyWait({ game: "off", dm: "tutorial" }), /middle of an answer/);
+  assert.equal(whyWait({ game: "off", practice: false, dm: null }), null);
 });
 
 test("only our own tests' and art builds' folders count as leftovers in Temp", () => {

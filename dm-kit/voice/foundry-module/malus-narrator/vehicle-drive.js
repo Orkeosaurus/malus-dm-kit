@@ -203,7 +203,7 @@ export function inWay(boxes, { S = 100, bounds = null, walls = [], tokens = [], 
   if (walls.some((w) => stopsFeet(w) && Array.isArray(w.c) && boxes.some((b) => wallThrough(b, w.c, S)))) return { kind: "wall" };
   if (afloat && !boxes.every(afloat)) return { kind: "land" };
   const t = tokens.find((o) => boxes.some((b) => overlap(b, o.box)));
-  return t ? { kind: "token", name: t.name } : null;
+  return t ? { kind: "token", name: t.name, ...(t.id ? { id: t.id } : {}) } : null;
 }
 // The length of a way, and the way itself cut shorter and shorter: all of it, then a square less each time
 export const lengthOf = (path) => path.slice(1).reduce((n, p, i) => n + Math.hypot(p.x - path[i].x, p.y - path[i].y), 0);

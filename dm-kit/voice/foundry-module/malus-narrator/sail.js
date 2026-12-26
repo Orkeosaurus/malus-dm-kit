@@ -2,12 +2,13 @@
 // are sail-engine.js's and the words sail-lines.js's (both pure, tested); these files are their hands. The map of the parts:
 //   sail.js        the voyage: setting out, a stretch of sailing, a day, the hands and the sea, bearings, what lies ahead, a
 //                  whirlpool, coming in; the DM Helper's command, the rolled tests, the players' panel
-//   sail-boats.js  two boats: a chase, a ramming
+//   sail-boats.js  two boats: a chase, a ramming, a boarding, and what a sea fight's Rounds do to them
+//   boat-sea.js    a small boat of this sea on a battle map (boat.js asks it): her yards by the wind, what lies in her way
 //   sail-table.js  what the parts share: a boat's sheet, the people, dice, a test asked for, the record, the countdown
 //   ship.js        big ships with a crew, and their own parts (Build 2): a crew stands where the hand, the lookout and the
 //                  navigator stand here (CREW in sail-table.js)
 // How it runs:
-//   - the DM Helper's "sail" action (act): out, shift, day, sight, round, ram, chase, hull, in. Each answers one short text
+//   - the DM Helper's "sail" action (act): out, shift, day, sight, round, ram, chase, board, hull, in. Each answers one short text
 //     for the DM: what happened, whose tests are owed, how long to pass.
 //   - the voyage's record on the boat's sheet (flags.world.malusVoyage). It goes by the game clock: the wind's checks at
 //     dawn, midday, dusk and midnight and each dawn's weather are drawn when the next stretch starts (catchUp).
@@ -28,8 +29,8 @@ import * as L from "./sail-lines.js";
 import { isPC } from "./party.js";
 import { currentPC } from "./panel.js";
 import { ASK, CREW, DAWN, DUSK, FLAG, FOUL, G, SOCKET, TEST, TS, actorOf, ask, away, best, boatTest, boatsAtSea, countdown, esc, findBoat, first, handSpec, hullOf, hurt, inTurn, keep, keepSea, lc, list,
-  goesBy, loreOf, noSail, noWay, numberIn, owedHere, owes, person, plays, post, recordFor, refuse, resultText, roll, rolls, say, seaOf, skillOf, spaceOf, tableGM, took, total, trained, voyage, voyageOf, who, whyNot } from "./sail-table.js";
-import { chase, chaseLine, chaseRolled, ram, ramRolled } from "./sail-boats.js";
+  goesBy, hullState, loreOf, noSail, noWay, numberIn, owedHere, owes, person, plays, post, recordFor, refuse, resultText, roll, rolls, say, seaOf, skillOf, spaceOf, tableGM, took, total, trained, voyage, voyageOf, who, whyNot } from "./sail-table.js";
+import { alongside, board, chase, chaseLine, chaseRolled, fightRounds, partFrom, passRounds, ram, ramRolled } from "./sail-boats.js";
 import { initShip, shipOps } from "./ship.js";
 
 // ---------------------------------------------------------------- the clock
@@ -106,7 +107,7 @@ async function out(space, a, ctx) {
   const v = E.setOut({ boat: boat.name, to: a.to, miles, heading: a.heading, how, prevailing: a.prevailing, warm: a.warm });
   Object.assign(v, { clk: { S: ctx.S, sph: ctx.sph, off: ctx.off }, began: nowOf(ctx), at: nowOf(ctx), until: nowOf(ctx), fed: nowOf(ctx), charts: a.charts !== false, coast: !!a.coast,
     hand: null, hands: [], nav: null, look: null, aboard: [], push: 0, worked: 0, out: 0, pushed: false, battened: false, anchored: false, aground: false, snagged: false,
-    weeks: 0, navDay: null, first: [], rough: [], st: null, run: null, after: [], sight: null, whirl: null, strait: null, m: null, weather: null });
+    weeks: 0, navDay: null, first: [], rough: [], st: null, run: null, after: [], sight: null, whirl: null, strait: null, m: null, last: null, weather: null });
   crew(boat, v, a, space, ctx, a.aboard || !CREW.hand?.(boat) ? aboard : null);   // of a big ship: those signed on, and whoever is named
   const w = await newWeather(v, ctx.season, { start: true });
   await keep(boat, v);
@@ -212,7 +213,8 @@ async function nothingOwed(boat, v) {
   Object.assign(v, { st: null, run: null, days: null, bearing: false, after: [], sight: null });
 }
 async function ready(boat, v, now) {
-  if (v.aground) throw refuse(`${v.boat} is aground: pull her free first (Strength, ${-Math.round(hullOf(boat, v.how).enc)} for the weight of her and her cargo, anyone may pull), then sail {op: "hull", aground: false}.`);
+  if (hullState(boat).sunk) throw refuse(`${v.boat} has gone down: sail {op: "in", boat: "${boat.name}"} ends her voyage.`);
+  if (v.aground || hullState(boat).aground) throw refuse(`${v.boat} is aground: pull her free first (Strength, ${-Math.round(hullOf(boat, v.how).enc)} for the weight of her and her cargo, anyone may pull), then sail {op: "hull", aground: false}.`);
   if (v.whirl) throw refuse(`${v.boat} is in ${E.whirlpool(v.whirl.key).name}: sail {op: "round"} until she is out.`);
   await nothingOwed(boat, v);
   if (now < v.until - 60) throw refuse(`The last stretch's hours have not passed: pass ${passArgs((v.until - now) / v.clk.sph)} first, then sail on.`);
@@ -296,7 +298,7 @@ async function stretchDone(boat, v) {
   }
   const hours = Math.max(0.5, Math.round(st.hours * share * 2) / 2), moving = leg.mode === "under way", from = v.run?.start ?? st.start;
   const due = !r.arrived && believed > 0 && v.think.left <= 0;   // by their reckoning they are there, and see no land
-  Object.assign(v, { st: null, until: st.start + hours * v.clk.sph, push: 0, m: leg.m, out: v.out + hours, worked: v.worked + (moving ? hours : 0) });
+  Object.assign(v, { st: null, until: st.start + hours * v.clk.sph, last: { sl: st.sl, push: st.push ?? 0 }, push: 0, m: leg.m, out: v.out + hours, worked: v.worked + (moving ? hours : 0) });
   if (r.arrived || due) v.run = null;
   if (!v.run || r.abreast) lines.push(L.whereLine(v, r));
   if (moving) lines.push(...await strained(boat, v, st.base, leg.m, hours));
@@ -582,10 +584,11 @@ async function strike(boat, v) {
   return [...lines, ...await bearings(boat, v, seen)];
 }
 
-// ---------------------------------------------------------------- op round: a Round in a whirlpool
+// ---------------------------------------------------------------- op round: a Round in a whirlpool, or of a sea fight (sail-boats.js)
 async function round(space, a, ctx) {
-  const { boat, v } = voyage(a, space);
-  if (!v.whirl) throw refuse('nothing at sea goes by the Round now. A whirlpool starts with sail {op: "sight", hazard: "whirlpool"}; a chase goes on with {op: "chase"}.');
+  const caught = boatsAtSea(space).filter((b) => voyageOf(b).whirl && (!a.boat || findBoat(String(a.boat), space) === b));
+  if (!caught.length) return fightRounds(space, a);
+  const { boat, v } = voyage({ ...a, boat: a.boat ?? (caught.length === 1 ? caught[0].name : undefined) }, space);
   if (owedHere(boat).length) throw refuse(`${v.hand.name} still owes this Round's Manoeuvre test.`);
   crew(boat, v, a, space, ctx);
   const w = E.whirlpool(v.whirl.key), centre = v.whirl.at <= 0, spec = handSpec(boat, v, { manoeuvre: true });
@@ -608,28 +611,42 @@ async function whirlDone(boat, v, r, space) {
       : n.s.at > 0 ? `Round ${n.s.round}: she is ${n.s.at} from the centre.` : `Round ${n.s.round}: she is at the centre${n.s.total ? `, ${n.s.total} of ${w.escape.sl} SL towards breaking free` : ""}.`);
   }
   if (n.damage) lines.push(await hurt(boat, n.damage, { why: `the centre of ${w.name}` }));
+  lines.push(...await passRounds([boat], 1));
   if (n.end === "out") lines.push(...await bearings(boat, v));
   return lines.join(" ");
 }
 
 // ---------------------------------------------------------------- op hull: what the DM sets by hand; op in: the voyage's end
 async function hullOp(space, a) {
-  const { boat, v } = voyage(a, space), did = [], freed = v.aground && a.aground !== undefined && !a.aground;
+  const hurts = a.fire === undefined && a.hole === undefined ? null : await hurtByHand(space, a);
+  if (hurts && ["aground", "snagged", "foul"].every((k) => a[k] === undefined)) return hurts;
+  const { boat, v } = voyage(a, space), did = [], fast = hullState(boat).aground, freed = (v.aground || fast) && a.aground !== undefined && !a.aground;
   for (const k of ["aground", "snagged"]) if (a[k] !== undefined) { v[k] = !!a[k]; did.push(`${v[k] ? "" : "no longer "}${k}`); }
   if (a.foul !== undefined) { const f = E.fouling(a.foul); await boat.update({ [`flags.world.${FOUL}`]: f.level }); did.push(f.level ? `Fouled, level ${f.level}` : "scraped clean"); }
-  if (!did.length) throw refuse("sail hull sets aground: false, snagged: false or foul: 0 to 5.");
-  const lines = [`${v.boat} is ${L.and(did)}.`, ...(freed ? await bearings(boat, v) : [])];   // the rocks are behind her now
+  if (!did.length) throw refuse("sail hull sets aground: false, snagged: false, foul: 0 to 5, fire: 0 (out), N more Ablaze or -N fewer, or hole: its Rating.");
+  if (freed && fast) await globalThis.MalusBoat.pulled(boat, { who: v.boat, ok: true });   // on a map's word too
+  const lines = [...(hurts ? [hurts] : []), `${v.boat} is ${L.and(did)}.`, ...(freed ? await bearings(boat, v) : [])];   // the rocks are behind her now
   await keep(boat, v);
   return lines.join("\n");
 }
+// a fire or a hole the DM sets by hand, on any boat's sheet of this table, an enemy's too -> the line
+async function hurtByHand(space, a) {
+  const B = globalThis.MalusBoat, boat = a.boat ? findBoat(a.boat, space) : voyage(a, space).boat, fire = a.fire === undefined ? null : Math.trunc(Number(a.fire)), hole = a.hole === undefined ? null : Math.trunc(Number(a.hole));
+  if (!boat) throw refuse(`no boat's sheet of this table is called "${a.boat}".`);
+  if (!B?.fire) throw refuse("the Malus Narrator module is not loaded in this window: press F5 there.");
+  if (Number.isNaN(fire) || (hole !== null && !(hole > 0))) throw refuse("fire is 0 (out), N more Ablaze or -N fewer; hole is its Rating, 1 or more.");
+  return [fire === null ? "" : await B.fire(boat, fire), hole === null ? "" : await B.hole(boat, hole)].filter(Boolean).join(" ");
+}
 async function comeIn(space, a, ctx) {
-  const { boat, v } = voyage(a, space);
-  if (v.left > 0 && !a.at) throw refuse(`${v.to} is still ${L.miles(v.left)} off, by the truth of it. If they put in somewhere else: sail {op: "in", at: "<where>"}.`);
+  const { boat, v } = voyage(a, space), lost = hullState(boat).sunk;
+  if (v.left > 0 && !a.at && !lost) throw refuse(`${v.to} is still ${L.miles(v.left)} off, by the truth of it. If they put in somewhere else: sail {op: "in", at: "<where>"}.`);
   for (const e of owedHere(boat)) await TS().dropOwed({ id: e.id });
-  const landed = v.hand.crew ? [...await CREW.days(boat, v, nowOf(ctx), ctx), ...await CREW.in(boat)] : [];
+  const landed = v.hand.crew && !lost ? [...await CREW.days(boat, v, nowOf(ctx), ctx), ...await CREW.in(boat)] : [];
   if (v.whirl) await countdown(whirlName(v), null, 0, space);
   for (const id of v.aboard) { const x = G().actors.get(id); if (x) { await warmed(x); if (seaOf(x).sick) { await sickness(x, false); await keepSea(x, { sick: null }); } } }   // ashore it passes
   await boat.update({ [`flags.world.-=${FLAG}`]: null });
+  await partFrom(boat, space);
+  if (lost) { drawSoon(); return `${v.boat}'s voyage is over: she went down after ${v.day} day${v.day === 1 ? "" : "s"} and ${L.miles(v.made)}${v.left > 0 ? `, ${L.miles(v.left)} short of ${v.to}` : ""}. Who swam, and to what, is yours to say.${landed.map((x) => `\n${x}`).join("")}`; }
   const where = a.at ?? v.to;
   let left = "";
   try { left = (await globalThis.MalusBoat?.leave?.(boat, where)) ?? ""; } catch (e) { console.warn("Malus sail | the boat left", e); }
@@ -638,7 +655,7 @@ async function comeIn(space, a, ctx) {
 }
 
 // ---------------------------------------------------------------- the DM Helper's "sail"
-const OPS = { out, shift, day, sight, round, ram, chase, hull: hullOp, in: comeIn };
+const OPS = { out, shift, day, sight, round, ram, chase, board, hull: hullOp, in: comeIn };
 // ctx, from the DM Helper: {now, S, sph, off, season, pcs, weekday, monthDay, moon}
 export function act(space, a = {}, ctx = {}) {
   const op = lc(a.op) || "status";
@@ -774,7 +791,7 @@ export function initSail() {
   try { TS()?.onResult?.(ASK, (x) => inTurn(() => rolled(x))); } catch (e) { console.warn("Malus sail | test handler", e); }
   CREW.rolled = rolled;
   initShip();
-  globalThis.MalusSail = { build: E.BUILD, act, line, onDeck, cardFor, press, hullOf, test: TEST };
+  globalThis.MalusSail = { build: E.BUILD, act, line, onDeck, cardFor, press, hullOf, alongside, boat: findBoat, test: TEST };
   setTimeout(drawSoon, 3000);
   console.log(`Malus DM | sailing ready (${E.BUILD})`);
   return globalThis.MalusSail;

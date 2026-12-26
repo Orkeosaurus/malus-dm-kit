@@ -741,11 +741,11 @@ async function boats(scene, calls) {
   game.packs.set("wfrp4e-soc.actors", { metadata: { label: "Sea of Claws" }, getIndex: async () => names.map((name) => ({ _id: name, name })), getDocument: async (i) => ({ uuid: `c.${i}`, was: i }) });
   game.actors.fromCompendium = (d) => ({ name: d.was, type: "vehicle", flags: {}, prototypeToken: { width: 1, height: 1, name: d.was } });
   globalThis.Actor = { create: async (d) => {
-    const a = doc({ ...d, id: `${d.name}A`, folder: { id: d.folder }, hasPlayerOwner: false,
-      getTokenDocument: async () => ({ toObject: () => ({ name: d.name, width: d.prototypeToken.width, height: d.prototypeToken.height, actorId: `${d.name}A`, flags: {} }) }) });
+    const id = `${d.name}A${game.actors.filter((x) => x.name === d.name).length || ""}`, a = doc({ ...d, id, folder: { id: d.folder }, hasPlayerOwner: false,
+      getTokenDocument: async () => ({ toObject: () => ({ name: d.name, width: d.prototypeToken.width, height: d.prototypeToken.height, actorId: id, flags: {} }) }) });
     game.actors.push(a); return a; } };
 }
-const noBoats = () => { for (const k of ["MalusVehicle", "MalusBoat", "MalusAboard", "Actor"]) delete globalThis[k]; };
+const noBoats = () => { for (const k of ["MalusSail", "MalusVehicle", "MalusBoat", "MalusAboard", "Actor"]) delete globalThis[k]; };
 
 test("cast: a row boat is the Sea of Claws' Rowboat and goes on the water; a barge is a map of her own, and nothing is placed (#131 Build 3)", async () => {
   const scene = makeScene(); scene.walls = coll([]); world(scene);
@@ -766,6 +766,24 @@ test("cast: a row boat is the Sea of Claws' Rowboat and goes on the water; a bar
   } finally { noBoats(); }
 });
 
+test("cast: a boat on a voyage is put on the map as herself, by her own sheet; any other of her kind gets a sheet of its own (#132 Build 3)", async () => {
+  const scene = makeScene(); scene.walls = coll([]); world(scene);
+  try {
+    await boats(scene, []);
+    const cast = async (who) => { for (const t of scene.tokens) t.x = -9000; return SM({ action: "cast", place: "The Bell", who: [{ at: "the river", hidden: false, ...who }] }); }, last = () => scene.tokens.at(-1);
+    await cast({ name: "Row Boat" });
+    assert.equal(!!last().actorLink, false, "on a river a cast boat is a copy of its sheet");
+    const hers = game.actors.get("RowboatA");
+    hers.flags = { world: { sandbox: true, malusVoyage: { to: "Far Haven" } } };   // the DM puts that sheet to sea
+    await cast({ name: "Row Boat", as: "Smuggler's boat" });
+    assert.deepEqual([last().actorId, !!last().actorLink], ["RowboatA1", false], "her sheet is hers alone from then on");
+    await cast({ name: "Row Boat" });
+    assert.deepEqual([last().actorId, last().actorLink], ["RowboatA", true], "by her plain name she is herself, whatever stood here before");
+    await cast({ name: "Row Boat" });
+    assert.deepEqual([last().actorId, !!last().actorLink], ["RowboatA1", false], "and she is here once");
+  } finally { noBoats(); }
+});
+
 test("open: boat makes the map her deck with her marker at the tiller, and current is the way the river runs (#131 Build 3)", async () => {
   const scene = makeScene(); scene.walls = coll([]); world(scene);
   const calls = [];
@@ -781,5 +799,13 @@ test("open: boat makes the map her deck with her marker at the tiller, and curre
     assert.match(await open({ current: "sideways" }), /current: "sideways" is no way the river runs/);
     await open({ current: "none" });
     assert.equal(scene.flags.world.sceneMaker.current, null);
+    // a barge that is at sea is moored by the sheet that is at sea, not by a new one (sailing #132 Build 3)
+    const hers = game.actors.get("BargeA");
+    hers.flags = { world: { sandbox: true, malusVoyage: { to: "Far Haven" } } };
+    globalThis.MalusSail = { boat: (name) => (name.toLowerCase() === hers.name.toLowerCase() ? hers : null), alongside: () => null };
+    calls.length = 0;
+    globalThis.MalusBoat.moor = async (sc, a) => { calls.push(a.id); return { line: "moored" }; };
+    await open({ boat: "Typical Barge" });
+    assert.deepEqual([calls, game.actors.filter((x) => x.name === "Barge").length], [["BargeA"], 1]);
   } finally { noBoats(); }
 });

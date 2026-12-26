@@ -455,6 +455,20 @@ test("a mast gone by the board: she makes no way under sail, and the DM hears wh
   assert.match(await api.act("campaign", { op: "shift", how: "oars", rowers: ["Bert", "Anna"] }, ctx(8)), /Anna owes a test: handling the boat/, "rowed, she goes on");
 });
 
+test("a broken tiller counts at sea as on a map: -30 on her Boat Handling until it is mended", async () => {
+  fresh(); seasoned();
+  const b = newBoat();
+  await setOut(b); seasoned();
+  await api.act("campaign", { op: "shift" }, ctx(8));
+  const was = asked.at(-1).modifier;
+  owed = []; seasoned();
+  const c = newBoat();
+  await setOut(c); seasoned();
+  c.flags.world.malusBoat = { rudderless: true };
+  await api.act("campaign", { op: "shift", boat: c.name }, ctx(8));
+  assert.equal(asked.at(-1).modifier, was - 30);
+});
+
 test("a mast gone by the board: the wind and a current still take her", async () => {
   fresh(); seasoned();
   const b = newBoat();

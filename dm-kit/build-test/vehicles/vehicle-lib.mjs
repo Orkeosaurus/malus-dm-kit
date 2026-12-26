@@ -230,6 +230,8 @@ export const still = async (id, ms = 25000) => {
 };
 // a vehicle's token dragged this many squares by someone's own window -> how it stands then
 export const drive = async (W, id, dc, dr, token = null) => { const t = await tok(token ?? id), said = await W.drag(token ?? id, t.x + dc * S, t.y + dr * S); const l = await still(id); info(`   ${W.name} dragged ${token ? "their own token" : l.v.name} ${dc}, ${dr}: ${said}; it stands at ${sq(l.v)} facing ${l.face}`); return l; };
+// whom a player targets in their own window ("none": nobody)
+export const target = (P, id) => P.run(async (id) => { for (const t of [...game.user.targets]) t.setTarget(false, { releaseOthers: false }); canvas.tokens.get(id)?.setTarget(true, { releaseOthers: true }); await new Promise((r) => setTimeout(r, 1200)); return [...game.user.targets].map((t) => t.name); }, id);
 export const moved = (a, b) => [Math.round((b.v.x - a.v.x) / S), Math.round((b.v.y - a.v.y) / S)];
 export const middle = (b) => [b.x + b.w / 2, b.y + b.h / 2];
 // the squares behind a vehicle (two), and a token's place along its left and its right side: clear of where a team goes
