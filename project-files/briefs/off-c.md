@@ -82,3 +82,34 @@ New: `dm-kit/build-test/off-c/` (`relocate.mjs`, `off-c.mjs`), `tools/test/off-c
 
 **Going back:** `--undo <name>` puts a folder back on C: while its original is still there. After `--clear`, the way back is
 the same move the other way, or the world backup.
+
+## As run
+
+**`--move`, 2026-12-25 9:03 to 9:06 PM ET: END PASS.** Main cf3212c. World backup, made with Foundry closed:
+`J:\Malus Backups\malus-world-builds\malus-2026-12-25_210351-before-off-c` (1,094 files). Every file of every folder compared:
+
+| Name | GB | Name | GB | Name | GB |
+| --- | --- | --- | --- | --- | --- |
+| foundry (21,315 files) | 4.77 | window | 0.39 | login | 0.88 |
+| player | 0.54 | sync | 0.03 | updater | 0.25 |
+| old-login | 0.63 | old-player | 0.03 | practice | 0 |
+
+**Foundry from B:, tested twice** (through the links, then after main 31d62035 with the code naming the new places):
+`start-foundry` PASS; `check-world` all PASS with the counts from before (550 actors, 389 scenes, 192 journals, 226 roll
+tables, 11 macros, 59 modules on, 66 packs) and a new file landing on B:; deploy check clean; World CLI still paired; the
+sync green; Start Malus's own backup on J:; a sandbox DM answer told and spoken, its clips on B:; Check Malus 27 ok,
+nothing red.
+
+**What the new drives broke, fixed in main 96ebb34b:** two unit tests, and with them two lines of live code, took a path
+relative to the kit across two drives (`os.path.relpath` refuses that on Windows). And one test script used the PC's plain
+`python`, which is 3.12 since 11-24 and lacks the voice's packages.
+
+**Free, 9:26 PM ET:** B: 54, C: 17, J: 104 GB. C: had already gained room before the move, from a clean-up outside this
+build; the originals of the nine folders (7.5 GB) were still on it as `<name>.old`.
+
+**`--clear`, 9:40 PM ET: END PASS**, on Dustin's "Yes, delete them for good" (his card, 9:39 PM). The nine originals (7.5 GB)
+and 31 old test folders in C:'s Temp are gone; the narrator module, linked from inside the old Foundry folder, kept all its
+212 files; Foundry stayed up. Free: B: 54.3, C: 24.8, J: 104.2 GB.
+
+**Still owed: `--claude`** (FoundryMCP, the clone, Claude Code's records), once the PC tests queued in other threads are done
+and Dustin quits the Claude app. Then `check-world.mjs --save` first: sandbox tests change the counts it compares.
