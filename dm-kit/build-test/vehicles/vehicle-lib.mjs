@@ -50,7 +50,13 @@ export const newDigest = async (before, words, ms = 60000) => {
   info(`   not in the digest within ${ms / 1000} s; the table's log of what it told the DM: ${told ?? "not there either"}`);
   return told;
 };
-export const quiet = async (on) => { await ev(`MalusFight.ask("quiet", ${!!on})`, 15000); await ev(`MalusTests.ask("quiet", ${!!on})`, 15000); };
+// off: in this login too, whoever is the table by now. A Gamemaster window that comes in part-way takes the table over, and
+// the switch this login was given as the table stayed on in it (PC run, 2026-12-25)
+export const quiet = async (on) => {
+  if (!on) await ev("(globalThis.MalusFight && (MalusFight.quiet = false), globalThis.MalusTests && (MalusTests.quiet = false), globalThis.MalusReady?.fortune && (MalusReady.fortune.quiet = false), true)");
+  await ev(`MalusFight.ask("quiet", ${!!on})`, 15000);
+  await ev(`MalusTests.ask("quiet", ${!!on})`, 15000);
+};
 // a line the table's window made of an owed test's result (kept there while the tests are quiet)
 export const tableLine = (t0, re, ms = 45000) => waitFor(async () => ((await ev(`MalusTests.ask("state")`, 20000)).lines ?? []).filter((x) => x.at >= t0).map((x) => String(x.text)).find((x) => re.test(x)) ?? null, ms, 1500);
 export const forceHere = (rolls) => ev(`(MalusTests.forced = ${J(rolls)}, true)`);                    // the DM Helper's own rolls, in this login
@@ -150,7 +156,7 @@ export async function begin({ by, scenes, D, H }) {
   if (!s0.gm) { console.log("FAIL the hidden Claude login is not a Gamemaster here"); process.exit(1); }
   if (s0.players.length) { console.log(`FAIL players are in the game (${s0.players.join(", ")}): the PC step waits until they leave`); process.exit(1); }
   await inPage(install);
-  if (argv.includes("--cleanup")) { await toBin(by); finish(); }
+  if (argv.includes("--cleanup")) { await quiet(false).catch((e) => info(`tidying up: ${e.message}`)); await toBin(by); finish(); }
   try {
     const bk = (await import(pathToFileURL(path.resolve("tools/world-cli/pc.mjs")).href)).backupWorld();
     check(!!bk?.path, "0. the world is backed up before the test changes anything", bk);
@@ -256,7 +262,8 @@ export const endFight = () => inPage(async () => { for (const c of game.combats.
 export const goodsOn = (id) => inPage(({ key, id }) => window.__vt.scene(key).tokens.get(id).actor.items.filter((i) => i.system?.quantity).map((i) => ({ id: i.id, name: i.name, n: Number(i.system.quantity.value) })), { key: MAP.key, id });
 
 // ---------- the copies ----------
-export const dropOwed = (ids) => inPage(async ({ ids }) => { const out = []; for (const id of ids) for (const e of MalusTests.owedFor(game.actors.get(id)).filter((e) => /^(?:vehicle|boat)_/.test(e.asker ?? ""))) { await MalusTests.dropOwed({ id: e.id }); out.push(e.asker); } return out; }, { ids });
+// the tests a run left them owing: the vehicles' own, and the infection one a Critical Wound brings
+export const dropOwed = (ids) => inPage(async ({ ids }) => { const out = []; for (const id of ids) for (const e of MalusTests.owedFor(game.actors.get(id)).filter((e) => /^(?:vehicle_|boat_|sick-infection$)/.test(e.asker ?? ""))) { await MalusTests.dropOwed({ id: e.id }); out.push(e.asker); } return out; }, { ids });
 // a copy's advances in Drive, set in its own player's window: Foundry's hidden login held PC run 1 up over a player's sheet, and
 // the system, told nothing, asks about the Experience spent and holds that window up (PC run 2)
 export const setDrive = (W, id, n) => W.run(async ({ id, n }) => { const a = game.actors.get(id), i = a.itemTypes.skill.find((x) => /^drive\b/i.test(x.name)); if (!i) return "no Drive on the sheet"; await i.update({ "system.advances.value": n }, { skipExperienceChecks: true }); return `Drive +${n}, ${a.itemTypes.skill.find((x) => x.id === i.id).system.total?.value}`; }, { id, n });
