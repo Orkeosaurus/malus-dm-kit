@@ -37,6 +37,7 @@ import { playerWindow } from "../vehicles/player-window.mjs";
 const argv = process.argv.slice(2);
 const ONLY = argv.includes("--only") ? new Set(String(argv[argv.indexOf("--only") + 1] ?? "").split(",").map(Number)) : null;
 const NIGHT = argv.includes("--night");
+const STILL = 15;                                     // minutes a night may stand with no DM turn
 const want = (n) => (NIGHT ? n === 7 : n !== 7 && (!ONLY || ONLY.has(n)));
 const J = JSON.stringify;
 const LOGS = path.join(PANEL, "logs"), VOTES = path.join(LOGS, "magi-votes.jsonl"), FEED = path.join(LOGS, "magi.json");
@@ -81,13 +82,19 @@ if (NIGHT) {
   const nobody = { players: [], gm: false };          // no real player's tastes in the test
   const start = await post("/practice", { start: true, only: ["death-fate", "session"], cap: 40, seed: 7, owners: { 1: nobody, 2: nobody, 3: nobody } });
   check(start?.ok, "7. a practice night starts (death-fate, session; cap 40, seed 7)", start);
-  let on = false, last = null;
+  let on = false, last = null, turns = -1, moved = Date.now();
   for (let i = 0, t = Date.now(); start?.ok && Date.now() - t < 100 * 60000; i++) {
     await sleep(5000);
     const st = await post("/practice", { op: "status" }).catch(() => ({}));
     if (st.refused?.why && !on) { fail("7. the night began", st.refused.why); break; }
     on ||= st.state === "on";
     if (on && st.state === "idle" && !st.windows) { last = st.last; break; }
+    if ((st.dm_turns ?? 0) !== turns) { turns = st.dm_turns ?? 0; moved = Date.now(); }
+    if (on && Date.now() - moved > STILL * 60000) {      // 2026-12-25: a night stood 40 minutes on a button that rolled nothing
+      fail(`7. the night goes on: no DM turn for ${STILL} minutes after ${turns}, so it is stopped`, st);
+      await post("/practice", { stop: true }).catch(() => {});
+      moved = Date.now();
+    }
     if (i % 60 === 59) {
       info(`7. the night: ${st.dm_turns ?? 0} DM turns after ${Math.round((Date.now() - t) / 60000)} min`);
       if (!own) await hold("on").catch(() => {});
@@ -97,7 +104,9 @@ if (NIGHT) {
   const part = (report.split("## MAGI votes")[1] ?? "").split("\n## ")[0].trim();
   check(/^The DM's big calls/.test(part) && /Rulings the DM noted without a vote: \d+\./.test(part), "7. the report has the section \"MAGI votes\"", last ?? "the night gave no report");
   console.log(part);
-  check(!/not played/.test(part), "7. the DM played what won, by the judge");
+  const held = Number(part.match(/^(\d+) votes?\./m)?.[1] ?? 0);
+  check(held > 0, `7. the night held a vote (${held})`, "no vote came up: the night proves nothing of the vote");
+  check(held > 0 && !/not played/.test(part), "7. the DM played what won, by the judge");
   await hold("off", 0);
   finish();
 }

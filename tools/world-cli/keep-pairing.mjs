@@ -3,7 +3,7 @@
 // "Work on World CLI", 2026-12-19).
 //
 // Why: World CLI keeps its pairing only in client settings, that is in the hidden login's browser
-// storage (Edge profile %LOCALAPPDATA%\MalusClaudeLogin). At some starts that Edge writes its storage
+// storage (Edge profile J:\Malus\MalusClaudeLogin). At some starts that Edge writes its storage
 // into a throwaway log that the next start deletes as obsolete (seen 2026-12-19: the store began again
 // at sequence 1 in 000003.log, while the real store last held the 2026-11-20 pairing). So every re-pair
 // since 2026-11-20 was lost at a later restart, and the store came back empty or with a revoked pairing.

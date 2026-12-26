@@ -5,15 +5,19 @@
 param([switch]$NoCheck)
 $ErrorActionPreference = "Continue"
 $here    = Split-Path -Parent $MyInvocation.MyCommand.Path
-$data    = "$env:LOCALAPPDATA\FoundryVTT"
+# Off C: since 2026-12-25 (Dustin: "dont put anything on C"; brief project-files/briefs/off-c.md): Foundry's data on B:,
+# the rest on J:. A link stands at each old place on C:.
+$data    = "B:\Malus\FoundryVTT"
 $world   = "$data\Data\worlds\malus"
-# On J:, where this script is too, and not on C: with the world itself (2026-12-23; C: was nearly full).
+# On J:, where this script is too, and not on the disk the world itself is on (2026-12-23).
 $backups = "J:\Malus Backups\malus-world"
 $keep    = 10
 $python  = "C:\Users\daldr\AppData\Local\Programs\Python\Python310\pythonw.exe"
 $foundry = "G:\foundry\Foundry Virtual Tabletop\Foundry Virtual Tabletop.exe"
 $log     = "$here\logs\start-malus.log"
-New-Item -ItemType Directory -Force "$here\logs", $backups | Out-Null
+$temp    = "J:\Malus\Temp"
+New-Item -ItemType Directory -Force "$here\logs", $backups, $temp | Out-Null
+$env:TEMP = $env:TMP = $temp      # for all that is started below
 function Log($m) { Add-Content -Path $log -Value ("{0} {1}" -f (Get-Date -Format "yyyy-MM-dd HH:mm:ss"), $m) }
 
 # 0. One run of the repo's sync job before the backup: it commits the kit and, with no player in
@@ -44,7 +48,7 @@ if (-not $listening) {
 
 # 3. Foundry, straight into the Malus world
 if (-not (Get-Process "Foundry Virtual Tabletop" -ErrorAction SilentlyContinue)) {
-  Start-Process $foundry -ArgumentList "--world=malus"
+  Start-Process $foundry -ArgumentList "--world=malus", "--dataPath=$($data.Replace('\', '/'))"
   Log "foundry started"
 } else {
   Log "foundry already running"
