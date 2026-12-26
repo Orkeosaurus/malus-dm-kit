@@ -13,7 +13,8 @@ Decisions: [[vehicles-design]].
 05:32Z). Small boats 58/58, big ships 65/65; also green: vehicles 94, skycraft 77, sandbox check 210 lines. #132 stays OPEN for
 the map half. PC free from ~06:40Z 12-24.
 
-**The map half (Build 3, the last one): CODED 12-26 on branch `claude/project-thread-p45e80` (a4579bcf), NOT on main, PC test owed.**
+**The map half (Build 3, the last one): CODED 12-26 on branch `claude/project-thread-p45e80` (2a47aad7, with the river boats' wording fix ac0a821), NOT on main, PC test owed.**
+The PC step also waits until the live world is off C: or C: has room (1.7 GB free on 12-26).
 Dustin's "and swarm it" (12-26). It goes to main only when its PC step can follow, in its turn after the MAGI vote's practice night,
 on his yes. In it: small boats at sea on a battle map (`boat-sea.js`), ship fires and water by the Round, bailing, boarding. How and
 why: the brief, "Build 3 as built". All cloud checks and the rehearsal were clean.
