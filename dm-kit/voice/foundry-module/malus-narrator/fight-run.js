@@ -102,7 +102,7 @@ async function playReplies(history, mode, on) {
 // the bridge: [{k: "move" | "attack" | "damage" | "combat", line}], the "> Move:" lines written after the first attack
 // or "> Combat:" line among them (the ones before it ran with the reply's Do lines, as ever). A result code told lets
 // the run go on after a beat; anything that gives the holder a turn stops it (tellDM adds the lines not played).
-// At its end the holder gets a turn only if a foe is still to act after blows code told.
+// At its end the holder gets a turn only if a foe is still to act, after blows code told or a last "> Combat:" line that took the tracker on to it (#138).
 export async function playOrders(e, mode, on, { beat = BEAT_MS, wait = RUN_WAIT_MS } = {}) {
   const orders = e.orders.map((o) => ({ k: String(o.k), line: String(o.line ?? "") }));
   for (const line of String(e.text ?? "").split("\n")) {      // "> Heal:" lines (#94): no part of the run's order
@@ -118,10 +118,12 @@ export async function playOrders(e, mode, on, { beat = BEAT_MS, wait = RUN_WAIT_
   if (e.doSeq != null) { try { await globalThis.MalusNPC?.ran?.(e.doSeq, 60000); } catch {} }   // the leading moves first
   Object.assign(RUN, { on: true, mode, orders, i: 0, n: 0, stopped: false, told: 0, last: null });
   const notes = [];
+  const turnNow = () => { const c = fightOn(playersScene()); return c ? `${c.id}:${c.round}:${c.combatant?.tokenId}` : ""; };
+  let reached = false;               // the last line took the tracker on to another turn
   try {
     for (let i = 0; i < orders.length && !RUN.stopped; i++) {
       RUN.i = i;
-      const { k, line } = orders[i];
+      const { k, line } = orders[i], was = turnNow();
       try {
         if (k === "combat") {
           const cmd = line.replace(/^\s*>\s*Combat\s*:\s*/i, "").replace(/\*+/g, "").trim();
@@ -129,6 +131,7 @@ export async function playOrders(e, mode, on, { beat = BEAT_MS, wait = RUN_WAIT_
           const note = cmd ? await globalThis.MalusCombat.line(cmd) : null;
           if (note && combatRefused(note)) await tellDM(mode, `${note}`);
           else if (note) notes.push(note);
+          reached = turnNow() !== was;
         } else if (k === "move") {
           const said = String((await globalThis.MalusNPC?.runLine?.("move", { text: line }, { scene: playersScene() })) ?? "failed: the NPC state is not loaded in the table's window");
           if (!/^ok\b/i.test(said)) await tellDM(mode, refusedLine(line.trim().replace(/\*+/g, ""), said.replace(/^(?:failed|refused):\s*/i, "")));
@@ -162,7 +165,7 @@ export async function playOrders(e, mode, on, { beat = BEAT_MS, wait = RUN_WAIT_
       const SH = "\n[Turn sheets, from the DM Helper.";   // (as combat.js runAll: the sheets go last)
       const plain = notes.map((n) => (n.includes(SH) ? n.slice(0, n.indexOf(SH)) : n)), sheets = notes.filter((n) => n.includes(SH)).map((n) => n.slice(n.indexOf(SH)));
       if (notes.length) await tellDM(mode, plain.join(" ") + (sheets.length ? sheets.at(-1) : ""));
-      else if (told && !stopped) await wake(mode, playersScene(), false, last?.blow ?? null);
+      else if (!stopped && (told || (reached && orders.at(-1)?.k === "combat"))) await wake(mode, playersScene(), false, last?.blow ?? null, told > 0);
     } catch (err) { console.error("Malus fight | run end", err); }
   }
 }

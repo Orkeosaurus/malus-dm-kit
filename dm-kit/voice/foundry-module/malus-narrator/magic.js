@@ -18,13 +18,13 @@
 // Pure parts: magic-engine.js (tools/test/magic-engine.test.mjs). This file on a mock: tools/test/magic-foundry.test.mjs.
 // PC step: dm-kit/build-test/magic/. Campaign-neutral: no scene, actor, spell or god named here.
 import * as E from "./magic-engine.js";
-import { tokenNamed, openTable, locationName } from "./fight.js";
+import { tokenNamed, openTable, locationName, isOut, outWhy, takeTurn, noteActed } from "./fight.js";
 import { setTimeout, clearTimeout } from "./clock.js";   // timers that keep time in a covered window (#52)
 import { RUN_WAIT_MS } from "./blows-engine.js";
 import * as PC from "./magic-pc.js";
 import * as D from "./magic-dispel.js";
 
-export const BUILD = "magic 2026-12-23 #93 B2b r1 (a player's prayers, the Wrath and Sin; dispelling; the same Lore's Advantage) after B2a r4";   // change it with every push: the PC test reloads a login that runs another
+export const BUILD = "magic 2026-12-26 #138 (nobody out by Die Another Day is a target) after #93 B2b r1 (a player's prayers, the Wrath and Sin; dispelling; the same Lore's Advantage) after B2a r4";   // change it with every push: the PC test reloads a login that runs another
 const MOD = "malus-narrator";
 const CHANNEL = "module.malus-narrator";
 const G = () => globalThis.game;
@@ -276,6 +276,7 @@ export async function line(text, mode = "campaign") {
   for (const n of names) {
     const tt = tokenNamed(toks, n);
     if (!tt?.actor) return refuse(mode, what, `no single token "${n}" on ${scene.name}.`);
+    if (isOut(tt)) return refuse(mode, what, outWhy(tt.name));
     if (!targets.includes(tt)) targets.push(tt);
   }
   if (!targets.length && E.isSelf(targetOf(item))) targets.push(ct);
@@ -316,8 +317,10 @@ async function cast({ p, what, mode, scene, ct, actor, item, targets, notes }) {
     fields: { modifier, slBonus, rollMode: "publicroll", ...(influenced ? { malignantInfluence: true } : {}) } };
   const setup = p.kind === "pray" ? "setupPrayer" : p.kind === "channel" ? "setupChannell" : "setupCast";
   if (typeof actor[setup] !== "function") return refuse(mode, what, `the system has no ${setup} for ${ct.name}.`);
+  await takeTurn(scene, ct.id);   // written straight after a PC's done turn: the tracker goes on to the caster (#138)
   const test = await actor[setup](item, ctx);
   if (!test) return refuse(mode, what, `the system made no roll for ${ct.name}'s ${item.name}.`);
+  noteActed(scene, ct.id);
   if (same) { try { await actor.modifyAdvantage(1); } catch (e) { console.warn("Malus magic | Advantage for the same Lore", e); } }
   const sinOf = () => { const s = actor.system?.status?.sin; const n = Number(typeof s === "object" ? s?.value : s); return Number.isFinite(n) ? n : null; };
   const sinBefore = p.kind === "pray" ? sinOf() : null;

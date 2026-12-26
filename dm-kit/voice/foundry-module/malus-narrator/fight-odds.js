@@ -8,8 +8,8 @@ import { firstName, attackTarget } from "./fight-lines.js";
 import { attackWeapon, groupBonus, MELEE_SHOT } from "./fight-rules.js";
 import { blowOdds, shotOdds } from "./fight-vehicle.js";
 import { isRanged, hasPistol, engagedOn, engagedTokens, tokenOf, isPCActor, playersScene, isDown, MACHINE, localized, MOD, advOf, config, G, tokenDoc,
-  engineRunning, isVehicle } from "./fight-table.js";
-import { shotRefusal, refusedLine } from "./fight-words.js";
+  engineRunning, isVehicle, isOut } from "./fight-table.js";
+import { shotRefusal, refusedLine, outNoPart } from "./fight-words.js";
 
 // May this fighter not shoot this weapon now? -> the names it is Engaged with (an empty list when only the status
 // says so), or null when it may. A weapon with Pistol always may. Also when the status alone is on the actor
@@ -41,6 +41,7 @@ export function testShotRefusal(line) {
   const out = [];
   for (const n of String(m[1]).split(/\s*(?:,|&|\band\b)\s*/i).map((x) => x.trim()).filter(Boolean)) {
     const td = toks.find((t) => isPCActor(t.actor) && firstName(t.name) === firstName(n));
+    if (isOut(td)) return refusedLine(String(line).trim().replace(/\*+/g, ""), outNoPart(td.name));   // (#138; their button says the same)
     const item = td ? attackWeapon(td.actor, name) : null;
     const names = td && item ? shotBlocked(td, item) : null;
     if (names) out.push(`${shotRefusal(td.name, names)} (${item.name} has no Pistol.)`);

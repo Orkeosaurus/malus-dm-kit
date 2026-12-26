@@ -769,6 +769,7 @@ Gamemaster window. One change per line.
 | `> Do: door <label or wall id>, open \| closed \| locked` | sets the door |
 | `> Do: light <light id>, off \| on` | a light that is part of the map (one someone carries is the Scene Maker's `light`) |
 | `> Do: sheet <actor>, <fortune \| fate \| resolve \| resilience \| corruption \| sin> <N>` | sets the value; `+N` or `-N` changes it |
+| `> Do: fate <PC>, another day \| missed` | a Fate point by the option its player named (Core p. 170), all of it by code: `another day` also takes them out of this fight; `, spent` if they took the point off their sheet; `, undo` for a slip |
 | `> Do: xp <actor>, +<N>, <reason>` | adds XP (total and log entry); in the campaign only once Dustin approves it on his card |
 | `> Do: corruption <minor \| moderate \| major>, <endurance \| cool>, <PC and PC \| everyone>, <source>` | each PC's Corruption test in their player's window; one line back with every result; an NPC is refused |
 | `> Do: coin <PC>[ and <PC>], +<amount>, <reason>` | puts coin a PC earned on the sheet (pay, a reward, Income); never a minus: coin leaves a sheet only by its player's own Pay, so never pay or buy for a PC (`guide/helper/shop.md`) |

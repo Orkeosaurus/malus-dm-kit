@@ -84,23 +84,24 @@ function actsSince(actor, users, since) {
   return out;
 }
 
-// The note combat.js returns instead of moving the tracker, or null when the turn may be left.
-export async function holdFor(c, cmd = "next", moved = 0) {
+// May the turn the tracker stands on be left? (hands-engine.js turnVerdict)
+export function turnOver(c, moved = 0) {
   const cb = c?.combatant, a = cb?.actor;
-  if (!a || !isFight(c)) return null;
-  const pc = isPC(a);
-  if (!pc) return null;
+  if (!a || !isFight(c) || !isPC(a)) return true;
   const users = playersAt(a);
   const statuses = [...(a.statuses ?? [])];
   if (starts.get(c.id)?.key !== turnKey(c)) noteTurn(c);   // the tracker's hook not seen yet: this turn begins now
   // a turn this same "next N" reached is new: the turn before (an NPC's, its defence rolls) is never counted for it
   const start = starts.get(c.id);
   const since = moved ? start.at : E.sinceOf(start, now());
-  const v = E.turnVerdict({ pc, playerIn: inGame(a),
+  return E.turnVerdict({ pc: true, playerIn: inGame(a),
     canAct: E.canAct({ statuses, defeated: !!(cb.isDefeated ?? cb.defeated) }),
-    acts: actsSince(a, users, since - 2000) });
-  if (v.leave) return null;
-  const active = users.filter((u) => u.active);
+    acts: actsSince(a, users, since - 2000) }).leave;
+}
+// The note combat.js returns instead of moving the tracker, or null when the turn may be left.
+export async function holdFor(c, cmd = "next", moved = 0) {
+  if (turnOver(c, moved)) return null;
+  const cb = c.combatant, active = playersAt(cb.actor).filter((u) => u.active);
   shown(c, active, cb.name);
   event({ what: "held", who: cb.name, cmd });
   return E.heldNote({ cmd, pc: cb.name, players: active.map((u) => u.name), moved });
@@ -266,7 +267,7 @@ export function initHands(H = globalThis.Hooks) {
     starts.set(c.id, { key: turnKey(c), at: NaN, prevAt: null });
     lastCb.set(c.id, cbOf(c));
   }
-  globalThis.MalusHands = { build: E.BUILD, allow, endMyTurn, held: () => held.slice(), refused: () => refused.slice(),
+  globalThis.MalusHands = { build: E.BUILD, allow, endMyTurn, turnOver, held: () => held.slice(), refused: () => refused.slice(),
     starts: () => Object.fromEntries(starts), ask, guardHere };   // (ask, guardHere: the PC test's, in the hidden login)
   console.log("Malus DM | hands ready");
 }

@@ -17,9 +17,9 @@ import { offer } from "./fight-offers.js";
 import { condsNow } from "./fight-rounds.js";
 import { DEAR_MS, holdFor, groupHit, parseApplied, locOfTable, advantageMoves, endSurprise, misfireOf, strayShot } from "./fight-rules.js";
 import { nameOf, isRanged, G, wounds, fortuneOf, tbOf, isPCActor, isAttack, sceneOf, modeOf, rec, setFlag, targetTokenId, autoRoll, advOf, until, afterCrits,
-  playersScene, sleep, tellDM, afterBlow, applying, roundAndNext, withSheets, combatantOf, tokenFacts, told, isVehicle } from "./fight-table.js";
+  playersScene, sleep, tellDM, afterBlow, applying, roundAndNext, withSheets, combatantOf, tokenFacts, told, isVehicle, isOut, recs, RUN } from "./fight-table.js";
 import { blowOf, coverCaught, critAtZero, driverOf, harmVehicle, noHarm, onTheVehicle, spared, tooSmall, vehicleCritical } from "./fight-vehicle.js";
-import { resultLine, blastText, strayText, groupText, misfireAloneLine } from "./fight-words.js";
+import { deathLine, resultLine, blastText, strayText, groupText, misfireAloneLine } from "./fight-words.js";
 
 // the facts of an opposed result, before anything is applied
 function factsOf(ot) {
@@ -124,6 +124,29 @@ function cardFacts(ot) {
   } catch { return null; }
 }
 
+// A blow that lands on nobody after all: applied nowhere, told nothing, and a run that waited for it goes on
+export async function dropBlow(r) {
+  clearTimeout(r.timer);
+  if (r.luck) r.luck.done = true;
+  r.dropped = r.applied = true;
+  offer({ done: r.id });
+  holdEnd(r);
+  if (RUN.on) RUN.n++;
+  await setFlag(G().messages.get(r.id), { state: "dropped", at: Date.now() });
+}
+// The blows at this token that have not landed yet are dropped (a Fate point spent to live, #138, fate.js). waiting: those
+// it has not defended against yet too, else only a hit. -> how many
+export async function letGo(td, { waiting = true } = {}) {
+  let n = 0;
+  for (const r of recs.values()) {
+    if (r.applied || r.settling || (r.result ? r.settled === r.result : !waiting) || targetTokenId(r.id) !== td?.id) continue;
+    if (td.actor?.flags?.oppose?.opposeMessageId === r.id) await td.actor.clearOpposed?.();
+    await dropBlow(r);
+    n++;
+  }
+  return n;
+}
+
 export async function settle(hid) {
   const r = rec(hid);
   if (r.settling) r.asked = r.result;      // a reroll that lands while the result before it is being told: settled after it (below)
@@ -147,11 +170,9 @@ export async function settle(hid) {
     const sum = vehicle ? await onTheVehicle(ot, vehicle) : ot, res = sum.result ?? {};
     const atk = A.actor, opp = D.actor, def = vehicle?.actor ?? opp;
     const conds0 = condKey(condsNow(atk)) + "|" + condKey(condsNow(def));   // a Condition that comes or goes makes it no routine blow (#88)
-    if (r.held && defenderGone(def, r.defTokenId ?? targetTokenId(hid), sceneOf(D.context?.speaker) ?? sceneOf(A.context?.speaker))) {
-      r.dropped = r.applied = true;               // a held hit with nobody left to take it (a test's clean-up): dropped, no line (#103 A5)
-      await setFlag(G().messages.get(hid), { state: "dropped", at: Date.now() });
-      return;
-    }
+    // a held hit with nobody left to take it (a test's clean-up, #103 A5), or on one who is out of the encounter (#138)
+    if ((r.held && defenderGone(def, r.defTokenId ?? targetTokenId(hid), sceneOf(D.context?.speaker) ?? sceneOf(A.context?.speaker)))
+      || isOut(G().messages.get(hid)?.system?.opposedHandler?.target)) return await dropBlow(r);
     const scene = sceneOf(D.context?.speaker) ?? sceneOf(A.context?.speaker) ?? playersScene();
     const f = factsOf(ot);
     if (vehicle) {
@@ -260,7 +281,7 @@ export async function settle(hid) {
     }
     if (A.result?.fumble) f.oops.push(await oops(atk));
     if (f.def && D.result?.fumble) f.oops.push(await oops(opp));
-    for (const c of f.crits) if (c.death) f.notes.push(c.pc ? `${c.on}'s Critical Wound is Death: Fate can save them (the player's choice).` : `${c.on}'s Critical Wound is Death: marked dead.`);
+    for (const c of f.crits) if (c.death) f.notes.push(c.pc ? deathLine(c.on) : `${c.on}'s Critical Wound is Death: marked dead.`);
     for (const c of f.crits) if (c.death && c.pc && c.uuid) tellPlayer({ actorUuid: c.uuid, kind: "death", why: `a Critical Wound (${c.name}) is Death` });
     if (!r.stray) {   // Surprise ends after the first attack on them, a free attack too (Core pp. 157, 169); a stray shot was not at them
       const n = await endSurprise(def, f.defender);

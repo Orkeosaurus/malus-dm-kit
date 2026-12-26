@@ -2,7 +2,7 @@
 // project-files/briefs/practice-players.md, section 3). No Foundry: practice.js passes everything in.
 // Test: tools/test/practice.test.mjs.
 
-export const BUILD = "practice 2026-12-23 bare hands";
+export const BUILD = "practice 2026-12-26 the defence button (#138)";
 
 // html -> one line of plain text
 export function plain(html, n = 500) {
@@ -75,7 +75,7 @@ export function besideOf(fx, fy, tx, ty, gridSize, taken = null) {
   return rest.find((c) => !taken(c)) ?? null;
 }
 
-const lc = (s) => String(s ?? "").toLowerCase().replace(/\s+/g, " ").trim();
+const lc = (s) => String(s ?? "").toLowerCase().replace(/\u2019/g, "'").replace(/\s+/g, " ").trim();
 
 // The button a stand-in means: the label that contains `want` (case aside), else for an empty want the first one
 // that starts with "Roll". -1 when none fits.
@@ -89,13 +89,20 @@ export function pickButton(labels, want) {
   return i;
 }
 
-// The fight button for a defence or a hit choice
+// The fight button for a defence or a hit choice. No defence ("none", and taking a hit whose defence is still being
+// asked for) is the Don't defend button (#138).
+const NO_DEFENCE = /^(?:no|none|nothing|no defen[cs]e|(?:don't|do not) defend|take (?:it|the hit))$/;
 export function fightButton(labels, action) {
+  const undefended = () => (labels ?? []).findIndex((l) => lc(l) === "don't defend");
   if (action?.defend) {
+    if (NO_DEFENCE.test(lc(action.defend))) return undefended();
     const i = pickButton(labels, `defend with ${action.defend}`);
     return i >= 0 ? i : pickButton(labels, action.defend);
   }
-  if (action?.hit === "take") return (labels ?? []).findIndex((l) => /take it now/i.test(l));
+  if (action?.hit === "take") {
+    const i = (labels ?? []).findIndex((l) => /take it now/i.test(l));
+    return i >= 0 ? i : undefended();
+  }
   if (action?.hit === "deflect") return (labels ?? []).findIndex((l) => /^deflect/i.test(l));
   return -1;
 }

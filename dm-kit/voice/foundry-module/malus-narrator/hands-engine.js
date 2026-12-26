@@ -5,7 +5,7 @@
 //   - the lines the DM gets
 // Campaign-neutral: no scene, actor or player name here. Test: tools/test/hands.test.mjs.
 
-export const BUILD = "hands #110 2026-12-26 r4, whose turn it is sent before the DM hears (#141)";   // bump on every change to hands.js or this file: the PC test reloads a login that runs another
+export const BUILD = "hands #110 2026-12-26 r5 (turnOver, #138; whose turn it is sent before the DM hears, #141)";   // bump on every change to hands.js or this file: the PC test reloads a login that runs another
 
 // ---------------------------------------------------------------- a PC's turn (decision A)
 // A line that is ONLY a turn-ending word ("done", "pass", "end my turn", "that's it", "nothing else", "I wait"), in

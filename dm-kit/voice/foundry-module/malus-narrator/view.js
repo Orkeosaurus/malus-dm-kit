@@ -27,7 +27,14 @@ const noCopy = (s) => String(s ?? "").replace(/\s*\(Tutorial\)\s*$/i, "").trim()
 const modeOf = (s) => (s?.getFlag?.("world", "tutorial") ? "tutorial" : "campaign");
 export const viewless = (s) => !s || !!s.flags?.world?.travel || /^\s*GM Screen\b/i.test(s.name ?? "");
 const perPx = (s) => (Number(s?.grid?.distance) || 2) / (Number(s?.grid?.size) || 100);
-const centre = (t, s) => { const g = Number(s?.grid?.size) || 100; return { x: t.x + (t.width ?? 1) * g / 2, y: t.y + (t.height ?? 1) * g / 2 }; };
+const centre = (t, s) => {                            // the stored place: a covered window draws no walk to its end (#133)
+  const g = Number(s?.grid?.size) || 100, on = { ...t._source };
+  return { x: (on.x ?? t.x) + (on.width ?? t.width ?? 1) * g / 2, y: (on.y ?? t.y) + (on.height ?? t.height ?? 1) * g / 2 };
+};
+// in reach, or how many yards, by the fights' own measure (npc.js apart)
+function howFar(a, b) {
+  try { const d = globalThis.MalusNPC?.apart?.(a, b); return d ? { reach: d.reach, yd: d.yards } : {}; } catch { return {}; }
+}
 const helper = () => globalThis.DMHelperWatch ?? {};
 function clear(scene, a, b) {
   try { return helper().clearSight ? helper().clearSight(scene, a, b) : true; } catch { return true; }
@@ -112,7 +119,7 @@ export function viewOf(sight, cards = null, { forPlayer = false } = {}) {
     const pc = !!x && isPC(x);
     const statuses = t.actor?.statuses;
     const name = pc ? noCopy(t.name) : !forPlayer || SHOWN.includes(t.displayName) || t.isOwner ? t.name : "Someone";
-    others.push({ name, pc, dx: (b.x - a.x) * k, dy: (b.y - a.y) * k, seen: isSeen,
+    others.push({ name, pc, dx: (b.x - a.x) * k, dy: (b.y - a.y) * k, ...howFar(me, t), seen: isSeen,
       why: isSeen ? undefined : t.hidden ? "hidden" : !open ? "wall" : undefined,
       at: forPlayer ? null : placeLabel(scene, b, t.elevation), down: DOWN.filter((s) => statuses?.has?.(s)),
       ...(pc ? {} : lookOf(t, cards)) });
@@ -167,5 +174,5 @@ export function tableViews() {
 
 export function initView() {
   loadCatalogue();
-  globalThis.MalusView = { build: "in-view 2026-11-21", sightOf, viewOf, attachView, tableViews, block: V.inViewBlock, card: V.lookCard };
+  globalThis.MalusView = { build: "in-view 2026-12-26 in reach (#138)", sightOf, viewOf, attachView, tableViews, block: V.inViewBlock, card: V.lookCard };
 }

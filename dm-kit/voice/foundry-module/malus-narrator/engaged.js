@@ -24,10 +24,10 @@
 import { setTimeout, clearTimeout, clockReport } from "./clock.js";   // timers that keep time in a covered window (#52)
 import { onStart } from "./table.js";   // the table's window: its start, and what it hands on (#135)
 import * as R from "./npc-rules.js";
-import { ENGAGED, FLAG, engagedRecord, fightOn, inReach, gap, isGone, isDown, isPCToken, tableGM } from "./npc.js";
+import { ENGAGED, FLAG, engagedRecord, fightOn, inReach, gap, isGone, isDown, isOut, isPCToken, tableGM } from "./npc.js";
 import { isFight } from "./rounds-engine.js";
 
-export const BUILD = "engaged-status 2026-12-20 #125 (when the pass runs)";
+export const BUILD = "engaged-status 2026-12-26 #138 (a PC out by Die Another Day) after #125 (when the pass runs)";
 const MOD = "malus-narrator";
 export const SETTING = "engagedStatus";
 export const STATUS = "engaged";
@@ -272,6 +272,7 @@ export async function engagedLine(a, { scene } = {}) {
     return `ok: ${A.name} ${B ? `and ${B.name} are not Engaged with each other` : "is Engaged with nobody"}${gone ? "" : " (the record had nothing to take out)"}. Their next melee attack makes them Engaged again. ${await after()}`;
   }
   if (!B) return 'failed: write it as "engaged <A> with <B>"';
+  for (const t of [A, B]) if (isOut(t)) return `refused: ${t.name} is out of this encounter by Die Another Day (Core p. 170): Engaged with nobody in it`;
   for (const t of [A, B]) if (isDown(t)) return `refused: ${t.name} is down (defeated, Dead or Unconscious): a fighter who is down is Engaged with nobody`;
   if (!inReach(A, B)) {
     const y = Math.round(gap(A, B) * 10) / 10;

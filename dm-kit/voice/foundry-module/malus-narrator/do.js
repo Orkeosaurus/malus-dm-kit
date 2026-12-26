@@ -80,6 +80,9 @@
 //   advantage {token, by | value}                a fighter's Advantage, by the system's own setAdvantage (issue #86): +N or
 //                                                -N changes it, a number sets it; only in a fight on the players' map
 //                                                and only for a token in it; the answer is the fact "<name> has N"
+//   fate {actor, how: another day | missed | undo, spent?}   a Fate point spent to live, by the option its player chose
+//                                                (issue #138, fate.js MalusFate.line): another day takes the PC off the
+//                                                tracker and out of the encounter; undo takes a mistake back
 //   yards {token, sprint | by | again}           a PC's movement in a fight (issue #115, move-limit.js): a sprint's Run + SL
 //                                                yards more this Round, N yards a ruling gives, or the count started
 //                                                again; refused for an NPC and outside a fight; the answer is a fact
@@ -331,6 +334,10 @@ export async function runLine(line, env) {
     const value = Math.max(0, a.by !== undefined ? before + Number(a.by) : Number(a.value));
     if (!Number.isFinite(value)) return "failed: no number";
     if (value === before) return "ok";
+    if (field === "fate" && value < before) {
+      const why = (env.fate === undefined ? globalThis.MalusFate : env.fate)?.byLine?.(x, scene);
+      if (why) return `refused: ${why}`;
+    }
     // skipCorruption: the system would roll the test for mutation in this window (a dialog nobody sees); Corruption's
     // code (#92, corruption.js afterSheet) tells the player and opens that test in the player's own window instead
     await x.update({ [`system.status.${field}.value`]: value }, field === "corruption" ? { skipCorruption: true, malusCorruption: true } : {});
@@ -416,6 +423,15 @@ export async function runLine(line, env) {
     if (want === null) return "failed: no number";
     if (want !== before) await actor.setAdvantage(want);    // the system's own call: it carries a rule's mark (advantage.js)
     return `ok: ${f.hit.name} has ${Number(st().value ?? want) || 0}`;
+  }
+
+  if (form === "fate") {                                    // a Fate point spent to live, by the option its player chose (#138)
+    const f = actorIn(a.actor);
+    if (f.refused) return `refused: ${f.refused}`;
+    if (f.error) return `failed: ${f.error}`;
+    const k = env.fate === undefined ? globalThis.MalusFate : env.fate;
+    if (!k?.line) return "failed: Fate by a line is not loaded in the table's window (press F5 there)";
+    return String((await k.line(f.hit, a, { scene })) ?? "failed: no answer");
   }
 
   if (form === "yards") {                                   // a PC's movement in a fight (move-limit.js, #115)

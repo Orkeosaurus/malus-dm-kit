@@ -151,14 +151,18 @@ export async function afterBlow(mode, blow, ans, scene) {
     await wake(mode, scene, moved);
   } catch (e) { console.warn("Malus fight | after a told blow", e); }
 }
-// the holder's turn when a foe is to act after blows code told (nothing when it is a PC's turn: their player acts)
-export async function wake(mode, scene, moved = false, lastBlow = null) {
+// the holder's turn when a foe is to act (nothing when it is a PC's turn: their player acts). told: after blows code told,
+// not after a run that only moved the tracker (#138): that one asks for a turn only while somebody of the party stands, or
+// foes alone on the tracker would be played round and round
+export async function wake(mode, scene, moved = false, lastBlow = null, told = true) {
   const c = fightOn(scene), cb = c?.combatant;
   if (!cb || isPCActor(cb.actor)) return false;
+  if (!told && !(c.turns ?? []).some((t) => isPCActor(t.actor) && !isDown(scene?.tokens?.get?.(t.tokenId)))) return false;
   let sheets = [];
   try { sheets = globalThis.MalusNPC?.sheetsFor?.(c, { from: c.turn }) ?? []; } catch (e) { console.warn("Malus fight | turn sheets", e); }
-  const acted = !!lastBlow && !!cb.tokenId && lastBlow.attacker?.tokenId === cb.tokenId;   // an "> Attack:" with no "> Combat: next" after it
-  await tellDM(mode, withSheets(wakeLine({ moved, round: c.round || 1, turn: cb.name, acted }), { sheets }));
+  // an "> Attack:" with no "> Combat: next" after it, or one played before the tracker came to that foe
+  const acted = !!cb.tokenId && (lastBlow?.attacker?.tokenId === cb.tokenId || hasActed(c, cb.tokenId));
+  await tellDM(mode, withSheets(wakeLine({ told, moved, round: c.round || 1, turn: cb.name, acted }), { sheets }));
   return true;
 }
 
@@ -220,6 +224,32 @@ export function roundAndNext(scene, attackerTokenId) {
   try { if (k !== null) sheets = globalThis.MalusNPC?.sheetsFor?.(c, { from: k }) ?? []; } catch (e) { console.warn("Malus fight | turn sheets", e); }
   return { round: c.round || 1, next: k === null ? null : turns[k].name, nextPC: k === null ? false : isPCActor(c.turns?.[k]?.actor), sheets };
 }
+// the one the tracker goes to next, the defeated passed over
+const upNext = (c) => {
+  const turns = (c.turns ?? []).map((t) => ({ tokenId: t.tokenId, defeated: t.isDefeated ?? t.defeated }));
+  return turns[nextIndex(turns, c.turn, c.combatant?.tokenId)]?.tokenId ?? null;
+};
+// Which foes have had their Action, by the Round it was for (#138): a foe that struck or cast while the tracker had not come
+// to it yet is not told to play its turn when it does. "<combat>:<round>" -> token ids; the running fight's only.
+const acted = new Map();
+export function noteActed(scene, tokenId) {
+  const c = fightOn(scene), i = (c?.turns ?? []).findIndex((t) => t.tokenId === tokenId);
+  if (i < 0) return;
+  const early = i < (Number(c.turn) || 0);          // the order starts again with it: that Action is the next Round's
+  if (early && upNext(c) !== tokenId) return;       // late, for a turn gone by
+  for (const k of acted.keys()) if (!k.startsWith(`${c.id}:`)) acted.delete(k);
+  const key = `${c.id}:${(c.round || 1) + (early ? 1 : 0)}`;
+  acted.set(key, (acted.get(key) ?? new Set()).add(tokenId));
+}
+export const hasActed = (c, tokenId) => !!acted.get(`${c?.id}:${c?.round || 1}`)?.has(tokenId);
+// A foe's attack written while the tracker still stands on the PC before it, whose turn is done (hands.js turnOver): the
+// tracker goes on to the foe, as the "> Combat: next" the DM left out would have taken it (#138). Nobody is passed over.
+export async function takeTurn(scene, tokenId) {
+  const c = fightOn(scene), cb = c?.combatant;
+  if (!cb || cb.tokenId === tokenId || !isPCActor(cb.actor)) return;
+  if (upNext(c) !== tokenId || !globalThis.MalusHands?.turnOver?.(c)) return;
+  for (let i = 0; i < c.turns.length && c.combatant?.tokenId !== tokenId; i++) await c.nextTurn();
+}
 export const withSheets = (line, f) => (f?.sheets?.length
   ? `${line}\n[Turn sheets, from the DM Helper. Yours alone: never read out or shown.]\n${f.sheets.join("\n")}` : line);
 // who rolls a PC's own test held in the Gamemaster window: their player (a PC played from there is still its player's)
@@ -241,7 +271,9 @@ export const tokenDoc = (sp) => (sp?.token ? G().scenes.get(sp.scene)?.tokens?.g
 export const combatantOf = (td) => fightOn(td?.parent)?.combatants?.find?.((cb) => cb.tokenId === td?.id) ?? null;
 // out of the melee: at 0 Wounds, dead, or down on the tracker
 export const isVehicle = (actor) => actor?.type === "vehicle";
-export const isDown = (td) => { const a = td?.actor; return !a || wounds(a) <= 0 || !!a.hasCondition?.("dead") || !!(combatantOf(td)?.isDefeated); };
+// out of the encounter by Die Another Day (#138, npc.js)
+export const isOut = (td) => { try { return !!globalThis.MalusNPC?.isOut?.(td); } catch { return false; } };
+export const isDown = (td) => { const a = td?.actor; return !a || isOut(td) || wounds(a) <= 0 || !!a.hasCondition?.("dead") || !!(combatantOf(td)?.isDefeated); };
 // -------- the Engaged status (#85 Build 1, engaged.js): the rules of this build stand back when it is switched off
 export const engagedOn = () => { try { return !!globalThis.MalusNPC?.engagedStatusOn?.(); } catch { return false; } };
 export const engagedTokens = (td) => { try { return globalThis.MalusNPC?.engagedWith?.(td) ?? []; } catch { return []; } };

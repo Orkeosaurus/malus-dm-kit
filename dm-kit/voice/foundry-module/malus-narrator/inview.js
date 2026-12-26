@@ -4,6 +4,7 @@
 //
 // A view: {pc, player, source: "screen" | "walls", others: [{name, dx, dy, seen}], lights?: [entry]}
 //   dx, dy: yards from the PC's token, +x east, +y south (north is the top of the map)
+//   reach, yd: in reach of the PC, and else how far, as npc.js apart measures it (a big token's middle is farther, #138)
 //   seen:   the sender's own Foundry screen shows that token (or, source "walls", no wall stands between)
 //   lights: the carried lights burning on that map (lights that burn down, issue #51: lights-engine.js entryOf),
 //           one "Lights:" line at the end, so the DM remembers to move the time in a dark place
@@ -11,9 +12,9 @@ import { lightsLine } from "./lights-engine.js";
 
 const COMPASS = ["north", "north-east", "east", "south-east", "south", "south-west", "west", "north-west"];
 const dirOf = (dx, dy) => COMPASS[Math.round(((Math.atan2(dx, -dy) * 180 / Math.PI + 360) % 360) / 45) % 8];
-const dist = (o) => Math.hypot(o.dx, o.dy);
+const dist = (o) => o.yd ?? Math.hypot(o.dx, o.dy);
 const yards = (o) => Math.max(1, Math.round(dist(o)));
-const away = (o) => `${yards(o)} yd ${dirOf(o.dx, o.dy)}`;                 // "3 yd east"
+const away = (o) => `${o.reach ? "in reach," : `${yards(o)} yd`} ${dirOf(o.dx, o.dy)}`;   // "3 yd east", "in reach, east"
 const nearestFirst = (list) => [...list].sort((a, b) => dist(a) - dist(b));
 const MAX_IN_VIEW = 8, MAX_OUT_OF_VIEW = 6, OUT_OF_VIEW_YD = 60, MAX_EXITS = 4;
 export const BLOCK_MAX = 1000;          // "about 900 characters": a crowded map gives up its farthest lines first

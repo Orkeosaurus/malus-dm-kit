@@ -21,6 +21,10 @@ start <why>, add <token>, next [N], end; malus-narrator/rounds.js runs it.
 "> Do: advantage <token>, +1 | -1 | N" hands a fighter Advantage (issue #86, brief project-files/briefs/
 advantage-tokens.md): +N or -N changes it, a bare number sets it; do.js refuses it outside a fight.
 
+"> Do: fate <PC>, another day | missed[, spent]" spends the Fate point that PC's player chose to spend (issue #138, brief
+project-files/briefs/die-another-day.md): another day takes the PC out of the encounter for good; "fate <PC>, undo" takes a
+mistake back; malus-narrator/fate.js does it.
+
 "> Do: yards <PC>, sprint <SL> | +<N> | again" gives a PC movement in a fight (issue #115, brief project-files/briefs/
 combat-move-limit.md): a sprint's Run + SL (code reads Run off the sheet), N yards a ruling gives, or the Round's count
 started again; malus-narrator/move-limit.js keeps them and refuses it outside a fight and for an NPC.
@@ -261,7 +265,7 @@ def parse(line, registry=None, mode=None):
     form = word.lower().rstrip(":")
     if form in SHORT:
         return SHORT[form](rest.strip())
-    return _err(f'"{word}" is not a Do line: the forms are condition, hide, show, door, light, sheet, xp, coin, round, ping, options, owed drop, extended drop, fear, terror, corruption, disease, advantage, yards, luck, influence, casting, praying, interrupt, vent, dispel, mutate, fall, engaged, not engaged, mount, dismount, hitch, unhitch, in hand, crash, and a '
+    return _err(f'"{word}" is not a Do line: the forms are condition, hide, show, door, light, sheet, xp, coin, round, ping, options, owed drop, extended drop, fear, terror, corruption, disease, advantage, fate, yards, luck, influence, casting, praying, interrupt, vent, dispel, mutate, fall, engaged, not engaged, mount, dismount, hitch, unhitch, in hand, crash, and a '
                 'macro action ("DM Helper accounts {...}")')
 
 
@@ -764,6 +768,24 @@ YARDS_MAX = 200                      # yards one line may give
 SPRINT_SL = 20                       # an SL beyond this is a slip of the pen
 
 
+FATE_FORM = ('write it as "fate <PC>, another day" (Die Another Day: alive, out of this encounter) or "fate <PC>, missed" (How Did '
+             'That Miss?: the blow never landed, they carry on), Core p. 170. The option is their player\'s: if they named none, ask '
+             'which; ", spent" at the end when the point is off the sheet already, "fate <PC>, undo" when it was a mistake')
+FATE_HOW = {"another day": "another day", "die another day": "another day", "missed": "missed", "miss": "missed", "it missed": "missed",
+            "how did that miss": "missed", "undo": "undo"}
+
+
+def _fate(rest):
+    """A Fate point spent to live (issue #138): "fate <PC>, another day | missed[, spent]", "fate <PC>, undo"."""
+    parts = [re.sub(r"[*_`\"“”?]", "", p).strip().rstrip(".") for p in rest.split(",")]
+    spent = len(parts) == 3 and parts[2].lower() == "spent"
+    how = FATE_HOW.get(parts[1].lower()) if len(parts) == 2 or spent else None
+    name = clean_name(parts[0])
+    if not name or not how or (spent and how == "undo"):
+        return _err(FATE_FORM)
+    return {"form": "fate", "args": {"actor": name, "how": how, **({"spent": True} if spent else {})}}
+
+
 def _yards(rest):
     """A PC's movement in a fight (issue #115): "yards <PC>, sprint <SL> | +<N> | again"."""
     token, _, what = rest.rpartition(",")
@@ -965,7 +987,7 @@ def _dispel(rest):
 
 
 SHORT = {"condition": _condition, "engaged": _engaged, "hide": _token("hide"), "show": _token("show"), "door": _door, "light": _light,
-         "sheet": _sheet, "xp": _xp, "coin": _coin, "round": _round, "ping": _ping, "options": _options, "owed": _owed, "extended": _extended, "fear": _fear("fear"), "terror": _fear("terror"), "corruption": _corruption, "disease": _disease, "mutate": _mutate, "fall": _fall, "advantage": _advantage, "yards": _yards, "influence": _influence, "luck": _luck, "mount": _mount, "dismount": _dismount, "hitch": _hitch, "unhitch": _unhitch, "in": _in_hand, "crash": _crash,
+         "sheet": _sheet, "xp": _xp, "coin": _coin, "round": _round, "ping": _ping, "options": _options, "owed": _owed, "extended": _extended, "fear": _fear("fear"), "terror": _fear("terror"), "corruption": _corruption, "disease": _disease, "mutate": _mutate, "fall": _fall, "advantage": _advantage, "fate": _fate, "yards": _yards, "influence": _influence, "luck": _luck, "mount": _mount, "dismount": _dismount, "hitch": _hitch, "unhitch": _unhitch, "in": _in_hand, "crash": _crash,
          "casting": _standing("casting"), "praying": _standing("praying"), "interrupt": _interrupt, "vent": _vent, "dispel": _dispel}
 
 

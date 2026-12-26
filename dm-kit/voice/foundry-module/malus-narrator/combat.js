@@ -281,17 +281,19 @@ const order = (c) => c.turns.map((t, i) => `${i + 1}. ${t.name}${t.initiative !=
 // part (procedures/whos-at-the-table.md; #50's PC step, 2026-11-23: two away PCs' copies joined, one of them first).
 // A name the DM gives always joins. away: the PCs left out, for the start message.
 export async function addTokens(c, scene, names, all) {
-  const want = new Map();
+  const want = new Map(), out = new Set();
   const missing = [], away = [];
+  // Die Another Day (#138, fate.js): out of this encounter, whoever else is added and even by name
+  const isOut = (t) => { try { return !!globalThis.MalusNPC?.isOut?.(t); } catch { return false; } };
   // a ridden mount takes no line of its own: it acts on its rider's turn (mounts #111 Build 2, mount-fight.js)
   const riddenOf = (t) => { try { return globalThis.MalusMount?.riddenMount?.(t) ?? null; } catch { return null; } };
-  const out = (t) => isPC(t) && !inGame(t.actor);
-  for (const t of scene.tokens) if (isPC(t) && !t.hidden) (out(t) ? away.push(t) : want.set(t.id, t));
-  if (all) for (const t of scene.tokens) if (t.actor && !t.hidden && !spare(t) && !out(t)) want.set(t.id, t);
+  const absent = (t) => isPC(t) && !inGame(t.actor);
+  for (const t of scene.tokens) if (isPC(t) && !t.hidden && !isOut(t)) (absent(t) ? away.push(t) : want.set(t.id, t));
+  if (all) for (const t of scene.tokens) if (t.actor && !t.hidden && !spare(t) && !absent(t) && !isOut(t)) want.set(t.id, t);
   for (const n of names) {
     const found = tokensFor(scene, n);
     if (!found.length) missing.push(n);
-    for (const t of found) want.set(t.id, t);
+    for (const t of found) isOut(t) ? out.add(t.name) : want.set(t.id, t);
   }
   const have = new Set(c.combatants.map((cb) => cb.tokenId));
   const mounts = [];
@@ -303,7 +305,7 @@ export async function addTokens(c, scene, names, all) {
   const add = [...want.values()].filter((t) => !have.has(t.id))
     .map((t) => ({ tokenId: t.id, sceneId: scene.id, actorId: t.actorId, hidden: t.hidden }));
   const made = add.length ? await c.createEmbeddedDocuments("Combatant", add) : [];
-  return { made, missing, mounts, rigs, away: away.filter((t) => !want.has(t.id) && !have.has(t.id)).map((t) => t.name) };
+  return { made, missing, mounts, rigs, out: [...out], away: away.filter((t) => !want.has(t.id) && !have.has(t.id)).map((t) => t.name) };
 }
 // what psych.js started at a fight's start or for a joiner (#91): "" when it is not loaded or nothing starts
 async function psychPart(c, scene, made) {
@@ -313,6 +315,7 @@ async function psychPart(c, scene, made) {
 export const mountsText = (mounts) => { try { return String(globalThis.MalusMount?.startPart?.(mounts ?? []) ?? ""); } catch { return ""; } };
 export const rigsText = (rigs) => (!rigs?.length ? ""
   : ` ${rigs.length === 1 ? "No line of its own, it moves on its driver's turn" : "No line of their own, they move on the driver's turn"}: ${rigs.map((t) => t.name).join(", ")}.`);
+export const outText = (out) => (!out?.length ? "" : out.map((n) => ` ${n} was not added: out of this encounter by Die Another Day (Core p. 170). If their player never chose it: "> Do: fate ${n}, undo".`).join(""));
 export const awayText = (away) => (away.length
   ? ` Not in the fight, no player of theirs in the game: ${away.join(", ")} ("> Combat: add Name" when their player comes in).` : "");
 
@@ -368,7 +371,7 @@ async function run(cmd) {
     // the round counter becomes the fight: the flag off first, so the banner, the engine and the music take it as one
     if (counter) await c.update({ [`flags.${SCOPE}.counter`]: null });
     const all = !arg || /^(all|everyone|everybody)$/i.test(arg);
-    const { made, missing, away, mounts, rigs } = await addTokens(c, scene, all ? [] : words(arg), all);
+    const { made, missing, away, mounts, rigs, out } = await addTokens(c, scene, all ? [] : words(arg), all);
     await readyArms(actorsOf(counter ? [...c.combatants] : made));   // the counter's NPCs come into the fight loaded too
     await rollFor(c, c.combatants.filter((cb) => cb.initiative == null).map((cb) => cb.id));
     if (!c.started) { await c.update({ turn: 0 }); await c.startCombat(); }
@@ -382,7 +385,7 @@ async function run(cmd) {
       : `Combat was already running; ${made.length} joined`;
     // Fear and Terror (#91): code starts what the creatures here cause, the warning to the table first
     const psych = await psychPart(c, scene, fresh || counter ? null : made);
-    return `${head}, round ${c.round}. Initiative order: ${order(c)}. It is ${c.combatant?.name}'s turn.${miss}${stacks}${awayText(away)}${mountsText(mounts)}${rigsText(rigs)}${psych}${sheetText(c)}`;
+    return `${head}, round ${c.round}. Initiative order: ${order(c)}. It is ${c.combatant?.name}'s turn.${miss}${stacks}${awayText(away)}${outText(out)}${mountsText(mounts)}${rigsText(rigs)}${psych}${sheetText(c)}`;
   }
   if (!c) return `"> Combat: ${cmd}" did nothing: no combat is running on ${scene.name}. Use "> Combat: start ..." first.`;
   if (isCounter(c)) {
@@ -393,7 +396,9 @@ async function run(cmd) {
   switch (v) {
     case "next": {
       // a PC's turn is left only on its player's word (#110): the first such turn stops it, and says so
-      const n = Math.min(Math.max(parseInt(arg) || 1, 1), 20);
+      let n = Math.min(Math.max(parseInt(arg) || 1, 1), 20);
+      const gone = globalThis.MalusFate?.passedOn?.(c);   // a PC out of the encounter on their own turn (#138): it has passed on already
+      if (gone && !--n) return `It is ${c.combatant?.name ?? c.combatant?.actor?.name}'s turn: ${gone}'s ended as they left the encounter, so nobody was passed over.${sheetText(c)}`;
       for (let i = 0; i < n; i++) {
         const held = await holdFor(c, cmd.trim(), i);
         if (held) return held;
@@ -412,12 +417,12 @@ async function run(cmd) {
       return null;
     }
     case "add": case "join": {
-      const { made, missing, mounts, rigs } = await addTokens(c, scene, words(arg), false);
+      const { made, missing, mounts, rigs, out } = await addTokens(c, scene, words(arg), false);
       await readyArms(actorsOf(made));
       await rollFor(c, made.map((cb) => cb.id));
       const miss = missing.length ? ` No token on the scene matched: ${missing.join(", ")}.` : "";
       const psych = made.length ? await psychPart(c, scene, made) : "";   // a joiner's Fear or Terror, and what it now faces
-      const ridden = mountsText(mounts) + rigsText(rigs);
+      const ridden = mountsText(mounts) + rigsText(rigs) + outText(out);
       return made.length || miss || ridden ? `Added to the combat: ${made.map((cb) => cb.name).join(", ") || "nobody"}. Initiative order now: ${order(c)}.${miss}${ridden}${psych}` : null;
     }
     case "remove": case "flee": case "fled": case "drop": {

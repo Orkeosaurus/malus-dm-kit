@@ -32,7 +32,7 @@ import { FLAG as MOVE_FLAG, bonusOf as moveBonus } from "./move-limit-engine.js"
 import { turnLineFor as nemesisLine } from "./nemesis.js";   // a greenskin leader's nemesis traits and Luck (#98)
 import { mountOf } from "./stack.js";   // a rider stands on its mount's squares (mounts #111 Build 2)
 
-export const BUILD = "npc-state 2026-12-25 a, one measure of reach for Engaged and the turn sheet, by where the tokens stand (#133), an announced killing blow on the turn sheet (#113), a vehicle's move (#131)";
+export const BUILD = "npc-state 2026-12-26 a, a PC out by Die Another Day and one measure of how far (#138), one measure of reach for Engaged and the turn sheet, by where the tokens stand (#133), an announced killing blow on the turn sheet (#113), a vehicle's move (#131)";
 const BRIDGE = "http://127.0.0.1:30777";
 export const FLAG = "malusState";
 export const ENGAGED = "malusEngaged";
@@ -65,13 +65,16 @@ export function writeState(td, next) {
 }
 export const isGone = (td) => !!stateOf(td)?.gone;
 export const isPCToken = (td) => !!td?.actor && isPC(td.actor);
-// Down (issue #85): defeated on the tracker, Dead or Unconscious. A fighter who is down is Engaged with nobody, and
+// Down (issue #85): defeated on the tracker, Dead, Unconscious, or out of the encounter by a Fate point (#138). A fighter who is down is Engaged with nobody, and
 // nobody with it (brief engaged-status.md part 1). At 0 Wounds an NPC is marked defeated by the fight engine; a PC at
 // 0 Wounds who is still awake (Prone, Core p. 172) is not down.
 const hasStatus = (a, id) => { try { return !!(a?.statuses?.has?.(id) || a?.hasCondition?.(id)); } catch { return false; } };
+// Out of the encounter by a Fate point, Die Another Day (#138, fate.js): the mark is on the fight, by token id, so it ends with it
+export const OUT = "malusOut";
+export const isOut = (td) => [...(G()?.combats ?? [])].some((c) => !!(c.getFlag?.("world", OUT) ?? c.flags?.world?.[OUT])?.[td?.id]);
 export function isDown(td) {
   const a = td?.actor;
-  if (!a) return true;
+  if (!a || isOut(td)) return true;
   if (hasStatus(a, "dead") || hasStatus(a, "unconscious")) return true;
   return [...(G()?.combats ?? [])].some((c) => [...(c.combatants ?? [])].some((cb) => cb.tokenId === td.id && (cb.isDefeated ?? cb.defeated)));
 }
@@ -115,6 +118,9 @@ export const gridOf = (scene) => (num(scene?.grid?.type, 0) === 1 ? { square: tr
 const upOf = (t) => num(t?._source?.elevation ?? t?.elevation, 0) > 0;
 const scaleOf = (scene) => ({ pxPerYard: 1 / yardsPerPx(scene), grid: gridOf(scene) });
 export const inReach = (a, b) => upOf(a) === upOf(b) && R.inReach(box(a), box(b), { wallBetween: wallBetween(a, b), ...scaleOf(a.parent) });
+// How far one token is from another as the table is told it: {reach, yards}. The yards run between the nearest squares of
+// the two, so what is said of a Large foe is no more than a token's walk to it (#138)
+export const apart = (a, b) => ({ reach: inReach(a, b), yards: R.squareYards(box(a), box(b), scaleOf(a.parent)) });
 // Foes by disposition: hostile against friendly and PCs. Neutral tokens are nobody's foe (section 5).
 const HOSTILE = -1, FRIENDLY = 1;
 const side = (td) => (isPCToken(td) ? FRIENDLY : num(td.disposition, 0));
@@ -433,7 +439,7 @@ export function sheetFacts(td, { routeYards = null } = {}) {
   const eng = engagedWith(td).filter((o) => foes(td, o));
   const used = num(tally(td).moved);
   const left = { ...a, walk: Math.max(0, a.walk - used), run: Math.max(0, a.run - used), fly: Math.max(0, a.fly - used) };
-  const reach = pcTokens(td.parent).filter((p) => foes(td, p)).map((p) => {
+  const reach = pcTokens(td.parent).filter((p) => foes(td, p) && !isOut(p)).map((p) => {
     // one measure with Engaged: "in reach" on the sheet is inReach's answer (#133)
     const near = inReach(td, p), r = near ? 0 : routeYards?.(td, p);
     return { name: pcName(p), yards: Number.isFinite(r) ? r : R.yardsToReach(box(td), box(p), scaleOf(td.parent)),
@@ -661,7 +667,7 @@ export function rosterOf(scene) {
     if (td.flags?.world?.malusTeam && !td.flags.world.malusTeam.hand) continue;   // an animal in harness is part of its vehicle (#131)
     const st = stateOf(td) ?? {};
     let near = null;
-    for (const p of pcs) { const d = distYards(td, p); if (!near || d < near.yards) near = { name: pcName(p), yards: d }; }
+    for (const p of pcs) { const d = apart(td, p); if (!near || d.yards < near.yards) near = { name: pcName(p), ...d }; }
     const rt = routineOf(td), old = Number.isFinite(Number(st.since)) && st.since !== null ? clock.now - num(st.since) : 0;
     raw.push({ id: td.id, name: td.name, group: st.group ?? null, hidden: !!td.hidden, place: placeWords(td), nearest: near,
       doing: st.doing ?? "", next: st.next ?? "", watched: !!st.watch, by: lastBy.get(td.id) ?? st.by ?? "other",
@@ -781,7 +787,7 @@ export function initNPC() {
   globalThis.MalusNPC = {
     BUILD, rules: R, stateOf, setState, noteMelee, engagedWith, chargedThisTurn, tally, addMoved, turnSheet, sheetsFor,
     sheetFacts, actorFacts, allowanceOf, runLine, ran, markRan, rosterOf, rosterSoon, noteBy, isPCToken, npcTokens, foes,
-    inReach, gap, planMove, afterMove, putAway, bringBack, freshScene, noteFree, isGone, fightOn, isDown, engagedRecord,
+    inReach, apart, gap, planMove, afterMove, putAway, bringBack, freshScene, noteFree, isGone, fightOn, isDown, isOut, engagedRecord,
     // Build 2: routines, hirelings, people who left, the walks' notes
     writeState, clockNow, helperJournal, hirelingOf, employerToken, routineOf, rememberLeaving, cameBack, personLine, personKey,
     noteWalk, walks, pcTokens, distYards, playersSceneNow,

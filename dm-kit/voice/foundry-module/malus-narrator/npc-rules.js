@@ -157,6 +157,13 @@ export function yardsToReach(a, b, { pxPerYard = PX_PER_YARD, grid = null } = {}
   const yards = gapYards(sq(a), sq(b), pxPerYard);
   return yards * pxPerYard < S / 2 ? 0 : yards;
 }
+// The yards from the middle of a's nearest square to the middle of b's (a token of one square: middle to middle). For
+// words only, never for reach (#138).
+export function squareYards(a, b, { pxPerYard = PX_PER_YARD, grid = null } = {}) {
+  const S = num(grid?.size) || REACH_YARDS * pxPerYard, more = (n) => Math.max(0, num(n) - S) / 2;
+  const off = (p, q, pw, qw) => Math.max(0, Math.abs((p + pw / 2) - (q + qw / 2)) - more(pw) - more(qw));
+  return Math.hypot(off(num(a.x), num(b.x), num(a.w), num(b.w)), off(num(a.y), num(b.y), num(a.h), num(b.h))) / pxPerYard;
+}
 export const inReach = (a, b, { wallBetween = false, ...scale } = {}) => !wallBetween && yardsToReach(a, b, scale) <= 0.05;
 
 // The Combat's record (flag world.malusEngaged): { "<id>|<id>": the Round of the last melee attack between them }.
@@ -586,10 +593,10 @@ export function parseMoveLine(line) {
 
 // ---------------------------------------------------------------- the "Who is here" lines (section 3)
 const cut = (s, n) => { const t = String(s ?? "").trim(); return t.length > n ? t.slice(0, n - 1).trimEnd() + "…" : t; };
-// e: {name, hidden?, place, nearest?: {name, yards}, doing, next, watched?, routine?: words, stopped?: words,
+// e: {name, hidden?, place, nearest?: {name, yards, reach?}, doing, next, watched?, routine?: words, stopped?: words,
 //     age?: words ("2 days ago", Build 2: a state set over an hour of game time ago)}
 export function rosterLine(e) {
-  const where = [e.place, e.nearest?.name ? `${Math.round(num(e.nearest.yards))} yd from ${e.nearest.name}` : ""].filter(Boolean).join(", ");
+  const where = [e.place, e.nearest?.name ? `${e.nearest.reach ? "in reach of" : `${Math.round(num(e.nearest.yards))} yd from`} ${e.nearest.name}` : ""].filter(Boolean).join(", ");
   const head = `${e.name}${e.hidden ? " (hidden)" : ""}: ${where || "on the map"}.`;
   const routine = String(e.routine ?? "").trim() ? ` Routine: ${cut(e.routine, 50)}.` : "";
   const stopped = String(e.stopped ?? "").trim() ? ` Routine stopped by the fight (was: ${cut(e.stopped, 40)}).` : "";
