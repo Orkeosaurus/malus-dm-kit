@@ -13,10 +13,10 @@ Decisions: [[vehicles-design]].
 05:32Z). Small boats 58/58, big ships 65/65; also green: vehicles 94, skycraft 77, sandbox check 210 lines. #132 stays OPEN for
 the map half. PC free from ~06:40Z 12-24.
 
-**Still to write when #131 Build 3 (boat.js) is there:** small boats on a battle map (speed in yards, a Manoeuvre test when
-something is in the way, a collision there); holes, fire and the deck map of a boarding for big ships. The code calls
-`MalusBoat.hit`, `.critical`, `.ablaze`, `.leave` and `MalusAboard.driverOf` when they exist; until then the DM is told which table
-to draw. `wfrp4e-soc.actors` is not in scene-maker.js's BESTIARIES, so `cast` cannot find a Sea of Claws boat.
+**#131 Build 3 (boat.js) is live since 12-25 ([[vehicles-b3-build]]), so the map half is no longer blocked. Still to write:** small
+boats on a battle map (speed in yards, a Manoeuvre test when something is in the way, a collision there) and the deck map of a
+boarding for big ships. Already there: a sea boat's hits, Criticals, holes and fire run through `MalusBoat` (small boats 58/0, big ships
+65/0 on 12-25), `cast` finds the river boats, and a boat whose sheet gives no Move is refused with what broke and her oars.
 
 **Tests:** `node dm-kit/build-test/sailing/test-sailing.mjs`, then `test-big-ship.mjs` (~10 min, three player windows).
 
