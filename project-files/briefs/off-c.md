@@ -77,7 +77,7 @@ New: `dm-kit/build-test/off-c/` (`relocate.mjs`, `off-c.mjs`), `tools/test/off-c
 4. `tools/deploy.ps1 -Check`: clean. The sync's next run: green.
 5. After the second push: steps 1 to 3 of `docs/agents/pc-step.md`, the panel tests, a bridge restart, one DM line in the
    sandbox, Check Malus with no new red row.
-6. `--claude`, with the Claude app closed by Dustin; then the clone, the MCP and a resumed DM conversation work.
+6. `--claude`, with the Claude app closed by Dustin (`--stop` ends a run that still waits); then the clone, the MCP and a resumed DM conversation work.
 7. `--clear`: `END PASS`, and C: has about 9 GB more than before.
 
 **Going back:** `--undo <name>` puts a folder back on C: while its original is still there. After `--clear`, the way back is
@@ -111,5 +111,11 @@ build; the originals of the nine folders (7.5 GB) were still on it as `<name>.ol
 and 31 old test folders in C:'s Temp are gone; the narrator module, linked from inside the old Foundry folder, kept all its
 212 files; Foundry stayed up. Free: B: 54.3, C: 24.8, J: 104.2 GB.
 
-**Still owed: `--claude`** (FoundryMCP, the clone, Claude Code's records), once the PC tests queued in other threads are done
-and Dustin quits the Claude app. Then `check-world.mjs --save` first: sandbox tests change the counts it compares.
+**`--claude`, 11:53 PM ET, the app quit by Dustin: END CHECK, two of three.** FoundryMCP (31,835 files, 0.58 GB, 3 links) and
+Claude Code's records (1,095 files, 2.12 GB) are on J: with links at the old places. `repos` was refused ("a program still
+holds it"): the app was open again three seconds after it closed. What the run taught:
+
+- The Foundry MCP backend (`backend-main.js`) outlives the app while a Foundry window is connected to it, so it is no sign of
+  the app; the run ends the MCP servers itself.
+- A clone needs no closed app, only a moment with no program in it. **`--wait`** copies it beforehand and tries the rename
+  every two seconds for a day; Windows refuses it while any program stands in the folder, and then nothing has changed.

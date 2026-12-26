@@ -9,7 +9,7 @@ import { DIFFICULTY } from "./tests-engine.js";
 import { isSandboxActor, modeOfSpace } from "./space.js";
 import { gmPC, isPC, playersOf } from "./party.js";
 import { isSkycraft } from "./sky-engine.js";
-import { FLAG as LAND, craftOf, vehicleOf } from "./vehicle-drive.js";
+import { FLAG as LAND, craftNamed, craftOf, vehicleOf } from "./vehicle-drive.js";
 import { FLAG as STATE, STEERLESS, halfFull, stateOf } from "./boat-engine.js";
 
 export const FLAG = "malusVoyage";      // on the boat: the voyage under way
@@ -152,12 +152,13 @@ export async function roll(faces) {
   return new globalThis.Roll(f != null ? String(Number(f)) : `1d${faces}`).evaluate();
 }
 export async function rolls(faces, n) { const out = []; for (let i = 0; i < n; i++) out.push(await roll(faces)); return out; }
-// secret: to the hidden Claude login alone (tests.js takes such a card out of every other window)
+// secret: to the hidden Claude login alone (tests.js takes such a card out of every other window). The card gets a list of its
+// own: Foundry writes the dice in it down as text, and the callers still count theirs
 export async function post(text, dice = [], { secret = false, title = "At sea" } = {}) {
   const claude = secret ? G().users.find((u) => u.name === "Claude") : null;
   if (secret && !claude) return;
   try {
-    await globalThis.ChatMessage.create({ content: `<p>${esc(text)}</p>`, speaker: { alias: title }, rolls: dice,
+    await globalThis.ChatMessage.create({ content: `<p>${esc(text)}</p>`, speaker: { alias: title }, rolls: [...dice],
       ...(secret ? { whisper: [claude.id], flags: { "malus-narrator": { hiddenRoll: true, machine: true } } } : { flags: { "malus-narrator": { machine: true } } }) });
   } catch (e) { console.warn("Malus sail | card", e); }
 }
@@ -167,9 +168,10 @@ export const keep = (boat, v) => boat.update({ [`flags.world.${FLAG}`]: JSON.par
 export const boatsAtSea = (space) => [...(G().actors ?? [])].filter((a) => isBoat(a) && voyageOf(a) && spaceOf(a) === space);
 // the voyage under way in a space, the first of them: whose wind and weather a map with water there lies in | null, a river
 export const seaHere = (space) => voyageOf(boatsAtSea(space)[0]) ?? null;
+// by her name, or by the rules' name for the sheet she wears: a "Fishing Skiff" the DM cast is the Sea of Claws' sheet "Skiff"
 export function findBoat(name, space) {
-  const n = lc(name), all = [...G().actors].filter((a) => isBoat(a) && spaceOf(a) === space).sort((a, b) => !!voyageOf(b) - !!voyageOf(a));   // of two by one name, the one at sea
-  return all.find((a) => lc(a.name) === n) ?? all.find((a) => lc(a.name).includes(n)) ?? null;
+  const n = lc(name), sheet = lc(craftNamed(name)?.sheet), all = [...G().actors].filter((a) => isBoat(a) && spaceOf(a) === space).sort((a, b) => !!voyageOf(b) - !!voyageOf(a));   // of two by one name, the one at sea
+  return all.find((a) => lc(a.name) === n) ?? all.find((a) => lc(a.name).includes(n)) ?? (sheet ? all.find((a) => lc(a.name) === sheet) : null) ?? null;
 }
 export function voyage(a, space) {
   const all = boatsAtSea(space), boat = a.boat ? findBoat(a.boat, space) : all[0];

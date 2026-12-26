@@ -54,6 +54,7 @@ export function copyOver(from, to, { skip, now = new Date() } = {}) {
   if (!there(from)) return { ok: false, why: "it is not there" };
   if (isLink(from)) return { ok: false, why: "it is a link already" };
   if (there(asideOf(from))) return { ok: false, why: `${asideOf(from)} is there from an earlier move` };
+  const ours = there(manifestOf(to)) && readManifest(to).from === from;       // a whole copy of this folder, made before
   const s = look(from, skip);
   mkdirSync(to, { recursive: true });
   for (const d of s.dirs) mkdirSync(path.join(to, d), { recursive: true });
@@ -77,6 +78,10 @@ export function copyOver(from, to, { skip, now = new Date() } = {}) {
   if (bad.length) return { ok: false, why: `${bad.length} file(s) differ after the copy (${bad.slice(0, 3).join(", ")})`, ...sum };
   const moved = changed(s, look(from, skip));
   if (moved.length) return { ok: false, why: `something wrote to it during the copy (${moved.slice(0, 3).join(", ")})`, ...sum };
+  if (ours) for (const r of extras(s, look(to))) {                           // gone from the original since: gone from the copy
+    const b = path.join(to, r);
+    if (isLink(b)) unlinkSync(b); else { chmodSync(b, 0o666); rmSync(b); }
+  }
   const extra = extras(s, look(to));
   if (extra.length) return { ok: false, why: `the new place already held other files (${extra.slice(0, 3).join(", ")})`, ...sum };
   writeFileSync(manifestOf(to), JSON.stringify({ from, to, at: now.toISOString(), ...s }));

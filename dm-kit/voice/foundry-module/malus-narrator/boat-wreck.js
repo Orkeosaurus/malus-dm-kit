@@ -169,7 +169,7 @@ export async function hole(a, rating = 1) {
   await keep(a, { holes: [...st.holes, Math.max(1, rating)], at: countedTo(a), patched: false });
   await showClock(a, stateOf(a));
   K.drawSoon();
-  return B.holed(her(a), toughnessOf(a), fight);
+  return B.holed(her(a), toughnessOf(a), fight, E.lasts(stateOf(a), toughnessOf(a)));
 }
 // n more in her. Nobody goes down unwarned: what would sink her stops one short the first time, and each player aboard is told
 // -> the DM's line ("" when there is nothing new to say)

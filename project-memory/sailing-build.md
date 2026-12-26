@@ -1,6 +1,6 @@
 ---
 name: sailing-build
-description: Sailing #132 (Sea of Claws): both builds LIVE, PASSED 12-24; what the PC taught, what waits for boat.js
+description: Sailing #132 (Sea of Claws): all three builds LIVE, PASSED 12-24 and 12-26, closed; what the PC taught
 metadata:
   type: project
 ---
@@ -10,17 +10,15 @@ Thread "Build sailing on the Sea of Claws" (Dustin 2026-12-23 2:34 PM ET: "Start
 Decisions: [[vehicles-design]].
 
 **Both builds LIVE, PASSED 12-24** in one PC step of five runs (main 3cea954e to 698a3652; his card "Yes, in their turn"
-05:32Z). Small boats 58/58, big ships 65/65; also green: vehicles 94, skycraft 77, sandbox check 210 lines. #132 stays OPEN for
-the map half. PC free from ~06:40Z 12-24.
+05:32Z). Small boats 58/58, big ships 65/65; also green: vehicles 94, skycraft 77, sandbox check 210 lines.
 
-**The map half (Build 3, the last one): CODED 12-26 on branch `claude/project-thread-p45e80` (0bc899b6, with the river boats' wording fix ac0a821), NOT on main, PC test owed.**
-PC order told 12-26: project review, MAGI vote with its practice night, then this; afterwards tell the thread "Move the live Foundry
-world off C:", which has one short step left, and then the lost button presses thread (#135), whose PC test is next and which merges after this build.
-Dustin's "and swarm it" (12-26). It goes to main only when its PC step can follow, in its turn after the MAGI vote's practice night,
-on his yes. In it: small boats at sea on a battle map (`boat-sea.js`), ship fires and water by the Round, bailing, boarding. How and
-why: the brief, "Build 3 as built". All cloud checks and the rehearsal were clean.
+**The map half (Build 3, the last one) LIVE, PASSED 12-26** in four runs (main ea2d2906 to a31f32e1; his card "Yes, in its turn"
+02:49Z): sea map 52/52, river boats 87, wrecks 66, vehicles 95, small boats 58, big ships 65, sandbox check 216 lines. #132 CLOSED. PC
+free from ~04:30Z 12-26, the thread "Move the live Foundry world off C:" told, which hands it to #135. In it: small boats at sea on a
+battle map (`boat-sea.js`), ship fires and water by the Round, bailing, boarding on a deck map. How, why and what the PC taught: the
+brief, "Build 3 as built". No sea ship's deck is in the installed packs (read 12-26), so the river barge's stands in.
 
-**Tests:** `node dm-kit/build-test/sailing/test-sea-map.mjs` (new, on the branch), `test-sailing.mjs`, `test-big-ship.mjs` (~10 min, three
+**Tests:** `node dm-kit/build-test/sailing/test-sea-map.mjs` (the map half, ~4 min), `test-sailing.mjs`, `test-big-ship.mjs` (~10 min, three
 player windows), then `../vehicles/test-boats.mjs`, `test-wrecks.mjs`, `test-vehicles.mjs`, and the Sandbox check.
 
 **Worth knowing:**

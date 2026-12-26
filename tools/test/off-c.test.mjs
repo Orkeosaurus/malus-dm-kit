@@ -1,11 +1,12 @@
 // Moving the project's folders off C: (thread "Move the live Foundry world off C:", 2026-12-25): the mover's promises.
 import assert from "node:assert/strict";
-import { chmodSync, existsSync, lstatSync, mkdirSync, mkdtempSync, readFileSync, readlinkSync, realpathSync, symlinkSync, writeFileSync, utimesSync } from "node:fs";
+import { chmodSync, existsSync, lstatSync, mkdirSync, mkdtempSync, readFileSync, readlinkSync, realpathSync, rmSync, symlinkSync, writeFileSync, utimesSync } from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import test from "node:test";
 import { asideOf, clear, copyOver, look, manifestOf, state, swap, undo } from "../../dm-kit/build-test/off-c/relocate.mjs";
-import { B, ITEMS, J, LEFTOVER, backupPlace, isApp, isBridge, isClaude, isFoundry, isHidden, isPlayer, isSync, whyWait, withDataPath } from "../../dm-kit/build-test/off-c/off-c.mjs";
+import { B, ITEMS, J, LEFTOVER, backupPlace, isApp, isClaude, isMcp, isMover, whyWait, withDataPath } from "../../dm-kit/build-test/off-c/off-c.mjs";
+import { isBridge, isFoundry, isHidden, isPlayer, isSync } from "../../dm-kit/build-test/game-programs.mjs";
 
 function setup() {
   const dir = realpathSync(mkdtempSync(path.join(os.tmpdir(), "offc-")));
@@ -135,6 +136,17 @@ test("read-only files (git's own) copy twice and clear", () => {
   assert.equal(clear(from, to).ok, true);
 });
 
+test("a copy made before is brought up to date: new files come, files gone from the original go", () => {
+  const { from, to } = setup();
+  assert.ok(copyOver(from, to).ok);
+  rmSync(path.join(from, "Cache", "c1"));
+  writeFileSync(path.join(from, "Data", "new.db"), "new");
+  assert.match(swap(from, to).why, /copy again/);
+  assert.ok(copyOver(from, to).ok);
+  assert.ok(!existsSync(path.join(to, "Cache", "c1")) && existsSync(path.join(to, "Data", "new.db")));
+  assert.deepEqual(swap(from, to), { ok: true });
+});
+
 test("an old duplicate leaves the drive with no link in its place", () => {
   const { from, to } = setup(), o = { leaveLink: false };
   assert.equal(clear(from, to, o).already, true);
@@ -170,7 +182,10 @@ test("the programs to close are told apart by what they run", () => {
   assert.ok(isHidden(p("msedge.exe", "--user-data-dir=C:\\x\\MalusClaudeLogin")) && !isHidden(p("msedge.exe", "")));
   assert.ok(isSync(p("powershell.exe", "-File C:\\x\\tools\\sync-to-repo.ps1 -Auto")));
   assert.deepEqual([isClaude(dm), isApp(dm), isClaude(app), isApp(app)], [true, false, true, true]);
-  assert.ok(isApp(p("node.exe", "node C:\\Users\\daldr\\FoundryMCP\\ninjos-foundry-mcp\\build\\server\\wrapper.js")) && !isApp(p("node.exe", "node other.js")));
+  const mcp = p("node.exe", "node C:\\Users\\daldr\\FoundryMCP\\ninjos-foundry-mcp\\build\\server\\backend-main.js");
+  assert.ok(isMcp(mcp) && !isMcp(p("node.exe", "node other.js")));
+  assert.ok(!isApp(mcp), "the MCP backend stays up while a Foundry window is connected: it is no sign of the app");
+  assert.ok(isMover(p("node.exe", '"C:\\n\\node.exe" "J:\\x y\\off-c.mjs" --inner claude')) && !isMover(p("node.exe", "node off-c.mjs --stop")));
 });
 
 test("the Claude app's own folders move only with the app closed and nothing played", () => {

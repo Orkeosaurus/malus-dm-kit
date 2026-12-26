@@ -3,6 +3,7 @@
 // of their own, the module's socket, and stand-ins for the test engine and the DM's digest. Not a test file itself.
 import { fileURLToPath, pathToFileURL } from "node:url";
 import path from "node:path";
+import { asText } from "./chat-dice.mjs";
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../..");
 export const MODULE = path.join(ROOT, "dm-kit/voice/foundry-module/malus-narrator");
@@ -162,7 +163,7 @@ globalThis.game = {
 globalThis.Hooks = { on(h, f) { (hooks[h] ??= []).push(f); }, once() {}, callAll() {} };
 globalThis.canvas = { scene: null };
 globalThis.ui = { notifications: { info() {}, warn(m) { said.push(`warn: ${m}`); } } };
-globalThis.ChatMessage = { create: async (m) => { whispers.push(m); return m; } };
+globalThis.ChatMessage = { create: async (m) => { whispers.push(asText(m)); return m; } };
 globalThis.foundry = { utils: { setProperty(o, k, v) { apply(o, { [k]: v }); } } };
 globalThis.fromUuidSync = (u) => globalThis.game.actors.findLast((a) => a.uuid === u) ?? null;   // by name here: the newest
 globalThis.CONST = { DOCUMENT_OWNERSHIP_LEVELS: { OWNER: 3 } };
