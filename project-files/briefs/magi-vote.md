@@ -3,10 +3,10 @@
 Design thread "Design the MAGI 2-of-3 vote" (Opus 5.6, 2026-12-23). One build in the cloud, in two pushes, each with its
 own PC step. Generic: it knows no campaign, place, PC or player.
 
-**Status: ON MAIN since 2026-12-25 (624c097). PC step 1 (2026-12-25, 3:30 PM ET): the trial MISSED its bar with Balthasar on
-Haiku (the same answer in all runs on 10 of 24 cases, bar 18; every other line met), met it with Sonnet in that seat. So the
-sandbox's switch is `watch`, the campaign's `off`, and the seat's model is Dustin's to choose. The sandbox test: checks 0, 1,
-2, 4, 5 passed in run 1, checks 3 and 6 in the rerun at 27d15c3: the sandbox test PASSED. Dustin's card 2026-12-25 4:34 PM ET: "Sonnet in the seat, votes only": `magi-config.json` has Sonnet 5.5 in Balthasar's seat and the sandbox `on`; Balthasar's other jobs stay on Haiku. Owed: check 7, then his word for the campaign.**
+**Status: BUILT AND PASSED 2026-12-25 (Dustin's card 10:33 PM ET: "Pass it, I'll watch a vote myself"). On main since 624c097;
+the trial and the sandbox test ran on the PC (see "PC step 1"). Sonnet 5.5 holds Balthasar's seat in the vote (his card), Opus
+Melchior's. The sandbox's switch is `on`, the campaign's `off` until he has seen a vote at his own sandbox night and says so;
+`dm-kit/players-guide.md` says "test sandbox only" and changes with that switch. Check 7 (a practice night) never showed a vote.**
 
 **Order:** queue item 31 (g). Push 1 (new files and the trial) shares nothing and can start as soon as a build slot is free.
 Push 2 shares `bridge*.py`, `fight-*.js`, `panel.js`, `dm-helper.js` and the guide: it waits until the Rule Zero check's push 2
@@ -374,4 +374,9 @@ DM turn: both stand-ins pressed "Roll Fear Extended Test (Troll)" 44 times, no r
 (`practice.js` `act()` says "rolled" without looking). Not the vote's code; filed as its own issue. The test then printed "all
 checks passed": fixed, check 7 now fails with no vote and stops a night with no DM turn for 15 minutes. Owed: the night again,
 once C: on the PC has room (1.7 GB free that evening).
+
+**Check 7, second try (2026-12-25, 9:58 to 10:23 PM ET, at ea2d2906):** the night used its 40 DM turns and again held no vote:
+death-fate took the whole cap, its PC sat at 0 Wounds awake (no vote, by reading 1 of his "ok"), and `session` never began. The
+#136 fix held (both owed Fear tests rolled at the first press). The night's own slips are issue #138. A night that is to show
+a vote needs a scene with a PC Unconscious beside a foe, or `session` alone; Dustin passed the build without one.
 

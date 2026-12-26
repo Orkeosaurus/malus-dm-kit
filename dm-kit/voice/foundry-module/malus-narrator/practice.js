@@ -277,6 +277,34 @@ async function rollWeapon(actor, { weapon, on }) {
   return `rolled an attack with ${weapon.name}${at ? ` at ${at}` : ""} from the sheet${missed}`;
 }
 
+// A roll button clicked, and what came of it (#136, night 2026-12-25_2000: two stand-ins pressed an owed Fear test's
+// button 44 times and were told "rolled" each time, while the system's roll window stood open unseen, so tests.js openOwed
+// answered "open" and the fight never went on). A roll window of the system's that is up on this PC is sent as a player's
+// click on its Roll would; "rolled" is said only once a message of this login's own has come.
+let ROLL_WAIT_MS = 5000;
+const rollWindow = (pc) => [...(globalThis.foundry?.applications?.instances?.values?.() ?? [])]
+  .find((w) => typeof w?.bypass === "function" && w.rendered !== false && (!pc || !w.actor || w.actor.id === pc.id)) ?? null;
+function sendWindow(w) {
+  try {
+    const f = w.form ?? w.element;
+    if (typeof f?.requestSubmit === "function") f.requestSubmit();
+    else (w.element?.querySelector?.('button[type="submit"]') ?? null)?.click?.();
+    return true;
+  } catch (e) { console.warn("Malus practice | a roll window", e); return false; }
+}
+async function clickRoll(el, label) {
+  const mine = () => (game.messages?.contents ?? []).filter((m) => m.author?.id === game.user.id).length;
+  const n = mine(), pc = currentPC(), sent = new Set();
+  el.click();
+  for (let t = 0; t < ROLL_WAIT_MS; t += 250) {
+    await new Promise((r) => setTimeout(r, 250));
+    if (mine() > n) return `rolled: ${label}`;
+    const w = t >= 250 ? rollWindow(pc) : null;       // a breath for the button's own roll first
+    if (w && !sent.has(w)) { sent.add(w); sendWindow(w); }
+  }
+  return `pressed "${label}", and no roll came of it${sent.size ? " (its roll window was sent and rolled nothing)" : ""}: say so out of character and play on`;
+}
+
 async function act(a) {
   if (!a || typeof a !== "object") return "nothing";
   const line = E.chatLine(a);
@@ -295,14 +323,15 @@ async function act(a) {
   if (a.press) {
     const p = pressEl(a.press);
     if (!p) return `refused: you see no button "${a.press}"`;
+    if (p.kind === "roll" && /^roll\b/i.test(p.label)) return clickRoll(p.el, p.label);
     p.el.click();
     if (p.kind === "end") return "pressed End my turn";
-    return p.kind === "roll" ? `${/^roll\b/i.test(p.label) ? "rolled" : "chose"}: ${p.label}` : `pressed ${p.label}`;
+    return p.kind === "roll" ? `chose: ${p.label}` : `pressed ${p.label}`;
   }
   if ("roll" in a) {
     const els = buttonEls(), labels = els.map((b) => b.textContent.trim());
     const i = a.unasked ? -1 : E.pickButton(labels, a.roll);
-    if (i >= 0) { els[i].click(); return `rolled: ${labels[i]}`; }
+    if (i >= 0) return clickRoll(els[i], labels[i]);
     const actor = currentPC();
     if (!actor || !a.roll) return "refused: no button waiting";
     try {
@@ -522,4 +551,4 @@ export function initPractice() {
 }
 
 // for tools/test/practice-act.test.mjs (Foundry mocks): the hands and what a window keeps
-export const _test = { act, keepSeen, wallStrip, take: takeSeen };
+export const _test = { act, keepSeen, wallStrip, take: takeSeen, rollWait: (ms) => { ROLL_WAIT_MS = ms; } };

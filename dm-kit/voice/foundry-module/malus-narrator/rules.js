@@ -18,9 +18,9 @@
 // found in its whisper to that player or in the stored one-click answers, never what the player's window sent.
 // The clerk does not see the asker's character. Campaign-neutral: no scene, actor or player name in this file.
 import { setInterval } from "./clock.js";   // timers that keep time in a covered window (#52)
+import { tableGM } from "./table.js";   // which window acts as the table (#135)
 import { api, relayLocal } from "./panel.js";
 const BRIDGE = "http://127.0.0.1:30777";
-const tableGM = () => (game.users.find((u) => u.active && u.isGM && u.name !== "Claude") ?? game.users.activeGM)?.isSelf;
 const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
 const RX = /^\/rules?\b\s*/i;
 const TONIGHT_MS = 12 * 3600 * 1000;      // "Asked tonight": this login's clerk answers of the last 12 hours

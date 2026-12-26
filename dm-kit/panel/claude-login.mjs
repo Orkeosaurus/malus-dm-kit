@@ -17,7 +17,7 @@ const LOG = join(HERE, "logs", "claude-login.log");
 const FOUNDRY = "http://localhost:30000";
 const EDGE = "C:\\Program Files (x86)\\Microsoft\\Edge\\Application\\msedge.exe";
 const PROFILE_NAME = "MalusClaudeLogin";
-const PROFILE = join(process.env.LOCALAPPDATA, PROFILE_NAME);
+const PROFILE = `J:\\Malus\\${PROFILE_NAME}`;      // off C:, and outside AppData, since 2026-12-25 (brief off-c.md)
 const PORT = 9333;
 const log = (m) => { try { appendFileSync(LOG, `${new Date().toISOString()} ${m}\n`); } catch {} };
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));

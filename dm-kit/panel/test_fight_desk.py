@@ -886,6 +886,10 @@ class Desk(DeskCase):
         self.assertEqual(kinds.count("fight"), 1)
         self.assertEqual(self.d.state["ctx"], 42_000)             # the desk's turns never changed the DM's size
 
+    def test_a_fight_log_on_another_drive_than_the_kit_still_reaches_the_dm(self):
+        with mock.patch.object(os.path, "relpath", side_effect=ValueError("path is on mount 'J:', start on mount 'C:'")):
+            self.test_routing_during_the_fight_and_back_after()
+
     def test_a_hand_back(self):
         self.desk_answers = ["The thug swings.\n> Attack: Thug 1 on Miri (Tutorial)",
                              "> Fight: to the DM they offer to yield"]

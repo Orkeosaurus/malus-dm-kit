@@ -56,4 +56,5 @@ mutation card at a sandbox night (test card line `fall-to-chaos`, "Corrupt me un
 - On the PC `dm-kit` is a junction: a build-test script imports `tools/claude-login.mjs` from `process.cwd()`.
 - reload-gm lives at `dm-kit/build-test/reload-gm/reload-gm.mjs`; reload the hidden login too (`node dm-kit/panel/claude-login.mjs`).
 
-**Known, not fixed:** an unlinked PC token would lose its own Wounds at the handover (PC tokens are linked today).
+**Known, not fixed:** the Sandbox check's rehearsal (`testFall`) gives up after 12 mutations and can go red by chance
+(seen once 12-25, green in the two runs after; likely mutations that raise the Willpower Bonus, not proved). An unlinked PC token would lose its own Wounds at the handover (PC tokens are linked today).

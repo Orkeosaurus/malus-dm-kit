@@ -9,7 +9,7 @@
 #   5. after a merge, and on later runs while it is still owed: tools\deploy.ps1
 #   6. push when ahead and nothing unmerged is waiting
 #   7. tools\deploy.ps1 -Check: list drift
-#   8. write %LOCALAPPDATA%\MalusRepoSync\status.json (green, yellow, red) and append to sync.log;
+#   8. write J:\Malus\MalusRepoSync\status.json (green, yellow, red) and append to sync.log;
 #      stuckChecks there counts Git Bash processes of check-commit.sh over 10 minutes old (none expected)
 #
 # Usage:  powershell -NoProfile -ExecutionPolicy Bypass -File tools\sync-to-repo.ps1 [-Commit] [-Push] [-Auto]
@@ -18,7 +18,7 @@
 #   -Push    also push
 #   -Auto    what the scheduled task "Malus repo sync" uses (via tools\sync-hidden.vbs, every
 #            15 minutes): -Commit -Push, quiet, log to sync.log
-# Pause it:  create %LOCALAPPDATA%\MalusRepoSync\PAUSE (any content); delete it to resume.
+# Pause it:  create J:\Malus\MalusRepoSync\PAUSE (any content); delete it to resume.
 # Never mirror-copy onto this clone, delete it recursively, or run git clean, git stash -u,
 # git reset --hard or a branch switch in it: through the links they act on the live game files.
 param([switch]$Commit, [switch]$Push, [switch]$Auto)
@@ -30,7 +30,7 @@ $links   = [ordered]@{
   "dm-kit"      = "J:\warhammer fantasy roleplay\Malus DM"
   "rules-clerk" = "J:\warhammer fantasy roleplay\Malus Rules"
 }
-$stateDir   = Join-Path $env:LOCALAPPDATA "MalusRepoSync"
+$stateDir   = "J:\Malus\MalusRepoSync"
 $logFile    = Join-Path $stateDir "sync.log"
 $statusFile = Join-Path $stateDir "status.json"
 $pauseFile  = Join-Path $stateDir "PAUSE"
@@ -133,7 +133,7 @@ function Main {
     } else {
       $staged = @(RunGit diff --cached --name-only | Where-Object { $_ -and $_ -notmatch "^warning:" })
       if ($staged.Count) {
-        $msgFile = Join-Path $env:TEMP "malus-repo-commit.txt"
+        $msgFile = Join-Path $stateDir "commit-message.txt"
         [IO.File]::WriteAllText($msgFile, "Auto: $(Short $staged)`n`n" + ($staged -join "`n") + "`n", (New-Object Text.UTF8Encoding $false))
         $out = RunGit commit -q -F $msgFile
         $code = $LASTEXITCODE

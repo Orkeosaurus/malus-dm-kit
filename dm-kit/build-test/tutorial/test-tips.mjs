@@ -66,7 +66,7 @@ async function reloadClaude() {
     if (!p) continue;
     page = p;
     try {
-      const r = await evaluate(page, "(() => ({ origin: performance.timeOrigin, ready: !!globalThis.game?.ready, space: !!globalThis.MalusSpace }))()", 5000);
+      const r = await evaluate(page, "(() => ({ origin: performance.timeOrigin, ready: !!globalThis.game?.ready && !!globalThis.MalusTable?.state().in, space: !!globalThis.MalusSpace }))()", 5000);
       if (!r || r.origin === was || !r.ready) continue;
       last = r;
       if (r.space) { spaceSeen ??= Date.now(); if (Date.now() - spaceSeen >= 6000) return r; }

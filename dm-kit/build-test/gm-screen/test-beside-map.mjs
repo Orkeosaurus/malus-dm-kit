@@ -82,7 +82,7 @@ async function waitReady(getPage, was) {
     const p = await getPage();
     if (!p) continue;
     try {
-      const r = await evaluate(p, "(() => ({ origin: performance.timeOrigin, ready: !!globalThis.game?.ready }))()", 5000);
+      const r = await evaluate(p, "(() => ({ origin: performance.timeOrigin, ready: !!globalThis.game?.ready && !!globalThis.MalusTable?.state().in }))()", 5000);
       if (!r || r.origin === was || !r.ready) continue;
       await sleep(SETTLE_MS);
       return p;

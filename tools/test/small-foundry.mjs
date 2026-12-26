@@ -3,6 +3,7 @@
 // of their own, the module's socket, and stand-ins for the test engine and the DM's digest. Not a test file itself.
 import { fileURLToPath, pathToFileURL } from "node:url";
 import path from "node:path";
+import { asText } from "./chat-dice.mjs";
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../..");
 export const MODULE = path.join(ROOT, "dm-kit/voice/foundry-module/malus-narrator");
@@ -87,7 +88,7 @@ export function scene(name, flags = {}) {
   const s = { id: id("s"), name, flags: { world: { sceneMaker: { place: name, ...flags } } }, grid: { size: 100, type: 1, distance: 2 }, tokens: new Coll(), walls: new Coll(),
     dimensions: { sceneRect: { x: 0, y: 0, width: 4000, height: 4000 } }, getFlag(sc, k) { return this.flags[sc]?.[k]; },
     async createEmbeddedDocuments(kind, list) {
-      return list.map((d) => { const a = globalThis.game.actors.get(d.actorId), t = token(this, a, d.x, d.y, { width: d.width, height: d.height }); created.push(t); return t; });
+      return list.map((d) => { const a = globalThis.game.actors.get(d.actorId), t = token(this, a, d.x, d.y, { width: d.width, height: d.height }); if (d.flags) t.flags = structuredClone(d.flags); if (d.actorLink === false) t.actorLink = false; created.push(t); return t; });
     } };
   globalThis.game.scenes.push(s);
   return s;
@@ -162,7 +163,7 @@ globalThis.game = {
 globalThis.Hooks = { on(h, f) { (hooks[h] ??= []).push(f); }, once() {}, callAll() {} };
 globalThis.canvas = { scene: null };
 globalThis.ui = { notifications: { info() {}, warn(m) { said.push(`warn: ${m}`); } } };
-globalThis.ChatMessage = { create: async (m) => { whispers.push(m); return m; } };
+globalThis.ChatMessage = { create: async (m) => { whispers.push(asText(m)); return m; } };
 globalThis.foundry = { utils: { setProperty(o, k, v) { apply(o, { [k]: v }); } } };
 globalThis.fromUuidSync = (u) => globalThis.game.actors.findLast((a) => a.uuid === u) ?? null;   // by name here: the newest
 globalThis.CONST = { DOCUMENT_OWNERSHIP_LEVELS: { OWNER: 3 } };

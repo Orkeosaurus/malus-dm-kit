@@ -22,7 +22,7 @@ for ($i = 0; $i -lt 60; $i++) {
 $chrome = "C:\Program Files (x86)\Google\Chrome\Application\chrome.exe"
 # Its own Chrome profile with graphics acceleration on, so Malus runs on the GPU while
 # Dustin's normal Chrome keeps acceleration off (he needs it off for Netflix).
-$malusProfile = "$env:LOCALAPPDATA\MalusPlayerChrome"
+$malusProfile = "J:\Malus\MalusPlayerChrome"
 Start-Process $chrome -ArgumentList "--user-data-dir=`"$malusProfile`"", "--no-first-run", "--no-default-browser-check", "--new-window", "http://localhost:30000/join"
 Log "player shortcut: opened join page in Chrome"
 

@@ -4,10 +4,11 @@
 // scene change), the active GM's client stops the others of the same kind. So the DM can
 // switch ambience with a single "play", and Standoff/Combat replace each other over it.
 import { setInterval } from "./clock.js";   // timers that keep time in a covered window (#52)
+import { tableGM } from "./table.js";   // which window acts as the table (#135)
 const kindOf = (p) => p?.getFlag?.("world", "malusAmbience")?.kind;
 
 Hooks.on("updatePlaylist", async (playlist, changes) => {
-  if (changes.playing !== true || !(game.users.find((u) => u.active && u.isGM && u.name !== "Claude") ?? game.users.activeGM)?.isSelf) return;
+  if (changes.playing !== true || !tableGM()) return;
   const kind = kindOf(playlist);
   if (!kind) return;
   for (const other of game.playlists) {

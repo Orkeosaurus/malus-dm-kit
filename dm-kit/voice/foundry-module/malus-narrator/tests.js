@@ -36,6 +36,7 @@ import { inGame, playersOf, gmPC, isPC, isTutorialCopy, claimUserOf, isPlayCopy 
 import { isSandboxActor, modeOfSpace, sceneSpace } from "./space.js";
 import * as E from "./tests-engine.js";
 import { setTimeout, clearTimeout } from "./clock.js";   // timers that keep time in a covered window (#52)
+import { tableUser, tableGM as isTable, press, onPress } from "./table.js";   // which window acts as the table (#135)
 import { namesEffect } from "./round-end-engine.js";
 import { take } from "./taken.js";                       // one mark per test window, shared with round-end.js and fight.js
 
@@ -71,9 +72,6 @@ export function windowOf(actor) {
 // a player's character (a sandbox copy and a claimed tutorial character too): its tests are its player's own
 export const isPlayers = (actor) => !!actor && actor.type === "character" && !!isPC(actor);
 export const playerAway = (actor) => isPlayers(actor) && !windowOf(actor);
-// the window that takes results and tells the DM: the table's Gamemaster login, else the hidden Claude login
-const tableUser = () => G().users.find((u) => u.active && u.isGM && u.name !== "Claude") ?? G().users.find((u) => u.active && u.name === "Claude") ?? null;
-const isTable = () => tableUser()?.id === G().user.id;
 const spaceOf = (actor) => (isSandboxActor(actor) ? "sandbox" : "campaign");
 const firstOf = (name) => String(name ?? "").split(/\s+/)[0];   // "Miri Starling (Tutorial)" -> "Miri"
 const nameOf = (a) => a?.token?.name ?? a?.name ?? "someone";
@@ -291,8 +289,7 @@ function onRollTest(test) {
     expecting.set(a.uuid, { until: Date.now() + 3000, roll: r.roll == null ? null : Number(r.roll) });   // the panel's hook may run after this one
     engineTests.add(test);
     const m = { kind: "rolled", id: x.id, result: E.resultOf({ ...r, succeeded: test.succeeded, title: test.context?.title }), by: G().user.id };
-    if (isTable()) land(m).catch((e) => console.warn("Malus tests | land", e));
-    else emit(m);
+    press("testsRolled", m, { what: "your roll", old: { tests: m } });
   } catch (e) { console.warn("Malus tests | roll", e); }
 }
 
@@ -326,7 +323,7 @@ function onSocket(msg) {
     const m = msg?.tests;
     if (!m) return;
     if (m.kind === "open") { if (m.to === G().user.id) openOwed(m.entry?.id, m.entry).catch((e) => console.warn("Malus tests | open", e)); return; }
-    if (m.kind === "rolled") { if (isTable()) land(m).catch((e) => console.warn("Malus tests | land", e)); }
+    if (m.kind === "rolled") { if (isTable()) land(m).catch((e) => console.warn("Malus tests | land", e)); }   // from a window before #135 (press)
     if (m.kind === "opposed") { if (isTable()) takeOpposed(m).catch((e) => console.warn("Malus tests | opposed", e)); }
     if (m.kind === "opposedTaken" && m.to === G().user.id) opposedAcks.get(m.id)?.();
   } catch (e) { console.warn("Malus tests | socket", e); }
@@ -831,6 +828,7 @@ export function initTests() {
   H.on("renderApplicationV2", onRuleWindow);
   onResult("opposed", onOpposedRolled);
   onResult("rule", onRuleRolled);
+  onPress("testsRolled", land);
   G().socket.on(CHANNEL, onSocket);
   globalThis.MalusTests = Object.assign(T, { ask, giveTest, rollNPC, onResult, owed, owedFor, owedLine, dropOwed, openOwed, windowOf, playerAway,
     isEngineTest, tell, dmRoll, line, label: E.label, statusLine: (space) => owedLine(space), handlers: () => [...handlers.keys()],

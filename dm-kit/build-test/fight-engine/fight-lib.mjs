@@ -97,8 +97,8 @@ export async function reloadClaude() {
     const p = await findGamePage();
     if (!p.page) continue;
     try {
-      // ready, and the narrator's own scripts in: they load after the game is ready, once more than six seconds after (2026-12-23)
-      const r = await evaluate(p.page, "(() => ({ origin: performance.timeOrigin, ready: !!globalThis.game?.ready && !!globalThis.MalusFight && !!globalThis.MalusMagic && !!globalThis.MalusTests }))()", 5000);
+      // ready, and in as a Gamemaster window that may act as the table: the narrator says so once every part has loaded (#135)
+      const r = await evaluate(p.page, "(() => ({ origin: performance.timeOrigin, ready: !!globalThis.game?.ready && !!globalThis.MalusTable?.state().in && !!globalThis.MalusFight && !!globalThis.MalusMagic && !!globalThis.MalusTests }))()", 5000);
       if (!r || r.origin === was || !r.ready) continue;
       found = p;
       await sleep(6000);

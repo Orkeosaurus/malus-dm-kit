@@ -8,8 +8,12 @@
 //   node dm-kit/build-test/guide-room/fight-night.mjs --cap 90         the night's DM turns (default 60; a melee run
 //                                                                      ends at 45, so 90 gives two whole runs)
 //   node dm-kit/build-test/guide-room/fight-night.mjs --desk           leave sandbox fights on the fight desk (its switch)
+//   node dm-kit/build-test/guide-room/fight-night.mjs --scenario melee,scatter   several fights in one night, in this order,
+//                                                                      as far as the cap goes (dm-kit/practice/scenarios)
 //   node dm-kit/build-test/guide-room/fight-night.mjs --records <night>   no night: check a night already played
 //
+// Run again for the practice fight of 2026-12-26 (brief project-files/briefs/practice-fight-night.md): --scenario takes a
+// list, a night that stands 15 minutes is stopped, and check 8 is new.
 // The fight desk tells sandbox fights (fight-config.json "tutorial": "haiku"), so by default the night holds them with
 // the DM for its length (POST /fight {mode: tutorial, set: sonnet}: the PC test's own switch, never written to the
 // config, lifted at the end): the DM must run the fight from the parts code brings on "Combat started".
@@ -34,8 +38,13 @@
 //      "break" the night's checks found);
 //   7. the DM's lines by kind and the model lines (INFO; the night's own report has the cost), and a real conversation
 //      start in the night (a sandbox session first seen in usage.jsonl during it) against the last one before (INFO).
+//   8. no error in our own code: no line to the DM that code could not finish a thing (fight-words.js); no error in the
+//      bridge's log while the night ran, nor one from a narrator module file in the hidden Claude login's window (the
+//      Gamemaster window has no way in: what goes wrong in its fight engine shows in the lines to the DM). Which of the
+//      fight rules came up at all, by code's own lines, is INFO: a rule that never came up is not proved.
 // It writes dm-kit/build-test/guide-room/report-night.md: the checks and the fight's transcript, for a short read.
-// Prints PASS / FAIL / INFO lines and exits 1 if any check failed. It changes nothing outside the sandbox.
+// Prints PASS / FAIL / INFO lines and exits 1 if any check failed. It changes nothing outside the sandbox, and backs the
+// world up first.
 import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
@@ -45,13 +54,28 @@ const BRIDGE = "http://127.0.0.1:30777";
 const LOGS = path.resolve("dm-kit/panel/logs");
 const REPORT = path.join(HERE, "report-night.md");
 const FIGHT_PARTS = ["tracker", "attacks", "engaged-advantage", "npc-turns", "round-end"].map((p) => `guide/fights/${p}.md`);
-const BREAKS = ["lines", "damage-once", "rounds", "prone-cause", "pc-hands-off", "whispers", "own-roll", "stack"];
+const BREAKS = ["lines", "damage-once", "rounds", "prone-cause", "pc-hands-off", "whispers", "own-roll", "stack", "opposed-one-side"];
+const STILL = 15;            // minutes a night may stand with no DM turn (night 2026-12-25_2000 stood 40 on one button)
+const TURN_MIN = 1.2;        // minutes a DM turn may take of the night's time limit (12-15: 60 turns in 36 minutes)
+// 8: the fight rules a run may reach, as code's own lines name them (fight-words.js, npc-rules.js). Stricter than MUST_SEE in
+// panel/practice_checks.py on purpose: there a word in anybody's mouth will do, here the rule has to have run.
+const RULES = {
+  "a Critical Wound": /Critical Wound to /, "an Oops!": /Oops!, rolled/, "a misfire (#119)": /misfired \(Core p\. 160\)/,
+  "a scatter (#120)": /scatter(?:s|ed) \(Core p\. 163/, "a Blast (#121)": /Blast \d+ \(Core p\. 297\)/, "two weapons (#122)": /\boff[- ]hand\b|second strike|Dual Wield/i,
+  "Surprise (#123, #124)": /\bSurprised?\b/, "Engaged (#85, #133)": /Engaged with: (?!nobody)/, "outnumbering (#85)": /\boutnumber/i,
+  "a Deathblow": /Deathblow \(Core p\. 160/, "a shot into a melee": /Shooting into Melee \(Core p\. 162/, "a fall": /fell .{1,40}\(Core p\. 166\)/,
+  "a hit held for Fortune": /they may spend Fortune|Fortune reroll/,
+};
 const AFTER_SYSTEM = 180;    // seconds: a Condition the DM gives this soon after the system gave it is given twice
 const SLACK_YD = 2;          // one square: a path round a corner measured as the map counts it
-// The hidden Claude login's own record of NPC moves in a fight (check 5): kept in that window, taken every minute.
+// The hidden Claude login's own record of NPC moves in a fight (check 5) and of that window's errors (check 8): kept in
+// that window, taken every minute.
 const RECORDER = `(() => {
   if (globalThis.__fightNightMoves) return "kept";
-  const rec = globalThis.__fightNightMoves = { moves: [], at: new Map() };
+  const rec = globalThis.__fightNightMoves = { moves: [], errors: [], at: new Map() };
+  const err = (e) => { const x = e?.reason ?? e?.error ?? e;                                // 8: this window's own errors
+    rec.errors.push(String(x?.stack ?? x?.message ?? x).split("\\n").slice(0, 3).join(" | ").slice(0, 400)); };
+  window.addEventListener("error", err); window.addEventListener("unhandledrejection", err);
   for (const s of game.scenes) for (const t of s.tokens) rec.at.set(t.uuid, [t.x, t.y]);
   Hooks.on("createToken", (t) => rec.at.set(t.uuid, [t.x, t.y]));       // a foe cast during the night
   Hooks.on("updateToken", (t, ch, o) => {
@@ -77,6 +101,7 @@ const arg = (k, d) => { const i = args.indexOf(k); return i >= 0 && args[i + 1] 
 const SCENARIO = arg("--scenario", "melee");
 const SEED = Number(arg("--seed", 15));
 const CAP = Number(arg("--cap", 60));      // the night's DM turns: 90 leaves a second melee run its whole 45
+const LIMIT = Math.max(100, CAP * TURN_MIN) * 60000;      // the night's time, in ms
 const DESK = args.includes("--desk");
 const RECORDS = arg("--records", null);
 
@@ -96,42 +121,69 @@ async function post(where, body) {
 // ---------- the night ----------
 let night = RECORDS;
 let moves = null, gaps = 0;                 // check 5: the hidden login's record; how often it had to be put on again
+const pageErrors = new Map();               // check 8: that window's errors, and how often each came
+const began = new Date();
 if (!night) {
   const { findGamePage, evaluate } = await import(pathToFileURL(path.resolve("tools/claude-login.mjs")).href);
   let page = null;
-  const watchMoves = async () => {         // put the recorder on (again, after a reload) and take what it kept
+  const takeRecords = async () => {        // put the recorder on (again, after a reload) and take what it kept
     try {
       page = page ?? (await findGamePage()).page;
       if (!page) return;
       const was = await evaluate(page, RECORDER, 15000);
       if (was === "on" && moves !== null) gaps++;
-      const got = await evaluate(page, "globalThis.__fightNightMoves.moves.splice(0)", 15000);
-      moves = [...(moves ?? []), ...(Array.isArray(got) ? got : [])];
+      const got = await evaluate(page, "({ moves: globalThis.__fightNightMoves.moves.splice(0), errors: globalThis.__fightNightMoves.errors.splice(0) })", 15000);
+      moves = [...(moves ?? []), ...(got?.moves ?? [])];
+      for (const e of got?.errors ?? []) pageErrors.set(e, (pageErrors.get(e) ?? 0) + 1);
     } catch { page = null; }
   };
   const st0 = await post("practice", { op: "status" }).catch((e) => ({ error: String(e) }));
   if (!(st0?.ok && st0.state === "idle")) { console.log(`FAIL the bridge answers /practice and no night is on\n     got: ${JSON.stringify(st0)}`); process.exit(1); }
+  try {
+    const { backupWorld } = await import(pathToFileURL(path.resolve("tools/world-cli/pc.mjs")).href);
+    pass(`0. the world is backed up first (${backupWorld().path})`);
+  } catch (e) { console.log(`FAIL 0. the world is backed up first\n     got: ${e.message}`); process.exit(1); }
   if (!DESK) {
-    const held = await post("fight", { mode: "tutorial", set: "sonnet", seconds: 3 * 3600 });
+    const held = await post("fight", { mode: "tutorial", set: "sonnet", seconds: Math.min(4 * 3600, LIMIT / 1000 + 1800) });
     check(held?.ok && held.held, "0. sandbox fights held with the DM for the night (the PC test's own switch)", held);
   } else info("0. --desk: sandbox fights go where fight-config.json says");
   try {
-    const s = await post("practice", { start: true, only: [SCENARIO], cap: CAP, seed: SEED });
+    const s = await post("practice", { start: true, only: SCENARIO.split(",").map((x) => x.trim()).filter(Boolean), cap: CAP, seed: SEED });
     check(s?.ok, `0. POST /practice {start, only: ${SCENARIO}, cap: ${CAP}, seed: ${SEED}} starts windows.mjs`, s);
-    let on = false, last = null;
+    let on = false, last = null, turns = -1, moved = Date.now(), alone = 0;
     const t0 = Date.now();
-    for (let i = 0; i < 12 * 100 && s?.ok; i++) {       // up to 100 minutes
+    for (let i = 0; Date.now() - t0 < LIMIT && s?.ok; i++) {
       await sleep(5000);
       const st = await post("practice", { op: "status" }).catch(() => ({}));
       if (st.refused?.why) { fail("0. the night started", st.refused.why); break; }
       if (st.state === "on") { on = true; night = st.night; }
-      if (on && i % 12 === 0) await watchMoves();
+      if (on && i % 12 === 0) await takeRecords();
       if (on && st.state === "idle" && !st.windows) { last = st.last; break; }
+      if ((st.dm_turns ?? 0) !== turns || st.state !== "on") { turns = st.dm_turns ?? 0; moved = Date.now(); }   // "ending": the judges read
+      alone = st.state === "on" && !st.windows ? alone + 1 : 0;
+      if (alone === 12) {                      // a minute with nobody playing: no one is left to hear a stop
+        fail("0. the stand-ins' windows (windows.mjs) stay up while the night is on: see dm-kit/panel/logs/practice/windows.log", st);
+        await post("practice", { op: "end", final: { why: "windows.mjs is gone" } }).catch(() => {});
+      }
+      if (Date.now() - moved > STILL * 60000) {
+        fail(`0. the night goes on: no DM turn for ${STILL} minutes after ${turns}, so it is stopped`, st);
+        await post("practice", { stop: true, why: `stuck: no DM turn for ${STILL} minutes` }).catch(() => {});
+        moved = Date.now();
+      }
       if (i % 12 === 0) info(`night: ${st.state ?? "?"}, ${st.dm_turns ?? 0} DM turns, run ${st.run ?? "-"} (${Math.round((Date.now() - t0) / 60000)} min)`);
     }
-    if (on) await watchMoves();
+    if (on) await takeRecords();
     check(on, "0. the night began");
-    check(!!last, "0. the night ended", last);
+    const inTime = !!last;
+    if (on && !last) {                         // out of time: stop it, and wait for its last run's records and report
+      await post("practice", { stop: true, why: "the test's time ran out" }).catch(() => {});
+      for (let i = 0; i < 60 && !last; i++) {
+        await sleep(5000);
+        const st = await post("practice", { op: "status" }).catch(() => ({}));
+        if (st.state === "idle" && !st.windows) last = st.last;
+      }
+    }
+    check(inTime, "0. the night ended", `not within ${Math.round(LIMIT / 60000)} minutes, so it was stopped`);
     if (last?.report) info(`0. the night's own report: dm-kit/practice/reports/${last.report}`);
   } finally {
     if (!DESK) {
@@ -148,7 +200,7 @@ const runs = files.map((f) => ({ file: f, ...JSON.parse(fs.readFileSync(path.joi
 check(runs.length >= 1, `the run's records were saved (${dir})`, files);
 if (!runs.length) finish();
 
-const lineRx = /^\s*>\s*\**\s*(Combat|Attack|Test(?:\s+for\s+[^:]+?)?|Damage|Do|Move|NPC)\s*\**\s*:\s*(.*)$/i;
+const lineRx = /^\s*>\s*\**\s*(Combat|Attack|Test(?:\s+for\s+[^:]+?)?|Damage|Heal|Do|Move|NPC|Cast|Channel|Pray)\s*\**\s*:\s*(.*)$/i;
 const dmLines = (rec) => (rec.transcript ?? []).filter((e) => e?.role === "dm")
   .flatMap((e) => String(e.text ?? "").split(/\r?\n/).map((l) => l.match(lineRx)).filter(Boolean)
     .map((m) => ({ t: e.t, kind: m[1].split(/\s/)[0].toLowerCase(), body: m[2].trim(), raw: m[0].trim() })));
@@ -274,7 +326,34 @@ for (const r of fought) {
   info(`7. ${label}: a real conversation start in the night: ${inNight.length ? inNight.map((x) => `${x.ctx} tokens`).join(", ") : "none (it went on in a conversation begun before)"}`
     + `; the last before it: ${before ? `${before.ctx} tokens (${new Date(before.t * 1000).toISOString().slice(0, 16)}Z)` : "none in usage.jsonl"}`);
 }
+
+// ---------- 8 ----------
+const said = runs.flatMap((r) => (r.records.transcript ?? []).map((e) => ({ run: r.run.label, role: e?.role, text: String(e?.text ?? "") })));
+const undone = said.filter((e) => e.role !== "player" && /could not be finished by code|was not worked out|code could not|is due, but|by code failed|giving it failed|sheet failed \(/i.test(e.text));
+check(undone.length === 0, "8. code finished every attack, Critical Wound, misfire and Blast it began", undone.map((e) => `${e.run}: ${e.text.slice(0, 300)}`));
+const came = Object.entries(RULES).map(([k, rx]) => [k, runs.filter((r) => said.some((e) => e.run === r.run.label && !["player", "dm"].includes(e.role) && rx.test(e.text))).map((r) => r.run.label.split(".")[0])]);
+info(`8. came up (runs): ${came.filter(([, r]) => r.length).map(([k, r]) => `${k} (${r.join(", ")})`).join("; ") || "none"}`);
+info(`8. never came up, so not proved: ${came.filter(([, r]) => !r.length).map(([k]) => k).join("; ") || "nothing"}`);
+if (!RECORDS) {
+  const ours = [...pageErrors].filter(([e]) => /malus-narrator/.test(e)), other = [...pageErrors].filter(([e]) => !/malus-narrator/.test(e));
+  check(ours.length === 0, "8. no error from a narrator module file in the hidden Claude login's window", ours.map(([e, n]) => `${n}x ${e}`));
+  if (other.length) info(`8. other errors in that window: ${other.map(([e, n]) => `${n}x ${e.slice(0, 200)}`).join(" || ")}`);
+  const logged = bridgeErrors(began), slow = logged.filter((l) => / practice: .+ gave no action \(/.test(l));
+  if (slow.length) info(`8. a stand-in gave no action ${slow.length} time(s) (a late or lost answer of its own, not the table's code)`);
+  const bad = logged.filter((l) => !slow.includes(l));
+  check(bad.length === 0, "8. no error in the bridge's log while the night ran", bad.slice(0, 12));
+}
 finish();
+
+// the bridge log's lines with a Python error in them since a time ("YYYY-MM-DD HH:MM:SS <what>", this PC's clock)
+function bridgeErrors(since) {
+  const p = (n) => String(n).padStart(2, "0");
+  const from = `${since.getFullYear()}-${p(since.getMonth() + 1)}-${p(since.getDate())} ${p(since.getHours())}:${p(since.getMinutes())}:${p(since.getSeconds())}`;
+  try {
+    return fs.readFileSync(path.join(LOGS, "bridge.log"), "utf8").split(/\r?\n/)
+      .filter((l) => /^\d{4}-\d\d-\d\d /.test(l) && l.slice(0, 19) >= from && /\b[A-Z]\w*(?:Error|Exception|Expired)\(|Traceback/.test(l));
+  } catch (e) { return [`the bridge's log could not be read: ${e.message}`]; }
+}
 
 // each sandbox DM conversation's first turn in usage.jsonl: its start size (usage_report's own reading)
 function realStarts() {
@@ -295,7 +374,7 @@ function finish() {
     const t = path.join(dir, r.file.replace(/\.json$/, ".txt"));
     if (fs.existsSync(t)) txt.push(`## ${r.run.label} (${r.run.why || "done"})\n\n\`\`\`\n${fs.readFileSync(t, "utf8").replace(/```/g, "'''")}\n\`\`\``);
   }
-  fs.writeFileSync(REPORT, `# Guide room #108 Build 2: the whole practice-night fight\n\nNight ${night ?? "-"}, scenario ${SCENARIO}, seed ${SEED}`
+  fs.writeFileSync(REPORT, `# The whole practice-night fight\n\nNight ${night ?? "-"}, scenario ${SCENARIO}, seed ${SEED}`
     + `${DESK ? ", fights on the desk's switch" : ", sandbox fights held with the DM"}; ${new Date().toISOString()}\n\n## Checks\n\n`
     + out.map((s) => `    ${s}`).join("\n") + `\n\n${fails ? `${fails} check(s) FAILED` : "All checks passed."}\n\n# The night's transcript\n\n${txt.join("\n\n")}\n`);
   console.log(`report: ${path.relative(process.cwd(), REPORT)}`);

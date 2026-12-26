@@ -152,6 +152,15 @@ automatically.
   nobody tacks; a failed attempt to soften or worsen a collision changes nothing; a gale takes 10
   from a Manoeuvre test; heat's and cold's harm ends ashore. In a collision a boat with a ram takes no
   harm where her own bow strikes (Death on the Reik Companion); ram to ram, both do.
+- Boats at sea on a battle map, and ships that burn, fill or are boarded (2026-12-26, #132): by Sea of
+  Claws. Where the book leaves it open these are readings, and Dustin may rule otherwise: every small
+  boat on a map with water goes by the sea of the voyage under way; north is up; a side wind gives
+  nothing on a map, since nobody tacks there; a boat steered round something owes a Manoeuvre test, by
+  how far off it lay (100, 50 or 10 yards), and failed she strikes it on the way, the shore as shallows
+  do; a ship's fires and water count each Round of a chase, a boarding or a
+  fight; guns fired from a ship half full let one more in; a fire is put out by the players' idea and the
+  DM's test; in a boarding the party fights its own foes, and the two crews around them go by one opposed
+  Leadership test of the captains a Round.
 - Big ships at sea (Dustin, 2026-12-23, #132): by Sea of Claws, with Crew Tests and jobs aboard each
   player picks. Where the book leaves it open: a Crew Test with 0 SL in all is no success unless the DM
   rules it one; one Progress and one Navigation test stand for a run of days; heat and cold are not

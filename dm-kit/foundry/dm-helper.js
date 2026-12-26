@@ -2587,7 +2587,7 @@ switch (act) {
 
   case "sail": {
     // Boats at sea (issue #132, brief briefs/sailing.md): one voyage at a time by verbs, out, shift, day, sight, round,
-    // ram, chase, hull, in, and for a big ship crew, test, stores, mood, morale, leave, quick, week, guns, battery, load,
+    // ram, chase, board, hull, in, and for a big ship crew, bail, test, stores, mood, morale, leave, quick, week, guns, battery, load,
     // struck (Malus Narrator sail.js and ship.js). Its hours pass by `pass`, never here.
     const SA = globalThis.MalusSail;
     if (!SA?.act) return "Sailing: not loaded (the Malus Narrator module's sail.js). Reload the window (F5) after a deploy.";
@@ -2821,7 +2821,7 @@ switch (act) {
       "travel {region?, days?, hours?, pressure?} or {stages, days?, mounted?} (who rides is read from the sheets) or {pace: walk|trot|canter, hours, rests?} or {run: miles, by} (by: a vehicle, or \"coach\" for a public one, goes with each; road: \"bad\", driver, aboard) or {stage, of, roll?} or {stage, encounter} | downtime {op: event|income} | spark {kind: tavern|job|contract|npc} | config {set? | reset?} | " +
       "status {scene?} | roll {who, test | target, difficulty?, mod?, why?, hidden?} | notice {who, test, cost: false, why?, difficulty?, mod?} | magi {kind: death|ruling|plot, question, options, pick, why, facts?, rule?, pages?, secret?, again?} | watch {op: add|list|remove|clear, ...} | name-door {door, name, scene?} | pass {days?, hours?, minutes?} | " +
       "offstage {op: add|list|advance|setback|pause|resume|found|edit|remove|clear, ...} | adventure {op: list|start|part|scene|finish, slug?} | wages {op: employ|list|request|paid|danger|late|raise|dismiss|left|clear, ...} | " +
-      "accounts {op: add|list|due|close|reopen|edit|give|remove|clear, ...} | shop {op: find|stock|offer|bill|buyer|sale|haggle, ...} | sail {op: out|shift|day|sight|round|ram|chase|hull|in, ...; a big ship: crew|test|stores|mood|morale|leave|quick|week|guns|battery|load|struck, ...} | people {op: list|forget|clear, name?} | who-has {skill} | due | sheet-check | mutations | fallen {op: list|undo|caught|takeover|untake, who?} | ambitions | pages {op: setup|write} | geo {op: add|list|remove|clear} | " +
+      "accounts {op: add|list|due|close|reopen|edit|give|remove|clear, ...} | shop {op: find|stock|offer|bill|buyer|sale|haggle, ...} | sail {op: out|shift|day|sight|round|ram|chase|board|hull|in, ...; a big ship: crew|bail|test|stores|mood|morale|leave|quick|week|guns|battery|load|struck, ...} | people {op: list|forget|clear, name?} | who-has {skill} | due | sheet-check | mutations | fallen {op: list|undo|caught|takeover|untake, who?} | ambitions | pages {op: setup|write} | geo {op: add|list|remove|clear} | " +
       "soundscape {op: status|play|resume|stop|set|keep|clear|moods|mood, ...} | table {name, roll?, mod?, from?, all?} or {find} | " +
       "nemesis {op: make|list|get|asset|brutal|known|luck|card|end|forget|clear, ...} | loot {from, owner?, god?, carried?, damage?, tainted?, coin?, asis?, pile?, check?}";
 }

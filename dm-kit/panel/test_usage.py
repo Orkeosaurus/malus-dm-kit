@@ -383,5 +383,25 @@ class Report(unittest.TestCase):
         self.assertIn("no lines", UR.render({}, "Night"))
 
 
+
+class TestWritersAtOnce(unittest.TestCase):
+    """Two of the MAGI vote's minds end at once (#113): every line of the log stays whole."""
+
+    def test_lines_written_from_many_threads_each_stay_whole(self):
+        import threading
+        with tempfile.TemporaryDirectory() as d:
+            path = os.path.join(d, "usage.jsonl")
+            def write(i):
+                for n in range(100):
+                    U.log_line(path, {"i": i, "n": n, "pad": "x" * 300})
+            threads = [threading.Thread(target=write, args=(i,)) for i in range(6)]
+            for t in threads:
+                t.start()
+            for t in threads:
+                t.join()
+            with open(path, encoding="utf-8") as f:
+                lines = [json.loads(x) for x in f.read().splitlines()]
+            self.assertEqual(len(lines), 600)
+
 if __name__ == "__main__":
     unittest.main()

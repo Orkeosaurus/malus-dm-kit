@@ -8,7 +8,7 @@ metadata:
 
 Moved here from the MEMORY.md index on 2026-11-17 to keep the index small. Wording unchanged.
 
-- Dustin runs Foundry VTT v14.370 on Windows PC DESKTOP-OSK6B1M. Data folder: C:\Users\daldr\AppData\Local\FoundryVTT. Remote Control env: env_01Nm7os6PWDnwa69S1u8dVUq
+- Dustin runs Foundry VTT v14.370 on Windows PC DESKTOP-OSK6B1M. Data folder since 2026-12-25: B:\Malus\FoundryVTT (a link stands at the old C:\Users\daldr\AppData\Local\FoundryVTT; [[off-c]]). Remote Control env: env_01Nm7os6PWDnwa69S1u8dVUq
 - Game system: Warhammer Fantasy Roleplay 4e (system 10.1.2). World folder Data\worlds\malus (once called My-first-world), titled "Malus" (made on v10; backup in Backups\pre-v14-2026-11-08)
 - PowerShell delete commands were blocked by permissions once.
 - Installed early (2026-11-08): 3D to Isometric v0.5.0 (manual copy), Warhammer Library, WFRP4e GM Toolkit, Dice So Nice, Monk's Active Tile Triggers, Sequencer, JB2A free, Tagger, Token Magic FX, libWrapper, Isometric Perspective

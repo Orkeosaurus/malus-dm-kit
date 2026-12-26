@@ -4,7 +4,7 @@ Play Malus from inside Foundry: type (or press Win+H and speak) in Foundry's cha
 answers in the chat and out loud through the narrator voice (issue #25, Builds 1 and 2).
 
 - **Start:** double-click "Start Malus" on the desktop. It saves a dated copy of the world to
-  `J:\Malus Backups\malus-world` (keeps the last 10), starts the DM in the
+  `J:\Malus Backups\malus-world` (keeps the last 10, and the last one of each of the last 10 days), starts the DM in the
   background, and opens Foundry on the Malus world.
 - **Begin** asks the DM to open the session. **New session** archives the conversation to
   `panel\logs` and starts fresh (ask the DM to update the campaign log first).
@@ -82,8 +82,8 @@ answers in the chat and out loud through the narrator voice (issue #25, Builds 1
   `/rules <question>` in Foundry's chat does the same. The DM isn't told and loses no time.
   Questions and answers: `panel\logs\rules.log`.
 - **Check Malus** (desktop shortcut; Start Malus runs it too): checks Foundry, the DM, the
-  voice (one short test line, never during a game), the backup, disk space, the rules clerk and
-  the rest, and opens a page with a green tick or a red cross and a plain-words fix for each.
+  voice (one short test line, never during a game), the backup, disk space, a Windows restart that waits, the
+  rules clerk and the rest, and opens a page with a green tick or a red cross and a plain-words fix for each.
   Its first row is the MAGI (below): each mind ready, off, standing in or in trouble, read off the
   rows under it, which carry the mind's name in front (on the page only: `check-last.json`, which the
   DM reads at a session's start, keeps the plain names and no MAGI row).

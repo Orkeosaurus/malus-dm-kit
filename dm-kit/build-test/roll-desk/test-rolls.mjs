@@ -181,7 +181,7 @@ check(d0.config.rolls?.tutorial === "haiku" && d0.config.rolls?.campaign === "so
   "0. roll-config.json: the sandbox's rolls on haiku, the campaign's on sonnet", d0.config.rolls);
 // The Claude login sends the test's rolls' chat cards; PC step 1 found it on the narrator files from before the push. It
 // is reloaded when it lacks MalusOffers.rollDesk, which comes a few seconds after game.ready: the wait is for it.
-const PANEL_JS = `({ origin: performance.timeOrigin, ready: !!globalThis.game?.ready, desk: globalThis.MalusOffers?.rollDesk ?? null,
+const PANEL_JS = `({ origin: performance.timeOrigin, ready: !!globalThis.game?.ready && !!globalThis.MalusTable?.state().in, desk: globalThis.MalusOffers?.rollDesk ?? null,
   fields: typeof globalThis.MalusOffers?.fields })`;
 let page = await f.ev(PANEL_JS).catch((e) => ({ error: String(e) }));
 if (!page?.desk) {

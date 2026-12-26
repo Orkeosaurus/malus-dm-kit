@@ -34,6 +34,10 @@ Learned in the six PC runs of driven vehicles Build 1 (12-24, [[vehicles-b1-buil
   row is random: a test takes such items off before its next step.
 - **A Gamemaster window coming in takes the table over at once, 25-30 s before it is ready** (12-25): presses in between are lost, and
   a switch set in the login that was the table stays on there. Start a PC test with the windows settled; put switches back in both.
+- **`ChatMessage.create` writes the dice down as text in the very `rolls` list it was given** (#132 B3: a ship's hands never bailed a
+  drop, since code read `d.total` after the card). Give it a copy: `rolls: [...dice]`. The mocks do it too (`tools/test/chat-dice.mjs`).
+- **A test that reloads the hidden login only by one module's build name runs old code of another**: `vehicle-lib.mjs` `LOADED` checks
+  vehicles, boats, sailing and fights since 12-26.
 - An NPC with no advances in Drive rolls a Drive Test for its Turn's driving too, so a PC test's set dice need one more.
 - A sheet put in the Build bin keeps its flags under `buildBin`: find a binned one by its id.
 - The Encumbrance penalty on a vehicle is a plain number (28 for -28).

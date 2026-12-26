@@ -20,5 +20,7 @@ pushes is each player's word: ask, never pick. Rivers: Death on the Reik Compani
 - **Something ahead:** `{op: "sight", hazard: "rocks" | "shallows" | "iceberg" | "flotsam", at: <yards seen from>, lookout: "<PC>"}`
   (who keeps watch: ask once): three chances to see it, the tiller's test, then the blow. Before rocks that can sink them, show signs first (surf, birds).
   A whirlpool (`"whirlpool"`, `"gentle rotation"`, `"powerful vortex"`, `"maelstrom"`): `{op: "round"}` each Round.
+- **On a battle map** with water (north is up) code gives her yards by the wind, and a Manoeuvre test for what lay in her way: cast
+  her by name, with her crew.
 - **Hull:** `{op: "hull", aground: false}` once pulled free, `snagged: false`, `foul: 0` after a dock.
 - **Arrive:** `{op: "in"}`; elsewhere `at: "<where>"`. Then `journey {op: "set"}` puts their tokens there; note on its card where the boat lies.

@@ -117,8 +117,9 @@ def cli_flags(exe, run=subprocess.run):
 
 def claude_cmd(exe, system, flags=(), model=MODEL, effort="low"):
     """A table-hand call: Haiku, no tools at all, no MCP servers, no settings, no slash commands, no session.
-    model, effort: practice (practice.py, #100) calls its stand-ins and its judge the same way."""
-    cmd = [exe, "-p", "--model", model, "--output-format", "json",
+    model, effort: practice (practice.py, #100) calls its stand-ins and its judge the same way. Its answer comes as a
+    stream, the result last: only that says how much of the plan is used (#137)."""
+    cmd = [exe, "-p", "--model", model, "--output-format", "stream-json", "--verbose",
            "--strict-mcp-config",               # no MCP servers
            "--tools", "",                       # no tools at all
            "--permission-mode", "dontAsk",
@@ -152,15 +153,23 @@ def child_env(base=None):
     return dict({k: v for k, v in base.items() if k != "CLAUDECODE" and not k.upper().startswith("CLAUDE_CODE_")}, **ENV)
 
 
-def run_claude(system, prompt, timeout, exe=None, folder=FOLDER, run=subprocess.run, model=MODEL, effort="low"):
-    """One call. Returns (answer text, the result event); raises on failure or after timeout seconds."""
+def run_claude(system, prompt, timeout, exe=None, folder=FOLDER, run=subprocess.run, model=MODEL, effort="low", heard=None):
+    """One call. Returns (answer text, the result event); raises on failure or after timeout seconds. heard(info) gets what
+    Claude Code says of the plan's limits (dm_stopped.py), of a call that failed too."""
     exe = exe or claude_exe()
     os.makedirs(folder, exist_ok=True)
     p = run(claude_cmd(exe, system, cli_flags(exe, run), model=model, effort=effort), input=prompt, cwd=folder, capture_output=True,
             text=True, encoding="utf-8", errors="replace", timeout=timeout, creationflags=NOWIN,
             env=child_env())
+    lines = (p.stdout or "").strip().splitlines()
+    for line in lines if heard else ():
+        if '"rate_limit_event"' in line:
+            try:
+                heard(json.loads(line).get("rate_limit_info"))
+            except Exception:                    # never lose an answer to it
+                pass
     try:
-        ev = json.loads((p.stdout or "").strip().splitlines()[-1])
+        ev = json.loads(lines[-1])
     except Exception:
         raise RuntimeError(f"no answer (exit {p.returncode}): {(p.stderr or '')[-300:]}")
     if not isinstance(ev, dict) or ev.get("is_error"):
@@ -177,11 +186,11 @@ class Hand:
     """One per bridge. ask() is a fresh call or None; it never raises."""
 
     def __init__(self, config_path=CONFIG_PATH, usage_log=None, hand_log=None, run=None, now=time.time,
-                 log=None, on_cap=None):
+                 log=None, on_cap=None, heard=None):
         self.config_path = config_path
         self.usage_log = usage_log
         self.hand_log = hand_log
-        self.run = run or (lambda system, prompt, timeout: run_claude(system, prompt, timeout))
+        self.run = run or (lambda system, prompt, timeout: run_claude(system, prompt, timeout, heard=heard))
         self.now = now
         self.log = log or (lambda m: None)
         self.on_cap = on_cap or (lambda mode, n: None)

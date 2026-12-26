@@ -29,6 +29,7 @@ import * as E from "./psych-engine.js";
 import { isPC, playersOf } from "./party.js";
 import { sceneSpace, modeOfSpace } from "./space.js";
 import { setTimeout, clearTimeout } from "./clock.js";   // timers that keep time in a covered window (#52)
+import { tableGM } from "./table.js";   // which window acts as the table (#135)
 import { untilOf, encounterOfMark } from "./resolve-mark.js";   // a Resolve spend's immunity (spend reminders #99 Build 2)
 
 export const BUILD = "psychology 2026-12-23, Resolve immunity, no vehicle tests or frightens (#129)";
@@ -50,8 +51,7 @@ const tests = () => globalThis.MalusTests ?? null;
 // read and set by the PC step (globalThis.MalusPsych): quiet keeps the DM's lines here; log says what code did
 const P = { build: BUILD, lines: [], quiet: false, log: [], table: [] };
 const say = (what) => { P.log = [...P.log, { at: Date.now(), what }].slice(-80); };
-const tableUser = () => G().users.find((u) => u.active && u.isGM && u.name !== "Claude") ?? G().users.find((u) => u.active && u.name === "Claude") ?? null;
-export const isTable = () => tableUser()?.id === G().user?.id;
+export const isTable = tableGM;
 
 // ---------------------------------------------------------------- reading the world
 const normName = (s) => lc(s).replace(/[*_`"“”']/g, "").replace(/^the\s+/, "").replace(/\s+/g, " ").trim();

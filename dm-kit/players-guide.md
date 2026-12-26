@@ -4,8 +4,8 @@ For the players. How to play with Claude as your Game Master (the DM) in Foundry
 for, the table's own rules, and the Warhammer Fantasy Roleplay rules worth knowing before your first
 fight. No story in here: nothing about the campaign, its people or its secrets.
 
-Page numbers are the WFRP 4th edition Core Rulebook unless a line says otherwise. Written
-2026-11-28 from what is live at the table that day. In Foundry it is the "Players' guide" journal
+Page numbers are the WFRP 4th edition Core Rulebook unless a line says otherwise. First written
+2026-11-28, and changed since with each thing that goes live at the table. In Foundry it is the "Players' guide" journal
 (Journal tab, folder "Handouts"), one page a part.
 
 ## The short version
@@ -40,10 +40,11 @@ happens in Foundry.
 - **The DM only knows what reaches it**: what you type, the rolls you make, and what your character
   can see from where their token stands. It cannot scroll the chat the way you can. If something it
   needs is missing, it asks.
-- **Big calls are put to a vote.** When the DM alone would decide a character's death, or a ruling the books don't
-  cover, two other minds weigh it first and two of three decide: Casper (the DM), Balthasar (who looks after the
-  players) and Melchior (who asks what the rules would say). The strip says "The MAGI are voting" for up to 15
-  seconds, then one line gives the result and why anyone disagreed. What the dice decide is never put to a vote.
+- **In the test sandbox, big calls are put to a vote.** When the DM alone would decide a character's death, or a
+  ruling the books don't cover, two other minds weigh it first and two of three decide: Casper (the DM), Balthasar
+  (who looks after the players) and Melchior (who asks what the rules would say). The strip says "The MAGI are
+  voting" for up to 15 seconds, then one line gives the result and why anyone disagreed. What the dice decide is
+  never put to a vote. In the campaign the vote is off for now, and the DM makes these calls itself.
 - **A user called "Claude" shows as offline.** That is normal: it is the DM's working login.
 - **A session starts** with a ready check (a popup with "Ready" and "Give me a minute"), then a short
   spoken "Previously..." and the scene. Fortune goes back up to your Fate.

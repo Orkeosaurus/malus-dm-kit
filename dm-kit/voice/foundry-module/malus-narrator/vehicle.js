@@ -52,7 +52,9 @@ export function specOf(actor, base = null) {
   for (const n of [flagOf(actor).sheet, flagOf(base).sheet, base?.name, actor?.name]) { const s = n ? V.craftOf(n) : null; if (s) return s; }
   return null;
 }
-export const specOn = (td) => specOf(td?.actor, baseOf(td));
+// a ship of the sea on the map that stands for her deck (boat.js moor): the marker's own word, as no table of ours lists her
+const seaDeck = (td) => (td?.flags?.world?.[V.FLAG]?.deck ? { name: td.actor?.name ?? td.name, deck: true, water: true, sea: true, w: 1, l: 1, crew: 1 } : null);
+export const specOn = (td) => specOf(td?.actor, baseOf(td)) ?? seaDeck(td);
 const isA = (td, fits) => { const s = td ? specOn(td) : null; return !!s && fits(s); };
 export const isLand = (td) => isA(td, (s) => !s.water);
 export const isBoat = (td) => isA(td, (s) => !!s.water && !s.deck);      // a small boat, a token on the water
@@ -140,7 +142,9 @@ function pointsOf(td, movement) {
   const way = [...(movement?.passed?.waypoints ?? []), ...(movement?.pending?.waypoints ?? [])].filter((p) => p && !p.intermediate).map(at);
   return [movement?.origin ? at(movement.origin) : K.posOf(td), ...way, ...(movement?.destination ? [at(movement.destination)] : [])].filter((p) => Number.isFinite(p.x) && Number.isFinite(p.y));
 }
-export const roomFor = (v, path) => V.roomFor({ box: { ...K.boxOf(v), ...path[0] }, spec: specOn(v), face: faceOf(v), path, team: teamOf(v).length, hands: handsOf(v).length, ...around(v) });
+const lieOf = (v) => ({ box: K.boxOf(v), face: faceOf(v) });
+// lay: how it lay as it set out, where it has turned since
+export const roomFor = (v, path, lay = lieOf(v)) => V.roomFor({ box: { ...lay.box, ...path[0] }, spec: specOn(v), face: lay.face, path, team: teamOf(v).length, hands: handsOf(v).length, ...around(v) });
 
 // ---------------------------------------------------------------- before a move (every window)
 function onPreMove(td, movement, operation) {
@@ -149,8 +153,9 @@ function onPreMove(td, movement, operation) {
     const from = movement?.origin ?? K.posOf(td), to = movement?.destination;
     const h = harnessOf(td);
     // No step: a change of size. The system writes a sheet's own size back to its tokens at every update of the sheet (WFRP4e
-    // 10.1.2), and Foundry 14 judges that here as a move: in harness, or at a handle, a token keeps the squares placeTeam gave it
-    if (!to || (Number(to.x) === Number(from.x) && Number(to.y) === Number(from.y))) return to && h ? false : undefined;
+    // 10.1.2), and Foundry 14 judges that here as a move: in harness, or at a handle, a token keeps the squares placeTeam gave it,
+    // and a sea ship's marker its one
+    if (!to || (Number(to.x) === Number(from.x) && Number(to.y) === Number(from.y))) return to && (h || vOf(td).deck) ? false : undefined;
     const v0 = h ? pulling(td) : null;
     if (v0 && !h.hand) return refuse(S.harness(td.name, v0.name), v0);
     if (isDeck(td)) return G().user?.isGM ? undefined : refuse(Boat.B.staysPut(td.name), td);
@@ -161,7 +166,9 @@ function onPreMove(td, movement, operation) {
     if (!u?.isGM && !(d && K.playedBy(d.actor, u))) return refuse(isBoat(td) ? Boat.notYours(td, d) : d ? S.reinsTaken(d.name, td.name) : people(td) ? S.tooFewHands(td.name, 0, specOn(td).min) : S.noDriver(td.name), td);
     const no = stuck(td);
     if (no) return refuse(no, td);
-    const r = roomFor(td, pointsOf(td, movement));
+    const points = pointsOf(td, movement), against = isBoat(td) ? Boat.notThatWay(td, points) : "";
+    if (against) return refuse(against, td);
+    const r = roomFor(td, points);
     return r.ok ? undefined : refuse(V.wayLine(td.name, r.by), td);
   } catch (e) { console.warn("Malus vehicle | a move", e); return undefined; }
 }
@@ -229,17 +236,18 @@ export async function turnTo(v, face) {
 // movement: Foundry's}
 async function settle(v, { marked = false, movement = null } = {}) {
   if (!specOn(v)) return;
-  const path = marked ? [] : wayOf(v, movement);
+  const path = marked ? [] : wayOf(v, movement), lay = lieOf(v);
   let now = v;
   if (path.length > 1) now = await turnTo(v, V.headingAlong(path, faceOf(v)));
   await placeTeam(now);
   lastAt.set(v.id, K.posOf(now));
-  if (path.length > 1) await tally(now, movement, path);
+  if (path.length > 1) await tally(now, movement, path, lay);
 }
 
 // ---------------------------------------------------------------- a driver's turn (table rule, answer 5)
 // what a move in a fight spent: kept on the driver's token, told to the DM, and the Drive test it calls for
-async function tally(v, movement, path) {
+async function tally(v, movement, path, lay) {
+  if (isBoat(v)) await Boat.steered(v, path, lay);
   const d = Aboard.driver(v), c = d ? fightOf(d) : null;
   if (!c) return;
   const measured = Number(movement?.passed?.distance);

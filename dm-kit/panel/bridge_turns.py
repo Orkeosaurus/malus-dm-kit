@@ -94,11 +94,13 @@ class TurnsPart:
             if kind in FD.KINDS and self._desk_item(kind, text, whisper_pc, extra, c):
                 return
         if kind == "handover":                  # a refresh (refresh.py): never costs the conversation
+            self.turn_error = None
             try:
                 self._refresh(text)
             except Exception as e:
                 B.log(f"refresh error ({self.mode}): {e!r}")
                 self._end_quiet_turn()
+            self._refresh_met_a_stop()
             return
         try:
             prompt = self._compose(kind, text, c, extra)
@@ -123,8 +125,8 @@ class TurnsPart:
                 self.recover_lines = (lines, held_ms)    # the prompt goes again: its lines with it
                 self._recover(kind, prompt, whisper_pc, c)
             except Exception as e:
-                B.log(f"recovery error ({self.mode}): {e!r}")
                 self._end_quiet_turn()
+                self._dm_failed(kind, "start", f"recovery error: {e!r}")
 
     def _with_tone(self, prompt, where, kind):
         """The prompt with the mode's Tone line at its end (tone.py, #114 Build 2), for the story DM's prompts only:
@@ -152,7 +154,7 @@ class TurnsPart:
         self.busy, self.status, self.turn_text = True, "thinking", []
         self.turn_began = time.time()
         self.delivered, self.early_sent = 0, False
-        self.turn_outcome = None
+        self.turn_outcome = self.turn_limit = self.turn_error = None
         self.turn_public = []
         self.turn_brief = None
         self._rz_turn()
@@ -203,26 +205,34 @@ class TurnsPart:
         self._rz_prompt(prompt)
         self.seams, self.lost = {}, False          # a new turn: earlier seams have passed
         self.turn_luck = NM.HOLD_MARK in str(prompt or "")   # a hit held for a nemesis's Fortune (#98 B2): see _luck_pass
+        if self._stop_test():                      # the PC test's switch: this turn fails with no call to Claude (#137)
+            self._dm_failed(kind, stop=self._stop_test())
+            return self._end_turn(kind, c)
         try:
             if self.proc is None or self.proc.poll() is not None:
                 self._start()
-            self.turn_proc = self.proc
             self.turn_new_conv = not self.state.get("session_id")
-            msg = {"type": "user", "message": {"role": "user", "content": prompt}}
-            self.proc.stdin.write(json.dumps(msg) + "\n")
-            self.proc.stdin.flush()
+            self._prompt_to(self.proc, prompt)
             if not self.turn_done.wait(15 * 60):
-                self.add("error", "The DM took too long to answer, so I restarted it. Say that again?")
+                self._dm_failed(kind, "timeout")
                 self.kill()
             elif self.lost:
                 pass                                # _recover starts a fresh conversation and sends it again
-            elif self.proc is None and not self.turn_text:
-                self.add("error", "The DM stopped unexpectedly. Try again; details are in panel\\logs.")
+            elif self.proc is None and self.turn_outcome is None:
+                self._dm_failed(kind, "died")
         except Exception as e:
             B.log(f"send error: {e!r}")
-            self.add("error", f"Couldn't reach Claude Code ({e}).")
+            self._dm_failed(kind, "start", repr(e))
             self.kill()
         self._end_turn(kind, c)
+
+    def _prompt_to(self, proc, prompt):
+        """The turn that runs goes to this Claude Code process. (turn_done: the last process may have ended only now, and that
+        was no end of this turn. proc: an error at once may have ended self.proc before the prompt is written out.)"""
+        self.turn_proc = proc
+        self.turn_done.clear()
+        proc.stdin.write(json.dumps({"type": "user", "message": {"role": "user", "content": prompt}}) + "\n")
+        proc.stdin.flush()
 
     # ---------- fresh conversations: the handover and the fresh start (brief sections 3 to 5) ----------
     def _quiet_turn(self, kind, prompt, timeout, desk=None):
@@ -237,6 +247,7 @@ class TurnsPart:
         self.delivered, self.early_sent, self.turn_outcome, self.turn_reply = 0, False, None, ""
         if desk is None:
             self.seams, self.lost = {}, False
+        self.turn_limit = self.turn_error = None
         self.meter = U.TurnMeter()
         self.turn_done.clear()
         with self.ev_lock:
@@ -252,9 +263,7 @@ class TurnsPart:
                     self._start()
                 proc = self.proc
                 self.turn_new_conv = not self.state.get("session_id")
-            self.turn_proc = proc
-            proc.stdin.write(json.dumps({"type": "user", "message": {"role": "user", "content": prompt}}) + "\n")
-            proc.stdin.flush()
+            self._prompt_to(proc, prompt)
         except Exception as e:
             B.log(f"{kind} turn ({self.mode}): couldn't reach Claude Code: {e!r}")
             return "died"

@@ -8,8 +8,8 @@
 // It reads only; it never changes anything in the world.
 const BRIDGE = "http://127.0.0.1:30777";
 export const HEALTH_BUILD = "health 2026-12-17";
-const tableGM = () => (game.users.find((u) => u.active && u.isGM && u.name !== "Claude") ?? game.users.activeGM)?.isSelf;
 import { setTimeout, setInterval, clockReport } from "./clock.js";   // timers that keep time in a covered window (#52)
+import { tableGM, onStart } from "./table.js";   // which window acts as the table (#135)
 import { spaceHealth } from "./space.js";
 
 let scriptOk = null, scriptChecked = 0;
@@ -84,7 +84,7 @@ async function report() {
 
 export function initHealth() {
   setInterval(report, 20000);
-  setTimeout(report, 3000);
+  onStart(() => setTimeout(report, 3000));
   // a clip just played or the game was paused: tell the check at once rather than within 20 s
   let last = null;
   setInterval(() => { const id = globalThis.MalusNarrator?.lastPlayed; if (id && id !== last) { last = id; report(); } }, 1000);

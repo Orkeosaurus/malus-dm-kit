@@ -111,7 +111,8 @@ async function fired(boat, d, r) {
   lines.push(hits.length ? `${hits.length === d.shots.length ? "Every gun" : `${hits.length} of ${d.shots.length} guns`} hit${hits.length === 1 || hits.length === d.shots.length ? "s" : ""} ${d.name}.` : `Not a shot of it touches ${d.name}.`);
   if (hits.length) lines.push(...await land(d, at, hits, S.units(g?.roll)));
   if (burst) lines.push(await burstGun(boat, burst, g));
-  return lines.join(" ");
+  lines.push(await globalThis.MalusBoat?.ports?.(boat) ?? "");   // opened to fire while she lies half full
+  return lines.filter(Boolean).join(" ");
 }
 // each hit: a d100 for the part it strikes, its own Damage and the test's SL, with Impact the units die of the Gunner's roll; a
 // double is a Critical. A swivel gun is artillery ("Small arms fire, from ranged weapons other than artillery"): its bullets

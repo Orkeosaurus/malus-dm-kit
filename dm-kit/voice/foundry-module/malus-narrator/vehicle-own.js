@@ -429,8 +429,9 @@ const mends = new Map();   // the mender's actor id -> what their last test did,
 // else 1d10 + SL Wounds back. A river boat's: mendBoat. -> the DM's line
 export async function mend({ who, id = who, op = "mend", vehicle, skill = "", ok, sl = 0, space = "campaign", again = false }) {
   const at = dryWord(vehicle), x = toMend(at.what, space) ?? toMend(vehicle, space), hand = G().actors.get(id) ?? G().actors.find((a) => a.name === who), name = hand && !K.playsPC(hand) ? who : first(who);
-  if (op !== "mend") {   // a river boat patched, or pulled off the ground
+  if (op !== "mend") {   // a boat patched, bailed, or pulled off the ground
     if (!x || !isHull(x.a)) return `No river boat called "${vehicle || "that"}" was found: nothing changed on a sheet.`;
+    if (op === "bail") return Hull.bailedOut(x.a, { who: name, id: hand?.id ?? who, ok, sl, again });
     return op === "patch" ? Hull.patch(x.a, { who: name, ok, again }) : Hull.pulled(x.a, { who: name, ok, sl });
   }
   if (!x) return `No vehicle called "${vehicle || "that"}" was found to mend: nothing changed on a sheet.`;

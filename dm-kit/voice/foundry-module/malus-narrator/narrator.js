@@ -3,7 +3,8 @@
 // what is not a DM reply (the session opening's "Previously..." clip, the pre-session check's test line, voice.py run
 // by hand, the Stop hook of a DM run in a terminal): a reply's clips are played by each login from its own queue (chat-story.js).
 import "./reload.js";           // a PC test reloads the Gamemaster window itself (first: a later import that throws can't stop it)
-import { setTimeout, setInterval } from "./clock.js";   // timers that keep time in a covered window (#52)
+import { setInterval } from "./clock.js";   // timers that keep time in a covered window (#52)
+import { tableGM, tableUser, onStart, scriptsIn, bookmark } from "./table.js";   // which window acts as the table (#135)
 import { gmPCPlayerOnline, registerPartySettings } from "./party.js";
 import "./worldcli-quiet.js";   // World CLI connects only from the hidden Claude login
 import "./welcome-quiet.js";    // modules' welcome windows (Isometric Perspective) stay shut on load
@@ -27,7 +28,8 @@ import { registerTestsSettings } from "./tests.js";   // the test engine (#90): 
 import { registerCorruptionSettings } from "./corruption.js";   // Corruption (#92): its groups of tests are a world setting
 const FEED = "malus-narrator/latest.json";
 const CHANNEL = "module.malus-narrator";
-let lastId = null;
+const played = bookmark("clip");     // the last clip the table played: the next table's window goes on from it (#135)
+let atStart;                         // the clip that was there when this page loaded, till another window is the table
 // the id of the last clip this window played or sent out (the pre-session check's voice test asks for it)
 globalThis.MalusNarrator = { lastPlayed: null };
 // The player of the PC played from the GM window is on their own player login (on this PC)
@@ -50,10 +52,11 @@ function stopLocal() {
 }
 
 async function tick() {
-  if (!(game.users.find((u) => u.active && u.isGM && u.name !== "Claude") ?? game.users.activeGM)?.isSelf) return;
-  const feed = await readFeed();
-  if (!feed?.id || feed.id === lastId) return;
-  lastId = feed.id;
+  if (!tableGM()) { if (tableUser()) atStart = undefined; return; }
+  const mark = played.get(), last = mark ?? atStart, feed = await readFeed();
+  if ((!feed && last !== undefined) || !tableGM() || played.get() !== mark) return;   // no answer, or the table passed on while it was read
+  played.set(feed?.id ?? "");
+  if (last === undefined || !feed?.id || feed.id === last) return;   // the first look: an old clip is not played again
   stopLocal();
   game.socket.emit(CHANNEL, { stop: true });   // cut off the previous line everywhere
   if (feed.stop || !feed.src) return;          // voice.py --stop
@@ -66,12 +69,11 @@ async function tick() {
 
 Hooks.once("ready", async () => {
   game.socket.on(CHANNEL, (msg) => { if (msg?.stop) stopLocal(); });
-  lastId = (await readFeed())?.id ?? null;     // don't replay an old clip on reload
+  atStart = (await readFeed())?.id ?? "";      // don't replay an old clip on reload
   setInterval(tick, 1000);
   // The DM runs the table, so the game starts unpaused (Dustin, 2026-11-15). Only the
-  // table's GM does this; the hidden Claude login never does.
-  const tableGM = () => (game.users.find((u) => u.active && u.isGM && u.name !== "Claude") ?? game.users.activeGM)?.isSelf;
-  setTimeout(() => { if (game.paused && tableGM()) game.togglePause(false, { broadcast: true }); }, 3000);
+  // table's window does this.
+  onStart(() => { if (game.paused && tableGM()) game.togglePause(false, { broadcast: true }); });
   console.log("Malus Narrator | ready");
   try { (await import("./space.js")).initSpace(); } catch (e) { console.error("Malus DM | space (sandbox date) failed to load", e); }
   try { (await import("./chat-story.js")).initChatStory(); } catch (e) { console.error("Malus DM | the DM in chat failed to load", e); }
@@ -141,4 +143,6 @@ Hooks.once("ready", async () => {
   try { (await import("./mount.js")).initMount(); } catch (e) { console.error("Malus DM | mounts failed to load", e); }
   // small boats at sea (sailing #132): after the test engine it gives its tests through, and sick.js (sea sickness)
   try { (await import("./sail.js")).initSail(); } catch (e) { console.error("Malus DM | sailing failed to load", e); }
+  // last of all: this window's scripts are in, so it may act as the table from now on (#135)
+  try { await scriptsIn(); } catch (e) { console.error("Malus DM | taking the table failed", e); }
 });

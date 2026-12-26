@@ -23,6 +23,7 @@
 // Campaign-neutral: no campaign, map, PC or player name in this file. Tests: tools/test/npc-rules.test.mjs (the rules),
 // tools/test/npc-roster.test.mjs (this file with a small Foundry), tools/test/turn-sheet.test.mjs (Engaged and the turn sheet), tools/test/routines.test.mjs (the routines).
 import { setTimeout, clearTimeout } from "./clock.js";   // timers that keep time in a covered window (#52)
+import { tableGM, onStart } from "./table.js";   // which window acts as the table (#135)
 import { isPC, playsNameOf, playersOf } from "./party.js";
 import * as R from "./npc-rules.js";
 import { isFight } from "./rounds-engine.js";   // the round counter (#75 Build 2) is no fight
@@ -40,7 +41,7 @@ const lc = (s) => String(s ?? "").trim().toLowerCase();
 const bare = (s) => lc(s).replace(/^the\s+/, "");   // "The Ferryman" and "Ferryman" name the same token
 const num = (v, d = 0) => (Number.isFinite(Number(v)) ? Number(v) : d);
 const G = () => globalThis.game;
-export const tableGM = () => (G()?.users?.find?.((u) => u.active && u.isGM && u.name !== "Claude") ?? G()?.users?.activeGM)?.isSelf;
+export { tableGM };
 const sceneMode = (scene) => (scene?.getFlag?.("world", "tutorial") ? "tutorial" : "campaign");
 const yardsPerPx = (scene) => num(scene?.grid?.distance, 2) / num(scene?.grid?.size, 100);
 
@@ -802,6 +803,6 @@ export function initNPC() {
     if (tableGM()) rosterSoon(true);
   });
   for (const s of G()?.scenes ?? []) for (const t of s.tokens ?? []) prevPos.set(t.id, spotOf(t));
-  if (tableGM()) rosterSoon(true);
+  onStart(() => rosterSoon(true));
   console.log(`Malus NPC | ready (${BUILD})`);
 }

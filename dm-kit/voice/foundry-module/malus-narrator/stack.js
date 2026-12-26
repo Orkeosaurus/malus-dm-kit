@@ -19,6 +19,7 @@
 // (dm-kit/build-test/token-stacking/test-stacking.mjs). Campaign-neutral: no scene, actor or player name here.
 import * as E from "./stack-engine.js";
 import { setTimeout } from "./clock.js";   // timers that keep time in a covered window (#52)
+import { tableGM } from "./table.js";   // which window acts as the table (#135)
 import { playersOf, gmPC, gmUser, isTutorialCopy } from "./party.js";
 import { sceneSpace } from "./space.js";
 
@@ -28,7 +29,6 @@ const G = () => globalThis.game;
 const SETTLE_MS = 400;          // after the last change on a map, before the watcher looks
 const WALK_MS = 500;            // a walk still playing: look again this much later
 const WALK_TRIES = 30;
-const tableGM = () => (G()?.users?.find?.((u) => u.active && u.isGM && u.name !== "Claude") ?? G()?.users?.activeGM)?.isSelf;
 const sceneMode = (scene) => (scene?.getFlag?.("world", "tutorial") ? "tutorial" : "campaign");
 
 // ---------------------------------------------------------------- the rule (placement.js, as the Scene Maker loads it)

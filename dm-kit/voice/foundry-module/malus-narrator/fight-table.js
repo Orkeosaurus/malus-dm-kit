@@ -2,6 +2,7 @@
 // fight.js holds the map of the parts and passes on what other files import.
 import { stopNote, withNote, wakeLine } from "./blows-engine.js";   // routine blows told by code (#88), the sheet-rolled attack kept (#88 Build 2)
 import { setTimeout } from "./clock.js";   // timers that keep time in a covered window (#52)
+import { tableGM, tableDue } from "./table.js";   // which window acts as the table (#135)
 import { playersOf, claimUserOf } from "./party.js";
 import { isFight } from "./rounds-engine.js";                 // the round counter (#75 Build 2) is no fight: the engine stays off
 import { sceneSpace, modeOfSpace } from "./space.js";
@@ -18,12 +19,10 @@ export const YOUNG_MS = 60000;            // the guard holds a fresh result this
 export const G = () => globalThis.game;
 // the system's own words for a key, or ours when it has none
 export const localized = (key, fallback) => { const v = G()?.i18n?.localize?.(key); return v && v !== key ? v : fallback; };
-// the table GM's window, else the hidden Claude login when that is the only GM in (as the other parts of the module)
-const tableGM = () => G()?.users?.find((u) => u.active && u.isGM && u.name !== "Claude") ?? G()?.users?.activeGM ?? null;
-export const isTableGM = () => tableGM()?.isSelf ?? false;
+export const isTableGM = () => tableGM();
 export function engineOn() { try { return G().settings.get(MOD, "fightEngine") !== false; } catch { return true; } }
-// the engine runs on the table GM's client: is one open?
-export const engineRunning = () => engineOn() && !!tableGM();
+// the engine runs on the table GM's client: is one open, or on its way in?
+export const engineRunning = () => engineOn() && tableDue();
 // Is this chat card one of an attack the engine resolves (its start card, its Opposed Result)? panel.js then keeps it out
 // of the DM's digest: the engine's own line carries every fact, and the card's "Apply Damage" is not the DM's to act on
 // (#103). Engine off, an Opposed Test that is no attack, or a card that cannot be read (its actor gone): not ours.
@@ -181,6 +180,10 @@ export const lastRound = new Map();  // combat id -> round
 export const told = new Set();       // failed shots already reported (attacker message ids)
 export const blasted = new Map();    // attacks whose Blast went off, once a throw whatever its targets (#121): attacker message id -> the ids of the tokens it reached
 export const rec = (id) => { if (!recs.has(id)) recs.set(id, { id, at: Date.now(), adv: [], applied: false }); return recs.get(id); };
+// does this window hold an attack that it alone can finish: a hit being told, or one that waits for a Fortune spend? The
+// table does not change hands then (#135)
+export const holdsHit = (at = Date.now()) => [...recs.values()].some((r) => r.settling
+  || (!r.applied && !r.dropped && r.settled !== r.result && at < Math.max(r.until ?? 0, r.luck?.until ?? 0) + 25000));
 
 export function want(attacker, target, w) {
   wanted.set(`${normName(attacker)}|${normName(target)}`, { ...w, at: Date.now() });

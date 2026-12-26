@@ -12,10 +12,11 @@ export const MODULE = path.resolve("dm-kit/voice/foundry-module/malus-narrator")
 export const V = await import(pathToFileURL(path.join(MODULE, "vehicle-drive.js")).href);
 export const AE = await import(pathToFileURL(path.join(MODULE, "aboard-engine.js")).href);
 export const BE = await import(pathToFileURL(path.join(MODULE, "boat-engine.js")).href);
+const SAIL = (await import(pathToFileURL(path.join(MODULE, "sail-engine.js")).href)).BUILD;
 export const argv = process.argv.slice(2), KEEP = argv.includes("--keep");
 export const MODE = "tutorial", S = 100;
 const BRIDGE = "http://127.0.0.1:30777";
-const LOADED = `globalThis.MalusVehicle?.build === ${JSON.stringify(V.BUILD)} && !!globalThis.MalusVehicle.wreck && globalThis.MalusBoat?.build === ${JSON.stringify(BE.BUILD)} && globalThis.MalusFight?.build === ${JSON.stringify(F.BUILD)}`;
+const LOADED = `globalThis.MalusVehicle?.build === ${JSON.stringify(V.BUILD)} && !!globalThis.MalusVehicle.wreck && globalThis.MalusBoat?.build === ${JSON.stringify(BE.BUILD)} && globalThis.MalusSail?.build === ${JSON.stringify(SAIL)} && globalThis.MalusFight?.build === ${JSON.stringify(F.BUILD)}`;
 export const J = (x) => { try { return JSON.stringify(x); } catch { return String(x); } };
 export const first = AE.first;
 // the scene the helpers below read and how many squares it has: the test's first, set by begin(); another by useMap
@@ -164,7 +165,7 @@ export async function begin({ by, scenes, D, H }) {
   } catch (e) { console.log(`FAIL world backup: ${e.message}`); process.exit(1); }
   let here = s0;
   if (!here.loaded) {
-    info(`this login runs vehicles ${here.vehicles ?? "none"}: reloading it`);
+    info(`this login does not run the build these files are (vehicles ${here.vehicles ?? "none"}): reloading it`);
     if (!(await reloadClaude())) { fail("0. the Claude login came back after a reload"); finish(); }
     await inPage(install);
     here = await ev(STATE);
@@ -230,6 +231,8 @@ export const still = async (id, ms = 25000) => {
 };
 // a vehicle's token dragged this many squares by someone's own window -> how it stands then
 export const drive = async (W, id, dc, dr, token = null) => { const t = await tok(token ?? id), said = await W.drag(token ?? id, t.x + dc * S, t.y + dr * S); const l = await still(id); info(`   ${W.name} dragged ${token ? "their own token" : l.v.name} ${dc}, ${dr}: ${said}; it stands at ${sq(l.v)} facing ${l.face}`); return l; };
+// whom a player targets in their own window ("none": nobody)
+export const target = (P, id) => P.run(async (id) => { for (const t of [...game.user.targets]) t.setTarget(false, { releaseOthers: false }); canvas.tokens.get(id)?.setTarget(true, { releaseOthers: true }); await new Promise((r) => setTimeout(r, 1200)); return [...game.user.targets].map((t) => t.name); }, id);
 export const moved = (a, b) => [Math.round((b.v.x - a.v.x) / S), Math.round((b.v.y - a.v.y) / S)];
 export const middle = (b) => [b.x + b.w / 2, b.y + b.h / 2];
 // the squares behind a vehicle (two), and a token's place along its left and its right side: clear of where a team goes

@@ -4,6 +4,7 @@
 // their copy showed them nothing) had to be added to the copy by hand. Now the table's GM window keeps them the same:
 // when a real PC's ownership changes, and once at load for every copy (an owner added while no GM window ran).
 // Only the copy's ownership changes: its sheet, tokens and flags stay as the sandbox left them.
+import { tableGM, onStart } from "./table.js";   // which window acts as the table (#135)
 const lc = (s) => String(s ?? "");
 const isCopy = (a) => !!a?.getFlag?.("world", "tutorialCopy");
 
@@ -16,7 +17,6 @@ export function ownershipUpdate(realOwn = {}, copyOwn = {}) {
   return Object.keys(out).length ? out : null;
 }
 
-const tableGM = () => (game.users.find((u) => u.active && u.isGM && u.name !== "Claude") ?? game.users.activeGM)?.isSelf;
 // (a copy that fell to Chaos in the sandbox, #82, is nobody's until a reset or an undo: it follows no owner)
 const copiesOf = (real) => game.actors.filter((a) => isCopy(a) && !a.getFlag("world", "fallen") && lc(a.getFlag("world", "tutorialOf")) === real.id);
 
@@ -42,8 +42,8 @@ Hooks.on("updateActor", (actor, changes) => {
   if (!game.user.isGM || !tableGM() || !("ownership" in (changes ?? {})) || isCopy(actor)) return;
   followOwners(actor);
 });
-Hooks.once("ready", () => {
+Hooks.once("ready", () => onStart(() => {
   if (!game.user.isGM || !tableGM()) return;
   sweepOwners().then((n) => { if (n) console.log(`Malus copy owners | ${n} sandbox cop${n === 1 ? "y" : "ies"} given their real PC's owners`); });
-});
+}));
 globalThis.MalusCopyOwners = { ownershipUpdate, followOwners, sweepOwners };   // the PC step's test calls these

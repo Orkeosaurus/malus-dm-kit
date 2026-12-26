@@ -369,9 +369,7 @@ def warm_cmd(exe, system, flags=(), system_file=None):
     """The gate's Claude Code: Haiku, stream-json in and out, no tools, no MCP, no settings, no slash commands."""
     cmd = TH.claude_cmd(exe, system, flags)
     i = cmd.index("--output-format")
-    cmd[i + 1] = "stream-json"
     cmd[i:i] = ["--input-format", "stream-json"]
-    cmd.insert(cmd.index("--output-format") + 2, "--verbose")
     if system_file and "--system-prompt-file" in flags:
         j = cmd.index("--system-prompt")
         cmd[j:j + 2] = ["--system-prompt-file", system_file]

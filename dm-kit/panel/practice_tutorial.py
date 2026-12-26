@@ -148,7 +148,11 @@ def fingerprint(folder=TUTORIAL_DIR, guide=GUIDE, parts=GUIDE_PARTS):
                 data = f.read().replace(b"\r\n", b"\n")
         except OSError:
             continue
-        h.update(os.path.relpath(p, DM_DIR).replace("\\", "/").encode() + b"\0" + data + b"\0")
+        try:
+            name = os.path.relpath(p, DM_DIR)
+        except ValueError:                        # on another drive than the kit
+            name = p
+        h.update(name.replace("\\", "/").encode() + b"\0" + data + b"\0")
     return h.hexdigest()[:16]
 
 

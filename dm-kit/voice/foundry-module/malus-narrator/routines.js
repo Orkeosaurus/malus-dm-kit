@@ -17,6 +17,7 @@
 // Follow and beat walk on the players' map only: a map nobody is looking at has nobody to follow (Build 2 choice).
 // Campaign-neutral: no campaign, map, PC or player name in this file. Tests: tools/test/routines.test.mjs.
 import { setInterval, setTimeout, clearTimeout } from "./clock.js";   // timers that keep time in a covered window (#52)
+import { tableGM } from "./table.js";   // which window acts as the table (#135)
 import * as R from "./npc-rules.js";
 import { isFight } from "./rounds-engine.js";
 import { sceneSpace, activeSpace } from "./space.js";
@@ -33,7 +34,6 @@ export const WALK_MS = 60000;        // a walk of ours that has not answered in 
 const G = () => globalThis.game;
 const lc = (s) => String(s ?? "").trim().toLowerCase();
 const num = (v, d = 0) => (Number.isFinite(Number(v)) ? Number(v) : d);
-const tableGM = () => (G()?.users?.find?.((u) => u.active && u.isGM && u.name !== "Claude") ?? G()?.users?.activeGM)?.isSelf;
 const sceneMode = (scene) => (scene?.getFlag?.("world", "tutorial") ? "tutorial" : "campaign");
 const jumping = () => !!globalThis.MalusSpace?.jumping;
 const hhmm = (r) => `${String(num(r.hour)).padStart(2, "0")}:${String(num(r.minute)).padStart(2, "0")}`;

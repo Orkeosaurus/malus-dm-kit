@@ -60,7 +60,7 @@ async function reloadClaude() {
     const p = await findGamePage();
     if (!p.page) continue;
     try {
-      const r = await evaluate(p.page, "(() => ({ origin: performance.timeOrigin, ready: !!globalThis.game?.ready, ss: !!globalThis.MalusSoundscape, score: !!globalThis.MalusScore?.levels }))()", 5000);
+      const r = await evaluate(p.page, "(() => ({ origin: performance.timeOrigin, ready: !!globalThis.game?.ready && !!globalThis.MalusTable?.state().in, ss: !!globalThis.MalusSoundscape, score: !!globalThis.MalusScore?.levels }))()", 5000);
       if (!r || r.origin === was || !r.ready || !r.ss || !r.score) continue;
       found.page = p.page;
       await sleep(5000);

@@ -18,8 +18,8 @@ from concurrent.futures import ThreadPoolExecutor, as_completed
 
 UPDATE_URL = "https://n8n.forgotten-adventures.net/webhook/foundry-nexus-assets-update-v2"
 FREE_BASE = "https://r2-public.forgotten-adventures.net/assets/free_assets/"
-OUT = os.path.expandvars(r"%LOCALAPPDATA%\FoundryVTT\Data\assets\fa-free")
-CACHE = os.path.join(os.environ.get("TEMP", "."), "fa-fetch")
+OUT = r"B:\Malus\FoundryVTT\Data\assets\fa-free"
+CACHE = r"J:\Malus\Temp\fa-fetch"
 UA = {"User-Agent": "Mozilla/5.0", "Accept": "application/json"}
 BUDGET = 450 * 1024 * 1024          # hard stop, under the 500 MB the brief allows
 MAX_TEXTURE = 8 * 1024 * 1024       # skip the giant 16x16 sheets (12-17 MB each)

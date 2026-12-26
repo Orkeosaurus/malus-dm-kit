@@ -10,11 +10,15 @@ On the PC the clone is `C:\Users\daldr\repos\malus-dm-kit`, always on `main`. It
 folders are NTFS junctions to the live folders, so a commit merged there is live in the game, and
 a file the DM saves in its kit is already a change here.
 
+Nothing of the project is kept on C: (Dustin, 2026-12-25; brief `project-files/briefs/off-c.md`): Foundry's data is
+`B:\Malus\FoundryVTT`, the rest `J:\Malus\` and `J:\Malus Backups`. Links (junctions) stand at the old C: places, this
+clone's too (`J:\Malus\repos\malus-dm-kit`), so an old path still works. A new thing goes on B: or J:, and code names it there.
+
 | Repo path | On the PC | How it stays one set |
 | --- | --- | --- |
 | `dm-kit/` | `J:\warhammer fantasy roleplay\Malus DM` | link in the clone |
 | `rules-clerk/` | `J:\warhammer fantasy roleplay\Malus Rules` | link in the clone |
-| `dm-kit/voice/foundry-module/malus-narrator/` | `%LOCALAPPDATA%\FoundryVTT\Data\modules\malus-narrator` | link in Foundry's modules folder; an edit is live after F5 |
+| `dm-kit/voice/foundry-module/malus-narrator/` | `B:\Malus\FoundryVTT\Data\modules\malus-narrator` | link in Foundry's modules folder; an edit is live after F5 |
 | files in `tools/deploy-map.json` | copies in Foundry's `Data` and `C:\Users\daldr\FoundryMCP` | `tools\deploy.ps1` copies, `-Check` reports drift |
 | macros in `foundry-macros/macros.json` | script macros in the Malus world | `tools\deploy.ps1` loads, `-Check` reports drift |
 | `project-files/`, `project-memory/`, `docs/`, `.claude/`, `CONTEXT.md`, `tools/`, `README.md`, this file | the clone only | ordinary files |
@@ -75,7 +79,7 @@ them one, and don't send them here.
 
 The sync job (scheduled task "Malus repo sync", every 15 minutes, `tools\sync-to-repo.ps1 -Auto`)
 commits what the DM writes, takes in outside commits only when no player is in the game, deploys
-what they bring, pushes, and writes `%LOCALAPPDATA%\MalusRepoSync\status.json` (green, yellow,
+what they bring, pushes, and writes `J:\Malus\MalusRepoSync\status.json` (green, yellow,
 red; Check Malus shows it). Log: `sync.log` beside it. A `PAUSE` file beside them holds it off.
 The same task starts `tools/weekly-copy.mjs`: once a week a zip of the newest world backup goes into OneDrive.
 

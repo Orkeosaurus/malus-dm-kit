@@ -10,13 +10,13 @@
 // The test sandbox (2026-11-19) has its own cards (sandbox\npcs, /people?mode=tutorial) and its own
 // journal, "People you've met (Sandbox)" in the "Sandbox handouts" folder.
 import { setTimeout, setInterval } from "./clock.js";   // timers that keep time in a covered window (#52)
+import { tableGM } from "./table.js";   // which window acts as the table (#135)
 import { handoutFolder } from "./handouts.js";
 const BRIDGE = "http://127.0.0.1:30777";
 const BOOKS = {
   campaign: { name: "People you've met", flag: "malusPeople", folder: undefined },
   tutorial: { name: "People you've met (Sandbox)", flag: "malusPeopleSandbox", folder: "Sandbox handouts" },
 };
-const tableGM = () => (game.users.find((u) => u.active && u.isGM && u.name !== "Claude") ?? game.users.activeGM)?.isSelf;
 const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
 const paras = (text) => String(text).split(/\n{2,}/).map((p) =>
   `<p>${esc(p).replace(/\*\*(.+?)\*\*/g, "<b>$1</b>").replace(/(^|\W)\*(.+?)\*(?=\W|$)/g, "$1<i>$2</i>").replace(/\n/g, "<br>")}</p>`).join("");

@@ -1,6 +1,6 @@
 ---
 name: sailing-build
-description: Sailing #132 (Sea of Claws): both builds LIVE, PASSED 12-24; what the PC taught, what waits for boat.js
+description: Sailing #132 (Sea of Claws): all three builds LIVE, PASSED 12-24 and 12-26, closed; what the PC taught
 metadata:
   type: project
 ---
@@ -10,15 +10,16 @@ Thread "Build sailing on the Sea of Claws" (Dustin 2026-12-23 2:34 PM ET: "Start
 Decisions: [[vehicles-design]].
 
 **Both builds LIVE, PASSED 12-24** in one PC step of five runs (main 3cea954e to 698a3652; his card "Yes, in their turn"
-05:32Z). Small boats 58/58, big ships 65/65; also green: vehicles 94, skycraft 77, sandbox check 210 lines. #132 stays OPEN for
-the map half. PC free from ~06:40Z 12-24.
+05:32Z). Small boats 58/58, big ships 65/65; also green: vehicles 94, skycraft 77, sandbox check 210 lines.
 
-**#131 Build 3 (boat.js) is live since 12-25 ([[vehicles-b3-build]]), so the map half is no longer blocked. Still to write:** small
-boats on a battle map (speed in yards, a Manoeuvre test when something is in the way, a collision there) and the deck map of a
-boarding for big ships. Already there: a sea boat's hits, Criticals, holes and fire run through `MalusBoat` (small boats 58/0, big ships
-65/0 on 12-25), `cast` finds the river boats, and a boat whose sheet gives no Move is refused with what broke and her oars.
+**The map half (Build 3, the last one) LIVE, PASSED 12-26** in four runs (main ea2d2906 to a31f32e1; his card "Yes, in its turn"
+02:49Z): sea map 52/52, river boats 87, wrecks 66, vehicles 95, small boats 58, big ships 65, sandbox check 216 lines. #132 CLOSED. PC
+free from ~04:30Z 12-26, the thread "Move the live Foundry world off C:" told, which hands it to #135. In it: small boats at sea on a
+battle map (`boat-sea.js`), ship fires and water by the Round, bailing, boarding on a deck map. How, why and what the PC taught: the
+brief, "Build 3 as built". No sea ship's deck is in the installed packs (read 12-26), so the river barge's stands in.
 
-**Tests:** `node dm-kit/build-test/sailing/test-sailing.mjs`, then `test-big-ship.mjs` (~10 min, three player windows).
+**Tests:** `node dm-kit/build-test/sailing/test-sea-map.mjs` (the map half, ~4 min), `test-sailing.mjs`, `test-big-ship.mjs` (~10 min, three
+player windows), then `../vehicles/test-boats.mjs`, `test-wrecks.mjs`, `test-vehicles.mjs`, and the Sandbox check.
 
 **Worth knowing:**
 - The DM Helper's `sail` runs in the hidden Claude login, a player's roll lands in the table GM's window: a rolled test waits up

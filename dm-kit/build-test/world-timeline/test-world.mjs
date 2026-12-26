@@ -36,7 +36,7 @@ let { f, table } = await preflight();
     const g = await foundry().catch(() => ({}));
     if (!g.ev) continue;
     try {
-      const r = await g.ev("({ origin: performance.timeOrigin, ready: !!globalThis.game?.ready, world: !!globalThis.MalusWorld?.build })", 5000);
+      const r = await g.ev("({ origin: performance.timeOrigin, ready: !!globalThis.game?.ready && !!globalThis.MalusTable?.state().in, world: !!globalThis.MalusWorld?.build })", 5000);
       if (r.origin !== was && r.ready && r.world) { f = g; up = true; }
     } catch { /* still loading */ }
   }

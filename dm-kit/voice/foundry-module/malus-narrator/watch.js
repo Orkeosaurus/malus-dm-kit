@@ -22,6 +22,7 @@
 // it, world time, every PC's "In view" block there): the bridge uses it for alerts and nudges per mode, for when to
 // refresh the DM's conversation, and for when the table must be told what the characters see (scene.py).
 import { setTimeout, setInterval } from "./clock.js";   // timers that keep time in a covered window (#52)
+import { tableGM } from "./table.js";   // which window acts as the table (#135)
 import { playsNameOf } from "./party.js";
 import { isFight } from "./rounds-engine.js";   // the round counter (#75 Build 2) is no fight
 const BRIDGE = "http://127.0.0.1:30777";
@@ -45,7 +46,6 @@ const lastPos = new Map();            // token uuid -> {x, y}
 const nearIn = new Map();             // watch id -> Set of token ids within range
 const pending = new Map();            // watch id -> when it was tagged (until the bridge answers)
 
-const tableGM = () => (game.users.find((u) => u.active && u.isGM && u.name !== "Claude") ?? game.users.activeGM)?.isSelf;
 const isTest = () => localTest || testUntil > Date.now();
 const yd = (px, scene) => Math.round(px * ypp(scene) * 10) / 10;
 const lc = (s) => String(s ?? "").trim().toLowerCase();

@@ -23,6 +23,7 @@
 // Drags are handled in the one table GM window, like watch.js. globalThis.MalusTravel is for the Scene Maker,
 // the DM Helper, map-command.js and the build test. GENERIC: no campaign, place or PC name lives here.
 import * as G from "./travel-geo.js";
+import { tableGM } from "./table.js";   // which window acts as the table (#135)
 import { gmPC, tutorialRunning, claimedCopies, claimUserOf } from "./party.js";
 import { isFight } from "./rounds-engine.js";   // the round counter (#75 Build 2) is no fight
 
@@ -38,7 +39,6 @@ const lc = (s) => String(s ?? "").trim().toLowerCase();
 const first = (n) => String(n ?? "").trim().split(/\s+/)[0];
 const esc = (s) => String(s ?? "").replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
 const clone = (o) => foundry.utils.deepClone(o);
-const tableGM = () => (game.users.find((u) => u.active && u.isGM && u.name !== "Claude") ?? game.users.activeGM)?.isSelf;
 const BASE = () => `worlds/${game.world.id}/dm-helper`;
 let testUntil = 0;
 // The build test's own run (MalusTravel.testRun): its own scenes ("zz Travel test: ..."), its own state journal, and the

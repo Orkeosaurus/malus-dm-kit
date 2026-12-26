@@ -2,7 +2,7 @@
 #   powershell -NoProfile -ExecutionPolicy Bypass -File tools\deploy.ps1          copy what differs, load the world macros
 #   powershell -NoProfile -ExecutionPolicy Bypass -File tools\deploy.ps1 -Check   copy nothing; list drift
 # Copies a file only when its hash differs; never deletes. A destination file it replaces is kept
-# first in %LOCALAPPDATA%\MalusRepoSync\deploy-backup\<time>\. Each copy is logged to deploy.log there.
+# first in J:\Malus\MalusRepoSync\deploy-backup\<time>\. Each copy is logged to deploy.log there.
 # The links in the map are only checked (they are made once by hand: README, Setting up the PC).
 # World macros (foundry-macros\macros.json) go through the hidden Claude login: tools\import-macros.mjs
 # loads them, tools\export-macros.mjs --check compares them.
@@ -11,7 +11,7 @@ param([switch]$Check)
 $ErrorActionPreference = "Stop"
 $repo     = Split-Path -Parent $PSScriptRoot
 $map      = Get-Content (Join-Path $PSScriptRoot "deploy-map.json") -Raw -Encoding UTF8 | ConvertFrom-Json
-$stateDir = Join-Path $env:LOCALAPPDATA "MalusRepoSync"
+$stateDir = "J:\Malus\MalusRepoSync"
 $logFile  = Join-Path $stateDir "deploy.log"
 $stamp    = Get-Date -Format "yyyyMMdd-HHmmss"
 New-Item -ItemType Directory -Force $stateDir | Out-Null

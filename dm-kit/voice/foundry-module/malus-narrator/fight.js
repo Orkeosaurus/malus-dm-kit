@@ -46,17 +46,18 @@
 // A part's top-level code uses nothing of another part (they import each other in rings): inside functions only.
 import { setInterval } from "./clock.js";   // timers that keep time in a covered window (#52)
 import { defenceOptions, clearStaleOppose, preparePCAttack, onHandler, rollDefence, sheetCaseOf, keepSheetAttack, touchAttack } from "./fight-attack.js";
-import { misfireRerolled } from "./fight-blast.js";
+import { misfireHolds, misfireRerolled } from "./fight-blast.js";
 import { foeNames, partyFacts, threatLine } from "./fight-finish.js";
 import { critReply, critAsk, critical, failed, hurt, spellHarm } from "./fight-harm.js";
 import { lc, strip, tokenNamed } from "./fight-lines.js";
 import { luckPass, luckTaken, luckFor } from "./fight-luck.js";
 import { guard, onOffer, choose, onChoice, seeHandler, fightOffers } from "./fight-offers.js";
-import { noteAdvantage, onCombatUpdate, primeFight, advantageLoss, effectActor, onCombatEnd } from "./fight-rounds.js";
-import { noteTestLine, pollDM } from "./fight-run.js";
+import { noteAdvantage, onCombatUpdate, primeFight, advantageLoss, effectActor, onCombatEnd, keepUp } from "./fight-rounds.js";
+import { linesPlaying, noteTestLine, pollDM } from "./fight-run.js";
 import { onResult, onFailedShot } from "./fight-settle.js";
-import { G, isTableGM, engineOn, engineRunning, sceneOf, modeOf, forced, tellDM, recs, wantTouch, roundAndNext, CHANNEL, F } from "./fight-table.js";
+import { G, isTableGM, engineOn, engineRunning, sceneOf, modeOf, forced, tellDM, recs, holdsHit, gained, wantTouch, roundAndNext, CHANNEL, F } from "./fight-table.js";
 import { TEST_RUNS, asked, ask, onTestAsk } from "./fight-test.js";
+import { busy, handOver } from "./table.js";   // the table's window: its start, and what it hands on (#135)
 export { TAG, shotRefusal, HOLD_HEAD, holdLine, heldRefusal, cardText, failLine, resultLine, damageLine, refusedLine, unloaded, reloadLine, misfireHoldFor,
   misfireText, misfireAloneLine, misfireHoldLine, scatterText, blastText, scatterHoldLine, deathblowNote, strayText, groupText, offLine } from "./fight-words.js";
 export { REROLL_MS, DEAR_MS, MOMENT_MS, defencesAgainst, attackWeapon, defenceChoice, parseApplied, locOfTable, advantageMoves, decayAtRoundEnd,
@@ -103,14 +104,17 @@ export function initFight() {
     } catch (e) { console.error("Malus fight |", e); }
   });
   H.on("updateChatMessage", (m) => { if (m.type === "handler") seeHandler(m); });
-  H.on("updateActor", (a) => { if (isTableGM()) noteAdvantage(a); if (isTableGM() && engineOn()) advantageLoss(a).catch(() => {}); });
+  const watching = () => !isTableGM() && !!G().user?.isGM;   // a Gamemaster window that is not the table: it only keeps up (#135)
+  H.on("updateActor", (a) => { if (watching()) keepUp.actor(a); if (isTableGM()) noteAdvantage(a); if (isTableGM() && engineOn()) advantageLoss(a).catch(() => {}); });
   for (const ev of ["createActiveEffect", "updateActiveEffect", "deleteActiveEffect"]) {
-    H.on(ev, (e) => { if (isTableGM() && engineOn() && effectActor(e)) advantageLoss(effectActor(e)).catch(() => {}); });
+    H.on(ev, (e) => { if (watching() && effectActor(e)) keepUp.actor(effectActor(e)); if (isTableGM() && engineOn() && effectActor(e)) advantageLoss(effectActor(e)).catch(() => {}); });
   }
-  H.on("updateCombat", (c, ch) => { if (isTableGM() && engineOn()) primeFight(c); });
+  H.on("updateCombat", (c, ch) => { if (watching()) keepUp.combat(c, ch); if (isTableGM() && engineOn()) primeFight(c); });
   H.on("createCombatant", (cb) => { if (isTableGM() && engineOn()) primeFight(cb.combat); });
   H.on("updateCombat", (c, ch) => { if (isTableGM() && engineOn()) onCombatUpdate(c, ch).catch((e) => console.error("Malus fight | round", e)); });
-  H.on("deleteCombat", (c) => { if (isTableGM()) onCombatEnd(c).catch(() => {}); });
+  H.on("deleteCombat", (c) => { if (watching()) keepUp.end(c); if (isTableGM()) onCombatEnd(c).catch(() => {}); });
+  busy("a fight", () => linesPlaying() || holdsHit() || misfireHolds.size > 0);
+  handOver("fight", () => [...gained], (ids) => { for (const id of ids) gained.add(id); });   // who gained Advantage this Round
   G().socket.on(CHANNEL, (msg) => {
     if (msg?.fight) onOffer(msg.fight);
     if (msg?.fightChoice) onChoice(msg.fightChoice);

@@ -4,7 +4,7 @@ Suno's official MCP connector (beta, Dustin's own Suno login, https://api.suno.c
 make music. Never use unofficial "Suno API" wrappers or his cookie. Tracks are made ahead of
 play and kept; during play just switch playlists like the Ambience ones.
 - **Moods** are listed in `Data\assets\malus-suno\moods.json` (FoundryVTT Data folder,
-  `C:\Users\daldr\AppData\Local\FoundryVTT\Data`): key, name, when to use it, and the Suno
+  `B:\Malus\FoundryVTT\Data`): key, name, when to use it, and the Suno
   style prompt. Always make instrumentals, never name real artists or games in prompts.
 - **Making tracks:** between sessions, or when Dustin asks, generate with the mood's style
   (vary it a little per track) and save the audio into `Data\assets\malus-suno\<key>\` with a

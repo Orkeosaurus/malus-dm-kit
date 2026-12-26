@@ -38,7 +38,7 @@ if (process.argv.includes("--reload")) {
     await sleep(1500);
     const g = await foundry();
     if (!g.ev) continue;
-    const r = await g.ev("(() => ({ o: performance.timeOrigin, ready: !!globalThis.game?.ready }))()", 5000).catch(() => null);
+    const r = await g.ev("(() => ({ o: performance.timeOrigin, ready: !!globalThis.game?.ready && !!globalThis.MalusTable?.state().in }))()", 5000).catch(() => null);
     if (r && r.o !== was && r.ready) { f = g; await sleep(8000); break; }
   }
   table = await f.ev(TABLE);

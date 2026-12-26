@@ -86,7 +86,7 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
   const line = r.state === "copied" ? `copied ${r.name}, ${(r.bytes / 1e6).toFixed(0)} MB${r.pruned.length ? `; removed ${r.pruned.join(", ")}` : ""}` : `${r.state}: ${r.why}`;
   console.log(line);
   if (r.state !== "idle") try {
-    appendFileSync(path.join(process.env.LOCALAPPDATA, "MalusRepoSync", "weekly-copy.log"), `${new Date().toISOString()} ${line}\n`);
+    appendFileSync("J:\\Malus\\MalusRepoSync\\weekly-copy.log", `${new Date().toISOString()} ${line}\n`);
   } catch { /* Check Malus shows the copy's age either way */ }
   process.exitCode = r.state === "fail" ? 1 : 0;
 }

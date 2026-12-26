@@ -9,6 +9,7 @@ import os
 import shutil
 import tempfile
 import unittest
+from unittest import mock
 
 import practice_tutorial as PTU
 
@@ -121,6 +122,16 @@ class Fingerprint(unittest.TestCase):
         with open(os.path.join(self.tut, "new.md"), "w") as f:
             f.write("x")
         self.assertNotEqual(b, self.fp())
+
+    def test_files_on_another_drive_than_the_kit_still_count(self):
+        a = self.fp()
+        with mock.patch.object(PTU.os.path, "relpath", side_effect=ValueError("path is on mount 'J:'")):
+            b = self.fp()
+            self.assertEqual(b, self.fp())
+            with open(self.guide, "w") as f:
+                f.write("guide, longer\n")
+            self.assertNotEqual(b, self.fp())
+        self.assertNotEqual(a, self.fp())
 
     def test_fresh_and_record(self):
         sc = {"tutorial-newcomers": {"kind": "tutorial"}, "tutorial-trouble": {"kind": "tutorial"},

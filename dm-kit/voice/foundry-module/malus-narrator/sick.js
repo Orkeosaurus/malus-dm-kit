@@ -17,6 +17,7 @@
 // State: flags.world.malusSick on each sheet ({day, offer, heal, tend, clock}); flags.world.dmHelperSick on the space's
 // DM Helper journal ({last, testHere, told}). Two spaces (space.js). Campaign-neutral: no scene, actor or plot name.
 import { setTimeout, clearTimeout } from "./clock.js";   // timers that keep time in a covered window (#52)
+import { tableGM } from "./table.js";   // which window acts as the table (#135)
 import * as E from "./sick-engine.js";
 import { dawnsIn, DAWN_HOUR } from "./food-engine.js";
 import { modeOfSpace, helperJournalName, isSandboxActor, sceneSpace } from "./space.js";
@@ -33,7 +34,6 @@ const lc = (s) => String(s ?? "").trim().toLowerCase();
 const noCopy = (s) => String(s ?? "").replace(/\s*\(Tutorial\)\s*$/i, "").trim();
 const clone = (o) => (o == null ? o : JSON.parse(JSON.stringify(o)));
 const esc = (s) => String(s ?? "").replace(/[<>&]/g, (ch) => ({ "<": "&lt;", ">": "&gt;", "&": "&amp;" })[ch]);
-const tableGM = () => (game.users.find((u) => u.active && u.isGM && u.name !== "Claude") ?? game.users.activeGM)?.isSelf;
 const TS = () => globalThis.MalusTests;
 const spaceOfActor = (a) => (isSandboxActor(a) ? "sandbox" : "campaign");
 const say = (line, space) => { try { globalThis.DMHelperWatch?.say?.(line, modeOfSpace(space)); } catch (e) { console.warn("Malus DM | sick: digest", e); } };

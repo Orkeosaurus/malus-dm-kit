@@ -26,6 +26,8 @@ const EDGE = "C:\\Program Files (x86)\\Microsoft\\Edge\\Application\\msedge.exe"
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 const KIT = path.resolve(HERE, "..", "..");
 const VOICE_PY = path.join(KIT, "voice", "voice.py");
+// The bridge's own Python: it has the voice's packages, which another Python on the PC may lack.
+const PY = (() => { try { return JSON.parse(fs.readFileSync(path.join(KIT, "panel", "check-config.json"), "utf8")).python; } catch { return null; } })() ?? "python";
 const CLIPS = path.join(process.env.LOCALAPPDATA ?? "", "FoundryVTT", "Data", "malus-narrator");
 const argv = process.argv.slice(2);
 const has = (f) => argv.includes(f);
@@ -97,7 +99,7 @@ const srcs = (k) => REPLIES[k].map((_, i) => `malus-narrator/${clipOf(k)}-b${i}.
 async function renderClips() {
   const job = path.join(os.tmpdir(), `${RUN}-job.json`);
   fs.writeFileSync(job, JSON.stringify(Object.keys(REPLIES).flatMap((k) => REPLIES[k].map((b, i) => ({ clip: `${clipOf(k)}-b${i}`, say: b.say ?? b.text })))));
-  await new Promise((res) => { const p = spawn("python", [VOICE_PY, "--render-beats", job], { cwd: path.dirname(VOICE_PY), stdio: "ignore" }); p.on("exit", res); p.on("error", res); });
+  await new Promise((res) => { const p = spawn(PY, [VOICE_PY, "--render-beats", job], { cwd: path.dirname(VOICE_PY), stdio: "ignore" }); p.on("exit", res); p.on("error", res); });
   const all = Object.keys(REPLIES).flatMap((k) => REPLIES[k].map((_, i) => `${clipOf(k)}-b${i}.mp3`));
   const made = all.filter((f) => fs.existsSync(path.join(CLIPS, f)));
   return { all: all.length, made: made.length };

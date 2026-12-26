@@ -19,7 +19,7 @@ is outside it and puts an approval prompt in front of Dustin.
 
    **Foundry closed, or the hidden login out?** `node tools/start-foundry.mjs` (from the clone's top folder).
    With Foundry closed it runs Start Malus without its check page (sync, dated world backup, DM bridge,
-   Foundry on Malus), waits up to 5 minutes for the world (G: is a USB disk that can take a minute to wake),
+   Foundry on Malus), waits up to 8 minutes for the world (G: is a USB disk that can take a minute to wake),
    then logs the passwordless "Claude" Gamemaster user in. With Foundry running it only brings the Claude
    login back, and refuses when more than one user is connected. It never opens Setup, never logs in as
    Dustin's own Gamemaster user and never uses a password. Done when it prints `PASS`; on `FAIL`, report its line.
@@ -49,7 +49,7 @@ is outside it and puts an approval prompt in front of Dustin.
 
 4. **Test for real.** Run every check the build's brief lists under "how to check it worked".
    Back up the world first when a check changes it (Start Malus makes a dated backup). World backups live in
-   `J:\Malus Backups\`, never on C: with the world itself; a copy made by hand goes in its `malus-world-builds`. (The one
+   `J:\Malus Backups\`, never on B: with the world itself and never on C:; a copy made by hand goes in its `malus-world-builds`. (The one
    exception is the weekly zip in OneDrive, `tools/weekly-copy.mjs`, which OneDrive empties once it is online.)
    - Unit tests: `python -m unittest discover -s dm-kit/panel -p "test_*.py"`.
    - Foundry test scripts come with the push, under `dm-kit/build-test/<build>/`, written by the

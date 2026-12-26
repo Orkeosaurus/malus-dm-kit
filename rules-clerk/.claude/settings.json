@@ -8,6 +8,12 @@
       "Read(../Malus DM/**)",
       "Read(//c/Users/daldr/AppData/**)",
       "Read(//C:/Users/daldr/AppData/**)",
+      "Read(//b/Malus/**)",
+      "Read(//B:/Malus/**)",
+      "Read(//j/Malus/**)",
+      "Read(//J:/Malus/**)",
+      "Read(//j/Malus Backups/**)",
+      "Read(//J:/Malus Backups/**)",
       "Read(~/**)"
     ],
     "defaultMode": "dontAsk"

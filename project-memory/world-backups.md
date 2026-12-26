@@ -21,6 +21,9 @@ New test-run backups seen landing on J: 12-23; owed: Start Malus's own, at the n
 with Windows is off, last sign-in on record 2026-06-03. Asked him 4:30 AM ET to wake it in CCleaner, sign in and look at the
 free storage; if that is full, a USB stick was his card's other choice.
 
+**12-25: the live world itself left C: for `B:\Malus\FoundryVTT`; backups stay on J:, another disk on purpose** ([[off-c]]).
+Free 12-25 9:06 PM ET: B: 54, C: 17, J: 104 GB.
+
 **Drives, read on the PC 12-23:** C: 249 GB SATA disk 1 (E: is on the same disk), J: 2 TB NVMe disk 2, B: 500 GB SATA disk 0,
 I: 1 TB NVMe disk 3, G: "My Passport" USB disk 4 (Foundry's program). RAM reads 96 GB. OneDrive folder exists (sign-in not
 checked). D: and F: (the failing Seagate) no longer show.

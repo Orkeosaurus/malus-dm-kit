@@ -10,11 +10,11 @@
 // Campaign-neutral: the guide names no campaign or PC. Tests: tools/test/guide.test.mjs; in Foundry
 // dm-kit/build-test/players-guide/test-guide.mjs.
 import { setTimeout, setInterval } from "./clock.js";   // timers that keep time in a covered window (#52)
+import { tableGM, onStart } from "./table.js";   // which window acts as the table (#135)
 import { guidePages, plan, hash } from "./guide-engine.js";
 
 const NAME = "Players' guide";
 const FLAG = "malusGuide";
-const tableGM = () => (game.users.find((u) => u.active && u.isGM && u.name !== "Claude") ?? game.users.activeGM)?.isSelf;
 const url = () => `worlds/${game.world.id}/dm-helper/players-guide.md`;
 const observer = () => CONST.DOCUMENT_OWNERSHIP_LEVELS.OBSERVER;
 
@@ -67,7 +67,7 @@ async function tick() {
 }
 
 export function initGuide() {
-  setTimeout(tick, 5000);
+  onStart(() => setTimeout(tick, 5000));
   setInterval(tick, 60000);
   // the journal or a page deleted: build it again on the next check; a guide page edited by hand: put it back
   const forget = () => { last = null; };

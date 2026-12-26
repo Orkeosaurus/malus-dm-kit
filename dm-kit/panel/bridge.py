@@ -40,6 +40,8 @@ its start and end) and main(). The rest is split by job (2026-12, brief project-
   bridge_practice.py  Practice nights (practice.py): the stand-ins started, stopped and shown.
   bridge_magi.py      The MAGI board's feed (magi.py): what each mind is doing, for logs\\magi.json.
   bridge_vote.py      The MAGI vote on big calls (magi_vote.py): held, kept, and told on top of the next reply.
+  bridge_stopped.py   The DM stops (dm_stopped.py): the table is told why and when it is back; how much of the
+                      Claude plan is used.
 
 The rules of the parts:
   - A part writes every name of the bridge as `B.<name>` (`import bridge as B`), its own ones too: a test that swaps
@@ -54,6 +56,12 @@ The rules of the parts:
 import glob, hashlib, json, os, queue, re, select, shutil, socket, subprocess, sys, tempfile, threading, time
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from urllib.parse import parse_qs, urlparse
+
+# Nothing of ours on C: (2026-12-25, brief off-c.md): temporary files on J:, for this and all it starts (the DM's Claude
+# Code, the voice, a practice night's windows). Before the imports below: voice.py makes its folder as it loads.
+if os.path.isdir(r"J:\Malus"):
+    tempfile.tempdir = os.environ["TEMP"] = os.environ["TMP"] = r"J:\Malus\Temp"
+    os.makedirs(tempfile.tempdir, exist_ok=True)
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 DM_DIR = os.path.dirname(HERE)                       # the Malus DM folder (CLAUDE.md lives there)
@@ -101,6 +109,8 @@ import tone as TN  # noqa: E402
 import meaning as MN  # noqa: E402
 import magi as MG  # noqa: E402
 import magi_vote as V  # noqa: E402
+import awake as AK  # noqa: E402
+import dm_stopped as DS  # noqa: E402
 
 PORT = 30777
 STATE_FILES = {"campaign": os.path.join(HERE, "state.json"),
@@ -245,6 +255,11 @@ CHORES = TH.Chores(log=lambda m: _append(HAND_LOG, m))
 HAND_STATE = {}  # mode -> {t, scene, tokens: [{id, name}], score: {...}} from hand.js (POST /hand-state)
 HAND_STATE_SECONDS = 60         # older than this, the bridge doesn't know who is on the map
 MUSIC_LIBRARY = os.path.join(DM_DIR, "foundry", "music-library.json")
+# The DM stops (dm_stopped.py, #137): how much of the Claude plan is used (GET /claude-plan), and the PC test's own switch
+# (POST /dm-stopped: mode -> {stop, until}), sandbox and memory only
+CLAUDE_PLAN_LOG = os.path.join(LOGDIR, "claude-plan.log")
+CLAUDE_PLAN = DS.ClaudePlan(log=lambda line: _append(CLAUDE_PLAN_LOG, line))
+DM_STOP_TEST = {}
 # The scribe's stand-in: since when the local model hasn't been ready, whether a stand-in pass is running
 STANDIN = {"down_since": None, "on": False, "mode": "campaign", "final_done": set(),
            "hold_local_until": 0}   # the PC test's own switch (POST /hand-test {hold_local}): the scribe sees no local model
@@ -402,7 +417,7 @@ def _append(path, msg):
 # Player handouts: the DM writes handouts\<id>.json (see handouts\README.md); the panel on the
 # GM's Foundry turns each into a journal entry that only the named players can see.
 HANDOUT_DIR = os.path.join(DM_DIR, "handouts")
-FOUNDRY_DATA = os.path.expandvars(r"%LOCALAPPDATA%\FoundryVTT\Data")
+FOUNDRY_DATA = r"B:\Malus\FoundryVTT\Data"
 WORLD_HANDOUTS = os.path.join(FOUNDRY_DATA, "worlds", "malus", "handouts")
 WORLD_HANDOUTS_URL = "worlds/malus/handouts/"
 ACTION_LOG_DIR = os.path.join(FOUNDRY_DATA, "malus-log")     # log.js's files: the record a bug report points at
@@ -442,7 +457,7 @@ def claude_exe():
 # `import bridge` would run the whole file a second time, with a second DM in it.
 sys.modules["bridge"] = sys.modules[__name__]
 from bridge_routes import peer_gone, Handler  # noqa: E402
-from bridge_say import (last_reply_seconds, health, hand_status, HAND_TEST_SYSTEM, hand_test, hand_capped, hand_alive,
+from bridge_say import (last_reply_seconds, last_player_line, awake_for, health, hand_status, HAND_TEST_SYSTEM, hand_test, hand_capped, hand_alive,
     _hand_states, hand_user, is_owner, gather_hold, SayPart)  # noqa: E402
 from bridge_gate import gate_system, gate_status, gate_hold, gate_kill, GatePart  # noqa: E402
 from bridge_rule_zero import (TurnGone, rule_zero_crew, rule_zero_held, rule_zero_status, rule_zero_hold, rule_zero_kill,  # noqa: E402
@@ -481,9 +496,12 @@ from bridge_magi import (FAILED_SECONDS, _magi_turns, _magi_vote, _magi_voting, 
     _magi_emergencies, magi_look, magi_loop)  # noqa: E402
 from bridge_vote import (CLERK_SOURCE, VOTE_MINDS, vote_run, vote_stand_in, vote_read, vote_held, vote_hold, vote_records, vote_status, VotePart)  # noqa: E402
 
+from bridge_stopped import (STOP_TOLD_SECONDS, STOP_SHOWN_SECONDS, STATUS_TROUBLE, UNASKED, claude_plan, dm_stop_hold,
+    StoppedPart)  # noqa: E402
+
 
 class DM(SayPart, GatePart, RuleZeroPart, TurnsPart, PromptPart, ReaderPart, DoPart, RefreshPart, EyesPart, OpeningPart, FightPart,
-    BlowsPart, RollsPart, NudgesPart, WhispersPart, TastesPart, VotePart):
+    BlowsPart, RollsPart, NudgesPart, WhispersPart, TastesPart, VotePart, StoppedPart):
     def __init__(self, mode="campaign"):
         self.mode = mode
         self.state_file = STATE_FILES[mode]
@@ -531,6 +549,9 @@ class DM(SayPart, GatePart, RuleZeroPart, TurnsPart, PromptPart, ReaderPart, DoP
         "resumed": lambda: False,          # the running process was started with --resume
         "turn_proc": lambda: None,         # the process the current turn was sent to
         "turn_new_conv": lambda: False,
+        "stopped": lambda: None,           # the DM can't answer: {kind, until, strip, t, told} (bridge_stopped.py, #137)
+        "turn_limit": lambda: None,        # what Claude Code said of the plan's limits this turn, and the error it ended in
+        "turn_error": lambda: None,
         "turn_reply": str,                 # a handover or start-up turn's own answer (never delivered)
         "meter": U.TurnMeter,
         "last_refresh": lambda: None,      # the last refresh record, for GET /refresh
@@ -742,7 +763,8 @@ class DM(SayPart, GatePart, RuleZeroPart, TurnsPart, PromptPart, ReaderPart, DoP
             self.state["last_used"] = time.time()
             self._save()
             count = len(self.state["history"])
-        if role == "dm":     # the Gamemaster window posts it in Foundry's chat at once (GET /events, chat-story.js)
+        if role == "dm" or (role == "error" and extra.get("clip")):   # the Gamemaster window posts it in Foundry's chat
+                             # at once (GET /events, chat-story.js; that the DM has stopped, dm-stopped.js)
             HUB.publish("reply", mode=self.mode, count=count)
         if self.mode == "tutorial" and PRACTICE is not None:   # a practice night's transcript and DM turns (#100)
             PRACTICE.entry(entry)
@@ -758,7 +780,7 @@ class DM(SayPart, GatePart, RuleZeroPart, TurnsPart, PromptPart, ReaderPart, DoP
             status = "checking its notes" if self.turn_kind in RF.KINDS else self.status
             waiting = (self.gather.waiting(time.time(), self.gather_cfg()["typing_fresh_seconds"])   # gather.py
                        or self._roll_wait_view())                       # the roll desk's wait for a test's rollers
-            return {"busy": busy, "status": status if busy else "ready", "waiting": waiting,
+            return {"busy": busy, "status": status if busy else "ready", "waiting": waiting, "stopped": self._stop_view(),
                     "count": len(h), "history": h[since:], "session": self.state.get("session_id"),
                     "alerts_on": cfg()["alerts_on"], "scribe_on": lcfg()["enabled"],
                     "local": ENGINE.status() if ENGINE else {"state": "off", "reason": ""},
@@ -787,6 +809,7 @@ class DM(SayPart, GatePart, RuleZeroPart, TurnsPart, PromptPart, ReaderPart, DoP
             subprocess.run(["taskkill", "/T", "/F", "/PID", str(p.pid)], capture_output=True)
 
     def new_session(self):
+        self.turn_outcome = "dropped"             # (a turn that runs ends here, and nobody is told that the DM stopped)
         self.kill()
         voice.stop_speaking()
         with self.lock:
@@ -807,6 +830,7 @@ class DM(SayPart, GatePart, RuleZeroPart, TurnsPart, PromptPart, ReaderPart, DoP
         self._rz_forget()
         self._vote_forget()
         self.scene_watch = WC.SceneWatch()        # no scene of the night that ended is owed a summary (#114)
+        self.stopped = self.stopped if self.stopped and self.stopped["kind"] in DS.LASTING else None
         self._desk_drop("a new session")
         self.mark_scene(SC.NEW_SESSION)
         if SCRIBE is not None:
@@ -819,6 +843,10 @@ DMS = {}
 # ---------- practice nights (practice players, issue #100 Build 1; practice.py, dm-kit/practice/windows.mjs) ----------
 PRACTICE = None                 # PR.Night while one is on or has just ended (made per night)
 PRACTICE_PROC = None            # windows.mjs, started by the button
+
+# ---------- the PC kept awake while a game is on (awake.py) ----------
+AWAKE = AK.Keeper(lambda: awake_for(), log=log)       # main() starts it
+AWAKE_TABLE = AK.Table()
 
 
 def dm_for(mode):
@@ -836,7 +864,8 @@ def main():
     TONE.path = TONE_FILE                         # the real bridge: Dustin's Tone line (tone.py, #114 Build 2)
     lcfg()                                        # writes local-config.json with the defaults if it's new
     ENGINE = L.Engine(LOCAL_CONFIG, log=log)      # adopts a model server an earlier bridge started
-    HAND = TH.Hand(HAND_CONFIG, usage_log=USAGE_LOG, hand_log=HAND_LOG, log=log, on_cap=hand_capped)
+    HAND = TH.Hand(HAND_CONFIG, usage_log=USAGE_LOG, hand_log=HAND_LOG, log=log, on_cap=hand_capped,
+                   heard=lambda info: CLAUDE_PLAN.heard(info, time.time()))
     HAND.cfg()                                    # writes hand-config.json with the defaults if it's new
     GATE = G.Gate(system=gate_system, usage_log=USAGE_LOG, log=lambda m: (log(m), _append(HAND_LOG, m)),
                   per_hour=lambda: G.config(HAND.cfg() if HAND else {})["per_hour"])
@@ -858,6 +887,7 @@ def main():
     fight_build()                                 # the fight desk's guide, cut from the DM's (its start-up check)
     MEANING = MN.Host(DM_DIR, WORLD_CONFIG, MEANING_CACHE, WC.load, N.load, cards_now=meaning_all_cards, log=log)
     MEANING.start()                               # matching by meaning (#114 Build 3): the model loads in the background
+    AWAKE.start()                                 # no sleep while a player is in the game (awake.py)
     threading.Thread(target=alert_loop, daemon=True).start()
     threading.Thread(target=scribe_loop, daemon=True).start()
     threading.Thread(target=tastes_loop, daemon=True).start()   # the night's read of what each player enjoys (#77)

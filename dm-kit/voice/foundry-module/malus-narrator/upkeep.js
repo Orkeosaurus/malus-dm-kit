@@ -13,10 +13,10 @@
 // clock belongs to the space of the ACTIVE scene, so the engine runs for that space only, its lines
 // go to that space's conversation, and nothing runs while space.js swaps the two dates.
 import { setTimeout } from "./clock.js";   // timers that keep time in a covered window (#52)
+import { tableGM, onStart } from "./table.js";   // which window acts as the table (#135)
 import { activeSpace, helperJournalName, modeOfSpace } from "./space.js";
 const MACRO = "DM Helper";
 const journalName = () => helperJournalName(activeSpace());
-const tableGM = () => (game.users.find((u) => u.active && u.isGM && u.name !== "Claude") ?? game.users.activeGM)?.isSelf;
 let pending = null, running = false, again = false, paidRe = null;
 
 async function helper(args, space = activeSpace()) {
@@ -102,6 +102,6 @@ export function initUpkeep() {
   if (!game.user.isGM) return;
   Hooks.on("updateWorldTime", () => { if (tableGM()) soon(); });
   Hooks.on("createChatMessage", (m) => { onChat(m).catch((e) => console.warn("Malus DM | upkeep payment check failed", e)); });
-  setTimeout(() => { if (tableGM() && due()) soon(); }, 5000);   // time moved while no table GM was here
+  onStart(() => setTimeout(() => { if (tableGM() && due()) soon(); }, 5000));   // time moved while no table GM was here
   console.log("Malus DM | upkeep ready");
 }

@@ -8,6 +8,7 @@
 // not told. A travel scene nobody has opened yet is made by the table GM window on request (travel.js); with no GM
 // window on, it says so. The panel's Map button runs /map, and a second press /map back.
 import { setTimeout, clearTimeout } from "./clock.js";   // timers that keep time in a covered window (#52)
+import { tableDue } from "./table.js";   // which window acts as the table (#135)
 import * as G from "./travel-geo.js";
 import { party, readState, tf, loadChain, spaceOf, mapScenes } from "./travel.js";
 
@@ -20,8 +21,7 @@ const say = (t) => ui.notifications.info(t);
 const warn = (t) => ui.notifications.warn(t);
 
 function askGM(mapId, space) {
-  const gm = game.users.find((u) => u.active && u.isGM && u.name !== "Claude") ?? game.users.find((u) => u.active && u.isGM);
-  if (!gm) return Promise.resolve({ error: "No Gamemaster window is open, so a map nobody has opened yet can't be made now." });
+  if (!tableDue()) return Promise.resolve({ error: "No Gamemaster window is open, so a map nobody has opened yet can't be made now." });
   const id = foundry.utils.randomID();
   return new Promise((resolve) => {
     const timer = setTimeout(() => { waits.delete(id); resolve({ error: "The Gamemaster window didn't answer in time." }); }, 20000);

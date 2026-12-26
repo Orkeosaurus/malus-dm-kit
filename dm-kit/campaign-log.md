@@ -4,7 +4,9 @@ The GM's memory between sessions. Read in full before play; update after play.
 GM-only campaign plan: `campaign-arc.md`. Read it too.
 
 ## Current situation
-- Date: Marktag 12th Brauzeit 2512 IC (session 1 began)
+No session has been played yet (Dustin, 2026-12-04: no campaign has started). What follows is the planned opening,
+not something the players have seen or done.
+- Date: Marktag 12th Brauzeit 2512 IC (the planned start of session 1)
 - Location: forest road through the Reikwald, heading for the Hooded Man inn and ferry,
   half a day short of the town of Frohnbach
 - Weather / time of day: dusk, sudden violent storm
@@ -57,7 +59,8 @@ the "Party ledger" journal.)
 |---|---|---|
 
 ## House rules and table preferences
-- Dustin rolls PC tests in Foundry and reports results; GM rolls NPCs. Hirelings only if the players hire them, by the Up in Arms rules (Dustin, 2026-11-17); no free companions.
+- Each player rolls their own PC's tests with the gold Roll button, and the result reaches the DM by itself; the GM rolls
+  for NPCs. Hirelings only if the players hire them, by the Up in Arms rules (Dustin, 2026-11-17); no free companions.
 - Fights (Dustin, 2026-11-17): book fights run at the book's numbers and stat blocks, whoever is at the table ("dont change book fights"); fights the DM makes up are improvised by feel, "just like a dm would", keeping in mind how many players are here (about one foe per player is a rule of thumb, not a rule), never tuned to stats or kit; no stat block is weakened without a story reason; preparation is never answered with more foes. Night of Blood's scenes and GM notes follow the book again (2026-11-17).
 - Players: Dustin (Gundrik), Sable (Miri), Riki (Lambert). Never voice or move any PC.
 - Gundrik's secret is Dustin's to define or reveal. Press on it; never decide it.

@@ -19,8 +19,9 @@
 // hands it its own helpers. PC step: dm-kit/build-test/magic/test-pc-praying.mjs.
 import * as E from "./magic-engine.js";
 import { clearStaleOppose } from "./fight.js";
-import { toTable, isPCActor, isTable, tableUser, tokensOf, tokenOfActor, fightOf, isPlayerCast, slOf, rolledSl, redraw, post, warn } from "./magic-pc.js";
+import { toTable, isPCActor, isTable, tableDue, tokensOf, tokenOfActor, fightOf, isPlayerCast, slOf, rolledSl, redraw, post, warn } from "./magic-pc.js";
 import { setTimeout, clearTimeout } from "./clock.js";   // timers that keep time in a covered window (#52)
+import { busy, onStart } from "./table.js";   // the table's window: its start, and what it hands on (#135)
 
 const MOD = "malus-narrator";
 const FLAG = "magicDispel";        // on an NPC's cast card while PCs may dispel it, for every window
@@ -261,7 +262,7 @@ const isOurs = (test) => !!(test?.options?.malusDispel ?? test?.preData?.options
 // panel.js: a PC's dispel is told with the cast, never as a roll turn of its own
 export const takes = (test) => {
   const id = dispelOf(test);
-  return !!id && isPCActor(test.actor) && !!tableUser() && (isOurs(test) || flagOf(G().messages?.get?.(id))?.state === "open");
+  return !!id && isPCActor(test.actor) && tableDue() && (isOurs(test) || flagOf(G().messages?.get?.(id))?.state === "open");
 };
 // createChatMessage, table GM: a PC's dispel is rolled
 export async function onRoll(msg) {
@@ -420,5 +421,6 @@ export function initDispel(helpers = {}) {
   H.on("userConnected", (user, on) => { if (!on && isTable() && open.size) leftWatch(); });
   H.on("updateCombat", (c, ch) => { if (ch?.round !== undefined || ch?.flags?.[MOD]?.[RECORD]) drawn(); });   // a dispel spent, or a new one
   H.on("wfrp4e:rollCastTest", (t) => { try { keepIngredient(t); } catch (e) { console.warn("Malus magic | the ingredient", e); } });
-  resume().catch((e) => console.warn("Malus magic | offers after a reload", e));
+  busy("a dispel", () => open.size > 0);
+  onStart(() => resume().catch((e) => console.warn("Malus magic | offers after a reload", e)));
 }

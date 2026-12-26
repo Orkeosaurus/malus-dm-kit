@@ -6,6 +6,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import path from "node:path";
+import { asText } from "./chat-dice.mjs";
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../..");
 const M = path.join(ROOT, "dm-kit/voice/foundry-module/malus-narrator");
@@ -69,7 +70,7 @@ game.journal.push(journal);
 globalThis.Hooks = { on() {}, once() {}, callAll() {} };
 globalThis.canvas = { scene: null };
 globalThis.ui = { notifications: { info() {} } };
-globalThis.ChatMessage = { create: async (m) => { cards.push(m); return m; } };
+globalThis.ChatMessage = { create: async (m) => { cards.push(asText(m)); return m; } };
 globalThis.CONST = { DOCUMENT_OWNERSHIP_LEVELS: { OWNER: 3 } };
 globalThis.DMHelperWatch = { say: (line) => said.push(line) };
 globalThis.document = undefined;
@@ -441,6 +442,18 @@ test("a cart, a wagon or a skycraft never puts to sea, a boat with a wagon's nam
   await out("The Black Coach"); assert.ok(rec(ship), "she has sails: a boat, whatever she is called");
 });
 
+test("a boat goes to sea by the rules' name for her sheet too, but a boat of that very name comes first", async () => {
+  fresh(); seasoned();
+  const b = boatSheet("Skiff");
+  dice(...calm);
+  assert.match(await api.act("campaign", { op: "out", boat: "Fishing Skiff", to: "Far Haven", miles: 120, heading: "east", tiller: "Anna", navigator: "Bert" }, ctx(8)), /^Skiff puts out/);
+  assert.ok(rec(b));
+  const own = boatSheet("Anna's Fishing Skiff");
+  assert.equal(api.boat("Fishing Skiff", "campaign")?.id, own.id);
+  assert.equal(api.boat("Skiff", "campaign")?.id, b.id);
+  assert.equal(api.boat("Coracle", "campaign"), null);
+});
+
 test("a mast gone by the board: she makes no way under sail, and the DM hears what broke and what she still has", async () => {
   fresh(); seasoned();
   const b = newBoat();
@@ -453,6 +466,20 @@ test("a mast gone by the board: she makes no way under sail, and the DM hears wh
   assert.equal(asked.length, 0, "nobody rolls for a boat that cannot sail");
   assert.match(await api.act("campaign", { op: "chase", quarry: b.name, pursuer: { name: "The Black Cog", move: 4, skill: 40 }, yards: 600, water: "open" }, ctx(8)), new RegExp(`${why.source} quarry: \\{name: "Gull \\d+", move: 5, tiller, skill: 45\\} gives her one\\.`));
   assert.match(await api.act("campaign", { op: "shift", how: "oars", rowers: ["Bert", "Anna"] }, ctx(8)), /Anna owes a test: handling the boat/, "rowed, she goes on");
+});
+
+test("a broken tiller counts at sea as on a map: -30 on her Boat Handling until it is mended", async () => {
+  fresh(); seasoned();
+  const b = newBoat();
+  await setOut(b); seasoned();
+  await api.act("campaign", { op: "shift" }, ctx(8));
+  const was = asked.at(-1).modifier;
+  owed = []; seasoned();
+  const c = newBoat();
+  await setOut(c); seasoned();
+  c.flags.world.malusBoat = { rudderless: true };
+  await api.act("campaign", { op: "shift", boat: c.name }, ctx(8));
+  assert.equal(asked.at(-1).modifier, was - 30);
 });
 
 test("a mast gone by the board: the wind and a current still take her", async () => {

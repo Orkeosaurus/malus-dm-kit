@@ -539,6 +539,13 @@
    "words": ["broadside", "ship's guns", "run out the guns", "fire the cannon"]
   },
   {
+   "file": "guide/sailing/alongside.md",
+   "when": "a ship at sea burns, is holed or is bailed out, or one ship lies alongside another to board her.",
+   "event": [],
+   "tool": ["DM Helper/sail/board", "DM Helper/sail/bail"],
+   "words": ["boarding party", "grappling hook", "grapnel", "man the pumps", "board their ship"]
+  },
+  {
    "file": "guide/tools/clocks.md",
    "when": "a visible countdown for the players is wanted, or one ticks.",
    "event": [],

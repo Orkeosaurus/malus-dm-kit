@@ -29,6 +29,7 @@
 // dialog once hung a sandbox reset.
 // Campaign-neutral: no scene, actor or plot name in this file.
 import { setTimeout } from "./clock.js";   // timers that keep time in a covered window (#52)
+import { tableGM, onStart } from "./table.js";   // which window acts as the table (#135)
 export const CAMPAIGN_JOURNAL = "DM Helper";
 export const SANDBOX_JOURNAL = "DM Helper (Sandbox)";
 const WEATHER_KEYS = [["simple-weather", "lastWeatherData"], ["simple-weather", "forecasts"],
@@ -43,7 +44,6 @@ export const helperJournalName = (space) => (space === "sandbox" ? SANDBOX_JOURN
 export const isSandboxActor = (actor) => !!actor?.getFlag?.("world", "tutorialCopy") || !!actor?.getFlag?.("world", "sandbox")
   || isSandboxScene(actor?.token?.parent);
 
-const tableGM = () => (game.users.find((u) => u.active && u.isGM && u.name !== "Claude") ?? game.users.activeGM)?.isSelf;
 let busy = false, again = false, jumpingUntil = 0;
 // a date jump is under way, on this client (jumpingUntil) or on another GM client (the jumpUntil it wrote in a flag)
 const jumpFlag = () => Math.max(Number(game.journal?.getName(CAMPAIGN_JOURNAL)?.getFlag("world", "dmHelperParked")?.jumpUntil ?? 0),
@@ -180,6 +180,6 @@ export function initSpace() {
   holdWeatherDuringJumps();
   Hooks.on("updateScene", (s, changes) => { if (changes.active === true) setTimeout(() => reconcile("active scene changed"), 300); });
   Hooks.on("deleteScene", () => setTimeout(() => reconcile("a scene was deleted"), 300));
-  setTimeout(() => reconcile("world loaded"), 4000);        // self-heal after a crash or a reload
+  onStart(() => setTimeout(() => reconcile("world loaded"), 4000));        // self-heal after a crash or a reload
   console.log("Malus DM | space ready");
 }

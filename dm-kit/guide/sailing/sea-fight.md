@@ -20,9 +20,8 @@ Warn first: a ship can sink with all hands.
 - **Loading:** `{op: "load", boat}` each Round, `rounds: N` at a stretch, `who: "<PC>"` if a player leads it.
 - **A Round:** say what the enemy does; ask each player; the chase's step; then shots, loading, and the PCs' own tests. The
   enemy's shots by the same words, `boat: "<theirs>"`.
-- **Alongside:** boarding is a fight on a deck map with the party's own foes; how the crews fare around it is one opposed
-  Leadership test of the captains a Round, your ruling. `{op: "ram"}`: a ship with a ram takes no harm where her bow strikes.
+- **Alongside:** `{op: "board"}` (`alongside.md`), or `{op: "ram"}`: a ship with a ram takes no harm where her bow strikes.
 - **Dwarf steamships** go by their engine, whatever the wind. A monitor, ironclad, dreadnought or submersible has turrets that
   bear any way and a sealed hull: no crew to hit. A sheet from the Dwarfs book says so itself, else `crew {boat, sealed: true}`.
-- **Holed or burning:** add the hole's Rating each Round: at half her Toughness she slows, at all of it she sinks; bailing is
-  Strength; fire: `table {name: "Fire Intensity"}` at each Round's end. A losing captain strikes the flag first.
+- **Holed or burning:** code counts it with the chase's steps, or by `{op: "round"}`; bailing, fire and boarding: `alongside.md`.
+  A losing captain strikes the flag first.

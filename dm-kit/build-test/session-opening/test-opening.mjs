@@ -103,7 +103,7 @@ async function reloadClaude() {
     const p = await page.findGamePage();
     if (!p.page) continue;
     try {
-      const r = await page.evaluate(p.page, "(() => ({ origin: performance.timeOrigin, ready: !!globalThis.game?.ready }))()", 5000);
+      const r = await page.evaluate(p.page, "(() => ({ origin: performance.timeOrigin, ready: !!globalThis.game?.ready && !!globalThis.MalusTable?.state().in }))()", 5000);
       if (!r || r.origin === was || !r.ready) continue;
       page = { ...page, page: p.page, ev: (expr, ms = 20000) => page.evaluate(p.page, expr, ms) };
       await sleep(6000);

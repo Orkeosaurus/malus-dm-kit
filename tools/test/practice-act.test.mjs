@@ -16,7 +16,9 @@ globalThis.game = { user: me, users: { get: () => me, find: () => null, filter: 
 globalThis.Hooks = { on() {}, once() {}, callAll() {} };
 globalThis.canvas = { scene: null, tokens: { placeables: [] } };
 globalThis.ui = { chat: { processMessage: async (l) => { typed.push(l); } } };
-const button = (label) => ({ textContent: label, offsetParent: {}, click: () => clicked.push(label) });
+// a "Roll ..." button's click brings this login's own roll into the chat, as the system's does (rolls: false, it does not)
+let rolls = true;
+const button = (label) => ({ textContent: label, offsetParent: {}, click: () => { clicked.push(label); if (rolls && /^Roll\b/.test(label)) game.messages.contents.push({ author: me }); } });
 let buttons = [];
 let cardMsgs = [];                                  // chat messages with their own buttons (a price card's Pay)
 let popups = [];                                    // a popup's buttons (the tutorial's pick)
@@ -99,6 +101,22 @@ test("a button on a card in the chat (Pay) is pressed by answer; a disabled one 
   assert.match(await T.act({ answer: "Roll Haggle" }), /^refused/);
   assert.deepEqual(clicked, ["Pay"]);
   cardMsgs = [];
+});
+
+test("a roll button that rolls nothing is not called rolled, and the system's roll window left open is sent (#136)", async () => {
+  T.rollWait(600);
+  rolls = false; clicked.length = 0;
+  buttons = [button("Roll Fear Extended Test (Troll), Fear 1: Troll")];
+  assert.match(await T.act({ roll: "Fear Extended Test (Troll)" }), /^pressed "Roll Fear Extended Test \(Troll\), Fear 1: Troll", and no roll came of it:/);
+  let sent = 0;
+  const win = { bypass() {}, rendered: true, actor: null, form: { requestSubmit: () => { sent++; game.messages.contents.push({ author: me }); } } };
+  globalThis.foundry = { applications: { instances: new Map([["w", win]]) } };
+  assert.equal(await T.act({ roll: "Fear" }), "rolled: Roll Fear Extended Test (Troll), Fear 1: Troll");
+  assert.equal(sent, 1, "its Roll was pressed once");
+  game.messages.contents.push({ author: { id: "someone else" } });
+  win.form.requestSubmit = () => { sent++; };
+  assert.match(await T.act({ press: "Roll Fear" }), /no roll came of it \(its roll window was sent and rolled nothing\)/, "another login's message is no roll of mine");
+  delete globalThis.foundry; rolls = true; buttons = []; T.rollWait(5000);
 });
 
 test("press: a button by its words, a roll's first, then a popup's, a card's, then End my turn", async () => {

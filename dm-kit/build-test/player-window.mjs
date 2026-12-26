@@ -3,6 +3,7 @@
 // (sailing #132 first); the older ones carry their own copy of it. Several may run side by side, each on its own port:
 //   const W = playerWindow({ port: 9347, ready: "!!globalThis.MalusSail" });   ready: what must be loaded there
 //   await W.open("<player>"); await W.run((x) => ..., arg); await W.rollOwed(actorId, "sail", { sl: 2 }); await W.close();
+// before: a script (its source) that runs in the game's page ahead of Foundry's own, for a test of what happens while it loads.
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
@@ -13,7 +14,18 @@ const { evaluate, FOUNDRY } = await import(pathToFileURL(path.resolve("tools/cla
 const EDGE = "C:\\Program Files (x86)\\Microsoft\\Edge\\Application\\msedge.exe";
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
-export function playerWindow({ port, ready = "true" }) {
+// a page kept told to run `source` first in every document it opens, until the answer is called
+async function runFirst(page, source) {
+  const ws = new WebSocket(page.webSocketDebuggerUrl);
+  await new Promise((ok, no) => {
+    ws.onopen = () => { ws.send(JSON.stringify({ id: 1, method: "Page.enable" })); ws.send(JSON.stringify({ id: 2, method: "Page.addScriptToEvaluateOnNewDocument", params: { source } })); };
+    ws.onmessage = (ev) => { const m = JSON.parse(ev.data); if (m.id === 2) (m.error ? no(new Error(m.error.message)) : ok()); };
+    ws.onerror = () => no(new Error("CDP connection failed"));
+  });
+  return () => { try { ws.close(); } catch {} };
+}
+
+export function playerWindow({ port, ready = "true", before = null }) {
   let child = null, dir = null, page = null;
   const me = { name: null };
   me.pv = (expr, ms = 30000) => evaluate(page, expr, ms);
@@ -33,6 +45,7 @@ export function playerWindow({ port, ready = "true" }) {
       "--window-size=1400,900", "--no-first-run", "--no-default-browser-check", `${FOUNDRY}/join`], { stdio: "ignore" });
     const join = await pageAt(`${FOUNDRY}/join`);
     await sleep(2000);
+    const done = before ? await runFirst(join, before) : () => {};
     const joined = await evaluate(join, `(async (name) => {
       const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
       for (let i = 0; i < 30 && !document.querySelector("select"); i++) await sleep(500);
@@ -51,6 +64,7 @@ export function playerWindow({ port, ready = "true" }) {
     let ok = false;
     for (let i = 0; i < 90 && !ok; i++) { ok = await me.pv(`!!globalThis.game?.ready && !!globalThis.canvas?.ready && !!globalThis.MalusTests && (${ready})`, 5000).catch(() => false); if (!ok) await sleep(1000); }
     if (!ok) throw new Error(`${name} did not reach the game, with ${ready}, within 90 s`);
+    done();
     await sleep(4000);
   };
   me.close = async () => {
@@ -67,8 +81,9 @@ export function playerWindow({ port, ready = "true" }) {
   };
   // What a character owes here for one asker, once it has come: {id, step, why, skill, difficulty, modifier, slBonus} | null
   me.owes = (actorId, asker, { step = null, ms = 15000 } = {}) => me.run(async ({ actorId, asker, step, ms }) => {
+    const done = globalThis.__rolledOwed ??= new Set();   // one just rolled stands here until the table's window has cleared it
     for (const end = Date.now() + ms; ;) {
-      const e = MalusTests.owedFor(game.actors.get(actorId)).find((x) => x.asker === asker && (!step || x.data?.step === step));
+      const e = MalusTests.owedFor(game.actors.get(actorId)).find((x) => x.asker === asker && (!step || x.data?.step === step) && !done.has(x.id));
       if (e) return { id: e.id, step: e.data?.step ?? null, why: e.why ?? e.test?.why ?? null, skill: e.test?.skill ?? null, difficulty: e.test?.difficulty ?? null, modifier: e.test?.modifier ?? 0, slBonus: e.test?.slBonus ?? 0 };
       if (Date.now() >= end) return null;
       await new Promise((r) => setTimeout(r, 400));
@@ -78,7 +93,8 @@ export function playerWindow({ port, ready = "true" }) {
   // with the test's own modifier and SL bonus -> {said, roll, ...what was owed}. step: that one, once it is owed.
   me.rollOwed = async (actorId, asker, { roll = null, sl = null, step = null } = {}) => {
     const owed = await me.owes(actorId, asker, { step });
-    if (!owed) return { said: `owes no ${step ?? asker} test here` };
+    const told = (x) => { if (!/^rolled/.test(x.said)) console.log(`INFO    ${me.name}'s window, the ${step ?? asker} test: ${x.said}`); return x; };
+    if (!owed) return told({ said: `owes no ${step ?? asker} test here` });
     const out = await me.run(async ({ actorId, owed, roll, sl }) => {
       const sleep = (ms) => new Promise((r) => setTimeout(r, ms)), a = game.actors.get(actorId);
       const find = () => [...(foundry.applications.instances?.values?.() ?? [])].find((x) => typeof x?.bypass === "function" && x.actor?.id === actorId);
@@ -95,11 +111,12 @@ export function playerWindow({ port, ready = "true" }) {
       let app = null;
       MalusTests.openOwed(owed.id);
       for (let i = 0; i < 20 && !(app = find()); i++) await sleep(250);
-      if (!app) return { said: "no window opened", roll: die };
+      if (!app) { MalusTests.forced.pop(); return { said: "no window opened", roll: die }; }
+      (globalThis.__rolledOwed ??= new Set()).add(owed.id);
       try { await app.constructor.submit.call(app, null); return { said: "rolled", roll: die }; }
       catch (x) { try { app.element?.querySelector?.("button[type=submit], button[data-action=submit]")?.click(); } catch {} return { said: `rolled by the button (submit threw: ${String(x?.message ?? x).slice(0, 80)})`, roll: die }; }
     }, { actorId, owed, roll, sl });
-    return { ...owed, ...out };
+    return told({ ...owed, ...out });
   };
   return me;
 }

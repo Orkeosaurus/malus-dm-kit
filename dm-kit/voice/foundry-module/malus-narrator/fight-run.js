@@ -7,6 +7,7 @@ import { firstName, fightPart, attackTarget, tokenNamed, parseAttackLine, parseD
 import { testShotRefusal } from "./fight-odds.js";
 import { playersScene, want, tellDM, BRIDGE, isTableGM, engineOn, until, fightOn, sleep, RUN, wake } from "./fight-table.js";
 import { refusedLine, offLine } from "./fight-words.js";
+import { bookmark } from "./table.js";   // the table's window: its start, and what it hands on (#135)
 
 // "> Test for <PC>: Attack on <token>, ..., defend: <skill> | free | charge": remember the words for that attack
 export function noteTestLine(line) {
@@ -46,41 +47,52 @@ async function healLine(line, mode) {
   return null;
 }
 
-const seen = { campaign: null, tutorial: null };
+// how far the table has come in each mode's replies: the next table's window goes on from there (#135)
+const place = { campaign: bookmark("fight lines campaign"), tutorial: bookmark("fight lines tutorial") };
+let lines = 0;                       // replies whose lines are being played, or wait for the ones before them
+export const linesPlaying = () => lines > 0;
 export async function pollDM() {
   if (!isTableGM()) return;
   const on = engineOn();
   for (const mode of ["campaign", "tutorial"]) {
     let st;
-    try { st = await (await fetch(`${BRIDGE}/state?mode=${mode}&since=${seen[mode] ?? 0}`, { cache: "no-store" })).json(); } catch { return; }
-    if (seen[mode] === null || st.count < seen[mode]) { seen[mode] = st.count; continue; }   // first look, or a new session
-    seen[mode] = st.count;
-    for (const e of st.history ?? []) {
-      if (e.role !== "dm") continue;
-      if (Array.isArray(e.orders) && e.orders.length) {   // #88: in the order written, one reply after the other (a run can take minutes)
-        RUN.playing = RUN.playing.then(() => playOrders(e, mode, on)).catch((err) => console.error("Malus fight | run", err));
-        continue;
-      }
-      // "> Combat: start" before an attack in the same reply: combat.js starts the fight first, so the round counts
-      let starting = /^\s*>\s*Combat:\s*start\b/im.test(String(e.text ?? ""));
-      let moved = e.doSeq == null;     // the same reply's "> Move:" and "> NPC:" lines run first (npc.js ran, issue #24)
-      for (const line of String(e.text ?? "").split("\n")) {
-        try {
-          if (MAGIC.test(line)) { await magicLine(line, mode); continue; }   // "> Cast:", "> Channel:", "> Pray:" (#93)
-          if (HEAL.test(line)) { await healLine(line, mode); continue; }     // "> Heal: <token>, N" (#94)
-          const a = parseAttackLine(line), d = a ? null : parseDamageLine(line);
-          if ((a || d) && !on) { await tellDM(mode, offLine(line.trim().replace(/\*+/g, ""))); continue; }
-          if (a && starting) { starting = false; await until(() => fightOn(playersScene()), 15000, 250); }
-          if (a && !moved) { moved = true; try { await globalThis.MalusNPC?.ran?.(e.doSeq, 60000); } catch {} }
-          if (a) { await npcAttack(a, mode); continue; }
-          if (d) { await namedDamage(d, mode, { began: e.began != null ? Number(e.began) * 1000 : null, line }); continue; }
-          const shut = on ? testShotRefusal(line) : null;   // an Engaged PC's bow: told to the DM, nothing offered (#85)
-          if (shut) { await tellDM(mode, shut); continue; }
-          if (on) noteTestLine(line);
-        } catch (err) {
-          console.error("Malus fight |", line, err);
-          await tellDM(mode, refusedLine(line.trim().replace(/^>\s*/, "> "), `it failed in Foundry (${err?.message ?? err}).`));
-        }
+    const from = place[mode].get();
+    try { st = await (await fetch(`${BRIDGE}/state?mode=${mode}&since=${from ?? 0}`, { cache: "no-store" })).json(); } catch { return; }
+    // the table passed on, or an earlier look read the same replies, while the bridge answered: they are played there
+    if (!isTableGM() || place[mode].get() !== from) return;
+    place[mode].set(st.count);
+    if (from === undefined || st.count < from) continue;   // first look, or a new session
+    lines++;
+    try { await playReplies(st.history ?? [], mode, on); } finally { lines--; }
+  }
+}
+async function playReplies(history, mode, on) {
+  for (const e of history) {
+    if (e.role !== "dm") continue;
+    if (Array.isArray(e.orders) && e.orders.length) {   // #88: in the order written, one reply after the other (a run can take minutes)
+      lines++;
+      RUN.playing = RUN.playing.then(() => playOrders(e, mode, on)).catch((err) => console.error("Malus fight | run", err)).finally(() => { lines--; });
+      continue;
+    }
+    // "> Combat: start" before an attack in the same reply: combat.js starts the fight first, so the round counts
+    let starting = /^\s*>\s*Combat:\s*start\b/im.test(String(e.text ?? ""));
+    let moved = e.doSeq == null;     // the same reply's "> Move:" and "> NPC:" lines run first (npc.js ran, issue #24)
+    for (const line of String(e.text ?? "").split("\n")) {
+      try {
+        if (MAGIC.test(line)) { await magicLine(line, mode); continue; }   // "> Cast:", "> Channel:", "> Pray:" (#93)
+        if (HEAL.test(line)) { await healLine(line, mode); continue; }     // "> Heal: <token>, N" (#94)
+        const a = parseAttackLine(line), d = a ? null : parseDamageLine(line);
+        if ((a || d) && !on) { await tellDM(mode, offLine(line.trim().replace(/\*+/g, ""))); continue; }
+        if (a && starting) { starting = false; await until(() => fightOn(playersScene()), 15000, 250); }
+        if (a && !moved) { moved = true; try { await globalThis.MalusNPC?.ran?.(e.doSeq, 60000); } catch {} }
+        if (a) { await npcAttack(a, mode); continue; }
+        if (d) { await namedDamage(d, mode, { began: e.began != null ? Number(e.began) * 1000 : null, line }); continue; }
+        const shut = on ? testShotRefusal(line) : null;   // an Engaged PC's bow: told to the DM, nothing offered (#85)
+        if (shut) { await tellDM(mode, shut); continue; }
+        if (on) noteTestLine(line);
+      } catch (err) {
+        console.error("Malus fight |", line, err);
+        await tellDM(mode, refusedLine(line.trim().replace(/^>\s*/, "> "), `it failed in Foundry (${err?.message ?? err}).`));
       }
     }
   }
