@@ -3,8 +3,8 @@
 Issue #138, found by the practice night 2026-12-25_2158 (scenario `death-fate`). Thread "Fix Die Another Day in fights"
 (Opus 5.6, 2026-12-26; workflow rule 1 asks for Fable, this thread runs on Opus), on Dustin's "get to work swarm it".
 
-**Status: coded and cloud-tested on branch `claude/project-thread-nynp9f`. Not on main: the PC step waits for its turn and
-Dustin's yes.**
+**Status: on main 2026-12-26 on Dustin's card "Yes, now, before the practice fight" (21:16Z). The PC step is running; its result comes
+here.**
 
 ## Goal
 
