@@ -11,11 +11,14 @@ turn" (21:34Z). Built on Opus 5.6. **LIVE, PASSED 12-25 on the fourth PC run** (
 test-wrecks 66/0. Sandbox check with his Gamemaster window in: 216 of 216 (d93eb7fb, 12-26). **#131 CLOSED 12-26.**
 
 **Left:**
-- ac0a821 (wording: a ship that lost her oars still sails) is on the branch, goes to main when no PC test needs his window as it is.
-- Fault found, filed as #135 (needs-triage): for 25-30 s while a Gamemaster window loads, no window is the table; a player's press in
+- ac0a821 (wording: a ship that lost her oars still sails) is on branch `claude/project-thread-8stt0v`, NOT on main. Held 12-26: nothing
+  new onto C: until the live world has moved ([[world-backups]]). Sailing's map half thread asked to take it into its branch
+  ([[sailing-build]]); else push it after the move.
+- Fault found, filed as #135 (its own thread since 12-26): for 25-30 s while a Gamemaster window loads, no window is the table; a player's press in
   that time is lost though they are told it worked. Not a boats fault (`tableGM`, copied in many files; mount.js `ask`).
 - Free Forgotten Adventures boats drawn from above (~90 small pictures, 2 MB): only on his typed "yes", asked 12-25, not answered. The
   fetch is ready: `python -I dm-kit/foundry/fa-fetch-dungeon.py --only "small boats"`; then measure the bow, add to `PICTURES`.
+  They land in Foundry's Data, so even on his "yes" only after the live world has moved off C:.
 
 **Where:** `boat-engine.js` (pure rules and lines), `boat.js` (map, buttons), `boat-wreck.js` (hits, holes, fire, sinking, water),
 `boat-river.js` (journeys). All readings: `project-files/briefs/driven-vehicles.md`, "Build 3 as built".
