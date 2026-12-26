@@ -25,7 +25,7 @@
     "recent": [],
     "reminded": 0,
     "quiet": false,
-    "told": false
+    "told": true
    },
    "Gamemaster": {
     "pc": "Gundrik Gimlisnev",
@@ -36,7 +36,7 @@
     "recent": [],
     "reminded": 0,
     "quiet": false,
-    "told": false
+    "told": true
    }
   }
  },
