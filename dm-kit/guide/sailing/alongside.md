@@ -5,7 +5,8 @@ Warn first: a ship can burn or sink with all hands. Each player says what their 
   spreads; the hole's Rating in water. At half her Toughness she loses a Move and an SL, and guns fired let 1 more in. At all of it she
   sinks, after one warning that each player aboard hears: stop there and ask each what they do.
 - **Who counts the Rounds:** a chase does at each step (single Rounds while a ship burns or is going down). A fight on a map
-  does for the ship whose deck it is and the one alongside. Else you: `sail {op: "round", boat: ["<ship>", "<ship>"], rounds: N}`.
+  does for the ship whose deck it is and the one alongside. Else you: `sail {op: "round", boat: ["<ship>", "<ship>"], rounds: N}`,
+  one at a time while a ship burns or was told she goes down.
 - **Bailing:** `{op: "bail", boat, hands: N}`: ten Rounds, a Strength Test a hand by code. Whoever bails does nothing else. A PC:
   Bail on their panel where they stand on a map, else `> Test for <PC>: Strength, Challenging, bailing <ship>`. Ten Rounds each.
 - **A hole stopped:** `> Test for <PC>: Trade (Boatbuilding), Difficult, patching <ship>`, twenty minutes; Trade (Carpenter) 10 harder.

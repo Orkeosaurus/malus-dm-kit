@@ -2,7 +2,8 @@
 // are sail-engine.js's and the words sail-lines.js's (both pure, tested); these files are their hands. The map of the parts:
 //   sail.js        the voyage: setting out, a stretch of sailing, a day, the hands and the sea, bearings, what lies ahead, a
 //                  whirlpool, coming in; the DM Helper's command, the rolled tests, the players' panel
-//   sail-boats.js  two boats: a chase, a ramming
+//   sail-boats.js  two boats: a chase, a ramming, a boarding, and what a sea fight's Rounds do to them
+//   boat-sea.js    a small boat of this sea on a battle map (boat.js asks it): her yards by the wind, what lies in her way
 //   sail-table.js  what the parts share: a boat's sheet, the people, dice, a test asked for, the record, the countdown
 //   ship.js        big ships with a crew, and their own parts (Build 2): a crew stands where the hand, the lookout and the
 //                  navigator stand here (CREW in sail-table.js)

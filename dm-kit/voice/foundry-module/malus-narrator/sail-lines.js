@@ -2,6 +2,7 @@
 // Foundry here. sail.js hands in the voyage's record (sail-engine.js setOut) and gets lines back:
 //   - for the DM: statusLine (her prompt and the DM Helper's status), stretchLine (what a stretch of sailing came to),
 //     navLine, weatherLine; the truth of where she is stands only in these
+//   - for the DM of a sea fight: boarding (one ship laid alongside another), and MAP, a small boat of this sea on a battle map (boat-sea.js)
 //   - for the players: card ("At sea" on the panel): what the navigator believes, never what is true
 // Campaign-neutral. Test: tools/test/sail-lines.test.mjs.
 import * as E from "./sail-engine.js";
@@ -94,6 +95,7 @@ export const navLine = (key, change) => `${NAV[key]}${change ? `: ${CHANGE[chang
 
 // ---------------------------------------------------------------- small boats on a battle map (boat-sea.js), ships' Rounds
 const YD = (n) => s(Math.round(n * 10) / 10, "yard");
+const WAY = (n) => (n > 0 ? YD(n) : "no way");
 const LIES = { "head on": "head on", stern: "at the stern", amidships: "amidships" };
 // one ship laid alongside another: what the DM runs now. crews: [{name, crew: {n, words} | null: none signed on}]
 export const boarding = (by, into, crews, sheet) => `${by} lies alongside ${into}, and the two are held together. ${crews.map((x) => `${x.name}: ${x.crew ? `${x.crew.n} hands (${x.crew.words})` : "no crew signed on"}`).join("; ")}. ` +
@@ -101,11 +103,14 @@ export const boarding = (by, into, crews, sheet) => `${by} lies alongside ${into
   `the loser's side losing hands by sail {op: "crew", boat, lost: N}. The fight's Rounds burn and fill both ships; with no fight on a map, sail {op: "round"} does. {op: "board", end: "<why>"} parts them.`;
 export const MAP = {
   // before: with the wind behind her, against: into it, both for the way she goes now
-  pace: (v, { yards, before, against }) => `${v}: ${YD(yards)} a Round at sea${before !== yards || against !== yards ? ` (${YD(before)} before the wind, ${against == null ? "no way" : YD(against)} against it)` : ""}`,
+  pace: (v, { yards, before, against }) => `${v}: ${YD(yards)} a Round at sea${before !== yards || against !== yards ? ` (${WAY(before)} before the wind, ${WAY(against)} against it)` : ""}`,
   noSail: (who, v) => `${who} has no Sail, and nobody without it steers a sailing boat at sea (Sea of Claws): someone else takes the tiller of ${v}, or she is rowed.`,
   becalmed: (v) => `${v} does not move under sail: there is no wind at all. She can be rowed.`,
   storm: (v) => `${v} is battened down in this storm: she drives where the wind takes her, and no hand steers her.`,
   notThatWay: (v, wind, from) => `${v} cannot carry sail across ${wind} from the ${from} or into it: run before it, or row.`,
+  noWayOn: (v, wind, from) => `${v} makes no way against ${wind} from the ${from} as she is: steer across it or before it.`,
+  whyTest: (manoeuvre, broken) => [manoeuvre ? "a Manoeuvre Test at sea" : "at sea", ...(broken ? [`${signed(broken)} for her broken steering`] : [])],
+  striking: (what) => `striking ${what}`, ranInto: (v) => `${v} running into her`, runningInto: (what) => `running into ${what}`,
   shore: "the shore", wall: "what stands there",
   round: (what) => `steering round ${what}`,
   avoidOwed: (who, v, what, yards) => `${who} steers ${v} round ${what}, ${YD(yards)} off as she began: a Manoeuvre Test in their player's window. Failed, she strikes it.`,

@@ -90,10 +90,104 @@ test("Rounds counted at once stop where a ship is warned, and the one that sinks
   const o = await two();
   await act({ op: "hull", boat: o.ours.name, hole: 9 });
   await act({ op: "hull", boat: o.theirs.name, hole: 1 });
-  assert.match(await act({ op: "round", boat: [o.ours.name, o.theirs.name], rounds: 10 }), /^4 Rounds on of the 10, for here a ship is about to go down\. Wave Cog \d+ is going down \(36 of 40\)/);
+  assert.match(await act({ op: "round", boat: [o.ours.name, o.theirs.name], rounds: 10 }), /^4 Rounds on of the 10, for a ship burns or is about to go down: stop here\. Wave Cog \d+ is going down \(36 of 40\)/);
   assert.deepEqual([state(o.ours).sunk, state(o.theirs).fill], [false, 4]);
   assert.match(await act({ op: "round", boat: [o.ours.name, o.theirs.name], rounds: 3 }), /^1 Round on of the 3.*Wave Cog \d+ goes down/);
   assert.deepEqual([state(o.ours).sunk, state(o.theirs).fill], [true, 5]);
+});
+
+test("the clock does not count again the water a chase or a fight on a map has counted, however many Rounds it took", async () => {
+  const o = await two({ t: 90 });
+  await act({ op: "hull", boat: o.ours.name, hole: 1 });
+  await chaseOf(o, { distance: 90, water: 1000, reach: 1 });
+  for (let i = 0; i < 4; i++) await act({ op: "chase" });
+  assert.equal(state(o.ours).fill, 50);
+  await act({ op: "chase", end: true });
+  const pass = async (minutes) => { game.time.worldTime += 60 * minutes; await fire("updateWorldTime"); await wait(); return state(o.ours).fill; };
+  assert.equal(await pass(8), 50, "fifty Rounds are five hundred seconds");
+  assert.equal(await pass(2), 51);
+  const deck = scene("Her deck"), hand = token(deck, actor("Corsair"), 700, 500);
+  game.scenes.active = deck;
+  await Boat.moor(deck.id, o.ours, { x: 500, y: 500 });
+  const c = combat(deck, [hand]);
+  for (let r = 2; r <= 13; r++) { c.round = r; await fire("updateCombat", c, { round: r }); await wait(); }
+  assert.equal(state(o.ours).fill, 63);
+  game.combats.length = 0;
+  assert.equal(await pass(2), 63);
+});
+
+test("half full, a ship goes slower in the chase she is in", async () => {
+  const o = await two();
+  for (const b of [o.ours, o.theirs]) b.system.details.move.sail.value = 10;
+  npc = Array(20).fill(PASS);
+  await act({ op: "hull", boat: o.ours.name, hole: 2 });
+  assert.match(await chaseOf(o), /After 10 Rounds they are 400 yards apart/);   // by the Move she had as they began this step
+  assert.match(await act({ op: "chase" }), /After 20 Rounds they are 300 yards apart/, "20 of 40 in her: Move 9 against 10, ten Rounds");
+});
+
+test("a ship whose rigging goes in a chase makes no way from then on, and none starts one under sail", async () => {
+  const o = await two();
+  npc = Array(20).fill(PASS);
+  assert.match(await chaseOf(o, { distance: 60 }), /After 10 Rounds they are 600 yards apart/);
+  o.ours.flags.world.malusBoat = { torn: true };
+  assert.match(await act({ op: "chase" }), /After 20 Rounds they are 400 yards apart/);
+  await act({ op: "chase", end: true });
+  assert.match(await chaseOf(o), /Refused: Wave Cog \d+ makes no way under sail: her sail and rigging are gone/);
+});
+
+test("Rounds are counted one at a time while a ship burns, and her hands' bailing burns no ten Rounds of her away", async () => {
+  const o = await two();
+  await act({ op: "hull", boat: o.ours.name, fire: 3, hole: 1 });
+  die(5, 1, 5, 1);
+  assert.match(await act({ op: "round", boat: o.ours.name, rounds: 10 }), /^1 Round on of the 10, for a ship burns or is about to go down: stop here/);
+  assert.equal(wounds(o.ours), 87);
+  api.test.dice = [3];
+  assert.match(await act({ op: "bail", boat: o.ours.name, hands: 1 }), /1 hands? of .* bail/);
+  assert.equal(wounds(o.ours), 87);
+  assert.match(await act({ op: "bail", boat: o.ours.name, hands: 1 }), /Refused: the hands of .* are bailing already: 10 Rounds to go/);
+});
+
+test("with her steering broken a ship's Helm rolls at -30, and nobody else of her crew", async () => {
+  const o = await two();
+  o.ours.flags.world.malusBoat = { rudderless: true };
+  api.test.dice = [40, 40, 40, 40];
+  const [ours, theirs] = (await chaseOf(o)).split("\n").slice(1);
+  assert.match(ours, /Deckhand \+2 .*Helm -1:/, "40 against 65, and against 35");
+  assert.match(theirs, /Deckhand \+2 .*Helm \+2:/);
+});
+
+test("a boarding holds two ships together until one is gone: no chase of theirs, and nobody lies alongside a wreck", async () => {
+  const o = await two();
+  await act({ op: "board", by: o.theirs.name, into: o.ours.name });
+  assert.match(await chaseOf(o), /Refused: .* lies alongside .*: \{op: "board", end: "<why>"\} first/);
+  o.theirs.flags.world.malusBoat = { sunk: true };
+  assert.equal(api.line("campaign"), "");
+  assert.equal(api.alongside(o.ours), null);
+  assert.match(await act({ op: "board", end: true }), /Refused: no ship is being boarded/);
+  const o2 = await two();
+  assert.match(await act({ op: "board", by: o2.theirs.name, into: o.ours.name }), /lies alongside/);
+});
+
+test("who fights on the other ship's deck does not go down with their own", async () => {
+  const o = await two(), tom = actor("Tom Deckhand", { type: "character", owners: ["u1"] }), ann = actor("Ann Below", { type: "character", owners: ["u2"] });
+  o.ours.flags.world.malusVoyage = { boat: o.ours.name, aboard: [tom.id, ann.id], heading: "east", wind: "west", how: "sail", weather: { rain: "none", heat: "mild", sight: "clear", wind: "light" } };
+  const deck = scene("Their deck");
+  game.scenes.active = deck;
+  await Boat.moor(deck.id, o.theirs, { x: 500, y: 500 });
+  token(deck, tom, 700, 500);
+  await act({ op: "board", by: o.ours.name, into: o.theirs.name });
+  o.ours.flags.world.malusBoat = { holes: [30], fill: 39, warned: true };
+  const line = await act({ op: "round" });
+  assert.match(line, /goes down/);
+  assert.match(line, /Ann/);
+  assert.doesNotMatch(line, /Tom/, "they stand on the other ship");
+  const o2 = await two(), deck2 = scene("Her deck now");
+  game.scenes.active = deck2;
+  await Boat.moor(deck2.id, o2.theirs, { x: 500, y: 500 });
+  token(deck2, tom, 700, 500);
+  await act({ op: "board", by: o.theirs.name, into: o2.theirs.name });
+  o2.theirs.flags.world.malusBoat = { holes: [30], fill: 39, warned: true };
+  assert.match(await act({ op: "round", boat: o2.theirs.name }), /goes down\. In the water: Tom/, "who stands on the deck of the one that sinks is in the water with her");
 });
 
 test("a crew bails: ten Rounds of it, a Strength Test a hand, each positive SL out of her; in a chase not again before ten more", async () => {

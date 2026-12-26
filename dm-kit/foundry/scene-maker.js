@@ -525,7 +525,8 @@ async function moorBoat(scene, rec, name) {
   const boats = globalThis.MalusBoat, spec = globalThis.MalusVehicle?.engine?.craftNamed?.(name) ?? null;
   if (!boats?.moor) return "boat: the Malus Narrator module is not loaded in this window (F5), so she has no marker";
   if (spec && !spec.deck) return boats.engine.B.notDeck(name);
-  const ship = spec ? null : globalThis.MalusSail?.boat?.(name, SPACE) ?? null;   // a ship of the sea, by her own sheet: a boarding (#132)
+  // a ship of the sea, or a river barge that is out at sea, by her own sheet: a boarding (#132)
+  const hers = globalThis.MalusSail?.boat?.(spec?.sheet ?? name, SPACE) ?? null, ship = hers && (!spec || hers.flags?.world?.malusVoyage) ? hers : null;
   const got = ship ? { actor: ship } : await castActor(name);
   if (got.error) return `boat: ${got.error}`;
   const at = (marksOf(scene, rec)?.spots ?? []).find(s => s.kind === "tiller" || /\btiller\b/i.test(s.name ?? "")), p = at ? fromImage(scene, at.at) : namedPoint(scene, rec, "centre").p, gs = dims(scene).size, sq = n => isSquare(scene) ? Math.floor(n / gs) * gs : Math.round(n - gs / 2);

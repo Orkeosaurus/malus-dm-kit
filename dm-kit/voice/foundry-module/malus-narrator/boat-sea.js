@@ -10,6 +10,7 @@
 // The rules are sail-engine.js's, the words sail-lines.js's (MAP), both pure. It runs in every window that judges a move, and in the
 // table GM's for the Test. Campaign-neutral. Tests: tools/test/boat-sea.test.mjs; PC step: dm-kit/build-test/sailing/test-sea-map.mjs.
 import * as S from "./sail-engine.js";
+import { STEERLESS } from "./boat-engine.js";
 import { MAP } from "./sail-lines.js";
 import * as Aboard from "./aboard.js";
 import * as Land from "./vehicle.js";
@@ -35,10 +36,12 @@ const moveBy = (v, how, at, pct = 0) => S.speedFor({ m: hullOf(v.actor, how, at.
 const windTo = (at, how, way) => { const e = S.windEffect(at.v.weather.wind, S.windOn(way, at.v.wind).rel, how); return { pct: e.tack ? 0 : e.pct, no: e.batten || e.becalmed }; };
 // what she makes in a Round in slack wind, in yards, as boat-engine.js paceOf gives it
 export const pace = (v, how, at) => ({ walk: r1(S.yardsFor(moveBy(v, how, at))) });
+// (a way on which it leaves her nothing is refused before this counts, notThatWay; the yards of a move are divided by it)
+const LEAST = 0.1;
 // the wind's share in a move from one point to another, as the river's current has it
 export function flow(v, how, from, to, at) {
   const way = S.wayTo(from, to), still = moveBy(v, how, at), w = way ? windTo(at, how, way) : null;
-  return w && !w.no && still > 0 ? moveBy(v, how, at, w.pct) / still || 1 : 1;
+  return w && !w.no && still > 0 ? Math.max(LEAST, moveBy(v, how, at, w.pct) / still) : 1;
 }
 export function paceWords(v, how, at, name) {
   const by = (way) => { const w = windTo(at, how, way); return w.no ? null : r1(S.yardsFor(moveBy(v, how, at, w.pct))); }, from = at.v.wind;
@@ -58,8 +61,9 @@ export function stuck(v, how, at) {
 }
 // a way she is steered under sail that the wind forbids -> the line | ""
 export function notThatWay(v, how, points, at) {
-  const legs = points.slice(1).map((p, i) => S.wayTo(points[i], p)).filter(Boolean);
-  return legs.some((way) => windTo(at, how, way).no) ? MAP.notThatWay(v.name, S.WIND_NAME[at.v.weather.wind], at.v.wind) : "";
+  const legs = points.slice(1).map((p, i) => S.wayTo(points[i], p)).filter(Boolean).map((way) => windTo(at, how, way)), wind = S.WIND_NAME[at.v.weather.wind];
+  if (legs.some((w) => w.no)) return MAP.notThatWay(v.name, wind, at.v.wind);
+  return legs.some((w) => !(moveBy(v, how, at, w.pct) > 0)) ? MAP.noWayOn(v.name, wind, at.v.wind) : "";
 }
 
 // ---------------------------------------------------------------- the Boat Handling Test at sea
@@ -67,8 +71,8 @@ export function notThatWay(v, how, points, at) {
 // the weather where onDeck does not count it, the strait, what is broken
 export function helm(r, who, at, { manoeuvre = true } = {}) {
   const as = { hand: { id: who.actor.id }, hands: r.rowers.map((t) => ({ id: t.actor.id })), how: r.how, weather: at.v.weather, strait: at.v.strait, snagged: !!at.own?.snagged };
-  const h = handSpec(r.a, as, { manoeuvre }), wet = weatherOn(who.actor, h.skill, at.v), broken = r.state.rudderless ? -30 : 0;
-  return { skill: h.skill, modifier: h.modifier + wet.modifier + broken, slBonus: h.slBonus + wet.slBonus, why: [manoeuvre ? "a Manoeuvre Test at sea" : "at sea", ...(broken ? ["-30 for her broken steering"] : [])] };
+  const h = handSpec(r.a, as, { manoeuvre }), wet = weatherOn(who.actor, h.skill, at.v);
+  return { skill: h.skill, modifier: h.modifier + wet.modifier, slBonus: h.slBonus + wet.slBonus, why: MAP.whyTest(manoeuvre, r.state.rudderless ? STEERLESS : 0) };
 }
 
 // ---------------------------------------------------------------- something in the way
@@ -102,7 +106,7 @@ async function avoided(v, p, by, result, move) {
 async function strikes(v, by, move) {
   const t = by.id ? v.parent.tokens.get(by.id) : null;
   if (t) return meet(v, t, { move, glancing: true });
-  const h = S.hazard("shallows"), lines = [await Hull.hit(v.actor, { damage: S.collide({ from: { m: move }, into: { rating: h.rating } }).from.damage, loc: "hull", why: `striking ${by.name}` })];
+  const h = S.hazard("shallows"), lines = [await Hull.hit(v.actor, { damage: S.collide({ from: { m: move }, into: { rating: h.rating } }).from.damage, loc: "hull", why: MAP.striking(by.name) })];
   const n = await throwOpen("1d100", "Aground?", v.name), yes = n <= h.ground;
   lines.push(Boat.B.groundRoll(n, h.ground, yes));
   if (yes) lines.push(await Hull.ground(v.actor, { damage: 0 }));
@@ -118,7 +122,7 @@ export async function meet(v, target, { move, by = null, against = null, glancin
   const side = (t, m) => { const h = Land.isBoat(t) ? hullOf(t.actor, Boat.howOf(t) ?? "oars") : null; return h ? { m, t: h.t, w: h.w, ram: h.ram } : { m, rating: ratingOf(t) }; };
   const steer = [[by, "worse"], [against, "softer"]].filter(([x]) => x?.ok).map(([x, want]) => ({ sl: x.sl, want })), going = boat && gaitOf(target) ? moveOf(target) : 0;
   const r = S.collide({ from: side(v, move), into: side(target, going), headOn: lie === "head on", struck: lie, away: lie === "stern", steer }), lines = [MAP.lies(lie)];
-  for (const [t, hit, why] of [[target, r.into, `${v.name} running into her`], [v, r.from, `running into ${target.name}`]]) {
+  for (const [t, hit, why] of [[target, r.into, MAP.ranInto(v.name)], [v, r.from, MAP.runningInto(target.name)]]) {
     const h = Land.isBoat(t) ? hullOf(t.actor, Boat.howOf(t) ?? "oars") : null;
     if (!hit.damage) lines.push(h?.ram ? MAP.spared(t.name) : "");
     else lines.push(h ? await Hull.hit(t.actor, { damage: hit.damage, ap: hit.ap ? hit.ap + (Number(Land.specOn(t).ap) || 0) : null, loc: "hull", why }) : await hurt(t, `${hit.damage}, roll, the collision`));

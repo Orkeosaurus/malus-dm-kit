@@ -20,8 +20,8 @@ import { DIFFICULTY, d100Result, difficultyKey } from "./tests-engine.js";
 import { isPC } from "./party.js";
 import { currentPC } from "./panel.js";
 import { CREW, G, SOCKET, TEST, TS, actorOf, ask, away, boatsAtSea, esc, findBoat, first, goesBy, hullOf, hullState, inTurn, lc, list, loreOf, person, plays, post, recordFor, refuse, roll, rolls, say, spaceOf, tableGM, voyageOf } from "./sail-table.js";
-import { inChase, passRounds } from "./sail-boats.js";
-import { B as BOAT, BAIL_ROUNDS, bailWait, shipsBy } from "./boat-engine.js";
+import { alongside, inChase, passRounds } from "./sail-boats.js";
+import { B as BOAT, BAIL_ROUNDS, STEERLESS, bailWait, pressing, shipsBy } from "./boat-engine.js";
 import { CREWTEST, ORDINARY, SHIP, SHIP_ASK, bandOf, copy, crewHand, crewJobs, crewOf, crewSkill, handsOf, jobSkill, jobSkills, keepShip, moodOf, sealedOf, shipOf, signOn, vitalOf, wrongJob } from "./ship-table.js";
 import { DAY_OPS, afterDays, dayOf, daysGone, landfall, putOut, weekRolled } from "./ship-days.js";
 import { GUN_OPS, afterFire, gunsLine, loadRolled, strike, trimOf } from "./ship-guns.js";
@@ -95,13 +95,14 @@ function take(e, roles, guns) {
   e.roles = jobs;
 }
 // ---------------------------------------------------------------- op bail: her hands at the water, ten Rounds of it, a Test each
-// Where nothing else counts her Rounds (a chase, a boarding, a fight on a map) these ten pass here, and the sea comes in meanwhile
+// Where nothing else counts her Rounds (a chase, a boarding, a fight on a map) these ten pass here, and the sea comes in meanwhile;
+// not while she burns or was told she goes down: those Rounds are counted one by one (op round)
 async function bailOp(space, a) {
-  const boat = shipFor(a, space), s = shipOf(boat), all = handsOf(s), n = Math.min(all, Math.trunc(Number(a.hands)) || 0), B = globalThis.MalusBoat, st = hullState(boat), T = globalThis.MalusSail;
+  const boat = shipFor(a, space), s = shipOf(boat), all = handsOf(s), n = Math.min(all, Math.trunc(Number(a.hands)) || 0), B = globalThis.MalusBoat, st = hullState(boat);
   if (!B?.crewBails) throw refuse("the Malus Narrator module is not loaded in this window: press F5 there.");
   if (n < 1) throw refuse(`how many of her ${all} hands bail? hands: N. Someone with a name bails by their own test line: Strength, Challenging, "bailing ${boat.name}".`);
   if (st.sunk || (!(st.fill > 0) && !shipsBy(st, true))) throw refuse(st.sunk ? `${boat.name} has gone down.` : `${boat.name} ships no water.`);
-  const counted = inChase(space, boat) || T?.alongside?.(boat) || B.inFight(boat), wait = bailWait(st), lines = [];
+  const counted = inChase(space, boat) || alongside(boat) || B.inFight(boat) || pressing(st), wait = bailWait(st), lines = [];
   if (counted && wait) throw refuse(BOAT.crewBailTired(boat.name, wait));
   if (!counted) lines.push(...await passRounds([boat], BAIL_ROUNDS));
   if (hullState(boat).sunk) return lines.join(" ");
@@ -131,6 +132,7 @@ const STEP_KIND = { handle: "progress", push: "progress", tack: "manoeuvre", bat
 // the voyage's code asks the crew as it would ask one hand (sail-table.js ask)
 const askCrew = (p, spec, data, v) => crewTest(G().actors.get(p.crew), { kind: STEP_KIND[data.step] ?? "progress", difficulty: spec.difficulty, modifier: spec.modifier ?? 0, why: spec.why, secret: !!spec.hidden, then: data, v, yards: data.yards,
   adds: [{ why: "the ship and the sea", sl: spec.slBonus ?? 0 }] }).catch((e) => { if (e?.refused) return { state: "refused", why: e.message }; throw e; });
+const HANDLING = ["progress", "chase", "manoeuvre"];   // the Boat Handling of a crew: with her steering broken, the Helm's roll is the harder
 // o: {kind, difficulty, modifier: on every roll, only: {role: a modifier on that job's roll alone}, yards: how far the target is, guns: "powder" | "bow", what a Gunner serves, adds: [{why, sl}] on the sum, why, secret: the sum is the DM's alone, then:
 // what the sum goes to, v: the voyage's record} -> {state: "owed", names} | {state: "rolled", result: {sl, ok, text}}
 export async function crewTest(boat, o) {
@@ -143,7 +145,7 @@ export async function crewTest(boat, o) {
   const people = s.people.filter((p) => !away(p)).map((p) => ({ ...p, roles: p.roles.filter((r) => can(p, r)), pc: isPC(actorOf(p)) }));
   const parts = S.whoRolls(o.kind, { people, crew: crewJobs(s, o.guns) });
   if (!parts.length) throw refuse(`nobody aboard ${boat.name} has a job this test asks for (${S.TESTS[o.kind].roles.map(W.roleName).join(", ")}): the players choose theirs, sail {op: "crew", jobs: {"<name>": "Helm"}} sets an NPC's.`);
-  const t = { id: rid(), kind: o.kind, difficulty: o.difficulty ?? "challenging", modifier: o.modifier ?? 0, only: o.only ?? {}, yards: o.yards ?? null, guns: o.guns ?? null, why: o.why ?? S.TESTS[o.kind].name, secret: !!o.secret, vital: vitalOf(boat, o.kind), then: o.then ?? null, space: spaceOf(boat),
+  const t = { id: rid(), kind: o.kind, difficulty: o.difficulty ?? "challenging", modifier: o.modifier ?? 0, only: { ...(HANDLING.includes(o.kind) && hullState(boat).rudderless ? { helm: STEERLESS } : {}), ...(o.only ?? {}) }, yards: o.yards ?? null, guns: o.guns ?? null, why: o.why ?? S.TESTS[o.kind].name, secret: !!o.secret, vital: vitalOf(boat, o.kind), then: o.then ?? null, space: spaceOf(boat),
     adds: [...(o.adds ?? []), { why: "short hands", sl: short.sl }, { why: "Morale", sl: band?.crew ?? 0 }].filter((x) => x.sl), bare: short.bare, captain: band?.captain ?? 0, rolls: [], wait: [], due: null };
   const dice = [];
   for (const p of parts) {

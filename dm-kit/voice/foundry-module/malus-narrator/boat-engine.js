@@ -8,7 +8,7 @@
 //   - the panel's buttons, and the lines the table and the DM's digest hear (what a wrong call gets back stands where it is read)
 // A boat's state lies on its sheet, world.malusBoat (stateOf). A boat's lines call it "she", as the river does.
 
-export const BUILD = "boats #131 B3, at sea #132 B3 2026-12-26 a";
+export const BUILD = "boats #131 B3, at sea #132 B3 2026-12-26 b";
 export const FLAG = "malusBoat";
 const num = (v, d = 0) => (Number.isFinite(Number(v)) ? Number(v) : d);
 const r1 = (n) => Math.round(num(n) * 10) / 10;
@@ -165,7 +165,6 @@ export const turnsIn = (st) => (st.fill > 0 ? Math.ceil(st.fill / st.rate) : 0);
 export const AGROUND = 12;           // Damage as she strikes
 export const PATCH_MINUTES = 20, BAIL_ROUNDS = 10;
 export const patchCosts = (d10) => Math.max(0, num(d10) - 4);       // Wounds, when a patch gives (DotR)
-// Bailing: ten Rounds' work, then a Challenging (+0) Strength Test; each SL takes one off (SoC)
 // a ship's hands may bail again after ten Rounds of it -> the Rounds still to go
 export const bailWait = (st) => (st.crewBail === null ? 0 : Math.max(0, BAIL_ROUNDS - (st.rounds - num(st.crewBail))));
 // how many Rounds of a fight may be counted at once: up to the one that brings her warning, and then the one that sinks her alone
@@ -175,6 +174,7 @@ export function roundsUntil(st, t) {
 }
 // she is burning, or was told she goes down next: a sea fight goes on a Round at a time
 export const pressing = (st) => !st.sunk && (ablazeIn(st.fires) > 0 || (st.warned && shipsBy(st, true) > 0));
+// Bailing: ten Rounds' work, then a Challenging (+0) Strength Test; each SL takes one off (SoC)
 export const bailed = (fill, { ok, sl = 0 } = {}) => Math.max(0, num(fill) - (ok ? Math.max(0, num(sl)) : 0));
 
 // ---------------------------------------------------------------- the pace on a map
@@ -196,6 +196,7 @@ export function whyStill({ spec, how, state, hands = 1, name }) {
 }
 
 // ---------------------------------------------------------------- the Boat Handling Test (DotR, "Boat Handling")
+export const STEERLESS = -30;        // with her steering broken
 // Sail for whoever has the tiller, Row for the best rower. Nobody with Sail steers by Agility (DotR's own stand-in for the day).
 // man: the sheet's; load: overload's SL; lore: Lore (Riverways); helpers: trained rowers beside the best, up to their Strength
 // Bonus (Core p. 155). wind counts under sail alone. -> {skill | characteristic, modifier, slBonus, why: [words]}
@@ -203,7 +204,7 @@ export function handling({ how = "oars", trained = true, man = 0, load = 0, lore
   const why = [], mods = [], sls = [], add = (to, n, what) => { if (n) { to.push(n); why.push(`${signed(n)}${to === sls ? " SL" : ""} ${what}`); } };
   const w = how === "sail" && wind ? windAt(wind.strength, wind.direction) : null, turns = turnsIn(state);
   add(mods, w?.handling ?? 0, "for the calm");
-  add(mods, state.rudderless ? -30 : how === "sail" && state.torn ? -20 : 0, state.rudderless ? "for her broken steering" : "with no sail");
+  add(mods, state.rudderless ? STEERLESS : how === "sail" && state.torn ? -20 : 0, state.rudderless ? "for her broken steering" : "with no sail");
   add(mods, -10 * turns, "for the water in her");
   add(mods, how === "oars" ? 10 * Math.max(0, Math.min(num(helpers), num(cap))) : 0, "for the other rowers");
   add(sls, num(man), "for how she handles");

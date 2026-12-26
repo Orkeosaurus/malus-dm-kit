@@ -745,7 +745,7 @@ async function boats(scene, calls) {
       getTokenDocument: async () => ({ toObject: () => ({ name: d.name, width: d.prototypeToken.width, height: d.prototypeToken.height, actorId: id, flags: {} }) }) });
     game.actors.push(a); return a; } };
 }
-const noBoats = () => { for (const k of ["MalusVehicle", "MalusBoat", "MalusAboard", "Actor"]) delete globalThis[k]; };
+const noBoats = () => { for (const k of ["MalusSail", "MalusVehicle", "MalusBoat", "MalusAboard", "Actor"]) delete globalThis[k]; };
 
 test("cast: a row boat is the Sea of Claws' Rowboat and goes on the water; a barge is a map of her own, and nothing is placed (#131 Build 3)", async () => {
   const scene = makeScene(); scene.walls = coll([]); world(scene);
@@ -799,5 +799,13 @@ test("open: boat makes the map her deck with her marker at the tiller, and curre
     assert.match(await open({ current: "sideways" }), /current: "sideways" is no way the river runs/);
     await open({ current: "none" });
     assert.equal(scene.flags.world.sceneMaker.current, null);
+    // a barge that is at sea is moored by the sheet that is at sea, not by a new one (sailing #132 Build 3)
+    const hers = game.actors.get("BargeA");
+    hers.flags = { world: { sandbox: true, malusVoyage: { to: "Far Haven" } } };
+    globalThis.MalusSail = { boat: (name) => (name.toLowerCase() === hers.name.toLowerCase() ? hers : null), alongside: () => null };
+    calls.length = 0;
+    globalThis.MalusBoat.moor = async (sc, a) => { calls.push(a.id); return { line: "moored" }; };
+    await open({ boat: "Typical Barge" });
+    assert.deepEqual([calls, game.actors.filter((x) => x.name === "Barge").length], [["BargeA"], 1]);
   } finally { noBoats(); }
 });

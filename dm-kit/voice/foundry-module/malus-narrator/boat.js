@@ -21,7 +21,7 @@ import * as River from "./boat-river.js";
 import * as Sea from "./boat-sea.js";
 import { overlap } from "./aboard-engine.js";
 import { drove, droveOf } from "./move-limit.js";
-import { isBoat, numberIn, skillOf, voyageOf } from "./sail-table.js";
+import { isBoat as isAnyBoat, numberIn, skillOf, voyageOf } from "./sail-table.js";
 
 export const OPS = new Set(["btiller", "boars", "brow", "brest", "bjump", "bbail", "bpull", "bhaul"]);
 export const FAR = 20;               // squares: how far off a boat still finds the water nearest the place she was put
@@ -290,7 +290,7 @@ export const placed = (v) => `${Sea.seaOn(v) ? Sea.placed(v, E.waysOf(Land.specO
 // A ship of the sea (a boarding, sail-boats.js) has the map stand for her deck, and her one sheet is linked, as a player's own boat's is
 // -> {line, id} | {error}
 export async function moor(sceneId, actor, at, { tiller = true } = {}) {
-  const scene = G().scenes.get(sceneId), spec = Land.specOf(actor), sea = !spec && isBoat(actor);
+  const scene = G().scenes.get(sceneId), spec = Land.specOf(actor), sea = !spec && isAnyBoat(actor);
   if (!scene || !(spec?.deck || sea)) return { error: B.notDeck(actor?.name ?? "that") };
   const own = sea || !!Land.flagOf(actor).owner || !!voyageOf(actor), here = [...scene.tokens].filter((t) => t.actorId === actor.id), down = own ? stateOf(actor).sunk && actor : here.find((t) => stateOf(t.actor).sunk);
   if (down) return { error: B.sunk(down.name) };

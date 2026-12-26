@@ -100,6 +100,14 @@ test("no wind, a storm, a Strong Gale across her, and nobody with Sail: each say
   assert.notEqual(await drag(riki, o.v, { x: 900, y: 1500 }), false, "anyone may row");
 });
 
+test("with nothing left of her Move against the wind she does not go that way, and says so", async () => {
+  const { v } = await under("Sodden", { voyage: { last: { sl: -3, push: 0 }, weather: weather("near") } });
+  v.actor.flags.world.malusBoat = { fill: 20 };
+  assert.match(V.paceWords(v), /no way against it/);
+  assert.equal(await drag(dustin, v, { x: 400, y: 1500 }), false);
+  assert.match(V.test.refused().at(-1).line, /makes no way against a Near Gale from the west/);
+});
+
 test("steered round an island she owes a Manoeuvre Test by how far off it lay; failed, she strikes the shore", async () => {
   const { v } = await under("Island", { water: ROUND_AN_ISLAND, at: [900, 400], voyage: { weather: weather("strong") , wind: "west" } });
   v.actor.flags.world.malusVoyage.weather.wind = "light";

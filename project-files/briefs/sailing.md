@@ -253,6 +253,15 @@ its Rounds; a list of any map with a deck or a ship in every installed pack. The
 - `round` stops at the Round a ship is warned, however many were asked for, so nobody is told too late.
 - A chase's step stays ten Rounds while a ship only fills: whoever would sink in it is warned at its end and has one Round more.
 - The PC tests on water share `dm-kit/build-test/vehicles/boat-lib.mjs`, taken out of `test-boats.mjs`.
+- What the two reviews changed (2026-12-26): water is counted up to a game time (`at`), which every Round of a chase, a boarding
+  or a fight on a map pushes on ten seconds, so the clock's next minutes never count it twice; a ship's Move in a chase is her
+  sheet's at each step (half full, dismasted); a burning ship's Rounds go one by one, and bailing in her passes no ten Rounds;
+  a boarding ends with either ship, and no chase starts between two that are held together; who goes down with a ship is who stands on
+  her: not a boarder on the other deck, and whoever is on the deck of the one that sinks; a barge at sea is moored by her own sheet.
+- Broken by a Critical (`torn`, `oarless`, `rudderless`), a boat is so on a voyage, in a chase and on a map alike: no way under sail,
+  none at the oars, -30 on Boat Handling (in a Crew Test on the Helm's roll alone).
+- `hull {hole: N}` and `{fire: N}` on the DM's word were not asked for: they are there for what the story does to a ship (a torch, a
+  rock), since only guns and Criticals would make either otherwise.
 
 ## Build 1 as built (2026-12-23, branch claude/project-thread-p45e80)
 

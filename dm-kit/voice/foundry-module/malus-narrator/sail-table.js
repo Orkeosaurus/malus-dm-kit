@@ -9,7 +9,7 @@ import { isSandboxActor, modeOfSpace } from "./space.js";
 import { gmPC, isPC, playersOf } from "./party.js";
 import { isSkycraft } from "./sky-engine.js";
 import { FLAG as LAND, craftOf, vehicleOf } from "./vehicle-drive.js";
-import { FLAG as STATE, halfFull, stateOf } from "./boat-engine.js";
+import { FLAG as STATE, STEERLESS, halfFull, stateOf } from "./boat-engine.js";
 
 export const FLAG = "malusVoyage";      // on the boat: the voyage under way
 export const FOUL = "malusFoul";        // on the boat: its level of Fouling, which outlasts a voyage
@@ -37,7 +37,7 @@ export const TEST = { dice: [], wait: 4000, hold: 20000, force: (dice, atTable =
 let chain = Promise.resolve();
 export const inTurn = (fn) => { const p = chain.then(fn, fn); chain = p.catch(() => {}); return p; };
 // A big ship's crew in a hand's place (ship.js puts its own calls in here, sail.js its rolled): ask(p, spec, data, v) gives a
-// Crew Test, hand(boat) is the crew as one hand, waits(id) names whose parts of one are to come, giveUp(id, step) drops the one
+// Crew Test, hand(boat) is the crew as one hand, count(boat) how many hands she has ({n, words}), waits(id) names whose parts of one are to come, giveUp(id, step) drops the one
 // a step of the voyage waits for; day, days, out, in, shed, line, trim and captainSL are what a crewed ship does beside or
 // instead of a small boat's own
 export const CREW = {};
@@ -54,6 +54,8 @@ export const isBoat = (a) => isVehicle(a) && !isSkycraft({ type: a.type, vehicle
 export const voyageOf = (boat) => boat?.flags?.world?.[FLAG] ?? null;
 // the water in her, by boat-wreck.js's count: half her Toughness of it costs a Move and an SL ("Holed")
 export const hullState = (boat) => stateOf(boat?.flags?.world?.[STATE]);
+// a Critical that took her sail and rigging, or her oars (boat-engine.js breaks): that way she only drifts -> the words | ""
+const lostWay = (boat, how) => { const st = hullState(boat); return how === "sail" && st.torn ? "her sail and rigging are gone" : how === "oars" && st.oarless ? "her oars are gone" : ""; };
 const heavy = (boat) => halfFull(hullState(boat), numberIn(boat?.system?.characteristics?.t) ?? 0);
 // Her sheet's Move for a way of going. A boat made with the Death on the Reik Companion's numbers has the river's there, on a
 // quicker scale: at sea she makes the Sea of Claws' own (a Critical that took it leaves her what the sheet says)
@@ -79,11 +81,11 @@ export function dwarfSteam(boat) {
 // voyage, or another boat of this table is
 export function hullOf(boat, how, v = voyageOf(boat)) {
   const sys = boat?.system ?? {}, d = sys.details ?? {}, st = sys.status ?? {}, mv = d.move ?? {};
-  const base = sheetMove(boat, how, !!v || !!seaHere(spaceOf(boat))), wet = heavy(boat) ? 1 : 0;
+  const base = lostWay(boat, how) ? 0 : sheetMove(boat, how, !!v || !!seaHere(spaceOf(boat))), wet = heavy(boat) ? 1 : 0;
   const steam = dwarfSteam(boat), trim = CREW.trim?.(boat) ?? { m: 0, man: 0, handling: 0 };   // a big ship's guns all on one side
   const load = E.overload(numberIn(st.encumbrance?.current), numberIn(st.carries?.max) ?? numberIn(st.encumbrance?.max));
   const foul = E.fouling(boat?.flags?.world?.[FOUL]), snag = v?.snagged ? E.snagged(d.size?.value ?? "sml") : { man: 0, m: 0 };
-  return { base, m: Math.max(0, (base ?? 0) + load.m + foul.m + snag.m + trim.m - wet), man: (numberIn(d.man) ?? 0) + load.man + foul.man + snag.man + trim.man, handling: foul.handling + trim.handling - wet, unfit: load.unfit,
+  return { base, m: !base ? 0 : Math.max(0, base + load.m + foul.m + snag.m + trim.m - wet), man: (numberIn(d.man) ?? 0) + load.man + foul.man + snag.man + trim.man, handling: foul.handling + trim.handling - wet, unfit: load.unfit,
     t: numberIn(sys.characteristics?.t) ?? 0, tb: numberIn(sys.characteristics?.t?.bonus) ?? Math.floor((numberIn(sys.characteristics?.t) ?? 0) / 10),
     w: numberIn(st.wounds) ?? 0, max: numberIn(st.wounds?.max) ?? 0, enc: numberIn(st.encumbrance?.current) ?? 0,
     crew: numberIn((how === "oars" ? mv.oars : how === "engine" && numberIn(mv.custom) ? mv.custom : mv.sail)?.crew) ?? steam?.crew ?? null, dwarf: isDwarf(boat),
@@ -95,10 +97,11 @@ export function noWay(boat, how) {
   if (hullOf(boat, how).base) return "";
   const by = (x) => (x === "oars" ? "at the oars" : x === "sail" ? "under sail" : "for that"), hurts = [...(boat?.items ?? [])].filter((i) => i.type === "critical").map((i) => i.name);
   const other = ["sail", "oars"].find((x) => x !== how && hullOf(boat, x).base);
-  return `${boat.name}'s sheet gives no Move ${by(how)}${hurts.length ? ` (on it: ${hurts.join(", ")})` : ""}${other ? `. ${by(other)[0].toUpperCase()}${by(other).slice(1)} she has ${hullOf(boat, other).base}: how: "${other}"` : ""}.`;
+  const lost = lostWay(boat, how);
+  return `${lost ? `${boat.name} makes no way ${by(how)}: ${lost}` : `${boat.name}'s sheet gives no Move ${by(how)}`}${hurts.length ? ` (on it: ${hurts.join(", ")})` : ""}${other ? `. ${by(other)[0].toUpperCase()}${by(other).slice(1)} she has ${hullOf(boat, other).base}: how: "${other}"` : ""}.`;
 }
 // how she goes when nobody says: "all Dwarf ships are steam powered" and "not dependent on the wind" (their Longship is the one of old)
-export const goesBy = (boat) => (dwarfSteam(boat) ? "engine" : hullOf(boat, "sail").base ? "sail" : "oars");
+export const goesBy = (boat) => (dwarfSteam(boat) ? "engine" : hullOf(boat, "sail").base || !hullOf(boat, "oars").base ? "sail" : "oars");
 // Damage to the hull: boat.js's way when it is there (its Criticals, holes and sinking), else the Wounds alone
 export async function hurt(boat, damage, { ap = 0, loc = "hull", why = "", crit = false } = {}) {
   if (globalThis.MalusBoat?.hit) return String(await globalThis.MalusBoat.hit(boat, { damage, ap, loc, why, crit }));
@@ -212,10 +215,10 @@ export const noSail = (p, how) => how === "sail" && !!actorOf(p) && !trained(act
 export function handSpec(boat, v, { manoeuvre = false, push = false, sea = true } = {}) {
   const a = actorOf(v.hand), h = hullOf(boat, v.how, v), skill = E.handlingSkill(v.how, { dwarf: h.dwarf }), rough = manoeuvre && E.isRough(v.weather.wind) ? -10 : 0;
   const slBonus = (push ? 0 : h.handling + (E.strait(v.strait)?.sl ?? 0)) + (manoeuvre ? h.man : 0);
-  if (v.hand.crew) return { skill, modifier: rough, slBonus };   // each hand's own lore is theirs in the Crew Test
+  if (v.hand.crew) return { skill, modifier: rough, slBonus };   // each hand's own lore is theirs in the Crew Test, a broken tiller the Helm's alone (ship.js)
   const helpers = v.hands.filter((p) => p.id !== v.hand.id && trained(actorOf(p), skill)).length;
   const cap = a ? Number(a.system?.characteristics?.[v.how === "oars" ? "s" : "ag"]?.bonus) || 0 : 1;
-  const modifier = (push || !sea ? 0 : E.oceanBonus(a ? loreOf(a) : 0)) + 10 * Math.min(helpers, cap) + rough;
+  const modifier = (push || !sea ? 0 : E.oceanBonus(a ? loreOf(a) : 0)) + 10 * Math.min(helpers, cap) + rough + (!push && hullState(boat).rudderless ? STEERLESS : 0);
   return { skill: a ? skillOf(a, skill)?.name ?? skill : skill, modifier, slBonus };
 }
 // What a rolled test belongs to. The DM's macro runs in the hidden Claude login and the test lands in the table GM's

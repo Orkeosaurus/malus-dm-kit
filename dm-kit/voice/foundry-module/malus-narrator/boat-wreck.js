@@ -54,12 +54,15 @@ function tokenOf(a) {
   return on(G().scenes.active) ?? [...G().scenes].map(on).find(Boolean) ?? null;
 }
 // who is on her: on a journey, whom the rig or her sheet names (by their token, where they sit in her on a map too); on a map, those
-// aboard; at sea, the voyage's -> [tokens, or {actor, name}]
+// aboard; at sea, the voyage's, but whoever has a token on her own deck (there: aboard, or in the water already) or on the deck of
+// the ship she lies alongside -> [tokens, or {actor, name}]
 function folkOf(a, rig) {
-  const v = tokenOf(a), river = v && Land.specOn(v)?.water, on = river ? Boat.aboard(v) : [], far = rig?.people ?? Boat.folkOn(a);
+  const v = tokenOf(a), deck = !!v && Land.isDeck(v), river = v && Land.specOn(v)?.water, on = river || deck ? Boat.aboard(v) : [], far = rig?.people ?? Boat.folkOn(a);
   if (rig?.people || far.length) return far.map((p) => (p.parent ? p : on.find((t) => t.actor?.uuid === p.actor.uuid) ?? p));
-  if (river) return on;
-  return (voyageOf(a)?.aboard ?? []).map((id) => G().actors.get(id)).filter(Boolean).map((x) => ({ actor: x, name: x.name }));
+  if (river && !deck) return on;
+  const other = tokenOf(besideOf(a)), decks = [deck && v, other && Land.isDeck(other) && other].filter(Boolean).map((t) => t.parent);
+  const stands = (id) => decks.some((s) => [...s.tokens].some((t) => t.actorId === id && !K.gone(t)));
+  return [...on, ...(voyageOf(a)?.aboard ?? []).filter((id) => !stands(id)).map((id) => G().actors.get(id)).filter(Boolean).map((x) => ({ actor: x, name: x.name }))];
 }
 const nameOf = (p) => Boat.nameOf(p);
 const her = (a) => tokenOf(a)?.name ?? a.name;
@@ -70,6 +73,8 @@ const onMap = (people) => people.some((p) => p.parent);
 const besideOf = (a) => globalThis.MalusSail?.alongside?.(a) ?? null;
 const inFight = (a) => { const other = besideOf(a); return fightOn(tokenOf(a)?.parent) ?? (other ? fightOn(tokenOf(other)?.parent) : null); };
 const nowOf = (a) => spaceNow(K.spaceOf(a)) ?? (Number(G().time?.worldTime) || 0);
+// the game time her water is counted up to: now, or later when Rounds were counted that the clock has still to pass
+const countedTo = (a) => Math.max(nowOf(a), stateOf(a).at ?? 0);
 const tell = (line, a) => { if (line) Aboard.tell(line, a); };
 const d100 = (flavor, a) => throwOpen("1d100", flavor, her(a));
 
@@ -155,17 +160,17 @@ const showClock = (a, st) => countdown(clockOf(a), st.fill > 0 || st.holes.lengt
 export async function hole(a, rating = 1) {
   const st = stateOf(a), fight = !!inFight(a);
   if (st.sunk) return "";
-  await keep(a, { holes: [...st.holes, Math.max(1, rating)], at: nowOf(a), patched: false });
+  await keep(a, { holes: [...st.holes, Math.max(1, rating)], at: countedTo(a), patched: false });
   await showClock(a, stateOf(a));
   K.drawSoon();
   return B.holed(her(a), toughnessOf(a), fight);
 }
 // n more in her. Nobody goes down unwarned: what would sink her stops one short the first time, and each player aboard is told
 // -> the DM's line ("" when there is nothing new to say)
-async function ships(a, n, fight, rate = fight ? n : 1) {
+async function ships(a, n, fight, rate = fight ? n : 1, at = countedTo(a)) {
   const st = stateOf(a), t = toughnessOf(a), v = her(a), full = st.heeled || st.fill + n >= t, last = full && !st.warned;
   const fill = last ? Math.max(st.fill, t - 1) : Math.min(t, st.fill + n), warned = st.warned || last || fill + rate >= t;   // the next count is the last
-  await keep(a, { fill, rate, at: nowOf(a), warned });
+  await keep(a, { fill, rate, at, warned });
   if (full && !last) return sink(a);
   await showClock(a, stateOf(a));
   if (warned && !st.warned) return B.lastChance(v, fill, t, fight, await warn(a));
@@ -193,7 +198,7 @@ async function minutesPass() {
     if (!E.shipsBy(st, false) || inFight(a)) continue;
     const n = Math.floor((now - (st.at ?? now)) / 60);
     if (st.at === null) await keep(a, { at: now });
-    if (n > 0) tell(await ships(a, n, false), a);
+    if (n > 0) tell(await ships(a, n, false, 1, st.at + 60 * n), a);
   }
 }
 
@@ -436,24 +441,20 @@ async function burnRound(a) {
 
 // ---------------------------------------------------------------- a Round of a fight, and what else happens to her
 const counted = new Map();           // a fight -> the Round it was last counted for
-// n Rounds of her fires and her water -> the DM's lines. What would sink her stops one short the first time (ships)
+const ROUND = 10;                    // seconds
+// n Rounds of her fires and her water -> the DM's lines. What would sink her stops one short the first time (ships). The clock does
+// not count them again when it goes on
 async function pass(a, n) {
-  const lines = [];
+  const lines = [], at = countedTo(a) + ROUND * n;
   for (let i = 0; i < n && E.ablazeIn(stateOf(a).fires) > 0; i++) lines.push(await burnRound(a));
   const rate = E.shipsBy(stateOf(a), true);
-  if (rate) lines.push(await ships(a, n * rate, true, rate));
-  if (!stateOf(a).sunk) await keep(a, { rounds: stateOf(a).rounds + n });
+  if (rate) lines.push(await ships(a, n * rate, true, rate, at));
+  if (!stateOf(a).sunk) await keep(a, { rounds: stateOf(a).rounds + n, at });
   return joined(lines);
 }
 const hurting = (a) => a?.type === "vehicle" && !!a.flags?.world?.[E.FLAG] && !stateOf(a).sunk;
 // n Rounds of a sea fight with no map (sail-boats.js); a fight on a map counts its own -> the DM's lines
-const ROUND = 10;                    // seconds: the clock's next minutes do not count this water again
-export async function rounds(a, n = 1) {
-  if (!hurting(a) || inFight(a)) return "";
-  const line = await pass(a, n);
-  await keep(a, { at: nowOf(a) + ROUND * n });
-  return line;
-}
+export const rounds = async (a, n = 1) => (!hurting(a) || inFight(a) ? "" : pass(a, n));
 // her gun ports opened to fire while she is half full: 1 more this Round ("Holed") -> the DM's line | ""
 export async function ports(a) {
   const st = stateOf(a);
