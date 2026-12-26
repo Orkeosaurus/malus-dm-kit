@@ -108,7 +108,10 @@ test("the clock does not count again the water a chase or a fight on a map has c
   assert.equal(await pass(2), 51);
   const deck = scene("Her deck"), hand = token(deck, actor("Corsair"), 700, 500);
   game.scenes.active = deck;
-  await Boat.moor(deck.id, o.ours, { x: 500, y: 500 });
+  o.ours.prototypeToken = { name: "Wave Cog" };   // the book's name, as a ship renamed on her sheet keeps it
+  const m = await Boat.moor(deck.id, o.ours, { x: 500, y: 500 });
+  assert.equal(deck.tokens.get(m.id).name, o.ours.name, "her marker goes by her sheet's name");
+  assert.ok(m.line.includes(o.ours.name), m.line);
   const c = combat(deck, [hand]);
   for (let r = 2; r <= 13; r++) { c.round = r; await fire("updateCombat", c, { round: r }); await wait(); }
   assert.equal(state(o.ours).fill, 63);

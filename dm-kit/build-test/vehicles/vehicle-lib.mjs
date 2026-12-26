@@ -12,10 +12,11 @@ export const MODULE = path.resolve("dm-kit/voice/foundry-module/malus-narrator")
 export const V = await import(pathToFileURL(path.join(MODULE, "vehicle-drive.js")).href);
 export const AE = await import(pathToFileURL(path.join(MODULE, "aboard-engine.js")).href);
 export const BE = await import(pathToFileURL(path.join(MODULE, "boat-engine.js")).href);
+const SAIL = (await import(pathToFileURL(path.join(MODULE, "sail-engine.js")).href)).BUILD;
 export const argv = process.argv.slice(2), KEEP = argv.includes("--keep");
 export const MODE = "tutorial", S = 100;
 const BRIDGE = "http://127.0.0.1:30777";
-const LOADED = `globalThis.MalusVehicle?.build === ${JSON.stringify(V.BUILD)} && !!globalThis.MalusVehicle.wreck && globalThis.MalusBoat?.build === ${JSON.stringify(BE.BUILD)} && globalThis.MalusFight?.build === ${JSON.stringify(F.BUILD)}`;
+const LOADED = `globalThis.MalusVehicle?.build === ${JSON.stringify(V.BUILD)} && !!globalThis.MalusVehicle.wreck && globalThis.MalusBoat?.build === ${JSON.stringify(BE.BUILD)} && globalThis.MalusSail?.build === ${JSON.stringify(SAIL)} && globalThis.MalusFight?.build === ${JSON.stringify(F.BUILD)}`;
 export const J = (x) => { try { return JSON.stringify(x); } catch { return String(x); } };
 export const first = AE.first;
 // the scene the helpers below read and how many squares it has: the test's first, set by begin(); another by useMap
@@ -164,7 +165,7 @@ export async function begin({ by, scenes, D, H }) {
   } catch (e) { console.log(`FAIL world backup: ${e.message}`); process.exit(1); }
   let here = s0;
   if (!here.loaded) {
-    info(`this login runs vehicles ${here.vehicles ?? "none"}: reloading it`);
+    info(`this login does not run the build these files are (vehicles ${here.vehicles ?? "none"}): reloading it`);
     if (!(await reloadClaude())) { fail("0. the Claude login came back after a reload"); finish(); }
     await inPage(install);
     here = await ev(STATE);
