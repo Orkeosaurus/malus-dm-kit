@@ -8,7 +8,7 @@
 //     asks for tacking gives nothing here: a voyage's stretch is where they tack.
 //   - code never puts her elsewhere: she stands where she was steered, and a failed Test says what she struck on the way.
 // The rules are sail-engine.js's, the words sail-lines.js's (MAP), both pure. It runs in every window that judges a move, and in the
-// table GM's for the Test. Campaign-neutral. Tests: tools/test/boat-sea.test.mjs; PC step: dm-kit/build-test/sailing/test-sailing.mjs.
+// table GM's for the Test. Campaign-neutral. Tests: tools/test/boat-sea.test.mjs; PC step: dm-kit/build-test/sailing/test-sea-map.mjs.
 import * as S from "./sail-engine.js";
 import { MAP } from "./sail-lines.js";
 import * as Aboard from "./aboard.js";
@@ -73,21 +73,21 @@ export function helm(r, who, at, { manoeuvre = true } = {}) {
 
 // ---------------------------------------------------------------- something in the way
 // What lies on the straight line of a move that went round it -> {id, kind, name, yards: how far off it was as she began} | null
-function inTheWay(v, from, to) {
-  const by = Land.roomFor(v, [from, to]).by;
+function inTheWay(v, from, to, lay) {
+  const by = Land.roomFor(v, [from, to], lay).by;
   if (!by || by.kind === "edge") return null;
   const size = K.S_OF(v.parent), per = Number(v.parent.grid?.distance) || 2, n = Math.ceil(Math.hypot(to.x - from.x, to.y - from.y) / (size / 2));
   let free = 0;
   for (let i = 1; i <= n; i++) {
-    const b = Land.roomFor(v, [from, { x: from.x + ((to.x - from.x) * i) / n, y: from.y + ((to.y - from.y) * i) / n }]).by;
+    const b = Land.roomFor(v, [from, { x: from.x + ((to.x - from.x) * i) / n, y: from.y + ((to.y - from.y) * i) / n }], lay).by;
     if (b && b.kind === by.kind && b.id === by.id) break;
     free = i;
   }
   return { id: by.id ?? null, kind: by.kind, name: by.kind === "token" ? by.name : by.kind === "land" ? MAP.shore : MAP.wall, yards: Math.round((free * per) / 2) };
 }
-// after a boat was steered along these points (the table GM's window): the Manoeuvre Test it asks for
-export async function steered(v, path, at) {
-  const d = Aboard.driver(v), by = d && path.length > 1 ? inTheWay(v, path[0], path.at(-1)) : null;
+// after a boat was steered along these points (the table GM's window), lay: how she lay as she began: the Manoeuvre Test it asks for
+export async function steered(v, path, lay, at) {
+  const d = Aboard.driver(v), by = d && path.length > 1 ? inTheWay(v, path[0], path.at(-1), lay) : null;
   if (!by) return;
   const got = await Boat.handle(Boat.rigOn(v), { why: MAP.round(by.name), difficulty: S.avoidAt(by.yards), manoeuvre: true, asker: "boat_avoid", data: { by, move: moveOf(v), sea: at.v.boat } });
   const who = Boat.nameOf(got.who ?? d);

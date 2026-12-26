@@ -67,6 +67,9 @@ export function helpers({ BY }) {
 }
 export const DH = (args) => inPage((args) => window.__sea.DH(args), args, 120000);
 export const sail = async (args) => { const t = await DH({ action: "sail", ...args }); info(`   sail ${J(args)} -> ${t.replace(/\n/g, " | ").slice(0, 900)}`); return t; };
+// a voyage set to what the test needs: {"weather.wind": "light", wind: "west"}
+export const patch = (name, o) => inPage(async ({ name, o }) => { await window.__sea.boat(name).update(Object.fromEntries(Object.entries(o).map(([k, v]) => [`flags.world.malusVoyage.${k}`, v]))); return true; }, { name, o });
+export const CLEAR = { "weather.rain": "none", "weather.sight": "clear", "weather.heat": "mild" };
 export const look = (name) => inPage((n) => window.__sea.look(n), name);
 export const askT = (run, args = null) => ev(`MalusTests.ask(${J(run)}, ${J(args)})`, 30000);
 export const messages = (t0) => inPage((t0) => window.__sea.messages(t0), t0);

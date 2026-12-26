@@ -109,7 +109,7 @@ export const notThatWay = (v, points) => { const at = Sea.seaOn(v); return at ? 
 export const atSea = (v) => !!Sea.seaOn(v);
 export const meetAtSea = Sea.meet;
 // after a move, in a fight or not: what lay in her way at sea (vehicle.js tally)
-export const steered = (v, path) => { const at = Sea.seaOn(v); return at ? Sea.steered(v, path, at) : null; };
+export const steered = (v, path, lay) => { const at = Sea.seaOn(v); return at ? Sea.steered(v, path, lay, at) : null; };
 export const notYours = (v, d) => (d ? `${B.has(d.name, v.name)}` : B.nobodyHas(v.name, E.waysOf(Land.specOn(v))));
 
 // ---------------------------------------------------------------- the Boat Handling Test

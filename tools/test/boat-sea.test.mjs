@@ -1,7 +1,7 @@
 // Tests for small boats at sea on a battle map (sailing #132, Build 3; brief project-files/briefs/sailing.md, "the map half"):
 // malus-narrator/boat-sea.js through boat.js, vehicle.js and vehicle-wreck.js, against the small Foundry (small-foundry.mjs), and
 // what sail-engine.js says of a map. The voyage itself is sail-foundry.test.mjs; the river, boat-foundry.test.mjs. The real Foundry
-// is the PC step's (dm-kit/build-test/sailing/test-sailing.mjs).
+// is the PC step's (dm-kit/build-test/sailing/test-sea-map.mjs).
 import { test, beforeEach } from "node:test";
 import assert from "node:assert/strict";
 import { actor, scene, token, combat, click, drag, as, reset, wait, said, given, rolled, dice, handlers, load, gm, dustin, riki } from "./small-foundry.mjs";
@@ -138,6 +138,19 @@ test("a boat in the way counts the same, a straight course asks for nothing, and
   await drag(dustin, b, { x: 500, y: 2600 }, { x: 3400, y: 2600 }, { x: 3400, y: 1500 });
   assert.equal(given.length, 1, "a river goes by its own rules");
   assert.deepEqual(V.pacesOf(b), { walk: 12 });
+});
+
+test("the way is judged by how she lay as she began: she may come up again behind it and end turned", async () => {
+  const { f, v } = await under("Turned", { at: [1000, 2000] });
+  await V.test.turn(f.id, v.id, "e");
+  await v.update({ x: 1000, y: 2000 }, { malusStack: true, malusMount: true, malusAboard: true, animate: false });
+  const other = token(f, boat("Long Skiff"), 2400, 2000);
+  await V.test.turn(f.id, other.id, "e");
+  await other.update({ x: 2400, y: 2000 }, { malusStack: true, malusMount: true, malusAboard: true, animate: false });
+  await drag(dustin, v, { x: 1000, y: 2800 }, { x: 4000, y: 2800 }, { x: 4000, y: 2000 });
+  assert.equal(V.faceOf(v), "n");
+  assert.equal(given.length, 1, said.join(" | "));
+  assert.deepEqual([given[0].data.by.name, given[0].data.by.yards], ["Long Skiff", 12]);
 });
 
 test("running into a boat at sea is the sea's sum: amidships twice over, each tiller's Test, and hers goes by the same wind", async () => {

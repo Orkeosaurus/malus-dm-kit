@@ -13,16 +13,14 @@
 // clock moves about a day. The campaign's PCs are compared before and after. Prints PASS / FAIL / INFO; exits 1 on a FAIL.
 import { sleep, fail, info, check, ev, inPage, player } from "../fight-engine/fight-lib.mjs";
 import { playerWindow } from "../player-window.mjs";
-import { E, DH, J, argv, askT, atEight, begin, drawnIn, drop, end, learn, look as lookAt, mark, mend, messages, plain, putBoats, sail, seaDice, toHub, told, waitFor } from "./sea-lib.mjs";
+import { CLEAR, E, DH, J, argv, askT, atEight, begin, drawnIn, drop, end, learn, look as lookAt, mark, mend, messages, patch, plain, putBoats, sail, seaDice, toHub, told, waitFor } from "./sea-lib.mjs";
 
 const SKIFF = "zz Test Skiff", ROWBOAT = "zz Test Rowboat", COG = "zz Black Cog", TO = "Far Haven", BY = "sailing test (#132)";
 const look = (name = SKIFF) => lookAt(name);
-const patch = (name, o) => inPage(async ({ name, o }) => { await window.__sea.boat(name).update(Object.fromEntries(Object.entries(o).map(([k, v]) => [`flags.world.malusVoyage.${k}`, v]))); return true; }, { name, o });
 const condition = (id, key) => inPage(({ id, key }) => !!game.actors.get(id).hasCondition(key), { id, key });
 // Fatigued off again, so the next forced die gives the SL it was picked for
 const rested = (id) => inPage(async (id) => { await game.actors.get(id).removeCondition("fatigued"); return true; }, id);
 const sickness = () => inPage((id) => game.actors.get(id).items.some((i) => /sea ?sickness/i.test(i.name)), N.id);
-const CLEAR = { "weather.rain": "none", "weather.sight": "clear", "weather.heat": "mild" };
 
 const start = await begin({ BY });
 const PS = playerWindow({ port: 9347, ready: `globalThis.MalusSail?.build === ${J(E.BUILD)}` }), PN = playerWindow({ port: 9348, ready: `globalThis.MalusSail?.build === ${J(E.BUILD)}` });

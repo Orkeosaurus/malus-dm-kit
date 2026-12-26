@@ -6,7 +6,7 @@
 import * as E from "./sail-engine.js";
 import * as L from "./sail-lines.js";
 import { helperJournalName } from "./space.js";
-import { pressing, shipsBy } from "./boat-engine.js";
+import { pressing, roundsUntil, shipsBy } from "./boat-engine.js";
 import { ASK, CREW, G, TS, ask, away, boatsAtSea, countdown, findBoat, goesBy, handSpec, hullOf, hullState, hurt, lc, noSail, noWay, owes, person, recordFor, refuse, spaceOf, took, voyageOf, whyNot } from "./sail-table.js";
 
 const JOBS = "malusSeaJobs";     // on the space's DM Helper journal: {chase, ram, board}
@@ -61,16 +61,16 @@ const slow = (...sides) => sides.some((s) => { const b = sheetOf(s); return !!b 
 const rounds = (n) => `${n} Round${n === 1 ? "" : "s"}`;
 // op round with no whirlpool: the Rounds of a fight that is no chase, for the ships in a boarding, those named, or those at sea
 export async function fightRounds(space, a) {
-  const j = jobs(space), n = Math.min(10, Math.max(1, Math.trunc(Number(a.rounds)) || 1));
+  const j = jobs(space), asked = Math.min(10, Math.max(1, Math.trunc(Number(a.rounds)) || 1));
   if (j.chase) throw refuse('a chase is on and counts its own Rounds: sail {op: "chase"} is the next step.');
   const named = [].concat(a.boat ?? []).map((name) => findBoat(name, space) ?? (() => { throw refuse(`no boat's sheet of this table is called "${name}".`); })());
   const all = named.length ? named : j.board ? [j.board.by, j.board.into].map(sheetOf).filter(Boolean) : boatsAtSea(space);
   if (all.some((b) => globalThis.MalusBoat?.inFight?.(b))) throw refuse("the fight on the map counts their Rounds, on the tracker: nothing to count here.");
   const hurting = all.filter((b) => { const st = hullState(b); return !st.sunk && (pressing(st) || shipsBy(st, true) > 0 || st.fill > 0); });
   if (!hurting.length) throw refuse('nothing at sea goes by the Round now: no ship burns or fills. A whirlpool starts with sail {op: "sight", hazard: "whirlpool"}; a chase goes on with {op: "chase"}.');
-  const lines = await passRounds(hurting, n);
+  const n = Math.min(asked, ...hurting.map((b) => roundsUntil(hullState(b), hullOf(b, "sail").t))), lines = await passRounds(hurting, n);
   if (j.board && [j.board.by, j.board.into].some(sunk)) await keepJob(space, "board", null);
-  return `${rounds(n)} on. ${lines.join(" ") || "The water in them is where it was."}`;
+  return `${rounds(n)} on${n < asked ? ` of the ${asked}, for here a ship is about to go down` : ""}. ${lines.join(" ") || "The water in them is where it was."}`;
 }
 
 // ---------------------------------------------------------------- op board: one ship laid alongside another

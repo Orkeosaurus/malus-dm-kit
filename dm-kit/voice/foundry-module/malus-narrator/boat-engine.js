@@ -168,6 +168,11 @@ export const patchCosts = (d10) => Math.max(0, num(d10) - 4);       // Wounds, w
 // Bailing: ten Rounds' work, then a Challenging (+0) Strength Test; each SL takes one off (SoC)
 // a ship's hands may bail again after ten Rounds of it -> the Rounds still to go
 export const bailWait = (st) => (st.crewBail === null ? 0 : Math.max(0, BAIL_ROUNDS - (st.rounds - num(st.crewBail))));
+// how many Rounds of a fight may be counted at once: up to the one that brings her warning, and then the one that sinks her alone
+export function roundsUntil(st, t) {
+  const rate = st.sunk ? 0 : shipsBy(st, true);
+  return !rate ? Infinity : st.warned ? 1 : Math.max(1, Math.ceil((t - st.fill) / rate) - 1);
+}
 // she is burning, or was told she goes down next: a sea fight goes on a Round at a time
 export const pressing = (st) => !st.sunk && (ablazeIn(st.fires) > 0 || (st.warned && shipsBy(st, true) > 0));
 export const bailed = (fill, { ok, sl = 0 } = {}) => Math.max(0, num(fill) - (ok ? Math.max(0, num(sl)) : 0));

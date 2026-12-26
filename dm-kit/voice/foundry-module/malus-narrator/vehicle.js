@@ -142,7 +142,9 @@ function pointsOf(td, movement) {
   const way = [...(movement?.passed?.waypoints ?? []), ...(movement?.pending?.waypoints ?? [])].filter((p) => p && !p.intermediate).map(at);
   return [movement?.origin ? at(movement.origin) : K.posOf(td), ...way, ...(movement?.destination ? [at(movement.destination)] : [])].filter((p) => Number.isFinite(p.x) && Number.isFinite(p.y));
 }
-export const roomFor = (v, path) => V.roomFor({ box: { ...K.boxOf(v), ...path[0] }, spec: specOn(v), face: faceOf(v), path, team: teamOf(v).length, hands: handsOf(v).length, ...around(v) });
+const lieOf = (v) => ({ box: K.boxOf(v), face: faceOf(v) });
+// lay: how it lay as it set out, where it has turned since
+export const roomFor = (v, path, lay = lieOf(v)) => V.roomFor({ box: { ...lay.box, ...path[0] }, spec: specOn(v), face: lay.face, path, team: teamOf(v).length, hands: handsOf(v).length, ...around(v) });
 
 // ---------------------------------------------------------------- before a move (every window)
 function onPreMove(td, movement, operation) {
@@ -234,18 +236,18 @@ export async function turnTo(v, face) {
 // movement: Foundry's}
 async function settle(v, { marked = false, movement = null } = {}) {
   if (!specOn(v)) return;
-  const path = marked ? [] : wayOf(v, movement);
+  const path = marked ? [] : wayOf(v, movement), lay = lieOf(v);
   let now = v;
   if (path.length > 1) now = await turnTo(v, V.headingAlong(path, faceOf(v)));
   await placeTeam(now);
   lastAt.set(v.id, K.posOf(now));
-  if (path.length > 1) await tally(now, movement, path);
+  if (path.length > 1) await tally(now, movement, path, lay);
 }
 
 // ---------------------------------------------------------------- a driver's turn (table rule, answer 5)
 // what a move in a fight spent: kept on the driver's token, told to the DM, and the Drive test it calls for
-async function tally(v, movement, path) {
-  if (isBoat(v)) await Boat.steered(v, path);
+async function tally(v, movement, path, lay) {
+  if (isBoat(v)) await Boat.steered(v, path, lay);
   const d = Aboard.driver(v), c = d ? fightOf(d) : null;
   if (!c) return;
   const measured = Number(movement?.passed?.distance);

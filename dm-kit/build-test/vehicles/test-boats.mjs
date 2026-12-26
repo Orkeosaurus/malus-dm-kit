@@ -42,7 +42,7 @@ const { D, H, PD, PH } = T, DN = first(D.name), HN = first(H.name), ids = [D.id,
 
 let boat = null, skiff = null, gob = null, archer = null, mates = [], bought = null;
 const everyone = () => [D.token, H.token, gob?.id, archer?.id, ...mates.map((m) => m.id)].filter(Boolean);
-const { onMap, onWater: onRiver, boatOf, bodyOf, counter, diceHere, heard, strike, ready, crewUp, refusedOf, binCasts, calm, step, cast, teach, openDeck, marker, byTiller, onDeck } = onTheWater({ T, KEY, DECK, PLACE, everyone, only: ONLY });
+const { onMap, onWater: onRiver, boatOf, bodyOf, counter, diceHere, heard, strike, ready, crewUp, refusedOf, binCasts, calm, step, failures, cast, teach, openDeck, marker, byTiller, onDeck } = onTheWater({ T, KEY, DECK, PLACE, everyone, only: ONLY });
 info(`boats' cast sheets of earlier runs put in the bin: ${(await binCasts(BY)).join(", ") || "none"}`);
 const afloat = (l) => E.afloat(l.v, WATER, S);
 const travel = async (more) => { const r = await helper({ action: "travel", ...more }); info(`   travel ${J(more)} -> ${r.replace(/\n/g, " | ").slice(0, 900)}`); return r; };
@@ -445,7 +445,7 @@ try {
   });
 
   await step(12, "nothing of the boats' code failed in the table's window", async () => {
-    const bad = [...((await wheels()).log ?? []).filter((x) => x.what === "failed"), ...((await ev(`MalusTests.ask("state")`, 20000)).log ?? []).filter((x) => /failed|threw/i.test(x.what) && /boat/i.test(x.what) && !/Test/.test(x.what))];
+    const bad = await failures(/boat/i);
     check(!bad.length, "12. nothing threw there", bad);
   });
 } catch (e) {

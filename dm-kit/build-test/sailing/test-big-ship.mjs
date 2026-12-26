@@ -269,7 +269,7 @@ try {
   await sail({ op: "in", at: "a quiet cove" });
   const off = await sail({ op: "crew", boat: SHIP, crew: "none" });
   check(/paid off/.test(off) && !(await ship()).s && (await waitFor(async () => !(await card(HELM)), 8000)) === true, "10. paid off: the ship is a boat again, and My job aboard is gone from the panels", off);
-  info("not checked here: a fire, a hole and a deck map (vehicles/test-boats.mjs checks them on river boats)");
+  info("a fire, a hole, bailing and a boarding are test-sea-map.mjs's");
 } catch (e) {
   fail("the run stopped", String(e?.stack ?? e).slice(0, 900));
 }

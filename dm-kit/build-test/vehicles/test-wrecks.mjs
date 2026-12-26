@@ -21,7 +21,7 @@ import path from "node:path";
 import { sleep, fail, info, check, ev, inPage, giveRangedSkill } from "../fight-engine/fight-lib.mjs";
 import {
   argv, at, begin, behind, clearDigest, doLine, drive, drivePct, dropOwed, end, endFight, first, flanks, forceTable, inFront, J, lastTest, look, MODE, moved, named,
-  nextTurnOf, put, quiet, S, same, seated, setDrive, SM, sq, startFight, still, tableLine, tok, waitFor, wheels, whole
+  nextTurnOf, put, quiet, S, same, seated, setDrive, SM, sq, startFight, still, tableLine, target, tok, waitFor, wheels, whole
 } from "./vehicle-lib.mjs";
 
 const W = await import(pathToFileURL(path.resolve("dm-kit/voice/foundry-module/malus-narrator/vehicle-wreck-engine.js")).href);
@@ -99,8 +99,6 @@ const strike = async (line, dice, re = / attacked | shot at |did nothing|could n
 };
 const harm = (line) => ev(`MalusFight.ask("damage", ${J({ line, mode: MODE })})`, 60000);
 const cardsSince = (t0, re) => inPage(({ t0, src }) => { const re = new RegExp(src); return game.messages.filter((m) => m.timestamp >= t0 && re.test(`${m.flavor ?? ""}`)).map((m) => ({ who: m.speaker?.alias ?? "", n: Number(m.rolls?.[0]?.total ?? NaN), open: !m.whisper.length })); }, { t0, src: re.source });
-// a player's targets, as they click them on their map
-const target = (P, id) => P.run(async (id) => { for (const t of [...game.user.targets]) t.setTarget(false, { releaseOthers: false }); canvas.tokens.get(id)?.setTarget(true, { releaseOthers: true }); await new Promise((r) => setTimeout(r, 1200)); return [...game.user.targets].map((t) => t.name); }, id);
 // their Run's Drive Test failed by 6: the row of the Vehicle Mishap table comes from here, and the dice after it
 const failRun = async (row, dice = []) => {
   const l0 = await still(wagon.id), t0 = Date.now(), n = runSquares(l0);

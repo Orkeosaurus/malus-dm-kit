@@ -234,9 +234,25 @@ card, Push it, My job aboard and the Endeavours.
 - **Found while reading:** a skiff bought in a shop, or cast on a map once, could not put to sea (`findBoat` took her for a
   cart), and would have sailed at the river table's Move. Both are mended here.
 
-**Its PC step:** in `test-sailing.mjs` a skiff at sea on a water map (wind before and against, a drag round a boat with a forced
-failure, a run down, a bought skiff put to sea); in `test-big-ship.mjs` a fire and a hole through a chase's steps, a crew
-bailing, a boarding on the deck map with its Rounds; a list of any map with a deck or a ship in every installed pack.
+**Its PC step:** a test of its own, `dm-kit/build-test/sailing/test-sea-map.mjs` (it needs the vehicles tests' map and windows, not
+the two sailing tests' hub): a skiff at sea on a water map (wind before and against, a drag round a boat with a forced failure,
+a run down, a cast skiff put to sea); a fire and a hole through a chase's steps, a crew bailing, a boarding on the deck map with
+its Rounds; a list of any map with a deck or a ship in every installed pack. Then `test-sailing.mjs`, `test-big-ship.mjs`,
+`test-boats.mjs` and the Sandbox check, as they stood.
+
+### Build 3 as built (2026-12-26, branch claude/project-thread-p45e80)
+
+- Files: `boat-sea.js` (new: a small boat at sea on a map), with hooks in `boat.js`, `vehicle.js`, `vehicle-wreck.js` and
+  `vehicle-own.js`; `boat-wreck.js` and `boat-engine.js` (Rounds counted at once, a crew's bailing, gun ports, fire by the DM's
+  word); `sail.js`, `sail-boats.js`, `sail-engine.js`, `sail-lines.js`, `sail-table.js`; `ship.js`, `ship-guns.js`, `ship-table.js`;
+  `scene-maker.js`, one list in `dm-helper.js`; the guide part `guide/sailing/alongside.md`, one more clause in the guide itself.
+- `sail` has two ops more: `board` and `bail`; `round` counts a sea fight's Rounds outside a chase; `hull` takes `fire` and `hole`.
+- **One boat, one sheet:** the Scene Maker gives every cast skiff the same sheet. Once that sheet is at sea it is hers alone: cast by
+  her name she stands on the map as herself, linked, and any other of her kind gets another sheet.
+- The Manoeuvre Test asks whether the straight way was free as she lay when she began, though she may end turned.
+- `round` stops at the Round a ship is warned, however many were asked for, so nobody is told too late.
+- A chase's step stays ten Rounds while a ship only fills: whoever would sink in it is warned at its end and has one Round more.
+- The PC tests on water share `dm-kit/build-test/vehicles/boat-lib.mjs`, taken out of `test-boats.mjs`.
 
 ## Build 1 as built (2026-12-23, branch claude/project-thread-p45e80)
 

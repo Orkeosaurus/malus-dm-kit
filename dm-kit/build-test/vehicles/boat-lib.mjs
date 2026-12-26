@@ -95,6 +95,8 @@ export function onTheWater({ T, KEY, DECK, PLACE, everyone, only = null }) {
     try { await calm(); await fn(); } catch (e) { fail(`${n}. the step stopped (${what})`, String(e?.stack ?? e).slice(0, 700)); }
   };
   const cast = async (who) => { const r = await SM({ action: "cast", who: [{ hidden: false, ...who }] }); info(`   cast: ${r.split("\n")[0].slice(0, 400)}`); return waitFor(() => named(who.as), 10000); };
+  // what this build's code wrote down as failed in the table's window; re: whose lines count of the tests' log
+  const failures = async (re) => [...((await wheels()).log ?? []).filter((x) => x.what === "failed"), ...((await ev(`MalusTests.ask("state")`, 20000)).log ?? []).filter((x) => /failed|threw/i.test(x.what) && re.test(x.what) && !/Test/.test(x.what))];
   // a skill of the Core items on an NPC's sheet, so that they can do the work
   const teach = (id, skills) => onWater(async ({ key, id, skills }) => {
     const a = window.__vt.scene(key).tokens.get(id).actor, p = game.packs.get("wfrp4e-core.items"), idx = [...await p.getIndex({ fields: ["type"] })], out = [];
@@ -126,5 +128,5 @@ export function onTheWater({ T, KEY, DECK, PLACE, everyone, only = null }) {
   const byTiller = (m, id, dc, dr) => onMap(DECK, async ({ key, id, x, y }) => { const t = window.__vt.scene(key).tokens.get(id); await t.update({ x, y }, { malusStack: true, malusMount: true, malusAboard: true, animate: false }); await window.__vt.sleep(800); return { x: t._source.x, y: t._source.y }; }, { id, x: m.x + dc * m.gs, y: m.y + dr * m.gs });
   const onDeck = (id) => onMap(DECK, ({ key, id }) => window.__vt.box(window.__vt.of(window.__vt.scene(key), id)), { id });
 
-  return { onMap, onWater, boatOf, bodyOf, counter, diceHere, heard, strike, ready, crewUp, refusedOf, binCasts, calm, step, cast, teach, openDeck, marker, byTiller, onDeck };
+  return { onMap, onWater, boatOf, bodyOf, counter, diceHere, heard, strike, ready, crewUp, refusedOf, binCasts, calm, step, failures, cast, teach, openDeck, marker, byTiller, onDeck };
 }

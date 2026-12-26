@@ -103,14 +103,15 @@ export function playerWindow(port, loaded) {
     catch (x) { try { app.element?.querySelector?.("button[type=submit], button[data-action=submit]")?.click(); } catch { /* said below */ } return `rolled by its button ${what} (submit threw: ${String(x?.message ?? x).slice(0, 80)})`; }
   }, { id: pcId, asker, roll });
   // the player's own drag of a token they may move, the walls of no matter to Foundry (the code's own look at them is the test)
-  me.drag = (tokenId, x, y) => me.run(async ({ tokenId, x, y }) => {
+  // a token dragged there by this player's hand; via: the points it was led round on the way
+  me.drag = (tokenId, x, y, via = []) => me.run(async ({ tokenId, x, y, via }) => {
     const t = canvas.scene?.tokens.get(tokenId);
     if (!t) return "no token";
-    try { await t.move([{ x, y }], { method: "dragging", autoRotate: false, constrainOptions: { ignoreWalls: true, ignoreCost: true } }); }
+    try { await t.move([...via, { x, y }], { method: "dragging", autoRotate: false, constrainOptions: { ignoreWalls: true, ignoreCost: true } }); }
     catch (e) { return `move threw: ${e.message}`; }
     await new Promise((r) => setTimeout(r, 2500));
     return `at ${t.x}, ${t.y}`;
-  }, { tokenId, x, y });
+  }, { tokenId, x, y, via });
   me.owns = (tokenId) => me.run((id) => { const t = canvas.scene?.tokens.get(id); return t ? !!t.isOwner : null; }, tokenId);
   // what this window's code last refused: a vehicle's way (vehicle.js), a Round's yards (move-limit.js)
   me.refused = () => me.run(() => MalusVehicle.test.refused().at(-1) ?? null);

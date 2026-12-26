@@ -2,7 +2,7 @@
 // malus-narrator/sail-boats.js, sail.js, ship.js and ship-guns.js with the real boat-wreck.js, against the small Foundry
 // (small-foundry.mjs). A chase's steps and the Rounds of a fight burn ships and fill them, a crew bails, a ship is boarded with a
 // deck map for a marker, and one that goes down ends what she was in. The voyage alone is sail-foundry.test.mjs, the crew alone
-// ship-foundry.test.mjs; the real Foundry is the PC step's (dm-kit/build-test/sailing/test-big-ship.mjs).
+// ship-foundry.test.mjs; the real Foundry is the PC step's (dm-kit/build-test/sailing/test-sea-map.mjs).
 import { test, beforeEach } from "node:test";
 import assert from "node:assert/strict";
 import { Coll, actor, scene, token, combat, fire, reset, wait, said, handlers, load } from "./small-foundry.mjs";
@@ -84,6 +84,16 @@ test("outside a chase op round counts them, for the ships named or at sea; with 
   await fire("updateWorldTime");
   await wait();
   assert.equal(state(o.ours).fill, 13);
+});
+
+test("Rounds counted at once stop where a ship is warned, and the one that sinks her is counted on its own", async () => {
+  const o = await two();
+  await act({ op: "hull", boat: o.ours.name, hole: 9 });
+  await act({ op: "hull", boat: o.theirs.name, hole: 1 });
+  assert.match(await act({ op: "round", boat: [o.ours.name, o.theirs.name], rounds: 10 }), /^4 Rounds on of the 10, for here a ship is about to go down\. Wave Cog \d+ is going down \(36 of 40\)/);
+  assert.deepEqual([state(o.ours).sunk, state(o.theirs).fill], [false, 4]);
+  assert.match(await act({ op: "round", boat: [o.ours.name, o.theirs.name], rounds: 3 }), /^1 Round on of the 3.*Wave Cog \d+ goes down/);
+  assert.deepEqual([state(o.ours).sunk, state(o.theirs).fill], [true, 5]);
 });
 
 test("a crew bails: ten Rounds of it, a Strength Test a hand, each positive SL out of her; in a chase not again before ten more", async () => {
