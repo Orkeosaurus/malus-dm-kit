@@ -7,8 +7,8 @@ metadata:
 
 Thread "Warn the table when the DM fails", review item 12 ([[project-review-dec22]]), started 12-26 on Dustin's "sawrm it".
 Built on Opus (not Fable; told to him). Branch `claude/project-thread-o5uke2`, NOT on main. Brief
-`project-files/briefs/dm-stopped.md` has every decision. **PC test owed: on his yes (card posted 12-26), after the MAGI
-practice night and #135.** It merges cleanly with #135's branch (checked 12-26).
+`project-files/briefs/dm-stopped.md` has every decision. **PC test owed; his card "Yes, in its turn" (12-26 03:33Z, don't re-ask): after the MAGI
+practice night and #135, whose thread tells this one when the PC is free; the campaign rehearsal comes after and is told then.** It merges cleanly with #135's branch (checked 12-26).
 
 **What it is:** a DM's turn that fails leaves one "Table help" line in chat (why, when it is back, say your line again) and a
 red status line, each window in its own local time. A lasting stop (plan limit, signed out) is told once, again after 10

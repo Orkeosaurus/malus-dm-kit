@@ -2,8 +2,8 @@
 
 Item 12 of the project review's second pass, started 2026-12-26 on Dustin's "swarm it" in the project chat (thread "Warn
 the table when the DM fails"). Status: **coded on branch
-`claude/project-thread-o5uke2`, reviewed, rehearsed whole in the cloud; PC test owed**, on Dustin's yes, after the MAGI vote's
-practice night and the lost presses (#135).
+`claude/project-thread-o5uke2`, reviewed, rehearsed whole in the cloud; PC test owed**, Dustin's yes given
+(his card, 2026-12-26 03:33Z), in its turn after the MAGI vote's practice night and the lost presses (#135).
 
 ## Goal
 
@@ -80,7 +80,8 @@ Cloud: `test_dm_stopped.py`, `test_dm_stopped_bridge.py`, `test_check_malus.py`,
 real bridge with the real Claude Code against the stand-in for Claude's servers, the PC test's own script run on top of it
 (kept in the project's files, `dm-stopped-rehearsal/`).
 
-PC test, sandbox only, no plan used for the failures: `node dm-kit/build-test/dm-stopped/test-dm-stopped.mjs`.
+PC test, sandbox only, no plan used for the failures: restart the bridge (`restart-bridge.mjs`), load the hidden login again
+(`node dm-kit/panel/claude-login.mjs`), then `node dm-kit/build-test/dm-stopped/test-dm-stopped.mjs`.
 `POST /dm-stopped {mode: "tutorial", fail: "limit", back_in: 90}` makes the sandbox DM's next turn fail without a call.
 
 1. A line said in the sandbox gets one "Table help" line in chat with the reason and the time; the status line says the same.
