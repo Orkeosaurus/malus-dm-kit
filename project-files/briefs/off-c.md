@@ -119,3 +119,11 @@ holds it"): the app was open again three seconds after it closed. What the run t
   the app; the run ends the MCP servers itself.
 - A clone needs no closed app, only a moment with no program in it. **`--wait`** copies it beforehand and tries the rename
   every two seconds for a day; Windows refuses it while any program stands in the folder, and then nothing has changed.
+
+**Checked from J:, 12-26 midnight ET:** the Foundry MCP and World CLI answer, a real sandbox line was told and spoken, the
+world check passed, all 271 earlier DM conversation files are there. Then `--clear` on Dustin's card "Yes, delete all three
+for good" (12:06 AM): the originals of FoundryMCP and the records are gone. Free: B: 69, C: 27.8, J: 38 GB (J: lost about
+60 GB that evening to something outside this project).
+
+**Still owed:** `repos`, waiting in the background since 12:07 AM for a day; then the clone checked through its link, and
+`--clear` for `repos.old`.

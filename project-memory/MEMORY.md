@@ -19,7 +19,7 @@
 - Goal: Claude is DM for his WFRP4e game on his own books. Three players, real rules, open dice, full lethality with warning (dm-play-setup.md).
 - DM MODEL (11-18): DM Sonnet 5.5, rules clerk Haiku 5.5.
 - Foundry "Claude" GM user, blank password (don't re-ask); NEVER use or raise Dustin's own GM password. Start Foundry: `node tools/start-foundry.mjs` (start-foundry.md).
-- PC: Foundry v14.370, DESKTOP-OSK6B1M, data C:\Users\daldr\AppData\Local\FoundryVTT, RC env env_01Nm7os6PWDnwa69S1u8dVUq. WFRP4e 10.1.2, core 8.0.1, world "Malus"; Group Advantage OFF (foundry-setup.md). HOLD WFRP4e at 10.1.2 (Dustin 12-22), Foundry 14.371 waits on his installer (foundry-14371-update.md). World backups on J:\Malus Backups, never C: (world-backups.md).
+- PC: Foundry v14.370, DESKTOP-OSK6B1M, data B:\Malus\FoundryVTT, RC env env_01Nm7os6PWDnwa69S1u8dVUq. WFRP4e 10.1.2, core 8.0.1, world "Malus"; Group Advantage OFF (foundry-setup.md). HOLD WFRP4e at 10.1.2 (Dustin 12-22), Foundry 14.371 waits on his installer (foundry-14371-update.md). World backups on J:\Malus Backups, never C: (world-backups.md).
 - Don't ask for screen control again. "Start the adventure" = build maps/setup, not narrate.
 - Books: 19 PDFs + 8 premium module texts in /mnt/project-files/wfrp-library/; EW vols 2-4 missing (wfrp-book-library.md).
 - Hirelings per Up in Arms (dm-helper-clocks-and-wages.md). Fight size: book fights unchanged, made-up by feel.
@@ -50,6 +50,7 @@
 - PSYCHOLOGY #91 round 3 (12-04): his five Fear and Terror answers are in the brief (warned before meeting, friendly NPCs test, Broken limit told, Terror effect + sting); follow-ups ANSWERED "recc" 12-04, nothing open (psychology-design.md). LIVE, PASSED 12-14 (main 309a0dd to 7c935c2): Fear and Terror started by code, warning line, owed tests, `> Do: fear|terror`, Terror effect + sting. Guide 148,982 bytes. Owed: his ears on the sting, his look at a sandbox night. See psychology-build.md
 - AUTO-CHAIN BUILDS (Dustin 12-08): when a build passes, start the next queued one without waiting (build-queue.md). NO MUSIC in PC tests (youtube-music.md). PC tests pause while he plays a game on the PC; resume only on his word.
 - RIGHT-SIDE BUTTONS missing in his GM window (11-27, 12-05): window size, Calendaria, modules ruled out; cause unknown; his window (desktop app) has no debug port (right-side-buttons.md).
+- NOTHING ON C: (Dustin 12-25 "dont put anything on C"): Foundry's data and the live world are on B:\Malus\FoundryVTT since 12-25 9:06 PM ET, the rest on J:\Malus, links at the old C: paths; new code names B:/J: itself (off-c.md).
 - PC RAM: 96 GB, read on the PC 12-23 (3 of the 4 sticks in). See local-model-design.md.
 - MAGI NAMES (Dustin 12-16, "recc" x6): Melchior 1 local, Balthasar 2 Haiku, Casper 3 Sonnet; vote #113 designed 12-23, "recc" x11 (don't re-ask), brief magi-vote.md READY, not started (magi-vote-design.md); board artifact "MAGI system" (magi-board.md). Names #112 LIVE: B1 PASSED 12-16, B2 (the board's live feed) PASSED 12-23 (main 28ff36fa; closed) (magi-build.md).
 - MODEL FALLBACK (Dustin 12-14): Fable threads switch to Opus at the same effort when Fable's cap is maxed out (project rule 1).
