@@ -27,7 +27,7 @@
 //   - state: the DM Helper's status (space: "sandbox" for the sandbox), handed to the DM at set moments.
 // Players see only the "Table help" lines. Campaign-neutral: no scene, actor or plot name in this file.
 import { setTimeout, setInterval } from "./clock.js";   // timers that keep time in a covered window (#52)
-import { tableGM, onStart } from "./table.js";   // which window acts as the table (#135)
+import { tableGM, onStart, busy as holds } from "./table.js";   // which window acts as the table (#135)
 import { sceneSpace, modeOfSpace } from "./space.js";
 import { pcOf, gmPC, playersOf, sandboxPCOf, isPC } from "./party.js";
 import { runLines } from "./do.js";
@@ -249,7 +249,7 @@ async function sendState() {
 const stateSoon = () => { if (!stateTimer) stateTimer = setTimeout(sendState, 800); };
 const stateStale = () => Date.now() - stateSent > 5000;
 
-let busy = false;
+let busy = false, running = false;   // running: a chore is being done, not only asked for
 // One ask for chores (held by the bridge up to `wait` s while none waits), and the run of what came.
 // Returns what pollDelay reads.
 async function chores(wait) {
@@ -275,7 +275,8 @@ async function chores(wait) {
       const results = [];
       for (const ch of list) {
         let answer;
-        try { answer = await runChore(ch, env); } catch (e) { answer = `error: ${e?.message ?? e}`; }
+        running = true;
+        try { answer = await runChore(ch, env); } catch (e) { answer = `error: ${e?.message ?? e}`; } finally { running = false; }
         results.push({ id: ch.id, answer });
         console.log(`Malus DM | table hand: ${ch.kind} ${JSON.stringify(ch.args)} -> ${String(answer).split("\n")[0]}`);
       }
@@ -311,6 +312,7 @@ export function initHand() {
   for (const h of ["createToken", "updateToken", "deleteToken", "canvasReady"]) Hooks.on(h, () => { if (tableGM()) stateSoon(); });
   Hooks.on("updateUser", (u, changes) => { if ("viewedScene" in (changes ?? {}) && tableGM()) stateSoon(); });
   Hooks.on("userConnected", () => { if (tableGM()) stateSoon(); });   // who is logged in (gather.py's table)
+  holds("a chore of the DM's", () => running);
   onStart(() => { choreLoop(); });
   setInterval(() => { if (stateStale()) sendState(); }, 5000);
   console.log("Malus DM | table hand ready");

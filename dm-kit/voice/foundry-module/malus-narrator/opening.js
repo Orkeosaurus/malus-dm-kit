@@ -77,6 +77,7 @@ async function act(a) {
 }
 
 function look(st) {
+  if (game.user?.isGM === false) return;         // a player's window never plays it
   if (!tableUser()) return;     // every Gamemaster window is still loading: it is looked at again once one is the table
   mem ??= load();
   const out = step(mem, st, Date.now());

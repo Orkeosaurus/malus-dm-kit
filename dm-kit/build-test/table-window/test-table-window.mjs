@@ -2,7 +2,7 @@
 // in Foundry, for the PC step.
 //
 //   node dm-kit/build-test/table-window/test-table-window.mjs            parts 1 and 2, with no Gamemaster window open (~5 min)
-//   node dm-kit/build-test/table-window/test-table-window.mjs --his      part 3, with Dustin's Gamemaster window open: it asks
+//   node dm-kit/build-test/table-window/test-table-window.mjs --his      part 3, only if Dustin is at the PC with his window open: it asks
 //                                                                        him for one F5 there, and waits 3 minutes for it
 //
 // Needs: Foundry up with the Malus world and the test sandbox, the hidden "Claude" login, no player in the game, the push

@@ -22,7 +22,7 @@
 // not there yet, a collision's Wounds are taken off the boat's sheet here.
 // Campaign-neutral: no scene, actor or place name here. Tests: tools/test/sail-foundry.test.mjs; PC step: dm-kit/build-test/sailing/.
 import { setTimeout } from "./clock.js";   // timers that keep time in a covered window (#52)
-import { press as toTable, onPress } from "./table.js";   // which window acts as the table (#135)
+import { press as toTable, onPress } from "./table.js";   // a press reaches the table's window (#135)
 import * as E from "./sail-engine.js";
 import * as L from "./sail-lines.js";
 import { isPC } from "./party.js";
@@ -744,7 +744,7 @@ export function press(pc, n) {
   const c = pc ? cardFor(pc) : null;
   if (!c?.push || (n && !c.push.choices.includes(n))) return "That is not yours to press now.";
   const m = { op: "push", pc: pc.id, boat: c.boat, n, user: G().user.id };
-  toTable("sailAsk", m);
+  toTable("sailAsk", m, { once: true });
   saidHere = n ? `You push her for the next stretch.` : "You let her run as she will.";
   drawSoon();
   return saidHere;

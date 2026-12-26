@@ -311,7 +311,7 @@ const mayAct = (pc) => playedBy(pc, G().user);
 function ask(m) {
   const msg = { ...m, user: G().user.id };
   if (tableGM()) return onAsk(msg);
-  toTable("mountAsk", msg);              // sent again until the table's window has it (#135)
+  toTable("mountAsk", msg, { once: true });              // sent again until the table's window has it (#135)
   return null;
 }
 const pcToken = (scene, pc) => tokenOn(scene, pc, { live: true });

@@ -55,6 +55,7 @@ class World {
   // Foundry is ready there (the narrator starts loading its parts), then every part is in
   async ready(w) { w.table.start(); await settled(); }
   async allIn(w) { const p = w.table.scriptsIn(); await settled(); await this.pass(5); await this.pass(2000 - 5); await p; }
+  table(w) { return w.table.scriptsIn(); }                      // the same, its time left to the test
   async open(id) { const w = this.connect(id); await this.ready(w); await this.allIn(w); return w; }
   close(w) {
     this.windows.delete(w.id);
@@ -163,6 +164,75 @@ test("a second Gamemaster login that comes in does not take the table from the f
   assert.deepEqual(got, []);
 });
 
+test("the table does not change hands while it holds something it alone can finish", async () => {
+  const w = new World(), claude = await w.open("cl"), sable = await w.open("p1"), gm = w.connect("gm");
+  let held = true;
+  claude.table.busy("a hit", () => held);
+  await w.ready(gm);
+  const coming = w.table(gm);
+  await w.pass(150000);
+  assert.deepEqual(tables(w), ["cl"], "a hit waits two and a half minutes: the window that holds it stays the table");
+  assert.equal(sable.table.tableUser().id, "cl", "in the player's window too");
+  sable.table.press("letGo", { what: "the handles" });
+  held = false;
+  await w.pass(2000); await coming;
+  assert.deepEqual(tables(w), ["gm"]);
+  assert.equal(sable.table.tableUser().id, "gm");
+  assert.deepEqual([claude.did, gm.did], [["the handles"], []]);
+});
+
+test("a press that is still being done is such a thing; and nothing holds the table for ever", async () => {
+  const w = new World(), claude = await w.open("cl"), sable = await w.open("p1"), gm = w.connect("gm");
+  let done;
+  claude.table.onPress("slow", () => new Promise((r) => { done = r; }));
+  sable.table.press("slow", {});
+  await w.ready(gm);
+  const coming = w.table(gm);
+  await w.pass(10000);
+  assert.deepEqual(tables(w), ["cl"]);
+  done();
+  await w.pass(2000); await coming;
+  assert.deepEqual(tables(w), ["gm"]);
+  const x = new World(), c = await x.open("cl"), g = x.connect("gm");
+  c.table.busy("stuck", () => true);
+  await x.ready(g);
+  const late = x.table(g);
+  await x.pass(300000);
+  assert.deepEqual(tables(x), ["cl"]);
+  await x.pass(40000); await late;
+  assert.deepEqual(tables(x), ["gm"]);
+});
+
+test("a bookmark: the next table goes on from where the last one came to, handed over or not", async () => {
+  const w = new World(), claude = await w.open("cl"), lines = (x) => x.table.bookmark("lines");
+  assert.equal(lines(claude).get(), undefined, "nobody knows: from what is new now");
+  lines(claude).set(5);
+  const gm = await w.open("gm");
+  assert.equal(lines(gm).get(), 5, "handed over");
+  lines(gm).set(9);
+  w.close(gm);                                                  // F5 there: no time to hand anything over
+  assert.deepEqual(tables(w), ["cl"]);
+  assert.equal(lines(claude).get(), 9);
+  const back = await w.open("gm");
+  assert.equal(lines(back).get(), 9);
+  w.close(back);
+  w.connect("gm", { old: true });                               // a window on the old module never says how far it comes
+  await w.pass(100000);
+  assert.equal(claude.table.tableUser().id, "gm");
+  assert.equal(lines(claude).get(), undefined);
+});
+
+test("a slow page is still loading after 90 seconds, as it says so; one whose loading never ends starts after three minutes", async () => {
+  const w = new World(), claude = await w.open("cl"), gm = w.connect("gm");
+  await w.pass(40000);
+  await w.ready(gm);
+  await w.pass(100000);
+  assert.deepEqual(tables(w), ["cl"]);
+  await w.pass(90000);
+  assert.deepEqual(tables(w), ["gm"], "a part of it hangs: it starts without that part");
+  assert.equal(claude.table.tableUser().id, "gm");
+});
+
 test("a page that never began (a test's mock Foundry) reads the logins as they are", () => {
   const users = new Users({ id: "gm", name: "Gamemaster", isGM: true, active: true, isSelf: true }, { id: "cl", name: "Claude", isGM: true, active: true, isSelf: false });
   const t = createTable({ G: () => ({ users, user: users[0] }), now: () => 0, later() {}, cancel() {}, every() {}, tell() {}, on() {}, log() {} });
@@ -188,11 +258,11 @@ test("a press reaches the hidden login while the Gamemaster window loads, once, 
 test("a press with no window to take it waits, the player is told so, and it is done once, in order, when one is in", async () => {
   const w = new World(), sable = await w.open("p1"), gm = w.connect("gm");
   await w.pass(5000);
-  sable.table.press("letGo", { what: "the handles" });
+  sable.table.press("letGo", { what: "the handles" }, { once: true });
   assert.match(sable.told[0].text, /still loading.*your press goes through by itself/i);
   await w.pass(2000);
-  sable.table.press("letGo", { what: "the reins" });
-  sable.table.press("letGo", { what: "the reins" });            // pressed again while it waits: still one press
+  sable.table.press("letGo", { what: "the reins" }, { once: true });
+  sable.table.press("letGo", { what: "the reins" }, { once: true });   // a button pressed again while it waits: still one press
   await w.pass(18000);
   assert.deepEqual(gm.did, []);
   await w.ready(gm); await w.allIn(gm);
@@ -200,6 +270,47 @@ test("a press with no window to take it waits, the player is told so, and it is 
   assert.deepEqual(gm.did, ["the handles", "the reins"]);
   assert.match(sable.told.at(-1).text, /your press has gone through/i);
   assert.equal(sable.told.length, 2, "told once that it waits, once that it is through");
+});
+
+test("two shots of one gun are two, though they read the same and both wait", async () => {
+  const w = new World(), sable = await w.open("p1"), gm = w.connect("gm");
+  for (let i = 0; i < 2; i++) sable.table.press("letGo", { what: "a shot" }, { what: "your shot" });
+  await w.ready(gm); await w.allIn(gm);
+  await w.pass(5000);
+  assert.deepEqual(gm.did, ["a shot", "a shot"]);
+});
+
+test("a press sent again as the table changes hands is not done a second time by the next one", async () => {
+  const w = new World(), claude = await w.open("cl"), sable = await w.open("p1"), gm = w.connect("gm");
+  await w.ready(gm);
+  sable.table.press("letGo", { what: "the handles" });
+  const sent = w.sent.find((x) => x.msg.malusPress).msg;
+  await w.allIn(gm);
+  assert.deepEqual(tables(w), ["gm"]);
+  for (const x of [claude, gm]) for (const fn of x.sockets) fn(structuredClone(sent), "p1");
+  assert.deepEqual([claude.did, gm.did], [["the handles"], []]);
+});
+
+test("a player who logs in while the Gamemaster window runs the old module: that window gets a press once, no more", async () => {
+  const w = new World(), got = [], old = w.connect("gm", { old: true });
+  old.sockets.push((m) => { if (m.letGo) got.push(m.letGo.what); });
+  await w.pass(100000);
+  const claude = await w.open("cl");
+  await w.pass(95000);                                          // the hidden login has waited its 90 s for that window
+  const sable = await w.open("p1");
+  assert.equal(sable.table.tableUser().id, "gm", "the player's window has it from the hidden login, with no wait of its own");
+  sable.table.press("letGo", { what: "the reins" });
+  await w.pass(70000);
+  assert.deepEqual(got, ["the reins"]);
+  assert.deepEqual([claude.did, sable.told], [[], []]);
+  const x = new World(), twice = [], alone = x.connect("gm", { old: true });
+  alone.sockets.push((m) => { if (m.letGo) twice.push(m.letGo.what); });
+  await x.pass(100000);
+  const riki = await x.open("p1");                              // nobody to ask: it may be loading for all this window knows
+  riki.table.press("letGo", { what: "the reins" });
+  await x.pass(70000);
+  assert.deepEqual(twice, [], "never sent over and over to a window that would do it each time");
+  assert.match(riki.told.at(-1).text, /did not reach the table/);
 });
 
 test("a press nobody takes is given up after a minute, in words", async () => {
@@ -239,9 +350,10 @@ function page(me, active = ["gm", "cl"], extra = {}) {
   const users = new Users(...LOGINS.map((u) => ({ ...u, isSelf: u.id === me, active: active.includes(u.id) })));
   globalThis.game = { users, user: users.get(me), socket: { on: () => {}, emit: (ch, m) => sent.push(m) }, settings: { get: () => true }, modules: { get: () => null }, ...extra };
   globalThis.Hooks = { on: (n, fn) => (hooks[n] ??= []).push(fn), once: () => {}, callAll: () => {} };
-  const quiet = () => 0;
+  const quiet = () => 0, sockets = [];
+  globalThis.game.socket.on = (ch, fn) => sockets.push(fn);
   const si = globalThis.setInterval;
-  return { hooks, sent, users, swap: (id, there) => { users.get(id).active = there; },
+  return { hooks, sent, users, sockets, swap: (id, there) => { users.get(id).active = there; },
     begin(fn) { globalThis.setInterval = quiet; try { return fn(); } finally { globalThis.setInterval = si; } },
     fire: (n, ...a) => { for (const fn of hooks[n] ?? []) fn(...a); } };
 }
@@ -286,14 +398,42 @@ test("a fight: a window that was not the table goes by the fight as it is when i
   assert.equal(goblin.lost, 1, "a new one does");
 });
 
+test("the DM's fight lines: a window that is the table again goes on from where the other one came to, and plays no old one", async () => {
+  const healed = [], reply = (n) => ({ role: "dm", text: `> Heal: Goblin ${n}, 1` }), all = [reply(1)];
+  const p = page("cl", ["cl"], { messages: { contents: [], get: () => null }, actors: [], combats: [] });
+  const get = globalThis.fetch, { pollDM } = await import(pathToFileURL(path.join(M, "fight-run.js")).href);
+  globalThis.fetch = async (url) => { const u = new URL(url), since = Number(u.searchParams.get("since")), t = u.searchParams.get("mode") === "tutorial";
+    return { ok: true, json: async () => ({ count: t ? all.length : 0, history: t ? all.slice(since) : [] }) }; };
+  globalThis.MalusSick = { healLine: async (l) => { healed.push(l); return { ok: true }; } };
+  const say = (m) => { for (const fn of p.sockets) fn({ malusTable: m }, "gm"); };
+  try {
+    globalThis.MalusTable.scriptsIn();                         // this page is in, and listens
+    await pollDM();
+    assert.deepEqual(healed, [], "the first look: what is there already is no news");
+    all.push(reply(2));
+    await pollDM();
+    assert.equal(healed.length, 1);
+    p.swap("gm", true);
+    all.push(reply(3));
+    await pollDM();
+    say({ op: "mark", key: "fight lines tutorial", value: 3 });   // the Gamemaster's window played it
+    p.swap("gm", false);
+    all.push(reply(4));                                        // written while his window reloads
+    await pollDM();
+    assert.deepEqual(healed, ["> Heal: Goblin 2, 1", "> Heal: Goblin 4, 1"]);
+  } finally { globalThis.fetch = get; delete globalThis.MalusSick; }
+});
+
 test("a hit held for a player's answer is answered by the window that holds it, though the table has passed on", async () => {
   const p = page("cl", ["cl"], { messages: { contents: [], get: () => null }, actors: [], combats: [] });
   const { choose } = await import(pathToFileURL(path.join(M, "fight.js")).href).then((F) => ({ choose: F.F?.choose ?? globalThis.MalusFight.choose }));
   const recs = (await import(pathToFileURL(path.join(M, "fight-table.js")).href)).recs;
   const answered = [];
-  const held = () => ({ applied: false, hitOffer: { until: Date.now() + 1e5 }, timer: 0, get settling() { answered.push("looked"); return true; } });
+  const held = () => ({ result: "m1", until: Date.now() + 1e5, applied: false, hitOffer: { until: Date.now() + 1e5 }, timer: 0, get settling() { answered.push("looked"); return true; } });
   recs.set("h1", held());
-  p.swap("gm", true);                                          // the Gamemaster's window has become the table
+  assert.equal(globalThis.MalusTable.state().held, "a fight", "and while it holds one, the table does not change hands");
+  p.swap("gm", true);                                          // the Gamemaster's window has become the table all the same
+  answered.length = 0;
   choose("h1", "moment");
   assert.deepEqual(answered, ["looked"], "this window holds the hit: it answers");
   assert.deepEqual(p.sent, [], "and does not send it to the new table, which knows nothing of it");
@@ -304,8 +444,8 @@ test("a hit held for a player's answer is answered by the window that holds it, 
 
 // ---------------------------------------------------------------- one check, one place
 test("no file of the module keeps its own check of which window is the table", () => {
-  // these mean something else by it: a Gamemaster's window a person sits at, the WFRP4e system's own pick, a login to show
-  const other = new Set(["table.js", "pick.js", "tips.js", "round-end.js", "rounds.js", "resolve-mark.js"]);
+  // these mean something else by it: the WFRP4e system's own pick, Foundry's active GM
+  const other = new Set(["table.js", "round-end.js", "rounds.js", "resolve-mark.js"]);
   const own = /activeGM\b|\.active\s*&&\s*u\.isGM\s*&&\s*u\.name\s*!==\s*"Claude"/;
   for (const f of fs.readdirSync(M).filter((x) => x.endsWith(".js") && !other.has(x))) {
     const code = fs.readFileSync(path.join(M, f), "utf8").split("\n").filter((l) => !l.trim().startsWith("//"));

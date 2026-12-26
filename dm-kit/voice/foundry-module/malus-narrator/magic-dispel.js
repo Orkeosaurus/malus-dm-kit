@@ -21,6 +21,7 @@ import * as E from "./magic-engine.js";
 import { clearStaleOppose } from "./fight.js";
 import { toTable, isPCActor, isTable, tableDue, tokensOf, tokenOfActor, fightOf, isPlayerCast, slOf, rolledSl, redraw, post, warn } from "./magic-pc.js";
 import { setTimeout, clearTimeout } from "./clock.js";   // timers that keep time in a covered window (#52)
+import { busy, onStart } from "./table.js";   // the table's window: its start, and what it hands on (#135)
 
 const MOD = "malus-narrator";
 const FLAG = "magicDispel";        // on an NPC's cast card while PCs may dispel it, for every window
@@ -420,5 +421,6 @@ export function initDispel(helpers = {}) {
   H.on("userConnected", (user, on) => { if (!on && isTable() && open.size) leftWatch(); });
   H.on("updateCombat", (c, ch) => { if (ch?.round !== undefined || ch?.flags?.[MOD]?.[RECORD]) drawn(); });   // a dispel spent, or a new one
   H.on("wfrp4e:rollCastTest", (t) => { try { keepIngredient(t); } catch (e) { console.warn("Malus magic | the ingredient", e); } });
-  resume().catch((e) => console.warn("Malus magic | offers after a reload", e));
+  busy("a dispel", () => open.size > 0);
+  onStart(() => resume().catch((e) => console.warn("Malus magic | offers after a reload", e)));
 }

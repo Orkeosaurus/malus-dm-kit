@@ -24,7 +24,7 @@ import * as E from "./magic-engine.js";
 import { openTable, sayModifier } from "./fight.js";
 import { sceneSpace, modeOfSpace } from "./space.js";
 import { setTimeout, clearTimeout } from "./clock.js";   // timers that keep time in a covered window (#52)
-import { tableDue, onStart } from "./table.js";   // which window acts as the table (#135)
+import { tableDue, onStart, busy } from "./table.js";   // which window acts as the table (#135)
 
 const MOD = "malus-narrator";
 const CHANNEL = "module.malus-narrator";
@@ -916,6 +916,7 @@ export function initPCMagic(helpers = {}) {
     if (a?.to === G().user?.id) P.asked.get(a.rid)?.(a);
   });
   // a reload: what holds power now is watched for a drop in Wounds; a cast it was in the middle of goes on or goes to the DM
+  busy("a cast", () => P.waits.size > 0 || [...P.recs.values()].some((p) => ["waiting", "applying", "touch"].includes(p.state)));
   onStart(() => {
     try { if (isTable()) for (const a of G().actors ?? []) primeHeld(a); } catch {}
     resumeCards().catch((e) => console.warn("Malus magic | casts after a reload", e));

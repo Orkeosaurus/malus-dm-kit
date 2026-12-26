@@ -22,7 +22,7 @@
 // Campaign-neutral: no campaign, map, PC or player name in this file. Tests: tools/test/engaged.test.mjs (this file
 // with a small Foundry), tools/test/npc-rules.test.mjs (the set); the real check is dm-kit/build-test/engaged/.
 import { setTimeout, clearTimeout, clockReport } from "./clock.js";   // timers that keep time in a covered window (#52)
-import { onStart } from "./table.js";   // which window acts as the table (#135)
+import { onStart } from "./table.js";   // the table's window: its start, and what it hands on (#135)
 import * as R from "./npc-rules.js";
 import { ENGAGED, FLAG, engagedRecord, fightOn, inReach, gap, isGone, isDown, isPCToken, tableGM } from "./npc.js";
 import { isFight } from "./rounds-engine.js";

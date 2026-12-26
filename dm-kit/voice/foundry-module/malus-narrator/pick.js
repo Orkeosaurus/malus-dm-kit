@@ -6,7 +6,7 @@
 // the pick again. The Gamemaster window picks in the DM panel's "Playing as" (panel.js), through pickFor below.
 // Nothing here names a character: they are read from the play copies' flags (world.tutorialAbout).
 import { setTimeout, clearTimeout } from "./clock.js";   // timers that keep time in a covered window (#52)
-import { tableGM } from "./table.js";   // which window acts as the table (#135)
+import { tableGM, hostUser } from "./table.js";   // which window acts as the table (#135)
 import { tutorialRunning, playCopies, playCopyOf } from "./party.js";
 
 const CH = "module.malus-narrator";
@@ -35,8 +35,7 @@ async function runClaim(userId, actorId) {
 // take a character for this login: a GM window runs the claim itself; a player's window asks the table GM window
 export function pickFor(actorId) {
   if (game.user.isGM) return runClaim(game.user.id, actorId);
-  const gm = game.users.find((u) => u.active && u.isGM && u.name !== "Claude");
-  if (!gm) return Promise.resolve("No Gamemaster window is open, so nobody can hand out the characters yet.");
+  if (!hostUser()) return Promise.resolve("No Gamemaster window is open, so nobody can hand out the characters yet.");
   const id = foundry.utils.randomID();
   return new Promise((resolve) => {
     const timer = setTimeout(() => { waits.delete(id); resolve("The Gamemaster window didn't answer in time: try again."); }, 30000);

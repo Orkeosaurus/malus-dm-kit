@@ -180,6 +180,10 @@ export const lastRound = new Map();  // combat id -> round
 export const told = new Set();       // failed shots already reported (attacker message ids)
 export const blasted = new Map();    // attacks whose Blast went off, once a throw whatever its targets (#121): attacker message id -> the ids of the tokens it reached
 export const rec = (id) => { if (!recs.has(id)) recs.set(id, { id, at: Date.now(), adv: [], applied: false }); return recs.get(id); };
+// does this window hold an attack that it alone can finish: a hit being told, or one that waits for a Fortune spend? The
+// table does not change hands then (#135)
+export const holdsHit = (at = Date.now()) => [...recs.values()].some((r) => r.settling
+  || (!r.applied && !r.dropped && r.settled !== r.result && at < Math.max(r.until ?? 0, r.luck?.until ?? 0) + 25000));
 
 export function want(attacker, target, w) {
   wanted.set(`${normName(attacker)}|${normName(target)}`, { ...w, at: Date.now() });

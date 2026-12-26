@@ -72,7 +72,6 @@ export function windowOf(actor) {
 // a player's character (a sandbox copy and a claimed tutorial character too): its tests are its player's own
 export const isPlayers = (actor) => !!actor && actor.type === "character" && !!isPC(actor);
 export const playerAway = (actor) => isPlayers(actor) && !windowOf(actor);
-// the window that takes results and tells the DM: the table's Gamemaster login, else the hidden Claude login
 const spaceOf = (actor) => (isSandboxActor(actor) ? "sandbox" : "campaign");
 const firstOf = (name) => String(name ?? "").split(/\s+/)[0];   // "Miri Starling (Tutorial)" -> "Miri"
 const nameOf = (a) => a?.token?.name ?? a?.name ?? "someone";
@@ -324,7 +323,7 @@ function onSocket(msg) {
     const m = msg?.tests;
     if (!m) return;
     if (m.kind === "open") { if (m.to === G().user.id) openOwed(m.entry?.id, m.entry).catch((e) => console.warn("Malus tests | open", e)); return; }
-    if (m.kind === "rolled" && !msg.malusPress) { if (isTable()) land(m).catch((e) => console.warn("Malus tests | land", e)); }
+    if (m.kind === "rolled") { if (isTable()) land(m).catch((e) => console.warn("Malus tests | land", e)); }   // from a window before #135 (press)
     if (m.kind === "opposed") { if (isTable()) takeOpposed(m).catch((e) => console.warn("Malus tests | opposed", e)); }
     if (m.kind === "opposedTaken" && m.to === G().user.id) opposedAcks.get(m.id)?.();
   } catch (e) { console.warn("Malus tests | socket", e); }

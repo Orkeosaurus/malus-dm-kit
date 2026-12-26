@@ -16,7 +16,7 @@
 // never within five minutes of the DM naming music itself, its cue ends by itself after six minutes unless named
 // again, and its end ends only its own cue. It never waits for a fight or a theme to end.
 import { setTimeout, setInterval, clearInterval } from "./clock.js";   // timers that keep time in a covered window (#52)
-import { onStart } from "./table.js";   // which window acts as the table (#135)
+import { onStart } from "./table.js";   // the table's window: its start, and what it hands on (#135)
 import { isFight } from "./rounds-engine.js";   // the round counter outside a fight (#75 Build 2) brings no fight music
 
 const lc = (s) => String(s ?? "").trim().toLowerCase();

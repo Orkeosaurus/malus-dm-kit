@@ -2,7 +2,7 @@
 // a test asked for, the voyage's record, the countdown everyone sees.
 // sail.js holds the map of the parts and what other files import. Top level here uses no other part.
 import { setTimeout } from "./clock.js";   // timers that keep time in a covered window (#52)
-import { tableGM } from "./table.js";   // which window acts as the table (#135)
+import { tableGM, busy } from "./table.js";   // which window acts as the table (#135)
 import * as E from "./sail-engine.js";
 import * as L from "./sail-lines.js";
 import { DIFFICULTY } from "./tests-engine.js";
@@ -34,8 +34,9 @@ export const TEST = { dice: [], wait: 4000, hold: 20000, force: (dice, atTable =
   if (atTable && !tableGM()) G().socket?.emit?.(SOCKET, { sailDice: { dice, from: G().user.id } }); else TEST.dice = [...(dice ?? [])];
 } };
 // one change at a time in this window, whichever of the files makes it
-let chain = Promise.resolve();
-export const inTurn = (fn) => { const p = chain.then(fn, fn); chain = p.catch(() => {}); return p; };
+let chain = Promise.resolve(), turns = 0;
+export const inTurn = (fn) => { turns++; const p = chain.then(fn, fn).finally(() => { turns--; }); chain = p.catch(() => {}); return p; };
+busy("a boat", () => turns > 0);
 // A big ship's crew in a hand's place (ship.js puts its own calls in here, sail.js its rolled): ask(p, spec, data, v) gives a
 // Crew Test, hand(boat) is the crew as one hand, waits(id) names whose parts of one are to come, giveUp(id, step) drops the one
 // a step of the voyage waits for; day, days, out, in, shed, line, trim and captainSL are what a crewed ship does beside or

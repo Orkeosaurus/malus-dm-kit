@@ -30,7 +30,7 @@ import { isSandboxActor } from "./space.js";
 import { compose, heldFacts, levelOf, buttonsOf, stillPossible, resolveSpent, markedAnswer, timedSpent, MERGE_MS, LEVELS } from "./options-engine.js";
 import { BOOK_CONDITIONS } from "./round-end-engine.js";
 import { setTimeout, clearTimeout } from "./clock.js";   // timers that keep time in a covered window (#52)
-import { press, onPress } from "./table.js";   // which window acts as the table (#135)
+import { press, onPress } from "./table.js";   // a press reaches the table's window (#135)
 import * as M from "./resolve-mark.js";
 import { isUnseen } from "./tests.js";                // an unseen roll (#90 Build 2): the player never learns of it
 

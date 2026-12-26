@@ -131,7 +131,7 @@ export function endMyTurn() {
   if (!cb?.actor) return "refused: no fight";
   if (!plays(cb.actor, G().user.id)) return "refused: it is not your turn";
   const m = { combat: c.id, round: c.round, turn: c.turn, combatant: cb.id, from: G().user.id };
-  press("malusEndTurn", m);
+  press("malusEndTurn", m, { once: true });
   return "asked";
 }
 const currentFight = () => G().combats?.find?.((x) => x.active && isFight(x)) ?? G().combats?.find?.((x) => isFight(x) && x.scene?.id === globalThis.canvas?.scene?.id) ?? null;

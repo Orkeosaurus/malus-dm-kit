@@ -2,7 +2,7 @@
 // Talks to the Malus DM bridge (panel\bridge.py) on this PC, which runs Claude Code as the GM.
 const BRIDGE = "http://127.0.0.1:30777";
 import { setTimeout, setInterval, clearTimeout } from "./clock.js";   // timers that keep time in a covered window (#52)
-import { tableGM, tableUser } from "./table.js";   // which window acts as the table (#135)
+import { tableGM, tableUser, bookmark } from "./table.js";   // which window acts as the table (#135)
 import { pcOf, pcNameOf, tutorialCopyOf, isPC, tutorialRunning, playCopies, playCopyOf, claimedCopies } from "./party.js";
 import { pickFor } from "./pick.js";
 // Private messages to the DM stay with their sender (GM logins see them folded away): private.js
@@ -1191,14 +1191,16 @@ function initChatBridge() {
   });
 
   // post new DM replies into the chat
-  const seen = {};
+  // how far the table has posted: the next table's window goes on from there (#135)
+  const place = { campaign: bookmark("OOC answers campaign"), tutorial: bookmark("OOC answers tutorial") };
   const pump = async () => {
-    if (!tableGM()) { for (const m of Object.keys(seen)) delete seen[m]; return; }   // the table again: from what is new then
+    if (!tableGM()) return;
     for (const m of ["campaign", "tutorial"]) {
       try {
-        if (seen[m] === undefined) { seen[m] = (await direct(`/state?since=999999&mode=${m}`)).count; continue; }
-        const st = await direct(`/state?since=${seen[m]}&mode=${m}`);
-        if (st.count < seen[m]) { seen[m] = st.count; continue; }   // new session
+        const from = place[m].get(), st = await direct(`/state?since=${from ?? 999999}&mode=${m}`);
+        if (!tableGM() || place[m].get() !== from) return;   // the table passed on while the bridge answered
+        place[m].set(st.count);
+        if (from === undefined || st.count < from) continue;   // first look, or a new session
         for (const e of st.history) {
           if (e.role !== "dm" || !e.text?.trim()) continue;
           // only the out-of-character answers go to the chat
@@ -1211,7 +1213,6 @@ function initChatBridge() {
             flags: { world: { malusDM: true } },
           });
         }
-        seen[m] = st.count;
       } catch { /* bridge down: try again next time */ }
     }
   };

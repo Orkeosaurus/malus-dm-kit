@@ -267,6 +267,7 @@ test("the Gamemaster window reloaded while an offer stands: it goes on; their pl
   NEXT.push(cast(3, 0, { damage: 3 }));
   w.M.line("> Cast: Cult Magus, Dart on Lambert", "tutorial");
   await until(() => offerOn()?.state === "open");
+  assert.equal(globalThis.MalusTable.state().held, "a dispel", "the table does not change hands meanwhile (#135)");
   D.reset();   // what a reload loses: this window's own memory of it
   assert.equal(await D.resume(), 1);
   await press("Dart: let it come");

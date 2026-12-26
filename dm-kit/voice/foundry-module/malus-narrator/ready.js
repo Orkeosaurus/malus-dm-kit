@@ -48,7 +48,6 @@ const plays = (u) => {
   return !!gmPC() && !gmPCPlayerOnline();     // the GM window plays a PC only while that PC's player is away
 };
 const meNow = () => ({ id: game.user.id, name: game.user.name, isGM: game.user.isGM, plays: plays(game.user) });
-// the window that tells the bridge who is expected: the table's GM login, else the hidden Claude login
 
 let box = null, shownId = null, chimed = new Set(), lastExpect = { id: null, key: "", t: 0 }, hideTimer = null;
 
