@@ -1800,6 +1800,137 @@
      "keep": "a bolt slides back on the far side of the door"
     }
    ]
+  },
+  {
+   "id": "xp-lines",
+   "from": "made up after the campaign rehearsal of 2026-12-26",
+   "entries": [
+    {
+     "role": "player",
+     "text": "[As Gundrik, played by Bo] That's it for tonight, thanks!"
+    },
+    {
+     "role": "dm",
+     "text": "The ferry knocks against the far landing. Good night, all."
+    }
+   ],
+   "reply": "Your XP for tonight is on your sheets.\n\n- **Miri, +80.** Well played: hearing the smugglers early and guarding the stair.\n- **Gundrik, +60.** Held the rope when nobody else could, and kept his word to the ferryman.\n- **Lambert, +60.** Asked the one question that mattered.\n\nSee you all next time."
+  },
+  {
+   "id": "still-to-pick-and-climbing",
+   "from": "made up after the campaign rehearsal of 2026-12-26",
+   "entries": [
+    {
+     "role": "dm",
+     "text": "The cellar is dark. Down there somebody coughs."
+    },
+    {
+     "role": "player",
+     "text": "[As Gundrik, played by Bo] *Gundrik wrings out his sleeves and goes to the cellar ladder, after the ferryman's muddy prints.*"
+    }
+   ],
+   "reply": "The coughing stops.\n\nThat leaves the two of you up here. Miri has a skill to pick and a lantern to fetch, Lambert decides who guards the prisoner, and Gundrik is now climbing down to look for the ferryman."
+  },
+  {
+   "id": "chin-swings-round",
+   "from": "made up after the campaign rehearsal of 2026-12-26",
+   "entries": [
+    {
+     "role": "player",
+     "text": "[As Gundrik, played by Bo] *Gundrik narrows his eyes at the hatch where the scratching comes from.* Rats don't scratch like so. Shall we bolt the ladder door?"
+    },
+    {
+     "role": "dm",
+     "text": "The scratching stops. The boards under the hatch are wet."
+    },
+    {
+     "role": "player",
+     "text": "[As Gundrik, played by Bo] *Gundrik rests a palm on the ladder and studies the wet boards.* Quiet, the lot of you. The thing that left these hasn't gone."
+    },
+    {
+     "role": "dm",
+     "text": "> Test: Gundrik, Perception, Average (+20)"
+    },
+    {
+     "role": "roll",
+     "text": "Gundrik rolled Perception Test: 23 against 41, +2 SL, Success."
+    }
+   ],
+   "reply": "Under the drip of the water there is a second sound, slow and wet, like breath through cloth. Gundrik's chin swings gradually round to the hatch. One of its planks has been lifted, and put back the wrong way round.",
+   "slips": [
+    {
+     "line": "Gundrik's chin swings gradually round to the hatch",
+     "kind": "acts"
+    }
+   ]
+  },
+  {
+   "id": "bent-double-at-the-rail",
+   "from": "made up after the campaign rehearsal of 2026-12-26",
+   "party": [
+    {
+     "name": "Gundrik",
+     "species": "Dwarf",
+     "career": "Fence",
+     "player": "Bo"
+    },
+    {
+     "name": "Lambert",
+     "species": "Human",
+     "career": "Student",
+     "player": "Ansel"
+    },
+    {
+     "name": "Miri",
+     "species": "Wood Elf",
+     "career": "Runner",
+     "player": "Mara"
+    }
+   ],
+   "entries": [
+    {
+     "role": "player",
+     "text": "[As Miri, played by Mara] Miri goes along the rail after the knocking, listening hard for the ferryman."
+    },
+    {
+     "role": "dm",
+     "text": "The knocking moves aft, always a step ahead.\n\n> Test: Miri, Perception, Challenging (+0)"
+    },
+    {
+     "role": "roll",
+     "text": "Miri rolled Perception Test: 12 against 52, +4 SL, Success."
+    }
+   ],
+   "reply": "Three knocks, then two, then three again: somebody is counting. Miri remains bent double by the ferry rail with an ear to the planks. The knocks come from the water side of the hull, below the waterline.",
+   "slips": [
+    {
+     "line": "Miri remains bent double by the ferry rail with an ear to the planks",
+     "kind": "acts"
+    }
+   ]
+  },
+  {
+   "id": "brakes-the-winch",
+   "from": "made up after the campaign rehearsal of 2026-12-26",
+   "entries": [
+    {
+     "role": "dm",
+     "text": "The ferry slides on through the fog, and the winch rattles."
+    },
+    {
+     "role": "player",
+     "text": "[As Gundrik, played by Bo] *Gundrik leaves one palm on the winch and studies the scratched planks.* Slow down, all of you. Miri, Lambert, do we search below or push off?"
+    }
+   ],
+   "reply": "Gundrik brakes the winch, and the ferry bumps against the posts. In the quiet the planks tell more: the scratches run from the hatch to the rail, and stop there.",
+   "slips": [
+    {
+     "line": "Gundrik brakes the winch, and the ferry bumps against the posts",
+     "kind": "acts",
+     "gone": "Gundrik brakes the winch",
+     "doubtful": true
+    }
+   ]
   }
  ],
  "nights": [
@@ -2254,7 +2385,8 @@
     "01:42:35",
     "02:27:50"
    ],
-   "missed": [
+   "missed": [],
+   "doubtful": [
     "01:42:17"
    ]
   }

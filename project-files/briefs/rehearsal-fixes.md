@@ -68,7 +68,16 @@ are the readings behind his "fix the issues", and the report told him the five i
   ("swings at the goblin and is in melee with it") is still read, and so is closing to melee or a choice told.
 - The other forms ("has the big one in front of him", "Marten picks a foe" in a list of what is left) and the bodily act
   (a jaw that sets) are an example in both instruction files. The first file may now be 6,500 characters, 500 more.
-- Five made-up cases in the case file: three where nothing may go, two bodily acts that must. The held slips stay held.
+- Made-up cases in the case file, none in the story's words: five where nothing may go, four that must, one doubtful. The held
+  slips stay held.
+- Found by the PC test of 12-26 and fixed: a list of what is left to settle ("Marten picks tonight or the morning, Ysolde says
+  who goes first, ...") was cut; so was the reason told with a PC's XP ("- **Ysolde, +80.** She guarded the stair."), which is
+  now no story to the check; and a right cut came only now and then, because the first of the three readers named the kind of
+  slip for them all. Now the kind most of them gave counts, and on a tie one that code does not drop by itself.
+- The slip "missed" at 01:42:17 is doubtful: read again, the player's own line almost says it (a hand on the thing, and "slow
+  down"), and all three readers call it given each time. It counts neither way, and nothing was tuned on it.
+- `rule-zero.log` now keeps a reply's line breaks. Without them `--evening` had read other sentences than the check did that
+  night, so its first three runs count for nothing; it now puts the breaks of that evening back from the kept transcript.
 
 ## Out of scope
 - The tracker moving on by itself, and "End my turn" for another player's PC.
@@ -86,8 +95,9 @@ Narrator module: `hand.js`, `hands.js`, `combat.js`, `fight.js`, `fight-table.js
 ## How to check it
 1. Cloud: the panel, timeline and adventure Python tests, the node tests and lint, `node --check`, the JSON files.
 2. PC, no Foundry, the real Haiku: `gate/test-gate.mjs --only 1` (the gate's case file), `rule-zero-check/trial.mjs` (its case
-   file) and `trial.mjs --evening`: every reply the check read in the rehearsal, read again three times each. The three wrong
-   cuts must be gone, the two right ones still made and the missed slip caught. It prints times and counts, no word of the story.
+   file), `trial.mjs --evening`: every reply the check read in the rehearsal, read again three times each (the three wrong cuts
+   must be gone and the two right ones still made; it prints times and counts, no word of the story), and once `trial.mjs
+   --nights`: every recorded practice night, against the bar of rule-zero-check.md.
 3. PC, in Foundry on the test sandbox: `rehearsal-fixes/test-fixes.mjs`. A reply that names the wrong turn gets its note at
    once and the DM corrects it, a right one none; a silent fight's nudge names the player it waits for; a hidden foe's turn
    is never told. That a silent table is looked at again needs somebody logged in who plays: step 4 shows it.

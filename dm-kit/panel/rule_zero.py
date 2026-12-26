@@ -250,6 +250,17 @@ def _spoken_to(party):
     return re.compile(rf"\W*(?:{'|'.join(ways)})") if ways else None
 
 
+XP = re.compile(r"\bXP\b|\bexperience\b", re.I)
+
+
+def _award_line(text, party):
+    """What finds a line that gives a PC its XP ("- **Ysolde, +80.** She heard them first and held the stair."), or None in
+    a reply that speaks of none. Its reason sums up play that is over: no word of it gives the PC a new deed."""
+    pcs = _either(_names(party))
+    return re.compile(rf"\W*(?:{pcs})(?!\w)\W*(?:(?:gets|earns|has|takes)\W+)?(?:\+\s?\d+\b|\d+\s*XP\b)", re.I) \
+        if pcs and XP.search(text) else None
+
+
 HE_OR_YOU = re.compile(r"(?:you|he|she|they)\b", re.I)
 IT_IS = re.compile(r"(?:it|that|there|you|he|she|they)(?:['’](?:s|re)| is| are|(?: has| have|['’]ve)"
                    r"(?= (?:the|an?|his|her|their|your|only|still|no|two|three)\b))", re.I)
@@ -291,9 +302,9 @@ def _of_the_speaker(p, out, tags):
 
 def pieces(text, party):
     """The reply's story, sentence by sentence, in order. What is no story (a "> " line, a table, a heading, an NPC's
-    tagged speech) is in no piece, so nothing can ever cut it."""
+    tagged speech, the line that gives a PC its XP) is in no piece, so nothing can ever cut it."""
     text, out, n = str(text or ""), [], 0
-    named, spoken_to, tags = _named(party), _spoken_to(party), _tags(text)
+    named, spoken_to, tags, award = _named(party), _spoken_to(party), _tags(text), _award_line(text, party)
     for k, s0, s1 in _stretches(text):
         free, x = [], s0
         for t0, t1, _ in tags:                   # what of this stretch is not somebody's tagged speech
@@ -302,6 +313,8 @@ def pieces(text, party):
                 x = t1
         for f0, f1 in free + [(x, s1)]:
             for line in re.finditer(r"[^\n]+", text[f0:f1]):
+                if award and award.match(line.group(0)):
+                    continue
                 for a, b in _sentences(line.group(0)):
                     at = f0 + line.start()
                     p = Piece(at + a, at + b, text[at + a:at + b], k)
@@ -614,10 +627,15 @@ def answer(ans, rows, party, facts=None):
     return found, dropped
 
 
-def agreed(finds, need):
-    """The findings (answer()) that at least need of these readers made."""
-    return {n: next(f[n] for f in finds if n in f) for n in sorted({n for f in finds for n in f})
-            if sum(n in f for f in finds) >= need}
+def agreed(finds, need, rows):
+    """The findings (answer()) that at least need of these readers made, each as most of them called it. When they are at odds
+    ("moves", "acts"), a kind that code does not drop by itself (_no_deed()) counts first: who answered first says nothing."""
+    out = {}
+    for n in sorted({n for f in finds for n in f}):
+        got = [f[n] for f in finds if n in f]
+        if len(got) >= need:
+            out[n] = max(got, key=lambda g: (sum(g[0] == x[0] for x in got), not _no_deed(g[0], rows[n].words)))
+    return out
 
 
 def confirmed(found, answers, rows, party, need):
@@ -805,7 +823,8 @@ OWED = re.compile(rf"\bowes?\b.*(?:\b(?:rolls?|answers?|reply|choice|decision)\b
                   r"\b(?:is|are) still (?:open\b|owed$)", re.I)
 DECIDES = re.compile(r"\b(?:still (?:has|have)|(?:has|have) (?:still|yet)) to \w+|"
                      r"\b(?:has|have) (?:to (?:say|choose|decide|pick|answer)|(?:the|a) (?:choice|decision))\b|"
-                     r"\b(?:decides?|chooses?|picks?) (?:whether|if|which|what|where|how)\b(?!.*[:;–—])|\bsays? whether\b|"
+                     r"\b(?:decides?|chooses?|picks?) (?:whether|if|who|which|what|where|when|how)\b(?!.*[:;–—])|\bsays? whether\b|"
+                     r"\b(?:decides?|chooses?|picks?) (?!(?:up|out|off)\b)(?:[\w'-]+ ){1,6}or\b|"
                      r"^(?:it|that|this|what|whether|the rest)\b.*(?:'s|\bis|\bare) (?:still |all )*up to\b|"
                      r"\b(?:is|are) (?:still |all )*(?:[\w'-]+'s|his|hers|theirs|yours) to \w+|"
                      r"^for [\w'-]+: (?!(?:he|she|they|you)\b).*\b(?:or|whether|which|what)\b|"
@@ -813,6 +832,8 @@ DECIDES = re.compile(r"\b(?:still (?:has|have)|(?:has|have) (?:still|yet)) to \w
                      r"\bstill to (?:settle|decide|choose|say|answer)\b|"
                      r"^(?:what|where|how|which [\w'-]+) [\w'-]+ (?:do|does|go|goes|takes?|says?|picks?)\b(?!.*\b(?:is|was)\b)",
                      re.I)
+
+SAYS_WHAT = re.compile(r"\bsays? (?:who|which|what|where|how|if|when)\b", re.I)         # open only beside another thing that is
 
 
 def _could(s):
@@ -864,11 +885,13 @@ def questions(ps):
                 spans[-1] = (spans[-1][0], b, spans[-1][2] or deed, end, spans[-1][4])
             else:
                 spans.append((a, b, deed, b, joint))
+        # a list of what each has yet to settle ("Ysolde says who goes first, and Marten still owes the guard an answer")
+        listed = any(x.search(body[a:b].replace("’", "'")) for a, b, *_ in spans for x in (OWED, DECIDES))
         could = False
         for a, b, _, end, joint in spans:
             words = body[a:b].replace("’", "'")  # ("he can run to the gate or wait here": both are open)
             could = _could(words) or (could and not OWN.match(words))
-            if could or "until" in joint or a < p.told or _still_open(words):
+            if could or "until" in joint or a < p.told or _still_open(words) or (listed and SAYS_WHAT.search(words)):
                 continue
             n = len(out) + 1
             out[n] = Row(n, p, a, b, end)
@@ -1075,7 +1098,7 @@ def check(text, party, entries=(), ask=None, again=None, need=NEED, cuts=CUTS, s
         r["dropped"] = sum(n for _, n in reads)
         if not late and len(reads) < need:
             late = f"{len(reads)} of {len(r['answers'])} readers answered"
-        found = {} if late else agreed([f for f, _ in reads], need)
+        found = {} if late else agreed([f for f, _ in reads], need, rows)
         before = _earlier(rows, party)
         found = {n: f for n, f in found.items() if not (n in before and f[0] in DEEDS) and not facts.known(rows[n].words, *f)}
         sure = {n: f for n, f in found.items() if not _no_deed(f[0], rows[n].words)}
@@ -1238,14 +1261,20 @@ def again_block(cuts, whisper=None):
 
 
 # ---------- the log ----------
+def _lines(text, n):
+    """A reply for the log: spaces squeezed, its line breaks kept, n characters at most."""
+    t = re.sub(r"[^\S\n]+", " ", str(text or "")).strip()
+    return t if len(t) <= n else t[:n] + "..."
+
+
 def record(r, before, **more):
     """One read as a line of rule-zero.log. did: "read", "cut", "not read" (it went out as written, why says what for) or
     "no call" (no sentence of it could hold a slip, or it is a catch-up). It holds story: no page shows a line of it as it
-    stands."""
+    stands. A reply keeps its line breaks: without them it could not be read again as it was."""
     did = "cut" if r["cuts"] else "no call" if r["why"] in (NOTHING, CATCH_UP) else "not read" if r["why"] else "read"
-    out = {"did": did, **more, "why": r["why"], "ms": r["ms"], "offered": r["offered"], "before": G._one(before, 3000)}
+    out = {"did": did, **more, "why": r["why"], "ms": r["ms"], "offered": r["offered"], "before": _lines(before, 3000)}
     if did == "cut":
-        out["after"] = G._one(r["text"], 3000)
+        out["after"] = _lines(r["text"], 3000)
         out["cuts"] = [{k: c[k] for k in ("kind", "who", "before", "after")} for c in r["cuts"]]
     if r["answers"]:
         out["answers"], out["again"] = [[G._one(a, 600) for a in r[k]] for k in ("answers", "again")]
