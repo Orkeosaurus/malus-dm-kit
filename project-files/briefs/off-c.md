@@ -77,7 +77,7 @@ New: `dm-kit/build-test/off-c/` (`relocate.mjs`, `off-c.mjs`), `tools/test/off-c
 4. `tools/deploy.ps1 -Check`: clean. The sync's next run: green.
 5. After the second push: steps 1 to 3 of `docs/agents/pc-step.md`, the panel tests, a bridge restart, one DM line in the
    sandbox, Check Malus with no new red row.
-6. `--claude`, with the Claude app closed by Dustin; then the clone, the MCP and a resumed DM conversation work.
+6. `--claude`, with the Claude app closed by Dustin (`--stop` ends a run that still waits); then the clone, the MCP and a resumed DM conversation work.
 7. `--clear`: `END PASS`, and C: has about 9 GB more than before.
 
 **Going back:** `--undo <name>` puts a folder back on C: while its original is still there. After `--clear`, the way back is
