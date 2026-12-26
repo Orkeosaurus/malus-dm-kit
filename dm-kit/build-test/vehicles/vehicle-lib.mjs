@@ -260,7 +260,8 @@ export const endFight = () => inPage(async () => { for (const c of game.combats.
 export const goodsOn = (id) => inPage(({ key, id }) => window.__vt.scene(key).tokens.get(id).actor.items.filter((i) => i.system?.quantity).map((i) => ({ id: i.id, name: i.name, n: Number(i.system.quantity.value) })), { key: MAP.key, id });
 
 // ---------- the copies ----------
-export const dropOwed = (ids) => inPage(async ({ ids }) => { const out = []; for (const id of ids) for (const e of MalusTests.owedFor(game.actors.get(id)).filter((e) => /^(?:vehicle|boat)_/.test(e.asker ?? ""))) { await MalusTests.dropOwed({ id: e.id }); out.push(e.asker); } return out; }, { ids });
+// the tests a run left them owing: the vehicles' own, and the infection one a Critical Wound brings
+export const dropOwed = (ids) => inPage(async ({ ids }) => { const out = []; for (const id of ids) for (const e of MalusTests.owedFor(game.actors.get(id)).filter((e) => /^(?:vehicle_|boat_|sick-infection$)/.test(e.asker ?? ""))) { await MalusTests.dropOwed({ id: e.id }); out.push(e.asker); } return out; }, { ids });
 // a copy's advances in Drive, set in its own player's window: Foundry's hidden login held PC run 1 up over a player's sheet, and
 // the system, told nothing, asks about the Experience spent and holds that window up (PC run 2)
 export const setDrive = (W, id, n) => W.run(async ({ id, n }) => { const a = game.actors.get(id), i = a.itemTypes.skill.find((x) => /^drive\b/i.test(x.name)); if (!i) return "no Drive on the sheet"; await i.update({ "system.advances.value": n }, { skipExperienceChecks: true }); return `Drive +${n}, ${a.itemTypes.skill.find((x) => x.id === i.id).system.total?.value}`; }, { id, n });

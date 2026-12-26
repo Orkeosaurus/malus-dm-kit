@@ -2,10 +2,10 @@
 
 Status: **Build 1 LIVE, PASSED 2026-12-24** on its sixth PC run (`main` d333667e to 1099371c; Dustin's card "Yes, in its
 turn", 03:19 UTC; thread "Build driven vehicles Build 1"). **Build 2 LIVE, PASSED 2026-12-25** (`main`
-1077588b to 38560bd5; Dustin's "Yes to all", 17:41 UTC; thread "Build driven vehicles Build 2"; see "Build 2 as built"),
-the Sandbox check still owed. **Build 3 LIVE, PASSED 2026-12-25** on its fourth PC run (`main`
+1077588b to 38560bd5; Dustin's "Yes to all", 17:41 UTC; thread "Build driven vehicles Build 2"; see "Build 2 as built").
+**Build 3 LIVE, PASSED 2026-12-25** on its fourth PC run (`main`
 33cbad8 to bc35767; Dustin's card "Yes, in its turn", 21:34 UTC; thread "Build driven vehicles Build 3 (river boats)"; see
-"Build 3 as built").
+"Build 3 as built"). The Sandbox check with his Gamemaster window in: 216 of 216 (d93eb7fb, 2026-12-26). #131 closed.
 Dustin answered "recc with one reservation. the norsca rulebook i have has a lot of sailing rules." to all 13 round 1 questions (2026-12-23, 4:36 AM ET), and "recc. i would make sailing a whole other build considering how
 big it is in sea of claws." to round 2 (4:38 AM ET). Every answer under "Decisions" is his decision: do not re-ask.
 Spec issue: #131.
@@ -497,11 +497,11 @@ minutes), then, as they stood before: `test-vehicles.mjs` beside it, `mounts/tes
 Look first at these, which only Foundry can show: a Condition on a vehicle's sheet (Ablaze), a `called shot at the wheels`
 by an NPC's bow (below), a player's own window driving at someone.
 
-**What it showed (2026-12-25, the hidden Claude login as the table all through).** At 38560bd5 `test-wrecks.mjs` 66 PASS, 0
+**What it showed (2026-12-25).** With the hidden Claude login as the table, at 38560bd5 `test-wrecks.mjs` 66 PASS, 0
 FAIL (all 14 steps, 450 s) and `test-vehicles.mjs` 94, 0. Before the last change to the game code (9f3d0166, one hook of
-`vehicle-wreck.js`): mounted fights 43, 0; skycraft 77, 0; fight rules 172, 0; table rules 38, 0. **Owed: the Sandbox check**
-(`sandbox/test-check.mjs green`), which needs Dustin's Gamemaster window: it logged out at the reload and did not come back
-that afternoon, so nothing here has been seen with his own window as the table.
+`vehicle-wreck.js`): mounted fights 43, 0; skycraft 77, 0; fight rules 172, 0; table rules 38, 0. With
+Dustin's own Gamemaster window as the table, that evening at d93eb7fb (Build 3 on it too): `test-wrecks.mjs` 66, 0 (483 s),
+`test-vehicles.mjs` 95, 0, and the Sandbox check 216 of 216 lines green.
 
 - **A real fault, fixed (9f3d0166):** a runaway bolted again a moment after its driver had it in hand. WFRP4e writes a
   Condition's last step as 0 before it takes it off, and `vehicle-wreck.js` took that update of the horse's Broken for a new

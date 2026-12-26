@@ -8,11 +8,11 @@ metadata:
 Thread "Build driven vehicles Build 3 (river boats)", on Dustin's "Swarm it" (12-25 18:23Z); his yes to the PC test: card "Yes, in its
 turn" (21:34Z). Built on Opus 5.6. **LIVE, PASSED 12-25 on the fourth PC run** (main 33cbad8 to bc35767). At bc35767: test-boats 87/0, its
 `--look` 41/0, test-sailing 58/0, test-big-ship 65/0, test-vehicles 95/0 (that one with his Gamemaster window as the table); at a9dbf46
-test-wrecks 66/0 and the Sandbox check 215 of 216 (the red line, do-options, needs a Gamemaster window in).
+test-wrecks 66/0. Sandbox check with his Gamemaster window in: 216 of 216 (d93eb7fb, 12-26). **#131 CLOSED 12-26.**
 
 **Left:**
-- ac0a821 (wording: a ship that lost her oars still sails) goes to main after Build 2's Sandbox check and before the next deploy.
-- Fault found, not fixed, not filed: for 25-30 s while a Gamemaster window loads, no window is the table; a player's press in
+- ac0a821 (wording: a ship that lost her oars still sails) is on the branch, goes to main when no PC test needs his window as it is.
+- Fault found, filed as #135 (needs-triage): for 25-30 s while a Gamemaster window loads, no window is the table; a player's press in
   that time is lost though they are told it worked. Not a boats fault (`tableGM`, copied in many files; mount.js `ask`).
 - Free Forgotten Adventures boats drawn from above (~90 small pictures, 2 MB): only on his typed "yes", asked 12-25, not answered. The
   fetch is ready: `python -I dm-kit/foundry/fa-fetch-dungeon.py --only "small boats"`; then measure the bow, add to `PICTURES`.

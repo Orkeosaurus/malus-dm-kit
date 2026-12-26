@@ -199,6 +199,23 @@ test("move walks an NPC round the bar and out of the open door; a locked door st
   assert.match(role, /behind the bar/, role);
 });
 
+test("move walks an NPC out of a corner between a bed and the wall; with no gap left, the answer names what blocks it (boxed in, #134)", async () => {
+  const marks = CATALOGUE.maps[0].marks, solid = marks.solid;
+  const play = async (bed) => {
+    marks.solid = [...solid, bed, { box: [1145, 850, 90, 100, 0], name: "a chest" }];
+    const scene = makeScene(); world(scene);
+    const npc = await tok(scene, "Bandit", 1250, 850), before = { x: npc.x, y: npc.y };
+    return { said: await SM({ action: "move", place: "The Bell", who: "Bandit", to: "yard" }), stayed: npc.x === before.x && npc.y === before.y };
+  };
+  try {
+    const out = await play({ box: [1180, 750, 160, 100, 0], name: "a bed" });
+    assert.match(out.said, /Bandit moved [\d.]+ yards to .*yard.*through the front door/, out.said);
+    const shut = await play({ box: [1200, 750, 200, 100, 0], name: "a bed" });
+    assert.match(shut.said, /Bandit stays where it is: the way is blocked by a (bed|chest)\./, shut.said);
+    assert.ok(shut.stayed);
+  } finally { marks.solid = solid; }
+});
+
 test("a mounted NPC walks as its mount, by the mount's size: no horse through a one-square door (mounts #111)", async () => {
   const scene = makeScene(); world(scene);
   game.actors.push(doc({ id: "horseA", name: "Riding Horse", type: "creature", hasPlayerOwner: false, system: {} }),
