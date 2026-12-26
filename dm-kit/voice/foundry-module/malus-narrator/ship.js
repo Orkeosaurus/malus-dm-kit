@@ -19,8 +19,10 @@ import { and } from "./sail-lines.js";
 import { DIFFICULTY, d100Result, difficultyKey } from "./tests-engine.js";
 import { isPC } from "./party.js";
 import { currentPC } from "./panel.js";
-import { CREW, G, SOCKET, TEST, TS, actorOf, ask, away, boatsAtSea, esc, findBoat, first, goesBy, hullOf, inTurn, lc, list, loreOf, person, plays, post, recordFor, refuse, roll, say, spaceOf, tableGM, voyageOf } from "./sail-table.js";
-import { CREWTEST, SHIP, SHIP_ASK, bandOf, copy, crewHand, crewJobs, crewOf, crewSkill, jobSkill, jobSkills, keepShip, moodOf, sealedOf, shipOf, signOn, vitalOf, wrongJob } from "./ship-table.js";
+import { CREW, G, SOCKET, TEST, TS, actorOf, ask, away, boatsAtSea, esc, findBoat, first, goesBy, hullOf, hullState, inTurn, lc, list, loreOf, person, plays, post, recordFor, refuse, roll, rolls, say, spaceOf, tableGM, voyageOf } from "./sail-table.js";
+import { inChase, passRounds } from "./sail-boats.js";
+import { B as BOAT, BAIL_ROUNDS, bailWait, shipsBy } from "./boat-engine.js";
+import { CREWTEST, ORDINARY, SHIP, SHIP_ASK, bandOf, copy, crewHand, crewJobs, crewOf, crewSkill, handsOf, jobSkill, jobSkills, keepShip, moodOf, sealedOf, shipOf, signOn, vitalOf, wrongJob } from "./ship-table.js";
 import { DAY_OPS, afterDays, dayOf, daysGone, landfall, putOut, weekRolled } from "./ship-days.js";
 import { GUN_OPS, afterFire, gunsLine, loadRolled, strike, trimOf } from "./ship-guns.js";
 
@@ -91,6 +93,22 @@ function take(e, roles, guns) {
   if (jobs.length > 2) throw refuse(`${e.name} can hold two jobs at the most.`);
   for (const r of a ? jobs : []) if (!jobSkill(a, r, guns)) throw refuse(`${e.name} cannot be ${W.roleName(r)}: nobody tries ${jobSkills(r, guns).join(" or ")} untrained.`);
   e.roles = jobs;
+}
+// ---------------------------------------------------------------- op bail: her hands at the water, ten Rounds of it, a Test each
+// Where nothing else counts her Rounds (a chase, a boarding, a fight on a map) these ten pass here, and the sea comes in meanwhile
+async function bailOp(space, a) {
+  const boat = shipFor(a, space), s = shipOf(boat), all = handsOf(s), n = Math.min(all, Math.trunc(Number(a.hands)) || 0), B = globalThis.MalusBoat, st = hullState(boat), T = globalThis.MalusSail;
+  if (!B?.crewBails) throw refuse("the Malus Narrator module is not loaded in this window: press F5 there.");
+  if (n < 1) throw refuse(`how many of her ${all} hands bail? hands: N. Someone with a name bails by their own test line: Strength, Challenging, "bailing ${boat.name}".`);
+  if (st.sunk || (!(st.fill > 0) && !shipsBy(st, true))) throw refuse(st.sunk ? `${boat.name} has gone down.` : `${boat.name} ships no water.`);
+  const counted = inChase(space, boat) || T?.alongside?.(boat) || B.inFight(boat), wait = bailWait(st), lines = [];
+  if (counted && wait) throw refuse(BOAT.crewBailTired(boat.name, wait));
+  if (!counted) lines.push(...await passRounds([boat], BAIL_ROUNDS));
+  if (hullState(boat).sunk) return lines.join(" ");
+  const who = [...s.kinds].sort((x, y) => x.officer - y.officer || y.n - x.n).flatMap((k) => Array.from({ length: Math.max(0, k.n) }, () => k.s ?? ORDINARY)).slice(0, n);
+  const dice = await rolls(100, n);
+  await post(`${n} hands of ${boat.name} bail: ${dice.map((d) => d.total).join(", ")} against Strength ${[...new Set(who)].join(", ")}`, dice, { title: boat.name });
+  return [...lines, await B.crewBails(boat, dice.map((d, i) => d100Result(d.total, who[i])))].join(" ");
 }
 // so many hands gone, the commonest first
 export function loseHands(s, n) {
@@ -369,7 +387,7 @@ const CSS = `
 
 // ---------------------------------------------------------------- the DM Helper's words for a ship, added to sail's own (sail.js)
 // (a function: sail.js and these files import each other, and nothing here is read before all are loaded)
-export const shipOps = () => ({ crew: crewOp, test: testOp, ...DAY_OPS, ...GUN_OPS });
+export const shipOps = () => ({ crew: crewOp, bail: bailOp, test: testOp, ...DAY_OPS, ...GUN_OPS });
 // a captain's Leadership outside a Crew Test, by the crew's Morale -> SL (sail.js onDeck)
 export function captainSL(actor, skill) {
   if (!/^leadership\b/i.test(String(skill))) return 0;
@@ -380,7 +398,8 @@ export function initShip() {
   if (globalThis.MalusShip) return globalThis.MalusShip;
   const H = globalThis.Hooks, d = globalThis.document;
   if (d) { const st = d.createElement("style"); st.textContent = CSS; d.head.appendChild(st); }
-  Object.assign(CREW, { ask: askCrew, hand: (boat) => (shipOf(boat) ? crewHand(boat) : null), day: dayOf, days: daysGone, out: putOut, shed,
+  const count = (boat) => { const s = shipOf(boat); return s ? { n: handsOf(s), words: s.kinds.filter((k) => k.n > 0).map((k) => `${k.n} ${k.name}`).join(", ") || "nobody" } : null; };
+  Object.assign(CREW, { count, ask: askCrew, hand: (boat) => (shipOf(boat) ? crewHand(boat) : null), day: dayOf, days: daysGone, out: putOut, shed,
     waits: (id) => { const b = G().actors.get(id); return testOn(b) ? [...new Set(stillOwed(b).map((e) => e.name)), ...(testOn(b).due ? [`${b.name}'s crew`] : [])] : []; },
     giveUp: async (id, step) => { const b = G().actors.get(id); if (testOn(b)?.then?.step === step) await dropTest(b); },
     in: async (boat) => { if (testOn(boat)) await dropTest(boat); return landfall(boat); }, line: (boat) => (shipOf(boat) ? shipText(boat) : ""), trim: trimOf, captainSL });

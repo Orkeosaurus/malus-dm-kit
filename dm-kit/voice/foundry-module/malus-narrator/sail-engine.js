@@ -422,7 +422,8 @@ export const waterOf = (word) => WATER[lc(word)] ?? (Number.isFinite(Number(word
 // reach: the Distance at which either side can touch the other; past it the Tests come every ten Rounds, times ten
 export const chaseOn = ({ quarry, pursuer, distance, water = 100, reach = 10 } = {}) =>
   ({ quarry: String(quarry ?? ""), pursuer: String(pursuer ?? ""), distance: Math.max(0, Math.trunc(num(distance))), water: num(water, 100), reach: Math.max(0, Math.trunc(num(reach, 10))), rounds: 0 });
-export const chaseTimes = (c) => (c.distance > c.reach ? 10 : 1);
+// slow: a boat of the two burns or is going down, so every Round of it counts
+export const chaseTimes = (c) => (c.distance > c.reach && !c.slow ? 10 : 1);
 // quarry, pursuer: {m, sl} -> {c, times, end: "caught" | "away" | null}
 export function chaseStep(c, { quarry, pursuer } = {}) {
   const times = chaseTimes(c);

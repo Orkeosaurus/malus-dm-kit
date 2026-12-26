@@ -152,7 +152,8 @@ export function stateOf(flag) {
   const f = flag ?? {}, bool = (k) => !!f[k];
   return { holes: (Array.isArray(f.holes) ? f.holes : []).map((h) => Math.max(1, num(h, 1))), fill: Math.max(0, num(f.fill)), rate: Math.max(1, num(f.rate, 1)), at: f.at ?? null, warned: bool("warned"), heeled: bool("heeled"), patched: bool("patched"), aground: bool("aground"), sunk: bool("sunk"),
     torn: bool("torn"), oarless: bool("oarless"), rudderless: bool("rudderless"), wind: STRENGTHS.includes(f.wind?.strength) ? { strength: f.wind.strength, direction: f.wind.direction } : null,
-    fires: Object.fromEntries(Object.entries(f.fires ?? {}).filter(([, n]) => num(n) > 0)), bailed: { ...(f.bailed ?? {}) }, folk: [...(f.folk ?? [])], haulers: [...(f.haulers ?? [])] };
+    fires: Object.fromEntries(Object.entries(f.fires ?? {}).filter(([, n]) => num(n) > 0)), bailed: { ...(f.bailed ?? {}) }, folk: [...(f.folk ?? [])], haulers: [...(f.haulers ?? [])],
+    rounds: num(f.rounds), crewBail: f.crewBail ?? null };   // rounds: those counted for her; crewBail: the count when a ship's hands last bailed
 }
 // how much she ships at each count: in a fight a Round's sum of Ratings (SoC), else one a minute (DotR: she sinks in as many
 // minutes as her Toughness)
@@ -165,6 +166,10 @@ export const AGROUND = 12;           // Damage as she strikes
 export const PATCH_MINUTES = 20, BAIL_ROUNDS = 10;
 export const patchCosts = (d10) => Math.max(0, num(d10) - 4);       // Wounds, when a patch gives (DotR)
 // Bailing: ten Rounds' work, then a Challenging (+0) Strength Test; each SL takes one off (SoC)
+// a ship's hands may bail again after ten Rounds of it -> the Rounds still to go
+export const bailWait = (st) => (st.crewBail === null ? 0 : Math.max(0, BAIL_ROUNDS - (st.rounds - num(st.crewBail))));
+// she is burning, or was told she goes down next: a sea fight goes on a Round at a time
+export const pressing = (st) => !st.sunk && (ablazeIn(st.fires) > 0 || (st.warned && shipsBy(st, true) > 0));
 export const bailed = (fill, { ok, sl = 0 } = {}) => Math.max(0, num(fill) - (ok ? Math.max(0, num(sl)) : 0));
 
 // ---------------------------------------------------------------- the pace on a map
@@ -342,6 +347,8 @@ export const B = {
   deckOnly: (v) => `${v} is a map of her own, not a token on another: open {place, map: "river-barge", boat: "${v}"}. Nothing placed.`,
   isDeck: (v, map) => `"${map}" is the deck of ${v}: the marker at the tiller is the boat herself. A blow, a shot or a ram at it lands on her sheet; whoever stands beside it may take the tiller.`,
   alongside: "as near as the water lets her come",
+  isSeaDeck: (v, map) => `"${map}" stands for the deck of ${v} (none of our maps is a sea ship's): tell it as hers. The marker is the ship herself, and what strikes it lands on her sheet. She is steered by sail {op: ...}, not from this map.`,
+  seaTiller: (v) => `the tiller of ${v} is her voyage's, not this map's: sail {op: "shift", tiller: "<who>"}.`,
   notDeck: (v) => `${v} is not a boat with a map of her own (Typical Barge, Large Barge, Patrol Boat): cast {who: "${v}"} puts a small one on the water of an open map.`,
   noTiller: (map) => `"${map}" has no tiller marked, so the marker stands in the middle of the map: move it where she is steered from.`,
   rowed: (who, v, how, yards) => `${who} ${how === "sail" ? "sailed" : "rowed"} ${v} ${r1(yards)} yards: their Move for the Round (table rule).`,
@@ -397,6 +404,9 @@ export const B = {
   bailOwed: (who, v) => `${who} bails ${v}: ten Rounds of it, then a Challenging (+0) Strength Test, in their player's window.`,
   bailTired: (who, inFight) => `${who} is bailing already: ${inFight ? "ten Rounds" : "a minute"} for each Test.`,
   baled: (who, v, fill, t, off) => `${who} bails ${off || "nothing"} out of ${v}: ${fill} of ${t} in her${fill ? "" : ", and she is dry"}.`,
+  crewBails: (v, n, dice, off, fill, t) => `${pl(n, "hand")} of ${v} bail for ten Rounds: ${dice.filter((x) => x.ok).length} of ${n} Strength Tests passed, ${off} out of her: ${fill} of ${t} in her${fill ? "" : ", and she is dry"}.`,
+  crewBailTired: (v, n) => `the hands of ${v} are bailing already: ${pl(n, "Round")} to go before the next Tests.`,
+  ports: (v) => `Her gun ports were open to fire, so ${v} ships 1 more.`,
   dry: (v) => `${v} ships no water.`,
   patchFailed: (who, v) => `${who} spent 20 minutes on ${v} and stopped nothing.`,
   patched: (who, v, back, left, max) => `${who} patched ${v} in 20 minutes: she ships no more water, and has ${pl(back, "Wound")} back, ${left} of ${max}. What is in her still wants bailing. A patch is no repair: her Toughness is tested each Stage she travels on it.`,
@@ -445,6 +455,8 @@ export const B = {
   ablaze: (v, n, part) => `${v} burns: ${n} Ablaze in the ${part}. Each Round's end she takes a Wound for each, and the fire may spread.`,
   burns: (v, n, left, max) => `The fire takes ${pl(n, "Wound")} from ${v}: ${left} of ${max} left.`,
   fire: { dies: (part, n) => `In the ${part} it dies down (${n} Ablaze).`, steady: (part, n) => `In the ${part} it burns on (${n} Ablaze).`, grows: (part, n) => `In the ${part} it blazes up (${n} Ablaze).`, spreads: (part, n, to) => `From the ${part} it spreads to the ${to} (${n} Ablaze there).` },
+  lessFire: (v, n) => `The fire on ${v} is beaten down to ${n} Ablaze.`,
+  noFire: (v) => `${v} does not burn.`,
   fireOut: (v) => `The fire on ${v} is out.`,
   cargoBurns: (n) => `It spoils ${n} Encumbrance of cargo.`,
 };

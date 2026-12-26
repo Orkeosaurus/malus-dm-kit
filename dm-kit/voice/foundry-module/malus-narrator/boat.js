@@ -21,7 +21,7 @@ import * as River from "./boat-river.js";
 import * as Sea from "./boat-sea.js";
 import { overlap } from "./aboard-engine.js";
 import { drove, droveOf } from "./move-limit.js";
-import { numberIn, skillOf } from "./sail-table.js";
+import { isBoat, numberIn, skillOf, voyageOf } from "./sail-table.js";
 
 export const OPS = new Set(["btiller", "boars", "brow", "brest", "bjump", "bbail", "bpull", "bhaul"]);
 export const FAR = 20;               // squares: how far off a boat still finds the water nearest the place she was put
@@ -196,7 +196,7 @@ const smallKind = () => ({ ...Land.LAND, key: "boat", is: Land.isBoat, still, gr
   lines: { ...Land.LAND.lines, boarded: (who, v, took) => `${V.S.boarded(who, v)}${took ? ` ${B.has(who, v)}` : ""}`, crew: B.crew } });
 // on a deck map nobody boards: whoever stands beside the marker may take the tiller, an NPC by "> Do: mount <NPC> on <boat>"
 const deckKind = (small) => ({ key: "deck", flag: V.FLAG, seat: "driver", is: Land.isDeck, skill: (a) => skillOf(a, "Sail"), hands: atTiller, holds: (td) => [...(td?.parent?.tokens ?? [])].find((t) => t.id !== td.id && !K.gone(t) && Land.isDeck(t) && beside(t, td) && isPerson(td)) ?? null,
-  leap: async (td, v) => (await takeHer(td, v, "sail") ? B.took(td.name, v.name, "sail", trainedIn(td.actor, "Sail")) : B.has(Aboard.driver(v)?.name ?? "somebody else", v.name)), lines: small.lines });
+  leap: async (td, v) => (Land.specOn(v).sea ? B.seaTiller(v.name) : await takeHer(td, v, "sail") ? B.took(td.name, v.name, "sail", trainedIn(td.actor, "Sail")) : B.has(Aboard.driver(v)?.name ?? "somebody else", v.name)), lines: small.lines });
 // she has her in hand, by oars or by sail
 async function takeHer(td, v, way) {
   if (Aboard.driver(v)) return false;
@@ -286,19 +286,21 @@ export async function redress(actor) {
 }
 // what the DM hears of a boat just cast, on the water nearest her place
 export const placed = (v) => `${Sea.seaOn(v) ? Sea.placed(v, E.waysOf(Land.specOn(v))) : B.pace(v.name, 2 * E.paceMost(Land.specOn(v)), currentOn(v.parent))}.${waterOn(v.parent).length ? "" : ` ${B.unmarked(v.parent.name)}`}`;
-// Scene Maker's open {boat}: the marker of a boat that is a map of her own, by the tiller. at: the token's corner; actor: her sheet
+// Scene Maker's open {boat}: the marker of a boat that is a map of her own, by the tiller. at: the token's corner; actor: her sheet.
+// A ship of the sea (a boarding, sail-boats.js) has the map stand for her deck, and her one sheet is linked, as a player's own boat's is
 // -> {line, id} | {error}
 export async function moor(sceneId, actor, at, { tiller = true } = {}) {
-  const scene = G().scenes.get(sceneId), spec = Land.specOf(actor);
-  if (!scene || !spec?.deck) return { error: B.notDeck(actor?.name ?? "that") };
-  const own = !!Land.flagOf(actor).owner, here = [...scene.tokens].filter((t) => t.actorId === actor.id), down = own ? stateOf(actor).sunk && actor : here.find((t) => stateOf(t.actor).sunk);
+  const scene = G().scenes.get(sceneId), spec = Land.specOf(actor), sea = !spec && isBoat(actor);
+  if (!scene || !(spec?.deck || sea)) return { error: B.notDeck(actor?.name ?? "that") };
+  const own = sea || !!Land.flagOf(actor).owner || !!voyageOf(actor), here = [...scene.tokens].filter((t) => t.actorId === actor.id), down = own ? stateOf(actor).sunk && actor : here.find((t) => stateOf(t.actor).sunk);
   if (down) return { error: B.sunk(down.name) };
   const had = here.find((t) => !K.gone(t));
   if (had || own) await ashore(had?.actor ?? actor);
-  if (had) return { id: had.id, line: B.isDeck(had.name, scene.name) };
-  const made = await K.placeAt(scene, actor, at.x, at.y, { link: own });
+  const says = (name) => (sea ? B.isSeaDeck(name, scene.name) : B.isDeck(name, scene.name));
+  if (had) return { id: had.id, line: says(had.name) };
+  const made = await K.placeAt(scene, actor, at.x, at.y, { link: own, ...(sea ? { more: { width: 1, height: 1, flags: { world: { [V.FLAG]: { deck: true } } } } } : {}) });
   if (!made) return { error: `${actor.name}: her marker could not be made.` };
-  return { id: made.id, line: `${B.isDeck(made.name, scene.name)}${tiller ? "" : ` ${B.noTiller(scene.name)}`}` };
+  return { id: made.id, line: `${says(made.name)}${tiller || sea ? "" : ` ${B.noTiller(scene.name)}`}` };
 }
 
 // ---------------------------------------------------------------- wiring (mount.js initMount, after vehicle-wreck.js)

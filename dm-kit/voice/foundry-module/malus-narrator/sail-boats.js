@@ -1,16 +1,17 @@
-// Malus Narrator: boats at sea (sail.js), a part: two boats: a chase, step by step, and one boat run into another ("Chasing
-// and Racing", "Collisions"). The space's DM Helper journal keeps them (flags.world.malusSeaJobs), because either boat may
+// Malus Narrator: boats at sea (sail.js), a part: two boats: a chase, step by step, one boat run into another, one laid alongside
+// and boarded, and what a sea fight's Rounds do to their hulls ("Chasing and Racing", "Collisions", "Holed", "Ablaze Conditions"). The space's DM Helper journal keeps them (flags.world.malusSeaJobs), because either boat may
 // have no sheet. The sea counts when one of the two is on a voyage: its wind and weather for both, on that boat's heading,
 // the strait it is in, and nobody at a sailing boat's tiller without Sail. With neither at sea it is a river's chase.
 // sail.js holds the map of the parts and what other files import.
 import * as E from "./sail-engine.js";
 import * as L from "./sail-lines.js";
 import { helperJournalName } from "./space.js";
-import { ASK, CREW, G, TS, ask, away, countdown, findBoat, goesBy, handSpec, hullOf, hurt, lc, noSail, noWay, owes, person, recordFor, refuse, took, voyageOf, whyNot } from "./sail-table.js";
+import { pressing, shipsBy } from "./boat-engine.js";
+import { ASK, CREW, G, TS, ask, away, boatsAtSea, countdown, findBoat, goesBy, handSpec, hullOf, hullState, hurt, lc, noSail, noWay, owes, person, recordFor, refuse, spaceOf, took, voyageOf, whyNot } from "./sail-table.js";
 
-const JOBS = "malusSeaJobs";     // on the space's DM Helper journal: {chase, ram}
+const JOBS = "malusSeaJobs";     // on the space's DM Helper journal: {chase, ram, board}
 const journalOf = (space) => G().journal.getName(helperJournalName(space));
-const jobs = (space) => ({ chase: null, ram: null, ...(journalOf(space)?.getFlag?.("world", JOBS) ?? {}) });
+const jobs = (space) => ({ chase: null, ram: null, board: null, ...(journalOf(space)?.getFlag?.("world", JOBS) ?? {}) });
 async function keepJob(space, key, job) {
   const j = journalOf(space);
   if (!j) throw refuse(`this table has no "${helperJournalName(space)}" journal.`);
@@ -46,6 +47,60 @@ async function askTiller(space, s, sea, { step, side: k, manoeuvre = false, spec
   throw refuse(`${s.name}'s test could not be given (${whyNot(g)}).`);
 }
 
+// ---------------------------------------------------------------- a sea fight's Rounds
+// n of them for these hulls: fires burn, holes let the sea in, by boat-wreck.js (which leaves alone one whose Rounds a fight on a
+// map counts) -> lines
+export async function passRounds(boats, n) {
+  const lines = [];
+  for (const b of boats) { const x = b ? await globalThis.MalusBoat?.rounds?.(b, n) : ""; if (x) lines.push(x); }
+  return lines;
+}
+const sunk = (s) => { const b = sheetOf(s); return !!b && hullState(b).sunk; };
+// one of the two burns, or was told she goes down next: no step of ten Rounds until that is over
+const slow = (...sides) => sides.some((s) => { const b = sheetOf(s); return !!b && pressing(hullState(b)); });
+const rounds = (n) => `${n} Round${n === 1 ? "" : "s"}`;
+// op round with no whirlpool: the Rounds of a fight that is no chase, for the ships in a boarding, those named, or those at sea
+export async function fightRounds(space, a) {
+  const j = jobs(space), n = Math.min(10, Math.max(1, Math.trunc(Number(a.rounds)) || 1));
+  if (j.chase) throw refuse('a chase is on and counts its own Rounds: sail {op: "chase"} is the next step.');
+  const named = [].concat(a.boat ?? []).map((name) => findBoat(name, space) ?? (() => { throw refuse(`no boat's sheet of this table is called "${name}".`); })());
+  const all = named.length ? named : j.board ? [j.board.by, j.board.into].map(sheetOf).filter(Boolean) : boatsAtSea(space);
+  if (all.some((b) => globalThis.MalusBoat?.inFight?.(b))) throw refuse("the fight on the map counts their Rounds, on the tracker: nothing to count here.");
+  const hurting = all.filter((b) => { const st = hullState(b); return !st.sunk && (pressing(st) || shipsBy(st, true) > 0 || st.fill > 0); });
+  if (!hurting.length) throw refuse('nothing at sea goes by the Round now: no ship burns or fills. A whirlpool starts with sail {op: "sight", hazard: "whirlpool"}; a chase goes on with {op: "chase"}.');
+  const lines = await passRounds(hurting, n);
+  if (j.board && [j.board.by, j.board.into].some(sunk)) await keepJob(space, "board", null);
+  return `${rounds(n)} on. ${lines.join(" ") || "The water in them is where it was."}`;
+}
+
+// ---------------------------------------------------------------- op board: one ship laid alongside another
+const shipName = (x) => String(typeof x === "object" && x ? x.boat ?? x.name ?? "" : x ?? "");
+export async function board(space, a) {
+  const now = jobs(space).board, chase = jobs(space).chase;
+  if (a.end !== undefined) {
+    if (!now) throw refuse("no ship is being boarded.");
+    await keepJob(space, "board", null);
+    return `${now.by.name} and ${now.into.name} are clear of each other${typeof a.end === "string" ? `: ${a.end}` : ""}.`;
+  }
+  if (now) { if (a.by || a.into) throw refuse(`${now.by.name} lies alongside ${now.into.name} already: {op: "board", end: "<why>"} first.`); return boarding(now); }
+  if (!shipName(a.by) || !shipName(a.into)) throw refuse('sail board needs by and into: the ship that boards, and the ship boarded.');
+  if (chase) throw refuse(`they are ${chase.distance * 10} yards apart: the chase goes on to distance 0 first, or {op: "chase", end: "<why>"} when the other lets them come alongside.`);
+  const job = Object.fromEntries(["by", "into"].map((k) => { const b = findBoat(shipName(a[k]), space); return [k, { name: b?.name ?? shipName(a[k]), boat: b?.id ?? null }]; }));
+  if (job.by.name === job.into.name) throw refuse("a ship cannot board herself.");
+  for (const s of [job.by, job.into]) if (sunk(s)) throw refuse(`${s.name} has gone down.`);
+  await keepJob(space, "board", job);
+  return boarding(job);
+}
+const boarding = (job) => { const crews = [job.by, job.into].map((s) => ({ name: s.name, crew: CREW.count?.(sheetOf(s)) ?? null })); return L.boarding(job.by.name, job.into.name, crews, !!sheetOf(job.into)); };
+// the ship this one is held against | null (boat-wreck.js: the Rounds of the fight on either deck are both ships')
+export function alongside(boat) {
+  const j = boat ? jobs(spaceOf(boat)).board : null, other = j && [[j.by, j.into], [j.into, j.by]].find(([s]) => s.boat === boat.id)?.[1];
+  return other ? sheetOf(other) : null;
+}
+export const inChase = (space, boat) => { const c = jobs(space).chase; return !!c && [c.q.boat, c.p.boat].includes(boat.id); };
+// a ship whose voyage is over lies alongside nobody
+export async function partFrom(boat, space) { const j = jobs(space).board; if (j && [j.by.boat, j.into.boat].includes(boat.id)) await keepJob(space, "board", null); }
+
 // ---------------------------------------------------------------- op chase
 // her Move in a chase, with what the wind they both run in makes of it (nobody tacks; sails down in a gale, she only drives)
 const chaseSpeed = (s, sea) => (sea ? E.leg({ m: s.m, how: s.how, wind: sea.weather.wind, rel: E.windOn(sea.heading, sea.wind).rel }).m : s.m);
@@ -67,12 +122,11 @@ export async function chase(space, a, ctx) {
   if (!(distance > 0)) throw refuse("how far apart? distance in tens of yards, or yards.");
   if (!water) throw refuse(`water is ${E.WATER_WORDS}.`);
   const difficulty = a.difficulty ?? E.handling({ wind: sea?.weather.wind, sight: sea?.weather.sight, seas: a.seas }).difficulty;
-  const c = { ...E.chaseOn({ quarry: q.name, pursuer: p.name, distance, water, reach: a.reach ?? 10 }), q, p, difficulty, got: { q: null, p: null }, asked: false };
+  const c = { ...E.chaseOn({ quarry: q.name, pursuer: p.name, distance, water, reach: a.reach ?? 10 }), q, p, slow: slow(q, p), difficulty, got: { q: null, p: null }, asked: false };
   await keepJob(space, "chase", c);
   await countdown(chaseName(c), c.distance, c.water, space);
-  return `${p.name} is after ${q.name}, ${c.distance * 10} yards behind. ${c.water * 10} yards and they are away. ${E.chaseTimes(c) > 1 ? `Each step is ten Rounds until they are ${c.reach * 10} yards apart` : "Each step is a Round"}.\n${await chaseGo(space, c)}`;
+  return `${p.name} is after ${q.name}, ${c.distance * 10} yards behind. ${c.water * 10} yards and they are away. ${E.chaseTimes(c) > 1 ? `Each step is ten Rounds until they are ${c.reach * 10} yards apart` : `Each step is a Round${c.slow ? ", for a ship burns or is going down" : ""}`}.\n${await chaseGo(space, c)}`;
 }
-const rounds = (n) => `${n} Round${n === 1 ? "" : "s"}`;
 const chaseName = (c) => `${c.pursuer} after ${c.quarry}`;
 async function endChase(space, c) {
   await keepJob(space, "chase", null);
@@ -85,7 +139,7 @@ async function chaseGo(space, c) {
   const late = c.asked ? [...(TS()?.owed?.({ asker: ASK, scope: "sea chase", space }) ?? []).map((e) => e.name), ...[c.q, c.p].flatMap((s) => CREW.waits?.(s.boat) ?? [])] : [];
   if (late.length) throw refuse(`${L.and([...new Set(late)])} still owe${late.length === 1 ? "s" : ""} this step's Boat Handling test.`);
   const lines = [], sea = seaUnder(c.q, c.p);
-  c.got = { q: null, p: null };
+  Object.assign(c, { got: { q: null, p: null }, slow: slow(c.q, c.p) });
   for (const k of ["q", "p"]) {
     lines.push(await askTiller(space, c[k], sea, { step: "chase", side: k, what: "Boat Handling test", take: (r) => { c.got[k] = r.sl; },
       spec: { difficulty: c.difficulty, why: k === "q" ? "getting away" : "closing on them", scope: "sea chase" } }));
@@ -97,14 +151,16 @@ async function chaseGo(space, c) {
 async function chaseDone(space, c) {
   const sea = seaUnder(c.q, c.p);
   const r = E.chaseStep(c, { quarry: { m: chaseSpeed(c.q, sea), sl: c.got.q }, pursuer: { m: chaseSpeed(c.p, sea), sl: c.got.p } });
-  const n = { ...c, distance: r.c.distance, rounds: r.c.rounds, got: { q: null, p: null }, asked: false };
-  if (r.end) {
+  const hurts = (await passRounds([c.q, c.p].map(sheetOf), r.times)).map((x) => `\n${x}`).join(""), down = [c.q, c.p].filter(sunk);
+  const n = { ...c, distance: r.c.distance, rounds: r.c.rounds, got: { q: null, p: null }, asked: false, slow: slow(c.q, c.p) };
+  if (r.end || down.length) {
     await endChase(space, c);
-    return r.end === "caught" ? `After ${rounds(r.c.rounds)}: boats alongside. ${c.pursuer}'s side says what it does: board, ram (sail {op: "ram"}) or run past.` : `After ${rounds(r.c.rounds)} ${c.quarry} is ${r.c.distance * 10} yards off and away.`;
+    if (down.length) return `After ${rounds(r.c.rounds)} the chase is over: ${L.and(down.map((s) => s.name))} went down, ${r.c.distance * 10} yards from ${c.q === down[0] ? c.pursuer : c.quarry}.${hurts}`;
+    return `${r.end === "caught" ? `After ${rounds(r.c.rounds)}: boats alongside. ${c.pursuer}'s side says what it does: board (sail {op: "board", by, into}), ram (sail {op: "ram"}) or run past.` : `After ${rounds(r.c.rounds)} ${c.quarry} is ${r.c.distance * 10} yards off and away.`}${hurts}`;
   }
   await keepJob(space, "chase", n);
   await countdown(chaseName(n), n.distance, n.water, space);
-  return `After ${rounds(n.rounds)} they are ${n.distance * 10} yards apart (${n.distance <= n.reach ? "each side can touch the other: every Round now has its shots and its tests" : `${n.water * 10} is away`}). sail {op: "chase"} is the next ${E.chaseTimes(n) > 1 ? "ten Rounds" : "Round"}.`;
+  return `After ${rounds(n.rounds)} they are ${n.distance * 10} yards apart (${n.distance <= n.reach ? "each side can touch the other: every Round now has its shots and its tests" : `${n.water * 10} is away`}). sail {op: "chase"} is the next ${E.chaseTimes(n) > 1 ? "ten Rounds" : "Round"}.${hurts}`;
 }
 // a tiller's owed test of the chase is rolled
 export async function chaseRolled(space, k, result) {
@@ -114,9 +170,10 @@ export async function chaseRolled(space, k, result) {
   if (c.got.q == null || c.got.p == null) { await keepJob(space, "chase", c); return `${c[c.got.q == null ? "q" : "p"].hand.name}'s test is still to come.`; }
   return chaseDone(space, c);
 }
-// the chase in one line for the DM; "" with none
+// the chase or the boarding in one line for the DM; "" with none
 export function chaseLine(space) {
-  const c = jobs(space).chase;
+  const { chase: c, board: b } = jobs(space);
+  if (b) return `At sea, ${b.by.name} lies alongside ${b.into.name}, boarded: sail {op: "board", end: "<why>"} parts them.`;
   return c ? `At sea, a chase: ${c.p.name} ${c.distance * 10} yards behind ${c.q.name}, ${c.water * 10} is away; sail {op: "chase"} is the next step.` : "";
 }
 

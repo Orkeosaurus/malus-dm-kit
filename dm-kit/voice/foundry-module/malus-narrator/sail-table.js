@@ -49,11 +49,12 @@ const isVehicle = (a) => a?.type === "vehicle";
 // the river's own boat a sheet was made as (vehicle.js: bought in a shop, or cast on a map) | null: any other sheet
 const madeAs = (a) => { const c = craftOf(a?.flags?.world?.[LAND]?.sheet ?? ""); return c?.water ? c : null; };
 // a boat: no skycraft, and no cart, wagon or coach (vehicle.js, #131), which have no Move of their own by sail or oars
-const isBoat = (a) => isVehicle(a) && !isSkycraft({ type: a.type, vehicleType: a.system?.vehicleType, name: a.name }) && (!a.flags?.world?.[LAND]?.sheet || !!madeAs(a)) &&
+export const isBoat = (a) => isVehicle(a) && !isSkycraft({ type: a.type, vehicleType: a.system?.vehicleType, name: a.name }) && (!a.flags?.world?.[LAND]?.sheet || !!madeAs(a)) &&
   !(vehicleOf(a.name) && !numberIn(a.system?.details?.move?.sail) && !numberIn(a.system?.details?.move?.oars));
 export const voyageOf = (boat) => boat?.flags?.world?.[FLAG] ?? null;
 // the water in her, by boat-wreck.js's count: half her Toughness of it costs a Move and an SL ("Holed")
-export const heavy = (boat) => halfFull(stateOf(boat?.flags?.world?.[STATE]), numberIn(boat?.system?.characteristics?.t) ?? 0);
+export const hullState = (boat) => stateOf(boat?.flags?.world?.[STATE]);
+const heavy = (boat) => halfFull(hullState(boat), numberIn(boat?.system?.characteristics?.t) ?? 0);
 // Her sheet's Move for a way of going. A boat made with the Death on the Reik Companion's numbers has the river's there, on a
 // quicker scale: at sea she makes the Sea of Claws' own (a Critical that took it leaves her what the sheet says)
 function sheetMove(boat, how, atSea) {

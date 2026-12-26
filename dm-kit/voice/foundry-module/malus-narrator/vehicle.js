@@ -52,7 +52,9 @@ export function specOf(actor, base = null) {
   for (const n of [flagOf(actor).sheet, flagOf(base).sheet, base?.name, actor?.name]) { const s = n ? V.craftOf(n) : null; if (s) return s; }
   return null;
 }
-export const specOn = (td) => specOf(td?.actor, baseOf(td));
+// a ship of the sea on the map that stands for her deck (boat.js moor): the marker's own word, as no table of ours lists her
+const seaDeck = (td) => (td?.flags?.world?.[V.FLAG]?.deck ? { name: td.actor?.name ?? td.name, deck: true, water: true, sea: true, w: 1, l: 1, crew: 1 } : null);
+export const specOn = (td) => specOf(td?.actor, baseOf(td)) ?? seaDeck(td);
 const isA = (td, fits) => { const s = td ? specOn(td) : null; return !!s && fits(s); };
 export const isLand = (td) => isA(td, (s) => !s.water);
 export const isBoat = (td) => isA(td, (s) => !!s.water && !s.deck);      // a small boat, a token on the water
@@ -149,8 +151,9 @@ function onPreMove(td, movement, operation) {
     const from = movement?.origin ?? K.posOf(td), to = movement?.destination;
     const h = harnessOf(td);
     // No step: a change of size. The system writes a sheet's own size back to its tokens at every update of the sheet (WFRP4e
-    // 10.1.2), and Foundry 14 judges that here as a move: in harness, or at a handle, a token keeps the squares placeTeam gave it
-    if (!to || (Number(to.x) === Number(from.x) && Number(to.y) === Number(from.y))) return to && h ? false : undefined;
+    // 10.1.2), and Foundry 14 judges that here as a move: in harness, or at a handle, a token keeps the squares placeTeam gave it,
+    // and a sea ship's marker its one
+    if (!to || (Number(to.x) === Number(from.x) && Number(to.y) === Number(from.y))) return to && (h || vOf(td).deck) ? false : undefined;
     const v0 = h ? pulling(td) : null;
     if (v0 && !h.hand) return refuse(S.harness(td.name, v0.name), v0);
     if (isDeck(td)) return G().user?.isGM ? undefined : refuse(Boat.B.staysPut(td.name), td);

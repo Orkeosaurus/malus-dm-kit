@@ -221,23 +221,24 @@ async function getOff(pc, animal = null) {
 }
 
 // ---------------------------------------------------------------- an animal's token on a map
-async function makeToken(scene, animal, x, y, link = true) {
+async function makeToken(scene, animal, x, y, link = true, more = null) {
   let data;
   try { data = (await animal.getTokenDocument({ x, y, hidden: false })).toObject(); }
   catch { data = { ...(animal.prototypeToken?.toObject?.() ?? {}), actorId: animal.id }; }
   Object.assign(data, { x: Math.round(x), y: Math.round(y), hidden: false, actorLink: link });
   delete data._id;
+  if (more) data = { ...data, ...more, flags: { ...(data.flags ?? {}), world: { ...(data.flags?.world ?? {}), ...(more.flags?.world ?? {}) } } };
   const [t] = await scene.createEmbeddedDocuments("Token", [data], { malusMount: true });
   return t ?? null;
 }
 // put an animal's token at x, y: its own token on this map if there is one (shown again), else a new one (link: false, one with
-// Wounds of its own: a boat of the DM's, boat.js moor)
-async function placeAt(scene, animal, x, y, { link = true } = {}) {
+// Wounds of its own: a boat of the DM's, boat.js moor; more: what else a new token is to carry)
+async function placeAt(scene, animal, x, y, { link = true, more = null } = {}) {
   let m = tokenOn(scene, animal);
   if (m) {
     if (m.hidden || gone(m)) await m.update({ hidden: false, "flags.world.malusState.-=gone": null }, { malusMount: true });
     await moveTo(scene.tokens.get(m.id) ?? m, x, y);
-  } else m = await makeToken(scene, animal, x, y, link);
+  } else m = await makeToken(scene, animal, x, y, link, more);
   return m ? scene.tokens.get(m.id) ?? m : null;
 }
 // an animal's tokens on a map put away (hidden, taking no square): a left one, a dead one, one on a map indoors

@@ -25,7 +25,7 @@ function boat(name, sheet = "Fishing Skiff", { voyage = null, man = 1 } = {}) {
   a.system.characteristics = { t: { value: t, bonus: Math.floor(t / 10) } };
   a.system.details.move = { sail: { value: spec.sail?.move ?? null }, oars: { value: spec.oars?.move ?? null } };
   a.system.details.man = { value: man };
-  if (voyage) a.flags.world.malusVoyage = { boat: name, to: "Far Haven", heading: "east", how: "sail", wind: "west", weather: { rain: "none", heat: "mild", sight: "clear", wind: "light" }, aboard: [], strait: null, snagged: false, made: null, ...voyage };
+  if (voyage) a.flags.world.malusVoyage = { boat: name, to: "Far Haven", heading: "east", how: "sail", wind: "west", weather: { rain: "none", heat: "mild", sight: "clear", wind: "light" }, aboard: [], strait: null, snagged: false, last: null, ...voyage };
   return a;
 }
 const wounds = (v) => v.actor.system.status.wounds.value;
@@ -72,7 +72,7 @@ test("at half her Toughness of water a boat loses a Move and an SL, on a voyage 
 });
 
 test("at sea she makes the sea's yards: her last Test, and the wind by the way she is dragged", async () => {
-  const { f, v, m } = await under("Wind", { voyage: { made: { sl: 2, push: 0 }, weather: weather("near") } });
+  const { f, v, m } = await under("Wind", { voyage: { last: { sl: 2, push: 0 }, weather: weather("near") } });
   assert.deepEqual(V.pacesOf(v), { walk: 8 }, "Move 3 and good speed");
   assert.match(V.paceWords(v), /^Wind skiff: 8 yards a Round at sea \(9\.5 yards before the wind, 5 yards against it\)$/);
   combat(f, [m]);

@@ -95,6 +95,10 @@ export const navLine = (key, change) => `${NAV[key]}${change ? `: ${CHANGE[chang
 // ---------------------------------------------------------------- small boats on a battle map (boat-sea.js), ships' Rounds
 const YD = (n) => s(Math.round(n * 10) / 10, "yard");
 const LIES = { "head on": "head on", stern: "at the stern", amidships: "amidships" };
+// one ship laid alongside another: what the DM runs now. crews: [{name, crew: {n, words} | null: none signed on}]
+export const boarding = (by, into, crews, sheet) => `${by} lies alongside ${into}, and the two are held together. ${crews.map((x) => `${x.name}: ${x.crew ? `${x.crew.n} hands (${x.crew.words})` : "no crew signed on"}`).join("; ")}. ` +
+  `The deck: open {place: "<her deck>", map: "river-barge", boat: "${into}"}${sheet ? "" : " (she needs a sheet of this table for a marker)"}. On the tracker go the party and the foes they meet; the rest of both crews are yours: a ruling, one opposed Leadership Test of the captains a Round, ` +
+  `the loser's side losing hands by sail {op: "crew", boat, lost: N}. The fight's Rounds burn and fill both ships; with no fight on a map, sail {op: "round"} does. {op: "board", end: "<why>"} parts them.`;
 export const MAP = {
   // before: with the wind behind her, against: into it, both for the way she goes now
   pace: (v, { yards, before, against }) => `${v}: ${YD(yards)} a Round at sea${before !== yards || against !== yards ? ` (${YD(before)} before the wind, ${against == null ? "no way" : YD(against)} against it)` : ""}`,

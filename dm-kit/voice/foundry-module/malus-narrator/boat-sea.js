@@ -30,7 +30,7 @@ export function seaOn(v) {
   return sea?.weather ? { v: sea, own } : null;
 }
 // her Move for a way of going, with this much of the wind in it
-const moveBy = (v, how, at, pct = 0) => S.speedFor({ m: hullOf(v.actor, how, at.own ?? {}).m, sl: at.own?.made?.sl, push: at.own?.made?.push, pct });
+const moveBy = (v, how, at, pct = 0) => S.speedFor({ m: hullOf(v.actor, how, at.own ?? {}).m, sl: at.own?.last?.sl, push: at.own?.last?.push, pct });
 // what the wind makes of her on that way: the per cent it gives with no tacking, or that she cannot go so
 const windTo = (at, how, way) => { const e = S.windEffect(at.v.weather.wind, S.windOn(way, at.v.wind).rel, how); return { pct: e.tack ? 0 : e.pct, no: e.batten || e.becalmed }; };
 // what she makes in a Round in slack wind, in yards, as boat-engine.js paceOf gives it

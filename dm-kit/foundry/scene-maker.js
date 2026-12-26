@@ -518,7 +518,8 @@ async function moorBoat(scene, rec, name) {
   const boats = globalThis.MalusBoat, spec = globalThis.MalusVehicle?.engine?.craftNamed?.(name) ?? null;
   if (!boats?.moor) return "boat: the Malus Narrator module is not loaded in this window (F5), so she has no marker";
   if (spec && !spec.deck) return boats.engine.B.notDeck(name);
-  const got = await castActor(name);
+  const ship = spec ? null : globalThis.MalusSail?.boat?.(name, SPACE) ?? null;   // a ship of the sea, by her own sheet: a boarding (#132)
+  const got = ship ? { actor: ship } : await castActor(name);
   if (got.error) return `boat: ${got.error}`;
   const at = (marksOf(scene, rec)?.spots ?? []).find(s => s.kind === "tiller" || /\btiller\b/i.test(s.name ?? "")), p = at ? fromImage(scene, at.at) : namedPoint(scene, rec, "centre").p, gs = dims(scene).size, sq = n => isSquare(scene) ? Math.floor(n / gs) * gs : Math.round(n - gs / 2);
   const r = await boats.moor(scene.id, got.actor, { x: sq(p.x), y: sq(p.y) }, { tiller: !!at });
@@ -2110,7 +2111,9 @@ switch (act) {
       const base = look?.name ?? w.as ?? w.label ?? actor.prototypeToken?.name ?? actor.name;
       const existing = scene.tokens.filter(t => lc(t.name).startsWith(lc(base))).length;
       const numbered = count > 1 || existing > 0;
-      const linked = !!actor.prototypeToken?.actorLink && count === 1;
+      // a boat on a voyage is one boat with one sheet: what the map does to her goes back to sea with her (#132)
+      const voyager = !!actor.flags?.world?.malusVoyage && !w.as && !w.label && !scene.tokens.some(t => t.actorId === actor.id);
+      const linked = (voyager || !!actor.prototypeToken?.actorLink) && count === 1;
       const disp = { hostile: -1, neutral: 0, friendly: 1, secret: -2 }[lc(w.side ?? "hostile")] ?? -1;
       const nameOf = i => numbered ? `${base} ${existing + i + 1}` : base;
       // no question marks (Dustin, 2026-11-21): a person tied to no card whose actor wears a silhouette (a hireling, a
