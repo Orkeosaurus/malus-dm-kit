@@ -11,13 +11,12 @@ turn" (21:34Z). Built on Opus 5.6. **LIVE, PASSED 12-25 on the fourth PC run** (
 test-wrecks 66/0. Sandbox check with his Gamemaster window in: 216 of 216 (d93eb7fb, 12-26). **#131 CLOSED 12-26.**
 
 **Left:**
-- ac0a821 (wording: a ship that lost her oars still sails) is NOT on main yet: sailing's map half took it into its branch 12-26 (2a47aad7)
-  and it goes live with that PC step ([[sailing-build]]). Don't push it on its own.
-- Fault found, filed as #135 (its own thread since 12-26): for 25-30 s while a Gamemaster window loads, no window is the table; a player's press in
-  that time is lost though they are told it worked. Not a boats fault (`tableGM`, copied in many files; mount.js `ask`).
-- Free Forgotten Adventures boats drawn from above (~90 small pictures, 2 MB): only on his typed "yes", asked 12-25, not answered. The
-  fetch is ready: `python -I dm-kit/foundry/fa-fetch-dungeon.py --only "small boats"`; then measure the bow, add to `PICTURES`.
-  They land in Foundry's Data, so even on his "yes" only after the live world has moved off C:.
+- The wording fix ac0a821 went live with sailing's map half 12-26; the lost presses (#135) were fixed in their own thread ([[table-window-build]]).
+- **Boats drawn from above: Dustin typed "Yes" 12-26 1:57 PM ET (don't re-ask)** to the free Forgotten Adventures pictures (~90, 2 MB, onto
+  B:). NOT fetched yet: waits for the PC (the code folder's move, his Allow there). On main: `node
+  dm-kit/build-test/vehicles/pictures.mjs --fetch "small boats" --in Vehicles/Boats` fetches and measures them (`--draw <regex>` draws them
+  in letters). On branch `claude/project-thread-8stt0v`: boat.js `dress`/`redress` put a piece named in `PICTURES` (vehicle-drive.js) on a
+  small boat; the entries for Coracle, Row Boat and Fishing Skiff are still to write. A deck's marker keeps the badge.
 
 **Where:** `boat-engine.js` (pure rules and lines), `boat.js` (map, buttons), `boat-wreck.js` (hits, holes, fire, sinking, water),
 `boat-river.js` (journeys). All readings: `project-files/briefs/driven-vehicles.md`, "Build 3 as built".
