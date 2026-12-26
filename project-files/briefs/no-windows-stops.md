@@ -25,13 +25,13 @@ game comes back by itself once somebody signs in.
    map, by what `hand.js` tells the bridge every 5 s. It lasts 15 minutes past the last player seen (an F5, a dropped
    line). A player's window left open does not hold the PC all night: after 3 hours without a player's line, roll or new
    login it lets go, and the next line takes it up again. The screen may still go dark.
-2. **One thread asks Windows**, for players and for practice nights, as long as the bridge runs. `GET /awake` says what
+2. **One thread looks and asks Windows**, for players and for practice nights, as long as the bridge runs. `GET /awake` says what
    holds.
 3. **Start Malus opens at each sign-in to Windows**, by a scheduled task of the user's own (no file on C:), as
    `tools/start-foundry.mjs` does it: repo sync, world backup, bridge, Foundry, the hidden Claude login. No check page: it
    would open at every sign-in, red because nobody is logged in yet. Nobody is signed in to Windows by it.
 4. **Start Malus is safe to run then:** it waits up to 2 minutes for the disks (Foundry is on a USB disk), two starts take
-   turns, and its backups keep the newest 10 and also the last one of each of the newest 10 days, so that a day of
+   turns (the second makes no second backup), and its backups keep the newest 10 and also the last one of each of the newest 10 days, so that a day of
    restarts pushes out no good older copy.
 5. **Active hours are Dustin's to set** (administrator rights): 12 PM to 6 AM, 18 hours, the most Windows allows. Check
    Malus gets a row, "Windows restart": yellow when a restart waits, or when the active hours leave part of the evening

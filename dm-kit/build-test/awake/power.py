@@ -36,12 +36,11 @@ def threads():
     th.start(), th.join()
     time.sleep(1)
     out["thread_ended"] = held()
-    k = A.Keeper(every=1)
-    k.start()
-    k.hold("test")
+    why = ["test"]
+    A.Keeper(lambda: why, every=0.5).start()
     time.sleep(2)
     out["keeper"] = held()
-    k.hold("test", False)
+    why.clear()
     time.sleep(2)
     out["keeper_let_go"] = held()
     return out

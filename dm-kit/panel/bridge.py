@@ -449,7 +449,7 @@ def claude_exe():
 # `import bridge` would run the whole file a second time, with a second DM in it.
 sys.modules["bridge"] = sys.modules[__name__]
 from bridge_routes import peer_gone, Handler  # noqa: E402
-from bridge_say import (last_reply_seconds, last_player_line, game_on, health, hand_status, HAND_TEST_SYSTEM, hand_test, hand_capped, hand_alive,
+from bridge_say import (last_reply_seconds, last_player_line, awake_for, health, hand_status, HAND_TEST_SYSTEM, hand_test, hand_capped, hand_alive,
     _hand_states, hand_user, is_owner, gather_hold, SayPart)  # noqa: E402
 from bridge_gate import gate_system, gate_status, gate_hold, gate_kill, GatePart  # noqa: E402
 from bridge_rule_zero import (TurnGone, rule_zero_crew, rule_zero_held, rule_zero_status, rule_zero_hold, rule_zero_kill,  # noqa: E402
@@ -828,7 +828,7 @@ PRACTICE = None                 # PR.Night while one is on or has just ended (ma
 PRACTICE_PROC = None            # windows.mjs, started by the button
 
 # ---------- the PC kept awake while a game is on (awake.py) ----------
-AWAKE = AK.Keeper()             # main() tells it where to look and starts its thread
+AWAKE = AK.Keeper(lambda: awake_for(), log=log)       # main() starts it
 AWAKE_TABLE = AK.Table()
 
 
@@ -869,7 +869,6 @@ def main():
     fight_build()                                 # the fight desk's guide, cut from the DM's (its start-up check)
     MEANING = MN.Host(DM_DIR, WORLD_CONFIG, MEANING_CACHE, WC.load, N.load, cards_now=meaning_all_cards, log=log)
     MEANING.start()                               # matching by meaning (#114 Build 3): the model loads in the background
-    AWAKE.look, AWAKE.log = game_on, log
     AWAKE.start()                                 # no sleep while a player is in the game (awake.py)
     threading.Thread(target=alert_loop, daemon=True).start()
     threading.Thread(target=scribe_loop, daemon=True).start()

@@ -5,7 +5,7 @@ Dustin presses "Practice night" before bed. The bridge (POST /practice {start: t
 (dm-kit/practice/windows.mjs), which logs the practice logins in, each in its own headless Edge, and does everything in
 Foundry. This file is the night's brain, on the bridge:
 
-  begin     checks the night may start, plans the runs (scenarios), keeps the PC awake (awake.py)
+  begin     checks the night may start, plans the runs (scenarios); the PC stays awake (awake.py)
   run_start draws a run's cast (each stand-in's login, PC, player type and traps) from a seed the report prints
   entry     every sandbox conversation entry while a run is on (bridge DM.add): the run's transcript and DM turns
   turn      one stand-in's turn: its window's news in, one action out (stand_in.py, one Haiku call)
@@ -648,7 +648,7 @@ class Night:
 
     def __init__(self, cfg=None, call=None, now=time.time, log=None, logdir=None, usage_log=None, reports_dir=REPORTS_DIR,
                  tally_path=TALLY_PATH, scenarios=None, types=None, traps=None, cards=None, rubric_text=None,
-                 pages_text=None, commit="", awake=lambda on: None, wait_judges=True, tastes=None, taste_cards=None,
+                 pages_text=None, commit="", wait_judges=True, tastes=None, taste_cards=None,
                  tutorial=None, tut_lessons=None, tut_names=None, tut_mark=None, rule_zero_log=None, vote_log=None):
         self.cfg = cfg or load_config()
         self.call = call                              # (system, prompt, timeout, model) -> (answer, result event)
@@ -666,7 +666,6 @@ class Night:
         self.rubric_text = rubric_text
         self.pages_text = pages_text
         self.commit = commit
-        self.awake = awake
         self.wait_judges = wait_judges
         # tastes in practice (Build 3, practice_tastes.py). tastes: the bridge's hands on the practice notes and the
         # practice spotlight sheet (kinds, real, start, read, notes, sheet); None: no tastes this night (tests).
@@ -733,7 +732,6 @@ class Night:
             self.runs, self.judges, self.stop_why, self.run = [], [], None, None
             self.night["draw"] = self._draw(owners or {}, seed if seed is not None else int(t))
             self.state = "on"
-        self.awake(True)
         self.log(f"practice: night {self.night['id']} begins, plan {', '.join(order)}")
         return {"ok": True, "night": self.night["id"], "plan": order, "logins": c["logins"], "until": self.night["until"]}
 
@@ -1200,7 +1198,6 @@ class Night:
         self.log(f"practice: night {n['id']} ended ({why}): {len(runs)} runs, {breaks} breaks, report {path}")
         with self.lock:
             self.state = "idle"
-        self.awake(False)
         return {"ok": True, **self.last, "report": path}
 
     # ----- records -----

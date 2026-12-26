@@ -4,7 +4,7 @@ Play Malus from inside Foundry: type (or press Win+H and speak) in Foundry's cha
 answers in the chat and out loud through the narrator voice (issue #25, Builds 1 and 2).
 
 - **Start:** double-click "Start Malus" on the desktop. It saves a dated copy of the world to
-  `J:\Malus Backups\malus-world` (keeps the last 10), starts the DM in the
+  `J:\Malus Backups\malus-world` (keeps the last 10, and the last one of each of the last 10 days), starts the DM in the
   background, and opens Foundry on the Malus world.
 - **Begin** asks the DM to open the session. **New session** archives the conversation to
   `panel\logs` and starts fresh (ask the DM to update the campaign log first).

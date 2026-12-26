@@ -10,15 +10,14 @@
 //   5 Check Malus's Windows restart row, beside what Windows keeps.
 // It changes nothing in the world. Prints PASS / FAIL / INFO lines; exits 1 if any check failed. GENERIC: the logins come
 // from Foundry.
-import fs from "node:fs";
 import path from "node:path";
 import { execFileSync } from "node:child_process";
+import { PYTHON } from "../game-programs.mjs";
 import { playerWindow } from "../player-window.mjs";
-import { HERE as LIB, PANEL, sleep, pass, fail, info, check, done, get, foundry } from "../fresh-conversation/lib.mjs";
+import { KIT, sleep, pass, fail, info, check, done, get, foundry } from "../fresh-conversation/lib.mjs";
 
 const argv = process.argv.slice(2);
-const PYTHON = JSON.parse(fs.readFileSync(path.join(PANEL, "check-config.json"), "utf8")).python;
-const power = (what) => JSON.parse(execFileSync(PYTHON, [path.join(LIB, "..", "awake", "power.py"), what], { encoding: "utf8", timeout: 30000 }));
+const power = (what) => JSON.parse(execFileSync(PYTHON, [path.join(KIT, "build-test", "awake", "power.py"), what], { encoding: "utf8", timeout: 30000 }));
 const J = JSON.stringify;
 async function until(test, ms) {
   for (const end = Date.now() + ms; ; await sleep(1000)) { const v = await test(); if (v || Date.now() > end) return v; }

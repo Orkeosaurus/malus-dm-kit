@@ -3,6 +3,7 @@
 A part of bridge.py, which holds the map and the rules of the parts.
 """
 import json, time
+import awake as AK
 import blows as BL
 import gate as G
 import gather as GA
@@ -39,9 +40,13 @@ def last_player_line():
                 if e.get("role") in ("player", "roll")), default=None)
 
 
-def game_on(now):
-    """Is a game on that Windows must not put to sleep (awake.py)?"""
-    return B.AWAKE_TABLE.on(B._hand_states(), B.last_player_line(), now)
+def awake_for():
+    """What the PC must stay awake for now (awake.py): "players", "practice", both or nothing. A practice night that died
+    with its windows holds it an hour past its own end at most."""
+    now, night = time.time(), B.PRACTICE
+    fresh = [st for st in B._hand_states() if now - float(st.get("t") or 0) < B.HAND_STATE_SECONDS]
+    practice = night is not None and night.state != "idle" and now < night.night["until"] + 3600
+    return (["players"] if B.AWAKE_TABLE.look(AK.players_in(fresh), B.last_player_line(), now) else []) + (["practice"] if practice else [])
 
 
 def hand_status():

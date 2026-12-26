@@ -30,10 +30,18 @@ function Get-OldBackups($dirs) {
   $all | Select-Object -Skip $keep | Where-Object { $days -notcontains $_.Name }
 }
 
-# One start at a time: a click on the shortcut while the sign-in's own start runs waits for it, then finds all running.
+# One start at a time: a click on the shortcut while the sign-in's own start runs waits for it, then finds all running
+# and the backup made.
 $turn = New-Object System.Threading.Mutex($false, "Local\MalusStart")
-try { if (-not $turn.WaitOne(240000)) { Log "another start is still running after 4 minutes; carrying on" } }
-catch [System.Threading.AbandonedMutexException] { }     # the other one was ended half-way: it is our turn
+$waited = $false
+try {
+  $ours = $turn.WaitOne(0)
+  if (-not $ours) {
+    $waited = $true
+    Log "another start is running; waiting for it"
+    $ours = $turn.WaitOne(240000)
+  }
+} catch [System.Threading.AbandonedMutexException] { $ours = $true; $waited = $false }     # it was ended half-way
 
 # Just after Windows starts the disks may not be there yet (G:, Foundry's, is on USB): up to 2 minutes for them.
 for ($i = 0; $i -lt 60 -and -not ((Test-Path $world) -and (Test-Path $foundry)); $i++) { Start-Sleep -Seconds 2 }
@@ -51,7 +59,9 @@ if (Test-Path $sync) {
 }
 
 # 1. Dated backup of the world (LevelDB LOCK files are skipped; they aren't needed to restore)
-if (Test-Path $world) {
+if ($waited -and $ours) {
+  Log "no second backup: the start just before this one made it"
+} elseif (Test-Path $world) {
   $dest = Join-Path $backups ("malus-" + (Get-Date -Format "yyyy-MM-dd_HHmmss"))
   robocopy $world $dest /E /R:0 /W:0 /XF LOCK /NFL /NDL /NJH /NJS /NP | Out-Null
   if ($LASTEXITCODE -lt 8) { Log "backup ok: $dest" } else { Log "backup had errors ($LASTEXITCODE): $dest" }
@@ -77,7 +87,7 @@ if (-not (Test-Path $foundry)) {
 } else {
   Log "foundry already running"
 }
-$turn.ReleaseMutex()
+if ($ours) { $turn.ReleaseMutex() }
 
 # 4. The pre-session check, in the background (it waits up to 3 minutes for Foundry and the
 #    Gamemaster login, then writes logs\check-report.html). It only looks; it changes nothing.
