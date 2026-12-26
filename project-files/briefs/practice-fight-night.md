@@ -41,7 +41,7 @@ into one file a job (#128). Each passed its own test with set dice; no fight ran
 | `dm-kit/panel/practice_checks.py` | `lines` knows `> Heal:` (it raised KeyError and the whole check was lost); `prone-cause` leaves Engaged alone (code's own since #85; 7 to 13 false slips a night) and takes a Condition code gave with its page; `pc-hands-off` leaves an item alone that code's line put on or took off by a rule (a Critical Wound, a weapon lost to a misfire); `damage-once` leaves a PC's Wounds alone the one time a player's set-up order asked for them |
 | `dm-kit/panel/test_practice_checks.py` | `TodaysFights`: those cases, and that every line kind has a shape |
 | `dm-kit/practice/scenarios/misfire`, `off-hand`, `scatter` | no longer "not graded, open in #79": #119 to #122 are live, so the judge grades them |
-| `dm-kit/build-test/guide-room/fight-night.mjs` | `--scenario` takes a list; the world is backed up first; a night that stands 15 minutes is stopped (2026-12-25_2000 stood 40 on one button), and one whose stand-ins' program died is ended, so its records are kept; the time limit goes with the cap; check 8; which fight rules came up; "opposed-one-side" (#79's check of an Opposed Test told from one side) counts as a break here too |
+| `dm-kit/build-test/guide-room/fight-night.mjs` | `--scenario` takes a list; the world is backed up first; a night that stands 15 minutes is stopped (2026-12-25_2000 stood 40 on one button), and one whose stand-ins' program died is ended, so its records are kept; the time limit goes with the cap; check 8; which fight rules came up; "opposed-one-side" (an Opposed Test told from one side) counts as a break here too |
 
 ## Out of scope
 
