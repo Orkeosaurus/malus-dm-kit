@@ -1,53 +1,23 @@
 {
  "night": {
-  "date": "2026-12-25",
-  "started": 1798224661.1612356,
-  "last": 1798261640.232215,
+  "date": "2026-12-26",
+  "started": 1798327035.5000534,
+  "last": 1798327205.1554363,
   "told": true,
   "players": {
    "Dustin (Player)": {
     "pc": "Gundrik Gimlisnev",
     "kind": null,
-    "arrived": 1798224661.1612356,
-    "given": {
-     "t": 1798251582.7,
-     "kind": null
-    },
-    "lines": 3,
-    "recent": [
-     1798261295.5
-    ],
-    "reminded": 1,
-    "quiet": false,
-    "told": true,
-    "reminded_at": 1798251557.8
-   },
-   "Riki": {
-    "pc": "Lambert Georgroch",
-    "kind": null,
-    "arrived": 1798224814.22714,
-    "given": {
-     "t": 1798261314.3,
-     "kind": null
-    },
-    "lines": 0,
-    "recent": [],
-    "reminded": 2,
-    "quiet": false,
-    "told": true,
-    "reminded_at": 1798261296.8
-   },
-   "Gamemaster": {
-    "pc": "Gundrik Gimlisnev",
-    "kind": null,
-    "arrived": 1798241428.1102493,
+    "arrived": 1798327035.5000534,
     "given": null,
-    "lines": 0,
-    "recent": [],
-    "reminded": 1,
+    "lines": 2,
+    "recent": [
+     1798327021.2,
+     1798327196.4
+    ],
+    "reminded": 0,
     "quiet": false,
-    "told": true,
-    "reminded_at": 1798261296.8
+    "told": true
    }
   }
  },
@@ -63,7 +33,7 @@
   "Dustin (Player)": {
    "last": {
     "kind": null,
-    "date": "2026-12-23"
+    "date": "2026-12-25"
    },
    "kinds": {},
    "missed": false
@@ -71,7 +41,7 @@
   "Riki": {
    "last": {
     "kind": null,
-    "date": "2026-12-23"
+    "date": "2026-12-25"
    },
    "kinds": {},
    "missed": false
@@ -127,6 +97,11 @@
    "date": "2026-12-25",
    "planned": 1,
    "given": 0
+  },
+  {
+   "date": "2026-12-25",
+   "planned": 3,
+   "given": 2
   }
  ]
 }
