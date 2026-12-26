@@ -46,7 +46,9 @@ function watch({ KEY, gm }) {
     const P = CONFIG.User.documentClass.prototype;
     if (w.treated) return;
     w.treated = true;
-    const real = Object.getOwnPropertyDescriptor(P, "isGM") ?? Object.getOwnPropertyDescriptor(Object.getPrototypeOf(P), "isGM");
+    let from = P;                                                // Foundry keeps isGM two steps up (User, ClientDocumentMixin, BaseUser)
+    while (!Object.hasOwn(from, "isGM")) from = Object.getPrototypeOf(from);
+    const real = Object.getOwnPropertyDescriptor(from, "isGM");
     const own = Object.hasOwn(P, "isGM");
     Object.defineProperty(P, "isGM", { configurable: true, get() { return this.name === gm || real.get.call(this); } });
     w.untreat = () => { if (own) Object.defineProperty(P, "isGM", real); else delete P.isGM; w.treated = false; };
