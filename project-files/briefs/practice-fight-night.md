@@ -18,8 +18,10 @@ into one file a job (#128). Each passed its own test with set dice; no fight ran
 
 1. **No new harness.** `dm-kit/build-test/guide-room/fight-night.mjs` ran the nights of 12-15 and runs this one: practice
    players on Sonnet, sandbox fights held with the Sonnet DM (as the campaign plays them), one judge a run.
-2. **One night, several fights:** `--scenario melee,scatter,surprise,off-hand,misfire --cap 150`. Melee first, because a
-   whole plain fight is the point; then the rules that are new since, the surest to come up first (any missed throw
+2. **One night, several fights:** `--scenario melee,death-fate,scatter,surprise,off-hand,misfire --cap 150`. Melee first, because a
+   whole plain fight is the point; then death-fate, the fight #138's slips came from (its thread asked on 2026-12-26: only a
+   night shows that the stand-ins answer the defence popup, go on after a move, and end their turns; tell it how it went),
+   in the same 150 turns Dustin said yes to; then the rules that are new since, the surest to come up first (any missed throw
    scatters; a misfire needs a fumbled shot, so it is last). A run ends with its fight or at 45 DM turns, so 150 turns are
    three whole runs for certain and a fourth or fifth when fights end early; what was not played is said to Dustin. About
    90 minutes; about $5 at list price, worked out from the nights of 12-15 (60 turns $1.85, 90 turns $3.30). Dustin may
@@ -62,7 +64,7 @@ lines now go through the hidden Claude login when no Gamemaster is in, #135, but
 only by a person's window, `hostUser` in `combat.js`: without it the night would test another table than his.)
 
 1. `node dm-kit/build-test/resume-rule/restart-bridge.mjs`
-2. `node dm-kit/build-test/guide-room/fight-night.mjs --scenario melee,scatter,surprise,off-hand,misfire --cap 150 --seed 26`
+2. `node dm-kit/build-test/guide-room/fight-night.mjs --scenario melee,death-fate,scatter,surprise,off-hand,misfire --cap 150 --seed 26`
    (up to 3 hours by its own limit; it backs the world up first). It writes `dm-kit/build-test/guide-room/report-night.md`: the checks and the transcript.
 3. (Done 2026-12-26, nothing to file: Lambert's 12 to 0 Wounds in night 2026-12-25_2000 was asked for by his own player, out
    of character; today's `damage-once` flags neither his nor Gundrik's.)
