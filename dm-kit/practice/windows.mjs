@@ -27,6 +27,7 @@ import os from "node:os";
 import path from "node:path";
 import { spawn, spawnSync } from "node:child_process";
 import { fileURLToPath } from "node:url";
+import { FIGHT, turnCame, bannerNote } from "./banner.mjs";
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));    // dm-kit\practice, whatever the working folder
 const PANEL = path.join(HERE, "..", "panel");
@@ -523,7 +524,7 @@ async function playRun(rs, byName, secret) {
     for (const h of hands) {
       const [lo, hi] = rs.delays?.[h.login] ?? rs.pace ?? [8, 40];
       h.lo = lo; h.hi = hi; h.seen = []; h.note = ""; h.busy = false; h.lastNew = t0;
-      h.next = null; h.notBefore = 0;
+      h.next = null; h.notBefore = 0; h.fight = null;
     }
     let lastTick = 0;
     for (;;) {
@@ -531,8 +532,11 @@ async function playRun(rs, byName, secret) {
       // what each window saw since the last look
       for (const h of hands) {
         if (h.busy) continue;
-        const got = await inWindow(h.w, "MalusPractice.take()", 10000).catch(() => null);
-        if (got === null) { failed = failed ?? `${h.login}'s window stopped answering`; continue; }
+        const look = await inWindow(h.w, `({ got: MalusPractice.take(), fight: ${FIGHT} })`, 10000).catch(() => null);
+        if (!look?.got) { failed = failed ?? `${h.login}'s window stopped answering`; continue; }
+        const got = look.got, mine = turnCame(h.fight, look.fight);
+        h.fight = look.fight;
+        if (mine) { got.push(mine); h.notBefore = 0; }          // their turn ends a wait they asked for
         if (got.length) { h.seen.push(...got); h.lastNew = now; if (h.next === null) h.next = Math.max(now + h.lo + Math.random() * (h.hi - h.lo), h.notBefore); }
         else if (h.next === null && now - h.lastNew > IDLE_S && now >= h.notBefore) { h.note = `${h.note} Nothing new for ${Math.round(now - h.lastNew)} seconds.`.trim(); h.next = now; }
       }
@@ -572,9 +576,9 @@ async function playRun(rs, byName, secret) {
     const seen = h.seen.splice(0);
     const note = h.note; h.note = ""; h.next = null;
     try {
-      const look = await inWindow(h.w, "({ sheet: MalusPractice.sheet(), buttons: MalusPractice.buttons(), cards: MalusPractice.cards() })", 10000);
+      const look = await inWindow(h.w, `({ sheet: MalusPractice.sheet(), buttons: MalusPractice.buttons(), cards: MalusPractice.cards(), fight: ${FIGHT} })`, 10000);
       const cards = look.cards?.length ? ` Buttons on cards in your chat (press one with {"answer": "<its label>"}): ${look.cards.join(", ")}.` : "";
-      const t = await bridge({ op: "turn", login: h.login, seen, sheet: look.sheet, buttons: look.buttons, note: `${note}${cards}`.trim() });
+      const t = await bridge({ op: "turn", login: h.login, seen, sheet: look.sheet, buttons: look.buttons, note: `${note}${cards}${bannerNote(look.fight)}`.trim() });
       if (!t?.ok) { h.note = `(${t?.why ?? "no answer"})`; return; }
       const a = t.action ?? { wait: 20 };
       const res = await inWindow(h.w, `MalusPractice.act(${J(a)})`, 30000).catch((e) => `refused: ${e.message}`);

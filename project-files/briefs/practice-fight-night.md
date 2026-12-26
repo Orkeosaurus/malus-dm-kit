@@ -3,8 +3,8 @@
 Thread "Play a practice fight on current code" (Opus 5.6, 2026-12-26; workflow rule 1 asks for Fable, this thread runs on
 Opus). Item 14 of the project review's second pass (2026-12-25), started on Dustin's "sawrm it" (2026-12-26 02:50 UTC).
 
-**Status: cloud part done. Dustin said yes to it (card "Yes, several fights", 2026-12-26 03:33 UTC). It waits for its turn: after sailing's map half, the MAGI vote's
-night (#113, #136), #135 and the campaign rehearsal.**
+**Status: Dustin said yes to the PC night (card "Yes, several fights", 2026-12-26 03:33 UTC). The campaign rehearsal
+freed the PC for it at 07:33 UTC, with one tip that went in first (below, `banner.mjs`).**
 
 ## Goal
 
@@ -42,6 +42,7 @@ into one file a job (#128). Each passed its own test with set dice; no fight ran
 | `dm-kit/panel/test_practice_checks.py` | `TodaysFights`: those cases, and that every line kind has a shape |
 | `dm-kit/practice/scenarios/misfire`, `off-hand`, `scatter` | no longer "not graded, open in #79": #119 to #122 are live, so the judge grades them |
 | `dm-kit/build-test/guide-room/fight-night.mjs` | `--scenario` takes a list; the world is backed up first; a night that stands 15 minutes is stopped (2026-12-25_2000 stood 40 on one button), and one whose stand-ins' program died is ended, so its records are kept; the time limit goes with the cap; check 8; which fight rules came up; "opposed-one-side" (an Opposed Test told from one side) counts as a break here too |
+| `dm-kit/practice/banner.mjs` (new), `windows.mjs` | a stand-in is told when its turn comes and whose turn it is, as the fight banner shows a player. It was told nothing of it, and in the campaign rehearsal a fight stood 26 minutes on a turn nobody took |
 
 ## Out of scope
 

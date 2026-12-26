@@ -198,3 +198,30 @@ test("Build 3: the My tastes form has the practice tick box, off by default, and
   assert.equal(T.formAnswer(kinds, {}, "", "", false).practice_ok, false);
   assert.match(T.PRACTICE_TICK, /practice players play with my tastes/);
 });
+
+// the fight banner as a stand-in sees it (dm-kit/practice/banner.mjs): a fight stood 26 minutes on a turn nobody told of
+const B = await import(pathToFileURL(path.join(ROOT, "dm-kit/practice/banner.mjs")).href);
+const bannerIn = (el) => new Function("document", `return ${B.FIGHT}`)({ querySelector: () => el });
+const banner = (round, now, mine, hidden = false) => ({ hidden, classList: { contains: (c) => c === "mc-mine" && mine },
+  querySelector: (s) => ({ textContent: s === ".mc-round" ? ` ${round} ` : now }) });
+
+test("the banner is read as the window shows it, and is nothing with no fight", () => {
+  assert.deepEqual(bannerIn(banner("Round 2", "Hero · your turn", true)), { round: "Round 2", now: "Hero · your turn", mine: true });
+  assert.equal(bannerIn(banner("Round 2", "Hero", false, true)), null);
+  assert.equal(bannerIn(null), null);
+  assert.equal(B.bannerNote(null), "");
+});
+
+test("a stand-in is told once when its turn comes, and again the next Round", () => {
+  const foe = { round: "Round 1", now: "Goblin 2's turn", mine: false }, me = { round: "Round 1", now: "Hero · your turn", mine: true };
+  assert.equal(B.turnCame(null, foe), null);
+  assert.match(B.turnCame(foe, me), /Round 1, Hero · your turn/);
+  assert.equal(B.turnCame(me, me), null);
+  assert.match(B.turnCame(me, { ...me, round: "Round 2" }), /Round 2/);
+  assert.equal(B.turnCame(me, null), null);
+});
+
+test("the prompt's note names whose turn it is, and only the one whose turn it is hears the fight waits", () => {
+  assert.match(B.bannerNote({ round: "Round 1", now: "Goblin 2's turn", mine: false }), /Goblin 2's turn\.$/);
+  assert.match(B.bannerNote({ round: "Round 1", now: "Hero · your turn", mine: true }), /waits for you.*"end": true/);
+});
