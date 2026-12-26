@@ -3,6 +3,7 @@
 // (sailing #132 first); the older ones carry their own copy of it. Several may run side by side, each on its own port:
 //   const W = playerWindow({ port: 9347, ready: "!!globalThis.MalusSail" });   ready: what must be loaded there
 //   await W.open("<player>"); await W.run((x) => ..., arg); await W.rollOwed(actorId, "sail", { sl: 2 }); await W.close();
+// before: a script (its source) that runs in the game's page ahead of Foundry's own, for a test of what happens while it loads.
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
@@ -13,7 +14,18 @@ const { evaluate, FOUNDRY } = await import(pathToFileURL(path.resolve("tools/cla
 const EDGE = "C:\\Program Files (x86)\\Microsoft\\Edge\\Application\\msedge.exe";
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
-export function playerWindow({ port, ready = "true" }) {
+// a page kept told to run `source` first in every document it opens, until the answer is called
+async function runFirst(page, source) {
+  const ws = new WebSocket(page.webSocketDebuggerUrl);
+  await new Promise((ok, no) => {
+    ws.onopen = () => { ws.send(JSON.stringify({ id: 1, method: "Page.enable" })); ws.send(JSON.stringify({ id: 2, method: "Page.addScriptToEvaluateOnNewDocument", params: { source } })); };
+    ws.onmessage = (ev) => { const m = JSON.parse(ev.data); if (m.id === 2) (m.error ? no(new Error(m.error.message)) : ok()); };
+    ws.onerror = () => no(new Error("CDP connection failed"));
+  });
+  return () => { try { ws.close(); } catch {} };
+}
+
+export function playerWindow({ port, ready = "true", before = null }) {
   let child = null, dir = null, page = null;
   const me = { name: null };
   me.pv = (expr, ms = 30000) => evaluate(page, expr, ms);
@@ -33,6 +45,7 @@ export function playerWindow({ port, ready = "true" }) {
       "--window-size=1400,900", "--no-first-run", "--no-default-browser-check", `${FOUNDRY}/join`], { stdio: "ignore" });
     const join = await pageAt(`${FOUNDRY}/join`);
     await sleep(2000);
+    const done = before ? await runFirst(join, before) : () => {};
     const joined = await evaluate(join, `(async (name) => {
       const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
       for (let i = 0; i < 30 && !document.querySelector("select"); i++) await sleep(500);
@@ -51,6 +64,7 @@ export function playerWindow({ port, ready = "true" }) {
     let ok = false;
     for (let i = 0; i < 90 && !ok; i++) { ok = await me.pv(`!!globalThis.game?.ready && !!globalThis.canvas?.ready && !!globalThis.MalusTests && (${ready})`, 5000).catch(() => false); if (!ok) await sleep(1000); }
     if (!ok) throw new Error(`${name} did not reach the game, with ${ready}, within 90 s`);
+    done();
     await sleep(4000);
   };
   me.close = async () => {
