@@ -162,7 +162,7 @@ class NightBase(unittest.TestCase):
         return P.Night(cfg=self.cfg, call=call, now=self.clock, logdir=self.dir, usage_log=os.path.join(self.dir, "usage.jsonl"),
                        reports_dir=os.path.join(self.dir, "reports"), tally_path=os.path.join(self.dir, "tally.json"),
                        scenarios=SCEN, types=TYPES, traps=TRAPS, cards=CARDS, rubric_text="RULE ZERO ... (Core p. 153)",
-                       pages_text="Core p. 153", awake=lambda on: None, **kw)
+                       pages_text="Core p. 153", **kw)
 
     def tearDown(self):
         shutil.rmtree(self.dir, ignore_errors=True)
@@ -515,7 +515,7 @@ class Tutorial(NightBase):
         return P.Night(cfg=self.cfg, call=call, now=self.clock, logdir=self.dir, usage_log=os.path.join(self.dir, "usage.jsonl"),
                        reports_dir=os.path.join(self.dir, "reports"), tally_path=os.path.join(self.dir, "tally.json"),
                        scenarios=SCEN, types=TYPES, traps=TRAPS, cards=CARDS, rubric_text="RULE ZERO ... (Core p. 153)",
-                       pages_text="Core p. 153", awake=lambda on: None, **kw)
+                       pages_text="Core p. 153", **kw)
 
     @staticmethod
     def read(path):

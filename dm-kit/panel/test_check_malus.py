@@ -29,6 +29,25 @@ def st_with(h, seen=10):
     return {"health": {"table_seen_seconds": seen, "health": h}}
 
 
+class WindowsRestart(unittest.TestCase):
+    """An update that waits for a restart is told before the game (brief no-windows-stops.md)."""
+    def row(self, waiting):
+        return cm.check_restart({}, {}, read=lambda: waiting)
+
+    def test_a_waiting_restart_warns_before_the_game(self):
+        r = self.row(True)
+        self.assertEqual(r["state"], "warn")
+        self.assertIn("before you play", r["fix"])
+
+    def test_no_restart_waiting_is_fine_and_says_nothing_of_the_active_hours(self):
+        r = self.row(False)
+        self.assertEqual((r["state"], r["detail"], r["fix"]), ("ok", "No restart is waiting.", ""))
+
+    def test_no_row_off_windows_and_a_place_on_the_page(self):
+        self.assertIsNone(self.row(None))
+        self.assertIn("restart", cm.ORDER)
+
+
 class Inside(unittest.TestCase):
     def test_all_good(self):
         self.assertEqual(cm.check_inside(C, st_with(GOOD))["state"], "ok")

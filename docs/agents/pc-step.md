@@ -19,7 +19,7 @@ is outside it and puts an approval prompt in front of Dustin.
 
    **Foundry closed, or the hidden login out?** `node tools/start-foundry.mjs` (from the clone's top folder).
    With Foundry closed it runs Start Malus without its check page (sync, dated world backup, DM bridge,
-   Foundry on Malus), waits up to 5 minutes for the world (G: is a USB disk that can take a minute to wake),
+   Foundry on Malus), waits up to 8 minutes for the world (G: is a USB disk that can take a minute to wake),
    then logs the passwordless "Claude" Gamemaster user in. With Foundry running it only brings the Claude
    login back, and refuses when more than one user is connected. It never opens Setup, never logs in as
    Dustin's own Gamemaster user and never uses a password. Done when it prints `PASS`; on `FAIL`, report its line.

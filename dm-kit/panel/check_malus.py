@@ -212,6 +212,33 @@ def check_disks(c, st):
     return result("disk", "Disk space", state, "; ".join(parts) or "Couldn't read the drives.", fix)
 
 
+def restart_waiting():
+    """Does Windows wait to restart for an update? Read from Windows' own settings; None off Windows."""
+    if os.name != "nt":
+        return None
+    import winreg
+
+    def there(path):
+        try:
+            winreg.CloseKey(winreg.OpenKey(winreg.HKEY_LOCAL_MACHINE, r"SOFTWARE\Microsoft\Windows\CurrentVersion" + path))
+            return True
+        except FileNotFoundError:
+            return False
+    return there(r"\WindowsUpdate\Auto Update\RebootRequired") or there(r"\Component Based Servicing\RebootPending")
+
+
+def check_restart(c, st, read=restart_waiting):
+    """Can Windows restart for an update in the middle of a game night (brief no-windows-stops.md)? The active hours are
+    left out on purpose: Dustin keeps them as they are."""
+    waiting = read()
+    if waiting is None:
+        return None
+    if waiting:
+        return result("restart", "Windows restart", "warn", "Windows is waiting to restart for an update.",
+                      "Restart the PC before you play. Start Malus opens by itself once you sign in.")
+    return result("restart", "Windows restart", "ok", "No restart is waiting.")
+
+
 def check_bridge(c, st):
     try:
         st["health"] = get_json(c["bridge_url"] + "/health")
@@ -1177,13 +1204,13 @@ def check_versions(c, st, last):
     return result("versions", "Versions", "info", f"Foundry {now['Foundry']}, game system {now['game system']}; nothing updated since the last check.")
 
 
-ORDER = ["foundry", "backup", "repo", "disk", "bridge", "claude", "plan", "gm", "inside", "mcp", "voice", "log", "notes", "net", "music", "rules",
+ORDER = ["foundry", "backup", "repo", "disk", "restart", "bridge", "claude", "plan", "gm", "inside", "mcp", "voice", "log", "notes", "net", "music", "rules",
          "local", "hand", "gate", "rulezero", "vote", "fight", "rolls", "blows", "gather", "do", "marks", "space", "sandbox", "world", "ranges", "encounters", "adventures", "lookups", "cards", "meaning", "tone", "tastes", "practice", "players", "versions"]
 
 
 def run_checks(c, st, last, speak, only=None, voice_done=False):
     funcs = {
-        "foundry": check_foundry, "backup": check_backup, "repo": check_repo, "disk": check_disks, "bridge": check_bridge,
+        "foundry": check_foundry, "backup": check_backup, "repo": check_repo, "disk": check_disks, "restart": check_restart, "bridge": check_bridge,
         "claude": check_claude, "plan": check_plan, "gm": check_gm, "inside": check_inside, "mcp": check_mcp,
         "voice": lambda c, st: check_voice(c, st, speak and not voice_done), "log": check_action_log,
         "notes": check_notes, "net": check_internet, "music": check_music, "rules": check_rules, "local": check_local, "hand": check_hand,
