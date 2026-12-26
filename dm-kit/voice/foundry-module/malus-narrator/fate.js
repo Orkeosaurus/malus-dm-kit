@@ -28,6 +28,12 @@ async function alive(actor) {
   if (deaths.length) await actor.deleteEmbeddedDocuments("Item", deaths.map((i) => i.id));
   return deaths.length ? ` The Critical Wound that was Death (${deaths.map((i) => i.name).join(", ")}) is off the sheet.` : "";
 }
+// what would still kill them once the fight's rounds are counted again (rounds.js): the DM takes it off, by a line each
+const KILLS = ["Bleeding", "Poisoned", "Ablaze"];
+function stillOn(actor, name) {
+  const on = KILLS.filter((k) => actor.hasCondition?.(k.toLowerCase()));
+  return on.length ? ` Still on them: ${on.join(", ")}. They survive, so it may not kill them after the fight: ${on.map((k) => `"> Do: condition ${name}, ${k}, off"`).join(", ")}.` : "";
+}
 const tableLine = (actor, words) => globalThis.ChatMessage.create({ speaker: { alias: actor.name }, content: `<p><i>${first(actor)} spends a Fate point: ${words}</i></p>`,
   style: globalThis.CONST?.CHAT_MESSAGE_STYLES?.OOC ?? 1, flags: { world: { malusSpend: true } } });
 
@@ -64,7 +70,7 @@ export async function line(actor, { how, spent = false }, { scene }) {
     out = ` They are off the tracker until this encounter ends, and no attack on them is played. ${left ? "" : 'Nobody of the party is left in the fight: tell how it ends, then "> Combat: end". '}${c.combatant ? `It is ${c.combatant.name ?? c.combatant.actor?.name}'s turn.` : ""}`.trimEnd();
   }
   await tableLine(actor, "Die Another Day. Alive, and out of this encounter.");
-  return `${head}: alive, and no further part in this encounter.${wound} Tell how (knocked out, left for dead, swept away); every foe turns from them.${out}`;
+  return `${head}: alive, and no further part in this encounter.${wound}${stillOn(actor, name)} Tell how (knocked out, left for dead, swept away); every foe turns from them.${out}`;
 }
 
 // do.js, form "sheet": why a line may not simply lower this PC's Fate now, or "". In a fight the option matters (#138)

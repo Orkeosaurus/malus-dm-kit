@@ -54,6 +54,17 @@ test("the turn sheet of a foe leaves them out", async () => {
   assert.doesNotMatch(N.turnSheet(tt), /Miri/);
 });
 
+test("what would still kill them after the fight is named: they survive", async () => {
+  await miri.addCondition("bleeding", 2);
+  await miri.addCondition("prone");
+  const r = await run("another day");
+  assert.match(r, /Still on them: Bleeding\. They survive, so it may not kill them after the fight: "> Do: condition Miri Starling, Bleeding, off"/);
+  assert.doesNotMatch(r, /Prone/);
+  await run("undo");
+  await miri.removeCondition("bleeding", 2);
+  assert.doesNotMatch(await run("another day"), /Still on them/);
+});
+
 test("the last of the party out: the DM is told the fight has nobody left", async () => {
   assert.match(await run("another day"), /Nobody of the party is left in the fight/);
 });

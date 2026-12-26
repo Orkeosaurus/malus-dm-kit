@@ -55,6 +55,13 @@ test("a run that ends on a foe's turn tells the DM whose it is", async () => {
   assert.doesNotMatch(said()[0], /Code told the blows/);
 });
 
+test("a last line that moved no turn wakes nobody: the foe whose turn it is may have acted", async () => {
+  yard({ order: ["Troll", "Gundrik", "Lambert"] });
+  await run("> Combat: remove Wolf");
+  assert.equal(now(), "Troll");
+  assert.deepEqual(said(), []);
+});
+
 test("a run that ends on a PC's turn says nothing", async () => {
   yard({ order: ["Troll", "Gundrik", "Lambert"] });
   await run("> Combat: next");
