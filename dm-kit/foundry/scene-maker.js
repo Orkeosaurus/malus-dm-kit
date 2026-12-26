@@ -16,6 +16,7 @@
 //   open      {place, map?, floor?, way_in?, at?, time?, season?, weather?, mood?, darkness?,
 //              without?, bring?, party?, go?, card?, boat?, current?}     make (or reuse) a place and put the party there.
 //             boat: "<a barge's or patrol boat's sheet, or its own name>" makes the map her deck, her marker at the tiller;
+//             a ship of the sea by her own sheet's name too, for a boarding (sailing #132 Build 3);
 //             current: "south" is the way a river runs there (river boats #131 Build 3, the module's boat.js)
 //   cast      {place?, who: [{name, pack?, count?, role?, at?, of?, hidden?, side?, together?, label?, as?, card?, picture?, face?, known?, on?, crew?, team?}]}
 //             foes or folk from the bestiaries, each token placed by the placement engine (placement.js, token placement
