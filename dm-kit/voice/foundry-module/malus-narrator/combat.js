@@ -373,7 +373,9 @@ async function run(cmd) {
   switch (v) {
     case "next": {
       // a PC's turn is left only on its player's word (#110): the first such turn stops it, and says so
-      const n = Math.min(Math.max(parseInt(arg) || 1, 1), 20);
+      let n = Math.min(Math.max(parseInt(arg) || 1, 1), 20);
+      const gone = globalThis.MalusFate?.passedOn?.(c);   // a PC out of the encounter on their own turn (#138): it has passed on already
+      if (gone && !--n) return `It is ${c.combatant?.name ?? c.combatant?.actor?.name}'s turn: ${gone}'s ended as they left the encounter, so nobody was passed over.${sheetText(c)}`;
       for (let i = 0; i < n; i++) {
         const held = await holdFor(c, cmd.trim(), i);
         if (held) return held;

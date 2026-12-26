@@ -5,9 +5,9 @@ import { npcAttack } from "./fight-attack.js";
 import { misfireHolds } from "./fight-blast.js";
 import { putCrit, namedDamage } from "./fight-harm.js";
 import { parseAttackLine, parseDamageLine, tokenNamed } from "./fight-lines.js";
-import { luckPass, holdEnd } from "./fight-luck.js";
+import { luckPass } from "./fight-luck.js";
 import { meleeOthers } from "./fight-odds.js";
-import { offer } from "./fight-offers.js";
+import { dropBlow } from "./fight-settle.js";
 import { noteTestLine, playOrders } from "./fight-run.js";
 import { G, engineOn, ownsCard, wounds, advOf, playersScene, FORCED_MS, RUN, recs, isDown, F, isTableGM, CHANNEL, drawnLate } from "./fight-table.js";
 
@@ -39,12 +39,8 @@ export const TEST_RUNS = {
     let n = 0;
     for (const r of recs.values()) {
       const luck = !!r.luck && !r.luck.done;      // a hit waiting for a nemesis's Fortune (#98 Build 2) is dropped the same way
-      if (luck) r.luck.done = true;
-      if ((!r.held && !luck) || r.endedAt || r.applied || r.settling) continue;
-      clearTimeout(r.timer);
-      r.dropped = r.applied = true;
-      offer({ done: r.id });
-      holdEnd(r);
+      if ((!r.held && !luck) || r.endedAt || r.applied || r.settling) { if (luck) r.luck.done = true; continue; }
+      dropBlow(r);
       n++;
     }
     for (const end of [...misfireHolds.values()]) { end("dropped"); n++; }   // a PC's misfire waiting (#119)

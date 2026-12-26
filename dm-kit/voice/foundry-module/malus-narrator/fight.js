@@ -54,18 +54,18 @@ import { luckPass, luckTaken, luckFor } from "./fight-luck.js";
 import { guard, onOffer, choose, onChoice, seeHandler, fightOffers } from "./fight-offers.js";
 import { noteAdvantage, onCombatUpdate, primeFight, advantageLoss, effectActor, onCombatEnd, keepUp } from "./fight-rounds.js";
 import { linesPlaying, noteTestLine, pollDM } from "./fight-run.js";
-import { onResult, onFailedShot } from "./fight-settle.js";
+import { onResult, onFailedShot, letGo } from "./fight-settle.js";
 import { G, isTableGM, engineOn, engineRunning, sceneOf, modeOf, forced, tellDM, recs, holdsHit, gained, wantTouch, roundAndNext, CHANNEL, F } from "./fight-table.js";
 import { TEST_RUNS, asked, ask, onTestAsk } from "./fight-test.js";
 import { busy, handOver } from "./table.js";   // the table's window: its start, and what it hands on (#135)
 export { TAG, shotRefusal, HOLD_HEAD, holdLine, heldRefusal, cardText, failLine, resultLine, damageLine, refusedLine, unloaded, reloadLine, misfireHoldFor,
-  misfireText, misfireAloneLine, misfireHoldLine, scatterText, blastText, scatterHoldLine, deathblowNote, strayText, groupText, offLine, outWhy, deathLine } from "./fight-words.js";
+  misfireText, misfireAloneLine, misfireHoldLine, scatterText, blastText, scatterHoldLine, deathblowNote, strayText, groupText, offLine, outWhy, deathLine, fateLines } from "./fight-words.js";
 export { REROLL_MS, DEAR_MS, MOMENT_MS, defencesAgainst, attackWeapon, defenceChoice, parseApplied, locOfTable, advantageMoves, decayAtRoundEnd,
   outnumberedLost, nextUp, nextIndex, attackBonus, endSurprise, longerWait, heldHit, holdFor, misfireOf, deathblowWhy, deathblowStep, MELEE_SHOT, groupBonus,
   strayShot, groupHit, advantageAfterLoss, OUTNUMBERED } from "./fight-rules.js";
 export { normName, firstName, strip, locationKey, locationName, parseAttackLine, parseDamageLine, fallAmount, landedPart, fallCount, fallProne, fightPart,
   attackTarget, tokenNamed } from "./fight-lines.js";
-export { engineOn, engineRunning, ownsCard, registerFightSettings, afterCrits, hasPistol, isOut } from "./fight-table.js";
+export { engineOn, engineRunning, ownsCard, registerFightSettings, afterCrits, hasPistol, isOut, takeTurn, noteActed } from "./fight-table.js";
 export { defenceOptions, clearStaleOppose, engineTakes, preparePCAttack, isStraying, rollDefence, sheetCaseOf, keepSheetAttack, sheetRoll, npcAttack,
   touchAttack } from "./fight-attack.js";
 export { openTable, critReply, critAsk, putCrit, reload, namedDamage, hurt, spellHarm } from "./fight-harm.js";
@@ -137,6 +137,7 @@ export function initFight() {
     forceHere: (list) => TEST_RUNS.force(list),   // this window's own rolls (a PC's defence the test rolls)
     luckFor, luckTaken, luckPass,                     // a nemesis's Fortune (#98 Build 2): nemesis.js and the PC step
     threatLine, partyFacts, foeNames,                 // a threatened killing blow on the turn sheet; the table for the MAGI (#113)
+    letGo,                                            // the blows at one who spent Fate to live (#138, fate.js)
     hurt,                                             // a crash, a fall off a cart (#131 Build 2, vehicle-wreck.js)
     say: tellDM, harm: spellHarm, touch: touchAttack, critical, forcedRoll: forced, roundAndNext,   // magic.js (#93) works through these
     // a player's touch spell (#93 Build 2a, magic-pc.js): their next Brawling roll at that target is the touch's test

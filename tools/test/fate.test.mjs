@@ -54,6 +54,35 @@ test("the turn sheet of a foe leaves them out", async () => {
   assert.doesNotMatch(N.turnSheet(tt), /Miri/);
 });
 
+test("the blow that waits to land goes with the line, and the answer says so", async () => {
+  const asked = [];
+  globalThis.MalusFight = { letGo: async (t, o = {}) => { asked.push([t.name, o.waiting ?? true]); return 1; } };
+  try {
+    assert.match(await run("missed"), /The hit still waiting to land is gone: nothing to put back\.$/);
+    c.flags = {};
+    assert.match(await run("another day"), /alive, and no further part/);
+    assert.deepEqual(asked, [["Miri Starling", false], ["Miri Starling", true]]);
+    await run("undo");
+    await miri.addCondition("dead");
+    await run("missed");
+    assert.equal(asked.length, 2, "the point answers the blow that killed them, not the next one");
+  } finally { delete globalThis.MalusFight; }
+});
+
+test("their own turn passes on with them: the same reply's \"> Combat: next\" passes nobody over", async () => {
+  c.nextTurn = async function () { this.turn = (this.turn + 1) % this.combatants.length; };
+  globalThis.game.scenes.active = sc;
+  const goblin = actor("Goblin");
+  await sc.createEmbeddedDocuments("Token", [{ actorId: goblin.id, x: 300, y: 0 }]);
+  await C.addTokens(c, sc, ["Goblin"], false);
+  await run("another day");
+  assert.equal(c.combatant.actor.name, "Troll");
+  assert.match(await C.combatLine("next"), /^It is Troll's turn: Miri Starling's ended as they left the encounter/);
+  assert.equal(c.combatant.actor.name, "Troll");
+  assert.equal(await C.combatLine("next"), null);
+  assert.equal(c.combatant.actor.name, "Goblin", "the one after is an ordinary next");
+});
+
 test("what would still kill them after the fight is named: they survive", async () => {
   await miri.addCondition("bleeding", 2);
   await miri.addCondition("prone");
@@ -82,6 +111,21 @@ test("How Did That Miss?: one Fate point, still in the fight, and what the blow 
   assert.match(r, /"> Heal: Miri Starling, N/);
   assert.equal(c.combatants.length, 2);
   assert.equal(N.isOut(tm), false);
+});
+
+test("How Did That Miss? taken back: the point again, once, and the blow is the DM's to write", async () => {
+  c.combatants[0].update = async function (p) { Object.assign(this, p); };
+  c.combatants[0].defeated = true;
+  await run("missed");
+  assert.equal(c.combatants[0].defeated, false, "they fight on");
+  assert.equal(fate(), 2);
+  assert.match(await run("undo"), /^ok: Miri Starling's How Did That Miss\? is taken back, and the Fate point is back \(3\)\. .*"> Damage: Miri Starling, N"/);
+  assert.equal(fate(), 3);
+  assert.match(await run("undo"), /^failed: Miri Starling /);
+  assert.equal(fate(), 3);
+  await run("missed", { spent: true });
+  assert.match(await run("undo"), /is taken back\. /);
+  assert.equal(fate(), 3, "no point was taken by the line");
 });
 
 test("the wound that was Death and the dead mark go with either; other wounds stay", async () => {
@@ -145,6 +189,9 @@ test("in a fight Fate goes down only by the option its player chose", async () =
   assert.match(await sheet({ value: 2 }), /^refused/);
   assert.equal(fate(), 3);
   assert.equal(await sheet({ by: 1 }), "ok", "a rise is no spend");
+  await run("another day");
+  assert.match(await sheet({ by: -1 }), /^refused: .*out of this encounter already/, "the point is paid");
+  await run("undo");
   globalThis.game.combats.length = 0;
   assert.equal(await sheet({ by: -1 }), "ok", "outside a fight the sheet line stands");
 });

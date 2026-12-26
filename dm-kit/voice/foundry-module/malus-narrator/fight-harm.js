@@ -9,8 +9,8 @@ import { advantageAfterLoss, parseApplied, locOfTable, heldHit } from "./fight-r
 import { fightSettled, settledInfo } from "./fight-settle.js";
 import { critAtZero, vehicleCritical, vehicleAtZero } from "./fight-vehicle.js";
 import { advOf, gained, G, CHANNEL, sleep, isPCActor, rollerOf, nameOf, config, until, MACHINE, wounds, fightOn, tellDM, tbOf, afterCrits, playersScene, recs,
-  roundAndNext, tokenFacts, isVehicle } from "./fight-table.js";
-import { TAG, deathLine, unloaded, failLine, heldRefusal, damageLine, refusedLine } from "./fight-words.js";
+  roundAndNext, tokenFacts, isVehicle, isOut } from "./fight-table.js";
+import { TAG, deathLine, unloaded, failLine, heldRefusal, damageLine, refusedLine, outRefusal, outUnhurt } from "./fight-words.js";
 
 const CRIT_WAIT_MS = 4000;         // a Critical Wound's item is waited for this long (its own test may be open)
 const CRIT_TAKE_MS = 1500;         // a player's window says it took a PC's Critical Wound within this
@@ -190,6 +190,7 @@ export async function namedDamage(d, mode, { began = null, line = null } = {}) {
   if (!scene) return tellDM(mode, refusedLine(what, "there is no active scene."));
   const tok = tokenNamed(scene.tokens.contents ?? [...scene.tokens], d.who);
   if (!tok?.actor) return tellDM(mode, refusedLine(what, `no single token "${d.who}" on ${scene.name}.`));
+  if (isOut(tok)) return tellDM(mode, outRefusal(what, tok.name));
   const actor = tok.actor;
   // a hit held for its player is applied once, by code (#103): a plain line on that token while it waits, or written in a
   // reply that began before it landed, would apply it twice. A fall is other harm and always passes.
@@ -205,6 +206,7 @@ export async function namedDamage(d, mode, { began = null, line = null } = {}) {
 export async function hurt(tok, words) {
   const d = parseDamageLine(`> Damage: X, ${words}`), name = tok?.name ?? tok?.actor?.name ?? "someone";
   if (!d || !tok?.actor) return { error: "no harm to do", text: `${name}: "${words}" could not be applied: put it on with "> Damage: ${name}, ${words}".` };
+  if (isOut(tok)) return { who: name, amount: 0, text: outUnhurt(name) };   // (#138)
   try {
     const f = (await harmBy(tok, d, tok.parent ?? playersScene())) ?? { who: name, amount: 0 };
     return { ...f, text: f.amount || f.fall ? damageLine(f).slice(TAG.length + 1) : "" };
@@ -259,6 +261,7 @@ async function harmBy(tok, d, scene) {
 export async function spellHarm(tok, amount, { test = null, item = null, loc = "body", extraCrit = false, scene = playersScene() } = {}) {
   const actor = tok?.actor, out = { amount, loc: locationName(loc, actor), crits: [], notes: [] };
   if (!actor) return { ...out, error: "no actor on that token" };
+  if (isOut(tok)) return { ...out, before: wounds(actor), after: wounds(actor), lost: 0, notes: [outUnhurt(tok.name)] };   // a spell on its way when they left (#138)
   try {
     const before = wounds(actor);
     const html = await actor.applyDamage(Number(amount), { sourceTest: test, sourceItem: item ?? test?.item, loc });

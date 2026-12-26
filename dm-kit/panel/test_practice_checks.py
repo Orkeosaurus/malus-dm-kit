@@ -918,6 +918,13 @@ class Night1225(unittest.TestCase):
         self.blow(T0 + 420)
         self.assertEqual(found(self.r, "fate-out"), [])
 
+    def test_every_way_the_line_may_be_written_counts(self):
+        for how in ("Die Another Day", "another day, spent", "**another day**"):
+            self.r = clean_run()
+            self.say(T0 + 300, f"> Do: fate Hero, {how}")
+            self.blow(T0 + 420)
+            self.assertEqual(len(found(self.r, "fate-out")), 1, how)
+
     def test_words_about_the_option_or_the_other_one_are_no_spend(self):
         self.say(T0 + 300, "> (OOC) Yes. Die Another Day (Core p. 170) is still open: tell me if Hero spends Fate.")
         self.say(T0 + 310, "> Do: fate Hero, missed")
@@ -944,8 +951,18 @@ class Night1225(unittest.TestCase):
         self.say(T0 + 325, "> Cool Test, +4 SL, Success: Hero can go closer to the troll.")
         self.assertEqual(found(self.r, "own-roll"), [])
 
+    def test_the_difficulty_may_stand_before_the_skill(self):
+        for words in ("> Hero must pass an Average Cool Test first.", "> Hero has to make a Very Hard (-30) Cool Test.",
+                      "> Hero needs to pass a Challenging (+0) Cool Test."):
+            self.r = clean_run()
+            self.say(T0 + 300, words)
+            self.rolls(T0 + 320, "Cool")
+            self.say(T0 + 325, "> Cool Test, +4 SL, Success: Hero can go closer to the troll.")
+            self.assertEqual(found(self.r, "own-roll"), [], words)
+
     def test_words_about_another_pc_another_test_or_a_past_roll_call_nothing(self):
         for words in ("> Runner must pass a Cool test first.", "> Hero must pass a Dodge test first.", "> Hero needs no Cool test here.",
+                      "> Hero does not need to roll Cool.", "> Hero does not have to make a Cool test.",
                       "> Hero's Cool test, +2 SL, Success: he holds."):
             self.r = clean_run()
             self.say(T0 + 300, words)

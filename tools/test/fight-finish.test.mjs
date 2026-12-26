@@ -148,6 +148,13 @@ test("it is forgotten when the character wakes, when the fight ends, and when th
   assert.equal(sheet(), "");
 });
 
+test("the one it threatened is out by Die Another Day: the foe's sheet names no blow at them", async () => {
+  world();
+  await say();
+  globalThis.MalusNPC.isOut = (t) => t?.name === "Lambert (Tutorial)";
+  assert.equal(sheet(), "");
+});
+
 test("leave: nothing is rolled, the foe still has its Action, and the answer holds while nothing changes", async () => {
   world({ answer: { ok: true, does: "leave", text: "Ogre leaves Lambert lying." } });
   assert.match(await say(), /waits: the MAGI voted on it\. Ogre leaves Lambert lying\.$/);

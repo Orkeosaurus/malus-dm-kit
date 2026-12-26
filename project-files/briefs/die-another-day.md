@@ -29,14 +29,20 @@ p. 170): nothing in the fight can touch them until it is over. With it, the four
 2. **Another day:** the point, the dead mark and any Critical Wound that is Death come off the sheet; the PC leaves the
    tracker; a mark on the fight (`world.malusOut`) keeps them out until that fight ends. While it stands: no `> Attack:`,
    spell, Blast or finishing blow reaches them, no turn sheet names them, they are Engaged with nobody, `> Combat: add`
-   leaves them out. Wounds stay at 0: the rule heals nothing.
+   leaves them out. Wounds stay at 0: the rule heals nothing. Bleeding, Poisoned and Ablaze still on them are named to the DM,
+   with the lines that take them off: the rule says they survive, so none may kill them once the fight is over.
 3. **Missed:** the point and the Death wound come off, and the DM is told how to put back the Wounds and Conditions that
-   blow took. Code does not guess which they were.
+   blow took. Code does not guess which they were. A tracker that had them down has them up again.
+   With either option, a hit still waiting to land (the wait for a Fortune point) is let go, never applied. Nor does `> Damage:`,
+   a crash or a spell on its way hurt one who is out, and one who is out attacks nobody: a roll of theirs is played on no one.
 4. **A plain `> Do: sheet <PC>, fate -1` is refused in a fight** and names both lines, so an old habit cannot skip the rule.
+   After Die Another Day it is refused too: the point is paid. `, undo` takes back either option (How Did That Miss? for an hour).
 5. **The tracker follows the story one step, never more.** A foe's `> Attack:` written while the tracker stands on a PC takes
    the turn when three things hold: that PC's player is done (the same rule as a held `> Combat: next`), the foe is the very
    next in order, and the attack is not a free one. Nobody is passed over.
-6. **A run of lines that ends on a foe's turn says so**, with the foe's turn sheet.
+6. **A run of lines that ends on a foe's turn says so**, with the foe's turn sheet, while somebody of the party stands. A foe
+   that struck or cast before the tracker came to it is told as having had its Action, so it never acts twice. A
+   `> Combat: next` in the reply that took a PC out on their own turn passes nobody over: that turn has moved on already.
 7. **One measure of how far:** `npc.js apart`. In reach is said as "in reach"; else the yards run to the nearest square.
    For creatures of one square nothing changes but "in reach" in place of "2 yd" or "3 yd". The players' `/look` card says it too.
 8. **The practice hands** press the fight's own buttons whichever way they are asked for, and a refusal names the buttons
@@ -53,7 +59,8 @@ p. 170): nothing in the fight can touch them until it is over. With it, the four
 
 - New: `malus-narrator/fate.js`, `dm-kit/practice/pace.mjs`.
 - Narrator module: `do.js`, `npc.js`, `npc-rules.js`, `combat.js`, `hands.js`, `blows-engine.js`, `fight-words.js`, `fight-table.js`,
-  `fight-attack.js`, `fight-run.js`, `fight-blast.js`, `fight-settle.js`, `fight-harm.js`, `magic.js`, `psych.js`, `view.js`, `inview.js`,
+  `fight-attack.js`, `fight-run.js`, `fight-blast.js`, `fight-settle.js`, `fight-harm.js`, `fight-finish.js`, `fight-odds.js`,
+  `fight-test.js`, `engaged.js`, `magic.js`, `psych.js`, `view.js`, `inview.js`,
   `practice.js`, `practice-engine.js`, `narrator.js`.
 - `dm-kit/foundry/dm-helper.js` (`status`), `dm-kit/panel/do_lines.py`, `practice_checks.py`.
 - Practice: `windows.mjs`, `HEAD.md`, `traps.json`; `build-test/guide-room/fight-night.mjs` (the new check counts).

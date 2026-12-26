@@ -18,7 +18,7 @@
 // Pure parts: magic-engine.js (tools/test/magic-engine.test.mjs). This file on a mock: tools/test/magic-foundry.test.mjs.
 // PC step: dm-kit/build-test/magic/. Campaign-neutral: no scene, actor, spell or god named here.
 import * as E from "./magic-engine.js";
-import { tokenNamed, openTable, locationName, isOut, outWhy } from "./fight.js";
+import { tokenNamed, openTable, locationName, isOut, outWhy, takeTurn, noteActed } from "./fight.js";
 import { setTimeout, clearTimeout } from "./clock.js";   // timers that keep time in a covered window (#52)
 import { RUN_WAIT_MS } from "./blows-engine.js";
 import * as PC from "./magic-pc.js";
@@ -317,8 +317,10 @@ async function cast({ p, what, mode, scene, ct, actor, item, targets, notes }) {
     fields: { modifier, slBonus, rollMode: "publicroll", ...(influenced ? { malignantInfluence: true } : {}) } };
   const setup = p.kind === "pray" ? "setupPrayer" : p.kind === "channel" ? "setupChannell" : "setupCast";
   if (typeof actor[setup] !== "function") return refuse(mode, what, `the system has no ${setup} for ${ct.name}.`);
+  await takeTurn(scene, ct.id);   // written straight after a PC's done turn: the tracker goes on to the caster (#138)
   const test = await actor[setup](item, ctx);
   if (!test) return refuse(mode, what, `the system made no roll for ${ct.name}'s ${item.name}.`);
+  noteActed(scene, ct.id);
   if (same) { try { await actor.modifyAdvantage(1); } catch (e) { console.warn("Malus magic | Advantage for the same Lore", e); } }
   const sinOf = () => { const s = actor.system?.status?.sin; const n = Number(typeof s === "object" ? s?.value : s); return Number.isFinite(n) ? n : null; };
   const sinBefore = p.kind === "pray" ? sinOf() : null;

@@ -9,11 +9,11 @@ import { reload } from "./fight-harm.js";
 import { lc, tokenNamed, normName, strip } from "./fight-lines.js";
 import { groupShot, straying, strayCard, meleeOthers, pickOne, closeShot, shotBlocked, afterSetup } from "./fight-odds.js";
 import { attackBonus, defencesAgainst, defenceChoice } from "./fight-rules.js";
-import { unopposedWhy } from "./fight-settle.js";
+import { dropBlow, unopposedWhy } from "./fight-settle.js";
 import { isAttack, openHandler, engineRunning, G, isRanged, playersScene, targetFor, nameOf, sceneOf, want, until, catchUp, isPCActor, modeOf, ensureOppose, rec,
-  takeWanted, forced, fightOn, tokenDoc, tokenOf, sleep, engagedTokens, localized, tellDM, gained, roundAndNext, takeTurn, config, isOut, isVehicle } from "./fight-table.js";
+  takeWanted, forced, fightOn, tokenDoc, tokenOf, sleep, engagedTokens, localized, tellDM, gained, roundAndNext, takeTurn, noteActed, config, isOut, isVehicle } from "./fight-table.js";
 import { driveDefence, meetBlow, runDown } from "./fight-vehicle.js";
-import { runDownLine, outRefusal, strayText, shotRefusal, refusedLine, unloaded, reloadLine } from "./fight-words.js";
+import { runDownLine, outRefusal, outNoPart, outUnhurt, strayText, shotRefusal, refusedLine, unloaded, reloadLine } from "./fight-words.js";
 
 // the defences an actor has: Dodge, each melee weapon in hand, its first melee trait (as the system's own card offers), and
 // Drive for the driver of a moving cart, wagon or coach (#131)
@@ -62,13 +62,12 @@ export function engineTakes(test) {
 // pp. 164, 165, 169), +20 for a free attack (Core p. 165). { why } when there is no such token.
 export async function preparePCAttack(actor, item, on, { free = false, charge = false, button = false, group = false } = {}) {
   if (!engineRunning()) return { targets: null, modifier: 0 };
+  const scene = globalThis.canvas?.scene ?? playersScene(), toks = scene ? scene.tokens.contents ?? [...scene.tokens] : [];
+  if (isOut(toks.find((t) => t.actorId === actor.id))) return { why: outNoPart(nameOf(actor)) };
   let tt = null, theirs = false;
   const held = [...(G().user?.targets ?? [])];
   if (!button && held.length) { tt = held[0].document ?? held[0]; theirs = true; }   // the system reads them itself
-  if (!tt && on) {
-    const scene = globalThis.canvas?.scene ?? playersScene();
-    tt = scene ? tokenNamed(scene.tokens.contents ?? [...scene.tokens], on) : null;
-  }
+  if (!tt && on) tt = tokenNamed(toks, on);
   if (!tt?.actor) return { why: `No single token called "${on}" on this scene. Target it (hover over it and press T), then roll from your sheet.` };
   await clearStaleOppose(actor);
   // "group" (the player said their PC does not care whom it hits): Shooting into a Group, the one it is at rolled now
@@ -162,6 +161,12 @@ export async function onHandler(msg) {
   r.stray = w?.stray ?? null;   // Shooting into Melee: a shot that went astray onto this one (strayHit)
   r.touch = w?.touch ?? null;   // a touch spell's Opposed Melee (Brawling) Test (magic.js, #93): no damage, the spell decides
   const actor = target.actor;
+  const by = tokenDoc(A.context?.speaker);
+  if (isOut(by) || isOut(target)) {   // rolled from the sheet by, or at, one who is out of the encounter (#138): it is played on nobody
+    if (actor.flags?.oppose?.opposeMessageId === id) await actor.clearOpposed?.();
+    await dropBlow(r);
+    return tellDM(r.mode, refusedLine(`${by?.name ?? nameOf(A.actor)}'s attack on ${target.name}`, isOut(by) ? outNoPart(by.name) : outUnhurt(target.name)));
+  }
   const ranged = isRanged(A.item);
   if (isVehicle(actor) && !ranged) return meetBlow(id, r, A, target);   // a blow at a vehicle (#129)
   const cannot = r.free || !!r.stray || actor.hasCondition?.("unconscious") || actor.hasCondition?.("surprised");
@@ -295,6 +300,7 @@ export async function npcAttack(a, mode) {
   if (second && unloaded(item)) return tellDM(mode, refusedLine(what, secondRefusal("loaded", at.name, { weapon: item.name })));
   if (!free && !second) await takeTurn(scene, at.id);
   if (unloaded(item)) {   // no shot: its Action reloads it (never setupWeapon, which throws on an unloaded weapon)
+    if (!free) noteActed(scene, at.id);
     const r = await reload(actor, item);
     await tellDM(mode, reloadLine({ who: at.name, weapon: item.name, ...r, ...roundAndNext(scene, at.id) }));
     return { reload: r };
@@ -325,7 +331,7 @@ export async function npcAttack(a, mode) {
   if (second) {   // spent once the system made its roll; as the card's Dual Wield button, the "dualwielder" effect (-10 to
     second.first.used = true;   // its defences until its next Turn)
     try { if (!actor.hasSystemEffect?.("dualwielder")) await actor.addSystemEffect?.("dualwielder"); } catch (e) { console.warn("Malus fight | Dual Wielder effect", e); }
-  }
+  } else if (!free) noteActed(scene, at.id);
   forced(test);
   afterSetup(test, { group: grp?.info ?? null, ...words });   // Shooting into Melee's -20 or the group's marks; a blow's outnumbering, or how it meets a vehicle
   await test?.roll();

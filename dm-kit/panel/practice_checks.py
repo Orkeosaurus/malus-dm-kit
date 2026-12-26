@@ -593,6 +593,9 @@ def _struck(rec, first, t0, t1):
                for tt, text, role in _texts(rec))
 
 
+LEVELS = r"(?:very easy|easy|average|challenging|difficult|hard|very hard)"      # Core p. 153
+
+
 def asked_in_words(rec, a):
     """The DM's latest word to stand-in action a's PC before the roll said they must pass that very test, with no "> Test"
     line (#138, night 2026-12-25_2158: "to go closer he must pass a Cool test first"). The DM's slip, if any, is the line
@@ -600,14 +603,16 @@ def asked_in_words(rec, a):
     skill, t, first = _skill((a.get("action") or {}).get("roll")), a.get("t") or 0, _first(a.get("pc"))
     if not skill:
         return False
-    want = re.compile(rf"\b(?:must|needs? to|has to|have to|should|can|may|to)\s+(?:first\s+)?(?:pass|make|take|roll|test)\s+(?:an?\s+|his\s+|her\s+|"
-                      rf"their\s+|your\s+)?(?:\w+\s+\([+-]\d+\)\s+)?{re.escape(skill)}\b", re.I)
+    want = re.compile(rf"\b(?:must|needs? to|has to|have to|should|can|may|to)\s+(?:first\s+)?(?:pass|make|take|roll|test)\s+"
+                      rf"(?:an?\s+|his\s+|her\s+|their\s+|your\s+)?(?:{LEVELS}\s+(?:\([+-]?\d+\)\s+)?)?{re.escape(skill)}\b", re.I)
     for e in reversed(dm_entries(rec.get("transcript"))):
         if not (t - CALL_S <= (e.get("t") or 0) < t):
             continue
         paras = [p for p in re.split(r"\n\s*\n", str(e.get("text") or "")) if re.search(rf"\b{re.escape(first)}\b", p, re.I)]
         if paras:
-            return any(want.search(p) for p in paras)
+            # "he does not need to roll Cool" asks for none: a no earlier in the same sentence
+            return any(not re.search(r"\b(?:not|never|no)\b|n['’]t\b", re.split(r"[.!?:;]\s", p[:m.start()])[-1], re.I)
+                       for p in paras for m in want.finditer(p))
     return False
 
 
@@ -771,7 +776,7 @@ def check_opposed_one_side(rec, sc=None):
     return out
 
 
-FATE_LINE = re.compile(r"^\s*>\s*\**\s*Do\s*:\s*\**\s*fate\s+([^,\n]+),\s*(another day|missed|undo)", re.I | re.M)
+FATE_LINE = re.compile(r"^\s*>\s*Do\s*:\s*fate\s+([^,\n]+),\s*(?:die\s+)?(another day|\w[^,\n]*)", re.I | re.M)      # as do_lines.py _fate reads it
 ANOTHER_DAY = re.compile(r"\bDie Another Day\b", re.I)
 FATE_S = 60                 # the DM's word on Die Another Day and the Fate point off the sheet come this close together
 
@@ -786,7 +791,7 @@ def check_fate_out(rec, sc=None):
         first = re.compile(rf"\b{re.escape(_first(pc))}\b", re.I)
         dm = [(e.get("t") or 0, str(e.get("text") or "")) for e in dm_entries(rec.get("transcript"))]
         # (t, out of the fight from here on?): the lines, then a point that left the sheet with no line but the DM's words
-        marks = [(t, m.group(2).lower() == "another day") for t, text in dm for m in FATE_LINE.finditer(text) if names_match(m.group(1), pc)]
+        marks = [(t, m.group(2).lower() == "another day") for t, text in dm for m in FATE_LINE.finditer(re.sub(r"[*_`]", "", text)) if names_match(m.group(1), pc)]
         lined = [t for t, _ in marks]
         for ev in events:
             if ev.get("kind") != "sheet" or not names_match(ev.get("actor"), pc) \

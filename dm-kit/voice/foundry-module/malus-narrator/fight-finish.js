@@ -3,7 +3,7 @@
 import { clearTimeout, setTimeout } from "./clock.js";   // timers that keep time in a covered window (#52)
 import { shortName } from "./fight-lines.js";
 import { fightSettled, settledInfo } from "./fight-settle.js";
-import { BRIDGE, combatantOf, engagedTokens, fightOn, isDown, isPCActor, roundAndNext, tellDM, tokenFacts, withSheets, wounds } from "./fight-table.js";
+import { BRIDGE, combatantOf, engagedTokens, fightOn, isDown, isOut, isPCActor, roundAndNext, tellDM, tokenFacts, withSheets, wounds } from "./fight-table.js";
 import { blowDecided, blowHeld, blowLands, blowOff, blowWaits, refusedLine } from "./fight-words.js";
 import { tellPlayer } from "./options.js";                 // the spend reminders (#99): a PC's death to its player's window
 import { inGame } from "./party.js";
@@ -17,7 +17,7 @@ const ASK_MS = 40e3;          // a vote's 15 s, one that ran before it, and some
 const CANNOT = { unconscious: "Unconscious", broken: "Broken", stunned: "Stunned" };      // no Action, or none but to run
 
 const npc = () => globalThis.MalusNPC;
-const lying = (td) => (isPCActor(td?.actor) && !td.actor.hasCondition?.("dead") ? td.actor.hasCondition?.("unconscious") || null : null);
+const lying = (td) => (isPCActor(td?.actor) && !td.actor.hasCondition?.("dead") && !isOut(td) ? td.actor.hasCondition?.("unconscious") || null : null);
 const tokens = (scene) => scene?.tokens?.contents ?? [...(scene?.tokens ?? [])];
 const forget = async (at) => { try { await at.unsetFlag?.("world", FLAG); } catch (e) { console.warn("Malus fight | a threat not cleared", e); } };
 

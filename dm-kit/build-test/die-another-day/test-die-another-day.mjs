@@ -11,9 +11,10 @@
 //   2  one turn for all: "> Combat: next" onto the foe tells the DM it is the foe's turn; a foe's "> Attack:" written while
 //      the tracker stands on the PC moves it on only once that PC's player is done
 //   3  Die Another Day by its line: a plain "fate -1" is refused in a fight; then the point, the Death wound and the dead
-//      mark come off, the PC leaves the tracker, an attack at them is refused, "> Combat: add" leaves them out, the foe's
-//      sheet does not name them; "undo" gives it all back
-//   4  How Did That Miss? by its line: the point and the Death wound off, the PC fights on
+//      mark come off, the PC leaves the tracker, an attack and named harm at them are refused, a second point too, "> Combat:
+//      add" leaves them out, the foe's sheet does not name them; "undo" gives the point back and lets them in again
+//   4  How Did That Miss? by its line: the point and the Death wound off, the PC fights on though the tracker had them down;
+//      "undo" gives the point back; a hit that waits to land is let go by it
 //   5  the night 2026-12-25_2158 read again by today's checks: the PC struck after Die Another Day is a break; the Fear
 //      item, the Cool test and the called attack are none
 //   6  back to the start
@@ -43,6 +44,8 @@ try {
   check(!!bk?.path, "0. the world is backed up before the test changes anything", bk);
 } catch (e) { console.log(`FAIL world backup: ${e.message}`); process.exit(1); }
 const before = await campaign();
+const fates = () => inPage(() => Object.fromEntries(game.actors.filter((a) => a.type === "character" && a.hasPlayerOwner && !a.getFlag("world", "tutorialCopy") && !a.getFlag("world", "tutorialOf")).map((a) => [a.id, a.system.status.fate.value])));
+const fatesBefore = await fates();
 const setup = await setupFight();
 if (setup.error) { fail("0. set-up", setup.error); await backToStart(prevScene, { keep: true }); finish(); }
 const PC = setup.pc.token, FOE = setup.foe.name, ATTACK = `> Attack: ${FOE} on ${PC}`;
@@ -162,6 +165,11 @@ async function checks() {
   check(c.out && !t.on, "3. the PC is off the tracker and out of this encounter", { c, t });
   lines = await run(ATTACK);
   check(lines.some((l) => /did nothing/.test(l) && /out of this encounter by Die Another Day/.test(l)), "3. an attack at them is refused, with why", lines);
+  const hurt = await inPage((id) => game.actors.get(id).system.status.wounds.value, ids.pc);
+  lines = await run(`> Damage: ${PC}, 9`);
+  check(lines.some((l) => /did nothing/.test(l)) && (await inPage((id) => game.actors.get(id).system.status.wounds.value, ids.pc)) === hurt, "3. named harm at them is refused, no Wound lost", lines);
+  r = await doLine(`> Do: sheet ${PC}, fate -1`);
+  check(/out of this encounter already/.test(r) && (await copy()).fate === 1, "3. and no second Fate point is taken", r);
   lines = await run(`> Combat: add ${PC}`);
   check(!(await tracker()).on, `3. "> Combat: add ${PC}" leaves them out`, lines);
   const sheet = (await ev(`MalusFight.ask("look", ${J({ target: FOE })})`, 20000)).sheet ?? "";
@@ -174,12 +182,36 @@ async function checks() {
 
   // ---------- 4. How Did That Miss? ----------
   await slay();
+  const downed = () => inPage(({ combat, pc }) => !!game.combats.get(combat).combatants.find((x) => x.actorId === pc)?.defeated, ids);
+  await run(`> Combat: defeated ${PC}`);
+  const wasDown = await downed();
   r = await doLine(`> Do: fate ${PC}, missed`);
   info(`4. ${r}`);
   await sleep(1500);
   c = await copy();
   t = await tracker();
   check(/^ok/.test(r) && c.fate === 1 && c.dead === 0 && c.deaths === 0 && !c.out && t.on, "4. the point and the Death wound are off, the PC is in the fight", { r, c, t });
+  check(wasDown && !(await downed()), "4. and no longer down on the tracker", { wasDown });
+  r = await doLine(`> Do: fate ${PC}, undo`);
+  check(/^ok/.test(r) && (await copy()).fate === 2, "4. undo: the point is back", r);
+  // a hit that waits: the foe's blow lands on an undefended PC with a Fortune point to think of, and the line comes first
+  const full = await inPage(async (id) => { const a = game.actors.get(id); await a.update({ "system.status.fortune.value": 1, "system.status.wounds.value": a.system.status.wounds.max }); return a.system.status.wounds.max; }, ids.pc);
+  await turnTo("foe");
+  await ev(`MalusFight.ask("force", ${J([{ roll: 4, hitloc: 50 }])})`, 15000);
+  await ev(`MalusFight.ask("attack", ${J({ line: ATTACK, mode: "tutorial" })})`, 30000);
+  let held = false;
+  for (let i = 0; i < 20 && !held; i++) {
+    await sleep(500);
+    held = await inPlayer(async () => { const o = MalusFight.fightOffers(); const no = o.find((x) => x.label === "Don't defend"); if (no) await no.run(); return o.some((x) => /take it now/.test(x.label)); }).catch(() => false);
+  }
+  if (!held) fail("4. a hit on the PC waits for their Fortune", held);
+  else {
+    r = await doLine(`> Do: fate ${PC}, missed`);
+    await sleep(35000);      // past the hit's own 30 seconds
+    c = await copy();
+    const w = await inPage((id) => game.actors.get(id).system.status.wounds.value, ids.pc);
+    check(/still waiting to land is gone/.test(r) && w === full && c.fate === 1, "4. the waiting hit is let go: no Wound lost, one Fate point", { r, w, full, c });
+  }
 }
 
 try {
@@ -211,5 +243,7 @@ finally {
 await backToStart(prevScene, { keep: KEEP });
 const now = await campaign();
 const moved = before.filter((b) => { const n = now.find((x) => x.id === b.id); return !n || n.wounds !== b.wounds || n.adv !== b.adv || n.items !== b.items; });
+const fatesNow = await fates();
+check(Object.keys(fatesBefore).every((id) => fatesNow[id] === fatesBefore[id]), "6. and so is their Fate", fatesNow);
 check(!moved.length, "6. the campaign's PCs are untouched (Wounds, Advantage, items as before)", moved.map((b) => b.name));
 finish();

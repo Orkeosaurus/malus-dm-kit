@@ -68,3 +68,43 @@ test("a run that ends on a PC's turn says nothing", async () => {
   assert.equal(now(), "Gundrik");
   assert.deepEqual(said(), []);
 });
+
+test("a foe that struck before the tracker came to it is not told to play its turn again", async () => {
+  yard({ over: false });
+  await attack("> Attack: Troll on Gundrik");
+  assert.equal(now(), "Gundrik", "their player is not done");
+  await run("> Combat: next");
+  assert.equal(now(), "Troll");
+  assert.match(said().at(-1), /Troll's turn, and its Action this Round is made: no second one\. End the turn with "> Combat: next"/);
+  for (let i = 0; i < 3; i++) await W.combat.nextTurn();
+  await run("> Combat: remove Nobody");
+  assert.equal(now(), "Troll");
+  await W.combat.nextTurn(); await W.combat.nextTurn();
+  await run("> Combat: next");
+  assert.match(said().at(-1), /It is Troll's turn: play it\./, "a new Round, a new Action");
+});
+
+test("struck while the Round's last fighter still acts, it has had the next Round's Action", async () => {
+  yard({ over: false, order: ["Troll", "Lambert"] });
+  await W.combat.nextTurn();
+  await attack("> Attack: Troll on Lambert");
+  assert.equal(now(), "Lambert");
+  await run("> Combat: next");
+  assert.equal(W.combat.round, 3);
+  assert.match(said().at(-1), /Troll's turn, and its Action this Round is made/);
+});
+
+test("a free attack costs no Action", async () => {
+  yard({ over: false });
+  await attack("> Attack: Troll on Gundrik, free");
+  await run("> Combat: next");
+  assert.match(said().at(-1), /It is Troll's turn: play it\./);
+});
+
+test("with nobody of the party standing, a moved tracker alone wakes nobody", async () => {
+  const a = yard({ order: ["Gundrik", "Troll", "Wolf"] });
+  a.Gundrik.system.status.wounds.value = 0;
+  await run("> Combat: next");
+  assert.equal(now(), "Troll");
+  assert.deepEqual(said(), []);
+});
