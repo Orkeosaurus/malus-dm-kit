@@ -14,7 +14,7 @@
 import fs from "node:fs";
 import path from "node:path";
 import { pathToFileURL } from "node:url";
-import { info, fail, finish, failures, inPage, table, sleep } from "../foundry-automation/lib.mjs";
+import { info, fail, finish, failures, inPage, table, sleep, reloadClaude } from "../foundry-automation/lib.mjs";
 import { sortMessage, sortBinned, plan, chunks } from "./clear-engine.mjs";
 
 const pc = await import(pathToFileURL(path.resolve("tools/world-cli/pc.mjs")).href);
@@ -51,6 +51,7 @@ const readBin = () => inPage((families) => {
   const look = (where, data) => { for (const id of new Set(JSON.stringify(data, skip)?.match(/(?<![A-Za-z0-9])[A-Za-z0-9]{16}(?![A-Za-z0-9])/g) ?? [])) if (bin.has(id)) (refs[id] ??= []).push(where); };
   for (const coll of [...Object.values(families), "users", "combats", "folders", "cards"]) for (const d of game[coll] ?? []) if (!bin.has(d.id)) look(`${coll} ${d.id}`, d.toObject());
   for (const s of game.settings.storage.get("world") ?? []) look(`setting ${s.key}`, s.value);
+  if (bin.has(game.scenes.active?.id)) (refs[game.scenes.active.id] ??= []).push("the active scene");
   return docs.map(([family, d]) => {
     const b = d.flags?.world?.buildBin, own = b?.ownership ?? {}, was = b?.world ?? {};
     return { family, id: d.id, was: b?.name ?? d.name, by: b?.by ?? null, at: b?.at ?? null, flagged: !!b && typeof b === "object",
@@ -97,6 +98,15 @@ if (!fs.existsSync(file)) { fail(`no plan at ${file}: nothing was done`); finish
 if (fs.existsSync(path.join(dir, "deleted"))) { fail("this plan was run already: LOOK again"); finish("clear-out"); }
 const saved = JSON.parse(fs.readFileSync(file, "utf8"));
 if (now - Date.parse(saved.at) > 24 * 3600e3) { fail("this plan is more than a day old: LOOK again"); finish("clear-out"); }
+// The action log in the hidden login must know a clear-out (log.js, malusClear), or it writes a line for each thing deleted:
+// fetch that file again past the browser's cache, load the page again, and see that the page now has it
+const LOG = "/modules/malus-narrator/log.js";
+await inPage(async (url) => { await fetch(url, { cache: "reload" }); }, LOG);
+if (!(await reloadClaude())) { fail("the hidden login did not come back from its reload: nothing was deleted"); finish("clear-out"); }
+if (!(await inPage(async (url) => (await (await fetch(url, { cache: "force-cache" })).text()).includes("malusClear"), LOG))) {
+  fail("the hidden login still has the old action log: nothing was deleted"); finish("clear-out");
+}
+await table();
 // only what the plan names, and only while the rules still say so
 const allowed = new Set([...plan(await readChat(), sortMessage, now).clear, ...plan(await readBin(), sortBinned, now).clear].map((d) => `${d.family}:${d.id}`));
 const todo = saved.clear.filter((d) => allowed.has(`${d.family}:${d.id}`));
