@@ -55,6 +55,7 @@ In the cloud: `test_awake.py`, `test_check_malus.py`, `tools/test/sign-in-start.
 
 On the PC, with no player in the game:
 
+0. The clone stands on J: (`J:\Malus\repos\malus-dm-kit`, brief off-c.md): the sign-in task names it there.
 1. Take the push in, `deploy.ps1 -Check` clean, restart the bridge
    (`node dm-kit/build-test/resume-rule/restart-bridge.mjs`).
 2. `node dm-kit/build-test/awake/test-awake.mjs`: all PASS; 16 minutes later the same with `--after`.
@@ -62,5 +63,5 @@ On the PC, with no player in the game:
    `schtasks /run /tn "Malus start at sign-in"` with Malus open: `panel\logs\sign-in.log` ends in PASS and nothing is
    started twice. If Windows refuses to make the task (a sign-in task can want administrator rights), the same start goes
    into the user's own Run list instead, which needs none and is no file on C::
-   `reg add HKCU\Software\Microsoft\Windows\CurrentVersion\Run /v "Malus start at sign-in" /t REG_SZ /d "wscript.exe \"C:\Users\daldr\repos\malus-dm-kit\tools\sign-in-start.vbs\""`.
+   `reg add HKCU\Software\Microsoft\Windows\CurrentVersion\Run /v "Malus start at sign-in" /t REG_SZ /d "wscript.exe \"J:\Malus\repos\malus-dm-kit\tools\sign-in-start.vbs\""`.
 4. The start from nothing: the same `/run` with Foundry and the bridge closed, or the next real sign-in.

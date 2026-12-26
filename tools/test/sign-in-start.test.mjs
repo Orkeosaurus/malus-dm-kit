@@ -13,7 +13,7 @@ test("each task runs a hidden starter that is in tools/", () => {
   const files = readdirSync(setup).filter((f) => f.endsWith(".xml"));
   assert.equal(files.length, 2);
   for (const f of files) {
-    const vbs = /<Command>wscript\.exe<\/Command>\s*<Arguments>"C:\\Users\\daldr\\repos\\malus-dm-kit\\tools\\([\w-]+\.vbs)"</.exec(task(f))?.[1];
+    const vbs = /<Command>wscript\.exe<\/Command>\s*<Arguments>"(?:C:\\Users\\daldr|J:\\Malus)\\repos\\malus-dm-kit\\tools\\([\w-]+\.vbs)"</.exec(task(f))?.[1];
     assert.ok(vbs && existsSync(path.join(TOOLS, vbs)), `${f}: ${vbs}`);
   }
 });
