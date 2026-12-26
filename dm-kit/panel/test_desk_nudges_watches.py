@@ -260,6 +260,7 @@ class Bridge(unittest.TestCase):
 
     # -- the nudge --
     def test_the_quiet_timer_goes_to_the_desk_when_its_switch_is_on(self):
+        self.dm.sched.activity(time.time() - 300)
         self.dm.sched.decide = lambda *a, **k: "quiet"
         self.dm.tick(time.time(), dict(W.DEFAULTS), dict(bridge.RF.DEFAULTS, on=False))
         got = self.queued()
@@ -267,6 +268,24 @@ class Bridge(unittest.TestCase):
         self.config(nudges={"tutorial": "sonnet"}, watches=ON)
         self.dm.tick(time.time(), dict(W.DEFAULTS), dict(bridge.RF.DEFAULTS, on=False))
         self.assertEqual(self.queued(), [("quiet", "")])              # the switch on sonnet: today's way
+
+    def test_a_table_the_desk_leaves_alone_is_looked_at_again(self):
+        self.dm.sched.activity(time.time() - 300)
+        self.dm.sched.fired("quiet", time.time())
+        self.nudge("QUIET")
+        self.assertTrue(self.dm.sched.quiet_armed)
+        self.dm.sched.fired("quiet", time.time())
+        self.nudge("ASK Lambert: Lambert, what do you do?")
+        self.assertFalse(self.dm.sched.quiet_armed, "one nudge a silence")
+
+    def test_a_silent_fight_is_not_the_roll_desks(self):
+        bridge.HAND_STATE = {"tutorial": {"t": time.time(), "users": [], "tokens": [],
+                                          "fight": {"round": 1, "turn": "Lambert", "pc": True, "next": None, "nextPC": False}}}
+        self.dm.sched.activity(time.time() - 301)
+        self.dm.tick(time.time(), dict(W.DEFAULTS), dict(bridge.RF.DEFAULTS, on=False))
+        kind, text = self.queued()[0]
+        self.assertEqual(kind, "quiet")
+        self.assertIn("Ask Lambert by name", text)
 
     def test_an_ask_turns_to_the_pc_with_least_to_do(self):
         self.nudge("ASK Lambert: Lambert, the hooded man is looking your way. What do you do?")

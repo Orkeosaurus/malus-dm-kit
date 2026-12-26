@@ -390,10 +390,10 @@ class QuietCheck(Case):
         self.assertTrue(d.inbox.empty())
         self.assertIn("the table woke meanwhile", self.read("alerts.log"))
 
-    def test_tick_asks_the_hand_first_and_only_once_per_lull(self):
+    def test_tick_asks_the_hand_first_and_only_once_in_five_minutes(self):
         d = self.dm()
-        d.sched.activity(time.time() - 600)
-        d.sched.last_reply_end = time.time() - 600
+        d.sched.activity(time.time() - 301)
+        d.sched.last_reply_end = time.time() - 301
         c = dict(W.DEFAULTS, quiet_minutes=5)
         rc = dict(bridge.RF.DEFAULTS, on=False)
         started = []
@@ -413,14 +413,72 @@ class QuietCheck(Case):
             d.tick(time.time(), c, rc)
         finally:
             bridge.threading.Thread = orig
-        self.assertEqual(len(started), 1, "one check per lull")
+        self.assertEqual(len(started), 1, "the next look is five minutes away")
         self.assertTrue(d.inbox.empty())
+
+    def lull(self, d, minutes):
+        """The table silent for so long, and this silence looked at once already when it is over the first five minutes."""
+        t = time.time() - minutes * 60
+        d.sched.activity(t)
+        d.sched.last_reply_end = t
+        if minutes > 5:
+            d.sched.fired("quiet", t + 300)
+            d.sched.look_again(t + 300)
+
+    def test_quiet_looks_again_later_and_says_how_long_it_has_been(self):
+        d = self.dm()
+        d.state["history"].append({"role": "dm", "text": "The rain keeps on.", "t": time.time()})
+        self.lull(d, 5)
+        self.check(d, ["QUIET"])
+        self.assertTrue(d.sched.quiet_armed, "looked at again")
+        self.assertIsNone(d.sched.decide(time.time() + 290, dict(W.DEFAULTS), True, True, False, True))
+        self.assertEqual(d.sched.decide(time.time() + 301, dict(W.DEFAULTS), True, True, False, True), "quiet")
+        self.lull(d, 11)
+        self.check(d, ["QUIET"])
+        self.assertIn("quiet for 11 minutes", self.hand.prompts[-1][1])
+        self.assertIn("You looked at this silence before and left it alone", self.hand.prompts[-1][1])
+
+    def test_a_question_ten_minutes_without_an_answer_is_asked_again(self):
+        d = self.dm()
+        d.state["history"].append({"role": "dm", "text": "The rain keeps on.\n\nMiri, what do you do?", "t": time.time()})
+        self.lull(d, 11)
+        d.tick(time.time(), dict(W.DEFAULTS), dict(bridge.RF.DEFAULTS, on=False))
+        kind, text = d.inbox.get_nowait()
+        self.assertEqual(kind, "quiet")
+        self.assertIn('no answer: "Miri, what do you do?"', text)
+        self.assertIn("for 11 minutes", text)
+        self.assertEqual(self.hand.prompts, [], "nobody is asked whether it is quiet")
+        self.assertFalse(d.sched.quiet_armed, "one nudge a silence")
+
+    def test_a_question_left_while_the_players_talk_is_the_hands_to_judge(self):
+        d = self.dm()
+        d.state["history"].append({"role": "dm", "text": "Miri, what do you do?", "t": time.time()})
+        d.events.append({"kind": "chat", "author": "Ana", "text": "brb, food is here", "t": time.time()})
+        self.lull(d, 11)
+        self.check(d, ["QUIET"])
+        self.assertTrue(d.inbox.empty())
+        self.assertEqual(len(self.hand.prompts), 1)
+
+    def test_a_silent_fight_nudges_the_one_whose_turn_it_is(self):
+        rc = dict(bridge.RF.DEFAULTS, on=False)
+        for fight, want in (({"round": 2, "turn": "Miri", "pc": True, "next": "Bandit", "nextPC": False}, "Ask Miri by name"),
+                            ({"round": 2, "turn": "Bandit", "pc": False, "next": "Miri", "nextPC": True}, "That turn is yours")):
+            d = self.dm()
+            self.lull(d, 5)
+            bridge.HAND_STATE["campaign"] = {"t": time.time(), "users": [], "tokens": [], "fight": fight}
+            self.addCleanup(bridge.HAND_STATE.pop, "campaign", None)
+            d.tick(time.time() + 1, dict(W.DEFAULTS), rc)
+            kind, text = d.inbox.get_nowait()
+            self.assertEqual(kind, "quiet")
+            self.assertIn(want, text)
+            self.assertIn(f"{fight['turn']}'s turn", text)
+        self.assertEqual(self.hand.prompts, [], "nobody is asked whether it is quiet")
 
     def test_without_the_hand_the_nudge_is_todays(self):
         bridge.HAND = None
         d = self.dm()
-        d.sched.activity(time.time() - 600)
-        d.sched.last_reply_end = time.time() - 600
+        d.sched.activity(time.time() - 301)
+        d.sched.last_reply_end = time.time() - 301
         d.tick(time.time(), dict(W.DEFAULTS, quiet_minutes=5), dict(bridge.RF.DEFAULTS, on=False))
         self.assertEqual(d.inbox.get_nowait(), ("quiet", ""))
 

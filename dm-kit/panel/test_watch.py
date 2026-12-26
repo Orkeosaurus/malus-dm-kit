@@ -294,6 +294,41 @@ class Alerts(unittest.TestCase):
         self.assertIsNone(self.live(s, 2399))
         self.assertEqual(self.live(s, 2400), "quiet")
 
+    def test_a_quiet_table_is_looked_at_again_until_somebody_acts(self):
+        s = W.AlertScheduler()
+        s.activity(100)
+        s.turn_ended(110, CFG)
+        self.assertEqual(self.live(s, 410), "quiet")
+        s.fired("quiet", 410)
+        s.look_again(412)                              # the look found nothing to do
+        self.assertIsNone(self.live(s, 711))
+        self.assertEqual(self.live(s, 712), "quiet")   # and comes back 5 minutes later
+        self.assertEqual(W.minutes(s.silence(712)), 10, "the real time, not the timer's")
+        s.fired("quiet", 712)
+        self.assertIsNone(self.live(s, 5000))          # a nudge went out: one a silence
+        s.activity(5100)
+        self.assertEqual(s.silence(5160), 60)
+        self.assertEqual(s.looks, 0)
+
+    def test_a_look_that_is_over_after_somebody_acted_changes_nothing(self):
+        s = W.AlertScheduler()
+        s.activity(0)
+        s.fired("quiet", 300)
+        s.activity(301)
+        s.look_again(302)
+        self.assertEqual(self.live(s, 601), "quiet", "5 minutes from what they did")
+
+    def test_the_looks_of_one_silence_end(self):
+        s = W.AlertScheduler()
+        s.activity(0)
+        t = 0
+        for _ in range(W.QUIET_LOOKS):
+            t += 300
+            self.assertEqual(self.live(s, t), "quiet")
+            s.fired("quiet", t)
+            s.look_again(t)
+        self.assertIsNone(self.live(s, t + 100_000))
+
     def test_quiet_never_when_paused_or_off(self):
         s = W.AlertScheduler()
         s.activity(0)

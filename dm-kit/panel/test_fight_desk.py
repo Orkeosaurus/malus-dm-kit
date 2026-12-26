@@ -1003,6 +1003,25 @@ class Desk(DeskCase):
         self.assertNotIn("stepped into the cellar", self.desks()[0].prompts[-1])
         self.assertTrue(self.d.sched.pending)                     # still held for the DM
 
+    def test_a_silent_fight_goes_to_the_desk(self):
+        self.open_fight()
+        mode, now = self.d.mode, time.time()
+        B.HAND_STATE[mode] = {"t": now, "users": [], "tokens": [],
+                              "fight": {"round": 1, "turn": "Miri", "pc": True, "next": "Thug", "nextPC": False}}
+        self.addCleanup(B.HAND_STATE.pop, mode, None)
+        c = dict(B.cfg(), alerts_on=True, min_gap_seconds=0, quiet_minutes=5)
+        self.d.sched.activity(now - 301)
+        self.d.sched.last_reply_end = now - 301
+        n = len(self.desks()[0].prompts)
+        with mock.patch.dict(B.TABLE, {"seen": now, "mode": None, "paused": False}):
+            self.d.tick(now, c)
+            self.d.tick(now + 1, c)
+        end = time.time() + 5
+        while len(self.desks()[0].prompts) == n and time.time() < end:
+            time.sleep(0.01)
+        self.assertEqual(len(self.desks()[0].prompts), n + 1, "one nudge a silence")
+        self.assertIn("The fight has stood on Miri's turn for 5 minutes", self.desks()[0].prompts[-1])
+
     def test_a_new_session_drops_the_desk(self):
         self.open_fight()
         desk = self.desks()[0]

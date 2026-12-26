@@ -46,11 +46,13 @@ are the readings behind his "fix the issues", and the report told him the five i
 - The guide gets no new line: its fight parts are at their size limit, and the tracker line says it on every prompt.
 
 ### 4. A silent table is looked at again (`watch.py`, `bridge_eyes.py`)
-- After a QUIET answer the check comes back every `quiet_minutes` (5), until a nudge goes out or somebody acts.
-- In a fight whose turn is a player's, nobody is asked whether it is quiet: the DM gets the nudge, naming that player.
-- The check is told how long it has really been, and how often it has looked. After 10 minutes with a question of the DM's
-  unanswered the answer is a nudge.
-- One nudge a silence, as before.
+- After a QUIET answer (the table hand's or the roll desk's), or a nudge the DM answered with "> (quiet)", the check
+  comes back every `quiet_minutes` (5), until a nudge goes out or somebody acts; twelve looks a silence at most.
+- In a fight nobody is asked whether it is quiet: the nudge names the player whose turn the tracker is on, or tells the
+  DM that a foe's turn is its own to play. During the fight desk's fight it goes to the desk.
+- The check is told how long it has really been, and that it looked before. After 10 minutes with a question of the DM's
+  unanswered, and no table chat meanwhile, code sends the nudge itself, with the question in it.
+- One nudge a silence, as before. The two nudges code sends want a line to the table; the usual one may still be left.
 
 ### 5. The Rule Zero check keeps what is the DM's to say (`rule_zero.py`, its two instruction files)
 - Kept: who is already in melee with whom; a reminder that a player owes a test or a choice; a list of what each player
@@ -66,7 +68,7 @@ are the readings behind his "fix the issues", and the report told him the five i
 
 ## What it touches
 `dm-kit/panel/`: `gate.py`, `bridge_gate.py`, `session_zero.py` (new), `bridge_prompt.py`, `bridge_opening.py`, `ready.py`,
-`watch.py`, `bridge_eyes.py`, `table_hand.py`, `bridge_routes.py`, `rule_zero.py`, their tests and case files.
+`watch.py`, `bridge_eyes.py`, `bridge_nudges.py`, `bridge_turns.py`, `table_hand.py`, `bridge_routes.py`, `rule_zero.py`, their tests and case files.
 `dm-kit/hand/`: `gate.md`, `quiet.md`, `rule-zero.md`, `rule-zero-again.md`.
 Narrator module: `hand.js`, `hands.js`, `combat.js`, `fight.js`, `fight-table.js`, and `turn-check.js` (new). Bridge:
 `tracker.py` (new).

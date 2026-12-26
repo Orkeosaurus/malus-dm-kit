@@ -291,11 +291,12 @@ class PromptPart:
         if kind == "alert":
             prompt = W.compose_alert_prompt(alerts, digest) + "\n" + W.QUIET_TAIL
         elif kind == "quiet":
-            parts = [W.QUIET_NUDGE.format(minutes=c["quiet_minutes"])]
+            mins = max(int(c["quiet_minutes"]), W.minutes(self.sched.silence(time.time())))
+            parts = [text or W.QUIET_NUDGE.format(minutes=mins)]     # text: code knows whom the table waits for (#142)
             block = W.compose_alert_prompt(alerts, digest, riding=True)
             if block:
                 parts.append(block)
-            prompt = "\n".join(parts + [W.QUIET_TAIL])
+            prompt = "\n".join(parts + ([] if text else [W.QUIET_TAIL]))
         else:
             base = text if kind in ("player", "raw") else f"[Roll made in Foundry] {text}"
             block = W.compose_alert_prompt(alerts, digest, riding=True)

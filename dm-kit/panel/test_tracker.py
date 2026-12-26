@@ -5,6 +5,7 @@ import unittest
 
 import bridge as B
 import tracker as TR
+import watch as W
 from test_scene_view import SceneCase, setUpModule, tearDownModule  # noqa: F401  (its bridge with a faked Claude Code)
 
 FIGHT = {"round": 2, "turn": "Brakka", "pc": True, "next": "Goblin 1", "nextPC": False}
@@ -61,6 +62,31 @@ class OnThePrompt(SceneCase):
     def test_no_line_without_a_fight(self):
         B.HAND_STATE["campaign"] = state(None)
         self.assertNotIn("[Tracker now:", self.prompt())
+
+
+class ASilentTable(SceneCase):
+    """The nudges code sends without asking anybody (#142; the timer itself: test_watch.py, test_table_hand.py)."""
+    def test_a_nudge_with_a_name_wants_a_line_and_the_usual_one_may_be_left(self):
+        d = self.under_way()
+        d.inbox.put(("quiet", W.FIGHT_NUDGE_PC.format(who="Brakka", minutes=5)))
+        p = self.prompts(1, d)[-1]
+        self.assertIn("Ask Brakka by name", p)
+        self.assertNotIn(W.QUIET_TAIL, p)
+        d.inbox.put(("quiet", ""))
+        p = self.prompts(2, d)[-1]
+        self.assertIn("If it would help, stir the scene", p)
+        self.assertIn(W.QUIET_TAIL, p)
+
+    def test_a_dm_that_says_nothing_to_a_nudge_is_asked_again_later(self):
+        d = self.under_way()
+        for reply, armed in (("> (quiet)", True), ("A shutter bangs. Who looks up?", False)):
+            d.sched.activity(time.time() - 300)
+            d.sched.fired("quiet", time.time())
+            self.replies = [reply]
+            n = sum(len(p.prompts) for p in self.procs)
+            d.inbox.put(("quiet", ""))
+            self.prompts(n + 1, d)
+            self.assertEqual(d.sched.quiet_armed, armed, reply)
 
 
 if __name__ == "__main__":
