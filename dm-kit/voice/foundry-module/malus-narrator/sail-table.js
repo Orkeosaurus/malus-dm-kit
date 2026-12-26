@@ -150,12 +150,13 @@ export async function roll(faces) {
   return new globalThis.Roll(f != null ? String(Number(f)) : `1d${faces}`).evaluate();
 }
 export async function rolls(faces, n) { const out = []; for (let i = 0; i < n; i++) out.push(await roll(faces)); return out; }
-// secret: to the hidden Claude login alone (tests.js takes such a card out of every other window)
+// secret: to the hidden Claude login alone (tests.js takes such a card out of every other window). The card gets a list of its
+// own: Foundry writes the dice in it down as text, and the callers still count theirs
 export async function post(text, dice = [], { secret = false, title = "At sea" } = {}) {
   const claude = secret ? G().users.find((u) => u.name === "Claude") : null;
   if (secret && !claude) return;
   try {
-    await globalThis.ChatMessage.create({ content: `<p>${esc(text)}</p>`, speaker: { alias: title }, rolls: dice,
+    await globalThis.ChatMessage.create({ content: `<p>${esc(text)}</p>`, speaker: { alias: title }, rolls: [...dice],
       ...(secret ? { whisper: [claude.id], flags: { "malus-narrator": { hiddenRoll: true, machine: true } } } : { flags: { "malus-narrator": { machine: true } } }) });
   } catch (e) { console.warn("Malus sail | card", e); }
 }

@@ -95,8 +95,8 @@ export function onTheWater({ T, KEY, DECK, PLACE, everyone, only = null }) {
     try { await calm(); await fn(); } catch (e) { fail(`${n}. the step stopped (${what})`, String(e?.stack ?? e).slice(0, 700)); }
   };
   const cast = async (who) => { const r = await SM({ action: "cast", who: [{ hidden: false, ...who }] }); info(`   cast: ${r.split("\n")[0].slice(0, 400)}`); return waitFor(() => named(who.as), 10000); };
-  // what this build's code wrote down as failed in the table's window; re: whose lines count of the tests' log
-  const failures = async (re) => [...((await wheels()).log ?? []).filter((x) => x.what === "failed"), ...((await ev(`MalusTests.ask("state")`, 20000)).log ?? []).filter((x) => /failed|threw/i.test(x.what) && re.test(x.what) && !/Test/.test(x.what))];
+  // what this build's code wrote down as failed in the table's window since this run began; re: whose lines count of the tests' log
+  const failures = async (re) => [...((await wheels()).log ?? []).filter((x) => x.what === "failed"), ...((await ev(`MalusTests.ask("state")`, 20000)).log ?? []).filter((x) => /failed|threw/i.test(x.what) && re.test(x.what) && !/Test/.test(x.what))].filter((x) => !(x.at < T.startedAt));
   // a skill of the Core items on an NPC's sheet, so that they can do the work
   const teach = (id, skills) => onWater(async ({ key, id, skills }) => {
     const a = window.__vt.scene(key).tokens.get(id).actor, p = game.packs.get("wfrp4e-core.items"), idx = [...await p.getIndex({ fields: ["type"] })], out = [];
