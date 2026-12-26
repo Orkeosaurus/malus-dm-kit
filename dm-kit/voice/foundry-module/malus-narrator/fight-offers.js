@@ -71,13 +71,13 @@ export function onOffer(o) {
 }
 export function choose(handlerId, choice) {
   if (choice !== "moment") { offers.delete(handlerId); changed(); }
-  if (isTableGM()) onChoice({ handlerId, choice });
+  if (recs.get(handlerId)?.hitOffer) onChoice({ handlerId, choice });
   else G().socket.emit(CHANNEL, { fightChoice: { handlerId, choice } });
 }
 export function onChoice({ handlerId, choice }) {
-  if (!isTableGM()) return;
+  // the window that holds the hit answers, though another one has become the table since (#135)
   const r = recs.get(handlerId);
-  if (!r || r.applied) return;
+  if (!r || r.applied || !(r.hitOffer || isTableGM())) return;
   if (choice === "moment") {                 // "Give me a moment": 2 minutes from the click, once; the hit still lands by itself
     if (!r.hitOffer || r.settling || longerWait(r) === null) return;
     clearTimeout(r.timer);

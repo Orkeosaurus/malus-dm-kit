@@ -119,6 +119,21 @@ class Call(Case):
         self.assertIn("--restricted", new)
         self.assertEqual(new[new.index("--effort") + 1], "low")
 
+    def test_a_call_tells_how_much_of_the_plan_is_used_when_it_answers_and_when_it_fails(self):
+        limit = {"type": "rate_limit_event", "rate_limit_info": {"status": "allowed", "rateLimitType": "five_hour"}}
+
+        def run(result):
+            return lambda cmd, **kw: types.SimpleNamespace(stdout="" if "--help" in cmd else "".join(
+                json.dumps(e) + "\n" for e in ({"type": "system"}, limit, result)), stderr="", returncode=0)
+        heard = []
+        ans, _ = TH.run_claude("SYS", "hello", 20, exe="f1", folder=self.tmp, heard=heard.append,
+                               run=run({"type": "result", "result": "READY"}))
+        self.assertEqual((ans, heard), ("READY", [limit["rate_limit_info"]]))
+        with self.assertRaises(RuntimeError):
+            TH.run_claude("SYS", "hello", 20, exe="f1", folder=self.tmp, heard=heard.append,
+                          run=run({"type": "result", "is_error": True, "result": "limit"}))
+        self.assertEqual(len(heard), 2)
+
     def test_run_claude_reads_the_last_json_line(self):
         calls = []
 

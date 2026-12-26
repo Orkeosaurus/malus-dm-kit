@@ -34,7 +34,7 @@ async function reloadClaude() {
     if (!f.page) continue;
     page = f.page;
     try {
-      const r = await evaluate(page, "(() => ({ origin: performance.timeOrigin, ready: !!globalThis.game?.ready, space: !!globalThis.MalusSpace }))()", 5000);
+      const r = await evaluate(page, "(() => ({ origin: performance.timeOrigin, ready: !!globalThis.game?.ready && !!globalThis.MalusTable?.state().in, space: !!globalThis.MalusSpace }))()", 5000);
       if (r && r.origin !== was && r.ready && r.space) { await sleep(3000); return true; }
     } catch { /* still loading */ }
   }

@@ -20,6 +20,7 @@
 // Pure parts: move-limit-engine.js (tools/test/move-limit.test.mjs); the glue is proved in the PC step
 // (dm-kit/build-test/move-limit/test-move-limit.mjs). Campaign-neutral: no scene, actor or player name here.
 import * as E from "./move-limit-engine.js";
+import { tableGM } from "./table.js";   // which window acts as the table (#135)
 import { allowanceOf, fightOn, isPCToken } from "./npc.js";
 import { battleMap, mountOf } from "./stack.js";
 import { gmPC, isTutorialCopy, claimUserOf } from "./party.js";
@@ -29,7 +30,6 @@ const MOD = "malus-narrator";
 const SOCKET = `module.${MOD}`;
 const G = () => globalThis.game;
 const num = (v, d = 0) => (Number.isFinite(Number(v)) ? Number(v) : d);
-const tableGM = () => (G()?.users?.find?.((u) => u.active && u.isGM && u.name !== "Claude") ?? G()?.users?.activeGM)?.isSelf;
 const r1 = (n) => Math.round(num(n) * 10) / 10;
 const flagOf = (td) => { try { return td?.getFlag?.("world", E.FLAG) ?? td?.flags?.world?.[E.FLAG] ?? null; } catch { return td?.flags?.world?.[E.FLAG] ?? null; } };
 

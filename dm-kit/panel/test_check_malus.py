@@ -670,6 +670,74 @@ class Practice(unittest.TestCase):
         finally:
             shutil.rmtree(d)
 
+
+class ClaudePlan(unittest.TestCase):
+    """How much of the Claude plan is used (dm_stopped.py, bridge_stopped.py; issue #137)."""
+
+    def row(self, plan, st=None, **c):
+        self.asked = []
+
+        def post(url, body, timeout=40):
+            self.asked.append(url)
+            return {"ok": True, "seconds": 1.2}
+
+        def get(url, timeout=5):
+            self.asked.append(url)
+            if isinstance(plan, Exception):
+                raise plan
+            return {"plan": plan, "stopped": {}}
+        st = {"health": {}} if st is None else st
+        return cm.check_plan(dict(C, bridge_url="http://b", plan_warn_percent=80, **c), st, get=get, post=post)
+
+    def plan(self, five, week, out=None, warned=False):
+        now = time.time()
+        return {"t": now, "out": out, "windows": [
+            {"window": "five_hour", "name": "5-hour", "used": five, "resets": now + 2700, "warn": warned},
+            {"window": "seven_day", "name": "weekly", "used": week, "resets": now + 3 * 86400, "warn": False}]}
+
+    def test_plenty_left(self):
+        r = self.row(self.plan(31, 62))
+        self.assertEqual(r["state"], "ok")
+        self.assertRegex(r["detail"], r"^Used: 5-hour 31% \(resets (tomorrow )?at .*\), weekly 62% \(resets .+ at .+\)\.$")
+
+    def test_the_small_call_is_made_first_and_only_once_for_both_rows(self):
+        st = {"health": {}}
+        self.row(self.plan(31, 62), st)
+        self.assertEqual(self.asked, ["http://b/hand-test", "http://b/claude-plan"])
+        self.row(self.plan(31, 62), st)
+        self.assertEqual(self.asked, ["http://b/claude-plan"])
+        self.assertEqual(cm.check_hand(dict(C, bridge_url="http://b"), st, post=None)["state"], "ok")
+
+    def test_close_to_a_limit(self):
+        for plan in (self.plan(80, 10), self.plan(10, 93), self.plan(75, 10, warned=True)):
+            r = self.row(plan)
+            self.assertEqual(r["state"], "warn")
+            self.assertIn("Close to", r["detail"])
+            self.assertTrue(r["fix"])
+        self.assertEqual(self.row(self.plan(79, 79))["state"], "ok")
+
+    def test_a_limit_is_reached(self):
+        r = self.row(self.plan(100, 62, out={"window": "five_hour", "name": "5-hour", "until": time.time() + 2700}))
+        self.assertEqual(r["state"], "fail")
+        self.assertRegex(r["detail"], r"^The 5-hour limit is reached: the DM can't answer until it resets (tomorrow )?at ")
+        self.assertIn("fail", cm.magi_row({"bridge": cm.result("bridge", "x", "ok", ""), "plan": r}, standin=False)["state"])
+
+    def test_not_known(self):
+        self.assertEqual(self.row(None)["state"], "info")
+        self.assertEqual(self.row(OSError())["state"], "warn")
+        self.assertEqual(self.row(None, st={"health": None})["state"], "info")
+        self.assertEqual(self.asked, [])
+
+    def test_a_share_heard_long_ago_says_so(self):
+        plan = self.plan(31, 62)
+        plan["t"] -= 2 * 3600
+        self.assertIn("(heard 2 hours ago)", self.row(plan)["detail"])
+
+    def test_it_stands_under_the_sign_in(self):
+        self.assertEqual(cm.ORDER.index("plan"), cm.ORDER.index("claude") + 1)
+        self.assertEqual(cm.load_config()["plan_warn_percent"], 80)
+
+
 if __name__ == "__main__":
     unittest.main()
 

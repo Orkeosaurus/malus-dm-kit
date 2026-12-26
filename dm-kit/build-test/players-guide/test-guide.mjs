@@ -48,7 +48,7 @@ if (!t0.guide) {
     await sleep(1500);
     const p = await findGamePage();
     if (!p.page) continue;
-    const r = await evaluate(p.page, "(() => ({ o: performance.timeOrigin, ready: !!globalThis.game?.ready, g: !!globalThis.MalusGuide }))()", 5000).catch(() => null);
+    const r = await evaluate(p.page, "(() => ({ o: performance.timeOrigin, ready: !!globalThis.game?.ready && !!globalThis.MalusTable?.state().in, g: !!globalThis.MalusGuide }))()", 5000).catch(() => null);
     if (r && r.o !== was && r.ready) { found.page = p.page; await sleep(5000); break; }
   }
   t0.guide = await claude("!!globalThis.MalusGuide").catch(() => false);

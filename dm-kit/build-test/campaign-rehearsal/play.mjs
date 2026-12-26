@@ -161,7 +161,7 @@ async function seats() {
   const story = (s) => s && !flag(s, "tutorial") && !flag(s, "sandboxFixed"), pcs = new Set(cast.map((c) => c.actor));
   const scenes = game.scenes.filter(story), at = game.scenes.active;
   const scene = story(at) ? at : scenes.find((s) => s.tokens.some((t) => pcs.has(t.actorId))) ?? scenes.find((s) => s.navigation) ?? scenes[0];
-  return { world: game.world.id, title: game.world.title, ready: game.ready, cast, scene: scene?.id ?? null, sandbox: !story(at),
+  return { world: game.world.id, title: game.world.title, cast, scene: scene?.id ?? null, sandbox: !story(at),
     in: users.filter((u) => u.active).map((u) => u.name), gm: game.users.find((u) => u.isGM && u.name !== "Claude")?.name ?? null };
 }
 async function begin(id) {
@@ -248,6 +248,9 @@ export async function play({ say, lookOnly = false, stopAsked = () => false }) {
     if (!F.ev) throw new Error(F.why);
     try { return await F.ev(`(${fn.toString()})(${JSON.stringify(arg)})`, ms); } catch (e) { F = null; throw e; }
   };
+  let table = false;                               // the hidden login just came in: it is the table some seconds later (table.js)
+  for (let i = 0; i < 45 && !table; i++) { table = await claude(() => !!globalThis.game?.ready && !!globalThis.MalusTable?.state().in).catch(() => false); if (!table) await sleep(2000); }
+  if (!table) throw new Error("the hidden Claude login did not become the table");
   const s = await claude(seats);
   if (s.world !== "malus" || !s.title.endsWith(TITLE_MARK)) throw new Error("the table is not the rehearsal's copy of the world: nothing is played");
   if (s.in.length) throw new Error(`someone is in the game: ${s.in.join(", ")}`);

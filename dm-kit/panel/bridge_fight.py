@@ -199,12 +199,10 @@ class FightPart:
                 if desk.turns:
                     raise RuntimeError("the fight desk's process is gone (its conversation with it)")
                 self._desk_start(desk)
-            self.turn_proc = desk.proc
             desk.turns += 1
             prompt = TN.unforged(prompt)           # the fight desk never gets the Tone line (#114 Build 2),
             self._tone_seen("desk", kind, TN.HEAD in prompt)   # nor a look-alike a player typed
-            desk.proc.stdin.write(json.dumps({"type": "user", "message": {"role": "user", "content": prompt}}) + "\n")
-            desk.proc.stdin.flush()
+            self._prompt_to(desk.proc, prompt)
             if not self.turn_done.wait(FD.TURN_SECONDS):
                 res = "timeout"
             elif self.turn_outcome is None:       # no answer: its process ended, or it answered with nothing

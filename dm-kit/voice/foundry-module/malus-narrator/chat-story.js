@@ -15,17 +15,18 @@
 // Pure parts are tested in tools/test/story.test.mjs and voice-queue.test.mjs; the rest in the PC step
 // (dm-kit/build-test/dm-in-chat/).
 import { setTimeout, setInterval } from "./clock.js";   // timers that keep time in a covered window (#52)
+import { tableGM, handOver } from "./table.js";   // which window acts as the table (#135)
 import { gmPCPlayerOnline } from "./party.js";
 import { forViewer } from "./private.js";
 import { storyMessages, storyFlags, speakerToken, toPost, dmName } from "./story.js";
 import { voiceQueue } from "./voice-queue.js";
+import { stopMessage, localTime } from "./dm-stopped.js";   // "the DM has stopped" (#137)
 
 const BRIDGE = "http://127.0.0.1:30777";
 const CHANNEL = "module.malus-narrator";
 const VOICE = "malus-narrator/";
 const MODES = ["campaign", "tutorial"];
 const VOICE_KEY = "malus-dm-voice";
-const tableGM = () => (game.users.find((u) => u.active && u.isGM && u.name !== "Claude") ?? game.users.activeGM)?.isSelf;
 const IC = () => globalThis.CONST?.CHAT_MESSAGE_STYLES?.IC ?? 2;
 
 // ---------- the table GM's window: replies into chat ----------
@@ -60,6 +61,11 @@ async function postReply(entry, index, mode, { whisper } = {}) {
   }
 }
 
+async function postStop(entry, mode) {
+  posted.add(entry.clip);
+  try { await ChatMessage.create(stopMessage(entry, mode)); } catch (e) { console.warn("Malus DM | the DM has stopped", e); }
+}
+
 async function pull(mode) {
   if (!tableGM()) return;
   const first = since[mode] === undefined;
@@ -70,7 +76,8 @@ async function pull(mode) {
     st = await (await fetch(`${BRIDGE}/state?since=0&mode=${mode}`, { cache: "no-store" })).json();
   }
   const history = forViewer(st.history, null);  // the table's view: nothing private, no desk lines
-  for (const { entry, index } of toPost(history, from, posted, Date.now() / 1000, { fresh: first })) await postReply(entry, index, mode);
+  for (const { entry, index } of toPost(history, from, posted, Date.now() / 1000, { fresh: first }))
+    await (entry.stop ? postStop(entry, mode) : postReply(entry, index, mode));
   since[mode] = st.count;
 }
 
@@ -84,6 +91,7 @@ function initPoster() {
   if (!game.user.isGM) return;
   for (const m of game.messages) { const c = m.flags?.world?.malusDM?.clip; if (c) posted.add(c); }
   Hooks.on("createChatMessage", (m) => { const c = m.flags?.world?.malusDM?.clip; if (c) posted.add(c); });   // another GM's posts
+  handOver("replies", () => [...posted].slice(-60), (clips) => { for (const c of clips) posted.add(c); });   // posted while this window was loading
   if (typeof EventSource !== "undefined") {
     const es = new EventSource(`${BRIDGE}/events`);      // reconnects by itself when the bridge restarts
     es.addEventListener("reply", (ev) => { try { queuePull(JSON.parse(ev.data).mode); } catch {} });
@@ -222,7 +230,7 @@ export function initChatStory() {
   document.head.appendChild(css);
   initPoster();
   Hooks.on("createChatMessage", (msg) => { try { hear(msg); } catch (e) { console.warn("Malus DM | story voice", e); } });
-  Hooks.on("renderChatMessageHTML", (msg, el) => { try { addPlayButton(msg, el); } catch {} });
+  Hooks.on("renderChatMessageHTML", (msg, el) => { try { addPlayButton(msg, el); localTime(msg, el); } catch {} });
   game.socket.on(CHANNEL, (msg) => {
     if (msg?.voiceHush) Q.hush();
     if (msg?.voiceAsk) tell();

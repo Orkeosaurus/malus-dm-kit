@@ -291,7 +291,9 @@ _Avoid_: round-end automation, upkeep (that is wages and lights)
 
 **Table GM** and **active GM**:
 Two different windows when both GM logins are in. The table GM is the first GM login that is not
-the hidden Claude login: our code's table work runs there. The active GM is the one Foundry itself
+the hidden Claude login: our code's table work runs there. Its window counts once its scripts are in
+(25 to 30 seconds after it opens); until then the hidden login goes on as the table GM
+(`table.js`, #135). The active GM is the one Foundry itself
 picks (`game.users.activeGM`), and the system posts its round-end cards there: the hidden Claude
 login whenever Malus runs.
 _Avoid_: the GM (on its own), the GM window
@@ -414,6 +416,16 @@ _Avoid_: poll, consensus, decision (what Dustin makes)
 A mind's place in the vote. Casper's is the DM's own pick, so nobody is asked for it; Melchior's is held by Opus until
 the local model runs.
 _Avoid_: role, voter
+
+**The DM has stopped**:
+The DM cannot answer: the Claude plan's limit is reached, Claude is signed out, or a turn of its own failed. Everyone reads
+why, and when it is back, in chat and on the status line (`dm-kit/panel/dm_stopped.py`, 2026-12-26, spec #137).
+_Avoid_: a stop (on its own: that is a mind's, in a vote), a crash, an outage
+
+**The Claude plan**:
+Dustin's subscription, which every model call of the bridge uses, with its 5-hour and its weekly limit. Check Malus shows how
+much of it is used.
+_Avoid_: the plan (on its own: that is the world timeline's future), usage, quota
 
 **Stop**:
 One mind ending a vote alone, or striking one option, by pointing at something above it: a rulebook page, Rule Zero, the

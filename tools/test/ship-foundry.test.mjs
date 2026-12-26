@@ -199,6 +199,7 @@ test("someone failed and has Fortune: the sum waits, a reroll takes the place of
   await rolls(bert, PASS);
   assert.deepEqual(await rolls(anna, FAIL), { quiet: true });
   assert.ok(b.flags.world.malusCrewTest.due > 0, "held for her");
+  assert.equal(globalThis.MalusTable.state().held, "a Crew Test's sum", "the table does not change hands meanwhile (#135)");
   assert.match(await act({ op: "test", kind: "chase" }), /Refused: everyone has rolled .* its sum stands in a few seconds/);
   assert.equal(ship.takes({ actor: anna, context: {}, skill: { name: "Sail (Coastal)" }, result: { SL: "+4" } }), false, "a plain roll goes to the DM as ever");
   anna.system.status.fortune.value = 0;
@@ -209,6 +210,7 @@ test("someone failed and has Fortune: the sum waits, a reroll takes the place of
   assert.match(told[0], /^\[Crew Test, from the DM Helper: .*Anna, Helm \+4 \(counts double: \+8\).*a success\. Already done by code/);
   assert.equal(b.flags.world.malusCrewTest, undefined);
   assert.equal(ship.takes({ actor: anna, context: { fortuneUsedReroll: true }, result: {} }), false, "too late");
+  assert.equal(globalThis.MalusTable.state().held, null);
 });
 
 test("Fortune spent while the others still roll counts as well; with nothing failed the sum waits half as long for a last +1 SL", async () => {

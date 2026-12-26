@@ -127,8 +127,15 @@ class ReaderPart:
                 if t == "result":                # what a closed desk still had buffered: never the DM's turn's text,
                     B.log(f"fight desk ({self.mode}): a late answer from a closed fight desk, not shown")   # beats or count
                 continue
-            if t == "assistant":
+            if t == "rate_limit_event" or (t == "system" and ev.get("subtype") == "api_retry"):
+                try:                              # (never the end of this thread: the turn would wait 15 minutes)
+                    (self._limits_heard if t == "rate_limit_event" else self._trying_again)(ev)
+                except Exception as e:
+                    B.log(f"{t} not read ({self.mode}): {e!r}")
+            elif t == "assistant":
                 self.meter.feed(ev)
+                if self.status == B.STATUS_TROUBLE:
+                    self.status = "thinking"
                 for c in (ev.get("message") or {}).get("content", []):
                     if c.get("type") == "text" and c.get("text", "").strip():
                         self.turn_text.append(c["text"])
@@ -155,6 +162,10 @@ class ReaderPart:
                     B.log(f"fight desk ({self.mode}): Claude Code squeezed its conversation")
             elif t == "result":
                 self._metered(ev, desk)
+                if ev.get("is_error"):
+                    self.turn_error = ev
+                else:
+                    self._dm_answered()
                 if self.turn_kind in RF.KINDS:            # a handover or start-up turn: nothing reaches the table
                     self.turn_reply = "\n\n".join(self.turn_text).strip() or str(ev.get("result") or "").strip()
                     self.turn_outcome = "error" if ev.get("is_error") else "ok"
@@ -172,7 +183,7 @@ class ReaderPart:
                         self.lost = True
                         self.turn_outcome = "error"
                         B.log(f"{self.mode}: the conversation could not be resumed ({why.strip()[:200]})")
-                        threading.Thread(target=self.kill, daemon=True).start()
+                        self.kill()                          # (before the turn ends: never the next one's process)
                         if self.turn_proc is proc:
                             self.turn_done.set()
                         continue
@@ -227,13 +238,12 @@ class ReaderPart:
             B.log(f"fight desk ({self.mode}) turn ended in an error: {str(ev.get('result') or '')[:300]}")
         elif ev.get("is_error"):
             self.turn_outcome = "error"
-            self.add("error", "The DM couldn't answer: " + (ev.get("result") or "unknown error")
-                     + "\nIf it says you're signed out, run  claude auth login  once.")
+            self._dm_failed(self.turn_kind)
             with self.lock:   # a session that never got a reply can't be resumed
                 if not any(e["role"] == "dm" for e in self.state["history"]):
                     self.state["session_id"] = None
                     self._save()
-            threading.Thread(target=self.kill, daemon=True).start()
+            self.kill()                             # (before the turn ends: never the next one's process)
         elif text and not self._deliver(text, follows=self.early_sent) and not self.early_sent:
             self.turn_outcome = "nothing"           # (the Rule Zero check left nothing of it)
         if not ev.get("is_error") and self.turn_outcome != "handback":

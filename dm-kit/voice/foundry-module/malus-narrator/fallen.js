@@ -24,6 +24,7 @@
 // Nothing here acts for a PC: code only rolls when its player presses, and only hands over after its player took it.
 // Campaign-neutral: no scene, actor, player or plot name in this file.
 import { setTimeout } from "./clock.js";   // timers that keep time in a covered window (#52)
+import { tableGM } from "./table.js";   // which window acts as the table (#135)
 import * as E from "./fallen-engine.js";
 import { isPC, isFallen, playersOf, isTutorialCopy, gmPC, gmUser, pcOf, sandboxPCOf } from "./party.js";
 import { sceneSpace, isSandboxActor, modeOfSpace, helperJournalName } from "./space.js";
@@ -37,7 +38,6 @@ const OPEN = ["roll", "kind", "name", "choice"];
 const lc = (s) => String(s ?? "").trim().toLowerCase();
 const esc = (s) => String(s ?? "").replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
-const tableGM = () => (game.users.find((u) => u.active && u.isGM && u.name !== "Claude") ?? game.users.activeGM)?.isSelf;
 const S = { test: false, busy: new Set() };
 
 const cardOf = (actor) => actor?.getFlag?.("world", CARD) ?? null;

@@ -14,6 +14,7 @@ const BRIDGE = "http://127.0.0.1:30777";
 const CHANNEL = "module.malus-narrator";
 const FLAG = "malusWhisper";
 import { setTimeout, setInterval } from "./clock.js";   // timers that keep time in a covered window (#52)
+import { tableGM } from "./table.js";   // which window acts as the table (#135)
 import { resolve as resolveParty, pcNameOf } from "./party.js";
 import { hearWhisper } from "./chat-story.js";
 import { whisperBody, typedFlags } from "./made-by.js";   // how a message was made (#103): a card code made is no player's whisper
@@ -89,7 +90,7 @@ async function deliver(list) {
 
 let busy = false;
 async function tick() {
-  if (busy || !game.user.isGM || !(game.users.find((u) => u.active && u.isGM && u.name !== "Claude") ?? game.users.activeGM)?.isSelf) return;
+  if (busy || !game.user.isGM || !tableGM()) return;
   busy = true;
   try {
     const r = await fetch(BRIDGE + "/whispers", { cache: "no-store" });
@@ -102,7 +103,7 @@ async function tick() {
 
 // a player's whisper to the GM(s) in Foundry chat goes on to the DM
 async function forward(msg) {
-  if (!(game.users.find((u) => u.active && u.isGM && u.name !== "Claude") ?? game.users.activeGM)?.isSelf) return;
+  if (!tableGM()) return;
   const a = msg.author;
   if (!a || a.isGM || !msg.whisper?.length) return;
   if (!msg.whisper.every((id) => game.users.get(id)?.isGM)) return;           // a whisper between players

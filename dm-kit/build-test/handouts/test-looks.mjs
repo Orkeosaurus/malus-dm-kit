@@ -83,7 +83,7 @@ if (t0.build < BUILD) {
     await sleep(1500);
     const p = await findGamePage();
     if (!p.page) continue;
-    const r = await evaluate(p.page, "(() => ({ o: performance.timeOrigin, ready: !!globalThis.game?.ready, b: globalThis.MalusPapers?.build ?? 0 }))()", 5000).catch(() => null);
+    const r = await evaluate(p.page, "(() => ({ o: performance.timeOrigin, ready: !!globalThis.game?.ready && !!globalThis.MalusTable?.state().in, b: globalThis.MalusPapers?.build ?? 0 }))()", 5000).catch(() => null);
     if (r && r.o !== was && r.ready) { found.page = p.page; t0.build = r.b; await sleep(5000); break; }
   }
   // the module sets MalusPapers a moment after "ready" (PC step 2026-11-27 read 0 straight after the reload)

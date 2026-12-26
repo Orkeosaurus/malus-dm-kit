@@ -25,6 +25,8 @@ import sys
 import time
 import urllib.request
 
+import dm_stopped as DS
+
 HERE = os.path.dirname(os.path.abspath(__file__))
 DM_DIR = os.path.dirname(HERE)
 CONFIG = os.path.join(HERE, "check-config.json")
@@ -530,18 +532,53 @@ def post_json(url, body, timeout=40):
         return json.loads(r.read().decode("utf-8"))
 
 
+def hand_test(c, st, post=post_json):
+    """One tiny Haiku call through the bridge, once per check: the table hand's row, and the plan's (its answer says how much
+    of the plan is used)."""
+    if "hand_test" not in st:
+        try:
+            st["hand_test"] = post(c["bridge_url"] + "/hand-test", {"mode": "campaign"})
+        except Exception as e:
+            st["hand_test"] = {"ok": False, "why": f"the bridge didn't answer ({e.__class__.__name__})"}
+    return st["hand_test"] or {}
+
+
+def check_plan(c, st, get=get_json, post=post_json):
+    """How much of the Claude plan is used (2026-12-26, brief dm-stopped.md, #137): yellow from plan_warn_percent, or when
+    Claude itself warns, and red when a limit is reached: then the DM can't answer."""
+    name = "Claude plan (how much is used)"
+    if st.get("health") is None:
+        return result("plan", name, "info", "Can't tell: the DM isn't running.")
+    hand_test(c, st, post)
+    try:
+        plan = (get(c["bridge_url"] + "/claude-plan") or {}).get("plan")
+    except Exception as e:
+        return result("plan", name, "warn", f"The bridge didn't answer ({e.__class__.__name__}).",
+                      "Nothing to do before play. Tell Claude if it stays.")
+    if not plan:
+        return result("plan", name, "info", "Not known yet: Claude Code says it with its next answer.")
+    now, windows, out = time.time(), plan["windows"], plan["out"]
+    hours = round((now - plan["t"]) / 3600)
+    heard = f" (heard {hours} hour{'s' * (hours > 1)} ago)" if hours else ""      # the small call failed: an old reading
+    used = f"Used{heard}: {DS.shares(windows, now)}." if windows else ""
+    if out:
+        until = f" {DS.when(out['until'], now)}" if out["until"] else ""
+        return result("plan", name, "fail", f"The {out['name']} limit is reached: the DM can't answer until it resets{until}. {used}".strip(),
+                      "Play after that. The DM answers again by itself.")
+    if any(w["warn"] or w["used"] >= c["plan_warn_percent"] for w in windows):
+        return result("plan", name, "warn", f"Close to a limit. {used}",
+                      "You can start, but the DM may stop in the middle: the chat then says when it is back. Other Claude work "
+                      "uses the same plan, so let it rest tonight.")
+    return result("plan", name, "ok", used or "Its limits have just reset.")
+
+
 def check_hand(c, st, post=post_json):
     """The table hand (2026-11-21, brief haiku-small-jobs.md): one tiny Haiku call through the bridge, once per check."""
     if not os.path.exists(os.path.join(HERE, "hand-config.json")):
         return None
     if st.get("health") is None:
         return result("hand", "Table hand (small chores)", "info", "Can't tell: the DM isn't running.")
-    if "hand_test" not in st:
-        try:
-            st["hand_test"] = post(c["bridge_url"] + "/hand-test", {"mode": "campaign"})
-        except Exception as e:
-            st["hand_test"] = {"ok": False, "why": f"the bridge didn't answer ({e.__class__.__name__})"}
-    r = st["hand_test"] or {}
+    r = hand_test(c, st, post)
     if r.get("ok"):
         off = "" if r.get("on", True) else " It is switched off in panel\\hand-config.json, so the DM does these chores itself."
         return result("hand", "Table hand (small chores)", "ok", f"Answered in {r.get('seconds')} s.{off}")
@@ -1167,14 +1204,14 @@ def check_versions(c, st, last):
     return result("versions", "Versions", "info", f"Foundry {now['Foundry']}, game system {now['game system']}; nothing updated since the last check.")
 
 
-ORDER = ["foundry", "backup", "repo", "disk", "restart", "bridge", "claude", "gm", "inside", "mcp", "voice", "log", "notes", "net", "music", "rules",
+ORDER = ["foundry", "backup", "repo", "disk", "restart", "bridge", "claude", "plan", "gm", "inside", "mcp", "voice", "log", "notes", "net", "music", "rules",
          "local", "hand", "gate", "rulezero", "vote", "fight", "rolls", "blows", "gather", "do", "marks", "space", "sandbox", "world", "ranges", "encounters", "adventures", "lookups", "cards", "meaning", "tone", "tastes", "practice", "players", "versions"]
 
 
 def run_checks(c, st, last, speak, only=None, voice_done=False):
     funcs = {
         "foundry": check_foundry, "backup": check_backup, "repo": check_repo, "disk": check_disks, "restart": check_restart, "bridge": check_bridge,
-        "claude": check_claude, "gm": check_gm, "inside": check_inside, "mcp": check_mcp,
+        "claude": check_claude, "plan": check_plan, "gm": check_gm, "inside": check_inside, "mcp": check_mcp,
         "voice": lambda c, st: check_voice(c, st, speak and not voice_done), "log": check_action_log,
         "notes": check_notes, "net": check_internet, "music": check_music, "rules": check_rules, "local": check_local, "hand": check_hand,
         "gate": check_gate, "rulezero": check_rule_zero, "vote": check_vote, "fight": check_fight, "rolls": check_rolls, "blows": check_blows, "gather": check_gather, "do": check_do,
@@ -1234,10 +1271,10 @@ def standin_switches(here=HERE):
 def magi_row(res, standin=True):
     """The MAGI row: each mind ready, off, standing in or in trouble, read off the rows this check already made (res,
     by id), no new calls. Every Haiku and Sonnet job runs inside the bridge, so with the bridge down Balthasar and
-    Casper are off. Balthasar 2 is in trouble when one of its rows is; Casper 3 when Claude is signed out (a sign-in
-    running out soon is still ready). Melchior 1 is ready only while the local model runs; off, it says Balthasar
-    stands in when standin (its switches, standin_switches) is on and the table hand can. The row's mark is the
-    worst of Balthasar's and Casper's; Melchior off is no trouble."""
+    Casper are off. Balthasar 2 is in trouble when one of its rows is; Casper 3 when Claude is signed out or the plan is
+    used up (a sign-in running out soon, or a plan close to its limit, is still ready). Melchior 1 is ready only while the
+    local model runs; off, it says Balthasar stands in when standin (its switches, standin_switches) is on and the table
+    hand can. The row's mark is the worst of Balthasar's and Casper's; Melchior off is no trouble."""
     state_of = lambda k: (res.get(k) or {}).get("state")
     bridge = state_of("bridge")
     off = ("off", bridge if bridge in TROUBLE else "wait")
@@ -1248,6 +1285,8 @@ def magi_row(res, standin=True):
         balthasar = ("ready", "ok") if bridge == "ok" else off
     if state_of("claude") == "fail":
         casper = ("trouble (Claude sign-in)", "fail")
+    elif state_of("plan") == "fail":
+        casper = ("trouble (Claude plan)", "fail")
     else:
         casper = ("ready", "ok") if bridge == "ok" else off
     if state_of("local") == "ok":

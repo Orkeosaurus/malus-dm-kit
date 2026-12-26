@@ -40,7 +40,7 @@ let { f, table } = await preflight();
     await sleep(2000);
     const g = await foundry().catch(() => ({}));
     if (!g.ev) continue;
-    const r = await g.ev("({ origin: performance.timeOrigin, ready: !!globalThis.game?.ready, build: globalThis.MalusWorld?.build ?? null })", 5000).catch(() => null);
+    const r = await g.ev("({ origin: performance.timeOrigin, ready: !!globalThis.game?.ready && !!globalThis.MalusTable?.state().in, build: globalThis.MalusWorld?.build ?? null })", 5000).catch(() => null);
     if (r && r.origin !== was && r.ready && r.build) { f = g; build = r.build; }
   }
   check(build === BUILD, `0. the hidden login runs ${BUILD}`, build);
