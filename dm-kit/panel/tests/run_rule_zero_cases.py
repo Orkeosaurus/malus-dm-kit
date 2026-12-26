@@ -258,7 +258,8 @@ def marked(log, marks, near=5):
 
 def evening_rows(evening, marks, ask, again=None, times=TIMES, **votes):
     """Each reply the check read that evening, read again: {at, then: whether it was cut, now: in how many of these readings
-    it is, same: in how many of them something goes that went then, mark, ok}. ok is None for a reply nobody marked."""
+    it is, same: in how many of them something goes that went then, mark, ok, story: the words, for the out file alone}. ok is
+    None for a reply nobody marked."""
     known = marked(evening["log"], marks)
     for i, x in enumerate(evening["log"]):
         mark, at = known.get(i, (None, time.strftime("%H:%M:%S", time.localtime(x["t"]))))
@@ -269,7 +270,9 @@ def evening_rows(evening, marks, ask, again=None, times=TIMES, **votes):
         most = times // 2 + 1
         ok = {"wrong": same < most, "right": same >= most, "missed": now >= most}.get(mark)
         yield {"at": at, "then": bool(went), "now": now, "same": same, "mark": mark, "ok": ok,
-               "not_read": sum(not was_read(r) and r["why"] != "nothing to read" for r in reads)}
+               "not_read": sum(not was_read(r) and r["why"] != "nothing to read" for r in reads),
+               "story": {"reply": x["before"], "cut then": x.get("cuts"), "given": Z.given(before, evening["party"]), "reads": reads,
+                         "asked": {n: q.words for n, q in Z.questions(Z.pieces(x["before"], evening["party"])).items()}}}
 
 
 def evening_report(name, marks, rows, times=TIMES):
@@ -407,9 +410,11 @@ def main(argv):
         fine = True
         try:
             for e in cases["evenings"]:
-                lines, ok = evening_report(e["evening"], e, list(evening_rows(load_evening(
-                    os.path.join(EVENINGS, e["evening"]), cases["party"]), e, ask, again)))
+                rows = list(evening_rows(load_evening(os.path.join(EVENINGS, e["evening"]), cases["party"]), e, ask, again))
+                lines, ok = evening_report(e["evening"], e, rows)
                 print("\n".join(lines))
+                told = [r for r in rows if r["mark"] or r["then"] or r["now"]]
+                print(f"The replies above, with every answer (they hold the story): {save(out, told)}")
                 fine = fine and ok
         finally:
             for g in lanes:
