@@ -3,8 +3,9 @@
 Issue #138, found by the practice night 2026-12-25_2158 (scenario `death-fate`). Thread "Fix Die Another Day in fights"
 (Opus 5.6, 2026-12-26; workflow rule 1 asks for Fable, this thread runs on Opus), on Dustin's "get to work swarm it".
 
-**Status: on main 2026-12-26 on Dustin's card "Yes, now, before the practice fight" (21:16Z). The PC step is running; its result comes
-here.**
+**Status: live, PC step passed 2026-12-26 (main 7cc49a7 and the test fix 2a96ab2, tested at d5df4fbd), on Dustin's card "Yes, now,
+before the practice fight" (21:16Z). Checks 1 to 4 are green. Check 5 is owed: the practice fight night plays `death-fate` in its own
+turn on the PC; #138 stays open until then.**
 
 ## Goal
 
@@ -84,3 +85,9 @@ In the cloud: `node --test tools/test/*.test.mjs` (new: `fate`, `fate-fight`, `t
 
 It passes when 1 to 4 are green and the night shows no break of these five kinds. A night in which nobody spends Fate
 proves the other four; Die Another Day is then proved by check 3.
+
+**As run, 2026-12-26 23:15 to 23:26Z:** the panel suite 2,287 tests OK; `test-turn-sheet` and `test-rule-zero-slips --no-turn` all
+checks passed; `test-die-another-day` all checks but one, then all. The one was the test's: a foe that struck while the Round's last
+fighter still acted is told its Action is made (decision 6), and the test asked for "play it". It now checks both. Seen in Foundry: the
+point spent takes the PC off the tracker, an `> Attack:` and a `> Damage:` at them are refused with the reason, `undo` puts them back, a
+hit still waiting for a Fortune point is let go, and a foe two squares wide at 3.1 yards from middle to middle is "in reach".
