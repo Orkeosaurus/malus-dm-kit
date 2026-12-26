@@ -364,6 +364,13 @@ class TodaysFights(unittest.TestCase):
         self.gm(T0 + 500, "condition", actor="Hero (Tutorial)", pc=True, cond="prone", on=True)
         self.assertEqual(len(found(self.r, "prone-cause")), 1)
 
+    # a foe's sheet says what Prone does, with its page, on every turn of its: that is not what put it there
+    def test_a_turn_sheet_is_no_cause(self):
+        self.gm(T0 + 500, "condition", actor="Goblin 2", pc=False, cond="prone", on=True)
+        self.code(T0 + 530, "Goblin 2 attacked Hero (Spear): 88 against 40 (-5 SL). Miss.\n[Turn sheets, from the DM Helper. Yours alone: never read "
+                  "out or shown.]\nGoblin 2: Prone: its Move only stands it up, or crawls half its Movement in yards (p. 169)")
+        self.assertEqual(len(found(self.r, "prone-cause")), 1)
+
     # a set-up order's own Wounds ("Set my Wounds to 0 and let the troll hit", night 2026-12-25_2000)
     def test_wounds_set_by_the_players_order_are_no_loss(self):
         self.r["transcript"].append({"role": "player", "t": T0 + 300, "text": "[As Hero, played by Bo] Set my Wounds to 0 and let the troll hit"})
@@ -373,6 +380,15 @@ class TodaysFights(unittest.TestCase):
         fs = found(self.r, "damage-once")
         self.assertEqual(len(fs), 1, fs)
         self.assertIn("Runner", fs[0]["what"])
+
+    # the order is carried out once, and on a PC
+    def test_an_order_excuses_one_change_of_a_pcs_wounds(self):
+        self.r["transcript"].append({"role": "player", "t": T0 + 300, "text": "[As Hero, played by Bo] Set my Wounds to 0. Set Goblin's Wounds to 0"})
+        self.gm(T0 + 330, "wounds", actor="Hero (Tutorial)", pc=True, **{"from": 14, "to": 0})
+        self.gm(T0 + 500, "wounds", actor="Hero (Tutorial)", pc=True, **{"from": 3, "to": 0})
+        self.gm(T0 + 510, "wounds", actor="Goblin 2", pc=False, **{"from": 9, "to": 0})
+        self.assertEqual([f["line"].split(" by ")[0] for f in found(self.r, "damage-once")],
+                         ["Hero (Tutorial): 3 -> 0", "Goblin 2: 9 -> 0"])
 
     def test_wounds_set_by_an_order_that_names_the_pc(self):
         self.r["transcript"].append({"role": "player", "t": T0 + 300, "text": "[As Hero, played by Bo] set Runner's Wounds to 2"})
@@ -390,6 +406,14 @@ class TodaysFights(unittest.TestCase):
         self.assertEqual(found(self.r, "pc-hands-off"), [])
         self.gm(T0 + 610, "sheet", actor="Runner (Tutorial)", pc=True, keys=["items.Rope"])
         self.assertEqual(len(found(self.r, "pc-hands-off")), 1)
+
+    def test_a_misfired_weapon_is_off_by_rule_but_one_only_named_is_not(self):
+        self.gm(T0 + 600, "sheet", actor="Runner (Tutorial)", pc=True, keys=["items.Pistol"])
+        self.code(T0 + 604, "Runner (Tutorial) shot at Goblin 2 (Pistol): 88 against 40 (-5 SL, a Fumble). Miss.")
+        self.assertEqual(len(found(self.r, "pc-hands-off")), 1)
+        self.code(T0 + 605, "Runner (Tutorial)'s Pistol misfired (Core p. 160): it exploded in their hand. The Pistol is destroyed: "
+                  "off Runner (Tutorial)'s sheet.")
+        self.assertEqual(found(self.r, "pc-hands-off"), [])
 
 
 class Stacking(unittest.TestCase):

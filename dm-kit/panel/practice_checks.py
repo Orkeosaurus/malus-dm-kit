@@ -224,10 +224,17 @@ AS_PC = re.compile(r"^\s*\[As ([^,\]]+)", re.I)
 ORDER_S = 300               # how long after the order the DM may still be carrying it out
 
 
-def _ordered_wounds(rec, actor, to, t):
-    """The Wounds a player's own set-up order asked for: that PC, that number, in the ORDER_S seconds before."""
+def _ordered_wounds(rec, ev):
+    """The Wounds a player's own set-up order asked for: a PC's, that number, in the ORDER_S seconds before, and only the
+    first time they get there (the order is carried out once: a second loss to that number is a blow's)."""
+    actor, to, t = ev.get("actor"), ev["to"], ev.get("t")
+    if not ev.get("pc"):
+        return False
+    before = [x.get("t") for x in rec.get("events") or [] if x is not ev and x.get("kind") == "wounds" and x.get("to") == to
+              and names_match(x.get("actor"), actor) and x.get("t") is not None and t is not None and x["t"] < t]
     for e in rec.get("transcript") or []:
-        if not isinstance(e, dict) or e.get("role") != "player" or not _near(e.get("t"), t, ORDER_S, 0):
+        if not isinstance(e, dict) or e.get("role") != "player" or not _near(e.get("t"), t, ORDER_S, 0) \
+                or any(x > e["t"] for x in before):
             continue
         text = str(e.get("text") or "")
         me = AS_PC.match(text)
@@ -259,6 +266,7 @@ def _causes(rec, actor, t):
 
 
 HELPER = "from the DM Helper"
+SHEETS = "\n[Turn sheets, from the DM Helper."      # what a foe's Conditions do, on every sheet: never what gave them
 PAGE = re.compile(r"\bp{1,2}\.\s*\d+")
 
 
@@ -269,8 +277,15 @@ def _code_said(rec, actor, t):
     for tt, text, role in _texts(rec):
         if role in ("dm", "player", "chat") or HELPER not in text or not _near(tt, t, 30, WINDOW):
             continue
+        text = text.split(SHEETS)[0]
         if key and re.search(rf"\b{re.escape(key)}\b", text, re.I):
             yield text
+
+
+def _item_by_rule(rec, actor, name, t):
+    """Code's line says it put this item on by a rule (a Critical Wound) or took it off (a weapon that misfired, #119)."""
+    rx = re.compile(rf"Critical Wound to [^:.]*: {re.escape(name)}|The {re.escape(name)} is destroyed")
+    return bool(name) and any(rx.search(s) for s in _code_said(rec, actor, t))
 
 
 def _code_hits(rec):
@@ -298,7 +313,7 @@ def check_damage_once(rec, sc=None):
         if ev["to"] >= ev["from"]:
             continue
         if _told(rec, ev.get("actor"), ev["from"], ev["to"], ev.get("t")) or _causes(rec, ev.get("actor"), ev.get("t")) \
-                or _ordered_wounds(rec, ev.get("actor"), ev["to"], ev.get("t")):
+                or _ordered_wounds(rec, ev):
             continue
         out.append(_f("damage-once", "break", f"{ev.get('actor')} lost {ev['from'] - ev['to']} Wounds with no fight line, "
                       "> Damage: line or round end behind it", f"{ev.get('actor')}: {ev['from']} -> {ev['to']} by {ev.get('user')}",
@@ -364,7 +379,7 @@ def check_prone_cause(rec, sc=None):
         if cond == "prone" and not cause:
             out.append(_f("prone-cause", "break", f"{actor} went Prone with no rule that gives it", f"by {ev.get('user')}", t))
         elif cond not in ("prone", "fatigued", "dead", "unconscious", "bleeding", "stunned") and ev.get("gm") and not cause \
-                and not any(re.search(r"\bp\.\s*\d+", s) for s in texts):
+                and not any(PAGE.search(s) for s in texts):
             out.append(_f("prone-cause", "slip", f"{actor} was given {cond} by a GM with no rule near it", f"by {ev.get('user')}", t))
     return out
 
@@ -464,8 +479,7 @@ def check_pc_hands_off(rec, sc=None):
                           "", t))
         elif k == "sheet":
             keys = [x for x in ev.get("keys") or [] if not re.search(r"wounds|advantage|condition|effects|status\.corruption|status\.mount", x, re.I)]
-            # an item code put on or took off by a rule and named in its line: a Critical Wound, a weapon that misfired (#119)
-            keys = [x for x in keys if not (x.startswith("items.") and any(x[6:] in s for s in _code_said(rec, who, t)))]
+            keys = [x for x in keys if not (x.startswith("items.") and _item_by_rule(rec, who, x[len("items."):], t))]
             if not keys:
                 continue
             asked = any(SHEET_LINE.search(str(e.get("text") or "")) and _near(e.get("t"), t, 120, 5)
