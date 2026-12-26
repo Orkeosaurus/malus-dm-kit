@@ -3,9 +3,9 @@
 Status: **Build 1 LIVE, PASSED 2026-12-24** on its sixth PC run (`main` d333667e to 1099371c; Dustin's card "Yes, in its
 turn", 03:19 UTC; thread "Build driven vehicles Build 1"). **Build 2 LIVE, PASSED 2026-12-25** (`main`
 1077588b to 38560bd5; Dustin's "Yes to all", 17:41 UTC; thread "Build driven vehicles Build 2"; see "Build 2 as built").
-**Build 3 CODED 2026-12-25** on its own branch, `claude/project-thread-8stt0v`, not on `main`
-and not tested in Foundry yet: its PC step comes after the MAGI vote's and #133's, on Dustin's yes (thread "Build driven
-vehicles Build 3 (river boats)"; see "Build 3 as built").
+**Build 3 LIVE, PASSED 2026-12-25** on its fourth PC run (`main`
+33cbad8 to bc35767; Dustin's card "Yes, in its turn", 21:34 UTC; thread "Build driven vehicles Build 3 (river boats)"; see
+"Build 3 as built"). The Sandbox check with his Gamemaster window in: 216 of 216 (d93eb7fb, 2026-12-26). #131 closed.
 Dustin answered "recc with one reservation. the norsca rulebook i have has a lot of sailing rules." to all 13 round 1 questions (2026-12-23, 4:36 AM ET), and "recc. i would make sailing a whole other build considering how
 big it is in sea of claws." to round 2 (4:38 AM ET). Every answer under "Decisions" is his decision: do not re-ask.
 Spec issue: #131.
@@ -537,7 +537,7 @@ Where the code settled what the brief left open:
 The review (Standards and Spec, two readers) is settled; not taken: a file of its own for running someone down, one record
 in place of `{moving, called, part}`.
 
-## Build 3 as built (2026-12-25; its PC step not run yet)
+## Build 3 as built (2026-12-25; its PC step passed the same day)
 
 **Where.** `boat-engine.js` (the rules and every line said, pure), `boat.js` (a boat on her map, the Boat Handling Test, the
 buttons), `boat-wreck.js` (hits, Criticals, holes, fire, aground, sinking, the water) and `boat-river.js` (journeys) are new in the
@@ -551,9 +551,14 @@ one at the tiller; the DM Helper's `travel` knows `river`, `miles` and `hazard`.
 (`pages.py`): `node dm-kit/build-test/vehicles/test-boats.mjs` (12 steps, two player windows, about 10 minutes), then
 `test-boats.mjs --look` (a person looks at its screenshots: does each bow point the way its line says?), then, as they stood
 before: `test-vehicles.mjs` and `test-wrecks.mjs` beside it, `sailing/test-sailing.mjs`, `sailing/test-big-ship.mjs` and the
-Sandbox check. `test-boats.mjs` was rehearsed against the stand-in Foundry with the real boat code (86 checks). Look first at
-what only Foundry can show: the marks of the barge map as water, the Sea of Claws pictures' heading, a Critical's item on a
-vehicle's sheet, the counter "The boat is filling", the system's dialogs on a new vehicle.
+Sandbox check. `test-boats.mjs` was rehearsed against the stand-in Foundry with the real boat code (86 checks).
+
+**The PC runs (2026-12-25).** 33cbad8: 20 passed, 11 failed. 9d72956: 81 and 5. a9dbf46: 87 of 87, carts 95, crashes 66, Sandbox check
+215 of 216 lines (the red one, `do-options`, needs a Gamemaster window), but the look had 15 failures and the sea tests 5. bc35767:
+river boats 87, the look 41, small boats at sea 58, big ships 65, and carts and wagons 95 with Dustin's Gamemaster window as the
+table. What they found in the game's own code: every boat's badge turned on its side; the Patrol Boat's Wounds were raised twice;
+the DM's boats of one kind shared their Wounds; a boat told to go to someone ashore "failed" beside them; a lost mast was refused
+without saying why. The rest were the test's own slips.
 
 Where the code settled what the brief left open:
 
@@ -586,6 +591,16 @@ Where the code settled what the brief left open:
   is an attack on that person); shots, hazards and collisions may find someone.
 - **The wind** counts for a boat under sail alone: a rowed one gets no wind roll. The -10 is a calm's, the -20 a torn rig's.
 - **No own Encumbrance is printed** for a boat, so pulling one off counts what is in her, and the shop's line says "Enc 0".
+- **The DM's boats keep their own hurts each** (found on the PC): a boat nobody owns is unlinked, so two skiffs share no Wounds and
+  one cast again is whole; a player's own boat is linked, and her sheet keeps what happened to her.
+- **Told to go to someone ashore,** she comes as near as the water lets her and that counts as there. A straight course over a
+  bend of land stops her at the bank, and the DM's line says so.
+- **Her picture:** Sea of Claws gives its boats a round badge (a ship from the side), which shows no heading: it is never turned
+  or stretched (`points: "none"`). A picture drawn from above, chosen by someone, turns with her.
+- **The Patrol Boat keeps her sheet's own Wounds, Carries and price:** its traits (Armoured 2, Sturdy 2) raise them to what both books
+  print (120, 80, 655). Code writes only what is still short: Toughness 60, Move 9.
+- **A boat whose sheet gives no Move** (a Critical's own effect, such as a mast lost) is not sailed on: the DM hears what lies on
+  her sheet and that she can be rowed. A gale and a current still take her.
 
 **The two reviews (2026-12-25)** found, and the code now has: a boat that heeled over sank everyone in the same breath, with no
 word to jump; a hole on a journey warned and named nobody; an owned barge's marker left the tiller for the nearest water, and a
