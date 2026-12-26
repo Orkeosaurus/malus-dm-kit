@@ -9,7 +9,7 @@ Thread "Rehearse the DM in campaign mode" (Opus 5.6, 12-26), on Dustin's "sawrm 
 `project-files/briefs/campaign-rehearsal.md` (decisions, the PC step, the report's checks). A test: no game file changed.
 
 **State 12-26: scripts on main (d7a8fe6, f3635a1), tested in the cloud and reviewed; the Windows and Foundry parts are NOT
-proved.** The PC run waits for Dustin's yes on its card and for its turn: after sailing's map half, the MAGI vote's
+proved.** Dustin's card 12-26 03:33Z: "Yes, in its turn" (the short trial, then the evening; don't re-ask). Its turn: after sailing's map half, the MAGI vote's
 practice night and #135. The practice fight night (item 14) comes right after it and must be told when the PC is free,
 or if this is dropped ([[practice-fight-night-build]]).
 
