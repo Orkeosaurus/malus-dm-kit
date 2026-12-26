@@ -1,0 +1,75 @@
+# Rehearse the DM in campaign mode, once
+
+Thread "Rehearse the DM in campaign mode", 2026-12-26 (Opus 5.6), on Dustin's "sawrm it". It is item 13 of the second
+pass of the project review. A test, not a new system: no game file changes, no line in the DM's guide.
+
+## Goal
+
+The DM last answered in campaign mode on 2026-11-20. Everything since was proved in the sandbox, where fights, rolls,
+nudges and watches run on Haiku and XP goes on the sheets at once. In the campaign they run on Sonnet and XP waits for a
+Gamemaster's Approve, and that has never run on a night. So one evening is played from start to closing on the real
+characters: session zero, the ready check, a scene, a test, a short fight, the closing, the XP, the records and the recap.
+Afterwards the world and the campaign's records are what they were, and the story stays unplayed.
+
+## Decisions (mine; Dustin's yes covers the PC run)
+
+1. **It plays on a copy of the world.** With everything closed, the world is copied to `J:\Malus Backups\rehearsal-<stamp>\world`
+   and every file compared. Then the real world folder steps aside to `B:\Malus\rehearsal\<stamp>\` (a rename, so its files are
+   never written) and a copy takes its place. At the end the original steps back. The copy's title says REHEARSAL COPY on Foundry's join page.
+2. **The records are put back file by file.** Before play each file the DM or its helpers can write is copied: the DM kit
+   (without books, lore, local model and build tests), the rules clerk's folder, `Data\malus-log`, `Data\malus-narrator`, and what
+   sits beside the DM's Claude Code conversations. After play a new file moves to `...\rehearsal-<stamp>\played\`, a changed one is copied
+   there and put back, a missing one comes back. Only four logs stay as they are (`usage.jsonl`, `start-malus.log`, `claude-login.log`,
+   `check-last.json`): they are about the PC, not the story. The rest of Foundry's `Data` is only watched: a new file there moves out too.
+3. **The repo sync is held** by our own PAUSE file from the first close to the last check, so nothing of the rehearsal is ever
+   committed. `git status` in the clone reads the same before and after.
+4. **The players are stand-ins in the real players' logins** (no password on them; the build tests use them the same way). Three
+   headless windows, the hands the practice nights use (`practice.js`), the head they use (`stand_in.py`, plain newcomers, Haiku).
+   They are not made practice logins: the practice wall would keep the DM's papers from them.
+5. **A script moves the evening on, never the DM's mind.** Six parts: start, scene, fight, close, award, records. Each has an end it
+   waits for and a cap. When one is not coming, a player asks for it at the table in plain words, as people do. Every such nudge
+   is in the report. Each of its lines names the DM, so the gatekeeper lets it through. 80 DM replies or 150 minutes end the play whatever happens.
+6. **XP is approved by the script**, over the same route as the card's Approve button, on the copy only, and only after the sheets are
+   read and show nothing yet. The card itself needs Dustin's own login; this does not use it.
+7. **The run finishes itself.** It runs outside the Claude app, carries on when the session that started it ends, and puts all back in every case:
+   passed, failed or stopped (`--stop` ends the evening early). `--restore` does the same by hand after a power cut and can be run any
+   number of times.
+8. **Dustin plays Gundrik, so nothing of the story reaches him.** The report has counts, times, models, check names and file names
+   without NPCs. The transcript and the played files stay in the folder on J:, whose README says they hold the story. He is asked not
+   to watch: it is his own adventure's first evening.
+9. Voice stays on (it is part of a campaign reply); every window is muted, no music.
+
+## Out of scope
+
+- The XP card's look and the voice through his speakers: both need his own window.
+- A second evening, which would open with "Previously": the sandbox proved it, and a real second night will show it.
+- Fixing what is found. Slips are listed for Dustin; each fix is its own work.
+
+## What it touches
+
+New, all under `dm-kit/build-test/campaign-rehearsal/`: `keep.mjs` (save and put back), `evening.mjs` (the parts, their ends and nudges), `play.mjs`
+(windows, heads, recorder), `heads.py` (the stand-ins' calls and the practice checks), `grade.mjs` (what counts as passed), `rehearse.mjs` (the run).
+`dm-kit/build-test/game-programs.mjs` is lifted out of `off-c.mjs` (closing the game, holding the sync, a run that outlives its session),
+which now imports it.
+Tests: `tools/test/campaign-rehearsal.test.mjs`. On the PC: `J:\Malus Backups\rehearsal-<stamp>\` (nothing prunes it),
+`B:\Malus\rehearsal\` while it runs (the played copy stays there), `J:\Malus\rehearsal.json` (what is open, while it is) and `rehearsal.log`.
+
+## How to check it worked
+
+PC step, after Dustin's yes and in its turn (sea battle maps, the MAGI practice night, #135, then this). His Foundry window closes
+twice. Nobody plays meanwhile.
+
+1. `node dm-kit/build-test/campaign-rehearsal/rehearse.mjs --look`: what it would save, sizes, free room, every precondition. Changes nothing.
+2. `... --try`: save, swap to the copy, start, put back, check. No DM reply. About ten minutes.
+3. `... --run`: the evening. `--watch` follows it.
+4. The report's checks:
+   - **play**: every part reached its end; the campaign's DM answered each line; no error reply; fight, roll, nudge and watch replies came from Sonnet
+     and none from Haiku; a test was rolled on its gold button and told; a fight began and ended;
+   - **XP**: the proposal was held, no sheet changed before Approve, each sheet changed by exactly the rows after it, the DM told the table;
+   - **records**: Table agreement filled in, the log written, a recap with a "previously" of 60 to 90 words, nothing of the sandbox's records changed;
+   - **put back**: the world's files are the original's by SHA-256, no kit file differs from before, `git status` as before, `deploy.ps1 -Check` clean, `game-on` off.
+5. The PC session reads the transcript against the practice nights' rubric and reports each slip by its rule, without story.
+
+## Result
+
+Not run yet.

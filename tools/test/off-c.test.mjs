@@ -5,7 +5,8 @@ import os from "node:os";
 import path from "node:path";
 import test from "node:test";
 import { asideOf, clear, copyOver, look, manifestOf, state, swap, undo } from "../../dm-kit/build-test/off-c/relocate.mjs";
-import { B, ITEMS, J, LEFTOVER, backupPlace, isApp, isBridge, isClaude, isFoundry, isHidden, isPlayer, isSync, whyWait, withDataPath } from "../../dm-kit/build-test/off-c/off-c.mjs";
+import { B, ITEMS, J, LEFTOVER, backupPlace, isApp, isClaude, whyWait, withDataPath } from "../../dm-kit/build-test/off-c/off-c.mjs";
+import { isBridge, isFoundry, isHidden, isPlayer, isSync } from "../../dm-kit/build-test/game-programs.mjs";
 
 function setup() {
   const dir = realpathSync(mkdtempSync(path.join(os.tmpdir(), "offc-")));
