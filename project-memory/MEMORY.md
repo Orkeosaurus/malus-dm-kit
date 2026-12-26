@@ -73,3 +73,4 @@
 - TURN SHEETS "Engaged with: nobody" #133 LIVE, PASSED 12-25 (main 05308be8; closed) (turn-sheet-engaged-build.md).
 - BOXED IN BY FURNITURE #134 LIVE, PASSED 12-25 (main 27d1ad4b to 9adc48dc; closed) (boxed-in-build.md).
 - CAMPAIGN REHEARSAL (review item 13, 12-26): scripts on main, PC run on his card, after sailing's map half, the MAGI night and #135; its story is kept from Dustin (campaign-rehearsal-build.md).
+- THE TABLE TOLD WHEN THE DM STOPS #137 (review item 12) CODED 12-26 on its branch, PC test on his card, after the MAGI practice night and #135 (dm-stopped-build.md).
