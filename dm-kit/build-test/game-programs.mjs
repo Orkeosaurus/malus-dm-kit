@@ -3,12 +3,15 @@
 // what is what (isFoundry and the rest: tools/test/off-c.test.mjs).
 //   const G = gamePrograms(say);  const release = await G.pauseSync("why");  await G.closeGame();  ...  release();
 import { spawnSync } from "node:child_process";
-import { appendFileSync, existsSync, mkdirSync, readFileSync, rmSync, statSync, writeFileSync } from "node:fs";
+import { appendFileSync, existsSync, mkdirSync, readFileSync, rmSync, statfsSync, statSync, writeFileSync } from "node:fs";
 import path from "node:path";
 import { browserClose, closeEdge, commandLine, portOpen, startOutside } from "../panel/login-edge.mjs";
 
 export const PAUSE = "J:\\Malus\\MalusRepoSync\\PAUSE";
-const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+export const PYTHON = "C:\\Users\\daldr\\AppData\\Local\\Programs\\Python\\Python310\\python.exe";              // as start-malus.ps1
+export const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+export const gb = (n) => `${(n / 1e9).toFixed(2)} GB`;
+export const free = (p) => { const s = statfsSync(p); return s.bavail * s.bsize; };
 
 // ---------- what runs ----------
 export function processes() {
@@ -33,32 +36,35 @@ export async function gone(test, ms) {
     await sleep(2000);
   }
 }
-const kill = (ids, force = true) => ids.forEach((id) => spawnSync("taskkill.exe", ["/PID", String(id), ...(force ? ["/F"] : [])], { windowsHide: true }));
+export const kill = (ids, force = true, tree = false) => ids.forEach((id) => spawnSync("taskkill.exe", ["/PID", String(id), ...(force ? ["/F"] : []), ...(tree ? ["/T"] : [])], { windowsHide: true }));
 
-// The mode the DM is answering in, or null.
+// The mode the DM is at work in, or null. /state hides the turns nobody asked for (a handover note, a watch); /refresh has them.
 export async function dmBusy() {
   for (const mode of ["campaign", "tutorial"]) {
-    try {
-      const r = await fetch(`http://127.0.0.1:30777/state?mode=${mode}&since=1000000`, { signal: AbortSignal.timeout(4000) });
-      if ((await r.json())?.busy) return mode;
-    } catch { /* no bridge, or no answer */ }
+    for (const at of [`/state?mode=${mode}&since=1000000`, `/refresh?mode=${mode}`]) {
+      try {
+        const r = await fetch(`http://127.0.0.1:30777${at}`, { signal: AbortSignal.timeout(4000) });
+        if ((await r.json())?.busy) return mode;
+      } catch { /* no bridge, or no answer */ }
+    }
   }
   return null;
 }
 
 export function gamePrograms(say) {
-  // evenBusy: a DM still writing is cut off (the rehearsal's restore, after it has waited long enough)
-  async function stopBridge({ evenBusy = false } = {}) {
-    if (!evenBusy && await dmBusy()) throw new Error("the DM is in the middle of an answer");
+  // anyhow: the rehearsal's way back, which nothing may hold up. A DM still writing is cut off with all it started, and a
+  // player's window on this PC is no reason to stay open (it is left alone, and finds the game again).
+  async function stopBridge({ anyhow = false } = {}) {
+    if (!anyhow && await dmBusy()) throw new Error("the DM is in the middle of an answer");
     const b = running(isBridge);
-    kill(b.map((p) => p.pid));
+    kill(b.map((p) => p.pid), true, anyhow);
     const left = await gone(isBridge, 20000);
     if (left.length) throw new Error("the DM bridge did not stop");
     say(b.length ? "the DM bridge is closed" : "the DM bridge was not running");
   }
-  async function closeGame(how) {
+  async function closeGame(how = {}) {
     if (running(isPractice).length) throw new Error("a practice night is running");
-    if (running(isPlayer).length) throw new Error("the player's Chrome window (Play Malus) is open");
+    if (!how.anyhow && running(isPlayer).length) throw new Error("the player's Chrome window (Play Malus) is open");
     await stopBridge(how);
     const c = await closeEdge({ pids: () => running(isHidden).map((p) => p.pid), portOpen: () => portOpen(9333), browserClose: () => browserClose(9333), kill, sleep });
     if (c.closed === "stuck") throw new Error("the hidden Claude login's Edge would not close");

@@ -5,8 +5,9 @@
 //   putBack(root, keep)    new files move to <keep>\played\<name>; a changed or missing one comes back from the copy
 //   toCopy / toOriginal    the world: the real folder steps aside by a rename and a copy plays in its place, and back
 //
-// root: {name, path, skip(rel), copies(rel, bytes), stays(rel)}: skip leaves something out altogether; copies false only
-// watches a file (a change to it cannot be put back, and is said); stays leaves what the evening wrote to it.
+// root: {name, path, skip(rel), copies(rel, bytes), stays(rel, how)}: skip leaves something out altogether; copies false only
+// watches a file (a change to it cannot be put back, and is said: lost); stays leaves what the evening did to it, how being
+// "added", "changed" or "gone". A result's why names no file, since a file's name can hold the story; detail does.
 // Every path relative to a root is written with "/". A link is never followed, copied or taken away.
 import { copyFileSync, existsSync, lstatSync, mkdirSync, readFileSync, renameSync, rmdirSync, rmSync, unlinkSync, utimesSync, writeFileSync } from "node:fs";
 import path from "node:path";
@@ -29,7 +30,7 @@ function carry(from, to) {
   const part = `${to}.part`, st = lstatSync(from);                          // whole or not there: a power cut leaves no half file
   mkdirSync(path.dirname(to), { recursive: true });
   copyFileSync(from, part);
-  if (sha(from) !== sha(part)) throw new Error(`${from} differs after its copy`);
+  if (sha(from) !== sha(part)) throw Object.assign(new Error("a file differs after its copy"), { detail: from });
   utimesSync(part, st.atime, new Date(st.mtimeMs));
   renameSync(part, to);
 }
@@ -37,7 +38,7 @@ function carry(from, to) {
 // ---------- the records ----------
 const places = (root, keep) => ({ before: path.join(keep, "before", root.name), played: path.join(keep, "played", root.name), list: path.join(keep, "before", `${root.name}.json`) });
 
-// -> { ok, why?, files, copied, bytes }. copied(): called between the copy and the second look (the tests' late writer).
+// -> { ok, why?, detail?, files, copied, bytes }. copied(): called between the copy and the second look (the tests' late writer).
 export function save(root, keep, { copied = () => {} } = {}) {
   if (!existsSync(root.path)) return { ok: false, why: `${root.path} is not there` };
   const at = places(root, keep), s = survey(root), copies = root.copies ?? yes;
@@ -52,7 +53,7 @@ export function save(root, keep, { copied = () => {} } = {}) {
   const now = survey(root), was = new Map(s.files.map((f) => [f.rel, f]));
   const moved = [...now.files.filter((f) => { const w = was.get(f.rel); return !w || w.bytes !== f.bytes || w.mtime !== f.mtime; }).map((f) => f.rel),
     ...s.files.filter((f) => !now.files.some((x) => x.rel === f.rel)).map((f) => f.rel)];
-  if (moved.length) return { ok: false, why: `something wrote to ${root.name} while it was saved (${first(moved)})` };
+  if (moved.length) return { ok: false, why: `something wrote to ${root.name} while it was saved`, detail: first(moved) };
   mkdirSync(path.dirname(at.list), { recursive: true });
   writeFileSync(at.list, JSON.stringify({ path: root.path, at: new Date().toISOString(), files: s.files, dirs: s.dirs, links: s.links }));
   return { ok: true, files: s.files.length, copied: n, bytes };
@@ -68,22 +69,23 @@ export function changes(root, keep) {
     links: [...now.links.filter((l) => !m.links.includes(l)), ...m.links.filter((l) => !now.links.includes(l))] };
 }
 
-// -> { ok, why?, added, changed, gone, stayed, stuck }. stuck: what differs and could not be put back.
+// -> { ok, why?, detail?, added, changed, gone, stayed, lost, stuck }. lost: changed or gone, and only watched, so there is
+// nothing to put back. stuck: it should be as before and is not; only that makes the answer not ok.
 export function putBack(root, keep) {
-  const at = places(root, keep), out = { ok: false, added: [], changed: [], gone: [], stayed: [], stuck: [] };
+  const at = places(root, keep), out = { ok: false, added: [], changed: [], gone: [], stayed: [], lost: [], stuck: [] };
   if (!existsSync(at.list)) return { ...out, why: `${root.name} was never saved` };
   const stays = root.stays ?? no, c = changes(root, keep), was = new Map(c.m.files.map((f) => [f.rel, f]));
   const here = (r) => path.join(root.path, r), copy = (r) => path.join(at.before, r);
   for (const r of c.added) {
-    if (stays(r)) { out.stayed.push(r); continue; }
+    if (stays(r, "added")) { out.stayed.push(r); continue; }
     carry(here(r), path.join(at.played, r));
     unlinkSync(here(r));
     out.added.push(r);
   }
   for (const r of [...c.changed, ...c.gone]) {
     const gone = !existsSync(here(r));
-    if (stays(r) && !gone) { out.stayed.push(r); continue; }
-    if (!was.get(r).sha) { out.stuck.push(r); continue; }
+    if (stays(r, gone ? "gone" : "changed")) { out.stayed.push(r); continue; }
+    if (!was.get(r).sha) { out.lost.push(r); continue; }
     if (!gone) carry(here(r), path.join(at.played, r));
     carry(copy(r), here(r));
     out[gone ? "gone" : "changed"].push(r);
@@ -91,10 +93,11 @@ export function putBack(root, keep) {
   out.stuck.push(...c.links);
   for (const d of c.now.dirs.filter((d) => !c.m.dirs.includes(d)).sort((a, b) => b.length - a.length))
     try { rmdirSync(here(d)); } catch { /* it still holds something: said below */ }
-  const left = changes(root, keep), bad = [...left.added, ...left.changed, ...left.gone].filter((r) => !stays(r) && !out.stuck.includes(r));
-  out.stuck.push(...bad);
+  const left = changes(root, keep), known = new Set([...out.stayed, ...out.lost]);
+  out.stuck.push(...[...left.added, ...left.changed, ...left.gone].filter((r) => !known.has(r)));
   out.ok = !out.stuck.length;
-  if (!out.ok) out.why = `${root.name}: ${first(out.stuck)} could not be put back`;
+  if (!out.ok) out.why = `${out.stuck.length} could not be put back`;
+  out.detail = first([...out.stuck, ...out.lost], 20);
   return out;
 }
 
@@ -102,19 +105,16 @@ export function putBack(root, keep) {
 const spots = (aside) => ({ original: path.join(aside, "original"), copy: path.join(aside, "copy"), played: path.join(aside, "played") });
 
 // The world backed up (every file compared), then a copy of it at its place and the original aside on the same drive.
-// step(name) is called after each step (the tests' power cut). -> { ok, why?, files, bytes }
+// step(name) is called after each step (the tests' power cut). -> { ok, why?, detail?, files, bytes }
 export function toCopy(world, aside, backup, { step = () => {}, rename = renameSync } = {}) {
   const s = spots(aside);
   if (existsSync(s.original)) return { ok: false, why: `${s.original} is there from an open rehearsal: put it back first` };
+  if (look(world).links.length) return { ok: false, why: "the world holds a link: the copy would lead to the live folder behind it" };
   const b = copyOver(world, backup);
-  if (!b.ok) return { ok: false, why: `the world backup failed: ${b.why}` };
-  if (existsSync(s.copy)) {                                               // our own half-made copy of an earlier try
-    if (look(s.copy).links.length) return { ok: false, why: `${s.copy} holds a link: move it away by hand` };
-    rmSync(s.copy, { recursive: true, force: true });
-  }
+  if (!b.ok) return { ok: false, why: "the world backup failed", detail: b.why };
   const c = copyOver(world, s.copy);
   rmSync(manifestOf(s.copy), { force: true });
-  if (!c.ok) return { ok: false, why: `the copy to play on failed: ${c.why}` };
+  if (!c.ok) return { ok: false, why: "the copy to play on failed", detail: c.why };
   const file = path.join(s.copy, "world.json"), w = JSON.parse(readFileSync(file, "utf8"));
   writeFileSync(file, JSON.stringify({ ...w, title: `${w.title} ${TITLE_MARK}` }, null, 2));
   step("copied");

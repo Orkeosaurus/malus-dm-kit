@@ -1,7 +1,7 @@
 // The rehearsal's evening, in parts (brief project-files/briefs/campaign-rehearsal.md, decision 5): what each part waits for, what
 // a player says when it is not coming, and when it is let go. Pure: play.mjs reads the table and does what this says.
 export const PARTS = ["start", "scene", "fight", "close", "award", "records", "done"];
-export const CAP = { turns: 80, minutes: 150, silent: 10, errors: 3 };
+export const CAP = { turns: 80, minutes: 150, silent: 10, errors: 3, mute: 6 };
 
 // What each stand-in is told it wants in a part (stand_in.py goals). {pc} is its character's first name.
 const WAIT_ASKED = "answer only when the GM asks {pc} or you by name, or asks the whole table; otherwise wait 60 seconds";
@@ -21,9 +21,12 @@ export const ENTER = {
   close: { ooc: "DM, that is a good place to stop. Let us end the session here for tonight." },
 };
 
-// s: { part, turns (the DM's replies in this part), minutes, idle (the DM is not writing), nudged: [names],
-//      begun, tests, fight: null | "on" | "over", rows, told, recap, log }
+const LISTEN = { say: "I stop and listen hard for anything moving close by. DM, what do I roll?" };
+
+// s: { part, turns (the DM's replies in this part), since (its replies since the last nudge), minutes, idle (the DM is not writing),
+//      nudged: [names], begun, tests (tests rolled outside a fight, all evening), fight: null | "on" | "over", rows, told, recap, log }
 // -> { to? (the next part), act? (the first player does this), ready? (the ready check is started for the DM), nudge?, note? }
+// A step to the next part that carries a note was let go: the part's own end did not come.
 export function next(s) {
   const did = (n) => s.nudged.includes(n);
   const nudge = (name, act, note) => (did(name) ? {} : { nudge: name, act, note });
@@ -38,10 +41,13 @@ export function next(s) {
       if (s.fight) return { to: "fight" };
       if (s.tests && s.turns >= 6) return { to: "fight" };
       if (s.turns >= 16 || s.minutes >= 40) return { to: "fight", note: s.tests ? undefined : "scene: no test was rolled" };
-      if (s.turns >= 8 && !s.tests) return nudge("test", { say: "I stop and listen hard for anything moving close by. DM, what do I roll?" }, "scene: asked for a test");
+      if (s.turns >= 8 && !s.tests) return nudge("test", LISTEN, "scene: asked for a test");
       return {};
     case "fight":
-      if (s.fight === "over") return { to: "close" };
+      if (s.fight === "over") {                                            // begun before anyone rolled a test: one is asked for now
+        if (s.tests || (did("test") && s.since >= 3) || s.minutes >= 60) return { to: "close" };
+        return nudge("test", LISTEN, "fight: asked for a test after it");
+      }
       if (s.fight === "on") {
         if (s.turns >= 30 || s.minutes >= 50) return { to: "close", note: "fight: still on when the evening moved to its close" };
         if (s.turns >= 22 || s.minutes >= 35) return nudge("end", { ooc: "DM, we are short of time. Can this fight come to an end now? Let them break off or give up." }, "fight: asked for its end");
@@ -70,12 +76,14 @@ export function next(s) {
 }
 
 // Why the play stops now, or null. silent: minutes since a line went to the DM and nothing came back.
-export function stopNow({ turns, minutes, silent, errors, strangers, windows }) {
+// mute: turns in a row in which no player's head gave an answer (Claude Code logged out, the usage limit).
+export function stopNow({ turns, minutes, silent, errors, strangers, windows, mute = 0 }) {
   if (strangers.length) return `someone else came into the game: ${strangers.join(", ")}`;
   if (turns >= CAP.turns) return `${CAP.turns} DM replies`;
   if (minutes >= CAP.minutes) return `${CAP.minutes} minutes`;
   if (silent >= CAP.silent) return `no answer from the DM for ${CAP.silent} minutes`;
   if (errors >= CAP.errors) return `${errors} error replies from the DM`;
   if (windows < 2) return "fewer than two player windows answer";
+  if (mute >= CAP.mute) return "the players' heads do not answer";
   return null;
 }

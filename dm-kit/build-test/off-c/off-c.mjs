@@ -15,11 +15,11 @@
 // renamed folder under AppData into the app's private copy, where nothing else sees it. So a run is started through
 // Windows, writes to LOG, and this window only follows the log. It carries on when this window or its session ends.
 import { spawnSync } from "node:child_process";
-import { copyFileSync, existsSync, readFileSync, readdirSync, realpathSync, rmSync, statSync, statfsSync, writeFileSync } from "node:fs";
+import { copyFileSync, existsSync, readFileSync, readdirSync, realpathSync, rmSync, statSync, writeFileSync } from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { commandLine, startOutside } from "../../panel/login-edge.mjs";
-import { dmBusy, gamePrograms, gone, isBridge, isPractice, outsideRun, processes, running } from "../game-programs.mjs";
+import { dmBusy, free, gamePrograms, gb, gone, isBridge, isPractice, outsideRun, processes, running, sleep } from "../game-programs.mjs";
 import { clear, copyOver, manifestOf, state, swap, undo } from "./relocate.mjs";
 
 const SELF = fileURLToPath(import.meta.url);
@@ -46,9 +46,6 @@ export const ITEMS = [
 const TEMP = `${LOCAL}\\Temp`;
 export const LEFTOVER = /^(fa-fetch$|malus-(bridge-test-logs|spotlight-test|practice-scenes-test|engaged-test)-)/;   // tests' and art builds' own
 
-const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
-const gb = (n) => `${(n / 1e9).toFixed(2)} GB`;
-const free = (p) => { const s = statfsSync(p); return s.bavail * s.bsize; };
 const rooms = () => ["B:\\", "C:\\", "J:\\"].map((d) => { try { return `${d.slice(0, 2)} ${gb(free(d))}`; } catch { return `${d.slice(0, 2)} not there`; } }).join(", ") + " free";
 const opts = (i) => ({ leaveLink: i.link !== false });
 const drive = (i) => path.win32.parse(i.to).root;

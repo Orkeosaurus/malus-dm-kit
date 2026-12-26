@@ -18,7 +18,7 @@ const read = (...p) => readFileSync(path.join(...p), "utf8");
 function kit() {
   const dir = temp(), at = path.join(dir, "kit"), keep = path.join(dir, "keep");
   put(at, { "campaign-log.md": "No session yet", "npcs/a.md": "a card", "npcs/b.md": "b card", "panel/logs/usage.jsonl": "1\n", "books/core.pdf": "book" });
-  const root = { name: "kit", path: at, skip: (r) => r === "books", stays: (r) => r === "panel/logs/usage.jsonl" };
+  const root = { name: "kit", path: at, skip: (r) => r === "books", stays: (r, how) => how !== "gone" && r === "panel/logs/usage.jsonl" };
   return { dir, at, keep, root };
 }
 
@@ -65,15 +65,28 @@ test("a file written again with the same words is no change", () => {
   assert.deepEqual(putBack(root, keep).changed, []);
 });
 
-test("a watched folder: a new file moves out, a changed one is said to be stuck", () => {
+test("a watched folder: a new file moves out, a changed one is told as lost and holds nothing up", () => {
   const { at, keep } = kit();
   const root = { name: "data", path: at, copies: () => false };
   const s = save(root, keep);
   assert.deepEqual([s.ok, s.copied], [true, 0]);
   put(at, { "npcs/a.md": "changed since", "maps/new.webp": "map" });
   const r = putBack(root, keep);
-  assert.deepEqual([r.ok, r.added, r.stuck], [false, ["maps/new.webp"], ["npcs/a.md"]]);
+  assert.deepEqual([r.ok, r.added, r.lost, r.stuck], [true, ["maps/new.webp"], ["npcs/a.md"], []]);
   assert.equal(read(at, "npcs", "a.md"), "changed since", "it is left alone: there is nothing to put back");
+});
+
+test("an old conversation may grow or be cleared away, and a new one still moves out", () => {
+  const dir = temp(), at = path.join(dir, "chats"), keep = path.join(dir, "keep");
+  put(at, { "old.jsonl": "1\n", "older.jsonl": "1\n", "memory/note.md": "a note" });
+  const root = { name: "chats", path: at, copies: (r) => !/\.jsonl$/.test(r), stays: (r, how) => how !== "added" && /\.jsonl$/.test(r) };
+  save(root, keep);
+  writeFileSync(path.join(at, "old.jsonl"), "1\n2\n");
+  unlinkSync(path.join(at, "older.jsonl"));
+  put(at, { "new.jsonl": "1\n", "memory/note.md": "the evening's note" });
+  const r = putBack(root, keep);
+  assert.deepEqual([r.ok, r.added, r.changed, r.stayed.sort(), r.lost], [true, ["new.jsonl"], ["memory/note.md"], ["old.jsonl", "older.jsonl"], []]);
+  assert.equal(read(at, "memory", "note.md"), "a note");
 });
 
 test("a link in a folder is never followed or taken away", () => {
@@ -90,7 +103,7 @@ test("a link in a folder is never followed or taken away", () => {
 test("something writing while the records are saved stops the run", () => {
   const { at, keep, root } = kit();
   const r = save(root, keep, { copied: () => put(at, { "late.md": "late" }) });
-  assert.deepEqual([r.ok, /late\.md/.test(r.why)], [false, true]);
+  assert.deepEqual([r.ok, /late\.md/.test(r.why), /late\.md/.test(r.detail)], [false, false, true], "a file's name can hold the story: it is only in the detail");
 });
 
 test("a root that is not there is said, not invented", () => {
@@ -119,6 +132,13 @@ test("the evening plays on a copy; the original steps aside and comes back untou
   assert.deepEqual(sameWorld(at, backup), { ok: true, files: 3 });
   assert.equal(read(aside, "played", "data", "actors", "000002.ldb"), "new");
   assert.ok(!existsSync(path.join(aside, "original")));
+});
+
+test("a world with a link in it is not copied: the copy would lead to the live folder behind it", () => {
+  const { dir, at, aside, backup } = world();
+  symlinkSync(path.join(dir, "j"), path.join(at, "link"), "junction");
+  const c = toCopy(at, aside, backup);
+  assert.deepEqual([c.ok, /link/.test(c.why), existsSync(backup), JSON.parse(read(at, "world.json")).title], [false, true, false, "Malus"]);
 });
 
 test("a stop at any step of the swap is put right by going back", () => {
@@ -165,7 +185,11 @@ test("an evening that goes well walks through every part with one line at the st
   assert.equal(next(at("scene", { turns: 6, tests: 1 })).to, "fight");
   assert.equal(next(at("scene", { turns: 2, fight: "on" })).to, "fight", "a fight that comes by itself is taken");
   assert.deepEqual(next(at("fight", { turns: 9, fight: "on" })), {});
-  assert.equal(next(at("fight", { turns: 12, fight: "over" })).to, "close");
+  assert.equal(next(at("fight", { turns: 12, fight: "over", tests: 1 })).to, "close");
+  const late = next(at("fight", { turns: 12, fight: "over", tests: 0 }));
+  assert.ok(late.act.say && !late.to, "a fight that came before any test: one is asked for after it");
+  assert.deepEqual(next(at("fight", { turns: 13, since: 1, fight: "over", tests: 0, nudged: [late.nudge] })), {});
+  assert.equal(next(at("fight", { turns: 15, since: 3, fight: "over", tests: 0, nudged: [late.nudge] })).to, "close");
   assert.ok(ENTER.close.ooc);
   assert.equal(next(at("close", { turns: 2, rows: 4 })).to, "award");
   assert.deepEqual(next(at("close", { turns: 2, rows: 4, idle: false })), {}, "never while the DM is still writing");
@@ -221,12 +245,13 @@ test("a gone table, a silent DM and a full evening stop the play", () => {
   assert.match(stopNow({ ...ok, errors: 3 }), /error/);
   assert.match(stopNow({ ...ok, strangers: ["Riki"] }), /Riki/);
   assert.match(stopNow({ ...ok, windows: 1 }), /window/);
+  assert.match(stopNow({ ...ok, mute: 6 }), /heads do not answer/);
 });
 
 // ---------- the report ----------
 const turn = (o) => ({ mode: "campaign", kind: "player", model: "claude-sonnet-5-5", t: 10, total_cost_usd: 0.05, ...o });
 const good = () => ({
-  parts: PARTS.filter((p) => p !== "done").map((p) => ({ part: p, turns: 5, minutes: 6 })), notes: [], stopped: null,
+  parts: PARTS.filter((p) => p !== "done").map((p) => ({ part: p, turns: 5, minutes: 6 })), missed: [], notes: [], errors: ["Miri +33 (for Hans Secretname): refused"], unanswered: 1, stopped: null,
   history: [{ role: "player", text: "(Good evening)", t: 1 }, { role: "dm", text: "The Innkeeper Hans Secretname bows.", t: 9, began: 2 },
     { role: "roll", text: "Perception 12", t: 20 }, { role: "dm", text: "told", t: 30, began: 21 }],
   usage: [turn({}), turn({ kind: "roll" }), { mode: "campaign", kind: "hand:quiet", model: "claude-haiku-5-5", t: 11 }, { mode: "campaign", kind: "gate", model: "claude-haiku-5-5", t: 12 }],
@@ -243,6 +268,8 @@ test("each thing that can go wrong is told by its own check", () => {
   assert.deepEqual(w((g) => { g.usage.push(turn({ kind: "fight:roll", model: "claude-haiku-5-5" })); }), ["model"]);
   assert.deepEqual(w((g) => { g.usage.push({ mode: "campaign", kind: "roll:tell", model: "claude-haiku-5-5" }); }), ["model"]);
   assert.deepEqual(w((g) => { g.usage.push({ mode: "tutorial", kind: "player", model: "claude-sonnet-5-5" }); }), ["mode"]);
+  assert.deepEqual(w((g) => { g.usage.push({ mode: "tutorial", kind: "tastes", model: "claude-haiku-5-5" }); }), [], "a read left over from the sandbox is no reply");
+  assert.deepEqual(w((g) => { g.missed = ["start"]; }), ["parts"]);
   assert.deepEqual(w((g) => { g.history.push({ role: "error", text: "stopped" }); }), ["errors"]);
   assert.deepEqual(w((g) => { g.rolls = 0; }), ["test"]);
   assert.deepEqual(w((g) => { g.fight = null; }), ["fight"]);
@@ -272,18 +299,18 @@ test("the report tells nothing of the story", () => {
 // The DM here answers every line after 20 s; it opens a ready check on its 4th reply, starts a fight when attacked, ends it six
 // replies later, proposes XP on its second closing reply and writes its records after the award.
 function madeUp({ dead = false, noXp = false } = {}) {
-  let t = 1000, busyUntil = 0, owes = false, dm = 0, part = "", ready = null, fightAt = null, fight = false, rows = [], closed = 0, wrote = false, told = false;
+  let t = 1000, busyUntil = 0, owes = false, dm = 0, part = "", ready = null, fightAt = null, fight = false, rows = [], closed = 0, wrote = false;
   const history = [], xp = { "Gundrik G": 10, "Miri S": 20 }, pressed = new Set(), seen = { A: [], B: [] }, approvals = [];
   const tell = (role, text) => { history.push({ role, text, t }); if (role === "dm") for (const s of Object.values(seen)) s.push(text); };
   const hearLine = (text) => { if (dead) return; tell("player", text); if (!owes) { owes = true; busyUntil = t + 20; } if (/draw my weapon/.test(text)) fightAt = dm; if (/end the session/.test(text)) closed = dm; };
   const step = () => {
     if (!owes || t < busyUntil) return;
     owes = false; dm++;
-    tell("dm", `reply ${dm}`);
+    tell("dm", `reply ${dm}${approvals.length ? ": 100 XP for Gundrik" : ""}`);
     if (dm === 4) ready = { session: true, open: true };
     if (fightAt !== null) { fight = dm < fightAt + 6; }
     if (closed && dm >= closed + 2 && !noXp && !approvals.length) rows = [{ id: 1, kind: "xp", pc: "Gundrik", amount: 100 }, { id: 2, kind: "xp", pc: "Miri", amount: 75 }];
-    if (approvals.length) { told = true; wrote = true; }
+    if (approvals.length) wrote = true;
   };
   const io = {
     now: () => t, sleep: async (n) => { t += n; step(); }, random: () => 0.5,
@@ -302,9 +329,9 @@ function madeUp({ dead = false, noXp = false } = {}) {
     readyCheck: async () => { ready = { session: true, open: true }; },
     awards: async () => ({ rev: 1, rows }),
     approve: async (v) => { approvals.push(v.rev); for (const r of rows) xp[r.pc === "Miri" ? "Miri S" : "Gundrik G"] += r.amount; rows = []; hearLine("[XP: approved]"); return { ok: true, failed: [] }; },
-    files: () => ({ log: wrote, agreement: true, previously: wrote ? 70 : 0 }), told: () => false,
+    files: () => ({ log: wrote, agreement: true, previously: wrote ? 70 : 0 }), stopAsked: () => false,
   };
-  return { io, approvals, history, saw: () => ({ told }) };
+  return { io, approvals, history };
 }
 const two = [{ login: "A", pc: "Gundrik G" }, { login: "B", pc: "Miri S" }];
 
@@ -314,6 +341,8 @@ test("the loop plays an evening from hello to the recap and approves once", asyn
   assert.deepEqual(f.parts.map((p) => p.part), PARTS.filter((p) => p !== "done"));
   assert.deepEqual([f.fight, f.xp.told, m.approvals.length], ["over", true, 1]);
   assert.ok(f.rolls >= 1);
+  assert.deepEqual([f.missed, f.errors], [[], []]);
+  assert.ok(f.xp.to > f.xp.from);
   assert.deepEqual([f.xp.before, f.xp.held, f.xp.after], [{ "Gundrik G": 10, "Miri S": 20 }, { "Gundrik G": 10, "Miri S": 20 }, { "Gundrik G": 110, "Miri S": 95 }]);
   assert.deepEqual(f.xp.rows.map((r) => r.pc), ["Gundrik G", "Miri S"]);
   assert.equal(f.history.length, m.history.length, "nothing said at the table is missed");
@@ -331,15 +360,30 @@ test("without a proposal nothing is approved and the evening still ends", async 
   assert.equal(m.approvals.length, 0);
   assert.ok(!f.parts.some((p) => p.part === "award"));
   assert.ok(f.notes.some((n) => /no XP was proposed/.test(n)));
+  assert.deepEqual(f.missed, ["close", "records"], "the made-up DM writes its records after the award");
 });
 
 test("a word from outside stops the evening, and one that breaks still tells what it saw", async () => {
   const m = madeUp();
   let asked = 0;
-  assert.equal((await evening({ ...m.io, told: () => ++asked > 20 }, two)).stopped, "asked to stop");
+  assert.equal((await evening({ ...m.io, stopAsked: () => ++asked > 20 }, two)).stopped, "asked to stop");
   const f = await evening({ ...madeUp().io, awards: async () => { throw new Error("gone"); }, files: () => { throw new Error("no such folder"); } }, two);
-  assert.match(f.stopped, /it broke: no such folder/);
+  assert.deepEqual([f.stopped, /no such folder/.test(f.errors[0])], ["the rehearsal's own code broke", true]);
   assert.ok(f.history.length > 20);
+});
+
+test("heads that never answer stop the evening, and a refused Approve is told without its reason", async () => {
+  const mute = await evening({ ...madeUp().io, turn: async () => ({ action: { wait: 1 }, why: "no answer: logged out" }) }, two);
+  assert.match(mute.stopped, /heads do not answer/);
+  const f = await evening({ ...madeUp().io, approve: async () => ({ ok: false, error: "Miri +33 (for the cellar): not a step of 5" }) }, two);
+  assert.ok(f.notes.includes("award: Approve was refused"));
+  assert.ok(!f.notes.some((n) => /cellar/.test(n)) && f.errors.some((n) => /cellar/.test(n)));
+});
+
+test("a reply in two pieces is one reply", async () => {
+  const m = madeUp(), whole = await evening(m.io, two), n = madeUp(), state = n.io.state;
+  const f = await evening({ ...n.io, state: async (since) => { const s = await state(since); return { ...s, history: s.history.flatMap((e) => (e.role === "dm" ? [e, { ...e, follows: true }] : [e])) }; } }, two);
+  assert.equal(f.parts.reduce((a, p) => a + p.turns, 0), whole.parts.reduce((a, p) => a + p.turns, 0));
 });
 
 test("the players' heads answer by line, and a broken ask is an error, not a hang", async () => {
@@ -348,6 +392,8 @@ test("the players' heads answer by line, and a broken ask is an error, not a han
   assert.deepEqual((await h.ask("turn", { login: "A", seen: ["hello"] })).action, { wait: 1 });
   await assert.rejects(h.ask("turn", { login: "nobody" }), /nobody/);
   h.close();
+  const dying = heads(process.execPath);                              // node cannot read heads.py: gone at once: every ask is an error, and the run lives on
+  await Promise.all([1, 2, 3].map(() => assert.rejects(dying.ask("turn", { login: "A", seen: ["x".repeat(200000)] }))));
 });
 
 test("what the DM wrote is read off the files", () => {

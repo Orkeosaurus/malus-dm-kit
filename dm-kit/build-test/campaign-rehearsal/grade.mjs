@@ -17,11 +17,13 @@ export function grade(f) {
   const { rows, before, held, after, told } = f.xp;
   const breaks = f.findings.filter((x) => x.weight === "break");
   return [
-    { id: "parts", ok: !f.stopped && ends.every((p) => had.includes(p)), what: "the evening went through all its parts", got: f.stopped ?? had.join(", ") },
-    { id: "mode", ok: !f.usage.some((u) => u.mode === "tutorial"), what: "every reply was the campaign's, none the sandbox's" },
+    { id: "parts", ok: !f.stopped && !f.missed.length && ends.every((p) => had.includes(p)), what: "every part of the evening came to its end",
+      got: f.stopped ?? (f.missed.length ? `let go without it: ${f.missed.join(", ")}` : had.join(", ")) },
+    { id: "mode", ok: !f.usage.some((u) => u.mode === "tutorial" && (DM_KINDS.test(u.kind) || TABLE_KINDS.test(u.kind))), what: "every reply was the campaign's, none the sandbox's" },
     { id: "model", ok: dm.length > 0 && !small.length, what: "the DM's replies, fights, rolls and nudges came from Sonnet", got: [...new Set(small.map((u) => `${u.kind} ${u.model}`))].join(", ") || `${dm.length} replies` },
     { id: "errors", ok: !f.history.some((e) => e.role === "error"), what: "no error in place of a reply", got: f.history.filter((e) => e.role === "error").length },
-    { id: "test", ok: f.rolls > 0, what: "a player rolled a test and the DM told it", got: f.rolls },
+    { id: "unanswered", ok: null, what: "lines the DM left without a reply for two minutes", got: f.unanswered },
+    { id: "test", ok: f.rolls > 0, what: "a player rolled a test outside the fight and the DM told it", got: f.rolls },
     { id: "fight", ok: f.fight === "over", what: "a fight began and ended", got: f.fight ?? "none" },
     { id: "xp-asked", ok: rows.length > 0, what: "the DM proposed XP at the close", got: rows.length },
     { id: "xp-held", ok: !rows.length || Object.keys(before).every((pc) => held[pc] === before[pc]), what: "nothing was on a sheet before Approve" },
