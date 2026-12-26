@@ -27,8 +27,9 @@ are the readings behind his "fix the issues", and the report told him the five i
 - While it is owed and the table is live, a short block goes on top of the DM's prompt: session zero is not finished,
   what is still missing, no scene and no session-start ready check until it is written, ask one question of each player by
   name, ask again what nobody answered, write down what is settled.
-- The session-start ready check is refused by code while it is owed, whoever starts it. The DM gets the reason; the
-  Gamemaster's button says it in a line.
+- The DM's own session-start ready check is refused by code while it is owed, with the reason (a check after a break is
+  not). The Gamemaster's button still gathers the table; when that check closes the DM is sent to session zero, not to
+  the opening.
 - Only in campaign mode. The sandbox and the tutorial have no session zero.
 - Code never writes the agreement: the players' words do, through the DM.
 
