@@ -350,12 +350,19 @@ def last_question(text):
 
 
 # ---------- job: the quiet check ----------
-def quiet_prompt(history, minutes, held_chat=(), n=8, cut=300):
+def unanswered_question(history):
+    """The question the DM's last reply ended on, while nobody has typed or rolled since; else None."""
+    pub = public_entries(history)
+    return last_question(pub[-1]["text"]) if pub and pub[-1]["role"] == "dm" else None
+
+
+def quiet_prompt(history, minutes, held_chat=(), n=8, cut=300, again=False):
+    """again: this silence was looked at before, and left alone."""
     pub = public_entries(history)
     lines = [line_of(e, cut) for e in pub[-n:]]
-    last_dm = next((e["text"] for e in reversed(pub) if e["role"] == "dm"), "")
-    asked = last_question(last_dm) if pub and pub[-1]["role"] == "dm" else None
-    parts = [f"The table has been quiet for {minutes} minutes.", "", "The last public lines, oldest first:"]
+    asked = unanswered_question(history)
+    parts = [f"The table has been quiet for {minutes} minutes." +
+             (" You looked at this silence before and left it alone." if again else ""), "", "The last public lines, oldest first:"]
     parts += lines or ["(none yet)"]
     if held_chat:
         parts += ["", "Table chat the players typed to each other meanwhile:"]

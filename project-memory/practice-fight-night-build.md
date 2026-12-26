@@ -14,8 +14,8 @@ pictures and "Fix what the campaign rehearsal found" (told to message this threa
 session in J:\Malus\repos\malus-dm-kit (the clone's new place), sync, restart the bridge (it imports practice_checks.py) and run
 the command below. What breaks is filed as issues, nothing is fixed or placed there.
 
-**The one command:** `node dm-kit/build-test/guide-room/fight-night.mjs --scenario melee,scatter,surprise,off-hand,misfire
---cap 150 --seed 26` (the Sonnet DM, not the fight desk; `--desk` for the desk). 60 DM turns are about 36 min and $1.85
+**The one command:** `node dm-kit/build-test/guide-room/fight-night.mjs --scenario melee,death-fate,scatter,surprise,off-hand,misfire
+--cap 150 --seed 26` (#138's thread waits to hear how death-fate went) (the Sonnet DM, not the fight desk; `--desk` for the desk). 60 DM turns are about 36 min and $1.85
 at list price; a run is 45 turns at most.
 
 **Fixed in the night's checks (false faults since the 12-15 night):** a `> Heal:` line stopped the whole "lines" check;

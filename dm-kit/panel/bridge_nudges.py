@@ -70,9 +70,7 @@ class NudgesPart:
             hist = list(self.state["history"])
             ql = self.quiet_list
             pushes, used = (list(ql["pushes"]), list(ql["used"])) if ql else ([], [])
-        with self.ev_lock:
-            held = [(W.who_name(e.get("author")), e.get("text") or "") for e in self.events
-                    if e.get("kind") == "chat" and not e.get("machine")]
+        held = self._held_chat()
         present = self._pc_names()
         counts = RD.spotlight(hist, present)
         pub = TH.public_entries(hist)
@@ -81,7 +79,8 @@ class NudgesPart:
         if not counts and not free:
             return self._nudge_today(p, "nobody to ask and no push left", direct=True)
         waiting = RD.unanswered(hist, getattr(self, "nudge_last", None))
-        prompt = RD.nudge_prompt(p.get("minutes") or c["quiet_minutes"], RD.exchanges_text(hist, RD.NUDGE_EXCHANGES),
+        mins = self._silent_minutes(c)
+        prompt = RD.nudge_prompt(mins, RD.exchanges_text(hist, RD.NUDGE_EXCHANGES),
                                  held, counts, asked, pushes, used, waiting)
         self._begin_turn("nudgedesk", None)
         how, out, ms, rec, ans, v, to = "bad", "no answer", 0, {}, None, None, None
@@ -117,7 +116,7 @@ class NudgesPart:
                 else:
                     what = f"asked {to} a question"
                 self.nudge_last = {"pc": to, "t": time.time()}  # not asked again until they answer
-                entry = dict(RD.told_entry([f"The table had gone quiet for {p.get('minutes') or c['quiet_minutes']:g} "
+                entry = dict(RD.told_entry([f"The table had gone quiet for {mins:g} "
                                             f"minutes: the desk {what}."], out), job="nudge")
                 with self.lock:
                     self.roll_told.append(entry)
@@ -133,6 +132,8 @@ class NudgesPart:
         if how == "quiet":
             self.sched.last_turn = p["prev"]            # no turn was sent: alerts aren't held back by one
         self._end_turn("nudgedesk", c)
+        if how == "quiet":
+            self.sched.look_again(time.time())          # and it is looked at again (#142)
         B._append(B.ALERT_LOG, f"{self.mode}: quiet-table nudge (desk): {how} ({str(out)[:120]})")
         if how == "dm":
             self.inbox.put(("quiet", ""))               # the DM gets today's nudge prompt and decides
@@ -141,11 +142,15 @@ class NudgesPart:
 
     def nudge_now(self):
         """The PC test's quiet timer (POST /rolldesk {mode, nudge: true}): the lull's nudge goes now, the way tick sends
-        it: "desk" (the roll desk), "hand" (the table hand's check) or "dm"."""
+        it: "desk" (the roll desk), "hand" (the table hand's check) or "dm" (a silent fight's, and no desk or hand)."""
         now, c = time.time(), B.cfg()
         prev = self.sched.last_turn
+        told = self._silence_nudge(now)
         self.sched.fired("quiet", now)
-        p = {"t": now, "prev": prev, "minutes": c["quiet_minutes"]}
+        if told:
+            self.inbox.put(("quiet", told))
+            return "dm"
+        p = {"t": now, "prev": prev}
         if self.nudge_desk_on():
             self.inbox.put(("nudgedesk", p))
             return "desk"

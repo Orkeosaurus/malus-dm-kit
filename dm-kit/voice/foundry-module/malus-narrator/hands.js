@@ -160,6 +160,7 @@ async function tellEnded(c, u, pc, how) {
   const mode = sceneMode(c.scene);
   const F = globalThis.MalusFight;
   if (F?.quiet) { F.lines = [...(F.lines ?? []), { at: now(), mode, text }].slice(-30); return; }   // a PC step's scripted fight: no DM turn
+  await globalThis.MalusHand?.flush?.();   // the bridge knows whose turn it is before the DM's prompt is made (#141)
   try {
     await fetch(BRIDGE + "/say", { method: "POST", headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ text, kind: "roll", mode }) });

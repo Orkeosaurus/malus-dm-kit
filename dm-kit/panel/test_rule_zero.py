@@ -292,6 +292,44 @@ class TestQuestions(unittest.TestCase):
         self.assertEqual(self.asked("The crows are quiet, and Marten turns away, but he can't see the gate."),
                          ["The crows are quiet", "Marten turns away"])
 
+    def test_who_is_in_melee_with_whom_is_not_asked(self):
+        for text in ("Marten is in melee with the big goblin, and Ysolde with the other two.", "Ysolde is still toe to toe with the archer.",
+                     "Marten stands locked with the leader in the doorway.", "Ysolde and Marten are both Engaged with Goblin 2.",
+                     "The leader is engaged with Marten.", "You are still in melee with it, Marten.", "Marten and the goblin are locked in melee.",
+                     "Ysolde is out of melee.", "That leaves Marten in melee with the leader."):
+            self.assertEqual(self.asked(text), [], text)
+        for text in ("Marten closes to melee with the leader.", "Marten fights his way to the door.", "Ysolde locks the door.",
+                     "Marten faces the leader.", "Marten is engaged to the miller's daughter.", "Ysolde leaves the melee.",
+                     "Marten leaves the bandit locked in the cellar."):
+            self.assertEqual(self.asked(text), [text[:-1]], text)
+        self.assertEqual(self.asked("Marten swings at the goblin and is in melee with it."), ["Marten swings at the goblin"])
+
+    def test_a_test_or_an_answer_still_owed_is_not_asked(self):
+        for text in ("Ysolde still owes her Climb test.", "Marten, you still owe me that Cool test.", "We are still waiting on Marten's Cool test.",
+                     "Ysolde's Climb is still owed.", "There is still a Cool test open for Marten.", "Before that, Marten has his Cool test to make.",
+                     "Marten's test comes first.", "Marten still has to pass that test.", "Marten owes the guard an answer."):
+            self.assertEqual(self.asked(text), [], text)
+        for text in ("Ysolde owes the innkeeper three shillings.", "Marten is still owed three shillings.", "Marten passes the test.", "They test the rope.", "Marten tests the first rung.",
+                     "Marten rolls his shoulders.", "Marten hurries to take the test.", "Ysolde first tightens her straps for the test.",
+                     "Marten still frets about the test."):
+            self.assertEqual(self.asked(text), [text[:-1]], text)
+
+    def test_what_a_player_still_has_to_decide_is_not_asked(self):
+        for text in ("Ysolde still has to say whether she goes in.", "Marten has yet to choose a side.", "Marten decides whether he takes the coin.",
+                     "It is up to Ysolde whether the gate opens.", "The lamp is Marten's to give or keep.", "For Marten: the lamp, keep it or hand it over.",
+                     "That leaves Ysolde with the choice of the door.", "Still to settle: Ysolde and the door, Marten and the lamp.",
+                     "What Ysolde does about the door is still open.",
+                     "Three things are open: whether Ysolde goes in, what Marten does with the lamp, and which way they take.",
+                     "Ysolde: which door she takes.\nMarten: what becomes of the lamp."):
+            self.assertEqual([w for w in self.asked(text) if "Three things" not in w], [], text)
+        for text in ("Marten decides to leave.", "Marten decides that the coin is false.", "Ysolde chooses the left door.",
+                     "Marten makes his choice.", "Ysolde says what she thinks of him.", "What Marten wants is gold.", "Marten leaves the lamp with the guard.",
+                     "Marten has a score to settle.", "Marten has a daughter to think about.",
+                     "Marten chooses which goblin to face: the big one.", "For Marten: a nod at the smith.", "Ysolde is up to the gate in three strides."):
+            self.assertEqual(self.asked(text), [text[:-1]], text)
+        for text in ("For Marten: he nods and goes in.", "And Marten: he shrugs at the smith.", "For Ysolde: she bars the door behind them."):
+            self.assertTrue(self.asked(text), text)
+
     def test_numbers_run_through_the_reply(self):
         rows = Z.questions(Z.pieces("Ysolde nods. The rain falls.\n\nMarten spits, and the crow laughs.", PARTY))
         self.assertEqual([(n, x.n, x.piece.n) for n, x in rows.items()], [(1, 1, 1), (2, 2, 2), (3, 3, 3), (4, 4, 3)])
@@ -880,7 +918,7 @@ class TestInstructions(unittest.TestCase):
         t = Z.system_text()
         for k in Z.KINDS:
             self.assertIn(f"  - {k}: ", t)
-        self.assertLess(len(t), 6000)
+        self.assertLess(len(t), 6500)
         examples = list(self.examples(Z.TEXT_PATH))
         self.assertGreater(len(examples), 5)
         for rows, lines in examples:                                             # answers the code can read, one a question
@@ -1035,6 +1073,40 @@ class TestTrial(unittest.TestCase):
         self.assertEqual([r["what"] for r in rows], ["night", "night", "planted"])
         s = T.summary(rows)
         self.assertEqual((s["planted"]["caught"], s["planted_held_out"]["caught"], s["clean"]["cut"]), (1, 1, 0))
+
+    def test_a_rehearsals_evening_is_read_again_by_time_alone(self):
+        t0 = time.mktime((2026, 1, 2, 3, 4, 0, 0, 0, -1))
+        clock = lambda s: time.strftime("%H:%M:%S", time.localtime(t0 + s))
+        said = {20: "Ysolde walks to the well.", 40: "Ysolde sings.", 60: "Ysolde nods.", 80: "Ysolde weeps.", 95: "Ysolde sneezes."}
+        cut = lambda s: [{"kind": "acts", "who": "Ysolde", "before": said[s], "after": ""}]
+        log = [{"t": t0 + s, "mode": "campaign", "what": "reply", "did": "cut" if s in (20, 40) else "read", "before": said[s],
+                **({"cuts": cut(s)} if s in (20, 40) else {})} for s in said]
+        with tempfile.TemporaryDirectory() as d:
+            os.makedirs(os.path.join(d, "played", "kit", "panel", "logs"))
+            with open(os.path.join(d, "STORY - facts.json"), "w", encoding="utf-8") as f:
+                json.dump({"t0": t0, "events": [], "history": [{"role": "player", "t": t0 + 5, "text": "[As Ysolde, played by Kim] I wait."},
+                                                              {"role": "dm", "t": t0 + 6, "text": "x", "private": True}],
+                           "actions": [{"t": t0 + 30, "login": "Kim", "pc": "Ysolde", "action": {"move": {"to": "the well"}}, "result": "moved"}]}, f)
+            with open(os.path.join(d, "played", "kit", "panel", "logs", "rule-zero.log"), "w", encoding="utf-8") as f:
+                f.write("\n".join(json.dumps(x) for x in [{**log[0], "t": t0 - 9}, {**log[0], "mode": "tutorial"},
+                                                          {**log[0], "what": "blow lines"}, *log]))
+            e = T.load_evening(d, PARTY)
+        self.assertEqual(([x["t"] - t0 for x in e["log"]], [x["role"] for x in e["items"]], e["party"][0]["player"]),
+                         (sorted(said), ["player", "hand"], "Kim"))
+        # what the readers find now: the first cut no more, the second still, the third at last; the last is nobody's mark
+        now = {"walks": "OK", "sings": slip(1, "acts", "Ysolde"), "nods": slip(1, "acts", "Ysolde"), "weeps": "OK", "sneezes": slip(1, "acts", "Ysolde")}
+        marks = {"wrong": [clock(20)], "right": [clock(40)], "missed": [clock(62), clock(80), clock(300)]}
+        ask = lambda prompt, seconds: ([next(a for w, a in now.items() if w in prompt.rsplit("1 |", 1)[-1])], 700, None)
+        rows = list(T.evening_rows(e, marks, ask, times=3, need=1))
+        self.assertEqual([(r["mark"], r["then"], r["now"], r["same"], r["ok"]) for r in rows],
+                         [("wrong", True, 0, 0, True), ("right", True, 3, 3, True), ("missed", False, 3, 0, True),
+                          ("missed", False, 0, 0, False), (None, False, 3, 0, None)])
+        lines, ok = T.evening_report("an evening", marks, rows)
+        self.assertFalse(ok)
+        self.assertEqual([x[:4] for x in lines[1:]], ["PASS", "PASS", "PASS", "FAIL", "INFO", "FAIL"])
+        self.assertIn(clock(300), lines[-1])
+        self.assertNotRegex("\n".join(lines), r"(?i)ysolde|walks|sings|well|nods|weeps|sneezes")
+        self.assertTrue(T.evening_report("an evening", {}, rows[:3])[1])
 
     def test_a_tutorial_runs_words_are_never_shown(self):
         mark = {"run": "2026-01-02_0304/1", "hash": T.mark_hash("She sings."), "kind": "acts"}

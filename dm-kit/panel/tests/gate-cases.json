@@ -1,5 +1,5 @@
 {
- "note": "The gatekeeper's case file (brief project-files/briefs/haiku-gatekeeper.md, issue #35): lines of the kinds seen in the playtest of 2026-11-20, each with its right verdict, names changed (never a real player or character, never a whisper). door: ic = typed as the character, ooc = table chat or wholly in (brackets). owner: the line came from the table's own login. A DO from a login that isn't the table's own becomes HELP after code's checks. test_gate.py checks the file; tests/run_gate_cases.py runs it against the real gate on the PC: no DM line may get HELP, CLERK, DO or TALK, and at most one help line in five may go to the DM.",
+ "note": "The gatekeeper's case file (brief project-files/briefs/haiku-gatekeeper.md, issue #35): lines of the kinds seen in the playtest of 2026-11-20, each with its right verdict, names changed (never a real player or character, never a whisper). door: ic = typed as the character, ooc = table chat or wholly in (brackets). The last fourteen (2026-12-26) are the kinds the campaign rehearsal found held, in invented words; others: the other player is Dana, who plays Brakka. owner: the line came from the table's own login. A DO from a login that isn't the table's own becomes HELP after code's checks. test_gate.py checks the file; tests/run_gate_cases.py runs it against the real gate on the PC: no DM line may get HELP, CLERK, DO or TALK, and at most one help line in five may go to the DM.",
  "cases": [
   {
    "line": "how do i attack him",
@@ -572,6 +572,141 @@
    "who": "Kim",
    "pc": "Ysolde",
    "owner": false
+  },
+  {
+   "line": "wait whose go is it now",
+   "door": "ooc",
+   "verdict": "DM",
+   "who": "Kim",
+   "pc": "Ysolde",
+   "owner": false,
+   "last_dm": "The bandit swings his club at you and misses by a hair. Ysolde, what do you do?",
+   "note": "asks whose turn it is: straight through"
+  },
+  {
+   "line": "am i up?",
+   "door": "ooc",
+   "verdict": "DM",
+   "who": "Kim",
+   "pc": "Ysolde",
+   "owner": false,
+   "last_dm": "The bandit swings his club at you and misses by a hair. Ysolde, what do you do?",
+   "note": "asks whose turn it is: straight through"
+  },
+  {
+   "line": "so what are we meant to do now",
+   "door": "ooc",
+   "verdict": "DM",
+   "who": "Kim",
+   "pc": "Ysolde",
+   "owner": false,
+   "last_dm": "The bandit's club cracks against the door frame. Two more come round the cart.",
+   "note": "a question is never TALK"
+  },
+  {
+   "line": "not sure what i should be doing here",
+   "door": "ooc",
+   "verdict": "DM",
+   "who": "Kim",
+   "pc": "Ysolde",
+   "owner": false,
+   "last_dm": "The bandit's club cracks against the door frame. Two more come round the cart.",
+   "note": "a question is never TALK"
+  },
+  {
+   "line": "so which of those does my roll get me",
+   "door": "ooc",
+   "verdict": "DM",
+   "who": "Kim",
+   "pc": "Ysolde",
+   "owner": false,
+   "last_dm": "The clerk's ledger lies open: you may learn who paid, or when, or where the crate went.",
+   "note": "a question is never TALK"
+  },
+  {
+   "line": "do i need to roll something or",
+   "door": "ooc",
+   "verdict": "DM",
+   "who": "Kim",
+   "pc": "Ysolde",
+   "owner": false,
+   "last_dm": "The lock is stiff and old.",
+   "note": "a question is never TALK"
+  },
+  {
+   "line": "mine was the bit with the ferryman, that was great",
+   "door": "ooc",
+   "verdict": "DM",
+   "who": "Kim",
+   "pc": "Ysolde",
+   "owner": false,
+   "last_dm": "The night ends there. What did each of you like best?",
+   "note": "an answer to what the DM asked the table is never TALK"
+  },
+  {
+   "line": "no thats everything from me, all good",
+   "door": "ooc",
+   "verdict": "DM",
+   "who": "Kim",
+   "pc": "Ysolde",
+   "owner": false,
+   "last_dm": "> (OOC) Before we close: is there anything any of you still wants to say or ask?",
+   "note": "an answer to what the DM asked the table is never TALK"
+  },
+  {
+   "line": "grim is fine but no harm to children please",
+   "door": "ooc",
+   "verdict": "DM",
+   "who": "Kim",
+   "pc": "Ysolde",
+   "owner": false,
+   "last_dm": "Before we begin: how dark should this get, and is there anything you never want to see?",
+   "note": "an answer to what the DM asked the table is never TALK"
+  },
+  {
+   "line": "can we stop here for tonight, im tired",
+   "door": "ooc",
+   "verdict": "DM",
+   "who": "Kim",
+   "pc": "Ysolde",
+   "owner": false,
+   "note": "asks to stop: straight through"
+  },
+  {
+   "line": "i need five minutes",
+   "door": "ooc",
+   "verdict": "DM",
+   "who": "Kim",
+   "pc": "Ysolde",
+   "owner": false,
+   "note": "asks to stop: straight through"
+  },
+  {
+   "line": "haha nice one",
+   "door": "ooc",
+   "verdict": "TALK",
+   "who": "Kim",
+   "pc": "Ysolde",
+   "owner": false,
+   "last_dm": "The night ends there. What did each of you like best?",
+   "note": "short chatter after a question stays TALK"
+  },
+  {
+   "line": "that was so close lol",
+   "door": "ooc",
+   "verdict": "TALK",
+   "who": "Kim",
+   "pc": "Ysolde",
+   "owner": false
+  },
+  {
+   "line": "Brakka you owe me a pint",
+   "door": "ooc",
+   "verdict": "TALK",
+   "who": "Kim",
+   "pc": "Ysolde",
+   "owner": false,
+   "note": "one player to another"
   }
  ]
 }

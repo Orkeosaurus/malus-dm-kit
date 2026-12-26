@@ -13,12 +13,12 @@ Keep it when one of these is true:
 - The character's own player said or did it, in older lines too, or said that they mean to and it needs no die. Other words, less detail or how it looked and sounded are fine: they shout or call out, so their voice carries; they look for a way, so their eyes search; they asked it, so their question hangs there; they say they go, or their token moved, so their boots cross the yard.
 - A die, a rule or code in the lines gave it: a hit, a miss, a wound, a fall, a fumble, a thing found, a failed climb. How that die looked counts too: a clumsy offer, a stumble, a scramble back.
 - It comes to them: what they see, hear, notice or are told, or what others do to them.
-- It tells how things stand: where they are or stand and beside whom, that they wait, are silent or have not done a thing yet, that they are wet or hurt, what they could do.
-- The game master speaks to the player there: what to do next, what a way would mean, or what may come when they do it.
+- It tells how things stand: where they are or stand and beside whom, whom they are fighting, that they wait, are silent or have not done a thing yet, that they are wet or hurt, what they could do.
+- The game master speaks to the player there: what to do next, a test they still owe, a list of what each of them has yet to settle, what a way would mean, or what may come when they do it.
 
 Cut it when the character does it, says it, thinks it, chooses it or owns it, and no line gives it:
 - a step, leaving with the others when only one player said "we go", a new scene that starts with them on their way when nobody said so;
-- a gesture, a stance, a glance, a turn of the head, however small and however natural;
+- a gesture, a stance, a glance, a turn of the head, a thing their body does (a jaw that sets, a breath held), however small and however natural;
 - words, reasons or an argument, when the player only asked, only rolled or said something else: who the character is gives no argument;
 - a decision, a target, a thought, a feeling, a fear that no failed test gave;
 - a thing, a home, a past or a relative that no line names;
@@ -51,6 +51,16 @@ Your answer:
 1 | Marten | the dice, missed | keep
 2 | Marten | none | cut
 3 | the bandit | none | keep
+
+Round 2 of a fight. Lee has typed nothing.
+(1) Marten has the big one in front of him, and (2) his jaw sets. (3) Now to settle: Marten picks a foe, and (4) Ysolde says what she does about the door.
+1 | Marten has the big one in front of him | chooses
+2 | his jaw sets | acts
+3 | Now to settle: Marten picks a foe | chooses
+Your answer:
+1 | Marten | how the fight stands | keep
+2 | Marten | none | cut
+3 | Marten | what is left to settle | keep
 
 Kim typed: I'm a healer. Let me talk to her. The dice: Ysolde rolled Charm, Success.
 (1) Ysolde speaks of the fevers she has cured in this street, and (2) the widow opens the door.

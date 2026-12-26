@@ -794,8 +794,25 @@ OPEN = re.compile(r"^(?:no|nobody|nothing|none)\b|^not\b(?![^,]*,)|\bbeing resol
                   r"\brolled\b(?!\s+(?:the|his|her|their|out|over|down|up|off)\b(?!\s+(?:dic?e|test)\b))|"
                   r"\bround (?:\d|one|two|three|four|five)\b|\bin (?:the|this|next) round\b|"
                   r"\b(?:used|spent) (?:his|her|their|your) (?:Action|Move)\b", re.I)
-RULED = re.compile(r"\bis (?:still |now )?(?:Surprised|Prone|Stunned|Engaged|Entangled|Unconscious|Broken|Fatigued|Bleeding|"
-                   r"Blinded)\b|\b(?:drops|falls|goes|lands) Prone\b")
+RULED = re.compile(r"\b(?:is|are) (?:still |now |both )*(?:Surprised|Prone|Stunned|Engaged|Entangled|Unconscious|Broken|Fatigued|"
+                   r"Bleeding|Blinded)\b|\b(?:drops|falls|goes|lands) Prone\b")
+MELEE = re.compile(r"\b(?:is|are|stands?(?! up)|stays?|remains?|(?:that|this|it) leaves)\s+(?:[\w'-]+\s+){0,4}?"
+                   r"(?:(?:in|out of) (?:the |a )?melee|(?:engaged|locked) (?:in|with)|toe to toe|face to face)\b", re.I)
+A_TEST = r"\btest\b(?!\s+(?:the|an?|his|her|its|their|your|each|every)\b)"           # ("They test the rope" is a deed)
+OWED = re.compile(rf"\bowes?\b.*(?:\b(?:rolls?|answers?|reply|choice|decision)\b|{A_TEST})|"
+                  rf"\b(?:still (?:has|have|needs?|open|owed|waiting)|waits?|waiting)\b.*{A_TEST}|"
+                  rf"{A_TEST}.*\b(?:(?:comes?|goes) first|still|open|owed|waits?|waiting|to (?:make|roll|take|pass|come))\b|"
+                  r"\b(?:is|are) still (?:open\b|owed$)", re.I)
+DECIDES = re.compile(r"\b(?:still (?:has|have)|(?:has|have) (?:still|yet)) to \w+|"
+                     r"\b(?:has|have) (?:to (?:say|choose|decide|pick|answer)|(?:the|a) (?:choice|decision))\b|"
+                     r"\b(?:decides?|chooses?|picks?) (?:whether|if|which|what|where|how)\b(?!.*[:;–—])|\bsays? whether\b|"
+                     r"^(?:it|that|this|what|whether|the rest)\b.*(?:'s|\bis|\bare) (?:still |all )*up to\b|"
+                     r"\b(?:is|are) (?:still |all )*(?:[\w'-]+'s|his|hers|theirs|yours) to \w+|"
+                     r"^for [\w'-]+: (?!(?:he|she|they|you)\b).*\b(?:or|whether|which|what)\b|"
+                     r"\b(?:that|this|it) leaves\b.*\bwith (?:the|a|this|that) (?:choice|decision|question)\b|"
+                     r"\bstill to (?:settle|decide|choose|say|answer)\b|"
+                     r"^(?:what|where|how|which [\w'-]+) [\w'-]+ (?:do|does|go|goes|takes?|says?|picks?)\b(?!.*\b(?:is|was)\b)",
+                     re.I)
 
 
 def _could(s):
@@ -807,8 +824,9 @@ def _could(s):
 
 def _still_open(s):
     """What nobody has done: what a PC could do or has not done ("no target named"), whose turn it is, a Condition on the
-    sheet. Giving up a turn is a deed."""
-    return bool(_could(s) or OPEN.search(s) or RULED.search(s))
+    sheet, who is in melee with whom, a test or an answer still owed, what a player has yet to decide. Giving up a turn is
+    a deed, and so is closing to melee, or a choice told."""
+    return bool(_could(s) or any(x.search(s) for x in (OPEN, RULED, MELEE, OWED, DECIDES)))
 
 
 class Row:

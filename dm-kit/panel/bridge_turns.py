@@ -179,6 +179,8 @@ class TurnsPart:
             DL.log_line(B.DO_LOG, {"mode": self.mode, "fix_turn": self.turn_outcome or "no answer"})
             B.do_count(self.mode, "fix_turns")
         self.sched.turn_ended(end, c)
+        if kind == "quiet" and self.turn_outcome == "quiet":
+            self.sched.look_again(end)               # the DM left the table alone too: it is looked at again (#142)
         with self.lock:
             self.turn_kind = self.turn_whisper = None
             self.turn_desk = None

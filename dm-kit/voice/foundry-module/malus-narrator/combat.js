@@ -19,10 +19,12 @@ const VOICE = "malus-combat/";
 import { bannerCount, touchesAdvantage } from "./advantage-engine.js";   // each fighter's Advantage on the banner (#86)
 import { leftWords } from "./stack-engine.js";   // a fight's start names two tokens still on one square (#106)
 import { setTimeout, setInterval, clearTimeout } from "./clock.js";   // timers that keep time in a covered window (#52)
-import { hostUser } from "./table.js";   // the window a Gamemaster sits at (#135)
+import { hostUser, tableGM } from "./table.js";   // the window a Gamemaster sits at, and the one that acts as the table (#135)
 import { isPC as isPartyPC, pcOf, tutorialCopyOf, gmPCPlayerOnline, inGame, claimUserOf, isPlayCopy } from "./party.js";
 import { isCounter, isFight, SCOPE } from "./rounds-engine.js";
-import { holdFor, isHeld, endMyTurn } from "./hands.js";   // a PC's turn ends only on its player's word (#110)
+import { holdFor, isHeld, endMyTurn, playersAt } from "./hands.js";   // a PC's turn ends only on its player's word (#110)
+import { createWatch, factsOf } from "./turn-check.js";   // the turn a reply gives the table is the tracker's (#141)
+import { modeOfSpace, sceneSpace } from "./space.js";
 // Turn clips: turn-<first name>.mp3 for each PC (foundry\build-combat-voice.py <first names> makes them);
 // a PC without one gets the card only. Who is a PC comes from Foundry (party.js).
 const LINE = /^\s*>\s*Combat\s*:\s*(.*)$/gim;
@@ -190,24 +192,45 @@ async function bridge(path, body) {
   return r.json();
 }
 
-const tellDM = (mode, text) => bridge("/say", { text, kind: "roll", mode }).catch((e) => console.error("Malus combat | tell DM", e));
+const tellDM = async (mode, text) => {
+  await globalThis.MalusHand?.flush?.();   // the bridge knows whose turn it is before the DM's prompt is made (#141)
+  return bridge("/say", { text, kind: "roll", mode }).catch((e) => console.error("Malus combat | tell DM", e));
+};
 
-async function pollDM() {
-  if (!isTableGM()) return;
+let playing = 0;                      // looks whose replies' lines are being run
+const turnWatch = createWatch();      // the turn each reply gives the table (#141)
+export async function pollDM() {
+  const host = isTableGM();
+  if (!host && !tableGM()) return;     // the hidden login is the table when no Gamemaster sits at one: it checks the turn too (#141)
   for (const mode of ["campaign", "tutorial"]) {
     let st;
     try { st = await bridge(`/state?mode=${mode}&since=${seen[mode] ?? 0}`); } catch { return; }   // bridge not running
     if (seen[mode] === null || st.count < seen[mode]) { seen[mode] = st.count; continue; }   // first look, or a new session
     seen[mode] = st.count;
-    for (const entry of st.history ?? []) {
-      if (entry.role !== "dm") continue;
-      if (Array.isArray(entry.orders) && entry.orders.length) continue;   // fight.js plays that reply's lines in order (#88)
-      const cmds = [...String(entry.text).matchAll(LINE)].map((m) => m[1].trim()).filter(Boolean);
-      // the same reply's "> Move:" and "> NPC:" lines run first (npc.js, issue #24): the bridge marks such a reply doSeq
-      if (cmds.length && entry.doSeq != null) { try { await globalThis.MalusNPC?.ran?.(entry.doSeq, 60000); } catch {} }
-      if (cmds.length) await runAll(mode, cmds);
-    }
+    for (const entry of st.history ?? []) turnWatch.heard(mode, entry);
+    playing++;
+    try { if (host) await playReplies(mode, st.history ?? []); } finally { playing--; }
+    if (tableGM()) checkTurn(mode, !!st.busy);
   }
+}
+async function playReplies(mode, history) {
+  for (const entry of history) {
+    if (entry.role !== "dm") continue;
+    if (Array.isArray(entry.orders) && entry.orders.length) continue;   // fight.js plays that reply's lines in order (#88)
+    const cmds = [...String(entry.text).matchAll(LINE)].map((m) => m[1].trim()).filter(Boolean);
+    // the same reply's "> Move:" and "> NPC:" lines run first (npc.js, issue #24): the bridge marks such a reply doSeq
+    if (cmds.length && entry.doSeq != null) { try { await globalThis.MalusNPC?.ran?.(entry.doSeq, 60000); } catch {} }
+    if (cmds.length) await runAll(mode, cmds);
+  }
+}
+
+// a turn or a round the last reply gave the table that the tracker does not show: the DM is told, on a turn of its own (#141)
+function checkTurn(mode, busy) {
+  const scene = playScene(), here = !!scene && modeOfSpace(sceneSpace(scene)) === mode;
+  const c = here ? combatOn(scene) : null;
+  const note = turnWatch.look(mode, { busy, playing: playing > 0 || !!globalThis.MalusFight?.playing?.(),
+    fight: isFight(c) ? factsOf(c, { isPC: isPartyPC, playersAt }) : null });
+  if (note) tellDM(mode, note);
 }
 
 async function runAll(mode, cmds) {
@@ -227,7 +250,7 @@ async function runAll(mode, cmds) {
   const SHEETS = "\n[Turn sheets, from the DM Helper.";
   const plain = notes.map((n) => (n.includes(SHEETS) ? n.slice(0, n.indexOf(SHEETS)) : n));
   const sheets = notes.filter((n) => n.includes(SHEETS)).map((n) => n.slice(n.indexOf(SHEETS)));
-  if (notes.length) tellDM(mode, plain.join(" ") + (sheets.length ? sheets.at(-1) : ""));
+  if (notes.length) await tellDM(mode, plain.join(" ") + (sheets.length ? sheets.at(-1) : ""));
 }
 
 // the scene the players are looking at

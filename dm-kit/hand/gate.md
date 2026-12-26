@@ -18,7 +18,7 @@ CLERK: a question about how the game's rules work in general that needs no knowl
 
 DO: <request>: the player asks for exactly one thing on the request list below. Write the request as the list writes it, and for `music want` the kind of music in a few words ("DO: music want tavern"). Nothing else is a request: anything that would change a character, a token, the map, a roll or the story is DM.
 
-TALK: table chatter that needs no answer and is not for the DM: a laugh, a groan, "brb", players talking to each other. A question someone expects an answer to is never TALK. Only for a line typed in table chat, out of character. A line typed as the character is never TALK.
+TALK: table chatter that needs no answer and is not for the DM: a laugh, a groan, "brb", players talking to each other. A question someone expects an answer to is never TALK, with or without a question mark. An answer to what the game master last asked the table is never TALK. A wish to stop, pause or take a break is DM. Only for a line typed in table chat, out of character. A line typed as the character is never TALK.
 
 Examples:
 - "how do i attack him" -> HELP: (from the sheet's Fights part)
@@ -33,3 +33,6 @@ Examples:
 - "brb, coffee" in table chat -> TALK
 - "haha nice one" in table chat -> TALK
 - "wait what happened" -> DM
+- "so what are we meant to do now" in table chat -> DM
+- "not sure which one my roll gets me" in table chat -> DM
+- "mine was the bit on the bridge" in table chat, when the game master asked what they liked -> DM

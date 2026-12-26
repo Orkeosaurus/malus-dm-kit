@@ -7,6 +7,7 @@ import local_model as L
 import refresh as RF
 import scene as SC
 import table_hand as TH
+import tracker as TR
 import watch as W
 
 import bridge as B
@@ -204,28 +205,30 @@ class EyesPart:
             self.desk_pending = None
             B.log(f"fight desk ({self.mode}): no message came for the fight in {B.PENDING_SECONDS} s; the brief is dropped")
         if self.desk is not None or self.desk_pending is not None:
+            self._desk_silence(now, c)
             return
         idle = not self.busy and self.inbox.empty()
         if idle and self.refresh_due(now, rc or RF.load_config(B.REFRESH_CONFIG)):
             return
-        if B.TABLE.get("mode") and B.TABLE["mode"] != self.mode:
-            return       # the table is on the other mode's scene: this conversation's nudges and alerts wait
-        alive = now - B.TABLE["seen"] < B.TABLE_ALIVE_SECONDS
-        kind = self.sched.decide(now, c, idle=idle, live=self.live(), paused=B.TABLE["paused"], table_alive=alive,
-                                 table_state=self.state.get("table_state", "play"))
+        kind = self._due(now, c, idle)
         if kind == "quiet" and self.quiet_checking:
             return                                  # a check for this lull is still out
+        told = self._silence_nudge(now) if kind == "quiet" else ""
+        if told:
+            self.sched.fired(kind, now)             # code knows whom the table waits for: nobody is asked
+            self.inbox.put((kind, told))
+            return
         if kind == "quiet" and self.nudge_desk_on():
             prev = self.sched.last_turn             # the roll desk writes the nudge itself (Build 2, decision 5)
             self.sched.fired(kind, now)
-            self.inbox.put(("nudgedesk", {"t": now, "prev": prev, "minutes": c["quiet_minutes"]}))
+            self.inbox.put(("nudgedesk", {"t": now, "prev": prev}))
             return
         if kind == "alert" and self._watch_take(now):
             return                                  # the roll desk tells the watch (Build 2, decision 6)
         if kind == "quiet" and B.HAND is not None and B.HAND.wants("quiet"):
             # the table hand decides first whether a push would help (only then does the DM get a turn)
             prev = self.sched.last_turn
-            self.sched.fired(kind, now)             # one check per lull: the timer re-arms on the next activity
+            self.sched.fired(kind, now)             # quiet_check arms the timer again when it leaves the table alone
             self.quiet_checking = True
             threading.Thread(target=self.quiet_check, args=(now, c, prev), daemon=True).start()
             return
@@ -233,16 +236,71 @@ class EyesPart:
             self.sched.fired(kind, now)
             self.inbox.put((kind, ""))
 
+    def _held_chat(self):
+        """[(who, text)] of the table chat the DM has not seen yet."""
+        with self.ev_lock:
+            return [(W.who_name(e.get("author")), e.get("text") or "") for e in self.events
+                    if e.get("kind") == "chat" and not e.get("machine")]
+
+    def _due(self, now, c, idle, alerts=True):
+        """The unprompted turn that is due now (Scheduler.decide), or None. A table nobody is at gets no nudge: its
+        silence counts from when somebody is back."""
+        if B.TABLE.get("mode") and B.TABLE["mode"] != self.mode:
+            return None  # the table is on the other mode's scene: this conversation's nudges and alerts wait
+        kind = self.sched.decide(now, c, idle=idle, live=self.live(), paused=B.TABLE["paused"],
+                                 table_alive=now - B.TABLE["seen"] < B.TABLE_ALIVE_SECONDS,
+                                 table_state=self.state.get("table_state", "play"), alerts=alerts)
+        if kind == "quiet" and self._table_empty(now):
+            self.sched.looked_at = now
+            return None
+        return kind
+
+    def _table_empty(self, now):
+        """The Gamemaster window says who is logged in, and nobody who plays is (a GM login with a character plays too)."""
+        st = B.HAND_STATE.get(self.mode) or {}
+        users = [u for u in st.get("users") or [] if isinstance(u, dict)]
+        return bool(users) and now - float(st.get("t") or 0) <= B.HAND_STATE_SECONDS and not any(
+            u.get("active") and (u.get("pc") or not u.get("gm")) for u in users)
+
+    def _silent_minutes(self, c, now=None):
+        """How long the table has been silent, in words for a prompt: never less than the timer that found it."""
+        return max(int(c["quiet_minutes"]), W.minutes(self.sched.silence(time.time() if now is None else now)))
+
+    def _fight_nudge(self, now):
+        """The nudge for a silent fight, which waits on somebody's turn (Foundry's tracker), or ""."""
+        fight = TR.now_on(B.HAND_STATE.get(self.mode), now)
+        return (W.FIGHT_NUDGE_PC if fight["pc"] else W.FIGHT_NUDGE_NPC).format(
+            who=fight["turn"], minutes=W.minutes(self.sched.silence(now))) if fight else ""
+
+    def _silence_nudge(self, now):
+        """The nudge a silence gets with nobody asked whether it is one (#142), or "": a fight's, and a question of the
+        DM's that ten minutes have not answered, unless the players have been talking to each other."""
+        fight, mins = self._fight_nudge(now), W.minutes(self.sched.silence(now))
+        if fight:
+            return fight
+        if mins < W.UNANSWERED_MINUTES or self._held_chat():
+            return ""
+        with self.lock:
+            asked = TH.unanswered_question(self.state["history"])
+        return W.WAITING_NUDGE.format(minutes=mins, asked=asked) if asked else ""
+
+    def _desk_silence(self, now, c):
+        """The fight desk has the fight, and the DM's own nudges and alerts wait: a silent fight's nudge goes to the desk."""
+        if self.desk is None or self._due(now, c, not self.busy and self.inbox.empty(), alerts=False) != "quiet":
+            return
+        told = self._fight_nudge(now)
+        if told:
+            self.sched.fired("quiet", now)
+            self.inbox.put(("raw", told))
+
     def quiet_check(self, t0, c, prev_turn):
-        """The table hand's quiet check (off the worker thread). QUIET: no DM turn. NUDGE, no answer or anything
-        off the menu: the DM gets today's quiet-table prompt unchanged and still decides."""
+        """The table hand's quiet check (off the worker thread). QUIET: no DM turn, and another look quiet_minutes
+        later. NUDGE, no answer or anything off the menu: the DM gets today's quiet-table prompt unchanged and still
+        decides."""
         try:
             with self.lock:
                 hist = list(self.state["history"])
-            with self.ev_lock:
-                held = [(W.who_name(e.get("author")), e.get("text") or "") for e in self.events
-                        if e.get("kind") == "chat" and not e.get("machine")]
-            prompt = TH.quiet_prompt(hist, c["quiet_minutes"], held)
+            prompt = TH.quiet_prompt(hist, self._silent_minutes(c), self._held_chat(), again=self.sched.looks > 1)
             ans, secs = B.HAND.ask("quiet", prompt, mode=self.mode)
             verdict = TH.parse_quiet(ans)
             if ans is not None and verdict is None:
@@ -250,6 +308,7 @@ class EyesPart:
             woke = self.sched.last_activity > t0 or self.busy or not self.inbox.empty() or self._held()
             if verdict == "QUIET":
                 self.sched.last_turn = prev_turn      # no turn was sent: alerts aren't held back by one
+                self.sched.look_again(time.time())
                 did = "no turn"
             elif woke:
                 did = "no turn: the table woke meanwhile"

@@ -33,6 +33,13 @@ if not gate.ready():
     sys.exit(1)
 print(f"warm in {time.time() - t0:.1f} s")
 rows = []
+
+
+def others(k):
+    """The case file's other player: Kim plays Ysolde, Dana plays Brakka."""
+    return [n for n in ("Dana", "Brakka", "Kim", "Ysolde") if n not in (k.get("who"), k.get("pc"))]
+
+
 for k in cases:
     last = k.get("last_dm", "")
     asked = G.asked_by_name(last, [G.first_name(k.get("pc")), k.get("pc"), k.get("who")])
@@ -41,7 +48,8 @@ for k in cases:
     # the bridge's own sorting (gate.sort_line), with the prompt it would build
     gate.api_ms = None
     d, ans, ms = G.sort_line(gate, why, lambda: G.prompt(k.get("who"), k.get("pc"), k["door"], k["line"], last, [], ""),
-                             k["door"], asker, reqs, "tutorial")
+                             k["door"], asker, reqs, "tutorial", line=k["line"],
+                             asked=G.asked_table(last, [k.get("pc"), k.get("who")], others(k)), others=others(k))
     err = d["why"].split(": ", 1)[1] if d["why"].startswith("the gate failed: ") else (
         d["why"] if G.failed(d) else None)
     if err and not gate.ready():

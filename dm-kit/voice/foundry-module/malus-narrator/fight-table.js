@@ -125,6 +125,7 @@ export async function tellDM(mode, text, blow = null) {
   F.lines = [...F.lines, { at: Date.now(), mode, text, ...(blow ? { blow } : {}) }].slice(-30);
   let ans = null;
   if (!F.quiet) {   // (quiet: the PC step's scripted fight, kept here for its checks, no DM turn)
+    await globalThis.MalusHand?.flush?.();   // the bridge knows whose turn it is before the holder's prompt is made (#141)
     try {
       const r = await fetch(BRIDGE + "/say", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ text, kind: "roll", mode, ...(blow ? { blow } : {}), ...(run && blow?.routine && !run.stopped ? { stop: stopNote(run.orders, run.i) } : {}) }) });
       ans = await r.json().catch(() => null);

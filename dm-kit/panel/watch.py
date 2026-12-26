@@ -62,6 +62,26 @@ QUIET_TAIL = "If nothing here is worth saying to the table, reply with only: > (
 QUIET_NUDGE = ("[DM Helper: quiet table. Nobody typed this.]\n"
                "Nobody has typed or moved for {minutes} minutes. If it would help, stir the scene "
                "(your \"Think ahead and keep it lively\" rules: one small push, never acting for a PC).")
+# What code knows of a silence without asking anybody (#142): these nudges want a line to the table, so no QUIET_TAIL
+FIGHT_NUDGE_PC = ("[DM Helper: quiet table. Nobody typed this.]\n"
+                  "The fight has stood on {who}'s turn for {minutes} minutes and nobody has typed or moved. Ask {who} by name now, in "
+                  "one or two lines: it is their turn, what stands before them, what do they do. \"done\" or End my turn on the "
+                  "banner passes it. Never act for {who}, and never pass the turn for them; only when their player is logged out "
+                  "does \"> Combat: next\" move on.")
+FIGHT_NUDGE_NPC = ("[DM Helper: quiet table. Nobody typed this.]\n"
+                   "The fight has stood on {who}'s turn for {minutes} minutes. That turn is yours: play it now (its lines, then "
+                   "\"> Combat: next\"), or write only \"> Combat: next\" when {who} has acted.")
+WAITING_NUDGE = ("[DM Helper: quiet table. Nobody typed this.]\n"
+                 "Nobody has typed or moved for {minutes} minutes, and your question has had no answer: \"{asked}\" Put it again now, "
+                 "shorter and to one player by name, or offer a simple way on. Never answer it for them.")
+UNANSWERED_MINUTES = 10     # a question of the DM's without an answer for this long is put again, whatever the table hand thinks
+QUIET_LOOKS = 12            # looks at one silence, quiet_minutes apart: after that the table has gone
+
+
+def minutes(seconds):
+    return max(1, int(round(float(seconds) / 60)))
+
+
 
 FIELD_NAMES = {"wounds": "Wounds", "fortune": "Fortune", "fate": "Fate", "resolve": "Resolve",
                "resilience": "Resilience", "corruption": "Corruption", "advantage": "Advantage",
@@ -503,8 +523,9 @@ class AlertScheduler:
       the next prompt. If no prompt has come min_gap_seconds after the DM went idle, they get
       their own turn after all (so an alert is never lost to a silent table).
     - Only while the session is live, the game unpaused, alerts on and the table's client posting.
-    - The quiet nudge: once per lull, when nobody has typed or acted for quiet_minutes since the
-      DM's last word. Armed only by player activity.
+    - The quiet nudge: once per silence, when nobody has typed or acted for quiet_minutes since the
+      DM's last word. Armed only by player activity. A look that sends no nudge comes back quiet_minutes
+      later (look_again, #142): a table once found thinking was never looked at again, 25 minutes long.
     """
 
     def __init__(self):
@@ -517,6 +538,9 @@ class AlertScheduler:
         self.quiet_armed = False
         self.last_activity = 0.0
         self.last_reply_end = 0.0
+        self.looks = 0              # looks at this silence so far
+        self.looked_at = 0.0        # when the last one was over
+        self.silent_from = None     # when this silence began, kept from its first look on
 
     # --- inputs ---
     def add(self, lines, now, busy=False, items=None):
@@ -535,6 +559,17 @@ class AlertScheduler:
         """A player typed, rolled or acted."""
         self.last_activity = now
         self.quiet_armed = True
+        self.looks, self.looked_at, self.silent_from = 0, 0.0, None
+
+    def silence(self, now):
+        """Seconds since anybody typed or acted, or since the DM's last word before the silence."""
+        return now - (self.silent_from if self.silent_from is not None else max(self.last_activity, self.last_reply_end))
+
+    def look_again(self, now):
+        """The look sent no nudge: the next one comes quiet_minutes from now."""
+        if self.quiet_armed or self.looks >= QUIET_LOOKS:   # armed: somebody has acted meanwhile
+            return
+        self.quiet_armed, self.looked_at = True, now
 
     def turn_ended(self, now, cfg):
         self.last_reply_end = now
@@ -554,27 +589,31 @@ class AlertScheduler:
         return [(l, self.meta.get(l)) for _, l in self.pending]
 
     # --- decision ---
-    def decide(self, now, cfg, idle, live, paused, table_alive, table_state="play"):
+    def decide(self, now, cfg, idle, live, paused, table_alive, table_state="play", alerts=True):
         """None, "alert" or "quiet": whether the bridge should queue an unprompted turn now.
-        In a huddle or a break (table_state) alerts still fire but the quiet nudge does not."""
+        In a huddle or a break (table_state) alerts still fire but the quiet nudge does not. alerts=False: they wait
+        for somebody else (the fight desk has the fight), and hold no nudge back."""
         if not idle or self.arrived_busy:
             return None
         if not (live and not paused and cfg["alerts_on"] and table_alive):
             return None
         if now < self.last_turn + cfg["min_gap_seconds"]:
             return None
-        fresh = [t for t, _ in self.pending if now - t <= cfg["stale_alert_minutes"] * 60]
+        fresh = [t for t, _ in self.pending if alerts and now - t <= cfg["stale_alert_minutes"] * 60]
         if fresh:                           # (stale ones get no turn of their own; they ride along later)
             if now >= max(min(fresh) + cfg["bundle_seconds"], self.hold_until):
                 return "alert"
             return None
         q = cfg["quiet_minutes"]
         if q and q > 0 and self.quiet_armed and table_state == "play":
-            if now - max(self.last_activity, self.last_reply_end) >= q * 60:
+            if now - max(self.last_activity, self.last_reply_end, self.looked_at) >= q * 60:
                 return "quiet"
         return None
 
     def fired(self, kind, now):
         self.last_turn = now
         if kind == "quiet":
+            if self.silent_from is None:
+                self.silent_from = max(self.last_activity, self.last_reply_end)
             self.quiet_armed = False
+            self.looks += 1
