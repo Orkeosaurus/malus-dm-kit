@@ -17,14 +17,18 @@ into one file a job (#128). Each passed its own test with set dice; no fight ran
 
 1. **No new harness.** `dm-kit/build-test/guide-room/fight-night.mjs` ran the nights of 12-15 and runs this one: practice
    players on Sonnet, sandbox fights held with the Sonnet DM (as the campaign plays them), one judge a run.
-2. **One night, several fights:** `--scenario melee,scatter,misfire,surprise,off-hand --cap 150`. Melee first, because a
-   whole plain fight is the point; the others bring up the rules that are new since. A run ends with its fight or at 45
-   DM turns. About 90 minutes; about $5 at list price, worked out from the nights of 12-15 (60 turns $1.85, 90 turns $3.30).
-   Dustin may choose melee alone (`--scenario melee --cap 60`).
+2. **One night, several fights:** `--scenario melee,scatter,surprise,off-hand,misfire --cap 150`. Melee first, because a
+   whole plain fight is the point; then the rules that are new since, the surest to come up first (any missed throw
+   scatters; a misfire needs a fumbled shot, so it is last). A run ends with its fight or at 45 DM turns, so 150 turns are
+   three whole runs for certain and a fourth or fifth when fights end early; what was not played is said to Dustin. About
+   90 minutes; about $5 at list price, worked out from the nights of 12-15 (60 turns $1.85, 90 turns $3.30). Dustin may
+   choose melee alone (`--scenario melee --cap 60`).
 3. **The night's checks know today's fights first.** Four of them would have reported faults that are not there, and one
    died on a line kind it did not know (below). A night that cries wolf files false issues.
-4. **Faults of the DM's words and faults of code are told apart.** Check 8 (new) fails on code's own "could not" lines,
-   on Python errors in the bridge's log and on errors in the hidden Claude login's window.
+4. **Faults of the DM's words and faults of code are told apart.** Check 8 (new) fails on code's own "could not" lines, on
+   Python errors in the bridge's log (a stand-in's own late answer is INFO) and on errors from a narrator module file in the
+   hidden Claude login's window (any other error there is INFO). The Gamemaster window has no way in from outside: an error of
+   its fight engine shows only when the engine tells the DM, which it does for a blow, a Critical Wound, a misfire and a Blast.
 5. **What breaks is filed** as a GitHub issue each (`needs-triage`), with the night, the run and the line. Nothing is fixed
    here and nothing is placed in the queue: that is Dustin's.
 6. Nothing goes on C:. The stand-ins' browser profiles are in `J:\Malus\Temp` (the bridge's own TEMP), the records under
@@ -34,10 +38,10 @@ into one file a job (#128). Each passed its own test with set dice; no fight ran
 
 | File | Change |
 | --- | --- |
-| `dm-kit/panel/practice_checks.py` | `lines` knows `> Heal:` (it raised KeyError and the whole check was lost); `prone-cause` leaves Engaged alone (code's own since #85; 7 to 13 false slips a night) and takes a Condition code gave with its page; `pc-hands-off` leaves an item alone that code's line names (a Critical Wound, a weapon lost to a misfire); `damage-once` leaves Wounds alone that a player's set-up order asked for |
+| `dm-kit/panel/practice_checks.py` | `lines` knows `> Heal:` (it raised KeyError and the whole check was lost); `prone-cause` leaves Engaged alone (code's own since #85; 7 to 13 false slips a night) and takes a Condition code gave with its page; `pc-hands-off` leaves an item alone that code's line put on or took off by a rule (a Critical Wound, a weapon lost to a misfire); `damage-once` leaves a PC's Wounds alone the one time a player's set-up order asked for them |
 | `dm-kit/panel/test_practice_checks.py` | `TodaysFights`: those cases, and that every line kind has a shape |
 | `dm-kit/practice/scenarios/misfire`, `off-hand`, `scatter` | no longer "not graded, open in #79": #119 to #122 are live, so the judge grades them |
-| `dm-kit/build-test/guide-room/fight-night.mjs` | `--scenario` takes a list; a night that stands 15 minutes is stopped (2026-12-25_2000 stood 40 on one button); the time limit goes with the cap; check 8; which fight rules came up |
+| `dm-kit/build-test/guide-room/fight-night.mjs` | `--scenario` takes a list; the world is backed up first; a night that stands 15 minutes is stopped (2026-12-25_2000 stood 40 on one button), and one whose stand-ins' program died is ended, so its records are kept; the time limit goes with the cap; check 8; which fight rules came up; "opposed-one-side" (#79's check of an Opposed Test told from one side) counts as a break here too |
 
 ## Out of scope
 
@@ -54,11 +58,11 @@ bridge imports `practice_checks.py`, so it needs one restart.
 Needs Dustin's own Gamemaster window logged in, and nobody else in the game. No music.
 
 1. `node dm-kit/build-test/resume-rule/restart-bridge.mjs`
-2. `node dm-kit/build-test/guide-room/fight-night.mjs --scenario melee,scatter,misfire,surprise,off-hand --cap 150 --seed 26`
-   (up to 3 hours by its own limit). It writes `dm-kit/build-test/guide-room/report-night.md`: the checks and the transcript.
+2. `node dm-kit/build-test/guide-room/fight-night.mjs --scenario melee,scatter,surprise,off-hand,misfire --cap 150 --seed 26`
+   (up to 3 hours by its own limit; it backs the world up first). It writes `dm-kit/build-test/guide-room/report-night.md`: the checks and the transcript.
 3. Read by hand, no run: Lambert's 12 to 0 Wounds in night 2026-12-25_2000, which nobody ordered. The lines within three
    minutes of it in `dm-kit/panel/logs/practice/2026-12-25_2000/run-*.txt`. (`--records` would write over the report.)
-4. `sync-to-repo.ps1 -Commit -Push`, so the report reaches the cloud.
+4. `powershell -NoProfile -ExecutionPolicy Bypass -File tools/sync-to-repo.ps1 -Commit -Push`, so the report reaches the cloud.
 
 ## How to check it worked
 
