@@ -11,9 +11,8 @@ turn" (21:34Z). Built on Opus 5.6. **LIVE, PASSED 12-25 on the fourth PC run** (
 test-wrecks 66/0. Sandbox check with his Gamemaster window in: 216 of 216 (d93eb7fb, 12-26). **#131 CLOSED 12-26.**
 
 **Left:**
-- ac0a821 (wording: a ship that lost her oars still sails) is on branch `claude/project-thread-8stt0v`, NOT on main. Held 12-26: nothing
-  new onto C: until the live world has moved ([[world-backups]]). Sailing's map half thread asked to take it into its branch
-  ([[sailing-build]]); else push it after the move.
+- ac0a821 (wording: a ship that lost her oars still sails) is NOT on main yet: sailing's map half took it into its branch 12-26 (2a47aad7)
+  and it goes live with that PC step ([[sailing-build]]). Don't push it on its own.
 - Fault found, filed as #135 (its own thread since 12-26): for 25-30 s while a Gamemaster window loads, no window is the table; a player's press in
   that time is lost though they are told it worked. Not a boats fault (`tableGM`, copied in many files; mount.js `ask`).
 - Free Forgotten Adventures boats drawn from above (~90 small pictures, 2 MB): only on his typed "yes", asked 12-25, not answered. The
