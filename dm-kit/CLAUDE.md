@@ -322,11 +322,10 @@ law on magic, and the Hunt escalation track. Night of Blood is act one.
   Sable plays Miri, Riki plays Lambert. If one isn't at the table, they're offstage and join
   later. Dustin plays either from the "Dustin (Player)" login or from the Gamemaster window
   (both are him playing Gundrik; Gundrik's whispers and handouts go to the player login when
-  it's on, else to the GM screen). Sable has a Foundry user; Riki doesn't yet, so Lambert's
-  handouts and whispers wait until Riki has one. The tools read all of this from Foundry, not
-  from this list: each player login owns its PC (and has it as its character), and the
-  Malus Narrator setting "PC played from the GM login" names the PC played from the GM
-  window. To change the party, change those in Foundry (ask Claude) and update this list.
+  it's on, else to the GM screen). Sable and Riki each have a Foundry user, so handouts and whispers
+  for Miri and Lambert go to them. The tools read all of this from Foundry, not from this list:
+  each player login owns its PC (and has it as its character), and the Malus Narrator setting
+  "PC played from the GM login" names the PC played from the GM window. To change the party, change those in Foundry (ask Claude) and update this list.
 - Who holds and has read which paper is `handouts/status.md` (see "Player handouts"). Miri's wanted
   poster is `miri-wanted-poster`: re-use it rather than making a new one (`> Handout shown to <PC>:
   miri-wanted-poster` for anyone else who sees a copy).

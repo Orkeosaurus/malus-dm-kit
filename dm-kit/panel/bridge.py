@@ -55,6 +55,12 @@ import glob, hashlib, json, os, queue, re, select, shutil, socket, subprocess, s
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from urllib.parse import parse_qs, urlparse
 
+# Nothing of ours on C: (2026-12-25, brief off-c.md): temporary files on J:, for this and all it starts (the DM's Claude
+# Code, the voice, a practice night's windows). Before the imports below: voice.py makes its folder as it loads.
+if os.path.isdir(r"J:\Malus"):
+    tempfile.tempdir = os.environ["TEMP"] = os.environ["TMP"] = r"J:\Malus\Temp"
+    os.makedirs(tempfile.tempdir, exist_ok=True)
+
 HERE = os.path.dirname(os.path.abspath(__file__))
 DM_DIR = os.path.dirname(HERE)                       # the Malus DM folder (CLAUDE.md lives there)
 sys.path.insert(0, HERE)
@@ -402,7 +408,7 @@ def _append(path, msg):
 # Player handouts: the DM writes handouts\<id>.json (see handouts\README.md); the panel on the
 # GM's Foundry turns each into a journal entry that only the named players can see.
 HANDOUT_DIR = os.path.join(DM_DIR, "handouts")
-FOUNDRY_DATA = os.path.expandvars(r"%LOCALAPPDATA%\FoundryVTT\Data")
+FOUNDRY_DATA = r"B:\Malus\FoundryVTT\Data"
 WORLD_HANDOUTS = os.path.join(FOUNDRY_DATA, "worlds", "malus", "handouts")
 WORLD_HANDOUTS_URL = "worlds/malus/handouts/"
 ACTION_LOG_DIR = os.path.join(FOUNDRY_DATA, "malus-log")     # log.js's files: the record a bug report points at

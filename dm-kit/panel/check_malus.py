@@ -167,7 +167,7 @@ def check_backup(c, st):
     return result("backup", "World backup", "warn" if fix else "ok", made, fix or "")
 
 
-REPO_STATUS = r"%LOCALAPPDATA%\MalusRepoSync\status.json"
+REPO_STATUS = r"J:\Malus\MalusRepoSync\status.json"
 
 
 def check_repo(c, st, now=None):

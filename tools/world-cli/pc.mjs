@@ -19,11 +19,10 @@ export const CLI_DIR = path.join(MCP, "world-cli");
 export const CLI_PKG = path.join(CLI_DIR, "node_modules", "fvtt-world-cli");
 export const CLI_BIN = path.join(CLI_PKG, "bin", "fvtt-world-cli.js");
 export const RUNS = path.join(MCP, "world-change-runs");
-const LOCAL = process.env.LOCALAPPDATA ?? path.join(HOME, "AppData", "Local");
-export const DATA = path.join(LOCAL, "FoundryVTT");
+export const DATA = "B:\\Malus\\FoundryVTT";          // off C: since 2026-12-25 (brief off-c.md); a link stands at the old place
 export const MODULES = path.join(DATA, "Data", "modules");
 export const WORLD = path.join(DATA, "Data", "worlds", "malus");
-// Not on C: with the live world (2026-12-23; C: was nearly full). Start Malus and Check Malus name the same root.
+// On another disk than the live world (2026-12-23). Start Malus and Check Malus name the same root.
 // With J: away a backup throws, and the run it was for stops before it writes anything.
 export const BACKUP_ROOT = "J:\\Malus Backups";
 export const BACKUPS = path.win32.join(BACKUP_ROOT, "malus-world-change");

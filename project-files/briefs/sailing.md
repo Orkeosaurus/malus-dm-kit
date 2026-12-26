@@ -334,7 +334,10 @@ write then: the deck map of a boarding from the catalogue, and the PC test's fir
 
 **Both builds PASSED in Foundry, 2026-12-24** (five runs, main 3cea954e to 698a3652): small boats 58 of 58, big ships 65 of 65,
 vehicles 94, skycraft 77, the Sandbox check's 210 lines. The fight rules test failed one check twice on a fault of its own (a missed
-attack settled and told twice); fixed in 1ed3ca15, 38 of 38 after it. The map half waits for `boat.js` (#131 Build 3).
+attack settled and told twice); fixed in 1ed3ca15, 38 of 38 after it. `boat.js` (#131 Build 3) is live since
+2026-12-25, so the map half is no longer blocked: what is left of it is her Move, a Manoeuvre test and a collision on a map, and the deck map
+of a boarding. A Critical, a hole, a fire and sinking already go by its code on both kinds (small boats 58 of 58, big ships 65 of 65 that
+day).
 
 What the PC runs taught (2026-12-24):
 
