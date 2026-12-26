@@ -19,6 +19,7 @@ const VOICE = "malus-combat/";
 import { bannerCount, touchesAdvantage } from "./advantage-engine.js";   // each fighter's Advantage on the banner (#86)
 import { leftWords } from "./stack-engine.js";   // a fight's start names two tokens still on one square (#106)
 import { setTimeout, setInterval, clearTimeout } from "./clock.js";   // timers that keep time in a covered window (#52)
+import { tableGM } from "./table.js";   // which window acts as the table (#135)
 import { isPC as isPartyPC, pcOf, tutorialCopyOf, gmPCPlayerOnline, inGame, claimUserOf, isPlayCopy } from "./party.js";
 import { isCounter, isFight, SCOPE } from "./rounds-engine.js";
 import { holdFor, isHeld, endMyTurn } from "./hands.js";   // a PC's turn ends only on its player's word (#110)
@@ -27,8 +28,7 @@ import { holdFor, isHeld, endMyTurn } from "./hands.js";   // a PC's turn ends o
 const LINE = /^\s*>\s*Combat\s*:\s*(.*)$/gim;
 
 const esc = (s) => String(s ?? "").replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
-const tableGM = () => game.users.find((u) => u.active && u.isGM && u.name !== "Claude");
-const isTableGM = () => tableGM()?.isSelf ?? false;
+const isTableGM = () => tableGM() && game.user.name !== "Claude";   // never the hidden login: fight.js plays the lines there
 // The player of the PC played from the GM window is on their own player login on this PC (party.js):
 // the GM window keeps running the table but stays quiet, so the voice is heard once.
 const gmWindowQuiet = () => game.user.isGM && game.user.name !== "Claude" && gmPCPlayerOnline();

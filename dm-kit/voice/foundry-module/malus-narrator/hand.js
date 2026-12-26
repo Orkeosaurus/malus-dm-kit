@@ -27,13 +27,13 @@
 //   - state: the DM Helper's status (space: "sandbox" for the sandbox), handed to the DM at set moments.
 // Players see only the "Table help" lines. Campaign-neutral: no scene, actor or plot name in this file.
 import { setTimeout, setInterval } from "./clock.js";   // timers that keep time in a covered window (#52)
+import { tableGM, onStart } from "./table.js";   // which window acts as the table (#135)
 import { sceneSpace, modeOfSpace } from "./space.js";
 import { pcOf, gmPC, playersOf, sandboxPCOf, isPC } from "./party.js";
 import { runLines } from "./do.js";
 import { isFight } from "./rounds-engine.js";   // the round counter (#75 Build 2) is no fight
 const BRIDGE = "http://127.0.0.1:30777";
 const PAGE = Math.random().toString(36).slice(2, 10);   // this page load, for the bridge's held ask (Chores.take who)
-const tableGM = () => (game.users.find((u) => u.active && u.isGM && u.name !== "Claude") ?? game.users.activeGM)?.isSelf;
 const READABLE = new Set([30, 50]);     // CONST.TOKEN_DISPLAY_MODES HOVER and ALWAYS: players can read the name
 const lc = (s) => String(s ?? "").trim().toLowerCase();
 
@@ -311,7 +311,7 @@ export function initHand() {
   for (const h of ["createToken", "updateToken", "deleteToken", "canvasReady"]) Hooks.on(h, () => { if (tableGM()) stateSoon(); });
   Hooks.on("updateUser", (u, changes) => { if ("viewedScene" in (changes ?? {}) && tableGM()) stateSoon(); });
   Hooks.on("userConnected", () => { if (tableGM()) stateSoon(); });   // who is logged in (gather.py's table)
-  choreLoop();
+  onStart(() => { choreLoop(); });
   setInterval(() => { if (stateStale()) sendState(); }, 5000);
   console.log("Malus DM | table hand ready");
 }

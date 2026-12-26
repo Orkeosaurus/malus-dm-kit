@@ -16,6 +16,7 @@
 // Tips are fixed text (sandbox/tutorial/tips.json, deployed beside the sandbox's data); a tip costs no DM turn.
 // globalThis.MalusTips: the PC step's handle (dm-kit/build-test/tutorial/test-tips.mjs). Generic: no player, PC or story name.
 import { setTimeout, setInterval } from "./clock.js";   // timers that keep time in a covered window (#52)
+import { tableGM, onStart } from "./table.js";   // which window acts as the table (#135)
 import * as E from "./tips-engine.js";
 import { tutorialRunning, playCopyOf, playCopies } from "./party.js";
 import { isFight } from "./rounds-engine.js";
@@ -31,7 +32,7 @@ const esc = (s) => String(s ?? "").replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<
 const isClaude = () => game.user?.name === "Claude";
 const takesPart = () => !isClaude() || S.test;
 const otherGM = () => game.users.find((u) => u.active && u.isGM && u.name !== "Claude");
-const hubWin = () => (otherGM() ?? game.users.activeGM)?.isSelf || (S.test && isClaude() && !otherGM());
+const hubWin = () => tableGM() || (S.test && isClaude() && !otherGM());
 const hostWin = () => !!game.user?.isGM && takesPart();
 const sandboxScene = (s) => !!s?.getFlag?.("world", "tutorial");
 const state = () => { try { return game.settings.get(MOD, SETTING) ?? {}; } catch { return {}; } };
@@ -279,7 +280,7 @@ export async function initTips() {
   S.lastScene = canvas?.scene?.id ?? null;
   if (sandboxScene(canvas?.scene)) local({ kind: "map", tokens: (canvas.scene.tokens?.size ?? 0) > 0 }, { only: "host" });
   setInterval(() => { if (hubWin()) mirror(); }, POLL_MS);
-  if (hubWin()) await mirror();
+  onStart(() => { if (hubWin()) mirror(); });
   onState();
   globalThis.MalusTips = {
     build: "tutorial-tips 2026-12-05",

@@ -30,6 +30,7 @@ import { isSandboxActor, sceneSpace, modeOfSpace } from "./space.js";
 import { isFight } from "./rounds-engine.js";
 import { whisperPlayers } from "./fallen.js";
 import { setTimeout, clearTimeout } from "./clock.js";   // timers that keep time in a covered window (#52)
+import { tableGM, tableDue } from "./table.js";   // which window acts as the table (#135)
 
 export const BUILD = "corruption 2026-12-15";
 const MOD = "malus-narrator";
@@ -52,8 +53,7 @@ const tests = () => globalThis.MalusTests ?? null;
 // partialMs, settleMs: the waits below (a test may shorten them)
 const C = { build: BUILD, lines: [], quiet: false, log: [], whispers: [], partialMs: PARTIAL_MS, settleMs: SETTLE_MS, dropMs: 1500 };
 const say = (what) => { C.log = [...C.log, { at: Date.now(), what }].slice(-80); };
-const tableUser = () => G().users.find((u) => u.active && u.isGM && u.name !== "Claude") ?? G().users.find((u) => u.active && u.name === "Claude") ?? null;
-export const isTable = () => tableUser()?.id === G().user?.id;
+export const isTable = tableGM;
 const isPlayers = (actor) => !!actor && actor.type === "character" && !!isPC(actor);
 const valueOf = (actor) => num(actor?.system?.status?.corruption?.value);
 const maxOf = (actor) => num(actor?.system?.status?.corruption?.max);
@@ -324,7 +324,7 @@ export function guardSystemLimit() {
   const own = proto.checkCorruption;
   const guard = function (...args) {
     try {
-      if (isPlayers(this.parent) && tableUser()) { say(`the system's own test for mutation left to code (${this.parent.name})`); return undefined; }
+      if (isPlayers(this.parent) && tableDue()) { say(`the system's own test for mutation left to code (${this.parent.name})`); return undefined; }
     } catch (e) { console.warn("Malus corruption | guard", e); }
     return own.apply(this, args);
   };

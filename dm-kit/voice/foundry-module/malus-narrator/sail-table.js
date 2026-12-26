@@ -2,6 +2,7 @@
 // a test asked for, the voyage's record, the countdown everyone sees.
 // sail.js holds the map of the parts and what other files import. Top level here uses no other part.
 import { setTimeout } from "./clock.js";   // timers that keep time in a covered window (#52)
+import { tableGM } from "./table.js";   // which window acts as the table (#135)
 import * as E from "./sail-engine.js";
 import * as L from "./sail-lines.js";
 import { DIFFICULTY } from "./tests-engine.js";
@@ -20,7 +21,7 @@ export const lc = (s) => String(s ?? "").trim().toLowerCase();
 export const esc = (s) => String(s ?? "").replace(/[<>&"]/g, (c) => ({ "<": "&lt;", ">": "&gt;", "&": "&amp;", '"': "&quot;" })[c]);
 export const first = (s) => String(s ?? "").replace(/\s*\(tutorial\)\s*$/i, "").trim().split(/\s+/)[0] || "Someone";
 export const list = (x) => (x == null || x === "" ? [] : Array.isArray(x) ? x : typeof x === "object" ? [x] : String(x).split(/\s*,\s*|\s+and\s+/)).filter(Boolean);
-export const tableGM = () => (G().users.find((u) => u.active && u.isGM && u.name !== "Claude") ?? G().users.activeGM)?.isSelf;
+export { tableGM };
 export const TS = () => globalThis.MalusTests;
 export const spaceOf = (a) => (isSandboxActor(a) ? "sandbox" : "campaign");
 // is this character that user's own to press a button for

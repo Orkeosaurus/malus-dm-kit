@@ -8,6 +8,7 @@
 // group with nothing known loses its page. A page edited by hand is put back from the cards. It never pops open.
 // Tests: tools/test/known.test.mjs; in Foundry dm-kit/build-test/world-cards/test-world-cards-b2.mjs.
 import { setTimeout, setInterval } from "./clock.js";   // timers that keep time in a covered window (#52)
+import { tableGM } from "./table.js";   // which window acts as the table (#135)
 import { knownPages, plan, hash } from "./known-engine.js";
 
 const BRIDGE = "http://127.0.0.1:30777";
@@ -15,7 +16,6 @@ export const BOOKS = {
   campaign: { name: "What we know", flag: "malusKnown", folder: undefined },
   tutorial: { name: "What we know (Sandbox)", flag: "malusKnownSandbox", folder: "Sandbox handouts" },
 };
-const tableGM = () => (game.users.find((u) => u.active && u.isGM && u.name !== "Claude") ?? game.users.activeGM)?.isSelf;
 const observer = () => CONST.DOCUMENT_OWNERSHIP_LEVELS.OBSERVER;
 const book = (mode) => BOOKS[mode] ?? BOOKS.campaign;
 

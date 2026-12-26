@@ -16,6 +16,7 @@
 // never within five minutes of the DM naming music itself, its cue ends by itself after six minutes unless named
 // again, and its end ends only its own cue. It never waits for a fight or a theme to end.
 import { setTimeout, setInterval, clearInterval } from "./clock.js";   // timers that keep time in a covered window (#52)
+import { onStart } from "./table.js";   // which window acts as the table (#135)
 import { isFight } from "./rounds-engine.js";   // the round counter outside a fight (#75 Build 2) brings no fight music
 
 const lc = (s) => String(s ?? "").trim().toLowerCase();
@@ -944,9 +945,9 @@ export function createScore(api) {
     });
     quietTimer(setInterval(() => { if (api.tableGM()) api.serial(() => check().catch((e) => console.error("Malus score | check", e))); }, 2000));
     // the players' levels when this window comes back: full, and layer 2 at half if music still plays
-    quietTimer(setTimeout(() => { if (api.tableGM()) levelsMsg({ fade: { to: 1, ms: 0 }, duck: playing() }); }, 5000));
+    onStart(() => quietTimer(setTimeout(() => { if (api.tableGM()) levelsMsg({ fade: { to: 1, ms: 0 }, duck: playing() }); }, 5000)));
     // the counts once the live playlist has been read (it is read in the background after a reload)
-    quietTimer(setTimeout(() => { if (api.tableGM()) data({ wait: true }).catch(() => {}); }, 20000));
+    onStart(() => quietTimer(setTimeout(() => { if (api.tableGM()) data({ wait: true }).catch(() => {}); }, 20000)));
   }
 
   return {

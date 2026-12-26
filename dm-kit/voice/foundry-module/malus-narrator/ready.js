@@ -9,6 +9,7 @@
 // The bridge's /state carries the check; the panel's poll hands it here (Hooks "malusState").
 // Test: tools/test/ready.test.mjs; in Foundry dm-kit/build-test/ready-check/test-ready-check.mjs.
 import { setTimeout, clearTimeout } from "./clock.js";   // timers that keep time in a covered window (#52)
+import { tableGM } from "./table.js";   // which window acts as the table (#135)
 import { api } from "./panel.js";
 import { pcOf, pcNameOf, gmPC, gmPCPlayerOnline, isPC, inGame, isTutorialCopy, tutorialRunning, claimedCopies } from "./party.js";
 import * as TE from "./tests-engine.js";   // Fortune at a session's start (issue #90): the sums and the line
@@ -48,8 +49,6 @@ const plays = (u) => {
 };
 const meNow = () => ({ id: game.user.id, name: game.user.name, isGM: game.user.isGM, plays: plays(game.user) });
 // the window that tells the bridge who is expected: the table's GM login, else the hidden Claude login
-const tableWindow = () => (game.users.find((u) => u.active && u.isGM && u.name !== "Claude")
-  ?? game.users.find((u) => u.active && u.name === "Claude"))?.id === game.user.id;
 
 let box = null, shownId = null, chimed = new Set(), lastExpect = { id: null, key: "", t: 0 }, hideTimer = null;
 
@@ -150,7 +149,7 @@ async function setFortune(people) {
 }
 let fortuneBusy = false;
 async function fortuneStep(ready) {
-  if (fortuneBusy || !tableWindow()) return;
+  if (fortuneBusy || !tableGM()) return;
   fortuneBusy = true;
   try {
     const s = sessionOf(), sb = sandbox();
@@ -181,7 +180,7 @@ async function fortuneStep(ready) {
 }
 
 function sendExpected(ready) {
-  if (!ready?.open || !tableWindow()) return;
+  if (!ready?.open || !tableGM()) return;
   const people = expectedPeople(game.users.map((u) => ({ id: u.id, name: u.name, active: u.active, isGM: u.isGM, plays: plays(u) })));
   let fortune = null;   // a session-start check: what each PC's Fortune goes back to when it closes
   try {   // with the kept greenskin leaders who hold Fortune (nemesis traits #98 Build 2: theirs is counted by session, so nothing is set)

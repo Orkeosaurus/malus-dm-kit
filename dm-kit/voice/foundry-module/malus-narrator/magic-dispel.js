@@ -19,7 +19,7 @@
 // hands it its own helpers. PC step: dm-kit/build-test/magic/test-pc-praying.mjs.
 import * as E from "./magic-engine.js";
 import { clearStaleOppose } from "./fight.js";
-import { toTable, isPCActor, isTable, tableUser, tokensOf, tokenOfActor, fightOf, isPlayerCast, slOf, rolledSl, redraw, post, warn } from "./magic-pc.js";
+import { toTable, isPCActor, isTable, tableDue, tokensOf, tokenOfActor, fightOf, isPlayerCast, slOf, rolledSl, redraw, post, warn } from "./magic-pc.js";
 import { setTimeout, clearTimeout } from "./clock.js";   // timers that keep time in a covered window (#52)
 
 const MOD = "malus-narrator";
@@ -261,7 +261,7 @@ const isOurs = (test) => !!(test?.options?.malusDispel ?? test?.preData?.options
 // panel.js: a PC's dispel is told with the cast, never as a roll turn of its own
 export const takes = (test) => {
   const id = dispelOf(test);
-  return !!id && isPCActor(test.actor) && !!tableUser() && (isOurs(test) || flagOf(G().messages?.get?.(id))?.state === "open");
+  return !!id && isPCActor(test.actor) && tableDue() && (isOurs(test) || flagOf(G().messages?.get?.(id))?.state === "open");
 };
 // createChatMessage, table GM: a PC's dispel is rolled
 export async function onRoll(msg) {

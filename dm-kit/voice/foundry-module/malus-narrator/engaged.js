@@ -22,6 +22,7 @@
 // Campaign-neutral: no campaign, map, PC or player name in this file. Tests: tools/test/engaged.test.mjs (this file
 // with a small Foundry), tools/test/npc-rules.test.mjs (the set); the real check is dm-kit/build-test/engaged/.
 import { setTimeout, clearTimeout, clockReport } from "./clock.js";   // timers that keep time in a covered window (#52)
+import { onStart } from "./table.js";   // which window acts as the table (#135)
 import * as R from "./npc-rules.js";
 import { ENGAGED, FLAG, engagedRecord, fightOn, inReach, gap, isGone, isDown, isPCToken, tableGM } from "./npc.js";
 import { isFight } from "./rounds-engine.js";
@@ -311,6 +312,6 @@ export function initEngaged() {
   H.on("createToken", () => syncSoon());
   H.on("deleteToken", () => syncSoon());
   for (const ev of ["createActiveEffect", "deleteActiveEffect"]) H.on(ev, onEffect);
-  if (tableGM()) syncSoon({ all: true });                       // the world's load: a status left with no fight running goes
+  onStart(() => { if (tableGM()) syncSoon({ all: true }); });                      // the world's load: a status left with no fight running goes
   console.log(`Malus Engaged | ready (${BUILD})`);
 }

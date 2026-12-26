@@ -2,6 +2,7 @@
 // Talks to the Malus DM bridge (panel\bridge.py) on this PC, which runs Claude Code as the GM.
 const BRIDGE = "http://127.0.0.1:30777";
 import { setTimeout, setInterval, clearTimeout } from "./clock.js";   // timers that keep time in a covered window (#52)
+import { tableGM, tableUser } from "./table.js";   // which window acts as the table (#135)
 import { pcOf, pcNameOf, tutorialCopyOf, isPC, tutorialRunning, playCopies, playCopyOf, claimedCopies } from "./party.js";
 import { pickFor } from "./pick.js";
 // Private messages to the DM stay with their sender (GM logins see them folded away): private.js
@@ -109,7 +110,7 @@ async function direct(path, body) {
 }
 
 // the window a player's call is relayed to: the table's own GM login, else any GM window
-const relayGM = () => game.users.find((u) => u.active && u.isGM && u.name !== "Claude") ?? game.users.find((u) => u.active && u.isGM);
+const relayGM = tableUser;
 
 // Paths that window answers itself, never the bridge (rules.js's /rules-show, #109): fn(body, sender) is registered by
 // its own file, and gets the sender the relay names (the message's "from", as for /rules), never who the body says.
@@ -1162,7 +1163,6 @@ function build() {
 // "[OOC chat]" (sandbox or campaign, by the scene the writer is looking at). The DM answers
 // OOC on "> (OOC)" lines; those answers are posted back in the chat (flagged so they're never
 // sent back). Story replies stay in the panel, the in-character channel.
-const tableGM = () => (game.users.find((u) => u.active && u.isGM && u.name !== "Claude") ?? game.users.activeGM)?.isSelf;
 const strip = (html) => { const d = document.createElement("div"); d.innerHTML = String(html ?? ""); return d.textContent.replace(/\s+/g, " ").trim(); };
 
 function initChatBridge() {
@@ -1193,7 +1193,7 @@ function initChatBridge() {
   // post new DM replies into the chat
   const seen = {};
   const pump = async () => {
-    if (!tableGM()) return;
+    if (!tableGM()) { for (const m of Object.keys(seen)) delete seen[m]; return; }   // the table again: from what is new then
     for (const m of ["campaign", "tutorial"]) {
       try {
         if (seen[m] === undefined) { seen[m] = (await direct(`/state?since=999999&mode=${m}`)).count; continue; }

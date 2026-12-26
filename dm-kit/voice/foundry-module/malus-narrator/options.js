@@ -30,6 +30,7 @@ import { isSandboxActor } from "./space.js";
 import { compose, heldFacts, levelOf, buttonsOf, stillPossible, resolveSpent, markedAnswer, timedSpent, MERGE_MS, LEVELS } from "./options-engine.js";
 import { BOOK_CONDITIONS } from "./round-end-engine.js";
 import { setTimeout, clearTimeout } from "./clock.js";   // timers that keep time in a covered window (#52)
+import { press, onPress } from "./table.js";   // which window acts as the table (#135)
 import * as M from "./resolve-mark.js";
 import { isUnseen } from "./tests.js";                // an unseen roll (#90 Build 2): the player never learns of it
 
@@ -40,7 +41,6 @@ const FIGHT_KEY = "malus-options-first-fight";
 const SESSION_MS = 8 * 3600 * 1000; // "once a session": once in 8 hours on this login
 const esc = (s) => String(s ?? "").replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
 const setting = (k, d) => { try { return game.settings.get(MOD, k); } catch { return d; } };
-const tableGM = () => (game.users.find((u) => u.active && u.isGM && u.name !== "Claude") ?? game.users.activeGM)?.isSelf;
 const first = (a) => String(a?.name ?? "").split(/\s+/)[0] || a?.name || "?";
 let fightMod = null;                // fight.js, loaded late (it imports this file)
 
@@ -211,7 +211,7 @@ async function announce(actor, words, more = {}) {
   await ChatMessage.create({ speaker: { alias: actor.name }, content: `<p><i>${esc(words.table)}</i></p>`,
     style: CONST.CHAT_MESSAGE_STYLES?.OOC ?? 1, flags: { world: { malusSpend: true } } });
   const fact = { line: words.dm, mode: isSandboxActor(actor) ? "tutorial" : "campaign", ...more };
-  if (tableGM()) onFact(fact); else game.socket.emit(CHANNEL, { optionsFact: fact });
+  press("optionsFact", fact, { what: "your spend" });
 }
 function sayToDM({ line, mode }) { try { globalThis.DMHelperWatch?.say?.(line, mode); } catch (e) { console.warn("Malus DM | spend fact", e); } }
 // Build 2: a timed Resolve use. use: "psych" | "crit". The point first, then the mark (resolve-mark.js switches off what
@@ -354,8 +354,8 @@ export function initOptions() {
     } catch (e) { console.warn("Malus DM | options note (fight)", e); }
   });
   Hooks.on("renderChatMessageHTML", (msg, el) => { try { onRender(msg, el); } catch (e) { console.warn("Malus DM | options buttons", e); } });
+  onPress("optionsFact", onFact);
   game.socket.on(CHANNEL, (msg) => {
     if (msg?.optionsMoment) onMoment(msg.optionsMoment).catch?.(() => {});
-    if (msg?.optionsFact && tableGM()) onFact(msg.optionsFact);
   });
 }

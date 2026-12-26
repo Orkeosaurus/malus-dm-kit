@@ -12,6 +12,7 @@
 // Rule Zero: the players choose their jobs; a job nobody took, or whose player is away, is the crew's.
 // Campaign-neutral: no scene, actor or place name here. Tests: tools/test/ship-foundry.test.mjs; PC step: dm-kit/build-test/sailing/.
 import { setTimeout } from "./clock.js";   // timers that keep time in a covered window (#52)
+import { press as toTable, onPress, onStart } from "./table.js";   // which window acts as the table (#135)
 import * as S from "./ship-engine.js";
 import * as W from "./ship-lines.js";
 import { fogOn, oceanBonus, rainOn } from "./sail-engine.js";
@@ -19,7 +20,7 @@ import { and } from "./sail-lines.js";
 import { DIFFICULTY, d100Result, difficultyKey } from "./tests-engine.js";
 import { isPC } from "./party.js";
 import { currentPC } from "./panel.js";
-import { CREW, G, SOCKET, TEST, TS, actorOf, ask, away, boatsAtSea, esc, findBoat, first, goesBy, hullOf, inTurn, lc, list, loreOf, person, plays, post, recordFor, refuse, roll, say, spaceOf, tableGM, voyageOf } from "./sail-table.js";
+import { CREW, G, TEST, TS, actorOf, ask, away, boatsAtSea, esc, findBoat, first, goesBy, hullOf, inTurn, lc, list, loreOf, person, plays, post, recordFor, refuse, roll, say, spaceOf, tableGM, voyageOf } from "./sail-table.js";
 import { CREWTEST, SHIP, SHIP_ASK, bandOf, copy, crewHand, crewJobs, crewOf, crewSkill, jobSkill, jobSkills, keepShip, moodOf, sealedOf, shipOf, signOn, vitalOf, wrongJob } from "./ship-table.js";
 import { DAY_OPS, afterDays, dayOf, daysGone, landfall, putOut, weekRolled } from "./ship-days.js";
 import { GUN_OPS, afterFire, gunsLine, loadRolled, strike, trimOf } from "./ship-guns.js";
@@ -238,7 +239,7 @@ export function takes(test) {
   const skill = lc(test.skill?.name ?? test.item?.name ?? test.context?.title), part = testOn(boat).rolls.find((x) => x.id === a.id && (S.ROLES[x.role].skills.some((k) => skill.startsWith(lc(k).split(" (")[0])) || testOn(boat).rolls.filter((y) => y.id === a.id).length === 1));
   if (!part) return false;
   const m = { boat: boat.id, test: testOn(boat).id, id: a.id, role: part.role, sl: Number(r.SL ?? r.sl) || 0, roll: Number(r.roll) || 0, ok: test.succeeded === true || r.outcome === "success", user: G().user.id };
-  if (tableGM()) onAgain(m); else G().socket?.emit?.(SOCKET, { shipAgain: m });
+  toTable("shipAgain", m, { what: "your spend" });
   return true;
 }
 const onAgain = (m) => inTurn(async () => {
@@ -340,7 +341,7 @@ export function press(pc, x) {
   if (!c || (x.role && !j)) return "That is not yours to press now.";
   if (x.role && !j.on && c.jobs.filter((y) => y.on).length >= 2) { saidHere = "Two jobs are the most one pair of hands can hold: lay one down first."; drawSoon(); return saidHere; }
   const m = { pc: pc.id, boat: c.boat, role: x.role ?? null, hand: x.hand ?? null, user: G().user.id };
-  if (tableGM()) onJob(m); else G().socket?.emit?.(SOCKET, { shipAsk: m });
+  toTable("shipAsk", m);
   saidHere = x.role ? (j.on ? `You lay down the ${W.roleName(x.role)}'s work.` : `You are ${W.roleName(x.role)}.`) : x.hand ? "You lend a hand where your own job is not needed." : "You keep to your own job.";
   drawSoon();
   return saidHere;
@@ -385,13 +386,11 @@ export function initShip() {
     giveUp: async (id, step) => { const b = G().actors.get(id); if (testOn(b)?.then?.step === step) await dropTest(b); },
     in: async (boat) => { if (testOn(boat)) await dropTest(boat); return landfall(boat); }, line: (boat) => (shipOf(boat) ? shipText(boat) : ""), trim: trimOf, captainSL });
   for (const h of ["updateActor", "canvasReady"]) H?.on?.(h, drawSoon);
-  G().socket?.on?.(SOCKET, (m) => {
-    if (m?.shipAsk) onJob(m.shipAsk).catch((e) => console.warn("Malus ship | job", e));
-    if (m?.shipAgain && tableGM()) onAgain(m.shipAgain);
-  });
+  onPress("shipAsk", onJob);
+  onPress("shipAgain", onAgain);
   try { TS()?.onResult?.(SHIP_ASK, (x) => inTurn(() => landed(x))); } catch (e) { console.warn("Malus ship | test handler", e); }
   // a sum this window was holding when it was closed stands now
-  setTimeout(() => { if (tableGM()) for (const b of G().actors ?? []) if (testOn(b) && !testOn(b).wait.length) stand(b.id, testOn(b).id); }, 5000);
+  onStart(() => setTimeout(() => { if (tableGM()) for (const b of G().actors ?? []) if (testOn(b) && !testOn(b).wait.length) stand(b.id, testOn(b).id); }, 5000));
   globalThis.MalusShip = { crewTest, jobsFor, press, takes, shipText, strike, test: TEST };
   setTimeout(drawSoon, 3000);
   return globalThis.MalusShip;

@@ -69,6 +69,16 @@ export async function advantageLoss(a) {
 export const effectActor = (e) => (e?.parent?.documentName === "Actor" ? e.parent : null);
 export async function onCombatEnd(c) {
   for (const cb of c.combatants ?? []) { try { await clearStaleOppose(cb.actor); } catch {} }
+  forget(c);
+}
+function forget(c) {
   lastRound.delete(c.id);
   for (const cb of c.combatants ?? []) if (cb.actor?.uuid) fightSeen.delete(cb.actor.uuid);
 }
+// -------- a Gamemaster window that is not the table keeps up and changes nothing, so what it goes by is right when the
+// table passes to it in the middle of a fight (#135); the Advantage gained this Round comes with the table (fight.js)
+export const keepUp = {
+  actor(a) { if (!a?.uuid) return; noteAdvantage(a); if (inFight(a)) seeFighter(a); else fightSeen.delete(a.uuid); },
+  combat(c, changed) { primeFight(c); if ("round" in (changed ?? {})) { lastRound.set(c.id, c.round); gained.clear(); } },
+  end: forget,
+};

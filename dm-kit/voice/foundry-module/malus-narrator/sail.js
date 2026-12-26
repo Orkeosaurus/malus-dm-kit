@@ -22,6 +22,7 @@
 // not there yet, a collision's Wounds are taken off the boat's sheet here.
 // Campaign-neutral: no scene, actor or place name here. Tests: tools/test/sail-foundry.test.mjs; PC step: dm-kit/build-test/sailing/.
 import { setTimeout } from "./clock.js";   // timers that keep time in a covered window (#52)
+import { press as toTable, onPress } from "./table.js";   // which window acts as the table (#135)
 import * as E from "./sail-engine.js";
 import * as L from "./sail-lines.js";
 import { isPC } from "./party.js";
@@ -743,7 +744,7 @@ export function press(pc, n) {
   const c = pc ? cardFor(pc) : null;
   if (!c?.push || (n && !c.push.choices.includes(n))) return "That is not yours to press now.";
   const m = { op: "push", pc: pc.id, boat: c.boat, n, user: G().user.id };
-  if (tableGM()) onAsk(m); else G().socket?.emit?.(SOCKET, { sailAsk: m });
+  toTable("sailAsk", m);
   saidHere = n ? `You push her for the next stretch.` : "You let her run as she will.";
   drawSoon();
   return saidHere;
@@ -766,8 +767,8 @@ export function initSail() {
   const H = globalThis.Hooks, d = globalThis.document;
   if (d) { const st = d.createElement("style"); st.textContent = CSS; d.head.appendChild(st); }
   for (const h of ["updateActor", "updateWorldTime", "canvasReady"]) H?.on?.(h, drawSoon);
+  onPress("sailAsk", onAsk);
   G().socket?.on?.(SOCKET, (m) => {
-    if (m?.sailAsk) onAsk(m.sailAsk).catch((e) => console.warn("Malus sail | push", e));
     if (m?.sailDice && tableGM() && G().users.get(m.sailDice.from)?.isGM) TEST.dice = [...(m.sailDice.dice ?? [])].map(Number);
   });
   try { TS()?.onResult?.(ASK, (x) => inTurn(() => rolled(x))); } catch (e) { console.warn("Malus sail | test handler", e); }
