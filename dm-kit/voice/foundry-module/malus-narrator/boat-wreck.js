@@ -164,7 +164,7 @@ export async function hole(a, rating = 1) {
 // -> the DM's line ("" when there is nothing new to say)
 async function ships(a, n, fight, rate = fight ? n : 1) {
   const st = stateOf(a), t = toughnessOf(a), v = her(a), full = st.heeled || st.fill + n >= t, last = full && !st.warned;
-  const fill = last ? Math.max(st.fill, t - 1) : Math.min(t, st.fill + n), warned = st.warned || last || fill + n >= t;
+  const fill = last ? Math.max(st.fill, t - 1) : Math.min(t, st.fill + n), warned = st.warned || last || fill + rate >= t;   // the next count is the last
   await keep(a, { fill, rate, at: nowOf(a), warned });
   if (full && !last) return sink(a);
   await showClock(a, stateOf(a));

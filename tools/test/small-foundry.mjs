@@ -87,7 +87,7 @@ export function scene(name, flags = {}) {
   const s = { id: id("s"), name, flags: { world: { sceneMaker: { place: name, ...flags } } }, grid: { size: 100, type: 1, distance: 2 }, tokens: new Coll(), walls: new Coll(),
     dimensions: { sceneRect: { x: 0, y: 0, width: 4000, height: 4000 } }, getFlag(sc, k) { return this.flags[sc]?.[k]; },
     async createEmbeddedDocuments(kind, list) {
-      return list.map((d) => { const a = globalThis.game.actors.get(d.actorId), t = token(this, a, d.x, d.y, { width: d.width, height: d.height }); created.push(t); return t; });
+      return list.map((d) => { const a = globalThis.game.actors.get(d.actorId), t = token(this, a, d.x, d.y, { width: d.width, height: d.height }); if (d.flags) t.flags = structuredClone(d.flags); if (d.actorLink === false) t.actorLink = false; created.push(t); return t; });
     } };
   globalThis.game.scenes.push(s);
   return s;
