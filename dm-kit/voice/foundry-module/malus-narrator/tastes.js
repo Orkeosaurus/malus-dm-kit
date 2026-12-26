@@ -10,6 +10,7 @@
 // to that user's sockets alone. /state carries only who is asked and who has answered.
 // Test: tools/test/tastes.test.mjs; in Foundry dm-kit/build-test/tastes/test-tastes.mjs.
 import { api } from "./panel.js";
+import { tableGM } from "./table.js";   // which window acts as the table (#135)
 import { expectedPeople } from "./ready.js";
 import { pcOf, gmPC, gmPCPlayerOnline } from "./party.js";
 
@@ -67,8 +68,6 @@ const plays = (u) => {
   if (!u.isGM) return !!pcOf(u);
   return !!gmPC() && !gmPCPlayerOnline();     // as the ready check: the GM window plays a PC while its player is away
 };
-const tableWindow = () => (game.users.find((u) => u.active && u.isGM && u.name !== "Claude")
-  ?? game.users.find((u) => u.active && u.name === "Claude"))?.id === game.user.id;
 
 let box = null, shown = new Set(), lastExpect = { id: null, key: "", t: 0 }, cur = null;
 
@@ -169,7 +168,7 @@ function onState(t) {
     chime();
     openForm(t.kind, t.id);
   }
-  if (!tableWindow()) return;
+  if (!tableGM()) return;
   const people = expectedPeople(game.users.map((u) => ({ id: u.id, name: u.name, active: u.active, isGM: u.isGM, plays: plays(u) })));
   const key = JSON.stringify(people);
   if (lastExpect.id === t.id && lastExpect.key === key && Date.now() - lastExpect.t < 15000) return;

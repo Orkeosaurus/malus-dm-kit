@@ -52,7 +52,7 @@ if (!has("--no-reload")) {
     const p = await f.findGamePage().catch(() => ({}));
     if (!p?.page) continue;
     try {
-      const r = await f.evaluate(p.page, "(() => ({ origin: performance.timeOrigin, ready: !!globalThis.game?.ready }))()", 5000);
+      const r = await f.evaluate(p.page, "(() => ({ origin: performance.timeOrigin, ready: !!globalThis.game?.ready && !!globalThis.MalusTable?.state().in }))()", 5000);
       if (!r || r.origin === was || !r.ready) continue;
       f.page = p.page;
       f.ev = (expr, ms = 20000) => f.evaluate(p.page, expr, ms);

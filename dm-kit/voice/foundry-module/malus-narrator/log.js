@@ -6,6 +6,7 @@
 // every 2000 lines). Uploaded through Foundry's own file upload a few seconds after
 // each change, so nothing runs outside Foundry.
 import { setTimeout } from "./clock.js";   // timers that keep time in a covered window (#52)
+import { tableGM } from "./table.js";   // which window acts as the table (#135)
 const DIR = "malus-log";
 const MAX_LINES = 2000;
 const FLUSH_MS = 4000;
@@ -23,7 +24,7 @@ const fileName = () => {
   return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}_${pad(d.getHours())}${pad(d.getMinutes())}`;
 };
 const isLogger = () =>
-  (game.users.find((u) => u.active && u.isGM && u.name !== "Claude") ?? game.users.activeGM)?.isSelf;
+  tableGM();
 const who = (userId) => game.users.get(userId)?.name ?? "system";
 const strip = (html, n = 300) => {
   const t = String(html ?? "").replace(/<[^>]+>/g, " ").replace(/&nbsp;/g, " ").replace(/&amp;/g, "&")

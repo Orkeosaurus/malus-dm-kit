@@ -125,6 +125,7 @@ test("a failed roll's miscast waits for a reroll; take it now ends the wait, a r
   const going = PC.onCard(m);
   await new Promise((r) => setTimeout(r, 20));
   assert.equal(flagOn(m).state, "waiting");
+  assert.equal(globalThis.MalusTable.state().held, "a cast", "the table does not change hands meanwhile (#135)");
   assert.match(POSTS.at(-1), /A Minor Miscast is coming for Lambert: they may reroll \(Fortune or a Dark Deal\) within 15 seconds/);
   assert.match(HOLDS[0].line, /Lambert's Bolt failed and a Minor Miscast waits on Riki/);
   assert.match(w.M.statusLine(w.scene), /Lambert's Bolt: a Minor Miscast waits on their reroll/);

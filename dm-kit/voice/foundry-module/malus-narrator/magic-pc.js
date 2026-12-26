@@ -24,6 +24,7 @@ import * as E from "./magic-engine.js";
 import { openTable, sayModifier } from "./fight.js";
 import { sceneSpace, modeOfSpace } from "./space.js";
 import { setTimeout, clearTimeout } from "./clock.js";   // timers that keep time in a covered window (#52)
+import { tableDue, onStart, busy } from "./table.js";   // which window acts as the table (#135)
 
 const MOD = "malus-narrator";
 const CHANNEL = "module.malus-narrator";
@@ -42,7 +43,7 @@ export const slOf = (v) => Number(String(v ?? 0).replace(/^\+/, "")) || 0;
 const config = () => G().wfrp4e?.config ?? {};
 const fortuneOf = (a) => Number(a?.system?.status?.fortune?.value ?? 0);
 export const isPCActor = (a) => !!a && a.type === "character" && !a.getFlag?.("world", "fallen");
-export const tableUser = () => G()?.users?.find?.((u) => u.active && u.isGM && u.name !== "Claude") ?? G()?.users?.activeGM ?? null;
+export { tableDue };
 export const isTable = () => !!F().tableGM?.();
 export const tokensOf = (scene) => (scene ? (scene.tokens?.contents ?? [...(scene.tokens ?? [])]) : []);
 const modeOf = (scene) => modeOfSpace(sceneSpace(scene ?? G().scenes?.active));
@@ -63,7 +64,7 @@ export function kindOf(test) {
 // a cast, a channel or a prayer a player rolled: never an NPC's line
 export const isPlayerCast = (test) => !!kindOf(test) && isPCActor(test?.actor) && !test?.preData?.options?.malusLine;
 // panel.js: this roll's turn is ours (one turn with the whole result), not a roll turn of its own
-export function takes(test) { try { return isPlayerCast(test) && !!tableUser(); } catch { return false; } }
+export function takes(test) { try { return isPlayerCast(test) && tableDue(); } catch { return false; } }
 
 function sceneOfActor(actor) {
   try { const t = actor?.getActiveTokens?.(true, true)?.[0]; if (t?.parent) return t.parent; } catch {}
@@ -915,6 +916,9 @@ export function initPCMagic(helpers = {}) {
     if (a?.to === G().user?.id) P.asked.get(a.rid)?.(a);
   });
   // a reload: what holds power now is watched for a drop in Wounds; a cast it was in the middle of goes on or goes to the DM
-  try { if (isTable()) for (const a of G().actors ?? []) primeHeld(a); } catch {}
-  resumeCards().catch((e) => console.warn("Malus magic | casts after a reload", e));
+  busy("a cast", () => P.waits.size > 0 || [...P.recs.values()].some((p) => ["waiting", "applying", "touch"].includes(p.state)));
+  onStart(() => {
+    try { if (isTable()) for (const a of G().actors ?? []) primeHeld(a); } catch {}
+    resumeCards().catch((e) => console.warn("Malus magic | casts after a reload", e));
+  });
 }

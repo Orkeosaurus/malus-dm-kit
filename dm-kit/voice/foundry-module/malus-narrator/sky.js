@@ -19,6 +19,7 @@
 //   - #118: a bought or cast Gyrocopter gets its Steam Gun (a Gyrobomber its Clattergun) from the Dwarfs items pack; the
 //     names a vehicle goes by, for the size fight.js gives a shot at it.
 // Campaign-neutral: no scene, actor or player name here. Proved in the PC step (dm-kit/build-test/mounts/test-skycraft.mjs).
+import { press as toTable, onPress } from "./table.js";   // a shot reaches the table's window (#135)
 import * as E from "./sky-engine.js";
 import * as ME from "./mount-engine.js";
 import * as Aboard from "./aboard.js";
@@ -26,8 +27,6 @@ import { overlap } from "./aboard-engine.js";
 import { traitsOf } from "./mount-fight.js";
 
 export const OPS = new Set(["board", "alight", "takeoff", "land", "height", "burst", "flyup", "flyheight", "flydown"]);
-const MOD = "malus-narrator";
-const SOCKET = `module.${MOD}`;
 const ALIAS = "Your skycraft";
 const OWNER = () => globalThis.CONST?.DOCUMENT_OWNERSHIP_LEVELS?.OWNER ?? 3;
 const G = () => globalThis.game;
@@ -363,8 +362,7 @@ function onRollTest(test) {
     const v = test.options?.vehicle ?? test.preData?.options?.vehicle ?? null;
     const m = { scene: v?.scene ?? null, token: v?.token ?? null, actor: v?.actor ?? (test.actor?.type === "vehicle" ? test.actor.id : null) };
     if (!m.token && !m.actor) return;
-    if (K.tableGM()) gunShot(m).catch((e) => console.warn("Malus sky | the steam gun", e));
-    else G().socket?.emit?.(SOCKET, { skyShot: m });
+    toTable("skyShot", m, { what: "your shot" });
   } catch (e) { console.warn("Malus sky | a roll", e); }
 }
 async function gunShot(m) {
@@ -517,7 +515,7 @@ export function initSky(kit) {
   H.on("updateWorldTime", (now) => { coalTick(now).catch((e) => console.warn("Malus sky | coal", e)); });
   H.on("createItem", (item) => { onCritical(item).catch((e) => console.warn("Malus sky | a Critical", e)); });
   H.on("wfrp4e:rollTest", onRollTest);
-  G()?.socket?.on?.(SOCKET, (m) => { if (m?.skyShot) gunShot(m.skyShot).catch((e) => console.warn("Malus sky | the steam gun", e)); });
+  onPress("skyShot", gunShot);
   try { for (const op of ["takeoff", "land", "burst"]) tests()?.onResult?.(`sky_${op}`, resultHandler(op)); }
   catch (e) { console.warn("Malus sky | test handlers", e); }
   globalThis.MalusSky = {

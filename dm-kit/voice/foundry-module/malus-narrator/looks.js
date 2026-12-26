@@ -25,6 +25,7 @@
 // a token of a card's own actor or named as a card ties by itself (helper journal flag malusLooksLive).
 // Players' own tokens are never read or changed. Nothing is deleted.
 import { setTimeout, setInterval, clearTimeout } from "./clock.js";   // timers that keep time in a covered window (#52)
+import { tableGM } from "./table.js";   // which window acts as the table (#135)
 import * as E from "./looks-engine.js";
 import { sceneSpace, modeOfSpace, helperJournalName } from "./space.js";
 
@@ -32,7 +33,6 @@ const BRIDGE = "http://127.0.0.1:30777";
 const FLAG = E.FLAG;
 const LIVE = "malusLooksLive";
 const lc = (s) => String(s ?? "").trim().toLowerCase();
-const tableGM = () => (game.users.find((u) => u.active && u.isGM && u.name !== "Claude") ?? game.users.activeGM)?.isSelf;
 const listUrl = () => `worlds/${game.world.id}/dm-helper/token-pictures.json`;
 const cardDir = (space) => (space === "sandbox" ? "sandbox\\npcs\\" : "npcs\\");
 const slugify = (s) => fold(s).replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "") || "someone";

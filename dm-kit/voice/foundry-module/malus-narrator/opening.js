@@ -7,6 +7,7 @@
 // Once per id, also across an F5. The words and the clip come the usual way (panel.js, narrator.js).
 // Test: tools/test/opening.test.mjs; in Foundry dm-kit/build-test/session-opening/.
 import { setInterval } from "./clock.js";   // timers that keep time in a covered window (#52)
+import { tableGM, tableUser } from "./table.js";   // which window acts as the table (#135)
 const SAVE = "malus-opening";
 const GONE_MS = 120e3;          // no state of the opening's mode for this long (the bridge is down): its theme ends
 const KEEP = 20;                // ids remembered
@@ -53,7 +54,6 @@ export function cardOptions(card) {
 }
 
 // ---------- in Foundry ----------
-const tableWindow = () => (game.users.find((u) => u.active && u.isGM && u.name !== "Claude") ?? game.users.activeGM)?.isSelf;
 const load = () => { try { const j = JSON.parse(globalThis.localStorage?.getItem(SAVE) ?? "null"); return j && Array.isArray(j.seen) ? j : fresh(); } catch { return fresh(); } };
 const keep = (m) => { try { globalThis.localStorage?.setItem(SAVE, JSON.stringify(m)); } catch {} };
 
@@ -77,11 +77,13 @@ async function act(a) {
 }
 
 function look(st) {
-  if (!tableWindow()) return;
+  if (game.user?.isGM === false) return;         // a player's window never plays it
+  if (!tableUser()) return;     // every Gamemaster window is still loading: it is looked at again once one is the table
   mem ??= load();
   const out = step(mem, st, Date.now());
   mem = out.mem;
   if (out.acts.length) keep(mem);
+  if (!tableGM()) return;       // the table's window plays it; this one only keeps up, for when it is the table in the middle of one
   for (const a of out.acts) act(a).catch((e) => console.warn("Malus DM | opening failed", e));
 }
 

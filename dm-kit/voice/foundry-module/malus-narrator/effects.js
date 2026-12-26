@@ -23,6 +23,7 @@
 // more by name (DM Tools {action: "effect", name, at, to?}): pictures only, never at a hidden token.
 // Pure parts are exported and tested in tools/test/effects.test.mjs. Campaign-neutral: no campaign, PC or player name.
 import { setTimeout, clearTimeout } from "./clock.js";   // timers that keep time in a covered window (#52)
+import { tableGM, onStart } from "./table.js";   // which window acts as the table (#135)
 import { DATA, databaseNames } from "./effects-data.js";
 import { itemFacts, tokenNamed, normName } from "./fight.js";   // the item as the fight's hook carries it (the preloader); a token by name
 
@@ -361,8 +362,7 @@ export const yardsToCanvas = (yd, d) => {
 // ====================================================================== Foundry glue
 const G = () => globalThis.game;
 // the table GM's window, else the hidden Claude login when that is the only GM in (where fight.js's engine runs)
-const tableGM = () => G()?.users?.find((u) => u.active && u.isGM && u.name !== "Claude") ?? G()?.users?.activeGM ?? null;
-const isTableGM = () => tableGM()?.isSelf ?? false;
+const isTableGM = () => tableGM();
 const setting = (k, d) => { try { return G().settings.get(MOD, k); } catch { return d; } };
 export const effectsOn = () => setting("fightEffects", true) !== false;
 const clock = () => globalThis.performance?.now?.() ?? Date.now();
@@ -894,8 +894,8 @@ export function initEffects() {
   for (const ev of ["createSequencerEffect", "updateSequencerEffect"]) H.on(ev, (e) => { try { hideNotMine(e); } catch {} });   // a GM's own switch, on the flames
   keptUntil = Date.now() + 15000;
   ablazeSoon(2500);                              // so none is left burning after a crash or a reload
-  if (isTableGM() && effectsOn() && G().modules?.get?.("autoanimations")?.active)
-    console.warn("Malus effects | Automated Animations is on as well as Effects on the map: an attack can show twice. Switch one off.");
+  onStart(() => { if (isTableGM() && effectsOn() && G().modules?.get?.("autoanimations")?.active)
+    console.warn("Malus effects | Automated Animations is on as well as Effects on the map: an attack can show twice. Switch one off."); });
   // for the PC step's test: what played, and the parts; named() is the DM Tools macro's "effect" (any GM's window:
   // it plays from the table GM's, which shows the players' scene)
   globalThis.MalusEffects = Object.assign(S, { play: (i) => play(i), names: () => databaseNames(), plan: planFor, pick: pickAttack,

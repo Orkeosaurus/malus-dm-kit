@@ -35,6 +35,7 @@ import { toTell, whereLine, coverText, receiveText, first, languageKey, canRead,
   pinnedLine, canHear } from "./papers-view.js";
 import { commonTongue } from "./common-tongue.js";
 import { setTimeout, setInterval, clearTimeout } from "./clock.js";   // timers that keep time in a covered window (#52)
+import { tableGM } from "./table.js";   // which window acts as the table (#135)
 const OWN = () => CONST.DOCUMENT_OWNERSHIP_LEVELS;
 
 const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
@@ -453,7 +454,7 @@ const reported = new Set();
 async function askTable(kind, q) {
   if (!active()) return { ok: false, text: "No Gamemaster window is open." };
   const ask = { rid: Math.random().toString(36).slice(2), kind, from: game.user.id, ...q };
-  if (tableWindow()) return answerTable(ask);
+  if (tableGM()) return answerTable(ask);
   return new Promise((resolve) => {
     const t = setTimeout(() => { asking.delete(ask.rid); resolve({ ok: false, text: "The Gamemaster window didn't answer" }); }, 15000);
     asking.set(ask.rid, (r) => { clearTimeout(t); asking.delete(ask.rid); resolve(r); });
@@ -681,7 +682,7 @@ async function passDialog(entry, op) {
 export async function movePaper(entry, op, to) {
   if (!active()) return { ok: false, text: "No Gamemaster window is open, so the paper can't be shown or given now." };
   const q = { rid: Math.random().toString(36).slice(2), uuid: entry.uuid, op, to, from: game.user.id };
-  if (tableWindow()) return doMove(q);
+  if (tableGM()) return doMove(q);
   return new Promise((resolve) => {
     const t = setTimeout(() => { moving.delete(q.rid); resolve({ ok: false, text: "The Gamemaster window didn't answer, so the paper was not passed." }); }, 15000);
     moving.set(q.rid, (r) => { clearTimeout(t); moving.delete(q.rid); resolve(r); });
@@ -749,7 +750,6 @@ export const papersStatusLine = (sandbox = false) => statusLine(journalPapers(),
 const CHANNEL = "module.malus-narrator";
 export const BUILD = 5;                    // the test checks it runs this build (4: Build 3; 5: its PC-step fixes, map picture without a scene, lastHeard)
 const opened = new Set();                  // journal ids this window opened by itself (sync), for the test
-const tableWindow = () => (game.users.find((u) => u.active && u.isGM && u.name !== "Claude") ?? game.users.activeGM)?.isSelf;
 const RUNS = {
   // open the paper here as a person would; say what the window shows: the where line, the cover, and after Show
   view: async ({ uuid, show }) => {
@@ -793,7 +793,7 @@ const RUNS = {
     return f?.id === id ? { to: game.users.get(f.to)?.name ?? f.to, folded: !!li.querySelector(".message-content")?.dataset.mdmFolded,
       open: !!li.querySelector(".mdm-paper-open") } : null;
   }).filter(Boolean),
-  build: () => ({ build: BUILD, user: game.user.name, table: !!tableWindow() }),
+  build: () => ({ build: BUILD, user: game.user.name, table: !!tableGM() }),
   // Build 2: Show or Give as the button does, without its dialogs; /papers without its window
   move: async ({ uuid, op, to }) => { const e = await fromUuid(uuid); return e ? movePaper(e, op, to) : { ok: false, text: "no such journal" }; },
   papers: ({ sandbox }) => papersCommand({ quiet: true, sandbox }),
@@ -860,7 +860,7 @@ export async function ask(run, args, who = "table") {   // who: "table" (the tab
   });
 }
 async function onAsk(q) {
-  const me = q?.who === "table" ? tableWindow() && game.user.name !== "Claude" : q?.who === game.user.id;
+  const me = q?.who === "table" ? tableGM() && game.user.name !== "Claude" : q?.who === game.user.id;
   if (!me || !game.users.get(q?.from)?.isGM || !RUNS[q.run]) return;
   let reply;
   try { reply = { value: await RUNS[q.run](q.args ?? {}) }; } catch (e) { reply = { error: String(e?.message ?? e) }; }
@@ -870,7 +870,7 @@ async function onAsk(q) {
 let busy = false, again = false;
 const started = Date.now();
 async function tick() {
-  if (!game.user.isGM || !(game.users.find((u) => u.active && u.isGM && u.name !== "Claude") ?? game.users.activeGM)?.isSelf) return;
+  if (!game.user.isGM || !tableGM()) return;
   if (busy) { again = true; return; }
   // Polyglot reads WFRP4e's languages a little after "ready": wait for them (a minute at most), so a paper's language is
   // the one it keeps (a paper built before would be rebuilt once)
@@ -964,12 +964,12 @@ export function initHandouts() {
   for (const f of ['24px "MalusHandNeat"', '24px "MalusHandRough"']) document.fonts.load(f).catch(() => {});
   Hooks.on("renderChatMessageHTML", onChat);
   game.socket.on(CHANNEL, async (msg) => {
-    if (msg?.papersMove && tableWindow()) {           // a player's Show or Give (Build 2, part I)
+    if (msg?.papersMove && tableGM()) {           // a player's Show or Give (Build 2, part I)
       const r = await doMove(msg.papersMove).catch((e) => ({ ok: false, text: String(e?.message ?? e) }));
       game.socket.emit(CHANNEL, { papersMoved: { rid: msg.papersMove.rid, to: msg.papersMove.from, ...r } });
     }
     if (msg?.papersMoved?.to === game.user.id) moving.get(msg.papersMoved.rid)?.(msg.papersMoved);
-    if (msg?.papersAsk && tableWindow()) {            // a pinned paper read, a paper's voice (Build 3)
+    if (msg?.papersAsk && tableGM()) {            // a pinned paper read, a paper's voice (Build 3)
       const r = await answerTable(msg.papersAsk).catch((e) => ({ ok: false, text: String(e?.message ?? e) }));
       game.socket.emit(CHANNEL, { papersAnswer: { rid: msg.papersAsk.rid, to: msg.papersAsk.from, ...r } });
     }
