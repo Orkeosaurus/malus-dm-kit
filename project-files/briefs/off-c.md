@@ -106,3 +106,10 @@ relative to the kit across two drives (`os.path.relpath` refuses that on Windows
 
 **Free, 9:26 PM ET:** B: 54, C: 17, J: 104 GB. C: had already gained room before the move, from a clean-up outside this
 build; the originals of the nine folders (7.5 GB) were still on it as `<name>.old`.
+
+**`--clear`, 9:40 PM ET: END PASS**, on Dustin's "Yes, delete them for good" (his card, 9:39 PM). The nine originals (7.5 GB)
+and 31 old test folders in C:'s Temp are gone; the narrator module, linked from inside the old Foundry folder, kept all its
+212 files; Foundry stayed up. Free: B: 54.3, C: 24.8, J: 104.2 GB.
+
+**Still owed: `--claude`** (FoundryMCP, the clone, Claude Code's records), once the PC tests queued in other threads are done
+and Dustin quits the Claude app. Then `check-world.mjs --save` first: sandbox tests change the counts it compares.
