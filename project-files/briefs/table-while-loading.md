@@ -1,8 +1,13 @@
 # A press while a Gamemaster window loads (issue #135)
 
-Thread "Fix lost button presses while the GM window loads", started 2026-12-26 on Dustin's "swarm". Status: **coded on
-branch `claude/project-thread-yo1kmr`, reviewed, cloud checks green, rehearsed on a stand-in Foundry; PC test owed** (in its turn:
-after the MAGI vote's practice night and sailing's map half, on Dustin's yes).
+Thread "Fix lost button presses while the GM window loads", started 2026-12-26 on Dustin's "swarm". Status: **LIVE, PASSED on the
+PC 2026-12-26** (main 1e947a5c, test fix c11f885f; Dustin's card "Yes, in its turn").
+
+**PC results** (c11f885f, no Gamemaster window open): `test-table-window.mjs` all passed. The hidden login's reload: the press waited
+14.5 s and went through, and the player read both lines. A second Gamemaster window: 15 presses, 9 done by the one and 6 by the other,
+each once, no moment without a table, and 0 of 57 world changes missed while it loaded. `test-vehicles.mjs` 95 of 95, `test-fight.mjs`
+58 of 58, the sandbox check 215 of 216: the red line is `do-options`, which is red whenever no Gamemaster window is open (known since
+2026-12-15). `--his` was not run.
 
 ## Goal
 
@@ -55,7 +60,7 @@ never by the hidden login. A line written while that window loads is lost, as be
 - **Changes a window misses while it loads.** Foundry sends a page the world as it is when the page asks, and a change in
   the moments after that may not reach it. This was so before (a player's change in those seconds), but now the hidden
   login works on through them. The PC test counts them. If the number is not 0, the owed list and the like could be
-  read old in the new window until something changes them again: that is a question for Dustin, not fixed here.
+  read old in the new window until something changes them again. On the PC it was 0 of 57, so there is nothing to ask.
 
 ## What it touches
 

@@ -23,6 +23,7 @@ import { label as owedLabel, lineEnds, sameExtended, extendedText } from "./test
 import { healEnds } from "./sick-engine.js";   // disease and healing (#94): a Heal line's endings   // Build 2: against, extended N
 // Who is typing a line for the table, so the DM answers lines that come together in one turn (typing.js, #57)
 import { startTyping, statusLine } from "./typing.js";
+import { logText } from "./dm-stopped.js";   // why the DM has stopped, in this window's own time (#137)
 // the DM's voice plays on each login from its own queue (issue #25 Build 1): the panel's play buttons use it
 import { hearAgain } from "./chat-story.js";
 import { entryClips, newestStory } from "./story.js";
@@ -241,7 +242,7 @@ function addEntry(e, index) {
   }
   else if (e.private) { div.classList.add("mdm-private"); div.innerHTML = `<p><i class="fas fa-user-secret"></i> <i>(privately)</i> ${esc(e.text)}</p>`; }
   else if (e.role === "note") div.innerHTML = `<p><i class="fas fa-user-secret"></i> ${esc(e.text)}</p>`;
-  else div.innerHTML = `<p>${esc(e.text)}</p>`;
+  else div.innerHTML = `<p>${esc(logText(e))}</p>`;
   log.appendChild(div);
   log.scrollTop = log.scrollHeight;
   return div;
@@ -300,8 +301,8 @@ async function poll() {
     drawSound();
     tableChip(st.table?.state);
     Hooks.callAll("malusState", st);   // the ready check (ready.js) reads its part of the state
-    const { text, busy } = statusLine(st, game.user.id);
-    setStatus(text, busy ? "busy" : "");
+    const { text, busy, err } = statusLine(st, game.user.id);
+    setStatus(text, busy ? "busy" : err ? "err" : "");
   } catch {
     if (online !== false) setStatus(game.user.isGM ? "Can't reach the DM. Start it with the Start Malus shortcut."
       : "Can't reach the DM. It runs on the GM's PC: the GM needs Foundry open with the DM started.", "err");

@@ -192,7 +192,7 @@ Readings the build made (mine, not Dustin's):
 - **Standing in** is said only when Balthasar has the notes for real (`table_hand.standin_due`), not whenever Melchior is
   off. With a feed the page takes the feed's word for it.
 - **Emergencies from the bridge: one kind,** a DM's turn that failed and is still the last thing in its conversation, for
-  10 minutes ("The DM's last turn failed (campaign): the DM panel says why."). The page finds the others itself.
+  10 minutes ("Campaign: The DM has stopped: ...", its line for the table, #137). The page finds the others itself.
   Game events (a PC at 0 Wounds) are not in it: they are play, not trouble, and it would need Dustin's word.
 - **The rules clerk and the local model** write no line in `usage.jsonl`; their last jobs are kept in memory and are gone
   after a bridge restart.

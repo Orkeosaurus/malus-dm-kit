@@ -13,6 +13,7 @@
 // Pure parts (forTable, Typer, waitingLine, statusLine) and the listeners (startTyping, given its world by panel.js); tests:
 // tools/test/typing.test.mjs. Campaign-neutral.
 import { setInterval } from "./clock.js";   // a covered window keeps time (#52)
+import { stripLine } from "./dm-stopped.js";
 
 export const FRESH_MS = 4000;   // a keystroke this recent is typing
 export const EVERY_MS = 2000;   // "on" again this often while it lasts
@@ -86,12 +87,14 @@ export function waitingLine(waiting, me) {
   return `waiting for ${who} to finish typing`;
 }
 
-// The panel's status line for a GET /state, as this login sees it: {text, busy}. A MAGI vote (#113) has words of its own,
+// The panel's status line for a GET /state, as this login sees it: {text, busy, err?}. A MAGI vote (#113) has words of its own,
 // also while the DM is not at work (a foe's blow code holds); the bridge never says "voting" for a plot vote.
-export function statusLine(st, me) {
+// A DM that has stopped (#137) is said until it answers again: nobody waits for a reply that is not coming.
+export function statusLine(st, me, now = Date.now() / 1000) {
   if (st.voting) return { text: "The MAGI are voting…", busy: true };
   if (st.busy) return { text: `The DM is ${st.status}…`, busy: true };
   if (st.waiting) return { text: `The DM is ${waitingLine(st.waiting, me) ?? "thinking"}…`, busy: true };
+  if (st.stopped) return { text: stripLine(st.stopped, now), busy: false, err: true };
   return { text: "Your move.", busy: false };
 }
 
