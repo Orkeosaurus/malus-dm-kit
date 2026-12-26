@@ -1,9 +1,8 @@
 # The table is told when the DM stops (issue #137)
 
 Item 12 of the project review's second pass, started 2026-12-26 on Dustin's "swarm it" in the project chat (thread "Warn
-the table when the DM fails"). Status: **coded on branch
-`claude/project-thread-o5uke2`, reviewed, rehearsed whole in the cloud; PC test owed**, Dustin's yes given
-(his card, 2026-12-26 03:33Z), in its turn after the MAGI vote's practice night and the lost presses (#135).
+the table when the DM fails"). Status: **LIVE,
+PASSED 2026-12-26** (main d57c150 + fix 889dd84, second PC run, 14 of 14 checks; Dustin's card "Yes, in its turn").
 
 ## Goal
 
