@@ -1,6 +1,6 @@
 ---
 name: vehicles-b2-build
-description: #131 Build 2 (vehicle fights, rams, runaways, crashes): LIVE, PASSED 12-25; the Sandbox check is owed
+description: #131 Build 2 (vehicle fights, rams, runaways, crashes): LIVE, PASSED 12-25, nothing owed
 metadata:
   type: project
 ---
@@ -10,9 +10,9 @@ Thread "Build driven vehicles Build 2", on Dustin's "Swarm it at 6" (12-24 05:31
 steps), test-vehicles 94/0. Earlier the same day, before the last fix: mounted fights 43/0, skycraft 77/0, fight rules 172/0, table
 rules 38/0. PC free from ~20:20Z 12-25. #131 stays OPEN for Build 3 (river boats).
 
-**Owed:** the Sandbox check (`node dm-kit/build-test/sandbox/test-check.mjs green`). It needs Dustin's Gamemaster window, which logged out
-at the reload and was not back that afternoon. Every run above had the hidden Claude login as the table, so nothing of this build has
-been seen with his own window open.
+**With his Gamemaster window as the table** (it came in 6:14 PM ET): test-wrecks 66/0 and the Sandbox check 216 of 216 green, 12-25 7:48 PM
+ET at d93eb7fb (river boats on it too); test-vehicles 95/0 at 6:25 PM. Nothing is owed. A reload of his window logs him out: only
+`reload-gm.mjs --check`. When his window loads in the middle of a test, that test fails for half a minute; run it again.
 
 **What the PC found, a real fault:** a runaway bolted again a moment after its driver had it in hand, and nobody aboard had a Get off
 button ([[token-update-traps]], a Condition coming off). Fixed at 9f3d0166. The other failures were the test's own: its wording for shots, a
