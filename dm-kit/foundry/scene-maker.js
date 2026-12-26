@@ -470,14 +470,19 @@ function mountedOn(scene, t) {
 // the Dwarfs pack stores its craft at 0 Wounds, which reads as a wreck (#129): made whole on a new sheet, and on one
 // whose tokens are not linked, since play never touches that sheet (each token has its own Wounds)
 const wholeCraft = async (x) => { if (x?.type === "vehicle") await globalThis.MalusSky?.whole?.(x); };
-async function castActor(name, packId = null) {
+// on: the map she is cast on by her own name alone, for a boat that may be at sea
+async function castActor(name, packId = null, { on = null } = {}) {
   const castFolder = await folder(CAST, "Actor");
   // a river boat goes by the Death on the Reik Companion's name for it too: "Row Boat" is the sheet "Rowboat" (#131 Build 3)
   const sheet = lc(globalThis.MalusVehicle?.engine?.craftNamed?.(name)?.sheet ?? name);
-  let actor = game.actors.find(x => x.folder?.id === castFolder.id && [lc(name), sheet].includes(lc(x.name)));
+  // a boat on a voyage is one boat with one sheet: cast by her name she is herself, so what the map does to her goes back to sea with her,
+  // and any other of her kind gets another sheet, or it would show her Wounds (sailing #132 Build 3)
+  const atSea = x => !!x.flags?.world?.malusVoyage, hers = on && game.actors.find(x => atSea(x) && [lc(name), sheet].includes(lc(x.name)) && isSandboxActor(x) === !!SANDBOX), here = !!hers && on.tokens.some(t => t.actorLink && t.actorId === hers.id);
+  if (hers && !here) { await globalThis.MalusVehicle?.redress?.(hers); return { actor: hers, linked: true }; }
+  let actor = game.actors.find(x => x.folder?.id === castFolder.id && !atSea(x) && [lc(name), sheet].includes(lc(x.name)));
   // another world NPC by that name; in the sandbox only a sandbox actor (a campaign NPC is never put on a sandbox map)
   // (a player's own skycraft, cart or coach, bought at the market, is put where it waits: mounts #111 Build 3, #131)
-  if (!actor) actor = game.actors.find(x => lc(x.name) === lc(name) && x.type !== "character" && (!x.hasPlayerOwner || !!x.flags?.world?.malusSky?.owner || !!x.flags?.world?.malusVehicle?.owner) && (!SANDBOX || isSandboxActor(x)));
+  if (!actor) actor = game.actors.find(x => !atSea(x) && lc(x.name) === lc(name) && x.type !== "character" && (!x.hasPlayerOwner || !!x.flags?.world?.malusSky?.owner || !!x.flags?.world?.malusVehicle?.owner) && (!SANDBOX || isSandboxActor(x)));
   if (actor) { await globalThis.MalusVehicle?.redress?.(actor); if (!actor.prototypeToken?.actorLink) await wholeCraft(actor); return { actor }; }
   const order = packId ? [packId, ...BESTIARIES.filter(p => p !== packId)] : BESTIARIES;
   let hit = null; const near = [];
@@ -488,6 +493,7 @@ async function castActor(name, packId = null) {
     if (e) { hit = { pack, e }; break; }
     for (const x of idx) if (lc(x.name).includes(lc(name)) && near.length < 8) near.push(`${x.name} (${pack.metadata.label})`);
   }
+  if (!hit && here) return { error: `"${name}" is on this map already, and she is one boat. Nothing placed.` };
   if (!hit) return { error: `"${name}": not found, nothing placed.` + (near.length ? ` Did you mean: ${near.join("; ")}?` : "") };
   const doc = await hit.pack.getDocument(hit.e._id);
   const data = game.actors.fromCompendium(doc);
@@ -2079,7 +2085,7 @@ switch (act) {
       }
       count -= goneList.length;
       if (count <= 0) continue;
-      const got = await castActor(w.name, w.pack);
+      const got = await castActor(w.name, w.pack, { on: count === 1 && !w.as && !w.label ? scene : null });
       if (got.error) { out.push(got.error); continue; }
       const actor = got.actor;
       // a mounted NPC (mounts #111 Build 2): on: "<mount>" makes the mount under each rider and seats them
@@ -2112,9 +2118,7 @@ switch (act) {
       const base = look?.name ?? w.as ?? w.label ?? actor.prototypeToken?.name ?? actor.name;
       const existing = scene.tokens.filter(t => lc(t.name).startsWith(lc(base))).length;
       const numbered = count > 1 || existing > 0;
-      // a boat on a voyage is one boat with one sheet: what the map does to her goes back to sea with her (#132)
-      const voyager = !!actor.flags?.world?.malusVoyage && !w.as && !w.label && !scene.tokens.some(t => t.actorId === actor.id);
-      const linked = (voyager || !!actor.prototypeToken?.actorLink) && count === 1;
+      const linked = (!!got.linked || !!actor.prototypeToken?.actorLink) && count === 1;
       const disp = { hostile: -1, neutral: 0, friendly: 1, secret: -2 }[lc(w.side ?? "hostile")] ?? -1;
       const nameOf = i => numbered ? `${base} ${existing + i + 1}` : base;
       // no question marks (Dustin, 2026-11-21): a person tied to no card whose actor wears a silhouette (a hireling, a

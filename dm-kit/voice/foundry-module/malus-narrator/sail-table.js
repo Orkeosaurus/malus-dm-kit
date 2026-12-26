@@ -163,7 +163,7 @@ export const boatsAtSea = (space) => [...(G().actors ?? [])].filter((a) => isBoa
 // the voyage under way in a space, the first of them: whose wind and weather a map with water there lies in | null, a river
 export const seaHere = (space) => voyageOf(boatsAtSea(space)[0]) ?? null;
 export function findBoat(name, space) {
-  const n = lc(name), all = [...G().actors].filter((a) => isBoat(a) && spaceOf(a) === space);
+  const n = lc(name), all = [...G().actors].filter((a) => isBoat(a) && spaceOf(a) === space).sort((a, b) => !!voyageOf(b) - !!voyageOf(a));   // of two by one name, the one at sea
   return all.find((a) => lc(a.name) === n) ?? all.find((a) => lc(a.name).includes(n)) ?? null;
 }
 export function voyage(a, space) {
