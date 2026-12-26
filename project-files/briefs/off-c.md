@@ -125,5 +125,7 @@ world check passed, all 271 earlier DM conversation files are there. Then `--cle
 for good" (12:06 AM): the originals of FoundryMCP and the records are gone. Free: B: 69, C: 27.8, J: 38 GB (J: lost about
 60 GB that evening to something outside this project).
 
-**Still owed:** `repos`, waiting in the background since 12:07 AM for a day; then the clone checked through its link, and
-`--clear` for `repos.old`.
+**`--wait`, 12-26 1:53 PM ET: END PASS.** The clone moved by itself when the last PC session standing in it closed. Its link,
+the two game links, the shortcuts and the tests were checked from there. **What it taught:** the Claude app stops offering a
+folder for PC sessions once a link stands in its place, and the session that was pinned to it ends without a word. PC sessions
+ask for `J:\Malus\repos\malus-dm-kit`. The two scheduled tasks keep naming the old path, which works through the link.
