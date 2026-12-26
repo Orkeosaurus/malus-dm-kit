@@ -287,6 +287,9 @@ of a square is always wide enough; a horse gives up less); nobody is placed in a
 off while the room has open floor, unless that spot was named (or is where the role works: a barkeep's bar); a refusal names the door, the person, the furniture
 or the water in the way, or says the way is too narrow. Wrong marks put right on the inn, the river barge and the keep.
 Bigger closed-off ground (a far bank, a yard behind its gate) is a place like any other.
+PC step passed 2026-12-25 at b11e5f4c: `test-boxed-in.mjs` 14 of 14, `test-placement.mjs` 29 of 29 with the sandbox
+rebuilt, both pictures looked at. The rebuild first refused: the disease tests had left 13 people flagged as binned but in no
+folder; `dm-kit/build-test/disease-and-healing/bin-sick.mjs` puts them in the Build bin.
 
 **Later:** book scenes marked in prep when the campaign nears them; the digest warning.
 

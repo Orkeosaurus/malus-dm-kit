@@ -368,3 +368,10 @@ in the vote log: Balthasar on Haiku twice gave a letter that its own reason spok
 the kill, the reason "leaving him lying is fairest"; the hayloft: "Badly hurt" with "shaken, not broken"). Code counted the
 letter, as it must; by its reason the death vote would have gone the other way. It weighs against Haiku in that seat. Melchior
 cited run 1's ruling from the same sandbox conversation, so that vote was not a fresh one (the test's doing).
+
+**Check 7, first try (2026-12-25, 8:00 to 8:43 PM ET, at b11e5f4c): proved nothing, 0 votes.** The night stood from its 4th
+DM turn: both stand-ins pressed "Roll Fear Extended Test (Troll)" 44 times, no roll reached the chat and the button stayed
+(`practice.js` `act()` says "rolled" without looking). Not the vote's code; filed as its own issue. The test then printed "all
+checks passed": fixed, check 7 now fails with no vote and stops a night with no DM turn for 15 minutes. Owed: the night again,
+once C: on the PC has room (1.7 GB free that evening).
+
