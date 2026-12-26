@@ -4,7 +4,7 @@ export const PARTS = ["start", "scene", "fight", "close", "award", "records", "d
 export const CAP = { turns: 80, minutes: 150, silent: 10, errors: 3, mute: 6 };
 
 // What each stand-in is told it wants in a part (stand_in.py goals). {pc} is its character's first name.
-const WAIT_ASKED = "answer only when the GM asks {pc} or you by name, or asks the whole table; otherwise wait 60 seconds";
+const WAIT_ASKED = "answer when the GM asks {pc} or you by name, or asks the whole table, also when nothing new has come for a while and that question still stands; otherwise wait 60 seconds";
 export const GOALS = {
   start: [WAIT_ASKED, "the GM opens the campaign with questions about the game: answer each in one short line, as a player (ooc), and pass on what needs long thought"],
   scene: ["play the scene the GM set: look at things, talk to whoever is there, move {pc} on the map, one thing at a time", "let the other players have their turn: after you have acted, wait for the GM's answer"],
@@ -21,13 +21,22 @@ export const ENTER = {
   close: { ooc: "DM, that is a good place to stop. Let us end the session here for tonight." },
 };
 
+// A table where nobody has said a word for this many minutes: the first player speaks up, a few times a part at most. The
+// first evening on the PC (2026-12-26) sat for 25 minutes after the DM's opening, every head waiting for another.
+const QUIET = { minutes: 3, times: 3, parts: ["start", "scene", "fight", "close"], act: { ooc: "DM, we are all here and listening. What do you need from us now?" } };
+
 const LISTEN = { say: "I stop and listen hard for anything moving close by. DM, what do I roll?" };
 
 // s: { part, turns (the DM's replies in this part), since (its replies since the last nudge), minutes, idle (the DM is not writing),
-//      nudged: [names], begun, tests (tests rolled outside a fight, all evening), fight: null | "on" | "over", rows, told, recap, log }
+//      quiet (minutes since anyone was heard), nudged: [names], begun, tests (tests rolled outside a fight, all evening), fight: null | "on" | "over", rows, told, recap, log }
 // -> { to? (the next part), act? (the first player does this), ready? (the ready check is started for the DM), nudge?, note? }
 // A step to the next part that carries a note was let go: the part's own end did not come.
 export function next(s) {
+  const n = ofPart(s);
+  if (Object.keys(n).length || !s.idle || !(s.quiet >= QUIET.minutes) || !QUIET.parts.includes(s.part) || s.nudged.filter((x) => x === "quiet").length >= QUIET.times) return n;
+  return { nudge: "quiet", act: QUIET.act, note: `${s.part}: nobody spoke for ${QUIET.minutes} minutes, so a player asked how to go on` };
+}
+function ofPart(s) {
   const did = (n) => s.nudged.includes(n);
   const nudge = (name, act, note) => (did(name) ? {} : { nudge: name, act, note });
   switch (s.part) {

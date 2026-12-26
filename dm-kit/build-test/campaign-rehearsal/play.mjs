@@ -130,7 +130,7 @@ export async function evening(io, cast, say = () => {}) {
     if (idle) {
       const rows = cur.part === "close" ? (await io.awards().catch(() => null))?.rows?.length ?? 0 : 0;
       const files = cur.part === "records" ? io.files() : {};
-      const n = next({ ...cur, minutes: minutes(cur.t), idle, begun, tests: f.rolls, fight: f.fight, rows, told: f.xp.told, recap: files.previously > 0, log: files.log });
+      const n = next({ ...cur, minutes: minutes(cur.t), quiet: minutes(changed), idle, begun, tests: f.rolls, fight: f.fight, rows, told: f.xp.told, recap: files.previously > 0, log: files.log });
       if (n.note) f.notes.push(n.note);
       if (n.nudge) { cur.nudged.push(n.nudge); cur.since = 0; }
       if (n.to && n.note) f.missed.push(cur.part);

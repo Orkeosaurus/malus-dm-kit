@@ -217,6 +217,18 @@ test("what is not coming is asked for once, in a player's words, then let go wit
   assert.equal(next(at("records", { minutes: 15, nudged: ["paperwork"] })).to, "done");
 });
 
+test("a table where everyone waits for the others is woken, a few times a part", () => {
+  for (const part of ["start", "scene", "close"]) {
+    const n = next(at(part, { turns: 2, quiet: 3 }));
+    assert.deepEqual([typeof n.act.ooc, n.nudge, n.to], ["string", "quiet", undefined], part);
+    assert.deepEqual(next(at(part, { turns: 2, quiet: 2 })), {}, part);
+    assert.deepEqual(next(at(part, { turns: 2, quiet: 9, idle: false })), {}, "never while the DM is still writing");
+    assert.deepEqual(next(at(part, { turns: 2, quiet: 9, nudged: ["quiet", "quiet", "quiet"] })), {}, part);
+  }
+  assert.deepEqual(next(at("award", { quiet: 5 })), {}, "the paperwork is the DM's");
+  assert.equal(next(at("start", { turns: 8, quiet: 5 })).nudge, "short", "a part's own line goes first");
+});
+
 test("every part ends by itself however little happens", () => {
   let s = at("start"), lines = 0;
   for (let i = 0; i < 400 && s.part !== "done"; i++) {
@@ -232,7 +244,7 @@ test("every part ends by itself however little happens", () => {
 test("the gatekeeper lets each scripted line through to the DM", () => {
   const lines = Object.values(ENTER).map((a) => a.ooc), ask = (part, f) => { const { act } = next(at(part, f)); lines.push(act.say ?? act.ooc); };
   ask("start", { turns: 8 }); ask("scene", { turns: 8 }); ask("fight"); ask("fight", { turns: 6, nudged: ["attack"] });
-  ask("fight", { turns: 22, fight: "on" }); ask("close", { turns: 4 }); ask("records", { minutes: 5 });
+  ask("fight", { turns: 22, fight: "on" }); ask("close", { turns: 4 }); ask("start", { quiet: 3 }); ask("records", { minutes: 5 });
   for (const l of lines) assert.ok(/\bDM\b/.test(l) || (/^I (?!am|was|have)\w+/.test(l) && !l.includes("?")), l);
 });
 
@@ -346,6 +358,14 @@ test("the loop plays an evening from hello to the recap and approves once", asyn
   assert.deepEqual([f.xp.before, f.xp.held, f.xp.after], [{ "Gundrik G": 10, "Miri S": 20 }, { "Gundrik G": 10, "Miri S": 20 }, { "Gundrik G": 110, "Miri S": 95 }]);
   assert.deepEqual(f.xp.rows.map((r) => r.pc), ["Gundrik G", "Miri S"]);
   assert.equal(f.history.length, m.history.length, "nothing said at the table is missed");
+});
+
+test("players who all wait for one another still get through the evening", async () => {
+  const m = madeUp(), f = await evening({ ...m.io, turn: async (h, news) => ({ action: news.buttons.length ? { roll: news.buttons[0] } : { wait: 60 } }) }, two);
+  assert.equal(f.stopped, null);
+  assert.ok(f.notes.some((n) => /^start: nobody spoke/.test(n)));
+  const [start] = f.parts;
+  assert.ok(start.minutes < 20, `${start.minutes} minutes in the start`);
 });
 
 test("a DM that never hears the table stops the evening in minutes", async () => {
