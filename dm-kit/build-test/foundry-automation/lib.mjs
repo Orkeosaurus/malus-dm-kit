@@ -84,7 +84,7 @@ export async function reloadClaude(sceneId = null) {
     const p = await findGamePage();
     if (!p.page) continue;
     try {
-      const r = await evaluate(p.page, `(() => ({ origin: performance.timeOrigin, ready: !!globalThis.game?.ready,
+      const r = await evaluate(p.page, `(() => ({ origin: performance.timeOrigin, ready: !!globalThis.game?.ready && !!globalThis.MalusTable?.state().in,
         scene: globalThis.canvas?.ready ? canvas.scene?.id ?? null : null }))()`, 5000);
       if (!r || r.origin === was || !r.ready) continue;
       if (sceneId && r.scene !== sceneId) continue;

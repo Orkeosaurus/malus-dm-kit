@@ -6,8 +6,8 @@
 // its own sight: on a dark map a token's move, a carried light and a map light changing sync the whole map again.
 import * as E from "./total-dark-engine.js";
 import { setTimeout, clearTimeout } from "./clock.js";
+import { tableGM, onStart } from "./table.js";   // which window acts as the table (#135)
 
-const tableGM = () => (game.users.find((u) => u.active && u.isGM && u.name !== "Claude") ?? game.users.activeGM)?.isSelf;
 const KEY = "malusDarkRange";
 
 async function syncToken(t, dark) {
@@ -39,10 +39,10 @@ const soon = (s) => {
 
 export function initTotalDark() {
   globalThis.MalusTotalDark = { syncScene, totalDark: (s) => E.totalDark(s?.environment) };
-  run(async () => {
+  onStart(() => run(async () => {
     const ids = new Set([game.scenes.active?.id, ...game.users.filter((u) => u.active).map((u) => u.viewedScene)].filter(Boolean));
     for (const id of ids) await syncScene(game.scenes.get(id));
-  });
+  }));
   const darkMap = (s) => s && E.totalDark(s.environment);
   Hooks.on("createToken", (t, o) => { if (!o?.malusTotalDark) soon(t.parent); });
   Hooks.on("updateToken", (t, ch, o) => {

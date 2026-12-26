@@ -12,8 +12,9 @@
 // is started through Windows and carries on when this window or its session ends; --restore may be run any number of times.
 // Nothing of the story is printed or logged. The evening's files stay in J:\Malus Backups\rehearsal-<stamp>.
 import { createHash } from "node:crypto";
-import { spawnSync } from "node:child_process";
+import { spawn, spawnSync } from "node:child_process";
 import { appendFileSync, existsSync, mkdirSync, readFileSync, realpathSync, renameSync, rmSync, writeFileSync } from "node:fs";
+import os from "node:os";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { commandLine, startOutside } from "../../panel/login-edge.mjs";
@@ -34,6 +35,8 @@ const STAYS = ["usage.jsonl", "start-malus.log", "claude-login.log", "check-last
 const under = (...tops) => (r) => tops.includes(r.split("/")[0]);
 const MADE = /(^|\/)(__pycache__|node_modules|_check)(\/|$)/;
 
+const real = (p) => { try { return realpathSync.native(p); } catch { return p; } };       // the folder itself, whichever side of a link names it
+
 // What the evening can write to, beside the world (brief, decision 2).
 export const ROOTS = [
   { name: "kit", path: KIT, skip: (r) => MADE.test(r) || under("books", "lore", "local-model", "build-test")(r), stays: (r, how) => how !== "gone" && STAYS.includes(r) },
@@ -43,7 +46,7 @@ export const ROOTS = [
   { name: "foundry-data", path: `${DATA}\\Data`, skip: under("worlds", "modules", "systems", "malus-log", "malus-narrator"), copies: () => false },
   // the DM's and the clerk's own Claude Code conversations: new ones move out, what lies beside them (its notes) is kept whole;
   // an old one may grow (someone asks the rules clerk) or go (Claude Code clears those past a month), as on any day
-  { name: "conversations", path: "J:\\Malus\\claude-projects", skip: (r) => !/^J--warhammer-fantasy-roleplay-Malus-(DM|Rules)/i.test(r), copies: (r) => !/\.jsonl$/i.test(r),
+  { name: "conversations", path: real(path.join(os.homedir(), ".claude", "projects")), skip: (r) => !/^J--warhammer-fantasy-roleplay-Malus-(DM|Rules)/i.test(r), copies: (r) => !/\.jsonl$/i.test(r),
     stays: (r, how) => how !== "added" && /\.jsonl$/i.test(r) },
 ];
 
@@ -89,7 +92,7 @@ function problems() {
   const out = [], open = readOpen();
   if (open) out.push(`the rehearsal of ${open.stamp} is still open: --restore first`);
   if (existsSync(PAUSE)) out.push("another build holds the repo sync (PAUSE is there)");
-  for (const p of [WORLD, KIT, CLERK, PYTHONW, FOUNDRY]) if (!existsSync(p)) out.push(`${p} is not there`);
+  for (const p of [WORLD, PYTHONW, FOUNDRY, ...ROOTS.map((r) => r.path)]) if (!existsSync(p)) out.push(`${p} is not there`);
   for (const d of ["B:\\", "J:\\"]) if (existsSync(d) && free(d) < 15e9) out.push(`${d.slice(0, 2)} has under 15 GB free`);
   if (running(isPractice).length) out.push("a practice night is running");
   if (running(isPlayer).length) out.push("the player's Chrome window (Play Malus) is open");
@@ -266,11 +269,15 @@ const RUNS = {
 };
 
 // ---------- the two halves ----------
+// The PC stays awake until this run ends (as practice.py keep_awake does for a practice night): its pipe closes with us.
+const stayAwake = () => spawn(PYTHON, ["-c", "import ctypes, sys; ctypes.windll.kernel32.SetThreadExecutionState(0x80000001); sys.stdin.read()"],
+  { stdio: ["pipe", "ignore", "ignore"], windowsHide: true }).on("error", (e) => say(`the PC may fall asleep: ${e.code}`));
 async function innerMain(mode) {
   inner = true;
   process.env.TEMP = process.env.TMP = TEMP;                 // the players' windows keep their profiles there (nothing on C:)
   for (const stray of ["unhandledRejection", "uncaughtException"]) process.on(stray, (e) => say(plain("a stray error", e instanceof Error ? e : new Error(String(e)))));
   say(`START ${mode}`);
+  stayAwake();
   let line;
   try { const bad = await RUNS[mode](); line = bad ? `END CHECK ${bad} not as they should be` : "END PASS"; } catch (e) { line = `END FAIL ${e.path ? e.code : e.message}`; }
   say(line);

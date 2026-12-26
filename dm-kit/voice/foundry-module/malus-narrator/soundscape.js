@@ -16,6 +16,7 @@
 // tables in soundscape-moods.json; a mood switched by hand (play) stays until resume or the next scene.
 // The player window (2026-11-20, tube-window.js keeps it as it was left across reloads): op tube reads or sets it.
 import { setTimeout, clearTimeout } from "./clock.js";   // timers that keep time in a covered window (#52)
+import { tableGM, tableUser, onStart } from "./table.js";   // which window acts as the table (#135)
 import { createScore, initLevels, onLevels, findIn, themeIds, openingTracks, overlay } from "./score.js";
 import { isPC } from "./party.js";
 const LAYER = 1;                 // Foundry Tube tab index 1 = layer 2
@@ -25,7 +26,6 @@ const JOURNAL = "DM Helper";
 const CHANNEL = "module.malus-narrator";
 const wait = (ms) => new Promise((r) => setTimeout(r, ms));
 const lc = (s) => String(s ?? "").trim().toLowerCase();
-const tableGM = () => (game.users.find((u) => u.active && u.isGM && u.name !== "Claude") ?? game.users.activeGM)?.isSelf;
 
 const S = { override: null, stopped: false, failure: null, lastOk: null, sceneId: null, variant: null, night: null };
 
@@ -742,18 +742,18 @@ export function initSoundscape() {
     const n = isNight(hourNow());
     if (n !== S.night) { S.night = n; reapply(); }
   });
-  if (tableGM()) {
+  onStart(() => {
+    if (!tableGM()) return;
     setTimeout(() => serial(() => apply()), 4000);              // after a reload: the active scene's track
     setTimeout(() => { if (!LIVE.list) liveList(); }, 20000)?.unref?.();   // the live playlist, for tracks named by title (unref: Node tests)
-  }
+  });
   console.log("Malus DM | soundscape ready");
 }
 
 // Used by the DM Helper on any GM client: run here if this is the table GM, else ask the table GM.
 export function request(args, timeout = 20000) {
   if (tableGM()) return globalThis.MalusSoundscape.handle(args);
-  const gm = game.users.find((u) => u.active && u.isGM && u.name !== "Claude");
-  if (!gm) return Promise.resolve("no Gamemaster window is open, so no sound can be switched");
+  if (!tableUser()) return Promise.resolve("no Gamemaster window is open, so no sound can be switched");
   const id = foundry.utils.randomID();
   return new Promise((resolve) => {
     const done = (v) => { clearTimeout(t); game.socket.off?.(CHANNEL, on); resolve(v); };

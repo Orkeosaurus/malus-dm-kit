@@ -38,6 +38,7 @@ import { playersOf, gmPC, isPC, isTutorialCopy, isFallen, isPlayCopy, claimUserO
 import { helperJournalName, isSandboxActor, modeOfSpace } from "./space.js";
 import { windowOf } from "./tests.js";
 import { setTimeout } from "./clock.js";
+import { tableGM as isTable } from "./table.js";   // which window acts as the table (#135)
 
 export const BUILD = E.BUILD;
 const MOD = "malus-narrator";
@@ -60,8 +61,6 @@ const note = (what) => { S.log = [...S.log, { at: Date.now(), what }].slice(-60)
 
 // ---------------------------------------------------------------- who
 const spaceOf = (actor) => (isSandboxActor(actor) ? "sandbox" : "campaign");
-const tableUser = () => G().users.find((u) => u.active && u.isGM && u.name !== "Claude") ?? G().users.find((u) => u.active && u.name === "Claude") ?? null;
-const isTable = () => tableUser()?.id === G().user?.id;
 // a PC of this space by the name the DM wrote: the exact name, the name without "(Tutorial)", else the one first name
 export function pcNamed(name, space) {
   const n = lc(name).replace(/^the\s+/, "");

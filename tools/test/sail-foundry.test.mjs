@@ -6,6 +6,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import path from "node:path";
+import { asText } from "./chat-dice.mjs";
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../..");
 const M = path.join(ROOT, "dm-kit/voice/foundry-module/malus-narrator");
@@ -69,7 +70,7 @@ game.journal.push(journal);
 globalThis.Hooks = { on() {}, once() {}, callAll() {} };
 globalThis.canvas = { scene: null };
 globalThis.ui = { notifications: { info() {} } };
-globalThis.ChatMessage = { create: async (m) => { cards.push(m); return m; } };
+globalThis.ChatMessage = { create: async (m) => { cards.push(asText(m)); return m; } };
 globalThis.CONST = { DOCUMENT_OWNERSHIP_LEVELS: { OWNER: 3 } };
 globalThis.DMHelperWatch = { say: (line) => said.push(line) };
 globalThis.document = undefined;

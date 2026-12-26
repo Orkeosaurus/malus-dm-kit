@@ -17,6 +17,7 @@
 // Two spaces (space.js): a light's end time is in its own space's date. Lights are settled only for the space the
 // world clock belongs to, never while space.js swaps the two dates. Campaign-neutral: no scene, actor or plot name.
 import { setTimeout } from "./clock.js";   // timers that keep time in a covered window (#52)
+import { tableGM, onStart } from "./table.js";   // which window acts as the table (#135)
 import * as E from "./lights-engine.js";
 import { sceneSpace, activeSpace, modeOfSpace, isSandboxActor, CAMPAIGN_JOURNAL, SANDBOX_JOURNAL } from "./space.js";
 import { isPC } from "./party.js";
@@ -25,7 +26,6 @@ const FLAG = E.FLAG;
 const MACHINE = { "malus-narrator": { machine: true } };   // a post no person typed (chat-kind.js)
 const lc = (s) => String(s ?? "").trim().toLowerCase();
 const noCopy = (s) => String(s ?? "").replace(/\s*\(Tutorial\)\s*$/i, "").trim();
-const tableGM = () => (game.users.find((u) => u.active && u.isGM && u.name !== "Claude") ?? game.users.activeGM)?.isSelf;
 const jumping = () => !!globalThis.MalusSpace?.jumping;
 const clone = (o) => (o == null ? o : JSON.parse(JSON.stringify(o)));
 const pad = (n) => String(n).padStart(2, "0");
@@ -388,6 +388,6 @@ export function initLights() {
   if (!game.user.isGM) return;
   Hooks.on("updateWorldTime", () => { if (tableGM()) soon(); });
   Hooks.on("createToken", (td) => { onNewToken(td).catch((e) => console.warn("Malus DM | lights: new token", e)); });
-  setTimeout(() => { if (tableGM()) soon(); }, 6000);       // time moved while no table GM was here
+  onStart(() => setTimeout(() => { if (tableGM()) soon(); }, 6000));       // time moved while no table GM was here
   console.log("Malus DM | lights ready");
 }

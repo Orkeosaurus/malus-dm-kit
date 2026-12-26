@@ -15,6 +15,7 @@
 // Pure parts are tested in tools/test/story.test.mjs and voice-queue.test.mjs; the rest in the PC step
 // (dm-kit/build-test/dm-in-chat/).
 import { setTimeout, setInterval } from "./clock.js";   // timers that keep time in a covered window (#52)
+import { tableGM, handOver } from "./table.js";   // which window acts as the table (#135)
 import { gmPCPlayerOnline } from "./party.js";
 import { forViewer } from "./private.js";
 import { storyMessages, storyFlags, speakerToken, toPost, dmName } from "./story.js";
@@ -26,7 +27,6 @@ const CHANNEL = "module.malus-narrator";
 const VOICE = "malus-narrator/";
 const MODES = ["campaign", "tutorial"];
 const VOICE_KEY = "malus-dm-voice";
-const tableGM = () => (game.users.find((u) => u.active && u.isGM && u.name !== "Claude") ?? game.users.activeGM)?.isSelf;
 const IC = () => globalThis.CONST?.CHAT_MESSAGE_STYLES?.IC ?? 2;
 
 // ---------- the table GM's window: replies into chat ----------
@@ -91,6 +91,7 @@ function initPoster() {
   if (!game.user.isGM) return;
   for (const m of game.messages) { const c = m.flags?.world?.malusDM?.clip; if (c) posted.add(c); }
   Hooks.on("createChatMessage", (m) => { const c = m.flags?.world?.malusDM?.clip; if (c) posted.add(c); });   // another GM's posts
+  handOver("replies", () => [...posted].slice(-60), (clips) => { for (const c of clips) posted.add(c); });   // posted while this window was loading
   if (typeof EventSource !== "undefined") {
     const es = new EventSource(`${BRIDGE}/events`);      // reconnects by itself when the bridge restarts
     es.addEventListener("reply", (ev) => { try { queuePull(JSON.parse(ev.data).mode); } catch {} });

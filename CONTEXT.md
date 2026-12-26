@@ -291,7 +291,9 @@ _Avoid_: round-end automation, upkeep (that is wages and lights)
 
 **Table GM** and **active GM**:
 Two different windows when both GM logins are in. The table GM is the first GM login that is not
-the hidden Claude login: our code's table work runs there. The active GM is the one Foundry itself
+the hidden Claude login: our code's table work runs there. Its window counts once its scripts are in
+(25 to 30 seconds after it opens); until then the hidden login goes on as the table GM
+(`table.js`, #135). The active GM is the one Foundry itself
 picks (`game.users.activeGM`), and the system posts its round-end cards there: the hidden Claude
 login whenever Malus runs.
 _Avoid_: the GM (on its own), the GM window

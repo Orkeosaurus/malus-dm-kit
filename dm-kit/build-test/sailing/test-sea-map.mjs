@@ -225,12 +225,13 @@ try {
     const filled = await waitFor(async () => { const s = [(await boatState(SHIP)).fill, (await boatState(FOE)).fill]; return J(s) === "[2,1]" ? s : null; }, 15000) ?? [(await boatState(SHIP)).fill, (await boatState(FOE)).fill];
     check(J(filled) === "[2,1]", "7. a Round: 2 in the one, 1 in the one alongside", filled);
     const w0 = (await boatState(SHIP)).w, hit = await strike(`> Attack: ${CORSAIR} on ${m.name}, +40 a clear swing`, [12], [50]), w1 = (await boatState(SHIP)).w;
-    check(w1 < w0, "7. a blow at the marker is a blow at the ship", { hit, w: [w0, w1] });
+    // by the book's Size table no Human harms a ship this big: her sheet is asked, and says so
+    check(hit.includes(`too small to harm a boat of ${SHIP}'s Size`) && w1 === w0, "7. a blow at the marker is a blow at the ship, by her own Size", { hit, w: [w0, w1] });
     await endFight();
     check(/are clear of each other/.test(await sail({ op: "board", end: "the ropes are cut" })), "7. the boarding ends");
-    await aboutHull(FOE, { hole: 70 });
+    check(/or in 2 Rounds of a chase or a fight/.test(await aboutHull(FOE, { hole: 70 })), "7. a hole of 70: two Rounds, the DM hears");
     const warned = await sail({ op: "round", boat: FOE, rounds: 5 }), last = await boatState(FOE);
-    check(/^1 Round on of the 5.* is going down \(\d+ of 75\): at this Round's end/.test(warned) && !last.sunk, "7. the Round before the last one stops there and warns", { warned, last });
+    check(/^1 Round on of the 5.* is going down \(\d+ of 65\): at this Round's end/.test(warned) && !last.sunk, "7. the Round before the last one stops there and warns", { warned, last });
     const down = await sail({ op: "round", boat: FOE }), gone = await boatState(FOE);
     check(/goes down/.test(down) && gone.sunk, "7. the next one has her down", { down, gone });
     check(/Refused: .* has gone down/.test(await sail({ op: "board", by: FOE, into: SHIP })), "7. and lies alongside nobody");

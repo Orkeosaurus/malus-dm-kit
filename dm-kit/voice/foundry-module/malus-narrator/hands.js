@@ -11,17 +11,15 @@ import * as E from "./hands-engine.js";
 import { isPC, inGame, playersOf, gmPC, gmUser, isTutorialCopy, isPlayCopy, claimUserOf } from "./party.js";
 import { isFight } from "./rounds-engine.js";
 import { setTimeout } from "./clock.js";
+import { tableGM, press, onPress } from "./table.js";   // which window acts as the table (#135)
 import { sceneSpace, modeOfSpace } from "./space.js";   // timers that keep time in a covered window (#52)
 
 const MOD = "malus-narrator";
 const SOCKET = `module.${MOD}`;
 const BRIDGE = "http://127.0.0.1:30777";
 const G = () => globalThis.game;
-// the table's own window: the first active GM login that is not the hidden Claude login, else the active GM (the hidden
-// login when it is the only Gamemaster in), as fight.js and stack.js, so the window that plays the fight also ends a
-// turn on End my turn; a second GM window never moves the tracker twice
-const tableGM = () => { const us = G()?.users; const u = us?.find?.((x) => x.active && x.isGM && x.name !== "Claude") ?? us?.activeGM;
-  return !!u && u.id === G()?.user?.id; };
+// (the table's own window, tableGM: the window that plays the fight also ends a turn on End my turn, and a second GM
+// window never moves the tracker twice)
 // any GM window a person or the DM's tools act in (the token guard: a move is refused in the window that makes it). Never
 // the hidden Claude login, where code and the build tests move tokens, unless the PC test asks for a moment (guardHere)
 let guardUntil = 0;
@@ -132,9 +130,8 @@ export function endMyTurn() {
   const c = currentFight(), cb = c?.combatant;
   if (!cb?.actor) return "refused: no fight";
   if (!plays(cb.actor, G().user.id)) return "refused: it is not your turn";
-  const m = { malusEndTurn: { combat: c.id, round: c.round, turn: c.turn, combatant: cb.id, from: G().user.id } };
-  if (tableGM()) onEndTurn(m.malusEndTurn).catch((e) => console.warn("Malus hands | end turn", e));
-  else try { G().socket.emit(SOCKET, m); } catch (e) { return `refused: ${e.message ?? e}`; }
+  const m = { combat: c.id, round: c.round, turn: c.turn, combatant: cb.id, from: G().user.id };
+  press("malusEndTurn", m, { once: true });
   return "asked";
 }
 const currentFight = () => G().combats?.find?.((x) => x.active && isFight(x)) ?? G().combats?.find?.((x) => isFight(x) && x.scene?.id === globalThis.canvas?.scene?.id) ?? null;
@@ -255,10 +252,10 @@ export function initHands(H = globalThis.Hooks) {
   H.on("preMoveToken", onPreMove);
   H.on("updateCombat", (c, ch, o, uid) => { if (("turn" in (ch ?? {})) || ("round" in (ch ?? {}))) noteTurn(c, uid); });
   H.on("createCombat", (c) => noteTurn(c));
+  onPress("malusEndTurn", onEndTurn);
   try {
     G().socket.on(SOCKET, (m) => {
       if (m?.malusTurnHeld) heldHere(m.malusTurnHeld);
-      if (m?.malusEndTurn) onEndTurn(m.malusEndTurn).catch((e) => console.warn("Malus hands | end turn", e));
       if (m?.handsAsk && tableGM() && G().users?.get?.(m.handsAsk.from)?.name === "Claude") answerTest(m.handsAsk).catch((e) => console.warn("Malus hands | test", e));
     });
   } catch (e) { console.warn("Malus hands | socket", e); }

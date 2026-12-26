@@ -19,6 +19,7 @@
 // (Build 3) sky.js: both work through the kit this file hands them (K, at the end).
 import * as E from "./mount-engine.js";
 import { setTimeout } from "./clock.js";   // timers that keep time in a covered window (#52)
+import { tableGM, press as toTable, onPress } from "./table.js";   // which window acts as the table (#135)
 import { playersOf, gmPC, gmUser, isPC, isTutorialCopy, isPlayCopy, claimUserOf, isFallen } from "./party.js";
 import { isSandboxActor, modeOfSpace } from "./space.js";
 import { mountOf } from "./stack.js";
@@ -34,11 +35,9 @@ import * as Wreck from "./vehicle-wreck.js";
 import * as Boat from "./boat.js";           // river boats (#131, Build 3)
 
 const MOD = "malus-narrator";
-const SOCKET = `module.${MOD}`;
 const FLAG = E.FLAG;
 const G = () => globalThis.game;
 const ARRIVE_MS = 1200;         // after a PC's token is put on a map, before its animals come (the placing settles)
-const tableGM = () => (G()?.users?.find?.((u) => u.active && u.isGM && u.name !== "Claude") ?? G()?.users?.activeGM)?.isSelf;
 const T = { test: false, said: [], log: [], carried: 0 };
 const note = (what, more = {}) => { T.log.push({ at: Date.now(), what, ...more }); if (T.log.length > 60) T.log.shift(); };
 const first = E.first;
@@ -313,7 +312,7 @@ const mayAct = (pc) => playedBy(pc, G().user);
 function ask(m) {
   const msg = { ...m, user: G().user.id };
   if (tableGM()) return onAsk(msg);
-  try { G().socket.emit(SOCKET, { mountAsk: msg }); } catch (e) { console.warn("Malus mount | ask", e); }
+  toTable("mountAsk", msg, { once: true });              // sent again until the table's window has it (#135)
   return null;
 }
 const pcToken = (scene, pc) => tokenOn(scene, pc, { live: true });
@@ -829,7 +828,7 @@ export function initMount() {
   H.on("preMoveToken", onPreMove);
   for (const h of ["deleteToken", "updateActor", "canvasReady", "updateCombat", "deleteCombat", "updateJournalEntry", "createActiveEffect", "deleteActiveEffect", "targetToken"]) H.on(h, drawSoon);
   H.on("createActiveEffect", (e) => { const a = e?.parent; if (a?.documentName === "Actor" && e.statuses?.has?.("dead") && owned(a)) onDead(a).catch((x) => console.warn("Malus mount | dead", x)); });
-  G().socket?.on?.(SOCKET, (m) => { if (m?.mountAsk) onAsk(m.mountAsk); });
+  onPress("mountAsk", onAsk);
   try { tests()?.onResult?.("mountCare", onCareResult); tests()?.onResult?.("mountMishap", onMishapResult); } catch (e) { console.warn("Malus mount | test handlers", e); }
   // mounted fights (Build 2): mount-fight.js works through this file's own hands
   const K = { tableGM, say, whisper, note, linkOf, stateOf, owned, ridden, tokenOn, ridesOn, riderOf, boxOf, posOf, squaresOf, sizeOf, S_OF, wallsOf, boundsOf,

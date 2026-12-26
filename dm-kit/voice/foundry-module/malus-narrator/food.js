@@ -17,6 +17,7 @@
 // Two spaces (space.js): the campaign and the sandbox each have their own switches; a sandbox copy is counted only in
 // the sandbox. Campaign-neutral: no scene, actor or plot name.
 import { setTimeout } from "./clock.js";   // timers that keep time in a covered window (#52)
+import { tableGM, onStart } from "./table.js";   // which window acts as the table (#135)
 import * as E from "./food-engine.js";
 import { FLAG as MOUNT_FLAG } from "./mount-engine.js";
 import { activeSpace, modeOfSpace, helperJournalName, isSandboxActor } from "./space.js";
@@ -29,7 +30,6 @@ const lc = (s) => String(s ?? "").trim().toLowerCase();
 const noCopy = (s) => String(s ?? "").replace(/\s*\(Tutorial\)\s*$/i, "").trim();
 const clone = (o) => (o == null ? o : JSON.parse(JSON.stringify(o)));
 const esc = (s) => String(s ?? "").replace(/[<>&]/g, (ch) => ({ "<": "&lt;", ">": "&gt;", "&": "&amp;" })[ch]);
-const tableGM = () => (game.users.find((u) => u.active && u.isGM && u.name !== "Claude") ?? game.users.activeGM)?.isSelf;
 const nameOf = (a) => noCopy(a?.name ?? "Someone");
 const say = (line, space) => { try { globalThis.DMHelperWatch?.say?.(line, modeOfSpace(space)); } catch (e) { console.warn("Malus DM | food: digest", e); } };
 
@@ -643,7 +643,7 @@ export function initFood() {
   };
   if (game.chatCommands) register(game.chatCommands);
   Hooks.on("chatCommandsReady", register);
-  loadItems().then(() => { drawStrip(); setTimeout(offerMine, 4000); });
-  if (tableGM()) setTimeout(() => { for (const a of game.actors) if (a.getFlag("world", ROLLED)) applyRolled(a); }, 5000);
+  loadItems().then(() => { drawStrip(); setTimeout(() => onStart(offerMine), 4000); });
+  onStart(() => setTimeout(() => { if (tableGM()) for (const a of game.actors) if (a.getFlag("world", ROLLED)) applyRolled(a); }, 5000));
   console.log("Malus DM | food and water ready");
 }

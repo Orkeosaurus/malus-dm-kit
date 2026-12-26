@@ -7,6 +7,9 @@
 //                                                     then copies, compares and links everything that no Claude session holds
 //   node dm-kit/build-test/off-c/off-c.mjs --claude   waits until the Claude app is closed (a day at most) and nothing is
 //                                                     played, moves what the app holds, then opens the app again
+//   node dm-kit/build-test/off-c/off-c.mjs --wait     moves what --claude left, in the first moment no program holds it (a day
+//                                                     at most): it is copied beforehand, so a second is enough
+//   node dm-kit/build-test/off-c/off-c.mjs --stop     ends a run that is still waiting; one that moves is left alone
 //   node dm-kit/build-test/off-c/off-c.mjs --undo <name>   puts one folder back on C: (Foundry closed first, as --move does)
 //   node dm-kit/build-test/off-c/off-c.mjs --clear    deletes the originals on C:, each only while it is still what was copied
 //   node dm-kit/build-test/off-c/off-c.mjs --watch    follows a run that is under way
@@ -19,7 +22,7 @@ import { copyFileSync, existsSync, readFileSync, readdirSync, realpathSync, rmSy
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { commandLine, startOutside } from "../../panel/login-edge.mjs";
-import { dmBusy, free, gamePrograms, gb, gone, isBridge, isPractice, outsideRun, processes, running, sleep } from "../game-programs.mjs";
+import { dmBusy, free, gamePrograms, gb, gone, isBridge, isPractice, kill, outsideRun, processes, running, sleep } from "../game-programs.mjs";
 import { clear, copyOver, manifestOf, state, swap, undo } from "./relocate.mjs";
 
 const SELF = fileURLToPath(import.meta.url);
@@ -57,10 +60,12 @@ function say(line) {
   else console.log(line);
 }
 
-// Claude the app, any Claude Code session, and the Foundry MCP servers they start. The bridge's own is stopped with the bridge.
-export const isClaude = (p) => /^claude\.exe$/i.test(p.name) || (/^node\.exe$/i.test(p.name) && /FoundryMCP/i.test(p.cmd));
-// ... and of those, the ones that are not the Claude Code the bridge itself starts (from .local\bin)
-export const isApp = (p) => isClaude(p) && !/\\\.local\\bin\\/i.test(p.exe);
+export const isClaude = (p) => /^claude\.exe$/i.test(p.name);                             // the app, any Claude Code session
+export const isApp = (p) => isClaude(p) && !/\\\.local\\bin\\/i.test(p.exe);               // ... but not the one the bridge starts
+// The Foundry MCP servers. Their backend outlives the app for as long as a Foundry window is connected to it, so it says
+// nothing about the app; the run ends it before it moves the folder it runs from.
+export const isMcp = (p) => /^node\.exe$/i.test(p.name) && /FoundryMCP/i.test(p.cmd);
+export const isMover = (p) => /^node\.exe$/i.test(p.name) && /off-c\.mjs"?\s+"?--inner/i.test(p.cmd);
 const { stopBridge, closeGame, pauseSync } = gamePrograms((line) => say(line));
 
 // Why the --claude run waits, or null when it may go ahead.
@@ -160,8 +165,10 @@ const RUNS = {
       release = await pauseSync("off-c.mjs is moving the project's folders");
       const hadBridge = running(isBridge).length > 0;
       await stopBridge();
-      const left = await gone(isClaude, 30000);
-      if (left.length) say(`still running: ${left.map((p) => `${p.name} ${p.pid}`).join(", ")}`);
+      await gone(isClaude, 30000);
+      kill(running(isMcp).map((p) => p.pid));
+      const left = await gone((p) => isClaude(p) || isMcp(p), 20000);
+      say(left.length ? `still running: ${left.map((p) => `${p.name} ${p.pid}`).join(", ")}` : "the Foundry MCP servers are closed");
       bad = await moveAll(ITEMS.filter((i) => i.claude));
       if (hadBridge) {
         const panel = realpathSync(path.join(path.dirname(SELF), "..", "..", "panel"));
@@ -171,6 +178,25 @@ const RUNS = {
     } finally { release(); openClaude(); }
     return bad;
   },
+  // Closes nothing and asks nobody: Windows refuses the rename while any program is in the folder, and then nothing changed.
+  async wait() {
+    const end = Date.now() + 24 * 3600000, told = new Map();
+    let left = ITEMS.filter((i) => i.claude && !/^(moved|linked)/.test(state(i.from, i.to)));
+    for (; left.length; await sleep(2000)) {
+      for (const i of left) {
+        let r;
+        try {
+          r = swap(i.from, i.to, opts(i));
+          if (/no whole copy|copy again/.test(r.why ?? "")) { r = copyOver(i.from, i.to); if (r.ok) r = swap(i.from, i.to, opts(i)); }
+        } catch (e) { r = { ok: false, why: e.message }; }        // a file came or went under it (git at work): next time round
+        if (r.ok) { say(`${i.name}: moved, each file compared: ${i.to}`); left = left.filter((x) => x !== i); continue; }
+        const t = told.get(i.name);
+        if (!t || Date.now() - t > 3 * 3600000) { say(`waiting: ${i.name}: ${r.why}`); told.set(i.name, Date.now()); }
+      }
+      if (Date.now() > end) throw new Error(`a day long never free: ${left.map((i) => i.name).join(", ")}`);
+    }
+    return 0;
+  },
   async undo(name) {
     const i = ITEMS.find((x) => x.name === name);
     if (!i) throw new Error(`no folder called "${name}"`);
@@ -178,6 +204,7 @@ const RUNS = {
     try {
       if (!i.claude) await closeGame();
       const r = undo(i.from);
+      if (r.ok) rmSync(manifestOf(i.to), { force: true });       // the copy may hold newer files now: no later run may tidy it
       say(r.ok ? `${i.name} is back at ${i.from}; what was written since stays in ${i.to}` : `FAIL ${i.name}: ${r.why}`);
       return r.ok ? 0 : 1;
     } finally { release(); }
@@ -227,17 +254,27 @@ function mayRun(mode) {
   return true;
 }
 
+function stopWaiting() {
+  if (!RUN.underWay()) { console.log("no run is under way"); return; }
+  const mine = running(isMover);
+  if (mine.length && !/ waiting: [^\n]*$/.test(RUN.lastRun().trimEnd())) { console.log("FAIL it is moving folders: not stopped"); process.exitCode = 1; return; }
+  kill(mine.map((p) => p.pid));
+  RUN.write("END FAIL stopped while it waited; nothing moved");
+  console.log(mine.length ? "the waiting run is stopped; nothing moved" : "that run was gone already; its log is closed");
+}
+
 async function main() {
   const [a, arg] = process.argv.slice(2);
   if (a === "--inner") return innerMain(arg, process.argv[4]);
   if (process.platform !== "win32") { console.log("FAIL this runs on the PC"); process.exitCode = 1; return; }
   if (!a) return lookOnly();
   if (a === "--watch") return RUN.watch();
+  if (a === "--stop") return stopWaiting();
   const mode = a.slice(2);
-  if (!(mode in RUNS) || (mode === "undo" && !arg)) { console.log("usage: --move | --claude | --undo <name> | --clear | --watch"); process.exitCode = 1; return; }
+  if (!(mode in RUNS) || (mode === "undo" && !arg)) { console.log("usage: --move | --claude | --wait | --stop | --undo <name> | --clear | --watch"); process.exitCode = 1; return; }
   if (!mayRun(mode)) return;
   if (!(await RUN.start(SELF, [mode, ...(arg ? [arg] : [])], "J:\\"))) { console.log("FAIL the run did not start"); process.exitCode = 1; return; }
-  if (mode === "claude") { console.log(RUN.lastRun()); return; }     // it waits for the app this window lives in
+  if (mode === "claude" || mode === "wait") { console.log(RUN.lastRun()); return; }     // they wait for the app this window lives in
   return RUN.watch();
 }
 if (process.argv[1] && realpathSync(process.argv[1]) === realpathSync(SELF)) main().catch((e) => { console.log(`FAIL ${e.stack}`); process.exitCode = 1; });
