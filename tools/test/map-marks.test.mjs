@@ -101,3 +101,16 @@ test("no stand spot or seat lies inside the map's own furniture (a bed or stall 
   }
   assert.deepEqual(bad, []);
 });
+
+// Boxed in (#134): a bed's box took in the rug before it, a smithy's ramp was marked as furniture and a partition ran
+// over the steps between two halves of a deckhouse, so whoever stood there could never walk out.
+test("rugs, ramps and steps are floor, not furniture", () => {
+  const FLOOR = [["seven-rays-inn", "the rug by the west bedroom's bed", [1450, 1010]], ["seven-rays-inn", "the rug by the bed at the door", [1845, 990]],
+    ["seven-rays-inn", "the smithy's ramp", [4865, 2560]], ["river-barge", "the deckhouse steps", [3072, 1550]], ["river-barge@time:night", "the deckhouse steps", [3072, 1550]]];
+  const marks = new Map(CAT.maps.flatMap(marksOf)), bad = [];
+  for (const [id, what, [x, y]] of FLOOR) {
+    const hit = P.fromMarks(marks.get(id)).solids.find(s => !s.walk && P.inPoly({ x, y }, s.poly));
+    if (hit) bad.push(`${id}: ${what} is inside ${hit.name ?? "a solid"}`);
+  }
+  assert.deepEqual(bad, []);
+});

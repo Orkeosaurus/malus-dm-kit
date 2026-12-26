@@ -6,7 +6,8 @@
 //   node tools/marks/try-marks.mjs <scene.json> <map id>[:<floor> | @<variant>] [<out points.json>]
 //
 // <scene.json> is the pack scene as tools/marks/foundry_pack.py prints it (map art data: keep it out of the repo).
-// The entry is read from dm-kit/foundry/map-catalogue.json. Exit code 1 when a mark is wrong.
+// The entry is read from dm-kit/foundry/map-catalogue.json. Exit code 1 when a mark is wrong. A CUT line names ground
+// the marks close off and what does it: right for a river's far bank, wrong for a ramp marked as furniture (#134).
 import { readFileSync, writeFileSync } from "node:fs";
 import { createRequire } from "node:module";
 import path from "node:path";
@@ -75,6 +76,24 @@ export function lintMarks(sc, entry) {
   return { problems: out, eng, map, X, Y };
 }
 
+// the ground the map's furniture or water cuts off from the rest, squares counted with every door open: a river's far
+// bank belongs here, ground behind a ramp or steps marked as furniture does not (boxed in, #134). Ground
+// behind walls is left out: another floor drawn beside this one, a sealed cave.
+export function cutGround(sc, entry) {
+  const { map, X, Y, size: S } = layout(sc, entry), eng = P.prepare({ ...map, grid: { square: true, x: 0, y: 0 } });
+  const open = { throughClosed: true, key: true }, seen = new Set(), pieces = [];
+  for (let y = Y + S / 2; y < Y + sc.height; y += S) for (let x = X + S / 2; x < X + sc.width; x += S) {
+    const p = eng.snap({ x, y }, 1), k = `${p.x},${p.y}`;
+    if (seen.has(k) || eng.free(p, 1).length) continue;
+    seen.add(k);
+    const home = pieces.find(c => eng.route(p, c[0], 1, open).ok);
+    if (home) home.push(p); else pieces.push([p]);
+  }
+  const [main, ...rest] = pieces.sort((a, b) => b.length - a.length);
+  return rest.map(c => ({ squares: c.length, at: [Math.round(c[0].x - X), Math.round(c[0].y - Y)], words: eng.describe(c[0]), ...eng.route(c[0], main[0], 1, open) }))
+    .filter(c => c.solids).map(({ squares, at, words, why }) => ({ squares, at, words, why }));
+}
+
 const CAST = [["barkeep", 1, 1], ["patron", 4, 1], ["guard", 1, 1], ["horse", 2, 2], ["stablehand", 1, 1], ["merchant", 1, 1], ["smith", 1, 1],
   ["cook", 1, 1], ["priest", 1, 1], ["sleeper", 1, 1], ["prisoner", 1, 1], ["lookout", 1, 1]];
 
@@ -104,6 +123,7 @@ if (process.argv[1] && fileURLToPath(import.meta.url) === path.resolve(process.a
   const lint = lintMarks(sc, entry);
   const res = tryCast(sc, entry);
   for (const p of lint.problems) console.log(`MARK  ${p}`);
+  for (const c of cutGround(sc, entry)) console.log(`CUT   ${c.squares} square${c.squares === 1 ? "" : "s"} at [${c.at}] ${c.words}: ${c.why}`);
   for (const p of res.points) console.log(p.error ? `CAST  ${p.who}: ${p.error}` : `CAST  ${p.who.padEnd(10)} [${Math.round(p.x)}, ${Math.round(p.y)}] ${p.words}${p.note ? `  (${p.note})` : ""}`);
   for (const f of res.findings) console.log(`FIND  ${f.name}: ${f.why.join(", ")}`);
   for (const r of res.rooms) console.log(`ROOM  ${r.named ? r.name : `(unnamed) ${r.name}`} at ${r.at} (${r.area} cells)`);
