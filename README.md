@@ -14,7 +14,7 @@ here, in the repo, and the PC only pulls, deploys and tests. Agents: read `CLAUD
 | `rules-clerk/` | The players' rules clerk: its instructions, manifest, library builder, table rules and sandbox settings | `J:\warhammer fantasy roleplay\Malus Rules`, through a link |
 | `dm-kit/voice/foundry-module/malus-narrator/` | The custom Foundry module (voice feed, DM panel, combat, whispers, handouts, action log, party, table watch) | Foundry loads it through a link in `Data\modules`; an edit is live after F5 |
 | `foundry-macros/` | Every script macro in the Malus world: `macros.json` (id, name, folder, file) and one `.js` per macro with its exact command | loaded into the world by `tools\deploy.ps1` |
-| `foundry-assets/` | Small hand-made files Foundry reads from its data folder: Suno mood prompts, ambience credits, map wall data (`world-maps/`) | deployed to `%LOCALAPPDATA%\FoundryVTT\Data` |
+| `foundry-assets/` | Small hand-made files Foundry reads from its data folder: Suno mood prompts, ambience credits, map wall data (`world-maps/`) | deployed to `B:\Malus\FoundryVTT\Data` |
 | `project-files/` | Design briefs, workflow rules, build notes and playtest notes | the clone only |
 | `project-memory/` | A copy of the Claude project's memory (decisions and facts), mirrored by `tools/mirror-memory.sh` from cloud threads. The project's memory is the master. `pc/` holds a separate copy of the PC sessions' own Claude Code notes (`tools/mirror-memory.sh --pc`); the top level wins where they disagree. | the clone only |
 | `tools/` | The sync job, the deploy step, the commit check and git hook, the macro import/check, `switch-foundry-mcp.mjs`, `pc-setup/` (the scheduled task), and the World CLI runner `world-change.mjs` with `world-cli/` (pin, policy, install) | the clone; `switch-foundry-mcp.mjs` is deployed to `C:\Users\daldr\FoundryMCP` |
@@ -36,13 +36,13 @@ here, in the repo, and the PC only pulls, deploys and tests. Agents: read `CLAUD
   beside `sync.log`; Check Malus's World backup row says when the copy is from. OneDrive must be running on the PC.
 - **What the DM writes** during play (campaign log, NPC cards, notes) lands in this working tree at once,
   through the links, and the same task commits it (`Auto: ...`).
-- **Status**: every run writes `%LOCALAPPDATA%\MalusRepoSync\status.json` (green, yellow or red with a
+- **Status**: every run writes `J:\Malus\MalusRepoSync\status.json` (green, yellow or red with a
   message; `stuckChecks` counts Git Bash processes of `check-commit.sh` over 10 minutes old, which
   should be 0) and appends to `sync.log` beside it. Check Malus and Start Malus show it. To hold the job off,
-  create `%LOCALAPPDATA%\MalusRepoSync\PAUSE`; delete it to resume.
+  create `J:\Malus\MalusRepoSync\PAUSE`; delete it to resume.
 - **Deploy**: `powershell -NoProfile -ExecutionPolicy Bypass -File tools\deploy.ps1` copies each file in
   `tools/deploy-map.json` whose hash differs (keeping the replaced copy in
-  `%LOCALAPPDATA%\MalusRepoSync\deploy-backup\`) and loads the macros in `foundry-macros/macros.json`;
+  `J:\Malus\MalusRepoSync\deploy-backup\`) and loads the macros in `foundry-macros/macros.json`;
   `-Check` changes nothing and lists drift. Deploy never deletes.
 
 ## Left out on purpose
@@ -74,7 +74,7 @@ Git 2.55 for Windows (Git Credential Manager), Node 22 or later, Python 3.10, Fo
    On a new PC with empty `J:` folders, copy the checked-out folders there first, then link.
 3. Link the narrator module (Foundry closed or the module's folder moved aside first):
    ```
-   cmd /c mklink /J "%LOCALAPPDATA%\FoundryVTT\Data\modules\malus-narrator" "J:\warhammer fantasy roleplay\Malus DM\voice\foundry-module\malus-narrator"
+   cmd /c mklink /J "B:\Malus\FoundryVTT\Data\modules\malus-narrator" "J:\warhammer fantasy roleplay\Malus DM\voice\foundry-module\malus-narrator"
    ```
 4. The scheduled task: `schtasks /create /tn "Malus repo sync" /xml tools\pc-setup\malus-repo-sync.xml`
    (runs `wscript.exe "C:\Users\daldr\repos\malus-dm-kit\tools\sync-hidden.vbs"` every 15 minutes as the
@@ -122,7 +122,7 @@ The icons are the Foundry exe (Start, Check), Chrome (Play) and the default (the
   world backup (`pre-sandbox-<date>`, now under `J:\Malus Backups\older`), since the test sandbox replaced the tutorial (2026-11-19).
 - `J:\warhammer fantasy roleplay\build-test\` and `gmcraft-test\`: harnesses, logs and backups mixed;
   sorting the code from the logs is its own job.
-- The old installed module copy is kept at `%LOCALAPPDATA%\FoundryVTT\Backups\malus-narrator-installed-2026-11-18`,
+- The old installed module copy is kept at `B:\Malus\FoundryVTT\Backups\malus-narrator-installed-2026-11-18`,
   and the clone's pre-link folders at `C:\Users\daldr\repos\_malus-pre-link-copies\`.
 
 ## Undo

@@ -11,7 +11,7 @@ from PIL import Image, ImageDraw, ImageFilter, ImageFont, ImageChops, ImageOps
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 DM = os.path.dirname(HERE)
-CHARS = os.path.expandvars(r"%LOCALAPPDATA%\FoundryVTT\Data\worlds\malus\assets\characters")
+CHARS = r"B:\Malus\FoundryVTT\Data\worlds\malus\assets\characters"
 FONTS = r"C:\Windows\Fonts"
 
 POSTER = {

@@ -177,3 +177,22 @@ test("only our own tests' and art builds' folders count as leftovers in Temp", (
   for (const n of ["fa-fetch", "malus-bridge-test-logs-x1", "malus-engaged-test-oQj6bf", "malus-spotlight-test-1"]) assert.ok(LEFTOVER.test(n), n);
   for (const n of ["malus-voice", "malus-practice-Ab12", "fa-fetch-other", "NVIDIA"]) assert.ok(!LEFTOVER.test(n), n);
 });
+
+test("the live code names the new places, the same ones the mover used", () => {
+  const read = (f) => readFileSync(path.resolve(import.meta.dirname, "..", "..", f), "utf8"), at = Object.fromEntries(ITEMS.map((i) => [i.name, i.to]));
+  const js = (p) => p.replaceAll("\\", "\\\\");
+  assert.ok(read("dm-kit/panel/start-malus.ps1").includes(`$data    = "${at.foundry}"`));
+  assert.ok(read("tools/world-cli/pc.mjs").includes(`DATA = "${js(at.foundry)}"`));
+  assert.ok(read("dm-kit/panel/bridge.py").includes(`FOUNDRY_DATA = r"${at.foundry}\\Data"`));
+  assert.ok(read("dm-kit/voice/voice.py").includes(`"foundry_data": r"${at.foundry}\\Data"`));
+  assert.equal(JSON.parse(read("dm-kit/panel/check-config.json")).foundry_data, `${at.foundry}\\Data`);
+  for (const c of JSON.parse(read("tools/deploy-map.json")).copies) assert.ok(c.to.startsWith(at.foundry) || c.to === "%USERPROFILE%\\FoundryMCP", c.to);
+  for (const f of ["tools/deploy.ps1", "tools/sync-to-repo.ps1"]) assert.match(read(f), new RegExp(`\\$stateDir +=[ ]"${js(at.sync)}"`), f);
+  assert.ok(read("dm-kit/panel/check_malus.py").includes(`${at.sync}\\status.json`) && read("tools/weekly-copy.mjs").includes(`${js(at.sync)}\\\\weekly-copy.log`));
+  assert.ok(read("dm-kit/panel/play-malus-player.ps1").includes(`"${at.player}"`));
+  assert.equal(path.win32.dirname(at.login), J);
+  assert.ok(read("dm-kit/panel/claude-login.mjs").includes("const PROFILE = `J:\\\\Malus\\\\${PROFILE_NAME}`"));
+  for (const f of ["tools/practice-logins.mjs", "dm-kit/practice/windows.mjs"]) assert.ok(read(f).includes(`LOGINS_HOME = "${js(at.practice)}\\\\logins.json"`), f);
+  const clerk = JSON.parse(read("rules-clerk/.claude/settings.json")).permissions.deny;      // the players' clerk may not read the world
+  for (const d of ["Read(//B:/Malus/**)", "Read(//J:/Malus/**)", "Read(//J:/Malus Backups/**)"]) assert.ok(clerk.includes(d), d);
+});

@@ -36,7 +36,7 @@ os.makedirs(TMP, exist_ok=True)
 
 DEFAULTS = {"enabled": True, "voice": "en-GB-RyanNeural", "rate": "-5%", "pitch": "-5Hz", "volume": "+0%",
             "output": "speakers",  # "speakers", "foundry" or "both"
-            "foundry_data": os.path.join(os.environ.get("LOCALAPPDATA", ""), "FoundryVTT", "Data")}
+            "foundry_data": r"B:\Malus\FoundryVTT\Data"}
 FOUNDRY_KEEP = 1000  # clips left in Data\malus-narrator: each DM chat message has a play button (issue #25), a reply is several beat clips
 
 
