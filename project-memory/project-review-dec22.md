@@ -22,4 +22,13 @@ at the end are lost; this index is 19 KB). 10 hold WFRP4e 10.2.1 (18 module file
 
 His picks (12-22 11:54 PM ET, "work on 1, 2, 6, 8", then "10"; this replaced a "Neither yet" tap a minute before):
 1 DONE 12-23 ([[world-backups]]); 2 waits for his installer download, 10 the hold is live ([[foundry-14371-update]]);
-8 DONE 12-23 ([[split-bridge-fight-design]]); 6 being built ([[rule-zero-check-build]]). 3, 4, 5, 7 and 9 not picked.
+8 DONE 12-23 ([[split-bridge-fight-design]]); 6 DONE 12-25 ([[rule-zero-check-build]]). 3, 4, 5, 7 and 9 not picked.
+
+**Second pass 12-25** (Dustin 8:36 PM ET "review more"): same doc, top section, items 11 to 20. Suggestions only, NOTHING
+picked yet. 11 clear C: (1.68 GB free 12-25 8:42 PM ET). 12 show the table when the DM's turn fails (role "error" goes only to
+the panel's log, hidden while playing through chat; the strip says "Your move."; Claude Code's `rate_limit_event` is not
+read by the bridge). 13 rehearse campaign mode once (last campaign DM turn 2026-11-20 02:04 ET). 14 one whole stand-in
+fight on Sonnet (`fight-night.mjs`; last was 12-15). 15 one sandbox evening for the 14 looks he owes. 16 empty the bin and
+old test chat (world data 87 MB: chat 26, actors 23). 17 a ten-minute join test by Sable and Riki. 18 repeat the quiet
+player reminder (`spotlight.py` tells it once, never after a moment). 19 four wrong record lines. 20 the 29 practice
+scenarios of 34 never run.
