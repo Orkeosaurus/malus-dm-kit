@@ -54,6 +54,15 @@ function write(text) {
   if (lines.length >= MAX_LINES) { flush(); lines = [header(++part, wt)]; }
 }
 
+// a clear-out on Dustin's word (dm-kit/build-test/clear-out, option malusClear) deletes thousands of old chat messages and
+// binned leftovers at once: one line for all of it, not a line each
+let cleared = 0;
+function clearOut(opts, userId) {
+  if (!opts?.malusClear) return false;
+  if (!cleared++) setTimeout(() => { write(`[${who(userId)}] cleared out ${cleared} old chat messages and binned leftovers`); cleared = 0; }, 30000);
+  return true;
+}
+
 function header(p, wt) {
   return `# Malus action log, ${file}${p > 1 ? ` (part ${p})` : ""}\n\nStarted ${new Date().toString()}. `
     + `World time ${wt ?? "?"}. Scene: ${game.scenes?.active?.name ?? "none"}.\n`
@@ -176,6 +185,7 @@ function generic(type) {
   });
   Hooks.on(`delete${type}`, (doc, opts, userId) => {
     shadow.delete(doc.uuid);
+    if (clearOut(opts, userId)) return;
     write(`[${who(userId)}] deleted ${t} ${label(doc)}${where(doc)}`);
   });
 }
@@ -195,7 +205,7 @@ export async function initLog() {
 
   Hooks.on("createChatMessage", (m) => chat(m));
   Hooks.on("updateChatMessage", (m, ch, o, userId) => { if ("content" in ch) write(`[${who(userId)}] chat message edited: ${strip(m.content, 200)}`); });
-  Hooks.on("deleteChatMessage", (m, o, userId) => write(`[${who(userId)}] chat message deleted: ${strip(m.content, 120)}`));
+  Hooks.on("deleteChatMessage", (m, o, userId) => clearOut(o, userId) || write(`[${who(userId)}] chat message deleted: ${strip(m.content, 120)}`));
   Hooks.on("createToken", (t, o, userId) => { remember(t); write(`[${who(userId)}] placed token ${label(t)} on ${sceneOf(t)} at (${yd(t._source?.x ?? t.x, t.parent)},${yd(t._source?.y ?? t.y, t.parent)})${t.hidden ? " hidden" : ""}`); });
   Hooks.on("updateToken", tokenUpdate);
   Hooks.on("deleteToken", (t, o, userId) => { shadow.delete(t.uuid); write(`[${who(userId)}] removed token ${label(t)} from ${sceneOf(t)}`); });
