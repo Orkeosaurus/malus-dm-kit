@@ -68,11 +68,13 @@ export function stopNote(orders, i) {
 export const waitedLine = (line, minutes) => `${HEAD} "${String(line).trim()}" has no result after ${minutes} minutes (a defence not rolled yet, or a hit still held): it is still open, and its result comes when it is settled. Never send it again.`;
 
 // The holder's turn after blows code told, when a foe is to act: who, and whether code moved the tracker.
-// acted: that foe made the last blow told and the tracker still stands on it (its "> Combat: next" was not written).
-export function wakeLine({ moved = false, round = null, turn = "", acted = false } = {}) {
-  return `${HEAD} Code told the blows since your last turn (the block above has each)${moved ? " and moved the tracker on" : ""}.`
+// told: false when the DM's own "> Combat:" line reached that foe and no blow was told (#138).
+// acted: that foe has had its Action: it made the last blow told and its "> Combat: next" was not written, or it struck
+// before the tracker came to it (#138).
+export function wakeLine({ told = true, moved = false, round = null, turn = "", acted = false } = {}) {
+  return `${HEAD}${told ? ` Code told the blows since your last turn (the block above has each)${moved ? " and moved the tracker on" : ""}.` : ""}`
     + `${round ? ` Round ${round}.` : ""} `
-    + (acted ? `It is still ${turn}'s turn and its attack is made: end the turn with "> Combat: next" once it is done.` : `It is ${turn}'s turn: play it.`);
+    + (acted ? `It is ${turn}'s turn, and its Action this Round is made: no second one. End the turn with "> Combat: next" once it is done.` : `It is ${turn}'s turn: play it.`);
 }
 
 // Put a note into a line before its turn sheets (they stay last: private.js cuts from their head on).

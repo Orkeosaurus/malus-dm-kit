@@ -6,13 +6,14 @@ Book text, premium content, the world database, logs, keys and audio never come 
 
 ## One set of files
 
-On the PC the clone is `C:\Users\daldr\repos\malus-dm-kit`, always on `main`. Its two game
+On the PC the clone is `J:\Malus\repos\malus-dm-kit`, always on `main`. Its two game
 folders are NTFS junctions to the live folders, so a commit merged there is live in the game, and
 a file the DM saves in its kit is already a change here.
 
 Nothing of the project is kept on C: (Dustin, 2026-12-25; brief `project-files/briefs/off-c.md`): Foundry's data is
 `B:\Malus\FoundryVTT`, the rest `J:\Malus\` and `J:\Malus Backups`. Links (junctions) stand at the old C: places, this
-clone's too (`J:\Malus\repos\malus-dm-kit`), so an old path still works. A new thing goes on B: or J:, and code names it there.
+clone's too (`C:\Users\daldr\repos`), so an old path still works in a command; a Remote Control session asks for the J: folder,
+since the Claude app does not offer a link. A new thing goes on B: or J:, and code names it there.
 
 | Repo path | On the PC | How it stays one set |
 | --- | --- | --- |

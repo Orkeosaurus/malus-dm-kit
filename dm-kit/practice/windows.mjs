@@ -28,6 +28,7 @@ import path from "node:path";
 import { spawn, spawnSync } from "node:child_process";
 import { fileURLToPath } from "node:url";
 import { FIGHT, turnCame, bannerNote } from "./banner.mjs";
+import { goesOn } from "./pace.mjs";
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));    // dm-kit\practice, whatever the working folder
 const PANEL = path.join(HERE, "..", "panel");
@@ -36,7 +37,7 @@ const FOUNDRY = "http://localhost:30000";
 const CLAUDE_PORT = 9333;
 const FIRST_PORT = 9351;
 const EDGE = "C:\\Program Files (x86)\\Microsoft\\Edge\\Application\\msedge.exe";
-const BUILD = "practice 2026-12-23 bare hands";   // practice-engine.js BUILD: the hidden login must run this
+const BUILD = "practice 2026-12-26 the defence button (#138)";   // practice-engine.js BUILD: the hidden login must run this
 // The logins file lives in J:\Malus\MalusPractice (off C: since 2026-12-25), not under AppData: the Claude desktop app is a packaged app,
 // and Windows hands its processes a private copy of AppData, so a file made from inside the app is unseen by a bridge
 // started outside it (PC step pass 6). Older copies are still found: the plain AppData one, then the app's own.
@@ -524,7 +525,7 @@ async function playRun(rs, byName, secret) {
     for (const h of hands) {
       const [lo, hi] = rs.delays?.[h.login] ?? rs.pace ?? [8, 40];
       h.lo = lo; h.hi = hi; h.seen = []; h.note = ""; h.busy = false; h.lastNew = t0;
-      h.next = null; h.notBefore = 0; h.fight = null;
+      h.next = null; h.notBefore = 0; h.fight = null; h.hands = 0;
     }
     let lastTick = 0;
     for (;;) {
@@ -586,7 +587,8 @@ async function playRun(rs, byName, secret) {
       h.note = `Your last action (${Object.keys(a)[0]}): ${res}.`;
       const now = Date.now() / 1000;
       if ("wait" in a) h.notBefore = now + Math.min(Number(a.wait) || 20, 300);
-      else if (/^refused/.test(res)) h.next = now + (t.delay ?? h.lo);   // a refusal is news to answer
+      else if (/^refused/.test(res) || goesOn(a, h.hands)) h.next = now + (t.delay ?? h.lo);   // a refusal is news to answer
+      h.hands = goesOn(a) ? h.hands + 1 : 0;
       h.lastNew = now;
     } catch (e) { log(`${h.login}'s turn: ${e.message}`); }
     finally { h.busy = false; }

@@ -157,7 +157,9 @@ export function world(actors, { pilot = null, aboard = {}, boarded = null, moved
     scene.tokens.set(id, td);
   }
   const messages = new Coll();
-  const combat = flagged({ id: "c1", started: true, scene, round: 2, turn: 0, turns: [], combatants: new Coll(), flags: {} });
+  const combat = flagged({ id: `c${++seq}`, started: true, scene, round: 2, turn: 0, turns: [], combatants: new Coll(), flags: {},
+    async nextTurn() { this.turn++; if (this.turn >= this.turns.length) { this.turn = 0; this.round++; } } });
+  Object.defineProperty(combat, "combatant", { get() { return this.turns[this.turn] ?? null; } });
   for (const td of scene.tokens) { const cb = { id: `cb-${td.id}`, tokenId: td.id, actorId: td.actor.id, actor: td.actor, token: td, name: td.name, defeated: false, get isDefeated() { return this.defeated; }, async update(p) { Object.assign(this, p); } };
     combat.combatants.set(cb.id, cb); combat.turns.push(cb); }
   W = { dice, applied: [], cards: [], chat: [], evaluated: 0, scene, combat, hooks,

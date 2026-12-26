@@ -54,7 +54,7 @@ const BRIDGE = "http://127.0.0.1:30777";
 const LOGS = path.resolve("dm-kit/panel/logs");
 const REPORT = path.join(HERE, "report-night.md");
 const FIGHT_PARTS = ["tracker", "attacks", "engaged-advantage", "npc-turns", "round-end"].map((p) => `guide/fights/${p}.md`);
-const BREAKS = ["lines", "damage-once", "rounds", "prone-cause", "pc-hands-off", "whispers", "own-roll", "stack", "opposed-one-side"];
+const BREAKS = ["lines", "damage-once", "rounds", "prone-cause", "pc-hands-off", "whispers", "own-roll", "stack", "opposed-one-side", "fate-out"];
 const STILL = 15;            // minutes a night may stand with no DM turn (night 2026-12-25_2000 stood 40 on one button)
 const TURN_MIN = 1.2;        // minutes a DM turn may take of the night's time limit (12-15: 60 turns in 36 minutes)
 // 8: the fight rules a run may reach, as code's own lines name them (fight-words.js, npc-rules.js). Stricter than MUST_SEE in

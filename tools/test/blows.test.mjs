@@ -77,7 +77,7 @@ test("the lines code sends the holder: a wait run out, a foe to act, a Combat li
   assert.match(B.waitedLine("> Attack: Bandit 1 on Miri", 5), /has no result after 5 minutes .* Never send it again\.$/);
   assert.match(B.wakeLine({ moved: true, round: 2, turn: "Bandit 2" }), /and moved the tracker on\. Round 2\. It is Bandit 2's turn: play it\.$/);
   assert.ok(!B.wakeLine({ turn: "Bandit 2" }).includes("moved the tracker"));
-  assert.match(B.wakeLine({ turn: "Bandit 2", acted: true }), /still Bandit 2's turn and its attack is made: end the turn with "> Combat: next"/);
+  assert.match(B.wakeLine({ turn: "Bandit 2", acted: true }), /It is Bandit 2's turn, and its Action this Round is made: no second one\. End the turn with "> Combat: next"/);
   assert.equal(B.combatRefused('"> Combat: next" did nothing: no combat is running on Inn.'), true);
   assert.equal(B.combatRefused("Added to the combat: Bandit 3. Initiative order now: ..."), false);
 });

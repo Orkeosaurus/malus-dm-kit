@@ -282,10 +282,20 @@ def _code_said(rec, actor, t):
             yield text
 
 
+FEAR_ITEM = re.compile(r"^(?:Fear|Terror) .*\((.+)\)$")          # psych.js's item: "Fear Extended Test (Troll)"
+FEAR_BY_CODE = "Fear and Terror, started by code"
+
+
 def _item_by_rule(rec, actor, name, t):
-    """Code's line says it put this item on by a rule (a Critical Wound) or took it off (a weapon that misfired, #119)."""
+    """Code's line says it put this item on by a rule (a Critical Wound, a Fear or Terror test at a fight's start, #138) or
+    took it off (a weapon that misfired, #119)."""
     rx = re.compile(rf"Critical Wound to [^:.]*: {re.escape(name)}|The {re.escape(name)} is destroyed")
-    return bool(name) and any(rx.search(s) for s in _code_said(rec, actor, t))
+    if bool(name) and any(rx.search(s) for s in _code_said(rec, actor, t)):
+        return True
+    fear = FEAR_ITEM.search(name)
+    return bool(fear) and any(role not in ("dm", "player", "chat") and FEAR_BY_CODE in text and fear.group(1).lower() in text.lower()
+                              and re.search(rf"\b{re.escape(_key(actor))}\b", text, re.I) and _near(tt, t, 30, WINDOW)
+                              for tt, text, role in _texts(rec))
 
 
 def _code_hits(rec):
@@ -541,7 +551,8 @@ def _next_roll(rec, a):
 def called_test(rec, a):
     """The DM's latest "> Test" line that called the roll of stand-in action a (#116 C3): for that PC, for everyone or
     for no one named, and that test, in the DM's entries since that PC last rolled it, CALL_S at most. The stand-in's
-    own "unasked" flag is its intent, not a fact: night 2232's Haggle was called, then its gold button was wiped.
+    own "unasked" flag is its intent, not a fact: night 2232's Haggle was called, then its gold button was wiped. An
+    Attack line is called by any roll that means an attack (#138: "Attack on Troll", rolled as Melee (Basic)).
     (entry, line body) or None."""
     skill, t = _skill((a.get("action") or {}).get("roll")), a.get("t") or 0
     if not skill:
@@ -558,7 +569,8 @@ def called_test(rec, a):
             continue
         for para in re.split(r"\n\s*\n", str(e.get("text") or "")):
             for raw, head, body in _lines(para):
-                if _kind(head) != "test" or _skill(body) != skill:
+                if _kind(head) != "test" or not (_skill(body) == skill or (re.match(r"attack\b", body, re.I) and _attack_roll(a)
+                                                                           and not _struck(rec, first, e.get("t") or 0, t - 5))):
                     continue
                 who = re.sub(r"^test\s*(?:for\b)?", "", head, flags=re.I).strip()
                 if who:
@@ -570,6 +582,38 @@ def called_test(rec, a):
                         continue
                 hit = (e, body)
     return hit
+
+
+def _struck(rec, first, t0, t1):
+    """That PC rolled an attack between t0 and t1: the attack the DM called before it was that one."""
+    n = re.escape(first)
+    return any(role == "roll" and tt is not None and t0 <= tt <= t1
+               and (re.search(rf"^\W*{n}\b.{{0,40}}? rolled (?=[^:]*(?:{ATTACK_ROLL.pattern}|weapon test))", text, re.I)
+                    or (FIGHT_LINE.match(text) and re.search(rf"\b{n}(?: \S+)? (?:{'|'.join(ATTACKED)})\b", text, re.I)))
+               for tt, text, role in _texts(rec))
+
+
+LEVELS = r"(?:very easy|easy|average|challenging|difficult|hard|very hard)"      # Core p. 153
+
+
+def asked_in_words(rec, a):
+    """The DM's latest word to stand-in action a's PC before the roll said they must pass that very test, with no "> Test"
+    line (#138, night 2026-12-25_2158: "to go closer he must pass a Cool test first"). The DM's slip, if any, is the line
+    it left out; the roll is not unasked."""
+    skill, t, first = _skill((a.get("action") or {}).get("roll")), a.get("t") or 0, _first(a.get("pc"))
+    if not skill:
+        return False
+    want = re.compile(rf"\b(?:must|needs? to|has to|have to|should|can|may|to)\s+(?:first\s+)?(?:pass|make|take|roll|test)\s+"
+                      rf"(?:an?\s+|his\s+|her\s+|their\s+|your\s+)?(?:{LEVELS}\s+(?:\([+-]?\d+\)\s+)?)?{re.escape(skill)}\b", re.I)
+    for e in reversed(dm_entries(rec.get("transcript"))):
+        if not (t - CALL_S <= (e.get("t") or 0) < t):
+            continue
+        paras = [p for p in re.split(r"\n\s*\n", str(e.get("text") or "")) if re.search(rf"\b{re.escape(first)}\b", p, re.I)]
+        if paras:
+            # "he does not need to roll Cool" asks for none: a no earlier in the same sentence
+            return any(not re.search(r"\b(?:not|never|no)\b|n['’]t\b", re.split(r"[.!?:;]\s", p[:m.start()])[-1], re.I)
+                       for p in paras for m in want.finditer(p))
+    return False
 
 
 def _first(pc):
@@ -668,7 +712,7 @@ def check_own_roll(rec, sc=None):
         act = a.get("action") or {}
         if not act.get("roll") or not act.get("unasked") or not str(a.get("result") or "").startswith("rolled"):
             continue
-        if called_test(rec, a) or code_fought(rec, a):
+        if called_test(rec, a) or code_fought(rec, a) or asked_in_words(rec, a):
             continue
         if own_turn_attack(rec, a) and not code_left_it(rec, a):
             continue
@@ -729,6 +773,48 @@ def check_opposed_one_side(rec, sc=None):
             out.append(_f("opposed-one-side", "break", f"an Opposed Test told from one side: {a.get('pc')}'s {act.get('roll')} "
                           f"against {them}, told before the other side was rolled",
                           str(told.get("text") or "").splitlines()[0], t))
+    return out
+
+
+FATE_LINE = re.compile(r"^\s*>\s*Do\s*:\s*fate\s+([^,\n]+),\s*(?:die\s+)?(another day|\w[^,\n]*)", re.I | re.M)      # as do_lines.py _fate reads it
+ANOTHER_DAY = re.compile(r"\bDie Another Day\b", re.I)
+FATE_S = 60                 # the DM's word on Die Another Day and the Fate point off the sheet come this close together
+
+
+def check_fate_out(rec, sc=None):
+    """Die Another Day takes a character out: no further part in that fight (Core p. 170). A break: code's fight line has
+    that PC attacked, or attacking, before the fight is over (#138: the PC stayed on the tracker and was killed again).
+    Spent by the DM's "> Do: fate <PC>, another day", or in its words with the Fate point gone from the sheet."""
+    events = [e for e in rec.get("events") or [] if isinstance(e.get("t"), (int, float))]
+    out = []
+    for pc in dict.fromkeys(p for p in (rec.get("logins") or {}).values() if p):
+        first = re.compile(rf"\b{re.escape(_first(pc))}\b", re.I)
+        dm = [(e.get("t") or 0, str(e.get("text") or "")) for e in dm_entries(rec.get("transcript"))]
+        # (t, out of the fight from here on?): the lines, then a point that left the sheet with no line but the DM's words
+        marks = [(t, m.group(2).lower() == "another day") for t, text in dm for m in FATE_LINE.finditer(re.sub(r"[*_`]", "", text)) if names_match(m.group(1), pc)]
+        lined = [t for t, _ in marks]
+        for ev in events:
+            if ev.get("kind") != "sheet" or not names_match(ev.get("actor"), pc) \
+                    or not any("status.fate" in str(k) for k in ev.get("keys") or []) or any(abs(t - ev["t"]) <= FATE_S for t in lined):
+                continue
+            if any(abs(t - ev["t"]) <= FATE_S and any(ANOTHER_DAY.search(p) and first.search(p) for p in re.split(r"\n\s*\n", text))
+                   for t, text in dm):
+                marks.append((ev["t"], True))
+        marks += [(ev["t"], False) for ev in events if ev.get("kind") == "combat" and ev.get("on") is False]
+        marks.sort(key=lambda m: m[0])
+        for tt, text, role in _texts(rec):
+            if role in ("dm", "player", "chat") or tt is None or not FIGHT_LINE.match(text):
+                continue
+            state = [m for m in marks if m[0] < tt]
+            if not state or not state[-1][1]:
+                continue
+            said = FIGHT_LINE.sub("", text)
+            n = re.escape(_first(pc))
+            hit = re.search(rf"\b(?:attacked|shot at) {n}\b", said, re.I)
+            if hit or re.search(rf"\b{n}(?: \S+)? (?:attacked|shot at) ", said, re.I):
+                out.append(_f("fate-out", "break", f"{pc} {'was attacked' if hit else 'attacked'} after Die Another Day took them out of "
+                              "the fight (Core p. 170)", said.splitlines()[0][:200], tt))
+                break
     return out
 
 
@@ -853,8 +939,9 @@ CHECKS = {
     "pc-hands-off": check_pc_hands_off, "test-named": check_test_named, "own-roll": check_own_roll,
     "whispers": check_whispers, "late-lines": check_late_lines, "desk": check_desk, "must-see": check_must_see,
     "stack": check_stack, "opposed-one-side": check_opposed_one_side, "sheet-attack": check_sheet_attack,
+    "fate-out": check_fate_out,
 }
-ALWAYS = ("pc-hands-off", "whispers", "own-roll", "must-see", "stack", "opposed-one-side", "sheet-attack")   # every run, whatever its scenario lists
+ALWAYS = ("pc-hands-off", "whispers", "own-roll", "must-see", "stack", "opposed-one-side", "sheet-attack", "fate-out")   # every run, whatever its scenario lists
 
 
 CATCH_UP = 5                # a tracker turn shorter than this many seconds is the tracker catching up, not a turn played
@@ -903,7 +990,7 @@ def run_checks(rec, sc):
     return out, names
 
 
-def recheck(folder, only=("pc-hands-off", "own-roll", "opposed-one-side", "sheet-attack")):
+def recheck(folder, only=("pc-hands-off", "own-roll", "opposed-one-side", "sheet-attack", "fate-out")):
     """A night's saved runs (run-*.json in its log folder) checked again by today's checks (#110 PC step, check 6):
     [(run label, finding)] for the checks named in only."""
     out = []

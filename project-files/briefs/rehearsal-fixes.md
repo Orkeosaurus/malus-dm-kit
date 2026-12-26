@@ -1,0 +1,77 @@
+# The five things the campaign rehearsal found, fixed
+
+Dustin, 2026-12-26 1:56 PM ET: "Fix the issues the test campaign found". The findings, with their times, are in the
+Result of `campaign-rehearsal.md`. Build model: Opus 5.6 (Fable's cap). One build, five parts; each part stands alone.
+
+## Goal
+
+A campaign evening goes as the rehearsal should have gone: every question reaches the DM, session zero ends with the
+agreement written down before the story starts, the DM's fight stays on the tracker's turn, a silent table is looked at
+until somebody acts, and the Rule Zero check stops cutting sentences that belong to the DM.
+
+## Decisions
+
+Code decides what code can see for itself; the Haiku instructions only help. None of these is Dustin's own word: they
+are the readings behind his "fix the issues", and the report told him the five in one line each.
+
+### 1. Every question and answer reaches the DM (`gate.py`)
+- A request to stop, pause, take a break or end the session goes straight to the DM, before the gate is asked.
+- TALK (held, the DM hears of it later) is refused for a line that asks something: it goes to the DM.
+- TALK is refused for a player's first line after a reply of the DM's that asked the table or that player something,
+  when the line is four words or more. "lol" and "haha nice" stay table talk.
+- HELP, CLERK and DO are not touched: those lines are answered.
+
+### 2. Session zero is finished before the first scene (new `session_zero.py`)
+- The campaign log's "Table agreement" section is the only record of it. It is owed while that section still holds its
+  "Not set yet" line, or while Tone, Why the PCs stay together or Covers these players is empty.
+- While it is owed and the table is live, a short block goes on top of the DM's prompt: session zero is not finished,
+  what is still missing, no scene and no session-start ready check until it is written, ask one question of each player by
+  name, ask again what nobody answered, write down what is settled.
+- The session-start ready check is refused by code while it is owed, whoever starts it. The DM gets the reason; the
+  Gamemaster's button says it in a line.
+- Only in campaign mode. The sandbox and the tutorial have no session zero.
+- Code never writes the agreement: the players' words do, through the DM.
+
+### 3. The DM's turn stays with the tracker (narrator module + bridge)
+- Before each reply in a fight the DM is told in one line: the round, whose turn it is, whether a player holds it, and who
+  comes next. It comes from the Gamemaster window's own report (`/hand-state`) and is left out when that is old.
+- After each reply in a fight, once its fight lines have run, code reads the reply for a turn it announces ("It is X's
+  turn", "X, it's your turn", "Round 3"). When that isn't what the tracker shows, the DM gets a correcting note at
+  once, on its own turn, and says it right to the table. Code never moves the tracker to fit the words: skipping a
+  player's turn would be Rule Zero.
+- "Next: X's turn" on an attack result is read from the tracker, not worked out from who attacked.
+
+### 4. A silent table is looked at again (`watch.py`, `bridge_eyes.py`)
+- After a QUIET answer the check comes back every `quiet_minutes` (5), until a nudge goes out or somebody acts.
+- In a fight whose turn is a player's, nobody is asked whether it is quiet: the DM gets the nudge, naming that player.
+- The check is told how long it has really been, and how often it has looked. After 10 minutes with a question of the DM's
+  unanswered the answer is a nudge.
+- One nudge a silence, as before.
+
+### 5. The Rule Zero check keeps what is the DM's to say (`rule_zero.py`, its two instruction files)
+- Kept: who is already in melee with whom; a reminder that a player owes a test or a choice; a list of what each player
+  still has to decide.
+- Cut: a bodily act of a player character that their player never said.
+- Each kind goes in the case file as invented lines, no story of the campaign's. What code can tell for sure is settled in
+  code; the rest is an example in the instructions. The held slips stay held.
+
+## Out of scope
+- The tracker moving on by itself, and "End my turn" for another player's PC.
+- The guide's missing line on the free attack at someone who leaves a melee (a rule, not one of the five).
+- The practice check `late-lines`' false alarm (noted in the rehearsal's Result).
+
+## What it touches
+`dm-kit/panel/`: `gate.py`, `bridge_gate.py`, `session_zero.py` (new), `bridge_prompt.py`, `bridge_opening.py`, `ready.py`,
+`watch.py`, `bridge_eyes.py`, `table_hand.py`, `bridge_routes.py`, `rule_zero.py`, their tests and case files.
+`dm-kit/hand/`: `gate.md`, `quiet.md`, `rule-zero.md`, `rule-zero-again.md`.
+Narrator module: `hand.js`, `combat.js`, `fight-run.js`, `fight-table.js`, one new pure file for the turn check.
+`dm-kit/guide/`: the session zero and tracker parts. Nothing new in the guide itself.
+
+## How to check it
+1. Cloud: the panel, timeline and adventure Python tests, the node tests and lint, `node --check`, the JSON files.
+2. PC, no Foundry: `run_gate_cases.py` (every case right on the real Haiku) and `run_rule_zero_cases.py` (the case file).
+3. PC, in Foundry on the test sandbox: a fight reply that names the wrong turn gets its note at once and the DM corrects
+   it; a fight left alone on a player's turn gives a nudge naming them; a silent table is looked at twice.
+4. PC: a second rehearsal (`campaign-rehearsal/rehearse.mjs --run`, about two hours, everything put back). Passed when the
+   agreement is written before the first scene, no question was held, no turn drift stands longer than one reply, no
+   silence is longer than ten minutes, and no cut of the Rule Zero check is wrong.

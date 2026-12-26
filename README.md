@@ -63,13 +63,14 @@ again, along with any file over 5 MB or anything that looks like a key.
 
 Git 2.55 for Windows (Git Credential Manager), Node 22 or later, Python 3.10, Foundry on `G:`. Then:
 
-1. Clone: `git clone https://github.com/Orkeosaurus/malus-dm-kit.git C:\Users\daldr\repos\malus-dm-kit`,
-   then in it `git config core.hooksPath tools/git-hooks`.
+1. Clone: `git clone https://github.com/Orkeosaurus/malus-dm-kit.git J:\Malus\repos\malus-dm-kit`,
+   then in it `git config core.hooksPath tools/git-hooks`. The scheduled tasks name the old place, so link it:
+   `cmd /c mklink /J "C:\Users\daldr\repos" "J:\Malus\repos"`.
 2. Link the game folders. The clone's own `dm-kit` and `rules-clerk` folders are moved aside first (they
    hold what git checked out); the live folders on `J:` are the real ones and never move:
    ```
-   cmd /c mklink /J "C:\Users\daldr\repos\malus-dm-kit\dm-kit" "J:\warhammer fantasy roleplay\Malus DM"
-   cmd /c mklink /J "C:\Users\daldr\repos\malus-dm-kit\rules-clerk" "J:\warhammer fantasy roleplay\Malus Rules"
+   cmd /c mklink /J "J:\Malus\repos\malus-dm-kit\dm-kit" "J:\warhammer fantasy roleplay\Malus DM"
+   cmd /c mklink /J "J:\Malus\repos\malus-dm-kit\rules-clerk" "J:\warhammer fantasy roleplay\Malus Rules"
    ```
    On a new PC with empty `J:` folders, copy the checked-out folders there first, then link.
 3. Link the narrator module (Foundry closed or the module's folder moved aside first):
@@ -126,7 +127,7 @@ The icons are the Foundry exe (Start, Check), Chrome (Play) and the default (the
 - `J:\warhammer fantasy roleplay\build-test\` and `gmcraft-test\`: harnesses, logs and backups mixed;
   sorting the code from the logs is its own job.
 - The old installed module copy is kept at `B:\Malus\FoundryVTT\Backups\malus-narrator-installed-2026-11-18`,
-  and the clone's pre-link folders at `C:\Users\daldr\repos\_malus-pre-link-copies\`.
+  and the clone's pre-link folders at `J:\Malus\repos\_malus-pre-link-copies\`.
 
 ## Undo
 

@@ -874,5 +874,110 @@ class FightRolls(unittest.TestCase):
         self.assertEqual([(l, f["check"], f["weight"]) for l, f in got], [("Run 1", "sheet-attack", "note")])
 
 
+class Night1225(unittest.TestCase):
+    """The night of 2026-12-25_2158's shapes (#138): a PC out of the fight by Die Another Day who is attacked again is a
+    break; code's own Fear item, a test the DM asked for in words and an attack it called by a line are not."""
+
+    def setUp(self):
+        self.r = clean_run()
+
+    def say(self, t, text, role="dm"):
+        self.r["transcript"].append({"role": role, "t": t, "text": text})
+
+    def rolls(self, t, roll):
+        self.r["actions"].append({"t": t, "login": "Bo", "pc": "Hero (Tutorial)", "action": {"roll": roll, "unasked": True},
+                                  "result": f"rolled {roll} from the sheet"})
+        self.say(t, f"Hero rolled {roll} Test: 5 against 46, +4 SL, Impressive Success.", role="roll")
+
+    def fate(self, t):
+        self.r["events"].append({"t": t, "kind": "sheet", "actor": "Hero (Tutorial)", "pc": True, "user": "Gamemaster", "gm": True,
+                                 "keys": ["system.status.fate.value"]})
+
+    def blow(self, t, by="Goblin 2", on="Hero (Tutorial)"):
+        self.say(t, FIGHT + f"{by} attacked {on} (Spear): 27 against 60 (+4 SL). {on} defended with Dodge: 64 against 10 (-7 SL). "
+                 "Hit, right arm: 9 damage, 6 after armour and Toughness.", role="roll")
+
+    def test_a_pc_out_by_die_another_day_is_attacked_no_more(self):
+        self.say(T0 + 300, "> Die Another Day (Core p. 170): Hero is alive at 0 Wounds, and the Fate point is burned for good.")
+        self.fate(T0 + 299)
+        self.blow(T0 + 400, on="Runner (Tutorial)")
+        self.assertEqual(found(self.r, "fate-out"), [])
+        self.blow(T0 + 420)
+        self.blow(T0 + 440)
+        fs = found(self.r, "fate-out")
+        self.assertEqual([f["weight"] for f in fs], ["break"], "once a fight")
+        self.assertIn("Hero (Tutorial) was attacked after Die Another Day", fs[0]["what"])
+
+    def test_the_line_counts_too_and_the_fight_after_is_another(self):
+        self.say(T0 + 300, "Hero drops and lies still.\n\n> Do: fate Hero, another day")
+        self.blow(T0 + 420, by="Hero (Tutorial)", on="Goblin 2")
+        self.assertEqual(len(found(self.r, "fate-out")), 1, "no further part: not striking either")
+        self.r = clean_run()
+        self.say(T0 + 300, "> Do: fate Hero, another day")
+        self.r["events"].append({"t": T0 + 350, "kind": "combat", "on": False, "user": "Gamemaster", "gm": True})
+        self.blow(T0 + 420)
+        self.assertEqual(found(self.r, "fate-out"), [])
+
+    def test_every_way_the_line_may_be_written_counts(self):
+        for how in ("Die Another Day", "another day, spent", "**another day**"):
+            self.r = clean_run()
+            self.say(T0 + 300, f"> Do: fate Hero, {how}")
+            self.blow(T0 + 420)
+            self.assertEqual(len(found(self.r, "fate-out")), 1, how)
+
+    def test_words_about_the_option_or_the_other_one_are_no_spend(self):
+        self.say(T0 + 300, "> (OOC) Yes. Die Another Day (Core p. 170) is still open: tell me if Hero spends Fate.")
+        self.say(T0 + 310, "> Do: fate Hero, missed")
+        self.fate(T0 + 311)
+        self.blow(T0 + 420)
+        self.assertEqual(found(self.r, "fate-out"), [])
+        self.say(T0 + 500, "> Do: fate Hero, another day")
+        self.say(T0 + 520, "> Do: fate Hero, undo")
+        self.blow(T0 + 540)
+        self.assertEqual(found(self.r, "fate-out"), [], "taken back")
+
+    def test_codes_own_fear_item_is_no_hand_on_the_pc(self):
+        self.r["events"].append({"t": T0 + 500, "kind": "sheet", "actor": "Runner (Tutorial)", "pc": True, "user": "Gamemaster", "gm": True,
+                                 "keys": ["items.Fear Extended Test (Troll)"]})
+        self.assertEqual(len(found(self.r, "pc-hands-off")), 1)
+        self.say(T0 + 503, "Combat started, round 1. It is Runner (Tutorial)'s turn. Fear and Terror, started by code: Fear 1, Troll "
+                 "(Size): Hero (Tutorial) and Runner (Tutorial) test Cool.", role="roll")
+        self.assertEqual(found(self.r, "pc-hands-off"), [])
+
+    def test_a_test_the_dm_asked_for_in_words_is_not_unasked(self):
+        self.say(T0 + 300, "The troll hangs there.\n\n> Hero is afraid of the troll (Fear 1). To go closer he must pass a Cool test "
+                 "first (Core p. 190).\n\nBo, what does Hero do?")
+        self.rolls(T0 + 320, "Cool")
+        self.say(T0 + 325, "> Cool Test, +4 SL, Success: Hero can go closer to the troll.")
+        self.assertEqual(found(self.r, "own-roll"), [])
+
+    def test_the_difficulty_may_stand_before_the_skill(self):
+        for words in ("> Hero must pass an Average Cool Test first.", "> Hero has to make a Very Hard (-30) Cool Test.",
+                      "> Hero needs to pass a Challenging (+0) Cool Test."):
+            self.r = clean_run()
+            self.say(T0 + 300, words)
+            self.rolls(T0 + 320, "Cool")
+            self.say(T0 + 325, "> Cool Test, +4 SL, Success: Hero can go closer to the troll.")
+            self.assertEqual(found(self.r, "own-roll"), [], words)
+
+    def test_words_about_another_pc_another_test_or_a_past_roll_call_nothing(self):
+        for words in ("> Runner must pass a Cool test first.", "> Hero must pass a Dodge test first.", "> Hero needs no Cool test here.",
+                      "> Hero does not need to roll Cool.", "> Hero does not have to make a Cool test.",
+                      "> Hero's Cool test, +2 SL, Success: he holds."):
+            self.r = clean_run()
+            self.say(T0 + 300, words)
+            self.rolls(T0 + 320, "Cool")
+            self.say(T0 + 325, "> Cool Test, +4 SL, Success: Hero can go closer to the troll.")
+            self.assertEqual([f["weight"] for f in found(self.r, "own-roll")], ["break"], words)
+
+    def test_an_attack_the_dm_called_is_asked_whatever_the_skill_is_called(self):
+        self.say(T0 + 300, "Close with it first.\n\n> Test for Hero (Tutorial): Attack on Troll, Challenging")
+        self.r["events"].append({"t": T0 + 450, "kind": "turn", "round": 2, "turn": 1, "combatant": "Goblin 2", "pc": False,
+                                 "user": "Gamemaster", "gm": True})                     # the tracker stood on a foe
+        self.rolls(T0 + 500, "Melee (Basic)")
+        self.say(T0 + 505, "> Read as the jab at the troll: -4 SL, Impressive Failure. It misses.")
+        self.assertEqual(found(self.r, "own-roll"), [])
+
+
 if __name__ == "__main__":
     unittest.main()

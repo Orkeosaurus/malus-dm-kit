@@ -491,8 +491,9 @@ where you stand ("2 of 5"), until you reach the target or the DM ends it.
     reminds you once a session, at the first fight).
 - **Fate** (burned for good) saves your life. Pick one:
   - *Die Another Day*: instead of dying you are knocked out, left for dead or swept away, and take no
-    more part in that encounter;
+    more part in that encounter (you leave the fight tracker, and nothing can strike you until it is over);
   - *How Did That Miss?*: you avoid the incoming damage completely and carry on.
+  Tell the DM which one. It takes the point off your sheet for you.
 - **Resolve** (your pool equals your Resilience; comes back when you act on your Motivation). Spend a
   point to:
   - be immune to Psychology (Fear and the rest) until the end of next round,

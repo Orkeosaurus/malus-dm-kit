@@ -346,7 +346,7 @@ async function act(a) {
   if (a.defend || a.hit) {
     const els = buttonEls(), labels = els.map((b) => b.textContent.trim());
     const i = E.fightButton(labels, a);
-    if (i < 0) return "refused: no such choice is waiting";
+    if (i < 0) return `refused: no such choice is waiting${labels.length ? `. Your buttons: ${labels.join(", ")}` : ""}`;
     els[i].click();
     return `chose: ${labels[i]}`;
   }
@@ -364,6 +364,7 @@ async function act(a) {
     let els = popupEls();
     let i = E.pickName(els.map((b) => b.textContent.trim()), a.answer);
     if (i < 0) { els = cardEls().reverse(); i = E.pickName(els.map((b) => b.textContent.trim()), a.answer); }   // the newest card first
+    if (i < 0 && pressEl(a.answer)) return act({ press: a.answer });      // a fight button or End my turn (#138)
     if (i < 0) return "refused: no such button on a popup or a card";
     els[i].click();
     return `pressed ${els[i].textContent.trim()}`;
@@ -371,7 +372,8 @@ async function act(a) {
   if (a.open) return openPaper(a.open);
   if (a.end) {                                                     // the banner's End my turn (#110 A4)
     const b = document.querySelector("#malus-combat .mc-end");
-    if (!b || b.disabled) return "refused: no End my turn button";
+    const on = document.querySelector("#malus-combat .mc-now")?.textContent.trim();
+    if (!b || b.disabled) return `refused: no End my turn button${on ? `: the fight banner says ${on}` : ""}`;
     b.click();
     return "pressed End my turn";
   }

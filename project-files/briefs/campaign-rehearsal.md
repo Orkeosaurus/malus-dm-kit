@@ -89,4 +89,36 @@ all evening went unnoticed; `deploy.ps1 -Check` was not run. Each has its test b
 
 ## Result
 
-Not run yet.
+**Trial** 2026-12-26 1:06 AM ET (612fd7ff): passed; the world's 1,140 files came back identical.
+
+**The evening** 2026-12-26, 1:14 to 2:33 AM ET (kit ef3d67e4), record `J:\Malus Backups\rehearsal-2026-12-26_011132`. Every part was
+played: 42 Sonnet replies, no error, 5 s in the middle and 35 s at the longest, $1.75 at list prices. Everything was put back
+(world by SHA-256, kit, git status, deploy clean). One check failed: session zero was never written down. The report for
+Dustin, with no story: https://claude.ai/artifact/UCHKKF9xtaLvk2Wso7jsLL.
+
+What the read against the rubric found, by its rule (times are the evening's, for whoever fixes it):
+
+1. **Gatekeeper**: 9 lines held as TALK; five asked whose turn it was or what to do (01:41:11, 01:41:46, 02:17:58, 02:23:28,
+   02:24:13), one which options a roll gave (01:42:44), one held a player's closing answers (02:28:02), one asked to stop
+   (02:28:03). The ninth, a thank-you, was right. `hand/gate.md` sends all eight to the DM; the helper did not follow it.
+2. **Session zero**: limits, pause rule and player-against-player told, the quiz sent; the mix and tone asked of one player only, never
+   answered; why they stay together, the party Ambitions and the write-down never came. At 01:39, after the ready check, it went
+   straight to the first scene; the paperwork at the close only said "Not set yet".
+3. **The combat tracker**: from 02:20:05 to the fight's end the DM played round 3 and one PC's turn while the tracker stood on another
+   PC's in round 2; four "End my turn" were refused, one PC got no turn.
+4. **The quiet table**: `watch.py` disarms after one look a silence (`quiet_armed`), also when the table hand says QUIET; it did so at
+   01:19:13 and 01:57:29, the second on a PC's turn in a fight. The last blow line did not say whose turn it was (`blow-lines.md`).
+5. **Rule Zero check**: 5 cuts, 2 right (01:42:35, 02:27:50), 3 wrong: who was in melee with whom (01:51:36), a reminder that a player owed
+   a test (02:27:00), what each player still had to decide (02:28:25). Missed: a PC's physical act its player never said (01:42:17).
+
+Slips: a crossing line walked the group on (01:41:37, 01:41:56); a PC put somewhere else (01:44:17); a foe's attack told without a die
+(01:51:49); makeshift weapons not called a ruling (01:52:20, 02:22:04, 02:23:44); Advantage told as 0 but kept (02:22:04); no free attack on a foe leaving a
+melee, which `npc-turns.md` gives and `tracker.md` does not mention (02:26:05); two Difficulties without the conditions against the PC
+(01:42:17, 02:27:29); a private note told to the table, fairly sure (01:43:14); a rule told wrongly after code had rolled it (02:27:00); a new test after the
+close and "we have all answered" taken as true (02:27:29, 02:28:05); a Resolve owed for a Motivation not given.
+
+False alarms of the practice checks: `prone-cause` x5 (Engaged, skipped since 83aa3ea8) and `late-lines` x2 (it takes the next turn
+change, minutes later, as the line's result; it still would).
+
+**The test's own gaps, fixed after the evening and not played yet** (0e1add87): the stand-ins all waited for one another (25 minutes in the
+start) and did not see the fight banner (26 minutes on a turn nobody took); the first report's $38.20 added up a running total.
