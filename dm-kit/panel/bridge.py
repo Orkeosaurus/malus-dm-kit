@@ -40,6 +40,8 @@ its start and end) and main(). The rest is split by job (2026-12, brief project-
   bridge_practice.py  Practice nights (practice.py): the stand-ins started, stopped and shown.
   bridge_magi.py      The MAGI board's feed (magi.py): what each mind is doing, for logs\\magi.json.
   bridge_vote.py      The MAGI vote on big calls (magi_vote.py): held, kept, and told on top of the next reply.
+  bridge_stopped.py   The DM stops (dm_stopped.py): the table is told why and when it is back; how much of the
+                      Claude plan is used.
 
 The rules of the parts:
   - A part writes every name of the bridge as `B.<name>` (`import bridge as B`), its own ones too: a test that swaps
@@ -107,6 +109,7 @@ import tone as TN  # noqa: E402
 import meaning as MN  # noqa: E402
 import magi as MG  # noqa: E402
 import magi_vote as V  # noqa: E402
+import dm_stopped as DS  # noqa: E402
 
 PORT = 30777
 STATE_FILES = {"campaign": os.path.join(HERE, "state.json"),
@@ -252,6 +255,9 @@ HAND_STATE = {}  # mode -> {t, scene, tokens: [{id, name}], score: {...}} from h
 HAND_STATE_SECONDS = 60         # older than this, the bridge doesn't know who is on the map
 MUSIC_LIBRARY = os.path.join(DM_DIR, "foundry", "music-library.json")
 # The scribe's stand-in: since when the local model hasn't been ready, whether a stand-in pass is running
+PLAN_LOG = os.path.join(LOGDIR, "plan.log")
+PLAN = DS.Plan(log=lambda line: _append(PLAN_LOG, line))   # how much of the Claude plan is used (GET /plan, #137)
+STOP_TEST = {}                  # mode -> {stop, until}: the PC test's own switch (POST /plan), sandbox and memory only
 STANDIN = {"down_since": None, "on": False, "mode": "campaign", "final_done": set(),
            "hold_local_until": 0}   # the PC test's own switch (POST /hand-test {hold_local}): the scribe sees no local model
 # The gatekeeper (gate.py): the warm Haiku that sorts typed lines, its log, when hand.js was last heard from
@@ -487,9 +493,11 @@ from bridge_magi import (FAILED_SECONDS, _magi_turns, _magi_vote, _magi_voting, 
     _magi_emergencies, magi_look, magi_loop)  # noqa: E402
 from bridge_vote import (CLERK_SOURCE, VOTE_MINDS, vote_run, vote_stand_in, vote_read, vote_held, vote_hold, vote_records, vote_status, VotePart)  # noqa: E402
 
+from bridge_stopped import TELL_AGAIN, FORGET, TROUBLE, UNASKED, plan_status, plan_hold, StoppedPart  # noqa: E402
+
 
 class DM(SayPart, GatePart, RuleZeroPart, TurnsPart, PromptPart, ReaderPart, DoPart, RefreshPart, EyesPart, OpeningPart, FightPart,
-    BlowsPart, RollsPart, NudgesPart, WhispersPart, TastesPart, VotePart):
+    BlowsPart, RollsPart, NudgesPart, WhispersPart, TastesPart, VotePart, StoppedPart):
     def __init__(self, mode="campaign"):
         self.mode = mode
         self.state_file = STATE_FILES[mode]
@@ -537,6 +545,9 @@ class DM(SayPart, GatePart, RuleZeroPart, TurnsPart, PromptPart, ReaderPart, DoP
         "resumed": lambda: False,          # the running process was started with --resume
         "turn_proc": lambda: None,         # the process the current turn was sent to
         "turn_new_conv": lambda: False,
+        "stopped": lambda: None,           # the DM can't answer: {kind, until, strip, t, told} (bridge_stopped.py, #137)
+        "turn_limit": lambda: None,        # what Claude Code said of the plan's limits this turn, and the error it ended in
+        "turn_error": lambda: None,
         "turn_reply": str,                 # a handover or start-up turn's own answer (never delivered)
         "meter": U.TurnMeter,
         "last_refresh": lambda: None,      # the last refresh record, for GET /refresh
@@ -748,7 +759,8 @@ class DM(SayPart, GatePart, RuleZeroPart, TurnsPart, PromptPart, ReaderPart, DoP
             self.state["last_used"] = time.time()
             self._save()
             count = len(self.state["history"])
-        if role == "dm":     # the Gamemaster window posts it in Foundry's chat at once (GET /events, chat-story.js)
+        if role == "dm" or (role == "error" and extra.get("clip")):   # the Gamemaster window posts it in Foundry's chat
+                             # at once (GET /events, chat-story.js; that the DM has stopped, dm-stopped.js)
             HUB.publish("reply", mode=self.mode, count=count)
         if self.mode == "tutorial" and PRACTICE is not None:   # a practice night's transcript and DM turns (#100)
             PRACTICE.entry(entry)
@@ -764,7 +776,7 @@ class DM(SayPart, GatePart, RuleZeroPart, TurnsPart, PromptPart, ReaderPart, DoP
             status = "checking its notes" if self.turn_kind in RF.KINDS else self.status
             waiting = (self.gather.waiting(time.time(), self.gather_cfg()["typing_fresh_seconds"])   # gather.py
                        or self._roll_wait_view())                       # the roll desk's wait for a test's rollers
-            return {"busy": busy, "status": status if busy else "ready", "waiting": waiting,
+            return {"busy": busy, "status": status if busy else "ready", "waiting": waiting, "stopped": self._stop_view(),
                     "count": len(h), "history": h[since:], "session": self.state.get("session_id"),
                     "alerts_on": cfg()["alerts_on"], "scribe_on": lcfg()["enabled"],
                     "local": ENGINE.status() if ENGINE else {"state": "off", "reason": ""},
@@ -793,6 +805,7 @@ class DM(SayPart, GatePart, RuleZeroPart, TurnsPart, PromptPart, ReaderPart, DoP
             subprocess.run(["taskkill", "/T", "/F", "/PID", str(p.pid)], capture_output=True)
 
     def new_session(self):
+        self.turn_outcome = "dropped"             # (a turn that runs ends here, and nobody is told that the DM stopped)
         self.kill()
         voice.stop_speaking()
         with self.lock:
@@ -813,6 +826,7 @@ class DM(SayPart, GatePart, RuleZeroPart, TurnsPart, PromptPart, ReaderPart, DoP
         self._rz_forget()
         self._vote_forget()
         self.scene_watch = WC.SceneWatch()        # no scene of the night that ended is owed a summary (#114)
+        self.stopped = self.stopped if self.stopped and self.stopped["kind"] in DS.LASTING else None
         self._desk_drop("a new session")
         self.mark_scene(SC.NEW_SESSION)
         if SCRIBE is not None:
@@ -842,7 +856,8 @@ def main():
     TONE.path = TONE_FILE                         # the real bridge: Dustin's Tone line (tone.py, #114 Build 2)
     lcfg()                                        # writes local-config.json with the defaults if it's new
     ENGINE = L.Engine(LOCAL_CONFIG, log=log)      # adopts a model server an earlier bridge started
-    HAND = TH.Hand(HAND_CONFIG, usage_log=USAGE_LOG, hand_log=HAND_LOG, log=log, on_cap=hand_capped)
+    HAND = TH.Hand(HAND_CONFIG, usage_log=USAGE_LOG, hand_log=HAND_LOG, log=log, on_cap=hand_capped,
+                   heard=lambda info: PLAN.heard(info, time.time()))
     HAND.cfg()                                    # writes hand-config.json with the defaults if it's new
     GATE = G.Gate(system=gate_system, usage_log=USAGE_LOG, log=lambda m: (log(m), _append(HAND_LOG, m)),
                   per_hour=lambda: G.config(HAND.cfg() if HAND else {})["per_hour"])

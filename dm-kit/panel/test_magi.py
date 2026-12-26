@@ -438,7 +438,7 @@ class Emergencies(AtWork):
         self.dm.state["history"] = [{"role": "player", "text": "I open the door", "t": time.time()},
                                     {"role": "error", "text": "The DM couldn't answer: usage limit reached", "t": time.time()}]
         got = self.look()
-        self.assertEqual(got, ["The DM's last turn failed (campaign): the DM panel says why."])
+        self.assertEqual(got, ["Campaign: The DM couldn't answer: usage limit reached"])
         self.dm.state["history"].append({"role": "player", "text": "Hello?", "t": time.time()})
         self.assertEqual(self.look(), [])
 

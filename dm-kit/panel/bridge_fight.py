@@ -200,6 +200,7 @@ class FightPart:
                     raise RuntimeError("the fight desk's process is gone (its conversation with it)")
                 self._desk_start(desk)
             self.turn_proc = desk.proc
+            self.turn_done.clear()                # (as in _turn)
             desk.turns += 1
             prompt = TN.unforged(prompt)           # the fight desk never gets the Tone line (#114 Build 2),
             self._tone_seen("desk", kind, TN.HEAD in prompt)   # nor a look-alike a player typed

@@ -16,6 +16,7 @@
  "required_macros": ["DM Helper", "YouTube Music", "Soundscape"],
  "table_alive_seconds": 150,
  "action_log_minutes": 5,
+ "plan_warn_percent": 80,
  "voice_line": "Voice check. The DM can be heard.",
  "voice_quiet_minutes": 10,
  "voice_wait_seconds": 40,

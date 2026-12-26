@@ -295,8 +295,7 @@ class RefreshPart:
             rc = RF.load_config(B.REFRESH_CONFIG)
             if not self._fresh_start(rc, st, "lost", "could not be resumed",
                                      RF.read_note(B.note_path(self.mode), B.RESUME_HOURS * 3600)):
-                self.add("error", "The DM's conversation could not be picked up again and a fresh one did not start. "
-                                  "Try again; details are in panel\\logs.")
+                self._dm_failed(kind, "start", "the conversation could not be picked up again and a fresh one did not start")
                 return
         self.turn_lines, self.turn_held_ms = self.recover_lines
         self._turn(kind, prompt, whisper_pc, c)

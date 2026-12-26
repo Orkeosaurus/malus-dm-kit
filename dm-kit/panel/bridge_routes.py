@@ -120,6 +120,15 @@ DM Helper local model (2026-11-17, see local_model.py and scribe.py):
   POST /local        {"on": bool}  the panel's "Scribe: on/off" switch (local-config.json)
 Settings: local-config.json.
 
+The DM stops (2026-12-26, brief project-files/briefs/dm-stopped.md, issue #137; dm_stopped.py, bridge_stopped.py): a turn
+of the DM's that ends with no answer leaves a history entry of role "error" with "stop": {kind, until, say}; one with a
+"clip" is for the table's chat (malus-narrator/dm-stopped.js posts it, once). logs\\plan.log: a line when a share moves.
+  GET  /state         "stopped": {kind, until, strip} until a turn is answered ({when} in the words: the reader's own time)
+  GET  /plan          {plan: {t, windows: [{window, name, used, resets, warn}], out} or null, stopped, test}: how much of the
+                      Claude plan is used, as Claude Code last said with an answer (Check Malus)
+  POST /plan          {mode: tutorial, fail: limit|signin|servers|offline|timeout|died|start|other, back_in?, seconds?}  the PC
+                      test: the sandbox DM's turns fail that way, with no call; fail null ends it. Never over the relay
+
 Table extras (2026-11-18):
   NPC cards: the DM's cards in npcs\\*.md (npc_cards.py). In campaign mode a prompt that names a
   card's NPC (in the player's text, the digest or an alert) carries that card's short summary
@@ -471,6 +480,8 @@ class Handler(BaseHTTPRequestHandler):
             return self._send(200, B.roll_status())
         if self.path.startswith("/blows"):
             return self._send(200, B.blows_status())
+        if self.path.startswith("/plan"):          # how much of the Claude plan is used (dm_stopped.py, #137)
+            return self._send(200, B.plan_status())
         if self.path.startswith("/fight"):
             return self._send(200, B.dm_for(q.get("mode", ["campaign"])[0]).desk_status())
         if self.path.startswith("/gather"):
@@ -659,6 +670,8 @@ class Handler(BaseHTTPRequestHandler):
             if data.get("kill") or data.get("mode") is not None:
                 return self._send(200, B.roll_hold(data))
             return self._send(200, B.roll_status())
+        if self.path == "/plan":                    # the PC test's switch (#137)
+            return self._send(200, B.plan_hold(data))
         if self.path == "/blows":
             return self._send(200, B.blows_hold(data) if data.get("mode") is not None else B.blows_status())
         dmi = B.dm_for(data.get("mode", "campaign"))
