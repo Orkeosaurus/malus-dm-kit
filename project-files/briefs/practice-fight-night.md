@@ -3,8 +3,9 @@
 Thread "Play a practice fight on current code" (Opus 5.6, 2026-12-26; workflow rule 1 asks for Fable, this thread runs on
 Opus). Item 14 of the project review's second pass (2026-12-25), started on Dustin's "sawrm it" (2026-12-26 02:50 UTC).
 
-**Status: Dustin said yes to the PC night (card "Yes, several fights", 2026-12-26 03:33 UTC). The campaign rehearsal
-freed the PC for it at 07:33 UTC, with one tip that went in first (below, `banner.mjs`).**
+**Status: on main since 2026-12-26 (0515d5d). Dustin said yes to the PC night (card "Yes, several fights", 03:33 UTC). Not
+run yet: it waited for his Gamemaster window overnight, and now goes after #138 and the campaign rehearsal's fixes, so that
+it plays those too. Ask him for the window when the PC is free.**
 
 ## Goal
 

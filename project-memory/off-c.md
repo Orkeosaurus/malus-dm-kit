@@ -30,11 +30,11 @@ PC is 3.12 since 11-24 and lacks the voice's packages; a test that needs them ta
 
 **State 12-26 12:10 AM ET.** First nine folders moved 12-25 9:06 PM (every file compared; world as before:
 `J:\Malus Backups\malus-world-builds\malus-2026-12-25_210351-before-off-c`), their old copies deleted on his card. FoundryMCP
-and the records moved 11:56 PM, checked (MCP, World CLI, a real DM line). **The clone (`C:\Users\daldr\repos`) is still on C:**:
-`off-c.mjs --wait` runs in the background for a day and moves it to `J:\Malus\repos` the first moment no program stands in it
-(every open PC session does; an idle one is paused after an hour). Log `J:\Malus\off-c.log`. Dustin need not quit the app again.
-**Owed:** once it has moved, `--clear` for `repos.old` (his card 12-26 12:06 AM ET: "Yes, delete all three for good"; the other
-two are gone). C: 27.8 GB free. `--clear` refuses while `--wait` runs: `--stop`, `--clear`, `--wait` again.
+and the records moved 11:56 PM, checked (MCP, World CLI, a real DM line). **The clone moved 12-26 1:53 PM** to
+`J:\Malus\repos\malus-dm-kit`, a link at `C:\Users\daldr\repos`; link, game links, shortcuts, tests checked. A PC session asks for the
+J: folder: the Claude app does not offer a link ([[pc-step]]). All twelve moved. Log `J:\Malus\off-c.log`.
+**Owed (check the thread):** `--clear` for `repos.old`, 0.06 GB (Dustin's card 12-26 12:06 AM ET: "Yes, delete all three for good"; the
+other two are gone).
 
 **Still on C: on purpose:** Python 3.10, Ollama (may serve the rest of the PC), the weekly zip in OneDrive's folder, a few
 KB of ours in the Claude app's private copy (World CLI's pairing list).
