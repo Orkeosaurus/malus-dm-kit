@@ -24,8 +24,8 @@ its start and end) and main(). The rest is split by job (2026-12, brief project-
   bridge_refresh.py   A fresh conversation (refresh.py): its seams, the handover note, the start-up turn.
   bridge_eyes.py      What happens in Foundry (watch.py): events, alerts, the quiet timer, the chat screen, the
                       scribe's rounds.
-  bridge_opening.py   The session's start: the ready check (ready.py), the opening (opening.py); the table on a break
-                      and back.
+  bridge_opening.py   The session's start: the ready check (ready.py), session zero before it (session_zero.py), the
+                      opening (opening.py); the table on a break and back.
   bridge_fight.py     The fight desk (fight_desk.py): a fight told by its own short conversation.
   bridge_blows.py     Routine blows told by code (blows.py).
   bridge_rolls.py     The roll desk (roll_desk.py): a test's result told by the warm Haiku, or held for the DM.

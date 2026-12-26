@@ -20,7 +20,7 @@ When: a session starts: code brings this on a session's first prompt.
    players are here tonight (see "Fights" under "Party size and hirelings").
 4. If "Table agreement" in `campaign-log.md` still says "Not set yet", or a player is at the
    table who isn't under its "Covers these players", read `session-zero.md` and run it now,
-   before anything else is played. Then, if the `[What each player enjoys ...]` block says "no quiz yet"
+   before anything else is played, to its end: code refuses step 7's check until the agreement is written. Then, if the `[What each player enjoys ...]` block says "no quiz yet"
    for a player at the table, send `> Table: quiz` once before play opens (`guide/session/tastes.md`).
 5. Fortune is reset by code when the ready check closes; the prompt says so: tell it in one
    `> ` line then.

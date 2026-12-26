@@ -363,6 +363,10 @@ class PromptPart:
             tl = B.tutorial_desk_line(FD.TUTORIAL_LINE)   # the fight desk's lesson line (issue #101 Build 2), no turn counted
             if tl:
                 prompt = tl + "\n\n" + prompt
+        if desk is None:
+            zero = self.session_zero()                 # owed: the story waits for it (session_zero.py, #140)
+            if zero:
+                prompt = zero + "\n\n" + prompt
         # the DM has no wall clock: it needs one for break reminders (both modes: a test shows the real thing)
         prompt = time.strftime(B.CLOCK_LINE) + "\n" + prompt
         if alerts or digest or kind == "quiet":
