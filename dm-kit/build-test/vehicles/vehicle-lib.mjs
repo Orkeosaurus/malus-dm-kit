@@ -50,7 +50,13 @@ export const newDigest = async (before, words, ms = 60000) => {
   info(`   not in the digest within ${ms / 1000} s; the table's log of what it told the DM: ${told ?? "not there either"}`);
   return told;
 };
-export const quiet = async (on) => { await ev(`MalusFight.ask("quiet", ${!!on})`, 15000); await ev(`MalusTests.ask("quiet", ${!!on})`, 15000); };
+// off: in this login too, whoever is the table by now. A Gamemaster window that comes in part-way takes the table over, and
+// the switch this login was given as the table stayed on in it (PC run, 2026-12-25)
+export const quiet = async (on) => {
+  if (!on) await ev("(globalThis.MalusFight && (MalusFight.quiet = false), globalThis.MalusTests && (MalusTests.quiet = false), globalThis.MalusReady?.fortune && (MalusReady.fortune.quiet = false), true)");
+  await ev(`MalusFight.ask("quiet", ${!!on})`, 15000);
+  await ev(`MalusTests.ask("quiet", ${!!on})`, 15000);
+};
 // a line the table's window made of an owed test's result (kept there while the tests are quiet)
 export const tableLine = (t0, re, ms = 45000) => waitFor(async () => ((await ev(`MalusTests.ask("state")`, 20000)).lines ?? []).filter((x) => x.at >= t0).map((x) => String(x.text)).find((x) => re.test(x)) ?? null, ms, 1500);
 export const forceHere = (rolls) => ev(`(MalusTests.forced = ${J(rolls)}, true)`);                    // the DM Helper's own rolls, in this login
@@ -150,7 +156,7 @@ export async function begin({ by, scenes, D, H }) {
   if (!s0.gm) { console.log("FAIL the hidden Claude login is not a Gamemaster here"); process.exit(1); }
   if (s0.players.length) { console.log(`FAIL players are in the game (${s0.players.join(", ")}): the PC step waits until they leave`); process.exit(1); }
   await inPage(install);
-  if (argv.includes("--cleanup")) { await toBin(by); finish(); }
+  if (argv.includes("--cleanup")) { await quiet(false).catch((e) => info(`tidying up: ${e.message}`)); await toBin(by); finish(); }
   try {
     const bk = (await import(pathToFileURL(path.resolve("tools/world-cli/pc.mjs")).href)).backupWorld();
     check(!!bk?.path, "0. the world is backed up before the test changes anything", bk);
