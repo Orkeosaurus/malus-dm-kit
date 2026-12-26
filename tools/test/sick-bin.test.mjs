@@ -3,6 +3,10 @@
 // build's running test and refused). Run anywhere with Node 18+:  node --test tools/test/*.test.mjs
 import test from "node:test";
 import assert from "node:assert/strict";
+import fs from "node:fs";
+import os from "node:os";
+import path from "node:path";
+import { spawnSync } from "node:child_process";
 import { binSick } from "../../dm-kit/build-test/disease-and-healing/bin-sick.mjs";
 
 function world({ folders = [{ id: "bin", type: "Actor", name: "Build bin" }], actors }) {
@@ -59,4 +63,14 @@ test("the folder is made when the world has none, and one that will not move is 
   assert.equal(made.length, 1);
   assert.ok(binned(a));
   assert.match(said.join("\n"), /NOT binned: "zz Sick Test NPC" \(b\): refused/);
+});
+
+test("run alone through a link to dm-kit, as on the PC, it starts (from another folder, so it finds no Foundry and says so)", () => {
+  const tmp = fs.mkdtempSync(path.join(os.tmpdir(), "sick-bin-"));
+  try {
+    fs.symlinkSync(path.resolve(import.meta.dirname, "..", "..", "dm-kit"), path.join(tmp, "dm-kit"), "junction");
+    const r = spawnSync(process.execPath, ["dm-kit/build-test/disease-and-healing/bin-sick.mjs"], { cwd: tmp, encoding: "utf8" });
+    assert.match(r.stdout, /FAIL run this from the clone's top folder/);
+    assert.equal(r.status, 1);
+  } finally { fs.rmSync(tmp, { recursive: true, force: true }); }
 });

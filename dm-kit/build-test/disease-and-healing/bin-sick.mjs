@@ -4,6 +4,7 @@
 // (from the clone's top folder, no player in the game, the hidden Claude login up; it backs the world up first).
 // Until 2026-12-25 the tests gave them the bin's name and flag and no folder. "Sandbox setup" build counts a piece as
 // binned only in the "Build bin" folder, so it took 13 of them for a test still running and refused to build.
+import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 
@@ -23,7 +24,9 @@ export async function binSick({ by }) {
   return [`binned ${n} of the disease tests' people`, ...out];
 }
 
-if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
+// run alone, not imported (both as real paths: on the PC dm-kit is a link to J:, and node names this file by its place there)
+const real = (p) => { try { return fs.realpathSync(p); } catch { return null; } };
+if (process.argv[1] && real(process.argv[1]) === real(fileURLToPath(import.meta.url))) {
   const { info, fail, finish, inPage, table } = await import("../foundry-automation/lib.mjs");
   await table();
   try {
