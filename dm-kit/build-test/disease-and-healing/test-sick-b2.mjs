@@ -23,6 +23,7 @@ import path from "node:path";
 import { spawn } from "node:child_process";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import { sleep, fail, info, check, finish, ev, inPage, ready, setupFight, backToStart, reloadClaude, campaign, install } from "../fight-engine/fight-lib.mjs";
+import { binSick } from "./bin-sick.mjs";
 
 const { evaluate, FOUNDRY } = await import(pathToFileURL(path.resolve("tools/claude-login.mjs")).href);
 const HERE = path.dirname(fileURLToPath(import.meta.url));
@@ -678,19 +679,17 @@ try {
 } finally {
   // ---------- 11. the clean-up, and the campaign untouched ----------
   await closePlayer().catch(() => {});
-  await inPage(async ({ ids, by, foe }) => {
+  await inPage(async ({ ids, foe }) => {
     for (const c of game.combats.filter((c) => c.getFlag("world", "fightTest"))) { try { await c.unsetFlag("world", "malusSickFight"); await c.delete(); } catch {} }
     for (const id of ids) { try { await window.__sk.wipe(id); } catch {} }
     try { const fa = window.__ft.hub().tokens.get(foe)?.actor; const ids2 = fa?.items.filter((i) => i.type === "trait" && /^Infected$/i.test(i.name)).map((i) => i.id) ?? []; if (ids2.length) await fa.deleteEmbeddedDocuments("Item", ids2); } catch {}
-    for (const x of game.actors.filter((x) => x.getFlag("world", "sickTest") && !x.getFlag("world", "buildBin"))) {
-      try { await x.update({ name: `(bin) ${x.name}`, "flags.world.buildBin": { name: x.name, folder: x.folder?.id ?? null, by, at: new Date().toISOString() } }); } catch {}
-    }
     await MalusSick.test.here([]);
     MalusSick.test.recurring(undefined); MalusSick.test.d10([]); MalusSick.test.quiet(false);
     MalusTests.forced = []; MalusTests.quiet = false;
     for (const e of MalusTests.owed({}).filter((e) => /^sick/.test(e.asker ?? ""))) { try { await MalusTests.dropOwed({ id: e.id }); } catch {} }
     return true;
-  }, { ids: [C.id, C2.id, C3?.id, HI?.id].filter(Boolean), by: "disease and healing Build 2 PC step", foe: setup.foe.token }).catch((e) => info(`clean-up: ${e.message}`));
+  }, { ids: [C.id, C2.id, C3?.id, HI?.id].filter(Boolean), foe: setup.foe.token }).catch((e) => info(`clean-up: ${e.message}`));
+  await inPage(binSick, { by: "disease and healing Build 2 PC step" }).then((said) => info(`clean-up: ${said.join("; ")}`)).catch((e) => info(`clean-up: ${e.message}`));
   await ask("force", []).catch(() => {});
   await ask("quiet", false).catch(() => {});
   await backToStart(prevScene, { keep: KEEP });
