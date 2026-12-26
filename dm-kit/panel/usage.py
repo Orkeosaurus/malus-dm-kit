@@ -19,6 +19,7 @@ Test: python -m unittest test_usage -v   (in the panel folder)
 """
 import json
 import os
+import threading
 import time
 
 FIELDS = ("input_tokens", "cache_read_input_tokens", "cache_creation_input_tokens", "output_tokens")
@@ -138,12 +139,15 @@ class TurnMeter:
         return rec
 
 
+_WRITING = threading.Lock()      # two of the MAGI vote's minds end at once: on Windows one line landed on the other (#113)
+
+
 def log_line(path, rec):
-    """Append one JSON line (with the time) to usage.jsonl. Never raises."""
+    """Append one JSON line (with the time) to usage.jsonl, one writer at a time. Never raises."""
     try:
         os.makedirs(os.path.dirname(path), exist_ok=True)
         line = {"t": round(time.time(), 1), "at": time.strftime("%Y-%m-%d %H:%M:%S"), **rec}
-        with open(path, "a", encoding="utf-8") as f:
+        with _WRITING, open(path, "a", encoding="utf-8") as f:
             f.write(json.dumps(line) + "\n")
     except Exception:
         pass
