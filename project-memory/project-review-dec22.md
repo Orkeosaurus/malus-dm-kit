@@ -24,8 +24,10 @@ His picks (12-22 11:54 PM ET, "work on 1, 2, 6, 8", then "10"; this replaced a "
 1 DONE 12-23 ([[world-backups]]); 2 waits for his installer download, 10 the hold is live ([[foundry-14371-update]]);
 8 DONE 12-23 ([[split-bridge-fight-design]]); 6 DONE 12-25 ([[rule-zero-check-build]]). 3, 4, 5, 7 and 9 not picked.
 
-**Second pass 12-25** (Dustin 8:36 PM ET "review more"): same doc, top section, items 11 to 20. Suggestions only, NOTHING
-picked yet. 11 clear C: (1.68 GB free 12-25 8:42 PM ET). 12 show the table when the DM's turn fails (role "error" goes only to
+**Second pass 12-25** (Dustin 8:36 PM ET "review more"): same doc, top section, items 11 to 20. He picked 19 and 16
+(12-25 8:55 PM ET "do 19 and 16"); the rest are not picked. 19 on main 8d735dfa, PC deploy owed. 16: script
+`dm-kit/build-test/clear-out/clear-out.mjs` (looks first, `--run <time>` backs up and deletes) waits on the thread's
+branch for its PC turn, after the move off C:. 11 clear C: (1.68 GB free 12-25 8:42 PM ET). 12 show the table when the DM's turn fails (role "error" goes only to
 the panel's log, hidden while playing through chat; the strip says "Your move."; Claude Code's `rate_limit_event` is not
 read by the bridge). 13 rehearse campaign mode once (last campaign DM turn 2026-11-20 02:04 ET). 14 one whole stand-in
 fight on Sonnet (`fight-night.mjs`; last was 12-15). 15 one sandbox evening for the 14 looks he owes. 16 empty the bin and
