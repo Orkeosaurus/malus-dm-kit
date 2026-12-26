@@ -368,6 +368,15 @@ test("players who all wait for one another still get through the evening", async
   assert.ok(start.minutes < 20, `${start.minutes} minutes in the start`);
 });
 
+test("a player whose turn it is in the fight is told so, as the banner on its screen does", async () => {
+  const m = madeUp(), notes = [];
+  await evening({ ...m.io, look: async (h) => ({ ...(await m.io.look(h)), turn: h.login === "B" ? "Miri S · your turn" : "Miri S's turn", mine: h.login === "B" }),
+    turn: async (h, news) => { notes.push([h.login, news.note]); return m.io.turn(h, news); } }, two);
+  const of = (login) => notes.filter(([l]) => l === login).map(([, n]) => n);
+  assert.ok(of("B").length && of("B").every((n) => /Miri S · your turn\. It is your turn in the fight/.test(n)));
+  assert.ok(of("A").length && of("A").every((n) => /Miri S's turn\./.test(n) && !/It is your turn/.test(n)));
+});
+
 test("a DM that never hears the table stops the evening in minutes", async () => {
   const f = await evening(madeUp({ dead: true }).io, two);
   assert.match(f.stopped, /never reached the DM/);

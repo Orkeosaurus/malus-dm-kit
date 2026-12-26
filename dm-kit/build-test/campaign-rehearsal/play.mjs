@@ -84,7 +84,8 @@ export async function evening(io, cast, say = () => {}) {
     try {
       if (h.turns++ % 4 === 0) h.sheet = String(await io.act(h, { sheet: true }).catch(() => h.sheet)).replace(/^opened your sheet: /, "");
       const press = cards.length ? ` Buttons on cards and popups on your screen (press one with {"answer": "<its label>"}): ${cards.join(", ")}.` : "";
-      const { action = { wait: 20 }, why } = await io.turn(h, { seen, sheet: h.sheet, buttons: look.buttons, note: `${note}${press}`.trim() });
+      const now = look.turn ? ` The fight banner on your screen: ${look.turn}.${look.mine ? " It is your turn in the fight: act now, and end your turn when you are done." : ""}` : "";
+      const { action = { wait: 20 }, why } = await io.turn(h, { seen, sheet: h.sheet, buttons: look.buttons, note: `${note}${now}${press}`.trim() });
       if (/^no answer/.test(why)) { mute++; f.errors.push(`${h.login}: ${why}`); } else mute = 0;
       if ("wait" in action) { h.notBefore = io.now() + Math.min(Number(action.wait) || 20, 120); return; }
       const result = await act(h, action);
@@ -99,6 +100,8 @@ export async function evening(io, cast, say = () => {}) {
     const [lo, hi] = cur.part === "fight" ? [3, 10] : [8, 20], soon = () => now + lo + io.random() * (hi - lo);
     if (look.ready) { h.readyAt ??= now + 2 + io.random() * 4; if (now >= h.readyAt) { h.readyAt = null; await act(h, { answer: "Ready" }); } }
     if (look.quiz) f.actions.push({ t: now, login: h.login, pc: h.pc, action: { answer: "the table's quiz" }, result: await io.quiz(h, h === lead) });
+    if (look.mine && !h.mine) h.next ??= soon();                         // "Your turn" came up: a player looks up
+    h.mine = !!look.mine;
     if (look.seen.length) {
       h.seen.push(...look.seen); (f.seen[h.login] ??= []).push(...look.seen); h.lastNew = now;
       h.next ??= Math.max(soon(), h.notBefore);
@@ -187,6 +190,7 @@ function look() {
   return { seen: globalThis.__rehearsal.take(), buttons: words(document.querySelectorAll(".mdm-chat-preset button, .mdm-preset:not([hidden]) button")),
     cards: words(chat.flatMap((m) => [...m.querySelectorAll("button")]).filter((b) => !b.closest(".mdm-chat-preset, .mdm-preset"))),
     popups: words([...document.querySelectorAll(".dialog button, #malus-pick button")].filter((b) => b.offsetParent !== null)),
+    turn: document.querySelector("#malus-combat:not([hidden]) .mc-now")?.textContent.trim() ?? "", mine: !!document.querySelector("#malus-combat.mc-mine:not([hidden])"),
     ready: !!document.querySelector("#malus-ready:not([hidden]) .mr-ready:not(.mr-on)"), quiz: globalThis.MalusTastes?.view?.()?.kind === "quiz" };
 }
 async function form(fill) {
