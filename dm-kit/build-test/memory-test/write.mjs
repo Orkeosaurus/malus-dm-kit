@@ -158,7 +158,7 @@ export function files(c, { at = 100, layout = "kept", dateOf = imperial, recaps 
     "## XP ledger", "| Session | Awarded | Reason |", "|---|---|---|", xp, "",
     "## House rules and table preferences", "- Each player rolls their own PC's tests; the GM rolls for NPCs.", "- Never voice or move any PC.", "",
     "## Table agreement", "- Tone: grim, with jokes.", "- Lethality: full.", "- Lines (never in the game): as the campaign's.", "- Veils (happen off-screen): as the campaign's.",
-    "- Pause rule: anyone can say \"pause\".", `- Why the PCs stay together: they were hired together at the Heron Stair and have shared a purse since.`, `- Covers these players: ${c.players.join(", ")}.`, "",
+    "- Pause rule: anyone can say \"pause\".", `- Why the PCs stay together: they were hired together at the Heron Stair and have shared the road since.`, `- Covers these players: ${c.players.join(", ")}.`, "",
     "## Rulings and improvised facts", "(Checked rulings live on world cards, kind `ruling`. Nothing provisional is waiting.)", "",
     "## Stars and wishes", "(Per session: each player's star and wish.)", stars, "",
     "## Session log", kept ? "(Newest first. The newest three sessions; code moves an older one whole into `sandbox\\sessions\\`.)" : "(Newest first. One paragraph per session; older sessions condensed to keep this file under about 300 lines.)",
@@ -182,7 +182,8 @@ export function foundryData(c, { at = 100 } = {}) {
     const last = k.finish ?? k.stop ?? k.start + 9, n = k.steps.length;
     const reachAt = (j) => k.start + Math.round(((j + 1) * (last - k.start)) / n);
     const stopped = k.stop !== null && k.stop <= at, finished = k.finish !== null && k.finish <= at;
-    const done = finished ? n : k.steps.filter((_, j) => reachAt(j) <= Math.min(at, k.stop ?? at) && (!k.stop || j < 2)).length;
+    const reached = k.steps.filter((_, j) => reachAt(j) <= Math.min(at, k.stop ?? at) && (!k.stop || j < 2)).length;
+    const done = finished ? n : Math.min(reached, n - 1);                 // a clock that has not finished has a step still to come
     return { id: `c${i + 1}`, name: k.name, goal: k.goal, source: k.source, pace: "manual", speed: "steady", every: null, size: null, done, startAgo: agoOf(k.start), paused: stopped && !finished,
       finished, hold: null, ...(finished ? { finishedAgo: agoOf(k.finish) } : {}), ...(k.fact ? { fact: k.fact } : {}),
       steps: k.steps.map((st, j) => ({ text: st.text, trace: st.trace, ...(j < done ? { reachedAgo: agoOf(Math.min(at, reachAt(j))), found: !!st.found } : {}) })) };

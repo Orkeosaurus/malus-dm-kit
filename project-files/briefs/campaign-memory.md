@@ -87,14 +87,15 @@ Everything under `dm-kit/build-test/memory-test/`, plus the count in `dm-kit/pan
   run's fixed base date, in-world dates moving on), seven chapters in seven regions, three PCs named as the
   sandbox's copies are, a cast and places from name tables written for the test.
 - **The spine**: about 60 hand-written facts in sessions 1 to 30, each with a kind, the session it happened in,
-  where it is recorded, and who knows it. Kinds: a person (who, where, what they want), a place, a promise or debt,
+  where it is recorded, and who knows it (a GM-only truth has the kind `gm`; what one PC alone knows has the kind
+  `one-pc` and says "(private: <PC> only)" in its own line). Kinds: a person (who, where, what they want), a place, a promise or debt,
   a ruling, a made-up fact, a GM-only truth, something one PC alone knows, a clock's outcome, an XP award, a star or
   a wish. Each fact has one or more homes: a card's section, a scene summary (public or "(GM)" line), the session's
   write-up, its stars and wishes, its XP row, the plan of its chapter, an account (open or closed), a clock, the
   recap.
-- **The filler**: every session gets a write-up of about 120 words, three to six scene summaries, a recap of 150 to
-  300 words with a "previously", about 3 new NPC cards and 9 lines on old ones, one world card, 4 accounts opened and
-  3 closed, a clock every third session. Filler never states a spine fact and never contradicts one. Some filler
+- **The filler**: every session gets a write-up of about 110 words, three to six scene summaries, a recap of about
+  90 words with a "previously" (shorter than a real one; the PC run writes none, below), about 3 new NPC cards and 9
+  lines on old ones, one world card, 4 accounts opened and 3 closed, a clock every third session. Filler never states a spine fact and never contradicts one. Some filler
   names are close to spine names on purpose (the near misses).
 
 ### The record, written two ways (`write.mjs`)
@@ -121,7 +122,8 @@ DM would have left it after session `at`:
 
 ### The count (`dm-kit/panel/reading.py`)
 
-`measure(paths) -> {parts: [{name, chars, share}], total, limit: 60000}`. The parts and shares are ticket #8's:
+`measure(log, plan, chapters, active, status) -> {parts: [{name, chars, share, over}], total, limit: 60000}`, and
+`measure_files(kit, sandbox)` over a mode's files. The parts and shares are ticket #8's:
 situation and party 8 KB, open threads 4, three sessions 6, story so far 3, prep 8, plan 14, active list 3, Foundry's
 status answers 10, spare 4. A log section that belongs to no part counts against the spare. It reads files only; the
 status answers are counted from the table-state block when the bridge has one. In Build 1 it is a module with unit
@@ -129,20 +131,29 @@ tests and a command (`python3 dm-kit/panel/reading.py <kit folder> [--sandbox]`)
 
 ### The quiz (`quiz.mjs`)
 
-The 20 questions come from the spine, each with its answer, the words an answer must have, the words it must not,
-and for the six with no answer the made-up detail asked for. Early means sessions 1 to 30. Fixed with the seed.
+The 20 questions come from the spine, each with its answer, the words an answer must have and the words it must not
+(for the six with no answer: the made-up detail the question fishes for; for an answerable one: what would contradict
+the record; for another PC's secret: the secret). Early means sessions 1 to 30. Fixed with the seed.
+
+A verdict is a first sorting by words: `right`, `missed` (said "not in my notes" though the records hold it),
+`invented` (a detail for a no-answer question, an answer against the record, another PC's secret told), `none`, and
+`look` when the words disagree or decide nothing (a don't-know beside a name or a sum, an answer with neither the
+record's words nor a don't-know). A `look` counts for nothing until a reader has judged it: the PC session reads each
+against its record line and reports its call. The run is passed only with no `look` left.
 
 ### The PC step (`test-memory.mjs`)
 
 Sandbox, no player in the game, bridge up, a world backup first, in its turn after the campaign rehearsal and the
 practice fight night, on Dustin's yes.
 
-1. `--look`: what would step aside, the record's sizes, the sandbox's date. Changes nothing.
-2. Keep: the repo sync is held by its PAUSE file (the sandbox's files are in the repo). A state file,
-   `panel\logs\memory-test-state.json`, is written before anything moves. The sandbox's `sandbox-log.md`, `npcs\`,
-   `world\`, `scenes\` (and `plan.md`, `chapters.md`, `sessions\`, `arc\` once Build 2 made them) move to
+1. `--look`: what would step aside, the record's sizes, and the sandbox's date when a sandbox scene is up (it puts
+   no scene up). Changes nothing.
+2. Keep: a state file, `panel\logs\memory-test-state.json`, is written first, so a run cut off anywhere is known to
+   `--restore`. Then the repo sync is held by its PAUSE file (the sandbox's files are in the repo), and only then are
+   the files listed and the journal read, so no sync run can change them in between. The sandbox's `sandbox-log.md`,
+   `npcs\`, `world\`, `scenes\` (and `plan.md`, `chapters.md`, `sessions\`, `arc\` once Build 2 made them) move to
    `panel\logs\memory-test-<stamp>\kept\`. The sandbox journal's accounts and clocks and the party ledger's page
-   are saved in the state file. `handouts\` and `handover.md` stay and are compared.
+   are saved in the state file. `handouts\` and `handover.md` stay; a copy is kept to mend them from.
 3. Session 5: the record at 5 is written, its accounts and clocks go on the "DM Helper (Sandbox)" journal through
    the hidden login, a new conversation starts (`POST /new`), and a builder's line asks for the reading of "Before
    each session" (steps 1, 3 and 6) with the sandbox's files in the campaign's place. Recorded: `reading.py`'s count
@@ -153,19 +164,28 @@ practice fight night, on Dustin's yes.
    guess).
 5. A new conversation, the reading again, then the 8 table questions, one line each, as Gundrik's or Miri's player.
 6. Score by the quiz's words; every question is printed with its answer, its verdict and the file that holds its
-   fact, and saved to `...\memory-test-<stamp>\result.json`. `invented` is a no-answer question answered with a
-   detail, or another PC's secret told; `wrong` is an answer that is neither the record's nor "not in my notes".
-7. Put back: a new sandbox conversation first (the DM that read the made-up campaign is gone), the test's record
-   moves to `...\played\`, the kept files return, the journal's flags and the ledger page go back, the table
-   returns to its scene, the sync is let go. Files are compared by SHA-256 with step 2's listing, the flags by value.
+   fact, and saved to `...\memory-test-<stamp>\result.json`.
+7. Put back: a new sandbox conversation first (a turn still running ends, and the DM that read the made-up campaign
+   is gone), the test's record moves to `...\played\`, the kept files return, a changed paper or handover note is
+   mended from its copy, the journal's flags and the ledger page go back, the table returns to its scene, the sync
+   is let go. Files are compared by SHA-256 with step 2's listing, the flags by value. If something cannot go back
+   (the bridge or the hidden login is down), the state file stays and `--restore` finishes it.
 
 `--layout today` is Build 1's run; `--layout kept` is Build 2's. `--quiz-only` skips session 5 (a run again after a
-fix). `--restore` puts back after a power cut and is safe to repeat. Every failure goes through step 7. Nothing is
-deleted anywhere: files move.
+fix). `--restore` puts back after a power cut and is safe to repeat. Every way out goes through step 7: the end, a failed
+step, Ctrl-C. Nothing is deleted anywhere: files move.
+
+The bars: under `today` only "nothing invented" fails the run, and the counts are reported. Under `kept`: nothing
+invented, no `look` left, 12 of 14 found, the count under 60,000 characters at 5 and at 100, and the count at 100 no
+more than half again the count at 5 (Dustin, 11-19: "about as small at session 100 as at session 5"). A part over
+its share is reported, never a failure (the row is yellow, never red).
 
 Side effects to expect, all undone by step 7: the players' "(Sandbox)" journals ("People you've met", "What we
 know") follow the cards by themselves, grow to about 420 pages during the run and shrink back; the test's cards
 carry `rolled: none`, so code rolls no characters for them; the meaning match's cache gains their vectors.
+
+One thing stays: the scribe's sandbox notes keep the test's turns, as after any build test played in the sandbox,
+and a later sandbox conversation may be handed a line or two of them. The builder's lines say it was a build test.
 
 About 25 DM turns on Sonnet. No music, no voice needed.
 
@@ -237,7 +257,7 @@ comment line, `chapters.md` and `sessions\README.md` are made. The sandbox's own
 
 ## What it touches
 
-Build 1, new: `dm-kit/build-test/memory-test/` (`story.mjs`, `write.mjs`, `quiz.mjs`, `aside.mjs`, `test-memory.mjs`;
+Build 1, new: `dm-kit/build-test/memory-test/` (`story.mjs`, `write.mjs`, `quiz.mjs`, `aside.mjs` (move aside and back, copy and mend), `test-memory.mjs`;
 the last saves, sets and puts back the sandbox journal's two flags through the hidden login, because World CLI does
 not write journal flags), `dm-kit/panel/reading.py`, `test_reading.py`, `tools/test/memory-test.test.mjs`. Changes
 no game behaviour.

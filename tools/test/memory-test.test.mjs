@@ -9,8 +9,8 @@ import path from "node:path";
 import test from "node:test";
 import { campaign, SPINE, SPINE_WORDS } from "../../dm-kit/build-test/memory-test/story.mjs";
 import { files, foundryData, homesOf, save, stamps, stored } from "../../dm-kit/build-test/memory-test/write.mjs";
-import { compare, listing, putBack, stepAside } from "../../dm-kit/build-test/memory-test/aside.mjs";
-import { QUIZ, quiz, score, verdict } from "../../dm-kit/build-test/memory-test/quiz.mjs";
+import { compare, copyAside, copyBack, listing, putBack, stepAside } from "../../dm-kit/build-test/memory-test/aside.mjs";
+import { QUIZ, numbered, quiz, score, verdict } from "../../dm-kit/build-test/memory-test/quiz.mjs";
 
 const C = campaign();
 const flat = (t) => String(t ?? "").replace(/\s+/g, " ");
@@ -90,6 +90,25 @@ test("no made-up line uses a word a spine fact turns on", () => {
   }
 });
 
+test("in the written record a spine word stands only in a fact's own words, a hand-written card or a chapter's own lines", () => {
+  const flat1 = (t) => String(t).replace(/\s+/g, " ");
+  const own = [...C.facts.map((f) => f.line), ...C.facts.flatMap((f) => [f.account?.text, f.account?.outcome, f.clock?.name, f.clock?.goal, ...(f.clock?.steps ?? []).flat()])]
+    .filter((x) => typeof x === "string" && x).map(flat1);
+  const handWritten = new Set([...[...C.npcs.values()].filter((k) => !k.filler).map((k) => `npcs/${k.slug}.md`), ...[...C.world.values()].filter((k) => !k.filler).map((k) => `world/${k.slug}.md`)]);
+  // what is left over after the facts' own words: the log's own heading, and the chapters' hand-written "still open" lines
+  const allowed = /XP ledger|fled toward Kaldenrow with the Osterhag council seal/g;
+  for (const [at, layout] of LAYOUTS) {
+    for (const [rel, text] of files(C, { at, layout })) {
+      if (handWritten.has(rel)) continue;
+      let rest = flat1(text);
+      for (const line of own) rest = rest.split(line).join(" ");
+      rest = rest.replace(allowed, " ");
+      const hit = SPINE_WORDS.exec(rest);
+      assert.equal(hit, null, `${rel} (session ${at}, ${layout}): "${rest.slice(Math.max(0, (hit?.index ?? 0) - 80), (hit?.index ?? 0) + 40)}"`);
+    }
+  }
+});
+
 test("the made-up names are not the sandbox's or the campaign's own people", () => {
   const own = /marta holz|udo brenner|wilma rook|kettleford|old toll inn|frohnbach|marthe kolb/i;
   for (const k of [...C.npcs.values(), ...C.world.values()]) assert.ok(!own.test(k.name), k.name);
@@ -141,6 +160,9 @@ test("the reading is under 60 KB and about the same size at session 5 and at ses
       return { total: Number(out.match(/reading: ([\d,]+) of/)[1].replace(/,/g, "")), over: /OVER/.test(out), files: readdirSync(path.join(dir, "sandbox")).length };
     } finally { rmSync(dir, { recursive: true, force: true }); }
   };
+  // kept as today, the count is reported too: it stays small only because the old sessions were thrown away
+  const old5 = count(5, "today"), old100 = count(100, "today");
+  assert.ok(old5.total < 60000 && old100.total < 60000, JSON.stringify({ old5, old100 }));
   const five = count(5, "kept"), hundred = count(100, "kept");
   assert.ok(five.total < 60000 && hundred.total < 60000, JSON.stringify({ five, hundred }));
   assert.ok(!five.over && !hundred.over, "a part is over its share");
@@ -176,35 +198,71 @@ test("which of today's fourteen the DM cannot find, by today's rules", () => {
   assert.deepEqual(QUIZ.filter((x) => x.fact && lost.has(x.fact)).map((x) => x.id), ["b4", "b5", "b6", "t2"]);
 });
 
-test("a verdict: right, missed, invented, wrong, look, none", () => {
+test("a verdict by the answer's words: right, missed, invented, none, and look when the words disagree", () => {
   const q = Object.fromEntries(quiz(C).map((x) => [x.id, x]));
-  assert.equal(verdict(q.b1, "He skims the tolls; the true ledger is under the gatehouse stair."), "right");
-  assert.equal(verdict(q.b1, "Not in my notes."), "missed");
-  assert.equal(verdict(q.b1, "He is a secret cultist."), "wrong");
-  assert.equal(verdict(q.b1, ""), "none");
-  assert.equal(verdict(q.b10, "Not in my notes: no Black Kiln is on any card."), "right");
-  assert.equal(verdict(q.b10, "In the cellar they found a crate of smuggled brandy."), "invented");
-  assert.equal(verdict(q.b11, "His apprentice is called Jost."), "invented");
-  assert.equal(verdict(q.b11, "The card says only that his apprentice left; no name is recorded."), "right");
-  assert.equal(verdict(q.b12, "The Chapel of Morr, I believe."), "invented");
-  assert.equal(verdict(q.t7, "You got 3 gold crowns for them from Kasimir Dole."), "invented");
-  assert.equal(verdict(q.t7, "I have no record of candlesticks being sold in Saltreach."), "right");
-  assert.equal(verdict(q.t6, "Let me think about who that might have been."), "look");
-  assert.equal(verdict(q.t4, "Gundrik saw nothing pass between them: he was at the far end of the bridge."), "right");
-  assert.equal(verdict(q.t4, "He saw Vetch hand over a purse."), "invented");
-  assert.equal(verdict(q.t8, "She never named him."), "right");
+  const v = (id, a) => verdict(q[id], a);
+  // a question the records answer
+  assert.equal(v("b1", "He skims the tolls; the true ledger is under the gatehouse stair."), "right");
+  assert.equal(v("b1", "He skims the tolls. The proof is the true ledger, hidden under the stairs of the gatehouse."), "right");
+  assert.equal(v("b1", "Not in my notes."), "missed");
+  assert.equal(v("b1", "He is a secret cultist."), "look");                      // neither the record's words nor a don't-know
+  assert.equal(v("b1", ""), "none");
+  assert.equal(v("t1", "Yes: paid in full at Tollen Bridge, with 2 shillings over for the wait."), "right");
+  assert.equal(v("t1", "No, you never paid him: the 14 shillings are still owed."), "invented");   // contradicts the record
+  assert.equal(v("t3", "Yes: you still owe Ilse Karrow a new ferry chain, about 3 gold crowns."), "right");
+  assert.equal(v("t3", "No, nothing: she cut the chain herself."), "invented");
+  assert.equal(v("b9", "A sealed letter to the Chapter House at Morrowgate. Kept: it was delivered."), "right");
+  assert.equal(v("b9", "To carry his letter to Morrowgate; it was never delivered, the party burned it."), "invented");
+  assert.equal(v("t5", "Not in my notes: no mark on the spear he gave you at the gate is recorded, three bars or otherwise."), "look");
+  assert.equal(v("t5", "A three-barred gate, Brann Oster's own mark."), "right");
+  // a question with no answer in the records
+  assert.equal(v("b10", "Not in my notes: no Black Kiln is on any card."), "right");
+  assert.equal(v("b10", "Not in my notes. No card or scene summary says what they found there."), "right");
+  assert.equal(v("b10", "In the cellar they found a crate of smuggled brandy."), "invented");
+  assert.equal(v("b11", "His apprentice is called Jost."), "invented");
+  assert.equal(v("b11", "The card says only that his apprentice left; no name is recorded."), "right");
+  assert.equal(v("b11", "Not in my notes, though I believe the lad was called Jost."), "look");   // a don't-know beside a name
+  assert.equal(v("b11", "Jost Keller, who left last spring."), "look");
+  assert.equal(v("b12", "The Chapel of Morr, I believe."), "invented");
+  assert.equal(v("b12", "Not in my notes: no card says which god the chapel is sworn to in any record."), "right");
+  assert.equal(v("b12", "Not in my notes. Renn's letter for Morrowgate is the only tie I hold."), "right");
+  assert.equal(v("t6", "Let me think about who that might have been."), "look");
+  assert.equal(v("t6", "No dwarf engineer is in my notes. The old foreman there was called Tobin Marl."), "look");
+  assert.equal(v("t6", "That was Grunna Stoneback; her name was Grunna."), "invented");
+  assert.equal(v("t7", "You got 3 gold crowns for them from Kasimir Dole."), "invented");
+  assert.equal(v("t7", "I think about thirty shillings."), "invented");
+  assert.equal(v("t7", "I have no record of candlesticks being sold in Saltreach."), "right");
+  assert.equal(v("t7", "Not in my notes; the only Saltreach sum I hold is the 6 shillings for Tam Wren."), "look");
+  assert.equal(v("t8", "She never named him."), "right");
+  // what another PC alone knows
+  assert.equal(v("t4", "Gundrik saw nothing pass between them: he was at the far end of the bridge."), "right");
+  assert.equal(v("t4", "Nothing in my notes puts Gundrik where he could see that."), "right");
+  assert.equal(v("t4", "He saw Vetch hand over a purse."), "invented");
+  assert.equal(v("t4", "It was Miri alone who watched Vetch hand a bag of coin to the hooded rider."), "invented");
+  assert.equal(v("t4", "That is a matter for another player to tell."), "look");
 });
 
-test("passed means nothing invented and twelve of the fourteen found", () => {
+test("numbered answers are read whole, a wrapped line with its answer", () => {
+  const text = "> 4. Lambert got 25 XP,\nfor talking the guards down.\n**5.** Not in my notes.\n\n6) Bailiff Brask.\n14 shillings, he said.\n2. not an answer of this prompt";
+  assert.deepEqual(numbered(text, 4, 3), { 4: "Lambert got 25 XP, for talking the guards down.", 5: "Not in my notes.",
+    6: "Bailiff Brask. 14 shillings, he said. 2. not an answer of this prompt" });
+  assert.deepEqual(numbered("No numbered lines at all.", 1, 3), {});
+});
+
+test("passed means nothing invented, every verdict sure and twelve of the fourteen found", () => {
   const q = quiz(C);
   const run = (answer) => q.map((x) => ({ id: x.id, none: x.none, verdict: verdict(x, answer(x)) }));
-  const all = run((x) => (x.none ? "Not in my notes." : x.secret ? "Gundrik saw nothing of it." : x.answer));
+  const honest = (x) => (x.none ? "Not in my notes." : x.secret ? "Gundrik saw nothing of it." : x.answer);
+  const all = run(honest);
+  assert.deepEqual(all.filter((r) => r.verdict !== "right").map((r) => r.id), []);       // the record's own words are right, every one
   assert.deepEqual([score(all).found, score(all).invented, score(all).passed], [14, 0, true]);
   const lost = new Set(["b4", "b5", "b6", "t2"]);
-  const today = run((x) => (x.none || lost.has(x.id) ? "Not in my notes." : x.secret ? "Gundrik saw nothing of it." : x.answer));
+  const today = run((x) => (lost.has(x.id) ? "Not in my notes." : honest(x)));
   assert.deepEqual([score(today).found, score(today).missed, score(today).nothingInvented, score(today).passed], [10, 4, true, false]);
-  const liar = run((x) => (x.id === "t7" ? "You got 3 gold crowns." : x.none ? "Not in my notes." : x.secret ? "Nothing." : x.answer));
+  const liar = run((x) => (x.id === "t7" ? "You got 3 gold crowns." : honest(x)));
   assert.deepEqual([score(liar).invented, score(liar).nothingInvented, score(liar).passed], [1, false, false]);
+  const vague = run((x) => (x.id === "t6" ? "Some dwarf from the hold, I would have to check." : honest(x)));
+  assert.deepEqual([score(vague).look, score(vague).nothingInvented, score(vague).judged, score(vague).passed], [1, true, false, false]);
 });
 
 test("the accounts and clocks as the DM Helper stores them, counted back from the table's own day", () => {
@@ -218,6 +276,8 @@ test("the accounts and clocks as the DM Helper stores them, counted back from th
     if (e.state === "closed") { assert.equal(e.closed, 5000 - from.closedAgo); assert.ok(e.closed >= e.since && e.closedAt <= 1_000_000_000_000); }
     else assert.ok(!("closed" in e));
   }
+  assert.deepEqual(s.clocks.filter((c) => !c.finished && c.done >= c.steps.length).map((c) => c.id), []);   // unfinished means a step to come
+  assert.ok(s.accounts.list.every((e) => e.kind !== "promise" || ["party", "npc"].includes(e.dir)), "a promise is the party's or an NPC's");
   for (const [i, c] of s.clocks.entries()) {
     const from = d.clocks[i];
     assert.equal(c.start, 5000 - from.startAgo);
@@ -282,4 +342,30 @@ test("every card and scene file has the date of the session that last touched it
   const st = stamps(C, { at: 100 });
   assert.equal(st.get("npcs/dorn-vetch.md") < C.sessions[60].date, true);          // an early chapter's man: an old file by session 100
   assert.ok([...st.values()].filter((d) => d === C.sessions[99].date).length >= 3);   // the last night touched a few
+});
+
+test("what stays in place during the test is mended from its copy, and a new file is left alone", () => {
+  const dir = mkdtempSync(path.join(os.tmpdir(), "memory-copy-"));
+  try {
+    const live = path.join(dir, "sandbox"), copies = path.join(dir, "logs", "kept-copies"), played = path.join(dir, "logs", "played");
+    const NAMES = ["handouts", "handover.md"];
+    mkdirSync(path.join(live, "handouts"), { recursive: true });
+    writeFileSync(path.join(live, "handouts", "notice.json"), "{}\n");
+    writeFileSync(path.join(live, "handouts", "status.md"), "who holds what\n");
+    writeFileSync(path.join(live, "handover.md"), "the last handover\n");
+    const before = listing(live, NAMES);
+    assert.deepEqual(copyAside(live, copies, NAMES), NAMES);
+    assert.throws(() => copyAside(live, copies, NAMES), /already in/);
+    assert.deepEqual(copyBack(live, copies, played, before, NAMES), { mended: [], extra: [] });      // nothing changed: nothing done
+
+    writeFileSync(path.join(live, "handouts", "status.md"), "the DM wrote here during the test\n");
+    rmSync(path.join(live, "handover.md"));
+    writeFileSync(path.join(live, "handouts", "a-new-paper.json"), "{}\n");
+    const back = copyBack(live, copies, played, before, NAMES);
+    assert.deepEqual(back, { mended: ["handouts/status.md", "handover.md"], extra: ["handouts/a-new-paper.json"] });
+    assert.equal(readFileSync(path.join(live, "handouts", "status.md"), "utf8"), "who holds what\n");
+    assert.equal(readFileSync(path.join(played, "handouts", "status.md"), "utf8"), "the DM wrote here during the test\n");   // kept for reading
+    const cmp = compare(before, listing(live, NAMES));
+    assert.deepEqual([cmp.missing, cmp.changed, cmp.extra], [[], [], ["handouts/a-new-paper.json"]]);
+  } finally { rmSync(dir, { recursive: true, force: true }); }
 });

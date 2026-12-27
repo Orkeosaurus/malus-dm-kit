@@ -1,5 +1,5 @@
 // The memory test's own tidy hands (brief project-files/briefs/campaign-memory.md, Build 1): a record steps aside whole
-// and comes back whole, and nothing is ever deleted. Plain files and folders only, so the cloud's node tests prove it
+// and comes back whole, what must stay in place is copied and mended from its copy, and nothing is ever deleted. Plain files and folders only, so the cloud's node tests prove it
 // (tools/test/memory-test.test.mjs). The folders stand on one drive: a move is a rename.
 import crypto from "node:crypto";
 import fs from "node:fs";
@@ -62,4 +62,30 @@ export function putBack(live, kept, played, names, was) {
     if (waiting) { stepAside(kept, live, [n]); out.back.push(n); }
   }
   return out;
+}
+
+// For what must stay where it is while the test runs (a paper's file, the handover note): a copy of each of `names`
+// goes to `to`. Refuses when `to` holds one already.
+export function copyAside(live, to, names) {
+  const there = names.filter((n) => fs.existsSync(path.join(live, n)));
+  const taken = there.filter((n) => fs.existsSync(path.join(to, n)));
+  if (taken.length) throw new Error(`${taken.join(", ")} already in ${to}: nothing is copied over another file`);
+  fs.mkdirSync(to, { recursive: true });
+  for (const n of there) fs.cpSync(path.join(live, n), path.join(to, n), { recursive: true });
+  return there;
+}
+
+// After the test: each file of `names` that `before` (a listing() from before the test) holds and that is changed or
+// gone now comes back from its copy; the changed one moves to `played` first. A file that is new stays where it is.
+// -> {mended: [...], extra: [...]}
+export function copyBack(live, copies, played, before, names) {
+  const now = listing(live, names), mended = [];
+  for (const [rel, hash] of before) {
+    if (!names.some((n) => rel === n || rel.startsWith(`${n}/`)) || now.get(rel) === hash) continue;
+    if (now.has(rel)) move(path.join(live, rel), path.join(played, rel));
+    fs.mkdirSync(path.dirname(path.join(live, rel)), { recursive: true });
+    fs.copyFileSync(path.join(copies, rel), path.join(live, rel));
+    mended.push(rel);
+  }
+  return { mended, extra: [...now.keys()].filter((k) => !before.has(k)) };
 }

@@ -120,7 +120,7 @@ export const SPINE = [
   F("dole", 7, "person", [["N", "kasimir-dole", "Knows"], "S"], "Kasimir Dole buys anything without a mark, from a net-loft over the fish quay at Saltreach."),
   F("dole-promise", 7, "promise", ["A", ["N", "kasimir-dole", "Promises, debts and grudges"]],
     "Kasimir Dole promised the party a name in Osterhag for their silence about the net-loft.",
-    { account: { kind: "promise", text: "Kasimir Dole owes the party a name in Osterhag, for silence about his net-loft", who: "Kasimir Dole", dir: "to-party", close: 16,
+    { account: { kind: "promise", text: "Kasimir Dole owes the party a name in Osterhag, for silence about his net-loft", who: "Kasimir Dole", dir: "npc", close: 16,
       outcome: "kept: the name was Maud Hesper, apothecary at Osterhag" } }),
   F("xp-7", 7, "xp", ["X"], "100 XP each; {A} 20 more for the bargain struck in the net-loft", { key: "bargain struck in the net-loft" }),
   F("vetch-clock", 8, "clock", ["K"], "Dorn Vetch moves the skimmed tolls out of Tollen Bridge.",
@@ -168,7 +168,7 @@ export const SPINE = [
       steps: [["He buys the widow Aske's share", "a deed of sale in the wool hall's register", true], ["He buys the chapel's share", "a new roof promised to the Chapel of the Lamp", true],
         ["He buys the council's share", "", false], ["He reopens the lower gallery", "", false]] } }),
   F("xp-20", 20, "xp", ["X"], "120 XP each; {B} 30 more for the ladder climb in the dark", { key: "the ladder climb in the dark" }),
-  F("council-day", 21, "fact", [["C", "osterhag", "What it is"]], "Osterhag's council meets on Marktag in the wool hall; an outsider may speak only if a guildmaster vouches."),
+  F("council-day", 21, "fact", [["C", "osterhag", "What it is"]], "Osterhag's council meets on market day in the wool hall; an outsider may speak only if a guildmaster vouches."),
   F("wish-21", 21, "wish", ["T"], "{PA} ({A}): star: haggling over the deeds; wish: a proper heist.", { key: "wish: a proper heist" }),
   F("pip", 22, "event", ["W", ["N", "maud-hesper", "What happened"]], "The party brought Maud Hesper's nephew Pip back from the mine, and she forgave their debt."),
   F("soot", 22, "event", ["W"], "Pip told the party the pump wheel is turned by a blind pit pony named Soot."),
@@ -332,11 +332,17 @@ export function campaign({ seed = 17, pcs = ["Gundrik", "Miri", "Lambert"], play
     s.sentences.push(`At ${s.place} the party ${R.pick(DEEDS)} ${cast[0]} over ${trouble}.`,
       `${cast[1]} offered ${thing} for help with it, and ${cast[2]} would say nothing until pressed.`,
       `${R.pick(pcs)}'s player had them ${R.pick(["search the yard", "walk the boundary", "watch the road till dark", "ask at every door", "follow the tracks"])}; it led to ${R.pick(ch.places)}.`,
-      `They ended the night ${R.pick(["at the inn", "on the road", "in a borrowed barn", "by a watch fire"])} with ${trouble} ${R.pick(["settled", "half settled", "worse than before", "still a riddle"])}.`);
+      `They ended the night ${R.pick(["at the inn", "on the road", "in a borrowed barn", "by a watch fire"])} with ${trouble} ${R.pick(["settled", "half settled", "worse than before", "still a riddle"])}.`,
+      `${cast[2]} at last pointed them to ${R.pick(ch.places)}, and ${cast[0]} ${R.pick(["swore it was a lie", "kept well out of it", "asked to be left alone", "wanted a share of whatever came of it"])}.`,
+      `The weather was ${R.pick(["foul all day", "fair until dusk", "cold and still", "wet from noon on"])}, which ${R.pick(["cost them an hour", "kept the lanes empty", "hid their coming", "spoiled the tracks"])}.`,
+      `Left open: what ${cast[1]} wants with ${thing}, and who sent word of the party ahead to ${s.place}.`);
     s.scenes.forEach((sc, i) => sc.lines.push(`At ${s.place}: ${party} ${R.pick(DEEDS)} ${cast[i % 3]}. ${cast[(i + 1) % 3]} spoke of ${R.pick(TROUBLES)}.`,
       `What changed: ${cast[i % 3]} now ${R.pick(["trusts the party a little", "wants them gone", "owes them a favour", "is frightened"])}.`));
     s.recap.sentences.push(`The company came to ${s.place} and found ${trouble} waiting for them.`, `They ${R.pick(DEEDS)} ${cast[0]}, and ${cast[1]} offered ${thing} for their trouble.`,
-      `By the end the matter stood ${R.pick(["mended", "half mended", "worse", "unanswered"])}, and the road to ${R.pick(ch.places)} lay open.`);
+      `By the end the matter stood ${R.pick(["mended", "half mended", "worse", "unanswered"])}, and the road to ${R.pick(ch.places)} lay open.`,
+      `${cast[2]} would not speak at first, and when the words came they were ${R.pick(["few and bitter", "more than anyone had asked for", "plainly rehearsed", "half a warning"])}.`,
+      `Folk at ${s.place} ${R.pick(["shut their doors early", "talked of little else", "pretended to have seen nothing", "came out to stare"])}, as folk will.`,
+      `Night found the company ${R.pick(["under a leaking roof", "with full bellies for once", "counting what was left of their coin", "arguing over the way on"])}.`);
     s.recap.loose.push(`What does ${cast[2]} know about ${trouble}?`, `Who gains from ${R.pick(TROUBLES)} at ${R.pick(ch.places)}?`);
     s.recap.words = `${trouble}`.replace(/^a /, "");
     for (const [i, pl] of players.entries())
