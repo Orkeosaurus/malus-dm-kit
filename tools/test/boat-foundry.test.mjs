@@ -427,7 +427,7 @@ test("bought: the Death on the Reik Companion's price and numbers on the Sea of 
   assert.equal(a.name, "Gundrik's Row Boat");
   Actor.create = create;
   const { system: sys, items, prototypeToken: pt } = made[0];
-  assert.deepEqual([sys.status.wounds.max, sys.characteristics.t.initial, sys.status.carries.max, items.map((i) => i.type), pt.texture.src, [pt.width, pt.height]], [10, 35, 60, ["vehicleRole"], "rowboat.webp", [2, 5]]);
+  assert.deepEqual([sys.status.wounds.max, sys.characteristics.t.initial, sys.status.carries.max, items.map((i) => i.type), pt.texture.src, [pt.width, pt.height]], [10, 35, 60, ["vehicleRole"], V.engine.PICTURES["Row Boat"].img, [2, 5]]);
   const v = f.tokens.find((t) => t.actorId === a.id);
   assert.ok(v && v.x >= 1000 && Math.max(v.width, v.height) === 5, "on the river");
   assert.match(said.at(-1), /Gundrik.*'s Row Boat is theirs: "Gundrik's Row Boat" was made from the/);
@@ -496,6 +496,22 @@ test("a small boat wears her picture drawn from above and turns with it; one cas
   assert.equal(barge.prototypeToken.texture.src, BADGE);
   const made = V.dress({ name: "Row Boat", type: "vehicle", img: BADGE, prototypeToken: { texture: { src: BADGE } } });
   assert.deepEqual([made.img, made.prototypeToken.texture.src, made.prototypeToken.texture.fit, made.flags.world.malusVehicle.art], [BADGE, pic.img, "contain", "s"]);
+});
+
+test("each small boat's picture: her hull lies inside her squares and is as long or as wide as they are, whichever way she faces; a barge has none", () => {
+  for (const spec of E.BOATS) {
+    const pic = V.engine.PICTURES[spec.name];
+    assert.equal(!!pic, !spec.deck, spec.name);
+    if (!pic) continue;
+    assert.match(pic.img, /^assets\/fa-free\/!Core_Settlements\/Vehicles\/Boats\/\w+\.webp$/);
+    const hulls = ["n", "e", "s", "w"].map((face) => {
+      const art = V.engine.artFor(spec, face, pic), z = V.engine.sizeFor(spec, face), size = Math.min(z.width / pic.at[0], z.height / pic.at[1]) * art.scale;
+      return [size * pic.at[0] * pic.wide, size * pic.at[1] * pic.long].map((n) => Math.round(n * 50) / 50);
+    });
+    for (const h of hulls) assert.deepEqual(h, hulls[0], `${spec.name}: the same size whichever way she faces`);
+    const [w, l] = hulls[0];
+    assert.ok(w <= spec.w + 0.05 && l <= spec.l + 0.05 && (w >= spec.w - 0.05 || l >= spec.l - 0.05), `${spec.name}: ${w} by ${l} in ${spec.w} by ${spec.l}`);
+  }
 });
 
 test("told to go to somebody ashore, a boat comes alongside, and that is no failure; land in mid-river still is", async () => {

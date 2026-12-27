@@ -15,7 +15,7 @@ import { first, overlap } from "./aboard-engine.js";
 import { besideSpots, stopsFeet, wallBetween } from "./mount-engine.js";
 import * as Boats from "./boat-engine.js";
 
-export const BUILD = "vehicles #131 B3 2026-12-25 k";
+export const BUILD = "vehicles #131 B3 2026-12-26 l";
 export const FLAG = "malusVehicle";  // TOKEN: {driver, lent, face, and in a fight loose, walks, rammed, tried: vehicle-wreck.js}; an owned one's ACTOR: stateOf() below
 export const TEAM = "malusTeam";     // a hitched animal's or a bearer's TOKEN: {vehicle: its token's id, slot, own: {width, height}, hand}
 const num = (v, d = 0) => (Number.isFinite(Number(v)) ? Number(v) : d);
@@ -60,10 +60,12 @@ export function sheetFor(name, index) {
 // The picture on its token: Forgotten Adventures' free pieces, seen from above (installed by dm-kit/foundry/
 // fa-fetch-dungeon.py and fa-fetch-tutorial.py). Their shafts or pole are part of the picture and point down it, so what
 // fills the vehicle's squares is its body alone; the shafts lie over the team in front. A carried chair is a leather
-// armchair, a litter a bed: neither has poles. Looked at on the PC, 2026-12-24:
+// armchair, a litter a bed: neither has poles. Looked at on the PC, 2026-12-24. The small boats are pieces of theirs too, bow
+// down the picture (dm-kit/build-test/vehicles/pictures.mjs --fetch "small boats"; looked at 2026-12-26): what fills a boat's
+// squares is her hull; a skiff's yard and sail reach out over the water on both sides, her bowsprit and tiller fore and aft.
 // at: the picture's squares, across and along; wide, long: the shares of it the body fills; mid: how far down it the
 // body's middle is.
-const FA = "assets/fa-free/!Core_Settlements/", ROAD = `${FA}Vehicles/Carts_and_Wagons/`, HOME = `${FA}Furniture/`;
+const FA = "assets/fa-free/!Core_Settlements/", ROAD = `${FA}Vehicles/Carts_and_Wagons/`, RIVER = `${FA}Vehicles/Boats/`, HOME = `${FA}Furniture/`;
 const piece = (file, at, wide, long, mid, from = ROAD) => ({ img: `${from}${file}.webp`, points: "s", at, wide, long, mid });
 const BED = piece("Bedding/Beds/Single_Beds/Single_Bed_Ashen_A_1x2", [1, 2], 0.93, 0.82, 0.51, HOME);
 export const PICTURES = {
@@ -76,6 +78,9 @@ export const PICTURES = {
   "Chair": piece("Seating/Thrones/Throne_Leather_Brown_Wood_Dark_A1_1x2", [1, 2], 0.94, 0.51, 0.5, HOME),
   "Small Litter": BED,
   "Large Litter": BED,
+  "Coracle": piece("Rowboat_Wood_Ashen_A1_1x3", [1, 3], 1, 0.832, 0.451, RIVER),
+  "Row Boat": piece("Rowboat_Wood_Dark_A9_2x3", [2, 3], 0.5, 0.832, 0.451, RIVER),   // her oars lie in her
+  "Fishing Skiff": piece("Sailboat_Wood_Dark_A1_5x6", [5, 6], 0.318, 0.66, 0.506, RIVER),
 };
 // and what sheets wore before: the coal cart, every one of them until 2026-12-24; a covered wagon, the Coach until the 25th
 const KNOWN = [...Object.values(PICTURES), piece("Filled/Cart_Wood_Ashen_Filled_A1_2x3", [2, 3], 0.83, 0.53, 0.29), piece("Wagon_Wood_Dark_B3_3x6", [3, 6], 0.74, 0.55, 0.36)];

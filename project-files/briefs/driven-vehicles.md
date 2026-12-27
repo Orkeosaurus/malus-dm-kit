@@ -597,6 +597,9 @@ Where the code settled what the brief left open:
   bend of land stops her at the bank, and the DM's line says so.
 - **Her picture:** Sea of Claws gives its boats a round badge (a ship from the side), which shows no heading: it is never turned
   or stretched (`points: "none"`). A picture drawn from above, chosen by someone, turns with her.
+- **The small boats drawn from above** (Dustin, 2026-12-26: "Yes, download the boat pictures."): the Coracle, the Row Boat and the
+  Fishing Skiff wear Forgotten Adventures' free pieces, which turn with them (`PICTURES` in `vehicle-drive.js`). One cast while
+  they all wore the badge gets hers the next time she is cast. A deck's marker keeps the badge, as does every small boat's sheet.
 - **The Patrol Boat keeps her sheet's own Wounds, Carries and price:** its traits (Armoured 2, Sturdy 2) raise them to what both books
   print (120, 80, 655). Code writes only what is still short: Toughness 60, Move 9.
 - **A boat whose sheet gives no Move** (a Critical's own effect, such as a mast lost) is not sailed on: the DM hears what lies on
