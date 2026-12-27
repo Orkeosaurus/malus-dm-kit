@@ -11,7 +11,7 @@
 //   - the voyage's record (what the DM and the players read of it: sail-lines.js)
 // Rivers go by the Death on the Reik Companion (boat-engine.js); the sea starts at the river's mouth.
 
-export const BUILD = "sailing #132 B3 2026-12-26 c, boats on a map, a sea fight's Rounds, boarding";
+export const BUILD = "sailing #132 B3 2026-12-27 a, a deck for each ship, boats on a map, a sea fight's Rounds, boarding";
 const lc = (s) => String(s ?? "").trim().toLowerCase();
 const num = (n, d = 0) => (Number.isFinite(Number(n)) ? Number(n) : d);
 const half = (n) => Math.round(n * 2) / 2;
@@ -405,6 +405,13 @@ export function whirlRound(s, { ok = false, sl = 0, m = 0 } = {}) {
   if (next.at > w.path) return { s: next, end: "out", damage: 0, freed: false };
   return { s: next, end: null, damage: next.at <= 0 ? w.rating : 0, freed: false };
 }
+
+// ---------------------------------------------------------------- the deck of a ship that is boarded
+// The ready map (map-catalogue.json) nearest to hers, by the first name that says her kind: her own, or the one her sheet had in the book.
+// No map of ours is a steamer's: the river barge stands for her, and for a ship whose kind nobody named.
+const DECKS = [["ship-longship", /long ?ship|knarr|drakk?ar/], ["ship-galley", /galley|wolf ?ship/], ["ship-galleon", /galleon|great ?ship|gem ?ship/],
+  ["ship-tartane", /\bcog\b|carrack|caravel|xebec|dhow|tartane/]];
+export const deckOf = (...names) => names.map((n) => DECKS.find(([, kind]) => kind.test(lc(n)))?.[0]).find(Boolean) ?? "river-barge";
 
 // ---------------------------------------------------------------- a chase ("Chasing and Racing")
 // A point of Distance is ten yards. A Round's gain by the SL of the Boat Handling Test, slow boats with SL off it.

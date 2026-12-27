@@ -92,7 +92,7 @@ export async function board(space, a) {
   await keepJob(space, "board", job);
   return boarding(job);
 }
-const boarding = (job) => { const crews = [job.by, job.into].map((s) => ({ name: s.name, crew: CREW.count?.(sheetOf(s)) ?? null })); return L.boarding(job.by.name, job.into.name, crews, !!sheetOf(job.into)); };
+const boarding = (job) => { const crews = [job.by, job.into].map((s) => ({ name: s.name, crew: CREW.count?.(sheetOf(s)) ?? null })); const her = sheetOf(job.into); return L.boarding(job.by.name, job.into.name, crews, { sheet: !!her, map: E.deckOf(job.into.name, her?.prototypeToken?.name) }); };
 // the ship this one is held against | null (boat-wreck.js: the Rounds of the fight on either deck are both ships')
 export function alongside(boat) {
   const j = boat ? heldIn(spaceOf(boat)) : null, other = j && [[j.by, j.into], [j.into, j.by]].find(([s]) => s.boat === boat.id)?.[1];

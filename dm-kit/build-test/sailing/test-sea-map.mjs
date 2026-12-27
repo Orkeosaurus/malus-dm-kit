@@ -3,17 +3,23 @@
 // top folder with Foundry up, no player in the game and no music, the push deployed (tools/deploy.ps1: scene-maker.js,
 // dm-helper.js) and every GM window reloaded (reload-gm.mjs --if-stale):
 //   node dm-kit/build-test/sailing/test-sea-map.mjs              every check, then the sandbox reset and the bin
-//   node dm-kit/build-test/sailing/test-sea-map.mjs --only 2,4   the set-up and those steps alone (1 to 5 share a skiff, 6 and 7 two ships)
+//   node dm-kit/build-test/sailing/test-sea-map.mjs --only 2,4   the set-up and those steps alone (1 to 5 share a skiff, 6 to 8 two ships)
 //   node dm-kit/build-test/sailing/test-sea-map.mjs --keep       leaves the scenes, the boats and the copies as they end
 //   node dm-kit/build-test/sailing/test-sea-map.mjs --cleanup    bins the scenes and the boats (nothing deleted)
 //   then, as they stood before this build: test-sailing.mjs, test-big-ship.mjs, ../vehicles/test-boats.mjs and the Sandbox check
-// It backs the world up first and works in the sandbox only: open water of its own under a strip of shore, and the ready map of a
-// river barge for a ship's deck. Two sandbox copies, each played from its own headless Edge window: D, given Sail, steers the
+// It backs the world up first and works in the sandbox only: open water of its own under a strip of shore, and the ready maps of
+// four ships' decks (pictures alone, fetch-ship-maps.py). Two sandbox copies, each played from its own headless Edge window: D, given Sail, steers the
 // skiff the DM cast; H goes along. A second skiff lies in the way. A Carrack and a Wolfship from the Sea of Claws' sheets, with crews of
 // NPCs, fight without a map and then on the Carrack's deck. The voyage's weather is set where a check needs it, and the dice where
-// a roll decides one. Nothing is told to the DM while it runs. Prints PASS / FAIL / INFO lines; exits 1 on a FAIL. Last it lists
-// every map in the installed packs whose name says a deck or a ship.
+// a roll decides one. Nothing is told to the DM while it runs. Prints PASS / FAIL / INFO lines; exits 1 on a FAIL. Last each of the
+// four decks is opened and drawn with its walls showing, one screenshot a deck in the temp folder: a person looks whether every wall,
+// door and rail lies on the one in the picture.
+import fs from "node:fs";
+import os from "node:os";
+import path from "node:path";
+import { pathToFileURL } from "node:url";
 import { sleep, fail, info, check, ev, inPage } from "../fight-engine/fight-lib.mjs";
+import { cdp, screenFor, SHOT_CSS, SHOT_CSS_LIST } from "../effects/fx-lib.mjs";
 import { onTheWater } from "../vehicles/boat-lib.mjs";
 import {
   argv, at, begin, clearDigest, drive, dropOwed, end, endFight, first, forceHere, J, lastTest, look, moved, named, nextTurnOf, quiet, S, SM, sq,
@@ -69,7 +75,7 @@ try {
 
   // ---------------------------------------------------------------------------------------------------------------------
   // The skiff the DM cast is put to sea: by her own sheet from then on. Every step of the skiff's needs this one.
-  const aSkiff = !ONLY || ONLY.some((n) => n <= 5), ships = !ONLY || ONLY.some((n) => n === 6 || n === 7);
+  const aSkiff = !ONLY || ONLY.some((n) => n <= 5), ships = !ONLY || ONLY.some((n) => n >= 6 && n <= 8);
   if (aSkiff) {
     info("---------- 1. a skiff the DM cast is put to sea ----------");
     const said0 = await SM({ action: "cast", who: [{ name: CALLED, as: RIVER, at: at(4, 30), hidden: false }] }), river = await waitFor(() => named(RIVER), 10000);
@@ -206,19 +212,19 @@ try {
   await step(7, "boarded, on her own deck, and one that goes down", async () => {
     await inPage(async (names) => { for (const n of names) { const a = window.__sea.boat(n); await a.update({ "flags.world.-=malusBoat": null }); await a.update({ "system.status.wounds.value": Number(a.system.status.wounds.max) }); } return true; }, [SHIP, FOE]);
     const by = await sail({ op: "board", by: FOE, into: SHIP });
-    check(/lies alongside/.test(by) && /40 Sailor/.test(by) && /20 Sailor/.test(by) && by.includes(`map: "river-barge", boat: "${SHIP}"`), "7. alongside: both crews' numbers, and how her deck is opened", by);
+    check(/lies alongside/.test(by) && /40 Sailor/.test(by) && /20 Sailor/.test(by) && by.includes(`map: "ship-tartane", boat: "${SHIP}"`), "7. alongside: both crews' numbers, and how a Carrack's deck is opened", by);
     await aboutHull(SHIP, { hole: 2 });
     await aboutHull(FOE, { hole: 1 });
-    const o = await openDeck(SHIP), m = o && await marker(SHIP);
+    const o = await openDeck(SHIP, { map: "ship-tartane" }), m = o && await marker(SHIP);
     if (!m) throw new Error("no marker on her deck");
-    check(/stands for the deck of/.test(o.said) && m.w === 1 && m.h === 1 && m.sheet.t === 55 && m.sheet.wounds === 90, "7. the barge's map stands for her deck, her marker one square on her own sheet: T 55, 90 Wounds", { said: o.said, m });
+    check(/stands for the deck of/.test(o.said) && m.w === 1 && m.h === 1 && m.sheet.t === 55 && m.sheet.wounds === 90, "7. a small trader's map stands for her deck, her marker one square on her own sheet: T 55, 90 Wounds", { said: o.said, m });
     useMap(DECK);
     const dt = await onDeck(D.id);
     if (!dt) throw new Error("the party is not on her deck");
-    await SM({ action: "cast", who: [{ name: "Human", as: CORSAIR, at: "the aft deck", hidden: false }] });
+    await SM({ action: "cast", who: [{ name: "Human", as: CORSAIR, at: "the deck", hidden: false }] });
     foe = await waitFor(() => named(CORSAIR), 10000);
     if (!foe) throw new Error("no corsair on the deck");
-    await byTiller(m, foe.id, 0, 1);
+    await byTiller(m, foe.id, 0, -1);
     await startFight([dt.id, foe.id]);
     check(/Refused: the fight on the map counts their Rounds/.test(await sail({ op: "round" })), "7. the fight on her deck counts both ships' Rounds");
     await nextTurnOf(dt.id);
@@ -237,15 +243,41 @@ try {
     check(/Refused: .* has gone down/.test(await sail({ op: "board", by: FOE, into: SHIP })), "7. and lies alongside nobody");
   });
 
-  await step(8, "maps of a deck or a ship in the installed packs", async () => {
-    const maps = await inPage(async () => {
-      const re = /\b(?:deck|ship|warship|longship|wolfship|galleon|cog|carrack|caravel|frigate|sloop|galley|barge|hold)s?\b/i, out = [];
-      for (const p of game.packs.filter((p) => ["Scene", "Adventure"].includes(p.documentName))) {
-        try { for (const d of p.documentName === "Scene" ? await p.getIndex() : (await p.getDocuments()).flatMap((a) => [...(a.scenes ?? [])])) if (re.test(d.name)) out.push(`${p.metadata.label}: ${d.name}`); } catch (e) { out.push(`${p.metadata.label} could not be read: ${e.message}`); }
+  await step(8, "the four ships' decks, each a picture with walls of its own", async () => {
+    const { findGamePage } = await import(pathToFileURL(path.resolve("tools/claude-login.mjs")).href), page = (await findGamePage()).page;
+    const maps = JSON.parse(fs.readFileSync("dm-kit/foundry/map-catalogue.json", "utf8")).maps.filter((m) => /^ship-/.test(m.id));
+    await inPage(async (names) => { for (const n of names) await window.__sea.boat(n).update({ "flags.world.-=malusBoat": null }); return true; }, [SHIP]);
+    await cdp(page, "Page.bringToFront").catch((e) => info(`could not bring the hidden login to the front (${e.message})`));
+    await inPage(screenFor, { on: true, css: SHOT_CSS, list: SHOT_CSS_LIST });
+    try {
+      for (const { id, source: src, marks } of maps) {
+        const o = await openDeck(SHIP, { map: id, place: `zz Sea test ${id}`, key: id });
+        if (!o) continue;
+        const got = await inPage(async ({ id, src }) => {
+          const s = window.__vt.scene(id), tex = await foundry.canvas.loadTexture(src.img).catch(() => null), d = s.dimensions;
+          const shown = (s.initialLevel ?? s.levels?.contents?.[0])?.background?.src ?? s.background?.src;
+          const eng = globalThis.MalusPlacement, wet = s.flags.world.sceneMaker?.water ?? [];
+          const mid = (t) => ({ x: t._source.x + t._source.width * d.size / 2, y: t._source.y + t._source.height * d.size / 2 });
+          for (let i = 0; i < 40 && (canvas.scene?.id !== s.id || !canvas.ready); i++) await window.__vt.sleep(250);
+          return { shown, here: canvas.scene?.id === s.id, tex: tex && [tex.width, tex.height], dims: [d.sceneX, d.sceneY, d.sceneWidth, d.sceneHeight, d.size, s.grid.type], walls: s.walls.size, doors: s.walls.filter((w) => w.door).length, open: s.walls.filter((w) => w.ds === 1).length,
+            tokens: s.tokens.map((t) => ({ name: t.name, deck: MalusVehicle.isDeck(t), at: mid(t), wet: wet.some((p) => eng.inPoly(mid(t), p.map(([x, y]) => ({ x, y })))) })) };
+        }, { id, src });
+        const lines = marks.walls.reduce((n, w) => n + w.line.length - 1, 0), doors = marks.walls.filter((w) => w.door).length, open = marks.walls.filter((w) => w.open).length;
+        check(got.here && got.shown === src.img && J(got.tex) === J([src.width, src.height]) && J(got.dims) === J([0, 0, src.width, src.height, src.grid, 1]), `8. ${id}: her picture is shown at its own size, on squares`, got);
+        check(got.walls === lines && got.doors === doors && got.open === open, `8. ${id}: ${lines} walls, ${doors} of them doors`, got);
+        const crew = got.tokens.filter((t) => !t.deck);
+        check(got.tokens.some((t) => t.deck) && crew.length >= 2 && !crew.some((t) => t.wet), `8. ${id}: her marker at the tiller, the party on her deck and nobody in the sea`, got.tokens);
+        const said = await SM({ action: "check" });
+        check(/nothing in a wrong place/.test(said), `8. ${id}: nobody on a wall or a gun`, said);
+        await inPage(async ({ w, h }) => { canvas.tokens.releaseAll(); canvas.walls.activate(); await canvas.animatePan({ x: w / 2, y: h / 2, scale: Math.min(window.innerWidth / w, window.innerHeight / h) * 0.98, duration: 0 }); await window.__vt.sleep(1500); return true; }, { w: src.width, h: src.height });
+        try {
+          const file = path.join(os.tmpdir(), `malus-deck-${id}.png`);
+          fs.writeFileSync(file, Buffer.from((await cdp(page, "Page.captureScreenshot", { format: "png" })).data, "base64"));
+          info(`8. look: ${file}`);
+        } catch (e) { info(`8. ${id}: no screenshot (${e.message})`); }
+        await inPage(() => { canvas.tokens.activate(); return true; });
       }
-      return [...new Set(out)];
-    }, null, 180000);
-    info(`8. ${maps.length} of them: ${maps.join("; ") || "none, so the river barge's deck stands in"}`);
+    } finally { await inPage(screenFor, { on: false }).catch(() => null); }
   });
 
   await step(9, "nothing of the sea's code failed in the table's window", async () => {

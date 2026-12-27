@@ -994,6 +994,713 @@
    }
   },
   {
+   "id": "ship-galleon",
+   "title": "Deck of a great ship (galleon)",
+   "source": {
+    "img": "assets/ship-maps/limithron/galleon-limithron-galleon-free-58x38.jpg",
+    "width": 4060,
+    "height": 2660,
+    "grid": 70
+   },
+   "kind": "battle",
+   "indoor": false,
+   "tags": [
+    "ship",
+    "galleon",
+    "greatship",
+    "warship",
+    "deck",
+    "sea",
+    "guns",
+    "hold",
+    "cabin",
+    "boat"
+   ],
+   "says": "A great three-masted warship at sea, her decks side by side: the open deck (second from the left, bow at the top) with forecastle, waist, quarterdeck, poop and wheel; right of it the captain's cabin over the great cabin, the forecastle room over the aft cabins, the gun deck with eighteen guns, and the hold with powder room and cells.",
+   "by": "Limithron (limithron.com), a free map",
+   "mood": "river",
+   "ways_in": [
+    {
+     "name": "over the port rail",
+     "at": [
+      1015,
+      1505
+     ]
+    },
+    {
+     "name": "over the starboard rail",
+     "at": [
+      1365,
+      1505
+     ]
+    },
+    {
+     "name": "down on the gun deck",
+     "at": [
+      3045,
+      1330
+     ]
+    },
+    {
+     "name": "down in the hold",
+     "at": [
+      3535,
+      1645
+     ]
+    }
+   ],
+   "spots": [
+    {
+     "name": "the wheel",
+     "at": [
+      1225,
+      2205
+     ]
+    },
+    {
+     "name": "on the forecastle",
+     "at": [
+      1155,
+      785
+     ]
+    },
+    {
+     "name": "on the poop deck",
+     "at": [
+      1085,
+      2065
+     ]
+    },
+    {
+     "name": "on the upper poop",
+     "at": [
+      1190,
+      2380
+     ]
+    },
+    {
+     "name": "by the mainmast",
+     "at": [
+      1190,
+      1505
+     ]
+    },
+    {
+     "name": "the stairs down to the gun deck, port",
+     "at": [
+      1085,
+      1435
+     ]
+    },
+    {
+     "name": "the stairs down to the gun deck, starboard",
+     "at": [
+      1295,
+      1435
+     ]
+    },
+    {
+     "name": "the gun deck by the stairs, port",
+     "at": [
+      2975,
+      1430
+     ]
+    },
+    {
+     "name": "the gun deck by the stairs, starboard",
+     "at": [
+      3185,
+      1430
+     ]
+    },
+    {
+     "name": "the hatch down to the hold",
+     "at": [
+      2975,
+      1155
+     ]
+    },
+    {
+     "name": "the hold under the hatch",
+     "at": [
+      3605,
+      1150
+     ]
+    },
+    {
+     "name": "the great cabin",
+     "at": [
+      1750,
+      2240
+     ]
+    },
+    {
+     "name": "the captain's cabin",
+     "at": [
+      1821,
+      1400
+     ]
+    },
+    {
+     "name": "the gun deck",
+     "at": [
+      3080,
+      1020
+     ]
+    },
+    {
+     "name": "the hold",
+     "at": [
+      3500,
+      1330
+     ]
+    },
+    {
+     "name": "the powder room",
+     "at": [
+      3712,
+      980
+     ]
+    }
+   ],
+   "marks": {
+    "rooms": [
+     {"name": "the forecastle room", "at": [2520, 980]},
+     {"name": "the passage to the aft cabins", "at": [2450, 1820]},
+     {"name": "the chart room", "at": [2450, 2190]},
+     {"name": "the officers' cabins", "at": [1821, 1890]},
+     {"name": "the great cabin", "at": [1750, 2240]},
+     {"name": "the captain's cabin", "at": [1821, 1400]},
+     {"name": "the gun deck", "at": [3080, 1020]},
+     {"name": "the carpenter's room", "at": [3080, 770]},
+     {"name": "the hold", "at": [3500, 1330]},
+     {"name": "the powder room", "at": [3712, 980]},
+     {"name": "the after hold", "at": [3712, 2075]},
+     {"name": "the sack store", "at": [3712, 1960]},
+     {"name": "the closed bow locker", "at": [3712, 830]},
+     {"name": "the port cell", "at": [3640, 1755]},
+     {"name": "the starboard cell", "at": [3785, 1755]},
+     {"name": "the balcony", "at": [1821, 2415]},
+     {"name": "the port fore cabin", "at": [2315, 1690]},
+     {"name": "the port middle cabin", "at": [2342, 1830]},
+     {"name": "the port aft cabin", "at": [2352, 1965]},
+     {"name": "the starboard fore cabin", "at": [2590, 1690]},
+     {"name": "the starboard middle cabin", "at": [2565, 1830]},
+     {"name": "the starboard aft cabin", "at": [2553, 1965]}
+    ],
+    "areas": [
+     {"name": "the forecastle", "poly": [[1040, 703], [1342, 703], [1367, 760], [1396, 900], [1396, 1050], [977, 1050], [984, 900], [1013, 760]]},
+     {"name": "the waist", "poly": [[977, 1050], [1396, 1050], [1399, 1300], [1390, 1400], [1393, 1612], [988, 1612], [991, 1400], [981, 1300]]},
+     {"name": "the quarterdeck", "poly": [[988, 1612], [1393, 1612], [1386, 1650], [1373, 1750], [1370, 1828], [1013, 1828], [1011, 1750], [991, 1650]]},
+     {"name": "the poop deck", "poly": [[1013, 1828], [1370, 1828], [1341, 2000], [1290, 2200], [1305, 2243], [1077, 2243], [1086, 2200], [1045, 2000]]},
+     {"name": "the upper poop", "poly": [[1077, 2243], [1305, 2243], [1277, 2400], [1244, 2540], [1136, 2540], [1104, 2400]]}
+    ],
+    "solid": [
+     {"name": "the drawing of her under sail", "poly": [[0, 0], [770, 0], [770, 2660], [0, 2660]]},
+     {"name": "the sea", "poly": [[770, 0], [1590, 0], [1590, 2660], [770, 2660], [770, 1050], [977, 1050], [984, 900], [1013, 760], [1040, 703], [1342, 703], [1367, 760], [1396, 900], [1396, 1050], [1399, 1300], [1390, 1400], [1393, 1600], [1386, 1650], [1373, 1750], [1370, 1850], [1341, 2000], [1290, 2200], [1309, 2250], [1277, 2400], [1244, 2540], [1136, 2540], [1104, 2400], [1074, 2250], [1086, 2200], [1045, 2000], [1013, 1850], [1011, 1750], [991, 1650], [988, 1600], [991, 1400], [981, 1300], [977, 1050], [770, 1050]]},
+     {"name": "outside the ship", "poly": [[1590, 0], [2120, 0], [2120, 1680], [1590, 1680], [1590, 1258], [1699, 1258], [1944, 1258], [1930, 1331], [1912, 1397], [1892, 1467], [1876, 1536], [1766, 1536], [1750, 1467], [1731, 1398], [1715, 1331], [1699, 1258], [1590, 1258]]},
+     {"name": "outside the ship", "poly": [[1590, 1680], [2120, 1680], [2120, 2660], [1590, 2660], [1590, 2453], [1609, 2453], [1609, 2104], [1701, 2100], [1627, 1825], [1773, 1825], [1795, 1810], [1848, 1810], [1871, 1825], [2011, 1825], [1942, 2100], [2031, 2104], [2031, 2453], [1609, 2453], [1590, 2453]]},
+     {"name": "outside the ship", "poly": [[2120, 0], [2740, 0], [2740, 1330], [2120, 1330], [2120, 1047], [2240, 1047], [2246, 905], [2265, 790], [2302, 701], [2603, 701], [2640, 790], [2661, 925], [2669, 1047], [2240, 1047], [2120, 1047]]},
+     {"name": "outside the ship", "poly": [[2120, 1330], [2740, 1330], [2740, 2660], [2120, 2660], [2120, 1612], [2238, 1612], [2663, 1612], [2632, 1750], [2600, 1890], [2573, 2030], [2517, 2305], [2388, 2305], [2330, 2030], [2303, 1890], [2271, 1750], [2238, 1612], [2120, 1612]]},
+     {"name": "outside the ship", "poly": [[2740, 0], [3400, 0], [3400, 2660], [2740, 2660], [2740, 1000], [2814, 1000], [2835, 900], [2852, 850], [2901, 750], [2930, 693], [3232, 693], [3256, 750], [3306, 850], [3328, 900], [3348, 1000], [3341, 1350], [3338, 1700], [3300, 1900], [3259, 2100], [3218, 2230], [3197, 2248], [2971, 2248], [2951, 2230], [2908, 2100], [2864, 1900], [2825, 1700], [2822, 1350], [2814, 1000], [2740, 1000]]},
+     {"name": "outside the ship", "poly": [[3400, 0], [4060, 0], [4060, 2660], [3400, 2660], [3400, 1592], [3445, 1592], [3445, 998], [3476, 900], [3566, 800], [3712, 732], [3858, 800], [3948, 900], [3978, 998], [3978, 1592], [3968, 1699], [3931, 1845], [3878, 2000], [3829, 2125], [3596, 2125], [3547, 2000], [3493, 1845], [3457, 1699], [3445, 1592], [3400, 1592]]},
+     {"name": "a mast", "poly": [[1169, 854], [1213, 854], [1213, 898], [1169, 898]]},
+     {"name": "a mast", "poly": [[1170, 1423], [1214, 1423], [1214, 1467], [1170, 1467]]},
+     {"name": "a mast", "poly": [[1169, 1938], [1213, 1938], [1213, 1982], [1169, 1982]]},
+     {"name": "a mast", "poly": [[2429, 855], [2473, 855], [2473, 899], [2429, 899]]},
+     {"name": "a mast", "poly": [[2428, 1933], [2472, 1933], [2472, 1977], [2428, 1977]]},
+     {"name": "a mast", "poly": [[1799, 1942], [1843, 1942], [1843, 1986], [1799, 1986]]},
+     {"name": "a mast", "poly": [[3058, 858], [3102, 858], [3102, 902], [3058, 902]]},
+     {"name": "a mast", "poly": [[3059, 1424], [3103, 1424], [3103, 1468], [3059, 1468]]},
+     {"name": "a mast", "poly": [[3059, 1938], [3103, 1938], [3103, 1982], [3059, 1982]]},
+     {"name": "a mast", "poly": [[3692, 854], [3736, 854], [3736, 898], [3692, 898]]},
+     {"name": "a mast", "poly": [[3690, 1424], [3734, 1424], [3734, 1468], [3690, 1468]]},
+     {"name": "the wheel", "poly": [[1140, 2079], [1248, 2079], [1248, 2111], [1140, 2111]]},
+     {"name": "the capstan", "poly": [[1152, 1090], [1218, 1090], [1218, 1156], [1152, 1156]]},
+     {"name": "the ship's boats", "poly": [[1113, 1180], [1275, 1180], [1275, 1386], [1113, 1386]]},
+     {"name": "the capstan", "poly": [[3050, 1088], [3116, 1088], [3116, 1154], [3050, 1154]]},
+     {"name": "the tiller", "poly": [[3072, 2055], [3090, 2055], [3090, 2228], [3072, 2228]]},
+     {"name": "the galley fire", "poly": [[3025, 1696], [3143, 1696], [3143, 1808], [3025, 1808]]},
+     {"name": "the store rooms", "poly": [[3010, 1469], [3150, 1469], [3150, 1610], [3010, 1610]]},
+     {"name": "the table in the great cabin", "poly": [[1789, 2152], [1851, 2152], [1851, 2333], [1789, 2333]]},
+     {"name": "the barrels in the hold", "poly": [[3569, 1190], [3854, 1190], [3854, 1611], [3569, 1611]]},
+     {"name": "a gun", "poly": [[1003, 850], [1083, 850], [1083, 882], [1003, 882]]},
+     {"name": "a gun", "poly": [[1306, 850], [1386, 850], [1386, 882], [1306, 882]]},
+     {"name": "a gun", "poly": [[987, 1207], [1067, 1207], [1067, 1239], [987, 1239]]},
+     {"name": "a gun", "poly": [[1317, 1207], [1397, 1207], [1397, 1239], [1317, 1239]]},
+     {"name": "a gun", "poly": [[993, 1362], [1073, 1362], [1073, 1394], [993, 1394]]},
+     {"name": "a gun", "poly": [[1316, 1362], [1396, 1362], [1396, 1394], [1316, 1394]]},
+     {"name": "a gun", "poly": [[1001, 1659], [1081, 1659], [1081, 1691], [1001, 1691]]},
+     {"name": "a gun", "poly": [[1308, 1659], [1388, 1659], [1388, 1691], [1308, 1691]]},
+     {"name": "a gun", "poly": [[1030, 1909], [1110, 1909], [1110, 1941], [1030, 1941]]},
+     {"name": "a gun", "poly": [[1267, 1909], [1347, 1909], [1347, 1941], [1267, 1941]]},
+     {"name": "a gun", "poly": [[2258, 786], [2338, 786], [2338, 818], [2258, 818]]},
+     {"name": "a gun", "poly": [[2559, 784], [2639, 784], [2639, 816], [2559, 816]]},
+     {"name": "a gun", "poly": [[2246, 933], [2320, 933], [2320, 965], [2246, 965]]},
+     {"name": "a gun", "poly": [[2581, 936], [2661, 936], [2661, 968], [2581, 968]]},
+     {"name": "a gun", "poly": [[2832, 914], [2922, 914], [2922, 946], [2832, 946]]},
+     {"name": "a gun", "poly": [[3238, 914], [3328, 914], [3328, 946], [3238, 946]]},
+     {"name": "a gun", "poly": [[2819, 1073], [2909, 1073], [2909, 1105], [2819, 1105]]},
+     {"name": "a gun", "poly": [[3251, 1073], [3341, 1073], [3341, 1105], [3251, 1105]]},
+     {"name": "a gun", "poly": [[2824, 1201], [2914, 1201], [2914, 1233], [2824, 1233]]},
+     {"name": "a gun", "poly": [[3248, 1201], [3338, 1201], [3338, 1233], [3248, 1233]]},
+     {"name": "a gun", "poly": [[2828, 1343], [2918, 1343], [2918, 1375], [2828, 1375]]},
+     {"name": "a gun", "poly": [[3245, 1343], [3335, 1343], [3335, 1375], [3245, 1375]]},
+     {"name": "a gun", "poly": [[2829, 1492], [2919, 1492], [2919, 1524], [2829, 1524]]},
+     {"name": "a gun", "poly": [[3241, 1492], [3331, 1492], [3331, 1524], [3241, 1524]]},
+     {"name": "a gun", "poly": [[2829, 1609], [2919, 1609], [2919, 1641], [2829, 1641]]},
+     {"name": "a gun", "poly": [[3239, 1609], [3329, 1609], [3329, 1641], [3239, 1641]]},
+     {"name": "a gun", "poly": [[2842, 1754], [2932, 1754], [2932, 1786], [2842, 1786]]},
+     {"name": "a gun", "poly": [[3230, 1754], [3320, 1754], [3320, 1786], [3230, 1786]]},
+     {"name": "a gun", "poly": [[2869, 1907], [2959, 1907], [2959, 1939], [2869, 1939]]},
+     {"name": "a gun", "poly": [[3204, 1907], [3294, 1907], [3294, 1939], [3204, 1939]]},
+     {"name": "a gun", "poly": [[2904, 2046], [2994, 2046], [2994, 2078], [2904, 2078]]},
+     {"name": "a gun", "poly": [[3166, 2046], [3256, 2046], [3256, 2078], [3166, 2078]]}
+    ],
+    "walls": [
+     {"low": true, "name": "the forecastle's edge", "line": [[1050, 1050], [1334, 1050]]},
+     {"low": true, "name": "the quarterdeck's edge", "line": [[1050, 1611], [1332, 1611]]},
+     {"low": true, "name": "the poop's edge", "line": [[1082, 1826], [1297, 1826]]},
+     {"low": true, "name": "the upper poop's edge", "line": [[1121, 2243], [1259, 2243]]},
+     {"line": [[2479, 701], [2603, 701], [2640, 790], [2661, 925], [2669, 1047], [2506, 1047]]},
+     {"line": [[2396, 1047], [2240, 1047], [2246, 905], [2265, 790], [2302, 701], [2423, 701]]},
+     {"door": true, "name": "the door to the beak", "line": [[2423, 701], [2479, 701]]},
+     {"door": true, "name": "the forecastle doors", "line": [[2396, 1047], [2506, 1047]]},
+     {"line": [[2562, 1612], [2663, 1612], [2632, 1750], [2600, 1890], [2573, 2030], [2517, 2305], [2388, 2305], [2330, 2030], [2303, 1890], [2271, 1750], [2238, 1612], [2339, 1612]]},
+     {"line": [[2400, 1612], [2501, 1612]]},
+     {"door": true, "open": true, "name": "the doorway from the waist, port", "line": [[2339, 1612], [2400, 1612]]},
+     {"door": true, "open": true, "name": "the doorway from the waist, starboard", "line": [[2501, 1612], [2562, 1612]]},
+     {"line": [[2339, 1612], [2365, 1698]]},
+     {"door": true, "name": "the port fore cabin's door", "line": [[2365, 1698], [2374, 1728]]},
+     {"line": [[2374, 1728], [2381, 1750], [2381, 1769]]},
+     {"door": true, "name": "the port middle cabin's door", "line": [[2381, 1769], [2381, 1799]]},
+     {"line": [[2381, 1799], [2381, 1910]]},
+     {"door": true, "name": "the port aft cabin's door", "line": [[2381, 1910], [2381, 1937]]},
+     {"line": [[2381, 1937], [2381, 2030]]},
+     {"line": [[2562, 1612], [2536, 1698]]},
+     {"door": true, "name": "the starboard fore cabin's door", "line": [[2536, 1698], [2527, 1728]]},
+     {"line": [[2527, 1728], [2520, 1750], [2520, 1769]]},
+     {"door": true, "name": "the starboard middle cabin's door", "line": [[2520, 1769], [2520, 1799]]},
+     {"line": [[2520, 1799], [2520, 1910]]},
+     {"door": true, "name": "the starboard aft cabin's door", "line": [[2520, 1910], [2520, 1937]]},
+     {"line": [[2520, 1937], [2520, 2030]]},
+     {"line": [[2271, 1750], [2381, 1750]]},
+     {"line": [[2520, 1750], [2632, 1750]]},
+     {"line": [[2303, 1890], [2381, 1890]]},
+     {"line": [[2520, 1890], [2600, 1890]]},
+     {"line": [[2330, 2030], [2420, 2030]]},
+     {"door": true, "name": "the chart room's doors", "line": [[2420, 2030], [2482, 2030]]},
+     {"line": [[2482, 2030], [2573, 2030]]},
+     {"line": [[1799, 1810], [1795, 1810], [1773, 1825], [1627, 1825], [1701, 2100], [1705, 2124]]},
+     {"door": true, "name": "the officers' door", "line": [[1799, 1810], [1844, 1810]]},
+     {"line": [[1844, 1810], [1848, 1810], [1871, 1825], [2011, 1825], [1942, 2100], [1938, 2124]]},
+     {"door": true, "name": "the balcony door, port", "line": [[1705, 2124], [1711, 2164]]},
+     {"door": true, "name": "the balcony door, starboard", "line": [[1938, 2124], [1931, 2164]]},
+     {"line": [[1711, 2164], [1746, 2376], [1895, 2376], [1931, 2164]]},
+     {"line": [[1701, 2100], [1792, 2100]]},
+     {"door": true, "name": "the great cabin's door", "line": [[1792, 2100], [1852, 2100]]},
+     {"line": [[1852, 2100], [1942, 2100]]},
+     {"line": [[1663, 1960], [1771, 1960]]},
+     {"line": [[1873, 1960], [1977, 1960]]},
+     {"curtain": true, "name": "a curtain", "line": [[1771, 1825], [1771, 2100]]},
+     {"curtain": true, "name": "a curtain", "line": [[1873, 1825], [1873, 2100]]},
+     {"low": true, "name": "the balcony's rail", "line": [[1701, 2104], [1609, 2104], [1609, 2453], [2031, 2453], [2031, 2104], [1942, 2104]]},
+     {"line": [[1930, 1331], [1912, 1397], [1892, 1467], [1876, 1536], [1766, 1536], [1750, 1467], [1731, 1398], [1715, 1331], [1699, 1258], [1795, 1258]]},
+     {"door": true, "name": "the captain's door", "line": [[1795, 1258], [1846, 1258]]},
+     {"line": [[1846, 1258], [1944, 1258], [1930, 1331]]},
+     {"line": [[2930, 693], [3232, 693], [3256, 750], [3306, 850], [3328, 900], [3348, 1000], [3341, 1350], [3338, 1700], [3300, 1900], [3259, 2100], [3218, 2230], [3197, 2248], [2971, 2248], [2951, 2230], [2908, 2100], [2864, 1900], [2825, 1700], [2822, 1350], [2814, 1000], [2835, 900], [2852, 850], [2901, 750], [2930, 693]]},
+     {"line": [[2857, 840], [3156, 840]]},
+     {"door": true, "name": "the carpenter's door", "line": [[3156, 840], [3215, 840]]},
+     {"line": [[3215, 840], [3301, 840]]},
+     {"line": [[3712, 732], [3858, 800], [3948, 900], [3978, 998], [3978, 1592], [3968, 1699], [3931, 1845], [3878, 2000], [3829, 2125], [3596, 2125], [3547, 2000], [3493, 1845], [3457, 1699], [3445, 1592], [3445, 998], [3476, 900], [3566, 800], [3712, 732]]},
+     {"line": [[3685, 1054], [3566, 1054], [3566, 908], [3857, 908], [3857, 1054], [3749, 1054]]},
+     {"door": true, "name": "the powder room's door", "line": [[3685, 1054], [3749, 1054]]},
+     {"line": [[3525, 858], [3566, 908]]},
+     {"line": [[3890, 854], [3857, 908]]},
+     {"line": [[3458, 1680], [3514, 1680]]},
+     {"door": true, "name": "the after hold's door, port", "line": [[3514, 1680], [3555, 1680]]},
+     {"line": [[3555, 1680], [3866, 1680]]},
+     {"door": true, "name": "the after hold's door, starboard", "line": [[3866, 1680], [3905, 1680]]},
+     {"line": [[3905, 1680], [3969, 1680]]},
+     {"low": true, "name": "the bars", "line": [[3651, 1821], [3572, 1821], [3572, 1687], [3850, 1687], [3850, 1821], [3771, 1821]]},
+     {"low": true, "name": "the bars", "line": [[3712, 1687], [3712, 1821]]},
+     {"low": true, "name": "the bars", "line": [[3703, 1821], [3726, 1821]]},
+     {"door": true, "low": true, "name": "a cell door", "line": [[3651, 1821], [3703, 1821]]},
+     {"door": true, "low": true, "name": "a cell door", "line": [[3726, 1821], [3771, 1821]]},
+     {"line": [[3656, 1888], [3637, 1888], [3637, 2032], [3783, 2032], [3783, 1888], [3694, 1888]]},
+     {"door": true, "name": "the sack store's door", "line": [[3656, 1888], [3694, 1888]]}
+    ],
+    "spots": [
+     {"name": "the port fore bunk", "at": [1715, 1895], "kind": "bed"},
+     {"name": "the port aft bunk", "at": [1715, 1995], "kind": "bed"},
+     {"name": "the starboard fore bunk", "at": [1927, 1895], "kind": "bed"},
+     {"name": "the starboard aft bunk", "at": [1917, 2035], "kind": "bed"},
+     {"name": "the wheel", "at": [1225, 2205], "kind": "tiller", "cap": 1},
+     {"name": "on the forecastle", "at": [1155, 785], "kind": "high-ground", "cap": 3},
+     {"name": "on the poop deck", "at": [1085, 2065], "kind": "high-ground", "cap": 2},
+     {"name": "on the upper poop", "at": [1190, 2380], "kind": "high-ground", "cap": 2},
+     {"name": "by the mainmast", "at": [1190, 1505], "cap": 2},
+     {"name": "the stairs down to the gun deck, port", "at": [1085, 1435], "kind": "stair"},
+     {"name": "the stairs down to the gun deck, starboard", "at": [1295, 1435], "kind": "stair"},
+     {"name": "the gun deck by the stairs, port", "at": [2975, 1430], "kind": "stair"},
+     {"name": "the gun deck by the stairs, starboard", "at": [3185, 1430], "kind": "stair"},
+     {"name": "the hatch down to the hold", "at": [2975, 1155], "kind": "stair"},
+     {"name": "the hold under the hatch", "at": [3605, 1150], "kind": "stair"}
+    ]
+   }
+  },
+  {
+   "id": "ship-galley",
+   "title": "Deck of a war galley",
+   "source": {
+    "img": "assets/ship-maps/limithron/galley-galley-squaresails-26x37-free.jpg",
+    "width": 3640,
+    "height": 5180,
+    "grid": 140
+   },
+   "kind": "battle",
+   "indoor": false,
+   "tags": [
+    "ship",
+    "galley",
+    "wargalley",
+    "wolfship",
+    "warship",
+    "deck",
+    "sea",
+    "oars",
+    "ram",
+    "boat"
+   ],
+   "says": "A war galley at sea, bow and ram at the top: a small bow deck with two great crossbows, eighteen rowing benches a side along an open well (a lower floor, six short ladders) with the mast in it, and steps up to the stern deck. A see-through sail hangs over the middle.",
+   "by": "Limithron (limithron.com), a free map",
+   "mood": "river",
+   "ways_in": [
+    {
+     "name": "over the port side",
+     "at": [
+      1610,
+      1190
+     ]
+    },
+    {
+     "name": "over the starboard side",
+     "at": [
+      2030,
+      1190
+     ]
+    },
+    {
+     "name": "the stern steps",
+     "at": [
+      1610,
+      3780
+     ]
+    }
+   ],
+   "spots": [
+    {
+     "name": "the rudder",
+     "at": [
+      1890,
+      4270
+     ]
+    },
+    {
+     "name": "on the stern deck",
+     "at": [
+      1610,
+      4130
+     ]
+    },
+    {
+     "name": "on the bow deck",
+     "at": [
+      1820,
+      1050
+     ]
+    },
+    {
+     "name": "by the mast",
+     "at": [
+      1890,
+      2520
+     ]
+    },
+    {
+     "name": "the well",
+     "at": [
+      1750,
+      2030
+     ]
+    }
+   ],
+   "marks": {
+    "rooms": [
+     {"name": "the well", "at": [1750, 2030]}
+    ],
+    "areas": [
+     {"name": "the bow deck", "poly": [[1818, 733], [1929, 825], [2021, 917], [2106, 998], [2155, 1067], [2177, 1105], [1460, 1105], [1477, 1067], [1511, 1013], [1577, 937], [1669, 856]]},
+     {"name": "the stern deck", "poly": [[1537, 3921], [2100, 3921], [2100, 4361], [1537, 4361]]},
+     {"name": "the well", "poly": [[1657, 1242], [1974, 1242], [1974, 3665], [1657, 3665]]},
+     {"name": "the port rowing benches", "poly": [[1383, 1310], [1657, 1310], [1657, 3720], [1383, 3720]]},
+     {"name": "the starboard rowing benches", "poly": [[1974, 1310], [2251, 1310], [2251, 3720], [1974, 3720]]},
+     {"name": "the main deck", "poly": [[1383, 1105], [2251, 1105], [2251, 3921], [1383, 3921]]}
+    ],
+    "solid": [
+     {"name": "the sea", "poly": [[0, 0], [3640, 0], [3640, 5180], [0, 5180], [0, 3944], [1383, 3944], [1383, 1105], [1460, 1105], [1477, 1067], [1511, 1013], [1577, 937], [1669, 856], [1818, 733], [1929, 825], [2021, 917], [2106, 998], [2155, 1067], [2177, 1105], [2251, 1105], [2251, 3944], [2100, 3944], [2100, 4299], [2123, 4299], [2123, 4361], [1511, 4361], [1511, 4299], [1537, 4299], [1537, 3944], [1383, 3944], [0, 3944]]},
+     {"name": "the mast", "poly": [[1777, 2342], [1859, 2342], [1859, 2424], [1777, 2424]]},
+     {"name": "a great crossbow", "poly": [[1642, 943], [1702, 943], [1702, 1003], [1642, 1003]]},
+     {"name": "a great crossbow", "poly": [[1918, 943], [1978, 943], [1978, 1003], [1918, 1003]]},
+     {"name": "the captain's chair", "poly": [[1779, 4136], [1855, 4136], [1855, 4212], [1779, 4212]]}
+    ],
+    "walls": [
+     {"low": true, "name": "the edge of the well", "line": [[1657, 1242], [1657, 1322]]},
+     {"low": true, "name": "the edge of the well", "line": [[1657, 1482], [1657, 2300]]},
+     {"low": true, "name": "the edge of the well", "line": [[1657, 2460], [1657, 3140]]},
+     {"low": true, "name": "the edge of the well", "line": [[1657, 3300], [1657, 3665]]},
+     {"low": true, "name": "the edge of the well", "line": [[1974, 1242], [1974, 1322]]},
+     {"low": true, "name": "the edge of the well", "line": [[1974, 1482], [1974, 2300]]},
+     {"low": true, "name": "the edge of the well", "line": [[1974, 2460], [1974, 3140]]},
+     {"low": true, "name": "the edge of the well", "line": [[1974, 3300], [1974, 3665]]},
+     {"low": true, "name": "the edge of the well", "line": [[1657, 1242], [1974, 1242]]},
+     {"low": true, "name": "the edge of the well", "line": [[1657, 3665], [1974, 3665]]},
+     {"low": true, "name": "the stern deck's edge", "line": [[1383, 3921], [1564, 3921]]},
+     {"low": true, "name": "the stern deck's edge", "line": [[1676, 3921], [1958, 3921]]},
+     {"low": true, "name": "the stern deck's edge", "line": [[2069, 3921], [2251, 3921]]}
+    ],
+    "spots": [
+     {"name": "the rudder", "at": [1890, 4270], "kind": "tiller", "cap": 1},
+     {"name": "on the stern deck", "at": [1610, 4130], "kind": "high-ground", "cap": 3},
+     {"name": "on the bow deck", "at": [1820, 1050], "kind": "high-ground", "cap": 2},
+     {"name": "by the mast", "at": [1890, 2520], "cap": 2}
+    ]
+   }
+  },
+  {
+   "id": "ship-tartane",
+   "title": "Deck of a small trading ship",
+   "source": {
+    "img": "assets/ship-maps/limithron/tartane-limithron-tartane-60x31-free.jpg",
+    "width": 4200,
+    "height": 2170,
+    "grid": 70
+   },
+   "kind": "battle",
+   "indoor": false,
+   "tags": [
+    "ship",
+    "trader",
+    "merchant",
+    "cog",
+    "caravel",
+    "xebec",
+    "dhow",
+    "tartane",
+    "deck",
+    "sea",
+    "hold",
+    "boat"
+   ],
+   "says": "A small one-masted trading ship at sea, her decks side by side, bow at the top: under sail on the left, her open deck in the middle (six light guns, a mast, a hooded stair, the tiller at the stern), her hold with a stern cabin on the right.",
+   "by": "Limithron (limithron.com), a free map",
+   "mood": "river",
+   "ways_in": [
+    {
+     "name": "over the port side",
+     "at": [
+      2065,
+      1190
+     ]
+    },
+    {
+     "name": "over the starboard side",
+     "at": [
+      2205,
+      1190
+     ]
+    },
+    {
+     "name": "down in the hold",
+     "at": [
+      3465,
+      1225
+     ]
+    }
+   ],
+   "spots": [
+    {
+     "name": "the tiller",
+     "at": [
+      2205,
+      1435
+     ]
+    },
+    {
+     "name": "on the foredeck",
+     "at": [
+      2135,
+      805
+     ]
+    },
+    {
+     "name": "the hooded stair to the cabin",
+     "at": [
+      2135,
+      1295
+     ]
+    },
+    {
+     "name": "the hold under the grating",
+     "at": [
+      3535,
+      1225
+     ]
+    },
+    {
+     "name": "the hold",
+     "at": [
+      3500,
+      1045
+     ]
+    },
+    {
+     "name": "the stern cabin",
+     "at": [
+      3535,
+      1470
+     ]
+    }
+   ],
+   "marks": {
+    "rooms": [
+     {"name": "the hold", "at": [3500, 1045]},
+     {"name": "the stern cabin", "at": [3535, 1470]}
+    ],
+    "areas": [
+     {"name": "the foredeck", "poly": [[2135, 681], [2164, 693], [2195, 737], [2230, 840], [2244, 930], [2027, 930], [2042, 840], [2078, 737], [2106, 695]]},
+     {"name": "the stern", "poly": [[2021, 1396], [2250, 1396], [2231, 1500], [2203, 1600], [2184, 1650], [2135, 1659], [2089, 1650], [2069, 1600], [2042, 1500]]},
+     {"name": "the deck", "poly": [[2027, 930], [2244, 930], [2257, 1150], [2250, 1396], [2021, 1396], [2014, 1150]]}
+    ],
+    "solid": [
+     {"name": "the drawing of her under sail", "poly": [[0, 0], [1190, 0], [1190, 2170], [0, 2170]]},
+     {"name": "the sea", "poly": [[1190, 0], [2900, 0], [2900, 2170], [1190, 2170], [1190, 1150], [2014, 1150], [2021, 971], [2042, 840], [2078, 737], [2106, 695], [2135, 681], [2164, 693], [2195, 737], [2230, 840], [2250, 971], [2257, 1150], [2250, 1400], [2231, 1500], [2203, 1600], [2184, 1650], [2135, 1659], [2089, 1650], [2069, 1600], [2042, 1500], [2021, 1400], [2014, 1150], [1190, 1150]]},
+     {"name": "outside the ship", "poly": [[2900, 0], [4200, 0], [4200, 2170], [2900, 2170], [2900, 1149], [3414, 1149], [3424, 962], [3439, 890], [3475, 841], [3536, 810], [3595, 841], [3631, 890], [3649, 962], [3656, 1149], [3650, 1400], [3636, 1471], [3620, 1535], [3450, 1535], [3435, 1471], [3421, 1400], [3414, 1149], [2900, 1149]]},
+     {"name": "the mast", "poly": [[2119, 1124], [2151, 1124], [2151, 1156], [2119, 1156]]},
+     {"name": "the mast", "poly": [[3520, 1124], [3552, 1124], [3552, 1156], [3520, 1156]]},
+     {"name": "the hooded stair", "poly": [[2099, 1385], [2176, 1385], [2176, 1451], [2099, 1451]]},
+     {"name": "the tiller", "poly": [[2128, 1467], [2142, 1467], [2142, 1535], [2128, 1535]]},
+     {"name": "an opening over the water", "poly": [[2104, 1545], [2168, 1545], [2168, 1581], [2104, 1581]]},
+     {"name": "a gun", "poly": [[2009, 860], [2059, 860], [2059, 884], [2009, 884]]},
+     {"name": "a gun", "poly": [[2212, 860], [2262, 860], [2262, 884], [2212, 884]]},
+     {"name": "a gun", "poly": [[1990, 1072], [2040, 1072], [2040, 1096], [1990, 1096]]},
+     {"name": "a gun", "poly": [[2222, 1072], [2272, 1072], [2272, 1096], [2222, 1096]]},
+     {"name": "a gun", "poly": [[1987, 1278], [2037, 1278], [2037, 1302], [1987, 1302]]},
+     {"name": "a gun", "poly": [[2225, 1278], [2275, 1278], [2275, 1302], [2225, 1302]]}
+    ],
+    "walls": [
+     {"line": [[3536, 810], [3595, 841], [3631, 890], [3649, 962], [3656, 1149], [3650, 1400], [3636, 1471], [3620, 1535], [3450, 1535], [3435, 1471], [3421, 1400], [3414, 1149], [3424, 962], [3439, 890], [3475, 841], [3536, 810]]},
+     {"line": [[3421, 1397], [3497, 1397]]},
+     {"door": true, "name": "the cabin doors", "line": [[3497, 1397], [3575, 1397]]},
+     {"line": [[3575, 1397], [3650, 1397]]}
+    ],
+    "spots": [
+     {"name": "the tiller", "at": [2205, 1435], "kind": "tiller", "cap": 1},
+     {"name": "on the foredeck", "at": [2135, 805], "kind": "high-ground", "cap": 2},
+     {"name": "the hooded stair to the cabin", "at": [2135, 1295], "kind": "stair"},
+     {"name": "the hold under the grating", "at": [3535, 1225], "kind": "stair"}
+    ]
+   }
+  },
+  {
+   "id": "ship-longship",
+   "title": "Deck of a longship",
+   "source": {
+    "img": "assets/ship-maps/limithron/longship-limithron-longship-atsea-25x25-nogrid.jpg",
+    "width": 3500,
+    "height": 3500,
+    "grid": 140,
+    "lines": true
+   },
+   "kind": "battle",
+   "indoor": false,
+   "tags": [
+    "ship",
+    "longship",
+    "norse",
+    "norscan",
+    "viking",
+    "knarr",
+    "raider",
+    "deck",
+    "sea",
+    "oars",
+    "boat"
+   ],
+   "says": "A Norse longship at sea, bow at the top: one long open deck with fourteen benches a side, shields along both rails, the mast in the middle under a see-through sail, open water all round.",
+   "by": "Limithron (limithron.com), a free map",
+   "mood": "river",
+   "ways_in": [
+    {
+     "name": "over the port side",
+     "at": [
+      1610,
+      1890
+     ]
+    },
+    {
+     "name": "over the starboard side",
+     "at": [
+      1890,
+      1890
+     ]
+    }
+   ],
+   "spots": [
+    {
+     "name": "the steering oar",
+     "at": [
+      1750,
+      2590
+     ]
+    },
+    {
+     "name": "in the bow",
+     "at": [
+      1750,
+      770
+     ]
+    },
+    {
+     "name": "by the mast",
+     "at": [
+      1750,
+      1470
+     ]
+    }
+   ],
+   "marks": {
+    "rooms": [],
+    "areas": [
+     {"name": "the bow", "poly": [[1750, 420], [1780, 551], [1823, 632], [1890, 763], [1610, 763], [1677, 632], [1720, 551]]},
+     {"name": "the stern", "poly": [[1897, 2584], [1858, 2705], [1815, 2825], [1774, 2980], [1750, 3088], [1726, 2980], [1685, 2825], [1642, 2705], [1603, 2584]]},
+     {"name": "the deck between the benches", "poly": [[1890, 763], [1939, 911], [1969, 1052], [1984, 1208], [1991, 1487], [1991, 1911], [1978, 2179], [1957, 2316], [1897, 2584], [1603, 2584], [1543, 2316], [1522, 2179], [1509, 1911], [1509, 1487], [1516, 1208], [1531, 1052], [1561, 911], [1610, 763]]}
+    ],
+    "solid": [
+     {"name": "the sea", "poly": [[0, 0], [3500, 0], [3500, 3500], [0, 3500], [0, 1911], [1509, 1911], [1509, 1487], [1516, 1208], [1531, 1052], [1561, 911], [1610, 763], [1677, 632], [1720, 551], [1750, 420], [1780, 551], [1823, 632], [1890, 763], [1939, 911], [1969, 1052], [1984, 1208], [1991, 1487], [1991, 1911], [1978, 2179], [1957, 2316], [1897, 2584], [1858, 2705], [1815, 2825], [1774, 2980], [1750, 3088], [1726, 2980], [1685, 2825], [1642, 2705], [1603, 2584], [1543, 2316], [1522, 2179], [1509, 1911], [0, 1911]]},
+     {"name": "the mast block", "poly": [[1713, 1628], [1787, 1628], [1787, 1914], [1713, 1914]]},
+     {"name": "a rack of spars", "poly": [[1718, 1185], [1778, 1185], [1778, 1245], [1718, 1245]]},
+     {"name": "a rack of spars", "poly": [[1718, 2131], [1778, 2131], [1778, 2191], [1718, 2191]]}
+    ],
+    "walls": [],
+    "spots": [
+     {"name": "the steering oar", "at": [1750, 2590], "kind": "tiller", "cap": 1},
+     {"name": "in the bow", "at": [1750, 770], "kind": "high-ground", "cap": 1},
+     {"name": "by the mast", "at": [1750, 1470], "cap": 2}
+    ]
+   }
+  },
+  {
    "id": "river-ambush",
    "title": "Barge on a wooded river",
    "source": {
