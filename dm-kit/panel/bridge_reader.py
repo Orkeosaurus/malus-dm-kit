@@ -225,7 +225,7 @@ class ReaderPart:
                 text = ""
                 self.turn_outcome = "handback"
         if text and not ev.get("is_error"):
-            text = self._keep_private(text)    # a whisper's answer without a block stays private
+            text = self._keep_private(text, raw)   # a whisper's answer without a block stays private
             text = self._take_whispers(text)   # private notes never reach the table
             text = self._take_table(text)
             if W.is_quiet_reply(text):         # "> (quiet)": the DM chose to say nothing

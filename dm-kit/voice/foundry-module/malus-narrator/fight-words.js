@@ -119,6 +119,9 @@ export function damageLine(f) {
 // The line for a cart or coach driven at someone (vehicle-wreck.js, #131). f: {round, next}
 export const runDownLine = (text, f) => `${TAG} ${text} ${roundText(f)}`;
 export const refusedLine = (what, why) => `${TAG} "${what}" did nothing: ${why}`;
+// a foe's second "> Attack:" in one Round (#141, fight-chain.js secondAction)
+export const secondActionLine = (what, who) => refusedLine(what, `${who}'s Action this Round is made, and it has only the one. Tell no second blow. ` +
+  `Its turn ends with "> Combat: next". Only if a rule gives it one more attack this Round (a trait, Frenzy), write the line again with ", extra".`);
 
 // ---------------------------------------------------------------- a PC's death, and Fate (#138, fate.js; Core p. 170)
 export const fateLines = (pc) => `"> Do: fate ${pc}, another day" (Die Another Day: out of this encounter) or "> Do: fate ${pc}, missed" (How Did That Miss?: they fight on)`;

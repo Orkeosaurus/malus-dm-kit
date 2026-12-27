@@ -157,6 +157,7 @@ class TurnsPart:
         self.turn_outcome = self.turn_limit = self.turn_error = None
         self.turn_public = []
         self.turn_brief = None
+        self.turn_orders = None                  # (fight lines an earlier reply never delivered are not this one's: #141)
         self._rz_turn()
         self.meter = U.TurnMeter()
         self.turn_done.clear()

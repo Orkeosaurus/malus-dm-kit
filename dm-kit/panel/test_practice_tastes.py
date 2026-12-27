@@ -429,6 +429,18 @@ class BridgeNotes(unittest.TestCase):
         self.assertNotIn("SABLEWORDS", self.b.tastes_block("tutorial"))
         self.assertNotIn("BOWORDS", self.b.tastes_block("campaign"))
 
+    def test_a_gamemaster_login_is_no_second_player_of_one_character(self):
+        old = dict(self.b.HAND_STATE)
+        gm, bo = {"name": "Gamemaster", "pc": "Gundrik", "gm": True, "active": True}, {"name": "Bo", "pc": "Gundrik", "active": True}
+        try:
+            self.b.HAND_STATE["campaign"] = {"users": [gm, bo, {"name": "Mara", "pc": "Miri", "active": True}]}
+            self.assertEqual(sorted(self.b.tastes_players("campaign")), ["Bo", "Mara"])
+            self.b.HAND_STATE["campaign"] = {"users": [gm, {**bo, "active": False}]}        # played from the Gamemaster window
+            self.assertEqual(sorted(self.b.tastes_players("campaign")), ["Gamemaster"])
+        finally:
+            self.b.HAND_STATE.clear()
+            self.b.HAND_STATE.update(old)
+
     def test_a_practice_table_is_the_stand_ins_alone_on_a_short_clock(self):
         old = dict(self.b.HAND_STATE)
         try:

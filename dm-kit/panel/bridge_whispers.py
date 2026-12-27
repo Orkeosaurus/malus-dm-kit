@@ -4,6 +4,7 @@ A part of bridge.py, which holds the map and the rules of the parts.
 """
 import json, os, re, subprocess, sys, time
 import voice
+import blows as BL
 import handouts as HO
 import refresh as RF
 import watch as W
@@ -41,9 +42,13 @@ def add_whisper(names, text, mode="campaign"):
     return w
 
 
+CLIP_WAIT = 30      # seconds a private note waits for its voice: a clip takes 1 to 6, and one that is never made held a note 90 s
+FATE_SPENT = re.compile(r"^\W*Do\W*:\W*fate\b", re.I | re.M)
+
+
 def list_whispers():
     """Whispers still on their way, with whichever voice clips exist. A whisper is 'ready' once
-    its clips are rendered (or after a minute and a half, so a voice failure never holds it up)."""
+    its clips are rendered (or after CLIP_WAIT, so a voice failure never holds it up)."""
     with B.WHISPER_LOCK:
         ws = [w for w in B._load_whispers() if not w.get("done")]
     d = voice.foundry_dir(voice.config())
@@ -59,7 +64,7 @@ def list_whispers():
                 clips[str(i)] = "malus-narrator/" + name
             else:
                 missing += 1
-        ready = missing == 0 or time.time() - w["t"] > 90
+        ready = missing == 0 or time.time() - w["t"] > B.CLIP_WAIT
         out.append({k: w[k] for k in ("id", "to", "text", "beats", "mode")} | {"clips": clips, "ready": ready})
     return out
 
@@ -80,18 +85,27 @@ def write_whisper_status(status, done):
 class WhispersPart:
     """Methods of bridge.DM. Private whispers: kept from the table, listed for the window that delivers them; a reply's Handout lines."""
 
-    def _keep_private(self, text):
+    def _keep_private(self, text, raw=""):
         """The answer to a player's private whisper with no [whisper] block in it goes back to that
         player alone: the DM forgot the block, and the table must not hear it. An answer with a block
-        is the DM's own split between the whisper and what the others notice, and is left as it is."""
+        is the DM's own split between the whisper and what the others notice, and is left as it is. In a fight the lines it
+        is played by stay the table's (#141), and so does the whole answer when it spends a Fate point (raw, the reply as
+        written, holds a "> Do: fate" line): the table saw the death, and sees the point spent."""
         pc = self.turn_whisper
         if not pc or not text or re.search(r"\[whisper\b", text, re.I) or W.is_quiet_reply(text):
             return text
-        text = self._take_table(text)            # a "> Table:" line still sets the table and is never shown
-        if not text.strip():
+        if B.FATE_SPENT.search(raw):
             return text
-        B.log(f"the answer to {pc}'s whisper had no whisper block: it goes to {pc} alone")
-        return f"[whisper {pc}]\n{text}\n[/whisper]"
+        text = self._take_table(text)            # a "> Table:" line still sets the table and is never shown
+        words, lines = BL.fight_lines(text)      # the table's fight goes on: its lines are played, and nobody's secret
+        if not words:
+            return text
+        B.log(f"the answer to {pc}'s whisper had no whisper block: it goes to {pc} alone" + (", its fight lines to the table" if lines else ""))
+        if lines:
+            with self.lock:
+                self.do_facts.append(f"- Your answer to {pc}'s private line had no [whisper] block, so {pc}'s player alone read its words. Its "
+                                     "fight lines were played. Tell the table now what it must know of it, and whose turn it is.")
+        return f"[whisper {pc}]\n{words}\n[/whisper]" + (f"\n\n{lines}" if lines else "")
 
     def _take_whispers(self, text):
         """Cut [whisper Name] ... [/whisper] blocks out of a DM reply, queue each one for its

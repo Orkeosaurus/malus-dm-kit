@@ -312,6 +312,17 @@ def orders(text):
     return out if seen else []
 
 
+FOR_ALL = re.compile(rf"^{_MARK}(?:(?:Attack|Damage|Combat|Move|Cast|Channel|Pray|Heal)[ \t]*[*_`]*[ \t]*:|Test\b[^:\n]*:[ \t*_`]*Attack\s+on\b).*$",
+                     re.I | re.M)
+
+
+def fight_lines(text):
+    """(the reply's words, its lines that a fight is played by: orders()'s, "> Heal:" and a PC's "> Test for ...: Attack on").
+    An answer kept for one player (bridge_whispers.py) keeps the words alone: the fight is the whole table's."""
+    lines = [m.group(0).strip() for m in FOR_ALL.finditer(text or "")]
+    return re.sub(r"\n{3,}", "\n\n", FOR_ALL.sub("", text or "")).strip(), "\n".join(lines)
+
+
 def own_moves(order_list):
     """The Move lines among the orders (the fight engine plays them in their place), as their bodies, normalised."""
     return [_norm(o["line"].split(":", 1)[1]) for o in order_list if o["k"] == "move"]

@@ -3,7 +3,7 @@
 // clone's top folder with Foundry up, no player in the game and no music, no guided tutorial and no practice night on, the
 // push deployed, the bridge restarted (node dm-kit/build-test/resume-rule/restart-bridge.mjs) and every Gamemaster window
 // and the hidden login reloaded (reload-gm.mjs --if-stale; node dm-kit/panel/claude-login.mjs):
-//   node dm-kit/build-test/rehearsal-fixes/test-fixes.mjs           about ten minutes, three sandbox DM turns
+//   node dm-kit/build-test/rehearsal-fixes/test-fixes.mjs           about twelve minutes, four sandbox DM turns
 //   node dm-kit/build-test/rehearsal-fixes/test-fixes.mjs --keep    no sandbox reset at the end
 // The other three fixes are tested by the case files on the real Haiku (../gate/test-gate.mjs --only 1 and
 // ../rule-zero-check/trial.mjs, with --evening too) and by a second rehearsal (../campaign-rehearsal/rehearse.mjs).
@@ -14,7 +14,8 @@
 //   2  a reply that is right: no line
 //   3  the quiet timer in a fight: the DM is told who the table waits for, and asks that player
 //   4  a hidden foe's turn: no line, whatever the reply says of turns, so nothing gives it away
-//   5  back to the start
+//   5  a foe whose Action this Round is made attacks again: refused by code, the DM told so, nobody struck
+//   6  back to the start
 // Prints PASS / FAIL / INFO lines and exits 1 if any check failed.
 import path from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
@@ -132,6 +133,23 @@ async function checks() {
   check(h.name === FOE && h.turns[h.turn].hidden, "the tracker is on the hidden foe", h);
   p = await plant(`A plank creaks somewhere in the dark. It's ${PC}'s turn. What do you do?`);
   check(!p.error && !p.note, "4. on a hidden foe's turn the DM is told nothing of turns", p);
+
+  // 5. the foe's Action this Round is made: its second "> Attack:" is refused, and the DM's prompt has the tracker's word for it
+  await quiet();
+  await turnTo("foe");
+  await inPage(async ({ foe }) => (await import("/modules/malus-narrator/fight.js")).noteActed(game.scenes.active, foe), { foe: setup.foe.token });
+  await sleep(3000);
+  const wounds = () => inPage((id) => game.scenes.active.tokens.find((t) => t.actorId === id)?.actor?.system.status.wounds.value ?? null, setup.pc.id);
+  const had = await wounds(), from5 = await count(), t5 = Date.now();
+  p = await rz({ plant: `The yard goes quiet for a breath.\n\n> Attack: ${FOE} on ${PC}` });
+  check(p?.ok, "5. the second attack is planted", p);
+  const no = await until(async () => (await since(from5)).find((e) => String(e.text).includes("it has only the one")), 30000);
+  check(!!no, "5. a foe's second Action in the Round is refused, and the DM hears why", (await since(from5)).map((e) => String(e.text).slice(0, 160)));
+  const b = await answer(from5 + 1, t5, "it has only the one");
+  info(`5. ${(b.prompt.match(/\[Tracker now: [^\]]*\]/) ?? [])[0] ?? "no tracker line"}`);
+  check(b.prompt.includes("its Action this Round made"), "5. the DM's prompt says its Action is made", b.prompt.slice(-400) || "no DM prompt found");
+  info(`5. the DM: ${b.text}`);
+  check(await wounds() === had, "5. nobody was struck");
 }
 
 const held = await rz({ set: "cut", seconds: 1800 });      // a reply can be planted only while the sandbox's check is on
@@ -140,11 +158,11 @@ try {
   else await checks();
 } catch (e) { fail("the test ran to its end", e.stack); }
 
-// ---------- 5. back to the start ----------
-await rz({ set: "off", seconds: 0 }).catch((e) => fail("5. the sandbox's own switch is back", e.message));
+// ---------- 6. back to the start ----------
+await rz({ set: "off", seconds: 0 }).catch((e) => fail("6. the sandbox's own switch is back", e.message));
 await quiet(20);
 await engineQuiet(false);
 await backToStart(prevScene, { keep: KEEP });
 const after = await campaign();
-check(JSON.stringify(after) === JSON.stringify(before), "5. the campaign's characters are as they were");
+check(JSON.stringify(after) === JSON.stringify(before), "6. the campaign's characters are as they were");
 finish();

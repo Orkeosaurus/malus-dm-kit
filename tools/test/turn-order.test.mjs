@@ -108,3 +108,44 @@ test("with nobody of the party standing, a moved tracker alone wakes nobody", as
   assert.equal(now(), "Troll");
   assert.deepEqual(said(), []);
 });
+
+// Issue #141: in the campaign rehearsal of 2026-12-26 both foes of a fight struck twice in one Round.
+test("a foe's second attack in one Round is refused, and the DM hears how its turn ends", async () => {
+  yard({ order: ["Troll", "Gundrik", "Lambert"] });
+  await run("> Attack: Troll on Gundrik, free");
+  await run("> Attack: Troll on Gundrik");
+  assert.doesNotMatch(said().at(-1), /did nothing/);
+  await run("> Attack: Troll on Lambert", "> Combat: next");
+  assert.equal(now(), "Troll", "the run stopped at the refused line");
+  assert.match(said().at(-1), /"> Attack: Troll on Lambert" did nothing: Troll's Action this Round is made.*ends with "> Combat: next".*", extra"/);
+  assert.match(said().at(-1), /not played and are dropped \(write the rest again\): > Combat: next/);
+  await run("> Combat: next");
+  assert.equal(now(), "Gundrik");
+  const before = said().length;
+  await run("> Attack: Troll on Gundrik");
+  assert.match(said().at(-1), /did nothing: Troll's Action this Round is made/, "its turn has gone by");
+  assert.equal(said().length, before + 1);
+  for (let i = 0; i < 2; i++) await W.combat.nextTurn();
+  await run("> Attack: Troll on Gundrik");
+  assert.doesNotMatch(said().at(-1), /Action this Round is made/, "a new Round, a new Action");
+});
+
+test("a Deathblow still open is no second Action", async () => {
+  const a = yard({ order: ["Troll", "Gundrik", "Lambert"] });
+  await run("> Attack: Troll on Gundrik");
+  const id = (n) => W.combat.turns.find((t) => t.name === n).tokenId, line = F.parseAttackLine("> Attack: Troll on Lambert");
+  assert.equal(F.secondAction(line, W.game.scenes.active), "Troll");
+  a.Gundrik.system.status.wounds.value = 0;
+  a.Troll.system.characteristics.ws.bonus = 3;
+  F.deathblow({ scene: W.game.scenes.active, atk: a.Troll, def: a.Gundrik, attackerTokenId: id("Troll"), defenderTokenId: id("Gundrik"),
+    f: { winner: "attacker", attacker: "Troll", defender: "Gundrik", hit: { before: a.Gundrik.system.status.wounds.max } } });
+  assert.equal(F.secondAction(line, W.game.scenes.active), null);
+});
+
+test("a free attack, one a rule gives it, and the PCs' own are no second Action", async () => {
+  yard({ order: ["Troll", "Gundrik", "Lambert"] });
+  await run("> Attack: Troll on Gundrik");
+  await run("> Attack: Troll on Gundrik, free");
+  await run("> Attack: Troll on Gundrik, extra");
+  assert.ok(!said().some((l) => /Action this Round is made, and it has only the one/.test(l)));
+});
