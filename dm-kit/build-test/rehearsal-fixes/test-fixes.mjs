@@ -4,6 +4,7 @@
 // push deployed, the bridge restarted (node dm-kit/build-test/resume-rule/restart-bridge.mjs) and every Gamemaster window
 // and the hidden login reloaded (reload-gm.mjs --if-stale; node dm-kit/panel/claude-login.mjs):
 //   node dm-kit/build-test/rehearsal-fixes/test-fixes.mjs           about twelve minutes, four sandbox DM turns
+//   node dm-kit/build-test/rehearsal-fixes/test-fixes.mjs --second  number 5 alone, about three minutes
 //   node dm-kit/build-test/rehearsal-fixes/test-fixes.mjs --keep    no sandbox reset at the end
 // The other three fixes are tested by the case files on the real Haiku (../gate/test-gate.mjs --only 1 and
 // ../rule-zero-check/trial.mjs, with --evening too) and by a second rehearsal (../campaign-rehearsal/rehearse.mjs).
@@ -133,15 +134,18 @@ async function checks() {
   check(h.name === FOE && h.turns[h.turn].hidden, "the tracker is on the hidden foe", h);
   p = await plant(`A plank creaks somewhere in the dark. It's ${PC}'s turn. What do you do?`);
   check(!p.error && !p.note, "4. on a hidden foe's turn the DM is told nothing of turns", p);
+}
 
+async function secondAction() {
   // 5. the foe's Action this Round is made: its second "> Attack:" is refused, and the DM's prompt has the tracker's word for it
   await quiet();
+  await engineQuiet(false);      // the engine's own line to the DM is what this one is about
   await turnTo("foe");
   await inPage(async ({ foe }) => (await import("/modules/malus-narrator/fight.js")).noteActed(game.scenes.active, foe), { foe: setup.foe.token });
   await sleep(3000);
   const wounds = () => inPage((id) => game.scenes.active.tokens.find((t) => t.actorId === id)?.actor?.system.status.wounds.value ?? null, setup.pc.id);
   const had = await wounds(), from5 = await count(), t5 = Date.now();
-  p = await rz({ plant: `The yard goes quiet for a breath.\n\n> Attack: ${FOE} on ${PC}` });
+  const p = await rz({ plant: `The yard goes quiet for a breath.\n\n> Attack: ${FOE} on ${PC}` });
   check(p?.ok, "5. the second attack is planted", p);
   const no = await until(async () => (await since(from5)).find((e) => String(e.text).includes("it has only the one")), 30000);
   check(!!no, "5. a foe's second Action in the Round is refused, and the DM hears why", (await since(from5)).map((e) => String(e.text).slice(0, 160)));
@@ -155,7 +159,10 @@ async function checks() {
 const held = await rz({ set: "cut", seconds: 1800 });      // a reply can be planted only while the sandbox's check is on
 try {
   if (!held?.ok) fail("0. the sandbox's Rule Zero check is on for the planted replies", held);
-  else await checks();
+  else {
+    if (!process.argv.includes("--second")) await checks();
+    await secondAction();
+  }
 } catch (e) { fail("the test ran to its end", e.stack); }
 
 // ---------- 6. back to the start ----------
