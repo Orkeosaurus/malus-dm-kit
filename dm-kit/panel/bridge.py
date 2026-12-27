@@ -475,7 +475,7 @@ from bridge_blows import blows_status, blows_hold, BlowsPart  # noqa: E402
 from bridge_rolls import roll_system, roll_build, roll_ok, roll_status, roll_hold, RollsPart  # noqa: E402
 from bridge_nudges import NudgesPart  # noqa: E402
 from bridge_whispers import (_load_whispers, _save_whispers, add_whisper, list_whispers, write_whisper_status,
-    CLIP_WAIT, FATE_SPENT, WhispersPart)  # noqa: E402
+    CLIP_WAIT, WhispersPart)  # noqa: E402
 from bridge_handouts import (poster_module, SANDBOX_PREFIX, sandbox_folder, LIST_LOCK, _papers, _papers_unlocked,
     PAPER_WHERE, carry_handouts, list_handouts, _list_handouts, BOOK_HANDOUTS, book_handout, handout_move,
     _paper_files, handout_read, VOICE_RENDERS, VOICE_WAIT, VOICE_LOCK, paper_voice_text, handout_voice,

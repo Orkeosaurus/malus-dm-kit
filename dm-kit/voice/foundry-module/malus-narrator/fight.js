@@ -55,7 +55,7 @@ import { guard, onOffer, choose, onChoice, seeHandler, fightOffers } from "./fig
 import { noteAdvantage, onCombatUpdate, primeFight, advantageLoss, effectActor, onCombatEnd, keepUp } from "./fight-rounds.js";
 import { linesPlaying, noteTestLine, pollDM } from "./fight-run.js";
 import { onResult, onFailedShot, letGo } from "./fight-settle.js";
-import { G, isTableGM, engineOn, engineRunning, sceneOf, modeOf, forced, tellDM, recs, holdsHit, gained, wantTouch, roundAndNext, hasActed, CHANNEL, F } from "./fight-table.js";
+import { G, isTableGM, engineOn, engineRunning, sceneOf, modeOf, forced, tellDM, recs, holdsHit, gained, wantTouch, roundAndNext, hasActed, actedOver, takeActed, CHANNEL, F } from "./fight-table.js";
 import { TEST_RUNS, asked, ask, onTestAsk } from "./fight-test.js";
 import { busy, handOver } from "./table.js";   // the table's window: its start, and what it hands on (#135)
 export { TAG, shotRefusal, HOLD_HEAD, holdLine, heldRefusal, cardText, failLine, resultLine, damageLine, refusedLine, unloaded, reloadLine, misfireHoldFor,
@@ -115,6 +115,7 @@ export function initFight() {
   H.on("deleteCombat", (c) => { if (watching()) keepUp.end(c); if (isTableGM()) onCombatEnd(c).catch(() => {}); });
   busy("a fight", () => linesPlaying() || holdsHit() || misfireHolds.size > 0);
   handOver("fight", () => [...gained], (ids) => { for (const id of ids) gained.add(id); });   // who gained Advantage this Round
+  handOver("fight actions", actedOver, takeActed);   // which foes have had their Action (#141)
   G().socket.on(CHANNEL, (msg) => {
     if (msg?.fight) onOffer(msg.fight);
     if (msg?.fightChoice) onChoice(msg.fightChoice);

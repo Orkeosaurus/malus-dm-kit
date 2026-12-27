@@ -5,6 +5,7 @@ A part of bridge.py, which holds the map and the rules of the parts.
 import json, os, re, subprocess, sys, time
 import voice
 import blows as BL
+import do_lines as DL
 import handouts as HO
 import refresh as RF
 import watch as W
@@ -43,7 +44,6 @@ def add_whisper(names, text, mode="campaign"):
 
 
 CLIP_WAIT = 30      # seconds a private note waits for its voice: a clip takes 1 to 6, and one that is never made held a note 90 s
-FATE_SPENT = re.compile(r"^\W*Do\W*:\W*fate\b", re.I | re.M)
 
 
 def list_whispers():
@@ -94,10 +94,11 @@ class WhispersPart:
         pc = self.turn_whisper
         if not pc or not text or re.search(r"\[whisper\b", text, re.I) or W.is_quiet_reply(text):
             return text
-        if B.FATE_SPENT.search(raw):
+        done = [DL.parse(x) for x in DL.take(raw)[1]]
+        if any(d.get("form") == "fate" and d["args"]["how"] != "undo" for d in done):
             return text
         text = self._take_table(text)            # a "> Table:" line still sets the table and is never shown
-        words, lines = BL.fight_lines(text)      # the table's fight goes on: its lines are played, and nobody's secret
+        words, lines = BL.fight_lines(text, self._fight_on())      # the table's fight goes on: its lines are played, and nobody's secret
         if not words:
             return text
         B.log(f"the answer to {pc}'s whisper had no whisper block: it goes to {pc} alone" + (", its fight lines to the table" if lines else ""))

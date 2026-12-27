@@ -161,9 +161,11 @@ class TestStraightThrough(unittest.TestCase):
     def test_a_fate_point_is_never_asked(self):
         for line in ("die another day", "ok Die Another Day for me", "how did that miss!", "how did that miss? that one please",
                      "i'll spend a fate point", "burn my fate", "can i use a fate point here", "what do i press for die another day",
-                     "do i have any fate left?", "fate to live"):
+                     "do i have any fate left?", "fate to live", "another day please", "fate point!", "which button is fate?",
+                     "what do you mean i'm dead? i spend a fate point", "what do you mean dead, die another day!"):
             self.assertEqual(G.straight(line), "a Fate point", line)
-        for line in ("what does die another day do", "how does fate work?", "what's fate for", "that was fate lol", "fate is cruel"):
+        for line in ("what does die another day do", "how does fate work?", "what's fate for", "what does a fate point do", "that was fate lol", "fate is cruel",
+                     "how did it miss me", "he got a cruel fate", "i don't want to tempt fate", "we can do that another day, no?"):
             self.assertIsNone(G.straight(line), line)
 
     def test_the_dm_asked_the_table(self):

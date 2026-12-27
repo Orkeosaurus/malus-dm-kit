@@ -56,12 +56,13 @@ are the readings behind his "fix the issues", and the report told him the five i
 - **A foe has one Action a Round, and code holds to it** (third evening: both foes struck twice in round 2). A deadly Critical
   stopped a run and dropped its "> Combat: next", so the tracker stood still on a foe that had struck; the DM's next answer went to
   one player alone, and its fight lines were played in front of the reply after it. Now: a foe's second `> Attack:` in a Round is
-  refused with why, unless it is free, a Deathblow still open, a second strike, or ends with `, extra` (a rule gives it one more);
+  refused with why, late ones too, unless it is free, a Deathblow still open on somebody new, a second strike, or ends with
+  `, extra` (a rule gives it one more). A `> Cast:` after an attack is not refused, only told on the tracker line;
   the tracker line on the DM's prompt says when a foe's Action is made; and lines of a reply that never reached the table are
   not played with the next one's (`fight-chain.js` secondAction, `tracker.py`, `bridge_turns.py`).
 - An answer to a private line with no `[whisper]` block still goes to that player alone, but its fight lines are the table's and are
   played at once, and the DM is told that nobody else read its words. When it spends a Fate point the whole answer is the
-  table's: everyone saw the death (`bridge_whispers.py`).
+  table's: everyone saw the death. Outside a fight a PC's own attack test stays private with the rest (`bridge_whispers.py`).
 - "Next: X's turn" on an attack result was read from the tracker already (`fight-rules.js` nextIndex): nothing to change.
 - The guide gets no new line: its fight parts are at their size limit, and the tracker line says it on every prompt.
 
@@ -115,6 +116,7 @@ are the readings behind his "fix the issues", and the report told him the five i
 - The free voice service sent no sound for 74 of 171 clips that evening, and for none in the first 176 of the day. Each is asked
   for again twice, after 1.5 and 4 seconds (`voice.py`). Whether that is enough shows in the next long evening.
 - A Gamemaster login whose character is played from a login of its own is no second player of it (the spotlight counted it).
+- The spotlight tally says that the DM Helper keeps it for the next night: the DM had written it into the campaign log.
 
 ## Out of scope
 - The tracker moving on by itself, and "End my turn" for another player's PC.

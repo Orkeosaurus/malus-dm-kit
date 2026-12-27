@@ -31,10 +31,10 @@ export function deathblow({ scene, atk, def, f, attackerTokenId, defenderTokenId
 // second Action: a free attack, Dual Wielder's second strike, a Deathblow still open, a blow a rule gives ("extra"), a vehicle's.
 export function secondAction(a, scene) {
   if (!a || a.free || a.second || a.extra || a.ram) return null;
-  const c = fightOn(scene), td = c ? tokenNamed(scene.tokens?.contents ?? [...(scene.tokens ?? [])], a.attacker) : null;
+  const c = fightOn(scene), toks = scene?.tokens?.contents ?? [...(scene?.tokens ?? [])], td = c ? tokenNamed(toks, a.attacker) : null;
   if (!td?.actor || isPCActor(td.actor) || !spentAction(c, td.id)) return null;
-  const chain = chains.get(`${c.id}|${c.round}|${c.combatant?.id ?? c.turn}|${td.id}`);
-  return chain?.started && !chain.ended && chain.left > 0 ? null : td.name;
+  const chain = chains.get(`${c.id}|${c.round}|${c.combatant?.id ?? c.turn}|${td.id}`), open = chain?.started && !chain.ended && chain.left > 0;
+  return open && !chain.struck.includes(tokenNamed(toks, a.target)?.id) ? null : td.name;   // (a Deathblow never takes the same one twice)
 }
 
 // -------- Dual Wielder (Core p. 136, #122; pure parts in two-weapon-engine.js): a hit that opens a second strike is kept

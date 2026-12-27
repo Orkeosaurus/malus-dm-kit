@@ -206,10 +206,12 @@ TURN = re.compile(r"\bwho(?:se|['’]?s) (?:\w+ )?(?:turn|go)\b"
                   rf"|\bis it\b[^?]{{0,20}}\b{OWN_TURN}|\bam i (?:up|next)\b"
                   r"|^\W*(?:(?:ok|so|wait|and)\W+)*my (?:turn|go)(?: (?:now|yet|again))*\W*$", re.I)
 # A Fate point spent to live (Core p. 170) has no button: the DM alone can do it, and a life waits on it
-FATE = re.compile(r"\bdie another day\b|\bhow did (?:that|it) miss\b"
-                  r"|\b(?:spend|spending|use|using|burn|burning|take|taking|choose|pick|want|have|got)\b(?: \w+){0,4} fate\b"
+FATE = re.compile(r"\b(?:die )?another day\b\W*(?:please|pls|for me|then|it is)?\W*$|\bdie another day\b|\bhow did that miss\b"
+                  r"|\bfate points?\b|\b(?:spend|spending|use|using|burn|burning|choose|pick|any) (?:\w+ ){0,3}fate\b"
+                  r"|\b(?:which|what|where|no) (?:\w+ ){0,3}(?:button|card|note)\b[^.!?]{0,20}\bfate\b"
                   r"|\bfate\b(?: \w+){0,2} (?:to live|to survive|now|please|pls)\b", re.I)
-WHAT_IS = re.compile(r"^\W*(?:(?:so|and|ok|wait|but)\W+)*(?:what(?:['’]?s| is| are| does| do)\b(?! (?:i|we|my|he|she|they)\b)|how does\b)", re.I)
+WHAT_IS = re.compile(r"^\W*(?:(?:so|and|ok|wait|but)\W+)*(?:what(?:['’]?s| is| are| does| do)|how (?:does|do|many)) (?:an? |the |my )?\W*"
+                     r"(?:fate|die another day|how did that miss)\b", re.I)
 FILLER = re.compile(r"^\W*(?:(?:so|and|but|ok|okay|wait|um+|uh+|hm+|sorry|hey|well|oh|guys|everyone)\b\W*)+", re.I)
 ASKS = re.compile(r"^(?:how|what|where|why|who|which|whose)\b(?! (?:an?\b|the (?:hell|heck|fu)))"
                   r"|^(?:is|are|am|can|could|do|does|did|should|would|will|may|has|have|was|were) (?:i|we|you|he|she|it|they|the|"

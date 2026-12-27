@@ -130,6 +130,15 @@ test("a foe's second attack in one Round is refused, and the DM hears how its tu
   assert.doesNotMatch(said().at(-1), /Action this Round is made/, "a new Round, a new Action");
 });
 
+test("a foe that strikes late, its turn gone by, has had its Action too", async () => {
+  yard({ order: ["Troll", "Gundrik", "Lambert"] });
+  await run("> Combat: next");
+  await run("> Attack: Troll on Gundrik");
+  assert.doesNotMatch(said().at(-1), /did nothing/);
+  await run("> Attack: Troll on Gundrik");
+  assert.match(said().at(-1), /did nothing: Troll's Action this Round is made/);
+});
+
 test("a Deathblow still open is no second Action", async () => {
   const a = yard({ order: ["Troll", "Gundrik", "Lambert"] });
   await run("> Attack: Troll on Gundrik");
@@ -140,6 +149,7 @@ test("a Deathblow still open is no second Action", async () => {
   F.deathblow({ scene: W.game.scenes.active, atk: a.Troll, def: a.Gundrik, attackerTokenId: id("Troll"), defenderTokenId: id("Gundrik"),
     f: { winner: "attacker", attacker: "Troll", defender: "Gundrik", hit: { before: a.Gundrik.system.status.wounds.max } } });
   assert.equal(F.secondAction(line, W.game.scenes.active), null);
+  assert.equal(F.secondAction(F.parseAttackLine("> Attack: Troll on Gundrik"), W.game.scenes.active), "Troll", "never the same one twice");
 });
 
 test("a free attack, one a rule gives it, and the PCs' own are no second Action", async () => {

@@ -12,6 +12,7 @@ import tempfile
 import threading
 import unittest
 import urllib.request
+from unittest import mock
 from http.server import ThreadingHTTPServer
 
 import bridge as B
@@ -153,7 +154,8 @@ class TheAnswer(Base):
         minutes, and its fight lines were played in front of the next reply's (#141)."""
         said = ("Miri, the blow went wide of your throat.\n\n> Attack: Troll on Otto\n> Test for Otto: Attack on Troll, Challenging\n"
                 "> Heal: Miri, 1\n> Combat: next")
-        dms = self.run_turn("raw", [assistant(TXT(said)), RESULT], whisper="Miri")
+        with mock.patch.object(self.dm, "_fight_on", return_value=True):
+            dms = self.run_turn("raw", [assistant(TXT(said)), RESULT], whisper="Miri")
         self.assertEqual([w["text"] for w in self.whispers()], ["Miri, the blow went wide of your throat."])
         self.assertEqual([e["text"] for e in dms], ["> Attack: Troll on Otto\n> Test for Otto: Attack on Troll, Challenging\n> Heal: Miri, 1\n> Combat: next"])
         self.assertEqual([o["k"] for o in dms[0]["orders"]], ["attack", "combat"])
@@ -168,10 +170,15 @@ class TheAnswer(Base):
         self.assertEqual(self.whispers(), [])
         self.assertIn("goes down in the mud", dms[0]["text"])
         self.assertEqual([o["k"] for o in dms[0]["orders"]], ["combat"])
+        dms = self.run_turn("raw", [assistant(TXT("Miri never chose it, sorry.\n\n> Do: fate Miri, undo")), RESULT], whisper="Miri")
+        self.assertEqual((len(dms), self.whispers()[0]["text"]), (1, "Miri never chose it, sorry."))      # (the first one alone)
 
     def test_a_players_own_test_stays_private(self):
         self.run_turn("raw", [assistant(TXT("You lean in.\n\n> Test for Miri: Perception, Average (+20)")), RESULT], whisper="Miri")
         self.assertIn("> Test for Miri: Perception", self.whispers()[0]["text"])
+        self.assertEqual(self.run_turn("raw", [assistant(TXT("Quietly, then.\n\n> Test for Miri: Attack on Otto, Challenging")), RESULT],
+                                       whisper="Miri"), [])                              # no fight on: nobody else has seen the knife
+        self.assertIn("Attack on Otto", self.whispers()[1]["text"])
         self.assertEqual(self.dm.do_facts, [])
 
     def test_player_turn_unchanged(self):
