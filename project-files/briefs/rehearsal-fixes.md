@@ -21,6 +21,8 @@ are the readings behind his "fix the issues", and the report told him the five i
   line one player says to another ("Dana, you want a coffee?"); "Brakka is down, can we help him?" only tells of one.
 - TALK is refused for a player's first line after a reply of the DM's that asked the table or that player something,
   when the line is four words or more. "lol" and "haha nice" stay table talk.
+- A question of the DM's stays open for the one it was put to while the DM talks to others: up to four of its replies since that
+  player last wrote count, not its newest alone (found in the second evening's first 33 minutes, 20:02:37).
 - HELP, CLERK and DO are not touched: those lines are answered.
 
 ### 2. Session zero is finished before the first scene (new `session_zero.py`)
@@ -112,4 +114,4 @@ Narrator module: `hand.js`, `hands.js`, `combat.js`, `fight.js`, `fight-table.js
    is never told. That a silent table is looked at again needs somebody logged in who plays: step 4 shows it.
 4. PC: a second rehearsal (`campaign-rehearsal/rehearse.mjs --run`, about two hours, everything put back). Passed when the
    agreement is written before the first scene, no question was held, no turn drift stands longer than one reply, no
-   silence is longer than ten minutes, and no cut of the Rule Zero check is wrong.
+   silence is longer than the ten minutes after which code puts the DM's question again, and no cut of the Rule Zero check is wrong.

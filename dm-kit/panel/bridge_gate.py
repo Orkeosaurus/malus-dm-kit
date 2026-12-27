@@ -92,16 +92,17 @@ class GatePart:
             self.gate_n += 1
             n = self.gate_n
             hist = list(self.state["history"])
-            last = next((e for e in reversed(TH.public_entries(hist)) if e["role"] == "dm"), None)
-            first = bool(last) and self.gate_spoke.get(key, 0) < float(last.get("t") or 0)
+            # what the DM asked since this player last wrote is still open, though its newest words went to somebody else
+            since = [e["text"] for e in TH.public_entries(hist)
+                     if e["role"] == "dm" and self.gate_spoke.get(key, 0) < float(e.get("t") or 0)][-G.STILL_OPEN:]
             self.gate_spoke[key] = now
         mine = [G.first_name(asker["pc"]), asker["pc"], asker["name"]]
         others = [n for o in self._gate_users() if str(o.get("id") or "") != asker["id"]
                   for n in (G.first_name(o.get("pc")), G.first_name(o.get("name"))) if n and n not in mine]
-        asked = first and G.asked_by_name(last["text"], mine)
+        asked = any(G.asked_by_name(t, mine) for t in since)
         return {"gid": f"g{int(now * 1000)}-{n % 1000:03d}", "t": now, "kind": kind, "text": text, "line": line,
                 "door": G.door_of(kind, line), "asker": asker, "author": author, "gate": gm, "hist": hist,
-                "asked": first and G.asked_table(last["text"], mine, others), "others": others,
+                "asked": any(G.asked_table(t, mine, others) for t in since), "others": others,
                 "extra": self._extra(view if kind == "player" else None), "straight": G.straight(line, asked)}
 
     def _gate_users(self):

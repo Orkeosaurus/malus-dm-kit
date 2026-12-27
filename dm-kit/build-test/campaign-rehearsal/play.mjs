@@ -30,17 +30,16 @@ const firstName = (n) => String(n ?? "").trim().split(/\s+/)[0].toLowerCase();
 // cast: [{ login, pc, ... }]. -> the facts grade.mjs reads, less what only the files can tell. notes go in the report;
 // errors, whose words may quote the story, only in the story's folder.
 export async function evening(io, cast, say = () => {}) {
-  const t0 = io.now(), f = { parts: [], missed: [], notes: [], errors: [], stopped: null, unanswered: 0, history: [], actions: [], events: [], seen: {}, rolls: 0, fight: null,
+  const t0 = io.now(), f = { parts: [], missed: [], notes: [], errors: [], stopped: null, unanswered: 0, waits: {}, history: [], actions: [], events: [], seen: {}, rolls: 0, fight: null,
     xp: { rows: [], before: await io.sheets(), held: {}, after: {}, told: false, from: null, to: null } };
   const hands = cast.map((c) => ({ ...c, seen: [], note: "", next: null, notBefore: 0, busy: false, lastNew: t0, lost: 0, turns: 0, sheet: "", readyAt: null }));
   const lead = hands[0], minutes = (t) => (io.now() - t) / 60;
-  let cur = null, since = 0, turns = 0, errors = 0, asked = null, changed = t0, idle = true, begun = false, session = null, over = null, rolledAt = null, mute = 0;
+  let cur = null, since = 0, turns = 0, errors = 0, asked = null, changed = t0, idle = true, agreed = false, begun = false, session = null, over = null, rolledAt = null, mute = 0;
 
   async function act(h, action) {
     const result = String(await io.act(h, action).catch((e) => `failed: ${e.message}`));
     f.actions.push({ t: io.now(), login: h.login, pc: h.pc, action, result });
-    const calm = f.fight === "over" || (!f.fight && cur?.part !== "fight");
-    if (/^rolled: /.test(result) && calm) rolledAt = io.now();             // a test, not an attack
+    if (/^rolled: (?!.*\battack)/i.test(result) && f.fight !== "on") rolledAt = io.now();             // a test, not an attack
     await io.did(h, action, result);
     return result;
   }
@@ -87,7 +86,7 @@ export async function evening(io, cast, say = () => {}) {
       const now = look.turn ? ` The fight banner on your screen: ${look.turn}.${look.mine ? " It is your turn in the fight: act now, and end your turn when you are done." : ""}` : "";
       const { action = { wait: 20 }, why } = await io.turn(h, { seen, sheet: h.sheet, buttons: look.buttons, note: `${note}${now}${press}`.trim() });
       if (/^no answer/.test(why)) { mute++; f.errors.push(`${h.login}: ${why}`); } else mute = 0;
-      if ("wait" in action) { h.notBefore = io.now() + Math.min(Number(action.wait) || 20, 120); return; }
+      if ("wait" in action) { f.waits[h.login] = (f.waits[h.login] ?? 0) + 1; h.notBefore = io.now() + Math.min(Number(action.wait) || 20, 120); return; }
       const result = await act(h, action);
       h.note = `Your last action (${Object.keys(action)[0]}): ${result}.`;
       if (/^(refused|failed)/.test(result)) h.next = io.now() + 5;
@@ -119,7 +118,10 @@ export async function evening(io, cast, say = () => {}) {
       idle = !st.busy && !st.waiting && io.now() - changed >= 4;
       if (idle && asked && io.now() - asked > 120) { asked = null; f.unanswered++; }       // the rules clerk's, or left alone
       if (st.ready?.session) session = true;
-      if (session && !st.ready?.open) begun = true;
+      if (cur.part === "start") {
+        try { agreed = !!io.files().agreement; } catch { /* the DM is writing it: the next round reads it */ }
+        begun = agreed && !!session && !st.ready?.open;
+      }
     }
     const rec = await io.recorder().catch(() => null);
     if (rec) {
@@ -133,7 +135,7 @@ export async function evening(io, cast, say = () => {}) {
     if (idle) {
       const rows = cur.part === "close" ? (await io.awards().catch(() => null))?.rows?.length ?? 0 : 0;
       const files = cur.part === "records" ? io.files() : {};
-      const n = next({ ...cur, minutes: minutes(cur.t), quiet: minutes(changed), idle, begun, tests: f.rolls, fight: f.fight, rows, told: f.xp.told, recap: files.previously > 0, log: files.log });
+      const n = next({ ...cur, minutes: minutes(cur.t), quiet: minutes(changed), idle, agreed, begun, tests: f.rolls, fight: f.fight, rows, told: f.xp.told, recap: files.previously > 0, log: files.log });
       if (n.note) f.notes.push(n.note);
       if (n.nudge) { cur.nudged.push(n.nudge); cur.since = 0; }
       if (n.to && n.note) f.missed.push(cur.part);

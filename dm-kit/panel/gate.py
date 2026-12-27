@@ -131,6 +131,9 @@ def on_its_face(line):
     return bool(m) and "?" not in QUOTED.sub("", line) and m.group(1).lower().replace("’", "'") not in NOT_ACTION
 
 
+STILL_OPEN = 4              # of the DM's replies since a player last wrote, this many may hold a question that waits for them
+
+
 def asked_by_name(last_dm, names):
     """The DM's last reply ended on a question that names this player or their PC."""
     q = TH.last_question(last_dm or "")

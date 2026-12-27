@@ -31,7 +31,7 @@ campaign's records are what they were, and the story stays unplayed.
    Haiku). They are not made practice logins: the practice wall would keep the DM's papers from them.
 5. **A script moves the evening on, never the DM's mind.** Six parts: start, scene, fight, close, award, records. Each has an
    end it waits for and a cap. When one is not coming, a player asks for it at the table in plain words, as people do. Every
-   such nudge is in the report. Each of its lines names the DM, so the gatekeeper lets it through. 80 DM replies or 150 minutes
+   such nudge is in the report. Each of its lines names the DM, so the gatekeeper lets it through. 95 DM replies or 150 minutes
    end the play whatever happens.
 6. **XP is approved by the script**, over the same route as the card's Approve button, on the copy only, and only after the
    sheets are read and show nothing yet. The card itself needs Dustin's own login; this does not use it.
@@ -122,3 +122,9 @@ change, minutes later, as the line's result; it still would).
 
 **The test's own gaps, fixed after the evening and not played yet** (0e1add87): the stand-ins all waited for one another (25 minutes in the
 start) and did not see the fight banner (26 minutes on a turn nobody took); the first report's $38.20 added up a running total.
+
+**Found in the 33 minutes of the second evening (12-26 7:36 PM ET, ended on Dustin's "pause") and fixed, not played yet:** a
+stand-in never knew its login's name, so one did not answer when the DM called it; the script took its own ready check for the end
+of session zero, and played its scene in the middle of it (now: the agreement is written AND a session-start check closed, and no
+check is started before the first); a test rolled just after the scene part ended was not counted; `waits` in the facts says how
+often each looked up and passed.

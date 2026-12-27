@@ -736,6 +736,24 @@ class Routing(unittest.TestCase):
         self.say_as("dunno", who="Kim", pc="Ysolde", uid="uK")             # not the one asked: asked
         self.assertEqual(len(self.asked()), 2)
 
+    def test_a_question_stays_open_while_the_dm_talks_to_others(self):
+        # the second campaign rehearsal: "I'll pass on that one", half a minute after the DM had turned to the next player
+        self.dm.add("dm", "What do you want most tonight, Dana?")
+        self.dm.add("dm", "Good.\n\nKim, and you?")
+        self.say_as("lol, a pass from me", kind="chat")
+        self.assertEqual((len(self.queued()), self.asked()), (1, []))
+        self.dm.add("dm", "What does each of you like best?")
+        self.dm.add("dm", "Kim, go on: what did she say?")
+        self.say_as("the part with the ferry", kind="chat")                # TALK by the gate, but the first question is open
+        self.assertEqual(len(self.queued()), 1)
+        self.say_as("lol", kind="chat")                                     # answered: this is chatter
+        self.assertEqual(self.queued(), [])
+        self.dm.add("dm", "What does each of you like best?")
+        for _ in range(G.STILL_OPEN):
+            self.dm.add("dm", "Kim, what does Ysolde do?")
+        self.say_as("lol", kind="chat")                                     # too long ago
+        self.assertEqual(self.queued(), [])
+
     def test_talk_in_character_goes_to_the_dm(self):
         self.say_as("lol")
         self.assertEqual(len(self.queued()), 1)

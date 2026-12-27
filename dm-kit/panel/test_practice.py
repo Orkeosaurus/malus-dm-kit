@@ -108,7 +108,8 @@ class StandIn(unittest.TestCase):
         self.assertIn("You play one character, Hero.", s)
         self.assertIn("Runner", s)
         self.assertIn("we all go in", s)
-        self.assertNotIn("{pc}", s)
+        self.assertIn("Your own name at the table is Bo", s)
+        self.assertNotRegex(s, r"\{(?:pc|login|others)\}")
         for i in range(40):
             h.see([f"line {i}"])
         p = h.prompt(["the newest"], sheet="Wounds 12/12", buttons=["Roll Dodge"])

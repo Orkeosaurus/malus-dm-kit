@@ -201,9 +201,13 @@ test("what is not coming is asked for once, in a player's words, then let go wit
   const short = next(at("start", { turns: 8 }));
   assert.ok(short.act.ooc && short.nudge);
   assert.deepEqual(next(at("start", { turns: 9, nudged: [short.nudge] })), {});
-  const own = next(at("start", { turns: 16, nudged: [short.nudge] }));
+  assert.deepEqual(next(at("start", { turns: 16, nudged: [short.nudge] })), {}, "no ready check for a session zero that is not finished");
+  const own = next(at("start", { turns: 16, agreed: true, nudged: [short.nudge] }));
   assert.deepEqual([own.ready, typeof own.note], [true, "string"]);
-  assert.equal(next(at("start", { turns: 22, nudged: [short.nudge, own.nudge] })).to, "scene", "it never hangs in one part");
+  for (const agreed of [true, false]) {
+    const gone = next(at("start", { turns: 32, agreed, nudged: [short.nudge, own.nudge] }));
+    assert.deepEqual([gone.to, /session zero/.test(gone.note)], ["scene", !agreed], "it never hangs in one part");
+  }
   assert.ok(next(at("scene", { turns: 8, tests: 0 })).act.say);
   assert.ok(next(at("scene", { turns: 16, tests: 0, nudged: ["test"] })).note);
   const fight = next(at("fight", { turns: 0 }));
@@ -251,7 +255,7 @@ test("the gatekeeper lets each scripted line through to the DM", () => {
 test("a gone table, a silent DM and a full evening stop the play", () => {
   const ok = { turns: 10, minutes: 20, silent: 1, errors: 0, strangers: [], windows: 3 };
   assert.equal(stopNow(ok), null);
-  assert.match(stopNow({ ...ok, turns: 80 }), /80 DM replies/);
+  assert.match(stopNow({ ...ok, turns: 95 }), /95 DM replies/);
   assert.match(stopNow({ ...ok, minutes: 151 }), /150 minutes/);
   assert.match(stopNow({ ...ok, silent: 11 }), /no answer/);
   assert.match(stopNow({ ...ok, errors: 3 }), /error/);
@@ -361,6 +365,16 @@ test("the loop plays an evening from hello to the recap and approves once", asyn
   assert.equal(f.history.length, m.history.length, "nothing said at the table is missed");
 });
 
+test("a ready check that closes before session zero is written down begins no scene", async () => {
+  const m = madeUp();
+  let part = "", at = 0;
+  const f = await evening({ ...m.io, files: () => ({ ...m.io.files(), agreement: m.io.now() > 1400 }),
+    goals: async (g) => { await m.io.goals(g); if (part === "start") at = m.io.now(); part = Object.keys(GOALS).find((k) => GOALS[k] === g); } }, two);
+  assert.ok(at > 1400, `the scene began at ${at}`);
+  assert.deepEqual([f.stopped, f.missed], [null, []]);
+  assert.ok(f.waits.B > 0, "how often a player looked up and waited is kept");
+});
+
 test("players who all wait for one another still get through the evening", async () => {
   const m = madeUp(), f = await evening({ ...m.io, turn: async (h, news) => ({ action: news.buttons.length ? { roll: news.buttons[0] } : { wait: 60 } }) }, two);
   assert.equal(f.stopped, null);
@@ -419,6 +433,7 @@ test("a reply in two pieces is one reply", async () => {
 test("the players' heads answer by line, and a broken ask is an error, not a hang", async () => {
   const h = heads("python3", ["--fake"]);
   await h.ask("cast", { cast: two });
+  assert.deepEqual((await h.ask("goals", { goals: ["{pc} or {login}"] })).ok, true);
   assert.deepEqual((await h.ask("turn", { login: "A", seen: ["hello"] })).action, { wait: 1 });
   await assert.rejects(h.ask("turn", { login: "nobody" }), /nobody/);
   // a line's total_cost_usd runs on through its conversation (the first evening read $38 for a few dollars): the tokens count
