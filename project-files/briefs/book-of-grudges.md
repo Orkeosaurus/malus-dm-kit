@@ -151,7 +151,8 @@ table's head, a button a line, solid tick boxes), the bottom buttons stay in sig
 to the DM (the test had held it back).
 Second full run, 6:30 PM ET (main c24357f): 53 of 53. The DM's replies named what stands in the book where the other player
 reads it, so the Do line's answer, the result line and the guide part now say to keep the book out of the story, and step 8
-checks it.
+checks it. Third run, 6:33 PM ET (main b9ef58a): 53 of 54; the first reply still said "a face from the book", so the DM
+Helper's status line, which the DM has before that reply, says it too.
 
 PC step: `node dm-kit/build-test/grudges/test-grudges.mjs`, in the sandbox, on the dwarf among the copies, after a world
 backup. It needs the bridge restarted (a new Do line) and every Gamemaster window reloaded.

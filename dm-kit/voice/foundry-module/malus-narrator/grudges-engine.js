@@ -245,7 +245,7 @@ export function statusLine(books) {
     const { open } = readBook(b), due = unpaidLine(b);
     return open.length || due ? [`${first(name)} bears ${open.length || "none open"}${open.length ? `: ${open.map(grudgeWords).join("; ")}` : ""}.${due ? ` ${due}` : ""}`] : [];
   });
-  return parts.length ? `Book of Grudges (yours alone): ${parts.join(" ")}` : null;
+  return parts.length ? `Book of Grudges (yours alone): ${parts.join(" ")} ${HUSH} Say "a Cool Test is open", not why.` : null;
 }
 // What a change of the book means for the DM: [] or one sentence for each new, settled, passed on or renamed Grudge.
 export function changes(name, before, after) {
