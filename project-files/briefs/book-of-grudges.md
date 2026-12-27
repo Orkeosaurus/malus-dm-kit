@@ -1,6 +1,6 @@
 # Build brief: the Book of Grudges
 
-Thread "Build the Book of Grudges" (Opus 5.6, 2026-12-26 ET). One build in the cloud, then one PC step. Generic: any
+Spec issue #144. Thread "Build the Book of Grudges" (Opus 5.6, 2026-12-26 ET). One build in the cloud, then one PC step. Generic: any
 dwarf player character, any campaign.
 Status: **DECIDED (Dustin, 2026-12-26 11:02 PM ET: "recc" to all seven), CODED on the branch
 `claude/project-thread-5sbgjq`; the PC step is still to come.**

@@ -32,7 +32,7 @@ const pages = { book: m("book"), jot: m("jot"), tonight: m("tonight", { picked: 
   first: { view: "first", name, ambitions: true }, kin: { view: "kin", name, dead: "Durin Example", count: 2 }, empty: { view: "book", name, book: E.readBook({}) } };
 
 const font = readFileSync(path.join(MOD, "fonts/caveat-brush.woff2")).toString("base64");
-const browser = await chromium.launch(), p = await browser.newPage({ viewport: { width: 1280, height: 860 } });
+const browser = await chromium.launch(), p = await browser.newPage({ deviceScaleFactor: 2, viewport: { width: 1280, height: 860 } });
 for (const [k, model] of Object.entries(pages)) {
   await p.setContent(`<style>*{box-sizing:border-box}body{background:#333}@font-face{font-family:MalusHandRough;src:url(data:font/woff2;base64,${font})}${V.CSS}</style>
     <section id="malus-grudges" class="${V.SMALL.has(model.view) ? "mg-small" : ""}">${V.page(model)}</section>`);
