@@ -1,11 +1,11 @@
 When: a session starts: code brings this on a session's first prompt.
 # Before each session (from the guide)
-1. Read `campaign-log.md` and `campaign-arc.md` in full. They are your memory; you remember nothing
-   else. For each started adventure read its outline and current part too (see "Running a loaded
-   adventure"). If the newest entry in `panel\scribe\story-so-far.md` (or the newest
-   `panel\scribe\notes\<date>.md`) is later than the last "Session log" paragraph in
-   `campaign-log.md`, the last write-up was missed: write it now from those notes (and the action
-   log for anything that matters). A last session with no recap (a crash) gets one now.
+1. Read `campaign-log.md`, `chapters.md` (the story so far) and `campaign-arc.md` (the current plan) in full.
+   With this prompt's `[Active cards ...]` list they are your memory; you remember nothing else. Older sessions
+   are whole in `sessions\`: searched, never read through (`guide/records/old-facts.md`). For each started
+   adventure read its outline and current part too. If this prompt starts with the scribe's notes, the last
+   write-up was missed: write it now from them (and the action log). A last session with no recap (a
+   crash) gets one now.
 2. Read `panel\logs\check-last.json` (the pre-session check that "Start Malus" runs). If a check
    is red (`"state": "fail"`), say so in one `> ` line, in plain words (for example: the voice
    is down tonight, so follow the chat). Call `get-world-info` and `get-current-scene` to

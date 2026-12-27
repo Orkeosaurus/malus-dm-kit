@@ -9,6 +9,7 @@ import nemeses as NM
 import notes as NT
 import npc_cards as N
 import pages as PG
+import reading as RG
 import rolled as RL
 import tone as TN
 import world_cards as WC
@@ -226,6 +227,39 @@ def world_get(mode):
         out["watch"] = d.scene_watch.view()
     out["meaning"] = B.meaning_status()
     return out
+
+
+def reading_get(mode):
+    """GET /reading?mode=: the start-of-session reading counted by part (reading.py; campaign memory, map #3 ticket
+    #8): the mode's log, plan and chapters page as they stand, the active list as the next first prompt would carry
+    it, and the table's state as the last first prompt carried it ("status_seen": False until one has). It only
+    counts: state "ok" or "warn" (a part over its share, named in "over"), never a reason to hold anything up."""
+    mode = "tutorial" if mode == "tutorial" else "campaign"
+    d = B.DMS.get(mode)
+    active = status = ""
+    listed = rest = 0
+    if d is not None:
+        try:
+            got = d.active_list(d._world().place, B.cfg())
+            active, listed, rest = got["block"], len(got["listed"]), got["rest"]
+        except Exception as e:
+            B.log(f"reading ({mode}): the active list was not built: {e!r}")
+        status = d.reading_status or ""
+    log = B.SANDBOX_LOG if mode == "tutorial" else B.CAMPAIGN_LOG
+    base = os.path.dirname(log)
+    try:
+        res = RG.measure_files(os.path.dirname(base) if mode == "tutorial" else base, sandbox=mode == "tutorial",
+                               active=active, status=status)
+    except Exception as e:
+        B.log(f"reading ({mode}): {e!r}")
+        return {"ok": False, "mode": mode, "error": str(e)}
+    try:
+        filed = sum(1 for n in os.listdir(os.path.join(base, "sessions")) if re.match(r"^\d{3,}(-.*)?\.md$", n))
+    except OSError:
+        filed = 0
+    return {"ok": True, "mode": mode, **{k: res[k] for k in ("parts", "total", "limit", "over", "state")},
+            "detail": RG.detail(res), "status_seen": bool(status), "active": {"listed": listed, "rest": rest},
+            "sessions_filed": filed}
 
 
 def known_get(mode):

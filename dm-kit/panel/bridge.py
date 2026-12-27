@@ -485,7 +485,7 @@ from bridge_tastes import (tastes_log, tastes_players, practice_on, notes_for, t
     tastes_loop, tastes_status, TastesPart)  # noqa: E402
 from bridge_records import (nemeses_load_state, nemeses_get, nemeses_post, _card_paths, rolled_get, rolled_post,
     part_test, part_get, round_end_line, adventures_load_state, meaning_items, meaning_all_cards, meaning_pick,
-    meaning_status, meaning_post, world_get, known_get, tone_get, tone_post, world_peek, adventures_in_play,
+    meaning_status, meaning_post, world_get, reading_get, known_get, tone_get, tone_post, world_peek, adventures_in_play,
     adventures_get, adventures_post)  # noqa: E402
 from bridge_sandbox import (FACT_SKIP, FINDING_NUM, action_log_tail, next_finding_number, add_finding,
     _copy_tree_files, SANDBOX_KEEP_OUT, _tutorial_files_kept_out, sandbox_reset, tutorial_load, tutorial_lessons,
@@ -658,6 +658,8 @@ class DM(SayPart, GatePart, RuleZeroPart, TurnsPart, PromptPart, ReaderPart, DoP
         "turn_world": list,
         "turn_scenes": int,
         "turn_meaning": int,                # cards a "Maybe meant" line pointed to this turn (meaning.py, Build 3)
+        # campaign memory (reading.py): the table's state as the last first prompt carried it, for GET /reading
+        "reading_status": lambda: "",
     }
 
     def __getattr__(self, name):

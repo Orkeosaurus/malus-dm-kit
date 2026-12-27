@@ -369,3 +369,48 @@ test("what stays in place during the test is mended from its copy, and a new fil
     assert.deepEqual([cmp.missing, cmp.changed, cmp.extra], [[], [], ["handouts/a-new-paper.json"]]);
   } finally { rmSync(dir, { recursive: true, force: true }); }
 });
+
+// ---------- Build 2: old sessions filed by code (dm-kit/panel/sessions.py) ----------
+const fileOlder = (dir, keep) => JSON.parse(execFileSync("python3", ["-c",
+  "import json, sys; sys.path.insert(0, sys.argv[1]); import sessions; print(json.dumps(sessions.run(sys.argv[2], sandbox=True, keep=int(sys.argv[3]))))",
+  path.resolve("dm-kit/panel"), dir, String(keep)], { encoding: "utf8" }));
+const tree = (dir) => Object.fromEntries(readdirSync(dir, { recursive: true, withFileTypes: true }).filter((e) => e.isFile())
+  .map((e) => [path.relative(dir, path.join(e.parentPath, e.name)).replaceAll("\\", "/"), readFileSync(path.join(e.parentPath, e.name), "utf8")]));
+
+test("code files a hundred sessions whole: the log it leaves and the files it writes are the kept layout to the letter", () => {
+  for (const at of [5, 100]) {
+    const dir = mkdtempSync(path.join(os.tmpdir(), "memory-test-"));
+    try {
+      const want = Object.fromEntries(files(C, { at, layout: "kept" }));
+      save(files(C, { at, layout: "whole" }), path.join(dir, "sandbox"));
+      const r = fileOlder(dir, 3);
+      assert.equal(r.moved.length, at - 3);
+      assert.deepEqual(r.left, []);
+      assert.deepEqual(tree(path.join(dir, "sandbox")), want);
+      assert.deepEqual(fileOlder(dir, 3).moved, [], "a second run moves nothing");
+      assert.deepEqual(tree(path.join(dir, "sandbox")), want);
+    } finally { rmSync(dir, { recursive: true, force: true }); }
+  }
+});
+
+test("filing a few sessions at a time, as a campaign does, ends in the same files as filing them all at once", () => {
+  const dir = mkdtempSync(path.join(os.tmpdir(), "memory-test-"));
+  try {
+    save(files(C, { at: 100, layout: "whole" }), path.join(dir, "sandbox"));
+    for (const keep of [60, 31, 30, 4, 3]) fileOlder(dir, keep);
+    assert.deepEqual(tree(path.join(dir, "sandbox")), Object.fromEntries(files(C, { at: 100, layout: "kept" })));
+  } finally { rmSync(dir, { recursive: true, force: true }); }
+});
+
+test("no word of a session is lost when code files it: every sentence, star, wish and XP row stands in the log or in its file", () => {
+  const dir = mkdtempSync(path.join(os.tmpdir(), "memory-test-"));
+  try {
+    save(files(C, { at: 100, layout: "whole" }), path.join(dir, "sandbox"));
+    fileOlder(dir, 3);
+    const t = tree(path.join(dir, "sandbox"));
+    for (const s of C.sessions) {
+      const home = flat(s.n > 97 ? t["sandbox-log.md"] : t[`sessions/${String(s.n).padStart(3, "0")}-${s.date}.md`]);
+      for (const line of [...s.sentences, ...s.stars, ...s.xp]) assert.ok(home.includes(flat(line)), `session ${s.n}: "${line}"`);
+    }
+  } finally { rmSync(dir, { recursive: true, force: true }); }
+});

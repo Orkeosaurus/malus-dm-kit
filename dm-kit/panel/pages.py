@@ -210,7 +210,9 @@ TRIGGERS = {
     "magi_vote": re.compile(r"\" waits: the MAGI voted on it\.|: the MAGI's answer holds: "),
     # world_cards.HEADER and NAMES_HEADER: world cards on the prompt, or the first prompt's list of them (#114); and
     # meaning.LINE_LEAD: a card a player's words matched by meaning (Build 3)
-    "world_card": re.compile(r"^\[(?:World cards(?:, from the DM Helper\.| on file \()|Maybe meant, matched by meaning)", re.M),
+    # active.HEADER: the active list that stands in that list's place on a first prompt (campaign memory, Build 2)
+    "world_card": re.compile(r"^\[(?:World cards(?:, from the DM Helper\.| on file \()|Maybe meant, matched by meaning"
+                             r"|Active cards, from the DM Helper)", re.M),
     # world_cards.REMIND and REMIND_LONG: a seam passed with no scene summary (#114)
     "scene_seam": re.compile(r"^\[Scene summary, from the DM Helper: ", re.M),
     "sickness": re.compile(r"^(?:- )?Sickness and injuries(?: at dawn)?[ :(]|^- Your line \"\s*>\s*Do:\s*disease\b", re.M | re.I),

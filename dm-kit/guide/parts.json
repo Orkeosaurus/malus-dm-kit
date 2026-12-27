@@ -340,6 +340,24 @@
    "tool": []
   },
   {
+   "file": "guide/records/old-facts.md",
+   "when": "a player's words reach back to an earlier session (code brings this), or you need a fact older than the log's three sessions: where to search, and what to say when nothing is found.",
+   "event": [],
+   "tool": [],
+   "words": [
+    "remember",
+    "back in",
+    "back at the",
+    "last time",
+    "that time",
+    "didn't we",
+    "did we ever",
+    "do we still",
+    "who was",
+    "what was the name"
+   ]
+  },
+  {
    "file": "guide/helper/journeys.md",
    "when": "a journey of a day or more (the travel check, or Stages).",
    "event": [],

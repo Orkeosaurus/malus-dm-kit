@@ -5,7 +5,9 @@
 //            rows of the newest twenty, and one plan (the current chapter's; the older ones were overwritten).
 //   "kept":  the brief's layout. The log keeps the newest three sessions, every older one is whole in sessions\,
 //            chapters.md has a paragraph a finished chapter, a finished chapter's plan is whole in arc\.
-// Cards, scene files, recaps, accounts and clocks are the same in both, as they are kept today.
+//   "whole": "kept" before code has filed anything: every session still stands in the log, in the kept form. It is what
+//            panel/sessions.py starts from; filing it must give "kept" to the letter (tools/test/memory-test.test.mjs).
+// Cards, scene files, recaps, accounts and clocks are the same in all, as they are kept today.
 // files(): relative path -> text, nothing written. save(): writes them. homesOf(): where a spine fact stands.
 import fs from "node:fs";
 import path from "node:path";
@@ -56,7 +58,7 @@ export function homesOf(c, fact, { at, layout, recaps = 100 }) {
 }
 
 export function files(c, { at = 100, layout = "kept", dateOf = imperial, recaps = 100 } = {}) {
-  const kept = layout === "kept";
+  const whole = layout === "whole", kept = layout === "kept" || whole;
   const out = new Map();
   const end = c.sessions[at - 1].day1;
   const day = (d) => dateOf(end - d);
@@ -98,16 +100,16 @@ export function files(c, { at = 100, layout = "kept", dateOf = imperial, recaps 
   const writeup = (s) => `${s.kind}. ${s.sentences.join(" ")}`;
   const xpRow = (s) => `| Session ${s.n} | ${s.xp.join("; ")} | session award |`;
   const starLines = (s) => s.stars.map((l) => `- Session ${s.n}, ${l}`);
-  const whole = kept ? 3 : 5;
-  const logSessions = played.slice(-whole).reverse();
-  const older = played.slice(0, -whole);
+  const inLog = whole ? played.length : kept ? 3 : 5;
+  const logSessions = played.slice(-inLog).reverse();
+  const older = played.slice(0, -inLog);
   let sessionLog, stars, xp;
   if (kept) {
     sessionLog = logSessions.map((s) => `### ${head(s)}\n${writeup(s)}`).join("\n\n");
     stars = logSessions.flatMap(starLines).join("\n");
     xp = logSessions.map(xpRow).join("\n");
     for (const s of older)
-      out.set(sessionFile(s), `# ${head(s)}\n\n## Write-up\n${wrap(writeup(s))}\n\n## Stars and wishes\n${starLines(s).join("\n")}\n\n## XP\n| Session | Awarded | Reason |\n|---|---|---|\n${xpRow(s)}\n`);
+      out.set(sessionFile(s), wrap(`# ${head(s)}\n\n## Write-up\n${writeup(s)}\n\n## Stars and wishes\n${starLines(s).join("\n")}\n\n## XP\n| Session | Awarded | Reason |\n|---|---|---|\n${xpRow(s)}\n`));
   } else {
     const tens = [];
     for (let a = 1; a <= older.length; a += 10) {
