@@ -1,8 +1,8 @@
 // The memory test's PC step (brief project-files/briefs/campaign-memory.md, Build 1; map #3, ticket #17): does the DM
 // still know session 5 at session 100, and is the start of a session as small at 100 as at 5?
 //
-// Run from the clone's top folder, the bridge and Foundry up, no player in the game, after a world backup
-// (docs/agents/pc-step.md) and Dustin's yes:
+// Run from the clone's top folder, the bridge and Foundry up, no player in the game, on Dustin's yes (the run
+// takes its own world backup before step 2):
 //   node dm-kit/build-test/memory-test/test-memory.mjs --look              reads only: what would step aside, the date
 //   node dm-kit/build-test/memory-test/test-memory.mjs [--layout today]    the run, about 25 sandbox DM turns
 //   node dm-kit/build-test/memory-test/test-memory.mjs --layout kept       the same on Build 2's record layout
@@ -33,6 +33,7 @@ import { execFileSync } from "node:child_process";
 import crypto from "node:crypto";
 import fs from "node:fs";
 import path from "node:path";
+import { pathToFileURL } from "node:url";
 import {
   KIT, PANEL, MODE, sleep, pass, fail, info, check, done, post, play, usageLines, foundry, TABLE, activate, preflight, cast,
 } from "../fresh-conversation/lib.mjs";
@@ -208,6 +209,15 @@ if (!W.journal) { await sceneBack(); done(); }
 info(`1. the sandbox's date is ${W.dates[0]} (day ${W.today}); session 1 of the made-up campaign falls on ${W.dates[C.lastDay - C.sessions[0].day0]}; ` +
   `the journal holds ${W.flags.dmHelperAccounts?.list?.length ?? 0} account(s) and ${W.flags.dmHelperClocks?.length ?? 0} clock(s) of the sandbox's own`);
 if (LOOK) { await sceneBack(); done(); }
+
+// The world is copied first (J:\Malus Backups\malus-world-change, as the other build tests do): the run writes the
+// sandbox journal's flags and the party ledger's page. tools/ is loaded from the folder the run starts in: dm-kit is
+// a link on the PC.
+try {
+  const bk = (await import(pathToFileURL(path.resolve("tools/world-cli/pc.mjs")).href)).backupWorld();
+  check(!!bk?.path, "1. the world is backed up before the test changes anything", bk?.path);
+  if (!bk?.path) { await sceneBack(); done(); }
+} catch (e) { fail("1. the world is backed up before the test changes anything", said(e)); await sceneBack(); done(); }
 
 // ---------- 2. keep ----------
 const STAMP = new Date().toISOString().replace(/[-:]/g, "").replace("T", "-").slice(0, 15);
