@@ -471,6 +471,33 @@ test("each of the DM's boats keeps its own Wounds: a new token is not linked to 
   assert.deepEqual(links, [false, true]);
 });
 
+test("a small boat wears her picture drawn from above and turns with it; one cast while they all wore the badge gets it, one somebody chose stays, and a deck's marker keeps the badge", async (t) => {
+  const PICS = V.engine.PICTURES, had = PICS["Row Boat"], BADGE = "modules/wfrp4e-soc/assets/tokens/rowboat.webp";
+  const pic = PICS["Row Boat"] = { img: "assets/a-row-boat.webp", points: "s", at: [2, 4], wide: 0.8, long: 0.9, mid: 0.48 };
+  t.after(() => { if (had) PICS["Row Boat"] = had; else delete PICS["Row Boat"]; });
+  const spec = V.engine.vehicleOf("Row Boat") ?? E.boatNamed("Row Boat"), art = V.engine.artFor(spec, "n", pic);
+  const sheet = (name, kind, src, art) => {
+    const a = boat(name, kind);
+    a.img = BADGE; a.prototypeToken = { width: 2, height: 5, rotation: 0, texture: { src } }; a.flags.world.malusVehicle.art = art;
+    a.toObject = () => structuredClone({ name: a.name, type: a.type, img: a.img, flags: a.flags, system: a.system, prototypeToken: a.prototypeToken, items: [{ type: "vehicleRole" }] });
+    return a;
+  };
+  const worn = (a) => { const { src, scaleX, anchorY } = a.prototypeToken.texture; return [src, a.prototypeToken.rotation, scaleX, anchorY, a.flags.world.malusVehicle.art]; };
+  const old = sheet("Heron", "Row Boat", BADGE, "none");
+  old.system.status.wounds.value = 4;
+  await V.redress(old);
+  assert.deepEqual(worn(old), [pic.img, 180, art.scale, 0.48, "s"], "her bow points down the picture, so facing north it is turned about");
+  assert.deepEqual([old.img, old.system.status.wounds.value, old.prototypeToken.width], [BADGE, 4, 2], "her sheet's own picture, her Wounds and her squares are left alone");
+  const chosen = sheet("Swan", "Row Boat", "worlds/malus/swan.webp", "n");
+  await V.redress(chosen);
+  assert.equal(chosen.prototypeToken.texture.src, "worlds/malus/swan.webp");
+  const barge = sheet("Barge", "Typical Barge", BADGE, "none");
+  await V.redress(barge);
+  assert.equal(barge.prototypeToken.texture.src, BADGE);
+  const made = V.dress({ name: "Row Boat", type: "vehicle", img: BADGE, prototypeToken: { texture: { src: BADGE } } });
+  assert.deepEqual([made.img, made.prototypeToken.texture.src, made.prototypeToken.texture.fit, made.flags.world.malusVehicle.art], [BADGE, pic.img, "contain", "s"]);
+});
+
 test("told to go to somebody ashore, a boat comes alongside, and that is no failure; land in mid-river still is", async () => {
   const f = river("Alongside"), v = token(f, boat("Otter"), 1000, 1000), s = token(f, actor("Bargee", { skills: { Row: 30 } }), 900, 1000);
   await globalThis.MalusAboard.crew(f.id, v.id, [s.id]);
