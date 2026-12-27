@@ -112,7 +112,11 @@ export function forced(test) {
 // While it plays, any line that gives the holder a turn (a result that is not routine, a refusal, a failure) stops it
 // and carries the lines not played. n counts the lines sent since it began, so an attack's result can be waited for.
 // playing: the runs asked for so far, one behind the other (fight-run.js, fight-test.js).
-export const RUN = { on: false, mode: null, orders: [], i: 0, n: 0, stopped: false, told: 0, last: null, playing: Promise.resolve() };
+export const RUN = { on: false, mode: null, orders: [], i: 0, n: 0, stopped: false, told: 0, last: null, began: 0, playing: Promise.resolve() };
+// When a player last asked to stop, or the DM called a break, in each mode (the bridge's stopAt): what a reply begun before it
+// still has to play is dropped, for the DM's word that the fight waits must hold.
+export const stopAt = { campaign: 0, tutorial: 0 };
+export const halted = () => RUN.on && RUN.began < (stopAt[RUN.mode] ?? 0);
 
 // One line to the bridge. blow: an attack result's facts as data (blows-engine.js blowData); the bridge tells a routine
 // one itself where its switch says so and answers {blow: "told"}, else the holder gets its turn as ever ({blow: "dm"}).
@@ -120,14 +124,14 @@ export async function tellDM(mode, text, blow = null) {
   const run = RUN.on && RUN.mode === mode ? RUN : null;
   if (run && !blow?.routine && !run.stopped) {
     run.stopped = true;
-    text = withNote(text, stopNote(run.orders, run.i));
+    text = withNote(text, stopNote(run.orders, run.i, halted()));
   }
   F.lines = [...F.lines, { at: Date.now(), mode, text, ...(blow ? { blow } : {}) }].slice(-30);
   let ans = null;
   if (!F.quiet) {   // (quiet: the PC step's scripted fight, kept here for its checks, no DM turn)
     await globalThis.MalusHand?.flush?.();   // the bridge knows whose turn it is before the holder's prompt is made (#141)
     try {
-      const r = await fetch(BRIDGE + "/say", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ text, kind: "roll", mode, ...(blow ? { blow } : {}), ...(run && blow?.routine && !run.stopped ? { stop: stopNote(run.orders, run.i) } : {}) }) });
+      const r = await fetch(BRIDGE + "/say", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ text, kind: "roll", mode, ...(blow ? { blow } : {}), ...(run && blow?.routine && !run.stopped ? { stop: stopNote(run.orders, run.i, halted()) } : {}) }) });
       ans = await r.json().catch(() => null);
     } catch (e) { console.warn("Malus fight | couldn't reach the DM", e); }
   }

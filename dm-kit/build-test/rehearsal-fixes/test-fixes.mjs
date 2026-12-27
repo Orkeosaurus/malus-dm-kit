@@ -5,6 +5,7 @@
 // and the hidden login reloaded (reload-gm.mjs --if-stale; node dm-kit/panel/claude-login.mjs):
 //   node dm-kit/build-test/rehearsal-fixes/test-fixes.mjs           about twelve minutes, four sandbox DM turns
 //   node dm-kit/build-test/rehearsal-fixes/test-fixes.mjs --second  number 5 alone, about three minutes
+//   node dm-kit/build-test/rehearsal-fixes/test-fixes.mjs --stop    number 6 alone, about four minutes, two or three DM turns
 //   node dm-kit/build-test/rehearsal-fixes/test-fixes.mjs --keep    no sandbox reset at the end
 // The other three fixes are tested by the case files on the real Haiku (../gate/test-gate.mjs --only 1 and
 // ../rule-zero-check/trial.mjs, with --evening too) and by a second rehearsal (../campaign-rehearsal/rehearse.mjs).
@@ -16,7 +17,9 @@
 //   3  the quiet timer in a fight: the DM is told who the table waits for, and asks that player
 //   4  a hidden foe's turn: no line, whatever the reply says of turns, so nothing gives it away
 //   5  a foe whose Action this Round is made attacks again: refused by code, the DM told so, nobody struck
-//   6  back to the start
+//   6  a player asks to stop while a reply's fight lines are still to be played: they are dropped, nobody is struck, the DM is
+//      told which, and goes on with none of it (part 7)
+//   7  back to the start
 // Prints PASS / FAIL / INFO lines and exits 1 if any check failed.
 import path from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
@@ -156,20 +159,47 @@ async function secondAction() {
   check(await wounds() === had, "5. nobody was struck");
 }
 
+async function stopped() {
+  await quiet();
+  await engineQuiet(false);
+  await turnTo("foe");
+  await inPage(async () => { const c = game.combats.find((x) => x.getFlag("world", "fightTest")); await c.update({ round: c.round + 1 }); await window.__ft.sleep(1500); });
+  await turnTo("foe");           // a new Round: its Action is there to be made
+  const wounds = () => inPage((id) => game.scenes.active.tokens.find((t) => t.actorId === id)?.actor?.system.status.wounds.value ?? null, setup.pc.id);
+  const had = await wounds(), from = await count(), t = Date.now();
+  const p = await rz({ plant: `Boots splash across the yard.\n\n> Combat: next\n\n> Combat: next\n\n> Attack: ${FOE} on ${PC}\n\n> Combat: next` });
+  check(p?.ok, "6. a reply with fight lines is planted", p);
+  await until(async () => (await since(from)).find((e) => e.role === "dm"), 20000, 100);
+  await post("/say", { mode: MODE, kind: "player", text: `[As ${PC}${setup.pc.player ? `, played by ${setup.pc.player}` : ""}] (DM, can we stop here for tonight?)` });
+  const st = await state(MODE, 999999);
+  check(Number(st.stopAt) * 1000 >= t, "6. the bridge says when a player asked to stop", st.stopAt);
+  const said = "The table asked to stop, so these lines of yours were not played";
+  const note = await until(async () => (await since(from)).find((e) => String(e.text).includes(said)), 60000);
+  check(!!note && String(note.text).includes(`> Attack: ${FOE} on ${PC}`), "6. what was left of the reply is dropped, and the DM is told", note?.text ?? (await since(from)).map((e) => String(e.text).slice(0, 160)));
+  await quiet(20);
+  const dm = (await since(from)).filter((e) => e.role === "dm").slice(1).map((e) => e.text).join("\n\n");
+  info(`6. the DM: ${dm}`);
+  const blows = (await inPage(async (at) => game.messages.filter((m) => m.type === "handler" && m.timestamp >= at).length, t));
+  check(blows === 0 && await wounds() === had, "6. no attack was made and nobody was struck", { blows, had });
+  check(!!dm && !/^\s*>\s*(?:Attack|Combat:\s*next)/im.test(dm), "6. the DM answers the player and plays nothing more", dm);
+}
+
 const held = await rz({ set: "cut", seconds: 1800 });      // a reply can be planted only while the sandbox's check is on
 try {
   if (!held?.ok) fail("0. the sandbox's Rule Zero check is on for the planted replies", held);
   else {
-    if (!process.argv.includes("--second")) await checks();
-    await secondAction();
+    const only = ["--second", "--stop"].find((x) => process.argv.includes(x));
+    if (!only) await checks();
+    if (only !== "--stop") await secondAction();
+    if (only !== "--second") await stopped();
   }
 } catch (e) { fail("the test ran to its end", e.stack); }
 
-// ---------- 6. back to the start ----------
-await rz({ set: "off", seconds: 0 }).catch((e) => fail("6. the sandbox's own switch is back", e.message));
+// ---------- 7. back to the start ----------
+await rz({ set: "off", seconds: 0 }).catch((e) => fail("7. the sandbox's own switch is back", e.message));
 await quiet(20);
 await engineQuiet(false);
 await backToStart(prevScene, { keep: KEEP });
 const after = await campaign();
-check(JSON.stringify(after) === JSON.stringify(before), "6. the campaign's characters are as they were");
+check(JSON.stringify(after) === JSON.stringify(before), "7. the campaign's characters are as they were");
 finish();

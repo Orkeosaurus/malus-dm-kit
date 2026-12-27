@@ -568,6 +568,7 @@ class DM(SayPart, GatePart, RuleZeroPart, TurnsPart, PromptPart, ReaderPart, DoP
         "story_at": float,                 # when a reply with story in it last went out (scene.py)
         "told_place": lambda: None,        # the map the table was last told about
         "turn_began": float,
+        "stop_at": float,                  # when a player asked to stop, or the DM's break began: fight lines of a reply begun earlier are dropped
         "arrivals": SC.Arrivals,           # players who joined mid-session: a private catch-up on the next turn
         # the gatekeeper (gate.py): the lines in order, who last typed when, watched lines waiting for the DM's reply
         "sorter": lambda: None,
@@ -782,7 +783,7 @@ class DM(SayPart, GatePart, RuleZeroPart, TurnsPart, PromptPart, ReaderPart, DoP
             waiting = (self.gather.waiting(time.time(), self.gather_cfg()["typing_fresh_seconds"])   # gather.py
                        or self._roll_wait_view())                       # the roll desk's wait for a test's rollers
             return {"busy": busy, "status": status if busy else "ready", "waiting": waiting, "stopped": self._stop_view(),
-                    "count": len(h), "history": h[since:], "session": self.state.get("session_id"),
+                    "count": len(h), "history": h[since:], "session": self.state.get("session_id"), "stopAt": self.stop_at,
                     "alerts_on": cfg()["alerts_on"], "scribe_on": lcfg()["enabled"],
                     "local": ENGINE.status() if ENGINE else {"state": "off", "reason": ""},
                     "table": {"seen_ago": round(time.time() - TABLE["seen"], 1), "paused": TABLE["paused"],

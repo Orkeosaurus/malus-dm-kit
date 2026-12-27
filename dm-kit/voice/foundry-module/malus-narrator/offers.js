@@ -165,6 +165,16 @@ export function doubleOf(result) {
   return "";
 }
 
+// Does this sentence ask for the test it names, for a button read from the DM's words (no "> Test:" line)? A rule told about
+// somebody's result does not ("the wolves flee on a failed Challenging Willpower test": in a rehearsal it had every player roll),
+// unless it tells the players to roll, or says that one of their characters must.
+const ABOUT = /\b(?:on|after|with|from|by|if|once|when)\s+(?:an?|the|any|each|its|his|her|their)\s+(?:failed|passed|successful|missed|won|lost)\b|\b(?:fail|fails|failed|pass|passes|passed|succeeds?|succeeded)\s+(?:in |at )?(?:an?|the|any|its|his|her|their)\b/i;
+const CALLS = /\b(?:roll|click|make|give me|you(?:'ll| will)? need|you must|you have to)\b/i;
+export function asksTest(sentence, pcNames) {
+  const s = String(sentence ?? "").replace(/[*_]/g, "");
+  return !ABOUT.test(s) || CALLS.test(s) || (/\b(?:must|needs?|has to)\b/i.test(s) && !!guessWho(s, pcNames));
+}
+
 // The DM's reading of a roll it did not call, or that came set at another difficulty (dm-kit/CLAUDE.md, "A roll you did
 // not call", 2026-12-02): "> Read at Average (+20): 47 against 62, +2 SL, Success." on a line of its own. A reply with
 // one asks for no new roll, so panel.js guessTests makes no button from the skill and difficulty it names nearby.

@@ -1025,10 +1025,16 @@ SHORT = {"condition": _condition, "engaged": _engaged, "hide": _token("hide"), "
 
 
 # ---------- what came back ----------
+# A "> Move:" that ended where the mover's Walk or Run ends (npc.js planMove): the token did walk, as far as the rules let it
+SHORT_WALK = re.compile(r"^(?:failed:\s*)?\[Move\]\s*(.+ walked [\d.]+ yards toward .+ and stopped [\d.]+ yards short, .+: its (?:Walk|Run|crawl) is .+)$", re.I | re.S)
+
+
 def outcome(result):
     """"ok", "fact" (ok with something the DM needs), "held" (on Dustin's card, issue #97: not a failure), "failed" or
     "refused". Anything that is not a known answer counts as failed."""
     r = str(result or "").strip().lower()
+    if SHORT_WALK.match(r):
+        return "fact"
     if r.startswith("held"):
         return "held"
     if r.startswith("refused"):
@@ -1074,7 +1080,9 @@ def fail_line(item):
 
 
 def fact_line(item):
-    fact = re.sub(r"^ok\s*:\s*", "", re.sub(r"\s+", " ", str(item.get("result") or "")).strip(), flags=re.I)
+    said = re.sub(r"\s+", " ", str(item.get("result") or "")).strip()
+    walk = SHORT_WALK.match(said)
+    fact = walk.group(1) + " (done: it goes on from there next Turn)" if walk else re.sub(r"^ok\s*:\s*", "", said, flags=re.I)
     return f'- Your line "{item["text"]}": {fact.rstrip(".")}.'
 
 

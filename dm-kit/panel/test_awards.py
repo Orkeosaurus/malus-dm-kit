@@ -68,6 +68,18 @@ class TestWhatIsHeld(unittest.TestCase):
         self.assertTrue(AW.approver_refused({}))
 
 
+class TestSaysWaiting(unittest.TestCase):
+    def test_a_claim_that_the_xp_is_with_him(self):
+        for t in ("**XP:** the three XP lines (+100 each) are with Dustin for his OK. Nothing has reached a sheet.",
+                  "The night's XP is waiting for Dustin's approval.", "Good night, all. Tonight's XP is with Dustin."):
+            self.assertTrue(AW.says_waiting(t), t)
+
+    def test_a_word_about_later_or_about_something_else_is_none(self):
+        for t in ("Once you have all answered, the XP goes to Dustin for his OK.", "The XP will go to Dustin.", "No XP is with Dustin yet.",
+                  "> Do: xp Kim, +100, the session, waiting for Dustin's OK", "The boat is with Dustin. XP comes at the end.", "", None):
+            self.assertFalse(AW.says_waiting(t), t)
+
+
 class TestBook(unittest.TestCase):
     def setUp(self):
         self.tmp = tempfile.mkdtemp()
@@ -94,6 +106,15 @@ class TestBook(unittest.TestCase):
         self.assertTrue(v["open"])
         self.assertEqual([r["id"] for r in v["rows"]], ["r1", "r2", "r3", "r4"])
         self.assertEqual(v["rev"], 4)
+
+    def test_none_tonight(self):
+        self.assertTrue(self.book.none_since(4))
+        self.fill()
+        self.assertFalse(self.book.none_since(4))                # it waits on his card
+        self.book.d["rows"] = []
+        self.assertFalse(self.book.none_since(4))                # approved a moment ago
+        self.t[0] += 5 * 3600
+        self.assertTrue(self.book.none_since(4))
 
     def test_it_survives_a_save_and_load(self):
         self.fill()
@@ -197,6 +218,18 @@ class TestBridgeGate(BridgeBase):
         self.dm.run_lines(["> Do: xp Miri, +100, the session"], kind="player", wait=True)
         self.assertEqual(self.queued(), [])
         self.assertEqual(self.dm.do_fails, [])
+
+    def test_xp_said_to_be_with_him_and_never_written_is_asked_for(self):
+        bridge.do_hold("tutorial", {"sandbox_awards": "ask"}, 60)
+        self.dm.turn_text = ["Good night, all.", "Tonight's XP is with Dustin for his OK."]
+        self.assertEqual([DL.fail_line(i) for i in self.dm._xp_unwritten("player")], [f'- "> Do: xp": {AW.UNWRITTEN[8:]}'])
+        self.assertEqual(self.dm._xp_unwritten("fix"), [])                  # no loops
+        self.dm.run_lines(["> Do: xp Miri, +100, the session"], kind="player", wait=True)
+        self.assertEqual(self.dm._xp_unwritten("player"), [])               # written: it is on his card
+
+    def test_where_xp_goes_on_at_once_nothing_is_asked_for(self):
+        self.dm.turn_text = ["Tonight's XP is with Dustin for his OK."]
+        self.assertEqual(self.dm._xp_unwritten("player"), [])
 
     def approve_setup(self):
         bridge.do_hold("tutorial", {"sandbox_awards": "ask"}, 60)

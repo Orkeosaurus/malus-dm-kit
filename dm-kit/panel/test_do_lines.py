@@ -13,6 +13,16 @@ import bridge  # noqa: E402
 REG = DL.load_registry()
 
 
+class TestShortWalk(unittest.TestCase):
+    def test_a_walk_to_the_movers_limit_was_made(self):
+        r = "failed: [Move] Troll walked 16 yards toward Brakka and stopped 12 yards short, by the gate: its Run is 16 yd (Core p. 165)."
+        self.assertEqual(DL.outcome(r), "fact")
+        f = DL.fact_line({"text": "> Move: Troll to Brakka, run", "result": r})
+        self.assertIn("Troll walked 16 yards toward Brakka and stopped 12 yards short", f)
+        self.assertNotIn("failed", f)
+        self.assertEqual(DL.outcome("failed: [Move] Troll walked 2 yards toward Brakka and stopped 5 yards short, by the gate: Troll has no room that way."), "failed")
+
+
 class TestTake(unittest.TestCase):
     def test_cuts_each_line_in_order_and_keeps_the_rest(self):
         text = ("The hooded man slips into the crowd.\n\n> Do: hide Hooded man\n\nWhat do you do?\n"

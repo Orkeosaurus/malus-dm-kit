@@ -151,7 +151,8 @@ async function onEndTurn(m) {
 
 async function tellEnded(c, u, pc, how) {
   const nx = c.combatant;
-  const line = E.endedNote({ player: u.name, pc, next: nx?.name ?? null, nextPC: !!nx?.actor && isPC(nx.actor) });
+  const line = E.endedNote({ player: u.name, pc, next: nx?.name ?? null, nextPC: !!nx?.actor && isPC(nx.actor),
+    acted: !!globalThis.MalusFight?.hasActed?.(c, nx?.tokenId) });
   event({ what: "ended", who: pc, by: u.name, how });
   let sheets = [];
   try { if (nx && !isPC(nx.actor)) sheets = globalThis.MalusNPC?.sheetsFor?.(c) ?? []; } catch {}

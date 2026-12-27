@@ -187,6 +187,7 @@ class SayPart:
         B.wake_local()
         if kind in ("player", "chat", "whisper"):
             self.gather.sent(self._gather_key(user_id, author or who), time.time())   # they sent: no longer typing
+            self._stop_asked(text if kind != "chat" else (chat or text), kind)
         gid = None
         if kind in ("player", "chat"):
             # the gatekeeper (gate.py): every typed line is sorted, whichever door it came through. Not in a huddle
@@ -281,6 +282,14 @@ class SayPart:
                 return "dm"
         else:
             self._queue(kind, text, None, extra)
+
+    def _stop_asked(self, line, kind):
+        """A player asks to stop or pause: lines of the DM's earlier replies not played yet wait, and are dropped
+        (fight-run.js reads stopAt in /state). In a rehearsal a foe killed a PC a minute after the DM had closed."""
+        line = G.bare(line)[0] if kind == "player" else str(line or "").strip()
+        if G.stops_play(line, "ooc" if kind == "whisper" else G.door_of(kind, line)):
+            self.stop_at = time.time()
+            B.log(f"a player asks to stop ({self.mode}): fight lines not played yet are dropped")
 
     def _extra(self, view):
         """What rides with a queued line besides its text: the sender's "In view" block (scene.py)."""

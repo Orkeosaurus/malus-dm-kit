@@ -20,6 +20,13 @@ test("a line that is only a turn-ending word ends the turn", () => {
   }
 });
 
+test("a longer line that says the turn ends is the player's word too; one that asks, denies or puts it off is not", () => {
+  for (const s of ["Marten has moved up beside the troll. He has no weapon yet, so he ends his turn and plans to draw next turn.",
+    "I swing the timber, then I end my turn", "Ysolde passes her turn.", "I'll end my turn there"]) assert.equal(E.endsTurn(s), true, s);
+  for (const s of ["Should I end my turn?", "I won't end my turn yet", "before I end my turn, what do I see", "if he moves I end my turn",
+    "I end his life", "Marten turns the wheel", "when does the troll end his turn", "the troll ends his turn here, I guess"]) assert.equal(E.endsTurn(s), false, s);
+});
+
 test("a move, talk, a question or an action never ends a turn", () => {
   for (const s of ["Lambert edges round the stable corner", "is it done?", "done with the timber, now I swing at him",
     "pass me the rope", "wait!", "What do I see?", "I'm done for if he hits me", "", null]) {
@@ -81,6 +88,7 @@ test("the held note says it did nothing, names the PC and the player, and never 
 
 test("the ended note names who ended it and whose turn it is now", () => {
   assert.match(E.endedNote({ player: "Ansel", pc: "Lambert", next: "Goblin 2", nextPC: false }), /Ansel ended Lambert's turn\. It is Goblin 2's turn: play it\./);
+  assert.match(E.endedNote({ player: "Ansel", pc: "Lambert", next: "Goblin 2", acted: true }), /It is Goblin 2's turn, and its Action this Round is made: no second one\. End its turn with "> Combat: next"\./);
   assert.match(E.endedNote({ player: "Ansel", pc: "Lambert", next: "Gundrik", nextPC: true }), /It is Gundrik's turn, a PC's: wait for their player\./);
   assert.match(E.endedNote({ player: "Ansel", pc: "Lambert", next: null }), /Ansel ended Lambert's turn\./);
 });

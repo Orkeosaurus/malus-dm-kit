@@ -5,17 +5,21 @@
 //   - the lines the DM gets
 // Campaign-neutral: no scene, actor or player name here. Test: tools/test/hands.test.mjs.
 
-export const BUILD = "hands #110 2026-12-26 r5 (turnOver, #138; whose turn it is sent before the DM hears, #141)";   // bump on every change to hands.js or this file: the PC test reloads a login that runs another
+export const BUILD = "hands #110 2026-12-26 r6 (2026-12-27: 'she ends her turn' in a longer line counts; a foe that has acted is not to be played again; r5: turnOver, #138; whose turn it is sent before the DM hears, #141)";   // bump on every change to hands.js or this file: the PC test reloads a login that runs another
 
 // ---------------------------------------------------------------- a PC's turn (decision A)
 // A line that is ONLY a turn-ending word ("done", "pass", "end my turn", "that's it", "nothing else", "I wait"), in
 // character, after /ooc or in brackets, with an "ok" or "right" before it and a full stop after it. Anything more is
 // talk or an action, and the DM answers it as ever.
+// So does a line that says it in so many words after something else ("..., so she ends her turn and ..."), unless it asks,
+// denies it, or puts it off (SAYS, NOT_YET): in a rehearsal a foe struck in the turn its player had given up that way.
+const SAYS = /(?<![\p{L}'])(?:[Ii]|[Ii]'?(?:ll|m)|[Hh]e|[Ss]he|[Tt]hey|[A-Z][\p{L}'-]+)(?: (?:then|just|now|will|am|is|are|so))?\s+(?:end|ends|ending|pass|passes|passing|finish|finishes)\s+(?:my|his|her|their|the)\s+turn\b/u;
+const NOT_YET = /\?|\b(?:not|never|before|until|till|unless|if|when|once|can|could|should|may|might|would|wait)\b|n't\b/i;
 const END = /^(?:(?:ok(?:ay)?|right|alright|so|yes|yeah)[,.!]?\s+)?(?:done|i'?m done|i am done|pass|i pass|i'?ll pass|pass my turn|skip(?: my turn)?|end(?: of)?(?: my)? turn|my turn is (?:done|over)|that'?s (?:it|all|me|my turn)|nothing (?:else|more)|i(?:'ll)? wait|i hold)$/i;
 export function endsTurn(text) {
   let s = String(text ?? "").replace(/<[^>]*>/g, " ").replace(/&nbsp;/g, " ").trim();
   s = s.replace(/^\/ooc\s+/i, "").replace(/^[([{\s]+|[)\]}\s]+$/g, "").replace(/[.!\s]+$/, "").replace(/\s+/g, " ").trim();
-  return !!s && END.test(s);
+  return !!s && (END.test(s) || s.split(/(?<=[.!?;])\s+/).some((x) => SAYS.test(x) && !NOT_YET.test(x)));
 }
 
 // Unconscious or Surprised (Core pp. 169, 168) or marked defeated on the tracker: there is nothing for the player to do
@@ -61,10 +65,12 @@ export function heldNote({ cmd = "next", pc, players = [], moved = 0 }) {
 }
 
 // The DM's note when a player ended their own PC's turn (the End my turn button, or Foundry's own control).
-export function endedNote({ player, pc, next, nextPC }) {
+// acted: that foe has made its Action this Round already (fight-table.js), as the tracker's line on the DM's prompt says too.
+export function endedNote({ player, pc, next, nextPC, acted = false }) {
   const head = `${player} ended ${pc}'s turn.`;
   if (!next) return head;
-  return nextPC ? `${head} It is ${next}'s turn, a PC's: wait for their player.` : `${head} It is ${next}'s turn: play it.`;
+  if (nextPC) return `${head} It is ${next}'s turn, a PC's: wait for their player.`;
+  return acted ? `${head} It is ${next}'s turn, and its Action this Round is made: no second one. End its turn with "> Combat: next".` : `${head} It is ${next}'s turn: play it.`;
 }
 
 // ---------------------------------------------------------------- a PC's token (decision B)

@@ -123,6 +123,14 @@ export const refusedLine = (what, why) => `${TAG} "${what}" did nothing: ${why}`
 export const secondActionLine = (what, who) => refusedLine(what, `${who}'s Action this Round is made, and it has only the one. Tell no second blow. ` +
   `Its turn ends with "> Combat: next". Only if a rule gives it one more attack this Round (a trait, Frenzy), write the line again with ", extra".`);
 
+// a run left where it stood because the table asked to stop (the lines dropped follow: blows-engine.js stopNote)
+export const haltedLine = (turn) => `${TAG} The fight stands still${turn ? ` on ${turn}'s turn` : ""}.`;
+
+// what runLine says of a "> Move:" that ended where the mover's Walk or Run ends (npc.js planMove): it was made, as far as
+// the rules let it, so a run goes on past it (panel/do_lines.py SHORT_WALK reads the same) -> the fact, or ""
+export const shortWalk = (said) => (String(said ?? "").match(/^(?:failed:\s*)?\[Move\]\s*(.+ walked [\d.]+ yards toward .+ and stopped [\d.]+ yards short, .+: its (?:Walk|Run|crawl) is .+)$/is)?.[1] ?? "").trim();
+export const fellShort = (line, fact) => `${TAG} "${line}" fell short: ${fact}`;
+
 // ---------------------------------------------------------------- a PC's death, and Fate (#138, fate.js; Core p. 170)
 export const fateLines = (pc) => `"> Do: fate ${pc}, another day" (Die Another Day: out of this encounter) or "> Do: fate ${pc}, missed" (How Did That Miss?: they fight on)`;
 const fateSaves = (pc) => `Fate can save them (the player's choice). Once they named the option: ${fateLines(pc)}.`;

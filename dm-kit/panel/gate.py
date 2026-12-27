@@ -240,14 +240,25 @@ TO_THE_DM = "names the DM"
 BEGIN = re.compile(r"^let's begin the (session|sandbox)\.?$", re.I)    # the panel's Begin button
 
 
+def _stops(line):
+    stop = STOP.search(str(line or ""))
+    return bool(stop) and not MUSIC.search(stop.group(0)) and not HOW_TO.search(line)
+
+
+def stops_play(line, door):
+    """The player themselves asks to stop or pause, so foes' moves not played yet wait too (bridge_say.py): out of character,
+    or to the DM by name. A character who shouts "Stop!" stops nobody."""
+    ooc = door == "ooc" or W.NAMES_DM.search(str(line)) or re.search(r"\bsession\b", str(line), re.I)
+    return _stops(line) and bool(ooc) and not on_its_face(line)
+
+
 def straight(line, asked_first=False):
     """Why code sends this line to the DM with no call (words), or None: the gate is asked."""
     if BEGIN.match(str(line or "").strip()):
         return "the session's start"
     if W.NAMES_DM.search(str(line or "")):
         return TO_THE_DM
-    stop = STOP.search(str(line or ""))
-    if stop and not MUSIC.search(stop.group(0)) and not HOW_TO.search(line):
+    if _stops(line):
         return "asks to stop"
     if TURN.search(str(line or "")):
         return "asks whose turn it is"

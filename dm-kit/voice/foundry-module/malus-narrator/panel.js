@@ -8,7 +8,7 @@ import { pickFor } from "./pick.js";
 // Private messages to the DM stay with their sender (GM logins see them folded away): private.js
 import { forViewer, stateForViewer } from "./private.js";
 // Who a test the DM offers belongs to, and which roll answers it (offers.js)
-import { norm, claim, offerFor, markRolled, paragraphOf, nameMatches, firstName, offerOf, rollFields, doubleOf, READ_AT, keepOpen, dropStale } from "./offers.js";
+import { norm, claim, offerFor, markRolled, paragraphOf, nameMatches, firstName, offerOf, rollFields, doubleOf, READ_AT, asksTest, keepOpen, dropStale } from "./offers.js";
 // Table-chat posts no person typed (a module's weather, a result card) never wake the DM: chat-kind.js
 import { machinePost } from "./chat-kind.js";
 // What the speaker's PC can see, for the DM's "In view" block (issue #25 Build 3, view.js)
@@ -485,7 +485,8 @@ function guessTests(text) {
   const nameRe = new RegExp("\\b(" + names.map(esc2).join("|") + ")\\b", "gi");
   const diffRe = /\b(very easy|very hard|easy|average|challenging|difficult|hard)\b(\s*\(\s*[+-]\s*\d+\s*\))?/gi;
   let best = null;
-  for (const para of plain.split(/\n\s*\n/)) {
+  for (const whole of plain.split(/\n\s*\n/)) {
+    const para = whole.split(/(?<=[.!?])\s+/).filter((x) => asksTest(x, pcNames())).join(" ");
     const ns = [...para.matchAll(nameRe)], ds = [...para.matchAll(diffRe)];
     for (const d of ds) for (const n of ns) {
       const gap = Math.abs(d.index - n.index);
@@ -1331,7 +1332,11 @@ export function initPanel() {
       // foe it could be at (the engine then tells its result), else it goes as ever with who could be meant
       const kept = sheetRoll(test);
       if (kept) {
-        kept.then((r) => (r?.carried ? engineHas() : send(text + (r?.fact ?? ""), "roll", fields)))
+        kept.then((r) => {
+          if (r?.carried) return engineHas();
+          if (r?.fact) try { ui.notifications?.warn?.("Your attack had no target, so it has hit nobody yet. Tell the DM whom you meant. Next time point at the foe and press T before you roll."); } catch {}
+          return send(text + (r?.fact ?? ""), "roll", fields);
+        })
           .catch((e) => { console.warn("Malus DM | sheet roll", e); send(text, "roll", fields); });
         return;
       }

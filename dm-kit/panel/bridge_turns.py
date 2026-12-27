@@ -179,6 +179,11 @@ class TurnsPart:
         if kind == "fix":
             DL.log_line(B.DO_LOG, {"mode": self.mode, "fix_turn": self.turn_outcome or "no answer"})
             B.do_count(self.mode, "fix_turns")
+        try:
+            unwritten = self._xp_unwritten(kind)
+        except Exception as e:
+            B.log(f"awards ({self.mode}): the reply's word on XP was not read: {e!r}")
+            unwritten = []
         self.sched.turn_ended(end, c)
         if kind == "quiet" and self.turn_outcome == "quiet":
             self.sched.look_again(end)               # the DM left the table alone too: it is looked at again (#142)
@@ -188,7 +193,7 @@ class TurnsPart:
             self.turn_lines, self.turn_held_ms = 0, None
             if isinstance(getattr(self, "state", None), dict):
                 self.state["last_turn_end"] = end       # a session's first prompt: no turn for session_gap_hours
-            pend, self.do_pending = self.do_pending, []
+            pend, self.do_pending = self.do_pending + unwritten, []
             fix = bool(pend) and self._do_idle()
             if pend:
                 self.do_fails.extend(pend)

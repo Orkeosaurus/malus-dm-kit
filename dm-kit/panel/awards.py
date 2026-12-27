@@ -35,6 +35,23 @@ TAIL = ("Tell the table each award and its reason in one short reply, and write 
         "stand: do not argue them or propose them again.]")
 
 
+_XP = re.compile(r"\bXP\b|\bexperience points?\b", re.I)
+_WITH_HIM = re.compile(r"\b(?:with|wait(?:s|ing)?(?: (?:for|on))?|await(?:s|ing)?|pending|for)\b[^.!?;\n]{0,40}?"
+                       r"\b(?:Dustin|okay|OK|approval|approves?|sign[- ]off)\b", re.I)
+_LATER = re.compile(r"\b(?:will|going to|next|after|once you|when you|tomorrow|later|no|not|nothing)\b|'ll\b", re.I)
+UNWRITTEN = ("failed: you told the table that the XP is with Dustin, but you wrote no xp line, so nothing is on his card. Write the "
+             "lines now, one for each award, by guide/session/xp.md (read it first if you have not)")
+
+
+def says_waiting(text):
+    """Does this reply tell the table that the night's XP is with Dustin already? (In a rehearsal it said so and had written
+    no line: his card stayed empty.) A sentence about later, or that denies it, is no such claim."""
+    for s in re.split(r"(?<=[.!?;])\s+|\n+", re.sub(r"[*_]", "", str(text or ""))):
+        if _XP.search(s) and not s.lstrip().startswith(">") and _WITH_HIM.search(s) and not _LATER.search(s):
+            return True
+    return False
+
+
 def gate(cfg, mode):
     """"ask" or "now" for this mode: do-config.json's "awards" (the campaign) or "sandbox_awards" (the sandbox)."""
     v = str((cfg or {}).get("sandbox_awards" if mode == "tutorial" else "awards") or "").lower()
@@ -163,6 +180,10 @@ class Book:
             os.replace(tmp, self.path)
         except OSError:
             pass
+
+    def none_since(self, hours):
+        """Nothing waits on his card, and no row came in these last hours (tonight's may be approved already)."""
+        return not self.is_open() and self.clock() - float(self.d["last_row_t"] or 0) > hours * 3600
 
     def is_open(self):
         return bool(self.d["rows"])
