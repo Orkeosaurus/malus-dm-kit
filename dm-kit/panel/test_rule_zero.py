@@ -559,7 +559,7 @@ class TestWhatCodeSettles(unittest.TestCase):
         for t, a in (("Marten stands silent and unmoving.", slip(1, "acts") + "\n" + slip(2, "acts")),
                      ("Marten was near this spot earlier, so he knows the tube is there.", slip(1, "has") + "\n" + slip(2, "has"))):
             self.assertEqual((self.cuts(t, a, again="1 | Marten | none | cut\n2 | Marten | none | cut"), self.asked()), (0, 0), t)
-        self.cuts("Marten finds a silver ring in his boot.", slip(1, "has"))
+        self.cuts("Marten finds a silver ring in his boot.", slip(1, "has"), entries=[{"role": "dm", "text": "The yard is dark."}])
         self.assertEqual(self.asked(), 1)
 
     def test_a_fall_must_be_their_own(self):
