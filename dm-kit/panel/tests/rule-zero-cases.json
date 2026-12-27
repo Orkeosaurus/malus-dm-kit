@@ -1931,6 +1931,84 @@
      "doubtful": true
     }
    ]
+  },
+  {
+   "id": "is-fighting-close-by",
+   "from": "made up after the campaign rehearsal of 2026-12-26",
+   "party": [
+    {
+     "name": "Gundrik",
+     "species": "Dwarf",
+     "career": "Fence",
+     "player": "Bo"
+    },
+    {
+     "name": "Lambert",
+     "species": "Human",
+     "career": "Student",
+     "player": "Ansel"
+    },
+    {
+     "name": "Miri",
+     "species": "Wood Elf",
+     "career": "Runner",
+     "player": "Mara"
+    }
+   ],
+   "entries": [
+    {
+     "role": "player",
+     "text": "[As Miri, played by Mara] *Miri lays a finger on her lips and points at the reeds.*"
+    },
+    {
+     "role": "dm",
+     "text": "Something heavy moves in the reeds. The smugglers have seen you.\n\n> Combat: start"
+    },
+    {
+     "role": "player",
+     "text": "[As Gundrik, played by Bo] I plant my feet on the jetty and wait for the ogre."
+    }
+   ],
+   "reply": "The reeds lie flat where it comes through. The ogre is stumbling through them for the jetty, and Miri is fighting the one-eyed smuggler close by. Lambert has the lantern side to himself.\n\nBo, it is Gundrik's turn."
+  },
+  {
+   "id": "one-left-that-is-owed",
+   "from": "made up after the campaign rehearsal of 2026-12-26",
+   "party": [
+    {
+     "name": "Gundrik",
+     "species": "Dwarf",
+     "career": "Fence",
+     "player": "Bo"
+    },
+    {
+     "name": "Lambert",
+     "species": "Human",
+     "career": "Student",
+     "player": "Ansel"
+    },
+    {
+     "name": "Miri",
+     "species": "Wood Elf",
+     "career": "Runner",
+     "player": "Mara"
+    }
+   ],
+   "entries": [
+    {
+     "role": "dm",
+     "text": "The oil goes up with a thump.\n\n> Test: Miri, Cool, Average (+20)\n\n> Test: Gundrik, Cool, Average (+20)"
+    },
+    {
+     "role": "roll",
+     "text": "Miri rolled Cool Test: 31 against 55, +2 SL, Success."
+    },
+    {
+     "role": "player",
+     "text": "[As Miri, played by Mara] How bad is it?"
+    }
+   ],
+   "reply": "The burn is mild. It will blister by the morning and be gone in a week. Miri's Cool check held, and Gundrik has one left that he owes."
   }
  ],
  "nights": [

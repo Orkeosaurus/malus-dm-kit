@@ -74,6 +74,11 @@ are the readings behind his "fix the issues", and the report told him the five i
   who goes first, ...") was cut; so was the reason told with a PC's XP ("- **Ysolde, +80.** She guarded the stair."), which is
   now no story to the check; and a right cut came only now and then, because the first of the three readers named the kind of
   slip for them all. Now the kind most of them gave counts, and on a tie one that code does not drop by itself.
+- The second round on the PC (969eaa58): the practice nights caught 40 of 47 slips and cut 6 of 558 clean replies (the bar is
+  1 in 100, so 5). Now settled by code: "is fighting the smuggler" (how things stand), a test called "one" ("Marten has one left
+  that he owes"), "has a skill to pick", "she has to walk there first", "silent and unmoving", "so he knows it is there", and
+  the way up that a passed Climb gave. And one more slip code sees for itself (`Facts.gesture()`): a turn of the head or a jaw
+  that sets, when nothing that player said or did, no failed die, no blow and no line of code's came since the last reply.
 - The slip "missed" at 01:42:17 is doubtful: read again, the player's own line almost says it (a hand on the thing, and "slow
   down"), and all three readers call it given each time. It counts neither way, and nothing was tuned on it.
 - `rule-zero.log` now keeps a reply's line breaks. Without them `--evening` had read other sentences than the check did that
