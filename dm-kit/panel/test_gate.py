@@ -657,6 +657,7 @@ class Routing(unittest.TestCase):
             self.dm.say(f"[As {pc}, played by {who}] {line}", "player", user_id=uid)
         else:
             self.dm.say(f"[OOC chat] {who}: {line}", "chat", chat=line, author=who, user_id=uid)
+        time.sleep(0.005)               # the DM's next words come later than this line, on a PC whose clock steps in ms too
 
     def queued(self):
         out = []
