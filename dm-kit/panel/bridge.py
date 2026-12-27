@@ -17,15 +17,16 @@ its start and end) and main(). The rest is split by job (2026-12, brief project-
   bridge_rule_zero.py The Rule Zero check (rule_zero.py): what the DM and its desks write is read before the table sees
                       it, and a line that acts for a player character is cut.
   bridge_turns.py     The DM's turns, one at a time: a prompt out, its end waited for, quiet and together turns.
-  bridge_prompt.py    What stands around the players' words in a prompt: night, scene, cards, papers, pages, Do lines.
+  bridge_prompt.py    What stands around the players' words in a prompt: night, scene, cards, papers, pages, Do lines,
+                      Foundry's tracker in a fight (tracker.py).
   bridge_reader.py    Claude Code itself: started, its stream read, the reply cut into beats and shown.
   bridge_do.py        What a reply asks code to do: `> Do:` lines, XP awards (awards.py), notes and world cards
                       (notes.py).
   bridge_refresh.py   A fresh conversation (refresh.py): its seams, the handover note, the start-up turn.
   bridge_eyes.py      What happens in Foundry (watch.py): events, alerts, the quiet timer, the chat screen, the
                       scribe's rounds.
-  bridge_opening.py   The session's start: the ready check (ready.py), the opening (opening.py); the table on a break
-                      and back.
+  bridge_opening.py   The session's start: the ready check (ready.py), session zero before it (session_zero.py), the
+                      opening (opening.py); the table on a break and back.
   bridge_fight.py     The fight desk (fight_desk.py): a fight told by its own short conversation.
   bridge_blows.py     Routine blows told by code (blows.py).
   bridge_rolls.py     The roll desk (roll_desk.py): a test's result told by the warm Haiku, or held for the DM.

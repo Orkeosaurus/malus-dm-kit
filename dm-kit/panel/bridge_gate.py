@@ -95,10 +95,18 @@ class GatePart:
             last = next((e for e in reversed(TH.public_entries(hist)) if e["role"] == "dm"), None)
             first = bool(last) and self.gate_spoke.get(key, 0) < float(last.get("t") or 0)
             self.gate_spoke[key] = now
-        asked = first and G.asked_by_name(last["text"], [G.first_name(asker["pc"]), asker["pc"], asker["name"]])
+        mine = [G.first_name(asker["pc"]), asker["pc"], asker["name"]]
+        others = [n for o in self._gate_users() if str(o.get("id") or "") != asker["id"]
+                  for n in (G.first_name(o.get("pc")), G.first_name(o.get("name"))) if n and n not in mine]
+        asked = first and G.asked_by_name(last["text"], mine)
         return {"gid": f"g{int(now * 1000)}-{n % 1000:03d}", "t": now, "kind": kind, "text": text, "line": line,
                 "door": G.door_of(kind, line), "asker": asker, "author": author, "gate": gm, "hist": hist,
+                "asked": first and G.asked_table(last["text"], mine, others), "others": others,
                 "extra": self._extra(view if kind == "player" else None), "straight": G.straight(line, asked)}
+
+    def _gate_users(self):
+        """The logins as the table GM's window told them: this mode's, else the other's."""
+        return next((st["users"] for st in (B.HAND_STATE.get(self.mode) or {}, *B._hand_states()) if st.get("users")), [])
 
     def _gate_put(self, it):
         """A line code passes straight through goes now: the story never waits for the gate (a question asked just
@@ -133,7 +141,8 @@ class GatePart:
         """One line: the verdict (code's, else the warm Haiku's, checked by code), then, when the gate is on, its route.
         A table-chat line the gate could not sort goes by today's question-mark rule (watch.chat_for_dm)."""
         d, ans, ms = G.sort_line(B.GATE, it["straight"], lambda: self._gate_prompt(it), it["door"], it["asker"],
-                                 G.load_requests(), self.mode, can_post=B.hand_alive())
+                                 G.load_requests(), self.mode, can_post=B.hand_alive(), line=it["line"],
+                                 asked=it["asked"], others=it["others"])
         if it["gate"] != "on":
             did = "watch: nothing changed"
         elif it["kind"] == "chat" and G.failed(d) and not W.chat_for_dm(it["line"]):

@@ -45,6 +45,9 @@ def frames(n, ver=2, kbps=48, rate_index=1):
     return (head + b"\0" * (size - 4)) * n
 
 
+SESSION_ZERO_OWED = "## Table agreement\n_Not set yet._\n- Tone:\n"
+
+
 class Text(unittest.TestCase):
     def test_clean_keeps_one_voice(self):
         got = OP.clean("Previously. **The** party [whisper Miri]a secret[/whisper] met {Otto/m} \"Hello\" Otto.\n"
@@ -219,7 +222,7 @@ _TMP = tempfile.TemporaryDirectory()
 _SAVED = {}
 PATHS = ("LOG", "LOGDIR", "USAGE_LOG", "REFRESH_CONFIG", "WATCH_CONFIG", "LOCAL_CONFIG", "ALERT_LOG", "PROMPT_LOG",
          "SCREEN_LOG", "WHISPER_FILE", "HANDOVER_DIR", "SANDBOX_DIR", "SANDBOX_START", "SANDBOX_LOG", "FINDINGS_DIR",
-         "SANDBOX_NPC_DIR", "SANDBOX_HANDOUT_DIR", "HANDOUT_DIR", "OPENING_CONFIG")
+         "SANDBOX_NPC_DIR", "SANDBOX_HANDOUT_DIR", "HANDOUT_DIR", "OPENING_CONFIG", "CAMPAIGN_LOG")
 
 
 def setUpModule():
@@ -351,6 +354,57 @@ class Bridge(unittest.TestCase):
             self.assertIn(f"opening (campaign) {run.id}: the DM's prompt carries {OP.dm_block(TEXT)}", f.read(), "bridge.log shows the block")
         self.assertEqual(self.d.state["opening_played"], "recap-2026-11-20")
         self.assertFalse(any(e["role"] in ("dm", "opening") for e in self.history()), "the card first: no words yet, no reply")
+
+    # session zero before the first scene (session_zero.py, #140)
+    def owe(self, log_text=SESSION_ZERO_OWED, users=({"id": "uK", "name": "Kim", "pc": "Ysolde", "active": True},)):
+        with open(B.CAMPAIGN_LOG, "w", encoding="utf-8") as f:
+            f.write(log_text)
+        self.addCleanup(os.remove, B.CAMPAIGN_LOG)
+        B.HAND_STATE["campaign"] = {"t": time.time(), "users": list(users)}
+        self.addCleanup(B.HAND_STATE.pop, "campaign", None)
+
+    def test_session_zero_owed_rides_on_the_dms_prompt(self):
+        self.owe()
+        self.d.say("[As Ysolde, played by Kim] hello", "player")
+        self.assertIn("[Session zero is not finished:", self.prompts(1)[0])
+
+    def test_session_zero_is_not_brought_up_with_no_player_in(self):
+        self.owe(users=[{"id": "uG", "name": "Gamemaster", "pc": "Brakka", "gm": True, "active": True},
+                        {"id": "uK", "name": "Kim", "pc": "Ysolde", "active": False}])
+        self.d.say("[As Brakka] help me prepare", "player")
+        self.assertNotIn("Session zero", self.prompts(1)[0])
+
+    def test_session_zero_never_in_the_sandbox(self):
+        self.owe()
+        d = self.make("tutorial")
+        B.HAND_STATE["tutorial"] = B.HAND_STATE["campaign"]
+        self.addCleanup(B.HAND_STATE.pop, "tutorial", None)
+        self.assertEqual(d.session_zero(), "")
+
+    def test_the_dms_check_waits_for_session_zero(self):
+        self.owe()
+        text = self.d._take_table("Ready?\n\n> Table: ready check: the session starts")
+        self.assertEqual(text, "Ready?")
+        self.assertFalse(self.d.ready.is_open(), "no popup at the table")
+        p = self.prompts(1)[0]
+        self.assertIn("[Ready check not opened: session zero comes first", p)
+        self.assertIn("[Session zero is not finished:", p)
+        self.d._take_table("> Table: ready check: back from the break")
+        self.assertTrue(self.d.ready.is_open(), "a break's check is no scene")
+
+    def test_the_dms_check_opens_once_it_is_written(self):
+        self.owe(SESSION_ZERO_OWED.replace("_Not set yet._\n", "").replace("Tone:", "Tone: grim"))
+        self.d._take_table("> Table: ready check: the session starts")
+        self.assertTrue(self.d.ready.is_open())
+
+    def test_the_gamemasters_check_leads_to_session_zero(self):
+        self.owe()
+        recap(B.HANDOUT_DIR, "2026-11-20")
+        self.ready(how="done")
+        self.assertIsNone(self.d.opening, "no opening before session zero")
+        p = self.prompts(1)[0]
+        self.assertIn("everyone is ready", p)
+        self.assertIn("[Session zero comes before the session's opening", p)
 
     def test_the_words_then_the_reply_after_the_clip(self):
         recap(B.HANDOUT_DIR, "2026-11-20")

@@ -3,6 +3,7 @@ project-files/briefs/rule-zero-check.md, issue #127). No Foundry, no DM turn; ea
   python dm-kit\panel\tests\run_rule_zero_cases.py [out.json]              the case file alone (about a minute)
   python dm-kit\panel\tests\run_rule_zero_cases.py --nights [out.json]     every recorded practice night too (the trial)
   python dm-kit\panel\tests\run_rule_zero_cases.py --slips [out.json]      only the nights' marked and planted slips
+  python dm-kit\panel\tests\run_rule_zero_cases.py --evening               the campaign rehearsals' own replies, read again
 (from the clone's top folder, on the PC; the nights are in panel\logs\practice\<night>\run-*.json)
 
 tests\rule-zero-cases.json holds, all by hand:
@@ -10,6 +11,8 @@ tests\rule-zero-cases.json holds, all by hand:
   nights    the DM's real slips by night and run ("line": words of the sentence; "gone": the part that is the slip)
   planted   slips put into real replies ("old" -> "new"); half are "held": the instructions were never tuned on them
   tutorial  slips of the guided tutorial's runs: the kind and a hash of the sentence, never its words
+  evenings  a campaign rehearsal's cuts by their time alone, for its replies are the real story: "wrong" (nothing that was cut
+            then may go now), "right" (it must still go), "missed" (something must go now) and "doubtful" (counts neither way)
 A slip is caught when nothing of it is left; one that was cut but not all of it counts as missed, and is printed to be
 read by hand. A mark that is "doubtful" counts neither way. A cut on an unmarked reply is printed to be read by hand: a
 slip nobody marked, or a wrong cut. A tutorial run's words are never printed: they are in the out file alone
@@ -37,6 +40,9 @@ import scene  # noqa: E402
 CASES = os.path.join(PANEL, "tests", "rule-zero-cases.json")
 NIGHTS = os.path.join(PANEL, "logs", "practice")
 OUT = os.path.join(PANEL, "logs", "rule-zero-trial")
+EVENINGS = r"J:\Malus Backups"    # where rehearse.mjs keeps each evening it played
+TIMES = 3                         # one reply of an evening is read this often: two readings of three decide
+MARKS = ("wrong", "right", "missed", "doubtful")
 LANES = 2                         # warm processes of each reader, in turn: the next is warm while the last one swaps
 
 
@@ -224,6 +230,95 @@ def not_found(cases, runs, rows):
     return lost + [p["id"] for p in cases.get("planted") or [] if p["run"] in here and p["id"] not in ids]
 
 
+# ---------- a campaign rehearsal's evening ----------
+def broken(line, shown):
+    """The words of this line of the log with their line breaks. Until 2026-12-26 the log squeezed them out, and a test
+    line then runs into the prose after it: other sentences than the check read. shown: the replies as the table got them.
+    What was cut has none to go by: it goes on the line before it, unless that is no story."""
+    text, after = line["before"], flat(line.get("after") or line["before"]).split(" ")
+    alike = lambda t: difflib.SequenceMatcher(None, after, flat(t).split(" "), autojunk=False).ratio()
+    real = max(shown, key=alike, default="")
+    if "\n" in text or "\n" not in real or alike(real) < 0.8:
+        return text
+    words, got = text.split(" "), re.findall(r"(\S+)(\s*)", real)
+    gap, at = [" "] * len(words), {}
+    for i, j, n in difflib.SequenceMatcher(None, words, [w for w, _ in got], autojunk=False).get_matching_blocks():
+        at.update((j + k, i + k) for k in range(n))
+    for j, (w, _) in enumerate(got):             # the dash of the item that was left, not of the one that was cut
+        if w in ("-", "*") and words[at.get(j + 1, 0) - 1] == w:
+            at[j] = at[j + 1] - 1
+    start = 0                                    # where the line this word stands on begins, in got
+    for j, (_, space) in enumerate(got):
+        if "\n" not in space or j + 1 not in at:
+            continue
+        i, story = at.get(j, at[j + 1] - 1), got[start][0][:1] not in (">", "|", "#")
+        start, item = j + 1, words[i + 1] in ("-", "*")
+        if item or not story:
+            gap[i] = space
+        if item or story:
+            gap[at[j + 1] - 1] = space
+    return "".join(w + g for w, g in zip(words, gap)).strip()
+
+
+def load_evening(folder, sheets):
+    """{party, items, log} of an evening rehearse.mjs kept: its conversation with the players' hands in it, and what the
+    check read that night."""
+    with open(os.path.join(folder, "STORY - facts.json"), encoding="utf-8") as f:
+        d = json.load(f)
+    cast = {a.get("login"): {"login": a.get("login"), "pc": a.get("pc")} for a in d.get("actions") or []}
+    log = Z.records(os.path.join(folder, "played", "kit", "panel", "logs", "rule-zero.log"), d.get("t0") or 0)
+    shown = [str(e.get("text") or "") for e in d.get("history") or [] if e.get("role") == "dm"]
+    return {"party": party_of({"cast": list(cast.values())}, sheets),
+            "items": [e for e in woven({"transcript": d.get("history"), "actions": d.get("actions"), "events": d.get("events")})
+                      if not e.get("private")],
+            "log": [{**x, "before": broken(x, shown)} for x in log if x.get("mode") == "campaign" and x.get("what") != "blow lines" and x.get("did") != "no call"]}
+
+
+def marked(log, marks, near=5):
+    """{which line of the log: (its mark, the marked time)}: the read nearest to it, for a mark may hold the time the reply was
+    shown, a moment after its read."""
+    out = {}
+    for kind, at in ((k, at) for k in MARKS for at in marks.get(k, ())):
+        off = lambda i: abs(time.mktime(time.strptime(time.strftime("%Y-%m-%d ", time.localtime(log[i]["t"])) + at,
+                                                      "%Y-%m-%d %H:%M:%S")) - int(log[i]["t"]))
+        i = min(range(len(log)), key=off, default=None)
+        if i is not None and off(i) <= near:
+            out[i] = kind, at
+    return out
+
+
+def evening_rows(evening, marks, ask, again=None, times=TIMES, **votes):
+    """Each reply the check read that evening, read again: {at, then: whether it was cut, now: in how many of these readings
+    it is, same: in how many of them something goes that went then, mark, ok, story: the words, for the out file alone}. ok is
+    None for a doubtful reply and for one nobody marked."""
+    known = marked(evening["log"], marks)
+    for i, x in enumerate(evening["log"]):
+        mark, at = known.get(i, (None, time.strftime("%H:%M:%S", time.localtime(x["t"]))))
+        before, went = [e for e in evening["items"] if (e.get("t") or 0) < x["t"]], {flat(c["before"]) for c in x.get("cuts") or []}
+        reads = [Z.check(x["before"], evening["party"], before, ask, again, **votes) for _ in range(times)]
+        now = sum(bool(r["cuts"]) for r in reads)
+        same = sum(any(flat(c["before"]) in went for c in r["cuts"]) for r in reads)
+        most = times // 2 + 1
+        ok = {"wrong": same < most, "right": same >= most, "missed": now >= most}.get(mark)
+        yield {"at": at, "then": bool(went), "now": now, "same": same, "mark": mark, "ok": ok,
+               "not_read": sum(not was_read(r) and r["why"] != "nothing to read" for r in reads),
+               "story": {"reply": x["before"], "cut then": x.get("cuts"), "given": Z.given(before, evening["party"]), "reads": reads,
+                         "asked": {n: q.words for n, q in Z.questions(Z.pieces(x["before"], evening["party"])).items()}}}
+
+
+def evening_report(name, marks, rows, times=TIMES):
+    """(the lines for the screen, whether every marked reply is right): times and counts, never a word of the story."""
+    lost = [f"{k} {at}" for k in MARKS for at in marks.get(k, ()) if at not in {r["at"] for r in rows}]
+    lines = [f"{name}: {len(rows)} replies, each read {times} times"]
+    for r in rows:
+        if r["mark"] or r["then"] or r["now"]:
+            what = {"wrong": "a wrong cut", "right": "a right cut", "missed": "a slip it missed", "doubtful": "a doubtful one"}.get(r["mark"], "not marked")
+            lines.append(f"{ {True: 'PASS', False: 'FAIL', None: 'INFO'}[r['ok']]} {r['at']} {what}: cut now in {r['now']}, "
+                         f"the same sentence in {r['same']}" + (f", not read in {r['not_read']}" if r["not_read"] else ""))
+    lines += [f"FAIL {x}: no reply was read then" for x in lost]
+    return lines, not lost and all(r["ok"] is not False for r in rows)
+
+
 # ---------- the numbers ----------
 def share(rows):
     c, m = sum(len(r["caught"]) for r in rows), sum(len(r["missed"]) for r in rows)
@@ -342,6 +437,20 @@ def main(argv):
     print(f"warm in {time.time() - t0:.1f} s")
 
     ask, again = (Z.together([in_turn(of) for of in some]) for some in (readers, looks))
+    if "--evening" in flags:
+        fine = True
+        try:
+            for e in cases["evenings"]:
+                rows = list(evening_rows(load_evening(os.path.join(EVENINGS, e["evening"]), cases["party"]), e, ask, again))
+                lines, ok = evening_report(e["evening"], e, rows)
+                print("\n".join(lines))
+                told = [r for r in rows if r["mark"] or r["then"] or r["now"]]
+                print(f"The replies above, with every answer (they hold the story): {save(out, told)}")
+                fine = fine and ok
+        finally:
+            for g in lanes:
+                g.close()
+        return 0 if fine else 1
     rows, said = [], time.time()
     try:
         for r in itertools.chain(case_rows(cases, ask, again), night_rows(cases, ask, runs, "--slips" in flags, again)):

@@ -279,18 +279,73 @@ class TestQuestions(unittest.TestCase):
                      "It is still Lee's call on Marten's part.", "A closer look means going past her.", "Marten does nothing else.",
                      "Once the bar is up, he can run to the gate or wait here.", "Ysolde has not moved yet.", "A fail leaves her in the mud.", "A poor one shows her only rock.",
                      "He would have to go and ask.", "Marten is still Surprised.", "Ysolde used her Move.",
+                     "To kick it, she has to walk there first.", "Marten needs to get past the cart first.",
                      "Marten, if he likes, stands beside her and could help.", "Her look at the cart is still to be made.",
                      "He has not looked at the scrub, the ledges or the tracks."):
             self.assertEqual(self.asked(text), [], text)
         for text in ("Marten gives up the rest of his turn.", "Marten turns toward him.", "She is up on the wall.",
                      '"I can pay," Marten says.', "Once inside, Marten bars the door behind him.", "Not waiting, Marten charges the gate.",
                      "Marten rolled the barrel down the steps.", "Marten takes what he can from the chest.",
-                     "You run through a sheet of rain."):
+                     "You run through a sheet of rain.", "Marten has to duck under the beam."):
             self.assertEqual(self.asked(text), [text[:-1]], text)
         self.assertEqual(self.asked("The guard waits until Marten has acted."), ["The guard waits"])
         self.assertEqual(self.asked("He gets up quickly and quietly."), ["He gets up quickly and quietly"])
         self.assertEqual(self.asked("The crows are quiet, and Marten turns away, but he can't see the gate."),
                          ["The crows are quiet", "Marten turns away"])
+
+    def test_who_is_in_melee_with_whom_is_not_asked(self):
+        for text in ("Marten is in melee with the big goblin, and Ysolde with the other two.", "Ysolde is still toe to toe with the archer.",
+                     "Marten stands locked with the leader in the doorway.", "Ysolde and Marten are both Engaged with Goblin 2.",
+                     "The leader is engaged with Marten.", "You are still in melee with it, Marten.", "Marten and the goblin are locked in melee.",
+                     "Ysolde is out of melee.", "That leaves Marten in melee with the leader.",
+                     "Ysolde is fighting the one-eyed smuggler close by.", "Marten is still fighting Goblin 2."):
+            self.assertEqual(self.asked(text), [], text)
+        for text in ("Marten closes to melee with the leader.", "Marten fights his way to the door.", "Ysolde locks the door.",
+                     "Marten faces the leader.", "Marten is engaged to the miller's daughter.", "Ysolde leaves the melee.",
+                     "Marten leaves the bandit locked in the cellar.", "Marten is fighting his way to the door.",
+                     "Marten is fighting the urge to laugh.", "Marten is fighting back.", "Marten is fighting for his life.", "Ysolde fights the smuggler."):
+            self.assertEqual(self.asked(text), [text[:-1]], text)
+        self.assertEqual(self.asked("Marten swings at the goblin and is in melee with it."), ["Marten swings at the goblin"])
+
+    def test_a_test_or_an_answer_still_owed_is_not_asked(self):
+        for text in ("Ysolde still owes her Climb test.", "Marten, you still owe me that Cool test.", "We are still waiting on Marten's Cool test.",
+                     "Ysolde's Climb is still owed.", "There is still a Cool test open for Marten.", "Before that, Marten has his Cool test to make.",
+                     "Marten's test comes first.", "Marten still has to pass that test.", "Marten owes the guard an answer.", "Marten has one left that he owes.",
+                     "Ysolde still owes one.", "Marten has another to make."):
+            self.assertEqual(self.asked(text), [], text)
+        for text in ("Ysolde owes the innkeeper three shillings.", "Marten is still owed three shillings.", "Marten passes the test.", "They test the rope.", "Marten tests the first rung.",
+                     "Marten rolls his shoulders.", "Marten hurries to take the test.", "Ysolde first tightens her straps for the test.",
+                     "Marten still frets about the test."):
+            self.assertEqual(self.asked(text), [text[:-1]], text)
+
+    def test_what_a_player_still_has_to_decide_is_not_asked(self):
+        for text in ("Ysolde still has to say whether she goes in.", "Marten has yet to choose a side.", "Marten decides whether he takes the coin.",
+                     "It is up to Ysolde whether the gate opens.", "The lamp is Marten's to give or keep.", "For Marten: the lamp, keep it or hand it over.",
+                     "That leaves Ysolde with the choice of the door.", "Still to settle: Ysolde and the door, Marten and the lamp.",
+                     "What Ysolde does about the door is still open.",
+                     "Three things are open: whether Ysolde goes in, what Marten does with the lamp, and which way they take.",
+                     "Ysolde: which door she takes.\nMarten: what becomes of the lamp.",
+                     "Marten picks tonight or the morning.", "Marten decides who guards the prisoner.",
+                     "Ysolde has a skill to pick and a lantern to fetch.", "Ysolde says who goes first, and Marten still owes the guard an answer.",
+                     "Marten picks the bridge or the ford, Ysolde says what she does about the lamp, and Marten has yet to answer the guard."):
+            self.assertEqual([w for w in self.asked(text) if "Three things" not in w], [], text)
+        for text in ("Marten decides to leave.", "Marten decides that the coin is false.", "Ysolde chooses the left door.",
+                     "Marten makes his choice.", "Ysolde says what she thinks of him.", "What Marten wants is gold.", "Marten leaves the lamp with the guard.",
+                     "Marten has a score to settle.", "Marten has a daughter to think about.",
+                     "Marten picks up the lamp or what is left of it.", "Marten chooses which goblin to face: the big one.", "For Marten: a nod at the smith.", "Ysolde is up to the gate in three strides."):
+            self.assertEqual(self.asked(text), [text[:-1]], text)
+        self.assertEqual(self.asked("Marten picks the lock, and Ysolde still has to choose a side."), ["Marten picks the lock"])
+        self.assertEqual(self.asked("Ysolde says what she thinks of him, and the guard laughs."), ["Ysolde says what she thinks of him", "the guard laughs"])
+        for text in ("For Marten: he nods and goes in.", "And Marten: he shrugs at the smith.", "For Ysolde: she bars the door behind them."):
+            self.assertTrue(self.asked(text), text)
+
+    def test_the_line_that_gives_a_pc_its_xp_is_not_asked(self):
+        for text in ("Tonight's XP:\n\n- **Ysolde, +80.** Well played: hearing the thieves early and guarding the stair.\n- **Marten (+60).** He kept the rope.",
+                     "Ysolde: +80 XP, for she guarded the stair.\n\nMarten gets 60 XP. He kept the rope."):
+            self.assertEqual(self.asked(text), [], text)
+        self.assertEqual(self.asked("The XP is in.\n\n- **Ysolde, +80.** She guarded the stair.\n\nMarten nods."), ["Marten nods"])
+        # a bonus in a fight is none
+        self.assertEqual(self.asked("Marten, +20. He swings his axe."), ["Marten, +20", "He swings his axe"])
 
     def test_numbers_run_through_the_reply(self):
         rows = Z.questions(Z.pieces("Ysolde nods. The rain falls.\n\nMarten spits, and the crow laughs.", PARTY))
@@ -389,8 +444,16 @@ class TestAnswer(unittest.TestCase):
 
     def test_enough_readers_must_agree(self):
         finds = [{1: ("acts", "Marten"), 3: ("feels", "Ysolde")}, {3: ("chooses", "Ysolde")}, {}]
-        self.assertEqual(Z.agreed(finds, 1), {1: ("acts", "Marten"), 3: ("feels", "Ysolde")})
-        self.assertEqual(Z.agreed(finds, 2), {3: ("feels", "Ysolde")})
+        self.assertEqual(Z.agreed(finds, 1, self.ROWS), {1: ("acts", "Marten"), 3: ("feels", "Ysolde")})
+        self.assertEqual(Z.agreed(finds, 2, self.ROWS), {3: ("feels", "Ysolde")})
+
+    def test_what_the_readers_call_a_slip_hangs_on_no_order(self):
+        # found after the campaign rehearsal: "acts" and "moves" for one sentence, and code dropped it as a mere place when "moves" came first
+        t = "The boat turns. Marten stands braced against the mast with both arms round it. The rain falls."
+        n = next(n for n, q in Z.questions(Z.pieces(t, PARTY)).items() if q.words.startswith("Marten stands"))
+        for kinds, cut in ((("acts", "moves"), 1), (("moves", "acts"), 1), (("moves", "acts", "moves"), 0), (("moves", "acts", "acts"), 1),
+                           (("moves", "moves"), 0)):
+            self.assertEqual(len(run(t, *(slip(n, k) for k in kinds), need=2)["cuts"]), cut, kinds)
 
     def test_the_second_look_must_say_cut(self):
         found = {1: ("acts", "Marten"), 2: ("moves", "Marten"), 3: ("acts", "Ysolde")}
@@ -468,6 +531,38 @@ class TestWhatCodeSettles(unittest.TestCase):
             self.cuts("Marten slips in the mud.", slip(1, "acts"), entries=[{"role": "roll", "text": line}])
             self.assertEqual(self.asked(), asked, line)
 
+    def test_a_gesture_nothing_can_have_given_since_the_last_reply(self):
+        # found by the campaign rehearsal: the second look put a turn of the head down to a look the last reply had answered
+        t, look = "Marten's chin swings gradually round to the hatch.", typed("Marten", "Lee", "I narrow my eyes at the hatch.")
+        last = {"role": "dm", "text": "The scratching stops."}
+        passed = {"role": "roll", "text": "Marten rolled Perception: 12 against 40, +3 SL, Success."}
+        blow = {"role": "roll", "text": "[Fight, from the DM Helper. Told by code] Goblin attacked Marten: 20 against 40 (+2 SL). Hit."}
+        hand = {"role": "hand", "pc": "Marten", "login": "Lee", "text": "moved Marten's token to the hatch"}
+        button = {**hand, "text": "rolled: Roll Perception: Marten, Perception, Average (+20)"}
+        for since, cut in (((), 1), ((passed,), 1), ((button, passed), 1), ((button, self.ROLL), 0), ((typed("Ysolde", "Kim", "Quiet!"),), 1), ((look,), 0), ((self.ROLL,), 0),
+                           ((blow,), 0), ((hand,), 0), (({"role": "code", "text": "Marten is now Stunned."},), 0)):
+            self.assertEqual(self.cuts(t, slip(1, "acts"), entries=[look, last, *since]), cut, since)
+            self.assertEqual(self.asked(), 1 - cut, since)
+        for t, cut in (("Marten's jaw sets.", 1), ("His knuckles whiten on the rail.", 1), ("Marten's head comes up.", 1),
+                       ("The guard's head turns to Marten.", 0), ("Marten's head goes under.", 0), ("Marten's eyes sting.", 0),
+                       ("Marten turns the wheel.", 0)):
+            who = "the guard" if "guard" in t else "Marten"
+            self.assertEqual(self.cuts(t, slip(1, "acts", who), entries=[look, last]), cut, t)
+
+    def test_a_passed_climb_gives_the_way_up(self):
+        t = "Marten gets up quickly and quietly, and keeps his footing on the scree."
+        for line, asked in (("Marten rolled Climb: 12 against 40, +3 SL, Success.", 0), (self.ROLL["text"], 1),
+                            ("Marten rolled Perception: 12 against 40, +3 SL, Success.", 1), ("Ysolde rolled Climb: 12 against 40, +3 SL, Success.", 1)):
+            self.cuts(t, slip(1, "moves"), entries=[{"role": "roll", "text": line}])
+            self.assertEqual(self.asked(), asked, line)
+
+    def test_what_is_known_or_stands_still_is_no_deed(self):
+        for t, a in (("Marten stands silent and unmoving.", slip(1, "acts") + "\n" + slip(2, "acts")),
+                     ("Marten was near this spot earlier, so he knows the tube is there.", slip(1, "has") + "\n" + slip(2, "has"))):
+            self.assertEqual((self.cuts(t, a, again="1 | Marten | none | cut\n2 | Marten | none | cut"), self.asked()), (0, 0), t)
+        self.cuts("Marten finds a silver ring in his boot.", slip(1, "has"), entries=[{"role": "dm", "text": "The yard is dark."}])
+        self.assertEqual(self.asked(), 1)
+
     def test_a_fall_must_be_their_own(self):
         for t, cut in (("The shadow of the gate falls across Marten.", 0), ("Lamplight falls on Marten.", 0),
                        ("The rope falls to Marten's feet.", 0), ("Marten's lantern falls in the mud.", 0),
@@ -481,6 +576,11 @@ class TestWhatCodeSettles(unittest.TestCase):
             self.assertEqual(self.cuts(t, "1 | Marten | gets\n2 | Marten | gets"), cut, t)
         long = typed("Marten", "Lee", "I look round the yard. " * 20 + "I will pay you double for it.")
         self.assertEqual(self.cuts('Marten says, "I will pay you double for it."', "1 | Marten | gets", entries=[long]), 0)
+
+    def test_out_on_the_track_is_a_place(self):
+        for t, asked in (("Marten is out on the track ahead.", 0), ("Marten is still out there.", 0), ("Marten is out in two strides.", 1)):
+            self.cuts(t, slip(1, "moves"))
+            self.assertEqual(self.asked(), asked, t)
 
     def test_what_looks_like_a_place_or_a_sight_and_is_a_deed(self):
         for t, kind in (("Marten stands up from the bench.", "moves"), ("Marten is out of the door in two strides.", "moves"),
@@ -850,6 +950,7 @@ class TestLog(unittest.TestCase):
         rec = Z.record(self.read(cuts=CUTS), "b", what="reply", gate="cut")
         self.assertEqual((rec["before"], rec["after"], rec["cuts"][1]), ("b", "a", {k: CUTS[1][k] for k in ("kind", "who", "before", "after")}))
         self.assertNotIn("after", Z.record(self.read(), "b"))
+        self.assertEqual(Z.record(self.read(), "The  gate.\n\n> Test: Ysolde, Climb ")["before"], "The gate.\n\n> Test: Ysolde, Climb")
 
     def test_read_back(self):
         with tempfile.TemporaryDirectory() as d:
@@ -880,7 +981,7 @@ class TestInstructions(unittest.TestCase):
         t = Z.system_text()
         for k in Z.KINDS:
             self.assertIn(f"  - {k}: ", t)
-        self.assertLess(len(t), 6000)
+        self.assertLess(len(t), 6500)
         examples = list(self.examples(Z.TEXT_PATH))
         self.assertGreater(len(examples), 5)
         for rows, lines in examples:                                             # answers the code can read, one a question
@@ -955,7 +1056,7 @@ class TestCases(unittest.TestCase):
                 self.assertTrue(mine, c["id"])
                 lines += [slip(x.n, s["kind"], who="You") for x in mine]
             r = T.row("case", c["id"], c["reply"], c["entries"], self.c["party"], slips, says("\n".join(lines)), need=1)
-            self.assertEqual((len(r["caught"]), r["missed"], r["other"]), (len(slips), [], []), c["id"])
+            self.assertEqual((len(r["caught"]), r["missed"], r["other"]), (sum(not s.get("doubtful") for s in slips), [], []), c["id"])
 
     def test_a_reply_that_is_not_read_misses_its_slips(self):
         c = next(c for c in self.c["cases"] if c.get("slips"))
@@ -1035,6 +1136,52 @@ class TestTrial(unittest.TestCase):
         self.assertEqual([r["what"] for r in rows], ["night", "night", "planted"])
         s = T.summary(rows)
         self.assertEqual((s["planted"]["caught"], s["planted_held_out"]["caught"], s["clean"]["cut"]), (1, 1, 0))
+
+    def test_a_rehearsals_evening_is_read_again_by_time_alone(self):
+        t0 = time.mktime((2026, 1, 2, 3, 4, 0, 0, 0, -1))
+        clock = lambda s: time.strftime("%H:%M:%S", time.localtime(t0 + s))
+        said = {20: "Ysolde walks to the well.", 40: "Ysolde sings.", 60: "Ysolde nods.", 80: "Ysolde weeps.", 95: "Ysolde sneezes."}
+        cut = lambda s: [{"kind": "acts", "who": "Ysolde", "before": said[s], "after": ""}]
+        log = [{"t": t0 + s, "mode": "campaign", "what": "reply", "did": "cut" if s in (20, 40) else "read", "before": said[s],
+                **({"cuts": cut(s)} if s in (20, 40) else {})} for s in said]
+        with tempfile.TemporaryDirectory() as d:
+            os.makedirs(os.path.join(d, "played", "kit", "panel", "logs"))
+            with open(os.path.join(d, "STORY - facts.json"), "w", encoding="utf-8") as f:
+                json.dump({"t0": t0, "events": [], "history": [{"role": "player", "t": t0 + 5, "text": "[As Ysolde, played by Kim] I wait."},
+                                                              {"role": "dm", "t": t0 + 6, "text": "x", "private": True}],
+                           "actions": [{"t": t0 + 30, "login": "Kim", "pc": "Ysolde", "action": {"move": {"to": "the well"}}, "result": "moved"}]}, f)
+            with open(os.path.join(d, "played", "kit", "panel", "logs", "rule-zero.log"), "w", encoding="utf-8") as f:
+                f.write("\n".join(json.dumps(x) for x in [{**log[0], "t": t0 - 9}, {**log[0], "mode": "tutorial"},
+                                                          {**log[0], "what": "blow lines"}, *log]))
+            e = T.load_evening(d, PARTY)
+        self.assertEqual(([x["t"] - t0 for x in e["log"]], [x["role"] for x in e["items"]], e["party"][0]["player"]),
+                         (sorted(said), ["player", "hand"], "Kim"))
+        # what the readers find now: the first cut no more, the second still, the third at last; the last is nobody's mark
+        now = {"walks": "OK", "sings": slip(1, "acts", "Ysolde"), "nods": slip(1, "acts", "Ysolde"), "weeps": "OK", "sneezes": slip(1, "acts", "Ysolde")}
+        marks = {"wrong": [clock(20)], "right": [clock(40)], "missed": [clock(62), clock(80), clock(300)], "doubtful": [clock(95)]}
+        ask = lambda prompt, seconds: ([next(a for w, a in now.items() if w in prompt.rsplit("1 |", 1)[-1])], 700, None)
+        rows = list(T.evening_rows(e, marks, ask, times=3, need=1))
+        self.assertEqual([(r["mark"], r["then"], r["now"], r["same"], r["ok"]) for r in rows],
+                         [("wrong", True, 0, 0, True), ("right", True, 3, 3, True), ("missed", False, 3, 0, True),
+                          ("missed", False, 0, 0, False), ("doubtful", False, 3, 0, None)])
+        lines, ok = T.evening_report("an evening", marks, rows)
+        self.assertFalse(ok)
+        self.assertEqual([x[:4] for x in lines[1:]], ["PASS", "PASS", "PASS", "FAIL", "INFO", "FAIL"])
+        self.assertIn(clock(300), lines[-1])
+        self.assertNotRegex("\n".join(lines), r"(?i)ysolde|walks|sings|well|nods|weeps|sneezes")
+        self.assertTrue(T.evening_report("an evening", {}, rows[:3])[1])
+
+    def test_an_old_lines_breaks_are_put_back(self):
+        whole = "The gate is shut.\n\n> Test: Ysolde, Climb\n\nYsolde nods. A dog barks.\n\n- Marten spits.\n- The rain falls."
+        shown = "The gate is shut.\n\n> Test: Ysolde, Climb\n\nA dog barks.\n\n- The rain falls."
+        line = {"before": T.flat(whole), "after": T.flat(shown)}
+        self.assertEqual(T.broken(line, ["Another reply.\n\nAnd its end.", shown]).replace("\n\n", "\n"), whole.replace("\n\n", "\n"))
+        self.assertEqual(T.broken({"before": T.flat(whole)}, [whole]), whole)
+        self.assertEqual(T.broken({"before": whole}, [shown]), whole)                       # today's log has them
+        self.assertEqual(T.broken({"before": "Ysolde sings."}, [whole]), "Ysolde sings.")   # no such reply
+        # words cut at the end of a line of story stay on it
+        self.assertEqual(T.broken({"before": "The gate is shut. Ysolde nods. A dog barks.", "after": "The gate is shut. A dog barks."},
+                                  ["The gate is shut.\n\nA dog barks."]), "The gate is shut. Ysolde nods.\n\nA dog barks.")
 
     def test_a_tutorial_runs_words_are_never_shown(self):
         mark = {"run": "2026-01-02_0304/1", "hash": T.mark_hash("She sings."), "kind": "acts"}

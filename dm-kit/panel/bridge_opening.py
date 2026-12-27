@@ -1,18 +1,24 @@
-"""The session's start: the ready check (ready.py), the opening (opening.py); the table on a break and back.
+"""The session's start: the ready check (ready.py), session zero before it (session_zero.py), the opening (opening.py); the
+table on a break and back.
 
 A part of bridge.py, which holds the map and the rules of the parts.
 """
 import json, os, subprocess, sys, threading, time
 import voice
+import awake as AK
 import opening as OP
 import ready as RC
+import session_zero as SZ
 import watch as W
 
 import bridge as B
 
 
 class OpeningPart:
-    """Methods of bridge.DM. The session's start: the ready check (ready.py), the opening (opening.py); the table on a break and back."""
+    """Methods of bridge.DM. The session's start: the ready check (ready.py), session zero before it (session_zero.py), the
+    opening (opening.py); the table on a break and back."""
+
+    zero_tries = None
 
     # ---------- the ready check (ready.py) ----------
     def ready_op(self, data):
@@ -49,7 +55,11 @@ class OpeningPart:
             B.log(f"ready check ({self.mode}): {kind}{' (a test: the DM is not told)' if test else ''}")
             if test:
                 continue
-            if kind in ("done", "anyway") and RC.is_session_start((self.ready.cur or {}).get("reason")):
+            starts = kind in ("done", "anyway") and RC.is_session_start((self.ready.cur or {}).get("reason"))
+            if starts and self.session_zero():     # the Gamemaster's own check: the DM's waits (_take_table)
+                prompt = prompt + "\n" + SZ.FIRST
+                B.log(f"session zero ({self.mode}): owed: no opening, the DM is sent there")
+            elif starts:
                 run, _ = self._opening_begin(time.time())
                 if run is not None:
                     prompt = prompt + "\n" + OP.dm_block(run.text)
@@ -60,6 +70,30 @@ class OpeningPart:
                 with self.lock:                    # prompt (guide room Build 3); a check's close says "play on" itself
                     self.page_events.add("ready_check")
             self.gather.then(("raw", prompt), "a ready check's word", time.time())   # the held lines go first
+
+    # ---------- session zero before the first scene (session_zero.py, issue #140) ----------
+    def session_zero(self):
+        """The block for the DM's prompt while session zero is owed and a player is logged in; "" otherwise."""
+        if self.mode != "campaign":
+            return ""
+        st = B.HAND_STATE.get(self.mode) or {}
+        if time.time() - float(st.get("t") or 0) > B.HAND_STATE_SECONDS or not AK.players_in([st]):
+            return ""
+        return SZ.block(B.vote_read(B.CAMPAIGN_LOG))
+
+    def _session_zero_first(self, why):
+        """The DM's own ready check while session zero is owed: not opened, and the DM hears why at once (twice in ten
+        minutes at most: its next prompt says it anyway)."""
+        if not SZ.refuses(why) or not self.session_zero():
+            return False
+        if self.zero_tries is None:
+            self.zero_tries = SZ.Tries()
+        now = time.time()
+        tell = self.zero_tries.tell(now)
+        B.log(f"session zero ({self.mode}): owed: the DM's ready check is not opened{'' if tell else ' (not told again)'}")
+        if tell:
+            self.gather.then(("raw", SZ.REFUSED), "session zero comes first", now)
+        return True
 
     # ---------- the session opening (opening.py, issue #27) ----------
     def _opening_dir(self):

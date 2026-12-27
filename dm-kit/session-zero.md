@@ -11,6 +11,10 @@ pp. 151 and 259-260). Run all of it when a campaign starts. When a new player jo
   world, no `> Test:` or `> Combat:` lines. Rules details go on `> ` lines as usual.
 - One question at a time, to one named player (use the player's name), then stop and wait for
   the answer. Go round the table in turn. A player who isn't at the table is asked when they join.
+- **It is finished before the story starts.** A question nobody has answered is asked again, by name, before the next one;
+  a table that goes quiet is still in session zero. Write each answer into "Table agreement" (part 6) as it comes, not all at
+  the end. Until the tone, why the PCs stay together and who took part are written there, every prompt says what is missing
+  and code refuses the session's ready check.
 - Ask players about their PCs; never answer for them or suggest what a PC thinks or feels.
 - Anyone may pass on any question.
 

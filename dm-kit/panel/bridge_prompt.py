@@ -13,6 +13,7 @@ import quirks as QK
 import refresh as RF
 import roll_desk as RD
 import scene as SC
+import tracker as TR
 import watch as W
 import world_cards as WC
 
@@ -290,11 +291,11 @@ class PromptPart:
         if kind == "alert":
             prompt = W.compose_alert_prompt(alerts, digest) + "\n" + W.QUIET_TAIL
         elif kind == "quiet":
-            parts = [W.QUIET_NUDGE.format(minutes=c["quiet_minutes"])]
+            parts = [text or W.QUIET_NUDGE.format(minutes=self._silent_minutes(c))]     # text: code knows whom the table waits for (#142)
             block = W.compose_alert_prompt(alerts, digest, riding=True)
             if block:
                 parts.append(block)
-            prompt = "\n".join(parts + [W.QUIET_TAIL])
+            prompt = "\n".join(parts + ([] if text else [W.QUIET_TAIL]))
         else:
             base = text if kind in ("player", "raw") else f"[Roll made in Foundry] {text}"
             block = W.compose_alert_prompt(alerts, digest, riding=True)
@@ -305,7 +306,8 @@ class PromptPart:
             if views:
                 B.log(f"in view ({self.mode} {kind}): " + views.replace("\n", " | ")[:900])
             who = self._roster_block() if desk is None else ""
-            prompt = "\n\n".join(x for x in (block, looks_up, state, who, npc, views, self._table_lines(), remind, base)
+            prompt = "\n\n".join(x for x in (block, looks_up, state, who, npc, views, self._table_lines(), remind,
+                                           TR.line(B.HAND_STATE.get(self.mode)), base)
                                  if x)
         if kind in ("alert", "quiet"):
             who = self._roster_block()
@@ -317,7 +319,7 @@ class PromptPart:
                 prompt = npc + "\n\n" + prompt
             if remind:
                 prompt = remind + "\n\n" + prompt
-            lines = self._table_lines()
+            lines = "\n".join(x for x in (self._table_lines(), TR.line(B.HAND_STATE.get(self.mode))) if x)
             if lines:
                 prompt = lines + "\n\n" + prompt
             if state:
@@ -363,6 +365,10 @@ class PromptPart:
             tl = B.tutorial_desk_line(FD.TUTORIAL_LINE)   # the fight desk's lesson line (issue #101 Build 2), no turn counted
             if tl:
                 prompt = tl + "\n\n" + prompt
+        if desk is None:
+            zero = self.session_zero()                 # owed: the story waits for it (session_zero.py, #140)
+            if zero:
+                prompt = zero + "\n\n" + prompt
         # the DM has no wall clock: it needs one for break reminders (both modes: a test shows the real thing)
         prompt = time.strftime(B.CLOCK_LINE) + "\n" + prompt
         if alerts or digest or kind == "quiet":

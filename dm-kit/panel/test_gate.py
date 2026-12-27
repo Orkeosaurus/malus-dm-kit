@@ -138,6 +138,54 @@ class TestStraightThrough(unittest.TestCase):
         self.assertFalse(G.asked_by_name("Brakka nods. The gate opens.", ["Brakka"]))     # no question
         self.assertTrue(G.asked_by_name('{Otto/m} "Well, Brakka, what will it be?"', ["Brakka"]))
 
+    def test_a_request_to_stop_never_waits(self):
+        """The campaign rehearsal of 2026-12-26: a player's wish to stop was held as table talk."""
+        for line in ["pause", "Pause please", "stop.", "can we stop here for tonight?", "lets take a break", "i need five minutes",
+                     "I have to go", "gotta run guys", "that's it for me tonight", "let's call it a night", "lets end the session here",
+                     "can we wrap up soon", "time to stop for the night", "need a quick break",
+                     "im done for tonight", "im calling it a night", "lets call it", "break time", "quick break guys", "let's take 5",
+                     "time to stop", "I'd like to stop now", "lets stop here for tonight, great music"]:
+            self.assertEqual(G.straight(line), "asks to stop", line)
+        for line in ["stop the music please", "pause the song", "brb, getting a drink", "lol", "that broke my heart",
+                     "how do i stop bleeding", "next", "how do i log off", "how do i take a break in the panel", "stop the music for tonight",
+                     "I want to break the door", "that took 5 minutes", "i call it the Beast"]:
+            self.assertNotEqual(G.straight(line), "asks to stop", line)
+
+    def test_whose_turn_is_never_asked(self):
+        for line in ["whose turn is it", "who's turn is it now", "wait is it my turn?", "am i up?", "who goes next", "who's up",
+                     "ok whos next", "my turn?", "is it still Ysolde's turn?"]:
+            self.assertEqual(G.straight(line), "asks whose turn it is", line)
+        for line in ["what can i do on my turn", "how do i end my turn", "how many attacks do i get in a turn?", "nice turn"]:
+            self.assertIsNone(G.straight(line), line)
+
+    def test_the_dm_asked_the_table(self):
+        two = "The lamp gutters.\n\nBrakka, what do you pay with?\n\nYsolde, do you go in too?"
+        self.assertTrue(G.asked_table(two, ["Ysolde", "Kim"], ["Brakka", "Dana"]))
+        self.assertTrue(G.asked_table(two, ["Brakka", "Dana"], ["Ysolde", "Kim"]))          # not only the last one
+        self.assertFalse(G.asked_table(two, ["Osric", "Lee"], ["Brakka", "Dana", "Ysolde", "Kim"]))
+        self.assertTrue(G.asked_table("What did you like best tonight?", ["Kim"], ["Dana"]))  # everyone
+        self.assertTrue(G.asked_table("> (OOC) What tone do you want?", ["Kim"], ["Dana"]))   # a line of table business too
+        self.assertFalse(G.asked_table("The lamp gutters.", ["Kim"], ["Dana"]))
+        for text in ("Brakka stands at the door, listening. What do you all do?", "Brakka is through the gap. What do you do?"):
+            self.assertTrue(G.asked_table(text, ["Kim"], ["Dana", "Brakka"]), text)         # told of, not asked
+        for text in ("Brakka, the door is open. What do you do?", "The door is open. What does Brakka do?",
+                     "> (OOC) Dana: the door is open. Do you go in?"):
+            self.assertFalse(G.asked_table(text, ["Kim"], ["Dana", "Brakka"]), text)
+
+    def test_a_question_without_its_mark(self):
+        for line in ("anyone know what we roll here", "so what do we roll", "is it raining still"):
+            self.assertTrue(G.asks(line), line)
+        for line in ("anyone but the miller", "what a night", "somebody stole my dice lol"):
+            self.assertFalse(G.asks(line), line)
+
+    def test_one_players_word_to_another(self):
+        for line in ("Dana, you want a coffee?", "Dana you want a coffee?", "hey Dana did you see that?", "did you see that, Dana?", "Dana?"):
+            self.assertTrue(G.spoken_to(line, ["Dana", "Brakka"]), line)
+        for line in ("Brakka is bleeding out, can we help him?", "Brakka's down, what do we do now?", "Brakka and I go through the door together",
+                     "what does Brakka see?", "can we help Brakka"):
+            self.assertFalse(G.spoken_to(line, ["Dana", "Brakka"]), line)
+        self.assertFalse(G.asked_table("", ["Kim"], []))
+
 
 class TestPrompt(unittest.TestCase):
     H = [{"role": "player", "text": "[As Brakka] I knock", "t": 1},
@@ -217,6 +265,28 @@ class TestVerdict(unittest.TestCase):
     def test_talk_refused_in_character(self):
         self.assertEqual(G.settle(("TALK", ""), "ic", OWNER, REQS)["verdict"], "DM")
         self.assertEqual(G.settle(("TALK", ""), "ooc", OWNER, REQS)["verdict"], "TALK")
+
+    def test_talk_refused_for_a_question(self):
+        """The campaign rehearsal of 2026-12-26: five questions about what to do were held as table talk."""
+        def got(line, others=("Dana", "Brakka"), **k):
+            return G.settle(("TALK", ""), "ooc", PLAYER, REQS, line=line, others=others, **k)["verdict"]
+        for line in ["what are we supposed to do now?", "so which of those did my roll get me", "wait, am I in this one or not?",
+                     "not sure what I should do here", "do I need to roll something", "any idea what happens now"]:
+            self.assertEqual(got(line), "DM", line)
+        for line in ["Dana, you want a coffee?", "hey Dana are you still there?", "did you get my message, Dana?",
+                     "lol", "haha what a roll", "good game everyone", "that is how you do it"]:
+            self.assertEqual(got(line), "TALK", line)
+        self.assertEqual(got("is Dana still in the fight?"), "DM")         # about them, not to them
+
+    def test_talk_refused_for_an_answer(self):
+        def got(line, asked=True):
+            return G.settle(("TALK", ""), "ooc", PLAYER, REQS, line=line, asked=asked, others=("Dana", "Brakka"))["verdict"]
+        self.assertEqual(got("the part with the ferry was great"), "DM")
+        self.assertEqual(got("the part with the ferry was great", asked=False), "TALK")
+        for line in ["lol", "haha nice one", "Dana, that was a great line"]:
+            self.assertEqual(got(line), "TALK", line)
+        d = G.settle(("TALK", ""), "ooc", PLAYER, REQS, line="the part with the ferry was great", asked=True)
+        self.assertEqual(d["why"], "TALK on an answer to the DM")
 
     def test_help_too_long_goes_to_the_clerk(self):
         self.assertEqual(G.settle(("HELP", "word " * 61), "ic", OWNER, REQS)["verdict"], "CLERK")
@@ -462,6 +532,12 @@ class TestCases(unittest.TestCase):
             # a line code sends straight through must be a DM line
             if G.straight(c["line"]):
                 self.assertEqual(c["verdict"], "DM", c)
+            # and a table-chat line meant for the DM reaches it even when the gate calls it TALK (the rehearsal of 2026-12-26)
+            elif c["door"] == "ooc" and c["verdict"] in ("DM", "TALK"):
+                others = [n for n in ("Dana", "Brakka", "Kim", "Ysolde") if n not in (c["who"], c["pc"])]
+                asked = G.asked_table(c.get("last_dm"), [c["pc"], c["who"]], others)
+                self.assertEqual(G.settle(("TALK", ""), "ooc", PLAYER, REQS, line=c["line"], asked=asked, others=others)["verdict"],
+                                 c["verdict"], c)
         kinds = {c["verdict"] for c in cases}
         self.assertEqual(kinds, {"DM", "HELP", "CLERK", "DO", "TALK"})
         # never a real player's or PC's name: whoever the DM's guide names under "The party"
@@ -477,7 +553,8 @@ class TestCases(unittest.TestCase):
 # ---------- the bridge: where each line goes ----------
 VERDICTS = {"how do i target": "HELP: Hover over the token and press T.", "how do i target?": "HELP: Press T.", "lol": "TALK", "next music": "DO: music next",
             "is dodge an action?": "CLERK", "where is my sheet": "TALK", "skip it": "DO: music next",
-            "how much money do i have": "DO: sheet purse", "give me gold": "DO: give gold", "slow one": "SLOW"}
+            "how much money do i have": "DO: sheet purse", "give me gold": "DO: give gold", "slow one": "SLOW",
+            "the part with the ferry": "TALK"}
 
 
 def verdict_for(prompt):
@@ -675,6 +752,19 @@ class Routing(unittest.TestCase):
         self.assertEqual(self.queued(), [])
         self.assertEqual(self.dm.state["history"], [])
         self.assertIn("Table chat: Dana: lol", self.digest())
+
+    def test_a_question_called_talk_goes_to_the_dm(self):
+        self.say_as("where is my sheet", kind="chat")                      # the gate says TALK
+        self.assertEqual(len(self.queued()), 1)
+        self.assertEqual(self.gate_log()[-1]["why"], "TALK on a question")
+
+    def test_the_first_answer_after_the_dm_asked_the_table(self):
+        self.dm.add("dm", "The night ends there.\n\nWhat did you each like best?")
+        self.say_as("the part with the ferry", kind="chat")                # TALK by the gate, but an answer
+        self.assertEqual(len(self.queued()), 1)
+        self.assertEqual(self.gate_log()[-1]["why"], "TALK on an answer to the DM")
+        self.say_as("the part with the ferry", kind="chat")                # said once: the second is chatter
+        self.assertEqual(self.queued(), [])
 
     def test_a_request_runs_and_the_dm_is_told(self):
         self.say_as("next music", kind="chat")

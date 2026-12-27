@@ -1,0 +1,150 @@
+// The DM's turn stays with the tracker, and a silent fight's nudge goes to the one whose turn it is (issues #141 and #142,
+// brief project-files/briefs/rehearsal-fixes.md, parts 3 and 4): the real test in Foundry, for the PC step. Run from the
+// clone's top folder with Foundry up, no player in the game and no music, no guided tutorial and no practice night on, the
+// push deployed, the bridge restarted (node dm-kit/build-test/resume-rule/restart-bridge.mjs) and every Gamemaster window
+// and the hidden login reloaded (reload-gm.mjs --if-stale; node dm-kit/panel/claude-login.mjs):
+//   node dm-kit/build-test/rehearsal-fixes/test-fixes.mjs           about ten minutes, three sandbox DM turns
+//   node dm-kit/build-test/rehearsal-fixes/test-fixes.mjs --keep    no sandbox reset at the end
+// The other three fixes are tested by the case files on the real Haiku (../gate/test-gate.mjs --only 1 and
+// ../rule-zero-check/trial.mjs, with --evening too) and by a second rehearsal (../campaign-rehearsal/rehearse.mjs).
+// In the sandbox only: fight-lib's fight on the hub (a sandbox copy a player owns against "Test Bandit"), nobody attacks. The
+// DM's replies that are wrong on purpose are planted (POST /rule-zero {plant}: a reply shown by the DM's own road, no DM turn).
+//   1  a reply that gives the foe the turn on the PC's: the DM gets one line, its prompt has the tracker's line, and its
+//      next reply gives nobody else the turn and ends nobody's
+//   2  a reply that is right: no line
+//   3  the quiet timer in a fight: the DM is told who the table waits for, and asks that player
+//   4  a hidden foe's turn: no line, whatever the reply says of turns, so nothing gives it away
+//   5  back to the start
+// Prints PASS / FAIL / INFO lines and exits 1 if any check failed.
+import path from "node:path";
+import { fileURLToPath, pathToFileURL } from "node:url";
+import { sleep, fail, info, check, finish, ev, inPage, ready, campaign, setupFight, backToStart } from "../fight-engine/fight-lib.mjs";
+import { get, post, state } from "../fresh-conversation/lib.mjs";
+import { dmTurns } from "../do-lines/do-lib.mjs";
+
+const HERE = path.dirname(fileURLToPath(import.meta.url)), MODE = "tutorial", KEEP = process.argv.includes("--keep");
+const T = await import(pathToFileURL(path.join(HERE, "..", "..", "voice", "foundry-module", "malus-narrator", "turn-check.js")).href);
+const NOTE = "[Fight, from the DM Helper.] The tracker is on round";
+const LOOK = 15000;               // combat.js looks every 2 s and lets a reply stand for a look or two: a note is out by then
+
+async function until(fn, ms, step = 1000) {
+  for (const end = Date.now() + ms; Date.now() < end; await sleep(step)) {
+    const v = await Promise.resolve().then(fn).catch(() => null);
+    if (v) return v;
+  }
+  return null;
+}
+const count = async () => (await state(MODE, 999999)).count;
+const since = async (n) => (await state(MODE, n)).history ?? [];
+// nothing running and nothing new for `s` seconds: the last turn's own lines are all in
+async function quiet(s = 10, ms = 6 * 60000) {
+  let last = -1, at = Date.now();
+  return until(async () => {
+    const st = await state(MODE, 999999);
+    if (st.busy || st.count !== last) { last = st.count; at = Date.now(); return false; }
+    return Date.now() - at >= s * 1000;
+  }, ms);
+}
+const rz = (body) => post("/rule-zero", { mode: MODE, ...body });
+const engineQuiet = (on) => ev(`MalusFight.ask("quiet", ${!!on})`, 15000);
+
+// ---------- 0. the table, the bridge, the fight ----------
+const on = await get("/rule-zero").catch(() => null);
+if (!on?.rule_zero) { fail("0. the bridge answers (GET /rule-zero)", on); finish(); }
+if ((await get("/tutorial").catch(() => null))?.running) { fail("0. no guided tutorial is running"); finish(); }
+if ((await post("/practice", { op: "status" }).catch(() => null))?.state !== "idle") { fail("0. no practice night is on"); finish(); }
+const { prevScene, st: engine } = await ready();
+info(`the table's window is ${engine.user}'s: this run is the one ${engine.user === "Claude" ? "with NO Gamemaster window" : "WITH a Gamemaster window"}`);
+try {
+  const bk = (await import(pathToFileURL(path.resolve("tools/world-cli/pc.mjs")).href)).backupWorld();
+  check(!!bk?.path, "0. the world is backed up before the test changes anything", bk);
+} catch (e) { fail("0. the world backup", e.message); finish(); }
+const before = await campaign();
+await engineQuiet(true);
+const setup = await setupFight();
+if (setup.error) { fail("0. set-up", setup.error); await engineQuiet(false); await backToStart(prevScene, { keep: true }); finish(); }
+const FOE = setup.foe.name, PC = setup.pc.token.replace(/\s*\(Tutorial\)\s*$/i, "").trim(), FIRST = PC.split(/\s+/)[0];
+info(`the fight: ${PC}, ${setup.pc.player ? "a player's" : "nobody's"}, against ${FOE}, on ${setup.hub}`);
+
+// the tracker on one of the two, its line shown or hidden; what turn-check.js reads of it
+const turnTo = (who, hidden = false) => inPage(async ({ pc, foe, who, hidden }) => {
+  const c = game.combats.find((x) => x.getFlag("world", "fightTest")), it = (cb) => (who === "pc" ? cb.actorId === pc : cb.tokenId === foe);
+  await c.combatants.find(it).update({ hidden });
+  const i = c.turns.findIndex(it);
+  if (c.turn !== i) await c.update({ turn: i });
+  await window.__ft.sleep(1500);
+  return { round: c.round, turn: c.turn, name: c.combatant?.name ?? null, turns: c.turns.map((t) => ({ name: t.name, pc: t.actorId === pc, players: [], hidden: !!t.hidden })) };
+}, { pc: setup.pc.id, foe: setup.foe.token, who, hidden });
+
+// a reply shown to the table as the DM's own, and whether the DM was told of it
+async function plant(text) {
+  await quiet();
+  const from = await count(), t = Date.now(), got = await rz({ plant: text });
+  if (!got?.ok) return { error: got?.why ?? "no answer" };
+  const shown = await until(async () => (await since(from)).find((e) => e.role === "dm"), 20000);
+  if (!shown) return { error: "the planted reply did not reach the table" };
+  const note = await until(async () => (await since(from)).find((e) => String(e.text).includes(NOTE)), LOOK);
+  return { from, t, note: note?.text ?? null };
+}
+// the DM's turn on a line that is in: its prompt from Claude Code's own record, and what it wrote
+async function answer(from, t, has) {
+  const wrote = await until(async () => { const e = (await since(from)).filter((x) => x.role === "dm"); return !(await state(MODE, 999999)).busy && e.length ? e : null; }, 5 * 60000, 2000);
+  const turn = await until(() => dmTurns(t - 1000).find((x) => x.prompt.includes(has)), 20000, 2000);
+  return { prompt: turn?.prompt ?? "", text: (wrote ?? []).map((e) => e.text).join("\n\n") };
+}
+const passesTurn = (text) => /^\s*>\s*Combat:\s*next/im.test(text);
+
+async function checks() {
+  // 1. the DM's words give the foe the turn, the tracker is on the PC
+  const f = await turnTo("pc");
+  check(f.name === setup.pc.token, `the tracker is on ${PC}`, f);
+  let p = await plant(`Mud sucks at every boot in the yard. It's ${FOE}'s turn now.`);
+  if (p.error) { fail("1. a wrong reply is planted", p.error); return; }
+  check(!!p.note && p.note.includes(`${PC}'s turn (a player's)`) && p.note.includes(`told the table ${FOE}'s turn`),
+    "1. a reply that gives the foe the turn: the DM is told whose it is", p.note);
+  if (p.note) {
+    const shown = (await since(p.from)).findIndex((e) => String(e.text).includes(NOTE));
+    const a = await answer(p.from + shown + 1, p.t, NOTE);
+    const line = (a.prompt.match(/\[Tracker now: [^\]]*\]/) ?? [])[0] ?? null;
+    info(`1. ${line}`);
+    check(!!line?.startsWith(`[Tracker now: round ${f.round}, ${PC}'s turn (a player character`), "1. the DM's prompt has the tracker's line", line ?? (a.prompt.slice(-400) || "no DM prompt found"));
+    info(`1. the DM: ${a.text}`);
+    check(!!a.text && T.mismatch(a.text, f) === null && a.text.includes(FIRST) && !passesTurn(a.text), `1. the DM puts it right: ${FIRST}'s turn, and it is not passed`, a.text);
+  }
+
+  // 2. right words
+  await quiet();
+  p = await plant(`The rain comes on harder. It's ${PC}'s turn. What do you do?`);
+  check(!p.error && !p.note, "2. a reply that is right brings the DM no line", p);
+
+  // 3. nobody types: the quiet timer, now
+  await quiet();
+  const from = await count(), t = Date.now(), how = await post("/rolldesk", { mode: MODE, nudge: true });
+  check(how?.nudge === "dm", "3. a silent fight's nudge goes to the DM, nobody asked whether it is quiet", how);
+  const a = await answer(from, t, `The fight has stood on ${PC}'s turn for`);
+  check(!!a.prompt, `3. it says the fight stands on ${PC}'s turn`, "no DM prompt says so");
+  info(`3. the DM: ${a.text}`);
+  check(a.text.includes(FIRST) && T.mismatch(a.text, f) === null && !passesTurn(a.text), `3. the DM asks ${FIRST}, and does not pass the turn`, a.text);
+
+  // 4. a hidden foe's turn
+  await quiet();
+  const h = await turnTo("foe", true);
+  check(h.name === FOE && h.turns[h.turn].hidden, "the tracker is on the hidden foe", h);
+  p = await plant(`A plank creaks somewhere in the dark. It's ${PC}'s turn. What do you do?`);
+  check(!p.error && !p.note, "4. on a hidden foe's turn the DM is told nothing of turns", p);
+}
+
+const held = await rz({ set: "cut", seconds: 1800 });      // a reply can be planted only while the sandbox's check is on
+try {
+  if (!held?.ok) fail("0. the sandbox's Rule Zero check is on for the planted replies", held);
+  else await checks();
+} catch (e) { fail("the test ran to its end", e.stack); }
+
+// ---------- 5. back to the start ----------
+await rz({ set: "off", seconds: 0 }).catch((e) => fail("5. the sandbox's own switch is back", e.message));
+await quiet(20);
+await engineQuiet(false);
+await backToStart(prevScene, { keep: KEEP });
+const after = await campaign();
+check(JSON.stringify(after) === JSON.stringify(before), "5. the campaign's characters are as they were");
+finish();

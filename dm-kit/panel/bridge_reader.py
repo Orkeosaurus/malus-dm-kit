@@ -527,7 +527,7 @@ class ReaderPart:
         if st:
             self.set_table(st, "the DM")
         text, why = RC.take_ready_line(text)
-        if why is not None:
+        if why is not None and not self._session_zero_first(why):
             ok, no = self.ready.start(why, "the DM", time.time(), from_dm=True)
             if ok:
                 self.set_table("ready", "the DM")

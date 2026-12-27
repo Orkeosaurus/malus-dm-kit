@@ -33,8 +33,7 @@ PC is 3.12 since 11-24 and lacks the voice's packages; a test that needs them ta
 and the records moved 11:56 PM, checked (MCP, World CLI, a real DM line). **The clone moved 12-26 1:53 PM** to
 `J:\Malus\repos\malus-dm-kit`, a link at `C:\Users\daldr\repos`; link, game links, shortcuts, tests checked. A PC session asks for the
 J: folder: the Claude app does not offer a link ([[pc-step]]). All twelve moved. Log `J:\Malus\off-c.log`.
-**Owed (check the thread):** `--clear` for `repos.old`, 0.06 GB (Dustin's card 12-26 12:06 AM ET: "Yes, delete all three for good"; the
-other two are gone).
+**DONE 12-26 8:10 PM ET:** the last old copy (`repos.old`) deleted on his typed "delete repos.old for good". Nothing owed on the move.
 
 **Still on C: on purpose:** Python 3.10, Ollama (may serve the rest of the PC), the weekly zip in OneDrive's folder, a few
 KB of ours in the Claude app's private copy (World CLI's pairing list).
