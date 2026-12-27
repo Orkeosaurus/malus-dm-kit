@@ -538,7 +538,8 @@ class TestWhatCodeSettles(unittest.TestCase):
         passed = {"role": "roll", "text": "Marten rolled Perception: 12 against 40, +3 SL, Success."}
         blow = {"role": "roll", "text": "[Fight, from the DM Helper. Told by code] Goblin attacked Marten: 20 against 40 (+2 SL). Hit."}
         hand = {"role": "hand", "pc": "Marten", "login": "Lee", "text": "moved Marten's token to the hatch"}
-        for since, cut in (((), 1), ((passed,), 1), ((typed("Ysolde", "Kim", "Quiet!"),), 1), ((look,), 0), ((self.ROLL,), 0),
+        button = {**hand, "text": "rolled: Roll Perception: Marten, Perception, Average (+20)"}
+        for since, cut in (((), 1), ((passed,), 1), ((button, passed), 1), ((button, self.ROLL), 0), ((typed("Ysolde", "Kim", "Quiet!"),), 1), ((look,), 0), ((self.ROLL,), 0),
                            ((blow,), 0), ((hand,), 0), (({"role": "code", "text": "Marten is now Stunned."},), 0)):
             self.assertEqual(self.cuts(t, slip(1, "acts"), entries=[look, last, *since]), cut, since)
             self.assertEqual(self.asked(), 1 - cut, since)

@@ -929,6 +929,7 @@ OWES = re.compile(r"\b(?:has|have|had|owes?)\b", re.I)
 NOT_GIVEN = re.compile(r"\b(?:not|never|no|without)\b|n't\b|\?", re.I)
 PASSED = re.compile(r"\brolled\b.*\bSuccess\b", re.S)
 WENT = re.compile(r"\brolled (?:Climb|Athletics|Swim|Stealth|Ride|Row|Sail)\b.*\bSuccess\b", re.S)
+PRESSED = re.compile(r"At the table: [^:]*: rolled\b")      # their hand on the button of a die: the die itself is a line of its own
 HURT = re.compile(r"\bis now\b|\bWounds\b|\bf(?:ell|alls?|allen)\b|\bthrown\b|\bknocked\b", re.I)            # (in code's words)
 MOVED = re.compile(r"\bmoved (\S+?)['’]s token\b")
 
@@ -1067,7 +1068,8 @@ class Facts:
         reply, no word or hand of their player's, no failed die, no blow, no line of code's. What they did before then was
         told then. (told_back() has kept what an older line gives in the same words.)"""
         pcs = _pcs_in(who, self.party)
-        gave = [line if line.startswith("At the table") else line.split(":", 1)[0] for line in self.new if not line.startswith("Dice")]
+        gave = [line if line.startswith("At the table") else line.split(":", 1)[0] for line in self.new
+                if not line.startswith("Dice") and not PRESSED.match(line)]
         came = [line for line in self.rolls if not PASSED.search(line)] + self.code
         return bool(pcs and GESTURE.match(words)) and not any(pcs & _pcs_in(line, self.party) for line in gave + came)
 
