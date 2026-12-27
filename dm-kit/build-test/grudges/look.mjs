@@ -1,6 +1,7 @@
 // How the Book of Grudges looks, without Foundry: draws each page of grudges-view.js in a browser and saves a picture.
 //   node dm-kit/build-test/grudges/look.mjs <folder for the pictures>
-// Needs Playwright (the cloud container has it). Foundry's own style sheet is not here, so the PC step still looks at it.
+// Needs Playwright (the cloud container has it). Foundry's own style sheet is not here, so the PC step still looks at it;
+// FOUNDRY below is what of it showed through there (2026-12-27): a dark bar on a table's head, buttons a line each, its own ticks.
 import { createRequire } from "node:module";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import { mkdirSync, readFileSync } from "node:fs";
@@ -31,13 +32,17 @@ const pages = { book: m("book"), jot: m("jot"), tonight: m("tonight", { picked: 
   show: m("show", { i: 0, people: [{ id: "a", name: "Miri" }, { id: "b", name: "Lambert" }] }), shown: { view: "shown", name, entry: book.entries[1] },
   first: { view: "first", name, ambitions: true }, kin: { view: "kin", name, dead: "Durin Example", count: 2 }, empty: { view: "book", name, book: E.readBook({}) } };
 
+const FOUNDRY = `button{display:flex;width:100%;height:32px}thead{background:#2a1d3a;color:#eee;text-shadow:1px 1px #000}tbody tr:nth-child(even){background:#0003}
+  input[type=checkbox]{appearance:none;width:20px;height:20px}input[type=checkbox]::before{content:"\\25A0";font-size:24px;color:#222}`;
 const font = readFileSync(path.join(MOD, "fonts/caveat-brush.woff2")).toString("base64");
 const browser = await chromium.launch(), p = await browser.newPage({ deviceScaleFactor: 2, viewport: { width: 1280, height: 860 } });
 for (const [k, model] of Object.entries(pages)) {
-  await p.setContent(`<style>*{box-sizing:border-box}body{background:#333}@font-face{font-family:MalusHandRough;src:url(data:font/woff2;base64,${font})}${V.CSS}</style>
+  await p.setContent(`<style>${FOUNDRY}*{box-sizing:border-box}body{background:#333}@font-face{font-family:MalusHandRough;src:url(data:font/woff2;base64,${font})}${V.CSS}</style>
     <section id="malus-grudges" class="${V.SMALL.has(model.view) ? "mg-small" : ""}">${V.page(model)}</section>`);
   await p.evaluate(() => document.fonts.ready);
   await p.locator("#malus-grudges").screenshot({ path: path.join(out, `${k}.png`) });
+  const cut = await p.evaluate(() => { const b = document.getElementById("malus-grudges"), f = b.querySelector("footer")?.getBoundingClientRect(); return f ? f.bottom > b.getBoundingClientRect().bottom : true; });
+  if (cut) console.log(`${k}: the buttons at the bottom are cut off`);
 }
 await browser.close();
 console.log(`${Object.keys(pages).length} pages drawn in ${out}`);

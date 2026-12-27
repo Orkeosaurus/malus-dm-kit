@@ -145,6 +145,11 @@ shared test files (`fight-lib.mjs`: a copy of a given species first; `player-win
 Cloud: the engine's, the pages' and the window's tests (`tools/test/grudges*.test.mjs`), the Do line's parser, the guide's
 tests, the full suites. `dm-kit/build-test/grudges/look.mjs <folder>` draws every page to look at.
 
+PC step, first full run 2026-12-27 6:18 PM ET (main f2e5dcc): 51 of 52 checks passed; the one failure was the test's own
+wording ("the Emperor" reaches the macro as "Emperor"). Mended after it: Foundry's own style showed through (a dark bar on the
+table's head, a button a line, solid tick boxes), the bottom buttons stay in sight, and step 8 now lets the Test's result go
+to the DM (the test had held it back).
+
 PC step: `node dm-kit/build-test/grudges/test-grudges.mjs`, in the sandbox, on the dwarf among the copies, after a world
 backup. It needs the bridge restarted (a new Do line) and every Gamemaster window reloaded.
 0. `--look` alone first, and back to the cloud thread: the Dwarf module's Grudge fields, how its sheet writes them back, its
