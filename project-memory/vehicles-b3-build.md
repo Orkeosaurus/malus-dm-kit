@@ -12,13 +12,12 @@ test-wrecks 66/0. Sandbox check with his Gamemaster window in: 216 of 216 (d93eb
 
 **Left:**
 - The wording fix ac0a821 went live with sailing's map half 12-26; the lost presses (#135) were fixed in their own thread ([[table-window-build]]).
-- **Boats drawn from above: Dustin typed "Yes, download the boat pictures." 12-26 9:55 PM ET (don't re-ask)**: 87 free Forgotten Adventures
-  files, 1.7 MB, onto B:. Start the PC session with THAT message's id, `cmsg_01KARzM13gEMfH6PzGapfBBVJWCBaUZbnQu1dqp2gguSxv`
-  ([[pc-session-approval]]). NOT fetched yet: 5 minutes after the second campaign rehearsal (its thread writes), then the practice fight,
-  then 20 minutes for the boats' test. On main: `node
-  dm-kit/build-test/vehicles/pictures.mjs --fetch "small boats" --in Vehicles/Boats` fetches and measures them (`--draw <regex>` draws them
-  in letters). On branch `claude/project-thread-8stt0v`: boat.js `dress`/`redress` put a piece named in `PICTURES` (vehicle-drive.js) on a
-  small boat; the entries for Coracle, Row Boat and Fishing Skiff are still to write. A deck's marker keeps the badge.
+- **Boats drawn from above LIVE, PASSED 12-26 11:45 PM ET** (his "Yes, download the boat pictures."; main 6fdfbfb: look 29/0, test-boats 87/0,
+  test-sea-map 52/0): 87 free Forgotten Adventures pieces in `B:\Malus\FoundryVTT\Data\assets\fa-free\!Core_Settlements\Vehicles\Boats`; the
+  Coracle, Row Boat and Fishing Skiff wear one each (`PICTURES`, vehicle-drive.js), bow down the picture (`points: "s"`). Measure more with
+  `node dm-kit/build-test/vehicles/pictures.mjs --in Vehicles/Boats --draw <regex>`. A deck's marker keeps the badge. His look is owed.
+- Seen in the look test, not mended: a skiff turned by force onto another boat's squares is stepped aside by stack.js to a spot off the
+  grid (placement.js `stepAside` takes a long token as a square of its longest side). Play checks the room before a turn.
 
 **Where:** `boat-engine.js` (pure rules and lines), `boat.js` (map, buttons), `boat-wreck.js` (hits, holes, fire, sinking, water),
 `boat-river.js` (journeys). All readings: `project-files/briefs/driven-vehicles.md`, "Build 3 as built".
